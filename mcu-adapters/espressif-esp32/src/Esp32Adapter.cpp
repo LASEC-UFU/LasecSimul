@@ -267,6 +267,18 @@ struct SpiBytePairPins {
  * sem estourar. */
 constexpr size_t kUsartMonitorCap = 8192;
 
+/* Achado 2026-12-01 (main0 do II1P08_DSP: ~30 KB de gráficos a 921600 baud numa rajada; 1 byte em
+ * ~250 sumia no meio das linhas, no monitor e no LasecPlot): o FIFO de TX que o firmware enxerga
+ * (UART_STATUS.TXFIFO_CNT, interrupção de FIFO vazio) e que trava a escrita quando cheio é o do QEMU
+ * (hw/char/esp32_uart.c), drenado no tempo virtual DELE. `txFifo` aqui é só a fila que vira forma de
+ * onda no pino: o QEMU entrega cada byte aceito por um bottom-half separado, com atraso variável, e o
+ * adaptador transmite a partir de quando o recebe. Com o FIFO do QEMU cheio, basta o atraso de
+ * entrega encolher no meio da rajada para esta fila passar de 128 enquanto o QEMU, com razão, já tem
+ * espaço -- limitá-la em 128 descartava em silêncio um byte que o firmware viu ser aceito. O QEMU já
+ * limita o ritmo do firmware; aqui só cabe folga para o atraso (5 ms de folga de pacing a 921600 baud
+ * são ~460 bytes), com um teto de segurança. */
+constexpr size_t kUsartTxBacklogCap = 8192;
+
 /* O quadro da UART como o ESP32 o monta (UART_CONF0 e UART_RS485_CONF): start, BIT_NUM + 5 bits de dado,
  * paridade par ou impar (PARITY_EN/PARITY), e o stop -- 1, 1,5 ou 2 bits (STOP_BIT_NUM 1/2/3), mais um bit a
  * cada DL0_EN/DL1_EN (o ESP-IDF faz os 2 stop bits com STOP_BIT_NUM 1 e DL1_EN, pela errata do chip). O stop
@@ -2023,7 +2035,7 @@ void usartWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t val
 
     switch (offset) {
         case 0x00:
-            if (usart.txFifo.size() < 128) {
+            if (usart.txFifo.size() < kUsartTxBacklogCap) {
                 usart.txFifo.push_back(static_cast<uint8_t>(data & 0xFFu));
                 usartStartTx(usart, nowNs);
             }

@@ -856,6 +856,8 @@ McuComponent::PollStep McuComponent::pollStepLocked(std::vector<DeferredSchedule
         return PollStep::DeferredFuture;
     }
     m_nextPendingEventNs.store(0, std::memory_order_relaxed);
+    // Antes de m_latestVirtualTimePs avancar: pacingPositionNs() ja le a origem presa a este evento.
+    const uint64_t dispatchNs = anchorLegacyEventTimeLocked(eventNs, nowNs);
 
     // Achado 2026-07-23 (sincronizaÃ§Ã£o de ritmo): sÃ³ avanÃ§a m_latestVirtualTimePs DEPOIS de
     // confirmar `eventNs <= nowNs()` acima -- ou seja, sÃ³ quando o evento estÃ¡ de fato sendo
@@ -888,7 +890,7 @@ McuComponent::PollStep McuComponent::pollStepLocked(std::vector<DeferredSchedule
         diag::trace(diag::ConsumerTraceEvent::D3_ProcessBegin, traceExecId, qs.writeIndex, qs.readIndex,
                     result.event->regAddr);
     }
-    const bool changed = dispatchArenaEvent(*result.event, eventNs);
+    const bool changed = dispatchArenaEvent(*result.event, dispatchNs);
     {
         const QueueSnap qs = snapshotQueue(arena);
         diag::trace(diag::ConsumerTraceEvent::D4_ProcessEnd, traceExecId, qs.writeIndex, qs.readIndex,
@@ -915,7 +917,7 @@ McuComponent::PollStep McuComponent::pollStepLocked(std::vector<DeferredSchedule
         }
         m_changeAwaitingStamp = true;
     }
-    scheduleWakeupsForAllModules(eventNs, false, deferred);
+    scheduleWakeupsForAllModules(dispatchNs, false, deferred);
     return PollStep::DispatchedReady;
 }
 
@@ -2129,8 +2131,32 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
     // A entrada permanece na fila; onPollEvent() jÃ¡ estÃ¡ agendado para consumi-la no instante certo.
     if (eventNs > nowNs && !m_syntheticArenaForTesting) return PollStep::DeferredFuture;
     // Estampada logo a seguir por este mesmo stamp(); a prÃ³xima mudanÃ§a espera o settle terminar.
-    if (dispatchArenaEvent(*result.event, m_syntheticArenaForTesting ? nowNs : eventNs)) m_changeAwaitingStamp = true;
+    if (dispatchArenaEvent(*result.event, m_syntheticArenaForTesting ? nowNs : anchorLegacyEventTimeLocked(eventNs, nowNs)))
+        m_changeAwaitingStamp = true;
     return PollStep::DispatchedReady;
+}
+
+/* Achado 2026-12-01 (UART do ESP32 perdia tudo depois dos primeiros 128 bytes no boot, sem
+ * travar o firmware): a origem do tempo do QEMU e' o Scheduler::nowNs() no INICIO de
+ * loadFirmwareLocked(), mas a extensao (e os benchmarks) abrem a execucao antes de carregar o
+ * firmware, e o MCU sem nenhum evento despachado fica fora do teto de pacing
+ * (computeSlowestMcuPositionNs). Enquanto o processo QEMU subia, o Core corria sozinho -- 5 s
+ * simulados com realTimeRate 0. Os eventos do boot chegavam entao no PASSADO do Core: despachados
+ * na hora, com o QEMU livre, enquanto o Scheduler, ja' alem do tempo do MCU, ficava parado ate' o
+ * guest alcanca-lo. Os despertares do adaptador (os bits da UART, agendados no instante do evento)
+ * so' rodavam quando ele voltava a andar; ate' la' o FIFO de TX do adaptador (128) enchia e os bytes
+ * seguintes eram descartados. Nada deste MCU chegou ao circuito antes do primeiro despacho, entao
+ * deslocar a origem para esse evento cair em `nowNs` so' diz que o chip ligou quando o QEMU de fato
+ * comecou -- daqui em diante o tempo do guest e o do Core andam juntos. Evento no futuro (o Core
+ * atras) nao muda nada: espera o Scheduler la', como sempre. Arena sintetica fica de fora: os testes
+ * montam simuTime a partir de qemuTimeOriginNsForTesting(). */
+uint64_t McuComponent::anchorLegacyEventTimeLocked(uint64_t eventNs, uint64_t nowNs) {
+    if (m_legacyOriginAnchored || m_syntheticArenaForTesting) return eventNs;
+    m_legacyOriginAnchored = true;
+    if (eventNs >= nowNs) return eventNs;
+    m_qemuTimeOriginNs.fetch_add(nowNs - eventNs, std::memory_order_relaxed);
+    m_scheduler.notifyAdvanceLimitChanged();
+    return nowNs;
 }
 
 bool McuComponent::dispatchArenaEvent(const qemu::QemuArenaEvent& event, uint64_t eventTimeNs) {
@@ -2355,6 +2381,7 @@ void McuComponent::loadFirmwareLocked(const std::filesystem::path& firmwarePath,
     m_vnextI2cSubmissionCount.store(0, std::memory_order_relaxed);
     m_nextPendingEventNs.store(0, std::memory_order_relaxed);
     m_qemuTimeOriginNs.store(m_scheduler.nowNs(), std::memory_order_relaxed);
+    m_legacyOriginAnchored = false; // presa de novo no primeiro despacho (anchorLegacyEventTimeLocked)
     bindPollDoorbellLocked(arenaName);
     m_controller.start(firmwarePath, arenaName, qemuBinaryOverride, debug, identity,
                        [this] {
