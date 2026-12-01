@@ -429,6 +429,10 @@ private:
                                            std::vector<DeferredSchedulerCall>* deferred = nullptr,
                                            bool schedulerLockHeld = false);
     bool dispatchArenaEvent(const qemu::QemuArenaEvent& event, uint64_t eventTimeNs);
+    /** Transporte LEGACY: o instante do evento que vai ser despachado agora (`eventNs <= nowNs`). No
+     * primeiro despacho depois de carregar o firmware, se o Core andou à frente enquanto o QEMU
+     * subia, desloca m_qemuTimeOriginNs para esse evento cair em `nowNs` -- ver a definição. */
+    uint64_t anchorLegacyEventTimeLocked(uint64_t eventNs, uint64_t nowNs);
     // VNEXT_B: copia GPIO_IN/GPIO_IN1 do módulo para o snapshot que o QEMU lê em digitalRead()
     // (só quando mudou). Chamado com m_callbackState->mutex travado.
     void publishVnextBGpioInputsLocked();
@@ -550,6 +554,9 @@ private:
     bool m_pollEventScheduled = false;
     uint64_t m_pollEventDueNs = UINT64_MAX;
     bool m_syntheticArenaForTesting = false;
+    // Transporte LEGACY: o primeiro evento deste firmware já foi despachado e a origem do tempo do
+    // QEMU já está presa à linha do tempo do Core (anchorLegacyEventTimeLocked). Com o mutex do callback.
+    bool m_legacyOriginAnchored = false;
     // Achado 2026-07-23 (sincronização de ritmo): lido cross-thread por pacingPositionNs(), sem
     // segurar m_callbackState->mutex -- precisa ser atomic pela mesma razão de m_latestVirtualTimePs
     // logo abaixo.
