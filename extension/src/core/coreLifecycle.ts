@@ -82,6 +82,37 @@ export function reportCoreWarning(action: string, err: unknown): void {
   logSimulation("warning", message, { stage: "core" });
 }
 
+let restartSimulationHandler: (() => Promise<void>) | undefined;
+let editRebuildPending = false;
+
+/** `extension.ts` registra aqui o mesmo caminho do botão Run (`runSimulationWithFirmwareCheck`), que
+ * carrega o firmware dos MCUs -- as instâncias recriadas por uma reconstrução nascem sem firmware. */
+export function setRestartSimulationHandler(handler: () => Promise<void>): void {
+  restartSimulationHandler = handler;
+}
+
+/** Edição estrutural (fio, componente, túnel) recusada porque a simulação está em execução -- o Core
+ * só publica um novo plano com ela parada. Antes só virava aviso e o Core ficava sem a edição: o
+ * desenho mostrava o fio/componente, a simulação não. Agora para a simulação, reconstrói o circuito
+ * a partir do esquemático (com a edição) e, se ela estava rodando, reinicia como o botão Run. */
+export function reportCoreMutationFailure(action: string, err: unknown): void {
+  const message = err instanceof Error ? err.message : String(err);
+  if (!/requer\s+simula\S*\s+parada/i.test(message) || state.simulationStatus === "stopped") {
+    reportCoreWarning(action, err);
+    return;
+  }
+  if (editRebuildPending) return; // uma reconstrução já vai aplicar esta edição também
+  editRebuildPending = true;
+  const wasRunning = state.simulationStatus === "running";
+  logSimulation("info", `${action}: a simulação estava em execução; parando para aplicar a edição${wasRunning ? " e reiniciando" : ""}.`, { stage: "core" });
+  void enqueueCoreMutation(() => rebuildCoreFromSchematicStateNow({ resumeAfter: false }))
+    .then(async () => {
+      if (wasRunning && restartSimulationHandler) await restartSimulationHandler();
+    })
+    .catch((rebuildError) => reportCoreWarning("aplicar edição com a simulação em execução", rebuildError))
+    .finally(() => { editRebuildPending = false; });
+}
+
 export function registerCoreIdsForComponent(
   componentId: string,
   typeId: string,
@@ -236,7 +267,7 @@ async function pushComponentToCoreNow(
     }
     return true;
   } catch (err) {
-    reportCoreWarning(`criar "${typeId}"`, err);
+    reportCoreMutationFailure(`criar "${typeId}"`, err);
     return false;
   }
 }
@@ -259,7 +290,7 @@ async function pushWireToCoreNow(wire: WebviewWireModel): Promise<boolean> {
     await state.coreClient.connectWire(a.instanceId, a.pinId, b.instanceId, b.pinId);
     return true;
   } catch (err) {
-    reportCoreWarning("conectar fio", err);
+    reportCoreMutationFailure("conectar fio", err);
     return false;
   }
 }
@@ -291,7 +322,7 @@ export function pushWireTopologyTransaction(operations: Array<{ kind: "connect" 
       }>);
       return true;
     } catch (err) {
-      reportCoreWarning("aplicar transação de fio", err);
+      reportCoreMutationFailure("aplicar transação de fio", err);
       return false;
     }
   });
@@ -318,7 +349,7 @@ export function pushRemoveWireToCore(wire: WebviewWireModel | undefined): void {
     try {
       await state.coreClient.disconnectWire(a.instanceId, a.pinId, b.instanceId, b.pinId);
     } catch (err) {
-      reportCoreWarning("remover fio", err);
+      reportCoreMutationFailure("remover fio", err);
     }
   });
 }
@@ -417,7 +448,7 @@ export function pushRemoveToCore(componentId: string): void {
     try {
       await state.coreClient.removeComponent(coreId);
     } catch (err) {
-      reportCoreWarning("remover componente", err);
+      reportCoreMutationFailure("remover componente", err);
     }
   });
 }
@@ -430,7 +461,7 @@ export function pushTunnelNameToCore(componentId: string, pinId: string, oldName
     try {
       await state.coreClient.setTunnelName(coreId, pinId, oldName, newName);
     } catch (err) {
-      reportCoreWarning("renomear túnel", err);
+      reportCoreMutationFailure("renomear túnel", err);
     }
   });
 }
@@ -1526,7 +1557,13 @@ async function rebuildCoreFromSchematicStateNow(options: { alreadyStopped?: bool
   await registerProjectSubcircuitsInCore();
   await applyModelWorkspaceToCore();
 
-  const runningBeforeRebuild = options.resumeAfter ?? state.simulationStatus === "running";
+  // Parar e retomar são decisões diferentes: uma simulação PAUSADA também tem o Core em execução
+  // (addComponent/connectWire exigem parada) mas não deve voltar a rodar sozinha depois. Antes só
+  // "running" parava, e reconstruir pausado recriava cada componente com erro ("requer simulacao
+  // parada"), deixando o circuito vazio no Core.
+  const statusBeforeRebuild = state.simulationStatus;
+  const runningBeforeRebuild = options.resumeAfter ?? statusBeforeRebuild === "running";
+  const mustStopBeforeRebuild = !options.alreadyStopped && statusBeforeRebuild !== "stopped";
   // HART writes arrive on the physical/virtual serial loop. Read them while
   // the old Core instances still exist; stopping/rebuilding first loses the
   // only copy of device-side configuration not yet written to the project.
@@ -1538,7 +1575,7 @@ async function rebuildCoreFromSchematicStateNow(options: { alreadyStopped?: bool
   }
   // Controle vem antes de configuração e mutações. Assim uma reconstrução nunca deixa add/remove
   // atrás de trabalho normal da simulação nem reproduz o timeout visto ao trocar firmware rodando.
-  if (runningBeforeRebuild && !options.alreadyStopped) {
+  if (mustStopBeforeRebuild) {
     stopVoltageReadoutPolling();
     try {
       await state.coreClient.stopSimulation();
@@ -1625,7 +1662,15 @@ async function rebuildCoreFromSchematicStateNow(options: { alreadyStopped?: bool
     try { await listener(); } catch (err) { reportCoreWarning("religar consumidores após reconstruir o circuito", err); }
   }
 
-  if (runningBeforeRebuild) {
+  if (runningBeforeRebuild && mcuTargetCoreIdByComponentId.size > 0 && restartSimulationHandler) {
+    // MCUs recriados nascem sem firmware: um simples run() deixava o ESP32 parado. O caminho do
+    // botão Run carrega o firmware; agendado para depois desta mutação (ele próprio enfileira
+    // mutações no Core e esperaria por esta).
+    const restart = restartSimulationHandler;
+    setTimeout(() => {
+      void restart().catch((err) => reportCoreWarning("reiniciar simulação após reconstruir o circuito", err));
+    }, 0);
+  } else if (runningBeforeRebuild) {
     try {
       await state.coreClient.run();
       startVoltageReadoutPolling();

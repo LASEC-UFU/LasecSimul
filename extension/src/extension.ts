@@ -76,6 +76,8 @@ import {
 let identAcquisition: IdentAcquisition | undefined;
 import {
   reportCoreWarning,
+  reportCoreMutationFailure,
+  setRestartSimulationHandler,
   pushComponentToCore,
   pushWireToCore,
   pushWireTopologyTransaction,
@@ -1757,7 +1759,7 @@ function handleWebviewMessage(message: WebviewToHostMessage): void {
           }
         );
       } catch (err) {
-        reportCoreWarning("conectar extremos do fio", err);
+        reportCoreMutationFailure("conectar extremos do fio", err);
         return;
       }
       const replaced = new Set(connected.replacedWireIds);
@@ -1805,7 +1807,7 @@ function handleWebviewMessage(message: WebviewToHostMessage): void {
           // estado anterior no Core. Restaura o estado canônico e agenda uma segunda reconstrução
           // best-effort antes de voltar a aceitar mutações subsequentes.
           void queueCoreRebuild();
-          reportCoreWarning("aplicar transação de fio", err);
+          reportCoreMutationFailure("aplicar transação de fio", err);
         }
       })();
       return;
@@ -3238,6 +3240,9 @@ function hexAsciiPreview(bytes: Uint8Array): string {
 }
 
 export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi {
+  // Edição estrutural com a simulação rodando: depois de reconstruir, reinicia como o botão Run
+  // (que carrega o firmware dos MCUs recriados) -- ver reportCoreMutationFailure.
+  setRestartSimulationHandler(() => runSimulationWithFirmwareCheck());
   registerPythonBlockEditor(context,
     (id) => {
       const componentId = id ?? (state.schematicState.selectedComponentIds.length === 1 ? state.schematicState.selectedComponentIds[0] : undefined);
