@@ -39,11 +39,17 @@ inline std::optional<FilteredHistory> filterChannelHistorySince(std::span<const 
         return value;
     };
     FilteredHistory result;
-    uint32_t first = 0;
-    for (uint32_t index = 0; index < count; ++index) {
-        if (timestampAt(0, index) <= sinceNs) first = index + 1;
-    }
     if (count > 0) result.latestNs = timestampAt(0, count - 1);
+    // The simulation clock restarts at zero. When the newest retained sample
+    // moved behind the caller's cursor, return the new epoch's whole buffer so
+    // the caller can replace its previous plot and cursor.
+    const bool clockRewound = count > 0 && result.latestNs < sinceNs;
+    uint32_t first = 0;
+    if (!clockRewound) {
+        for (uint32_t index = 0; index < count; ++index) {
+            if (timestampAt(0, index) <= sinceNs) first = index + 1;
+        }
+    }
     const uint32_t kept = count - first;
     result.bytes.resize(header + 4 + static_cast<size_t>(kept) * kSampleBytes * channels);
     std::memcpy(result.bytes.data(), state.data(), header);

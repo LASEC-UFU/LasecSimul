@@ -47,7 +47,7 @@ int main() {
 
     const auto none = filterChannelHistorySince(full, 2, 1u << 30);
     std::memcpy(&kept, none->bytes.data() + 16, 4);
-    CHECK(none && kept == 0 && none->latestNs < (1u << 30), "nada novo: contagem 0 e latestNs avisa que o relógio voltou");
+    CHECK(none && kept == 512 && none->latestNs < (1u << 30), "clock rewind returns the whole new-epoch buffer and its lower latest timestamp");
 
     // Parar + Executar: o buffer guarda a execução anterior e recebe amostras com t pequeno depois dela.
     std::vector<uint8_t> restarted = scope(512, 1000);
@@ -58,6 +58,9 @@ int main() {
         }
     const auto again = filterChannelHistorySince(restarted, 2, 1000 + 499 * 10);
     CHECK(again && again->latestNs == 110, "latestNs = última gravada (não o máximo): o relógio que voltou aparece");
+    kept = 0;
+    if (again) std::memcpy(&kept, again->bytes.data() + 16, 4);
+    CHECK(again && kept == 512, "depois do rewind devolve o buffer inteiro da nova época para substituir o cursor antigo");
     const auto afterRestart = filterChannelHistorySince(restarted, 2, 50);
     std::memcpy(&kept, afterRestart->bytes.data() + 16, 4);
     CHECK(afterRestart && kept == 6, "depois do recomeço, só as amostras posteriores à última <= since");

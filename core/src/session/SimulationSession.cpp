@@ -8,6 +8,7 @@
 #include "../components/control/SignalConstant.hpp"
 #include "../python/PythonProgramBlock.hpp"
 #include "../components/blocks/LibraryBlock.hpp"
+#include "../components/meters/Oscope.hpp"
 #include <array>
 #include <algorithm>
 #include <cmath>
@@ -1360,7 +1361,8 @@ void SimulationSession::onStableStepUnlocked(uint64_t timestampNs) {
 }
 
 std::vector<std::vector<uint8_t>> SimulationSession::captureComponentTelemetryStatesUnlocked(
-    const std::vector<uint32_t>& componentIndices) const {
+    const std::vector<uint32_t>& componentIndices,
+    const std::unordered_map<uint32_t, uint32_t>& historySubscriptions) const {
     // Blocos de controle não guardam a própria saída (o valor vive em slots densos do
     // `SignalRuntime`); refrescar aqui é o que os torna legíveis pela mesma telemetria de qualquer
     // instrumento -- e só para os componentes de fato assinados, nunca o projeto inteiro.
@@ -1372,6 +1374,18 @@ std::vector<std::vector<uint8_t>> SimulationSession::captureComponentTelemetrySt
             throw std::runtime_error("getComponentTelemetryStates: componente removido");
 
         IComponentModel& instance = *m_componentInstances[componentIndex];
+        if (historySubscriptions.contains(componentIndex)) {
+            // Oscope's compact telemetry ABI deliberately contains latest
+            // channel values only. A history subscriber opts into the full
+            // ring buffer, captured on the scheduler worker and then filtered
+            // by the IPC reader using its acknowledged timestamp.
+            const size_t channels = historySubscriptions.at(componentIndex);
+            if (channels == 0 || channels > 32)
+                throw std::invalid_argument("historico de telemetria: contagem de canais invalida");
+            const size_t historyCapacity = channels * components::Oscope::kHistoryCapacity * 16 + channels * 8 + 4;
+            states.push_back(readComponentStateWithGrowth(instance, historyCapacity, false));
+            continue;
+        }
         // Python's named output readout can expose up to 64 doubles (512 bytes).
         std::array<uint8_t, 1024> compact{};
         const size_t compactWritten = instance.getTelemetryState(compact.data(), compact.size());
@@ -1386,12 +1400,14 @@ std::vector<std::vector<uint8_t>> SimulationSession::captureComponentTelemetrySt
 
 void SimulationSession::publishTelemetrySnapshotIfRequested(uint64_t timestampNs) {
     std::vector<uint32_t> subscriptions;
+    std::unordered_map<uint32_t, uint32_t> historySubscriptions;
     uint64_t requestedGeneration = 0;
     {
         std::lock_guard<std::mutex> lock(m_telemetrySnapshotMutex);
         if (m_telemetryRequestedGeneration == m_telemetryPublishedGeneration) return;
         requestedGeneration = m_telemetryRequestedGeneration;
         subscriptions.assign(m_telemetrySubscriptions.begin(), m_telemetrySubscriptions.end());
+        historySubscriptions = m_telemetryHistorySubscriptions;
     }
     std::sort(subscriptions.begin(), subscriptions.end());
 
@@ -1401,16 +1417,26 @@ void SimulationSession::publishTelemetrySnapshotIfRequested(uint64_t timestampNs
     snapshot->timestampNs = timestampNs;
     snapshot->nodeVoltages = currentSnapshot();
     snapshot->states.resize(m_componentInstances.size());
+    snapshot->historyStats.resize(m_componentInstances.size());
     const uint64_t rawFrameLimit = m_resourceGovernor.budget().telemetryQueueBytes / 2;
     uint64_t capturedBytes = 0;
     for (uint32_t componentIndex : subscriptions) {
         if (componentIndex >= m_componentInstances.size() || !m_componentInstances[componentIndex]) continue;
         try {
             std::vector<std::vector<uint8_t>> captured =
-                captureComponentTelemetryStatesUnlocked({componentIndex});
+                captureComponentTelemetryStatesUnlocked({componentIndex}, historySubscriptions);
             if (captured.front().size() > rawFrameLimit - std::min(rawFrameLimit, capturedBytes)) continue;
             capturedBytes += captured.front().size();
             snapshot->states[componentIndex] = std::move(captured.front());
+            if (historySubscriptions.contains(componentIndex)) {
+                if (const auto* scope = dynamic_cast<const components::Oscope*>(m_componentInstances[componentIndex].get())) {
+                    const auto stats = scope->historyStats();
+                    snapshot->historyStats[componentIndex] = ComponentTelemetryHistoryStats{
+                        stats.totalRecorded, stats.overwritten, stats.cleared, stats.clockRewinds, stats.explicitResets,
+                        stats.sampleIntervalNs,
+                        stats.oldestNs, stats.latestNs, stats.bufferedSamples};
+                }
+            }
         } catch (const std::exception&) {
             // Um plugin defeituoso nao pode interromper a worker nem impedir os demais estados.
         }
@@ -3446,11 +3472,11 @@ std::vector<uint8_t> SimulationSession::getComponentState(uint32_t componentInde
     // leitura direta devolvia 0 para nível/vazão/pressão de um modelo de processo.
     const_cast<SimulationSession*>(this)->sampleSignalMathOutputsUnlocked({componentIndex});
 
-    // 64KiB cobre com folga o maior caso real hoje (Oscope::kHistoryCapacity=512 * 4 canais * 16
-    // bytes/amostra ~= 32KiB, ver Oscope.hpp) -- componentes com estado pequeno (a maioria) só
-    // usam uma fração disto; `getState()` sempre devolve só os bytes realmente escritos, então
-    // este buffer maior não muda o tamanho da resposta de quem já era pequeno.
-    return readComponentStateWithGrowth(*instance, 65536, false);
+    // Oscope's full 4-channel ring fits in this bounded buffer; components
+    // with smaller state still return only their bytes actually written.
+    // Oscope's ring buffer is intentionally larger than the compact telemetry
+    // ABI. The full state stays under the component state safety limit.
+    return readComponentStateWithGrowth(*instance, 2 * 1024 * 1024, false);
     });
     if (!result) throw std::runtime_error("simulacao ocupada; telemetria adiada");
     return std::move(*result);
@@ -3487,13 +3513,42 @@ void SimulationSession::requestTelemetrySnapshotRefresh() {
 }
 
 std::vector<std::vector<uint8_t>> SimulationSession::getComponentTelemetryStates(
-    const std::vector<uint32_t>& componentIndices) {
-    if (!m_scheduler.isRunning()) return captureComponentTelemetryStatesUnlocked(componentIndices);
+    const std::vector<uint32_t>& componentIndices,
+    const std::vector<uint32_t>& historyChannels,
+    std::vector<std::optional<ComponentTelemetryHistoryStats>>* historyStats) {
+    if (!historyChannels.empty() && historyChannels.size() != componentIndices.size())
+        throw std::invalid_argument("getComponentTelemetryStates: historyChannels size mismatch");
+    if (historyStats) historyStats->assign(componentIndices.size(), std::nullopt);
+    std::unordered_map<uint32_t, uint32_t> requestedHistory;
+    for (size_t index = 0; index < historyChannels.size(); ++index) {
+        if (historyChannels[index] > 0) requestedHistory[componentIndices[index]] = historyChannels[index];
+    }
+    if (!m_scheduler.isRunning()) {
+        std::vector<std::vector<uint8_t>> states =
+            captureComponentTelemetryStatesUnlocked(componentIndices, requestedHistory);
+        if (historyStats) {
+            for (size_t index = 0; index < componentIndices.size(); ++index) {
+                if (!requestedHistory.contains(componentIndices[index]) ||
+                    componentIndices[index] >= m_componentInstances.size() ||
+                    !m_componentInstances[componentIndices[index]]) continue;
+                if (const auto* scope = dynamic_cast<const components::Oscope*>(m_componentInstances[componentIndices[index]].get())) {
+                    const auto stats = scope->historyStats();
+                    (*historyStats)[index] = ComponentTelemetryHistoryStats{
+                        stats.totalRecorded, stats.overwritten, stats.cleared, stats.clockRewinds, stats.explicitResets,
+                        stats.sampleIntervalNs,
+                        stats.oldestNs, stats.latestNs, stats.bufferedSamples};
+                }
+            }
+        }
+        return states;
+    }
 
     std::shared_ptr<const ComponentTelemetrySnapshot> snapshot;
     {
         std::lock_guard<std::mutex> lock(m_telemetrySnapshotMutex);
         for (uint32_t componentIndex : componentIndices) m_telemetrySubscriptions.insert(componentIndex);
+        for (const auto& [componentIndex, channels] : requestedHistory)
+            m_telemetryHistorySubscriptions[componentIndex] = channels;
         ++m_telemetryRequestedGeneration;
         snapshot = m_publishedTelemetrySnapshot;
     }
@@ -3504,7 +3559,13 @@ std::vector<std::vector<uint8_t>> SimulationSession::getComponentTelemetryStates
     for (uint32_t componentIndex : componentIndices) {
         if (!snapshot || componentIndex >= snapshot->states.size() || !snapshot->states[componentIndex])
             throw std::runtime_error("telemetria ainda nao publicada; tente novamente");
+        const auto history = requestedHistory.find(componentIndex);
+        if (history != requestedHistory.end() &&
+            snapshot->states[componentIndex]->size() < static_cast<size_t>(history->second) * 8 + 4)
+            throw std::runtime_error("historico de telemetria ainda nao publicado; tente novamente");
         states.push_back(*snapshot->states[componentIndex]);
+        if (historyStats && componentIndex < snapshot->historyStats.size())
+            (*historyStats)[states.size() - 1] = snapshot->historyStats[componentIndex];
     }
     return states;
 }

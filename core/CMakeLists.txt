@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
-project(LasecSimulCore LANGUAGES C CXX)
+project(LasecSimulCore VERSION 0.1.0 LANGUAGES C CXX)
+
+set_source_files_properties(
+    src/app/CoreApplication.cpp
+    PROPERTIES COMPILE_DEFINITIONS LASECSIMUL_CORE_VERSION="${PROJECT_VERSION}"
+)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -132,6 +132,11 @@
         "title": "LasecSimul: Save Project As..."
       },
       {
+        "command": "lasecsimul.exportDashboard",
+        "title": "%command.exportDashboard%",
+        "icon": "$(export)"
+      },
+      {
         "command": "lasecsimul.openProject",
         "title": "LasecSimul: Open Project..."
       },
@@ -560,6 +565,7 @@
   },
   "scripts": {
     "compile": "node scripts/compile.js",
+    "test:dashboard:fixture": "npm run compile && node scripts/export-dashboard-integration-fixture.cjs",
     "docs:build": "npm run compile && node scripts/build-help-center.cjs",
     "docs:generate": "node scripts/build-help-center.cjs",
     "docs:check": "npm run docs:build && tsc -p ./tsconfig.test.json && node out-test/src/ui/webview/helpCenter.test.js && node scripts/test-help-center.cjs && node scripts/check-help-center.cjs",
@@ -606,9 +612,16 @@
     "@types/node": "^20.0.0",
     "@types/pngjs": "^6.0.5",
     "@types/vscode": "^1.85.0",
+    "@types/yauzl": "^3.4.0",
+    "@types/yazl": "^3.3.1",
     "@vscode/test-electron": "^2.5.2",
     "pixelmatch": "^7.1.0",
     "pngjs": "^7.0.0",
-    "typescript": "^5.4.0"
+    "typescript": "^5.4.0",
+    "yauzl": "^3.4.0"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "yazl": "^3.3.1"
   }
 }

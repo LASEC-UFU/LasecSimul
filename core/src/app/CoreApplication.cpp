@@ -1760,8 +1760,10 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
     // ── hello ──────────────────────────────────────────────────────────────────
     if (msg.type == "hello") {
         resp.ok = true;
-        resp.payloadJson = R"({"serverVersion":"0.1.0","protocolVersion":)"
-                           + std::to_string(PROTOCOL_VERSION) + "}";
+        resp.payloadJson = nlohmann::json{
+            {"serverVersion", LASECSIMUL_CORE_VERSION},
+            {"protocolVersion", PROTOCOL_VERSION},
+        }.dump();
         return resp;
     }
 
@@ -2457,23 +2459,59 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
         try {
             const nlohmann::json payload = nlohmann::json::parse(msg.payloadJson);
             nlohmann::json states = nlohmann::json::object();
+            nlohmann::json historyInfo = nlohmann::json::object();
             static const char digits[] = "0123456789abcdef";
             std::vector<std::string> keys;
             std::vector<uint32_t> ids;
+            std::vector<uint32_t> historyChannels;
+            std::vector<nlohmann::json> historyRequests;
             keys.reserve(payload.at("items").size());
             ids.reserve(payload.at("items").size());
+            historyChannels.reserve(payload.at("items").size());
+            historyRequests.reserve(payload.at("items").size());
             for (const auto& item : payload.at("items")) {
                 keys.push_back(item.at("key").get<std::string>());
                 ids.push_back(static_cast<uint32_t>(std::stoul(item.at("instanceId").get<std::string>())));
+                const nlohmann::json history = item.value("history", nlohmann::json::object());
+                const bool wantsChannelHistory = history.is_object() &&
+                    history.value("kind", std::string{}) == "channelHistory";
+                historyChannels.push_back(wantsChannelHistory
+                    ? history.value("channels", uint32_t{0}) : uint32_t{0});
+                historyRequests.push_back(wantsChannelHistory ? history : nlohmann::json::object());
             }
-            const std::vector<std::vector<uint8_t>> batch = session.getComponentTelemetryStates(ids);
+            std::vector<std::optional<ComponentTelemetryHistoryStats>> historyStats;
+            const std::vector<std::vector<uint8_t>> batch = session.getComponentTelemetryStates(ids, historyChannels, &historyStats);
             for (size_t index = 0; index < batch.size(); ++index) {
-                const std::vector<uint8_t>& bytes = batch[index];
+                std::vector<uint8_t> bytes = batch[index];
+                const auto& history = historyRequests[index];
+                if (!history.empty()) {
+                    if (const auto filtered = app::filterChannelHistorySince(
+                            bytes, history.value("channels", uint32_t{0}),
+                            history.value("sinceNs", uint64_t{0}))) {
+                        bytes = filtered->bytes;
+                        nlohmann::json info{{"filtered", true}, {"latestNs", filtered->latestNs}};
+                        if (index < historyStats.size() && historyStats[index]) {
+                            const ComponentTelemetryHistoryStats& stats = *historyStats[index];
+                            info["totalRecorded"] = stats.totalRecorded;
+                            info["overwritten"] = stats.overwritten;
+                            info["cleared"] = stats.cleared;
+                            info["clockRewinds"] = stats.clockRewinds;
+                            info["explicitResets"] = stats.explicitResets;
+                            info["sampleIntervalNs"] = stats.sampleIntervalNs;
+                            info["oldestNs"] = stats.oldestNs;
+                            info["bufferedSamples"] = stats.bufferedSamples;
+                        }
+                        historyInfo[keys[index]] = std::move(info);
+                    }
+                }
                 std::string hex; hex.reserve(bytes.size() * 2);
                 for (uint8_t byte : bytes) { hex.push_back(digits[byte >> 4]); hex.push_back(digits[byte & 15]); }
                 states[keys[index]] = std::move(hex);
             }
-            resp.ok = true; resp.payloadJson = nlohmann::json{{"states", states}}.dump();
+            resp.ok = true;
+            nlohmann::json result{{"states", states}};
+            if (!historyInfo.empty()) result["history"] = std::move(historyInfo);
+            resp.payloadJson = result.dump();
         } catch (const std::exception& e) {
             resp.ok = false; resp.error = std::string("getComponentStates falhou: ") + e.what();
         }

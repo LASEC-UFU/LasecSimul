@@ -443,6 +443,22 @@ void testOscopeRecordsTimestampedHistoryWithWraparound() {
     check(sampleCount == components::Oscope::kHistoryCapacity,
           "Oscope: contagem de amostras satura na capacidade do ring buffer (nunca excede, mesmo apos muitas voltas)");
 
+    std::vector<std::optional<ComponentTelemetryHistoryStats>> historyStats;
+    session.getComponentTelemetryStates({oscope}, {4}, &historyStats);
+    check(historyStats.size() == 1 && historyStats.front().has_value(),
+          "Oscope: telemetria da janela expõe contadores no mesmo snapshot do histórico");
+    if (!historyStats.empty() && historyStats.front()) {
+        const auto& stats = *historyStats.front();
+        check(stats.totalRecorded == stats.bufferedSamples + stats.overwritten + stats.cleared,
+              "Oscope: amostras geradas são contabilizadas no buffer, sobrescritas ou limpas pelo reset");
+        check(stats.bufferedSamples == sampleCount && stats.sampleIntervalNs == 50'000,
+              "Oscope: telemetria informa tamanho do buffer e intervalo real");
+        check(stats.clockRewinds == 0,
+              "Oscope: a execucao com tempo monotono nao registra reset do relogio virtual");
+        check(stats.explicitResets == 0,
+              "Oscope: a execucao sem restauracao nao registra reset explicito do historico");
+    }
+
     const size_t historyOffset = sizeof(double) * 4 + sizeof(uint32_t);
     const uint64_t firstTimestamp = readU64(state, historyOffset);
     const uint64_t secondTimestamp = readU64(state, historyOffset + 8 + 8);

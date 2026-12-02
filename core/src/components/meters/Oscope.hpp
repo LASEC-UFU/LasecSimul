@@ -14,18 +14,17 @@ namespace lasecsimul::components {
 
 /**
  * Porta de `SimulIDE-dev/src/components/meters/oscope.cpp` — osciloscópio de 4 canais (mesmo
- * `m_timePos[4]`/`m_voltDiv[4]` do original), todos alta impedância. Cada canal amostra a tensão a
- * cada `stamp()`, mas só GRAVA no histórico quando passou `m_sampleIntervalNs` de tempo SIMULADO
- * desde a última amostra gravada (mesmo padrão de `nowNs()` de `FreqMeter`/`Clock`/`WaveGen`) --
- * sem isso, `stamp()` roda a cada settle (pode ser várias vezes por ns simulado em transientes),
- * gravar tudo encheria o buffer com amostras redundantes do MESMO instante.
+ * `m_timePos[4]`/`m_voltDiv[4]` do original), todos alta impedância. Cada settle atualiza a leitura
+ * instantânea; o histórico só é gravado em `postStep()`, depois de um passo de simulação aceito.
+ * Isso evita guardar timestamps especulativos durante tentativas adaptativas que o Scheduler pode
+ * rejeitar e recuar. `m_sampleIntervalNs` limita a cadência do histórico em tempo simulado.
  *
  * **Buffer de histórico com tempo real** (2026-06-29, resolve a limitação documentada antes desta
  * data): `kHistoryCapacity` amostras por canal, timestamp de verdade (`Scheduler::nowNs()`, tempo
  * SIMULADO do circuito, não tempo de parede da Extension) -- a janela "Expande" da Webview
  * (`extension/src/ui/webview/main.ts`) lê isso via `getComponentState()` em vez de acumular uma
  * amostra por poll de IPC (~300ms de parede, sem relação com o clock do circuito). Janela de
- * captura real = `kHistoryCapacity * sampleIntervalNs` (default 512 * 50µs = ~25.6ms simulados,
+ * captura real = `kHistoryCapacity * sampleIntervalNs` (default 8192 * 50µs = ~409.6ms simulados,
  * dá pra ver vários períodos de um sinal de até alguns kHz -- `sampleIntervalNs` é propriedade
  * editável pra quem precisar de mais alcance, ao custo de resolução).
  *
@@ -49,7 +48,19 @@ class Oscope final : public IComponentModel {
 public:
     static constexpr size_t kChannelCount = 4;
     static constexpr size_t kPinCount = kChannelCount + 1;
-    static constexpr size_t kHistoryCapacity = 512;
+    static constexpr size_t kHistoryCapacity = 8192;
+
+    struct HistoryStats {
+        uint64_t totalRecorded = 0;
+        uint64_t overwritten = 0;
+        uint64_t cleared = 0;
+        uint64_t clockRewinds = 0;
+        uint64_t explicitResets = 0;
+        uint64_t sampleIntervalNs = 0;
+        uint64_t oldestNs = 0;
+        uint64_t latestNs = 0;
+        uint32_t bufferedSamples = 0;
+    };
 
     explicit Oscope(simulation::Scheduler& scheduler, std::array<Pin, kPinCount> pins)
         : m_scheduler(scheduler), m_pins(std::move(pins)) {}
@@ -79,9 +90,9 @@ public:
         matrix.addConductanceToGround(m_pins[kReferencePin], kInputConductance);
     }
 
-    /** Lê os canais da solução NOVA, depois de cada solve (ver IComponentModel::observesSolution):
-     * ler dentro do stamp() devolvia a solução anterior e só acontecia quando o próprio osciloscópio
-     * era reestampado. */
+    /** Lê os canais da solução NOVA, depois de cada solve (ver IComponentModel::observesSolution).
+     * Atualiza apenas a leitura instantânea; o histórico é gravado em postStep(), após o Scheduler
+     * confirmar o passo adaptativo. */
     bool observesSolution() const override { return true; }
     bool observeSolution(const MnaMatrixView& matrix) override {
         if (m_differential) {
@@ -95,8 +106,11 @@ public:
             for (size_t ch = 0; ch < kChannelCount; ++ch) m_lastVoltages[ch] = matrix.getNodeVoltage(m_pins[ch]) - reference;
         }
         m_hasReading = true;
-        const uint64_t now = m_scheduler.nowNs();
-        if (m_count == 0 || now - m_lastSampleNs >= m_sampleIntervalNs) record(now);
+        // Do not append history here. observeSolution() can run during an adaptive solver
+        // attempt that is later rejected; Scheduler then rolls its virtual clock back and
+        // retries with a shorter step. Sampling that tentative timestamp creates a false
+        // clock rewind and clears valid history. postStep() is called only for accepted time
+        // and fills the configured sample interval from the last committed reading.
         return false;
     }
 
@@ -108,6 +122,10 @@ public:
     void postStep(uint64_t) override {
         if (!m_hasReading) return;
         const uint64_t now = m_scheduler.nowNs();
+        if (m_count > 0 && now < m_lastSampleNs) {
+            ++m_clockRewinds;
+            clearHistory();
+        }
         if (m_count > 0 && now < m_lastSampleNs + m_sampleIntervalNs) return;
         uint64_t next = m_count == 0 ? now : m_lastSampleNs + m_sampleIntervalNs;
         const uint64_t window = m_sampleIntervalNs * (kHistoryCapacity - 1);
@@ -147,11 +165,28 @@ public:
         std::memcpy(out, m_lastVoltages.data(), sizeof(m_lastVoltages));
         return sizeof(m_lastVoltages);
     }
+    HistoryStats historyStats() const {
+        HistoryStats stats;
+        stats.totalRecorded = m_totalRecorded;
+        stats.overwritten = m_totalOverwritten;
+        stats.cleared = m_totalCleared;
+        stats.clockRewinds = m_clockRewinds;
+        stats.explicitResets = m_explicitResets;
+        stats.sampleIntervalNs = m_sampleIntervalNs;
+        stats.bufferedSamples = static_cast<uint32_t>(m_count);
+        if (m_count > 0) {
+            stats.oldestNs = sampleAt(0, 0).timestampNs;
+            stats.latestNs = sampleAt(0, static_cast<uint32_t>(m_count - 1)).timestampNs;
+        }
+        return stats;
+    }
     void setState(const uint8_t* in, size_t len) override {
         if (len < sizeof(m_lastVoltages)) return;
         std::memcpy(m_lastVoltages.data(), in, sizeof(m_lastVoltages));
         // Histórico não é restaurado por setState() (snapshot/undo) -- recomeça do zero, mesmo
         // espírito de não reintroduzir estado complexo num caminho pensado pra valores escalares.
+        ++m_explicitResets;
+        clearHistory();
     }
 
     std::vector<PropertyDescriptor> propertyDescriptors() override { return toPropertyDescriptors(properties()); }
@@ -172,8 +207,8 @@ public:
                     if (const std::optional<std::string> error = validatePropertyValue(inputModeSchema, v)) return {false, *error};
                     m_differential = std::get<std::string>(v) == "differential";
                     m_lastVoltages.fill(0.0);
-                    m_count = 0;
-                    m_writeIndex = 0;
+                    ++m_explicitResets;
+                    clearHistory();
                     m_hasReading = false;
                     return {true, {}};
                 },
@@ -306,8 +341,17 @@ private:
         return m_history[channel][physical];
     }
 
+    void clearHistory() {
+        m_totalCleared += m_count;
+        m_count = 0;
+        m_writeIndex = 0;
+        m_lastSampleNs = 0;
+    }
+
     void record(uint64_t timestampNs) {
         for (size_t ch = 0; ch < kChannelCount; ++ch) m_history[ch][m_writeIndex] = Sample{timestampNs, m_lastVoltages[ch]};
+        ++m_totalRecorded;
+        if (m_count == kHistoryCapacity) ++m_totalOverwritten;
         m_lastSampleNs = timestampNs;
         m_writeIndex = (m_writeIndex + 1) % kHistoryCapacity;
         if (m_count < kHistoryCapacity) ++m_count;
@@ -321,8 +365,14 @@ private:
     std::array<std::array<Sample, kHistoryCapacity>, kChannelCount> m_history{};
     size_t m_writeIndex = 0;
     size_t m_count = 0;
+    uint64_t m_totalRecorded = 0;
+    uint64_t m_totalOverwritten = 0;
+    uint64_t m_totalCleared = 0;
+    uint64_t m_clockRewinds = 0;
+    uint64_t m_explicitResets = 0;
     uint64_t m_lastSampleNs = 0;
-    uint64_t m_sampleIntervalNs = 50'000; // 50µs -- ver doc da classe pra janela total resultante
+    // 50 µs × 8192 samples ≈ 409.6 ms of retained history per channel.
+    uint64_t m_sampleIntervalNs = 50'000;
     double m_filter = 0.0;
     bool m_autoScale = true;
     int m_tracks = 4;

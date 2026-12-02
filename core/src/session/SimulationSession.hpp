@@ -180,6 +180,19 @@ struct TelemetryFrameSnapshot {
     std::vector<std::vector<uint8_t>> componentStates;
 };
 
+/** Counters captured on the same scheduler frame as a subscribed channel-history state. */
+struct ComponentTelemetryHistoryStats {
+    uint64_t totalRecorded = 0;
+    uint64_t overwritten = 0;
+    uint64_t cleared = 0;
+    uint64_t clockRewinds = 0;
+    uint64_t explicitResets = 0;
+    uint64_t sampleIntervalNs = 0;
+    uint64_t oldestNs = 0;
+    uint64_t latestNs = 0;
+    uint32_t bufferedSamples = 0;
+};
+
 class SimulationSession; // ver CommandQueue::Command logo abaixo -- só usado por referência aqui
 
 /** Fila de comandos de escrita (fase 2 do redesign de concorrência, ver
@@ -409,7 +422,10 @@ public:
      * NativeDeviceProxy.hpp). Lança se a instância já foi removida (ponteiro nulo). */
     std::vector<uint8_t> getComponentState(uint32_t componentIndex) const;
     std::vector<uint8_t> getComponentTelemetryState(uint32_t componentIndex);
-    std::vector<std::vector<uint8_t>> getComponentTelemetryStates(const std::vector<uint32_t>& componentIndices);
+    std::vector<std::vector<uint8_t>> getComponentTelemetryStates(
+        const std::vector<uint32_t>& componentIndices,
+        const std::vector<uint32_t>& historyChannels = {},
+        std::vector<std::optional<ComponentTelemetryHistoryStats>>* historyStats = nullptr);
     TelemetryFrameSnapshot getTelemetryFrameSnapshot(const std::vector<uint32_t>& componentIndices);
     std::vector<double> nodeVoltagesOfPins(
         const std::vector<std::pair<uint32_t, std::string>>& probes) const;
@@ -729,7 +745,8 @@ private:
     void publishTelemetrySnapshotIfRequested(uint64_t timestampNs);
     void requestTelemetrySnapshotRefresh();
     std::vector<std::vector<uint8_t>> captureComponentTelemetryStatesUnlocked(
-        const std::vector<uint32_t>& componentIndices) const;
+        const std::vector<uint32_t>& componentIndices,
+        const std::unordered_map<uint32_t, uint32_t>& historySubscriptions = {}) const;
     void rebuildTopologyIfNeeded();
     /** Recalcula, para cada pino de cada MCU, se outro componente do nó elétrico observa suas
      * transições (ver `IMcuAdapter::setPinTransitionsObserved`). Roda ao fim de todo
@@ -1018,9 +1035,11 @@ private:
         uint64_t timestampNs = 0;
         std::shared_ptr<const NodeVoltageSnapshot> nodeVoltages;
         std::vector<std::optional<std::vector<uint8_t>>> states;
+        std::vector<std::optional<ComponentTelemetryHistoryStats>> historyStats;
     };
     mutable std::mutex m_telemetrySnapshotMutex;
     mutable std::unordered_set<uint32_t> m_telemetrySubscriptions;
+    mutable std::unordered_map<uint32_t, uint32_t> m_telemetryHistorySubscriptions;
     mutable uint64_t m_telemetryRequestedGeneration = 0;
     uint64_t m_telemetryPublishedGeneration = 0;
     bool m_telemetryRefreshQueued = false;

@@ -26,8 +26,7 @@ import { assertTopologyInvariants } from "./ui/webview/topologyDocument";
 import { WebviewToHostMessage } from "./ui/webview/messages";
 import { ComponentPaletteViewProvider } from "./ui/views/ComponentPaletteViewProvider";
 import { PropertyInspectorViewProvider } from "./ui/views/PropertyInspectorViewProvider";
-import { hartSignalGraphPinIds } from "./ui/views/hartInspectorSections";
-import { materializePinGroup, registerPackage, registerBlockSpec } from "./ui/webview/componentSymbols";
+import { registerPackage, registerBlockSpec } from "./ui/webview/componentSymbols";
 import { buildGenericSubcircuitPackage, buildGenericSubcircuitSymbol, regenerateGenericSubcircuitState } from "./ui/webview/genericSubcircuitPackage";
 import { absoluteDeviceRefPath, absoluteSubcircuitRefPath, importProjectCommand, insertEmbeddedPlant, openProjectCommand, openProjectFile, openRecentProjectCommand, projectComponentToWebviewComponent, refreshDirtyIndicator, resolveCurrentProjectSubcircuitReferences, saveProjectAsCommand, saveProjectCommand, webviewComponentToProjectComponent } from "./project/projectCommands";
 import { loadUnifiedCatalog, RegisteredSource, saveRegisteredSources } from "./catalog/UnifiedCatalog";
@@ -63,6 +62,12 @@ import { validateSubcircuitDocument } from "./catalog/subcircuitValidation";
 import { compileSymbolScene, materializeSymbolScene } from "./catalog/subcircuitSymbolScene";
 import { fileExists, normalizeAbsolutePath, readJsonFile } from "./pathUtils";
 import { currentLasecSimulLanguage } from "./currentLanguage";
+import { createEmptyProject, type ProjectTopology } from "./project/ProjectTypes";
+import { validateVisualDocuments } from "./project/ProjectSerializer";
+import { projectDashboardModel } from "./dashboard/DashboardModelProjector";
+import { dashboardComponentResolver } from "./dashboard/dashboardComponentResolver";
+import { exportDashboardPackage } from "./dashboard/DashboardPackageExporter";
+import { buildDashboardVisualRuntime } from "./dashboard/DashboardVisualRuntime";
 import {
   parseSubcircuitManifest,
   resolveRegisteredItem,
@@ -142,8 +147,8 @@ import {
 } from "./catalog/subcircuitInternals";
 import { initSimulationLog, logSimulation, noteSimulationStatusChange, showSimulationLogChannel } from "./diagnostics/simulationLog";
 import { importTdpsSmpCommand } from "./tdps/tdpsCommand";
-import { ACCUMULATOR_OUTPUT_PORTS, controlGraphPinIds } from "./catalog/controlGraphCatalog";
-import { resolveBlockPorts } from "./ui/webview/blockLibrary/ports";
+import { ACCUMULATOR_OUTPUT_PORTS } from "./catalog/controlGraphCatalog";
+import { pinsForCatalogTypeId } from "./catalog/componentPins";
 import { ProjectCustomEditorProvider } from "./ui/panels/ProjectCustomEditorProvider";
 import { SimulideImportCustomEditorProvider } from "./ui/panels/SimulideImportCustomEditorProvider";
 import { OpenPlcEditorProvider, openOpenPlcProject } from "./plc/openplc/OpenPlcEditorProvider";
@@ -165,7 +170,7 @@ import {
   openCalculusLabScreen,
 } from "./visual/visualPanels";
 import { configureScopePanels, openScope } from "./visual/scopePanels";
-import { getScreen, reconcileScreenButtons, uniqueTitleForNewScreen } from "./visual/screenStore";
+import { getScreen, listScreens, reconcileScreenButtons, rootSchematicState, uniqueTitleForNewScreen } from "./visual/screenStore";
 import { HMI_SCREEN_TYPE_ID, HMI_3D_SCREEN_TYPE_ID, faceplateDocumentId, screenIdOf } from "./ui/webview/visualDocument";
 
 let propertyInspectorView: PropertyInspectorViewProvider | undefined;
@@ -1182,54 +1187,7 @@ async function openPlcProgramCommand(componentId: string): Promise<void> {
  * `pinIds` estáticos já cadastrados no catálogo pro caso default, sem regressão pros chamadores que
  * não foram atualizados pra passar a instância real. */
 export function pinsForTypeId(typeId: string, properties?: Record<string, unknown>): Array<{ id: string; x: number; y: number }> {
-  // Bloco da biblioteca (`sl.*`): portas pelas MESMAS regras da especificação que o Core aplica.
-  const blockSpec = state.schematicState.catalog.find((item) => item.typeId === typeId)?.blockSpec;
-  if (blockSpec) {
-    const ports = resolveBlockPorts(blockSpec, (properties ?? {}) as Record<string, string | number | boolean>);
-    return [...ports.inputs, ...ports.outputs].map((port, index) => ({ id: port.id, x: 0, y: index * 12 }));
-  }
-  const controlPins = controlGraphPinIds(typeId, properties ?? {});
-  if (controlPins) return controlPins.map((id, index) => ({ id, x: 0, y: index * 12 }));
-  // `peripherals.udp` tem `pinCount: 0` fixo no catálogo -- sem pino
-  // elétrico nenhum (ver `HartCommunicationComponent::pins()`). Os únicos pinos de canvas que
-  // existem são as portas Signal Graph genéricas derivadas de `hartVariablesJson` (Input/Output),
-  // na mesma convenção de `IComponentModel::signalPorts()` (Core). A partir daqui um pino HART é
-  // um pino igual a qualquer outro pro resto do pipeline (`connectWire`, gesto de fio do canvas,
-  // `pinLocalPosition`'s fallback genérico de zig-zag) -- nenhum caminho de fiação especial.
-  if (typeId === "peripherals.udp") {
-    const hartVariablesJson = typeof properties?.hartVariablesJson === "string" ? properties.hartVariablesJson : "[]";
-    const ids = hartSignalGraphPinIds(hartVariablesJson);
-    if (ids.length > 0) return ids.map((id, index) => ({ id, x: 0, y: index * 12 }));
-  }
-  if (typeId === "python.programmable") {
-    const portsText = typeof properties?.ports === "string" ? properties.ports : "";
-    try {
-      const ports = JSON.parse(portsText) as { inputs?: Array<{ name?: unknown }>; outputs?: Array<{ name?: unknown }> };
-      const ids = [...(ports.inputs ?? []), ...(ports.outputs ?? [])]
-        .map((port) => port.name)
-        .filter((name): name is string => typeof name === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(name));
-      if (ids.length > 0 && new Set(ids).size === ids.length)
-        return ids.map((id, index) => ({ id, x: 0, y: index * 12 }));
-    } catch { /* configuração inválida: mantém o bloco sem portas renderizadas até corrigir */ }
-    return [];
-  }
-  const descriptor = state.schematicState.catalog.find((item) => item.typeId === typeId);
-  const dynamicGroups = descriptor?.package?.dynamicLayout?.pinGroups;
-  if (dynamicGroups && dynamicGroups.length > 0) {
-    const effectiveProperties = properties ?? descriptor?.defaultProperties ?? {};
-    const replacePins = descriptor?.package?.dynamicLayout?.replacePins ?? false;
-    const staticPins = replacePins ? [] : (descriptor?.package?.pins ?? []);
-    const combined = [
-      ...staticPins.map((pin) => ({ id: pin.id })),
-      ...dynamicGroups.flatMap((group) => materializePinGroup(group, effectiveProperties).map((pin) => ({ id: pin.id }))),
-    ];
-    if (combined.length > 0) return combined.map((pin, index) => ({ id: pin.id, x: 0, y: index * 12 }));
-  }
-  const pinCount = descriptor?.pinCount ?? 2;
-  if (descriptor?.pinIds && descriptor.pinIds.length === pinCount) {
-    return descriptor.pinIds.map((id, index) => ({ id, x: 0, y: index * 12 }));
-  }
-  return Array.from({ length: pinCount }, (_, index) => ({ id: `pin-${index + 1}`, x: 0, y: index * 12 }));
+  return pinsForCatalogTypeId(typeId, properties, state.schematicState.catalog);
 }
 
 function sameWireEndpoints(a: WebviewWireModel, b: WebviewWireModel): boolean {
@@ -3228,6 +3186,86 @@ async function exportInstrumentDataCommand(suggestedFileName: string, csvContent
   }
 }
 
+/** Exporta uma definição HMI imutável para o runtime do Lasec Slide Flow. O pacote é gerado a
+ * partir do documento visual e do grafo canônico em memória; o editor não é incluído no artefato. */
+async function exportDashboardForSlideFlowCommand(extensionUri: vscode.Uri): Promise<void> {
+  try {
+    await state.catalogReadyPromise;
+    const root = rootSchematicState();
+    const projectFilePath = state.currentProjectFilePath;
+    const screens = [...listScreens()];
+    if (!screens.length) {
+      void vscode.window.showInformationMessage("Este projeto ainda não possui uma Tela HMI para exportar.");
+      return;
+    }
+    const selected = await vscode.window.showQuickPick(screens.map((document) => ({
+      label: document.title,
+      description: `${document.pages.length} página(s) · ${document.id}`,
+      document,
+    })), { title: "Exportar dashboard para Lazec Slide Flow", placeHolder: "Selecione a Tela HMI que será empacotada" });
+    if (!selected) return;
+
+    const controlOptions = [
+      { label: "Pausar", description: "Permitir pausar a simulação", id: "pause" as const, picked: true },
+      { label: "Retomar", description: "Permitir retomar a simulação", id: "resume" as const, picked: true },
+      { label: "Reiniciar", description: "Recriar a simulação no estado inicial", id: "reset" as const, picked: true },
+      { label: "Avançar um passo", description: "Permitir executar um passo discreto do Core", id: "step" as const, picked: false },
+    ];
+    const selectedControls = await vscode.window.showQuickPick(controlOptions, {
+      canPickMany: true,
+      title: "Controles permitidos no Slide Flow",
+      placeHolder: "Selecione os comandos que o pacote poderá executar",
+    });
+    if (!selectedControls) return;
+
+    const project = {
+      ...createEmptyProject(),
+      components: root.components.filter((component) => shouldSyncComponentToCore(component.typeId)).map(webviewComponentToProjectComponent),
+      topology: root.topology as ProjectTopology,
+      visualDocuments: [structuredClone(selected.document)],
+      ...(root.subsystems?.length ? { subsystems: structuredClone(root.subsystems) } : {}),
+      ...(root.modelWorkspace?.length ? { modelWorkspace: structuredClone(root.modelWorkspace) } : {}),
+    };
+    const visual = buildDashboardVisualRuntime(selected.document, project, root.catalog, selectedControls.map(({ id }) => id));
+    const coreModel = projectDashboardModel(project, dashboardComponentResolver({ catalog: root.catalog }));
+    const extensionPackage = JSON.parse(fs.readFileSync(path.join(extensionUri.fsPath, "package.json"), "utf8")) as { version?: string };
+    if (!extensionPackage.version) throw new Error("Não foi possível identificar a versão do LasecSimul.");
+    const archive = await exportDashboardPackage({
+      name: selected.document.title,
+      description: "Dashboard exportado do LasecSimul para execução no Lazec Slide Flow.",
+      authoringToolVersion: extensionPackage.version,
+      visualDocument: selected.document,
+      simulationProject: project,
+      coreModel,
+      runtimeJs: visual.runtimeJs,
+      runtimeCss: visual.runtimeCss,
+      previewPng: visual.previewPng,
+      policy: visual.policy,
+      validateSimulationSnapshot: (candidate) => {
+        if (candidate.schemaVersion !== 2 || !Array.isArray(candidate.components) || !candidate.topology) {
+          throw new Error("Snapshot do projeto inválido para exportação.");
+        }
+      },
+      validateVisualDocument: (candidate) => {
+        validateVisualDocuments([candidate]);
+      },
+    });
+    const baseName = selected.document.title.trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, "-") || "dashboard";
+    const target = await vscode.window.showSaveDialog({
+      title: "Salvar pacote de dashboard",
+      defaultUri: vscode.Uri.file(path.join(path.dirname(projectFilePath ?? extensionUri.fsPath), `${baseName}.lazecdashboard`)),
+      filters: { "Lazec Slide Flow dashboard": ["lazecdashboard"] },
+      saveLabel: "Exportar dashboard",
+    });
+    if (!target) return;
+    const targetPath = target.fsPath.toLowerCase().endsWith(".lazecdashboard") ? target.fsPath : `${target.fsPath}.lazecdashboard`;
+    fs.writeFileSync(targetPath, archive);
+    void vscode.window.showInformationMessage(`Dashboard exportado: ${targetPath}`);
+  } catch (error) {
+    void vscode.window.showErrorMessage(`Não foi possível exportar o dashboard: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 /** Diagnóstico (achado 2026-07-18: conexão LasecPlot funciona, mas os caracteres chegam corrompidos
  * no consumidor externo) -- hex + melhor-esforço ASCII dos bytes CRUS que o LasecSimul leu do Core,
  * pra comparar contra o que aparece do outro lado. Se já sai estranho aqui, o problema é do lado do
@@ -3654,6 +3692,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
     vscode.commands.registerCommand("lasecsimul.stop", () => stopSimulation()),
     vscode.commands.registerCommand("lasecsimul.saveProject", () => saveActiveSchematicCommand()),
     vscode.commands.registerCommand("lasecsimul.saveProjectAs", () => saveProjectAsCommand()),
+    vscode.commands.registerCommand("lasecsimul.exportDashboard", () => exportDashboardForSlideFlowCommand(context.extensionUri)),
     vscode.commands.registerCommand("lasecsimul.openProject", () => openProjectCommand({
       extensionUri: context.extensionUri,
       beforeOpen: closeAllMcuSerialMonitors,

@@ -240,6 +240,8 @@ static void testCoreAcceptsHello() {
             TEST_ASSERT(resp.contains("payload"), "resposta hello contém payload");
             TEST_ASSERT(resp["payload"].value("protocolVersion", -1) == lasecsimul::ipc::PROTOCOL_VERSION,
                         "protocolVersion correto na resposta hello");
+            TEST_ASSERT(!resp["payload"].value("serverVersion", std::string{}).empty(),
+                        "hello informa a versão de build do Core");
         } catch (...) {
             TEST_ASSERT(false, "resposta hello é JSON válido");
         }

@@ -1,3 +1,4 @@
 {
-  "command.openControlDesigner": "LasecSimul: SisoTools"
+  "command.openControlDesigner": "LasecSimul: SisoTools",
+  "command.exportDashboard": "LasecSimul: Export Dashboard to Lazec Slide Flow"
 }
