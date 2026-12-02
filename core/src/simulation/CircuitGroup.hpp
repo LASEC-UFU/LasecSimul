@@ -86,9 +86,11 @@ public:
     bool singular() const { return m_singular; }
     double lastReciprocalConditionEstimate() const { return m_lastRcond; }
 
-    /** Acesso de escrita marca o grupo "admitância mudou" — próxima solve() vai refatorar. */
+    /** Acesso de escrita marca o grupo "admitância mudou" — próxima solve() vai refatorar. Como não
+     * se sabe quais linhas mudaram, a próxima atualização de posto baixo varre a matriz inteira. */
     Eigen::MatrixXd& admittance() {
         m_admittanceChanged = true;
+        m_untrackedAdmittanceWrite = true;
         return m_admittance;
     }
 
@@ -129,8 +131,21 @@ public:
             if (a.row != b.row || a.value != b.value) { rhsChanged = true; break; }
         }
         if (matrixChanged) {
-            for (const auto& entry : previous.matrix) m_admittance(entry.row, entry.column) -= entry.value;
-            for (const auto& entry : matrixEntries) m_admittance(entry.row, entry.column) += entry.value;
+            // Linhas tocadas desde a base e desde a última factor(): a atualização de posto baixo
+            // só confere estas (ver tryLowRankUpdate), sem varrer a matriz inteira.
+            if (m_rowTouchedSinceBase.size() != static_cast<size_t>(m_admittance.rows())) {
+                m_rowTouchedSinceBase.assign(static_cast<size_t>(m_admittance.rows()), 0);
+                m_rowTouchedSinceFactor.assign(static_cast<size_t>(m_admittance.rows()), 0);
+                m_untrackedAdmittanceWrite = true;
+            }
+            for (const auto& entry : previous.matrix) {
+                m_admittance(entry.row, entry.column) -= entry.value;
+                m_rowTouchedSinceBase[entry.row] = m_rowTouchedSinceFactor[entry.row] = 1;
+            }
+            for (const auto& entry : matrixEntries) {
+                m_admittance(entry.row, entry.column) += entry.value;
+                m_rowTouchedSinceBase[entry.row] = m_rowTouchedSinceFactor[entry.row] = 1;
+            }
             previous.matrix = matrixEntries;
             m_admittanceChanged = true;
         }
@@ -156,20 +171,48 @@ public:
         m_currentChanged = true;
         m_singular = false;
         m_lastRcond = 0.0;
+        m_baseValid = false;
+        clearLowRankUpdate();
     }
 
     bool admittanceChanged() const { return m_admittanceChanged; }
     bool currentChanged() const { return m_currentChanged; }
     bool dirty() const { return m_admittanceChanged || m_currentChanged; }
 
+    /** Fatoração em "ensemble" (ver `tryLowRankUpdate()`): de um passo para o outro quase sempre
+     * mudam poucas linhas da matriz -- C/dt de capacitores com passo adaptativo, a região de um
+     * amp-op, o modo de um pino de MCU. Em vez de refatorar tudo (LU densa O(n³) abaixo de
+     * `kSparseThreshold`, esparsa acima), a mudança entra como correção de posto baixo sobre a
+     * última fatoração completa (Woodbury). Refatora de verdade quando o padrão de não-zeros
+     * muda, quando a correção fica grande ou mal condicionada, ou quando o resíduo não fecha. */
     void factor() {
         if (m_admittance.rows() == 0) {
             m_factorization.reset();
             m_singular = false;
             m_lastRcond = 0.0;
             m_admittanceChanged = false;
+            m_baseValid = false;
+            clearLowRankUpdate();
             return;
         }
+        if (tryLowRankUpdate()) {
+            m_admittanceChanged = false;
+            ++m_lowRankUpdates;
+            return;
+        }
+        fullFactor();
+        ++m_fullFactorizations;
+    }
+
+    /** Diagnóstico: fatorações completas e atualizações de posto baixo desde a criação. */
+    uint64_t fullFactorizationCount() const { return m_fullFactorizations; }
+    uint64_t lowRankUpdateCount() const { return m_lowRankUpdates; }
+
+private:
+    void fullFactor() {
+        clearLowRankUpdate();
+        m_baseValid = false;
+        m_baseInverse.resize(0, 0);
 
         // Equilibração diagonal simétrica (Jacobi) antes de checar posto/condicionamento: sem isso,
         // um grupo que mistura condutância Norton-pra-terra "ideal" (Ground/FixedVolt/Clock/
@@ -232,6 +275,7 @@ public:
                 m_lastRcond = m_singular ? 0.0 : 1.0;
                 m_admittanceChanged = false;
                 if (m_singular) continue;
+                storeBase();
                 return;
             }
             m_useSparse = false;
@@ -251,10 +295,113 @@ public:
 
             m_singular = false;
             m_admittanceChanged = false;
+            storeBase();
             return;
         }
     }
 
+    // A fatoração recém-feita vira a base das próximas atualizações de posto baixo. Na base densa
+    // guarda também B_base⁻¹ (uma vez por base, ~o custo de mais uma LU): Z = B_base⁻¹·U vira cópia
+    // de k colunas e a solução base vira um produto matriz-vetor, sem substituição triangular.
+    void storeBase() {
+        m_baseAdmittance = m_admittance;
+        m_baseValid = true;
+        m_updatesSinceBase = 0;
+        m_staleStreak = 0;
+        m_untrackedAdmittanceWrite = false;
+        m_rowTouchedSinceBase.assign(static_cast<size_t>(m_admittance.rows()), 0);
+        m_rowTouchedSinceFactor.assign(static_cast<size_t>(m_admittance.rows()), 0);
+        if (!m_useSparse && m_factorization) m_baseInverse = m_factorization->inverse();
+        else m_baseInverse.resize(0, 0);
+    }
+
+    void clearLowRankUpdate() {
+        m_updateRows.clear();
+        m_updateCapacitance.reset();
+        m_updateNeedsCheck = false;
+    }
+
+    // B_base⁻¹·rhs: produto pela inversa guardada (base densa) ou substituição esparsa.
+    void baseSolveInto(const Eigen::VectorXd& rhs, Eigen::VectorXd& out) const {
+        if (m_baseInverse.rows() == rhs.size()) out.noalias() = m_baseInverse * rhs;
+        else if (m_useSparse) out = m_sparseFactorization->solve(rhs);
+        else out = m_factorization->solve(rhs);
+    }
+
+    /** A = A_base + Δ, com Δ não nulo só nas linhas R (k = |R|). No sistema equilibrado com a
+     * escala da base, B = B_base + U·V, U = I[:,R] e V = (S·Δ·S)[R,:]; Woodbury:
+     *   B⁻¹b = B_base⁻¹b - Z·(I + V·Z)⁻¹·V·B_base⁻¹b,  Z = B_base⁻¹·U  (k soluções com a base).
+     * Só vale com o MESMO padrão de não-zeros da base: é ele que decide quais blocos são
+     * flutuantes e quais nós vazios recebem referência (`applyFloatingGauge`), e esses ajustes
+     * de diagonal ficam embutidos em B_base. Mudou o padrão, refatora. */
+    bool tryLowRankUpdate() {
+        clearLowRankUpdate();
+        const Eigen::Index n = m_admittance.rows();
+        if (!m_baseValid || m_singular || m_baseAdmittance.rows() != n) return false;
+        if (m_useSparse ? !m_sparseFactorization : !m_factorization) return false;
+
+        // Linhas tocadas desde a última factor() valem só para esta chamada.
+        struct ClearRecent {
+            std::vector<uint8_t>& rows;
+            ~ClearRecent() { std::fill(rows.begin(), rows.end(), uint8_t{0}); }
+        } clearRecent{m_rowTouchedSinceFactor};
+
+        m_rowChanged.assign(static_cast<size_t>(n), 0);
+        Eigen::Index k = 0;
+        Eigen::Index stale = 0; // linhas da correção que não mudam mais (só diferem da base antiga)
+        const bool tracked = !m_untrackedAdmittanceWrite && m_rowTouchedSinceBase.size() == static_cast<size_t>(n);
+        for (Eigen::Index row = 0; row < n; ++row) {
+            // Linha nunca tocada desde a base é igual à base: nem precisa comparar.
+            if (tracked && !m_rowTouchedSinceBase[static_cast<size_t>(row)]) continue;
+            for (Eigen::Index column = 0; column < n; ++column) {
+                const double now = m_admittance(row, column), base = m_baseAdmittance(row, column);
+                if (now == base) continue;
+                if ((now == 0.0) != (base == 0.0)) return false; // padrão mudou
+                m_rowChanged[static_cast<size_t>(row)] = 1;
+            }
+            if (!m_rowChanged[static_cast<size_t>(row)]) continue;
+            ++k;
+            if (tracked && !m_rowTouchedSinceFactor[static_cast<size_t>(row)]) ++stale;
+        }
+        if (k == 0) return true; // voltou exatamente à base: a fatoração base serve como está
+        // Correção de posto k custa ~k soluções com a base; acima de n/4 refatorar compensa.
+        if (k > std::max<Eigen::Index>(4, n / 4)) return false;
+        // Linhas paradas que só diferem da base (ex.: pino de MCU configurado no boot) pesam em
+        // toda atualização. Se persistem, uma base nova as absorve: refatora uma vez.
+        if (stale >= 3) {
+            if (++m_staleStreak >= 200) return false;
+        } else {
+            m_staleStreak = 0;
+        }
+
+        for (Eigen::Index row = 0; row < n; ++row)
+            if (m_rowChanged[static_cast<size_t>(row)]) m_updateRows.push_back(row);
+        m_updateV.resize(k, n);
+        for (Eigen::Index j = 0; j < k; ++j) {
+            const Eigen::Index row = m_updateRows[static_cast<size_t>(j)];
+            for (Eigen::Index column = 0; column < n; ++column)
+                m_updateV(j, column) = m_scale(row) * (m_admittance(row, column) - m_baseAdmittance(row, column)) * m_scale(column);
+        }
+        m_updateZ.resize(n, k);
+        if (m_baseInverse.rows() == n) {
+            for (Eigen::Index j = 0; j < k; ++j) m_updateZ.col(j) = m_baseInverse.col(m_updateRows[static_cast<size_t>(j)]);
+        } else {
+            Eigen::MatrixXd selector = Eigen::MatrixXd::Zero(n, k);
+            for (Eigen::Index j = 0; j < k; ++j) selector(m_updateRows[static_cast<size_t>(j)], j) = 1.0;
+            m_updateZ = m_sparseFactorization->solve(selector);
+        }
+        if (!m_updateZ.allFinite()) { clearLowRankUpdate(); return false; }
+        m_updateCapacitance.emplace(Eigen::MatrixXd::Identity(k, k) + m_updateV * m_updateZ);
+        const double rcond = m_updateCapacitance->rcond();
+        if (!std::isfinite(rcond) || rcond < 1e-10) { clearLowRankUpdate(); return false; }
+        // Resíduo conferido contra a matriz real nas primeiras atualizações de cada base e depois
+        // por amostragem (custa ~3 soluções); sempre que o sistema pequeno estiver menos folgado.
+        ++m_updatesSinceBase;
+        m_updateNeedsCheck = m_updatesSinceBase <= 4 || (m_updatesSinceBase % 64) == 0 || rcond < 1e-6;
+        return true;
+    }
+
+public:
     /** Reusable buffers of applyFloatingGauge() (no allocation per factor()). */
     struct GaugeWorkspace {
         std::vector<Eigen::Index> parent, size, nodes;
@@ -344,9 +491,26 @@ public:
         }
         // Sistema equilibrado: A'=S*A*S, b'=S*b, resolvido pra y; x verdadeiro = S*y (ver factor()).
         m_scaledRhs = m_scale.cwiseProduct(m_rhs);
-        if (m_useSparse) m_scaledSolution = m_sparseFactorization->solve(m_scaledRhs);
-        else m_scaledSolution = m_factorization->solve(m_scaledRhs);
+        baseSolveInto(m_scaledRhs, m_scaledSolution);
+        if (m_updateCapacitance) { // correção de posto baixo (ver tryLowRankUpdate)
+            m_updateProjected.noalias() = m_updateV * m_scaledSolution;
+            m_updateCorrection = m_updateCapacitance->solve(m_updateProjected);
+            m_scaledSolution.noalias() -= m_updateZ * m_updateCorrection;
+        }
         m_lastSolution = m_scale.cwiseProduct(m_scaledSolution);
+        if (m_updateNeedsCheck) {
+            // Primeira solução depois de montar a correção: confere A·x = b na matriz real. Erro
+            // numérico de Woodbury aparece grosseiro, não sutil; se aparecer, refatora e resolve.
+            m_updateNeedsCheck = false;
+            const double residual = (m_admittance * m_lastSolution - m_rhs).lpNorm<Eigen::Infinity>();
+            const double reference = m_admittance.cwiseAbs().rowwise().sum().maxCoeff() * m_lastSolution.lpNorm<Eigen::Infinity>() +
+                                     m_rhs.lpNorm<Eigen::Infinity>();
+            if (!m_lastSolution.allFinite() || !(residual <= 1e-7 * reference)) {
+                fullFactor();
+                ++m_fullFactorizations;
+                return solve();
+            }
+        }
         if (!m_lastSolution.allFinite()) {
             m_lastSolution.setZero();
             m_singular = true;
@@ -382,6 +546,24 @@ private:
     bool m_sparsePatternInitialized = false;
     bool m_useSparse = false;
     static constexpr size_t kSparseThreshold = 96;
+    // Atualização de posto baixo sobre a fatoração base (ver tryLowRankUpdate).
+    Eigen::MatrixXd m_baseAdmittance;               // A da última fatoração completa
+    bool m_baseValid = false;
+    std::vector<uint8_t> m_rowChanged;              // buffer: linhas de A - A_base não nulas
+    std::vector<Eigen::Index> m_updateRows;         // R
+    Eigen::MatrixXd m_updateV;                      // k x n: (S·Δ·S)[R,:]
+    Eigen::MatrixXd m_updateZ;                      // n x k: B_base⁻¹·U
+    std::optional<Eigen::PartialPivLU<Eigen::MatrixXd>> m_updateCapacitance; // I + V·Z
+    Eigen::MatrixXd m_baseInverse;                  // B_base⁻¹ (só base densa)
+    Eigen::VectorXd m_updateProjected, m_updateCorrection; // buffers do solve()
+    uint64_t m_updatesSinceBase = 0;
+    uint64_t m_staleStreak = 0;
+    std::vector<uint8_t> m_rowTouchedSinceBase;     // linhas escritas por replaceStamp desde a base
+    std::vector<uint8_t> m_rowTouchedSinceFactor;   // ... desde a última factor()
+    bool m_untrackedAdmittanceWrite = true;         // admittance() escrita direta: varre tudo
+    bool m_updateNeedsCheck = false;
+    uint64_t m_fullFactorizations = 0;
+    uint64_t m_lowRankUpdates = 0;
     std::unordered_map<uint32_t, StampContribution> m_stamps;
     std::unordered_map<uint32_t, StampContribution> m_pendingStamps;
     bool m_admittanceChanged = true;
