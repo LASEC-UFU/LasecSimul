@@ -722,13 +722,11 @@ void registerBuiltinComponents(ComponentRegistry& reg, registry::ComponentMetada
     // OpAmp/Comparator: `stamp()` real (fonte controlada linearizada por round, ver
     // `components::OpAmp`) -- antes usavam `SimulidePassiveState`, cujo `stamp()` é um no-op puro
     // (`SimulideBuiltins.hpp`), ou seja, os dois ficavam eletricamente inertes (achado de auditoria
-    // 2026-07-08). `powerPos`/`powerNeg` (pinos 4/5 do package) continuam declarados mas não
-    // estampados (ver comentário em OpAmp.hpp).
-    std::vector<PropertySchema> opAmpSchema{components::detail::numberSchema("gain", "Ganho", "", 100000.0, 1.0, 1000.0)};
-    reg.registerFactory("active.opamp", [opAmpSchema](const ComponentParams& p) {
-        const auto pos = makePinVector(p, 5);
-        const double gain = std::get<double>(propertyOrDefault(p.properties, opAmpSchema.front()));
-        return std::make_unique<components::OpAmp>(std::array<Pin, 5>{pos[0], pos[1], pos[2], pos[3], pos[4]}, gain);
+    // 2026-07-08). O amp-op segue o SimulIDE: satura nos pinos de alimentação (`powerPins`, que só
+    // existem quando ligados -- pinos dinâmicos) ou em `voltPos`/`voltNeg` (ver OpAmp.hpp).
+    const std::vector<PropertySchema> opAmpSchema = components::OpAmp::propertySchema();
+    reg.registerFactory("active.opamp", [](const ComponentParams& p) {
+        return std::make_unique<components::OpAmp>(components::OpAmp::configFrom(p.properties));
     });
     registerBuiltinMetadata("active.opamp", "OpAmp", opAmpSchema, englishName("OpAmp"));
     const auto comparatorSchema = components::Comparator::propertySchema();

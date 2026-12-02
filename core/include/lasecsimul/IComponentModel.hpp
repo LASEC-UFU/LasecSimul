@@ -75,6 +75,18 @@ public:
      * uma incógnita resolvida, não um cálculo novo. Lança se o componente não reservou nenhuma
      * variável extra. Ver plano de leitura de corrente em `.spec/archive/legacy-v2/lasecsimul.spec`, seção 7.3. */
     virtual double getBranchCurrent() const = 0;
+
+    /** Fonte de tensão controlada por tensão, referida à terra:
+     *   V(out) = gain * (V(ctrlPlus) - V(ctrlMinus)) + offsetVolts + seriesOhms * I,
+     * com I a corrente de ramo (a variável extra reservada por `extraVariableCount()`, como em
+     * `addVoltageSource`), positiva saindo de `out` para dentro da fonte. Com `gain` 0 é uma fonte
+     * fixa de `offsetVolts`. Estampada na matriz (não iterada fora dela), resolve qualquer
+     * realimentação linear numa única solução -- usada pelo amp-op. Views que não montam a matriz
+     * completa (mocks de teste) não precisam implementar. */
+    virtual void addControlledVoltageSource(const Pin& out, const Pin& ctrlPlus, const Pin& ctrlMinus,
+                                            double gain, double offsetVolts, double seriesOhms) {
+        (void)out; (void)ctrlPlus; (void)ctrlMinus; (void)gain; (void)offsetVolts; (void)seriesOhms;
+    }
 };
 
 /**

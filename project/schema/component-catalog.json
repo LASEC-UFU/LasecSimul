@@ -5776,14 +5776,19 @@
     {
       "typeId": "active.opamp",
       "label": "OpAmp",
-      "pinCount": 5,
+      "pinCount": 3,
       "icon": "opamp",
       "folderPath": [
         "Active",
         "Other Active"
       ],
       "defaultProperties": {
-        "gain": 100000
+        "gain": 1000,
+        "outImpedance": 1e-7,
+        "powerPins": false,
+        "switchPins": false,
+        "voltPos": 5,
+        "voltNeg": 0
       },
       "package": {
         "width": 32,
@@ -5798,7 +5803,7 @@
             "file": "src/components/active/op_amp.cpp",
             "className": "OpAmp",
             "method": "paint + constructor pins",
-            "notes": "m_area=QRect(-18,-16,36,32); body polygon (-16,-16),(-16,16),(16,1),(16,-1). Inputs at QPoint(-24,-8)/( -24,8), output at QPoint(24,0), supply pins shown here to preserve the 5-pin built-in contract."
+            "notes": "m_area=QRect(-18,-16,36,32); body polygon (-16,-16),(-16,16),(16,1),(16,-1). Inputs at QPoint(-24,-8)/(-24,8), output at QPoint(24,0); supply pins (0,-16)/(0,16) only with Power_Pins, swapped by Switch_Pins."
           },
           "bounds": {
             "x": -16,
@@ -5876,44 +5881,61 @@
             "aliases": [
               "output"
             ]
-          },
-          {
-            "id": "pin-4",
-            "x": 16,
-            "y": 0,
-            "angle": 90,
-            "length": 8,
-            "leadEndTrim": 0.7,
-            "label": "+",
-            "aliases": [
-              "powerPos"
-            ],
-            "labelColor": "#c83232",
-            "labelFontSize": 9,
-            "labelSpace": 1.7
-          },
-          {
-            "id": "pin-5",
-            "x": 16,
-            "y": 32,
-            "angle": 270,
-            "length": 8,
-            "leadEndTrim": 0.7,
-            "label": "-",
-            "aliases": [
-              "powerNeg"
-            ],
-            "labelFontSize": 9,
-            "labelSpace": 1.7
           }
-        ]
+        ],
+        "dynamicLayout": {
+          "replacePins": false,
+          "pinGroups": [
+            {
+              "countProp": "powerPins",
+              "idPrefix": "pin-",
+              "idStart": 4,
+              "x": 16,
+              "y": {
+                "prop": "switchPins",
+                "multiplier": 32,
+                "offset": 0
+              },
+              "angle": {
+                "prop": "switchPins",
+                "multiplier": 180,
+                "offset": 90
+              },
+              "length": 8,
+              "leadEndTrim": 0.7,
+              "label": "+",
+              "labelColor": "#c83232",
+              "labelFontSize": 9,
+              "labelSpace": 1.7
+            },
+            {
+              "countProp": "powerPins",
+              "idPrefix": "pin-",
+              "idStart": 5,
+              "x": 16,
+              "y": {
+                "prop": "switchPins",
+                "multiplier": -32,
+                "offset": 32
+              },
+              "angle": {
+                "prop": "switchPins",
+                "multiplier": -180,
+                "offset": 270
+              },
+              "length": 8,
+              "leadEndTrim": 0.7,
+              "label": "-",
+              "labelFontSize": 9,
+              "labelSpace": 1.7
+            }
+          ]
+        }
       },
       "pinIds": [
         "pin-1",
         "pin-2",
-        "pin-3",
-        "pin-4",
-        "pin-5"
+        "pin-3"
       ],
       "category": "Active",
       "subcategory": "Other Active",

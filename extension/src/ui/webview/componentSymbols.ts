@@ -208,6 +208,9 @@ export function materializePinGroup(group: PackageDynamicPinGroup, properties?: 
       leadEndTrim: group.leadEndTrim === undefined ? undefined : numericPackageValue(group.leadEndTrim, properties, context),
       leadColor: group.leadColor,
       label: group.label,
+      ...(group.labelColor !== undefined ? { labelColor: group.labelColor } : {}),
+      ...(group.labelFontSize !== undefined ? { labelFontSize: numericPackageValue(group.labelFontSize, properties, context) } : {}),
+      ...(group.labelSpace !== undefined ? { labelSpace: numericPackageValue(group.labelSpace, properties, context) } : {}),
     });
   }
   return pins;

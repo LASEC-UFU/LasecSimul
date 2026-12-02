@@ -129,6 +129,9 @@ inline std::vector<Pin> resolveDynamicPins(const ComponentPinSpec& spec,
         const auto it = properties.find(name);
         if (it == properties.end()) return 0.0;
         if (const double* value = std::get_if<double>(&it->second)) return *value;
+        // Booleana conta 1 pino quando ligada (ex.: `powerPins` do amp-op acrescenta a alimentação),
+        // como o `Number(true)` do lado Extension (`materializePinGroup`).
+        if (const bool* flag = std::get_if<bool>(&it->second)) return *flag ? 1.0 : 0.0;
         return 0.0;
     };
 

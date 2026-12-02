@@ -98,6 +98,14 @@ const TYPE_PROPERTY_ALIASES: Record<string, Record<string, string[]>> = {
   "sources.fixed_volt": {
     small: ["small"],
   },
+  "active.opamp": {
+    gain: ["gain"],
+    outImpedance: ["out_imped", "outimped"],
+    powerPins: ["power_pins", "powerpins"],
+    switchPins: ["switch_pins", "switchpins"],
+    voltPos: ["volt_pos", "voltpos"],
+    voltNeg: ["volt_neg", "voltneg"],
+  },
   "sources.wave_gen": {
     freqHz: ["freq", "frequency", "freqhz"],
     semiAmplitude: ["voltage", "amplitude", "semiamplitude", "semi_ampli", "semiampli"],
@@ -106,6 +114,7 @@ const TYPE_PROPERTY_ALIASES: Record<string, Record<string, string[]>> = {
     phaseShift: ["phase", "phaseshift"],
     duty: ["duty"],
     alwaysOn: ["always_on", "alwayson"],
+    running: ["running"], // o botão do gerador (ClockBase::setRunning)
     bipolar: ["bipolar"],
     floating: ["floating"],
   },

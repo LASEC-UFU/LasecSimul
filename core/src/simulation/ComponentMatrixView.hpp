@@ -58,6 +58,19 @@ public:
         addMatrix(ik, ia, 1.0); addMatrix(ik, ib, -1.0);
         setRhs(ik, volts);
     }
+    void addControlledVoltageSource(const Pin& out, const Pin& ctrlPlus, const Pin& ctrlMinus,
+                                    double gain, double offsetVolts, double seriesOhms) override {
+        if (!m_extra) throw std::runtime_error("fonte controlada sem variavel extra");
+        const uint32_t io = index(out), ik = *m_extra;
+        addMatrix(io, ik, 1.0); // KCL de out: a corrente de ramo sai de out (como addVoltageSource)
+        addMatrix(ik, io, 1.0); // V(out) - gain*(V+ - V-) - R*I = offset
+        if (gain != 0.0) {
+            addMatrix(ik, index(ctrlPlus), -gain);
+            addMatrix(ik, index(ctrlMinus), gain);
+        }
+        if (seriesOhms != 0.0) addMatrix(ik, ik, -seriesOhms);
+        setRhs(ik, offsetVolts);
+    }
     double getNodeVoltage(const Pin& pin) const override { return m_group.valueOf(index(pin)); }
     double getBranchCurrent() const override {
         if (!m_extra) throw std::runtime_error("corrente de ramo sem variavel extra");

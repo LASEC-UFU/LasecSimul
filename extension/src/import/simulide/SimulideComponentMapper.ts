@@ -147,6 +147,8 @@ const IMPORT_PIN_ALIASES: Record<string, Record<string, string>> = {
   "sources.fixed_volt": { outnod: "out" },
   "sources.rail": { outnod: "pin-1" },
   "sources.wave_gen": { outnod: "pin-1", gnd: "pin-2" },
+  // powerPos/powerNeg são pinos dinâmicos (só existem com Power_Pins): não estão em `package.pins`.
+  "active.opamp": { inputninv: "pin-1", inputinv: "pin-2", output: "pin-3", powerpos: "pin-4", powerneg: "pin-5" },
   "other.ground": { gnd: "pin" },
   "peripherals.serialterm": { pin0: "tx", pin1: "rx" },
   "peripherals.serialport": { pin0: "tx", pin1: "rx" },
@@ -215,10 +217,14 @@ export function resolveSimulidePinId(
   const importAlias = IMPORT_PIN_ALIASES[entry.typeId]?.[wanted];
   if (importAlias) return importAlias;
 
-  const packagePin = staticPins(entry).find((pin) => {
-    if (normalizeSimulideToken(pin.id) === wanted) return true;
-    return pin.aliases?.some((alias) => normalizeSimulideToken(alias) === wanted) ?? false;
-  });
+  // Alias antes do id, em passadas separadas: o alias é o nome do pino NO SimulIDE, o id é o nosso.
+  // Com os dois na mesma passada, pino a pino, "Pin1" (canal 2 do osciloscópio, alias de pin-2)
+  // casava antes com o id "pin-1" (canal 1): Pin0 e Pin1 viravam o mesmo pino e as duas pontas de
+  // prova ficavam em curto -- num filtro importado, duas saídas de amp-op ligadas entre si.
+  const pins = staticPins(entry);
+  const aliasPin = pins.find((pin) => pin.aliases?.some((alias) => normalizeSimulideToken(alias) === wanted) ?? false);
+  if (aliasPin) return aliasPin.id;
+  const packagePin = pins.find((pin) => normalizeSimulideToken(pin.id) === wanted);
   if (packagePin) return packagePin.id;
 
   const direct = entry.pinIds?.find((pinId) => normalizeSimulideToken(pinId) === wanted);

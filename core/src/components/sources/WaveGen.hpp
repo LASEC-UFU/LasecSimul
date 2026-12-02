@@ -40,10 +40,32 @@ public:
 
     void onAssignedIndex(uint32_t index) override {
         m_componentIndex = index;
-        scheduleNextSample();
+        if (m_running) {
+            m_outputLive = true;
+            scheduleNextSample();
+        }
     }
 
     void stamp(MnaMatrixView& matrix) override {
+        // Ligado sem amostra pendente (religado pelo botão): agenda daqui, dentro do settle, sem
+        // travar o Scheduler (ver `Scheduler::scheduleEventUnlocked`).
+        if (m_running && !m_sampleScheduled && m_componentIndex != kNoIndex && m_freqHz > 0) {
+            m_sampleScheduled = true;
+            m_scheduler.scheduleEventUnlocked(sampleIntervalNs(), [this] { onSample(); });
+        }
+        if (!m_outputLive) {
+            // Nunca ligado (Running e Always_On desligados desde o início): como no SimulIDE, a
+            // saída fica em 0 V -- o pino nunca recebeu tensão (`runEvent` nunca rodou). Parado
+            // DEPOIS de rodar, segura o último valor (o `m_phaseIndex` não avança mais).
+            if (m_bipolar && m_floating) {
+                m_lastCurrent = 0.0;
+                return;
+            }
+            m_lastCurrent = kConductance * matrix.getNodeVoltage(m_pins[kOut]);
+            matrix.addConductanceToGround(m_pins[kOut], kConductance);
+            matrix.addConductanceToGround(m_pins[kGnd], kConductance);
+            return;
+        }
         const double vOut = currentSample(); // [0,1]
         // Convenção passiva em todo ramo -- ver Rail::current()/Battery::current(). "Corrente
         // principal" reportada é sempre a do pino `out`, mesmo nos modos com 2 referências de
@@ -98,6 +120,7 @@ public:
         const PropertySchema dutySchema = schemaById(schemas, "duty");
         const PropertySchema fileSchema = schemaById(schemas, "file");
         const PropertySchema alwaysOnSchema = schemaById(schemas, "alwaysOn");
+        const PropertySchema runningSchema = schemaById(schemas, "running");
         const PropertySchema bipolarSchema = schemaById(schemas, "bipolar");
         const PropertySchema floatingSchema = schemaById(schemas, "floating");
         const PropertySchema semiAmpliSchema = schemaById(schemas, "semiAmplitude");
@@ -153,7 +176,16 @@ public:
                 [this] { return PropertyValue{m_alwaysOn}; },
                 [this, alwaysOnSchema](const PropertyValue& v) -> PropertyBindResult {
                     if (const std::optional<std::string> error = validatePropertyValue(alwaysOnSchema, v)) return {false, *error};
-                    m_alwaysOn = std::get<bool>(v);
+                    setAlwaysOn(std::get<bool>(v));
+                    return {true, {}};
+                },
+            },
+            PropertyDefinition{
+                runningSchema,
+                [this] { return PropertyValue{m_running}; },
+                [this, runningSchema](const PropertyValue& v) -> PropertyBindResult {
+                    if (const std::optional<std::string> error = validatePropertyValue(runningSchema, v)) return {false, *error};
+                    setRunning(std::get<bool>(v));
                     return {true, {}};
                 },
             },
@@ -255,6 +287,15 @@ public:
         alwaysOn.editor = "checkbox";
         alwaysOn.defaultValue = true;
 
+        // O botão do símbolo (Running do SimulIDE, ver `ClockBase::setRunning`). Ligado = gerando.
+        PropertySchema running;
+        running.id = "running";
+        running.label = "Rodando";
+        running.group = "Elétrica";
+        running.valueKind = PropertyValueKind::Bool;
+        running.editor = "checkbox";
+        running.defaultValue = false;
+
         PropertySchema bipolar;
         bipolar.id = "bipolar";
         bipolar.label = "Bipolar";
@@ -290,10 +331,28 @@ public:
         midVolt.editor = "number";
         midVolt.defaultValue = 0.0;
 
-        return {waveType, freq, phase, duty, file, alwaysOn, bipolar, floating, semiAmpli, midVolt};
+        return {waveType, freq, phase, duty, file, alwaysOn, running, bipolar, floating, semiAmpli, midVolt};
     }
 
     void setWaveType(const std::string& type) { m_waveType = waveTypeFromString(type); }
+
+    /** Mesma regra do SimulIDE (`setRunning(m_isRunning || m_alwaysOn)`) e do `Clock` daqui. */
+    void setRunning(bool running) {
+        const bool wasRunning = m_running;
+        m_running = running && m_freqHz > 0;
+        // Durante a hidratação inicial a instância ainda não tem índice: onAssignedIndex decide.
+        if (m_componentIndex == kNoIndex || !m_running || wasRunning) return;
+        // Religou. O setter roda dentro do settle (Scheduler travado, simulação rodando) ou na thread
+        // de IPC (parada): agendar aqui travaria de novo o mutex do Scheduler (EDEADLK). Só marca
+        // dirty; o stamp() seguinte, sempre dentro do settle, retoma a forma de onda.
+        m_outputLive = true;
+        m_scheduler.markDirty(m_componentIndex);
+    }
+
+    void setAlwaysOn(bool on) {
+        m_alwaysOn = on;
+        if (on) setRunning(true);
+    }
 
 private:
     static constexpr double kConductance = 1e9;
@@ -306,13 +365,22 @@ private:
 
     void recomputeBase() { m_voltBase = m_midVoltage - m_semiAmplitude; }
 
-    void scheduleNextSample() {
-        if (!m_alwaysOn || m_freqHz <= 0) return;
+    uint64_t sampleIntervalNs() const {
         const uint64_t intervalNs = static_cast<uint64_t>(1e9 / (m_freqHz * kSamplesPerCycle));
-        m_scheduler.scheduleEvent(intervalNs == 0 ? 1 : intervalNs, [this] { onSample(); });
+        return intervalNs == 0 ? 1 : intervalNs;
+    }
+
+    // Fora do settle (onAssignedIndex com a simulação parada, ou o callback de onSample, que o
+    // Scheduler chama já destravado): o scheduleEvent normal, que trava o mutex.
+    void scheduleNextSample() {
+        if (!m_running || m_freqHz <= 0) return;
+        m_sampleScheduled = true;
+        m_scheduler.scheduleEvent(sampleIntervalNs(), [this] { onSample(); });
     }
 
     void onSample() {
+        m_sampleScheduled = false;
+        if (!m_running) return; // parado entre o agendamento e a execução: segura o último valor
         m_phaseIndex = (m_phaseIndex + 1) % kSamplesPerCycle;
         m_scheduler.markDirty(m_componentIndex);
         scheduleNextSample();
@@ -364,6 +432,11 @@ private:
     double m_duty = 50.0;
     std::string m_file;
     bool m_alwaysOn = true;
+    // Começa como `m_alwaysOn` (padrão ligado, compatível com projetos antigos do LasecSimul);
+    // a hidratação aplica alwaysOn/running do projeto -- importado do SimulIDE, o Running dele.
+    bool m_running = true;
+    bool m_outputLive = false;      // já gerou alguma vez (senão a saída fica em 0 V)
+    bool m_sampleScheduled = false; // há um onSample() pendente no Scheduler
     bool m_bipolar = false;
     bool m_floating = false;
     double m_semiAmplitude = 2.5;

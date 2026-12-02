@@ -906,6 +906,9 @@ function sanitizeDynamicPinGroup(value: unknown): PackageDynamicPinGroup | undef
     ...(sanitizeNumberValue(raw.leadEndTrim) !== undefined ? { leadEndTrim: sanitizeNumberValue(raw.leadEndTrim) } : {}),
     ...(sanitizeOptionalString(raw.leadColor) ? { leadColor: sanitizeOptionalString(raw.leadColor) } : {}),
     ...(typeof raw.label === "string" ? { label: raw.label } : {}),
+    ...(typeof raw.labelColor === "string" ? { labelColor: raw.labelColor } : {}),
+    ...(sanitizeNumberValue(raw.labelFontSize) !== undefined ? { labelFontSize: sanitizeNumberValue(raw.labelFontSize) } : {}),
+    ...(sanitizeNumberValue(raw.labelSpace) !== undefined ? { labelSpace: sanitizeNumberValue(raw.labelSpace) } : {}),
   };
 }
 
