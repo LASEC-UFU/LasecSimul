@@ -22,6 +22,7 @@ import {
 import { isIpdLineClass } from "../ui/webview/ipdLineStyle";
 import { defaultHmiNavigationVisual } from "../ui/webview/model";
 import { VISUAL_DOCUMENT_SCHEMA_VERSION, faceplateDocumentId, type VisualDocument } from "../ui/webview/visualDocument";
+import { migrateLegacyOpAmpPowerPins } from "../catalog/legacyOpAmpPowerPinsMigration";
 import { migrateLegacySignalTunnels } from "../catalog/legacySignalTunnelMigration";
 import { migrateLegacyTankBlocks } from "../catalog/legacyTankMigration";
 import { validateModelWorkspace } from "./modelWorkspace";
@@ -492,7 +493,7 @@ export class ProjectSerializer {
     const wires = wiresFromTopology(migrated.topology);
     return {
       schemaVersion: LS_PROJ_SCHEMA_VERSION,
-      components: migrated.components,
+      components: migrateLegacyOpAmpPowerPins(migrated.components, migrated.topology),
       wires,
       topology: migrated.topology,
       visual: isObject(parsed.visual)

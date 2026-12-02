@@ -36,6 +36,11 @@ public:
     }
 
     void stamp(MnaMatrixView& matrix) override {
+        // Religado pelo botão: reagenda o ciclo daqui, dentro do settle, sem travar o Scheduler.
+        if (m_running && !m_toggleScheduled && m_componentIndex != kNoIndex && m_freqHz > 0) {
+            m_toggleScheduled = true;
+            m_scheduler.scheduleEventUnlocked(halfPeriodNs(), [this] { onToggle(); });
+        }
         if (!m_running) {
             m_lastCurrent = 0.0; // parado: sem contribuição real, sem corrente real
             return; // parado: pino fica flutuando (sem contribuição), igual a um pino desconectado
@@ -163,23 +168,29 @@ public:
         m_running = running && m_freqHz > 0;
         // Durante a hidratação inicial de propriedades a instância ainda não recebeu índice.
         // Nunca encaminhar o sentinela UINT32_MAX ao SparseSet (tentaria alocar bilhões de slots).
-        if (m_componentIndex != kNoIndex) {
-            m_scheduler.markDirty(m_componentIndex);
-            if (m_running && !wasRunning) scheduleNextToggle(); // religou: reagenda o ciclo
-        }
+        // Religar NÃO agenda daqui: com a simulação rodando este setter roda dentro do settle, com o
+        // mutex do Scheduler travado, e o scheduleEvent travaria de novo (EDEADLK). O stamp() seguinte
+        // (sempre dentro do settle) reagenda o ciclo com scheduleEventUnlocked.
+        (void)wasRunning;
+        if (m_componentIndex != kNoIndex) m_scheduler.markDirty(m_componentIndex);
     }
 
 private:
     static constexpr double kConductance = 1e9;
     static constexpr uint32_t kNoIndex = 0xFFFFFFFFu;
 
+    uint64_t halfPeriodNs() const { return static_cast<uint64_t>(5e8 / m_freqHz); }
+
+    // Fora do settle (onAssignedIndex com a simulação parada, ou o callback de onToggle, que o
+    // Scheduler chama já destravado).
     void scheduleNextToggle() {
         if (!m_running || m_freqHz <= 0) return;
-        const uint64_t halfPeriodNs = static_cast<uint64_t>(5e8 / m_freqHz);
-        m_scheduler.scheduleEvent(halfPeriodNs, [this] { onToggle(); });
+        m_toggleScheduled = true;
+        m_scheduler.scheduleEvent(halfPeriodNs(), [this] { onToggle(); });
     }
 
     void onToggle() {
+        m_toggleScheduled = false;
         if (!m_running) return; // foi parado entre o agendamento e a execução -- não reagenda
         m_state = !m_state;
         m_scheduler.markDirty(m_componentIndex);
@@ -193,6 +204,7 @@ private:
     bool m_alwaysOn;
     bool m_running;
     bool m_state = false;
+    bool m_toggleScheduled = false; // há um onToggle() pendente no Scheduler
     uint32_t m_componentIndex = kNoIndex;
     double m_lastCurrent = 0.0;
 };

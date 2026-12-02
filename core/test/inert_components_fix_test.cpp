@@ -7,6 +7,8 @@
 #include <cmath>
 #include <cstdio>
 #include <memory>
+#include <optional>
+#include <utility>
 #include <vector>
 #include "components/active/AnalogMux.hpp"
 #include "components/active/DiodeLegArray.hpp"
@@ -69,36 +71,63 @@ ComponentParams withResistance(double r) {
 // (bug antigo), V_out ficaria em 0V (nenhuma equação ligando out a nada além da terra implícita
 // que nem existe) e o teste de KCL abaixo falharia. Se real, V_out deve convergir pra ~V_in (mesma
 // técnica de virtual-short de um buffer real).
-bool testOpAmpBuffer() {
+// Buffer (pin-3 realimentado em pin-2) com `vIn` em pin-1. Com `supplyVolts`, liga powerPins e põe
+// essa tensão em pin-4 (pin-5 na terra). Devolve V(pin-3) e se o settle convergiu.
+std::pair<double, bool> runOpAmpBuffer(double vIn, double gain, std::optional<double> supplyVolts) {
     GlobalPluginCache cache;
     SimulationSession session(cache);
     registerCommon(session.components());
     session.components().registerFactory("active.opamp", [](const ComponentParams& p) {
-        const auto pos = p.pins<3>();
-        return std::make_unique<components::OpAmp>(
-            std::array<Pin, 5>{Pin{"in+"}, Pin{"in-"}, Pin{"out"}, Pin{"vp"}, Pin{"vn"}}, p.property("gain", 100000.0));
-        (void)pos;
+        return std::make_unique<components::OpAmp>(components::OpAmp::configFrom(p.properties));
     });
 
-    const uint32_t source = session.addComponent("sources.dc_voltage", withVoltage(3.3));
-    const uint32_t opamp = session.addComponent("active.opamp", {});
+    ComponentParams ampParams;
+    ampParams.properties["gain"] = gain;
+    if (supplyVolts) ampParams.properties["powerPins"] = true;
+    const uint32_t source = session.addComponent("sources.dc_voltage", withVoltage(vIn));
+    const uint32_t opamp = session.addComponent("active.opamp", ampParams);
     const uint32_t ground = session.addComponent("other.ground", {});
 
-    session.connectWire(source, "p1", opamp, "in+");
-    session.connectWire(opamp, "out", opamp, "in-"); // realimentação negativa direta -- buffer
+    session.connectWire(source, "p1", opamp, "pin-1");
+    session.connectWire(opamp, "pin-3", opamp, "pin-2"); // realimentação negativa direta -- buffer
     session.connectWire(source, "p2", ground, "pin");
+    if (supplyVolts) {
+        const uint32_t supply = session.addComponent("sources.dc_voltage", withVoltage(*supplyVolts));
+        session.connectWire(supply, "p1", opamp, "pin-4");
+        session.connectWire(supply, "p2", ground, "pin");
+        session.connectWire(opamp, "pin-5", ground, "pin");
+    }
 
     bool settled = false;
     for (int i = 0; i < 200; ++i) {
         if (!session.settleStep()) { settled = true; break; }
     }
-    const double vOut = session.nodeVoltageOfPin(opamp, "out");
-    std::fprintf(stderr, "[opamp] settled=%d V_out=%.4f (esperado ~3.3V)\n", settled, vOut);
+    return {session.nodeVoltageOfPin(opamp, "pin-3"), settled};
+}
 
-    bool ok = settled;
-    CHECK(ok, "opamp buffer: settle-loop convergiu");
-    CHECK(nearlyEqual(vOut, 3.3, 0.01), "opamp buffer: V_out ~= V_in (virtual short real, não 0V de stamp() morto)");
-    return ok && nearlyEqual(vOut, 3.3, 0.01);
+bool testOpAmpBuffer() {
+    bool ok = true;
+    // Linear: V_out ~= V_in (virtual short real, não 0V de stamp() morto).
+    const auto [linear, linearSettled] = runOpAmpBuffer(3.3, 100000.0, std::nullopt);
+    std::fprintf(stderr, "[opamp] buffer 3.3V: settled=%d V_out=%.4f (esperado ~3.3V)\n", linearSettled, linear);
+    CHECK(linearSettled, "opamp buffer: settle-loop convergiu");
+    CHECK(nearlyEqual(linear, 3.3, 0.01), "opamp buffer: V_out ~= V_in");
+    ok = ok && linearSettled && nearlyEqual(linear, 3.3, 0.01);
+
+    // SimulIDE sem pinos de alimentação: satura em Volt_Pos/Volt_Neg (padrão 5 V e 0 V).
+    const auto [high, highSettled] = runOpAmpBuffer(7.0, 1000.0, std::nullopt);
+    const auto [low, lowSettled] = runOpAmpBuffer(-2.0, 1000.0, std::nullopt);
+    std::fprintf(stderr, "[opamp] sem pinos: 7V -> %.4f, -2V -> %.4f (esperado 5 e 0)\n", high, low);
+    CHECK(highSettled && nearlyEqual(high, 5.0, 1e-3), "opamp sem pinos de alimentação satura em Volt_Pos (5 V)");
+    CHECK(lowSettled && nearlyEqual(low, 0.0, 1e-3), "opamp sem pinos de alimentação satura em Volt_Neg (0 V)");
+    ok = ok && highSettled && lowSettled && nearlyEqual(high, 5.0, 1e-3) && nearlyEqual(low, 0.0, 1e-3);
+
+    // Com pinos de alimentação: satura na tensão deles (3 V em powerPos, terra em powerNeg).
+    const auto [rail, railSettled] = runOpAmpBuffer(4.0, 1000.0, 3.0);
+    std::fprintf(stderr, "[opamp] pinos 0..3V: 4V -> %.4f (esperado 3)\n", rail);
+    CHECK(railSettled && nearlyEqual(rail, 3.0, 1e-3), "opamp com pinos de alimentação satura na tensão de powerPos");
+    ok = ok && railSettled && nearlyEqual(rail, 3.0, 1e-3);
+    return ok;
 }
 
 // Mux 2 canais: canal 0 selecionado (addr=0, en=0V=ativo) deve conduzir Z<->chan0 com baixa

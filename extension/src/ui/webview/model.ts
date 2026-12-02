@@ -281,6 +281,10 @@ export interface PackageDynamicPinGroup {
   leadEndTrim?: PackageNumberValue;
   leadColor?: string;
   label?: string;
+  /** Mesmo estilo de rótulo de um pino estático (ex.: o "+" vermelho da alimentação do amp-op). */
+  labelColor?: string;
+  labelFontSize?: PackageNumberValue;
+  labelSpace?: PackageNumberValue;
 }
 
 export interface PackageDynamicLayout {

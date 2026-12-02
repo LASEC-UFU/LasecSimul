@@ -10110,6 +10110,8 @@ interface ComponentVisualFlags {
   isSwitchToggle: boolean;
   isToggleClickable: boolean;
   isFixedVolt: boolean;
+  /** Clock e gerador de onda: o botão do símbolo liga/desliga (`running`, o Running do SimulIDE). */
+  isRunToggle: boolean;
   isExpandableInstrument: boolean;
   isJoystick: boolean;
   isEncoder: boolean;
@@ -10137,6 +10139,7 @@ function componentVisualFlags(component: WebviewComponentModel): ComponentVisual
     isSwitchToggle: component.typeId === "switches.switch",
     isToggleClickable: catalogInteractionKind === "toggle",
     isFixedVolt: component.typeId === "sources.fixed_volt",
+    isRunToggle: component.typeId === "sources.clock" || component.typeId === "sources.wave_gen",
     isExpandableInstrument: instrumentHistoryKind(component.typeId) !== undefined,
     isJoystick: catalogInteractionKind === "joystick" || Boolean(viewSpecInteractionFor(component.typeId, "dragVector")),
     isEncoder: catalogInteractionKind === "encoder" || Boolean(viewSpecInteractionFor(component.typeId, "dragAngular")),
@@ -10393,7 +10396,7 @@ function createComponentElement(component: WebviewComponentModel): HTMLElement {
   // switch E switch_dip (e qualquer typeId futuro de interactionKind "toggle" que use a mesma
   // propriedade `closed`), sem precisar de um bucket por typeId (bug real: switch_dip não tinha
   // NENHUM handler de clique, só um `isSwitchToggle` escopado a "switches.switch" via canToggle).
-  const { isPushButton, isToggleClickable, isFixedVolt, isExpandableInstrument, isJoystick, isEncoder, isTouchpad } =
+  const { isPushButton, isToggleClickable, isFixedVolt, isRunToggle, isExpandableInstrument, isJoystick, isEncoder, isTouchpad } =
     componentVisualFlags(component);
 
   // Clique-pra-alternar (push/switch/fixed-volt) é desambiguado de ARRASTAR dentro do handler
@@ -11166,7 +11169,7 @@ function createComponentElement(component: WebviewComponentModel): HTMLElement {
     }
 
     const clickedToggleZone = event.target instanceof Element && Boolean(event.target.closest(".toggle-hit-zone"));
-    const canToggle = (isPushButton || isToggleClickable || isFixedVolt) && clickedToggleZone;
+    const canToggle = (isPushButton || isToggleClickable || isFixedVolt || isRunToggle) && clickedToggleZone;
 
     const DRAG_THRESHOLD_PX = 4;
     let dragStarted = false;
@@ -11286,6 +11289,7 @@ function createComponentElement(component: WebviewComponentModel): HTMLElement {
         if (isPushButton) setPushClosed(component, false);
         else if (isToggleClickable) setSwitchClosed(component, component.properties.closed !== true);
         else if (isFixedVolt) setFixedVoltOut(component, component.properties.out !== true);
+        else if (isRunToggle) setSourceRunning(component, component.properties.running !== true);
       }
       persistState();
       render();
@@ -14095,6 +14099,16 @@ function setFixedVoltOut(component: WebviewComponentModel, out: boolean): void {
   send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestUpdateProperty", componentId: component.id, name: "out", value: out });
   storeWebviewState();
   updateRenderedFixedVoltState(component);
+  refreshOpenPropertyDialog();
+}
+
+/** Botão do Clock/gerador de onda: liga e desliga como no SimulIDE (`ClockBase::setRunning`). O
+ * desenho do botão lê `running` (`stateFill` do catálogo) e é refeito pelo `render()` do clique. */
+function setSourceRunning(component: WebviewComponentModel, running: boolean): void {
+  if (component.properties.running === running) return;
+  component.properties.running = running;
+  send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestUpdateProperty", componentId: component.id, name: "running", value: running });
+  storeWebviewState();
   refreshOpenPropertyDialog();
 }
 
