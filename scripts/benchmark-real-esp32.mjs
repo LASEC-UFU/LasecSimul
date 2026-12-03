@@ -20,6 +20,8 @@ const firmwarePath = process.argv[3] ??
   "G:\\Meu Drive\\Josue\\02 AulasUFU\\01 Aulas_ININD1\\Pratica\\EININDI01_GitHub_VSCode_PIO\\lasecSimul\\merged.bin";
 const durationMs = Number(process.argv[4] ?? 5000);
 const fixedVirtualNs = Number(process.env.LASECSIMUL_BENCHMARK_FIXED_VIRTUAL_NS ?? 0);
+const warmupVirtualNs = Number(process.env.LASECSIMUL_BENCHMARK_WARMUP_VIRTUAL_NS ?? 0);
+const sampleIntervalMs = Number(process.env.LASECSIMUL_BENCHMARK_SAMPLE_INTERVAL_MS ?? 250);
 const corePath = process.argv[5] ?? path.join(repo, "core", "build", "Release", "lasecsimul-core.exe");
 const profiling = process.argv[6] !== "false";
 const realTimeRate = Number(process.argv[7] ?? 0);
@@ -130,6 +132,8 @@ for (const required of [projectPath, firmwarePath, corePath, qemuPath, subcircui
 }
 if (!Number.isFinite(durationMs) || durationMs <= 0) throw new Error("Duração deve ser positiva.");
 
+if (!Number.isFinite(warmupVirtualNs) || warmupVirtualNs < 0) throw new Error("Warmup virtual deve ser não negativa.");
+if (!Number.isFinite(sampleIntervalMs) || sampleIntervalMs <= 0) throw new Error("Intervalo de amostragem deve ser positivo.");
 const project = JSON.parse(fs.readFileSync(projectPath, "utf8"));
 const plotDisconnected = process.env.LASECSIMUL_BENCHMARK_DISCONNECT_PLOT === "1";
 if (plotDisconnected) {
@@ -183,13 +187,19 @@ let displayTelemetryGeneration = 0;
 // a GPIO at all, without needing a firmware rebuild or relying on UART as the sole oracle. Off by
 // default; enabled via LASECSIMUL_BENCHMARK_PROBE_TRACE=1.
 const probeTraceEnabled = process.env.LASECSIMUL_BENCHMARK_PROBE_TRACE === "1";
+const ledTraceEnabled = process.env.LASECSIMUL_BENCHMARK_LED_TRACE === "1";
 const probeThreshold = Number(process.env.LASECSIMUL_BENCHMARK_PROBE_THRESHOLD ?? 1.65);
 const probeTimeline = [];
 const directProbeTimeline = [];
 const ledVisualTimeline = [];
+const ledTimeline = [];
 let previousLedVisualState;
+let previousLedTraceState;
 let previousDirectProbeDigitalState;
 let probeTimer;
+let ledTimer;
+let ledPollInFlight = false;
+let ledTelemetryGeneration = 0;
 let probePollInFlight = false;
 let previousProbeDigitalState;
 let probeTelemetryGeneration = 0;
@@ -435,14 +445,61 @@ async function main() {
         .finally(() => { probePollInFlight = false; });
     }, 50);
   }
+  if (ledTraceEnabled && ledId) {
+    ledTimer = setInterval(() => {
+      if (ledPollInFlight) return;
+      ledPollInFlight = true;
+      void client.getTelemetryFrame({ items: [{ key: "led", instanceId: ledId }], probes: [] }, ledTelemetryGeneration)
+        .then((frame) => {
+          ledTelemetryGeneration = frame.telemetryGeneration;
+          const bytes = frame.componentStates.led;
+          if (bytes?.length !== 8) return;
+          const current = bytes.readDoubleLE(0);
+          const on = current > 0.0001;
+          if (previousLedTraceState === undefined || on !== previousLedTraceState) {
+            ledTimeline.push({ wallMs: performance.now() - benchmarkWallOrigin, current, on });
+            previousLedTraceState = on;
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => { ledPollInFlight = false; });
+    }, 50);
+  }
+  let preMeasurementTime = await client.getSimulationTime();
+  const warmupStart = preMeasurementTime.mcuVirtualNs ?? 0;
+  if (warmupVirtualNs > 0 && preMeasurementTime.mcuVirtualNs === undefined) {
+    throw new Error("Warmup virtual exige mcuVirtualNs do Core.");
+  }
+  while (warmupVirtualNs > 0 && (preMeasurementTime.mcuVirtualNs ?? warmupStart) - warmupStart < warmupVirtualNs) {
+    await new Promise((resolve) => setTimeout(resolve, sampleIntervalMs));
+    preMeasurementTime = await client.getSimulationTime();
+  }
+  while (uartPollInFlight || displayPollInFlight || probePollInFlight || ledPollInFlight) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  directUartHex = "";
+  plotUartHex = "";
+  uartTimeline.length = 0;
+  displayTimeline.length = 0;
+  ledTimeline.length = 0;
+  ledVisualTimeline.length = 0;
+  directProbeTimeline.length = 0;
+  probeTimeline.length = 0;
+  previousDisplayPayload = undefined;
+  previousLedVisualState = undefined;
+  previousLedTraceState = undefined;
+  previousDirectProbeDigitalState = undefined;
+  previousProbeDigitalState = undefined;
   const initialTime = await client.getSimulationTime();
   let previousSim = initialTime.simulatedNs;
   let previousMcu = initialTime.mcuVirtualNs;
+  previousWall = performance.now();
+  benchmarkWallOrigin = previousWall;
   const deadline = previousWall + durationMs;
   const virtualStart = previousMcu ?? 0;
   while ((fixedVirtualNs > 0 && (previousMcu ?? virtualStart) - virtualStart < fixedVirtualNs) ||
          (fixedVirtualNs <= 0 && performance.now() < deadline)) {
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await new Promise((resolve) => setTimeout(resolve, sampleIntervalMs));
     const wall = performance.now();
     const time = await client.getSimulationTime();
     const sim = time.simulatedNs;
@@ -462,6 +519,8 @@ async function main() {
     previousSim = sim;
     previousMcu = time.mcuVirtualNs;
   }
+  const measuredEndTime = { simulatedNs: previousSim, mcuVirtualNs: previousMcu };
+  const measuredHostWallDurationMs = performance.now() - benchmarkWallOrigin;
 
   progress("janela de medicao concluida");
   clearInterval(uartTimer);
@@ -470,10 +529,12 @@ async function main() {
   displayTimer = undefined;
   clearInterval(probeTimer);
   probeTimer = undefined;
+  clearInterval(ledTimer);
+  ledTimer = undefined;
   while (uartPollInFlight) await new Promise((resolve) => setTimeout(resolve, 5));
   while (displayPollInFlight) await new Promise((resolve) => setTimeout(resolve, 5));
   while (probePollInFlight) await new Promise((resolve) => setTimeout(resolve, 5));
-  const finalTime = await client.getSimulationTime();
+  while (ledPollInFlight) await new Promise((resolve) => setTimeout(resolve, 5));
   progress("parando simulacao");
   const stopStarted = performance.now();
   await client.stopSimulation();
@@ -518,6 +579,9 @@ async function main() {
   }
   const rates = samples.map((sample) => sample.rate);
   const mcuRates = samples.flatMap((sample) => typeof sample.mcuRate === "number" ? [sample.mcuRate] : []);
+  const simulatedWorkCompletedNs = measuredEndTime.simulatedNs - initialTime.simulatedNs;
+  const virtualWorkCompletedNs = measuredEndTime.mcuVirtualNs !== undefined && initialTime.mcuVirtualNs !== undefined
+    ? measuredEndTime.mcuVirtualNs - initialTime.mcuVirtualNs : undefined;
   const uartSummary = (hex) => {
     const bytes = Buffer.from(hex, "hex");
     const printable = bytes.toString("utf8").replace(/[^\x09\x0a\x0d\x20-\x7e]/g, ".");
@@ -601,18 +665,21 @@ async function main() {
   const result = {
     provenance: await collectProvenance(qemuLogs, runtimeIdentity.runtimeIdentity),
     fixture: {
-      projectPath, firmwarePath, boardProjectId, mcuId, durationMs, realTimeRate,
+      projectPath, firmwarePath, boardProjectId, mcuId, durationMs, fixedVirtualNs, warmupVirtualNs,
+      sampleIntervalMs, realTimeRate,
       corePath, qemuPath, subcircuitPath, networkMode, effectiveTransport, effectiveTiming,
       plotDisconnected,
     },
     rate: {
-      average: rates.reduce((sum, value) => sum + value, 0) / rates.length,
+      average: (simulatedWorkCompletedNs / 1e6) / measuredHostWallDurationMs,
       minimum: Math.min(...rates),
       maximum: Math.max(...rates),
       ...(compact ? { sampleCount: samples.length } : { samples }),
     },
     mcuRate: mcuRates.length > 0 ? {
-      average: mcuRates.reduce((sum, value) => sum + value, 0) / mcuRates.length,
+      average: virtualWorkCompletedNs !== undefined
+        ? (virtualWorkCompletedNs / 1e6) / measuredHostWallDurationMs
+        : mcuRates.reduce((sum, value) => sum + value, 0) / mcuRates.length,
       minimum: Math.min(...mcuRates),
       maximum: Math.max(...mcuRates),
       sampleCount: mcuRates.length,
@@ -625,10 +692,12 @@ async function main() {
       ...(uartTimelineEnabled ? (compact ? { timelineSummary: uartTimelineSummary } : { timeline: uartTimeline }) : {}),
     },
     ledUartAcceptance,
+    ...(ledTraceEnabled ? {
+      led: { found: !!ledId, transitionCount: ledTimeline.length, timeline: ledTimeline },
+    } : {}),
     stopLatencyMs,
-    hostWallDurationMs: performance.now() - benchmarkWallOrigin,
-    virtualWorkCompletedNs: finalTime.mcuVirtualNs !== undefined && initialTime.mcuVirtualNs !== undefined
-      ? finalTime.mcuVirtualNs - initialTime.mcuVirtualNs : undefined,
+    hostWallDurationMs: measuredHostWallDurationMs,
+    virtualWorkCompletedNs,
     display,
     ...(probeTraceEnabled ? {
       probe: {

@@ -133,6 +133,13 @@ processos. A matriz `OFF/COUNTERS/DETAILED` de `docs/41-ipc-fidelity-baseline-20
 histórica e precisa ser repetida após a correção do caminho COUNTERS antes de quantificar o observer
 effect atual.
 
+`getPerformanceMetrics` também expõe o snapshot local do recorder: modo, capacidade, records escritos/
+descartados, high-watermark e contagens `I2cEnter`/`I2cHandled`. Use os deltas entre o início e o fim
+da janela medida para provar que o fixture exercitou o caminho observado; contagem zero não valida
+overhead de registro por evento.
+
+O microbenchmark exploratorio do fixture LED está em `docs/42-causal-trace-microbenchmark-2026-12-03.md`; ele não fecha o gate por não produzir I2C, ter somente duas repetições por modo e não medir CPU/memória/processos.
+
 Reporte record size, capacidade, bytes alocados/commitados e high-watermark. Capacidade experimental grande não vira default SharedHost automaticamente.
 
 ## SharedHost density

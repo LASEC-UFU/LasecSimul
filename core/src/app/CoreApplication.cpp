@@ -9,6 +9,7 @@
 #include "../registry/PropertyJson.hpp"
 #include "../registry/SubcircuitRegistry.hpp"
 #include "lasecsimul/PropertyDefinition.hpp"
+#include "lasecsimul/CausalTrace.hpp"
 #include "../session/SimulationSession.hpp"
 #include "../components/SimulideBuiltins.hpp"
 #include "../components/active/Diode.hpp"
@@ -2075,6 +2076,9 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
     }
     if (msg.type == "getPerformanceMetrics") {
         const session::SimulationPerformanceSnapshot core = session.performanceMetrics();
+        const trace::Recorder& traceRecorder = trace::Recorder::instance();
+        const char* traceMode = traceRecorder.mode() == trace::Mode::Detailed ? "detailed"
+            : traceRecorder.mode() == trace::Mode::Counters ? "counters" : "off";
         const ipc::IpcServer::MetricsSnapshot ipcMetrics = server.metrics();
         const std::shared_ptr<const simulation::SimulationPlan> plan = session.simulationPlan();
         const python::PythonRuntimeMetrics& pythonMetrics = session.pythonRuntime().metrics();
@@ -2104,6 +2108,15 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
             {"advanceLimitWaitNanoseconds", core.advanceLimitWaitNanoseconds},
             {"pacingSleepNanoseconds", core.pacingSleepNanoseconds},
             {"lockstepIdleWaitNanoseconds", core.lockstepIdleWaitNanoseconds},
+            {"causalTrace", nlohmann::json{
+                {"mode", traceMode},
+                {"capacity", traceRecorder.capacity()},
+                {"written", traceRecorder.written()},
+                {"dropped", traceRecorder.dropped()},
+                {"highWatermark", traceRecorder.highWatermark()},
+                {"i2cEnter", traceRecorder.eventCount(trace::EventType::I2cEnter)},
+                {"i2cHandled", traceRecorder.eventCount(trace::EventType::I2cHandled)},
+            }},
             {"simulationPlan", plan ? nlohmann::json{
                 {"generation", plan->generation},
                 {"runtimeGeneration", session.runtimeState().planGeneration},
