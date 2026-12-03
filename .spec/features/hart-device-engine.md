@@ -1,7 +1,7 @@
 ---
 id: FEAT-013
 kind: feature
-status: planned
+status: accepted
 dependsOn: [FEAT-001, ARCH-002, ARCH-004, ARCH-005, ARCH-006, FEAT-009]
 supersedes: []
 ---
@@ -15,6 +15,13 @@ supersedes: []
 - **89/90 — Real-Time Clock:** RTC é capability explícita. O valor é derivado de `rtcValueSeconds + (virtualTime - rtcSetVirtualSeconds)`, com uma única injeção de tempo virtual do `HartEngine`; não usa wall clock, thread ou timer. 90 retorna current time, last-set time e flags; clock não inicializado retorna midnight/1900 e flag correspondente. Clock não-volátil é uma propriedade de capability, não uma consequência de Command 42.
 
 Os layouts foram conferidos nas seções 7.48–7.58 do HCF_SPEC-151 Rev. 10.0 e Common Tables 22, 38 e 42 do HCF_SPEC-183. Os goldens/cross-checks estão em `core/test/core/protocols/HartEngineTest.cpp`.
+
+## Aceitação do Anexo F.14.10
+
+- Commands 80–90 estão registrados no catálogo e executam sobre o estado canônico do `HartEngine`.
+- O teste `hart_engine` cobre trim/readback/reset, isolamento das estatísticas por sub-device, identidade/capacidades I/O e RTC derivado de tempo virtual.
+- Validação automatizada local em 2026-12-03: o executável Release `hart_engine_test.exe`, do build `C:/Temp/LasecSimul-clean-build-20261203`, terminou com `HART engine contracts: PASS` (exit code 0).
+- Esta aceitação cobre semântica e contratos do simulador; não afirma interoperabilidade com dispositivo físico/DTM, que permanece no roteiro de testes HART de bancada.
 
 # Anexo F.14.9 — Common Practice Commands 71–78 (HCF_SPEC-151 Rev. 10.0)
 
