@@ -25,7 +25,7 @@ const MS = 1_000_000;
     await client.start();
     const qin = await client.addComponent("control.constant", { value: 1, unit: "L/s" }, [{ id: "out", x: 0, y: 0 }], "Bomba");
     const qout = await client.addComponent("control.constant", { value: 0.4, unit: "L/s" }, [{ id: "out", x: 0, y: 0 }], "Saída");
-    const acc = await client.addComponent("control.accumulator", {
+    const acc = await client.addComponent("process.accumulator", {
       initial: 20, lowerLimitEnabled: true, lowerLimit: 0, upperLimitEnabled: true, upperLimit: 100, samplePeriodNs: 10 * MS,
     }, [], "Volume");
     await client.applyWireTopologyTransaction([

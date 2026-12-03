@@ -5,6 +5,7 @@ import { CoreClient } from "../ipc/CoreClient";
 import { resolveCoreExecutablePath } from "../core/coreExecutable";
 import { SeriesStore } from "./SeriesStore";
 import { FIRST_ORDER_PLANT, SENSOR_PLANT, type PlantSpec } from "../ui/webview/lab/plants";
+import { plantParameterWrites } from "../ui/webview/lab/plants";
 import { materializeEmbeddedSubcircuit } from "../project/embeddedSubcircuits";
 import { createPlantTemplateLookup } from "../project/plantTemplates";
 
@@ -36,6 +37,7 @@ const MS = 1_000_000;
 
     const attach = async (plant: PlantSpec) => {
       const outer = await client.addComponent(plant.typeId, {}, [], plant.name);
+      const parameters = { ...plant.defaults };
       const children = new Map<string, string>();
       for (const localId of new Set([...plant.series.map((c) => c.localId), ...plant.parameters.map((p) => p.localId)]))
         children.set(localId, await client.getSubcircuitChildInstanceId(outer.instanceId, localId));
@@ -43,7 +45,13 @@ const MS = 1_000_000;
         plant.series.map((c) => ({ instanceId: children.get(c.localId)!, port: c.port })), { periodNs: plant.periodNs }), plant.series.map((c) => c.id));
       const set = (id: string, value: number) => {
         const spec = plant.parameters.find((p) => p.id === id)!;
-        return client.setSubcircuitChildProperty(outer.instanceId, spec.localId, spec.property, value);
+        return (async () => {
+          let result: { appliedAtNs?: number } = {};
+          for (const [property, propertyValue] of Object.entries(plantParameterWrites(spec, value, parameters)))
+            result = await client.setSubcircuitChildProperty(outer.instanceId, spec.localId, property, propertyValue);
+          parameters[id] = value;
+          return result;
+        })();
       };
       return { outer, subscribe, set };
     };

@@ -2,7 +2,7 @@ import { addSeriesDrain, enqueueCoreMutation, flushSeries, onSimulationStatusCha
 import { coreInstanceIdByComponentId, state } from "../state";
 import { childPropertyKey } from "../ui/webview/childPropertyOverrides";
 import type { LabSeriesDelta } from "../ui/webview/lab/messages";
-import { PLANTS, checkPlantParameter, type ParameterValues, type PlantSpec } from "../ui/webview/lab/plants";
+import { PLANTS, checkPlantParameter, plantParameterWrites, type ParameterValues, type PlantSpec } from "../ui/webview/lab/plants";
 import { SeriesStore, type SeriesDelta } from "./SeriesStore";
 
 /** A especificação da planta do Laboratório que o componente é (pelo `typeId` ou pela origem do subsistema interno). */
@@ -26,7 +26,17 @@ function documentParameters(componentId: string, spec: PlantSpec): ParameterValu
   const values: ParameterValues = { ...spec.defaults };
   for (const parameter of spec.parameters) {
     const inner = definition?.components?.find((candidate) => candidate.id === parameter.localId) as { properties?: Record<string, unknown> } | undefined;
-    const value = finite(component?.properties[childPropertyKey(parameter.localId, parameter.property)]) ?? finite(inner?.properties?.[parameter.property]);
+    const properties = { ...(inner?.properties ?? {}) };
+    const readProperties = new Set(spec.parameters
+      .filter((candidate) => candidate.localId === parameter.localId)
+      .flatMap((candidate) => candidate.propertyNames ?? [candidate.property]));
+    for (const property of readProperties) {
+      const override = component?.properties[childPropertyKey(parameter.localId, property)];
+      if (override !== undefined) properties[property] = override;
+    }
+    const value = parameter.read?.(properties)
+      ?? finite(component?.properties[childPropertyKey(parameter.localId, parameter.property)])
+      ?? finite(inner?.properties?.[parameter.property]);
     if (value !== undefined) values[parameter.id] = value;
   }
   return values;
@@ -142,7 +152,11 @@ export class PlantRecording {
     const outerInstanceId = coreInstanceIdByComponentId.get(this.componentId);
     if (!outerInstanceId) return "O Core ainda não criou esta planta.";
     try {
-      await enqueueCoreMutation(() => state.coreClient?.setSubcircuitChildProperty(outerInstanceId, parameter.localId, parameter.property, value));
+      const writes = plantParameterWrites(parameter, value, this.values);
+      await enqueueCoreMutation(async () => {
+        for (const [property, propertyValue] of Object.entries(writes))
+          await state.coreClient?.setSubcircuitChildProperty(outerInstanceId, parameter.localId, property, propertyValue);
+      });
     } catch (err) {
       return err instanceof Error ? err.message : String(err);
     }
@@ -152,8 +166,9 @@ export class PlantRecording {
 
   /** O Core informa a instância filha e a propriedade; as vistas conhecem o parâmetro (`area`, `qIn`...). */
   private parameterIdOf(instanceId: string | undefined, property: string | undefined): string | undefined {
-    if (instanceId === undefined) return undefined;
-    return this.spec.parameters.find((parameter) => this.children.get(parameter.localId) === instanceId && parameter.property === property)?.id;
+    if (instanceId === undefined || property === undefined) return undefined;
+    return this.spec.parameters.find((parameter) => this.children.get(parameter.localId) === instanceId
+      && (parameter.propertyNames ?? [parameter.property]).includes(property))?.id;
   }
 }
 

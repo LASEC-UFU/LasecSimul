@@ -3,7 +3,7 @@ import { enqueueCoreMutation, onSimulationStatusChange } from "../core/coreLifec
 import { coreInstanceIdByComponentId, state } from "../state";
 import type { ProcessActivity } from "../ui/webview/lab/activity";
 import { LAB_MESSAGE_VERSION, type HostToLabMessage, type LabRunStatus } from "../ui/webview/lab/messages";
-import { PLANTS, checkPlantParameter, type ParameterValues, type PlantSpec } from "../ui/webview/lab/plants";
+import { PLANTS, checkPlantParameter, plantParameterWrites, type ParameterValues, type PlantSpec } from "../ui/webview/lab/plants";
 import { plantRecording, type PlantRecording } from "./plantRecordings";
 import type { SeriesDelta } from "./SeriesStore";
 
@@ -193,9 +193,13 @@ export class ProcessExperiment {
   private async applyParameter(id: string, value: number): Promise<number | undefined> {
     const spec = this.plantSpec.parameters.find((candidate) => candidate.id === id);
     if (!spec || !this.plant || !state.coreClient) return undefined;
-    const result = await state.coreClient.setSubcircuitChildProperty(this.plant.outerInstanceId, spec.localId, spec.property, value);
+    let appliedAtNs: number | undefined;
+    for (const [property, propertyValue] of Object.entries(plantParameterWrites(spec, value, this.parameters))) {
+      const result = await state.coreClient.setSubcircuitChildProperty(this.plant.outerInstanceId, spec.localId, property, propertyValue);
+      appliedAtNs = result.appliedAtNs ?? appliedAtNs;
+    }
     this.recording?.noteParameter(id, value);
-    return result.appliedAtNs;
+    return appliedAtNs;
   }
 
   private post(message: HostToLabMessage): void {

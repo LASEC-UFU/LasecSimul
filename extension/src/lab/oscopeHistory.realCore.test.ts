@@ -50,11 +50,11 @@ function decode(state: Buffer): Array<{ t: number[]; v: number[] }> {
     await client.connectWire(resistor.instanceId, "pin-2", scope.instanceId, "pin-1");
 
     await test("deltas concatenados reproduzem o histórico e trazem só amostras novas", async () => {
-      await client.step(5 * MS);
+      await client.step(40 * MS);
       const first = decode(await client.getComponentState(scope.instanceId));
       assert(first[0]!.t.length > 50, `amostras iniciais: ${first[0]!.t.length}`);
       const since = first[0]!.t[first[0]!.t.length - 1]!;
-      await client.step(3 * MS);
+      await client.step(40 * MS);
       const delta = await client.getComponentHistorySince(scope.instanceId, 4, since);
       const added = decode(delta.state);
       assert(delta.filtered && added[0]!.t.length > 0 && added[0]!.t.every((t) => t > since), `delta: ${added[0]!.t.length} amostras, todas depois de ${since}`);
@@ -69,7 +69,7 @@ function decode(state: Buffer): Array<{ t: number[]; v: number[] }> {
       const before = decode(await client.getComponentState(scope.instanceId));
       const since = before[0]!.t[before[0]!.t.length - 1]!;
       await client.stopSimulation();
-      await client.step(1 * MS);
+      await client.step(20 * MS);
       const delta = await client.getComponentHistorySince(scope.instanceId, 4, since);
       assert(delta.filtered && (delta.latestNs ?? 0) < since, `latestNs ${delta.latestNs} < ${since}`);
     });

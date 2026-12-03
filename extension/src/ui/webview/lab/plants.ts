@@ -20,6 +20,10 @@ export interface PlantParameterSpec {
   max: number;
   step: number;
   policy: "live" | "stop-required";
+  /** Optional mapping for one UI parameter backed by multiple Core properties (e.g. K/tau of a discrete Fcn). */
+  propertyNames?: readonly string[];
+  write?: (value: number, current: ParameterValues) => Readonly<Record<string, string | number>>;
+  read?: (properties: Readonly<Record<string, unknown>>) => number | undefined;
 }
 
 export interface PlantSpec {
@@ -35,6 +39,32 @@ export interface PlantSpec {
 
 const MS10 = 10_000_000;
 
+function transferCoefficients(gain: number, tau: number): { numerator: string; denominator: string } {
+  const pole = Math.exp(-0.01 / tau);
+  const format = (value: number) => Number(value.toPrecision(15)).toString();
+  return { numerator: `[${format(gain * (1 - pole))}]`, denominator: `[1 ${format(-pole)}]` };
+}
+
+function vectorValues(value: unknown): number[] | undefined {
+  if (typeof value !== "string") return undefined;
+  const values = value.replace(/[\[\]]/g, " ").trim().split(/[\s,;]+/).filter(Boolean).map(Number);
+  return values.length > 0 && values.every(Number.isFinite) ? values : undefined;
+}
+
+function firstOrderGain(properties: Readonly<Record<string, unknown>>): number | undefined {
+  const numerator = vectorValues(properties.Numerator)?.[0];
+  const pole = vectorValues(properties.Denominator)?.[1];
+  return numerator !== undefined && pole !== undefined && pole > -1 && pole < 0
+    ? numerator / (1 + pole)
+    : undefined;
+}
+
+function firstOrderTau(properties: Readonly<Record<string, unknown>>): number | undefined {
+  const pole = vectorValues(properties.Denominator)?.[1];
+  const alpha = pole === undefined ? undefined : -pole;
+  return alpha !== undefined && alpha > 0 && alpha < 1 ? -0.01 / Math.log(alpha) : undefined;
+}
+
 export const TANK_PLANT: PlantSpec = {
   kind: "tank",
   typeId: "subcircuits.process.hydraulic_tank",
@@ -42,9 +72,9 @@ export const TANK_PLANT: PlantSpec = {
   periodNs: MS10,
   series: [
     { id: "V", localId: "acc", port: "out", unit: "L", interpolation: "linear" },
-    { id: "h", localId: "h", port: "out", unit: "m", interpolation: "linear" },
+    { id: "h", localId: "h", port: "out1", unit: "m", interpolation: "linear" },
     { id: "A", localId: "c_area", port: "out", unit: "m2", interpolation: "zoh" },
-    { id: "qOutDemand", localId: "q_out", port: "out", unit: "L/s", interpolation: "zoh" },
+    { id: "qOutDemand", localId: "q_out", port: "out1", unit: "L/s", interpolation: "zoh" },
     { id: "inActual", localId: "acc", port: "inActual", unit: "L/s", interpolation: "zoh" },
     { id: "outActual", localId: "acc", port: "outActual", unit: "L/s", interpolation: "zoh" },
     { id: "overflow", localId: "acc", port: "overflow", unit: "L/s", interpolation: "zoh" },
@@ -76,14 +106,39 @@ export const FIRST_ORDER_PLANT: PlantSpec = {
   name: "Resposta de primeira ordem (laboratório)",
   periodNs: MS10,
   series: [
-    { id: "y", localId: "fo", port: "out", unit: "1", interpolation: "linear" },
+    { id: "y", localId: "fo", port: "out1", unit: "1", interpolation: "linear" },
     { id: "u", localId: "c_u", port: "out", unit: "1", interpolation: "zoh" },
   ],
   parameters: [
     { id: "u", label: "Degrau u", localId: "c_u", property: "value", unit: "", min: -10, max: 10, step: 0.1, policy: "live" },
-    { id: "K", label: "Ganho K", localId: "fo", property: "gain", unit: "", min: 0.1, max: 10, step: 0.1, policy: "stop-required" },
-    { id: "tau", label: "Constante de tempo τ", localId: "fo", property: "tau", unit: "s", min: 0.5, max: 60, step: 0.5, policy: "stop-required" },
-    { id: "y0", label: "y₀", localId: "fo", property: "initial", unit: "", min: -10, max: 10, step: 0.1, policy: "stop-required" },
+    {
+      id: "K", label: "Ganho K", localId: "fo", property: "Numerator", propertyNames: ["Numerator"],
+      unit: "", min: 0.1, max: 10, step: 0.1, policy: "stop-required",
+      write: (value, current) => ({ Numerator: transferCoefficients(value, current.tau ?? 5).numerator }),
+      read: (properties) => firstOrderGain(properties),
+    },
+    {
+      id: "tau", label: "Constante de tempo τ", localId: "fo", property: "Denominator", propertyNames: ["Numerator", "Denominator"],
+      unit: "s", min: 0.5, max: 60, step: 0.5, policy: "stop-required",
+      write: (value, current) => {
+        const coefficients = transferCoefficients(current.K ?? 2, value);
+        return { Numerator: coefficients.numerator, Denominator: coefficients.denominator };
+      },
+      read: (properties) => firstOrderTau(properties),
+    },
+    {
+      id: "y0", label: "y₀", localId: "fo", property: "InitialStates", propertyNames: ["InitialStates"],
+      unit: "", min: -10, max: 10, step: 0.1, policy: "stop-required",
+      write: (value, current) => {
+        const numerator = vectorValues(transferCoefficients(current.K ?? 2, current.tau ?? 5).numerator)?.[0] ?? 1;
+        return { InitialStates: String(value / numerator) };
+      },
+      read: (properties) => {
+        const initialState = finiteNumber(properties.InitialStates);
+        const numerator = vectorValues(properties.Numerator)?.[0];
+        return initialState !== undefined && numerator !== undefined ? initialState * numerator : undefined;
+      },
+    },
   ],
   defaults: { u: 1, K: 2, tau: 5, y0: 0 },
 };
@@ -95,8 +150,8 @@ export const SENSOR_PLANT: PlantSpec = {
   periodNs: MS10,
   series: [
     { id: "p", localId: "c_p", port: "out", unit: "kPa", interpolation: "zoh" },
-    { id: "iRaw", localId: "i_raw", port: "out", unit: "mA", interpolation: "zoh" },
-    { id: "i", localId: "i_loop", port: "out", unit: "mA", interpolation: "zoh" },
+    { id: "iRaw", localId: "i_raw", port: "out1", unit: "mA", interpolation: "zoh" },
+    { id: "i", localId: "i_loop", port: "out1", unit: "mA", interpolation: "zoh" },
   ],
   parameters: [
     { id: "p", label: "Pressão P", localId: "c_p", property: "value", unit: "kPa", min: 0, max: 300, step: 1, policy: "live" },
@@ -109,6 +164,17 @@ export const SENSOR_PLANT: PlantSpec = {
 export const PLANTS: Readonly<Record<ProcessKind, PlantSpec>> = { tank: TANK_PLANT, firstOrder: FIRST_ORDER_PLANT, sensor: SENSOR_PLANT };
 
 export type ParameterValues = Record<string, number>;
+export type CoreParameterWrites = Readonly<Record<string, string | number>>;
+
+/** Maps one Lab parameter to its Core property update(s). */
+export function plantParameterWrites(spec: PlantParameterSpec, value: number, current: ParameterValues): CoreParameterWrites {
+  return spec.write?.(value, current) ?? { [spec.property]: value };
+}
+
+function finiteNumber(value: unknown): number | undefined {
+  const numeric = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
+  return Number.isFinite(numeric) ? numeric : undefined;
+}
 
 /** Política do Host (o Core aceita valores com sinal): faixa, mudança estrutural e restrições cruzadas. */
 export function checkPlantParameter(plant: PlantSpec, id: string, value: number, running: boolean, current: ParameterValues): string | undefined {
