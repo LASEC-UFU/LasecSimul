@@ -1,4 +1,5 @@
 import { assert, createTestRunner } from "../ipc/testSupport/MockCoreServer";
+import { CoreReconnectCoordinator } from "./coreReconnectCoordinator";
 import { RollingRateSampler } from "./rollingRateSampler";
 
 /** Achado 2026-07-22: usuário reporta LED de 500ms via millis() levando ~4s reais mesmo com o
@@ -88,6 +89,30 @@ import { RollingRateSampler } from "./rollingRateSampler";
     sampler.reset();
     const afterReset = sampler.sample(1010, 1_000_000_000);
     assert(!afterReset.report, "logo após reset(), a próxima amostra deveria se comportar como a primeira (sem relatório)");
+  });
+
+  await test("reconexão do Core coalesce chamadas concorrentes", async () => {
+    const coordinator = new CoreReconnectCoordinator();
+    let attempts = 0;
+    let release: ((result: boolean) => void) | undefined;
+    const operation = () => {
+      attempts++;
+      return new Promise<boolean>((resolve) => { release = resolve; });
+    };
+    const first = coordinator.run(operation);
+    const second = coordinator.run(operation);
+    await Promise.resolve();
+    assert(attempts === 1, `esperava uma tentativa, recebeu ${attempts}`);
+    release?.(true);
+    assert(await first && await second, "as chamadas concorrentes devem observar o mesmo resultado");
+  });
+
+  await test("reconexão permite nova tentativa depois de falha", async () => {
+    const coordinator = new CoreReconnectCoordinator();
+    let attempts = 0;
+    const first = await coordinator.run(async () => { attempts++; return false; });
+    const second = await coordinator.run(async () => { attempts++; return true; });
+    assert(!first && second && attempts === 2, "falha anterior não deve bloquear nova tentativa");
   });
 
   const { failed } = finish();

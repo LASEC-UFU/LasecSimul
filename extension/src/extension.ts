@@ -6,6 +6,7 @@ import { CoreClient } from "./ipc/CoreClient";
 import { IpcError } from "./ipc/protocol";
 import { CoreProcess } from "./ipc/CoreProcess";
 import { resolveCoreExecutablePath } from "./core/coreExecutable";
+import { CoreReconnectCoordinator } from "./core/coreReconnectCoordinator";
 import { syncPythonInterpreter, watchPythonInterpreterChanges } from "./python/pythonEnvironment";
 import { registerPythonBlockEditor } from "./python/pythonBlockEditor";
 import { TrustStore } from "./trust/TrustStore";
@@ -595,7 +596,7 @@ async function connectCoreClient(pipeName: string): Promise<CoreClient> {
   return client;
 }
 
-let coreReconnectPromise: Promise<boolean> | undefined;
+const coreReconnectCoordinator = new CoreReconnectCoordinator();
 
 /** Reconecta ao Core quando `state.coreClient` está ausente (processo caiu -- inclusive derrubado à
  * força pelo usuário depois de um "Parar" que não respondia -- ou falhou ao conectar na ativação).
@@ -612,8 +613,8 @@ let coreReconnectPromise: Promise<boolean> | undefined;
 async function ensureCoreConnected(): Promise<boolean> {
   if (state.coreClient) return true;
   if (!state.extensionContext) return false;
-  if (coreReconnectPromise) return coreReconnectPromise;
-  coreReconnectPromise = (async () => {
+  return coreReconnectCoordinator.run(async () => {
+    if (state.coreClient) return true;
     logSimulation("info", "Core desconectado -- reiniciando processo antes de rodar...", { stage: "core-process" });
     try {
       const { pipeName } = launchCoreProcess(state.extensionContext!.extensionPath);
@@ -626,12 +627,7 @@ async function ensureCoreConnected(): Promise<boolean> {
       logSimulation("error", `Falha ao reconectar ao Core: ${err instanceof Error ? err.message : String(err)}`, { stage: "core-process" });
       return false;
     }
-  })();
-  try {
-    return await coreReconnectPromise;
-  } finally {
-    coreReconnectPromise = undefined;
-  }
+  });
 }
 
 /** Substitui a chamada direta a `runSimulation()` nos dois pontos de entrada de "Run" (mensagem

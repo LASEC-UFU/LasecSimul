@@ -233,10 +233,11 @@ de "adiar a contribuição desta rodada" sem arriscar resultado fisicamente inco
   plugin. Não é seguro fingir cancelamento cooperativo de plugins já compilados.
 - A Extension reconecta sob demanda quando o usuário tenta rodar novamente: relança o Core,
   reconstrói o circuito a partir de `state.schematicState` e atualiza o estado de execução. Isso
-  está implementado em `extension/src/extension.ts::ensureCoreConnected`; ainda falta um teste
-  isolado de regressão para o processo cair, reconectar e reconstruir. Não é um snapshot temporal:
-  tempo/estado dinâmico do solver e dos dispositivos se perdem, a simulação não retoma sozinha e
-  não há respawn silencioso.
+  está implementado em `extension/src/extension.ts::ensureCoreConnected`. A coordenação de tentativas
+  concorrentes e a possibilidade de tentar novamente após falha têm regressão isolada em
+  `extension/src/core/coreLifecycle.test.ts`; um teste de integração que derrube/recrie o processo
+  continua pendente. Não é um snapshot temporal: tempo/estado dinâmico do solver e dos dispositivos
+  se perdem, a simulação não retoma sozinha e não há respawn silencioso.
 
 O texto de motivação, entregáveis e critérios abaixo foi substituído pelo status acima. Não criar um
 supervisor de respawn automático sem uma política explícita de repetição e sem recuperação do estado

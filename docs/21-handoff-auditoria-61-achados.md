@@ -397,10 +397,13 @@ Este registro substitui números e comandos de validação históricos acima:
   `catalog/packageSanitizers.ts`. UI-12 foi analisado: seleção de objeto persistida e foco de
   subelemento efêmero têm ciclos de vida distintos; não há mudança justificada.
 - EX-9 continua parcial. A extração de `project/projectCommands.ts` e `mcu/mcuCommands.ts` já foi
-  feita depois do plano inicial. `extension/src/extension.ts` ainda tem 3.616 linhas e conserva o
+  feita depois do plano inicial. `extension/src/extension.ts` ainda tem 3.612 linhas e conserva o
   dispatcher de mensagens e a autoria/navegação de subcircuitos. A extração ampla de autoria de
   símbolos permanece trabalho local possível, porém entrelaçado com sessões de edição; requer
   módulo incremental com regressão da extensão após cada corte.
+- O ciclo de recuperação do Core foi isolado em `core/coreReconnectCoordinator.ts`; `npm test`
+  passou com regressões para coalescer tentativas concorrentes e permitir nova tentativa após falha.
+  Isso valida a coordenação, não simula uma queda real do processo/Core.
 
 Pendências de hardware, DTM/licenças do fabricante, firmware e dispositivos físicos permanecem
 externas. Elas não são consideradas resolvidas por compilação: cada relatório específico deve
