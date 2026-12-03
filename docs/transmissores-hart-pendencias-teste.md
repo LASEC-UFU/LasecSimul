@@ -2,6 +2,10 @@
 
 Atualizado em 15/10/2026. Este documento consolida as pendências registradas nas auditorias individuais. Ele é um roteiro de fechamento: itens marcados como pendentes precisam de captura/medição no equipamento real, implementação se houver divergência, e regressão no simulador.
 
+## Environment check - 2026-12-03
+
+Read-only inspection of this workstation found no PACTware process or uninstall registry entry and no active Windows serial-port device. The physical DTM, loop-current/LCD, burnout, wiring, modem replay, and sensor-variant items below therefore remain unverified here; no result is inferred from simulator-only tests. These gates need a workstation with PACTware/DTM, the matching transmitter, HART modem, and measurement equipment.
+
 ## Situação da documentação
 
 Já existem auditorias detalhadas: [LD301](ld301-audit.md), [TT301](tt301-audit.md), [HART e modem no fio](hart-fio-e-modem.md) e cenários de processo [LD301](placa-orificio-ld301.md) / [TT301](tanque-aquecido-tt301.md). Portanto, não faltava documentação; faltava um checklist único de conclusão. As auditorias informam suites automatizadas verdes, mas isso não equivale à validação completa contra o aparelho real.
