@@ -10,9 +10,9 @@ Registro das verificações executadas em conjunto com o LasecSlideFlow. O Dashb
 - `npm run spec:check`: passou; 44 documentos ativos, IDs únicos, DAG e links válidos.
 - Core Release: `instrument_history_filter`, `simulide_sources_meters` e `core_bootstrap` passaram (3/3) via CTest. O alvo `core_bootstrap` levou 10,72 s.
 
-## Limite do teste nativo amplo
+## Validação nativa ampla
 
-O CTest registra 150 alvos. A configuração inicial referenciava um `FETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON` temporário já removido; removendo essa entrada obsoleta, o CMake configurou usando o cache `core/build/_deps/nlohmann_json-src`. A compilação Release integral iniciou, mas foi interrompida deliberadamente após comprovar que materializar todos os 150 executáveis levaria dezenas de minutos nesta máquina. Não houve erro de compilador antes da interrupção. Os três alvos diretamente relacionados ao Dashboard foram compilados e passaram. O restante da matriz continua sem validação local.
+O CTest registra 150 alvos. A configuração inicial referenciava um `FETCHCONTENT_SOURCE_DIR_NLOHMANN_JSON` temporário já removido; removendo essa entrada obsoleta, o CMake configurou usando o cache `core/build/_deps/nlohmann_json-src`. O build Release completo passou com paralelismo 2. Uma primeira tentativa com paralelismo 6 esgotou o heap do MSVC em dois alvos; a execução controlada concluiu todos os alvos. `ctest --test-dir core/build -C Release --output-on-failure` terminou com 100 testes aprovados, 50 marcados como skipped e nenhum teste falho. Os skipped são gates condicionais de ferramentas/artefatos externos (QEMU, GHDL, plugins e firmware) não disponíveis ou não habilitados nesta configuração; os testes herméticos e as integrações com dependências presentes passaram.
 
 ## Pendências de integração
 
