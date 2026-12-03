@@ -1908,7 +1908,11 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
                 transfer.rxSize = rxBytes;
                 transfer.periodNs = periodNs;
                 auto& traceRecorder = lasecsimul::trace::Recorder::instance();
-                traceRecorder.setCurrentI2cRequest(requestSeq);
+                const uint64_t encodedTraceTransaction =
+                    lasecsimul::trace::vnextI2cTraceTransaction(lane, requestSeq);
+                const uint64_t traceTransaction = encodedTraceTransaction != 0
+                    ? encodedTraceTransaction : traceRecorder.nextTransaction();
+                traceRecorder.setCurrentI2cRequest(traceTransaction);
                 traceRecorder.setRuntimeIdentity(m_controller.runtimeIdentity());
                 const I2cTransferResult result = m_i2cTransferHandler(m_componentIndex, op[0], transfer);
                 if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] result handled=%d ack=%d rx=%u nack=%u\\n",
@@ -1923,6 +1927,12 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
                     startOrQueueVnextBElectricalI2cLocked(lane, requestSeq, std::vector<uint8_t>(op, op + opBytes), nowNs);
                     return before != electricalOutputFingerprint();
                 }
+                traceRecorder.setCurrentI2cRequest(traceTransaction);
+                traceRecorder.setRuntimeIdentity(m_controller.runtimeIdentity());
+                traceRecorder.record(lasecsimul::trace::EventType::CoreI2cCompletionPublished,
+                                     traceTransaction, traceTransaction, m_scheduler.nowNs());
+                traceRecorder.setCurrentI2cRequest(0);
+                traceRecorder.setRuntimeIdentity({});
                 const bool published = attachment.respondToI2c(lane, requestSeq, result,
                     std::span<const uint8_t>(rx.data(), std::min<uint32_t>(result.rxSize, 32u)));
                 if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] response published=%d\\n", published ? 1 : 0);

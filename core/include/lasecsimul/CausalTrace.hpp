@@ -10,6 +10,16 @@ namespace lasecsimul::trace {
 
 enum class Mode : uint8_t { Off = 0, Counters = 1, Detailed = 2 };
 
+// VNEXT_B request sequences are monotonic per producer lane. Include the lane in
+// the trace transaction key so requests from two ESP32 vCPUs cannot alias.
+inline constexpr uint32_t kVnextTraceLaneCount = 16;
+inline constexpr uint64_t kVnextTraceSequenceMask = (UINT64_C(1) << 56) - 1;
+inline constexpr uint64_t vnextI2cTraceTransaction(uint32_t lane, uint64_t sequence) noexcept {
+    if (lane >= kVnextTraceLaneCount || sequence == 0 || sequence > kVnextTraceSequenceMask)
+        return 0;
+    return (static_cast<uint64_t>(lane) << 56) | sequence;
+}
+
 enum class EventType : uint16_t {
     CoreI2cEnter = 1, CoreI2cHandled = 2, I2cFallback = 3,
     I2cEnter = CoreI2cEnter, I2cHandled = CoreI2cHandled,

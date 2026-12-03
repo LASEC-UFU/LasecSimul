@@ -15,6 +15,9 @@ using lasecsimul::trace::EventType;
 using lasecsimul::trace::Mode;
 using lasecsimul::trace::Record;
 using lasecsimul::trace::Recorder;
+using lasecsimul::trace::kVnextTraceLaneCount;
+using lasecsimul::trace::kVnextTraceSequenceMask;
+using lasecsimul::trace::vnextI2cTraceTransaction;
 
 namespace {
 struct Header {
@@ -45,6 +48,14 @@ int fail(const char* message) {
 }
 
 int main(int argc, char** argv) {
+    if (vnextI2cTraceTransaction(0, 1) != 1 ||
+        vnextI2cTraceTransaction(1, 1) != (UINT64_C(1) << 56) + 1 ||
+        vnextI2cTraceTransaction(1, 1) == vnextI2cTraceTransaction(0, 1) ||
+        vnextI2cTraceTransaction(kVnextTraceLaneCount, 1) != 0 ||
+        vnextI2cTraceTransaction(0, 0) != 0 ||
+        vnextI2cTraceTransaction(0, kVnextTraceSequenceMask + 1) != 0)
+        return fail("VNEXT_B causal transaction IDs must be unique across lanes and reject invalid values");
+
     if (argc != 2) return fail("expected off, counters, or detailed mode");
     const std::string mode = argv[1];
     if (mode != "off" && mode != "counters" && mode != "detailed") return fail("unknown mode");

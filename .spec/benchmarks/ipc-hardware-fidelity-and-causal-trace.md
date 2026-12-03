@@ -94,6 +94,14 @@ T4 CoreI2cCompletionPublished
 T5 QemuI2cCompletionObserved
 ```
 
+Os pontos QEMU precisam cobrir cada transporte aprovado. O registro atual do fork foi observado no
+caminho legacy `i2cBurstTransfer`; VNEXT_B usa `vnext_b_i2c_submit` e
+`vnext_check_i2c_responses`, então esses pontos também devem emitir T0/T1/T5 com a identidade
+`{session_execution_id, runtime_instance_id, launch_generation, lane, request_sequence}`. No Core,
+o ID causal combina lane e sequência para impedir colisões entre contadores por-lane. O fixture
+VNEXT_B não fecha integridade causal enquanto a versão QEMU efetivamente carregada não emitir e
+validar as três fases externas.
+
 Distribuições mínimas:
 
 ```text
