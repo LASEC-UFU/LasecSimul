@@ -339,3 +339,7 @@ Paired Core/adapter/device candidate validated with QEMU `8C8502DB` (same QEMU 0
 - Core item 17: peer lookahead is 10 us. `mcu_twai_bus` passed in 5 s vs 13 s recorded at the 1 us baseline; `mcu_i2c_slave` remained 152 s. Larger 100 us/1 ms experiments were rejected after repeatable TWAI bus errors.
 - SPI item 1b: ABI 4.2+ slave byte exchange returns MISO to the ESP32; the topology pair includes the MISO node. The mode is allowed only when clock/MOSI/MISO are otherwise unobserved and no `logic.shift_reg` q0-q7 output is instrumented; otherwise it falls back to bit edges. `mcu_spi_miso` produced 54,528 correct bytes in 8,010 ms wall (2,859 ms simulated) in byte mode, versus 10,560 correct bytes in 8,003 ms (571 ms simulated) forced bit-by-bit, approximately 5x faster.
 - Final battery remained 42/42 PASS. Final II1P06 class runs with 8 sessions each: A 0.999x-1.000x, B 1.000x, C 0.973x-1.003x; 22-23 correct LCD/PCD lines per session.
+
+## VNEXT_B causal trace patch status
+
+`patches/0030-vnext-b-i2c-causal-trace.patch` adds bounded T0/T1/T5 records at I2C request publication and response observation. It encodes `(lane << 56) | sequence`, matching the Core transaction key, and serializes detailed QEMU recorder writes across VNEXT_B lanes. The patch applies after the documented 0011–0029 chain when using the same whitespace handling needed for the Windows CRLF conversion. It is not in the installed QEMU binary; this is source-level progress only. Build and runtime trace validation remain required.

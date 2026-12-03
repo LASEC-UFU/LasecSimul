@@ -1,0 +1,122 @@
+diff --git a/softmmu/simuliface.c b/softmmu/simuliface.c
+index fbf32d9..f420c01 100644
+--- a/softmmu/simuliface.c
++++ b/softmmu/simuliface.c
+@@ -57,6 +57,8 @@ static uint64_t m_qemuTraceCalls[64], m_qemuTraceTicks[64], m_qemuTraceMaxTicks[
+ static bool m_qemuPrevDurationValid;
+ static uint16_t m_qemuPrevPhase;
+ static uint64_t m_qemuPrevSequence, m_qemuPrevDuration;
++static QemuMutex m_qemuTraceLock;
++static bool m_qemuTraceLockInitialized;
+ static uint64_t qemuTraceQpc(void) {
+ #ifdef _WIN32
+     LARGE_INTEGER v, f;
+@@ -100,6 +102,8 @@ static void qemuTraceInit(void) {
+     initialized = true;
+     const char *mode = getenv("LASECSIMUL_CAUSAL_TRACE");
+     if (!mode || strcmp(mode, "detailed") != 0) return;
++    qemu_mutex_init(&m_qemuTraceLock);
++    m_qemuTraceLockInitialized = true;
+     const char *configuredPath = getenv("LASECSIMUL_QEMU_TRACE_PATH");
+     (void)qemuTraceQpc();
+     char derivedPath[192];
+@@ -135,13 +139,39 @@ static void qemuTraceInit(void) {
+ 
+ static void qemuTraceRecord(uint16_t event, uint64_t sequence, uint64_t virtualNs) {
+     if (!m_qemuTraceEnabled || !m_qemuTraceMapping) return;
+-    if (m_qemuTraceEventSequence >= m_qemuTraceCapacity) { ++m_qemuTraceDropped; return; }
++    qemu_mutex_lock(&m_qemuTraceLock);
++    if (m_qemuTraceEventSequence >= m_qemuTraceCapacity) {
++        ++m_qemuTraceDropped;
++        qemu_mutex_unlock(&m_qemuTraceLock);
++        return;
++    }
+     const uint64_t begin = qemuTraceQpc();
+     const uint64_t eventSequence = ++m_qemuTraceEventSequence;
+     const uint64_t eventQpc = begin;
+     QemuTraceBinaryRecord *r = (QemuTraceBinaryRecord*)(m_qemuTraceMapping + sizeof(QemuTraceBinaryHeader) + (m_qemuTraceEventSequence-1) * sizeof(QemuTraceBinaryRecord));
+     memset(r, 0, sizeof(*r)); r->runId=m_sessionExecutionId; r->sessionExecutionId=m_sessionExecutionId; r->runtimeInstanceId=m_runtimeInstanceId; r->launchGeneration=m_launchGeneration; r->transactionSequence=sequence; r->eventSequence=eventSequence; r->virtualNs=virtualNs; r->qpcTicks=eventQpc; r->eventType=event; r->sourceId=2;
+     if (event < 64) { const uint64_t elapsed = qemuTraceQpc() - begin; ++m_qemuTraceCalls[event]; m_qemuTraceTicks[event] += elapsed; if (elapsed > m_qemuTraceMaxTicks[event]) m_qemuTraceMaxTicks[event] = elapsed; m_qemuPrevDurationValid = true; m_qemuPrevPhase = event; m_qemuPrevSequence = sequence; m_qemuPrevDuration = elapsed; }
++    qemu_mutex_unlock(&m_qemuTraceLock);
++}
++
++/* VNEXT_B has one monotonic I2C request sequence per CPU lane. Keep the same
++ * transaction key as Core::vnextI2cTraceTransaction(): high 8 bits identify
++ * the lane and low 56 bits carry the sequence. */
++void qemuTraceRecordVnextI2c(uint16_t event, uint32_t lane, uint64_t sequence,
++                             uint64_t virtualNs)
++{
++    const uint64_t sequenceMask = (UINT64_C(1) << 56) - 1;
++    if (lane >= 16 || sequence == 0 || sequence > sequenceMask) {
++        /* Count the event as dropped so a detailed trace cannot pass validation
++         * if its transaction identity cannot be represented. */
++        if (m_qemuTraceEnabled && m_qemuTraceLockInitialized) {
++            qemu_mutex_lock(&m_qemuTraceLock);
++            ++m_qemuTraceDropped;
++            qemu_mutex_unlock(&m_qemuTraceLock);
++        }
++        return;
++    }
++    qemuTraceRecord(event, ((uint64_t)lane << 56) | sequence, virtualNs);
+ }
+ 
+ typedef enum RuntimeIdentityStartupState {
+@@ -1050,11 +1080,13 @@ int simuMain( int argc, char** argv )
+     printf("Qemu: process finished %i\n", status );fflush( stdout );
+ 
+     if (m_qemuTraceEnabled) {
++        qemu_mutex_lock(&m_qemuTraceLock);
+         fprintf(stderr, "Qemu trace recorder: T0 calls=%" PRIu64 " ticks=%" PRIu64 " max=%" PRIu64 "; T1 calls=%" PRIu64 " ticks=%" PRIu64 " max=%" PRIu64 "; T5 calls=%" PRIu64 " ticks=%" PRIu64 " max=%" PRIu64 "\n",
+                 m_qemuTraceCalls[20], m_qemuTraceTicks[20], m_qemuTraceMaxTicks[20],
+                 m_qemuTraceCalls[21], m_qemuTraceTicks[21], m_qemuTraceMaxTicks[21],
+                 m_qemuTraceCalls[23], m_qemuTraceTicks[23], m_qemuTraceMaxTicks[23]);
+         if (m_qemuTraceMapping) { QemuTraceBinaryHeader *h=(QemuTraceBinaryHeader*)m_qemuTraceMapping; h->written=m_qemuTraceEventSequence; h->dropped=m_qemuTraceDropped; }
++        qemu_mutex_unlock(&m_qemuTraceLock);
+         qemuTraceClose(); m_qemuTraceFile = NULL;
+     }
+     return 0;
+diff --git a/softmmu/simuliface.h b/softmmu/simuliface.h
+index bcc0547..f9b5b63 100644
+--- a/softmmu/simuliface.h
++++ b/softmmu/simuliface.h
+@@ -185,6 +185,10 @@ typedef struct I2cBurstResponse {
+ 
+ bool i2cBurstTransfer( uint32_t bus, const I2cBurstRequest* req, I2cBurstResponse* resp, uint8_t* rxOut );
+ 
++/* Bounded causal record with the same lane/sequence key used by the Core. */
++void qemuTraceRecordVnextI2c(uint16_t event, uint32_t lane, uint64_t sequence,
++                             uint64_t virtualNs);
++
+ int simuMain( int argc, char** argv );
+ 
+ void updtCpuFreqHz( uint32_t clockHz );
+diff --git a/softmmu/vnext_b.c b/softmmu/vnext_b.c
+index 3bfdb86..b25b68f 100644
+--- a/softmmu/vnext_b.c
++++ b/softmmu/vnext_b.c
+@@ -20,6 +20,7 @@
+ #include "hw/ssi/esp32_rmt.h"
+ #include "hw/timer/esp32_timg.h"
+ #include "softmmu/vnext_b_classify.h"
++#include "simuliface.h"
+ #include "vnext_b.h"
+ 
+ G_NORETURN void cpu_loop_exit_restore(CPUState *cpu, uintptr_t pc);
+@@ -416,7 +417,9 @@ bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
+     // Publish only after the stopped state is armed: Core may consume and reply
+     // immediately on another thread, so a later cpu_stop_current() could lose
+     // the corresponding resume.
++    qemuTraceRecordVnextI2c(20, lane, seq, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+     qatomic_store_release(&meta[0], write + 1);
++    qemuTraceRecordVnextI2c(21, lane, seq, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+     SetEvent(vnext_artifact_event);
+     if (vnext_lockstep) {
+         /* The Core answers a transparent bus at this very instant: hold until it did, so the reply
+@@ -781,6 +784,7 @@ static void vnext_check_i2c_responses(void) {
+         const uint64_t seq = vnext_i2c_seq[lane];
+         if (qatomic_load_acquire(&slot->requestSeq) != seq ||
+             qatomic_load_acquire(&slot->responseSeq) != seq || slot->bytes < 20) continue;
++        qemuTraceRecordVnextI2c(23, lane, seq, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+         uint32_t status = 0, first_nack = UINT32_MAX, rx_len = 0;
+         uint64_t stretch = 0;
+         memcpy(&status, slot->payload, 4);

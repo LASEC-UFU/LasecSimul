@@ -187,3 +187,5 @@ Não é necessário executar 20 sessões a cada instrumentação provisória; é
 - QPC/wall-clock não altera semântica virtual;
 - nenhuma otimização é aceita apenas por reduzir wall-clock se acelerar além do comportamento físico correto;
 - nenhuma otimização vira default SharedHost se multiplicar recursos por sessão sem benchmark favorável.
+
+Work in progress: `devices/qemu-esp32/patches/0030-vnext-b-i2c-causal-trace.patch` implements T0/T1/T5 on VNEXT_B using the Core lane+sequence key and a lock around shared QEMU trace writes. The 0011–0030 patch chain applies on the documented 7ead728 base. Still required: compile and install the patched QEMU, run `guest_causal_i2c`, then validate the combined trace for complete transactions, no duplicate phases, no clock-order violations, and zero drops. The current bundled binary does not include 0030.
