@@ -21,3 +21,17 @@ O resultado sugere uma redução de 1,7% na taxa do modo DETAILED frente a OFF n
 Esse fixture não executa I2C e não inclui LasecPlot nem UART de aplicação. Um smoke adicional de 10 s, usando o novo snapshot `causalTrace` de `getPerformanceMetrics`, confirmou em OFF, COUNTERS e DETAILED: `i2cEnter=0`, `i2cHandled=0` e zero drops. DETAILED reservou capacidade de 1.000.000 records (120 MB) e escreveu zero records. Portanto, o ensaio não mede custo por evento I2C e não fecha BENCH-005.
 
 Ainda falta executar pelo menos dez rodadas independentes por modo com um fixture que gere eventos I2C reais, confirmar saída funcional byte-exata e medir CPU, memória e processos. A evidência completa das seis execuções fica em `core/build/Release/causal-matrix-10ms/` e o smoke de contadores em `core/build/Release/causal-snapshot/`; esses artefatos locais são ignorados pelo Git.
+
+## Tentativa de fixture I2C — inconclusiva
+
+Em 2026-12-03, compilei em diretorio temporario um firmware Arduino ESP32 com `Wire` e tambem o fixture existente `vnext_prototype/guest_i2c_slave`. A imagem flash foi empacotada com `create_merged_bin.py`. O ensaio do display nao passou do bootloader: o runner registrou `i2cEnter=0`, `i2cHandled=0`, display desabilitado e nenhuma linha `I2CBENCH` da aplicacao.
+
+A execucao `ctest -C Release -R '^(mcu_i2c_slave|i2c_fast_path_dispatch)$'` passou no despacho local (0,05 s), mas o teste real com dois ESP32 falhou apos 152,70 s. Ambos os MCUs emitiram o log de boot e depois reiniciaram com `rst:0x8 (TG1WDT_SYS_RESET)`; nao houve as linhas UART esperadas do firmware. A execucao usou PlatformIO 6.4.0, firmware Arduino 2.0.11 e o QEMU bundled da extensao 0.0.116.
+
+Este resultado **nao mede overhead do trace e nao reprova o caminho I2C**: o firmware nao alcancou o codigo da aplicacao no ambiente ensaiado. A causa do reset ainda nao foi isolada; primeiro precisamos reproduzir o ambiente exato de build do firmware I2C que ja tenha inicializado e escrito UART no QEMU usado pelo teste. Ate la, BENCH-005 segue aberto e o benchmark nao deve ser usado para aprovar uma alteracao de footprint.
+
+### A/B de boot do firmware
+
+Para separar o QEMU do firmware, executei por 5 s virtuais o mesmo projeto e o mesmo runner com duas imagens: a imagem recem-compilada pelo PlatformIO e a `merged.bin` ja usada no projeto externo do usuario. O executavel QEMU local e o bundled da extensao tem o mesmo SHA-256 (`8C8502DBB27E13664CCD127DE9DBAD2F59313DE7EA312999656811EE760ECFD3`). A imagem PIO produziu 1 transicao de LED; a imagem existente produziu 10. Ambas entregaram 304 bytes de log de boot pelo monitor UART e zero eventos I2C. Portanto, o QEMU e o runner executaram a mesma carga corretamente com a imagem conhecida; o defeito esta restrito a inicializacao/empacotamento da imagem PIO ensaiada, mas a diferenca exata ainda nao foi identificada.
+
+A tentativa anterior de iniciar o QEMU do repositorio falhou com `0xc0000135` quando a pasta de DLLs local era usada sozinha. Com a pasta bundled da extensao no `PATH`, o executavel local imprimiu a versao 8.1.3; a igualdade de SHA-256 confirma que os dois arquivos executaveis sao identicos. O teste de bancada continua condicionado a gerar uma imagem PIO que execute o `setup()` e a demonstrar contagens I2C positivas antes de coletar qualquer comparacao OFF/COUNTERS/DETAILED.
