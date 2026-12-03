@@ -116,6 +116,37 @@ function fullDocument(): SubcircuitDocument {
     assert(result.document?.help?.description === "Keep this metadata", "help metadata should survive the save projection");
   });
 
+  await test("interrompe a preparação do salvamento quando a topologia é inválida", () => {
+    const schematic = createInitialWebviewState([]);
+    schematic.topology = {
+      revision: 0,
+      nodes: [
+        { id: "duplicate", position: { x: 0, y: 0 } },
+        { id: "duplicate", position: { x: 8, y: 8 } },
+      ],
+      conductors: [],
+    };
+    const original: SubcircuitDocument = {
+      schemaVersion: SUBCIRCUIT_SCHEMA_VERSION,
+      typeId: "subcircuits.invalid",
+      name: "Invalid",
+      components: [],
+      topology: { revision: 0, nodes: [], conductors: [] },
+      interface: [],
+      exposedComponents: [],
+      exportedPropertyComponentIds: [],
+    };
+    const result = prepareSubcircuitDocumentForSave(schematic, original, (component) => ({
+      id: component.id,
+      typeId: component.typeId,
+      properties: component.properties,
+      visual: { x: component.x, y: component.y, rotation: component.rotation },
+    }));
+
+    assert(Boolean(result.topologyError), "duplicate node IDs should reject the save preparation");
+    assert(!result.document, "invalid topology must not produce a document for disk writes");
+  });
+
   await test("compara a baseline de autoria incluindo circuito, Símbolo, Ícone, exposições e HMI", () => {
     const state = createInitialWebviewState([]);
     state.symbolMode = "custom";
