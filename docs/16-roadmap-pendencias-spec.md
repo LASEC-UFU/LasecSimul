@@ -194,7 +194,7 @@ Detalhe completo da sessão que fez essa substituição:
 
 ### Pendências reais que restam (reavaliadas em 2026-12-03)
 
-- Firmware guest ESP-IDF: compilar e executar um `.bin` real para validar a cadeia completa do firmware; a toolchain não está instalada neste ambiente.
+- Firmware guest ESP-IDF: permanece bloqueado por ambiente. `idf.py` e `xtensa-esp32-elf-gcc` não estão disponíveis; `.espressif/tools` contém apenas `idf-driver`, não a toolchain. Em 2026-12-03, C: e G: tinham cerca de 335 MiB livres, insuficientes para instalar ESP-IDF 5.1.x e compilar o exemplo `examples/esp32-openeth-internet`. O QEMU/adapter real já passou os testes de processo e ciclo de vida; falta fornecer espaço/toolchain (ou um firmware guest pré-compilado) para validar DHCP/DNS/HTTP com código guest.
 - Dispatcher IPC com duas MCUs carregadas ao mesmo tempo: **resolvido**. `core_bootstrap` carrega a biblioteca real, cria duas ESP32, inicia dois QEMUs via JSON/pipe, confirma nos logs que ambos mapearam arenas, consulta B depois de parar A e encerra os dois processos. Cobertura executável em `core/test/core/CoreBootstrapTest.cpp::testMultipleMcuFirmwareOverIpc`; artefatos ausentes causam skip explícito no log.
 - ABI de MCU para terceiros: **compatibilidade binária mínima resolvida localmente** por `third_party_mcu_abi_compatibility`, que compila um DLL independente, declara ABI minor 0 e o carrega/instancia pelas APIs de produção. Falta validar um adapter realmente mantido por terceiro e publicar a política completa de empacotamento/atualização; o guia `docs/18-guia-dispositivo-abi-e-mcu-qemu.md` registra o contrato atual e esse limite.
 

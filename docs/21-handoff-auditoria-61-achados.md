@@ -411,6 +411,6 @@ Este registro substitui números e comandos de validação históricos acima:
   passou com regressões para coalescer tentativas concorrentes e permitir nova tentativa após falha.
   Isso valida a coordenação, não simula uma queda real do processo/Core.
 
-Pendências de hardware, DTM/licenças do fabricante, firmware e dispositivos físicos permanecem
-externas. Elas não são consideradas resolvidas por compilação: cada relatório específico deve
-indicar o equipamento/ferramenta/dado ausente e os passos locais já concluídos.
+Pendencias de hardware, DTM/licencas do fabricante, firmware e dispositivos fisicos permanecem externas. Elas nao sao consideradas resolvidas por compilacao: cada relatorio especifico deve indicar o equipamento/ferramenta/dado ausente e os passos locais ja concluidos.
+
+Validacao adicional do bloqueio ESP-IDF (2026-12-03): `idf.py` e `xtensa-esp32-elf-gcc` nao estao instalados; `.espressif/tools` contem apenas `idf-driver`. C: e G: tinham aproximadamente 335 MiB livres cada, insuficientes para instalar ESP-IDF 5.1.x e compilar `examples/esp32-openeth-internet`. O firmware guest precisa ser fornecido pre-compilado ou o ambiente precisa receber espaco e toolchain.
