@@ -733,6 +733,10 @@ function rewriteStagedPackageJson() {
 }
 
 function packageVsix(vsixPath) {
+  // VSCE validates runtime dependencies with `npm list --production` in the staged extension.
+  // The staging tree is assembled from selected files and has no node_modules yet, so install
+  // production dependencies from the copied lockfile before packaging.
+  run("npm", ["ci", "--omit=dev"], stagingExtensionDir);
   run(
     process.platform === "win32" ? "npx.cmd" : "npx",
     ["--yes", "@vscode/vsce", "package", "--allow-missing-repository", "--target", target.vsceTarget, "--out", vsixPath],

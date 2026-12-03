@@ -202,6 +202,8 @@ Saida:
 - `dist/release/win32-x64/` quando rodado no Windows
 - `dist/release/linux-x64/` quando rodado no Linux
 
+O empacotador instala as dependencias de producao do `package-lock.json` dentro do staging antes de executar VSCE. O staging e construido a partir de uma lista de arquivos e nao herda `node_modules` da extensao; essa instalacao evita que `vsce package` rejeite dependencias declaradas como ausentes.
+
 ## Workflow de CI
 
 O workflow faz:
