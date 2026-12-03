@@ -78,3 +78,14 @@ Reexecução a partir de checkout limpo em Windows 11 com Visual Studio 2022 Bui
 Resultado de ctest --test-dir C:/Temp/LasecSimul-clean-build-20261203 -C Release --output-on-failure: **100/100 executados passaram, 0 falharam, 52 foram ignorados** (152 cadastrados). Inclui 44 casos com QEMU externo e cinco com Python externo; OpenETH, UART para LasecPlot e stress/restart de sessão passaram após construir os artefatos de plugins. O teste de integração Python passou com timeout de passo de 10 s e janela de conclusão de 20 s; o limite de 1 s era menor que o cold start observado em Windows. Os testes específicos de watchdog continuam cobrindo timeouts curtos.
 
 Os ignorados dependem de ferramentas/artefatos externos ainda não disponíveis ou de configuração de teste: PLC/GHDL, firmware ESP32 adicional, escala de produção vNext-B e casos de longa duração. Portanto, “100%” se aplica somente aos 100 testes executados; os 52 ignorados não foram validados. O teste OpenETH também não é hermético neste checkout: requer QEMU e firmware compilado distribuídos/configurados à parte. A configuração e a suíte completas foram executadas no diretório temporário, sem modificar os fontes do checkout principal além das duas alterações descritas em core/CMakePresets.json e core/test/core/python/PythonProgramSessionIntegrationTest.cpp.
+
+
+## Reteste da matriz Windows x64 com depend?ncias recuperadas - 2026-12-03
+
+No checkout principal, a ?rvore esparsa n?o inclu?a `fpga/ghdl-vpi`. A pasta foi inclu?da e o VPI compilado com GHDL 6.0.0 e GCC UCRT. Os bin?rios de teste que resolvem artefatos a partir de `__FILE__` exigiram a c?pia do VPI para a ?rvore de fontes do build tempor?rio.
+
+O QEMU ESP32 da extens?o LasecSimul VS Code 0.0.116 foi usado via `LASECSIMUL_TEST_QEMU_BINARY`. O teste `core_bootstrap_test` agora respeita essa vari?vel e mant?m o caminho compilado como fallback; o teste direcionado passou. O bin?rio usado tem SHA-256 `8C8502DBB27E13664CCD127DE9DBAD2F59313DE7EA312999656811EE760ECFD3`.
+
+A matriz completa CTest passou com 119 testes, zero falhas e 33 ignorados. Em seguida, os dois testes PLC passaram ap?s preparar o STruCpp 0.6.3 j? instalado, e o teste de rede OpenETH passou com o firmware ESP32 j? compilado localmente. Acumulado entre essas execu??es: 122 testes passaram, zero falharam e 30 permanecem ignorados; esse acumulado n?o representa uma ?nica execu??o integral.
+
+Os 30 ignorados restantes exigem imagens de firmware ESP32 espec?ficas que n?o est?o dispon?veis neste workspace, inclusive os casos vNext-B de escala, perif?ricos e protocolos. O firmware OpenETH n?o substitui essas imagens. A valida??o f?sica HART permanece separada e depende de transmissor/modem e PACTware reais.

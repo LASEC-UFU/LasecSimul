@@ -1361,10 +1361,14 @@ static void testMultipleMcuFirmwareOverIpc() {
                     "duas instancias ESP32 distintas foram criadas via IPC");
         const auto start = send("start", nlohmann::json::object());
         TEST_ASSERT(start.value("ok", false), "Core inicia a sessao antes das cargas QEMU");
+        const char* configuredQemu = std::getenv("LASECSIMUL_TEST_QEMU_BINARY");
+        const std::string qemuBinary = configuredQemu && *configuredQemu
+                                           ? configuredQemu
+                                           : QEMU_REAL_BINARY_PATH;
         const auto loadA = send("loadMcuFirmware", {{"instanceId", idA}, {"firmwarePath", flashA.string()},
-                                                    {"qemuBinaryOverride", QEMU_REAL_BINARY_PATH}, {"startPaused", false}});
+                                                    {"qemuBinaryOverride", qemuBinary}, {"startPaused", false}});
         const auto loadB = send("loadMcuFirmware", {{"instanceId", idB}, {"firmwarePath", flashB.string()},
-                                                    {"qemuBinaryOverride", QEMU_REAL_BINARY_PATH}, {"startPaused", false}});
+                                                    {"qemuBinaryOverride", qemuBinary}, {"startPaused", false}});
         TEST_ASSERT(loadA.value("ok", false) && loadB.value("ok", false),
                     "duas cargas QEMU reais aceitas sequencialmente pelo dispatch IPC");
         const auto logsA = send("getMcuLogs", {{"instanceId", idA}});
