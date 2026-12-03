@@ -127,18 +127,19 @@ Implementação atual do Core: `OFF` não aloca records nem abre arquivo; `COUNT
 contagens bounded de `I2cEnter`/`I2cHandled`, sem records detalhados ou arquivo; `DETAILED` usa
 buffer binário pré-alocado por processo, bounded a 1.000.000 records. A capacidade detalhada pode
 ser reduzida por `LASECSIMUL_CAUSAL_TRACE_CAPACITY`; valores fora do intervalo usam o default.
-O teste `causal_trace_off|counters|detailed` cobre esses contratos. O validador
+O teste `causal_trace_off|counters|detailed` cobre esses contratos. `written`, `dropped` e
+`highWatermark` descrevem somente records detalhados e permanecem zero em `OFF` e `COUNTERS`;
+as contagens por evento continuam disponíveis em todos os modos, exceto `OFF`. O validador
 `scripts/validate-causal-trace.mjs` rejeita drops, fases faltantes/duplicadas e inversões QPC entre
-processos. A matriz `OFF/COUNTERS/DETAILED` de `docs/41-ipc-fidelity-baseline-2026-08-27.md` é
-histórica e precisa ser repetida após a correção do caminho COUNTERS antes de quantificar o observer
-effect atual.
+processos. A nova matriz pós-correção está em `docs/42-causal-trace-microbenchmark-2026-12-03.md`,
+com dados por execução em `docs/experiments/causal-trace-i2c-matrix-2026-12-03.json`.
 
 `getPerformanceMetrics` também expõe o snapshot local do recorder: modo, capacidade, records escritos/
 descartados, high-watermark e contagens `I2cEnter`/`I2cHandled`. Use os deltas entre o início e o fim
 da janela medida para provar que o fixture exercitou o caminho observado; contagem zero não valida
 overhead de registro por evento.
 
-O microbenchmark exploratorio do fixture LED está em `docs/42-causal-trace-microbenchmark-2026-12-03.md`; ele não fecha o gate por não produzir I2C, ter somente duas repetições por modo e não medir CPU/memória/processos.
+O microbenchmark exploratório do fixture LED está em `docs/42-causal-trace-microbenchmark-2026-12-03.md`; isoladamente ele não fecha o gate por não produzir I2C e ter somente duas repetições por modo. A matriz I2C posterior mede CPU, memória e processos, mas BENCH-005 continua aberto até satisfazer também a validação byte-exata de UART/plot, a integridade do trace causal detalhado e os gates de fidelidade/capacidade que se aplicarem.
 
 Reporte record size, capacidade, bytes alocados/commitados e high-watermark. Capacidade experimental grande não vira default SharedHost automaticamente.
 

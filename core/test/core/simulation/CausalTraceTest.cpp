@@ -76,8 +76,8 @@ int main(int argc, char** argv) {
         recorder.record(EventType::I2cEnter, 2);
         recorder.record(EventType::I2cHandled, 1);
         recorder.record(EventType::QemuI2cRequestReady, 1);
-        if (recorder.written() != 3 || recorder.dropped() != 0 || recorder.highWatermark() != 3)
-            return fail("COUNTERS must retain bounded aggregate counts only");
+        if (recorder.written() != 0 || recorder.dropped() != 0 || recorder.highWatermark() != 0)
+            return fail("COUNTERS must keep aggregate event totals without detailed records");
         if (recorder.eventCount(EventType::I2cEnter) != 2 || recorder.eventCount(EventType::I2cHandled) != 1 ||
             recorder.eventCount(EventType::QemuI2cRequestReady) != 0)
             return fail("COUNTERS event totals are incorrect");

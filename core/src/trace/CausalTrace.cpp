@@ -83,10 +83,6 @@ void Recorder::record(EventType type, uint64_t transaction, uint64_t dependency,
     if (m_mode == Mode::Counters) {
         if (eventIndex < m_eventCounts.size())
             m_eventCounts[eventIndex].fetch_add(1, std::memory_order_relaxed);
-        const uint64_t total = m_written.fetch_add(1, std::memory_order_relaxed) + 1;
-        uint64_t high = m_highWatermark.load(std::memory_order_relaxed);
-        while (total > high && !m_highWatermark.compare_exchange_weak(high, total,
-               std::memory_order_relaxed)) {}
         return;
     }
     const uint64_t index = m_writeIndex.fetch_add(1, std::memory_order_relaxed);

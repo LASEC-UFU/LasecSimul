@@ -1,0 +1,2473 @@
+{
+  "schemaVersion": 1,
+  "capturedDate": "2026-12-03",
+  "fixture": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+  "firmwareProject": "vnext_prototype/guest_causal_i2c",
+  "transport": "VNEXT_B",
+  "networkMode": "isolated",
+  "realTimeRate": 0,
+  "sequence": [
+    "off",
+    "counters",
+    "detailed",
+    "detailed",
+    "counters",
+    "off",
+    "off",
+    "counters",
+    "detailed",
+    "detailed",
+    "counters",
+    "off",
+    "off",
+    "counters",
+    "detailed",
+    "detailed",
+    "counters",
+    "off",
+    "off",
+    "counters",
+    "detailed",
+    "detailed",
+    "counters",
+    "off",
+    "off",
+    "counters",
+    "detailed",
+    "detailed",
+    "counters",
+    "off"
+  ],
+  "workload": {
+    "fixedVirtualTargetNs": "10000000000",
+    "warmupVirtualNs": "2000000000",
+    "sampleIntervalMs": "10",
+    "requestedDurationMs": 30000
+  },
+  "platformIO": {
+    "platform": "espressif32@6.4.0",
+    "framework": "Arduino ESP32 2.0.11"
+  },
+  "host": {
+    "platform": "win32",
+    "architecture": "x64",
+    "release": "10.0.26300",
+    "cpuModel": "AMD Ryzen 5 PRO 5650G with Radeon Graphics     ",
+    "logicalCpus": 12,
+    "totalMemoryBytes": 7896924160
+  },
+  "toolchain": {
+    "cachePath": "C:\\SourceCode\\LasecSimul\\core\\build\\CMakeCache.txt",
+    "available": true,
+    "generator": "Visual Studio 17 2022",
+    "generatorInstance": "C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools",
+    "generatorPlatform": "x64",
+    "generatorToolset": "",
+    "cxxCompiler": "C:\\Program Files (x86)\\Microsoft Visual Studio\\2022\\BuildTools\\VC\\Tools\\MSVC\\14.43.34808\\bin\\Hostx64\\x64\\cl.exe",
+    "buildProgram": null,
+    "buildConfiguration": "Release",
+    "availableConfigurations": "Debug;Release;MinSizeRel;RelWithDebInfo",
+    "vcToolsVersion": "14.43.34808",
+    "visualStudioVersion": null,
+    "windowsSdkVersion": null
+  },
+  "protocol": {
+    "ipc": 2,
+    "deviceAbi": {
+      "major": 4,
+      "minor": 3
+    },
+    "mcuAbi": {
+      "major": 3,
+      "minor": 6
+    },
+    "qemuArenaBuildOverride": null,
+    "qemuArenaNegotiated": "5",
+    "causalTrace": "off",
+    "causalTraceFormat": {
+      "core": "LSCTRCE1/v2",
+      "qemu": "LSCTRCE2"
+    }
+  },
+  "inputs": {
+    "project": {
+      "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+      "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+    },
+    "firmware": {
+      "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+      "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+    },
+    "core": {
+      "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+      "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+    },
+    "qemu": {
+      "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+      "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+    },
+    "subcircuit": {
+      "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+      "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+    },
+    "deviceLibrary": {
+      "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+      "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+    },
+    "mcuAdapterLibrary": {
+      "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+      "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+    }
+  },
+  "processSampling": "PowerShell descendant-process tree polling every 250 ms; CPU is total processor time delta; memory fields sum each Core/QEMU process maximum sampled working set/private bytes.",
+  "runs": [
+    {
+      "run": 1,
+      "mode": "off",
+      "capturedAt": "2026-12-03T22:55:54.070Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "13097720752925244286"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1970.4189000000001,
+        "mcuRate": 5.0750634613786945
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 0,
+        "i2cHandled": 0,
+        "mode": "off",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.812,
+        "sumPeakWorkingSetMB": 89.7,
+        "sumPeakPrivateMB": 1050
+      },
+      "metrics": {
+        "eventsProcessed": 1660,
+        "solverCalls": 13971,
+        "advanceLimitWaitCount": 12936,
+        "ipcRequests": 274
+      }
+    },
+    {
+      "run": 2,
+      "mode": "counters",
+      "capturedAt": "2026-12-03T22:55:58.893Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "14015061927275857602"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1934.0257000000001,
+        "mcuRate": 5.170562605760616
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "counters",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 10,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.844,
+        "sumPeakWorkingSetMB": 90.4,
+        "sumPeakPrivateMB": 1050.2
+      },
+      "metrics": {
+        "eventsProcessed": 1660,
+        "solverCalls": 13938,
+        "advanceLimitWaitCount": 12900,
+        "ipcRequests": 268
+      }
+    },
+    {
+      "run": 3,
+      "mode": "detailed",
+      "capturedAt": "2026-12-03T22:56:03.545Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "11192097732408250785"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000960,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1910.3932,
+        "mcuRate": 5.234524997262343
+      },
+      "causalTrace": {
+        "capacity": 1000000,
+        "dropped": 0,
+        "highWatermark": 256,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "detailed",
+        "written": 256
+      },
+      "health": {
+        "uartI2cLines": 10,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 5.266,
+        "sumPeakWorkingSetMB": 133.2,
+        "sumPeakPrivateMB": 1270.8
+      },
+      "metrics": {
+        "eventsProcessed": 1661,
+        "solverCalls": 13918,
+        "advanceLimitWaitCount": 12884,
+        "ipcRequests": 267
+      }
+    },
+    {
+      "run": 4,
+      "mode": "detailed",
+      "capturedAt": "2026-12-03T22:56:08.077Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "14629727482159167290"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000960,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1925.4621999999997,
+        "mcuRate": 5.193558699828021
+      },
+      "causalTrace": {
+        "capacity": 1000000,
+        "dropped": 0,
+        "highWatermark": 256,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "detailed",
+        "written": 256
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.625,
+        "sumPeakWorkingSetMB": 90.8,
+        "sumPeakPrivateMB": 1164.8
+      },
+      "metrics": {
+        "eventsProcessed": 1645,
+        "solverCalls": 13899,
+        "advanceLimitWaitCount": 12866,
+        "ipcRequests": 267
+      }
+    },
+    {
+      "run": 5,
+      "mode": "counters",
+      "capturedAt": "2026-12-03T22:56:12.501Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "9414822594464652928"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1913.5420000000001,
+        "mcuRate": 5.225911405655062
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "counters",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.672,
+        "sumPeakWorkingSetMB": 90.8,
+        "sumPeakPrivateMB": 1049.6
+      },
+      "metrics": {
+        "eventsProcessed": 1648,
+        "solverCalls": 13975,
+        "advanceLimitWaitCount": 12926,
+        "ipcRequests": 264
+      }
+    },
+    {
+      "run": 6,
+      "mode": "off",
+      "capturedAt": "2026-12-03T22:56:16.861Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "8134163089811988169"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1910.8485000000003,
+        "mcuRate": 5.233277762732105
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 0,
+        "i2cHandled": 0,
+        "mode": "off",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.797,
+        "sumPeakWorkingSetMB": 92.4,
+        "sumPeakPrivateMB": 1049.6
+      },
+      "metrics": {
+        "eventsProcessed": 1647,
+        "solverCalls": 13980,
+        "advanceLimitWaitCount": 12941,
+        "ipcRequests": 263
+      }
+    },
+    {
+      "run": 7,
+      "mode": "off",
+      "capturedAt": "2026-12-03T22:56:21.172Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "15824411273172654224"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1893.7782000000002,
+        "mcuRate": 5.280449929669694
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 0,
+        "i2cHandled": 0,
+        "mode": "off",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.453,
+        "sumPeakWorkingSetMB": 93.1,
+        "sumPeakPrivateMB": 1049.1
+      },
+      "metrics": {
+        "eventsProcessed": 1648,
+        "solverCalls": 13955,
+        "advanceLimitWaitCount": 12911,
+        "ipcRequests": 259
+      }
+    },
+    {
+      "run": 8,
+      "mode": "counters",
+      "capturedAt": "2026-12-03T22:56:25.507Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "17631611334852355571"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000363,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1917.6244000000002,
+        "mcuRate": 5.214785733327131
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "counters",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.5,
+        "sumPeakWorkingSetMB": 92,
+        "sumPeakPrivateMB": 1050.1
+      },
+      "metrics": {
+        "eventsProcessed": 1648,
+        "solverCalls": 13891,
+        "advanceLimitWaitCount": 12844,
+        "ipcRequests": 261
+      }
+    },
+    {
+      "run": 9,
+      "mode": "detailed",
+      "capturedAt": "2026-12-03T22:56:29.942Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "15440555164366324925"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1914.7500000000002,
+        "mcuRate": 5.222614421203812
+      },
+      "causalTrace": {
+        "capacity": 1000000,
+        "dropped": 0,
+        "highWatermark": 256,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "detailed",
+        "written": 256
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.719,
+        "sumPeakWorkingSetMB": 92.3,
+        "sumPeakPrivateMB": 1164.7
+      },
+      "metrics": {
+        "eventsProcessed": 1646,
+        "solverCalls": 13938,
+        "advanceLimitWaitCount": 12906,
+        "ipcRequests": 267
+      }
+    },
+    {
+      "run": 10,
+      "mode": "detailed",
+      "capturedAt": "2026-12-03T22:56:34.417Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "1830226762070675514"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1889.2459,
+        "mcuRate": 5.293117726496059
+      },
+      "causalTrace": {
+        "capacity": 1000000,
+        "dropped": 0,
+        "highWatermark": 256,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "detailed",
+        "written": 256
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.641,
+        "sumPeakWorkingSetMB": 91.8,
+        "sumPeakPrivateMB": 1164.5
+      },
+      "metrics": {
+        "eventsProcessed": 1643,
+        "solverCalls": 13918,
+        "advanceLimitWaitCount": 12892,
+        "ipcRequests": 265
+      }
+    },
+    {
+      "run": 11,
+      "mode": "counters",
+      "capturedAt": "2026-12-03T22:56:38.775Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "9828784072135937661"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1892.8431,
+        "mcuRate": 5.283058570993021
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "counters",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.578,
+        "sumPeakWorkingSetMB": 92.7,
+        "sumPeakPrivateMB": 1049.9
+      },
+      "metrics": {
+        "eventsProcessed": 1646,
+        "solverCalls": 13946,
+        "advanceLimitWaitCount": 12910,
+        "ipcRequests": 262
+      }
+    },
+    {
+      "run": 12,
+      "mode": "off",
+      "capturedAt": "2026-12-03T22:56:43.157Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "2398352940379228622"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1912.1388,
+        "mcuRate": 5.229746377721115
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 0,
+        "i2cHandled": 0,
+        "mode": "off",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.797,
+        "sumPeakWorkingSetMB": 91.9,
+        "sumPeakPrivateMB": 1049.6
+      },
+      "metrics": {
+        "eventsProcessed": 1647,
+        "solverCalls": 13923,
+        "advanceLimitWaitCount": 12890,
+        "ipcRequests": 264
+      }
+    },
+    {
+      "run": 13,
+      "mode": "off",
+      "capturedAt": "2026-12-03T22:56:47.571Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "7486346963225162761"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1948.0436000000002,
+        "mcuRate": 5.133355825814165
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 0,
+        "i2cHandled": 0,
+        "mode": "off",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 10,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.734,
+        "sumPeakWorkingSetMB": 92.5,
+        "sumPeakPrivateMB": 1049.4
+      },
+      "metrics": {
+        "eventsProcessed": 1644,
+        "solverCalls": 13969,
+        "advanceLimitWaitCount": 12933,
+        "ipcRequests": 265
+      }
+    },
+    {
+      "run": 14,
+      "mode": "counters",
+      "capturedAt": "2026-12-03T22:56:51.992Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "1280525862083101474"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1940.5007,
+        "mcuRate": 5.153309639620331
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "counters",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.547,
+        "sumPeakWorkingSetMB": 92.1,
+        "sumPeakPrivateMB": 1049.4
+      },
+      "metrics": {
+        "eventsProcessed": 1659,
+        "solverCalls": 13917,
+        "advanceLimitWaitCount": 12880,
+        "ipcRequests": 267
+      }
+    },
+    {
+      "run": 15,
+      "mode": "detailed",
+      "capturedAt": "2026-12-03T22:56:56.427Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "3818240687904487321"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1924.1678,
+        "mcuRate": 5.197052441580199
+      },
+      "causalTrace": {
+        "capacity": 1000000,
+        "dropped": 0,
+        "highWatermark": 256,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "detailed",
+        "written": 256
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.75,
+        "sumPeakWorkingSetMB": 91.6,
+        "sumPeakPrivateMB": 1163.7
+      },
+      "metrics": {
+        "eventsProcessed": 1646,
+        "solverCalls": 13927,
+        "advanceLimitWaitCount": 12888,
+        "ipcRequests": 266
+      }
+    },
+    {
+      "run": 16,
+      "mode": "detailed",
+      "capturedAt": "2026-12-03T22:57:00.845Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "11988951200639624693"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000960,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1923.7666,
+        "mcuRate": 5.198136281189204
+      },
+      "causalTrace": {
+        "capacity": 1000000,
+        "dropped": 0,
+        "highWatermark": 256,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "detailed",
+        "written": 256
+      },
+      "health": {
+        "uartI2cLines": 10,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.781,
+        "sumPeakWorkingSetMB": 92.6,
+        "sumPeakPrivateMB": 1167.3
+      },
+      "metrics": {
+        "eventsProcessed": 1647,
+        "solverCalls": 13977,
+        "advanceLimitWaitCount": 12929,
+        "ipcRequests": 264
+      }
+    },
+    {
+      "run": 17,
+      "mode": "counters",
+      "capturedAt": "2026-12-03T22:57:05.237Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "8206338876260002560"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1928.9695,
+        "mcuRate": 5.184115644648607
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "counters",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.641,
+        "sumPeakWorkingSetMB": 92.8,
+        "sumPeakPrivateMB": 1049.4
+      },
+      "metrics": {
+        "eventsProcessed": 1648,
+        "solverCalls": 13957,
+        "advanceLimitWaitCount": 12916,
+        "ipcRequests": 262
+      }
+    },
+    {
+      "run": 18,
+      "mode": "off",
+      "capturedAt": "2026-12-03T22:57:09.726Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "8301016533916843736"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000960,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1962.4632,
+        "mcuRate": 5.095637441761965
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 0,
+        "i2cHandled": 0,
+        "mode": "off",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.844,
+        "sumPeakWorkingSetMB": 91,
+        "sumPeakPrivateMB": 1050.5
+      },
+      "metrics": {
+        "eventsProcessed": 1643,
+        "solverCalls": 13946,
+        "advanceLimitWaitCount": 12914,
+        "ipcRequests": 275
+      }
+    },
+    {
+      "run": 19,
+      "mode": "off",
+      "capturedAt": "2026-12-03T22:57:14.268Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "3776501233594100050"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1939.5303999999999,
+        "mcuRate": 5.155887715397501
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 0,
+        "i2cHandled": 0,
+        "mode": "off",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 10,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.984,
+        "sumPeakWorkingSetMB": 91.7,
+        "sumPeakPrivateMB": 1048.9
+      },
+      "metrics": {
+        "eventsProcessed": 1659,
+        "solverCalls": 13932,
+        "advanceLimitWaitCount": 12893,
+        "ipcRequests": 274
+      }
+    },
+    {
+      "run": 20,
+      "mode": "counters",
+      "capturedAt": "2026-12-03T22:57:18.755Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "15141809854291867792"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1892.5056,
+        "mcuRate": 5.28400072528187
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "counters",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.75,
+        "sumPeakWorkingSetMB": 133.8,
+        "sumPeakPrivateMB": 1156
+      },
+      "metrics": {
+        "eventsProcessed": 1661,
+        "solverCalls": 13897,
+        "advanceLimitWaitCount": 12864,
+        "ipcRequests": 264
+      }
+    },
+    {
+      "run": 21,
+      "mode": "detailed",
+      "capturedAt": "2026-12-03T22:57:23.339Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "47367472574222126"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1932.8111,
+        "mcuRate": 5.173811844830569
+      },
+      "causalTrace": {
+        "capacity": 1000000,
+        "dropped": 0,
+        "highWatermark": 256,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "detailed",
+        "written": 256
+      },
+      "health": {
+        "uartI2cLines": 10,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.938,
+        "sumPeakWorkingSetMB": 123.2,
+        "sumPeakPrivateMB": 1251.2
+      },
+      "metrics": {
+        "eventsProcessed": 1648,
+        "solverCalls": 13972,
+        "advanceLimitWaitCount": 12930,
+        "ipcRequests": 267
+      }
+    },
+    {
+      "run": 22,
+      "mode": "detailed",
+      "capturedAt": "2026-12-03T22:57:27.871Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "9565243659615694232"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1931.8566,
+        "mcuRate": 5.17636814399164
+      },
+      "causalTrace": {
+        "capacity": 1000000,
+        "dropped": 0,
+        "highWatermark": 256,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "detailed",
+        "written": 256
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.906,
+        "sumPeakWorkingSetMB": 91.9,
+        "sumPeakPrivateMB": 1163.9
+      },
+      "metrics": {
+        "eventsProcessed": 1658,
+        "solverCalls": 13939,
+        "advanceLimitWaitCount": 12902,
+        "ipcRequests": 267
+      }
+    },
+    {
+      "run": 23,
+      "mode": "counters",
+      "capturedAt": "2026-12-03T22:57:32.405Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "1332783598439189141"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000763,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1940.9118999999998,
+        "mcuRate": 5.15221776063097
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "counters",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.719,
+        "sumPeakWorkingSetMB": 92.5,
+        "sumPeakPrivateMB": 1048.7
+      },
+      "metrics": {
+        "eventsProcessed": 1647,
+        "solverCalls": 13890,
+        "advanceLimitWaitCount": 12857,
+        "ipcRequests": 267
+      }
+    },
+    {
+      "run": 24,
+      "mode": "off",
+      "capturedAt": "2026-12-03T22:57:36.927Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "12179577343274344924"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1945.0077999999999,
+        "mcuRate": 5.141368051583136
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 0,
+        "i2cHandled": 0,
+        "mode": "off",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.766,
+        "sumPeakWorkingSetMB": 92.5,
+        "sumPeakPrivateMB": 1049.4
+      },
+      "metrics": {
+        "eventsProcessed": 1647,
+        "solverCalls": 13929,
+        "advanceLimitWaitCount": 12889,
+        "ipcRequests": 269
+      }
+    },
+    {
+      "run": 25,
+      "mode": "off",
+      "capturedAt": "2026-12-03T22:57:41.499Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "14093695305792548303"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1921.583,
+        "mcuRate": 5.204043209687013
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 0,
+        "i2cHandled": 0,
+        "mode": "off",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 10,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.891,
+        "sumPeakWorkingSetMB": 91.8,
+        "sumPeakPrivateMB": 1048.9
+      },
+      "metrics": {
+        "eventsProcessed": 1658,
+        "solverCalls": 13951,
+        "advanceLimitWaitCount": 12910,
+        "ipcRequests": 267
+      }
+    },
+    {
+      "run": 26,
+      "mode": "counters",
+      "capturedAt": "2026-12-03T22:57:46.056Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "15477871041066256477"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1949.5320000000002,
+        "mcuRate": 5.129436686856128
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "counters",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 10,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.688,
+        "sumPeakWorkingSetMB": 92.7,
+        "sumPeakPrivateMB": 1049.4
+      },
+      "metrics": {
+        "eventsProcessed": 1646,
+        "solverCalls": 13985,
+        "advanceLimitWaitCount": 12945,
+        "ipcRequests": 267
+      }
+    },
+    {
+      "run": 27,
+      "mode": "detailed",
+      "capturedAt": "2026-12-03T22:57:50.540Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "6866606528330609029"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000961,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1935.6317000000001,
+        "mcuRate": 5.166272571894746
+      },
+      "causalTrace": {
+        "capacity": 1000000,
+        "dropped": 0,
+        "highWatermark": 256,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "detailed",
+        "written": 256
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.812,
+        "sumPeakWorkingSetMB": 92.9,
+        "sumPeakPrivateMB": 1164
+      },
+      "metrics": {
+        "eventsProcessed": 1645,
+        "solverCalls": 13924,
+        "advanceLimitWaitCount": 12884,
+        "ipcRequests": 267
+      }
+    },
+    {
+      "run": 28,
+      "mode": "detailed",
+      "capturedAt": "2026-12-03T22:57:55.235Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "9528876984888562212"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1977.8319000000001,
+        "mcuRate": 5.056041902752201
+      },
+      "causalTrace": {
+        "capacity": 1000000,
+        "dropped": 0,
+        "highWatermark": 256,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "detailed",
+        "written": 256
+      },
+      "health": {
+        "uartI2cLines": 11,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.844,
+        "sumPeakWorkingSetMB": 91.7,
+        "sumPeakPrivateMB": 1164.3
+      },
+      "metrics": {
+        "eventsProcessed": 1662,
+        "solverCalls": 13986,
+        "advanceLimitWaitCount": 12945,
+        "ipcRequests": 274
+      }
+    },
+    {
+      "run": 29,
+      "mode": "counters",
+      "capturedAt": "2026-12-03T22:57:59.744Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "14958678273216419200"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1915.0846000000001,
+        "mcuRate": 5.221701935778712
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 128,
+        "i2cHandled": 128,
+        "mode": "counters",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 10,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.969,
+        "sumPeakWorkingSetMB": 92.7,
+        "sumPeakPrivateMB": 1050.4
+      },
+      "metrics": {
+        "eventsProcessed": 1662,
+        "solverCalls": 13966,
+        "advanceLimitWaitCount": 12922,
+        "ipcRequests": 264
+      }
+    },
+    {
+      "run": 30,
+      "mode": "off",
+      "capturedAt": "2026-12-03T22:58:04.215Z",
+      "runtimeIdentity": {
+        "launchGeneration": "1",
+        "runtimeInstanceId": "1",
+        "sessionExecutionId": "49594005009972660"
+      },
+      "inputSha256": {
+        "project": {
+          "path": "vnext_prototype/guest_causal_i2c/i2c-bench.lsproj",
+          "sha256": "fd63ae7a7de31fbaa83cba15e002a9b8457311c44c129bbf2d395595960d4243"
+        },
+        "firmware": {
+          "path": "vnext_prototype/guest_causal_i2c/.pio/build/esp32dev/merged.bin (generated, ignored)",
+          "sha256": "fcf0100d5ab395f8b3847c42f5066535768bac635b2591b881e526748a578da3"
+        },
+        "core": {
+          "path": "core/build/Release/lasecsimul-core.exe (generated, ignored)",
+          "sha256": "8bea6e2edd38866410e5da55b45e0e3c1ee29d762dc235fbf2468dbd09ead55a"
+        },
+        "qemu": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\qemu-esp32\\bin\\qemu-system-xtensa.exe",
+          "sha256": "8c8502dbb27e13664ccd127de9dbad2f59313de7ea312999656811ee760ecfd3"
+        },
+        "subcircuit": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\subcircuits\\esp32_devkitc_v4.lssubcircuit",
+          "sha256": "642a718202a6e1e90dc59d15d398367f465a63f9827a5ffbb791f0a2790d710c"
+        },
+        "deviceLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\devices\\library.json",
+          "sha256": "ea9058a0a2891b77d058bc081a4ea98b6b61a2d0b6b7b49972f060d986360cbf"
+        },
+        "mcuAdapterLibrary": {
+          "path": "%USERPROFILE%\\.vscode\\extensions\\josuemoraisgh.lasecsimul-0.0.116\\bundled\\mcu-adapters\\library.json",
+          "sha256": "d3fdab730bd68fad6ee634fe445988fd59fdb727906d151baf8b95c743d858c3"
+        }
+      },
+      "work": {
+        "fixedVirtualTargetNs": "10000000000",
+        "completedVirtualNs": 10000000963,
+        "warmupVirtualNs": "2000000000",
+        "sampleIntervalMs": "10",
+        "hostWallDurationMs": 1909.5942,
+        "mcuRate": 5.236715194778032
+      },
+      "causalTrace": {
+        "capacity": 0,
+        "dropped": 0,
+        "highWatermark": 0,
+        "i2cEnter": 0,
+        "i2cHandled": 0,
+        "mode": "off",
+        "written": 0
+      },
+      "health": {
+        "uartI2cLines": 10,
+        "badAckLines": 0,
+        "displayEnabled": true,
+        "litPixels": 494,
+        "qemuAckErrors": 0,
+        "qemuFifoErrors": 0
+      },
+      "hostProcessSample": {
+        "processTreeCount": 5,
+        "coreQemuCpuSeconds": 4.844,
+        "sumPeakWorkingSetMB": 92.1,
+        "sumPeakPrivateMB": 1049.1
+      },
+      "metrics": {
+        "eventsProcessed": 1643,
+        "solverCalls": 13922,
+        "advanceLimitWaitCount": 12895,
+        "ipcRequests": 264
+      }
+    }
+  ],
+  "summary": [
+    {
+      "mode": "off",
+      "n": 10,
+      "meanMcuRate": 5.1786,
+      "meanHostMs": 1931.3,
+      "meanI2cEnter": 0,
+      "meanCpuSeconds": 4.792,
+      "meanCoreQemuPeakWsMB": 91.9,
+      "meanCoreQemuPeakPrivateMB": 1049.4,
+      "minRate": 5.0751,
+      "maxRate": 5.2804
+    },
+    {
+      "mode": "counters",
+      "n": 10,
+      "meanMcuRate": 5.2019,
+      "meanHostMs": 1922.6,
+      "meanI2cEnter": 128,
+      "meanCpuSeconds": 4.691,
+      "meanCoreQemuPeakWsMB": 96.2,
+      "meanCoreQemuPeakPrivateMB": 1060.3,
+      "minRate": 5.1294,
+      "maxRate": 5.284
+    },
+    {
+      "mode": "detailed",
+      "n": 10,
+      "meanMcuRate": 5.1911,
+      "meanHostMs": 1926.6,
+      "meanI2cEnter": 128,
+      "meanCpuSeconds": 4.828,
+      "meanCoreQemuPeakWsMB": 99.2,
+      "meanCoreQemuPeakPrivateMB": 1183.9,
+      "minRate": 5.056,
+      "maxRate": 5.2931
+    }
+  ]
+}
