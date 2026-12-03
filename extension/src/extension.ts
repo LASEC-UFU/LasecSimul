@@ -64,6 +64,7 @@ import { currentLasecSimulLanguage } from "./currentLanguage";
 import { exportDashboardForSlideFlowCommand } from "./dashboard/dashboardExportCommand";
 import { DeviceReferenceWatchers, deviceReferenceKey } from "./devices/deviceReferenceWatchers";
 import { dispatchSubcircuitMessage, SubcircuitMessageHandlers } from "./project/subcircuitMessageRouter";
+import { buildSubcircuitSelection } from "./catalog/subcircuitSelection";
 import {
   parseSubcircuitManifest,
   resolveRegisteredItem,
@@ -2174,179 +2175,30 @@ async function createSubcircuitFromSelectionHandler(componentIds: string[]): Pro
   const baseName = uniqueSubsystemName(requestedName.trim(), new Set(table.map((entry) => entry.name)));
   const typeId = uniqueSubsystemTypeId(slugForSubsystem(baseName), new Set([...table.map((entry) => entry.typeId), ...reservedSubsystemTypeIds()]));
 
-  // 3. Categorizar fios
-  const allWires = state.schematicState.topology.conductors;
-  const internalWires: WebviewWireModel[] = [];
-  const boundaryWires: WebviewWireModel[] = [];
-  for (const wire of allWires) {
-    const fromIn = selectedSet.has(endpointId(wire.from));
-    const toIn = selectedSet.has(endpointId(wire.to));
-    if (fromIn && toIn) internalWires.push(wire);
-    else if (fromIn || toIn) boundaryWires.push(wire);
-  }
-
-  // 4. Bounding box dos componentes selecionados
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const c of selectedComponents) {
-    if (c.x < minX) minX = c.x;
-    if (c.y < minY) minY = c.y;
-    if (c.x > maxX) maxX = c.x;
-    if (c.y > maxY) maxY = c.y;
-  }
-
-  // Modelo interno deslocado para a área visível (os túneis ficam 64 px à esquerda da seleção).
-  const shiftX = Math.max(0, 120 - minX);
-  const shiftY = Math.max(0, 60 - minY);
-
-  // 5. Gerar um túnel interno por fio de fronteira
-  interface TunnelEntry {
-    id: string;
-    name: string;
-    x: number;
-    y: number;
-    internalComponentId: string;
-    internalPinId: string;
-    isFromInside: boolean;
-    wireId: string;
-    lineClass?: WebviewWireModel["lineClass"];
-    /** Presente quando a fronteira é de sinal (vista de dentro do subsistema). */
-    signalDirection?: "in" | "out";
-  }
-  // Fronteira de sinal (blocos de controle, subsistemas com interface signal) vira túnel de SINAL com
-  // direção; elétrica continua túnel comum. Entradas primeiro: o símbolo genérico as põe à esquerda.
-  const componentById = new Map(state.schematicState.components.map((component) => [component.id, component]));
-  const classifiedWires = boundaryWires.map((wire) => {
-    const fromIn = selectedSet.has(endpointId(wire.from));
-    const inside = fromIn ? wire.from : wire.to;
-    const outside = fromIn ? wire.to : wire.from;
-    const insideKind = boundaryPortKind(componentById.get(endpointId(inside)), endpointPinId(inside));
-    const outsideKind = boundaryPortKind(componentById.get(endpointId(outside)), endpointPinId(outside));
-    const signal = Boolean(insideKind?.signal || outsideKind?.signal);
-    const direction: "in" | "out" = insideKind?.signal ? (insideKind.output ? "out" : "in") : outsideKind?.signal && outsideKind.output === false ? "out" : "in";
-    return { wire, fromIn, signal, direction };
-  }).sort((a, b) => Number(a.direction === "out") - Number(b.direction === "out"));
-  const tunnels: TunnelEntry[] = classifiedWires.map(({ wire, fromIn, signal, direction }, i) => {
-    const pinName = `P${i + 1}`;
-    return {
-      id: `tunnel_${pinName.toLowerCase()}`,
-      name: pinName,
-      x: direction === "out" ? maxX + 140 + shiftX : minX - 64 + shiftX,
-      y: minY + i * 16 + shiftY,
-      internalComponentId: fromIn ? endpointId(wire.from) : endpointId(wire.to),
-      internalPinId: fromIn ? endpointPinId(wire.from) : endpointPinId(wire.to),
-      isFromInside: fromIn,
-      wireId: wire.id,
-      lineClass: wire.lineClass,
-      ...(signal ? { signalDirection: direction } : {}),
-    };
-  });
-
-  // 6. Montar o .lssubcircuit
-  const internalCompObjects = selectedComponents.map((c) => ({
-    id: c.id,
-    typeId: c.typeId,
-    properties: { ...c.properties },
-    visual: { x: c.x + shiftX, y: c.y + shiftY, rotation: c.rotation },
-    exposed: false,
-    // Subsistema interno na seleção: o `typeId` já aponta para a definição da tabela. Sistema
-    // externo por referência: o caminho vai absoluto (a definição nova pode ser exportada para outra pasta).
-    ...(c.subcircuitRef?.path && !isSubsystemTypeId(c.typeId) ? { subcircuitRef: { ...c.subcircuitRef, path: absoluteSubcircuitRefPath(c.subcircuitRef.path) } } : {}),
-  }));
-  const tunnelCompObjects = tunnels.map((t) => ({
-    id: t.id,
-    typeId: t.signalDirection ? SIGNAL_TUNNEL_TYPE_ID : TUNNEL_TYPE_ID,
-    properties: t.signalDirection
-      ? { name: t.name, pinId: t.name, direction: t.signalDirection === "out" ? "Output" : "Input", valueType: "Real", ...(t.signalDirection === "in" ? { defaultValue: 0 } : {}) }
-      : { name: t.name, pinId: t.name },
-    visual: { x: t.x, y: t.y, rotation: t.signalDirection === "out" ? 180 : 0 },
-    exposed: false,
-  }));
-  const internalWireObjects = internalWires.map((w) => ({
-    from: { componentId: endpointId(w.from), pinId: endpointPinId(w.from) },
-    to: { componentId: endpointId(w.to), pinId: endpointPinId(w.to) },
-    ...(w.points ? { points: w.points.map((point) => ({ x: point.x + shiftX, y: point.y + shiftY })) } : {}),
-    ...(w.lineClass ? { lineClass: w.lineClass } : {}),
-  }));
-  const stubWireObjects = tunnels.map((t) => {
-    const tunnelEnd = { componentId: t.id, pinId: t.signalDirection ? "value" : "pin" };
-    const innerEnd = { componentId: t.internalComponentId, pinId: t.internalPinId };
-    return {
-      ...(t.signalDirection === "out" ? { from: innerEnd, to: tunnelEnd } : { from: tunnelEnd, to: innerEnd }),
-      ...(t.lineClass ? { lineClass: t.lineClass } : {}),
-    };
-  });
-  const interfaceEntries = tunnels.map((t) => ({
-    pinId: t.name,
-    label: t.name,
-    internalTunnel: t.name,
-    ...(t.signalDirection ? { domain: "signal" as const, direction: t.signalDirection, valueType: "Real" as const, width: 1 } : {}),
-  }));
-
-  const lssubJson = {
-    schemaVersion: SUBCIRCUIT_SCHEMA_VERSION,
-    typeId,
+  const built = buildSubcircuitSelection({
+    componentIds,
+    components: state.schematicState.components,
+    wires: state.schematicState.topology.conductors,
     name: baseName,
-    language: "pt-BR",
-    components: [...internalCompObjects, ...tunnelCompObjects],
-    topology: {
-      revision: 0,
-      nodes: [],
-      conductors: [...internalWireObjects, ...stubWireObjects].map((wire, index) => ({
-        id: `wire-${index + 1}`,
-        from: { kind: "port", ...wire.from },
-        to: { kind: "port", ...wire.to },
-        vertices: "points" in wire ? wire.points ?? [] : [],
-        ...(wire.lineClass ? { lineClass: wire.lineClass } : {}),
-      })),
-    },
-    interface: interfaceEntries,
-    symbolMode: "generic",
-    symbol: buildGenericSubcircuitPackage(baseName, interfaceEntries.map((entry) => ({ id: entry.pinId, label: entry.label }))),
-    exposedComponents: [],
-    exportedPropertyComponentIds: [],
-  };
-
-  // 7. Instância da definição nova, no centro da bounding box.
-  const newCompId = nextId("component");
-  const centerX = Math.round((minX + maxX) / 2);
-  const centerY = Math.round((minY + maxY) / 2);
-  const pinIds = interfaceEntries.map((entry) => entry.pinId);
-  const newComponent: WebviewComponentModel = {
-    id: newCompId,
     typeId,
-    label: nextIndexedLabel(typeId, baseName, state.schematicState.components),
-    hidden: false,
-    showDialValue: false,
-    x: centerX,
-    y: centerY,
-    rotation: 0,
-    pins: pinIds.map((id, index) => ({ id, x: 0, y: index * 12 })),
-    properties: {},
-  };
-
-  // 8. Reconectar fios de fronteira à instância
-  const newBoundaryWires: WebviewWireModel[] = tunnels.map((t) => {
-    const original = boundaryWires.find((w) => w.id === t.wireId)!;
-    const externalEndpoint = t.isFromInside ? original.to : original.from;
-    return {
-      id: nextId("wire"),
-      from: portEndpoint(newCompId, t.name),
-      to: externalEndpoint,
-      ...(original.lineClass ? { lineClass: original.lineClass } : {}),
-    };
+    signalTunnelTypeId: SIGNAL_TUNNEL_TYPE_ID,
+    boundaryPortKind,
+    isSubsystemTypeId,
+    absoluteSubcircuitRefPath,
+    createId: nextId,
   });
+  if (!built) return;
+  const { definition, component: newComponent, boundaryWires: newBoundaryWires, removedWireIds } = built;
+  const newCompId = newComponent.id;
 
-  // 9. Definição na tabela + seleção substituída pela instância, numa única troca de estado (um passo
-  // de desfazer: a Webview registra a transição ao receber o estado).
-  const removedWireIds = new Set(
-    allWires.filter((w) => selectedSet.has(endpointId(w.from)) || selectedSet.has(endpointId(w.to))).map((w) => w.id)
-  );
-  const definition: SubsystemDefinition = { ...(lssubJson as unknown as SubsystemDefinition), typeId, name: baseName };
   state.schematicState = {
     ...state.schematicState,
     subsystems: [...table, definition],
-    components: [...state.schematicState.components.filter((c) => !selectedSet.has(c.id)), newComponent],
-    topology: { ...state.schematicState.topology, conductors: [...state.schematicState.topology.conductors.filter((w) => !removedWireIds.has(w.id)), ...newBoundaryWires] },
+    components: [...state.schematicState.components.filter((component) => !selectedSet.has(component.id)), newComponent],
+    topology: {
+      ...state.schematicState.topology,
+      conductors: [...state.schematicState.topology.conductors.filter((wire) => !removedWireIds.has(wire.id)), ...newBoundaryWires],
+    },
     selectedComponentIds: [newCompId],
     selectedWireIds: [],
   };

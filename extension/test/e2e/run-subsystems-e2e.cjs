@@ -1,10 +1,6 @@
 // E2E (VS Code real): subsistemas internos x sistemas externos (docs/59-subsistemas-internos-e-sistemas-externos.md).
-// Sessão 1: criar 3 subsistemas pela UI (um deles com subsistema aninhado), navegar (caminho/voltar um
-// nível), desfazer/refazer, inserir outra instância, renomear, duplicar, exportar, copiar/colar (pelos menus do
-// LasecSimul, nunca pela área de transferência do sistema) entre
-// projetos (regras A/B/C/D), incorporar sistema externo, excluir definição em uso.
-// Sessão 2: reabrir; usar o exportado em outro projeto; projeto copiado para outra pasta sem os arquivos
-// de origem.
+// Session 1: create and nest subsystems, navigate, undo/redo, export, copy/paste using the Webview shortcuts, incorporate external systems, and validate deletion.
+// Session 2: reopen projects, use an exported subsystem elsewhere, then copy a project without its external source file.
 // Uso: npm run test:subsystems:e2e (precisa do Core compilado e atualizado). Altera temporariamente
 // project/schema/component-catalog.json ("Adicionar à paleta") e o restaura no fim.
 const crypto = require("crypto");
@@ -176,7 +172,7 @@ async function contextMenu(frame, componentId, label) {
   frame = await liveFrame(frame);
   // Ações de UMA instância: seleciona só ela (com seleção múltipla o menu é o de grupo). Criar
   // subsistema usa a seleção feita antes.
-  if (label !== "Criar Subsistema Interno") { await clickEmpty(frame); await frame.locator(`.component[data-component-id="${componentId}"]`).first().click(); await sleep(300); }
+  if (label !== "Criar Subsistema Interno") { await frame.locator(".canvas").first().press("Escape").catch(() => undefined); await clickEmpty(frame); await frame.locator(`.component[data-component-id="${componentId}"]`).first().click(); await sleep(300); }
   await frame.locator(`.component[data-component-id="${componentId}"]`).first().click({ button: "right" });
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const item = frame.locator(".context-menu__item", { has: frame.locator(".context-menu__label", { hasText: new RegExp(`^${escaped}$`) }) }).first();
@@ -219,23 +215,8 @@ async function menuItem(frame, locator, label, position) {
 
 async function keys(frame, workbench, combo) {
   frame = await liveFrame(frame);
-  // Copiar/Colar pelos MENUS do LasecSimul (mesmas funções do Ctrl+C/Ctrl+V da Webview): o atalho de
-  // teclado passa pela área de transferência do sistema, que nesta máquina é a do usuário.
-  if (combo === "Control+C") {
-    await menuItem(frame, frame.locator(".component.selected").first(), "Copiar", { x: 6, y: 6 });
-    await sleep(1200);
-    return;
-  }
-  await clickEmpty(frame);
-  await sleep(200);
-  if (combo === "Control+V") {
-    const canvas = frame.locator(".canvas").first();
-    const box = await canvas.boundingBox();
-    await menuItem(frame, canvas, "Colar", { x: 30, y: Math.max(30, box.height - 30) });
-    await sleep(1200);
-    return;
-  }
-  await workbench.keyboard.press(combo);
+  // The Webview intercepts these shortcuts and uses its internal clipboard.
+  await frame.locator(".canvas").first().press(combo);
   await sleep(1200);
 }
 
@@ -304,7 +285,7 @@ function writeFixtures(workspace) {
   // Sistema EXTERNO com um subsistema INTERNO próprio (Filtro, ganho 7).
   const medidor = {
     ...signalBlock("subcircuits.medidor_e2e", "Medidor", [comp("f1", "subsystem.filtro", {}, 200, 80)]),
-    subsystems: [signalBlock("subsystem.filtro", "Filtro", [comp("k", "control.gain", { gain: 7, samplePeriodNs: 10 * MS }, 200, 80)])],
+    subsystems: [signalBlock("subsystem.filtro", "Filtro", [comp("k", "sl.gain", { Gain: "7", SampleTime: "0.01" }, 200, 80)])],
   };
   fs.writeFileSync(path.join(workspace, "lib", "medidor.lssubcircuit"), `${JSON.stringify(medidor, null, 2)}\n`);
   const base = (components, conductors, extra = {}) => ({ schemaVersion: 2, components, topology: { revision: 0, nodes: [], conductors }, visual: { wireRoutes: "auto" }, ...extra });
@@ -326,7 +307,7 @@ function writeFixtures(workspace) {
     comp("cb", "control.constant", { value: 1, ...sp }, 20, 500),
     comp("S", "subsystem.sensor", {}, 200, 500),
   ], [conductor("wb1", "cb", "out", "S", "in")], {
-    subsystems: [signalBlock("subsystem.sensor", "Sensor", [comp("k", "control.gain", { gain: 10, ...sp }, 200, 80)])],
+    subsystems: [signalBlock("subsystem.sensor", "Sensor", [comp("k", "sl.gain", { Gain: "10", SampleTime: "0.01" }, 200, 80)])],
   }), null, 2)}\n`);
 }
 
@@ -519,7 +500,7 @@ const allTypeIdsDeep = (doc) => JSON.stringify(doc).match(/"typeId":\s*"[^"]+"/g
     const originalSensor = tableB.find((d) => d.typeId === "subsystem.sensor");
     const plantaB = tableB.find((d) => d.typeId === "subsystem.planta");
     const nestedType = plantaB?.components.find((c) => c.typeId.startsWith("subsystem.sensor"))?.typeId;
-    check(originalSensor?.components.some((c) => c.properties?.gain === 10), "o Sensor que B já tinha não foi sobrescrito");
+    check(originalSensor?.components.some((c) => c.properties?.Gain === "10"), "o Sensor que B já tinha não foi sobrescrito");
     check(nestedType && nestedType !== "subsystem.sensor" && tableB.some((d) => d.typeId === nestedType), "o Sensor da Planta colada entrou com outra identidade (sem colisão)", nestedType);
     check(tableB.find((d) => d.typeId === nestedType)?.name !== "Sensor", "nome da cópia não colide", tableB.find((d) => d.typeId === nestedType)?.name);
     const extB = docB.components.find((c) => c.typeId === "subcircuits.medidor_e2e");
@@ -546,7 +527,7 @@ const allTypeIdsDeep = (doc) => JSON.stringify(doc).match(/"typeId":\s*"[^"]+"/g
     const pastedFiltro = comps.find((c) => !beforeFiltro.some((b) => b.id === c.id));
     check(pastedFiltro?.typeId?.startsWith("subsystem.filtro") && !pastedFiltro.missing, "Filtro colado em B virou subsistema interno de B", pastedFiltro?.typeId);
     docB = await saveProject(workbench, fileB, (d) => (d.subsystems ?? []).some((x) => x.typeId.startsWith("subsystem.filtro")));
-    check(docB.subsystems.find((d) => d.typeId === pastedFiltro?.typeId)?.components.some((c) => c.properties?.gain === 7), "definição do Filtro copiada com o conteúdo do arquivo");
+    check(docB.subsystems.find((d) => d.typeId === pastedFiltro?.typeId)?.components.some((c) => c.properties?.Gain === "7"), "definição do Filtro copiada com o conteúdo do arquivo");
     check(sha(medidorFile) === medidorHash, "colar não alterou o arquivo externo");
 
     // 11) Incorporar o sistema externo (cópia independente do arquivo).
