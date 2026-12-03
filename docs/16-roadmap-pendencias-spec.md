@@ -211,7 +211,7 @@ Detalhe completo da sessão que fez essa substituição:
 
 ## Épico D - Robustez de plugins nativos: timeout, fault, trust e recovery
 
-**Status: parcialmente concluído.** Implementado: watchdog por thread dedicada
+**Status reavaliado em 2026-12-03: núcleo funcional concluído; recuperação automática e cooperação do plugin continuam fora do escopo.** Implementado: watchdog por thread dedicada
 (`core/src/plugins/PluginWatchdog.hpp`, sem `TerminateThread`/`pthread_cancel`, thread presa é
 desanexada), estado `Ok`/`Lagging`/`Faulted` em `IComponentModel::health()` (default `Ok` pra
 built-in, `NativeDeviceProxy` escalona pra `Faulted` após 3 timeouts consecutivos), visibilidade
@@ -226,67 +226,38 @@ Decisão de escopo registrada aqui (não escondida): o watchdog se aplica só a 
 watchdog, porque roda inline na mesma iteração do `MnaSolver` (seção 10) e não tem fallback seguro
 de "adiar a contribuição desta rodada" sem arriscar resultado fisicamente incoerente.
 
-**Ainda pendente, conscientemente não implementado nesta rodada** (cada um é um projeto à parte,
-não uma tarefa pequena dentro deste épico):
-- `yield_check` cooperativo no SDK do plugin (é o autor do plugin que chamaria isso dentro do seu
-  próprio loop -- o host já tem o watchdog independente disso; falta só documentar no SDK/exemplo).
-- Recovery do Core após crash não contido com restauro de snapshot (item 5 da seção 12) -- exige
-  supervisor de processo + serialização periódica de snapshot + relançamento do Core pela Extension;
-  nenhuma peça disso existe ainda.
+**Limites remanescentes:**
+- `yield_check` cooperativo não faz parte da ABI/SDK atual. O watchdog contém `postStep`, mas não
+  interrompe uma chamada presa; depois do limite, a thread antiga é destacada e a instância falha.
+  Adicionar cooperação requer um contrato ABI versionado e participação explícita do autor do
+  plugin. Não é seguro fingir cancelamento cooperativo de plugins já compilados.
+- A Extension reconecta sob demanda quando o usuário tenta rodar novamente: relança o Core,
+  reconstrói o circuito a partir de `state.schematicState` e atualiza o estado de execução. Isso
+  está implementado em `extension/src/extension.ts::ensureCoreConnected`; ainda falta um teste
+  isolado de regressão para o processo cair, reconectar e reconstruir. Não é um snapshot temporal:
+  tempo/estado dinâmico do solver e dos dispositivos se perdem, a simulação não retoma sozinha e
+  não há respawn silencioso.
+
+O texto de motivação, entregáveis e critérios abaixo foi substituído pelo status acima. Não criar um
+supervisor de respawn automático sem uma política explícita de repetição e sem recuperação do estado
+dinâmico: isso poderia esconder crashes recorrentes e produzir uma simulação diferente da que falhou.
+
+## Épico E - Testes da Extension (inventário original desatualizado)
 
 ### Motivação
 
-O modelo ABI já existe, mas a parte operacional pesada ainda precisa de entrega real para o sistema ficar
-seguro o suficiente para uso contínuo.
+O plano original precede a suíte atual e está desatualizado: `extension/package.json` define runners
+próprios, `npm test` compila host/Webview/testes e executa uma ampla suíte de regressão, incluindo
+CoreClient, catálogo, schemas, decisões de trust, documentação de subcircuito, laboratório e fluxos
+de Webview.
 
-### Pendências
+### Pendências reavaliadas
 
-- Implementar `yield_check`/convenção cooperativa no host ABI.
-- Implementar watchdog por thread dedicada.
-- Marcar device como `lagging` e depois `faulted` conforme política da spec.
-- Decidir e implementar a telemetria/visibilidade desse estado para a Extension.
-- Implementar fluxo de trust/consentimento de publisher na Extension.
-- Implementar recovery do Core após crash com restauro de snapshot.
-
-### Entregáveis
-
-- fault handling real para plugins mal comportados;
-- mensagens de diagnóstico ao usuário;
-- consentimento persistido por publisher;
-- reinício automático do Core com restauração do último snapshot viável.
-
-### Dependências
-
-- Core e Extension juntos; atravessa fronteira de processo.
-
-### Arquivos alvo
-
-- `core/src/plugins/`
-- `core/src/app/`
-- `extension/src/extension.ts`
-- `extension/src/ipc/`
-
-### Critério de aceite
-
-- plugin que falha não destrói a sessão silenciosamente;
-- usuário recebe motivo claro;
-- trust não é decidido dentro do Core;
-- crash recovery consegue restaurar o projeto com perda limitada.
-
-## Épico E - Testes faltantes da Extension
-
-### Motivação
-
-A própria estrutura da documentação já aponta que os testes da camada TypeScript ainda não foram escritos.
-Sem isso, o backlog de editor e i18n fica caro de manter.
-
-### Pendências
-
-- Criar suíte de testes da Extension com mock do Core/IpcServer.
-- Cobrir `CoreClient`.
-- Cobrir sincronização de catálogo e schemas.
-- Cobrir i18n `pt-BR`/`en` na paleta e na folha de propriedades.
-- Cobrir fluxos básicos da Webview sem exigir Core real quando não necessário.
+- A suíte isolada de ativação do VS Code e seus registros de comandos ainda não cobrem todos os fluxos
+  de interface; acrescentar cobertura por domínio quando houver harness estável para `vscode`.
+- Expandir testes de UI/localização para matrizes completas de paleta, propriedades e acessibilidade;
+  os testes existentes cobrem helpers e contratos, não cada combinação visual.
+- Manter `npm test` como caminho canônico. Não usar Mocha genérico: os arquivos usam runners próprios.
 
 ### Entregáveis
 
@@ -739,7 +710,7 @@ Estado atual verificado diretamente no código (não suposto) antes de quebrar a
 - Atualizar `docs/mvp-limitacoes.md`: remover a entrada que documentava esse gap (deixa de existir, não
   fica mais pendente).
 
-### Épico E — tarefas
+### Épico E — tarefas (lista original; conferir status reavaliado acima)
 
 **E1. Extrair `MockCoreServer` reutilizável**
 - Novo arquivo: `extension/src/ipc/testSupport/MockCoreServer.ts` — move a classe que hoje vive dentro

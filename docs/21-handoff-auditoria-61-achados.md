@@ -16,17 +16,17 @@ TR=tradutor/render, UI=interface da Webview, PC=protocolo/core, EX=extension.ts)
 arquivo com a lista completa dos 61 — o que sobrevive é o rastro de trabalho feito (git log, TodoWrite
 history) e este documento.
 
-## Regras de execução que se aplicam ao trabalho restante (aprenda com o que já foi feito)
+## Regras de execução que se aplicam ao trabalho restante
 
-1. **A cada item, valide de verdade antes de seguir**: `npx tsc -p tsconfig.json --noEmit` (extension
-   host), `npx tsc -p tsconfig.webview.json --noEmit` (Webview), `npx tsc -p tsconfig.test.json`
-   (compila os testes) e `npx mocha "out-test/src/**/*.test.js" --recursive` (roda tudo). Rode os 4 a
-   cada mudança não-trivial. Todos os comandos abaixo assumem `cd c:/SourceCode/LasecSimul/extension`
-   primeiro.
+1. **A cada item, valide de verdade antes de seguir**. No estado atual, `npm test` é o runner
+   canônico da extensão: compila host/Webview/testes e executa os arquivos explicitamente listados
+   pelo projeto. Os testes usam `createTestRunner()`, não Mocha. Os comandos abaixo assumem
+   `cd c:/SourceCode/LasecSimul/extension` primeiro.
 2. **Mudanças no Core (C++) exigem rebuild + ctest**: `node scripts/build-core.js --config=Debug`
    (na raiz do repo) e depois `ctest --test-dir core/build -C Debug --output-on-failure` (sem `-E`
    nenhum -- `esp32_devkitc_subcircuit` foi corrigido em 2026-07-08, ver seção "Armadilhas
-   conhecidas" abaixo; a exclusão só fazia sentido antes disso).
+   conhecidas" abaixo; a exclusão só fazia sentido antes disso). A disponibilidade de disco pode
+   limitar builds Debug completos; registre a limitação e execute os alvos pertinentes possíveis.
 3. **Não há GUI/harness de teste de interação** neste ambiente — não dá pra abrir o VSCode de verdade
    e testar drag-and-drop/undo/render visualmente. Por isso: (a) prefira mudanças que sejam
    comportamentalmente idênticas e só verificáveis por compilação+teste (refatoração pura, mover
@@ -48,12 +48,10 @@ history) e este documento.
 7. **Sem comentários explicando O QUE o código faz — só POR QUÊ, quando não-óbvio.** Sem emojis. Sem
    commits automáticos (só se o usuário pedir explicitamente).
 
-## Estado atual: o que já foi implementado (Fases 1-7 completas, Fase 8 em andamento)
+## Estado de origem (histórico): implementação das Fases 1-7 e início da Fase 8
 
-Todas as Fases 1-7 (ver lista completa de sub-itens abaixo) estão **implementadas, testadas e
-validadas** — zero regressão na suite inteira (`npx mocha "out-test/src/**/*.test.js" --recursive`
-mostra 0 falhas em todos os arquivos de teste). Não é preciso revisitar nada das Fases 1-7 a menos que
-um teste comece a falhar.
+As Fases 1-7 são o estado histórico desta auditoria. A validação atual da extensão usa `npm test`;
+os comandos e resultados de 2026-12-03 estão registrados no fim. Não use o antigo comando Mocha.
 
 ### Fase 1 — Correções de perda de dados (crítico)
 - TR-4/TR-5: round-trip de `PackagePin` e preservação de `shapes[]` não suportados no editor de símbolo.
@@ -152,7 +150,7 @@ um teste comece a falhar.
   incrementalmente, nunca corrompe). Teste de regressão em `CoreClient.test.ts` prova o bug
   (confirmado falhando sem o fix, revertido e re-testado antes de finalizar).
 
-## Fase 8 — EM ANDAMENTO (é AQUI que o próximo agente continua)
+## Fase 8 — estado histórico; ver revalidação de 2026-12-03 no fim
 
 Esta é a fase de MAIOR risco do plano inteiro (mudança estrutural grande em vez de correção
 pontual). O usuário JÁ escolheu "fazer completo, risco assumido" pra EX-9 quando perguntado — não
@@ -160,12 +158,11 @@ precisa perguntar de novo a menos que surja uma decisão genuinamente nova.
 
 ### EX-9: Modularizar `extension.ts` em módulos por domínio — PARCIALMENTE FEITO
 
-`extension.ts` tinha 4387 linhas antes de eu começar. Está em **2592 linhas agora** (41% de redução,
-depois de 5 extrações). O ALICERCE (`state.ts`) já existe e já está em uso — o próximo módulo de
-domínio (`project/projectCommands.ts` ou similar) NÃO precisa mais inventar o padrão, só seguir o
-mesmo já estabelecido abaixo.
+`extension.ts` tinha 4387 linhas antes de eu começar. Este registro ficou desatualizado: a extração
+de `project/projectCommands.ts` e `mcu/mcuCommands.ts` também foi concluída depois. Consulte o
+inventário atualizado no fim antes de escolher a próxima extração.
 
-**O que já foi extraído (e está validado, compilando e testando limpo — 152 asserções, 0 falhas):**
+**O que foi extraído nesta etapa histórica:**
 1. `extension/src/pathUtils.ts` (novo) — `normalizeAbsolutePath`/`fileExists`/`readJsonFile`, usados
    em `extension.ts`, `packageSanitizers.ts` E `catalog/registeredSources.ts`.
 2. `extension/src/catalog/packageSanitizers.ts` (novo, ~700 linhas) — toda a sanitização de
@@ -269,7 +266,9 @@ passo):**
    nomes de função abaixo são os que existiam no momento deste handoff):
    - ~~`catalog/registeredSources.ts`~~ — **FEITO**, ver seção acima.
    - ~~`core/coreLifecycle.ts`~~ — **FEITO**, ver seção acima. `extension.ts`: 4387 → 2592 linhas.
-   - `project/projectCommands.ts` (PRÓXIMO PASSO SUGERIDO) — `saveProjectCommand`, `openProjectCommand`,
+   - ~~`project/projectCommands.ts` (PRÓXIMO PASSO SUGERIDO)~~ — extraído desde este handoff;
+     consulte `extension/src/project/projectCommands.ts`.
+   - `saveProjectCommand`, `openProjectCommand`,
      `projectWithRelativeSubcircuitRefs`, `absoluteSubcircuitRefPath`, `projectToWebviewState`,
      `webviewComponentToProjectComponent`, `pushProjectToCore`, `resolveProjectSubcircuitReferences`.
    - `symbolAuthoring/symbolCommands.ts` — `editPackageSymbolCommand`, `switchSymbolViewCommand`,
@@ -278,7 +277,9 @@ passo):**
      `applySubcircuitInterfaceToPackageComponents`, `extractInternalCircuit`,
      `compileSubcircuitInterface`, `serializeSubcircuitSceneComponent`/`serializeSubcircuitSceneWire`,
      `persistSubcircuitAuthoringScene`, `gatherInternalComponentSnapshots`.
-   - `mcu/mcuCommands.ts` — `chooseMcuFirmwareCommand`/`chooseExposedMcuFirmwareCommand`,
+   - ~~`mcu/mcuCommands.ts`~~ — domínio já extraído em `extension/src/mcu/mcuCommands.ts`; revisar
+     apenas funções que ainda permaneçam em `extension.ts`.
+     `chooseMcuFirmwareCommand`/`chooseExposedMcuFirmwareCommand`,
      `reloadMcuFirmwareCommand`/`reloadExposedMcuFirmwareCommand`, `openMcuSerialMonitorCommand`/
      `openExposedMcuSerialMonitorCommand`, `closeMcuSerialMonitor`/`closeAllMcuSerialMonitors`,
      `resolveMcuTargetCoreId`, `resolveSubcircuitChildCoreId`, `updateBoardOverlayPropertyCommand`,
@@ -296,39 +297,32 @@ passo):**
    `extension.ts` cair abaixo de ~1500-2000 linhas com os domínios principais claramente separados,
    isso já é uma modularização "por domínio" genuína — não precisa necessariamente zerar o arquivo.
 
-### EX-2: Consolidar normalização de manifesto duplicada — NÃO INICIADO
+### EX-2: Consolidar normalização de manifesto duplicada — RESOLVIDO
 
-Achado ainda não investigado nesta sessão. Contexto provável (não confirmado): pode haver lógica de
-normalização de manifesto (`.lsdevice`/`.lssubcircuit`) duplicada entre `extension.ts` e
-`UnifiedCatalog.ts`, ou entre o caminho de "registro" (`resolveRegisteredItem`) e o caminho de "edição"
-(`extractPackageForEditing`) — ambos leem campos parecidos do mesmo tipo de arquivo com código
-ligeiramente diferente. **Primeiro passo pro próximo agente**: grep por padrões repetidos tipo
-`typeof X.folderPath === ...`/`localizedManifestName(` entre esses arquivos, comparar
-`resolveRegisteredItem` vs `parseSubcircuitManifest` vs `extractPackageForEditing` campo a campo, e
-decidir se dá pra extrair uma função `normalizeManifestCommonFields()` compartilhada sem quebrar
-nenhum dos 3 caminhos (que têm requisitos ligeiramente diferentes — um é "pra registro no catálogo",
-outro é "pra edição visual", campos obrigatórios diferem).
+A investigação do estado atual encontrou a normalização compartilhada já extraída: `registeredSources.ts`
+e `subcircuitDocument.ts` usam `catalog/packageSanitizers.ts` para sanitizar descritores de pacote e
+propriedades default; `extension.ts` também importa os sanitizadores públicos para os caminhos de
+exportação/edição. A resolução para registro e a leitura do documento ainda têm validações específicas
+de cada fluxo, como previsto, mas os campos comuns não mantêm cópias independentes. A regressão da
+extensão (`npm test`) cobre os caminhos de catálogo e documentos de subcircuito.
 
-### UI-12: Modelo de seleção único dentro de state — NÃO INICIADO
+### UI-12: Modelo de seleção único dentro de state — ANALISADO; ALTERAÇÃO NÃO JUSTIFICADA
 
-Achado ainda não investigado nesta sessão. Contexto provável (não confirmado): em `main.ts`, a seleção
-hoje é espalhada entre `state.selectedComponentIds`/`state.selectedWireIds` (dentro do estado
-sincronizado com a Extension) E variáveis módulo-locais como `selectedWireSegment`/`selectedWireCorner`/
-`selectedTextLabel` (fora de `state`, nunca sincronizadas, perdidas em undo/redo?). **Primeiro passo
-pro próximo agente**: grep por `selectedWireSegment\|selectedWireCorner\|selectedTextLabel` em
-`main.ts`, confirmar se elas deveriam estar dentro de `WebviewProjectState` (e portanto dentro do
-sistema de undo/sync) ou se ficarem fora é intencional (documentado em algum comentário existente —
-CUIDADO, pode haver uma razão deliberada, ver o comentário perto de `undoContentKey`: "só
-components/wires, NUNCA seleção" sugere que seleção é deliberadamente efêmera/fora do undo. Investigar
-ANTES de mudar, pode ser que "unificar" signifique só mover essas 3 variáveis pra dentro de um objeto
-`state.selection` sem necessariamente jogá-las no undo).
+Inspeção de `ui/webview/main.ts` e `WebviewProjectState` confirmou dois níveis com ciclos de vida
+diferentes: `selectedComponentIds`/`selectedWireIds` são a seleção de objetos do documento, sincronizada
+com o Host; segmento/canto de fio e rótulos de texto são foco de subelemento durante edição e ficam
+locais à Webview. O próprio `undoContentKey` exclui seleção do conteúdo que gera undo; as rotinas de
+renderização também limpam o foco de subelemento quando a topologia/objeto deixa de existir. Fundir
+esses valores numa seleção persistida/sincronizada mudaria o contrato do documento e poderia restaurar
+um foco inválido ao desfazer. Como não há bug observável nem benefício de estado compartilhado para
+esse foco efêmero, a divisão atual é intencional e o achado não requer mudança de código.
 
-### Testar e validar Fase 8 (suite completa final) — PENDENTE
+### Testar e validar Fase 8 (suite completa final) — PARCIAL; ver registro atual no fim
 
-Depois que EX-9/EX-2/UI-12 estiverem completos: rodar TODOS os 4 comandos de validação (seção
-"Regras de execução"), MAIS um rebuild+ctest completo do Core (mesmo que Fase 8 não mexa no Core, por
-garantia), MAIS uma releitura cuidadosa do diff final antes de considerar a auditoria de 61 achados
-encerrada.
+EX-2 está resolvido e UI-12 foi analisado sem mudança indicada. Para encerrar EX-9 ainda é necessário
+decidir e concluir as extrações de domínio restantes. Ao final, rodar `npm test`, `npm run
+test:lab:core`, `npm run spec:check` e a matriz CTest do Core; o resultado atual consta na
+revalidação de 2026-12-03.
 
 ## Armadilhas conhecidas (não são bugs seus, não tente "consertar")
 
@@ -359,14 +353,11 @@ encerrada.
 
 ```bash
 # Validação TS/testes (rodar sempre, do diretório extension/)
-npx tsc -p tsconfig.json --noEmit          # extension host
-npx tsc -p tsconfig.webview.json --noEmit  # Webview
-npx tsc -p tsconfig.test.json              # compila os testes
-npx mocha "out-test/src/**/*.test.js" --recursive
+npm test
 
 # Core C++ (rodar da raiz do repo, só quando mexer em core/)
 node scripts/build-core.js --config=Debug
-ctest --test-dir core/build -C Debug --output-on-failure -E "esp32_devkitc_subcircuit"
+ctest --test-dir core/build -C Debug --output-on-failure
 ```
 
 ## Arquivos-chave tocados nesta sessão (pra referência rápida de onde procurar)
@@ -386,3 +377,31 @@ ctest --test-dir core/build -C Debug --output-on-failure -E "esp32_devkitc_subci
 - `core/src/app/CoreApplication.cpp` — handlers IPC do Core (`disconnectWire`, `pinIdsByTypeId`).
 - `core/src/session/SimulationSession.{hpp,cpp}` — `disconnectWire`.
 - `test/core/simulation/NetlistTest.cpp` — testes novos de `disconnectWire`.
+
+## Revalidação e estado atual — 2026-12-03
+
+Este registro substitui números e comandos de validação históricos acima:
+
+- A suíte da extensão deve ser iniciada por `npm test` em `extension/`. Os testes usam runners
+  próprios; `npx mocha "out-test/src/**/*.test.js" --recursive` não é um comando válido para este
+  projeto e pode reportar zero testes ou falhas artificiais.
+- Host, Webview e TypeScript de testes compilaram, e `npm test` concluiu com sucesso (o runner chegou
+  ao `posttest` sem falhas). `npm run test:lab:core` passou em 18/18 e `npm run spec:check` validou
+  44 specs ativas.
+- O CTest Release completo passou: 100 testes aprovados, 50 condicionais ignorados e zero falhas.
+  Um rebuild Debug completo não coube no espaço disponível durante a tentativa. Para ainda validar
+  os caminhos Core relevantes sem reconstruir tudo, os alvos `instrument_history_filter_test`,
+  `simulide_sources_meters_test` e `core_bootstrap_test` foram compilados e os 3 testes Debug
+  passaram. A ausência do CTest Debug completo permanece registrada como limitação de ambiente.
+- EX-2 está resolvido: os sanitizadores comuns já são compartilhados por
+  `catalog/packageSanitizers.ts`. UI-12 foi analisado: seleção de objeto persistida e foco de
+  subelemento efêmero têm ciclos de vida distintos; não há mudança justificada.
+- EX-9 continua parcial. A extração de `project/projectCommands.ts` e `mcu/mcuCommands.ts` já foi
+  feita depois do plano inicial. `extension/src/extension.ts` ainda tem 3.616 linhas e conserva o
+  dispatcher de mensagens e a autoria/navegação de subcircuitos. A extração ampla de autoria de
+  símbolos permanece trabalho local possível, porém entrelaçado com sessões de edição; requer
+  módulo incremental com regressão da extensão após cada corte.
+
+Pendências de hardware, DTM/licenças do fabricante, firmware e dispositivos físicos permanecem
+externas. Elas não são consideradas resolvidas por compilação: cada relatório específico deve
+indicar o equipamento/ferramenta/dado ausente e os passos locais já concluídos.
