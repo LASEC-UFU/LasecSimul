@@ -127,7 +127,7 @@ alem de GPIO simples): IOMUX/pin-matrix e módulos TWI/SPI/USART do ESP32 (seç�
 ### Pendências reais que restam
 
 - IOMUX/pin-matrix e módulos I2C/SPI/USART: **resolvidos**; `docs/17-pendencias-pos-sessao-qemu-abi.md` §7 registra implementação, limitações e CTests reais. O teste guest com firmware ESP-IDF continua pendente.
-- Integração de duas MCUs reais dentro da mesma `SimulationSession`: `McuComponent` já possui o ciclo de vida por componente, e o IPC gera arena por `{hostInstanceId, instanceId}`; `mcu_multiple_controllers_real_qemu` cobre dois processos/controladores isolados, mas não prova ainda o fluxo completo de duas instâncias dentro do Core.
+- Integração de duas MCUs na mesma `SimulationSession`: **resolvida na camada do Core** pelo `mcu_multiple_controllers_real_qemu`; o teste inicia dois `McuComponent`s/QEMUs reais, confirma identidades e processos distintos, encerra uma MCU sem afetar a outra e valida `stopSimulation()` (flash vazia; não valida firmware guest). Falta testar duas cargas concorrentes pelo dispatcher IPC, além do firmware guest real.
 - `loadMcuFirmware`/`stopMcuFirmware` já estão expostos no Core IPC e em `CoreClient`; `CoreBootstrapTest` cobre validação/erros e `CoreClient.test.ts` cobre a chamada. Falta execução bem-sucedida ponta a ponta com firmware guest real.
 - Toolchain ESP-IDF pra gerar um firmware `.bin` real (dependência externa, não é trabalho do Core).
 
@@ -195,7 +195,7 @@ Detalhe completo da sessão que fez essa substituição:
 ### Pendências reais que restam (reavaliadas em 2026-12-03)
 
 - Firmware guest ESP-IDF: compilar e executar um `.bin` real para validar a cadeia completa do firmware; a toolchain não está instalada neste ambiente.
-- Integração de duas MCUs dentro da mesma `SimulationSession`: há teste de dois controladores/QEMUs reais em paralelo, mas falta cobrir duas instâncias pelo Core e pelo contrato IPC no mesmo projeto.
+- Dispatcher IPC com duas MCUs carregadas ao mesmo tempo: a camada `SimulationSession` agora tem cobertura real; falta um teste que atravesse `CoreApplication`/IPC para provar o contrato de nomes de arena por `{hostInstanceId, instanceId}` em duas cargas concorrentes.
 - Extensão da ABI de MCU para terceiros: `mcu_abi.h` já expõe `create_modules()`; falta validar a compatibilidade de um adapter de terceiro separado deste repositório e sua política de versão/distribuição.
 
 IOMUX/pin-matrix, GPIO, I2C, SPI e USART do ESP32 não são mais pendências: implementação, limites e testes estão em `docs/17-pendencias-pos-sessao-qemu-abi.md` §7.

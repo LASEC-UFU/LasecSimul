@@ -21,8 +21,10 @@
 #include <thread>
 #include <vector>
 #include "mcu/McuController.hpp"
+#include "mcu/McuComponent.hpp"
 #include "plugins/GlobalPluginCache.hpp"
 #include "plugins/PluginRuntime.hpp"
+#include "session/SimulationSession.hpp"
 
 using namespace lasecsimul;
 using namespace lasecsimul::mcu;
@@ -189,6 +191,56 @@ int main() {
     controllerB.stop();
     TEST_ASSERT(!controllerB.isRunning(), "McuController B encerra independentemente");
     TEST_ASSERT(!arenaOpen(controllerB), "arena/anexo B fechado após stop()");
+
+    // Cobertura no nível usado pelo projeto: duas instâncias reais sob a mesma sessão/Core.
+    {
+        session::SimulationSession session(cache);
+        session.registerKnownMcuTypes();
+        const uint32_t sessionIndexA = session.addComponent("espressif.esp32", {});
+        const uint32_t sessionIndexB = session.addComponent("espressif.esp32", {});
+        auto* sessionMcuA = session.mcuComponentForTesting(sessionIndexA);
+        auto* sessionMcuB = session.mcuComponentForTesting(sessionIndexB);
+        TEST_ASSERT(sessionMcuA != nullptr && sessionMcuB != nullptr,
+                    "uma SimulationSession cria duas instancias McuComponent reais");
+        if (sessionMcuA && sessionMcuB) {
+            TEST_ASSERT(sessionMcuA->runtimeInstanceId() != sessionMcuB->runtimeInstanceId(),
+                        "MCUs da mesma sessao recebem runtimeInstanceId distintos");
+            const std::string sessionArenaA = uniqueArenaName("session-a");
+            const std::string sessionArenaB = uniqueArenaName("session-b");
+            TEST_ASSERT(sessionArenaA != sessionArenaB,
+                        "nomes de arena gerados por instancia sao distintos dentro da sessao");
+            const std::filesystem::path sessionFlashA = createBlankFlash("session-a");
+            const std::filesystem::path sessionFlashB = createBlankFlash("session-b");
+            try {
+                // Replica o lifecycle do Core: publicar/iniciar a sessão antes de carregar firmware.
+                session.scheduler().start();
+                session.beginExecutionIfNeeded();
+                McuDebugOptions sessionDebug;
+                sessionDebug.startPaused = false;
+                session.loadMcuFirmware(sessionIndexA, sessionFlashA, sessionArenaA, qemuPath.string(), sessionDebug);
+                session.loadMcuFirmware(sessionIndexB, sessionFlashB, sessionArenaB, qemuPath.string(), sessionDebug);
+                TEST_ASSERT(sessionMcuA->firmwareRunning() && sessionMcuB->firmwareRunning(),
+                            "duas MCUs da mesma SimulationSession iniciam QEMU real em paralelo");
+                TEST_ASSERT(sessionMcuA->qemuProcessIdForTesting() != 0 &&
+                                sessionMcuB->qemuProcessIdForTesting() != 0 &&
+                                sessionMcuA->qemuProcessIdForTesting() != sessionMcuB->qemuProcessIdForTesting(),
+                            "processos QEMU da mesma sessao tem IDs independentes");
+                session.stopMcuFirmware(sessionIndexA);
+                TEST_ASSERT(!sessionMcuA->firmwareRunning() && sessionMcuB->firmwareRunning(),
+                            "parar uma MCU preserva a outra em execucao");
+                session.stopSimulation();
+                TEST_ASSERT(!sessionMcuB->firmwareRunning(),
+                            "stopSimulation encerra o QEMU restante da mesma sessao");
+            } catch (const std::exception& e) {
+                std::fprintf(stderr, "FALHOU: fluxo de duas MCUs na SimulationSession: %s\n", e.what());
+                ++failures;
+                session.stopSimulation();
+            }
+            std::error_code sessionRemoveError;
+            std::filesystem::remove(sessionFlashA, sessionRemoveError);
+            std::filesystem::remove(sessionFlashB, sessionRemoveError);
+        }
+    }
 
     std::error_code removeError;
     std::filesystem::remove(flashA, removeError);

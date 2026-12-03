@@ -1854,25 +1854,10 @@ set_tests_properties(vnext_b_production_scale PROPERTIES TIMEOUT 300)
 # pré-requisito antes de PERF-12 (thread dedicada por MCU nesse mesmo documento).
 add_executable(mcu_multiple_controllers_real_qemu_test
     test/core/mcu/McuMultipleControllersRealQemuTest.cpp
-    src/mcu/McuController.cpp
-    src/mcu/McuComponent.cpp
-    src/mcu/qemu/QemuProcessManager.cpp
-    src/mcu/qemu/QemuArenaBridge.cpp
-    src/mcu/qemu/QemuIcountCalibrator.cpp
-    src/mcu/qemu/VnextBAttachment.cpp
-    src/mcu/qemu/VnextBWaitDispatcher.cpp
-    src/mcu/qemu/VnextBArbiter.cpp
-    src/plugins/PluginModule.cpp
-    src/plugins/PluginLoader.cpp
-    src/plugins/PluginRuntime.cpp
-    src/plugins/NativeDeviceProxy.cpp
-    src/plugins/NativeMcuAdapterProxy.cpp
-    src/plugins/CrashGuard.cpp
-    src/simulation/Scheduler.cpp
-    src/trace/CausalTrace.cpp
+    ${TEST_COMMON_SOURCES}
 )
 target_include_directories(mcu_multiple_controllers_real_qemu_test PRIVATE include src)
-target_link_libraries(mcu_multiple_controllers_real_qemu_test PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(mcu_multiple_controllers_real_qemu_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_multiple_controllers_real_qemu_test PRIVATE
     QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
