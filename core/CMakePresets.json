@@ -19,10 +19,10 @@
     },
     {
       "name": "windows-msvc",
-      "displayName": "Windows (Visual Studio 2019, x64)",
+      "displayName": "Windows (Visual Studio 2022, x64)",
       "description": "Usa o gerador de projeto do Visual Studio; resolve o ambiente do MSVC automaticamente, sem precisar de vcvarsall manual.",
       "inherits": "base",
-      "generator": "Visual Studio 16 2019",
+      "generator": "Visual Studio 17 2022",
       "architecture": { "value": "x64" },
       "condition": {
         "type": "equals",

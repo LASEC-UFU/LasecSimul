@@ -70,3 +70,11 @@ Throughput, latência p50/p95/p99, CPU por máquina e processo, RSS/commit, thre
 ## Baseline observado
 
 O arquivo `baseline-2026-08-15.json` registra medições exploratórias dos binários Release existentes. Não é baseline oficial porque a árvore local não foi reconstruída do zero.
+
+## Checkout limpo Windows x64 - 2026-12-03
+
+Reexecução a partir de checkout limpo em Windows 11 com Visual Studio 2022 Build Tools 17.13.6, MSVC 19.43.34810, Windows SDK 10.0.22621, CMake 4.4.1 e configuração Release. O preset windows-msvc configurou com sucesso após atualizar seu gerador para Visual Studio 17 2022. A compilação Release completa terminou com código 0. Foram então construídos os plugins e adaptadores exigidos por alguns testes; o teste OpenETH usou o QEMU disponível na extensão VS Code e o firmware já compilado no workspace principal.
+
+Resultado de ctest --test-dir C:/Temp/LasecSimul-clean-build-20261203 -C Release --output-on-failure: **100/100 executados passaram, 0 falharam, 52 foram ignorados** (152 cadastrados). Inclui 44 casos com QEMU externo e cinco com Python externo; OpenETH, UART para LasecPlot e stress/restart de sessão passaram após construir os artefatos de plugins. O teste de integração Python passou com timeout de passo de 10 s e janela de conclusão de 20 s; o limite de 1 s era menor que o cold start observado em Windows. Os testes específicos de watchdog continuam cobrindo timeouts curtos.
+
+Os ignorados dependem de ferramentas/artefatos externos ainda não disponíveis ou de configuração de teste: PLC/GHDL, firmware ESP32 adicional, escala de produção vNext-B e casos de longa duração. Portanto, “100%” se aplica somente aos 100 testes executados; os 52 ignorados não foram validados. O teste OpenETH também não é hermético neste checkout: requer QEMU e firmware compilado distribuídos/configurados à parte. A configuração e a suíte completas foram executadas no diretório temporário, sem modificar os fontes do checkout principal além das duas alterações descritas em core/CMakePresets.json e core/test/core/python/PythonProgramSessionIntegrationTest.cpp.

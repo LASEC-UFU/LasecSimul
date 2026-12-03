@@ -26,7 +26,10 @@ int main() {
 #else
     plugins::GlobalPluginCache cache;
     auto budget = resources::ResourceGovernor::forProfile(resources::ResourceProfile::SharedHost, 4).budget();
-    budget.pythonStepTimeoutMs = 1000;
+    // This test launches the real Python worker and several program blocks. A 1 s
+    // step budget is too tight for cold Windows runners under antivirus/CI load;
+    // dedicated watchdog tests cover short timeouts separately.
+    budget.pythonStepTimeoutMs = 10'000;
     budget.pythonMemoryBytes = 128ull * 1024ull * 1024ull;
     budget.pythonPayloadBytes = 256ull * 1024ull;
     session::SimulationSession session(cache, 32, resources::ResourceGovernor(budget));
@@ -100,7 +103,7 @@ int main() {
     const uint32_t seriesSubscription = session.subscribeSeries(std::move(seriesRequest));
     session.scheduler().start();
 
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
     std::tuple<uint64_t, uint64_t> progress{};
     while (std::chrono::steady_clock::now() < deadline) {
         progress = session.scheduler().synchronized([&] {
