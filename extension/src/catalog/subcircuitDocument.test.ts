@@ -8,7 +8,7 @@ import {
   schemaVersionRejectionMessage,
   serializeSubcircuitDocument,
 } from "./subcircuitDocument";
-import { prepareSubcircuitDocumentForSave, subcircuitSceneIsDirty } from "./subcircuitAuthoring";
+import { materializeSubcircuitScene, prepareSubcircuitDocumentForSave, subcircuitSceneIsDirty } from "./subcircuitAuthoring";
 
 function tunnel(id: string, pinId: string): ProjectComponent {
   return { id, typeId: "connectors.tunnel", properties: { name: pinId, pinId }, visual: { x: 0, y: 0, rotation: 0 } };
@@ -145,6 +145,38 @@ function fullDocument(): SubcircuitDocument {
 
     assert(Boolean(result.topologyError), "duplicate node IDs should reject the save preparation");
     assert(!result.document, "invalid topology must not produce a document for disk writes");
+  });
+
+  await test("materializa as cenas de circuito, Símbolo e Ícone a partir do documento validado", () => {
+    const document: SubcircuitDocument = {
+      schemaVersion: SUBCIRCUIT_SCHEMA_VERSION,
+      typeId: "subcircuits.materialized",
+      name: "Materialized",
+      components: [],
+      topology: { revision: 7, nodes: [], conductors: [] },
+      interface: [],
+      symbolMode: "custom",
+      symbol: { width: 48, height: 32, pins: [] },
+      icon: { width: 16, height: 16, pins: [] },
+      exposedComponents: [],
+      exportedPropertyComponentIds: [],
+    };
+    let nextId = 0;
+    const scene = materializeSubcircuitScene(document, [], () => `scene-${++nextId}`, (component) => ({
+      id: component.id,
+      typeId: component.typeId,
+      properties: {},
+      x: 0,
+      y: 0,
+      rotation: 0,
+      label: component.typeId,
+      pins: [],
+    }));
+
+    assert(scene.topology.revision === 7, "topology revision should survive materialization");
+    assert(scene.symbolCanvas?.width === 48 && scene.symbolCanvas.height === 32, "symbol canvas should be materialized");
+    assert(scene.iconCanvas?.width === 16 && scene.iconCanvas.height === 16, "icon canvas should be materialized independently");
+    assert(scene.components.length === 0 && scene.symbolElements.length === 0 && scene.iconElements.length === 0, "empty authored scenes should remain empty");
   });
 
   await test("compara a baseline de autoria incluindo circuito, Símbolo, Ícone, exposições e HMI", () => {

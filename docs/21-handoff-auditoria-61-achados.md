@@ -397,12 +397,13 @@ Este registro substitui números e comandos de validação históricos acima:
   `catalog/packageSanitizers.ts`. UI-12 foi analisado: seleção de objeto persistida e foco de
   subelemento efêmero têm ciclos de vida distintos; não há mudança justificada.
 - EX-9 continua parcial. Além das extrações anteriores de `project/projectCommands.ts`,
-  `mcu/mcuCommands.ts` e `core/coreLifecycle.ts`, a preparação de salvamento/autoria do subcircuito
-  foi movida para `catalog/subcircuitAuthoring.ts`: comparação da baseline, compilação de Símbolo/Ícone,
-  montagem do documento e validação agora são funções testáveis sem VS Code, disco ou Core.
-  `extension/src/extension.ts` ainda tem 3.692 linhas e conserva o dispatcher e a navegação/sessão de
-  subcircuitos; a mudança é um corte incremental de fronteira, não a conclusão da modularização.
-  `npm test` passou, incluindo a regressão de metadados preservados e detecção de alterações de cena.
+  `mcu/mcuCommands.ts` e `core/coreLifecycle.ts`, o módulo `catalog/subcircuitAuthoring.ts` agora
+  prepara o salvamento e materializa documentos validados em cenas de edição. A comparação da baseline,
+  compilação de Símbolo/Ícone, reparo/normalização de fios e montagem/validação do documento podem ser
+  testados sem VS Code, disco ou Core. `extension/src/extension.ts` caiu de 3.692 para 3.647 linhas,
+  mas ainda conserva o dispatcher e a navegação/sessão de subcircuitos; isto é um corte incremental,
+  não a conclusão da modularização. `npm test` passou; o teste focado de documento passou com 17 casos,
+  incluindo preservação de metadados, materialização das cenas e rejeição de topologia inválida.
   Falta cobertura do ciclo de autoria pela Webview/VS Code e continuar extraindo navegação e despacho
   por domínio com regressão após cada corte.
 - O ciclo de recuperação do Core foi isolado em `core/coreReconnectCoordinator.ts`; `npm test`

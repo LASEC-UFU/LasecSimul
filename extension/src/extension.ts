@@ -22,13 +22,13 @@ import { controllerToBlockProperties, selectedSeriesNetworkToTransfer, signalBlo
 import { PidSeriesFeed } from "./lab/pidSeries";
 import { createInitialWebviewState } from "./ui/webview/catalog";
 import { CanonicalTopologyDocument, JUNCTION_TYPE_ID, SYMBOL_PIN_TYPE_ID, TUNNEL_TYPE_ID, WebviewComponentCatalogEntry, WebviewComponentModel, WebviewProjectState, WebviewWireModel, endpointId, endpointPinId, portEndpoint } from "./ui/webview/model";
-import { autoRoutedWirePoints, connectEndpointToNode, normalizeWireGeometry, removeOrphanNodes, splitSegmentAtPoint } from "./ui/webview/wireTopology";
+import { connectEndpointToNode, normalizeWireGeometry, removeOrphanNodes, splitSegmentAtPoint } from "./ui/webview/wireTopology";
 import { assertTopologyInvariants } from "./ui/webview/topologyDocument";
 import { WebviewToHostMessage } from "./ui/webview/messages";
 import { ComponentPaletteViewProvider } from "./ui/views/ComponentPaletteViewProvider";
 import { PropertyInspectorViewProvider } from "./ui/views/PropertyInspectorViewProvider";
 import { registerPackage, registerBlockSpec } from "./ui/webview/componentSymbols";
-import { buildGenericSubcircuitPackage, buildGenericSubcircuitSymbol, regenerateGenericSubcircuitState } from "./ui/webview/genericSubcircuitPackage";
+import { buildGenericSubcircuitPackage, regenerateGenericSubcircuitState } from "./ui/webview/genericSubcircuitPackage";
 import { absoluteDeviceRefPath, absoluteSubcircuitRefPath, importProjectCommand, insertEmbeddedPlant, openProjectCommand, openProjectFile, openRecentProjectCommand, projectComponentToWebviewComponent, refreshDirtyIndicator, resolveCurrentProjectSubcircuitReferences, saveProjectAsCommand, saveProjectCommand, webviewComponentToProjectComponent } from "./project/projectCommands";
 import { loadUnifiedCatalog, RegisteredSource, saveRegisteredSources } from "./catalog/UnifiedCatalog";
 import {
@@ -58,8 +58,7 @@ import { hasShowOnSymbolProperty, nextIndexedLabel } from "./catalog/catalogMerg
 import { imageMimeForFile, sanitizeManifestDefaultProperties } from "./catalog/packageSanitizers";
 import { SUBCIRCUIT_SCHEMA_VERSION, SubcircuitDocument, parseSubcircuitDocument, schemaVersionRejectionMessage, serializeSubcircuitDocument } from "./catalog/subcircuitDocument";
 import { pruneInvalidExposedComponentRefs } from "./catalog/subcircuitExposedComponents";
-import { materializeSymbolScene } from "./catalog/subcircuitSymbolScene";
-import { prepareSubcircuitDocumentForSave, subcircuitSceneIsDirty } from "./catalog/subcircuitAuthoring";
+import { materializeSubcircuitScene, prepareSubcircuitDocumentForSave, subcircuitSceneIsDirty } from "./catalog/subcircuitAuthoring";
 import { fileExists, normalizeAbsolutePath, readJsonFile } from "./pathUtils";
 import { currentLasecSimulLanguage } from "./currentLanguage";
 import { createEmptyProject, type ProjectTopology } from "./project/ProjectTypes";
@@ -2780,47 +2779,12 @@ async function openSubcircuitForEditingCommand(sourceId: string, initialMode: "c
   }
   const document = parsed.document;
 
-  const internalComponents: WebviewComponentModel[] = document.components.map((component) => projectComponentToWebviewComponent(component, state.schematicState.catalog));
-  const rawInternalWires: WebviewWireModel[] = document.topology.conductors.map((conductor) => ({
-    id: conductor.id,
-    from: conductor.from,
-    to: conductor.to,
-    ...(conductor.hidden ? { hidden: true } : {}),
-    ...(conductor.lineClass ? { lineClass: conductor.lineClass } : {}),
-    ...(conductor.vertices.length > 0 ? { points: conductor.vertices } : {}),
-  }));
-  // Manifestos TDPS antigos guardavam somente as extremidades e deixavam o renderer desenhar uma
-  // reta diagonal. Materializa uma rota ortogonal usando a mesma geometria dos pinos da Webview;
-  // a rota fica persistível no próximo save e não depende de um cálculo diferente por viewport.
-  // Mesmo roteador com desvio de componentes que desenhava esses fios antes da rota explícita --
-  // `wirePolylinePoints` agora só resolve rotas GRAVADAS, não inventa caminho.
-  const internalWires: WebviewWireModel[] = rawInternalWires.map((wire) => {
-    if (wire.points && wire.points.length > 0) return wire;
-    const points = autoRoutedWirePoints(internalComponents, wire);
-    return points && points.length > 0 ? { ...wire, points } : wire;
-  });
-  // Autocorreção defensiva (junção órfã/duplicada, fio de comprimento zero) -- roda ANTES de virar a
-  // baseline "não-alterada" da sessão (`initialComponents`/`initialWires`), pra um arquivo recém-
-  // autocurado não abrir já marcado como sujo.
-  const normalized = normalizeWireGeometry({ components: internalComponents, wires: internalWires, nodes: document.topology.nodes });
-
-  const symbolAuthoringIdFactory = () => nextId("symauth");
-  const genericPins = (document.symbol?.pins ?? document.interface).map((pin) => ({
-    id: "id" in pin ? pin.id : pin.pinId,
-    label: pin.label,
-  }));
-  const genericSymbol = document.symbolMode === "generic"
-    ? buildGenericSubcircuitSymbol(document.name, genericPins, symbolAuthoringIdFactory)
-    : undefined;
-  const effectiveSymbol = genericSymbol?.descriptor ?? document.symbol;
-  const symbolElements = genericSymbol?.elements ?? materializeSymbolScene(effectiveSymbol, symbolAuthoringIdFactory);
-  const iconElements = materializeSymbolScene(document.icon, symbolAuthoringIdFactory);
-  const symbolCanvas = genericSymbol?.canvas ?? (effectiveSymbol
-    ? { width: effectiveSymbol.width, height: effectiveSymbol.height, border: effectiveSymbol.border, background: effectiveSymbol.background }
-    : undefined);
-  const iconCanvas = document.icon
-    ? { width: document.icon.width, height: document.icon.height, border: document.icon.border, background: document.icon.background }
-    : undefined;
+  const scene = materializeSubcircuitScene(
+    document,
+    state.schematicState.catalog,
+    () => nextId("symauth"),
+    projectComponentToWebviewComponent,
+  );
 
   const navigationPath = [...(parentSession?.path ?? [projectNavigationLabel()]), document.name];
   state.subcircuitEditingStack.push({
@@ -2833,29 +2797,20 @@ async function openSubcircuitForEditingCommand(sourceId: string, initialMode: "c
     originalDocument: origin ? { ...document, origin } as SubcircuitDocument : document,
     outerSchematicState: state.schematicState,
     outerProjectFilePath: state.currentProjectFilePath,
-    initialComponents: normalized.components,
-    initialWires: normalized.wires,
-    initialTopologyNodes: normalized.nodes,
-    initialSymbolElements: symbolElements,
-    initialSymbolMode: document.symbolMode ?? "custom",
-    initialIconElements: iconElements,
-    initialExposedComponents: document.exposedComponents,
-    initialExportedPropertyComponentIds: document.exportedPropertyComponentIds,
-    initialHmiApplication: document.hmiApplication,
+    initialComponents: scene.components,
+    initialWires: scene.topology.conductors,
+    initialTopologyNodes: scene.topology.nodes,
+    initialSymbolElements: scene.symbolElements,
+    initialSymbolMode: scene.symbolMode,
+    initialIconElements: scene.iconElements,
+    initialExposedComponents: scene.exposedComponents,
+    initialExportedPropertyComponentIds: scene.exportedPropertyComponentIds,
+    initialHmiApplication: scene.hmiApplication,
   });
 
   state.schematicState = {
     ...state.schematicState,
-    components: normalized.components,
-    topology: { revision: document.topology.revision, nodes: normalized.nodes, conductors: normalized.wires },
-    symbolElements,
-    symbolMode: document.symbolMode ?? "custom",
-    iconElements,
-    symbolCanvas,
-    iconCanvas,
-    exposedComponents: document.exposedComponents,
-    exportedPropertyComponentIds: document.exportedPropertyComponentIds,
-    hmiApplication: document.hmiApplication,
+    ...scene,
     viewport: { x: 0, y: 0, zoom: 1 },
     selectedComponentIds: [],
     selectedWireIds: [],
