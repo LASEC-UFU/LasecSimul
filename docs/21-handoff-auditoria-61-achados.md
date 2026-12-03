@@ -406,6 +406,7 @@ Este registro substitui números e comandos de validação históricos acima:
   incluindo preservação de metadados, materialização das cenas e rejeição de topologia inválida.
   Falta cobertura do ciclo de autoria pela Webview/VS Code e continuar extraindo navegação e despacho
   por domínio com regressão após cada corte.
+- Atualizacao 2026-12-03: a exportacao imutavel de dashboard para SlideFlow foi extraida para `extension/src/dashboard/dashboardExportCommand.ts`; `extension/src/extension.ts` caiu para 3.543 linhas e ficou apenas com o registro do comando. `npm test` passou apos a extracao. EX-9 segue parcial: dispatcher e navegacao de subcircuitos ainda permanecem no arquivo central.
 - O ciclo de recuperação do Core foi isolado em `core/coreReconnectCoordinator.ts`; `npm test`
   passou com regressões para coalescer tentativas concorrentes e permitir nova tentativa após falha.
   Isso valida a coordenação, não simula uma queda real do processo/Core.

@@ -124,7 +124,7 @@ alem de GPIO simples): IOMUX/pin-matrix e módulos TWI/SPI/USART do ESP32 (seç�
 
 ### Motivação (histórica — RF04/RF05/RF08 já atendidos pelo que está implementado)
 
-### Pendências reais que restam
+### Registro histórico de pendências (substituído em 2026-12-03)
 
 - IOMUX/pin-matrix e módulos I2C/SPI/USART: **resolvidos**; `docs/17-pendencias-pos-sessao-qemu-abi.md` §7 registra implementação, limitações e CTests reais. O teste guest com firmware ESP-IDF continua pendente.
 - Integração de duas MCUs na mesma `SimulationSession`: **resolvida na camada do Core** pelo `mcu_multiple_controllers_real_qemu`; o teste inicia dois `McuComponent`s/QEMUs reais, confirma identidades e processos distintos, encerra uma MCU sem afetar a outra e valida `stopSimulation()` (flash vazia; não valida firmware guest). Falta testar duas cargas concorrentes pelo dispatcher IPC, além do firmware guest real.
