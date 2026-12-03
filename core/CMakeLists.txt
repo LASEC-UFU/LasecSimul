@@ -2639,14 +2639,14 @@ add_test(NAME plugin_watchdog COMMAND plugin_watchdog_test)
 set(LASECSIMUL_HERMETIC_TESTS
     pause_expression logic_analyzer_vector resource_governor resource_worker_pool resource_queues shared_host_capacity simulation_plan signal_engine param_expr kernel_engine library_block_session library_continuous_discrete library_pid library_discontinuity_logic_lookup library_sources_math library_routing_attributes signal_dynamics signal_recorder instrument_history_filter signal_bridge signal_graph_wiring signal_graph_subcircuit_boundary process_subcircuit simulation_plan_session dense_hot_path voltage_divider circuit_group_reuse diode zener_led
     inert_components_fix probe_pause_on_change subcircuit simulide_sources_meters voltmeter
-    component_removal netlist union_find scheduler sparse_set core_bootstrap circuit_group circuit_gauge_equivalence logic_value
+    component_removal netlist union_find scheduler sparse_set circuit_group circuit_gauge_equivalence logic_value
     session_execution_identity vnext_b_arbiter vnext_b_wait_dispatcher drain_cutoff_gate dynamic_component_dispatch i2c_fast_path_dispatch mcu_pin_transition_observers hart_engine hart_ld301 hart_tt301 hart_physical_layer hart_wire_loop
     ghdl_arena_bridge ghdl_process_manager fpga_port_mapper mna_solver sha256 passive_components
     transient_rc transient_rlc simulation_performance_smoke property_definition dynamic_pins
     logic_components plugin_loader third_party_mcu_abi_compatibility plugin_loader_real_dll plugin_checksum plugin_duplicate_device_id
     plugin_runtime mcu_crash_resilience qemu_process_manager mcu_debug_launch mcu_network_launch qemu_arena_bridge
     firmware_watcher esp32_adapter esp32_devkitc_subcircuit bus command_queue_session logic_gate_plugin
-    logic_family_extension mcu_component mcu_usart_monitor mcu_uart_to_lasecplot
+    logic_family_extension mcu_usart_monitor
     mcu_component_live_poll_thread mcu_scheduler_pacing_sync pin_change_dispatch plugin_watchdog
     plc_scan_session plc_runtime plc_session_integration industrial_protocols
     control_block_subcircuit dual_domain_tunnel electrical_signal_bridge_live adc_dac_bus python_program_block
@@ -2654,7 +2654,10 @@ set(LASECSIMUL_HERMETIC_TESTS
 set(LASECSIMUL_EXTERNAL_GHDL_TESTS
     ghdl_lockstep_real_ghdl ghdl_backend_real_ghdl fpga_component_real_ghdl
 )
+# These executables start the bundled QEMU binary; they cannot be hermetic even when most
+# assertions in the executable exercise Core or adapter behavior without an external device.
 set(LASECSIMUL_EXTERNAL_QEMU_TESTS
+    core_bootstrap mcu_component mcu_uart_to_lasecplot
     mcu_controller_real_qemu qemu_icount_calibrator qemu_queue_stress
     qemu_arena_v3_smoke mcu_restart_stress session_restart_stress
     mcu_multiple_controllers_real_qemu mcu_blink_long_run mcu_firmware_lasecplot
