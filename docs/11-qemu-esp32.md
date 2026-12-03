@@ -80,11 +80,10 @@ Processo QEMU externo, arena compartilhada, dispatch MMIO e adapter ESP32 inicia
 - iniciar QEMU real (`mcu_controller_real_qemu`, ctest) — abre a arena, inicia o processo;
 - parar QEMU;
 - matar QEMU em reset;
-- erro ao carregar firmware (sem `.bin` real ainda — falta toolchain ESP-IDF);
+- erro ao carregar firmware (exemplo ESP-IDF compila; o CTest real captura UART guest com DHCP, DNS e HTTP 200 pelo OpenETH/SLIRP);
 - mapear GPIO — `McuComponentTest` prova `GPIO_ENABLE_REG`+`GPIO_OUT_REG` subindo um pino do circuito a
   3.3V, com arena sintética, sem precisar de QEMU real;
-- blink LED — pipeline funciona de ponta a ponta; bloqueio atual é só a falta de um firmware `.bin` real
-  (toolchain ESP-IDF não instalada nesta máquina, fora de escopo desta rodada);
+- firmware guest ESP-IDF — `examples/esp32-openeth-internet` compila com ESP-IDF 5.1.5; `mcu_firmware_openeth_network` confirma UART0, DHCP, DNS e HTTP 200 com a imagem flash de 4 MiB e frontend `openeth`;
 - `FirmwareWatcher` detecta artefato novo e recarrega sem ação manual;
 - `FirmwareWatcher` escolhe o artefato de `mtime` mais recente quando há mais de um na pasta;
 - capturar logs;

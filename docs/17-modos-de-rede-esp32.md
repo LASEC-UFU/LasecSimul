@@ -89,6 +89,12 @@ Com o frontend de rollback `openeth`, os modos transportam Ethernet (não o rád
 deve ser compilado com `CONFIG_ETH_USE_OPENETH=y` e inicializar `esp_eth`/`esp_netif`. Nesse caso
 `WiFi.begin()`/`esp_wifi` não selecionam a OpenETH.
 
+Para `examples/esp32-openeth-internet`, além de `lasecsimul.network.mode=isolated`, defina
+`LASECSIMUL_NETWORK_FRONTEND=openeth` no ambiente do processo Core. O frontend `wifi` padrão não
+corresponde ao driver OpenETH e causou `LoadStorePIFAddrError` em `esp_eth_mac_new_openeth()`. O teste
+`core/test/core/mcu/McuFirmwareOpenEthNetworkTest.cpp` valida o caminho OpenETH com flash completa de
+4 MiB e lê os resultados DHCP/DNS/HTTP da UART0.
+
 ## Instalação e limites operacionais
 
 O fork oficial usado pelo Core fica exclusivamente em

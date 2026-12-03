@@ -262,12 +262,21 @@ antes de perceber que é histórico.
 - Conferir se o Épico H (diodo/não-linear) e Épico I (editor) continuam precisos — não foram
   tocados nesta sessão, baixo risco, mas não re-verificados linha a linha.
 
-### 2.2 `docs/mvp-limitacoes.md`
+### Estado superveniente (2026-12-03)
+
+As notas de auditoria abaixo registram o que ainda precisava ser atualizado naquela revisão;
+qualquer menção a toolchain ESP-IDF ausente ou firmware guest não executado foi superada. A
+toolchain oficial ESP-IDF 5.1.5 compilou `examples/esp32-openeth-internet`, e o CTest
+`mcu_firmware_openeth_network` executou o flash de 4 MiB no QEMU e observou DHCP, DNS para
+`example.com` e `HTTP/1.1 200 OK`. A validação local usou um closure temporário de DLLs com PATH
+limpo; a repetição em runner Windows limpo/CI continua aberta.
+
+## 2.2 `docs/mvp-limitacoes.md`
 
 - **ESP32/QEMU (~linha 212-220)**: item (b) — "mecanismo pelo qual o nome da arena chega até o
   processo QEMU... não está documentado neste repositório" — **resolvido nesta sessão** (`argv[1]`,
   confirmado contra o binário real). Marcar como resolvido, manter item (a) (falta toolchain
-  ESP-IDF pra compilar firmware real) como genuinamente aberto.
+  resta repetir o teste em runner Windows limpo e conferir o empacotamento de release.
 - **"Próximos passos sugeridos" (~linha 228-242)**: dois itens resolvidos nesta sessão e devem
   saber pra fora da lista de pendente:
   - "Implementar o `LsdnHostApi` real" — feito (`pin_write`/`pin_read`/`now_ns`/`schedule_event`

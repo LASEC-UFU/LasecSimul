@@ -112,24 +112,21 @@ desempenho, sem precisar recompilar o Core pra cada chip novo. Binário real do 
 `devices/qemu-esp32/bin/` (copiado de
 `SimulIDE_2-R260501_Win64\data\bin\`) e teste de integração ponta a ponta lança o processo real
 (`core/test/core/mcu/McuControllerRealQemuTest.cpp`, target `mcu_controller_real_qemu`) — abre a arena,
-inicia o processo, só falha no firmware porque ainda não existe um `.bin` real (falta toolchain
-ESP-IDF). `core/test/core/mcu/McuComponentTest.cpp` prova `GPIO_ENABLE_REG`+`GPIO_OUT_REG` subindo um
+inicia o processo. Update 2026-12-03: ESP-IDF 5.1.5 compiles the OpenETH example; the new CTest `mcu_firmware_openeth_network` executes real firmware in QEMU and validates DHCP, DNS, and HTTP 200. A clean Windows runner remains to be validated. `McuComponentTest.cpp` proves GPIO registers in a synthetic arena.
 pino do circuito pra 3.3V sem precisar de QEMU real (arena sintética). Protocolo da arena
 (`qemu_arena_abi.h`) foi reescrito nesta sessão (regAddr/regData/SIM_READ/SIM_WRITE, 88 bytes,
 confirmado contra o binário real) — ver `docs/17-pendencias-pos-sessao-qemu-abi.md` seção 0.5.
-**O que ainda falta** (não bloqueia o critério de aceite original, mas seria necessário pra periféricos
-alem de GPIO simples): IOMUX/pin-matrix e módulos TWI/SPI/USART do ESP32 (seção 3.1 do handoff),
-`McuRuntimeManager` pra múltiplas instâncias de MCU por projeto (seção 3.2), expor
-`loadFirmware`/`stopFirmware` via IPC (seção 3.3).
+**O que faltava neste registro historico** (substituido pela validacao acima):
+IOMUX/pin-matrix, modulos TWI/SPI/USART, multiplas instancias e IPC; ver status atual e pendencias reais abaixo.
 
 ### Motivação (histórica — RF04/RF05/RF08 já atendidos pelo que está implementado)
 
 ### Registro histórico de pendências (substituído em 2026-12-03)
 
-- IOMUX/pin-matrix e módulos I2C/SPI/USART: **resolvidos**; `docs/17-pendencias-pos-sessao-qemu-abi.md` §7 registra implementação, limitações e CTests reais. O teste guest com firmware ESP-IDF continua pendente.
-- Integração de duas MCUs na mesma `SimulationSession`: **resolvida na camada do Core** pelo `mcu_multiple_controllers_real_qemu`; o teste inicia dois `McuComponent`s/QEMUs reais, confirma identidades e processos distintos, encerra uma MCU sem afetar a outra e valida `stopSimulation()` (flash vazia; não valida firmware guest). Falta testar duas cargas concorrentes pelo dispatcher IPC, além do firmware guest real.
-- `loadMcuFirmware`/`stopMcuFirmware` já estão expostos no Core IPC e em `CoreClient`; `CoreBootstrapTest` cobre validação/erros e `CoreClient.test.ts` cobre a chamada. Falta execução bem-sucedida ponta a ponta com firmware guest real.
-- Toolchain ESP-IDF pra gerar um firmware `.bin` real (dependência externa, não é trabalho do Core).
+- IOMUX/pin-matrix e modulos I2C/SPI/USART: resolvidos; ver secao 7. O firmware guest ESP-IDF passou localmente em 2026-12-03; resta runner Windows limpo.
+- Integracao de duas MCUs na mesma SimulationSession: resolvida em `mcu_multiple_controllers_real_qemu`; falta validar duas cargas concorrentes pelo dispatcher IPC.
+- `loadMcuFirmware`/`stopMcuFirmware` estao no Core IPC e CoreClient; a execucao guest real passou em `mcu_firmware_openeth_network`; resta runner Windows limpo.
+- Toolchain ESP-IDF 5.1.5 e firmware real ja foram usados localmente; falta validar em runner Windows limpo e na matriz de empacotamento.
 
 ### Entregáveis (já alcançados)
 
@@ -138,7 +135,7 @@ alem de GPIO simples): IOMUX/pin-matrix e módulos TWI/SPI/USART do ESP32 (seç�
   GPIO do plugin ESP32, via `QemuModuleProxy`);
 - `McuComponentTest` prova GPIO subindo um pino do circuito a 3.3V sem precisar de QEMU real;
 - ciclo de reload automático de firmware via `FirmwareWatcher` (poll de mtime).
-- **Falta** (não bloqueia o que já existe): teste blink ponta a ponta com firmware `.bin` real (precisa
+- **Concluido localmente em 2026-12-03:** firmware ESP-IDF real executado no QEMU; DHCP, DNS e HTTP 200 validados por UART. Resta repetir em runner Windows limpo.
   da toolchain ESP-IDF).
 
 ### Dependências
@@ -194,7 +191,7 @@ Detalhe completo da sessão que fez essa substituição:
 
 ### Pendências reais que restam (reavaliadas em 2026-12-03)
 
-- Firmware guest ESP-IDF: permanece bloqueado por ambiente. `idf.py` e `xtensa-esp32-elf-gcc` não estão disponíveis; `.espressif/tools` contém apenas `idf-driver`, não a toolchain. Em 2026-12-03, C: e G: tinham cerca de 335 MiB livres, insuficientes para instalar ESP-IDF 5.1.x e compilar o exemplo `examples/esp32-openeth-internet`. O QEMU/adapter real já passou os testes de processo e ciclo de vida; falta fornecer espaço/toolchain (ou um firmware guest pré-compilado) para validar DHCP/DNS/HTTP com código guest.
+- Firmware guest ESP-IDF (`examples/esp32-openeth-internet`): ESP-IDF 5.1.5 compilou a aplicação; a imagem flash de 4 MiB iniciou no QEMU real. O teste `mcu_firmware_openeth_network` passou em 2026-12-03 e capturou pela UART0: `DHCP: ip=10.158.97.15`, DNS para `example.com` e `HTTP/1.1 200 OK` (1,858 ms de tempo simulado). O teste fixa `LASECSIMUL_NETWORK_FRONTEND=openeth`; usar o frontend Wi-Fi padrão com esse firmware OpenETH causava `LoadStorePIFAddrError` antes da inicialização da Ethernet. O teste local exigiu DLLs runtime UCRT adicionais via PATH temporário; o empacotador de release calcula a closure transitiva e verifica `--version` com PATH limpo.
 - Dispatcher IPC com duas MCUs carregadas ao mesmo tempo: **resolvido**. `core_bootstrap` carrega a biblioteca real, cria duas ESP32, inicia dois QEMUs via JSON/pipe, confirma nos logs que ambos mapearam arenas, consulta B depois de parar A e encerra os dois processos. Cobertura executável em `core/test/core/CoreBootstrapTest.cpp::testMultipleMcuFirmwareOverIpc`; artefatos ausentes causam skip explícito no log.
 - ABI de MCU para terceiros: **compatibilidade binária mínima resolvida localmente** por `third_party_mcu_abi_compatibility`, que compila um DLL independente, declara ABI minor 0 e o carrega/instancia pelas APIs de produção. Falta validar um adapter realmente mantido por terceiro e publicar a política completa de empacotamento/atualização; o guia `docs/18-guia-dispositivo-abi-e-mcu-qemu.md` registra o contrato atual e esse limite.
 
@@ -834,8 +831,8 @@ Resultado esperado:
 ### Sprint 3 (realizado com abordagem diferente da planejada — estado atualizado)
 
 - decodificação bit a bit de protocolo via `LSDN_EVT_PIN_CHANGE`, não módulo de barramento genérico (ver Épico C);
-- IOMUX/pin-matrix e GPIO/I2C/SPI/USART do ESP32 estão implementados; I2C/SPI/GPIO têm cobertura de sinais no adaptador real, e o ciclo de vida do processo QEMU passou nos CTests documentados em `docs/17-pendencias-pos-sessao-qemu-abi.md` §7;
-- pendente: teste de firmware ESP-IDF guest (toolchain e artefato `.bin` ausentes), e revisar/expandir watchdog/fault policy conforme os requisitos atuais de plugins. Não tratar esses itens como bloqueio para as funções já cobertas pelos testes locais.
+- IOMUX/pin-matrix e modulos I2C/SPI/USART: resolvidos; ver secao 7. O firmware guest ESP-IDF passou localmente em 2026-12-03; resta runner Windows limpo.
+- pendente: validar este teste em runner Windows limpo e revisar/expandir watchdog/fault policy conforme os requisitos atuais de plugins. Não tratar esses itens como bloqueio para as funções já cobertas pelos testes locais.
 
 ### Sprint 4
 

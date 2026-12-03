@@ -5,7 +5,8 @@ consulte [`PLATFORMIO_ARDUINO.md`](PLATFORMIO_ARDUINO.md).
 
 Este exemplo usa a pilha `esp_netif`/lwIP real do ESP-IDF sobre o MAC virtual
 OpenETH. A rede agora é opcional e o padrão é `disabled`. Para este exemplo,
-configure explicitamente `lasecsimul.network.mode` como `lab-bridge`, que conecta a interface a
+selecione o frontend OpenETH (`LASECSIMUL_NETWORK_FRONTEND=openeth`) e configure
+`lasecsimul.network.mode` como `lab-bridge`, que conecta a interface a
 uma TAP previamente provisionada e permite obter IP do DHCP real da LAN. Para
 usar o backend SLIRP do QEMU (DHCP, DNS e NAT sem permissão de administrador),
 configure `lasecsimul.network.mode` como `isolated`.
@@ -31,7 +32,7 @@ da aplicacao. Gere-a com os offsets mostrados por `idf.py build`:
 
 ```powershell
 python -m esptool --chip esp32 merge_bin -o build/lasecsimul-openeth-flash.bin `
-  --flash_mode dio --flash_size 4MB `
+  --flash_mode dio --flash_size 4MB --fill-flash-size 4MB `
   0x1000 build/bootloader/bootloader.bin `
   0x8000 build/partition_table/partition-table.bin `
   0x10000 build/lasecsimul_openeth_internet.bin

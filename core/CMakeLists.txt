@@ -1986,6 +1986,27 @@ endif()
 add_test(NAME mcu_firmware_lasecplot COMMAND mcu_firmware_lasecplot_test)
 set_tests_properties(mcu_firmware_lasecplot PROPERTIES TIMEOUT 90)
 
+# Firmware ESP-IDF OpenETH de teste: comprova UART guest, DHCP e saída DNS/HTTP sobre QEMU/SLIRP.
+# O SDK não é requisito do build padrão; quando a imagem flash local é fornecida, este teste externo
+# deve verificar tráfego guest real em vez de apenas provar que o processo QEMU iniciou.
+add_executable(mcu_firmware_openeth_network_test
+    test/core/mcu/McuFirmwareOpenEthNetworkTest.cpp
+    ${TEST_COMMON_SOURCES}
+)
+target_include_directories(mcu_firmware_openeth_network_test PRIVATE include src)
+target_link_libraries(mcu_firmware_openeth_network_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
+target_compile_definitions(mcu_firmware_openeth_network_test PRIVATE
+    ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+)
+if(WIN32)
+    target_compile_definitions(mcu_firmware_openeth_network_test PRIVATE _CRT_SECURE_NO_WARNINGS)
+elseif(NOT WIN32)
+    target_link_libraries(mcu_firmware_openeth_network_test PRIVATE dl)
+endif()
+add_test(NAME mcu_firmware_openeth_network COMMAND mcu_firmware_openeth_network_test)
+set_tests_properties(mcu_firmware_openeth_network PROPERTIES TIMEOUT 110)
+
 # UART RX no VNEXT_B com firmware de eco real (LASECSIMUL_TEST_UART_ECHO_FIRMWARE): os bytes do pino RX
 # e da caixa de envio do monitor chegam ao FIFO de RX do QEMU. Sem o firmware o teste é pulado.
 add_executable(mcu_uart_rx_vnext_b_test
@@ -2660,7 +2681,7 @@ set(LASECSIMUL_EXTERNAL_QEMU_TESTS
     core_bootstrap mcu_component mcu_uart_to_lasecplot
     mcu_controller_real_qemu qemu_icount_calibrator qemu_queue_stress
     qemu_arena_v3_smoke mcu_restart_stress session_restart_stress
-    mcu_multiple_controllers_real_qemu mcu_blink_long_run mcu_firmware_lasecplot
+    mcu_multiple_controllers_real_qemu mcu_blink_long_run mcu_firmware_lasecplot mcu_firmware_openeth_network
     mcu_scheduler_pacing_sync_real_qemu
     qemu_queue_full_timeout vnext_b_attachment vnext_b_production_scale cache_wait_e2e_real_qemu
     mcu_uart_rx_vnext_b mcu_ledc_fade mcu_dual_core_timing mcu_spi_byte mcu_spi_miso mcu_adc mcu_rmt mcu_pcnt mcu_mcpwm mcu_twai mcu_twai_bus mcu_spi_modes mcu_soc_reset mcu_deep_sleep mcu_light_sleep mcu_light_sleep_periph mcu_touch mcu_dac mcu_dac_cw mcu_uart_format mcu_i2s mcu_i2s_dac mcu_i2s_adc mcu_i2c_slave mcu_cpu_freq mcu_rmt_rx
