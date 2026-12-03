@@ -1,0 +1,180 @@
+{
+    "schemaVersion":  2,
+    "components":  [
+                       {
+                           "id":  "component-1784293420489-268209",
+                           "typeId":  "subcircuits.esp32_devkitc_v4",
+                           "properties":  {
+
+                                          },
+                           "label":  "ESP32 DevKitC V4 (placa completa)-1",
+                           "showValue":  false,
+                           "visual":  {
+                                          "x":  224,
+                                          "y":  120,
+                                          "rotation":  0
+                                      }
+                       },
+                       {
+                           "id":  "component-1784298585310-155809",
+                           "typeId":  "outputs.led",
+                           "properties":  {
+                                              "color":  "Yellow",
+                                              "threshold":  2.4,
+                                              "resistance":  0.6
+                                          },
+                           "label":  "Led-1",
+                           "showValue":  false,
+                           "visual":  {
+                                          "x":  122.70302991852077,
+                                          "y":  266.91436067134384,
+                                          "rotation":  90
+                                      }
+                       },
+                       {
+                           "id":  "component-1784298625693-701188",
+                           "typeId":  "other.ground",
+                           "properties":  {
+
+                                          },
+                           "label":  "Ground (0 V)-1",
+                           "showValue":  false,
+                           "visual":  {
+                                          "x":  130.68243930111205,
+                                          "y":  301.0841828764372,
+                                          "rotation":  0
+                                      }
+                       },
+                       {
+                           "id":  "component-1784366729266-962806",
+                           "typeId":  "passive.resistor",
+                           "properties":  {
+                                              "resistance":  1000
+                                          },
+                           "label":  "Resistor-1",
+                           "showId":  false,
+                           "showValue":  false,
+                           "visual":  {
+                                          "x":  168.27282289414583,
+                                          "y":  252.6796886466195,
+                                          "rotation":  0
+                                      }
+                       },
+                       {
+                           "id":  "i2c_bench_oled",
+                           "typeId":  "outputs.ssd1306",
+                           "properties":  {
+                                              "i2cAddress":  60,
+                                              "frequency":  400
+                                          },
+                           "label":  "SSD1306 I2C benchmark",
+                           "showValue":  false,
+                           "visual":  {
+                                          "x":  900,
+                                          "y":  150,
+                                          "rotation":  0
+                                      }
+                       }
+                   ],
+    "topology":  {
+                     "revision":  507,
+                     "nodes":  [
+
+                               ],
+                     "conductors":  [
+                                        {
+                                            "id":  "wire-1784298631550-915326",
+                                            "from":  {
+                                                         "kind":  "port",
+                                                         "componentId":  "component-1784298585310-155809",
+                                                         "pinId":  "cathode"
+                                                     },
+                                            "to":  {
+                                                       "kind":  "port",
+                                                       "componentId":  "component-1784298625693-701188",
+                                                       "pinId":  "pin"
+                                                   },
+                                            "vertices":  [
+
+                                                         ]
+                                        },
+                                        {
+                                            "id":  "wire-1784366744101-532473",
+                                            "from":  {
+                                                         "kind":  "port",
+                                                         "componentId":  "component-1784293420489-268209",
+                                                         "pinId":  "G13"
+                                                     },
+                                            "to":  {
+                                                       "kind":  "port",
+                                                       "componentId":  "component-1784366729266-962806",
+                                                       "pinId":  "pin-2"
+                                                   },
+                                            "vertices":  [
+
+                                                         ]
+                                        },
+                                        {
+                                            "id":  "wire-1784366753062-699820",
+                                            "from":  {
+                                                         "kind":  "port",
+                                                         "componentId":  "component-1784366729266-962806",
+                                                         "pinId":  "pin-1"
+                                                     },
+                                            "to":  {
+                                                       "kind":  "port",
+                                                       "componentId":  "component-1784298585310-155809",
+                                                       "pinId":  "anode"
+                                                   },
+                                            "vertices":  [
+                                                             {
+                                                                 "x":  138.70302991852077,
+                                                                 "y":  257.1796886466195
+                                                             }
+                                                         ]
+                                        },
+                                        {
+                                            "id":  "wire-i2c-sda",
+                                            "from":  {
+                                                         "kind":  "port",
+                                                         "componentId":  "component-1784293420489-268209",
+                                                         "pinId":  "G21"
+                                                     },
+                                            "to":  {
+                                                       "kind":  "port",
+                                                       "componentId":  "i2c_bench_oled",
+                                                       "pinId":  "sda"
+                                                   },
+                                            "vertices":  [
+
+                                                         ]
+                                        },
+                                        {
+                                            "id":  "wire-i2c-scl",
+                                            "from":  {
+                                                         "kind":  "port",
+                                                         "componentId":  "component-1784293420489-268209",
+                                                         "pinId":  "G22"
+                                                     },
+                                            "to":  {
+                                                       "kind":  "port",
+                                                       "componentId":  "i2c_bench_oled",
+                                                       "pinId":  "scl"
+                                                   },
+                                            "vertices":  [
+
+                                                         ]
+                                        }
+                                    ]
+                 },
+    "visual":  {
+                   "viewport":  {
+                                    "x":  -105.08790482358103,
+                                    "y":  -211.02499702824826,
+                                    "zoom":  2.20817902734762
+                                }
+               },
+    "simulationSettings":  {
+
+                           }
+}
