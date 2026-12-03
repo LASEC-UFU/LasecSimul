@@ -1,5 +1,6 @@
 import { createTestRunner, assert } from "../ipc/testSupport/MockCoreServer";
 import { ProjectComponent } from "../project/ProjectTypes";
+import { createInitialWebviewState } from "../ui/webview/catalog";
 import {
   SUBCIRCUIT_SCHEMA_VERSION,
   SubcircuitDocument,
@@ -7,6 +8,7 @@ import {
   schemaVersionRejectionMessage,
   serializeSubcircuitDocument,
 } from "./subcircuitDocument";
+import { prepareSubcircuitDocumentForSave, subcircuitSceneIsDirty } from "./subcircuitAuthoring";
 
 function tunnel(id: string, pinId: string): ProjectComponent {
   return { id, typeId: "connectors.tunnel", properties: { name: pinId, pinId }, visual: { x: 0, y: 0, rotation: 0 } };
@@ -77,6 +79,59 @@ function fullDocument(): SubcircuitDocument {
   await test("rejeita documento que não é objeto", () => {
     const result = parseSubcircuitDocument("nope", "/tmp");
     assert(result.ok === false, "string não deveria ser aceita como documento");
+  });
+
+  await test("prepara salvamento a partir do documento visual e preserva metadados que a cena não edita", () => {
+    const schematic = createInitialWebviewState([]);
+    schematic.symbolCanvas = { width: 48, height: 32, border: true };
+    const original: SubcircuitDocument = {
+      schemaVersion: SUBCIRCUIT_SCHEMA_VERSION,
+      typeId: "subcircuits.empty",
+      name: "Empty",
+      language: "pt-BR",
+      translations: { en: { name: "Empty" } },
+      serialPorts: [{ label: "UART0", usartIndex: 0 }],
+      defaultProperties: { enabled: true },
+      propertySchema: [{ id: "enabled" }],
+      help: { description: "Keep this metadata" },
+      components: [],
+      topology: { revision: 0, nodes: [], conductors: [] },
+      interface: [],
+      exposedComponents: [],
+      exportedPropertyComponentIds: [],
+    };
+    const result = prepareSubcircuitDocumentForSave(schematic, original, (component) => ({
+      id: component.id,
+      typeId: component.typeId,
+      properties: component.properties,
+      visual: { x: component.x, y: component.y, rotation: component.rotation },
+    }));
+
+    assert(!result.topologyError, "empty topology should be valid");
+    assert(result.errors.length === 0, `unexpected validation errors: ${result.errors.join("; ")}`);
+    assert(result.document?.symbol?.width === 48, "symbol canvas should be compiled into the descriptor");
+    assert(result.document?.translations?.en?.name === "Empty", "translations should survive the save projection");
+    assert(result.document?.serialPorts?.[0]?.usartIndex === 0, "serial ports should survive the save projection");
+    assert(result.document?.defaultProperties?.enabled === true, "default properties should survive the save projection");
+    assert(result.document?.help?.description === "Keep this metadata", "help metadata should survive the save projection");
+  });
+
+  await test("compara a baseline de autoria incluindo circuito, Símbolo, Ícone, exposições e HMI", () => {
+    const state = createInitialWebviewState([]);
+    state.symbolMode = "custom";
+    const baseline = {
+      components: state.components,
+      wires: state.topology.conductors,
+      nodes: state.topology.nodes,
+      symbolElements: state.symbolElements,
+      symbolMode: state.symbolMode,
+      iconElements: state.iconElements,
+      exposedComponents: state.exposedComponents,
+      exportedPropertyComponentIds: state.exportedPropertyComponentIds,
+      hmiApplication: state.hmiApplication,
+    };
+    assert(!subcircuitSceneIsDirty(state, baseline), "unchanged scene should stay clean");
+    assert(subcircuitSceneIsDirty({ ...state, symbolElements: [{ id: "shape", typeId: "graphics.rectangle", label: "Rectangle", x: 0, y: 0, rotation: 0, pins: [], properties: {} }] }, baseline), "symbol edits should mark the session dirty");
   });
 
   await test("rejeita documento sem typeId", () => {

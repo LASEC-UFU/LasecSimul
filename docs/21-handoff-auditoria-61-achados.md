@@ -396,11 +396,15 @@ Este registro substitui números e comandos de validação históricos acima:
 - EX-2 está resolvido: os sanitizadores comuns já são compartilhados por
   `catalog/packageSanitizers.ts`. UI-12 foi analisado: seleção de objeto persistida e foco de
   subelemento efêmero têm ciclos de vida distintos; não há mudança justificada.
-- EX-9 continua parcial. A extração de `project/projectCommands.ts` e `mcu/mcuCommands.ts` já foi
-  feita depois do plano inicial. `extension/src/extension.ts` ainda tem 3.612 linhas e conserva o
-  dispatcher de mensagens e a autoria/navegação de subcircuitos. A extração ampla de autoria de
-  símbolos permanece trabalho local possível, porém entrelaçado com sessões de edição; requer
-  módulo incremental com regressão da extensão após cada corte.
+- EX-9 continua parcial. Além das extrações anteriores de `project/projectCommands.ts`,
+  `mcu/mcuCommands.ts` e `core/coreLifecycle.ts`, a preparação de salvamento/autoria do subcircuito
+  foi movida para `catalog/subcircuitAuthoring.ts`: comparação da baseline, compilação de Símbolo/Ícone,
+  montagem do documento e validação agora são funções testáveis sem VS Code, disco ou Core.
+  `extension/src/extension.ts` ainda tem 3.692 linhas e conserva o dispatcher e a navegação/sessão de
+  subcircuitos; a mudança é um corte incremental de fronteira, não a conclusão da modularização.
+  `npm test` passou, incluindo a regressão de metadados preservados e detecção de alterações de cena.
+  Falta cobertura do ciclo de autoria pela Webview/VS Code e continuar extraindo navegação e despacho
+  por domínio com regressão após cada corte.
 - O ciclo de recuperação do Core foi isolado em `core/coreReconnectCoordinator.ts`; `npm test`
   passou com regressões para coalescer tentativas concorrentes e permitir nova tentativa após falha.
   Isso valida a coordenação, não simula uma queda real do processo/Core.

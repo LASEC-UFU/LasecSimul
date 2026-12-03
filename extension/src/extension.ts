@@ -21,7 +21,7 @@ import { IdentAcquisition } from "./ident/acquisition";
 import { controllerToBlockProperties, selectedSeriesNetworkToTransfer, signalBlockSignature, signalBlockToTransfer } from "./ui/controlDesignerCircuit";
 import { PidSeriesFeed } from "./lab/pidSeries";
 import { createInitialWebviewState } from "./ui/webview/catalog";
-import { CanonicalTopologyDocument, JUNCTION_TYPE_ID, PackageDescriptor, SYMBOL_PIN_TYPE_ID, TUNNEL_TYPE_ID, WebviewComponentCatalogEntry, WebviewComponentModel, WebviewProjectState, WebviewWireModel, endpointId, endpointPinId, portEndpoint } from "./ui/webview/model";
+import { CanonicalTopologyDocument, JUNCTION_TYPE_ID, SYMBOL_PIN_TYPE_ID, TUNNEL_TYPE_ID, WebviewComponentCatalogEntry, WebviewComponentModel, WebviewProjectState, WebviewWireModel, endpointId, endpointPinId, portEndpoint } from "./ui/webview/model";
 import { autoRoutedWirePoints, connectEndpointToNode, normalizeWireGeometry, removeOrphanNodes, splitSegmentAtPoint } from "./ui/webview/wireTopology";
 import { assertTopologyInvariants } from "./ui/webview/topologyDocument";
 import { WebviewToHostMessage } from "./ui/webview/messages";
@@ -57,10 +57,9 @@ import { attachPropertySchemas, refreshUnifiedCatalogState, registerCatalogFileC
 import { hasShowOnSymbolProperty, nextIndexedLabel } from "./catalog/catalogMerge";
 import { imageMimeForFile, sanitizeManifestDefaultProperties } from "./catalog/packageSanitizers";
 import { SUBCIRCUIT_SCHEMA_VERSION, SubcircuitDocument, parseSubcircuitDocument, schemaVersionRejectionMessage, serializeSubcircuitDocument } from "./catalog/subcircuitDocument";
-import { finalizeSubcircuitDocumentForSave } from "./catalog/subcircuitPinModel";
 import { pruneInvalidExposedComponentRefs } from "./catalog/subcircuitExposedComponents";
-import { validateSubcircuitDocument } from "./catalog/subcircuitValidation";
-import { compileSymbolScene, materializeSymbolScene } from "./catalog/subcircuitSymbolScene";
+import { materializeSymbolScene } from "./catalog/subcircuitSymbolScene";
+import { prepareSubcircuitDocumentForSave, subcircuitSceneIsDirty } from "./catalog/subcircuitAuthoring";
 import { fileExists, normalizeAbsolutePath, readJsonFile } from "./pathUtils";
 import { currentLasecSimulLanguage } from "./currentLanguage";
 import { createEmptyProject, type ProjectTopology } from "./project/ProjectTypes";
@@ -2883,18 +2882,7 @@ type SubcircuitEditingSession = (typeof state.subcircuitEditingStack)[number];
  * expostos) -- uma edição em QUALQUER uma delas torna a sessão suja, mesmo que as outras 3 nunca
  * tenham sido tocadas. */
 function isSubcircuitEditingSessionDirty(session: SubcircuitEditingSession): boolean {
-  const current = JSON.stringify({
-    components: state.schematicState.components,
-    wires: state.schematicState.topology.conductors,
-    nodes: state.schematicState.topology.nodes,
-    symbolElements: state.schematicState.symbolElements,
-    symbolMode: state.schematicState.symbolMode,
-    iconElements: state.schematicState.iconElements,
-    exposedComponents: state.schematicState.exposedComponents,
-    exportedPropertyComponentIds: state.schematicState.exportedPropertyComponentIds,
-    hmiApplication: state.schematicState.hmiApplication,
-  });
-  const initial = JSON.stringify({
+  return subcircuitSceneIsDirty(state.schematicState, {
     components: session.initialComponents,
     wires: session.initialWires,
     nodes: session.initialTopologyNodes,
@@ -2905,28 +2893,6 @@ function isSubcircuitEditingSessionDirty(session: SubcircuitEditingSession): boo
     exportedPropertyComponentIds: session.initialExportedPropertyComponentIds,
     hmiApplication: session.initialHmiApplication,
   });
-  return current !== initial;
-}
-
-/** Compila uma cena (Símbolo OU Ícone) + seu canvas (dimensões/borda/fundo, propriedade do
- * DOCUMENTO, nunca um componente) de volta pra um `PackageDescriptor` -- `undefined` quando o
- * canvas nunca foi autorado nesta sessão (subcircuito ainda sem Símbolo/Ícone, round-trip
- * preserva "ausente"). */
-function compileSceneToDescriptor(
-  elements: WebviewComponentModel[],
-  canvas: WebviewProjectState["symbolCanvas"]
-): { descriptor: PackageDescriptor | undefined; errors: string[]; warnings: string[] } {
-  if (!canvas) return { descriptor: undefined, errors: [], warnings: [] };
-  const compiled = compileSymbolScene(elements);
-  const descriptor: PackageDescriptor = {
-    width: canvas.width,
-    height: canvas.height,
-    ...(canvas.border !== undefined ? { border: canvas.border } : {}),
-    ...(canvas.background ? { background: canvas.background } : {}),
-    pins: compiled.pins,
-    ...(compiled.shapes.length > 0 ? { shapes: compiled.shapes } : {}),
-  };
-  return { descriptor, errors: compiled.errors, warnings: compiled.warnings };
 }
 
 /** Grava a cena ATUAL (circuito interno + Símbolo + Ícone + componentes expostos) de volta no
@@ -2937,77 +2903,33 @@ function compileSceneToDescriptor(
  * em disco) numa condição fatal (pinId duplicado, tunnel/pin órfão, topologia inválida, ...) --
  * a chamadora mantém a sessão aberta nesse caso, nunca escreve um `.lssubcircuit` inconsistente. */
 async function writeSubcircuitEditingSessionBack(session: SubcircuitEditingSession): Promise<boolean> {
-  const symbolResult = compileSceneToDescriptor(state.schematicState.symbolElements, state.schematicState.symbolCanvas);
-  const iconResult = compileSceneToDescriptor(state.schematicState.iconElements, state.schematicState.iconCanvas);
-
-  // `state.schematicState.topology` JÁ é o documento canônico (Fase C completa, `.spec` seção
-  // 25.6) -- só falta validar contra o conjunto de componentes do circuito interno (agora SEM
-  // nenhuma mistura de Símbolo/Ícone, ver `activeSceneComponents()`) antes de escrever em disco.
-  try {
-    assertTopologyInvariants(state.schematicState.topology, new Set(state.schematicState.components.map((component) => component.id)));
-  } catch (err) {
+  const prepared = prepareSubcircuitDocumentForSave(
+    state.schematicState,
+    session.originalDocument,
+    webviewComponentToProjectComponent,
+  );
+  if (prepared.topologyError) {
     void vscode.window.showErrorMessage(
       "Não foi possível salvar o sistema -- topologia inválida.",
-      { modal: true, detail: err instanceof Error ? err.message : String(err) }
+      { modal: true, detail: prepared.topologyError }
     );
     return false;
   }
-
-  const rawDocument: SubcircuitDocument = {
-    schemaVersion: SUBCIRCUIT_SCHEMA_VERSION,
-    typeId: session.originalDocument.typeId,
-    name: session.originalDocument.name,
-    ...(session.originalDocument.language ? { language: session.originalDocument.language } : {}),
-    ...(session.originalDocument.translations ? { translations: session.originalDocument.translations } : {}),
-    ...(session.originalDocument.serialPorts ? { serialPorts: session.originalDocument.serialPorts } : {}),
-    ...(session.originalDocument.folderPath ? { folderPath: session.originalDocument.folderPath } : {}),
-    ...(session.originalDocument.defaultProperties ? { defaultProperties: session.originalDocument.defaultProperties } : {}),
-    ...(session.originalDocument.propertySchema ? { propertySchema: session.originalDocument.propertySchema } : {}),
-    ...(session.originalDocument.help ? { help: session.originalDocument.help } : {}),
-    components: state.schematicState.components.map(webviewComponentToProjectComponent),
-    topology: {
-      revision: state.schematicState.topology.revision,
-      nodes: state.schematicState.topology.nodes,
-      conductors: state.schematicState.topology.conductors.map((wire) => ({
-        id: wire.id,
-        from: wire.from,
-        to: wire.to,
-        vertices: wire.points ?? [],
-        ...(wire.hidden ? { hidden: true } : {}),
-        ...(wire.lineClass ? { lineClass: wire.lineClass } : {}),
-      })),
-    },
-    interface: [], // re-derivado abaixo por finalizeSubcircuitDocumentForSave, nunca hand-authored
-    symbolMode: state.schematicState.symbolMode ?? "custom",
-    ...(symbolResult.descriptor ? { symbol: symbolResult.descriptor } : {}),
-    ...(iconResult.descriptor ? { icon: iconResult.descriptor } : {}),
-    exposedComponents: state.schematicState.exposedComponents,
-    exportedPropertyComponentIds: state.schematicState.exportedPropertyComponentIds,
-    hmiApplication: state.schematicState.hmiApplication,
-  };
-
-  // Força `properties.name === properties.pinId` em todo túnel ligado e re-deriva `interface[]`
-  // inteiro a partir de `symbol.pins[]` -- nunca hand-authored, nunca parcialmente corrigido.
-  const finalizedDocument = finalizeSubcircuitDocumentForSave(rawDocument);
-
-  const validation = validateSubcircuitDocument(finalizedDocument);
-  const allErrors = [...symbolResult.errors, ...iconResult.errors, ...validation.errors];
-  if (allErrors.length > 0) {
+  if (prepared.errors.length > 0 || !prepared.document) {
     // Modal (não um toast) -- uma lista de erros pode ser longa o bastante pra um toast cortar com
     // "..." sem dar jeito de ler o resto (achado real: usuário só via a mensagem truncada, sem
     // saber qual era o erro de verdade). Modal sempre mostra o texto inteiro, sem limite de altura.
     void vscode.window.showErrorMessage(
       "Não foi possível salvar o sistema -- corrija antes de tentar de novo.",
-      { modal: true, detail: allErrors.map((error) => `• ${error}`).join("\n") }
+      { modal: true, detail: prepared.errors.map((error) => `• ${error}`).join("\n") }
     );
     return false;
   }
-  const documentToWrite = validation.autoFixed ?? finalizedDocument;
-  const allWarnings = [...symbolResult.warnings, ...iconResult.warnings, ...validation.warnings];
-  if (allWarnings.length > 0) {
+  const documentToWrite = prepared.document;
+  if (prepared.warnings.length > 0) {
     void vscode.window.showWarningMessage(
       "Sistema salvo com avisos.",
-      { modal: true, detail: allWarnings.map((warning) => `• ${warning}`).join("\n") }
+      { modal: true, detail: prepared.warnings.map((warning) => `• ${warning}`).join("\n") }
     );
   }
 
