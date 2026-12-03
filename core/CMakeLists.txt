@@ -1293,6 +1293,25 @@ if(NOT WIN32)
 endif()
 add_test(NAME plugin_loader COMMAND plugin_loader_test)
 
+# Build an independent MCU plugin fixture and load it through the production C ABI.
+add_library(third_party_mcu_adapter_fixture SHARED test/fixtures/third-party-mcu/adapter.cpp)
+target_include_directories(third_party_mcu_adapter_fixture PRIVATE include)
+set_target_properties(third_party_mcu_adapter_fixture PROPERTIES PREFIX "")
+add_executable(third_party_mcu_abi_compatibility_test
+    test/core/ThirdPartyMcuAbiCompatibilityTest.cpp
+    ${TEST_COMMON_SOURCES}
+)
+target_include_directories(third_party_mcu_abi_compatibility_test PRIVATE include src)
+target_link_libraries(third_party_mcu_abi_compatibility_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
+target_compile_definitions(third_party_mcu_abi_compatibility_test PRIVATE
+    THIRD_PARTY_MCU_ADAPTER_PATH="$<TARGET_FILE:third_party_mcu_adapter_fixture>"
+)
+add_dependencies(third_party_mcu_abi_compatibility_test third_party_mcu_adapter_fixture)
+if(NOT WIN32)
+    target_link_libraries(third_party_mcu_abi_compatibility_test PRIVATE dl pthread)
+endif()
+add_test(NAME third_party_mcu_abi_compatibility COMMAND third_party_mcu_abi_compatibility_test)
+
 # Carrega o DLL/SO REAL de devices/example-blinker (não vtable sintética) -- requer
 # 'npm run build:devices' antes; o teste pula (exit 0) se o artefato ainda não existir.
 add_executable(plugin_loader_real_dll_test
@@ -2624,7 +2643,7 @@ set(LASECSIMUL_HERMETIC_TESTS
     session_execution_identity vnext_b_arbiter vnext_b_wait_dispatcher drain_cutoff_gate dynamic_component_dispatch i2c_fast_path_dispatch mcu_pin_transition_observers hart_engine hart_ld301 hart_tt301 hart_physical_layer hart_wire_loop
     ghdl_arena_bridge ghdl_process_manager fpga_port_mapper mna_solver sha256 passive_components
     transient_rc transient_rlc simulation_performance_smoke property_definition dynamic_pins
-    logic_components plugin_loader plugin_loader_real_dll plugin_checksum plugin_duplicate_device_id
+    logic_components plugin_loader third_party_mcu_abi_compatibility plugin_loader_real_dll plugin_checksum plugin_duplicate_device_id
     plugin_runtime mcu_crash_resilience qemu_process_manager mcu_debug_launch mcu_network_launch qemu_arena_bridge
     firmware_watcher esp32_adapter esp32_devkitc_subcircuit bus command_queue_session logic_gate_plugin
     logic_family_extension mcu_component mcu_usart_monitor mcu_uart_to_lasecplot

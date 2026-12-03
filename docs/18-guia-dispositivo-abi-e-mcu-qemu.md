@@ -631,8 +631,28 @@ equação-a-equação. Isso é responsabilidade do `McuComponent` (não muda com
 - [ ] Offsets de registrador e faixas MMIO copiados de fonte real (datasheet/SDK/fork QEMU), nunca
   inventados.
 - [ ] `LsdnQemuModuleVTable` concreta por periférico; `create_modules` devolve todos eles.
-- [ ] `.lsdevice` com `abiVersion: {major: 2, minor: 0}`.
+- [ ] `.lsdevice` com `abiVersion` da ABI MCU publicada (`major: 3`; minor conforme os slots usados).
 - [ ] Entrada adicionada em `mcu-adapters/library.json` (`"mcus"`).
 - [ ] `npm run build:mcu-adapters` passa, gera `build/<plataforma>/adapter.{dll,so,dylib}`.
 - [ ] Teste com arena sintética (sem QEMU real) antes de tentar o pipeline real — ver
   `core/test/core/mcu/Esp32AdapterTest.cpp`/`McuComponentTest.cpp` como referência.
+
+### Compatibilidade e distribuição externa (estado validado em 2026-12-03)
+
+Um adapter pode ser compilado como biblioteca nativa separada do Core e exportar
+`lsdn_get_mcu_vtable`. O teste `third_party_mcu_abi_compatibility` constrói um DLL separado e valida
+carregamento via `PluginLoader`, instanciação via `PluginRuntime`, metadados de pinos/MMIO, launch
+spec e ABI minor 0. Isso verifica a fronteira binária real e que slots opcionais de minors posteriores
+não são exigidos de um plugin antigo. O fixture não substitui um adapter produzido e mantido por um
+terceiro nem prova compatibilidade entre toolchains/hosts diferentes.
+
+O pacote atual é composto por `library.json`, manifesto `.lsdevice` e binário nativo por plataforma.
+O manifesto da biblioteca declara `publisher`, `trust`, `mcus[]` e pode declarar SHA-256 em
+`checksums`, com chaves relativas ao diretório do próprio `library.json`. A Extension pede
+consentimento para publisher sem confiança `first-party`; o Core confere o hash quando declarado.
+Checksum protege integridade do arquivo contra divergência, mas não autentica publisher por assinatura.
+Não há hoje registry, assinatura verificável, mecanismo de atualização nem política de suporte de
+versões além da major exata e dos slots opcionais condicionados ao minor. Para distribuir plugin a
+usuários, publique hashes por artefato/plataforma e uma instrução explícita de confiança; assinatura,
+proveniência de publisher e atualização automática ficam como decisão de produto antes de operar um
+catálogo público.

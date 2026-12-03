@@ -196,7 +196,7 @@ Detalhe completo da sessão que fez essa substituição:
 
 - Firmware guest ESP-IDF: compilar e executar um `.bin` real para validar a cadeia completa do firmware; a toolchain não está instalada neste ambiente.
 - Dispatcher IPC com duas MCUs carregadas ao mesmo tempo: **resolvido**. `core_bootstrap` carrega a biblioteca real, cria duas ESP32, inicia dois QEMUs via JSON/pipe, confirma nos logs que ambos mapearam arenas, consulta B depois de parar A e encerra os dois processos. Cobertura executável em `core/test/core/CoreBootstrapTest.cpp::testMultipleMcuFirmwareOverIpc`; artefatos ausentes causam skip explícito no log.
-- Extensão da ABI de MCU para terceiros: `mcu_abi.h` já expõe `create_modules()`; falta validar a compatibilidade de um adapter de terceiro separado deste repositório e sua política de versão/distribuição.
+- ABI de MCU para terceiros: **compatibilidade binária mínima resolvida localmente** por `third_party_mcu_abi_compatibility`, que compila um DLL independente, declara ABI minor 0 e o carrega/instancia pelas APIs de produção. Falta validar um adapter realmente mantido por terceiro e publicar a política completa de empacotamento/atualização; o guia `docs/18-guia-dispositivo-abi-e-mcu-qemu.md` registra o contrato atual e esse limite.
 
 IOMUX/pin-matrix, GPIO, I2C, SPI e USART do ESP32 não são mais pendências: implementação, limites e testes estão em `docs/17-pendencias-pos-sessao-qemu-abi.md` §7.
 
