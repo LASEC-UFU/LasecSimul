@@ -1,10 +1,10 @@
 # LD301 e TT301: testes pendentes para conclusão
 
-Atualizado em 15/10/2026. Este documento consolida as pendências registradas nas auditorias individuais. Ele é um roteiro de fechamento: itens marcados como pendentes precisam de captura/medição no equipamento real, implementação se houver divergência, e regressão no simulador.
+Checklist consolidado em 15/10/2026; checagem do ambiente atualizada em 03/12/2026. Este documento consolida as pendências registradas nas auditorias individuais. Ele é um roteiro de fechamento: itens marcados como pendentes precisam de captura/medição no equipamento real, implementação se houver divergência, e regressão no simulador.
 
 ## Environment check - 2026-12-03
 
-Read-only inspection of this workstation found no PACTware process or uninstall registry entry and no active Windows serial-port device. The physical DTM, loop-current/LCD, burnout, wiring, modem replay, and sensor-variant items below therefore remain unverified here; no result is inferred from simulator-only tests. These gates need a workstation with PACTware/DTM, the matching transmitter, HART modem, and measurement equipment.
+Read-only inspection of this workstation found no PACTware process or uninstall registry entry. Windows reports COM1 (built-in communication port) and COM5 (com0com virtual serial emulator); no HART modem or matching transmitter is identified, so neither port is evidence of an attached HART bench. The physical DTM, loop-current/LCD, burnout, wiring, modem replay, and sensor-variant items below therefore remain unverified here; no result is inferred from simulator-only tests. These gates need PACTware/DTM, the matching transmitter, HART modem, and measurement equipment connected to a usable serial interface.
 
 ## Situação da documentação
 
