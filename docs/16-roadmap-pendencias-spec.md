@@ -27,7 +27,7 @@ Hoje as pendências se concentram em seis frentes:
 
 1. fechar o comportamento normativo já especificado do Core;
 2. completar o pipeline MCU/QEMU;
-3. completar periféricos de chip restantes (IOMUX/TWI/SPI/USART do ESP32) e fault handling de plugins;
+3. fechar a validação operacional do pipeline MCU/QEMU com firmware real e ampliar fault handling de plugins; IOMUX, I2C, SPI e USART do ESP32 foram implementados depois deste inventário (ver `docs/17-pendencias-pos-sessao-qemu-abi.md` §7);
 4. construir a suíte de testes faltante da Extension;
 5. entregar subcircuitos como produto;
 6. atacar o backlog avançado do editor.
@@ -126,9 +126,9 @@ alem de GPIO simples): IOMUX/pin-matrix e módulos TWI/SPI/USART do ESP32 (seç�
 
 ### Pendências reais que restam
 
-- IOMUX/pin-matrix e módulos `Esp32TwiModule`/`Esp32SpiModule`/`Esp32UsartModule` (só GPIO existe).
-- `McuRuntimeManager` pra múltiplas instâncias de MCU por projeto.
-- Expor `loadFirmware`/`stopFirmware` via IPC (hoje só exercitado por teste C++ direto).
+- IOMUX/pin-matrix e módulos I2C/SPI/USART: **resolvidos**; `docs/17-pendencias-pos-sessao-qemu-abi.md` §7 registra implementação, limitações e CTests reais. O teste guest com firmware ESP-IDF continua pendente.
+- Integração de duas MCUs reais dentro da mesma `SimulationSession`: `McuComponent` já possui o ciclo de vida por componente, e o IPC gera arena por `{hostInstanceId, instanceId}`; `mcu_multiple_controllers_real_qemu` cobre dois processos/controladores isolados, mas não prova ainda o fluxo completo de duas instâncias dentro do Core.
+- `loadMcuFirmware`/`stopMcuFirmware` já estão expostos no Core IPC e em `CoreClient`; `CoreBootstrapTest` cobre validação/erros e `CoreClient.test.ts` cobre a chamada. Falta execução bem-sucedida ponta a ponta com firmware guest real.
 - Toolchain ESP-IDF pra gerar um firmware `.bin` real (dependência externa, não é trabalho do Core).
 
 ### Entregáveis (já alcançados)
@@ -831,11 +831,11 @@ Resultado esperado:
 - integrar `FirmwareWatcher`;
 - executar teste blink.
 
-### Sprint 3 (realizado com abordagem diferente da planejada — ver Épico C)
+### Sprint 3 (realizado com abordagem diferente da planejada — estado atualizado)
 
-- decodificação bit a bit de protocolo via `LSDN_EVT_PIN_CHANGE`, não módulo de barramento genérico;
-- adaptador ESP32 integrado ao caminho completo (GPIO; TWI/SPI/USART ainda pendentes);
-- iniciar watchdog/fault policy de plugin.
+- decodificação bit a bit de protocolo via `LSDN_EVT_PIN_CHANGE`, não módulo de barramento genérico (ver Épico C);
+- IOMUX/pin-matrix e GPIO/I2C/SPI/USART do ESP32 estão implementados; I2C/SPI/GPIO têm cobertura de sinais no adaptador real, e o ciclo de vida do processo QEMU passou nos CTests documentados em `docs/17-pendencias-pos-sessao-qemu-abi.md` §7;
+- pendente: teste de firmware ESP-IDF guest (toolchain e artefato `.bin` ausentes), e revisar/expandir watchdog/fault policy conforme os requisitos atuais de plugins. Não tratar esses itens como bloqueio para as funções já cobertas pelos testes locais.
 
 ### Sprint 4
 
