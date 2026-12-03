@@ -43,7 +43,6 @@ import {
   mapTableRefPaths,
   rewriteComponentTypeIds,
   slugForSubsystem,
-  subsystemDependsOn,
   subsystemUsage,
   SubsystemComponentLike,
   SubsystemDefinition,
@@ -59,6 +58,7 @@ import { imageMimeForFile, sanitizeManifestDefaultProperties } from "./catalog/p
 import { SUBCIRCUIT_SCHEMA_VERSION, SubcircuitDocument, parseSubcircuitDocument, schemaVersionRejectionMessage, serializeSubcircuitDocument } from "./catalog/subcircuitDocument";
 import { pruneInvalidExposedComponentRefs } from "./catalog/subcircuitExposedComponents";
 import { materializeSubcircuitScene, prepareSubcircuitDocumentForSave, subcircuitSceneIsDirty } from "./catalog/subcircuitAuthoring";
+import { subsystemInsertionCycleProblem } from "./catalog/subcircuitNavigation";
 import { fileExists, normalizeAbsolutePath, readJsonFile } from "./pathUtils";
 import { currentLasecSimulLanguage } from "./currentLanguage";
 import { createEmptyProject, type ProjectTopology } from "./project/ProjectTypes";
@@ -1521,7 +1521,11 @@ function handleWebviewMessage(message: WebviewToHostMessage): void {
         pastedComponents = rewriteComponentTypeIds(pastedComponents, imported.typeIdMap);
         documentTable = imported.table;
       }
-      const cycleProblem = definitionCycleProblem(pastedComponents.map((component) => component.typeId), documentTable);
+      const cycleProblem = subsystemInsertionCycleProblem(
+        state.subcircuitEditingStack,
+        pastedComponents.map((component) => component.typeId),
+        documentTable,
+      );
       if (cycleProblem) {
         void vscode.window.showWarningMessage(cycleProblem);
         // A Webview já aplicou a colagem localmente: reenvia o estado inteiro para desfazê-la.
@@ -2410,38 +2414,15 @@ async function createSubcircuitFromSelectionHandler(componentIds: string[]): Pro
   vscode.window.showInformationMessage(`Subsistema interno "${baseName}" criado neste documento. Clique com o botão direito na instância para abrir o Modelo Interno, editar o Painel ou exportar como sistema externo.`);
 }
 
-/** Definições internas abertas na pilha de edição do documento atual, de fora para dentro. Cada uma
- * contém (na cópia de trabalho, ainda não gravada na tabela) a do nível abaixo -- inserir aqui algo
- * que dependa de QUALQUER uma delas fecharia um ciclo. Um sistema externo na pilha inicia outro
- * documento (outra tabela). */
-function editingDefinitionChain(): string[] {
-  const chain: string[] = [];
-  for (const session of state.subcircuitEditingStack) {
-    if (session.kind !== "internal") chain.length = 0;
-    else if (session.definitionTypeId) chain.push(session.definitionTypeId);
-  }
-  return chain;
-}
-
-/** Mensagem quando inserir instâncias de `typeIds` aqui criaria um ciclo de definições. */
-function definitionCycleProblem(typeIds: Iterable<string>, table: readonly SubsystemDefinition[] = state.schematicState.subsystems ?? []): string | undefined {
-  const chain = editingDefinitionChain();
-  if (chain.length === 0) return undefined;
-  const name = (id: string) => table.find((entry) => entry.typeId === id)?.name ?? id;
-  for (const typeId of typeIds) {
-    if (!isSubsystemTypeId(typeId)) continue;
-    const container = chain.find((open) => subsystemDependsOn(table, typeId, open));
-    if (container === typeId) return `"${name(typeId)}" está aberto acima deste nível: inseri-lo dentro dele mesmo criaria uma referência recursiva entre definições.`;
-    if (container) return `"${name(typeId)}" contém "${name(container)}" (direta ou indiretamente), que está aberto acima deste nível: inseri-lo aqui criaria uma referência recursiva entre definições.`;
-  }
-  return undefined;
-}
-
 /** Insere uma instância de uma definição interna existente no nível atual. */
 async function insertSubsystemInstance(typeId: string): Promise<string | undefined> {
   const definition = (state.schematicState.subsystems ?? []).find((entry) => entry.typeId === typeId);
   if (!definition) return undefined;
-  const problem = definitionCycleProblem([typeId]);
+  const problem = subsystemInsertionCycleProblem(
+    state.subcircuitEditingStack,
+    [typeId],
+    state.schematicState.subsystems ?? [],
+  );
   if (problem) {
     vscode.window.showWarningMessage(problem);
     return undefined;
@@ -2563,7 +2544,7 @@ async function embedExternalSystemInstance(componentId: string): Promise<void> {
   const manifest = manifestWithAbsoluteRefs(readJsonFile(filePath) as Record<string, unknown>, filePath);
   const hoisted = hoistEmbeddedSubsystems(Array.isArray(manifest.components) ? manifest.components as SubsystemComponentLike[] : [], manifestSubsystems(manifest));
   const imported = importExternalAsSubsystem(state.schematicState.subsystems ?? [], { ...manifest, components: hoisted.components, subsystems: hoisted.table }, { file: filePath, reservedTypeIds: reservedSubsystemTypeIds() });
-  const problem = definitionCycleProblem([imported.typeId], imported.table);
+  const problem = subsystemInsertionCycleProblem(state.subcircuitEditingStack, [imported.typeId], imported.table);
   if (problem) {
     vscode.window.showWarningMessage(problem);
     return;

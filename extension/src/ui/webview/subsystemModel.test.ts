@@ -15,6 +15,7 @@ import {
   subsystemUsage,
   SubsystemDefinition,
 } from "./subsystemModel";
+import { subsystemInsertionCycleProblem } from "../../catalog/subcircuitNavigation";
 
 const def = (typeId: string, name: string, children: string[] = [], extra: Record<string, unknown> = {}): SubsystemDefinition => ({
   schemaVersion: 3, typeId, name,
@@ -32,6 +33,21 @@ const def = (typeId: string, name: string, children: string[] = [], extra: Recor
     assert(subsystemDependsOn(table, "subsystem.planta", "subsystem.sensor") && !subsystemDependsOn(table, "subsystem.sensor", "subsystem.planta"), "dependência transitiva");
     const cyclic = [def("subsystem.a", "A", ["subsystem.b"]), def("subsystem.b", "B", ["subsystem.a"])];
     assert(JSON.stringify(findSubsystemCycle(cyclic)) === JSON.stringify(["subsystem.a", "subsystem.b", "subsystem.a"]), `ciclo: ${JSON.stringify(findSubsystemCycle(cyclic))}`);
+  });
+
+  await test("inserção em sessão aninhada impede ciclos e reinicia a cadeia ao abrir arquivo externo", () => {
+    const table = [def("subsystem.sensor", "Sensor"), def("subsystem.planta", "Planta", ["subsystem.sensor"])];
+    const internalFrames = [{ kind: "internal" as const, definitionTypeId: "subsystem.planta" }];
+    const direct = subsystemInsertionCycleProblem(internalFrames, ["subsystem.planta"], table);
+    assert(direct?.includes('"Planta"') === true, "auto referência é recusada com nome legível");
+    const nestedFrames = [{ kind: "internal" as const, definitionTypeId: "subsystem.sensor" }];
+    const transitive = subsystemInsertionCycleProblem(nestedFrames, ["subsystem.planta"], table);
+    assert(transitive?.includes('"Planta" contém "Sensor"') === true, "dependência transitiva é recusada");
+    assert(subsystemInsertionCycleProblem(internalFrames, ["subsystem.outro"], table) === undefined, "tipo independente é permitido");
+    assert(subsystemInsertionCycleProblem([
+      ...internalFrames,
+      { kind: "external" as const },
+    ], ["subsystem.planta"], table) === undefined, "arquivo externo inicia uma cadeia de definições independente");
   });
 
   await test("colar no mesmo documento reaproveita a definição idêntica (mesma identidade)", () => {
