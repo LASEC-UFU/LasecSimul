@@ -1092,6 +1092,9 @@ target_link_libraries(core_bootstrap_test PRIVATE Eigen3::Eigen nlohmann_json::n
 target_compile_definitions(core_bootstrap_test PRIVATE
     DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures/bootstrap-test-library.json"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
+    REAL_MCU_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/library.json"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    ESP32_ADAPTER_DLL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/win-x64/adapter.dll"
 )
 if(NOT WIN32)
     target_link_libraries(core_bootstrap_test PRIVATE dl pthread)

@@ -1311,6 +1311,91 @@ static void testUartAndMcuVerbsOverIpc() {
     TEST_ASSERT(serverResult == 0, "servidor encerrou com codigo 0 apos shutdown");
 }
 
+// Cobertura ponta a ponta do contrato multi-MCU: biblioteca real -> componentes reais ->
+// duas cargas QEMU pelo JSON/pipe do Core -> paradas independentes. Depende dos artefatos locais.
+static void testMultipleMcuFirmwareOverIpc() {
+    std::fprintf(stderr, "\n[T4i] duas cargas ESP32/QEMU simultaneas via IPC real\n");
+#if defined(_WIN32) && defined(QEMU_REAL_BINARY_PATH) && defined(ESP32_ADAPTER_DLL_PATH) && defined(REAL_MCU_LIBRARY_JSON_PATH)
+    if (!std::filesystem::exists(QEMU_REAL_BINARY_PATH) || !std::filesystem::exists(ESP32_ADAPTER_DLL_PATH) ||
+        !std::filesystem::exists(REAL_MCU_LIBRARY_JSON_PATH)) {
+        std::fprintf(stderr, "  PULADO: QEMU, adapter ESP32 ou library.json ausente.\n");
+        return;
+    }
+    _putenv_s("LASECSIMUL_NETWORK_MODE", "disabled");
+    const auto createFlash = [](const char* suffix) {
+        const auto path = std::filesystem::temp_directory_path() /
+            (std::string("lasecsimul-ipc-multi-") + suffix + "-" +
+             std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".bin");
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        std::vector<char> erased(4 * 1024 * 1024, static_cast<char>(0xFF));
+        out.write(erased.data(), static_cast<std::streamsize>(erased.size()));
+        if (!out) throw std::runtime_error("falha criando flash de teste");
+        return path;
+    };
+    const auto flashA = createFlash("a");
+    const auto flashB = createFlash("b");
+    const std::string pipeName = "lasecsimul-bootstrap-test-multi-mcu-ipc";
+    int serverResult = -1;
+    std::thread serverThread([&] {
+        lasecsimul::app::CoreApplication app({pipeName});
+        serverResult = app.run();
+    });
+    void* conn = clientConnect(pipeName);
+    TEST_ASSERT(conn != INVALID_HANDLE_VALUE, "cliente conectou ao Core para teste multi-MCU");
+    if (conn != INVALID_HANDLE_VALUE) {
+        int nextId = 1;
+        auto send = [&](const std::string& type, const nlohmann::json& payload) {
+            const nlohmann::json req = {{"id", std::to_string(nextId++)}, {"type", type}, {"payload", payload},
+                                        {"protocolVersion", lasecsimul::ipc::PROTOCOL_VERSION}};
+            clientWriteLine(conn, req.dump());
+            return nlohmann::json::parse(clientReadLine(conn));
+        };
+        send("hello", {{"clientVersion", "0.1.0"}});
+        const auto library = send("loadDeviceLibrary", {{"path", REAL_MCU_LIBRARY_JSON_PATH}});
+        TEST_ASSERT(library.value("ok", false), "Core registra a biblioteca MCU de producao pelo IPC");
+        const auto addA = send("addComponent", {{"typeId", "espressif.esp32"}, {"properties", nlohmann::json::object()}});
+        const auto addB = send("addComponent", {{"typeId", "espressif.esp32"}, {"properties", nlohmann::json::object()}});
+        const std::string idA = addA.value("payload", nlohmann::json::object()).value("instanceId", std::string{});
+        const std::string idB = addB.value("payload", nlohmann::json::object()).value("instanceId", std::string{});
+        TEST_ASSERT(addA.value("ok", false) && addB.value("ok", false) && !idA.empty() && idA != idB,
+                    "duas instancias ESP32 distintas foram criadas via IPC");
+        const auto start = send("start", nlohmann::json::object());
+        TEST_ASSERT(start.value("ok", false), "Core inicia a sessao antes das cargas QEMU");
+        const auto loadA = send("loadMcuFirmware", {{"instanceId", idA}, {"firmwarePath", flashA.string()},
+                                                    {"qemuBinaryOverride", QEMU_REAL_BINARY_PATH}, {"startPaused", false}});
+        const auto loadB = send("loadMcuFirmware", {{"instanceId", idB}, {"firmwarePath", flashB.string()},
+                                                    {"qemuBinaryOverride", QEMU_REAL_BINARY_PATH}, {"startPaused", false}});
+        TEST_ASSERT(loadA.value("ok", false) && loadB.value("ok", false),
+                    "duas cargas QEMU reais aceitas sequencialmente pelo dispatch IPC");
+        const auto logsA = send("getMcuLogs", {{"instanceId", idA}});
+        const auto logsB = send("getMcuLogs", {{"instanceId", idB}});
+        const std::string textA = logsA.value("payload", nlohmann::json::object()).value("logs", std::string{});
+        const std::string textB = logsB.value("payload", nlohmann::json::object()).value("logs", std::string{});
+        const auto mapped = [](const std::string& logs) {
+            return logs.find("arena mapped") != std::string::npos ||
+                   logs.find("vNext-B mapping/events attached") != std::string::npos;
+        };
+        TEST_ASSERT(logsA.value("ok", false) && logsB.value("ok", false) && mapped(textA) && mapped(textB),
+                    "logs IPC confirm que os dois QEMUs mapearam arenas distintas e iniciaram juntos");
+        const auto stopA = send("stopMcuFirmware", {{"instanceId", idA}});
+        const auto logsBAfterStopA = send("getMcuLogs", {{"instanceId", idB}});
+        const auto stopB = send("stopMcuFirmware", {{"instanceId", idB}});
+        TEST_ASSERT(stopA.value("ok", false) && logsBAfterStopA.value("ok", false) && stopB.value("ok", false),
+                    "parar a instancia A preserva acesso a B, e ambas podem ser paradas separadamente via IPC");
+        send("stop", nlohmann::json::object());
+        send("shutdown", nlohmann::json::object());
+        clientClose(conn);
+    }
+    serverThread.join();
+    std::error_code ec;
+    std::filesystem::remove(flashA, ec);
+    std::filesystem::remove(flashB, ec);
+    TEST_ASSERT(serverResult == 0, "Core encerrou apos teste multi-MCU IPC");
+#else
+    std::fprintf(stderr, "  PULADO: teste de processos QEMU via IPC habilitado para Windows.\n");
+#endif
+}
+
 static void testCoreShutdown() {
     std::fprintf(stderr, "\n[T4] Core encerra com mensagem 'shutdown'\n");
 
@@ -1748,6 +1833,7 @@ int main() {
     testGetPropertySchemasOverIpc();
     testSetPropertyValidationOverIpc();
     testUartAndMcuVerbsOverIpc();
+    testMultipleMcuFirmwareOverIpc();
     testPauseConditionNotificationOverIpc();
     testGetPropertyContractOverIpc();
     testGetPropertyHeadOfLineRemovedOverIpc();

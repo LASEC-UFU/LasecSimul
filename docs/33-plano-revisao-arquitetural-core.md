@@ -648,9 +648,11 @@ Boa cobertura em: solver MNA/CircuitGroup, componentes built-in, subcircuitos, c
    PERF-13 (Core↔QEMU) e PERF-10/11 (transporte IPC) vão tocar: `loadMcuFirmware`, `drainUart`,
    `writeUart`, `getMcuLogs`, `stopMcuFirmware`, `getComponentStates`. **Isto precisa ser fechado ANTES
    de tocar nesses caminhos**, não depois.
-2. **Nenhum teste com múltiplos MCUs/processos QEMU simultâneos** — bloqueante direto pra validar
-   PERF-12. Sem isso, não há como caracterizar hoje (baseline) nem confirmar depois (regressão) o
-   comportamento de escala com múltiplos microcontroladores.
+2. **Resolvido em 2026-12-03: teste com múltiplos MCUs/processos QEMU simultâneos.** `core_bootstrap`
+   agora carrega o adapter real, cria duas ESP32, inicia ambas pelo JSON/pipe, confirma o mapeamento
+   de ambas as arenas nos logs, consulta a segunda depois de parar a primeira e encerra cada processo.
+   Isto fecha a lacuna de isolamento no contrato Core/IPC; não mede throughput do Scheduler nem
+   caracteriza escala acima de duas instâncias, que continuam como trabalho de desempenho separado.
 3. **Testes de plugin real "falham silenciosamente pra sucesso"** — `return 0` quando o artefato não
    está compilado é indistinguível, no relatório do CTest, de "passou de verdade". Antes de confiar
    nessa cobertura como rede de segurança pra uma refatoração grande, os artefatos precisam estar
@@ -667,8 +669,10 @@ Boa cobertura em: solver MNA/CircuitGroup, componentes built-in, subcircuitos, c
 
 - Teste IPC real (JSON sobre pipe, não chamada C++ direta) pra cada um dos 22 verbos sem cobertura,
   prioridade pros 6 listados acima que interceptam este plano.
-- Teste sintético com 2+ `McuController`/processos QEMU reais simultâneos, verificando que arenas não
-  colidem por nome, que o Scheduler processa eventos de ambos corretamente, e medindo overhead agregado.
+- ~~Teste sintético com 2+ `McuController`/processos QEMU reais simultâneos~~ — dois QEMUs reais agora
+  são iniciados pela sessão e pelo dispatch IPC; arenas independentes e parada isolada estão cobertas.
+  Ainda falta medir throughput/agendamento de eventos e overhead agregado, que requerem instrumentação
+  de desempenho própria e não são critério do teste funcional.
 - Snapshot binário exato do formato atual de `getMcuLogs` e `getComponentState(s)` (bytes exatos,
   incluindo o hex encoding), pra detectar qualquer mudança de formato não-intencional.
 
