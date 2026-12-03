@@ -80,6 +80,15 @@ async function readArchive(bytes: Buffer): Promise<Map<string, Buffer>> {
     }
   });
 
+  await test("exports an offline Lab activity without a simulation model", async () => {
+    const archive = await exportDashboardPackage({ ...input(), runtimeMode: "offline-interactive" });
+    const files = await readArchive(archive);
+    const manifest = JSON.parse(files.get("manifest.json")!.toString("utf8")) as Record<string, unknown>;
+    assert(manifest.mode === "offline-interactive", "static Lab packages must not require the Core provider");
+    assert((manifest.source as Record<string, unknown>).exportProfile === "calculus-lab-static-v1", "offline Lab packages identify the export profile");
+    assert(!files.has("simulation/model.lsproj") && !files.has("simulation/core-model.json"), "offline activities do not carry an unused simulation model");
+  });
+
   await test("refuses external component dependencies and unsafe asset paths", async () => {
     const project = createEmptyProject();
     project.components = [{

@@ -1,6 +1,9 @@
 ﻿import { randomUUID } from "crypto";
 import { CoreClient } from "../ipc/CoreClient";
 import { CoreProcess } from "../ipc/CoreProcess";
+import { subsystemTopologicalOrder } from "../ui/webview/subsystemModel";
+import { materializeEmbeddedSubcircuit } from "../project/embeddedSubcircuits";
+import type { SubsystemDefinition } from "../ui/webview/subsystemModel";
 import type { ProjectPlcConfig } from "../project/ProjectTypes";
 import type { ChildPropertyOverride } from "../ui/webview/childPropertyOverrides";
 
@@ -34,6 +37,8 @@ export interface DashboardCoreEndpoint {
 export interface DashboardCoreModel {
   components: readonly DashboardCoreComponent[];
   wires: readonly { from: DashboardCoreEndpoint; to: DashboardCoreEndpoint }[];
+  /** Embedded subsystem definitions, registered before components are created. */
+  subcircuits?: readonly SubsystemDefinition[];
   workspace?: readonly { name: string; value: string }[];
   simulationConfig?: Parameters<CoreClient["setSimulationConfig"]>[0];
 }
@@ -43,6 +48,7 @@ export interface DashboardCoreClientPort {
   stop(): Promise<void>;
   setSimulationConfig(config: Parameters<CoreClient["setSimulationConfig"]>[0]): Promise<void>;
   setModelWorkspace(variables: Array<{ name: string; value: string }>): Promise<unknown>;
+  registerAdhocSubcircuitDefinition(manifestPath: string, options?: { replace?: boolean }): Promise<unknown>;
   addComponent: CoreClient["addComponent"];
   connectWire(componentA: string, pinA: string, componentB: string, pinB: string): Promise<void>;
   run(): Promise<void>;
@@ -110,6 +116,12 @@ export class DashboardCoreSession {
       coreProcess.start();
       await client.start();
       await this.options.prepareDependencies?.(client);
+      for (const definition of subsystemTopologicalOrder(this.options.model.subcircuits ?? [])) {
+        await client.registerAdhocSubcircuitDefinition(
+          materializeEmbeddedSubcircuit(definition),
+          { replace: true },
+        );
+      }
       await client.setSimulationConfig(this.options.model.simulationConfig ?? {});
       await client.setModelWorkspace([...(this.options.model.workspace ?? [])]);
       for (const component of this.options.model.components) {

@@ -19,6 +19,7 @@ const { test, finish } = createTestRunner("Dashboard Core isolated session");
       stop: async () => { calls.push("shutdown"); },
       setSimulationConfig: async () => { calls.push("config"); },
       setModelWorkspace: async () => { calls.push("workspace"); return []; },
+      registerAdhocSubcircuitDefinition: async (manifestPath: string) => { calls.push(`register:${manifestPath}`); },
       addComponent: async (typeId: string) => {
         calls.push(`add:${typeId}`);
         return typeId === "subcircuit.tank"
@@ -41,6 +42,10 @@ const { test, finish } = createTestRunner("Dashboard Core isolated session");
     const options: DashboardCoreSessionOptions = {
       executablePath: "lasecsimul-core",
       model: {
+        subcircuits: [
+          { typeId: "subsystem.plant", name: "Plant", components: [{ id: "nested", typeId: "subsystem.inner", properties: {} }] },
+          { typeId: "subsystem.inner", name: "Inner", components: [] },
+        ],
         components: [
           { id: "tank", typeId: "subcircuit.tank", properties: {}, childPropertyOverrides: [{ innerComponentId: "sensor", name: "range", value: 100 }], pins: [{ id: "in", x: 0, y: 0 }] },
           { id: "source", typeId: "sources.step", properties: {}, pins: [{ id: "out", x: 0, y: 0 }] },
@@ -54,6 +59,9 @@ const { test, finish } = createTestRunner("Dashboard Core isolated session");
     const session = new DashboardCoreSession(options);
     await session.start();
     assert(session.started, "session should be running");
+    const innerRegistration = calls.findIndex((call) => call.startsWith("register:") && call.includes("subcircuit-"));
+    const firstComponent = calls.findIndex((call) => call.startsWith("add:"));
+    assert(innerRegistration >= 0 && innerRegistration < firstComponent, "embedded definitions must be registered before Core components are created");
     assert(calls.includes("wire:source.out->inner-input.p"), "boundary endpoint should resolve to its real Core pin");
     assert(calls.includes("child:sensor.range=100"), "instance-level child property overrides must be applied to Core");
     assert(calls.at(-1) === "run", "the isolated simulation starts after model construction");

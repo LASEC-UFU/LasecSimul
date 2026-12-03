@@ -1,5 +1,6 @@
 import type { ProjectDocument, ProjectComponent } from "../project/ProjectTypes";
 import type { DashboardCoreComponent, DashboardCoreModel } from "./DashboardSimulationSession";
+import { subsystemTopologicalOrder } from "../ui/webview/subsystemModel";
 
 /** Resolves a persisted component using the installed catalog and explicitly approved resources.
  * It must fail for missing plugins, subcircuits, firmware, or toolchains; silently omitting one
@@ -95,6 +96,12 @@ export function projectDashboardModel(
   return {
     components,
     wires,
+    ...(project.subsystems?.length ? {
+      subcircuits: subsystemTopologicalOrder(project.subsystems).map((definition) => {
+        const { faceplate: _faceplate, origin: _origin, ...runtimeDefinition } = definition;
+        return runtimeDefinition;
+      }),
+    } : {}),
     workspace: (project.modelWorkspace ?? []).map(({ name, value }) => ({ name, value })),
     simulationConfig,
   };

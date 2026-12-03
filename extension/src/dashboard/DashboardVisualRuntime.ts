@@ -93,9 +93,6 @@ export function buildDashboardVisualRuntime(
       if (liveSources[1] || liveSources[2]) {
         throw new Error(`Dashboard visual ${element.id} uses secondary live bindings. This export profile supports one scalar or channel readout per visual.`);
       }
-      if (typeId === "graphics.math.activity") {
-        throw new Error(`Dashboard visual ${element.id} is an embedded Calculus Lab activity, which this dashboard runtime does not execute yet.`);
-      }
       const box = componentBox(typeId, properties);
       let nativeReadout = Boolean(liveSources[0]) && typeId === "graphics.value_display";
       const decimals = Math.min(6, Math.max(0, Math.trunc(finiteProperty(properties.bindDecimals) ?? 2)));

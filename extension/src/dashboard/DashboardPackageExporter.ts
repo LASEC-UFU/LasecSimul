@@ -35,7 +35,10 @@ export interface DashboardPackageExportInput {
   policy: DashboardProviderPolicy;
   assets?: readonly DashboardPackageAsset[];
   dependencies?: readonly DashboardPackageDependency[];
+  /** Versioned, capability-specific extension data validated again by the host provider. */
+  extensions?: Readonly<Record<string, unknown>>;
   packageId?: string;
+  runtimeMode?: "lasecsimul-core" | "offline-interactive";
   validateSimulationSnapshot: (project: ProjectDocument) => void;
   validateVisualDocument: (document: VisualDocument) => void;
 }
@@ -45,35 +48,42 @@ interface PackageFile { path: string; mediaType: string; bytes: Buffer }
 /** Builds the v1 exchange ZIP consumed by SlideFlow's DashboardPackage reader. */
 export async function exportDashboardPackage(input: DashboardPackageExportInput): Promise<Buffer> {
   validateInput(input);
-  input.validateSimulationSnapshot(input.simulationProject);
   input.validateVisualDocument(input.visualDocument);
-  validateBindings(input.simulationProject, input.coreModel, input.policy);
-  if (input.simulationProject.components.some((component) => component.subcircuitRef)) {
-    throw new Error("Dashboard Core export does not yet embed subcircuit definitions.");
+  const offline = input.runtimeMode === "offline-interactive";
+  if (!offline) input.validateSimulationSnapshot(input.simulationProject);
+  if (!offline) validateBindings(input.simulationProject, input.coreModel, input.policy);
+  if (!offline) {
+    const registeredSubcircuits = new Set((input.coreModel.subcircuits ?? [])
+      .map((definition) => definition.typeId)
+      .filter((typeId): typeId is string => typeof typeId === "string"));
+    const unresolved = input.simulationProject.components.find((component) =>
+      component.subcircuitRef && (!component.subcircuitRef.embedded || !registeredSubcircuits.has(component.typeId)));
+    if (unresolved) throw new Error(`Dashboard Core export has an unresolved or external subcircuit: ${unresolved.id}`);
   }
   const document = input.visualDocument;
   const startPage = document.pages.find((page) => page.id === document.startPageId)!;
-  const simulationBytes = Buffer.from(`${JSON.stringify(toSimulationSnapshot(input.simulationProject))}\n`, "utf8");
-  validateCoreModel(input.coreModel, input.policy);
-  const coreModelBytes = Buffer.from(`${JSON.stringify(input.coreModel)}\n`, "utf8");
+  const simulationBytes = offline ? undefined : Buffer.from(`${JSON.stringify(toSimulationSnapshot(input.simulationProject))}\n`, "utf8");
+  if (!offline) validateCoreModel(input.coreModel, input.policy);
+  const coreModelBytes = offline ? undefined : Buffer.from(`${JSON.stringify(input.coreModel)}\n`, "utf8");
   const visualBytes = Buffer.from(`${JSON.stringify(toRuntimeVisualDocument(document))}\n`, "utf8");
   const files: PackageFile[] = [
     { path: "index.html", mediaType: "text/html", bytes: Buffer.from(createEntryHtml(input.name), "utf8") },
     { path: "runtime/dashboard-runtime.js", mediaType: "text/javascript", bytes: Buffer.from(input.runtimeJs) },
     { path: "runtime/dashboard-runtime.css", mediaType: "text/css", bytes: Buffer.from(input.runtimeCss) },
     { path: "visual/document.json", mediaType: "application/json", bytes: visualBytes },
-    { path: "simulation/model.lsproj", mediaType: "application/vnd.lasecsimul.project+json", bytes: simulationBytes },
-    { path: "simulation/core-model.json", mediaType: "application/vnd.lasecsimul.core-model+json", bytes: coreModelBytes },
+    ...(simulationBytes ? [{ path: "simulation/model.lsproj", mediaType: "application/vnd.lasecsimul.project+json", bytes: simulationBytes }] : []),
+    ...(coreModelBytes ? [{ path: "simulation/core-model.json", mediaType: "application/vnd.lasecsimul.core-model+json", bytes: coreModelBytes }] : []),
     { path: "preview.png", mediaType: "image/png", bytes: Buffer.from(input.previewPng) },
     ...(input.assets ?? []).map((asset) => ({ path: asset.path, mediaType: asset.mediaType, bytes: Buffer.from(asset.bytes) })),
   ];
   validateFiles(files);
   validateDependencies(input.dependencies ?? [], files);
-  const modelHash = sha256(simulationBytes);
-  const capabilities = [...new Set([
+  const modelHash = simulationBytes ? sha256(simulationBytes) : undefined;
+  const capabilities = offline ? [] : [...new Set([
     ...(Object.keys(input.policy.parameters).length ? ["parameters"] : []),
     ...(Object.keys(input.policy.outputs).length ? ["telemetry", "state"] : []),
     ...(input.policy.capabilities.length ? ["simulation-control"] : []),
+    ...(input.extensions?.["lasecsimul.calculus-lab.v1"] ? ["lab-process"] : []),
   ])];
   const manifest = {
     format: "lazec-interactive-dashboard",
@@ -85,27 +95,28 @@ export async function exportDashboardPackage(input: DashboardPackageExportInput)
     entryPoint: "index.html",
     canvas: { width: startPage.width, height: startPage.height },
     runtime: { apiVersion: 1, minimumSlideFlowVersion: "0.1.0" },
-    mode: "lasecsimul-core",
+    mode: offline ? "offline-interactive" : "lasecsimul-core",
     capabilities,
     permissions: [],
     initialState: {},
     dependencies: input.dependencies ?? [],
-    simulation: {
+    ...(!offline ? { simulation: {
       provider: "lasecsimul-core",
       minimumProtocolVersion: 2,
       coreModelSchemaVersion: 1,
       modelPath: "simulation/model.lsproj",
-      modelSha256: modelHash,
+      modelSha256: modelHash!,
       coreModelPath: "simulation/core-model.json",
-      coreModelSha256: sha256(coreModelBytes),
+      coreModelSha256: sha256(coreModelBytes!),
       sessionPolicy: "isolated",
-    },
-    bindings: input.policy,
+    } } : {}),
+    bindings: offline ? { parameters: {}, outputs: {}, capabilities: [] } : input.policy,
+    ...(input.extensions ? { extensions: input.extensions } : {}),
     files: files.map((file) => ({ path: file.path, mediaType: file.mediaType, sha256: sha256(file.bytes), size: file.bytes.length })),
     source: {
       documentId: document.id,
       documentSchemaVersion: document.schemaVersion,
-      exportProfile: "core-visual-v1",
+      exportProfile: offline ? "calculus-lab-static-v1" : "core-visual-v1",
     },
   };
   const manifestBytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, "utf8");
@@ -136,6 +147,14 @@ function validateCoreModel(model: DashboardCoreModel, policy: DashboardProviderP
     throw new Error("Dashboard export requires a bounded, resolved Core model.");
   }
   const ids = new Set<string>();
+  const subcircuitIds = new Set<string>();
+  for (const definition of model.subcircuits ?? []) {
+    const typeId = definition.typeId;
+    if (typeof typeId !== "string" || !typeId || subcircuitIds.has(typeId) || !Array.isArray(definition.components)) {
+      throw new Error("Core model contains an invalid or duplicate embedded subcircuit definition.");
+    }
+    subcircuitIds.add(typeId);
+  }
   const pinsByComponent = new Map<string, Set<string>>();
   for (const component of model.components) {
     if (!component.id || ids.has(component.id) || !component.typeId || !Array.isArray(component.pins) ||
@@ -151,6 +170,11 @@ function validateCoreModel(model: DashboardCoreModel, policy: DashboardProviderP
       pins.add(pin.id);
     }
     pinsByComponent.set(component.id, pins);
+  }
+  for (const component of model.components) {
+    if (component.typeId.startsWith("subsystem.") && !subcircuitIds.has(component.typeId)) {
+      throw new Error(`Core model is missing the embedded subcircuit definition: ${component.typeId}`);
+    }
   }
   for (const wire of model.wires) {
     if (!ids.has(wire.from.componentId) || !ids.has(wire.to.componentId) ||

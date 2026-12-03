@@ -566,6 +566,10 @@
   "scripts": {
     "compile": "node scripts/compile.js",
     "test:dashboard:fixture": "npm run compile && node scripts/export-dashboard-integration-fixture.cjs",
+    "test:dashboard:lab-fixture": "npm run compile && node scripts/export-calculus-lab-static-fixture.cjs",
+    "test:dashboard:lab": "npm run compile && tsc -p ./tsconfig.test.json && node out-test/src/dashboard/CalculusLabDashboardRuntime.test.js && node out-test/src/dashboard/DashboardPackageExporter.test.js",
+    "test:dashboard:lab:browser": "npm run compile && node scripts/export-calculus-lab-static-fixture.cjs && node test/e2e/run-calculus-lab-static-package.cjs",
+    "test:dashboard:lab:process-core": "npm run compile && node scripts/export-calculus-lab-process-fixture.cjs && node scripts/test-calculus-lab-process-core.cjs",
     "docs:build": "npm run compile && node scripts/build-help-center.cjs",
     "docs:generate": "node scripts/build-help-center.cjs",
     "docs:check": "npm run docs:build && tsc -p ./tsconfig.test.json && node out-test/src/ui/webview/helpCenter.test.js && node scripts/test-help-center.cjs && node scripts/check-help-center.cjs",

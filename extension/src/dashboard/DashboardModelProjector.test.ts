@@ -62,5 +62,22 @@ const { test, finish } = createTestRunner("Dashboard .lsproj model projection");
     assert(wireFailed, "unknown topology pins must stop projection");
   });
 
+  await test("embeds subsystem definitions in dependency-first Core order", () => {
+    const project = createEmptyProject();
+    project.components = [{ id: "plant", typeId: "subsystem.plant", properties: {} }];
+    project.subsystems = [
+      { typeId: "subsystem.plant", name: "Planta", components: [{ id: "inner", typeId: "subsystem.inner", properties: {} }] },
+      { typeId: "subsystem.inner", name: "Interno", components: [] },
+    ];
+    const model = projectDashboardModel(project, (component) => ({
+      id: component.id, typeId: component.typeId, properties: component.properties,
+      pins: [{ id: "out", x: 0, y: 0 }],
+    }));
+    const subcircuits = model.subcircuits ?? [];
+    assert(subcircuits.length === 2, "all embedded subsystem definitions must be included");
+    assert(subcircuits[0]?.typeId === "subsystem.inner" && subcircuits[1]?.typeId === "subsystem.plant",
+      "nested definitions must be registered before their parents");
+  });
+
   process.exitCode = finish().failed ? 1 : 0;
 })();
