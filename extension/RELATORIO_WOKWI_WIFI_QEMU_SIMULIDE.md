@@ -749,6 +749,10 @@ Esse MVP já permite que aplicações HTTP/MQTT/TLS funcionem pela pilha origina
 
 Resultados desta etapa: a documentação e o código público confirmaram os fluxos; `go test` não foi executado porque Go não está instalado; o modelo QEMU não foi iniciado porque não há binário construído. Esses dois itens devem constar como pendências de reprodução, não como falhas do software externo.
 
+### Rechecagem local das pendências de reprodução (2026-12-03)
+
+No ambiente Windows usado nesta rodada, `Get-Command go,qemu-system-xtensa,qemu-system-xtensa.exe` não encontrou executáveis. A busca local também não encontrou um binário QEMU ESP32 construído; os resultados com `esp32` são projetos e artefatos de build do Core, não o emulador. Portanto, `go test` do gateway e a execução do modelo continuam bloqueados por ferramentas ausentes. Nenhuma conclusão sobre funcionamento do gateway/QEMU foi inferida a partir da leitura estática. Repetir a validação depois de instalar Go e produzir o binário QEMU correspondente.
+
 ## 20. Licenças e implementação clean-room
 
 - QEMU local: GPL-2.0 (o upstream é GPL-2.0-or-later por arquivo/subsistema; verificar cabeçalhos de cada arquivo alterado).
