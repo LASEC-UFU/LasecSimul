@@ -747,11 +747,14 @@ Esse MVP já permite que aplicações HTTP/MQTT/TLS funcionem pela pilha origina
 - boot de Arduino core e ESP-IDF em versões suportadas;
 - múltiplas instâncias com MAC/IP únicos.
 
-Resultados desta etapa: a documentação e o código público confirmaram os fluxos; `go test` não foi executado porque Go não está instalado; o modelo QEMU não foi iniciado porque não há binário construído. Esses dois itens devem constar como pendências de reprodução, não como falhas do software externo.
+Resultado histórico da etapa: a documentação e o código público confirmaram os fluxos; `go test ./...` do gateway não foi executado porque Go não estava instalado. A afirmação de que o modelo QEMU não foi iniciado foi corrigida pela rechecagem abaixo: o runtime QEMU ESP32 está presente e executável.
 
 ### Rechecagem local das pendências de reprodução (2026-12-03)
 
-No ambiente Windows usado nesta rodada, `Get-Command go,qemu-system-xtensa,qemu-system-xtensa.exe` não encontrou executáveis. A busca local também não encontrou um binário QEMU ESP32 construído; os resultados com `esp32` são projetos e artefatos de build do Core, não o emulador. Portanto, `go test` do gateway e a execução do modelo continuam bloqueados por ferramentas ausentes. Nenhuma conclusão sobre funcionamento do gateway/QEMU foi inferida a partir da leitura estática. Repetir a validação depois de instalar Go e produzir o binário QEMU correspondente.
+- O SDK Go não estava instalado no PATH; para não alterar o sistema, Go 1.27.4 foi baixado para `%TEMP%` pelo arquivo oficial, SHA-256 conferido com `go.dev/dl`, e usado junto a um clone temporário do upstream `wokwi/wokwigw` (commit `21453cb38a7d35bc70beb4c9f6221d3a7903c151`). `go test ./...` passou nos dois pacotes (`cmd/wokwigw` e `pkg/loopback`). O checkout e cache de módulos ficaram em `%TEMP%`; nada foi adicionado ao repositório do LasecSimul. `idf.py` continua indisponível, então o exemplo guest segue sem validação DHCP/DNS/HTTP com firmware ESP-IDF.
+- O QEMU, ao contrário do registro de busca anterior, está em `C:\Users\josuemorais\.vscode\extensions\josuemoraisgh.lasecsimul-0.0.116\bundled\devices\qemu-esp32\bin\qemu-system-xtensa.exe`. Seu SHA-256 é `8C8502DBB27E13664CCD127DE9DBAD2F59313DE7EA312999656811EE760ECFD3`, igual ao binário versionado em `devices/qemu-esp32/bin`; `--version` reporta 8.1.3 e `-machine help` lista `esp32` e `esp32-simul`.
+- Os testes `esp32_adapter` e `mcu_controller_real_qemu` passaram (2/2) depois de materializar o sparse checkout `mcu-adapters`, compilar o adapter Release e adicionar ao PATH do processo as DLLs/runtime closure do QEMU instalado. Sem essa pasta no PATH, o teste real falha com `0xc0000135`: o binário fonte tem a mesma hash, mas o Core CTest não encontra a closure de DLLs. O empacotador da extensão inclui e verifica essa closure; o teste foi repetido com o ambiente do runtime instalado e confirmou que o processo QEMU inicia, mantém a sessão ativa e termina após stop.
+- A rodada QEMU comprova inicialização e ciclo de vida do processo, não firmware ESP-IDF executando DHCP/DNS/HTTP nem conectividade em TAP/LAN física. Esses itens continuam dependentes de ESP-IDF, firmware e ambiente de rede real.
 
 ## 20. Licenças e implementação clean-room
 
