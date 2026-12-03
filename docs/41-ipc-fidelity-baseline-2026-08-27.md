@@ -181,7 +181,29 @@ As decisões de trace obedecem aos perfis Desktop e SharedHost: não há thread 
 protocolo ou fonte; Core e QEMU mantêm buffers/arquivos separados; raw trace não passa pelas filas
 de telemetria; Scheduler continua autoridade exclusiva do tempo virtual. Em `OFF` o recorder não
 aloca buffer, não abre arquivo e não cria sincronização. Em `COUNTERS` são usados apenas contadores.
-Em `DETAILED` a alocação é lazy e bounded. O registro atual tem 104 bytes; 1.000.000 registros
-representam aproximadamente 104 MB por processo antes do header, portanto essa capacidade é
-experimental e não default de SharedHost. A capacidade deverá ser configurável antes de testes de
-1/4/8/20 sessões.
+Em `DETAILED` a alocação é lazy e bounded. O registro atual tem 120 bytes; 1.000.000 registros
+representam aproximadamente 120 MB por processo antes do header. A capacidade é experimental e
+não default de SharedHost; pode ser reduzida com `LASECSIMUL_CAUSAL_TRACE_CAPACITY` (limite
+superior fixo de 1.000.000 registros). Em `COUNTERS`, só se contam `I2cEnter` e `I2cHandled`, sem
+alocar registros detalhados nem escrever arquivo.
+
+Atualização da implementação (2026-12-03): o modo `COUNTERS` foi corrigido para manter apenas
+contadores bounded; antes ele ainda alocava e gravava o buffer detalhado. A comparação
+OFF/COUNTERS/DETAILED acima é histórica e deve ser repetida antes de servir como medida do observer
+effect desta implementação. O validador causal agora rejeita também inversões QPC entre processos.
+
+## Smoke de proveniência do benchmark ESP32 — 2026-12-03
+
+`scripts/benchmark-real-esp32.mjs` executou por 5 s com o fixture `blinkLed.lsproj`, Core Release,
+QEMU 0.0.116 e firmware `merged.bin`. O processo terminou com código 0 e produziu
+`core/build/Release/provenance-smoke.json` (artefato local ignorado pelo Git). O JSON contém os
+hashes SHA-256 do projeto (`a47f9e11…16ce7ac9`), firmware (`ce964a09…e0baac1b9`), Core
+(`117a5ea4…8aedd9`) e QEMU (`8c8502db…ecfd3`), além dos IDs reais de sessão/runtime/launch,
+IPC 2, device ABI 4.3, MCU ABI 3.6, QEMU arena v5, MSVC 14.43.34808, host e comando.
+
+Este ensaio verifica o registro da proveniência, não fecha os gates de performance ou fidelidade:
+foi uma única amostra de 5 s, sem modo COUNTERS/DETAILED e sem comparação de carga guest fixa. O
+fixture não tem LasecPlot, então `uart.exactMatch` foi `false` (304 bytes no monitor direto e zero
+bytes no plot); não foi configurada uma linha UART esperada. O runner ainda precisa de matriz
+alternada OFF/COUNTERS/DETAILED, prova de trabalho guest idêntico, e validação dos critérios UART
+quando o fixture de referência correspondente estiver disponível.

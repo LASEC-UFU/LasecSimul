@@ -532,14 +532,30 @@ export class CoreClient {
   }
 
   async loadMcuFirmware(instanceId: string, firmwarePath: string, qemuBinaryOverride?: string,
-    debug?: { gdbPort: number; startPaused?: boolean }): Promise<{ gdbPort: number; debug: boolean }> {
+    debug?: { gdbPort: number; startPaused?: boolean }): Promise<{
+      gdbPort: number;
+      debug: boolean;
+      runtimeIdentity: {
+        sessionExecutionId: string;
+        runtimeInstanceId: string;
+        launchGeneration: string;
+      };
+    }> {
     // Launching QEMU waits up to 30 s for its handshake in the Core (slow or
     // busy PCs); the default 5 s IPC timeout gave up before the Core did.
     return await this.request("loadMcuFirmware", {
       instanceId, firmwarePath, qemuBinaryOverride,
       gdbPort: debug?.gdbPort,
       startPaused: debug?.startPaused ?? false,
-    }, LOAD_MCU_FIRMWARE_TIMEOUT_MS) as { gdbPort: number; debug: boolean };
+    }, LOAD_MCU_FIRMWARE_TIMEOUT_MS) as {
+      gdbPort: number;
+      debug: boolean;
+      runtimeIdentity: {
+        sessionExecutionId: string;
+        runtimeInstanceId: string;
+        launchGeneration: string;
+      };
+    };
   }
 
   async getMcuLogs(instanceId: string): Promise<string> {

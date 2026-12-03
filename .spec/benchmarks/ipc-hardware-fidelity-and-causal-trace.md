@@ -123,6 +123,16 @@ UNKNOWN
 
 `OFF`, `COUNTERS` e `DETAILED` são repetidos em ordem alternada. DETAILED pode ter overhead mensurável e ainda servir à causalidade, mas benchmark final de performance usa OFF/COUNTERS conforme custo medido.
 
+Implementação atual do Core: `OFF` não aloca records nem abre arquivo; `COUNTERS` mantém somente
+contagens bounded de `I2cEnter`/`I2cHandled`, sem records detalhados ou arquivo; `DETAILED` usa
+buffer binário pré-alocado por processo, bounded a 1.000.000 records. A capacidade detalhada pode
+ser reduzida por `LASECSIMUL_CAUSAL_TRACE_CAPACITY`; valores fora do intervalo usam o default.
+O teste `causal_trace_off|counters|detailed` cobre esses contratos. O validador
+`scripts/validate-causal-trace.mjs` rejeita drops, fases faltantes/duplicadas e inversões QPC entre
+processos. A matriz `OFF/COUNTERS/DETAILED` de `docs/41-ipc-fidelity-baseline-2026-08-27.md` é
+histórica e precisa ser repetida após a correção do caminho COUNTERS antes de quantificar o observer
+effect atual.
+
 Reporte record size, capacidade, bytes alocados/commitados e high-watermark. Capacidade experimental grande não vira default SharedHost automaticamente.
 
 ## SharedHost density

@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,6 +27,103 @@ const gdbPort = Number(process.env.LASECSIMUL_BENCHMARK_GDB_PORT ?? 0);
 const qemuPath = process.env.LASECSIMUL_BENCHMARK_QEMU_PATH ??
   path.join(runtimeRepo, "devices", "qemu-esp32", "bin", "qemu-system-xtensa.exe");
 const subcircuitPath = path.join(runtimeRepo, "subcircuits", "esp32_devkitc_v4.lssubcircuit");
+
+async function sha256File(filePath) {
+  const hash = createHash("sha256");
+  for await (const chunk of fs.createReadStream(filePath)) hash.update(chunk);
+  return hash.digest("hex");
+}
+
+function readCmakeProvenance() {
+  const cachePath = path.resolve(path.dirname(corePath), "..", "CMakeCache.txt");
+  if (!fs.existsSync(cachePath)) return { cachePath, available: false };
+  const cache = fs.readFileSync(cachePath, "utf8");
+  const value = (key) => cache.match(new RegExp(`^${key}:[^=]+=([^\\r\\n]*)`, "m"))?.[1] ?? null;
+  const generatorInstance = value("CMAKE_GENERATOR_INSTANCE");
+  const vcVersionFile = generatorInstance
+    ? path.join(generatorInstance, "VC", "Auxiliary", "Build", "Microsoft.VCToolsVersion.default.txt")
+    : null;
+  const vcToolsVersion = process.env.VCToolsVersion ??
+    (vcVersionFile && fs.existsSync(vcVersionFile) ? fs.readFileSync(vcVersionFile, "utf8").trim() : null);
+  const discoveredCompiler = generatorInstance && vcToolsVersion
+    ? path.join(generatorInstance, "VC", "Tools", "MSVC", vcToolsVersion, "bin", "Hostx64", "x64", "cl.exe")
+    : null;
+  return {
+    cachePath: path.resolve(cachePath),
+    available: true,
+    generator: value("CMAKE_GENERATOR"),
+    generatorInstance,
+    generatorPlatform: value("CMAKE_GENERATOR_PLATFORM"),
+    generatorToolset: value("CMAKE_GENERATOR_TOOLSET"),
+    cxxCompiler: value("CMAKE_CXX_COMPILER") ??
+      (discoveredCompiler && fs.existsSync(discoveredCompiler) ? discoveredCompiler : null),
+    buildProgram: value("CMAKE_MAKE_PROGRAM"),
+    buildConfiguration: path.basename(path.dirname(corePath)),
+    availableConfigurations: value("CMAKE_CONFIGURATION_TYPES"),
+    vcToolsVersion,
+    visualStudioVersion: process.env.VisualStudioVersion ?? null,
+    windowsSdkVersion: process.env.WindowsSDKVersion ?? null,
+  };
+}
+
+function readDefine(filePath, name) {
+  const text = fs.readFileSync(filePath, "utf8");
+  const match = text.match(new RegExp(`^\\s*#define\\s+${name}\\s+(\\d+)`, "m"));
+  return match ? Number(match[1]) : null;
+}
+
+function readProtocolVersion() {
+  const text = fs.readFileSync(path.join(repo, "extension", "src", "ipc", "protocol.ts"), "utf8");
+  const match = text.match(/^export const PROTOCOL_VERSION = (\d+);/m);
+  return match ? Number(match[1]) : null;
+}
+
+async function collectProvenance(qemuLogs, runtimeIdentity) {
+  const inputs = {
+    project: projectPath,
+    firmware: firmwarePath,
+    core: corePath,
+    qemu: qemuPath,
+    subcircuit: subcircuitPath,
+    deviceLibrary: path.join(runtimeRepo, "devices", "library.json"),
+    mcuAdapterLibrary: path.join(runtimeRepo, "mcu-adapters", "library.json"),
+  };
+  const files = {};
+  for (const [name, filePath] of Object.entries(inputs)) {
+    files[name] = { path: path.resolve(filePath), sha256: await sha256File(filePath) };
+  }
+  return {
+    capturedAt: new Date().toISOString(),
+    command: process.argv,
+    node: process.version,
+    runtimeIdentity,
+    host: {
+      platform: process.platform,
+      architecture: process.arch,
+      release: os.release(),
+      cpuModel: os.cpus()[0]?.model ?? null,
+      logicalCpus: os.cpus().length,
+      totalMemoryBytes: os.totalmem(),
+    },
+    toolchain: readCmakeProvenance(),
+    protocol: {
+      ipc: readProtocolVersion(),
+      deviceAbi: {
+        major: readDefine(path.join(repo, "core", "include", "lasecsimul", "device_abi.h"), "LSDN_ABI_VERSION_MAJOR"),
+        minor: readDefine(path.join(repo, "core", "include", "lasecsimul", "device_abi.h"), "LSDN_ABI_VERSION_MINOR"),
+      },
+      mcuAbi: {
+        major: readDefine(path.join(repo, "core", "include", "lasecsimul", "mcu_abi.h"), "LSDN_MCU_ABI_VERSION_MAJOR"),
+        minor: readDefine(path.join(repo, "core", "include", "lasecsimul", "mcu_abi.h"), "LSDN_MCU_ABI_VERSION_MINOR"),
+      },
+      qemuArenaBuildOverride: process.env.LASECSIMUL_QEMU_ARENA_VERSION ?? null,
+      qemuArenaNegotiated: qemuLogs.match(/arena=v(\d+) negotiated/)?.[1] ?? null,
+      causalTrace: process.env.LASECSIMUL_CAUSAL_TRACE ?? "off",
+      causalTraceFormat: { core: "LSCTRCE1/v2", qemu: "LSCTRCE2" },
+    },
+    files,
+  };
+}
 
 for (const required of [projectPath, firmwarePath, corePath, qemuPath, subcircuitPath]) {
   if (!fs.existsSync(required)) throw new Error(`Arquivo obrigatório não encontrado: ${required}`);
@@ -214,7 +312,7 @@ async function main() {
   // O Core exige uma execução ativa antes de aceitar o vínculo do runtime QEMU.
   // Inicie o lifecycle antes de carregar o firmware; isso não altera o protocolo.
   await client.run();
-  await client.loadMcuFirmware(
+  const runtimeIdentity = await client.loadMcuFirmware(
     mcuId,
     firmwarePath,
     qemuPath,
@@ -501,6 +599,7 @@ async function main() {
       (maximum, entry, index) => Math.max(maximum, entry.wallMs - uartTimeline[index].wallMs), 0),
   } : { chunks: 0 };
   const result = {
+    provenance: await collectProvenance(qemuLogs, runtimeIdentity.runtimeIdentity),
     fixture: {
       projectPath, firmwarePath, boardProjectId, mcuId, durationMs, realTimeRate,
       corePath, qemuPath, subcircuitPath, networkMode, effectiveTransport, effectiveTiming,

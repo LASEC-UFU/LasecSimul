@@ -2829,9 +2829,17 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
             const std::string arenaName = "lasecsimul-mcu-" + hostInstanceId + "-" +
                                           std::to_string(instanceId);
             if (debug.enabled() && debug.startPaused) session.scheduler().pause();
-            session.loadMcuFirmware(instanceId, firmwarePath, arenaName, qemuBinaryOverride, debug);
+            const auto identity = session.loadMcuFirmware(instanceId, firmwarePath, arenaName, qemuBinaryOverride, debug);
             resp.ok = true;
-            resp.payloadJson = nlohmann::json{{"gdbPort", debug.gdbPort}, {"debug", debug.enabled()}}.dump();
+            resp.payloadJson = nlohmann::json{
+                {"gdbPort", debug.gdbPort},
+                {"debug", debug.enabled()},
+                {"runtimeIdentity", {
+                    {"sessionExecutionId", std::to_string(identity.sessionExecutionId)},
+                    {"runtimeInstanceId", std::to_string(identity.runtimeInstanceId)},
+                    {"launchGeneration", std::to_string(identity.launchGeneration)},
+                }},
+            }.dump();
         } catch (const std::exception& e) {
             resp.ok = false;
             resp.error = std::string("loadMcuFirmware falhou: ") + e.what();

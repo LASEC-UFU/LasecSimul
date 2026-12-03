@@ -40,6 +40,17 @@ uint32_t threadId() noexcept {
     return static_cast<uint32_t>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
 #endif
 }
+
+uint64_t detailedCapacity() noexcept {
+    const char* value = std::getenv("LASECSIMUL_CAUSAL_TRACE_CAPACITY");
+    if (!value || !*value) return Recorder::kDetailedMaxCapacity;
+    char* end = nullptr;
+    const unsigned long long parsed = std::strtoull(value, &end, 10);
+    if (end == value || *end != '\0' || parsed == 0) return Recorder::kDetailedMaxCapacity;
+    return parsed > Recorder::kDetailedMaxCapacity
+        ? Recorder::kDetailedMaxCapacity
+        : static_cast<uint64_t>(parsed);
+}
 }
 
 Recorder& Recorder::instance() { static Recorder recorder; return recorder; }
@@ -53,9 +64,10 @@ Recorder::Recorder() {
     if (mode && std::strcmp(mode, "detailed") == 0) m_mode = Mode::Detailed;
     else if (mode && std::strcmp(mode, "counters") == 0) m_mode = Mode::Counters;
     if (m_mode == Mode::Off) return;
+    if (m_mode == Mode::Counters) return;
     m_qpcStart = qpcNow(&m_qpcFrequency);
     m_runId = m_qpcStart ^ (static_cast<uint64_t>(processId()) << 32);
-    m_capacity = 1'000'000;
+    m_capacity = detailedCapacity();
     m_records = new (std::nothrow) Record[m_capacity];
     if (!m_records) { m_capacity = 0; m_mode = Mode::Off; }
 }
@@ -67,6 +79,16 @@ void Recorder::record(EventType type, uint64_t transaction, uint64_t dependency,
                       uint32_t timer, uint32_t waitReason, uint64_t durationQpc) noexcept {
     if (m_mode == Mode::Off) return;
     if (m_mode == Mode::Counters && type != EventType::I2cEnter && type != EventType::I2cHandled) return;
+    const auto eventIndex = static_cast<size_t>(type);
+    if (m_mode == Mode::Counters) {
+        if (eventIndex < m_eventCounts.size())
+            m_eventCounts[eventIndex].fetch_add(1, std::memory_order_relaxed);
+        const uint64_t total = m_written.fetch_add(1, std::memory_order_relaxed) + 1;
+        uint64_t high = m_highWatermark.load(std::memory_order_relaxed);
+        while (total > high && !m_highWatermark.compare_exchange_weak(high, total,
+               std::memory_order_relaxed)) {}
+        return;
+    }
     const uint64_t index = m_writeIndex.fetch_add(1, std::memory_order_relaxed);
     if (index >= m_capacity) { m_dropped.fetch_add(1, std::memory_order_relaxed); return; }
     Record& r = m_records[index];
@@ -75,14 +97,22 @@ void Recorder::record(EventType type, uint64_t transaction, uint64_t dependency,
                identity.launchGeneration, transaction, index + 1, dependency, virtualNs, qpcNow(nullptr),
                processId(), threadId(), static_cast<uint16_t>(type), 0, fifo, irq, timer,
                waitReason, durationQpc, 1u, 0u, 0u};
+    if (eventIndex < m_eventCounts.size())
+        m_eventCounts[eventIndex].fetch_add(1, std::memory_order_relaxed);
     m_written.fetch_add(1, std::memory_order_relaxed);
     uint64_t high = m_highWatermark.load(std::memory_order_relaxed);
     while (index + 1 > high && !m_highWatermark.compare_exchange_weak(high, index + 1,
            std::memory_order_relaxed)) {}
 }
 
+uint64_t Recorder::eventCount(EventType type) const noexcept {
+    const auto eventIndex = static_cast<size_t>(type);
+    if (m_mode == Mode::Off || eventIndex >= m_eventCounts.size()) return 0;
+    return m_eventCounts[eventIndex].load(std::memory_order_relaxed);
+}
+
 void Recorder::flush() noexcept {
-    if (!m_records || m_written.load(std::memory_order_relaxed) == 0) return;
+    if (m_mode != Mode::Detailed || !m_records || m_written.load(std::memory_order_relaxed) == 0) return;
     const char* path = std::getenv("LASECSIMUL_CAUSAL_TRACE_PATH");
     if (!path || !*path) path = "lasecsimul-causal.trace";
     std::ofstream out(path, std::ios::binary | std::ios::trunc);

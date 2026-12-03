@@ -3674,9 +3674,9 @@ std::optional<double> SimulationSession::componentCurrent(uint32_t componentInde
     return *result;
 }
 
-void SimulationSession::loadMcuFirmware(uint32_t componentIndex, const std::filesystem::path& firmwarePath,
-                                         const std::string& arenaName, const std::string& qemuBinaryOverride,
-                                         McuDebugOptions debug) {
+RuntimeLaunchIdentity SimulationSession::loadMcuFirmware(uint32_t componentIndex, const std::filesystem::path& firmwarePath,
+                                                          const std::string& arenaName, const std::string& qemuBinaryOverride,
+                                                          McuDebugOptions debug) {
     IComponentModel* instance = m_componentInstances.at(componentIndex).get();
     if (!instance) throw std::runtime_error("loadMcuFirmware: componente removido");
     auto* mcu = dynamic_cast<mcu::McuComponent*>(instance);
@@ -3688,6 +3688,7 @@ void SimulationSession::loadMcuFirmware(uint32_t componentIndex, const std::file
         mcu->runtimeInstanceId(),
         mcu->reserveLaunchGeneration()};
     mcu->loadFirmware(firmwarePath, arenaName, qemuBinaryOverride, debug, identity);
+    return identity;
 }
 
 void SimulationSession::stopMcuFirmware(uint32_t componentIndex) {

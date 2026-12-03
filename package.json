@@ -21,6 +21,7 @@
     "test:extension": "npm --prefix extension test",
     "test:uart": "npm --prefix extension run compile && node scripts/test-uart-devices.js",
     "test:serial-port": "npm --prefix extension run compile && node scripts/test-serial-port.js",
+    "test:causal-trace": "node scripts/test-causal-trace-validator.mjs",
     "test:development-flow": "node scripts/test-development-flow.js",
     "test:strucpp-smoke": "node scripts/test-strucpp-smoke.js",
     "check:plc-toolchain": "node scripts/check-plc-toolchain.js",

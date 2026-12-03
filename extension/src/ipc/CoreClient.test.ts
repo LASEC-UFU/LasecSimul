@@ -207,7 +207,11 @@ const { test, finish } = createTestRunner("CoreClient — testes de IPC");
     const received: RequestEnvelope[] = [];
     const server = new MockCoreServer(name, PROTOCOL_VERSION, (msg) => {
       received.push(msg);
-      return { id: msg.id, ok: true, payload: msg.type === "loadMcuFirmware" ? { gdbPort: 3333, debug: true } : {} };
+      return { id: msg.id, ok: true, payload: msg.type === "loadMcuFirmware" ? {
+        gdbPort: 3333,
+        debug: true,
+        runtimeIdentity: { sessionExecutionId: "101", runtimeInstanceId: "202", launchGeneration: "3" },
+      } : {} };
     });
     await server.start();
     const client = new CoreClient(name, { requestTimeoutMs: 1_000 });
@@ -216,6 +220,9 @@ const { test, finish } = createTestRunner("CoreClient — testes de IPC");
     await client.resume();
     const load = received.find((message) => message.type === "loadMcuFirmware");
     assert(result.debug && result.gdbPort === 3333, "resposta deve preservar metadados GDB");
+    assert(result.runtimeIdentity.sessionExecutionId === "101" &&
+      result.runtimeIdentity.runtimeInstanceId === "202" && result.runtimeIdentity.launchGeneration === "3",
+    "resposta deve preservar a identidade completa do launch sem perda de precisão");
     assert((load?.payload as { gdbPort?: number }).gdbPort === 3333, "payload deve transportar a porta GDB");
     assert(received.some((message) => message.type === "resume"), "continue DAP deve usar resume");
     await client.stop();

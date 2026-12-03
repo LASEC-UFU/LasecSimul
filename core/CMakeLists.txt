@@ -780,6 +780,15 @@ if(NOT WIN32)
 endif()
 add_test(NAME session_execution_identity COMMAND session_execution_identity_test)
 
+add_executable(causal_trace_test
+    test/core/simulation/CausalTraceTest.cpp
+    src/trace/CausalTrace.cpp
+)
+target_include_directories(causal_trace_test PRIVATE include)
+add_test(NAME causal_trace_off COMMAND causal_trace_test off)
+add_test(NAME causal_trace_counters COMMAND causal_trace_test counters)
+add_test(NAME causal_trace_detailed COMMAND causal_trace_test detailed)
+
 add_executable(dense_hot_path_test
     test/core/simulation/DenseHotPathTest.cpp
     ${TEST_COMMON_SOURCES}
@@ -2661,7 +2670,7 @@ set(LASECSIMUL_HERMETIC_TESTS
     pause_expression logic_analyzer_vector resource_governor resource_worker_pool resource_queues shared_host_capacity simulation_plan signal_engine param_expr kernel_engine library_block_session library_continuous_discrete library_pid library_discontinuity_logic_lookup library_sources_math library_routing_attributes signal_dynamics signal_recorder instrument_history_filter signal_bridge signal_graph_wiring signal_graph_subcircuit_boundary process_subcircuit simulation_plan_session dense_hot_path voltage_divider circuit_group_reuse diode zener_led
     inert_components_fix probe_pause_on_change subcircuit simulide_sources_meters voltmeter
     component_removal netlist union_find scheduler sparse_set circuit_group circuit_gauge_equivalence logic_value
-    session_execution_identity vnext_b_arbiter vnext_b_wait_dispatcher drain_cutoff_gate dynamic_component_dispatch i2c_fast_path_dispatch mcu_pin_transition_observers hart_engine hart_ld301 hart_tt301 hart_physical_layer hart_wire_loop
+    session_execution_identity causal_trace_off causal_trace_counters causal_trace_detailed vnext_b_arbiter vnext_b_wait_dispatcher drain_cutoff_gate dynamic_component_dispatch i2c_fast_path_dispatch mcu_pin_transition_observers hart_engine hart_ld301 hart_tt301 hart_physical_layer hart_wire_loop
     ghdl_arena_bridge ghdl_process_manager fpga_port_mapper mna_solver sha256 passive_components
     transient_rc transient_rlc simulation_performance_smoke property_definition dynamic_pins
     logic_components plugin_loader third_party_mcu_abi_compatibility plugin_loader_real_dll plugin_checksum plugin_duplicate_device_id

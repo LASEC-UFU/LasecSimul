@@ -1,6 +1,8 @@
 #pragma once
 
+#include <array>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include "Types.hpp"
 
@@ -55,6 +57,8 @@ struct Record {
 
 class Recorder final {
 public:
+    static constexpr size_t kDetailedMaxCapacity = 1'000'000;
+
     static Recorder& instance();
     Mode mode() const noexcept { return m_mode; }
     uint64_t nextTransaction() noexcept { return m_transaction.fetch_add(1, std::memory_order_relaxed) + 1; }
@@ -66,6 +70,8 @@ public:
                 uint64_t virtualNs = 0, uint32_t fifo = 0, uint32_t irq = 0,
                 uint32_t timer = 0, uint32_t waitReason = 0,
                 uint64_t durationQpc = 0) noexcept;
+    uint64_t eventCount(EventType type) const noexcept;
+    void flush() noexcept;
     uint64_t written() const noexcept { return m_written.load(std::memory_order_relaxed); }
     uint64_t dropped() const noexcept { return m_dropped.load(std::memory_order_relaxed); }
     uint64_t highWatermark() const noexcept { return m_highWatermark.load(std::memory_order_relaxed); }
@@ -74,7 +80,6 @@ public:
 private:
     Recorder();
     ~Recorder();
-    void flush() noexcept;
     Mode m_mode{Mode::Off};
     uint64_t m_runId{0};
     uint64_t m_qpcFrequency{0};
@@ -86,6 +91,8 @@ private:
     std::atomic<uint64_t> m_dropped{0};
     std::atomic<uint64_t> m_highWatermark{0};
     std::atomic<uint64_t> m_transaction{0};
+    static constexpr std::size_t kEventCounterCount = 64;
+    std::array<std::atomic<uint64_t>, kEventCounterCount> m_eventCounts{};
 };
 
 } // namespace lasecsimul::trace

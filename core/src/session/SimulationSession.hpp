@@ -34,6 +34,7 @@
 #include "../plc/PlcNativeModule.hpp"
 #include "../plc/PlcRuntime.hpp"
 #include "lasecsimul/IComponentModel.hpp"
+#include "lasecsimul/Types.hpp"
 #include "PauseExpression.hpp"
 
 namespace lasecsimul::mcu {
@@ -439,9 +440,9 @@ public:
      * `IComponentModel::current()`. `std::nullopt` se o componente não implementa isso ou se já
      * foi removido. Nunca dispara solve novo, mesmo princípio de `nodeVoltageOfPin`. */
     std::optional<double> componentCurrent(uint32_t componentIndex) const;
-    void loadMcuFirmware(uint32_t componentIndex, const std::filesystem::path& firmwarePath,
-                         const std::string& arenaName, const std::string& qemuBinaryOverride,
-                         McuDebugOptions debug = {});
+    RuntimeLaunchIdentity loadMcuFirmware(uint32_t componentIndex, const std::filesystem::path& firmwarePath,
+                                          const std::string& arenaName, const std::string& qemuBinaryOverride,
+                                          McuDebugOptions debug = {});
     /** Atualiza sources/top/standard de uma instância `digital.generic_fpga` já criada, pra uso no
      * PRÓXIMO `runFpga`/`restartFpga` (verbo IPC `setFpgaConfig`) -- mesmo papel de
      * `loadMcuFirmware` pra MCU, mas sem (re)compilar/rodar imediatamente (isso é `runFpga`,
