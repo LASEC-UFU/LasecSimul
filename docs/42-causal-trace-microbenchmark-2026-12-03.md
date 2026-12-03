@@ -38,13 +38,15 @@ A tentativa anterior de iniciar o QEMU do repositorio falhou com `0xc0000135` qu
 
 ## Matriz I2C versionada apos a correcao COUNTERS
 
-Foi criado o fixture reproduzivel [`guest_causal_i2c`](../vnext_prototype/guest_causal_i2c/README.md), com ESP32 Arduino, transacoes para SSD1306 e verificacao de ACK por UART. A imagem PlatformIO executou corretamente sob `VNEXT_B`, rede isolada e `realTimeRate=0`. Cada uma das 30 execucoes (10 por modo) confirmou ACK sem erros, display habilitado, `i2cEnter=58` e `i2cHandled=58`; na janela medida houve 128 chamadas I2C tratadas. DETAILED gravou 256 records, sem drops e high-watermark 256. COUNTERS reportou zero records e zero drops, conforme o contrato corrigido.
+Foi criado o fixture reproduzivel [`guest_causal_i2c`](../vnext_prototype/guest_causal_i2c/README.md), com ESP32 Arduino, transacoes para SSD1306 e verificacao de ACK por UART. A imagem PlatformIO executou corretamente sob `VNEXT_B`, rede isolada e `realTimeRate=0`. Cada uma das 30 execucoes (10 por modo) confirmou ACK sem erros, display habilitado. Nas janelas COUNTERS e DETAILED, os snapshots registraram 128 I2cEnter e 128 I2cHandled; OFF manteve contadores zero por definicao. DETAILED gravou 256 records, sem drops e high-watermark 256. COUNTERS reportou zero records e zero drops, conforme o contrato corrigido.
 
 | Modo | n | Taxa MCU média (s virtuais/s host) | DP | CV | Host médio (ms) | CPU Core+QEMU média (s) | Pico WS somado médio (MB) | Pico private bytes somado médio (MB) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | OFF | 10 | 5,17855 | 0,06795 | 1,312% | 1931,3 | 4,792 | 91,9 | 1049,5 |
 | COUNTERS | 10 | 5,20191 | 0,05358 | 1,030% | 1922,6 | 4,691 | 96,2 | 1060,3 |
 | DETAILED | 10 | 5,19115 | 0,06032 | 1,162% | 1926,6 | 4,828 | 99,2 | 1183,9 |
+
+Validacao causal posterior dos arquivos trace locais: 256 records Core, zero records QEMU, 103 transacoes incompletas, 25 fases duplicadas, zero drops e causalValid=false. Os arquivos nao estao versionados e nao foi provado que pertencem a uma unica rodada; portanto, o resultado nao pode ser atribuido diretamente as dez execucoes DETAILED. Ele identifica a proxima tarefa: coletar e validar o par de traces Core/QEMU de cada rodada isoladamente.
 
 As execucoes foram alternadas em cinco blocos de seis (`OFF, COUNTERS, DETAILED, DETAILED, COUNTERS, OFF`), com alvo de 10 s virtuais, warmup de 2 s e amostragem de 10 ms. Nas diferenças pareadas por bloco, COUNTERS−OFF foi +0,451% (IC 95%: −0,03562 a +0,08233 s virtuais/s); DETAILED−OFF foi +0,243% (IC 95%: −0,08017 a +0,10536). Ambos os intervalos incluem zero: este ensaio não demonstra penalidade nem ganho de throughput. CPU e memória são médias amostradas por polling PowerShell a cada 250 ms, não medições de precisão de profiler. Aumento de private bytes em DETAILED (~123,6 MB sobre COUNTERS) é consistente com reserva do buffer de 120 MB mais overhead do allocator; o working set não captura páginas reservadas mas não residentes.
 
