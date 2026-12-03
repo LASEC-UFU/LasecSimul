@@ -231,8 +231,7 @@ fica para depois do MVP. Ver `docs/14-integracao-final.md` para os critérios de
   contra o binário/fonte real. Falta só compilar um firmware `.bin` de blink real (exige instalar
   ESP-IDF) para validar GPIO de ponta a ponta com firmware de verdade — o pipeline em si
   (`McuController`/`McuComponent`/`Esp32GpioModule`) já funciona (ver acima).
-- IOMUX/pin-matrix e módulos `Esp32TwiModule`/`Esp32SpiModule`/`Esp32UsartModule` do ESP32 (só GPIO
-  existe hoje) — ver `docs/17-pendencias-pos-sessao-qemu-abi.md` seção 3.1.
+- ~~IOMUX/pin-matrix e módulos I2C/SPI/USART do ESP32~~ — resolvidos e testados; veja `docs/17-pendencias-pos-sessao-qemu-abi.md` seção 7 para limites e evidências. A execução guest de firmware ESP-IDF continua pendente por falta da toolchain/artefato.
 - ~~Implementar diodo/transistor com Newton-Raphson real~~ — feito: `active.diode`/`active.zener`/
   `outputs.led` compartilham um modelo Shockley com amortecimento de Newton real
   (`core/src/components/active/Diode.hpp`, `hasConverged()` genuíno, não hardcoded); `active.bjt`/

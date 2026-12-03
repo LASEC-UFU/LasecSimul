@@ -192,13 +192,13 @@ ser neutros quanto a chip.
 Detalhe completo da sessão que fez essa substituição:
 `docs/17-pendencias-pos-sessao-qemu-abi.md`, seções 0.1/0.4/0.5.
 
-### Pendências reais que restam (não é mais sobre módulo de barramento)
+### Pendências reais que restam (reavaliadas em 2026-12-03)
 
-- ESP32: IOMUX/pin-matrix (tabela de 512 entradas) e módulos `Esp32TwiModule`/`Esp32SpiModule`/
-  `Esp32UsartModule` (só GPIO puro existe hoje) — ver `docs/17-pendencias-pos-sessao-qemu-abi.md`
-  seção 3.1.
-- `mcu_abi.h` (ABI de MCU plugin de terceiro) não tem equivalente a `QemuModule`/`createModules()` —
-  só adaptadores built-in conseguem declarar módulos concretos hoje (seção 3.4 do mesmo documento).
+- Firmware guest ESP-IDF: compilar e executar um `.bin` real para validar a cadeia completa do firmware; a toolchain não está instalada neste ambiente.
+- Integração de duas MCUs dentro da mesma `SimulationSession`: há teste de dois controladores/QEMUs reais em paralelo, mas falta cobrir duas instâncias pelo Core e pelo contrato IPC no mesmo projeto.
+- Extensão da ABI de MCU para terceiros: `mcu_abi.h` já expõe `create_modules()`; falta validar a compatibilidade de um adapter de terceiro separado deste repositório e sua política de versão/distribuição.
+
+IOMUX/pin-matrix, GPIO, I2C, SPI e USART do ESP32 não são mais pendências: implementação, limites e testes estão em `docs/17-pendencias-pos-sessao-qemu-abi.md` §7.
 
 ### Critério de aceite (revisado)
 
