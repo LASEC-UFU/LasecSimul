@@ -63,6 +63,7 @@ import { fileExists, normalizeAbsolutePath, readJsonFile } from "./pathUtils";
 import { currentLasecSimulLanguage } from "./currentLanguage";
 import { exportDashboardForSlideFlowCommand } from "./dashboard/dashboardExportCommand";
 import { DeviceReferenceWatchers, deviceReferenceKey } from "./devices/deviceReferenceWatchers";
+import { dispatchSubcircuitMessage, SubcircuitMessageHandlers } from "./project/subcircuitMessageRouter";
 import {
   parseSubcircuitManifest,
   resolveRegisteredItem,
@@ -1281,10 +1282,30 @@ function enqueueProjectSnapshotSync(previous: WebviewProjectState, next: Webview
   void projectSnapshotSyncQueue;
 }
 
+const subcircuitMessageHandlers: SubcircuitMessageHandlers = {
+  createFromSelection: (componentIds) => { void createSubcircuitFromSelectionHandler(componentIds); },
+  openForEditing: (sourceId, mode) => { void openSubcircuitForEditingCommand(sourceId, mode); },
+  openInstanceFaceplate: (componentId) => { void openInstanceFaceplate(componentId); },
+  openDefinitionFaceplate: (typeId) => { void openDefinitionFaceplate(typeId); },
+  insertInstance: (typeId) => { void insertSubsystemInstance(typeId); },
+  duplicateDefinition: (componentId) => { void duplicateSubsystemForInstance(componentId); },
+  renameDefinition: (typeId) => { void renameSubsystemDefinition(typeId); },
+  exportDefinition: (typeId) => { void exportSubsystemDefinition(typeId); },
+  embedExternalSystem: (componentId) => { void embedExternalSystemInstance(componentId); },
+  addExternalToPalette: (componentId) => {
+    const component = state.schematicState.components.find((item) => item.id === componentId);
+    const filePath = component ? externalSystemFileOf(component) : undefined;
+    if (filePath && fileExists(filePath)) void addExternalSystemFileToPalette(filePath);
+    else void vscode.window.showWarningMessage("Arquivo do sistema externo não encontrado.");
+  },
+  closeEditor: () => { void closeSubcircuitEditorCommand(); },
+};
+
 function handleWebviewMessage(message: WebviewToHostMessage): void {
   if (message.version !== 1) {
     return;
   }
+  if (dispatchSubcircuitMessage(message, subcircuitMessageHandlers)) return;
   switch (message.type) {
     case "requestOpenPythonBlockEditor":
       void vscode.commands.executeCommand("lasecsimul.python.openBlockEditor", message.componentId);
@@ -2043,46 +2064,6 @@ function handleWebviewMessage(message: WebviewToHostMessage): void {
       return;
     case "requestUpdateExposedComponentProperty":
       void updateExposedComponentPropertyCommand(message.outerComponentId, message.sourceId, message.innerComponentId, message.name, message.value, mcuCommandOptions());
-      return;
-    case "requestCreateSubcircuitFromSelection":
-      void createSubcircuitFromSelectionHandler(message.componentIds);
-      return;
-    case "requestOpenSubcircuit":
-      void openSubcircuitForEditingCommand(message.sourceId);
-      return;
-    case "requestOpenSubsystemPanel":
-      void openSubcircuitForEditingCommand(message.sourceId, "symbol");
-      return;
-    case "requestOpenInstanceFaceplate":
-      void openInstanceFaceplate(message.componentId);
-      return;
-    case "requestOpenDefinitionFaceplate":
-      void openDefinitionFaceplate(message.typeId);
-      return;
-    case "requestInsertSubsystemInstance":
-      void insertSubsystemInstance(message.typeId);
-      return;
-    case "requestDuplicateSubsystem":
-      void duplicateSubsystemForInstance(message.componentId);
-      return;
-    case "requestRenameSubsystem":
-      void renameSubsystemDefinition(message.typeId);
-      return;
-    case "requestExportSubsystem":
-      void exportSubsystemDefinition(message.typeId);
-      return;
-    case "requestEmbedExternalSystem":
-      void embedExternalSystemInstance(message.componentId);
-      return;
-    case "requestAddExternalToPalette": {
-      const component = state.schematicState.components.find((c) => c.id === message.componentId);
-      const filePath = component ? externalSystemFileOf(component) : undefined;
-      if (filePath && fileExists(filePath)) void addExternalSystemFileToPalette(filePath);
-      else void vscode.window.showWarningMessage("Arquivo do sistema externo não encontrado.");
-      return;
-    }
-    case "requestCloseSubcircuitEditor":
-      void closeSubcircuitEditorCommand();
       return;
     case "requestOpenVisualScreen":
       void openScreenForButton(message.componentId, message.mode);
