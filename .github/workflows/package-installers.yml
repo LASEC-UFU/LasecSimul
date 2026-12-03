@@ -35,7 +35,9 @@ jobs:
         include:
           - os: windows-latest
             target: win32-x64
-          - os: ubuntu-latest
+          # Pin a GHDL-supported image; ubuntu-latest moved to 26.04 before setup-ghdl v1
+          # added support, which made the optional Linux release job fail during tool setup.
+          - os: ubuntu-24.04
             target: linux-x64
 
     steps:
