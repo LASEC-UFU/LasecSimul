@@ -5,6 +5,7 @@
 // (inicializacao e endereco no inicio de cada quadro) e 504 bytes de dado com D/C alto. Imprime
 // "SPIFRAME n=... us=..." a cada quadro.
 static const int kSck = 18, kMosi = 23, kMiso = 19, kCe = 5, kDc = 16, kRst = 17;
+static uint8_t frame[504];
 
 static void command(uint8_t c) {
     digitalWrite(kDc, LOW);
@@ -24,6 +25,8 @@ void setup() {
     digitalWrite(kRst, HIGH);
     SPI.begin(kSck, kMiso, kMosi, -1);
     SPI.beginTransaction(SPISettings(4000000, MSBFIRST, SPI_MODE0));
+    for (int i = 0; i < sizeof(frame); ++i)
+        frame[i] = static_cast<uint8_t>((i * 7 + (i >> 3)) & 0xFF);
     command(0x21); // estendido
     command(0xB1); // Vop
     command(0x04); // temperatura
@@ -40,7 +43,7 @@ void loop() {
     command(0x40); // Y = 0
     digitalWrite(kDc, HIGH);
     digitalWrite(kCe, LOW);
-    for (int i = 0; i < 504; ++i) SPI.transfer(static_cast<uint8_t>((i * 7 + (i >> 3)) & 0xFF));
+    SPI.writeBytes(frame, sizeof(frame));
     digitalWrite(kCe, HIGH);
     Serial.printf("SPIFRAME n=%u us=%u\n", ++frames, static_cast<unsigned>(micros() - t0));
 }
