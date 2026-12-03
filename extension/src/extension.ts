@@ -62,6 +62,7 @@ import { subsystemInsertionCycleProblem } from "./catalog/subcircuitNavigation";
 import { fileExists, normalizeAbsolutePath, readJsonFile } from "./pathUtils";
 import { currentLasecSimulLanguage } from "./currentLanguage";
 import { exportDashboardForSlideFlowCommand } from "./dashboard/dashboardExportCommand";
+import { DeviceReferenceWatchers, deviceReferenceKey } from "./devices/deviceReferenceWatchers";
 import {
   parseSubcircuitManifest,
   resolveRegisteredItem,
@@ -175,8 +176,9 @@ import {
   writeAdhocDeviceLibrary,
 } from "./catalog/externalComponents";
 
-const deviceReferenceWatchers = new Map<string, vscode.FileSystemWatcher>();
-const deviceReferenceReloadTimers = new Map<string, NodeJS.Timeout>();
+const deviceReferenceWatchers = new DeviceReferenceWatchers((absolutePath) => {
+  void reloadChangedDeviceReferences(absolutePath);
+});
 
 function setSchematicOpenContext(isOpen: boolean): Thenable<void> {
   return vscode.commands.executeCommand("setContext", "lasecsimul.schematicOpen", isOpen);
@@ -979,11 +981,6 @@ async function resolveExternalDeviceReferences(projectDir: string): Promise<void
   if (resolved > 0) syncSchematicPanel();
 }
 
-function deviceReferenceKey(filePath: string): string {
-  const normalized = path.normalize(filePath);
-  return process.platform === "win32" ? normalized.toLowerCase() : normalized;
-}
-
 async function reloadChangedDeviceReferences(absolutePath: string): Promise<void> {
   const key = deviceReferenceKey(absolutePath);
   const referenced = state.schematicState.components.filter((component) =>
@@ -1012,45 +1009,16 @@ async function reloadChangedDeviceReferences(absolutePath: string): Promise<void
   if (loaded || failed) await rebuildCoreFromSchematicState();
 }
 
-function scheduleDeviceReferenceReload(absolutePath: string): void {
-  const key = deviceReferenceKey(absolutePath);
-  const previous = deviceReferenceReloadTimers.get(key);
-  if (previous) clearTimeout(previous);
-  deviceReferenceReloadTimers.set(key, setTimeout(() => {
-    deviceReferenceReloadTimers.delete(key);
-    void reloadChangedDeviceReferences(absolutePath);
-  }, 300));
-}
-
-/** Mantém um watcher por arquivo referenciado; salvar/renomear/apagar o .lsdevice atualiza a instância. */
+/** Keeps one watcher per referenced file and reloads the device when the file changes. */
 function reconcileDeviceReferenceWatchers(): void {
   if (!state.extensionContext) return;
-  const desired = new Map<string, string>();
-  for (const component of state.schematicState.components) {
-    if (!component.deviceRef?.path) continue;
-    const absolutePath = absoluteDeviceRefPath(component.deviceRef.path);
-    desired.set(deviceReferenceKey(absolutePath), absolutePath);
-  }
-  for (const [key, watcher] of deviceReferenceWatchers) {
-    if (desired.has(key)) continue;
-    watcher.dispose();
-    deviceReferenceWatchers.delete(key);
-  }
-  for (const [key, absolutePath] of desired) {
-    if (deviceReferenceWatchers.has(key) || !fileExists(path.dirname(absolutePath))) continue;
-    const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(path.dirname(absolutePath), path.basename(absolutePath)));
-    watcher.onDidChange(() => scheduleDeviceReferenceReload(absolutePath));
-    watcher.onDidCreate(() => scheduleDeviceReferenceReload(absolutePath));
-    watcher.onDidDelete(() => scheduleDeviceReferenceReload(absolutePath));
-    deviceReferenceWatchers.set(key, watcher);
-  }
+  deviceReferenceWatchers.reconcile(state.schematicState.components
+    .filter((component) => component.deviceRef?.path)
+    .map((component) => absoluteDeviceRefPath(component.deviceRef!.path)));
 }
 
 function disposeDeviceReferenceWatchers(): void {
-  for (const timer of deviceReferenceReloadTimers.values()) clearTimeout(timer);
-  deviceReferenceReloadTimers.clear();
-  for (const watcher of deviceReferenceWatchers.values()) watcher.dispose();
-  deviceReferenceWatchers.clear();
+  deviceReferenceWatchers.dispose();
 }
 
 /** Editor de propriedade `filePath` GENÉRICO (Estágio 1 da autoria de Package/ícone dentro de "Abrir
