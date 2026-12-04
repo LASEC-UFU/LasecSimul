@@ -28,13 +28,17 @@ static void onRequest() {
 
 void setup() {
     Serial.begin(115200);
+    Serial.println("I2CDBG setup-enter");
     pinMode(12, OUTPUT);
     digitalWrite(12, HIGH);
     pinMode(13, INPUT_PULLDOWN);
     delay(5);
     const bool master = digitalRead(13);
+    Serial.printf("I2CDBG role=%s\n", master ? "master" : "slave");
     if (master) {
+        Serial.println("I2CDBG master-wire-begin");
         Wire.begin(21, 22, 100000);
+        Serial.println("I2CDBG master-wire-ready");
         delay(200); // o escravo termina de subir
         for (int i = 0; i < 3; ++i) {
             char msg[4] = {'h', 'i', static_cast<char>('0' + i), 0};
@@ -52,7 +56,9 @@ void setup() {
     } else {
         Wire.onReceive(onReceive);
         Wire.onRequest(onRequest);
+        Serial.println("I2CDBG slave-wire-begin");
         Wire.begin(0x42, 21, 22, 100000);
+        Serial.println("I2CDBG slave-wire-ready");
         Wire.slaveWrite(reinterpret_cast<const uint8_t*>("ABCD"), 4);
         int printed = 0;
         const uint32_t until = millis() + 3000;

@@ -78,7 +78,9 @@ int main() {
         return 0;
     }
     setEnv("LASECSIMUL_NETWORK_MODE", "disabled");
-    setEnv("LASECSIMUL_MCU_TRANSPORT", "VNEXT_B");
+    const char* configuredTransport = std::getenv("LASECSIMUL_TEST_MCU_TRANSPORT");
+    setEnv("LASECSIMUL_MCU_TRANSPORT",
+           configuredTransport && *configuredTransport ? configuredTransport : "VNEXT_B");
 
     plugins::GlobalPluginCache cache;
     auto module = cache.loader().loadMcuPlugin(adapterPath);
@@ -135,7 +137,15 @@ int main() {
         return 1;
     }
     std::string textM, textS;
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(150); // dois MCUs: item 17
+    unsigned timeoutSeconds = 150;
+    if (const char* configuredTimeout = std::getenv("LASECSIMUL_TEST_I2C_SLAVE_TIMEOUT_SECONDS")) {
+        char* end = nullptr;
+        const unsigned long parsed = std::strtoul(configuredTimeout, &end, 10);
+        if (end && end != configuredTimeout && *end == '\0' && parsed >= 1 && parsed <= 600) {
+            timeoutSeconds = static_cast<unsigned>(parsed);
+        }
+    }
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(timeoutSeconds); // dois MCUs: item 17
     while (std::chrono::steady_clock::now() < deadline) {
         if (const auto snapshot = session.tryDrainUartRx(plotM)) textM += hexToText(snapshot->dataHex);
         if (const auto snapshot = session.tryDrainUartRx(plotS)) textS += hexToText(snapshot->dataHex);
