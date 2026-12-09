@@ -205,7 +205,7 @@ export class CoreClient {
    * que a resposta do Core é real. */
   async step(deltaNs?: number): Promise<void> { await this.request("step", deltaNs !== undefined ? { deltaNs } : {}); }
   /** Para a simulação sem encerrar a conexão IPC. */
-  async stopSimulation(): Promise<void> { await this.request("stop", {}); }
+  async stopSimulation(timeoutMs?: number): Promise<void> { await this.request("stop", {}, timeoutMs); }
   async setPythonExecutable(executable: string): Promise<void> {
     await this.request("setPythonExecutable", { executable });
   }

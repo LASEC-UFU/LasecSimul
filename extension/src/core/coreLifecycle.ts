@@ -1360,9 +1360,28 @@ export function stopSimulation(): void {
     stopOperationPending = false;
     return;
   }
+  // Rede de segurança: o "Parar" passa pela fila de mutações, e um Core preso (ou uma mutação
+  // anterior presa nele) deixava o botão sem efeito nenhum -- só restava reiniciar o computador.
+  // Sem confirmação do Core no prazo, o processo é encerrado à força (QEMU cai junto, Job Object).
+  let stopWatchdog: ReturnType<typeof setTimeout> | undefined = setTimeout(() => {
+    stopWatchdog = undefined;
+    forceKillUnresponsiveCore(`o Parar não foi confirmado em ${STOP_FORCE_KILL_AFTER_MS / 1000} s`);
+  }, STOP_FORCE_KILL_AFTER_MS);
+  const clearStopWatchdog = () => {
+    if (stopWatchdog) clearTimeout(stopWatchdog);
+    stopWatchdog = undefined;
+  };
   void enqueueCoreMutation(async () => {
     if (!state.coreClient) return;
-    await state.coreClient.stopSimulation();
+    try {
+      await state.coreClient.stopSimulation(STOP_REQUEST_TIMEOUT_MS);
+    } catch (err) {
+      clearStopWatchdog();
+      forceKillUnresponsiveCore(`o Core não respondeu ao Parar (${err instanceof Error ? err.message : String(err)})`);
+      return;
+    }
+    // Core confirmou: daqui em diante é só reconstrução, que pode demorar em projeto grande.
+    clearStopWatchdog();
     // O Core já encerrou QEMU/MCUs e zerou scheduler/eventos. Recriar as instâncias restaura também
     // o estado dos componentes built-in/ABI, sem reiniciar a execução nem recarregar firmware.
     await rebuildCoreFromSchematicStateNow({ alreadyStopped: true, resumeAfter: false });
@@ -1376,8 +1395,25 @@ export function stopSimulation(): void {
       reportCoreWarning("parar simulação", err);
     })
     .finally(() => {
+      clearStopWatchdog();
       stopOperationPending = false;
     });
+}
+
+/** Prazo do pedido "stop" ao Core. Normalmente ~1 s, incluindo encerrar o QEMU. */
+const STOP_REQUEST_TIMEOUT_MS = 10_000;
+/** Prazo total do "Parar", incluindo a espera na fila de mutações. */
+const STOP_FORCE_KILL_AFTER_MS = 20_000;
+
+/** Encerra à força um Core que não responde. O `onExit` (extension.ts) limpa o cliente e marca a
+ * simulação como parada; o próximo Run sobe um Core novo e reconstrói o circuito
+ * (`ensureCoreConnected`), o mesmo caminho de recuperação de um Core que caiu. */
+function forceKillUnresponsiveCore(reason: string): void {
+  const proc = state.coreProc;
+  if (!proc?.isRunning || !proc.forceKill()) return;
+  logSimulation("warning", `LasecSimul Core encerrado à força: ${reason}. O próximo Run inicia um Core novo.`, {
+    stage: "core-process",
+  });
 }
 
 export function shouldSyncComponentToCore(typeId: string): boolean {
