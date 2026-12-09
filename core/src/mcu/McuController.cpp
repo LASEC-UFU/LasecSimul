@@ -258,15 +258,20 @@ QemuLaunchSpec McuController::buildLaunchSpec(const std::filesystem::path& firmw
                                                RuntimeLaunchIdentity identity) const {
     QemuLaunchSpec spec = m_adapter.buildLaunchArgs(firmwarePath.string());
     spec.runtimeIdentity = identity;
-    // Test-only host sizing for multi-process scale campaigns. QEMU's tb-size unit is MiB;
-    // absent this opt-in the production launch is byte-for-byte unchanged.
+    // Buffer de código traduzido do TCG (tb-size, em MiB). Achado 2026-12-09 (servidor thin-client
+    // com 8-12 estações): o padrão do QEMU é 1 GiB, comprometido no Windows -- ~1,1 GB de memória
+    // privada por estação, para um firmware ESP32 que traduz poucos MB (mesmo com a pilha WiFi). Com
+    // 128 MiB a estação cai para ~250 MB sem mudar ritmo nem CPU (medido também com 64 e 256); se um
+    // firmware enorme encher o buffer, o QEMU só descarta e retraduz. LASECSIMUL_QEMU_TB_SIZE
+    // (16..1024) substitui o valor.
+    constexpr long kDefaultQemuTbSizeMiB = 128;
+    long tbSizeMiB = kDefaultQemuTbSizeMiB;
     if (const char* tbSize = std::getenv("LASECSIMUL_QEMU_TB_SIZE"); tbSize && *tbSize) {
         char* end = nullptr;
         const long mib = std::strtol(tbSize, &end, 10);
-        if (end && *end == '\0' && mib >= 16 && mib <= 1024) {
-            setAccelProperty(spec, "tb-size", std::to_string(mib));
-        }
+        if (end && *end == '\0' && mib >= 16 && mib <= 1024) tbSizeMiB = mib;
     }
+    setAccelProperty(spec, "tb-size", std::to_string(tbSizeMiB));
     const auto icountArgIt = std::find(spec.args.begin(), spec.args.end(), "-icount");
     if (icountArgIt != spec.args.end()) {
         // The shift value sits in the argument right after "-icount" (e.g.

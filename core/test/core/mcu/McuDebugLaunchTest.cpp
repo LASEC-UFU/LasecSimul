@@ -15,7 +15,7 @@ public:
     const char* chipId() const override { return "fake.cpu"; }
     QemuLaunchSpec buildLaunchArgs(std::string_view firmware) const override {
         // Mirrors the real Esp32Adapter: single-thread TCG plus instruction-counted time (the MTTCG
-        // mode was retired on 2026-10-30). McuController's LASECSIMUL_QEMU_TB_SIZE override and its
+        // mode was retired on 2026-10-30). McuController's tb-size default/LASECSIMUL_QEMU_TB_SIZE and its
         // execution= diagnostic then have something realistic to act on.
         return {"qemu-fake", {"qemu-fake", "-kernel", std::string(firmware), "-accel", "tcg,thread=single",
                               "-icount", "shift=4,align=off,sleep=off"}};
@@ -114,7 +114,8 @@ int main() {
     unsetenv("LASECSIMUL_QEMU_TB_SIZE");
 #endif
     const QemuLaunchSpec icount = controller.buildLaunchSpec("firmware.bin", "accel-icount");
-    assert(accelArgument(icount) == "tcg,thread=single");
+    // Padrão de produção: 128 MiB de código traduzido em vez de 1 GiB do QEMU (ver McuController).
+    assert(accelArgument(icount) == "tcg,thread=single,tb-size=128");
     assert(std::find(icount.args.begin(), icount.args.end(), "-icount") != icount.args.end());
     assert(icount.diagnostics.find("execution=deterministic-icount shift=4") != std::string::npos);
 #ifdef _WIN32
