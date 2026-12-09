@@ -4,11 +4,15 @@
 // diode_test.cpp: settleStep() chamado direto, sem framework de teste.
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <optional>
+#include <thread>
 #include "components/meters/Ampmeter.hpp"
 #include "components/meters/LogicAnalyzer.hpp"
 #include "components/meters/Oscope.hpp"
@@ -353,6 +357,44 @@ void testWaveGenSquareWaveOutputsExpectedVoltageAndCurrent() {
     checkCurrent(session, wave, -0.0025, 1e-4, "WaveGen: current() = -2.5mA no nivel alto");
 }
 
+/** Achado 2026-12-09: as amostras do WaveGen (100 por ciclo) e as bordas do Clock eram eventos rígidos
+ * do lockstep do ESP32, e cada uma parava o QEMU para uma ida e volta com o Core. Cinco geradores de
+ * 2..100 Hz deixavam a simulação a 0,2x do tempo real. Elas são suaves: entram no próximo evento (o
+ * horizonte de entrada, que faz uma leitura de GPIO_IN/ADC sincronizar) e ficam fora do próximo
+ * evento rígido. */
+void testSourceSamplesAreSoftLockstepEvents() {
+    simulation::Scheduler* schedulerPtr = nullptr;
+    simulation::Scheduler scheduler(2, [&schedulerPtr] {
+        schedulerPtr->dirtySet().clear();
+        return false;
+    });
+    schedulerPtr = &scheduler;
+    scheduler.setMaximumTimeStepNs(0);
+    scheduler.setRealTimeRate(0.0);
+    // Teto antes da primeira amostra: o Scheduler para nele e relata os dois horizontes.
+    scheduler.setExactAdvanceLimitCallback([] { return std::optional<uint64_t>(5'000); });
+    std::atomic<uint64_t> nextNs{0}, nextHardNs{0};
+    std::atomic<int> settled{0};
+    scheduler.setTimeSettledCallback([&](uint64_t, uint64_t next, uint64_t nextHard) {
+        nextNs.store(next);
+        nextHardNs.store(nextHard);
+        settled.fetch_add(1);
+    });
+    components::WaveGen wave(scheduler, std::array<Pin, 2>{Pin{"out"}, Pin{"gnd"}}, 1000.0); // 10 us/amostra
+    components::Clock clock(scheduler, Pin{"clk"}, 5.0, 1000.0, true);                         // 500 us/borda
+    wave.onAssignedIndex(0);
+    clock.onAssignedIndex(1);
+    scheduler.start();
+    std::this_thread::sleep_for(std::chrono::milliseconds(60));
+    scheduler.stop();
+    std::printf("[info] fontes: settled=%d next=%llu nextHard=%llu\n", settled.load(),
+                static_cast<unsigned long long>(nextNs.load()), static_cast<unsigned long long>(nextHardNs.load()));
+    check(settled.load() > 0, "WaveGen/Clock: Scheduler relata os horizontes no teto do lockstep");
+    check(nextNs.load() == 10'000, "WaveGen/Clock: a proxima amostra continua no horizonte de entrada");
+    check(nextHardNs.load() == std::numeric_limits<uint64_t>::max(),
+          "WaveGen/Clock: amostras e bordas de fonte nao limitam o horizonte rigido do lockstep");
+}
+
 uint64_t readU64(const std::vector<uint8_t>& bytes, size_t offset) {
     uint64_t value = 0;
     std::memcpy(&value, bytes.data() + offset, sizeof(value));
@@ -695,6 +737,7 @@ int main() {
     testAmpmeterMeasuresSeriesCurrentAndForwardsToOutputPin();
     testClockTogglesOverTime();
     testWaveGenSquareWaveOutputsExpectedVoltageAndCurrent();
+    testSourceSamplesAreSoftLockstepEvents();
     testOscopeRecordsTimestampedHistoryWithWraparound();
     testOscopeOnFloatingLoopInBothInputModes();
     testInstrumentChannelUsesNamedTunnelWithPhysicalWirePrecedence();

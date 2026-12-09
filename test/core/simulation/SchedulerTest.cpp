@@ -291,7 +291,8 @@ void testSoftEventsStayOutOfTheHardHorizon() {
 
 // Lockstep em tempo real: o QEMU acompanha a posição que o pacing quer agora, não a que o Core
 // alcançou. Sem pacing ela não existe; parado no teto do guest ela segue o relógio de parede, até o
-// atraso máximo recuperável -- e um atraso maior desliza a âncora em vez de virar corrida depois.
+// atraso máximo recuperável -- e um atraso maior é perdoado (âncora no instante atual) em vez de
+// virar corrida depois.
 void testRealTimeScheduleFollowsTheWallClockWithBoundedLag() {
     Scheduler* schedulerPtr = nullptr;
     Scheduler scheduler(2, [&schedulerPtr] {
@@ -325,7 +326,8 @@ void testRealTimeScheduleFollowsTheWallClockWithBoundedLag() {
     const std::optional<uint64_t> capped = scheduler.realTimeScheduleNs();
     assert(capped && *capped == 1'000'000 + 1'000'000'000);
 
-    // Guest liberado, circuito com um evento por ms: o Core recupera o atraso em passos de 1 ms.
+    // Guest liberado, circuito com um evento por ms. O atraso passou do limite: é perdoado no
+    // primeiro ciclo que avança e o Core segue no ritmo real dali, sem correr 1 s acelerado.
     std::function<void()> tick = [&] { scheduler.scheduleEvent(1'000'000, tick); };
     scheduler.scheduleEvent(1'000'000, tick);
     limitNs.store(5'000'000'000, std::memory_order_relaxed);
@@ -333,8 +335,64 @@ void testRealTimeScheduleFollowsTheWallClockWithBoundedLag() {
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     const uint64_t caughtUpNs = scheduler.nowNs();
     scheduler.stop();
-    // Recuperou o 1 s permitido e seguiu no ritmo real; sem o limite estaria em ~1,25 s.
-    assert(caughtUpNs > 1'001'000'000 && caughtUpNs < 1'180'000'000);
+    // ~50 ms no ritmo real; com a corrida de recuperação estaria em ~1,05 s.
+    assert(caughtUpNs > 1'000'000 + 20'000'000 && caughtUpNs < 1'000'000 + 300'000'000);
+}
+
+// Achado 2026-12-09 (8-12 estações num servidor thin-client): com o guest lento o tempo todo, o
+// atraso batia no limite e a âncora deslizava só o excedente a cada ciclo -- o cronograma passava a
+// andar no ritmo do próprio Core (schedule == now + 1 s). O controlador de tempo real do QEMU (patch
+// 0020) só estica as instruções enquanto o guest perde ritmo em relação ao cronograma (dv < ds); com
+// ds == dv ele voltava a 1x e a estação ficava presa a ~0,27x do tempo real. O cronograma tem de
+// continuar andando no relógio de parede mesmo depois de o atraso passar do limite.
+void testRealTimeScheduleKeepsWallClockPaceWhenTheGuestStaysSlow() {
+    Scheduler* schedulerPtr = nullptr;
+    Scheduler scheduler(2, [&schedulerPtr] {
+        schedulerPtr->dirtySet().clear();
+        return false;
+    });
+    schedulerPtr = &scheduler;
+    scheduler.setMaximumTimeStepNs(0);
+    scheduler.setRealTimeRate(1.0);
+    // Guest a 0,25x do tempo real, medido no relógio de parede (imune à granularidade do sleep).
+    const auto wallStart = std::chrono::steady_clock::now();
+    const auto guestNs = [wallStart] {
+        return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                                         std::chrono::steady_clock::now() - wallStart).count() / 4);
+    };
+    scheduler.setExactAdvanceLimitCallback([&guestNs] { return std::optional<uint64_t>(guestNs()); });
+    std::function<void()> tick = [&] { scheduler.scheduleEvent(1'000'000, tick); };
+    scheduler.scheduleEvent(1'000'000, tick);
+    std::atomic<bool> driving{true};
+    std::thread driver([&] {
+        while (driving.load()) {
+            scheduler.notifyAdvanceLimitChanged();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    });
+    scheduler.start();
+    // O atraso cresce 0,75 s por segundo e passa do limite (1 s) por volta de 1,33 s.
+    std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+    const auto w1 = std::chrono::steady_clock::now();
+    const std::optional<uint64_t> s1 = scheduler.realTimeScheduleNs();
+    const uint64_t n1 = scheduler.nowNs();
+    std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    const auto w2 = std::chrono::steady_clock::now();
+    const std::optional<uint64_t> s2 = scheduler.realTimeScheduleNs();
+    const uint64_t n2 = scheduler.nowNs();
+    driving.store(false);
+    driver.join();
+    scheduler.stop();
+    assert(s1 && s2 && *s2 > *s1 && n2 > n1);
+    const double wallNs = static_cast<double>(std::chrono::duration_cast<std::chrono::nanoseconds>(w2 - w1).count());
+    const double scheduleAdvance = static_cast<double>(*s2 - *s1) / wallNs;
+    const double coreAdvance = static_cast<double>(n2 - n1) / wallNs;
+    std::printf("[info] guest lento: cronograma %.2fx do relogio, Core %.2fx, atraso %.0f ms\n", scheduleAdvance,
+                coreAdvance, static_cast<double>(*s2 - n2) / 1e6);
+    // Preso no limite o cronograma andaria como o Core (~0,25x).
+    assert(scheduleAdvance > 0.7);
+    assert(coreAdvance < 0.5);
+    assert(*s2 - n2 <= 1'000'000'000ull);
 }
 
 // Achado 2026-09-29: as gerações observadas pela espera eram lidas DEPOIS de runUntil(). Uma posição
@@ -789,6 +847,7 @@ int main() {
     testExactAdvanceLimitHasNoLeadAndAdvancesWithoutEvents();
     testSoftEventsStayOutOfTheHardHorizon();
     testRealTimeScheduleFollowsTheWallClockWithBoundedLag();
+    testRealTimeScheduleKeepsWallClockPaceWhenTheGuestStaysSlow();
     testAdvanceLimitChangeDuringCycleIsNotLost();
     testLateEventEndsPacingSleepWithoutMovingTimeBack();
     testAdvanceLimitNulloptBehavesLikeNoHook();

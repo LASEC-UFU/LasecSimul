@@ -25,8 +25,11 @@ struct ScheduledEvent {
     uint32_t componentIndex;
     uint64_t sequence;
     std::function<void()> callback;
-    // Lockstep: evento que só mexe em saídas de um MCU (borda de SPI/LEDC/UART TX). Não limita o
-    // horizonte que o guest pode correr sem sincronizar (ver Scheduler::TimeSettledFn).
+    // Lockstep: evento que o guest só pode observar lendo (GPIO_IN, ADC, contadores do snapshot) --
+    // borda de SPI/LEDC/UART TX de um MCU, ou a amostra de uma fonte independente (WaveGen, Clock).
+    // Não limita o horizonte que o guest pode correr sem sincronizar enquanto nenhuma interrupção
+    // estiver armada; continua limitando o horizonte de entrada, então uma leitura a partir dele
+    // sincroniza e vê o valor exato (ver McuComponent::publishLockstepTime).
     bool soft = false;
 };
 
@@ -197,6 +200,8 @@ public:
     void scheduleAt(uint64_t timeNs, EventCallback callback, bool soft);
     void scheduleEvent(uint64_t delayNs, uint32_t componentIndex);
     void scheduleEvent(uint64_t delayNs, EventCallback callback);
+    /** `soft`: ver ScheduledEvent::soft. */
+    void scheduleEvent(uint64_t delayNs, EventCallback callback, bool soft);
 
     bool dirty(uint32_t componentIndex) const;
     size_t dirtyCount() const;
@@ -358,8 +363,10 @@ private:
     static constexpr uint64_t kMaxAdvanceLeadNs = 20'000'000; // 20ms
     /** Lockstep: maior atraso em relação ao tempo real que o pacing ainda recupera. Cobre o vaivém
      * normal de um sketch (um trecho pesado atrasa, o delay() seguinte recupera); um engasgo maior do
-     * host (outro processo pesado no mesmo servidor, troca de firmware) desliza a âncora em vez de
-     * fazer a simulação correr acelerada por segundos depois para alcançar o relógio. */
+     * host (outro processo pesado no mesmo servidor, troca de firmware) é perdoado inteiro -- a âncora
+     * volta ao instante atual -- em vez de fazer a simulação correr acelerada depois para alcançar o
+     * relógio. Nunca fica presa no limite: o cronograma do QEMU precisa seguir o relógio de parede
+     * (ver o achado de 2026-12-09 em Scheduler::start()). */
     static constexpr uint64_t kLockstepMaxPacingLagNs = 1'000'000'000; // 1s
 
     void pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, bool soft = false);

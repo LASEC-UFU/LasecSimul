@@ -335,11 +335,14 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
         ++t.syncs;
         t.observeToPublishNs += now - t.observedNs;
         if ((t.syncs & (t.syncs - 1)) == 0 || t.syncs % 65536 == 0)
-            std::fprintf(stderr, "[LOCKSTEP_CORE] syncs=%llu avg_wake_to_observe_ns=%llu avg_observe_to_publish_ns=%llu hook_calls=%llu\n",
+            std::fprintf(stderr, "[LOCKSTEP_CORE] syncs=%llu avg_wake_to_observe_ns=%llu avg_observe_to_publish_ns=%llu hook_calls=%llu "
+                                 "time_ms=%.1f schedule_ms=%.1f cpu_dilation=%.3f\n",
                          static_cast<unsigned long long>(t.syncs),
                          static_cast<unsigned long long>(t.wakeToObserveNs / t.syncs),
                          static_cast<unsigned long long>(t.observeToPublishNs / t.syncs),
-                         static_cast<unsigned long long>(t.cycles));
+                         static_cast<unsigned long long>(t.cycles), static_cast<double>(timeNs) / 1e6,
+                         scheduleNs ? static_cast<double>(*scheduleNs - std::min(*scheduleNs, originNs)) / 1e6 : -1.0,
+                         m_controller.vnextBAttachment().artifactCpuDilation());
     }
     m_lockstepPublishedSeq = syncSeq;
     m_lockstepPublishedTimeNs = timeNs;

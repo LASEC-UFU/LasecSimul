@@ -56,9 +56,13 @@ void Scheduler::scheduleEvent(uint64_t delayNs, uint32_t componentIndex) {
 }
 
 void Scheduler::scheduleEvent(uint64_t delayNs, EventCallback callback) {
+    scheduleEvent(delayNs, std::move(callback), false);
+}
+
+void Scheduler::scheduleEvent(uint64_t delayNs, EventCallback callback, bool soft) {
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        pushEventLocked(m_nowNs + delayNs, kNoComponent, std::move(callback));
+        pushEventLocked(m_nowNs + delayNs, kNoComponent, std::move(callback), soft);
     }
     signalWorkAvailable();
 }
@@ -626,13 +630,23 @@ void Scheduler::start() {
                 if (lockstepCycle) {
                     // Lockstep: o relógio do guest fica parado esperando o Core, nada dele corre à
                     // frente com o host (o motivo da âncora absoluta abaixo). Um atraso além do
-                    // recuperável desliza a âncora: a simulação segue no ritmo real a partir daqui.
+                    // recuperável é perdoado inteiro: a âncora volta ao instante atual e a simulação
+                    // segue no ritmo real a partir daqui.
+                    //
+                    // Achado 2026-12-09 (8-12 estações num servidor thin-client): deslizar a âncora só
+                    // o excedente prendia o atraso em exatamente kLockstepMaxPacingLagNs a cada ciclo,
+                    // e o cronograma publicado ao QEMU (realTimeScheduleNs) passava a andar no ritmo
+                    // do próprio Core, não no do relógio. O controlador de tempo real do QEMU (patch
+                    // 0020: só estica enquanto o guest perde ritmo, dv < ds) via ds == dv, voltava o
+                    // esticamento a 1x e a estação ficava presa a ~0,27x do tempo real para sempre --
+                    // bastava ela atrasar 1 s no boot simultâneo das estações. Zerado, o cronograma
+                    // volta a andar no relógio de parede e o QEMU enxerga a perda de ritmo de novo.
                     const auto maxLag = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
                         std::chrono::duration<long double, std::nano>(
                             static_cast<long double>(kLockstepMaxPacingLagNs) / realTimeRate));
                     if (actualElapsed > requiredElapsed + maxLag) {
-                        pacingWallOrigin = now - requiredElapsed - maxLag;
-                        actualElapsed = requiredElapsed + maxLag;
+                        pacingWallOrigin = now - requiredElapsed;
+                        actualElapsed = requiredElapsed;
                         publishPacingAnchor();
                     }
                 }
@@ -723,8 +737,8 @@ std::optional<uint64_t> Scheduler::realTimeScheduleNs() const {
     const long double elapsedNs = elapsed.count() <= 0 ? 0.0L
         : static_cast<long double>(std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count());
     const long double scheduleNs = static_cast<long double>(anchor.simNs) + elapsedNs * anchor.rate;
-    // A worker só desliza a âncora no próximo ciclo que avança; até lá o atraso visível fica no
-    // mesmo limite que ela vai aplicar (kLockstepMaxPacingLagNs).
+    // A worker só refaz a âncora no próximo ciclo que avança (zerando o atraso); até lá o atraso
+    // visível fica no limite (kLockstepMaxPacingLagNs).
     const uint64_t now = nowNs();
     const uint64_t ceilingNs = now > std::numeric_limits<uint64_t>::max() - kLockstepMaxPacingLagNs
         ? std::numeric_limits<uint64_t>::max() : now + kLockstepMaxPacingLagNs;
