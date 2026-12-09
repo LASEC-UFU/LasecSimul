@@ -6,6 +6,7 @@
 #include "../mcu/ConsumerTrace.hpp"
 #include "../resources/ResourceGovernor.hpp"
 #include "CircuitGroup.hpp"
+#include "RateLimitedLog.hpp"
 #include "ThreadPool.hpp"
 
 namespace lasecsimul::simulation {
@@ -56,9 +57,13 @@ public:
             for (size_t i = 0; i < indices.size(); ++i) {
                 nodeVoltages[indices[i]] = singular ? 0.0 : voltages[static_cast<Eigen::Index>(i)];
             }
-            if (singular) {
-                std::fprintf(stderr, "[MnaSolver] grupo com %zu no(s) deu sistema singular; tensao definida como 0V\n",
-                             indices.size());
+            // Um grupo singular continua singular em toda solução seguinte: sem o porteiro, isto
+            // imprimia uma linha por solve (ver RateLimitedLog).
+            uint64_t suppressed = 0;
+            if (singular && m_singularLog.shouldEmit(suppressed)) {
+                std::fprintf(stderr, "[MnaSolver] grupo com %zu no(s) deu sistema singular; tensao definida como 0V "
+                                     "(%llu ocorrencia(s) omitida(s) nos ultimos %.0f s)\n",
+                             indices.size(), static_cast<unsigned long long>(suppressed), m_singularLog.intervalSeconds());
             }
         };
         // Thread dispatch custa mais que uma substituicao LU pequena. Paraleliza somente quando
@@ -99,6 +104,7 @@ private:
     resources::ResourceGovernor m_governor;
     ThreadPool m_pool;
     std::vector<CircuitGroup*> m_dirtyGroups;
+    RateLimitedLog m_singularLog;
     static constexpr size_t m_parallelWorkThreshold = 250'000;
 };
 

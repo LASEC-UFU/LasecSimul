@@ -1125,6 +1125,12 @@ add_executable(circuit_gauge_equivalence_test
 target_include_directories(circuit_gauge_equivalence_test PRIVATE include src)
 target_link_libraries(circuit_gauge_equivalence_test PRIVATE Eigen3::Eigen)
 add_test(NAME circuit_gauge_equivalence COMMAND circuit_gauge_equivalence_test)
+add_executable(opamp_group_conditioning_test
+    test/core/simulation/OpAmpGroupConditioningTest.cpp
+)
+target_include_directories(opamp_group_conditioning_test PRIVATE include src)
+target_link_libraries(opamp_group_conditioning_test PRIVATE Eigen3::Eigen)
+add_test(NAME opamp_group_conditioning COMMAND opamp_group_conditioning_test)
 
 # Passo 1 do plano FPGA/VHDL (.claude/plans/golden-puzzling-quasar.md): LogicValue isolado.
 add_executable(logic_value_test
@@ -2669,7 +2675,7 @@ add_test(NAME plugin_watchdog COMMAND plugin_watchdog_test)
 set(LASECSIMUL_HERMETIC_TESTS
     pause_expression logic_analyzer_vector resource_governor resource_worker_pool resource_queues shared_host_capacity simulation_plan signal_engine param_expr kernel_engine library_block_session library_continuous_discrete library_pid library_discontinuity_logic_lookup library_sources_math library_routing_attributes signal_dynamics signal_recorder instrument_history_filter signal_bridge signal_graph_wiring signal_graph_subcircuit_boundary process_subcircuit simulation_plan_session dense_hot_path voltage_divider circuit_group_reuse diode zener_led
     inert_components_fix probe_pause_on_change subcircuit simulide_sources_meters voltmeter
-    component_removal netlist union_find scheduler sparse_set circuit_group circuit_gauge_equivalence logic_value
+    component_removal netlist union_find scheduler sparse_set circuit_group circuit_gauge_equivalence opamp_group_conditioning logic_value
     session_execution_identity causal_trace_off causal_trace_counters causal_trace_detailed vnext_b_arbiter vnext_b_wait_dispatcher drain_cutoff_gate dynamic_component_dispatch i2c_fast_path_dispatch mcu_pin_transition_observers hart_engine hart_ld301 hart_tt301 hart_physical_layer hart_wire_loop
     ghdl_arena_bridge ghdl_process_manager fpga_port_mapper mna_solver sha256 passive_components
     transient_rc transient_rlc simulation_performance_smoke property_definition dynamic_pins

@@ -223,10 +223,10 @@ private:
         // ordens de grandeza de spread sepultam as linhas fracas. Escalar cada linha/coluna i por
         // `1/sqrt(|A_ii|)` deixa a diagonal em ~1 e o spread relativo correto reaparece (resolve a
         // causa raiz pra qualquer combinação futura de magnitudes, não só este caso -- ver
-        // .spec/archive/legacy-v2/lasecsimul-native-devices.spec seção 8.1). Variáveis extras (corrente de ramo de
-        // fonte de tensão ideal) têm diagonal exatamente 0 por construção (MNA padrão) -- escala 1,
-        // sem tocar essas linhas, que já são bem-condicionadas sozinhas (±1 nos off-diagonais).
+        // .spec/archive/legacy-v2/lasecsimul-native-devices.spec seção 8.1). Variáveis extras (corrente
+        // de ramo) têm escala própria de linha e de coluna -- ver computeEquilibration().
         const Eigen::Index n = m_admittance.rows();
+        computeEquilibration();
         // A circuit whose only tie to ground is a 1 GOhm instrument input (oscilloscope G, probe,
         // frequency meter, logic analyzer) next to a 1e6 S ammeter has a ~1e15 condition number:
         // strictly it is grounded, numerically it is singular and the whole group used to read 0 V.
@@ -235,18 +235,13 @@ private:
         // Circuits that factor today never take the retry.
         int strictReferences = -1;
         for (const double floatingTolerance : {1e-12, kNearlyFloatingTolerance}) {
-            m_scale = Eigen::VectorXd::Ones(n);
-            for (Eigen::Index i = 0; i < n; ++i) {
-                const double diag = std::abs(m_admittance(i, i));
-                if (diag > 0.0) m_scale(i) = 1.0 / std::sqrt(diag);
-            }
-            // Reutiliza o buffer e escala in-place. A expressão S*A*S criava duas matrizes diagonais
+            // Reutiliza o buffer e escala in-place. A expressão Dr*A*Dc criava duas matrizes diagonais
             // temporárias e um resultado novo em toda refatoração.
             m_scaledAdmittance = m_admittance;
             for (Eigen::Index column = 0; column < n; ++column) {
-                const double columnScale = m_scale(column);
+                const double columnScale = m_columnScale(column);
                 for (Eigen::Index row = 0; row < n; ++row)
-                    m_scaledAdmittance(row, column) *= m_scale(row) * columnScale;
+                    m_scaledAdmittance(row, column) *= m_rowScale(row) * columnScale;
             }
 
             const int references = applyFloatingGauge(m_admittance, m_rhs, static_cast<Eigen::Index>(m_nodeIndices.size()),
@@ -300,6 +295,44 @@ private:
         }
     }
 
+    /** Fatores de equilibração do sistema resolvido: B = Dr·A·Dc, b' = Dr·b, x = Dc·y.
+     *
+     * Nós: Dr = Dc = 1/sqrt(|A_ii|), a equilibração simétrica de sempre (diagonal ~1).
+     *
+     * Variáveis extras (corrente de ramo): a diagonal da linha NÃO mede o tamanho da linha. Numa
+     * fonte controlada (amp-op) ela é a impedância série (-1e-7 Ω), e 1/sqrt(1e-7) ≈ 3162
+     * multiplicado pelo ganho (1e4) e pela escala do nó de entrada dava entradas ~3e9 na matriz
+     * equilibrada. Bastava um bloco legítimo mas fracamente aterrado no mesmo grupo (LED apagado
+     * atrás de um pino de MCU em alta impedância) para o rcond estimado cair abaixo de 1e-14 e o
+     * grupo inteiro -- amp-ops, geradores, MCU -- ser declarado singular e zerado em toda solução,
+     * apesar de a solução ser exata (resíduo ~1e-16). Por isso a coluna de cada variável extra é
+     * normalizada pela maior entrada nas linhas de nó já escaladas, e a linha pela maior entrada
+     * já escalada: as duas ficam com máximo 1 (um passo de Ruiz restrito às variáveis extras --
+     * no caso medido, cond 5e14 -> 4e5, igual a um Ruiz completo). Circuitos sem variável extra
+     * continuam com exatamente a mesma escala de antes. */
+    void computeEquilibration() {
+        const Eigen::Index n = m_admittance.rows();
+        const Eigen::Index nodeCount = static_cast<Eigen::Index>(m_nodeIndices.size());
+        m_rowScale = Eigen::VectorXd::Ones(n);
+        for (Eigen::Index i = 0; i < nodeCount; ++i) {
+            const double diag = std::abs(m_admittance(i, i));
+            if (diag > 0.0) m_rowScale(i) = 1.0 / std::sqrt(diag);
+        }
+        m_columnScale = m_rowScale;
+        for (Eigen::Index k = nodeCount; k < n; ++k) {
+            double columnMax = 0.0;
+            for (Eigen::Index row = 0; row < nodeCount; ++row)
+                columnMax = std::max(columnMax, std::abs(m_admittance(row, k)) * m_rowScale(row));
+            if (columnMax > 0.0 && std::isfinite(columnMax)) m_columnScale(k) = 1.0 / columnMax;
+        }
+        for (Eigen::Index k = nodeCount; k < n; ++k) {
+            double rowMax = 0.0;
+            for (Eigen::Index column = 0; column < n; ++column)
+                rowMax = std::max(rowMax, std::abs(m_admittance(k, column)) * m_columnScale(column));
+            if (rowMax > 0.0 && std::isfinite(rowMax)) m_rowScale(k) = 1.0 / rowMax;
+        }
+    }
+
     // A fatoração recém-feita vira a base das próximas atualizações de posto baixo. Na base densa
     // guarda também B_base⁻¹ (uma vez por base, ~o custo de mais uma LU): Z = B_base⁻¹·U vira cópia
     // de k colunas e a solução base vira um produto matriz-vetor, sem substituição triangular.
@@ -329,7 +362,7 @@ private:
     }
 
     /** A = A_base + Δ, com Δ não nulo só nas linhas R (k = |R|). No sistema equilibrado com a
-     * escala da base, B = B_base + U·V, U = I[:,R] e V = (S·Δ·S)[R,:]; Woodbury:
+     * escala da base, B = B_base + U·V, U = I[:,R] e V = (Dr·Δ·Dc)[R,:]; Woodbury:
      *   B⁻¹b = B_base⁻¹b - Z·(I + V·Z)⁻¹·V·B_base⁻¹b,  Z = B_base⁻¹·U  (k soluções com a base).
      * Só vale com o MESMO padrão de não-zeros da base: é ele que decide quais blocos são
      * flutuantes e quais nós vazios recebem referência (`applyFloatingGauge`), e esses ajustes
@@ -380,7 +413,7 @@ private:
         for (Eigen::Index j = 0; j < k; ++j) {
             const Eigen::Index row = m_updateRows[static_cast<size_t>(j)];
             for (Eigen::Index column = 0; column < n; ++column)
-                m_updateV(j, column) = m_scale(row) * (m_admittance(row, column) - m_baseAdmittance(row, column)) * m_scale(column);
+                m_updateV(j, column) = m_rowScale(row) * (m_admittance(row, column) - m_baseAdmittance(row, column)) * m_columnScale(column);
         }
         m_updateZ.resize(n, k);
         if (m_baseInverse.rows() == n) {
@@ -489,15 +522,15 @@ public:
             m_lastSolution.setZero();
             return m_lastSolution;
         }
-        // Sistema equilibrado: A'=S*A*S, b'=S*b, resolvido pra y; x verdadeiro = S*y (ver factor()).
-        m_scaledRhs = m_scale.cwiseProduct(m_rhs);
+        // Sistema equilibrado: A'=Dr*A*Dc, b'=Dr*b, resolvido pra y; x verdadeiro = Dc*y (ver computeEquilibration()).
+        m_scaledRhs = m_rowScale.cwiseProduct(m_rhs);
         baseSolveInto(m_scaledRhs, m_scaledSolution);
         if (m_updateCapacitance) { // correção de posto baixo (ver tryLowRankUpdate)
             m_updateProjected.noalias() = m_updateV * m_scaledSolution;
             m_updateCorrection = m_updateCapacitance->solve(m_updateProjected);
             m_scaledSolution.noalias() -= m_updateZ * m_updateCorrection;
         }
-        m_lastSolution = m_scale.cwiseProduct(m_scaledSolution);
+        m_lastSolution = m_columnScale.cwiseProduct(m_scaledSolution);
         if (m_updateNeedsCheck) {
             // Primeira solução depois de montar a correção: confere A·x = b na matriz real. Erro
             // numérico de Woodbury aparece grosseiro, não sutil; se aparecer, refatora e resolve.
@@ -533,7 +566,9 @@ private:
     Eigen::MatrixXd m_admittance;
     Eigen::VectorXd m_rhs;
     Eigen::VectorXd m_lastSolution;
-    Eigen::VectorXd m_scale; // fatores de equilibração da última factor() -- ver factor()/solve()
+    // Fatores de equilibração da última fullFactor() (B = Dr·A·Dc) -- ver computeEquilibration().
+    Eigen::VectorXd m_rowScale;
+    Eigen::VectorXd m_columnScale;
     Eigen::MatrixXd m_scaledAdmittance;
     GaugeWorkspace m_gaugeWorkspace;
     static constexpr double kNearlyFloatingTolerance = 1e-6;
@@ -551,7 +586,7 @@ private:
     bool m_baseValid = false;
     std::vector<uint8_t> m_rowChanged;              // buffer: linhas de A - A_base não nulas
     std::vector<Eigen::Index> m_updateRows;         // R
-    Eigen::MatrixXd m_updateV;                      // k x n: (S·Δ·S)[R,:]
+    Eigen::MatrixXd m_updateV;                      // k x n: (Dr·Δ·Dc)[R,:]
     Eigen::MatrixXd m_updateZ;                      // n x k: B_base⁻¹·U
     std::optional<Eigen::PartialPivLU<Eigen::MatrixXd>> m_updateCapacitance; // I + V·Z
     Eigen::MatrixXd m_baseInverse;                  // B_base⁻¹ (só base densa)

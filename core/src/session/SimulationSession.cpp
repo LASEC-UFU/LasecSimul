@@ -4519,8 +4519,14 @@ bool SimulationSession::settleStep() {
             // Fronteira de robustez (não é o CrashGuard de plugin — isso é defesa geral contra
             // exceção de qualquer stamp(), built-in ou plugin, escapando e derrubando a thread do
             // Scheduler). Ver .spec, seção 7.2.
-            std::fprintf(stderr, "[SimulationSession] stamp() de componente %u lançou: %s\n", componentIndex,
-                         e.what());
+            // Um stamp() que lança costuma lançar em todo passo: porteiro (ver RateLimitedLog).
+            uint64_t suppressed = 0;
+            if (m_stampFailureLog.shouldEmit(suppressed)) {
+                std::fprintf(stderr, "[SimulationSession] stamp() de componente %u lançou: %s "
+                                     "(%llu ocorrência(s) omitida(s) nos últimos %.0f s)\n",
+                             componentIndex, e.what(), static_cast<unsigned long long>(suppressed),
+                             m_stampFailureLog.intervalSeconds());
+            }
         }
         if (tracing) {
             mcu::diag::traceComponentStamp(settleStepSeq, componentIndex,
@@ -4616,9 +4622,15 @@ bool SimulationSession::settleStep() {
             }
         }
     } else {
-        std::fprintf(stderr, "[SimulationSession] %u componente(s) não convergiram após %u iterações — "
-                              "seguindo com último ponto de operação\n",
-                     static_cast<unsigned>(m_stampedNonlinearThisRound.size()), kMaxNonlinearIterations);
+        // Um circuito que não converge num passo tende a não convergir nos seguintes (amp-ops
+        // disputando a região): porteiro, senão uma linha por passo afoga o host (ver RateLimitedLog).
+        uint64_t suppressed = 0;
+        if (m_nonConvergenceLog.shouldEmit(suppressed)) {
+            std::fprintf(stderr, "[SimulationSession] %u componente(s) não convergiram após %u iterações — "
+                                  "seguindo com último ponto de operação (%llu ocorrência(s) omitida(s) nos últimos %.0f s)\n",
+                         static_cast<unsigned>(m_stampedNonlinearThisRound.size()), kMaxNonlinearIterations,
+                         static_cast<unsigned long long>(suppressed), m_nonConvergenceLog.intervalSeconds());
+        }
     }
     m_nonlinearIterations = anyNonlinearPending ? m_nonlinearIterations + 1 : 0;
     if (tracing) convergenceCpuNs = mcu::diag::currentThreadCpuTimeNs() - convergenceCpu0;

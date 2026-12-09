@@ -27,6 +27,7 @@
 #include "../simulation/ComponentMatrixView.hpp"
 #include "../simulation/MnaSolver.hpp"
 #include "../simulation/Netlist.hpp"
+#include "../simulation/RateLimitedLog.hpp"
 #include "../simulation/RuntimeState.hpp"
 #include "../simulation/Scheduler.hpp"
 #include "../simulation/SignalRecorder.hpp"
@@ -992,6 +993,9 @@ private:
     mutable std::mutex m_planMutex;
     std::shared_ptr<const simulation::SimulationPlan> m_publishedPlan;
     uint32_t m_nonlinearIterations = 0; // ver kMaxNonlinearIterations em SimulationSession.cpp
+    /** Avisos que podem se repetir a cada passo (ver simulation::RateLimitedLog). */
+    simulation::RateLimitedLog m_stampFailureLog;
+    simulation::RateLimitedLog m_nonConvergenceLog;
     TransientSettings m_transientSettings;
     /** Model Workspace do projeto: variáveis visíveis nos parâmetros dos blocos `sl.*` (docs/66 §5). */
     simulation::library::ParamWorkspace m_modelWorkspace;
