@@ -7,11 +7,11 @@
 
 namespace lasecsimul::simulation {
 
-void Scheduler::pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, bool soft) {
-    m_events.push({timeNs, componentIndex, m_nextSequence++, std::move(callback), soft});
+void Scheduler::pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync) {
+    m_events.push({timeNs, componentIndex, m_nextSequence++, std::move(callback), sync});
     m_pendingEventSnapshot.store(m_events.size(), std::memory_order_relaxed);
     m_nextEventSnapshotNs.store(m_events.top().timeNs, std::memory_order_release);
-    if (!soft) {
+    if (sync == LockstepSync::Hard) {
         m_hardEventTimes.insert(timeNs);
         publishNextHardEventLocked();
     }
@@ -23,46 +23,34 @@ void Scheduler::publishNextHardEventLocked() {
                                     std::memory_order_release);
 }
 
-void Scheduler::scheduleAt(uint64_t timeNs, EventCallback callback, bool soft) {
+void Scheduler::scheduleAt(uint64_t timeNs, EventCallback callback, LockstepSync sync) {
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        pushEventLocked(timeNs, kNoComponent, std::move(callback), soft);
+        pushEventLocked(timeNs, kNoComponent, std::move(callback), sync);
     }
     signalWorkAvailable();
 }
 
-void Scheduler::scheduleAt(uint64_t timeNs, uint32_t componentIndex) {
+void Scheduler::scheduleAt(uint64_t timeNs, uint32_t componentIndex, LockstepSync sync) {
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        pushEventLocked(timeNs, componentIndex, {});
+        pushEventLocked(timeNs, componentIndex, {}, sync);
     }
     signalWorkAvailable();
 }
 
-void Scheduler::scheduleAt(uint64_t timeNs, EventCallback callback) {
+void Scheduler::scheduleEvent(uint64_t delayNs, uint32_t componentIndex, LockstepSync sync) {
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        pushEventLocked(timeNs, kNoComponent, std::move(callback));
+        pushEventLocked(m_nowNs + delayNs, componentIndex, {}, sync);
     }
     signalWorkAvailable();
 }
 
-void Scheduler::scheduleEvent(uint64_t delayNs, uint32_t componentIndex) {
+void Scheduler::scheduleEvent(uint64_t delayNs, EventCallback callback, LockstepSync sync) {
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        pushEventLocked(m_nowNs + delayNs, componentIndex, {});
-    }
-    signalWorkAvailable();
-}
-
-void Scheduler::scheduleEvent(uint64_t delayNs, EventCallback callback) {
-    scheduleEvent(delayNs, std::move(callback), false);
-}
-
-void Scheduler::scheduleEvent(uint64_t delayNs, EventCallback callback, bool soft) {
-    {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        pushEventLocked(m_nowNs + delayNs, kNoComponent, std::move(callback), soft);
+        pushEventLocked(m_nowNs + delayNs, kNoComponent, std::move(callback), sync);
     }
     signalWorkAvailable();
 }
@@ -179,7 +167,7 @@ bool Scheduler::processNextEventUntilLocked(std::unique_lock<std::mutex>& lock, 
 
     ScheduledEvent event = m_events.top();
     m_events.pop();
-    if (!event.soft) {
+    if (event.sync == LockstepSync::Hard) {
         if (const auto hard = m_hardEventTimes.find(event.timeNs); hard != m_hardEventTimes.end())
             m_hardEventTimes.erase(hard);
         publishNextHardEventLocked();

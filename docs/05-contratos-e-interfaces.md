@@ -19,6 +19,14 @@ Contratos de arquitetura. Assinaturas finais pertencem aos arquivos C++/TS.
   sem módulo de barramento intermediário — ver `docs/17-pendencias-pos-sessao-qemu-abi.md` seção 0.4.
 - `MnaSolver`: recebe grupos do `Netlist`, aplica stamps via `ComponentMatrixView`, resolve com Eigen e devolve tensões/correntes.
 - `Scheduler`: controla tempo, eventos, dirty tracking e settle loop sem IPC no caminho crítico.
+  - Tempo real com ESP32 (lockstep VNEXT_B): todo evento agendado é `LockstepSync::Soft` por padrão.
+    Por isso uma amostra de gerador, a borda de um clock, o passo de um bloco de controle ou um scan de
+    PLC, Python, HART ou Modbus não param o QEMU. O guest ainda vê o valor exato, porque toda leitura de
+    um periférico de entrada sincroniza e armar uma interrupção torna todo evento rígido.
+  - Um componente novo, periódico ou não, herda esse comportamento sem fazer nada.
+  - `LockstepSync::Hard` é só para o que o MCU empurra para dentro do guest sem leitura (poll, byte de
+    RX da UART, fim de quadro RMT/TWAI).
+  - Ver o doc-comment de `LockstepSync` em `core/src/simulation/Scheduler.hpp`.
 - `Netlist`: resolve pinos, fios, túneis por nome, nós, grupos galvanicamente conectados e listeners por nó.
 - `SimulationSession`: dona de `Netlist`, `Scheduler`, registries por sessão, `PluginRuntime` e `QemuProcessManager` da sessão.
 

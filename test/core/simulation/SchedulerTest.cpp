@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
+#include <functional>
 #include <limits>
 #include <optional>
 #include <thread>
@@ -14,6 +15,7 @@
 #undef NDEBUG
 #include <assert.h>
 
+using lasecsimul::simulation::LockstepSync;
 using lasecsimul::simulation::Scheduler;
 
 namespace {
@@ -243,8 +245,8 @@ void testExactAdvanceLimitHasNoLeadAndAdvancesWithoutEvents() {
     assert(settledNs.load() == 7'000'000);
 }
 
-// Evento suave (borda que só mexe em saídas de um MCU) não limita o horizonte rígido do lockstep,
-// mas continua sendo o próximo evento -- e sai da contagem rígida quando processado.
+// Evento suave (o padrão: todo evento do circuito) não limita o horizonte rígido do lockstep, mas
+// continua sendo o próximo evento -- e um rígido (do MCU) sai da contagem quando processado.
 void testSoftEventsStayOutOfTheHardHorizon() {
     Scheduler* schedulerPtr = nullptr;
     Scheduler scheduler(2, [&schedulerPtr] {
@@ -264,8 +266,8 @@ void testSoftEventsStayOutOfTheHardHorizon() {
         nextHardNs.store(nextHard, std::memory_order_relaxed);
     });
     std::atomic<int> fired{0};
-    scheduler.scheduleAt(1'000'000, [&fired] { fired.fetch_add(1); }, true);
-    scheduler.scheduleAt(2'000'000, [&fired] { fired.fetch_add(1); });
+    scheduler.scheduleAt(1'000'000, [&fired] { fired.fetch_add(1); });
+    scheduler.scheduleAt(2'000'000, [&fired] { fired.fetch_add(1); }, LockstepSync::Hard);
 
     scheduler.start();
     std::this_thread::sleep_for(std::chrono::milliseconds(40));
@@ -287,6 +289,68 @@ void testSoftEventsStayOutOfTheHardHorizon() {
     assert(fired.load() == 2);
     assert(nextNs.load() == std::numeric_limits<uint64_t>::max());
     assert(nextHardNs.load() == std::numeric_limits<uint64_t>::max());
+}
+
+// Contrato da regra geral (2026-12-09, ver LockstepSync): qualquer evento agendado sem dizer nada --
+// por qualquer porta de entrada do Scheduler, inclusive de dentro do settle e reagendado pelo próprio
+// callback, que é como todo componente periódico funciona -- é suave. Um componente novo herda isto
+// sem fazer nada; só um evento Hard explícito limita o horizonte rígido do ESP32.
+void testEventsAreSoftUnlessDeclaredHard() {
+    Scheduler* schedulerPtr = nullptr;
+    std::atomic<bool> scheduleFromSettle{true};
+    Scheduler scheduler(4, [&schedulerPtr, &scheduleFromSettle] {
+        schedulerPtr->dirtySet().clear();
+        // Porta usada por componentes dentro de stamp() (WaveGen, Clock, PLC/Python/sinal, HART).
+        if (scheduleFromSettle.exchange(false)) schedulerPtr->scheduleEventUnlocked(4'000'000, [] {});
+        return false;
+    });
+    schedulerPtr = &scheduler;
+    scheduler.setMaximumTimeStepNs(0);
+    scheduler.setRealTimeRate(0.0);
+    std::atomic<uint64_t> limitNs{100'000};
+    scheduler.setExactAdvanceLimitCallback([&limitNs] {
+        return std::optional<uint64_t>(limitNs.load(std::memory_order_relaxed));
+    });
+    std::atomic<uint64_t> nextNs{0}, nextHardNs{0};
+    scheduler.setTimeSettledCallback([&](uint64_t, uint64_t next, uint64_t nextHard) {
+        nextNs.store(next, std::memory_order_relaxed);
+        nextHardNs.store(nextHard, std::memory_order_relaxed);
+    });
+    // Fonte periódica genérica: reagenda a si mesma a cada 200 us, como qualquer componente periódico.
+    std::atomic<int> ticks{0};
+    std::function<void()> tick = [&] {
+        ticks.fetch_add(1);
+        scheduler.scheduleEvent(200'000, tick);
+    };
+    scheduler.scheduleEvent(200'000, tick);
+    scheduler.scheduleAt(1'000'000, [] {});
+    scheduler.scheduleEvent(1'500'000, 2u);
+    scheduler.scheduleAt(2'500'000, 3u);
+    scheduler.markDirty(0);
+
+    scheduler.start();
+    std::this_thread::sleep_for(std::chrono::milliseconds(40));
+    assert(scheduler.nowNs() == 100'000);
+    assert(nextNs.load() == 200'000);
+    assert(nextHardNs.load() == std::numeric_limits<uint64_t>::max());
+
+    // Andando, a fonte periódica dispara e se reagenda; nada disso entra no horizonte rígido.
+    limitNs.store(3'000'000, std::memory_order_relaxed);
+    scheduler.notifyAdvanceLimitChanged();
+    std::this_thread::sleep_for(std::chrono::milliseconds(40));
+    assert(scheduler.nowNs() == 3'000'000);
+    assert(ticks.load() == 15);
+    assert(nextNs.load() == 3'200'000);
+    assert(nextHardNs.load() == std::numeric_limits<uint64_t>::max());
+
+    // Só um Hard declarado limita o horizonte rígido.
+    scheduler.scheduleAt(3'600'000, [] {}, LockstepSync::Hard);
+    limitNs.store(3'100'000, std::memory_order_relaxed);
+    scheduler.notifyAdvanceLimitChanged();
+    std::this_thread::sleep_for(std::chrono::milliseconds(40));
+    scheduler.stop();
+    assert(nextNs.load() == 3'200'000);
+    assert(nextHardNs.load() == 3'600'000);
 }
 
 // Lockstep em tempo real: o QEMU acompanha a posição que o pacing quer agora, não a que o Core
@@ -846,6 +910,7 @@ int main() {
     testAdvanceLimitLiftsImmediatelyWhenReferenceMoves();
     testExactAdvanceLimitHasNoLeadAndAdvancesWithoutEvents();
     testSoftEventsStayOutOfTheHardHorizon();
+    testEventsAreSoftUnlessDeclaredHard();
     testRealTimeScheduleFollowsTheWallClockWithBoundedLag();
     testRealTimeScheduleKeepsWallClockPaceWhenTheGuestStaysSlow();
     testAdvanceLimitChangeDuringCycleIsNotLost();

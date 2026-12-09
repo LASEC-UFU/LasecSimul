@@ -39,7 +39,7 @@ public:
         // Religado pelo botão: reagenda o ciclo daqui, dentro do settle, sem travar o Scheduler.
         if (m_running && !m_toggleScheduled && m_componentIndex != kNoIndex && m_freqHz > 0) {
             m_toggleScheduled = true;
-            m_scheduler.scheduleEventUnlocked(halfPeriodNs(), [this] { onToggle(); }, kSoftLockstepEvent);
+            m_scheduler.scheduleEventUnlocked(halfPeriodNs(), [this] { onToggle(); });
         }
         if (!m_running) {
             m_lastCurrent = 0.0; // parado: sem contribuição real, sem corrente real
@@ -178,9 +178,7 @@ public:
 private:
     static constexpr double kConductance = 1e9;
     static constexpr uint32_t kNoIndex = 0xFFFFFFFFu;
-    // Borda suave para o lockstep do ESP32: mesmo motivo do WaveGen::kSoftLockstepEvent. Com uma
-    // interrupção de GPIO/PCNT/MCPWM armada no MCU todo evento volta a ser rígido.
-    static constexpr bool kSoftLockstepEvent = true;
+    // As bordas são eventos suaves para o lockstep do ESP32 (padrão do Scheduler, ver LockstepSync).
 
     uint64_t halfPeriodNs() const { return static_cast<uint64_t>(5e8 / m_freqHz); }
 
@@ -189,7 +187,7 @@ private:
     void scheduleNextToggle() {
         if (!m_running || m_freqHz <= 0) return;
         m_toggleScheduled = true;
-        m_scheduler.scheduleEvent(halfPeriodNs(), [this] { onToggle(); }, kSoftLockstepEvent);
+        m_scheduler.scheduleEvent(halfPeriodNs(), [this] { onToggle(); });
     }
 
     void onToggle() {

@@ -310,10 +310,12 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     // rÃ­gido nunca vem antes do prÃ³ximo evento):
     //  - de entrada: o prÃ³ximo evento de qualquer tipo pode mover um pad -- uma leitura de GPIO_IN
     //    a partir dele sincroniza;
-    //  - rÃ­gido: o guest nÃ£o passa dele sem sincronizar. Eventos suaves (bordas que sÃ³ mexem em
-    //    saÃ­das deste MCU: SPI, LEDC, UART TX) ficam de fora enquanto nenhum pino tiver interrupÃ§Ã£o
-    //    armada -- sem interrupÃ§Ã£o, uma borda sÃ³ Ã© vista lendo GPIO_IN. Com uma armada, qualquer borda
-    //    pode chegar a ela pelo circuito e vale como rÃ­gida.
+    //  - rígido: o guest não passa dele sem sincronizar. Eventos suaves (LockstepSync::Soft: todo evento
+    //    do circuito -- fontes, blocos de controle, PLC, Python, HART, Modbus, plugins -- e as bordas
+    //    que só mexem em saídas deste MCU: SPI, LEDC, UART TX) ficam de fora enquanto nenhum pino tiver
+    //    interrupção armada -- sem interrupção, o guest só vê uma borda lendo um periférico de entrada,
+    //    e a leitura sincroniza. Com uma armada, qualquer borda pode chegar a ela pelo circuito e vale
+    //    como rígida.
     // Teto comum: o quantum e, com outros MCUs em lockstep, o ponto atÃ© onde eles jÃ¡ chegaram.
     uint64_t capNs = timeNs + kLockstepQuantumNs;
     if (peersProvenNs != UINT64_MAX && peersProvenNs >= originNs)
@@ -638,16 +640,19 @@ void McuComponent::schedulePollAt(uint64_t timeNs, std::vector<DeferredScheduler
     // Scheduler::m_mutex themselves (scheduleAt(), unsafe if already held -- real deadlock, see
     // this function's declaration comment) or assume the caller already holds it
     // (scheduleEventUnlocked()).
+    // O poll entrega ao guest o que o Core respondeu (I2C, eventos da arena): rígido, o guest para
+    // exatamente nele (ver LockstepSync -- fora do MCU todo evento é suave).
+    constexpr simulation::LockstepSync kPollSync = simulation::LockstepSync::Hard;
     if (deferred) {
         deferred->push_back([&scheduler = m_scheduler, timeNs, callback = std::move(callback)]() mutable {
-            scheduler.scheduleAt(timeNs, std::move(callback));
+            scheduler.scheduleAt(timeNs, std::move(callback), kPollSync);
         });
     } else if (schedulerLockHeld) {
         const uint64_t nowNs = m_scheduler.nowNs();
         const uint64_t delayNs = timeNs > nowNs ? timeNs - nowNs : 0;
-        m_scheduler.scheduleEventUnlocked(delayNs, std::move(callback));
+        m_scheduler.scheduleEventUnlocked(delayNs, std::move(callback), kPollSync);
     } else {
-        m_scheduler.scheduleAt(timeNs, std::move(callback));
+        m_scheduler.scheduleAt(timeNs, std::move(callback), kPollSync);
     }
 }
 
@@ -1239,17 +1244,18 @@ void McuComponent::runModuleWakeupLocked(size_t moduleIndex, std::vector<Deferre
 }
 
 void McuComponent::postModuleWakeup(uint64_t nowNs, uint64_t delayNs, simulation::Scheduler::EventCallback callback,
-                                    bool soft, bool schedulerLockHeld, std::vector<DeferredSchedulerCall>* deferred) {
+                                    simulation::LockstepSync sync, bool schedulerLockHeld,
+                                    std::vector<DeferredSchedulerCall>* deferred) {
     if (deferred) {
         // Ver doc-comment de DeferredSchedulerCall no .hpp -- evita inversÃ£o de ordem de lock com
         // stamp() quando quem chama Ã© a thread de poll dedicada (segurando m_callbackState->mutex).
-        deferred->push_back([&scheduler = m_scheduler, targetNs = nowNs + delayNs, callback = std::move(callback), soft]() mutable {
-            scheduler.scheduleAt(targetNs, std::move(callback), soft);
+        deferred->push_back([&scheduler = m_scheduler, targetNs = nowNs + delayNs, callback = std::move(callback), sync]() mutable {
+            scheduler.scheduleAt(targetNs, std::move(callback), sync);
         });
     } else if (schedulerLockHeld) {
-        m_scheduler.scheduleEventUnlocked(delayNs, std::move(callback), soft);
+        m_scheduler.scheduleEventUnlocked(delayNs, std::move(callback), sync);
     } else {
-        m_scheduler.scheduleAt(m_scheduler.nowNs() + delayNs, std::move(callback), soft);
+        m_scheduler.scheduleAt(m_scheduler.nowNs() + delayNs, std::move(callback), sync);
     }
 }
 
@@ -1287,7 +1293,7 @@ void McuComponent::scheduleModuleHardWakeup(size_t moduleIndex, uint64_t nowNs, 
         }
         for (auto& call : schedulerCalls) call();
     };
-    postModuleWakeup(nowNs, atNs - nowNs, std::move(callback), false, schedulerLockHeld, deferred);
+    postModuleWakeup(nowNs, atNs - nowNs, std::move(callback), simulation::LockstepSync::Hard, schedulerLockHeld, deferred);
 }
 
 void McuComponent::scheduleModuleWakeup(size_t moduleIndex, uint64_t nowNs, bool schedulerLockHeld,
@@ -1329,7 +1335,8 @@ void McuComponent::scheduleModuleWakeup(size_t moduleIndex, uint64_t nowNs, bool
     const bool soft = lockstepSoftModule(m_modules[moduleIndex]->kind()) &&
                       !(m_modules[moduleIndex]->kind() == ModuleKind::Usart &&
                         m_modules[moduleIndex]->readRegister(m_modules[moduleIndex]->memStart() + kAdapterUsartRxBusyOffset) != 0);
-    postModuleWakeup(nowNs, delayNs, std::move(callback), soft, schedulerLockHeld, deferred);
+    postModuleWakeup(nowNs, delayNs, std::move(callback),
+                     soft ? simulation::LockstepSync::Soft : simulation::LockstepSync::Hard, schedulerLockHeld, deferred);
 }
 
 void McuComponent::scheduleWakeupsForAllModules(uint64_t nowNs, bool schedulerLockHeld,

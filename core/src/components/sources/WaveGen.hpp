@@ -51,7 +51,7 @@ public:
         // travar o Scheduler (ver `Scheduler::scheduleEventUnlocked`).
         if (m_running && !m_sampleScheduled && m_componentIndex != kNoIndex && m_freqHz > 0) {
             m_sampleScheduled = true;
-            m_scheduler.scheduleEventUnlocked(sampleIntervalNs(), [this] { onSample(); }, kSoftLockstepEvent);
+            m_scheduler.scheduleEventUnlocked(sampleIntervalNs(), [this] { onSample(); });
         }
         if (!m_outputLive) {
             // Nunca ligado (Running e Always_On desligados desde o início): como no SimulIDE, a
@@ -361,13 +361,10 @@ private:
     static constexpr size_t kGnd = 1;
     static constexpr uint32_t kNoIndex = 0xFFFFFFFFu;
     static constexpr int kSamplesPerCycle = 100; // ver docstring -- não replica m_minSteps adaptativo
-    // Amostra suave para o lockstep do ESP32 (ver ScheduledEvent::soft). Achado 2026-12-09: rígida,
-    // cada amostra (100 por ciclo) parava o QEMU para uma ida e volta com o Core (~200 us de parede).
-    // Cinco geradores de 2..100 Hz davam ~20 mil sincronizações por segundo simulado e a simulação
-    // corria a 0,2x do tempo real. O guest só vê a forma de onda lendo GPIO_IN/ADC (horizonte de
-    // entrada: a leitura sincroniza) ou por uma interrupção armada (aí todo evento volta a ser
-    // rígido), então nenhuma leitura perde exatidão.
-    static constexpr bool kSoftLockstepEvent = true;
+    // As amostras são eventos suaves para o lockstep do ESP32 (padrão do Scheduler, ver LockstepSync).
+    // Achado 2026-12-09 que originou a regra: rígidas, cada amostra (100 por ciclo) parava o QEMU numa
+    // ida e volta com o Core (~200 us de parede); cinco geradores de 2..100 Hz davam ~20 mil
+    // sincronizações por segundo simulado, 0,2x do tempo real.
     static constexpr double kPi = 3.14159265358979323846;
 
     void recomputeBase() { m_voltBase = m_midVoltage - m_semiAmplitude; }
@@ -382,7 +379,7 @@ private:
     void scheduleNextSample() {
         if (!m_running || m_freqHz <= 0) return;
         m_sampleScheduled = true;
-        m_scheduler.scheduleEvent(sampleIntervalNs(), [this] { onSample(); }, kSoftLockstepEvent);
+        m_scheduler.scheduleEvent(sampleIntervalNs(), [this] { onSample(); });
     }
 
     void onSample() {

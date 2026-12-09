@@ -406,8 +406,8 @@ private:
                                std::vector<DeferredSchedulerCall>* deferred = nullptr);
     void scheduleModuleHardWakeup(size_t moduleIndex, uint64_t nowNs, bool schedulerLockHeld,
                                   std::vector<DeferredSchedulerCall>* deferred);
-    void postModuleWakeup(uint64_t nowNs, uint64_t delayNs, simulation::Scheduler::EventCallback callback, bool soft,
-                          bool schedulerLockHeld, std::vector<DeferredSchedulerCall>* deferred);
+    void postModuleWakeup(uint64_t nowNs, uint64_t delayNs, simulation::Scheduler::EventCallback callback,
+                          simulation::LockstepSync sync, bool schedulerLockHeld, std::vector<DeferredSchedulerCall>* deferred);
     void runModuleWakeupLocked(size_t moduleIndex, std::vector<DeferredSchedulerCall>& schedulerCalls);
     void scheduleWakeupsForAllModules(uint64_t nowNs, bool schedulerLockHeld,
                                        std::vector<DeferredSchedulerCall>* deferred = nullptr);

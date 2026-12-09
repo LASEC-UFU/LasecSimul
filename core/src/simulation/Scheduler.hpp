@@ -20,17 +20,37 @@
 
 namespace lasecsimul::simulation {
 
+/** Quão de perto um guest com relógio contado por instrução (ESP32 no QEMU, lockstep VNEXT_B) precisa
+ * acompanhar um evento da fila. Só o lockstep do MCU lê isto (ver McuComponent::publishLockstepTime);
+ * para o resto do Core os dois tipos são eventos iguais, executados no mesmo instante e na mesma ordem.
+ *
+ * Regra geral (2026-12-09): todo evento é Soft, a menos que quem o agenda diga o contrário. Achado
+ * que motivou a regra: cada evento periódico do circuito (amostra de gerador, borda de clock, passo
+ * de bloco de controle, scan de PLC/Python/Modbus, amostra de portadora HART) parava o QEMU numa ida e
+ * volta com o Core; cinco geradores deixavam a simulação a 0,2x do tempo real. Um componente do
+ * circuito não precisa saber disso: ele diz QUANDO algo acontece, o MCU decide quão de perto segue.
+ *
+ * Por que Soft é seguro para qualquer componente do circuito: o guest só vê o que o circuito fez
+ *  - lendo um periférico de entrada (GPIO_IN, ADC, PCNT, MCPWM, RMT, TWAI) -- toda leitura a partir
+ *    do próximo evento de QUALQUER tipo (o horizonte de entrada) sincroniza antes e vê o valor exato;
+ *  - por uma interrupção -- armar uma (GPIO_PINn_REG) sincroniza o QEMU na hora, e com uma armada o
+ *    MCU trata todo evento como Hard (vnextBGpioInterruptArmedLocked).
+ * Hard sobra para o que entra no guest sem leitura nem interrupção de pino: os despertares do
+ * próprio MCU (poll, byte no FIFO de RX da UART, fim de quadro RMT/TWAI). Um componente novo, periódico
+ * ou não, herda Soft sem fazer nada; só quem empurra dado para dentro do guest pede Hard. */
+enum class LockstepSync : uint8_t {
+    Soft,
+    Hard,
+};
+
 struct ScheduledEvent {
     uint64_t timeNs;
     uint32_t componentIndex;
     uint64_t sequence;
     std::function<void()> callback;
-    // Lockstep: evento que o guest só pode observar lendo (GPIO_IN, ADC, contadores do snapshot) --
-    // borda de SPI/LEDC/UART TX de um MCU, ou a amostra de uma fonte independente (WaveGen, Clock).
-    // Não limita o horizonte que o guest pode correr sem sincronizar enquanto nenhuma interrupção
-    // estiver armada; continua limitando o horizonte de entrada, então uma leitura a partir dele
-    // sincroniza e vê o valor exato (ver McuComponent::publishLockstepTime).
-    bool soft = false;
+    /** Ver LockstepSync. Soft não limita o horizonte que o guest corre sem sincronizar (enquanto
+     * nenhuma interrupção estiver armada); continua limitando o horizonte de entrada. */
+    LockstepSync sync = LockstepSync::Soft;
 };
 
 struct ScheduledEventOrder {
@@ -194,14 +214,11 @@ public:
         signalWorkAvailable();
     }
 
-    void scheduleAt(uint64_t timeNs, uint32_t componentIndex);
-    void scheduleAt(uint64_t timeNs, EventCallback callback);
-    /** `soft`: ver ScheduledEvent::soft. */
-    void scheduleAt(uint64_t timeNs, EventCallback callback, bool soft);
-    void scheduleEvent(uint64_t delayNs, uint32_t componentIndex);
-    void scheduleEvent(uint64_t delayNs, EventCallback callback);
-    /** `soft`: ver ScheduledEvent::soft. */
-    void scheduleEvent(uint64_t delayNs, EventCallback callback, bool soft);
+    /** `sync`: ver LockstepSync -- o padrão Soft serve a todo componente do circuito; só o MCU pede Hard. */
+    void scheduleAt(uint64_t timeNs, uint32_t componentIndex, LockstepSync sync = LockstepSync::Soft);
+    void scheduleAt(uint64_t timeNs, EventCallback callback, LockstepSync sync = LockstepSync::Soft);
+    void scheduleEvent(uint64_t delayNs, uint32_t componentIndex, LockstepSync sync = LockstepSync::Soft);
+    void scheduleEvent(uint64_t delayNs, EventCallback callback, LockstepSync sync = LockstepSync::Soft);
 
     bool dirty(uint32_t componentIndex) const;
     size_t dirtyCount() const;
@@ -272,8 +289,8 @@ public:
      * `callback` em si É invocado depois, fora dessa seção travada (ver
      * processNextEventUntilLocked: unlock -> callback() -> lock), então ele pode chamar
      * `scheduleEvent`/`markDirty` normais sem medo -- só a ENFILEIRADA aqui precisa ser unlocked. */
-    void scheduleEventUnlocked(uint64_t delayNs, EventCallback callback, bool soft = false) {
-        pushEventLocked(m_nowNs + delayNs, kNoComponent, std::move(callback), soft);
+    void scheduleEventUnlocked(uint64_t delayNs, EventCallback callback, LockstepSync sync = LockstepSync::Soft) {
+        pushEventLocked(m_nowNs + delayNs, kNoComponent, std::move(callback), sync);
     }
 
     void start();
@@ -369,7 +386,7 @@ private:
      * (ver o achado de 2026-12-09 em Scheduler::start()). */
     static constexpr uint64_t kLockstepMaxPacingLagNs = 1'000'000'000; // 1s
 
-    void pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, bool soft = false);
+    void pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync);
     void publishNextHardEventLocked();
     void signalWorkAvailable() {
         m_workGeneration.fetch_add(1, std::memory_order_seq_cst);
@@ -470,7 +487,7 @@ private:
      * ele pela espera de pacing: um evento agendado por outra thread para um instante que a worker
      * já alcançou precisa encerrar a espera. */
     std::atomic<uint64_t> m_nextEventSnapshotNs{std::numeric_limits<uint64_t>::max()};
-    // Instantes dos eventos não suaves da fila (ver ScheduledEvent::soft), sob m_mutex.
+    // Instantes dos eventos LockstepSync::Hard da fila, sob m_mutex.
     std::multiset<uint64_t> m_hardEventTimes;
     std::atomic<uint64_t> m_nextHardEventSnapshotNs{std::numeric_limits<uint64_t>::max()};
     /** true enquanto a worker está numa espera temporizada em m_pacingWake (ver signalWorkAvailable). */
