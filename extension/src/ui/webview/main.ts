@@ -1,4 +1,4 @@
-import { WEBVIEW_MESSAGE_VERSION, AnalyzerVectorHistory, ComponentReadoutValue, HostToWebviewMessage, InternalComponentSnapshot, SimulationStatus, WebviewToHostMessage } from "./messages.js";
+import { WEBVIEW_MESSAGE_VERSION, CREATE_VIRTUAL_PORT_OPTION, AnalyzerVectorHistory, ComponentReadoutValue, HostToWebviewMessage, InternalComponentSnapshot, SimulationStatus, WebviewToHostMessage } from "./messages.js";
 import { conditionsHold } from "./blockLibrary/spec.js";
 import { helpCenterUrl } from "./helpCenter.js";
 import { CanonicalEndpoint, CanonicalTopologyDocument, HmiApplication, HmiPage, HmiPageElement, InteractionKindEntry, McuSerialPortEntry, PackagePin, PropertySchemaEntry, SYMBOL_PIN_TYPE_ID, TUNNEL_TYPE_ID, TopologyNode, ViewSpecInteraction, WebviewComponentCatalogEntry, WebviewComponentModel, WebviewProjectState, WebviewWireModel, defaultHmiNavigationVisual, endpointId, endpointPinId, nodeEndpoint, portEndpoint, remapEndpoint } from "./model.js";
@@ -354,6 +354,8 @@ const UI_TEXT = {
     title: "Título:",
     visual: "Visual",
     principal: "Principal",
+    virtualPortTag: "virtual LasecSimul",
+    createVirtualPort: "Criar porta virtual…",
     shortcut: "Atalho",
     reading: "Leitura",
     measuredVoltage: "Tensao Medida",
@@ -520,6 +522,8 @@ const UI_TEXT = {
     title: "Title:",
     visual: "Visual",
     principal: "Main",
+    virtualPortTag: "LasecSimul virtual",
+    createVirtualPort: "Create virtual port…",
     shortcut: "Shortcut",
     reading: "Reading",
     measuredVoltage: "Measured Voltage",
@@ -787,8 +791,11 @@ interface SerialPortRuntime {
   rxActivityUntil: number; txActivityUntil: number;
 }
 const serialPortRuntime = new Map<string, SerialPortRuntime>();
-/** Serial ports present on the PC (COMx, com0com CNCx) for the HART modem's PC side. */
+/** Serial ports present on the PC (COMx, com0com CNCx) for the Serial Port / HART modem port list;
+ * the LasecSimul virtual ones (created with the bundled com0com) are marked in the list. */
 let hostSerialPorts: string[] = [];
+let hostVirtualSerialPorts: string[] = [];
+let hostCanCreateVirtualPort = false;
 let hostSerialPortsRequestedAt = 0;
 let serialTerminalLayer: HTMLDivElement | undefined;
 /** Painel "Abrir monitor serial UARTx" de um `QemuDevice` -- réplica visual/funcional do
@@ -12198,7 +12205,11 @@ function resolvePropertyFields(component: WebviewComponentModel): PropertyField[
   // picked from the ports present on this computer.
   const hartModem = component.typeId === "protocol.hart.modem";
   const modemOverUdp = hartModem && String(component.properties.pc_link ?? "serial") === "udp";
-  if (hartModem && Date.now() - hostSerialPortsRequestedAt > 5000) {
+  // Serial Port: list too, but a free text field while there is nothing to list or create (e.g. a
+  // Linux PC with no serial port yet), so a name can still be typed.
+  const hostPortPicker = hartModem
+    || (component.typeId === "peripherals.serialport" && (hostSerialPorts.length > 0 || hostCanCreateVirtualPort));
+  if ((hartModem || component.typeId === "peripherals.serialport") && Date.now() - hostSerialPortsRequestedAt > 5000) {
     hostSerialPortsRequestedAt = Date.now();
     send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestHostSerialPorts" });
   }
@@ -12209,12 +12220,18 @@ function resolvePropertyFields(component: WebviewComponentModel): PropertyField[
     if (propSchema.hidden && !propertyDialogShowAll) continue;
     if (propSchema.visibleWhen && !propertyDialogShowAll && !conditionsHold(propSchema.visibleWhen, effectiveProperties)) continue;
     if (hartModem && (modemOverUdp ? propSchema.id === "port_name" : propSchema.id === "udp_address" || propSchema.id === "udp_port")) continue;
-    if (hartModem && propSchema.id === "port_name") {
+    if (hostPortPicker && propSchema.id === "port_name") {
       const current = String(component.properties.port_name ?? propSchema.default ?? "");
       const names = [...new Set([...(current ? [current] : []), ...hostSerialPorts])];
+      const virtualPorts = new Set(hostVirtualSerialPorts.map((name) => name.toUpperCase()));
+      const options = names.map((name) => ({
+        value: name,
+        label: virtualPorts.has(name.toUpperCase()) ? `${name} (${t("virtualPortTag")})` : name,
+      }));
+      if (hostCanCreateVirtualPort) options.push({ value: CREATE_VIRTUAL_PORT_OPTION, label: t("createVirtualPort") });
       fields.push({
         key: propSchema.id, label: propSchema.label, kind: "select", value: current, readonly: propSchema.readOnly,
-        group: propSchema.group || t("principal"), options: names.map((name) => ({ value: name, label: name })),
+        group: propSchema.group || t("principal"), options,
       });
       continue;
     }
@@ -13862,6 +13879,8 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
 
   if (message.type === "hostSerialPorts") {
     hostSerialPorts = message.ports;
+    hostVirtualSerialPorts = message.virtualPorts ?? [];
+    hostCanCreateVirtualPort = message.canCreateVirtual === true;
     renderPropertyDock();
     refreshOpenPropertyDialog();
   }

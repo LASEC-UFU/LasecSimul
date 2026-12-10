@@ -26,14 +26,51 @@ laço**.
   saída da planta à entrada de sinal **TEMP**, em °C (`docs/tt301-audit.md`). O
   dispositivo HART padrão mantém as entradas elétricas **S+ / S-**.
 - **PC**: em *Ligação com o PC*, escolha **Serial (COM / CNC)** ou **UDP**.
-  - **Serial**: *Porta serial* é uma lista com as portas que existem no PC
-    (COMx e as pontas com0com CNCAx/CNCBx). O PACTware/DTM usa a outra ponta do
-    par, a 1200 bit/s 8O1.
+  - **Serial**: *Porta serial* é uma lista com as portas que existem no PC.
+    Para ligar o PACTware/DTM sem cabo nem modem físico, escolha **Criar porta
+    virtual…** no fim da lista e digite o nome da porta que o PACTware vai usar
+    (ex.: COM3). Veja [Porta serial virtual](#porta-serial-virtual-windows).
+    O PACTware conecta nessa COM3, a 1200 bit/s 8O1. Uma porta virtual aparece
+    na lista como `COM3 (virtual LasecSimul)`. Um par com0com que você mesmo
+    tenha criado (COMx ↔ CNCBx) continua funcionando como antes: o modem abre
+    uma ponta e o PACTware usa a outra.
   - **UDP**: o modem escuta em *Endereço UDP local*:*Porta UDP* (padrão
     127.0.0.1:5094). Cada datagrama recebido é um quadro HART que vai para o
     fio; a resposta volta inteira, num datagrama, para quem enviou.
 
-  Com a simulação rodando, clique em **Abrir** no modem.
+  Com a simulação rodando, clique em **Abrir** no modem. Se a porta digitada
+  não existir no PC, o LasecSimul oferece criá-la como porta virtual e abre em
+  seguida.
+
+## Porta serial virtual (Windows)
+
+O LasecSimul cria a porta serial em que outro programa (PACTware, terminal
+serial, supervisório) se conecta. Não é preciso instalar o com0com à parte nem
+buscar o driver no Windows Update.
+
+- **Criar**: na lista *Porta serial* do Modem HART ou da Serial Port, escolha
+  **Criar porta virtual…**, ou use o comando *LasecSimul: Create Virtual Serial
+  Port*. Digite o nome (COM1–COM255, ou um nome simples como `PACTWARE1`). O
+  Windows pede permissão de administrador uma vez. Na primeira porta, o
+  LasecSimul também instala o driver, o que leva uns 20 s.
+- **Usar**: o componente guarda só o nome (`COM3`). O outro programa abre a
+  COM3, que aparece no Gerenciador de Dispositivos em *Portas (COM e LPT)*. A
+  simulação abre a outra ponta, oculta, chamada `LSIM_COM3`. O Core e o plugin
+  da Serial Port fazem essa troca sozinhos. Sem a ponta oculta, o nome é aberto
+  como antes (porta real ou par com0com seu).
+- **Remover**: comando *LasecSimul: Remove Virtual Serial Port*. A porta
+  continua existindo depois de fechar o VS Code e de reiniciar o PC até ser
+  removida. Desinstalar a extensão não remove as portas.
+- **Driver**: com0com 3.0.0.0, o mesmo pacote que o Windows Update instala
+  ("Vyacheslav Frolov - CNCPorts", com assinatura WHQL da Microsoft). Por isso
+  ele carrega com Secure Boot ligado. Vão no VSIX só o driver, os `.inf`/`.cat`
+  e o `setupc.exe`/`setup.dll` (`bundled/com0com`, montado por
+  `scripts/com0com-payload.js`), com a licença GPL e o fonte. Se o PC já tiver
+  um com0com instalado, os pares existentes passam a usar esse mesmo driver. O
+  driver é x64: não funciona em Windows ARM.
+- **Sem administrador** (laboratório com conta restrita): quem tem a senha de
+  administrador cria as portas uma vez. Depois, qualquer usuário usa as portas
+  sem permissão especial.
 
 ## Vários transmissores no mesmo laço (multiponto / polling)
 
@@ -142,4 +179,5 @@ laço**.
 | `hart_physical_layer` | **17 verificações.** Modulação/demodulação de 512 caracteres sem erro com amostragem de 10–50 µs (com jitter), limiar de portadora (130 mV aceito, 60 mV ignorado), 250 mV recebidos sobre 250 Ω e 50 mV perdidos sobre 50 Ω, fim da portadora sem degrau e recorte de quadros |
 | `hart_wire_loop` | **25 verificações**. Multiponto: 3 LD301 (endereços 1, 2, 3) num par, 12 mA no laço, cada endereço respondido só pelo seu aparelho, quadro longo só pelo ID certo, endereço vazio sem resposta; modem em UDP com datagramas reais. Além disso, as **16 verificações** do laço simples: numa sessão real com fonte, resistor, modem e LD301. Comandos 0, 1, 3, 13 e 15 respondidos pelo fio, byte a byte iguais ao do transmissor. Osciloscópio: 250 mV p-p no resistor, média DC inalterada, 500 mV p-p nos terminais do transmissor e pedido sem efeito na corrente. Também: endereço errado sem resposta, resistor do modem de 30 Ω sem recepção e transmissor fora do laço sem comunicação |
 | `ld301_serial_check.py` pela COM real (com0com) através do modem e do fio | **131 de 135** respostas idênticas à captura do LD301 real; as 4 diferenças são defeitos conhecidos da própria captura |
+| Porta virtual criada pelo LasecSimul (2026-12-10): `hart_ld301_serial_bridge COM41` e `ld301_serial_check.py COM41` | O Core recebeu "COM41" e abriu sozinho a ponta oculta `LSIM_COM41`. **131 de 135** respostas idênticas, o mesmo resultado do par com0com manual. Criar a COM41 (classe Ports) levou 17,5 s, porque o `install` do com0com reaplica o driver em todos os pares; pedir de novo uma porta existente leva 34 ms; remover, 1,7 s. Os pares COM20–COM27 que já existiam continuaram funcionando |
 | Desempenho (Core em Release) | uma transação de 0,4 s simulados leva ≈ 0,2 s de CPU, mais rápido que o tempo real |

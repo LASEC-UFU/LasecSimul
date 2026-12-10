@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { coreInstanceIdByComponentId, state } from "../state";
 import { IpcError } from "../ipc/protocol";
+import { offerCreateMissingPort } from "./virtualPortCommands";
 
 /** Components with a host serial port (COM/TTY) opened by the Core: the
  * generic Serial Port (UART) and the HART modem, whose PC side is a serial
@@ -42,6 +43,15 @@ export class SerialPortManager implements vscode.Disposable {
     if (!cached) throw new Error("Estado da porta ainda não está disponível. Tente novamente.");
     await client.setProperty(coreId, "port_open", !cached.opened);
     await this.refresh(componentId, coreId);
+    // "Digito COM3 e mando abrir": a porta que não existe pode virar uma porta virtual do LasecSimul
+    // na hora, e a abertura é repetida.
+    const portName = String(component.properties.port_name ?? "").trim();
+    const overUdp = component.typeId === "protocol.hart.modem" && String(component.properties.pc_link ?? "serial") === "udp";
+    if (!cached.opened && !this.statusByComponentId.get(componentId)?.opened && portName && !overUdp &&
+        await offerCreateMissingPort(portName)) {
+      await client.setProperty(coreId, "port_open", true);
+      await this.refresh(componentId, coreId);
+    }
   }
 
   sync(): void {

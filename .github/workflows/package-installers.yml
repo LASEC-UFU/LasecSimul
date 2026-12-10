@@ -224,6 +224,20 @@ jobs:
             }
           }
 
+      - name: Verify bundled com0com signatures
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $driverRoot = "dist/staging/win32-x64/extension/bundled/com0com/x64"
+          $files = @("com0com.sys", "com0com.cat", "cncport.cat", "comport.cat", "setupc.exe", "setup.dll")
+          foreach ($file in $files) {
+            $path = Join-Path $driverRoot $file
+            $signature = Get-AuthenticodeSignature -LiteralPath $path
+            if ($signature.Status -ne "Valid") {
+              throw "Assinatura Authenticode inválida em $path`: $($signature.Status)"
+            }
+          }
+
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:

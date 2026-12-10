@@ -31,10 +31,25 @@ bool HostSerialPort::open(const std::string& name, uint32_t baud, uint8_t dataBi
         m_error = "Nome da porta serial vazio";
         return false;
     }
-    const std::string path = "\\\\.\\" + name;
-    HANDLE handle = CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    // A virtual port the LasecSimul created (e.g. COM3) is a com0com pair whose other end, hidden
+    // from port lists, is named LSIM_COM3: the other program opens COM3 and the simulation opens
+    // LSIM_COM3. Without that pair the name is opened as is (a real port or the user's own com0com).
+    const auto openPath = [](const std::string& portName) {
+        const std::string path = "\\\\.\\" + portName;
+        return CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    };
+    HANDLE handle = openPath(virtualPortPrivateName(name));
+    DWORD openError = handle == INVALID_HANDLE_VALUE ? GetLastError() : ERROR_SUCCESS;
+    if (handle == INVALID_HANDLE_VALUE && openError == ERROR_FILE_NOT_FOUND) {
+        handle = openPath(name);
+        openError = handle == INVALID_HANDLE_VALUE ? GetLastError() : ERROR_SUCCESS;
+    }
     if (handle == INVALID_HANDLE_VALUE) {
-        m_error = "Nao foi possivel abrir " + name + "; erro do Windows " + std::to_string(GetLastError());
+        m_error = openError == ERROR_FILE_NOT_FOUND
+            ? "A porta " + name + " nao existe neste PC; crie-a como porta virtual do LasecSimul"
+            : openError == ERROR_ACCESS_DENIED
+                ? "A porta " + name + " esta em uso por outro programa"
+                : "Nao foi possivel abrir " + name + "; erro do Windows " + std::to_string(openError);
         return false;
     }
     m_handle = handle;

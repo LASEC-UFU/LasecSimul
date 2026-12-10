@@ -24,7 +24,7 @@ import { createInitialWebviewState } from "./ui/webview/catalog";
 import { CanonicalTopologyDocument, JUNCTION_TYPE_ID, SYMBOL_PIN_TYPE_ID, TUNNEL_TYPE_ID, WebviewComponentCatalogEntry, WebviewComponentModel, WebviewProjectState, WebviewWireModel, endpointId, endpointPinId, portEndpoint } from "./ui/webview/model";
 import { connectEndpointToNode, normalizeWireGeometry, removeOrphanNodes, splitSegmentAtPoint } from "./ui/webview/wireTopology";
 import { assertTopologyInvariants } from "./ui/webview/topologyDocument";
-import { WebviewToHostMessage } from "./ui/webview/messages";
+import { CREATE_VIRTUAL_PORT_OPTION, WebviewToHostMessage } from "./ui/webview/messages";
 import { ComponentPaletteViewProvider } from "./ui/views/ComponentPaletteViewProvider";
 import { PropertyInspectorViewProvider } from "./ui/views/PropertyInspectorViewProvider";
 import { registerPackage, registerBlockSpec } from "./ui/webview/componentSymbols";
@@ -136,6 +136,8 @@ import { LasecSimulInteropApi } from "./lasecplot/api";
 import { initializeSerialTerminal, serialTerminalManager } from "./serialterm/manager";
 import { initializeSerialPort, serialPortManager } from "./serialport/manager";
 import { listHostSerialPorts } from "./serialport/hostPorts";
+import { listVirtualPorts } from "./serialport/virtualPorts";
+import { canCreateVirtualPorts, promptCreateVirtualPort, registerVirtualPortCommands } from "./serialport/virtualPortCommands";
 import {
   gatherInternalComponentSnapshots,
   readSourceManifest,
@@ -1798,6 +1800,17 @@ function handleWebviewMessage(message: WebviewToHostMessage): void {
     case "requestUpdateProperty": {
       const ref = getElement(state.schematicState, message.componentId);
       if (!ref) return;
+      if (message.name === "port_name" && message.value === CREATE_VIRTUAL_PORT_OPTION) {
+        // "Criar porta virtual…" na lista de portas: cria e grava o nome; desistindo, a lista volta
+        // à porta que estava (o valor especial nunca chega ao componente).
+        const componentId = message.componentId;
+        syncSchematicPanel();
+        void promptCreateVirtualPort().then((name) => {
+          if (name) handleWebviewMessage({ version: 1, type: "requestUpdateProperty", componentId, name: "port_name", value: name });
+          else syncSchematicPanel();
+        });
+        return;
+      }
       identAcquisition?.noteParameterChange(message.componentId);
       const prevComponent = ref.element;
       if (prevComponent.typeId === "peripherals.lasecplot" && message.name === "source_name" && !String(message.value).trim()) {
@@ -1925,8 +1938,10 @@ function handleWebviewMessage(message: WebviewToHostMessage): void {
       void serialTerminalManager?.saveLog(message.text);
       return;
     case "requestHostSerialPorts":
-      // HART modem: the PC-side serial port is picked from the ports present on this computer.
-      void listHostSerialPorts().then((ports) => state.schematicPanel?.postMessage({ version: 1, type: "hostSerialPorts", ports }));
+      // Serial Port / HART modem: the port is picked from the ports present on this computer; the
+      // LasecSimul virtual ones are marked and a new one can be created from the same list.
+      void Promise.all([listHostSerialPorts(), listVirtualPorts()]).then(([ports, virtualPorts]) =>
+        state.schematicPanel?.postMessage({ version: 1, type: "hostSerialPorts", ports, virtualPorts, canCreateVirtual: canCreateVirtualPorts() }));
       return;
     case "requestToggleSerialPort":
       void serialPortManager?.toggle(message.componentId).catch((error) =>
@@ -3046,6 +3061,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
     }),
     OpenPlcEditorProvider.register(context),
     registerMachineNetworkSetupCommand(context),
+    ...registerVirtualPortCommands(context),
     // Diagnóstico via Command Palette (achado 2026-07-18, pedido explícito do usuário: "tem algum
     // comando que posso dar pelo prompt... pra saber se o problema é aqui ou na outra extensão") --
     // lista TODOS os dispositivos LasecPlot que o broker conhece nesta janela, publicado ou não,

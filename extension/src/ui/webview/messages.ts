@@ -12,6 +12,10 @@ type WireEndpoint = ConnectionEndpoint;
 
 export const WEBVIEW_MESSAGE_VERSION = 1 as const;
 
+/** Valor especial da lista de portas seriais (Serial Port / Modem HART): "Criar porta virtual…".
+ * A extensão cria a porta e grava o nome; o valor em si nunca chega ao componente. */
+export const CREATE_VIRTUAL_PORT_OPTION = "__lasecsimul:create-virtual-port__";
+
 export type SimulationStatus = "stopped" | "running" | "paused";
 export type ComponentReadoutValue = number | number[];
 
@@ -132,7 +136,7 @@ export type HostToWebviewMessage =
   | { version: number; type: "serialTerminalData"; componentId: string; dataHex: string; simulationTimeNs: number }
   | { version: number; type: "serialTerminalLoadedFile"; componentId: string; dataHex: string }
   | { version: number; type: "serialPortStatus"; componentId: string; opened: boolean; online: boolean; rxBytes: number; txBytes: number; error?: string }
-  | { version: number; type: "hostSerialPorts"; ports: string[] }
+  | { version: number; type: "hostSerialPorts"; ports: string[]; virtualPorts?: string[]; canCreateVirtual?: boolean }
   /** Painel "Abrir monitor serial UARTx" de um `QemuDevice` (ver `mcuCommands.ts::openSerialMonitor`,
    * `main.ts::renderMcuSerialMonitorWindows`) -- réplica visual/funcional do `SerialMonitor` real do
    * SimulIDE (`gui/serial/serialmon.cpp`: painéis Input/Output, Pause, modo de impressão), mas SEM

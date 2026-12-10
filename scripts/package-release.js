@@ -6,6 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { stagePlcToolchain } = require("./stage-plc-toolchain");
+const { stageCom0comPayload } = require("./com0com-payload");
 
 const repoRoot = path.resolve(__dirname, "..");
 const extensionDir = path.join(repoRoot, "extension");
@@ -550,6 +551,12 @@ function stageBundledAssets() {
   }
   // Arte final dos componentes gráficos HMI, referenciado pelo catálogo relativo a project/schema.
   copyDirFiltered(path.join(repoRoot, "Icones"), path.join(bundledRoot, "Icones"), excluded);
+  // Porta serial virtual (Serial Port / Modem HART): o driver com0com assinado vai no VSIX para o
+  // LasecSimul criar a porta (ex.: COM3) sem o usuário instalar o com0com à parte.
+  if (process.platform === "win32") {
+    const com0comDir = stageCom0comPayload(path.join(bundledRoot, "com0com"));
+    ensureFile(path.join(com0comDir, "x64", "setupc.exe"), "setupc do com0com");
+  }
 
   const stagedQemuBin = path.join(bundledRoot, "devices", "qemu-esp32", "bin");
   const sourceQemuBin = path.dirname(sourceQemu);

@@ -260,16 +260,40 @@ static int serial_port_open(PeriphState *s) {
     }
 #if defined(_WIN32)
     {
-        char path[80] = "\\\\.\\";
-        size_t i = 4, j = 0;
+        /* A virtual port the LasecSimul created (e.g. COM3) is a com0com pair whose hidden end is
+         * LSIM_COM3: the other program opens COM3, the simulation opens LSIM_COM3. Without that
+         * pair the name is opened as is. Same convention in core HostSerialPort.hpp and
+         * extension/src/serialport/virtualPorts.ts. */
+        static const char device_prefix[] = "\\\\.\\";
+        static const char private_prefix[] = "LSIM_";
+        char path[96];
+        size_t i = 0, j;
+        size_t name_start;
         DCB dcb;
         COMMTIMEOUTS timeouts;
-        while (s->port_name[j] && i + 1 < sizeof(path)) path[i++] = s->port_name[j++];
+        DWORD open_error;
+        for (j = 0; device_prefix[j]; ++j) path[i++] = device_prefix[j];
+        name_start = i;
+        for (j = 0; private_prefix[j]; ++j) path[i++] = private_prefix[j];
+        for (j = 0; s->port_name[j] && i + 1 < sizeof(path); ++j) path[i++] = s->port_name[j];
         path[i] = '\0';
         s->port_handle = CreateFileA(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING,
                                      FILE_ATTRIBUTE_NORMAL, NULL);
+        open_error = s->port_handle == INVALID_HANDLE_VALUE ? GetLastError() : ERROR_SUCCESS;
+        if (s->port_handle == INVALID_HANDLE_VALUE && open_error == ERROR_FILE_NOT_FOUND) {
+            i = name_start;
+            for (j = 0; s->port_name[j] && i + 1 < sizeof(path); ++j) path[i++] = s->port_name[j];
+            path[i] = '\0';
+            s->port_handle = CreateFileA(path, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING,
+                                         FILE_ATTRIBUTE_NORMAL, NULL);
+            open_error = s->port_handle == INVALID_HANDLE_VALUE ? GetLastError() : ERROR_SUCCESS;
+        }
         if (s->port_handle == INVALID_HANDLE_VALUE) {
-            port_set_error(s, "Nao foi possivel abrir a porta serial; erro do Windows", GetLastError());
+            port_set_error(s, open_error == ERROR_FILE_NOT_FOUND
+                ? "A porta nao existe neste PC; crie-a como porta virtual do LasecSimul"
+                : open_error == ERROR_ACCESS_DENIED
+                    ? "A porta esta em uso por outro programa"
+                    : "Nao foi possivel abrir a porta serial; erro do Windows", open_error);
             return 0;
         }
         memset(&dcb, 0, sizeof(dcb)); dcb.DCBlength = sizeof(dcb);
