@@ -1,4 +1,7 @@
-import { Resvg } from "@resvg/resvg-js";
+// Native module, loaded only when a dashboard is exported: a missing or broken native binary must
+// never stop the whole extension from activating (v0.0.118-v0.0.122 shipped without node_modules and
+// the top-level import made the activation fail, leaving the component palette empty).
+import type * as ResvgModule from "@resvg/resvg-js";
 import type { ProjectDocument } from "../project/ProjectTypes";
 import type { PropertySchemaEntry, WebviewComponentCatalogEntry } from "../ui/webview/model";
 import { componentBox, componentSymbolSvg, registerPackage } from "../ui/webview/componentSymbols";
@@ -221,6 +224,7 @@ export function buildDashboardVisualRuntime(
   const startPage = pages.find((page) => page.id === document.startPageId)!;
   const previewSvg = renderPageSvg(startPage);
   const previewScale = Math.min(1, 1920 / startPage.width, 1080 / startPage.height);
+  const { Resvg } = require("@resvg/resvg-js") as typeof ResvgModule;
   const previewPng = Buffer.from(new Resvg(previewSvg, {
     fitTo: { mode: "width", value: Math.max(1, Math.round(startPage.width * previewScale)) },
     background: "#101820",

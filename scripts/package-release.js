@@ -728,7 +728,11 @@ function rewriteStagedPackageJson() {
     ];
   }
   pkg.license = "GPL-3.0-or-later";
-  pkg.files = ["out/**/*", "out-webview/**/*", "media/**/*", "bundled/**/*", "README.md", "LICENSE.txt", "LICENSE-RUNTIME-EXCEPTION.txt", "src/ui/webview/styles.css", "src/ui/palette/styles.css"];
+  // `files` is an allowlist for vsce: without node_modules it drops every runtime dependency, and
+  // v0.0.118-v0.0.122 shipped without @resvg/resvg-js and yazl -- the activation failed and the
+  // component palette stayed empty. The staged node_modules holds only production packages
+  // (`npm ci --omit=dev` in packageVsix); verifyVsixDependencies checks the final VSIX.
+  pkg.files = ["out/**/*", "out-webview/**/*", "media/**/*", "bundled/**/*", "node_modules/**/*", "README.md", "LICENSE.txt", "LICENSE-RUNTIME-EXCEPTION.txt", "src/ui/webview/styles.css", "src/ui/palette/styles.css"];
   writeFile(stagedPackageJsonPath, `${JSON.stringify(pkg, null, 2)}\n`);
 }
 
@@ -742,6 +746,72 @@ function packageVsix(vsixPath) {
     ["--yes", "@vscode/vsce", "package", "--allow-missing-repository", "--target", target.vsceTarget, "--out", vsixPath],
     stagingExtensionDir
   );
+}
+
+/** Names of the entries of a zip (the VSIX), read from its central directory. */
+function listZipEntries(zipPath) {
+  const fd = fs.openSync(zipPath, "r");
+  try {
+    const size = fs.fstatSync(fd).size;
+    const tailSize = Math.min(size, 65557);
+    const tail = Buffer.alloc(tailSize);
+    fs.readSync(fd, tail, 0, tailSize, size - tailSize);
+    const eocd = tail.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+    if (eocd < 0) throw new Error(`${zipPath} não é um zip válido (sem fim de diretório central)`);
+    const entryCount = tail.readUInt16LE(eocd + 10);
+    const directorySize = tail.readUInt32LE(eocd + 12);
+    const directoryOffset = tail.readUInt32LE(eocd + 16);
+    if (entryCount === 0xffff || directoryOffset === 0xffffffff) throw new Error(`${zipPath} usa ZIP64, não suportado aqui`);
+    const directory = Buffer.alloc(directorySize);
+    fs.readSync(fd, directory, 0, directorySize, directoryOffset);
+    const names = [];
+    for (let offset = 0; names.length < entryCount; ) {
+      if (directory.readUInt32LE(offset) !== 0x02014b50) throw new Error(`${zipPath}: diretório central corrompido`);
+      const nameLength = directory.readUInt16LE(offset + 28);
+      const extraLength = directory.readUInt16LE(offset + 30);
+      const commentLength = directory.readUInt16LE(offset + 32);
+      names.push(directory.toString("utf8", offset + 46, offset + 46 + nameLength));
+      offset += 46 + nameLength + extraLength + commentLength;
+    }
+    return names;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** Packages installed in the staged node_modules (`name` or `@scope/name`). */
+function stagedNodePackages() {
+  const root = path.join(stagingExtensionDir, "node_modules");
+  if (!fs.existsSync(root)) return [];
+  const packages = [];
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+    if (entry.name.startsWith("@")) {
+      for (const scoped of fs.readdirSync(path.join(root, entry.name), { withFileTypes: true })) {
+        if (scoped.isDirectory()) packages.push(`${entry.name}/${scoped.name}`);
+      }
+    } else {
+      packages.push(entry.name);
+    }
+  }
+  return packages.filter((name) => fs.existsSync(path.join(root, name, "package.json")));
+}
+
+/** Release gate: every runtime dependency (and every package npm installed for them, e.g. the
+ * native @resvg binary of this platform) must be inside the final VSIX. */
+function verifyVsixDependencies(vsixPath) {
+  const stagedPackageJson = JSON.parse(fs.readFileSync(path.join(stagingExtensionDir, "package.json"), "utf8"));
+  const installed = stagedNodePackages();
+  const missingInstall = Object.keys(stagedPackageJson.dependencies || {}).filter((name) => !installed.includes(name));
+  const entries = new Set(listZipEntries(vsixPath));
+  const missingInVsix = installed.filter((name) => !entries.has(`extension/node_modules/${name}/package.json`));
+  if (missingInstall.length > 0 || missingInVsix.length > 0) {
+    console.error("[package-release] VSIX sem dependências de execução -- a extensão não ativaria:");
+    if (missingInstall.length > 0) console.error(`  não instaladas no staging: ${missingInstall.join(", ")}`);
+    if (missingInVsix.length > 0) console.error(`  fora do VSIX: ${missingInVsix.join(", ")}`);
+    process.exit(1);
+  }
+  console.log(`[package-release] dependências de execução no VSIX: ${installed.join(", ")}`);
 }
 
 function createWindowsNativeInstaller(vsixPath) {
@@ -913,6 +983,7 @@ rewriteStagedPackageJson();
 const vsixFileName = `${extensionPackage.name}-${packageVersion}-${target.vsceTarget}.vsix`;
 const vsixPath = path.join(releaseRoot, vsixFileName);
 packageVsix(vsixPath);
+verifyVsixDependencies(vsixPath);
 
 const nativeInstallerPath = createNativeInstaller(vsixPath);
 

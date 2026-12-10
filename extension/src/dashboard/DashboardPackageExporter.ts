@@ -1,7 +1,9 @@
 import { createHash, randomUUID } from "crypto";
 import { PassThrough } from "stream";
 import { deflateRawSync } from "zlib";
-import * as yazl from "yazl";
+// Loaded only when a dashboard is exported (see DashboardVisualRuntime.ts): the activation must not
+// depend on runtime packages.
+import type * as Yazl from "yazl";
 import type { ProjectDocument } from "../project/ProjectTypes";
 import type { VisualDocument } from "../ui/webview/visualDocument";
 import type { DashboardProviderPolicy } from "./DashboardProviderServer";
@@ -122,6 +124,7 @@ export async function exportDashboardPackage(input: DashboardPackageExportInput)
   const manifestBytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   if (manifestBytes.length > 256 * 1024) throw new Error("Dashboard manifest exceeds 256 KiB.");
 
+  const yazl = require("yazl") as typeof Yazl;
   const zip = new yazl.ZipFile();
   const chunks: Buffer[] = [];
   const output = new PassThrough();
@@ -383,7 +386,7 @@ function validateBindings(project: ProjectDocument, coreModel: DashboardCoreMode
 function safeSegment(value: string): string { return value.replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 100) || "component"; }
 function sha256(bytes: Uint8Array): string { return createHash("sha256").update(bytes).digest("hex"); }
 
-function zipOptions(bytes: Buffer): Partial<yazl.Options> {
+function zipOptions(bytes: Buffer): Partial<Yazl.Options> {
   const compressedLength = bytes.length ? deflateRawSync(bytes).length : 0;
   return {
     mtime: new Date("1980-01-01T00:00:00Z"),
