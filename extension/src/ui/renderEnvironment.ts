@@ -3,7 +3,8 @@
  * bancadas por thin-client --, o Chromium do VS Code desenha com o WARP ("Microsoft Basic Render
  * Driver"), um Direct3D por software que custou 2-3x mais CPU no zoom do que a renderização por
  * software do próprio Chromium. Quando a Webview relata o WARP, o LasecSimul oferece UMA vez gravar
- * `"disable-hardware-acceleration": true` no `argv.json` do VS Code (vale depois de reiniciar).
+ * `"disable-hardware-acceleration": true` no `argv.json` do VS Code (vale depois de reiniciar). O
+ * botão da paleta liga e desliga a mesma opção depois.
  * Aqui ficam as partes puras (testadas em Node); a oferta em si está em `renderEnvironmentAdvice.ts`.
  */
 import * as os from "os";
@@ -55,14 +56,25 @@ export function argvDisablesHardwareAcceleration(text: string): boolean {
 /** Devolve o `argv.json` com `"disable-hardware-acceleration": true`, preservando comentários e o
  * resto do conteúdo. Sem arquivo (ou sem objeto), cria um mínimo. */
 export function withHardwareAccelerationDisabled(text: string | undefined): string {
+  return withHardwareAccelerationSetting(text, true) ?? "";
+}
+
+/**
+ * `disable = true`: como `withHardwareAccelerationDisabled`. `disable = false` (ligar de novo): troca
+ * um valor existente por `false`; sem a chave, a aceleração já é o padrão e não há o que gravar
+ * (`undefined` = deixar o arquivo como está).
+ */
+export function withHardwareAccelerationSetting(text: string | undefined, disable: boolean): string | undefined {
   const fresh = `// Argumentos permanentes do VS Code. LasecSimul desligou a aceleração de hardware (sessão remota\n// sem placa de vídeo): o desenho por software do Chromium custa menos CPU que o WARP.\n{\n\t"${ARGV_KEY}": true\n}\n`;
-  if (text === undefined || text.trim() === "") return fresh;
+  const value = disable ? "true" : "false";
+  if (text === undefined || text.trim() === "") return disable ? fresh : undefined;
   const masked = maskJsoncComments(text);
   const existing = /"disable-hardware-acceleration"\s*:\s*(true|false|"[^"]*"|-?\d+(?:\.\d+)?|null)/.exec(masked);
   if (existing) {
     const valueStart = existing.index + existing[0].length - existing[1]!.length;
-    return `${text.slice(0, valueStart)}true${text.slice(valueStart + existing[1]!.length)}`;
+    return `${text.slice(0, valueStart)}${value}${text.slice(valueStart + existing[1]!.length)}`;
   }
+  if (!disable) return undefined;
   const open = masked.indexOf("{");
   if (open < 0) return fresh;
   const close = masked.lastIndexOf("}");

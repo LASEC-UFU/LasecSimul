@@ -1,6 +1,6 @@
 import * as path from "path";
 import { assert, createTestRunner } from "../ipc/testSupport/MockCoreServer";
-import { argvDisablesHardwareAcceleration, argvJsonPath, isWarpRenderer, withHardwareAccelerationDisabled } from "./renderEnvironment";
+import { argvDisablesHardwareAcceleration, argvJsonPath, isWarpRenderer, withHardwareAccelerationDisabled, withHardwareAccelerationSetting } from "./renderEnvironment";
 
 /** Lê como o VS Code lê o `argv.json`: JSON com comentários (sem vírgula sobrando). */
 function parseJsonc(text: string): Record<string, unknown> {
@@ -60,6 +60,17 @@ const VSCODE_DEFAULT = `// This configuration file allows you to pass permanent 
     assert(parseJsonc(withHardwareAccelerationDisabled(undefined))["disable-hardware-acceleration"] === true, "arquivo ausente");
     const urlInString = `{ "proxy": "http://x//y", "z": 1 }`;
     assert(parseJsonc(withHardwareAccelerationDisabled(urlInString)).proxy === "http://x//y", "// dentro de string não é comentário");
+  });
+
+  await test("ligar de novo: true vira false; sem a chave (padrão) não há o que gravar", () => {
+    const disabled = withHardwareAccelerationDisabled(VSCODE_DEFAULT);
+    const enabled = withHardwareAccelerationSetting(disabled, false);
+    assert(enabled !== undefined && !argvDisablesHardwareAcceleration(enabled), "volta a ligar");
+    const parsed = parseJsonc(enabled!);
+    assert(parsed["disable-hardware-acceleration"] === false && parsed["enable-crash-reporter"] === true, "valor false, resto intacto");
+    assert(argvDisablesHardwareAcceleration(withHardwareAccelerationSetting(enabled, true)!), "e desliga de novo");
+    assert(withHardwareAccelerationSetting(VSCODE_DEFAULT, false) === undefined, "só comentário: nada a gravar");
+    assert(withHardwareAccelerationSetting(undefined, false) === undefined, "sem arquivo: nada a gravar");
   });
 
   await test("caminho do argv.json por instalação", () => {

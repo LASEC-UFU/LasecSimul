@@ -510,11 +510,11 @@ novo com as camadas desligadas.
 |---|---|---|
 | 1.1 | Feito. Um SVG pesado vira PNG antes de chegar à Webview. "Pesado" é uma destas duas coisas: assinatura do VTracer com 64 KB ou mais; ou 192 KB ou mais com 400 ou mais `<path>`. O PNG fica com 1 024 a 2 048 px no maior lado, renderizado pelo `resvg`. Três caches: o PNG pré-gerado ao lado do SVG pelo `package-release.js` (`<arquivo>.svg.<chave>.raster.png`), o disco (`globalStorage/raster-cache`) e a memória. Qualquer falha devolve o SVG original. Os dados chegam à Webview em `data:`, mas a partir de 16 KB a Webview os troca por URLs `blob:`, para não carregar megabytes de texto no DOM | `catalog/rasterizedImages.ts`, `packageSanitizers.ts`, `webview/imageUrls.ts` |
 | 1.2 | Coberto pela etapa 2. Uma imagem do usuário entra no bitmap do corpo do símbolo | — |
-| 1.3 + 1.4 | Feito. A detecção usa o renderizador e não a sessão: 4 s depois de abrir, a Webview informa o renderizador WebGL. No Windows, se for o "Microsoft Basic Render Driver" (WARP), a extensão oferece **uma vez** desligar a aceleração ("Desligar aceleração" / "Agora não"). Ao aceitar, grava `"disable-hardware-acceleration": true` no `argv.json` e pede para fechar e reabrir todas as janelas do VS Code. Cobre bancadas RDP e notebooks sem driver de vídeo | `ui/renderEnvironment.ts` (puro, testado), `ui/renderEnvironmentAdvice.ts` |
+| 1.3 + 1.4 | Feito. A detecção usa o renderizador e não a sessão: 4 s depois de abrir, a Webview informa o renderizador WebGL. No Windows, se for o "Microsoft Basic Render Driver" (WARP), a extensão oferece **uma vez** desligar a aceleração ("Desligar aceleração" / "Agora não"). Ao aceitar, grava `"disable-hardware-acceleration": true` no `argv.json` e pede para fechar e reabrir todas as janelas do VS Code. Cobre bancadas RDP e notebooks sem driver de vídeo. Depois, o item "Aceleração de hardware" no menu "..." da paleta de componentes liga e desliga a mesma opção, com o botão "Fechar o VS Code agora". A opção é do Chromium e só é lida quando o VS Code abre: recarregar o esquemático ou a janela não a muda | `ui/renderEnvironment.ts` (puro, testado), `ui/renderEnvironmentAdvice.ts` |
 | 1.5 | Feito. Cada componente guarda a chave do último desenho e só é refeito se ela mudar. Os overlays de placa só são repintados quando o markup muda. Leituras e cores de fio só são escritas quando mudam | `main.ts` (`componentRenderMemo`, `boardOverlayPatchedMarkup`) |
 | 1.6 | Feito. A roda e o pan seguram a repintura da telemetria até 160 ms depois do último passo; depois, só o estado mais recente é aplicado | `main.ts` (`isViewportGestureInProgress`) |
 | 1.7 | Feito na Webview. As quatro mensagens por quadro são acumuladas e pintadas uma vez por `requestAnimationFrame`. Leituras e fios são achados por `Map`. O Host ainda envia quatro mensagens | `main.ts` (`scheduleTelemetryRepaint`) |
-| 1.8 | Parcial. A configuração `lasecsimul.simulation.wireVoltageColors` e o comando "LasecSimul: Toggle Wire Voltage Colors" desligam a cor dos fios: o Host deixa de pedir as tensões e limpa as cores uma vez. A taxa menor de telemetria e o botão na barra não foram feitos | `core/coreLifecycle.ts`, `package.json` |
+| 1.8 | Parcial. A configuração `lasecsimul.simulation.wireVoltageColors` e o comando "LasecSimul: Ligar/desligar cores de tensão nos fios" desligam a cor dos fios: o Host deixa de pedir as tensões e limpa as cores uma vez. Há um botão na barra da paleta de componentes, com um ícone para cada estado; vale na hora, sem reiniciar. A taxa menor de telemetria não foi feita | `core/coreLifecycle.ts`, `package.json` |
 | extra | O enquadramento (zoom/pan) é gravado por uma mensagem leve, `viewportChanged`, sem diff nem Core. Antes, cada pausa da roda mandava o projeto inteiro ao Host (`projectChanged`): uma tarefa de ~110 ms por pausa | `main.ts` (`persistViewport`), `extension.ts` |
 
 ### 9.3 Etapa 2: `webview/symbolLayers.ts`
@@ -570,7 +570,7 @@ novo com as camadas desligadas.
 
 ### 9.4 O que ficou de fora
 
-- 1.8, parte que falta: telemetria a 5–10 Hz e botão do modo leve na barra.
+- 1.8, parte que falta: telemetria a 5–10 Hz.
 - 1.7 no Host: juntar as quatro mensagens de telemetria em uma.
 - Etapa 3: pelos números de §9.1, não é necessária no II2P13.
 - Bancada real: as medições acima são do servidor, numa sessão RDP com a bancada de teste. Falta confirmar

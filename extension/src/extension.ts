@@ -56,7 +56,7 @@ import { attachPropertySchemas, refreshUnifiedCatalogState, registerCatalogFileC
 import { hasShowOnSymbolProperty, nextIndexedLabel } from "./catalog/catalogMerge";
 import { imageMimeForFile, sanitizeManifestDefaultProperties } from "./catalog/packageSanitizers";
 import { setRasterCacheDirectory } from "./catalog/rasterizedImages";
-import { adviseOnRenderEnvironment } from "./ui/renderEnvironmentAdvice";
+import { adviseOnRenderEnvironment, rememberStartupRenderSetting, toggleHardwareAcceleration } from "./ui/renderEnvironmentAdvice";
 import { SUBCIRCUIT_SCHEMA_VERSION, SubcircuitDocument, parseSubcircuitDocument, schemaVersionRejectionMessage, serializeSubcircuitDocument } from "./catalog/subcircuitDocument";
 import { pruneInvalidExposedComponentRefs } from "./catalog/subcircuitExposedComponents";
 import { materializeSubcircuitScene, prepareSubcircuitDocumentForSave, subcircuitSceneIsDirty } from "./catalog/subcircuitAuthoring";
@@ -103,6 +103,7 @@ import {
   rebuildCoreFromSchematicState,
   applyModelWorkspaceToCore,
   electricalOperationsDiff,
+  wireVoltageColorsEnabled,
 } from "./core/coreLifecycle";
 import { ElementCategory, ElementScope, getElement, insertElements, moveElement, removeElement, setExposedComponentEntry, updateElement } from "./core/schematicModel";
 import {
@@ -2878,9 +2879,24 @@ function hexAsciiPreview(bytes: Uint8Array): string {
   return `últimos ${bytes.byteLength} byte(s) lidos do Core:\n    hex:   ${hex}\n    ascii: ${ascii}`;
 }
 
+/** Chave de contexto do botão de cores dos fios na paleta (`package.json`, `view/title`). */
+function syncWireVoltageColorsContext(): void {
+  void vscode.commands.executeCommand("setContext", "lasecsimul.wireVoltageColors", wireVoltageColorsEnabled());
+}
+
+async function setWireVoltageColors(enabled: boolean): Promise<void> {
+  await vscode.workspace.getConfiguration("lasecsimul.simulation").update("wireVoltageColors", enabled, vscode.ConfigurationTarget.Global);
+  syncWireVoltageColorsContext();
+  vscode.window.setStatusBarMessage(enabled
+    ? "LasecSimul: cores de tensão nos fios ligadas"
+    : "LasecSimul: cores de tensão nos fios desligadas (mais leve)", 4000);
+}
+
 export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi {
   // PNG das fotos vetorizadas (rasterizedImages.ts) fica no armazenamento da extensão, não no temp.
   setRasterCacheDirectory(path.join(context.globalStorageUri.fsPath, "raster-cache"));
+  rememberStartupRenderSetting();
+  syncWireVoltageColorsContext();
   // Edição estrutural com a simulação rodando: depois de reconstruir, reinicia como o botão Run
   // (que carrega o firmware dos MCUs recriados) -- ver reportCoreMutationFailure.
   setRestartSimulationHandler(() => runSimulationWithFirmwareCheck());
@@ -2934,14 +2950,12 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
     }),
     vscode.commands.registerCommand("lasecsimul.showSimulationLog", () => showSimulationLogChannel()),
     // Modo leve (docs/70): computador lento ou bancada por acesso remoto. Vale para a próxima leitura.
-    vscode.commands.registerCommand("lasecsimul.toggleWireVoltageColors", async () => {
-      const config = vscode.workspace.getConfiguration("lasecsimul.simulation");
-      const enabled = config.get<boolean>("wireVoltageColors", true) !== false;
-      await config.update("wireVoltageColors", !enabled, vscode.ConfigurationTarget.Global);
-      void vscode.window.showInformationMessage(enabled
-        ? "LasecSimul: cor de tensão dos fios desligada (modo leve)."
-        : "LasecSimul: cor de tensão dos fios ligada.");
-    }),
+    // O botão da paleta mostra o estado (dois comandos, um ícone para cada) e vale na hora.
+    vscode.commands.registerCommand("lasecsimul.toggleWireVoltageColors", () => setWireVoltageColors(!wireVoltageColorsEnabled())),
+    vscode.commands.registerCommand("lasecsimul.wireVoltageColors.turnOff", () => setWireVoltageColors(false)),
+    vscode.commands.registerCommand("lasecsimul.wireVoltageColors.turnOn", () => setWireVoltageColors(true)),
+    // Aceleração de hardware (docs/70 1.3): só vale ao reabrir o VS Code, então pergunta e oferece fechar.
+    vscode.commands.registerCommand("lasecsimul.toggleHardwareAcceleration", () => toggleHardwareAcceleration()),
     // Model Workspace (docs/66 §3): variáveis dos parâmetros dos blocos `sl.*`, aplicadas ao Core na hora.
     vscode.commands.registerCommand("lasecsimul.editModelWorkspace", () => editModelWorkspaceCommand(async () => {
       refreshDirtyIndicator();
@@ -3255,6 +3269,9 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
       state.paletteViewProvider?.setLanguage(currentLasecSimulLanguage());
       void refreshUnifiedCatalogState(Boolean(state.coreClient), catalogCommandOptions());
       syncSchematicPanel();
+    }),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("lasecsimul.simulation.wireVoltageColors")) syncWireVoltageColorsContext();
     }),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (!event.affectsConfiguration("lasecsimul.simulation")) return;
