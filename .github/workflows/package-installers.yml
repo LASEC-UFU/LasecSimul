@@ -157,7 +157,8 @@ jobs:
         # O pacote precisa somente do binário de produção. A suíte nativa completa é um gate local/
         # de CI dedicado; construir ALL_BUILD recompila as mesmas fontes em dezenas de testes e
         # alongava uma release Windows por mais de 20 minutos.
-        run: node scripts/build-core.js --clean --config Release --target lasecsimul-core
+        # --keep-going: no Linux, uma rodada mostra todos os erros de compilação (no Windows é ignorado).
+        run: node scripts/build-core.js --clean --config Release --target lasecsimul-core --keep-going
 
       - name: Build devices
         run: node scripts/build-devices.js --clean --config Release

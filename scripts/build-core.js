@@ -22,6 +22,9 @@ const path = require("path");
 const repoRoot = path.resolve(__dirname, "..");
 const buildDir = path.join(repoRoot, "core", "build");
 const clean = process.argv.includes("--clean");
+// `--keep-going`: no Linux/macOS (Makefiles/Ninja), continua compilando os outros arquivos depois de
+// um erro -- uma rodada de CI mostra todos os erros, não só o primeiro. No Windows (MSBuild) é ignorado.
+const keepGoing = process.argv.includes("--keep-going");
 const configArg = process.argv.find((arg) => arg.startsWith("--config="));
 const configIndex = process.argv.indexOf("--config");
 const config =
@@ -107,6 +110,7 @@ if (buildTarget) buildArgs.push("--target", buildTarget);
 // O projeto possui dezenas de executáveis de teste. Um limite pequeno evita recompilá-los
 // estritamente em série sem esgotar a RAM de runners/estações com paralelismo irrestrito.
 buildArgs.push("--parallel", "4");
+if (keepGoing && process.platform !== "win32") buildArgs.push("--", "-k");
 
 run(cmakeCommand, configureArgs, repoRoot);
 run(cmakeCommand, buildArgs, repoRoot);

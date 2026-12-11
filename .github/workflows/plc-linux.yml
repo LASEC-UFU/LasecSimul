@@ -50,6 +50,7 @@ jobs:
         run: >-
           cmake --build core/build --config Release --parallel 4 --target
           plc_scan_session_test plc_compiler_test plc_runtime_test plc_session_integration_test
+          -- -k
 
       - name: Run PLC tests including Linux SharedHost probes
         run: >-

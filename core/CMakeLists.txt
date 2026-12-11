@@ -443,6 +443,21 @@ endif()
 # so linka contra codigo C++ ja gerado; nenhuma dependencia externa em tempo de execucao, por isso
 # hermetic e nao external-* como os workers Python/GHDL). Runtime da STruCpp vendorizada
 # (core/src/plc/runtime/include/) precisa do proprio diretorio de include.
+#
+# O STruC++ gera C++17, e o LasecSimul compila os programas do CLP com -std=c++17 (PlcCompiler). Os
+# cabeçalhos do runtime 0.6.3 fazem `#include <concepts>` DENTRO de `namespace strucpp` quando o
+# padrão é C++20, o que no GCC/Clang declara a biblioteca padrão inteira no namespace errado
+# (milhares de erros). O MSVC escapa só porque mantém __cplusplus em 199711. Por isso todo arquivo
+# que inclui esse runtime compila em C++17 aqui, como em produção, e o vendor fica intocado.
+set(LASECSIMUL_STRUCPP_RUNTIME_SOURCES
+    test/core/plc/PlcScanSessionTest.cpp
+    test/core/plc/fixtures/hello.generated.cpp
+    test/core/plc/fixtures/sandbox_probe_worker.cpp
+    src/plc/PlcScanSession.cpp
+    src/plc/PlcWorkerDriverHello.cpp
+)
+set_source_files_properties(${LASECSIMUL_STRUCPP_RUNTIME_SOURCES} PROPERTIES
+    COMPILE_OPTIONS "$<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-std=c++17>")
 add_executable(plc_scan_session_test
     test/core/plc/PlcScanSessionTest.cpp
     test/core/plc/fixtures/hello.generated.cpp

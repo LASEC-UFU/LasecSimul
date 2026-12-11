@@ -550,19 +550,8 @@ public:
             dup2(inputPipe[0], STDIN_FILENO);
             dup2(outputPipe[1], STDOUT_FILENO);
             if (devNull >= 0) dup2(devNull, STDERR_FILENO);
-            if (m_isolate) {
-                if (chdir(m_workingDirectory.c_str()) != 0) _exit(126);
-                if (clearenv() != 0 || setenv("HOME", ".", 1) != 0 || setenv("TMPDIR", ".", 1) != 0 ||
-                    setenv("PATH", "", 1) != 0 || setenv("LANG", "C", 1) != 0 || setenv("TZ", "UTC", 1) != 0)
-                    _exit(126);
-                if (devNull >= 0 && devNull > STDERR_FILENO) close(devNull);
-                closeInheritedDescriptors();
-#if defined(__linux__)
-                if (!installLinuxWorkerSandbox(m_executablePath, m_workingDirectory)) _exit(126);
-#else
-                _exit(126); // fail-closed: SharedHost worker isolation has no sandbox on this platform.
-#endif
-            }
+            // Sem isolamento (m_isolate == false): o worker isolado sai pelo ramo vfork acima, com
+            // Landlock + seccomp (prepareLinuxWorkerSandbox), ou falha fechado fora do Linux.
             close(inputPipe[0]); close(inputPipe[1]);
             close(outputPipe[0]); close(outputPipe[1]);
             execl(m_executablePath.c_str(), m_executablePath.c_str(), nullptr);
@@ -739,16 +728,6 @@ private:
             m_workingDirectory.clear();
         }
     }
-#if !defined(_WIN32)
-    static void closeInheritedDescriptors() {
-#if defined(__linux__) && defined(SYS_close_range)
-        if (syscall(SYS_close_range, 3u, ~0u, 0u) == 0) return;
-#endif
-        struct rlimit limit{};
-        const rlim_t maxFd = getrlimit(RLIMIT_NOFILE, &limit) == 0 ? limit.rlim_cur : 1024;
-        for (int fd = 3; static_cast<rlim_t>(fd) < maxFd && fd < 65536; ++fd) close(fd);
-    }
-#endif
     std::string m_executablePath;
     uint64_t m_memoryLimitBytes = 0;
     bool m_isolate = false;
