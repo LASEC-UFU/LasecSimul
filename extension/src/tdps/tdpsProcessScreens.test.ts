@@ -151,7 +151,8 @@ const documents = manifest.entries.map((entry) => ({
         const properties = { ...component.properties, ...graphicalRuntimeProperties(component.properties ?? {}, () => undefined) };
         const svg = packageSymbolSvg(component.typeId, properties, component.id, "board") ?? "";
         assert(svg.length > 0, `${entry.file}: ${component.id} (${component.typeId}) nao desenhou nada`);
-        assert(!svg.includes("NaN"), `${entry.file}: ${component.id} gerou NaN`);
+        // Os bytes de uma imagem embutida (base64) podem conter "NaN" por acaso: só os atributos contam.
+        assert(!svg.replace(/data:[^"']+/g, "data:").includes("NaN"), `${entry.file}: ${component.id} gerou NaN`);
         const box = componentBox(component.typeId, properties);
         const right = exposed.x + (exposed.rotation % 180 === 0 ? box.width : box.height);
         const bottom = exposed.y + (exposed.rotation % 180 === 0 ? box.height : box.width);

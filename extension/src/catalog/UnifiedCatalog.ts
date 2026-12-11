@@ -9,6 +9,7 @@ import { mathCatalog } from "./mathCatalog";
 import { toolsCatalog } from "./toolsCatalog";
 import { sanitizeMcuSerialPorts } from "./catalogMetadata";
 import { sanitizePackage, simulidePaintHasRelativeImage } from "./packageSanitizers";
+import { readImageAsset } from "./rasterizedImages";
 import { CatalogWorkspaceSection } from "../ui/webview/workspace";
 
 export type RegisteredSourceKind = "abi-device" | "mcu-adapter" | "subcircuit-file";
@@ -151,8 +152,9 @@ export function entryToWebview(item: UnifiedCatalogItem, assetBasePath?: string)
   if (!symbolSvg && item.typeId === "plc.instance" && item.iconFilePath && assetBasePath) {
     try {
       const asset = path.resolve(assetBasePath, item.iconFilePath);
-      const data = fs.readFileSync(asset).toString("base64");
-      symbolSvg = `<image x="0" y="0" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" href="data:image/svg+xml;base64,${data}"/>`;
+      // Foto vetorizada do CLP: vai como PNG (ver rasterizedImages.ts), não como SVG de 10 mil curvas.
+      const image = readImageAsset(asset);
+      symbolSvg = `<image x="0" y="0" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" href="data:${image.mime};base64,${image.base64}"/>`;
     } catch {
       // Keep the generic fallback if the PLC artwork is absent from this installation.
     }

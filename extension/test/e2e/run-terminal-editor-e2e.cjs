@@ -63,6 +63,10 @@ const domCenter = async (locator) => {
       if (!frame) await new Promise((resolve) => setTimeout(resolve, 250));
     }
     if (!frame) throw new Error(`Esquemático de teste não abriu: ${childOutput.slice(-2000)}`);
+    // Este teste mede a geometria dos textos e pinos no SVG. Com o desenho por camadas (docs/70 §9.3),
+    // o texto fixo vai para o bitmap e fica escondido no SVG, sem caixa para medir.
+    await frame.waitForFunction(() => Boolean(window.__lasecSymbolLayers));
+    await frame.evaluate(() => window.__lasecSymbolLayers.setEnabled(false));
 
     const ammeter = frame.locator('.component[data-component-id="ammeter"]');
     const reading = ammeter.locator('.component__symbol-body text').first();

@@ -4,6 +4,13 @@ import { manifestHartDeviceComponentId } from "../hart/hartManifest";
 import { assert, createTestRunner } from "../ipc/testSupport/MockCoreServer";
 import { loadUnifiedCatalog } from "./UnifiedCatalog";
 import { sanitizePackage } from "./packageSanitizers";
+import { readImageAsset } from "./rasterizedImages";
+
+/** A arte do símbolo como o catálogo a entrega: foto vetorizada pesada vira o PNG gerado dela (docs/70). */
+function packagedArtworkHref(file: string): string {
+  const image = readImageAsset(file);
+  return `data:${image.mime};base64,${image.base64}`;
+}
 import { buildPaletteTree, PaletteTreeNode } from "../ui/webview/paletteTree";
 import { workspaceSectionForCatalogEntry } from "../ui/webview/workspace";
 import { livePackagePreviewSymbolSvg } from "../ui/webview/componentSymbols";
@@ -100,14 +107,13 @@ function findFolder(nodes: PaletteTreeNode[], label: string): Extract<PaletteTre
     const subcircuitsDir = path.resolve(__dirname, "../../../..", "subcircuits");
     const manifest = JSON.parse(fs.readFileSync(path.join(subcircuitsDir, "hart_smar_ld301.lssubcircuit"), "utf8"));
     const symbol = sanitizePackage(manifest.symbol, subcircuitsDir);
-    const artwork = fs.readFileSync(path.join(subcircuitsDir, "ld301.svg"));
+    const artwork = packagedArtworkHref(path.join(subcircuitsDir, "ld301.svg"));
     const image = symbol?.shapes?.find((shape) => shape.kind === "image");
-    const prefix = "data:image/svg+xml;base64,";
-    assert(Boolean(image?.href?.startsWith(prefix)), "forma vetorial do símbolo");
-    assert(Buffer.from(image?.href?.slice(prefix.length) ?? "", "base64").equals(artwork), "símbolo usa o SVG empacotado");
+    assert(artwork.startsWith("data:image/png;base64,"), "foto vetorizada do LD301 vira PNG");
+    assert(image?.href === artwork, "símbolo usa a arte empacotada");
     assert(manifest.iconPath === "./ld301.svg", "paleta aponta para o mesmo SVG empacotado");
     const preview = livePackagePreviewSymbolSvg(symbol!);
-    assert(preview.svg.includes(prefix), "prévia do esquemático desenha o SVG");
+    assert(preview.svg.includes(artwork.slice(0, 64)), "prévia do esquemático desenha a arte");
     assert(symbol?.pins.length === 4 && symbol.pins[0]?.id === "high" && symbol.pins[1]?.id === "low", "HIGH e LOW como sinais independentes");
     assert(manifest.name === "SMAR LD301", "nome do transmissor sem sufixo redundante");
     const projectCatalog = JSON.parse(fs.readFileSync(path.join(subcircuitsDir, "..", "project", "schema", "component-catalog.json"), "utf8"));
@@ -143,10 +149,9 @@ function findFolder(nodes: PaletteTreeNode[], label: string): Extract<PaletteTre
     const subcircuitsDir = path.resolve(__dirname, "../../../..", "subcircuits");
     const manifest = JSON.parse(fs.readFileSync(path.join(subcircuitsDir, "hart_smar_tt301.lssubcircuit"), "utf8"));
     const symbol = sanitizePackage(manifest.symbol, subcircuitsDir);
-    const artwork = fs.readFileSync(path.join(subcircuitsDir, "tt301.svg"));
+    const artwork = packagedArtworkHref(path.join(subcircuitsDir, "tt301.svg"));
     const image = symbol?.shapes?.find((shape) => shape.kind === "image");
-    const prefix = "data:image/svg+xml;base64,";
-    assert(Buffer.from(image?.href?.slice(prefix.length) ?? "", "base64").equals(artwork), "símbolo usa o SVG empacotado");
+    assert(image?.href === artwork, "símbolo usa a arte empacotada");
     assert(manifest.iconPath === "./tt301.svg", "paleta aponta para o mesmo SVG empacotado");
     assert(symbol?.pins.map((pin) => pin.id).join(",") === "s1,s2,s3,s4,loop_plus,loop_minus", "bornes 1-4 do sensor, LOOP+ e LOOP-");
     const projectCatalog = JSON.parse(fs.readFileSync(path.join(subcircuitsDir, "..", "project", "schema", "component-catalog.json"), "utf8"));
@@ -173,8 +178,8 @@ function findFolder(nodes: PaletteTreeNode[], label: string): Extract<PaletteTre
     assert(inner?.properties?.displayModelName === "FY301", "identificação FY301 no LCD");
     const symbol = sanitizePackage(manifest.symbol, subcircuitsDir);
     const image = symbol?.shapes?.find((shape) => shape.kind === "image");
-    const artwork = fs.readFileSync(path.join(subcircuitsDir, "fy301.svg"));
-    assert(Buffer.from(image?.href?.slice("data:image/svg+xml;base64,".length) ?? "", "base64").equals(artwork), "símbolo usa o SVG empacotado");
+    const artwork = packagedArtworkHref(path.join(subcircuitsDir, "fy301.svg"));
+    assert(image?.href === artwork, "símbolo usa a arte empacotada");
     assert((image?.x ?? 0) >= 8 && (image?.x ?? 0) + (image?.w ?? 0) <= (symbol?.width ?? 0) - 8, "imagem dentro das margens dos pinos (não é cortada)");
     const display = manifest.exposedComponents.find((entry: { componentId: string }) => entry.componentId === "fy301");
     assert(Boolean(display) && display.y < (image?.y ?? 0), "LCD acima da imagem");
@@ -186,16 +191,15 @@ function findFolder(nodes: PaletteTreeNode[], label: string): Extract<PaletteTre
   await test("the legacy TT301 and FY301 built-ins load their SVG artwork, LCD and four Core terminals", () => {
     const repoRoot = path.resolve(__dirname, "../../../..");
     const realCatalog = loadUnifiedCatalog(path.join(repoRoot, "extension"), "pt-BR").catalog;
-    const prefix = "data:image/svg+xml;base64,";
     for (const [typeId, artworkName, modelName] of [
       ["protocol.hart.device.smar_tt301", "tt301.svg", "TT301"],
       ["protocol.hart.device.smar_fy301", "fy301.svg", "FY301"],
     ] as const) {
       const entry = realCatalog.find((candidate) => candidate.typeId === typeId);
-      const artwork = fs.readFileSync(path.join(repoRoot, "subcircuits", artworkName));
+      const artwork = packagedArtworkHref(path.join(repoRoot, "subcircuits", artworkName));
       const image = entry?.package?.shapes?.find((shape) => shape.kind === "image");
-      assert(Boolean(entry?.graphical && image?.href?.startsWith(prefix)), `${modelName}: arte SVG no esquema`);
-      assert(Buffer.from(image?.href?.slice(prefix.length) ?? "", "base64").equals(artwork), `${modelName}: SVG original empacotado`);
+      assert(Boolean(entry?.graphical && image?.href), `${modelName}: arte no esquema`);
+      assert(image?.href === artwork, `${modelName}: arte original empacotada`);
       assert(entry?.iconFilePath === path.join(repoRoot, "subcircuits", artworkName), `${modelName}: ícone da paleta`);
       assert(JSON.stringify(entry?.pinIds) === JSON.stringify(["sensor_plus", "sensor_minus", "loop_plus", "loop_minus"]),
         `${modelName}: terminais usados pelo Core`);
@@ -207,7 +211,7 @@ function findFolder(nodes: PaletteTreeNode[], label: string): Extract<PaletteTre
       assert(Boolean(image?.y !== undefined && 4 + 58 < image.y), `${modelName}: LCD separado acima do transmissor`);
       assert(entry?.defaultProperties?.displayModelName === modelName, `${modelName}: identificação no LCD`);
       const preview = livePackagePreviewSymbolSvg(entry!.package!);
-      assert(preview.svg.includes(prefix), `${modelName}: prévia renderiza o SVG`);
+      assert(preview.svg.includes(artwork.slice(0, 64)), `${modelName}: prévia renderiza a arte`);
       assert(!preview.svg.includes("terminal-clip"), `${modelName}: arte não cortada pelos terminais`);
     }
   });

@@ -16,6 +16,7 @@ import { MATH_DEFAULT_BOX, activityPlaceholderSvg, isMathTypeId, mathWidgetSvg, 
 import { decodeSegmentLcd, segmentLcdSvg } from "./segmentLcd.js";
 import { parseScopeViewSettings, scopeTraces, type ScopeChannelHistory } from "./scopeMirror.js";
 import { blockPackage } from "./blockLibrary/blockSymbol.js";
+import { compactImageData, compactImageUrl, compactImageUrlsInMarkup } from "./imageUrls.js";
 import type { BlockSpec } from "./blockLibrary/spec.js";
 
 export interface ComponentBox {
@@ -715,7 +716,7 @@ function packageShapeSvg(shape: PackageShape, extraTransform?: string, propertie
     case "ellipse":
       return `<ellipse${cls}${xf} cx="${shape.cx ?? 0}" cy="${shape.cy ?? 0}" rx="${shape.rx ?? 0}" ry="${shape.ry ?? 0}" stroke="${shape.stroke ?? "currentColor"}" fill="${fill}" stroke-width="${shape.strokeWidth ?? 1}"${paintAttrs}/>`;
     case "svg":
-      return safeInlineSvg(shape.value);
+      return safeCompactInlineSvg(shape.value);
     case "polygon": {
       const pts = (shape.points ?? []).map(p => `${p.x},${p.y}`).join(" ");
       return `<polygon${cls}${xf} points="${pts}" stroke="${shape.stroke ?? "currentColor"}" fill="${fill}" stroke-width="${shape.strokeWidth ?? 1}"${paintAttrs}/>`;
@@ -723,13 +724,27 @@ function packageShapeSvg(shape: PackageShape, extraTransform?: string, propertie
     case "path":
       return `<path${cls}${xf} d="${escapeXmlText(resolvedPathD(shape, properties, bounds))}" stroke="${shape.stroke ?? "currentColor"}" fill="${fill}" stroke-width="${shape.strokeWidth ?? 1}"${paintAttrs}/>`;
     case "image": {
-      const href = safeImageHref(shape.href ?? shape.value);
+      const href = compactImageUrl(safeImageHref(shape.href ?? shape.value));
       return `<image${cls}${xf} x="${shape.x ?? 0}" y="${shape.y ?? 0}" width="${shape.w ?? 0}" height="${shape.h ?? 0}" preserveAspectRatio="${escapeXmlText(shape.preserveAspectRatio ?? "none")}" href="${escapeXmlText(href)}"${paintAttrs}/>`;
     }
     case "text":
     default:
       return `<text${cls}${xf} x="${shape.x ?? 0}" y="${shape.y ?? 0}" text-anchor="${shape.textAnchor ?? "middle"}" font-size="${shape.fontSize ?? 11}"${shape.dominantBaseline ? ` dominant-baseline="${shape.dominantBaseline}"` : ""}${shape.fontFamily ? ` font-family="${escapeXmlText(shape.fontFamily)}"` : ""}${shape.fontWeight ? ` font-weight="${escapeXmlText(String(shape.fontWeight))}"` : ""} fill="${packageShapeStateFill(shape, properties) ?? shape.color ?? "currentColor"}"${paintAttrs}>${packageTextContent(shape, properties)}</text>`;
   }
+}
+
+/** `safeInlineSvg` + fotos grandes como `blob:` (ver imageUrls.ts), memorizado por conteúdo: o mesmo
+ * trecho SVG de um símbolo é remontado a cada atualização de telemetria, e os testes de segurança abaixo
+ * percorrem o texto inteiro. */
+const safeInlineSvgCache = new Map<string, string>();
+function safeCompactInlineSvg(value: string | undefined): string {
+  if (!value) return "";
+  const known = safeInlineSvgCache.get(value);
+  if (known !== undefined) return known;
+  const result = compactImageUrlsInMarkup(safeInlineSvg(value));
+  if (safeInlineSvgCache.size > 512) safeInlineSvgCache.clear();
+  safeInlineSvgCache.set(value, result);
+  return result;
 }
 
 function safeInlineSvg(value: string | undefined): string {
@@ -1333,7 +1348,7 @@ function packageBackgroundSvg(pkg: PackageDescriptor): string {
   if (pkg.background?.kind === "image" && pkg.background.data) {
     // `data` e o PNG/JPEG/SVG em base64 puro (sem prefixo `data:`) -- mesma convencao de
     // `BckGndData` do SimulIDE real quando a imagem da placa vem embutida no proprio arquivo.
-    return `<image x="0" y="0" width="${pkg.width}" height="${pkg.height}" preserveAspectRatio="none" href="data:${pkg.background.mime ?? "image/png"};base64,${pkg.background.data}"/>`;
+    return `<image x="0" y="0" width="${pkg.width}" height="${pkg.height}" preserveAspectRatio="none" href="${compactImageData(pkg.background.mime ?? "image/png", pkg.background.data)}"/>`;
   }
   return "";
 }
@@ -2285,7 +2300,7 @@ export function componentSymbolSvg(typeId: string, properties?: Record<string, u
       const imageData = typeof properties?.imageData === "string" ? properties.imageData : undefined;
       if (imageData) {
         const mime = typeof properties?.imageMime === "string" && properties.imageMime.trim() ? properties.imageMime : "image/png";
-        return `<image x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" href="data:${mime};base64,${imageData}"/>`;
+        return `<image x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" href="${compactImageData(mime, imageData)}"/>`;
       }
       return (
         `<rect x="4" y="4" width="${w - 8}" height="${h - 8}" class="symbol-stroke" fill="none"/>` +
@@ -2341,7 +2356,7 @@ export function componentSymbolSvg(typeId: string, properties?: Record<string, u
       const backgroundImageData = typeof properties?.backgroundImageData === "string" ? properties.backgroundImageData : undefined;
       return (
         (backgroundImageData
-          ? `<image x="0" y="0" width="${box.width}" height="${box.height}" preserveAspectRatio="none" href="data:image/png;base64,${backgroundImageData}"/>`
+          ? `<image x="0" y="0" width="${box.width}" height="${box.height}" preserveAspectRatio="none" href="${compactImageData("image/png", backgroundImageData)}"/>`
           : backgroundColor ? `<rect x="0" y="0" width="${box.width}" height="${box.height}" fill="${backgroundColor}"/>` : "") +
         (border ? `<rect x="0.5" y="0.5" width="${Math.max(0, box.width - 1)}" height="${Math.max(0, box.height - 1)}" class="symbol-stroke" fill="none"/>` : "") +
         (backgroundImageData ? "" : `<text x="4" y="11" font-size="7" fill="currentColor" opacity="0.55">PKG</text>`)

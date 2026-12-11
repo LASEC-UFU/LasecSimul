@@ -232,6 +232,12 @@ export type WebviewToHostMessage =
   | { version: number; type: "requestOpenDslEditor" }
   | { version: number; type: "requestApplyDsl" }
   | { version: number; type: "projectChanged"; project: WebviewProjectState }
+  /** Só o enquadramento mudou (roda do mouse, pan, ajustar/1:1): o Host guarda o viewport novo sem
+   * receber o projeto e o catálogo inteiros de novo (docs/70, custo de cada pausa no zoom). */
+  | { version: number; type: "viewportChanged"; viewport: WebviewProjectState["viewport"] }
+  /** Renderizador WebGL da Webview (uma vez por carga): o Host oferece desligar a aceleração de
+   * hardware quando é o WARP de uma sessão remota (docs/70, item 1.4). */
+  | { version: number; type: "renderEnvironment"; renderer?: string }
   | { version: number; type: "requestAddComponent"; typeId: string }
   /** `scope` -- em qual cena inserir (`main.ts::subcircuitEditorMode`, traduzido pro vocabulário do
    * modelo canônico do host, `core/schematicModel.ts::ElementScope`) -- sem isto, colar/duplicar

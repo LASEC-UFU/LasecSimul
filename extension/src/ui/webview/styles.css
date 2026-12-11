@@ -666,11 +666,29 @@ html, body {
 
 .component__symbol {
   display: block;
+  /* Posicionado para pintar na ordem do documento junto dos bitmaps da camada fixa (abaixo:
+     `img.component__static-layer` antes do svg; acima: o raro bitmap depois dele). */
+  position: relative;
   width: 100%;
   height: 100%;
   color: var(--text);
   overflow: visible;
   transform-origin: center center;
+}
+
+/* Desenho por camadas (symbolLayers.ts, docs/70 etapa 2): o que já está no bitmap sai do SVG. */
+.component__symbol [data-layer-static] {
+  display: none !important;
+}
+
+.component__static-layer {
+  position: absolute;
+  /* A Webview do VS Code limita todo `img` a 100% do pai; o bitmap cobre também o que o símbolo
+     desenha fora da própria caixa. */
+  max-width: none;
+  max-height: none;
+  pointer-events: none;
+  user-select: none;
 }
 
 .component--voltmeter .component__symbol {

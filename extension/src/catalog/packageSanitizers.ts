@@ -1,6 +1,6 @@
-import * as fs from "fs";
 import * as path from "path";
 import { fileExists, normalizeAbsolutePath } from "../pathUtils";
+import { rasterizeHeavySvgDataUrl, rasterizeHeavySvgDataUrlsInMarkup, rasterizeImageData, readImageAsset, readImageAssetDataUrl } from "./rasterizedImages";
 import {
   ComponentViewSpec,
   PackageDescriptor,
@@ -72,17 +72,23 @@ export function sanitizePackageShape(value: unknown, assetBasePath?: string): Pa
   const logicGateBody = logicGateBodyStyle === "and" || logicGateBodyStyle === "or"
     ? { style: logicGateBodyStyle as "and" | "or" }
     : undefined;
+  // Fotos vetorizadas (SVG com milhares de curvas) chegam à Webview como PNG -- ver rasterizedImages.ts.
   let imageHref: string | undefined;
   if (shape.kind === "image" && assetBasePath && typeof shape.href === "string" &&
       !/^(?:data:|#|https?:|file:)/i.test(shape.href)) {
     const assetPath = normalizeAbsolutePath(assetBasePath, shape.href);
     if (fileExists(assetPath)) {
-      imageHref = `data:${imageMimeForFile(assetPath)};base64,${fs.readFileSync(assetPath).toString("base64")}`;
+      imageHref = readImageAssetDataUrl(assetPath);
     }
+  } else if (shape.kind === "image" && typeof shape.href === "string" && shape.href.startsWith("data:image/svg+xml;base64,")) {
+    const converted = rasterizeHeavySvgDataUrl(shape.href);
+    if (converted !== shape.href) imageHref = converted;
   }
+  const svgMarkup = shape.kind === "svg" && typeof shape.value === "string" ? rasterizeHeavySvgDataUrlsInMarkup(shape.value) : undefined;
   return {
     ...(shape as unknown as PackageShape),
     ...(imageHref ? { href: imageHref } : {}),
+    ...(svgMarkup !== undefined && svgMarkup !== shape.value ? { value: svgMarkup } : {}),
     cssClass: typeof shape.cssClass === "string" && shape.cssClass.trim() ? shape.cssClass.trim() : undefined,
     partId: typeof shape.partId === "string" && shape.partId.trim() ? shape.partId.trim() : undefined,
     stateFill: sanitizeSimulidePaintStateFill(shape.stateFill),
@@ -393,10 +399,15 @@ export function inlineSimulidePaintImages(spec: SimulidePaintSpec | undefined, a
   if (!spec || !assetBasePath) return spec;
   const inline = (primitive: SimulidePaintPrimitive): SimulidePaintPrimitive => {
     if (primitive.kind === "repeat" || primitive.kind === "clip") return { ...primitive, primitives: primitive.primitives.map(inline) };
-    if (primitive.kind !== "image" || /^(?:data:|#|https?:|file:)/i.test(primitive.href)) return primitive;
+    if (primitive.kind !== "image") return primitive;
+    if (primitive.href.startsWith("data:image/svg+xml;base64,")) {
+      const converted = rasterizeHeavySvgDataUrl(primitive.href);
+      return converted === primitive.href ? primitive : { ...primitive, href: converted };
+    }
+    if (/^(?:data:|#|https?:|file:)/i.test(primitive.href)) return primitive;
     const assetPath = normalizeAbsolutePath(assetBasePath, primitive.href);
     if (!fileExists(assetPath)) return primitive;
-    return { ...primitive, href: `data:${imageMimeForFile(assetPath)};base64,${fs.readFileSync(assetPath).toString("base64")}` };
+    return { ...primitive, href: readImageAssetDataUrl(assetPath) };
   };
   return { ...spec, primitives: spec.primitives.map(inline) };
 }
@@ -756,14 +767,23 @@ export function sanitizePackageBackground(value: unknown, assetBasePath?: string
   if (kind === "image" && !data && asset && assetBasePath) {
     const assetPath = normalizeAbsolutePath(assetBasePath, asset);
     if (fileExists(assetPath)) {
-      data = fs.readFileSync(assetPath).toString("base64");
-      mime = mime ?? imageMimeForFile(assetPath);
+      // `mime` declarado no manifesto não vale para a foto convertida em PNG.
+      const image = readImageAsset(assetPath);
+      data = image.base64;
+      mime = image.mime === "image/png" && imageMimeForFile(assetPath) === "image/svg+xml" ? image.mime : mime ?? image.mime;
+    }
+  } else if (kind === "image" && data) {
+    const converted = rasterizeImageData(mime, data);
+    if (converted) {
+      data = converted.base64;
+      mime = converted.mime;
     }
   }
+  const svgValue = kind === "svg" && typeof raw.value === "string" ? rasterizeHeavySvgDataUrlsInMarkup(raw.value) : undefined;
 
   return {
     kind,
-    value: typeof raw.value === "string" ? raw.value : undefined,
+    value: svgValue ?? (typeof raw.value === "string" ? raw.value : undefined),
     data,
     asset,
     mime,

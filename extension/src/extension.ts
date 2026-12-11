@@ -55,6 +55,8 @@ import { currentDocumentDir, manifestWithAbsoluteRefs, registerExternalSystemFil
 import { attachPropertySchemas, refreshUnifiedCatalogState, registerCatalogFileCommand, removeRegisteredCatalogItemCommand } from "./catalog/catalogCommands";
 import { hasShowOnSymbolProperty, nextIndexedLabel } from "./catalog/catalogMerge";
 import { imageMimeForFile, sanitizeManifestDefaultProperties } from "./catalog/packageSanitizers";
+import { setRasterCacheDirectory } from "./catalog/rasterizedImages";
+import { adviseOnRenderEnvironment } from "./ui/renderEnvironmentAdvice";
 import { SUBCIRCUIT_SCHEMA_VERSION, SubcircuitDocument, parseSubcircuitDocument, schemaVersionRejectionMessage, serializeSubcircuitDocument } from "./catalog/subcircuitDocument";
 import { pruneInvalidExposedComponentRefs } from "./catalog/subcircuitExposedComponents";
 import { materializeSubcircuitScene, prepareSubcircuitDocumentForSave, subcircuitSceneIsDirty } from "./catalog/subcircuitAuthoring";
@@ -1393,6 +1395,20 @@ function handleWebviewMessage(message: WebviewToHostMessage): void {
       }
       const selected = message.componentId ? state.schematicState.components.find((c) => c.id === message.componentId) : undefined;
       propertyInspectorView?.setSelection(selected);
+      return;
+    }
+    case "renderEnvironment": {
+      if (state.extensionContext) void adviseOnRenderEnvironment(state.extensionContext, message.renderer);
+      return;
+    }
+    case "viewportChanged": {
+      // Zoom/pan: nada de diff, Core ou indicador de alteração -- o viewport não é conteúdo do
+      // projeto (`isProjectDirty` o ignora). Marcado como já sincronizado para não voltar em eco.
+      const { x, y, zoom } = message.viewport ?? {};
+      if (![x, y, zoom].every((value) => typeof value === "number" && Number.isFinite(value)) || (zoom as number) <= 0) return;
+      const viewport = { x: x as number, y: y as number, zoom: zoom as number };
+      state.schematicState = { ...state.schematicState, viewport };
+      if (state.lastSyncedProjectState) state.lastSyncedProjectState = { ...state.lastSyncedProjectState, viewport };
       return;
     }
     case "projectChanged": {
@@ -2863,6 +2879,8 @@ function hexAsciiPreview(bytes: Uint8Array): string {
 }
 
 export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi {
+  // PNG das fotos vetorizadas (rasterizedImages.ts) fica no armazenamento da extensão, não no temp.
+  setRasterCacheDirectory(path.join(context.globalStorageUri.fsPath, "raster-cache"));
   // Edição estrutural com a simulação rodando: depois de reconstruir, reinicia como o botão Run
   // (que carrega o firmware dos MCUs recriados) -- ver reportCoreMutationFailure.
   setRestartSimulationHandler(() => runSimulationWithFirmwareCheck());
@@ -2915,6 +2933,15 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
       return vscode.env.openExternal(vscode.Uri.parse(helpCenterUrl(id)));
     }),
     vscode.commands.registerCommand("lasecsimul.showSimulationLog", () => showSimulationLogChannel()),
+    // Modo leve (docs/70): computador lento ou bancada por acesso remoto. Vale para a próxima leitura.
+    vscode.commands.registerCommand("lasecsimul.toggleWireVoltageColors", async () => {
+      const config = vscode.workspace.getConfiguration("lasecsimul.simulation");
+      const enabled = config.get<boolean>("wireVoltageColors", true) !== false;
+      await config.update("wireVoltageColors", !enabled, vscode.ConfigurationTarget.Global);
+      void vscode.window.showInformationMessage(enabled
+        ? "LasecSimul: cor de tensão dos fios desligada (modo leve)."
+        : "LasecSimul: cor de tensão dos fios ligada.");
+    }),
     // Model Workspace (docs/66 §3): variáveis dos parâmetros dos blocos `sl.*`, aplicadas ao Core na hora.
     vscode.commands.registerCommand("lasecsimul.editModelWorkspace", () => editModelWorkspaceCommand(async () => {
       refreshDirtyIndicator();

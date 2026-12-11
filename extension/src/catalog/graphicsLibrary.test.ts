@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { createTestRunner, assert } from "../ipc/testSupport/MockCoreServer";
 import { loadUnifiedCatalog } from "./UnifiedCatalog";
+import { readImageAsset } from "./rasterizedImages";
 import { componentBox, packageSymbolSvg, pinLocalPosition, registerPackage } from "../ui/webview/componentSymbols";
 import { graphicalRuntimeProperties } from "../ui/webview/graphicsBinding";
 import { propertyFieldKindFromEditor } from "../ui/webview/batchProperties";
@@ -88,10 +89,13 @@ function filledRectHeight(svg: string, fill: string): number {
     for (const entry of withPackage) {
       const svg = render(entry);
       assert(svg.length > 0, `${entry.typeId} nao renderizou nada`);
-      assert(!svg.includes("NaN"), `${entry.typeId} gerou NaN em algum atributo`);
-      assert(!svg.includes("undefined"), `${entry.typeId} gerou undefined em algum atributo`);
+      // Os bytes de uma imagem embutida (base64) podem conter "NaN" por acaso: só os atributos contam.
+      const attributes = svg.replace(/data:[^"']+/g, "data:");
+      assert(!attributes.includes("NaN"), `${entry.typeId} gerou NaN em algum atributo`);
+      assert(!attributes.includes("undefined"), `${entry.typeId} gerou undefined em algum atributo`);
       if (["graphics.valve_globe_svg", "graphics.hmi.tank", "graphics.hmi.pump", "graphics.pid.bagfilter", "graphics.pid.blower", "graphics.pid.pump_centrifugal", "graphics.pid.motor", "graphics.pid.vessel_tank"].includes(entry.typeId)) {
-        assert(/<image\b[^>]*href="data:image\/svg\+xml;base64,/.test(svg), `${entry.typeId} deve usar SVG vetorial empacotado`);
+        // Foto vetorizada pesada chega como PNG gerado do mesmo SVG (docs/70); desenho leve continua SVG.
+        assert(/<image\b[^>]*href="data:image\/(?:png|svg\+xml);base64,/.test(svg), `${entry.typeId} deve usar a imagem empacotada`);
       } else {
         assert(!/<image\b/.test(svg), `${entry.typeId} usa bitmap -- a biblioteca e vetorial`);
       }
@@ -134,11 +138,12 @@ function filledRectHeight(svg: string, fill: string): number {
     assert(valves?.kind === "folder" && valves.children.some((node) => node.kind === "component" && node.typeId === valve?.typeId),
       "válvula vetorial fora da pasta Valvulas");
     const assetPath = path.resolve(process.cwd(), "..", "subcircuits", "valveGlobe.svg");
-    const prefix = "data:image/svg+xml;base64,";
+    // A foto vetorizada (milhares de curvas) chega à Webview como o PNG gerado deste SVG (docs/70).
+    const expected = readImageAsset(assetPath);
+    assert(expected.mime === "image/png", "a válvula globo vetorizada deveria virar PNG");
     const image = valve?.package?.simulidePaint?.primitives.find((primitive) => primitive.kind === "image") as { href?: string } | undefined;
-    assert(Boolean(image?.href?.startsWith(prefix)), "SVG da válvula não foi resolvido no catálogo");
-    assert(Buffer.from(image?.href?.slice(prefix.length) ?? "", "base64").equals(fs.readFileSync(assetPath)),
-      "imagem da válvula difere do SVG fornecido");
+    assert(Boolean(image?.href?.startsWith("data:image/png;base64,")), "imagem da válvula não foi resolvida no catálogo");
+    assert(image?.href === `data:${expected.mime};base64,${expected.base64}`, "imagem da válvula difere da gerada do SVG fornecido");
     assert(valve?.iconFilePath === assetPath && valve.pinCount === 0, "ícone e pinos da válvula estão incorretos");
     const english = loadUnifiedCatalog(process.cwd(), "en").catalog.find((entry) => entry.typeId === valve?.typeId);
     assert(english?.label === "Vector Globe Valve" && JSON.stringify(english.folderPath) === JSON.stringify(["Graphical", "Valves"]),
@@ -367,7 +372,8 @@ function filledRectHeight(svg: string, fill: string): number {
       assert(fields.has("Ação/actionProperty"), `${typeId} sem propriedade de ação`);
       assert(fields.has("Ação/actionMode"), `${typeId} sem modo de ação`);
       const svg = render(entry!);
-      assert(svg.length > 0 && !svg.includes("NaN") && !svg.includes("undefined"), `${typeId} não renderizou vetor válido`);
+      const attributes = svg.replace(/data:[^"']+/g, "data:");
+      assert(svg.length > 0 && !attributes.includes("NaN") && !attributes.includes("undefined"), `${typeId} não renderizou vetor válido`);
     }
   });
 
@@ -402,7 +408,6 @@ function filledRectHeight(svg: string, fill: string): number {
       ["graphics.hmi.pump", "Industrial Electric Motor Icon.svg", "paint"],
       ["graphics.hmi.tank", "Industrial Mixing Tank with Cutaway Agitator.svg", "paint"],
     ] as const;
-    const prefix = "data:image/svg+xml;base64,";
     for (const [typeId, filename, source] of assets) {
       const entry = catalog.find((candidate) => candidate.typeId === typeId);
       assert(Boolean(entry), `${typeId} deveria existir no catálogo`);
@@ -411,12 +416,14 @@ function filledRectHeight(svg: string, fill: string): number {
       const paletteAsset = entry?.iconFilePath ?? path.join(process.cwd(), "media", "components", "light", `${entry?.icon}.svg`);
       assert(entry?.iconFilePath ? paletteAsset === file : fs.readFileSync(paletteAsset).equals(raw), `${typeId}: ?cone da paleta n?o aponta para ${filename}`);
       const href = source === "symbol"
-        ? entry?.symbolSvg?.match(/href="(data:image\/svg\+xml;base64,[^"]+)"/)?.[1]
+        ? entry?.symbolSvg?.match(/href="(data:image\/[a-z+]+;base64,[^"]+)"/)?.[1]
         : source === "package"
           ? (entry?.package?.shapes?.find((shape) => shape.kind === "image") as { href?: string } | undefined)?.href
           : (entry?.package?.simulidePaint?.primitives.find((shape) => shape.kind === "image") as { href?: string } | undefined)?.href;
-      assert(Boolean(href?.startsWith(prefix)), `${typeId}: SVG do símbolo não foi carregado`);
-      assert(Buffer.from(href!.slice(prefix.length), "base64").equals(raw), `${typeId}: SVG carregado não corresponde a ${filename}`);
+      // Mesmo arquivo; o que é foto vetorizada pesada chega como o PNG gerado dele (docs/70).
+      const expected = readImageAsset(file);
+      assert(Boolean(href?.startsWith(`data:${expected.mime};base64,`)), `${typeId}: imagem do símbolo não foi carregada`);
+      assert(href === `data:${expected.mime};base64,${expected.base64}`, `${typeId}: imagem carregada não corresponde a ${filename}`);
     }
   });
 

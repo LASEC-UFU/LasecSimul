@@ -530,6 +530,18 @@ function verifyCertifiedQemuRuntime(filePath, location) {
   return { expected, manifest };
 }
 
+/** Fotos vetorizadas (LD301, FY301, TT301, CLP, P&ID...) vão com o PNG já pronto ao lado do SVG: a
+ * extensão usa esse PNG no esquemático em vez de pedir ao Chromium que redesenhe milhares de curvas a
+ * cada passo de zoom (docs/70). Usa o mesmo módulo compilado que a extensão (`out/catalog`). */
+function prebuildPhotoRasters(directories) {
+  const modulePath = path.join(extensionDir, "out", "catalog", "rasterizedImages.js");
+  ensureFile(modulePath, "módulo de rasterização das fotos (rode npm run compile)");
+  const { prebuildHeavySvgRasters } = require(modulePath);
+  const written = prebuildHeavySvgRasters(directories);
+  console.log(`[package-release] fotos vetorizadas pré-rasterizadas: ${written.length}`);
+  for (const file of written) console.log(`  ${path.relative(bundledRoot, file)}`);
+}
+
 function stageBundledAssets() {
   const excluded = new Set(["build_cmake", "node_modules"]);
   const sourceQemu = path.join(repoRoot, "devices", "qemu-esp32", "bin", "qemu-system-xtensa.exe");
@@ -551,6 +563,7 @@ function stageBundledAssets() {
   }
   // Arte final dos componentes gráficos HMI, referenciado pelo catálogo relativo a project/schema.
   copyDirFiltered(path.join(repoRoot, "Icones"), path.join(bundledRoot, "Icones"), excluded);
+  prebuildPhotoRasters([path.join(bundledRoot, "subcircuits"), path.join(bundledRoot, "Icones")]);
   // Porta serial virtual (Serial Port / Modem HART): o driver com0com assinado vai no VSIX para o
   // LasecSimul criar a porta (ex.: COM3) sem o usuário instalar o com0com à parte.
   if (process.platform === "win32") {

@@ -24,6 +24,8 @@ import { auditHmiApplication, createHmiAuditHtml, createHmiAuditReport, defaultH
 import { GraphicalActionPhase, GraphicalActionValue, graphicalActionConfig, graphicalActionDisplayValue, isGraphicalActionTypeId, resolveGraphicalActionValue } from "./graphicsAction.js";
 import { childPropertyKey, effectiveChildProperties, isChildPropertyKey } from "./childPropertyOverrides.js";
 import { ComponentBox, PIN_RADIUS, componentBox, componentLocalOrigin, componentSymbolSvg, dialKnobSvg, hasRealPinPosition, instancePinPlacements, isDifferentialOscope, livePackagePreviewSymbolSvg, missingSubcircuitPlaceholderSvg, packageLayoutTransform, packageSymbolSvg, pinLocalPosition, registerPackage, registerBlockSpec, resolvedPackageFor, runtimeSurfaceImageHref } from "./componentSymbols.js";
+import { compactImageUrlsInMarkup } from "./imageUrls.js";
+import { configureSymbolLayers, invalidateAllSymbolLayers, layerComponentSymbol, refreshSymbolLayersAfterViewportChange, setSymbolLayersEnabled, symbolLayerStats } from "./symbolLayers.js";
 import { ExternalLabelKind, SYMBOL_PIN_LABEL_ALIGN_KEY, formatProbeVoltage, genericExternalLabelFontSize, isExternalProbeReadout, labelPropertyKey, nextLabelRotation, resolveDefaultExternalLabelOffset, resolveExternalLabelColor, symbolPinLabelPackageFields } from "./componentLabels.js";
 import { resizedComponentSize, sceneToLocal, svgLocalTransform, transformLocalPoint, transformedLocalBounds } from "./componentGeometry.js";
 import { detectChannelTrigger, digitalStepPath, findTriggerAnchorIndex, triggerAlignedWindowEndNs, visibleSampleWindowByTime } from "./instrumentTrigger.js";
@@ -2189,8 +2191,13 @@ function renderBoardOverlaysFor(component: WebviewComponentModel): HTMLElement[]
     const svg = document.createElementNS(SVG_NS, "svg");
     svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
     svg.classList.add("component__symbol");
-    svg.innerHTML = packageSymbolSvg(item.typeId, properties, item.id, boardVariant) ?? componentSymbolSvg(item.typeId, properties);
+    // Mesmo grupo de corpo dos componentes: o desenho por camadas (symbolLayers.ts) também vale para
+    // o que a instância expõe por cima de si (LCD, rótulos, controles).
+    const overlayMarkup = packageSymbolSvg(item.typeId, properties, item.id, boardVariant) ?? componentSymbolSvg(item.typeId, properties);
+    svg.innerHTML = `<g class="component__symbol-body">${overlayMarkup}</g>`;
+    boardOverlayPatchedMarkup.set(svg, overlayMarkup);
     el.appendChild(svg);
+    layerComponentSymbol(el, `${component.id}:${item.id}`, `${item.typeId}|overlay|${svg.getAttribute("viewBox") ?? ""}`, false);
     // Qualquer item cujo desenho dependa de telemetria precisa do `<svg>` registrado aqui -- é o que
     // permite o patch PONTUAL a cada tick (`patchBoardOverlayRuntimeVisuals`) em vez de um
     // `render()` do esquemático inteiro.
@@ -2397,6 +2404,10 @@ function renderBoardOverlaysFor(component: WebviewComponentModel): HTMLElement[]
  * existente (`boardOverlaySvgByKey`, populado em `renderBoardOverlaysFor`) e regenera só o
  * innerHTML dele -- mesma técnica que `setPressed` já usa pro clique de um push button no overlay,
  * só disparada por telemetria em vez de clique. */
+/** Última marcação aplicada por `patchBoardOverlayRuntimeVisuals` em cada `<svg>` de overlay (um
+ * overlay redesenhado por `render()` é um elemento novo, sem entrada aqui). */
+const boardOverlayPatchedMarkup = new WeakMap<Element, string>();
+
 function patchBoardOverlayRuntimeVisuals(): void {
   for (const [outerComponentId, items] of boardOverlayDataByComponentId) {
     for (const item of items) {
@@ -2421,7 +2432,13 @@ function patchBoardOverlayRuntimeVisuals(): void {
         } as Record<string, string | number | boolean>;
       }
       properties = { ...properties, ...runtimeState };
-      svg.innerHTML = packageSymbolSvg(item.typeId, properties, item.id, "board") ?? componentSymbolSvg(item.typeId, properties);
+      const markup = packageSymbolSvg(item.typeId, properties, item.id, "board") ?? componentSymbolSvg(item.typeId, properties);
+      // A cada pacote de telemetria quase todo LED/elemento sai igual: só troca o que mudou.
+      if (boardOverlayPatchedMarkup.get(svg) === markup) continue;
+      boardOverlayPatchedMarkup.set(svg, markup);
+      svg.innerHTML = `<g class="component__symbol-body">${markup}</g>`;
+      const overlayElement = svg.parentElement;
+      if (overlayElement) layerComponentSymbol(overlayElement, key, `${item.typeId}|overlay|${svg.getAttribute("viewBox") ?? ""}`, true);
     }
   }
 }
@@ -2811,6 +2828,21 @@ function persistState(): void {
     project: state.pendingConnection ? { ...state, pendingConnection: undefined } : state,
   };
   vscode?.postMessage(outbound);
+}
+
+/** Só o enquadramento mudou: mensagem pequena em vez de `persistState()` (que tira a chave de desfazer
+ * do projeto inteiro, grava o estado com o catálogo no `setState` e manda tudo ao Host -- ~110 ms no
+ * II2P13 a cada pausa do zoom, docs/70). O `setState` fica para a próxima edição de verdade: o painel
+ * mantém o contexto quando escondido e, recriado, recebe o viewport atual do Host. */
+function persistViewport(): void {
+  // O enquadramento assentou: os símbolos à vista ganham bitmap no degrau de escala novo.
+  refreshSymbolLayersAfterViewportChange();
+  if (visualRole) {
+    sendVisualSession();
+    return;
+  }
+  const { x, y, zoom } = state.viewport;
+  vscode?.postMessage({ version: WEBVIEW_MESSAGE_VERSION, type: "viewportChanged", viewport: { x, y, zoom } } satisfies WebviewToHostMessage);
 }
 
 function storeWebviewState(): void {
@@ -5006,6 +5038,7 @@ function installCanvasEventHandlers(canvas: HTMLDivElement, canvasContent: HTMLD
     const startViewportX = state.viewport.x;
     const startViewportY = state.viewport.y;
     canvas.setPointerCapture(event.pointerId);
+    setViewportPanActive(true);
     const onPanMove = (moveEvent: PointerEvent): void => {
       state.viewport.x = startViewportX + (moveEvent.clientX - startClientX);
       state.viewport.y = startViewportY + (moveEvent.clientY - startClientY);
@@ -5015,7 +5048,8 @@ function installCanvasEventHandlers(canvas: HTMLDivElement, canvasContent: HTMLD
       canvas.removeEventListener("pointermove", onPanMove);
       canvas.removeEventListener("pointerup", finishPan);
       canvas.removeEventListener("pointercancel", finishPan);
-      persistState();
+      setViewportPanActive(false);
+      persistViewport();
     };
     canvas.addEventListener("pointermove", onPanMove);
     canvas.addEventListener("pointerup", finishPan, { once: true });
@@ -5044,6 +5078,7 @@ function installCanvasEventHandlers(canvas: HTMLDivElement, canvasContent: HTMLD
       state.viewport.y = screenY - localY * newZoom;
       state.viewport.zoom = newZoom;
       canvasContent.style.transform = `translate(${state.viewport.x}px, ${state.viewport.y}px) scale(${newZoom})`;
+      noteViewportWheel();
       scheduleViewportPersist();
     },
     { passive: false }
@@ -5060,8 +5095,7 @@ function scheduleViewportPersist(): void {
   if (viewportPersistTimer !== undefined) clearTimeout(viewportPersistTimer);
   viewportPersistTimer = setTimeout(() => {
     viewportPersistTimer = undefined;
-    if (visualRole) sendVisualSession();
-    else persistState();
+    persistViewport();
   }, 200);
 }
 
@@ -5127,7 +5161,7 @@ function zoomToBoundingBox(box: { minX: number; minY: number; maxX: number; maxY
   state.viewport = { zoom, x: viewWidth / 2 - centerX * zoom, y: viewHeight / 2 - centerY * zoom };
   if (canvasContentElement) canvasContentElement.style.transform = `translate(${state.viewport.x}px, ${state.viewport.y}px) scale(${zoom})`;
   positionMathEmbeds();
-  persistState();
+  persistViewport();
 }
 
 function zoomToFitAll(): void {
@@ -5181,7 +5215,7 @@ function zoomReset(): void {
   state.viewport = { zoom: 1, x: screenX - localX, y: screenY - localY };
   if (canvasContentElement) canvasContentElement.style.transform = `translate(${state.viewport.x}px, ${state.viewport.y}px) scale(1)`;
   positionMathEmbeds();
-  persistState();
+  persistViewport();
 }
 
 function canvasKeyboardNavigationItems(): IpdNavigationItem[] {
@@ -5926,7 +5960,7 @@ function schedulePlantRepaint(componentId: string): void {
     for (const component of activeSceneComponents()) {
       if (!showsPlant(component) || !ids.has(plantComponentIdOf(component))) continue;
       const element = componentElementsById.get(component.id);
-      if (element) updateComponentElement(element, component);
+      if (element) updateComponentElement(element, component, true);
     }
   });
 }
@@ -6044,7 +6078,7 @@ function repaintMathWidgets(): void {
   for (const component of subcircuitEditorMode === "hmi" ? activeSceneComponents() : state.components) {
     if (!isMathWidgetTypeId(component.typeId)) continue;
     const element = componentElementsById.get(component.id);
-    if (element) updateComponentElement(element, component);
+    if (element) updateComponentElement(element, component, true);
   }
   if (visualStats.mathRepaintMs.length < 500) visualStats.mathRepaintMs.push(performance.now() - started);
 }
@@ -8361,7 +8395,7 @@ function updateTelemetryStaleness(): void {
   for (const component of components) {
     if (!componentDependsOnReadout(component, noReadoutFilter, true)) continue;
     const element = componentElementsById.get(component.id);
-    if (element) updateComponentElement(element, component);
+    if (element) updateComponentElement(element, component, true);
   }
   patchBoardOverlayRuntimeVisuals();
 }
@@ -11345,7 +11379,20 @@ function keepSvgReadoutsUpright(root: SVGElement, flipH: boolean, flipV: boolean
  * última chamada; os listeners dos PINOS (clique pra iniciar/terminar fio) são recriados aqui junto
  * do resto do SVG -- sempre frescos, sem risco de capturar `component` desatualizado (diferente dos
  * listeners de `el`, que sobrevivem a vários renders). */
-function updateComponentElement(el: HTMLElement, component: WebviewComponentModel): void {
+/** Última montagem do `<svg>` de cada `.component` -- ver `onlyIfChanged` em `updateComponentElement`. */
+const componentRenderMemo = new WeakMap<HTMLElement, { component: WebviewComponentModel; key: string }>();
+
+/** Um patch direto no DOM do símbolo (imagem de runtime, texto "…" de um botão) deixa a última montagem
+ * diferente do que está na tela: a próxima atualização da telemetria precisa remontar. */
+function forgetComponentRender(el: HTMLElement): void {
+  componentRenderMemo.delete(el);
+}
+
+/** `onlyIfChanged`: caminho da telemetria (20 Hz). Se o símbolo sairia idêntico ao que já está na
+ * tela -- mesmo objeto de componente, mesma marcação, mesma caixa, seleção e pinos --, não recria o
+ * `<svg>` (recriar invalida estilo, layout e pintura do símbolo inteiro e desfaz foco/edição em
+ * campos dentro dele). `render()` e as interações continuam remontando sempre. Ver docs/70. */
+function updateComponentElement(el: HTMLElement, component: WebviewComponentModel, onlyIfChanged = false): void {
   // Componentes da cena (circuito interno/Símbolo/Ícone) sempre renderizam no esquemático normal --
   // a variante "board" (`catalogEntry.boardPackage`) só se aplica ao overlay de uma INSTÂNCIA
   // colocada no circuito principal (`renderBoardOverlaysFor`, cálculo próprio e independente).
@@ -11406,19 +11453,8 @@ function updateComponentElement(el: HTMLElement, component: WebviewComponentMode
       ? `${component.label} -- ${t("unknownComponent")}\n${component.typeId}`
       : `${component.label} (${component.typeId})${isHmiOperator && !graphicalActionTarget(component) ? " — configure Alvo e Propriedade na seção Ação" : ""}`;
 
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.classList.add("component__symbol");
-  svg.setAttribute("viewBox", `${rotatedBox.x} ${rotatedBox.y} ${rotatedBox.width} ${rotatedBox.height}`);
-  const bodyGroup = document.createElementNS(SVG_NS, "g");
-  bodyGroup.classList.add("component__symbol-body");
-  bodyGroup.setAttribute("transform", svgBodyTransform(box, component.rotation, Boolean(component.flipH), Boolean(component.flipV), localOrigin));
-  // Estado aberto/fechado de push/switch/switch_dip agora vem de `stateFill`/`stateVisible` no
-  // `package.simulidePaint` (primitivas diferentes por valor de `properties.closed`, reconstruídas a
-  // cada `packageSymbolSvg` abaixo) -- não precisa mais de uma classe CSS `--push-pressed`/
-  // `--switch-closed` alternada aqui pra trocar a aparência.
-  if (isFixedVolt) {
-    svg.classList.add("component__symbol--fixed-volt");
-  }
+  const viewBox = `${rotatedBox.x} ${rotatedBox.y} ${rotatedBox.width} ${rotatedBox.height}`;
+  const bodyTransform = svgBodyTransform(box, component.rotation, Boolean(component.flipH), Boolean(component.flipV), localOrigin);
   // `symbol.pin` em Modo Símbolo: o corpo consolidado (`renderSymbolCanvasBackground`,
   // `compileLiveSymbolPins`) já desenha lead+rótulo pelo MESMO pipeline de um dispositivo colocado --
   // o conteúdo visível individual do componente fica VAZIO (só hit-box/seleção/arrasto continuam
@@ -11426,11 +11462,46 @@ function updateComponentElement(el: HTMLElement, component: WebviewComponentMode
   // seção 21.5). Fora do Modo Símbolo (ex: `other.package_pin` legado, se algum dia reaparecer fora
   // de uma sessão), continua desenhando seu lead simples de sempre.
   const isLiveSymbolPin = component.typeId === SYMBOL_PIN_TYPE_ID && subcircuitEditorMode === "symbol";
-  bodyGroup.innerHTML = isLiveSymbolPin
+  const bodyMarkup = isLiveSymbolPin
     ? ""
     : isMissingSubcircuitRef || isUnknownComponent
       ? missingSubcircuitPlaceholderSvg(box)
-      : packageSymbolSvg(component.typeId, symbolProperties, component.id, boardVariant) ?? catalogEntry?.symbolSvg ?? componentSymbolSvg(component.typeId, symbolProperties);
+      : packageSymbolSvg(component.typeId, symbolProperties, component.id, boardVariant) ?? (catalogEntry?.symbolSvg !== undefined ? compactImageUrlsInMarkup(catalogEntry.symbolSvg) : undefined) ?? componentSymbolSvg(component.typeId, symbolProperties);
+  const isSelected = isComponentSelected(component.id);
+  const pending = state.pendingConnection;
+  const activePinId = pending && pending.kind !== "wire" && pending.componentId === component.id ? pending.pinId : undefined;
+  const isEditingTerminals = editingTerminalsComponentId === component.id;
+  // Pino elétrico real sem lead físico no encapsulamento (ex: GPIO20/24/28-31/UART0_RX/TX do chip
+  // ESP32 nu) -- nunca desenha terminal genérico por cima do desenho real dos outros, ver
+  // `componentSymbols.ts::hasRealPinPosition`. Continua existindo em `component.pins[]` (contrato
+  // posicional com o Core), só não fica clicável/visível -- fiel ao hardware real, que também não
+  // tem ponto de solda aí.
+  const pinPlacements = component.pins.map((pin, index) =>
+    hasRealPinPosition(component.typeId, pin.id, component.properties) ? componentPinLocalPosition(component, index) : undefined);
+  const renderKey = [
+    viewBox, bodyTransform, isFixedVolt ? 1 : 0, isSelected ? 1 : 0, activePinId ?? "",
+    isEditingTerminals ? `T${editingTerminalsPinId ?? ""}` : "", activeDialComponentId === component.id ? 1 : 0, component.label,
+    component.pins.map((pin, index) => `${pin.id}@${pinPlacements[index] ? `${pinPlacements[index]!.x},${pinPlacements[index]!.y}` : "-"}`).join(";"),
+    bodyMarkup,
+  ].join("\u0001");
+  const memo = componentRenderMemo.get(el);
+  if (onlyIfChanged && memo && memo.component === component && memo.key === renderKey && el.querySelector(":scope > svg.component__symbol")) return;
+  componentRenderMemo.set(el, { component, key: renderKey });
+
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.classList.add("component__symbol");
+  svg.setAttribute("viewBox", viewBox);
+  const bodyGroup = document.createElementNS(SVG_NS, "g");
+  bodyGroup.classList.add("component__symbol-body");
+  bodyGroup.setAttribute("transform", bodyTransform);
+  // Estado aberto/fechado de push/switch/switch_dip agora vem de `stateFill`/`stateVisible` no
+  // `package.simulidePaint` (primitivas diferentes por valor de `properties.closed`, reconstruídas a
+  // cada `packageSymbolSvg` abaixo) -- não precisa mais de uma classe CSS `--push-pressed`/
+  // `--switch-closed` alternada aqui pra trocar a aparência.
+  if (isFixedVolt) {
+    svg.classList.add("component__symbol--fixed-volt");
+  }
+  bodyGroup.innerHTML = bodyMarkup;
   keepSvgReadoutsUpright(bodyGroup, Boolean(component.flipH), Boolean(component.flipV));
   const dialInteraction = viewSpecInteractionFor(component.typeId, "dragAngular");
   const dialFocusTarget = bodyGroup.querySelector<SVGElement>(".viewspec-interaction-dragAngular");
@@ -11462,6 +11533,7 @@ function updateComponentElement(el: HTMLElement, component: WebviewComponentMode
         // próximo `render()` (disparado pela resposta `lasecPlotStatus`) reconstrói este texto do
         // zero a partir de `__serial_button_label`, substituindo este "…" transitório.
         text.textContent = "…";
+        forgetComponentRender(el);
         send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestToggleLasecPlot", componentId: component.id });
       });
     });
@@ -11504,7 +11576,7 @@ function updateComponentElement(el: HTMLElement, component: WebviewComponentMode
   });
   svg.appendChild(bodyGroup);
 
-  if (isComponentSelected(component.id)) {
+  if (isSelected) {
     // Coordenadas ABSOLUTAS de `rotatedBox` (não `0%/100%`) -- percentual de POSIÇÃO em SVG (`x`/`y`)
     // não compensa um `viewBox` com `minX`/`minY` deslocado: `x="0%"` sempre resolve pra coordenada
     // absoluta 0, não pro canto visível do viewport (só `width`/`height` percentual escalam certo
@@ -11522,19 +11594,14 @@ function updateComponentElement(el: HTMLElement, component: WebviewComponentMode
   }
 
   component.pins.forEach((pin, index) => {
-    // Pino elétrico real sem lead físico no encapsulamento (ex: GPIO20/24/28-31/UART0_RX/TX do chip
-    // ESP32 nu) -- nunca desenha terminal genérico por cima do desenho real dos outros, ver
-    // `componentSymbols.ts::hasRealPinPosition`. Continua existindo em `component.pins[]` (contrato
-    // posicional com o Core), só não fica clicável/visível -- fiel ao hardware real, que também não
-    // tem ponto de solda aí.
-    if (!hasRealPinPosition(component.typeId, pin.id, component.properties)) return;
-    const local = componentPinLocalPosition(component, index);
-    const isActive = state.pendingConnection?.kind !== "wire" && state.pendingConnection?.componentId === component.id && state.pendingConnection?.pinId === pin.id;
+    const local = pinPlacements[index];
+    if (!local) return;
+    const isActive = activePinId === pin.id;
     const circle = document.createElementNS(SVG_NS, "circle");
     circle.setAttribute("cx", String(local.x));
     circle.setAttribute("cy", String(local.y));
     circle.setAttribute("r", String(PIN_RADIUS));
-    const isEditingTerminal = editingTerminalsComponentId === component.id;
+    const isEditingTerminal = isEditingTerminals;
     circle.setAttribute("class", `pin-terminal ${isActive ? "pin-terminal--active" : ""} ${isEditingTerminal ? "pin-terminal--editing" : ""} ${isEditingTerminal && editingTerminalsPinId === pin.id ? "pin-terminal--selected" : ""}`);
     circle.dataset.componentId = component.id;
     circle.dataset.pinId = pin.id;
@@ -11602,8 +11669,15 @@ function updateComponentElement(el: HTMLElement, component: WebviewComponentMode
     svg.appendChild(circle);
   });
 
-  el.querySelector("svg")?.remove();
-  el.appendChild(svg);
+  // No mesmo lugar do anterior: o bitmap da camada fixa (symbolLayers.ts) fica antes do `<svg>`, e o
+  // raro bitmap "de cima", depois dele.
+  const previousSymbol = el.querySelector(":scope > svg.component__symbol") ?? el.querySelector("svg");
+  if (previousSymbol) previousSymbol.replaceWith(svg);
+  else el.appendChild(svg);
+  // Desenho por camadas (docs/70, etapa 2): o corpo fixo vira bitmap, só o que muda fica em SVG. As
+  // classes de seleção/arrasto não mudam o corpo e ficam fora da chave.
+  const layerClasses = el.className.split(/\s+/).filter((name) => name && name !== "selected" && name !== "dragging" && name !== "component--operator-active").join(" ");
+  layerComponentSymbol(el, component.id, `${component.typeId}|${layerClasses}|${viewBox}|${bodyTransform}|${isFixedVolt ? 1 : 0}`, onlyIfChanged);
   el.querySelector(".pid-tuning-trigger")?.remove();
   if (component.typeId === "control.pid_station" && isComponentSelected(component.id)) {
     const trigger = document.createElement("button");
@@ -13654,27 +13728,18 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
     if (readoutTransportStatus === "connected") telemetryLastFrameReceivedAtMs = Date.now();
     updateTelemetryStaleness();
     const changedReadoutIds = new Set([...previousReadoutIds, ...Object.keys(message.readoutsByComponentId)]);
-    const currentReadoutIds = new Set(Object.keys(message.readoutsByComponentId));
     updateReadoutHistories(message.readoutsByComponentId);
     recordMathTrendSamples();
     // `render()` reconstrói o DOM inteiro -- chamado SEM CONDIÇÃO a cada poll de telemetria (~50 ms com o padrão de 20 Hz
     // durante a simulação) destruiria um arrasto em andamento (ver doc de
     // `isInteractiveGestureInProgress`). Os dados (`readoutsByComponentId`) já ficaram atualizados
     // acima; só a TELA fica momentaneamente atrasada até o usuário soltar o mouse (que já atualiza).
+    // Com um arrasto em curso, o solte do mouse já redesenha tudo (ver `isInteractiveGestureInProgress`).
     if (!isInteractiveGestureInProgress()) {
-      // Só typeIds com `usesEmbeddedValueLabel` desenham a leitura DENTRO do próprio SVG do símbolo
-      // (mostrador do voltímetro/amperímetro/frequencímetro/osciloscópio/analisador lógico, ver
-      // `symbolReadoutNumber`/`symbolReadoutArray` em componentSymbols.ts) -- só esses exigem
-      // reconstruir o SVG inteiro a cada tick. Qualquer outro componente com leitura ao vivo usa só o
-      // rótulo de valor FORA do SVG (`refreshReadouts`, texto simples), bem mais barato que um
-      // `render()` completo do canvas -- sem isto, `refreshReadouts` nunca era chamado (função morta).
-      const readoutComponents = subcircuitEditorMode === "hmi" ? activeSceneComponents() : state.components;
-      for (const component of readoutComponents) {
-        if (!componentNeedsReadoutRepaint(component, currentReadoutIds) && !componentDependsOnReadout(component, changedReadoutIds, transportStatusChanged)) continue;
-        const el = componentElementsById.get(component.id);
-        if (el) updateComponentElement(el, component);
-      }
-      refreshReadouts();
+      for (const id of changedReadoutIds) deferredTelemetryRepaint.readoutIds.add(id);
+      deferredTelemetryRepaint.readoutTransportChanged ||= transportStatusChanged;
+      deferredTelemetryRepaint.readouts = true;
+      scheduleTelemetryRepaint();
     }
     if (activePropertyDialogNeedsReadoutRefresh()) refreshOpenPropertyDialog();
   }
@@ -13692,19 +13757,8 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
     // Mesmo backpressure dos instrumentos: troca somente os símbolos afetados, preservando drag,
     // seleção, inputs e popups em vez de reconstruir o canvas inteiro a cada framebuffer.
     if (changedComponentIds.size > 0 && !isInteractiveGestureInProgress()) {
-      const visualStateComponents = subcircuitEditorMode === "hmi" ? activeSceneComponents() : state.components;
-      for (const component of visualStateComponents) {
-        if (!changedComponentIds.has(runtimeComponentIdForSceneItem(component))) continue;
-        const element = componentElementsById.get(component.id);
-        if (!element) continue;
-        const runtimeImage = element.querySelector<SVGImageElement>('image[data-runtime-surface="bitmap"]');
-        const nextHref = runtimeSurfaceImageHref(component.typeId, runtimeSymbolProperties(component));
-        if (runtimeImage && nextHref) {
-          runtimeImage.setAttribute("href", nextHref);
-        } else {
-          updateComponentElement(element, component);
-        }
-      }
+      for (const id of changedComponentIds) deferredTelemetryRepaint.visualStateIds.add(id);
+      scheduleTelemetryRepaint();
     }
   }
 
@@ -13718,11 +13772,8 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
     if (message.logic) realLogicHistoryByComponentId.set(message.componentId, message.logic);
     refreshInstrumentPopupPlots();
     if (message.oscope && !isInteractiveGestureInProgress()) {
-      for (const component of subcircuitEditorMode === "hmi" ? activeSceneComponents() : state.components) {
-        if (runtimeComponentIdForSceneItem(component) !== message.componentId) continue;
-        const element = componentElementsById.get(component.id);
-        if (element) updateComponentElement(element, component);
-      }
+      deferredTelemetryRepaint.instrumentIds.add(message.componentId);
+      scheduleTelemetryRepaint();
     }
   }
 
@@ -13757,17 +13808,11 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
     // -- reconstruiria o esquemático INTEIRO a cada ~50 ms com o padrão de 20 Hz só pra atualizar o brilho de 1 LED.
     // `patchBoardOverlayRuntimeVisuals` faz o patch pontual (mesmo princípio de `componentReadout`/
     // `wireVoltages` abaixo, que já evitavam `render()` incondicional por este MESMO motivo).
-    if (!isInteractiveGestureInProgress()) patchBoardOverlayRuntimeVisuals();
     // Elementos de tela ligados por caminho `<instância>:<interno>` leem desta mesma mensagem.
-    if (subcircuitEditorMode === "hmi") {
-      recordMathTrendSamples(true);
-      if (!isInteractiveGestureInProgress()) {
-        for (const component of activeSceneComponents()) {
-          if (!isGraphicalTypeId(component.typeId) || !bindsInstancePath(component)) continue;
-          const element = componentElementsById.get(component.id);
-          if (element) updateComponentElement(element, component);
-        }
-      }
+    if (subcircuitEditorMode === "hmi") recordMathTrendSamples(true);
+    if (!isInteractiveGestureInProgress()) {
+      deferredTelemetryRepaint.boardOverlays = true;
+      scheduleTelemetryRepaint();
     }
   }
 
@@ -13779,12 +13824,8 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
       message.clear === true || simulationStatus === "stopped"
     );
     if (!isInteractiveGestureInProgress()) {
-      for (const [wireId, polyline] of wirePolylineElementsById) {
-        const wire = state.topology.conductors.find((entry) => entry.id === wireId);
-        if (!wire) continue;
-        polyline.setAttribute("class", wireClass(wire));
-        wireOutlineElementsById.get(wireId)?.setAttribute("class", wireClass(wire, true));
-      }
+      deferredTelemetryRepaint.wires = true;
+      scheduleTelemetryRepaint();
     }
   }
 
@@ -14043,14 +14084,154 @@ function makeComponentFromTypeId(paletteTypeId: string): WebviewComponentModel {
  * pra sempre sobreposto ao rótulo "oficial", mostrando o mesmo valor duas vezes (achado real:
  * usuário viu "1.00 kΩ" duplicado/embaralhado num resistor comum após parar a simulação uma vez,
  * o que já bastava pra `stopVoltageReadoutPolling` mandar um `componentReadout` e disparar isto). */
-function refreshReadouts(): void {
+// ── Repintura da telemetria ─────────────────────────────────────────────────────────────────────
+// Cada quadro de telemetria chega em até quatro mensagens (leituras, estados visuais, overlays de
+// placa, fios). Os DADOS são guardados na hora; a TELA é repintada uma vez, no próximo quadro de
+// animação, com tudo o que mudou junto (docs/70, item 1.7) -- e não é repintada enquanto a roda gira
+// ou o botão do meio arrasta: uma repintura só quando o gesto assenta (item 1.6). Escondida, a Webview
+// não recebe quadros de animação e nada é pintado à toa.
+let telemetryRepaintFrame = 0;
+
+function scheduleTelemetryRepaint(): void {
+  if (telemetryRepaintFrame || isViewportGestureInProgress()) return;
+  telemetryRepaintFrame = requestAnimationFrame(() => {
+    telemetryRepaintFrame = 0;
+    if (!isViewportGestureInProgress()) flushDeferredTelemetryRepaint();
+  });
+}
+
+const VIEWPORT_GESTURE_SETTLE_MS = 160;
+let viewportGestureTimer: ReturnType<typeof setTimeout> | undefined;
+let viewportPanActive = false;
+const deferredTelemetryRepaint = {
+  readouts: false, readoutTransportChanged: false, readoutIds: new Set<string>(),
+  visualStateIds: new Set<string>(), instrumentIds: new Set<string>(), boardOverlays: false, wires: false,
+};
+
+function isViewportGestureInProgress(): boolean {
+  return viewportPanActive || viewportGestureTimer !== undefined;
+}
+
+/** Roda do mouse: o gesto "continua" até `VIEWPORT_GESTURE_SETTLE_MS` sem eventos. */
+function noteViewportWheel(): void {
+  if (viewportGestureTimer !== undefined) clearTimeout(viewportGestureTimer);
+  viewportGestureTimer = setTimeout(() => {
+    viewportGestureTimer = undefined;
+    if (!viewportPanActive) flushDeferredTelemetryRepaint();
+  }, VIEWPORT_GESTURE_SETTLE_MS);
+}
+
+function setViewportPanActive(active: boolean): void {
+  viewportPanActive = active;
+  if (!active && viewportGestureTimer === undefined) flushDeferredTelemetryRepaint();
+}
+
+function flushDeferredTelemetryRepaint(): void {
+  const pending = { ...deferredTelemetryRepaint, readoutIds: new Set(deferredTelemetryRepaint.readoutIds), visualStateIds: new Set(deferredTelemetryRepaint.visualStateIds), instrumentIds: new Set(deferredTelemetryRepaint.instrumentIds) };
+  deferredTelemetryRepaint.readouts = false;
+  deferredTelemetryRepaint.readoutTransportChanged = false;
+  deferredTelemetryRepaint.readoutIds.clear();
+  deferredTelemetryRepaint.visualStateIds.clear();
+  deferredTelemetryRepaint.instrumentIds.clear();
+  deferredTelemetryRepaint.boardOverlays = false;
+  deferredTelemetryRepaint.wires = false;
+  // Um arrasto começou no meio do zoom: o solte dele já redesenha tudo.
+  if (isInteractiveGestureInProgress()) return;
+  if (pending.readouts) repaintReadoutComponents(pending.readoutIds, pending.readoutTransportChanged);
+  if (pending.visualStateIds.size > 0) repaintVisualStateComponents(pending.visualStateIds);
+  if (pending.instrumentIds.size > 0) repaintRuntimeComponents(pending.instrumentIds);
+  if (pending.boardOverlays) repaintBoardOverlayRuntime();
+  if (pending.wires) repaintWireVoltageClasses();
+}
+
+/** Só typeIds com `usesEmbeddedValueLabel` desenham a leitura DENTRO do próprio SVG do símbolo
+ * (mostrador do voltímetro/amperímetro/frequencímetro/osciloscópio/analisador lógico, ver
+ * `symbolReadoutNumber`/`symbolReadoutArray` em componentSymbols.ts) -- só esses exigem
+ * reconstruir o SVG a cada tick (e só quando a marcação de fato mudou, `onlyIfChanged`). Qualquer
+ * outro componente com leitura ao vivo usa só o rótulo de valor FORA do SVG (`refreshReadouts`,
+ * texto simples), bem mais barato que um `render()` completo do canvas. */
+function repaintReadoutComponents(changedReadoutIds: ReadonlySet<string>, transportStatusChanged: boolean): void {
+  const currentReadoutIds = new Set(Object.keys(readoutsByComponentId));
   const readoutComponents = subcircuitEditorMode === "hmi" ? activeSceneComponents() : state.components;
   for (const component of readoutComponents) {
+    if (!componentNeedsReadoutRepaint(component, currentReadoutIds) && !componentDependsOnReadout(component, changedReadoutIds, transportStatusChanged)) continue;
+    const el = componentElementsById.get(component.id);
+    if (el) updateComponentElement(el, component, true);
+  }
+  refreshReadouts();
+}
+
+/** Mesmo backpressure dos instrumentos: troca somente os símbolos afetados, preservando drag,
+ * seleção, inputs e popups em vez de reconstruir o canvas inteiro a cada framebuffer. */
+function repaintVisualStateComponents(changedComponentIds: ReadonlySet<string>): void {
+  const visualStateComponents = subcircuitEditorMode === "hmi" ? activeSceneComponents() : state.components;
+  for (const component of visualStateComponents) {
+    if (!changedComponentIds.has(runtimeComponentIdForSceneItem(component))) continue;
+    const element = componentElementsById.get(component.id);
+    if (!element) continue;
+    const runtimeImage = element.querySelector<SVGImageElement>('image[data-runtime-surface="bitmap"]');
+    const nextHref = runtimeSurfaceImageHref(component.typeId, runtimeSymbolProperties(component));
+    if (runtimeImage && nextHref) {
+      runtimeImage.setAttribute("href", nextHref);
+      forgetComponentRender(element);
+    } else {
+      updateComponentElement(element, component, true);
+    }
+  }
+}
+
+/** Símbolos cujo estado de runtime (histórico de instrumento, UART...) mudou. */
+function repaintRuntimeComponents(runtimeIds: ReadonlySet<string>): void {
+  for (const component of subcircuitEditorMode === "hmi" ? activeSceneComponents() : state.components) {
+    if (!runtimeIds.has(runtimeComponentIdForSceneItem(component))) continue;
+    const element = componentElementsById.get(component.id);
+    if (element) updateComponentElement(element, component, true);
+  }
+}
+
+/** Fix real 2026-07-18 ("Parar" ficava sem resposta durante a simulação): NUNCA `render()` aqui --
+ * reconstruiria o esquemático INTEIRO a cada ~50 ms só pra atualizar o brilho de 1 LED.
+ * `patchBoardOverlayRuntimeVisuals` faz o patch pontual. */
+function repaintBoardOverlayRuntime(): void {
+  patchBoardOverlayRuntimeVisuals();
+  if (subcircuitEditorMode !== "hmi") return;
+  for (const component of activeSceneComponents()) {
+    if (!isGraphicalTypeId(component.typeId) || !bindsInstancePath(component)) continue;
+    const element = componentElementsById.get(component.id);
+    if (element) updateComponentElement(element, component, true);
+  }
+}
+
+/** Cor de tensão dos fios: troca a classe só onde ela mudou (busca por id em mapa, não `find` por fio). */
+function repaintWireVoltageClasses(): void {
+  const wiresById = new Map(state.topology.conductors.map((wire) => [wire.id, wire]));
+  for (const [wireId, polyline] of wirePolylineElementsById) {
+    const wire = wiresById.get(wireId);
+    if (!wire) continue;
+    const lineClass = wireClass(wire);
+    if (polyline.getAttribute("class") !== lineClass) polyline.setAttribute("class", lineClass);
+    const outline = wireOutlineElementsById.get(wireId);
+    if (outline) {
+      const outlineClass = wireClass(wire, true);
+      if (outline.getAttribute("class") !== outlineClass) outline.setAttribute("class", outlineClass);
+    }
+  }
+}
+
+function refreshReadouts(): void {
+  if (!canvasContentElement) return;
+  // Uma busca só por chamada (antes: uma `querySelector` no canvas inteiro por componente, a 20 Hz).
+  const labels = new Map<string, HTMLElement>();
+  canvasContentElement.querySelectorAll<HTMLElement>(".component-floating-label--value[data-component-id]").forEach((labelEl) => {
+    labels.set(labelEl.dataset.componentId ?? "", labelEl);
+  });
+  if (labels.size === 0) return;
+  const readoutComponents = subcircuitEditorMode === "hmi" ? activeSceneComponents() : state.components;
+  for (const component of readoutComponents) {
+    const labelEl = labels.get(component.id);
+    if (!labelEl) continue;
     const text = externalLabelText(component, "value");
-    const labelEl = canvasContentElement?.querySelector<HTMLElement>(
-      `.component-floating-label--value[data-component-id="${component.id}"]`
-    );
-    if (labelEl && text !== undefined) labelEl.textContent = text;
+    if (text !== undefined && labelEl.textContent !== text) labelEl.textContent = text;
   }
 }
 
@@ -14058,17 +14239,8 @@ function refreshReadouts(): void {
  * restante do canvas e qualquer gesto em andamento. */
 function refreshRuntimeComponent(componentId: string): void {
   if (isInteractiveGestureInProgress()) return;
-  if (subcircuitEditorMode === "hmi") {
-    for (const component of activeSceneComponents()) {
-      if (runtimeComponentIdForSceneItem(component) !== componentId) continue;
-      const element = componentElementsById.get(component.id);
-      if (element) updateComponentElement(element, component);
-    }
-    return;
-  }
-  const component = state.components.find((entry) => entry.id === componentId);
-  const el = componentElementsById.get(componentId);
-  if (component && el) updateComponentElement(el, component);
+  deferredTelemetryRepaint.instrumentIds.add(componentId);
+  scheduleTelemetryRepaint();
 }
 
 function pushShortcutKey(component: WebviewComponentModel): string | undefined {
@@ -14649,4 +14821,44 @@ if (visualRole) {
   if (visualRole.session && visualRole.window) applyVisualState(visualRole.session, visualRole.window, visualRole.history ?? { canUndo: false, canRedo: false });
 }
 visualStats.boot.ready = performance.now();
+configureSymbolLayers({
+  zoom: () => state.viewport.zoom || 1,
+  visibleRect: () => canvasElement?.getBoundingClientRect(),
+  busy: () => isViewportGestureInProgress() || isInteractiveGestureInProgress(),
+});
+// Tema trocado: cores e fontes dos símbolos vêm do CSS (variáveis do VS Code no `<html>`, classe no
+// `<body>`), então todo bitmap da camada fixa é refeito.
+{
+  let themeTimer: ReturnType<typeof setTimeout> | undefined;
+  const themeObserver = new MutationObserver(() => {
+    if (themeTimer !== undefined) clearTimeout(themeTimer);
+    themeTimer = setTimeout(() => { themeTimer = undefined; invalidateAllSymbolLayers(); }, 120);
+  });
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
+  if (document.body) themeObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+}
+// Bancada de medição (test/e2e/measure-zoom-performance.cjs) liga/desliga e lê contadores.
+(window as unknown as { __lasecSymbolLayers?: unknown }).__lasecSymbolLayers = {
+  setEnabled: (on: boolean) => { setSymbolLayersEnabled(on); render(); },
+  stats: symbolLayerStats,
+};
 send({ version: WEBVIEW_MESSAGE_VERSION, type: "webviewReady" });
+
+/** docs/70, item 1.4: o Host oferece desligar a aceleração de hardware quando esta Webview desenha
+ * com o WARP (Direct3D por software de uma sessão remota sem placa de vídeo). Uma vez por carga. */
+function reportRenderEnvironment(): void {
+  if (visualRole) return;
+  let renderer: string | undefined;
+  try {
+    const gl = document.createElement("canvas").getContext("webgl");
+    if (gl) {
+      const info = gl.getExtension("WEBGL_debug_renderer_info");
+      renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    }
+  } catch {
+    renderer = undefined;
+  }
+  vscode?.postMessage({ version: WEBVIEW_MESSAGE_VERSION, type: "renderEnvironment", renderer } satisfies WebviewToHostMessage);
+}
+window.setTimeout(reportRenderEnvironment, 4000);

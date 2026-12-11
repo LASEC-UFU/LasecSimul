@@ -1002,9 +1002,28 @@ export async function pollBoardOverlayReadouts(expectedGeneration?: number): Pro
 /** Tensão de cada fio (lida em uma das duas pontas — são o mesmo nó elétrico por definição) pra
  * colorir/animar na Webview. O limiar visual fica em `wirePresentation.ts` (0,7 V); a telemetria
  * transporta a tensão real e não aplica nenhuma classificação elétrica aqui. */
+/** Modo leve (docs/70): sem a cor de tensão, nenhum fio é medido nem redesenhado durante a simulação. */
+export function wireVoltageColorsEnabled(): boolean {
+  return vscode.workspace.getConfiguration("lasecsimul.simulation").get<boolean>("wireVoltageColors", true) !== false;
+}
+
+/** Geração de telemetria em que os fios já voltaram à cor neutra por causa do modo leve. */
+let wireColorsClearedGeneration = -1;
+
+/** Com a cor desligada, apaga a última cor uma vez (e não a cada quadro). */
+function clearWireColorsForLightMode(generation: number): void {
+  if (wireColorsClearedGeneration === generation) return;
+  wireColorsClearedGeneration = generation;
+  postRuntime({ version: 1, type: "wireVoltages", voltagesByWireId: {}, clear: true });
+}
+
 export async function pollWireVoltages(expectedGeneration?: number): Promise<void> {
   if (!state.coreClient || !hasRuntimeSink()) return;
   if (state.schematicState.topology.conductors.length === 0) return;
+  if (!wireVoltageColorsEnabled()) {
+    clearWireColorsForLightMode(expectedGeneration ?? telemetryGeneration);
+    return;
+  }
 
   const voltagesByWireId: Record<string, number> = {};
   const batch: Array<{ key: string; instanceId: string; pinId: string }> = [];
@@ -1164,11 +1183,13 @@ async function pollTelemetryFrame(expectedGeneration: number): Promise<void> {
     }
   }
 
+  const wireColors = wireVoltageColorsEnabled();
+  if (wireColors) wireColorsClearedGeneration = -1;
   const probes: Array<{ key: string; instanceId: string; pinId: string }> = [];
-  for (const probe of voltageProbesForProject(
+  for (const probe of wireColors ? voltageProbesForProject(
     state.schematicState.topology,
     (candidate) => resolveWireEndpoint(candidate.componentId, candidate.pinId) !== undefined
-  )) {
+  ) : []) {
     const endpoint = resolveWireEndpoint(probe.componentId, probe.pinId);
     if (endpoint) probes.push({ key: probe.wireId, instanceId: endpoint.instanceId, pinId: endpoint.pinId });
   }
@@ -1219,7 +1240,8 @@ async function pollTelemetryFrame(expectedGeneration: number): Promise<void> {
     if (entry?.package?.runtimeState || entry?.boardPackage?.runtimeState) visualStatesByKey[key] = bytes.toString("base64");
   }
   postRuntime({ version: 1, type: "boardOverlayReadouts", readoutsByKey, visualStatesByKey, transportStatus: "connected", sampleTimestampNs: frame.timestampNs });
-  postRuntime({ version: 1, type: "wireVoltages", voltagesByWireId: frame.nodeVoltages });
+  if (wireColors) postRuntime({ version: 1, type: "wireVoltages", voltagesByWireId: frame.nodeVoltages });
+  else clearWireColorsForLightMode(expectedGeneration);
 
   const wallMs = Date.now();
   const simResult = simulationRateSampler.sample(wallMs, frame.runtime.simulatedNs);

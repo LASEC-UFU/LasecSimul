@@ -13,7 +13,14 @@ const harnessRoot = path.resolve(__dirname, "../..");
 const extensionPath = process.env.LASECSIMUL_WIRE_LAB_EXTENSION ? path.resolve(process.env.LASECSIMUL_WIRE_LAB_EXTENSION) : harnessRoot;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function launch({ fixture, width = 1720, height = 1000, readySelector = ".component", settings }) {
+/** Como o Chromium do VS Code de teste desenha: "off" (padrão destas bancadas, `--disable-gpu`,
+ * composição por software), "hardware" (placa de vídeo da máquina) ou "warp" (D3D11 em software, o
+ * mesmo que o VS Code usa numa sessão RDP sem GPU -- as bancadas do laboratório). */
+const GPU_MODE_ARGS = { off: ["--disable-gpu"], hardware: [], warp: ["--use-angle=d3d11-warp"] };
+
+async function launch({ fixture, width = 1720, height = 1000, readySelector = ".component", settings, gpuMode = "off" }) {
+  const gpuArgs = GPU_MODE_ARGS[gpuMode];
+  if (!gpuArgs) throw new Error(`gpuMode desconhecido: ${gpuMode}`);
   const port = 9600 + Math.floor(Math.random() * 300);
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), "lasecsimul-wire-lab-user-"));
   const extensionsDir = fs.mkdtempSync(path.join(os.tmpdir(), "lasecsimul-wire-lab-ext-"));
@@ -33,7 +40,10 @@ async function launch({ fixture, width = 1720, height = 1000, readySelector = ".
   const child = spawn(executable, [
     `--remote-debugging-port=${port}`, `--user-data-dir=${userData}`, `--extensions-dir=${extensionsDir}`,
     `--extensionDevelopmentPath=${extensionPath}`, "--disable-workspace-trust", "--disable-updates",
-    "--skip-welcome", "--force-device-scale-factor=1", "--disable-gpu", "--disable-shared-process", "--new-window",
+    "--skip-welcome", "--force-device-scale-factor=1", ...gpuArgs, "--disable-shared-process", "--new-window",
+    // Janela coberta/minimizada na sessão do usuário: sem isto o Chromium a "dorme" (1 quadro/s) e
+    // qualquer medição de quadros/latência vira lixo.
+    "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling",
   ], { env: childEnv, stdio: ["ignore", "pipe", "pipe"] });
   const capture = (chunk) => { childOutput = (childOutput + chunk.toString()).slice(-12000); };
   child.stdout.on("data", capture);
@@ -77,7 +87,7 @@ async function launch({ fixture, width = 1720, height = 1000, readySelector = ".
     const dockToggle = frame.locator(".property-dock__header button").first();
     if (await dockToggle.count()) { await dockToggle.click(); await sleep(300); }
     const lab = await createLab(workbench, frame);
-    return { workbench, frame, lab, close, output: () => childOutput };
+    return { browser, workbench, frame, lab, close, output: () => childOutput, pid: child.pid, userData };
   } catch (error) {
     await close();
     throw error;
