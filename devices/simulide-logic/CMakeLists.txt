@@ -3,11 +3,18 @@ project(SimulideLogicDevices C)
 
 add_library(device SHARED src/lib.c)
 target_include_directories(device PRIVATE ${CMAKE_SOURCE_DIR}/../../core/include)
+if(UNIX)
+    # math.h (fmax, sqrt...): no Linux a libm é uma biblioteca separada.
+    target_link_libraries(device PRIVATE m)
+endif()
 set_target_properties(device PROPERTIES C_VISIBILITY_PRESET hidden)
 
 include(CTest)
 if(BUILD_TESTING)
     add_executable(i2c_slave_timing_test test/i2c_slave_timing_test.c)
     target_include_directories(i2c_slave_timing_test PRIVATE ${CMAKE_SOURCE_DIR}/../../core/include)
+    if(UNIX)
+        target_link_libraries(i2c_slave_timing_test PRIVATE m)
+    endif()
     add_test(NAME i2c_slave_timing COMMAND i2c_slave_timing_test)
 endif()

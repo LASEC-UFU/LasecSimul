@@ -3,6 +3,10 @@ project(SimulideSensors C)
 
 add_library(device SHARED src/lib.c)
 target_include_directories(device PRIVATE ${CMAKE_SOURCE_DIR}/../../core/include)
+if(UNIX)
+    # math.h (fmax, sqrt...): no Linux a libm é uma biblioteca separada.
+    target_link_libraries(device PRIVATE m)
+endif()
 set_target_properties(device PROPERTIES C_VISIBILITY_PRESET hidden PREFIX "")
 if(WIN32 AND NOT MSVC)
     target_compile_options(device PRIVATE -fno-stack-protector)

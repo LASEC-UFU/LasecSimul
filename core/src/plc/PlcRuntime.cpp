@@ -176,9 +176,17 @@ bool prepareLinuxWorkerSandbox(const std::string& executable, const std::filesys
     ruleset = static_cast<int>(syscall(SYS_landlock_create_ruleset, &rulesetAttr,
                                        sizeof(rulesetAttr), 0));
     if (ruleset < 0) return false;
+    // Direitos que o kernel aceita numa regra sobre ARQUIVO comum; os demais (READ_DIR, MAKE_*,
+    // REMOVE_*) só valem para diretório -- num arquivo, landlock_add_rule falha com EINVAL e o
+    // sandbox inteiro era recusado (o executável do worker recebia READ_DIR).
+    constexpr uint64_t fileOnlyRights = LANDLOCK_ACCESS_FS_EXECUTE | LANDLOCK_ACCESS_FS_WRITE_FILE |
+                                        LANDLOCK_ACCESS_FS_READ_FILE;
     auto addPath = [ruleset](const std::filesystem::path& path, uint64_t access) {
         const int fd = open(path.c_str(), O_PATH | O_CLOEXEC);
         if (fd < 0) return errno == ENOENT;
+        struct stat info{};
+        if (fstat(fd, &info) != 0) { close(fd); return false; }
+        if (!S_ISDIR(info.st_mode)) access &= fileOnlyRights;
         landlock_path_beneath_attr rule{};
         rule.allowed_access = access;
         rule.parent_fd = fd;
@@ -200,7 +208,27 @@ bool prepareLinuxWorkerSandbox(const std::string& executable, const std::filesys
         ruleset = -1;
         return false;
     }
+    // A lista abaixo usa os números de chamada da arquitetura nativa. Sem conferir a arquitetura, o
+    // worker poderia chamar o kernel pela interface de 32 bits (int 0x80) ou x32, onde os números
+    // são outros (ex.: socketcall), e passar ao largo de todo bloqueio. Outra arquitetura: morre.
+#if defined(__x86_64__)
+    constexpr uint32_t nativeArch = AUDIT_ARCH_X86_64;
+#elif defined(__aarch64__)
+    constexpr uint32_t nativeArch = AUDIT_ARCH_AARCH64;
+#elif defined(__i386__)
+    constexpr uint32_t nativeArch = AUDIT_ARCH_I386;
+#else
+#error "Sandbox do worker PLC: defina AUDIT_ARCH desta arquitetura"
+#endif
+    filter.push_back(BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, arch)));
+    filter.push_back(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, nativeArch, 1, 0));
+    filter.push_back(BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS));
     filter.push_back(BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr)));
+#if defined(__x86_64__)
+    // Chamadas x32 têm a mesma arquitetura e o bit 0x40000000 no número.
+    filter.push_back(BPF_JUMP(BPF_JMP | BPF_JGE | BPF_K, 0x40000000u, 0, 1));
+    filter.push_back(BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | (EPERM & SECCOMP_RET_DATA)));
+#endif
     auto denySyscall = [&filter](int number) {
         filter.push_back(BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, static_cast<uint32_t>(number), 0, 1));
         filter.push_back(BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | (EPERM & SECCOMP_RET_DATA)));
