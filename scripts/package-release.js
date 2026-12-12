@@ -1026,6 +1026,8 @@ function createLinuxControlFile() {
     "Maintainer: LasecSimul Team <noreply@lasecsimul.local>",
     // g++ compila o programa do CLP (IEC 61131-3); no Windows ele vai dentro do pacote.
     "Depends: bash, g++",
+    // Nomes .local dos ESP32 e o modo de rede lab-router (bundled/network/lab-network.sh).
+    "Recommends: avahi-daemon, libnss-mdns, iproute2, iptables",
     `Description: ${packageDescription}`,
     " Instala o payload empacotado da extensao LasecSimul para VS Code, incluindo",
     " o Core nativo e as bibliotecas ABI/QEMU/subcircuitos embutidas no VSIX.",
