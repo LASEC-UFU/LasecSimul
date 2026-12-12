@@ -3749,7 +3749,14 @@ void SimulationSession::settleMcuDebug(uint32_t componentIndex) {
     }
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(1);
     while (std::chrono::steady_clock::now() < deadline && m_scheduler.isRunning() && !m_scheduler.isPaused()) {
-        if (m_scheduler.synchronized([&] { return mcuAt()->caughtUpWithArtifact() && m_scheduler.dirtySet().empty(); })) return;
+        bool stalePins = false;
+        if (m_scheduler.synchronized([&] {
+                mcu::McuComponent* mcu = mcuAt();
+                if (!mcu->caughtUpWithArtifact() || !m_scheduler.dirtySet().empty()) return false;
+                stalePins = mcu->isolatedVoltagesStale();
+                return !stalePins;
+            })) return;
+        if (stalePins) m_scheduler.markDirty(componentIndex); // os pinos sem fio, que a tela também mostra
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
 }

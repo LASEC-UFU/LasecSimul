@@ -300,6 +300,8 @@ public:
     bool artifactHasNews();
     /** Tudo que o guest fez até o instante que provou já está no circuito (sem lockstep: sempre). */
     bool caughtUpWithArtifact();
+    /** A tensão de algum pino sem fio mudou depois do último solve (ver scheduleIsolatedRefresh). */
+    bool isolatedVoltagesStale() const;
     /** `true`: a worker olha artifactHasNews() antes de dormir e o QEMU não toca a campainha. */
     void watchArtifact(bool awake);
     /** Lockstep em tempo real: esticamento do tempo de instrução aplicado pelo QEMU (1 = exato). */

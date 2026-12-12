@@ -280,6 +280,11 @@ bool McuComponent::caughtUpWithArtifact() {
            (!limitNs || m_scheduler.nowNs() >= *limitNs);
 }
 
+bool McuComponent::isolatedVoltagesStale() const {
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    return m_isolatedVoltageStale;
+}
+
 bool McuComponent::artifactWorthServicing(const qemu::VnextBAttachment::Activity& activity) const {
     static const uint64_t batchNs = [] {
         const char* text = std::getenv("LASECSIMUL_LOCKSTEP_BATCH_NS");

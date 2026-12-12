@@ -1,19 +1,10 @@
-QEMU source: C:\SourceCode\qemu_lasecSimul
-QEMU repository: https://github.com/josuemoraisgh/qemu_lasecSimul
-QEMU branch: main
-QEMU commit: 99f8406544341b55694c6f92d236efd360970cad
-Build directory: build-ucrt64 (MSYS2 UCRT64, ninja -j6)
-Configure: xtensa-softmmu, gcrypt, slirp
-Executable SHA-256: F3194F15535F768DB8E61252FC56E95631106990D2EC6B65FB045FA9412273CD
-Build date: 2026-09-25
+QEMU repository: https://github.com/josuemoraisgh/qemu_lasecSimul.git
+QEMU commit: 7f92a55cd8061e66f61695842cb9c9243d34f4e4
+Patches: 0031-vnext-b-linux-host.patch 0032-esp32-wifi-multicast-receive.patch 0033-esp32-timer-vcpu-clock-skew.patch 0034-vnext-b-lockstep-with-debugger.patch 0035-esp32-spi-write-runs.patch 0036-esp32-emulation-speed.patch 0037-idle-guest-loops.patch 0038-vnext-b-debugger-stop-state.patch 0039-vnext-b-unworked-writes.patch
+Configure: xtensa-softmmu, gcrypt, slirp, stack-protector, avx2
+Toolchain: MSYS2 UCRT64, gcc.exe (Rev3, Built by MSYS2 project) 16.2.0
+Executable SHA-256: 6f3a4c92182e4957a11ed69994febefab683a69208d49f2bd2ed2bbb149429df
 
-v0.0.44: transparent ESP32 Wi-Fi that just works. Adds the Wi-Fi-register stub so
-a Wi-Fi firmware no longer panics (LoadStorePIFAddrError at 0x60033c00) when the
-network is disabled; combined with the extension defaulting network mode to the
-no-admin SLIRP uplink ('isolated'), a plain WiFi.begin() connects to the internet
-with zero configuration. Includes everything from v0.0.43 (transparent esp32_wifi
-model, ignore-sta-password, snapshot=on, per-instance eFuse MAC).
+2026-12-12 (v0.0.127): first Windows binary of the recipe shared with Linux (scripts/qemu-source.sh): fork commit 7f92a55 + patches 0031-0039, SHA-256 6F3A4C92182E4957A11ED69994FEBEFAB683A69208D49F2BD2ED2BBB149429DF. 0031 Linux host side of VNEXT_B; 0032 Wi-Fi multicast receive; 0033 timer read by the vCPU that is behind (millis() used to jump 2^64 ns); 0034 + 0038 Debug MCU in lockstep, the stop hands the pins to the Core; 0035 SPI bytes in runs; 0036 emulation speed; 0037 idle guest loops skipped (LASECSIMUL_LOOP_SKIP=0 executes them); 0039 the guest never goes more than 1 ms past a write the Core has not worked on. Stack protector on, unused QEMU subsystems off (62 MB to 12 MB). Needs the Core of the same release (artifact ABI 1.3: odd/even awake fields, core_time_ns stored after core_horizon_ns). Validated on Windows: scripts/test-esp32-firmware.mjs 28/28, vnext_b_attachment, mcu_controller_real_qemu, mcu_multiple_controllers_real_qemu, 25 stop/start cycles, GDB (breakpoints, steps, pins after each step) and the same flow in VS Code (extension/test/e2e/run-gdb-debug-e2e.cjs), lab-router, 8 sessions at once in real time; on two processors only, mcu_uart_format 24/24. The same sources pass the same battery on Ubuntu 22.04 and 24.04. Speed and exactness: docs/72.
 
-Verified: capacity campaign re-run against this binary PASSED (run_regression
-VNEXT_B+MTTCG 14/14, B11 N=8 PASS, negative N=9 CAPACITY_REJECTED_AS_DESIGNED);
-the Wi-Fi crash reproduced and confirmed fixed both with and without a NIC.
+Earlier binaries: BUILD-PROVENANCE-1H.txt and the git history of this file.
