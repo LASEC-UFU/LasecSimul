@@ -44,20 +44,25 @@ function extensionLogs() {
 function writeProject() {
   const file = path.join(work, "placa.lsproj");
   const visual = (x, y) => ({ x, y, rotation: 0 });
+  const port = (componentId, pinId) => ({ kind: "port", componentId, pinId });
   fs.writeFileSync(file, JSON.stringify({
-    schemaVersion: 1,
+    schemaVersion: 2,
     components: [
-      { id: "v1", typeId: "sources.dc_voltage", properties: { voltage: 5 }, visual: visual(120, 160) },
-      { id: "r1", typeId: "passive.resistor", properties: { resistance: 1000 }, visual: visual(280, 160) },
-      { id: "gnd1", typeId: "other.ground", properties: {}, visual: visual(120, 280) },
-      { id: "esp", typeId: "subcircuits.esp32_devkitc_v4", properties: { __ui_exposedMcu_mcu1_firmwarePath: firmware }, visual: visual(480, 120) },
+      { id: "v1", typeId: "sources.dc_voltage", label: "V1", properties: { voltage: 5 }, visual: visual(120, 160) },
+      { id: "r1", typeId: "passive.resistor", label: "R1", properties: { resistance: 1000 }, visual: visual(280, 160) },
+      { id: "gnd1", typeId: "other.ground", label: "GND", properties: {}, visual: visual(120, 280) },
+      { id: "esp", typeId: "subcircuits.esp32_devkitc_v4", label: "ESP32", properties: { __ui_exposedMcu_mcu1_firmwarePath: firmware }, visual: visual(480, 120) },
     ],
-    wires: [
-      { id: "w1", from: { componentId: "v1", pinId: "p1" }, to: { componentId: "r1", pinId: "p1" } },
-      { id: "w2", from: { componentId: "r1", pinId: "p2" }, to: { componentId: "gnd1", pinId: "pin" } },
-      { id: "w3", from: { componentId: "v1", pinId: "p2" }, to: { componentId: "gnd1", pinId: "pin" } },
-    ],
-    visual: { components: {}, viewport: { x: 0, y: 0, zoom: 1 } },
+    topology: {
+      revision: 0,
+      nodes: [],
+      conductors: [
+        { id: "w1", from: port("v1", "p1"), to: port("r1", "p1"), vertices: [] },
+        { id: "w2", from: port("r1", "p2"), to: port("gnd1", "pin"), vertices: [] },
+        { id: "w3", from: port("v1", "p2"), to: port("gnd1", "pin"), vertices: [] },
+      ],
+    },
+    visual: { viewport: { x: 0, y: 0, zoom: 1 } },
     simulationSettings: {},
   }));
   return file;
