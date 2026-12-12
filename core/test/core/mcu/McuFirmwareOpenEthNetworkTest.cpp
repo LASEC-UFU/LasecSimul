@@ -1,3 +1,6 @@
+// Rede do ESP32 com firmware real: DHCP, DNS e um GET HTTP na internet pelo PC, sem administrador.
+// LASECSIMUL_TEST_WIFI_FIRMWARE (merged.bin de vnext_prototype/guest_wifi) usa o Wi-Fi transparente, o
+// caminho de qualquer WiFi.begin(); LASECSIMUL_TEST_OPENETH_FIRMWARE usa o OpenETH (legado).
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -48,9 +51,11 @@ int main() {
 #ifndef ESP32_ADAPTER_DLL_PATH
 #error "ESP32_ADAPTER_DLL_PATH precisa ser definido pelo CMakeLists"
 #endif
-    const char* firmwareEnv = std::getenv("LASECSIMUL_TEST_OPENETH_FIRMWARE");
+    const char* firmwareEnv = std::getenv("LASECSIMUL_TEST_WIFI_FIRMWARE");
+    const bool wifi = firmwareEnv && *firmwareEnv;
+    if (!wifi) firmwareEnv = std::getenv("LASECSIMUL_TEST_OPENETH_FIRMWARE");
     if (!firmwareEnv || !*firmwareEnv) {
-        std::puts("PULADO: defina LASECSIMUL_TEST_OPENETH_FIRMWARE com a imagem flash ESP32 de 4 MiB.");
+        std::puts("PULADO: defina LASECSIMUL_TEST_WIFI_FIRMWARE ou LASECSIMUL_TEST_OPENETH_FIRMWARE com a imagem flash ESP32 de 4 MiB.");
         return 0;
     }
 
@@ -67,7 +72,7 @@ int main() {
     }
 
     setEnvironment("LASECSIMUL_NETWORK_MODE", "isolated");
-    setEnvironment("LASECSIMUL_NETWORK_FRONTEND", "openeth");
+    setEnvironment("LASECSIMUL_NETWORK_FRONTEND", wifi ? "wifi" : "openeth");
     setEnvironment("LASECSIMUL_MCU_TRANSPORT", "VNEXT_B");
 
     plugins::GlobalPluginCache cache;
@@ -132,15 +137,16 @@ int main() {
     const bool dns = uartText.find("DNS: example.com ->") != std::string::npos;
     const bool http = uartText.find("HTTP: HTTP/1.1 200") != std::string::npos ||
                       uartText.find("HTTP: HTTP/1.0 200") != std::string::npos;
-    const bool selectedOpenEth = qemuLogs.find("model=open_eth") != std::string::npos;
+    const std::string model = wifi ? "esp32_wifi" : "open_eth";
+    const bool selectedModel = qemuLogs.find("model=" + model) != std::string::npos;
     const std::string uartExcerpt = uartText.substr(0, std::min<size_t>(uartText.size(), 12000));
     std::printf("UART0 guest output (%zu bytes, first %zu shown):\n%s\n",
         uartText.size(), uartExcerpt.size(), uartExcerpt.c_str());
-    std::printf("OpenETH guest results: frontend=%s firmware_alive=%s DHCP=%s DNS=%s HTTP=%s\n",
-        selectedOpenEth ? "open_eth" : "unexpected",
+    std::printf("Network guest results: frontend=%s firmware_alive=%s DHCP=%s DNS=%s HTTP=%s\n",
+        selectedModel ? model.c_str() : "unexpected",
         firmwareAlive ? "yes" : "no", dhcp ? "PASS" : "FAIL",
         dns ? "PASS" : "FAIL", http ? "PASS" : "FAIL");
-    if (!(selectedOpenEth && firmwareAlive && dhcp && dns && http)) {
+    if (!(selectedModel && firmwareAlive && dhcp && dns && http)) {
         const std::string logExcerpt = qemuLogs.substr(qemuLogs.size() > 8000 ? qemuLogs.size() - 8000 : 0);
         std::fprintf(stderr, "QEMU logs (last %zu bytes):\n%s\n", logExcerpt.size(), logExcerpt.c_str());
         return 1;

@@ -8,13 +8,14 @@
 // Uso: node scripts/test-esp32-firmware.mjs [--only adc,rmt] [--jobs 2] [--qemu <executavel>]
 //      [--build-dir core/build] [--config Release] [--guests] [--targets]
 import { spawn } from "node:child_process";
+import { createSocket } from "node:dgram";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// [teste, variavel do firmware, projeto do firmware, limite em segundos]
+// [teste, variavel do firmware, projeto do firmware, limite em segundos, nome mDNS que o QEMU deve avisar]
 const CASES = [
   ["mcu_uart_rx_vnext_b", "UART_ECHO", "guest_uart_echo", 120],
   ["mcu_uart_format", "UART_FORMAT", "guest_uart_format", 120],
@@ -42,6 +43,7 @@ const CASES = [
   ["mcu_deep_sleep", "DEEP_SLEEP", "guest_deep_sleep", 120],
   ["mcu_light_sleep", "LIGHT_SLEEP", "guest_light_sleep", 120],
   ["mcu_light_sleep_periph", "LIGHT_SLEEP_PERIPH", "guest_light_sleep_periph", 120],
+  ["mcu_firmware_openeth_network", "WIFI", "guest_wifi", 110, "esp32-bateria.local"],
 ];
 
 const argv = process.argv.slice(2);
@@ -78,11 +80,22 @@ function firmware(guest) {
   return readdirSync(builds).map((env) => path.join(builds, env, "merged.bin")).find(existsSync);
 }
 
-function run([test, variable, guest, limitSeconds]) {
+/** Escuta no lugar da extensao (mdnsResponder.ts): e' por aqui que o QEMU avisa o nome do ESP32. */
+function listenForMdnsName() {
+  return new Promise((resolve) => {
+    const socket = createSocket("udp4");
+    const names = new Set();
+    socket.on("message", (message) => names.add(message.toString("utf8").trim().toLowerCase()));
+    socket.bind(0, "127.0.0.1", () => resolve({ port: socket.address().port, names, close: () => socket.close() }));
+  });
+}
+
+async function run([test, variable, guest, limitSeconds, mdnsName]) {
   const binary = testBinary(test);
   const image = firmware(guest);
-  if (!binary) return Promise.resolve({ test, status: "FALTA", detail: "teste nao compilado" });
-  if (!image) return Promise.resolve({ test, status: "FALTA", detail: `firmware de ${guest} nao compilado` });
+  if (!binary) return { test, status: "FALTA", detail: "teste nao compilado" };
+  if (!image) return { test, status: "FALTA", detail: `firmware de ${guest} nao compilado` };
+  const mdns = mdnsName ? await listenForMdnsName() : undefined;
   return new Promise((resolve) => {
     const started = Date.now();
     const child = spawn(binary, [], {
@@ -92,6 +105,7 @@ function run([test, variable, guest, limitSeconds]) {
         LASECSIMUL_MCU_TRANSPORT: "VNEXT_B",
         LASECSIMUL_TEST_QEMU_BINARY: qemu,
         [`LASECSIMUL_TEST_${variable}_FIRMWARE`]: image,
+        ...(mdns ? { LASECSIMUL_ESP32_MDNS_REFLECT: "1", LASECSIMUL_ESP32_MDNS_FEED_PORT: String(mdns.port) } : {}),
       },
     });
     let output = "";
@@ -103,8 +117,11 @@ function run([test, variable, guest, limitSeconds]) {
       clearTimeout(timer);
       const seconds = Math.round((Date.now() - started) / 1000);
       const skipped = /^PULADO/m.test(output);
-      const status = skipped ? "PULADO" : code === 0 ? "OK" : "FALHOU";
-      resolve({ test, status, seconds, output, detail: signal ? `sinal ${signal}` : code ? `saida ${code}` : "" });
+      mdns?.close();
+      const named = !mdns || mdns.names.has(mdnsName);
+      if (!named) output += `\n[o QEMU nao avisou o nome ${mdnsName}; avisados: ${[...mdns.names].join(", ") || "nenhum"}]`;
+      const status = skipped ? "PULADO" : code === 0 && named ? "OK" : "FALHOU";
+      resolve({ test, status, seconds, output, detail: signal ? `sinal ${signal}` : code ? `saida ${code}` : mdns && named ? `nome ${mdnsName}` : "" });
     });
   });
 }
