@@ -16,26 +16,18 @@ jobs:
       - name: Baixar o que ja' foi compilado
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh run download 48919751805 -n core-tests && tar -xf core-tests.tar
-          gh run download 48919751805 -n qemu-esp32-linux -D devices/qemu-esp32/bin
-          gh run download 48919751805 -n esp32-guests -D vnext_prototype
+          gh run download 48924211134 -n core-tests && tar -xf core-tests.tar
+          gh run download 48924211134 -n qemu-esp32-linux -D devices/qemu-esp32/bin
+          gh run download 48924211134 -n esp32-guests -D vnext_prototype
           chmod +x devices/qemu-esp32/bin/qemu-system-xtensa
           sudo apt-get update -q && sudo apt-get install -qy gdb
       - name: Repetir
-        env: { LASECSIMUL_MCU_TRANSPORT: VNEXT_B }
+        env: { LASECSIMUL_MCU_TRANSPORT: VNEXT_B, ATRASO: "100" }
         run: |
           export REPO=$PWD CORE=$PWD/core/build/lasecsimul-core
-          for i in $(seq 1 25); do for g in guest_twai guest_wifi guest_adc; do
-            echo "== $i $g"; node scripts/temp-ritmo.cjs vnext_prototype/$g/.pio/build/esp32dev/merged.bin $PWD/devices/qemu-esp32/bin/qemu-system-xtensa 4 2>&1 | grep -E "^simulacao|rror|TRAVOU|^#|^Thread" | cut -c1-220
-          done; done
-      - name: RMT repetido (QEMU com e sem a correcao do relogio)
-        if: always()
-        env: { LASECSIMUL_MCU_TRANSPORT: VNEXT_B, GH_TOKEN: "${{ github.token }}" }
-        run: |
-          gh run download 48920879955 -n qemu-esp32-linux -D qnovo; gh run download 48918606521 -n qemu-esp32-linux -D qvelho
-          chmod +x qnovo/qemu-system-xtensa qvelho/qemu-system-xtensa
-          export LASECSIMUL_TEST_RMT_FIRMWARE=$PWD/vnext_prototype/guest_rmt/.pio/build/esp32dev/merged.bin
-          for q in qvelho qnovo; do export LASECSIMUL_TEST_QEMU_BINARY=$PWD/$q/qemu-system-xtensa; f=0
-            for i in $(seq 1 60); do core/build/mcu_rmt_test > $q.$i.log 2>&1 & core/build/mcu_rmt_test > $q.$i.b.log 2>&1 & wait; done
-            echo "$q: $(grep -l FALHOU $q.*.log | wc -l) falhas em 120"; grep -h FALHOU $q.*.log | head -5
-          done
+          for rate in 0 1; do
+            for i in $(seq 1 25); do for g in guest_twai guest_wifi guest_adc; do
+              echo "== rate $rate $i $g"; RATE=$rate node scripts/temp-ritmo.cjs vnext_prototype/$g/.pio/build/esp32dev/merged.bin $PWD/devices/qemu-esp32/bin/qemu-system-xtensa 3 2>&1 | grep -E "^simulacao|rror|TRAVOU" | cut -c1-220
+            done; done
+          done > ritmo.log
+          tail -30 ritmo.log; echo "partidas: $(grep -c == ritmo.log)  travadas: $(grep -c TRAVOU ritmo.log)"

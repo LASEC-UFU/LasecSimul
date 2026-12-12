@@ -16,7 +16,9 @@ let log = ""; child.stdout.on("data", (d) => { log += d; }); child.stderr.on("da
   const catalog = await c.getPropertySchemas();
   const board = await c.addComponent("subcircuits.esp32_devkitc_v4", {}, (catalog.pinIdsByTypeId["subcircuits.esp32_devkitc_v4"] || []).map((id) => ({ id, x: 0, y: 0 })), "esp", ["ESP32"]);
   const mcu = board.primaryMcuInstanceId ?? await c.getSubcircuitChildInstanceId(board.instanceId, "mcu1");
+  if (process.env.RATE) await c.setSimulationConfig({ realTimeRate: Number(process.env.RATE) });
   await c.run();
+  await new Promise((r) => setTimeout(r, Number(process.env.ATRASO || 0)));
   await c.loadMcuFirmware(mcu, firmware, qemu);
   let last = { wall: Date.now(), ...(await c.getSimulationTime()) };
   for (let i = 0; i < Number(seconds); ++i) {
