@@ -148,7 +148,11 @@ void testLockstepRoundTripAgainstRealGhdl(const std::string& ghdlBinary, const f
     const std::string vpiLibraryDir = queryGhdl(ghdlBinary, "--vpi-library-dir");
     std::string pathOverride = vpiLibraryDir;
     if (const char* existingPath = std::getenv("PATH")) {
-        pathOverride += ";";
+#if defined(_WIN32)
+        pathOverride += ';';
+#else
+        pathOverride += ':';
+#endif
         pathOverride += existingPath;
     }
 

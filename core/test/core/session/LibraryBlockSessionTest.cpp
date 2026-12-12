@@ -410,11 +410,12 @@ void calcExpressionConversionIsBitExact() {
                 if (++mismatches <= 5) std::fprintf(stderr, "  diverge: %s | %s -> %.17g x %.17g\n", legacyText.c_str(), fcnText.c_str(), old, converted);
             }
             // O interpretador TS só gera a fixture: `Math.pow` do V8 e `std::pow` do MSVC podem diferir no
-            // último bit; a migração não depende dele (não avalia expressões), só a fixture.
+            // último bit; a migração não depende dele (não avalia expressões), só a fixture. Numa amostra mal
+            // condicionada esse bit vira 7,6e-12 relativo (o `pow` da glibc), bem abaixo do limite.
             if (!same(old, ts) && !(std::isinf(old) && std::isinf(ts))) {
-                const double ulps = std::abs(old - ts) / std::max(std::abs(old) * std::numeric_limits<double>::epsilon(), std::numeric_limits<double>::denorm_min());
-                if (ulps > 4.0 && ++legacyMismatches <= 3)
-                    std::fprintf(stderr, "  TS x Core: %s -> %.17g x %.17g (%.1f ulp)\n", legacyText.c_str(), old, ts, ulps);
+                const double relative = std::abs(old - ts) / std::max(std::abs(old), std::numeric_limits<double>::denorm_min());
+                if (relative > 1e-10 && ++legacyMismatches <= 3)
+                    std::fprintf(stderr, "  TS x Core: %s -> %.17g x %.17g (relativo %.2g)\n", legacyText.c_str(), old, ts, relative);
             }
         }
     }

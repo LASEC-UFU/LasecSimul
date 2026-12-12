@@ -1136,6 +1136,22 @@ add_executable(sparse_set_test ../test/core/simulation/SparseSetTest.cpp)
 target_include_directories(sparse_set_test PRIVATE include src)
 add_test(NAME sparse_set COMMAND sparse_set_test)
 
+# Plugins reais usados pelos testes: o artefato que build-devices.js/build-mcu-adapters.js geram nesta plataforma.
+if(WIN32)
+    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/win-x64/device.dll")
+elseif(APPLE)
+    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/macos-universal/device.dylib")
+else()
+    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/linux-x64/device.so")
+endif()
+if(WIN32)
+    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/win-x64/adapter.dll")
+elseif(APPLE)
+    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/macos-universal/adapter.dylib")
+else()
+    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/linux-x64/adapter.so")
+endif()
+
 # Teste de bootstrap do Core (agente 04)
 add_executable(core_bootstrap_test
     test/core/CoreBootstrapTest.cpp
@@ -1148,7 +1164,7 @@ target_compile_definitions(core_bootstrap_test PRIVATE
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
     REAL_MCU_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/library.json"
     QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
-    ESP32_ADAPTER_DLL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/win-x64/adapter.dll"
+    ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
 )
 if(NOT WIN32)
     target_link_libraries(core_bootstrap_test PRIVATE dl pthread)
@@ -1380,13 +1396,6 @@ add_executable(plugin_loader_real_dll_test
 )
 target_include_directories(plugin_loader_real_dll_test PRIVATE include src)
 target_link_libraries(plugin_loader_real_dll_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
-if(WIN32)
-    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/win-x64/device.dll")
-elseif(APPLE)
-    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/macos-universal/device.dylib")
-else()
-    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/linux-x64/device.so")
-endif()
 target_compile_definitions(plugin_loader_real_dll_test PRIVATE
     EXAMPLE_BLINKER_DLL_PATH="${EXAMPLE_BLINKER_ARTIFACT}"
 )
@@ -1406,8 +1415,8 @@ add_executable(plugin_checksum_test
 target_include_directories(plugin_checksum_test PRIVATE include src)
 target_link_libraries(plugin_checksum_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(plugin_checksum_test PRIVATE
-    EXAMPLE_BLINKER_MSVC_DLL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/win-x64/device.dll"
-    ESP32_ADAPTER_MSVC_DLL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/win-x64/adapter.dll"
+    EXAMPLE_BLINKER_DLL_PATH="${EXAMPLE_BLINKER_ARTIFACT}"
+    ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
     REAL_MCU_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/library.json"
 )
@@ -1426,7 +1435,7 @@ add_executable(plugin_duplicate_device_id_test
 target_include_directories(plugin_duplicate_device_id_test PRIVATE include src)
 target_link_libraries(plugin_duplicate_device_id_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(plugin_duplicate_device_id_test PRIVATE
-    EXAMPLE_BLINKER_MSVC_DLL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/win-x64/device.dll"
+    EXAMPLE_BLINKER_DLL_PATH="${EXAMPLE_BLINKER_ARTIFACT}"
 )
 if(NOT WIN32)
     target_link_libraries(plugin_duplicate_device_id_test PRIVATE dl)
@@ -1455,8 +1464,7 @@ set_tests_properties(plugin_runtime PROPERTIES TIMEOUT 10)
 # Resiliência de MCU a crash de plugin (auditoria arquitetural 2026-07-09, Fase 3): prova, com
 # vtable sintética que desreferencia ponteiro nulo de propósito, que NativeMcuAdapterProxy/
 # QemuModuleProxy agora contêm o crash (CrashGuard/PluginWatchdog) em vez de derrubar o Core --
-# mesma proteção que NativeDeviceProxy já tinha, ausente pro lado MCU até esta correção. Só roda de
-# verdade no Windows (ver comentário no próprio .cpp); sai com sucesso trivial no POSIX.
+# mesma proteção que NativeDeviceProxy já tinha, ausente pro lado MCU até esta correção.
 add_executable(mcu_crash_resilience_test
     test/core/plugins/McuCrashResilienceTest.cpp
     src/plugins/PluginModule.cpp
@@ -1532,13 +1540,6 @@ add_test(NAME firmware_watcher COMMAND firmware_watcher_test)
 # Teste do adapter ESP32 -- agora via plugin DLL/SO real (mcu_abi.h major 2+), não mais built-in
 # (ver mcu-adapters/espressif-esp32/). Carrega o binário real através do PluginLoader de produção,
 # mesmo padrão de plugin_loader_real_dll_test para devices.
-if(WIN32)
-    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/win-x64/adapter.dll")
-elseif(APPLE)
-    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/macos-universal/adapter.dylib")
-else()
-    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/linux-x64/adapter.so")
-endif()
 
 add_executable(esp32_adapter_test
     test/core/mcu/Esp32AdapterTest.cpp

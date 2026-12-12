@@ -110,6 +110,8 @@ jobs:
             vnext_b_wait_dispatcher_test vnext_b_arbiter_test vnext_b_attachment_test qemu_process_manager_test \
             mcu_component_test mcu_component_live_poll_thread_test esp32_adapter_test virtual_serial_port_test lab_gateway_test lasecsimul-core \
             mcu_controller_real_qemu_test mcu_restart_stress_test \
+            scheduler_test ghdl_process_manager_test mcu_crash_resilience_test plugin_checksum_test plugin_duplicate_device_id_test \
+            plugin_loader_real_dll_test core_bootstrap_test \
             $(node scripts/test-esp32-firmware.mjs --targets) -- -k 0
           ccache -s
       # Guardado mesmo quando a compilacao falha: a proxima tentativa so' recompila o que mudou.
@@ -122,7 +124,7 @@ jobs:
       - name: Testes sem QEMU
         run: >-
           ctest --test-dir core/build --output-on-failure --no-tests=error
-          -R '^(vnext_b_wait_dispatcher|vnext_b_arbiter|qemu_process_manager|mcu_component|mcu_component_live_poll_thread|esp32_adapter|virtual_serial_port|lab_gateway)$'
+          -R '^(vnext_b_wait_dispatcher|vnext_b_arbiter|qemu_process_manager|mcu_component|mcu_component_live_poll_thread|esp32_adapter|virtual_serial_port|lab_gateway|scheduler|ghdl_process_manager|mcu_crash_resilience|plugin_checksum|plugin_duplicate_device_id|plugin_loader_real_dll|core_bootstrap)$'
       - run: tar -cf core-tests.tar core/build/*_test core/build/lasecsimul-core mcu-adapters/*/build devices/*/build
       - uses: actions/upload-artifact@v4
         with:

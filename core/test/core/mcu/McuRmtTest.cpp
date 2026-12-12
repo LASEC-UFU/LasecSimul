@@ -114,6 +114,8 @@ int main() {
     }
     session.scheduler().pause();
     if (const auto snapshot = session.tryDrainUartRx(plot)) received += hexToText(snapshot->dataHex);
+    // A pausa pode cortar a ultima linha no meio ("ir_rises=38" lido como 3): so' as completas contam.
+    received.erase(received.rfind('\n') == std::string::npos ? 0 : received.rfind('\n') + 1);
     std::vector<uint8_t> state;
     for (int attempt = 0; attempt < 200 && state.empty(); ++attempt) {
         try {

@@ -16,16 +16,35 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#else
+#include <csetjmp>
 #endif
 
 namespace lasecsimul::plugins {
 
 /**
  * Contencao de falha best-effort para chamadas a plugins nativos sem sandbox.
- * No Windows, SEH captura falhas de acesso a memoria de forma segura para continuar.
- * Em POSIX, nao existe equivalente seguro (ver .spec/archive/legacy-v2/lasecsimul-native-devices.spec, secao 12,
- * item 4) — uma falha ali deve ser tratada na camada de processo (reinicio do Core), nao aqui.
+ * No Windows, SEH captura falhas de acesso a memoria e o simulador continua com o componente marcado
+ * faulted. No POSIX (desde 2026-12-12, paridade com o Windows) o sinal SINCRONO da falha (SIGSEGV, SIGBUS,
+ * SIGFPE, SIGILL) volta por siglongjmp ao ponto de entrada do plugin, com a mesma garantia do SEH: o que o
+ * plugin estava fazendo fica pela metade (destrutores dele nao rodam) e ele nao e' mais chamado. Um sinal
+ * fora de uma chamada de plugin segue o caminho normal e derruba o processo. Estouro de pilha nao e' contido.
  */
+#if !defined(_WIN32)
+namespace detail {
+/** Ponto de retorno da chamada de plugin em andamento nesta thread (encadeado: plugin -> host -> plugin). */
+struct CrashFrame {
+    sigjmp_buf env;
+    CrashFrame* previous;
+    CrashFrame() noexcept;
+    ~CrashFrame();
+    CrashFrame(const CrashFrame&) = delete;
+    CrashFrame& operator=(const CrashFrame&) = delete;
+};
+void reportCrash(const std::string& typeId, int signal) noexcept; // signal 0: excecao C++
+} // namespace detail
+#endif
+
 class CrashGuard {
 public:
     /** Retorna false se a chamada falhou e foi contida; true se completou normalmente.
@@ -57,7 +76,18 @@ public:
             return false;
         }
 #else
-        std::forward<Fn>(fn)();
+        detail::CrashFrame frame;
+        // Sem salvar a mascara de sinais (o tratador nao bloqueia nenhum): custa poucos ns por chamada.
+        if (const int signal = sigsetjmp(frame.env, 0)) {
+            detail::reportCrash(typeId, signal);
+            return false;
+        }
+        try {
+            std::forward<Fn>(fn)();
+        } catch (...) { // o SEH do Windows tambem contem a excecao C++ que escapa do plugin
+            detail::reportCrash(typeId, 0);
+            return false;
+        }
         return true;
 #endif
     }

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <cerrno>
 #include <cstdio>
 #include <cwctype>
 #include <map>
@@ -9,6 +10,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #if !defined(_WIN32)
@@ -139,6 +141,7 @@ public:
     void start(const GhdlLaunchSpec& spec) {
         if (spec.binary.empty()) throw std::runtime_error("GHDL binary path is empty");
         if (isRunning()) throw std::runtime_error("GHDL process is already running");
+        joinReader(); // o processo anterior pode ter terminado sozinho, sem stop()/kill()
         clearProcessState();
 
         if (!spec.diagnostics.empty()) appendLog(spec.diagnostics.data(), spec.diagnostics.size());
@@ -262,15 +265,11 @@ public:
         reapProcess();
         return false;
 #else
-        ::kill(-m_pid, SIGTERM);
+        signalGroup(SIGTERM);
         const auto deadline = std::chrono::steady_clock::now() + timeout;
         while (std::chrono::steady_clock::now() < deadline) {
-            int status = 0;
-            const pid_t result = waitpid(m_pid, &status, WNOHANG);
-            if (result == m_pid) {
-                m_running = false;
+            if (collectExit(/*wait=*/false)) {
                 joinReader();
-                m_pid = -1;
                 return true;
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -290,12 +289,9 @@ public:
         TerminateProcess(m_processInfo.hProcess, 1);
         reapProcess();
 #else
-        ::kill(-m_pid, SIGKILL);
-        int status = 0;
-        waitpid(m_pid, &status, 0);
-        m_running = false;
+        signalGroup(SIGKILL);
+        collectExit(/*wait=*/true);
         joinReader();
-        m_pid = -1;
 #endif
     }
 
@@ -311,16 +307,12 @@ public:
         closeProcessHandles();
         return static_cast<int>(exitCode);
 #else
-        if (m_pid <= 0) return std::nullopt;
         const auto deadline = std::chrono::steady_clock::now() + timeout;
         while (std::chrono::steady_clock::now() < deadline) {
-            int status = 0;
-            const pid_t result = waitpid(m_pid, &status, WNOHANG);
-            if (result == m_pid) {
-                m_running = false;
+            if (collectExit(/*wait=*/false)) {
                 joinReader();
-                m_pid = -1;
-                return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+                std::lock_guard<std::mutex> lock(m_processMutex);
+                return std::exchange(m_exitStatus, std::nullopt); // vazio: nunca iniciado ou já informado
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
@@ -333,8 +325,9 @@ public:
         if (!m_running || !m_processInfo.hProcess) return false;
         return WaitForSingleObject(m_processInfo.hProcess, 0) == WAIT_TIMEOUT;
 #else
-        if (!m_running || m_pid <= 0) return false;
-        return ::kill(m_pid, 0) == 0;
+        // kill(pid, 0) não serve: um filho morto que ninguém colheu ainda "existe" para ele, e a
+        // queda do GHDL só seria percebida pelo prazo do avanço.
+        return m_running && !const_cast<Impl*>(this)->collectExit(/*wait=*/false);
 #endif
     }
 
@@ -385,6 +378,26 @@ private:
         closeProcessHandles();
     }
 #else
+    void signalGroup(int signal) {
+        std::lock_guard<std::mutex> lock(m_processMutex);
+        if (m_pid > 0) ::kill(-m_pid, signal); // ainda não colhido, então o pid é mesmo o nosso filho
+    }
+
+    /** Verdadeiro se o processo já terminou (e foi colhido aqui ou antes) ou nunca foi iniciado. */
+    bool collectExit(bool wait) {
+        std::lock_guard<std::mutex> lock(m_processMutex);
+        if (m_pid <= 0) return true;
+        int status = 0;
+        pid_t result;
+        do result = ::waitpid(m_pid, &status, wait ? 0 : WNOHANG);
+        while (result < 0 && errno == EINTR);
+        if (result == 0) return false;
+        m_exitStatus = result > 0 && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+        m_pid = -1;
+        m_running = false;
+        return true;
+    }
+
     void readPipeLoop(int fd) {
         char buffer[512];
         ssize_t read = 0;
@@ -431,6 +444,7 @@ private:
         m_processInfo = {};
 #else
         m_pid = -1;
+        m_exitStatus.reset();
 #endif
     }
 
@@ -462,7 +476,9 @@ private:
     PROCESS_INFORMATION m_processInfo{};
     HANDLE m_job = nullptr;
 #else
+    std::mutex m_processMutex;
     pid_t m_pid = -1;
+    std::optional<int> m_exitStatus;
 #endif
 };
 

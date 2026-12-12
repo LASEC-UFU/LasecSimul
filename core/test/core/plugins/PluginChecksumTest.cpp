@@ -49,10 +49,10 @@ bool throwsOnLoadDevice(PluginLoader& loader, const fs::path& path, const std::s
 int main() {
     std::fprintf(stderr, "=== PluginChecksumTest ===\n");
 
-#ifndef EXAMPLE_BLINKER_MSVC_DLL_PATH
-#error "EXAMPLE_BLINKER_MSVC_DLL_PATH precisa ser definido pelo CMakeLists"
+#ifndef EXAMPLE_BLINKER_DLL_PATH
+#error "EXAMPLE_BLINKER_DLL_PATH precisa ser definido pelo CMakeLists"
 #endif
-    const fs::path dllPath = EXAMPLE_BLINKER_MSVC_DLL_PATH;
+    const fs::path dllPath = EXAMPLE_BLINKER_DLL_PATH;
     if (!fs::exists(dllPath)) {
         std::fprintf(stderr,
                       "PULADO: %s não existe -- rode 'npm run build:devices' antes deste teste.\n",
@@ -120,8 +120,8 @@ int main() {
         CHECK(dynamicOf("logic.and_gate") == 0, "porta AND nao e dinamica (post_step vazio)");
     }
 
-#ifdef ESP32_ADAPTER_MSVC_DLL_PATH
-    if (fs::exists(fs::path(ESP32_ADAPTER_MSVC_DLL_PATH))) {
+#ifdef ESP32_ADAPTER_DLL_PATH
+    if (fs::exists(fs::path(ESP32_ADAPTER_DLL_PATH))) {
         GlobalPluginCache cache;
         bool threw = false;
         try {

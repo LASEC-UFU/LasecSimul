@@ -71,6 +71,9 @@ int main() {
     }
     setEnv("LASECSIMUL_NETWORK_MODE", "disabled");
     setEnv("LASECSIMUL_MCU_TRANSPORT", "VNEXT_B");
+    // Os tempos sao medidos pelo firmware com folga de ~40 us. No modo realtime um host sobrecarregado
+    // deixa cada instrucao mais longa e a medida cresce junto: modo exact.
+    setEnv("LASECSIMUL_ESP32_TIMING", "exact");
 
     plugins::GlobalPluginCache cache;
     auto module = cache.loader().loadMcuPlugin(adapterPath);
