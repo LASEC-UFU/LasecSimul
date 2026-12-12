@@ -151,6 +151,17 @@ extraido.
 
 O Linux recebe um `.deb` real, montado com `dpkg-deb`.
 
+Sistema minimo: glibc 2.35 e libstdc++ do GCC 12 (Ubuntu 22.04, Debian 12, Fedora 36 ou mais novos). O
+job roda em `ubuntu-22.04` por isso, e nenhum binario do pacote pode pedir mais. Dois deles sao
+compilados no proprio CI e guardados em cache:
+
+- o QEMU, por `scripts/build-qemu-linux.sh`, a partir do fork e dos patches em `devices/qemu-esp32/patches`;
+- o GHDL, por `scripts/build-ghdl-linux.sh`: o binario oficial do GHDL 6.0.0 pede glibc 2.38.
+
+O CI abre o `.vsix` final em um VS Code de verdade (`extension/test/e2e/run-packaged-linux-e2e.cjs`):
+instala, abre um esquematico, roda um ESP32 e confere que nada fica rodando depois de parar e fechar. Os
+testes com ESP32 real, rede do laboratorio e nome `.local` ficam em `.github/workflows/esp32-linux.yml`.
+
 Layout do pacote:
 
 - `/opt/lasecsimul-vscode-extension/`
