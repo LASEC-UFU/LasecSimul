@@ -344,7 +344,7 @@ Paired Core/adapter/device candidate validated with QEMU `8C8502DB` (same QEMU 0
 
 `patches/0030-vnext-b-i2c-causal-trace.patch` adds bounded T0/T1/T5 records at I2C request publication and response observation. It encodes `(lane << 56) | sequence`, matching the Core transaction key, and serializes detailed QEMU recorder writes across VNEXT_B lanes. The patch applies after the documented 0011–0029 chain when using the same whitespace handling needed for the Windows CRLF conversion. It is not in the installed QEMU binary; this is source-level progress only. Build and runtime trace validation remain required.
 
-## Linux (patches 0031 and 0032)
+## Linux (patches 0031 to 0033)
 
 `patches/0031-vnext-b-linux-host.patch` gives the VNEXT_B transport a Linux host side, on top of the same fork
 commit as the Windows binary (`7f92a55`, patches 0011-0029). The protocol and the device models are untouched:
@@ -364,3 +364,10 @@ same battery used on Windows.
 filter let broadcast through but dropped multicast, so the ESP32 never saw mDNS queries sent by other machines. It is
 in the Linux build only; the installed Windows binary does not have it. On Windows the `.local` name still works on
 the server itself because the LasecSimul responder learns it from the ESP32's own announcements.
+
+`patches/0033-esp32-timer-vcpu-clock-skew.patch` fixes the ESP32's clock, also on both systems. Each vCPU has its own
+icount clock, up to a turn (10 us) ahead of the other's. When the core ahead rewrote the timer configuration (esp_timer
+does it at every alarm) and the core behind read the count, the elapsed time was negative and wrapped to 2^64 ns:
+`millis()`, `micros()` and `esp_timer_get_time()` returned a wild value, and timeouts expired at once. The installed
+Windows binary has the defect: `mcu_dual_core_timing` (guest_dual_core, "CLOCK" line) counts 839 to 1798 jumps in half
+a second of simulated time. Like 0032, the patch is in the Linux build only until the Windows binary is rebuilt.
