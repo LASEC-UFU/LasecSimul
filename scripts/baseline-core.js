@@ -112,6 +112,7 @@ execute(process.execPath, vpiBuildArgs);
 const buildArgs = [
   path.join("scripts", "build-core.js"),
   "--clean",
+  "--keep-going", // no Linux, uma rodada mostra todos os erros de compilação
   "--config",
   configuration,
 ];
