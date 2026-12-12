@@ -58,8 +58,8 @@ function writeProject() {
       nodes: [],
       conductors: [
         { id: "w1", from: port("v1", "pin-1"), to: port("r1", "pin-1"), vertices: [] },
-        { id: "w2", from: port("r1", "pin-2"), to: port("gnd1", "pin-1"), vertices: [] },
-        { id: "w3", from: port("v1", "pin-2"), to: port("gnd1", "pin-1"), vertices: [] },
+        { id: "w2", from: port("r1", "pin-2"), to: port("gnd1", "pin"), vertices: [] },
+        { id: "w3", from: port("v1", "pin-2"), to: port("gnd1", "pin"), vertices: [] },
       ],
     },
     visual: { viewport: { x: 0, y: 0, zoom: 1 } },

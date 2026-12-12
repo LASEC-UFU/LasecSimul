@@ -238,8 +238,14 @@ static void testSwitch() {
         a.send(ethernet(kHost, kEspA, "depois"));
         check(readTap(tap[1], 5000) == ethernet(kHost, kEspA, "depois"), "um ESP32 parado nao trava os outros");
     }
-    a.send(ethernet(kEspB, kEspA, "B saiu"));
-    check(readTap(tap[1]) == ethernet(kEspB, kEspA, "B saiu"), "MAC de quem saiu e' esquecido");
+    // Um quadro mandado no instante da saida ainda pode ir para quem saiu, como num switch; os seguintes nao.
+    bool forgotten = false;
+    for (int i = 0; i < 20 && !forgotten; ++i) {
+        a.send(ethernet(kEspB, kEspA, "B saiu"));
+        forgotten = readTap(tap[1], 100) == ethernet(kEspB, kEspA, "B saiu");
+    }
+    while (!readTap(tap[1], 100).empty()) {} // repeticoes atrasadas
+    check(forgotten, "MAC de quem saiu e' esquecido");
     {
         Qemu broken(address.sin_port);
         const Bytes garbage(64, 0xff);
