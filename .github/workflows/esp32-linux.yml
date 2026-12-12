@@ -14,6 +14,9 @@ on:
       - "scripts/build-qemu-linux.sh"
       - "scripts/test-esp32-firmware.mjs"
       - "vnext_prototype/guest_*/**"
+      - "extension/src/serialport/**"
+      - "extension/src/network/**"
+      - "scripts/test-mdns-linux.js"
   workflow_dispatch:
 
 permissions:
@@ -101,7 +104,7 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build core/build --parallel 4 --target \
             vnext_b_wait_dispatcher_test vnext_b_arbiter_test vnext_b_attachment_test qemu_process_manager_test \
-            mcu_component_test mcu_component_live_poll_thread_test esp32_adapter_test virtual_serial_port_test \
+            mcu_component_test mcu_component_live_poll_thread_test esp32_adapter_test virtual_serial_port_test lasecsimul-core \
             mcu_controller_real_qemu_test mcu_restart_stress_test \
             $(node scripts/test-esp32-firmware.mjs --targets) -- -k 0
           ccache -s
@@ -116,12 +119,40 @@ jobs:
         run: >-
           ctest --test-dir core/build --output-on-failure --no-tests=error
           -R '^(vnext_b_wait_dispatcher|vnext_b_arbiter|qemu_process_manager|mcu_component|mcu_component_live_poll_thread|esp32_adapter|virtual_serial_port)$'
-      - run: tar -cf core-tests.tar core/build/*_test mcu-adapters/*/build
+      - run: tar -cf core-tests.tar core/build/*_test core/build/lasecsimul-core mcu-adapters/*/build
       - uses: actions/upload-artifact@v4
         with:
           name: core-tests
           path: core-tests.tar
           retention-days: 3
+
+  extension:
+    name: Extensao (portas virtuais e nome .local)
+    needs: core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - uses: actions/download-artifact@v4
+        with: { name: core-tests }
+      - run: tar -xf core-tests.tar && npm --prefix extension ci && npm --prefix extension run compile
+      - name: Portas seriais virtuais com o Core de verdade
+        working-directory: extension
+        run: |
+          npx tsc -p tsconfig.test.json
+          node out-test/src/serialport/virtualPortsPosix.test.js | tee /tmp/ports.log
+          ! grep -q pulada /tmp/ports.log
+      - name: Nome .local pelo resolvedor do sistema (Avahi)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy avahi-daemon libnss-mdns
+          sudo systemctl start avahi-daemon && sleep 3
+          grep ^hosts /etc/nsswitch.conf
+          node scripts/test-mdns-linux.js
 
   test:
     name: ESP32 de verdade

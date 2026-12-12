@@ -552,7 +552,7 @@ function launchCoreProcess(extensionPath: string, pipeName = CoreProcess.default
 
   // Isolated (SLIRP) mode only: the guest is behind QEMU's NAT, so `<host>.local`
   // never reaches the OS resolver reliably on the same PC. Run a host-side mDNS
-  // responder that answers `<host>.local` for the Windows resolver:
+  // responder that answers `<host>.local` for this PC's resolver:
   //   - isolated: guest has no host-reachable IP -> answer 127.0.0.1 (services are
   //     on loopback via hostfwd); QEMU feeds the learned hostname over loopback
   //     because SLIRP mDNS never reaches the host.
@@ -565,8 +565,8 @@ function launchCoreProcess(extensionPath: string, pipeName = CoreProcess.default
     : undefined;
   state.mdnsResponder?.dispose();
   state.mdnsResponder = undefined;
-  if (process.platform === "win32" && mdnsMode) {
-    const loopbackOnly = mdnsMode === "isolated";
+  const loopbackOnly = mdnsMode === "isolated";
+  if (mdnsMode && (process.platform === "win32" || loopbackOnly)) {
     const responder = startMdnsResponder({ loopbackOnly });
     if (responder) {
       state.mdnsResponder = responder;

@@ -2731,6 +2731,9 @@ set(LASECSIMUL_HERMETIC_TESTS
     plc_scan_session plc_runtime plc_session_integration industrial_protocols
     control_block_subcircuit dual_domain_tunnel electrical_signal_bridge_live adc_dac_bus python_program_block
 )
+if(NOT WIN32)
+    list(APPEND LASECSIMUL_HERMETIC_TESTS virtual_serial_port)
+endif()
 set(LASECSIMUL_EXTERNAL_GHDL_TESTS
     ghdl_lockstep_real_ghdl ghdl_backend_real_ghdl fpga_component_real_ghdl
 )
