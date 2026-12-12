@@ -13,6 +13,7 @@ on:
       - "mcu-adapters/**"
       - "devices/qemu-esp32/patches/**"
       - "scripts/build-qemu-linux.sh"
+      - "scripts/qemu-source.sh"
       - "scripts/test-esp32-firmware.mjs"
       - "vnext_prototype/guest_*/**"
       - "extension/src/serialport/**"
@@ -41,7 +42,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/qemu-dist
-          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'devices/qemu-esp32/patches/003[1-9]-*') }}
+          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'scripts/qemu-source.sh', 'devices/qemu-esp32/patches/003[1-9]-*') }}
       - name: Compilar
         if: steps.cache.outputs.cache-hit != 'true'
         run: |

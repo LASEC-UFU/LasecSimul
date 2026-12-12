@@ -60,7 +60,7 @@ Configuração do VS Code:
 ## `lab-router` no Linux
 
 Mesmo contrato do Windows, sem driver: a TAP é do próprio kernel. O comando
-`LasecSimul: Install Routed Network` abre um terminal e roda, com `sudo`,
+`LasecSimul: Install Routed Network (lab-router)` abre um terminal e roda, com `sudo`,
 `bundled/network/lab-network.sh install` (fonte em `packaging/linux-network/`), que cria:
 
 - a interface `lasecsimul0`, com o computador em `10.<namespace>.0.1/16` (namespace 42 se não houver

@@ -1,3 +1,4 @@
+import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -21,20 +22,29 @@ const extensionRoot = path.resolve(__dirname, "..", "..", "..", "..");
 const repoRoot = path.resolve(extensionRoot, "..");
 type Json = Record<string, unknown>;
 
-/** Arquivos de projeto do repositório (mesmo critério do inventário docs/69). */
+/** Arquivos de projeto do repositório (mesmo critério do inventário docs/69), incluindo os novos ainda
+ * não gravados. Os que o Git ignora (pastas de experimento de cada máquina) ficam fora: com eles, a
+ * fixture abaixo mudaria de um computador para outro. */
 function projectFiles(): string[] {
-  const skip = new Set(["node_modules", ".git", "dist", "out", "out-test", "external-research", ".vscode-test", "tools", "_deps"]);
-  const files: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
-        if (skip.has(entry.name) || entry.name.startsWith("build")) continue;
-        walk(path.join(dir, entry.name));
-      } else if (/\.(lsproj|lssubcircuit)$/.test(entry.name)) files.push(path.join(dir, entry.name));
-    }
-  };
-  walk(repoRoot);
-  return files.sort();
+  const skip = new Set(["node_modules", "dist", "out", "out-test", "external-research", "tools", "_deps"]);
+  const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.lsproj", "*.lssubcircuit"],
+    { cwd: repoRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  return listed.split("\0")
+    .filter((file) => file && !file.split("/").slice(0, -1).some((dir) => skip.has(dir) || dir.startsWith("build")))
+    .map((file) => path.join(repoRoot, file))
+    .filter((file) => fs.existsSync(file))
+    .sort();
+}
+
+type ConversionCase = { expression: string; inputs: string[]; fcn: string; samples: number[][]; legacy: number[] };
+
+/** Mesmos casos? `Math.pow` muda no último dígito entre versões do Node, e isso não é mudança. */
+function sameConversions(actual: ConversionCase[], expected: ConversionCase[]): boolean {
+  const close = (a: number, b: number) => a === b || Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(a), Math.abs(b));
+  const withoutValues = (cases: ConversionCase[]) => JSON.stringify(cases.map(({ legacy: _legacy, ...rest }) => rest));
+  return withoutValues(actual) === withoutValues(expected)
+    && actual.every((item, index) => item.legacy.length === expected[index]!.legacy.length
+      && item.legacy.every((value, sample) => close(value, expected[index]!.legacy[sample]!)));
 }
 
 const readJson = (file: string) => JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, "")) as Json;
@@ -89,7 +99,7 @@ function storedExpressions(): Array<{ file: string; id: string; expression: stri
     // O inventário completo atual contém 348 instâncias; mantenha uma margem
     // para detectar perda relevante sem depender da contagem histórica de 400.
     assert(expressions.length >= 300, `expressoes encontradas: ${expressions.length}`);
-    const fixture: Array<{ expression: string; inputs: string[]; fcn: string; samples: number[][]; legacy: number[] }> = [];
+    const fixture: ConversionCase[] = [];
     const seen = new Set<string>();
     let seed = 12345;
     const random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -105,8 +115,12 @@ function storedExpressions(): Array<{ file: string; id: string; expression: stri
       fixture.push({ expression: item.expression, inputs: item.inputs, fcn, samples, legacy: samples.map((u) => evaluateLegacyAst(ast, u)) });
     }
     const out = path.join(repoRoot, "test", "fixtures", "block-library", "calc-expression-conversions.json");
-    const body = `${JSON.stringify({ note: "Gerado por migration.test.ts: expressao legada, conversao Fcn e valores do interpretador legado (TS) para o teste do Core comparar CalcExpression x Fcn.", cases: fixture }, null, 1)}\n`;
-    if (!fs.existsSync(out) || fs.readFileSync(out, "utf8") !== body) fs.writeFileSync(out, body);
+    const document = { note: "Gerado por migration.test.ts: expressao legada, conversao Fcn e valores do interpretador legado (TS) para o teste do Core comparar CalcExpression x Fcn.", cases: fixture };
+    // NaN e infinito viram null no arquivo: a comparação usa os valores já gravados em JSON.
+    const body = `${JSON.stringify(document, null, 1)}\n`;
+    const generated = (JSON.parse(body) as { cases: ConversionCase[] }).cases;
+    const stored = fs.existsSync(out) ? (readJson(out) as { cases?: ConversionCase[] }).cases ?? [] : [];
+    if (!sameConversions(generated, stored)) fs.writeFileSync(out, body);
     assert(fixture.length > 50, `expressoes distintas: ${fixture.length}`);
   });
 

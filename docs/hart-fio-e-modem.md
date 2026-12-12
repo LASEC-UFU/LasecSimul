@@ -42,11 +42,13 @@ laço**.
   não existir no PC, o LasecSimul oferece criá-la como porta virtual e abre em
   seguida.
 
-## Porta serial virtual (Windows)
+## Porta serial virtual (Windows e Linux)
 
 O LasecSimul cria a porta serial em que outro programa (PACTware, terminal
 serial, supervisório) se conecta. Não é preciso instalar o com0com à parte nem
-buscar o driver no Windows Update.
+buscar o driver no Windows Update. Serve ao Modem HART e à Serial Port.
+
+### No Windows
 
 - **Criar**: na lista *Porta serial* do Modem HART ou da Serial Port, escolha
   **Criar porta virtual…**, ou use o comando *LasecSimul: Create Virtual Serial
@@ -71,6 +73,26 @@ buscar o driver no Windows Update.
 - **Sem administrador** (laboratório com conta restrita): quem tem a senha de
   administrador cria as portas uma vez. Depois, qualquer usuário usa as portas
   sem permissão especial.
+
+### No Linux
+
+Mesmos comandos e mesma lista, sem driver, sem `sudo` e sem espera: a porta é um
+par de pseudoterminais mantido por um processo do próprio LasecSimul
+(`lasecsimul-core --virtual-serial-port COM3`).
+
+- **Criar**: **Criar porta virtual…** na lista *Porta serial*, ou *LasecSimul:
+  Create Virtual Serial Port*. Digite um nome, por exemplo `COM3`.
+- **Usar**: no componente, o nome é `COM3`. No outro programa, use o caminho que
+  o LasecSimul mostra ao criar a porta, `/run/user/<seu número>/lasecsimul/COM3`.
+  Exemplo: `minicom -D /run/user/1000/lasecsimul/COM3`. Programas que só oferecem
+  uma lista não mostram essa porta; é preciso digitar o caminho.
+- **Duração**: a porta continua aberta com a simulação parada e com o VS Code
+  fechado. Ela acaba quando você sai da sessão ou desliga o computador, e o
+  LasecSimul a recria ao abrir o VS Code.
+- **Remover**: *LasecSimul: Remove Virtual Serial Port*.
+- Cada usuário do computador tem as suas portas; os nomes não se misturam.
+- Portas físicas aparecem na mesma lista (`/dev/ttyUSB0`, `/dev/ttyACM0`). Para
+  abri-las, o usuário precisa estar no grupo `dialout`.
 
 ## Vários transmissores no mesmo laço (multiponto / polling)
 

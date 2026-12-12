@@ -285,10 +285,9 @@ async function offerInstall(context: vscode.ExtensionContext, version: string, o
   }
 }
 
-/** Chamado (fire-and-forget) na ativação da extensão. No Windows e no Linux, oferece o suporte opcional ao
- * `lab-bridge` mesmo que o modo atual ainda seja o padrão `disabled`; uma instalação nova do
- * Marketplace nunca teria como selecionar `lab-bridge` antes deste primeiro aviso. Não pergunta se a
- * infraestrutura desta versão já estiver instalada ou se o usuário dispensou a oferta na versão. */
+/** Chamado (fire-and-forget) na ativação da extensão: oferece instalar a rede do laboratório a quem já
+ * escolheu um modo que precisa dela (`lab-router`; `lab-bridge`, só no Windows). Não pergunta se ela já
+ * estiver instalada nem se o usuário dispensou a oferta nesta versão. */
 export function maybeOfferMachineNetworkSetup(context: vscode.ExtensionContext): void {
   if (process.platform !== "win32" && process.platform !== "linux") return;
   const networkConfig = vscode.workspace.getConfiguration("lasecsimul.network");
@@ -300,9 +299,9 @@ export function maybeOfferMachineNetworkSetup(context: vscode.ExtensionContext):
   const effectiveMode = resolveNetworkMode(networkConfig.get<string>("mode", "isolated")).effectiveMode;
   if (effectiveMode !== "lab-router" && effectiveMode !== "lab-bridge") return;
   if (process.platform === "linux" && effectiveMode === "lab-bridge") {
-    logSimulation("warning", "O modo de rede \"lab-bridge\" só existe no Windows. No Linux, use \"lab-router\".", {
-      stage: "network-setup",
-    });
+    const message = "O modo de rede \"lab-bridge\" só existe no Windows. No Linux, use \"lab-router\".";
+    logSimulation("warning", message, { stage: "network-setup" });
+    void vscode.window.showWarningMessage(message);
     return;
   }
   const gatewayPort = networkConfig.get<number>("gatewayPort", 9011);

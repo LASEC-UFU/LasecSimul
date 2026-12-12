@@ -117,7 +117,7 @@ IP/rota da placa sem transferi-los corretamente para `BridgeMP`. Em DHCP, a muda
 se um IPv4 utilizável e uma rota padrão não reaparecerem em até 60 segundos, a bridge é desfeita
 automaticamente. Assim uma falha de bridge não deve deixar a placa física sem conectividade.
 
-Também existe o comando manual **LasecSimul: Install Network Bridge (TAP Driver)** (Command Palette,
+Também existe o comando manual **LasecSimul: Install Routed Network (lab-router)** (Command Palette,
 `lasecsimul.network.installMachineSetup`) para repetir esse fluxo a qualquer momento, inclusive
 depois de "Não perguntar novamente".
 
