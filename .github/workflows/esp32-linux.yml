@@ -41,7 +41,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/qemu-dist
-          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'devices/qemu-esp32/patches/0031-*', 'devices/qemu-esp32/patches/0032-*') }}
+          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'devices/qemu-esp32/patches/003[1-9]-*') }}
       - name: Compilar
         if: steps.cache.outputs.cache-hit != 'true'
         run: |

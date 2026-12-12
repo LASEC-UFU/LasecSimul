@@ -3810,9 +3810,8 @@ std::optional<uint64_t> SimulationSession::firstMcuVirtualTimeNs() const {
         // Achado 2026-07-22: `arena->qemuTime` nunca é escrito pelo QEMU real (campo morto, ver
         // comentário de `McuComponent::latestVirtualTimeNs()`) -- lê-lo direto sempre dava 0,
         // fazendo o indicador "MCU real-time ratio" ficar preso em 0% pra sempre, mesmo com o MCU
-        // rodando normalmente. `latestVirtualTimeNs()` rastreia o progresso real via os eventos
-        // efetivamente processados.
-        return mcu->latestVirtualTimeNs();
+        // rodando normalmente.
+        return mcu->clockNs();
     }
     return std::nullopt;
 }

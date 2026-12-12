@@ -1,0 +1,169 @@
+diff --git a/hw/timer/esp32_frc_timer.c b/hw/timer/esp32_frc_timer.c
+index 3b6bd88..79c68ab 100644
+--- a/hw/timer/esp32_frc_timer.c
++++ b/hw/timer/esp32_frc_timer.c
+@@ -33,6 +33,13 @@ static uint64_t esp32_frc_timer_get_count(Esp32FrcTimerState *s, uint64_t ns_now
+     return count;
+ }
+ 
++/* Now, but never before the last change of the counter, made by a vCPU whose clock may be up to a turn ahead
++ * (see esp32_timg_timer_now). */
++static uint64_t esp32_frc_timer_now(Esp32FrcTimerState *s)
++{
++    return MAX((uint64_t)qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), s->ns_base);
++}
++
+ static uint64_t esp32_frc_timer_count_to_ns(Esp32FrcTimerState *s, uint64_t count)
+ {
+     return muldiv64(count, NANOSECONDS_PER_SECOND * s->prescaler, s->apb_freq);
+@@ -52,7 +59,7 @@ static void esp32_frc_timer_update_alarm(Esp32FrcTimerState *s, uint64_t ticks_a
+ static void esp32_frc_timer_cb(void *opaque)
+ {
+     Esp32FrcTimerState *s = ESP32_FRC_TIMER(opaque);
+-    uint64_t ns_now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    uint64_t ns_now = esp32_frc_timer_now(s);
+     uint32_t count_now = esp32_frc_timer_get_count(s, ns_now);
+     trace_esp32_frc_timer_cb(ns_now, count_now);
+ 
+@@ -73,7 +80,7 @@ static void esp32_frc_timer_cb(void *opaque)
+ void esp32_frc_timer_clock_gate(Esp32FrcTimerState *s, bool gated)
+ {
+     if (s->clock_gated == gated) return;
+-    const uint64_t ns_now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    const uint64_t ns_now = esp32_frc_timer_now(s);
+     s->count_base = esp32_frc_timer_get_count(s, ns_now);
+     s->ns_base = ns_now;
+     s->clock_gated = gated;
+@@ -87,7 +94,7 @@ void esp32_frc_timer_clock_gate(Esp32FrcTimerState *s, bool gated)
+ static void esp32_frc_timer_update_config(Esp32FrcTimerState *s,
+                                           bool enable, bool level_int, bool autoload, int prescaler)
+ {
+-    uint64_t ns_now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    uint64_t ns_now = esp32_frc_timer_now(s);
+     uint32_t count_now = esp32_frc_timer_get_count(s, ns_now);
+     trace_esp32_frc_timer_update_config(ns_now, count_now, enable, level_int, autoload, prescaler);
+ 
+@@ -126,7 +133,7 @@ static uint64_t esp32_frc_timer_read(void *opaque, hwaddr addr, unsigned int siz
+         r = FIELD_DP32(r, FRC_TIMER_CTRL, STATUS, s->level_int_status);
+         break;
+     case A_FRC_TIMER_COUNT: {
+-        uint64_t ns_now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++        uint64_t ns_now = esp32_frc_timer_now(s);
+         r = (uint32_t) esp32_frc_timer_get_count(s, ns_now);
+         break;
+     }
+@@ -173,7 +180,7 @@ static void esp32_frc_timer_write(void *opaque, hwaddr addr,
+         break;
+     }
+     case A_FRC_TIMER_ALARM: {
+-        uint64_t ns_now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++        uint64_t ns_now = esp32_frc_timer_now(s);
+         uint32_t count_now = esp32_frc_timer_get_count(s, ns_now);
+         s->alarm_reg = value;
+         esp32_frc_timer_update_alarm(s, s->alarm_reg, count_now, ns_now);
+@@ -193,7 +200,7 @@ static void esp32_frc_timer_set_apb_freq(Object *obj, Visitor *v,
+     }
+     /* The new APB clock changes the rate from now on; the count up to here stays at the old one (see
+      * esp32_timg_set_apb_freq). */
+-    const uint64_t ns_now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    const uint64_t ns_now = esp32_frc_timer_now(s);
+     if (s->apb_freq) {
+         s->count_base = esp32_frc_timer_get_count(s, ns_now);
+     }
+diff --git a/hw/timer/esp32_timg.c b/hw/timer/esp32_timg.c
+index ce86f1e..66753c6 100644
+--- a/hw/timer/esp32_timg.c
++++ b/hw/timer/esp32_timg.c
+@@ -35,6 +35,7 @@
+ static Esp32TimgState *esp32_timg_tg0;
+ 
+ static uint64_t esp32_timg_timer_get_count(Esp32TimgTimerState *s, uint64_t ns_now);
++static void esp32_timg_timer_rebase(Esp32TimgTimerState *ts);
+ static void esp32_timg_timer_latch(Esp32TimgTimerState *ts);
+ static uint64_t esp32_timg_timer_count_to_ns(Esp32TimgTimerState *s, uint64_t count);
+ static void esp32_timg_timer_update_config(Esp32TimgTimerState *ts);
+@@ -364,14 +365,13 @@ static void esp32_timg_set_apb_freq(Object *obj, Visitor *v,
+     Esp32TimgTimerState *timers[] = { &s->t0, &s->t1, &s->lact };
+     for (int i = 0; i < ARRAY_SIZE(timers); i++) {
+         qemu_mutex_lock(&timers[i]->latch_lock);
+-        timers[i]->count_base = esp32_timg_timer_get_count(timers[i], now);
+-        timers[i]->ns_base = now;
++        esp32_timg_timer_rebase(timers[i]);
+         qemu_mutex_unlock(&timers[i]->latch_lock);
+     }
+     s->wdt.count_base = esp32_timg_wdt_get_count(&s->wdt, now);
+     s->wdt.ns_base = now;
+     s->apb_freq_hz = freq;
+-    for (int i = 0; i < ARRAY_SIZE(timers); i++) esp32_timg_timer_update_alarm(timers[i], now);
++    for (int i = 0; i < ARRAY_SIZE(timers); i++) esp32_timg_timer_update_alarm(timers[i], timers[i]->ns_base);
+     esp32_timg_wdt_arm(&s->wdt, now);
+     TIMG_DEBUG_LOG("%s: TG%d apb_freq_hz=%d\n", __func__, s->id, s->apb_freq_hz);
+ }
+@@ -464,11 +464,27 @@ static uint64_t esp32_timg_timer_get_count(Esp32TimgTimerState *s, uint64_t ns_n
+     return count;
+ }
+ 
++/* Now, but never before the last change of the counter. Each vCPU has its own clock, up to a turn (10 us)
++ * behind the other's (softmmu/icount.c): the one behind can read right after the one ahead rewrote the
++ * configuration (esp_timer does it at every alarm). The negative time then became 2^64 ns, and millis() and
++ * esp_timer_get_time() returned a count centuries ahead. Until it gets there, the count holds. */
++static uint64_t esp32_timg_timer_now(Esp32TimgTimerState *ts)
++{
++    return MAX((uint64_t)qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), ts->ns_base);
++}
++
++/* The count so far becomes the base: what changes next counts from here. Called with the latch_lock. */
++static void esp32_timg_timer_rebase(Esp32TimgTimerState *ts)
++{
++    const uint64_t ns_now = esp32_timg_timer_now(ts);
++    ts->count_base = esp32_timg_timer_get_count(ts, ns_now);
++    ts->ns_base = ns_now;
++}
++
+ static void esp32_timg_timer_latch(Esp32TimgTimerState *ts)
+ {
+     qemu_mutex_lock(&ts->latch_lock);
+-    const uint64_t ns_now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+-    qatomic_set(&ts->last_val, esp32_timg_timer_get_count(ts, ns_now));
++    qatomic_set(&ts->last_val, esp32_timg_timer_get_count(ts, esp32_timg_timer_now(ts)));
+     qemu_mutex_unlock(&ts->latch_lock);
+ }
+ 
+@@ -490,10 +506,8 @@ static uint32_t esp32_timg_timer_div_from_reg(uint32_t reg_val)
+ 
+ static void esp32_timg_timer_update_config(Esp32TimgTimerState *ts)
+ {
+-    uint64_t ns_now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+     qemu_mutex_lock(&ts->latch_lock);
+-    ts->count_base = esp32_timg_timer_get_count(ts, ns_now);
+-    ts->ns_base = ns_now;
++    esp32_timg_timer_rebase(ts);
+ 
+     ts->en = FIELD_EX32(ts->config_reg, TIMG_T0CONFIG, EN);
+     ts->inc = FIELD_EX32(ts->config_reg, TIMG_T0CONFIG, INCREASE);
+@@ -508,7 +522,7 @@ static void esp32_timg_timer_update_config(Esp32TimgTimerState *ts)
+              ts->count_base, ts->ns_base, ts->en, ts->inc, ts->autoreload, ts->divider,
+              ts->level_int_en, ts->edge_int_en, ts->alarm);
+ 
+-    esp32_timg_timer_update_alarm(ts, ns_now);
++    esp32_timg_timer_update_alarm(ts, ts->ns_base);
+ }
+ 
+ static void esp32_timg_timer_reload(Esp32TimgTimerState *ts, uint64_t ns_now)
+@@ -755,14 +769,13 @@ void esp32_timg_clock_gate(Esp32TimgState *s, bool gated)
+     for (int i = 0; i < ARRAY_SIZE(timers); i++) {
+         Esp32TimgTimerState *ts = timers[i];
+         qemu_mutex_lock(&ts->latch_lock);
+-        ts->count_base = esp32_timg_timer_get_count(ts, now);
+-        ts->ns_base = now;
++        esp32_timg_timer_rebase(ts);
+         qemu_mutex_unlock(&ts->latch_lock);
+     }
+     s->wdt.count_base = esp32_timg_wdt_get_count(&s->wdt, now);
+     s->wdt.ns_base = now;
+     s->clock_gated = gated;
+-    for (int i = 0; i < ARRAY_SIZE(timers); i++) esp32_timg_timer_update_alarm(timers[i], now);
++    for (int i = 0; i < ARRAY_SIZE(timers); i++) esp32_timg_timer_update_alarm(timers[i], timers[i]->ns_base);
+     esp32_timg_wdt_arm(&s->wdt, now); /* gated: only stops the stage timer */
+ }
+ 

@@ -128,6 +128,8 @@ function writeProject() {
     await workbench.screenshot({ path: path.join(artifacts, "2-rodando.png") });
     if (processes("qemu-system-xtensa").length !== 1) throw new Error("o QEMU do ESP32 não ficou em execução");
     if (!ratios.length) throw new Error("a tela não recebeu o ritmo do ESP32");
+    const mean = ratios.reduce((sum, rate) => sum + rate, 0) / ratios.length;
+    if (mean < 0.5) throw new Error(`a tela mostra o ESP32 quase parado: ${ratios.map((rate) => rate.toFixed(2)).join(", ")}`);
     step(`ESP32 em execução; ritmo em relação ao tempo real: ${ratios.slice(-3).map((rate) => rate.toFixed(2)).join(", ")}`);
 
     await schematic.locator(".appbar__button--stop").click();

@@ -180,7 +180,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/qemu-dist
-          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'devices/qemu-esp32/patches/0031-*', 'devices/qemu-esp32/patches/0032-*') }}
+          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'devices/qemu-esp32/patches/003[1-9]-*') }}
 
       - name: Build Linux QEMU
         if: matrix.target == 'linux-x64' && steps.linux-qemu.outputs.cache-hit != 'true'
@@ -230,6 +230,13 @@ jobs:
 
       - name: Verify bundled PLC compiler (final VSIX)
         run: node scripts/test-bundled-plc.js
+
+      # O mesmo VSIX num VS Code limpo, como um usuario: abre um esquematico com ESP32, inicia, para e fecha.
+      - name: Open the final VSIX in VS Code (Linux)
+        if: matrix.target == 'linux-x64'
+        run: |
+          cd extension
+          xvfb-run -a -s "-screen 0 1600x1000x24" node test/e2e/run-packaged-linux-e2e.cjs ../dist/release/linux-x64/*.vsix
 
       - name: Verify embedded TAP signatures
         if: matrix.os == 'windows-latest'

@@ -11,7 +11,8 @@ set -euo pipefail
 
 FORK_URL="${LASECSIMUL_QEMU_FORK_URL:-https://github.com/josuemoraisgh/qemu_lasecSimul.git}"
 FORK_COMMIT="7f92a55cd8061e66f61695842cb9c9243d34f4e4"
-PATCHES=(0031-vnext-b-linux-host.patch 0032-esp32-wifi-multicast-receive.patch)
+PATCHES=(0031-vnext-b-linux-host.patch 0032-esp32-wifi-multicast-receive.patch
+         0033-esp32-timer-vcpu-clock-skew.patch)
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 deploy="${1:-$root/devices/qemu-esp32/bin}"

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <deque>
@@ -281,6 +282,9 @@ public:
         const uint64_t vnextBNs = m_latestVnextBVirtualTimeNs.load(std::memory_order_relaxed);
         return legacyNs > vnextBNs ? legacyNs : vnextBNs;
     }
+    /** Relógio do MCU, para o indicador da tela: `latestVirtualTimeNs()` só anda quando o firmware mexe em
+     * um periférico, e um firmware quieto (`delay()`, esperando um botão) aparecia como "MCU 0%". */
+    uint64_t clockNs() const { return std::max(latestVirtualTimeNs(), lockstepProvenNs()); }
     uint64_t vnextI2cCompletionCountForTesting() const {
         return m_vnextI2cCompletionCount.load(std::memory_order_relaxed);
     }

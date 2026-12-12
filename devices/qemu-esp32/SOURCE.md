@@ -344,7 +344,7 @@ Paired Core/adapter/device candidate validated with QEMU `8C8502DB` (same QEMU 0
 
 `patches/0030-vnext-b-i2c-causal-trace.patch` adds bounded T0/T1/T5 records at I2C request publication and response observation. It encodes `(lane << 56) | sequence`, matching the Core transaction key, and serializes detailed QEMU recorder writes across VNEXT_B lanes. The patch applies after the documented 0011–0029 chain when using the same whitespace handling needed for the Windows CRLF conversion. It is not in the installed QEMU binary; this is source-level progress only. Build and runtime trace validation remain required.
 
-## Linux (patch 0031)
+## Linux (patches 0031 and 0032)
 
 `patches/0031-vnext-b-linux-host.patch` gives the VNEXT_B transport a Linux host side, on top of the same fork
 commit as the Windows binary (`7f92a55`, patches 0011-0029). The protocol and the device models are untouched:
@@ -359,3 +359,8 @@ commit as the Windows binary (`7f92a55`, patches 0011-0029). The protocol and th
 libraries it needs in `bin/lib/`, found through `$ORIGIN`. `.github/workflows/esp32-linux.yml` builds QEMU, the test
 firmware and the Core, and runs the handshake test, 25 stop/start cycles and `scripts/test-esp32-firmware.mjs`, the
 same battery used on Windows.
+
+`patches/0032-esp32-wifi-multicast-receive.patch` is a fix in the simulated radio, not specific to Linux: the receive
+filter let broadcast through but dropped multicast, so the ESP32 never saw mDNS queries sent by other machines. It is
+in the Linux build only; the installed Windows binary does not have it. On Windows the `.local` name still works on
+the server itself because the LasecSimul responder learns it from the ESP32's own announcements.

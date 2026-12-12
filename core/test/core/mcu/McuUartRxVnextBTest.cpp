@@ -169,6 +169,17 @@ int main() {
             std::fprintf(stderr, "FALHOU: comando de 100 caracteres nao chegou inteiro ao firmware\n");
             ++failures;
         }
+        // Um firmware quieto (aqui, esperando o proximo comando) nao mexe em nenhum periferico, mas o relogio
+        // dele anda: e' a diferenca entre "MCU 100%" e "MCU 0%" na barra da tela.
+        const uint64_t simulatedStart = session.scheduler().nowNs(), mcuStart = session.firstMcuVirtualTimeNs().value_or(0);
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+        const uint64_t simulatedNs = session.scheduler().nowNs() - simulatedStart;
+        const uint64_t mcuNs = session.firstMcuVirtualTimeNs().value_or(0) - mcuStart;
+        std::fprintf(stderr, "firmware quieto: simulacao andou %.3f s, relogio do MCU %.3f s\n", simulatedNs / 1e9, mcuNs / 1e9);
+        if (simulatedNs == 0 || mcuNs < simulatedNs * 9 / 10) {
+            std::fprintf(stderr, "FALHOU: relogio do MCU parado com o firmware quieto\n");
+            ++failures;
+        }
     }
     session.scheduler().pause();
     session.stopSimulation();
