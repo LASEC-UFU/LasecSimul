@@ -43,27 +43,6 @@ const stagingRoot = path.join(repoRoot, "dist", "staging", target.vsceTarget);
 const stagingExtensionDir = path.join(stagingRoot, "extension");
 const bundledRoot = path.join(stagingExtensionDir, "bundled");
 const qemuRuntimeManifestPath = path.join(repoRoot, "orchestrator", ".ai", "QEMU_RUNTIME.json");
-const qemuRuntimeFileNames = new Set([
-  "qemu-system-xtensa.exe",
-  "libbz2-1.dll",
-  "libffi-8.dll",
-  "libgcc_s_seh-1.dll",
-  "libgcrypt-20.dll",
-  "libgio-2.0-0.dll",
-  "libglib-2.0-0.dll",
-  "libgmodule-2.0-0.dll",
-  "libgobject-2.0-0.dll",
-  "libgpg-error-0.dll",
-  "libiconv-2.dll",
-  "libintl-8.dll",
-  "libncursesw6.dll",
-  "libpcre2-8-0.dll",
-  "libpixman-1-0.dll",
-  "libslirp-0.dll",
-  "libwinpthread-1.dll",
-  "libzstd.dll",
-  "zlib1.dll",
-]);
 const windowsSystemDllNames = new Set([
   "advapi32.dll", "bcrypt.dll", "cfgmgr32.dll", "comdlg32.dll", "crypt32.dll",
   "dbghelp.dll", "dnsapi.dll", "gdi32.dll", "imm32.dll", "iphlpapi.dll",
@@ -165,7 +144,6 @@ function readPeImports(objdumpPath, filePath) {
 
 /** Materializa o fechamento transitivo das DLLs importadas pelo QEMU. */
 function stageWindowsQemuDependencyClosure(sourceQemuBin, stagedQemuBin) {
-  if (process.platform !== "win32") return [...qemuRuntimeFileNames].sort();
   const objdumpPath = findExecutableOnPath(["objdump.exe", "llvm-objdump.exe"]);
   if (!objdumpPath) {
     throw new Error("objdump.exe nao encontrado no PATH; impossivel certificar dependencias do QEMU Windows");
@@ -212,7 +190,6 @@ function stageWindowsQemuDependencyClosure(sourceQemuBin, stagedQemuBin) {
 }
 
 function verifyWindowsQemuWithCleanPath(stagedQemuBin) {
-  if (process.platform !== "win32") return;
   const windowsRoot = process.env.SystemRoot || process.env.WINDIR || "C:\\Windows";
   const qemuPath = path.join(stagedQemuBin, "qemu-system-xtensa.exe");
   const result = spawnSync(qemuPath, ["--version"], {
@@ -546,10 +523,63 @@ function prebuildPhotoRasters(directories) {
   for (const file of written) console.log(`  ${path.relative(bundledRoot, file)}`);
 }
 
+function stageWindowsQemu(stagedQemuBin) {
+  const sourceQemuBin = path.join(repoRoot, "devices", "qemu-esp32", "bin");
+  const certified = verifyCertifiedQemuRuntime(path.join(sourceQemuBin, "qemu-system-xtensa.exe"), "vendorizado de origem");
+  const runtimeFiles = stageWindowsQemuDependencyClosure(sourceQemuBin, stagedQemuBin);
+  const runtimeFileKeys = new Set(runtimeFiles.map((name) => name.toLowerCase()));
+  // Remove debris only after computing the recursive import closure.
+  for (const entry of fs.readdirSync(stagedQemuBin, { withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    if (runtimeFileKeys.has(entry.name.toLowerCase()) || entry.name.startsWith("BUILD-PROVENANCE")) continue;
+    fs.rmSync(path.join(stagedQemuBin, entry.name), { force: true });
+  }
+
+  for (const runtimeFile of runtimeFiles) {
+    ensureFile(path.join(stagedQemuBin, runtimeFile), `arquivo do runtime QEMU certificado (${runtimeFile})`);
+  }
+  const stagedQemu = path.join(stagedQemuBin, "qemu-system-xtensa.exe");
+  verifyCertifiedQemuRuntime(stagedQemu, "incluido no VSIX");
+  verifyWindowsQemuWithCleanPath(stagedQemuBin);
+  writeFile(
+    path.join(stagedQemuBin, "LASECSIMUL-QEMU-RUNTIME.json"),
+    `${JSON.stringify({
+      sha256: certified.expected,
+      production_topology: certified.manifest.production_topology,
+      certified_release_session_limit: certified.manifest.certified_release_session_limit,
+      runtime_files: runtimeFiles.map((name) => ({ name, sha256: sha256(path.join(stagedQemuBin, name)) })),
+    }, null, 2)}\n`
+  );
+}
+
+/** O QEMU do Linux nao e' versionado: `scripts/build-qemu-linux.sh` o compila antes, da mesma fonte do
+ * QEMU do Windows, e deixa em `bin/` o executavel e, em `bin/lib/`, as bibliotecas que ele acha por
+ * `$ORIGIN`. Aqui so' saem os arquivos do Windows e fica provado que ele abre sem nada do ambiente. */
+function stageLinuxQemu(stagedQemuBin) {
+  const executable = path.join(stagedQemuBin, "qemu-system-xtensa");
+  ensureFile(executable, "QEMU do Linux (rode 'bash scripts/build-qemu-linux.sh' antes de empacotar)");
+  for (const entry of fs.readdirSync(stagedQemuBin, { withFileTypes: true })) {
+    if (!entry.isFile() || entry.name === "qemu-system-xtensa" || entry.name === "BUILD-PROVENANCE-LINUX.txt") continue;
+    fs.rmSync(path.join(stagedQemuBin, entry.name), { force: true });
+  }
+  fs.chmodSync(executable, 0o755);
+  const result = spawnSync(executable, ["-machine", "help"], { cwd: stagedQemuBin, encoding: "utf8", env: {} });
+  if (result.error || result.status !== 0 || !/^esp32-simul\s/m.test(String(result.stdout))) {
+    throw new Error(`QEMU do Linux empacotado nao abre a maquina esp32-simul: ${result.error ? result.error.message : result.stderr}`);
+  }
+  const libraries = fs.readdirSync(path.join(stagedQemuBin, "lib")).map((name) => `lib/${name}`);
+  writeFile(
+    path.join(stagedQemuBin, "LASECSIMUL-QEMU-RUNTIME.json"),
+    `${JSON.stringify({
+      sha256: sha256(executable).toUpperCase(),
+      runtime_files: ["qemu-system-xtensa", ...libraries].map((name) => ({ name, sha256: sha256(path.join(stagedQemuBin, name)) })),
+    }, null, 2)}\n`
+  );
+  console.log(`[package-release] QEMU Linux: esp32-simul OK, ${libraries.length} bibliotecas ao lado`);
+}
+
 function stageBundledAssets() {
   const excluded = new Set(["build_cmake", "node_modules"]);
-  const sourceQemu = path.join(repoRoot, "devices", "qemu-esp32", "bin", "qemu-system-xtensa.exe");
-  const certified = verifyCertifiedQemuRuntime(sourceQemu, "vendorizado de origem");
   copyDirFiltered(path.join(repoRoot, "devices"), path.join(bundledRoot, "devices"), excluded);
   copyDirFiltered(path.join(repoRoot, "mcu-adapters"), path.join(bundledRoot, "mcu-adapters"), excluded);
   copyDirFiltered(path.join(repoRoot, "subcircuits"), path.join(bundledRoot, "subcircuits"), excluded);
@@ -576,31 +606,8 @@ function stageBundledAssets() {
   }
 
   const stagedQemuBin = path.join(bundledRoot, "devices", "qemu-esp32", "bin");
-  const sourceQemuBin = path.dirname(sourceQemu);
-  const runtimeFiles = stageWindowsQemuDependencyClosure(sourceQemuBin, stagedQemuBin);
-  const runtimeFileKeys = new Set(runtimeFiles.map((name) => name.toLowerCase()));
-  // Remove debris only after computing the recursive import closure.
-  for (const entry of fs.readdirSync(stagedQemuBin, { withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    if (runtimeFileKeys.has(entry.name.toLowerCase()) || entry.name.startsWith("BUILD-PROVENANCE")) continue;
-    fs.rmSync(path.join(stagedQemuBin, entry.name), { force: true });
-  }
-
-  for (const runtimeFile of runtimeFiles) {
-    ensureFile(path.join(stagedQemuBin, runtimeFile), `arquivo do runtime QEMU certificado (${runtimeFile})`);
-  }
-  const stagedQemu = path.join(stagedQemuBin, "qemu-system-xtensa.exe");
-  verifyCertifiedQemuRuntime(stagedQemu, "incluido no VSIX");
-  verifyWindowsQemuWithCleanPath(stagedQemuBin);
-  writeFile(
-    path.join(stagedQemuBin, "LASECSIMUL-QEMU-RUNTIME.json"),
-    `${JSON.stringify({
-      sha256: certified.expected,
-      production_topology: certified.manifest.production_topology,
-      certified_release_session_limit: certified.manifest.certified_release_session_limit,
-      runtime_files: runtimeFiles.map((name) => ({ name, sha256: sha256(path.join(stagedQemuBin, name)) })),
-    }, null, 2)}\n`
-  );
+  if (process.platform === "win32") stageWindowsQemu(stagedQemuBin);
+  else stageLinuxQemu(stagedQemuBin);
 
   validateWindowsAdapterDependencies(
     path.join(repoRoot, "mcu-adapters", "espressif-esp32", "build", "win-x64", "adapter.dll")

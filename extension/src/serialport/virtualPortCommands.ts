@@ -6,18 +6,42 @@ import {
   listVirtualPorts,
   normalizeVirtualPortName,
   removeVirtualPort,
-  resolveCom0comSetupDir,
+  virtualPortAddress,
   VirtualPortError,
+  virtualPortsAvailable,
 } from "./virtualPorts";
 
-/** Interface das portas seriais virtuais (ver `virtualPorts.ts`): pergunta o nome, cria/remove com
- * uma confirmação do UAC e avisa onde o outro programa deve se conectar. */
+/** Interface das portas seriais virtuais (ver `virtualPorts.ts`): pergunta o nome, cria/remove (no
+ * Windows, com uma confirmação do UAC) e avisa onde o outro programa deve se conectar. */
 
 let extensionPath = "";
+let remembered: vscode.Memento | undefined;
 
-/** Criar porta virtual só é oferecido no Windows e quando o driver está no pacote. */
+/** Portas a recriar ao abrir o VS Code: no Windows o driver as mantém depois de reiniciar o PC; nos
+ * outros sistemas elas vivem em processos, que acabam com a sessão do usuário. */
+const REMEMBERED_PORTS_KEY = "lasecsimul.virtualSerialPorts";
+
+async function rememberPort(name: string, exists: boolean): Promise<void> {
+  if (process.platform === "win32" || !remembered) return;
+  const others = remembered.get<string[]>(REMEMBERED_PORTS_KEY, []).filter((port) => port !== name);
+  await remembered.update(REMEMBERED_PORTS_KEY, exists ? [...others, name] : others);
+}
+
+async function restoreRememberedPorts(): Promise<void> {
+  if (process.platform === "win32" || !remembered || !canCreateVirtualPorts()) return;
+  for (const name of remembered.get<string[]>(REMEMBERED_PORTS_KEY, [])) {
+    try {
+      await createVirtualPort(extensionPath, name);
+    } catch (error) {
+      logSimulation("warning", `A porta serial virtual ${name} não foi recriada: ${error instanceof Error ? error.message : String(error)}`,
+        { stage: "porta serial virtual" });
+    }
+  }
+}
+
+/** Criar porta virtual só é oferecido quando este pacote consegue criá-la. */
 export function canCreateVirtualPorts(): boolean {
-  return process.platform === "win32" && Boolean(extensionPath) && resolveCom0comSetupDir(extensionPath) !== undefined;
+  return Boolean(extensionPath) && virtualPortsAvailable(extensionPath);
 }
 
 function firstFreeComName(used: readonly string[]): string {
@@ -53,14 +77,16 @@ async function promptCreateVirtualPortOnce(suggested?: string): Promise<string |
   if (!canCreateVirtualPorts()) {
     void vscode.window.showErrorMessage(process.platform === "win32"
       ? "Este pacote do LasecSimul não traz o driver de porta virtual (com0com)."
-      : "Portas seriais virtuais do LasecSimul só existem no Windows.");
+      : "O Core do LasecSimul, que mantém as portas virtuais, não foi encontrado.");
     return undefined;
   }
   const used = await listHostSerialPorts();
   const input = await vscode.window.showInputBox({
     title: "Criar porta serial virtual",
     prompt: "Nome da porta em que o outro programa (PACTware, terminal…) vai se conectar. " +
-      "O Windows vai pedir permissão de administrador; na primeira vez o LasecSimul também instala o driver.",
+      (process.platform === "win32"
+        ? "O Windows vai pedir permissão de administrador; na primeira vez o LasecSimul também instala o driver."
+        : `Nele, use o caminho ${virtualPortAddress("COM3")} (com o nome escolhido no lugar de COM3).`),
     value: suggested ?? firstFreeComName(used),
     validateInput: (value) => {
       const result = normalizeVirtualPortName(value);
@@ -82,8 +108,10 @@ async function promptCreateVirtualPortOnce(suggested?: string): Promise<string |
     reportFailure(error);
     return undefined;
   }
-  logSimulation("info", `Porta serial virtual ${name} criada; o outro programa se conecta em ${name}.`, { stage: "porta serial virtual" });
-  void vscode.window.showInformationMessage(`Porta virtual ${name} criada. No outro programa, conecte em ${name}.`);
+  await rememberPort(name, true);
+  const address = virtualPortAddress(name);
+  logSimulation("info", `Porta serial virtual ${name} criada; o outro programa se conecta em ${address}.`, { stage: "porta serial virtual" });
+  void vscode.window.showInformationMessage(`Porta virtual ${name} criada. No outro programa, conecte em ${address}.`);
   return name;
 }
 
@@ -100,10 +128,6 @@ export async function offerCreateMissingPort(name: string): Promise<boolean> {
 }
 
 async function removeVirtualPortCommand(): Promise<void> {
-  if (process.platform !== "win32") {
-    void vscode.window.showInformationMessage("Portas seriais virtuais do LasecSimul só existem no Windows.");
-    return;
-  }
   const ports = await listVirtualPorts();
   if (ports.length === 0) {
     void vscode.window.showInformationMessage("Não há portas seriais virtuais do LasecSimul neste PC.");
@@ -119,11 +143,14 @@ async function removeVirtualPortCommand(): Promise<void> {
     reportFailure(error);
     return;
   }
+  await rememberPort(name, false);
   void vscode.window.showInformationMessage(`Porta virtual ${name} removida.`);
 }
 
 export function registerVirtualPortCommands(context: vscode.ExtensionContext): vscode.Disposable[] {
   extensionPath = context.extensionPath;
+  remembered = context.globalState;
+  void restoreRememberedPorts();
   return [
     vscode.commands.registerCommand("lasecsimul.serial.createVirtualPort", () => promptCreateVirtualPort()),
     vscode.commands.registerCommand("lasecsimul.serial.removeVirtualPort", () => removeVirtualPortCommand()),

@@ -40,7 +40,7 @@ if [ ! -f "$out/build.ninja" ]; then
   disable="$("$src/configure" --help | sed -nE 's/^  ([a-z][a-z0-9-]*) .*/--disable-\1/p' | tail -n +2 | tr '\n' ' ')"
   # shellcheck disable=SC2086
   (cd "$out" && "$src/configure" --target-list=xtensa-softmmu $disable \
-      --enable-tcg --enable-system --enable-gcrypt --enable-slirp --enable-pixman \
+      --enable-tcg --enable-system --enable-gcrypt --enable-slirp \
       --disable-werror --disable-debug-info)
 fi
 ninja -C "$out" -j "${LASECSIMUL_QEMU_JOBS:-$(nproc)}" qemu-system-xtensa

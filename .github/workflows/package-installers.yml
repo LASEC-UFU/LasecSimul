@@ -172,12 +172,33 @@ jobs:
       - name: Verify GHDL integration
         run: node scripts/build-core.js --config Release --target ghdl_backend_real_ghdl_test && ctest --test-dir core/build -C Release -R ghdl_backend_real_ghdl --output-on-failure
 
+      # O QEMU do Windows e' versionado em devices/qemu-esp32/bin; o do Linux sai da mesma fonte aqui
+      # (cache por script + patch: so' recompila quando um dos dois muda).
+      - name: Cache Linux QEMU
+        if: matrix.os == 'ubuntu-24.04'
+        id: linux-qemu
+        uses: actions/cache@v4
+        with:
+          path: build/qemu-dist
+          key: qemu-esp32-linux-${{ hashFiles('scripts/build-qemu-linux.sh', 'devices/qemu-esp32/patches/0031-*') }}
+
+      - name: Build Linux QEMU
+        if: matrix.os == 'ubuntu-24.04' && steps.linux-qemu.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy ninja-build pkg-config python3-venv patchelf flex bison \
+            libglib2.0-dev libpixman-1-dev libgcrypt20-dev libslirp-dev zlib1g-dev
+          bash scripts/build-qemu-linux.sh "$PWD/build/qemu-dist"
+
+      - name: Stage Linux QEMU
+        if: matrix.os == 'ubuntu-24.04'
+        run: cp -a build/qemu-dist/. devices/qemu-esp32/bin/
+
       # Buildado por si (sem --clean) reaproveita a configuracao/objetos ja gerados pelo passo
       # "Build core" acima -- so' compila/linka este alvo extra. Usado pelo gate pos-empacotamento
       # abaixo para provar o handshake vNext-B real (mapping/eventos nomeados, ABI v5, READY,
       # RUNNING, GPIO/UART), nao so' que o QEMU carrega seus imports PE estaticos.
       - name: Build VNEXT_B attachment gate test
-        if: matrix.os == 'windows-latest'
         run: node scripts/build-core.js --config Release --target vnext_b_attachment_test
 
       # Frontend do OpenPLC Editor (explorer, LD/FBD/ST/IL, variáveis, bibliotecas, depurador) que
@@ -202,7 +223,6 @@ jobs:
       # A v0.0.30 só tinha o gate estreito (ver `scripts/test-bundled-qemu-vnext.js` para o
       # histórico); isto substitui aquele gate por um que cobre a fronteira real do handshake.
       - name: Verify bundled QEMU + Core with real VNEXT_B handshake (final VSIX)
-        if: matrix.os == 'windows-latest'
         run: node scripts/test-bundled-qemu-vnext.js
 
       - name: Verify bundled GHDL runtime

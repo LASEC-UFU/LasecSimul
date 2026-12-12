@@ -143,6 +143,7 @@ set(CORE_SOURCES
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/fpga/FpgaComponent.cpp
     src/fpga/FpgaPortMapper.cpp
@@ -242,6 +243,7 @@ set(TEST_COMMON_SOURCE_FILES
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/protocols/IndustrialProtocols.cpp
     src/fpga/FpgaComponent.cpp
@@ -637,6 +639,7 @@ add_executable(hart_engine_test
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/simulation/SignalEngine.cpp
     ${SIGNAL_LIBRARY_SOURCES}
@@ -645,6 +648,18 @@ add_executable(hart_engine_test
 target_include_directories(hart_engine_test PRIVATE include src)
 target_link_libraries(hart_engine_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 add_test(NAME hart_engine COMMAND hart_engine_test)
+
+# Porta serial virtual sem driver (pseudoterminais), a versao Linux/macOS do par com0com.
+if(NOT WIN32)
+    add_executable(virtual_serial_port_test
+        test/core/protocols/VirtualSerialPortTest.cpp
+        src/protocols/HostSerialPort.cpp
+        src/protocols/VirtualSerialPort.cpp
+    )
+    target_include_directories(virtual_serial_port_test PRIVATE include src)
+    add_test(NAME virtual_serial_port COMMAND virtual_serial_port_test)
+    set_tests_properties(virtual_serial_port PROPERTIES TIMEOUT 60)
+endif()
 
 # LD301 reference audit: identity/state/command tests plus a replay of the
 # real HART capture (ld301/, copied as a fixture) through the physical-frame
@@ -663,6 +678,7 @@ add_executable(hart_ld301_test
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/simulation/SignalEngine.cpp
     ${SIGNAL_LIBRARY_SOURCES}
@@ -714,6 +730,7 @@ add_executable(hart_tt301_test
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/simulation/SignalEngine.cpp
     ${SIGNAL_LIBRARY_SOURCES}
@@ -1863,6 +1880,7 @@ add_executable(session_restart_stress_test
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/session/PauseExpression.cpp
     src/plugins/PluginModule.cpp

@@ -2,11 +2,14 @@ import { execFile, spawn } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { resolveCoreExecutablePath } from "../core/coreExecutable";
 import { listHostSerialPorts } from "./hostPorts";
+import { createPosixVirtualPort, listPosixVirtualPorts, removePosixVirtualPort, virtualPortLink } from "./virtualPortsPosix";
 
 /**
- * Portas seriais virtuais criadas pelo próprio LasecSimul (Windows), com o driver com0com assinado
- * que vai no VSIX (`bundled/com0com`, montado por `scripts/com0com-payload.js`).
+ * Portas seriais virtuais criadas pelo próprio LasecSimul. Fora do Windows elas são pseudoterminais e
+ * não precisam de driver (`virtualPortsPosix.ts`); o resto deste comentário é sobre o Windows, que usa
+ * o driver com0com assinado que vai no VSIX (`bundled/com0com`, montado por `scripts/com0com-payload.js`).
  *
  * Uma porta virtual "COM3" é um par com0com: a ponta COM3 é uma porta normal (classe Ports, aparece
  * no Gerenciador de Dispositivos e nas listas de portas) e é nela que o outro programa (PACTware,
@@ -88,9 +91,9 @@ function regQuery(key: string, recursive: boolean): Promise<string> {
   });
 }
 
-/** Portas virtuais do LasecSimul neste PC (nomes públicos, ex.: ["COM3"]). Vazio fora do Windows. */
+/** Portas virtuais do LasecSimul neste PC (nomes públicos, ex.: ["COM3"]). */
 export async function listVirtualPorts(): Promise<string[]> {
-  if (process.platform !== "win32") return [];
+  if (process.platform !== "win32") return listPosixVirtualPorts();
   const [parameters, present] = await Promise.all([
     regQuery("HKLM\\SYSTEM\\CurrentControlSet\\Services\\com0com\\Parameters", true),
     listHostSerialPorts(),
@@ -207,7 +210,6 @@ function readLog(logPath: string): string {
 }
 
 async function runSetupc(extensionPath: string, build: (setupDir: string, logPath: string) => string, action: string): Promise<string> {
-  if (process.platform !== "win32") throw new Error("Portas seriais virtuais só existem no Windows.");
   const setupDir = resolveCom0comSetupDir(extensionPath);
   if (!setupDir) {
     throw new Error("O driver de porta virtual (com0com) não está neste pacote do LasecSimul. " +
@@ -243,6 +245,17 @@ async function waitFor(check: () => Promise<boolean>, timeoutMs: number): Promis
   }
 }
 
+/** O que o outro programa usa para se conectar: "COM3" no Windows, o caminho do link nos demais. */
+export function virtualPortAddress(name: string): string {
+  return process.platform === "win32" ? name : virtualPortLink(name);
+}
+
+/** O driver está no pacote (Windows) ou o Core que mantém a porta existe (demais)? */
+export function virtualPortsAvailable(extensionPath: string): boolean {
+  if (process.platform === "win32") return resolveCom0comSetupDir(extensionPath) !== undefined;
+  try { return fs.existsSync(resolveCoreExecutablePath(extensionPath)); } catch { return false; }
+}
+
 let busy = false;
 
 async function exclusive<T>(run: () => Promise<T>): Promise<T> {
@@ -258,6 +271,7 @@ export function createVirtualPort(extensionPath: string, name: string): Promise<
     if ((await listHostSerialPorts()).some((port) => port.toUpperCase() === name.toUpperCase())) {
       throw new Error(`A porta ${name} já existe neste PC e não é uma porta virtual do LasecSimul. Escolha outro nome.`);
     }
+    if (process.platform !== "win32") return createPosixVirtualPort(resolveCoreExecutablePath(extensionPath), name);
     await runSetupc(extensionPath, (setupDir, logPath) => buildCreateScript(setupDir, name, logPath), `A criação da porta ${name}`);
     const ready = await waitFor(async () => (await listVirtualPorts()).some((port) => port.toUpperCase() === name.toUpperCase()), 15000);
     if (!ready) throw new Error(`O Windows não terminou de registrar a porta ${name}. Veja no Gerenciador de Dispositivos.`);
@@ -267,6 +281,7 @@ export function createVirtualPort(extensionPath: string, name: string): Promise<
 /** Remove a porta virtual `name` (só as criadas pelo LasecSimul). */
 export function removeVirtualPort(extensionPath: string, name: string): Promise<void> {
   return exclusive(async () => {
+    if (process.platform !== "win32") return removePosixVirtualPort(name);
     await runSetupc(extensionPath, (setupDir, logPath) => buildRemoveScript(setupDir, name, logPath), `A remoção da porta ${name}`);
     await waitFor(async () => !(await listVirtualPorts()).some((port) => port.toUpperCase() === name.toUpperCase()), 10000);
   });

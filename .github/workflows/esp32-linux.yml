@@ -88,7 +88,7 @@ jobs:
         with:
           node-version: 20
       - name: Cache do compilador
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
           key: ccache-esp32-${{ github.sha }}
@@ -101,14 +101,21 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build core/build --parallel 4 --target \
             vnext_b_wait_dispatcher_test vnext_b_arbiter_test vnext_b_attachment_test qemu_process_manager_test \
-            mcu_component_test mcu_component_live_poll_thread_test esp32_adapter_test \
+            mcu_component_test mcu_component_live_poll_thread_test esp32_adapter_test virtual_serial_port_test \
             mcu_controller_real_qemu_test mcu_restart_stress_test \
             $(node scripts/test-esp32-firmware.mjs --targets) -- -k 0
           ccache -s
+      # Guardado mesmo quando a compilacao falha: a proxima tentativa so' recompila o que mudou.
+      - name: Guardar o cache do compilador
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-esp32-${{ github.sha }}
       - name: Testes sem QEMU
         run: >-
           ctest --test-dir core/build --output-on-failure --no-tests=error
-          -R '^(vnext_b_wait_dispatcher|vnext_b_arbiter|qemu_process_manager|mcu_component|mcu_component_live_poll_thread|esp32_adapter)$'
+          -R '^(vnext_b_wait_dispatcher|vnext_b_arbiter|qemu_process_manager|mcu_component|mcu_component_live_poll_thread|esp32_adapter|virtual_serial_port)$'
       - run: tar -cf core-tests.tar core/build/*_test mcu-adapters/*/build
       - uses: actions/upload-artifact@v4
         with:

@@ -20,7 +20,7 @@
  *   6. imprime os hashes efetivamente executados e garante teardown sem processo orfao.
  *
  * Uso: node scripts/test-bundled-qemu-vnext.js [caminho-para-o.vsix]
- * Sem argumento, resolve o VSIX final de dist/release/win32-x64 a partir de extension/package.json.
+ * Sem argumento, resolve o VSIX final de dist/release/<plataforma> a partir de extension/package.json.
  */
 
 const crypto = require("crypto");
@@ -31,13 +31,19 @@ const { spawnSync, spawn } = require("child_process");
 
 const repoRoot = path.resolve(__dirname, "..");
 
-if (process.platform !== "win32") {
-  console.log("[test-bundled-qemu-vnext] plataforma != win32: runtime QEMU/vNext-B e' Windows-only, nada a validar aqui.");
+const isWindows = process.platform === "win32";
+if (!isWindows && process.platform !== "linux") {
+  console.log(`[test-bundled-qemu-vnext] ${process.platform}: nao ha pacote para esta plataforma, nada a validar aqui.`);
   process.exit(0);
 }
+const vsceTarget = isWindows ? "win32-x64" : "linux-x64";
+const exe = isWindows ? ".exe" : "";
+const qemuName = `qemu-system-xtensa${exe}`;
+const coreName = `lasecsimul-core${exe}`;
 
 const windowsRoot = process.env.SystemRoot || process.env.WINDIR || "C:\\Windows";
-const cleanEnv = {
+// Linux: sem LD_LIBRARY_PATH nem nada do shell do CI -- so' o que qualquer sessao de usuario tem.
+const cleanEnv = !isWindows ? { PATH: "/usr/bin:/bin", HOME: os.homedir() } : {
   SystemRoot: windowsRoot,
   WINDIR: windowsRoot,
   ComSpec: process.env.ComSpec || path.join(windowsRoot, "System32", "cmd.exe"),
@@ -70,8 +76,8 @@ function resolveVsixPath() {
   );
   const version = extensionPackage.version || "0.0.0";
   return path.join(
-    repoRoot, "dist", "release", "win32-x64",
-    `${extensionPackage.name}-${version}-win32-x64.vsix`
+    repoRoot, "dist", "release", vsceTarget,
+    `${extensionPackage.name}-${version}-${vsceTarget}.vsix`
   );
 }
 
@@ -83,7 +89,9 @@ function extractVsix(vsixPath) {
     `LasecSimul VNEXT Gate ${process.pid}-${Date.now()}`
   );
   fs.mkdirSync(workDir, { recursive: true });
-  const result = spawnSync(tarExe, ["-xf", vsixPath, "-C", workDir], {
+  // VSIX e' um zip: o tar do Windows (bsdtar) o abre; no Linux, unzip, que tambem devolve o bit de
+  // execucao gravado no pacote, como faz o VS Code ao instalar.
+  const result = spawnSync(isWindows ? tarExe : "unzip", isWindows ? ["-xf", vsixPath, "-C", workDir] : ["-q", vsixPath, "-d", workDir], {
     encoding: "utf8", windowsHide: true, shell: false, env: cleanEnv,
   });
   if (result.error || result.status !== 0) {
@@ -98,10 +106,12 @@ function verifyRuntimeManifest(qemuBinDir) {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const declared = String(manifest.sha256 || "").toUpperCase();
 
+  // So' o binario do Windows e' versionado e certificado por hash; o do Linux sai da fonte fixada em
+  // scripts/build-qemu-linux.sh, e quem o valida e' o resto deste gate.
   const orchestratorManifestPath = path.join(repoRoot, "orchestrator", ".ai", "QEMU_RUNTIME.json");
   const orchestratorManifest = JSON.parse(fs.readFileSync(orchestratorManifestPath, "utf8"));
   const canonical = String(orchestratorManifest.canonical_executable_sha256 || "").toUpperCase();
-  if (declared !== canonical) {
+  if (isWindows && declared !== canonical) {
     fail(
       `QEMU embutido no VSIX final nao e' o runtime certificado: ` +
       `manifesto=${declared} canonico(orchestrator/.ai/QEMU_RUNTIME.json)=${canonical}`
@@ -134,16 +144,16 @@ function verifyVersionAndMachineHelp(qemuPath, qemuBinDir) {
   const versionResult = run(qemuPath, ["--version"], { cwd: qemuBinDir });
   if (versionResult.error || versionResult.status !== 0) {
     const status = versionResult.status === null ? "unavailable" : `0x${(versionResult.status >>> 0).toString(16)}`;
-    fail(`qemu-system-xtensa.exe --version falhou com PATH limpo: exit=${status} ${versionResult.stderr || ""}`);
+    fail(`${qemuName} --version falhou com PATH limpo: exit=${status} ${versionResult.stderr || ""}`);
   }
   console.log(`[test-bundled-qemu-vnext] --version OK: ${String(versionResult.stdout).trim().split("\n")[0]}`);
 
   const machineHelpResult = run(qemuPath, ["-machine", "help"], { cwd: qemuBinDir });
   if (machineHelpResult.error || machineHelpResult.status !== 0) {
-    fail(`qemu-system-xtensa.exe -machine help falhou com PATH limpo: ${machineHelpResult.stderr || ""}`);
+    fail(`${qemuName} -machine help falhou com PATH limpo: ${machineHelpResult.stderr || ""}`);
   }
   if (!/^esp32-simul\s/m.test(String(machineHelpResult.stdout))) {
-    fail("qemu-system-xtensa.exe -machine help nao lista 'esp32-simul' -- layout/build do QEMU incorreto");
+    fail(`${qemuName} -machine help nao lista 'esp32-simul' -- layout/build do QEMU incorreto`);
   }
   console.log("[test-bundled-qemu-vnext] -machine help OK: esp32-simul presente");
 }
@@ -158,10 +168,12 @@ function verifyRoms(qemuBinDir) {
 }
 
 function locateAttachmentTest() {
-  const candidate = path.join(repoRoot, "core", "build", "Release", "vnext_b_attachment_test.exe");
-  if (!fs.existsSync(candidate)) {
+  const name = `vnext_b_attachment_test${exe}`;
+  const candidates = [path.join(repoRoot, "core", "build", "Release", name), path.join(repoRoot, "core", "build", name)];
+  const candidate = candidates.find((file) => fs.existsSync(file));
+  if (!candidate) {
     fail(
-      `vnext_b_attachment_test.exe nao encontrado (${candidate}). ` +
+      `${name} nao encontrado (${candidates[0]}). ` +
       "Rode 'node scripts/build-core.js --config Release --target vnext_b_attachment_test' antes deste gate."
     );
   }
@@ -201,8 +213,10 @@ function verifyVnextBHandshake(qemuPath, romDir, workDir) {
 }
 
 function verifyPackagedCoreLoads(extensionDir, workDir) {
-  const corePath = path.join(extensionDir, "bundled", "core", "build", "Release", "lasecsimul-core.exe");
-  ensureFile(corePath, "Core empacotado (lasecsimul-core.exe)");
+  const coreBuild = path.join(extensionDir, "bundled", "core", "build");
+  const corePath = [path.join(coreBuild, "Release", coreName), path.join(coreBuild, coreName)].find((file) => fs.existsSync(file))
+    || path.join(coreBuild, "Release", coreName);
+  ensureFile(corePath, `Core empacotado (${coreName})`);
   const coreSha256 = sha256(corePath);
   const pipeName = `lasecsimul-gate-${process.pid}-${Date.now()}`;
   return new Promise((resolve) => {
@@ -218,7 +232,7 @@ function verifyPackagedCoreLoads(extensionDir, workDir) {
         const detail = exitInfo && exitInfo.error
           ? exitInfo.error
           : `code=${exitInfo ? exitInfo.code : "?"} hex=0x${((exitInfo && exitInfo.code) >>> 0).toString(16)}`;
-        fail(`Core empacotado (lasecsimul-core.exe) terminou sozinho em <1.5s com PATH limpo (${detail}) -- provavel DLL/loader ausente`);
+        fail(`Core empacotado (${coreName}) terminou sozinho em <1.5s com PATH limpo (${detail}) -- provavel DLL/loader ausente`);
       }
       console.log(`[test-bundled-qemu-vnext] Core empacotado OK: permaneceu vivo com PATH limpo, sha256=${coreSha256}`);
       // TerminateProcess() (Node kill() no Windows) e' assincrono: o processo so' some da tabela
@@ -231,7 +245,14 @@ function verifyPackagedCoreLoads(extensionDir, workDir) {
   });
 }
 
+// Uma linha por processo, com o PID em segundo lugar entre aspas (formato CSV do tasklist).
 function runtimeProcessLines() {
+  if (!isWindows) {
+    const result = spawnSync("ps", ["-eo", "pid=,args="], { encoding: "utf8", env: cleanEnv });
+    return String(result.stdout || "").split("\n").map((line) => line.trim().match(/^(\d+)\s+(.*)$/))
+      .filter((match) => match && /^\S*(?:qemu-system-xtensa|lasecsimul-core)(?:\s|$)/.test(match[2].replace(/LasecSimul VNEXT Gate /g, "")))
+      .map((match) => `"${match[2].slice(0, 120)}","${match[1]}"`);
+  }
   const result = spawnSync("tasklist.exe", ["/fo", "csv", "/nh"], { encoding: "utf8", env: cleanEnv });
   return String(result.stdout || "").split("\n")
     .filter((line) => /qemu-system-xtensa\.exe|lasecsimul-core\.exe/i.test(line));
@@ -254,13 +275,13 @@ function verifyNoOrphans(preexistingIds) {
   for (const line of preexisting) {
     console.log(`[test-bundled-qemu-vnext] ignorado (ja existia antes do gate): ${line.trim()}`);
   }
-  console.log("[test-bundled-qemu-vnext] teardown OK: zero processos orfaos (qemu-system-xtensa.exe / lasecsimul-core.exe)");
+  console.log("[test-bundled-qemu-vnext] teardown OK: zero processos orfaos (QEMU / Core)");
 }
 
 async function main() {
   const preexistingRuntimeIds = new Set(runtimeProcessLines().map(processId));
   const vsixPath = resolveVsixPath();
-  ensureFile(vsixPath, "VSIX final (dist/release/win32-x64)");
+  ensureFile(vsixPath, `VSIX final (dist/release/${vsceTarget})`);
   const vsixSha256 = sha256(vsixPath);
   console.log(`[test-bundled-qemu-vnext] VSIX final: ${vsixPath} sha256=${vsixSha256}`);
 
@@ -269,8 +290,8 @@ async function main() {
   try {
     const extensionDir = path.join(workDir, "extension");
     const qemuBinDir = path.join(extensionDir, "bundled", "devices", "qemu-esp32", "bin");
-    const qemuPath = path.join(qemuBinDir, "qemu-system-xtensa.exe");
-    ensureFile(qemuPath, "qemu-system-xtensa.exe (VSIX reextraido)");
+    const qemuPath = path.join(qemuBinDir, qemuName);
+    ensureFile(qemuPath, `${qemuName} (VSIX reextraido)`);
 
     const qemuSha256 = verifyRuntimeManifest(qemuBinDir);
     verifyVersionAndMachineHelp(qemuPath, qemuBinDir);
@@ -281,8 +302,8 @@ async function main() {
 
     console.log("[test-bundled-qemu-vnext] hashes efetivamente executados:");
     console.log(`  vsix=${vsixSha256}`);
-    console.log(`  qemu-system-xtensa.exe=${qemuSha256.toLowerCase()}`);
-    console.log(`  lasecsimul-core.exe=${coreSha256}`);
+    console.log(`  ${qemuName}=${qemuSha256.toLowerCase()}`);
+    console.log(`  ${coreName}=${coreSha256}`);
     console.log("[test-bundled-qemu-vnext] OK: handshake vNext-B completo validado sobre o VSIX final");
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });

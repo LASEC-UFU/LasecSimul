@@ -8,6 +8,8 @@
 #else
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <termios.h>
 #include <unistd.h>
 #endif
@@ -248,6 +250,19 @@ static speed_t serial_port_speed(uint32_t baud) {
         default: return (speed_t)0;
     }
 }
+
+/* What to open for a port name without a path: the simulation end of a virtual port the LasecSimul
+ * created (COM3 -> <directory>/LSIM_COM3) or a device (ttyUSB0 -> /dev/ttyUSB0). Same convention in
+ * core VirtualSerialPort.hpp and extension/src/serialport/virtualPorts.ts. */
+static void serial_port_path(const char *name, char *path, size_t size) {
+    const char *configured = getenv("LASECSIMUL_VIRTUAL_PORT_DIR");
+    const char *runtime = getenv("XDG_RUNTIME_DIR");
+    if (strchr(name, '/')) { snprintf(path, size, "%s", name); return; }
+    if (configured && *configured) snprintf(path, size, "%s/LSIM_%s", configured, name);
+    else if (runtime && *runtime) snprintf(path, size, "%s/lasecsimul/LSIM_%s", runtime, name);
+    else snprintf(path, size, "/tmp/lasecsimul-%lu/LSIM_%s", (unsigned long)getuid(), name);
+    if (access(path, F_OK) != 0) snprintf(path, size, "/dev/%s", name);
+}
 #endif
 
 static int serial_port_open(PeriphState *s) {
@@ -325,10 +340,19 @@ static int serial_port_open(PeriphState *s) {
 #else
     {
         struct termios tty;
+        char path[512];
         speed_t speed = serial_port_speed(s->port_baudrate);
         if (!speed) { port_set_error(s, "Baud rate nao suportado", s->port_baudrate); return 0; }
-        s->port_fd = open(s->port_name, O_RDWR | O_NOCTTY | O_NONBLOCK);
-        if (s->port_fd < 0) { port_set_error(s, "Nao foi possivel abrir a porta serial", (uint32_t)errno); return 0; }
+        serial_port_path(s->port_name, path, sizeof(path));
+        s->port_fd = open(path, O_RDWR | O_NOCTTY | O_NONBLOCK | O_CLOEXEC);
+        if (s->port_fd < 0) {
+            port_set_error(s, errno == ENOENT
+                ? "A porta nao existe neste PC; crie-a como porta virtual do LasecSimul"
+                : errno == EACCES
+                    ? "Sem permissao para abrir a porta; inclua o usuario no grupo dialout"
+                    : "Nao foi possivel abrir a porta serial", (uint32_t)errno);
+            return 0;
+        }
         if (tcgetattr(s->port_fd, &tty) != 0) {
             port_set_error(s, "Falha ao consultar a porta serial", (uint32_t)errno); serial_port_close(s); return 0;
         }
