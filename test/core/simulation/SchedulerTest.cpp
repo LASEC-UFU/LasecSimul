@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <thread>
 #include <vector>
@@ -37,6 +38,145 @@ void testOrderedEvents() {
 
     assert((ran == std::vector<int>{1, 2, 3}));
     assert(scheduler.nowNs() == 30);
+}
+
+// Um temporizador rearmado fica uma vez só na fila, no prazo novo; a ordem no mesmo instante é a de quem armou
+// por último; desarmado, não roda.
+void testTimersMoveInPlace() {
+    std::vector<int> ran;
+    Scheduler scheduler(8, [] { return false; });
+    const auto a = Scheduler::makeTimer([&] { ran.push_back(1); });
+    const auto b = Scheduler::makeTimer([&] { ran.push_back(2); });
+    const auto c = Scheduler::makeTimer([&] { ran.push_back(3); });
+    scheduler.setTimer(a, 10, LockstepSync::Soft, 1);
+    scheduler.setTimer(b, 20, LockstepSync::Soft, 1);
+    scheduler.setTimer(c, 15, LockstepSync::Soft, 1);
+    scheduler.scheduleAt(20, [&] { ran.push_back(4); });
+    scheduler.setTimer(a, 20, LockstepSync::Soft, 2); // depois de b e do evento avulso
+    scheduler.setTimer(c, Scheduler::kTimerOff, LockstepSync::Soft, 2);
+    assert(scheduler.pendingEventCount() == 3);
+    scheduler.runUntil(30);
+    assert((ran == std::vector<int>{2, 4, 1}));
+    assert(scheduler.pendingEventCount() == 0);
+
+    // Uma decisão mais velha que chega atrasada não desfaz a mais nova.
+    scheduler.setTimer(a, 40, LockstepSync::Soft, 5);
+    scheduler.setTimer(a, 60, LockstepSync::Soft, 4);
+    scheduler.runUntil(45);
+    assert((ran == std::vector<int>{2, 4, 1, 1}));
+
+    // O dono pode sumir com o temporizador armado; reset() o desarma e ele volta a poder ser armado.
+    auto gone = Scheduler::makeTimer([&] { ran.push_back(9); });
+    scheduler.setTimer(gone, 50, LockstepSync::Soft, 1);
+    gone.reset();
+    scheduler.runUntil(50);
+    assert(ran.back() == 9);
+    scheduler.setTimer(b, 70, LockstepSync::Soft, 2);
+    scheduler.reset();
+    assert(scheduler.pendingEventCount() == 0);
+    scheduler.setTimer(b, 5, LockstepSync::Soft, 3);
+    scheduler.runUntil(5);
+    assert(ran.back() == 2);
+}
+
+// Muitos temporizadores trocando de prazo ao acaso saem na mesma ordem de uma lista ordenada.
+void testTimerOrderMatchesReference() {
+    struct Entry { uint64_t atNs = 0; uint64_t order = 0; bool armed = false; };
+    constexpr int kTimers = 40;
+    std::vector<Entry> reference(kTimers);
+    std::vector<std::pair<uint64_t, int>> ran;
+    Scheduler scheduler(8, [] { return false; });
+    std::vector<std::shared_ptr<Scheduler::Timer>> timers;
+    for (int i = 0; i < kTimers; ++i) {
+        timers.push_back(Scheduler::makeTimer([&, i] {
+            ran.emplace_back(scheduler.nowNs(), i);
+            scheduler.noteQuietEvent();
+        }));
+    }
+    uint64_t random = 88172645463325252ull, order = 0;
+    const auto next = [&] { random ^= random << 13; random ^= random >> 7; random ^= random << 17; return random; };
+    for (uint64_t round = 1; round <= 400; ++round) {
+        const uint64_t nowNs = scheduler.nowNs();
+        for (int k = 0; k < 12; ++k) {
+            const int i = static_cast<int>(next() % kTimers);
+            const bool off = next() % 5 == 0;
+            const uint64_t atNs = nowNs + 1 + next() % 50;
+            const LockstepSync sync = next() % 3 == 0 ? LockstepSync::Hard : LockstepSync::Soft;
+            scheduler.setTimer(timers[i], off ? Scheduler::kTimerOff : atNs, sync, ++order);
+            reference[i] = {atNs, order, !off};
+        }
+        ran.clear();
+        const uint64_t untilNs = nowNs + next() % 40;
+        scheduler.runUntil(untilNs);
+        std::vector<std::pair<uint64_t, int>> expected;
+        for (int i = 0; i < kTimers; ++i)
+            if (reference[i].armed && reference[i].atNs <= untilNs) expected.emplace_back(reference[i].atNs, i);
+        std::sort(expected.begin(), expected.end(), [&](const auto& a, const auto& b) {
+            return a.first != b.first ? a.first < b.first : reference[a.second].order < reference[b.second].order;
+        });
+        assert(ran == expected);
+        for (const auto& [atNs, i] : expected) reference[i].armed = false;
+    }
+}
+
+// Um despertar que não muda nada anda o relógio sem cortar o passo de tempo; o que muda fecha o passo no
+// instante dele, e os silenciosos de antes ficam dentro desse passo.
+void testQuietTimersDoNotCutTheTimeStep() {
+    std::vector<std::pair<uint64_t, uint64_t>> steps;
+    std::vector<uint64_t> stable;
+    Scheduler* self = nullptr;
+    Scheduler scheduler(8, [&] { self->dirtySet().clear(); return false; });
+    self = &scheduler;
+    scheduler.setMaximumTimeStepNs(100);
+    scheduler.setTimeStepCallbacks([](uint64_t, uint64_t) {},
+                                   [&](uint64_t from, uint64_t to, bool) {
+                                       steps.emplace_back(from, to);
+                                       return Scheduler::TimeStepDecision{};
+                                   });
+    scheduler.setStableStepCallback([&](uint64_t nowNs) { stable.push_back(nowNs); });
+    std::vector<uint64_t> quietAt;
+    std::shared_ptr<Scheduler::Timer> quiet;
+    uint64_t version = 0;
+    quiet = Scheduler::makeTimer([&] {
+        quietAt.push_back(scheduler.nowNs());
+        scheduler.noteQuietEvent();
+        scheduler.setTimer(quiet, scheduler.nowNs() + 7, LockstepSync::Soft, ++version);
+    });
+    scheduler.setTimer(quiet, 7, LockstepSync::Soft, ++version);
+    const auto loud = Scheduler::makeTimer([&] { scheduler.markDirty(1); });
+    scheduler.setTimer(loud, 130, LockstepSync::Soft, 1);
+    scheduler.scheduleAt(150, [] {}); // um evento avulso fecha o passo, como sempre
+    scheduler.runUntil(200);
+
+    assert(quietAt.size() == 28 && quietAt.front() == 7 && quietAt.back() == 196);
+    assert((steps == std::vector<std::pair<uint64_t, uint64_t>>{{0, 100}, {100, 130}, {130, 150}, {150, 200}}));
+    assert((stable == std::vector<uint64_t>{100, 130, 150, 200}));
+    assert(scheduler.nowNs() == 200);
+}
+
+// O passo recusado não volta para antes de um despertar que já rodou: o relógio dos módulos nunca recua.
+void testRejectedStepKeepsTimersInThePast() {
+    std::vector<std::pair<uint64_t, uint64_t>> accepted;
+    Scheduler scheduler(8, [] { return false; });
+    scheduler.setMaximumTimeStepNs(1000);
+    scheduler.configureAdaptiveTimeStep(1000, 1, true);
+    bool refuse = true;
+    scheduler.setTimeStepCallbacks([](uint64_t, uint64_t) {},
+                                   [&](uint64_t from, uint64_t to, bool boundary) {
+                                       if (refuse && !boundary && to - from > 500) return Scheduler::TimeStepDecision{false, 4.0};
+                                       accepted.emplace_back(from, to);
+                                       refuse = false;
+                                       return Scheduler::TimeStepDecision{true, 0.5};
+                                   });
+    uint64_t lowest = UINT64_MAX, ranAt = 0;
+    const auto quiet = Scheduler::makeTimer([&] { ranAt = scheduler.nowNs(); scheduler.noteQuietEvent(); });
+    const auto later = Scheduler::makeTimer([&] { lowest = std::min(lowest, scheduler.nowNs()); scheduler.noteQuietEvent(); });
+    scheduler.setTimer(quiet, 900, LockstepSync::Soft, 1);
+    scheduler.setTimer(later, 950, LockstepSync::Soft, 1);
+    scheduler.runUntil(1000);
+    assert(ranAt == 900 && lowest == 950);
+    assert(accepted.front().first == 0 && accepted.front().second >= 950);
+    assert(accepted.back().second == 1000);
 }
 
 void testSameTimestampIsDeterministic() {
@@ -937,6 +1077,10 @@ void testCommandDrainDuringNonConvergentSettle() {
 } // namespace
 
 int main() {
+    testTimersMoveInPlace();
+    testTimerOrderMatchesReference();
+    testQuietTimersDoNotCutTheTimeStep();
+    testRejectedStepKeepsTimersInThePast();
     testOrderedEvents();
     testSameTimestampIsDeterministic();
     testDirtyDuplicateOnce();

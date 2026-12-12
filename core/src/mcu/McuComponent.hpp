@@ -9,6 +9,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
 #include <stdexcept>
 #include <vector>
@@ -16,6 +17,9 @@
 #include "lasecsimul/IMcuAdapter.hpp"
 #include "lasecsimul/QemuModule.hpp"
 #include "mcu/McuController.hpp"
+#include "mcu/McuPinVoltage.hpp"
+#include "mcu/McuI2cWire.hpp"
+#include "mcu/McuSpiWire.hpp"
 #include "mcu/qemu/HostEvent.hpp"
 #include "simulation/Scheduler.hpp"
 
@@ -43,10 +47,15 @@ public:
      * monta o handler ANTES de `componentIndex` existir (só é atribuído depois, via
      * `onAssignedIndex`) -- ver `resolveI2cTransferUnlocked`. */
     using I2cTransferHandler = std::function<I2cTransferResult(uint32_t, uint32_t, const I2cTransfer&)>;
-    /** Um byte que um SPI mestre transmitiu sem bordas pelo par de pinos (clock, dado) -- ver
-     * `setSpiBytePairs`. Argumentos: índice do MCU, pino de clock, pino de dado (espaço de
-     * `pins()`), byte na ordem do fio. Chamado na thread do Scheduler, no instante do fim do byte. */
-    using SpiByteHandler = std::function<std::optional<uint8_t>(uint32_t, uint32_t, uint32_t, uint8_t)>;
+    /** Os bytes que um SPI deste MCU transmite sem bordas, até `untilNs`: entrega aos escravos os que já
+     * foram amostrados, mostra as bordas aos instrumentos (no passo aceito) e tira de `wire` os que
+     * terminaram. `misoReplies`: (rx_seq, byte) de cada resposta. Na thread do Scheduler, com o mutex do
+     * callback. */
+    using SpiWireHandler = std::function<void(uint32_t mcuIndex, McuSpiWire& wire, uint64_t untilNs, WireMoment moment,
+                                              std::vector<std::pair<uint32_t, uint8_t>>& misoReplies)>;
+    /** As bordas de um barramento I2C de transferência direta, até `untilNs` (tempo aceito): vão aos
+     * instrumentos dos dois fios e saem de `wire`. Mesma thread e mesmo mutex. */
+    using I2cWireHandler = std::function<void(uint32_t mcuIndex, McuI2cWire& wire, uint64_t untilNs)>;
     McuComponent(std::unique_ptr<IMcuAdapter> adapter, simulation::Scheduler& scheduler, std::span<const Pin> requestedPins = {});
     ~McuComponent() override;
 
@@ -97,11 +106,17 @@ public:
      * GPIO1). */
     bool pinHasUartTxWireTap(size_t localPinIndex) const;
     /** Repassa ao adaptador (ver `IMcuAdapter::setPinTransitionsObserved`). `SimulationSession`
-     * chama isto ao publicar o plano, com a simulação parada. */
-    void setPinTransitionsObserved(size_t localPinIndex, bool observed);
+     * chama isto a cada topologia, e quando um instrumento muda de modo. */
+    void setPinTransitionsObserved(size_t localPinIndex, PinObservation observation);
     /** Pela sessão, a cada topologia: há algo (além de túneis) no nó deste pino. Um pino dedicado de
-     * USART solto não entrega nível ao periférico (o pad roteado é quem manda). Padrão: ligado. */
+     * USART solto não entrega nível ao periférico (o pad roteado é quem manda), e a mudança de um pino
+     * solto não resolve o circuito (ver refreshPinStatesLocked). Padrão: ligado. */
     void setPinConnected(size_t localPinIndex, bool connected);
+
+    /** Pela sessão, depois de cada solução: a tensão nova dos nós em que este MCU tem pino, com o lock do
+     * Scheduler tomado. A estampa do MCU não depende dela (só do estado dos pinos), então ela vai direto
+     * aos módulos, sem reestampar; true quando isso mudou uma saída e o MCU tem de ser estampado. */
+    bool applyNodeVoltages(std::span<const McuPinVoltage> voltages);
 
     /** Agrega a saúde do adaptador (`create`/`build_launch_args`/`get_memory_regions`/
      * `get_pin_map`/`create_modules`, ver `NativeMcuAdapterProxy`) com a de cada módulo concreto
@@ -132,7 +147,25 @@ public:
     }
     uint64_t launchGenerationForTesting() const noexcept { return m_launchGeneration.load(std::memory_order_acquire); }
     void setI2cTransferHandler(I2cTransferHandler handler) { m_i2cTransferHandler = std::move(handler); }
-    void setSpiByteHandler(SpiByteHandler handler) { m_spiByteHandler = std::move(handler); }
+    /** Tensão do nível alto de um pino dirigido. */
+    static constexpr double driveHighVolts() { return kDriveHighVolts; }
+    void setSpiWireHandler(SpiWireHandler handler) { m_spiWireHandler = std::move(handler); }
+    void setI2cWireHandler(I2cWireHandler handler) { m_i2cWireHandler = std::move(handler); }
+    /** O que o barramento de um controlador I2C responde, sabido de antemão (0: cada transferência espera a
+     * resposta). Ver lasec_at_control_page::core_i2c_accept. */
+    void setI2cAcceptance(uint32_t bus, uint64_t word);
+    /** O fio do barramento `bus` (0 ou 1), para pôr nele uma transferência direta. Dentro de I2cTransferHandler. */
+    McuI2cWire& i2cWireToFill(uint32_t bus) {
+        m_wireActive.store(true, std::memory_order_release);
+        return m_i2cWires[bus % m_i2cWires.size()];
+    }
+    /** Leva os bytes sem bordas até `untilNs` (ver SpiWireHandler e I2cWireHandler). Pela sessão antes de cada settle e de
+     * cada passo de tempo: nada no circuito muda entre um byte e o instante dele. Barato sem nenhum. */
+    void advanceWires(uint64_t untilNs, WireMoment moment) {
+        if (!m_wireActive.load(std::memory_order_acquire)) return;
+        std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+        advanceWiresLocked(untilNs, moment);
+    }
     /** Pela sessão, a cada topologia (simulação parada): pares de pinos (clock, dado) cujos fios só
      * ligam escravos SPI que aceitam bytes inteiros -- ver `IMcuAdapter::setSpiBytePairs`. */
     void setSpiBytePairs(std::vector<uint32_t> clockPins, std::vector<uint32_t> dataPins,
@@ -175,7 +208,7 @@ public:
     }
     bool pollEventScheduledForTesting() const {
         std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
-        return m_pollEventScheduled;
+        return m_pollWakeup.armedNs != QemuModule::kNoWakeup;
     }
     uint64_t pollGenerationForTesting() const {
         std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
@@ -259,6 +292,16 @@ public:
     void publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uint64_t nextHardEventNs,
                              uint64_t peersProvenNs = UINT64_MAX,
                              std::optional<uint64_t> scheduleNs = std::nullopt);
+    /** Lockstep, worker do Scheduler (sem o mutex dele): entrega ou agenda o que o QEMU publicou desde a
+     * última vez. Só o que muda um pino ligado ao circuito marca o componente: um aviso do QEMU sozinho não
+     * refaz a solução do circuito. Barato quando não há nada novo. */
+    void serviceArtifact();
+    /** Há algo do QEMU que serviceArtifact() ainda não viu. */
+    bool artifactHasNews();
+    /** Tudo que o guest fez até o instante que provou já está no circuito (sem lockstep: sempre). */
+    bool caughtUpWithArtifact();
+    /** `true`: a worker olha artifactHasNews() antes de dormir e o QEMU não toca a campainha. */
+    void watchArtifact(bool awake);
     /** Lockstep em tempo real: esticamento do tempo de instrução aplicado pelo QEMU (1 = exato). */
     double lockstepCpuDilation() const;
 
@@ -358,8 +401,31 @@ private:
      * nunca segurando as duas ao mesmo tempo. `nullptr` (default) preserva o comportamento direto
      * de sempre para quem já é seguro (stamp()/onPollEvent() legado, chamados só pela própria
      * thread do Scheduler com `Scheduler::m_mutex` já liberado antes do callback, ver
-     * `Scheduler::processNextEventUntilLocked`). */
-    using DeferredSchedulerCall = std::function<void()>;
+     * `Scheduler::processNextEventLocked`). */
+    struct DeferredSchedulerCall {
+        simulation::Scheduler* scheduler = nullptr;
+        std::shared_ptr<simulation::Scheduler::Timer> timer; // nulo: marca `dirtyComponent`
+        uint64_t atNs = 0;
+        uint64_t version = 0;
+        simulation::LockstepSync sync = simulation::LockstepSync::Soft;
+        uint32_t dirtyComponent = 0;
+        void operator()() const {
+            if (timer) scheduler->setTimer(timer, atNs, sync, version);
+            else scheduler->markDirty(dirtyComponent);
+        }
+    };
+    /** Um despertar deste MCU na fila do Scheduler. Com o mutex do callback tomado. */
+    struct Wakeup {
+        std::shared_ptr<simulation::Scheduler::Timer> timer;
+        uint64_t dueNs = QemuModule::kNoWakeup;   // o prazo pedido
+        uint64_t armedNs = QemuModule::kNoWakeup; // onde ele está na fila
+        void forget() { dueNs = armedNs = QemuModule::kNoWakeup; }
+    };
+    void createWakeups();
+    void arm(Wakeup& wakeup, uint64_t dueNs, uint64_t atNs, simulation::LockstepSync sync, bool schedulerLockHeld,
+             std::vector<DeferredSchedulerCall>* deferred);
+    /** No callback do temporizador: o prazo venceu mesmo (não foi cancelado nem trocado por outro adiante). */
+    bool take(Wakeup& wakeup);
     void startPolling(std::vector<DeferredSchedulerCall>* deferred = nullptr);
     void stopPolling();
     void scheduleNextPoll(std::vector<DeferredSchedulerCall>* deferred = nullptr,
@@ -407,12 +473,10 @@ private:
     /** Acorda a thread de poll (campainha) sem esperar o QEMU tocá-la: usado quando termina o settle
      * que a fila da arena LEGACY esperava (ver onSettleFinished()). */
     void wakePollWorkerLocked();
-    void scheduleModuleWakeup(size_t moduleIndex, uint64_t nowNs, bool schedulerLockHeld,
-                               std::vector<DeferredSchedulerCall>* deferred = nullptr);
-    void scheduleModuleHardWakeup(size_t moduleIndex, uint64_t nowNs, bool schedulerLockHeld,
+    void scheduleModuleWakeup(size_t moduleIndex, uint64_t delayNs, uint64_t nowNs, bool schedulerLockHeld,
+                               std::vector<DeferredSchedulerCall>* deferred);
+    void scheduleModuleHardWakeup(size_t moduleIndex, uint64_t dueNs, uint64_t nowNs, bool schedulerLockHeld,
                                   std::vector<DeferredSchedulerCall>* deferred);
-    void postModuleWakeup(uint64_t nowNs, uint64_t delayNs, simulation::Scheduler::EventCallback callback,
-                          simulation::LockstepSync sync, bool schedulerLockHeld, std::vector<DeferredSchedulerCall>* deferred);
     void runModuleWakeupLocked(size_t moduleIndex, std::vector<DeferredSchedulerCall>& schedulerCalls);
     void scheduleWakeupsForAllModules(uint64_t nowNs, bool schedulerLockHeld,
                                        std::vector<DeferredSchedulerCall>* deferred = nullptr);
@@ -441,8 +505,6 @@ private:
     // VNEXT_B: copia GPIO_IN/GPIO_IN1 do módulo para o snapshot que o QEMU lê em digitalRead()
     // (só quando mudou). Chamado com m_callbackState->mutex travado.
     void publishVnextBGpioInputsLocked();
-    /** Algum pino com interrupção de GPIO armada (registrador privado do adaptador). */
-    bool vnextBGpioInterruptArmedLocked() const;
     // VNEXT_B, BATCH I2C que o fast path não atende: executa a transação eletricamente no motor do
     // adaptador (bordas reais em SCL/SDA, ACK amostrado do barramento) e responde ao QEMU quando
     // ela termina. Uma por vez; as demais esperam na fila. Chamados com m_callbackState->mutex.
@@ -450,7 +512,14 @@ private:
                                                uint64_t nowNs);
     void startVnextBElectricalI2cLocked(uint64_t nowNs);
     void completeVnextBElectricalI2cIfDoneLocked();
-    uint64_t electricalOutputFingerprint() const;
+    /** Relê o estado elétrico de todos os pinos depois de mexer num módulo. Devolve true quando um pino
+     * ligado ao circuito mudou desde a última leitura; a tensão de um pino isolado que mudou já volta ao
+     * módulo aqui (ver a definição). */
+    bool refreshPinStatesLocked();
+    /** O nó do pino não tem mais nada (setPinConnected): a tensão dele não depende do circuito. */
+    bool pinIsolatedLocked(size_t pin) const;
+    double isolatedPinVoltsLocked(size_t pin) const;
+    void scheduleIsolatedRefresh(uint64_t nowNs, bool schedulerLockHeld, std::vector<DeferredSchedulerCall>* deferred);
     void stampResetPin(MnaMatrixView& matrix, const Pin& pin);
     void resetModulesAndWakeups();
     /** Reset do digital do chip (o QEMU escreve kQemuSocPeriphResetAddress): vai ao modulo do adaptador nesse
@@ -506,27 +575,39 @@ private:
     std::vector<Pin> m_pins;
     std::vector<std::unique_ptr<QemuModule>> m_modules;
     std::vector<QemuModule*> m_moduleByPin;
-    // Pinos de cada módulo dono, na ordem do pinMap: stamp() e electricalOutputFingerprint() leem o
-    // estado de todos com uma chamada por módulo (QemuModule::pinStates), e stamp() devolve as
-    // tensões de entrada do mesmo jeito (setInputVoltagesAt). Eram duas a três chamadas ao
-    // adaptador por pino a cada stamp e a cada evento do QEMU.
+    // Pinos de cada módulo dono, na ordem do pinMap: refreshPinStatesLocked() lê o estado de todos com
+    // uma chamada por módulo (QemuModule::pinStates), e as tensões de entrada voltam do mesmo jeito
+    // (setInputVoltagesAt, feedPinVoltagesLocked).
     struct PinBatch {
         QemuModule* module = nullptr;
         std::vector<uint32_t> pinIndices;
         std::vector<uint32_t> bitsOrLines;
-        std::vector<uint32_t> inputBits; // stamp(): pads não dirigidos desta rodada
+        std::vector<uint8_t> freshStates, seenStates; // a leitura de agora e a anterior
+        bool hasAnalog = true;                        // algum pino analógico na anterior: o valor dele muda sem mudar o estado
+        std::vector<uint32_t> inputBits; // as tensões a entregar ao módulo (feedPinVoltagesLocked)
         std::vector<double> inputVoltages;
+    };
+    bool feedPinVoltagesLocked(PinBatch& batch);
+    struct PinAnalog {
+        double volts = 0.0;
+        double ohms = 0.0;
     };
     static constexpr uint32_t kNoPinBatch = UINT32_MAX;
     std::vector<PinBatch> m_pinBatches;
     std::vector<uint32_t> m_pinBatchByPin; // kNoPinBatch: sem módulo, ou pino de reset
-    std::vector<uint8_t> m_pinStates;      // stamp(): QemuModule::kPin* de cada pino
+    std::vector<uint8_t> m_pinStates;      // QemuModule::kPin* de cada pino na última leitura
+    std::vector<PinAnalog> m_pinAnalog;    // a fonte de um pino em kPinAnalog
     std::vector<uint8_t> m_pinConnected;   // setPinConnected(): 1 = há algo no nó (vazio = todos)
-    std::vector<uint64_t> m_moduleWakeupDueNs;
-    std::vector<uint64_t> m_moduleWakeupGeneration;
+    bool m_isolatedVoltageStale = false;   // um pino isolado mudou e o nó dele ainda não foi resolvido
+    Wakeup m_isolatedRefresh;
+    /** O próximo stamp() entrega aos módulos a tensão de todos os pinos, não só o que mudou (applyNodeVoltages). */
+    bool m_feedAllPins = true;
+    uint64_t m_allPinsFedNs = 0;
+    mutable QemuModule* m_lastFoundModule = nullptr;
+    std::vector<uint64_t> m_wakeupDelayNs, m_wakeupHardDueNs; // scheduleWakeupsForAllModules()
+    std::vector<Wakeup> m_moduleWakeups;
     // Segundo despertar, rígido, de módulos que o publicam (o TWAI): ver scheduleModuleHardWakeup().
-    std::vector<uint64_t> m_moduleHardDueNs;
-    std::vector<uint64_t> m_moduleHardGeneration;
+    std::vector<Wakeup> m_moduleHardWakeups;
     // Dono real do processo QEMU + arena de memória compartilhada -- ver McuController.hpp. Eram
     // dois membros próprios (QemuArenaBridge/QemuProcessManager) duplicando exatamente o que
     // McuController já fazia; unificado (achado de auditoria arquitetural 2026-07-09, D11) pra ter
@@ -537,9 +618,22 @@ private:
     uint32_t m_componentIndex = 0;
     std::atomic<uint64_t> m_launchGeneration{0};
     I2cTransferHandler m_i2cTransferHandler;
-    SpiByteHandler m_spiByteHandler;
-    /** Entrega ao `m_spiByteHandler` os bytes que `spi` transmitiu sem bordas. */
-    void deliverSpiBytesLocked(QemuModule& spi);
+    SpiWireHandler m_spiWireHandler;
+    I2cWireHandler m_i2cWireHandler;
+    std::array<uint64_t, 2> m_i2cAcceptance{}; // o último publicado
+    std::array<McuI2cWire, 2> m_i2cWires;
+    struct SpiWireSource {
+        QemuModule* module = nullptr;
+        McuSpiWire wire;
+    };
+    std::vector<SpiWireSource> m_spiWires; // um por módulo SPI
+    std::atomic<bool> m_wireActive{false};
+    std::vector<std::pair<uint32_t, uint8_t>> m_spiMisoReplies;
+    /** Recolhe do adaptador os bytes que `module` acabou de anunciar (nada, se não é um SPI). */
+    void collectSpiWireLocked(QemuModule& module);
+    void advanceWiresLocked(uint64_t untilNs, WireMoment moment);
+    /** Reset do chip: o que ainda não saiu não sai mais. Com `everything` (outro firmware), nada resta. */
+    void cutWiresLocked(bool everything = false);
     /** Módulo USART cujo TX sai agora pelo pino (dedicado ou GPIO roteado), ou nullptr. */
     QemuModule* uartTxModuleOfPinLocked(size_t localPinIndex) const;
     /** Receptor UART ligado a pinos deste MCU e os bytes do tap que ele ainda não leu (ver
@@ -556,8 +650,8 @@ private:
     // exige invalidar a geração anterior e liberar um novo agendamento.
     uint64_t m_pollGeneration = 0;
     uint64_t m_pollSchedulerResetGeneration = 0;
-    bool m_pollEventScheduled = false;
-    uint64_t m_pollEventDueNs = UINT64_MAX;
+    Wakeup m_pollWakeup;
+    uint64_t m_wakeupVersion = 0; // ver Scheduler::setTimer
     bool m_syntheticArenaForTesting = false;
     // Transporte LEGACY: o primeiro evento deste firmware já foi despachado e a origem do tempo do
     // QEMU já está presa à linha do tempo do Core (anchorLegacyEventTimeLocked). Com o mutex do callback.
@@ -593,6 +687,13 @@ private:
     // -- deixa o Core avançar no mesmo ciclo em que o pedido chega, sem esperar um poll observá-lo.
     std::atomic<uint64_t> m_lockstepPrefetchNs{0};
     uint64_t lockstepProvenNs() const;
+    // VnextBAttachment::activity() lida antes da última passada pelas filas.
+    uint64_t m_artifactActivity = UINT64_MAX;
+    uint32_t m_artifactState = 0;
+    bool m_artifactEager = true; // a worker vai dormir: qualquer novidade serve
+    /** Vale uma volta da worker agora. Enquanto o guest não espera por nada, o Core o segue em pedaços de
+     * LASECSIMUL_LOCKSTEP_BATCH_NS: andar a cada instante que ele prova custava uma volta inteira por poucos microssegundos. */
+    bool artifactWorthServicing(const qemu::VnextBAttachment::Activity& activity) const;
     uint64_t m_lockstepPublishedSeq = 0;
     uint64_t m_lockstepPublishedTimeNs = UINT64_MAX;
     uint64_t m_lockstepPublishedHorizonNs = UINT64_MAX;
@@ -603,6 +704,9 @@ private:
     // Último snapshot publicado (ver publishVnextBGpioInputsLocked()): GPIO_IN, GPIO_IN1, as tensões
     // dos 18 pads de ADC, os 8 contadores do PCNT e os 6 TIMERn_STATUS do MCPWM.
     std::array<uint64_t, 16> m_vnextBPublishedGpioIn{};
+    uint32_t m_guestInputFlags = 0;          // LSDN_GUEST_* da última leitura
+    bool m_guestInputsFresh = false;         // nada mudou desde que as entradas foram publicadas
+    bool m_guestInputsMissingReported = false;
     bool m_vnextBGpioInPublished = false;
     // Último GPIO_IN/GPIO_IN1 entregue ao modelo de GPIO do QEMU como evento C2A (interrupção na borda).
     std::array<uint64_t, 2> m_vnextBNotifiedGpioIn{};

@@ -1,7 +1,7 @@
 # QEMU ESP32 source
 
 The bundled `qemu-system-xtensa.exe` is built by the recipe in
-[One source for Windows and Linux](#one-source-for-windows-and-linux-patches-0031-to-0034). Its history:
+[One source for Windows and Linux](#one-source-for-windows-and-linux-patches-0031-to-0038). Its history:
 
 - Repository: https://github.com/josuemoraisgh/qemu_lasecSimul
 - Source baseline: `721ff59` (`fix(esp32): avoid per-byte I2C ACK stalls`)
@@ -345,10 +345,10 @@ Paired Core/adapter/device candidate validated with QEMU `8C8502DB` (same QEMU 0
 
 `patches/0030-vnext-b-i2c-causal-trace.patch` adds bounded T0/T1/T5 records at I2C request publication and response observation. It encodes `(lane << 56) | sequence`, matching the Core transaction key, and serializes detailed QEMU recorder writes across VNEXT_B lanes. The patch applies after the documented 0011–0029 chain when using the same whitespace handling needed for the Windows CRLF conversion. It is not in the installed QEMU binary; this is source-level progress only. Build and runtime trace validation remain required.
 
-## One source for Windows and Linux (patches 0031 to 0034)
+## One source for Windows and Linux (patches 0031 to 0038)
 
 As of 2026-12-12 both executables come from one recipe, `scripts/qemu-source.sh`: the fork commit
-`7f92a55cd8061e66f61695842cb9c9243d34f4e4` (patches 0001-0029), patches 0031-0034 on top, and the same configure
+`7f92a55cd8061e66f61695842cb9c9243d34f4e4` (patches 0001-0029), patches 0031-0038 on top, and the same configure
 options. Patch 0030 (I2C causal trace) is a diagnostic aid and is in neither.
 
 - Windows: `npm run build:qemu:windows` (`scripts/build-qemu-windows.sh`, MSYS2 UCRT64) leaves the executable and its
@@ -385,6 +385,30 @@ with this one.
 `patches/0034-vnext-b-lockstep-with-debugger.patch` makes *Debug MCU* work again. QEMU starts stopped (`-S`) for GDB, and
 in that case the transport never entered lockstep while the Core did: after the first *continue* the Core waited forever
 and the simulated time stayed at zero. Now the transport starts as usual and only the vCPUs wait for GDB.
+
+`patches/0035-esp32-spi-write-runs.patch` sends the bytes of an SPI transaction in runs (`LASEC_AT_KIND_WRITE_RUN`):
+one event and one timer per run instead of per byte.
+
+`patches/0036-esp32-emulation-speed.patch` makes the emulation itself cheaper, with the same results to the guest:
+
+- translated code: known call targets (`l32r` + `callx8`) become direct jumps, the window registers are copied only
+  when the window moved, zero-overhead loops chain, and a loop around one register read (`esp_timer_get_time()`)
+  advances in one go to the instant the read would come out differently;
+- device models: no QOM casts on the register path, and timers are re-armed only when their deadline changes;
+- transport: a side rings the other's doorbell only if it is asleep, once per sleep (`core_awake` and
+  `artifact_awake` are sequence numbers: odd, awake), and the vCPUs never wait for the main loop while the Core has
+  nothing to say.
+
+`patches/0037-idle-guest-loops.patch` is in `accel/tcg/loop-trace.c`, whose header explains the method. Most of the
+instructions of a typical sketch are a loop going round without doing anything (`loop()` around a `millis()` test, a
+`while (!flag)`). When a pass ends with the registers and the memory it started with, the whole passes that still fit in
+the slice go by without being executed; when only the time it read differs, the clock jumps to the pass in which the
+sketch does something. The time, the count of instructions and the events the Core sees stay what they were.
+`LASECSIMUL_LOOP_SKIP=0` in the environment of the Core executes every pass, also those of 0036: to compare both, or
+to rule it out when investigating a difference.
+
+`patches/0038-vnext-b-debugger-stop-state.patch`: when GDB stops the chip, what it did up to that instruction is handed
+to the Core at once, so the circuit shows it (after stepping over `digitalWrite()` the pin has already changed).
 
 `.github/workflows/esp32-linux.yml` builds QEMU, the test firmware and the Core, and runs the handshake test, 25
 stop/start cycles and `scripts/test-esp32-firmware.mjs`, the same battery used on Windows.

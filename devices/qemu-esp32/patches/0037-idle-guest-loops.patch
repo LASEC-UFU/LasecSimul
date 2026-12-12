@@ -1,0 +1,1732 @@
+diff --git a/accel/tcg/cpu-exec.c b/accel/tcg/cpu-exec.c
+index 3fbf329..a4ae864 100644
+--- a/accel/tcg/cpu-exec.c
++++ b/accel/tcg/cpu-exec.c
+@@ -46,6 +46,7 @@
+ #include "tb-hash.h"
+ #include "tb-context.h"
+ #include "internal.h"
++#include "loop-trace.h"
+ 
+ /* -icount align implementation. */
+ 
+@@ -247,9 +248,10 @@ static inline bool tb_jmp_cache_hit(const CPUJumpCacheEntry *e, vaddr pc, uint64
+                   e->cs_base == cs_base && e->cflags == cflags);
+ }
+ 
+-static inline CPUJumpCacheEntry *tb_jmp_cache_entry(CPUState *cpu, vaddr pc, uint64_t cs_base, uint32_t flags)
++static inline CPUJumpCacheEntry *tb_jmp_cache_entry(CPUState *cpu, vaddr pc, uint64_t cs_base, uint32_t flags,
++                                                   uint32_t cflags)
+ {
+-    return &cpu->tb_jmp_cache->array[tb_jmp_cache_hash_func(pc, flags, cs_base)];
++    return &cpu->tb_jmp_cache->array[tb_jmp_cache_hash_func(pc, flags, cs_base, cflags)];
+ }
+ 
+ static void tb_jmp_cache_store(CPUJumpCacheEntry *e, TranslationBlock *tb, vaddr pc, uint64_t cs_base,
+@@ -276,7 +278,7 @@ static void tb_jmp_cache_store(CPUJumpCacheEntry *e, TranslationBlock *tb, vaddr
+ /* Might cause an exception, so have a longjmp destination ready */
+ static TranslationBlock *tb_lookup(CPUState *cpu, vaddr pc, uint64_t cs_base, uint32_t flags, uint32_t cflags)
+ {
+-    CPUJumpCacheEntry *e = tb_jmp_cache_entry(cpu, pc, cs_base, flags);
++    CPUJumpCacheEntry *e = tb_jmp_cache_entry(cpu, pc, cs_base, flags, cflags);
+     TranslationBlock *tb;
+ 
+     /* we should never be trying to look up an INVALID tb */
+@@ -441,7 +443,7 @@ const void *HELPER(lookup_tb_ptr)(CPUArchState *env)
+     }
+ 
+     if (likely(!qemu_loglevel_mask(CPU_LOG_TB_CPU | CPU_LOG_EXEC))) {
+-        const CPUJumpCacheEntry *e = tb_jmp_cache_entry(cpu, pc, cs_base, flags);
++        const CPUJumpCacheEntry *e = tb_jmp_cache_entry(cpu, pc, cs_base, flags, cflags);
+         if (tb_jmp_cache_hit(e, pc, cs_base, flags, cflags)) {
+             return e->code;
+         }
+@@ -838,6 +840,9 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+ 
+     if (unlikely(qatomic_read(&cpu->interrupt_request))) {
+         int interrupt_request;
++#ifndef CONFIG_USER_ONLY
++        loop_trace_settle(cpu);
++#endif
+         qemu_mutex_lock_iothread();
+         interrupt_request = cpu->interrupt_request;
+         if (unlikely(cpu->singlestep_enabled & SSTEP_NOIRQ)) {
+@@ -889,6 +894,7 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+ 
+             if (cc->tcg_ops->cpu_exec_interrupt &&
+                 cc->tcg_ops->cpu_exec_interrupt(cpu, interrupt_request)) {
++                loop_trace_break(cpu);
+                 if (need_replay_interrupt(interrupt_request)) {
+                     replay_interrupt();
+                 }
+@@ -926,6 +932,9 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+         || (icount_enabled()
+             && (cpu->cflags_next_tb == -1 || cpu->cflags_next_tb & CF_USE_ICOUNT)
+             && cpu_neg(cpu)->icount_decr.u16.low + cpu->icount_extra == 0)) {
++#ifndef CONFIG_USER_ONLY
++        loop_trace_settle(cpu);
++#endif
+         qatomic_set(&cpu->exit_request, 0);
+         if (cpu->exception_index == -1) {
+             cpu->exception_index = EXCP_INTERRUPT;
+@@ -1005,6 +1014,13 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
+ 
+             cpu_get_tb_cpu_state(cpu->env_ptr, &pc, &cs_base, &flags);
+ 
++#ifndef CONFIG_USER_ONLY
++            if (unlikely(cpu->loop_trace) && loop_trace_step(cpu, pc)) {
++                cpu->cflags_next_tb = -1;
++                last_tb = NULL;
++                continue;
++            }
++#endif
+             /*
+              * When requested, use an exact setting for cflags for the next
+              * execution.  This is used for icount, precise smc, and stop-
+@@ -1030,7 +1046,7 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
+                 mmap_unlock();
+ 
+                 /* For the fast lookup. */
+-                tb_jmp_cache_store(tb_jmp_cache_entry(cpu, pc, cs_base, flags), tb, pc, cs_base, flags, cflags);
++                tb_jmp_cache_store(tb_jmp_cache_entry(cpu, pc, cs_base, flags, cflags), tb, pc, cs_base, flags, cflags);
+             }
+ 
+ #if !defined(CONFIG_USER_ONLY) && !defined(TARGET_FIXED_CODE_MAP)
+@@ -1092,7 +1108,13 @@ int cpu_exec(CPUState *cpu)
+      */
+     init_delay_params(&sc, cpu);
+ 
++#ifndef CONFIG_USER_ONLY
++    loop_trace_begin(cpu);
++#endif
+     ret = cpu_exec_setjmp(cpu, &sc);
++#ifndef CONFIG_USER_ONLY
++    ret = loop_trace_end(cpu, ret);
++#endif
+ 
+     cpu_exec_exit(cpu);
+     rcu_read_unlock();
+diff --git a/accel/tcg/cputlb.c b/accel/tcg/cputlb.c
+index 1f4d3ae..fbad737 100644
+--- a/accel/tcg/cputlb.c
++++ b/accel/tcg/cputlb.c
+@@ -32,6 +32,7 @@
+ #include "qemu/error-report.h"
+ #include "exec/log.h"
+ #include "exec/helper-proto-common.h"
++#include "loop-trace.h"
+ #include "qemu/atomic.h"
+ #include "qemu/atomic128.h"
+ #include "exec/translate-all.h"
+@@ -1450,10 +1451,14 @@ static inline uint64_t mmio_poll_mix(uint64_t h, uint64_t v)
+ static void mmio_poll_load(CPUArchState *env, vaddr addr, uint64_t val, uintptr_t retaddr, bool timed)
+ {
+     CPUState *cpu = env_cpu(env);
+-    if (cpu->cpu_index < 0 || cpu->cpu_index >= ARRAY_SIZE(mmio_polls)) {
++    if (cpu->cpu_index < 0 || cpu->cpu_index >= ARRAY_SIZE(mmio_polls) || !loop_skip_enabled()) {
+         return;
+     }
+     MmioPoll *p = &mmio_polls[cpu->cpu_index];
++    if (unlikely(cpu->loop_trace)) {
++        p->anchor = 0; /* it looks at whole loops now, and counts the instructions */
++        return;
++    }
+     const uint64_t key = mmio_poll_mix(mmio_poll_mix(retaddr, addr), val) | 1;
+     const int64_t left = cpu_neg(cpu)->icount_decr.u16.low + cpu->icount_extra;
+     const int64_t insns = p->left - left; /* negative: another slice */
+@@ -1472,7 +1477,8 @@ static void mmio_poll_load(CPUArchState *env, vaddr addr, uint64_t val, uintptr_
+     if (!p->repeats && key != p->anchor) {
+         return;
+     }
+-    uint64_t h = mmio_poll_mix(key, env->sregs[SAR]);
++    /* LCOUNT too: a LOOP around one load waits that many times for the register, not for ever. */
++    uint64_t h = mmio_poll_mix(key, env->sregs[SAR] | (uint64_t)env->sregs[LCOUNT] << 32);
+     for (int i = 0; i < 16; i += 2) {
+         h = mmio_poll_mix(h, env->regs[i] | (uint64_t)env->regs[i + 1] << 32);
+     }
+@@ -1507,6 +1513,50 @@ static void mmio_poll_load(CPUArchState *env, vaddr addr, uint64_t val, uintptr_
+     p->waited += skip;
+ }
+ 
++/*
++ * The same load in a zero-overhead loop: esp_timer_get_time() reads the latched time over and over until it is
++ * another one, or 40 times -- always 40 when micros() is asked twice in a tick. Nothing changes the register
++ * before the slice ends, so after two equal passes the others are known: their count and their time go by at
++ * once, all but the last.
++ */
++static void mmio_counted_loop(CPUArchState *env, MemoryRegion *mr, hwaddr offset, uint64_t val, uintptr_t retaddr)
++{
++    static struct {
++        uint64_t state;
++        int64_t left;
++        uint32_t lcount;
++    } loads[ARRAY_SIZE(mmio_polls)];
++    CPUState *cpu = env_cpu(env);
++    const uint32_t lcount = env->sregs[LCOUNT];
++    uint64_t *none[2];
++
++    if (lcount < 3 || !env->loop_live || env->pc < env->sregs[LBEG] || env->pc >= env->sregs[LEND] ||
++        cpu->cpu_index < 0 || cpu->cpu_index >= ARRAY_SIZE(loads) || !tb_io_insn_pc(env->pc) ||
++        !loop_skip_enabled() || !icount_cpu_skip_allowed() || cpu->singlestep_enabled ||
++        !mr->undoable_access || !mr->undoable_access(mr->opaque, offset, false, none)) {
++        return;
++    }
++    const int64_t left = cpu_neg(cpu)->icount_decr.u16.low + cpu->icount_extra;
++    const int64_t pass = loads[cpu->cpu_index].left - left;
++    uint64_t h = mmio_poll_mix(mmio_poll_mix(retaddr, offset), val);
++
++    for (int i = 0; i < 16; i += 2) {
++        h = mmio_poll_mix(h, env->regs[i] | (uint64_t)env->regs[i + 1] << 32);
++    }
++    const bool again = h == loads[cpu->cpu_index].state && lcount + 1 == loads[cpu->cpu_index].lcount;
++    loads[cpu->cpu_index].state = h;
++    loads[cpu->cpu_index].left = left;
++    loads[cpu->cpu_index].lcount = lcount;
++    if (again && pass > 0 && left / pass > 2 && qatomic_read(&cpu_neg(cpu)->icount_decr.u16.high) == 0) {
++        const uint32_t skip = MIN(lcount - 1, left / pass - 2);
++
++        /* This load is alone in its block: LCOUNT is nowhere but here. */
++        env->sregs[LCOUNT] = lcount - skip;
++        icount_cpu_skip(cpu, skip * pass);
++        loads[cpu->cpu_index].state = 0;
++    }
++}
++
+ static void mmio_poll_store(CPUState *cpu)
+ {
+     if (cpu->cpu_index >= 0 && cpu->cpu_index < ARRAY_SIZE(mmio_polls)) {
+@@ -1515,6 +1565,7 @@ static void mmio_poll_store(CPUState *cpu)
+ }
+ #else
+ static void mmio_poll_load(CPUArchState *env, vaddr addr, uint64_t val, uintptr_t retaddr, bool timed) {}
++static void mmio_counted_loop(CPUArchState *env, MemoryRegion *mr, hwaddr offset, uint64_t val, uintptr_t retaddr) {}
+ static void mmio_poll_store(CPUState *cpu) {}
+ #endif
+ 
+@@ -1536,6 +1587,9 @@ static uint64_t io_readx(CPUArchState *env, CPUTLBEntryFull *full,
+     if (!cpu->can_do_io) {
+         cpu_io_recompile(cpu, retaddr);
+     }
++    if (unlikely(cpu->loop_trace)) {
++        loop_trace_access(cpu, mr, mr_offset, false);
++    }
+     memory_region_read_is_timed = false;
+ 
+     /*
+@@ -1581,6 +1635,9 @@ static void io_writex(CPUArchState *env, CPUTLBEntryFull *full,
+         cpu_io_recompile(cpu, retaddr);
+     }
+     cpu->mem_io_pc = retaddr;
++    if (unlikely(cpu->loop_trace)) {
++        loop_trace_access(cpu, mr, mr_offset, true);
++    }
+     mmio_poll_store(cpu);
+ 
+     /*
+@@ -1642,12 +1699,15 @@ static inline bool *io_reentrancy_flag(MemoryRegion *mr)
+     return mr->dev && !mr->disable_reentrancy_guard ? &mr->dev->mem_reentrancy_guard.engaged_in_io : &none;
+ }
+ 
+-static inline void io_plain32_begin(CPUState *cpu, uintptr_t retaddr)
++static inline void io_plain32_begin(CPUState *cpu, MemoryRegion *mr, hwaddr offset, bool write, uintptr_t retaddr)
+ {
+     cpu->mem_io_pc = retaddr;
+     if (!cpu->can_do_io) {
+         cpu_io_recompile(cpu, retaddr);
+     }
++    if (unlikely(cpu->loop_trace)) {
++        loop_trace_access(cpu, mr, offset, write);
++    }
+ }
+ 
+ static inline bool io_load32(CPUArchState *env, CPUTLBEntryFull *full, vaddr addr, MMUAccessType type,
+@@ -1659,7 +1719,7 @@ static inline bool io_load32(CPUArchState *env, CPUTLBEntryFull *full, vaddr add
+     if (!mr) {
+         return false;
+     }
+-    io_plain32_begin(env_cpu(env), retaddr);
++    io_plain32_begin(env_cpu(env), mr, offset, false, retaddr);
+     const bool taken = mr->lockless_io ? false : qemu_iothread_enter_mmio();
+     bool *const engaged = io_reentrancy_flag(mr);
+     *engaged = true;
+@@ -1668,6 +1728,7 @@ static inline bool io_load32(CPUArchState *env, CPUTLBEntryFull *full, vaddr add
+     *engaged = false;
+     qemu_iothread_leave_mmio(taken);
+     if (type == MMU_DATA_LOAD) {
++        mmio_counted_loop(env, mr, offset, *val, retaddr);
+         mmio_poll_load(env, addr, *val, retaddr, memory_region_read_is_timed);
+     }
+     return true;
+@@ -1682,7 +1743,7 @@ static inline bool io_store32(CPUArchState *env, CPUTLBEntryFull *full, vaddr ad
+     if (!mr) {
+         return false;
+     }
+-    io_plain32_begin(env_cpu(env), retaddr);
++    io_plain32_begin(env_cpu(env), mr, offset, true, retaddr);
+     mmio_poll_store(env_cpu(env));
+     const bool taken = mr->lockless_io ? false : qemu_iothread_enter_mmio();
+     bool *const engaged = io_reentrancy_flag(mr);
+diff --git a/accel/tcg/loop-trace.c b/accel/tcg/loop-trace.c
+new file mode 100644
+index 0000000..b577cfc
+--- /dev/null
++++ b/accel/tcg/loop-trace.c
+@@ -0,0 +1,876 @@
++/*
++ * LasecSimul: a guest that goes round and round without getting anywhere.
++ *
++ * An Arduino sketch with an empty loop(), while (!flag);, if (millis() - last < 500) return; -- most of the
++ * instructions of a typical program, and all of the host time of its vCPU. When one pass ends with the
++ * registers and the memory it started with, every other pass does the same until something from outside the
++ * CPU changes: an interrupt, a timer, another core, the Core of the simulator. All of them come between two
++ * slices, so the time of the whole passes that still fit in the slice goes by without executing them
++ * (icount_cpu_skip()) and the rest runs as always: to the guest nothing is different, not even the count of
++ * instructions.
++ *
++ * To find such a pass the first blocks of a slice run as another translation (CF_TRACE) that announces each
++ * block and each store. The state at some block is kept, and the memory words written since with what they
++ * had; when the same block comes back with the same state and the words are as they were, that was one pass.
++ * Which block is the head of a loop is not known: the state is taken again after 1, 2, 4, 8... blocks
++ * (Brent), which finds any loop within three of its passes.
++ *
++ * A pass that reads the time ends with another time in some registers and words. It is a pass like the
++ * others if nobody reads those before writing them, and the next passes are alike until a comparison with the
++ * time comes out differently. Both are found out by running, with everything undone afterwards:
++ *  - the next pass runs twice from the same state and the same instant, the second time with those registers
++ *    and words spoiled: the same end, or they matter (a counter) and the loop is executed;
++ *  - the clock jumps ahead and one pass runs there. If it too leaves nothing but another time in those
++ *    registers and words, the ones in between did the same (a limit the time reaches stays reached) and the
++ *    guest is there now; if not, it goes back and tries half as far. So the pass in which the sketch finally
++ *    does something starts at its own instant -- but for less than a pass, if they are not all as long.
++ * Nothing that leaves a trace outside may happen meanwhile: the device accesses that can be undone say so
++ * (MemoryRegion.undoable_access), any other ends the attempt before it is made. What the first time found
++ * holds for the next slices: they only jump.
++ *
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ */
++
++#include "qemu/osdep.h"
++#include "cpu.h"
++#include "exec/exec-all.h"
++#include "exec/helper-proto-common.h"
++#include "exec/translation-block.h"
++#include "qemu/atomic.h"
++#include "qemu/memalign.h"
++#include "sysemu/cpu-timers.h"
++#include "loop-trace.h"
++
++#define TRACE_MIN_BUDGET 2000 /* instructions: a shorter slice is not worth it */
++#define TRACE_BLOCKS     3000 /* at most, in one slice */
++#define TRACE_AWAIT      1000 /* blocks: the head of the last loop should come by, before a search */
++#define TRACE_BREAKS     16   /* accesses that cannot be undone, at most, in one slice */
++#define TRACE_WORDS      512  /* of memory written in one pass, at most */
++#define TRACE_SLOTS      1024
++#define TRACE_VARYING    96   /* registers, and words, that differ from pass to pass, at most */
++#define TRACE_REFUSALS   4    /* heads where the time matters, at most, in one slice */
++#define TRACE_MAX_WAIT   32   /* slices without trying, after several without a loop */
++#define TRACE_SPOIL      0x5AC3A53Cu
++
++#define STATE_WORDS ((sizeof(CPUArchState) - offsetof(CPUArchState, regs)) / sizeof(uint32_t))
++
++typedef enum {
++    TRACE_SEARCH, /* no pass yet */
++    TRACE_SECOND, /* the pass after the first, for real */
++    TRACE_THIRD,  /* the same pass again with what varies spoiled */
++    TRACE_PROBE,  /* a pass ahead in time */
++} TracePhase;
++
++/* A call of a function: the one that returns there, with this stack. */
++typedef struct {
++    uint32_t return_pc, stack, window;
++} TraceFrame;
++
++/* A loop that reads the time: its passes only leave another value in these registers and words, and nobody
++ * looks at what those had. The head may be in a function that others call too, with other uses for them. */
++typedef struct {
++    vaddr pc;        /* of the head; 0: none */
++    TraceFrame frame;
++    int64_t pass;    /* instructions, the last time it was looked at */
++    uint8_t reg[STATE_WORDS];
++    unsigned words;
++    uint32_t *word[TRACE_VARYING];
++} TraceLoop;
++
++/* Memory words with a value each. */
++typedef struct {
++    unsigned count;
++    uint32_t *word[TRACE_WORDS];
++    uint32_t value[TRACE_WORDS];
++} TraceWords;
++
++typedef struct LoopTrace {
++    unsigned wait, failures; /* slices to go without trying; slices tried in vain in a row */
++    unsigned blocks, next_check, breaks;
++    bool known;              /* the head of the last loop */
++    vaddr known_pc;
++    TraceLoop *loop;         /* and it reads the time */
++    TraceLoop loops[4];
++    unsigned next_loop;
++    vaddr refused[16];       /* no heads: something that varies is in use there (a time, the count of an inner loop) */
++    unsigned next_refused, refusals;
++
++    TracePhase phase;
++    bool have;               /* the state below is that of a block already run */
++    bool touched;            /* since then the pass looked at the clock or at a device */
++    bool stepped;            /* loop_trace_step() already saw the block that starts */
++    bool at_head;            /* the state taken is the one before the next block */
++    unsigned at, most;       /* blocks since, and when to give up */
++    vaddr pc;
++    IcountMark mark;
++    uint32_t generation;
++    TraceWords before;       /* what the words written since had */
++    struct {
++        uint32_t *word;
++        uint32_t generation;
++    } slot[TRACE_SLOTS];
++
++    int64_t pass;            /* instructions */
++    unsigned varying_regs, varying_words;
++    uint16_t varying_reg[TRACE_VARYING];
++    uint32_t *varying_word[TRACE_VARYING];
++    uint32_t *latch[8];      /* registers of devices that took the time, the last ones */
++    uint32_t *hidden[8];     /* what these devices keep about it for themselves */
++    unsigned next_latch, next_hidden;
++
++    IcountMark second_mark;
++    TraceWords second;       /* what the second pass left */
++
++    int64_t ahead, limit;    /* passes jumped over; the most that may be */
++    bool crossed;            /* a pass ahead did something else */
++
++    uint32_t state[STATE_WORDS] QEMU_ALIGNED(16);
++    uint32_t second_state[STATE_WORDS] QEMU_ALIGNED(16);
++} LoopTrace;
++
++static LoopTrace *traces[8];
++
++/* Instructions this vCPU may still run in its slice. */
++static int64_t icount_cpu_left(CPUState *cpu)
++{
++    return cpu_neg(cpu)->icount_decr.u16.low + cpu->icount_extra;
++}
++
++static uint32_t *cpu_state(CPUState *cpu)
++{
++    return (uint32_t *)((uint8_t *)cpu->env_ptr + offsetof(CPUArchState, regs));
++}
++
++/* What the CPU model keeps to work out the time faster: it depends on when it was asked last, the guest does not. */
++static bool state_word_matters(unsigned i)
++{
++#ifdef TARGET_XTENSA
++    const size_t at = offsetof(CPUArchState, regs) + i * sizeof(uint32_t);
++
++    return at < offsetof(CPUArchState, ccount_time) ||
++           at >= offsetof(CPUArchState, ticks_at) + sizeof(((CPUArchState *)0)->ticks_at);
++#else
++    return true;
++#endif
++}
++
++static TraceFrame frame_of(const uint32_t *state)
++{
++    TraceFrame frame = { 0 };
++#ifdef TARGET_XTENSA
++    frame.return_pc = state[0];
++    frame.stack = state[1];
++    frame.window = state[(offsetof(CPUArchState, sregs) - offsetof(CPUArchState, regs)) / sizeof(uint32_t) + WINDOW_BASE];
++#endif
++    return frame;
++}
++
++/* One that is called twice in a pass is not at its head twice. */
++static bool same_frame(CPUState *cpu, TraceFrame frame)
++{
++    const TraceFrame now = frame_of(cpu_state(cpu));
++
++    return !memcmp(&now, &frame, sizeof(now));
++}
++
++static bool same_state(CPUState *cpu, const uint32_t *state)
++{
++    const uint32_t *now = cpu_state(cpu);
++
++    if (!memcmp(now, state, STATE_WORDS * sizeof(uint32_t))) {
++        return true;
++    }
++    for (unsigned i = 0; i < STATE_WORDS; i++) {
++        if (now[i] != state[i] && state_word_matters(i)) {
++            return false;
++        }
++    }
++    return true;
++}
++
++bool loop_skip_enabled(void)
++{
++    static int enabled = -1;
++
++    if (enabled < 0) {
++        const char *text = getenv("LASECSIMUL_LOOP_SKIP");
++        enabled = !(text && text[0] == '0');
++    }
++    return enabled;
++}
++
++void loop_trace_begin(CPUState *cpu)
++{
++    LoopTrace *t;
++
++    if (cpu->cpu_index < 0 || cpu->cpu_index >= ARRAY_SIZE(traces) || !loop_skip_enabled()) {
++        return;
++    }
++    t = traces[cpu->cpu_index];
++    if (!t) {
++        t = traces[cpu->cpu_index] = qemu_memalign(64, sizeof(*t));
++        memset(t, 0, sizeof(*t));
++    }
++    if (icount_cpu_left(cpu) < TRACE_MIN_BUDGET || !icount_cpu_skip_allowed() || cpu->singlestep_enabled) {
++        return;
++    }
++    if (t->wait) {
++        t->wait--;
++        return;
++    }
++    t->phase = TRACE_SEARCH;
++    t->stepped = t->at_head = false;
++    t->blocks = 0;
++    t->breaks = 0;
++    t->refusals = 0;
++    t->have = false;
++    t->next_check = t->known ? TRACE_AWAIT : 1;
++    cpu->loop_trace = t;
++    cpu->tcg_cflags |= CF_TRACE;
++}
++
++static void loop_trace_stop(CPUState *cpu)
++{
++    cpu->loop_trace = NULL;
++    cpu->tcg_cflags &= ~CF_TRACE;
++}
++
++static void loop_trace_failed(CPUState *cpu, LoopTrace *t)
++{
++    loop_trace_stop(cpu);
++    if (t->failures >= 4) {
++        t->known = false;
++        t->loop = NULL;
++    }
++    t->wait = MIN(1u << MIN(t->failures, 8), TRACE_MAX_WAIT) - 1;
++    t->failures++;
++}
++
++static void loop_trace_found(CPUState *cpu, LoopTrace *t)
++{
++    loop_trace_stop(cpu);
++    t->failures = 0;
++    t->wait = 0;
++    t->known = true;
++    t->known_pc = t->pc;
++}
++
++/* From here on every word written is kept with what it had. */
++static void loop_trace_take(CPUState *cpu, LoopTrace *t, vaddr pc)
++{
++    t->have = true;
++    t->touched = false;
++    t->at = 0;
++    t->pc = pc;
++    icount_cpu_mark(cpu, &t->mark);
++    t->before.count = 0;
++    if (++t->generation == 0) {
++        memset(t->slot, 0, sizeof(t->slot));
++        t->generation = 1;
++    }
++    memcpy(t->state, cpu_state(cpu), sizeof(t->state));
++}
++
++/* Back to the state of loop_trace_take(). */
++static void loop_trace_undo(CPUState *cpu, LoopTrace *t)
++{
++    for (unsigned i = 0; i < t->before.count; i++) {
++        qatomic_set(t->before.word[i], t->before.value[i]);
++    }
++    memcpy(cpu_state(cpu), t->state, sizeof(t->state));
++    icount_cpu_return(cpu, &t->mark);
++}
++
++/* False: no room. */
++static bool loop_trace_keep(LoopTrace *t, uint32_t *word)
++{
++    unsigned i = ((uintptr_t)word * UINT64_C(0x9E3779B97F4A7C15)) >> 54;
++
++    QEMU_BUILD_BUG_ON(TRACE_SLOTS != 1 << (64 - 54));
++    while (t->slot[i].generation == t->generation && t->slot[i].word != word) {
++        i = (i + 1) & (TRACE_SLOTS - 1);
++    }
++    if (t->slot[i].generation == t->generation) {
++        return true; /* written before in this pass */
++    }
++    if (t->before.count == TRACE_WORDS) {
++        return false;
++    }
++    t->slot[i].generation = t->generation;
++    t->slot[i].word = word;
++    t->before.word[t->before.count] = word;
++    t->before.value[t->before.count++] = qatomic_read(word);
++    return true;
++}
++
++static int loop_trace_find(uint32_t *const *list, unsigned count, const uint32_t *word)
++{
++    for (unsigned i = 0; i < count; i++) {
++        if (list[i] == word) {
++            return i;
++        }
++    }
++    return -1;
++}
++
++/* Adds what differs from the state of loop_trace_take() to the varying registers and words. False: too much. */
++static bool loop_trace_compare(CPUState *cpu, LoopTrace *t)
++{
++    const uint32_t *now = cpu_state(cpu);
++
++    for (unsigned i = 0; i < STATE_WORDS; i++) {
++        unsigned k = 0;
++
++        if (now[i] == t->state[i] || !state_word_matters(i)) {
++            continue;
++        }
++        while (k < t->varying_regs && t->varying_reg[k] != i) {
++            k++;
++        }
++        if (k == TRACE_VARYING) {
++            return false;
++        }
++        if (k == t->varying_regs) {
++            t->varying_reg[t->varying_regs++] = i;
++        }
++    }
++    for (unsigned i = 0; i < t->before.count; i++) {
++        uint32_t *word = t->before.word[i];
++
++        if (qatomic_read(word) == t->before.value[i] ||
++            loop_trace_find(t->varying_word, t->varying_words, word) >= 0) {
++            continue;
++        }
++        if (t->varying_words == TRACE_VARYING) {
++            return false;
++        }
++        t->varying_word[t->varying_words++] = word;
++    }
++    return true;
++}
++
++/* The pass since loop_trace_take() left what the passes of @loop leave. */
++static bool loop_trace_as_known(CPUState *cpu, LoopTrace *t, const TraceLoop *loop)
++{
++    const uint32_t *now = cpu_state(cpu);
++
++    if (!loop) {
++        return false;
++    }
++    for (unsigned i = 0; i < STATE_WORDS; i++) {
++        if (now[i] != t->state[i] && !loop->reg[i] && state_word_matters(i)) {
++            return false;
++        }
++    }
++    for (unsigned i = 0; i < t->before.count; i++) {
++        if (qatomic_read(t->before.word[i]) != t->before.value[i] &&
++            loop_trace_find(loop->word, loop->words, t->before.word[i]) < 0) {
++            return false;
++        }
++    }
++    return true;
++}
++
++/* The loop with its head at the state taken. */
++static TraceLoop *loop_trace_lookup(LoopTrace *t)
++{
++    const TraceFrame frame = frame_of(t->state);
++
++    for (unsigned i = 0; i < ARRAY_SIZE(t->loops); i++) {
++        if (t->loops[i].pc == t->pc && !memcmp(&t->loops[i].frame, &frame, sizeof(frame))) {
++            return &t->loops[i];
++        }
++    }
++    return NULL;
++}
++
++/* Not every pass ends with all of them different, some bits of the time seldom change: they add up. */
++static void loop_trace_learn(LoopTrace *t)
++{
++    TraceLoop *loop = loop_trace_lookup(t);
++
++    if (!loop) {
++        loop = &t->loops[t->next_loop++ % ARRAY_SIZE(t->loops)];
++        memset(loop, 0, sizeof(*loop));
++        loop->pc = t->pc;
++        loop->frame = frame_of(t->state);
++    }
++    for (unsigned i = 0; i < t->varying_regs; i++) {
++        loop->reg[t->varying_reg[i]] = 1;
++    }
++    for (unsigned i = 0; i < t->varying_words; i++) {
++        if (loop->words < TRACE_VARYING && loop_trace_find(loop->word, loop->words, t->varying_word[i]) < 0) {
++            loop->word[loop->words++] = t->varying_word[i];
++        }
++    }
++    loop->pass = t->pass;
++    t->loop = loop;
++}
++
++/* The pass that follows starts at the state just taken. */
++static void loop_trace_run(LoopTrace *t, TracePhase phase)
++{
++    t->phase = phase;
++    t->at = 0;
++    t->most = MIN(t->pass + 64, TRACE_BLOCKS); /* a block has an instruction, at least */
++}
++
++/* At the state just taken: how far to jump now. */
++static void loop_trace_jump(CPUState *cpu, LoopTrace *t)
++{
++    /* And the pass that runs there, perhaps longer than others, which does not end with the slice. */
++    const int64_t fit = (icount_cpu_left(cpu) - 1 - t->pass / 2) / t->pass - 1;
++
++    if (!t->crossed || t->limit > fit) {
++        t->limit = fit;
++    }
++    if (t->limit < 1) {
++        icount_cpu_speculate(cpu, false);
++        if (!t->crossed) {
++            loop_trace_found(cpu, t); /* the slice is over */
++            return;
++        }
++        /* The next pass is not as expected: about to do something, or a register that had not changed yet (the
++         * milliseconds). It runs for real, and is looked at again. */
++        t->phase = TRACE_SEARCH;
++        t->at_head = true;
++        t->next_check = t->blocks + TRACE_AWAIT;
++        t->loop = NULL;
++        return;
++    }
++    if (t->crossed) {
++        t->ahead = (t->limit + 1) / 2;
++    } else if (t->ahead == 0 && t->limit >= 8 && t->generation % 4 == 0) {
++        /* Now and then a stop on the way, somewhere else each time: a condition that comes and goes shows up. */
++        t->ahead = t->limit / 4 + (uint32_t)(t->generation * 2654435761u) % (t->limit / 2);
++    } else {
++        t->ahead = t->limit;
++    }
++    icount_cpu_speculate(cpu, true);
++    icount_cpu_skip(cpu, t->ahead * t->pass);
++    loop_trace_run(t, TRACE_PROBE);
++}
++
++static void loop_trace_start_jumps(CPUState *cpu, LoopTrace *t)
++{
++    loop_trace_take(cpu, t, t->pc);
++    t->crossed = false;
++    t->ahead = 0;
++    loop_trace_jump(cpu, t);
++}
++
++/* To the end of the second pass, while the third ran. */
++static void loop_trace_back_to_second(CPUState *cpu, LoopTrace *t)
++{
++    loop_trace_undo(cpu, t);
++    for (unsigned i = 0; i < t->second.count; i++) {
++        qatomic_set(t->second.word[i], t->second.value[i]);
++    }
++    memcpy(cpu_state(cpu), t->second_state, sizeof(t->second_state));
++    icount_cpu_return(cpu, &t->second_mark);
++    icount_cpu_speculate(cpu, false);
++}
++
++static bool loop_trace_is_refused(LoopTrace *t, vaddr pc)
++{
++    for (unsigned i = 0; i < ARRAY_SIZE(t->refused); i++) {
++        if (t->refused[i] == pc) {
++            return true;
++        }
++    }
++    return false;
++}
++
++/* What varies matters here. Somewhere else in the pass it may not: the search goes on, from farther away. */
++static void loop_trace_refused(CPUState *cpu, LoopTrace *t)
++{
++    t->refused[t->next_refused++ % ARRAY_SIZE(t->refused)] = t->pc;
++    t->known = false;
++    t->loop = NULL;
++    if (++t->refusals > TRACE_REFUSALS) {
++        loop_trace_failed(cpu, t);
++        return;
++    }
++    t->phase = TRACE_SEARCH;
++    t->have = t->at_head = false;
++    t->next_check = t->blocks + (8u << t->refusals);
++}
++
++static void loop_trace_crossed(CPUState *cpu, LoopTrace *t)
++{
++    loop_trace_undo(cpu, t);
++    t->crossed = true;
++    t->limit = t->ahead - 1;
++    loop_trace_jump(cpu, t);
++}
++
++/* The third pass left what the second one did. What varies may also be as spoiled as it was: this pass did not
++ * write it, and nothing else shows that it was. */
++static bool loop_trace_same_end(CPUState *cpu, LoopTrace *t)
++{
++    const uint32_t *now = cpu_state(cpu);
++
++    if (icount_cpu_left(cpu) != t->second_mark.left) {
++        return false;
++    }
++    for (unsigned i = 0; i < STATE_WORDS; i++) {
++        if (now[i] != t->second_state[i] && state_word_matters(i)) {
++            unsigned k = 0;
++
++            while (k < t->varying_regs && t->varying_reg[k] != i) {
++                k++;
++            }
++            if (k == t->varying_regs || now[i] != (t->state[i] ^ TRACE_SPOIL)) {
++                return false;
++            }
++        }
++    }
++    /* The words of the second pass, and the ones that only this one wrote: these as they were. */
++    for (unsigned i = 0; i < t->second.count + t->before.count; i++) {
++        const bool of_second = i < t->second.count;
++        uint32_t *word = of_second ? t->second.word[i] : t->before.word[i - t->second.count];
++        const uint32_t value = qatomic_read(word);
++        int k;
++
++        if (of_second ? value == t->second.value[i] :
++            loop_trace_find(t->second.word, t->second.count, word) >= 0 ||
++            value == t->before.value[i - t->second.count]) {
++            continue;
++        }
++        k = loop_trace_find(t->before.word, t->before.count, word);
++        if (loop_trace_find(t->varying_word, t->varying_words, word) < 0 || k < 0 ||
++            value != (t->before.value[k] ^ TRACE_SPOIL)) {
++            return false;
++        }
++    }
++    return true;
++}
++
++static void loop_trace_closed(CPUState *cpu, LoopTrace *t)
++{
++    if (t->phase == TRACE_PROBE) {
++        if (!loop_trace_as_known(cpu, t, t->loop)) {
++            loop_trace_crossed(cpu, t);
++            return;
++        }
++        t->limit -= t->ahead + 1;
++        loop_trace_take(cpu, t, t->pc);
++        loop_trace_jump(cpu, t);
++        return;
++    }
++    if (t->phase == TRACE_SECOND) {
++        if (!loop_trace_compare(cpu, t)) {
++            loop_trace_refused(cpu, t);
++            return;
++        }
++        bool told = true; /* the time that the second pass read last is not the one of the first */
++        for (unsigned i = 0; i < t->before.count; i++) {
++            if (loop_trace_find(t->latch, ARRAY_SIZE(t->latch), t->before.word[i]) >= 0) {
++                told = false;
++                if (qatomic_read(t->before.word[i]) != t->before.value[i]) {
++                    told = true;
++                    break;
++                }
++            }
++        }
++        if (!told) {
++            /* All within a tick of the timer. The next pass, then. */
++            t->blocks += t->at;
++            loop_trace_take(cpu, t, t->pc);
++            t->phase = TRACE_SEARCH;
++            t->at_head = true;
++            t->next_check = t->blocks + TRACE_AWAIT;
++            return;
++        }
++        icount_cpu_mark(cpu, &t->second_mark);
++        memcpy(t->second_state, cpu_state(cpu), sizeof(t->second_state));
++        t->second.count = t->before.count;
++        for (unsigned i = 0; i < t->before.count; i++) {
++            t->second.word[i] = t->before.word[i];
++            t->second.value[i] = qatomic_read(t->before.word[i]);
++        }
++        icount_cpu_speculate(cpu, true);
++        loop_trace_undo(cpu, t);
++        loop_trace_take(cpu, t, t->pc);
++        for (unsigned i = 0; i < t->varying_words; i++) {
++            if (loop_trace_find(t->hidden, ARRAY_SIZE(t->hidden), t->varying_word[i]) >= 0) {
++                continue;
++            }
++            loop_trace_keep(t, t->varying_word[i]);
++            qatomic_set(t->varying_word[i], qatomic_read(t->varying_word[i]) ^ TRACE_SPOIL);
++        }
++        for (unsigned i = 0; i < t->varying_regs; i++) {
++            cpu_state(cpu)[t->varying_reg[i]] ^= TRACE_SPOIL;
++        }
++        loop_trace_run(t, TRACE_THIRD);
++        return;
++    }
++
++    const bool same = loop_trace_same_end(cpu, t);
++
++    loop_trace_back_to_second(cpu, t);
++    if (!same) {
++        loop_trace_refused(cpu, t);
++        return;
++    }
++    loop_trace_learn(t);
++    loop_trace_start_jumps(cpu, t);
++}
++
++/* This pass does not end, or wants what cannot be undone. The registers are of before it, after this. */
++static void loop_trace_diverged(CPUState *cpu, LoopTrace *t)
++{
++    if (t->phase == TRACE_THIRD) {
++        loop_trace_back_to_second(cpu, t);
++        loop_trace_refused(cpu, t);
++    } else if (t->phase == TRACE_PROBE) {
++        loop_trace_crossed(cpu, t);
++    } else {
++        loop_trace_failed(cpu, t);
++    }
++}
++
++static bool speculating(LoopTrace *t)
++{
++    return t->phase == TRACE_THIRD || t->phase == TRACE_PROBE;
++}
++
++void loop_trace_settle(CPUState *cpu)
++{
++    LoopTrace *t = cpu->loop_trace;
++
++    if (!t || !speculating(t)) {
++        return;
++    }
++    if (t->phase == TRACE_THIRD) {
++        loop_trace_back_to_second(cpu, t);
++    } else {
++        loop_trace_undo(cpu, t);
++        icount_cpu_speculate(cpu, false);
++    }
++    loop_trace_found(cpu, t);
++    t->wait = 1; /* the next slice starts right here: without this it might do the same, for ever */
++}
++
++int loop_trace_end(CPUState *cpu, int ret)
++{
++    LoopTrace *t = cpu->loop_trace;
++
++    if (!t) {
++        return ret;
++    }
++    if (speculating(t)) {
++        loop_trace_settle(cpu); /* whatever it was, it did not happen */
++        return EXCP_INTERRUPT;
++    }
++    loop_trace_failed(cpu, t);
++    return ret;
++}
++
++void loop_trace_restart(CPUState *cpu)
++{
++    LoopTrace *t = cpu->loop_trace;
++
++    if (speculating(t)) {
++        loop_trace_diverged(cpu, t);
++        cpu_loop_exit_noexc(cpu);
++    }
++    if (++t->breaks > TRACE_BREAKS) {
++        loop_trace_failed(cpu, t);
++        return;
++    }
++    t->phase = TRACE_SEARCH;
++    t->have = t->at_head = false;
++    t->next_check = t->blocks + (t->known ? TRACE_AWAIT : 1);
++}
++
++void loop_trace_access(CPUState *cpu, MemoryRegion *mr, hwaddr offset, bool write)
++{
++    LoopTrace *t = cpu->loop_trace;
++    uint64_t *changed[2] = { NULL, NULL };
++
++    if (!mr->undoable_access || !mr->undoable_access(mr->opaque, offset, write, changed)) {
++        loop_trace_restart(cpu);
++        return;
++    }
++    t->touched = true;
++    for (unsigned i = 0; i < 4; i++) {
++        uint32_t *word = (uint32_t *)changed[i / 2] + i % 2;
++
++        if (!changed[i / 2]) {
++            break;
++        }
++        if (i < 2 && loop_trace_find(t->latch, ARRAY_SIZE(t->latch), word) < 0) {
++            t->latch[t->next_latch++ % ARRAY_SIZE(t->latch)] = word;
++        } else if (i >= 2 && loop_trace_find(t->hidden, ARRAY_SIZE(t->hidden), word) < 0) {
++            t->hidden[t->next_hidden++ % ARRAY_SIZE(t->hidden)] = word;
++        }
++        if (t->have && !loop_trace_keep(t, word)) {
++            loop_trace_restart(cpu);
++            return;
++        }
++    }
++}
++
++void loop_trace_clock_read(CPUState *cpu)
++{
++    cpu->loop_trace->touched = true;
++}
++
++static bool loop_trace_unchanged(CPUState *cpu, LoopTrace *t)
++{
++    if (!same_state(cpu, t->state)) {
++        return false;
++    }
++    for (unsigned i = 0; i < t->before.count; i++) {
++        if (qatomic_read(t->before.word[i]) != t->before.value[i]) {
++            return false;
++        }
++    }
++    return true;
++}
++
++/* The block of the state taken came back. True: something was done about it. */
++static bool loop_trace_came_back(CPUState *cpu, LoopTrace *t)
++{
++    const bool unchanged = loop_trace_unchanged(cpu, t);
++    const int64_t left = icount_cpu_left(cpu);
++
++    if (!unchanged && (!t->touched || !same_frame(cpu, frame_of(t->state)))) {
++        return false;
++    }
++    t->pass = t->mark.left - left;
++    /* An exit already asked for (an interrupt, a sync) is served right here, not after the skip. */
++    if (t->pass <= 0 || qatomic_read(&cpu_neg(cpu)->icount_decr.u16.high) != 0) {
++        loop_trace_failed(cpu, t);
++        return true;
++    }
++    if (!t->touched) {
++        t->loop = NULL;
++        loop_trace_found(cpu, t);
++        if (left >= t->pass) {
++            icount_cpu_skip(cpu, left / t->pass * t->pass);
++        }
++        return true;
++    }
++    t->loop = loop_trace_lookup(t);
++    t->varying_regs = t->varying_words = 0;
++    if (unchanged && !t->loop) {
++        loop_trace_learn(t);
++    }
++    if (loop_trace_as_known(cpu, t, t->loop)) {
++        t->loop->pass = t->pass;
++        loop_trace_start_jumps(cpu, t);
++        return true;
++    }
++    if (!loop_trace_compare(cpu, t)) {
++        return false;
++    }
++    if (left < t->pass * 4) {
++        loop_trace_failed(cpu, t);
++        return true;
++    }
++    loop_trace_take(cpu, t, t->pc);
++    loop_trace_run(t, TRACE_SECOND);
++    return true;
++}
++
++bool loop_trace_step(CPUState *cpu, vaddr pc)
++{
++    LoopTrace *t = cpu->loop_trace;
++
++    if (t->phase != TRACE_SEARCH) {
++        if (t->at && pc == t->pc && same_frame(cpu, frame_of(t->state))) {
++            loop_trace_closed(cpu, t);
++            return true;
++        }
++        if (++t->at > t->most) {
++            loop_trace_diverged(cpu, t);
++            return true;
++        }
++        t->stepped = true;
++        return false;
++    }
++    if (t->at_head) {
++        t->at_head = false;
++    } else if (t->have && pc == t->pc && loop_trace_came_back(cpu, t)) {
++        return true;
++    }
++    if (t->blocks >= TRACE_BLOCKS) {
++        loop_trace_failed(cpu, t);
++        return true;
++    }
++    if (t->known && pc == t->known_pc && !t->have) {
++        if (t->loop && t->loop->pc == pc && same_frame(cpu, t->loop->frame) &&
++            icount_cpu_left(cpu) > t->loop->pass * 4) {
++            t->pc = pc;
++            t->pass = t->loop->pass;
++            loop_trace_start_jumps(cpu, t);
++            return true;
++        }
++        loop_trace_take(cpu, t, pc);
++        t->next_check = t->blocks + TRACE_AWAIT;
++    } else if (t->blocks + 1 >= t->next_check && !loop_trace_is_refused(t, pc)) {
++        loop_trace_take(cpu, t, pc);
++        t->next_check = t->known ? t->blocks + TRACE_AWAIT : (t->blocks + 1) * 2;
++    }
++    t->blocks++;
++    t->stepped = true;
++    return false;
++}
++
++/* At the start of each block of CF_TRACE: the ones with nothing to decide go on without leaving for cpu_exec(). */
++void HELPER(trace_block)(CPUArchState *env, uint64_t pc)
++{
++    CPUState *cpu = env_cpu(env);
++    LoopTrace *t = cpu->loop_trace;
++
++    if (likely(t)) {
++        if (t->stepped) {
++            t->stepped = false;
++            return;
++        }
++        if (t->phase != TRACE_SEARCH) {
++            if (pc != t->pc && t->at < t->most) {
++                t->at++;
++                return;
++            }
++        } else if (!(t->have ? pc == t->pc : t->known && pc == t->known_pc) && t->blocks + 1 < t->next_check &&
++                   t->blocks < TRACE_BLOCKS) {
++            t->blocks++;
++            return;
++        }
++    }
++    cpu_loop_exit_restore(cpu, GETPC());
++}
++
++/* Before each store of a block of CF_TRACE: what the memory has. */
++void HELPER(trace_store)(CPUArchState *env, uint64_t addr, uint32_t oi)
++{
++    CPUState *cpu = env_cpu(env);
++    LoopTrace *t = cpu->loop_trace;
++    const unsigned size = memop_size(get_memop(oi));
++    void *host;
++
++    if (!t || !t->have) {
++        return;
++    }
++    if (-((vaddr)addr | TARGET_PAGE_MASK) < size) {
++        loop_trace_restart(cpu);
++        return;
++    }
++    const int flags = probe_access_flags(env, addr, size, MMU_DATA_STORE, get_mmuidx(oi), true, &host, GETPC());
++    if (flags & TLB_MMIO) {
++        return; /* the device decides, loop_trace_access() */
++    }
++    if ((flags & ~TLB_WATCHPOINT) || !host) {
++        loop_trace_restart(cpu); /* a fault */
++        return;
++    }
++    for (uintptr_t at = (uintptr_t)host & ~(uintptr_t)3; at < (uintptr_t)host + size; at += 4) {
++        if (!loop_trace_keep(t, (uint32_t *)at)) {
++            loop_trace_restart(cpu);
++            return;
++        }
++    }
++}
+diff --git a/accel/tcg/loop-trace.h b/accel/tcg/loop-trace.h
+new file mode 100644
+index 0000000..e5ebb84
+--- /dev/null
++++ b/accel/tcg/loop-trace.h
+@@ -0,0 +1,28 @@
++/*
++ * LasecSimul: a guest that goes round and round without getting anywhere.
++ *
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ */
++
++#ifndef ACCEL_TCG_LOOP_TRACE_H
++#define ACCEL_TCG_LOOP_TRACE_H
++
++#include "exec/exec-all.h"
++#include "exec/memory.h"
++#include "hw/core/cpu.h"
++
++#ifndef CONFIG_USER_ONLY
++/* LASECSIMUL_LOOP_SKIP=0: every pass of every loop is executed, also the ones that poll a device (cputlb.c). */
++bool loop_skip_enabled(void);
++/* Around one slice of a vCPU (cpu_exec()); the second returns what cpu_exec() has to. */
++void loop_trace_begin(CPUState *cpu);
++int loop_trace_end(CPUState *cpu, int ret);
++/* Before a TB that cpu_exec() starts while cpu->loop_trace. True: the registers are others now, look again. */
++bool loop_trace_step(CPUState *cpu, vaddr pc);
++/* Between two TBs, something from outside is about to be served: the state has to be the real one. */
++void loop_trace_settle(CPUState *cpu);
++/* Before an access to a device. May leave through cpu_loop_exit(). */
++void loop_trace_access(CPUState *cpu, MemoryRegion *mr, hwaddr offset, bool write);
++#endif
++
++#endif
+diff --git a/accel/tcg/meson.build b/accel/tcg/meson.build
+index 166bef1..c32606e 100644
+--- a/accel/tcg/meson.build
++++ b/accel/tcg/meson.build
+@@ -18,6 +18,7 @@ specific_ss.add_all(when: 'CONFIG_TCG', if_true: tcg_ss)
+ 
+ specific_ss.add(when: ['CONFIG_SYSTEM_ONLY', 'CONFIG_TCG'], if_true: files(
+   'cputlb.c',
++  'loop-trace.c',
+   'monitor.c',
+ ))
+ 
+diff --git a/accel/tcg/tb-hash.h b/accel/tcg/tb-hash.h
+index f20974d..649446d 100644
+--- a/accel/tcg/tb-hash.h
++++ b/accel/tcg/tb-hash.h
+@@ -26,10 +26,13 @@
+ #include "tb-jmp-cache.h"
+ 
+ /* The same code runs with different flags all the time (Xtensa: the free register windows). */
+-static inline unsigned int tb_jmp_cache_hash_func(vaddr pc, uint32_t flags, uint64_t cs_base)
++static inline unsigned int tb_jmp_cache_hash_func(vaddr pc, uint32_t flags, uint64_t cs_base, uint32_t cflags)
+ {
+     uint64_t state = ((uint64_t)flags << 32 | (uint32_t)pc) ^ cs_base * UINT64_C(0x9E3779B185EBCA87);
+ 
++    /* A loop that is looked at (loop-trace.c) does not throw out the translation it normally runs. */
++    state ^= (uint64_t)(cflags & CF_TRACE) << 40;
++
+ #if TARGET_LONG_BITS != 32
+     state ^= pc >> 32;
+ #endif
+diff --git a/accel/tcg/tb-maint.c b/accel/tcg/tb-maint.c
+index 55081fb..014dbed 100644
+--- a/accel/tcg/tb-maint.c
++++ b/accel/tcg/tb-maint.c
+@@ -884,7 +884,7 @@ static void tb_jmp_cache_inval_tb(TranslationBlock *tb)
+             tcg_flush_jmp_cache(cpu);
+         }
+     } else {
+-        uint32_t h = tb_jmp_cache_hash_func(tb->pc, tb->flags, tb->cs_base);
++        uint32_t h = tb_jmp_cache_hash_func(tb->pc, tb->flags, tb->cs_base, tb_cflags(tb));
+ 
+         CPU_FOREACH(cpu) {
+             CPUJumpCache *jc = cpu->tb_jmp_cache;
+diff --git a/accel/tcg/tcg-runtime.h b/accel/tcg/tcg-runtime.h
+index 186899a..239bd12 100644
+--- a/accel/tcg/tcg-runtime.h
++++ b/accel/tcg/tcg-runtime.h
+@@ -25,6 +25,10 @@ DEF_HELPER_FLAGS_1(ctpop_i32, TCG_CALL_NO_RWG_SE, i32, i32)
+ DEF_HELPER_FLAGS_1(ctpop_i64, TCG_CALL_NO_RWG_SE, i64, i64)
+ 
+ DEF_HELPER_FLAGS_1(lookup_tb_ptr, TCG_CALL_NO_WG_SE, cptr, env)
++#ifndef CONFIG_USER_ONLY
++DEF_HELPER_2(trace_block, void, env, i64)
++DEF_HELPER_3(trace_store, void, env, i64, i32)
++#endif
+ 
+ DEF_HELPER_FLAGS_1(exit_atomic, TCG_CALL_NO_WG, noreturn, env)
+ 
+diff --git a/accel/tcg/translator.c b/accel/tcg/translator.c
+index 1dd109d..0e372ac 100644
+--- a/accel/tcg/translator.c
++++ b/accel/tcg/translator.c
+@@ -19,6 +19,7 @@
+ #endif
+ #include "exec/plugin-gen.h"
+ #include "tcg/tcg-op-common.h"
++#include "exec/helper-gen-common.h"
+ #include "internal.h"
+ 
+ static void set_can_do_io(DisasContextBase *db, bool val)
+@@ -193,6 +194,12 @@ void translator_loop(CPUState *cpu, TranslationBlock *tb, int *max_insns,
+     ops->tb_start(db, cpu);
+     tcg_debug_assert(db->is_jmp == DISAS_NEXT);  /* no early exit */
+ 
++#ifndef CONFIG_USER_ONLY
++    if (cflags & CF_TRACE) {
++        gen_helper_trace_block(cpu_env, tcg_constant_i64(db->pc_first));
++    }
++#endif
++
+     if (cflags & CF_MEMI_ONLY) {
+         /* We should only see CF_MEMI_ONLY for io_recompile. */
+         assert(cflags & CF_LAST_IO);
+diff --git a/hw/gpio/esp32_gpio.c b/hw/gpio/esp32_gpio.c
+index 1448896..83156bc 100644
+--- a/hw/gpio/esp32_gpio.c
++++ b/hw/gpio/esp32_gpio.c
+@@ -218,6 +218,13 @@ static uint64_t esp32_gpio_read( void *opaque, hwaddr addr, unsigned int size )
+     return r;
+ }
+ 
++/* digitalRead() in a loop: the registers stay as they are up to the next sync with the Core. */
++static bool esp32_gpio_undoable_access( void *opaque, hwaddr addr, bool write, uint64_t *changed[2] )
++{
++    if( write ) return false;
++    return ( addr != 0x3C && addr != 0x40 ) || vnext_b_lockstep_input_exact();
++}
++
+ /* GPIO_STATUSx_REG / _W1TS / _W1TC writes. A level-triggered pin whose level is still active
+  * re-asserts right away in esp32_gpio_update_irq(), exactly like the real STATUS bit. */
+ static void writeStatus( Esp32GpioState *gpioS, int n, uint32_t value, int op )
+@@ -353,6 +360,7 @@ static void esp32_gpio_init( Object *obj )
+     object_property_set_int( obj, "strap_mode", ESP32_STRAP_MODE_FLASH_BOOT, &error_fatal );
+ 
+     memory_region_init_io( &gpioS->iomem, obj, &uart_ops, gpioS, TYPE_ESP32_GPIO, 0x1000 );
++    gpioS->iomem.undoable_access = esp32_gpio_undoable_access;
+     /* E118-AUDIT-2 (EVIDENCE.md, 2026-09-05): see the matching comment in hw/i2c/esp32_i2c.c --
+      * writeReg() can call vnext_b_gpio_write(), which on VNEXT_WOULD_BLOCK uses
+      * cpu_loop_exit_restore() to abandon/replay this device's own dispatch. That siglongjmp skips
+diff --git a/hw/timer/esp32_timg.c b/hw/timer/esp32_timg.c
+index 0248692..8b85a07 100644
+--- a/hw/timer/esp32_timg.c
++++ b/hw/timer/esp32_timg.c
+@@ -167,6 +167,24 @@ static uint64_t esp32_timg_read(void *opaque, hwaddr addr, unsigned int size)
+     return r;
+ }
+ 
++/* The latch of millis(), micros() and esp_timer_get_time(), and what esp32_timg_read() reads. */
++static bool esp32_timg_undoable_access(void *opaque, hwaddr addr, bool write, uint64_t *changed[2])
++{
++    Esp32TimgState *s = ESP32_TIMG(opaque);
++    Esp32TimgTimerState *ts = addr == A_TIMG_T0UPDATE ? &s->t0 : addr == A_TIMG_T1UPDATE ? &s->t1 :
++                              addr == A_TIMG_LACTUPDATE ? &s->lact : NULL;
++
++    if (!write) {
++        return true;
++    }
++    if (!ts) {
++        return false;
++    }
++    changed[0] = &ts->last_val;
++    changed[1] = &ts->ns_latest;
++    return true;
++}
++
+ static void esp32_timg_write(void *opaque, hwaddr addr,
+                        uint64_t value, unsigned int size)
+ {
+@@ -874,6 +892,7 @@ static void esp32_timg_init(Object *obj)
+      * para acessos serializados pelo BQL) não se aplica. */
+     s->iomem.lockless_io = true;
+     s->iomem.disable_reentrancy_guard = true;
++    s->iomem.undoable_access = esp32_timg_undoable_access;
+     sysbus_init_mmio(sbd, &s->iomem);
+     qdev_init_gpio_out_named(DEVICE(sbd), s->irqs, SYSBUS_DEVICE_GPIO_IRQ, 2*TIMG_INT_MAX);
+ 
+diff --git a/include/exec/exec-all.h b/include/exec/exec-all.h
+index 69145e2..9bb316f 100644
+--- a/include/exec/exec-all.h
++++ b/include/exec/exec-all.h
+@@ -717,4 +717,18 @@ hwaddr memory_region_section_get_iotlb(CPUState *cpu,
+                                        MemoryRegionSection *section);
+ #endif
+ 
++#ifndef CONFIG_USER_ONLY
++/* LasecSimul, accel/tcg/loop-trace.c: what the vCPU does now does not only depend on its registers and memory,
++ * but on a device, the clock, an interrupt -- or is seen by them. */
++void loop_trace_restart(CPUState *cpu);
++static inline void loop_trace_break(CPUState *cpu)
++{
++    if (unlikely(cpu->loop_trace)) {
++        loop_trace_restart(cpu);
++    }
++}
++/* It reads the time of the vCPU, and nothing else comes of it. */
++void loop_trace_clock_read(CPUState *cpu);
++#endif
++
+ #endif
+diff --git a/include/exec/memory.h b/include/exec/memory.h
+index 95fd362..5d4a542 100644
+--- a/include/exec/memory.h
++++ b/include/exec/memory.h
+@@ -812,6 +812,14 @@ struct MemoryRegion {
+      * little endian, and refuse no address. accel/tcg/cputlb.c then calls them without the generic steps.
+      */
+     bool plain_io32;
++
++    /*
++     * LasecSimul (accel/tcg/loop-trace.c): whether a vCPU may make this access now and then go back in time.
++     * True for a load that changes nothing and returns what cannot change before the next timer, and for a
++     * store that only writes what the clock says: to the register in @changed[0] and, if not NULL, to
++     * @changed[1], which the guest does not see.
++     */
++    bool (*undoable_access)(void *opaque, hwaddr offset, bool write, uint64_t *changed[2]);
+ };
+ 
+ /*
+diff --git a/include/exec/translation-block.h b/include/exec/translation-block.h
+index 5119924..54f1ef8 100644
+--- a/include/exec/translation-block.h
++++ b/include/exec/translation-block.h
+@@ -78,6 +78,7 @@ struct TranslationBlock {
+ #define CF_PARALLEL      0x00080000 /* Generate code for a parallel context */
+ #define CF_NOIRQ         0x00100000 /* Generate an uninterruptible TB */
+ #define CF_PCREL         0x00200000 /* Opcodes in TB are PC-relative */
++#define CF_TRACE         0x00400000 /* LasecSimul: helper_trace_block(), helper_trace_store(), loop-trace.c */
+ #define CF_CLUSTER_MASK  0xff000000 /* Top 8 bits are cluster ID */
+ #define CF_CLUSTER_SHIFT 24
+ 
+diff --git a/include/hw/core/cpu.h b/include/hw/core/cpu.h
+index eb33771..d334975 100644
+--- a/include/hw/core/cpu.h
++++ b/include/hw/core/cpu.h
+@@ -374,6 +374,7 @@ struct CPUState {
+     IcountDecr *icount_decr_ptr;
+ 
+     CPUJumpCache *tb_jmp_cache;
++    struct LoopTrace *loop_trace; /* LasecSimul: while it looks for an idle loop (accel/tcg/loop-trace.c) */
+ 
+     struct GDBRegisterState *gdb_regs;
+     int gdb_num_regs;
+diff --git a/include/sysemu/cpu-timers.h b/include/sysemu/cpu-timers.h
+index 0c226cb..94ef7c0 100644
+--- a/include/sysemu/cpu-timers.h
++++ b/include/sysemu/cpu-timers.h
+@@ -69,6 +69,15 @@ int64_t icount_cpu_budget(CPUState *cpu, int64_t deadline_ns);
+ /* Virtual time of up to `insns` instructions passes on this vCPU without executing them, within its
+  * slice. Only from a guest access of the running vCPU. */
+ void icount_cpu_skip(CPUState *cpu, int64_t insns);
++/* A place in the slice to come back to (accel/tcg/loop-trace.c). Between going on from there and deciding
++ * that it was for real, the vCPU speculates: no one else sees its clock move. */
++typedef struct IcountMark {
++    double clock;
++    int64_t left;
++} IcountMark;
++void icount_cpu_mark(CPUState *cpu, IcountMark *mark);
++void icount_cpu_return(CPUState *cpu, const IcountMark *mark);
++void icount_cpu_speculate(CPUState *cpu, bool on);
+ /* Only where virtual time never follows the host's: the lockstep with the Core (softmmu/vnext_b.c). */
+ bool icount_cpu_skip_allowed(void);
+ /* LasecSimul: `cpu` got no budget because it is ahead of a slower vCPU -- idle until it catches up. */
+diff --git a/softmmu/icount.c b/softmmu/icount.c
+index 5f42086..264eee3 100644
+--- a/softmmu/icount.c
++++ b/softmmu/icount.c
+@@ -159,12 +159,18 @@ static bool icount_cpu_on_timeline(CPUState *cpu)
+     return !cpu->halted || cpu_has_work(cpu);
+ }
+ 
++/* icount_cpu_speculate(): the clock of the running vCPU may still go back. */
++static bool icount_speculating;
++
+ /* Lowest clock among vCPUs on the timeline; the global clock never goes back. */
+ static void icount_update_global_locked(void)
+ {
+     CPUState *cpu;
+     double lowest = -1.0;
+ 
++    if (icount_speculating) {
++        return;
++    }
+     CPU_FOREACH(cpu) {
+         if (!icount_cpu_on_timeline(cpu)) {
+             continue;
+@@ -251,6 +257,32 @@ void icount_cpu_skip(CPUState *cpu, int64_t insns)
+     seqlock_write_unlock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
+ }
+ 
++void icount_cpu_mark(CPUState *cpu, IcountMark *mark)
++{
++    icount_update(cpu);
++    mark->clock = *icount_cpu_clock(cpu);
++    mark->left = cpu->icount_budget;
++}
++
++void icount_cpu_return(CPUState *cpu, const IcountMark *mark)
++{
++    seqlock_write_lock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
++    *icount_cpu_clock(cpu) = mark->clock;
++    cpu->icount_budget = mark->left;
++    cpu_neg(cpu)->icount_decr.u16.low = MIN(0xffff, mark->left);
++    cpu->icount_extra = mark->left - MIN(0xffff, mark->left);
++    seqlock_write_unlock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
++}
++
++void icount_cpu_speculate(CPUState *cpu, bool on)
++{
++    if (icount_speculating != on) {
++        icount_update(cpu); /* what ran so far is for real */
++        icount_speculating = on;
++        icount_update(cpu);
++    }
++}
++
+ int64_t icount_cpu_budget(CPUState *cpu, int64_t deadline_ns)
+ {
+     CPUState *other;
+diff --git a/softmmu/vnext_b.c b/softmmu/vnext_b.c
+index f162cd4..c07673d 100644
+--- a/softmmu/vnext_b.c
++++ b/softmmu/vnext_b.c
+@@ -1602,6 +1602,11 @@ void vnext_b_lockstep_sync_poll(void) {
+  * written nothing since the last sync and is still before the Core's next event of any kind (the
+  * input horizon -- even an output-only edge moves its own pad); otherwise sync first and replay the
+  * load once the Core caught up -- it then reads the pads of this very instant. */
++bool vnext_b_lockstep_input_exact(void) {
++    return !vnext_lockstep || (!qatomic_read(&vnext_lockstep_holding) && !qatomic_read(&vnext_lockstep_dirty) &&
++                               qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) < vnext_lockstep_input_horizon_ns);
++}
++
+ void vnext_b_lockstep_input_barrier(void) {
+     CPUState *cpu = vnext_exec_cpu();
+     if (!vnext_lockstep || !cpu) return;
+@@ -1976,5 +1981,6 @@ void vnext_b_lockstep_sync_barrier(void) {}
+ void vnext_b_lockstep_hold_now(void) {}
+ bool vnext_b_lockstep_hold(void) { return false; }
+ void vnext_b_lockstep_input_barrier(void) {}
++bool vnext_b_lockstep_input_exact(void) { return true; }
+ void vnext_b_lockstep_account_exec(int64_t host_ns) { (void)host_ns; }
+ #endif
+diff --git a/softmmu/vnext_b.h b/softmmu/vnext_b.h
+index 67f92ce..aacafd3 100644
+--- a/softmmu/vnext_b.h
++++ b/softmmu/vnext_b.h
+@@ -55,6 +55,8 @@ void vnext_b_lockstep_sync_poll(void);
+ /* Called by the GPIO model right before it reads GPIO_IN/GPIO_IN1 for a guest load. May not
+  * return: syncs with the Core and replays the load (cpu_loop_exit_restore). */
+ void vnext_b_lockstep_input_barrier(void);
++/* vnext_b_lockstep_input_barrier() would return at once. */
++bool vnext_b_lockstep_input_exact(void);
+ /* Real-time lockstep: host time a vCPU just spent executing guest code (the RR TCG loop, around
+  * each tcg_cpus_exec()). Only that time shrinks when instructions cost more virtual time. */
+ void vnext_b_lockstep_account_exec(int64_t host_ns);
+diff --git a/target/xtensa/dbg_helper.c b/target/xtensa/dbg_helper.c
+index ce2a820..6203e2b 100644
+--- a/target/xtensa/dbg_helper.c
++++ b/target/xtensa/dbg_helper.c
+@@ -49,6 +49,7 @@ static void tb_invalidate_virtual_addr(CPUXtensaState *env, uint32_t vaddr)
+ 
+ void HELPER(wsr_ibreakenable)(CPUXtensaState *env, uint32_t v)
+ {
++    loop_trace_break(env_cpu(env));
+     uint32_t change = v ^ env->sregs[IBREAKENABLE];
+     unsigned i;
+ 
+@@ -62,6 +63,7 @@ void HELPER(wsr_ibreakenable)(CPUXtensaState *env, uint32_t v)
+ 
+ void HELPER(wsr_ibreaka)(CPUXtensaState *env, uint32_t i, uint32_t v)
+ {
++    loop_trace_break(env_cpu(env));
+     if (env->sregs[IBREAKENABLE] & (1 << i) && env->sregs[IBREAKA + i] != v) {
+         tb_invalidate_virtual_addr(env, env->sregs[IBREAKA + i]);
+         tb_invalidate_virtual_addr(env, v);
+@@ -103,6 +105,7 @@ static void set_dbreak(CPUXtensaState *env, unsigned i, uint32_t dbreaka,
+ 
+ void HELPER(wsr_dbreaka)(CPUXtensaState *env, uint32_t i, uint32_t v)
+ {
++    loop_trace_break(env_cpu(env));
+     uint32_t dbreakc = env->sregs[DBREAKC + i];
+ 
+     if ((dbreakc & DBREAKC_SB_LB) &&
+@@ -114,6 +117,7 @@ void HELPER(wsr_dbreaka)(CPUXtensaState *env, uint32_t i, uint32_t v)
+ 
+ void HELPER(wsr_dbreakc)(CPUXtensaState *env, uint32_t i, uint32_t v)
+ {
++    loop_trace_break(env_cpu(env));
+     if ((env->sregs[DBREAKC + i] ^ v) & (DBREAKC_SB_LB | DBREAKC_MASK)) {
+         if (v & DBREAKC_SB_LB) {
+             set_dbreak(env, i, env->sregs[DBREAKA + i], v);
+diff --git a/target/xtensa/exc_helper.c b/target/xtensa/exc_helper.c
+index 55a4610..18771f2 100644
+--- a/target/xtensa/exc_helper.c
++++ b/target/xtensa/exc_helper.c
+@@ -83,6 +83,7 @@ void debug_exception_env(CPUXtensaState *env, uint32_t cause)
+ 
+ void HELPER(debug_exception)(CPUXtensaState *env, uint32_t pc, uint32_t cause)
+ {
++    loop_trace_break(env_cpu(env));
+     unsigned level = env->config->debug_level;
+ 
+     env->pc = pc;
+@@ -98,6 +99,7 @@ void HELPER(debug_exception)(CPUXtensaState *env, uint32_t pc, uint32_t cause)
+ 
+ void HELPER(waiti)(CPUXtensaState *env, uint32_t pc, uint32_t intlevel)
+ {
++    loop_trace_break(env_cpu(env));
+     CPUState *cpu = env_cpu(env);
+ 
+     env->pc = pc;
+@@ -136,6 +138,7 @@ void HELPER(check_interrupts)(CPUXtensaState *env)
+ 
+ void HELPER(intset)(CPUXtensaState *env, uint32_t v)
+ {
++    loop_trace_break(env_cpu(env));
+     qatomic_or(&env->sregs[INTSET],
+               v & env->config->inttype_mask[INTTYPE_SOFTWARE]);
+ }
+diff --git a/target/xtensa/mmu_helper.c b/target/xtensa/mmu_helper.c
+index fa66e8e..d75137d 100644
+--- a/target/xtensa/mmu_helper.c
++++ b/target/xtensa/mmu_helper.c
+@@ -63,6 +63,7 @@
+ 
+ void HELPER(itlb_hit_test)(CPUXtensaState *env, uint32_t vaddr)
+ {
++    loop_trace_break(env_cpu(env));
+     /*
+      * Probe the memory; we don't care about the result but
+      * only the side-effects (ie any MMU or other exception)
+@@ -73,6 +74,7 @@ void HELPER(itlb_hit_test)(CPUXtensaState *env, uint32_t vaddr)
+ 
+ void HELPER(wsr_rasid)(CPUXtensaState *env, uint32_t v)
+ {
++    loop_trace_break(env_cpu(env));
+     v = (v & 0xffffff00) | 0x1;
+     if (v != env->sregs[RASID]) {
+         env->sregs[RASID] = v;
+@@ -498,6 +500,7 @@ uint32_t HELPER(rtlb1)(CPUXtensaState *env, uint32_t v, uint32_t dtlb)
+ 
+ void HELPER(itlb)(CPUXtensaState *env, uint32_t v, uint32_t dtlb)
+ {
++    loop_trace_break(env_cpu(env));
+     if (xtensa_option_enabled(env->config, XTENSA_OPTION_MMU)) {
+         uint32_t wi;
+         xtensa_tlb_entry *entry = get_tlb_entry(env, v, dtlb, &wi);
+@@ -536,6 +539,7 @@ uint32_t HELPER(ptlb)(CPUXtensaState *env, uint32_t v, uint32_t dtlb)
+ 
+ void HELPER(wtlb)(CPUXtensaState *env, uint32_t p, uint32_t v, uint32_t dtlb)
+ {
++    loop_trace_break(env_cpu(env));
+     uint32_t vpn;
+     uint32_t wi;
+     uint32_t ei;
+@@ -923,6 +927,7 @@ static int xtensa_mpu_lookup(const xtensa_mpu_entry *entry, unsigned n,
+ 
+ void HELPER(wsr_mpuenb)(CPUXtensaState *env, uint32_t v)
+ {
++    loop_trace_break(env_cpu(env));
+     v &= (2u << (env->config->n_mpu_fg_segments - 1)) - 1;
+ 
+     if (v != env->sregs[MPUENB]) {
+@@ -933,6 +938,7 @@ void HELPER(wsr_mpuenb)(CPUXtensaState *env, uint32_t v)
+ 
+ void HELPER(wptlb)(CPUXtensaState *env, uint32_t p, uint32_t v)
+ {
++    loop_trace_break(env_cpu(env));
+     unsigned segment = p & XTENSA_MPU_SEGMENT_MASK;
+ 
+     if (segment < env->config->n_mpu_fg_segments) {
+diff --git a/target/xtensa/op_helper.c b/target/xtensa/op_helper.c
+index 8d803c2..704148a 100644
+--- a/target/xtensa/op_helper.c
++++ b/target/xtensa/op_helper.c
+@@ -74,6 +74,9 @@ static uint64_t xtensa_ns_to_ticks(CPUXtensaState *env, const Clock *clock, uint
+ 
+ void HELPER(update_ccount)(CPUXtensaState *env)
+ {
++    if (unlikely(env_cpu(env)->loop_trace)) {
++        loop_trace_clock_read(env_cpu(env));
++    }
+     XtensaCPU *cpu = XTENSA_CPU(env_cpu(env));
+     uint64_t now = icount_cpu_time_ns(CPU(cpu));
+ 
+@@ -84,6 +87,7 @@ void HELPER(update_ccount)(CPUXtensaState *env)
+ 
+ void HELPER(wsr_ccount)(CPUXtensaState *env, uint32_t v)
+ {
++    loop_trace_break(env_cpu(env));
+     int i;
+ 
+     HELPER(update_ccount)(env);
+@@ -95,6 +99,7 @@ void HELPER(wsr_ccount)(CPUXtensaState *env, uint32_t v)
+ 
+ void HELPER(update_ccompare)(CPUXtensaState *env, uint32_t i)
+ {
++    loop_trace_break(env_cpu(env));
+     XtensaCPU *cpu = XTENSA_CPU(env_cpu(env));
+     uint64_t dcc;
+ 
+@@ -210,6 +215,7 @@ void HELPER(check_exclusive)(CPUXtensaState *env, uint32_t pc, uint32_t vaddr,
+ 
+ void HELPER(wsr_memctl)(CPUXtensaState *env, uint32_t v)
+ {
++    loop_trace_break(env_cpu(env));
+     if (xtensa_option_enabled(env->config, XTENSA_OPTION_ICACHE)) {
+         if (extract32(v, MEMCTL_IUSEWAYS_SHIFT, MEMCTL_IUSEWAYS_LEN) >
+             env->config->icache_ways) {
+@@ -236,6 +242,7 @@ void HELPER(wsr_memctl)(CPUXtensaState *env, uint32_t v)
+ 
+ uint32_t HELPER(rer)(CPUXtensaState *env, uint32_t addr)
+ {
++    loop_trace_break(env_cpu(env));
+ #ifndef CONFIG_USER_ONLY
+     return address_space_ldl(env->address_space_er, addr,
+                              MEMTXATTRS_UNSPECIFIED, NULL);
+@@ -246,6 +253,7 @@ uint32_t HELPER(rer)(CPUXtensaState *env, uint32_t addr)
+ 
+ void HELPER(wer)(CPUXtensaState *env, uint32_t data, uint32_t addr)
+ {
++    loop_trace_break(env_cpu(env));
+ #ifndef CONFIG_USER_ONLY
+     address_space_stl(env->address_space_er, addr, data,
+                       MEMTXATTRS_UNSPECIFIED, NULL);
+diff --git a/tcg/tcg-op-ldst.c b/tcg/tcg-op-ldst.c
+index d54c305..c8e2fa6 100644
+--- a/tcg/tcg-op-ldst.c
++++ b/tcg/tcg-op-ldst.c
+@@ -222,6 +222,24 @@ void tcg_gen_qemu_ld_i32_chk(TCGv_i32 val, TCGTemp *addr, TCGArg idx,
+     tcg_gen_qemu_ld_i32_int(val, addr, idx, memop);
+ }
+ 
++/* LasecSimul: see accel/tcg/loop-trace.c. */
++static void gen_trace_store(TCGTemp *addr, MemOpIdx oi)
++{
++#ifndef CONFIG_USER_ONLY
++    if (tcg_ctx->gen_tb->cflags & CF_TRACE) {
++        TCGv_i64 addr64 = tcg_temp_ebb_new_i64();
++
++        if (tcg_ctx->addr_type == TCG_TYPE_I32) {
++            tcg_gen_extu_i32_i64(addr64, temp_tcgv_i32(addr));
++        } else {
++            tcg_gen_mov_i64(addr64, temp_tcgv_i64(addr));
++        }
++        gen_helper_trace_store(cpu_env, addr64, tcg_constant_i32(oi));
++        tcg_temp_free_i64(addr64);
++    }
++#endif
++}
++
+ static void tcg_gen_qemu_st_i32_int(TCGv_i32 val, TCGTemp *addr,
+                                     TCGArg idx, MemOp memop)
+ {
+@@ -232,6 +250,7 @@ static void tcg_gen_qemu_st_i32_int(TCGv_i32 val, TCGTemp *addr,
+     tcg_gen_req_mo(TCG_MO_LD_ST | TCG_MO_ST_ST);
+     memop = tcg_canonicalize_memop(memop, 0, 1);
+     orig_oi = oi = make_memop_idx(memop, idx);
++    gen_trace_store(addr, oi);
+ 
+     if ((memop & MO_BSWAP) && !tcg_target_has_memory_bswap(memop)) {
+         swap = tcg_temp_ebb_new_i32();
+@@ -362,6 +381,7 @@ static void tcg_gen_qemu_st_i64_int(TCGv_i64 val, TCGTemp *addr,
+     tcg_gen_req_mo(TCG_MO_LD_ST | TCG_MO_ST_ST);
+     memop = tcg_canonicalize_memop(memop, 1, 1);
+     orig_oi = oi = make_memop_idx(memop, idx);
++    gen_trace_store(addr, oi);
+ 
+     if ((memop & MO_BSWAP) && !tcg_target_has_memory_bswap(memop)) {
+         swap = tcg_temp_ebb_new_i64();
+@@ -614,6 +634,7 @@ static void tcg_gen_qemu_st_i128_int(TCGv_i128 val, TCGTemp *addr,
+ 
+     check_max_alignment(get_alignment_bits(memop));
+     tcg_gen_req_mo(TCG_MO_ST_LD | TCG_MO_ST_ST);
++    gen_trace_store(addr, orig_oi);
+ 
+     /* TODO: For now, force 32-bit hosts to use the helper. */
+ 

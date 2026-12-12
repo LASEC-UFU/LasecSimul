@@ -28,6 +28,15 @@
              if (!vnext_heartbeat_initialized) {
                  vnext_heartbeat_initialized = true;
                  vnext_heartbeat_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL,
+@@ -1374,7 +1375,7 @@
+     vnext_consume_c2a();
+     /* Before the sweep below: it resumes a vCPU whose I2C reply this release just consumed. */
+     vnext_lockstep_try_release();
+-    if (vnext_vm_started) {
++    if (vnext_vm_started && !vnext_start_paused) {
+         /* Do not re-signal the artifact doorbell merely because this callback ran.
+          * Only a real publish, response, heartbeat, or credit transition should wake Core;
+          * unconditional signaling here creates a self-sustaining wake/settle storm when there
 @@ -1500,7 +1501,6 @@
  
  int vnext_b_main(int argc, char **argv) {

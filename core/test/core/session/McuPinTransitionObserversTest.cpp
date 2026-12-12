@@ -64,7 +64,9 @@ public:
         modules.push_back(std::make_unique<FakeUsartModule>());
         return modules;
     }
-    void setPinTransitionsObserved(uint32_t pinIndex, bool observed) override { (*m_observed)[pinIndex] = observed; }
+    void setPinTransitionsObserved(uint32_t pinIndex, lasecsimul::PinObservation observation) override {
+        (*m_observed)[pinIndex] = observation != lasecsimul::PinObservation::None;
+    }
 
 private:
     std::shared_ptr<Observed> m_observed;

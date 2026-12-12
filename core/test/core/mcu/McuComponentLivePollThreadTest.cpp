@@ -509,9 +509,9 @@ void runUartFrameModeRegressionTest(simulation::Scheduler& scheduler, mcu::McuCo
     check(frames.i2cServed && frames.i2cLatencyMs < 20.0, "pedido I2C no meio do fluxo UART e' atendido sem esperar o fluxo");
 
     // O mesmo pino declarado observado volta ao caminho bit-a-bit (bordas reais no nó elétrico).
-    mcu.setPinTransitionsObserved(uart0TxPin, true);
+    mcu.setPinTransitionsObserved(uart0TxPin, lasecsimul::PinObservation::Edges);
     const UartStreamResult bits = runUartStreamWithI2c(scheduler, mcu, arena, uart0TxPin, 9102);
-    mcu.setPinTransitionsObserved(uart0TxPin, false);
+    mcu.setPinTransitionsObserved(uart0TxPin, lasecsimul::PinObservation::None);
     std::printf("  [info] bit-a-bit: %llu eventos do Scheduler\n", static_cast<unsigned long long>(bits.schedulerEvents));
     check(bits.bytesHex == expectedCounterHex(100), "caminho bit-a-bit continua entregando os mesmos bytes");
     check(bits.monitorHex == expectedCounterHex(100), "monitor concorrente tambem e' byte-exato no caminho bit-a-bit");

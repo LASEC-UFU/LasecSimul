@@ -3,24 +3,29 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <utility>
+#if defined(_MSC_VER) || defined(__x86_64__) || defined(__i386__)
+#include <immintrin.h>
+#endif
 
 namespace lasecsimul::simulation {
 
-void Scheduler::pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync) {
-    m_events.push({timeNs, componentIndex, m_nextSequence++, std::move(callback), sync});
-    m_pendingEventSnapshot.store(m_events.size(), std::memory_order_relaxed);
-    m_nextEventSnapshotNs.store(m_events.top().timeNs, std::memory_order_release);
-    if (sync == LockstepSync::Hard) {
-        m_hardEventTimes.insert(timeNs);
-        publishNextHardEventLocked();
-    }
+namespace {
+
+void hostCpuRelax() {
+#if defined(_MSC_VER) || defined(__x86_64__) || defined(__i386__)
+    _mm_pause();
+#else
+    std::this_thread::yield();
+#endif
 }
 
-void Scheduler::publishNextHardEventLocked() {
-    m_nextHardEventSnapshotNs.store(m_hardEventTimes.empty() ? std::numeric_limits<uint64_t>::max()
-                                                             : *m_hardEventTimes.begin(),
-                                    std::memory_order_release);
+} // namespace
+
+void Scheduler::pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync) {
+    m_events.push(timeNs, componentIndex, std::move(callback), sync == LockstepSync::Hard);
+    publishQueueLocked();
 }
 
 void Scheduler::scheduleAt(uint64_t timeNs, EventCallback callback, LockstepSync sync) {
@@ -78,12 +83,14 @@ size_t Scheduler::dirtyCount() const {
 }
 
 bool Scheduler::mergePendingDirtyLocked() {
+    if (!m_hasPendingDirty.load(std::memory_order_acquire)) return false;
     std::lock_guard<std::mutex> pendingLock(m_pendingDirtyMutex);
     bool inserted = false;
     for (uint32_t componentIndex : m_pendingDirty.dense()) {
         inserted = m_dirty.insert(componentIndex) || inserted;
     }
     m_pendingDirty.clear();
+    m_hasPendingDirty.store(false, std::memory_order_release);
     return inserted;
 }
 
@@ -100,7 +107,7 @@ bool Scheduler::settleUntilStableLocked(std::unique_lock<std::mutex>& lock) {
     const bool profile = m_profilingEnabled.load(std::memory_order_relaxed);
     const auto profileStart = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     // m_nowNs no INÍCIO deste settle -- ver .spec 32.5.19. settleUntilStableLocked() em si nunca
-    // avança m_nowNs (isso é papel de processNextEventUntilLocked()), então este valor já representa
+    // avança m_nowNs (isso é papel de processNextEventLocked()), então este valor já representa
     // o instante da timeline em que a chamada toda ocorreu, não só seu começo.
     const uint64_t profileStartNowNs = profile ? m_nowNs : 0;
     bool hadWork = false;
@@ -162,132 +169,167 @@ bool Scheduler::settleUntilStableLocked(std::unique_lock<std::mutex>& lock) {
     return hadWork;
 }
 
-bool Scheduler::processNextEventUntilLocked(std::unique_lock<std::mutex>& lock, uint64_t targetTimeNs) {
-    if (m_events.empty() || m_events.top().timeNs > targetTimeNs) return false;
-
-    ScheduledEvent event = m_events.top();
-    m_events.pop();
-    if (event.sync == LockstepSync::Hard) {
-        if (const auto hard = m_hardEventTimes.find(event.timeNs); hard != m_hardEventTimes.end())
-            m_hardEventTimes.erase(hard);
-        publishNextHardEventLocked();
-    }
-    m_pendingEventSnapshot.store(m_events.size(), std::memory_order_relaxed);
-    m_nextEventSnapshotNs.store(m_events.empty() ? std::numeric_limits<uint64_t>::max() : m_events.top().timeNs,
-                                std::memory_order_release);
+bool Scheduler::processNextEventLocked(std::unique_lock<std::mutex>& lock) {
+    EventQueue::Event event = m_events.popNext();
+    publishQueueLocked();
     if (m_profilingEnabled.load(std::memory_order_relaxed))
         m_eventsProcessed.fetch_add(1, std::memory_order_relaxed);
     // Um evento agendado por outra thread para um instante que a worker já passou é processado
     // AGORA: o relógio nunca volta (antes m_nowNs recuava para event.timeNs).
-    if (event.timeNs > m_nowNs) m_nowNs = event.timeNs;
-    m_nowSnapshotNs.store(m_nowNs, std::memory_order_release);
+    setNowLocked(std::max(event.timeNs, m_nowNs));
 
     if (event.componentIndex != kNoComponent) m_dirty.insert(event.componentIndex);
+    const EventCallback& callback = event.timer ? event.timer->m_callback : event.callback;
+    if (!callback) return true;
+    m_quietEvent = false;
+    const size_t dirtyBefore = m_dirty.size();
+    lock.unlock();
+    callback();
+    lock.lock();
+    mergePendingDirtyLocked();
+    return !m_quietEvent || m_dirty.size() != dirtyBefore;
+}
 
-    if (event.callback) {
-        EventCallback callback = std::move(event.callback);
-        lock.unlock();
-        callback();
-        lock.lock();
+bool Scheduler::artifactAnsweredSoon(uint64_t observedWork, uint64_t observedAdvance) {
+    if (!m_artifact.news || !m_artifact.watch) return false;
+    // LASECSIMUL_LOCKSTEP_SPIN_US=0 desliga (o QEMU lê a mesma variável).
+    static const std::chrono::microseconds kSpin = [] {
+        const char* text = std::getenv("LASECSIMUL_LOCKSTEP_SPIN_US");
+        if (text && *text) return std::chrono::microseconds(std::max(0, std::atoi(text)));
+        return std::chrono::microseconds(std::thread::hardware_concurrency() > 2 ? 50 : 0);
+    }();
+    const auto arrived = [&] {
+        return m_artifact.news() || m_workGeneration.load(std::memory_order_acquire) != observedWork ||
+               m_advanceLimitGeneration.load(std::memory_order_acquire) != observedAdvance ||
+               !m_running.load(std::memory_order_acquire) || m_paused.load(std::memory_order_acquire);
+    };
+    if (arrived()) return true;
+    if (kSpin.count() > 0 && (m_spinTrust > 0 || ++m_spinSkipped % 32 == 0)) {
+        const auto deadline = std::chrono::steady_clock::now() + kSpin;
+        bool found = false;
+        do {
+            for (int i = 0; i < 4; ++i) hostCpuRelax();
+            found = arrived();
+        } while (!found && std::chrono::steady_clock::now() < deadline);
+        m_spinTrust = found ? std::min(m_spinTrust + 1, kSpinTrust) : std::max(m_spinTrust - 2, 0);
+        if (found) return true;
     }
-
-    return true;
+    m_artifact.watch(false);
+    return arrived();
 }
 
 void Scheduler::runUntil(uint64_t targetTimeNs) {
     // O callback só roda no caminho síncrono. A worker de start() já o executou antes de publicar
     // m_running=true, garantindo que um novo plano nunca seja publicado durante RUN.
     if (!m_running.load(std::memory_order_acquire) && m_beforeExecution) m_beforeExecution();
+    if (m_artifact.service) m_artifact.service();
     std::unique_lock<std::mutex> lock(m_mutex);
     const bool initialWork = settleUntilStableLocked(lock);
     if (initialWork && m_lastSettleConverged && m_stableStep) m_stableStep(m_nowNs);
+
+    const bool tracing = mcu::diag::traceEnabled(); // LASECSIMUL_MCU_CONSUMER_TRACE=1, ver ConsumerTrace.hpp
+    const auto interrupted = [&] {
+        return m_stopRequested.load(std::memory_order_acquire) || m_paused.load(std::memory_order_acquire);
+    };
+    const auto tracedSettle = [&](uint64_t& settleNs) {
+        if (!tracing) {
+            settleUntilStableLocked(lock);
+            return;
+        }
+        const auto t0 = std::chrono::steady_clock::now();
+        const uint64_t cpu0 = mcu::diag::currentThreadCpuTimeNs();
+        const uint64_t nowBefore = m_nowNs, stepBefore = m_currentTimeStepNs;
+        const uint64_t iterationsBefore = m_settleIterations.load(std::memory_order_relaxed);
+        settleUntilStableLocked(lock);
+        const uint64_t wallNs = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - t0).count());
+        settleNs += wallNs;
+        mcu::diag::traceSettleCall(mcu::diag::SettleCallEntry{
+            /*hostTsNs=*/0, wallNs, mcu::diag::currentThreadCpuTimeNs() - cpu0, nowBefore, m_nowNs, stepBefore,
+            m_settleIterations.load(std::memory_order_relaxed) - iterationsBefore});
+    };
+
+    const auto due = [&](uint64_t timeNs) { return !m_events.empty() && m_events.nextTimeNs() <= timeNs; };
+
+    // O passo em curso vai de stepStartNs a m_nowNs. Um temporizador que não mudou nada (o ESP32 escreveu um
+    // registrador, um byte do SPI chegou ao display) anda o relógio sem fechá-lo: achado 2026-12-12, cada um
+    // custava um passo inteiro (assentar duas vezes, commit, instrumentos) e eram dezenas de milhares por
+    // segundo simulado.
+    uint64_t stepStartNs = m_nowNs;
 
     // Achado 2026-12-12: um evento que já venceu é processado mesmo sem espaço para avançar. Com o ESP32
     // em lockstep o teto pode parar exatamente em m_nowNs; um despertar agendado para esse instante
     // ficava na fila, o Core publicava ao QEMU um instante 1 ns antes dele e os dois esperavam um pelo
     // outro para sempre. Só os eventos até o alvo: os que o guest ainda não alcançou esperam por ele.
-    while (m_nowNs < targetTimeNs || (!m_events.empty() && m_events.top().timeNs <= targetTimeNs)) {
-        if (m_stopRequested.load(std::memory_order_acquire) ||
-            m_paused.load(std::memory_order_acquire)) break;
-        // TEMPORARY (ConsumerTrace investigation, round 3) -- no-op unless
-        // LASECSIMUL_MCU_CONSUMER_TRACE=1; captures per-iteration state to find out WHY
-        // Scheduler::nowNs() advancement can collapse to a small fraction of real time. Only
-        // wraps the two EXISTING settleUntilStableLocked() calls below with timing (steady_clock
-        // before/after); does not touch settle's internals, retry policy, or the commit/adaptive
-        // logic itself. See ConsumerTrace.hpp.
-        const bool tracing = mcu::diag::traceEnabled();
-        mcu::diag::SchedulerIterEntry iterTrace{};
-        uint64_t settleDurationAccumNs = 0;
-        uint64_t settleIterationsBefore = 0;
-        if (tracing) {
-            iterTrace.nowNsBefore = m_nowNs;
-            iterTrace.targetTimeNs = targetTimeNs;
-            iterTrace.currentTimeStepNs = m_currentTimeStepNs;
-            iterTrace.hasCommitCallback = m_commitTimeStep ? 1 : 0;
-            settleIterationsBefore = m_settleIterations.load(std::memory_order_relaxed);
-        }
+    while (m_nowNs > stepStartNs || stepStartNs < targetTimeNs || due(targetTimeNs)) {
+        const bool stopping = interrupted();
+        if (stopping && m_nowNs == stepStartNs) break;
 
         // O alvo pode estar atrás do relógio (teto do lockstep): o passo fica com duração zero.
-        uint64_t nextTime = std::max(targetTimeNs, m_nowNs);
+        const uint64_t openedNs = m_nowNs; // até aqui os eventos já rodaram: o passo não termina antes
+        uint64_t nextTime = stopping ? openedNs : std::max(targetTimeNs, openedNs);
         const uint64_t maxStep = m_maximumTimeStepNs.load(std::memory_order_relaxed);
         const uint64_t selectedStep = m_adaptiveTimeStep && m_currentTimeStepNs > 0
             ? std::min(maxStep, m_currentTimeStepNs) : maxStep;
         bool cappedByStep = false;
-        if (selectedStep > 0 && nextTime - m_nowNs > selectedStep) { nextTime = m_nowNs + selectedStep; cappedByStep = true; }
-        bool cappedByEvent = false;
+        if (selectedStep > 0 && nextTime - stepStartNs > selectedStep) {
+            nextTime = std::max(stepStartNs + selectedStep, openedNs);
+            cappedByStep = true;
+        }
         // Um evento agendado por outra thread para um instante já passado vira um passo de duração
         // zero no instante atual: o relógio nunca volta.
-        if (!m_events.empty() && m_events.top().timeNs < nextTime) {
-            nextTime = std::max(m_events.top().timeNs, m_nowNs);
+        bool cappedByEvent = false;
+        if (m_events.nextTimeNs() < nextTime) {
+            nextTime = std::max(m_events.nextTimeNs(), openedNs);
             cappedByEvent = true;
         }
-        if (tracing) { iterTrace.nextTime = nextTime; iterTrace.maximumTimeStepNs = maxStep; }
-        // TEMPORARY (ConsumerTrace investigation, round 9: Option C audit) -- classify which term
-        // won the min(), aggregate-only (no per-step dump), plus a bounded reservoir of
-        // deadline-distance samples specifically for the event-limited case. No-op unless
-        // LASECSIMUL_MCU_CONSUMER_TRACE=1; does not change nextTime, selectedStep, or any
-        // scheduling decision -- purely observes the values already computed above.
-        if (mcu::diag::traceEnabled()) {
+        const uint64_t dueNs = std::min(nextTime, targetTimeNs);
+
+        m_stepDisturbed = false;
+        bool eventBoundary = !m_events.empty() && m_events.nextTimeNs() == nextTime;
+        if (!stopping && due(dueNs) && m_events.nextIsTimer()) {
+            if (!processNextEventLocked(lock) && m_dirty.empty()) continue;
+            m_stepDisturbed = eventBoundary = true;
+        }
+        // Um passo aberto que o erro mandou encolher para antes de um evento já rodado termina nele.
+        if (openedNs > stepStartNs && nextTime == openedNs) eventBoundary = true;
+
+        mcu::diag::SchedulerIterEntry iterTrace{};
+        uint64_t settleDurationAccumNs = 0, settleIterationsBefore = 0;
+        if (tracing) {
+            iterTrace.nowNsBefore = stepStartNs;
+            iterTrace.targetTimeNs = targetTimeNs;
+            iterTrace.currentTimeStepNs = m_currentTimeStepNs;
+            iterTrace.hasCommitCallback = m_commitTimeStep ? 1 : 0;
+            iterTrace.nextTime = nextTime;
+            iterTrace.maximumTimeStepNs = maxStep;
+            iterTrace.eventBoundary = eventBoundary ? 1 : 0;
+            settleIterationsBefore = m_settleIterations.load(std::memory_order_relaxed);
             if (cappedByEvent) {
                 mcu::diag::traceNextTimeLimiter(mcu::diag::NextTimeLimiter::Event);
-                mcu::diag::traceEventLimiterSample(m_events.top().timeNs - m_nowNs, m_events.top().componentIndex);
-            } else if (cappedByStep) {
-                mcu::diag::traceNextTimeLimiter(mcu::diag::NextTimeLimiter::Step);
+                mcu::diag::traceEventLimiterSample(nextTime - stepStartNs,
+                                                   m_events.empty() ? kNoComponent : m_events.nextComponentIndex());
             } else {
-                mcu::diag::traceNextTimeLimiter(mcu::diag::NextTimeLimiter::Target);
+                mcu::diag::traceNextTimeLimiter(cappedByStep ? mcu::diag::NextTimeLimiter::Step
+                                                             : mcu::diag::NextTimeLimiter::Target);
             }
         }
+        const auto finishTrace = [&] {
+            if (!tracing) return;
+            iterTrace.nowNsAfter = m_nowNs;
+            iterTrace.settleDurationNs = settleDurationAccumNs;
+            iterTrace.settleIterationsDelta = m_settleIterations.load(std::memory_order_relaxed) - settleIterationsBefore;
+            iterTrace.settleConverged = m_lastSettleConverged ? 1 : 0;
+            mcu::diag::traceSchedulerIter(iterTrace);
+        };
 
-        const uint64_t previousTime = m_nowNs;
-        const bool eventBoundary = !m_events.empty() && m_events.top().timeNs == nextTime;
-        m_nowNs = nextTime;
-        m_nowSnapshotNs.store(m_nowNs, std::memory_order_release);
+        const uint64_t previousTime = stepStartNs;
+        setNowLocked(nextTime);
         if (m_beginTimeStep && nextTime > previousTime) m_beginTimeStep(previousTime, nextTime);
 
-        const uint64_t dueNs = std::min(nextTime, targetTimeNs);
-        while (!m_events.empty() && m_events.top().timeNs <= dueNs) {
-            if (m_stopRequested.load(std::memory_order_acquire) ||
-                m_paused.load(std::memory_order_acquire)) break;
-            processNextEventUntilLocked(lock, dueNs);
-        }
-        {
-            const auto t0 = tracing ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-            const uint64_t cpu0 = tracing ? mcu::diag::currentThreadCpuTimeNs() : 0;
-            const uint64_t nowBeforeThisSettle = m_nowNs;
-            const uint64_t stepBeforeThisSettle = m_currentTimeStepNs;
-            const uint64_t settleItersBefore = tracing ? m_settleIterations.load(std::memory_order_relaxed) : 0;
-            settleUntilStableLocked(lock);
-            if (tracing) {
-                const uint64_t wallNs = static_cast<uint64_t>(
-                    std::chrono::duration_cast<std::chrono::nanoseconds>(
-                        std::chrono::steady_clock::now() - t0).count());
-                settleDurationAccumNs += wallNs;
-                mcu::diag::traceSettleCall(mcu::diag::SettleCallEntry{
-                    /*hostTsNs=*/0, wallNs, mcu::diag::currentThreadCpuTimeNs() - cpu0,
-                    nowBeforeThisSettle, m_nowNs, stepBeforeThisSettle,
-                    m_settleIterations.load(std::memory_order_relaxed) - settleItersBefore});
-            }
-        }
+        while (due(dueNs) && !interrupted())
+            m_stepDisturbed = processNextEventLocked(lock) || m_stepDisturbed;
+        tracedSettle(settleDurationAccumNs);
         bool accepted = true;
         if (m_commitTimeStep && nextTime > previousTime) {
             const TimeStepDecision decision = m_commitTimeStep(previousTime, nextTime, eventBoundary);
@@ -295,62 +337,36 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
             if (tracing) { iterTrace.commitAccepted = accepted ? 1 : 0; iterTrace.errorRatio = decision.errorRatio; }
             const uint64_t attempted = nextTime - previousTime;
             if (!decision.accept && !eventBoundary && attempted > m_minimumTimeStepNs) {
-                m_nowNs = previousTime;
-                m_nowSnapshotNs.store(m_nowNs, std::memory_order_release);
+                setNowLocked(openedNs);
                 const double factor = std::clamp(0.9 / std::sqrt(std::max(decision.errorRatio, 1e-12)), 0.2, 0.8);
                 m_currentTimeStepNs = std::max<uint64_t>(m_minimumTimeStepNs,
                     static_cast<uint64_t>(static_cast<double>(attempted) * factor));
-                if (tracing) {
-                    iterTrace.nowNsAfter = m_nowNs;
-                    iterTrace.settleDurationNs = settleDurationAccumNs;
-                    iterTrace.settleIterationsDelta =
-                        m_settleIterations.load(std::memory_order_relaxed) - settleIterationsBefore;
-                    iterTrace.settleConverged = m_lastSettleConverged ? 1 : 0;
-                    iterTrace.eventBoundary = eventBoundary ? 1 : 0;
-                    mcu::diag::traceSchedulerIter(iterTrace);
-                }
+                finishTrace();
                 continue;
             }
             if (m_adaptiveTimeStep) {
                 const double factor = decision.errorRatio > 1e-12
                     ? std::clamp(0.9 / std::sqrt(decision.errorRatio), 0.5, 2.0) : 2.0;
-                m_currentTimeStepNs = std::clamp<uint64_t>(
+                const uint64_t grown = std::clamp<uint64_t>(
                     static_cast<uint64_t>(static_cast<double>(attempted) * factor), m_minimumTimeStepNs, maxStep);
+                // Achado 2026-12-12: um passo cortado por um evento recomeçava do tamanho do corte e dobrava até
+                // voltar ao normal. Com o ESP32 escrevendo num display eram ~180 mil passos por segundo
+                // simulado que não serviam a nada. Só recomeça pequeno quando há o que integrar e algo mudou.
+                const bool cutWithoutReason = eventBoundary ? !m_stepDisturbed : attempted < selectedStep && factor >= 2.0;
+                m_currentTimeStepNs = !decision.integrating ? maxStep
+                                      : cutWithoutReason    ? std::max(grown, m_currentTimeStepNs)
+                                                            : grown;
             }
         }
         // O commit de um participante lockstep pode publicar novas saídas no MESMO timestamp
         // aceito (FPGA/GHDL). Assente esse trabalho antes de publicar o stable step/telemetria;
         // quando o commit não marcou nada dirty, o caminho custa apenas a checagem da fila vazia.
-        if (accepted) {
-            const auto t0 = tracing ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-            const uint64_t cpu0 = tracing ? mcu::diag::currentThreadCpuTimeNs() : 0;
-            const uint64_t nowBeforeThisSettle = m_nowNs;
-            const uint64_t stepBeforeThisSettle = m_currentTimeStepNs;
-            const uint64_t settleItersBefore = tracing ? m_settleIterations.load(std::memory_order_relaxed) : 0;
-            settleUntilStableLocked(lock);
-            if (tracing) {
-                const uint64_t wallNs = static_cast<uint64_t>(
-                    std::chrono::duration_cast<std::chrono::nanoseconds>(
-                        std::chrono::steady_clock::now() - t0).count());
-                settleDurationAccumNs += wallNs;
-                mcu::diag::traceSettleCall(mcu::diag::SettleCallEntry{
-                    /*hostTsNs=*/0, wallNs, mcu::diag::currentThreadCpuTimeNs() - cpu0,
-                    nowBeforeThisSettle, m_nowNs, stepBeforeThisSettle,
-                    m_settleIterations.load(std::memory_order_relaxed) - settleItersBefore});
-            }
-        }
+        if (accepted) tracedSettle(settleDurationAccumNs);
         if (accepted && m_lastSettleConverged && m_stableStep) m_stableStep(m_nowNs);
         if (accepted && m_profilingEnabled.load(std::memory_order_relaxed))
             m_timeSteps.fetch_add(1, std::memory_order_relaxed);
-        if (tracing) {
-            iterTrace.nowNsAfter = m_nowNs;
-            iterTrace.settleDurationNs = settleDurationAccumNs;
-            iterTrace.settleIterationsDelta =
-                m_settleIterations.load(std::memory_order_relaxed) - settleIterationsBefore;
-            iterTrace.settleConverged = m_lastSettleConverged ? 1 : 0;
-            iterTrace.eventBoundary = eventBoundary ? 1 : 0;
-            mcu::diag::traceSchedulerIter(iterTrace);
-        }
+        stepStartNs = m_nowNs;
+        finishTrace();
     }
 }
 
@@ -371,16 +387,12 @@ void Scheduler::reset() {
     {
         std::lock_guard<std::mutex> pendingLock(m_pendingDirtyMutex);
         m_pendingDirty.clear();
+        m_hasPendingDirty.store(false, std::memory_order_release);
     }
-    m_events = {};
-    m_hardEventTimes.clear();
-    publishNextHardEventLocked();
-    m_pendingEventSnapshot.store(0, std::memory_order_relaxed);
-    m_nextEventSnapshotNs.store(std::numeric_limits<uint64_t>::max(), std::memory_order_release);
+    m_events.clear();
+    publishQueueLocked();
     m_resetGeneration.fetch_add(1, std::memory_order_release);
-    m_nowNs = 0;
-    m_nowSnapshotNs.store(0, std::memory_order_release);
-    m_nextSequence = 0;
+    setNowLocked(0);
     m_paused.store(false);
 }
 
@@ -420,7 +432,12 @@ void Scheduler::start() {
                     std::unique_lock<std::mutex> lock(m_mutex);
                     // Pausado != parado: a fila de comandos ainda precisa ser drenada aqui, senão
                     // editar uma propriedade com a simulação pausada travaria pra sempre.
+                    if (m_rest) m_rest();
                     if (m_commandDrain) m_commandDrain();
+                    if (m_artifact.watch) {
+                        m_artifact.watch(true); // cada volta responde a uma campainha: a próxima volta a tocar
+                        m_artifact.watch(false);
+                    }
                     shouldWait = m_running.load(std::memory_order_acquire) &&
                                  m_paused.load(std::memory_order_acquire) &&
                                  !(m_commandPending && m_commandPending());
@@ -444,6 +461,9 @@ void Scheduler::start() {
             }
             const auto cycleStart = std::chrono::steady_clock::now();
             const uint64_t cycleSimStartNs = nowNs();
+            // Antes de escolher até onde ir: um evento que o QEMU já publicou entra na fila do Scheduler.
+            if (m_artifact.watch) m_artifact.watch(true);
+            if (m_artifact.service) m_artifact.service();
             // Capturadas ANTES de ler o teto (m_advanceLimit) e de rodar runUntil(). Achado
             // 2026-09-29: capturadas depois, um teto que subiu (ou um evento agendado) DURANTE
             // runUntil() já entrava no valor "observado"; a espera abaixo não via mudança e dormia
@@ -473,6 +493,7 @@ void Scheduler::start() {
                         if (m_commandDrain) m_commandDrain();
                         mergePendingDirtyLocked();
                         if (m_events.empty() && m_dirty.empty()) {
+                            if (m_rest) m_rest();
                             const bool shouldWait =
                                 m_running.load(std::memory_order_acquire) &&
                                 !m_paused.load(std::memory_order_acquire) &&
@@ -482,7 +503,7 @@ void Scheduler::start() {
                             if (m_timeSettled)
                                 m_timeSettled(idleNowNs, m_nextEventSnapshotNs.load(std::memory_order_acquire),
                                               m_nextHardEventSnapshotNs.load(std::memory_order_acquire));
-                            if (shouldWait && exactLimit) {
+                            if (shouldWait && exactLimit && !artifactAnsweredSoon(observedWork, cycleAdvanceGen)) {
                                 // Lockstep: o teto exato também sobe sem trabalho novo nenhum (o
                                 // artefato publicou um instante adiante) -- acorda com ele. A geração
                                 // é a do início do ciclo, lida antes do teto: nada se perde no meio.
@@ -501,13 +522,13 @@ void Scheduler::start() {
                                     static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                                         std::chrono::steady_clock::now() - idleStart).count()),
                                     std::memory_order_relaxed);
-                            } else if (shouldWait) {
+                            } else if (shouldWait && !exactLimit) {
                                 m_workGeneration.wait(observedWork, std::memory_order_acquire);
                             }
                         }
                         continue;
                     }
-                    targetTimeNs = !m_events.empty() ? m_events.top().timeNs
+                    targetTimeNs = !m_events.empty() ? m_events.nextTimeNs()
                                    : exactWork        ? *exactLimit
                                                       : m_nowNs;
                 } else {
@@ -570,6 +591,7 @@ void Scheduler::start() {
                 // os do início do ciclo (ver cycleAdvanceGen).
                 const uint64_t observedAdvanceGen = cycleAdvanceGen;
                 const uint64_t observedWorkGen = cycleWorkGen;
+                if (lockstepCycle && artifactAnsweredSoon(observedWorkGen, observedAdvanceGen)) continue;
                 m_workerTimedWait.store(true, std::memory_order_seq_cst);
                 std::unique_lock<std::mutex> pacingLock(m_pacingMutex);
                 const auto waitStart = std::chrono::steady_clock::now();
@@ -688,6 +710,11 @@ void Scheduler::start() {
                            m_paused.load(std::memory_order_acquire);
                 });
             }
+        }
+        if (m_artifact.watch) m_artifact.watch(false);
+        if (m_rest) {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            m_rest();
         }
     });
 }

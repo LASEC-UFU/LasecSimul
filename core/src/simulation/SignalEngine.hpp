@@ -191,6 +191,8 @@ public:
     double continuousErrorRatio(double absoluteTolerance, double relativeTolerance);
     void commitContinuousStep();
     void rollbackContinuousStep();
+    /** Algum bloco tem estado contínuo: o passo precisa do controle de erro. */
+    bool hasContinuousStates() const noexcept;
     std::optional<uint64_t> nextEventNs() const;
     void noteExplicitBoundary(uint64_t timestampNs);
     void resetMetrics() { m_metrics = {}; }

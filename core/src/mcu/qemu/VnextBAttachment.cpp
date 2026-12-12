@@ -54,12 +54,12 @@ TestWaitCallbackBarrier g_testWaitCallbackBarrier;
 VnextBWaitDispatcher g_waitDispatcher;
 
 uint64_t align64(uint64_t value) { return (value + 63u) & ~uint64_t(63u); }
-uint32_t configuredLaneDepth() {
+uint32_t configuredLaneDepth(uint32_t fallback) {
     const char* text = std::getenv("LASECSIMUL_VNEXT_B_LANE_DEPTH");
-    if (!text || !*text) return 8;
+    if (!text || !*text) return fallback;
     char* end = nullptr;
     const unsigned long value = std::strtoul(text, &end, 10);
-    if (!end || *end || value < 2 || value > 1024 || (value & (value - 1)) != 0) return 8;
+    if (!end || *end || value < 2 || value > 1024 || (value & (value - 1)) != 0) return fallback;
     return static_cast<uint32_t>(value);
 }
 std::string safeName(std::string_view text) {
@@ -248,6 +248,7 @@ void VnextBAttachment::prepare(QemuLaunchSpec spec, uint64_t executionId,
     stop();
     m_state = VnextBLifecycleState::Preparing;
     m_notificationPending.store(false, std::memory_order_release);
+    m_artifactRung.store(0, std::memory_order_relaxed);
     const uint64_t attachmentGeneration =
         m_attachmentGeneration.fetch_add(1, std::memory_order_acq_rel) + 1;
     if (!executionId) { m_state = VnextBLifecycleState::Failed; throw std::invalid_argument("vNext-B executionId is zero"); }
@@ -257,7 +258,7 @@ void VnextBAttachment::prepare(QemuLaunchSpec spec, uint64_t executionId,
     m_artifactEventName = prefix + "-core-to-artifact";
     try {
     std::vector<uint64_t> layoutScratch;
-    const uint32_t laneDepth = configuredLaneDepth();
+    const uint32_t laneDepth = configuredLaneDepth(m_laneDepth);
     m_impl->openMapping(makeLayout(2, 1, 2, 1, laneDepth, kC2aDepth, layoutScratch), m_mappingName);
     buildContainer(static_cast<uint8_t*>(m_impl->view), m_impl->size, executionId, laneDepth);
     // Both are level-triggered doorbells. The shared dispatcher clears the Artifact->Core one before
@@ -418,6 +419,14 @@ std::optional<lasec_at_event> VnextBAttachment::consumeLane(uint32_t lane) {
                        (read & (d.depth - 1));
     lasec_at_event event = *slot;
     std::atomic_ref<uint64_t>(meta->read_seq).store(read + 1, std::memory_order_release);
+    if (m_coalesceSignals.load(std::memory_order_relaxed)) {
+        // Quem espera por espaço publicou o evento que encheu a fila antes de olhar read_seq; aqui é o
+        // contrário, com a barreira no meio: um dos dois vê o outro. A folga cobre os últimos eventos.
+        constexpr uint64_t kNearlyFull = 4;
+        std::atomic_thread_fence(std::memory_order_seq_cst);
+        const uint64_t written = std::atomic_ref<uint64_t>(meta->write_seq).load(std::memory_order_acquire);
+        if (written - read + kNearlyFull < d.depth) return event;
+    }
     signalArtifactResume();
     return event;
 }
@@ -432,6 +441,36 @@ std::optional<lasec_at_event> VnextBAttachment::peekLane(uint32_t lane) const {
     const auto* slot = reinterpret_cast<const lasec_at_event*>(static_cast<const uint8_t*>(m_impl->view) + d.events.offset) +
                        (read & (d.depth - 1));
     return *slot;
+}
+
+std::optional<uint64_t> VnextBAttachment::laneHeadNs(uint32_t lane) const {
+    if (!m_impl || !m_impl->view || lane >= m_view.control->lane_count) return std::nullopt;
+    const auto& d = m_view.lanes[lane];
+    const auto* meta = reinterpret_cast<const lasec_at_ring_header*>(static_cast<const uint8_t*>(m_impl->view) + d.metadata.offset);
+    const uint64_t read = std::atomic_ref<const uint64_t>(meta->read_seq).load(std::memory_order_relaxed);
+    if (read == std::atomic_ref<const uint64_t>(meta->write_seq).load(std::memory_order_acquire)) return std::nullopt;
+    return reinterpret_cast<const lasec_at_event*>(static_cast<const uint8_t*>(m_impl->view) + d.events.offset)[read & (d.depth - 1)]
+        .timestamp_ns;
+}
+
+std::optional<uint64_t> VnextBAttachment::laneBoundaryNs(uint32_t lane) const {
+    if (!m_impl || !m_impl->view || lane >= m_view.control->lane_count) return std::nullopt;
+    const auto& d = m_view.lanes[lane];
+    const auto* meta = reinterpret_cast<const lasec_at_ring_header*>(static_cast<const uint8_t*>(m_impl->view) + d.metadata.offset);
+    const uint64_t read = std::atomic_ref<const uint64_t>(meta->read_seq).load(std::memory_order_relaxed);
+    const uint64_t write = std::atomic_ref<const uint64_t>(meta->write_seq).load(std::memory_order_acquire);
+    const auto* events = reinterpret_cast<const lasec_at_event*>(static_cast<const uint8_t*>(m_impl->view) + d.events.offset);
+    uint64_t dueNs = UINT64_MAX;
+    for (uint64_t i = read; i != write; ++i) {
+        const lasec_at_event& event = events[i & (d.depth - 1)];
+        if ((event.flags & LASEC_AT_FLAG_DEFERRED) == 0 || event.payload_bytes != 3 * sizeof(uint64_t))
+            return (std::min)(dueNs, event.timestamp_ns);
+        uint64_t untilNs = 0;
+        std::memcpy(&untilNs, event.payload + 2 * sizeof(uint64_t), sizeof(untilNs));
+        dueNs = (std::min)(dueNs, (std::max)(untilNs, event.timestamp_ns));
+        if (i - read >= d.depth / 2) return (std::min)(dueNs, event.timestamp_ns);
+    }
+    return dueNs == UINT64_MAX ? std::nullopt : std::optional<uint64_t>(dueNs);
 }
 
 bool VnextBAttachment::laneHasPending(uint32_t lane) const {
@@ -511,13 +550,29 @@ bool VnextBAttachment::publishC2aEvent(uint32_t kind, const void* payload, uint3
     std::memcpy(slot->payload, payload, bytes);
     slot->lane_sequence = write;
     std::atomic_ref<uint64_t>(meta->write_seq).store(write + 1, std::memory_order_release);
-    if (m_coalesceSignals.load(std::memory_order_relaxed)) m_signalPending.store(true, std::memory_order_release);
-    else signalArtifactResume();
+    signalOrDefer();
     return true;
 }
 
+void VnextBAttachment::signalOrDefer() {
+    if (m_coalesceSignals.load(std::memory_order_relaxed)) m_signalPending.store(true, std::memory_order_release);
+    else signalArtifactResume();
+}
+
 void VnextBAttachment::flushSignal() {
-    if (m_signalPending.exchange(false, std::memory_order_acq_rel)) signalArtifactResume();
+    if (m_signalPending.exchange(false, std::memory_order_acq_rel)) signalUnlessAwake();
+}
+
+void VnextBAttachment::signalUnlessAwake() {
+    if (!m_view.control) return;
+    // Com a vCPU acordada, o QEMU recolhe sozinho o que chegou na próxima parada (no horizonte, no mais tardar);
+    // antes de dormir ele baixa a marca e olha de novo.
+    auto* control = const_cast<lasec_at_control_page*>(m_view.control);
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    const uint32_t awake = std::atomic_ref<uint32_t>(control->artifact_awake).load(std::memory_order_relaxed);
+    if ((awake & 1u) != 0 || (awake != 0 && awake == m_artifactRung.load(std::memory_order_relaxed))) return;
+    m_artifactRung.store(awake, std::memory_order_relaxed); // uma campainha por cochilo dele
+    signalArtifactResume();
 }
 
 bool VnextBAttachment::publishC2A(uint64_t value) {
@@ -575,7 +630,7 @@ bool VnextBAttachment::respondToRequest(uint32_t lane, uint64_t requestSeq, uint
     std::memcpy(slot->payload, &responseValue, sizeof(responseValue));
     std::atomic_ref<uint64_t>(slot->response_seq).store(requestSeq, std::memory_order_release);
     std::atomic_ref<uint64_t>(const_cast<uint64_t&>(m_view.control->core_progress_ns)).fetch_add(1, std::memory_order_release);
-    signalArtifactResume();
+    signalOrDefer();
     return true;
 }
 
@@ -599,7 +654,7 @@ bool VnextBAttachment::respondToI2c(uint32_t lane, uint64_t requestSeq, const I2
     // I2C completion is authoritative in ResponseSlot. C2A remains reserved for
     // independent asynchronous Core->Artifact events; allocating a requestSeq-only
     // C2A item here would make causal completion depend on unrelated async capacity.
-    signalArtifactResume();
+    signalOrDefer();
     return true;
 }
 
@@ -660,6 +715,17 @@ uint64_t VnextBAttachment::artifactSyncSeq() const {
     return std::atomic_ref<const uint64_t>(m_view.control->artifact_sync_seq).load(std::memory_order_acquire);
 }
 
+uint32_t VnextBAttachment::artifactMinor() const {
+    if (!m_view.control) return 0;
+    return std::atomic_ref<const uint32_t>(m_view.control->artifact_minor).load(std::memory_order_relaxed);
+}
+
+void VnextBAttachment::setI2cAcceptance(uint32_t bus, uint64_t word) {
+    if (!m_view.control || bus >= 2) return;
+    auto* control = const_cast<lasec_at_control_page*>(m_view.control);
+    std::atomic_ref<uint64_t>(control->core_i2c_accept[bus]).store(word, std::memory_order_release);
+}
+
 double VnextBAttachment::artifactCpuDilation() const {
     if (!m_view.control) return 1.0;
     const uint32_t q16 = std::atomic_ref<const uint32_t>(m_view.control->artifact_cpu_dilation_q16)
@@ -672,16 +738,8 @@ std::optional<uint64_t> VnextBAttachment::lockstepSafeTimeNs() const {
     // O instante primeiro (acquire): todo evento com timestamp <= ele já está visível nas filas.
     uint64_t safeNs = std::atomic_ref<const uint64_t>(m_view.control->artifact_virtual_time_ns)
                           .load(std::memory_order_acquire);
-    for (uint32_t lane = 0; lane < m_view.control->lane_count; ++lane) {
-        const auto& d = m_view.lanes[lane];
-        auto* meta = reinterpret_cast<const lasec_at_ring_header*>(static_cast<const uint8_t*>(m_impl->view) + d.metadata.offset);
-        const uint64_t read = std::atomic_ref<const uint64_t>(meta->read_seq).load(std::memory_order_acquire);
-        const uint64_t write = std::atomic_ref<const uint64_t>(meta->write_seq).load(std::memory_order_acquire);
-        if (read == write) continue;
-        const auto* slot = reinterpret_cast<const lasec_at_event*>(static_cast<const uint8_t*>(m_impl->view) + d.events.offset) +
-                           (read & (d.depth - 1));
-        safeNs = (std::min)(safeNs, std::atomic_ref<const uint64_t>(slot->timestamp_ns).load(std::memory_order_relaxed));
-    }
+    for (uint32_t lane = 0; lane < m_view.control->lane_count; ++lane)
+        if (const auto boundaryNs = laneBoundaryNs(lane)) safeNs = (std::min)(safeNs, *boundaryNs);
     return safeNs;
 }
 
@@ -689,14 +747,47 @@ void VnextBAttachment::publishCoreTime(uint64_t syncSeq, uint64_t timeNs, uint64
                                        uint64_t inputHorizonNs, uint64_t scheduleNs, bool signal) {
     if (!m_view.control) return;
     auto* control = const_cast<lasec_at_control_page*>(m_view.control);
-    // Horizonte e tempo antes da sequência: quem vê a sequência (acquire) vê os dois.
+    // Horizonte e tempo antes da sequência: quem vê a sequência (acquire) vê os dois. Quem só olha o
+    // horizonte, sem sincronizar (ABI 1.3), vê com ele o C2A e o horizonte de entrada do mesmo instante.
     std::atomic_ref<uint64_t>(control->core_realtime_schedule_ns).store(scheduleNs, std::memory_order_relaxed);
-    std::atomic_ref<uint64_t>(control->core_horizon_ns).store(horizonNs, std::memory_order_relaxed);
     std::atomic_ref<uint64_t>(control->core_input_horizon_ns).store(inputHorizonNs, std::memory_order_relaxed);
     std::atomic_ref<uint64_t>(control->core_time_ns).store(timeNs, std::memory_order_relaxed);
+    std::atomic_ref<uint64_t>(control->core_horizon_ns).store(horizonNs, std::memory_order_release);
     std::atomic_ref<uint64_t>(control->core_sync_seq).store(syncSeq, std::memory_order_release);
     const bool pending = m_signalPending.exchange(false, std::memory_order_acq_rel);
-    if (signal || pending) signalArtifactResume();
+    if (!signal && !pending) return;
+    signalUnlessAwake();
+}
+
+VnextBAttachment::Activity VnextBAttachment::activity() const {
+    Activity now;
+    if (!m_impl || !m_impl->view || !m_view.control) return now;
+    const lasec_at_control_page& c = *m_view.control;
+    const auto load = [](const auto& field) {
+        return std::atomic_ref<std::remove_cvref_t<decltype(field)>>(const_cast<std::remove_cvref_t<decltype(field)>&>(field))
+            .load(std::memory_order_acquire);
+    };
+    // Todos só crescem: a soma muda quando qualquer um muda.
+    now.provenNs = load(c.artifact_virtual_time_ns);
+    now.syncSeq = load(c.artifact_sync_seq);
+    now.state = load(c.artifact_state) + load(c.artifact_fatal_code);
+    now.stamp = now.provenNs + now.syncSeq + now.state;
+    for (uint32_t lane = 0; lane < c.lane_count; ++lane) {
+        const auto* ring = reinterpret_cast<const lasec_at_ring_header*>(static_cast<const uint8_t*>(m_impl->view) +
+                                                                         m_view.lanes[lane].metadata.offset);
+        const uint64_t written = load(ring->write_seq);
+        now.stamp += written;
+        now.backlog = now.backlog || (written - load(ring->read_seq)) * 4 > m_view.lanes[lane].depth;
+    }
+    return now;
+}
+
+void VnextBAttachment::setCoreAwake(bool awake) {
+    if (!m_impl || !m_impl->view || !m_view.control) return;
+    std::atomic_ref<uint32_t> flag(const_cast<lasec_at_control_page*>(m_view.control)->core_awake);
+    const uint32_t value = flag.load(std::memory_order_relaxed);
+    if (((value & 1u) != 0) != awake) flag.store(value + 1u, std::memory_order_relaxed);
+    if (!awake) std::atomic_thread_fence(std::memory_order_seq_cst);
 }
 
 void VnextBAttachment::signalArtifactResume() {

@@ -1370,6 +1370,33 @@ export function pauseSimulation(): void {
     .catch((err) => reportCoreWarning("pausar simulação", err));
 }
 
+/** Os passos do depurador, um de cada vez: um "continuar" pode chegar com a pausa anterior a caminho. */
+let debuggerQueue: Promise<void> = Promise.resolve();
+
+/** O chip parou no depurador (breakpoint, passo): espera o circuito receber tudo o que ele já fez, pausa ali
+ * e mostra esse instante. `stillStopped` falso = o usuário já mandou o programa andar. */
+export function freezeSimulationForDebugger(mcuInstanceId: string, stillStopped: () => boolean): Promise<void> {
+  debuggerQueue = debuggerQueue.then(async () => {
+    if (!state.coreClient || state.simulationStatus !== "running" || !stillStopped()) return;
+    await state.coreClient.settleMcuDebug(mcuInstanceId);
+    if (!stillStopped() || state.simulationStatus !== "running") return;
+    await state.coreClient.pause();
+    stopVoltageReadoutPolling(false);
+    setSimulationStatus("paused");
+    noteSimulationStatusChange("paused");
+    await pollTelemetryFrame(telemetryGeneration);
+  }).catch((err) => reportCoreWarning("pausar no ponto do depurador", err));
+  return debuggerQueue;
+}
+
+/** O programa vai andar: o circuito anda junto. */
+export function thawSimulationForDebugger(): Promise<void> {
+  debuggerQueue = debuggerQueue.then(async () => {
+    if (state.simulationStatus === "paused") await runSimulation();
+  });
+  return debuggerQueue;
+}
+
 export function stopSimulation(): void {
   if (stopOperationPending || state.simulationStatus === "stopped") return;
   stopOperationPending = true;

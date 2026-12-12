@@ -6,16 +6,15 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
-#include <set>
 #include <limits>
 #include <mutex>
 #include <optional>
-#include <queue>
 #include <stdexcept>
 #include <thread>
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include "EventQueue.hpp"
 #include "SparseSet.hpp"
 
 namespace lasecsimul::simulation {
@@ -41,23 +40,6 @@ namespace lasecsimul::simulation {
 enum class LockstepSync : uint8_t {
     Soft,
     Hard,
-};
-
-struct ScheduledEvent {
-    uint64_t timeNs;
-    uint32_t componentIndex;
-    uint64_t sequence;
-    std::function<void()> callback;
-    /** Ver LockstepSync. Soft não limita o horizonte que o guest corre sem sincronizar (enquanto
-     * nenhuma interrupção estiver armada); continua limitando o horizonte de entrada. */
-    LockstepSync sync = LockstepSync::Soft;
-};
-
-struct ScheduledEventOrder {
-    bool operator()(const ScheduledEvent& a, const ScheduledEvent& b) const {
-        if (a.timeNs != b.timeNs) return a.timeNs > b.timeNs;
-        return a.sequence > b.sequence;
-    }
 };
 
 class Scheduler {
@@ -88,9 +70,11 @@ public:
         uint64_t pacingSleepNanoseconds = 0;
         uint64_t lockstepIdleWaitNanoseconds = 0;
     };
-    struct TimeStepDecision { bool accept = true; double errorRatio = 0.0; };
+    /** `integrating`: algum estado do circuito ou dos sinais é integrado no tempo (o erro do passo existe). Sem
+     * nenhum, o passo só acompanha os eventos. */
+    struct TimeStepDecision { bool accept = true; double errorRatio = 0.0; bool integrating = true; };
     using SettleStepFn = std::function<bool()>;
-    using EventCallback = std::function<void()>;
+    using EventCallback = EventQueue::Callback;
     using TimeStepBeginFn = std::function<void(uint64_t, uint64_t)>;
     using TimeStepCommitFn = std::function<TimeStepDecision(uint64_t, uint64_t, bool)>;
     using StableStepFn = std::function<void(uint64_t)>;
@@ -147,17 +131,64 @@ public:
         : m_dirty(componentCapacity), m_pendingDirty(componentCapacity),
           m_settleStep(std::move(settleStep)) {}
 
+    /** O callback do evento em curso diz que não mudou nada que o circuito ou os sinais vejam (ex.: o guest
+     * escreveu um registrador de configuração). Num temporizador o passo de tempo em curso nem é cortado: ele
+     * continua aberto até algo mudar de fato, até o tamanho máximo ou até o alvo. Num evento avulso só o passo
+     * adaptativo continua de onde estava. Só de dentro do callback. */
+    void noteQuietEvent() { m_quietEvent = true; }
+
+    /** Um despertar que o dono rearma à vontade (os módulos de um MCU, o poll do transporte): o callback é
+     * alocado uma vez e um prazo substituído sai da fila, em vez de virar um evento vencido que custa um passo
+     * da simulação. Criar não toca o Scheduler; ele pode ser armado até depois de o dono o soltar (o callback
+     * precisa se proteger disso, como o de qualquer evento). */
+    using Timer = EventQueue::Timer;
+    static constexpr uint64_t kTimerOff = std::numeric_limits<uint64_t>::max();
+    static std::shared_ptr<Timer> makeTimer(EventCallback callback) { return std::make_shared<Timer>(std::move(callback)); }
+    /** Arma no instante `timeNs` (kTimerOff desarma). Quem decide o prazo sob o próprio mutex e só depois chama
+     * aqui numera as decisões em `version`: uma mais velha que chegue atrasada não desfaz a mais nova. O callback
+     * já retirado da fila por outra thread ainda roda: o dono confere o prazo dele. */
+    void setTimer(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
+        bool armed;
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            armed = setTimerUnlocked(timer, timeNs, sync, version);
+        }
+        if (armed) signalWorkAvailable();
+    }
+    /** O mesmo, com m_mutex já tomado (ver scheduleEventUnlocked). */
+    bool setTimerUnlocked(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
+        if (version < timer->m_version) return false;
+        timer->m_version = version;
+        m_events.set(timer, timeNs, sync == LockstepSync::Hard);
+        publishQueueLocked();
+        return timeNs != kTimerOff;
+    }
+
     void setTimeStepCallbacks(TimeStepBeginFn begin, TimeStepCommitFn commit) {
         m_beginTimeStep = std::move(begin);
         m_commitTimeStep = std::move(commit);
     }
     void setStableStepCallback(StableStepFn callback) { m_stableStep = std::move(callback); }
+    /** Chamado pela worker, com m_mutex, quando ela vai parar de avançar (pausa, nada a fazer, fim): o que o
+     * cliente deixou para publicar depois (ver SimulationSession::publishSnapshot) sai aqui. */
+    void setRestCallback(std::function<void()> callback) { m_rest = std::move(callback); }
     void setCommandDrainCallback(CommandDrainFn callback) { m_commandDrain = std::move(callback); }
     void setCommandPendingCallback(CommandPendingFn callback) { m_commandPending = std::move(callback); }
     void setAdvanceLimitCallback(AdvanceLimitFn callback) { m_advanceLimit = std::move(callback); }
     void setBeforeExecutionCallback(BeforeExecutionFn callback) { m_beforeExecution = std::move(callback); }
     void setExactAdvanceLimitCallback(ExactAdvanceLimitFn callback) { m_exactAdvanceLimit = std::move(callback); }
     void setTimeSettledCallback(TimeSettledFn callback) { m_timeSettled = std::move(callback); }
+    /** O QEMU em lockstep, visto pela worker (sem m_mutex). `service` entrega ou agenda o que ele publicou;
+     * `news` diz se há algo que service() ainda não viu; `watch(true)` avisa que a worker olha news() antes de
+     * dormir (ele não precisa tocar a campainha), `watch(false)` que ela vai dormir. */
+    struct ArtifactPort {
+        std::function<void()> service;
+        std::function<bool()> news;
+        std::function<void(bool)> watch;
+    };
+    void setArtifactPort(ArtifactPort port) { m_artifact = std::move(port); }
+    /** A campainha do QEMU tocou: acorda a worker, sem marcar ninguém dirty. */
+    void notifyArtifactNews() { signalWorkAvailable(); }
     /** Acorda a worker se ela estiver parked (ociosa ou pausada) depois que a thread de IPC publica
      * um comando. Usa um contador atômico, não condition_variable: `atomic::wait(valor)` verifica o
      * valor como parte do próprio protocolo de espera, portanto um notify ocorrido entre a última
@@ -181,6 +212,7 @@ public:
      * timeout de 5ms volta a ser só uma rede de segurança, não o caminho comum. */
     void notifyAdvanceLimitChanged() {
         m_advanceLimitGeneration.fetch_add(1, std::memory_order_release);
+        if (isCurrentThreadWorker()) return; // só ela espera, e não está esperando
         // Passar pelo mutex fecha a janela entre o predicado da worker (avaliado com ele travado)
         // e o bloqueio: sem isto o notify podia cair nela e a espera de pacing durava o quantum
         // inteiro, com o QEMU esperando a fila drenar. Nenhuma espera chama isto com ele travado.
@@ -210,6 +242,7 @@ public:
         } else {
             std::lock_guard<std::mutex> pendingLock(m_pendingDirtyMutex);
             m_pendingDirty.insert(componentIndex);
+            m_hasPendingDirty.store(true, std::memory_order_release);
         }
         signalWorkAvailable();
     }
@@ -287,7 +320,7 @@ public:
      * `nowNsUnlocked()`/`dirtySet()`: só chamar de dentro do callback de settle (stamp()/onEvent()
      * de um componente, incluindo NativeDeviceProxy -- ver hostScheduleEvent em PluginRuntime.cpp).
      * `callback` em si É invocado depois, fora dessa seção travada (ver
-     * processNextEventUntilLocked: unlock -> callback() -> lock), então ele pode chamar
+     * processNextEventLocked: unlock -> callback() -> lock), então ele pode chamar
      * `scheduleEvent`/`markDirty` normais sem medo -- só a ENFILEIRADA aqui precisa ser unlocked. */
     void scheduleEventUnlocked(uint64_t delayNs, EventCallback callback, LockstepSync sync = LockstepSync::Soft) {
         pushEventLocked(m_nowNs + delayNs, kNoComponent, std::move(callback), sync);
@@ -387,9 +420,14 @@ private:
     static constexpr uint64_t kLockstepMaxPacingLagNs = 1'000'000'000; // 1s
 
     void pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync);
-    void publishNextHardEventLocked();
+    void publishQueueLocked() {
+        m_pendingEventSnapshot.store(m_events.size(), std::memory_order_relaxed);
+        m_nextEventSnapshotNs.store(m_events.nextTimeNs(), std::memory_order_release);
+        m_nextHardEventSnapshotNs.store(m_events.nextHardTimeNs(), std::memory_order_release);
+    }
     void signalWorkAvailable() {
         m_workGeneration.fetch_add(1, std::memory_order_seq_cst);
+        if (isCurrentThreadWorker()) return; // só ela espera por trabalho, e ela está aqui
         m_workGeneration.notify_all();
         // As esperas temporizadas em m_pacingWake (pacing e teto) também precisam ver trabalho
         // novo. Só notifica quando a worker está numa delas: markDirty() chama isto a cada marcação.
@@ -398,7 +436,17 @@ private:
             m_pacingWake.notify_all();
         }
     }
-    bool processNextEventUntilLocked(std::unique_lock<std::mutex>& lock, uint64_t targetTimeNs);
+    /** Antes de a worker dormir à espera do QEMU: true = há novidade dele, não durma. A resposta costuma vir em
+     * dezenas de microssegundos e acordar uma thread custa outro tanto de cada lado, então a worker a procura
+     * ela mesma por um instante -- enquanto isso continuar dando certo. Com a simulação esperando o tempo real
+     * ou o host ocupado, ela dorme logo e só tenta de novo de vez em quando. */
+    bool artifactAnsweredSoon(uint64_t observedWork, uint64_t observedAdvance);
+    /** Roda o próximo evento da fila. Devolve false quando ele declarou não ter mudado nada (noteQuietEvent()). */
+    bool processNextEventLocked(std::unique_lock<std::mutex>& lock);
+    void setNowLocked(uint64_t timeNs) {
+        m_nowNs = timeNs;
+        m_nowSnapshotNs.store(timeNs, std::memory_order_release);
+    }
     bool settleUntilStableLocked(std::unique_lock<std::mutex>& lock);
     /** Incorpora marcações feitas pelo caminho não bloqueante de markDirty(). Requer m_mutex. */
     bool mergePendingDirtyLocked();
@@ -409,20 +457,27 @@ private:
      * m_dirty; duplicatas continuam colapsadas pela mesma semântica de SparseSet. */
     SparseSet<uint32_t> m_pendingDirty;
     mutable std::mutex m_pendingDirtyMutex;
-    std::priority_queue<ScheduledEvent, std::vector<ScheduledEvent>, ScheduledEventOrder> m_events;
+    /** Há marcações em m_pendingDirty: sem nenhuma, incorporá-las não custa um mutex por evento. */
+    std::atomic<bool> m_hasPendingDirty{false};
+    EventQueue m_events;
     uint64_t m_nowNs = 0;
     std::atomic<uint64_t> m_nowSnapshotNs{0};
     std::atomic<uint64_t> m_resetGeneration{0};
-    uint64_t m_nextSequence = 0;
     SettleStepFn m_settleStep;
     TimeStepBeginFn m_beginTimeStep;
     TimeStepCommitFn m_commitTimeStep;
     StableStepFn m_stableStep;
+    std::function<void()> m_rest;
     CommandDrainFn m_commandDrain;
     CommandPendingFn m_commandPending;
     AdvanceLimitFn m_advanceLimit;
     ExactAdvanceLimitFn m_exactAdvanceLimit;
     TimeSettledFn m_timeSettled;
+    ArtifactPort m_artifact;
+    // artifactAnsweredSoon(): só a worker mexe.
+    int m_spinTrust = kSpinTrust / 2;
+    uint32_t m_spinSkipped = 0;
+    static constexpr int kSpinTrust = 16;
     BeforeExecutionFn m_beforeExecution;
 
     std::thread m_thread;
@@ -487,14 +542,16 @@ private:
      * ele pela espera de pacing: um evento agendado por outra thread para um instante que a worker
      * já alcançou precisa encerrar a espera. */
     std::atomic<uint64_t> m_nextEventSnapshotNs{std::numeric_limits<uint64_t>::max()};
-    // Instantes dos eventos LockstepSync::Hard da fila, sob m_mutex.
-    std::multiset<uint64_t> m_hardEventTimes;
+    /** O mesmo para os eventos LockstepSync::Hard. */
     std::atomic<uint64_t> m_nextHardEventSnapshotNs{std::numeric_limits<uint64_t>::max()};
     /** true enquanto a worker está numa espera temporizada em m_pacingWake (ver signalWorkAvailable). */
     std::atomic<bool> m_workerTimedWait{false};
     /** Threads bloqueadas em synchronized() esperando m_mutex (ver synchronized()). */
     mutable std::atomic<uint32_t> m_externalLockWaiters{0};
     uint64_t m_currentTimeStepNs = 0;
+    // Só a thread que roda o laço mexe nos dois.
+    bool m_quietEvent = false;
+    bool m_stepDisturbed = false; // algum evento deste passo mudou o circuito ou os sinais
     uint64_t m_minimumTimeStepNs = 1;
     bool m_adaptiveTimeStep = false;
     bool m_lastSettleConverged = true;

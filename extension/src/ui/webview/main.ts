@@ -396,6 +396,7 @@ const UI_TEXT = {
     zOrderGroup: "Ordem de sobreposição",
     cleanupDuplicatePackage: "Corrigir Package/pinos duplicados",
     loadFirmware: "Carregar firmware",
+    debugFirmware: "Depurar com GDB",
     openSerialMonitor: "Abrir monitor serial",
     firmwareGroup: "Firmware",
     firmwarePath: "Firmware (.bin/.elf)",
@@ -564,6 +565,7 @@ const UI_TEXT = {
     zOrderGroup: "Z-order",
     cleanupDuplicatePackage: "Fix duplicate Package/pins",
     loadFirmware: "Load firmware",
+    debugFirmware: "Debug with GDB",
     openSerialMonitor: "Open serial monitor",
     firmwareGroup: "Firmware",
     firmwarePath: "Firmware (.bin/.elf)",
@@ -10595,6 +10597,7 @@ function createComponentElement(component: WebviewComponentModel): HTMLElement {
       ? [
           { kind: "separator" },
           { label: t("loadFirmware"), onClick: () => send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestChooseMcuFirmware", componentId: component.id }) },
+          { label: t("debugFirmware"), onClick: () => send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestDebugMcuFirmware", componentId: component.id }) },
           ...serialPortsForTypeId(component.typeId).map((port) => ({
             label: `${t("openSerialMonitor")} ${port.label}`,
             onClick: () => send({
@@ -12221,6 +12224,7 @@ function buildExposedComponentMenuItems(component: WebviewComponentModel): Conte
       if (isMcuHostTypeId(item.typeId)) {
         actions.push(
           { label: t("loadFirmware"), onClick: () => send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestChooseExposedMcuFirmware", outerComponentId: component.id, innerComponentId: item.id }) },
+          { label: t("debugFirmware"), onClick: () => send({ version: WEBVIEW_MESSAGE_VERSION, type: "requestDebugMcuFirmware", componentId: component.id, innerComponentId: item.id }) },
           ...serialPortsForTypeId(item.typeId).map((port) => ({
             label: `${t("openSerialMonitor")} ${port.label}`,
             onClick: () => send({

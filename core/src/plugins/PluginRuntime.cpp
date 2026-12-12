@@ -87,7 +87,7 @@ const char* hostPinName(void* hostCtx, uint32_t index) {
 // LSDN_EVT_TIMER entregue de volta via NativeDeviceProxy::onEvent() (não direto na vtable): assim
 // ganha o MESMO CrashGuard/m_health de qualquer outro evento, sem duplicar essa lógica aqui.
 // `scheduleEventUnlocked` é seguro chamar de dentro de on_event/stamp (mesma seção travada do
-// settle); o callback em si dispara DEPOIS, já fora dela (ver Scheduler::processNextEventUntilLocked).
+// settle); o callback em si dispara DEPOIS, já fora dela (ver Scheduler::processNextEventLocked).
 void scheduleHostTimer(NativeDeviceHostContext* ctx, uint64_t delayNs, uint32_t eventId,
                        bool schedulerLockHeld) {
     NativeDeviceProxy* owner = ctx->owner;

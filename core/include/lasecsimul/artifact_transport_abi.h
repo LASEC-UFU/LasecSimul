@@ -5,7 +5,7 @@
 
 #define LASEC_AT_MAGIC UINT64_C(0x4C415443564E4251)
 #define LASEC_AT_ABI_MAJOR 1u
-#define LASEC_AT_ABI_MINOR 2u
+#define LASEC_AT_ABI_MINOR 3u
 #define LASEC_AT_MAX_LANES 16u
 #define LASEC_AT_MAX_ENDPOINTS 64u
 #define LASEC_AT_MAX_RESPONSES 16u
@@ -21,6 +21,19 @@
 #define LASEC_AT_KIND_READ_REQUEST 3u
 #define LASEC_AT_KIND_WRITE 10u
 #define LASEC_AT_KIND_BATCH 11u
+/* ABI v1.3: consecutive writes to one register at one instant -- u64 address, u32 base, u32 step, then one
+ * data byte per write (payload_bytes - LASEC_AT_WRITE_RUN_HEADER of them): write i carries
+ * (base + i * step) | data[i]. A SPI transaction used to cost one event (and one guest timer) per byte. The
+ * artifact sends it only when the control page's abi_minor is 3 or more: the Core that wrote it knows it. */
+#define LASEC_AT_KIND_WRITE_RUN 12u
+#define LASEC_AT_WRITE_RUN_HEADER 16u
+/* ABI v1.3, lasec_at_event.flags of a WRITE: nothing acts on it before the artifact's next event, nor before
+ * the instant in the u64 that follows its address and value (UINT64_MAX: no such instant). The Core applies it
+ * in its place in the lane, at its own timestamp, but never stops the circuit for it alone. */
+#define LASEC_AT_FLAG_DEFERRED 1u
+/* ABI v1.3, core_i2c_accept: what the bus of an I2C controller answers, known beforehand. */
+#define LASEC_AT_I2C_DIRECT 1u     /* transfers go straight to the devices; the bytes below hold */
+#define LASEC_AT_I2C_OTHERS_NACK 2u /* no device answers to an address that is not below */
 
 typedef enum lasec_at_state { LASEC_AT_CREATED=0, LASEC_AT_STARTING=1,
     LASEC_AT_READY=2, LASEC_AT_RUNNING=3, LASEC_AT_STOPPING=4,
@@ -100,7 +113,23 @@ typedef struct lasec_at_control_page {
      * (as if the CPU had wait states) instead of letting the whole simulation fall behind; it returns
      * to one instruction per CPU cycle as soon as the host keeps up. Timers, peripherals and every
      * Core sync stay on the same virtual timeline -- only instruction timing changes. The artifact
-     * publishes the stretch it applies in `artifact_cpu_dilation_q16` (Q16.16, 65536 = exact). */
+     * publishes the stretch it applies in `artifact_cpu_dilation_q16` (Q16.16, 65536 = exact).
+     * ABI v1.3, doorbells: `core_awake` / `artifact_awake` odd = that side looks at what the other one
+     * publishes before it sleeps, so the other may skip the doorbell. Before sleeping it adds one (even), issues
+     * a full barrier and looks once more; the other side publishes, issues a full barrier and reads the field:
+     * one of the two always sees the other. One doorbell for each even value is enough: whoever answers it
+     * without waking that side moves to the next even value before it looks. 0: that side never said, always
+     * ring. The Core still rings for a lane that was (nearly) full.
+     * ABI v1.3, horizon: `core_horizon_ns` holds from the moment it is stored (release), not only as the answer to
+     * a sync: an artifact that reaches its horizon takes the current one -- after the C2A published before it --
+     * and goes on without a hold, or is held only until a later one shows up. Every write that may call for the
+     * artifact at once still has its own sync. An artifact with `artifact_minor` >= 3 never goes more than 1 ms
+     * past a write the Core has not worked on, so for it the Core's horizon is longer while nothing happens.
+     * `artifact_minor`: the minor version the artifact speaks, stored before it is READY (0: before 1.3).
+     * `core_i2c_accept`, per I2C controller: LASEC_AT_I2C_* flags in the first byte, then in each byte 0x80 | the
+     * 7-bit address of a device that acknowledges every write at once. A BATCH with flag 32 was sent on that
+     * knowledge: the artifact already knows the result and waits for no reply. The artifact trusts the word only
+     * after the Core ran a transfer of that controller with the pads as they are now. */
     uint64_t artifact_sync_seq;
     uint64_t core_sync_seq;
     uint64_t core_time_ns;
@@ -108,7 +137,10 @@ typedef struct lasec_at_control_page {
     uint64_t core_input_horizon_ns;
     uint32_t lockstep, lockstep_realtime;
     uint64_t core_realtime_schedule_ns;
-    uint32_t artifact_cpu_dilation_q16, artifact_reserved;
+    uint32_t artifact_cpu_dilation_q16;
+    uint32_t artifact_awake, core_awake;
+    uint32_t artifact_minor;
+    uint64_t core_i2c_accept[2];
 } lasec_at_control_page;
 typedef struct lasec_at_response_slot {
     uint64_t request_seq, response_seq;

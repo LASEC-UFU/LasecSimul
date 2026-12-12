@@ -29,10 +29,20 @@ public:
     void stamp(MnaMatrixView& matrix) override {
         const double data = matrix.getNodeVoltage(m_pins[0]);
         matrix.addConductanceToGround(m_pins[0], kInputConductance); // alta impedância, nunca zero
+        if (!m_wired) observe(data, m_scheduler.nowNs());
+    }
 
+    void postStep(uint64_t) override {}
+
+    bool samplesWires(uint32_t) const override { return true; }
+    void onWireLevels(const WireSignals& wires) override {
+        m_wired = !wires.levels.empty();
+        for (const WireLevels& level : wires.levels)
+            observe((wires.clockTaps.empty() ? level.data : level.clock) ? wires.highVolts : 0.0, level.timestampNs);
+    }
+
+    void observe(double data, uint64_t now) {
         const double delta = data - m_lastData;
-        const uint64_t now = m_scheduler.nowNs();
-
         if (delta > m_filter) { // subida
             if (m_falling && !m_rising) m_falling = false;
             m_rising = true;
@@ -57,8 +67,6 @@ public:
             m_numMax = 0;
         }
     }
-
-    void postStep(uint64_t) override {}
 
     size_t getState(uint8_t* out, size_t cap) const override {
         if (cap < sizeof(double)) return 0;
@@ -115,6 +123,7 @@ private:
     double m_filter;
     bool m_rising = false;
     bool m_falling = false;
+    bool m_wired = false; // segue onWireLevels(), não o nó
     double m_lastData = 0.0;
     double m_freqHz = 0.0;
     uint64_t m_lastMax = 0;

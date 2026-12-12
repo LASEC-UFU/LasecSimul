@@ -33,7 +33,13 @@ extern "C" {
 #endif
 
 #define LSDN_MCU_ABI_VERSION_MAJOR 3
-#define LSDN_MCU_ABI_VERSION_MINOR 6
+#define LSDN_MCU_ABI_VERSION_MINOR 7
+/* Minor 7 (2026-12-12): o custo de cada borda. O Core fazia ~60 chamadas ao plugin por solve (as entradas
+ * do snapshot do guest registrador a registrador, o proximo despertar modulo a modulo) e o motor SPI gastava
+ * dois despertares por byte: um display por SPI redesenhado sem parar rodava a 0,01-0,15x do tempo real.
+ * Entraram get_guest_inputs e get_wakeups (LsdnMcuVTable), uma chamada cada, e drain_spi_bytes
+ * (LsdnQemuModuleVTable), que entrega de uma vez os bytes de um bloco com o instante de cada um.
+ * set_pin_transitions_observed ganhou o valor LSDN_PIN_OBSERVED_SAMPLED. */
 /* Minor 5 (2026-11-02): entrou get_pin_analog (LsdnQemuModuleVTable) e LSDN_PIN_STATE_ANALOG -- uma linha
  * dirigida por uma fonte analogica (tensao atras de uma resistencia) em vez da saida digital: o sensor de
  * toque do ESP32 carregando o pad na medicao, o DAC. O Core estampa o equivalente de Norton e continua
@@ -167,6 +173,24 @@ typedef struct LsdnMcuHostApi {
 typedef struct LsdnQemuModule LsdnQemuModule;
 
 #define LSDN_QEMU_MODULE_NO_WAKEUP UINT64_MAX
+#define LSDN_PIN_OBSERVED_SAMPLED 2
+
+/* LsdnSpiWireByte.flags */
+#define LSDN_SPI_WIRE_CPHA 1u     /* o bit e' posto na borda de ida e amostrado na de volta */
+#define LSDN_SPI_WIRE_CPOL 2u     /* SCK ocioso em alto */
+#define LSDN_SPI_WIRE_NO_CLOCK 4u /* so' o tempo dos bits passa, com SCK e o dado parados */
+#define LSDN_SPI_WIRE_CAPTURE 8u  /* o mestre guarda o que o MISO trouxer (rx_seq) */
+#define LSDN_SPI_WIRE_NO_PIN UINT32_MAX
+
+/* Um byte (ou pedaco de `bits` bits, o primeiro no bit 7) que um SPI mestre transmite sem bordas
+ * (drain_spi_bytes, ABI 3.7). A borda k de SCK (1..2*bits) acontece em start_ns + k * bit_period_ps / 2000;
+ * os pinos estao no espaco de get_pin_map (LSDN_SPI_WIRE_NO_PIN: o sinal nao sai em pad nenhum). */
+typedef struct LsdnSpiWireByte {
+    uint64_t start_ns, bit_period_ps;
+    uint32_t clock_pin, data_pin;
+    uint32_t rx_seq;
+    uint8_t byte, bits, flags, reserved;
+} LsdnSpiWireByte;
 
 /* As funcoes de UM modulo concreto -- mesmo papel dos metodos virtuais de QemuModule, so que como
  * ponteiro de funcao C pra cruzar a fronteira ABI. `is_output_enabled`/`output_level` devolvem
@@ -244,7 +268,27 @@ typedef struct LsdnQemuModuleVTable {
      * de *out_ohms (> 0). Devolve 1, ou 0 se a linha nao tem fonte analogica (vale o estado digital).
      * Opcional -- NULL = nenhuma linha analogica. */
     int32_t  (*get_pin_analog)(LsdnQemuModule* module, uint32_t bit_or_line, double* out_volts, double* out_ohms);
+    /* ABI 3.7: no lugar de drain_spi_byte, ate' `cap` bytes por chamada, na ordem do fio; devolve quantos. O
+     * plugin anuncia o bloco inteiro quando ele COMECA: o Core entrega cada byte aos escravos depois da ultima
+     * borda de amostragem dele, e antes de qualquer outra mudanca do circuito. A resposta do MISO a um byte com
+     * LSDN_SPI_WIRE_CAPTURE volta por write_register no canal privado do modulo, com o rx_seq dele.
+     * Opcional -- NULL = um a um. */
+    uint32_t (*drain_spi_bytes)(LsdnQemuModule* module, LsdnSpiWireByte* out, uint32_t cap);
 } LsdnQemuModuleVTable;
+
+/* get_guest_inputs (ABI 3.7): quais modulos tem dados para o guest esperando no canal privado deles, e se
+ * alguma entrada do chip pode virar interrupcao agora (nesse caso todo evento do circuito e' rigido). */
+#define LSDN_GUEST_PENDING_RMT_RX (1u << 0)
+#define LSDN_GUEST_PENDING_I2C_SLAVE (1u << 1)
+#define LSDN_GUEST_PENDING_I2S_ADC (1u << 2)
+#define LSDN_GUEST_PENDING_PCNT (1u << 3)
+#define LSDN_GUEST_PENDING_MCPWM (1u << 4)
+#define LSDN_GUEST_PENDING_TWAI (1u << 5)
+#define LSDN_GUEST_PENDING_SPI_RX (1u << 6)
+#define LSDN_GUEST_PENDING_UART_RX (1u << 7)
+#define LSDN_GUEST_TIME_VARYING (1u << 29)   /* as palavras mudam so' com o tempo (um timer do MCPWM contando) */
+#define LSDN_GUEST_INPUTS_STALE (1u << 30)   /* um reset esqueceu o nivel de alguma entrada: entregar todas de novo */
+#define LSDN_GUEST_INTERRUPT_ARMED (1u << 31)
 
 #define LSDN_PULL_NONE 0u
 #define LSDN_PULL_UP (1u << 0)
@@ -296,6 +340,8 @@ typedef struct LsdnMcuVTable {
 
     /* ABI 3.1: opcional. `pin` no mesmo espaco de get_pin_map; observed=0 garante que nenhum outro
      * componente do no' depende das bordas desse pino (ver comentario de LSDN_MCU_ABI_VERSION_MINOR).
+     * ABI 3.7: LSDN_PIN_OBSERVED_SAMPLED = so' instrumentos que o Core alimenta com o que drain_spi_bytes
+     * anuncia; para o resto vale como observado.
      * O adaptador decide, frame a frame e com o roteamento atual, se pode omitir as bordas. */
     void (*set_pin_transitions_observed)(LsdnMcuAdapter* adapter, uint32_t pin, int32_t observed);
 
@@ -306,6 +352,15 @@ typedef struct LsdnMcuVTable {
     /* ABI 3.6: SPI pairs with their physical MISO pad (UINT32_MAX means no byte MISO response). */
     void (*set_spi_byte_pairs_miso)(LsdnMcuAdapter* adapter, const uint32_t* clock_pins, const uint32_t* data_pins,
                                     const uint32_t* miso_pins, uint32_t count);
+    /* ABI 3.7: tudo o que o guest le do mundo externo sem perguntar ao Core, no formato do snapshot
+     * compartilhado com o QEMU (so' o adaptador e o QEMU do chip conhecem o layout), em `now_ns`. Preenche
+     * ate' `count` palavras e devolve LSDN_GUEST_*. Opcional -- NULL = o Core le os modulos um a um. */
+    uint32_t (*get_guest_inputs)(LsdnMcuAdapter* adapter, uint64_t now_ns, uint64_t* out_words, uint32_t count);
+    /* ABI 3.7: de cada modulo, na ordem de create_modules, o proximo despertar (atraso a partir de `now_ns`,
+     * como next_wakeup_delay_ns_at) e o instante absoluto do proximo despertar que levanta interrupcao;
+     * LSDN_QEMU_MODULE_NO_WAKEUP = nenhum. Devolve quantos modulos preencheu. Opcional -- NULL = um a um. */
+    uint32_t (*get_wakeups)(LsdnMcuAdapter* adapter, uint64_t now_ns, uint64_t* out_delay_ns,
+                            uint64_t* out_hard_due_ns, uint32_t count);
 } LsdnMcuVTable;
 
 /* Simbolo exportado por um plugin de adaptador de MCU — distinto de lsdn_get_vtable (dispositivos)

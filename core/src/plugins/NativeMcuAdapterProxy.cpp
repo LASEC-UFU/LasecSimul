@@ -127,11 +127,11 @@ std::vector<std::unique_ptr<QemuModule>> NativeMcuAdapterProxy::createModules() 
     return modules;
 }
 
-void NativeMcuAdapterProxy::setPinTransitionsObserved(uint32_t pinIndex, bool observed) {
+void NativeMcuAdapterProxy::setPinTransitionsObserved(uint32_t pinIndex, PinObservation observation) {
     const LsdnMcuVTable* vt = m_module->mcuVTable();
     if (!vt->set_pin_transitions_observed || m_health == PluginHealthStatus::Faulted) return;
     const bool ok = CrashGuard::call(m_chipId, [&] {
-        vt->set_pin_transitions_observed(m_handle, pinIndex, observed ? 1 : 0);
+        vt->set_pin_transitions_observed(m_handle, pinIndex, static_cast<int32_t>(observation));
     });
     if (!ok) m_health = PluginHealthStatus::Faulted;
 }
@@ -165,6 +165,29 @@ void NativeMcuAdapterProxy::setSpiBytePairsWithMiso(std::span<const uint32_t> cl
         if (misoPins[i] == UINT32_MAX) { clocks.push_back(clockPins[i]); data.push_back(dataPins[i]); }
     }
     setSpiBytePairs(clocks, data);
+}
+
+std::optional<uint32_t> NativeMcuAdapterProxy::guestInputs(uint64_t nowNs, std::span<uint64_t> outWords) {
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 7 || !vt->get_guest_inputs || m_health == PluginHealthStatus::Faulted) return std::nullopt;
+    uint32_t flags = 0;
+    const bool ok = CrashGuard::call(m_chipId, [&] {
+        flags = vt->get_guest_inputs(m_handle, nowNs, outWords.data(), static_cast<uint32_t>(outWords.size()));
+    });
+    if (!ok) { m_health = PluginHealthStatus::Faulted; return std::nullopt; }
+    return flags;
+}
+
+bool NativeMcuAdapterProxy::moduleWakeups(uint64_t nowNs, std::span<uint64_t> outDelayNs, std::span<uint64_t> outHardDueNs) {
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 7 || !vt->get_wakeups || m_health == PluginHealthStatus::Faulted) return false;
+    const uint32_t count = static_cast<uint32_t>(std::min(outDelayNs.size(), outHardDueNs.size()));
+    uint32_t filled = 0;
+    const bool ok = CrashGuard::call(m_chipId, [&] {
+        filled = vt->get_wakeups(m_handle, nowNs, outDelayNs.data(), outHardDueNs.data(), count);
+    });
+    if (!ok) m_health = PluginHealthStatus::Faulted;
+    return ok && filled == count;
 }
 
 std::optional<uint32_t> NativeMcuAdapterProxy::resolveI2cPinIndex(uint32_t bus, bool sda) const {

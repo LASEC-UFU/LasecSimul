@@ -114,6 +114,7 @@ import {
   closeMcuSerialMonitorByKey,
   writeMcuSerialMonitorCommand,
   ensureAllMcuFirmwareUpToDate,
+  mcuFirmwareTargetId,
   openExposedMcuSerialMonitorCommand,
   openMcuSerialMonitorCommand,
   requestBoardOverlayDataCommand,
@@ -649,7 +650,7 @@ async function ensureCoreConnected(): Promise<boolean> {
  * potencialmente desatualizado ou o processo QEMU num estado inconsistente. */
 let startSimulationPreparationPending = false;
 
-async function runSimulationWithFirmwareCheck(): Promise<void> {
+async function runSimulationWithFirmwareCheck(debuggedTargetId?: string): Promise<void> {
   if (!(await commitOpenDslIfPresent())) return;
   // O comando de teclado/Command Palette obedece à mesma máquina de estados do botão: retomar uma
   // pausa nunca passa pelo carregador de firmware e nunca recria o circuito/QEMU.
@@ -679,7 +680,7 @@ async function runSimulationWithFirmwareCheck(): Promise<void> {
   if (state.coreClient) await syncPythonInterpreter(state.coreClient, (message) => logSimulation("info", message, { stage: "python-environment" }));
   await runSimulation();
   if ((state.simulationStatus as string) !== "running") return;
-  const result = await ensureAllMcuFirmwareUpToDate(mcuCommandOptions());
+  const result = await ensureAllMcuFirmwareUpToDate(mcuCommandOptions(), debuggedTargetId);
   if (!result.ok) { await stopSimulation(); return; } // já logado dentro do carregador
   if (!(await ensureAllFpgasReady(fpgaCommandOptions()))) return;
   await registerAllPauseConditions();
@@ -2054,6 +2055,9 @@ function handleWebviewMessage(message: WebviewToHostMessage): void {
     case "requestChooseExposedMcuFirmware":
       void chooseExposedMcuFirmwareCommand(message.outerComponentId, message.innerComponentId, mcuCommandOptions());
       return;
+    case "requestDebugMcuFirmware":
+      void debugMcuFirmwareCommand(mcuFirmwareTargetId(message.componentId, message.innerComponentId));
+      return;
     case "requestOpenMcuSerialMonitor":
       openMcuSerialMonitorCommand(message.componentId, message.usartIndex);
       return;
@@ -3172,7 +3176,13 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
   const lasecPlot = initializeLasecPlot(context);
   initializeSerialTerminal(context);
   initializeSerialPort(context);
-  registerMcuDebugTracking(context);
+  registerMcuDebugTracking(context, {
+    ...mcuCommandOptions(),
+    startSimulation: async (debuggedTargetId) => {
+      await runSimulationWithFirmwareCheck(debuggedTargetId);
+      return state.simulationStatus === "running";
+    },
+  });
   state.extensionContext = context;
   maybeOfferMachineNetworkSetup(context);
   // Uma leitura só do catálogo na abertura, depois de a paleta aparecer (ver `deferSchematicState`);
@@ -3347,7 +3357,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
       return insertEmbeddedPlant(typeId, syncSchematicPanel);
     }),
     vscode.commands.registerCommand("lasecsimul.run", () => void runSimulationWithFirmwareCheck()),
-    vscode.commands.registerCommand("lasecsimul.debugFirmware", () => void debugMcuFirmwareCommand(mcuCommandOptions())),
+    vscode.commands.registerCommand("lasecsimul.debugFirmware", () => void debugMcuFirmwareCommand()),
     vscode.commands.registerCommand("lasecsimul.pause", () => pauseSimulation()),
     vscode.commands.registerCommand("lasecsimul.stop", () => stopSimulation()),
     vscode.commands.registerCommand("lasecsimul.saveProject", () => saveActiveSchematicCommand()),

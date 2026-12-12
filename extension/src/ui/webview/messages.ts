@@ -305,6 +305,8 @@ export type WebviewToHostMessage =
    * esquemático aberto, ver `projectCommands.ts::importProjectCommand`. */
   | { version: number; type: "requestImportCircuit" }
   | { version: number; type: "requestChooseMcuFirmware"; componentId: string }
+  /** Depurar com GDB; `innerComponentId` quando o MCU está dentro de um subcircuito (DevKitC). */
+  | { version: number; type: "requestDebugMcuFirmware"; componentId: string; innerComponentId?: string }
   | { version: number; type: "requestCreatePlcProject"; componentId: string }
   | { version: number; type: "requestOpenPlcProgram"; componentId: string }
   | { version: number; type: "requestOpenMcuSerialMonitor"; componentId: string; usartIndex: 0 | 1 | 2 }

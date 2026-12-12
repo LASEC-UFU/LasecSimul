@@ -34,6 +34,9 @@
 #include "../python/PythonRuntime.hpp"
 #include "../plc/PlcNativeModule.hpp"
 #include "../plc/PlcRuntime.hpp"
+#include "../mcu/McuPinVoltage.hpp"
+#include "../mcu/McuI2cWire.hpp"
+#include "../mcu/McuSpiWire.hpp"
 #include "lasecsimul/IComponentModel.hpp"
 #include "lasecsimul/Types.hpp"
 #include "PauseExpression.hpp"
@@ -462,6 +465,10 @@ public:
      * método, restaurando também o estado interno dos componentes built-in/ABI. */
     void stopSimulation();
     void stopMcuFirmware(uint32_t componentIndex);
+    /** O depurador parou o chip: volta quando o circuito já mostra tudo que ele fez até ali (o pino que o
+     * digitalWrite acabou de mudar). Com a simulação rodando espera por isso, no máximo um segundo; só depois
+     * quem chamou a pausa. Da thread de IPC. */
+    void settleMcuDebug(uint32_t componentIndex);
     std::string mcuLogs(uint32_t componentIndex) const;
     /** Ponteiro cru pra instância MCU real (nullptr se `componentIndex` não for um McuComponent ou
      * já tiver sido removido) -- só pra TESTE controlar a arena sintética/ler estado interno
@@ -744,6 +751,8 @@ private:
      * quando `m_snapshotTopologyStale` está falso (topologia não mudou desde a última publicação), e
      * reescreve um snapshot de `m_snapshotPool` que nenhum leitor segura mais. */
     void publishSnapshot();
+    /** A mesma publicação, a cada passo estável: com a worker rodando, no máximo uma por milissegundo de relógio. */
+    void publishSnapshotWhenDue();
     void publishTelemetrySnapshotIfRequested(uint64_t timestampNs);
     void requestTelemetrySnapshotRefresh();
     std::vector<std::vector<uint8_t>> captureComponentTelemetryStatesUnlocked(
@@ -754,26 +763,76 @@ private:
      * transições (ver `IMcuAdapter::setPinTransitionsObserved`). Roda ao fim de todo
      * `rebuildTopologyIfNeeded()` -- único ponto em que a topologia muda; durante o Run ela é imutável. */
     void refreshMcuPinTransitionObserversUnlocked();
-    bool mcuPinTransitionsObservedUnlocked(uint32_t mcuIndex, size_t localPinIndex) const;
+    PinObservation mcuPinTransitionsObservedUnlocked(uint32_t mcuIndex, size_t localPinIndex) const;
+    /** As bordas deste nó entram numa condição de pausa, que as avalia no circuito. */
+    bool nodeInPauseConditionUnlocked(uint32_t node) const;
+    std::optional<uint32_t> nodeOfPinUnlocked(uint32_t componentIndex, size_t localPinIndex) const;
+    /** O que depende da topologia, das rotas de sinal, das condições de pausa e do modo dos instrumentos. */
+    bool m_mcuObserversDirty = true;
+    void refreshMcuObserversIfNeeded() {
+        if (m_mcuObserversDirty) refreshMcuPinTransitionObserversUnlocked();
+    }
     /** Há outro componente (que não um túnel) no nó do pino `localPinIndex` do MCU. */
     bool mcuPinConnectedUnlocked(uint32_t mcuIndex, size_t localPinIndex) const;
     /** Barramento SPI em que o mestre pode mandar bytes inteiros: o fio de clock só liga o pino
      * `clockPin` do MCU e os pinos de clock dos escravos `devices` (que aceitam bytes, ver
      * `IComponentModel::spiInputPins`), o de dado só `dataPin` e os pinos de dado dos mesmos
-     * escravos; além deles, só túneis e resistores. Qualquer outra coisa (instrumento, LED, outro
-     * escravo sem suporte) precisa das bordas, e o par não entra. */
+     * escravos; além deles, só túneis, resistores e instrumentos que aceitam as bordas reconstruídas
+     * (`IComponentModel::samplesWires`). Qualquer outra coisa (LED, outro escravo sem suporte, uma
+     * condição de pausa) precisa das bordas no circuito, e o par não entra. */
     struct SpiBytePair {
         uint32_t clockPin = 0;
         uint32_t dataPin = 0;
         uint32_t misoPin = UINT32_MAX;
         uint32_t misoNode = UINT32_MAX;
-        std::vector<uint32_t> devices;
+        struct Slave {
+            uint32_t component = 0;
+            bool answers = false; // tem MISO
+            bool drives = false;  // um byte pode mudar uma saída dele
+        };
+        std::vector<Slave> slaves;
     };
     std::vector<SpiBytePair> mcuSpiBytePairsUnlocked(uint32_t mcuIndex) const;
-    /** No instante em que o SPI do MCU terminou um byte sem bordas: entrega aos escravos do par. */
-    std::optional<uint8_t> deliverSpiByteUnlocked(uint32_t mcuIndex, uint32_t clockPin, uint32_t dataPin, uint8_t byte);
+    /** Um par de pinos em que um SPI ou um I2C transmite sem bordas, e quem acompanha os fios dele. */
+    struct WireLine {
+        struct Sampler {
+            uint32_t component = 0;
+            std::vector<IComponentModel::WireTap> clockTaps, dataTaps;
+        };
+        uint32_t mcuIndex = 0, clockPin = 0, dataPin = 0;
+        const SpiBytePair* pair = nullptr; // SPI: em m_spiBytePairs; nenhum: só instrumentos
+        std::vector<Sampler> samplers;
+    };
+    /** Montadas na primeira vez que o par transmite, descartadas em refreshMcuPinTransitionObserversUnlocked(). */
+    std::vector<std::unique_ptr<WireLine>> m_wireLines;
+    std::vector<IComponentModel::WireLevels> m_wireLevels; // showSpiWireUnlocked(): reaproveitado
+    const WireLine& wireLineUnlocked(uint32_t mcuIndex, uint32_t clockPin, uint32_t dataPin);
+    /** Ver McuComponent::SpiWireHandler. */
+    void advanceSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWire& wire, uint64_t untilNs, mcu::WireMoment moment,
+                                std::vector<std::pair<uint32_t, uint8_t>>& misoReplies);
+    /** O que há nos fios de um barramento I2C: se as transferências podem ir direto aos dispositivos.
+     * Analisado na primeira delas, e de novo só quando muda a topologia, um instrumento ou o pino. */
+    struct I2cBus {
+        uint32_t mcuIndex = 0, bus = 0, dataPin = 0, clockPin = 0;
+        const char* obstacle = nullptr; // por que precisa das bordas no circuito; nenhum: transferência direta
+        const IComponentModel* obstacleAt = nullptr;
+        std::vector<uint32_t> targets;
+        bool sampled = false; // há instrumentos: as bordas são reconstruídas para eles
+    };
+    std::vector<I2cBus> m_i2cBuses;
+    const I2cBus& i2cBusUnlocked(uint32_t mcuIndex, uint32_t bus, uint32_t dataPin, uint32_t clockPin);
+    I2cBus analyzeI2cBusUnlocked(uint32_t mcuIndex, uint32_t bus, uint32_t dataPin, uint32_t clockPin) const;
+    /** O que o barramento responde, quando todo alvo aceita qualquer escrita na hora (core_i2c_accept). */
+    uint64_t i2cAcceptanceUnlocked(const I2cBus& wires) const;
+    /** Ver McuComponent::I2cWireHandler. */
+    void advanceI2cWireUnlocked(uint32_t mcuIndex, mcu::McuI2cWire& wire, uint64_t untilNs);
+    void showSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWire& wire, uint64_t untilNs);
+    /** Entrega `levels` aos instrumentos da linha; vazio devolve os canais deles ao nó. */
+    void feedWireSamplersUnlocked(const WireLine& line, std::span<const IComponentModel::WireLevels> levels);
     /** Por MCU (índice do componente), os pares publicados ao adaptador. Muda só com a topologia. */
     std::unordered_map<uint32_t, std::vector<SpiBytePair>> m_spiBytePairs;
+    /** settleStep(): as tensões novas dos pinos de cada MCU (na ordem de m_mcuComponentIndices). */
+    std::vector<std::vector<mcu::McuPinVoltage>> m_mcuPinVoltages;
     /** Reaproveita `CircuitGroup` (matriz/fatoração já estampada) de `previous` pra qualquer rede
      * cujo conjunto de componentes vivos E mapeamento pino->índice local não mudaram -- sem isso,
      * `Netlist::rebuildTopology()` sempre aloca `CircuitGroup` novo/vazio pra TUDO (deliberado,
@@ -1026,6 +1085,7 @@ private:
      * Scheduler. Iguais (e topologia igual): o snapshot publicado ainda é o estado atual. */
     uint64_t m_solutionGeneration = 0;
     uint64_t m_publishedSolutionGeneration = ~uint64_t{0};
+    std::chrono::steady_clock::time_point m_snapshotPublishedAt{};
     /** `true` quando `slotToNode`/`pinSlotsByComponent` precisam ser recopiados na próxima
      * `publishSnapshot()` -- setado por `rebuildTopologyIfNeeded()` sempre que a topologia é
      * reconstruída de verdade; começa `true` pra garantir que a primeira publicação sempre copie. */
@@ -1046,6 +1106,8 @@ private:
     mutable std::unordered_set<uint32_t> m_telemetrySubscriptions;
     mutable std::unordered_map<uint32_t, uint32_t> m_telemetryHistorySubscriptions;
     mutable uint64_t m_telemetryRequestedGeneration = 0;
+    /** Há pedido a atender: cada passo estável só olha isto, sem mutex nem cópia das assinaturas. */
+    mutable std::atomic<bool> m_telemetryRequestPending{false};
     uint64_t m_telemetryPublishedGeneration = 0;
     bool m_telemetryRefreshQueued = false;
     mutable std::atomic<uint64_t> m_telemetryFrameGeneration{0};

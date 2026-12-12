@@ -1,0 +1,3659 @@
+diff --git a/accel/tcg/cpu-exec.c b/accel/tcg/cpu-exec.c
+index c724e8b..3fbf329 100644
+--- a/accel/tcg/cpu-exec.c
++++ b/accel/tcg/cpu-exec.c
+@@ -25,9 +25,12 @@
+ #include "trace.h"
+ #include "disas/disas.h"
+ #include "exec/exec-all.h"
++#include "exec/translator.h"
++#include "exec/tb-flush.h"
+ #include "tcg/tcg.h"
+ #include "qemu/atomic.h"
+ #include "qemu/rcu.h"
++#include "qemu/memalign.h"
+ #include "exec/log.h"
+ #include "qemu/main-loop.h"
+ #if defined(TARGET_I386) && !defined(CONFIG_USER_ONLY)
+@@ -237,58 +240,55 @@ static TranslationBlock *tb_htable_lookup(CPUState *cpu, vaddr pc,
+     return qht_lookup_custom(&tb_ctx.htable, &desc, h, tb_lookup_cmp);
+ }
+ 
++static inline bool tb_jmp_cache_hit(const CPUJumpCacheEntry *e, vaddr pc, uint64_t cs_base,
++                                    uint32_t flags, uint32_t cflags)
++{
++    return likely(qatomic_rcu_read(&e->tb) && e->pc == pc && e->flags == flags &&
++                  e->cs_base == cs_base && e->cflags == cflags);
++}
++
++static inline CPUJumpCacheEntry *tb_jmp_cache_entry(CPUState *cpu, vaddr pc, uint64_t cs_base, uint32_t flags)
++{
++    return &cpu->tb_jmp_cache->array[tb_jmp_cache_hash_func(pc, flags, cs_base)];
++}
++
++static void tb_jmp_cache_store(CPUJumpCacheEntry *e, TranslationBlock *tb, vaddr pc, uint64_t cs_base,
++                               uint32_t flags, uint32_t cflags)
++{
++    qatomic_set(&e->tb, NULL);
++    e->pc = pc;
++    e->cs_base = cs_base;
++    e->flags = flags;
++    e->cflags = cflags;
++    e->code = tb->tc.ptr;
++    if (e->cs_base != cs_base) {
++        return;
++    }
++    qatomic_store_release(&e->tb, tb);
++    /* Another thread may be invalidating it: do_tb_phys_invalidate() marks it first and then clears the
++     * caches. Either it finds this entry or the mark is already there. */
++    smp_mb();
++    if (tb_cflags(tb) & CF_INVALID) {
++        qatomic_set(&e->tb, NULL);
++    }
++}
++
+ /* Might cause an exception, so have a longjmp destination ready */
+-static inline TranslationBlock *tb_lookup(CPUState *cpu, vaddr pc,
+-                                          uint64_t cs_base, uint32_t flags,
+-                                          uint32_t cflags)
++static TranslationBlock *tb_lookup(CPUState *cpu, vaddr pc, uint64_t cs_base, uint32_t flags, uint32_t cflags)
+ {
++    CPUJumpCacheEntry *e = tb_jmp_cache_entry(cpu, pc, cs_base, flags);
+     TranslationBlock *tb;
+-    CPUJumpCache *jc;
+-    uint32_t hash;
+ 
+     /* we should never be trying to look up an INVALID tb */
+     tcg_debug_assert(!(cflags & CF_INVALID));
+ 
+-    hash = tb_jmp_cache_hash_func(pc);
+-    jc = cpu->tb_jmp_cache;
+-
+-    if (cflags & CF_PCREL) {
+-        /* Use acquire to ensure current load of pc from jc. */
+-        tb = qatomic_load_acquire(&jc->array[hash].tb);
+-
+-        if (likely(tb &&
+-                   jc->array[hash].pc == pc &&
+-                   tb->cs_base == cs_base &&
+-                   tb->flags == flags &&
+-                   tb_cflags(tb) == cflags)) {
+-            return tb;
+-        }
+-        tb = tb_htable_lookup(cpu, pc, cs_base, flags, cflags);
+-        if (tb == NULL) {
+-            return NULL;
+-        }
+-        jc->array[hash].pc = pc;
+-        /* Ensure pc is written first. */
+-        qatomic_store_release(&jc->array[hash].tb, tb);
+-    } else {
+-        /* Use rcu_read to ensure current load of pc from *tb. */
+-        tb = qatomic_rcu_read(&jc->array[hash].tb);
+-
+-        if (likely(tb &&
+-                   tb->pc == pc &&
+-                   tb->cs_base == cs_base &&
+-                   tb->flags == flags &&
+-                   tb_cflags(tb) == cflags)) {
+-            return tb;
+-        }
+-        tb = tb_htable_lookup(cpu, pc, cs_base, flags, cflags);
+-        if (tb == NULL) {
+-            return NULL;
+-        }
+-        /* Use the pc value already stored in tb->pc. */
+-        qatomic_set(&jc->array[hash].tb, tb);
++    if (tb_jmp_cache_hit(e, pc, cs_base, flags, cflags)) {
++        return e->tb;
++    }
++    tb = tb_htable_lookup(cpu, pc, cs_base, flags, cflags);
++    if (tb) {
++        tb_jmp_cache_store(e, tb, pc, cs_base, flags, cflags);
+     }
+-
+     return tb;
+ }
+ 
+@@ -323,6 +323,27 @@ static void log_cpu_exec(vaddr pc, CPUState *cpu,
+     }
+ }
+ 
++#ifndef CONFIG_USER_ONLY
++/*
++ * Breakpoints are only looked for when a block is looked up, and inside their page every instruction is.
++ * A direct jump from another page would go past them: pages that ever had one get no such jumps, and the
++ * first breakpoint of a page throws away the ones translated before.
++ */
++static unsigned long tb_breakpoint_pages[BITS_TO_LONGS(1u << 20)];
++
++bool tb_page_had_breakpoint(vaddr pc)
++{
++    return test_bit((pc >> TARGET_PAGE_BITS) & ((1u << 20) - 1), tb_breakpoint_pages);
++}
++
++static void tb_breakpoint_inserted(CPUState *cpu, vaddr pc)
++{
++    if (!test_and_set_bit((pc >> TARGET_PAGE_BITS) & ((1u << 20) - 1), tb_breakpoint_pages)) {
++        tb_flush(cpu);
++    }
++}
++#endif
++
+ static bool check_for_breakpoints_slow(CPUState *cpu, vaddr pc,
+                                        uint32_t *cflags)
+ {
+@@ -356,7 +377,7 @@ static bool check_for_breakpoints_slow(CPUState *cpu, vaddr pc,
+ #ifdef CONFIG_USER_ONLY
+                 g_assert_not_reached();
+ #else
+-                CPUClass *cc = CPU_GET_CLASS(cpu);
++                CPUClass *cc = cpu->cc;
+                 assert(cc->tcg_ops->debug_check_breakpoint);
+                 match_bp = cc->tcg_ops->debug_check_breakpoint(cpu);
+ #endif
+@@ -419,6 +440,12 @@ const void *HELPER(lookup_tb_ptr)(CPUArchState *env)
+         cpu_loop_exit(cpu);
+     }
+ 
++    if (likely(!qemu_loglevel_mask(CPU_LOG_TB_CPU | CPU_LOG_EXEC))) {
++        const CPUJumpCacheEntry *e = tb_jmp_cache_entry(cpu, pc, cs_base, flags);
++        if (tb_jmp_cache_hit(e, pc, cs_base, flags, cflags)) {
++            return e->code;
++        }
++    }
+     tb = tb_lookup(cpu, pc, cs_base, flags, cflags);
+     if (tb == NULL) {
+         return tcg_code_gen_epilogue;
+@@ -475,7 +502,7 @@ cpu_tb_exec(CPUState *cpu, TranslationBlock *itb, int *tb_exit)
+          * counter hit zero); we must restore the guest PC to the address
+          * of the start of the TB.
+          */
+-        CPUClass *cc = CPU_GET_CLASS(cpu);
++        CPUClass *cc = cpu->cc;
+ 
+         if (cc->tcg_ops->synchronize_from_tb) {
+             cc->tcg_ops->synchronize_from_tb(cpu, last_tb);
+@@ -510,7 +537,7 @@ cpu_tb_exec(CPUState *cpu, TranslationBlock *itb, int *tb_exit)
+ 
+ static void cpu_exec_enter(CPUState *cpu)
+ {
+-    CPUClass *cc = CPU_GET_CLASS(cpu);
++    CPUClass *cc = cpu->cc;
+ 
+     if (cc->tcg_ops->cpu_exec_enter) {
+         cc->tcg_ops->cpu_exec_enter(cpu);
+@@ -519,7 +546,7 @@ static void cpu_exec_enter(CPUState *cpu)
+ 
+ static void cpu_exec_exit(CPUState *cpu)
+ {
+-    CPUClass *cc = CPU_GET_CLASS(cpu);
++    CPUClass *cc = cpu->cc;
+ 
+     if (cc->tcg_ops->cpu_exec_exit) {
+         cc->tcg_ops->cpu_exec_exit(cpu);
+@@ -698,7 +725,7 @@ static inline bool cpu_handle_halt(CPUState *cpu)
+ 
+ static inline void cpu_handle_debug_exception(CPUState *cpu)
+ {
+-    CPUClass *cc = CPU_GET_CLASS(cpu);
++    CPUClass *cc = cpu->cc;
+     CPUWatchpoint *wp;
+ 
+     if (!cpu->watchpoint_hit) {
+@@ -739,7 +766,7 @@ static inline bool cpu_handle_exception(CPUState *cpu, int *ret)
+            which will be handled outside the cpu execution
+            loop */
+ #if defined(TARGET_I386)
+-        CPUClass *cc = CPU_GET_CLASS(cpu);
++        CPUClass *cc = cpu->cc;
+         cc->tcg_ops->fake_user_interrupt(cpu);
+ #endif /* TARGET_I386 */
+         *ret = cpu->exception_index;
+@@ -747,7 +774,7 @@ static inline bool cpu_handle_exception(CPUState *cpu, int *ret)
+         return true;
+ #else
+         if (replay_exception()) {
+-            CPUClass *cc = CPU_GET_CLASS(cpu);
++            CPUClass *cc = cpu->cc;
+             qemu_mutex_lock_iothread();
+             cc->tcg_ops->do_interrupt(cpu);
+             qemu_mutex_unlock_iothread();
+@@ -858,7 +885,7 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+            True when it is, and we should restart on a new TB,
+            and via longjmp via cpu_loop_exit.  */
+         else {
+-            CPUClass *cc = CPU_GET_CLASS(cpu);
++            CPUClass *cc = cpu->cc;
+ 
+             if (cc->tcg_ops->cpu_exec_interrupt &&
+                 cc->tcg_ops->cpu_exec_interrupt(cpu, interrupt_request)) {
+@@ -998,30 +1025,15 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
+ 
+             tb = tb_lookup(cpu, pc, cs_base, flags, cflags);
+             if (tb == NULL) {
+-                CPUJumpCache *jc;
+-                uint32_t h;
+-
+                 mmap_lock();
+                 tb = tb_gen_code(cpu, pc, cs_base, flags, cflags);
+                 mmap_unlock();
+ 
+-                /*
+-                 * We add the TB in the virtual pc hash table
+-                 * for the fast lookup
+-                 */
+-                h = tb_jmp_cache_hash_func(pc);
+-                jc = cpu->tb_jmp_cache;
+-                if (cflags & CF_PCREL) {
+-                    jc->array[h].pc = pc;
+-                    /* Ensure pc is written first. */
+-                    qatomic_store_release(&jc->array[h].tb, tb);
+-                } else {
+-                    /* Use the pc value already stored in tb->pc. */
+-                    qatomic_set(&jc->array[h].tb, tb);
+-                }
++                /* For the fast lookup. */
++                tb_jmp_cache_store(tb_jmp_cache_entry(cpu, pc, cs_base, flags), tb, pc, cs_base, flags, cflags);
+             }
+ 
+-#ifndef CONFIG_USER_ONLY
++#if !defined(CONFIG_USER_ONLY) && !defined(TARGET_FIXED_CODE_MAP)
+             /*
+              * We don't take care of direct jumps when address mapping
+              * changes in system emulation.  So it's not safe to make a
+@@ -1091,14 +1103,18 @@ int cpu_exec(CPUState *cpu)
+ void tcg_exec_realizefn(CPUState *cpu, Error **errp)
+ {
+     static bool tcg_target_initialized;
+-    CPUClass *cc = CPU_GET_CLASS(cpu);
++    CPUClass *cc = cpu->cc;
+ 
++#ifndef CONFIG_USER_ONLY
++    cpu_breakpoint_inserted = tb_breakpoint_inserted;
++#endif
+     if (!tcg_target_initialized) {
+         cc->tcg_ops->initialize();
+         tcg_target_initialized = true;
+     }
+ 
+-    cpu->tb_jmp_cache = g_new0(CPUJumpCache, 1);
++    cpu->tb_jmp_cache = qemu_memalign(64, sizeof(CPUJumpCache));
++    memset(cpu->tb_jmp_cache, 0, sizeof(CPUJumpCache));
+     tlb_init(cpu);
+ #ifndef CONFIG_USER_ONLY
+     tcg_iommu_init_notifier_list(cpu);
+@@ -1106,6 +1122,11 @@ void tcg_exec_realizefn(CPUState *cpu, Error **errp)
+     /* qemu_plugin_vcpu_init_hook delayed until cpu_index assigned. */
+ }
+ 
++static void tb_jmp_cache_free(CPUJumpCache *jc)
++{
++    qemu_vfree(jc);
++}
++
+ /* undo the initializations in reverse order */
+ void tcg_exec_unrealizefn(CPUState *cpu)
+ {
+@@ -1114,5 +1135,5 @@ void tcg_exec_unrealizefn(CPUState *cpu)
+ #endif /* !CONFIG_USER_ONLY */
+ 
+     tlb_destroy(cpu);
+-    g_free_rcu(cpu->tb_jmp_cache, rcu);
++    call_rcu(cpu->tb_jmp_cache, tb_jmp_cache_free, rcu);
+ }
+diff --git a/accel/tcg/cputlb.c b/accel/tcg/cputlb.c
+index bbd7d36..1f4d3ae 100644
+--- a/accel/tcg/cputlb.c
++++ b/accel/tcg/cputlb.c
+@@ -18,6 +18,8 @@
+  */
+ 
+ #include "qemu/osdep.h"
++#include "trace/control.h"
++#include "hw/qdev-core.h"
+ #include "qemu/main-loop.h"
+ #include "hw/core/tcg-cpu-ops.h"
+ #include "exec/exec-all.h"
+@@ -41,6 +43,7 @@
+ #endif
+ #include "tcg/tcg-ldst.h"
+ #include "tcg/oversized-guest.h"
++#include "sysemu/cpu-timers.h"
+ 
+ /* DEBUG defines, enable DEBUG_TLB_LOG to log to the CPU_LOG_MMU target */
+ /* #define DEBUG_TLB */
+@@ -102,15 +105,14 @@ static void tlb_window_reset(CPUTLBDesc *desc, int64_t ns,
+ static void tb_jmp_cache_clear_page(CPUState *cpu, vaddr page_addr)
+ {
+     CPUJumpCache *jc = cpu->tb_jmp_cache;
+-    int i, i0;
+ 
+     if (unlikely(!jc)) {
+         return;
+     }
+-
+-    i0 = tb_jmp_cache_hash_page(page_addr);
+-    for (i = 0; i < TB_JMP_PAGE_SIZE; i++) {
+-        qatomic_set(&jc->array[i0 + i].tb, NULL);
++    for (int i = 0; i < TB_JMP_CACHE_SIZE; i++) {
++        if (jc->array[i].tb && ((jc->array[i].pc ^ page_addr) & TARGET_PAGE_MASK) == 0) {
++            qatomic_set(&jc->array[i].tb, NULL);
++        }
+     }
+ }
+ 
+@@ -545,6 +547,26 @@ static void tlb_flush_page_by_mmuidx_async_0(CPUState *cpu,
+     tb_jmp_cache_clear_page(cpu, addr);
+ }
+ 
++void tlb_flush_page_watchpoint(CPUState *cpu, vaddr addr)
++{
++    CPUArchState *env = cpu->env_ptr;
++    int mmu_idx;
++
++    if (!qemu_cpu_is_self(cpu)) {
++        tlb_flush_page(cpu, addr);
++        return;
++    }
++    addr &= TARGET_PAGE_MASK;
++    qemu_spin_lock(&env_tlb(env)->c.lock);
++    for (mmu_idx = 0; mmu_idx < NB_MMU_MODES; mmu_idx++) {
++        if (tlb_flush_entry_locked(tlb_entry(env, mmu_idx, addr), addr)) {
++            tlb_n_used_entries_dec(env, mmu_idx);
++        }
++        tlb_flush_vtlb_page_locked(env, mmu_idx, addr);
++    }
++    qemu_spin_unlock(&env_tlb(env)->c.lock);
++}
++
+ /**
+  * tlb_flush_page_by_mmuidx_async_1:
+  * @cpu: cpu on which to flush
+@@ -1269,6 +1291,7 @@ void tlb_set_page_full(CPUState *cpu, int mmu_idx,
+     full = &desc->fulltlb[index];
+     full->xlat_section = iotlb - addr_page;
+     full->phys_addr = paddr_page;
++    full->io_section = is_ram || is_romd ? NULL : section;
+ 
+     /* Now calculate the new entry */
+     tn.addend = addend - addr_page;
+@@ -1392,6 +1415,109 @@ static inline bool tlb_full_mmio_lockless(CPUArchState *env, CPUTLBEntryFull *fu
+     g_autoptr(IOThreadLockAuto) _iothread_lock_auto __attribute__((unused)) = \
+         tlb_full_mmio_lockless(env, full) ? NULL : qemu_iothread_auto_lock(__FILE__, __LINE__)
+ 
++#ifdef TARGET_XTENSA
++/*
++ * LasecSimul: a guest waiting for a peripheral in a loop -- while (SPI.cmd.usr), an I2C or RMT status,
++ * a pin -- reads the same registers over and over. Executed pass by pass, a display redraw spent most of
++ * the host time in these loops. When a pass does what the pass before did -- same loads, same values,
++ * same registers of the CPU, no device store -- the next ones do too until a timer or the Core changes
++ * something: their time passes without executing them (icount_cpu_skip), in steps of a quarter of what
++ * the loop already waited, for a status a device derives from the clock without a timer. A loop that
++ * counts its passes or reads the time never repeats the registers: it executes in full.
++ */
++#define POLL_LOADS 8      /* device loads of one pass, at most */
++#define POLL_INSNS 64     /* instructions between two of them: a wait loop, not work that also polls */
++#define POLL_FIRST_SKIP 64
++
++typedef struct MmioPoll {
++    uint64_t anchor, pass, last_pass;
++    int64_t left, waited;
++    int loads, last_loads;
++    bool repeats; /* the anchor load came back: whole passes are compared */
++    bool timed;   /* all loads of the pass so far: memory_region_read_is_timed */
++} MmioPoll;
++
++static MmioPoll mmio_polls[8];
++
++static inline uint64_t mmio_poll_mix(uint64_t h, uint64_t v)
++{
++    h = (h ^ v) * UINT64_C(0x9E3779B97F4A7C15);
++    return h ^ (h >> 29);
++}
++
++/* Which load this is and what it returned. The state of the CPU is only looked at once the same load came
++ * back with the same value: almost none of the reads of a driver is a loop. */
++static void mmio_poll_load(CPUArchState *env, vaddr addr, uint64_t val, uintptr_t retaddr, bool timed)
++{
++    CPUState *cpu = env_cpu(env);
++    if (cpu->cpu_index < 0 || cpu->cpu_index >= ARRAY_SIZE(mmio_polls)) {
++        return;
++    }
++    MmioPoll *p = &mmio_polls[cpu->cpu_index];
++    const uint64_t key = mmio_poll_mix(mmio_poll_mix(retaddr, addr), val) | 1;
++    const int64_t left = cpu_neg(cpu)->icount_decr.u16.low + cpu->icount_extra;
++    const int64_t insns = p->left - left; /* negative: another slice */
++    p->left = left;
++    if (insns > POLL_INSNS || p->loads >= POLL_LOADS || !p->anchor) {
++        p->anchor = key;
++        p->repeats = false;
++        p->timed = timed;
++        p->loads = 0;
++        p->waited = 0;
++        return;
++    }
++    p->loads++;
++    p->waited += MAX(insns, 0);
++    p->timed &= timed;
++    if (!p->repeats && key != p->anchor) {
++        return;
++    }
++    uint64_t h = mmio_poll_mix(key, env->sregs[SAR]);
++    for (int i = 0; i < 16; i += 2) {
++        h = mmio_poll_mix(h, env->regs[i] | (uint64_t)env->regs[i + 1] << 32);
++    }
++    if (!p->repeats) {
++        /* The second time here. A pass with this load alone is already known; a longer one starts now. */
++        p->repeats = true;
++        p->last_loads = p->loads == 1 ? 1 : 0;
++        p->last_pass = mmio_poll_mix(0, h);
++        p->pass = 0;
++        p->loads = 0;
++        return;
++    }
++    p->pass = mmio_poll_mix(p->pass, h);
++    if (key != p->anchor) {
++        return;
++    }
++    const bool repeated = p->pass == p->last_pass && p->loads == p->last_loads;
++    p->last_pass = p->pass;
++    p->last_loads = p->loads;
++    p->pass = 0;
++    p->loads = 0;
++    /* An exit already asked for (an interrupt, a sync) is served right here, not after the skip. */
++    if (!repeated || cpu->singlestep_enabled || !icount_cpu_skip_allowed() ||
++        qatomic_read(&cpu_neg(cpu)->icount_decr.u16.high) != 0) {
++        p->timed = true;
++        return;
++    }
++    const int64_t skip = p->timed ? left : MIN(MAX(p->waited / 4, POLL_FIRST_SKIP), left);
++    icount_cpu_skip(cpu, skip);
++    p->timed = true;
++    p->left = left - skip;
++    p->waited += skip;
++}
++
++static void mmio_poll_store(CPUState *cpu)
++{
++    if (cpu->cpu_index >= 0 && cpu->cpu_index < ARRAY_SIZE(mmio_polls)) {
++        mmio_polls[cpu->cpu_index].anchor = 0;
++    }
++}
++#else
++static void mmio_poll_load(CPUArchState *env, vaddr addr, uint64_t val, uintptr_t retaddr, bool timed) {}
++static void mmio_poll_store(CPUState *cpu) {}
++#endif
++
+ static uint64_t io_readx(CPUArchState *env, CPUTLBEntryFull *full,
+                          int mmu_idx, vaddr addr, uintptr_t retaddr,
+                          MMUAccessType access_type, MemOp op)
+@@ -1410,13 +1536,13 @@ static uint64_t io_readx(CPUArchState *env, CPUTLBEntryFull *full,
+     if (!cpu->can_do_io) {
+         cpu_io_recompile(cpu, retaddr);
+     }
++    memory_region_read_is_timed = false;
+ 
+     /*
+      * The memory_region_dispatch may trigger a flush/resize
+      * so for plugins we save the iotlb_data just in case.
+      */
+     save_iotlb_data(cpu, section, mr_offset);
+-
+     if (mr->lockless_io) {
+         r = memory_region_dispatch_read(mr, mr_offset, &val, op, full->attrs);
+     } else {
+@@ -1432,6 +1558,9 @@ static uint64_t io_readx(CPUArchState *env, CPUTLBEntryFull *full,
+         cpu_transaction_failed(cpu, physaddr, addr, memop_size(op), access_type,
+                                mmu_idx, full->attrs, r, retaddr);
+     }
++    if (access_type == MMU_DATA_LOAD) {
++        mmio_poll_load(env, addr, val, retaddr, memory_region_read_is_timed);
++    }
+     return val;
+ }
+ 
+@@ -1452,13 +1581,13 @@ static void io_writex(CPUArchState *env, CPUTLBEntryFull *full,
+         cpu_io_recompile(cpu, retaddr);
+     }
+     cpu->mem_io_pc = retaddr;
++    mmio_poll_store(cpu);
+ 
+     /*
+      * The memory_region_dispatch may trigger a flush/resize
+      * so for plugins we save the iotlb_data just in case.
+      */
+     save_iotlb_data(cpu, section, mr_offset);
+-
+     if (mr->lockless_io) {
+         r = memory_region_dispatch_write(mr, mr_offset, val, op, full->attrs);
+     } else {
+@@ -1477,6 +1606,93 @@ static void io_writex(CPUArchState *env, CPUTLBEntryFull *full,
+     }
+ }
+ 
++/*
++ * LasecSimul: nearly every device access of the guest is a 32-bit load or store of a register its device
++ * takes as it is (MemoryRegion.plain_io32). These go from the TLB entry to the device: the section is
++ * already known, also the one inside a page with several regions, and what access_with_adjusted_size() and
++ * the subpage did on the way (the whole address translated again) has nothing to decide.
++ */
++static inline MemoryRegion *io_plain32(CPUTLBEntryFull *full, vaddr addr, hwaddr *offset)
++{
++    MemoryRegionSection *section = full->io_section;
++    MemoryRegion *mr;
++
++    if (HOST_BIG_ENDIAN || !section || (addr & 3) || unlikely(trace_events_enabled_count)) {
++        return NULL;
++    }
++    *offset = (full->xlat_section & TARGET_PAGE_MASK) + addr;
++    mr = section->mr;
++    if (mr->subpage) {
++        section = memory_region_subpage_section(section, offset, 4);
++        if (!section) {
++            return NULL;
++        }
++        mr = section->mr;
++    }
++    if (!mr->plain_io32 || mr->ioeventfd_nb ||
++        (mr->dev && !mr->disable_reentrancy_guard && mr->dev->mem_reentrancy_guard.engaged_in_io)) {
++        return NULL;
++    }
++    return mr;
++}
++
++static inline bool *io_reentrancy_flag(MemoryRegion *mr)
++{
++    static bool none;
++    return mr->dev && !mr->disable_reentrancy_guard ? &mr->dev->mem_reentrancy_guard.engaged_in_io : &none;
++}
++
++static inline void io_plain32_begin(CPUState *cpu, uintptr_t retaddr)
++{
++    cpu->mem_io_pc = retaddr;
++    if (!cpu->can_do_io) {
++        cpu_io_recompile(cpu, retaddr);
++    }
++}
++
++static inline bool io_load32(CPUArchState *env, CPUTLBEntryFull *full, vaddr addr, MMUAccessType type,
++                             uintptr_t retaddr, uint32_t *val)
++{
++    hwaddr offset;
++    MemoryRegion *mr = io_plain32(full, addr, &offset);
++
++    if (!mr) {
++        return false;
++    }
++    io_plain32_begin(env_cpu(env), retaddr);
++    const bool taken = mr->lockless_io ? false : qemu_iothread_enter_mmio();
++    bool *const engaged = io_reentrancy_flag(mr);
++    *engaged = true;
++    memory_region_read_is_timed = false;
++    *val = mr->ops->read(mr->opaque, offset, 4);
++    *engaged = false;
++    qemu_iothread_leave_mmio(taken);
++    if (type == MMU_DATA_LOAD) {
++        mmio_poll_load(env, addr, *val, retaddr, memory_region_read_is_timed);
++    }
++    return true;
++}
++
++static inline bool io_store32(CPUArchState *env, CPUTLBEntryFull *full, vaddr addr, uint32_t val,
++                              uintptr_t retaddr)
++{
++    hwaddr offset;
++    MemoryRegion *mr = io_plain32(full, addr, &offset);
++
++    if (!mr) {
++        return false;
++    }
++    io_plain32_begin(env_cpu(env), retaddr);
++    mmio_poll_store(env_cpu(env));
++    const bool taken = mr->lockless_io ? false : qemu_iothread_enter_mmio();
++    bool *const engaged = io_reentrancy_flag(mr);
++    *engaged = true;
++    mr->ops->write(mr->opaque, offset, val, 4);
++    *engaged = false;
++    qemu_iothread_leave_mmio(taken);
++    return true;
++}
++
+ /* Return true if ADDR is present in the victim tlb, and has been copied
+    back to the main tlb.  */
+ static bool victim_tlb_hit(CPUArchState *env, size_t mmu_idx, size_t index,
+@@ -2418,6 +2634,9 @@ static uint32_t do_ld_4(CPUArchState *env, MMULookupPageData *p, int mmu_idx,
+     uint32_t ret;
+ 
+     if (unlikely(p->flags & TLB_MMIO)) {
++        if (likely((memop & MO_BSWAP) == MO_LE) && io_load32(env, p->full, p->addr, type, ra, &ret)) {
++            return ret;
++        }
+         MMIO_IOTHREAD_LOCK_GUARD(env, p->full);
+         ret = do_ld_mmio_beN(env, p->full, 0, p->addr, 4, mmu_idx, type, ra);
+         if ((memop & MO_BSWAP) == MO_LE) {
+@@ -2935,6 +3154,9 @@ static void do_st_4(CPUArchState *env, MMULookupPageData *p, uint32_t val,
+         if ((memop & MO_BSWAP) != MO_LE) {
+             val = bswap32(val);
+         }
++        if (io_store32(env, p->full, p->addr, val, ra)) {
++            return;
++        }
+         MMIO_IOTHREAD_LOCK_GUARD(env, p->full);
+         do_st_mmio_leN(env, p->full, val, p->addr, 4, mmu_idx, ra);
+     } else if (unlikely(p->flags & TLB_DISCARD_WRITE)) {
+diff --git a/accel/tcg/tb-hash.h b/accel/tcg/tb-hash.h
+index a0c61f2..f20974d 100644
+--- a/accel/tcg/tb-hash.h
++++ b/accel/tcg/tb-hash.h
+@@ -25,41 +25,17 @@
+ #include "qemu/xxhash.h"
+ #include "tb-jmp-cache.h"
+ 
+-#ifdef CONFIG_SOFTMMU
+-
+-/* Only the bottom TB_JMP_PAGE_BITS of the jump cache hash bits vary for
+-   addresses on the same page.  The top bits are the same.  This allows
+-   TLB invalidation to quickly clear a subset of the hash table.  */
+-#define TB_JMP_PAGE_BITS (TB_JMP_CACHE_BITS / 2)
+-#define TB_JMP_PAGE_SIZE (1 << TB_JMP_PAGE_BITS)
+-#define TB_JMP_ADDR_MASK (TB_JMP_PAGE_SIZE - 1)
+-#define TB_JMP_PAGE_MASK (TB_JMP_CACHE_SIZE - TB_JMP_PAGE_SIZE)
+-
+-static inline unsigned int tb_jmp_cache_hash_page(vaddr pc)
+-{
+-    vaddr tmp;
+-    tmp = pc ^ (pc >> (TARGET_PAGE_BITS - TB_JMP_PAGE_BITS));
+-    return (tmp >> (TARGET_PAGE_BITS - TB_JMP_PAGE_BITS)) & TB_JMP_PAGE_MASK;
+-}
+-
+-static inline unsigned int tb_jmp_cache_hash_func(vaddr pc)
++/* The same code runs with different flags all the time (Xtensa: the free register windows). */
++static inline unsigned int tb_jmp_cache_hash_func(vaddr pc, uint32_t flags, uint64_t cs_base)
+ {
+-    vaddr tmp;
+-    tmp = pc ^ (pc >> (TARGET_PAGE_BITS - TB_JMP_PAGE_BITS));
+-    return (((tmp >> (TARGET_PAGE_BITS - TB_JMP_PAGE_BITS)) & TB_JMP_PAGE_MASK)
+-           | (tmp & TB_JMP_ADDR_MASK));
+-}
+-
+-#else
++    uint64_t state = ((uint64_t)flags << 32 | (uint32_t)pc) ^ cs_base * UINT64_C(0x9E3779B185EBCA87);
+ 
+-/* In user-mode we can get better hashing because we do not have a TLB */
+-static inline unsigned int tb_jmp_cache_hash_func(vaddr pc)
+-{
+-    return (pc ^ (pc >> TB_JMP_CACHE_BITS)) & (TB_JMP_CACHE_SIZE - 1);
++#if TARGET_LONG_BITS != 32
++    state ^= pc >> 32;
++#endif
++    return (state * UINT64_C(0x9E3779B97F4A7C15)) >> (64 - TB_JMP_CACHE_BITS);
+ }
+ 
+-#endif /* CONFIG_SOFTMMU */
+-
+ static inline
+ uint32_t tb_hash_func(tb_page_addr_t phys_pc, vaddr pc,
+                       uint32_t flags, uint64_t flags2, uint32_t cf_mask)
+diff --git a/accel/tcg/tb-jmp-cache.h b/accel/tcg/tb-jmp-cache.h
+index c61b76d..b8182d1 100644
+--- a/accel/tcg/tb-jmp-cache.h
++++ b/accel/tcg/tb-jmp-cache.h
+@@ -9,30 +9,35 @@
+ #ifndef ACCEL_TCG_TB_JMP_CACHE_H
+ #define ACCEL_TCG_TB_JMP_CACHE_H
+ 
+-/* Experimento 2026-07-19: live profiling (GDB, thread-sampling contra um processo QEMU real
+- * rodando firmware ESP32) mostrou tb_lookup_cmp/tb_htable_lookup (o caminho LENTO de fallback via
+- * hash table -- ver cpu-exec.c) genuinely quente no thread de execucao, nao dominado por espera de
+- * lock (isso ja foi corrigido separadamente, ver simuliface.c). O cache rapido abaixo
+- * (CPUJumpCache::array) e' mapeado diretamente (1 slot por hash, sem associatividade) -- dois PCs
+- * quentes que colidem no mesmo slot ficam se despejando um ao outro a cada lookup, forcando o
+- * fallback caro toda vez. Testando se aumentar o cache (12->14 bits, 4096->16384 entradas, 64KB->
+- * 256KB por vCPU, negligivel em hardware moderno) reduz essa taxa de colisao pra este workload
+- * (ESP32 real, código espalhado entre boot ROM/IRAM/DRAM/cache de flash). Medir antes de manter.
++/*
++ * LasecSimul: an entry has everything a lookup compares and the address of the code: a hit reads one host
++ * cache line, not also the TranslationBlock (elsewhere in a large buffer: another miss, often of the host
++ * TLB too). One entry per hash, so two hot blocks that share it throw each other out; the hash mixes the
++ * whole state (tb-hash.h).
++ *
++ * Written only by the thread of the CPU; another one that invalidates a block clears 'tb' (atomic), which a
++ * lookup reads first.
+  */
+ #define TB_JMP_CACHE_BITS 14
+ #define TB_JMP_CACHE_SIZE (1 << TB_JMP_CACHE_BITS)
+ 
+-/*
+- * Accessed in parallel; all accesses to 'tb' must be atomic.
+- * For CF_PCREL, accesses to 'pc' must be protected by a
+- * load_acquire/store_release to 'tb'.
+- */
++typedef struct CPUJumpCacheEntry {
++    TranslationBlock *tb;
++    const void *code;
++#if TARGET_LONG_BITS == 32
++    uint32_t pc;
++    uint32_t cs_base; /* blocks with more than this fits are not cached */
++#else
++    vaddr pc;
++    uint64_t cs_base;
++#endif
++    uint32_t flags;
++    uint32_t cflags;
++} CPUJumpCacheEntry;
++
+ struct CPUJumpCache {
+     struct rcu_head rcu;
+-    struct {
+-        TranslationBlock *tb;
+-        vaddr pc;
+-    } array[TB_JMP_CACHE_SIZE];
++    CPUJumpCacheEntry array[TB_JMP_CACHE_SIZE] QEMU_ALIGNED(64);
+ };
+ 
+ #endif /* ACCEL_TCG_TB_JMP_CACHE_H */
+diff --git a/accel/tcg/tb-maint.c b/accel/tcg/tb-maint.c
+index 85684f2..55081fb 100644
+--- a/accel/tcg/tb-maint.c
++++ b/accel/tcg/tb-maint.c
+@@ -884,7 +884,7 @@ static void tb_jmp_cache_inval_tb(TranslationBlock *tb)
+             tcg_flush_jmp_cache(cpu);
+         }
+     } else {
+-        uint32_t h = tb_jmp_cache_hash_func(tb->pc);
++        uint32_t h = tb_jmp_cache_hash_func(tb->pc, tb->flags, tb->cs_base);
+ 
+         CPU_FOREACH(cpu) {
+             CPUJumpCache *jc = cpu->tb_jmp_cache;
+diff --git a/accel/tcg/tcg-accel-ops-icount.c b/accel/tcg/tcg-accel-ops-icount.c
+index 0f037da..3df11cc 100644
+--- a/accel/tcg/tcg-accel-ops-icount.c
++++ b/accel/tcg/tcg-accel-ops-icount.c
+@@ -81,8 +81,9 @@ static int64_t icount_get_limit(void)
+ 
+ static void icount_notify_aio_contexts(void)
+ {
+-    /* Wake up other AioContexts.  */
+-    qemu_clock_notify(QEMU_CLOCK_VIRTUAL);
++    /* Wake up other AioContexts -- those with a timer of this clock to run. Waking the main loop on every
++     * deadline cost a thread switch each, and its contention for the BQL. */
++    qemu_clock_notify_expired(QEMU_CLOCK_VIRTUAL);
+     qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
+ }
+ 
+diff --git a/accel/tcg/tcg-accel-ops-rr.c b/accel/tcg/tcg-accel-ops-rr.c
+index 569db14..f70060a 100644
+--- a/accel/tcg/tcg-accel-ops-rr.c
++++ b/accel/tcg/tcg-accel-ops-rr.c
+@@ -112,8 +112,21 @@ static void rr_wait_io_event(void)
+ 
+     while (all_cpu_threads_idle()) {
+         rr_stop_kick_timer();
++        if (vnext_b_lockstep_active()) {
++            /* They let go of the BQL while they wait for the Core: whoever asked for something meanwhile (a stop, a
++             * reset) kicked a thread that was not sleeping yet. */
++            if (vnext_b_lockstep_idle() || vnext_b_lockstep_sleep() || !all_cpu_threads_idle()) {
++                break;
++            }
++            /* as below: the main loop starts the warp, or fires the timers of the other clocks. Held, there is no
++             * warp to start, and the main loop waits for the other clocks and for the Core on its own. */
++            if (!vnext_b_lockstep_hold()) {
++                qemu_notify_event();
++            }
++        }
+         qemu_cond_wait_iothread(first_cpu->halt_cond);
+     }
++    vnext_b_lockstep_awake();
+ 
+     rr_start_kick_timer();
+ 
+@@ -222,9 +235,11 @@ static void *rr_cpu_thread_fn(void *arg)
+         /* Only used for icount_enabled() */
+         int64_t cpu_budget = 0;
+ 
+-        qemu_mutex_unlock_iothread();
+-        replay_mutex_lock();
+-        qemu_mutex_lock_iothread();
++        if (replay_mode != REPLAY_MODE_NONE) {
++            qemu_mutex_unlock_iothread();
++            replay_mutex_lock();
++            qemu_mutex_lock_iothread();
++        }
+ 
+         if (icount_enabled()) {
+             int cpu_count = rr_runnable_cpu_count();
+@@ -301,7 +316,7 @@ static void *rr_cpu_thread_fn(void *arg)
+             qatomic_set_mb(&cpu->exit_request, 0);
+         }
+ 
+-        if (icount_enabled() && all_cpu_threads_idle()) {
++        if (icount_enabled() && !vnext_b_lockstep_active() && all_cpu_threads_idle()) {
+             /*
+              * When all cpus are sleeping (e.g in WFI), to avoid a deadlock
+              * in the main_loop, wake it up in order to start the warp timer.
+diff --git a/accel/tcg/translator.c b/accel/tcg/translator.c
+index 1d97b44..1dd109d 100644
+--- a/accel/tcg/translator.c
++++ b/accel/tcg/translator.c
+@@ -12,6 +12,11 @@
+ #include "qemu/error-report.h"
+ #include "exec/exec-all.h"
+ #include "exec/translator.h"
++#include "exec/cpu_ldst.h"
++#ifdef CONFIG_SOFTMMU
++#include "exec/memory.h"
++#include "exec/address-spaces.h"
++#endif
+ #include "exec/plugin-gen.h"
+ #include "tcg/tcg-op-common.h"
+ #include "internal.h"
+@@ -121,6 +126,36 @@ bool translator_use_goto_tb(DisasContextBase *db, vaddr dest)
+     return ((db->pc_first ^ dest) & TARGET_PAGE_MASK) == 0;
+ }
+ 
++#if defined(CONFIG_SOFTMMU) && defined(TARGET_FIXED_CODE_MAP)
++bool translator_use_goto_tb_far(DisasContextBase *db, CPUArchState *env, int mmu_idx, vaddr dest)
++{
++    MemoryRegionSection section;
++    const void *host;
++    bool shared;
++
++    if ((tb_cflags(db->tb) & CF_NO_GOTO_TB) || tb_page_had_breakpoint(dest)) {
++        return false;
++    }
++    host = tlb_vaddr_to_host(env, dest, MMU_INST_FETCH, mmu_idx);
++    if (!host) {
++        return false;
++    }
++    /* The same memory: whatever is done to the mapping of one is done to the other. */
++    if ((uintptr_t)host - (uintptr_t)db->host_addr[0] == (uintptr_t)(dest - db->pc_first)) {
++        return true;
++    }
++    /* Plain RAM every core sees at the same place, and that nothing takes out of the map. */
++    section = memory_region_find(get_system_memory(), dest, 1);
++    if (!section.mr) {
++        return false;
++    }
++    shared = memory_region_is_ram(section.mr)
++        && (const uint8_t *)memory_region_get_ram_ptr(section.mr) + section.offset_within_region == host;
++    memory_region_unref(section.mr);
++    return shared;
++}
++#endif
++
+ void translator_loop(CPUState *cpu, TranslationBlock *tb, int *max_insns,
+                      vaddr pc, void *host_pc, const TranslatorOps *ops,
+                      DisasContextBase *db)
+diff --git a/cpus-common.c b/cpus-common.c
+index 45c745e..36d0bfb 100644
+--- a/cpus-common.c
++++ b/cpus-common.c
+@@ -370,6 +370,8 @@ void process_queued_cpu_work(CPUState *cpu)
+     qemu_cond_broadcast(&qemu_work_cond);
+ }
+ 
++void (*cpu_breakpoint_inserted)(CPUState *cpu, vaddr pc);
++
+ /* Add a breakpoint.  */
+ int cpu_breakpoint_insert(CPUState *cpu, vaddr pc, int flags,
+                           CPUBreakpoint **breakpoint)
+@@ -397,6 +399,9 @@ int cpu_breakpoint_insert(CPUState *cpu, vaddr pc, int flags,
+         *breakpoint = bp;
+     }
+ 
++    if (cpu_breakpoint_inserted) {
++        cpu_breakpoint_inserted(cpu, pc);
++    }
+     trace_breakpoint_insert(cpu->cpu_index, pc, flags);
+     return 0;
+ }
+diff --git a/hw/char/esp32_uart.c b/hw/char/esp32_uart.c
+index 1c79bbf..9f6c0e0 100644
+--- a/hw/char/esp32_uart.c
++++ b/hw/char/esp32_uart.c
+@@ -295,7 +295,15 @@ static void uart_write(void *opaque, hwaddr addr, uint64_t value, unsigned int s
+             /* The Core first, at this store's instant: from a guest store it may replay (vNext-B
+              * backpressure), so nothing changes here before it. */
+             const uint64_t now = getQemu_ns();
+-            writeReg( s->iomem.addr, (uint8_t) value );
++            if( s->tx_in_flight ) {
++                /* It waits for the frames ahead of it: the Core needs it when the last one ends (a bit early,
++                 * so it never finds its own FIFO empty). */
++                const uint64_t frame_ns = s->tx_frame_end_ns - s->tx_frame_start_ns;
++                const uint64_t due = s->tx_frame_end_ns + fifo8_num_used( &s->tx_fifo ) * frame_ns;
++                writeRegDeferred( s->iomem.addr, (uint8_t) value, due > now + s->bit_ns ? due - s->bit_ns : now );
++            } else {
++                writeReg( s->iomem.addr, (uint8_t) value );
++            }
+             fifo8_push( &s->tx_fifo, value );
+             uart_mirror_tx( s, (uint8_t) value );
+             if( !s->tx_in_flight ) uart_start_frame( s, now );
+diff --git a/hw/i2c/esp32_i2c.c b/hw/i2c/esp32_i2c.c
+index db04517..fa374f9 100644
+--- a/hw/i2c/esp32_i2c.c
++++ b/hw/i2c/esp32_i2c.c
+@@ -34,6 +34,7 @@ void esp32_i2c_vnext_complete(uint32_t bus, uint32_t status, uint32_t first_nack
+                               uint64_t stretch_ns, const uint8_t *rx, uint32_t rx_len) {
+     if (bus >= 2 || !vnext_i2c_instances[bus]) return;
+     Esp32I2CState *s = vnext_i2c_instances[bus];
++    if (!s->burstActive) return; /* the controller was reset or restarted meanwhile: nobody waits for this */
+     s->burstAddressAck = (status & 2u) != 0;
+     s->burstFirstNack = first_nack;
+     s->burstRxLen = rx_len > 32 ? 32 : rx_len;
+@@ -50,6 +51,28 @@ void esp32_i2c_vnext_complete(uint32_t bus, uint32_t status, uint32_t first_nack
+ }
+ 
+ 
++uint64_t esp32_i2c_vnext_burst_ns(uint32_t bus) {
++    return bus < 2 && vnext_i2c_instances[bus] ? vnext_i2c_instances[bus]->vnextBurstNs : 0;
++}
++
++/* vnext_b_i2c_submit(), without a reply to wait for when the Core already said how the bus answers: the transfer
++ * ends here by itself, at the end of its time on the wire (esp32_i2c_burst_sent). */
++static bool esp32_i2c_send_burst(Esp32I2CState *s, uint32_t flags, const uint8_t *tx, uint32_t tx_len, uint32_t rx_len)
++{
++    s->vnextBurstSubmitNs = getQemu_ns();
++    s->vnextBurstForecast = vnext_b_i2c_forecast(s->busIndex, tx[0]);
++    return vnext_b_i2c_submit(s->busIndex, flags | (s->vnextBurstForecast != VNEXT_I2C_ASK ? VNEXT_I2C_POSTED : 0u),
++                              s->period_ns, tx, tx_len, rx_len);
++}
++
++static void esp32_i2c_burst_sent(Esp32I2CState *s)
++{
++    s->burstAddressAck = s->vnextBurstForecast == VNEXT_I2C_ACKED;
++    s->burstFirstNack = s->vnextBurstForecast == VNEXT_I2C_NOBODY ? 0 : UINT32_MAX;
++    s->burstRxLen = 0;
++    if (s->vnextBurstForecast != VNEXT_I2C_ASK) timer_mod(&s->event_timer, s->vnextBurstSubmitNs + s->vnextBurstNs);
++}
++
+ static uint8_t fifo8_peek(Fifo8 *fifo)
+ {
+     if (fifo->num == 0) abort();
+@@ -200,12 +223,10 @@ static bool esp32_i2c_try_burst(Esp32I2CState *s)
+     if (vnext_b_active()) {
+         s->vnextBurstNs = s->period_ns + (uint64_t)(plan.txBytes + plan.rxBytes) * (9 * s->period_ns) +
+                           (plan.stop ? s->period_ns : 0);
+-        s->vnextBurstSubmitNs = getQemu_ns();
+-        if (!vnext_b_i2c_submit(s->busIndex, 1u | (plan.rxBytes || readSelection ? 4u : 0u) |
+-                                (logicalStop ? 2u : 0u) | (plan.stop ? VNEXT_I2C_WIRE_STOP : 0u) |
+-                                (plan.rxBytes && plan.lastReadNack ? VNEXT_I2C_LAST_READ_NACK : 0u),
+-                                s->period_ns, txbuf,
+-                                plan.txBytes, plan.rxBytes)) return false;
++        if (!esp32_i2c_send_burst(s, 1u | (plan.rxBytes || readSelection ? 4u : 0u) |
++                                  (logicalStop ? 2u : 0u) | (plan.stop ? VNEXT_I2C_WIRE_STOP : 0u) |
++                                  (plan.rxBytes && plan.lastReadNack ? VNEXT_I2C_LAST_READ_NACK : 0u),
++                                  txbuf, plan.txBytes, plan.rxBytes)) return false;
+         s->burstAddressByte = txbuf[0];
+         /* A write-only address probe is complete in this command list; it is
+          * not a permission to reinterpret the next list as a continuation. */
+@@ -220,9 +241,7 @@ static bool esp32_i2c_try_burst(Esp32I2CState *s)
+         s->burstPartial = false;
+         s->burstStop = logicalStop;
+         s->burstBusHeld = !plan.stop;
+-        s->burstAddressAck = false;
+-        s->burstFirstNack = UINT32_MAX;
+-        s->burstRxLen = 0;
++        esp32_i2c_burst_sent(s);
+         s->burstWriteCmdCount = plan.writeCmdCount;
+         s->burstReadCmdCount = plan.readCmdCount;
+         return true;
+@@ -297,12 +316,11 @@ static bool esp32_i2c_try_read_burst(Esp32I2CState *s)
+ 
+     s->vnextBurstNs = (start ? s->period_ns + 9 * s->period_ns : 0) +
+                       (uint64_t)rxBytes * (9 * s->period_ns) + (wireStop ? s->period_ns : 0);
+-    s->vnextBurstSubmitNs = getQemu_ns();
+     /* A lista compacta mantém o fim lógico que sempre teve; a continuação só o anuncia no STOP. */
+     const uint32_t flags = (start ? 1u | 2u : (wireStop ? 2u : 0u)) | 4u |
+                            (wireStop ? VNEXT_I2C_WIRE_STOP : 0u) |
+                            (lastReadNack ? VNEXT_I2C_LAST_READ_NACK : 0u);
+-    if (!vnext_b_i2c_submit(s->busIndex, flags, s->period_ns, &address, 1, rxBytes)) return false;
++    if (!esp32_i2c_send_burst(s, flags, &address, 1, rxBytes)) return false;
+     if (start) fifo8_pop(&s->tx_fifo);
+     s->burstActive = true;
+     s->burstPartial = false;
+@@ -310,9 +328,7 @@ static bool esp32_i2c_try_read_burst(Esp32I2CState *s)
+     s->burstBusHeld = !wireStop;
+     s->burstAddressByte = address;
+     s->burstAddressValid = true;
+-    s->burstAddressAck = false;
+-    s->burstFirstNack = UINT32_MAX;
+-    s->burstRxLen = 0;
++    esp32_i2c_burst_sent(s);
+     s->burstWriteCmdCount = 0;
+     s->burstReadCmdCount = readCmds;
+     return true;
+@@ -350,13 +366,10 @@ static bool esp32_i2c_try_continuation_burst(Esp32I2CState *s)
+     if (vnext_b_active()) {
+         s->vnextBurstNs = (uint64_t)(payloadBytes + plan.rxBytes) * (9 * s->period_ns) +
+                           (logicalStop ? s->period_ns : 0);
+-        s->vnextBurstSubmitNs = getQemu_ns();
+-        const bool submitted = vnext_b_i2c_submit(s->busIndex, (plan.rxBytes ? 4u : 0u) |
+-                                                   (logicalStop ? 2u : 0u) |
+-                                                   (!partial && plan.stop ? VNEXT_I2C_WIRE_STOP : 0u) |
+-                                                   (plan.rxBytes && plan.lastReadNack ? VNEXT_I2C_LAST_READ_NACK : 0u),
+-                                                   s->period_ns, txbuf,
+-                                                   payloadBytes + 1, plan.rxBytes);
++        const bool submitted = esp32_i2c_send_burst(s, (plan.rxBytes ? 4u : 0u) | (logicalStop ? 2u : 0u) |
++                                                    (!partial && plan.stop ? VNEXT_I2C_WIRE_STOP : 0u) |
++                                                    (plan.rxBytes && plan.lastReadNack ? VNEXT_I2C_LAST_READ_NACK : 0u),
++                                                    txbuf, payloadBytes + 1, plan.rxBytes);
+         if (!submitted) return false;
+         s->burstBusHeld = partial || !plan.stop;
+         if (partial) {
+@@ -402,9 +415,7 @@ static bool esp32_i2c_try_continuation_burst(Esp32I2CState *s)
+     s->burstActive = true;
+     s->burstPartial = partial;
+     s->burstStop = logicalStop;
+-    s->burstAddressAck = false;
+-    s->burstFirstNack = UINT32_MAX;
+-    s->burstRxLen = 0;
++    esp32_i2c_burst_sent(s);
+     s->burstWriteCmdCount = partial ? 0u : plan.writeCmdCount;
+     s->burstReadCmdCount = plan.readCmdCount;
+     return true;
+@@ -422,17 +433,13 @@ static bool esp32_i2c_try_stop_burst(Esp32I2CState *s)
+     if (!vnext_b_active() || !s->burstBusHeld) return false;
+     uint8_t address = s->burstAddressByte;
+     s->vnextBurstNs = 0;
+-    s->vnextBurstSubmitNs = getQemu_ns();
+-    if (!vnext_b_i2c_submit(s->busIndex, 2u | VNEXT_I2C_WIRE_STOP | ((address & 1u) ? 4u : 0u),
+-                            s->period_ns, &address, 1, 0)) return false;
++    if (!esp32_i2c_send_burst(s, 2u | VNEXT_I2C_WIRE_STOP | ((address & 1u) ? 4u : 0u), &address, 1, 0)) return false;
+     s->burstBusHeld = false;
+     s->burstStopOnly = true;
+     s->burstActive = true;
+     s->burstPartial = false;
+     s->burstStop = true;
+-    s->burstAddressAck = false;
+-    s->burstFirstNack = UINT32_MAX;
+-    s->burstRxLen = 0;
++    esp32_i2c_burst_sent(s);
+     s->burstWriteCmdCount = 0;
+     s->burstReadCmdCount = 0;
+     return true;
+@@ -459,8 +466,12 @@ static bool esp32_i2c_trace_enabled(void)
+ static void esp32_i2c_trace_rejected_plan(Esp32I2CState *s)
+ {
+     static unsigned reports;
+-    const char *enabled = getenv("LASECSIMUL_I2C_FASTPATH_TRACE");
+-    if (!enabled || !enabled[0] || !strcmp(enabled, "0") || reports++ >= 20) return;
++    static int enabled = -1;
++    if (enabled < 0) {
++        const char *value = getenv("LASECSIMUL_I2C_FASTPATH_TRACE");
++        enabled = value && value[0] && strcmp(value, "0") != 0;
++    }
++    if (!enabled || reports++ >= 20) return;
+     fprintf(stderr, "[LasecSimul][I2C fast-path] QEMU fallback fifo=%u lastCMD=%u cmds=",
+             fifo8_num_used(&s->tx_fifo), s->lastCMD);
+     for (uint32_t i = s->lastCMD; i < ESP32_I2C_CMD_COUNT; ++i) {
+@@ -520,6 +531,13 @@ static void esp32_i2c_do_transaction( void* opaque )
+ {
+     Esp32I2CState* s = Esp32_I2C(opaque);
+ 
++    if (vnext_b_i2c_busy(s->busIndex)) {
++        /* The lane still carries the previous request: this very step runs when its reply arrives
++         * (esp32_i2c_vnext_credit_available()). */
++        s->vnextContinuationBacklogged = true;
++        return;
++    }
++
+     uint32_t cmd = s->cmd_reg[s->lastCMD];
+     s->lastOpcode = FIELD_EX32( cmd, I2C_CMD, OPCODE );
+ 
+@@ -795,16 +813,29 @@ static void esp32_i2c_event( void* opaque ) // Timer event
+     esp32_i2c_do_transaction( s );
+ }
+ 
++static bool esp32_i2c_slave_mode(Esp32I2CState *s);
++
++/* Configuration the Core's engine only looks at when a transfer starts; as a slave it listens to the bus all
++ * the time. */
++static void esp32_i2c_mirror_config( Esp32I2CState* s, hwaddr addr, uint64_t value )
++{
++    if( esp32_i2c_slave_mode(s) ) writeReg( s->iomem.addr + addr, value );
++    else writeRegDeferred( s->iomem.addr + addr, value, VNEXT_UNTIL_NEXT_EVENT );
++}
++
+ static void esp32_i2c_write_CTR( Esp32I2CState* s, uint16_t newCTR )
+ {
+     if( s->ctr_reg == newCTR ) return;
+ 
+-    //printf("Qemu: esp32_i2c_write_CTR\n"); fflush( stdout );
+-    writeReg( s->iomem.addr+A_I2C_CTR, newCTR );
++    /* MS_MODE is all the Core has of this register: the commands of a TRANS_START go out on their own. */
++    if( (s->ctr_reg ^ newCTR) & R_I2C_CTR_MS_MODE_MASK || !vnext_b_active() ) writeReg( s->iomem.addr+A_I2C_CTR, newCTR );
+ 
+     if( newCTR & 1<<5 )               // bit 5: I2C_TRANS_START
+     {
+         s->lastCMD = 0;
++        /* A new TRANS_START replaces a list that never finished (a driver timeout). */
++        timer_del( &s->event_timer );
++        s->burstActive = false;
+         //printf("\nQemu: esp32_i2c_write_CTR TRANS %i\n", s->bytesTx ); fflush( stdout );
+         esp32_i2c_do_transaction( s );
+ 
+@@ -890,7 +921,7 @@ static void esp32_i2c_updt_frequency( Esp32I2CState* s )
+     const uint64_t cycles = esp32_i2c_cycles( s );
+     const uint64_t period_ns = cycles*1000000000/fAPB;
+     if( s->period_ns == period_ns ) return;
+-    writeReg( s->iomem.addr+A_I2C_LOW_PERIOD, period_ns | (cycles << 32) );
++    writeRegDeferred( s->iomem.addr+A_I2C_LOW_PERIOD, period_ns | (cycles << 32), VNEXT_UNTIL_NEXT_EVENT );
+     s->period_ns = period_ns;
+ }
+ 
+@@ -953,12 +984,12 @@ static void esp32_i2c_write(void * opaque, hwaddr addr, uint64_t value, unsigned
+     case A_I2C_TIMEOUT:      s->timeout_reg      = value; break;
+     case A_I2C_SLAVE_ADDR:
+         /* the Core's slave answers this address. First: it may replay this store. */
+-        if( (uint32_t)value != s->slave_addr_reg ) writeReg( s->iomem.addr + A_I2C_SLAVE_ADDR, value );
++        if( (uint32_t)value != s->slave_addr_reg ) esp32_i2c_mirror_config( s, A_I2C_SLAVE_ADDR, value );
+         s->slave_addr_reg = value;
+         break;
+     case A_I2C_FIFO_CONF:
+         /* TX_FIFO_RST also empties the slave's TX FIFO in the Core. First: it may replay this store. */
+-        if( FIELD_EX32(value, I2C_FIFO_CONF, TX_FIFO_RST) ) writeReg( s->iomem.addr + A_I2C_FIFO_CONF, value );
++        if( FIELD_EX32(value, I2C_FIFO_CONF, TX_FIFO_RST) ) esp32_i2c_mirror_config( s, A_I2C_FIFO_CONF, value );
+         s->fifo_conf_reg = value & ~(R_I2C_FIFO_CONF_RX_FIFO_RST_MASK | R_I2C_FIFO_CONF_TX_FIFO_RST_MASK);
+         if( FIELD_EX32(value, I2C_FIFO_CONF, NONFIFO_EN) ) error_report("esp32_i2c: APB mode not implemented");
+         if( FIELD_EX32(value, I2C_FIFO_CONF, RX_FIFO_RST)) fifo8_reset(&s->rx_fifo);
+@@ -992,7 +1023,7 @@ static void esp32_i2c_write(void * opaque, hwaddr addr, uint64_t value, unsigned
+         break;
+     case A_I2C_SDA_HOLD:
+         /* how long the Core's slave waits after SCL falls to change SDA. First: it may replay this store. */
+-        if( (uint32_t)value != s->sda_hold_reg ) writeReg( s->iomem.addr + A_I2C_SDA_HOLD, value );
++        if( (uint32_t)value != s->sda_hold_reg ) esp32_i2c_mirror_config( s, A_I2C_SDA_HOLD, value );
+         s->sda_hold_reg = value;
+         break;
+     case A_I2C_SDA_SAMPLE:   s->sda_sample_reg   = value; break;
+diff --git a/hw/misc/esp32_ledc.c b/hw/misc/esp32_ledc.c
+index d33e7ce..eec0e5a 100644
+--- a/hw/misc/esp32_ledc.c
++++ b/hw/misc/esp32_ledc.c
+@@ -192,12 +192,48 @@ static uint64_t esp32_ledc_read(void *opaque, hwaddr addr, unsigned int size)
+     return s->regs[addr >> 2];
+ }
+ 
++/* The Core-side adapter rebuilds the pin waveform from the raw write, self-clearing update bits included (they
++ * tell it when a new duty/configuration takes effect). Only what it acts on goes there: HPOINT and DUTY wait
++ * for CONF1.DUTY_START, a configuration written again as it is changes nothing (drivers rewrite all of it for
++ * each new duty), and the interrupt registers stay here. */
++static void ledc_mirror(Esp32LEDCState *s, hwaddr addr, uint32_t value)
++{
++    int index;
++    hwaddr offset;
++    const uint32_t reg = addr >> 2;
++    if (ledc_is_channel_reg(addr, &index, &offset)) {
++        if (offset == 0x4 || offset == 0x8) {
++            if (s->mirrored_valid[reg] && s->mirrored[reg] == value) return;
++            writeRegDeferred(s->iomem.addr + addr, value, VNEXT_UNTIL_NEXT_EVENT);
++            s->mirrored_valid[reg] = true;
++            s->mirrored[reg] = value;
++            return;
++        }
++        if (offset == 0xC) {
++            if (value & LEDC_CONF1_DUTY_START) writeReg(s->iomem.addr + addr, value);
++            return;
++        }
++        if (offset != 0) return;
++        if (index >= 8) value &= ~LEDC_CONF0_LS_PARA_UP;
++    } else if (addr >= A_LEDC_INT_RAW_REG && addr != A_LEDC_CONF_REG) {
++        return;
++    }
++    if (s->mirrored_valid[reg] && s->mirrored[reg] == value) return;
++    writeReg(s->iomem.addr + addr, value);
++    s->mirrored_valid[reg] = true;
++    s->mirrored[reg] = value;
++}
++
+ static void esp32_ledc_write(void *opaque, hwaddr addr,
+                             uint64_t value, unsigned int size)
+ {
+     Esp32LEDCState *s = ESP32_LEDC(opaque);
+-    const char *trace = getenv("LASECSIMUL_TRACE_ANALOG");
+-    if (trace && trace[0] && strcmp(trace, "0") != 0) {
++    static int trace = -1;
++    if (trace < 0) {
++        const char *env = getenv("LASECSIMUL_TRACE_ANALOG");
++        trace = env && env[0] && strcmp(env, "0") != 0;
++    }
++    if (trace) {
+         printf("[LasecSimul][LEDC] write addr=0x%03llx value=0x%08llx\n",
+                (unsigned long long)addr, (unsigned long long)value);
+         fflush(stdout);
+@@ -253,9 +289,7 @@ static void esp32_ledc_write(void *opaque, hwaddr addr,
+         s->regs[addr >> 2] = stored;                          /* INT_ENA, LEDC_CONF */
+         if (addr == A_LEDC_INT_ENA_REG) ledc_update_irq(s);
+     }
+-    /* The Core-side adapter rebuilds the pin waveform from the raw write, self-clearing update
+-     * bits included (they tell it when a new duty/configuration takes effect). */
+-    writeReg( s->iomem.addr+addr, value );
++    ledc_mirror(s, addr, (uint32_t)value);
+ }
+ 
+ static const MemoryRegionOps esp32_ledc_ops = {
+@@ -290,10 +324,27 @@ static void esp32_ledc_init(Object *obj)
+     }
+ }
+ 
++/* DPORT_PERIP_RST_EN or a reset of the digital domain: the Core's engine goes back to its reset too. */
++static void esp32_ledc_reset(DeviceState *dev)
++{
++    Esp32LEDCState *s = ESP32_LEDC(dev);
++    memset(s->regs, 0, sizeof(s->regs));
++    memset(s->mirrored_valid, 0, sizeof(s->mirrored_valid));
++    memset(s->duty_r, 0, sizeof(s->duty_r));
++    memset(s->timer_epoch_ns, 0, sizeof(s->timer_epoch_ns));
++    memset(s->timer_frozen, 0, sizeof(s->timer_frozen));
++    for (int i = 0; i < ESP32_LEDC_CHANNEL_CNT; i++) {
++        s->fade_active[i] = false;
++        timer_del(&s->fade_end_timer[i]);
++    }
++    ledc_update_irq(s);
++}
++
+ static void esp32_ledc_class_init(ObjectClass *klass, void *data)
+ {
+     DeviceClass *dc = DEVICE_CLASS(klass);
+     dc->realize = esp32_ledc_realize;
++    dc->reset = esp32_ledc_reset;
+ }
+ 
+ static const TypeInfo esp32_ledc_info = {
+diff --git a/hw/misc/esp32_sens.c b/hw/misc/esp32_sens.c
+index 35587b6..fb5f02f 100644
+--- a/hw/misc/esp32_sens.c
++++ b/hw/misc/esp32_sens.c
+@@ -42,8 +42,12 @@
+ 
+ static bool esp32_analog_trace_enabled(void)
+ {
+-    const char *value = getenv("LASECSIMUL_TRACE_ANALOG");
+-    return value && value[0] && strcmp(value, "0") != 0;
++    static int enabled = -1;
++    if (enabled < 0) {
++        const char *value = getenv("LASECSIMUL_TRACE_ANALOG");
++        enabled = value && value[0] && strcmp(value, "0") != 0;
++    }
++    return enabled;
+ }
+ 
+ /* The SAR ADC transfer function is the inverse of ESP-IDF's line-fitting characterization of a chip
+diff --git a/hw/ssi/esp32_spi.c b/hw/ssi/esp32_spi.c
+index 8183785..91f0143 100644
+--- a/hw/ssi/esp32_spi.c
++++ b/hw/ssi/esp32_spi.c
+@@ -456,7 +456,7 @@ static void esp32_spi_usr_start( Esp32SpiState* s )
+      * transaction, the same automatic bracket the chip puts around any USR command (the end is in
+      * esp32_spi_step()) -- and the first pieces of the wire. The rest goes out from the timer. */
+     if( s->period_ps != s->mirrored_period_ps ) {
+-        writeReg( s->iomem.addr+0x18, s->period_ps );
++        writeRegDeferred( s->iomem.addr+0x18, s->period_ps, VNEXT_UNTIL_NEXT_EVENT );
+         s->mirrored_period_ps = s->period_ps;
+     }
+     writeReg( s->iomem.addr+A_SPI_CMD, 1 );
+@@ -475,7 +475,8 @@ static void write_clk_reg( Esp32SpiState* s, uint64_t value )
+     s->clock_reg = (uint32_t)value;
+     esp32_spi_update_period( s );
+     if( s->number < 2 || s->period_ps == s->mirrored_period_ps ) return;
+-    writeReg( s->iomem.addr+0x18, s->period_ps ); /* first: may replay this store (vNext-B) */
++    /* First: may replay this store (vNext-B). */
++    writeRegDeferred( s->iomem.addr+0x18, s->period_ps, VNEXT_UNTIL_NEXT_EVENT );
+     s->mirrored_period_ps = s->period_ps;
+ }
+ 
+@@ -488,6 +489,7 @@ static uint64_t esp32_spi_read(void *opaque, hwaddr addr, unsigned int size)
+     case A_SPI_CMD:
+         //if( s->number > 1 )
+         r = s->do_command;
++        memory_region_read_is_timed = true; /* it ends at a timer (esp32_spi_chunk_cb) */
+         break;
+     case A_SPI_ADDR:      r = s->addr_reg; break;
+     case A_SPI_CTRL:      r = s->ctrl_reg; break;
+@@ -559,12 +561,12 @@ static void esp32_spi_write(void *opaque, hwaddr addr, uint64_t value, unsigned
+         // Espelha CS0_DIS/CS0_POL (e os demais CS, ainda que so' CS0 seja roteado pro Core hoje --
+         // ver Esp32Adapter.cpp) e CK_IDLE_EDGE (o nivel ocioso do SCK) pro lado que de fato pilota os
+         // pinos eletricos em HSPI/VSPI. Primeiro: writeReg() pode repetir o store (vNext-B).
+-        writeReg( s->iomem.addr+A_SPI_PIN, value );
++        if( !s->pin_mirrored || s->pin_reg != (uint32_t)value ) writeReg( s->iomem.addr+A_SPI_PIN, value );
++        s->pin_mirrored = true;
+         s->pin_reg = value;
+         break;
+     case A_SPI_SLV_WR_STATUS: s->slv_wr_status_reg = value; break;
+     case A_SPI_SLAVE:
+-        writeReg( s->iomem.addr+A_SPI_SLAVE, value );
+         s->slave_reg = value;
+         esp32_spi_update_irq( s );
+         break;
+@@ -772,6 +774,7 @@ static void esp32_spi_reset(DeviceState *dev)
+ {
+     Esp32SpiState *s = ESP32_SPI(dev);
+     s->pin_reg = 0x6;
++    s->pin_mirrored = false;
+     s->user1_reg = FIELD_DP32(0, SPI_USER1, ADDR_BITLEN, 23);
+     s->user1_reg = FIELD_DP32(s->user1_reg, SPI_USER1, DUMMY_CYCLELEN, 7);
+     s->user2_reg = FIELD_DP32(0, SPI_USER2, COMMAND_BITLEN, 4);
+diff --git a/hw/xtensa/pic_cpu.c b/hw/xtensa/pic_cpu.c
+index 6c94475..b119e1f 100644
+--- a/hw/xtensa/pic_cpu.c
++++ b/hw/xtensa/pic_cpu.c
+@@ -31,35 +31,48 @@
+ #include "qemu/log.h"
+ #include "qemu/timer.h"
+ 
+-void check_interrupts(CPUXtensaState *env)
++/* The highest interrupt level the core would take now; 0: none. */
++int xtensa_deliverable_irq_level(const CPUXtensaState *env)
+ {
+-    CPUState *cs = env_cpu(env);
+-    int minlevel = xtensa_get_cintlevel(env);
+-    uint32_t int_set_enabled = env->sregs[INTSET] &
++    const uint32_t int_set_enabled = qatomic_read(&env->sregs[INTSET]) &
+         (env->sregs[INTENABLE] | env->config->inttype_mask[INTTYPE_NMI]);
+-    int level;
++    int minlevel, level;
+ 
++    if (!int_set_enabled) {
++        return 0;
++    }
++    minlevel = xtensa_get_cintlevel(env);
+     if (minlevel >= env->config->nmi_level) {
+         minlevel = env->config->nmi_level - 1;
+     }
+     for (level = env->config->nlevel; level > minlevel; --level) {
+         if (env->config->level_mask[level] & int_set_enabled) {
+-            env->pending_irq_level = level;
+-            cpu_interrupt(cs, CPU_INTERRUPT_HARD);
+-            qemu_log_mask(CPU_LOG_INT,
+-                    "%s level = %d, cintlevel = %d, "
+-                    "pc = %08x, a0 = %08x, ps = %08x, "
+-                    "intset = %08x, intenable = %08x, "
+-                    "ccount = %08x\n",
+-                    __func__, level, xtensa_get_cintlevel(env),
+-                    env->pc, env->regs[0], env->sregs[PS],
+-                    env->sregs[INTSET], env->sregs[INTENABLE],
+-                    env->sregs[CCOUNT]);
+-            return;
++            return level;
+         }
+     }
+-    env->pending_irq_level = 0;
+-    cpu_reset_interrupt(cs, CPU_INTERRUPT_HARD);
++    return 0;
++}
++
++void check_interrupts(CPUXtensaState *env)
++{
++    CPUState *cs = env_cpu(env);
++    const int level = xtensa_deliverable_irq_level(env);
++
++    env->pending_irq_level = level;
++    if (level) {
++        cpu_interrupt(cs, CPU_INTERRUPT_HARD);
++        qemu_log_mask(CPU_LOG_INT,
++                "%s level = %d, cintlevel = %d, "
++                "pc = %08x, a0 = %08x, ps = %08x, "
++                "intset = %08x, intenable = %08x, "
++                "ccount = %08x\n",
++                __func__, level, xtensa_get_cintlevel(env),
++                env->pc, env->regs[0], env->sregs[PS],
++                env->sregs[INTSET], env->sregs[INTENABLE],
++                env->sregs[CCOUNT]);
++    } else {
++        cpu_reset_interrupt(cs, CPU_INTERRUPT_HARD);
++    }
+ }
+ 
+ static void xtensa_set_irq(void *opaque, int irq, int active)
+diff --git a/include/exec/cpu-defs.h b/include/exec/cpu-defs.h
+index fb4c8d4..26098c6 100644
+--- a/include/exec/cpu-defs.h
++++ b/include/exec/cpu-defs.h
+@@ -66,8 +66,10 @@
+ /* use a fully associative victim tlb of 8 entries */
+ #define CPU_VTLB_SIZE 8
+ 
+-#define CPU_TLB_DYN_MIN_BITS 6
+-#define CPU_TLB_DYN_DEFAULT_BITS 8
++/* The table only grows at a full flush, and the ESP32 hardly ever does one: start with room for its whole
++ * map (code, rodata, RAM, peripherals and PSRAM in 0x3F400000-0x40C00000) and keep it. */
++#define CPU_TLB_DYN_MIN_BITS 12
++#define CPU_TLB_DYN_DEFAULT_BITS 12
+ 
+ # if HOST_LONG_BITS == 32
+ /* Make sure we do not require a double-word shift for the TLB load */
+@@ -130,6 +132,12 @@ typedef struct CPUTLBEntryFull {
+      */
+     uint8_t slow_flags[MMU_ACCESS_COUNT];
+ 
++    /*
++     * LasecSimul: for a page of devices, the section @xlat_section has the number of (valid as long as the
++     * number is: a new memory map flushes the TLB). Otherwise NULL.
++     */
++    struct MemoryRegionSection *io_section;
++
+     /*
+      * Allow target-specific additions to this structure.
+      * This may be used to cache items from the guest cpu
+diff --git a/include/exec/exec-all.h b/include/exec/exec-all.h
+index d02517e..69145e2 100644
+--- a/include/exec/exec-all.h
++++ b/include/exec/exec-all.h
+@@ -95,6 +95,15 @@ void tlb_destroy(CPUState *cpu);
+  * MMU indexes.
+  */
+ void tlb_flush_page(CPUState *cpu, vaddr addr);
++/**
++ * tlb_flush_page_watchpoint:
++ * @cpu: CPU whose TLB should be flushed
++ * @addr: virtual address of a page whose watchpoints changed
++ *
++ * The mapping stays the same, only the slow-path flag of this one page may differ: the other pages of
++ * a large page keep their entries, and the jump cache stays.
++ */
++void tlb_flush_page_watchpoint(CPUState *cpu, vaddr addr);
+ /**
+  * tlb_flush_page_all_cpus:
+  * @cpu: src CPU of the flush
+@@ -318,6 +327,9 @@ static inline void tlb_destroy(CPUState *cpu)
+ static inline void tlb_flush_page(CPUState *cpu, vaddr addr)
+ {
+ }
++static inline void tlb_flush_page_watchpoint(CPUState *cpu, vaddr addr)
++{
++}
+ static inline void tlb_flush_page_all_cpus(CPUState *src, vaddr addr)
+ {
+ }
+diff --git a/include/exec/memory.h b/include/exec/memory.h
+index 4a137b3..95fd362 100644
+--- a/include/exec/memory.h
++++ b/include/exec/memory.h
+@@ -806,8 +806,25 @@ struct MemoryRegion {
+      * themselves for anything that is not thread-safe (IRQ lines, timers, shared state).
+      */
+     bool lockless_io;
++
++    /*
++     * LasecSimul: an aligned 32-bit access needs nothing but ops->read/ops->write -- they take that size,
++     * little endian, and refuse no address. accel/tcg/cputlb.c then calls them without the generic steps.
++     */
++    bool plain_io32;
+ };
+ 
++/*
++ * LasecSimul: set by the read callback of a device when what it returned only changes at a
++ * QEMU_CLOCK_VIRTUAL timer or a store of the guest (a transfer in progress). A guest that polls it has
++ * nothing to see before the next timer (mmio_poll_load, accel/tcg/cputlb.c).
++ */
++extern bool memory_region_read_is_timed;
++
++/* LasecSimul: the section of the page part that holds *@offset (an offset in the subpage region of
++ * @section), which becomes the offset in its region. NULL when it is not one plain device region. */
++MemoryRegionSection *memory_region_subpage_section(MemoryRegionSection *section, hwaddr *offset, unsigned size);
++
+ struct IOMMUMemoryRegion {
+     MemoryRegion parent_obj;
+ 
+diff --git a/include/exec/translator.h b/include/exec/translator.h
+index 0f4ecad..137ba45 100644
+--- a/include/exec/translator.h
++++ b/include/exec/translator.h
+@@ -157,6 +157,21 @@ void translator_loop(CPUState *cpu, TranslationBlock *tb, int *max_insns,
+  */
+ bool translator_use_goto_tb(DisasContextBase *db, vaddr dest);
+ 
++/**
++ * translator_use_goto_tb_far
++ * @db: Disassembly context
++ * @env: CPU being translated for
++ * @mmu_idx: index of its instruction fetches
++ * @dest: target pc of the goto
++ *
++ * Return true if a direct jump to @dest, in another page than @db, stays right for as long as both
++ * blocks exist. Only for a target whose code mapping never changes page by page (TARGET_FIXED_CODE_MAP).
++ */
++bool translator_use_goto_tb_far(DisasContextBase *db, CPUArchState *env, int mmu_idx, vaddr dest);
++
++/* A breakpoint was ever set in the page of @pc: jumps from other pages must keep looking it up. */
++bool tb_page_had_breakpoint(vaddr pc);
++
+ /**
+  * translator_io_start
+  * @db: Disassembly context
+diff --git a/include/hw/core/cpu.h b/include/hw/core/cpu.h
+index fdcbe87..eb33771 100644
+--- a/include/hw/core/cpu.h
++++ b/include/hw/core/cpu.h
+@@ -667,7 +667,7 @@ const char *parse_cpu_option(const char *cpu_option);
+  */
+ static inline bool cpu_has_work(CPUState *cpu)
+ {
+-    CPUClass *cc = CPU_GET_CLASS(cpu);
++    CPUClass *cc = cpu->cc ? cpu->cc : CPU_GET_CLASS(cpu);
+ 
+     g_assert(cc->has_work);
+     return cc->has_work(cpu);
+@@ -925,6 +925,8 @@ void cpu_single_step(CPUState *cpu, int enabled);
+ #define BP_WATCHPOINT_HIT_WRITE (BP_MEM_WRITE << BP_HIT_SHIFT)
+ #define BP_WATCHPOINT_HIT       (BP_MEM_ACCESS << BP_HIT_SHIFT)
+ 
++/* Called for each breakpoint inserted (the translator keeps direct jumps out of its page). */
++extern void (*cpu_breakpoint_inserted)(CPUState *cpu, vaddr pc);
+ int cpu_breakpoint_insert(CPUState *cpu, vaddr pc, int flags,
+                           CPUBreakpoint **breakpoint);
+ int cpu_breakpoint_remove(CPUState *cpu, vaddr pc, int flags);
+diff --git a/include/hw/i2c/esp32_i2c.h b/include/hw/i2c/esp32_i2c.h
+index 21ee303..5aa96b6 100644
+--- a/include/hw/i2c/esp32_i2c.h
++++ b/include/hw/i2c/esp32_i2c.h
+@@ -62,6 +62,7 @@ typedef struct Esp32I2CState {
+      * reply itself took longer (it ran the transaction on the electrical bus). */
+     uint64_t vnextBurstNs;
+     uint64_t vnextBurstSubmitNs;
++    uint8_t vnextBurstForecast; /* VnextI2cForecast of the in-flight burst */
+     uint8_t burstRxBuf[32];
+     uint32_t burstRxLen;
+ 
+@@ -102,6 +103,8 @@ void esp32_i2c_vnext_complete(uint32_t bus, uint32_t status, uint32_t first_nack
+  * instances with vnextContinuationBacklogged set; a no-op otherwise. Never touches a CPU (this
+  * continuation only ever runs with current_cpu==NULL in the first place). */
+ void esp32_i2c_vnext_credit_available(void);
++/* How long the burst just submitted on this bus takes on the wire. */
++uint64_t esp32_i2c_vnext_burst_ns(uint32_t bus);
+ /* Slave mode (CTR.MS_MODE 0): what the Core's slave saw on the bus (vNext-B C2A at the I2C base + 0xF4):
+  * [7:0] byte, [11:8] event (1 byte received, 2 addressed, 3 STOP, 4 a TX FIFO byte went out), bit 12 the
+  * address byte's R/W, [15:13] the main state machine's last state at the STOP. */
+diff --git a/include/hw/misc/esp32_ledc.h b/include/hw/misc/esp32_ledc.h
+index f0bb103..3bfb2f3 100644
+--- a/include/hw/misc/esp32_ledc.h
++++ b/include/hw/misc/esp32_ledc.h
+@@ -20,6 +20,8 @@ typedef struct Esp32LEDCState {
+      * CHn DUTY_START, LSTIMERn PARA_UP) already cleared -- what the real peripheral reads back.
+      * The raw written value is still mirrored to the Core, which drives the pin waveform. */
+     uint32_t regs[ESP32_LEDC_REG_COUNT];
++    uint32_t mirrored[ESP32_LEDC_REG_COUNT];        /* raw value last sent to the Core */
++    bool mirrored_valid[ESP32_LEDC_REG_COUNT];
+     uint32_t duty_r[ESP32_LEDC_CHANNEL_CNT];        /* duty in effect once the last update is over */
+     int64_t timer_epoch_ns[ESP32_LEDC_TIMER_CNT];   /* virtual time the counter last restarted */
+     uint32_t timer_frozen[ESP32_LEDC_TIMER_CNT];    /* counter value while the timer is paused */
+diff --git a/include/hw/ssi/esp32_spi.h b/include/hw/ssi/esp32_spi.h
+index e6d80fc..d7daa4e 100644
+--- a/include/hw/ssi/esp32_spi.h
++++ b/include/hw/ssi/esp32_spi.h
+@@ -27,6 +27,7 @@ typedef struct Esp32SpiState {
+     uint64_t period_ps; /* um periodo de SCK, em ps (ver write_clk_reg) */
+     uint32_t clock_reg;           /* SPI_CLOCK_REG; the SCK follows the APB it divides */
+     uint64_t mirrored_period_ps;  /* the period the Core's engine has */
++    bool pin_mirrored;            /* the Core's engine has pin_reg (the first write also turns its SCK on) */
+     uint32_t chunkValue;          /* the piece the next run starts with (chunkReady) */
+     bool chunkReady;
+     bool wireDone;
+diff --git a/include/qemu/main-loop.h b/include/qemu/main-loop.h
+index 6147bcd..ff8633e 100644
+--- a/include/qemu/main-loop.h
++++ b/include/qemu/main-loop.h
+@@ -349,6 +349,13 @@ void qemu_mutex_lock_iothread_impl(const char *file, int line);
+  */
+ void qemu_mutex_unlock_iothread(void);
+ 
++/*
++ * LasecSimul: the BQL around one access of a vCPU to a device. Returns whether it was taken here (not when
++ * the thread already has it), to be given to qemu_iothread_leave_mmio().
++ */
++bool qemu_iothread_enter_mmio(void);
++void qemu_iothread_leave_mmio(bool taken);
++
+ /**
+  * QEMU_IOTHREAD_LOCK_GUARD
+  *
+diff --git a/include/qemu/timer.h b/include/qemu/timer.h
+index 2ccecd4..239ae34 100644
+--- a/include/qemu/timer.h
++++ b/include/qemu/timer.h
+@@ -209,6 +209,15 @@ QEMUTimerList *qemu_clock_get_main_loop_timerlist(QEMUClockType type);
+  */
+ void qemu_clock_notify(QEMUClockType type);
+ 
++/**
++ * qemu_clock_notify_expired:
++ * @type: the clock type
++ *
++ * Like qemu_clock_notify(), for a caller that runs the main loop's own timers of @type itself: wakes only
++ * the other timer lists, and of those only the ones with a timer to fire now.
++ */
++void qemu_clock_notify_expired(QEMUClockType type);
++
+ /**
+  * qemu_clock_enable:
+  * @type: the clock type
+diff --git a/include/qom/object.h b/include/qom/object.h
+index ef7258a..80e5ac6 100644
+--- a/include/qom/object.h
++++ b/include/qom/object.h
+@@ -797,6 +797,10 @@ Object *object_dynamic_cast(Object *obj, const char *typename);
+  */
+ Object *object_dynamic_cast_assert(Object *obj, const char *typename,
+                                    const char *file, int line, const char *func);
++#if !defined(CONFIG_QOM_CAST_DEBUG) && !defined(QOM_OBJECT_C)
++/* Nothing to check: not even a call (it read the name of the type, from four places, for a trace event). */
++#define object_dynamic_cast_assert(obj, typename, file, line, func) ((Object *)(obj))
++#endif
+ 
+ /**
+  * object_get_class:
+diff --git a/include/sysemu/cpu-timers.h b/include/sysemu/cpu-timers.h
+index ce1a672..0c226cb 100644
+--- a/include/sysemu/cpu-timers.h
++++ b/include/sysemu/cpu-timers.h
+@@ -65,10 +65,20 @@ void icount_set_time_dilation(double dilation);
+ /* LasecSimul (see softmmu/icount.c): instructions `cpu` may execute on its own clock before the next
+  * timer (`deadline_ns` from the global clock), the vCPU quantum or a pending lockstep sync. */
+ int64_t icount_cpu_budget(CPUState *cpu, int64_t deadline_ns);
++
++/* Virtual time of up to `insns` instructions passes on this vCPU without executing them, within its
++ * slice. Only from a guest access of the running vCPU. */
++void icount_cpu_skip(CPUState *cpu, int64_t insns);
++/* Only where virtual time never follows the host's: the lockstep with the Core (softmmu/vnext_b.c). */
++bool icount_cpu_skip_allowed(void);
+ /* LasecSimul: `cpu` got no budget because it is ahead of a slower vCPU -- idle until it catches up. */
+ bool icount_cpu_waits(CPUState *cpu);
+ /* LasecSimul: QEMU_CLOCK_VIRTUAL outside guest execution -- the slowest vCPU that is not halted. */
+ int64_t icount_get_global_ns(void);
++
++/* QEMU_CLOCK_VIRTUAL as the instruction @cpu is executing sees it, without accounting what it executed so
++ * far (icount_get_ns() does: it moves the clocks of all vCPUs). */
++int64_t icount_cpu_time_ns(CPUState *cpu);
+ /* LasecSimul: per vCPU (cpu_index < max), the virtual ns spent executing and the instructions executed
+  * since the previous call, which resets them; NULL arrays only reset. Returns how many were filled. */
+ int icount_take_cpu_activity(double *busy_ns, int64_t *insns, int max);
+diff --git a/include/tcg/tcg-op-common.h b/include/tcg/tcg-op-common.h
+index be382bb..d02ac67 100644
+--- a/include/tcg/tcg-op-common.h
++++ b/include/tcg/tcg-op-common.h
+@@ -285,6 +285,9 @@ void tcg_gen_goto_tb(unsigned idx);
+  */
+ void tcg_gen_lookup_and_goto_ptr(void);
+ 
++/* Jump to the code a helper found with helper_lookup_tb_ptr() itself; not with CF_NO_GOTO_PTR. */
++void tcg_gen_goto_found_ptr(TCGv_ptr ptr);
++
+ static inline void tcg_gen_plugin_cb_start(unsigned from, unsigned type,
+                                            unsigned wr)
+ {
+diff --git a/qom/object.c b/qom/object.c
+index e25f1e9..824a3b4 100644
+--- a/qom/object.c
++++ b/qom/object.c
+@@ -10,6 +10,7 @@
+  * See the COPYING file in the top-level directory.
+  */
+ 
++#define QOM_OBJECT_C /* defines the functions object.h may replace by a cast */
+ #include "qemu/osdep.h"
+ #include "hw/qdev-core.h"
+ #include "qapi/error.h"
+@@ -963,20 +964,21 @@ ObjectClass *object_class_dynamic_cast_assert(ObjectClass *class,
+     trace_object_class_dynamic_cast_assert(class ? class->type->name : "(null)",
+                                            typename, file, line, func);
+ 
+-#ifdef CONFIG_QOM_CAST_DEBUG
++    /* The cache in every build: without it a class with interfaces (every device, every CPU) was looked up
++     * by name in the type table at each *_GET_CLASS(), slower than the checked cast. */
+     int i;
+ 
++#ifndef CONFIG_QOM_CAST_DEBUG
++    if (!class || !class->interfaces) {
++        return class;
++    }
++#endif
+     for (i = 0; class && i < OBJECT_CLASS_CAST_CACHE; i++) {
+         if (qatomic_read(&class->class_cast_cache[i]) == typename) {
+             ret = class;
+             goto out;
+         }
+     }
+-#else
+-    if (!class || !class->interfaces) {
+-        return class;
+-    }
+-#endif
+ 
+     ret = object_class_dynamic_cast(class, typename);
+     if (!ret && class) {
+@@ -985,7 +987,6 @@ ObjectClass *object_class_dynamic_cast_assert(ObjectClass *class,
+         abort();
+     }
+ 
+-#ifdef CONFIG_QOM_CAST_DEBUG
+     if (class && ret == class) {
+         for (i = 1; i < OBJECT_CLASS_CAST_CACHE; i++) {
+             qatomic_set(&class->class_cast_cache[i - 1],
+@@ -994,7 +995,6 @@ ObjectClass *object_class_dynamic_cast_assert(ObjectClass *class,
+         qatomic_set(&class->class_cast_cache[i - 1], typename);
+     }
+ out:
+-#endif
+     return ret;
+ }
+ 
+diff --git a/softmmu/cpus.c b/softmmu/cpus.c
+index 018ad89..8e23188 100644
+--- a/softmmu/cpus.c
++++ b/softmmu/cpus.c
+@@ -515,6 +515,26 @@ void qemu_mutex_unlock_iothread(void)
+     qemu_mutex_unlock(&qemu_global_mutex);
+ }
+ 
++bool qemu_iothread_enter_mmio(void)
++{
++    bool *locked = get_ptr_iothread_locked();
++
++    if (*locked) {
++        return false;
++    }
++    qemu_mutex_lock(&qemu_global_mutex);
++    *locked = true;
++    return true;
++}
++
++void qemu_iothread_leave_mmio(bool taken)
++{
++    if (taken) {
++        set_iothread_locked(false);
++        qemu_mutex_unlock(&qemu_global_mutex);
++    }
++}
++
+ void qemu_cond_wait_iothread(QemuCond *cond)
+ {
+     qemu_cond_wait(cond, &qemu_global_mutex);
+diff --git a/softmmu/icount.c b/softmmu/icount.c
+index 18cec89..5f42086 100644
+--- a/softmmu/icount.c
++++ b/softmmu/icount.c
+@@ -225,6 +225,32 @@ int icount_take_cpu_activity(double *busy_ns, int64_t *insns, int max)
+     return count;
+ }
+ 
++/* LasecSimul: up to `insns` instruction times of this vCPU's slice pass without executing anything: the
++ * guest polls a register that cannot change before the slice ends or the time skipped is small against
++ * what it already waited (accel/tcg/cputlb.c). The slice still ends at the same instant -- the next timer,
++ * the quantum, another vCPU's sync. They are time, not host work: neither qemu_icount nor the
++ * instructions the real-time controller counts. */
++bool icount_cpu_skip_allowed(void)
++{
++    return icount_enabled() == 1 && vnext_b_lockstep_active();
++}
++
++void icount_cpu_skip(CPUState *cpu, int64_t insns)
++{
++    seqlock_write_lock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
++    icount_update_locked(cpu);
++    const int64_t skip = MIN(insns, cpu->icount_budget);
++    if (skip > 0) {
++        const int64_t left = cpu->icount_budget - skip;
++        *icount_cpu_clock(cpu) += (double)skip * ps_per_inst / 1000.0;
++        cpu->icount_budget = left;
++        cpu_neg(cpu)->icount_decr.u16.low = MIN(0xffff, left);
++        cpu->icount_extra = left - MIN(0xffff, left);
++        icount_update_global_locked();
++    }
++    seqlock_write_unlock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
++}
++
+ int64_t icount_cpu_budget(CPUState *cpu, int64_t deadline_ns)
+ {
+     CPUState *other;
+@@ -383,6 +409,16 @@ int64_t icount_get_raw(void)
+ //    return icount;
+ //}
+ 
++int64_t icount_cpu_time_ns(CPUState *cpu)
++{
++    if (icount_enabled() != 1 || cpu != current_cpu || !cpu->running || !cpu->can_do_io) {
++        return qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    }
++    /* Only this thread writes the clock of the vCPU it runs, and the bias only moves with all idle. */
++    const double ns = *icount_cpu_clock(cpu) + (double)icount_get_executed(cpu) * ps_per_inst / 1000.0;
++    return qatomic_read_i64(&timers_state.qemu_icount_bias) + (int64_t)ns;
++}
++
+ /* Return the virtual CPU time, based on the instruction counter.  */
+ int64_t icount_get_ns(void)
+ {
+diff --git a/softmmu/memory.c b/softmmu/memory.c
+index 7d9494c..7dd6843 100644
+--- a/softmmu/memory.c
++++ b/softmmu/memory.c
+@@ -1545,6 +1545,20 @@ MemTxResult memory_region_dispatch_write(MemoryRegion *mr,
+     }
+ }
+ 
++bool memory_region_read_is_timed;
++
++static bool memory_region_ops_plain_io32(const MemoryRegionOps *ops)
++{
++    return ops->read && ops->write && !ops->read_with_attrs && !ops->write_with_attrs &&
++        !ops->valid.accepts &&
++        ops->endianness != DEVICE_BIG_ENDIAN &&
++        !(ops->endianness == DEVICE_NATIVE_ENDIAN && target_words_bigendian()) &&
++        ops->valid.min_access_size <= 4 &&
++        (ops->valid.max_access_size == 0 || ops->valid.max_access_size >= 4) &&
++        ops->impl.min_access_size <= 4 &&
++        (ops->impl.max_access_size == 0 || ops->impl.max_access_size >= 4);
++}
++
+ void memory_region_init_io(MemoryRegion *mr,
+                            Object *owner,
+                            const MemoryRegionOps *ops,
+@@ -1556,6 +1570,7 @@ void memory_region_init_io(MemoryRegion *mr,
+     mr->ops = ops ? ops : &unassigned_mem_ops;
+     mr->opaque = opaque;
+     mr->terminates = true;
++    mr->plain_io32 = ops && memory_region_ops_plain_io32(ops);
+ }
+ 
+ void memory_region_init_ram_nomigrate(MemoryRegion *mr,
+diff --git a/softmmu/physmem.c b/softmmu/physmem.c
+index 18277dd..b891414 100644
+--- a/softmmu/physmem.c
++++ b/softmmu/physmem.c
+@@ -2294,6 +2294,25 @@ static MemTxResult flatview_write(FlatView *fv, hwaddr addr, MemTxAttrs attrs,
+ static bool flatview_access_valid(FlatView *fv, hwaddr addr, hwaddr len,
+                                   bool is_write, MemTxAttrs attrs);
+ 
++MemoryRegionSection *memory_region_subpage_section(MemoryRegionSection *section, hwaddr *offset, unsigned size)
++{
++    subpage_t *subpage = container_of(section->mr, subpage_t, iomem);
++    const hwaddr in_page = *offset & ~TARGET_PAGE_MASK;
++    const uint16_t index = subpage->sub_section[in_page];
++    MemoryRegionSection *part;
++
++    if (index == PHYS_SECTION_UNASSIGNED || in_page + size > TARGET_PAGE_SIZE ||
++        subpage->sub_section[in_page + size - 1] != index) {
++        return NULL;
++    }
++    part = &flatview_to_dispatch(subpage->fv)->map.sections[index];
++    if (!part->mr->plain_io32) {
++        return NULL;
++    }
++    *offset = subpage->base + in_page - part->offset_within_address_space + part->offset_within_region;
++    return part;
++}
++
+ static MemTxResult subpage_read(void *opaque, hwaddr addr, uint64_t *data,
+                                 unsigned len, MemTxAttrs attrs)
+ {
+diff --git a/softmmu/simuliface.c b/softmmu/simuliface.c
+index d95b2be..7bd5b87 100644
+--- a/softmmu/simuliface.c
++++ b/softmmu/simuliface.c
+@@ -460,8 +460,12 @@ static void pushQueueEntry( uint64_t addr, uint64_t data, uint64_t action, uint6
+     }
+     profileMaybeReport(simuTimePs / 1000);
+ 
+-    const char *trace = getenv("LASECSIMUL_TRACE_GPIO");
+-    if (trace && trace[0] && strcmp(trace, "0") != 0 &&
++    static int trace = -1;
++    if (trace < 0) {
++        const char *value = getenv("LASECSIMUL_TRACE_GPIO");
++        trace = value && value[0] && strcmp(value, "0") != 0;
++    }
++    if (trace &&
+         (addr == 0x3ff44004 || addr == 0x3ff44020 || addr == 0x3ff49038)) {
+         printf("[LasecSimul][QUEUE_PUSH] index=%llu slot=%llu cpu=%d bql=%s "
+                "addr=0x%08llx data=0x%08llx event_ps=%llu\n",
+@@ -578,6 +582,11 @@ uint64_t readReg( uint64_t addr )
+  * has already fully unwound arenaTransactionEnd() before returning false) -- it only flags a
+  * request that this fork's own qemu_main_loop() (softmmu/runstate.c) picks up on its next
+  * iteration for an orderly shutdown, not an abrupt exit from inside this callback. */
++VnextPublishResult writeRegDeferred( uint64_t addr, uint64_t value, uint64_t until_ns )
++{
++    return vnext_b_active() ? vnext_b_gpio_write_deferred(addr, value, until_ns) : writeReg(addr, value);
++}
++
+ VnextPublishResult writeReg( uint64_t addr, uint64_t value )
+ {
+     if (vnext_b_active()) {
+diff --git a/softmmu/simuliface.h b/softmmu/simuliface.h
+index 2ea12bd..d53676b 100644
+--- a/softmmu/simuliface.h
++++ b/softmmu/simuliface.h
+@@ -162,6 +162,8 @@ uint64_t readReg( uint64_t addr );
+  * CAN be invoked with current_cpu==NULL (a BH or timer callback) MUST check it -- see
+  * hw/ssi/esp32_spi.c's esp32_spi_step() for the reference implementation. */
+ VnextPublishResult writeReg( uint64_t addr, uint64_t value );
++/* writeReg() of a write nothing acts on before the next event or `until_ns`, see vnext_b_gpio_write_deferred(). */
++VnextPublishResult writeRegDeferred( uint64_t addr, uint64_t value, uint64_t until_ns );
+ void writeSimEvent( uint64_t addr, uint64_t value, uint64_t action );
+ 
+ /* Mailbox de burst I2C (ABI 5) -- um pedido cobre um trecho inteiro do FIFO/lista de comandos
+diff --git a/softmmu/vnext_b.c b/softmmu/vnext_b.c
+index 4bc8650..f162cd4 100644
+--- a/softmmu/vnext_b.c
++++ b/softmmu/vnext_b.c
+@@ -36,7 +36,7 @@ G_NORETURN void cpu_loop_exit_restore(CPUState *cpu, uintptr_t pc);
+ 
+ static HANDLE vnext_core_event, vnext_artifact_event;
+ 
+-static void vnext_ring_core(void) { SetEvent(vnext_artifact_event); }
++static void vnext_ring_doorbell(void) { SetEvent(vnext_artifact_event); }
+ static void vnext_clear_own_doorbell(void) { ResetEvent(vnext_core_event); }
+ 
+ static uint8_t *vnext_host_open_mapping(const char *name) {
+@@ -74,7 +74,7 @@ static bool vnext_host_watch_doorbell(void (*callback)(void *)) {
+ 
+ static int vnext_core_event = -1, vnext_artifact_event = -1;
+ 
+-static void vnext_ring_core(void) {
++static void vnext_ring_doorbell(void) {
+     const uint64_t one = 1;
+     /* EAGAIN: the counter is saturated, so the doorbell is already rung. */
+     while (write(vnext_artifact_event, &one, sizeof(one)) < 0 && errno == EINTR) { }
+@@ -136,6 +136,7 @@ static bool vnext_host_watch_doorbell(void (*callback)(void *)) {
+ 
+ #define VNEXT_MAGIC UINT64_C(0x4C415443564E4251)
+ #define VNEXT_EVENT_BYTES 64u
++#define VNEXT_EVENT_DEFERRED 1u /* event flags: LASEC_AT_FLAG_DEFERRED */
+ #define VNEXT_LANES 16u
+ #define VNEXT_DEPTH 1024u
+ 
+@@ -159,17 +160,38 @@ typedef struct VnextControl {
+      * byte-layout-identical to that one, appended last so no existing offset shifts). */
+     uint64_t artifactVirtualTimeNs;
+     /* ABI v1.2 exact lockstep -- byte-identical to lasec_at_control_page's artifact_sync_seq ..
+-     * artifact_reserved (see its doc-comment for the protocol). Only valid when minor >= 2. */
++     * artifact_cpu_dilation_q16 (see its doc-comment for the protocol). Only valid when minor >= 2. */
+     uint64_t artifactSyncSeq, coreSyncSeq, coreTimeNs, coreHorizonNs, coreInputHorizonNs;
+     uint32_t lockstep, lockstepRealtime;
+     uint64_t coreRealtimeScheduleNs;
+-    uint32_t artifactCpuDilationQ16, artifactReserved;
++    uint32_t artifactCpuDilationQ16;
++    /* ABI v1.3: odd while that side looks at the other's fields on its own -- no doorbell needed. Even, with a
++     * full barrier, before its last look and the sleep: one doorbell per value is enough. 0: it never said. */
++    uint32_t artifactAwake, coreAwake;
++    /* ABI v1.3: the version this side speaks (0 = before 1.3), set before the first event. */
++    uint32_t artifactMinor;
++    /* ABI v1.3: per I2C controller, what its bus answers -- see lasec_at_control_page::core_i2c_accept. */
++    uint64_t coreI2cAccept[2];
+ } VnextControl;
+ 
+ static uint8_t *vnext_base;
+ static VnextControl *vnext_control;
+ static MemoryRegion vnext_mmio;
+ 
++/* Something new for the Core (an event, a sync request, a state). A thread wake on each side of every sync
++ * took most of the time of a sketch that talks to a display: the Core's thread says when it will look at
++ * the lanes before it sleeps. */
++static void vnext_ring_core(void) {
++    static uint32_t rung; /* the sleep the Core was called from last */
++    if (vnext_control && vnext_control->minor >= 3) {
++        smp_mb();
++        const uint32_t awake = qatomic_read(&vnext_control->coreAwake);
++        if ((awake & 1) || (awake != 0 && awake == qatomic_read(&rung))) return;
++        qatomic_set(&rung, awake);
++    }
++    vnext_ring_doorbell();
++}
++
+ /* E147-D (EVIDENCE.md, 2026-09-10): bounded, opt-in (LASECSIMUL_SETTLE_PROVENANCE=1, same env
+  * var the Core-side SettleProvenance.hpp instrumentation uses; off by default, zero cost when
+  * unset) causal counters for vnext_resume() -- the Core-side instrumentation already proved
+@@ -209,6 +231,31 @@ static bool vnext_blocked[VNEXT_LANES];
+ static bool vnext_lane_producer_backlog[VNEXT_LANES];
+ static uint32_t vnext_lane_credit(uint32_t lane);
+ static void vnext_notify_lane_backlog_cleared(uint32_t lane);
++/* Deferred writes (vnext_b_gpio_write_deferred) already in the lane's ring that the Core does not see yet:
++ * its write_seq still points before them. Published together with the next event, or with the next instant
++ * QEMU proves -- never after it. Only with lockstep: one host thread produces every lane, BQL held. */
++static uint32_t vnext_lane_deferred[VNEXT_LANES];
++
++static uint64_t *vnext_lane_meta(uint32_t lane) {
++    VnextLane *d = (VnextLane *)(vnext_base + vnext_control->laneDescriptorOffset) + lane;
++    return (uint64_t *)(vnext_base + d->metadata.offset);
++}
++
++static void vnext_commit_lanes(void) {
++    for (uint32_t lane = 0; lane < vnext_control->laneCount && lane < VNEXT_LANES; ++lane) {
++        if (!vnext_lane_deferred[lane]) continue;
++        uint64_t *meta = vnext_lane_meta(lane);
++        qatomic_store_release(&meta[0], qatomic_read(&meta[0]) + vnext_lane_deferred[lane]);
++        vnext_lane_deferred[lane] = 0;
++    }
++}
++
++/* Nothing older than `ns` can still be published: the Core may go up to there. */
++static void vnext_prove(uint64_t ns) {
++    vnext_commit_lanes();
++    if (ns > qatomic_read(&vnext_control->artifactVirtualTimeNs))
++        qatomic_store_release(&vnext_control->artifactVirtualTimeNs, ns);
++}
+ 
+ static void vnext_provenance_print_summary(void) {
+     fprintf(stderr, "[SETTLE_PROVENANCE_QEMU] vnextResumeEntries=%llu "
+@@ -293,11 +340,24 @@ static uint64_t vnext_request_seq[VNEXT_LANES];
+ static bool vnext_request_waiting[VNEXT_LANES];
+ static bool vnext_request_ready[VNEXT_LANES];
+ static bool vnext_i2c_waiting[VNEXT_LANES];
++/* Lockstep: the guest runs on while the Core answers, up to the end of the burst on the wire -- the first
++ * instant at which the reply can matter. 0: not waiting, or already held there once. */
++static uint64_t vnext_i2c_due_ns[VNEXT_LANES];
+ static uint64_t vnext_i2c_seq[VNEXT_LANES];
+ static uint32_t vnext_i2c_bus[VNEXT_LANES];
+ static uint8_t vnext_i2c_rx[2][32];
+ static uint32_t vnext_i2c_rx_len[2], vnext_i2c_rx_pos[2];
+ static uint64_t vnext_i2c_status[2];
++/* coreI2cAccept[bus] holds for the pads as they are: the Core ran a transfer of this controller after the last
++ * register write that routes or drives pads. */
++static bool vnext_i2c_known[2];
++static uint32_t vnext_pads_seq, vnext_i2c_pads_seq[2];
++static bool vnext_pads_address(uint64_t address) {
++    return (address >= UINT64_C(0x3FF44020) && address < UINT64_C(0x3FF44038)) || /* GPIO_ENABLE */
++           (address >= UINT64_C(0x3FF44088) && address < UINT64_C(0x3FF44128)) || /* GPIO_PINn: open drain */
++           (address >= UINT64_C(0x3FF44130) && address < UINT64_C(0x3FF445D0)) || /* GPIO matrix */
++           (address >= UINT64_C(0x3FF49000) && address < UINT64_C(0x3FF4A000));   /* IO_MUX */
++}
+ static uint64_t vnext_i2c_cmd[2];
+ 
+ /* Exact lockstep (ABI 1.2). With an instruction-counted clock (-icount) the guest's virtual time is
+@@ -313,14 +373,42 @@ static bool vnext_lockstep_dirty;      /* lane publish since the last release */
+ static uint64_t vnext_lockstep_target_ns;
+ static uint64_t vnext_lockstep_horizon_ns;       /* never run past it without syncing */
+ static uint64_t vnext_lockstep_input_horizon_ns; /* a GPIO_IN read from here on syncs first */
++static uint64_t vnext_lockstep_report_ns;        /* tell the Core the time elapsed at this instant (0 = no) */
++static bool vnext_lockstep_at_horizon;           /* held only for a later horizon (vnext_lockstep_horizon_cb) */
++/* The longest the guest runs past a write the Core has not worked on yet: what the circuit makes of it (a byte
++ * that comes back on RX) may have to reach the guest. */
++#define VNEXT_REACTION_NS (1000 * 1000)
++/* This long before the horizon the Core hears that the time went by: it works on its side meanwhile and, when
++ * the guest gets there, the horizon already moved on. */
++#define VNEXT_REPORT_NS (500 * 1000)
+ 
+ /* Peripherals whose register writes only move pads (GPIO, IO_MUX) or start Core-side output-only
+  * engines (UART TX, SPI master, LEDC). Without an armed GPIO interrupt the guest can only see their
+  * consequences by reading GPIO_IN, which syncs, so these writes need no hold. */
++/* Configuration that moves no pad and nothing answers: not even an armed interrupt can come of it. A hold
++ * per I2C register (three or four in each transaction of the IDF driver) took most of the host time of a
++ * sketch that writes a character LCD. */
++static bool vnext_lockstep_inert_address(uint64_t address) {
++    if ((address & ~UINT64_C(0xFFF)) == UINT64_C(0x3FF64000) || (address & ~UINT64_C(0xFFF)) == UINT64_C(0x3FF65000))
++        return (address & 0xFFFu) == 0x18 || (address & 0xFFFu) == 0x38; /* SPI2, SPI3: SCK period, SPI_SLAVE */
++    if ((address & ~UINT64_C(0xFFF)) != UINT64_C(0x3FF53000) && (address & ~UINT64_C(0xFFF)) != UINT64_C(0x3FF67000))
++        return false;
++    switch (address & 0xFFFu) { /* I2C0, I2C1. The FIFO and the commands hold: the bus answers them. */
++    case 0x00: /* SCL_LOW_PERIOD: the SCL period */
++    case 0x04: /* CTR: the mode; the commands of a TRANS_START go out on their own */
++    case 0x10: /* SLAVE_ADDR */
++    case 0x18: /* FIFO_CONF */
++    case 0x30: /* SDA_HOLD */
++        return true;
++    default:
++        return false;
++    }
++}
+ static bool vnext_lockstep_soft_address(uint64_t address) {
+     /* GPIO_PINn_REG may arm an interrupt: the Core must know it before the guest runs on. */
+     if (address >= UINT64_C(0x3FF44088) && address < UINT64_C(0x3FF44130)) return false;
+     return (address >= UINT64_C(0x3FF44000) && address < UINT64_C(0x3FF45000)) || /* GPIO */
++           address == UINT64_C(0x3FF000C4) || /* DPORT_PERIP_RST_EN: the reset engines let their pads go */
+            (address >= UINT64_C(0x3FF49000) && address < UINT64_C(0x3FF4A000)) || /* IO_MUX */
+            (address >= UINT64_C(0x3FF40000) && address < UINT64_C(0x3FF41000)) || /* UART0 */
+            (address >= UINT64_C(0x3FF50000) && address < UINT64_C(0x3FF51000)) || /* UART1 */
+@@ -351,7 +439,23 @@ static int64_t vnext_lockstep_held_ns;
+ static int64_t vnext_lockstep_released_at_ns;
+ static int64_t vnext_lockstep_run_ns;
+ static uint64_t vnext_lockstep_reason_count[4]; /* read, write, horizon, i2c */
++static int64_t vnext_lockstep_reason_ns[4];     /* time held for each (trace only) */
++static unsigned vnext_lockstep_reason;
++static void vnext_lockstep_because(unsigned reason) {
++    vnext_lockstep_reason = reason;
++    vnext_lockstep_reason_count[reason]++;
++}
+ static void vnext_lockstep_request(uint64_t now);
++static void vnext_lockstep_arm_timer(void);
++
++/* An event went to the Core at `now`: the GPIO_IN snapshot is no longer exact, and the guest goes no further than
++ * VNEXT_REACTION_NS without looking at what the Core made of it. */
++static void vnext_lockstep_wrote(uint64_t now) {
++    qatomic_set(&vnext_lockstep_dirty, true);
++    if (vnext_lockstep_horizon_ns <= now + VNEXT_REACTION_NS) return;
++    vnext_lockstep_horizon_ns = now + VNEXT_REACTION_NS;
++    if (!qatomic_read(&vnext_lockstep_holding)) vnext_lockstep_arm_timer();
++}
+ 
+ /* Real-time lockstep (lockstep_realtime). When the host cannot execute the guest fast enough to
+  * keep the Core's real-time schedule (core_realtime_schedule_ns) -- a heavy sketch, or a lab server
+@@ -459,7 +563,11 @@ bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
+     if (!vnext_b_active() || bus > 1 || !tx || !tx_len || tx_len > 32 || rx_len > 32) return false;
+     CPUState *cpu = vnext_exec_cpu();
+     const uint32_t lane = cpu ? cpu->cpu_index : 0;
+-    if (lane >= vnext_control->laneCount || vnext_i2c_waiting[lane]) return false;
++    const bool posted = (flags & VNEXT_I2C_POSTED) != 0;
++    if (lane >= vnext_control->laneCount || (!posted && vnext_i2c_waiting[lane])) return false;
++    /* VMs without lockstep park the vCPU for the reply. */
++    const bool park = cpu && !vnext_lockstep;
++    vnext_commit_lanes();
+     VnextLane *d = (VnextLane *)(vnext_base + vnext_control->laneDescriptorOffset) + lane;
+     uint64_t *meta = (uint64_t *)(vnext_base + d->metadata.offset);
+     const uint64_t write = qatomic_load_acquire(&meta[0]);
+@@ -484,17 +592,20 @@ bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
+     }
+     const uint32_t op_bytes = 14u + tx_len;
+     if (12u + op_bytes > VNEXT_EVENT_BYTES) return false;
+-    const uint64_t seq = ++vnext_request_seq[lane];
++    const uint64_t seq = posted ? 0 : ++vnext_request_seq[lane];
+     if (vnext_provenance_enabled()) {
+         if (vnext_i2c_submit_count == 0 && tx_len) vnext_i2c_first_address = tx[0];
+         if (tx_len) vnext_i2c_last_address = tx[0];
+         vnext_i2c_submit_count++;
+     }
+-    vnext_i2c_seq[lane] = seq;
+-    vnext_i2c_bus[lane] = bus;
+-    vnext_i2c_status[bus] = 1u << 4; /* BUS_BUSY until causal completion */
+-    VnextResponse *slot = (VnextResponse *)(vnext_base + vnext_control->responseOffset) + lane;
+-    qatomic_store_release(&slot->requestSeq, seq);
++    if (!posted) {
++        vnext_i2c_seq[lane] = seq;
++        vnext_i2c_bus[lane] = bus;
++        vnext_i2c_pads_seq[bus] = vnext_pads_seq;
++        vnext_i2c_status[bus] = 1u << 4; /* BUS_BUSY until causal completion */
++        VnextResponse *slot = (VnextResponse *)(vnext_base + vnext_control->responseOffset) + lane;
++        qatomic_store_release(&slot->requestSeq, seq);
++    }
+     VnextEvent *event = (VnextEvent *)(vnext_base + d->events.offset) + (write & (d->depth - 1));
+     memset(event, 0, sizeof(*event));
+     event->timestamp = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+@@ -509,8 +620,8 @@ bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
+     memcpy(event->payload + 16, &rx_len, sizeof(uint16_t));
+     memcpy(event->payload + 18, &period_ns, sizeof(period_ns));
+     memcpy(event->payload + 26, tx, tx_len);
+-    vnext_i2c_waiting[lane] = true;
+-    if (cpu) {
++    if (!posted) vnext_i2c_waiting[lane] = true;
++    if (park) {
+         // The Core round trip is host work, not emulated I2C bus time. Pause the
+         // submitting vCPU until its response arrives; the peripheral's timer
+         // still accounts for the wire duration after esp32_i2c_vnext_complete().
+@@ -521,16 +632,19 @@ bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
+     // Publish only after the stopped state is armed: Core may consume and reply
+     // immediately on another thread, so a later cpu_stop_current() could lose
+     // the corresponding resume.
++    const uint64_t submitted_ns = event->timestamp;
+     qatomic_store_release(&meta[0], write + 1);
+-    vnext_ring_core();
+     if (vnext_lockstep) {
+-        /* The Core answers a transparent bus at this very instant: hold until it did, so the reply
+-         * is consumed before the guest clock moves. An electrical transfer replies later, at the
+-         * horizon the Core publishes for its bus engine. */
+-        qatomic_set(&vnext_lockstep_dirty, true);
+-        if (!qatomic_read(&vnext_lockstep_holding)) vnext_lockstep_reason_count[3]++;
+-        vnext_lockstep_request(event->timestamp);
++        /* The firmware sees nothing of the reply before the transfer ends on the wire: the guest runs on
++         * until then while the Core works on it (it may come up to here now), and is held there only if the
++         * reply is still missing. An electrical transfer replies later, at the horizon the Core publishes
++         * for its bus engine. */
++        vnext_lockstep_wrote(submitted_ns);
++        if (!posted) vnext_i2c_due_ns[lane] = MAX(submitted_ns + esp32_i2c_vnext_burst_ns(bus), 1);
++        vnext_prove(vnext_proven_ns(submitted_ns));
++        if (!qatomic_read(&vnext_lockstep_holding)) vnext_lockstep_arm_timer();
+     }
++    vnext_ring_core();
+     if (!cpu && vnext_lane_credit(lane) == 0) {
+         /* E118: cpu may be NULL here (a non-vCPU producer -- see vnext_b_gpio_write()'s comment
+          * on the same distinction); vnext_block_producer_on_lane() already handles both cases
+@@ -540,7 +654,31 @@ bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
+     return true;
+ }
+ 
++VnextI2cForecast vnext_b_i2c_forecast(uint32_t bus, uint8_t address_byte) {
++    if (!vnext_lockstep || bus > 1 || vnext_control->minor < 3 || !vnext_i2c_known[bus]) return VNEXT_I2C_ASK;
++    const uint64_t accept = qatomic_load_acquire(&vnext_control->coreI2cAccept[bus]);
++    if (!(accept & 1u)) return VNEXT_I2C_ASK;
++    for (unsigned i = 1; i < 8; i++)
++        if ((uint8_t)(accept >> (8 * i)) == (0x80u | (address_byte >> 1)))
++            return address_byte & 1u ? VNEXT_I2C_ASK : VNEXT_I2C_ACKED;
++    return accept & 2u ? VNEXT_I2C_NOBODY : VNEXT_I2C_ASK;
++}
++
++bool vnext_b_i2c_busy(uint32_t bus) {
++    if (!vnext_lockstep) return false;
++    CPUState *cpu = vnext_exec_cpu();
++    const unsigned own = cpu && cpu->cpu_index >= 0 ? cpu->cpu_index : 0;
++    bool busy = own < VNEXT_LANES && vnext_i2c_waiting[own];
++    for (unsigned i = 0; i < VNEXT_LANES; i++) busy = busy || (vnext_i2c_waiting[i] && vnext_i2c_bus[i] == bus);
++    if (busy && !qatomic_read(&vnext_lockstep_holding)) {
++        vnext_lockstep_because(3);
++        vnext_lockstep_request(qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
++    }
++    return busy;
++}
++
+ static void vnext_publish_request(uint32_t lane, uint64_t address) {
++    vnext_commit_lanes();
+     VnextLane *d = (VnextLane *)(vnext_base + vnext_control->laneDescriptorOffset) + lane;
+     uint64_t *meta = (uint64_t *)(vnext_base + d->metadata.offset);
+     const uint64_t write = qatomic_load_acquire(&meta[0]);
+@@ -587,6 +725,8 @@ static void vnext_publish_request(uint32_t lane, uint64_t address) {
+ 
+ bool vnext_b_active(void) { return vnext_transport_ready; }
+ 
++bool vnext_b_lockstep_active(void) { return vnext_lockstep; }
++
+ bool vnext_b_lane_has_credit(uint32_t lane) {
+     if (!vnext_control || lane >= vnext_control->laneCount || lane >= VNEXT_LANES) return false;
+     return vnext_lane_credit(lane) != 0;
+@@ -659,7 +799,9 @@ static void vnext_notify_lane_backlog_cleared(uint32_t lane) {
+ }
+ 
+ 
+-static VnextPublishResult vnext_publish_write(uint64_t address, uint32_t kind, const void *payload, uint32_t bytes) {
++/* `until`: 0 for an event the Core acts on at its own instant, else see vnext_b_gpio_write_deferred(). */
++static VnextPublishResult vnext_publish_write(uint64_t address, uint32_t kind, const void *payload, uint32_t bytes,
++                                              uint64_t until) {
+     if (!vnext_b_active()) return VNEXT_PUBLISHED;
+     CPUState *cpu = vnext_exec_cpu();
+     /* A bottom half or a peripheral timer has current_cpu NULL. It belongs to
+@@ -676,7 +818,10 @@ static VnextPublishResult vnext_publish_write(uint64_t address, uint32_t kind, c
+     if (lane >= vnext_control->laneCount || lane >= VNEXT_LANES) return VNEXT_PUBLISHED;
+     VnextLane *d = (VnextLane *)(vnext_base + vnext_control->laneDescriptorOffset) + lane;
+     uint64_t *meta = (uint64_t *)(vnext_base + d->metadata.offset);
+-    const uint64_t write = qatomic_load_acquire(&meta[0]);
++    const bool deferred = until != 0 && vnext_lockstep && vnext_control->minor >= 3 &&
++                          !qatomic_read(&vnext_lockstep_holding);
++    if (!deferred) vnext_commit_lanes();
++    const uint64_t write = qatomic_load_acquire(&meta[0]) + vnext_lane_deferred[lane];
+     const uint64_t read = qatomic_load_acquire(&meta[1]);
+     const VnextRingClassification classification = vnext_ring_classify(write, read, d->depth);
+ 
+@@ -700,6 +845,7 @@ static VnextPublishResult vnext_publish_write(uint64_t address, uint32_t kind, c
+              * instruction once resumed (same idiom as vnext_read()'s existing
+              * cpu_loop_exit_restore() use) -- from the guest's perspective the write simply has
+              * not happened until it can succeed. */
++            vnext_commit_lanes();
+             esp32_timg_transport_pause(lane, true);
+             vnext_blocked[lane] = true;
+             cpu_stop_current();
+@@ -720,31 +866,47 @@ static VnextPublishResult vnext_publish_write(uint64_t address, uint32_t kind, c
+     event->kind = kind; event->endpoint = 0; event->bytes = bytes;
+     memcpy(event->payload, payload, bytes);
+     event->sequence = write;
+-    qatomic_store_release(&meta[0], write + 1);
+-    vnext_ring_core();
++    if (deferred) {
++        event->flags = VNEXT_EVENT_DEFERRED;
++        memcpy(event->payload + bytes, &until, sizeof(until));
++        event->bytes = bytes + sizeof(until);
++        vnext_lane_deferred[lane]++;
++        const uint32_t credit = vnext_lane_credit(lane);
++        if (credit > d->depth / 2) return VNEXT_PUBLISHED;
++        /* Long stretch of configuration: let the Core take it before the lane gets short. */
++        vnext_prove(vnext_proven_ns(event->timestamp));
++        vnext_ring_core();
++        if (credit > 2) return VNEXT_PUBLISHED;
++    } else {
++        qatomic_store_release(&meta[0], write + 1);
++        vnext_ring_core();
++    }
++    if (vnext_pads_address(address)) {
++        vnext_pads_seq++;
++        vnext_i2c_known[0] = vnext_i2c_known[1] = false;
++    }
+     if (vnext_lockstep) {
+-        qatomic_set(&vnext_lockstep_dirty, true);
++        vnext_lockstep_wrote(event->timestamp);
+         if (qatomic_read(&vnext_lockstep_holding)) {
+             /* Published during a hold (a bottom half, a peripheral timer): the release must wait
+              * for the Core to see it too. */
+             vnext_lockstep_request(event->timestamp);
+-        } else if (esp32_gpio_vnext_irq_armed() || vnext_core_irq_armed() || !vnext_lockstep_soft_address(address) ||
++        } else if ((!vnext_lockstep_inert_address(address) &&
++                    (esp32_gpio_vnext_irq_armed() || vnext_core_irq_armed() || !vnext_lockstep_soft_address(address))) ||
+                    vnext_lane_credit(lane) <= 2) {
+             /* The Core may answer at this very instant with something the guest sees without
+              * reading GPIO_IN (an armed GPIO interrupt reached through the circuit, a peripheral
+              * reply): hold right after this instruction, so it lands now, not at the next sync.
+              * Also hold before the lane fills: frozen, nothing (not even a peripheral timer) can
+              * meet a full lane, and the Core drains it meanwhile. */
+-            vnext_lockstep_reason_count[1]++;
++            vnext_lockstep_because(1);
+             vnext_lockstep_request(event->timestamp);
+             if (cpu) cpu_exit(cpu);
+         } else {
+             /* Only pads and the GPIO_IN snapshot can change, and the next GPIO_IN read syncs
+              * (dirty). Let the Core follow right behind the guest instead of waiting for it -- but
+              * only up to the global clock: the other vCPU may still publish anything after it. */
+-            const uint64_t proven = vnext_proven_ns(event->timestamp);
+-            if (proven > qatomic_read(&vnext_control->artifactVirtualTimeNs))
+-                qatomic_store_release(&vnext_control->artifactVirtualTimeNs, proven);
++            vnext_prove(vnext_proven_ns(event->timestamp));
+         }
+     }
+     if (vnext_lane_credit(lane) == 0) {
+@@ -759,7 +921,12 @@ static VnextPublishResult vnext_publish_write(uint64_t address, uint32_t kind, c
+ 
+ VnextPublishResult vnext_b_gpio_write(uint64_t address, uint64_t value) {
+     const uint64_t payload[2] = { address, value };
+-    return vnext_publish_write(address, 10, payload, sizeof(payload));
++    return vnext_publish_write(address, 10, payload, sizeof(payload), 0);
++}
++
++VnextPublishResult vnext_b_gpio_write_deferred(uint64_t address, uint64_t value, uint64_t until_ns) {
++    const uint64_t payload[2] = { address, value };
++    return vnext_publish_write(address, 10, payload, sizeof(payload), MAX(until_ns, 1));
+ }
+ 
+ #define VNEXT_WRITE_RUN_HEADER 16u /* address, base, step */
+@@ -776,7 +943,7 @@ VnextPublishResult vnext_b_write_run(uint64_t address, uint32_t base, uint32_t s
+     memcpy(payload + 8, &base, sizeof(base));
+     memcpy(payload + 12, &step, sizeof(step));
+     memcpy(payload + VNEXT_WRITE_RUN_HEADER, data, count);
+-    return vnext_publish_write(address, 12, payload, VNEXT_WRITE_RUN_HEADER + count);
++    return vnext_publish_write(address, 12, payload, VNEXT_WRITE_RUN_HEADER + count, 0);
+ }
+ 
+ /* Minimum virtual-time spacing between watermarks published by input reads (see below): bounds the
+@@ -901,6 +1068,7 @@ static void vnext_check_responses(void) {
+ }
+ 
+ static void vnext_check_i2c_responses(void) {
++    bool completed = false;
+     for (uint32_t lane = 0; lane < vnext_control->laneCount; ++lane) {
+         if (!vnext_i2c_waiting[lane]) continue;
+         VnextResponse *slot = (VnextResponse *)(vnext_base + vnext_control->responseOffset) + lane;
+@@ -923,10 +1091,16 @@ static void vnext_check_i2c_responses(void) {
+             vnext_i2c_response_count++;
+             if (status & 2u) vnext_i2c_ack_count++;
+         }
++        vnext_i2c_known[bus] = vnext_i2c_pads_seq[bus] == vnext_pads_seq;
+         esp32_i2c_vnext_complete(bus, status, first_nack, stretch, slot->payload + 20, rx_len);
+         vnext_i2c_waiting[lane] = false;
++        vnext_i2c_due_ns[lane] = 0;
+         qatomic_store_release(&slot->requestSeq, 0);
++        completed = true;
+     }
++    if (!completed || !vnext_lockstep) return;
++    if (!qatomic_read(&vnext_lockstep_holding)) vnext_lockstep_arm_timer();
++    esp32_i2c_vnext_credit_available(); /* a controller step that found the lane busy */
+ }
+ 
+ /* Synthetic MMIO test endpoint only.  The historical assertion that
+@@ -1051,7 +1225,7 @@ static bool vnext_valid(void) {
+ static uint32_t vnext_lane_credit(uint32_t lane) {
+     VnextLane *d = (VnextLane *)(vnext_base + vnext_control->laneDescriptorOffset) + lane;
+     uint64_t *meta = (uint64_t *)(vnext_base + d->metadata.offset);
+-    return d->depth - (uint32_t)(qatomic_load_acquire(&meta[0]) - qatomic_load_acquire(&meta[1]));
++    return d->depth - (uint32_t)(qatomic_load_acquire(&meta[0]) + vnext_lane_deferred[lane] - qatomic_load_acquire(&meta[1]));
+ }
+ 
+ /* R3c heartbeat callback: publishes the current QEMU_CLOCK_VIRTUAL instant as a monotonic
+@@ -1066,6 +1240,7 @@ static void vnext_heartbeat_cb(void *opaque)
+         return;
+     }
+     const uint64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    vnext_commit_lanes();
+     qatomic_store_release(&vnext_control->artifactVirtualTimeNs, now);
+     vnext_ring_core();
+     timer_mod(vnext_heartbeat_timer, now + VNEXT_HEARTBEAT_INTERVAL_NS);
+@@ -1078,6 +1253,7 @@ bool vnext_b_lockstep_hold(void) { return qatomic_read(&vnext_lockstep_holding);
+  * published during the hold and the release must wait for the Core to see it too. */
+ static void vnext_lockstep_request(uint64_t now) {
+     VnextControl *c = vnext_control;
++    vnext_lockstep_at_horizon = false;
+     CPUState *cpu = vnext_exec_cpu();
+     if (cpu && !qatomic_read(&vnext_lockstep_holding) && cpu->cpu_index >= 0 &&
+         (unsigned)cpu->cpu_index < VNEXT_LANES && now > (uint64_t)icount_get_global_ns()) {
+@@ -1102,8 +1278,7 @@ static void vnext_lockstep_request(uint64_t now) {
+                 vnext_lockstep_run_ns += vnext_lockstep_hold_started_ns - vnext_lockstep_released_at_ns;
+         }
+     }
+-    if (vnext_lockstep_target_ns > qatomic_read(&c->artifactVirtualTimeNs))
+-        qatomic_store_release(&c->artifactVirtualTimeNs, vnext_lockstep_target_ns);
++    vnext_prove(vnext_lockstep_target_ns);
+     qatomic_store_release(&c->artifactSyncSeq, qatomic_read(&c->artifactSyncSeq) + 1);
+     vnext_ring_core();
+ }
+@@ -1200,7 +1375,9 @@ static void vnext_rt_step(int64_t host_now, uint64_t schedule, uint64_t core) {
+         static uint64_t last_tbs;
+         const int64_t slices = qatomic_xchg(&vnext_rt_trace_slices, 0);
+         const uint64_t tbs = lasec_tcg_tb_gen_count(false, NULL);
+-        if (vnext_rt_dilation > before * 1.1 || vnext_rt_dilation < before / 1.1 || vnext_rt_windows % 100 == 0)
++        if (vnext_rt_dilation > before * 1.1 || vnext_rt_dilation < before / 1.1 || vnext_rt_windows % 100 == 0) {
++            static uint64_t last_count[4];
++            static int64_t last_ns[4], last_at;
+             fprintf(stderr, "[RT] d=%.1f x=%.2f i=%.2f e=%.2f u=%.2f,%.2f mips=%.1f/%.0f sl=%" PRId64
+                     " tb=%" PRIu64 " pc=%08" PRIx64 ",%08" PRIx64 " lag=%.0f p=%.2f g=%" PRIu64 "\n",
+                     vnext_rt_dilation, exec / (double)wall, insn / (double)wall, elastic / (double)wall,
+@@ -1210,31 +1387,84 @@ static void vnext_rt_step(int64_t host_now, uint64_t schedule, uint64_t core) {
+                     vnext_cpus[0] ? (uint64_t)CPU_GET_CLASS(vnext_cpus[0])->get_pc(vnext_cpus[0]) : 0,
+                     vnext_cpus[1] ? (uint64_t)CPU_GET_CLASS(vnext_cpus[1])->get_pc(vnext_cpus[1]) : 0,
+                     lag / 1000.0, dv / ds, core / 1000000);
++            fprintf(stderr, "[RT] holds in %" PRId64 " ms:", (host_now - last_at) / 1000000);
++            for (int i = 0; i < 4; i++) {
++                static const char *const names[] = { "read", "write", "horizon", "i2c" };
++                fprintf(stderr, " %s %" PRIu64 "x %.1f ms", names[i], vnext_lockstep_reason_count[i] - last_count[i],
++                        (vnext_lockstep_reason_ns[i] - last_ns[i]) / 1e6);
++                last_count[i] = vnext_lockstep_reason_count[i];
++                last_ns[i] = vnext_lockstep_reason_ns[i];
++            }
++            fputc('\n', stderr);
++            last_at = host_now;
++        }
+         last_tbs = tbs;
+     }
+ }
+ 
++/* The Core processed everything up to the instant the vCPUs are held at. */
++static bool vnext_core_caught_up(void) {
++    return qatomic_load_acquire(&vnext_control->coreSyncSeq) == qatomic_read(&vnext_control->artifactSyncSeq) &&
++           qatomic_read(&vnext_control->coreTimeNs) >= vnext_lockstep_target_ns;
++}
++
++/* A horizon the Core published while the guest ran is as good as one from a sync: every write that may call for
++ * the guest at once had its own hold, and the others may take up to VNEXT_REACTION_NS to answer. So a guest at its
++ * horizon does not need the Core at that very instant, only a later horizon. */
++static bool vnext_core_horizon_moved(uint64_t now) {
++    return vnext_control->minor >= 3 && qatomic_load_acquire(&vnext_control->coreHorizonNs) > now;
++}
++
++static void vnext_lockstep_adopt(uint64_t now, uint64_t horizon, uint64_t input_horizon) {
++    if (horizon > (uint64_t)INT64_MAX) horizon = INT64_MAX;
++    if (qatomic_read(&vnext_lockstep_dirty)) horizon = MIN(horizon, now + VNEXT_REACTION_NS);
++    vnext_lockstep_horizon_ns = MAX(horizon, now + 1);
++    vnext_lockstep_input_horizon_ns = MIN(input_horizon, vnext_lockstep_horizon_ns);
++    /* Idle vCPUs jump to the next deadline: no time for the Core to work meanwhile. */
++    bool busy = false;
++    for (unsigned i = 0; i < VNEXT_LANES; i++) busy = busy || (vnext_cpus[i] && !vnext_cpus[i]->halted);
++    vnext_lockstep_report_ns = busy && vnext_control->minor >= 3 && vnext_lockstep_horizon_ns > now + VNEXT_REPORT_NS
++                                   ? vnext_lockstep_horizon_ns - VNEXT_REPORT_NS : 0;
++}
++
++/* The guest reached its horizon, running: true when the Core's has moved on and it needs no stop. What the Core
++ * produced comes in first, with the clock at this instant. */
++static bool vnext_lockstep_extend(uint64_t now) {
++    VnextControl *c = vnext_control;
++    if (!vnext_core_horizon_moved(now)) return false;
++    const uint64_t horizon = qatomic_load_acquire(&c->coreHorizonNs);
++    const uint64_t input_horizon = qatomic_read(&c->coreInputHorizonNs);
++    /* As at a release: no instruction budget is in flight here. */
++    if (qemu_in_vcpu_thread()) vnext_rt_step(get_clock(), qatomic_read(&c->coreRealtimeScheduleNs), qatomic_read(&c->coreTimeNs));
++    vnext_check_responses();
++    vnext_check_i2c_responses();
++    vnext_consume_c2a();
++    if (!qatomic_read(&vnext_lockstep_holding)) vnext_lockstep_adopt(now, horizon, input_horizon);
++    return true;
++}
++
+ static void vnext_lockstep_try_release(void) {
+     VnextControl *c = vnext_control;
+     if (!vnext_lockstep || !qatomic_read(&vnext_lockstep_holding)) return;
+-    if (qatomic_load_acquire(&c->coreSyncSeq) != qatomic_read(&c->artifactSyncSeq)) return;
+-    if (qatomic_read(&c->coreTimeNs) < vnext_lockstep_target_ns) return;
+-    const uint64_t horizon = qatomic_read(&c->coreHorizonNs);
++    const bool caught_up = vnext_core_caught_up();
++    if (!caught_up && !(vnext_lockstep_at_horizon && vnext_core_horizon_moved(vnext_lockstep_target_ns))) return;
++    const uint64_t horizon = qatomic_load_acquire(&c->coreHorizonNs);
+     const uint64_t input_horizon = qatomic_read(&c->coreInputHorizonNs);
+     vnext_rt_step(get_clock(), qatomic_read(&c->coreRealtimeScheduleNs), qatomic_read(&c->coreTimeNs));
+     /* Everything the Core produced up to the instant was published before core_sync_seq: deliver
+-     * it now, with the clock still frozen at the instant. */
++     * it now, with the clock still frozen at the instant. It saw every publish until here; one made while
++     * delivering is new. */
++    if (caught_up) qatomic_set(&vnext_lockstep_dirty, false);
+     vnext_check_responses();
+     vnext_check_i2c_responses();
+     vnext_consume_c2a();
+-    vnext_lockstep_horizon_ns = horizon > vnext_lockstep_target_ns ? horizon : vnext_lockstep_target_ns + 1;
+-    if (vnext_lockstep_horizon_ns > (uint64_t)INT64_MAX) vnext_lockstep_horizon_ns = INT64_MAX;
+-    vnext_lockstep_input_horizon_ns = input_horizon > vnext_lockstep_target_ns ? input_horizon
+-                                                                               : vnext_lockstep_target_ns + 1;
+-    if (vnext_lockstep_input_horizon_ns > vnext_lockstep_horizon_ns)
+-        vnext_lockstep_input_horizon_ns = vnext_lockstep_horizon_ns;
+-    qatomic_set(&vnext_lockstep_dirty, false);
+-    timer_mod(vnext_lockstep_timer, (int64_t)vnext_lockstep_horizon_ns);
++    /* With the Core still behind, its next event may be in the guest's past: then any GPIO_IN read syncs. */
++    vnext_lockstep_adopt(vnext_lockstep_target_ns, horizon,
++                         caught_up ? MAX(input_horizon, vnext_lockstep_target_ns + 1) : input_horizon);
++    /* An I2C transfer still without its reply runs on the circuit: it comes at one of the Core's horizons. */
++    for (unsigned i = 0; caught_up && i < VNEXT_LANES; i++)
++        if (vnext_i2c_due_ns[i] <= vnext_lockstep_target_ns) vnext_i2c_due_ns[i] = 0;
++    vnext_lockstep_arm_timer();
+     /* vCPUs that waited for this instant (or an earlier one) run again, from this very instant. */
+     for (unsigned i = 0; i < VNEXT_LANES; i++) {
+         const uint64_t at = qatomic_read(&vnext_sync_wait_ns[i]);
+@@ -1244,6 +1474,7 @@ static void vnext_lockstep_try_release(void) {
+     if (vnext_lockstep_trace > 0) {
+         vnext_lockstep_released_at_ns = get_clock();
+         vnext_lockstep_held_ns += vnext_lockstep_released_at_ns - vnext_lockstep_hold_started_ns;
++        vnext_lockstep_reason_ns[vnext_lockstep_reason] += vnext_lockstep_released_at_ns - vnext_lockstep_hold_started_ns;
+         if (vnext_is_power_of_two(vnext_lockstep_sync_count) || vnext_lockstep_sync_count % 65536 == 0)
+             fprintf(stderr, "[LOCKSTEP] syncs=%" PRIu64 " guest_ns=%" PRIu64 " held_host_ns=%" PRId64
+                     " avg_hold_ns=%" PRId64 " avg_run_ns=%" PRId64 " read=%" PRIu64 " write=%" PRIu64 " horizon=%" PRIu64 " i2c=%" PRIu64 "\n",
+@@ -1260,14 +1491,92 @@ static void vnext_lockstep_try_release(void) {
+     /* Idle vCPUs (waiti, or stopped waiting for an I2C reply): warp the clock to the next deadline
+      * right now -- at most the horizon timer -- instead of on a later main-loop pass. */
+     icount_start_warp_timer();
+-    qemu_notify_event();
++    if (!qemu_in_vcpu_thread()) qemu_notify_event();
++}
++
++/* How long to look for the Core's answer before sleeping. The answer to most syncs of a busy circuit comes
++ * within this; waking a thread costs about as much again, on each side. */
++#define VNEXT_SPIN_NS 50000
++#define VNEXT_SPIN_TRUST 16
++
++typedef struct VnextSpin {
++    int trust;        /* 0..VNEXT_SPIN_TRUST: how often it found the answer lately */
++    unsigned skipped;
++} VnextSpin;
++
++static int64_t vnext_spin_ns(void) {
++    static int64_t limit = -1;
++    if (limit < 0) {
++        /* LASECSIMUL_LOCKSTEP_SPIN_US=0 turns it off (both sides read it). */
++        const char *v = getenv("LASECSIMUL_LOCKSTEP_SPIN_US");
++        limit = v && *v ? MAX(0, atoi(v)) * INT64_C(1000) : g_get_num_processors() > 2 ? VNEXT_SPIN_NS : 0;
++    }
++    return limit;
++}
++
++static bool vnext_spin_until(VnextSpin *spin, bool (*ready)(void)) {
++    const int64_t limit = vnext_control->minor >= 3 ? vnext_spin_ns() : 0;
++    if (ready()) return true;
++    if (!limit || (!spin->trust && (++spin->skipped % 32) != 0)) return false;
++    const int64_t until = get_clock() + limit;
++    bool found = false;
++    for (unsigned i = 1; !found && (i % 8 != 0 || get_clock() < until); i++) {
++        cpu_relax();
++        found = ready();
++    }
++    spin->trust = found ? MIN(spin->trust + 1, VNEXT_SPIN_TRUST) : MAX(spin->trust - 2, 0);
++    return found;
++}
++
++/* The next instant that needs the Core: its horizon, or the end of an I2C transfer without its reply. */
++static void vnext_lockstep_arm_timer(void) {
++    uint64_t at = vnext_lockstep_report_ns ? MIN(vnext_lockstep_report_ns, vnext_lockstep_horizon_ns)
++                                           : vnext_lockstep_horizon_ns;
++    for (unsigned i = 0; i < VNEXT_LANES; i++)
++        if (vnext_i2c_due_ns[i] && vnext_i2c_due_ns[i] < at) at = vnext_i2c_due_ns[i];
++    timer_mod(vnext_lockstep_timer, (int64_t)at);
++}
++
++static bool vnext_i2c_overdue(void) {
++    const uint64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    for (unsigned i = 0; i < VNEXT_LANES; i++)
++        if (vnext_i2c_due_ns[i] && vnext_i2c_due_ns[i] <= now) return true;
++    return false;
++}
++
++static bool vnext_i2c_replied(void) {
++    for (uint32_t lane = 0; lane < vnext_control->laneCount; ++lane) {
++        if (!vnext_i2c_due_ns[lane]) continue;
++        VnextResponse *slot = (VnextResponse *)(vnext_base + vnext_control->responseOffset) + lane;
++        if (qatomic_load_acquire(&slot->responseSeq) != vnext_i2c_seq[lane]) return false;
++    }
++    return true;
+ }
+ 
+ static void vnext_lockstep_horizon_cb(void *opaque) {
+     (void)opaque;
+     if (!vnext_lockstep || qatomic_read(&vnext_lockstep_holding)) return;
+-    vnext_lockstep_reason_count[2]++;
+-    vnext_lockstep_request(qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
++    const uint64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    vnext_check_i2c_responses();
++    if (now < vnext_lockstep_horizon_ns && vnext_i2c_overdue()) {
++        /* The Core is on it: its reply alone lets the guest go on, without a sync here. */
++        static VnextSpin spin = { .trust = VNEXT_SPIN_TRUST / 2 };
++        if (qemu_in_vcpu_thread() && vnext_spin_until(&spin, vnext_i2c_replied)) vnext_check_i2c_responses();
++    }
++    if (qatomic_read(&vnext_lockstep_holding)) return;
++    const bool overdue = vnext_i2c_overdue();
++    if (!overdue && vnext_lockstep_report_ns && now >= vnext_lockstep_report_ns) {
++        vnext_lockstep_report_ns = 0;
++        vnext_prove(vnext_proven_ns(now));
++        vnext_ring_core();
++    }
++    if (!overdue && (now < vnext_lockstep_horizon_ns || vnext_lockstep_extend(now))) {
++        if (!qatomic_read(&vnext_lockstep_holding)) vnext_lockstep_arm_timer();
++        return;
++    }
++    vnext_lockstep_because(now < vnext_lockstep_horizon_ns ? 3 : 2);
++    vnext_lockstep_request(now);
++    vnext_lockstep_at_horizon = !overdue && !vnext_b_lockstep_sync_pending();
+ }
+ 
+ /* A device timer (no vCPU context) needs what the Core produced up to this instant -- an SPI transaction
+@@ -1300,7 +1609,7 @@ void vnext_b_lockstep_input_barrier(void) {
+     if (!qatomic_read(&vnext_lockstep_holding) && !qatomic_read(&vnext_lockstep_dirty) &&
+         now < vnext_lockstep_input_horizon_ns) return;
+     if (!qatomic_read(&vnext_lockstep_holding)) {
+-        vnext_lockstep_reason_count[0]++;
++        vnext_lockstep_because(0);
+         vnext_lockstep_request(now);
+     }
+     /* Leave cpu_exec() (exit_request) before replaying the load: a bare cpu_loop_exit_restore()
+@@ -1318,13 +1627,58 @@ void vnext_b_lockstep_sync_barrier(void) {
+     CPUState *cpu = vnext_exec_cpu();
+     if (!vnext_lockstep || !cpu) return;
+     if (!qatomic_read(&vnext_lockstep_holding)) {
+-        vnext_lockstep_reason_count[0]++;
++        vnext_lockstep_because(0);
+         vnext_lockstep_request(qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+     }
+     cpu_exit(cpu);
+     cpu_loop_exit_restore(cpu, cpu->mem_io_pc);
+ }
+ 
++static void vnext_core_news(void);
++
++static bool vnext_lockstep_answered(void) {
++    return !qatomic_read(&vnext_lockstep_holding) || vnext_core_caught_up() ||
++           (vnext_lockstep_at_horizon && vnext_core_horizon_moved(vnext_lockstep_target_ns));
++}
++
++/* Looks for the answer itself while that keeps finding it; a simulation that waits for the real time, or a
++ * busy host, sleeps at once and only tries again now and then. */
++static bool vnext_lockstep_spin(void) {
++    static VnextSpin spin = { .trust = VNEXT_SPIN_TRUST / 2 };
++    qemu_mutex_unlock_iothread();
++    const bool answered = vnext_spin_until(&spin, vnext_lockstep_answered);
++    qemu_mutex_lock_iothread();
++    return answered;
++}
++
++bool vnext_b_lockstep_idle(void) {
++    if (!vnext_lockstep) return false;
++    if (qatomic_read(&vnext_lockstep_holding)) {
++        if (!vnext_lockstep_spin()) return false;
++        if (qatomic_read(&vnext_lockstep_holding)) vnext_core_news();
++        return !qatomic_read(&vnext_lockstep_holding);
++    }
++    if (!runstate_is_running()) return false;
++    icount_start_warp_timer();
++    return qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL, QEMU_TIMER_ATTR_ALL) == 0;
++}
++
++/* Awake, the vCPU thread looks at the Core's side by itself at the next hold -- a horizon at the latest --
++ * and the Core leaves the doorbell alone. */
++void vnext_b_lockstep_awake(void) {
++    if (vnext_lockstep && vnext_control->minor >= 3 && !(qatomic_read(&vnext_control->artifactAwake) & 1))
++        qatomic_inc(&vnext_control->artifactAwake);
++}
++
++bool vnext_b_lockstep_sleep(void) {
++    if (!vnext_lockstep || vnext_control->minor < 3) return false;
++    if (qatomic_read(&vnext_control->artifactAwake) & 1) qatomic_inc(&vnext_control->artifactAwake);
++    smp_mb();
++    if (!qatomic_read(&vnext_lockstep_holding) || !vnext_lockstep_answered()) return false;
++    vnext_core_news();
++    return !qatomic_read(&vnext_lockstep_holding);
++}
++
+ static void vnext_resume(void *opaque) {
+     (void)opaque;
+     if (vnext_provenance_enabled()) {
+@@ -1338,6 +1692,17 @@ static void vnext_resume(void *opaque) {
+         }
+     }
+     vnext_clear_own_doorbell();
++    if (vnext_control->minor >= 3) {
++        /* Answered here, with the vCPU thread still asleep: what comes after this look rings again. */
++        const uint32_t awake = qatomic_read(&vnext_control->artifactAwake);
++        if (!(awake & 1)) qatomic_cmpxchg(&vnext_control->artifactAwake, awake, awake + 2);
++        smp_mb();
++    }
++    vnext_core_news();
++}
++
++/* What the Core published since the last look: its state, the answer to a sync, replies, inputs, credit. */
++static void vnext_core_news(void) {
+     /* E118 (EVIDENCE.md, 2026-09-05): was `artifactState >= 2`, which is also true for the FAILED
+      * states (5, 6) -- meaning a fatal artifact was still treated as "running enough" to keep
+      * publishing self-test GPIO writes and (had it not already happened) start the VM. FAILED is
+@@ -1593,6 +1958,7 @@ int vnext_b_main(int argc, char **argv) {
+     vnext_self_test_requests = getenv("LASECSIMUL_VNEXT_B_SELF_TEST_REQUESTS") != NULL;
+     if (!vnext_host_watch_doorbell(vnext_resume)) return 1;
+     vnext_transport_ready = true;
++    if (vnext_control->minor >= 3) qatomic_set(&vnext_control->artifactMinor, 3);
+     qatomic_store_release(&vnext_control->artifactState, 2);
+     vnext_ring_core();
+     int status = qemu_main_loop();
+diff --git a/softmmu/vnext_b.h b/softmmu/vnext_b.h
+index 1606a02..67f92ce 100644
+--- a/softmmu/vnext_b.h
++++ b/softmmu/vnext_b.h
+@@ -31,6 +31,16 @@ bool vnext_b_active(void);
+ /* Exact lockstep (see vnext_b.c): true while every vCPU is held, virtual clock frozen, waiting for
+  * the Core. cpu_can_run()/cpu_thread_is_idle() and the icount warp honour it. */
+ bool vnext_b_lockstep_hold(void);
++/* RR TCG loop, BQL held, every vCPU idle: true when there is something to do without sleeping -- the
++ * Core answered the sync the vCPUs are held at (looked for during a few tens of microseconds, as long as
++ * that keeps paying off), or the clock of an idle guest went to its next timer. Each used to take two
++ * thread switches through the main loop. */
++bool vnext_b_lockstep_idle(void);
++/* The vCPU thread is about to sleep (true: it must not, the answer arrived meanwhile), or runs again. */
++bool vnext_b_lockstep_sleep(void);
++void vnext_b_lockstep_awake(void);
++/* Lockstep runs this machine: virtual time follows the guest and the Core, never the host's. */
++bool vnext_b_lockstep_active(void);
+ /* Per-vCPU clocks (softmmu/icount.c): a vCPU ahead of the global clock that needs a sync waits for
+  * the others to reach its instant. True for that vCPU meanwhile (cpu_can_run()/cpu_thread_is_idle()). */
+ bool vnext_b_lockstep_sync_wait(CPUState *cpu);
+@@ -51,6 +61,13 @@ void vnext_b_lockstep_account_exec(int64_t host_ns);
+ /* accel/tcg/translate-all.c diagnostics: TBs generated (one_shot: from outside RAM, uncached). */
+ uint64_t lasec_tcg_tb_gen_count(bool one_shot, uint64_t *last_one_shot_pc);
+ VnextPublishResult vnext_b_gpio_write(uint64_t address, uint64_t value);
++/* A register write that changes nothing the circuit or the guest can see before the guest's next event --
++ * or, with a finite `until_ns` (QEMU_CLOCK_VIRTUAL), before that instant: a clock divider of an idle
++ * controller, a duty cycle waiting for its trigger, a byte queued behind the one on the wire. It keeps its own
++ * timestamp and its place in the lane, but the Core receives it with the next event (or by `until_ns`)
++ * instead of stopping the circuit for it. Same contract as vnext_b_gpio_write(). */
++#define VNEXT_UNTIL_NEXT_EVENT UINT64_MAX
++VnextPublishResult vnext_b_gpio_write_deferred(uint64_t address, uint64_t value, uint64_t until_ns);
+ /* `count` consecutive writes to `address` at this instant in one event: write i carries (base + i * step) |
+  * data[i] (event kind 12, LASEC_AT_KIND_WRITE_RUN in the Core's artifact_transport_abi.h). At most
+  * vnext_b_write_run_max() of them -- 0 when the Core predates it. Same contract as vnext_b_gpio_write(). */
+@@ -74,8 +91,23 @@ uint32_t vnext_b_twai_state(void);
+ /* Touch sensor: external capacitance of a SENS channel (0.1 pF) and the last probe the Core finished. */
+ uint32_t vnext_b_touch_cap_tenths_pf(unsigned channel);
+ uint32_t vnext_b_touch_done_seq(void);
++/* Flag of a transfer whose result the controller already knows (vnext_b_i2c_forecast): the Core delivers it to
++ * the device and nobody waits for a reply. */
++#define VNEXT_I2C_POSTED 32u
+ bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
+                         const uint8_t *tx, uint32_t tx_len, uint32_t rx_len);
++/* How the bus answers a transfer to the address in `address_byte` (R/W in bit 0), when the Core said so
++ * beforehand: every device on it declared that it takes any write at once. Asking for each of them held the
++ * guest while the Core worked, and the Core while the guest did. */
++typedef enum VnextI2cForecast {
++    VNEXT_I2C_ASK = 0, /* not known: submit and wait for the reply */
++    VNEXT_I2C_ACKED,   /* a write there is acknowledged to its last byte, without clock stretching */
++    VNEXT_I2C_NOBODY,  /* no device answers to that address */
++} VnextI2cForecast;
++VnextI2cForecast vnext_b_i2c_forecast(uint32_t bus, uint8_t address_byte);
++/* Lockstep: the previous request on this bus, or on the calling vCPU's lane, has no reply yet. Also asks for
++ * it: the clock stops here until the Core caught up. */
++bool vnext_b_i2c_busy(uint32_t bus);
+ uint64_t vnext_b_diag_lane0_exhaustion_count(void);
+ uint64_t vnext_b_diag_lane0_last_exhaustion_virtual_ns(void);
+ /* True once lane 0 has credit again after a non-vCPU producer observed VNEXT_WOULD_BLOCK there
+diff --git a/softmmu/watchpoint.c b/softmmu/watchpoint.c
+index 5350163..0e322b2 100644
+--- a/softmmu/watchpoint.c
++++ b/softmmu/watchpoint.c
+@@ -55,7 +55,7 @@ int cpu_watchpoint_insert(CPUState *cpu, vaddr addr, vaddr len,
+ 
+     in_page = -(addr | TARGET_PAGE_MASK);
+     if (len <= in_page) {
+-        tlb_flush_page(cpu, addr);
++        tlb_flush_page_watchpoint(cpu, addr);
+     } else {
+         tlb_flush(cpu);
+     }
+@@ -87,7 +87,7 @@ void cpu_watchpoint_remove_by_ref(CPUState *cpu, CPUWatchpoint *watchpoint)
+ {
+     QTAILQ_REMOVE(&cpu->watchpoints, watchpoint, entry);
+ 
+-    tlb_flush_page(cpu, watchpoint->vaddr);
++    tlb_flush_page_watchpoint(cpu, watchpoint->vaddr);
+ 
+     g_free(watchpoint);
+ }
+diff --git a/target/xtensa/cpu-param.h b/target/xtensa/cpu-param.h
+index b1da055..bdea27e 100644
+--- a/target/xtensa/cpu-param.h
++++ b/target/xtensa/cpu-param.h
+@@ -17,4 +17,8 @@
+ #define TARGET_VIRT_ADDR_SPACE_BITS 32
+ #endif
+ 
++/* The ESP32 has no paging: code stays where it is and a region only goes away as a whole. Direct jumps may
++ * cross pages (translator_use_goto_tb_far). */
++#define TARGET_FIXED_CODE_MAP 1
++
+ #endif
+diff --git a/target/xtensa/cpu.c b/target/xtensa/cpu.c
+index 801122c..505327b 100644
+--- a/target/xtensa/cpu.c
++++ b/target/xtensa/cpu.c
+@@ -203,6 +203,7 @@ static void xtensa_cpu_reset_hold(Object *obj)
+     env->sregs[CONFIGID0] = env->config->configid[0];
+     env->sregs[CONFIGID1] = env->config->configid[1];
+     env->exclusive_addr = -1;
++    env->loop_live = env->sregs[LCOUNT] != 0;
+ 
+ #ifndef CONFIG_USER_ONLY
+     reset_mmu(env);
+diff --git a/target/xtensa/cpu.h b/target/xtensa/cpu.h
+index bbdbac7..c3d0c2c 100644
+--- a/target/xtensa/cpu.h
++++ b/target/xtensa/cpu.h
+@@ -391,6 +391,8 @@ enum {
+     XTENSA_OP_EXIT_TB_M1 = 0x400,
+     XTENSA_OP_EXIT_TB_0 = 0x800,
+     XTENSA_OP_SYNC_REGISTER_WINDOW = 0x1000,
++    /* like EXIT_TB_M1, for a new PS: goes on directly when the TB flags stay the same */
++    XTENSA_OP_EXIT_TB_PS = 0x2000,
+ 
+     XTENSA_OP_POSTPROCESS =
+         XTENSA_OP_CHECK_INTERRUPTS |
+@@ -521,6 +523,9 @@ struct CPUArchState {
+     } fregs[16];
+     float_status fp_status;
+     uint32_t windowbase_next;
++    /* A zero-overhead loop was started and did not finish. While it is 0 LCOUNT is 0 too (or the loop was
++     * skipped) and LEND means nothing: the translated code does not depend on it (XTENSA_TBFLAG_LOOP). */
++    uint32_t loop_live;
+     uint32_t exclusive_addr;
+     uint32_t exclusive_val;
+ 
+@@ -541,6 +546,12 @@ struct CPUArchState {
+     uint64_t time_base;
+     uint64_t ccount_time;
+     uint32_t ccount_base;
++    /* CCOUNT from the time without a 128-bit division: where the last ones were (op_helper.c) */
++    struct {
++        uint64_t period;  /* of the CPU clock, in 2^-32 ns; 0 = not set yet */
++        uint64_t inverse; /* 2^64 / period */
++        uint64_t ns, ticks, rest; /* ns << 32 == ticks * period + rest */
++    } ticks_at;
+ #endif
+ 
+     int yield_needed;
+@@ -620,6 +631,7 @@ extern bool (*xtensa_cpu_bp_cpu_check)(CPUState *cs);
+ void xtensa_register_core(XtensaConfigList *node);
+ void xtensa_sim_open_console(Chardev *chr);
+ void check_interrupts(CPUXtensaState *s);
++int xtensa_deliverable_irq_level(const CPUXtensaState *env);
+ void xtensa_irq_init(CPUXtensaState *env);
+ qemu_irq *xtensa_get_extints(CPUXtensaState *env);
+ qemu_irq xtensa_get_runstall(CPUXtensaState *env);
+@@ -706,6 +718,15 @@ static inline uint32_t xtensa_replicate_windowstart(CPUXtensaState *env)
+         (env->sregs[WINDOW_START] << env->config->nareg / 4);
+ }
+ 
++/* Groups of four registers past the first that the current window may use without an overflow (0 to 3). */
++static inline uint32_t xtensa_free_window_groups(CPUXtensaState *env)
++{
++    uint32_t windowstart = xtensa_replicate_windowstart(env) >>
++        (env->sregs[WINDOW_BASE] + 1);
++
++    return ctz32(windowstart | 0x8);
++}
++
+ /* MMU modes definitions */
+ #define MMU_USER_IDX 3
+ 
+@@ -727,6 +748,7 @@ static inline int cpu_mmu_index(CPUXtensaState *env, bool ifetch)
+ #define XTENSA_TBFLAG_CWOE 0x40000
+ #define XTENSA_TBFLAG_CALLINC_MASK 0x180000
+ #define XTENSA_TBFLAG_CALLINC_SHIFT 19
++#define XTENSA_TBFLAG_LOOP 0x200000
+ 
+ #define XTENSA_CSBASE_LEND_MASK 0x0000ffff
+ #define XTENSA_CSBASE_LEND_SHIFT 0
+@@ -742,9 +764,12 @@ static inline void cpu_get_tb_cpu_state(CPUXtensaState *env, vaddr *pc,
+     *cs_base = 0;
+     *flags = 0;
+     *flags |= xtensa_get_ring(env);
++    if (env->loop_live) {
++        *flags |= XTENSA_TBFLAG_LOOP;
++    }
+     if (env->sregs[PS] & PS_EXCM) {
+         *flags |= XTENSA_TBFLAG_EXCM;
+-    } else if (xtensa_option_enabled(env->config, XTENSA_OPTION_LOOP)) {
++    } else if (env->loop_live) {
+         target_ulong lend_dist =
+             env->sregs[LEND] - (env->pc & -(1u << TARGET_PAGE_BITS));
+ 
+@@ -788,9 +813,7 @@ static inline void cpu_get_tb_cpu_state(CPUXtensaState *env, vaddr *pc,
+     }
+     if (xtensa_option_enabled(env->config, XTENSA_OPTION_WINDOWED_REGISTER) &&
+         (env->sregs[PS] & (PS_WOE | PS_EXCM)) == PS_WOE) {
+-        uint32_t windowstart = xtensa_replicate_windowstart(env) >>
+-            (env->sregs[WINDOW_BASE] + 1);
+-        uint32_t w = ctz32(windowstart | 0x8);
++        uint32_t w = xtensa_free_window_groups(env);
+ 
+         *flags |= (w << XTENSA_TBFLAG_WINDOW_SHIFT) | XTENSA_TBFLAG_CWOE;
+         *flags |= extract32(env->sregs[PS], PS_CALLINC_SHIFT,
+diff --git a/target/xtensa/exc_helper.c b/target/xtensa/exc_helper.c
+index 43f6a86..55a4610 100644
+--- a/target/xtensa/exc_helper.c
++++ b/target/xtensa/exc_helper.c
+@@ -119,6 +119,16 @@ void HELPER(waiti)(CPUXtensaState *env, uint32_t pc, uint32_t intlevel)
+ 
+ void HELPER(check_interrupts)(CPUXtensaState *env)
+ {
++    /*
++     * The RSIL and WSR.PS around every critical section: nothing was pending and nothing is. PS or
++     * INTENABLE is already written; the barrier pairs with the one of qatomic_or() in xtensa_set_irq(),
++     * which then looks at them: either this side sees the new interrupt, or that one the new level.
++     */
++    smp_mb();
++    if (!(qatomic_read(&env_cpu(env)->interrupt_request) & CPU_INTERRUPT_HARD) &&
++        !qatomic_read(&env->pending_irq_level) && !xtensa_deliverable_irq_level(env)) {
++        return;
++    }
+     qemu_mutex_lock_iothread();
+     check_interrupts(env);
+     qemu_mutex_unlock_iothread();
+diff --git a/target/xtensa/gdbstub.c b/target/xtensa/gdbstub.c
+index 91e1465..6845f7e 100644
+--- a/target/xtensa/gdbstub.c
++++ b/target/xtensa/gdbstub.c
+@@ -155,6 +155,9 @@ int xtensa_cpu_gdb_write_register(CPUState *cs, uint8_t *mem_buf, int n)
+ 
+     case xtRegisterTypeSpecialReg: /*SR*/
+         env->sregs[reg->targno & 0xff] = tmp;
++        if ((reg->targno & 0xff) == LCOUNT) {
++            env->loop_live = tmp != 0;
++        }
+         break;
+ 
+     case xtRegisterTypeUserReg: /*UR*/
+diff --git a/target/xtensa/helper.h b/target/xtensa/helper.h
+index ae938ce..c90e864 100644
+--- a/target/xtensa/helper.h
++++ b/target/xtensa/helper.h
+@@ -4,10 +4,9 @@ DEF_HELPER_4(exception_cause_vaddr, noreturn, env, i32, i32, i32)
+ DEF_HELPER_3(debug_exception, noreturn, env, i32, i32)
+ 
+ DEF_HELPER_1(sync_windowbase, void, env)
+-DEF_HELPER_4(entry, void, env, i32, i32, i32)
+-DEF_HELPER_2(test_ill_retw, void, env, i32)
+-DEF_HELPER_2(test_underflow_retw, void, env, i32)
++DEF_HELPER_3(entry, i32, env, i32, i32)
+ DEF_HELPER_2(retw, void, env, i32)
++DEF_HELPER_2(retw_lookup, cptr, env, i32)
+ DEF_HELPER_3(window_check, noreturn, env, i32, i32)
+ DEF_HELPER_1(restore_owb, void, env)
+ DEF_HELPER_2(movsp, void, env, i32)
+diff --git a/target/xtensa/op_helper.c b/target/xtensa/op_helper.c
+index 1af7bec..8d803c2 100644
+--- a/target/xtensa/op_helper.c
++++ b/target/xtensa/op_helper.c
+@@ -33,17 +33,53 @@
+ #include "exec/exec-all.h"
+ #include "exec/cpu_ldst.h"
+ #include "qemu/timer.h"
++#include "sysemu/cpu-timers.h"
+ 
+ #ifndef CONFIG_USER_ONLY
+ 
++/* clock_ns_to_ticks(), the same value: it advances from the last one by products of 64 bits. Delay loops
++ * and time measurements read CCOUNT all the time. */
++static uint64_t xtensa_ns_to_ticks(CPUXtensaState *env, const Clock *clock, uint64_t ns)
++{
++    const uint64_t period = clock->period;
++    const uint64_t passed = ns - env->ticks_at.ns;
++
++    if ((int64_t)ns < 0) {
++        return 0; /* time_base is the reset of this CPU by the other one, whose clock was a little ahead */
++    }
++    if (unlikely(period != env->ticks_at.period || passed >= (1u << 28) || period >= (UINT64_C(1) << 60))) {
++        uint64_t lo = ns << 32, hi = ns >> 32;
++
++        env->ticks_at.period = 0;
++        if (period == 0) {
++            return 0;
++        }
++        env->ticks_at.rest = divu128(&lo, &hi, period);
++        env->ticks_at.period = period;
++        env->ticks_at.inverse = UINT64_MAX / period;
++        env->ticks_at.ns = ns;
++        env->ticks_at.ticks = lo;
++        return lo;
++    }
++    /* below 2^60 + period, so the estimate is the quotient or one less */
++    const uint64_t value = (passed << 32) + env->ticks_at.rest;
++    uint64_t ticks, unused;
++
++    mulu64(&unused, &ticks, value, env->ticks_at.inverse);
++    while (value - ticks * period >= period) {
++        ticks++;
++    }
++    return env->ticks_at.ticks + ticks;
++}
++
+ void HELPER(update_ccount)(CPUXtensaState *env)
+ {
+     XtensaCPU *cpu = XTENSA_CPU(env_cpu(env));
+-    uint64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    uint64_t now = icount_cpu_time_ns(CPU(cpu));
+ 
+     env->ccount_time = now;
+     env->sregs[CCOUNT] = env->ccount_base +
+-        (uint32_t)clock_ns_to_ticks(cpu->clock, now - env->time_base);
++        (uint32_t)xtensa_ns_to_ticks(env, cpu->clock, now - env->time_base);
+ }
+ 
+ void HELPER(wsr_ccount)(CPUXtensaState *env, uint32_t v)
+diff --git a/target/xtensa/translate.c b/target/xtensa/translate.c
+index 28149f0..fcac04c 100644
+--- a/target/xtensa/translate.c
++++ b/target/xtensa/translate.c
+@@ -53,6 +53,7 @@
+ struct DisasContext {
+     DisasContextBase base;
+     const XtensaConfig *config;
++    CPUXtensaState *env;
+     uint32_t pc;
+     int cring;
+     int ring;
+@@ -69,6 +70,12 @@ struct DisasContext {
+ 
+     bool debug;
+     bool icount;
++    bool loop_live;
++    struct {
++        TCGv_i32 reg;
++        uint32_t addr;
++    } literal[4]; /* the last registers this block loaded with L32R (known_target()) */
++    unsigned next_literal;
+     TCGv_i32 next_icount;
+ 
+     unsigned cpenable;
+@@ -372,7 +379,11 @@ static void gen_jump_slot(DisasContext *dc, TCGv dest, int slot)
+         tcg_gen_goto_tb(slot);
+         tcg_gen_exit_tb(dc->base.tb, slot);
+     } else {
+-        tcg_gen_exit_tb(NULL, 0);
++        /* An indirect jump (every return), one to another page, or an instruction that changed the TB flags:
++         * straight to the next TB, found by the new state. An interrupt it let through stops that TB at its
++         * start (icount_decr), like any other. Leaving for cpu_exec() each time took more than the translated
++         * code itself. */
++        tcg_gen_lookup_and_goto_ptr();
+     }
+     dc->base.is_jmp = DISAS_NORETURN;
+ }
+@@ -384,7 +395,18 @@ static void gen_jump(DisasContext *dc, TCGv dest)
+ 
+ static int adjust_jump_slot(DisasContext *dc, uint32_t dest, int slot)
+ {
+-    return translator_use_goto_tb(&dc->base, dest) ? slot : -1;
++    if (translator_use_goto_tb(&dc->base, dest)) {
++        return slot;
++    }
++#ifndef CONFIG_USER_ONLY
++    /* Another page: the flags of the block there are the ones of this one, except where a loop in progress
++     * ends (the cs_base of cpu_get_tb_cpu_state() is relative to the page). */
++    if (slot >= 0 && !dc->loop_live &&
++        translator_use_goto_tb_far(&dc->base, dc->env, dc->cring, dest)) {
++        return slot;
++    }
++#endif
++    return -1;
+ }
+ 
+ static void gen_jumpi(DisasContext *dc, uint32_t dest, int slot)
+@@ -403,7 +425,13 @@ static void gen_callw_slot(DisasContext *dc, int callinc, TCGv_i32 dest,
+     gen_jump_slot(dc, dest, slot);
+ }
+ 
+-static bool gen_check_loop_end(DisasContext *dc, int slot)
++static void gen_loop_live(bool live)
++{
++    tcg_gen_st_i32(tcg_constant_i32(live), cpu_env, offsetof(CPUXtensaState, loop_live));
++}
++
++/* @slot: for the jump back; @slot_out: for leaving the loop. */
++static bool gen_check_loop_end_slots(DisasContext *dc, int slot, int slot_out)
+ {
+     if (dc->base.pc_next == dc->lend) {
+         TCGLabel *label = gen_new_label();
+@@ -416,12 +444,18 @@ static bool gen_check_loop_end(DisasContext *dc, int slot)
+             gen_jump(dc, cpu_SR[LBEG]);
+         }
+         gen_set_label(label);
+-        gen_jumpi(dc, dc->base.pc_next, -1);
++        gen_loop_live(false);
++        gen_jumpi(dc, dc->base.pc_next, slot_out);
+         return true;
+     }
+     return false;
+ }
+ 
++static bool gen_check_loop_end(DisasContext *dc, int slot)
++{
++    return gen_check_loop_end_slots(dc, slot, -1);
++}
++
+ static void gen_jumpi_check_loop_end(DisasContext *dc, int slot)
+ {
+     if (!gen_check_loop_end(dc, slot)) {
+@@ -835,6 +869,29 @@ static int arg_copy_compare(const void *a, const void *b)
+         -1 : (pa->resource > pb->resource ? 1 : 0);
+ }
+ 
++/*
++ * After WSR.PS, which nearly always puts back the PS of before a critical section: when the fields that are TB
++ * flags have the values this block was translated for, and INTLEVEL stays below the debug level, the next
++ * block is known. The interrupts it lets through stop that block at its start (check_interrupts()).
++ */
++static void gen_jump_after_ps(DisasContext *dc)
++{
++    if (dc->debug && !dc->icount && !(dc->base.tb->flags & XTENSA_TBFLAG_EXCM)) {
++        const uint32_t same = (dc->ring << PS_RING_SHIFT) | (dc->cwoe ? PS_WOE : 0) |
++            (dc->cwoe ? dc->callinc << PS_CALLINC_SHIFT : 0);
++        const uint32_t mask = PS_RING | PS_EXCM | PS_WOE | (dc->cwoe ? PS_CALLINC : 0) | PS_INTLEVEL;
++        TCGLabel *changed = gen_new_label();
++        TCGv_i32 diff = tcg_temp_new_i32();
++
++        tcg_gen_andi_i32(diff, cpu_SR[PS], mask);
++        tcg_gen_xori_i32(diff, diff, same);
++        tcg_gen_brcondi_i32(TCG_COND_GEU, diff, dc->config->debug_level, changed);
++        gen_jumpi(dc, dc->base.pc_next, 0);
++        gen_set_label(changed);
++    }
++    gen_jumpi(dc, dc->base.pc_next, -1);
++}
++
+ static void disas_xtensa_insn(CPUXtensaState *env, DisasContext *dc)
+ {
+     xtensa_isa isa = dc->config->isa;
+@@ -1039,12 +1096,6 @@ static void disas_xtensa_insn(CPUXtensaState *env, DisasContext *dc)
+         return;
+     }
+ 
+-    if (op_flags & XTENSA_OP_UNDERFLOW) {
+-        TCGv_i32 pc = tcg_constant_i32(dc->pc);
+-
+-        gen_helper_test_underflow_retw(cpu_env, pc);
+-    }
+-
+     if (op_flags & XTENSA_OP_ALLOCA) {
+         TCGv_i32 pc = tcg_constant_i32(dc->pc);
+ 
+@@ -1108,10 +1159,14 @@ static void disas_xtensa_insn(CPUXtensaState *env, DisasContext *dc)
+         if (op_flags & XTENSA_OP_EXIT_TB_M1) {
+             /* Change in mmu index, memory mapping or tb->flags; exit tb */
+             gen_jumpi_check_loop_end(dc, -1);
++        } else if (op_flags & XTENSA_OP_EXIT_TB_PS) {
++            if (!gen_check_loop_end(dc, -1)) {
++                gen_jump_after_ps(dc);
++            }
+         } else if (op_flags & XTENSA_OP_EXIT_TB_0) {
+             gen_jumpi_check_loop_end(dc, 0);
+         } else {
+-            gen_check_loop_end(dc, 0);
++            gen_check_loop_end_slots(dc, 0, 1);
+         }
+     }
+     dc->pc = dc->base.pc_next;
+@@ -1144,6 +1199,8 @@ static void xtensa_tr_init_disas_context(DisasContextBase *dcbase,
+     uint32_t tb_flags = dc->base.tb->flags;
+ 
+     dc->config = env->config;
++    dc->env = env;
++    dc->loop_live = tb_flags & XTENSA_TBFLAG_LOOP;
+     dc->pc = dc->base.pc_first;
+     dc->ring = tb_flags & XTENSA_TBFLAG_RING_MASK;
+     dc->cring = (tb_flags & XTENSA_TBFLAG_EXCM) ? 0 : dc->ring;
+@@ -1160,6 +1217,8 @@ static void xtensa_tr_init_disas_context(DisasContextBase *dcbase,
+     dc->cwoe = tb_flags & XTENSA_TBFLAG_CWOE;
+     dc->callinc = ((tb_flags & XTENSA_TBFLAG_CALLINC_MASK) >>
+                    XTENSA_TBFLAG_CALLINC_SHIFT);
++    memset(dc->literal, 0, sizeof(dc->literal));
++    dc->next_literal = 0;
+     init_sar_tracker(dc);
+ }
+ 
+@@ -1493,6 +1552,46 @@ static void translate_callw(DisasContext *dc, const OpcodeArg arg[],
+     gen_callw_slot(dc, par[0], tmp, adjust_jump_slot(dc, arg[0].imm, 0));
+ }
+ 
++/*
++ * A long call is L32R + CALLX: the address is a literal next to the code, always the same. When the register
++ * still has it -- checked in the translated code -- the jump is as direct as that of a CALL.
++ */
++static bool known_target(DisasContext *dc, TCGv_i32 reg, uint32_t *target)
++{
++#ifndef CONFIG_USER_ONLY
++    for (unsigned i = 0; i < ARRAY_SIZE(dc->literal); ++i) {
++        const unsigned n = (dc->next_literal - 1 - i) % ARRAY_SIZE(dc->literal);
++        void *host;
++
++        if (dc->literal[n].reg != reg) {
++            continue;
++        }
++        if ((dc->literal[n].addr & 3) ||
++            (probe_access_flags(dc->env, dc->literal[n].addr, 4, MMU_DATA_LOAD, dc->cring, true, &host, 0) &
++             ~TLB_WATCHPOINT) || !host) {
++            return false;
++        }
++        *target = ldl_le_p(host);
++        return true;
++    }
++#endif
++    return false;
++}
++
++static void gen_callxw_known(DisasContext *dc, int callinc, TCGv_i32 reg)
++{
++    uint32_t target;
++    int slot;
++
++    if (known_target(dc, reg, &target) && (slot = adjust_jump_slot(dc, target, 0)) >= 0) {
++        TCGLabel *other = gen_new_label();
++
++        tcg_gen_brcondi_i32(TCG_COND_NE, reg, target, other);
++        gen_callw_slot(dc, callinc, tcg_constant_i32(target), slot);
++        gen_set_label(other);
++    }
++}
++
+ static void translate_callx0(DisasContext *dc, const OpcodeArg arg[],
+                              const uint32_t par[])
+ {
+@@ -1505,8 +1604,10 @@ static void translate_callx0(DisasContext *dc, const OpcodeArg arg[],
+ static void translate_callxw(DisasContext *dc, const OpcodeArg arg[],
+                              const uint32_t par[])
+ {
+-    TCGv_i32 tmp = tcg_temp_new_i32();
++    TCGv_i32 tmp;
+ 
++    gen_callxw_known(dc, par[0], arg[0].in);
++    tmp = tcg_temp_new_i32();
+     tcg_gen_mov_i32(tmp, arg[0].in);
+     gen_callw_slot(dc, par[0], tmp, -1);
+ }
+@@ -1586,10 +1687,26 @@ static uint32_t test_overflow_entry(DisasContext *dc, const OpcodeArg arg[],
+ static void translate_entry(DisasContext *dc, const OpcodeArg arg[],
+                             const uint32_t par[])
+ {
+-    TCGv_i32 pc = tcg_constant_i32(dc->pc);
+-    TCGv_i32 s = tcg_constant_i32(arg[0].imm);
+-    TCGv_i32 imm = tcg_constant_i32(arg[1].imm);
+-    gen_helper_entry(cpu_env, pc, s, imm);
++    /*
++     * Of the TB flags only the number of free register groups changes, and only its value is not known here:
++     * one direct jump for "all free", which is nearly always the case, one for "the next call8 frame is still
++     * there" and the lookup for the others.
++     */
++    TCGLabel *one = gen_new_label();
++    TCGLabel *other = gen_new_label();
++    TCGv_i32 free_groups = tcg_temp_new_i32();
++
++    gen_helper_entry(free_groups, cpu_env, tcg_constant_i32(arg[0].imm), tcg_constant_i32(arg[1].imm));
++    if (gen_check_loop_end(dc, -1)) {
++        return;
++    }
++    tcg_gen_brcondi_i32(TCG_COND_NE, free_groups, 3, one);
++    gen_jumpi(dc, dc->base.pc_next, 0);
++    gen_set_label(one);
++    tcg_gen_brcondi_i32(TCG_COND_NE, free_groups, 1, other);
++    gen_jumpi(dc, dc->base.pc_next, 1);
++    gen_set_label(other);
++    gen_jumpi(dc, dc->base.pc_next, -1);
+ }
+ 
+ static void translate_extui(DisasContext *dc, const OpcodeArg arg[],
+@@ -1725,6 +1842,8 @@ static void translate_l32r(DisasContext *dc, const OpcodeArg arg[],
+         tcg_gen_addi_i32(tmp, cpu_SR[LITBASE], arg[1].raw_imm - 1);
+     } else {
+         tmp = tcg_constant_i32(arg[1].imm);
++        dc->literal[dc->next_literal % ARRAY_SIZE(dc->literal)].reg = arg[0].out;
++        dc->literal[dc->next_literal++ % ARRAY_SIZE(dc->literal)].addr = arg[1].imm;
+     }
+     tcg_gen_qemu_ld_i32(arg[0].out, tmp, dc->cring, MO_TEUL);
+ }
+@@ -1741,10 +1860,12 @@ static void translate_loop(DisasContext *dc, const OpcodeArg arg[],
+     if (par[0] != TCG_COND_NEVER) {
+         TCGLabel *label = gen_new_label();
+         tcg_gen_brcondi_i32(par[0], arg[0].in, 0, label);
++        gen_loop_live(false);
+         gen_jumpi(dc, lend, 1);
+         gen_set_label(label);
+     }
+ 
++    gen_loop_live(true);
+     gen_jumpi(dc, dc->base.pc_next, 0);
+ }
+ 
+@@ -2037,24 +2158,26 @@ static uint32_t test_exceptions_retw(DisasContext *dc, const OpcodeArg arg[],
+                       "Illegal retw instruction(pc = %08x)\n", dc->pc);
+         return XTENSA_OP_ILL;
+     } else {
+-        TCGv_i32 pc = tcg_constant_i32(dc->pc);
+-
+-        gen_helper_test_ill_retw(cpu_env, pc);
+-        return 0;
++        return 0; /* the other checks: in its helper */
+     }
+ }
+ 
+ static void translate_retw(DisasContext *dc, const OpcodeArg arg[],
+                            const uint32_t par[])
+ {
+-    TCGv_i32 tmp = tcg_temp_new();
+-    tcg_gen_shl_i32(tmp, tcg_constant_i32(1), cpu_SR[WINDOW_BASE]);
+-    tcg_gen_andc_i32(cpu_SR[WINDOW_START],
+-                     cpu_SR[WINDOW_START], tmp);
+-    tcg_gen_movi_i32(tmp, dc->pc);
+-    tcg_gen_deposit_i32(tmp, tmp, cpu_R[0], 0, 30);
+-    gen_helper_retw(cpu_env, cpu_R[0]);
+-    gen_jump(dc, tmp);
++    if (dc->icount) {
++        tcg_gen_mov_i32(cpu_SR[ICOUNT], dc->next_icount);
++    }
++    if (tb_cflags(dc->base.tb) & CF_NO_GOTO_PTR) {
++        gen_helper_retw(cpu_env, tcg_constant_i32(dc->pc));
++        tcg_gen_exit_tb(NULL, 0);
++    } else {
++        TCGv_ptr next = tcg_temp_new_ptr();
++
++        gen_helper_retw_lookup(next, cpu_env, tcg_constant_i32(dc->pc));
++        tcg_gen_goto_found_ptr(next);
++    }
++    dc->base.is_jmp = DISAS_NORETURN;
+ }
+ 
+ static void translate_rfde(DisasContext *dc, const OpcodeArg arg[],
+@@ -2606,6 +2729,28 @@ static void translate_wsr_mpuenb(DisasContext *dc, const OpcodeArg arg[],
+ #endif
+ }
+ 
++static void translate_wsr_lcount(DisasContext *dc, const OpcodeArg arg[],
++                                 const uint32_t par[])
++{
++    TCGv_i32 live = tcg_temp_new_i32();
++
++    tcg_gen_mov_i32(cpu_SR[LCOUNT], arg[0].in);
++    tcg_gen_setcondi_i32(TCG_COND_NE, live, cpu_SR[LCOUNT], 0);
++    tcg_gen_st_i32(live, cpu_env, offsetof(CPUXtensaState, loop_live));
++}
++
++static void translate_xsr_lcount(DisasContext *dc, const OpcodeArg arg[],
++                                 const uint32_t par[])
++{
++    TCGv_i32 tmp = tcg_temp_new_i32();
++
++    tcg_gen_mov_i32(tmp, arg[0].in);
++    tcg_gen_mov_i32(arg[0].out, cpu_SR[LCOUNT]);
++    tcg_gen_mov_i32(cpu_SR[LCOUNT], tmp);
++    tcg_gen_setcondi_i32(TCG_COND_NE, tmp, tmp, 0);
++    tcg_gen_st_i32(tmp, cpu_env, offsetof(CPUXtensaState, loop_live));
++}
++
+ static void translate_wsr_ps(DisasContext *dc, const OpcodeArg arg[],
+                              const uint32_t par[])
+ {
+@@ -3124,8 +3269,6 @@ static const XtensaOpcodeOps core_ops[] = {
+         .translate = translate_entry,
+         .test_exceptions = test_exceptions_entry,
+         .test_overflow = test_overflow_entry,
+-        .op_flags = XTENSA_OP_EXIT_TB_M1 |
+-            XTENSA_OP_SYNC_REGISTER_WINDOW,
+     }, {
+         .name = "esync",
+         .translate = translate_nop,
+@@ -3714,7 +3857,7 @@ static const XtensaOpcodeOps core_ops[] = {
+         },
+         .translate = translate_retw,
+         .test_exceptions = test_exceptions_retw,
+-        .op_flags = XTENSA_OP_UNDERFLOW | XTENSA_OP_NAME_ARRAY,
++        .op_flags = XTENSA_OP_NAME_ARRAY,
+     }, {
+         .name = "rfdd",
+         .op_flags = XTENSA_OP_ILL,
+@@ -5187,12 +5330,13 @@ static const XtensaOpcodeOps core_ops[] = {
+         .op_flags = XTENSA_OP_EXIT_TB_M1,
+     }, {
+         .name = "wsr.lcount",
+-        .translate = translate_wsr,
++        .translate = translate_wsr_lcount,
+         .test_exceptions = test_exceptions_sr,
+         .par = (const uint32_t[]){
+             LCOUNT,
+             XTENSA_OPTION_LOOP,
+         },
++        .op_flags = XTENSA_OP_EXIT_TB_M1,
+     }, {
+         .name = "wsr.lend",
+         .translate = translate_wsr,
+@@ -5374,7 +5518,7 @@ static const XtensaOpcodeOps core_ops[] = {
+         },
+         .op_flags =
+             XTENSA_OP_PRIVILEGED |
+-            XTENSA_OP_EXIT_TB_M1 |
++            XTENSA_OP_EXIT_TB_PS |
+             XTENSA_OP_CHECK_INTERRUPTS,
+     }, {
+         .name = "wsr.ptevaddr",
+@@ -5943,12 +6087,13 @@ static const XtensaOpcodeOps core_ops[] = {
+         .op_flags = XTENSA_OP_EXIT_TB_M1,
+     }, {
+         .name = "xsr.lcount",
+-        .translate = translate_xsr,
++        .translate = translate_xsr_lcount,
+         .test_exceptions = test_exceptions_sr,
+         .par = (const uint32_t[]){
+             LCOUNT,
+             XTENSA_OPTION_LOOP,
+         },
++        .op_flags = XTENSA_OP_EXIT_TB_M1,
+     }, {
+         .name = "xsr.lend",
+         .translate = translate_xsr,
+diff --git a/target/xtensa/win_helper.c b/target/xtensa/win_helper.c
+index 5a15553..05b33c4 100644
+--- a/target/xtensa/win_helper.c
++++ b/target/xtensa/win_helper.c
+@@ -85,6 +85,51 @@ void xtensa_sync_phys_from_window(CPUXtensaState *env)
+     copy_phys_from_window(env, env->sregs[WINDOW_BASE] * 4, 0, 16);
+ }
+ 
++/*
++ * Move the window by @n groups of four registers (0 to 3, forwards or backwards), as ENTRY and RETW do.
++ * Only the groups that leave the window are stored and only the ones that enter it are loaded.
++ */
++static inline void copy_group(uint32_t *to, const uint32_t *from)
++{
++    memcpy(to, from, 4 * sizeof(uint32_t));
++}
++
++static inline QEMU_ALWAYS_INLINE void rotate_forwards(CPUXtensaState *env, unsigned n)
++{
++    const unsigned mask = env->config->nareg / 4 - 1;
++    const unsigned base = env->sregs[WINDOW_BASE];
++    unsigned i;
++
++    for (i = 0; i < n; ++i) {
++        copy_group(env->phys_regs + ((base + i) & mask) * 4, env->regs + i * 4);
++    }
++    for (i = 0; i < 4 - n; ++i) {
++        copy_group(env->regs + i * 4, env->regs + (i + n) * 4);
++    }
++    for (; i < 4; ++i) {
++        copy_group(env->regs + i * 4, env->phys_regs + ((base + n + i) & mask) * 4);
++    }
++    env->sregs[WINDOW_BASE] = (base + n) & mask;
++}
++
++static inline QEMU_ALWAYS_INLINE void rotate_backwards(CPUXtensaState *env, unsigned n)
++{
++    const unsigned mask = env->config->nareg / 4 - 1;
++    const unsigned base = env->sregs[WINDOW_BASE];
++    unsigned i;
++
++    for (i = 4 - n; i < 4; ++i) {
++        copy_group(env->phys_regs + ((base + i) & mask) * 4, env->regs + i * 4);
++    }
++    for (i = 4; i-- > n; ) {
++        copy_group(env->regs + i * 4, env->regs + (i - n) * 4);
++    }
++    for (i = 0; i < n; ++i) {
++        copy_group(env->regs + i * 4, env->phys_regs + ((base - n + i) & mask) * 4);
++    }
++    env->sregs[WINDOW_BASE] = (base - n) & mask;
++}
++
+ static void xtensa_rotate_window_abs(CPUXtensaState *env, uint32_t position)
+ {
+     xtensa_sync_phys_from_window(env);
+@@ -102,13 +147,26 @@ void HELPER(sync_windowbase)(CPUXtensaState *env)
+     xtensa_rotate_window_abs(env, env->windowbase_next);
+ }
+ 
+-void HELPER(entry)(CPUXtensaState *env, uint32_t pc, uint32_t s, uint32_t imm)
++/* Returns how many groups past the first are free in the new window: what cpu_get_tb_cpu_state() puts in
++ * XTENSA_TBFLAG_WINDOW, the only flag ENTRY changes. */
++uint32_t HELPER(entry)(CPUXtensaState *env, uint32_t s, uint32_t imm)
+ {
+-    int callinc = (env->sregs[PS] & PS_CALLINC) >> PS_CALLINC_SHIFT;
++    const unsigned callinc = (env->sregs[PS] & PS_CALLINC) >> PS_CALLINC_SHIFT;
+ 
+     env->regs[(callinc << 2) | (s & 3)] = env->regs[s] - imm;
+-    env->windowbase_next = env->sregs[WINDOW_BASE] + callinc;
+-    env->sregs[WINDOW_START] |= windowstart_bit(env->windowbase_next, env);
++    env->sregs[WINDOW_START] |= windowstart_bit(env->sregs[WINDOW_BASE] + callinc, env);
++    switch (callinc) {
++    case 1:
++        rotate_forwards(env, 1);
++        break;
++    case 2:
++        rotate_forwards(env, 2);
++        break;
++    case 3:
++        rotate_forwards(env, 3);
++        break;
++    }
++    return xtensa_free_window_groups(env);
+ }
+ 
+ void HELPER(window_check)(CPUXtensaState *env, uint32_t pc, uint32_t w)
+@@ -138,12 +196,14 @@ void HELPER(window_check)(CPUXtensaState *env, uint32_t pc, uint32_t w)
+     }
+ }
+ 
+-void HELPER(test_ill_retw)(CPUXtensaState *env, uint32_t pc)
++/* RETW: its checks, the window of the caller and the address to return to. */
++static inline QEMU_ALWAYS_INLINE void return_window(CPUXtensaState *env, uint32_t pc)
+ {
+-    int n = (env->regs[0] >> 30) & 0x3;
+-    int m = 0;
+-    uint32_t windowbase = windowbase_bound(env->sregs[WINDOW_BASE], env);
+-    uint32_t windowstart = env->sregs[WINDOW_START];
++    const uint32_t a0 = env->regs[0];
++    const unsigned n = a0 >> 30;
++    const uint32_t windowbase = windowbase_bound(env->sregs[WINDOW_BASE], env);
++    const uint32_t windowstart = env->sregs[WINDOW_START];
++    unsigned m = 0;
+ 
+     if (windowstart & windowstart_bit(windowbase - 1, env)) {
+         m = 1;
+@@ -152,23 +212,13 @@ void HELPER(test_ill_retw)(CPUXtensaState *env, uint32_t pc)
+     } else if (windowstart & windowstart_bit(windowbase - 3, env)) {
+         m = 3;
+     }
+-
+-    if (n == 0 || (m != 0 && m != n)) {
++    if (unlikely(n == 0 || (m != 0 && m != n))) {
+         qemu_log_mask(LOG_GUEST_ERROR, "Illegal retw instruction(pc = %08x), "
+                       "PS = %08x, m = %d, n = %d\n",
+                       pc, env->sregs[PS], m, n);
+         HELPER(exception_cause)(env, pc, ILLEGAL_INSTRUCTION_CAUSE);
+     }
+-}
+-
+-void HELPER(test_underflow_retw)(CPUXtensaState *env, uint32_t pc)
+-{
+-    int n = (env->regs[0] >> 30) & 0x3;
+-
+-    if (!(env->sregs[WINDOW_START] &
+-          windowstart_bit(env->sregs[WINDOW_BASE] - n, env))) {
+-        uint32_t windowbase = windowbase_bound(env->sregs[WINDOW_BASE], env);
+-
++    if (unlikely(m == 0)) {
+         xtensa_rotate_window(env, -n);
+         /* window underflow */
+         env->sregs[PS] = (env->sregs[PS] & ~PS_OWB) |
+@@ -179,17 +229,35 @@ void HELPER(test_underflow_retw)(CPUXtensaState *env, uint32_t pc)
+             HELPER(exception)(env, EXC_WINDOW_UNDERFLOW4);
+         } else if (n == 2) {
+             HELPER(exception)(env, EXC_WINDOW_UNDERFLOW8);
+-        } else if (n == 3) {
++        } else {
+             HELPER(exception)(env, EXC_WINDOW_UNDERFLOW12);
+         }
+     }
++    env->sregs[WINDOW_START] = windowstart & ~(1u << windowbase);
++    env->pc = (pc & 0xc0000000) | (a0 & 0x3fffffff);
++    switch (n) {
++    case 1:
++        rotate_backwards(env, 1);
++        break;
++    case 2:
++        rotate_backwards(env, 2);
++        break;
++    case 3:
++        rotate_backwards(env, 3);
++        break;
++    }
+ }
+ 
+-void HELPER(retw)(CPUXtensaState *env, uint32_t a0)
++void HELPER(retw)(CPUXtensaState *env, uint32_t pc)
+ {
+-    int n = (a0 >> 30) & 0x3;
++    return_window(env, pc);
++}
+ 
+-    xtensa_rotate_window(env, -n);
++/* RETW and where its translated code goes on. */
++const void *HELPER(retw_lookup)(CPUXtensaState *env, uint32_t pc)
++{
++    return_window(env, pc);
++    return HELPER(lookup_tb_ptr)(env);
+ }
+ 
+ void xtensa_restore_owb(CPUXtensaState *env)
+diff --git a/tcg/tcg-op.c b/tcg/tcg-op.c
+index 7aadb37..20f15cd 100644
+--- a/tcg/tcg-op.c
++++ b/tcg/tcg-op.c
+@@ -2837,6 +2837,13 @@ void tcg_gen_goto_tb(unsigned idx)
+     tcg_gen_op1i(INDEX_op_goto_tb, idx);
+ }
+ 
++void tcg_gen_goto_found_ptr(TCGv_ptr ptr)
++{
++    tcg_debug_assert(!(tcg_ctx->gen_tb->cflags & CF_NO_GOTO_PTR));
++    plugin_gen_disable_mem_helpers();
++    tcg_gen_op1i(INDEX_op_goto_ptr, tcgv_ptr_arg(ptr));
++}
++
+ void tcg_gen_lookup_and_goto_ptr(void)
+ {
+     TCGv_ptr ptr;
+diff --git a/util/qemu-timer.c b/util/qemu-timer.c
+index ee345cf..5886df3 100644
+--- a/util/qemu-timer.c
++++ b/util/qemu-timer.c
+@@ -143,7 +143,22 @@ void qemu_clock_notify(QEMUClockType type)
+     QEMUTimerList *timer_list;
+     QEMUClock *clock = qemu_clock_ptr(type);
+     QLIST_FOREACH(timer_list, &clock->timerlists, list) {
+-        timerlist_notify(timer_list);
++        /* LasecSimul: a list without timers has no deadline to work out again. Each vCPU that went idle woke the
++         * main loop for the empty list of the AIO context: 10000 times per second, and the BQL with it. */
++        if (timerlist_has_timers(timer_list)) {
++            timerlist_notify(timer_list);
++        }
++    }
++}
++
++void qemu_clock_notify_expired(QEMUClockType type)
++{
++    QEMUTimerList *timer_list;
++    QEMUClock *clock = qemu_clock_ptr(type);
++    QLIST_FOREACH(timer_list, &clock->timerlists, list) {
++        if (timer_list != main_loop_tlg.tl[type] && timerlist_expired(timer_list)) {
++            timerlist_notify(timer_list);
++        }
+     }
+ }
+ 

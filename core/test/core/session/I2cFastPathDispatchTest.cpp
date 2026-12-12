@@ -9,8 +9,11 @@
 #include <cstdio>
 #include <array>
 #include <optional>
+#include <string>
+#include <vector>
 #include "lasecsimul/IMcuAdapter.hpp"
 #include "lasecsimul/Types.hpp"
+#include "mcu/McuI2cWire.hpp"
 #include "plugins/GlobalPluginCache.hpp"
 #include "session/SimulationSession.hpp"
 
@@ -252,39 +255,160 @@ void testFastPathIgnoresTransparentComponents() {
           "resistor e tunel no mesmo no' nao impedem o fast path (tipos transparentes)");
 }
 
-/** docs/35-bug-bordas-esp32-displays-2026-10-28.md: um instrumento no barramento precisa ver as bordas
- * reais, então ele força o caminho elétrico (handled=false) -- que no VNEXT_B agora existe, pelo motor
- * do adaptador. Nunca um fast path que deixaria o analisador mostrando SCL/SDA parados. */
-void testFastPathYieldsToObservingInstruments() {
+/** Instrumento que só olha o fio (IComponentModel::samplesWires): guarda os níveis que recebeu. */
+class FakeWireSampler final : public IComponentModel {
+public:
+    const char* typeId() const override { return "test.fake_wire_sampler"; }
+    std::span<Pin> pins() override { return m_pins; }
+    void stamp(MnaMatrixView&) override {}
+    void postStep(uint64_t) override {}
+    bool samplesWires(uint32_t) const override { return true; }
+    void onWireLevels(const WireSignals& wires) override {
+        if (wires.levels.empty()) ++returnsToNode;
+        bothTaps = bothTaps && wires.clockTaps.size() == 1 && wires.dataTaps.size() == 1 &&
+                   wires.clockTaps[0].channel == 1 && wires.dataTaps[0].channel == 0;
+        levels.insert(levels.end(), wires.levels.begin(), wires.levels.end());
+    }
+    size_t getState(uint8_t*, size_t) const override { return 0; }
+    void setState(const uint8_t*, size_t) override {}
+    std::vector<PropertyDescriptor> propertyDescriptors() override { return {}; }
+
+    std::vector<WireLevels> levels;
+    int returnsToNode = 0;
+    bool bothTaps = true;
+
+private:
+    std::array<Pin, 2> m_pins{Pin{"d0"}, Pin{"d1"}};
+};
+
+/** O que um decodificador de I2C lê nas bordas: "S 84+ 99+ P" (+ confirmado, - não). */
+std::string decodeI2c(const std::vector<IComponentModel::WireLevels>& levels) {
+    std::string out;
+    bool scl = true, sda = true;
+    int bits = 0;
+    unsigned shift = 0;
+    uint64_t before = 0;
+    for (const IComponentModel::WireLevels& level : levels) {
+        if (level.timestampNs < before) return "tempo para tras";
+        before = level.timestampNs;
+        if (scl && level.clock && sda != level.data) {
+            out += level.data ? "P " : "S ";
+            bits = 0;
+            shift = 0;
+        } else if (!scl && level.clock) {
+            if (bits < 8) {
+                shift = (shift << 1) | (level.data ? 1u : 0u);
+                ++bits;
+            } else {
+                char text[8];
+                std::snprintf(text, sizeof(text), "%02X%c ", shift & 0xFFu, level.data ? '-' : '+');
+                out += text;
+                bits = 0;
+                shift = 0;
+            }
+        }
+        scl = level.clock;
+        sda = level.data;
+    }
+    if (!out.empty()) out.pop_back();
+    return out;
+}
+
+void testWireLevelsOfEachTransfer() {
+    mcu::McuI2cWire wire;
+    const uint8_t payload[] = {0x99, 0x0F, 0xF0};
+    I2cTransfer write = makeWrite(0x42, payload, 3);
+    write.periodNs = 10'000;
+    I2cTransferResult ok{};
+    ok.handled = ok.addressAck = true;
+    wire.append(write, ok, /*wireStop=*/true, /*lastReadNack=*/true, 1'000'000);
+    check(decodeI2c(wire.levels) == "S 84+ 99+ 0F+ F0+ P", "escrita: START, endereco, dados confirmados e STOP");
+    check(wire.levels.front().timestampNs == 1'000'000 && !wire.held, "escrita: comeca no instante do pedido e solta o barramento");
+    // START + 4 bytes de 9 bits + STOP, um periodo de cada, como o periferico cobra do firmware.
+    check(wire.levels.back().timestampNs <= 1'000'000 + (1 + 4 * 9 + 1) * 10'000, "escrita: cabe no tempo que o periferico cobra");
+
+    wire = {};
+    I2cTransferResult nack = ok;
+    nack.firstNack = 1;
+    wire.append(write, nack, true, true, 0);
+    check(decodeI2c(wire.levels) == "S 84+ 99+ 0F- P", "byte sem confirmacao: o mestre para nele e manda STOP");
+
+    wire = {};
+    I2cTransferResult absent{};
+    absent.handled = true;
+    absent.firstNack = 0;
+    wire.append(write, absent, true, true, 0);
+    check(decodeI2c(wire.levels) == "S 84- P", "endereco sem resposta: so' ele vai ao fio");
+
+    // Leitura de registrador do ESP-IDF: escreve o numero (sem STOP), START repetido, le' dois bytes em duas listas.
+    wire = {};
+    const uint8_t reg[] = {0x3B};
+    I2cTransfer select = makeWrite(0x68, reg, 1);
+    select.periodNs = 2'500;
+    wire.append(select, ok, /*wireStop=*/false, true, 0);
+    check(wire.held && !wire.levels.back().clock, "sem STOP: SCL fica baixo");
+    uint8_t rx[] = {0x12, 0xAB};
+    I2cTransfer read{};
+    read.address = 0x68;
+    read.read = read.start = true;
+    read.periodNs = 2'500;
+    read.rxData = rx;
+    read.rxSize = 1;
+    I2cTransferResult readOk = ok;
+    readOk.rxSize = 1;
+    wire.append(read, readOk, /*wireStop=*/false, /*lastReadNack=*/false, 60'000);
+    read.start = false;
+    read.rxData = rx + 1;
+    wire.append(read, readOk, /*wireStop=*/true, /*lastReadNack=*/true, 120'000);
+    check(decodeI2c(wire.levels) == "S D0+ 3B+ S D1+ 12+ AB- P", "START repetido e continuacao da leitura");
+}
+
+/** docs/35-bug-bordas-esp32-displays-2026-10-28.md: um instrumento no barramento precisa ver as bordas. Os que
+ * so' olham o fio as recebem reconstruidas e a transferencia continua direta; qualquer outro a leva ao circuito. */
+void testInstrumentsSeeTheReconstructedBus() {
     plugins::GlobalPluginCache cache;
     SimulationSession session(cache);
     session.mcus().registerFactory("test.fake_mcu", [] { return std::make_unique<FakeMcuAdapter>(); });
     session.components().registerFactory("test.fake_i2c_device", [](const registry::ComponentParams&) {
         return std::make_unique<FakeI2cDevice>(Pin{"sda"});
     });
-    session.components().registerFactory("meters.logic_analyzer", [](const registry::ComponentParams&) {
-        return std::make_unique<FakeTransparentComponent>("meters.logic_analyzer", Pin{"sda"});
+    FakeWireSampler* sampler = nullptr;
+    session.components().registerFactory("test.fake_wire_sampler", [&sampler](const registry::ComponentParams&) {
+        auto instance = std::make_unique<FakeWireSampler>();
+        sampler = instance.get();
+        return instance;
     });
-    session.components().registerFactory("meters.probe", [](const registry::ComponentParams&) {
-        return std::make_unique<FakeTransparentComponent>("meters.probe", Pin{"sda"});
+    session.components().registerFactory("test.fake_opaque", [](const registry::ComponentParams&) {
+        return std::make_unique<FakeOpaqueComponent>(Pin{"sda"});
     });
 
     const uint32_t mcuIndex = session.addComponent("test.fake_mcu", {});
     const uint32_t deviceIndex = session.addComponent("test.fake_i2c_device", {});
-    const uint32_t analyzerSdaIndex = session.addComponent("meters.logic_analyzer", {});
-    const uint32_t analyzerSclIndex = session.addComponent("meters.logic_analyzer", {});
-    const uint32_t probeIndex = session.addComponent("meters.probe", {});
+    const uint32_t samplerIndex = session.addComponent("test.fake_wire_sampler", {});
     session.connectWire(mcuIndex, "sda", deviceIndex, "sda");
     session.connectWire(mcuIndex, "scl", deviceIndex, "scl");
-    session.connectWire(mcuIndex, "sda", analyzerSdaIndex, "sda");
-    session.connectWire(mcuIndex, "scl", analyzerSclIndex, "sda");
-    session.connectWire(mcuIndex, "sda", probeIndex, "sda");
-    for (int i = 0; i < 10 && session.settleStep(); ++i) {}
+    session.connectWire(mcuIndex, "sda", samplerIndex, "d0");
+    session.connectWire(mcuIndex, "scl", samplerIndex, "d1");
+    session.scheduler().runUntil(1'000);
 
     const uint8_t payload = 0x04;
-    const I2cTransferResult result = session.resolveI2cTransferForTesting(mcuIndex, 0, makeWrite(0x42, &payload, 1));
-    check(!result.handled,
-          "analisador logico e ponta de prova em SCL/SDA forcam o caminho eletrico (bordas reais no instrumento)");
+    I2cTransfer transfer = makeWrite(0x42, &payload, 1);
+    transfer.periodNs = 10'000;
+    const I2cTransferResult direct = session.resolveI2cTransferForTesting(mcuIndex, 0, transfer);
+    check(direct.handled && direct.addressAck, "com instrumento no barramento a transferencia continua direta");
+    session.scheduler().runUntil(101'000); // no meio: o instrumento so' ve o que ja' passou
+    check(!sampler->levels.empty() && sampler->levels.back().timestampNs <= 101'000 && sampler->returnsToNode == 0,
+          "instrumento: so' os niveis ate' o tempo simulado");
+    session.scheduler().runUntil(400'000);
+    check(decodeI2c(sampler->levels) == "S 84+ 04+ P", "instrumento: le' no fio a transacao inteira");
+    check(sampler->bothTaps, "instrumento: SCL e SDA chegam aos canais certos");
+    check(sampler->returnsToNode == 1, "instrumento: volta ao no' depois do STOP");
+
+    const uint32_t opaqueIndex = session.addComponent("test.fake_opaque", {});
+    session.connectWire(mcuIndex, "scl", opaqueIndex, "sda");
+    session.scheduler().runUntil(500'000);
+    const I2cTransferResult result = session.resolveI2cTransferForTesting(mcuIndex, 0, transfer);
+    check(!result.handled, "a mudanca do barramento refaz a analise guardada: componente opaco em SCL leva ao circuito");
 }
 
 void testFastPathDefinitiveNackWithNothingConnected() {
@@ -308,7 +432,8 @@ int main() {
     testFastPathFallsBackWithOpaqueComponentOnBus();
     testFastPathRequiresBothBusWires();
     testFastPathIgnoresTransparentComponents();
-    testFastPathYieldsToObservingInstruments();
+    testWireLevelsOfEachTransfer();
+    testInstrumentsSeeTheReconstructedBus();
     testFastPathDefinitiveNackWithNothingConnected();
     if (failures == 0) {
         std::printf("OK: fast path de I2C resolve topologia corretamente.\n");

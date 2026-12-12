@@ -48,10 +48,13 @@ public:
      * thread nova por chamada, ver doc da classe acima), mesma escolha que
      * `NativeDeviceProxy::transferI2c` já faz pelo mesmo motivo. */
     std::optional<uint32_t> resolveI2cPinIndex(uint32_t bus, bool sda) const override;
-    void setPinTransitionsObserved(uint32_t pinIndex, bool observed) override;
+    void setPinTransitionsObserved(uint32_t pinIndex, PinObservation observation) override;
     void setSpiBytePairs(std::span<const uint32_t> clockPins, std::span<const uint32_t> dataPins) override;
     void setSpiBytePairsWithMiso(std::span<const uint32_t> clockPins, std::span<const uint32_t> dataPins,
                                  std::span<const uint32_t> misoPins) override;
+    // A cada evento do circuito ou do guest: CrashGuard direto, como resolveI2cPinIndex.
+    std::optional<uint32_t> guestInputs(uint64_t nowNs, std::span<uint64_t> outWords) override;
+    bool moduleWakeups(uint64_t nowNs, std::span<uint64_t> outDelayNs, std::span<uint64_t> outHardDueNs) override;
 
 private:
     static MemoryRegion toCoreRegion(const LsdnMemoryRegion& region);

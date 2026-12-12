@@ -188,8 +188,20 @@ int main() {
             expect(advancedMsIn(1000) > (round == 1 ? 100.0 : 700.0), "a simulacao anda depois de continuar");
             gdb.sendRaw("\x03");
             expect(gdb.reply().rfind("T", 0) == 0, "o chip para quando o depurador pede");
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            // Como a extensao: espera o circuito mostrar tudo o que o chip fez, e so' entao pausa a simulacao.
+            const auto asked = std::chrono::steady_clock::now();
+            session.settleMcuDebug(esp32);
+            expect(std::chrono::steady_clock::now() - asked < std::chrono::milliseconds(500), "o circuito alcanca o chip parado");
             expect(advancedMsIn(300) == 0.0, "tempo simulado congelado com o chip parado");
+            if (round == 2) continue; // uma volta sem a pausa do Core: so' o chip segura o tempo
+            session.scheduler().pause();
+            gdb.command("c");
+            expect(advancedMsIn(200) == 0.0, "pausada, a simulacao espera mesmo com o chip solto");
+            session.scheduler().resume();
+            expect(advancedMsIn(500) > 350.0, "retomada, chip e circuito andam juntos");
+            gdb.sendRaw("\x03");
+            expect(gdb.reply().rfind("T", 0) == 0, "o chip para de novo");
+            session.settleMcuDebug(esp32);
         }
     }
     session.stopSimulation();

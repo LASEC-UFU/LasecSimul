@@ -397,20 +397,24 @@ void McuController::start(const std::filesystem::path& firmwarePath, const std::
         // it is called from the dispatcher's worker thread (a different thread than the one
         // writing m_vnextBAttached here); a torn read of a single-byte bool is not a practical
         // concern on any real target this project builds for.
-        m_vnextB.prepare(std::move(spec), identity.sessionExecutionId, arenaName, m_adapter.chipId(),
-                         std::move(notificationWake), [this] { return m_vnextBAttached; });
-        m_vnextBAttached = true;
         // Lockstep exato só com relógio contado por instrução: sem -icount o relógio do QEMU segue o
-        // do host e não pode ser segurado. Ligado antes de activate(), que libera o guest.
+        // do host e não pode ser segurado.
         const char* lockstepSetting = std::getenv("LASECSIMUL_ESP32_LOCKSTEP");
         const bool lockstep = instructionCountedClock &&
                               !(lockstepSetting && std::string_view(lockstepSetting) == "0");
+        // Sem lockstep a fila curta é o que segura o guest perto do Core. Com ele, quem segura é o horizonte
+        // publicado, e uma fila de 8 eventos só fazia o guest parar a cada poucas escritas de um barramento
+        // rápido (um display SPI, pinos em rajada).
+        m_vnextB.setLaneDepth(lockstep ? 256 : 8);
+        m_vnextB.prepare(std::move(spec), identity.sessionExecutionId, arenaName, m_adapter.chipId(),
+                         std::move(notificationWake), [this] { return m_vnextBAttached; });
+        m_vnextBAttached = true;
         // Padrão: tempo real -- quando o host não executa o guest rápido o bastante, o QEMU estica o
         // tempo de cada instrução em vez de a simulação inteira atrasar. "exact": sempre um ciclo por
         // instrução, mesmo que a simulação fique mais lenta que o real.
         const char* timingSetting = std::getenv("LASECSIMUL_ESP32_TIMING");
         const bool realtime = !(timingSetting && std::string_view(timingSetting) == "exact");
-        m_vnextB.setLockstep(lockstep, realtime);
+        m_vnextB.setLockstep(lockstep, realtime); // antes de activate(), que libera o guest
         // No lockstep o QEMU consome o C2A ao soltar as vCPUs, depois do eco do Core: a campainha de
         // cada publicação no C2A espera pela do tempo (McuComponent::publishLockstepTime).
         m_vnextB.setSignalCoalescing(lockstep);

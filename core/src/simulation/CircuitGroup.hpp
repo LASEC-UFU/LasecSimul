@@ -34,13 +34,23 @@ public:
     struct StampContribution {
         std::vector<MatrixStampEntry> matrix;
         std::vector<RhsStampEntry> rhs;
+        // Por linha local, onde estão a entrada da diagonal e a do lado direito desta contribuição (0 = ainda
+        // não há; senão, posição + 1). Achado 2026-12-12: procurar a entrada do pino na lista custava o
+        // quadrado do número de pinos, e o ESP32 tem 40 e é reestampado a cada mudança de saída.
+        std::vector<uint32_t> diagonalAt, rhsAt;
     };
 
     /** A contribuição pendente devolvida segue válida até o commit: durante um stamp nenhum outro
      * dono entra em m_pendingStamps (ComponentMatrixView a guarda e evita um hash por entrada). */
     StampContribution& beginPendingStamp(uint32_t ownerId) {
         StampContribution& pending = m_pendingStamps[ownerId];
+        for (const MatrixStampEntry& entry : pending.matrix) pending.diagonalAt[entry.row] = 0;
+        for (const RhsStampEntry& entry : pending.rhs) pending.rhsAt[entry.row] = 0;
         pending.matrix.clear(); pending.rhs.clear();
+        if (pending.diagonalAt.size() != totalSize()) {
+            pending.diagonalAt.assign(totalSize(), 0);
+            pending.rhsAt.assign(totalSize(), 0);
+        }
         if (pending.matrix.capacity() < 16) pending.matrix.reserve(16);
         if (pending.rhs.capacity() < 8) pending.rhs.reserve(8);
         return pending;
@@ -51,19 +61,25 @@ public:
     void addPendingRhs(uint32_t ownerId, uint32_t row, double value, bool replace = false) {
         addPendingRhs(m_pendingStamps[ownerId], row, value, replace);
     }
-    // Do fim para o começo: a repetição típica é do mesmo pino, logo em seguida (condutância e
-    // corrente, pull, LeakageGuard).
     static void addPendingMatrix(StampContribution& pending, uint32_t row, uint32_t column, double value) {
         auto& entries = pending.matrix;
+        if (row == column) {
+            uint32_t& at = pending.diagonalAt[row];
+            if (at != 0) { entries[at - 1].value += value; return; }
+            entries.push_back({row, column, value});
+            at = static_cast<uint32_t>(entries.size());
+            return;
+        }
         for (auto entry = entries.rbegin(); entry != entries.rend(); ++entry)
             if (entry->row == row && entry->column == column) { entry->value += value; return; }
         entries.push_back({row, column, value});
     }
     static void addPendingRhs(StampContribution& pending, uint32_t row, double value, bool replace = false) {
         auto& entries = pending.rhs;
-        for (auto entry = entries.rbegin(); entry != entries.rend(); ++entry)
-            if (entry->row == row) { entry->value = replace ? value : entry->value + value; return; }
+        uint32_t& at = pending.rhsAt[row];
+        if (at != 0) { entries[at - 1].value = replace ? value : entries[at - 1].value + value; return; }
         entries.push_back({row, value});
+        at = static_cast<uint32_t>(entries.size());
     }
     void commitPendingStamp(uint32_t ownerId) {
         const StampContribution& pending = m_pendingStamps.at(ownerId);

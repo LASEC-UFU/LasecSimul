@@ -169,6 +169,8 @@ qemu_logs_dump.txt
 # Arquivos temporarios gerados durante diagnostico local do ESP32/QEMU.
 *.tmp.log
 qemu-system-xtensa.pre-*.exe
+# Simbolos de depuracao do QEMU do Windows (46 MB): ficam so nesta maquina; a compilacao os refaz.
+qemu-system-xtensa.exe.debug
 
 # Notas de pesquisa da documentacao MathWorks (inventario da biblioteca equivalente ao Simulink,
 # docs/67). Ficam locais: o repositorio guarda so o inventario curado (nomes, URLs, estado).

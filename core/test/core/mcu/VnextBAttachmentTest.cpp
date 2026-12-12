@@ -63,13 +63,12 @@ int main() {
     //     there is no code path for the guest to have executed a single instruction yet, by
     //     construction, not by a timing race. A successful prepare() return is therefore already
     //     the full proof of "READY published while still PRELAUNCH".
-    //   - vm_start() is only ever called from vnext_resume() (the coreEvent callback), and only
-    //     when vnext_start_guest_on_core_ready is true -- which vnext_b_main() sets to false for
-    //     the lifetime of the process whenever -S was passed. So with -S, activate() may still
-    //     advance the ABI protocol to LASEC_AT_RUNNING (Core's own state write), but the guest
-    //     itself can never run: the heartbeat timer is armed only inside the same vm_start() guard,
-    //     so artifact_virtual_time_ns must stay exactly 0 for as long as -S holds, and the two
-    //     self-test writes below (gated the same way) must never reach lane 0.
+    //   - vm_start() is only ever called from vnext_resume() (the coreEvent callback), and never when
+    //     -S was passed: then only GDB starts the vCPUs. With -S, activate() still starts the
+    //     transport (LASEC_AT_RUNNING, lockstep held at t=0), but the virtual clock cannot move:
+    //     artifact_virtual_time_ns must stay exactly 0 for as long as -S holds, and the two
+    //     self-test writes below must never reach lane 0. What happens after GDB continues is
+    //     covered by McuDebuggerTest.cpp.
     QemuLaunchSpec spec;
     spec.binary = configured;
     spec.args = {"-M", "esp32-simul", "-display", "none", "-S"};
