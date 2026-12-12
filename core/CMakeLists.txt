@@ -2097,6 +2097,26 @@ endif()
 add_test(NAME mcu_uart_rx_vnext_b COMMAND mcu_uart_rx_vnext_b_test)
 set_tests_properties(mcu_uart_rx_vnext_b PROPERTIES TIMEOUT 120)
 
+# Debug MCU (QEMU parado com -S e comandado pelo GDB): o tempo simulado segue o chip. Usa o firmware de
+# mcu_uart_rx_vnext_b e fala o protocolo remoto do GDB sem precisar dele instalado.
+add_executable(mcu_debugger_test
+    test/core/mcu/McuDebuggerTest.cpp
+    ${TEST_COMMON_SOURCES}
+)
+target_include_directories(mcu_debugger_test PRIVATE include src)
+target_link_libraries(mcu_debugger_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
+target_compile_definitions(mcu_debugger_test PRIVATE
+    ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
+)
+if(WIN32)
+    target_link_libraries(mcu_debugger_test PRIVATE ws2_32)
+else()
+    target_link_libraries(mcu_debugger_test PRIVATE dl)
+endif()
+add_test(NAME mcu_debugger COMMAND mcu_debugger_test)
+set_tests_properties(mcu_debugger PROPERTIES TIMEOUT 120)
+
 # Fade do LEDC por hardware com firmware real (LASECSIMUL_TEST_LEDC_FADE_FIRMWARE): duração, duty
 # lido de volta e a interrupção DUTY_CHNG_END que ledc_fade_start(WAIT_DONE) espera.
 add_executable(mcu_ledc_fade_test
@@ -2761,7 +2781,7 @@ set(LASECSIMUL_EXTERNAL_QEMU_TESTS
     mcu_multiple_controllers_real_qemu mcu_blink_long_run mcu_firmware_lasecplot mcu_firmware_openeth_network
     mcu_scheduler_pacing_sync_real_qemu
     qemu_queue_full_timeout vnext_b_attachment vnext_b_production_scale cache_wait_e2e_real_qemu
-    mcu_uart_rx_vnext_b mcu_ledc_fade mcu_dual_core_timing mcu_spi_byte mcu_spi_miso mcu_adc mcu_rmt mcu_pcnt mcu_mcpwm mcu_twai mcu_twai_bus mcu_spi_modes mcu_soc_reset mcu_deep_sleep mcu_light_sleep mcu_light_sleep_periph mcu_touch mcu_dac mcu_dac_cw mcu_uart_format mcu_i2s mcu_i2s_dac mcu_i2s_adc mcu_i2c_slave mcu_cpu_freq mcu_rmt_rx
+    mcu_uart_rx_vnext_b mcu_debugger mcu_ledc_fade mcu_dual_core_timing mcu_spi_byte mcu_spi_miso mcu_adc mcu_rmt mcu_pcnt mcu_mcpwm mcu_twai mcu_twai_bus mcu_spi_modes mcu_soc_reset mcu_deep_sleep mcu_light_sleep mcu_light_sleep_periph mcu_touch mcu_dac mcu_dac_cw mcu_uart_format mcu_i2s mcu_i2s_dac mcu_i2s_adc mcu_i2c_slave mcu_cpu_freq mcu_rmt_rx
 )
 set(LASECSIMUL_EXTERNAL_PYTHON_TESTS
     python_runtime python_session python_program_execution python_program_numpy python_program_session_integration

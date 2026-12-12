@@ -1,6 +1,7 @@
 # QEMU ESP32 source
 
-The bundled `qemu-system-xtensa.exe` is built from:
+The bundled `qemu-system-xtensa.exe` is built by the recipe in
+[One source for Windows and Linux](#one-source-for-windows-and-linux-patches-0031-to-0034). Its history:
 
 - Repository: https://github.com/josuemoraisgh/qemu_lasecSimul
 - Source baseline: `721ff59` (`fix(esp32): avoid per-byte I2C ACK stalls`)
@@ -344,10 +345,26 @@ Paired Core/adapter/device candidate validated with QEMU `8C8502DB` (same QEMU 0
 
 `patches/0030-vnext-b-i2c-causal-trace.patch` adds bounded T0/T1/T5 records at I2C request publication and response observation. It encodes `(lane << 56) | sequence`, matching the Core transaction key, and serializes detailed QEMU recorder writes across VNEXT_B lanes. The patch applies after the documented 0011–0029 chain when using the same whitespace handling needed for the Windows CRLF conversion. It is not in the installed QEMU binary; this is source-level progress only. Build and runtime trace validation remain required.
 
-## Linux (patches 0031 to 0033)
+## One source for Windows and Linux (patches 0031 to 0034)
 
-`patches/0031-vnext-b-linux-host.patch` gives the VNEXT_B transport a Linux host side, on top of the same fork
-commit as the Windows binary (`7f92a55`, patches 0011-0029). The protocol and the device models are untouched:
+As of 2026-12-12 both executables come from one recipe, `scripts/qemu-source.sh`: the fork commit
+`7f92a55cd8061e66f61695842cb9c9243d34f4e4` (patches 0001-0029), patches 0031-0034 on top, and the same configure
+options. Patch 0030 (I2C causal trace) is a diagnostic aid and is in neither.
+
+- Windows: `npm run build:qemu:windows` (`scripts/build-qemu-windows.sh`, MSYS2 UCRT64) leaves the executable and its
+  debug symbols (`.debug`, for GDB on a crash dump; not shipped) in `build/qemu-windows/dist`. The executable in `bin/`
+  is versioned: to replace it, run `scripts/test-esp32-firmware.mjs` with `LASECSIMUL_TEST_QEMU_BINARY` pointing to the
+  new one, copy it, and update `bin/BUILD-PROVENANCE.txt` and `canonical_executable_sha256` in
+  `orchestrator/.ai/QEMU_RUNTIME.json` (the packaging refuses any other hash).
+- Linux: `scripts/build-qemu-linux.sh` puts the executable in `bin/` and the libraries it needs in `bin/lib/`, found
+  through `$ORIGIN`. It is not versioned; CI builds it.
+
+Everything the ESP32 does not use is disabled at configure (graphics, USB host, remote disks, other disk formats,
+migration compression), so fewer DLLs are loaded; stack protector, ASLR/DEP and AVX2 are on. The Windows executable went
+from 62 MB to 12 MB, of which 45 MB were debug information.
+
+`patches/0031-vnext-b-linux-host.patch` gives the VNEXT_B transport a Linux host side. The protocol and the device
+models are untouched, and so is the Windows side:
 
 - the mapping is a `memfd` and the two doorbells are `eventfd`s, inherited from the Core and named `fd:<n>` on the
   command line / environment, so nothing is left in the system if either side is killed;
@@ -355,19 +372,19 @@ commit as the Windows binary (`7f92a55`, patches 0011-0029). The protocol and th
 - the Linux main loop is the stock one: `ppoll()` already sleeps with nanosecond timeouts, so the precise-wait code
   stays Windows-only.
 
-`scripts/build-qemu-linux.sh` builds it (the binary is not versioned) and puts the executable in `bin/` and the
-libraries it needs in `bin/lib/`, found through `$ORIGIN`. `.github/workflows/esp32-linux.yml` builds QEMU, the test
-firmware and the Core, and runs the handshake test, 25 stop/start cycles and `scripts/test-esp32-firmware.mjs`, the
-same battery used on Windows.
+`patches/0032-esp32-wifi-multicast-receive.patch` is a fix in the simulated radio: the receive filter let broadcast
+through but dropped multicast, so the ESP32 never saw mDNS queries sent by other machines.
 
-`patches/0032-esp32-wifi-multicast-receive.patch` is a fix in the simulated radio, not specific to Linux: the receive
-filter let broadcast through but dropped multicast, so the ESP32 never saw mDNS queries sent by other machines. It is
-in the Linux build only; the installed Windows binary does not have it. On Windows the `.local` name still works on
-the server itself because the LasecSimul responder learns it from the ESP32's own announcements.
+`patches/0033-esp32-timer-vcpu-clock-skew.patch` fixes the ESP32's clock. Each vCPU has its own icount clock, up to a turn
+(10 us) ahead of the other's. When the core ahead rewrote the timer configuration (esp_timer does it at every alarm) and
+the core behind read the count, the elapsed time was negative and wrapped to 2^64 ns: `millis()`, `micros()` and
+`esp_timer_get_time()` returned a wild value, and timeouts expired at once. `mcu_dual_core_timing` (guest_dual_core,
+"CLOCK" line) counted 839 to 1798 jumps in half a second of simulated time with the previous Windows binary, and none
+with this one.
 
-`patches/0033-esp32-timer-vcpu-clock-skew.patch` fixes the ESP32's clock, also on both systems. Each vCPU has its own
-icount clock, up to a turn (10 us) ahead of the other's. When the core ahead rewrote the timer configuration (esp_timer
-does it at every alarm) and the core behind read the count, the elapsed time was negative and wrapped to 2^64 ns:
-`millis()`, `micros()` and `esp_timer_get_time()` returned a wild value, and timeouts expired at once. The installed
-Windows binary has the defect: `mcu_dual_core_timing` (guest_dual_core, "CLOCK" line) counts 839 to 1798 jumps in half
-a second of simulated time. Like 0032, the patch is in the Linux build only until the Windows binary is rebuilt.
+`patches/0034-vnext-b-lockstep-with-debugger.patch` makes *Debug MCU* work again. QEMU starts stopped (`-S`) for GDB, and
+in that case the transport never entered lockstep while the Core did: after the first *continue* the Core waited forever
+and the simulated time stayed at zero. Now the transport starts as usual and only the vCPUs wait for GDB.
+
+`.github/workflows/esp32-linux.yml` builds QEMU, the test firmware and the Core, and runs the handshake test, 25
+stop/start cycles and `scripts/test-esp32-firmware.mjs`, the same battery used on Windows.

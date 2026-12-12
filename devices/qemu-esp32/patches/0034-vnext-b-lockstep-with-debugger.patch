@@ -1,0 +1,46 @@
+--- a/softmmu/vnext_b.c
++++ b/softmmu/vnext_b.c
+@@ -276,7 +276,6 @@
+                                                               * without adding per-tick log volume
+                                                               * (E099) or excessive doorbell churn. */
+ static bool vnext_transport_ready;
+-static bool vnext_start_guest_on_core_ready;
+ static bool vnext_vm_started;
+ static bool vnext_heartbeat_initialized;
+ static bool vnext_start_paused;
+@@ -1344,7 +1343,9 @@
+                 vnext_b_gpio_write(addresses[index], values[index]);
+             }
+         }
+-        if (vnext_start_guest_on_core_ready && !vnext_vm_started) {
++        /* With -S (debugger) the transport starts just the same: only the vCPUs stay stopped, until GDB
++         * continues. Left out, the clock would never be held and a lockstep Core waited forever. */
++        if (!vnext_vm_started) {
+             vnext_vm_started = true;
+             vnext_lockstep = vnext_control->minor >= 2 && qatomic_load_acquire(&vnext_control->lockstep) &&
+                              icount_enabled();
+@@ -1357,7 +1358,7 @@
+                 vnext_lockstep_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, vnext_lockstep_horizon_cb, NULL);
+                 vnext_lockstep_request(0); /* no horizon yet: start held at t=0 */
+             }
+-            vm_start();
++            if (!vnext_start_paused) vm_start();
+             if (!vnext_heartbeat_initialized) {
+                 vnext_heartbeat_initialized = true;
+                 vnext_heartbeat_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL,
+@@ -1500,7 +1501,6 @@
+ 
+ int vnext_b_main(int argc, char **argv) {
+     vnext_transport_ready = false;
+-    vnext_start_guest_on_core_ready = false;
+     vnext_vm_started = false;
+     vnext_heartbeat_initialized = false;
+     vnext_start_paused = false;
+@@ -1572,7 +1572,6 @@
+     vnext_self_test_requests = getenv("LASECSIMUL_VNEXT_B_SELF_TEST_REQUESTS") != NULL;
+     if (!vnext_host_watch_doorbell(vnext_resume)) return 1;
+     vnext_transport_ready = true;
+-    vnext_start_guest_on_core_ready = !vnext_start_paused;
+     qatomic_store_release(&vnext_control->artifactState, 2);
+     vnext_ring_core();
+     int status = qemu_main_loop();

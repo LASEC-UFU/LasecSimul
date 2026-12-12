@@ -6,7 +6,7 @@
 FORK_URL="${LASECSIMUL_QEMU_FORK_URL:-https://github.com/josuemoraisgh/qemu_lasecSimul.git}"
 FORK_COMMIT="7f92a55cd8061e66f61695842cb9c9243d34f4e4"
 PATCHES=(0031-vnext-b-linux-host.patch 0032-esp32-wifi-multicast-receive.patch
-         0033-esp32-timer-vcpu-clock-skew.patch)
+         0033-esp32-timer-vcpu-clock-skew.patch 0034-vnext-b-lockstep-with-debugger.patch)
 FEATURES="xtensa-softmmu, gcrypt, slirp, stack-protector, avx2"
 
 # fetch_qemu_source <raiz do LasecSimul> <pasta do fonte>: baixa o commit do fork e aplica os patches.

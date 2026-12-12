@@ -7,6 +7,9 @@ import { collectMcuFirmwareTargets, McuCommandOptions } from "./mcuCommands";
 const activeDebugSessions = new Set<string>();
 const stoppedDebugSessions = new Set<string>();
 
+/** Pedidos do depurador que fazem o chip executar. */
+const RUN_REQUESTS = new Set(["continue", "next", "stepIn", "stepOut"]);
+
 function freeTcpPort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
@@ -82,24 +85,24 @@ export function registerMcuDebugTracking(context: vscode.ExtensionContext): void
       if (typeof instanceId !== "string") return undefined;
       activeDebugSessions.add(session.id);
       stoppedDebugSessions.add(session.id); // QEMU nasceu com -S
-      let instructionStep = false;
+      // O tempo simulado anda junto com o relógio do chip: com o chip parado num breakpoint, o Core
+      // espera por ele. Por isso tudo que faz o chip andar solta o Core, inclusive um passo -- senão o
+      // passo trava na primeira instrução que depende do circuito (ex.: digitalWrite).
+      const chipRunning = () => {
+        stoppedDebugSessions.delete(session.id);
+        if (stoppedDebugSessions.size === 0) void state.coreClient?.resume();
+      };
       return {
         onWillReceiveMessage(message: { type?: string; command?: string }) {
-          if (message.type === "request") {
-            instructionStep = message.command === "next" || message.command === "stepIn" || message.command === "stepOut";
-          }
+          if (message.type === "request" && RUN_REQUESTS.has(message.command ?? "")) chipRunning();
         },
         onDidSendMessage(message: { type?: string; event?: string }) {
           if (message.type !== "event" || !state.coreClient) return;
           if (message.event === "stopped") {
             stoppedDebugSessions.add(session.id);
             void state.coreClient.pause().then(() => state.coreClient?.settleMcuDebug(instanceId));
-            instructionStep = false;
           }
-          else if (message.event === "continued" && !instructionStep) {
-            stoppedDebugSessions.delete(session.id);
-            if (stoppedDebugSessions.size === 0) void state.coreClient.resume();
-          }
+          else if (message.event === "continued") chipRunning();
           else if (message.event === "terminated" || message.event === "exited") {
             activeDebugSessions.delete(session.id);
             stoppedDebugSessions.delete(session.id);

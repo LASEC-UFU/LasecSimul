@@ -18,6 +18,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // [teste, variavel do firmware, projeto do firmware, limite em segundos, nome mDNS que o QEMU deve avisar]
 const CASES = [
   ["mcu_uart_rx_vnext_b", "UART_ECHO", "guest_uart_echo", 120],
+  ["mcu_debugger", "UART_ECHO", "guest_uart_echo", 120],
   ["mcu_uart_format", "UART_FORMAT", "guest_uart_format", 120],
   ["mcu_ledc_fade", "LEDC_FADE", "guest_ledc_fade", 120],
   ["mcu_dual_core_timing", "DUAL_CORE", "guest_dual_core", 120],
