@@ -202,7 +202,11 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
     const bool initialWork = settleUntilStableLocked(lock);
     if (initialWork && m_lastSettleConverged && m_stableStep) m_stableStep(m_nowNs);
 
-    while (m_nowNs < targetTimeNs) {
+    // Achado 2026-12-12: um evento que já venceu é processado mesmo sem espaço para avançar. Com o ESP32
+    // em lockstep o teto pode parar exatamente em m_nowNs; um despertar agendado para esse instante
+    // ficava na fila, o Core publicava ao QEMU um instante 1 ns antes dele e os dois esperavam um pelo
+    // outro para sempre. Só os eventos até o alvo: os que o guest ainda não alcançou esperam por ele.
+    while (m_nowNs < targetTimeNs || (!m_events.empty() && m_events.top().timeNs <= targetTimeNs)) {
         if (m_stopRequested.load(std::memory_order_acquire) ||
             m_paused.load(std::memory_order_acquire)) break;
         // TEMPORARY (ConsumerTrace investigation, round 3) -- no-op unless
@@ -223,12 +227,13 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
             settleIterationsBefore = m_settleIterations.load(std::memory_order_relaxed);
         }
 
-        uint64_t nextTime = targetTimeNs;
+        // O alvo pode estar atrás do relógio (teto do lockstep): o passo fica com duração zero.
+        uint64_t nextTime = std::max(targetTimeNs, m_nowNs);
         const uint64_t maxStep = m_maximumTimeStepNs.load(std::memory_order_relaxed);
         const uint64_t selectedStep = m_adaptiveTimeStep && m_currentTimeStepNs > 0
             ? std::min(maxStep, m_currentTimeStepNs) : maxStep;
         bool cappedByStep = false;
-        if (selectedStep > 0 && targetTimeNs - m_nowNs > selectedStep) { nextTime = m_nowNs + selectedStep; cappedByStep = true; }
+        if (selectedStep > 0 && nextTime - m_nowNs > selectedStep) { nextTime = m_nowNs + selectedStep; cappedByStep = true; }
         bool cappedByEvent = false;
         // Um evento agendado por outra thread para um instante já passado vira um passo de duração
         // zero no instante atual: o relógio nunca volta.
@@ -259,10 +264,11 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
         m_nowSnapshotNs.store(m_nowNs, std::memory_order_release);
         if (m_beginTimeStep && nextTime > previousTime) m_beginTimeStep(previousTime, nextTime);
 
-        while (!m_events.empty() && m_events.top().timeNs <= nextTime) {
+        const uint64_t dueNs = std::min(nextTime, targetTimeNs);
+        while (!m_events.empty() && m_events.top().timeNs <= dueNs) {
             if (m_stopRequested.load(std::memory_order_acquire) ||
                 m_paused.load(std::memory_order_acquire)) break;
-            processNextEventUntilLocked(lock, nextTime);
+            processNextEventUntilLocked(lock, dueNs);
         }
         {
             const auto t0 = tracing ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};

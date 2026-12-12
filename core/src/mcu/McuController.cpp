@@ -333,7 +333,8 @@ QemuLaunchSpec McuController::buildLaunchSpec(const std::filesystem::path& firmw
 
 void McuController::start(const std::filesystem::path& firmwarePath, const std::string& arenaName,
                           const std::string& callSiteBinaryOverride, McuDebugOptions debug,
-                          RuntimeLaunchIdentity identity, std::function<void()> notificationWake) {
+                          RuntimeLaunchIdentity identity, std::function<void()> notificationWake,
+                          std::function<void()> beforeGuestRelease) {
     // Achado 2026-07-22 (DESATIVADO -- ver achado seguinte): esta chamada calibrava o `-icount
     // shift` medindo a sonda de `QemuIcountCalibrator` (boot ROM genérico, sem firmware real, cada
     // registrador confirmado instantaneamente por um laço síntético -- ver `pumpArenaFor` em
@@ -413,6 +414,7 @@ void McuController::start(const std::filesystem::path& firmwarePath, const std::
         // No lockstep o QEMU consome o C2A ao soltar as vCPUs, depois do eco do Core: a campainha de
         // cada publicação no C2A espera pela do tempo (McuComponent::publishLockstepTime).
         m_vnextB.setSignalCoalescing(lockstep);
+        if (beforeGuestRelease) beforeGuestRelease();
         m_lockstep.store(lockstep, std::memory_order_release);
         try {
             m_vnextB.activate();

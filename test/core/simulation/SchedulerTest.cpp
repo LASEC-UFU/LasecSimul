@@ -247,6 +247,44 @@ void testExactAdvanceLimitHasNoLeadAndAdvancesWithoutEvents() {
 
 // Evento suave (o padrão: todo evento do circuito) não limita o horizonte rígido do lockstep, mas
 // continua sendo o próximo evento -- e um rígido (do MCU) sai da contagem quando processado.
+// Achado 2026-12-12 (ESP32 ligado com a simulacao ja' rodando): um evento marcado para o instante em que o
+// Core esta', com o teto exatamente ali, nunca rodava. O Core publicava ao QEMU 1 ns antes dele e os dois
+// esperavam um pelo outro para sempre. Um evento que o guest ainda nao alcancou continua esperando por ele.
+void testDueEventRunsWithoutRoomToAdvance() {
+    Scheduler* schedulerPtr = nullptr;
+    Scheduler scheduler(2, [&schedulerPtr] {
+        schedulerPtr->dirtySet().clear();
+        return false;
+    });
+    schedulerPtr = &scheduler;
+    scheduler.setRealTimeRate(0.0);
+    std::atomic<uint64_t> limitNs{5'000};
+    scheduler.setExactAdvanceLimitCallback([&limitNs] { return std::optional<uint64_t>(limitNs.load()); });
+    const auto waitUntil = [](const auto& done) {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+        while (!done() && std::chrono::steady_clock::now() < deadline) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        return done();
+    };
+    scheduler.start();
+    assert(waitUntil([&] { return scheduler.nowNs() == 5'000; }));
+
+    std::atomic<int> ran{0};
+    scheduler.scheduleAt(5'000, [&ran] { ++ran; });
+    assert(waitUntil([&] { return ran.load() == 1; }));
+    assert(scheduler.nowNs() == 5'000);
+
+    // Core adiantado: o guest esta' em 2 us e o evento e' de 4 us.
+    limitNs.store(2'000);
+    scheduler.scheduleAt(4'000, [&ran] { ++ran; });
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    assert(ran.load() == 1);
+    limitNs.store(4'000);
+    scheduler.notifyAdvanceLimitChanged();
+    assert(waitUntil([&] { return ran.load() == 2; }));
+    assert(scheduler.nowNs() == 5'000); // o relogio nao volta
+    scheduler.stop();
+}
+
 void testSoftEventsStayOutOfTheHardHorizon() {
     Scheduler* schedulerPtr = nullptr;
     Scheduler scheduler(2, [&schedulerPtr] {
@@ -909,6 +947,7 @@ int main() {
     testAdvanceLimitCapsElectricalAdvance();
     testAdvanceLimitLiftsImmediatelyWhenReferenceMoves();
     testExactAdvanceLimitHasNoLeadAndAdvancesWithoutEvents();
+    testDueEventRunsWithoutRoomToAdvance();
     testSoftEventsStayOutOfTheHardHorizon();
     testEventsAreSoftUnlessDeclaredHard();
     testRealTimeScheduleFollowsTheWallClockWithBoundedLag();

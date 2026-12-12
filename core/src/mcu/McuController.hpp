@@ -45,10 +45,13 @@ public:
      * `callSiteBinaryOverride` (opcional), se não vazio, vence o override dado ao construtor —
      * usado por `McuComponent::loadFirmware`, onde o caminho do binário só é conhecido por
      * instância/chamada (via IPC `loadMcuFirmware`), não no momento em que o McuController é
-     * criado junto com o componente. */
+     * criado junto com o componente.
+     * `beforeGuestRelease` roda no VNEXT_B com o QEMU pronto e ainda preso, imediatamente antes de o
+     * lockstep valer: é o instante em que o chip liga de fato. */
     void start(const std::filesystem::path& firmwarePath, const std::string& arenaName,
                const std::string& callSiteBinaryOverride = {}, McuDebugOptions debug = {},
-               RuntimeLaunchIdentity identity = {}, std::function<void()> notificationWake = {});
+               RuntimeLaunchIdentity identity = {}, std::function<void()> notificationWake = {},
+               std::function<void()> beforeGuestRelease = {});
     QemuLaunchSpec buildLaunchSpec(const std::filesystem::path& firmwarePath, const std::string& arenaName,
                                    const std::string& callSiteBinaryOverride = {}, McuDebugOptions debug = {},
                                    RuntimeLaunchIdentity identity = {}) const;

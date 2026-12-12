@@ -100,12 +100,15 @@ int main() {
     const bool gpioPins = uartPins && std::string(uartPins) == "gpio";
     session.connectWire(esp32, gpioPins ? "GPIO1" : "UART0_TX", plot, "rx");
     session.connectWire(plot, "tx", esp32, gpioPins ? "GPIO3" : "UART0_RX");
-    session.scheduler().setRealTimeRate(1.0);
+    // Sem limite de velocidade ate' o firmware estar no ar: o Core avanca segundos enquanto o QEMU abre.
+    session.scheduler().setRealTimeRate(0.0);
 
     const std::string arena = "lasecsimul-uart-rx-vnextb-" +
         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     session.beginExecutionIfNeeded();
     session.scheduler().start();
+    for (int i = 0; i < 2000 && session.scheduler().nowNs() < 1'000'000'000ull; ++i)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
     try {
         McuDebugOptions debug;
         session.loadMcuFirmware(esp32, firmware, arena, qemuPath.string(), debug);
@@ -114,6 +117,20 @@ int main() {
         session.stopSimulation();
         return 1;
     }
+    int failures = 0;
+    // O chip liga no instante em que o QEMU fica pronto: a simulacao segue dali com ele, sem parar para
+    // espera-lo alcancar o que o Core andou sozinho.
+    {
+        const uint64_t loadedNs = session.scheduler().nowNs();
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        const uint64_t advancedNs = session.scheduler().nowNs() - loadedNs;
+        std::fprintf(stderr, "firmware ligado em %.3f s de simulacao; 0,5 s depois ela andou %.3f s\n", loadedNs / 1e9, advancedNs / 1e9);
+        if (advancedNs == 0) {
+            std::fprintf(stderr, "FALHOU: simulacao parada esperando o ESP32 alcancar o Core\n");
+            ++failures;
+        }
+    }
+    session.scheduler().setRealTimeRate(1.0);
 
     std::string received;
     const auto waitFor = [&](const std::string& needle, std::chrono::seconds timeout) {
@@ -126,7 +143,6 @@ int main() {
         return false;
     };
 
-    int failures = 0;
     if (!waitFor("ECHO_READY", std::chrono::seconds(30))) {
         std::fprintf(stderr, "FALHOU: firmware nao imprimiu ECHO_READY\n");
         ++failures;

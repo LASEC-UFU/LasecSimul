@@ -2404,7 +2404,12 @@ void McuComponent::loadFirmwareLocked(const std::filesystem::path& firmwarePath,
                            lasecsimul::simulation::diag::ProvenanceTracker::instance().recordDirty(
                                lasecsimul::simulation::diag::DirtyOrigin::ExternalMarkDirty,
                                m_componentIndex, m_scheduler.nowNsUnlocked());
-                       });
+                       },
+                       // Achado 2026-12-12: abrir o QEMU leva ~0,2 s, e com a simulacao ja' rodando o Core
+                       // avanca nesse meio tempo (dezenas de segundos sem limite de velocidade). Com a
+                       // origem tomada antes disso o guest nascia atrasado e a simulacao parava ate' ele
+                       // alcancar. O chip liga agora: a origem e' este instante.
+                       [this] { m_qemuTimeOriginNs.store(m_scheduler.nowNs(), std::memory_order_relaxed); });
     diag::trace(diag::ConsumerTraceEvent::ArenaBind, identity.sessionExecutionId, 0, 0,
                 identity.launchGeneration);
     // AnexaÃ§Ã£o VNEXT_B nova = snapshot novo e zerado: republica o nÃ­vel atual das entradas (ex.:
