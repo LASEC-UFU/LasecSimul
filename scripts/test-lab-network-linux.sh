@@ -40,6 +40,7 @@ curl -fsS --max-time 10 "http://$ip/" || fail "HTTP pelo IP"
 
 step "Computador -> ESP32 pelo nome .local (Avahi)"
 sudo systemctl restart avahi-daemon && sleep 2
+# O Avahi recem-iniciado nao ouviu o anuncio do ESP32: so' acha o nome se o ESP32 responder a pergunta dele.
 getent ahostsv4 esp32-bateria.local || fail "o nome nao foi resolvido"
 getent ahostsv4 esp32-bateria.local | grep -q "^$ip " || fail "o nome aponta para outro lugar"
 curl -fsS --max-time 10 http://esp32-bateria.local/ || fail "HTTP pelo nome"

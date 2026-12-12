@@ -3,7 +3,7 @@
 # empacotar: o executavel e, em lib/, as bibliotecas que a distribuicao do usuario pode nao ter.
 #
 # Fonte: o mesmo commit do fork que gerou o QEMU do Windows mais os patches listados em PATCHES, que
-# so' acrescentam o lado Linux. As ROMs (bin/esp32) sao as mesmas nos dois sistemas.
+# acrescentam o lado Linux e o que ainda nao foi para o fork. As ROMs (bin/esp32) sao as mesmas nos dois sistemas.
 #
 # Pacotes (Ubuntu): build-essential git ninja-build pkg-config python3-venv patchelf flex bison
 #                   libglib2.0-dev libpixman-1-dev libgcrypt20-dev libslirp-dev zlib1g-dev
@@ -11,7 +11,7 @@ set -euo pipefail
 
 FORK_URL="${LASECSIMUL_QEMU_FORK_URL:-https://github.com/josuemoraisgh/qemu_lasecSimul.git}"
 FORK_COMMIT="7f92a55cd8061e66f61695842cb9c9243d34f4e4"
-PATCHES=(0031-vnext-b-linux-host.patch)
+PATCHES=(0031-vnext-b-linux-host.patch 0032-esp32-wifi-multicast-receive.patch)
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 deploy="${1:-$root/devices/qemu-esp32/bin}"

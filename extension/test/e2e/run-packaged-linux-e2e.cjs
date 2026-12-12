@@ -57,25 +57,15 @@ function writeProject() {
       revision: 0,
       nodes: [],
       conductors: [
-        { id: "w1", from: port("v1", "p1"), to: port("r1", "p1"), vertices: [] },
-        { id: "w2", from: port("r1", "p2"), to: port("gnd1", "pin"), vertices: [] },
-        { id: "w3", from: port("v1", "p2"), to: port("gnd1", "pin"), vertices: [] },
+        { id: "w1", from: port("v1", "pin-1"), to: port("r1", "pin-1"), vertices: [] },
+        { id: "w2", from: port("r1", "pin-2"), to: port("gnd1", "pin-1"), vertices: [] },
+        { id: "w3", from: port("v1", "pin-2"), to: port("gnd1", "pin-1"), vertices: [] },
       ],
     },
     visual: { viewport: { x: 0, y: 0, zoom: 1 } },
     simulationSettings: {},
   }));
   return file;
-}
-
-async function command(workbench, title) {
-  await workbench.keyboard.press("Escape");
-  await workbench.keyboard.press("F1");
-  const input = workbench.locator(".quick-input-widget input").first();
-  await input.waitFor({ state: "visible", timeout: 15_000 });
-  await input.fill(`>${title}`);
-  await sleep(700);
-  await workbench.keyboard.press("Enter");
 }
 
 (async () => {
@@ -113,7 +103,8 @@ async function command(workbench, title) {
       for (const frame of workbench.frames()) if (frame !== workbench.mainFrame() && await componentsIn(frame) >= 4) return frame;
       return undefined;
     });
-    step(`esquemático aberto com ${await componentsIn(schematic)} componentes`);
+    await until("os 3 fios do circuito", 30, async () => await schematic.locator("polyline[data-wire-id]").count() >= 3);
+    step("esquemático aberto com os componentes e os fios");
     await until("lista de componentes na barra lateral", 60, async () => {
       for (const frame of workbench.frames()) {
         if (frame === schematic || frame === workbench.mainFrame()) continue;
@@ -130,7 +121,7 @@ async function command(workbench, title) {
       window.__ratios = [];
       window.addEventListener("message", ({ data }) => { if (data?.type === "mcuRealTimeRatio" && data.rate) window.__ratios.push(data.rate); });
     });
-    await command(workbench, "LasecSimul: Run Simulation");
+    await schematic.locator(".appbar__button--start").click();
     await until("QEMU do ESP32 em execução", 90, () => processes("qemu-system-xtensa").length > 0);
     await sleep(8000);
     const ratios = await schematic.evaluate(() => window.__ratios);
@@ -139,7 +130,7 @@ async function command(workbench, title) {
     if (!ratios.length) throw new Error("a tela não recebeu o ritmo do ESP32");
     step(`ESP32 em execução; ritmo em relação ao tempo real: ${ratios.slice(-3).map((rate) => rate.toFixed(2)).join(", ")}`);
 
-    await command(workbench, "LasecSimul: Stop Simulation");
+    await schematic.locator(".appbar__button--stop").click();
     await until("QEMU encerrado ao parar", 30, () => processes("qemu-system-xtensa").length === 0);
     await workbench.screenshot({ path: path.join(artifacts, "3-parado-de-novo.png") });
     step("parou sem deixar QEMU");

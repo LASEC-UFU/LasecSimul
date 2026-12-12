@@ -180,7 +180,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/qemu-dist
-          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'devices/qemu-esp32/patches/0031-*') }}
+          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'devices/qemu-esp32/patches/0031-*', 'devices/qemu-esp32/patches/0032-*') }}
 
       - name: Build Linux QEMU
         if: matrix.target == 'linux-x64' && steps.linux-qemu.outputs.cache-hit != 'true'
