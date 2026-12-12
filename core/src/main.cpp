@@ -1,7 +1,11 @@
 #include "app/CoreApplication.hpp"
 #include "plc/PlcCompileCli.hpp"
 #include "protocols/VirtualSerialPort.hpp"
+#ifdef __linux__
+#include "network/LabGateway.hpp"
+#endif
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <exception>
 
@@ -48,6 +52,12 @@ int main(int argc, char** argv) {
     // Porta serial virtual: este processo e' o "cabo" entre o outro programa e a simulacao.
     if (argc == 3 && std::strcmp(argv[1], "--virtual-serial-port") == 0) {
         return lasecsimul::protocols::runVirtualSerialPort(argv[2]);
+    }
+#endif
+#ifdef __linux__
+    // Gateway do modo de rede lab-router (packaging/linux-network/lab-network.sh).
+    if (argc == 4 && std::strcmp(argv[1], "--network-gateway") == 0) {
+        return lasecsimul::network::runLabGateway(argv[2], static_cast<uint16_t>(std::atoi(argv[3])));
     }
 #endif
 #ifdef _WIN32

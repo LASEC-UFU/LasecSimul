@@ -159,6 +159,16 @@ int main() {
             std::fprintf(stderr, "FALHOU: bytes da caixa de envio do monitor nao chegaram ao firmware\n");
             ++failures;
         }
+        // Um comando maior que o anel Core -> QEMU (64), para um firmware que so' responde no fim da linha:
+        // o que nao coube na hora precisa seguir sem nenhuma outra atividade nesta UART.
+        const std::string command = "#" + std::string(100, 'a') + "\n";
+        if (const auto error = session.setProperty(esp32, "uart0_rx_inject_hex", PropertyValue{textToHex(command)})) {
+            std::fprintf(stderr, "FALHOU: uart0_rx_inject_hex: %s\n", error->c_str());
+            ++failures;
+        } else if (!waitFor("LINHA n=100", std::chrono::seconds(10))) {
+            std::fprintf(stderr, "FALHOU: comando de 100 caracteres nao chegou inteiro ao firmware\n");
+            ++failures;
+        }
     }
     session.scheduler().pause();
     session.stopSimulation();

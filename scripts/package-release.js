@@ -607,7 +607,14 @@ function stageBundledAssets() {
 
   const stagedQemuBin = path.join(bundledRoot, "devices", "qemu-esp32", "bin");
   if (process.platform === "win32") stageWindowsQemu(stagedQemuBin);
-  else stageLinuxQemu(stagedQemuBin);
+  else {
+    stageLinuxQemu(stagedQemuBin);
+    // Instalador do modo de rede lab-router (no Windows ele vai no setup.exe).
+    copyFileTo(
+      path.join(repoRoot, "packaging", "linux-network", "lab-network.sh"),
+      path.join(bundledRoot, "network", "lab-network.sh")
+    );
+  }
 
   validateWindowsAdapterDependencies(
     path.join(repoRoot, "mcu-adapters", "espressif-esp32", "build", "win-x64", "adapter.dll")

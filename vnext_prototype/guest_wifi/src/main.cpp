@@ -1,9 +1,12 @@
 // Wi-Fi do firmware comum, sem nada do LasecSimul: WiFi.begin() com uma rede que nao existe conecta pela
 // rede do PC. Cada etapa imprime a linha que core/test/core/mcu/McuFirmwareOpenEthNetworkTest.cpp espera;
-// o nome mDNS e' conferido por scripts/test-esp32-firmware.mjs.
+// o nome mDNS e' conferido por scripts/test-esp32-firmware.mjs. Depois vira um servidor HTTP, para
+// scripts/test-lab-network-linux.sh falar com ele pelo IP e pelo nome.
 #include <Arduino.h>
 #include <ESPmDNS.h>
 #include <WiFi.h>
+
+WiFiServer server(80);
 
 void setup() {
     Serial.begin(115200);
@@ -13,6 +16,7 @@ void setup() {
 
     MDNS.begin("esp32-bateria");
     MDNS.addService("http", "tcp", 80);
+    server.begin();
     delay(2500);  // sondagem e anuncio do mDNS
 
     IPAddress address;
@@ -23,12 +27,25 @@ void setup() {
     Serial.printf("DNS: example.com -> %s\n", address.toString().c_str());
 
     WiFiClient client;
+    const unsigned long start = millis();
     if (!client.connect(address, 80)) {
         Serial.println("HTTP: sem conexao");
         return;
     }
+    const unsigned long connected = millis();
+    client.setTimeout(15000);  // o padrao e' 1 s, e o example.com as vezes demora mais
     client.print("GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n");
-    Serial.printf("HTTP: %s\n", client.readStringUntil('\n').c_str());
+    String status = client.readStringUntil('\n');
+    status.trim();
+    Serial.printf("HTTP: %s (conexao %lu ms, resposta %lu ms)\n", status.c_str(), connected - start, millis() - connected);
 }
 
-void loop() { delay(100); }
+void loop() {
+    WiFiClient visitor = server.accept();
+    if (visitor) {
+        while (visitor.readStringUntil('\n').length() > 1) {}
+        visitor.print("HTTP/1.1 200 OK\r\nContent-Length: 14\r\nConnection: close\r\n\r\nola do ESP32\r\n");
+        visitor.stop();
+    }
+    delay(10);
+}

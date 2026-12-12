@@ -1,6 +1,8 @@
 // Rede do ESP32 com firmware real: DHCP, DNS e um GET HTTP na internet pelo PC, sem administrador.
 // LASECSIMUL_TEST_WIFI_FIRMWARE (merged.bin de vnext_prototype/guest_wifi) usa o Wi-Fi transparente, o
 // caminho de qualquer WiFi.begin(); LASECSIMUL_TEST_OPENETH_FIRMWARE usa o OpenETH (legado).
+// LASECSIMUL_NETWORK_MODE=lab-router usa o gateway do laboratorio, e LASECSIMUL_TEST_HOLD_SECONDS mantem o
+// ESP32 ligado depois do GET, para outro programa falar com ele (scripts/test-lab-network-linux.sh).
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -71,7 +73,7 @@ int main() {
         return 1;
     }
 
-    setEnvironment("LASECSIMUL_NETWORK_MODE", "isolated");
+    if (!std::getenv("LASECSIMUL_NETWORK_MODE")) setEnvironment("LASECSIMUL_NETWORK_MODE", "isolated");
     setEnvironment("LASECSIMUL_NETWORK_FRONTEND", wifi ? "wifi" : "openeth");
     setEnvironment("LASECSIMUL_MCU_TRANSPORT", "VNEXT_B");
 
@@ -126,6 +128,11 @@ int main() {
     if (finalDrain && std::holds_alternative<std::string>(*finalDrain)) {
         uartHex += std::get<std::string>(*finalDrain);
         uartText = decodeHex(uartHex);
+    }
+    if (const char* hold = std::getenv("LASECSIMUL_TEST_HOLD_SECONDS")) {
+        std::printf("%s\nESP32 ligado por mais %s s\n", uartText.c_str(), hold);
+        std::fflush(stdout);
+        std::this_thread::sleep_for(std::chrono::seconds(std::atoi(hold)));
     }
     const bool firmwareAlive = esp32 && esp32->firmwareRunning();
     const std::string qemuLogs = esp32 ? esp32->qemuLogs() : std::string{};

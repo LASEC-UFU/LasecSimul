@@ -5,7 +5,8 @@ import * as crypto from "crypto";
 import { spawn } from "child_process";
 import { fileExists, readJsonFile } from "../pathUtils";
 import { logSimulation } from "../diagnostics/simulationLog";
-import { isMachineNetworkConfigCurrent, shouldOfferMachineNetworkSetup } from "./machineNetworkState";
+import { resolveCoreExecutablePath } from "../core/coreExecutable";
+import { isMachineNetworkConfigCurrent, linuxLabNetworkCommand, shouldOfferMachineNetworkSetup } from "./machineNetworkState";
 import { resolveNetworkMode } from "./networkMode";
 import { openReleaseAsset, readBody, type ReleaseAssetSource } from "./releaseAssets";
 
@@ -38,7 +39,8 @@ const UAC_CANCELLED_EXIT_CODE = 1223;
  * retirar IP/rota da placa física sem transferi-los para BridgeMP. */
 const UNSAFE_STATIC_IPV4_EXIT_CODE = 20;
 
-function machineProgramDataConfigPath(): string {
+function machineNetworkConfigPath(): string {
+  if (process.platform === "linux") return "/usr/local/lib/lasecsimul/network.json";
   return path.join(process.env.ProgramData ?? "C:\\ProgramData", "LasecSimul", "network.json");
 }
 
@@ -62,13 +64,13 @@ function readMachineSetupLogTail(maxCharacters = 12000): string {
  * gateway de uma versão anterior já existem. Inconsistências mais sutis ainda podem ser reparadas
  * pelo comando manual `lasecsimul.network.installMachineSetup`. */
 function isMachineNetworkInfraCurrent(expectedGatewayPort: number, expectedProductVersion: string): boolean {
-  const configPath = machineProgramDataConfigPath();
+  const configPath = machineNetworkConfigPath();
   if (!fileExists(configPath)) return false;
   try {
     return isMachineNetworkConfigCurrent(
       readJsonFile(configPath),
       expectedGatewayPort,
-      expectedProductVersion,
+      process.platform === "linux" ? undefined : expectedProductVersion,
     );
   } catch {
     return false;
@@ -222,6 +224,25 @@ async function installMachineNetworkInfra(context: vscode.ExtensionContext, vers
   );
 }
 
+/** No Linux não há driver nem download: o script que vem na extensão cria a interface, o NAT e o
+ * serviço. Roda num terminal à vista, onde o `sudo` pede a senha. */
+function installLinuxLabNetwork(context: vscode.ExtensionContext, version: string): void {
+  const packaged = context.asAbsolutePath(path.join("bundled", "network", "lab-network.sh"));
+  const script = fileExists(packaged)
+    ? packaged
+    : path.resolve(context.extensionPath, "..", "packaging", "linux-network", "lab-network.sh");
+  const networkConfig = vscode.workspace.getConfiguration("lasecsimul.network");
+  const terminal = vscode.window.createTerminal({ name: "LasecSimul: rede do laboratório" });
+  terminal.show();
+  terminal.sendText(linuxLabNetworkCommand({
+    script,
+    core: resolveCoreExecutablePath(context.extensionPath),
+    gatewayPort: networkConfig.get<number>("gatewayPort", 9011),
+    namespace: networkConfig.get<number>("namespace", -1),
+    version,
+  }));
+}
+
 /** Pergunta e, com consentimento, instala -- usado tanto pelo gatilho automático (`activate()`,
  * quando a infraestrutura opcional está ausente ou desatualizada) quanto
  * pelo comando manual `lasecsimul.network.installMachineSetup` (sempre pergunta, sem os gates de
@@ -233,7 +254,10 @@ async function offerInstall(context: vscode.ExtensionContext, version: string, o
   const buttons = options.allowDismiss ? [install, later, dontAskAgain] : [install, later];
 
   const choice = await vscode.window.showInformationMessage(
-    `O LasecSimul pode instalar o suporte ao modo de rede "lab-router": driver TAP-Windows6, TAP roteada privada, NAT e gateway central. Deseja baixar e instalar agora ` +
+    process.platform === "linux"
+      ? `O modo de rede "lab-router" precisa de uma interface de rede, NAT e um serviço neste computador. ` +
+        `Deseja instalar agora? Abre um terminal e pede a senha de administrador (sudo). Sem isso, a ESP32 usa a rede isolada.`
+      : `O LasecSimul pode instalar o suporte ao modo de rede "lab-router": driver TAP-Windows6, TAP roteada privada, NAT e gateway central. Deseja baixar e instalar agora ` +
       `(lasecsimul-${version}-win32-x64-setup.exe, a partir da release v${version} no GitHub)? ` +
       `Isso exige elevação administrativa (UAC). Sem isso, a extensão continua funcionando ` +
       `normalmente no modo "disabled" até a infraestrutura ser instalada.`,
@@ -245,6 +269,10 @@ async function offerInstall(context: vscode.ExtensionContext, version: string, o
     return;
   }
   if (choice !== install) return;
+  if (process.platform === "linux") {
+    installLinuxLabNetwork(context, version);
+    return;
+  }
 
   try {
     await installMachineNetworkInfra(context, version);
@@ -257,12 +285,12 @@ async function offerInstall(context: vscode.ExtensionContext, version: string, o
   }
 }
 
-/** Chamado (fire-and-forget) na ativação da extensão. No Windows, oferece o suporte opcional ao
+/** Chamado (fire-and-forget) na ativação da extensão. No Windows e no Linux, oferece o suporte opcional ao
  * `lab-bridge` mesmo que o modo atual ainda seja o padrão `disabled`; uma instalação nova do
  * Marketplace nunca teria como selecionar `lab-bridge` antes deste primeiro aviso. Não pergunta se a
  * infraestrutura desta versão já estiver instalada ou se o usuário dispensou a oferta na versão. */
 export function maybeOfferMachineNetworkSetup(context: vscode.ExtensionContext): void {
-  if (process.platform !== "win32") return;
+  if (process.platform !== "win32" && process.platform !== "linux") return;
   const networkConfig = vscode.workspace.getConfiguration("lasecsimul.network");
   // Only lab-router / lab-bridge need the TAP driver + bridge + gateway. The
   // transparent default (`isolated`, SLIRP) and `disabled` need none of it, so
@@ -271,6 +299,12 @@ export function maybeOfferMachineNetworkSetup(context: vscode.ExtensionContext):
   // lab mode; the offer then appears.
   const effectiveMode = resolveNetworkMode(networkConfig.get<string>("mode", "isolated")).effectiveMode;
   if (effectiveMode !== "lab-router" && effectiveMode !== "lab-bridge") return;
+  if (process.platform === "linux" && effectiveMode === "lab-bridge") {
+    logSimulation("warning", "O modo de rede \"lab-bridge\" só existe no Windows. No Linux, use \"lab-router\".", {
+      stage: "network-setup",
+    });
+    return;
+  }
   const gatewayPort = networkConfig.get<number>("gatewayPort", 9011);
   const version = extensionVersion(context);
   const shouldOffer = shouldOfferMachineNetworkSetup({
@@ -289,8 +323,8 @@ export function maybeOfferMachineNetworkSetup(context: vscode.ExtensionContext):
  * instalação que ficou incompleta sem esperar o próximo restart do VS Code. */
 export function registerMachineNetworkSetupCommand(context: vscode.ExtensionContext): vscode.Disposable {
   return vscode.commands.registerCommand("lasecsimul.network.installMachineSetup", async () => {
-    if (process.platform !== "win32") {
-      vscode.window.showInformationMessage("A infraestrutura de rede (TAP/bridge/gateway) só existe no Windows.");
+    if (process.platform !== "win32" && process.platform !== "linux") {
+      vscode.window.showInformationMessage("A rede do laboratório (lab-router) só existe no Windows e no Linux.");
       return;
     }
     await offerInstall(context, extensionVersion(context), { allowDismiss: false });

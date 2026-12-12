@@ -57,6 +57,34 @@ Configuração do VS Code:
 }
 ```
 
+## `lab-router` no Linux
+
+Mesmo contrato do Windows, sem driver: a TAP é do próprio kernel. O comando
+`LasecSimul: Install Routed Network` abre um terminal e roda, com `sudo`,
+`bundled/network/lab-network.sh install` (fonte em `packaging/linux-network/`), que cria:
+
+- a interface `lasecsimul0`, com o computador em `10.<namespace>.0.1/16` (namespace 42 se não houver
+  outro configurado);
+- NAT e liberação no `iptables` para os ESP32 saírem para a internet, mesmo com Docker ou ufw;
+- o serviço `lasecsimul-gateway` do systemd, que sobe no boot e roda o gateway do Core
+  (`lasecsimul-core --network-gateway`, `core/src/network/LabGateway.cpp`) sem ser root, só com a
+  permissão de rede (`CAP_NET_ADMIN`).
+
+O gateway responde o DHCP (`10.<namespace>.<slot>.15`, com os servidores DNS do computador) e troca
+quadros entre os QEMUs e a TAP. O nome `.local` é resolvido pelo Avahi, que escuta na interface. Depois
+da instalação, os usuários do computador não precisam de `sudo`.
+
+```sh
+bash lab-network.sh status
+sudo bash lab-network.sh uninstall
+```
+
+Requer systemd, `iproute2` e `iptables`. `scripts/test-lab-network-linux.sh` prova o modo inteiro no CI
+com um ESP32 real no QEMU. `lab-bridge` não existe no Linux.
+
+Nos dois sistemas, se o gateway não responder quando a simulação começa, o ESP32 usa a rede `isolated`
+e o log do QEMU registra `lab gateway unavailable`.
+
 ## `isolated`
 
 Fluxo:

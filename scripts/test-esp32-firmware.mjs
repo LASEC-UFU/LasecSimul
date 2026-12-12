@@ -53,6 +53,10 @@ const option = (name, fallback) => {
 };
 const only = option("only", "").split(",").filter(Boolean);
 const cases = CASES.filter(([test]) => !only.length || only.includes(test) || only.includes(test.replace(/^mcu_/, "")));
+if (!cases.length) {
+  console.error(`Nenhum teste com o nome ${only.join(", ")}. Nomes: ${CASES.map(([test]) => test).join(", ")}`);
+  process.exit(1);
+}
 
 if (argv.includes("--guests")) {
   console.log([...new Set(cases.map(([, , guest]) => `vnext_prototype/${guest}`))].join("\n"));

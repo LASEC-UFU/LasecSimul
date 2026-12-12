@@ -350,6 +350,22 @@ void McuController::start(const std::filesystem::path& firmwarePath, const std::
     m_runtimeIdentity = identity;
     QemuLaunchSpec spec = buildLaunchSpec(
         firmwarePath, arenaName, callSiteBinaryOverride, debug, identity);
+    // O backend socket do QEMU encerra qemu_init() quando connect() recebe ECONNREFUSED.
+    // Detecte antes de criar a CPU e degrade para SLIRP: firmware OpenETH continua tendo a mesma
+    // NIC/MMIO, enquanto um gateway/TAP ausente nunca derruba GPIO, timers ou o processo inteiro.
+    const std::string networkMode = environmentValue("LASECSIMUL_NETWORK_MODE", "disabled");
+    if ((networkMode == "lab-bridge" || networkMode == "lab-router") &&
+        !gatewayAcceptingConnections(configuredGatewayPort())) {
+        const std::string socketPrefix = "socket,model=" + networkModel();
+        for (std::string& arg : spec.args) {
+            if (arg.find(socketPrefix) != std::string::npos) {
+                arg = isolatedOpenEthArgument(arenaName);
+                spec.diagnostics +=
+                    "[LasecSimul] warning: lab gateway unavailable; falling back to isolated SLIRP\n";
+                break;
+            }
+        }
+    }
     const bool instructionCountedClock =
         std::find(spec.args.begin(), spec.args.end(), "-icount") != spec.args.end();
     const char* selectedTransport = std::getenv("LASECSIMUL_MCU_TRANSPORT");
@@ -406,22 +422,6 @@ void McuController::start(const std::filesystem::path& firmwarePath, const std::
             throw;
         }
         return;
-    }
-    // O backend socket legado do QEMU encerra qemu_init() quando connect() recebe ECONNREFUSED.
-    // Detecte antes de criar a CPU e degrade para SLIRP: firmware OpenETH continua tendo a mesma
-    // NIC/MMIO, enquanto um gateway/TAP ausente nunca derruba GPIO, timers ou o processo inteiro.
-    const std::string networkMode = environmentValue("LASECSIMUL_NETWORK_MODE", "disabled");
-    if ((networkMode == "lab-bridge" || networkMode == "lab-router") &&
-        !gatewayAcceptingConnections(configuredGatewayPort())) {
-        const std::string socketPrefix = "socket,model=" + networkModel();
-        for (std::string& arg : spec.args) {
-            if (arg.find(socketPrefix) != std::string::npos) {
-                arg = isolatedOpenEthArgument(arenaName);
-                spec.diagnostics +=
-                    "[LasecSimul] warning: lab gateway unavailable; falling back to isolated SLIRP\n";
-                break;
-            }
-        }
     }
     m_arenaBridge.open(qemu::QemuArenaOpenOptions{arenaName, true});
     m_processManager.start(spec);

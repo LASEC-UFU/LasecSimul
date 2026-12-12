@@ -1653,9 +1653,11 @@ void McuComponent::publishVnextBGpioInputsLocked() {
         m_vnextBNotifiedGpioIn[i] = words[i];
         m_vnextBNotifiedGpioInValid[i] = true;
     }
-    // Bytes do MISO que ficaram no adaptador com o anel C2A cheio.
+    // Bytes do MISO e do RX da UART que ficaram no adaptador com o anel C2A cheio. Depois do ultimo byte de
+    // uma mensagem a UART nao tem outro despertar: sem isto ele so' chegava ao firmware com a mensagem seguinte.
     for (const std::unique_ptr<QemuModule>& module : m_modules) {
         if (module->kind() == ModuleKind::Spi) deliverVnextBSpiRxLocked(*module);
+        else if (module->kind() == ModuleKind::Usart) deliverVnextBUartRxLocked(*module);
     }
     // RMT RX: os itens que o receptor gravou e o fim da recepÃ§Ã£o vÃ£o Ã  RAM do canal no QEMU. Com o anel cheio
     // ficam no adaptador.

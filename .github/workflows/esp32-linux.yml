@@ -18,6 +18,8 @@ on:
       - "extension/src/serialport/**"
       - "extension/src/network/**"
       - "scripts/test-mdns-linux.js"
+      - "scripts/test-lab-network-linux.sh"
+      - "packaging/linux-network/**"
   workflow_dispatch:
 
 permissions:
@@ -106,7 +108,7 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build core/build --parallel 4 --target \
             vnext_b_wait_dispatcher_test vnext_b_arbiter_test vnext_b_attachment_test qemu_process_manager_test \
-            mcu_component_test mcu_component_live_poll_thread_test esp32_adapter_test virtual_serial_port_test lasecsimul-core \
+            mcu_component_test mcu_component_live_poll_thread_test esp32_adapter_test virtual_serial_port_test lab_gateway_test lasecsimul-core \
             mcu_controller_real_qemu_test mcu_restart_stress_test \
             $(node scripts/test-esp32-firmware.mjs --targets) -- -k 0
           ccache -s
@@ -120,7 +122,7 @@ jobs:
       - name: Testes sem QEMU
         run: >-
           ctest --test-dir core/build --output-on-failure --no-tests=error
-          -R '^(vnext_b_wait_dispatcher|vnext_b_arbiter|qemu_process_manager|mcu_component|mcu_component_live_poll_thread|esp32_adapter|virtual_serial_port)$'
+          -R '^(vnext_b_wait_dispatcher|vnext_b_arbiter|qemu_process_manager|mcu_component|mcu_component_live_poll_thread|esp32_adapter|virtual_serial_port|lab_gateway)$'
       - run: tar -cf core-tests.tar core/build/*_test core/build/lasecsimul-core mcu-adapters/*/build devices/*/build
       - uses: actions/upload-artifact@v4
         with:
@@ -194,6 +196,11 @@ jobs:
       - name: Bateria com firmware real
         if: always()
         run: node scripts/test-esp32-firmware.mjs --jobs 2
+      - name: Rede do laboratorio (lab-router)
+        if: always()
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy avahi-daemon libnss-mdns
+          bash scripts/test-lab-network-linux.sh
       - name: Nenhum QEMU ficou para tras
         if: always()
         run: if pgrep -fa qemu-system-xtensa; then exit 1; fi

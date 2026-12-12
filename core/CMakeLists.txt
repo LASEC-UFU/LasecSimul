@@ -162,6 +162,9 @@ set(CORE_SOURCES
 )
 
 add_executable(lasecsimul-core ${CORE_SOURCES})
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(lasecsimul-core PRIVATE src/network/LabGateway.cpp)
+endif()
 target_include_directories(lasecsimul-core PRIVATE include src)
 target_link_libraries(lasecsimul-core PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 
@@ -659,6 +662,14 @@ if(NOT WIN32)
     target_include_directories(virtual_serial_port_test PRIVATE include src)
     add_test(NAME virtual_serial_port COMMAND virtual_serial_port_test)
     set_tests_properties(virtual_serial_port PROPERTIES TIMEOUT 60)
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Gateway do modo de rede lab-router no Linux (no Windows: packaging/windows-network-gateway).
+    add_executable(lab_gateway_test test/core/network/LabGatewayTest.cpp src/network/LabGateway.cpp)
+    target_include_directories(lab_gateway_test PRIVATE include src)
+    add_test(NAME lab_gateway COMMAND lab_gateway_test)
+    set_tests_properties(lab_gateway PROPERTIES TIMEOUT 60)
 endif()
 
 # LD301 reference audit: identity/state/command tests plus a replay of the
@@ -2733,6 +2744,9 @@ set(LASECSIMUL_HERMETIC_TESTS
 )
 if(NOT WIN32)
     list(APPEND LASECSIMUL_HERMETIC_TESTS virtual_serial_port)
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND LASECSIMUL_HERMETIC_TESTS lab_gateway)
 endif()
 set(LASECSIMUL_EXTERNAL_GHDL_TESTS
     ghdl_lockstep_real_ghdl ghdl_backend_real_ghdl fpga_component_real_ghdl
