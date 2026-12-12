@@ -1,0 +1,147 @@
+name: ESP32 Linux
+
+# O ESP32 no Linux: compila o QEMU do fork, os firmwares de teste e o Core, e roda a mesma bateria que
+# certifica o Windows (scripts/test-esp32-firmware.mjs) pelo transporte de producao (VNEXT_B).
+
+on:
+  push:
+    branches: [main, linux-parity]
+    paths:
+      - ".github/workflows/esp32-linux.yml"
+      - "core/**"
+      - "mcu-adapters/**"
+      - "devices/qemu-esp32/patches/**"
+      - "scripts/build-qemu-linux.sh"
+      - "scripts/test-esp32-firmware.mjs"
+      - "vnext_prototype/guest_*/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: esp32-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qemu:
+    name: QEMU
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache do QEMU compilado
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: build/qemu-dist
+          key: qemu-esp32-linux-${{ hashFiles('scripts/build-qemu-linux.sh', 'devices/qemu-esp32/patches/0031-*') }}
+      - name: Compilar
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy ninja-build pkg-config python3-venv patchelf flex bison \
+            libglib2.0-dev libpixman-1-dev libgcrypt20-dev libslirp-dev zlib1g-dev
+          bash scripts/build-qemu-linux.sh "$PWD/build/qemu-dist"
+      - run: ls -lR build/qemu-dist && cat build/qemu-dist/BUILD-PROVENANCE-LINUX.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qemu-esp32-linux
+          path: build/qemu-dist
+          retention-days: 14
+
+  firmware:
+    name: Firmwares de teste
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache dos firmwares
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: vnext_prototype/guest_*/.pio/build/*/merged.bin
+          key: esp32-guests-${{ hashFiles('vnext_prototype/guest_*/src/**', 'vnext_prototype/guest_*/platformio.ini') }}
+      - name: Compilar com PlatformIO
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pio" && "$RUNNER_TEMP/pio/bin/pip" install -q platformio
+          for guest in $(node scripts/test-esp32-firmware.mjs --guests); do
+            echo "::group::$guest"
+            "$RUNNER_TEMP/pio/bin/pio" run -s -d "$guest"
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esp32-guests
+          path: vnext_prototype/guest_*/.pio/build/*/merged.bin
+          include-hidden-files: true
+          retention-days: 14
+
+  core:
+    name: Core e testes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Cache do compilador
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-esp32-${{ github.sha }}
+          restore-keys: ccache-esp32-
+      - name: Compilar
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy ccache ninja-build
+          node scripts/build-mcu-adapters.js --config Release
+          cmake -S core -B core/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build core/build --parallel 4 --target \
+            vnext_b_wait_dispatcher_test vnext_b_arbiter_test vnext_b_attachment_test qemu_process_manager_test \
+            mcu_component_test mcu_component_live_poll_thread_test esp32_adapter_test \
+            mcu_controller_real_qemu_test mcu_restart_stress_test \
+            $(node scripts/test-esp32-firmware.mjs --targets) -- -k 0
+          ccache -s
+      - name: Testes sem QEMU
+        run: >-
+          ctest --test-dir core/build --output-on-failure --no-tests=error
+          -R '^(vnext_b_wait_dispatcher|vnext_b_arbiter|qemu_process_manager|mcu_component|mcu_component_live_poll_thread|esp32_adapter)$'
+      - run: tar -cf core-tests.tar core/build/*_test mcu-adapters/*/build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-tests
+          path: core-tests.tar
+          retention-days: 3
+
+  test:
+    name: ESP32 de verdade
+    needs: [qemu, firmware, core]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: qemu-esp32-linux, path: devices/qemu-esp32/bin }
+      - uses: actions/download-artifact@v4
+        with: { name: esp32-guests, path: vnext_prototype }
+      - uses: actions/download-artifact@v4
+        with: { name: core-tests }
+      - name: Preparar
+        run: |
+          tar -xf core-tests.tar
+          chmod +x devices/qemu-esp32/bin/qemu-system-xtensa
+          devices/qemu-esp32/bin/qemu-system-xtensa --version
+          nproc
+      - name: Handshake VNEXT_B
+        env:
+          LASECSIMUL_TEST_QEMU_BINARY: ${{ github.workspace }}/devices/qemu-esp32/bin/qemu-system-xtensa
+        run: timeout 120 core/build/vnext_b_attachment_test
+      - name: Bateria com firmware real
+        if: always()
+        run: node scripts/test-esp32-firmware.mjs --jobs 2
+      - name: Nenhum QEMU ficou para tras
+        if: always()
+        run: if pgrep -fa qemu-system-xtensa; then exit 1; fi

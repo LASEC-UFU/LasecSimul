@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include "HostEvent.hpp"
 
 namespace lasecsimul::mcu::qemu {
 
@@ -22,7 +23,7 @@ public:
 
     // One bounded process-wide wait context services fixed attachment slots. It never consumes
     // Q2C; the callback only transfers ownership of the wake to the Core execution context.
-    uint64_t registerArtifactEvent(void* nativeHandle, Callback callback);
+    uint64_t registerArtifactEvent(HostEvent event, Callback callback);
     void unregister(uint64_t token);
     VnextBWaitDispatcherStats statsForTesting() const;
 

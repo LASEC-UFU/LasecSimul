@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <span>
 #include <thread>
 #ifdef _WIN32
 #include <windows.h>
@@ -239,17 +240,13 @@ McuComponent::CallbackState::CallbackState() {
                          configured);
         }
     }
-#ifdef _WIN32
-    stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (!stopEvent) throw std::runtime_error("CreateEventW failed for MCU poll stop event");
-#endif
+    stopEvent = qemu::createHostEvent();
+    if (stopEvent == qemu::kNoHostEvent) throw std::runtime_error("MCU poll stop event creation failed");
 }
 
 McuComponent::CallbackState::~CallbackState() {
-#ifdef _WIN32
-    if (doorbell) CloseHandle(static_cast<HANDLE>(doorbell));
-    if (stopEvent) CloseHandle(static_cast<HANDLE>(stopEvent));
-#endif
+    qemu::closeHostEvent(doorbell);
+    qemu::closeHostEvent(stopEvent);
 }
 
 uint64_t McuComponent::lockstepProvenNs() const {
@@ -490,13 +487,10 @@ void McuComponent::startPolling(std::vector<DeferredSchedulerCall>* deferred) {
 void McuComponent::stopPolling() {
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     m_polling.store(false, std::memory_order_release);
-#ifdef _WIN32
-    if (m_callbackState->stopEvent &&
-        !SetEvent(static_cast<HANDLE>(m_callbackState->stopEvent))) {
-        std::fprintf(stderr, "[LasecSimul] SetEvent failed for MCU poll stop event: %lu\n",
-                     static_cast<unsigned long>(GetLastError()));
+    if (!qemu::signalHostEvent(m_callbackState->stopEvent)) {
+        std::fprintf(stderr, "[LasecSimul] signaling the MCU poll stop event failed: %lu\n",
+                     qemu::lastHostEventError());
     }
-#endif
 }
 
 void McuComponent::bindPollDoorbellLocked(const std::string& arenaName) {
@@ -505,8 +499,8 @@ void McuComponent::bindPollDoorbellLocked(const std::string& arenaName) {
     else if (state.expectedDoorbellArenaName != arenaName) {
         throw std::runtime_error("MCU poll doorbell cannot be rebound to a different arena name");
     }
+    if (state.doorbell != qemu::kNoHostEvent) return;
 #ifdef _WIN32
-    if (state.doorbell) return;
     const std::string utf8Name = arenaName + "-doorbell";
     const int chars = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8Name.c_str(), -1,
                                           nullptr, 0);
@@ -528,52 +522,48 @@ void McuComponent::bindPollDoorbellLocked(const std::string& arenaName) {
     }
     state.doorbell = handle;
 #else
-    (void)arenaName;
+    // Aqui só o Core toca esta campainha: o QEMU avisa o dispatcher do vNext-B, que a toca.
+    state.doorbell = qemu::createHostEvent();
 #endif
 }
 
 void McuComponent::waitForPollWork(const std::shared_ptr<CallbackState>& state) {
-#ifdef _WIN32
-    HANDLE stop = static_cast<HANDLE>(state->stopEvent);
-    HANDLE doorbell = static_cast<HANDLE>(state->doorbell);
-    const DWORD timeout = state->boundedWaitTimeoutMs;
-    if (doorbell) {
-        HANDLE handles[2]{stop, doorbell};
-        const DWORD result = WaitForMultipleObjects(2, handles, FALSE, timeout);
-        if (result == WAIT_OBJECT_0) state->stopEventWakeCount.fetch_add(1, std::memory_order_relaxed);
-        else if (result == WAIT_OBJECT_0 + 1) state->doorbellWakeCount.fetch_add(1, std::memory_order_relaxed);
-        else if (result == WAIT_TIMEOUT) state->normalTimeoutCount.fetch_add(1, std::memory_order_relaxed);
-        else {
-            state->multiWaitFailedCount.fetch_add(1, std::memory_order_relaxed);
-            const DWORD stopResult = WaitForSingleObject(stop, timeout);
-            if (stopResult == WAIT_FAILED) {
-                state->singleStopWaitFailedCount.fetch_add(1, std::memory_order_relaxed);
-                state->level3SleepFallbackCount.fetch_add(1, std::memory_order_relaxed);
-                Sleep(timeout);
-            }
-        }
-        return;
+    using Status = qemu::HostWaitResult::Status;
+    const std::chrono::milliseconds timeout{state->boundedWaitTimeoutMs};
+    const std::array<qemu::HostEvent, 2> events{state->stopEvent, state->doorbell};
+    const bool hasDoorbell = state->doorbell != qemu::kNoHostEvent;
+    if (!hasDoorbell) state->doorbellUnavailableFallbackWaits.fetch_add(1, std::memory_order_relaxed);
+    qemu::HostWaitResult result = qemu::waitHostEvents(std::span(events.data(), hasDoorbell ? 2 : 1), timeout);
+    if (result.status == Status::Failed && hasDoorbell) {
+        state->multiWaitFailedCount.fetch_add(1, std::memory_order_relaxed);
+        result = qemu::waitHostEvents(std::span(events.data(), 1), timeout);
+        if (result.status != Status::Failed) return;
     }
-    state->doorbellUnavailableFallbackWaits.fetch_add(1, std::memory_order_relaxed);
-    const DWORD result = WaitForSingleObject(stop, timeout);
-    if (result == WAIT_OBJECT_0) state->stopEventWakeCount.fetch_add(1, std::memory_order_relaxed);
-    else if (result == WAIT_TIMEOUT) state->normalTimeoutCount.fetch_add(1, std::memory_order_relaxed);
-    else if (result == WAIT_FAILED) {
+    switch (result.status) {
+    case Status::Signaled:
+        if (result.index == 0) {
+            state->stopEventWakeCount.fetch_add(1, std::memory_order_relaxed);
+            return;
+        }
+        state->doorbellWakeCount.fetch_add(1, std::memory_order_relaxed);
+#ifndef _WIN32
+        // No Windows esta campainha é de reset automático. Limpa antes do poll que vem a seguir.
+        qemu::clearHostEvent(events[1]);
+#endif
+        return;
+    case Status::Timeout:
+        state->normalTimeoutCount.fetch_add(1, std::memory_order_relaxed);
+        return;
+    case Status::Failed:
         state->singleStopWaitFailedCount.fetch_add(1, std::memory_order_relaxed);
         state->level3SleepFallbackCount.fetch_add(1, std::memory_order_relaxed);
-        Sleep(timeout);
+        std::this_thread::sleep_for(timeout);
     }
-#else
-    state->doorbellUnavailableFallbackWaits.fetch_add(1, std::memory_order_relaxed);
-    std::this_thread::sleep_for(std::chrono::milliseconds(state->boundedWaitTimeoutMs));
-#endif
 }
 
 void McuComponent::wakePollWorkerLocked() {
-#ifdef _WIN32
     // Sem campainha a thread acorda no timeout limitado de waitForPollWork().
-    if (m_callbackState->doorbell) SetEvent(static_cast<HANDLE>(m_callbackState->doorbell));
-#endif
+    qemu::signalHostEvent(m_callbackState->doorbell);
 }
 
 void McuComponent::onSettleFinished() {
@@ -981,25 +971,19 @@ bool McuComponent::processI2cBurstLocked() {
 }
 
 void McuComponent::startBackgroundPollThreadIfNeeded() {
-#ifdef _WIN32
-    if (m_callbackState->doorbell) {
-        SetEvent(static_cast<HANDLE>(m_callbackState->doorbell));
-    }
-#endif
+    qemu::signalHostEvent(m_callbackState->doorbell);
     bool expected = false;
     if (!m_callbackState->pollThreadRunning.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
         return; // jÃ¡ existe uma thread de poll ativa para este MCU -- ela vai pegar o estado atual.
     }
-#ifdef _WIN32
-    if (!ResetEvent(static_cast<HANDLE>(m_callbackState->stopEvent))) {
+    if (!qemu::clearHostEvent(m_callbackState->stopEvent)) {
         m_callbackState->pollThreadRunning.store(false, std::memory_order_release);
         m_callbackState->pollWorkerLaunchFailed.store(true, std::memory_order_release);
         m_polling.store(false, std::memory_order_release);
-        std::fprintf(stderr, "[LasecSimul] ResetEvent failed for MCU poll worker: %lu\n",
-                     static_cast<unsigned long>(GetLastError()));
+        std::fprintf(stderr, "[LasecSimul] clearing the MCU poll stop event failed: %lu\n",
+                     qemu::lastHostEventError());
         return;
     }
-#endif
     std::thread worker;
     try {
         worker = std::thread(&McuComponent::runBackgroundPollLoop, m_callbackState);
@@ -2487,13 +2471,10 @@ void McuComponent::openSyntheticArenaForTesting(const std::string& arenaName) {
 }
 
 void McuComponent::ringPollDoorbellForTesting() {
-#ifdef _WIN32
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
-    if (m_callbackState->doorbell &&
-        !SetEvent(static_cast<HANDLE>(m_callbackState->doorbell))) {
+    if (m_callbackState->doorbell != qemu::kNoHostEvent && !qemu::signalHostEvent(m_callbackState->doorbell)) {
         throw std::runtime_error("failed to signal MCU poll doorbell in test");
     }
-#endif
 }
 
 void McuComponent::dumpConsumerTraceForTesting() { diag::dump(stderr, /*maxEntries=*/50); }

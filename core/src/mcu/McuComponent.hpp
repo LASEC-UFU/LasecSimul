@@ -15,6 +15,7 @@
 #include "lasecsimul/IMcuAdapter.hpp"
 #include "lasecsimul/QemuModule.hpp"
 #include "mcu/McuController.hpp"
+#include "mcu/qemu/HostEvent.hpp"
 #include "simulation/Scheduler.hpp"
 
 namespace lasecsimul::mcu {
@@ -181,7 +182,7 @@ public:
     }
     bool pollDoorbellBoundForTesting() const {
         std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
-        return m_callbackState->doorbell != nullptr;
+        return m_callbackState->doorbell != qemu::kNoHostEvent;
     }
     bool pollWorkerLaunchFailedForTesting() const {
         return m_callbackState->pollWorkerLaunchFailed.load(std::memory_order_acquire);
@@ -323,8 +324,8 @@ private:
         McuComponent* owner = nullptr;
         std::atomic<bool> pollThreadRunning{false};
         std::atomic<bool> pollWorkerLaunchFailed{false};
-        void* stopEvent = nullptr;
-        void* doorbell = nullptr;
+        qemu::HostEvent stopEvent = qemu::kNoHostEvent;
+        qemu::HostEvent doorbell = qemu::kNoHostEvent;
         std::string expectedDoorbellArenaName;
         uint32_t boundedWaitTimeoutMs = 5;
         std::atomic<uint64_t> doorbellWakeCount{0};

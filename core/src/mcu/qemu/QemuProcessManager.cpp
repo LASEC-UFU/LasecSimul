@@ -1,4 +1,5 @@
 #include "QemuProcessManager.hpp"
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -6,16 +7,21 @@
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
+#include <string_view>
 #include <thread>
 #include <vector>
 
 #if defined(_WIN32)
 #include <windows.h>
 #else
+#include <cerrno>
 #include <csignal>
+#include <cstring>
 #include <fcntl.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
+extern char** environ;
 #endif
 
 namespace lasecsimul::mcu::qemu {
@@ -103,6 +109,57 @@ std::vector<wchar_t> buildLaunchEnvironment(const QemuLaunchSpec& spec) {
     for (const auto& e : entries) { block.insert(block.end(), e.begin(), e.end()); block.push_back(L'\0'); }
     block.push_back(L'\0');
     return block;
+}
+#else
+/** Pipe cujas pontas não passam para nenhum outro processo que o Core crie ao mesmo tempo. */
+bool openPrivatePipe(int (&ends)[2]) {
+#ifdef __linux__
+    return ::pipe2(ends, O_CLOEXEC) == 0;
+#else
+    if (::pipe(ends) != 0) return false;
+    for (const int fd : ends) ::fcntl(fd, F_SETFD, FD_CLOEXEC);
+    return true;
+#endif
+}
+
+void closeDescriptor(int& fd) {
+    if (fd >= 0) ::close(fd);
+    fd = -1;
+}
+
+/** O ambiente do Core com a identidade do runtime e as variáveis do lançamento (mesma regra do
+ * Windows: identidade zerada é lançamento avulso e não vira metadado). */
+std::vector<std::string> buildLaunchEnvironment(const QemuLaunchSpec& spec, int lifeline) {
+    std::vector<std::pair<std::string, std::string>> overrides;
+    const RuntimeLaunchIdentity& identity = spec.runtimeIdentity;
+    if (identity.sessionExecutionId != 0 || identity.runtimeInstanceId != 0 || identity.launchGeneration != 0) {
+        overrides.emplace_back("LASECSIMUL_SESSION_EXECUTION_ID", std::to_string(identity.sessionExecutionId));
+        overrides.emplace_back("LASECSIMUL_RUNTIME_INSTANCE_ID", std::to_string(identity.runtimeInstanceId));
+        overrides.emplace_back("LASECSIMUL_LAUNCH_GENERATION", std::to_string(identity.launchGeneration));
+    }
+    overrides.emplace_back("LASECSIMUL_CORE_LIFELINE", "fd:" + std::to_string(lifeline));
+    overrides.insert(overrides.end(), spec.environment.begin(), spec.environment.end());
+
+    std::vector<std::string> entries;
+    for (char** entry = environ; entry && *entry; ++entry) {
+        const std::string_view text(*entry);
+        const std::string_view name = text.substr(0, text.find('='));
+        if (name == "LASECSIMUL_SESSION_EXECUTION_ID" || name == "LASECSIMUL_RUNTIME_INSTANCE_ID" ||
+            name == "LASECSIMUL_LAUNCH_GENERATION") continue;
+        const bool overridden = std::any_of(overrides.begin(), overrides.end(),
+                                            [&](const auto& item) { return item.first == name; });
+        if (!overridden) entries.emplace_back(text);
+    }
+    for (const auto& [name, value] : overrides) entries.push_back(name + "=" + value);
+    return entries;
+}
+
+std::vector<char*> pointersTo(std::vector<std::string>& strings) {
+    std::vector<char*> pointers;
+    pointers.reserve(strings.size() + 1);
+    for (std::string& text : strings) pointers.push_back(text.data());
+    pointers.push_back(nullptr);
+    return pointers;
 }
 #endif
 
@@ -233,35 +290,56 @@ public:
         m_reader = std::thread([this, readPipe] { readPipeLoop(readPipe); });
 #else
         int pipes[2];
-        if (pipe(pipes) != 0) throw std::runtime_error("Failed to create QEMU log pipe");
-
-        m_pid = fork();
-        if (m_pid < 0) {
+        if (!openPrivatePipe(pipes)) throw std::runtime_error("Failed to create QEMU log pipe");
+        // O QEMU vigia a outra ponta deste pipe: se o Core sumir, mesmo morto à força, o pipe fecha e
+        // o QEMU sai (no Windows o Job Object faz isso).
+        int lifeline[2];
+        if (!openPrivatePipe(lifeline)) {
             ::close(pipes[0]);
             ::close(pipes[1]);
-            throw std::runtime_error("Failed to fork QEMU process");
+            throw std::runtime_error("Failed to create QEMU lifeline pipe");
         }
 
-        if (m_pid == 0) {
-            dup2(pipes[1], STDOUT_FILENO);
-            dup2(pipes[1], STDERR_FILENO);
-            ::close(pipes[0]);
-            ::close(pipes[1]);
+        // Tudo o que aloca memória fica antes do fork(): no filho de um processo com várias threads,
+        // até o exec só valem chamadas async-signal-safe.
+        std::vector<std::string> arguments{spec.binary};
+        arguments.insert(arguments.end(), spec.args.begin(), spec.args.end());
+        std::vector<std::string> environment = buildLaunchEnvironment(spec, lifeline[0]);
+        const std::vector<char*> argv = pointersTo(arguments);
+        std::vector<char*> envp = pointersTo(environment);
+        std::vector<int> inherited = spec.inheritedDescriptors;
+        inherited.push_back(lifeline[0]);
 
-            for (const auto& [key, value] : spec.environment) {
-                setenv(key.c_str(), value.c_str(), 1);
-            }
-
-            std::vector<char*> argv;
-            argv.reserve(spec.args.size() + 2);
-            argv.push_back(const_cast<char*>(spec.binary.c_str()));
-            for (const std::string& arg : spec.args) argv.push_back(const_cast<char*>(arg.c_str()));
-            argv.push_back(nullptr);
-            execvp(spec.binary.c_str(), argv.data());
-            _exit(127);
+        const pid_t pid = ::fork();
+        if (pid == 0) {
+            ::dup2(pipes[1], STDOUT_FILENO);
+            ::dup2(pipes[1], STDERR_FILENO);
+#if defined(__linux__) && defined(SYS_close_range)
+            ::syscall(SYS_close_range, 3u, ~0u, 4u /* CLOSE_RANGE_CLOEXEC */);
+#endif
+            for (const int fd : inherited) ::fcntl(fd, F_SETFD, 0);
+            sigset_t none;
+            ::sigemptyset(&none);
+            ::sigprocmask(SIG_SETMASK, &none, nullptr);
+            environ = envp.data();
+            ::execvp(argv[0], argv.data());
+            static constexpr char message[] = "[LasecSimul] could not execute QEMU\n";
+            [[maybe_unused]] const ssize_t ignored = ::write(STDERR_FILENO, message, sizeof(message) - 1);
+            ::_exit(127);
         }
 
         ::close(pipes[1]);
+        ::close(lifeline[0]);
+        if (pid < 0) {
+            ::close(pipes[0]);
+            ::close(lifeline[1]);
+            throw std::runtime_error("Failed to fork QEMU process");
+        }
+        {
+            std::lock_guard<std::mutex> lock(m_processMutex);
+            m_pid = pid;
+            m_lifeline = lifeline[1];
+        }
         m_running = true;
         m_reader = std::thread([this, fd = pipes[0]] { readPipeLoop(fd); });
 #endif
@@ -284,18 +362,14 @@ public:
         reapProcess();
         return false;
 #else
-        ::kill(m_pid, SIGTERM);
+        sendSignal(SIGTERM);
         const auto deadline = std::chrono::steady_clock::now() + timeout;
         while (std::chrono::steady_clock::now() < deadline) {
-            int status = 0;
-            const pid_t result = waitpid(m_pid, &status, WNOHANG);
-            if (result == m_pid) {
-                m_running = false;
+            if (!isRunning()) {
                 joinReader();
-                m_pid = -1;
                 return true;
             }
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
         }
         kill();
         return false;
@@ -312,12 +386,9 @@ public:
         TerminateProcess(m_processInfo.hProcess, 1);
         reapProcess();
 #else
-        ::kill(m_pid, SIGKILL);
-        int status = 0;
-        waitpid(m_pid, &status, 0);
-        m_running = false;
+        sendSignal(SIGKILL);
+        collectExit(/*wait=*/true);
         joinReader();
-        m_pid = -1;
 #endif
     }
 
@@ -337,8 +408,8 @@ public:
         }
         return state == WAIT_TIMEOUT;
 #else
-        if (!m_running || m_pid <= 0) return false;
-        return ::kill(m_pid, 0) == 0;
+        // kill(pid, 0) não serve: um filho morto que ninguém colheu ainda "existe" para ele.
+        return m_running && !const_cast<Impl*>(this)->collectExit(/*wait=*/false);
 #endif
     }
 
@@ -346,6 +417,7 @@ public:
 #if defined(_WIN32)
         return m_processInfo.dwProcessId;
 #else
+        std::lock_guard<std::mutex> lock(m_processMutex);
         return m_pid > 0 ? static_cast<uint64_t>(m_pid) : 0;
 #endif
     }
@@ -409,10 +481,40 @@ private:
         closeProcessHandles();
     }
 #else
+    void sendSignal(int signal) {
+        std::lock_guard<std::mutex> lock(m_processMutex);
+        if (m_pid > 0) ::kill(m_pid, signal); // ainda não colhido, então o pid é mesmo o nosso filho
+    }
+
+    /** Verdadeiro se o processo já terminou (e foi colhido aqui ou antes). */
+    bool collectExit(bool wait) {
+        std::lock_guard<std::mutex> lock(m_processMutex);
+        if (m_pid <= 0) return true;
+        int status = 0;
+        pid_t result;
+        do result = ::waitpid(m_pid, &status, wait ? 0 : WNOHANG);
+        while (result < 0 && errno == EINTR);
+        if (result == 0) return false;
+        std::ostringstream report;
+        report << "[LasecSimul] QEMU terminated: ";
+        if (result < 0) report << "waitpid errno=" << errno;
+        else if (WIFSIGNALED(status)) report << "signal=" << WTERMSIG(status);
+        else report << "exit=" << WEXITSTATUS(status);
+        report << "\n";
+        const std::string text = report.str();
+        appendLog(text.data(), text.size());
+        m_pid = -1;
+        m_running = false;
+        closeDescriptor(m_lifeline);
+        return true;
+    }
+
     void readPipeLoop(int fd) {
         char buffer[512];
         ssize_t read = 0;
-        while ((read = ::read(fd, buffer, sizeof(buffer))) > 0) appendLog(buffer, static_cast<size_t>(read));
+        while ((read = ::read(fd, buffer, sizeof(buffer))) > 0 || (read < 0 && errno == EINTR)) {
+            if (read > 0) appendLog(buffer, static_cast<size_t>(read));
+        }
         ::close(fd);
     }
 #endif
@@ -471,7 +573,9 @@ private:
 #if defined(_WIN32)
         m_processInfo = {};
 #else
+        std::lock_guard<std::mutex> lock(m_processMutex);
         m_pid = -1;
+        closeDescriptor(m_lifeline);
 #endif
     }
 
@@ -503,7 +607,9 @@ private:
     PROCESS_INFORMATION m_processInfo{};
     HANDLE m_job = nullptr;
 #else
+    mutable std::mutex m_processMutex;
     pid_t m_pid = -1;
+    int m_lifeline = -1;
 #endif
 };
 

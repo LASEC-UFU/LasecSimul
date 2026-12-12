@@ -9,8 +9,8 @@
 // publications, all while the shared manual-reset doorbell stayed observably signaled.
 //
 // No QEMU, no electrical circuit, no Scheduler dependency: pure enough to prove or disprove the
-// off-by-one in complete isolation, using real Windows manual-reset Events exactly like the
-// dispatcher's production callers (VnextBAttachment.cpp) do.
+// off-by-one in complete isolation, using the real doorbells (Windows Events, Linux eventfds) exactly
+// like the dispatcher's production callers (VnextBAttachment.cpp) do.
 #include "mcu/qemu/VnextBWaitDispatcher.hpp"
 #include <atomic>
 #include <chrono>
@@ -18,10 +18,6 @@
 #include <mutex>
 #include <thread>
 #include <condition_variable>
-
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 using namespace lasecsimul::mcu::qemu;
 
@@ -39,9 +35,12 @@ int failures = 0;
         } \
     } while (false)
 
-#ifdef _WIN32
+HostEvent makeManualResetEvent() { return createHostEvent(); }
 
-HANDLE makeManualResetEvent() { return CreateEventW(nullptr, TRUE, FALSE, nullptr); }
+bool stillRung(HostEvent event) {
+    return waitHostEvents(std::span(&event, 1), std::chrono::milliseconds(0)).status !=
+           HostWaitResult::Status::Timeout;
+}
 
 // RED-1: a single attachment. Before the fix, SetEvent() once produces an unbounded stream of
 // callbacks (the dispatcher's own worker thread spins on WaitForMultipleObjects because the real
@@ -50,13 +49,13 @@ HANDLE makeManualResetEvent() { return CreateEventW(nullptr, TRUE, FALSE, nullpt
 void testSingleAttachmentDoesNotStormAfterOneSignal() {
     std::fprintf(stderr, "-- RED-1: um attachment, um SetEvent --\n");
     VnextBWaitDispatcher dispatcher;
-    HANDLE attachmentEvent = makeManualResetEvent();
+    HostEvent attachmentEvent = makeManualResetEvent();
     std::atomic<int> callbackCount{0};
     const uint64_t token = dispatcher.registerArtifactEvent(
         attachmentEvent, [&] { callbackCount.fetch_add(1, std::memory_order_relaxed); });
     TEST_ASSERT(token != 0, "registro do attachment single deve suceder");
 
-    SetEvent(attachmentEvent);
+    signalHostEvent(attachmentEvent);
 
     // Bounded observation: give the worker ample real time to misbehave (if it's going to), but
     // never wait for more than a handful of callbacks -- a still-broken build would keep
@@ -68,12 +67,11 @@ void testSingleAttachmentDoesNotStormAfterOneSignal() {
 
     const int observed = callbackCount.load();
     TEST_ASSERT(observed == 1, "exatamente uma callback apos um SetEvent (nao ilimitada)");
-    const DWORD stillSignaled = WaitForSingleObject(attachmentEvent, 0);
-    TEST_ASSERT(stillSignaled == WAIT_TIMEOUT,
+    TEST_ASSERT(!stillRung(attachmentEvent),
                 "o evento verdadeiro deve estar NAO sinalizado apos o reset correto");
 
     dispatcher.unregister(token);
-    CloseHandle(attachmentEvent);
+    closeHostEvent(attachmentEvent);
     std::fprintf(stderr, "   observed callbacks=%d\n", observed);
 }
 
@@ -84,8 +82,8 @@ void testSingleAttachmentDoesNotStormAfterOneSignal() {
 void testTwoAttachmentsResetTheCorrectHandle() {
     std::fprintf(stderr, "-- RED-2: dois attachments, sinaliza somente B --\n");
     VnextBWaitDispatcher dispatcher;
-    HANDLE eventA = makeManualResetEvent();
-    HANDLE eventB = makeManualResetEvent();
+    HostEvent eventA = makeManualResetEvent();
+    HostEvent eventB = makeManualResetEvent();
     std::atomic<int> countA{0}, countB{0};
     const uint64_t tokenA = dispatcher.registerArtifactEvent(
         eventA, [&] { countA.fetch_add(1, std::memory_order_relaxed); });
@@ -93,7 +91,7 @@ void testTwoAttachmentsResetTheCorrectHandle() {
         eventB, [&] { countB.fetch_add(1, std::memory_order_relaxed); });
     TEST_ASSERT(tokenA != 0 && tokenB != 0, "registro de A e B deve suceder");
 
-    SetEvent(eventB);
+    signalHostEvent(eventB);
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
     while (std::chrono::steady_clock::now() < deadline && countB.load() < 10) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -101,15 +99,13 @@ void testTwoAttachmentsResetTheCorrectHandle() {
 
     TEST_ASSERT(countB.load() == 1, "B deve disparar exatamente uma vez");
     TEST_ASSERT(countA.load() == 0, "A nao deve disparar -- nunca foi sinalizado");
-    const DWORD bStillSignaled = WaitForSingleObject(eventB, 0);
-    TEST_ASSERT(bStillSignaled == WAIT_TIMEOUT, "B deve estar NAO sinalizado (reset correto)");
-    const DWORD aState = WaitForSingleObject(eventA, 0);
-    TEST_ASSERT(aState == WAIT_TIMEOUT, "A permanece nao sinalizado (nunca foi setado)");
+    TEST_ASSERT(!stillRung(eventB), "B deve estar NAO sinalizado (reset correto)");
+    TEST_ASSERT(!stillRung(eventA), "A permanece nao sinalizado (nunca foi setado)");
 
     dispatcher.unregister(tokenA);
     dispatcher.unregister(tokenB);
-    CloseHandle(eventA);
-    CloseHandle(eventB);
+    closeHostEvent(eventA);
+    closeHostEvent(eventB);
     std::fprintf(stderr, "   countA=%d countB=%d\n", countA.load(), countB.load());
 }
 
@@ -118,18 +114,18 @@ void testTwoAttachmentsResetTheCorrectHandle() {
 void testStableWithoutNewSignal() {
     std::fprintf(stderr, "-- Contrato: sem novo SetEvent, contador estavel --\n");
     VnextBWaitDispatcher dispatcher;
-    HANDLE ev = makeManualResetEvent();
+    HostEvent ev = makeManualResetEvent();
     std::atomic<int> count{0};
     const uint64_t token =
         dispatcher.registerArtifactEvent(ev, [&] { count.fetch_add(1, std::memory_order_relaxed); });
-    SetEvent(ev);
+    signalHostEvent(ev);
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     const int afterFirst = count.load();
     TEST_ASSERT(afterFirst == 1, "uma callback apos o unico SetEvent");
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
     TEST_ASSERT(count.load() == afterFirst, "contador nao cresce sem novo SetEvent");
     dispatcher.unregister(token);
-    CloseHandle(ev);
+    closeHostEvent(ev);
 }
 
 // Contract 6: nextStartSlot rotation stays fair across repeated signals on different slots --
@@ -139,7 +135,7 @@ void testStableWithoutNewSignal() {
 void testRotationFairnessAcrossSlots() {
     std::fprintf(stderr, "-- Contrato: rotacao nextStartSlot nao morre de fome --\n");
     VnextBWaitDispatcher dispatcher;
-    HANDLE events[3] = {makeManualResetEvent(), makeManualResetEvent(), makeManualResetEvent()};
+    HostEvent events[3] = {makeManualResetEvent(), makeManualResetEvent(), makeManualResetEvent()};
     std::atomic<int> counts[3] = {};
     uint64_t tokens[3];
     for (int i = 0; i < 3; ++i) {
@@ -148,7 +144,7 @@ void testRotationFairnessAcrossSlots() {
     }
     for (int round = 0; round < 5; ++round) {
         for (int i = 0; i < 3; ++i) {
-            SetEvent(events[i]);
+            signalHostEvent(events[i]);
             const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(300);
             while (std::chrono::steady_clock::now() < deadline &&
                    counts[i].load() <= round) {
@@ -159,7 +155,7 @@ void testRotationFairnessAcrossSlots() {
     for (int i = 0; i < 3; ++i) {
         TEST_ASSERT(counts[i].load() == 5, "cada slot recebeu exatamente suas 5 callbacks");
     }
-    for (int i = 0; i < 3; ++i) { dispatcher.unregister(tokens[i]); CloseHandle(events[i]); }
+    for (int i = 0; i < 3; ++i) { dispatcher.unregister(tokens[i]); closeHostEvent(events[i]); }
     std::fprintf(stderr, "   counts=%d,%d,%d\n", counts[0].load(), counts[1].load(), counts[2].load());
 }
 
@@ -170,7 +166,7 @@ void testRotationFairnessAcrossSlots() {
 void testSecondSignalDuringCallbackIsNotLost() {
     std::fprintf(stderr, "-- Lost-wake: segundo SetEvent durante a callback em execucao --\n");
     VnextBWaitDispatcher dispatcher;
-    HANDLE ev = makeManualResetEvent();
+    HostEvent ev = makeManualResetEvent();
     std::atomic<int> count{0};
     std::mutex barrierMutex;
     std::condition_variable barrierCv;
@@ -187,7 +183,7 @@ void testSecondSignalDuringCallbackIsNotLost() {
         }
     });
 
-    SetEvent(ev);
+    signalHostEvent(ev);
     {
         std::unique_lock lock(barrierMutex);
         const bool entered = barrierCv.wait_for(lock, std::chrono::seconds(2),
@@ -197,7 +193,7 @@ void testSecondSignalDuringCallbackIsNotLost() {
     // The dispatcher's contract (per VnextBWaitDispatcher.cpp's own comment) resets the handle
     // BEFORE invoking the callback -- so re-signaling now must be observed as a genuinely new
     // wake, not silently merged into the callback already running.
-    SetEvent(ev);
+    signalHostEvent(ev);
     {
         std::lock_guard lock(barrierMutex);
         releaseFirstCallback = true;
@@ -213,7 +209,7 @@ void testSecondSignalDuringCallbackIsNotLost() {
     TEST_ASSERT(count.load() == 2, "contador estabiliza em 2, sem callbacks extras");
 
     dispatcher.unregister(token);
-    CloseHandle(ev);
+    closeHostEvent(ev);
 }
 
 // Coalesced-signal test: two SetEvent() calls before the dispatcher ever resets the handle may
@@ -226,13 +222,13 @@ void testSecondSignalDuringCallbackIsNotLost() {
 void testTwoSignalsBeforeResetCoalesceButAreObservable() {
     std::fprintf(stderr, "-- Coalescencia: dois SetEvent antes do reset --\n");
     VnextBWaitDispatcher dispatcher;
-    HANDLE ev = makeManualResetEvent();
+    HostEvent ev = makeManualResetEvent();
     std::atomic<int> count{0};
     const uint64_t token =
         dispatcher.registerArtifactEvent(ev, [&] { count.fetch_add(1, std::memory_order_relaxed); });
 
-    SetEvent(ev);
-    SetEvent(ev); // manual-reset: this may or may not produce a distinct wake -- both are valid.
+    signalHostEvent(ev);
+    signalHostEvent(ev); // manual-reset: this may or may not produce a distinct wake -- both are valid.
 
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
     while (std::chrono::steady_clock::now() < deadline && count.load() < 1) {
@@ -243,11 +239,10 @@ void testTwoSignalsBeforeResetCoalesceButAreObservable() {
     const int stableCount = count.load();
     TEST_ASSERT(stableCount == 1 || stableCount == 2,
                 "coalescencia produz 1 ou 2 callbacks, nunca zero nem crescimento ilimitado");
-    const DWORD stillSignaled = WaitForSingleObject(ev, 0);
-    TEST_ASSERT(stillSignaled == WAIT_TIMEOUT, "handle fica nao sinalizado apos o(s) reset(s)");
+    TEST_ASSERT(!stillRung(ev), "handle fica nao sinalizado apos o(s) reset(s)");
 
     dispatcher.unregister(token);
-    CloseHandle(ev);
+    closeHostEvent(ev);
     std::fprintf(stderr, "   count=%d\n", stableCount);
 }
 
@@ -258,23 +253,20 @@ void testTwoSignalsBeforeResetCoalesceButAreObservable() {
 void testNoCallbackAfterUnregisterReturns() {
     std::fprintf(stderr, "-- unregister(): nenhuma callback depois de retornar --\n");
     VnextBWaitDispatcher dispatcher;
-    HANDLE ev = makeManualResetEvent();
+    HostEvent ev = makeManualResetEvent();
     std::atomic<int> count{0};
     const uint64_t token =
         dispatcher.registerArtifactEvent(ev, [&] { count.fetch_add(1, std::memory_order_relaxed); });
     dispatcher.unregister(token);
-    SetEvent(ev); // no longer registered -- must be a no-op from the dispatcher's perspective.
+    signalHostEvent(ev); // no longer registered -- must be a no-op from the dispatcher's perspective.
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
     TEST_ASSERT(count.load() == 0, "nenhuma callback apos unregister(), mesmo sinalizando depois");
-    CloseHandle(ev);
+    closeHostEvent(ev);
 }
-
-#endif // _WIN32
 
 } // namespace
 
 int main() {
-#ifdef _WIN32
     testSingleAttachmentDoesNotStormAfterOneSignal();
     testTwoAttachmentsResetTheCorrectHandle();
     testStableWithoutNewSignal();
@@ -282,9 +274,6 @@ int main() {
     testSecondSignalDuringCallbackIsNotLost();
     testTwoSignalsBeforeResetCoalesceButAreObservable();
     testNoCallbackAfterUnregisterReturns();
-#else
-    std::fprintf(stderr, "VnextBWaitDispatcher e Windows-only; nada a testar nesta plataforma.\n");
-#endif
     if (failures) {
         std::fprintf(stderr, "%d teste(s) FALHARAM.\n", failures);
         return 1;

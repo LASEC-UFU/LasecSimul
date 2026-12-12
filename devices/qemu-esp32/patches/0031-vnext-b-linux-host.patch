@@ -1,0 +1,324 @@
+diff --git a/softmmu/runstate.c b/softmmu/runstate.c
+index f1875cd..956b4ef 100644
+--- a/softmmu/runstate.c
++++ b/softmmu/runstate.c
+@@ -737,7 +737,10 @@ int qemu_main_loop(void)
+          * ~1 ms poll quantum. An ESP32 I2C transaction completes through such a timer, so
+          * each 31/1/0-byte FIFO slice paid ~0.6 ms (SSD1306 frame ~54 ms instead of ~31 ms).
+          * Use the same precise, BQL-free idle wait as the legacy transport; the Core's
+-         * response still wakes the loop through its wait object. */
++         * response still wakes the loop through its wait object.
++         * Elsewhere the stock loop is the precise one: ppoll() sleeps until the next timer with
++         * nanosecond timeouts, and main_loop_timeout(1000) would only spin. */
++#ifdef _WIN32
+         if (vnext_b_active()) {
+             main_loop_precise_idle_can_block = true;
+             while (!main_loop_should_exit(&status)) {
+@@ -745,6 +748,7 @@ int qemu_main_loop(void)
+             }
+             return status;
+         }
++#endif
+         while (!main_loop_should_exit(&status)) {
+             main_loop_wait(false);
+         }
+diff --git a/softmmu/vnext_b.c b/softmmu/vnext_b.c
+index 231ba04..9c6c2d2 100644
+--- a/softmmu/vnext_b.c
++++ b/softmmu/vnext_b.c
+@@ -24,9 +24,116 @@
+ 
+ G_NORETURN void cpu_loop_exit_restore(CPUState *cpu, uintptr_t pc);
+ 
++#if defined(_WIN32) || defined(__linux__)
++/* Host side of the transport: the mapping and the two doorbells the Core created. A doorbell is
++ * level-triggered: it stays rung until the side that waits on it clears it, and it is cleared before
++ * looking at the mapping, so a ring during the work is never lost.
++ * Windows: named objects (a file mapping and two manual-reset Events).
++ * Linux: descriptors this process inherited from the Core, passed as "fd:<n>" (a memfd and two
++ * eventfds) -- no names, nothing left behind if either side is killed. */
+ #ifdef _WIN32
+ #include <windows.h>
+ 
++static HANDLE vnext_core_event, vnext_artifact_event;
++
++static void vnext_ring_core(void) { SetEvent(vnext_artifact_event); }
++static void vnext_clear_own_doorbell(void) { ResetEvent(vnext_core_event); }
++
++static uint8_t *vnext_host_open_mapping(const char *name) {
++    HANDLE mapping = OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, name);
++    if (!mapping) {
++        fprintf(stderr, "[VNEXT_B_DIAG] reject=open_mapping name=%s error=%lu\n",
++                name, (unsigned long)GetLastError());
++        return NULL;
++    }
++    uint8_t *base = MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, 0);
++    if (!base) {
++        fprintf(stderr, "[VNEXT_B_DIAG] reject=map_view error=%lu\n", (unsigned long)GetLastError());
++    }
++    return base;
++}
++
++static bool vnext_host_open_doorbells(const char *core_name, const char *artifact_name) {
++    vnext_core_event = OpenEventA(EVENT_MODIFY_STATE | SYNCHRONIZE, FALSE, core_name);
++    vnext_artifact_event = OpenEventA(EVENT_MODIFY_STATE | SYNCHRONIZE, FALSE, artifact_name);
++    if (!vnext_core_event || !vnext_artifact_event) {
++        fprintf(stderr, "[VNEXT_B_DIAG] reject=open_event core=%s artifact=%s error=%lu\n",
++                vnext_core_event ? "ok" : "missing", vnext_artifact_event ? "ok" : "missing",
++                (unsigned long)GetLastError());
++        return false;
++    }
++    return true;
++}
++
++static bool vnext_host_watch_doorbell(void (*callback)(void *)) {
++    return qemu_add_wait_object(vnext_core_event, callback, NULL) == 0;
++}
++#else
++#include <sys/mman.h>
++#include <sys/stat.h>
++
++static int vnext_core_event = -1, vnext_artifact_event = -1;
++
++static void vnext_ring_core(void) {
++    const uint64_t one = 1;
++    /* EAGAIN: the counter is saturated, so the doorbell is already rung. */
++    while (write(vnext_artifact_event, &one, sizeof(one)) < 0 && errno == EINTR) { }
++}
++
++static void vnext_clear_own_doorbell(void) {
++    uint64_t count;
++    while (read(vnext_core_event, &count, sizeof(count)) < 0 && errno == EINTR) { }
++}
++
++static int vnext_host_fd(const char *text) {
++    char *end = NULL;
++    if (!text || strncmp(text, "fd:", 3) != 0 || !text[3]) return -1;
++    const unsigned long fd = strtoul(text + 3, &end, 10);
++    return *end || fd > INT_MAX || fcntl((int)fd, F_GETFD) < 0 ? -1 : (int)fd;
++}
++
++static uint8_t *vnext_host_open_mapping(const char *name) {
++    struct stat info;
++    const int fd = vnext_host_fd(name);
++    if (fd < 0 || fstat(fd, &info) != 0 || info.st_size <= 0) {
++        fprintf(stderr, "[VNEXT_B_DIAG] reject=open_mapping name=%s error=%d\n", name, errno);
++        return NULL;
++    }
++    void *base = mmap(NULL, (size_t)info.st_size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
++    if (base == MAP_FAILED) {
++        fprintf(stderr, "[VNEXT_B_DIAG] reject=map_view error=%d\n", errno);
++        return NULL;
++    }
++    return base;
++}
++
++/* The Core holds the other end of this pipe. When it goes away -- also if it is killed -- the pipe
++ * closes and this process must not stay behind (a Job Object does this on Windows). */
++static void vnext_core_gone(void *opaque) {
++    (void)opaque;
++    fprintf(stderr, "[LasecSimul] Core closed; QEMU exits\n");
++    _exit(0);
++}
++
++static bool vnext_host_open_doorbells(const char *core_name, const char *artifact_name) {
++    vnext_core_event = vnext_host_fd(core_name);
++    vnext_artifact_event = vnext_host_fd(artifact_name);
++    if (vnext_core_event < 0 || vnext_artifact_event < 0) {
++        fprintf(stderr, "[VNEXT_B_DIAG] reject=open_event core=%s artifact=%s\n",
++                vnext_core_event >= 0 ? "ok" : "missing", vnext_artifact_event >= 0 ? "ok" : "missing");
++        return false;
++    }
++    return true;
++}
++
++static bool vnext_host_watch_doorbell(void (*callback)(void *)) {
++    const int lifeline = vnext_host_fd(getenv("LASECSIMUL_CORE_LIFELINE"));
++    if (lifeline >= 0) qemu_set_fd_handler(lifeline, vnext_core_gone, NULL, NULL);
++    qemu_set_fd_handler(vnext_core_event, callback, NULL, NULL);
++    return true;
++}
++#endif
++
+ #define VNEXT_MAGIC UINT64_C(0x4C415443564E4251)
+ #define VNEXT_EVENT_BYTES 64u
+ #define VNEXT_LANES 16u
+@@ -61,7 +168,6 @@ typedef struct VnextControl {
+ 
+ static uint8_t *vnext_base;
+ static VnextControl *vnext_control;
+-static HANDLE vnext_mapping, vnext_core_event, vnext_artifact_event;
+ static MemoryRegion vnext_mmio;
+ 
+ /* E147-D (EVIDENCE.md, 2026-09-10): bounded, opt-in (LASECSIMUL_SETTLE_PROVENANCE=1, same env
+@@ -367,7 +473,7 @@ bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
+         /* E118: genuine corruption, distinct from ordinary full (occupancy == depth) below. */
+         qatomic_store_release(&vnext_control->artifactFatal, 3);
+         qatomic_store_release(&vnext_control->artifactState, 6);
+-        SetEvent(vnext_artifact_event);
++        vnext_ring_core();
+         return false;
+     }
+     if (classification == VNEXT_RING_WOULD_BLOCK) {
+@@ -417,7 +523,7 @@ bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
+     // immediately on another thread, so a later cpu_stop_current() could lose
+     // the corresponding resume.
+     qatomic_store_release(&meta[0], write + 1);
+-    SetEvent(vnext_artifact_event);
++    vnext_ring_core();
+     if (vnext_lockstep) {
+         /* The Core answers a transparent bus at this very instant: hold until it did, so the reply
+          * is consumed before the guest clock moves. An electrical transfer replies later, at the
+@@ -445,7 +551,7 @@ static void vnext_publish_request(uint32_t lane, uint64_t address) {
+         /* E118: genuine corruption, distinct from ordinary full (occupancy == depth) below. */
+         qatomic_store_release(&vnext_control->artifactFatal, 2);
+         qatomic_store_release(&vnext_control->artifactState, 6);
+-        SetEvent(vnext_artifact_event);
++        vnext_ring_core();
+         return;
+     }
+     if (classification == VNEXT_RING_WOULD_BLOCK) {
+@@ -477,7 +583,7 @@ static void vnext_publish_request(uint32_t lane, uint64_t address) {
+             progress_requests[lane]++;
+         }
+     }
+-    SetEvent(vnext_artifact_event);
++    vnext_ring_core();
+ }
+ 
+ bool vnext_b_active(void) { return vnext_transport_ready; }
+@@ -617,7 +723,7 @@ VnextPublishResult vnext_b_gpio_write(uint64_t address, uint64_t value) {
+     memcpy(event->payload + sizeof(address), &value, sizeof(value));
+     event->sequence = write;
+     qatomic_store_release(&meta[0], write + 1);
+-    SetEvent(vnext_artifact_event);
++    vnext_ring_core();
+     if (vnext_lockstep) {
+         qatomic_set(&vnext_lockstep_dirty, true);
+         if (qatomic_read(&vnext_lockstep_holding)) {
+@@ -671,7 +777,7 @@ uint64_t vnext_b_gpio_read(uint64_t address) {
+         if (now > last && now - last >= VNEXT_INPUT_WATERMARK_MIN_NS) {
+             qatomic_set(&last_published_ns, now);
+             qatomic_store_release(&vnext_control->artifactVirtualTimeNs, now);
+-            SetEvent(vnext_artifact_event);
++            vnext_ring_core();
+         }
+     }
+     VnextSnapshot *s = (VnextSnapshot *)(vnext_base + vnext_control->snapshotOffset);
+@@ -844,7 +950,7 @@ static void vnext_publish_snapshot(uint64_t value) {
+         qatomic_store_release((uint64_t *)(s->data + i * sizeof(uint64_t)), word);
+     }
+     qatomic_store_release(&s->publishSeq, (seq | 1) + 1);
+-    SetEvent(vnext_artifact_event);
++    vnext_ring_core();
+ }
+ 
+ static void vnext_consume_c2a(void) {
+@@ -941,7 +1047,7 @@ static void vnext_heartbeat_cb(void *opaque)
+     }
+     const uint64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+     qatomic_store_release(&vnext_control->artifactVirtualTimeNs, now);
+-    SetEvent(vnext_artifact_event);
++    vnext_ring_core();
+     timer_mod(vnext_heartbeat_timer, now + VNEXT_HEARTBEAT_INTERVAL_NS);
+ }
+ 
+@@ -979,7 +1085,7 @@ static void vnext_lockstep_request(uint64_t now) {
+     if (vnext_lockstep_target_ns > qatomic_read(&c->artifactVirtualTimeNs))
+         qatomic_store_release(&c->artifactVirtualTimeNs, vnext_lockstep_target_ns);
+     qatomic_store_release(&c->artifactSyncSeq, qatomic_read(&c->artifactSyncSeq) + 1);
+-    SetEvent(vnext_artifact_event);
++    vnext_ring_core();
+ }
+ 
+ static void vnext_rt_open_window(int64_t host_now, uint64_t schedule, uint64_t core) {
+@@ -1211,7 +1317,7 @@ static void vnext_resume(void *opaque) {
+             vnext_provenance_print_summary();
+         }
+     }
+-    ResetEvent(vnext_core_event);
++    vnext_clear_own_doorbell();
+     /* E118 (EVIDENCE.md, 2026-09-05): was `artifactState >= 2`, which is also true for the FAILED
+      * states (5, 6) -- meaning a fatal artifact was still treated as "running enough" to keep
+      * publishing self-test GPIO writes and (had it not already happened) start the VM. FAILED is
+@@ -1260,7 +1366,7 @@ static void vnext_resume(void *opaque) {
+             }
+         }
+         if (first_core_running) {
+-            SetEvent(vnext_artifact_event);
++            vnext_ring_core();
+         }
+     }
+     vnext_check_responses();
+@@ -1344,7 +1450,7 @@ static void vnext_write(void *opaque, hwaddr addr, uint64_t value, unsigned size
+         fprintf(stderr, "Qemu: VNEXT_B normal FULL invariant violated lane=%u write=%" PRIu64 " read=%" PRIu64 "\n", lane, write, read);
+         qatomic_store_release(&vnext_control->artifactFatal, 1);
+         qatomic_store_release(&vnext_control->artifactState, 5);
+-        SetEvent(vnext_artifact_event);
++        vnext_ring_core();
+         if (cpu) cpu_stop_current();
+         return;
+     }
+@@ -1358,7 +1464,7 @@ static void vnext_write(void *opaque, hwaddr addr, uint64_t value, unsigned size
+     memset(event, 0, sizeof(*event)); event->timestamp = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+     event->kind = 1; event->endpoint = 0; event->bytes = sizeof(value); memcpy(event->payload, &value, sizeof(value));
+     event->sequence = write; qatomic_store_release(&meta[0], write + 1);
+-    SetEvent(vnext_artifact_event);
++    vnext_ring_core();
+     if (vnext_lane_credit(lane) == 0) {
+         /* Diagnostics must not be charged to the guest watchdog budget.
+          * esp32_timg_transport_pause(lane, true) opens the compensated window
+@@ -1400,7 +1506,6 @@ int vnext_b_main(int argc, char **argv) {
+     vnext_start_paused = false;
+     vnext_heartbeat_timer = NULL;
+     if (argc <= 2) { fprintf(stderr, "[VNEXT_B_DIAG] reject=argc\n"); fflush(stderr); return 1; }
+-    const wchar_t *unused = NULL; (void)unused;
+     const char *mapping_name = argv[1];
+     const char *core_name = getenv("LASECSIMUL_VNEXT_B_CORE_EVENT");
+     const char *artifact_name = getenv("LASECSIMUL_VNEXT_B_ARTIFACT_EVENT");
+@@ -1410,16 +1515,8 @@ int vnext_b_main(int argc, char **argv) {
+         fflush(stderr);
+         return 1;
+     }
+-    vnext_mapping = OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, mapping_name);
+-    if (!vnext_mapping) {
+-        fprintf(stderr, "[VNEXT_B_DIAG] reject=open_mapping name=%s error=%lu\n",
+-                mapping_name, (unsigned long)GetLastError());
+-        fflush(stderr);
+-        return 1;
+-    }
+-    vnext_base = MapViewOfFile(vnext_mapping, FILE_MAP_ALL_ACCESS, 0, 0, 0);
++    vnext_base = vnext_host_open_mapping(mapping_name);
+     if (!vnext_base) {
+-        fprintf(stderr, "[VNEXT_B_DIAG] reject=map_view error=%lu\n", (unsigned long)GetLastError());
+         fflush(stderr);
+         return 1;
+     }
+@@ -1433,12 +1530,7 @@ int vnext_b_main(int argc, char **argv) {
+         fflush(stderr);
+         return 1;
+     }
+-    vnext_core_event = OpenEventA(EVENT_MODIFY_STATE | SYNCHRONIZE, FALSE, core_name);
+-    vnext_artifact_event = OpenEventA(EVENT_MODIFY_STATE | SYNCHRONIZE, FALSE, artifact_name);
+-    if (!vnext_core_event || !vnext_artifact_event) {
+-        fprintf(stderr, "[VNEXT_B_DIAG] reject=open_event core=%s artifact=%s error=%lu\n",
+-                vnext_core_event ? "ok" : "missing", vnext_artifact_event ? "ok" : "missing",
+-                (unsigned long)GetLastError());
++    if (!vnext_host_open_doorbells(core_name, artifact_name)) {
+         fflush(stderr);
+         return 1;
+     }
+@@ -1478,11 +1570,11 @@ int vnext_b_main(int argc, char **argv) {
+     vnext_self_test_snapshot = getenv("LASECSIMUL_VNEXT_B_SELF_TEST_SNAPSHOT") != NULL;
+     vnext_self_test_gpio = getenv("LASECSIMUL_VNEXT_B_SELF_TEST_GPIO") != NULL;
+     vnext_self_test_requests = getenv("LASECSIMUL_VNEXT_B_SELF_TEST_REQUESTS") != NULL;
+-    if (qemu_add_wait_object(vnext_core_event, vnext_resume, NULL) != 0) return 1;
++    if (!vnext_host_watch_doorbell(vnext_resume)) return 1;
+     vnext_transport_ready = true;
+     vnext_start_guest_on_core_ready = !vnext_start_paused;
+     qatomic_store_release(&vnext_control->artifactState, 2);
+-    SetEvent(vnext_artifact_event);
++    vnext_ring_core();
+     int status = qemu_main_loop();
+     return status;
+ }

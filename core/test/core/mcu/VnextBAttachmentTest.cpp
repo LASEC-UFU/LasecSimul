@@ -12,6 +12,16 @@
 using namespace lasecsimul;
 using namespace lasecsimul::mcu::qemu;
 
+// Valor vazio apaga a variavel (no Windows, _putenv_s ja' faz isso).
+static void setEnvironment(const char* name, const char* value) {
+#ifdef _WIN32
+    _putenv_s(name, value);
+#else
+    if (*value) setenv(name, value, 1);
+    else unsetenv(name);
+#endif
+}
+
 static std::filesystem::path findEsp32RomDirectory(const std::filesystem::path& qemuBinary) {
     const char* configured = std::getenv("LASECSIMUL_ESP32_ROM_DIR");
     if (configured && *configured) {
@@ -622,9 +632,7 @@ int main() {
         addEsp32RomPath(burstSpec, configured);
         burstSpec.environment.emplace_back(kLaneDepthEnv, "2");
         burstSpec.environment.emplace_back(kSelfTestWritesEnv, "8");
-#ifdef _WIN32
-        _putenv_s(kLaneDepthEnv, "2");
-#endif
+        setEnvironment(kLaneDepthEnv, "2");
         burstAttachment.prepare(std::move(burstSpec), 0xddddeeeeffff0000ULL, "session-1", "mcu-0");
         std::atomic<bool> stopDraining{false};
         std::atomic<unsigned> drainedCount{0};
@@ -646,9 +654,7 @@ int main() {
         drainer.join();
         const uint32_t burstFatal = std::atomic_ref<const uint32_t>(burstAttachment.view().control->artifact_fatal_code)
                                          .load(std::memory_order_acquire);
-#ifdef _WIN32
-        _putenv_s(kLaneDepthEnv, "");
-#endif
+        setEnvironment(kLaneDepthEnv, "");
         burstAttachment.stop();
         if (burstFatal != 0 || drainedCount.load() < 8) {
             std::cerr << "FAIL: E117 P3.10 lane depth 2 with an actively-draining consumer still "
@@ -683,9 +689,7 @@ int main() {
         addEsp32RomPath(wouldBlockSpec, configured);
         wouldBlockSpec.environment.emplace_back(kLaneDepthEnv, "2");
         wouldBlockSpec.environment.emplace_back("LASECSIMUL_VNEXT_B_SELF_TEST_GPIO", "1");
-#ifdef _WIN32
-        _putenv_s(kLaneDepthEnv, "2");
-#endif
+        setEnvironment(kLaneDepthEnv, "2");
         wouldBlockAttachment.start(std::move(wouldBlockSpec), 0xe118e118e118e118ULL, "session-1", "mcu-0");
         // No consumer at all, by design: give the self-test-GPIO burst (4 writes into a depth-2
         // ring, entirely from a non-vCPU context) every chance to hit the old hard-fatal branch,
@@ -708,9 +712,7 @@ int main() {
         // stuck in softmmu/vnext_b.c's vnext_lane_producer_backlog[] -- the real WOULD_BLOCK path).
         unsigned drained = 0;
         while (wouldBlockAttachment.consumeLane(0)) ++drained;
-#ifdef _WIN32
-        _putenv_s(kLaneDepthEnv, "");
-#endif
+        setEnvironment(kLaneDepthEnv, "");
         wouldBlockAttachment.stop();
         if (fatalObserved || fatalCode != 0) {
             std::cerr << "FAIL: E118 P2 non-vCPU producer marked an ordinary full ring fatal "
@@ -801,9 +803,7 @@ int main() {
             // and is not re-derived here. If it ever needs a live regression guard again, that
             // belongs in a diagnostic-only build variant (see EVIDENCE.md E141), not this
             // production-clean gate.
-#ifdef _WIN32
-            _putenv_s(kLaneDepthEnv, "4");
-#endif
+            setEnvironment(kLaneDepthEnv, "4");
             // Consumer started right after prepare() (before activate()), draining continuously
             // from the very first guest instruction -- same winning pattern as
             // E117_PHASE3_LANE_DEPTH2_NO_LOSS_WITH_CONSUMER above. Deliberately NOT withholding the
@@ -859,9 +859,7 @@ int main() {
             const bool stillRunning = backlogAttachment.running();
             const std::string backlogLogs = backlogAttachment.logs();
             const uint64_t totalDrained = drainedEvents.load(std::memory_order_relaxed);
-#ifdef _WIN32
-            _putenv_s(kLaneDepthEnv, "");
-#endif
+            setEnvironment(kLaneDepthEnv, "");
             backlogAttachment.stop();
 
             if (fatalObserved) {

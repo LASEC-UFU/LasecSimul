@@ -222,6 +222,9 @@ struct QemuLaunchSpec {
     std::string diagnostics;
     /** Per-process environment additions. Legacy launches leave this empty. */
     std::vector<std::pair<std::string, std::string>> environment;
+    /** Linux: descritores que o processo filho herda; todos os outros do Core fecham no exec. No
+     * Windows os objetos do transporte têm nome e isto fica vazio. */
+    std::vector<int> inheritedDescriptors;
 };
 
 struct McuDebugOptions {

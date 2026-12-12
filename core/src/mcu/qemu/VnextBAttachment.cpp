@@ -14,6 +14,11 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#else
+#include <cerrno>
+#include <sys/mman.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 #endif
 
 namespace lasecsimul::mcu::qemu {
@@ -175,12 +180,53 @@ uint64_t vnextBTestStaleWaitCallbackCount() {
 
 class VnextBAttachment::Impl {
 public:
-#ifdef _WIN32
-    HANDLE mapping = nullptr, coreEvent = nullptr, artifactEvent = nullptr;
     void* view = nullptr; uint64_t size = 0;
-#endif
+    HostEvent coreEvent = kNoHostEvent, artifactEvent = kNoHostEvent;
     QemuProcessManager process;
     uint64_t waitToken = 0;
+
+    ~Impl() { closeMapping(); }
+
+#ifdef _WIN32
+    HANDLE mapping = nullptr;
+
+    void openMapping(uint64_t bytes, const std::string& name) {
+        size = bytes;
+        mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, DWORD(size >> 32), DWORD(size),
+                                     std::wstring(name.begin(), name.end()).c_str());
+        if (!mapping) throw std::runtime_error("vNext-B mapping creation failed");
+        view = MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, size);
+        if (!view) throw std::runtime_error("vNext-B mapping view failed");
+    }
+
+    void closeMapping() {
+        if (view) UnmapViewOfFile(view);
+        if (mapping) CloseHandle(mapping);
+        view = nullptr;
+        mapping = nullptr;
+    }
+#else
+    int mapping = -1;
+
+    /** memfd: memória compartilhada sem nome, que some com o último processo que a usa. */
+    void openMapping(uint64_t bytes, const std::string& name) {
+        size = bytes;
+        mapping = static_cast<int>(::syscall(SYS_memfd_create, name.c_str(), 1u /* MFD_CLOEXEC */));
+        if (mapping < 0 || ::ftruncate(mapping, static_cast<off_t>(size)) != 0) {
+            throw std::runtime_error("vNext-B mapping creation failed (errno " + std::to_string(errno) + ")");
+        }
+        void* mapped = ::mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, mapping, 0);
+        if (mapped == MAP_FAILED) throw std::runtime_error("vNext-B mapping view failed (errno " + std::to_string(errno) + ")");
+        view = mapped;
+    }
+
+    void closeMapping() {
+        if (view) ::munmap(view, size);
+        if (mapping >= 0) ::close(mapping);
+        view = nullptr;
+        mapping = -1;
+    }
+#endif
 };
 
 VnextBAttachment::VnextBAttachment() : m_impl(std::make_unique<Impl>()) {}
@@ -209,25 +255,26 @@ void VnextBAttachment::prepare(QemuLaunchSpec spec, uint64_t executionId,
     m_mappingName = prefix + "-mapping";
     m_coreEventName = prefix + "-artifact-to-core";
     m_artifactEventName = prefix + "-core-to-artifact";
-#ifdef _WIN32
     try {
     std::vector<uint64_t> layoutScratch;
     const uint32_t laneDepth = configuredLaneDepth();
-    m_impl->size = makeLayout(2, 1, 2, 1, laneDepth, kC2aDepth, layoutScratch);
-    m_impl->mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
-                                          DWORD(m_impl->size >> 32), DWORD(m_impl->size),
-                                          std::wstring(m_mappingName.begin(), m_mappingName.end()).c_str());
-    if (!m_impl->mapping) throw std::runtime_error("vNext-B mapping creation failed");
-    m_impl->view = MapViewOfFile(m_impl->mapping, FILE_MAP_ALL_ACCESS, 0, 0, m_impl->size);
-    if (!m_impl->view) throw std::runtime_error("vNext-B mapping view failed");
+    m_impl->openMapping(makeLayout(2, 1, 2, 1, laneDepth, kC2aDepth, layoutScratch), m_mappingName);
     buildContainer(static_cast<uint8_t*>(m_impl->view), m_impl->size, executionId, laneDepth);
-    const std::wstring coreName(m_coreEventName.begin(), m_coreEventName.end());
-    const std::wstring artifactName(m_artifactEventName.begin(), m_artifactEventName.end());
-    m_impl->coreEvent = CreateEventW(nullptr, TRUE, FALSE, coreName.c_str());
-    // Artifact->Core is a level-triggered doorbell. The shared dispatcher resets it before the
-    // callback, so a publication concurrent with callback execution re-signals it safely.
-    m_impl->artifactEvent = CreateEventW(nullptr, TRUE, FALSE, artifactName.c_str());
-    if (!m_impl->coreEvent || !m_impl->artifactEvent) throw std::runtime_error("vNext-B Event creation failed");
+    // Both are level-triggered doorbells. The shared dispatcher clears the Artifact->Core one before
+    // the callback, so a publication concurrent with callback execution re-signals it safely.
+    m_impl->coreEvent = createHostEvent(m_coreEventName);
+    m_impl->artifactEvent = createHostEvent(m_artifactEventName);
+    if (m_impl->coreEvent == kNoHostEvent || m_impl->artifactEvent == kNoHostEvent) {
+        throw std::runtime_error("vNext-B Event creation failed");
+    }
+#ifndef _WIN32
+    // No names to open here: QEMU inherits the three descriptors and is told their numbers.
+    spec.inheritedDescriptors.insert(spec.inheritedDescriptors.end(),
+                                     {m_impl->mapping, m_impl->coreEvent, m_impl->artifactEvent});
+    m_mappingName = "fd:" + std::to_string(m_impl->mapping);
+    m_coreEventName = "fd:" + std::to_string(m_impl->coreEvent);
+    m_artifactEventName = "fd:" + std::to_string(m_impl->artifactEvent);
+#endif
     if (!vnext::validateMappingView(m_impl->view, m_impl->size, m_view)) throw std::runtime_error("vNext-B mapping validation failed");
     // McuController's common launch builder prepends the legacy arena key. Remove that
     // positional argument before selecting VNEXT_B so the QEMU entry point receives only the
@@ -261,13 +308,13 @@ void VnextBAttachment::prepare(QemuLaunchSpec spec, uint64_t executionId,
         throw std::runtime_error("vNext-B QEMU READY handshake timeout: " + logs);
     }
     std::atomic_ref<uint32_t>(c->core_state).store(LASEC_AT_READY, std::memory_order_release);
-    // QEMU's artifact_ready_published also SetEvent()s this same doorbell (vnext_b.c:
+    // QEMU's artifact_ready_published also rings this same doorbell (vnext_b.c:
     // vnext_b_main()'s READY announcement) -- reset it here, while the guest is still guaranteed
     // PRELAUNCH-paused and no producer can be mid-publish, so the dispatcher's first real wake
     // corresponds to actual guest-produced data rather than the leftover READY signal. Must not
     // be done once the guest may already be running (see activate()) -- that could discard a
     // genuine concurrent publication.
-    ResetEvent(m_impl->artifactEvent);
+    clearHostEvent(m_impl->artifactEvent);
     m_impl->waitToken = g_waitDispatcher.registerArtifactEvent(
         m_impl->artifactEvent, [this, attachmentGeneration, notificationWake = std::move(notificationWake),
                                  attachedStateForDiagnostics] {
@@ -302,15 +349,9 @@ void VnextBAttachment::prepare(QemuLaunchSpec spec, uint64_t executionId,
         m_state = VnextBLifecycleState::Failed;
         throw;
     }
-#else
-    (void)spec;
-    m_state = VnextBLifecycleState::Failed;
-    throw std::runtime_error("vNext-B attachment requires Windows named objects");
-#endif
 }
 
 void VnextBAttachment::activate() {
-#ifdef _WIN32
     if (m_state == VnextBLifecycleState::Running) {
         // Idempotent-by-contract, but logged rather than silently repeated: a second activate()
         // must never rewrite core_state or re-signal coreEvent (vnext_resume()'s own
@@ -318,7 +359,7 @@ void VnextBAttachment::activate() {
         // class does not rely on that -- see EVIDENCE.md E117 Phase 3 test #9).
         return;
     }
-    if (m_state != VnextBLifecycleState::Ready || !m_impl->waitToken || !m_impl->coreEvent) {
+    if (m_state != VnextBLifecycleState::Ready || !m_impl->waitToken || m_impl->coreEvent == kNoHostEvent) {
         throw std::logic_error("vNext-B activate() requires a successful prepare() first");
     }
     if (const unsigned raceDelayMs = testOnlyStartupRaceDelayMs()) {
@@ -331,11 +372,8 @@ void VnextBAttachment::activate() {
     }
     auto* c = const_cast<lasec_at_control_page*>(m_view.control);
     std::atomic_ref<uint32_t>(c->core_state).store(LASEC_AT_RUNNING, std::memory_order_release);
-    SetEvent(m_impl->coreEvent);
+    signalHostEvent(m_impl->coreEvent);
     m_state = VnextBLifecycleState::Running;
-#else
-    throw std::runtime_error("vNext-B attachment requires Windows named objects");
-#endif
 }
 
 void VnextBAttachment::stop() {
@@ -347,13 +385,9 @@ void VnextBAttachment::stop() {
         m_impl->waitToken = 0;
     }
     m_impl->process.stop();
-#ifdef _WIN32
-    if (m_impl->view) UnmapViewOfFile(m_impl->view);
-    if (m_impl->mapping) CloseHandle(m_impl->mapping);
-    if (m_impl->coreEvent) CloseHandle(m_impl->coreEvent);
-    if (m_impl->artifactEvent) CloseHandle(m_impl->artifactEvent);
-    m_impl->view = nullptr; m_impl->mapping = nullptr; m_impl->coreEvent = nullptr; m_impl->artifactEvent = nullptr;
-#endif
+    m_impl->closeMapping();
+    closeHostEvent(m_impl->coreEvent);
+    closeHostEvent(m_impl->artifactEvent);
     m_view = {};
     m_state = VnextBLifecycleState::Stopped;
 }
@@ -374,7 +408,6 @@ uint64_t VnextBAttachment::processIdForTesting() const {
 std::string VnextBAttachment::logs() const { return m_impl ? m_impl->process.logs() : std::string{}; }
 
 std::optional<lasec_at_event> VnextBAttachment::consumeLane(uint32_t lane) {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || lane >= m_view.control->lane_count) return std::nullopt;
     const auto& d = m_view.lanes[lane];
     auto* meta = reinterpret_cast<lasec_at_ring_header*>(static_cast<uint8_t*>(m_impl->view) + d.metadata.offset);
@@ -387,13 +420,9 @@ std::optional<lasec_at_event> VnextBAttachment::consumeLane(uint32_t lane) {
     std::atomic_ref<uint64_t>(meta->read_seq).store(read + 1, std::memory_order_release);
     signalArtifactResume();
     return event;
-#else
-    (void)lane; return std::nullopt;
-#endif
 }
 
 std::optional<lasec_at_event> VnextBAttachment::peekLane(uint32_t lane) const {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || lane >= m_view.control->lane_count) return std::nullopt;
     const auto& d = m_view.lanes[lane];
     auto* meta = reinterpret_cast<const lasec_at_ring_header*>(static_cast<const uint8_t*>(m_impl->view) + d.metadata.offset);
@@ -403,52 +432,36 @@ std::optional<lasec_at_event> VnextBAttachment::peekLane(uint32_t lane) const {
     const auto* slot = reinterpret_cast<const lasec_at_event*>(static_cast<const uint8_t*>(m_impl->view) + d.events.offset) +
                        (read & (d.depth - 1));
     return *slot;
-#else
-    (void)lane; return std::nullopt;
-#endif
 }
 
 bool VnextBAttachment::laneHasPending(uint32_t lane) const {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || lane >= m_view.control->lane_count) return false;
     const auto& d = m_view.lanes[lane];
     auto* meta = reinterpret_cast<const lasec_at_ring_header*>(static_cast<const uint8_t*>(m_impl->view) + d.metadata.offset);
     const uint64_t read = std::atomic_ref<const uint64_t>(meta->read_seq).load(std::memory_order_relaxed);
     const uint64_t write = std::atomic_ref<const uint64_t>(meta->write_seq).load(std::memory_order_acquire);
     return read != write;
-#else
-    (void)lane; return false;
-#endif
 }
 
 std::pair<uint64_t, uint64_t> VnextBAttachment::laneRingSeqForTesting(uint32_t lane) const {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || !m_view.control || lane >= m_view.control->lane_count) return {0, 0};
     const auto& d = m_view.lanes[lane];
     const auto* meta = reinterpret_cast<const lasec_at_ring_header*>(static_cast<const uint8_t*>(m_impl->view) + d.metadata.offset);
     const uint64_t write = std::atomic_ref<const uint64_t>(meta->write_seq).load(std::memory_order_acquire);
     const uint64_t read = std::atomic_ref<const uint64_t>(meta->read_seq).load(std::memory_order_acquire);
     return {write, read};
-#else
-    (void)lane; return {0, 0};
-#endif
 }
 
 bool VnextBAttachment::hasPendingLaneEvents() const {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || !m_view.control) return false;
     for (uint32_t lane = 0; lane < m_view.control->lane_count; ++lane) {
         if (laneHasPending(lane)) return true;
     }
     return false;
-#else
-    return false;
-#endif
 }
 
 bool VnextBAttachment::publishLaneEventForTesting(uint32_t lane, uint64_t timestampNs, uint32_t kind,
                                                    std::span<const uint8_t> payload) {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || lane >= m_view.control->lane_count ||
         payload.size() > LASEC_AT_EVENT_PAYLOAD) return false;
     const auto& d = m_view.lanes[lane];
@@ -466,35 +479,23 @@ bool VnextBAttachment::publishLaneEventForTesting(uint32_t lane, uint64_t timest
     if (!payload.empty()) std::memcpy(slot->payload, payload.data(), payload.size());
     std::atomic_ref<uint64_t>(meta->write_seq).store(write + 1, std::memory_order_release);
     return true;
-#else
-    (void)lane; (void)timestampNs; (void)kind; (void)payload; return false;
-#endif
 }
 
 bool VnextBAttachment::publishHeartbeatWatermarkForTesting(uint64_t virtualTimeNs) {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || !m_view.control) return false;
     auto* control = const_cast<lasec_at_control_page*>(m_view.control);
     std::atomic_ref<uint64_t>(control->artifact_virtual_time_ns)
         .store(virtualTimeNs, std::memory_order_release);
     return true;
-#else
-    (void)virtualTimeNs; return false;
-#endif
 }
 
 uint64_t VnextBAttachment::heartbeatWatermarkForTesting() const {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || !m_view.control) return 0;
     return std::atomic_ref<const uint64_t>(m_view.control->artifact_virtual_time_ns)
         .load(std::memory_order_acquire);
-#else
-    return 0;
-#endif
 }
 
 bool VnextBAttachment::publishC2aEvent(uint32_t kind, const void* payload, uint32_t bytes) {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || !m_view.c2a || bytes > sizeof(lasec_at_event::payload)) return false;
     auto* meta = reinterpret_cast<lasec_at_ring_header*>(static_cast<uint8_t*>(m_impl->view) + m_view.c2a->metadata.offset);
     const uint64_t write = std::atomic_ref<uint64_t>(meta->write_seq).load(std::memory_order_relaxed);
@@ -513,9 +514,6 @@ bool VnextBAttachment::publishC2aEvent(uint32_t kind, const void* payload, uint3
     if (m_coalesceSignals.load(std::memory_order_relaxed)) m_signalPending.store(true, std::memory_order_release);
     else signalArtifactResume();
     return true;
-#else
-    (void)kind; (void)payload; (void)bytes; return false;
-#endif
 }
 
 void VnextBAttachment::flushSignal() {
@@ -534,25 +532,19 @@ bool VnextBAttachment::publishUartRxByte(uint32_t uart, uint8_t byte, uint8_t er
 }
 
 bool VnextBAttachment::c2aFull() const {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || !m_view.c2a) return true;
     const auto* meta = reinterpret_cast<const lasec_at_ring_header*>(static_cast<const uint8_t*>(m_impl->view) + m_view.c2a->metadata.offset);
     return std::atomic_ref<const uint64_t>(meta->write_seq).load(std::memory_order_relaxed) -
                std::atomic_ref<const uint64_t>(meta->read_seq).load(std::memory_order_acquire) >=
            m_view.c2a->depth;
-#else
-    return true;
-#endif
 }
 
 void VnextBAttachment::signalCoreRunningForTesting() {
-#ifdef _WIN32
-    if (!m_impl || !m_impl->coreEvent || !m_view.control) return;
+    if (!m_impl || m_impl->coreEvent == kNoHostEvent || !m_view.control) return;
     auto* control = const_cast<lasec_at_control_page*>(m_view.control);
     std::atomic_ref<uint32_t>(control->core_state).store(LASEC_AT_RUNNING,
                                                           std::memory_order_release);
-    SetEvent(m_impl->coreEvent);
-#endif
+    signalHostEvent(m_impl->coreEvent);
 }
 
 bool VnextBAttachment::publishRegisterResult(uint64_t address, uint64_t value) {
@@ -563,7 +555,6 @@ bool VnextBAttachment::publishRegisterResult(uint64_t address, uint64_t value) {
 }
 
 bool VnextBAttachment::respondToRequest(uint32_t lane, uint64_t responseValue) {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || lane >= m_view.control->lane_count) return false;
     auto request = consumeLane(lane);
     if (!request || request->kind != 3 ||
@@ -572,13 +563,9 @@ bool VnextBAttachment::respondToRequest(uint32_t lane, uint64_t responseValue) {
     std::memcpy(&requestSeq, request->payload, sizeof(requestSeq));
     if (requestSeq == 0) return false;
     return respondToRequest(lane, requestSeq, responseValue);
-#else
-    (void)lane; (void)responseValue; return false;
-#endif
 }
 
 bool VnextBAttachment::respondToRequest(uint32_t lane, uint64_t requestSeq, uint64_t responseValue) {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || lane >= m_view.control->lane_count || requestSeq == 0) return false;
     auto* slot = const_cast<lasec_at_response_slot*>(m_view.responses + lane);
     const uint64_t oldRequest = std::atomic_ref<uint64_t>(slot->request_seq).load(std::memory_order_acquire);
@@ -590,14 +577,10 @@ bool VnextBAttachment::respondToRequest(uint32_t lane, uint64_t requestSeq, uint
     std::atomic_ref<uint64_t>(const_cast<uint64_t&>(m_view.control->core_progress_ns)).fetch_add(1, std::memory_order_release);
     signalArtifactResume();
     return true;
-#else
-    (void)lane; (void)requestSeq; (void)responseValue; return false;
-#endif
 }
 
 bool VnextBAttachment::respondToI2c(uint32_t lane, uint64_t requestSeq, const I2cTransferResult& result,
                                     std::span<const uint8_t> rxData) {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || lane >= m_view.control->lane_count || requestSeq == 0) return false;
     auto* slot = const_cast<lasec_at_response_slot*>(m_view.responses + lane);
     if (std::atomic_ref<uint64_t>(slot->request_seq).load(std::memory_order_acquire) != requestSeq) return false;
@@ -618,24 +601,16 @@ bool VnextBAttachment::respondToI2c(uint32_t lane, uint64_t requestSeq, const I2
     // C2A item here would make causal completion depend on unrelated async capacity.
     signalArtifactResume();
     return true;
-#else
-    (void)lane; (void)requestSeq; (void)result; (void)rxData; return false;
-#endif
 }
 
 bool VnextBAttachment::c2aEmpty() const {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || !m_view.c2a) return false;
     const auto* meta = reinterpret_cast<const lasec_at_ring_header*>(static_cast<const uint8_t*>(m_impl->view) + m_view.c2a->metadata.offset);
     return std::atomic_ref<const uint64_t>(meta->read_seq).load(std::memory_order_acquire) ==
            std::atomic_ref<const uint64_t>(meta->write_seq).load(std::memory_order_acquire);
-#else
-    return false;
-#endif
 }
 
 bool VnextBAttachment::readSnapshot(uint8_t* out, size_t bytes) const {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || !m_view.snapshots || !out || bytes > LASEC_AT_SNAPSHOT_BYTES) return false;
     const auto& d = m_view.snapshots[0].storage;
     const auto* snapshot = reinterpret_cast<const lasec_at_snapshot*>(static_cast<const uint8_t*>(m_impl->view) + d.offset);
@@ -651,14 +626,10 @@ bool VnextBAttachment::readSnapshot(uint8_t* out, size_t bytes) const {
         const uint64_t after = std::atomic_ref<const uint64_t>(snapshot->publish_seq).load(std::memory_order_acquire);
         if (before == after) return true;
     }
-#else
-    (void)out; (void)bytes;
-#endif
     return false;
 }
 
 bool VnextBAttachment::publishSnapshot(const uint8_t* data, size_t bytes) {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || !m_view.snapshots || !data || bytes > LASEC_AT_SNAPSHOT_BYTES) return false;
     const auto& d = m_view.snapshots[0].storage;
     auto* snapshot = reinterpret_cast<lasec_at_snapshot*>(static_cast<uint8_t*>(m_impl->view) + d.offset);
@@ -675,10 +646,6 @@ bool VnextBAttachment::publishSnapshot(const uint8_t* data, size_t bytes) {
     }
     seq.store(odd + 1, std::memory_order_release);
     return true;
-#else
-    (void)data; (void)bytes;
-    return false;
-#endif
 }
 
 void VnextBAttachment::setLockstep(bool enabled, bool realtime) {
@@ -701,7 +668,6 @@ double VnextBAttachment::artifactCpuDilation() const {
 }
 
 std::optional<uint64_t> VnextBAttachment::lockstepSafeTimeNs() const {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || !m_view.control) return std::nullopt;
     // O instante primeiro (acquire): todo evento com timestamp <= ele já está visível nas filas.
     uint64_t safeNs = std::atomic_ref<const uint64_t>(m_view.control->artifact_virtual_time_ns)
@@ -717,9 +683,6 @@ std::optional<uint64_t> VnextBAttachment::lockstepSafeTimeNs() const {
         safeNs = (std::min)(safeNs, std::atomic_ref<const uint64_t>(slot->timestamp_ns).load(std::memory_order_relaxed));
     }
     return safeNs;
-#else
-    return std::nullopt;
-#endif
 }
 
 void VnextBAttachment::publishCoreTime(uint64_t syncSeq, uint64_t timeNs, uint64_t horizonNs,
@@ -737,18 +700,12 @@ void VnextBAttachment::publishCoreTime(uint64_t syncSeq, uint64_t timeNs, uint64
 }
 
 void VnextBAttachment::signalArtifactResume() {
-#ifdef _WIN32
-    if (m_impl && m_impl->coreEvent) SetEvent(m_impl->coreEvent);
-#endif
+    if (m_impl) signalHostEvent(m_impl->coreEvent);
 }
 
 uint64_t VnextBAttachment::artifactProgressForTesting() const noexcept {
-#ifdef _WIN32
     if (!m_impl || !m_impl->view || !m_view.control) return 0;
     return std::atomic_ref<const uint64_t>(m_view.control->artifact_progress_ns).load(std::memory_order_acquire);
-#else
-    return 0;
-#endif
 }
 
 } // namespace lasecsimul::mcu::qemu
