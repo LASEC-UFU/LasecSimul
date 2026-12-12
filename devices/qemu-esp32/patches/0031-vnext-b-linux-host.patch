@@ -322,3 +322,34 @@ index 231ba04..9c6c2d2 100644
      int status = qemu_main_loop();
      return status;
  }
+diff --git a/util/main-loop.c b/util/main-loop.c
+index 36723ce..b853f29 100644
+--- a/util/main-loop.c
++++ b/util/main-loop.c
+@@ -466,7 +466,6 @@ static void pollfds_poll(GArray *pollfds, int nfds, fd_set *rfds,
+     }
+ }
+ 
+-bool (*main_loop_idle_wake_hook)(void);
+ /* Tempo máximo, em ns, que a próxima volta de os_host_main_loop_wait() pode esperar SEM o BQL pelo
+  * próximo timer (ver main_loop_timeout()). Zero = uma única consulta, comportamento anterior. */
+ static int64_t precise_idle_wait_ns;
+@@ -475,7 +474,6 @@ static int64_t precise_idle_wait_ns;
+  * them plus a high-resolution timer instead of spinning; only the last PRECISE_IDLE_SPIN_NS are
+  * spun. The legacy transport also needs main_loop_idle_wake_hook (an arena IRQ has no handle), so
+  * it keeps the pure spin. */
+-bool main_loop_precise_idle_can_block;
+ #define PRECISE_IDLE_SPIN_NS 300000
+ #ifdef _WIN32
+ static HANDLE precise_idle_timer;
+@@ -615,6 +613,10 @@ static int os_host_main_loop_wait(int64_t timeout)
+ }
+ #endif
+ 
++/* Only the Windows wait above reads them; every host may set them. */
++bool (*main_loop_idle_wake_hook)(void);
++bool main_loop_precise_idle_can_block;
++
+ static NotifierList main_loop_poll_notifiers =
+     NOTIFIER_LIST_INITIALIZER(main_loop_poll_notifiers);
+ 
