@@ -343,3 +343,19 @@ Paired Core/adapter/device candidate validated with QEMU `8C8502DB` (same QEMU 0
 ## VNEXT_B causal trace patch status
 
 `patches/0030-vnext-b-i2c-causal-trace.patch` adds bounded T0/T1/T5 records at I2C request publication and response observation. It encodes `(lane << 56) | sequence`, matching the Core transaction key, and serializes detailed QEMU recorder writes across VNEXT_B lanes. The patch applies after the documented 0011–0029 chain when using the same whitespace handling needed for the Windows CRLF conversion. It is not in the installed QEMU binary; this is source-level progress only. Build and runtime trace validation remain required.
+
+## Linux (patch 0031)
+
+`patches/0031-vnext-b-linux-host.patch` gives the VNEXT_B transport a Linux host side, on top of the same fork
+commit as the Windows binary (`7f92a55`, patches 0011-0029). The protocol and the device models are untouched:
+
+- the mapping is a `memfd` and the two doorbells are `eventfd`s, inherited from the Core and named `fd:<n>` on the
+  command line / environment, so nothing is left in the system if either side is killed;
+- `LASECSIMUL_CORE_LIFELINE=fd:<n>` is a pipe held by the Core: QEMU exits when it closes (Windows uses a Job Object);
+- the Linux main loop is the stock one: `ppoll()` already sleeps with nanosecond timeouts, so the precise-wait code
+  stays Windows-only.
+
+`scripts/build-qemu-linux.sh` builds it (the binary is not versioned) and puts the executable in `bin/` and the
+libraries it needs in `bin/lib/`, found through `$ORIGIN`. `.github/workflows/esp32-linux.yml` builds QEMU, the test
+firmware and the Core, and runs the handshake test, 25 stop/start cycles and `scripts/test-esp32-firmware.mjs`, the
+same battery used on Windows.

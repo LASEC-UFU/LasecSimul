@@ -111,11 +111,9 @@ int main() {
         if (drained && std::holds_alternative<std::string>(*drained)) {
             uartHex += std::get<std::string>(*drained);
             uartText = decodeHex(uartHex);
-            if (uartText.find("DHCP: ip=") != std::string::npos &&
-                uartText.find("DNS: example.com ->") != std::string::npos &&
-                uartText.find("HTTP: ") != std::string::npos) {
-                break;
-            }
+            // A linha do HTTP e' a ultima que o firmware escreve, e chega aos pedacos.
+            const size_t httpLine = uartText.find("HTTP: ");
+            if (httpLine != std::string::npos && uartText.find('\n', httpLine) != std::string::npos) break;
             if (uartText.find("Guru Meditation Error") != std::string::npos ||
                 uartText.find("assert failed") != std::string::npos) {
                 break;

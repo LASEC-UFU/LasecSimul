@@ -2,6 +2,7 @@ name: ESP32 Linux
 
 # O ESP32 no Linux: compila o QEMU do fork, os firmwares de teste e o Core, e roda a mesma bateria que
 # certifica o Windows (scripts/test-esp32-firmware.mjs) pelo transporte de producao (VNEXT_B).
+# Compila no Ubuntu 22.04, o sistema mais antigo que atendemos, e testa o mesmo binario tambem no 24.04.
 
 on:
   push:
@@ -29,7 +30,7 @@ concurrency:
 jobs:
   qemu:
     name: QEMU
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +39,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/qemu-dist
-          key: qemu-esp32-linux-${{ hashFiles('scripts/build-qemu-linux.sh', 'devices/qemu-esp32/patches/0031-*') }}
+          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'devices/qemu-esp32/patches/0031-*') }}
       - name: Compilar
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -83,7 +84,7 @@ jobs:
 
   core:
     name: Core e testes
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -94,8 +95,8 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-esp32-${{ github.sha }}
-          restore-keys: ccache-esp32-
+          key: ccache-esp32-22.04-${{ github.sha }}
+          restore-keys: ccache-esp32-22.04-
       - name: Compilar
         run: |
           sudo apt-get update -q && sudo apt-get install -qy ccache ninja-build
@@ -115,7 +116,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-esp32-${{ github.sha }}
+          key: ccache-esp32-22.04-${{ github.sha }}
       - name: Testes sem QEMU
         run: >-
           ctest --test-dir core/build --output-on-failure --no-tests=error
@@ -157,9 +158,13 @@ jobs:
           node scripts/test-mdns-linux.js
 
   test:
-    name: ESP32 de verdade
+    name: ESP32 de verdade (${{ matrix.os }})
     needs: [qemu, firmware, core]
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

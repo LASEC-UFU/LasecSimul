@@ -287,7 +287,7 @@ ResolvedCxxCompiler resolveCxxCompiler(const fs::path& configured) {
 #endif
     fail("toolchain",
         "nenhum compilador C++ compativel encontrado (tentado g++, gcc e Visual C++ Build Tools). O STruCpp nao "
-        "empacota toolchain proprio -- instale MinGW-w64/Visual C++ Build Tools (Windows) ou configure "
+        "empacota toolchain proprio -- instale o g++ (Linux: sudo apt install g++; Windows: MinGW-w64 ou Visual C++ Build Tools) ou configure "
         "LASECSIMUL_PLC_CXX. Ver scripts/check-plc-toolchain.js.");
 }
 
