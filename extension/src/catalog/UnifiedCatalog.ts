@@ -9,6 +9,7 @@ import { mathCatalog } from "./mathCatalog";
 import { toolsCatalog } from "./toolsCatalog";
 import { sanitizeMcuSerialPorts } from "./catalogMetadata";
 import { sanitizePackage, simulidePaintHasRelativeImage } from "./packageSanitizers";
+import { extensionRoot } from "../extensionRoot";
 import { readImageAsset } from "./rasterizedImages";
 import { CatalogWorkspaceSection } from "../ui/webview/workspace";
 
@@ -161,7 +162,7 @@ export function entryToWebview(item: UnifiedCatalogItem, assetBasePath?: string)
   }
   if (!symbolSvg && item.typeId.startsWith("protocol.hart.device.smar_") && item.icon) {
     try {
-      const asset = path.join(__dirname, "..", "..", "media", "components", "light", `${item.icon}.svg`);
+      const asset = path.join(extensionRoot(), "media", "components", "light", `${item.icon}.svg`);
       symbolSvg = fs.readFileSync(asset, "utf8").replace("<svg ", '<svg width="100%" height="100%" preserveAspectRatio="xMidYMid meet" ');
     } catch {
       // Keep the generic fallback if a packaged asset is genuinely absent.

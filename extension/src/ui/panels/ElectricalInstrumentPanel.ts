@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import type { InstrumentHistoryPayload } from "../webview/messages";
 import { mergeScopeHistory } from "../webview/scopeMirror";
+import { extensionRoot } from "../../extensionRoot";
 import { showInAuxiliaryWindow } from "./standaloneWebview";
 
 type InstrumentRecord = {
@@ -63,7 +64,7 @@ export class ElectricalInstrumentPanel {
 function instrumentHtml(webview: vscode.Webview, title: string, kind: "scope" | "logic", settingsJson: string): string {
   const nonce = String(Date.now());
   const safeTitle = title.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-  const raw = fs.readFileSync(path.join(__dirname, "../../../media/electrical-instrument.html"), "utf8");
+  const raw = fs.readFileSync(path.join(extensionRoot(), "media", "electrical-instrument.html"), "utf8");
   return raw.replaceAll("{{CSP}}", webview.cspSource).replaceAll("{{NONCE}}", nonce)
     .replaceAll("{{TITLE}}", safeTitle).replaceAll("{{TITLE_JSON}}", JSON.stringify(title).replace(/</g, "\\u003c"))
     .replaceAll("{{KIND}}", kind).replaceAll("{{SETTINGS}}", JSON.stringify(settingsJson || "{}").replace(/</g, "\\u003c"));

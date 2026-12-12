@@ -536,9 +536,13 @@ function verifyCertifiedQemuRuntime(filePath, location) {
 function prebuildPhotoRasters(directories) {
   const modulePath = path.join(extensionDir, "out", "catalog", "rasterizedImages.js");
   ensureFile(modulePath, "módulo de rasterização das fotos (rode npm run compile)");
-  const { prebuildHeavySvgRasters } = require(modulePath);
+  const { prebuildHeavySvgRasters, prebuildPaletteIcons } = require(modulePath);
   const written = prebuildHeavySvgRasters(directories);
   console.log(`[package-release] fotos vetorizadas pré-rasterizadas: ${written.length}`);
+  // Miniaturas da paleta: também para os ícones de media/components.
+  const icons = prebuildPaletteIcons([...directories, path.join(stagingExtensionDir, "media", "components")]);
+  console.log(`[package-release] miniaturas da paleta: ${icons.length}`);
+  if (icons.length === 0) throw new Error("nenhuma miniatura da paleta foi gerada");
   for (const file of written) console.log(`  ${path.relative(bundledRoot, file)}`);
 }
 
@@ -753,7 +757,58 @@ function rewriteStagedPackageJson() {
   // component palette stayed empty. The staged node_modules holds only production packages
   // (`npm ci --omit=dev` in packageVsix); verifyVsixDependencies checks the final VSIX.
   pkg.files = ["out/**/*", "out-webview/**/*", "media/**/*", "bundled/**/*", "node_modules/**/*", "README.md", "LICENSE.txt", "LICENSE-RUNTIME-EXCEPTION.txt", "src/ui/webview/styles.css", "src/ui/palette/styles.css"];
+  pkg.main = `./out/${EXTENSION_BUNDLE_NAME}`;
   writeFile(stagedPackageJsonPath, `${JSON.stringify(pkg, null, 2)}\n`);
+}
+
+/** O código do host vira um arquivo só. Solto, a ativação abria 223 arquivos, e o antivírus examina
+ * cada um: num notebook de 2 núcleos eram ~2 s antes de a paleta sequer começar (docs/71). Os módulos
+ * de `out/` continuam no pacote: o worker do Ident e os testes do VSIX carregam alguns diretamente.
+ * Sem minificar, para o rastro de erro que o usuário manda continuar legível. */
+const EXTENSION_BUNDLE_NAME = "extension.bundle.js";
+
+function bundleExtensionHost() {
+  const esbuild = require(require.resolve("esbuild", { paths: [extensionDir] }));
+  const dependencies = Object.keys(JSON.parse(fs.readFileSync(path.join(stagingExtensionDir, "package.json"), "utf8")).dependencies || {});
+  esbuild.buildSync({
+    entryPoints: [path.join(stagingExtensionDir, "out", "extension.js")],
+    outfile: path.join(stagingExtensionDir, "out", EXTENSION_BUNDLE_NAME),
+    bundle: true,
+    platform: "node",
+    format: "cjs",
+    target: "node18",
+    // Dependências de execução seguem em node_modules (o resvg é um binário nativo).
+    external: ["vscode", ...dependencies],
+    logLevel: "warning",
+  });
+}
+
+/** Carrega o arquivo único como o VS Code faria, com um `vscode` de mentira: um módulo que ficou de
+ * fora derrubaria a ativação e deixaria a paleta vazia (foi o que houve nas v0.0.118-v0.0.122). */
+function verifyExtensionBundle() {
+  const bundlePath = path.join(stagingExtensionDir, "out", EXTENSION_BUNDLE_NAME);
+  const script = `
+    const Module = require("module");
+    const load = Module._load;
+    const stub = () => new Proxy(function () {}, {
+      get: (_target, key) => (key === Symbol.toPrimitive ? () => "" : key === "then" ? undefined : stub()),
+      apply: () => stub(),
+      construct: () => stub(),
+    });
+    Module._load = function (request, ...rest) { return request === "vscode" ? stub() : load.call(this, request, ...rest); };
+    const extension = require(${JSON.stringify(bundlePath)});
+    if (typeof extension.activate !== "function" || typeof extension.deactivate !== "function") throw new Error("activate/deactivate ausentes");
+    const own = Object.keys(require.cache).filter((file) => !file.includes("node_modules"));
+    if (own.length !== 1) throw new Error("o pacote ainda carrega arquivos soltos: " + own.join(", "));
+    process.exit(0);
+  `;
+  // Sem `run`: ele passa pelo shell no Windows, que estraga as aspas do script.
+  const result = spawnSync(process.execPath, ["-e", script], { cwd: stagingExtensionDir, stdio: "inherit" });
+  if (result.status !== 0) {
+    console.error(`[package-release] ${EXTENSION_BUNDLE_NAME} não carrega -- a extensão não ativaria`);
+    process.exit(1);
+  }
+  console.log(`[package-release] código do host em um arquivo: out/${EXTENSION_BUNDLE_NAME} (${Math.round(fs.statSync(bundlePath).size / 1024)} KB)`);
 }
 
 function packageVsix(vsixPath) {
@@ -761,6 +816,7 @@ function packageVsix(vsixPath) {
   // The staging tree is assembled from selected files and has no node_modules yet, so install
   // production dependencies from the copied lockfile before packaging.
   run("npm", ["ci", "--omit=dev"], stagingExtensionDir);
+  verifyExtensionBundle();
   run(
     process.platform === "win32" ? "npx.cmd" : "npx",
     ["--yes", "@vscode/vsce", "package", "--allow-missing-repository", "--target", target.vsceTarget, "--out", vsixPath],
@@ -998,6 +1054,7 @@ stageExtensionFiles();
 stageBundledCatalog();
 stageBundledAssets();
 validateDeviceIdUniqueness();
+bundleExtensionHost();
 rewriteStagedPackageJson();
 
 const vsixFileName = `${extensionPackage.name}-${packageVersion}-${target.vsceTarget}.vsix`;

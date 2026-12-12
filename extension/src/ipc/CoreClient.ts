@@ -146,9 +146,13 @@ export class CoreClient {
    * completos, prefixando o resto automaticamente na próxima chamada de `.write()`. */
   private readonly utf8Decoder = new StringDecoder("utf8");
   private readonly requestTimeoutMs: number;
+  private readonly connectTimeoutMs: number;
 
-  constructor(private readonly pipeName: string, opts: { requestTimeoutMs?: number } = {}) {
+  /** @param opts.connectTimeoutMs Quanto insistir até o Core abrir o pipe. O padrão serve a um Core já
+   * no ar; quem acaba de iniciar o processo precisa de folga (antivírus examinando o executável). */
+  constructor(private readonly pipeName: string, opts: { requestTimeoutMs?: number; connectTimeoutMs?: number } = {}) {
     this.requestTimeoutMs = opts.requestTimeoutMs ?? 5_000;
+    this.connectTimeoutMs = opts.connectTimeoutMs ?? 3_000;
   }
 
   /** Estabelece conexão com o Core e realiza o handshake de protocolo. */
@@ -695,8 +699,8 @@ export class CoreClient {
   // ── privado ────────────────────────────────────────────────────────────────
 
   private _connect(): Promise<void> {
-    const maxAttempts = 20;
     const retryDelayMs = 150;
+    const maxAttempts = Math.max(1, Math.ceil(this.connectTimeoutMs / retryDelayMs));
     let attempt = 0;
     const tryOnce = (): Promise<void> =>
       new Promise((resolve, reject) => {

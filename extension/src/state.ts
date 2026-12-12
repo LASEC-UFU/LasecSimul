@@ -154,3 +154,23 @@ export const lastLoadedFirmwareByCoreId = new Map<string, { path: string; mtimeM
  * repetir a lógica de subcircuito-filho de `openExposedMcuSerialMonitorCommand`). */
 export const mcuSerialMonitorByKey = new Map<string, { timer: ReturnType<typeof setInterval>; label: string; portLabel: string; targetCoreId: string; usartIndex: 0 | 1 | 2 }>();
 export const projectSerializer = new ProjectSerializer();
+
+/**
+ * Deixa a montagem de `state.schematicState` (que carrega o catálogo inteiro) para a primeira vez que
+ * alguém o usar. A ativação termina na hora e a paleta aparece; o catálogo é lido logo depois, em
+ * segundo plano -- ou imediatamente, se um comando ou a abertura de um projeto precisar dele antes.
+ * @param load Atribui o estado inicial a `state.schematicState`.
+ */
+export function deferSchematicState(load: () => void): void {
+  const initial = state.schematicState;
+  const settle = (): void => {
+    Object.defineProperty(state, "schematicState", { value: initial, writable: true, enumerable: true, configurable: true });
+    load();
+  };
+  Object.defineProperty(state, "schematicState", {
+    enumerable: true,
+    configurable: true,
+    get: () => { settle(); return state.schematicState; },
+    set: (value: WebviewProjectState) => { settle(); state.schematicState = value; },
+  });
+}

@@ -6,6 +6,8 @@ import {
   heavySvgRaster,
   isHeavySvg,
   prebuildHeavySvgRasters,
+  prebuildPaletteIcons,
+  prebuiltPaletteIconPath,
   prebuiltRasterPath,
   rasterKey,
   rasterSizeFor,
@@ -107,6 +109,19 @@ function vtracerLikeSvg(paths: number): string {
     const shape = pkg?.shapes?.[0];
     assert(typeof shape?.href === "string" && shape.href.startsWith("data:image/png;base64,"), `href: ${String(shape?.href).slice(0, 40)}`);
     assert(pkg?.background?.mime === "image/png", `fundo: ${pkg?.background?.mime}`);
+  });
+
+  await test("empacotamento gera a miniatura da paleta só para a foto pesada", () => {
+    const directory = path.join(scratch, "miniaturas");
+    fs.mkdirSync(directory);
+    fs.writeFileSync(path.join(directory, "foto.svg"), heavy);
+    fs.writeFileSync(path.join(directory, "icone.svg"), light);
+    const expected = prebuiltPaletteIconPath(path.join(directory, "foto.svg"));
+    const written = prebuildPaletteIcons([directory]);
+    assert(written.length === 1 && written[0] === expected, `gerados: ${written.join(", ")}`);
+    const png = fs.readFileSync(expected);
+    assert(png.subarray(0, 8).equals(PNG_SIGNATURE), "conteúdo deve ser PNG");
+    assert(png.readUInt32BE(16) === 64 && png.readUInt32BE(20) === 48, `esperado 64x48, veio ${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`);
   });
 
   fs.rmSync(scratch, { recursive: true, force: true });

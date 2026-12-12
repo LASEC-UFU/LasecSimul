@@ -88,6 +88,16 @@ export function prebuiltRasterPath(svgPath: string, key: string): string {
   return `${svgPath}.${key.slice(0, 16)}.raster.png`;
 }
 
+/** Miniatura que a paleta mostra no lugar do SVG pesado (`ld301.svg` -> `ld301.svg.palette.png`). Sem
+ * chave de conteúdo: só existe na pasta de empacotamento, sempre montada do zero, e a paleta não pode
+ * ler o SVG de 5 MB só para conferir. */
+export function prebuiltPaletteIconPath(svgPath: string): string {
+  return `${svgPath}.palette.png`;
+}
+
+/** O ícone da paleta tem 20 px; 64 px cobre telas em 200-300%. */
+const PALETTE_ICON_SIDE = 64;
+
 let rasterCacheDirectory = path.join(os.tmpdir(), `lasecsimul-raster-${RASTER_FORMAT_VERSION}`);
 
 /** A extensão aponta para o `globalStorage` dela na ativação; testes usam uma pasta temporária. */
@@ -111,14 +121,14 @@ function loadResvg(): typeof ResvgModule | undefined {
 }
 
 /** Renderiza com o `resvg`. Fontes do sistema só quando há texto (carregá-las custa mais que a foto). */
-export function renderSvgToPng(svgText: string): Buffer | undefined {
+export function renderSvgToPng(svgText: string, longestSide?: number): Buffer | undefined {
   const resvg = loadResvg();
   if (!resvg) return undefined;
   try {
     const size = rasterSizeFor(svgText);
     const fitTo = size.width >= size.height
-      ? { mode: "width" as const, value: size.width }
-      : { mode: "height" as const, value: size.height };
+      ? { mode: "width" as const, value: longestSide ?? size.width }
+      : { mode: "height" as const, value: longestSide ?? size.height };
     const renderer = new resvg.Resvg(svgText, { fitTo, font: { loadSystemFonts: svgText.includes("<text") } });
     return Buffer.from(renderer.render().asPng());
   } catch {
@@ -218,6 +228,19 @@ export function rasterizeHeavySvgDataUrlsInMarkup(markup: string): string {
 /** Empacotamento: gera, ao lado de cada SVG pesado das pastas dadas, o PNG que `readImageAsset`
  * procura primeiro -- a instalação não paga a conversão. Devolve os arquivos gerados. */
 export function prebuildHeavySvgRasters(directories: readonly string[]): string[] {
+  return prebuildForHeavySvgs(directories, (svgPath, bytes) => prebuiltRasterPath(svgPath, rasterKey(bytes)));
+}
+
+/** Empacotamento: miniatura da paleta de cada SVG pesado (ver `prebuiltPaletteIconPath`). */
+export function prebuildPaletteIcons(directories: readonly string[]): string[] {
+  return prebuildForHeavySvgs(directories, prebuiltPaletteIconPath, PALETTE_ICON_SIDE);
+}
+
+function prebuildForHeavySvgs(
+  directories: readonly string[],
+  targetFor: (svgPath: string, bytes: Buffer) => string,
+  longestSide?: number,
+): string[] {
   const written: string[] = [];
   const visit = (directory: string): void => {
     if (!fs.existsSync(directory)) return;
@@ -230,9 +253,9 @@ export function prebuildHeavySvgRasters(directories: readonly string[]): string[
       if (!entry.isFile() || path.extname(entry.name).toLowerCase() !== ".svg") continue;
       const bytes = fs.readFileSync(full);
       if (!isHeavySvg(bytes.toString("utf8"))) continue;
-      const target = prebuiltRasterPath(full, rasterKey(bytes));
+      const target = targetFor(full, bytes);
       if (fs.existsSync(target)) continue;
-      const png = renderSvgToPng(bytes.toString("utf8"));
+      const png = renderSvgToPng(bytes.toString("utf8"), longestSide);
       if (!png) throw new Error(`não foi possível rasterizar ${full}`);
       fs.writeFileSync(target, png);
       written.push(target);

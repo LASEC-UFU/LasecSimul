@@ -193,6 +193,7 @@ function renderTreeNode(node: PaletteTreeNode, depth: number): HTMLElement {
   if (node.kind === "folder") {
     const details = document.createElement("details");
     details.className = `palette-folder${depth === 0 ? " palette-folder--depth-0" : ""}`;
+    details.dataset.folder = node.key;
     details.style.setProperty("--palette-indent", indent);
     // Com busca ativa, toda pasta com resultado abre: o item achado nunca fica escondido numa subpasta.
     details.open = depth === 0 || query.trim().length > 0;
@@ -230,6 +231,8 @@ function renderTreeNode(node: PaletteTreeNode, depth: number): HTMLElement {
 
   const icon = document.createElement("img");
   icon.className = "palette-item__icon";
+  // Pasta fechada ou fora da tela não baixa ícone (a lista toda são centenas de arquivos).
+  icon.loading = "lazy";
   const iconSrc = currentIcon(node);
   if (iconSrc) icon.src = iconSrc;
   icon.alt = "";
@@ -336,7 +339,17 @@ function render(): void {
 window.addEventListener("message", (event: MessageEvent<{ type: string; state?: PaletteState }>) => {
   if (event.data?.type !== "sync" || !event.data.state) return;
   state = event.data.state;
+  // A lista chega de novo quando o catálogo termina de carregar em segundo plano: quem já abriu uma
+  // pasta ou rolou a lista continua onde estava.
+  const folders = (): HTMLDetailsElement[] => Array.from(document.querySelectorAll<HTMLDetailsElement>("details[data-folder]"));
+  const openByFolder = new Map(folders().map((folder) => [folder.dataset.folder, folder.open]));
+  const scrollTop = document.querySelector(".palette__tree")?.scrollTop ?? 0;
+  const pageScrollTop = document.scrollingElement?.scrollTop ?? 0;
   render();
+  for (const folder of folders()) folder.open = openByFolder.get(folder.dataset.folder) ?? folder.open;
+  const tree = document.querySelector(".palette__tree");
+  if (tree) tree.scrollTop = scrollTop;
+  if (document.scrollingElement) document.scrollingElement.scrollTop = pageScrollTop;
 });
 
 render();

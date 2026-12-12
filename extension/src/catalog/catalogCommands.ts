@@ -1,6 +1,8 @@
+import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 import { currentLasecSimulLanguage } from "../currentLanguage";
+import type { LasecSimulLanguage } from "../language";
 import { normalizeAbsolutePath, readJsonFile } from "../pathUtils";
 import { state } from "../state";
 import { registerExternalSystemFile } from "../project/subsystemRuntime";
@@ -12,9 +14,10 @@ import {
   sanitizeFolderPathSegments,
   expandLibraryJsonToSources,
   localizedAbiFailure,
+  ResolvedRegisteredItem,
   resolveRegisteredItems,
 } from "./registeredSources";
-import { checkDeviceIdUniqueness, DeviceIdOwner, formatDeviceIdConflict } from "./deviceUniqueness";
+import { checkDeviceIdUniqueness, DeviceIdConflict, DeviceIdOwner, formatDeviceIdConflict } from "./deviceUniqueness";
 import {
   copyExternalManifest,
   externalFolderPath,
@@ -160,51 +163,31 @@ export function findRegisteredSourceById(extensionPath: string, unifiedCatalog: 
   return [...expanded, ...unifiedCatalog.registeredSources].find((source) => source.id === sourceId);
 }
 
-export async function refreshUnifiedCatalogState(
-  loadLibrariesInCore: boolean,
-  options: CatalogCommandOptions
-): Promise<void> {
-  if (!state.extensionContext) return;
-  const extensionPath = state.extensionContext.extensionPath;
-  const unifiedCatalog = loadUnifiedCatalog(extensionPath, currentLasecSimulLanguage());
-  const expandedSources = expandDeviceLibraries(extensionPath, unifiedCatalog.deviceLibraries);
-  const allSources = [...expandedSources, ...unifiedCatalog.registeredSources];
+/** Catálogo lido do disco (o `component-catalog.json`, as bibliotecas e cada manifesto, com a arte
+ * embutida), ainda sem o Core. Montar custa centenas de leituras de arquivo: a ativação monta uma vez
+ * e reaproveita em `refreshUnifiedCatalogState` quando o Core fica pronto. */
+export interface LibraryCatalog {
+  readonly language: LasecSimulLanguage;
+  readonly sourceMtimeMs: number | undefined;
+  readonly unifiedCatalog: LoadedUnifiedCatalog;
+  readonly resolved: ResolvedRegisteredItem[];
+  readonly conflicts: DeviceIdConflict[];
+}
+
+function catalogFileMtime(sourcePath: string): number | undefined {
+  try {
+    return fs.statSync(sourcePath).mtimeMs;
+  } catch {
+    return undefined;
+  }
+}
+
+export function readLibraryCatalog(extensionPath: string): LibraryCatalog {
+  const language = currentLasecSimulLanguage();
+  const unifiedCatalog = loadUnifiedCatalog(extensionPath, language);
+  const allSources = [...expandDeviceLibraries(extensionPath, unifiedCatalog.deviceLibraries), ...unifiedCatalog.registeredSources];
   const sourceFileById = new Map(allSources.map((source) => [source.id, normalizeAbsolutePath(extensionPath, source.filePath)]));
   const resolved = resolveRegisteredItems(extensionPath, allSources);
-
-  const requests = new Map<string, { displayPath: string; absolutePath: string }>();
-  const adhocSubcircuits = new Set<string>();
-  for (const relativePath of unifiedCatalog.deviceLibraries) {
-    const absolutePath = normalizeAbsolutePath(extensionPath, relativePath);
-    requests.set(absolutePath, { displayPath: relativePath, absolutePath });
-  }
-  for (const item of resolved) {
-    if (!item.libraryPathToLoad) continue;
-    const absolutePath = normalizeAbsolutePath(extensionPath, item.libraryPathToLoad);
-    if (!requests.has(absolutePath)) {
-      requests.set(absolutePath, { displayPath: absolutePath, absolutePath });
-    }
-  }
-  for (const item of resolved) {
-    if (item.adhocSubcircuitPathToRegister) {
-      adhocSubcircuits.add(item.adhocSubcircuitPathToRegister);
-    }
-  }
-
-  const failures = loadLibrariesInCore
-    ? await options.loadConfiguredDeviceLibraries(extensionPath, [...requests.values()])
-    : new Map<string, string>();
-  const adhocFailures = new Map<string, string>();
-  if (loadLibrariesInCore && state.coreClient) {
-    for (const absolutePath of adhocSubcircuits) {
-      try {
-        // Sistema externo: as definições internas dele entram em espaço de nomes próprio.
-        await registerExternalSystemFile(absolutePath);
-      } catch (err) {
-        adhocFailures.set(absolutePath, err instanceof Error ? err.message : String(err));
-      }
-    }
-  }
 
   // Unicidade global de device ID (princípio arquitetural: cada typeId pertence a exatamente um
   // arquivo canônico, descoberto uma única vez) -- constrói o índice typeId->arquivo com o catálogo
@@ -219,12 +202,37 @@ export async function refreshUnifiedCatalogState(
     const sourceFile = sourceFileById.get(item.sourceId);
     if (sourceFile) owners.push({ typeId: item.entry.typeId, sourceFile });
   }
-  const conflicts = checkDeviceIdUniqueness(owners);
-  for (const conflict of conflicts) {
+  return {
+    language,
+    sourceMtimeMs: catalogFileMtime(unifiedCatalog.sourcePath),
+    unifiedCatalog,
+    resolved,
+    conflicts: checkDeviceIdUniqueness(owners),
+  };
+}
+
+/** Ainda vale: mesma língua e nenhum registro novo gravado no catálogo desde a leitura. */
+function isLibraryCatalogCurrent(library: LibraryCatalog): boolean {
+  return library.language === currentLasecSimulLanguage() &&
+    library.sourceMtimeMs !== undefined &&
+    library.sourceMtimeMs === catalogFileMtime(library.unifiedCatalog.sourcePath);
+}
+
+export function reportDeviceIdConflicts(library: LibraryCatalog): void {
+  for (const conflict of library.conflicts) {
     void vscode.window.showErrorMessage(formatDeviceIdConflict(conflict));
   }
-  const conflictingTypeIds = new Set(conflicts.map((conflict) => conflict.typeId));
+}
 
+/** Itens da paleta: catálogo estático + bibliotecas e registros; o que o Core recusou fica desabilitado. */
+export function mergeLibraryCatalog(
+  extensionPath: string,
+  library: LibraryCatalog,
+  failures: ReadonlyMap<string, string> = new Map(),
+  adhocFailures: ReadonlyMap<string, string> = new Map(),
+): WebviewComponentCatalogEntry[] {
+  const { unifiedCatalog, resolved } = library;
+  const conflictingTypeIds = new Set(library.conflicts.map((conflict) => conflict.typeId));
   const baseTypeIds = new Set(unifiedCatalog.catalog.map((entry) => entry.typeId));
   const seenRegisteredTypeIds = new Set<string>();
   const registeredEntries = resolved.flatMap((item) => {
@@ -261,7 +269,58 @@ export async function refreshUnifiedCatalogState(
     return [item.entry];
   });
 
-  const mergedCatalog = [...unifiedCatalog.catalog, ...registeredEntries];
+  return [...unifiedCatalog.catalog, ...registeredEntries];
+}
+
+/** @param startupLibrary Leitura feita há pouco pela ativação; descartada se já não valer. */
+export async function refreshUnifiedCatalogState(
+  loadLibrariesInCore: boolean,
+  options: CatalogCommandOptions,
+  startupLibrary?: LibraryCatalog,
+): Promise<void> {
+  if (!state.extensionContext) return;
+  const extensionPath = state.extensionContext.extensionPath;
+  const reused = startupLibrary && isLibraryCatalogCurrent(startupLibrary) ? startupLibrary : undefined;
+  const library = reused ?? readLibraryCatalog(extensionPath);
+  // Os conflitos da leitura reaproveitada já foram mostrados por quem a fez.
+  if (!reused) reportDeviceIdConflicts(library);
+  const { unifiedCatalog, resolved } = library;
+
+  const requests = new Map<string, { displayPath: string; absolutePath: string }>();
+  const adhocSubcircuits = new Set<string>();
+  for (const relativePath of unifiedCatalog.deviceLibraries) {
+    const absolutePath = normalizeAbsolutePath(extensionPath, relativePath);
+    requests.set(absolutePath, { displayPath: relativePath, absolutePath });
+  }
+  for (const item of resolved) {
+    if (!item.libraryPathToLoad) continue;
+    const absolutePath = normalizeAbsolutePath(extensionPath, item.libraryPathToLoad);
+    if (!requests.has(absolutePath)) {
+      requests.set(absolutePath, { displayPath: absolutePath, absolutePath });
+    }
+  }
+  for (const item of resolved) {
+    if (item.adhocSubcircuitPathToRegister) {
+      adhocSubcircuits.add(item.adhocSubcircuitPathToRegister);
+    }
+  }
+
+  const failures = loadLibrariesInCore
+    ? await options.loadConfiguredDeviceLibraries(extensionPath, [...requests.values()])
+    : new Map<string, string>();
+  const adhocFailures = new Map<string, string>();
+  if (loadLibrariesInCore && state.coreClient) {
+    for (const absolutePath of adhocSubcircuits) {
+      try {
+        // Sistema externo: as definições internas dele entram em espaço de nomes próprio.
+        await registerExternalSystemFile(absolutePath);
+      } catch (err) {
+        adhocFailures.set(absolutePath, err instanceof Error ? err.message : String(err));
+      }
+    }
+  }
+
+  const mergedCatalog = mergeLibraryCatalog(extensionPath, library, failures, adhocFailures);
   options.setEffectiveCatalog(loadLibrariesInCore ? await attachPropertySchemas(mergedCatalog) : mergedCatalog);
 }
 

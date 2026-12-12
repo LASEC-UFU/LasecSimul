@@ -52,7 +52,7 @@ import {
   duplicateSubsystemDefinition,
 } from "./ui/webview/subsystemModel";
 import { currentDocumentDir, manifestWithAbsoluteRefs, registerExternalSystemFile, registerSubsystemsInCore, relativeRefPath, reservedSubsystemTypeIds, syncDocumentSubsystems } from "./project/subsystemRuntime";
-import { attachPropertySchemas, refreshUnifiedCatalogState, registerCatalogFileCommand, removeRegisteredCatalogItemCommand } from "./catalog/catalogCommands";
+import { attachPropertySchemas, LibraryCatalog, mergeLibraryCatalog, readLibraryCatalog, refreshUnifiedCatalogState, registerCatalogFileCommand, removeRegisteredCatalogItemCommand, reportDeviceIdConflicts } from "./catalog/catalogCommands";
 import { hasShowOnSymbolProperty, nextIndexedLabel } from "./catalog/catalogMerge";
 import { imageMimeForFile, sanitizeManifestDefaultProperties } from "./catalog/packageSanitizers";
 import { setRasterCacheDirectory } from "./catalog/rasterizedImages";
@@ -70,9 +70,9 @@ import { buildSubcircuitSelection } from "./catalog/subcircuitSelection";
 import {
   parseSubcircuitManifest,
   resolveRegisteredItem,
-  resolveRegisteredItems,
 } from "./catalog/registeredSources";
 import {
+  deferSchematicState,
   state,
   coreInstanceIdByComponentId,
   mcuTargetCoreIdByComponentId,
@@ -516,9 +516,8 @@ function retireEsp32MttcgTiming(): void {
 
 /** Resolve o binário, monta o ambiente e sobe um `CoreProcess` novo em `state.coreProc` -- usado na
  * ativação da extensão E por `ensureCoreConnected()` pra reiniciar depois que o processo morreu. */
-function launchCoreProcess(extensionPath: string): { corePath: string; pipeName: string } {
+function launchCoreProcess(extensionPath: string, pipeName = CoreProcess.defaultPipeName()): { corePath: string; pipeName: string } {
   const corePath = resolveCoreExecutablePath(extensionPath);
-  const pipeName = CoreProcess.defaultPipeName();
   const networkConfiguration = vscode.workspace.getConfiguration("lasecsimul.network");
   const configuredNetworkNamespace = networkConfiguration.get<number>("namespace", -1);
   // Transparent default: when unset, the ESP32 uses the no-admin SLIRP uplink
@@ -591,7 +590,7 @@ function launchCoreProcess(extensionPath: string): { corePath: string; pipeName:
 
 /** Cria e conecta um `CoreClient` novo ao pipe de um `CoreProcess` já iniciado (handshake incluído). */
 async function connectCoreClient(pipeName: string): Promise<CoreClient> {
-  const client = new CoreClient(pipeName);
+  const client = new CoreClient(pipeName, { connectTimeoutMs: CORE_CONNECT_TIMEOUT_MS });
   attachCoreClientNotifications(client);
   await client.start();
   await syncPythonInterpreter(client, (message) => logSimulation("info", message, { stage: "python-environment" }));
@@ -599,6 +598,11 @@ async function connectCoreClient(pipeName: string): Promise<CoreClient> {
 }
 
 const coreReconnectCoordinator = new CoreReconnectCoordinator();
+
+/** Um Core recém-iniciado pode levar vários segundos para abrir o pipe num PC lento com antivírus. */
+const CORE_CONNECT_TIMEOUT_MS = 20_000;
+/** Teto da espera pela primeira imagem da paleta antes de iniciar o Core na ativação. */
+const PALETTE_PAINT_WAIT_MS = 5_000;
 
 /** Reconecta ao Core quando `state.coreClient` está ausente (processo caiu -- inclusive derrubado à
  * força pelo usuário depois de um "Parar" que não respondia -- ou falhou ao conectar na ativação).
@@ -613,6 +617,8 @@ const coreReconnectCoordinator = new CoreReconnectCoordinator();
  * segundo plano. `coreReconnectPromise` coalesce chamadas concorrentes (ex: duplo-clique em "Run") --
  * só uma tentativa de reconexão por vez. */
 async function ensureCoreConnected(): Promise<boolean> {
+  // Na ativação o cliente existe antes de o Core responder (ele só inicia depois da paleta).
+  await state.catalogReadyPromise;
   if (state.coreClient) return true;
   if (!state.extensionContext) return false;
   return coreReconnectCoordinator.run(async () => {
@@ -3168,34 +3174,57 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
   initializeSerialPort(context);
   registerMcuDebugTracking(context);
   state.extensionContext = context;
-  watchPythonInterpreterChanges(context, () => state.coreClient,
-    (message) => logSimulation("info", message, { stage: "python-environment" }));
   maybeOfferMachineNetworkSetup(context);
-  const unifiedCatalog = loadUnifiedCatalog(context.extensionPath, currentLasecSimulLanguage());
-  const initialResolved = resolveRegisteredItems(context.extensionPath, unifiedCatalog.registeredSources);
-  state.schematicState = createInitialWebviewState([
-    ...unifiedCatalog.catalog,
-    ...initialResolved.map((item) => item.entry),
-  ]);
-  state.schematicState.locale = currentLasecSimulLanguage();
+  // Uma leitura só do catálogo na abertura, depois de a paleta aparecer (ver `deferSchematicState`);
+  // com o Core pronto ela é reusada abaixo.
+  let startupLibrary: LibraryCatalog | undefined;
+  const loadStartupCatalog = (): void => {
+    startupLibrary = readLibraryCatalog(context.extensionPath);
+    reportDeviceIdConflicts(startupLibrary);
+    const catalog = mergeLibraryCatalog(context.extensionPath, startupLibrary);
+    state.schematicState = { ...createInitialWebviewState(catalog), locale: currentLasecSimulLanguage() };
+    setEffectiveCatalog(catalog);
+  };
+  deferSchematicState(loadStartupCatalog);
 
   retireEsp32MttcgTiming();
-  const { pipeName } = launchCoreProcess(context.extensionPath);
-
-  state.coreClient = new CoreClient(pipeName);
+  const pipeName = CoreProcess.defaultPipeName();
+  state.coreClient = new CoreClient(pipeName, { connectTimeoutMs: CORE_CONNECT_TIMEOUT_MS });
   attachCoreClientNotifications(state.coreClient);
   // Conecta de forma assíncrona — não bloqueia a ativação da extensão. `catalogReadyPromise` é
   // atribuída aqui, síncrona dentro do corpo (não-async) de `activate()`, então já existe antes de
   // o VS Code ter qualquer chance de invocar `resolveCustomEditor` (ver comentário em state.ts).
-  state.catalogReadyPromise = state.coreClient
-    .start()
+  //
+  // O Core (e as dezenas de DLLs que ele carrega) só sobe depois de a paleta aberta aparecer: num
+  // notebook de 2 núcleos os dois disputavam processador e disco e a lista ficava vários segundos em
+  // branco (docs/71). Sem paleta visível a espera é de um instante (ver `whenPainted`).
+  const logPython = (message: string): void => logSimulation("info", message, { stage: "python-environment" });
+  let coreConnected = false;
+  state.catalogReadyPromise = Promise.resolve()
+    .then(() => state.paletteViewProvider?.whenPainted(PALETTE_PAINT_WAIT_MS))
     .then(async () => {
-      if (state.coreClient) await syncPythonInterpreter(state.coreClient, (message) => logSimulation("info", message, { stage: "python-environment" }));
-      await refreshUnifiedCatalogState(true, catalogCommandOptions());
+      // O Core sobe enquanto o catálogo é lido: são processos diferentes.
+      launchCoreProcess(context.extensionPath, pipeName);
+      void state.schematicState;
+      await state.coreClient?.start();
+      coreConnected = true;
+      await refreshUnifiedCatalogState(true, catalogCommandOptions(), startupLibrary);
     })
     .catch((err) => {
+      // Sem conexão o cliente não serve para nada: solto, o próximo Run sobe o Core de novo
+      // (`ensureCoreConnected`) em vez de falhar com "CoreClient não está conectado".
+      if (!coreConnected) {
+        state.coreProc?.kill();
+        state.coreClient = undefined;
+      }
       logSimulation("error", `Falha ao conectar ao LasecSimul Core: ${err instanceof Error ? err.message : String(err)}`, { stage: "core-process" });
     });
+  // A extensão Python é pesada e nada na abertura depende dela: o interpretador é conferido de novo
+  // antes de cada Run (`runSimulationWithFirmwareCheck`). Antes o projeto esperava por ela para abrir.
+  void state.catalogReadyPromise.then(async () => {
+    watchPythonInterpreterChanges(context, () => state.coreClient, logPython);
+    if (state.coreClient) await syncPythonInterpreter(state.coreClient, logPython);
+  });
   state.catalogReadyPromise.then(async () => {
     // E2E do editor OpenPLC (test/e2e/openplc-lab.cjs): abre o projeto direto no editor.
     if (process.env.LASECSIMUL_E2E === "1" && process.env.LASECSIMUL_E2E_OPENPLC_PROJECT) {
@@ -3232,7 +3261,8 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
 
   state.paletteViewProvider = new ComponentPaletteViewProvider(
     context.extensionUri,
-    state.schematicState.catalog,
+    path.join(context.globalStorageUri.fsPath, "palette-snapshot.json"),
+    () => { void state.schematicState; },
     currentLasecSimulLanguage(),
     addPaletteComponent,
     (item) => removeRegisteredCatalogItemCommand(item, catalogCommandOptions()),
@@ -3390,7 +3420,6 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
   }
 
   void setSchematicOpenContext(false);
-  void refreshUnifiedCatalogState(false, catalogCommandOptions());
   return lasecPlot.api;
 }
 
