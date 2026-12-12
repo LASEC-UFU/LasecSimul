@@ -33,6 +33,14 @@ function processes(name) {
   return listed.filter((line) => line.includes(extensionsDir) && line.includes(name));
 }
 
+/** Canal de saída do LasecSimul e erros do host de extensões, que o VS Code grava no perfil. */
+function extensionLogs() {
+  const root = path.join(userData, "logs");
+  const files = fs.existsSync(root) ? fs.readdirSync(root, { recursive: true }).map((name) => path.join(root, String(name))) : [];
+  return files.filter((file) => /LasecSimul|exthost\.log$/i.test(path.basename(file)) && fs.statSync(file).isFile())
+    .map((file) => `--- ${path.basename(file)}\n${fs.readFileSync(file, "utf8").split("\n").slice(-40).join("\n")}`).join("\n");
+}
+
 function writeProject() {
   const file = path.join(work, "placa.lsproj");
   const visual = (x, y) => ({ x, y, rotation: 0 });
@@ -132,7 +140,9 @@ async function command(workbench, title) {
     step("parou sem deixar QEMU");
   } catch (error) {
     await workbench?.screenshot({ path: path.join(artifacts, "falha.png") }).catch(() => undefined);
-    console.error(output.slice(-3000));
+    console.error(output.slice(-1500));
+    console.error(extensionLogs());
+    console.error(processes("").join("\n"));
     throw error;
   } finally {
     await browser?.close().catch(() => undefined);
