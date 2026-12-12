@@ -747,12 +747,13 @@ void VnextBAttachment::publishCoreTime(uint64_t syncSeq, uint64_t timeNs, uint64
                                        uint64_t inputHorizonNs, uint64_t scheduleNs, bool signal) {
     if (!m_view.control) return;
     auto* control = const_cast<lasec_at_control_page*>(m_view.control);
-    // Horizonte e tempo antes da sequência: quem vê a sequência (acquire) vê os dois. Quem só olha o
-    // horizonte, sem sincronizar (ABI 1.3), vê com ele o C2A e o horizonte de entrada do mesmo instante.
+    // Horizonte, tempo e sequência, nesta ordem: quem vê um (acquire) vê os anteriores. Quem só olha o horizonte,
+    // sem sincronizar (ABI 1.3), vê com ele o C2A e o horizonte de entrada do mesmo instante; e o tempo que
+    // passou de uma escrita dele diz que o horizonte já conta com ela.
     std::atomic_ref<uint64_t>(control->core_realtime_schedule_ns).store(scheduleNs, std::memory_order_relaxed);
     std::atomic_ref<uint64_t>(control->core_input_horizon_ns).store(inputHorizonNs, std::memory_order_relaxed);
-    std::atomic_ref<uint64_t>(control->core_time_ns).store(timeNs, std::memory_order_relaxed);
     std::atomic_ref<uint64_t>(control->core_horizon_ns).store(horizonNs, std::memory_order_release);
+    std::atomic_ref<uint64_t>(control->core_time_ns).store(timeNs, std::memory_order_release);
     std::atomic_ref<uint64_t>(control->core_sync_seq).store(syncSeq, std::memory_order_release);
     const bool pending = m_signalPending.exchange(false, std::memory_order_acq_rel);
     if (!signal && !pending) return;

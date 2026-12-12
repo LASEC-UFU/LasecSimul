@@ -1,7 +1,7 @@
 # QEMU ESP32 source
 
 The bundled `qemu-system-xtensa.exe` is built by the recipe in
-[One source for Windows and Linux](#one-source-for-windows-and-linux-patches-0031-to-0038). Its history:
+[One source for Windows and Linux](#one-source-for-windows-and-linux-patches-0031-to-0039). Its history:
 
 - Repository: https://github.com/josuemoraisgh/qemu_lasecSimul
 - Source baseline: `721ff59` (`fix(esp32): avoid per-byte I2C ACK stalls`)
@@ -345,10 +345,10 @@ Paired Core/adapter/device candidate validated with QEMU `8C8502DB` (same QEMU 0
 
 `patches/0030-vnext-b-i2c-causal-trace.patch` adds bounded T0/T1/T5 records at I2C request publication and response observation. It encodes `(lane << 56) | sequence`, matching the Core transaction key, and serializes detailed QEMU recorder writes across VNEXT_B lanes. The patch applies after the documented 0011–0029 chain when using the same whitespace handling needed for the Windows CRLF conversion. It is not in the installed QEMU binary; this is source-level progress only. Build and runtime trace validation remain required.
 
-## One source for Windows and Linux (patches 0031 to 0038)
+## One source for Windows and Linux (patches 0031 to 0039)
 
 As of 2026-12-12 both executables come from one recipe, `scripts/qemu-source.sh`: the fork commit
-`7f92a55cd8061e66f61695842cb9c9243d34f4e4` (patches 0001-0029), patches 0031-0038 on top, and the same configure
+`7f92a55cd8061e66f61695842cb9c9243d34f4e4` (patches 0001-0029), patches 0031-0039 on top, and the same configure
 options. Patch 0030 (I2C causal trace) is a diagnostic aid and is in neither.
 
 - Windows: `npm run build:qemu:windows` (`scripts/build-qemu-windows.sh`, MSYS2 UCRT64) leaves the executable and its
@@ -409,6 +409,12 @@ to rule it out when investigating a difference.
 
 `patches/0038-vnext-b-debugger-stop-state.patch`: when GDB stops the chip, what it did up to that instruction is handed
 to the Core at once, so the circuit shows it (after stepping over `digitalWrite()` the pin has already changed).
+
+`patches/0039-vnext-b-unworked-writes.patch`: the guest may go 1 ms past a write the Core has not worked on, and not
+further. That millisecond used to start again at every check, so on a PC short of processor time the Core fell behind
+and what it produced came in late: the bytes of three UART frames at the same instant, 4 ms after the first
+(`mcu_uart_format` on two processors). Core and QEMU must go together here: the Core stores `core_time_ns` after
+`core_horizon_ns`.
 
 `.github/workflows/esp32-linux.yml` builds QEMU, the test firmware and the Core, and runs the handshake test, 25
 stop/start cycles and `scripts/test-esp32-firmware.mjs`, the same battery used on Windows.

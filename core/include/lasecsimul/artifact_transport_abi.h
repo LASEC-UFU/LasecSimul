@@ -124,7 +124,8 @@ typedef struct lasec_at_control_page {
      * a sync: an artifact that reaches its horizon takes the current one -- after the C2A published before it --
      * and goes on without a hold, or is held only until a later one shows up. Every write that may call for the
      * artifact at once still has its own sync. An artifact with `artifact_minor` >= 3 never goes more than 1 ms
-     * past a write the Core has not worked on, so for it the Core's horizon is longer while nothing happens.
+     * past a write the Core has not worked on, so for it the Core's horizon is longer while nothing happens:
+     * until `core_time_ns` (stored after the horizon, release) reaches the write, the horizon knows nothing of it.
      * `artifact_minor`: the minor version the artifact speaks, stored before it is READY (0: before 1.3).
      * `core_i2c_accept`, per I2C controller: LASEC_AT_I2C_* flags in the first byte, then in each byte 0x80 | the
      * 7-bit address of a device that acknowledges every write at once. A BATCH with flag 32 was sent on that
