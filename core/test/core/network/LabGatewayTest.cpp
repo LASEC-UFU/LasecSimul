@@ -213,6 +213,7 @@ static void testSwitch() {
 
         a.send(ethernet(kHost, kEspA, "A para o computador"));
         check(readTap(tap[1]) == ethernet(kHost, kEspA, "A para o computador"), "ESP32 fala com o computador");
+        check(b.receive() == ethernet(kHost, kEspA, "A para o computador"), "destino fora do gateway vai a todos, como num switch");
 
         const Bytes echo = ethernet(kEveryone, kEspA, "eco");
         [[maybe_unused]] const ssize_t ignored = ::write(tap[1], echo.data(), echo.size());
