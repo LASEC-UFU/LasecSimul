@@ -100,6 +100,7 @@ jobs:
         run: |
           sudo apt-get update -q && sudo apt-get install -qy ccache ninja-build
           node scripts/build-mcu-adapters.js --config Release
+          node scripts/build-devices.js --config Release
           cmake -S core -B core/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build core/build --parallel 4 --target \
@@ -119,7 +120,7 @@ jobs:
         run: >-
           ctest --test-dir core/build --output-on-failure --no-tests=error
           -R '^(vnext_b_wait_dispatcher|vnext_b_arbiter|qemu_process_manager|mcu_component|mcu_component_live_poll_thread|esp32_adapter|virtual_serial_port)$'
-      - run: tar -cf core-tests.tar core/build/*_test core/build/lasecsimul-core mcu-adapters/*/build
+      - run: tar -cf core-tests.tar core/build/*_test core/build/lasecsimul-core mcu-adapters/*/build devices/*/build
       - uses: actions/upload-artifact@v4
         with:
           name: core-tests
@@ -143,6 +144,7 @@ jobs:
       - run: tar -xf core-tests.tar && npm --prefix extension ci && npm --prefix extension run compile
       - name: Portas seriais virtuais com o Core de verdade
         working-directory: extension
+        shell: bash  # com pipefail: sem isto o tee esconde a falha do teste
         run: |
           npx tsc -p tsconfig.test.json
           node out-test/src/serialport/virtualPortsPosix.test.js | tee /tmp/ports.log
@@ -177,6 +179,13 @@ jobs:
         env:
           LASECSIMUL_TEST_QEMU_BINARY: ${{ github.workspace }}/devices/qemu-esp32/bin/qemu-system-xtensa
         run: timeout 120 core/build/vnext_b_attachment_test
+      - name: Parar e iniciar varias vezes
+        if: always()
+        env:
+          LASECSIMUL_TEST_QEMU_BINARY: ${{ github.workspace }}/devices/qemu-esp32/bin/qemu-system-xtensa
+        run: |
+          timeout 300 core/build/mcu_controller_real_qemu_test
+          timeout 300 core/build/mcu_restart_stress_test
       - name: Bateria com firmware real
         if: always()
         run: node scripts/test-esp32-firmware.mjs --jobs 2

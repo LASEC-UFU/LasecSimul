@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { resolveCoreExecutablePath } from "../core/coreExecutable";
+import { coreExecutableCandidates } from "../core/coreExecutable";
 import { assert, createTestRunner } from "../ipc/testSupport/MockCoreServer";
 import { createPosixVirtualPort, listPosixVirtualPorts, removePosixVirtualPort, virtualPortDirectory, virtualPortLink } from "./virtualPortsPosix";
 
@@ -28,9 +28,9 @@ import { createPosixVirtualPort, listPosixVirtualPorts, removePosixVirtualPort, 
       assert(fs.readdirSync(directory).length === 0, `sobrou: ${fs.readdirSync(directory).join(",")}`);
     });
 
-    const corePath = resolveCoreExecutablePath(path.resolve(__dirname, "..", "..", ".."));
-    if (!fs.existsSync(corePath)) {
-      console.log(`  (criação real pulada: Core não compilado em ${corePath})`);
+    const corePath = coreExecutableCandidates(path.resolve(__dirname, "..", "..", "..")).find((candidate) => fs.existsSync(candidate));
+    if (!corePath) {
+      console.log("  (criação real pulada: Core não compilado)");
     } else {
       await test("cria COM3, lista, recusa repetida e remove, tudo sem administrador", async () => {
         await createPosixVirtualPort(corePath, "COM3", directory);
