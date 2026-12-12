@@ -116,11 +116,32 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
 
       - name: Setup GHDL
+        if: matrix.os == 'windows-latest'
         uses: ghdl/setup-ghdl@v1
         with:
           version: 6.0.0
           backend: mcode
-          runtime: ${{ matrix.os == 'windows-latest' && 'ucrt64' || '' }}
+          runtime: ucrt64
+
+      # O GHDL oficial do Linux exige glibc 2.38; a mesma versao compilada aqui abre no Ubuntu 22.04.
+      - name: Cache Linux GHDL
+        if: matrix.target == 'linux-x64'
+        id: linux-ghdl
+        uses: actions/cache@v4
+        with:
+          path: build/ghdl
+          key: ghdl-linux-22.04-${{ hashFiles('scripts/build-ghdl-linux.sh') }}
+
+      - name: Build Linux GHDL
+        if: matrix.target == 'linux-x64' && steps.linux-ghdl.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy gnat zlib1g-dev
+          bash scripts/build-ghdl-linux.sh "$PWD/build/ghdl"
+
+      - name: Use Linux GHDL
+        if: matrix.target == 'linux-x64'
+        run: echo "$PWD/build/ghdl/bin" >> "$GITHUB_PATH"
 
       # setup-ghdl instala o pacote ucrt64 dentro do MSYS2, mas atualmente não adiciona
       # /ucrt64/bin ao GITHUB_PATH quando runtime != native. Converta explicitamente para caminhos

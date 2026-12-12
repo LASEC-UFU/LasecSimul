@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.include_linux && '[{"os":"windows-latest","target":"windows-x64","platform":"windows"},{"os":"ubuntu-latest","target":"linux-x64","platform":"linux"}]' || '[{"os":"windows-latest","target":"windows-x64","platform":"windows"}]') }}
+        include: ${{ fromJSON(inputs.include_linux && '[{"os":"windows-latest","target":"windows-x64","platform":"windows"},{"os":"ubuntu-24.04","target":"linux-x64","platform":"linux"}]' || '[{"os":"windows-latest","target":"windows-x64","platform":"windows"}]') }}
 
     steps:
       - name: Checkout
