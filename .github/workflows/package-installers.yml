@@ -252,6 +252,17 @@ jobs:
       - name: Verify bundled PLC compiler (final VSIX)
         run: node scripts/test-bundled-plc.js
 
+      # Passo proprio: sao 346 MB, e uma conexao que cai derruba o processo do download inteiro.
+      - name: Download VS Code for the Linux smoke test
+        if: matrix.target == 'linux-x64'
+        working-directory: extension
+        run: |
+          for attempt in 1 2 3 4; do
+            if node -e 'require("@vscode/test-electron").downloadAndUnzipVSCode("stable").then((p) => require("fs").writeFileSync(process.env.GITHUB_ENV, `VSCODE_EXECUTABLE_PATH=${p}\n`, { flag: "a" }))'; then exit 0; fi
+            sleep 15
+          done
+          exit 1
+
       # O mesmo VSIX num VS Code limpo, como um usuario: abre um esquematico com ESP32, inicia, para e fecha.
       - name: Open the final VSIX in VS Code (Linux)
         if: matrix.target == 'linux-x64'
