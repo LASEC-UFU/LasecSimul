@@ -23,6 +23,15 @@ let log = ""; child.stdout.on("data", (d) => { log += d; }); child.stderr.on("da
     await new Promise((r) => setTimeout(r, 1000));
     const now = { wall: Date.now(), ...(await c.getSimulationTime()) }, ms = (now.wall - last.wall) * 1e6;
     console.log(`simulacao ${((now.simulatedNs - last.simulatedNs) / ms).toFixed(2)}  mcu ${(((now.mcuVirtualNs ?? 0) - (last.mcuVirtualNs ?? 0)) / ms).toFixed(2)}`);
+    if (i > 0 && now.simulatedNs === last.simulatedNs) {
+      console.log("TRAVOU");
+      const { execSync } = require("child_process");
+      const qemuPid = execSync(`pgrep -P ${child.pid} qemu || true`).toString().trim();
+      for (const pid of [child.pid, qemuPid].filter(Boolean)) {
+        try { console.log(execSync(`sudo gdb -p ${pid} -batch -ex "thread apply all bt 14" 2>/dev/null`, { maxBuffer: 1 << 26 }).toString()); } catch (e) { console.log("gdb", String(e).slice(0, 200)); }
+      }
+      break;
+    }
     last = now;
   }
   const logs = await (c.getMcuLogs ? c.getMcuLogs(mcu) : c.getQemuLogs ? c.getQemuLogs(mcu) : "").catch?.(() => "") ?? "";

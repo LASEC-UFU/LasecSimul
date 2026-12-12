@@ -20,15 +20,11 @@ jobs:
           gh run download 48919751805 -n qemu-esp32-linux -D devices/qemu-esp32/bin
           gh run download 48919751805 -n esp32-guests -D vnext_prototype
           chmod +x devices/qemu-esp32/bin/qemu-system-xtensa
-      - name: Medir
+          sudo apt-get install -qy gdb
+      - name: Repetir
         env: { LASECSIMUL_MCU_TRANSPORT: VNEXT_B }
         run: |
-          lscpu | grep -E "Model name|^CPU\(s\)|MHz|Hypervisor"
-          g++ -O2 -std=c++17 scripts/temp-pingpong.cpp -o pingpong && ./pingpong && ./pingpong
           export REPO=$PWD CORE=$PWD/core/build/lasecsimul-core
-          for f in runtime_inputs/mwdt_behavior/merged.bin guest_wifi/.pio/build/esp32dev/merged.bin guest_dual_core/.pio/build/esp32dev/merged.bin guest_spi_miso/.pio/build/esp32dev/merged.bin guest_twai/.pio/build/esp32dev/merged.bin; do
-            echo "== $f"; node scripts/temp-ritmo.cjs vnext_prototype/$f
-          done
-          export LASECSIMUL_TEST_SPI_MISO_FIRMWARE=$PWD/vnext_prototype/guest_spi_miso/.pio/build/esp32dev/merged.bin
-          export LASECSIMUL_TEST_SPI_DISPLAY_FIRMWARE=$PWD/vnext_prototype/guest_spi_display/.pio/build/esp32dev/merged.bin
-          core/build/mcu_spi_miso_test 2>&1 | tail -4; core/build/mcu_spi_byte_test 2>&1 | tail -6
+          for i in $(seq 1 25); do for g in guest_twai guest_wifi guest_adc; do
+            echo "== $i $g"; node scripts/temp-ritmo.cjs vnext_prototype/$g/.pio/build/esp32dev/merged.bin $PWD/devices/qemu-esp32/bin/qemu-system-xtensa 4 2>&1 | grep -E "^simulacao|rror|TRAVOU|^#|^Thread" | cut -c1-220
+          done; done
