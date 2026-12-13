@@ -225,11 +225,25 @@ def command_export(args):
     print(f"[qemu] exportado; fonte final {tree}")
 
 
+def accepted_cflags(cflags):
+    """As que o compilador desta maquina aceita. As do qemu.json desligam protecoes que o QEMU so' liga quando o
+    compilador as tem: o gcc 11 (Ubuntu 22.04) nao conhece -ftrivial-auto-var-init, e com ela o configure acha que
+    nem ha' compilador."""
+    compiler = os.environ.get("CC") or shutil.which("cc") or shutil.which("gcc")
+    if not compiler:
+        return cflags
+    kept = [flag for flag in cflags.split() if subprocess.run(
+        [compiler, "-Werror", flag, "-x", "c", "-c", "-o", os.devnull, "-"], input="", text=True,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0]
+    return " ".join(kept)
+
+
 def command_configure_args(args):
     build = load()["build"]
     platform = build["platforms"][args.platform]
+    cflags = accepted_cflags(build["cflags"])
     print("\n".join([f"--target-list={build['target']}", *(f"--enable-{name}" for name in build["enable"]), *build["options"],
-                     f"--extra-cflags={build['cflags']}", *platform["options"]]))
+                     *([f"--extra-cflags={cflags}"] if cflags else []), *platform["options"]]))
 
 
 def command_configure_stamp(args):
@@ -250,8 +264,9 @@ def command_provenance(args):
 
 def command_args(definition, platform):
     build = definition["build"]
+    cflags = accepted_cflags(build["cflags"])
     return [f"--target-list={build['target']}", *(f"--enable-{name}" for name in build["enable"]), *build["options"],
-            f"--extra-cflags='{build['cflags']}'", *build["platforms"][platform]["options"]]
+            *([f"--extra-cflags='{cflags}'"] if cflags else []), *build["platforms"][platform]["options"]]
 
 
 def core_test(name):

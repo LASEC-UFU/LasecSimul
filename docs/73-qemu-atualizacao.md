@@ -41,7 +41,8 @@ O executável antigo continua valendo até o `promote`.
 ### Compilação
 
 - **Opções de segurança do 9.2.** Ele liga `-fzero-call-used-regs` e `-ftrivial-auto-var-init=zero`, que custam de 3 a 5 % da velocidade. Aqui ficam
-  desligadas: o emulador só roda o firmware do próprio usuário.
+  desligadas: o emulador só roda o firmware do próprio usuário. O `qemu.py` só passa as opções que o compilador conhece: o gcc 11 do
+  Ubuntu 22.04 não tem `-ftrivial-auto-var-init`, e o QEMU nem a liga.
 - **`--prefix=C:/qemu` no Windows.** O configure do 9.2 recusa o padrão `/qemu` com Python 3.13 ou mais novo.
 - **libslirp dinâmica.** O `meson.build` do 9.2 pede a estática, que o MSYS2 não liga neste caso.
 - Use no máximo 6 processos (`-j 6`): sem limite, a compilação trava máquinas com muitos núcleos.
