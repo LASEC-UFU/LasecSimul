@@ -33,7 +33,7 @@ extern "C" {
 #endif
 
 #define LSDN_ABI_VERSION_MAJOR 4
-#define LSDN_ABI_VERSION_MINOR 3
+#define LSDN_ABI_VERSION_MINOR 4
 /* Minor 1 (2026-10-30): entraram spi_input/spi_clock_byte (LsdnDeviceVTable) -- entrada de escravo
  * SPI que recebe bytes inteiros em vez de 16 bordas por byte. O Core só lê estes slots de um plugin
  * que declara minor >= 1 (a vtable de um plugin mais antigo termina antes deles). */
@@ -201,8 +201,16 @@ typedef struct LsdnDeviceVTable {
     /* ABI 4.2: MISO output pin and byte-exchange fast path. */
     uint32_t    (*spi_output_pin)(LsdnDevice* dev, uint32_t* pin);
     uint32_t    (*spi_exchange_byte)(LsdnDevice* dev, uint8_t mosi, uint8_t* miso);
-    /* ABI 4.3: all outputs whose intermediate shifts are observable (e.g. q0..q7). */
+    /* ABI 4.3: all outputs whose intermediate shifts are observable (e.g. q0..q7). NULL (or none) with no
+     * spi_output_pin: a received byte moves no pin, so the Core does not solve the circuit for it (a byte that
+     * calls pin_write still does). */
     uint32_t    (*spi_output_pins)(LsdnDevice* dev, uint32_t* pins, uint32_t capacity);
+    /* ABI 4.4: opcional. Devolve 1 e o endereço de 7 bits quando TODA escrita para ele, por
+     * `i2c_transfer`, é aceita na hora -- endereço e cada byte com ACK, sem segurar o SCL, sem mover
+     * outro pino -- e o dispositivo ignora os outros endereços. O MCU então segue sem esperar a
+     * resposta de cada escrita: ela já se conhece (uma leitura continua esperando). 0 ou NULL: cada
+     * transferência espera. O Core pergunta de novo a cada transferência. */
+    uint32_t    (*i2c_write_address)(LsdnDevice* dev, uint8_t* address);
 } LsdnDeviceVTable;
 
 /* Unico simbolo exportado por um plugin de dispositivo. */

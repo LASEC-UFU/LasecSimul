@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { isMachineNetworkConfigCurrent, shouldOfferMachineNetworkSetup } from "./machineNetworkState";
+import { isMachineNetworkConfigCurrent, linuxLabNetworkCommand, shouldOfferMachineNetworkSetup } from "./machineNetworkState";
 
 assert.strictEqual(
   shouldOfferMachineNetworkSetup({
@@ -49,8 +49,36 @@ assert.strictEqual(
     infrastructureCurrent: false,
     extensionVersion: "0.0.23",
   }),
+  true,
+  "no Linux a rede do laboratório também é oferecida",
+);
+
+assert.strictEqual(
+  shouldOfferMachineNetworkSetup({
+    platform: "darwin",
+    infrastructureCurrent: false,
+    extensionVersion: "0.0.23",
+  }),
   false,
-  "a infraestrutura TAP/bridge só deve ser oferecida no Windows",
+  "no macOS não há rede de laboratório para oferecer",
+);
+
+assert.strictEqual(
+  isMachineNetworkConfigCurrent({ schemaVersion: 2, gatewayPort: 9011, productVersion: "0.0.126" }, 9011),
+  true,
+  "sem versão esperada (Linux), o serviço já instalado continua valendo depois de atualizar a extensão",
+);
+
+assert.strictEqual(
+  linuxLabNetworkCommand({
+    script: "/home/ana d'arc/ext/lab-network.sh",
+    core: "/home/ana/core",
+    gatewayPort: 9011,
+    namespace: -1,
+    version: "0.0.127",
+  }),
+  "sudo bash '/home/ana d'\\''arc/ext/lab-network.sh' install --port 9011 --namespace 42 --version '0.0.127' --core '/home/ana/core'",
+  "espaço e aspas no caminho chegam inteiros ao shell; namespace não configurado é o 42 do Core",
 );
 
 assert.strictEqual(

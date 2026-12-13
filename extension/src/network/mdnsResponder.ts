@@ -24,6 +24,11 @@ import { logSimulation } from "../diagnostics/simulationLog";
  *     within seconds instead of staying stuck on the first IP it ever advertised).
  *     Entries expire if unseen, and answers carry a short TTL so the OS re-resolves
  *     often. Serves any number of guests (thin-client, one ESP per session).
+ *
+ * On Linux (isolated only) the resolver is Avahi (`nss-mdns`), which shares port
+ * 5353 with us on this same host: a unicast answer would reach only one of the two
+ * sockets, so the answer goes to the multicast group instead, with TTL 0 -- it is
+ * looped back to the sockets of this PC and never leaves it.
  */
 
 const MDNS_GROUP = "224.0.0.251";
@@ -189,7 +194,26 @@ export function startMdnsResponder(options: MdnsResponderOptions): MdnsResponder
   const responder = dgram.createSocket({ type: "udp4", reuseAddr: true });
   const feed = dgram.createSocket({ type: "udp4", reuseAddr: true });
 
+  const toThisPcOnly = process.platform !== "win32" && options.loopbackOnly;
+
+  /** Linux: one copy per network interface, because Avahi listens on each one separately.
+   * One at a time -- the outgoing interface is a property of the socket. */
+  let localAnswers: Promise<void> = Promise.resolve();
+  const multicastToThisPc = (answer: Buffer): void => {
+    for (const address of localIpv4Addresses()) {
+      localAnswers = localAnswers.then(() => new Promise<void>((resolve) => {
+        try {
+          responder.setMulticastInterface(address);
+          responder.send(answer, MDNS_PORT, MDNS_GROUP, () => resolve());
+        } catch {
+          resolve(); // interface went down or responder already closed
+        }
+      }));
+    }
+  };
+
   const announce = (name: string, ip: string): void => {
+    if (toThisPcOnly) return multicastToThisPc(buildAnswer(name, ip));
     try {
       responder.send(buildAnswer(name, ip), MDNS_PORT, MDNS_GROUP);
     } catch {
@@ -252,7 +276,9 @@ export function startMdnsResponder(options: MdnsResponderOptions): MdnsResponder
       off = parsed.after + 4;
       if (qtype !== 1 && qtype !== 255) continue;
       const entry = known.get(parsed.name);
-      if (entry) {
+      if (entry && toThisPcOnly) {
+        multicastToThisPc(buildAnswer(parsed.name, entry.ip));
+      } else if (entry) {
         // Unicast the answer straight to the querier (the Windows resolver accepts
         // it). Deliberately NOT multicast, so other host responders sharing 5353
         // don't learn from -- and ping-pong with -- our answers.
@@ -284,7 +310,12 @@ export function startMdnsResponder(options: MdnsResponderOptions): MdnsResponder
       }
       // Do NOT loop our own multicast back to ourselves: combined with re-querying it
       // caused the responder to answer its own packets in a tight loop (mDNS storm).
-      try { responder.setMulticastLoopback(false); } catch { /* best-effort */ }
+      // For this PC only it is the other way round: loopback is the only way out, and there
+      // is no storm because isolated mode ignores every answer it hears.
+      try {
+        responder.setMulticastLoopback(toThisPcOnly);
+        if (toThisPcOnly) responder.setMulticastTTL(0);
+      } catch { /* best-effort */ }
     });
     feed.bind(MDNS_FEED_PORT, "127.0.0.1");
   } catch (err) {

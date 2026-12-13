@@ -1,0 +1,15 @@
+diff --git a/hw/misc/esp32_wifi.c b/hw/misc/esp32_wifi.c
+index 36c2940..a5fba73 100644
+--- a/hw/misc/esp32_wifi.c
++++ b/hw/misc/esp32_wifi.c
+@@ -89,7 +89,9 @@ static void esp32_wifi_write(void *opaque, hwaddr addr, uint64_t value,
+ 
+ static int match_mac_address(uint8_t *a1,uint8_t *a2) {
+     if(!memcmp(a1,a2,6)) return 1;
+-    if(!memcmp(a1,BROADCAST,6)) return 1;
++    /* Group addresses (broadcast and multicast) pass the receive filter, as on the chip: without this
++     * the driver drops every multicast frame, such as the mDNS queries other machines send. */
++    if(a1[0] & 1) return 1;
+     return 0;
+ }
+ // frame from ap to esp32

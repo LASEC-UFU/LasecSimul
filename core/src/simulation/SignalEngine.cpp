@@ -1897,6 +1897,8 @@ void SignalRuntime::rollbackContinuousStep() {
     m_dynamicStepPending = false;
 }
 
+bool SignalRuntime::hasContinuousStates() const noexcept { return m_graph && !m_graph->continuousBlocks.empty(); }
+
 std::optional<uint64_t> SignalRuntime::nextEventNs() const {
     if (!m_graph) return std::nullopt;
     uint64_t next = std::numeric_limits<uint64_t>::max();

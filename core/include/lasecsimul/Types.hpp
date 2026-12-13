@@ -194,6 +194,11 @@ enum class PluginHealthStatus { Ok, Lagging, Faulted };
 /** `Reset` é tratado especialmente por `McuComponent::stamp()` -- nunca tem `QemuModule` próprio
  * (não existe registrador por trás, é uma linha de controle de hardware: ESP32 chama de EN). Ver
  * .spec/archive/legacy-v2/lasecsimul-native-devices.spec seção 8.1. */
+/** O que, fora do MCU, depende das bordas de um pino dele: nada; cada borda; ou só instrumentos que
+ * aceitam as bordas reconstruídas pelo Core (`IComponentModel::samplesWires`). Valores de
+ * `LsdnMcuVTable::set_pin_transitions_observed`. */
+enum class PinObservation : int32_t { None = 0, Edges = 1, Sampled = 2 };
+
 enum class ModuleKind { Gpio, IoMux, I2c, Spi, Usart, Timer, Reset, Adc, Pwm };
 
 /** Faixa de endereco MMIO do chip -> qual QemuModule concreto deve trata-la.
@@ -222,6 +227,9 @@ struct QemuLaunchSpec {
     std::string diagnostics;
     /** Per-process environment additions. Legacy launches leave this empty. */
     std::vector<std::pair<std::string, std::string>> environment;
+    /** Linux: descritores que o processo filho herda; todos os outros do Core fecham no exec. No
+     * Windows os objetos do transporte têm nome e isto fica vazio. */
+    std::vector<int> inheritedDescriptors;
 };
 
 struct McuDebugOptions {
@@ -274,6 +282,10 @@ struct I2cTransfer {
     uint8_t* rxData = nullptr;
     uint32_t rxSize = 0;
     uint64_t periodNs = 0;
+    /** O que vai ao fio: `stop` é a fronteira lógica (uma lista de comandos que termina em END também a
+     * anuncia, com o barramento ainda retido). */
+    bool wireStop = true;
+    bool lastReadNack = true;
 };
 
 struct I2cTransferResult {

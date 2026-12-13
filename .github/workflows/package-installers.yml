@@ -35,9 +35,9 @@ jobs:
         include:
           - os: windows-latest
             target: win32-x64
-          # Pin a GHDL-supported image; ubuntu-latest moved to 26.04 before setup-ghdl v1
-          # added support, which made the optional Linux release job fail during tool setup.
-          - os: ubuntu-24.04
+          # O sistema mais antigo que atendemos: um binario compilado aqui (glibc 2.35) roda do
+          # Ubuntu 22.04 e Debian 12 em diante. Compilado no 24.04, exigiria glibc 2.38.
+          - os: ubuntu-22.04
             target: linux-x64
 
     steps:
@@ -96,31 +96,40 @@ jobs:
           update: true
           path-type: inherit
 
-      # O QEMU certificado e um binario UCRT64 customizado. O empacotador calcula o fechamento
-      # transitivo dos imports PE, mas precisa de uma fonte reproduzivel para materializar essas
-      # DLLs. Instalar os sete pacotes de dependencias diretas traz tambem suas dependencias
-      # transitivas (OpenSSL, nettle, nghttp, brotli etc.). Sem isto, o job tinha MSYS2 suficiente
-      # para GHDL, mas nao continha libsnappy.dll e abortava corretamente em fail-closed.
-      - name: Install Windows QEMU runtime dependencies
+      # As DLLs do QEMU estao versionadas ao lado dele; o empacotador usa o objdump para conferir o
+      # fechamento dos imports e recusa o pacote se faltar alguma.
+      - name: Install binutils for the Windows QEMU dependency check
         if: matrix.os == 'windows-latest'
         shell: msys2 {0}
-        run: |
-          pacman --noconfirm --needed -S \
-            mingw-w64-ucrt-x86_64-curl \
-            mingw-w64-ucrt-x86_64-gnutls \
-            mingw-w64-ucrt-x86_64-lzo2 \
-            mingw-w64-ucrt-x86_64-libpng \
-            mingw-w64-ucrt-x86_64-snappy \
-            mingw-w64-ucrt-x86_64-libssh \
-            mingw-w64-ucrt-x86_64-libusb \
-            mingw-w64-ucrt-x86_64-gcc
+        run: pacman --noconfirm --needed -S mingw-w64-ucrt-x86_64-gcc
 
       - name: Setup GHDL
+        if: matrix.os == 'windows-latest'
         uses: ghdl/setup-ghdl@v1
         with:
           version: 6.0.0
           backend: mcode
-          runtime: ${{ matrix.os == 'windows-latest' && 'ucrt64' || '' }}
+          runtime: ucrt64
+
+      # O GHDL oficial do Linux exige glibc 2.38; a mesma versao compilada aqui abre no Ubuntu 22.04.
+      - name: Cache Linux GHDL
+        if: matrix.target == 'linux-x64'
+        id: linux-ghdl
+        uses: actions/cache@v4
+        with:
+          path: build/ghdl
+          key: ghdl-linux-22.04-${{ hashFiles('scripts/build-ghdl-linux.sh') }}
+
+      - name: Build Linux GHDL
+        if: matrix.target == 'linux-x64' && steps.linux-ghdl.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy gnat zlib1g-dev
+          bash scripts/build-ghdl-linux.sh "$PWD/build/ghdl"
+
+      - name: Use Linux GHDL
+        if: matrix.target == 'linux-x64'
+        run: echo "$PWD/build/ghdl/bin" >> "$GITHUB_PATH"
 
       # setup-ghdl instala o pacote ucrt64 dentro do MSYS2, mas atualmente não adiciona
       # /ucrt64/bin ao GITHUB_PATH quando runtime != native. Converta explicitamente para caminhos
@@ -172,12 +181,33 @@ jobs:
       - name: Verify GHDL integration
         run: node scripts/build-core.js --config Release --target ghdl_backend_real_ghdl_test && ctest --test-dir core/build -C Release -R ghdl_backend_real_ghdl --output-on-failure
 
+      # O QEMU do Windows e' versionado em devices/qemu-esp32/bin; o do Linux sai da mesma fonte aqui
+      # (cache por script + patch: so' recompila quando um dos dois muda).
+      - name: Cache Linux QEMU
+        if: matrix.target == 'linux-x64'
+        id: linux-qemu
+        uses: actions/cache@v4
+        with:
+          path: build/qemu-dist
+          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'scripts/qemu-source.sh', 'devices/qemu-esp32/patches/003[1-9]-*') }}
+
+      - name: Build Linux QEMU
+        if: matrix.target == 'linux-x64' && steps.linux-qemu.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy ninja-build pkg-config python3-venv patchelf flex bison \
+            libglib2.0-dev libpixman-1-dev libgcrypt20-dev libslirp-dev zlib1g-dev
+          bash scripts/build-qemu-linux.sh "$PWD/build/qemu-dist"
+
+      - name: Stage Linux QEMU
+        if: matrix.target == 'linux-x64'
+        run: cp -a build/qemu-dist/. devices/qemu-esp32/bin/
+
       # Buildado por si (sem --clean) reaproveita a configuracao/objetos ja gerados pelo passo
       # "Build core" acima -- so' compila/linka este alvo extra. Usado pelo gate pos-empacotamento
       # abaixo para provar o handshake vNext-B real (mapping/eventos nomeados, ABI v5, READY,
       # RUNNING, GPIO/UART), nao so' que o QEMU carrega seus imports PE estaticos.
       - name: Build VNEXT_B attachment gate test
-        if: matrix.os == 'windows-latest'
         run: node scripts/build-core.js --config Release --target vnext_b_attachment_test
 
       # Frontend do OpenPLC Editor (explorer, LD/FBD/ST/IL, variáveis, bibliotecas, depurador) que
@@ -202,7 +232,6 @@ jobs:
       # A v0.0.30 só tinha o gate estreito (ver `scripts/test-bundled-qemu-vnext.js` para o
       # histórico); isto substitui aquele gate por um que cobre a fronteira real do handshake.
       - name: Verify bundled QEMU + Core with real VNEXT_B handshake (final VSIX)
-        if: matrix.os == 'windows-latest'
         run: node scripts/test-bundled-qemu-vnext.js
 
       - name: Verify bundled GHDL runtime
@@ -210,6 +239,24 @@ jobs:
 
       - name: Verify bundled PLC compiler (final VSIX)
         run: node scripts/test-bundled-plc.js
+
+      # Passo proprio: sao 346 MB, e uma conexao que cai derruba o processo do download inteiro.
+      - name: Download VS Code for the Linux smoke test
+        if: matrix.target == 'linux-x64'
+        working-directory: extension
+        run: |
+          for attempt in 1 2 3 4; do
+            if node -e 'require("@vscode/test-electron").downloadAndUnzipVSCode("stable").then((p) => require("fs").writeFileSync(process.env.GITHUB_ENV, `VSCODE_EXECUTABLE_PATH=${p}\n`, { flag: "a" }))'; then exit 0; fi
+            sleep 15
+          done
+          exit 1
+
+      # O mesmo VSIX num VS Code limpo, como um usuario: abre um esquematico com ESP32, inicia, para e fecha.
+      - name: Open the final VSIX in VS Code (Linux)
+        if: matrix.target == 'linux-x64'
+        run: |
+          cd extension
+          xvfb-run -a -s "-screen 0 1600x1000x24" node test/e2e/run-packaged-linux-e2e.cjs ../dist/release/linux-x64/*.vsix
 
       - name: Verify embedded TAP signatures
         if: matrix.os == 'windows-latest'

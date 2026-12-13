@@ -1110,6 +1110,13 @@ static uint32_t i2c_transfer(LsdnDevice* dev, const LsdnI2cTransfer* transfer,
     return 1;
 }
 
+static uint32_t i2c_write_address(LsdnDevice* dev, uint8_t* address) {
+    LogicDevice* s = (LogicDevice*)dev;
+    if (!s || !address || !streq(s, "logic.i2c_ram")) return 0;
+    *address = i2c_address(s);
+    return 1;
+}
+
 static uint32_t spi_input(LsdnDevice* dev, uint32_t* clock_pin, uint32_t* data_pin) {
     LogicDevice* s = (LogicDevice*)dev;
     if (!s || !streq(s, "logic.shift_reg") || !clock_pin || !data_pin) return 0;
@@ -1152,7 +1159,8 @@ static void destroy(LsdnDevice* dev) { free(dev); }
 
 static const LsdnDeviceVTable kVTable = {
     create, init, stamp, post_step, on_event, get_property, set_property, get_state, set_state,
-    destroy, i2c_transfer, spi_input, NULL, spi_output_pin, spi_exchange_byte, spi_output_pins
+    destroy, i2c_transfer, spi_input, NULL, spi_output_pin, spi_exchange_byte, spi_output_pins,
+    i2c_write_address
 };
 
 LSDN_EXPORT

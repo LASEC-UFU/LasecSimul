@@ -184,6 +184,9 @@ public:
     virtual bool supportsI2cTransfer() const { return false; }
     virtual std::optional<uint32_t> i2cPinIndex(bool) const { return std::nullopt; }
     virtual I2cTransferResult transferI2c(const I2cTransfer&) { return {}; }
+    /** O endereço em que este dispositivo aceita toda escrita na hora, do primeiro ao último byte (ver
+     * `i2c_write_address` em device_abi.h); sem ele, o MCU espera a resposta de cada transferência. */
+    virtual std::optional<uint8_t> i2cWriteAddress() const { return std::nullopt; }
     /** Escravo SPI que amostra o dado na borda de subida do clock: índices locais dos pinos de
      * clock e de dado. `clockSpiByte` equivale a 8 bordas de subida com os bits de `byte` (MSB
      * primeiro) -- usado só quando os dois fios não têm mais nada que dependa das bordas. */
@@ -194,6 +197,8 @@ public:
         const auto miso = spiOutputPin();
         return miso ? std::vector<uint32_t>{*miso} : std::vector<uint32_t>{};
     }
+    /** Um byte recebido por exchangeSpiByte pode mudar uma saída deste componente (o circuito precisa assentar). */
+    virtual bool spiBytesMoveOutputs() const { return true; }
     virtual uint8_t exchangeSpiByte(uint8_t byte) { clockSpiByte(byte); return 0xFF; }
     virtual void clockSpiByte(uint8_t) {}
 
@@ -248,6 +253,24 @@ public:
      * (ex.: o pino de saída analógica) e ele precisa ser estampado de novo. */
     virtual bool observesSolution() const { return false; }
     virtual bool observeSolution(const MnaMatrixView&) { return false; }
+
+    /** Instrumento que só olha o pino `localPin` (ou, quem declara `signalSubscriptions()`, o canal de
+     * mesmo índice): a estampa não depende do nível, e as bordas de um barramento podem chegar por
+     * `onWireLevels()`, reconstruídas, em vez de uma solução do circuito por borda. Um SPI de 4 MHz tem
+     * 8 milhões por segundo: com um analisador ligado, o ESP32 rodava a 1% do tempo real. */
+    virtual bool samplesWires(uint32_t localPin) const { (void)localPin; return false; }
+    /** Os dois fios de um barramento a partir de `timestampNs` (tempo simulado já aceito, crescente). */
+    struct WireLevels { uint64_t timestampNs = 0; bool clock = false, data = false; };
+    /** Onde o instrumento vê um dos fios: o pino local (bit 0), ou o canal e o bit da assinatura. */
+    struct WireTap { uint32_t channel = 0; uint32_t bit = 0; };
+    struct WireSignals {
+        std::span<const WireLevels> levels;
+        std::span<const WireTap> clockTaps, dataTaps;
+        double highVolts = 0.0; // o nível baixo é 0 V
+    };
+    /** Enquanto chegam, a tensão do nó destes pinos não é a do fio (o circuito não vê as bordas). Com
+     * `levels` vazio o barramento parou e o nó volta a valer. */
+    virtual void onWireLevels(const WireSignals&) {}
 };
 
 /** The ONE naming authority for a generic `SignalPortDescriptor`'s materialized

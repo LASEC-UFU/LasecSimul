@@ -101,6 +101,22 @@ void testWaitForExitReturnsRealExitCode(const char* self) {
     std::printf("OK: waitForExit() devolve o codigo de saida real do processo (42)\n");
 }
 
+// Achado 2026-12-12 (Linux): um processo que terminou sozinho continuava "rodando" ate' alguem chamar
+// stop(); a queda do GHDL no meio da simulacao passava despercebida.
+void testProcessThatExitsByItselfStopsRunning(const char* self) {
+    GhdlProcessManager manager;
+    for (int round = 0; round < 2; ++round) { // a segunda volta reusa o gerenciador sem stop()
+        manager.start(GhdlLaunchSpec{self, {"--fake-exit-42"}, {}});
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (manager.isRunning() && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        assert(!manager.isRunning());
+    }
+    const std::optional<int> exitCode = manager.waitForExit(std::chrono::seconds(1));
+    assert(exitCode && *exitCode == 42);
+    std::printf("OK: processo que termina sozinho deixa de estar rodando, e o codigo de saida fica disponivel\n");
+}
+
 void testWaitForExitTimesOutOnLongRunningProcess(const char* self) {
     GhdlProcessManager manager;
     manager.start(GhdlLaunchSpec{self, {"--fake-hang"}, {}});
@@ -161,6 +177,7 @@ int main(int argc, char** argv) {
     testUtf8AndSpacesInCommandLine(argv[0]);
     testKillHungProcess(argv[0]);
     testWaitForExitReturnsRealExitCode(argv[0]);
+    testProcessThatExitsByItselfStopsRunning(argv[0]);
     testWaitForExitTimesOutOnLongRunningProcess(argv[0]);
     testMissingBinaryReportsError();
     testEnvironmentOverridesReachChildProcess(argv[0]);

@@ -333,7 +333,8 @@ QemuLaunchSpec McuController::buildLaunchSpec(const std::filesystem::path& firmw
 
 void McuController::start(const std::filesystem::path& firmwarePath, const std::string& arenaName,
                           const std::string& callSiteBinaryOverride, McuDebugOptions debug,
-                          RuntimeLaunchIdentity identity, std::function<void()> notificationWake) {
+                          RuntimeLaunchIdentity identity, std::function<void()> notificationWake,
+                          std::function<void()> beforeGuestRelease) {
     // Achado 2026-07-22 (DESATIVADO -- ver achado seguinte): esta chamada calibrava o `-icount
     // shift` medindo a sonda de `QemuIcountCalibrator` (boot ROM genérico, sem firmware real, cada
     // registrador confirmado instantaneamente por um laço síntético -- ver `pumpArenaFor` em
@@ -350,6 +351,22 @@ void McuController::start(const std::filesystem::path& firmwarePath, const std::
     m_runtimeIdentity = identity;
     QemuLaunchSpec spec = buildLaunchSpec(
         firmwarePath, arenaName, callSiteBinaryOverride, debug, identity);
+    // O backend socket do QEMU encerra qemu_init() quando connect() recebe ECONNREFUSED.
+    // Detecte antes de criar a CPU e degrade para SLIRP: firmware OpenETH continua tendo a mesma
+    // NIC/MMIO, enquanto um gateway/TAP ausente nunca derruba GPIO, timers ou o processo inteiro.
+    const std::string networkMode = environmentValue("LASECSIMUL_NETWORK_MODE", "disabled");
+    if ((networkMode == "lab-bridge" || networkMode == "lab-router") &&
+        !gatewayAcceptingConnections(configuredGatewayPort())) {
+        const std::string socketPrefix = "socket,model=" + networkModel();
+        for (std::string& arg : spec.args) {
+            if (arg.find(socketPrefix) != std::string::npos) {
+                arg = isolatedOpenEthArgument(arenaName);
+                spec.diagnostics +=
+                    "[LasecSimul] warning: lab gateway unavailable; falling back to isolated SLIRP\n";
+                break;
+            }
+        }
+    }
     const bool instructionCountedClock =
         std::find(spec.args.begin(), spec.args.end(), "-icount") != spec.args.end();
     const char* selectedTransport = std::getenv("LASECSIMUL_MCU_TRANSPORT");
@@ -380,23 +397,28 @@ void McuController::start(const std::filesystem::path& firmwarePath, const std::
         // it is called from the dispatcher's worker thread (a different thread than the one
         // writing m_vnextBAttached here); a torn read of a single-byte bool is not a practical
         // concern on any real target this project builds for.
-        m_vnextB.prepare(std::move(spec), identity.sessionExecutionId, arenaName, m_adapter.chipId(),
-                         std::move(notificationWake), [this] { return m_vnextBAttached; });
-        m_vnextBAttached = true;
         // Lockstep exato só com relógio contado por instrução: sem -icount o relógio do QEMU segue o
-        // do host e não pode ser segurado. Ligado antes de activate(), que libera o guest.
+        // do host e não pode ser segurado.
         const char* lockstepSetting = std::getenv("LASECSIMUL_ESP32_LOCKSTEP");
         const bool lockstep = instructionCountedClock &&
                               !(lockstepSetting && std::string_view(lockstepSetting) == "0");
+        // Sem lockstep a fila curta é o que segura o guest perto do Core. Com ele, quem segura é o horizonte
+        // publicado, e uma fila de 8 eventos só fazia o guest parar a cada poucas escritas de um barramento
+        // rápido (um display SPI, pinos em rajada).
+        m_vnextB.setLaneDepth(lockstep ? 256 : 8);
+        m_vnextB.prepare(std::move(spec), identity.sessionExecutionId, arenaName, m_adapter.chipId(),
+                         std::move(notificationWake), [this] { return m_vnextBAttached; });
+        m_vnextBAttached = true;
         // Padrão: tempo real -- quando o host não executa o guest rápido o bastante, o QEMU estica o
         // tempo de cada instrução em vez de a simulação inteira atrasar. "exact": sempre um ciclo por
         // instrução, mesmo que a simulação fique mais lenta que o real.
         const char* timingSetting = std::getenv("LASECSIMUL_ESP32_TIMING");
         const bool realtime = !(timingSetting && std::string_view(timingSetting) == "exact");
-        m_vnextB.setLockstep(lockstep, realtime);
+        m_vnextB.setLockstep(lockstep, realtime); // antes de activate(), que libera o guest
         // No lockstep o QEMU consome o C2A ao soltar as vCPUs, depois do eco do Core: a campainha de
         // cada publicação no C2A espera pela do tempo (McuComponent::publishLockstepTime).
         m_vnextB.setSignalCoalescing(lockstep);
+        if (beforeGuestRelease) beforeGuestRelease();
         m_lockstep.store(lockstep, std::memory_order_release);
         try {
             m_vnextB.activate();
@@ -406,22 +428,6 @@ void McuController::start(const std::filesystem::path& firmwarePath, const std::
             throw;
         }
         return;
-    }
-    // O backend socket legado do QEMU encerra qemu_init() quando connect() recebe ECONNREFUSED.
-    // Detecte antes de criar a CPU e degrade para SLIRP: firmware OpenETH continua tendo a mesma
-    // NIC/MMIO, enquanto um gateway/TAP ausente nunca derruba GPIO, timers ou o processo inteiro.
-    const std::string networkMode = environmentValue("LASECSIMUL_NETWORK_MODE", "disabled");
-    if ((networkMode == "lab-bridge" || networkMode == "lab-router") &&
-        !gatewayAcceptingConnections(configuredGatewayPort())) {
-        const std::string socketPrefix = "socket,model=" + networkModel();
-        for (std::string& arg : spec.args) {
-            if (arg.find(socketPrefix) != std::string::npos) {
-                arg = isolatedOpenEthArgument(arenaName);
-                spec.diagnostics +=
-                    "[LasecSimul] warning: lab gateway unavailable; falling back to isolated SLIRP\n";
-                break;
-            }
-        }
     }
     m_arenaBridge.open(qemu::QemuArenaOpenOptions{arenaName, true});
     m_processManager.start(spec);

@@ -7,13 +7,11 @@
 // fria (get_pin_map) crasha, e (3) QemuModuleProxy::writeRegister() marca health()==Faulted em vez
 // de propagar o crash quando uma chamada quente (write_register) crasha.
 //
-// Só roda de verdade no Windows: CrashGuard é SEH-based lá (__try/__except); no POSIX,
-// CrashGuard::call() é um passthrough direto (SIGSEGV não é seguro de capturar e continuar -- ver
-// CrashGuard.cpp) -- rodar este teste no POSIX derrubaria o próprio processo de teste, então ele
-// sai com sucesso trivial fora do Windows (mesma convenção de teste "pulado" usada em
-// McuControllerRealQemuTest.cpp).
+// Windows: SEH; Linux/macOS: o sinal síncrono volta por siglongjmp (ver CrashGuard.hpp).
+#include <chrono>
 #include <cstdio>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include "plugins/GlobalPluginCache.hpp"
 #include "plugins/NativeMcuAdapterProxy.hpp"
@@ -21,8 +19,6 @@
 #include "plugins/PluginRuntime.hpp"
 #include "plugins/QemuModuleProxy.hpp"
 #include "simulation/Scheduler.hpp"
-
-#if defined(_WIN32)
 
 using namespace lasecsimul;
 using namespace lasecsimul::plugins;
@@ -40,8 +36,8 @@ int failures = 0;
         } \
     } while (false)
 
-// Desreferencia um ponteiro nulo de propósito -- em x64/MSVC isto vira EXCEPTION_ACCESS_VIOLATION,
-// capturado por CrashGuard::call (__try/__except) sem derrubar o processo. `volatile` evita que o
+// Desreferencia um ponteiro nulo de propósito -- EXCEPTION_ACCESS_VIOLATION no Windows, SIGSEGV no
+// POSIX, contido por CrashGuard::call sem derrubar o processo. `volatile` evita que o
 // otimizador prove UB e elimine a escrita inteira (mesmo em Release).
 void crashNow() {
     volatile int* p = nullptr;
@@ -157,6 +153,22 @@ int main() {
         CHECK(value == 0, "módulo Faulted continua respondendo chamadas que não crasham");
     }
 
+    // Caso 3: a guarda fica no caminho quente (uma ou duas chamadas por pino a cada stamp()). Depois de duas
+    // quedas contidas ela continua contendo a próxima, e contém também uma exceção C++ do plugin.
+    {
+        CHECK(!CrashGuard::call("crash", [] { crashNow(); }), "a terceira queda também é contida");
+        CHECK(!CrashGuard::call("throw", [] { throw std::runtime_error("x"); }), "exceção C++ que escapa do plugin é contida");
+        CHECK(!CrashGuard::call("outer", [] {
+            CrashGuard::call("inner", [] {});
+            crashNow();
+        }), "queda depois de uma chamada aninhada volta para a de fora");
+        volatile unsigned calls = 0;
+        const auto start = std::chrono::steady_clock::now();
+        for (int i = 0; i < 1'000'000; ++i) CrashGuard::call("hot", [&] { calls = calls + 1; });
+        const double ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count() / 1e6;
+        std::fprintf(stderr, "  [info] custo da guarda: %.1f ns por chamada\n", ns);
+    }
+
     if (failures == 0) {
         std::fprintf(stderr, "\nTodos os testes de resiliência de MCU passaram.\n");
         return 0;
@@ -164,15 +176,3 @@ int main() {
     std::fprintf(stderr, "\n%d teste(s) FALHARAM.\n", failures);
     return 1;
 }
-
-#else // !_WIN32
-
-int main() {
-    std::fprintf(stderr,
-                  "PULADO: McuCrashResilienceTest só roda no Windows -- CrashGuard::call() no POSIX é um "
-                  "passthrough direto (SIGSEGV não é seguro de capturar e continuar), rodar aqui derrubaria o "
-                  "próprio processo de teste em vez de provar contenção. Ver CrashGuard.cpp.\n");
-    return 0;
-}
-
-#endif

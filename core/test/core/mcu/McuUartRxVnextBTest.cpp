@@ -100,12 +100,15 @@ int main() {
     const bool gpioPins = uartPins && std::string(uartPins) == "gpio";
     session.connectWire(esp32, gpioPins ? "GPIO1" : "UART0_TX", plot, "rx");
     session.connectWire(plot, "tx", esp32, gpioPins ? "GPIO3" : "UART0_RX");
-    session.scheduler().setRealTimeRate(1.0);
+    // Sem limite de velocidade ate' o firmware estar no ar: o Core avanca segundos enquanto o QEMU abre.
+    session.scheduler().setRealTimeRate(0.0);
 
     const std::string arena = "lasecsimul-uart-rx-vnextb-" +
         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     session.beginExecutionIfNeeded();
     session.scheduler().start();
+    for (int i = 0; i < 2000 && session.scheduler().nowNs() < 1'000'000'000ull; ++i)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
     try {
         McuDebugOptions debug;
         session.loadMcuFirmware(esp32, firmware, arena, qemuPath.string(), debug);
@@ -114,6 +117,20 @@ int main() {
         session.stopSimulation();
         return 1;
     }
+    int failures = 0;
+    // O chip liga no instante em que o QEMU fica pronto: a simulacao segue dali com ele, sem parar para
+    // espera-lo alcancar o que o Core andou sozinho.
+    {
+        const uint64_t loadedNs = session.scheduler().nowNs();
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        const uint64_t advancedNs = session.scheduler().nowNs() - loadedNs;
+        std::fprintf(stderr, "firmware ligado em %.3f s de simulacao; 0,5 s depois ela andou %.3f s\n", loadedNs / 1e9, advancedNs / 1e9);
+        if (advancedNs == 0) {
+            std::fprintf(stderr, "FALHOU: simulacao parada esperando o ESP32 alcancar o Core\n");
+            ++failures;
+        }
+    }
+    session.scheduler().setRealTimeRate(1.0);
 
     std::string received;
     const auto waitFor = [&](const std::string& needle, std::chrono::seconds timeout) {
@@ -126,7 +143,6 @@ int main() {
         return false;
     };
 
-    int failures = 0;
     if (!waitFor("ECHO_READY", std::chrono::seconds(30))) {
         std::fprintf(stderr, "FALHOU: firmware nao imprimiu ECHO_READY\n");
         ++failures;
@@ -157,6 +173,27 @@ int main() {
             ++failures;
         } else if (!waitFor("XYZ", std::chrono::seconds(10))) {
             std::fprintf(stderr, "FALHOU: bytes da caixa de envio do monitor nao chegaram ao firmware\n");
+            ++failures;
+        }
+        // Um comando maior que o anel Core -> QEMU (64), para um firmware que so' responde no fim da linha:
+        // o que nao coube na hora precisa seguir sem nenhuma outra atividade nesta UART.
+        const std::string command = "#" + std::string(100, 'a') + "\n";
+        if (const auto error = session.setProperty(esp32, "uart0_rx_inject_hex", PropertyValue{textToHex(command)})) {
+            std::fprintf(stderr, "FALHOU: uart0_rx_inject_hex: %s\n", error->c_str());
+            ++failures;
+        } else if (!waitFor("LINHA n=100", std::chrono::seconds(10))) {
+            std::fprintf(stderr, "FALHOU: comando de 100 caracteres nao chegou inteiro ao firmware\n");
+            ++failures;
+        }
+        // Um firmware quieto (aqui, esperando o proximo comando) nao mexe em nenhum periferico, mas o relogio
+        // dele anda: e' a diferenca entre "MCU 100%" e "MCU 0%" na barra da tela.
+        const uint64_t simulatedStart = session.scheduler().nowNs(), mcuStart = session.firstMcuVirtualTimeNs().value_or(0);
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+        const uint64_t simulatedNs = session.scheduler().nowNs() - simulatedStart;
+        const uint64_t mcuNs = session.firstMcuVirtualTimeNs().value_or(0) - mcuStart;
+        std::fprintf(stderr, "firmware quieto: simulacao andou %.3f s, relogio do MCU %.3f s\n", simulatedNs / 1e9, mcuNs / 1e9);
+        if (simulatedNs == 0 || mcuNs < simulatedNs * 9 / 10) {
+            std::fprintf(stderr, "FALHOU: relogio do MCU parado com o firmware quieto\n");
             ++failures;
         }
     }

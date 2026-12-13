@@ -16,7 +16,7 @@ export interface MachineNetworkSetupOfferState {
  * Uma instalação nova começa em `disabled`, portanto condicionar a pergunta a `lab-bridge`
  * tornaria o onboarding inalcançável justamente para quem acabou de instalar a extensão. */
 export function shouldOfferMachineNetworkSetup(state: MachineNetworkSetupOfferState): boolean {
-  return state.platform === "win32"
+  return (state.platform === "win32" || state.platform === "linux")
     && !state.infrastructureCurrent
     && state.dismissedVersion !== state.extensionVersion;
 }
@@ -25,15 +25,33 @@ export function shouldOfferMachineNetworkSetup(state: MachineNetworkSetupOfferSt
  *
  * Até a v0.0.13, network.json não registrava a versão. Depois de uma atualização pelo
  * Marketplace, a Extension confundia "há alguma infraestrutura" com "a infraestrutura desta
- * versão está instalada" e nunca buscava o setup.exe correspondente no GitHub Release. */
+ * versão está instalada" e nunca buscava o setup.exe correspondente no GitHub Release.
+ *
+ * `expectedProductVersion` ausente aceita qualquer versão: no Linux não há driver, e o serviço já
+ * instalado atende as versões seguintes da extensão. */
 export function isMachineNetworkConfigCurrent(
   value: unknown,
   expectedGatewayPort: number,
-  expectedProductVersion: string,
+  expectedProductVersion?: string,
 ): boolean {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const config = value as MachineNetworkConfig;
   return config.schemaVersion === 2
     && config.gatewayPort === expectedGatewayPort
-    && config.productVersion === expectedProductVersion;
+    && (expectedProductVersion === undefined || config.productVersion === expectedProductVersion);
+}
+
+/** Comando que instala a rede `lab-router` no Linux (packaging/linux-network/lab-network.sh). */
+export function linuxLabNetworkCommand(options: {
+  script: string;
+  core: string;
+  gatewayPort: number;
+  namespace: number;
+  version: string;
+}): string {
+  const quote = (text: string): string => `'${text.replace(/'/g, "'\\''")}'`;
+  // -1 é "não configurado": o Core usa 42 (McuController.cpp::labRouterOpenEthArgument).
+  const namespace = options.namespace >= 0 ? options.namespace : 42;
+  return `sudo bash ${quote(options.script)} install --port ${options.gatewayPort} --namespace ${namespace}`
+    + ` --version ${quote(options.version)} --core ${quote(options.core)}`;
 }

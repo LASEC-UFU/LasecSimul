@@ -4,27 +4,20 @@
 #include <array>
 #include <chrono>
 #include <condition_variable>
+#include <cstdio>
 #include <mutex>
 #include <thread>
 #include <vector>
 #include <functional>
-
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 namespace lasecsimul::mcu::qemu {
 
 class VnextBWaitDispatcher::Impl {
 public:
     // One slot is reserved for the dispatcher wake Event. The remaining fixed slots are the
-    // maximum number of attachment Events that WaitForMultipleObjects can wait on at once.
-#ifdef _WIN32
-    static constexpr size_t kMaxRegistrations = MAXIMUM_WAIT_OBJECTS - 1;
-#else
-    static constexpr size_t kMaxRegistrations = 63;
-#endif
-    struct Entry { void* handle = nullptr; Callback callback; uint64_t token = 0; };
+    // maximum number of attachment Events one waitHostEvents() can wait on at once.
+    static constexpr size_t kMaxRegistrations = kMaxHostWaitEvents - 1;
+    struct Entry { HostEvent handle = kNoHostEvent; Callback callback; uint64_t token = 0; };
     mutable std::mutex mutex;
     std::array<Entry, kMaxRegistrations> entries{};
     std::atomic<bool> stopping{false};
@@ -48,39 +41,36 @@ public:
     VnextBWaitDispatcherStats stats() const {
         std::lock_guard lock(mutex);
         VnextBWaitDispatcherStats result;
-        for (const auto& entry : entries) result.occupiedSlots += entry.handle ? 1u : 0u;
-#ifdef _WIN32
+        for (const auto& entry : entries) result.occupiedSlots += entry.handle != kNoHostEvent ? 1u : 0u;
         result.workerIdentity = static_cast<uint64_t>(std::hash<std::thread::id>{}(worker.get_id()));
-#endif
         return result;
     }
-#ifdef _WIN32
-    HANDLE wake = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    HostEvent wake = createHostEvent();
     std::thread worker{[this] { run(); }};
 
     ~Impl() {
         stopping.store(true, std::memory_order_release);
-        SetEvent(wake);
+        signalHostEvent(wake);
         if (worker.joinable()) worker.join();
-        CloseHandle(wake);
+        closeHostEvent(wake);
     }
 
     void run() {
         while (!stopping.load(std::memory_order_acquire)) {
-            std::vector<HANDLE> handles{wake};
+            std::vector<HostEvent> handles{wake};
             std::vector<uint64_t> tokens;
             std::vector<size_t> slots;
             uint64_t builtFromGeneration = 0;
             {
                 std::lock_guard lock(mutex);
-                // WaitForMultipleObjects returns the lowest-index signaled handle. Rotate the
+                // waitHostEvents returns the lowest-index signaled event. Rotate the
                 // fixed table so a continuously signaled attachment cannot starve later slots.
                 for (size_t offset = 0; offset < kMaxRegistrations; ++offset) {
                     const size_t slot = (nextStartSlot + offset) % kMaxRegistrations;
                     const Entry& entry = entries[slot];
-                    if (!entry.handle) continue;
-                    if (handles.size() == MAXIMUM_WAIT_OBJECTS) break;
-                    handles.push_back(static_cast<HANDLE>(entry.handle));
+                    if (entry.handle == kNoHostEvent) continue;
+                    if (handles.size() == kMaxHostWaitEvents) break;
+                    handles.push_back(entry.handle);
                     tokens.push_back(entry.token);
                     slots.push_back(slot);
                 }
@@ -97,9 +87,12 @@ public:
                 waitSetObservedGeneration.store(builtFromGeneration, std::memory_order_release);
             }
             drainCv.notify_all();
-            const DWORD result = WaitForMultipleObjects(static_cast<DWORD>(handles.size()), handles.data(), FALSE, INFINITE);
-            if (result == WAIT_OBJECT_0) { ResetEvent(wake); continue; }
-            if (result < WAIT_OBJECT_0 + handles.size()) {
+            const HostWaitResult result = waitHostEvents(handles, kWaitForever);
+            if (result.status == HostWaitResult::Status::Signaled && result.index == 0) {
+                clearHostEvent(wake);
+                continue;
+            }
+            if (result.status == HostWaitResult::Status::Signaled) {
                 // E147-E (EVIDENCE.md, 2026-09-10): off-by-one root cause of the E147-B/C/D
                 // wake-storm investigation. `handles[0]` is the dispatcher's own internal `wake`
                 // Event, NOT an attachment -- `tokens`/`slots` only ever hold attachment entries
@@ -113,11 +106,11 @@ public:
                 // forever, so the next WaitForMultipleObjects() returned immediately for it again
                 // in an unbounded loop. Proven by VnextBWaitDispatcherTest.cpp's RED-1/RED-2
                 // (single- and two-attachment cases) before this fix, both green after it.
-                const size_t attachmentIndex = static_cast<size_t>(result - WAIT_OBJECT_0 - 1);
+                const size_t attachmentIndex = result.index - 1;
                 const size_t handleIndex = attachmentIndex + 1;
                 if (attachmentIndex >= tokens.size() || attachmentIndex >= slots.size() ||
                     handleIndex >= handles.size()) {
-                    // Cannot happen given WaitForMultipleObjects()'s own contract (result is
+                    // Cannot happen given waitHostEvents()'s own contract (result.index is
                     // always within [0, handles.size())), but fail loudly rather than silently
                     // indexing out of bounds if that contract is ever violated.
                     std::fprintf(stderr,
@@ -130,11 +123,11 @@ public:
                 // Rearm before invoking user code. A publication concurrent with the callback
                 // then leaves the manual-reset doorbell signaled and is observed by the next
                 // wait; resetting after the callback would create a lost-wake window.
-                if (!ResetEvent(handles[handleIndex])) {
+                if (!clearHostEvent(handles[handleIndex])) {
                     std::fprintf(stderr,
-                                  "[VnextBWaitDispatcher] ResetEvent failed for handleIndex=%zu "
-                                  "GetLastError=%lu\n",
-                                  handleIndex, static_cast<unsigned long>(GetLastError()));
+                                  "[VnextBWaitDispatcher] clearing the doorbell failed for handleIndex=%zu "
+                                  "error=%lu\n",
+                                  handleIndex, lastHostEventError());
                     std::fflush(stderr);
                 }
                 Callback callback;
@@ -162,27 +155,22 @@ public:
             }
         }
     }
-#else
-    ~Impl() = default;
-#endif
 };
 
 VnextBWaitDispatcher::VnextBWaitDispatcher() : m_impl(std::make_unique<Impl>()) {}
 VnextBWaitDispatcher::~VnextBWaitDispatcher() = default;
 
-uint64_t VnextBWaitDispatcher::registerArtifactEvent(void* nativeHandle, Callback callback) {
-    if (!nativeHandle || !callback) return 0;
+uint64_t VnextBWaitDispatcher::registerArtifactEvent(HostEvent event, Callback callback) {
+    if (event == kNoHostEvent || !callback) return 0;
     std::lock_guard lock(m_impl->mutex);
     const auto token = m_impl->nextToken++;
     for (auto& entry : m_impl->entries) {
-        if (entry.handle) continue;
-        entry.handle = nativeHandle;
+        if (entry.handle != kNoHostEvent) continue;
+        entry.handle = event;
         entry.callback = std::move(callback);
         entry.token = token;
         m_impl->waitSetGeneration.fetch_add(1, std::memory_order_acq_rel);
-#ifdef _WIN32
-        SetEvent(m_impl->wake);
-#endif
+        signalHostEvent(m_impl->wake);
         return token;
     }
     return 0;
@@ -193,7 +181,7 @@ void VnextBWaitDispatcher::unregister(uint64_t token) {
     for (auto& entry : m_impl->entries) {
         if (entry.token != token) continue;
         entry.callback = {};
-        entry.handle = nullptr;
+        entry.handle = kNoHostEvent;
         entry.token = 0;
         break;
     }
@@ -202,11 +190,8 @@ void VnextBWaitDispatcher::unregister(uint64_t token) {
     // to reference the handle just cleared.
     const uint64_t newGeneration =
         m_impl->waitSetGeneration.fetch_add(1, std::memory_order_acq_rel) + 1;
-#ifdef _WIN32
-    SetEvent(m_impl->wake);
-#endif
+    signalHostEvent(m_impl->wake);
 
-#ifdef _WIN32
     // E123 Phase 2 (EVIDENCE.md, 2026-09-05): the actual E104 TEARDOWN_HANG was proven (Phase 1) to
     // be a DIFFERENT defect (QemuProcessManager's pipe-handle inheritance, fixed separately) -- this
     // dispatcher itself was never observed to hang in reproduction. It nonetheless had two real,
@@ -254,10 +239,6 @@ void VnextBWaitDispatcher::unregister(uint64_t token) {
                       calledFromWorkerThread ? 1 : 0);
         std::fflush(stderr);
     }
-    lock.unlock();
-#else
-    lock.unlock();
-#endif
 }
 
 VnextBWaitDispatcherStats VnextBWaitDispatcher::statsForTesting() const {

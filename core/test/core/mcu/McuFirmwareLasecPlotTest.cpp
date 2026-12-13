@@ -172,7 +172,7 @@ int runBurst(plugins::GlobalPluginCache& cache, const std::filesystem::path& fir
             const bool high = session.nodeVoltageOfPin(esp32, "GPIO13") > 2.0;
             if (high != previousHigh) {
                 const auto now = std::chrono::steady_clock::now();
-                if (gpioEdges > 0) longestEdgeMs = std::max(longestEdgeMs,
+                if (gpioEdges > 0) longestEdgeMs = std::max<long long>(longestEdgeMs,
                     std::chrono::duration_cast<std::chrono::milliseconds>(now - lastEdge).count());
                 ++gpioEdges;
                 previousHigh = high;

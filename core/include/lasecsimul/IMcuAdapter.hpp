@@ -79,8 +79,8 @@ public:
      * observa suas transições individuais -- ver `LsdnMcuVTable::set_pin_transitions_observed`.
      * Só o Core conhece a topologia; só o adaptador sabe quais pinos carregam cada sinal agora.
      * Default: ignora (o adaptador continua tratando todo pino como observado). */
-    virtual void setPinTransitionsObserved(uint32_t pinIndex, bool observed) {
-        (void)pinIndex; (void)observed;
+    virtual void setPinTransitionsObserved(uint32_t pinIndex, PinObservation observation) {
+        (void)pinIndex; (void)observation;
     }
 
     /** Pares de pinos (clock, dado) cujos fios só ligam escravos SPI que aceitam bytes inteiros --
@@ -96,6 +96,21 @@ public:
             if (misoPins[i] == UINT32_MAX) { clocks.push_back(clockPins[i]); data.push_back(dataPins[i]); }
         }
         setSpiBytePairs(clocks, data);
+    }
+
+    /** Tudo o que o guest lê do mundo externo sem perguntar ao Core, no formato do snapshot que ele
+     * compartilha com o QEMU, no instante `nowNs`; devolve LSDN_GUEST_* (ver
+     * `LsdnMcuVTable::get_guest_inputs`). Default: o chip não tem snapshot. */
+    virtual std::optional<uint32_t> guestInputs(uint64_t nowNs, std::span<uint64_t> outWords) {
+        (void)nowNs; (void)outWords;
+        return std::nullopt;
+    }
+
+    /** Os despertares de todos os módulos numa chamada, na ordem de `createModules()` (ver
+     * `LsdnMcuVTable::get_wakeups`). false = não oferece: perguntar a cada módulo. */
+    virtual bool moduleWakeups(uint64_t nowNs, std::span<uint64_t> outDelayNs, std::span<uint64_t> outHardDueNs) {
+        (void)nowNs; (void)outDelayNs; (void)outHardDueNs;
+        return false;
     }
 };
 

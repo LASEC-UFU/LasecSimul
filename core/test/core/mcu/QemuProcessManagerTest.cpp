@@ -17,6 +17,14 @@ using lasecsimul::mcu::qemu::QemuProcessManager;
 
 namespace {
 
+void setEnvironment(const char* name, const char* value) {
+#ifdef _WIN32
+    _putenv_s(name, value);
+#else
+    setenv(name, value, 1);
+#endif
+}
+
 int runFakeChild(const char* mode) {
     if (std::strcmp(mode, "--env-child") == 0) {
         const char* a = std::getenv("LASECSIMUL_SESSION_EXECUTION_ID");
@@ -69,6 +77,19 @@ void testUtf8AndSpacesInCommandLine(const char* self) {
     assert(!manager.isRunning());
 }
 
+// Quem decide se o MCU ainda roda é isRunning(): um QEMU que caiu sozinho não pode continuar "vivo".
+void testProcessThatExitsAloneIsNoticed(const char* self) {
+    QemuProcessManager manager;
+    manager.start(QemuLaunchSpec{self, {"--fake-short"}});
+    waitForLog(manager, "fake-qemu-ready");
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (manager.isRunning() && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    assert(!manager.isRunning());
+    assert(manager.logs().find("QEMU terminated") != std::string::npos);
+}
+
 void testKillHungProcess(const char* self) {
     QemuProcessManager manager;
     manager.start(QemuLaunchSpec{self, {"--fake-hang"}});
@@ -90,10 +111,10 @@ void testBadFirmwareBinaryReportsError() {
 }
 
 void testIdentityEnvironment(const char* self) {
-    _putenv_s("LASECSIMUL_SESSION_EXECUTION_ID", "1");
-    _putenv_s("LASECSIMUL_RUNTIME_INSTANCE_ID", "999");
-    _putenv_s("LASECSIMUL_LAUNCH_GENERATION", "999");
-    _putenv_s("LASECSIMUL_ENV_PRESERVATION_TEST", "abc123");
+    setEnvironment("LASECSIMUL_SESSION_EXECUTION_ID", "1");
+    setEnvironment("LASECSIMUL_RUNTIME_INSTANCE_ID", "999");
+    setEnvironment("LASECSIMUL_LAUNCH_GENERATION", "999");
+    setEnvironment("LASECSIMUL_ENV_PRESERVATION_TEST", "abc123");
     QemuProcessManager manager;
     QemuLaunchSpec spec{self, {"--env-child"}};
     spec.runtimeIdentity = {1311768467463790320ULL, 37, 4294967303ULL};
@@ -138,6 +159,7 @@ int main(int argc, char** argv) {
 
     testStartStopAndLogs(argv[0]);
     testUtf8AndSpacesInCommandLine(argv[0]);
+    testProcessThatExitsAloneIsNoticed(argv[0]);
     testKillHungProcess(argv[0]);
     testBadFirmwareBinaryReportsError();
     testIdentityEnvironment(argv[0]);

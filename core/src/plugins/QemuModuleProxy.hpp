@@ -58,7 +58,8 @@ public:
           m_setInputVoltagesAt(pluginAbiMinor >= 2 ? handle.vtable->set_input_voltages_at : nullptr),
           m_drainSpiByte(pluginAbiMinor >= 3 ? handle.vtable->drain_spi_byte : nullptr),
           m_uartTxOnLine(pluginAbiMinor >= 4 ? handle.vtable->uart_tx_on_line : nullptr),
-          m_getPinAnalog(pluginAbiMinor >= 5 ? handle.vtable->get_pin_analog : nullptr) {}
+          m_getPinAnalog(pluginAbiMinor >= 5 ? handle.vtable->get_pin_analog : nullptr),
+          m_drainSpiBytes(pluginAbiMinor >= 7 ? handle.vtable->drain_spi_bytes : nullptr) {}
 
     ~QemuModuleProxy() override {
         if (m_handle.vtable && m_handle.vtable->destroy) {
@@ -215,6 +216,18 @@ public:
         return true;
     }
 
+    bool announcesSpiBytes() const override { return m_drainSpiBytes != nullptr; }
+
+    size_t drainSpiBytes(std::span<LsdnSpiWireByte> out) override {
+        if (!m_drainSpiBytes) return 0;
+        uint32_t count = 0;
+        const bool ok = CrashGuard::call(m_label, [&] {
+            count = m_drainSpiBytes(m_handle.module, out.data(), static_cast<uint32_t>(out.size()));
+        });
+        if (!ok) { m_health = PluginHealthStatus::Faulted; return 0; }
+        return std::min<size_t>(count, out.size());
+    }
+
     bool drainWireTapByte(uint8_t& outByte) override {
         if (!m_handle.vtable->drain_wire_tap_byte) return false;
         bool result = false;
@@ -307,6 +320,7 @@ private:
     decltype(LsdnQemuModuleVTable::drain_spi_byte) m_drainSpiByte;
     decltype(LsdnQemuModuleVTable::uart_tx_on_line) m_uartTxOnLine;
     decltype(LsdnQemuModuleVTable::get_pin_analog) m_getPinAnalog;
+    decltype(LsdnQemuModuleVTable::drain_spi_bytes) m_drainSpiBytes;
     mutable PluginHealthStatus m_health = PluginHealthStatus::Ok;
 };
 

@@ -9,6 +9,7 @@
 #endif
 #include <windows.h>
 #else
+#include "VirtualSerialPort.hpp"
 #include <cerrno>
 #include <fcntl.h>
 #include <termios.h>
@@ -120,6 +121,14 @@ speed_t speedOf(uint32_t baud) {
         default: return 0;
     }
 }
+
+/** O que abrir para um nome sem caminho: a ponta da simulacao de uma porta virtual (COM3 ->
+ * .../LSIM_COM3) ou um dispositivo (ttyUSB0 -> /dev/ttyUSB0). */
+std::string devicePathOf(const std::string& name) {
+    if (name.find('/') != std::string::npos) return name;
+    const std::string hiddenEnd = virtualSerialPortDirectory() + "/" + virtualPortPrivateName(name);
+    return access(hiddenEnd.c_str(), F_OK) == 0 ? hiddenEnd : "/dev/" + name;
+}
 } // namespace
 
 bool HostSerialPort::open(const std::string& name, uint32_t baud, uint8_t dataBits, Parity parity, uint8_t stopBits) {
@@ -127,8 +136,15 @@ bool HostSerialPort::open(const std::string& name, uint32_t baud, uint8_t dataBi
     m_error.clear();
     const speed_t speed = speedOf(baud);
     if (!speed) { m_error = "Baud rate nao suportado"; return false; }
-    m_fd = ::open(name.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
-    if (m_fd < 0) { m_error = "Nao foi possivel abrir " + name + " (" + std::to_string(errno) + ")"; return false; }
+    m_fd = ::open(devicePathOf(name).c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK | O_CLOEXEC);
+    if (m_fd < 0) {
+        m_error = errno == ENOENT
+            ? "A porta " + name + " nao existe neste PC; crie-a como porta virtual do LasecSimul"
+            : errno == EACCES
+                ? "Sem permissao para abrir " + name + "; inclua o usuario no grupo dialout"
+                : "Nao foi possivel abrir " + name + " (" + std::to_string(errno) + ")";
+        return false;
+    }
     m_open = true;
     termios tty{};
     if (tcgetattr(m_fd, &tty) != 0) { fail("Falha ao consultar a porta serial", static_cast<unsigned long>(errno)); return false; }

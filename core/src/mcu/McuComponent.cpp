@@ -5,6 +5,7 @@
 #include "McuComponent.hpp"
 #include "ConsumerTrace.hpp"
 #include "lasecsimul/CausalTrace.hpp"
+#include "lasecsimul/mcu_abi.h"
 #include "lasecsimul/qemu_arena_abi.h"
 #include "mcu/qemu/VnextBArbiter.hpp"
 #include "simulation/SettleProvenance.hpp"
@@ -14,7 +15,9 @@
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <span>
 #include <thread>
+#include <utility>
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -60,6 +63,9 @@ uint64_t tailSimuTimePs(const qemu::QemuArenaBridge& arena, uint64_t writeIndex,
 // MantÃ©m o guest no ritmo do tempo real (o Core faz o pacing) e o tempo da sessÃ£o andando. Medido
 // (2026-10-29): 5 ou 10 ms dividem as sincronizaÃ§Ãµes por 2 sem ganhar ritmo -- cada uma sÃ³ demora mais.
 constexpr uint64_t kLockstepQuantumNs = 1'000'000;
+// O mesmo teto para um QEMU da ABI 1.3: depois de uma escrita ele mesmo para em 1 ms, e o horizonte se renova
+// enquanto ele anda -- com o guest quieto sao 200 sincronizacoes por segundo em vez de 1000.
+constexpr uint64_t kLockstepQuietQuantumNs = 5'000'000;
 // Folga sobre a posiÃ§Ã£o provada dos outros MCUs em lockstep: sem ela os dois guests esperariam um pelo
 // outro para sempre. Ã‰ o maior atraso com que um sinal entre dois MCUs pode chegar.
 constexpr uint64_t kLockstepPeerLookaheadNs = 10'000;
@@ -86,17 +92,13 @@ uint8_t electricalPinState(uint8_t state) {
     return static_cast<uint8_t>(state & ((state & QemuModule::kPinOutputEnabled) != 0 ? kDriven : kPulls));
 }
 
-// Estado elÃ©trico de `bitsOrLines` de `module`, lido em lotes de atÃ© 64 linhas sem alocar;
-// `visit(posiÃ§Ã£o, estado)` para cada linha, na ordem dada.
-template <class Visit>
-void visitPinStates(const QemuModule& module, std::span<const uint32_t> bitsOrLines, Visit&& visit) {
-    std::array<uint8_t, 64> states{};
-    for (size_t first = 0; first < bitsOrLines.size(); first += states.size()) {
-        const size_t count = std::min(states.size(), bitsOrLines.size() - first);
-        module.pinStates(bitsOrLines.subspan(first, count), std::span<uint8_t>(states).first(count));
-        for (size_t i = 0; i < count; ++i) visit(first + i, electricalPinState(states[i]));
-    }
-}
+// LASEC_AT_KIND_WRITE_RUN: `count` escritas seguidas no mesmo registrador, base + i * step | data[i]. Uma
+// escrita comum e' a rajada de uma.
+struct WriteRun {
+    uint32_t base = 0, step = 0, count = 1;
+    const uint8_t* data = nullptr;
+    uint64_t value(uint32_t i, uint64_t single) const { return data ? (base + i * step) | data[i] : single; }
+};
 
 struct LockstepTrace {
     std::atomic<uint64_t> wakeNs{0};
@@ -119,45 +121,28 @@ bool vnextTraceEnabled() {
 // do snapshot compartilhado (vnext_b_gpio_read em softmmu/vnext_b.c): GPIO_IN nos bytes 0-7,
 // GPIO_IN1 nos bytes 8-15 -- nunca com um pedido de leitura ao Core.
 constexpr std::array<uint64_t, 2> kVnextBGpioInAddresses{0x3FF4403Cull, 0x3FF44040ull};
-// TensÃµes dos 18 pads de ADC (ADC1_CH0..7, ADC2_CH0..9), em dÃ©cimos de mV, nos bytes 16-51 do mesmo
-// snapshot: o modelo SENS do QEMU aplica a funÃ§Ã£o de transferÃªncia do chip na leitura de MEAS1/MEAS2.
-// Canal privado do mÃ³dulo ADC do adaptador (Esp32Adapter.cpp, kAdcPadVoltageOffset).
+// O resto do snapshot (ADC, PCNT, MCPWM, TWAI, toque) e' montado pelo adaptador (IMcuAdapter::guestInputs, layout em
+// Esp32Adapter.cpp, getGuestInputs). Abaixo, os canais privados dos modulos com dados para o QEMU: o Core os
+// esvazia para o C2A quando guestInputs() avisa (LSDN_GUEST_PENDING_*).
 constexpr uint64_t kAdapterAdcBase = 0x3FF48800ull;
-constexpr uint64_t kAdapterAdcPadVoltageOffset = 0x300;
 constexpr std::array<uint64_t, 2> kAdapterI2cBases = {0x3FF53000ull, 0x3FF67000ull};
 constexpr uint64_t kAdapterI2cSlaveEventOffset = 0xF0C; // um evento do escravo, valido 63
 constexpr uint64_t kVnextBI2cSlaveOffset = 0xF4;        // no QEMU: esp32_i2c_vnext_slave
 constexpr uint64_t kAdapterI2sAdcSamplesOffset = 0x3D0; // ate' tres tensoes, quantas [50:48], valido 63
 constexpr uint64_t kVnextBI2sAdcAddress = 0x3FF4F0F0;   // I2S0 do QEMU: esp32_i2s_vnext_adc
-// Sensor de toque: capacitancia externa de cada canal (0,1 pF) e o ultimo pedido medido (snapshot 104-125).
-constexpr uint64_t kAdapterTouchCapOffset = 0x384;
-constexpr uint64_t kAdapterTouchDoneOffset = 0x3AC;
-constexpr uint32_t kVnextBTouchChannels = 10;
-constexpr uint32_t kVnextBAdcPadCount = 18;
-// PCNT do adaptador (o contador mora lÃ¡): os 8 contadores vÃ£o nos bytes 56-71 do snapshot; cada evento
-// (limite, limiar, zero) vai ao QEMU pelo C2A em PCNT_Un_STATUS; "armado" = algum evento pode virar
-// interrupÃ§Ã£o, e entÃ£o todo evento do Core Ã© rÃ­gido, como com uma interrupÃ§Ã£o de GPIO armada.
+// PCNT: cada evento (limite, limiar, zero) vai ao QEMU em PCNT_Un_STATUS.
 constexpr uint64_t kAdapterPcntBase = 0x3FF57000ull;
 constexpr uint64_t kAdapterPcntStatusOffset = 0x90;
-constexpr uint64_t kAdapterPcntCountOffset = 0x200;
 constexpr uint64_t kAdapterPcntEventOffset = 0x240;
-constexpr uint64_t kAdapterPcntArmedOffset = 0x244;
 constexpr uint64_t kAdapterPcntEventValid = 1ull << 31;
-constexpr uint32_t kVnextBPcntUnits = 8;
-// MCPWM0/1 do adaptador (as formas de onda saem de lÃ¡): escrever 0x2F0 trava os TIMERn_STATUS no
-// instante, que vÃ£o nos bytes 72-95 do snapshot; 0x240/0x244 dÃ£o o prÃ³ximo evento (registrador, valor);
-// 0x248 = alguma interrupÃ§Ã£o habilitada.
+// MCPWM0/1: 0x240/0x244 dao o proximo evento (registrador, valor).
 constexpr std::array<uint64_t, 2> kAdapterMcpwmBases{0x3FF5E000ull, 0x3FF6C000ull};
-constexpr uint64_t kAdapterMcpwmLatchOffset = 0x2F0;
-constexpr uint64_t kAdapterMcpwmStatusOffset = 0x200;
 constexpr uint64_t kAdapterMcpwmEventOffset = 0x240;
-constexpr uint64_t kAdapterMcpwmArmedOffset = 0x248;
-// TWAI do adaptador (o protocolo CAN roda lÃ¡, bit a bit nos pinos): 0x208 dÃ¡ SR | TEC << 8 | REC << 16, nos
-// bytes 96-99 do snapshot; 0x200/0x204 dÃ£o o prÃ³ximo evento (registrador, valor) -- IR, ALC, ECC, MOD e os
-// quadros recebidos; 0x20C Ã© o instante do prÃ³ximo despertar que levanta interrupÃ§Ã£o (rÃ­gido).
+// TWAI (o protocolo CAN roda no adaptador, bit a bit nos pinos): 0x200/0x204 dao o proximo evento (registrador,
+// valor) -- IR, ALC, ECC, MOD e os quadros recebidos; 0x20C e' o instante do proximo despertar que levanta
+// interrupcao (rigido).
 constexpr uint64_t kAdapterTwaiBase = 0x3FF6B000ull;
 constexpr uint64_t kAdapterTwaiEventOffset = 0x200;
-constexpr uint64_t kAdapterTwaiStateOffset = 0x208;
 constexpr uint64_t kAdapterTwaiHardDueOffset = 0x20C;
 // RMT do adaptador: 0x500 da' o proximo item/fim que o receptor gravou (para o QEMU, esp32_rmt_vnext_rx, em
 // 0x480), 0x50C o instante do proximo fim de recepcao (RX_END, rigido).
@@ -181,7 +166,7 @@ constexpr uint64_t kVnextBI2c1Base = 0x3FF67000ull;
 // fronteira em que os modelos de dispositivo do fast path consolidam), READ 4; e para o caminho
 // elÃ©trico: a lista termina num STOP de verdade 8 (END segura o barramento, sem STOP no fio) e o
 // mestre dÃ¡ NACK no Ãºltimo byte lido 16 (ACK_VAL do Ãºltimo READ). Ver esp32_i2c.c no fork QEMU.
-constexpr uint8_t kVnextBI2cStart = 1u, kVnextBI2cWireStop = 8u, kVnextBI2cLastReadNack = 16u;
+constexpr uint8_t kVnextBI2cStart = 1u, kVnextBI2cWireStop = 8u, kVnextBI2cLastReadNack = 16u, kVnextBI2cPosted = 32u;
 constexpr uint64_t kAdapterI2cLowPeriodOffset = 0x00;
 constexpr uint64_t kAdapterI2cStatusOffset = 0x08;
 // USART do adaptador: UART_FIFO (lÃª e consome um byte do FIFO de RX), UART_STATUS (bits 0..9 = bytes
@@ -195,8 +180,6 @@ constexpr uint64_t kAdapterI2cStatusBusBusy = 1u << 4;
 constexpr uint64_t kAdapterI2cCoreOpOffset = 0xF00;
 constexpr uint64_t kAdapterI2cCoreResultCountOffset = 0xF04;
 constexpr uint64_t kAdapterI2cCoreResultOffset = 0xF08;
-// Canal privado do mÃ³dulo GPIO do adaptador: pinos 0-31 / 32-39 com interrupÃ§Ã£o armada.
-constexpr uint64_t kAdapterGpioIrqArmedAddress = 0x3FF44F00;
 // SPI do adaptador: o canal privado 0xF80 lÃª (e consome) o prÃ³ximo byte recebido no MISO -- [7:0] o
 // byte, bit 8 vÃ¡lido, [31:16] a posiÃ§Ã£o no buffer de recepÃ§Ã£o --, entregue ao QEMU no endereÃ§o do
 // buffer (A_SPI_W0).
@@ -209,7 +192,7 @@ constexpr uint64_t kAdapterSpiMisoByteOffset = 0xF84;
 // do lockstep. O I2C fica de fora -- cada fase publica o estado do barramento para o QEMU (C2A).
 bool lockstepSoftModule(ModuleKind kind) {
     // Timer: o PCNT do ESP32 -- o despertar sÃ³ confirma uma borda filtrada no contador, que o QEMU lÃª
-    // pelo snapshot; com um evento armado todo evento jÃ¡ Ã© rÃ­gido (vnextBGpioInterruptArmedLocked).
+    // pelo snapshot; com um evento armado todo evento jÃ¡ Ã© rÃ­gido (LSDN_GUEST_INTERRUPT_ARMED).
     return kind == ModuleKind::Spi || kind == ModuleKind::Pwm || kind == ModuleKind::Usart ||
            kind == ModuleKind::Timer;
 }
@@ -239,17 +222,13 @@ McuComponent::CallbackState::CallbackState() {
                          configured);
         }
     }
-#ifdef _WIN32
-    stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (!stopEvent) throw std::runtime_error("CreateEventW failed for MCU poll stop event");
-#endif
+    stopEvent = qemu::createHostEvent();
+    if (stopEvent == qemu::kNoHostEvent) throw std::runtime_error("MCU poll stop event creation failed");
 }
 
 McuComponent::CallbackState::~CallbackState() {
-#ifdef _WIN32
-    if (doorbell) CloseHandle(static_cast<HANDLE>(doorbell));
-    if (stopEvent) CloseHandle(static_cast<HANDLE>(stopEvent));
-#endif
+    qemu::closeHostEvent(doorbell);
+    qemu::closeHostEvent(stopEvent);
 }
 
 uint64_t McuComponent::lockstepProvenNs() const {
@@ -262,18 +241,65 @@ std::optional<uint64_t> McuComponent::lockstepLimitNs() const {
     return vnextEventTimeNs(m_qemuTimeOriginNs.load(std::memory_order_relaxed), lockstepProvenNs());
 }
 
-bool McuComponent::vnextBGpioInterruptArmedLocked() const {
-    QemuModule* gpio = findModule(kVnextBGpioInAddresses[0]);
-    if (gpio && (gpio->readRegister(kAdapterGpioIrqArmedAddress) != 0 ||
-                 gpio->readRegister(kAdapterGpioIrqArmedAddress + 4) != 0))
-        return true;
-    QemuModule* pcnt = findModule(kAdapterPcntBase);
-    if (pcnt && pcnt->readRegister(kAdapterPcntBase + kAdapterPcntArmedOffset) != 0) return true;
-    for (const uint64_t base : kAdapterMcpwmBases) {
-        QemuModule* mcpwm = findModule(base);
-        if (mcpwm && mcpwm->readRegister(base + kAdapterMcpwmArmedOffset) != 0) return true;
+void McuComponent::serviceArtifact() {
+    if (!m_controller.lockstep()) return;
+    std::vector<DeferredSchedulerCall> schedulerCalls;
+    {
+        std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+        if (!m_controller.lockstep() || !m_controller.vnextBActive()) return;
+        qemu::VnextBAttachment& attachment = m_controller.vnextBAttachment();
+        const qemu::VnextBAttachment::Activity activity = attachment.activity();
+        if (!artifactWorthServicing(activity)) return;
+        // Uma mudanca ja' despachada espera o stamp: as proximas saem no poll que ele continua.
+        if (m_changeAwaitingStamp) {
+            m_scheduler.markDirty(m_componentIndex);
+            return;
+        }
+        m_artifactActivity = activity.stamp;
+        m_artifactState = activity.state;
+        m_artifactEager = false;
+        if (const auto safeNs = attachment.lockstepSafeTimeNs()) qemu::advanceMonotonicNs(m_lockstepPrefetchNs, *safeNs);
+        pollAndDispatchPendingEvents(m_scheduler.nowNs(), &schedulerCalls);
+        if (m_changeAwaitingStamp) m_scheduler.markDirty(m_componentIndex);
     }
-    return false;
+    for (auto& call : schedulerCalls) call();
+}
+
+bool McuComponent::artifactHasNews() {
+    if (!m_controller.lockstep()) return false;
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    return m_controller.lockstep() && m_controller.vnextBActive() &&
+           artifactWorthServicing(m_controller.vnextBAttachment().activity());
+}
+
+bool McuComponent::caughtUpWithArtifact() {
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    if (!m_controller.lockstep() || !m_controller.vnextBActive()) return true;
+    const std::optional<uint64_t> limitNs = lockstepLimitNs();
+    return m_controller.vnextBAttachment().activity().stamp == m_artifactActivity && !m_changeAwaitingStamp &&
+           (!limitNs || m_scheduler.nowNs() >= *limitNs);
+}
+
+bool McuComponent::isolatedVoltagesStale() const {
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    return m_isolatedVoltageStale;
+}
+
+bool McuComponent::artifactWorthServicing(const qemu::VnextBAttachment::Activity& activity) const {
+    static const uint64_t batchNs = [] {
+        const char* text = std::getenv("LASECSIMUL_LOCKSTEP_BATCH_NS");
+        return text && *text ? std::strtoull(text, nullptr, 10) : 10'000ull;
+    }();
+    if (activity.stamp == m_artifactActivity) return false;
+    return m_artifactEager || activity.backlog || activity.state != m_artifactState ||
+           activity.syncSeq != m_lockstepSatisfiedSeq || activity.provenNs >= lockstepProvenNs() + batchNs;
+}
+
+void McuComponent::watchArtifact(bool awake) {
+    if (!m_controller.lockstep()) return;
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    if (!awake) m_artifactEager = true;
+    if (m_controller.lockstep() && m_controller.vnextBActive()) m_controller.vnextBAttachment().setCoreAwake(awake);
 }
 
 double McuComponent::lockstepCpuDilation() const {
@@ -317,14 +343,15 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     //    e a leitura sincroniza. Com uma armada, qualquer borda pode chegar a ela pelo circuito e vale
     //    como rígida.
     // Teto comum: o quantum e, com outros MCUs em lockstep, o ponto atÃ© onde eles jÃ¡ chegaram.
-    uint64_t capNs = timeNs + kLockstepQuantumNs;
+    uint64_t capNs = timeNs + (m_controller.vnextBAttachment().artifactMinor() >= 3 ? kLockstepQuietQuantumNs
+                                                                                    : kLockstepQuantumNs);
     if (peersProvenNs != UINT64_MAX && peersProvenNs >= originNs)
         capNs = std::min(capNs, std::max(peersProvenNs - originNs, timeNs) + kLockstepPeerLookaheadNs);
     const auto toArtifact = [&](uint64_t coreNs) {
         return coreNs == UINT64_MAX ? capNs : std::min(coreNs - originNs, capNs);
     };
     const uint64_t inputHorizonNs = toArtifact(nextEventNs);
-    const uint64_t horizonNs = toArtifact(!lockstepSoftEventsEnabled() || vnextBGpioInterruptArmedLocked() ? nextEventNs
+    const uint64_t horizonNs = toArtifact(!lockstepSoftEventsEnabled() || (m_guestInputFlags & LSDN_GUEST_INTERRUPT_ARMED) != 0 ? nextEventNs
                                                                           : std::max(nextHardEventNs, nextEventNs));
     const uint64_t syncSeq = m_lockstepObservedSyncSeq.load(std::memory_order_acquire);
     if (lockstepTraceEnabled()) ++g_lockstepTrace.cycles;
@@ -399,10 +426,7 @@ McuComponent::McuComponent(std::unique_ptr<IMcuAdapter> adapter, simulation::Sch
       m_callbackState(std::make_shared<CallbackState>()) {
     m_callbackState->owner = this;
     m_modules = m_adapter->createModules();
-    m_moduleWakeupDueNs.assign(m_modules.size(), QemuModule::kNoWakeup);
-    m_moduleWakeupGeneration.assign(m_modules.size(), 0);
-    m_moduleHardDueNs.assign(m_modules.size(), QemuModule::kNoWakeup);
-    m_moduleHardGeneration.assign(m_modules.size(), 0);
+    createWakeups();
 
     const auto pinMap = m_adapter->pinMap();
     m_pins.reserve(pinMap.size());
@@ -446,6 +470,10 @@ McuComponent::McuComponent(std::unique_ptr<IMcuAdapter> adapter, simulation::Sch
         batch.inputVoltages.reserve(batch.bitsOrLines.size());
     }
     m_pinStates.assign(pinMap.size(), 0);
+    m_pinAnalog.assign(pinMap.size(), PinAnalog{});
+    for (PinBatch& batch : m_pinBatches) batch.freshStates.assign(batch.bitsOrLines.size(), 0);
+    m_wakeupDelayNs.assign(m_modules.size(), QemuModule::kNoWakeup);
+    m_wakeupHardDueNs.assign(m_modules.size(), QemuModule::kNoWakeup);
     // m_controller jÃ¡ chamou setMemoryRegions(m_adapter->memoryRegions()) no prÃ³prio construtor.
 }
 
@@ -480,8 +508,7 @@ void McuComponent::startPolling(std::vector<DeferredSchedulerCall>* deferred) {
     if (m_pollSchedulerResetGeneration != schedulerResetGeneration) {
         m_pollSchedulerResetGeneration = schedulerResetGeneration;
         ++m_pollGeneration;
-        m_pollEventScheduled = false;
-        m_pollEventDueNs = UINT64_MAX;
+        m_pollWakeup.forget();
     }
     m_polling.store(true, std::memory_order_release);
     scheduleNextPoll(deferred);
@@ -490,13 +517,10 @@ void McuComponent::startPolling(std::vector<DeferredSchedulerCall>* deferred) {
 void McuComponent::stopPolling() {
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     m_polling.store(false, std::memory_order_release);
-#ifdef _WIN32
-    if (m_callbackState->stopEvent &&
-        !SetEvent(static_cast<HANDLE>(m_callbackState->stopEvent))) {
-        std::fprintf(stderr, "[LasecSimul] SetEvent failed for MCU poll stop event: %lu\n",
-                     static_cast<unsigned long>(GetLastError()));
+    if (!qemu::signalHostEvent(m_callbackState->stopEvent)) {
+        std::fprintf(stderr, "[LasecSimul] signaling the MCU poll stop event failed: %lu\n",
+                     qemu::lastHostEventError());
     }
-#endif
 }
 
 void McuComponent::bindPollDoorbellLocked(const std::string& arenaName) {
@@ -505,8 +529,8 @@ void McuComponent::bindPollDoorbellLocked(const std::string& arenaName) {
     else if (state.expectedDoorbellArenaName != arenaName) {
         throw std::runtime_error("MCU poll doorbell cannot be rebound to a different arena name");
     }
+    if (state.doorbell != qemu::kNoHostEvent) return;
 #ifdef _WIN32
-    if (state.doorbell) return;
     const std::string utf8Name = arenaName + "-doorbell";
     const int chars = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8Name.c_str(), -1,
                                           nullptr, 0);
@@ -528,52 +552,48 @@ void McuComponent::bindPollDoorbellLocked(const std::string& arenaName) {
     }
     state.doorbell = handle;
 #else
-    (void)arenaName;
+    // Aqui só o Core toca esta campainha: o QEMU avisa o dispatcher do vNext-B, que a toca.
+    state.doorbell = qemu::createHostEvent();
 #endif
 }
 
 void McuComponent::waitForPollWork(const std::shared_ptr<CallbackState>& state) {
-#ifdef _WIN32
-    HANDLE stop = static_cast<HANDLE>(state->stopEvent);
-    HANDLE doorbell = static_cast<HANDLE>(state->doorbell);
-    const DWORD timeout = state->boundedWaitTimeoutMs;
-    if (doorbell) {
-        HANDLE handles[2]{stop, doorbell};
-        const DWORD result = WaitForMultipleObjects(2, handles, FALSE, timeout);
-        if (result == WAIT_OBJECT_0) state->stopEventWakeCount.fetch_add(1, std::memory_order_relaxed);
-        else if (result == WAIT_OBJECT_0 + 1) state->doorbellWakeCount.fetch_add(1, std::memory_order_relaxed);
-        else if (result == WAIT_TIMEOUT) state->normalTimeoutCount.fetch_add(1, std::memory_order_relaxed);
-        else {
-            state->multiWaitFailedCount.fetch_add(1, std::memory_order_relaxed);
-            const DWORD stopResult = WaitForSingleObject(stop, timeout);
-            if (stopResult == WAIT_FAILED) {
-                state->singleStopWaitFailedCount.fetch_add(1, std::memory_order_relaxed);
-                state->level3SleepFallbackCount.fetch_add(1, std::memory_order_relaxed);
-                Sleep(timeout);
-            }
-        }
-        return;
+    using Status = qemu::HostWaitResult::Status;
+    const std::chrono::milliseconds timeout{state->boundedWaitTimeoutMs};
+    const std::array<qemu::HostEvent, 2> events{state->stopEvent, state->doorbell};
+    const bool hasDoorbell = state->doorbell != qemu::kNoHostEvent;
+    if (!hasDoorbell) state->doorbellUnavailableFallbackWaits.fetch_add(1, std::memory_order_relaxed);
+    qemu::HostWaitResult result = qemu::waitHostEvents(std::span(events.data(), hasDoorbell ? 2 : 1), timeout);
+    if (result.status == Status::Failed && hasDoorbell) {
+        state->multiWaitFailedCount.fetch_add(1, std::memory_order_relaxed);
+        result = qemu::waitHostEvents(std::span(events.data(), 1), timeout);
+        if (result.status != Status::Failed) return;
     }
-    state->doorbellUnavailableFallbackWaits.fetch_add(1, std::memory_order_relaxed);
-    const DWORD result = WaitForSingleObject(stop, timeout);
-    if (result == WAIT_OBJECT_0) state->stopEventWakeCount.fetch_add(1, std::memory_order_relaxed);
-    else if (result == WAIT_TIMEOUT) state->normalTimeoutCount.fetch_add(1, std::memory_order_relaxed);
-    else if (result == WAIT_FAILED) {
+    switch (result.status) {
+    case Status::Signaled:
+        if (result.index == 0) {
+            state->stopEventWakeCount.fetch_add(1, std::memory_order_relaxed);
+            return;
+        }
+        state->doorbellWakeCount.fetch_add(1, std::memory_order_relaxed);
+#ifndef _WIN32
+        // No Windows esta campainha é de reset automático. Limpa antes do poll que vem a seguir.
+        qemu::clearHostEvent(events[1]);
+#endif
+        return;
+    case Status::Timeout:
+        state->normalTimeoutCount.fetch_add(1, std::memory_order_relaxed);
+        return;
+    case Status::Failed:
         state->singleStopWaitFailedCount.fetch_add(1, std::memory_order_relaxed);
         state->level3SleepFallbackCount.fetch_add(1, std::memory_order_relaxed);
-        Sleep(timeout);
+        std::this_thread::sleep_for(timeout);
     }
-#else
-    state->doorbellUnavailableFallbackWaits.fetch_add(1, std::memory_order_relaxed);
-    std::this_thread::sleep_for(std::chrono::milliseconds(state->boundedWaitTimeoutMs));
-#endif
 }
 
 void McuComponent::wakePollWorkerLocked() {
-#ifdef _WIN32
     // Sem campainha a thread acorda no timeout limitado de waitForPollWork().
-    if (m_callbackState->doorbell) SetEvent(static_cast<HANDLE>(m_callbackState->doorbell));
-#endif
+    qemu::signalHostEvent(m_callbackState->doorbell);
 }
 
 void McuComponent::onSettleFinished() {
@@ -599,66 +619,20 @@ void McuComponent::scheduleNextPoll(std::vector<DeferredSchedulerCall>* deferred
 
 void McuComponent::schedulePollAt(uint64_t timeNs, std::vector<DeferredSchedulerCall>* deferred,
                                    bool schedulerLockHeld) {
-    if (m_pollEventScheduled) {
-        if (timeNs >= m_pollEventDueNs) return;
-        /* Um mailbox sÃ­ncrono (I2C burst) pode chegar enquanto hÃ¡ um poll marcado para um evento
-         * normal futuro. Ele precisa preemptar esse prazo: o QEMU nÃ£o pode avanÃ§ar atÃ© receber a
-         * resposta, portanto esperar o evento futuro cria um bloqueio circular com o pacing. NÃ£o
-         * hÃ¡ cancelamento fÃ­sico no Scheduler; avance a geraÃ§Ã£o para tornar o callback antigo um
-         * no-op e publique o callback anterior. */
+    if (m_pollWakeup.armedNs != QemuModule::kNoWakeup) {
+        if (timeNs >= m_pollWakeup.dueNs) return;
+        /* Um mailbox sincrono (I2C burst) pode chegar enquanto ha' um poll marcado para um evento normal futuro.
+         * Ele precisa preemptar esse prazo: o QEMU nao pode avancar ate' receber a resposta, portanto esperar o
+         * evento futuro cria um bloqueio circular com o pacing. */
         ++m_pollGeneration;
     }
-    m_pollEventScheduled = true;
-    m_pollEventDueNs = timeNs;
-    const std::weak_ptr<CallbackState> weakState = m_callbackState;
-    const uint64_t generation = m_pollGeneration;
-    auto callback = [weakState, generation] {
-        const std::shared_ptr<CallbackState> state = weakState.lock();
-        if (!state) return;
-        std::vector<DeferredSchedulerCall> schedulerCalls;
-        {
-            std::lock_guard<std::recursive_mutex> lock(state->mutex);
-            McuComponent* self = state->owner;
-            if (!self || self->m_pollGeneration != generation) return;
-            if (self->m_controller.vnextBActive()) {
-                self->m_pollEventScheduled = false;
-                self->m_pollEventDueNs = UINT64_MAX;
-                // Future VNEXT work is independent of legacy m_polling. Queue
-                // any rearming until outside the lifetime lock: health readers
-                // acquire Scheduler -> lifetime, so the opposite order deadlocks.
-                self->pollAndDispatchPendingEvents(self->m_scheduler.nowNs(), &schedulerCalls);
-                self->m_scheduler.markDirty(self->m_componentIndex);
-            } else {
-                self->onPollEvent();
-            }
-        }
-        for (auto& call : schedulerCalls) call();
-    };
-    // Same three-way branch as scheduleModuleWakeup()'s established pattern: deferred takes
-    // priority (batched, flushed outside the lock later); otherwise schedulerLockHeld selects
-    // between the two Scheduler entry points that differ only in whether they take
-    // Scheduler::m_mutex themselves (scheduleAt(), unsafe if already held -- real deadlock, see
-    // this function's declaration comment) or assume the caller already holds it
-    // (scheduleEventUnlocked()).
-    // O poll entrega ao guest o que o Core respondeu (I2C, eventos da arena): rígido, o guest para
-    // exatamente nele (ver LockstepSync -- fora do MCU todo evento é suave).
-    constexpr simulation::LockstepSync kPollSync = simulation::LockstepSync::Hard;
-    if (deferred) {
-        deferred->push_back([&scheduler = m_scheduler, timeNs, callback = std::move(callback)]() mutable {
-            scheduler.scheduleAt(timeNs, std::move(callback), kPollSync);
-        });
-    } else if (schedulerLockHeld) {
-        const uint64_t nowNs = m_scheduler.nowNs();
-        const uint64_t delayNs = timeNs > nowNs ? timeNs - nowNs : 0;
-        m_scheduler.scheduleEventUnlocked(delayNs, std::move(callback), kPollSync);
-    } else {
-        m_scheduler.scheduleAt(timeNs, std::move(callback), kPollSync);
-    }
+    // O poll entrega ao guest o que o Core respondeu (I2C, eventos da arena): rigido, o guest para
+    // exatamente nele (ver LockstepSync -- fora do MCU todo evento e' suave).
+    arm(m_pollWakeup, timeNs, schedulerLockHeld && !deferred ? std::max(timeNs, m_scheduler.nowNs()) : timeNs,
+        simulation::LockstepSync::Hard, schedulerLockHeld, deferred);
 }
 
 void McuComponent::onPollEvent() {
-    m_pollEventScheduled = false;
-    m_pollEventDueNs = UINT64_MAX;
     if (m_scheduler.isRunning()) {
         // PERF-12: com um worker de verdade rodando em background, o busy-wait "sem evento ainda"
         // sai da thread do Scheduler (onde travava TODOS os outros MCUs/settle atrÃ¡s dele na fila,
@@ -669,7 +643,7 @@ void McuComponent::onPollEvent() {
         //
         // Achado 2026-07-23 (janela entre "Scheduler alcanÃ§ou o timestamp agendado" e "a thread de
         // poll recÃ©m-criada rodou pela primeira vez"): este callback roda na prÃ³pria thread do
-        // Scheduler, com Scheduler::m_mutex JÃ SOLTO (ver processNextEventUntilLocked: unlock ->
+        // Scheduler, com Scheduler::m_mutex JÃ SOLTO (ver processNextEventLocked: unlock ->
         // callback() -> lock) -- entÃ£o Ã© seguro despachar aqui, direto, ANTES de delegar a thread
         // dedicada. Sem isto, startBackgroundPollThreadIfNeeded() sÃ³ CRIA a thread e retorna na
         // hora (nÃ£o espera ela rodar nem uma vez) -- o laÃ§o de runUntil() (nada mais dirty pra
@@ -919,7 +893,7 @@ McuComponent::PollStep McuComponent::pollStepLocked(std::vector<DeferredSchedule
              * LasecPlot corrompia bytes esporadicamente a 921600 baud. Dirty primeiro garante um
              * settle do nivel presente; so' depois a borda seguinte pode entrar na fila.
              */
-            deferred->push_back([&scheduler = m_scheduler, index = m_componentIndex] { scheduler.markDirty(index); });
+            deferred->push_back({&m_scheduler, nullptr, 0, 0, {}, m_componentIndex});
         } else {
             m_scheduler.markDirty(m_componentIndex);
         }
@@ -981,25 +955,19 @@ bool McuComponent::processI2cBurstLocked() {
 }
 
 void McuComponent::startBackgroundPollThreadIfNeeded() {
-#ifdef _WIN32
-    if (m_callbackState->doorbell) {
-        SetEvent(static_cast<HANDLE>(m_callbackState->doorbell));
-    }
-#endif
+    qemu::signalHostEvent(m_callbackState->doorbell);
     bool expected = false;
     if (!m_callbackState->pollThreadRunning.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
         return; // jÃ¡ existe uma thread de poll ativa para este MCU -- ela vai pegar o estado atual.
     }
-#ifdef _WIN32
-    if (!ResetEvent(static_cast<HANDLE>(m_callbackState->stopEvent))) {
+    if (!qemu::clearHostEvent(m_callbackState->stopEvent)) {
         m_callbackState->pollThreadRunning.store(false, std::memory_order_release);
         m_callbackState->pollWorkerLaunchFailed.store(true, std::memory_order_release);
         m_polling.store(false, std::memory_order_release);
-        std::fprintf(stderr, "[LasecSimul] ResetEvent failed for MCU poll worker: %lu\n",
-                     static_cast<unsigned long>(GetLastError()));
+        std::fprintf(stderr, "[LasecSimul] clearing the MCU poll stop event failed: %lu\n",
+                     qemu::lastHostEventError());
         return;
     }
-#endif
     std::thread worker;
     try {
         worker = std::thread(&McuComponent::runBackgroundPollLoop, m_callbackState);
@@ -1084,14 +1052,14 @@ void McuComponent::runBackgroundPollLoop(std::shared_ptr<CallbackState> state) {
                         // O Scheduler deixou de rodar em background enquanto esperÃ¡vamos (ex: Stop)
                         // -- sÃ³ sai, SEM reagendar. Achado 2026-07-22 (SessionRestartStressTest,
                         // 15/15 ciclos travando pra sempre apÃ³s o primeiro): reagendar aqui via
-                        // scheduleNextPoll() (versÃ£o antiga desta linha) deixava m_pollEventScheduled
+                        // scheduleNextPoll() (versÃ£o antiga desta linha) deixava m_pollWakeup
                         // preso em `true` para sempre sempre que este ramo disparasse durante
                         // SimulationSession::stopSimulation() -- ela para o Scheduler ANTES de
                         // chamar stopFirmware() (de propÃ³sito: nenhum componente pode voltar a
                         // agendar trabalho enquanto as MCUs sÃ£o encerradas), entÃ£o esta thread podia
                         // flagrar "sem evento + Scheduler parou" bem nessa janela e agendar um
                         // callback num Scheduler prestes a ser resetado. Esse callback Ã© o ÃšNICO
-                        // lugar que zera m_pollEventScheduled (em onPollEvent()) -- mas
+                        // lugar que zera m_pollWakeup (em onPollEvent()) -- mas
                         // Scheduler::reset() (chamado logo depois, em stopSimulation()) descarta a
                         // fila de eventos sem executÃ¡-lo, e a flag ficava presa para sempre: todo
                         // load posterior via startPolling()->scheduleNextPoll()->schedulePollAt()
@@ -1217,10 +1185,12 @@ void McuComponent::runBackgroundPollLoop(std::shared_ptr<CallbackState> state) {
 // Corpo comum dos dois despertares de um mÃ³dulo (o normal e o rÃ­gido do TWAI), com o mutex do callback.
 void McuComponent::runModuleWakeupLocked(size_t moduleIndex, std::vector<DeferredSchedulerCall>& schedulerCalls) {
     const uint64_t nowNs = m_scheduler.nowNs();
-    const uint64_t before = electricalOutputFingerprint();
+    // Antes do despertar: o SPI fecha nele o bloco, com a resposta que os escravos ja' deram a cada byte.
+    advanceWiresLocked(nowNs, WireMoment::Event);
     m_modules[moduleIndex]->onWakeup(nowNs);
     if (m_modules[moduleIndex]->kind() == ModuleKind::Spi) {
-        deliverSpiBytesLocked(*m_modules[moduleIndex]);
+        collectSpiWireLocked(*m_modules[moduleIndex]);
+        advanceWiresLocked(nowNs, WireMoment::Event);
         if (m_controller.vnextBActive()) deliverVnextBSpiRxLocked(*m_modules[moduleIndex]);
     }
     if (m_controller.vnextBActive() && m_modules[moduleIndex]->kind() == ModuleKind::Usart)
@@ -1233,120 +1203,141 @@ void McuComponent::runModuleWakeupLocked(size_t moduleIndex, std::vector<Deferre
         // Pode iniciar a prÃ³xima transaÃ§Ã£o da fila: conta na mudanÃ§a elÃ©trica abaixo.
         completeVnextBElectricalI2cIfDoneLocked();
     }
-    const bool changed = before != electricalOutputFingerprint();
+    const bool changed = refreshPinStatesLocked();
     // Este callback jÃ¡ roda com Scheduler::m_mutex liberado (ver
-    // Scheduler::processNextEventUntilLocked: unlock -> callback() -> lock) e na prÃ³pria
+    // Scheduler::processNextEventLocked: unlock -> callback() -> lock) e na prÃ³pria
     // thread do Scheduler. Mesmo assim, chamadas que adquirem o lock do Scheduler
     // sÃ£o deferred atÃ© liberar o lock de lifetime do callback (ordem de locks).
-    scheduleModuleWakeup(moduleIndex, nowNs, false, &schedulerCalls);
+    // Todos: a entrada de um pino isolado, entregue acima, pode ter acordado outro modulo.
+    scheduleWakeupsForAllModules(nowNs, false, &schedulerCalls);
+    if (!changed) publishVnextBGpioInputsLocked();
     // MudanÃ§a de FIFO/RX ou bit TX repetido nÃ£o altera o circuito elÃ©trico.
     if (changed) m_scheduler.markDirty(m_componentIndex);
+    else m_scheduler.noteQuietEvent();
 }
 
-void McuComponent::postModuleWakeup(uint64_t nowNs, uint64_t delayNs, simulation::Scheduler::EventCallback callback,
-                                    simulation::LockstepSync sync, bool schedulerLockHeld,
-                                    std::vector<DeferredSchedulerCall>* deferred) {
-    if (deferred) {
-        // Ver doc-comment de DeferredSchedulerCall no .hpp -- evita inversÃ£o de ordem de lock com
-        // stamp() quando quem chama Ã© a thread de poll dedicada (segurando m_callbackState->mutex).
-        deferred->push_back([&scheduler = m_scheduler, targetNs = nowNs + delayNs, callback = std::move(callback), sync]() mutable {
-            scheduler.scheduleAt(targetNs, std::move(callback), sync);
+// Os temporizadores deste MCU no Scheduler, um por motivo de despertar: criados uma vez, so' mudam de prazo.
+void McuComponent::createWakeups() {
+    using Body = void (*)(McuComponent&, size_t, std::vector<DeferredSchedulerCall>&);
+    const std::weak_ptr<CallbackState> weakState = m_callbackState;
+    const auto make = [&](Body body, size_t argument) {
+        return simulation::Scheduler::makeTimer([weakState, body, argument] {
+            const std::shared_ptr<CallbackState> state = weakState.lock();
+            if (!state) return;
+            std::vector<DeferredSchedulerCall> schedulerCalls;
+            {
+                std::lock_guard<std::recursive_mutex> lock(state->mutex);
+                if (state->owner) body(*state->owner, argument, schedulerCalls);
+            }
+            for (const DeferredSchedulerCall& call : schedulerCalls) call();
         });
-    } else if (schedulerLockHeld) {
-        m_scheduler.scheduleEventUnlocked(delayNs, std::move(callback), sync);
-    } else {
-        m_scheduler.scheduleAt(m_scheduler.nowNs() + delayNs, std::move(callback), sync);
+    };
+    m_pollWakeup.timer = make([](McuComponent& self, size_t, std::vector<DeferredSchedulerCall>& calls) {
+        if (!self.take(self.m_pollWakeup)) return;
+        if (!self.m_controller.vnextBActive()) {
+            self.onPollEvent();
+            return;
+        }
+        // Future VNEXT work is independent of legacy m_polling. Queue
+        // any rearming until outside the lifetime lock: health readers
+        // acquire Scheduler -> lifetime, so the opposite order deadlocks.
+        self.pollAndDispatchPendingEvents(self.m_scheduler.nowNs(), &calls);
+        // Sem mudanca num pino ligado ao circuito nao ha' o que resolver.
+        if (self.m_changeAwaitingStamp) self.m_scheduler.markDirty(self.m_componentIndex);
+        else self.m_scheduler.noteQuietEvent();
+    }, 0);
+    m_isolatedRefresh.timer = make([](McuComponent& self, size_t, std::vector<DeferredSchedulerCall>& calls) {
+        if (!self.take(self.m_isolatedRefresh)) return;
+        if (self.m_isolatedVoltageStale) calls.push_back({&self.m_scheduler, nullptr, 0, 0, {}, self.m_componentIndex});
+        else self.m_scheduler.noteQuietEvent();
+    }, 0);
+    m_moduleWakeups.resize(m_modules.size());
+    m_moduleHardWakeups.resize(m_modules.size());
+    for (size_t i = 0; i < m_modules.size(); ++i) {
+        m_moduleWakeups[i].timer = make([](McuComponent& self, size_t module, std::vector<DeferredSchedulerCall>& calls) {
+            if (self.take(self.m_moduleWakeups[module])) self.runModuleWakeupLocked(module, calls);
+        }, i);
+        m_moduleHardWakeups[i].timer = make([](McuComponent& self, size_t module, std::vector<DeferredSchedulerCall>& calls) {
+            if (self.take(self.m_moduleHardWakeups[module])) self.runModuleWakeupLocked(module, calls);
+        }, i);
     }
 }
 
-// TWAI: as bordas do prÃ³prio TX despertam o mÃ³dulo como evento suave; o instante previsto da prÃ³xima
-// interrupÃ§Ã£o (fim de quadro, erro, recuperaÃ§Ã£o de bus off) vem num segundo despertar, rÃ­gido, que o
-// adaptador publica em kAdapterTwaiHardDueOffset -- o guest para ali, nÃ£o em cada bit.
-void McuComponent::scheduleModuleHardWakeup(size_t moduleIndex, uint64_t nowNs, bool schedulerLockHeld,
+bool McuComponent::take(Wakeup& wakeup) {
+    if (wakeup.armedNs == QemuModule::kNoWakeup || wakeup.armedNs > m_scheduler.nowNs()) {
+        m_scheduler.noteQuietEvent();
+        return false;
+    }
+    wakeup.forget();
+    return true;
+}
+
+void McuComponent::arm(Wakeup& wakeup, uint64_t dueNs, uint64_t atNs, simulation::LockstepSync sync,
+                       bool schedulerLockHeld, std::vector<DeferredSchedulerCall>* deferred) {
+    static_assert(QemuModule::kNoWakeup == simulation::Scheduler::kTimerOff);
+    wakeup.dueNs = dueNs;
+    wakeup.armedNs = atNs;
+    const uint64_t version = ++m_wakeupVersion;
+    // `deferred`: ver doc-comment de DeferredSchedulerCall no .hpp -- evita inversao de ordem de lock com
+    // stamp() quando quem chama segura m_callbackState->mutex sem o do Scheduler.
+    if (deferred) deferred->push_back({&m_scheduler, wakeup.timer, atNs, version, sync, 0});
+    else if (schedulerLockHeld) m_scheduler.setTimerUnlocked(wakeup.timer, atNs, sync, version);
+    else m_scheduler.setTimer(wakeup.timer, atNs, sync, version);
+}
+
+// TWAI: as bordas do proprio TX despertam o modulo como evento suave; o instante previsto da proxima
+// interrupcao (fim de quadro, erro, recuperacao de bus off) vem num segundo despertar, rigido, que o
+// adaptador publica em kAdapterTwaiHardDueOffset -- o guest para ali, nao em cada bit.
+void McuComponent::scheduleModuleHardWakeup(size_t moduleIndex, uint64_t dueNs, uint64_t nowNs, bool schedulerLockHeld,
                                             std::vector<DeferredSchedulerCall>* deferred) {
-    QemuModule& module = *m_modules[moduleIndex];
-    const auto hard = std::find_if(kAdapterHardDue.begin(), kAdapterHardDue.end(),
-                                   [&module](const auto& entry) { return module.owns(entry.first); });
-    if (hard == kAdapterHardDue.end()) return;
-    const uint64_t dueNs = module.readRegister(hard->first + hard->second);
-    if (dueNs == QemuModule::kNoWakeup) {
-        if (m_moduleHardDueNs[moduleIndex] != QemuModule::kNoWakeup) ++m_moduleHardGeneration[moduleIndex];
-        m_moduleHardDueNs[moduleIndex] = QemuModule::kNoWakeup;
-        return;
-    }
-    const uint64_t atNs = std::max(dueNs, nowNs);
-    if (m_moduleHardDueNs[moduleIndex] != QemuModule::kNoWakeup && m_moduleHardDueNs[moduleIndex] <= atNs) return;
-    m_moduleHardDueNs[moduleIndex] = atNs;
-    const uint64_t generation = ++m_moduleHardGeneration[moduleIndex];
-    const std::weak_ptr<CallbackState> weakState = m_callbackState;
-    auto callback = [weakState, moduleIndex, generation] {
-        const std::shared_ptr<CallbackState> state = weakState.lock();
-        if (!state) return;
-        std::vector<DeferredSchedulerCall> schedulerCalls;
-        {
-            std::lock_guard<std::recursive_mutex> lock(state->mutex);
-            McuComponent* self = state->owner;
-            if (!self || moduleIndex >= self->m_moduleHardGeneration.size()) return;
-            if (self->m_moduleHardGeneration[moduleIndex] != generation) return;
-            self->m_moduleHardDueNs[moduleIndex] = QemuModule::kNoWakeup;
-            self->runModuleWakeupLocked(moduleIndex, schedulerCalls);
-        }
-        for (auto& call : schedulerCalls) call();
-    };
-    postModuleWakeup(nowNs, atNs - nowNs, std::move(callback), simulation::LockstepSync::Hard, schedulerLockHeld, deferred);
+    Wakeup& wakeup = m_moduleHardWakeups[moduleIndex];
+    const uint64_t atNs = dueNs == QemuModule::kNoWakeup ? dueNs : std::max(dueNs, nowNs);
+    if (atNs == wakeup.dueNs || (atNs != QemuModule::kNoWakeup && wakeup.dueNs <= atNs)) return;
+    arm(wakeup, atNs, atNs, simulation::LockstepSync::Hard, schedulerLockHeld, deferred);
 }
 
-void McuComponent::scheduleModuleWakeup(size_t moduleIndex, uint64_t nowNs, bool schedulerLockHeld,
+void McuComponent::scheduleModuleWakeup(size_t moduleIndex, uint64_t delayNs, uint64_t nowNs, bool schedulerLockHeld,
                                          std::vector<DeferredSchedulerCall>* deferred) {
-    if (moduleIndex >= m_modules.size()) return;
-    scheduleModuleHardWakeup(moduleIndex, nowNs, schedulerLockHeld, deferred);
-
-    const uint64_t delayNs = m_modules[moduleIndex]->nextWakeupDelayNs(nowNs);
+    Wakeup& wakeup = m_moduleWakeups[moduleIndex];
     if (delayNs == QemuModule::kNoWakeup) {
-        if (m_moduleWakeupDueNs[moduleIndex] != QemuModule::kNoWakeup) ++m_moduleWakeupGeneration[moduleIndex];
-        m_moduleWakeupDueNs[moduleIndex] = QemuModule::kNoWakeup;
+        if (wakeup.dueNs != QemuModule::kNoWakeup)
+            arm(wakeup, QemuModule::kNoWakeup, QemuModule::kNoWakeup, simulation::LockstepSync::Soft, schedulerLockHeld, deferred);
         return;
     }
-
     const uint64_t dueNs = nowNs + delayNs;
-    if (m_moduleWakeupDueNs[moduleIndex] != QemuModule::kNoWakeup && m_moduleWakeupDueNs[moduleIndex] <= dueNs) {
-        return;
-    }
-
-    m_moduleWakeupDueNs[moduleIndex] = dueNs;
-    const uint64_t generation = ++m_moduleWakeupGeneration[moduleIndex];
-    const std::weak_ptr<CallbackState> weakState = m_callbackState;
-    auto callback = [weakState, moduleIndex, generation] {
-        const std::shared_ptr<CallbackState> state = weakState.lock();
-        if (!state) return;
-        std::vector<DeferredSchedulerCall> schedulerCalls;
-        {
-            std::lock_guard<std::recursive_mutex> lock(state->mutex);
-            McuComponent* self = state->owner;
-            if (!self || moduleIndex >= self->m_moduleWakeupGeneration.size()) return;
-            if (self->m_moduleWakeupGeneration[moduleIndex] != generation) return;
-            self->m_moduleWakeupDueNs[moduleIndex] = QemuModule::kNoWakeup;
-            self->runModuleWakeupLocked(moduleIndex, schedulerCalls);
-        }
-        for (auto& call : schedulerCalls) call();
-    };
-    // A USART sÃ³ mexe em saÃ­das deste MCU enquanto transmite. Recebendo um quadro, o despertar entrega
-    // um byte ao FIFO de RX do QEMU no fim do stop bit: Ã© uma entrada do guest, rÃ­gida como uma borda.
+    if (wakeup.dueNs <= dueNs) return;
+    // A USART so' mexe em saidas deste MCU enquanto transmite. Recebendo um quadro, o despertar entrega
+    // um byte ao FIFO de RX do QEMU no fim do stop bit: e' uma entrada do guest, rigida como uma borda.
     const bool soft = lockstepSoftModule(m_modules[moduleIndex]->kind()) &&
                       !(m_modules[moduleIndex]->kind() == ModuleKind::Usart &&
                         m_modules[moduleIndex]->readRegister(m_modules[moduleIndex]->memStart() + kAdapterUsartRxBusyOffset) != 0);
-    postModuleWakeup(nowNs, delayNs, std::move(callback),
-                     soft ? simulation::LockstepSync::Soft : simulation::LockstepSync::Hard, schedulerLockHeld, deferred);
+    arm(wakeup, dueNs, deferred ? dueNs : m_scheduler.nowNs() + delayNs,
+        soft ? simulation::LockstepSync::Soft : simulation::LockstepSync::Hard, schedulerLockHeld, deferred);
 }
 
 void McuComponent::scheduleWakeupsForAllModules(uint64_t nowNs, bool schedulerLockHeld,
                                                  std::vector<DeferredSchedulerCall>* deferred) {
-    for (size_t i = 0; i < m_modules.size(); ++i) scheduleModuleWakeup(i, nowNs, schedulerLockHeld, deferred);
+    if (!m_adapter->moduleWakeups(nowNs, m_wakeupDelayNs, m_wakeupHardDueNs)) {
+        for (size_t i = 0; i < m_modules.size(); ++i) {
+            m_wakeupDelayNs[i] = m_modules[i]->nextWakeupDelayNs(nowNs);
+            m_wakeupHardDueNs[i] = QemuModule::kNoWakeup;
+            for (const auto& [base, offset] : kAdapterHardDue)
+                if (m_modules[i]->owns(base)) m_wakeupHardDueNs[i] = m_modules[i]->readRegister(base + offset);
+        }
+    }
+    for (size_t i = 0; i < m_modules.size(); ++i) {
+        if (m_wakeupHardDueNs[i] != QemuModule::kNoWakeup || m_moduleHardWakeups[i].dueNs != QemuModule::kNoWakeup)
+            scheduleModuleHardWakeup(i, m_wakeupHardDueNs[i], nowNs, schedulerLockHeld, deferred);
+        if (m_wakeupDelayNs[i] != QemuModule::kNoWakeup || m_moduleWakeups[i].dueNs != QemuModule::kNoWakeup)
+            scheduleModuleWakeup(i, m_wakeupDelayNs[i], nowNs, schedulerLockHeld, deferred);
+    }
+    scheduleIsolatedRefresh(nowNs, schedulerLockHeld, deferred);
 }
 
 QemuModule* McuComponent::findModule(uint64_t address) const {
+    if (m_lastFoundModule && m_lastFoundModule->owns(address)) return m_lastFoundModule; // rajadas no mesmo periferico
     for (const std::unique_ptr<QemuModule>& module : m_modules) {
-        if (module->owns(address)) return module.get();
+        if (module->owns(address)) return m_lastFoundModule = module.get();
     }
     return nullptr;
 }
@@ -1407,29 +1398,70 @@ void McuComponent::setSpiBytePairs(std::vector<uint32_t> clockPins, std::vector<
     m_adapter->setSpiBytePairsWithMiso(clockPins, dataPins, misoPins);
 }
 
-void McuComponent::deliverSpiBytesLocked(QemuModule& spi) {
-    uint8_t byte = 0;
-    uint32_t clockPin = 0, dataPin = 0;
-    // Um despertar fecha no mÃ¡ximo um byte; o limite sÃ³ protege de um adaptador defeituoso.
-    for (int guard = 0; guard < 64 && spi.drainSpiByte(byte, clockPin, dataPin); ++guard) {
-        if (m_spiByteHandler) {
-            const std::optional<uint8_t> miso = m_spiByteHandler(m_componentIndex, clockPin, dataPin, byte);
-            if (miso) spi.writeRegisterAt(spi.memStart() + kAdapterSpiMisoByteOffset, *miso, m_scheduler.nowNs());
+void McuComponent::collectSpiWireLocked(QemuModule& module) {
+    if (module.kind() != ModuleKind::Spi) return;
+    auto source = std::find_if(m_spiWires.begin(), m_spiWires.end(),
+                               [&](const SpiWireSource& candidate) { return candidate.module == &module; });
+    if (source == m_spiWires.end()) source = m_spiWires.insert(m_spiWires.end(), SpiWireSource{&module, {}});
+    std::vector<LsdnSpiWireByte>& bytes = source->wire.bytes;
+    if (module.announcesSpiBytes()) {
+        for (;;) {
+            constexpr size_t kChunk = 64;
+            const size_t before = bytes.size();
+            bytes.resize(before + kChunk);
+            const size_t count = module.drainSpiBytes(std::span<LsdnSpiWireByte>(bytes).subspan(before));
+            bytes.resize(before + count);
+            if (count < kChunk) break;
         }
+    } else {
+        // Adaptador anterior ao 3.7: um byte por vez, no instante em que o escravo o fecharia.
+        LsdnSpiWireByte byte{m_scheduler.nowNs(), 0, 0, 0, 0, 0, 8, 0, 0};
+        for (int guard = 0; guard < 64 && module.drainSpiByte(byte.byte, byte.clock_pin, byte.data_pin); ++guard) bytes.push_back(byte);
     }
+    if (!bytes.empty()) m_wireActive.store(true, std::memory_order_release);
 }
 
+void McuComponent::advanceWiresLocked(uint64_t untilNs, WireMoment moment) {
+    if (!m_wireActive.load(std::memory_order_relaxed)) return;
+    bool active = false;
+    for (SpiWireSource& source : m_spiWires) {
+        if (source.wire.bytes.empty() && !source.wire.shown) continue;
+        if (!m_spiWireHandler) {
+            source.wire = {};
+            continue;
+        }
+        m_spiMisoReplies.clear();
+        m_spiWireHandler(m_componentIndex, source.wire, untilNs, moment, m_spiMisoReplies);
+        for (const auto& [seq, byte] : m_spiMisoReplies)
+            source.module->writeRegisterAt(source.module->memStart() + kAdapterSpiMisoByteOffset,
+                                           (static_cast<uint64_t>(seq) << 32) | byte, untilNs);
+        active = active || source.wire.shown || !source.wire.bytes.empty();
+    }
+    for (McuI2cWire& wire : m_i2cWires) {
+        if (wire.idle()) continue;
+        if (!m_i2cWireHandler) wire = {};
+        else if (moment == WireMoment::AcceptedStep) m_i2cWireHandler(m_componentIndex, wire, untilNs);
+        active = active || !wire.idle();
+    }
+    m_wireActive.store(active, std::memory_order_release);
+}
+
+void McuComponent::cutWiresLocked(bool everything) {
+    for (SpiWireSource& source : m_spiWires) source.wire.cut(everything ? 0 : source.wire.delivered);
+    for (McuI2cWire& wire : m_i2cWires) wire.cut(everything ? 0 : m_scheduler.nowNs());
+}
 
 void McuComponent::setPinConnected(size_t localPinIndex, bool connected) {
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     if (m_pinConnected.size() < m_pins.size()) m_pinConnected.resize(m_pins.size(), 1);
     if (localPinIndex < m_pinConnected.size()) m_pinConnected[localPinIndex] = connected ? 1 : 0;
+    m_feedAllPins = true;
 }
 
-void McuComponent::setPinTransitionsObserved(size_t localPinIndex, bool observed) {
+void McuComponent::setPinTransitionsObserved(size_t localPinIndex, PinObservation observation) {
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     if (localPinIndex < m_adapter->pinMap().size()) {
-        m_adapter->setPinTransitionsObserved(static_cast<uint32_t>(localPinIndex), observed);
+        m_adapter->setPinTransitionsObserved(static_cast<uint32_t>(localPinIndex), observation);
     }
 }
 
@@ -1519,6 +1551,7 @@ void McuComponent::injectUsartRxHex(uint64_t regionStart, const std::string& hex
     if (bytes.empty()) return;
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     module->injectRxBytes(bytes.data(), bytes.size());
+    m_guestInputsFresh = false;
     if (!m_controller.vnextBActive()) return;
     deliverVnextBUartRxLocked(*module);
     // Fora do ciclo do Scheduler (caixa de envio do monitor): toca a campainha jÃ¡.
@@ -1586,73 +1619,115 @@ std::vector<PropertyDescriptor> McuComponent::propertyDescriptors() {
     return descriptors;
 }
 
-uint64_t McuComponent::electricalOutputFingerprint() const {
-    // FNV-1a do que stamp() aplica a cada pino, sem alocaÃ§Ã£o, uma leitura em lote por mÃ³dulo. Inclui
-    // a posiÃ§Ã£o implicitamente pela ordem fixa dos lotes. O pull de um pino nÃ£o dirigido entra:
-    // pinMode(INPUT_PULLUP) num pino solto muda o nÃ­vel do pad como no chip, sem esperar outro
-    // pino mudar para o MCU ser estampado de novo.
-    uint64_t fingerprint = 1469598103934665603ull;
-    for (const PinBatch& batch : m_pinBatches) {
-        visitPinStates(*batch.module, batch.bitsOrLines, [&](size_t position, uint8_t state) {
-            fingerprint ^= state;
-            fingerprint *= 1099511628211ull;
-            // Uma fonte analogica muda de valor sem mudar o estado (o DAC, a tensao da medicao de toque).
-            double volts = 0.0, ohms = 0.0;
-            if ((state & QemuModule::kPinAnalog) != 0 && batch.module->pinAnalog(batch.bitsOrLines[position], volts, ohms)) {
-                uint64_t bits[2];
-                std::memcpy(&bits[0], &volts, sizeof(double));
-                std::memcpy(&bits[1], &ohms, sizeof(double));
-                for (const uint64_t word : bits) {
-                    fingerprint ^= word;
-                    fingerprint *= 1099511628211ull;
+bool McuComponent::pinIsolatedLocked(size_t pin) const {
+    return m_pinConnected.size() == m_pins.size() && !m_pinConnected[pin];
+}
+
+double McuComponent::isolatedPinVoltsLocked(size_t pin) const {
+    const uint8_t state = m_pinStates[pin];
+    if ((state & QemuModule::kPinAnalog) != 0) return m_pinAnalog[pin].volts;
+    if ((state & QemuModule::kPinOutputEnabled) != 0) return (state & QemuModule::kPinOutputHigh) != 0 ? kDriveHighVolts : 0.0;
+    const bool up = (state & QemuModule::kPinPullUp) != 0, down = (state & QemuModule::kPinPullDown) != 0;
+    return up ? (down ? kDriveHighVolts / 2.0 : kDriveHighVolts) : 0.0;
+}
+
+// Le o estado eletrico de todos os pinos (uma chamada por modulo) e o compara com o da ultima leitura: e' a
+// unica pergunta feita depois de mexer num modulo. Devolve true quando um pino ligado ao circuito mudou (o
+// circuito tem de ser resolvido). Um pino sem nada no no' nao precisa do solver: a tensao dele e' a que o
+// proprio chip impoe e volta ao modulo aqui mesmo; a do no', para a tela, sai do proximo stamp
+// (scheduleIsolatedRefresh).
+bool McuComponent::refreshPinStatesLocked() {
+    m_guestInputsFresh = false;
+    bool observed = false;
+    // A entrada de um pino isolado pode mudar uma saida (falha do MCPWM): le de novo depois de entrega-la.
+    for (int pass = 0; pass < 4; ++pass) {
+        bool fed = false;
+        for (PinBatch& batch : m_pinBatches) {
+            batch.module->pinStates(batch.bitsOrLines, batch.freshStates);
+            // O caso de quase toda chamada: nada mudou desde a ultima leitura.
+            if (!batch.hasAnalog && batch.freshStates == batch.seenStates) continue;
+            batch.seenStates = batch.freshStates;
+            batch.hasAnalog = false;
+            for (size_t i = 0; i < batch.pinIndices.size(); ++i) {
+                const uint32_t pin = batch.pinIndices[i];
+                const uint8_t state = electricalPinState(batch.freshStates[i]);
+                bool changed = state != m_pinStates[pin];
+                if ((state & QemuModule::kPinAnalog) != 0) {
+                    batch.hasAnalog = true;
+                    // Uma fonte analogica muda de valor sem mudar o estado (o DAC, a medicao de toque).
+                    PinAnalog source;
+                    if (!batch.module->pinAnalog(batch.bitsOrLines[i], source.volts, source.ohms)) source = {};
+                    changed = changed || source.volts != m_pinAnalog[pin].volts || source.ohms != m_pinAnalog[pin].ohms;
+                    m_pinAnalog[pin] = source;
                 }
+                if (!changed) continue;
+                m_pinStates[pin] = state;
+                if (!pinIsolatedLocked(pin)) {
+                    observed = true;
+                    continue;
+                }
+                m_isolatedVoltageStale = true;
+                if (batch.module->kind() == ModuleKind::Usart) continue; // ver stamp()
+                batch.inputBits.push_back(batch.bitsOrLines[i]);
+                batch.inputVoltages.push_back(isolatedPinVoltsLocked(pin));
             }
-        });
+            fed = feedPinVoltagesLocked(batch) || fed;
+        }
+        if (!fed) break;
     }
-    return fingerprint;
+    return observed;
+}
+
+bool McuComponent::feedPinVoltagesLocked(PinBatch& batch) {
+    if (batch.inputBits.empty()) return false;
+    batch.module->setInputVoltagesAt(batch.inputBits, batch.inputVoltages, m_scheduler.nowNsUnlocked());
+    batch.inputBits.clear();
+    batch.inputVoltages.clear();
+    m_guestInputsFresh = false;
+    return true;
+}
+
+bool McuComponent::applyNodeVoltages(std::span<const McuPinVoltage> voltages) {
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    bool fed = false;
+    for (const McuPinVoltage& v : voltages) {
+        if (v.pin >= m_pinBatchByPin.size() || m_pinBatchByPin[v.pin] == kNoPinBatch || pinIsolatedLocked(v.pin)) continue;
+        PinBatch& batch = m_pinBatches[m_pinBatchByPin[v.pin]];
+        batch.inputBits.push_back(m_adapter->pinMap()[v.pin].bitOrLine);
+        batch.inputVoltages.push_back(v.volts);
+    }
+    for (PinBatch& batch : m_pinBatches) fed = feedPinVoltagesLocked(batch) || fed;
+    if (!fed) return false;
+    const bool observed = refreshPinStatesLocked();
+    publishVnextBGpioInputsLocked();
+    scheduleWakeupsForAllModules(m_scheduler.nowNsUnlocked(), true);
+    return observed;
+}
+
+// A tensao do no' de um pino isolado so' interessa a tela (a cor do fio, o valor no cursor): resolver o
+// circuito algumas dezenas de vezes por segundo basta, seja qual for a frequencia do sinal.
+void McuComponent::scheduleIsolatedRefresh(uint64_t nowNs, bool schedulerLockHeld, std::vector<DeferredSchedulerCall>* deferred) {
+    constexpr uint64_t kRefreshNs = 20'000'000;
+    if (!m_isolatedVoltageStale) return;
+    // Agendado e ainda por vir (um reset do Scheduler descarta o evento e volta o relogio).
+    if (m_isolatedRefresh.dueNs != QemuModule::kNoWakeup && m_isolatedRefresh.dueNs > nowNs &&
+        m_isolatedRefresh.dueNs - nowNs <= kRefreshNs) return;
+    const uint64_t dueNs = nowNs + kRefreshNs;
+    arm(m_isolatedRefresh, dueNs, deferred ? dueNs : m_scheduler.nowNs() + kRefreshNs, simulation::LockstepSync::Soft,
+        schedulerLockHeld, deferred);
 }
 
 void McuComponent::publishVnextBGpioInputsLocked() {
-    if (!m_controller.vnextBActive()) return;
+    if (!m_controller.vnextBActive() || m_guestInputsFresh) return;
     std::array<uint64_t, 16> words{};
-    for (size_t i = 0; i < kVnextBGpioInAddresses.size(); ++i) {
-        if (QemuModule* module = findModule(kVnextBGpioInAddresses[i])) words[i] = module->readRegister(kVnextBGpioInAddresses[i]);
+    const std::optional<uint32_t> flags = m_adapter->guestInputs(m_scheduler.nowNsUnlocked(), words);
+    if (!flags) {
+        if (!std::exchange(m_guestInputsMissingReported, true))
+            std::fprintf(stderr, "[LasecSimul] adaptador de MCU sem get_guest_inputs (mcu_abi.h 3.7): o firmware nao ve as entradas\n");
+        return;
     }
-    if (QemuModule* adc = findModule(kAdapterAdcBase)) {
-        for (uint32_t pad = 0; pad < kVnextBAdcPadCount; ++pad) {
-            const uint64_t tenthsMv = adc->readRegister(kAdapterAdcBase + kAdapterAdcPadVoltageOffset + 4u * pad) & 0xFFFFu;
-            words[2 + pad / 4] |= tenthsMv << (16u * (pad % 4));
-        }
-        for (uint32_t channel = 0; channel < kVnextBTouchChannels; ++channel) {
-            const uint64_t tenthsPf = adc->readRegister(kAdapterAdcBase + kAdapterTouchCapOffset + 4u * channel) & 0xFFFFu;
-            words[13 + channel / 4] |= tenthsPf << (16u * (channel % 4));
-        }
-        words[15] |= (adc->readRegister(kAdapterAdcBase + kAdapterTouchDoneOffset) & 0xFFFFu) << 32;
-    }
-    QemuModule* pcnt = findModule(kAdapterPcntBase);
-    if (pcnt) {
-        for (uint32_t unit = 0; unit < kVnextBPcntUnits; ++unit) {
-            const uint64_t count = pcnt->readRegister(kAdapterPcntBase + kAdapterPcntCountOffset + 4u * unit) & 0xFFFFu;
-            words[7 + unit / 4] |= count << (16u * (unit % 4));
-        }
-    }
-    const uint64_t latchNs = m_scheduler.nowNsUnlocked();
-    for (size_t unit = 0; unit < kAdapterMcpwmBases.size(); ++unit) {
-        QemuModule* mcpwm = findModule(kAdapterMcpwmBases[unit]);
-        if (!mcpwm) continue;
-        mcpwm->writeRegisterAt(kAdapterMcpwmBases[unit] + kAdapterMcpwmLatchOffset, 0, latchNs);
-        for (uint32_t timer = 0; timer < 3; ++timer) {
-            const uint32_t index = static_cast<uint32_t>(unit) * 3u + timer; // bytes 72 + 4 * index
-            const uint64_t status = mcpwm->readRegister(kAdapterMcpwmBases[unit] + kAdapterMcpwmStatusOffset + 4u * timer) & 0xFFFFFFFFu;
-            words[9 + index / 2] |= status << (32u * (index % 2));
-        }
-    }
-    QemuModule* twai = findModule(kAdapterTwaiBase);
-    if (twai) words[12] = twai->readRegister(kAdapterTwaiBase + kAdapterTwaiStateOffset) & 0xFFFFFFu;
-    // Byte 100: uma interrupÃ§Ã£o de um perifÃ©rico daqui estÃ¡ armada (PCNT, MCPWM, GPIO). O QEMU entÃ£o segura
-    // toda escrita, tambÃ©m as "suaves": a borda que a escrita produz pode virar interrupÃ§Ã£o pelo circuito,
-    // e tem de chegar no instante dela (vnext_b_gpio_write, mesma regra da interrupÃ§Ã£o de GPIO do QEMU).
-    if (vnextBGpioInterruptArmedLocked()) words[12] |= 1ull << 32;
+    m_guestInputFlags = *flags;
+    const auto pending = [&](uint32_t bit) { return (*flags & bit) != 0; };
     qemu::VnextBAttachment& attachment = m_controller.vnextBAttachment();
     if (!m_vnextBGpioInPublished || words != m_vnextBPublishedGpioIn) {
         if (attachment.publishSnapshot(reinterpret_cast<const uint8_t*>(words.data()), sizeof(words))) {
@@ -1660,22 +1735,28 @@ void McuComponent::publishVnextBGpioInputsLocked() {
             m_vnextBGpioInPublished = true;
         }
     }
+    bool delivered = m_vnextBGpioInPublished && words == m_vnextBPublishedGpioIn;
     // The snapshot only serves the guest's own GPIO_IN reads. The real chip also latches an edge
     // interrupt the moment the pad changes, so each changed word is pushed to QEMU's GPIO model
     // as well (esp32_gpio_vnext_input). A full C2A ring is retried on the next call.
     for (size_t i = 0; i < kVnextBGpioInAddresses.size(); ++i) {
         if (m_vnextBNotifiedGpioInValid[i] && m_vnextBNotifiedGpioIn[i] == words[i]) continue;
-        if (!attachment.publishRegisterResult(kVnextBGpioInAddresses[i], words[i])) continue;
+        if (!attachment.publishRegisterResult(kVnextBGpioInAddresses[i], words[i])) {
+            delivered = false;
+            continue;
+        }
         m_vnextBNotifiedGpioIn[i] = words[i];
         m_vnextBNotifiedGpioInValid[i] = true;
     }
-    // Bytes do MISO que ficaram no adaptador com o anel C2A cheio.
-    for (const std::unique_ptr<QemuModule>& module : m_modules) {
+    // Bytes do MISO e do RX da UART que ficaram no adaptador com o anel C2A cheio. Depois do ultimo byte de
+    // uma mensagem a UART nao tem outro despertar: sem isto ele so' chegava ao firmware com a mensagem seguinte.
+    if (pending(LSDN_GUEST_PENDING_SPI_RX | LSDN_GUEST_PENDING_UART_RX)) for (const std::unique_ptr<QemuModule>& module : m_modules) {
         if (module->kind() == ModuleKind::Spi) deliverVnextBSpiRxLocked(*module);
+        else if (module->kind() == ModuleKind::Usart) deliverVnextBUartRxLocked(*module);
     }
     // RMT RX: os itens que o receptor gravou e o fim da recepÃ§Ã£o vÃ£o Ã  RAM do canal no QEMU. Com o anel cheio
     // ficam no adaptador.
-    if (QemuModule* rmt = findModule(kAdapterRmtBase)) {
+    if (QemuModule* rmt = pending(LSDN_GUEST_PENDING_RMT_RX) ? findModule(kAdapterRmtBase) : nullptr) {
         while (!attachment.c2aFull()) {
             const uint64_t event = rmt->readRegister(kAdapterRmtBase + kAdapterRmtRxEventOffset);
             if ((event >> 63) == 0) break;
@@ -1684,7 +1765,7 @@ void McuComponent::publishVnextBGpioInputsLocked() {
     }
     // I2C escravo: endereÃ§ado, byte recebido, byte da TX FIFO no fio, STOP -- o QEMU (esp32_i2c_vnext_slave)
     // os pÃµe na FIFO de RX e nas interrupÃ§Ãµes. Com o anel cheio ficam no adaptador.
-    for (const uint64_t base : kAdapterI2cBases) {
+    if (pending(LSDN_GUEST_PENDING_I2C_SLAVE)) for (const uint64_t base : kAdapterI2cBases) {
         QemuModule* i2c = findModule(base);
         while (i2c && !attachment.c2aFull()) {
             const uint64_t event = i2c->readRegister(base + kAdapterI2cSlaveEventOffset);
@@ -1694,7 +1775,7 @@ void McuComponent::publishVnextBGpioInputsLocked() {
     }
     // O modo ADC do I2S0: as tensÃµes que o adaptador amostrou nos instantes das amostras vÃ£o ao QEMU, que as
     // converte e escreve na DMA antes de o seu tempo passar delas. Com o anel cheio ficam no adaptador.
-    if (QemuModule* adc = findModule(kAdapterAdcBase)) {
+    if (QemuModule* adc = pending(LSDN_GUEST_PENDING_I2S_ADC) ? findModule(kAdapterAdcBase) : nullptr) {
         while (!attachment.c2aFull()) {
             const uint64_t samples = adc->readRegister(kAdapterAdcBase + kAdapterI2sAdcSamplesOffset);
             if ((samples >> 63) == 0) break;
@@ -1703,6 +1784,7 @@ void McuComponent::publishVnextBGpioInputsLocked() {
     }
     // Eventos do PCNT (limite, limiar, zero): o QEMU trava STATUS_Un e levanta a interrupÃ§Ã£o. Com o anel
     // cheio ficam no adaptador atÃ© a prÃ³xima chamada.
+    QemuModule* pcnt = pending(LSDN_GUEST_PENDING_PCNT) ? findModule(kAdapterPcntBase) : nullptr;
     while (pcnt && !attachment.c2aFull()) {
         const uint64_t event = pcnt->readRegister(kAdapterPcntBase + kAdapterPcntEventOffset);
         if ((event & kAdapterPcntEventValid) == 0) break;
@@ -1710,7 +1792,7 @@ void McuComponent::publishVnextBGpioInputsLocked() {
         attachment.publishRegisterResult(kAdapterPcntBase + kAdapterPcntStatusOffset + 4u * unit, event & 0xFFFFu);
     }
     // Eventos do MCPWM (INT_RAW, captura, status de falha), na ordem em que aconteceram.
-    for (const uint64_t base : kAdapterMcpwmBases) {
+    if (pending(LSDN_GUEST_PENDING_MCPWM)) for (const uint64_t base : kAdapterMcpwmBases) {
         QemuModule* mcpwm = findModule(base);
         while (mcpwm && !attachment.c2aFull()) {
             const uint64_t reg = mcpwm->readRegister(base + kAdapterMcpwmEventOffset);
@@ -1719,12 +1801,23 @@ void McuComponent::publishVnextBGpioInputsLocked() {
         }
     }
     // Eventos do TWAI, na ordem: as palavras de um quadro recebido chegam antes do commit em RMC.
+    QemuModule* twai = pending(LSDN_GUEST_PENDING_TWAI) ? findModule(kAdapterTwaiBase) : nullptr;
     while (twai && !attachment.c2aFull()) {
         const uint64_t reg = twai->readRegister(kAdapterTwaiBase + kAdapterTwaiEventOffset);
         if ((reg & (1ull << 31)) == 0) break;
         attachment.publishRegisterResult(kAdapterTwaiBase + (reg & 0xFFu),
                                          twai->readRegister(kAdapterTwaiBase + kAdapterTwaiEventOffset + 4u));
     }
+    // Nada a repetir ate' o proximo evento: o que o guest le esta' publicado, so' o tempo nao o muda e o anel
+    // coube tudo.
+    m_guestInputsFresh = delivered && !pending(LSDN_GUEST_TIME_VARYING) && !attachment.c2aFull();
+}
+
+void McuComponent::setI2cAcceptance(uint32_t bus, uint64_t word) {
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    if (bus >= m_i2cAcceptance.size() || m_i2cAcceptance[bus] == word || !m_controller.vnextBActive()) return;
+    m_i2cAcceptance[bus] = word;
+    m_controller.vnextBAttachment().setI2cAcceptance(bus, word);
 }
 
 void McuComponent::startOrQueueVnextBElectricalI2cLocked(uint32_t lane, uint64_t requestSeq,
@@ -1812,7 +1905,7 @@ void McuComponent::completeVnextBElectricalI2cIfDoneLocked() {
         }
     }
     result.rxSize = rxCount;
-    const bool published = m_controller.vnextBAttachment().respondToI2c(
+    const bool published = transaction.requestSeq == 0 || m_controller.vnextBAttachment().respondToI2c(
         transaction.lane, transaction.requestSeq, result, std::span<const uint8_t>(rx.data(), rxCount));
     if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] electrical done ack=%d nack=%u rx=%u published=%d\n",
                                           result.addressAck ? 1 : 0, result.firstNack, rxCount, published ? 1 : 0);
@@ -1861,6 +1954,7 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
         // Single per-lane, per-kind dispatch: unchanged from the prior implementation except
         // that it now operates on one already-selected (lane, event) pair instead of iterating
         // lanes itself. Returns true if the electrical output fingerprint changed.
+        bool deferredDue = false; // saiu um adiado com prazo: ele pode ter posto um despertar em dia
         auto dispatchOneEvent = [&](uint32_t lane, const lasec_at_event& event) -> bool {
             lasecsimul::simulation::diag::ProvenanceTracker::instance().recordDispatchedEventKind(event.kind);
             if (event.kind == 3 && event.payload_bytes == sizeof(uint64_t) * 2) {
@@ -1890,19 +1984,20 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
                 std::memcpy(&rxBytes, op + 4, sizeof(rxBytes));
                 if (op[0] > 1 || txBytes == 0 || txBytes > 32 || rxBytes > 32 ||
                     opBytes != 14u + txBytes) return false;
-                const uint64_t requestSeq = std::atomic_ref<const uint64_t>(
+                // O QEMU ja' sabia o resultado (core_i2c_accept): ninguem espera a resposta.
+                const bool posted = (op[1] & kVnextBI2cPosted) != 0;
+                const uint64_t requestSeq = posted ? 0 : std::atomic_ref<const uint64_t>(
                     attachment.view().responses[lane].request_seq).load(std::memory_order_acquire);
                 if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] req=%llu handler=%d op=%u tx=%u rx=%u\\n",
                              static_cast<unsigned long long>(requestSeq), m_i2cTransferHandler ? 1 : 0,
                              op[0], txBytes, rxBytes);
-                if (!requestSeq) return false;
+                if (!requestSeq && !posted) return false;
                 m_vnextI2cSubmissionCount.fetch_add(1, std::memory_order_relaxed);
                 if (!m_i2cTransferHandler) {
                     // Sem resolvedor de topologia: executa no barramento real em vez de deixar o
                     // QEMU (que pausou a vCPU esperando esta resposta) sem resposta para sempre.
-                    const uint64_t before = electricalOutputFingerprint();
                     startOrQueueVnextBElectricalI2cLocked(lane, requestSeq, std::vector<uint8_t>(op, op + opBytes), nowNs);
-                    return before != electricalOutputFingerprint();
+                    return refreshPinStatesLocked();
                 }
                 uint64_t periodNs = 0;
                 std::memcpy(&periodNs, op + 6, sizeof(periodNs));
@@ -1917,6 +2012,8 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
                 transfer.rxData = rx.data();
                 transfer.rxSize = rxBytes;
                 transfer.periodNs = periodNs;
+                transfer.wireStop = (op[1] & kVnextBI2cWireStop) != 0;
+                transfer.lastReadNack = (op[1] & kVnextBI2cLastReadNack) != 0;
                 auto& traceRecorder = lasecsimul::trace::Recorder::instance();
                 const uint64_t encodedTraceTransaction =
                     lasecsimul::trace::vnextI2cTraceTransaction(lane, requestSeq);
@@ -1933,9 +2030,8 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
                     // O fast path sÃ³ vale quando o barramento Ã© indistinguÃ­vel de uma transferÃªncia
                     // direta (sÃ³ dispositivos I2C, tÃºneis e resistores). Com instrumento, pull-up ou
                     // dispositivo sem i2c_transfer, a transaÃ§Ã£o roda eletricamente, como no chip.
-                    const uint64_t before = electricalOutputFingerprint();
                     startOrQueueVnextBElectricalI2cLocked(lane, requestSeq, std::vector<uint8_t>(op, op + opBytes), nowNs);
-                    return before != electricalOutputFingerprint();
+                    return refreshPinStatesLocked();
                 }
                 traceRecorder.setCurrentI2cRequest(traceTransaction);
                 traceRecorder.setRuntimeIdentity(m_controller.runtimeIdentity());
@@ -1943,16 +2039,37 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
                                      traceTransaction, traceTransaction, m_scheduler.nowNs());
                 traceRecorder.setCurrentI2cRequest(0);
                 traceRecorder.setRuntimeIdentity({});
-                const bool published = attachment.respondToI2c(lane, requestSeq, result,
+                const bool published = posted || attachment.respondToI2c(lane, requestSeq, result,
                     std::span<const uint8_t>(rx.data(), std::min<uint32_t>(result.rxSize, 32u)));
                 if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] response published=%d\\n", published ? 1 : 0);
                 if (published) m_vnextI2cCompletionCount.fetch_add(1, std::memory_order_relaxed);
                 return false;
             }
-            if (event.kind != 10 || event.payload_bytes != sizeof(uint64_t) * 2) return false;
+            WriteRun run;
             uint64_t address = 0, value = 0;
+            if (event.kind == LASEC_AT_KIND_WRITE_RUN) {
+                if (event.payload_bytes <= LASEC_AT_WRITE_RUN_HEADER || event.payload_bytes > LASEC_AT_EVENT_PAYLOAD) return false;
+                std::memcpy(&run.base, event.payload + sizeof(address), sizeof(run.base));
+                std::memcpy(&run.step, event.payload + sizeof(address) + sizeof(run.base), sizeof(run.step));
+                run.data = event.payload + LASEC_AT_WRITE_RUN_HEADER;
+                run.count = event.payload_bytes - LASEC_AT_WRITE_RUN_HEADER;
+            } else {
+                const bool held = (event.flags & LASEC_AT_FLAG_DEFERRED) != 0;
+                if (event.kind != LASEC_AT_KIND_WRITE || event.payload_bytes != sizeof(uint64_t) * (held ? 3 : 2)) return false;
+                std::memcpy(&value, event.payload + sizeof(address), sizeof(value));
+                uint64_t untilNs = 0;
+                if (held) std::memcpy(&untilNs, event.payload + 2 * sizeof(uint64_t), sizeof(untilNs));
+                if (untilNs == UINT64_MAX) {
+                    // So' configuracao que o proximo evento usa: nada no circuito nem nos despertares muda.
+                    std::memcpy(&address, event.payload, sizeof(address));
+                    lasecsimul::simulation::diag::ProvenanceTracker::instance().recordGpioWrite(address);
+                    if (QemuModule* module = findModule(address))
+                        module->writeRegisterAt(address, value, vnextEventTimeNs(originNs, event.timestamp_ns));
+                    return false;
+                }
+                deferredDue = deferredDue || held;
+            }
             std::memcpy(&address, event.payload, sizeof(address));
-            std::memcpy(&value, event.payload + sizeof(address), sizeof(value));
             lasecsimul::simulation::diag::ProvenanceTracker::instance().recordGpioWrite(address);
             if (address >= 0x3ff44000ull && address < 0x3ff45000ull)
                 if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_GPIO] addr=%llx value=%llx event_ns=%llu now_ns=%llu wall_ns=%llu\n",
@@ -1961,13 +2078,17 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
                              static_cast<unsigned long long>(nowNs),
                              static_cast<unsigned long long>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                                  std::chrono::steady_clock::now().time_since_epoch()).count()));
-            const uint64_t before = electricalOutputFingerprint();
             if (address == kQemuSocPeriphResetAddress) {
                 socDigitalResetLocked(address, vnextEventTimeNs(originNs, event.timestamp_ns));
             } else if (QemuModule* module = findModule(address)) {
-                module->writeRegisterAt(address, value, vnextEventTimeNs(originNs, event.timestamp_ns));
+                const uint64_t atNs = vnextEventTimeNs(originNs, event.timestamp_ns);
+                // O que ja' passou pelo fio do SPI chega aos escravos antes desta escrita (CS, D/C, fim da transacao).
+                advanceWiresLocked(atNs, schedulerLockHeld ? WireMoment::Settle : WireMoment::Event);
+                for (uint32_t i = 0; i < run.count; ++i)
+                    module->writeRegisterAt(address, run.value(i, value), atNs);
+                collectSpiWireLocked(*module);
             }
-            return before != electricalOutputFingerprint();
+            return refreshPinStatesLocked();
         };
 
         // Bounded per turn: must not monopolize the Scheduler (section 9.4), but on exhaustion
@@ -1983,17 +2104,30 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
         // primeiro", ver pollStepLocked()): depois de uma mudanÃ§a, devolve o controle para o
         // chamador marcar dirty/assentar e continua na prÃ³xima rodada (now+1 ns).
         bool yieldForSettle = false;
+        // Eventos adiados (LASEC_AT_FLAG_DEFERRED): saem na ordem da fila, com o proprio instante, junto com
+        // o primeiro evento que pede o circuito -- sozinhos nao agendam nada (laneBoundaryNs).
+        uint32_t deferredCount = 0;
+        const auto laneBoundaries = [&] {
+            std::array<qemu::VnextBLanePeek, LASEC_AT_MAX_LANES> boundaries{};
+            for (uint32_t lane = 0; lane < laneCount; ++lane)
+                if (const auto boundaryNs = attachment.laneBoundaryNs(lane))
+                    boundaries[lane] = {true, vnextEventTimeNs(originNs, *boundaryNs)};
+            return boundaries;
+        };
         for (;;) {
             std::array<qemu::VnextBLanePeek, LASEC_AT_MAX_LANES> peeks{};
             for (uint32_t lane = 0; lane < laneCount; ++lane) {
-                if (const auto peeked = attachment.peekLane(lane)) {
-                    peeks[lane] = {true, vnextEventTimeNs(originNs, peeked->timestamp_ns)};
+                if (const auto headNs = attachment.laneHeadNs(lane)) {
+                    peeks[lane] = {true, vnextEventTimeNs(originNs, *headNs)};
                 }
             }
-            const qemu::VnextBArbiterDecision decision =
+            qemu::VnextBArbiterDecision decision =
                 qemu::selectNextLaneEvent(std::span<const qemu::VnextBLanePeek>(peeks.data(), laneCount), nowNs);
             if (!decision.hasCandidate) break;
             if (!decision.ready) {
+                peeks = laneBoundaries();
+                decision = qemu::selectNextLaneEvent(std::span<const qemu::VnextBLanePeek>(peeks.data(), laneCount), nowNs);
+                if (!decision.hasCandidate || decision.ready) break;
                 // Future head: publish the boundary for pacing (never advance
                 // m_latestVnextBVirtualTimeNs here -- only a dispatched event may do that, same
                 // invariant the legacy transport already enforces) and schedule a callback for
@@ -2004,7 +2138,7 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
                 schedulePollAt(decision.timestampNs, deferred, schedulerLockHeld);
                 break;
             }
-            if (dispatchedCount >= kMaxEventsPerTurn) {
+            if (dispatchedCount + deferredCount >= kMaxEventsPerTurn) {
                 budgetExhausted = true;
                 break;
             }
@@ -2032,7 +2166,8 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
             }
             const bool electricalChange = dispatchOneEvent(decision.lane, *consumed);
             changed = electricalChange || changed;
-            ++dispatchedCount;
+            if ((consumed->flags & LASEC_AT_FLAG_DEFERRED) != 0 && !electricalChange) ++deferredCount;
+            else ++dispatchedCount;
             if (electricalChange) {
                 yieldForSettle = true;
                 m_changeAwaitingStamp = true;
@@ -2082,15 +2217,9 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
         // Depois de ceder para o settle, sÃ³ hÃ¡ o que continuar se ainda houver evento nas filas
         // (relido depois do ack, como o rearm abaixo). Um poll vazio em now+1 virava, no lockstep,
         // um horizonte 1 ns Ã  frente e uma sincronizaÃ§Ã£o a mais por escrita.
-        if (yieldForSettle && !budgetExhausted && attachment.hasPendingLaneEvents())
-            scheduleNextPoll(deferred, schedulerLockHeld);
-        if (!budgetExhausted && !yieldForSettle) {
-            std::array<qemu::VnextBLanePeek, LASEC_AT_MAX_LANES> postAckPeeks{};
-            for (uint32_t lane = 0; lane < laneCount; ++lane) {
-                if (const auto peeked = attachment.peekLane(lane)) {
-                    postAckPeeks[lane] = {true, vnextEventTimeNs(originNs, peeked->timestamp_ns)};
-                }
-            }
+        // O proximo evento no futuro e' esperado no instante dele, nao em now+1.
+        if (!budgetExhausted) {
+            const std::array<qemu::VnextBLanePeek, LASEC_AT_MAX_LANES> postAckPeeks = laneBoundaries();
             const qemu::VnextBRearmDecision rearm = qemu::decidePostAckRearm(
                 std::span<const qemu::VnextBLanePeek>(postAckPeeks.data(), laneCount), nowNs, budgetExhausted);
             switch (rearm.action) {
@@ -2128,6 +2257,15 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
             if (wake) g_lockstepTrace.wakeToObserveNs += g_lockstepTrace.observedNs - wake;
         }
         if (lockstep) m_lockstepObservedSyncSeq.store(observedSyncSeq, std::memory_order_release);
+        // O que stamp() faz depois de cada evento, quando nenhum stamp vem a seguir (de dentro dele,
+        // schedulerLockHeld, ele mesmo o faz).
+        if (dispatchedCount > 0 && !schedulerLockHeld) {
+            publishVnextBGpioInputsLocked();
+            if ((m_guestInputFlags & LSDN_GUEST_INPUTS_STALE) != 0) m_changeAwaitingStamp = true; // stamp() entrega todas
+            if (!m_changeAwaitingStamp) scheduleWakeupsForAllModules(nowNs, schedulerLockHeld, deferred);
+        }
+        if (deferredDue && dispatchedCount == 0 && !m_changeAwaitingStamp && !schedulerLockHeld)
+            scheduleWakeupsForAllModules(nowNs, schedulerLockHeld, deferred);
         if (dispatchedCount > 0 || budgetExhausted || yieldForSettle) return PollStep::DispatchedReady;
         if (m_nextPendingEventNs.load(std::memory_order_relaxed) != 0) return PollStep::DeferredFuture;
         (void)changed; // electrical-change tracking retained for parity/diagnostics; the return
@@ -2182,13 +2320,14 @@ uint64_t McuComponent::anchorLegacyEventTimeLocked(uint64_t eventNs, uint64_t no
 bool McuComponent::dispatchArenaEvent(const qemu::QemuArenaEvent& event, uint64_t eventTimeNs) {
     qemu::QemuArenaBridge& arenaBridge = m_controller.arenaBridge();
     if (!arenaBridge.isOpen()) return false;
-    const uint64_t before = electricalOutputFingerprint();
     uint64_t readValue = 0;
     if (event.simuAction == LSDN_SIM_WRITE) {
         if (event.regAddr == kQemuSocPeriphResetAddress) {
             socDigitalResetLocked(event.regAddr, eventTimeNs);
         } else if (QemuModule* module = findModule(event.regAddr)) {
+            advanceWiresLocked(eventTimeNs, WireMoment::Event);
             module->writeRegisterAt(event.regAddr, event.regData, eventTimeNs);
+            collectSpiWireLocked(*module);
         }
     } else if (event.simuAction == LSDN_SIM_READ) {
         if (QemuModule* module = findModule(event.regAddr)) readValue = module->readRegister(event.regAddr);
@@ -2204,7 +2343,7 @@ bool McuComponent::dispatchArenaEvent(const qemu::QemuArenaEvent& event, uint64_
     } else {
         arenaBridge.acknowledgeEventSlot();
     }
-    return before != electricalOutputFingerprint();
+    return refreshPinStatesLocked();
 }
 
 void McuComponent::stamp(MnaMatrixView& matrix) {
@@ -2234,9 +2373,15 @@ void McuComponent::stamp(MnaMatrixView& matrix) {
     // de registrador futura, ex: GPIO_IN_REG, devolver o valor certo). Estado e entradas vÃ£o em
     // lote, uma chamada de cada por mÃ³dulo: todo estado Ã© lido antes das entradas desta rodada
     // (uma entrada sÃ³ muda uma saÃ­da por wakeup do perifÃ©rico, ver get_pin_states em mcu_abi.h).
-    for (const PinBatch& batch : m_pinBatches) {
-        visitPinStates(*batch.module, batch.bitsOrLines,
-                       [&](size_t position, uint8_t state) { m_pinStates[batch.pinIndices[position]] = state; });
+    refreshPinStatesLocked();
+    // Depois de um solve, cada tensao que mudou ja' vai direto ao modulo (applyNodeVoltages). Todas, so' quando o
+    // modulo as perdeu (reset, pad reroteado) ou, para uma deriva menor que a do passo, a cada milissegundo.
+    const uint64_t stampNs = m_scheduler.nowNsUnlocked();
+    const bool feedAll = m_feedAllPins || !m_controller.vnextBActive() || stampNs < m_allPinsFedNs ||
+                         stampNs - m_allPinsFedNs >= 1'000'000 || (m_guestInputFlags & LSDN_GUEST_INPUTS_STALE) != 0;
+    if (feedAll) {
+        m_feedAllPins = false;
+        m_allPinsFedNs = stampNs;
     }
     const std::span<const PinMapping> mappings = m_adapter->pinMap();
     for (size_t i = 0; i < m_pins.size(); ++i) {
@@ -2254,16 +2399,11 @@ void McuComponent::stamp(MnaMatrixView& matrix) {
         }
 
         const uint8_t state = m_pinStates[i];
-        double analogVolts = 0.0, analogOhms = 0.0;
-        if ((state & QemuModule::kPinAnalog) != 0 &&
-            m_pinBatches[m_pinBatchByPin[i]].module->pinAnalog(mapping.bitOrLine, analogVolts, analogOhms)) {
+        if ((state & QemuModule::kPinAnalog) != 0 && m_pinAnalog[i].ohms > 0.0) {
             // Fonte analogica do periferico (sensor de toque medindo, DAC): o equivalente de Norton, e a
             // tensao do pad continua indo ao modulo -- quem a dirige tambem a mede.
-            matrix.addConductanceToGround(m_pins[i], 1.0 / analogOhms);
-            matrix.addCurrentToGround(m_pins[i], analogVolts / analogOhms);
-            PinBatch& batch = m_pinBatches[m_pinBatchByPin[i]];
-            batch.inputBits.push_back(mapping.bitOrLine);
-            batch.inputVoltages.push_back(matrix.getNodeVoltage(m_pins[i]));
+            matrix.addConductanceToGround(m_pins[i], 1.0 / m_pinAnalog[i].ohms);
+            matrix.addCurrentToGround(m_pins[i], m_pinAnalog[i].volts / m_pinAnalog[i].ohms);
         } else if ((state & QemuModule::kPinOutputEnabled) != 0) {
             const double targetVolts = (state & QemuModule::kPinOutputHigh) != 0 ? kDriveHighVolts : 0.0;
             matrix.addConductanceToGround(m_pins[i], kDriveConductance);
@@ -2305,21 +2445,19 @@ void McuComponent::stamp(MnaMatrixView& matrix) {
             if (!pullUp && !pullDown) {
                 matrix.addConductanceToGround(m_pins[i], kFloatingConductance);
             }
-            // Pino dedicado de uma USART sem nada ligado (o UART0_RX quando o circuito usa o pad GPIO3,
-            // como a WROOM32): no chip o sinal tem um pad sÃ³, e um pino solto em 0 V sobrescrevia, a
-            // cada stamp, o nÃ­vel que o pad roteado entrega -- a USART nunca via o start bit.
-            if (mapping.moduleKind == ModuleKind::Usart && i < m_pinConnected.size() && !m_pinConnected[i]) continue;
-            PinBatch& batch = m_pinBatches[m_pinBatchByPin[i]];
-            batch.inputBits.push_back(mapping.bitOrLine);
-            batch.inputVoltages.push_back(matrix.getNodeVoltage(m_pins[i]));
         }
+        if (!feedAll) continue;
+        // Pino dedicado de uma USART sem nada ligado (o UART0_RX quando o circuito usa o pad GPIO3,
+        // como a WROOM32): no chip o sinal tem um pad sÃ³, e um pino solto em 0 V sobrescrevia, a
+        // cada stamp, o nÃ­vel que o pad roteado entrega -- a USART nunca via o start bit.
+        if (mapping.moduleKind == ModuleKind::Usart && pinIsolatedLocked(i)) continue;
+        // O pad de um pino dirigido continua ligado a entrada (digitalRead de uma saida le o pad).
+        PinBatch& batch = m_pinBatches[m_pinBatchByPin[i]];
+        batch.inputBits.push_back(mapping.bitOrLine);
+        batch.inputVoltages.push_back(pinIsolatedLocked(i) ? isolatedPinVoltsLocked(i) : matrix.getNodeVoltage(m_pins[i]));
     }
-    const uint64_t inputNs = m_scheduler.nowNsUnlocked();
-    for (PinBatch& batch : m_pinBatches) {
-        if (!batch.inputBits.empty()) batch.module->setInputVoltagesAt(batch.inputBits, batch.inputVoltages, inputNs);
-        batch.inputBits.clear();
-        batch.inputVoltages.clear();
-    }
+    if (feedAll) for (PinBatch& batch : m_pinBatches) feedPinVoltagesLocked(batch);
+    m_isolatedVoltageStale = false;
     // LEGACY: a mudanÃ§a entrou na matriz; a prÃ³xima espera o fim deste settle (onSettleFinished()). O
     // VNEXT_B continua pelo poll que agendou ao ceder (now+1, depois deste settle).
     if (m_changeAwaitingStamp && !m_controller.vnextBActive())
@@ -2413,24 +2551,41 @@ void McuComponent::loadFirmwareLocked(const std::filesystem::path& firmwarePath,
                                if (const auto safeNs = m_controller.vnextBAttachment().lockstepSafeTimeNs();
                                    safeNs && qemu::advanceMonotonicNs(m_lockstepPrefetchNs, *safeNs))
                                    m_scheduler.notifyAdvanceLimitChanged();
+                               // A worker passa pelas filas (serviceArtifact) antes de decidir ate' onde vai.
+                               if (m_scheduler.isRunning()) {
+                                   m_scheduler.notifyArtifactNews();
+                                   return;
+                               }
                            }
                            m_scheduler.markDirty(m_componentIndex);
                            lasecsimul::simulation::diag::ProvenanceTracker::instance().recordDirty(
                                lasecsimul::simulation::diag::DirtyOrigin::ExternalMarkDirty,
                                m_componentIndex, m_scheduler.nowNsUnlocked());
-                       });
+                       },
+                       // Achado 2026-12-12: abrir o QEMU leva ~0,2 s, e com a simulacao ja' rodando o Core
+                       // avanca nesse meio tempo (dezenas de segundos sem limite de velocidade). Com a
+                       // origem tomada antes disso o guest nascia atrasado e a simulacao parava ate' ele
+                       // alcancar. O chip liga agora: a origem e' este instante.
+                       [this] { m_qemuTimeOriginNs.store(m_scheduler.nowNs(), std::memory_order_relaxed); });
     diag::trace(diag::ConsumerTraceEvent::ArenaBind, identity.sessionExecutionId, 0, 0,
                 identity.launchGeneration);
     // AnexaÃ§Ã£o VNEXT_B nova = snapshot novo e zerado: republica o nÃ­vel atual das entradas (ex.:
     // botÃ£o jÃ¡ em 5 V desde t=0 nunca gera borda depois da carga do firmware).
     m_vnextBGpioInPublished = false;
     m_vnextBNotifiedGpioInValid = {};
+    m_guestInputsFresh = false;
+    m_feedAllPins = true;
+    m_guestInputFlags = 0;
+    m_isolatedRefresh.forget();
+    cutWiresLocked(/*everything=*/true);
     m_changeAwaitingStamp = false;
     m_changeAwaitingSettle.store(false, std::memory_order_relaxed);
     m_vnextBElectricalI2c.reset();
     m_vnextBQueuedI2c.clear();
     m_lockstepObservedSyncSeq.store(0, std::memory_order_relaxed);
     m_lockstepPrefetchNs.store(0, std::memory_order_relaxed);
+    m_artifactActivity = UINT64_MAX;
+    m_i2cAcceptance = {};
     m_lockstepPublishedSeq = 0;
     m_lockstepPublishedTimeNs = UINT64_MAX;
     m_lockstepPublishedHorizonNs = UINT64_MAX;
@@ -2440,7 +2595,7 @@ void McuComponent::loadFirmwareLocked(const std::filesystem::path& firmwarePath,
     if (!m_controller.vnextBActive()) {
         startPolling(&deferred);
     }
-    deferred.push_back([&scheduler = m_scheduler, index = m_componentIndex] { scheduler.markDirty(index); });
+    deferred.push_back({&m_scheduler, nullptr, 0, 0, {}, m_componentIndex});
 }
 
 void McuComponent::stopFirmware() {
@@ -2487,13 +2642,10 @@ void McuComponent::openSyntheticArenaForTesting(const std::string& arenaName) {
 }
 
 void McuComponent::ringPollDoorbellForTesting() {
-#ifdef _WIN32
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
-    if (m_callbackState->doorbell &&
-        !SetEvent(static_cast<HANDLE>(m_callbackState->doorbell))) {
+    if (m_callbackState->doorbell != qemu::kNoHostEvent && !qemu::signalHostEvent(m_callbackState->doorbell)) {
         throw std::runtime_error("failed to signal MCU poll doorbell in test");
     }
-#endif
 }
 
 void McuComponent::dumpConsumerTraceForTesting() { diag::dump(stderr, /*maxEntries=*/50); }
@@ -2516,11 +2668,12 @@ void McuComponent::socDigitalResetLocked(uint64_t address, uint64_t nowNs) {
         return;
     }
     module->writeRegisterAt(address, 1, nowNs);
+    cutWiresLocked();
+    m_guestInputsFresh = false;
+    m_feedAllPins = true;
     for (size_t i = 0; i < m_modules.size(); ++i) {
-        ++m_moduleWakeupGeneration[i];
-        m_moduleWakeupDueNs[i] = QemuModule::kNoWakeup;
-        ++m_moduleHardGeneration[i];
-        m_moduleHardDueNs[i] = QemuModule::kNoWakeup;
+        m_moduleWakeups[i].forget();
+        m_moduleHardWakeups[i].forget();
     }
 }
 
@@ -2528,11 +2681,12 @@ void McuComponent::resetModulesAndWakeups() {
     // Os bytes que os receptores UART ainda nao leram ja' sairam no fio: um reset do chip (do guest, do
     // pino EN) nao os desfaz -- so' carregar outro firmware (loadFirmwareLocked) os descarta.
     for (const std::unique_ptr<QemuModule>& m : m_modules) m->reset();
+    cutWiresLocked();
+    m_guestInputsFresh = false;
+    m_feedAllPins = true;
     for (size_t i = 0; i < m_modules.size(); ++i) {
-        ++m_moduleWakeupGeneration[i]; // invalida qualquer wakeup jÃ¡ agendado antes do reset
-        m_moduleWakeupDueNs[i] = QemuModule::kNoWakeup;
-        ++m_moduleHardGeneration[i];
-        m_moduleHardDueNs[i] = QemuModule::kNoWakeup;
+        m_moduleWakeups[i].forget(); // o que ja' estava agendado antes do reset nao vale mais (ver take())
+        m_moduleHardWakeups[i].forget();
     }
 }
 
@@ -2564,22 +2718,9 @@ void McuComponent::onEvent(const ComponentEvent& event) {
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     const bool levelHigh = event.b != 0;
     const PinMapping& mapping = mappings[event.a];
-    if (mapping.moduleKind != ModuleKind::Reset) {
-        // O pad de entrada continua fisicamente conectado quando o GPIO estÃ¡ configurado como
-        // saÃ­da. ESP-IDF/Arduino `digitalRead(pin)` lÃª GPIO_IN (nÃ­vel real do pad), nÃ£o o latch
-        // GPIO_OUT. Antes sÃ³ atualizÃ¡vamos a entrada no ramo de alta impedÃ¢ncia de stamp(); depois
-        // de pinMode(OUTPUT), digitalRead() ficava preso no Ãºltimo zero e o padrÃ£o comum
-        // `digitalWrite(pin, !digitalRead(pin))` escrevia HIGH para sempre. O evento chega apÃ³s a
-        // convergÃªncia do solver, portanto tambÃ©m preserva o comportamento real quando uma carga
-        // externa altera o nÃ­vel do pad dirigido.
-        if (event.a < m_moduleByPin.size()) {
-            if (QemuModule* module = m_moduleByPin[event.a]) {
-                module->setInputLevelAt(mapping.bitOrLine, levelHigh, m_scheduler.nowNsUnlocked());
-            }
-        }
-        publishVnextBGpioInputsLocked();
-        return;
-    }
+    // Os outros pinos recebem a tensao do no' de applyNodeVoltages(), tambem os que o chip dirige: digitalRead()
+    // de uma saida le o pad, nao o latch GPIO_OUT.
+    if (mapping.moduleKind != ModuleKind::Reset) return;
     m_resetPinHigh = levelHigh;
 
     if (!levelHigh) {

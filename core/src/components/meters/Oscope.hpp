@@ -102,8 +102,9 @@ public:
                     : 0.0;
             }
         } else {
-            const double reference = m_referenceConnected ? matrix.getNodeVoltage(m_pins[kReferencePin]) : 0.0;
-            for (size_t ch = 0; ch < kChannelCount; ++ch) m_lastVoltages[ch] = matrix.getNodeVoltage(m_pins[ch]) - reference;
+            m_reference = m_referenceConnected ? matrix.getNodeVoltage(m_pins[kReferencePin]) : 0.0;
+            for (size_t ch = 0; ch < kChannelCount; ++ch)
+                m_lastVoltages[ch] = (m_wired[ch] ? m_wireVolts[ch] : matrix.getNodeVoltage(m_pins[ch])) - m_reference;
         }
         m_hasReading = true;
         // Do not append history here. observeSolution() can run during an adaptive solver
@@ -126,11 +127,26 @@ public:
             ++m_clockRewinds;
             clearHistory();
         }
-        if (m_count > 0 && now < m_lastSampleNs + m_sampleIntervalNs) return;
-        uint64_t next = m_count == 0 ? now : m_lastSampleNs + m_sampleIntervalNs;
-        const uint64_t window = m_sampleIntervalNs * (kHistoryCapacity - 1);
-        if (now - next > window) next = now - window;
-        for (; next <= now; next += m_sampleIntervalNs) record(next);
+        holdUntil(now);
+    }
+
+    /** Como nas bordas de verdade: a leitura antiga vale até o instante de cada uma. */
+    bool samplesWires(uint32_t localPin) const override { return !m_differential && localPin < kChannelCount; }
+    void onWireLevels(const WireSignals& wires) override {
+        for (const std::span<const WireTap> taps : {wires.clockTaps, wires.dataTaps})
+            for (const WireTap& tap : taps) m_wired[tap.channel % kChannelCount] = !wires.levels.empty();
+        for (const WireLevels& level : wires.levels) {
+            if (m_hasReading && m_count > 0 && level.timestampNs > 0) holdUntil(level.timestampNs - 1);
+            const auto put = [&](std::span<const WireTap> taps, bool high) {
+                for (const WireTap& tap : taps) {
+                    const size_t ch = tap.channel % kChannelCount;
+                    m_wireVolts[ch] = high ? wires.highVolts : 0.0;
+                    m_lastVoltages[ch] = m_wireVolts[ch] - m_reference;
+                }
+            };
+            put(wires.clockTaps, level.clock);
+            put(wires.dataTaps, level.data);
+        }
     }
 
     /** Formato: [0..32) 4 doubles (última leitura, compatível com leitores antigos que só olhavam
@@ -341,6 +357,15 @@ private:
         return m_history[channel][physical];
     }
 
+    /** Grava a leitura atual em cada instante de amostra até `now`, inclusive. */
+    void holdUntil(uint64_t now) {
+        if (m_count > 0 && now < m_lastSampleNs + m_sampleIntervalNs) return;
+        uint64_t next = m_count == 0 ? now : m_lastSampleNs + m_sampleIntervalNs;
+        const uint64_t window = m_sampleIntervalNs * (kHistoryCapacity - 1);
+        if (now - next > window) next = now - window;
+        for (; next <= now; next += m_sampleIntervalNs) record(next);
+    }
+
     void clearHistory() {
         m_totalCleared += m_count;
         m_count = 0;
@@ -362,6 +387,9 @@ private:
     static constexpr size_t kDifferentialChannels = kChannelCount / 2;
     std::array<Pin, kPinCount> m_pins;
     std::array<double, kChannelCount> m_lastVoltages{};
+    std::array<double, kChannelCount> m_wireVolts{};
+    std::array<bool, kChannelCount> m_wired{}; // o canal segue onWireLevels(), não o nó
+    double m_reference = 0.0;
     std::array<std::array<Sample, kHistoryCapacity>, kChannelCount> m_history{};
     size_t m_writeIndex = 0;
     size_t m_count = 0;

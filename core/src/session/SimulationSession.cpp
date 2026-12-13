@@ -271,6 +271,10 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
             // início. Ver plano FPGA, ".claude/plans/golden-puzzling-quasar.md": "o Core continua
             // sendo a autoridade do tempo".
             if (accept) {
+                // Antes de qualquer instrumento gravar o instante aceito: as bordas que já passaram pelo fio.
+                for (uint32_t i : m_mcuComponentIndices)
+                    static_cast<mcu::McuComponent*>(m_componentInstances[i].get())
+                        ->advanceWires(current, mcu::WireMoment::AcceptedStep);
                 for (const uint32_t index : m_fpgaComponentIndices) {
                     auto* fpgaComponent = static_cast<fpga::FpgaComponent*>(m_componentInstances[index].get());
                     fpgaComponent->advanceLockstep(previous, current);
@@ -279,7 +283,7 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
             if (accept) advanceDynamicComponentsUnlocked(current - previous);
             if (accept) m_runtimeState.signals.commitContinuousStep();
             else m_runtimeState.signals.rollbackContinuousStep();
-            return {accept, maximumError};
+            return {accept, maximumError, !m_reactiveComponentIndices.empty() || m_runtimeState.signals.hasContinuousStates()};
         });
     m_scheduler.setStableStepCallback([this](uint64_t timestampNs) { onStableStepUnlocked(timestampNs); });
     m_seriesResolver = [this](const simulation::SeriesChannelRequest& channel) -> std::optional<simulation::SignalSlotHandle> {
@@ -289,10 +293,20 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
             return std::nullopt; // porta fora do plano em execução: coluna NaN, `resolved` = 0
         }
     };
+    m_scheduler.setRestCallback([this] { publishSnapshot(); });
     m_scheduler.setCommandDrainCallback([this] { drainCommandQueue(); });
     m_scheduler.setCommandPendingCallback([this] { return m_commandQueue.hasPending(); });
     m_scheduler.setAdvanceLimitCallback([this] { return computeSlowestMcuPositionNs(); });
     m_scheduler.setExactAdvanceLimitCallback([this] { return computeLockstepMcuLimitNs(); });
+    const auto mcuAt = [this](uint32_t i) { return static_cast<mcu::McuComponent*>(m_componentInstances[i].get()); };
+    m_scheduler.setArtifactPort({
+        [this, mcuAt] { for (uint32_t i : m_mcuComponentIndices) mcuAt(i)->serviceArtifact(); },
+        [this, mcuAt] {
+            return std::any_of(m_mcuComponentIndices.begin(), m_mcuComponentIndices.end(),
+                               [&](uint32_t i) { return mcuAt(i)->artifactHasNews(); });
+        },
+        [this, mcuAt](bool awake) { for (uint32_t i : m_mcuComponentIndices) mcuAt(i)->watchArtifact(awake); },
+    });
     m_scheduler.setTimeSettledCallback([this](uint64_t nowNs, uint64_t nextEventNs, uint64_t nextHardEventNs) {
         // Com mais de um MCU em lockstep, uma escrita de um pode mudar uma entrada do outro no mesmo
         // instante; cada guest só corre até onde os outros já provaram ter chegado (+ folga mínima,
@@ -409,6 +423,7 @@ bool SimulationSession::publishSimulationPlan() {
 
     rebuildTopologyIfNeeded();
     rebuildSignalRoutesIfNeeded();
+    refreshMcuObserversIfNeeded();
     input.componentCapacity = m_componentInstances.size();
     input.normalizedComponentState.resize(m_componentInstances.size());
     for (uint32_t componentIndex : m_activeComponentIndices) {
@@ -1145,6 +1160,7 @@ void SimulationSession::rebuildSignalRoutesIfNeeded() {
         }
     }
     m_signalRoutesDirty = false;
+    m_mcuObserversDirty = true;
 }
 
 void SimulationSession::acquireSubscribedSignalsUnlocked(uint64_t timestampNs) {
@@ -1198,6 +1214,8 @@ void SimulationSession::setPauseCondition(const std::string& ownerId, const std:
             next.expression = std::move(compiled);
             m_pauseConditions[ownerId] = std::move(next);
         }
+        m_mcuObserversDirty = true; // as bordas dos nós citados passam (ou deixam) de importar
+        for (uint32_t i : m_mcuComponentIndices) m_scheduler.dirtySet().insert(i);
     });
 }
 
@@ -1316,8 +1334,8 @@ void SimulationSession::onStableStepUnlocked(uint64_t timestampNs) {
     // é o valor que vale em t, na resolução real do bloco -- nunca na cadência da tela.
     m_signalRecorder.record(timestampNs, m_runtimeState.sessionExecutionId, m_runtimeState.signals, m_seriesResolver);
     scheduleNextSignalBoundaryUnlocked(timestampNs);
-    publishSnapshot();
-    publishTelemetrySnapshotIfRequested(timestampNs);
+    if (m_telemetryRequestPending.load(std::memory_order_acquire)) publishTelemetrySnapshotIfRequested(timestampNs);
+    else publishSnapshotWhenDue();
     acquireSubscribedSignalsUnlocked(timestampNs);
     for (auto& [ownerId, condition] : m_pauseConditions) try {
         PauseEvaluation evaluation = condition.expression.evaluate([this, &condition](PauseSignalMode mode, const std::string& reference) -> PauseScalar {
@@ -1404,12 +1422,14 @@ void SimulationSession::publishTelemetrySnapshotIfRequested(uint64_t timestampNs
     uint64_t requestedGeneration = 0;
     {
         std::lock_guard<std::mutex> lock(m_telemetrySnapshotMutex);
+        m_telemetryRequestPending.store(false, std::memory_order_release);
         if (m_telemetryRequestedGeneration == m_telemetryPublishedGeneration) return;
         requestedGeneration = m_telemetryRequestedGeneration;
         subscriptions.assign(m_telemetrySubscriptions.begin(), m_telemetrySubscriptions.end());
         historySubscriptions = m_telemetryHistorySubscriptions;
     }
     std::sort(subscriptions.begin(), subscriptions.end());
+    publishSnapshot(); // as tensões do mesmo instante dos estados
 
     auto snapshot = std::make_shared<ComponentTelemetrySnapshot>();
     snapshot->planGeneration = m_runtimeState.planGeneration;
@@ -1445,6 +1465,18 @@ void SimulationSession::publishTelemetrySnapshotIfRequested(uint64_t timestampNs
     std::lock_guard<std::mutex> lock(m_telemetrySnapshotMutex);
     m_publishedTelemetrySnapshot = std::move(snapshot);
     m_telemetryPublishedGeneration = requestedGeneration;
+}
+
+// Um circuito digital tem dezenas de milhares de soluções por segundo e a tela lê dezenas de quadros: copiar as
+// tensões e perguntar a corrente a cada componente em toda solução era trabalho que ninguém via.
+void SimulationSession::publishSnapshotWhenDue() {
+    if (!m_snapshotTopologyStale && m_publishedSolutionGeneration == m_solutionGeneration) return;
+    if (m_scheduler.isRunning() && !m_snapshotTopologyStale) {
+        const auto now = std::chrono::steady_clock::now();
+        if (now - m_snapshotPublishedAt < std::chrono::milliseconds(1)) return; // sai no próximo passo ou no descanso
+        m_snapshotPublishedAt = now;
+    }
+    publishSnapshot();
 }
 
 void SimulationSession::publishSnapshot() {
@@ -2637,6 +2669,8 @@ std::optional<std::string> SimulationSession::setPropertyUnlocked(uint32_t compo
                 m_runtimeState.signals.setExternalReal(signalPortBlockId(component, "out"), constant->value());
             } catch (...) { /* Signal plan is not bound until simulation starts. */ }
         }
+        // O modo de um instrumento decide se ele aceita bordas reconstruídas (samplesWires).
+        if (std::string_view(instance->typeId()).starts_with("meters.")) m_mcuObserversDirty = true;
         if ((schema.flags & PropertySchemaAffectsPinCount) != 0) reregisterPinsIfChanged(component, instance);
         simulation::PlanDomain executionChanges = refreshComponentExecutionLists(component);
         if (std::binary_search(m_signalSubscribers.begin(), m_signalSubscribers.end(), component)) {
@@ -3550,6 +3584,7 @@ std::vector<std::vector<uint8_t>> SimulationSession::getComponentTelemetryStates
         for (const auto& [componentIndex, channels] : requestedHistory)
             m_telemetryHistorySubscriptions[componentIndex] = channels;
         ++m_telemetryRequestedGeneration;
+        m_telemetryRequestPending.store(true, std::memory_order_release);
         snapshot = m_publishedTelemetrySnapshot;
     }
 
@@ -3598,6 +3633,7 @@ TelemetryFrameSnapshot SimulationSession::getTelemetryFrameSnapshot(
         m_telemetrySubscriptions.clear();
         for (uint32_t componentIndex : componentIndices) m_telemetrySubscriptions.insert(componentIndex);
         ++m_telemetryRequestedGeneration;
+        m_telemetryRequestPending.store(true, std::memory_order_release);
         snapshot = m_publishedTelemetrySnapshot;
     }
     requestTelemetrySnapshotRefresh();
@@ -3696,6 +3732,33 @@ void SimulationSession::stopMcuFirmware(uint32_t componentIndex) {
     auto* mcu = dynamic_cast<mcu::McuComponent*>(instance);
     if (!mcu) throw std::runtime_error("stopMcuFirmware: componente nao e MCU/QEMU");
     mcu->stopFirmware();
+}
+
+void SimulationSession::settleMcuDebug(uint32_t componentIndex) {
+    const auto mcuAt = [this, componentIndex] {
+        auto* mcu = componentIndex < m_componentInstances.size()
+                        ? dynamic_cast<mcu::McuComponent*>(m_componentInstances[componentIndex].get()) : nullptr;
+        if (!mcu) throw std::runtime_error("settleMcuDebug: componente nao e MCU/QEMU");
+        return mcu;
+    };
+    if (!m_scheduler.isRunning() || m_scheduler.isPaused()) {
+        mcuAt();
+        m_scheduler.markDirty(componentIndex);
+        m_scheduler.step(0);
+        return;
+    }
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+    while (std::chrono::steady_clock::now() < deadline && m_scheduler.isRunning() && !m_scheduler.isPaused()) {
+        bool stalePins = false;
+        if (m_scheduler.synchronized([&] {
+                mcu::McuComponent* mcu = mcuAt();
+                if (!mcu->caughtUpWithArtifact() || !m_scheduler.dirtySet().empty()) return false;
+                stalePins = mcu->isolatedVoltagesStale();
+                return !stalePins;
+            })) return;
+        if (stalePins) m_scheduler.markDirty(componentIndex); // os pinos sem fio, que a tela também mostra
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
 }
 
 void SimulationSession::stopSimulation() {
@@ -3810,9 +3873,8 @@ std::optional<uint64_t> SimulationSession::firstMcuVirtualTimeNs() const {
         // Achado 2026-07-22: `arena->qemuTime` nunca é escrito pelo QEMU real (campo morto, ver
         // comentário de `McuComponent::latestVirtualTimeNs()`) -- lê-lo direto sempre dava 0,
         // fazendo o indicador "MCU real-time ratio" ficar preso em 0% pra sempre, mesmo com o MCU
-        // rodando normalmente. `latestVirtualTimeNs()` rastreia o progresso real via os eventos
-        // efetivamente processados.
-        return mcu->latestVirtualTimeNs();
+        // rodando normalmente.
+        return mcu->clockNs();
     }
     return std::nullopt;
 }
@@ -3868,46 +3930,74 @@ std::optional<uint64_t> SimulationSession::computeSlowestMcuPositionNs() {
  * cujo texto já vem do tap byte-exato desse mesmo pino (ver tryDrainUartRx). Qualquer outro
  * componente -- ponta de prova, LED, resistor, outro receptor, outro pino de MCU -- mantém o
  * caminho bit-a-bit. LASECSIMUL_UART_TX_FRAME_MODE=bit força o caminho bit-a-bit em todo pino. */
-bool SimulationSession::mcuPinTransitionsObservedUnlocked(uint32_t mcuIndex, size_t localPinIndex) const {
+PinObservation SimulationSession::mcuPinTransitionsObservedUnlocked(uint32_t mcuIndex, size_t localPinIndex) const {
     auto* mcu = static_cast<mcu::McuComponent*>(m_componentInstances[mcuIndex].get());
-    const std::span<Pin> pins = mcu->pins();
-    if (localPinIndex >= pins.size()) return true;
-    const auto& slots = m_netlist.pinSlotsOf(mcuIndex);
-    const auto slot = slots.find(pins[localPinIndex].id);
-    if (slot == slots.end() || slot->second >= m_topology.slotToNode.size()) return true;
-    const uint32_t node = m_topology.slotToNode[slot->second];
-    if (node >= m_topology.pinRefsByNode.size()) return true;
+    const std::optional<uint32_t> node = nodeOfPinUnlocked(mcuIndex, localPinIndex);
+    if (!node) return PinObservation::Edges;
+    if (nodeInPauseConditionUnlocked(*node)) return PinObservation::Edges;
+
+    // Um instrumento de aquisição não precisa de fio no nó: o canal dele pode citar o pino ou o túnel.
+    bool sampled = false;
+    for (const simulation::SignalPlan::Subscriber& subscriber : m_runtimeState.resolvedSignalSubscribers) {
+        const bool onNode = std::any_of(subscriber.channels.begin(), subscriber.channels.end(), [&](const auto& route) {
+            return std::find(route.nodeIndices.begin(), route.nodeIndices.end(), *node) != route.nodeIndices.end();
+        });
+        if (!onNode) continue;
+        if (!m_componentInstances[subscriber.componentIndex]->samplesWires(0)) return PinObservation::Edges;
+        sampled = true;
+    }
 
     std::optional<bool> hasTap;
-    for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[node]) {
+    for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[*node]) {
         if (ref.componentIndex == mcuIndex && ref.localPinIndex == localPinIndex) continue;
-        if (ref.componentIndex >= m_componentInstances.size() || !m_componentInstances[ref.componentIndex]) return true;
+        if (ref.componentIndex >= m_componentInstances.size() || !m_componentInstances[ref.componentIndex])
+            return PinObservation::Edges;
         IComponentModel& other = *m_componentInstances[ref.componentIndex];
         const std::string_view typeId = other.typeId();
         if (typeId == "connectors.tunnel") continue;
-        if (typeId == "peripherals.lasecplot") {
+        // Os dois mostram os bytes do tap da USART (tryDrainUartRx), nunca os bits do fio.
+        if (typeId == "peripherals.lasecplot" || typeId == "peripherals.serialterm") {
             const std::span<Pin> otherPins = other.pins();
             const bool rxPin = ref.localPinIndex < otherPins.size() &&
                                (otherPins[ref.localPinIndex].id == "rx" || otherPins[ref.localPinIndex].id == "RX");
             if (!hasTap) hasTap = mcu->pinHasUartTxWireTap(localPinIndex);
             if (rxPin && *hasTap) continue;
         }
-        return true;
+        if (!other.samplesWires(ref.localPinIndex)) return PinObservation::Edges;
+        sampled = true;
+    }
+    return sampled ? PinObservation::Sampled : PinObservation::None;
+}
+
+std::optional<uint32_t> SimulationSession::nodeOfPinUnlocked(uint32_t componentIndex, size_t localPinIndex) const {
+    IComponentModel* component = m_componentInstances[componentIndex].get();
+    if (!component) return std::nullopt;
+    const std::span<Pin> pins = component->pins();
+    if (localPinIndex >= pins.size()) return std::nullopt;
+    const auto& slots = m_netlist.pinSlotsOf(componentIndex);
+    const auto slot = slots.find(pins[localPinIndex].id);
+    if (slot == slots.end() || slot->second >= m_topology.slotToNode.size()) return std::nullopt;
+    const uint32_t node = m_topology.slotToNode[slot->second];
+    if (node >= m_topology.pinRefsByNode.size()) return std::nullopt;
+    return node;
+}
+
+bool SimulationSession::nodeInPauseConditionUnlocked(uint32_t node) const {
+    for (const auto& [ownerId, condition] : m_pauseConditions) {
+        (void)ownerId;
+        for (const auto& [reference, route] : condition.signalRoutes) {
+            (void)reference;
+            if (std::find(route.nodeIndices.begin(), route.nodeIndices.end(), node) != route.nodeIndices.end()) return true;
+        }
     }
     return false;
 }
 
 bool SimulationSession::mcuPinConnectedUnlocked(uint32_t mcuIndex, size_t localPinIndex) const {
-    auto* mcu = static_cast<mcu::McuComponent*>(m_componentInstances[mcuIndex].get());
-    const std::span<Pin> pins = mcu->pins();
-    if (localPinIndex >= pins.size()) return true;
-    const auto& slots = m_netlist.pinSlotsOf(mcuIndex);
-    const auto slot = slots.find(pins[localPinIndex].id);
-    if (slot == slots.end() || slot->second >= m_topology.slotToNode.size()) return true;
-    const uint32_t node = m_topology.slotToNode[slot->second];
-    if (node >= m_topology.pinRefsByNode.size()) return true;
+    const std::optional<uint32_t> node = nodeOfPinUnlocked(mcuIndex, localPinIndex);
+    if (!node) return true;
     // Túnel só encaminha o nó (os parceiros de mesmo nome já estão nele): sozinho não liga nada.
-    for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[node]) {
+    for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[*node]) {
         if (ref.componentIndex == mcuIndex && ref.localPinIndex == localPinIndex) continue;
         if (ref.componentIndex >= m_componentInstances.size() || !m_componentInstances[ref.componentIndex]) return true;
         if (std::string_view(m_componentInstances[ref.componentIndex]->typeId()) != "connectors.tunnel") return true;
@@ -3917,29 +4007,21 @@ bool SimulationSession::mcuPinConnectedUnlocked(uint32_t mcuIndex, size_t localP
 
 std::vector<SimulationSession::SpiBytePair> SimulationSession::mcuSpiBytePairsUnlocked(uint32_t mcuIndex) const {
     std::vector<SpiBytePair> pairs;
-    const auto nodeOf = [this](uint32_t componentIndex, size_t localPinIndex) -> std::optional<uint32_t> {
-        IComponentModel* component = m_componentInstances[componentIndex].get();
-        if (!component) return std::nullopt;
-        const std::span<Pin> pins = component->pins();
-        if (localPinIndex >= pins.size()) return std::nullopt;
-        const auto& slots = m_netlist.pinSlotsOf(componentIndex);
-        const auto slot = slots.find(pins[localPinIndex].id);
-        if (slot == slots.end() || slot->second >= m_topology.slotToNode.size()) return std::nullopt;
-        const uint32_t node = m_topology.slotToNode[slot->second];
-        if (node >= m_topology.pinRefsByNode.size()) return std::nullopt;
-        return node;
+    const auto nodeOf = [this](uint32_t componentIndex, size_t localPinIndex) {
+        return nodeOfPinUnlocked(componentIndex, localPinIndex);
     };
-    // Os outros pinos do nó: só túneis, resistores e o pino `role` (clock ou dado) de escravos SPI
-    // que aceitam bytes. Devolve esses escravos, ou nullopt se houver qualquer outra coisa.
+    // Os outros pinos do nó: só túneis, resistores, instrumentos e o pino `role` (clock ou dado) de
+    // escravos SPI que aceitam bytes. Devolve esses escravos, ou nullopt se houver qualquer outra coisa.
     const auto spiSlavesOn = [this](uint32_t node, uint32_t mcuIndex, size_t mcuPin, bool clockRole)
         -> std::optional<std::vector<uint32_t>> {
+        if (nodeInPauseConditionUnlocked(node)) return std::nullopt;
         std::vector<uint32_t> slaves;
         for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[node]) {
             if (ref.componentIndex == mcuIndex && ref.localPinIndex == mcuPin) continue;
             IComponentModel* other = ref.componentIndex < m_componentInstances.size()
                                          ? m_componentInstances[ref.componentIndex].get() : nullptr;
             if (!other) return std::nullopt;
-            if (isI2cFastPathTransparentUnlocked(*other)) continue;
+            if (isI2cFastPathTransparentUnlocked(*other) || other->samplesWires(ref.localPinIndex)) continue;
             const std::optional<IComponentModel::SpiInputPins> spi = other->spiInputPins();
             if (!spi || ref.localPinIndex != (clockRole ? spi->clock : spi->data)) return std::nullopt;
             slaves.push_back(ref.componentIndex);
@@ -4029,32 +4111,170 @@ std::vector<SimulationSession::SpiBytePair> SimulationSession::mcuSpiBytePairsUn
             }
             if (!eligible) continue;
         }
-        pairs.push_back(SpiBytePair{static_cast<uint32_t>(clockPin), static_cast<uint32_t>(*dataPin),
-                                    misoPinIndex,
-                                    misoNode.value_or(UINT32_MAX), *slaves});
+        SpiBytePair pair{static_cast<uint32_t>(clockPin), static_cast<uint32_t>(*dataPin), misoPinIndex,
+                         misoNode.value_or(UINT32_MAX), {}};
+        for (uint32_t slave : *slaves) {
+            const IComponentModel& device = *m_componentInstances[slave];
+            pair.slaves.push_back({slave, device.spiOutputPin().has_value(), device.spiBytesMoveOutputs()});
+        }
+        pairs.push_back(std::move(pair));
     }
     return pairs;
 }
 
-std::optional<uint8_t> SimulationSession::deliverSpiByteUnlocked(uint32_t mcuIndex, uint32_t clockPin,
-                                                                  uint32_t dataPin, uint8_t byte) {
-    const auto it = m_spiBytePairs.find(mcuIndex);
-    if (it == m_spiBytePairs.end()) return std::nullopt;
-    for (const SpiBytePair& pair : it->second) {
-        if (pair.clockPin != clockPin || pair.dataPin != dataPin) continue;
+const SimulationSession::WireLine& SimulationSession::wireLineUnlocked(uint32_t mcuIndex, uint32_t clockPin,
+                                                                     uint32_t dataPin) {
+    for (const std::unique_ptr<WireLine>& line : m_wireLines)
+        if (line->mcuIndex == mcuIndex && line->clockPin == clockPin && line->dataPin == dataPin) return *line;
+    auto line = std::make_unique<WireLine>();
+    line->mcuIndex = mcuIndex;
+    line->clockPin = clockPin;
+    line->dataPin = dataPin;
+    if (const auto pairs = m_spiBytePairs.find(mcuIndex); pairs != m_spiBytePairs.end()) {
+        for (const SpiBytePair& pair : pairs->second)
+            if (pair.clockPin == clockPin && pair.dataPin == dataPin) line->pair = &pair;
+    }
+    using Taps = std::vector<IComponentModel::WireTap> WireLine::Sampler::*;
+    const auto tap = [&](uint32_t component, Taps taps, IComponentModel::WireTap at) {
+        auto it = std::find_if(line->samplers.begin(), line->samplers.end(),
+                               [&](const WireLine::Sampler& sampler) { return sampler.component == component; });
+        if (it == line->samplers.end())
+            it = line->samplers.insert(line->samplers.end(), WireLine::Sampler{component, {}, {}});
+        ((*it).*taps).push_back(at);
+    };
+    const auto tapNode = [&](const std::optional<uint32_t>& node, Taps taps) {
+        if (!node) return;
+        for (const simulation::SignalPlan::Subscriber& subscriber : m_runtimeState.resolvedSignalSubscribers) {
+            for (uint32_t channel = 0; channel < subscriber.channels.size(); ++channel) {
+                const std::vector<uint32_t>& nodes = subscriber.channels[channel].nodeIndices;
+                for (uint32_t bit = 0; bit < nodes.size(); ++bit)
+                    if (nodes[bit] == *node) tap(subscriber.componentIndex, taps, {channel, bit});
+            }
+        }
+        for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[*node]) {
+            if (ref.componentIndex == mcuIndex || !m_componentInstances[ref.componentIndex] ||
+                !m_componentInstances[ref.componentIndex]->samplesWires(ref.localPinIndex) ||
+                std::binary_search(m_signalSubscribers.begin(), m_signalSubscribers.end(), ref.componentIndex)) continue;
+            tap(ref.componentIndex, taps, {ref.localPinIndex, 0});
+        }
+    };
+    tapNode(nodeOfPinUnlocked(mcuIndex, clockPin), &WireLine::Sampler::clockTaps);
+    tapNode(nodeOfPinUnlocked(mcuIndex, dataPin), &WireLine::Sampler::dataTaps);
+    m_wireLines.push_back(std::move(line));
+    return *m_wireLines.back();
+}
+
+void SimulationSession::feedWireSamplersUnlocked(const WireLine& line, std::span<const IComponentModel::WireLevels> levels) {
+    for (const WireLine::Sampler& sampler : line.samplers) {
+        if (sampler.component >= m_componentInstances.size() || !m_componentInstances[sampler.component]) continue;
+        m_componentInstances[sampler.component]->onWireLevels(IComponentModel::WireSignals{
+            levels, sampler.clockTaps, sampler.dataTaps, mcu::McuComponent::driveHighVolts()});
+    }
+}
+
+// Os instantes do fio são arredondados a 1 ns, e o despertar que fecha um bloco também: a última borda dele
+// conta como passada quando o Core chega a 1 ns dela.
+void SimulationSession::advanceSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWire& wire, uint64_t untilNs,
+                                               mcu::WireMoment moment,
+                                               std::vector<std::pair<uint32_t, uint8_t>>& misoReplies) {
+    const uint64_t horizonNs = untilNs + 1;
+    const SpiBytePair* reached = nullptr;
+    const auto markSlaves = [&] {
+        if (!reached) return;
+        for (const SpiBytePair::Slave& slave : reached->slaves) {
+            if (!slave.drives) continue;
+            if (moment == mcu::WireMoment::Event) m_scheduler.markDirty(slave.component);
+            else m_scheduler.dirtySet().insert(slave.component);
+        }
+    };
+    for (; wire.delivered < wire.bytes.size(); ++wire.delivered) {
+        const LsdnSpiWireByte& byte = wire.bytes[wire.delivered];
+        if (mcu::spiWireEdgeNs(byte, mcu::spiWireLastSampling(byte)) > horizonNs) break;
+        const SpiBytePair* pair = wireLineUnlocked(mcuIndex, byte.clock_pin, byte.data_pin).pair;
+        if (!pair) continue;
+        if (pair != reached) {
+            markSlaves();
+            reached = pair;
+        }
         uint8_t miso = 0xFF;
         bool hasMiso = false;
-        for (uint32_t slave : pair.devices) {
-            if (slave >= m_componentInstances.size() || !m_componentInstances[slave]) continue;
-            IComponentModel* device = m_componentInstances[slave].get();
-            const std::optional<uint32_t> output = device->spiOutputPin();
-            const uint8_t response = device->exchangeSpiByte(byte);
-            if (output) { miso &= response; hasMiso = true; }
-            m_scheduler.markDirty(slave);
+        for (const SpiBytePair::Slave& slave : pair->slaves) {
+            if (slave.component >= m_componentInstances.size() || !m_componentInstances[slave.component]) continue;
+            const uint8_t response = m_componentInstances[slave.component]->exchangeSpiByte(byte.byte);
+            if (slave.answers) {
+                miso &= response;
+                hasMiso = true;
+            }
         }
-        return hasMiso ? std::optional<uint8_t>(miso) : std::nullopt;
+        if (hasMiso && (byte.flags & LSDN_SPI_WIRE_CAPTURE) != 0) misoReplies.emplace_back(byte.rx_seq, miso);
     }
-    return std::nullopt;
+    markSlaves();
+
+    if (moment == mcu::WireMoment::AcceptedStep) showSpiWireUnlocked(mcuIndex, wire, untilNs);
+
+    size_t done = 0;
+    while (done < wire.delivered && mcu::spiWireEdgeNs(wire.bytes[done], 2u * wire.bytes[done].bits) <= horizonNs &&
+           (done < wire.sampledByte ||
+            wireLineUnlocked(mcuIndex, wire.bytes[done].clock_pin, wire.bytes[done].data_pin).samplers.empty())) ++done;
+    if (done != 0) {
+        wire.bytes.erase(wire.bytes.begin(), wire.bytes.begin() + static_cast<std::ptrdiff_t>(done));
+        wire.delivered -= done;
+        if (done > wire.sampledByte) wire.sampledEdge = 0;
+        wire.sampledByte -= std::min(done, wire.sampledByte);
+    }
+
+    if (moment == mcu::WireMoment::AcceptedStep && wire.shown && wire.bytes.empty()) {
+        feedWireSamplersUnlocked(wireLineUnlocked(mcuIndex, wire.shownClockPin, wire.shownDataPin), {});
+        wire.shown = false;
+    }
+}
+
+void SimulationSession::showSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWire& wire, uint64_t untilNs) {
+    const WireLine* line = nullptr; // a de m_wireLevels
+    const auto flush = [&] {
+        if (line && !m_wireLevels.empty()) feedWireSamplersUnlocked(*line, m_wireLevels);
+        m_wireLevels.clear();
+    };
+    m_wireLevels.clear();
+    for (; wire.sampledByte < wire.bytes.size(); ++wire.sampledByte, wire.sampledEdge = 0) {
+        const LsdnSpiWireByte& byte = wire.bytes[wire.sampledByte];
+        const uint32_t lastEdge = 2u * byte.bits;
+        const WireLine& current = wireLineUnlocked(mcuIndex, byte.clock_pin, byte.data_pin);
+        if (current.samplers.empty()) {
+            if (mcu::spiWireEdgeNs(byte, lastEdge) > untilNs + 1) break;
+            continue;
+        }
+        if (mcu::spiWireEdgeNs(byte, wire.sampledEdge) > untilNs + 1) break;
+        if (&current != line) {
+            flush();
+            if (wire.shown && (wire.shownClockPin != byte.clock_pin || wire.shownDataPin != byte.data_pin))
+                feedWireSamplersUnlocked(wireLineUnlocked(mcuIndex, wire.shownClockPin, wire.shownDataPin), {});
+            line = &current;
+            wire.shown = true;
+            wire.shownClockPin = byte.clock_pin;
+            wire.shownDataPin = byte.data_pin;
+        }
+        const bool idleClock = (byte.flags & LSDN_SPI_WIRE_CPOL) != 0;
+        const bool clocked = (byte.flags & LSDN_SPI_WIRE_NO_CLOCK) == 0;
+        // Com CPHA cada bit é posto na primeira borda de SCK dele; sem, no início do pedaço e em cada segunda.
+        const uint32_t cpha = (byte.flags & LSDN_SPI_WIRE_CPHA) != 0 ? 1u : 0u;
+        for (; wire.sampledEdge <= lastEdge; ++wire.sampledEdge) {
+            const uint32_t edge = wire.sampledEdge;
+            const uint64_t atNs = mcu::spiWireEdgeNs(byte, edge);
+            if (atNs > untilNs + 1) break;
+            if (edge >= cpha) {
+                const uint32_t bit = std::min<uint32_t>((edge - cpha) / 2u, byte.bits - 1u);
+                wire.dataLevel = ((byte.byte >> (7u - bit)) & 1u) != 0;
+            }
+            const IComponentModel::WireLevels level{
+                std::min(atNs, untilNs), clocked && (edge & 1u) != 0 ? !idleClock : idleClock, wire.dataLevel};
+            // O fim de um pedaço e o começo do seguinte são o mesmo instante: um nível só.
+            if (!m_wireLevels.empty() && m_wireLevels.back().timestampNs == level.timestampNs) m_wireLevels.back() = level;
+            else m_wireLevels.push_back(level);
+        }
+        if (wire.sampledEdge <= lastEdge) break;
+    }
+    flush();
 }
 
 void SimulationSession::refreshMcuPinTransitionObserversUnlocked() {
@@ -4063,12 +4283,20 @@ void SimulationSession::refreshMcuPinTransitionObserversUnlocked() {
     // LASECSIMUL_SPI_BYTE_MODE=bit: todo SPI bit a bit, com bordas (diagnóstico).
     const char* spiMode = std::getenv("LASECSIMUL_SPI_BYTE_MODE");
     const bool spiBitLevel = spiMode && std::string_view(spiMode) == "bit";
+    m_mcuObserversDirty = false;
+    // Os instrumentos voltam ao nó; um bloco que esteja no fio os toma de novo, já pelas linhas novas.
+    for (const std::unique_ptr<WireLine>& line : m_wireLines) feedWireSamplersUnlocked(*line, {});
+    m_wireLines.clear();
     m_spiBytePairs.clear();
+    m_i2cBuses.clear();
     for (uint32_t mcuIndex : m_mcuComponentIndices) {
         auto* mcu = static_cast<mcu::McuComponent*>(m_componentInstances[mcuIndex].get());
+        for (uint32_t bus = 0; bus < 2; ++bus) mcu->setI2cAcceptance(bus, 0); // a próxima transferência refaz
         const size_t pinCount = mcu->pins().size();
         for (size_t pin = 0; pin < pinCount; ++pin) {
-            mcu->setPinTransitionsObserved(pin, forceBitLevel || mcuPinTransitionsObservedUnlocked(mcuIndex, pin));
+            const PinObservation observation = mcuPinTransitionsObservedUnlocked(mcuIndex, pin);
+            mcu->setPinTransitionsObserved(pin, forceBitLevel || (spiBitLevel && observation == PinObservation::Sampled)
+                                                    ? PinObservation::Edges : observation);
             mcu->setPinConnected(pin, mcuPinConnectedUnlocked(mcuIndex, pin));
         }
         // Receptores UART deste MCU, pela mesma regra de tryDrainUartRx (o `rx` no nó de um pino
@@ -4095,9 +4323,12 @@ void SimulationSession::refreshMcuPinTransitionObserversUnlocked() {
             misoPins.push_back(pair.misoPin);
         }
         mcu->setSpiBytePairs(std::move(clockPins), std::move(dataPins), std::move(misoPins));
-        // Na thread do Scheduler, no despertar do SPI (topologia imutável durante o Run).
-        mcu->setSpiByteHandler([this](uint32_t mcu, uint32_t clockPin, uint32_t dataPin, uint8_t byte) {
-            return deliverSpiByteUnlocked(mcu, clockPin, dataPin, byte);
+        mcu->setSpiWireHandler([this](uint32_t index, mcu::McuSpiWire& wire, uint64_t untilNs, mcu::WireMoment moment,
+                                      std::vector<std::pair<uint32_t, uint8_t>>& misoReplies) {
+            advanceSpiWireUnlocked(index, wire, untilNs, moment, misoReplies);
+        });
+        mcu->setI2cWireHandler([this](uint32_t index, mcu::McuI2cWire& wire, uint64_t untilNs) {
+            advanceI2cWireUnlocked(index, wire, untilNs);
         });
         if (!pairs.empty()) m_spiBytePairs[mcuIndex] = std::move(pairs);
     }
@@ -4120,12 +4351,134 @@ bool SimulationSession::isI2cFastPathTransparentUnlocked(const IComponentModel& 
     // I2C sem suporte a transferI2c) precisa do caminho elétrico bit-a-bit de verdade, então força
     // fallback (ver resolveI2cTransferUnlocked). Comparação por typeId (não dynamic_cast) porque
     // são tipos embutidos com typeId estável, mesmo padrão já usado alhures neste arquivo.
-    // Instrumentos (analisador lógico, ponta de prova, osciloscópio...) NÃO são transparentes: o
-    // fast path não gera forma de onda, e o usuário precisa ver no instrumento as bordas reais de
-    // SCL/SDA. Com eles no barramento a transação roda eletricamente (no VNEXT_B, pelo motor do
-    // adaptador -- McuComponent::startOrQueueVnextBElectricalI2cLocked).
+    // Os instrumentos que só olham o fio (IComponentModel::samplesWires) também não impedem: recebem as
+    // bordas reconstruídas (McuI2cWire). Qualquer outro faz a transação rodar eletricamente (no VNEXT_B,
+    // pelo motor do adaptador -- McuComponent::startOrQueueVnextBElectricalI2cLocked).
     const std::string_view typeId = component.typeId();
     return typeId == "passive.resistor" || typeId == "connectors.tunnel";
+}
+
+const SimulationSession::I2cBus& SimulationSession::i2cBusUnlocked(uint32_t mcuIndex, uint32_t bus, uint32_t dataPin,
+                                                                  uint32_t clockPin) {
+    auto it = std::find_if(m_i2cBuses.begin(), m_i2cBuses.end(),
+                           [&](const I2cBus& known) { return known.mcuIndex == mcuIndex && known.bus == bus; });
+    if (it == m_i2cBuses.end()) it = m_i2cBuses.insert(m_i2cBuses.end(), analyzeI2cBusUnlocked(mcuIndex, bus, dataPin, clockPin));
+    // Com uma mudança ainda por aplicar (refreshMcuObserversIfNeeded) a análise guardada não vale.
+    else if (m_mcuObserversDirty || it->dataPin != dataPin || it->clockPin != clockPin)
+        *it = analyzeI2cBusUnlocked(mcuIndex, bus, dataPin, clockPin);
+    return *it;
+}
+
+SimulationSession::I2cBus SimulationSession::analyzeI2cBusUnlocked(uint32_t mcuIndex, uint32_t bus, uint32_t dataPin,
+                                                                   uint32_t clockPin) const {
+    I2cBus found;
+    found.mcuIndex = mcuIndex;
+    found.bus = bus;
+    found.dataPin = dataPin;
+    found.clockPin = clockPin;
+    const auto needsEdges = [&](const char* why, const IComponentModel* component = nullptr) {
+        found.obstacle = why;
+        found.obstacleAt = component;
+        return found;
+    };
+    // LASECSIMUL_I2C_TRANSFER_MODE=bit: toda transação no circuito, borda por borda (diagnóstico).
+    static const bool bitLevel = [] {
+        const char* value = std::getenv("LASECSIMUL_I2C_TRANSFER_MODE");
+        return value && std::string_view(value) == "bit";
+    }();
+    if (bitLevel) return needsEdges("modo bit a bit");
+    const std::optional<uint32_t> sdaNode = nodeOfPinUnlocked(mcuIndex, dataPin);
+    const std::optional<uint32_t> sclNode = nodeOfPinUnlocked(mcuIndex, clockPin);
+    if (!sdaNode || !sclNode) return needsEdges("nó SDA/SCL ausente");
+    for (const uint32_t node : {*sdaNode, *sclNode}) {
+        if (nodeInPauseConditionUnlocked(node)) return needsEdges("condição de pausa no barramento");
+        // Um instrumento de aquisição não precisa de fio no nó: o canal dele pode citar o pino ou o túnel.
+        for (const simulation::SignalPlan::Subscriber& subscriber : m_runtimeState.resolvedSignalSubscribers) {
+            const bool onNode = std::any_of(subscriber.channels.begin(), subscriber.channels.end(), [&](const auto& route) {
+                return std::find(route.nodeIndices.begin(), route.nodeIndices.end(), node) != route.nodeIndices.end();
+            });
+            if (!onNode) continue;
+            const IComponentModel* instrument = m_componentInstances[subscriber.componentIndex].get();
+            if (!instrument || !instrument->samplesWires(0)) return needsEdges("assinante de sinal no barramento", instrument);
+            found.sampled = true;
+        }
+    }
+    const auto present = [&](const simulation::NodePinRef& ref) -> IComponentModel* {
+        return ref.componentIndex == mcuIndex || ref.componentIndex >= m_componentInstances.size()
+                   ? nullptr : m_componentInstances[ref.componentIndex].get();
+    };
+    for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[*sdaNode]) {
+        IComponentModel* candidate = present(ref);
+        if (!candidate) continue;
+        if (candidate->supportsI2cTransfer()) {
+            const auto candidateSda = candidate->i2cPinIndex(true);
+            const auto candidateScl = candidate->i2cPinIndex(false);
+            if (!candidateSda || !candidateScl || ref.localPinIndex != *candidateSda)
+                return needsEdges("pinos I2C do alvo incompatíveis", candidate);
+            const bool sclMatches = std::any_of(
+                m_topology.pinRefsByNode[*sclNode].begin(), m_topology.pinRefsByNode[*sclNode].end(),
+                [&](const simulation::NodePinRef& sclRef) {
+                    return sclRef.componentIndex == ref.componentIndex && sclRef.localPinIndex == *candidateScl;
+                });
+            if (!sclMatches) return needsEdges("SCL do alvo não está no mesmo barramento", candidate);
+            if (std::find(found.targets.begin(), found.targets.end(), ref.componentIndex) == found.targets.end())
+                found.targets.push_back(ref.componentIndex);
+        } else if (candidate->samplesWires(ref.localPinIndex)) {
+            found.sampled = true;
+        } else if (!isI2cFastPathTransparentUnlocked(*candidate)) {
+            return needsEdges("componente opaco em SDA", candidate);
+        }
+    }
+    for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[*sclNode]) {
+        IComponentModel* candidate = present(ref);
+        if (!candidate) continue;
+        if (candidate->supportsI2cTransfer()) {
+            const auto candidateScl = candidate->i2cPinIndex(false);
+            if (!candidateScl || ref.localPinIndex != *candidateScl ||
+                std::find(found.targets.begin(), found.targets.end(), ref.componentIndex) == found.targets.end())
+                return needsEdges("alvo I2C inesperado em SCL", candidate);
+        } else if (candidate->samplesWires(ref.localPinIndex)) {
+            found.sampled = true;
+        } else if (!isI2cFastPathTransparentUnlocked(*candidate)) {
+            return needsEdges("componente opaco em SCL", candidate);
+        }
+    }
+    return found;
+}
+
+uint64_t SimulationSession::i2cAcceptanceUnlocked(const I2cBus& wires) const {
+    // LASECSIMUL_I2C_TRANSFER_MODE=reply: o MCU espera a resposta de cada transferência (diagnóstico).
+    static const bool everyReply = [] {
+        const char* value = std::getenv("LASECSIMUL_I2C_TRANSFER_MODE");
+        return value && std::string_view(value) == "reply";
+    }();
+    if (everyReply || wires.obstacle || wires.targets.size() > 7) return 0;
+    uint64_t word = LASEC_AT_I2C_DIRECT | LASEC_AT_I2C_OTHERS_NACK;
+    unsigned slot = 1;
+    for (const uint32_t index : wires.targets) {
+        const std::optional<uint8_t> address = m_componentInstances[index]->i2cWriteAddress();
+        if (!address) return 0;
+        word |= static_cast<uint64_t>(0x80u | (*address & 0x7Fu)) << (8u * slot++);
+    }
+    return word;
+}
+
+void SimulationSession::advanceI2cWireUnlocked(uint32_t mcuIndex, mcu::McuI2cWire& wire, uint64_t untilNs) {
+    const auto begin = wire.levels.begin() + static_cast<std::ptrdiff_t>(wire.next);
+    const auto end = std::upper_bound(begin, wire.levels.end(), untilNs,
+                                      [](uint64_t ns, const IComponentModel::WireLevels& level) { return ns < level.timestampNs; });
+    if (begin != end) {
+        feedWireSamplersUnlocked(wireLineUnlocked(mcuIndex, wire.clockPin, wire.dataPin),
+                                 std::span<const IComponentModel::WireLevels>(&*begin, static_cast<size_t>(end - begin)));
+        wire.shown = true;
+        wire.next += static_cast<size_t>(end - begin);
+    }
+    if (wire.next != wire.levels.size()) return;
+    wire.levels.clear();
+    wire.next = 0;
+    if (!wire.shown || wire.held) return;
+    feedWireSamplersUnlocked(wireLineUnlocked(mcuIndex, wire.clockPin, wire.dataPin), {});
+    wire.shown = false;
 }
 
 I2cTransferResult SimulationSession::resolveI2cTransferUnlocked(uint32_t mcuIndex, uint32_t bus,
@@ -4164,72 +4517,35 @@ I2cTransferResult SimulationSession::resolveI2cTransferUnlocked(uint32_t mcuInde
         return traceFallback("adaptador não resolveu SDA/SCL");
     }
 
-    const auto& slots = m_netlist.pinSlotsOf(mcuIndex);
-    const auto sdaSlot = slots.find(mcuPins[*sdaPinIndex].id);
-    const auto sclSlot = slots.find(mcuPins[*sclPinIndex].id);
-    if (sdaSlot == slots.end() || sclSlot == slots.end() ||
-        sdaSlot->second >= m_topology.slotToNode.size() || sclSlot->second >= m_topology.slotToNode.size()) {
-        return traceFallback("slot SDA/SCL ausente");
-    }
-    const uint32_t sdaNode = m_topology.slotToNode[sdaSlot->second];
-    const uint32_t sclNode = m_topology.slotToNode[sclSlot->second];
-    if (sdaNode >= m_topology.pinRefsByNode.size() || sclNode >= m_topology.pinRefsByNode.size()) return traceFallback("nó SDA/SCL ausente");
-
-    std::vector<IComponentModel*> targets;
-    for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[sdaNode]) {
-        if (ref.componentIndex == mcuIndex) continue;
-        if (ref.componentIndex >= m_componentInstances.size() || !m_componentInstances[ref.componentIndex]) continue;
-        IComponentModel* candidate = m_componentInstances[ref.componentIndex].get();
-        if (candidate->supportsI2cTransfer()) {
-            const auto candidateSda = candidate->i2cPinIndex(true);
-            const auto candidateScl = candidate->i2cPinIndex(false);
-            if (!candidateSda || !candidateScl || ref.localPinIndex != *candidateSda) {
-                if (traceI2c) std::fprintf(stderr, "[LasecSimul][I2C fast-path] pin mismatch ref=%u sda=%u scl=%u\\n",
-                                            ref.localPinIndex, candidateSda.value_or(999u), candidateScl.value_or(999u));
-                return traceFallback("pinos I2C do alvo incompatíveis", candidate);
-            }
-            const bool sclMatches = std::any_of(
-                m_topology.pinRefsByNode[sclNode].begin(), m_topology.pinRefsByNode[sclNode].end(),
-                [&](const simulation::NodePinRef& sclRef) {
-                    return sclRef.componentIndex == ref.componentIndex && sclRef.localPinIndex == *candidateScl;
-                });
-            if (!sclMatches) return traceFallback("SCL do alvo não está no mesmo barramento", candidate);
-            if (std::find(targets.begin(), targets.end(), candidate) == targets.end()) targets.push_back(candidate);
-            continue;
+    const I2cBus& wires = i2cBusUnlocked(mcuIndex, bus, *sdaPinIndex, *sclPinIndex);
+    const auto onCircuit = [&](const char* reason, const IComponentModel* component) {
+        mcuComponent->i2cWireToFill(bus).cut(m_scheduler.nowNs()); // os instrumentos voltam ao nó
+        mcuComponent->setI2cAcceptance(bus, 0);
+        return traceFallback(reason, component);
+    };
+    if (wires.obstacle) return onCircuit(wires.obstacle, wires.obstacleAt);
+    // Antes da resposta: com ela o QEMU já conta com o que as próximas respondem.
+    mcuComponent->setI2cAcceptance(bus, i2cAcceptanceUnlocked(wires));
+    // As bordas que os instrumentos veem (os pinos do MCU ficam soltos: o circuito não participa).
+    const auto onWire = [&](const I2cTransferResult& result) {
+        if (!wires.sampled) return;
+        mcu::McuI2cWire& wire = mcuComponent->i2cWireToFill(bus);
+        if (wire.clockPin != wires.clockPin || wire.dataPin != wires.dataPin) {
+            if (wire.shown) feedWireSamplersUnlocked(wireLineUnlocked(mcuIndex, wire.clockPin, wire.dataPin), {});
+            wire = {};
+            wire.clockPin = wires.clockPin;
+            wire.dataPin = wires.dataPin;
         }
-        if (!isI2cFastPathTransparentUnlocked(*candidate)) return traceFallback("componente opaco em SDA", candidate);
-    }
+        wire.append(transfer, result, transfer.wireStop, transfer.lastReadNack, m_scheduler.nowNs());
+    };
 
-    for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[sclNode]) {
-        if (ref.componentIndex == mcuIndex) continue;
-        if (ref.componentIndex >= m_componentInstances.size() || !m_componentInstances[ref.componentIndex]) continue;
-        IComponentModel* candidate = m_componentInstances[ref.componentIndex].get();
-        if (candidate->supportsI2cTransfer()) {
-            const auto candidateScl = candidate->i2cPinIndex(false);
-            if (candidateScl && ref.localPinIndex == *candidateScl &&
-                std::find(targets.begin(), targets.end(), candidate) != targets.end()) {
-                continue;
-            }
-            return traceFallback("alvo I2C inesperado em SCL", candidate);
-        }
-        if (!isI2cFastPathTransparentUnlocked(*candidate)) return traceFallback("componente opaco em SCL", candidate);
-    }
-
-    if (targets.empty()) {
-        if (traceI2c) {
-            static std::atomic<uint32_t> noTargetTraceCount{0};
-            const uint32_t sample = noTargetTraceCount.fetch_add(1, std::memory_order_relaxed);
-            if (sample < 8) {
-                std::fprintf(stderr,
-                             "[LasecSimul][I2C fast-path] no-target sdaPin=%u sclPin=%u sdaNode=%u sclNode=%u sdaRefs=%zu sclRefs=%zu addr=0x%02x\n",
-                             *sdaPinIndex, *sclPinIndex, sdaNode, sclNode,
-                             m_topology.pinRefsByNode[sdaNode].size(),
-                             m_topology.pinRefsByNode[sclNode].size(), transfer.address);
-            }
-        }
+    if (wires.targets.empty()) {
         I2cTransferResult nack{};
         nack.handled = true;
         nack.firstNack = 0;
+        if (traceI2c) std::fprintf(stderr, "[LasecSimul][I2C fast-path] no-target sdaPin=%u sclPin=%u addr=0x%02x\n",
+                                   *sdaPinIndex, *sclPinIndex, transfer.address);
+        onWire(nack);
         return nack;
     }
 
@@ -4237,9 +4553,10 @@ I2cTransferResult SimulationSession::resolveI2cTransferUnlocked(uint32_t mcuInde
     combined.handled = true;
     combined.firstNack = UINT32_MAX;
     uint32_t readResponders = 0;
-    for (IComponentModel* target : targets) {
+    for (uint32_t index : wires.targets) {
+        IComponentModel* target = m_componentInstances[index].get();
         const I2cTransferResult result = target->transferI2c(transfer);
-        if (!result.handled) return traceFallback("plugin recusou transferência", target);
+        if (!result.handled) return onCircuit("plugin recusou transferência", target);
         if (!result.addressAck) continue;
         combined.addressAck = true;
         combined.firstNack = std::min(combined.firstNack, result.firstNack);
@@ -4249,7 +4566,7 @@ I2cTransferResult SimulationSession::resolveI2cTransferUnlocked(uint32_t mcuInde
             combined.rxSize = result.rxSize;
         }
     }
-    if (transfer.read && readResponders > 1) return traceFallback("mais de um alvo respondeu leitura");
+    if (transfer.read && readResponders > 1) return onCircuit("mais de um alvo respondeu leitura", nullptr);
     if (traceI2c) {
         const auto wallUs = std::chrono::duration_cast<std::chrono::microseconds>(
                                  std::chrono::steady_clock::now().time_since_epoch())
@@ -4260,6 +4577,7 @@ I2cTransferResult SimulationSession::resolveI2cTransferUnlocked(uint32_t mcuInde
     }
     causalTrace.record(lasecsimul::trace::EventType::I2cHandled, traceTransaction,
                        traceTransaction, m_scheduler.nowNs(), transfer.txSize);
+    onWire(combined);
     return combined;
 }
 
@@ -4346,7 +4664,7 @@ void SimulationSession::rebuildTopologyIfNeeded() {
         for (uint32_t i : m_activeComponentIndices) m_scheduler.dirtySet().insert(i);
     }
     m_previousNodeVoltages = m_nodeVoltages;
-    refreshMcuPinTransitionObserversUnlocked();
+    m_mcuObserversDirty = true;
 }
 
 void SimulationSession::reuseUnaffectedCircuitGroups(simulation::Topology& previous,
@@ -4461,6 +4779,7 @@ bool SimulationSession::settleStep() {
     const uint64_t topologyCpu0 = tracing ? mcu::diag::currentThreadCpuTimeNs() : 0;
     rebuildTopologyIfNeeded();
     rebuildSignalRoutesIfNeeded();
+    refreshMcuObserversIfNeeded();
     if (tracing) topologyCpuNs = mcu::diag::currentThreadCpuTimeNs() - topologyCpu0;
     if (profile && topologyWasDirty) {
         m_topologyRebuilds.fetch_add(1, std::memory_order_relaxed);
@@ -4468,11 +4787,16 @@ bool SimulationSession::settleStep() {
             std::chrono::steady_clock::now() - topologyStart).count()), std::memory_order_relaxed);
     }
 
+    // O circuito vai mudar neste instante: os bytes que um SPI mandou sem bordas antes dele chegam primeiro.
+    for (uint32_t i : m_mcuComponentIndices)
+        static_cast<mcu::McuComponent*>(m_componentInstances[i].get())
+            ->advanceWires(m_scheduler.nowNsUnlocked(), mcu::WireMoment::Settle);
+
     if (m_scheduler.dirtySet().empty()) return false; // circuito estável, nada a fazer
 
     // 1. Estampa todo componente dirty — cada um só vê o CircuitGroup a que pertence (passada 2
     //    do Netlist garante que todos os pinos de um componente caem no mesmo grupo).
-    const auto dirtyComponents = m_scheduler.dirtySet().dense();
+    const auto& dirtyComponents = m_scheduler.dirtySet().dense();
     m_stampedThisRound.assign(dirtyComponents.begin(), dirtyComponents.end());
     m_stampedNonlinearThisRound.clear();
     const auto deviceStart = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
@@ -4566,11 +4890,19 @@ bool SimulationSession::settleStep() {
 
     // 3. Nó cuja tensão de fato mudou: marca dirty quem tem pino lá (listenersByNode).
     const uint64_t propagationCpu0 = tracing ? mcu::diag::currentThreadCpuTimeNs() : 0;
-    bool anyVoltageChanged = false;
+    if (m_mcuPinVoltages.size() != m_mcuComponentIndices.size()) m_mcuPinVoltages.assign(m_mcuComponentIndices.size(), {});
     for (size_t node = 0; node < m_nodeVoltages.size(); ++node) {
         if (std::abs(m_nodeVoltages[node] - m_previousNodeVoltages[node]) > kVoltageEpsilon) {
-            anyVoltageChanged = true;
             for (uint32_t listener : m_topology.listenersByNode[node]) {
+                const auto mcu = std::lower_bound(m_mcuComponentIndices.begin(), m_mcuComponentIndices.end(), listener);
+                if (mcu != m_mcuComponentIndices.end() && *mcu == listener) {
+                    // Um MCU só lê a tensão: ela vai direto aos módulos dele (passo 3c), sem reestampar.
+                    for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[node])
+                        if (ref.componentIndex == listener)
+                            m_mcuPinVoltages[static_cast<size_t>(mcu - m_mcuComponentIndices.begin())].push_back(
+                                {ref.localPinIndex, m_nodeVoltages[node]});
+                    continue;
+                }
                 m_scheduler.dirtySet().insert(listener);
                 lasecsimul::simulation::diag::ProvenanceTracker::instance().recordDirty(
                     lasecsimul::simulation::diag::DirtyOrigin::VoltageListener, listener,
@@ -4601,6 +4933,17 @@ bool SimulationSession::settleStep() {
             if (!listener) continue;
             listener->onEvent(ComponentEvent{kPinChangeEventTag, ref.localPinIndex, isHigh ? 1u : 0u, elapsedClamped});
         }
+    }
+
+    // 3c. A tensão nova dos pinos de cada MCU, depois das bordas: só volta a estampar o MCU cujas saídas
+    //     dependem dela (a falha de um PWM, por exemplo).
+    for (size_t i = 0; i < m_mcuComponentIndices.size(); ++i) {
+        std::vector<mcu::McuPinVoltage>& voltages = m_mcuPinVoltages[i];
+        if (voltages.empty()) continue;
+        const uint32_t mcuIndex = m_mcuComponentIndices[i];
+        if (static_cast<mcu::McuComponent*>(m_componentInstances[mcuIndex].get())->applyNodeVoltages(voltages))
+            m_scheduler.dirtySet().insert(mcuIndex);
+        voltages.clear();
     }
 
     m_previousNodeVoltages = m_nodeVoltages;
@@ -4644,10 +4987,10 @@ bool SimulationSession::settleStep() {
             totalCpuNs > accountedCpuNs ? totalCpuNs - accountedCpuNs : 0});
     }
 
-    // Ainda há trabalho se alguma tensão mudou (logo, novos componentes podem ter ficado dirty), se
-    // algum não-linear pediu outra iteração, OU se já havia dirty pendente que este round não tocou
-    // — isso é o "settle loop" da seção 7 do .spec: só avança Δt quando esta função devolve false.
-    const bool moreWork = anyVoltageChanged || anyNonlinearPending || !m_scheduler.dirtySet().empty();
+    // Ainda há trabalho se algum componente ficou dirty (uma tensão que mudou já marcou quem a usa, no
+    // passo 3) ou se algum não-linear pediu outra iteração — isso é o "settle loop" da seção 7 do .spec:
+    // só avança Δt quando esta função devolve false.
+    const bool moreWork = anyNonlinearPending || !m_scheduler.dirtySet().empty();
     // Assentou: a fila LEGACY de um MCU que esperava sua última mudança assentar pode seguir.
     if (!moreWork) {
         for (uint32_t i : m_mcuComponentIndices)

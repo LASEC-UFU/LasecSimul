@@ -86,6 +86,11 @@ _deps/
 # workflow sai sem QEMU (bug real reportado pelo usuario). Sobrescreve as regras genericas *.exe/*.dll
 # acima só pra esta pasta -- o resto do repo continua nunca versionando artefato de build comum.
 !/devices/qemu-esp32/bin/**
+# O QEMU do Linux nao e' versionado: scripts/build-qemu-linux.sh o compila da mesma fonte (o CI faz
+# isso e guarda em cache).
+/devices/qemu-esp32/bin/qemu-system-xtensa
+/devices/qemu-esp32/bin/lib/
+/devices/qemu-esp32/bin/BUILD-PROVENANCE-LINUX.txt
 
 # Backups manuais pontuais de devices/qemu-esp32/bin/ feitos antes de uma promocao de runtime (ex.:
 # bin.backup-20260722-165559/) -- nunca a fonte canonica (essa e' sempre /devices/qemu-esp32/bin/
@@ -164,6 +169,8 @@ qemu_logs_dump.txt
 # Arquivos temporarios gerados durante diagnostico local do ESP32/QEMU.
 *.tmp.log
 qemu-system-xtensa.pre-*.exe
+# Simbolos de depuracao do QEMU do Windows (46 MB): ficam so nesta maquina; a compilacao os refaz.
+qemu-system-xtensa.exe.debug
 
 # Notas de pesquisa da documentacao MathWorks (inventario da biblioteca equivalente ao Simulink,
 # docs/67). Ficam locais: o repositorio guarda so o inventario curado (nomes, URLs, estado).

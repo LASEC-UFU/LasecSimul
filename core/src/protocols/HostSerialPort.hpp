@@ -8,17 +8,17 @@
 namespace lasecsimul::protocols {
 
 /** Prefix of the hidden end of a virtual serial port pair the LasecSimul
- * creates with the bundled com0com driver: the other program opens COM3, the
- * simulation opens LSIM_COM3. Same convention in
- * extension/src/serialport/virtualPorts.ts and the Serial Port plugin. */
+ * creates (Windows: the bundled com0com driver; elsewhere: VirtualSerialPort.hpp):
+ * the other program opens COM3, the simulation opens LSIM_COM3. Same convention
+ * in extension/src/serialport/virtualPorts.ts and the Serial Port plugin. */
 inline constexpr const char* kVirtualPortPrivatePrefix = "LSIM_";
 
 inline std::string virtualPortPrivateName(const std::string& name) { return kVirtualPortPrivatePrefix + name; }
 
 /** A host serial port (COMx / /dev/tty*) in non-blocking mode: `read`
  * returns what has arrived, `write` queues bytes in the driver. Used by the
- * HART modem, whose PC side is a real or virtual serial port. On Windows, a
- * name with a LasecSimul virtual pair opens the pair's hidden end. */
+ * HART modem, whose PC side is a real or virtual serial port. A name with a
+ * LasecSimul virtual pair opens the pair's hidden end. */
 class HostSerialPort {
 public:
     enum class Parity : uint8_t { None, Even, Odd };

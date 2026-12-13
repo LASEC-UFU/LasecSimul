@@ -121,6 +121,7 @@ set(CORE_SOURCES
     src/mcu/qemu/QemuIcountCalibrator.cpp
     src/mcu/qemu/VnextBAttachment.cpp
     src/mcu/qemu/VnextBWaitDispatcher.cpp
+    src/mcu/qemu/HostEvent.cpp
     src/mcu/qemu/VnextBArbiter.cpp
     src/mcu/McuController.cpp
     src/mcu/McuComponent.cpp
@@ -142,6 +143,7 @@ set(CORE_SOURCES
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/fpga/FpgaComponent.cpp
     src/fpga/FpgaPortMapper.cpp
@@ -160,6 +162,9 @@ set(CORE_SOURCES
 )
 
 add_executable(lasecsimul-core ${CORE_SOURCES})
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_sources(lasecsimul-core PRIVATE src/network/LabGateway.cpp)
+endif()
 target_include_directories(lasecsimul-core PRIVATE include src)
 target_link_libraries(lasecsimul-core PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 
@@ -224,6 +229,7 @@ set(TEST_COMMON_SOURCE_FILES
     src/mcu/qemu/QemuIcountCalibrator.cpp
     src/mcu/qemu/VnextBAttachment.cpp
     src/mcu/qemu/VnextBWaitDispatcher.cpp
+    src/mcu/qemu/HostEvent.cpp
     src/mcu/qemu/VnextBArbiter.cpp
     src/mcu/McuController.cpp
     src/mcu/McuComponent.cpp
@@ -240,6 +246,7 @@ set(TEST_COMMON_SOURCE_FILES
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/protocols/IndustrialProtocols.cpp
     src/fpga/FpgaComponent.cpp
@@ -635,6 +642,7 @@ add_executable(hart_engine_test
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/simulation/SignalEngine.cpp
     ${SIGNAL_LIBRARY_SOURCES}
@@ -643,6 +651,26 @@ add_executable(hart_engine_test
 target_include_directories(hart_engine_test PRIVATE include src)
 target_link_libraries(hart_engine_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 add_test(NAME hart_engine COMMAND hart_engine_test)
+
+# Porta serial virtual sem driver (pseudoterminais), a versao Linux/macOS do par com0com.
+if(NOT WIN32)
+    add_executable(virtual_serial_port_test
+        test/core/protocols/VirtualSerialPortTest.cpp
+        src/protocols/HostSerialPort.cpp
+        src/protocols/VirtualSerialPort.cpp
+    )
+    target_include_directories(virtual_serial_port_test PRIVATE include src)
+    add_test(NAME virtual_serial_port COMMAND virtual_serial_port_test)
+    set_tests_properties(virtual_serial_port PROPERTIES TIMEOUT 60)
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Gateway do modo de rede lab-router no Linux (no Windows: packaging/windows-network-gateway).
+    add_executable(lab_gateway_test test/core/network/LabGatewayTest.cpp src/network/LabGateway.cpp)
+    target_include_directories(lab_gateway_test PRIVATE include src)
+    add_test(NAME lab_gateway COMMAND lab_gateway_test)
+    set_tests_properties(lab_gateway PROPERTIES TIMEOUT 60)
+endif()
 
 # LD301 reference audit: identity/state/command tests plus a replay of the
 # real HART capture (ld301/, copied as a fixture) through the physical-frame
@@ -661,6 +689,7 @@ add_executable(hart_ld301_test
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/simulation/SignalEngine.cpp
     ${SIGNAL_LIBRARY_SOURCES}
@@ -712,6 +741,7 @@ add_executable(hart_tt301_test
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/simulation/SignalEngine.cpp
     ${SIGNAL_LIBRARY_SOURCES}
@@ -1106,6 +1136,22 @@ add_executable(sparse_set_test ../test/core/simulation/SparseSetTest.cpp)
 target_include_directories(sparse_set_test PRIVATE include src)
 add_test(NAME sparse_set COMMAND sparse_set_test)
 
+# Plugins reais usados pelos testes: o artefato que build-devices.js/build-mcu-adapters.js geram nesta plataforma.
+if(WIN32)
+    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/win-x64/device.dll")
+elseif(APPLE)
+    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/macos-universal/device.dylib")
+else()
+    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/linux-x64/device.so")
+endif()
+if(WIN32)
+    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/win-x64/adapter.dll")
+elseif(APPLE)
+    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/macos-universal/adapter.dylib")
+else()
+    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/linux-x64/adapter.so")
+endif()
+
 # Teste de bootstrap do Core (agente 04)
 add_executable(core_bootstrap_test
     test/core/CoreBootstrapTest.cpp
@@ -1117,8 +1163,8 @@ target_compile_definitions(core_bootstrap_test PRIVATE
     DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/test/fixtures/bootstrap-test-library.json"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
     REAL_MCU_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/library.json"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
-    ESP32_ADAPTER_DLL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/win-x64/adapter.dll"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
+    ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
 )
 if(NOT WIN32)
     target_link_libraries(core_bootstrap_test PRIVATE dl pthread)
@@ -1350,13 +1396,6 @@ add_executable(plugin_loader_real_dll_test
 )
 target_include_directories(plugin_loader_real_dll_test PRIVATE include src)
 target_link_libraries(plugin_loader_real_dll_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
-if(WIN32)
-    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/win-x64/device.dll")
-elseif(APPLE)
-    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/macos-universal/device.dylib")
-else()
-    set(EXAMPLE_BLINKER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/linux-x64/device.so")
-endif()
 target_compile_definitions(plugin_loader_real_dll_test PRIVATE
     EXAMPLE_BLINKER_DLL_PATH="${EXAMPLE_BLINKER_ARTIFACT}"
 )
@@ -1376,8 +1415,8 @@ add_executable(plugin_checksum_test
 target_include_directories(plugin_checksum_test PRIVATE include src)
 target_link_libraries(plugin_checksum_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(plugin_checksum_test PRIVATE
-    EXAMPLE_BLINKER_MSVC_DLL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/win-x64/device.dll"
-    ESP32_ADAPTER_MSVC_DLL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/win-x64/adapter.dll"
+    EXAMPLE_BLINKER_DLL_PATH="${EXAMPLE_BLINKER_ARTIFACT}"
+    ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
     REAL_MCU_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/library.json"
 )
@@ -1396,7 +1435,7 @@ add_executable(plugin_duplicate_device_id_test
 target_include_directories(plugin_duplicate_device_id_test PRIVATE include src)
 target_link_libraries(plugin_duplicate_device_id_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(plugin_duplicate_device_id_test PRIVATE
-    EXAMPLE_BLINKER_MSVC_DLL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/example-blinker/build/win-x64/device.dll"
+    EXAMPLE_BLINKER_DLL_PATH="${EXAMPLE_BLINKER_ARTIFACT}"
 )
 if(NOT WIN32)
     target_link_libraries(plugin_duplicate_device_id_test PRIVATE dl)
@@ -1425,8 +1464,7 @@ set_tests_properties(plugin_runtime PROPERTIES TIMEOUT 10)
 # Resiliência de MCU a crash de plugin (auditoria arquitetural 2026-07-09, Fase 3): prova, com
 # vtable sintética que desreferencia ponteiro nulo de propósito, que NativeMcuAdapterProxy/
 # QemuModuleProxy agora contêm o crash (CrashGuard/PluginWatchdog) em vez de derrubar o Core --
-# mesma proteção que NativeDeviceProxy já tinha, ausente pro lado MCU até esta correção. Só roda de
-# verdade no Windows (ver comentário no próprio .cpp); sai com sucesso trivial no POSIX.
+# mesma proteção que NativeDeviceProxy já tinha, ausente pro lado MCU até esta correção.
 add_executable(mcu_crash_resilience_test
     test/core/plugins/McuCrashResilienceTest.cpp
     src/plugins/PluginModule.cpp
@@ -1463,6 +1501,7 @@ add_executable(mcu_debug_launch_test
     src/mcu/qemu/QemuIcountCalibrator.cpp
     src/mcu/qemu/VnextBAttachment.cpp
     src/mcu/qemu/VnextBWaitDispatcher.cpp
+    src/mcu/qemu/HostEvent.cpp
     src/mcu/qemu/VnextBArbiter.cpp
 )
 target_include_directories(mcu_debug_launch_test PRIVATE include src)
@@ -1477,6 +1516,7 @@ add_executable(mcu_network_launch_test
     src/mcu/qemu/QemuIcountCalibrator.cpp
     src/mcu/qemu/VnextBAttachment.cpp
     src/mcu/qemu/VnextBWaitDispatcher.cpp
+    src/mcu/qemu/HostEvent.cpp
     src/mcu/qemu/VnextBArbiter.cpp
 )
 target_include_directories(mcu_network_launch_test PRIVATE include src)
@@ -1500,13 +1540,6 @@ add_test(NAME firmware_watcher COMMAND firmware_watcher_test)
 # Teste do adapter ESP32 -- agora via plugin DLL/SO real (mcu_abi.h major 2+), não mais built-in
 # (ver mcu-adapters/espressif-esp32/). Carrega o binário real através do PluginLoader de produção,
 # mesmo padrão de plugin_loader_real_dll_test para devices.
-if(WIN32)
-    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/win-x64/adapter.dll")
-elseif(APPLE)
-    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/macos-universal/adapter.dylib")
-else()
-    set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/linux-x64/adapter.so")
-endif()
 
 add_executable(esp32_adapter_test
     test/core/mcu/Esp32AdapterTest.cpp
@@ -1614,6 +1647,7 @@ add_executable(mcu_controller_real_qemu_test
     src/mcu/qemu/QemuIcountCalibrator.cpp
     src/mcu/qemu/VnextBAttachment.cpp
     src/mcu/qemu/VnextBWaitDispatcher.cpp
+    src/mcu/qemu/HostEvent.cpp
     src/mcu/qemu/VnextBArbiter.cpp
     src/plugins/PluginModule.cpp
     src/plugins/PluginLoader.cpp
@@ -1627,7 +1661,7 @@ add_executable(mcu_controller_real_qemu_test
 target_include_directories(mcu_controller_real_qemu_test PRIVATE include src)
 target_link_libraries(mcu_controller_real_qemu_test PRIVATE nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_controller_real_qemu_test PRIVATE
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
 )
 if(WIN32)
@@ -1655,7 +1689,7 @@ add_executable(qemu_icount_calibrator_test
 target_include_directories(qemu_icount_calibrator_test PRIVATE include src)
 target_link_libraries(qemu_icount_calibrator_test PRIVATE nlohmann_json::nlohmann_json)
 target_compile_definitions(qemu_icount_calibrator_test PRIVATE
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
 )
 if(WIN32)
@@ -1675,6 +1709,7 @@ add_executable(qemu_queue_stress_test
     src/mcu/qemu/QemuIcountCalibrator.cpp
     src/mcu/qemu/VnextBAttachment.cpp
     src/mcu/qemu/VnextBWaitDispatcher.cpp
+    src/mcu/qemu/HostEvent.cpp
     src/mcu/qemu/VnextBArbiter.cpp
     src/plugins/PluginModule.cpp
     src/plugins/PluginLoader.cpp
@@ -1687,7 +1722,7 @@ add_executable(qemu_queue_stress_test
 target_include_directories(qemu_queue_stress_test PRIVATE include src)
 target_link_libraries(qemu_queue_stress_test PRIVATE nlohmann_json::nlohmann_json)
 target_compile_definitions(qemu_queue_stress_test PRIVATE
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
 )
 if(WIN32)
@@ -1719,6 +1754,7 @@ add_executable(qemu_queue_full_timeout_test
     src/mcu/qemu/QemuIcountCalibrator.cpp
     src/mcu/qemu/VnextBAttachment.cpp
     src/mcu/qemu/VnextBWaitDispatcher.cpp
+    src/mcu/qemu/HostEvent.cpp
     src/mcu/qemu/VnextBArbiter.cpp
     src/plugins/PluginModule.cpp
     src/plugins/PluginLoader.cpp
@@ -1731,7 +1767,7 @@ add_executable(qemu_queue_full_timeout_test
 target_include_directories(qemu_queue_full_timeout_test PRIVATE include src)
 target_link_libraries(qemu_queue_full_timeout_test PRIVATE nlohmann_json::nlohmann_json)
 target_compile_definitions(qemu_queue_full_timeout_test PRIVATE
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
 )
 if(WIN32)
@@ -1746,6 +1782,7 @@ add_executable(vnext_b_attachment_test
     test/core/mcu/VnextBAttachmentTest.cpp
     src/mcu/qemu/VnextBAttachment.cpp
     src/mcu/qemu/VnextBWaitDispatcher.cpp
+    src/mcu/qemu/HostEvent.cpp
     src/mcu/qemu/VnextBArbiter.cpp
     src/mcu/qemu/QemuProcessManager.cpp
 )
@@ -1774,6 +1811,7 @@ set_tests_properties(vnext_b_arbiter PROPERTIES LABELS "vnext-arbiter" TIMEOUT 1
 add_executable(vnext_b_wait_dispatcher_test
     test/core/mcu/VnextBWaitDispatcherTest.cpp
     src/mcu/qemu/VnextBWaitDispatcher.cpp
+    src/mcu/qemu/HostEvent.cpp
 )
 target_include_directories(vnext_b_wait_dispatcher_test PRIVATE include src)
 add_test(NAME vnext_b_wait_dispatcher COMMAND vnext_b_wait_dispatcher_test)
@@ -1790,6 +1828,7 @@ add_executable(mcu_restart_stress_test
     src/mcu/qemu/QemuIcountCalibrator.cpp
     src/mcu/qemu/VnextBAttachment.cpp
     src/mcu/qemu/VnextBWaitDispatcher.cpp
+    src/mcu/qemu/HostEvent.cpp
     src/mcu/qemu/VnextBArbiter.cpp
     src/plugins/PluginModule.cpp
     src/plugins/PluginLoader.cpp
@@ -1802,7 +1841,7 @@ add_executable(mcu_restart_stress_test
 target_include_directories(mcu_restart_stress_test PRIVATE include src)
 target_link_libraries(mcu_restart_stress_test PRIVATE nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_restart_stress_test PRIVATE
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
 )
 if(WIN32)
@@ -1825,6 +1864,7 @@ add_executable(session_restart_stress_test
     src/mcu/qemu/QemuIcountCalibrator.cpp
     src/mcu/qemu/VnextBAttachment.cpp
     src/mcu/qemu/VnextBWaitDispatcher.cpp
+    src/mcu/qemu/HostEvent.cpp
     src/mcu/qemu/VnextBArbiter.cpp
     src/fpga/FpgaComponent.cpp
     src/fpga/FpgaPortMapper.cpp
@@ -1852,6 +1892,7 @@ add_executable(session_restart_stress_test
     src/protocols/HartPhysicalLayer.cpp
     src/protocols/HartModemComponent.cpp
     src/protocols/HostSerialPort.cpp
+    src/protocols/VirtualSerialPort.cpp
     src/protocols/HostUdpSocket.cpp
     src/session/PauseExpression.cpp
     src/plugins/PluginModule.cpp
@@ -1865,7 +1906,7 @@ add_executable(session_restart_stress_test
 target_include_directories(session_restart_stress_test PRIVATE include src)
 target_link_libraries(session_restart_stress_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(session_restart_stress_test PRIVATE
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
@@ -1911,7 +1952,7 @@ add_executable(mcu_multiple_controllers_real_qemu_test
 target_include_directories(mcu_multiple_controllers_real_qemu_test PRIVATE include src)
 target_link_libraries(mcu_multiple_controllers_real_qemu_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_multiple_controllers_real_qemu_test PRIVATE
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
 )
 if(WIN32)
@@ -1930,7 +1971,7 @@ target_include_directories(mcu_blink_long_run_test PRIVATE include src)
 target_link_libraries(mcu_blink_long_run_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_blink_long_run_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
 )
 if(WIN32)
     target_compile_definitions(mcu_blink_long_run_test PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -1949,7 +1990,7 @@ target_include_directories(mcu_component_test PRIVATE include src)
 target_link_libraries(mcu_component_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_component_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
 )
 if(NOT WIN32)
     target_link_libraries(mcu_component_test PRIVATE dl)
@@ -2005,7 +2046,7 @@ target_include_directories(mcu_firmware_lasecplot_test PRIVATE include src)
 target_link_libraries(mcu_firmware_lasecplot_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_firmware_lasecplot_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(WIN32)
@@ -2027,7 +2068,7 @@ target_include_directories(mcu_firmware_openeth_network_test PRIVATE include src
 target_link_libraries(mcu_firmware_openeth_network_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_firmware_openeth_network_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
 )
 if(WIN32)
     target_compile_definitions(mcu_firmware_openeth_network_test PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -2047,7 +2088,7 @@ target_include_directories(mcu_uart_rx_vnext_b_test PRIVATE include src)
 target_link_libraries(mcu_uart_rx_vnext_b_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_uart_rx_vnext_b_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2055,6 +2096,26 @@ if(NOT WIN32)
 endif()
 add_test(NAME mcu_uart_rx_vnext_b COMMAND mcu_uart_rx_vnext_b_test)
 set_tests_properties(mcu_uart_rx_vnext_b PROPERTIES TIMEOUT 120)
+
+# Debug MCU (QEMU parado com -S e comandado pelo GDB): o tempo simulado segue o chip. Usa o firmware de
+# mcu_uart_rx_vnext_b e fala o protocolo remoto do GDB sem precisar dele instalado.
+add_executable(mcu_debugger_test
+    test/core/mcu/McuDebuggerTest.cpp
+    ${TEST_COMMON_SOURCES}
+)
+target_include_directories(mcu_debugger_test PRIVATE include src)
+target_link_libraries(mcu_debugger_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
+target_compile_definitions(mcu_debugger_test PRIVATE
+    ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
+)
+if(WIN32)
+    target_link_libraries(mcu_debugger_test PRIVATE ws2_32)
+else()
+    target_link_libraries(mcu_debugger_test PRIVATE dl)
+endif()
+add_test(NAME mcu_debugger COMMAND mcu_debugger_test)
+set_tests_properties(mcu_debugger PROPERTIES TIMEOUT 120)
 
 # Fade do LEDC por hardware com firmware real (LASECSIMUL_TEST_LEDC_FADE_FIRMWARE): duração, duty
 # lido de volta e a interrupção DUTY_CHNG_END que ledc_fade_start(WAIT_DONE) espera.
@@ -2066,7 +2127,7 @@ target_include_directories(mcu_ledc_fade_test PRIVATE include src)
 target_link_libraries(mcu_ledc_fade_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_ledc_fade_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2083,7 +2144,7 @@ target_include_directories(mcu_dual_core_timing_test PRIVATE include src)
 target_link_libraries(mcu_dual_core_timing_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_dual_core_timing_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2100,7 +2161,7 @@ target_include_directories(mcu_spi_byte_test PRIVATE include src)
 target_link_libraries(mcu_spi_byte_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_spi_byte_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2119,7 +2180,7 @@ target_include_directories(mcu_spi_miso_test PRIVATE include src)
 target_link_libraries(mcu_spi_miso_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_spi_miso_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2138,7 +2199,7 @@ target_include_directories(mcu_adc_test PRIVATE include src)
 target_link_libraries(mcu_adc_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_adc_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2157,7 +2218,7 @@ target_include_directories(mcu_rmt_test PRIVATE include src)
 target_link_libraries(mcu_rmt_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_rmt_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2176,7 +2237,7 @@ target_include_directories(mcu_pcnt_test PRIVATE include src)
 target_link_libraries(mcu_pcnt_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_pcnt_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2195,7 +2256,7 @@ target_include_directories(mcu_mcpwm_test PRIVATE include src)
 target_link_libraries(mcu_mcpwm_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_mcpwm_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2214,7 +2275,7 @@ target_include_directories(mcu_twai_test PRIVATE include src)
 target_link_libraries(mcu_twai_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_twai_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2233,7 +2294,7 @@ target_include_directories(mcu_twai_bus_test PRIVATE include src)
 target_link_libraries(mcu_twai_bus_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_twai_bus_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2252,7 +2313,7 @@ target_include_directories(mcu_spi_modes_test PRIVATE include src)
 target_link_libraries(mcu_spi_modes_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_spi_modes_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2271,7 +2332,7 @@ target_include_directories(mcu_soc_reset_test PRIVATE include src)
 target_link_libraries(mcu_soc_reset_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_soc_reset_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2290,7 +2351,7 @@ target_include_directories(mcu_deep_sleep_test PRIVATE include src)
 target_link_libraries(mcu_deep_sleep_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_deep_sleep_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2309,7 +2370,7 @@ target_include_directories(mcu_light_sleep_test PRIVATE include src)
 target_link_libraries(mcu_light_sleep_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_light_sleep_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2327,7 +2388,7 @@ target_include_directories(mcu_light_sleep_periph_test PRIVATE include src)
 target_link_libraries(mcu_light_sleep_periph_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_light_sleep_periph_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2346,7 +2407,7 @@ target_include_directories(mcu_touch_test PRIVATE include src)
 target_link_libraries(mcu_touch_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_touch_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2365,7 +2426,7 @@ target_include_directories(mcu_dac_test PRIVATE include src)
 target_link_libraries(mcu_dac_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_dac_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2384,7 +2445,7 @@ target_include_directories(mcu_dac_cw_test PRIVATE include src)
 target_link_libraries(mcu_dac_cw_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_dac_cw_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2403,7 +2464,7 @@ target_include_directories(mcu_uart_format_test PRIVATE include src)
 target_link_libraries(mcu_uart_format_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_uart_format_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2422,7 +2483,7 @@ target_include_directories(mcu_i2s_test PRIVATE include src)
 target_link_libraries(mcu_i2s_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_i2s_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2440,7 +2501,7 @@ target_include_directories(mcu_i2s_dac_test PRIVATE include src)
 target_link_libraries(mcu_i2s_dac_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_i2s_dac_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2458,7 +2519,7 @@ target_include_directories(mcu_i2s_adc_test PRIVATE include src)
 target_link_libraries(mcu_i2s_adc_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_i2s_adc_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2476,7 +2537,7 @@ target_include_directories(mcu_i2c_slave_test PRIVATE include src)
 target_link_libraries(mcu_i2c_slave_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_i2c_slave_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2494,7 +2555,7 @@ target_include_directories(mcu_cpu_freq_test PRIVATE include src)
 target_link_libraries(mcu_cpu_freq_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_cpu_freq_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2512,7 +2573,7 @@ target_include_directories(mcu_rmt_rx_test PRIVATE include src)
 target_link_libraries(mcu_rmt_rx_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_rmt_rx_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2532,7 +2593,7 @@ target_include_directories(cache_wait_e2e_real_qemu_test PRIVATE include src)
 target_link_libraries(cache_wait_e2e_real_qemu_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(cache_wait_e2e_real_qemu_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"
 )
 if(NOT WIN32)
@@ -2594,7 +2655,7 @@ add_executable(mcu_scheduler_pacing_sync_real_qemu_test
 target_include_directories(mcu_scheduler_pacing_sync_real_qemu_test PRIVATE include src)
 target_link_libraries(mcu_scheduler_pacing_sync_real_qemu_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_scheduler_pacing_sync_real_qemu_test PRIVATE
-    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa.exe"
+    QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
 )
 if(NOT WIN32)
@@ -2702,6 +2763,12 @@ set(LASECSIMUL_HERMETIC_TESTS
     plc_scan_session plc_runtime plc_session_integration industrial_protocols
     control_block_subcircuit dual_domain_tunnel electrical_signal_bridge_live adc_dac_bus python_program_block
 )
+if(NOT WIN32)
+    list(APPEND LASECSIMUL_HERMETIC_TESTS virtual_serial_port)
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND LASECSIMUL_HERMETIC_TESTS lab_gateway)
+endif()
 set(LASECSIMUL_EXTERNAL_GHDL_TESTS
     ghdl_lockstep_real_ghdl ghdl_backend_real_ghdl fpga_component_real_ghdl
 )
@@ -2714,7 +2781,7 @@ set(LASECSIMUL_EXTERNAL_QEMU_TESTS
     mcu_multiple_controllers_real_qemu mcu_blink_long_run mcu_firmware_lasecplot mcu_firmware_openeth_network
     mcu_scheduler_pacing_sync_real_qemu
     qemu_queue_full_timeout vnext_b_attachment vnext_b_production_scale cache_wait_e2e_real_qemu
-    mcu_uart_rx_vnext_b mcu_ledc_fade mcu_dual_core_timing mcu_spi_byte mcu_spi_miso mcu_adc mcu_rmt mcu_pcnt mcu_mcpwm mcu_twai mcu_twai_bus mcu_spi_modes mcu_soc_reset mcu_deep_sleep mcu_light_sleep mcu_light_sleep_periph mcu_touch mcu_dac mcu_dac_cw mcu_uart_format mcu_i2s mcu_i2s_dac mcu_i2s_adc mcu_i2c_slave mcu_cpu_freq mcu_rmt_rx
+    mcu_uart_rx_vnext_b mcu_debugger mcu_ledc_fade mcu_dual_core_timing mcu_spi_byte mcu_spi_miso mcu_adc mcu_rmt mcu_pcnt mcu_mcpwm mcu_twai mcu_twai_bus mcu_spi_modes mcu_soc_reset mcu_deep_sleep mcu_light_sleep mcu_light_sleep_periph mcu_touch mcu_dac mcu_dac_cw mcu_uart_format mcu_i2s mcu_i2s_dac mcu_i2s_adc mcu_i2c_slave mcu_cpu_freq mcu_rmt_rx
 )
 set(LASECSIMUL_EXTERNAL_PYTHON_TESTS
     python_runtime python_session python_program_execution python_program_numpy python_program_session_integration

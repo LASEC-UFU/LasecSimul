@@ -47,34 +47,51 @@ public:
     void onResolvedSignalSample(uint64_t timestampNs, std::span<const ResolvedSignal> values) override {
         if (timestampNs - m_lastSampleNs < m_sampleIntervalNs || values.empty()) return;
         if (m_channelStates.size() != values.size()) m_channelStates.assign(values.size(), 0);
-        // Escreve no slot mais antigo do anel, que mantém a capacidade do vetor: depois da primeira
-        // volta (kHistoryCapacity amostras) nenhuma amostra aloca.
-        Sample& sample = m_history[m_writeIndex];
-        sample.timestampNs = timestampNs;
-        sample.values.clear();
-        m_lastLevels = 0;
         for (size_t channel = 0; channel < values.size(); ++channel) {
+            const uint64_t wired = channel < m_wired.size() ? m_wired[channel] : 0;
             uint64_t packed = 0;
             const size_t width = std::min<size_t>(64, values[channel].elements.size());
             for (size_t bit = 0; bit < width; ++bit) {
                 const uint64_t mask = uint64_t{1} << bit;
-                const double voltage = values[channel].elements[bit];
-                bool high = (m_channelStates[channel] & mask) != 0;
-                if (voltage > m_thresholdRising) high = true;
-                else if (voltage < m_thresholdFalling) high = false;
-                if (high) packed |= mask;
+                const bool held = (m_channelStates[channel] & mask) != 0;
+                if ((wired & mask) != 0 ? held : levelOf(values[channel].elements[bit], held)) packed |= mask;
             }
             m_channelStates[channel] = packed;
-            sample.values.push_back(packed);
-            if (channel < 32 && (packed & 1u)) m_lastLevels |= uint32_t{1} << channel;
         }
+        record(timestampNs);
+        publishLastLevels();
         // Atribuição por cima dos descritores atuais (os mesmos a cada amostra até a topologia
         // mudar): as strings reaproveitam a capacidade em vez de serem destruídas e recriadas.
         m_descriptors.resize(values.size());
         for (size_t channel = 0; channel < values.size(); ++channel) m_descriptors[channel] = values[channel].descriptor;
-        m_lastSampleNs = timestampNs;
-        m_writeIndex = (m_writeIndex + 1) % kHistoryCapacity;
-        if (m_count < kHistoryCapacity) ++m_count;
+    }
+
+    bool samplesWires(uint32_t) const override { return true; }
+    void onWireLevels(const WireSignals& wires) override {
+        m_wired.resize(m_channels.size(), 0);
+        if (m_channelStates.size() != m_channels.size()) m_channelStates.assign(m_channels.size(), 0);
+        const auto each = [this](std::span<const WireTap> taps, const auto& apply) {
+            for (const WireTap& tap : taps)
+                if (tap.channel < m_channels.size() && tap.bit < 64) apply(tap.channel, uint64_t{1} << tap.bit);
+        };
+        for (const std::span<const WireTap> taps : {wires.clockTaps, wires.dataTaps})
+            each(taps, [&](uint32_t channel, uint64_t mask) {
+                if (wires.levels.empty()) m_wired[channel] &= ~mask;
+                else m_wired[channel] |= mask;
+            });
+        for (const WireLevels& level : wires.levels) {
+            const auto put = [&](std::span<const WireTap> taps, bool high) {
+                each(taps, [&](uint32_t channel, uint64_t mask) {
+                    uint64_t& state = m_channelStates[channel];
+                    state = levelOf(high ? wires.highVolts : 0.0, (state & mask) != 0) ? state | mask : state & ~mask;
+                });
+            };
+            put(wires.clockTaps, level.clock);
+            put(wires.dataTaps, level.data);
+            // Sem os descritores da primeira aquisição (ou depois de trocar os canais) não há o que gravar.
+            if (!m_descriptors.empty() && wantsResolvedSignalSample(level.timestampNs)) record(level.timestampNs);
+        }
+        publishLastLevels();
     }
 
     /** V2: legacy latest-mask + magic/version + descritores dimensionais + amostras channel-major. */
@@ -153,6 +170,25 @@ public:
 
 private:
     struct Sample { uint64_t timestampNs=0; std::vector<uint64_t> values; };
+    bool levelOf(double volts, bool held) const {
+        if (volts > m_thresholdRising) return true;
+        return volts < m_thresholdFalling ? false : held;
+    }
+    /** Grava o estado atual dos canais. Escreve no slot mais antigo do anel, que mantém a capacidade do
+     * vetor: depois da primeira volta (kHistoryCapacity amostras) nenhuma amostra aloca. */
+    void record(uint64_t timestampNs) {
+        Sample& sample = m_history[m_writeIndex];
+        sample.timestampNs = timestampNs;
+        sample.values.assign(m_channelStates.begin(), m_channelStates.end());
+        m_lastSampleNs = timestampNs;
+        m_writeIndex = (m_writeIndex + 1) % kHistoryCapacity;
+        if (m_count < kHistoryCapacity) ++m_count;
+    }
+    void publishLastLevels() {
+        m_lastLevels = 0;
+        for (size_t channel = 0; channel < std::min<size_t>(32, m_channelStates.size()); ++channel)
+            if (m_channelStates[channel] & 1u) m_lastLevels |= uint32_t{1} << channel;
+    }
     void resetLegacyChannels() {
         m_channels.clear();
         for (size_t i=0;i<kChannelCount;++i) m_channels.push_back({"D"+std::to_string(i),"@self."+m_pins[i].id,"D"+std::to_string(i),SignalValueKind::Digital});
@@ -172,7 +208,7 @@ private:
                 const std::string kind=item.value("kind",std::string{"digital"}); c.requestedKind=kind=="unsigned"?SignalValueKind::Unsigned:kind=="analog"?SignalValueKind::Analog:SignalValueKind::Digital;
                 if(c.channelId.empty()||c.source.empty()) return {false,"cada canal requer id e source"}; next.push_back(std::move(c));
             }
-            m_channels=std::move(next); m_descriptors.clear(); m_count=0; m_writeIndex=0; m_channelStates.clear(); return {true,{}};
+            m_channels=std::move(next); m_descriptors.clear(); m_count=0; m_writeIndex=0; m_channelStates.clear(); m_wired.clear(); return {true,{}};
         } catch(const std::exception& e){ return {false,std::string("signalChannels JSON inválido: ")+e.what()}; }
     }
     const Sample& sampleAt(uint32_t index) const { const size_t physical=m_count<kHistoryCapacity?index:(m_writeIndex+index)%kHistoryCapacity; return m_history[physical]; }
@@ -184,6 +220,7 @@ private:
     std::vector<SignalSubscription> m_channels;
     std::vector<SignalDescriptor> m_descriptors;
     std::vector<uint64_t> m_channelStates;
+    std::vector<uint64_t> m_wired; // por canal, os bits que vêm de onWireLevels() e não do nó
     std::array<Sample,kHistoryCapacity> m_history{};
     size_t m_writeIndex=0,m_count=0;
     uint64_t m_lastSampleNs=0,m_sampleIntervalNs=50'000;

@@ -258,6 +258,17 @@ I2cTransferResult NativeDeviceProxy::transferI2c(const I2cTransfer& transfer) {
     return result;
 }
 
+std::optional<uint8_t> NativeDeviceProxy::i2cWriteAddress() const {
+    std::lock_guard<std::recursive_mutex> lock(m_deviceMutex);
+    if (!m_module || m_module->abiMinor() < 4 || m_health == PluginHealthStatus::Faulted) return std::nullopt;
+    const LsdnDeviceVTable* vtable = m_module->deviceVTable();
+    if (!vtable->i2c_write_address) return std::nullopt;
+    uint8_t address = 0;
+    uint32_t known = 0;
+    const bool ok = CrashGuard::call(m_meta.typeId, [&] { known = vtable->i2c_write_address(m_handle, &address); });
+    return ok && known != 0 ? std::optional<uint8_t>(address) : std::nullopt;
+}
+
 std::optional<IComponentModel::SpiInputPins> NativeDeviceProxy::spiInputPins() const {
     std::lock_guard<std::recursive_mutex> lock(m_deviceMutex);
     // Os slots de SPI só existem na vtable de um plugin de minor >= 1.
@@ -310,6 +321,11 @@ std::vector<uint32_t> NativeDeviceProxy::spiOutputPins() const {
     pins.resize(count);
     for (uint32_t pin : pins) if (pin >= m_hostContext->declaredPins.size()) return {};
     return pins;
+}
+
+bool NativeDeviceProxy::spiBytesMoveOutputs() const {
+    // Antes da 4.3 o dispositivo não tinha como dizer quais saídas os bytes movem.
+    return !m_module || m_module->abiMinor() < 3 || spiOutputPin() || !spiOutputPins().empty();
 }
 
 uint8_t NativeDeviceProxy::exchangeSpiByte(uint8_t byte) {

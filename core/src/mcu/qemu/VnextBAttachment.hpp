@@ -91,6 +91,12 @@ public:
     // one to actually consume(). laneHasPending()/hasPendingLaneEvents() answer "is there
     // something to look at" without materializing the event.
     std::optional<lasec_at_event> peekLane(uint32_t lane) const;
+    /** Instante da cabeça da fila, sem copiar o evento. */
+    std::optional<uint64_t> laneHeadNs(uint32_t lane) const;
+    /** O primeiro instante em que esta fila pede o Core: o do primeiro evento que não é adiado
+     * (LASEC_AT_FLAG_DEFERRED), ou o prazo de um adiado antes dele, o que vier primeiro. Só eventos adiados
+     * sem prazo: nullopt -- vão junto com o próximo evento, ou quando já ocupam metade da fila. */
+    std::optional<uint64_t> laneBoundaryNs(uint32_t lane) const;
     bool laneHasPending(uint32_t lane) const;
     bool hasPendingLaneEvents() const;
     // Test-only synthetic producer: writes directly into a lane's ring as if QEMU had, with a
@@ -124,10 +130,15 @@ public:
     // GPIO_IN1 direto deste snapshot (vnext_b_gpio_read), sem perguntar ao Core.
     bool publishSnapshot(const uint8_t* data, size_t bytes);
     void signalArtifactResume();
+    void signalUnlessAwake();
     /** Lockstep exato (ABI 1.2, ver lasec_at_control_page): ligado antes de activate(). `realtime`:
      * o QEMU pode esticar o tempo de cada instrução para manter o ritmo real publicado pelo Core. */
     void setLockstep(bool enabled, bool realtime);
     uint64_t artifactSyncSeq() const;
+    /** Versão menor da ABI que o QEMU fala (0: anterior à 1.3). */
+    uint32_t artifactMinor() const;
+    /** O que o barramento de um controlador I2C responde, sabido de antemão (core_i2c_accept, ABI 1.3). */
+    void setI2cAcceptance(uint32_t bus, uint64_t word);
     /** Esticamento do tempo de instrução que o QEMU aplica agora (1 = um ciclo por instrução). */
     double artifactCpuDilation() const;
     /** Lockstep: até onde o Core pode avançar sem passar de nenhum evento ainda não agendado --
@@ -141,11 +152,27 @@ public:
      * tempo (a sequência já foi atendida), só se houver C2A esperando a campainha. */
     void publishCoreTime(uint64_t syncSeq, uint64_t timeNs, uint64_t horizonNs, uint64_t inputHorizonNs,
                          uint64_t scheduleNs, bool signal = true);
-    /** Lockstep: o QEMU consome o C2A ao soltar as vCPUs, depois do eco do Core. Ligado, uma
-     * publicação no C2A não toca a campainha na hora; quem publica o tempo (publishCoreTime) ou
-     * flushSignal() a toca uma vez por todas. */
+    /** Muda sempre que o QEMU publica alguma coisa: eventos, um pedido de sincronização, o instante
+     * provado, o estado. Barato: só lê atômicos do mapeamento. */
+    struct Activity {
+        uint64_t stamp = 0;      // muda com qualquer publicação
+        uint64_t syncSeq = 0;    // pedido de sincronização
+        uint64_t provenNs = 0;   // instante provado
+        uint32_t state = 0;      // estado e falha
+        bool backlog = false;    // alguma fila já passou de um quarto
+    };
+    Activity activity() const;
+    /** Enquanto `awake`, quem chama olha activity() antes de dormir e o QEMU não toca a campainha. Ao
+     * desligar, olhe mais uma vez depois desta chamada. */
+    void setCoreAwake(bool awake);
+    /** Eventos que cabem na fila de cada vCPU (potência de 2), a partir do próximo prepare().
+     * LASECSIMUL_VNEXT_B_LANE_DEPTH vale por cima. */
+    void setLaneDepth(uint32_t events) noexcept { m_laneDepth = events; }
+    /** Lockstep: o QEMU consome respostas e C2A ao soltar as vCPUs, depois do eco do Core, e só espera por
+     * espaço na fila quando ela está cheia. Ligado, nada disso toca a campainha na hora; quem publica o
+     * tempo (publishCoreTime) ou flushSignal() a toca uma vez por todas. */
     void setSignalCoalescing(bool enabled) noexcept { m_coalesceSignals.store(enabled, std::memory_order_relaxed); }
-    /** Toca a campainha se alguma publicação no C2A ficou esperando por ela. */
+    /** Toca a campainha se alguma publicação ficou esperando por ela. */
     void flushSignal();
     void signalCoreRunningForTesting();
     bool notificationPending() const noexcept { return m_notificationPending.load(std::memory_order_acquire); }
@@ -168,6 +195,7 @@ public:
     std::pair<uint64_t, uint64_t> laneRingSeqForTesting(uint32_t lane) const;
 
 private:
+    void signalOrDefer();
     /** Um evento no anel C2A (Core -> QEMU) e a campainha do QEMU; false com o anel cheio. */
     bool publishC2aEvent(uint32_t kind, const void* payload, uint32_t bytes);
 
@@ -177,7 +205,9 @@ private:
     std::string m_mappingName, m_coreEventName, m_artifactEventName;
     std::atomic<bool> m_notificationPending{false};
     std::atomic<bool> m_coalesceSignals{false};
+    uint32_t m_laneDepth = 8;
     std::atomic<bool> m_signalPending{false};
+    std::atomic<uint32_t> m_artifactRung{0}; // artifact_awake quando a campainha tocou pela última vez
     std::atomic<uint64_t> m_attachmentGeneration{0};
     VnextBLifecycleState m_state{VnextBLifecycleState::Stopped};
 };

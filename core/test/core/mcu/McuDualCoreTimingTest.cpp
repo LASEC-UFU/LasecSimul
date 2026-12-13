@@ -8,6 +8,9 @@
 // núcleo 1 mede N iterações sozinho e depois junto com o núcleo 0 (acordado por semáforo), e imprime
 // "DUAL single_us=... both_core1_us=... both_core0_us=..." pela UART0. Em seguida o núcleo 0 apaga e
 // grava a flash enquanto o núcleo 1 roda na flash ("FLASH us=..."): a operação precisa terminar.
+// Por fim "CLOCK reads=... jumps=...": o núcleo 1 lê o relógio do esp_timer enquanto o 0 rearma um alarme a
+// cada 100 us. Com o relógio de cada vCPU até um turno (10 us) à frente do outro, a leitura podia cair antes
+// da última escrita e millis() voltava com 2^64 ns a mais.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -99,6 +102,7 @@ int main() {
     std::string received;
     std::string line;
     std::string flashLine;
+    std::string clockLine;
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(30);
     while (std::chrono::steady_clock::now() < deadline && mcu && mcu->firmwareRunning()) {
         if (const auto snapshot = session.tryDrainUartRx(plot)) received += hexToText(snapshot->dataHex);
@@ -114,7 +118,11 @@ int main() {
                     const size_t flash = received.find("FLASH us=", end);
                     if (flash != std::string::npos && received.find('\n', flash) != std::string::npos) {
                         flashLine = received.substr(flash, received.find('\n', flash) - flash);
-                        break;
+                        const size_t clock = received.find("CLOCK reads=", flash);
+                        if (clock != std::string::npos && received.find('\n', clock) != std::string::npos) {
+                            clockLine = received.substr(clock, received.find('\n', clock) - clock);
+                            break;
+                        }
                     }
                 }
             }
@@ -141,7 +149,12 @@ int main() {
         std::fprintf(stderr, "FALHOU: a gravacao da flash pelo nucleo 0 (com o 1 rodando na flash) nao terminou\n");
         return 1;
     }
-    std::fprintf(stderr, "%s\n", flashLine.c_str());
+    std::fprintf(stderr, "%s\n%s\n", flashLine.c_str(), clockLine.c_str());
+    unsigned reads = 0, jumps = 0;
+    if (std::sscanf(clockLine.c_str(), "CLOCK reads=%u jumps=%u", &reads, &jumps) != 2 || reads == 0 || jumps != 0) {
+        std::fprintf(stderr, "FALHOU: o relogio do ESP32 saltou %u vez(es) em %u leituras\n", jumps, reads);
+        return 1;
+    }
     // 1% cobre a interrupção do tick e a troca de turno entre as vCPUs; o defeito antigo dava ~2x.
     const auto close = [](long long us, long long reference) {
         return us >= reference * 99 / 100 && us <= reference * 101 / 100;

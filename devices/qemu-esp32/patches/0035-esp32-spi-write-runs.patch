@@ -1,0 +1,183 @@
+diff --git a/hw/ssi/esp32_spi.c b/hw/ssi/esp32_spi.c
+index a614910..8183785 100644
+--- a/hw/ssi/esp32_spi.c
++++ b/hw/ssi/esp32_spi.c
+@@ -245,6 +245,35 @@ static int esp32_spi_next_chunk( Esp32SpiState* s, uint32_t* value )
+     return n;
+ }
+ 
++/* Gathers the pieces of the next event: as many as it carries that differ only in their bits and, with
++ * MISO, in their place among the received bytes. One event and one timer used to go to each byte: at 4 MHz
++ * full of bytes, a display took more host time than the CPU. False when the wire is over. */
++static bool esp32_spi_next_run( Esp32SpiState* s )
++{
++    const uint32_t limit = MIN( MAX( 1u, vnext_b_write_run_max() ), (uint32_t)sizeof(s->runData) );
++    s->runCount = 0;
++    if( !s->chunkReady ) s->chunkReady = esp32_spi_next_chunk( s, &s->chunkValue ) != 0;
++    s->runBase = s->chunkValue & ~0xFFu;
++    s->runStep = (s->chunkValue & 0x100u) ? 0x10000u : 0;
++    while( s->chunkReady && s->runCount < limit &&
++           (s->chunkValue & ~0xFFu) == s->runBase + s->runCount * s->runStep ) {
++        s->runData[s->runCount++] = (uint8_t)s->chunkValue;
++        s->runBits = s->wireBits;
++        s->chunkReady = esp32_spi_next_chunk( s, &s->chunkValue ) != 0;
++    }
++    return s->runCount != 0;
++}
++
++static VnextPublishResult esp32_spi_write_run( Esp32SpiState* s )
++{
++    const uint64_t address = s->iomem.addr + 0x80;
++    const VnextPublishResult result = s->runCount == 1
++        ? writeReg( address, s->runBase | s->runData[0] )
++        : vnext_b_write_run( address, s->runBase, s->runStep, s->runData, s->runCount );
++    if( result != VNEXT_WOULD_BLOCK ) s->runCount = 0;
++    return result;
++}
++
+ /* The transaction is over (CS already inactive): TRANS_DONE, the DMA descriptors and interrupts. */
+ static void esp32_spi_complete( Esp32SpiState* s )
+ {
+@@ -289,17 +318,13 @@ static void esp32_spi_finish( Esp32SpiState* s )
+ static void esp32_spi_step( Esp32SpiState* s )
+ {
+     const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+-    if( !s->chunkReady && !s->wireDone ) {
+-        s->chunkReady = esp32_spi_next_chunk( s, &s->chunkValue ) != 0;
+-        s->wireDone = !s->chunkReady;
+-    }
+-    if( s->chunkReady ) {
+-        if( writeReg( s->iomem.addr+0x80, s->chunkValue ) == VNEXT_WOULD_BLOCK ) {
++    if( !s->runCount && !s->wireDone ) s->wireDone = !esp32_spi_next_run( s );
++    if( s->runCount ) {
++        if( esp32_spi_write_run( s ) == VNEXT_WOULD_BLOCK ) {
+             timer_mod_ns( &s->event_timer, now + 1000 );
+             return;
+         }
+-        s->chunkReady = false;
+-        timer_mod_ns( &s->event_timer, MAX( now, s->wireStartNs + s->setupNs + esp32_spi_bits_ns( s, s->wireBits ) ) );
++        timer_mod_ns( &s->event_timer, MAX( now, s->wireStartNs + s->setupNs + esp32_spi_bits_ns( s, s->runBits ) ) );
+         return;
+     }
+     if( !s->holdDone ) {
+@@ -423,24 +448,26 @@ static void esp32_spi_usr_start( Esp32SpiState* s )
+     s->setupNs = FIELD_EX32(s->user_reg, SPI_USER, CS_SETUP) ? esp32_spi_bits_ns( s, (s->ctrl2_reg & 0xFu) + 1 ) : 0;
+     s->wireStartNs = getQemu_ns();
+     s->chunkReady = s->wireDone = false;
++    s->runCount = 0;
++    s->runBits = 0;
+     esp32_spi_set_phase( s, ESP32_SPI_PH_CMD );
+     /* On this vCPU's lane, in this order: the SCK period (the APB may have changed since SPI_CLOCK was
+      * written, or it never was: the reset value runs at APB), CS0 going active -- the real start of the
+      * transaction, the same automatic bracket the chip puts around any USR command (the end is in
+-     * esp32_spi_step()) -- and the first piece of the wire. The rest goes out from the timer. */
++     * esp32_spi_step()) -- and the first pieces of the wire. The rest goes out from the timer. */
+     if( s->period_ps != s->mirrored_period_ps ) {
+         writeReg( s->iomem.addr+0x18, s->period_ps );
+         s->mirrored_period_ps = s->period_ps;
+     }
+     writeReg( s->iomem.addr+A_SPI_CMD, 1 );
+     if( !s->setupNs ) {
+-        s->wireDone = esp32_spi_next_chunk( s, &s->chunkValue ) == 0;
+-        if( !s->wireDone ) writeReg( s->iomem.addr+0x80, s->chunkValue );
++        s->wireDone = !esp32_spi_next_run( s );
++        if( !s->wireDone ) esp32_spi_write_run( s );
+     }
+     s->do_command = R_SPI_CMD_USR_MASK;
+     if( s->dmaOut ) s->dma_out_link_reg &= ~BIT(29); /* each START is used by one transaction */
+     if( s->dmaIn ) s->dma_in_link_reg &= ~BIT(29);
+-    timer_mod_ns( &s->event_timer, s->wireStartNs + s->setupNs + esp32_spi_bits_ns( s, s->wireBits ) );
++    timer_mod_ns( &s->event_timer, s->wireStartNs + s->setupNs + esp32_spi_bits_ns( s, s->runBits ) );
+ }
+ 
+ static void write_clk_reg( Esp32SpiState* s, uint64_t value )
+diff --git a/include/hw/ssi/esp32_spi.h b/include/hw/ssi/esp32_spi.h
+index 74eac8f..e6d80fc 100644
+--- a/include/hw/ssi/esp32_spi.h
++++ b/include/hw/ssi/esp32_spi.h
+@@ -27,9 +27,14 @@ typedef struct Esp32SpiState {
+     uint64_t period_ps; /* um periodo de SCK, em ps (ver write_clk_reg) */
+     uint32_t clock_reg;           /* SPI_CLOCK_REG; the SCK follows the APB it divides */
+     uint64_t mirrored_period_ps;  /* the period the Core's engine has */
+-    uint32_t chunkValue;          /* the piece waiting for room in the lane (chunkReady) */
++    uint32_t chunkValue;          /* the piece the next run starts with (chunkReady) */
+     bool chunkReady;
+     bool wireDone;
++    /* Consecutive pieces that go to the Core in one event (esp32_spi_next_run): piece i is
++     * (runBase + i * runStep) | runData[i]. runCount != 0: waiting for room in the lane. */
++    uint8_t runData[48];
++    uint32_t runCount, runBase, runStep;
++    uint64_t runBits;             /* bits on the wire once the run is over */
+     int number;
+     /* USR transaction on the wire (HSPI/VSPI), put out piece by piece (esp32_spi_next_chunk): the
+      * command, address and dummy phases, then the data -- MOSI and MISO together (full duplex) or MOSI
+diff --git a/softmmu/vnext_b.c b/softmmu/vnext_b.c
+index 90ab531..4bc8650 100644
+--- a/softmmu/vnext_b.c
++++ b/softmmu/vnext_b.c
+@@ -659,7 +659,7 @@ static void vnext_notify_lane_backlog_cleared(uint32_t lane) {
+ }
+ 
+ 
+-VnextPublishResult vnext_b_gpio_write(uint64_t address, uint64_t value) {
++static VnextPublishResult vnext_publish_write(uint64_t address, uint32_t kind, const void *payload, uint32_t bytes) {
+     if (!vnext_b_active()) return VNEXT_PUBLISHED;
+     CPUState *cpu = vnext_exec_cpu();
+     /* A bottom half or a peripheral timer has current_cpu NULL. It belongs to
+@@ -717,9 +717,8 @@ VnextPublishResult vnext_b_gpio_write(uint64_t address, uint64_t value) {
+     VnextEvent *event = (VnextEvent *)(vnext_base + d->events.offset) + (write & (d->depth - 1));
+     memset(event, 0, sizeof(*event));
+     event->timestamp = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+-    event->kind = 10; event->endpoint = 0; event->bytes = sizeof(address) + sizeof(value);
+-    memcpy(event->payload, &address, sizeof(address));
+-    memcpy(event->payload + sizeof(address), &value, sizeof(value));
++    event->kind = kind; event->endpoint = 0; event->bytes = bytes;
++    memcpy(event->payload, payload, bytes);
+     event->sequence = write;
+     qatomic_store_release(&meta[0], write + 1);
+     vnext_ring_core();
+@@ -758,6 +757,28 @@ VnextPublishResult vnext_b_gpio_write(uint64_t address, uint64_t value) {
+     return VNEXT_PUBLISHED;
+ }
+ 
++VnextPublishResult vnext_b_gpio_write(uint64_t address, uint64_t value) {
++    const uint64_t payload[2] = { address, value };
++    return vnext_publish_write(address, 10, payload, sizeof(payload));
++}
++
++#define VNEXT_WRITE_RUN_HEADER 16u /* address, base, step */
++QEMU_BUILD_BUG_ON(VNEXT_EVENT_BYTES <= VNEXT_WRITE_RUN_HEADER);
++
++uint32_t vnext_b_write_run_max(void) {
++    return vnext_b_active() && vnext_control->minor >= 3 ? VNEXT_EVENT_BYTES - VNEXT_WRITE_RUN_HEADER : 0;
++}
++
++VnextPublishResult vnext_b_write_run(uint64_t address, uint32_t base, uint32_t step, const uint8_t *data, uint32_t count) {
++    uint8_t payload[VNEXT_EVENT_BYTES];
++    assert(count != 0 && count <= VNEXT_EVENT_BYTES - VNEXT_WRITE_RUN_HEADER);
++    memcpy(payload, &address, sizeof(address));
++    memcpy(payload + 8, &base, sizeof(base));
++    memcpy(payload + 12, &step, sizeof(step));
++    memcpy(payload + VNEXT_WRITE_RUN_HEADER, data, count);
++    return vnext_publish_write(address, 12, payload, VNEXT_WRITE_RUN_HEADER + count);
++}
++
+ /* Minimum virtual-time spacing between watermarks published by input reads (see below): bounds the
+  * doorbell rate of a tight polling loop to 100k/s while keeping the Core within ~10 us of the guest. */
+ #define VNEXT_INPUT_WATERMARK_MIN_NS (10LL * 1000)
+diff --git a/softmmu/vnext_b.h b/softmmu/vnext_b.h
+index eb50e36..1606a02 100644
+--- a/softmmu/vnext_b.h
++++ b/softmmu/vnext_b.h
+@@ -51,6 +51,11 @@ void vnext_b_lockstep_account_exec(int64_t host_ns);
+ /* accel/tcg/translate-all.c diagnostics: TBs generated (one_shot: from outside RAM, uncached). */
+ uint64_t lasec_tcg_tb_gen_count(bool one_shot, uint64_t *last_one_shot_pc);
+ VnextPublishResult vnext_b_gpio_write(uint64_t address, uint64_t value);
++/* `count` consecutive writes to `address` at this instant in one event: write i carries (base + i * step) |
++ * data[i] (event kind 12, LASEC_AT_KIND_WRITE_RUN in the Core's artifact_transport_abi.h). At most
++ * vnext_b_write_run_max() of them -- 0 when the Core predates it. Same contract as vnext_b_gpio_write(). */
++uint32_t vnext_b_write_run_max(void);
++VnextPublishResult vnext_b_write_run(uint64_t address, uint32_t base, uint32_t step, const uint8_t *data, uint32_t count);
+ uint64_t vnext_b_gpio_read(uint64_t address);
+ uint64_t vnext_b_register_read(uint64_t address);
+ /* MMIO read of something the Core already produced but QEMU has not received yet: sync now and replay. */

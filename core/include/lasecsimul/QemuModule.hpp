@@ -5,6 +5,7 @@
 #include <limits>
 #include <span>
 #include "Types.hpp"
+#include "mcu_abi.h"
 
 namespace lasecsimul {
 
@@ -142,6 +143,12 @@ public:
     virtual bool drainSpiByte(uint8_t& /*outByte*/, uint32_t& /*outClockPin*/, uint32_t& /*outDataPin*/) {
         return false;
     }
+
+    /** Os bytes que um SPI mestre vai transmitir sem bordas, anunciados quando o bloco começa (ver
+     * `LsdnQemuModuleVTable::drain_spi_bytes`); devolve quantos. `false` em announcesSpiBytes(): o módulo
+     * só conhece `drainSpiByte`. */
+    virtual bool announcesSpiBytes() const { return false; }
+    virtual size_t drainSpiBytes(std::span<LsdnSpiWireByte> /*out*/) { return 0; }
 
     /** Índice da USART cujo TX sai agora pela linha `bitOrLine` deste módulo (ver
      * `LsdnQemuModuleVTable::uart_tx_on_line`), ou -1. Default: nenhuma. */

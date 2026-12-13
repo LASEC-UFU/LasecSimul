@@ -57,10 +57,10 @@ void writeLibraryJson(const fs::path& libraryPath, const std::vector<std::pair<s
 int main() {
     std::fprintf(stderr, "=== PluginDuplicateDeviceIdTest ===\n");
 
-#ifndef EXAMPLE_BLINKER_MSVC_DLL_PATH
-#error "EXAMPLE_BLINKER_MSVC_DLL_PATH precisa ser definido pelo CMakeLists"
+#ifndef EXAMPLE_BLINKER_DLL_PATH
+#error "EXAMPLE_BLINKER_DLL_PATH precisa ser definido pelo CMakeLists"
 #endif
-    const fs::path dllPath = EXAMPLE_BLINKER_MSVC_DLL_PATH;
+    const fs::path dllPath = EXAMPLE_BLINKER_DLL_PATH;
     if (!fs::exists(dllPath)) {
         std::fprintf(stderr, "PULADO: %s nao existe -- rode 'npm run build:devices' antes deste teste.\n", dllPath.string().c_str());
         return 0;

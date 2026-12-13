@@ -272,14 +272,23 @@ int main() {
         if (uart0Module) uart0Module->reset();
         if (uart0Module) uart0Module->writeRegisterAt(0x3FF40000 + 0x14, 5'000u, 0);
         gpioModule->setInputLevelAt(4, true, 0);
-        gpioModule->writeRegisterAt(0x3FF44000 + 0x130 + 14u * 4u, 4u, 0);
+        gpioModule->writeRegisterAt(0x3FF44000 + 0x130 + 14u * 4u, 0x80u | 4u, 0); // SIG_IN_SEL: pela matriz
+        gpioModule->setInputLevelAt(3, true, 0);
+        gpioModule->setInputLevelAt(3, false, 50u);
+        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(50u) == lasecsimul::QemuModule::kNoWakeup,
+                    "Com SIG_IN_SEL, o pad do IO_MUX (GPIO3) nao chega ao UART0 RX");
         gpioModule->setInputLevelAt(4, false, 100u);
         TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(100u) == 2'500u,
                     "GPIO Matrix roteia GPIO4 para UART0 RX e agenda o start bit");
+        gpioModule->writeRegisterAt(0x3FF44000 + 0x130 + 14u * 4u, 4u, 0); // sem SIG_IN_SEL: so' o IO_MUX
         if (uart0Module) uart0Module->reset();
         if (uart0Module) uart0Module->writeRegisterAt(0x3FF40000 + 0x14, 5'000u, 0);
         gpioModule->setInputLevelAt(3, true, 0);
         if (ioMuxModule) ioMuxModule->writeRegisterAt(0x3FF49000 + 0x84, 0, 0);
+        gpioModule->setInputLevelAt(4, true, 0);
+        gpioModule->setInputLevelAt(4, false, 0);
+        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(0) == lasecsimul::QemuModule::kNoWakeup,
+                    "Sem SIG_IN_SEL, o pad da matriz (GPIO4) nao chega ao UART0 RX");
         gpioModule->setInputLevelAt(3, false, 0);
         TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(0) == 2'500u,
                     "UART0 RX agenda amostra no meio do start bit");
@@ -322,13 +331,41 @@ int main() {
                     "UART0 RX: depois do reset o pad ja baixo volta a chegar ao sinal");
         if (uart0Module) uart0Module->reset();
 
+        // UART0_RX e GPIO3 sao um pad so'. Com o fio no pino UART0_RX, o GPIO3 solto (0 V) nao pode derrubar a
+        // linha: a UART achava que ela ja' estava em baixo e perdia o primeiro start bit (achado 2026-12-12).
+        if (uart0Module) {
+            uart0Module->writeRegisterAt(0x3FF40000 + 0x14, 5'000u, 0);
+            gpioModule->setInputVoltageAt(3, 3.3, 300u);
+            uart0Module->setInputLevelAt(0, true, 300u);
+            gpioModule->setInputVoltageAt(3, 0.0, 310u);
+            TEST_ASSERT(uart0Module->nextWakeupDelayNs(310u) == QemuModule::kNoWakeup,
+                        "UART0_RX ligado: o GPIO3 solto em 0 V nao inicia recepcao");
+            uart0Module->setInputLevelAt(0, false, 400u);
+            TEST_ASSERT(uart0Module->nextWakeupDelayNs(400u) == 2'500u, "UART0_RX ligado: o start bit do fio inicia a recepcao");
+            gpioModule->writeRegisterAt(0x3FF44000 + 0x130 + 14u * 4u, 0x80u | 4u, 400u); // RX pela matriz, no GPIO4
+            uart0Module->reset();
+            uart0Module->writeRegisterAt(0x3FF40000 + 0x14, 5'000u, 0);
+            uart0Module->setInputLevelAt(0, true, 500u);
+            uart0Module->setInputLevelAt(0, false, 510u);
+            TEST_ASSERT(uart0Module->nextWakeupDelayNs(510u) == QemuModule::kNoWakeup,
+                        "UART0_RX segue a rota do GPIO3: com o RX em outro pad, ele nao chega a UART0");
+            gpioModule->writeRegisterAt(0x3FF44000 + 0x130 + 14u * 4u, 4u, 520u);
+            adapter->setPinTransitionsObserved(40, lasecsimul::PinObservation::None); // o circuito mudou: o fio saiu
+            uart0Module->reset();
+            uart0Module->writeRegisterAt(0x3FF40000 + 0x14, 5'000u, 0);
+            gpioModule->setInputVoltageAt(3, 3.3, 600u);
+            gpioModule->setInputVoltageAt(3, 0.0, 610u);
+            TEST_ASSERT(uart0Module->nextWakeupDelayNs(610u) == 2'500u, "sem o fio no UART0_RX, o GPIO3 volta a valer");
+            uart0Module->reset();
+        }
+
         // mcu_abi.h 3.1: frame de TX sem bordas. Com todos os pinos que carregam U0TXD sem
         // observador (UART0_TX dedicado = indice 41 do pinMap, e GPIO1 pelo IOMUX), cada byte vira
         // um unico prazo no fim do frame -- o mesmo instante do caminho bit-a-bit -- e a linha fica
         // em repouso; monitor e tap recebem os bytes nesse instante e na mesma ordem.
         if (uart0Module && ioMuxModule) {
-            adapter->setPinTransitionsObserved(1, false);
-            adapter->setPinTransitionsObserved(41, false);
+            adapter->setPinTransitionsObserved(1, lasecsimul::PinObservation::None);
+            adapter->setPinTransitionsObserved(41, lasecsimul::PinObservation::None);
             uart0Module->reset();
             uart0Module->writeRegisterAt(0x3FF40000 + 0x14, 5'000u, 0);
             uart0Module->writeRegisterAt(0x3FF40000 + 0x00, 0x55u, 0);
@@ -356,7 +393,7 @@ int main() {
                         "monitor serial recebe os mesmos bytes, na mesma ordem");
 
             // Um observador em qualquer pino que carrega o sinal devolve o caminho bit-a-bit.
-            adapter->setPinTransitionsObserved(1, true);
+            adapter->setPinTransitionsObserved(1, lasecsimul::PinObservation::Edges);
             uart0Module->reset();
             uart0Module->writeRegisterAt(0x3FF40000 + 0x14, 5'000u, 0);
             uart0Module->writeRegisterAt(0x3FF40000 + 0x00, 0x55u, 0);
@@ -365,7 +402,7 @@ int main() {
 
             // A decisao segue o roteamento atual: U0TXD tambem em GPIO4 pela GPIO matrix, e GPIO4
             // continua observado (default), entao o frame e' bit-a-bit mesmo com GPIO1/41 livres.
-            adapter->setPinTransitionsObserved(1, false);
+            adapter->setPinTransitionsObserved(1, lasecsimul::PinObservation::None);
             const uint64_t gpio4IoMux = ioMuxModule->readRegister(0x3FF49000 + 0x48);
             const uint64_t gpio4OutSel = gpioModule->readRegister(0x3FF44000 + 0x530 + 4u * 4u);
             ioMuxModule->writeRegister(0x3FF49000 + 0x48, 2u << 12);
@@ -377,8 +414,8 @@ int main() {
                         "U0TXD roteado a um GPIO observado pela matrix mantem o caminho bit-a-bit");
             ioMuxModule->writeRegister(0x3FF49000 + 0x48, gpio4IoMux);
             gpioModule->writeRegister(0x3FF44000 + 0x530 + 4u * 4u, gpio4OutSel);
-            adapter->setPinTransitionsObserved(1, true);
-            adapter->setPinTransitionsObserved(41, true);
+            adapter->setPinTransitionsObserved(1, lasecsimul::PinObservation::Edges);
+            adapter->setPinTransitionsObserved(41, lasecsimul::PinObservation::Edges);
             uart0Module->reset();
         }
 
@@ -861,23 +898,22 @@ int main() {
         const bool mosiLevel = gpioModule->outputLevel(13);
         TEST_ASSERT(gpioModule->isOutputEnabled(14) && gpioModule->isOutputEnabled(13),
                     "par SPI sem bordas: GPIO14/GPIO13 dirigidos pelo HSPI");
+        LsdnSpiWireByte announced[4]{};
+        TEST_ASSERT(spiModule->drainSpiBytes(announced) == 1 && announced[0].byte == 0xA5 && announced[0].bits == 8 &&
+                        announced[0].flags == 0 && announced[0].clock_pin == 14 && announced[0].data_pin == 13,
+                    "par SPI sem bordas: o byte e' anunciado ao comecar, com o par de pinos por onde vai");
+        TEST_ASSERT(announced[0].start_ns == startNs && announced[0].bit_period_ps == 100'000u,
+                    "par SPI sem bordas: com o inicio e o periodo do bit, de onde sai o instante de cada borda");
         int silentWakeups = 0;
         bool padsMoved = false;
-        uint8_t tapByte = 0;
-        uint32_t tapClock = 0, tapData = 0;
-        uint64_t tapAtNs = 0;
-        silentNow = pumpWakeups(spiModule, silentNow, 20, [&](uint64_t at) {
+        silentNow = pumpWakeups(spiModule, silentNow, 20, [&](uint64_t) {
             ++silentWakeups;
             if (gpioModule->outputLevel(14) != clkLevel || gpioModule->outputLevel(13) != mosiLevel) padsMoved = true;
-            if (!tapAtNs && spiModule->drainSpiByte(tapByte, tapClock, tapData)) tapAtNs = at;
         });
         TEST_ASSERT(!padsMoved, "par SPI sem bordas: nem SCLK nem MOSI mudam durante o byte");
-        TEST_ASSERT(silentWakeups == 2, "par SPI sem bordas: dois despertares por byte (8a subida e fim), nao 16");
-        TEST_ASSERT(tapByte == 0xA5 && tapClock == 14 && tapData == 13,
-                    "par SPI sem bordas: o byte sai da fila com o par de pinos por onde foi transmitido");
-        TEST_ASSERT(tapAtNs == startNs + 750 && silentNow == startNs + 800,
-                    "par SPI sem bordas: entregue no instante da 8a borda de subida (7,5 bits) e termina em 8 bits");
-        TEST_ASSERT(!spiModule->drainSpiByte(tapByte, tapClock, tapData), "par SPI sem bordas: um byte, uma entrega");
+        TEST_ASSERT(silentWakeups == 1 && silentNow == startNs + 800,
+                    "par SPI sem bordas: um despertar so', no fim dos 8 bits (nao 16)");
+        TEST_ASSERT(spiModule->drainSpiBytes(announced) == 0, "par SPI sem bordas: um byte, um anuncio");
 
         // Sem o par declarado, o mesmo roteamento volta ao caminho bit a bit.
         adapter->setSpiBytePairs({}, {});
@@ -889,10 +925,8 @@ int main() {
             if (!wasHigh && high) ++padRises;
             wasHigh = high;
         });
-        TEST_ASSERT(padRises == 8 && !spiModule->drainSpiByte(tapByte, tapClock, tapData),
-                    "sem par declarado: 8 pulsos de SCLK no pad e nada na fila de bytes");
-        gpioModule->writeRegister(0x3FF44000 + 0x530 + 14u * 4u, 0x100u);
-        gpioModule->writeRegister(0x3FF44000 + 0x530 + 13u * 4u, 0x100u);
+        TEST_ASSERT(padRises == 8 && spiModule->drainSpiBytes(announced) == 0,
+                    "sem par declarado: 8 pulsos de SCLK no pad e nenhum byte anunciado");
 
         // ---- 80 MHz (SPI_CLK_EQU_SYSCLK): 12,5 ns por bit, que nao e' um numero inteiro de ns. Cada
         // borda sai arredondada uma vez a partir do inicio do byte e o byte dura exatos 100 ns (antes o
@@ -912,6 +946,15 @@ int main() {
         spiModule->writeRegisterAt(kSpiBase + 0x80, 0xA5u, fastEndNs);
         TEST_ASSERT(pumpWakeups(spiModule, fastEndNs, 20, [](uint64_t) {}) == fastEndNs + 300,
                     "SPI 26,67 MHz (APB/3): um byte dura 8 x 37,5 ns = 300 ns (antes 288 ns)");
+
+        // Nenhum pad com SCLK nem MOSI: ninguem no circuito ve as bordas, so' o tempo do byte conta.
+        gpioModule->writeRegister(0x3FF44000 + 0x530 + 14u * 4u, 0x100u);
+        gpioModule->writeRegister(0x3FF44000 + 0x530 + 13u * 4u, 0x100u);
+        int hiddenWakeups = 0;
+        spiModule->writeRegisterAt(kSpiBase + 0x80, 0xA5u, fastEndNs + 300);
+        TEST_ASSERT(pumpWakeups(spiModule, fastEndNs + 300, 20, [&](uint64_t) { ++hiddenWakeups; }) == fastEndNs + 600 &&
+                        hiddenWakeups == 1 && spiModule->drainSpiBytes(announced) == 0,
+                    "SPI sem pads: um despertar por byte, na mesma duracao, sem anuncio");
     }
 
     // Transacao I2C comandada pelo Core (VNEXT_B, BATCH que o fast path nao atende): operacoes nos

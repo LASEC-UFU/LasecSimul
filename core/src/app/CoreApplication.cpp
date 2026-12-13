@@ -2692,8 +2692,7 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
         try {
             const nlohmann::json payload = nlohmann::json::parse(msg.payloadJson);
             const uint32_t instanceId = static_cast<uint32_t>(std::stoul(payload.at("instanceId").get<std::string>()));
-            session.scheduler().markDirty(instanceId);
-            session.scheduler().step(0);
+            session.settleMcuDebug(instanceId);
             resp.ok = true;
         } catch (const std::exception& e) {
             resp.ok = false;
@@ -2841,7 +2840,6 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
                 : std::to_string(coreProcessId);
             const std::string arenaName = "lasecsimul-mcu-" + hostInstanceId + "-" +
                                           std::to_string(instanceId);
-            if (debug.enabled() && debug.startPaused) session.scheduler().pause();
             const auto identity = session.loadMcuFirmware(instanceId, firmwarePath, arenaName, qemuBinaryOverride, debug);
             resp.ok = true;
             resp.payloadJson = nlohmann::json{

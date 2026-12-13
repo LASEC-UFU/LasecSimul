@@ -1,0 +1,147 @@
+diff --git a/softmmu/vnext_b.c b/softmmu/vnext_b.c
+index 7fdd64a..268cf39 100644
+--- a/softmmu/vnext_b.c
++++ b/softmmu/vnext_b.c
+@@ -369,7 +369,9 @@ static uint64_t vnext_i2c_cmd[2];
+  * consumed before the vCPUs run again, so edge interrupts and reads land at the right instant. */
+ static bool vnext_lockstep;
+ static bool vnext_lockstep_holding;
+-static bool vnext_lockstep_dirty;      /* lane publish since the last release */
++static bool vnext_lockstep_dirty;      /* lane publishes the Core may not have worked on yet */
++static uint64_t vnext_dirty_first_ns;  /* the oldest and the newest of them */
++static uint64_t vnext_dirty_last_ns;
+ static uint64_t vnext_lockstep_target_ns;
+ static uint64_t vnext_lockstep_horizon_ns;       /* never run past it without syncing */
+ static uint64_t vnext_lockstep_input_horizon_ns; /* a GPIO_IN read from here on syncs first */
+@@ -381,6 +383,9 @@ static bool vnext_lockstep_at_horizon;           /* held only for a later horizo
+ /* This long before the horizon the Core hears that the time went by: it works on its side meanwhile and, when
+  * the guest gets there, the horizon already moved on. */
+ #define VNEXT_REPORT_NS (500 * 1000)
++/* A busy vCPU runs no longer than this in one go, even with nothing to wait for: the search for idle loops
++ * (accel/tcg/loop-trace.c) begins anew with each slice. */
++#define VNEXT_SLICE_NS (500 * 1000)
+ 
+ /* Peripherals whose register writes only move pads (GPIO, IO_MUX) or start Core-side output-only
+  * engines (UART TX, SPI master, LEDC). Without an armed GPIO interrupt the guest can only see their
+@@ -451,6 +456,9 @@ static void vnext_lockstep_arm_timer(void);
+ /* An event went to the Core at `now`: the GPIO_IN snapshot is no longer exact, and the guest goes no further than
+  * VNEXT_REACTION_NS without looking at what the Core made of it. */
+ static void vnext_lockstep_wrote(uint64_t now) {
++    const bool dirty = qatomic_read(&vnext_lockstep_dirty);
++    vnext_dirty_first_ns = dirty ? MIN(vnext_dirty_first_ns, now) : now;
++    vnext_dirty_last_ns = dirty ? MAX(vnext_dirty_last_ns, now) : now;
+     qatomic_set(&vnext_lockstep_dirty, true);
+     if (vnext_lockstep_horizon_ns <= now + VNEXT_REACTION_NS) return;
+     vnext_lockstep_horizon_ns = now + VNEXT_REACTION_NS;
+@@ -1410,20 +1418,41 @@ static bool vnext_core_caught_up(void) {
+ 
+ /* A horizon the Core published while the guest ran is as good as one from a sync: every write that may call for
+  * the guest at once had its own hold, and the others may take up to VNEXT_REACTION_NS to answer. So a guest at its
+- * horizon does not need the Core at that very instant, only a later horizon. */
++ * horizon does not need the Core at that very instant, only a later horizon. But one published before the Core
++ * worked on the last writes knows nothing of them: it holds no further than that long after the oldest one left.
++ * (A Core short of host time used to fall milliseconds behind, and the bytes of three frames came in at once.)
++ * `*worked`: the Core worked on every write. It stores the horizon before the time: they are read the other way. */
++static uint64_t vnext_core_horizon(bool *worked) {
++    uint64_t limit = INT64_MAX;
++    *worked = true;
++    if (vnext_control->minor < 3) return 0;
++    if (qatomic_read(&vnext_lockstep_dirty)) {
++        const uint64_t time = qatomic_load_acquire(&vnext_control->coreTimeNs);
++        *worked = time >= vnext_dirty_last_ns;
++        if (!*worked) limit = MAX(time, vnext_dirty_first_ns) + VNEXT_REACTION_NS;
++    }
++    return MIN(qatomic_load_acquire(&vnext_control->coreHorizonNs), limit);
++}
++
+ static bool vnext_core_horizon_moved(uint64_t now) {
+-    return vnext_control->minor >= 3 && qatomic_load_acquire(&vnext_control->coreHorizonNs) > now;
++    bool worked;
++    return vnext_core_horizon(&worked) > now;
++}
++
++static bool vnext_vcpus_busy(void) {
++    for (unsigned i = 0; i < VNEXT_LANES; i++)
++        if (vnext_cpus[i] && !vnext_cpus[i]->halted) return true;
++    return false;
+ }
+ 
+ static void vnext_lockstep_adopt(uint64_t now, uint64_t horizon, uint64_t input_horizon) {
+     if (horizon > (uint64_t)INT64_MAX) horizon = INT64_MAX;
+-    if (qatomic_read(&vnext_lockstep_dirty)) horizon = MIN(horizon, now + VNEXT_REACTION_NS);
++    /* Also a write made while the Core's news were delivered. */
++    if (qatomic_read(&vnext_lockstep_dirty)) horizon = MIN(horizon, vnext_dirty_last_ns + VNEXT_REACTION_NS);
+     vnext_lockstep_horizon_ns = MAX(horizon, now + 1);
+     vnext_lockstep_input_horizon_ns = MIN(input_horizon, vnext_lockstep_horizon_ns);
+     /* Idle vCPUs jump to the next deadline: no time for the Core to work meanwhile. */
+-    bool busy = false;
+-    for (unsigned i = 0; i < VNEXT_LANES; i++) busy = busy || (vnext_cpus[i] && !vnext_cpus[i]->halted);
+-    vnext_lockstep_report_ns = busy && vnext_control->minor >= 3 && vnext_lockstep_horizon_ns > now + VNEXT_REPORT_NS
++    vnext_lockstep_report_ns = vnext_vcpus_busy() && vnext_control->minor >= 3 && vnext_lockstep_horizon_ns > now + VNEXT_REPORT_NS
+                                    ? vnext_lockstep_horizon_ns - VNEXT_REPORT_NS : 0;
+ }
+ 
+@@ -1431,15 +1460,24 @@ static void vnext_lockstep_adopt(uint64_t now, uint64_t horizon, uint64_t input_
+  * produced comes in first, with the clock at this instant. */
+ static bool vnext_lockstep_extend(uint64_t now) {
+     VnextControl *c = vnext_control;
+-    if (!vnext_core_horizon_moved(now)) return false;
+-    const uint64_t horizon = qatomic_load_acquire(&c->coreHorizonNs);
++    bool worked;
++    const uint64_t horizon = vnext_core_horizon(&worked);
++    if (horizon <= now) return false;
+     const uint64_t input_horizon = qatomic_read(&c->coreInputHorizonNs);
++    if (worked) qatomic_set(&vnext_lockstep_dirty, false);
+     /* As at a release: no instruction budget is in flight here. */
+     if (qemu_in_vcpu_thread()) vnext_rt_step(get_clock(), qatomic_read(&c->coreRealtimeScheduleNs), qatomic_read(&c->coreTimeNs));
+     vnext_check_responses();
+     vnext_check_i2c_responses();
+     vnext_consume_c2a();
+-    if (!qatomic_read(&vnext_lockstep_holding)) vnext_lockstep_adopt(now, horizon, input_horizon);
++    if (!qatomic_read(&vnext_lockstep_holding)) {
++        vnext_lockstep_adopt(now, horizon, input_horizon);
++        if (!worked && !vnext_lockstep_report_ns) {
++            /* Behind on the last writes, and the next horizon is close: it hears of the time gone by now. */
++            vnext_prove(vnext_proven_ns(now));
++            vnext_ring_core();
++        }
++    }
+     return true;
+ }
+ 
+@@ -1447,14 +1485,16 @@ static void vnext_lockstep_try_release(void) {
+     VnextControl *c = vnext_control;
+     if (!vnext_lockstep || !qatomic_read(&vnext_lockstep_holding)) return;
+     const bool caught_up = vnext_core_caught_up();
+-    if (!caught_up && !(vnext_lockstep_at_horizon && vnext_core_horizon_moved(vnext_lockstep_target_ns))) return;
+-    const uint64_t horizon = qatomic_load_acquire(&c->coreHorizonNs);
++    bool worked;
++    uint64_t horizon = vnext_core_horizon(&worked);
++    if (caught_up) horizon = qatomic_load_acquire(&c->coreHorizonNs);
++    else if (!vnext_lockstep_at_horizon || horizon <= vnext_lockstep_target_ns) return;
+     const uint64_t input_horizon = qatomic_read(&c->coreInputHorizonNs);
+     vnext_rt_step(get_clock(), qatomic_read(&c->coreRealtimeScheduleNs), qatomic_read(&c->coreTimeNs));
+     /* Everything the Core produced up to the instant was published before core_sync_seq: deliver
+      * it now, with the clock still frozen at the instant. It saw every publish until here; one made while
+      * delivering is new. */
+-    if (caught_up) qatomic_set(&vnext_lockstep_dirty, false);
++    if (caught_up || worked) qatomic_set(&vnext_lockstep_dirty, false);
+     vnext_check_responses();
+     vnext_check_i2c_responses();
+     vnext_consume_c2a();
+@@ -1528,12 +1568,14 @@ static bool vnext_spin_until(VnextSpin *spin, bool (*ready)(void)) {
+     return found;
+ }
+ 
+-/* The next instant that needs the Core: its horizon, or the end of an I2C transfer without its reply. */
++/* The next instant that needs the Core: its horizon, or the end of an I2C transfer without its reply; or the
++ * end of a slice. */
+ static void vnext_lockstep_arm_timer(void) {
+     uint64_t at = vnext_lockstep_report_ns ? MIN(vnext_lockstep_report_ns, vnext_lockstep_horizon_ns)
+                                            : vnext_lockstep_horizon_ns;
+     for (unsigned i = 0; i < VNEXT_LANES; i++)
+         if (vnext_i2c_due_ns[i] && vnext_i2c_due_ns[i] < at) at = vnext_i2c_due_ns[i];
++    if (vnext_vcpus_busy()) at = MIN(at, (uint64_t)qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + VNEXT_SLICE_NS);
+     timer_mod(vnext_lockstep_timer, (int64_t)at);
+ }
+ 

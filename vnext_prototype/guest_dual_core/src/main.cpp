@@ -7,6 +7,8 @@
 // levam o mesmo tempo com o outro núcleo parado ou ocupado. Imprime as três medidas.
 // Depois, o núcleo 0 apaga e grava a flash (o ESP-IDF tira o núcleo 1 do cache durante a operação)
 // enquanto o núcleo 1 roda um laço na flash: imprime quanto a operação levou.
+// Por fim, o relógio (esp_timer, que é o de millis()): um alarme a cada 100 us mexe no temporizador pelo
+// núcleo 0 enquanto o núcleo 1 lê sem parar e conta os saltos.
 static const uint32_t kIterations = 2000000;
 static SemaphoreHandle_t g_start;
 static SemaphoreHandle_t g_flashStart;
@@ -43,6 +45,32 @@ static void flashTask(void*) {
     }
 }
 
+static void onAlarm(void*) {}
+
+static void clockPhase() {
+    esp_timer_create_args_t args = {};
+    args.callback = onAlarm;
+    args.name = "alarme";
+    esp_timer_handle_t timer;
+    esp_timer_create(&args, &timer);
+    esp_timer_start_periodic(timer, 100);
+    uint32_t reads = 0, jumps = 0;
+    int64_t last = esp_timer_get_time(), worst = 0;
+    // A duração vem do CCOUNT: o esp_timer é o relógio em teste.
+    for (const uint32_t start = ESP.getCycleCount(); ESP.getCycleCount() - start < 240000000u / 2; ++reads) {
+        const int64_t now = esp_timer_get_time(), step = now - last;
+        if (step < 0 || step > 100000) {
+            ++jumps;
+            worst = step;
+        }
+        last = now;
+    }
+    esp_timer_stop(timer);
+    esp_timer_delete(timer);
+    Serial.printf("CLOCK reads=%u jumps=%u last_jump_us=%lld\n", static_cast<unsigned>(reads),
+                  static_cast<unsigned>(jumps), static_cast<long long>(worst));
+}
+
 void setup() {
     Serial.begin(115200);
     g_start = xSemaphoreCreateBinary();
@@ -71,5 +99,6 @@ void loop() {
     volatile uint32_t flashLoops = 0;
     while (g_flashUs < 0) flashLoops = flashLoops + 1;
     Serial.printf("FLASH us=%lld core1_loops=%u\n", static_cast<long long>(g_flashUs), static_cast<unsigned>(flashLoops));
+    clockPhase();
     delay(50);
 }

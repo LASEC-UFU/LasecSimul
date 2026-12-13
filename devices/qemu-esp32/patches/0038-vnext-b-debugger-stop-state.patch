@@ -1,0 +1,30 @@
+diff --git a/softmmu/vnext_b.c b/softmmu/vnext_b.c
+index c07673d..7fdd64a 100644
+--- a/softmmu/vnext_b.c
++++ b/softmmu/vnext_b.c
+@@ -1684,6 +1684,17 @@ bool vnext_b_lockstep_sleep(void) {
+     return !qatomic_read(&vnext_lockstep_holding);
+ }
+ 
++/* The debugger stopped the chip. What it did up to here goes to the Core now: whoever steps over a
++ * digitalWrite() sees the pin change before going on. */
++static void vnext_vm_state(void *opaque, bool running, RunState state) {
++    (void)opaque;
++    (void)state;
++    if (running || !vnext_lockstep || !vnext_b_active()) return;
++    vnext_prove(vnext_proven_ns(qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL)));
++    qatomic_store_release(&vnext_control->artifactSyncSeq, qatomic_read(&vnext_control->artifactSyncSeq) + 1);
++    vnext_ring_core();
++}
++
+ static void vnext_resume(void *opaque) {
+     (void)opaque;
+     if (vnext_provenance_enabled()) {
+@@ -1962,6 +1973,7 @@ int vnext_b_main(int argc, char **argv) {
+     vnext_self_test_gpio = getenv("LASECSIMUL_VNEXT_B_SELF_TEST_GPIO") != NULL;
+     vnext_self_test_requests = getenv("LASECSIMUL_VNEXT_B_SELF_TEST_REQUESTS") != NULL;
+     if (!vnext_host_watch_doorbell(vnext_resume)) return 1;
++    qemu_add_vm_change_state_handler(vnext_vm_state, NULL);
+     vnext_transport_ready = true;
+     if (vnext_control->minor >= 3) qatomic_set(&vnext_control->artifactMinor, 3);
+     qatomic_store_release(&vnext_control->artifactState, 2);
