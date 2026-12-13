@@ -49,7 +49,8 @@ for (const chip of boards) {
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const pipe = process.platform === "win32" ? `lasecsimul-board-${process.pid}` : `/tmp/lasecsimul-board-${process.pid}.sock`;
+// So' o nome: o Core e o CoreClient fazem dele o pipe do Windows ou o socket do Linux (/tmp/<nome>.sock).
+const pipe = `lasecsimul-board-${process.pid}`;
 const core = spawn(coreExe, ["--pipe", pipe], {
   cwd: root, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
   env: { LASECSIMUL_MCU_TRANSPORT: "VNEXT_B", LASECSIMUL_NETWORK_MODE: "disabled", ...process.env },
