@@ -142,7 +142,7 @@ void writeCachedShift(const std::string& dataDir, const BinaryFingerprint& finge
 }
 
 /** Troca o VALOR do argumento `-icount` (o elemento logo depois) por `newValue` -- espelha o layout
- * exato que `Esp32Adapter.cpp::buildLaunchArgs` produz (`{"-icount", "shift=N,align=off,sleep=off"}`
+ * exato que `EspAdapter.cpp::buildLaunchArgs` produz (`{"-icount", "shift=N,align=off,sleep=off"}`
  * como dois elementos consecutivos). Não encontrar o flag é um erro de programação (o adapter não
  * devolveu o que esperávamos) -- lança em vez de silenciosamente medir o shift errado. */
 void replaceIcountValue(std::vector<std::string>& args, const std::string& newValue) {

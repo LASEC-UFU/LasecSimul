@@ -1,0 +1,392 @@
+{
+  "schema": 1,
+  "about": "A base do QEMU do LasecSimul, em um lugar só. Quem lê: scripts/qemu.py (e, por ele, os scripts de compilação do Windows e do Linux). Como usar: docs/73-qemu-atualizacao.md.",
+  "source": {
+    "repository": "https://github.com/espressif/qemu.git",
+    "tag": "esp-develop-9.2.2-20261109",
+    "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
+    "tree": "132f1b0de94e195270d93b595039fcba515b9b17"
+  },
+  "patchDirectory": "patches/9.2.2",
+  "patches": [
+    {
+      "file": "01-vnext-b-transport.patch",
+      "title": "vNext-B: o ESP32 anda em passo com o Core",
+      "problem": "O QEMU de fábrica não conversa com o circuito: pinos, seriais e barramentos não saem dele, e o tempo do programa não acompanha o do circuito.",
+      "why": "Memória compartilhada com filas por CPU, barreira de tempo exata (lockstep), contrapressão sem perder escrita, pausa, depurador e fim do processo junto com o Core.",
+      "depends": [],
+      "protects": [
+        "vnext_b_attachment",
+        "mcu_controller_real_qemu",
+        "mcu_restart_stress",
+        "mcu_debugger",
+        "tests/unit/test-vnext-b-*"
+      ],
+      "upstream": "Só do LasecSimul.",
+      "retire": "Nunca, enquanto o Core for um processo separado.",
+      "paths": [
+        "include/lasecsimul/*",
+        "system/vnext_b.c",
+        "system/simuliface.c",
+        "system/main.c",
+        "system/runstate.c",
+        "util/main-loop.c",
+        "util/qemu-timer*.c",
+        "include/qemu/main-loop.h",
+        "include/qemu/timer.h",
+        "include/sysemu/sysemu.h",
+        "tests/unit/test-vnext-b-*"
+      ],
+      "sha256": "fb48b7d932c29696152ca801e65fe36da27539c5e4e999667c230037a05d0941"
+    },
+    {
+      "file": "02-guest-time.patch",
+      "title": "O tempo do programa: um relógio por CPU, preso ao do circuito",
+      "problem": "Com -icount o QEMU tem um relógio só para as duas CPUs: com as duas ocupadas, cada uma andava à metade da velocidade, e uma CPU parada segurava a outra.",
+      "why": "Cada vCPU tem o seu relógio; o global é o da mais atrasada. Esperas e sincronizações caem no instante certo.",
+      "depends": [
+        "01"
+      ],
+      "protects": [
+        "mcu_dual_core_timing",
+        "mcu_cpu_freq",
+        "test-esp-board: clock, dois_nucleos, acorda_nucleo, troca_de_clock"
+      ],
+      "upstream": "O 9.2 trouxe CCOUNT pelo clock do QEMU; o resto é nosso.",
+      "retire": "Se o QEMU ganhar icount por vCPU.",
+      "paths": [
+        "accel/tcg/icount-common.c",
+        "accel/tcg/tcg-accel-ops*",
+        "system/cpus.c",
+        "include/sysemu/cpu-timers.h",
+        "cpu-common.c",
+        "include/exec/cpu-defs.h"
+      ],
+      "sha256": "761a8e6d491c3f51f717b4c8b2cfb5f260d37fe0ac663da9cda06a17be406683"
+    },
+    {
+      "file": "03-emulation-speed.patch",
+      "title": "Velocidade do emulador",
+      "problem": "Laços de espera, acessos a registradores e a troca de blocos gastavam quase todo o tempo do computador.",
+      "why": "Laço que não faz nada é saltado até o próximo acontecimento, sem mudar o que o programa vê; acesso de 32 bits a periférico sem passos genéricos; janela de registradores do Xtensa sem cópias.",
+      "depends": [
+        "01",
+        "02"
+      ],
+      "protects": [
+        "scripts/qemu.py compare",
+        "test-esp-board: pwm_1kHz_25 (pulseIn)",
+        "scripts/test-loop-skip.mjs: com LASECSIMUL_LOOP_SKIP=0 o programa faz o mesmo"
+      ],
+      "upstream": "memory_region_enable_lockless_io é um backport; o resto é nosso.",
+      "retire": "lockless_io: ao passar para uma base que já o tenha.",
+      "paths": [
+        "accel/tcg/*",
+        "include/exec/*",
+        "include/hw/core/cpu.h",
+        "include/qom/object.h",
+        "include/tcg/*",
+        "qom/object.c",
+        "system/memory.c",
+        "system/physmem.c",
+        "system/watchpoint.c",
+        "tcg/*"
+      ],
+      "sha256": "6f1906bf4461b49c38b13eb8e5454ff29cb96e0eefdcf6b3d13e531177ae619a"
+    },
+    {
+      "file": "04-xtensa.patch",
+      "title": "CPU Xtensa",
+      "problem": "Interrupções, RUNSTALL e o depurador do Xtensa não combinavam com o lockstep, e a troca de janela era lenta.",
+      "why": "CCOUNT e CCOMPARE param no sono leve, o GDB usa breakpoints sem parar o tempo, a janela de registradores fica em registradores do TCG.",
+      "depends": [
+        "02",
+        "03"
+      ],
+      "protects": [
+        "mcu_debugger",
+        "mcu_light_sleep",
+        "run-gdb-debug-e2e.cjs"
+      ],
+      "upstream": "Parte do RUNSTALL e do CCOUNT entrou no 9.2 e saiu daqui.",
+      "retire": "Trecho a trecho, conforme o upstream cobrir.",
+      "paths": [
+        "target/xtensa/*",
+        "hw/xtensa/pic_cpu.c",
+        "hw/xtensa/sim.c"
+      ],
+      "sha256": "9835809c8f5cce1d7850cd5830ad947fa8f5c9d12ac5e50a6e93a9993a89b5e5"
+    },
+    {
+      "file": "05-esp32-soc.patch",
+      "title": "ESP32: clocks, resets, watchdogs, sono, cache e flash",
+      "problem": "A máquina da Espressif cobre o bastante para o ESP-IDF iniciar; faltavam sono, divisores de clock, resets por periférico, eFuse de fábrica e a disputa do cache entre as duas CPUs.",
+      "why": "A máquina esp32-simul, com cada reset e clock do jeito do chip.",
+      "depends": [
+        "01",
+        "02",
+        "04"
+      ],
+      "protects": [
+        "mcu_soc_reset",
+        "mcu_deep_sleep",
+        "mcu_light_sleep",
+        "mcu_light_sleep_periph",
+        "mcu_cpu_freq",
+        "tests/unit/test-esp32-*"
+      ],
+      "upstream": "Comportamentos equivalentes do 9.2 foram adotados (comando da flash SPI, PSRAM das duas CPUs).",
+      "retire": "Por periférico, quando o modelo do upstream passar nos mesmos testes.",
+      "paths": [
+        "hw/xtensa/esp32.c",
+        "include/hw/xtensa/esp32.h",
+        "hw/misc/esp32_dport.c",
+        "include/hw/misc/esp32_dport.h",
+        "hw/misc/esp32_rtc_cntl.c",
+        "include/hw/misc/esp32_rtc_cntl.h",
+        "hw/misc/esp32_apbctrl.c",
+        "include/hw/misc/esp32_apbctrl.h",
+        "hw/misc/esp32_ana.c",
+        "include/hw/misc/esp32_ana.h",
+        "hw/misc/esp32_phya.c",
+        "include/hw/misc/esp32_phya.h",
+        "hw/misc/esp32_fe.c",
+        "include/hw/misc/esp32_fe.h",
+        "hw/misc/esp32_unimp.c",
+        "include/hw/misc/esp32_unimp.h",
+        "hw/misc/unimp.c",
+        "include/hw/misc/unimp.h",
+        "hw/nvram/esp32_efuse.c",
+        "include/hw/nvram/esp32_efuse*",
+        "hw/timer/esp32_timg.c",
+        "include/hw/timer/esp32_*",
+        "hw/timer/esp32_frc_timer.c",
+        "include/hw/misc/esp32_cache_race_stall.h",
+        "include/hw/misc/esp32_reg.h",
+        "include/hw/misc/esp32_flash_enc.h",
+        "hw/block/m25p80.c",
+        "include/hw/block/flash.h",
+        "tests/unit/test-esp32-dport*",
+        "tests/unit/test-esp32-efuse*",
+        "tests/unit/test-esp32-timg*"
+      ],
+      "sha256": "e3462add06212e653ae23d7a7511a255036b9d714c808a2d3044b3d6a173838c"
+    },
+    {
+      "file": "06-esp-peripherals.patch",
+      "title": "Periféricos que chegam aos pinos, comuns à família ESP",
+      "problem": "Os modelos da Espressif respondem ao driver, mas o sinal não sai no pino: sem eles não há circuito.",
+      "why": "Cada periférico espelha no Core o que muda nos pinos e recebe dele o que entra. O motor é um só; o que muda de chip para chip fica em tabelas e tradutores de registradores (patch 08).",
+      "depends": [
+        "01",
+        "05"
+      ],
+      "protects": [
+        "scripts/test-esp32-firmware.mjs",
+        "scripts/test-esp-board.mjs"
+      ],
+      "upstream": "GPIO, UART, I2C, SPI, LEDC, RMT e TWAI do upstream ficam intactos e servem às máquinas de fábrica.",
+      "retire": "Não se aplica: a ligação com o circuito é do LasecSimul.",
+      "paths": [
+        "hw/gpio/esp32_gpio_matrix.c",
+        "include/hw/gpio/esp32_gpio_matrix.h",
+        "hw/char/esp32_uart.c",
+        "include/hw/char/esp32_uart.h",
+        "hw/i2c/esp32_i2c.c",
+        "include/hw/i2c/esp32_i2c.h",
+        "hw/ssi/esp32_spi.c",
+        "include/hw/ssi/esp32_spi.h",
+        "hw/ssi/esp32_rmt.c",
+        "include/hw/ssi/esp32_rmt.h",
+        "hw/misc/esp32_ledc.c",
+        "include/hw/misc/esp32_ledc.h",
+        "hw/misc/esp32_iomux.c",
+        "include/hw/misc/esp32_iomux.h",
+        "hw/misc/esp32_pcnt.c",
+        "include/hw/misc/esp32_pcnt.h",
+        "hw/misc/esp32_mcpwm.c",
+        "include/hw/misc/esp32_mcpwm.h",
+        "hw/misc/esp32_twai_core.c",
+        "include/hw/misc/esp32_twai_core.h",
+        "hw/misc/esp32_i2s.c",
+        "include/hw/misc/esp32_i2s.h",
+        "hw/misc/esp32_sens.c",
+        "include/hw/misc/esp32_sens.h",
+        "hw/misc/esp32_rtcio.c",
+        "include/hw/misc/esp32_rtcio.h",
+        "hw/misc/esp_vnext.c",
+        "include/hw/misc/esp_vnext.h",
+        "include/hw/misc/esp_soc_clocks.h"
+      ],
+      "sha256": "0446823cbfb6d4c431348ca95c50ef9b19e357f70c2591b0d52517259abf7010"
+    },
+    {
+      "file": "07-esp32-wifi.patch",
+      "title": "ESP32: Wi-Fi ligado à rede do computador",
+      "problem": "O upstream não tem o rádio: WiFi.begin() parava o programa.",
+      "why": "Modelo do rádio do ESP32 com um ponto de acesso interno, rede de usuário, rede do laboratório e mDNS.",
+      "depends": [
+        "05"
+      ],
+      "protects": [
+        "mcu_firmware_openeth_network",
+        "scripts/test-mdns-linux.js",
+        "tests/unit/test-esp32-wifi-link"
+      ],
+      "upstream": "Só do LasecSimul.",
+      "retire": "Se a Espressif publicar um modelo do rádio.",
+      "paths": [
+        "hw/misc/esp32_wifi*",
+        "include/hw/misc/esp32_wifi*",
+        "hw/misc/esp32_wlan*",
+        "include/hw/misc/esp32_wlan*",
+        "tests/unit/test-esp32-wifi-link.c",
+        "tests/qtest/esp32-network-test.c"
+      ],
+      "sha256": "1823f9c095f13f14c5cd02c699cccf4304914091f12adb214014457599d673f2"
+    },
+    {
+      "file": "08-esp-family-esp32s3.patch",
+      "title": "Camada comum da família ESP e o ESP32-S3",
+      "problem": "A máquina esp32s3 da Espressif não liga os pinos ao circuito, e cada chip novo exigiria outro conjunto de modelos.",
+      "why": "Tradutores de registradores dos chips posteriores ao ESP32 sobre os mesmos motores, criados por uma tabela por chip; a máquina esp32s3-simul, com clocks, resets, sono, ADC calibrado e eFuse de fábrica.",
+      "depends": [
+        "01",
+        "04",
+        "06"
+      ],
+      "protects": [
+        "scripts/test-esp-board.mjs --boards esp32s3",
+        "esp_family_adapter"
+      ],
+      "upstream": "CPU, cache, GDMA, criptografia e flash do S3 são do upstream. O SYSTIMER dele perde tempo a cada leitura: correção candidata ao upstream.",
+      "retire": "Por periférico, quando o upstream ligar os pinos a um barramento externo.",
+      "paths": [
+        "hw/misc/esp_pads.c",
+        "include/hw/misc/esp_pads.h",
+        "hw/misc/esp_adc.c",
+        "include/hw/misc/esp_adc.h",
+        "hw/misc/esp_rtc_sleep.c",
+        "include/hw/misc/esp_rtc_sleep.h",
+        "hw/misc/esp_ledc_v2.c",
+        "include/hw/misc/esp_ledc_v2.h",
+        "hw/i2c/esp_i2c_v2.c",
+        "include/hw/i2c/esp_i2c_v2.h",
+        "hw/ssi/esp_gpspi.c",
+        "include/hw/ssi/esp_gpspi.h",
+        "hw/ssi/esp_rmt_v2.c",
+        "include/hw/ssi/esp_rmt_v2.h",
+        "hw/timer/esp_systimer.c",
+        "include/hw/timer/esp_systimer.h",
+        "hw/timer/esp_timg.c",
+        "include/hw/timer/esp_timg.h",
+        "hw/nvram/esp_efuse.c",
+        "include/hw/nvram/esp_efuse.h",
+        "hw/xtensa/esp32s3*",
+        "include/hw/xtensa/esp32s3*",
+        "hw/misc/esp32s3*",
+        "include/hw/misc/esp32s3*",
+        "hw/char/esp32s3*",
+        "include/hw/char/esp32s3*"
+      ],
+      "sha256": "433c87752dca805bf2c4195c5c51be0e60830ac23eeeda0053ac035a86bb284c"
+    },
+    {
+      "file": "09-build.patch",
+      "title": "Arquivos de compilação",
+      "problem": "",
+      "why": "Os fontes novos no meson e no Kconfig, e a libslirp do sistema no Windows.",
+      "depends": [
+        "01",
+        "03",
+        "06",
+        "07",
+        "08"
+      ],
+      "protects": [
+        "a própria compilação"
+      ],
+      "upstream": "Só do LasecSimul.",
+      "retire": "Junto com os fontes.",
+      "paths": [
+        "meson.build",
+        "*/meson.build",
+        "*/Kconfig"
+      ],
+      "claimsFirst": true,
+      "sha256": "d2beab2f54b5e9e19c3b7f19794be5a2105dfe264f43c39d8de8090c61187b8f"
+    }
+  ],
+  "build": {
+    "target": "xtensa-softmmu",
+    "enable": [
+      "tcg",
+      "system",
+      "gcrypt",
+      "slirp",
+      "stack-protector",
+      "avx2"
+    ],
+    "options": [
+      "--disable-werror",
+      "--disable-qom-cast-debug"
+    ],
+    "cflags": "-ftrivial-auto-var-init=uninitialized -fzero-call-used-regs=skip",
+    "cflagsWhy": "O 9.2 liga essas duas proteções; num emulador que só roda o firmware do próprio usuário elas custam de 3 a 5 % da velocidade.",
+    "platforms": {
+      "win32-x64": {
+        "options": [
+          "--enable-debug-info",
+          "--prefix=C:/qemu"
+        ],
+        "packages": "MSYS2 UCRT64: gcc ninja pkgconf glib2 pixman libgcrypt libslirp zlib python; git e diffutils"
+      },
+      "linux-x64": {
+        "options": [
+          "--enable-pie",
+          "--disable-debug-info"
+        ],
+        "packages": "Ubuntu 22.04: build-essential git ninja-build pkg-config python3-venv patchelf flex bison libglib2.0-dev libpixman-1-dev libgcrypt20-dev libslirp-dev zlib1g-dev"
+      }
+    }
+  },
+  "chips": {
+    "esp32": {
+      "machine": "esp32-simul",
+      "adapter": "mcu-adapters/espressif-esp32",
+      "roms": [
+        "esp32/rom/bin/esp32-v3-rom.bin",
+        "esp32/rom/bin/esp32-v3-rom-app.bin"
+      ]
+    },
+    "esp32s3": {
+      "machine": "esp32s3-simul",
+      "adapter": "mcu-adapters/espressif-esp32s3",
+      "roms": [
+        "esp32s3/rom/bin/esp32s3_rev0_rom.bin"
+      ]
+    }
+  },
+  "roms": {
+    "esp32/rom/bin/esp32-v3-rom.bin": "9115bbcd03da9f54d3baca5ad94d588a43da54ed332347137ba3dc9010df258b",
+    "esp32/rom/bin/esp32-v3-rom-app.bin": "6d3240e7cdb1ec9c1d683515e0a8578e9fb8ece3e7736cb9a996512c656e8442",
+    "esp32s3/rom/bin/esp32s3_rev0_rom.bin": "b5c7090cc22efce51c1323cef31ca96fcd673a5b1d1b1017e219d393f2659913"
+  },
+  "contracts": {
+    "artifactAbi": "1.3 (core/include/lasecsimul/artifact_transport_abi.h)",
+    "mcuAbi": "3.8 (core/include/lasecsimul/mcu_abi.h)"
+  },
+  "runtime": {
+    "win32-x64": {
+      "directory": "bin",
+      "executable": "qemu-system-xtensa.exe",
+      "sha256": "0313ffa2a81a62c1a953783f9c7898d8c86dae8d7b71b118ee6d2495c9dad02c",
+      "tracked": true
+    }
+  },
+  "previous": {
+    "gitCommit": "43c4542d5dedb7d5518bb68898bdd1654e020ba4",
+    "sha256": "6f3a4c92182e4957a11ed69994febefab683a69208d49f2bd2ed2bbb149429df",
+    "note": "feat(esp32): 3 to 90 times faster with the circuit; Linux at parity"
+  }
+}

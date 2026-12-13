@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lasecsimul/mcu_abi.h"
 #include <algorithm>
 #include <cstdint>
 #include <memory>
@@ -111,6 +112,27 @@ public:
     virtual bool moduleWakeups(uint64_t nowNs, std::span<uint64_t> outDelayNs, std::span<uint64_t> outHardDueNs) {
         (void)nowNs; (void)outDelayNs; (void)outHardDueNs;
         return false;
+    }
+
+    /** O que o Core precisa saber do lado do guest (ver `LsdnMcuVTable::get_guest_interface`). */
+    virtual LsdnGuestInterface guestInterface() const {
+        LsdnGuestInterface none{};
+        none.digital_reset_address = UINT64_MAX;
+        none.nic_models = "*";
+        return none;
+    }
+
+    /** Retira os eventos dos módulos para o guest, até encher `out`; devolve quantos (ver
+     * `LsdnMcuVTable::drain_guest_events`). */
+    virtual size_t drainGuestEvents(std::span<LsdnGuestEvent> out) {
+        (void)out;
+        return 0;
+    }
+
+    /** Por que este firmware nao roda neste chip, em uma frase para o usuario (ver `LsdnMcuVTable::check_firmware`). */
+    virtual std::optional<std::string> checkFirmware(const std::string& firmwarePath) const {
+        (void)firmwarePath;
+        return std::nullopt;
     }
 };
 

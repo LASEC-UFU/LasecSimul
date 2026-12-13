@@ -152,19 +152,29 @@ function verifyVersionAndMachineHelp(qemuPath, qemuBinDir) {
   if (machineHelpResult.error || machineHelpResult.status !== 0) {
     fail(`${qemuName} -machine help falhou com PATH limpo: ${machineHelpResult.stderr || ""}`);
   }
-  if (!/^esp32-simul\s/m.test(String(machineHelpResult.stdout))) {
-    fail(`${qemuName} -machine help nao lista 'esp32-simul' -- layout/build do QEMU incorreto`);
+  const machines = new Set(String(machineHelpResult.stdout).split(/\r?\n/).map((line) => line.split(/\s/)[0]));
+  for (const { machine } of emulatedChips()) {
+    if (!machines.has(machine)) fail(`${qemuName} -machine help nao lista '${machine}' -- layout/build do QEMU incorreto`);
   }
-  console.log("[test-bundled-qemu-vnext] -machine help OK: esp32-simul presente");
+  console.log(`[test-bundled-qemu-vnext] -machine help OK: ${emulatedChips().map((chip) => chip.machine).join(", ")}`);
+}
+
+// Os chips que o pacote promete: a maquina, o adaptador e as ROMs de cada um.
+function emulatedChips() {
+  // Sem qemu.json e' a base anterior a ele (depois de um qemu.py rollback): so' o ESP32 classico.
+  const definition = path.join(repoRoot, "devices", "qemu-esp32", "qemu.json");
+  if (!fs.existsSync(definition)) {
+    return [{ machine: "esp32-simul", adapter: "mcu-adapters/espressif-esp32", roms: ["esp32/rom/bin/esp32-v3-rom.bin", "esp32/rom/bin/esp32-v3-rom-app.bin"] }];
+  }
+  return Object.values(JSON.parse(fs.readFileSync(definition, "utf8")).chips);
 }
 
 function verifyRoms(qemuBinDir) {
-  const romDir = path.join(qemuBinDir, "esp32", "rom", "bin");
-  for (const romFile of ["esp32-v3-rom.bin", "esp32-v3-rom-app.bin"]) {
-    ensureFile(path.join(romDir, romFile), `ROM ESP32 empacotada (${romFile})`);
+  for (const rom of emulatedChips().flatMap((chip) => chip.roms)) {
+    ensureFile(path.join(qemuBinDir, ...rom.split("/")), `ROM empacotada (${rom})`);
   }
-  console.log(`[test-bundled-qemu-vnext] ROMs OK em ${romDir}`);
-  return romDir;
+  console.log("[test-bundled-qemu-vnext] ROMs OK");
+  return path.join(qemuBinDir, "esp32", "rom", "bin");
 }
 
 function locateAttachmentTest() {

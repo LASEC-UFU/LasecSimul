@@ -542,22 +542,39 @@ int main() {
         gpioModule->writeRegister(0x3FF44000 + 0x2C, 0);
         TEST_ASSERT(!gpioModule->isOutputEnabled(34), "GPIO34 continua so de entrada");
 
-        // ---- Pull-up/pull-down interno real (IO_MUX FUN_PU/FUN_PD, bits 8/7) -- GPIO4, offset
-        // 0x48 (ver getIoMuxPin) ----
-        TEST_ASSERT(gpioModule->pullState(4) == QemuModule::PullState::None,
-                    "GPIO4 sem FUN_PU/FUN_PD comeca sem pull nenhum");
-        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x48, 1u << 8); // FUN_PU
-        TEST_ASSERT(gpioModule->pullState(4) == QemuModule::PullState::Up,
-                    "IO_MUX FUN_PU liga o pull-up interno real do GPIO4");
-        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x48, 1u << 7); // FUN_PD
-        TEST_ASSERT(gpioModule->pullState(4) == QemuModule::PullState::Down,
-                    "IO_MUX FUN_PD liga o pull-down interno real do GPIO4");
-        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x48, (1u << 7) | (1u << 8));
-        TEST_ASSERT(gpioModule->pullState(4) == QemuModule::PullState::UpAndDown,
+        // ---- Pull-up/pull-down interno real (IO_MUX FUN_PU/FUN_PD, bits 8/7) -- GPIO5, offset
+        // 0x6C (ver getIoMuxPin): um pad sem funcao de RTC ----
+        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x6C, 0);
+        TEST_ASSERT(gpioModule->pullState(5) == QemuModule::PullState::None,
+                    "GPIO5 sem FUN_PU/FUN_PD fica sem pull nenhum");
+        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x6C, 1u << 8); // FUN_PU
+        TEST_ASSERT(gpioModule->pullState(5) == QemuModule::PullState::Up,
+                    "IO_MUX FUN_PU liga o pull-up interno real do GPIO5");
+        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x6C, 1u << 7); // FUN_PD
+        TEST_ASSERT(gpioModule->pullState(5) == QemuModule::PullState::Down,
+                    "IO_MUX FUN_PD liga o pull-down interno real do GPIO5");
+        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x6C, (1u << 7) | (1u << 8));
+        TEST_ASSERT(gpioModule->pullState(5) == QemuModule::PullState::UpAndDown,
                     "FUN_PU e FUN_PD juntos (fisicamente validos) reportam os dois habilitados");
-        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x48, 0);
-        TEST_ASSERT(gpioModule->pullState(4) == QemuModule::PullState::None,
+        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x6C, 0);
+        TEST_ASSERT(gpioModule->pullState(5) == QemuModule::PullState::None,
                     "limpar FUN_PU/FUN_PD desliga o pull de novo");
+
+        // ---- No ESP32 o pull de um pad de RTC (GPIO4 = TOUCH_PAD0) so' obedece ao RTC_IO, mesmo com o pad no
+        // digital ("On ESP32 those PADs which have RTC functions must set pullup/down/capability via RTC
+        // register", soc_caps.h): e' o que pinMode(4, INPUT_PULLUP) escreve. Sai do reset com o pull-down ----
+        QemuModule* rtcIo = nullptr;
+        for (const auto& m : modules)
+            if (m->owns(0x3FF48400 + 0x94)) rtcIo = m.get();
+        TEST_ASSERT(rtcIo != nullptr, "modulo RTC_IO encontrado");
+        TEST_ASSERT(gpioModule->pullState(4) == QemuModule::PullState::Down, "GPIO4 sai do reset com o pull-down");
+        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x48, 1u << 8); // FUN_PU
+        TEST_ASSERT(gpioModule->pullState(4) == QemuModule::PullState::Down, "FUN_PU do IO_MUX nao vale no GPIO4");
+        if (rtcIo) rtcIo->writeRegister(0x3FF48400 + 0x94, 1u << 27); // RUE
+        TEST_ASSERT(gpioModule->pullState(4) == QemuModule::PullState::Up, "RTC_IO RUE liga o pull-up do GPIO4");
+        if (rtcIo) rtcIo->writeRegister(0x3FF48400 + 0x94, 0);
+        TEST_ASSERT(gpioModule->pullState(4) == QemuModule::PullState::None, "sem RUE/RDE o GPIO4 fica sem pull");
+        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x48, 0);
 
         // ---- Open-drain real (GPIO_PINn_REG bit2 = PAD_DRIVER) -- mesmo GPIO4, agora como saida ----
         gpioModule->writeRegister(0x3FF44000 + 0x20, 1u << 4); // GPIO_ENABLE_REG: GPIO4 = saida
@@ -832,6 +849,17 @@ int main() {
         constexpr uint64_t kSpiBase = 0x3FF64000; // HSPI -- ver kSpi0Start no adaptador
         constexpr uint32_t kClkLine = 0, kMosiLine = 2;
 
+        // HSPI pelo IO_MUX, na funcao 1 (ESP-IDF io_mux_reg.h: FUNC_MTDI_HSPIQ, FUNC_MTCK_HSPID, FUNC_MTMS_HSPICLK,
+        // FUNC_MTDO_HSPICS0); a funcao 0 desses pads e' o JTAG.
+        if (ioMuxModule) {
+            for (const uint64_t offset : {0x34, 0x38, 0x30, 0x3C}) ioMuxModule->writeRegister(0x3FF49000 + offset, 0);
+            TEST_ASSERT(!gpioModule->isOutputEnabled(15), "na funcao 0 o GPIO15 e' o MTDO, nao o CS do HSPI");
+            for (const uint64_t offset : {0x34, 0x38, 0x30, 0x3C})
+                ioMuxModule->writeRegister(0x3FF49000 + offset, 1u << 12);
+            TEST_ASSERT(gpioModule->isOutputEnabled(15) && gpioModule->outputLevel(15),
+                        "na funcao 1 o GPIO15 leva o CS0 do HSPI, ocioso em alto");
+        }
+
         // SPI_CLOCK_REG (offset 0x18) -- periodo de 1 bit em picossegundos, ja' convertido pelo
         // fork QEMU antes de espelhar (ver esp32_spi.c::write_clk_reg): 100ns/bit = 10 MHz.
         spiModule->writeRegister(kSpiBase + 0x18, 100'000u);
@@ -877,11 +905,28 @@ int main() {
         TEST_ASSERT(spiModule->outputLevel(kCs0Line),
                     "CS0 sobe de volta automaticamente no fim real da transacao");
 
-        // SPI_PIN_REG (offset 0x34) com CS0_DIS (bit0) -- CS0 deixa de ser pilotado pelo periferico.
-        spiModule->writeRegisterAt(kSpiBase + 0x34, 1u, 0);
-        TEST_ASSERT(!spiModule->isOutputEnabled(kCs0Line), "CS0_DIS desliga o CS0 de hardware");
-        spiModule->writeRegisterAt(kSpiBase + 0x34, 0u, 0); // restaura CS0 habilitado
-        TEST_ASSERT(spiModule->isOutputEnabled(kCs0Line), "limpar CS0_DIS reabilita o CS0 de hardware");
+        // SPI_PIN_REG (offset 0x34): CSn_DIS [2:0] e MASTER_CS_POL [8:6]. O driver da' um CS a cada dispositivo do
+        // barramento e, na transacao de um, desliga os outros: eles ficam no nivel inativo.
+        constexpr uint32_t kCs1Line = kCs0Line + 1;
+        spiModule->writeRegisterAt(kSpiBase + 0x34, 0x5u, 0); // so' o CS1 ligado
+        spiModule->writeRegisterAt(kSpiBase + 0x00, 1u, 0);
+        TEST_ASSERT(spiModule->isOutputEnabled(kCs0Line) && spiModule->outputLevel(kCs0Line),
+                    "com CS0_DIS o CS0 fica parado em alto durante a transacao");
+        TEST_ASSERT(spiModule->isOutputEnabled(kCs1Line) && !spiModule->outputLevel(kCs1Line),
+                    "a transacao do segundo dispositivo baixa o CS1");
+        gpioModule->writeRegister(0x3FF44000 + 0x530 + 21u * 4u, 61u); // GPIO21 <- HSPICS1
+        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x7C, 2u << 12);
+        TEST_ASSERT(gpioModule->isOutputEnabled(21) && !gpioModule->outputLevel(21), "HSPICS1 (61) sai pela GPIO matrix");
+        spiModule->writeRegisterAt(kSpiBase + 0x00, 0u, 0);
+        TEST_ASSERT(gpioModule->outputLevel(21), "o CS1 volta a alto no fim da transacao");
+        gpioModule->writeRegister(0x3FF44000 + 0x530 + 21u * 4u, 0x100u);
+        if (ioMuxModule) ioMuxModule->writeRegister(0x3FF49000 + 0x7C, 0);
+        spiModule->writeRegisterAt(kSpiBase + 0x34, 0x6u | (1u << 6), 0); // CS0 ativo em alto
+        TEST_ASSERT(!spiModule->outputLevel(kCs0Line), "com a polaridade invertida o CS0 descansa em baixo");
+        spiModule->writeRegisterAt(kSpiBase + 0x00, 1u, 0);
+        TEST_ASSERT(spiModule->outputLevel(kCs0Line), "e sobe na transacao");
+        spiModule->writeRegisterAt(kSpiBase + 0x00, 0u, 0);
+        spiModule->writeRegisterAt(kSpiBase + 0x34, 0x6u, 0);
 
         // ---- Bytes sem bordas (mcu_abi.h 3.3): HSPI CLK -> GPIO14 e MOSI -> GPIO13 pela GPIO matrix,
         // par declarado pelo Core (fios so' com escravos que aceitam bytes inteiros). ----

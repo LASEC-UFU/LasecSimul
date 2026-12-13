@@ -586,12 +586,12 @@ bool VnextBAttachment::publishUartRxByte(uint32_t uart, uint8_t byte, uint8_t er
     return publishC2aEvent(2, payload, sizeof(payload));
 }
 
-bool VnextBAttachment::c2aFull() const {
-    if (!m_impl || !m_impl->view || !m_view.c2a) return true;
+uint32_t VnextBAttachment::c2aFree() const {
+    if (!m_impl || !m_impl->view || !m_view.c2a) return 0;
     const auto* meta = reinterpret_cast<const lasec_at_ring_header*>(static_cast<const uint8_t*>(m_impl->view) + m_view.c2a->metadata.offset);
-    return std::atomic_ref<const uint64_t>(meta->write_seq).load(std::memory_order_relaxed) -
-               std::atomic_ref<const uint64_t>(meta->read_seq).load(std::memory_order_acquire) >=
-           m_view.c2a->depth;
+    const uint64_t used = std::atomic_ref<const uint64_t>(meta->write_seq).load(std::memory_order_relaxed) -
+                          std::atomic_ref<const uint64_t>(meta->read_seq).load(std::memory_order_acquire);
+    return used >= m_view.c2a->depth ? 0u : static_cast<uint32_t>(m_view.c2a->depth - used);
 }
 
 void VnextBAttachment::signalCoreRunningForTesting() {

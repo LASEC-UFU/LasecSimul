@@ -534,7 +534,7 @@ interage com `McuComponent` diretamente — você só escreve o binário do plug
 
 ## 2.3 Passo a passo: criar um adaptador de MCU novo (plugin DLL/SO)
 
-Usando como referência fiel `mcu-adapters/espressif-esp32/{.lsdevice,src/Esp32Adapter.cpp}` —
+Usando como referência fiel `mcu-adapters/espressif-esp32/{mcu.lsdevice,chip.hpp}` e `mcu-adapters/espressif-common/src/EspAdapter.cpp` —
 migrado nesta sessão do equivalente built-in que existia antes em `core/src/mcu/esp32/`.
 
 1. **Pasta nova**: `mcu-adapters/<nome>/{CMakeLists.txt,.lsdevice,src/<Chip>Adapter.cpp}` — mesma
@@ -542,7 +542,7 @@ migrado nesta sessão do equivalente built-in que existia antes em `core/src/mcu
    por `npm run build:mcu-adapters`).
 2. **Offsets de registrador e faixas MMIO**: copiados fielmente da documentação/SDK real do chip (ou
    do fork QEMU usado) — nunca inventados. Declare-os como `constexpr` no topo do `.cpp` (não
-   precisa de um header separado para um adaptador pequeno — ver `Esp32Adapter.cpp` real).
+   precisa de um header separado para um adaptador pequeno — ver `EspAdapter.cpp` real).
 3. **Um módulo concreto por periférico**: funções C livres (`xxxWriteRegister`/`xxxReadRegister`/...)
    operando sobre um `struct` de estado seu, agrupadas numa `LsdnQemuModuleVTable` estática.
 4. **O adaptador**: `create`/`destroy` (aloca/libera seu `struct` de estado),
@@ -554,7 +554,19 @@ migrado nesta sessão do equivalente built-in que existia antes em `core/src/mcu
 7. **`npm run build:mcu-adapters`** — compila e copia o artefato pra `build/<plataforma>/
    adapter.{dll,so,dylib}`, mesmo padrão de `build:devices`.
 
-## 2.4 Exemplo real: ESP32 (`mcu-adapters/espressif-esp32/src/Esp32Adapter.cpp`)
+**Um chip da família ESP não precisa disso tudo**: o fonte é comum e o chip entra por tabelas. Ver
+[`docs/74`](74-familia-esp-esp32s3.md). Para outra família, ver também [`docs/75`](75-preparacao-stm32.md).
+
+Desde a ABI 3.8 o adaptador diz ao Core o que antes estava escrito nele. Todas são opcionais:
+
+| Função | Para quê |
+| --- | --- |
+| `get_guest_interface` | que palavras do snapshot vão também como evento, onde o QEMU avisa o reset do digital e que placas de rede existem |
+| `drain_guest_events` | bytes recebidos e eventos de periférico, na ordem em que o programa deve vê-los |
+| `get_wakeups` (3.7) | o próximo despertar de cada módulo e, à parte, o instante que o programa percebe (prazo rígido) |
+| `check_firmware` | a frase que explica por que um arquivo não roda neste chip |
+
+## 2.4 Exemplo real: ESP32 (`mcu-adapters/espressif-common/src/EspAdapter.cpp`)
 
 Trecho completo do módulo GPIO real (offsets confirmados contra `hw/gpio/esp32_gpio.c` do fork QEMU
 e `esp32gpio.cpp` do SimulIDE real — não fictícios, este é o código que roda hoje):
@@ -603,7 +615,7 @@ uint32_t createModules(LsdnMcuAdapter*, LsdnQemuModuleHandle* out, uint32_t cap)
 ```
 
 Arquivo completo (adapter inteiro, incluindo `build_launch_args`/`get_memory_regions`/`get_pin_map`):
-`mcu-adapters/espressif-esp32/src/Esp32Adapter.cpp`. Testado de ponta a ponta via
+`mcu-adapters/espressif-common/src/EspAdapter.cpp`. Testado de ponta a ponta via
 `core/test/core/mcu/Esp32AdapterTest.cpp` (`esp32_adapter` no ctest) — carrega o `adapter.dll` real
 pelo `PluginLoader` de produção, cria o `IMcuAdapter` via `PluginRuntime`, e prova que o módulo GPIO
 decodifica `ENABLE_REG`/`OUT_REG` de verdade (não só declara a faixa de endereço).

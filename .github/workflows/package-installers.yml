@@ -182,14 +182,14 @@ jobs:
         run: node scripts/build-core.js --config Release --target ghdl_backend_real_ghdl_test && ctest --test-dir core/build -C Release -R ghdl_backend_real_ghdl --output-on-failure
 
       # O QEMU do Windows e' versionado em devices/qemu-esp32/bin; o do Linux sai da mesma fonte aqui
-      # (cache por script + patch: so' recompila quando um dos dois muda).
+      # (cache por script + definicao, que tem os hashes dos patches: so' recompila quando um dos dois muda).
       - name: Cache Linux QEMU
         if: matrix.target == 'linux-x64'
         id: linux-qemu
         uses: actions/cache@v4
         with:
           path: build/qemu-dist
-          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'scripts/qemu-source.sh', 'devices/qemu-esp32/patches/003[1-9]-*') }}
+          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'scripts/qemu-source.sh', 'scripts/qemu.py', 'devices/qemu-esp32/qemu.json') }}
 
       - name: Build Linux QEMU
         if: matrix.target == 'linux-x64' && steps.linux-qemu.outputs.cache-hit != 'true'

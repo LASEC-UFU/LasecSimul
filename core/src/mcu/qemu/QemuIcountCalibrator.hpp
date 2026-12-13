@@ -9,7 +9,7 @@ namespace lasecsimul::mcu::qemu {
 using QemuIcountCalibratorLogFn = std::function<void(const std::string&)>;
 
 /** Achado 2026-07-22 (usuário: LED de 500ms via millis() demora ~4s reais mesmo com a simulação "a
- * 100%"): `-icount shift=N` (ver `Esp32Adapter.cpp::buildLaunchArgs`) credita `2^N` nanossegundos de
+ * 100%"): `-icount shift=N` (ver `EspAdapter.cpp::buildLaunchArgs`) credita `2^N` nanossegundos de
  * tempo VIRTUAL a cada instrução Xtensa retirada -- sem NENHUMA relação obrigatória com quanto tempo
  * REAL essa instrução levou. O valor fixo `shift=4` (16ns/instrução, ~62.5 MIPS assumidos) nunca foi
  * calibrado contra o host real; se o TCG deste host só retira, digamos, ~8M instruções/s pra este
@@ -19,7 +19,7 @@ using QemuIcountCalibratorLogFn = std::function<void(const std::string&)>;
  *
  * Esta função mede UMA VEZ (com cache em disco por processo/host/binário) a taxa REAL de ns-por-
  * instrução que este host consegue para o binário QEMU configurado, e seta `LASECSIMUL_ESP32_ICOUNT_SHIFT`
- * no ambiente do PRÓPRIO processo Core -- lido por `Esp32Adapter.cpp::buildLaunchArgs` no lugar do
+ * no ambiente do PRÓPRIO processo Core -- lido por `EspAdapter.cpp::buildLaunchArgs` no lugar do
  * `shift=4` fixo. Calibrar o shift pra bater com o throughput REAL do host faz o tempo virtual
  * acompanhar o tempo de parede POR CONSTRUÇÃO -- é a definição de "1 unidade de tempo virtual por
  * instrução == 1 unidade de tempo real por instrução", não uma heurística.

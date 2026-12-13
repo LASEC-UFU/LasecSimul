@@ -4,7 +4,7 @@
   "name": "QemuDevice",
   "abiVersion": {
     "major": 3,
-    "minor": 7
+    "minor": 8
   },
   "nativeEntry": {
     "win32-x64": "build/win-x64/adapter.dll",
@@ -12,6 +12,7 @@
     "darwin-universal": "build/macos-universal/adapter.dylib"
   },
   "qemuBinary": "qemu-system-xtensa",
+  "runtimeDirectory": "devices/qemu-esp32/bin",
   "machine": "esp32",
   "qemuBuild": {
     "required": true,

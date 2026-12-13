@@ -1,0 +1,896 @@
+{
+  "schemaVersion": 1,
+  "chipId": "espressif.esp32s3",
+  "name": "ESP32-S3",
+  "abiVersion": {
+    "major": 3,
+    "minor": 8
+  },
+  "nativeEntry": {
+    "win32-x64": "build/win-x64/adapter.dll",
+    "linux-x64": "build/linux-x64/adapter.so",
+    "darwin-universal": "build/macos-universal/adapter.dylib"
+  },
+  "qemuBinary": "qemu-system-xtensa",
+  "runtimeDirectory": "devices/qemu-esp32/bin",
+  "machine": "esp32s3",
+  "debug": {
+    "gdbTarget": "xtensa-esp32s3-elf"
+  },
+  "network": {
+    "modes": [
+      "disabled"
+    ],
+    "defaultMode": "disabled"
+  },
+  "firmware": {
+    "expectedFormats": [
+      ".bin",
+      ".elf"
+    ],
+    "imageChipId": 9,
+    "flashSizesMB": [
+      2,
+      4,
+      8,
+      16
+    ],
+    "pathPolicy": "Fornecido pelo usuario/projeto em runtime; o manifesto nao deve conter path local hardcoded."
+  },
+  "serialPorts": [
+    {
+      "label": "UART0",
+      "usartIndex": 0
+    },
+    {
+      "label": "UART1",
+      "usartIndex": 1
+    },
+    {
+      "label": "UART2",
+      "usartIndex": 2
+    }
+  ],
+  "pinMap": {
+    "GPIO0": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 0
+    },
+    "GPIO1": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 1
+    },
+    "GPIO2": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 2
+    },
+    "GPIO3": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 3
+    },
+    "GPIO4": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 4
+    },
+    "GPIO5": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 5
+    },
+    "GPIO6": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 6
+    },
+    "GPIO7": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 7
+    },
+    "GPIO8": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 8
+    },
+    "GPIO9": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 9
+    },
+    "GPIO10": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 10
+    },
+    "GPIO11": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 11
+    },
+    "GPIO12": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 12
+    },
+    "GPIO13": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 13
+    },
+    "GPIO14": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 14
+    },
+    "GPIO15": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 15
+    },
+    "GPIO16": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 16
+    },
+    "GPIO17": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 17
+    },
+    "GPIO18": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 18
+    },
+    "GPIO19": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 19
+    },
+    "GPIO20": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 20
+    },
+    "GPIO21": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 21
+    },
+    "GPIO26": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 26
+    },
+    "GPIO27": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 27
+    },
+    "GPIO28": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 28
+    },
+    "GPIO29": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 29
+    },
+    "GPIO30": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 30
+    },
+    "GPIO31": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 31
+    },
+    "GPIO32": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 32
+    },
+    "GPIO33": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 33
+    },
+    "GPIO34": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 34
+    },
+    "GPIO35": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 35
+    },
+    "GPIO36": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 36
+    },
+    "GPIO37": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 37
+    },
+    "GPIO38": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 38
+    },
+    "GPIO39": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 39
+    },
+    "GPIO40": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 40
+    },
+    "GPIO41": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 41
+    },
+    "GPIO42": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 42
+    },
+    "GPIO43": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 43
+    },
+    "GPIO44": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 44
+    },
+    "GPIO45": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 45
+    },
+    "GPIO46": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 46
+    },
+    "GPIO47": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 47
+    },
+    "GPIO48": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 48
+    },
+    "RST": {
+      "moduleKind": "Reset",
+      "moduleIndex": 0
+    }
+  },
+  "package": {
+    "width": 128,
+    "height": 128,
+    "border": false,
+    "background": {
+      "kind": "none"
+    },
+    "shapes": [
+      {
+        "kind": "rect",
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128,
+        "rx": 1,
+        "ry": 1,
+        "stroke": "#111111",
+        "fill": "#323246",
+        "strokeWidth": 1.5
+      },
+      {
+        "kind": "rect",
+        "x": 50,
+        "y": 55,
+        "w": 28,
+        "h": 18,
+        "stroke": "#94a3b8",
+        "fill": "none",
+        "strokeWidth": 0.5
+      },
+      {
+        "kind": "text",
+        "x": 64,
+        "y": 63,
+        "value": "ESP32-S3",
+        "fontSize": 5,
+        "color": "#fafac8"
+      },
+      {
+        "kind": "text",
+        "x": 64,
+        "y": 69,
+        "value": "QEMU",
+        "fontSize": 3,
+        "color": "#fafac8"
+      }
+    ],
+    "pinLabelColor": "#fafac8",
+    "pins": [
+      {
+        "id": "RST",
+        "x": -8,
+        "y": 24,
+        "angle": 180,
+        "length": 8,
+        "label": "RST",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "RST"
+        ]
+      },
+      {
+        "id": "GPIO0",
+        "x": -8,
+        "y": 32,
+        "angle": 180,
+        "length": 8,
+        "label": "G00",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G00"
+        ]
+      },
+      {
+        "id": "GPIO1",
+        "x": -8,
+        "y": 40,
+        "angle": 180,
+        "length": 8,
+        "label": "G01",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G01"
+        ]
+      },
+      {
+        "id": "GPIO2",
+        "x": -8,
+        "y": 48,
+        "angle": 180,
+        "length": 8,
+        "label": "G02",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G02"
+        ]
+      },
+      {
+        "id": "GPIO3",
+        "x": -8,
+        "y": 56,
+        "angle": 180,
+        "length": 8,
+        "label": "G03",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G03"
+        ]
+      },
+      {
+        "id": "GPIO4",
+        "x": -8,
+        "y": 64,
+        "angle": 180,
+        "length": 8,
+        "label": "G04",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G04"
+        ]
+      },
+      {
+        "id": "GPIO5",
+        "x": -8,
+        "y": 72,
+        "angle": 180,
+        "length": 8,
+        "label": "G05",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G05"
+        ]
+      },
+      {
+        "id": "GPIO6",
+        "x": -8,
+        "y": 80,
+        "angle": 180,
+        "length": 8,
+        "label": "G06",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G06"
+        ]
+      },
+      {
+        "id": "GPIO7",
+        "x": -8,
+        "y": 88,
+        "angle": 180,
+        "length": 8,
+        "label": "G07",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G07"
+        ]
+      },
+      {
+        "id": "GPIO8",
+        "x": -8,
+        "y": 96,
+        "angle": 180,
+        "length": 8,
+        "label": "G08",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G08"
+        ]
+      },
+      {
+        "id": "GPIO9",
+        "x": -8,
+        "y": 104,
+        "angle": 180,
+        "length": 8,
+        "label": "G09",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G09"
+        ]
+      },
+      {
+        "id": "GPIO10",
+        "x": 16,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G10",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G10"
+        ]
+      },
+      {
+        "id": "GPIO11",
+        "x": 24,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G11",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G11"
+        ]
+      },
+      {
+        "id": "GPIO12",
+        "x": 32,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G12",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G12"
+        ]
+      },
+      {
+        "id": "GPIO13",
+        "x": 40,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G13",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G13"
+        ]
+      },
+      {
+        "id": "GPIO14",
+        "x": 48,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G14",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G14"
+        ]
+      },
+      {
+        "id": "GPIO15",
+        "x": 56,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G15",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G15"
+        ]
+      },
+      {
+        "id": "GPIO16",
+        "x": 64,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G16",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G16"
+        ]
+      },
+      {
+        "id": "GPIO17",
+        "x": 72,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G17",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G17"
+        ]
+      },
+      {
+        "id": "GPIO18",
+        "x": 80,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G18",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G18"
+        ]
+      },
+      {
+        "id": "GPIO19",
+        "x": 88,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G19",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G19"
+        ]
+      },
+      {
+        "id": "GPIO20",
+        "x": 96,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G20",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G20"
+        ]
+      },
+      {
+        "id": "GPIO21",
+        "x": 104,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G21",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G21"
+        ]
+      },
+      {
+        "id": "GPIO26",
+        "x": 112,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "G26",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G26"
+        ]
+      },
+      {
+        "id": "GPIO38",
+        "x": 136,
+        "y": 12,
+        "angle": 0,
+        "length": 8,
+        "label": "G38",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G38"
+        ]
+      },
+      {
+        "id": "GPIO37",
+        "x": 136,
+        "y": 20,
+        "angle": 0,
+        "length": 8,
+        "label": "G37",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G37"
+        ]
+      },
+      {
+        "id": "GPIO36",
+        "x": 136,
+        "y": 28,
+        "angle": 0,
+        "length": 8,
+        "label": "G36",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G36"
+        ]
+      },
+      {
+        "id": "GPIO35",
+        "x": 136,
+        "y": 36,
+        "angle": 0,
+        "length": 8,
+        "label": "G35",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G35"
+        ]
+      },
+      {
+        "id": "GPIO34",
+        "x": 136,
+        "y": 44,
+        "angle": 0,
+        "length": 8,
+        "label": "G34",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G34"
+        ]
+      },
+      {
+        "id": "GPIO33",
+        "x": 136,
+        "y": 52,
+        "angle": 0,
+        "length": 8,
+        "label": "G33",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G33"
+        ]
+      },
+      {
+        "id": "GPIO47",
+        "x": 136,
+        "y": 60,
+        "angle": 0,
+        "length": 8,
+        "label": "G47",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G47"
+        ]
+      },
+      {
+        "id": "GPIO48",
+        "x": 136,
+        "y": 68,
+        "angle": 0,
+        "length": 8,
+        "label": "G48",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G48"
+        ]
+      },
+      {
+        "id": "GPIO32",
+        "x": 136,
+        "y": 76,
+        "angle": 0,
+        "length": 8,
+        "label": "G32",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G32"
+        ]
+      },
+      {
+        "id": "GPIO31",
+        "x": 136,
+        "y": 84,
+        "angle": 0,
+        "length": 8,
+        "label": "G31",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G31"
+        ]
+      },
+      {
+        "id": "GPIO30",
+        "x": 136,
+        "y": 92,
+        "angle": 0,
+        "length": 8,
+        "label": "G30",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G30"
+        ]
+      },
+      {
+        "id": "GPIO29",
+        "x": 136,
+        "y": 100,
+        "angle": 0,
+        "length": 8,
+        "label": "G29",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G29"
+        ]
+      },
+      {
+        "id": "GPIO28",
+        "x": 136,
+        "y": 108,
+        "angle": 0,
+        "length": 8,
+        "label": "G28",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G28"
+        ]
+      },
+      {
+        "id": "GPIO27",
+        "x": 136,
+        "y": 116,
+        "angle": 0,
+        "length": 8,
+        "label": "G27",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G27"
+        ]
+      },
+      {
+        "id": "GPIO46",
+        "x": 36,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "G46",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G46"
+        ]
+      },
+      {
+        "id": "GPIO45",
+        "x": 44,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "G45",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G45"
+        ]
+      },
+      {
+        "id": "GPIO44",
+        "x": 52,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "G44",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G44"
+        ]
+      },
+      {
+        "id": "GPIO43",
+        "x": 60,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "G43",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G43"
+        ]
+      },
+      {
+        "id": "GPIO42",
+        "x": 68,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "G42",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G42"
+        ]
+      },
+      {
+        "id": "GPIO41",
+        "x": 76,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "G41",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G41"
+        ]
+      },
+      {
+        "id": "GPIO40",
+        "x": 84,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "G40",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G40"
+        ]
+      },
+      {
+        "id": "GPIO39",
+        "x": 92,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "G39",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "G39"
+        ]
+      }
+    ]
+  },
+  "folderPath": [
+    "Microcontroladores",
+    "Espressif"
+  ],
+  "icon": "<svg viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"3\" y=\"3\" width=\"14\" height=\"14\" rx=\"1\" fill=\"#323246\" stroke=\"#aaa\" stroke-width=\"1\"/><path d=\"M0 5.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M17 5.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M5.5 0v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M5.5 17v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M0 8.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M17 8.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M8.5 0v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M8.5 17v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M0 11.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M17 11.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M11.5 0v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M11.5 17v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M0 14.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M17 14.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M14.5 0v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M14.5 17v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><text x=\"10\" y=\"12\" font-size=\"5\" text-anchor=\"middle\" fill=\"#fafac8\">S3</text></svg>",
+  "help": {
+    "description": "ESP32-S3 emulado via QEMU; o pacote visual vem do manifesto .lsdevice."
+  }
+}

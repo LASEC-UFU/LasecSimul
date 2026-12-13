@@ -118,7 +118,8 @@ public:
      * 1 quadro, 2 break -- o QEMU os leva ao UART_INT_RAW. */
     bool publishUartRxByte(uint32_t uart, uint8_t byte, uint8_t errors = 0);
     /** O anel C2A não aceita mais nada agora (o QEMU ainda não consumiu). */
-    bool c2aFull() const;
+    /** Quantos eventos ainda cabem no anel C2A. */
+    uint32_t c2aFree() const;
     bool respondToRequest(uint32_t lane, uint64_t responseValue);
     bool respondToRequest(uint32_t lane, uint64_t requestSeq, uint64_t responseValue);
     bool respondToI2c(uint32_t lane, uint64_t requestSeq, const I2cTransferResult& result,

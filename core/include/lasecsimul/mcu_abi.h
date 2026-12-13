@@ -33,7 +33,13 @@ extern "C" {
 #endif
 
 #define LSDN_MCU_ABI_VERSION_MAJOR 3
-#define LSDN_MCU_ABI_VERSION_MINOR 7
+#define LSDN_MCU_ABI_VERSION_MINOR 8
+/* Minor 8 (2026-12-13): o Core deixou de conhecer os registradores de um chip. Ele tinha os enderecos do ESP32
+ * (GPIO_IN, e os canais privados do RMT, PCNT, MCPWM, TWAI, I2C e I2S) para levar ao QEMU o que cada modulo tinha a
+ * entregar; um segundo chip tinha de caber neles. Agora o adaptador entrega os eventos prontos, com o endereco
+ * que o modelo do seu chip espera (drain_guest_events), e diz o que do snapshot vira evento quando muda e em que
+ * endereco o chip avisa que voltou ao reset (get_guest_interface). O que sobra por tipo de modulo e' o protocolo
+ * do Core com ele, LSDN_*_CORE_*, em deslocamentos acima dos registradores. */
 /* Minor 7 (2026-12-12): o custo de cada borda. O Core fazia ~60 chamadas ao plugin por solve (as entradas
  * do snapshot do guest registrador a registrador, o proximo despertar modulo a modulo) e o motor SPI gastava
  * dois despertares por byte: um display por SPI redesenhado sem parar rodava a 0,01-0,15x do tempo real.
@@ -286,9 +292,59 @@ typedef struct LsdnQemuModuleVTable {
 #define LSDN_GUEST_PENDING_TWAI (1u << 5)
 #define LSDN_GUEST_PENDING_SPI_RX (1u << 6)
 #define LSDN_GUEST_PENDING_UART_RX (1u << 7)
+#define LSDN_GUEST_PENDING_MASK 0xFFu        /* qualquer um deles: drain_guest_events tem o que entregar */
 #define LSDN_GUEST_TIME_VARYING (1u << 29)   /* as palavras mudam so' com o tempo (um timer do MCPWM contando) */
 #define LSDN_GUEST_INPUTS_STALE (1u << 30)   /* um reset esqueceu o nivel de alguma entrada: entregar todas de novo */
 #define LSDN_GUEST_INTERRUPT_ARMED (1u << 31)
+
+/* Um evento do adaptador para o modelo do chip no QEMU (drain_guest_events, ABI 3.8). */
+typedef enum LsdnGuestEventKind {
+    LSDN_GUEST_EVENT_REGISTER = 0, /* `value` para o registrador `address` */
+    LSDN_GUEST_EVENT_UART_RX = 1   /* a USART `address` (o indice) recebeu o byte value [7:0]; erros em [10:8]:
+                                      paridade 1, quadro 2, break 4 */
+} LsdnGuestEventKind;
+
+typedef struct LsdnGuestEvent {
+    uint64_t address;
+    uint64_t value;
+    uint32_t kind; /* LsdnGuestEventKind */
+    uint32_t reserved;
+} LsdnGuestEvent;
+
+/* get_guest_interface (ABI 3.8). */
+#define LSDN_GUEST_WORDS 16
+typedef struct LsdnGuestInterface {
+    /* As primeiras palavras do snapshot (get_guest_inputs) que, quando mudam, vao tambem como evento ao
+     * registrador pushed_word_address[i]: os niveis dos pads, para uma interrupcao por borda acontecer na
+     * borda e nao na proxima leitura. */
+    uint32_t pushed_word_count;
+    uint32_t reserved;
+    uint64_t pushed_word_address[LSDN_GUEST_WORDS];
+    /* Uma escrita aqui diz que o digital do chip voltou ao reset. O modulo dono do endereco reinicia os seus
+     * motores; o Core esquece os despertares e as transferencias em curso. UINT64_MAX = o chip nao avisa. */
+    uint64_t digital_reset_address;
+    /* As placas de rede que o QEMU deste chip tem (os nomes do `model=` de -nic, separados por virgula); NULL = nenhuma,
+     * e o Core nao cria rede para ele. "*" = qualquer uma. */
+    const char* nic_models;
+} LsdnGuestInterface;
+
+/* O protocolo do Core com os modulos de cada tipo: deslocamentos a partir do inicio da regiao do modulo, acima
+ * dos registradores do periferico (nunca vistos pelo guest). Um modulo que nao usa um deles devolve 0.
+ *
+ * LSDN_MODULE_USART */
+#define LSDN_USART_CORE_RX_BUSY 0xF00u      /* le: 1 com um quadro chegando e o fim dele fora de get_wakeups */
+/* LSDN_MODULE_SPI */
+#define LSDN_SPI_CORE_MISO_BYTE 0xF84u      /* escreve: rx_seq << 32 | a resposta a um byte de drain_spi_bytes */
+/* LSDN_MODULE_I2C: o Core manda o mestre executar uma transferencia no circuito. */
+#define LSDN_I2C_CORE_OP 0xF00u             /* escreve: byte [7:0], LSDN_I2C_OP_* [9:8], NACK 10, abortar em NACK 11 */
+#define LSDN_I2C_CORE_RESULT_COUNT 0xF04u   /* le: quantos resultados esperam */
+#define LSDN_I2C_CORE_RESULT 0xF08u         /* le e consome: byte [7:0], ACK 8, LSDN_I2C_OP_* [10:9] */
+#define LSDN_I2C_CORE_PERIOD 0xF10u         /* escreve: o periodo de SCL, em ns */
+#define LSDN_I2C_CORE_BUSY 0xF14u           /* le: 1 enquanto o mestre tem operacoes a fazer */
+#define LSDN_I2C_OP_RESTART 0u
+#define LSDN_I2C_OP_WRITE 1u
+#define LSDN_I2C_OP_READ 2u
+#define LSDN_I2C_OP_STOP 3u
 
 #define LSDN_PULL_NONE 0u
 #define LSDN_PULL_UP (1u << 0)
@@ -361,6 +417,15 @@ typedef struct LsdnMcuVTable {
      * LSDN_QEMU_MODULE_NO_WAKEUP = nenhum. Devolve quantos modulos preencheu. Opcional -- NULL = um a um. */
     uint32_t (*get_wakeups)(LsdnMcuAdapter* adapter, uint64_t now_ns, uint64_t* out_delay_ns,
                             uint64_t* out_hard_due_ns, uint32_t count);
+    /* ABI 3.8: o que o Core precisa saber do lado do guest, uma vez, depois de create_modules. Opcional -- NULL =
+     * nenhuma palavra empurrada e nenhum aviso de reset. */
+    void (*get_guest_interface)(LsdnMcuAdapter* adapter, LsdnGuestInterface* out);
+    /* ABI 3.8: retira ate' `cap` eventos que os modulos tem para o guest, na ordem em que ele os deve receber;
+     * devolve quantos. O que nao coube fica para a proxima chamada. Opcional -- NULL = nenhum. */
+    uint32_t (*drain_guest_events)(LsdnMcuAdapter* adapter, LsdnGuestEvent* out, uint32_t cap);
+    /* ABI 3.8: o que impede este arquivo de rodar neste chip, em uma frase para o usuario (feito para outro chip, sem o
+     * bootloader...), ou NULL. O texto vale ate' a proxima chamada. Opcional -- NULL = o Core nao verifica. */
+    const char* (*check_firmware)(LsdnMcuAdapter* adapter, const char* firmware_path);
 } LsdnMcuVTable;
 
 /* Simbolo exportado por um plugin de adaptador de MCU — distinto de lsdn_get_vtable (dispositivos)

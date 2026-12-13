@@ -14,6 +14,10 @@
       "manifest": "esp32_wroom32.lssubcircuit"
     },
     {
+      "typeId": "subcircuits.esp32_s3_devkitc_1",
+      "manifest": "esp32_s3_devkitc_1.lssubcircuit"
+    },
+    {
       "typeId": "subcircuits.hart.smar_ld301",
       "manifest": "hart_smar_ld301.lssubcircuit"
     },

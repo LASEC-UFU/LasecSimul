@@ -32,41 +32,28 @@ export function resolveMcuTargetCoreId(componentId: string): string | undefined 
   return mcuTargetCoreIdByComponentId.get(componentId) ?? coreInstanceIdByComponentId.get(componentId);
 }
 
-/** Caminho DEFAULT do QEMU vendorizado (`devices/qemu-esp32/bin/`), calculado a partir de onde a
- * Extension foi carregada -- mesmo princípio de `extension.ts::resolveCoreExecutablePath` (2 layouts
- * possíveis: repo de desenvolvimento, `extensionPath/../devices/...`; pacote instalado via VSIX,
- * `extensionPath/bundled/devices/...`, ver `scripts/package-release.js::stageBundledAssets`). Sem
- * isto, `qemuBinaryOverride` ficava SEMPRE vazio a menos que o usuário colasse o caminho manualmente
- * por componente MCU -- bug real: o binário vinha corretamente empacotado (depois do fix de
- * `.gitignore`), mas o Core nunca sabia onde achá-lo, então caía no nome nu `"qemu-system-xtensa"`
- * (só resolve via PATH do SO, que nunca aponta pra dentro da pasta da extensão). Só binário Windows
- * é vendorizado hoje -- em outra plataforma isto sempre devolve `undefined` (sem candidato existe),
- * caindo pro comportamento de sempre (nome nu, depende do QEMU do sistema estar no PATH). Calculado
- * uma vez e cacheado -- `extensionPath` não muda durante a sessão da Extension. */
-let cachedDefaultQemuBinaryPath: string | undefined | null = null;
+/** O emulador que vem com o LasecSimul para este MCU (`mcuRuntime`, do manifesto do adaptador), a partir de onde a
+ * Extension foi carregada: o repositório de desenvolvimento ou `bundled/` num pacote instalado. Sem ele, `undefined`:
+ * o Core tenta o nome que o adaptador diz, pelo PATH. Guardado: `extensionPath` não muda durante a sessão. */
+const DEFAULT_MCU_RUNTIME = "devices/qemu-esp32/bin/qemu-system-xtensa"; // um adaptador de antes de o manifesto dizer
+const bundledRuntimePaths = new Map<string, string | undefined>();
 
-function resolveDefaultQemuBinaryPath(): string | undefined {
-  if (cachedDefaultQemuBinaryPath !== null) return cachedDefaultQemuBinaryPath;
+function resolveBundledRuntimePath(mcuTypeId: string | undefined): string | undefined {
   const extensionPath = state.extensionContext?.extensionPath;
   if (!extensionPath) return undefined;
-
-  const binaryName = process.platform === "win32" ? "qemu-system-xtensa.exe" : "qemu-system-xtensa";
-  const candidates = [
-    path.join(extensionPath, "..", "devices", "qemu-esp32", "bin", binaryName),
-    path.join(extensionPath, "bundled", "devices", "qemu-esp32", "bin", binaryName),
-  ];
-  cachedDefaultQemuBinaryPath = candidates.find((candidate) => fileExists(candidate));
-  return cachedDefaultQemuBinaryPath;
+  const runtime = state.schematicState.catalog.find((entry) => entry.typeId === mcuTypeId)?.mcuRuntime ?? DEFAULT_MCU_RUNTIME;
+  if (!bundledRuntimePaths.has(runtime)) {
+    const file = path.join(...runtime.split("/")) + (process.platform === "win32" ? ".exe" : "");
+    bundledRuntimePaths.set(runtime, [path.join(extensionPath, "..", file), path.join(extensionPath, "bundled", file)].find(fileExists));
+  }
+  return bundledRuntimePaths.get(runtime);
 }
 
-/** Lê `qemuBinaryOverride` das `properties` de um componente MCU -- valor digitado manualmente pelo
- * usuário sempre ganha; vazio cai pro binário vendorizado default (`resolveDefaultQemuBinaryPath`)
- * em vez de ficar `undefined` (nome nu, dependente do PATH do SO). Centraliza a mesma leitura antes
- * duplicada em 4 lugares (`chooseMcuFirmwareCommand`, `chooseExposedMcuFirmwareCommand`,
- * `collectMcuFirmwareTargets` x2). */
-function resolveQemuBinaryOverride(properties: Record<string, unknown>): string | undefined {
+/** `qemuBinaryOverride` das propriedades do componente MCU: o valor digitado pelo usuário ganha; vazio, vale o
+ * emulador que vem com o LasecSimul para aquele chip. */
+function resolveQemuBinaryOverride(properties: Record<string, unknown>, mcuTypeId: string | undefined): string | undefined {
   const configured = typeof properties.qemuBinaryOverride === "string" ? properties.qemuBinaryOverride.trim() : "";
-  return configured || resolveDefaultQemuBinaryPath();
+  return configured || resolveBundledRuntimePath(mcuTypeId);
 }
 
 /** Runtime settings for an MCU inside a subcircuit belong to the outer project instance. */
@@ -220,7 +207,7 @@ export async function chooseMcuFirmwareCommand(componentId: string, options: Mcu
   if (!selected) return;
 
   const firmwarePath = selected.fsPath;
-  const qemuBinaryOverride = resolveQemuBinaryOverride(component.properties);
+  const qemuBinaryOverride = resolveQemuBinaryOverride(component.properties, component.typeId);
   state.schematicState = {
     ...state.schematicState,
     components: state.schematicState.components.map((entry) =>
@@ -265,7 +252,7 @@ export async function chooseExposedMcuFirmwareCommand(
   const configuredQemu = outer
     ? exposedMcuRuntimeProperty(outer.properties, innerComponentId, "qemuBinaryOverride")
     : "";
-  const qemuBinaryOverride = configuredQemu || (inner ? resolveQemuBinaryOverride(inner.properties) : resolveDefaultQemuBinaryPath());
+  const qemuBinaryOverride = configuredQemu || resolveQemuBinaryOverride(inner?.properties ?? {}, inner?.typeId);
   setExposedMcuRuntimeProperty(outerComponentId, innerComponentId, "firmwarePath", firmwarePath, options);
 
   if (state.simulationStatus === "running") {
@@ -292,6 +279,14 @@ export interface McuFirmwareTarget {
 
 export function mcuFirmwareTargetId(componentId: string, innerComponentId?: string): string {
   return innerComponentId === undefined ? componentId : `${componentId}/${innerComponentId}`;
+}
+
+/** O arquivo do firmware de um componente. Relativo, vale a partir da pasta do projeto: assim um exemplo leva o seu
+ * firmware junto. */
+function projectFirmwarePath(value: unknown): string {
+  const firmware = typeof value === "string" ? value.trim() : "";
+  if (!firmware || path.isAbsolute(firmware) || !state.currentProjectFilePath) return firmware;
+  return path.resolve(path.dirname(state.currentProjectFilePath), firmware);
 }
 
 function isMcuHostTypeId(typeId: string): boolean {
@@ -322,9 +317,8 @@ function collectMcuHostEntries(options: McuCommandOptions): McuFirmwareTarget[] 
         entries.push({
           id: mcuFirmwareTargetId(component.id, inner.id),
           label: inner.label,
-          firmwarePath: instanceFirmwarePath ||
-            (typeof inner.properties.firmwarePath === "string" ? inner.properties.firmwarePath.trim() : ""),
-          qemuBinaryOverride: instanceQemuOverride || resolveQemuBinaryOverride(inner.properties),
+          firmwarePath: projectFirmwarePath(instanceFirmwarePath || inner.properties.firmwarePath),
+          qemuBinaryOverride: instanceQemuOverride || resolveQemuBinaryOverride(inner.properties, inner.typeId),
           resolveCoreId: () => resolveSubcircuitChildCoreId(component.id, inner.id),
         });
       }
@@ -334,8 +328,8 @@ function collectMcuHostEntries(options: McuCommandOptions): McuFirmwareTarget[] 
     entries.push({
       id: mcuFirmwareTargetId(component.id),
       label: component.label,
-      firmwarePath: typeof component.properties.firmwarePath === "string" ? component.properties.firmwarePath.trim() : "",
-      qemuBinaryOverride: resolveQemuBinaryOverride(component.properties),
+      firmwarePath: projectFirmwarePath(component.properties.firmwarePath),
+      qemuBinaryOverride: resolveQemuBinaryOverride(component.properties, component.typeId),
       resolveCoreId: () => Promise.resolve(resolveMcuTargetCoreId(component.id)),
     });
   }
@@ -436,7 +430,7 @@ function serialPortLabelForTypeId(typeId: string | undefined, usartIndex: 0 | 1 
  * `uart{N}_tx_monitor_hex`/`uart{N}_rx_monitor_hex` -- propriedades ATÔMICAS de dreno (hex, byte-
  * exato) que `McuComponent::propertyDescriptors()` (Core) expõe por USART, lidas via `getProperty`
  * (RPC genérico já existente, sem verbo IPC novo) e alimentadas por um buffer de monitor fora da
- * banda no próprio módulo USART do adaptador (`Esp32Adapter.cpp::UsartState::txMonitor`/`rxMonitor`,
+ * banda no próprio módulo USART do adaptador (`EspAdapter.cpp::UsartState::txMonitor`/`rxMonitor`,
  * tocado quando um frame completa TX/RX) -- equivalente direto ao `SerialMonitor` real do SimulIDE,
  * que lê pelo mesmo `UsartModule` do MCU, sem exigir fio nenhum. */
 function openSerialMonitor(key: string, label: string, serialPortLabel: string, targetCoreId: string, usartIndex: 0 | 1 | 2): void {

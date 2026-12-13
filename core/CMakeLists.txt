@@ -1151,6 +1151,8 @@ elseif(APPLE)
 else()
     set(ESP32_ADAPTER_ARTIFACT "${CMAKE_CURRENT_SOURCE_DIR}/../mcu-adapters/espressif-esp32/build/linux-x64/adapter.so")
 endif()
+# O mesmo caminho para os outros chips da familia (mcu-adapters/espressif-*).
+string(REPLACE "espressif-esp32/" "espressif-esp32s3/" ESP32S3_ADAPTER_ARTIFACT "${ESP32_ADAPTER_ARTIFACT}")
 
 # Teste de bootstrap do Core (agente 04)
 add_executable(core_bootstrap_test
@@ -1560,6 +1562,28 @@ if(NOT WIN32)
     target_link_libraries(esp32_adapter_test PRIVATE dl)
 endif()
 add_test(NAME esp32_adapter COMMAND esp32_adapter_test)
+
+# O contrato comum dos adaptadores da familia ESP, com a DLL de cada chip.
+add_executable(esp_family_adapter_test
+    test/core/mcu/EspFamilyAdapterTest.cpp
+    src/plugins/PluginModule.cpp
+    src/plugins/PluginLoader.cpp
+    src/plugins/PluginRuntime.cpp
+    src/plugins/NativeDeviceProxy.cpp
+    src/plugins/NativeMcuAdapterProxy.cpp
+    src/plugins/CrashGuard.cpp
+    src/simulation/Scheduler.cpp
+)
+target_include_directories(esp_family_adapter_test PRIVATE include src)
+target_link_libraries(esp_family_adapter_test PRIVATE nlohmann_json::nlohmann_json)
+target_compile_definitions(esp_family_adapter_test PRIVATE
+    ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
+    ESP32S3_ADAPTER_DLL_PATH="${ESP32S3_ADAPTER_ARTIFACT}"
+)
+if(NOT WIN32)
+    target_link_libraries(esp_family_adapter_test PRIVATE dl)
+endif()
+add_test(NAME esp_family_adapter COMMAND esp_family_adapter_test)
 
 # Subcircuitos REAIS da ESP32 (não sintéticos) -- prova que os .lssubcircuit reais carregam e
 # expandem corretamente contra o plugin ESP32 de verdade (ver mcu-adapters/espressif-esp32/,
@@ -2757,7 +2781,7 @@ set(LASECSIMUL_HERMETIC_TESTS
     transient_rc transient_rlc simulation_performance_smoke property_definition dynamic_pins
     logic_components plugin_loader third_party_mcu_abi_compatibility plugin_loader_real_dll plugin_checksum plugin_duplicate_device_id
     plugin_runtime mcu_crash_resilience qemu_process_manager mcu_debug_launch mcu_network_launch qemu_arena_bridge
-    firmware_watcher esp32_adapter esp32_devkitc_subcircuit bus command_queue_session logic_gate_plugin
+    firmware_watcher esp32_adapter esp_family_adapter esp32_devkitc_subcircuit bus command_queue_session logic_gate_plugin
     logic_family_extension mcu_usart_monitor
     mcu_component_live_poll_thread mcu_scheduler_pacing_sync pin_change_dispatch plugin_watchdog
     plc_scan_session plc_runtime plc_session_integration industrial_protocols

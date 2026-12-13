@@ -1,0 +1,213 @@
+Arquivos de compilação
+
+Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
+Por que: Os fontes novos no meson e no Kconfig, e a libslirp do sistema no Windows.
+Depende de: 01, 03, 06, 07, 08
+Protegido por: a própria compilação
+No upstream: Só do LasecSimul.
+Sai quando: Junto com os fontes.
+---
+diff --git a/accel/tcg/meson.build b/accel/tcg/meson.build
+index aef80de967611c27c77c06daab21f9da71bdfa7c..8ee0ec6491e7c6dc5423f25c73538aae85257b08 100644
+--- a/accel/tcg/meson.build
++++ b/accel/tcg/meson.build
+@@ -20,6 +20,7 @@ specific_ss.add_all(when: 'CONFIG_TCG', if_true: tcg_specific_ss)
+ 
+ specific_ss.add(when: ['CONFIG_SYSTEM_ONLY', 'CONFIG_TCG'], if_true: files(
+   'cputlb.c',
++  'loop-trace.c',
+   'watchpoint.c',
+ ))
+ 
+diff --git a/hw/gpio/meson.build b/hw/gpio/meson.build
+index bb965df7fed172150351e875fb238da79560f8ac..ada86b5cd6e0fc02bd50f7d7e930f466a741587a 100644
+--- a/hw/gpio/meson.build
++++ b/hw/gpio/meson.build
+@@ -17,7 +17,7 @@ system_ss.add(when: 'CONFIG_RASPI', if_true: files(
+ system_ss.add(when: 'CONFIG_STM32L4X5_SOC', if_true: files('stm32l4x5_gpio.c'))
+ system_ss.add(when: 'CONFIG_ASPEED_SOC', if_true: files('aspeed_gpio.c'))
+ system_ss.add(when: 'CONFIG_SIFIVE_GPIO', if_true: files('sifive_gpio.c'))
+-system_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files('esp32_gpio.c'))
++system_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files('esp32_gpio.c', 'esp32_gpio_matrix.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C3', if_true: files('esp32_gpio.c', 'esp32c3_gpio.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C5', if_true: files('esp32_gpio.c', 'esp32c3_gpio.c', 'esp32c5_gpio.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C61', if_true: files('esp32_gpio.c', 'esp32c3_gpio.c', 'esp32c61_gpio.c'))
+@@ -25,5 +25,5 @@ system_ss.add(when: 'CONFIG_RISCV_ESP32H4', if_true: files('esp32_gpio.c', 'esp3
+ system_ss.add(when: 'CONFIG_RISCV_ESP32P4', if_true: files('esp32_gpio.c', 'esp32c3_gpio.c', 'esp32p4_gpio.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C6', if_true: files('esp32_gpio.c', 'esp32c3_gpio.c', 'esp32c6_gpio.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32H2', if_true: files('esp32_gpio.c', 'esp32c3_gpio.c', 'esp32h2_gpio.c'))
+-system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('esp32_gpio.c', 'esp32s3_gpio.c'))
++system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('esp32_gpio.c', 'esp32s3_gpio.c', 'esp32_gpio_matrix.c'))
+ system_ss.add(when: 'CONFIG_PCF8574', if_true: files('pcf8574.c'))
+diff --git a/hw/i2c/meson.build b/hw/i2c/meson.build
+index e72dca07e58d86d406193f4b932a4eb73b231525..c9ba6817272d7affda4be65b992b15ca0b90d08f 100644
+--- a/hw/i2c/meson.build
++++ b/hw/i2c/meson.build
+@@ -16,7 +16,7 @@ i2c_ss.add(when: 'CONFIG_ARM_SBCON_I2C', if_true: files('arm_sbcon_i2c.c'))
+ i2c_ss.add(when: 'CONFIG_OMAP', if_true: files('omap_i2c.c'))
+ i2c_ss.add(when: 'CONFIG_PPC4XX', if_true: files('ppc4xx_i2c.c'))
+ i2c_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files('esp32_i2c.c'))
+-i2c_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('esp32_i2c.c'))
++i2c_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('esp32_i2c.c', 'esp_i2c_v2.c'))
+ i2c_ss.add(when: 'CONFIG_PCA954X', if_true: files('i2c_mux_pca954x.c'))
+ i2c_ss.add(when: 'CONFIG_PMBUS', if_true: files('pmbus_device.c'))
+ i2c_ss.add(when: 'CONFIG_BCM2835_I2C', if_true: files('bcm2835_i2c.c'))
+diff --git a/hw/misc/meson.build b/hw/misc/meson.build
+index dc9ff3562cd0c4a75b49173b7c91a96eaff1ad09..f95a2d4552b033945b554b35d5f3074867d18acb 100644
+--- a/hw/misc/meson.build
++++ b/hw/misc/meson.build
+@@ -140,12 +140,31 @@ system_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files(
+   'esp32_crosscore_int.c',
+   'esp32_dport.c',
+   'esp32_rng.c',
++  'esp32_rsa.c',
+   'esp32_rtc_cntl.c',
+   'esp32_sha.c',
+   'esp32_aes.c',
+   'esp32_ledc.c',
++  'esp32_pcnt.c',
++  'esp32_mcpwm.c',
++  'esp32_twai_core.c',
++  'esp32_rtcio.c',
++  'esp32_i2s.c',
++  'esp32_apbctrl.c',
+   'esp32_flash_enc.c',
+-  'ssi_psram.c'
++  'ssi_psram.c',
++  'esp32_sens.c',
++  'esp32_ana.c',
++  'esp32_wifi.c',
++  'esp32_wifi_link.c',
++  'esp32_wifi_transparent.c',
++  'esp32_wifi_mdns.c',
++  'esp32_fe.c',
++  'esp32_phya.c',
++  'esp32_wifi_ap.c',
++  'esp32_wlan_packet.c',
++  'esp32_iomux.c',
++  'esp_vnext.c'
+ ))
+ 
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C3', if_true: files(
+@@ -266,7 +285,15 @@ system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files(
+   'esp32s3_rng.c',
+   'esp32s3_pms.c',
+   'esp_hmac.c',
+-  'esp32s3_hmac.c'
++  'esp32s3_hmac.c',
++  'esp32_iomux.c',
++  'esp32_ledc.c',
++  'esp_ledc_v2.c',
++  'esp_adc.c',
++  'esp_pads.c',
++  'esp_rtc_sleep.c',
++  'esp_vnext.c',
++  'esp32s3_rtcio_sens.c'
+ ))
+ 
+ if gcrypt.found()
+diff --git a/hw/ssi/meson.build b/hw/ssi/meson.build
+index 4c1211415585670baf3ca1ca6a4e24244cbe7fcd..c13a87cbc5c878a7cd516a5faa668777737e0c81 100644
+--- a/hw/ssi/meson.build
++++ b/hw/ssi/meson.build
+@@ -10,7 +10,7 @@ system_ss.add(when: 'CONFIG_XILINX_SPI', if_true: files('xilinx_spi.c'))
+ system_ss.add(when: 'CONFIG_XILINX_SPIPS', if_true: files('xilinx_spips.c'))
+ system_ss.add(when: 'CONFIG_XLNX_VERSAL', if_true: files('xlnx-versal-ospi.c'))
+ system_ss.add(when: 'CONFIG_IMX', if_true: files('imx_spi.c'))
+-system_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files('esp32_spi.c'))
++system_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files('esp32_spi.c','esp32_rmt.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C3', if_true: files('esp32c3_spi.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C5', if_true: files('esp32c3_spi.c', 'esp32c5_spi.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C61', if_true: files('esp32c3_spi.c', 'esp32c61_spi.c'))
+@@ -18,7 +18,7 @@ system_ss.add(when: 'CONFIG_RISCV_ESP32H4', if_true: files('esp32c3_spi.c', 'esp
+ system_ss.add(when: 'CONFIG_RISCV_ESP32P4', if_true: files('esp32c3_spi.c', 'esp32p4_spi.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C6', if_true: files('esp32c3_spi.c', 'esp32c6_spi.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32H2', if_true: files('esp32c3_spi.c', 'esp32h2_spi.c'))
+-system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('esp32s3_spi.c'))
++system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('esp32s3_spi.c', 'esp32_spi.c', 'esp_gpspi.c', 'esp32_rmt.c', 'esp_rmt_v2.c'))
+ system_ss.add(when: 'CONFIG_IBEX', if_true: files('ibex_spi_host.c'))
+ system_ss.add(when: 'CONFIG_BCM2835_SPI', if_true: files('bcm2835_spi.c'))
+ system_ss.add(when: 'CONFIG_PNV_SPI', if_true: files('pnv_spi.c'))
+diff --git a/hw/xtensa/Kconfig b/hw/xtensa/Kconfig
+index 5866207480a2a2732a2d2eed6360fa9815f2a795..ad64ba8f2a39fe7a1888789a628cf09368022b60 100644
+--- a/hw/xtensa/Kconfig
++++ b/hw/xtensa/Kconfig
+@@ -36,7 +36,7 @@ config XTENSA_ESP32
+ config XTENSA_ESP32S3
+     bool
+     default y
+-    depends on XTENSA
++    depends on XTENSA && XTENSA_ESP32
+     select SSI
+     select SSI_M25P80
+     select UNIMP
+diff --git a/hw/xtensa/meson.build b/hw/xtensa/meson.build
+index c1deccb2cb6f84bfcbfcdb8dd550a201e4a7889e..77ba70c6cd8517e3cfce3ce5e18d8e3b40311189 100644
+--- a/hw/xtensa/meson.build
++++ b/hw/xtensa/meson.build
+@@ -12,6 +12,7 @@ xtensa_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files(
+   'esp32s3_clk.c',
+   'esp32s3_intc.c',
+   'esp32s3.c',
++  'esp32s3_pads.c',
+ ))
+ 
+ hw_arch += {'xtensa': xtensa_ss}
+diff --git a/meson.build b/meson.build
+index 6cc151ff38e862c5ba10909733a199c6b03114e1..6526fe4ed8f140c16e2a552f5943c09865a92070 100644
+--- a/meson.build
++++ b/meson.build
+@@ -1219,7 +1219,7 @@ slirp = not_found
+ if not get_option('slirp').auto() or have_system
+   slirp_dep = dependency('slirp', required: get_option('slirp'),
+                      method: 'pkg-config',
+-                     static: true)
++                     static: get_option('prefer_static'))
+ 
+   # https://gitlab.freedesktop.org/slirp/libslirp/-/merge_requests/134
+   slirp_cflags = []
+diff --git a/system/meson.build b/system/meson.build
+index 4952f4b2c7d4088fbd052d10d192c7120dadc660..91858f6a120d1156f76beaea86683f9e49210baf 100644
+--- a/system/meson.build
++++ b/system/meson.build
+@@ -24,6 +24,8 @@ system_ss.add(files(
+   'runstate.c',
+   'tpm-hmp-cmds.c',
+   'vl.c',
++  'simuliface.c',
++  'vnext_b.c'
+ ), sdl, libpmem, libdaxctl)
+ 
+ if have_tpm
+diff --git a/tests/qtest/meson.build b/tests/qtest/meson.build
+index c1bea7efb37d7d8a4e056d017b4e054485553282..867bc7a2c59dd736454b6a277aa0f40077706a7c 100644
+--- a/tests/qtest/meson.build
++++ b/tests/qtest/meson.build
+@@ -276,7 +276,8 @@ qtests_xtensa = \
+   (config_all_devices.has_key('CONFIG_XTENSA_ESP32S3') ? ['esp-periph-test'] : []) + \
+   (config_all_devices.has_key('CONFIG_XTENSA_ESP32') ? ['esp32-intmatrix-test'] : []) + \
+   (config_all_devices.has_key('CONFIG_XTENSA_ESP32S3') ? ['esp32s3-intmatrix-test'] : []) + \
+-  (config_all_devices.has_key('CONFIG_XTENSA_ESP32S3') ? ['esp-spi-test'] : [])
++  (config_all_devices.has_key('CONFIG_XTENSA_ESP32S3') ? ['esp-spi-test'] : []) + \
++  (host_os != 'windows' and config_all_devices.has_key('CONFIG_XTENSA_ESP32') and slirp.found() ? ['esp32-network-test'] : [])
+ 
+ qtests_riscv64 = \
+   (unpack_edk2_blobs ? ['bios-tables-test'] : [])
+diff --git a/tests/unit/meson.build b/tests/unit/meson.build
+index d5248ae51deb722671844fc35027b5cf4868cfe3..0865dd50716aab097db8c2d5632a60767f0a7e16 100644
+--- a/tests/unit/meson.build
++++ b/tests/unit/meson.build
+@@ -27,6 +27,13 @@ tests = {
+   'test-div128': [],
+   'test-shift128': [],
+   'test-mul64': [],
++  'test-esp32-timg-pause': [],
++  'test-esp32-timg-wdt-scale': [],
++  'test-vnext-b-classify': [],
++  'test-vnext-b-uart-backlog': [],
++  'test-esp32-dport-cache-race-stall': [],
++  'test-esp32-efuse-op-state': [],
++  'test-esp32-wifi-link': [meson.project_source_root() / 'hw/misc/esp32_wifi_link.c'],
+   # all code tested by test-int128 is inside int128.h
+   'test-int128': [],
+   'rcutorture': [],

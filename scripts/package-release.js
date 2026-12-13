@@ -485,6 +485,40 @@ function stageBundledCatalog() {
   writeFile(destPath, `${JSON.stringify(catalog, null, 2)}\n`);
 }
 
+/** Os chips que o QEMU emula, cada um com a sua maquina, o seu adaptador e as suas ROMs (devices/qemu-esp32/qemu.json). */
+function emulatedChips() {
+  // Sem qemu.json e' a base anterior a ele (depois de um qemu.py rollback): so' o ESP32 classico.
+  const definition = path.join(repoRoot, "devices", "qemu-esp32", "qemu.json");
+  if (!fs.existsSync(definition)) {
+    return [{ machine: "esp32-simul", adapter: "mcu-adapters/espressif-esp32", roms: ["esp32/rom/bin/esp32-v3-rom.bin", "esp32/rom/bin/esp32-v3-rom-app.bin"] }];
+  }
+  return Object.values(JSON.parse(fs.readFileSync(definition, "utf8")).chips);
+}
+
+/** O executavel abre a maquina de cada chip, e as ROMs estao ao lado. */
+function verifyEmulatedChips(executable, env) {
+  const result = spawnSync(executable, ["-machine", "help"], { cwd: path.dirname(executable), encoding: "utf8", env, windowsHide: true });
+  const machines = new Set(String(result.stdout || "").split(/\r?\n/).map((line) => line.split(/\s/)[0]));
+  for (const chip of emulatedChips()) {
+    if (result.error || result.status !== 0 || !machines.has(chip.machine)) {
+      throw new Error(`QEMU empacotado nao abre a maquina ${chip.machine}: ${result.error ? result.error.message : result.stderr}`);
+    }
+    for (const rom of chip.roms) ensureFile(path.join(path.dirname(executable), ...rom.split("/")), `ROM de ${chip.machine}`);
+  }
+  // Um adaptador da familia que este QEMU nao emula daria uma placa que nao liga.
+  const emulated = new Set(emulatedChips().map((chip) => chip.adapter));
+  const library = JSON.parse(fs.readFileSync(path.join(repoRoot, "mcu-adapters", "library.json"), "utf8"));
+  for (const { manifest } of library.mcus) {
+    const adapter = `mcu-adapters/${path.dirname(manifest)}`;
+    const qemuBinary = JSON.parse(fs.readFileSync(path.join(repoRoot, "mcu-adapters", manifest), "utf8")).qemuBinary;
+    if (qemuBinary === "qemu-system-xtensa" && !emulated.has(adapter)) {
+      throw new Error(`${adapter} precisa de um chip que o QEMU empacotado nao emula (devices/qemu-esp32/qemu.json): ` +
+        "depois de um qemu.py rollback, tire-o de mcu-adapters/library.json");
+    }
+  }
+  console.log(`[package-release] QEMU: ${emulatedChips().map((chip) => chip.machine).join(", ")} e as ROMs OK`);
+}
+
 function verifyCertifiedQemuRuntime(filePath, location) {
   ensureFile(qemuRuntimeManifestPath, "manifesto do runtime QEMU certificado");
   let manifest;
@@ -541,6 +575,7 @@ function stageWindowsQemu(stagedQemuBin) {
   const stagedQemu = path.join(stagedQemuBin, "qemu-system-xtensa.exe");
   verifyCertifiedQemuRuntime(stagedQemu, "incluido no VSIX");
   verifyWindowsQemuWithCleanPath(stagedQemuBin);
+  verifyEmulatedChips(stagedQemu, process.env);
   writeFile(
     path.join(stagedQemuBin, "LASECSIMUL-QEMU-RUNTIME.json"),
     `${JSON.stringify({
@@ -563,10 +598,7 @@ function stageLinuxQemu(stagedQemuBin) {
     fs.rmSync(path.join(stagedQemuBin, entry.name), { force: true });
   }
   fs.chmodSync(executable, 0o755);
-  const result = spawnSync(executable, ["-machine", "help"], { cwd: stagedQemuBin, encoding: "utf8", env: {} });
-  if (result.error || result.status !== 0 || !/^esp32-simul\s/m.test(String(result.stdout))) {
-    throw new Error(`QEMU do Linux empacotado nao abre a maquina esp32-simul: ${result.error ? result.error.message : result.stderr}`);
-  }
+  verifyEmulatedChips(executable, {});
   const libraries = fs.readdirSync(path.join(stagedQemuBin, "lib")).map((name) => `lib/${name}`);
   writeFile(
     path.join(stagedQemuBin, "LASECSIMUL-QEMU-RUNTIME.json"),
@@ -575,7 +607,7 @@ function stageLinuxQemu(stagedQemuBin) {
       runtime_files: ["qemu-system-xtensa", ...libraries].map((name) => ({ name, sha256: sha256(path.join(stagedQemuBin, name)) })),
     }, null, 2)}\n`
   );
-  console.log(`[package-release] QEMU Linux: esp32-simul OK, ${libraries.length} bibliotecas ao lado`);
+  console.log(`[package-release] QEMU Linux: ${libraries.length} bibliotecas ao lado`);
 }
 
 function stageBundledAssets() {
@@ -616,9 +648,9 @@ function stageBundledAssets() {
     );
   }
 
-  validateWindowsAdapterDependencies(
-    path.join(repoRoot, "mcu-adapters", "espressif-esp32", "build", "win-x64", "adapter.dll")
-  );
+  for (const chip of emulatedChips()) {
+    validateWindowsAdapterDependencies(path.join(repoRoot, ...chip.adapter.split("/"), "build", "win-x64", "adapter.dll"));
+  }
   const coreExecutable = resolveCoreExecutable();
   const coreRelative = path.relative(path.join(repoRoot, "core", "build"), coreExecutable);
   copyFileTo(coreExecutable, path.join(bundledRoot, "core", "build", coreRelative));

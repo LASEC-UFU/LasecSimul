@@ -20,7 +20,7 @@ Parar o depurador para a simulação, e parar a simulação encerra o depurador.
 | O quê | De onde vem |
 |---|---|
 | Extensão C/C++ da Microsoft (`ms-vscode.cpptools`) | O LasecSimul oferece instalar |
-| `xtensa-esp32-elf-gdb` | Vem com o PlatformIO, o ESP-IDF e a Arduino IDE; é achado sozinho |
+| O GDB do chip: `xtensa-esp32-elf-gdb` ou, no ESP32-S3, `xtensa-esp32s3-elf-gdb` | Vem com o PlatformIO, o ESP-IDF e a Arduino IDE; é achado sozinho, pelo chip do firmware |
 | O `.elf` do firmware (os símbolos) | Fica ao lado do `.bin`; no PlatformIO, `.pio/build/<placa>/firmware.elf` |
 
 - GDB em outro lugar: informe o caminho em `lasecsimul.debug.gdbPath`.
@@ -44,6 +44,7 @@ Com mais de um ESP32 no projeto, cada um tem a sua sessão; parar um deles para 
   chip estar pronto. Por isso "Reiniciar" funciona: a sessão recomeça com a mesma configuração e porta.
 - Core: com o chip segurado, o lockstep segura o circuito. `settleMcuDebug` espera o circuito receber as últimas
   escritas do chip; só então a extensão pausa e lê as tensões.
-- QEMU: patches `0034` (lockstep com o depurador) e `0038` (a parada entrega ao Core o estado e o instante).
+- QEMU: patch `01` de `devices/qemu-esp32/patches/9.2.2` (o lockstep com o depurador; a parada entrega ao Core o estado e
+  o instante).
 - Teste completo num VS Code de verdade: `node extension/test/e2e/run-gdb-debug-e2e.cjs`. No Core:
   `mcu_debugger`, dentro de `scripts/test-esp32-firmware.mjs`.

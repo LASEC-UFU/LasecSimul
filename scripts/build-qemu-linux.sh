@@ -12,14 +12,14 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/qemu-source.sh
 . "$root/scripts/qemu-source.sh"
 deploy="${1:-$root/devices/qemu-esp32/bin}"
-work="${LASECSIMUL_QEMU_BUILD_DIR:-$root/build/qemu-linux}"
+work="${LASECSIMUL_QEMU_BUILD_DIR:-$root/build/qemu/linux}"
 src="$work/src"
 out="$work/out"
 
 fetch_qemu_source "$root" "$src"
+fresh_build_dir "$out" linux-x64
 if [ ! -f "$out/build.ninja" ]; then
-  mkdir -p "$out"
-  (cd "$out" && configure_qemu "$src" --enable-pie --disable-debug-info)
+  (cd "$out" && configure_qemu linux-x64 "$src")
 fi
 ninja -C "$out" -j "${LASECSIMUL_QEMU_JOBS:-$(nproc)}" qemu-system-xtensa
 
@@ -43,14 +43,10 @@ if ldd "$deploy/qemu-system-xtensa" | grep -q 'not found'; then
   exit 1
 fi
 "$deploy/qemu-system-xtensa" --version | head -1
-"$deploy/qemu-system-xtensa" -machine help | grep -E '^esp32-simul ' >/dev/null ||
-  { echo "O QEMU compilado nao conhece a maquina esp32-simul." >&2; exit 1; }
+check_qemu_machines "$deploy/qemu-system-xtensa"
 
-cat > "$deploy/BUILD-PROVENANCE-LINUX.txt" <<EOF
-QEMU commit: $FORK_COMMIT
-Patches: ${PATCHES[*]}
-Configure: $FEATURES
-Host: $(. /etc/os-release && echo "$PRETTY_NAME"), glibc $(ldd --version | head -1 | awk '{print $NF}')
-Executable SHA-256: $(sha256sum "$deploy/qemu-system-xtensa" | cut -d' ' -f1)
-EOF
+{
+  qemu_py provenance "$deploy/qemu-system-xtensa" linux-x64
+  echo "Host: $(. /etc/os-release && echo "$PRETTY_NAME"), glibc $(ldd --version | head -1 | awk '{print $NF}')"
+} > "$deploy/BUILD-PROVENANCE-LINUX.txt"
 cat "$deploy/BUILD-PROVENANCE-LINUX.txt"

@@ -159,7 +159,7 @@ int main() {
 
     // Achado 2026-07-22 (usuário reporta perda de dados especificamente em 921600 baud, 115200
     // funcionando): antes só 115200 era exercitado aqui. `usartWriteClkDiv`/`ser_bit_period_ns`
-    // (Esp32Adapter.cpp/lib.c) escalam o período de bit a partir do baud configurado -- este teste
+    // (EspAdapter.cpp/lib.c) escalam o período de bit a partir do baud configurado -- este teste
     // agora prova a decodificação elétrica ponta-a-ponta nos DOIS baud rates que o usuário precisa,
     // não só no que já funcionava.
     std::string expectedMonitorHex;
@@ -167,7 +167,7 @@ int main() {
         session.setProperty(plotIndex, "baudrate", PropertyValue{baudRate});
         session.setProperty(bitbangPlotIndex, "baudrate", PropertyValue{baudRate});
         // Configura o UART_CLKDIV_REG (offset 0x14) do UART0 do MCU pro MESMO baud rate --
-        // `usartWriteClkDiv` (Esp32Adapter.cpp) aceita o bit-time em ns já convertido direto (sem o
+        // `usartWriteClkDiv` (EspAdapter.cpp) aceita o bit-time em ns já convertido direto (sem o
         // marcador `kRawClkDivMarker`), o mesmo caminho que a produção real (qemu_simulide) usa.
         // Sem isto, o TX do MCU continua no bit-time padrão (115200) enquanto o receptor já espera
         // o baud novo -- causa decodificação embaralhada e determinística, não um bug do produto.

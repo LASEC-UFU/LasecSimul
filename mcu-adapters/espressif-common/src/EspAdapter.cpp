@@ -1,4 +1,7 @@
-/* Adaptador nativo de MCU para ESP32 (QEMU), via plugin DLL/SO (mcu_abi.h).
+/* Adaptador nativo de MCU da familia ESP32 (QEMU), via plugin DLL/SO (mcu_abi.h).
+ *
+ * O mesmo fonte compila o adaptador de cada chip: o que muda de um para outro esta' no chip.hpp dele (ver
+ * EspChip.hpp).
  *
  * Esta versao sobe um degrau em relacao ao GPIO puro anterior: espelha tambem o IOMUX do ESP32 e
  * o roteamento principal da GPIO matrix (UART0/1/2, I2C0/1, HSPI/VSPI). O objetivo aqui e'
@@ -11,6 +14,8 @@
  * - C:\SourceCode\simulide_2\src\microsim\cores\qemu\esp32\esp32iomux.cpp
  */
 #include "lasecsimul/mcu_abi.h"
+#include "EspChip.hpp"
+#include "EspFirmware.hpp"
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -93,32 +98,20 @@ int configuredIcountShift() {
     return static_cast<int>(parsed);
 }
 
-constexpr uint64_t kUart0Start = 0x3FF40000;
-constexpr uint64_t kUart0End = 0x3FF40FFF;
-constexpr uint64_t kGpioStart = 0x3FF44000;
-constexpr uint64_t kGpioEnd = 0x3FF44FFF;
-constexpr uint64_t kIoMuxStart = 0x3FF49000;
-constexpr uint64_t kIoMuxEnd = 0x3FF49FFF;
-constexpr uint64_t kAdcStart = 0x3FF48800;
-constexpr uint64_t kAdcEnd = 0x3FF48BFF;
-constexpr uint64_t kUart1Start = 0x3FF50000;
-constexpr uint64_t kUart1End = 0x3FF50FFF;
-constexpr uint64_t kLedcStart = 0x3FF59000;
-constexpr uint64_t kLedcEnd = 0x3FF59193;
-constexpr uint64_t kRmtStart = 0x3FF56000;
-constexpr uint64_t kRmtEnd = 0x3FF56FFF;
-constexpr uint64_t kPcntStart = 0x3FF57000;
-constexpr uint64_t kPcntEnd = 0x3FF572FF; // registradores reais ate' 0xFF e os canais privados (0x200..)
-constexpr uint64_t kI2c0Start = 0x3FF53000;
-constexpr uint64_t kI2c0End = 0x3FF53FFF;
-constexpr uint64_t kSpi0Start = 0x3FF64000; // HSPI in the SimulIDE mapping
-constexpr uint64_t kSpi0End = 0x3FF64FFF;
-constexpr uint64_t kSpi1Start = 0x3FF65000; // VSPI in the SimulIDE mapping
-constexpr uint64_t kSpi1End = 0x3FF65FFF;
-constexpr uint64_t kI2c1Start = 0x3FF67000;
-constexpr uint64_t kI2c1End = 0x3FF67FFF;
-constexpr uint64_t kUart2Start = 0x3FF6E000;
-constexpr uint64_t kUart2End = 0x3FF6EFFF;
+// A faixa que cada modulo atende, contada do inicio do periferico no chip (chip.hpp): os registradores do motor e,
+// acima deles, os canais privados entre o adaptador e o Core.
+constexpr uint64_t kPeripheralBytes = 0x1000;
+constexpr uint64_t kGpioEnd = kGpioStart + kPeripheralBytes - 1;
+constexpr uint64_t kIoMuxEnd = kIoMuxStart + kPeripheralBytes - 1;
+constexpr uint64_t kAdcEnd = kAdcStart + 0x3FF;
+constexpr uint64_t kLedcEnd = kLedcStart + 0x193;
+constexpr uint64_t kRmtEnd = kRmtStart + kPeripheralBytes - 1;
+constexpr uint64_t kPcntEnd = kPcntStart + 0x2FF; // registradores reais ate' 0xFF e os canais privados (0x200..)
+
+constexpr std::array<SignalDesc, 256> kMatrixInputs = matrixTable(kMatrixInputRanges);
+constexpr std::array<SignalDesc, 256> kMatrixOutputs = matrixTable(kMatrixOutputRanges);
+// GPIO_OUT1 e GPIO_ENABLE1: os bits dos GPIO32 em diante que existem.
+constexpr uint32_t kGpioHighMask = (1u << (kGpioCount - 32u)) - 1u;
 
 constexpr uint32_t kUartRxLine = 0;
 constexpr uint32_t kUartTxLine = 1;
@@ -127,13 +120,13 @@ constexpr uint32_t kI2cSdaLine = 1;
 constexpr uint32_t kSpiClkLine = 0;
 constexpr uint32_t kSpiMisoLine = 1;
 constexpr uint32_t kSpiMosiLine = 2;
-constexpr uint32_t kSpiCs0Line = 3;
+constexpr uint32_t kSpiCs0Line = 3; // + n: CSn
 constexpr uint64_t kDefaultUartBitPeriodNs = 8'680; // 115200 baud, rounded to ns
-// Espaco de indices de get_pin_map (ver buildPinMap): GPIO0..39, UART0_RX, UART0_TX, RST.
-constexpr uint32_t kPinMapCount = 43;
-constexpr uint32_t kPinMapUart0Tx = 41;
-constexpr uint32_t kPinMapUart0Rx = 40;
-constexpr uint32_t kUart0RxPad = 3; // o pad do U0RXD: no chip, o pino UART0_RX e o GPIO3 sao o mesmo
+// Espaco de indices de get_pin_map (ver buildPinMap): os GPIOs, UART0_RX e UART0_TX se o chip os tem 'a parte, RST.
+constexpr uint32_t kPinMapUart0Rx = kHasUart0Pins ? kGpioCount : UINT32_MAX;
+constexpr uint32_t kPinMapUart0Tx = kHasUart0Pins ? kGpioCount + 1 : UINT32_MAX;
+constexpr uint32_t kPinMapCount = kGpioCount + (kHasUart0Pins ? 2u : 0u) + 1u;
+static_assert(kPinMapCount <= 64, "pinTransitionsObserved e pinEdgesRequired tem um bit por pino");
 constexpr uint64_t kEsp32ApbClockHz = 80'000'000;
 
 /* esp32_i2c_updt_frequency() (fork QEMU, hw/i2c/esp32_i2c.c) ja' espelha o periodo de bit REAL,
@@ -149,33 +142,6 @@ constexpr uint64_t kI2cDefaultHalfPeriodNs = 1'250;
  * palpite usado ANTES dessa primeira escrita (ou se o firmware nunca configurar o clock por algum
  * motivo). */
 constexpr uint64_t kSpiDefaultBitPeriodPs = 1'000'000;
-
-enum class SignalKind {
-    None,
-    RawGpio,
-    UartRx,
-    UartTx,
-    I2cScl,
-    I2cSda,
-    SpiClk,
-    SpiMiso,
-    SpiMosi,
-    SpiCs0,
-    Ledc,
-    Rmt,
-    PcntInput, // indice = unidade * 4 + entrada (0/1 sinal do canal 0/1, 2/3 controle do canal 0/1)
-    McpwmOut,  // indice = unidade * 6 + operador * 2 + gerador (A 0, B 1)
-    McpwmIn,   // indice = unidade * 9 + entrada (SYNC0-2, F0-2, CAP0-2)
-    TwaiTx,
-    TwaiRx,
-    TwaiBusOff, // TWAI_BUS_OFF_ON: alto com o no' no barramento, baixo em bus off (bus_off_on do OpenCores)
-    RmtIn,      // RMT_SIG_IN0..7 (o receptor do canal)
-};
-
-struct SignalDesc {
-    SignalKind kind = SignalKind::None;
-    uint32_t index = 0;
-};
 
 enum class UartRxPhase : uint8_t {
     Idle,
@@ -351,6 +317,11 @@ struct UsartState {
     bool txFrameSilent = false;
     uint64_t txDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
     uint64_t rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
+    // Ver usartGuestDueNs().
+    uint64_t rxEndNs = 0;       // o fim do quadro que chega, ou do ultimo
+    uint64_t rxGuestNs = 0;     // a ultima parada do guest por esta recepcao
+    bool rxUnseen = false;      // ha' byte completo depois dela
+    bool rxRecent = false;      // a linha ainda pode trazer o proximo quadro da rajada
     // Monitor fora da banda (ver `drainMonitorByte`/`kUsartMonitorCap` acima) -- byte-exato, tocado
     // só quando um frame COMPLETA (TX) ou é ACEITO com stop bit válido (RX), nunca bit a bit.
     // Independente de `txFifo`/`rxFifo`: sobrevive ao dreno do hardware, existe só pra "Abrir
@@ -442,25 +413,28 @@ struct I2cState {
     uint64_t sSdaDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
     std::deque<uint8_t> sTx;  // a TX FIFO do escravo, como o firmware a encheu
     std::deque<uint32_t> sEvents;
+    bool statusChanged = false; // I2C_SR e o byte recebido vao ao QEMU em drain_guest_events
 };
 
 struct SpiState {
     bool clkInput = false;
     bool misoInput = false;
     bool mosiInput = false;
-    bool cs0Input = true;
+    uint8_t csInput = 0xFF;
     bool clkOutputLevel = false;
     bool misoOutputLevel = false;
     bool mosiOutputLevel = false;
-    bool cs0OutputLevel = true;
-    bool clkOutputEnabled = false;
+    uint8_t csOutputLevel = 0xFF; // bit n: CSn
+    // O periferico sai do reset como mestre: ligado a um pad, ja' dirige SCK e MOSI parados. Solto ate' a primeira
+    // transacao, um pull-up no fio fazia dele uma borda a mais.
+    bool clkOutputEnabled = true;
     bool misoOutputEnabled = false;
-    bool mosiOutputEnabled = false;
-    // CS0 comeca HABILITADO (true), idle em nivel ALTO (cs0OutputLevel=true acima) -- mesmo reset
+    bool mosiOutputEnabled = true;
+    // CS0 comeca HABILITADO (true), idle em nivel ALTO (csOutputLevel acima) -- mesmo reset
     // real do periferico (esp32_spi_reset() no fork QEMU: pin_reg=0x6, so' CS1_DIS/CS2_DIS
     // ligados, CS0 fica de fora = habilitado; ativo-baixo e' o default/convencao universal de CS,
-    // entao ocioso=alto). Ver spiUpdateCs0/SpiState::pinReg/csAsserted abaixo.
-    bool cs0OutputEnabled = true;
+    // entao ocioso=alto). Ver spiUpdateCs/SpiState::pinReg/csAsserted abaixo.
+    uint8_t csOutputEnabled = 0x3F;
 
     /* Motor mestre de bit-bang (ver spiWriteRegisterAt/spiKick/spiAdvance) -- mesma logica do I2C
      * acima, alimentado pelos writeReg(iomem.addr+0x80=A_SPI_W0, byte) que esp32_spi.c ja espelha
@@ -494,7 +468,7 @@ struct SpiState {
     uint64_t wirePeriodPs = 0;
     uint64_t dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
 
-    /* CS0 de hardware (ver spiUpdateCs0/spiWriteRegisterAt) -- automatico, espelhado por
+    /* CS0 de hardware (ver spiUpdateCs/spiWriteRegisterAt) -- automatico, espelhado por
      * esp32_spi.c: `pinReg` reflete SPI_PIN_REG real (CS0_DIS bit0, CS0_POL bit13) sempre que o
      * firmware escreve; `csAsserted` reflete o inicio/fim REAL de cada transacao USR (mirrored
      * via A_SPI_CMD no inicio de esp32_spi_do_command e no fim de esp32_spi_event) -- nao uma
@@ -548,6 +522,7 @@ struct LedcChannel {
 struct LedcState {
     uint64_t apbHz = 40'000'000;             // APB_CLK agora (ver apbApplyFields)
     uint32_t confReg = 0;                    // LEDC_CONF_REG (APB_CLK_SEL bit0)
+    uint32_t slowHz = 0;                     // o relogio dos LSTIMER, se o QEMU o informa; 0: o de confReg
     std::array<LedcTimer, 8> timers{};       // 0-3 HSTIMER, 4-7 LSTIMER
     std::array<LedcChannel, 16> channels{};  // 0-7 HSCH, 8-15 LSCH
     std::array<bool, 16> outputLevel{};
@@ -697,7 +672,8 @@ enum class TwaiPhase : uint8_t {
 struct TwaiEngine {
     uint64_t apbHz = 40'000'000; // TQ = 2 (BRP + 1) / APB_CLK
     // Registradores que o QEMU espelha aqui
-    uint8_t mode = 0x01, ier = 0, btr0 = 0, btr1 = 0, ewl = 96;
+    uint8_t mode = 0x01, ier = 0, btr1 = 0, ewl = 96;
+    uint16_t btr0 = 0; // kTwaiBrpBits de BRP e SJW nos dois de cima (kTwaiSjwShift)
     std::array<uint8_t, 4> acr{}, amr{};
     std::array<uint8_t, 13> txBuf{};
     uint32_t tec = 0, rec = 0;    // 9 bits como no OpenCores: TEC >= 256 e' bus off
@@ -799,8 +775,14 @@ struct PadRoute {
     bool invertLevel = false, enableFromGpio = false, invertEnable = false, openDrain = false;
 };
 
+constexpr std::array<uint32_t, 0x100 / 4> rtcIoResetRegs() {
+    std::array<uint32_t, 0x100 / 4> regs{};
+    for (const RegisterReset& reg : kRtcIoReset) regs[reg.offset / 4u] = reg.value;
+    return regs;
+}
+
 struct Esp32SharedState {
-    // QEMU RTC light-sleep handshake (0x3FF48FF4): APB/REF_TICK and digital peripheral clocks stop;
+    // QEMU RTC light-sleep handshake (kSocSleepClock): APB/REF_TICK and digital peripheral clocks stop;
     // RTC8M can remain powered for low-speed LEDC when bit 1 is set.
     bool digitalClockGated = false;
     bool rtc8mKeptInSleep = false;
@@ -818,16 +800,15 @@ struct Esp32SharedState {
     // O circuito liga o pino UART0_RX (o Core so' entrega a tensao de um pino dedicado ligado): o nivel dele e' o do
     // pad do GPIO3, e o do pino GPIO3, solto, nao conta. Descreve o circuito, fora dos resets de periferico.
     bool uart0RxPinWired = false;
-    std::array<double, 40> gpioVoltages{};
-    std::array<uint16_t, 40> gpioTenthsMv{}; // gpioVoltages como o SENS do QEMU as recebe (0,1 mV, 0..6,5535 V)
-    std::array<uint32_t, 40> gpioPinRegs{};
-    std::array<uint16_t, 40> ioMuxRegs{};
-    std::array<SignalDesc, 40 * 6> ioMuxFuncs{};
-    std::array<uint32_t, 256> matrixInRegs{};
-    std::array<uint32_t, 40> matrixOutRegs{};
+    std::array<double, kGpioCount> gpioVoltages{};
+    std::array<uint16_t, kGpioCount> gpioTenthsMv{}; // gpioVoltages como o SENS do QEMU as recebe (0,1 mV, 0..6,5535 V)
+    std::array<uint32_t, kGpioCount> gpioPinRegs{};
+    std::array<uint16_t, kGpioCount> ioMuxRegs{};
+        std::array<uint32_t, 256> matrixInRegs{};
+    std::array<uint32_t, kGpioCount> matrixOutRegs{};
     // Derivados dos registradores acima (padRouteRefresh/matrixInputSelect), nunca escritos a mao.
-    std::array<PadRoute, 40> padRoutes{};
-    std::array<std::array<uint64_t, 4>, 40> matrixInFuncs{}; // por pad, os sinais de entrada que o escolheram
+    std::array<PadRoute, kGpioCount> padRoutes{};
+    std::array<std::array<uint64_t, 4>, kGpioCount> matrixInFuncs{}; // por pad, os sinais de entrada que o escolheram
     std::array<uint64_t, 3> uartTxPads{};                    // os pads que carregam cada sinal agora
     std::array<uint64_t, 2> spiClkPads{}, spiMosiPads{};
     // Os pads que so' seguem GPIO_OUT/GPIO_ENABLE saem em grupo (gpioGetPinStates); os outros, um a um.
@@ -842,12 +823,12 @@ struct Esp32SharedState {
     std::array<McpwmUnit, 2> mcpwm{};
     TwaiState twai{};
     TouchState touch{};
-    std::array<AnalogDrive, 40> analogDrive{};
-    // APB_CLK que o QEMU informa a cada troca do clock (0x3FF48FF8; reset no XTAL, 40 MHz): o LEDC, o filtro do
+    std::array<AnalogDrive, kGpioCount> analogDrive{};
+    // APB_CLK que o QEMU informa a cada troca do clock (kSocApbHz; reset no XTAL, 40 MHz): o LEDC, o filtro do
     // PCNT, a captura do MCPWM, o TWAI, a UART e o I2C contam nele. Antes era 80 MHz fixo.
     uint64_t apbHz = 40'000'000;
     // Registradores do RTC_IO como o firmware deixou (os pads: MUX_SEL e pulls; ver kRtcPads).
-    std::array<uint32_t, 0x100 / 4> rtcIoRegs{};
+    std::array<uint32_t, 0x100 / 4> rtcIoRegs = rtcIoResetRegs();
     // DAC no modo do I2S (SENS DAC_DIG_FORCE): as amostras que o QEMU leu na DMA, cada uma no seu instante
     // (ns | DAC1 [7:0], DAC2 [15:8], canais [17:16]), e o codigo que cada DAC tem agora (ver dacUpdate).
     bool dacDigital = false;
@@ -872,33 +853,10 @@ struct Esp32SharedState {
 };
 
 SignalDesc makeRawGpio(uint32_t pin) { return SignalDesc{SignalKind::RawGpio, pin}; }
-SignalDesc makeUartRx(uint32_t index) { return SignalDesc{SignalKind::UartRx, index}; }
-SignalDesc makeUartTx(uint32_t index) { return SignalDesc{SignalKind::UartTx, index}; }
-SignalDesc makeI2cScl(uint32_t index) { return SignalDesc{SignalKind::I2cScl, index}; }
-SignalDesc makeI2cSda(uint32_t index) { return SignalDesc{SignalKind::I2cSda, index}; }
-SignalDesc makeSpiClk(uint32_t index) { return SignalDesc{SignalKind::SpiClk, index}; }
-SignalDesc makeSpiMiso(uint32_t index) { return SignalDesc{SignalKind::SpiMiso, index}; }
-SignalDesc makeSpiMosi(uint32_t index) { return SignalDesc{SignalKind::SpiMosi, index}; }
-SignalDesc makeSpiCs0(uint32_t index) { return SignalDesc{SignalKind::SpiCs0, index}; }
-SignalDesc makeLedc(uint32_t index) { return SignalDesc{SignalKind::Ledc, index}; }
-SignalDesc makeRmt(uint32_t index) { return SignalDesc{SignalKind::Rmt, index}; }
-SignalDesc makeRmtIn(uint32_t index) { return SignalDesc{SignalKind::RmtIn, index}; }
-SignalDesc makePcntInput(uint32_t index) { return SignalDesc{SignalKind::PcntInput, index}; }
-SignalDesc makeMcpwmOut(uint32_t index) { return SignalDesc{SignalKind::McpwmOut, index}; }
-SignalDesc makeMcpwmIn(uint32_t index) { return SignalDesc{SignalKind::McpwmIn, index}; }
-SignalDesc makeTwai(SignalKind kind) { return SignalDesc{kind, 0}; }
 
-uint64_t usartStartAddress(uint32_t index) {
-    switch (index) {
-        case 0: return kUart0Start;
-        case 1: return kUart1Start;
-        case 2: return kUart2Start;
-        default: return kUart0Start;
-    }
-}
-
-uint64_t i2cStartAddress(uint32_t index) { return index == 0 ? kI2c0Start : kI2c1Start; }
-uint64_t spiStartAddress(uint32_t index) { return index == 0 ? kSpi0Start : kSpi1Start; }
+uint64_t usartStartAddress(uint32_t index) { return kUartBase[index < 3 ? index : 0]; }
+uint64_t i2cStartAddress(uint32_t index) { return kI2cBase[index == 0 ? 0 : 1]; }
+uint64_t spiStartAddress(uint32_t index) { return kSpiBase[index == 0 ? 0 : 1]; }
 
 uint64_t addDelayNs(uint64_t nowNs, uint64_t delayNs) {
     if (delayNs > LSDN_QEMU_MODULE_NO_WAKEUP - nowNs) return LSDN_QEMU_MODULE_NO_WAKEUP;
@@ -908,6 +866,22 @@ uint64_t addDelayNs(uint64_t nowNs, uint64_t delayNs) {
 uint64_t delayUntilNs(uint64_t dueNs, uint64_t nowNs) {
     if (dueNs == LSDN_QEMU_MODULE_NO_WAKEUP) return LSDN_QEMU_MODULE_NO_WAKEUP;
     return dueNs <= nowNs ? 0 : dueNs - nowNs;
+}
+
+/* Ate' onde o guest pode correr sem passar de um byte recebido: o fim do quadro que esta' chegando e, numa rajada,
+ * kUartRxBatchNs depois da ultima parada -- o byte espera menos que o timeout da FIFO, e uma linha a 921600 baud nao
+ * para o guest 90 mil vezes por segundo. Entre dois quadros vale mais um quadro de linha parada: sem isso o guest
+ * corria ate' o proximo horizonte (5 ms) na pausa do stop bit, e o resto da rajada chegava esse tanto atrasado. */
+constexpr uint64_t kUartRxBatchNs = 200'000;
+
+uint64_t usartFrameNs(const UsartState& usart) {
+    return usart.bitPeriodNs * (3u + usart.dataBits);
+}
+
+uint64_t usartGuestDueNs(const UsartState& usart) {
+    const bool receiving = usart.rxPhase != UartRxPhase::Idle;
+    if (receiving || usart.rxUnseen) return std::max(usart.rxEndNs, usart.rxGuestNs + kUartRxBatchNs);
+    return usart.rxRecent ? usart.rxEndNs + usartFrameNs(usart) : LSDN_QEMU_MODULE_NO_WAKEUP;
 }
 
 uint64_t nextUsartWakeupDelayNs(const UsartState& usart, uint64_t nowNs) {
@@ -1008,6 +982,7 @@ void usartStartRx(UsartState& usart, uint64_t nowNs) {
     usart.rxOnes = 0;
     usart.rxErrors = 0;
     usart.rxDueNs = addDelayNs(nowNs, usart.bitPeriodNs / 2u);
+    usart.rxEndNs = usart.rxDueNs + usart.bitPeriodNs * (1u + usart.dataBits + (usart.parityEn ? 1u : 0u));
 }
 
 // `level`: o nivel no pino; a UART ve o logico (RXD_INV).
@@ -1061,6 +1036,8 @@ void usartAdvanceRx(UsartState& usart, uint64_t nowNs) {
             if (usart.rxFifo.size() < 128) usart.rxFifo.push_back(static_cast<uint16_t>(usart.rxShift | usart.rxErrors));
             usart.rxPhase = UartRxPhase::Idle;
             usart.rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
+            usart.rxEndNs = nowNs;
+            usart.rxUnseen = usart.rxRecent = true;
             return;
         }
 
@@ -1072,6 +1049,16 @@ void usartAdvanceRx(UsartState& usart, uint64_t nowNs) {
 }
 
 void usartAdvanceDueWork(UsartState& usart, uint64_t nowNs) {
+    struct GuestStop { // depois do que vence agora: o byte que termina neste instante conta nesta parada
+        UsartState& usart;
+        uint64_t nowNs;
+        ~GuestStop() {
+            if (usartGuestDueNs(usart) > nowNs) return;
+            if (usart.rxPhase == UartRxPhase::Idle && !usart.rxUnseen) usart.rxRecent = false;
+            usart.rxUnseen = false;
+            usart.rxGuestNs = nowNs;
+        }
+    } const guestStop{usart, nowNs};
     for (uint8_t guard = 0; guard < 4; ++guard) {
         bool advanced = false;
         if (usart.txDueNs != LSDN_QEMU_MODULE_NO_WAKEUP && usart.txDueNs <= nowNs) {
@@ -1118,6 +1105,7 @@ void usartWriteConf0(UsartState& usart, uint32_t data, uint64_t nowNs) {
         usart.rxFifo.clear();
         usart.rxPhase = UartRxPhase::Idle;
         usart.rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
+        usart.rxUnseen = usart.rxRecent = false;
     }
 }
 
@@ -1147,121 +1135,29 @@ void usartWriteClkDiv(UsartState& usart, uint32_t data) {
                         (kEsp32ApbClockHz << 4u);
 }
 
-SignalDesc& ioMuxFunc(Esp32SharedState& state, uint32_t pin, uint32_t funcIndex) {
-    return state.ioMuxFuncs[pin * 6u + funcIndex];
-}
-const SignalDesc& ioMuxFunc(const Esp32SharedState& state, uint32_t pin, uint32_t funcIndex) {
-    return state.ioMuxFuncs[pin * 6u + funcIndex];
-}
-
-void setIoMuxFuncs(Esp32SharedState& state, uint32_t pin, std::array<SignalDesc, 6> funcs) {
-    for (uint32_t i = 0; i < funcs.size(); ++i) ioMuxFunc(state, pin, i) = funcs[i];
-}
-
 void padRoutesRefreshAll(Esp32SharedState& state);
 
-void configureIoMux(Esp32SharedState& state) {
-    for (uint32_t pin = 0; pin < 40; ++pin) {
-        setIoMuxFuncs(
-            state, pin,
-            std::array<SignalDesc, 6>{makeRawGpio(pin), SignalDesc{}, makeRawGpio(pin), SignalDesc{},
-                                      SignalDesc{}, SignalDesc{}});
-    }
-
-    setIoMuxFuncs(state, 1, std::array<SignalDesc, 6>{makeUartTx(0), SignalDesc{}, makeRawGpio(1),
-                                                      SignalDesc{}, SignalDesc{}, SignalDesc{}});
-    setIoMuxFuncs(state, 3, std::array<SignalDesc, 6>{makeUartRx(0), SignalDesc{}, makeRawGpio(3),
-                                                      SignalDesc{}, SignalDesc{}, SignalDesc{}});
-    setIoMuxFuncs(state, 5, std::array<SignalDesc, 6>{makeRawGpio(5), makeSpiCs0(1), makeRawGpio(5),
-                                                      SignalDesc{}, SignalDesc{}, SignalDesc{}});
-    setIoMuxFuncs(state, 9, std::array<SignalDesc, 6>{SignalDesc{}, SignalDesc{}, makeRawGpio(9),
-                                                      SignalDesc{}, makeUartRx(1), SignalDesc{}});
-    setIoMuxFuncs(state, 10, std::array<SignalDesc, 6>{SignalDesc{}, SignalDesc{}, makeRawGpio(10),
-                                                       SignalDesc{}, makeUartTx(1), SignalDesc{}});
-    setIoMuxFuncs(state, 12, std::array<SignalDesc, 6>{makeSpiMiso(0), SignalDesc{}, makeRawGpio(12),
-                                                       SignalDesc{}, SignalDesc{}, SignalDesc{}});
-    setIoMuxFuncs(state, 13, std::array<SignalDesc, 6>{makeSpiMosi(0), SignalDesc{}, makeRawGpio(13),
-                                                       SignalDesc{}, SignalDesc{}, SignalDesc{}});
-    setIoMuxFuncs(state, 14, std::array<SignalDesc, 6>{SignalDesc{}, makeSpiClk(0), makeRawGpio(14),
-                                                       SignalDesc{}, SignalDesc{}, SignalDesc{}});
-    setIoMuxFuncs(state, 15, std::array<SignalDesc, 6>{makeSpiCs0(0), SignalDesc{}, makeRawGpio(15),
-                                                       SignalDesc{}, SignalDesc{}, SignalDesc{}});
-    setIoMuxFuncs(state, 16, std::array<SignalDesc, 6>{makeRawGpio(16), SignalDesc{}, makeRawGpio(16),
-                                                       SignalDesc{}, makeUartRx(2), SignalDesc{}});
-    setIoMuxFuncs(state, 17, std::array<SignalDesc, 6>{makeRawGpio(17), SignalDesc{}, makeRawGpio(17),
-                                                       SignalDesc{}, makeUartTx(2), SignalDesc{}});
-    setIoMuxFuncs(state, 18, std::array<SignalDesc, 6>{makeRawGpio(18), makeSpiClk(1), makeRawGpio(18),
-                                                       SignalDesc{}, SignalDesc{}, SignalDesc{}});
-    setIoMuxFuncs(state, 19, std::array<SignalDesc, 6>{makeRawGpio(19), makeSpiMiso(1), makeRawGpio(19),
-                                                       SignalDesc{}, SignalDesc{}, SignalDesc{}});
-    setIoMuxFuncs(state, 23, std::array<SignalDesc, 6>{makeRawGpio(23), makeSpiMosi(1), makeRawGpio(23),
-                                                       SignalDesc{}, SignalDesc{}, SignalDesc{}});
-    padRoutesRefreshAll(state);
+// O sinal que a funcao `func` do IO_MUX liga ao pad, sem passar pela GPIO matrix.
+SignalDesc ioMuxFunc(uint32_t pin, uint32_t func) {
+    for (const IoMuxFunction& f : kIoMuxFunctions)
+        if (f.gpio == pin && f.func == func) return f.signal;
+    return ioMuxIsGpio(pin, func) ? makeRawGpio(pin) : SignalDesc{};
 }
 
-SignalDesc matrixInputSignal(uint32_t func) {
-    // PCNT: unidades 0-4 nos sinais 39-58, 5-7 nos 71-82, quatro por unidade (sinal 0, sinal 1,
-    // controle 0, controle 1) -- a mesma ordem de PcntUnit::inputs.
-    if (func >= 39 && func <= 58) return makePcntInput(func - 39);
-    if (func >= 71 && func <= 82) return makePcntInput(20 + (func - 71));
-    // MCPWM: PWM0 SYNC0-2/F0-2 em 31-36 e CAP0-2 em 109-111; PWM1 SYNC0-2/F0-2 em 103-108 e CAP0-2 em 112-114.
-    if (func >= 31 && func <= 36) return makeMcpwmIn(func - 31);
-    if (func >= 109 && func <= 111) return makeMcpwmIn(6 + (func - 109));
-    if (func >= 103 && func <= 108) return makeMcpwmIn(9 + (func - 103));
-    if (func >= 112 && func <= 114) return makeMcpwmIn(9 + 6 + (func - 112));
-    if (func >= 83 && func <= 90) return makeRmtIn(func - 83); // RMT_SIG_IN0..7
-    switch (func) {
-        case 8: return makeSpiClk(0);
-        case 9: return makeSpiMiso(0);
-        case 10: return makeSpiMosi(0);
-        case 11: return makeSpiCs0(0);
-        case 14: return makeUartRx(0);
-        case 17: return makeUartRx(1);
-        case 29: return makeI2cScl(0);
-        case 30: return makeI2cSda(0);
-        case 63: return makeSpiClk(1);
-        case 64: return makeSpiMiso(1);
-        case 65: return makeSpiMosi(1);
-        case 68: return makeSpiCs0(1);
-        case 94: return makeTwai(SignalKind::TwaiRx);
-        case 95: return makeI2cScl(1);
-        case 96: return makeI2cSda(1);
-        case 198: return makeUartRx(2);
-        default: return {};
-    }
-}
+SignalDesc matrixInputSignal(uint32_t func) { return func < kMatrixInputs.size() ? kMatrixInputs[func] : SignalDesc{}; }
+SignalDesc matrixOutputSignal(uint32_t func) { return func < kMatrixOutputs.size() ? kMatrixOutputs[func] : SignalDesc{}; }
 
-SignalDesc matrixOutputSignal(uint32_t func) {
-    if (func >= 71 && func <= 86) return makeLedc(func - 71);
-    if (func >= 87 && func <= 94) return makeRmt(func - 87); // RMT_SIG_OUT0..7
-    if (func >= 32 && func <= 37) return makeMcpwmOut(func - 32);          // PWM0_OUT0A..2B
-    if (func >= 108 && func <= 113) return makeMcpwmOut(6 + (func - 108)); // PWM1_OUT0A..2B
-    switch (func) {
-        case 8: return makeSpiClk(0);
-        case 9: return makeSpiMiso(0);
-        case 10: return makeSpiMosi(0);
-        case 11: return makeSpiCs0(0);
-        case 14: return makeUartTx(0);
-        case 17: return makeUartTx(1);
-        case 29: return makeI2cScl(0);
-        case 30: return makeI2cSda(0);
-        case 63: return makeSpiClk(1);
-        case 64: return makeSpiMiso(1);
-        case 65: return makeSpiMosi(1);
-        case 68: return makeSpiCs0(1);
-        case 95: return makeI2cScl(1);
-        case 96: return makeI2cSda(1);
-        case 123: return makeTwai(SignalKind::TwaiTx);
-        case 124: return makeTwai(SignalKind::TwaiBusOff);
-        case 198: return makeUartTx(2);
-        default: return {};
-    }
+// A linha de CS `signal.index` do seu controlador (ver spiCs): o bit dela nos campos cs* de SpiState.
+const SpiState* spiOfCs(const Esp32SharedState& state, SignalDesc signal) {
+    const uint32_t host = signal.index / kSpiCsPerHost;
+    return host < state.spis.size() ? &state.spis[host] : nullptr;
 }
+uint8_t csBit(SignalDesc signal) { return static_cast<uint8_t>(1u << (signal.index % kSpiCsPerHost)); }
 
-// GPIO_ENABLE_REG (GPIO0..31) / GPIO_ENABLE1_REG (GPIO32..39) bit of `pin`.
+// GPIO_ENABLE_REG (GPIO0..31) / GPIO_ENABLE1_REG (GPIO32 and up) bit of `pin`.
 bool gpioEnableBit(const Esp32SharedState& state, uint32_t pin) {
     if (pin < 32) return (state.gpioEnable & (1u << pin)) != 0;
-    return pin < 40 && (state.gpioEnable1 & (1u << (pin - 32u))) != 0;
+    return pin < kGpioCount && (state.gpioEnable1 & (1u << (pin - 32u))) != 0;
 }
 
 bool signalOutputEnabled(const Esp32SharedState& state, SignalDesc signal) {
@@ -1274,7 +1170,10 @@ bool signalOutputEnabled(const Esp32SharedState& state, SignalDesc signal) {
         case SignalKind::SpiClk: return signal.index < state.spis.size() && state.spis[signal.index].clkOutputEnabled;
         case SignalKind::SpiMiso: return signal.index < state.spis.size() && state.spis[signal.index].misoOutputEnabled;
         case SignalKind::SpiMosi: return signal.index < state.spis.size() && state.spis[signal.index].mosiOutputEnabled;
-        case SignalKind::SpiCs0: return signal.index < state.spis.size() && state.spis[signal.index].cs0OutputEnabled;
+        case SignalKind::SpiCs: {
+            const SpiState* spi = spiOfCs(state, signal);
+            return spi && (spi->csOutputEnabled & csBit(signal)) != 0;
+        }
         case SignalKind::Ledc: return signal.index < state.ledc.outputLevel.size();
         case SignalKind::Rmt: return signal.index < state.rmt.channels.size();
         case SignalKind::McpwmOut: return signal.index < 12u;
@@ -1288,14 +1187,17 @@ bool signalOutputLevel(const Esp32SharedState& state, SignalDesc signal) {
     switch (signal.kind) {
         case SignalKind::RawGpio:
             if (signal.index < 32) return (state.gpioOut & (1u << signal.index)) != 0;
-            return signal.index < 40 && (state.gpioOut1 & (1u << (signal.index - 32u))) != 0;
+            return signal.index < kGpioCount && (state.gpioOut1 & (1u << (signal.index - 32u))) != 0;
         case SignalKind::UartTx: return signal.index < state.usarts.size() && state.usarts[signal.index].txLevel;
         case SignalKind::I2cScl: return signal.index < state.i2cs.size() && state.i2cs[signal.index].sclOutputLevel;
         case SignalKind::I2cSda: return signal.index < state.i2cs.size() && state.i2cs[signal.index].sdaOutputLevel;
         case SignalKind::SpiClk: return signal.index < state.spis.size() && state.spis[signal.index].clkOutputLevel;
         case SignalKind::SpiMiso: return signal.index < state.spis.size() && state.spis[signal.index].misoOutputLevel;
         case SignalKind::SpiMosi: return signal.index < state.spis.size() && state.spis[signal.index].mosiOutputLevel;
-        case SignalKind::SpiCs0: return signal.index < state.spis.size() && state.spis[signal.index].cs0OutputLevel;
+        case SignalKind::SpiCs: {
+            const SpiState* spi = spiOfCs(state, signal);
+            return spi && (spi->csOutputLevel & csBit(signal)) != 0;
+        }
         case SignalKind::Ledc: return signal.index < state.ledc.outputLevel.size() && state.ledc.outputLevel[signal.index];
         case SignalKind::Rmt: return signal.index < state.rmt.channels.size() && state.rmt.channels[signal.index].level;
         case SignalKind::McpwmOut:
@@ -1347,8 +1249,11 @@ void signalSetInputLevelAt(Esp32SharedState& state, SignalDesc signal, bool leve
         case SignalKind::SpiMosi:
             if (signal.index < state.spis.size()) state.spis[signal.index].mosiInput = level;
             break;
-        case SignalKind::SpiCs0:
-            if (signal.index < state.spis.size()) state.spis[signal.index].cs0Input = level;
+        case SignalKind::SpiCs:
+            if (signal.index / kSpiCsPerHost < state.spis.size()) {
+                uint8_t& inputs = state.spis[signal.index / kSpiCsPerHost].csInput;
+                inputs = static_cast<uint8_t>(level ? inputs | csBit(signal) : inputs & ~csBit(signal));
+            }
             break;
         case SignalKind::RmtIn:
             if (signal.index < state.rmt.rx.size()) rmtRxInputAt(state.rmt, signal.index, level, nowNs);
@@ -1363,22 +1268,15 @@ uint8_t selectedIoMuxIndex(const Esp32SharedState& state, uint32_t pin) {
 }
 
 SignalDesc resolvePinOutputSignal(const Esp32SharedState& state, uint32_t pin) {
-    const uint8_t muxIndex = selectedIoMuxIndex(state, pin);
-    if (muxIndex >= 6) return {};
-
-    const SignalDesc direct = ioMuxFunc(state, pin, muxIndex);
-    if (muxIndex == 2) {
-        const SignalDesc matrix = matrixOutputSignal(state.matrixOutRegs[pin] & 0xFFu);
-        if (matrix.kind != SignalKind::None) return matrix;
-    }
-    if (direct.kind != SignalKind::None) return direct;
-    return muxIndex == 2 ? makeRawGpio(pin) : SignalDesc{};
+    const uint8_t func = selectedIoMuxIndex(state, pin);
+    if (func != kIoMuxGpioFunc) return func < kIoMuxFuncs ? ioMuxFunc(pin, func) : SignalDesc{};
+    const SignalDesc matrix = matrixOutputSignal(state.matrixOutRegs[pin] & kGpioOutSelMask);
+    return matrix.kind != SignalKind::None ? matrix : makeRawGpio(pin);
 }
 
 SignalDesc resolveDirectInputSignal(const Esp32SharedState& state, uint32_t pin) {
-    const uint8_t muxIndex = selectedIoMuxIndex(state, pin);
-    if (muxIndex == 2 || muxIndex >= 6) return {};
-    return ioMuxFunc(state, pin, muxIndex);
+    const uint8_t func = selectedIoMuxIndex(state, pin);
+    return func != kIoMuxGpioFunc && func < kIoMuxFuncs ? ioMuxFunc(pin, func) : SignalDesc{};
 }
 
 SignalDesc selectedPinOutputSignal(const Esp32SharedState& state, uint32_t pin) {
@@ -1390,38 +1288,34 @@ SignalDesc selectedPinOutputSignal(const Esp32SharedState& state, uint32_t pin) 
 // reentregava os dois niveis e criava um start bit que ninguem enviou.
 constexpr uint32_t kInSelThroughMatrix = 0x80u;
 
-// A FUNC da matriz dos sinais de entrada que tambem tem um pad no IO_MUX; 0xFF: so' a matriz leva a ele.
+// A FUNC da matriz dos sinais de entrada que tambem tem um pad no IO_MUX; kNoFunc: so' a matriz leva a ele.
+constexpr uint32_t kNoFunc = 0xFFFFu;
 uint32_t ioMuxInputFunc(const SignalDesc& signal) {
-    constexpr std::array<uint32_t, 3> uartRx{14, 17, 198};
-    switch (signal.kind) {
-        case SignalKind::UartRx: return signal.index < uartRx.size() ? uartRx[signal.index] : 0xFFu;
-        case SignalKind::SpiClk: return signal.index == 0 ? 8u : 63u;
-        case SignalKind::SpiMiso: return signal.index == 0 ? 9u : 64u;
-        case SignalKind::SpiMosi: return signal.index == 0 ? 10u : 65u;
-        case SignalKind::SpiCs0: return signal.index == 0 ? 11u : 68u;
-        default: return 0xFFu;
-    }
+    const bool onIoMux = std::any_of(kIoMuxFunctions.begin(), kIoMuxFunctions.end(),
+                                     [&](const IoMuxFunction& f) { return f.signal == signal; });
+    if (!onIoMux) return kNoFunc;
+    const auto it = std::find(kMatrixInputs.begin(), kMatrixInputs.end(), signal);
+    return it == kMatrixInputs.end() ? kNoFunc : static_cast<uint32_t>(it - kMatrixInputs.begin());
 }
 
 bool matrixInputSelected(const SignalDesc& signal, uint32_t inSel) {
-    return signal.kind != SignalKind::None && ((inSel & kInSelThroughMatrix) != 0 || ioMuxInputFunc(signal) == 0xFFu);
+    return signal.kind != SignalKind::None && ((inSel & kInSelThroughMatrix) != 0 || ioMuxInputFunc(signal) == kNoFunc);
 }
 
 SignalDesc selectedDirectInputSignal(const Esp32SharedState& state, uint32_t pin) {
     if (pin >= state.padRoutes.size()) return {};
     const SignalDesc signal = state.padRoutes[pin].directInput;
     const uint32_t func = ioMuxInputFunc(signal);
-    return func != 0xFFu && (state.matrixInRegs[func] & kInSelThroughMatrix) != 0 ? SignalDesc{} : signal;
+    return func != kNoFunc && (state.matrixInRegs[func] & kInSelThroughMatrix) != 0 ? SignalDesc{} : signal;
 }
 
 // mcu_abi.h 3.1: um frame da USART `index` pode omitir as bordas por bit somente quando TODO pino
 // que carrega esse TX agora -- o dedicado (UART0_TX) e cada GPIO cujo IOMUX/GPIO matrix seleciona
 // o sinal -- foi declarado sem observador pelo Core. O roteamento pode mudar em runtime, por isso
 // a verificacao roda de novo a cada entrada do modulo, antes do proximo frame comecar.
-constexpr uint64_t kGpioOutputPads = (1ull << 34) - 1u; // GPIO34-39 are input-only
-constexpr uint64_t kAllGpioPads = (1ull << 40) - 1u;
+constexpr uint64_t kGpioOutputPads = kGpioExists & ((1ull << kGpioOutputCount) - 1u);
 bool usartTxTransitionsUnobserved(const Esp32SharedState& chip, uint32_t index) {
-    if (index == 0 && (chip.pinTransitionsObserved & (1ull << kPinMapUart0Tx)) != 0) return false;
+    if (kHasUart0Pins && index == 0 && (chip.pinTransitionsObserved & (1ull << (kPinMapUart0Tx & 63u))) != 0) return false;
     return (chip.uartTxPads[index] & kGpioOutputPads & chip.pinTransitionsObserved) == 0;
 }
 
@@ -1453,7 +1347,7 @@ void matrixInputSelect(Esp32SharedState& state, uint32_t func, uint32_t value) {
 }
 
 void routePinInputAt(Esp32SharedState& state, uint32_t pin, uint64_t nowNs) {
-    if (pin >= 40) return;
+    if (pin >= kGpioCount) return;
     routeDirectInputAt(state, pin, nowNs);
     routeMatrixInputsAt(state, pin, nowNs);
 }
@@ -1461,48 +1355,6 @@ void routePinInputAt(Esp32SharedState& state, uint32_t pin, uint64_t nowNs) {
 // GPIO_IN_REG bit n = GPIOn; GPIO_IN1_REG bit n = GPIO(32+n) (TRM).
 uint32_t readPort(const Esp32SharedState& state, bool upperPort) {
     return static_cast<uint32_t>(upperPort ? state.gpioInputs >> 32u : state.gpioInputs);
-}
-
-int getIoMuxPin(uint64_t offset) {
-    switch (offset) {
-        case 0x04: return 36;
-        case 0x08: return 37;
-        case 0x0C: return 38;
-        case 0x10: return 39;
-        case 0x14: return 34;
-        case 0x18: return 35;
-        case 0x1C: return 32;
-        case 0x20: return 33;
-        case 0x24: return 25;
-        case 0x28: return 26;
-        case 0x2C: return 27;
-        case 0x30: return 14;
-        case 0x34: return 12;
-        case 0x38: return 13;
-        case 0x3C: return 15;
-        case 0x40: return 2;
-        case 0x44: return 0;
-        case 0x48: return 4;
-        case 0x4C: return 16;
-        case 0x50: return 17;
-        case 0x54: return 9;
-        case 0x58: return 10;
-        case 0x5C: return 11;
-        case 0x60: return 6;
-        case 0x64: return 7;
-        case 0x68: return 8;
-        case 0x6C: return 5;
-        case 0x70: return 18;
-        case 0x74: return 19;
-        case 0x78: return 20;
-        case 0x7C: return 21;
-        case 0x80: return 22;
-        case 0x84: return 3;
-        case 0x88: return 1;
-        case 0x8C: return 23;
-        case 0x90: return 24;
-        default: return -1;
-    }
 }
 
 struct GpioModuleState {
@@ -1589,13 +1441,13 @@ void gpioWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t valu
         chip.gpioOut &= ~value32;
         return;
     }
-    // GPIO_OUT1_REG / _W1TS / _W1TC (GPIO32..39) -- o fork QEMU espelha o valor final em 0x10.
+    // GPIO_OUT1_REG / _W1TS / _W1TC (GPIO32 em diante) -- o fork QEMU espelha o valor final em 0x10.
     if (offset == 0x10) {
-        chip.gpioOut1 = value32 & 0xFFu;
+        chip.gpioOut1 = value32 & kGpioHighMask;
         return;
     }
     if (offset == 0x14) {
-        chip.gpioOut1 |= value32 & 0xFFu;
+        chip.gpioOut1 |= value32 & kGpioHighMask;
         return;
     }
     if (offset == 0x18) {
@@ -1617,45 +1469,44 @@ void gpioWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t valu
         chip.gpioEnable &= ~value32;
         return;
     }
-    // GPIO_ENABLE1_REG / _W1TS / _W1TC (GPIO32..39) -- espelhado em 0x2C.
+    // GPIO_ENABLE1_REG / _W1TS / _W1TC (GPIO32 em diante) -- espelhado em 0x2C.
     if (offset == 0x2C) {
-        chip.gpioEnable1 = value32 & 0xFFu;
+        chip.gpioEnable1 = value32 & kGpioHighMask;
         return;
     }
     if (offset == 0x30) {
-        chip.gpioEnable1 |= value32 & 0xFFu;
+        chip.gpioEnable1 |= value32 & kGpioHighMask;
         return;
     }
     if (offset == 0x34) {
         chip.gpioEnable1 &= ~value32;
         return;
     }
-    if (offset >= 0x88 && offset < 0x130) {
-        const uint32_t pin = static_cast<uint32_t>((offset - 0x88) / 4u);
+    if (offset >= kGpioPinBase && offset < kGpioPinBase + 4u * kGpioCount) {
+        const uint32_t pin = static_cast<uint32_t>((offset - kGpioPinBase) / 4u);
         if (pin < chip.gpioPinRegs.size()) {
             chip.gpioPinRegs[pin] = value32;
             padRouteRefresh(chip, pin);
         }
         return;
     }
-    if (offset >= 0x130 && offset < 0x530) {
-        const uint32_t func = static_cast<uint32_t>((offset - 0x130) / 4u);
+    if (offset >= kGpioInSelBase && offset < kGpioInSelBase + 4u * 256u) {
+        const uint32_t func = static_cast<uint32_t>((offset - kGpioInSelBase) / 4u);
         if (func < chip.matrixInRegs.size()) {
             matrixInputSelect(chip, func, value32);
             const uint32_t pin = value32 & 0x3Fu;
-            if (pin < 40) {
-                routePinInputAt(chip, pin, nowNs);
-            } else if (pin == 0x30 || pin == 0x38) {
-                // IN_SEL 0x30/0x38: o sinal fica em 0/1 constante (ESP-IDF liga assim um controle do
-                // PCNT sem pino, por exemplo).
+            if (pin == kGpioInSelLow || pin == kGpioInSelHigh) {
+                // O sinal fica em 0 ou 1 constante (ESP-IDF liga assim um controle do PCNT sem pino, por exemplo).
                 const SignalDesc signal = matrixInputSignal(func);
-                if (matrixInputSelected(signal, value32)) signalSetInputLevelAt(chip, signal, pin == 0x38, nowNs);
+                if (matrixInputSelected(signal, value32)) signalSetInputLevelAt(chip, signal, pin == kGpioInSelHigh, nowNs);
+            } else if (pin < kGpioCount) {
+                routePinInputAt(chip, pin, nowNs);
             }
         }
         return;
     }
-    if (offset >= 0x530 && offset < 0x5D0) {
-        const uint32_t pin = static_cast<uint32_t>((offset - 0x530) / 4u);
+    if (offset >= kGpioOutSelBase && offset < kGpioOutSelBase + 4u * kGpioCount) {
+        const uint32_t pin = static_cast<uint32_t>((offset - kGpioOutSelBase) / 4u);
         if (pin < chip.matrixOutRegs.size()) {
             chip.matrixOutRegs[pin] = value32;
             padRouteRefresh(chip, pin);
@@ -1676,7 +1527,7 @@ uint64_t gpioReadRegister(LsdnQemuModule* module, uint64_t address) {
     const uint64_t offset = address - kGpioStart;
     if (offset == 0x3C) return readPort(*s->chip, false);
     if (offset == 0x40) return readPort(*s->chip, true);
-    // Canal privado do Core (0xF00 pinos 0-31, 0xF04 pinos 32-39): pinos com interrupção armada,
+    // Canal privado do Core (0xF00 pinos 0-31, 0xF04 do 32 em diante): pinos com interrupção armada,
     // INT_TYPE (bits 9:7) não nulo e algum INT_ENA (bits 17:13) -- o mesmo critério do modelo de GPIO
     // do QEMU. O lockstep exato só deixa de sincronizar bordas suaves enquanto nenhum estiver armado.
     if (offset == 0xF00) return s->chip->gpioIrqArmed & 0xFFFFFFFFu;
@@ -1684,9 +1535,9 @@ uint64_t gpioReadRegister(LsdnQemuModule* module, uint64_t address) {
     return 0;
 }
 
-// GPIO_PINn_REG (offset 0x88 + pin*4, ver gpioWriteRegisterAt) bit2 = PAD_DRIVER real do ESP32
+// GPIO_PINn_REG (kGpioPinBase + pin*4, ver gpioWriteRegisterAt) bit2 = PAD_DRIVER real do ESP32
 // (0 = saida normal push-pull, 1 = open-drain -- mesmo bit que gpio_set_direction(pin,
-// GPIO_MODE_OUTPUT_OD) do ESP-IDF programa). IO_MUX_GPIOn_REG (ver getIoMuxPin) bits 7/8 = FUN_PD/
+// GPIO_MODE_OUTPUT_OD) do ESP-IDF programa). IO_MUX_GPIOn_REG (ver ioMuxPinOf) bits 7/8 = FUN_PD/
 // FUN_PU reais (confirmado contra Esp32Pin::writeIoMuxReg do SimulIDE real: "PD bit 7 / PU bit 8").
 constexpr uint32_t kGpioPinPadDriverBit = 1u << 2;
 constexpr uint16_t kIoMuxFunPdBit = 1u << 7;
@@ -1700,24 +1551,10 @@ struct PadOutput {
 // RTC IO MUX (ESP32 TRM, RTC_IO): um pad de RTC com o MUX_SEL do seu registrador de pad vai ao dominio do
 // RTC (rtc_gpio_init: toque, DAC, ADC, GPIO de RTC) e a saida digital do IO_MUX/GPIO matrix deixa de
 // chegar nele: quem o dirige e' o GPIO de RTC (RTC_GPIO_ENABLE/RTC_GPIO_OUT, bit 14 + numero do GPIO de RTC;
-// rtc_gpio_set_level), e os pulls passam a ser os do pad de RTC (RUE/RDE). O QEMU (hw/misc/esp32_rtcio.c)
-// repassa cada escrita desses registradores. 0xFF: o pad nao tem pull.
-struct RtcPadDesc {
-    uint8_t gpio;
-    uint8_t rtc; // numero do GPIO de RTC
-    uint8_t offset;
-    uint8_t mux, rue, rde;
-};
-constexpr std::array<RtcPadDesc, 18> kRtcPads = {{
-    {4, 10, 0x94, 19, 27, 28}, {0, 11, 0x98, 19, 27, 28}, {2, 12, 0x9C, 19, 27, 28}, {15, 13, 0xA0, 19, 27, 28},
-    {13, 14, 0xA4, 19, 27, 28}, {12, 15, 0xA8, 19, 27, 28}, {14, 16, 0xAC, 19, 27, 28}, {27, 17, 0xB0, 19, 27, 28},
-    {25, 6, 0x84, 17, 27, 28}, {26, 7, 0x88, 17, 27, 28}, {33, 8, 0x8C, 18, 27, 28}, {32, 9, 0x8C, 17, 22, 23},
-    {36, 0, 0x7C, 27, 0xFF, 0xFF}, {37, 1, 0x7C, 26, 0xFF, 0xFF}, {38, 2, 0x7C, 25, 0xFF, 0xFF}, {39, 3, 0x7C, 24, 0xFF, 0xFF},
-    {34, 4, 0x80, 29, 0xFF, 0xFF}, {35, 5, 0x80, 28, 0xFF, 0xFF},
-}};
+// rtc_gpio_set_level), e os pulls passam a ser os do pad de RTC (RUE/RDE; kRtcPads, em chip.hpp). O QEMU (hw/misc/esp32_rtcio.c)
+// repassa cada escrita desses registradores.
 constexpr uint32_t kRtcGpioOut = 0x00, kRtcGpioEnable = 0x0C;
-constexpr uint64_t kRtcIoStart = 0x3FF48400;
-constexpr uint64_t kRtcIoEnd = 0x3FF484FF;
+constexpr uint64_t kRtcIoEnd = kRtcIoStart + 0xFF;
 
 // Resolve de novo o roteamento do pad `pin` (ver PadRoute). Chamado so' quando IO_MUX_GPIOn,
 // GPIO_FUNCn_OUT_SEL, GPIO_PINn ou o registrador do pad no RTC_IO mudam, e nos resets.
@@ -1727,7 +1564,7 @@ void padRouteRefresh(Esp32SharedState& chip, uint32_t pin) {
     PadRoute route;
     route.output = resolvePinOutputSignal(chip, pin);
     route.directInput = resolveDirectInputSignal(chip, pin);
-    if (selectedIoMuxIndex(chip, pin) == 2) { // GPIO_FUNCn_OUT_SEL: INV_SEL 9, OEN_SEL 10, OEN_INV_SEL 11
+    if (selectedIoMuxIndex(chip, pin) == kIoMuxGpioFunc) { // GPIO_FUNCn_OUT_SEL: INV_SEL 9, OEN_SEL 10, OEN_INV_SEL 11
         const uint32_t cfg = chip.matrixOutRegs[pin];
         route.invertLevel = (cfg & (1u << 9)) != 0;
         route.enableFromGpio = (cfg & (1u << 10)) != 0;
@@ -1739,8 +1576,9 @@ void padRouteRefresh(Esp32SharedState& chip, uint32_t pin) {
     for (const RtcPadDesc& pad : kRtcPads) {
         if (pad.gpio != pin) continue;
         const uint32_t reg = chip.rtcIoRegs[pad.offset / 4u];
-        if (((reg >> pad.mux) & 1u) == 0) break; // pad no digital
-        route.rtcMask = 1u << (14u + pad.rtc);
+        const bool rtcDomain = ((reg >> pad.mux) & 1u) != 0;
+        if (!rtcDomain && !kRtcPullsAlways) break;
+        if (rtcDomain) route.rtcMask = 1u << (kRtcDataShift + pad.rtc);
         route.pull = pad.rue == 0xFF ? 0u : static_cast<uint8_t>((((reg >> pad.rue) & 1u) ? LSDN_PULL_UP : 0u) |
                                                                 (((reg >> pad.rde) & 1u) ? LSDN_PULL_DOWN : 0u));
         break;
@@ -1756,7 +1594,7 @@ void padRouteRefresh(Esp32SharedState& chip, uint32_t pin) {
     carries(chip.spiClkPads, SignalKind::SpiClk);
     carries(chip.spiMosiPads, SignalKind::SpiMosi);
     const auto mark = [&](uint64_t& pads, bool on) { pads = (pads & ~bit) | (on ? bit : 0u); };
-    const bool drives = pin < 34; // GPIO34-39 are input-only
+    const bool drives = pin < kGpioOutputCount;
     const bool plain = drives && route.rtcMask == 0 && route.output.kind == SignalKind::RawGpio && route.output.index == pin;
     mark(chip.plainPads, plain);
     mark(chip.otherPads, drives && !plain);
@@ -1776,7 +1614,7 @@ void padRoutesRefreshAll(Esp32SharedState& chip) {
 
 // Saida do pad `bit` -- unica fonte de gpioIsOutputEnabled/gpioOutputLevel e do lote (gpioGetPinStates).
 PadOutput gpioPadOutput(const Esp32SharedState& chip, uint32_t bit) {
-    if (bit >= 34) return {}; // GPIO34-39 are input-only
+    if (bit >= kGpioOutputCount) return {};
     const PadRoute& route = chip.padRoutes[bit];
     if (route.rtcMask != 0) { // no dominio do RTC: o GPIO de RTC
         if (!(chip.rtcIoRegs[kRtcGpioEnable / 4u] & route.rtcMask)) return {};
@@ -1830,7 +1668,7 @@ int32_t gpioOutputLevel(LsdnQemuModule* module, uint32_t bit) {
     return level ? 1 : 0;
 }
 
-// Pull-up/pull-down INTERNO real (IO_MUX_GPIOn_REG bits 7/8, ver getIoMuxPin/ioMuxWriteRegisterAt)
+// Pull-up/pull-down INTERNO real (IO_MUX_GPIOn_REG bits 7/8, ver ioMuxPinOf/ioMuxWriteRegisterAt)
 // -- consultado por McuComponent::stamp() SO' quando isOutputEnabled() for falso (pino flutuando
 // OU liberado por open-drain em nivel alto, ver acima), pra puxar fraco pra VDD/GND em vez do
 // floating generico. Nao depende de qual funcao IOMUX esta selecionada: o pad eletrico do ESP32
@@ -1866,8 +1704,7 @@ void gpioSetInputLevel(LsdnQemuModule* module, uint32_t bit, int32_t level) {
     gpioSetInputLevelAt(module, bit, level, 0);
 }
 
-// Sensor de toque (ver TouchState): o GPIO de cada canal do SENS e a medicao da capacitancia externa.
-constexpr std::array<uint32_t, 10> kTouchChannelGpio = {4, 0, 2, 15, 13, 12, 14, 27, 32, 33};
+// Sensor de toque (ver TouchState): a medicao da capacitancia externa. O GPIO de cada canal: kTouchChannelGpio.
 constexpr double kTouchProbeOhms = 1'000'000.0;
 constexpr double kTouchArmOhms = 1e15;
 constexpr uint64_t kTouchProbeNs = 1'000;
@@ -2000,8 +1837,8 @@ void gpioGetPinStates(LsdnQemuModule* module, const uint32_t* bits, uint32_t cou
     const Esp32SharedState& chip = *reinterpret_cast<GpioModuleState*>(module)->chip;
     const bool trace = analogTraceEnabled();
     // gpioPadOutput() de todos os pads que so' seguem os registradores do GPIO, de uma vez.
-    const uint64_t enable = chip.gpioEnable | (static_cast<uint64_t>(chip.gpioEnable1 & 0xFFu) << 32);
-    const uint64_t high = (chip.gpioOut | (static_cast<uint64_t>(chip.gpioOut1 & 0xFFu) << 32)) ^ chip.plainInverted;
+    const uint64_t enable = chip.gpioEnable | (static_cast<uint64_t>(chip.gpioEnable1 & kGpioHighMask) << 32);
+    const uint64_t high = (chip.gpioOut | (static_cast<uint64_t>(chip.gpioOut1 & kGpioHighMask) << 32)) ^ chip.plainInverted;
     const uint64_t enabled = (enable ^ chip.plainEnableInverted) & chip.plainPads & ~(chip.plainOpenDrain & high);
     for (uint32_t i = 0; i < count; ++i) {
         const uint32_t bit = bits[i];
@@ -2036,7 +1873,7 @@ void gpioDestroy(LsdnQemuModule* module) {
 // seleção de usartTxTransitionsUnobserved().
 uint32_t gpioUartTxOnLine(LsdnQemuModule* module, uint32_t bit) {
     auto* s = reinterpret_cast<GpioModuleState*>(module);
-    if (bit >= 34) return 0;
+    if (bit >= kGpioOutputCount) return 0;
     const SignalDesc signal = selectedPinOutputSignal(*s->chip, bit);
     return signal.kind == SignalKind::UartTx ? signal.index + 1u : 0u;
 }
@@ -2070,7 +1907,7 @@ void ioMuxWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t val
     auto* s = reinterpret_cast<IoMuxModuleState*>(module);
     Esp32SharedState& chip = *s->chip;
     const uint64_t offset = address - kIoMuxStart;
-    const int pin = getIoMuxPin(offset);
+    const int pin = ioMuxPinOf(offset);
     if (pin < 0) return;
     chip.ioMuxRegs[static_cast<size_t>(pin)] = static_cast<uint16_t>(value);
     padRouteRefresh(chip, static_cast<uint32_t>(pin));
@@ -2098,7 +1935,7 @@ void ioMuxWriteRegister(LsdnQemuModule* module, uint64_t address, uint64_t value
 uint64_t ioMuxReadRegister(LsdnQemuModule* module, uint64_t address) {
     auto* s = reinterpret_cast<IoMuxModuleState*>(module);
     const uint64_t offset = address - kIoMuxStart;
-    const int pin = getIoMuxPin(offset);
+    const int pin = ioMuxPinOf(offset);
     if (pin < 0) return 0;
     return s->chip->ioMuxRegs[static_cast<size_t>(pin)];
 }
@@ -2153,7 +1990,8 @@ void usartWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t val
             break;
         case 0x20:
             usartWriteConf0(usart, data, nowNs);
-            usart.useApb = (data & (1u << 27)) != 0;
+            // Nos chips com o relogio noutro registrador o QEMU manda o divisor (0xF10) so' quando ele conta em APB_CLK.
+            usart.useApb = !kUartClockInConf0 || (data & (1u << 27)) != 0;
             break;
         case 0xF10: // o divisor que o QEMU usa (UART_CLKDIV em 20.4)
             usart.clkdivRaw = data;
@@ -2203,10 +2041,8 @@ uint64_t usartReadRegister(LsdnQemuModule* module, uint64_t address) {
             return static_cast<uint64_t>(usart.rxFifo.size() & 0x7Fu) << 13u;
         case 0x78:
             return 0x15122500u;
-        case 0xF00:
-            // Canal privado Core<->adaptador (fora do mapa do periférico real): 1 enquanto um quadro
-            // de RX está sendo recebido -- o Core trata esse despertar como entrada do guest.
-            return usart.rxPhase != UartRxPhase::Idle ? 1u : 0u;
+        case LSDN_USART_CORE_RX_BUSY: // os bits sao suaves: o instante que o guest ve vai em getWakeups()
+            return 0;
         default:
             return 0;
     }
@@ -2495,9 +2331,9 @@ enum : uint32_t { kI2cOpRstart = 0, kI2cOpWrite = 1, kI2cOpRead = 2, kI2cOpStop 
 // instrumento, pull-up ou dispositivo sem i2c_transfer no barramento). Registradores privados,
 // fora do mapa real do periferico. Palavra de operacao: [7:0] byte, [9:8] tipo (I2cOpKind),
 // bit 10 NACK (leitura), bit 11 abortar no NACK (escrita); toda operacao assim registra resultado.
-constexpr uint64_t kI2cCoreOpOffset = 0xF00;
-constexpr uint64_t kI2cCoreResultCountOffset = 0xF04;
-constexpr uint64_t kI2cCoreResultOffset = 0xF08;
+constexpr uint64_t kI2cCoreOpOffset = LSDN_I2C_CORE_OP;
+constexpr uint64_t kI2cCoreResultCountOffset = LSDN_I2C_CORE_RESULT_COUNT;
+constexpr uint64_t kI2cCoreResultOffset = LSDN_I2C_CORE_RESULT;
 // Escravo: o evento mais antigo para o QEMU (ver I2cSlavePhase), bit 63 = havia um.
 constexpr uint64_t kI2cSlaveEventOffset = 0xF0C;
 constexpr uint64_t kI2cSlaveAddrOffset = 0x10;
@@ -2744,6 +2580,10 @@ void i2cWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
     const uint64_t offset = address - i2cStartAddress(s->index);
     const uint32_t data = static_cast<uint32_t>(value);
 
+    if (offset == LSDN_I2C_CORE_PERIOD) {
+        if (data > 0) i2c.halfPeriodNs = std::max<uint64_t>(1, data / 2u);
+        return;
+    }
     if (offset == kI2cLowPeriodOffset) {
         // esp32_i2c_updt_frequency (fork QEMU) espelha aqui o periodo de BIT COMPLETO real (ns),
         // ja' calculado do clock configurado de verdade (LOW_PERIOD/HIGH_PERIOD + APB freq) --
@@ -2821,6 +2661,7 @@ uint64_t i2cReadRegister(LsdnQemuModule* module, uint64_t address) {
     I2cState& i2c = s->chip->i2cs[s->index];
     const uint64_t offset = address - i2cStartAddress(s->index);
     if (offset == kI2cCoreResultCountOffset) return i2c.coreResults.size();
+    if (offset == LSDN_I2C_CORE_BUSY) return !i2c.pendingOps.empty() || i2c.phase != I2cPhase::Idle ? 1u : 0u;
     if (offset == kI2cSlaveEventOffset) {
         if (i2c.sEvents.empty()) return 0;
         const uint32_t event = i2c.sEvents.front();
@@ -2874,6 +2715,7 @@ void i2cOnWakeup(LsdnQemuModule* module, uint64_t nowNs) {
         i2cAdvance(i2c, nowNs);
     }
     i2cKick(i2c, nowNs);
+    i2c.statusChanged = true;
 }
 
 int32_t i2cIsOutputEnabled(LsdnQemuModule* module, uint32_t line) {
@@ -2917,35 +2759,33 @@ void spiReset(LsdnQemuModule* module) {
 // Offsets reais do periferico SPI do ESP32 (ver hw/ssi/esp32_spi.h no fork QEMU).
 constexpr uint64_t kSpiCmdOffset = 0x00;   // A_SPI_CMD -- reaproveitado como marcador real de inicio/fim de transacao (ver esp32_spi.c)
 constexpr uint64_t kSpiClockOffset = 0x18; // SPI_CLOCK_REG (sem REG32 nomeado no header -- ver write_clk_reg)
-constexpr uint64_t kSpiPinOffset = 0x34;   // A_SPI_PIN -- CS0_DIS/CS0_POL reais
+constexpr uint64_t kSpiPinOffset = 0x34;   // A_SPI_PIN -- CSn_DIS, MASTER_CS_POL e CK_IDLE_EDGE
 constexpr uint64_t kSpiDataOffset = 0x80;  // A_SPI_W0 -- primeira palavra do buffer de dados
 // Canal privado: le (e consome) o proximo byte recebido no MISO, 0 se nao ha nenhum.
 constexpr uint64_t kSpiRxOffset = 0xF80;
 // Canal privado: a resposta do escravo a um byte anunciado por drain_spi_bytes, rx_seq << 32 | o byte.
-constexpr uint64_t kSpiMisoByteOffset = 0xF84;
+constexpr uint64_t kSpiMisoByteOffset = LSDN_SPI_CORE_MISO_BYTE;
 constexpr size_t kSpiBlockBytes = 64;    // pedacos por bloco sem bordas
 constexpr size_t kSpiPendingMax = 4096;  // o QEMU espelha uma rajada inteira de uma vez (LASEC_AT_KIND_WRITE_RUN)
 constexpr uint32_t kSpiRxCaptureBit = 1u << 8;
 constexpr uint32_t kSpiNoClockBit = 1u << 13;
 constexpr uint32_t kSpiCphaBit = 1u << 14;
 constexpr uint32_t kSpiCkIdleEdgeBit = 1u << 29; // SPI_PIN.CK_IDLE_EDGE: o SCK ocioso em alto (CPOL)
-constexpr uint32_t kSpiCs0DisBit = 1u << 0;
-// Posicao do bit de polaridade de CS0 no SPI_PIN_REG real do ESP32 -- a referencia local disponivel
-// (SimulIDE/qemu_lasecSimul) nao expoe FIELD() nomeado pra isto (so' CS_DIS nos bits 0-2 e' usado
-// de fato pelo proprio esp32_spi.c, ver esp32_spi_reset() pin_reg=0x6). bit13 e' o melhor palpite
-// documentado sem o TRM completo em maos -- so' importa se algum firmware realmente configurar
-// polaridade nao-padrao (raro: toda biblioteca observada usa o default ativo-baixo, que nao
-// depende deste bit nunca ter sido escrito).
-constexpr uint32_t kSpiCs0PolBit = 1u << 13;
+// SPI_PIN: CSn_DIS a partir do bit 0 e MASTER_CS_POL a partir do 6 (ESP-IDF spi_reg.h); o QEMU do ESP32-S3, que
+// tem seis CS, monta o dele na mesma ordem.
+constexpr uint32_t kSpiCsPolShift = 6;
+constexpr uint32_t kSpiCsMask = 0x3F;
 
-// CS0 automatico: SPI_PIN_REG (CS0_DIS/POL) + o marcador real de inicio/fim de transacao (ver
-// A_SPI_CMD acima) -- recomputado sempre que qualquer um dos dois muda, nunca lido "ao vivo" nos
-// getters (mesmo padrao dos outros campos de saida deste adaptador, todos pre-computados).
-void spiUpdateCs0(SpiState& spi) {
-    const bool disabled = (spi.pinReg & kSpiCs0DisBit) != 0;
-    const bool activeHigh = (spi.pinReg & kSpiCs0PolBit) != 0;
-    spi.cs0OutputEnabled = !disabled;
-    spi.cs0OutputLevel = spi.csAsserted ? activeHigh : !activeHigh;
+// CS automatico: SPI_PIN (CSn_DIS e a polaridade) + o marcador real de inicio/fim de transacao (ver A_SPI_CMD
+// acima) -- recomputado sempre que qualquer um dos dois muda, nunca lido "ao vivo" nos getters (mesmo padrao dos
+// outros campos de saida deste adaptador, todos pre-computados). O driver da' um CS a cada dispositivo do
+// barramento e liga so' o dele em CSn_DIS durante a transacao; um CS desligado fica no nivel inativo.
+void spiUpdateCs(SpiState& spi) {
+    const uint32_t disabled = spi.pinReg & kSpiCsMask;
+    const uint32_t activeHigh = (spi.pinReg >> kSpiCsPolShift) & kSpiCsMask;
+    const uint32_t active = spi.csAsserted ? ~disabled & kSpiCsMask : 0u;
+    spi.csOutputEnabled = kSpiCsMask;
+    spi.csOutputLevel = static_cast<uint8_t>(~(active ^ activeHigh) & kSpiCsMask);
 }
 
 // LASECSIMUL_SPI_ENGINE_TRACE=1: cada byte do motor SPI (chegada, início no fio) e o CS de hardware.
@@ -3057,7 +2897,7 @@ bool spiPadInputsAllowSilence(const Esp32SharedState& chip, uint32_t pin, uint32
             case SignalKind::RawGpio:
             case SignalKind::SpiClk:
             case SignalKind::SpiMosi:
-            case SignalKind::SpiCs0: return true;
+            case SignalKind::SpiCs: return true;
             case SignalKind::SpiMiso:
                 if (signal.index != index || !isMosi) return false;
                 misoIsMosi = true;
@@ -3220,7 +3060,7 @@ void spiWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
         // do ultimo byte: o bloco sem bordas que termina agora termina antes dele (o MISO ja' vai ao QEMU).
         if (value == 0 && spi.phase == SpiPhase::Silent && spi.dueNs <= addDelayNs(nowNs, 1u)) spiAdvance(spi);
         spi.csAsserted = value != 0;
-        spiUpdateCs0(spi);
+        spiUpdateCs(spi);
         return;
     }
     if (offset == kSpiClockOffset) {
@@ -3233,7 +3073,7 @@ void spiWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
         // esp32_spi.c espelha TODA escrita de SPI_PIN_REG (CS0_DIS/CS0_POL e CK_IDLE_EDGE reais). O
         // periferico configurado ja' dirige o SCK no nivel ocioso.
         spi.pinReg = static_cast<uint32_t>(value);
-        spiUpdateCs0(spi);
+        spiUpdateCs(spi);
         if (spi.phase == SpiPhase::Idle) {
             spi.clkOutputLevel = spiCpol(spi);
             spi.clkOutputEnabled = true;
@@ -3305,8 +3145,7 @@ int32_t spiIsOutputEnabled(LsdnQemuModule* module, uint32_t line) {
         case kSpiClkLine: return spi.clkOutputEnabled ? 1 : 0;
         case kSpiMisoLine: return spi.misoOutputEnabled ? 1 : 0;
         case kSpiMosiLine: return spi.mosiOutputEnabled ? 1 : 0;
-        case kSpiCs0Line: return spi.cs0OutputEnabled ? 1 : 0;
-        default: return 0;
+        default: return line - kSpiCs0Line < kSpiCsPerHost ? (spi.csOutputEnabled >> (line - kSpiCs0Line)) & 1 : 0;
     }
 }
 int32_t spiOutputLevel(LsdnQemuModule* module, uint32_t line) {
@@ -3317,8 +3156,7 @@ int32_t spiOutputLevel(LsdnQemuModule* module, uint32_t line) {
         case kSpiClkLine: return spi.clkOutputLevel ? 1 : 0;
         case kSpiMisoLine: return spi.misoOutputLevel ? 1 : 0;
         case kSpiMosiLine: return spi.mosiOutputLevel ? 1 : 0;
-        case kSpiCs0Line: return spi.cs0OutputLevel ? 1 : 0;
-        default: return 0;
+        default: return line - kSpiCs0Line < kSpiCsPerHost ? (spi.csOutputLevel >> (line - kSpiCs0Line)) & 1 : 0;
     }
 }
 void spiSetInputLevel(LsdnQemuModule* module, uint32_t line, int32_t level) {
@@ -3329,7 +3167,6 @@ void spiSetInputLevel(LsdnQemuModule* module, uint32_t line, int32_t level) {
         case kSpiClkLine: spi.clkInput = level != 0; break;
         case kSpiMisoLine: spi.misoInput = level != 0; break;
         case kSpiMosiLine: spi.mosiInput = level != 0; break;
-        case kSpiCs0Line: spi.cs0Input = level != 0; break;
         default: break;
     }
 }
@@ -3377,12 +3214,11 @@ bool selectedAdcChannel(uint32_t value, uint8_t& channel) {
     return false;
 }
 
-constexpr std::array<int, 8> kAdc1Gpio = {36, 37, 38, 39, 32, 33, 34, 35};
-constexpr std::array<int, 10> kAdc2Gpio = {4, 0, 2, 15, 13, 12, 14, 27, 25, 26};
+constexpr uint32_t kAdcPadCount = static_cast<uint32_t>(kAdcPads.size());
 
 int adcChannelToGpio(bool adc2, uint8_t channel) {
-    if (!adc2) return channel < kAdc1Gpio.size() ? kAdc1Gpio[channel] : -1;
-    return channel < kAdc2Gpio.size() ? kAdc2Gpio[channel] : -1;
+    const uint32_t channels = adc2 ? kAdcPadCount - kAdc1Channels : kAdc1Channels;
+    return channel < channels ? kAdcPads[(adc2 ? kAdc1Channels : 0u) + channel] : -1;
 }
 
 uint16_t adcRawFromVoltage(double voltage) {
@@ -3489,20 +3325,17 @@ void adcOnWakeup(LsdnQemuModule* module, uint64_t nowNs) {
     i2sAdcAdvance(chip, nowNs);
 }
 
-// Canal privado do VNEXT_B: tensao do pad do canal `i` de ADC (0..7 = ADC1_CH0..7, 8..17 = ADC2_CH0..9),
+// Canal privado do VNEXT_B: tensao do pad do canal `i` de ADC (os do ADC1, depois os do ADC2: kAdcPads),
 // em decimos de mV. O Core a publica no snapshot e o modelo SENS do QEMU aplica a funcao de transferencia
 // do chip (atenuacao, largura, inversao) com os registradores que ele mesmo guarda.
 constexpr uint64_t kAdcPadVoltageOffset = 0x300;
-constexpr uint32_t kAdcPadCount = 18;
 
 uint64_t adcReadRegister(LsdnQemuModule* module, uint64_t address) {
     auto* s = reinterpret_cast<AdcModuleState*>(module);
     const uint64_t offset = address - kAdcStart;
     if (offset >= kAdcPadVoltageOffset && offset < kAdcPadVoltageOffset + 4u * kAdcPadCount) {
         const uint32_t pad = static_cast<uint32_t>((offset - kAdcPadVoltageOffset) / 4u);
-        const int gpio = pad < 8 ? adcChannelToGpio(false, static_cast<uint8_t>(pad))
-                                 : adcChannelToGpio(true, static_cast<uint8_t>(pad - 8));
-        return gpio < 0 ? 0u : s->chip->gpioTenthsMv[static_cast<size_t>(gpio)];
+        return s->chip->gpioTenthsMv[kAdcPads[pad]];
     }
     if (offset >= kTouchCapOffset && offset < kTouchCapOffset + 4u * s->chip->touch.channels.size())
         return s->chip->touch.channels[(offset - kTouchCapOffset) / 4u].capTenthsPf;
@@ -3559,6 +3392,7 @@ long double ledcTickNs(const LedcState& ledc, uint32_t timer, uint32_t config) {
     long double sourceHz = 1.0e6L;
     if ((config & kLedcTimerTickSel) != 0) {
         sourceHz = timer < 4 || (ledc.confReg & kLedcConfApbClkSel) != 0 ? static_cast<long double>(ledc.apbHz) : 8.0e6L;
+        if (timer >= 4 && ledc.slowHz != 0) sourceHz = static_cast<long double>(ledc.slowHz);
     }
     return (static_cast<long double>(dividerFixed8) / 256.0L) * 1.0e9L / sourceHz;
 }
@@ -3708,8 +3542,10 @@ void ledcWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t valu
     const uint32_t value32 = static_cast<uint32_t>(value);
 
     if (offset == kLedcConfOffset) {
-        // SLOW_CLK muda o tick de todo timer de baixa velocidade com TICK_SEL.
+        // SLOW_CLK muda o tick de todo timer de baixa velocidade com TICK_SEL. Nos chips com mais de uma opcao de
+        // relogio o QEMU manda a frequencia dele em [63:32].
         ledc.confReg = value32;
+        ledc.slowHz = static_cast<uint32_t>(value >> 32);
         for (uint32_t timer = 4; timer < 8; ++timer) {
             ledc.timers[timer].tickNs = ledcTickNs(ledc, timer, ledc.timers[timer].config);
             ledcEvaluateTimerChannels(ledc, timer, nowNs);
@@ -4041,6 +3877,7 @@ const LsdnQemuModuleVTable kRmtModuleVTable = {
 // L_LIM 4, H_LIM 5, ZERO 6.
 constexpr uint64_t kPcntIntEnaOffset = 0x88;
 constexpr uint64_t kPcntCtrlOffset = 0xB0;
+constexpr uint64_t kPcntStatusOffset = 0x90; // PCNT_Un_STATUS (+4n)
 constexpr uint64_t kPcntCountOffset = 0x200;  // canal privado: contador da unidade n (+4n), 16 bits
 constexpr uint64_t kPcntEventOffset = 0x240;  // le e consome o proximo evento: (unidade << 16) | STATUS, bit 31
 constexpr uint64_t kPcntArmedOffset = 0x244;  // != 0: um evento pode virar interrupcao
@@ -4206,8 +4043,6 @@ const LsdnQemuModuleVTable kPcntModuleVTable = {
 // CAP_STATUS 0x108; UPDATE_CFG 0x10C; INT_ENA 0x110; INT_RAW 0x114. Bits de INT_RAW: TIMERn_STOP n,
 // TIMERn_TEZ 3+n, TIMERn_TEP 6+n, FAULTn 9+n, FAULTn_CLR 12+n, OPn_TEA 15+n, OPn_TEB 18+n, FHn_CBC 21+n,
 // FHn_OST 24+n, CAPn 27+n.
-constexpr uint64_t kMcpwm0Start = 0x3FF5E000;
-constexpr uint64_t kMcpwm1Start = 0x3FF6C000;
 constexpr uint64_t kMcpwmLatchOffset = 0x2F0;   // canal privado: escrever trava TIMERn_STATUS no instante
 constexpr uint64_t kMcpwmStatusOffset = 0x200;  // ... e ler 0x200 + 4n devolve o travado
 constexpr uint64_t kMcpwmEventOffset = 0x240;   // le e consome o proximo evento: offset 0x240, valor 0x244
@@ -4843,8 +4678,7 @@ const LsdnQemuModuleVTable kMcpwmModuleVTable = {
 // o TX deste no' e o resto do barramento fica como estava) marca cada instante em que algo observavel muda;
 // os que levantam interrupcao vao no despertar rigido (kTwaiHardDueOffset), onde o guest para. Uma borda de
 // RX fora do plano (outro no', ACK, arbitragem) refaz o plano no instante dela. CLKOUT nao e' modelado.
-constexpr uint64_t kTwaiStart = 0x3FF6B000;
-constexpr uint64_t kTwaiEnd = 0x3FF6B2FF;
+constexpr uint64_t kTwaiEnd = kTwaiStart + 0x2FF;
 constexpr uint64_t kTwaiEventOffset = 0x200;   // le e consome o proximo evento: offset | bit 31; valor em 0x204
 constexpr uint64_t kTwaiStateOffset = 0x208;   // SR (TBS..BS) | TEC << 8 | REC << 16
 constexpr uint64_t kTwaiHardDueOffset = 0x20C; // instante (ns) do proximo despertar que levanta interrupcao
@@ -4897,12 +4731,12 @@ uint64_t twaiObservable(const TwaiEngine& e) {
 }
 
 void twaiTiming(TwaiEngine& e) {
-    const uint64_t brp = (e.btr0 & 0x3Fu) + 1u;
-    e.tqPs = 2u * brp * ((e.ier & 0x10u) ? 2u : 1u) * (1'000'000'000'000ull / e.apbHz);
+    const uint64_t brp = (e.btr0 & ((1u << kTwaiBrpBits) - 1u)) + 1u;
+    e.tqPs = 2u * brp * (kTwaiBrpDiv && (e.ier & 0x10u) ? 2u : 1u) * (1'000'000'000'000ull / e.apbHz);
     const uint64_t tseg1 = (e.btr1 & 0x0Fu) + 1u, tseg2 = ((e.btr1 >> 4) & 7u) + 1u;
     e.bitPs = (1u + tseg1 + tseg2) * e.tqPs;
     e.samplePs = (1u + tseg1) * e.tqPs;
-    e.sjwTq = ((e.btr0 >> 6) & 3u) + 1u;
+    e.sjwTq = ((e.btr0 >> kTwaiSjwShift) & 3u) + 1u;
     e.triple = (e.btr1 & 0x80u) != 0;
 }
 
@@ -5665,7 +5499,7 @@ void twaiWrite(TwaiEngine& e, uint64_t offset, uint32_t value, uint64_t atPs) {
             }
             return;
         case 0x10: e.ier = v; return;
-        case 0x18: if (reset) e.btr0 = v; return;
+        case 0x18: if (reset) e.btr0 = static_cast<uint16_t>(value); return;
         case 0x1C: if (reset) e.btr1 = v; return;
         case 0x34:
             if (reset) {
@@ -5791,7 +5625,7 @@ const LsdnQemuModuleVTable kTwaiModuleVTable = {
     nullptr, &twaiOnWakeup, &twaiWriteRegisterAt, nullptr, &twaiNextWakeupAt,
 };
 
-/* RTC_IO (0x3FF48400): os registradores dos pads de RTC que o QEMU repassa (ver kRtcPads). E' dominio do
+/* RTC_IO: os registradores dos pads de RTC que o QEMU repassa (ver kRtcPads). E' dominio do
  * RTC: um reset do digital nao os toca (socDigitalReset). Os enderecos 0xF0..0xF8, fora do RTC_IO do chip,
  * trazem o DAC no modo do I2S (ver dacUpdate). */
 struct RtcIoModuleState {
@@ -5853,7 +5687,7 @@ void dacCwRearm(Esp32SharedState& chip, uint64_t nowNs) {
 }
 
 void dacUpdate(Esp32SharedState& chip, uint64_t nowNs = 0) {
-    static constexpr struct { uint32_t gpio, offset; } kDacs[2] = {{25, 0x84}, {26, 0x88}};
+    static constexpr struct { uint32_t gpio, offset; } kDacs[2] = {{kDacGpio[0], 0x84}, {kDacGpio[1], 0x88}};
     for (size_t i = 0; i < 2; ++i) {
         const uint32_t reg = chip.rtcIoRegs[kDacs[i].offset / 4u];
         const bool on = ((reg >> 17) & 1u) && ((reg >> 18) & 1u);
@@ -5889,14 +5723,7 @@ void rtcIoReset(LsdnQemuModule* module) {
     chip.dacCwPhaseBase = 0;
     chip.dacCwNextNs = LSDN_QEMU_MODULE_NO_WAKEUP;
     // Os valores de reset do rtc_io_reg.h, os mesmos do QEMU (hw/misc/esp32_rtcio.c): ele so' manda o que muda.
-    chip.rtcIoRegs.fill(0);
-    chip.rtcIoRegs[0x84 / 4] = 0x80000000u; // PAD_DAC1
-    chip.rtcIoRegs[0x88 / 4] = 0x80000000u; // PAD_DAC2
-    chip.rtcIoRegs[0x8C / 4] = 0x84100010u; // XTAL_32K_PAD
-    chip.rtcIoRegs[0x90 / 4] = 0x66000000u; // TOUCH_CFG
-    static constexpr uint32_t kTouchPadReset[10] = {0x52000000u, 0x4a000000u, 0x52000000u, 0x4a000000u, 0x52000000u,
-                                                    0x52000000u, 0x4a000000u, 0x42000000u, 0x02000000u, 0x02000000u};
-    for (size_t i = 0; i < 10; ++i) chip.rtcIoRegs[(0x94 + 4 * i) / 4] = kTouchPadReset[i];
+    chip.rtcIoRegs = rtcIoResetRegs();
     padRoutesRefreshAll(chip);
     dacUpdate(chip);
 }
@@ -5995,8 +5822,6 @@ const LsdnQemuModuleVTable kRtcIoModuleVTable = {
  * segura os nao usados ate' o periph_module_enable(). O QEMU (hw/misc/esp32_dport.c) repassa cada escrita
  * que muda o registrador e reinicia os seus dispositivos nas duas bordas; aqui, do mesmo jeito, os motores
  * que o Core modela nos pinos. Depois de liberado, o periferico esta' no estado de reset. */
-constexpr uint64_t kDportPeripRstEn = 0x3FF000C4;
-
 struct DportModuleState {
     Esp32SharedState* chip;
 };
@@ -6062,15 +5887,11 @@ const LsdnQemuModuleVTable kDportModuleVTable = {
     nullptr, nullptr, &dportWriteRegisterAt,
 };
 
-/* Reset do digital (a escrita do QEMU em 0x3FF48FFC: esp_restart() nao, mas um reset de sistema por
+/* Reset do digital (a escrita do QEMU em kSocDigitalReset: esp_restart() nao, mas um reset de sistema por
  * software, um watchdog, a volta do deep sleep): os motores digitais voltam ao reset -- GPIO, IO_MUX, matriz,
  * UART, I2C, SPI, LEDC, RMT, PCNT, MCPWM, TWAI, DPORT_PERIP_RST_EN --, como faz o reset de cada modulo. O
  * dominio do RTC fica como esta' (o MUX dos pads de RTC, a medicao de toque, o SENS), e as tensoes dos pads
  * sao do circuito. Antes o Core reiniciava todo modulo e o RTC_IO perdia os pads. */
-constexpr uint64_t kSocDigitalReset = 0x3FF48FFC;
-constexpr uint64_t kSocApbHz = 0x3FF48FF8; // APB_CLK em Hz, a cada troca do clock (QEMU esp32_clk_update)
-constexpr uint64_t kSocSleepClock = 0x3FF48FF4; // bit 0 gate digital, bit 1 RTC8M retained
-
 struct SocModuleState {
     Esp32SharedState* chip;
 };
@@ -6179,7 +6000,7 @@ void socWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
             t.pausedAtNs = 0;
             ledcEvaluateTimerChannels(chip.ledc, timer, nowNs);
         }
-        for (UsartState& u : chip.usarts) { if (u.txDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) u.txDueNs += elapsed; if (u.rxDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) u.rxDueNs += elapsed; }
+        for (UsartState& u : chip.usarts) { if (u.txDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) u.txDueNs += elapsed; if (u.rxDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) u.rxDueNs += elapsed; u.rxEndNs += elapsed; u.rxGuestNs += elapsed; }
         for (I2cState& i : chip.i2cs) { if (i.dueNs != LSDN_QEMU_MODULE_NO_WAKEUP) i.dueNs += elapsed; if (i.sSdaDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) i.sSdaDueNs += elapsed; }
         for (SpiState& i : chip.spis) if (i.dueNs != LSDN_QEMU_MODULE_NO_WAKEUP) i.dueNs += elapsed;
         for (RmtChannel& c : chip.rmt.channels) { if (c.secondDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) c.secondDueNs += elapsed; if (c.carrierNextNs != LSDN_QEMU_MODULE_NO_WAKEUP) c.carrierNextNs += elapsed; c.segmentStartNs += elapsed; }
@@ -6215,22 +6036,22 @@ const LsdnQemuModuleVTable kSocModuleVTable = {
 };
 
 const LsdnMemoryRegion kMemoryRegions[] = {
-    {kUart0Start, kUart0End, LSDN_MODULE_USART, 0},
+    {kUartBase[0], kUartBase[0] + kPeripheralBytes - 1, LSDN_MODULE_USART, 0},
     {kGpioStart, kGpioEnd, LSDN_MODULE_GPIO, 0},
     {kAdcStart, kAdcEnd, LSDN_MODULE_ADC, 0},
     {kIoMuxStart, kIoMuxEnd, LSDN_MODULE_IOMUX, 0},
-    {kUart1Start, kUart1End, LSDN_MODULE_USART, 1},
+    {kUartBase[1], kUartBase[1] + kPeripheralBytes - 1, LSDN_MODULE_USART, 1},
     {kLedcStart, kLedcEnd, LSDN_MODULE_PWM, 0},
     {kRmtStart, kRmtEnd, LSDN_MODULE_PWM, 1},
     {kPcntStart, kPcntEnd, LSDN_MODULE_TIMER, 0},
     {kMcpwm0Start, kMcpwm0Start + 0x2FF, LSDN_MODULE_PWM, 2}, // registradores ate' 0x127, privados 0x200..0x2FF
     {kMcpwm1Start, kMcpwm1Start + 0x2FF, LSDN_MODULE_PWM, 3},
     {kTwaiStart, kTwaiEnd, LSDN_MODULE_TIMER, 1}, // registradores ate' 0x7F, privados 0x200..0x2FF
-    {kI2c0Start, kI2c0End, LSDN_MODULE_I2C, 0},
-    {kSpi0Start, kSpi0End, LSDN_MODULE_SPI, 0},
-    {kSpi1Start, kSpi1End, LSDN_MODULE_SPI, 1},
-    {kI2c1Start, kI2c1End, LSDN_MODULE_I2C, 1},
-    {kUart2Start, kUart2End, LSDN_MODULE_USART, 2},
+    {kI2cBase[0], kI2cBase[0] + kPeripheralBytes - 1, LSDN_MODULE_I2C, 0},
+    {kSpiBase[0], kSpiBase[0] + kPeripheralBytes - 1, LSDN_MODULE_SPI, 0},
+    {kSpiBase[1], kSpiBase[1] + kPeripheralBytes - 1, LSDN_MODULE_SPI, 1},
+    {kI2cBase[1], kI2cBase[1] + kPeripheralBytes - 1, LSDN_MODULE_I2C, 1},
+    {kUartBase[2], kUartBase[2] + kPeripheralBytes - 1, LSDN_MODULE_USART, 2},
     {kDportPeripRstEn, kDportPeripRstEn + 3, LSDN_MODULE_TIMER, 2}, // DPORT_PERIP_RST_EN (sem pinos)
     {kRtcIoStart, kRtcIoEnd, LSDN_MODULE_TIMER, 3},                  // RTC_IO: o MUX dos pads de RTC
     {kSocSleepClock, kSocDigitalReset + 3, LSDN_MODULE_TIMER, 4},  // sleep, APB_CLK e reset do digital (QEMU)
@@ -6274,9 +6095,9 @@ std::string resolveOwnModuleDirectory() {
  * resolução do próprio módulo falhar (nunca pior que o comportamento de antes). */
 std::string resolveDefaultRomDir() {
     const std::string ownDir = resolveOwnModuleDirectory();
-    if (ownDir.empty()) return "devices/qemu-esp32/bin/esp32/rom/bin";
+    if (ownDir.empty()) return std::string("devices/qemu-esp32/bin/") + kRomDirectory + "/rom/bin";
     const std::filesystem::path romPath = std::filesystem::path(ownDir) / ".." / ".." / ".." / ".."
-        / "devices" / "qemu-esp32" / "bin" / "esp32" / "rom" / "bin";
+        / "devices" / "qemu-esp32" / "bin" / kRomDirectory / "rom" / "bin";
     return romPath.lexically_normal().string();
 }
 
@@ -6289,6 +6110,7 @@ struct Esp32AdapterState {
     std::vector<std::string> launchArgStorage;
     std::vector<const char*> launchArgs;
     std::string romDir = resolveDefaultRomDir();
+    std::string firmwareProblem; // checkFirmware()
 };
 
 void buildPinMap(Esp32AdapterState* state) {
@@ -6297,30 +6119,24 @@ void buildPinMap(Esp32AdapterState* state) {
     state->pinIdStorage.reserve(kPinMapCount);
     state->pinMapStorage.reserve(kPinMapCount);
 
-    for (uint32_t gpio = 0; gpio <= 39; ++gpio) {
-        state->pinIdStorage.push_back("GPIO" + std::to_string(gpio));
+    // Os indices sao os numeros dos GPIOs, tambem dos que o chip nao tem (que nenhum componente da paleta liga).
+    const auto add = [&](std::string id, LsdnModuleKind kind, uint32_t line) {
+        state->pinIdStorage.push_back(std::move(id));
+        state->pinMapStorage.push_back(LsdnPinMapping{state->pinIdStorage.back().c_str(), kind, 0, line});
+    };
+    for (uint32_t gpio = 0; gpio < kGpioCount; ++gpio) add("GPIO" + std::to_string(gpio), LSDN_MODULE_GPIO, gpio);
+    if constexpr (kHasUart0Pins) {
+        add("UART0_RX", LSDN_MODULE_USART, kUartRxLine);
+        add("UART0_TX", LSDN_MODULE_USART, kUartTxLine);
     }
-    state->pinIdStorage.push_back("UART0_RX");
-    state->pinIdStorage.push_back("UART0_TX");
-    state->pinIdStorage.push_back("RST"); // EN do ESP32 real -- reset de hardware, não GPIO comum
-
-    for (uint32_t gpio = 0; gpio <= 39; ++gpio) {
-        state->pinMapStorage.push_back(
-            LsdnPinMapping{state->pinIdStorage[gpio].c_str(), LSDN_MODULE_GPIO, 0, gpio});
-    }
-    state->pinMapStorage.push_back(
-        LsdnPinMapping{state->pinIdStorage[40].c_str(), LSDN_MODULE_USART, 0, kUartRxLine});
-    state->pinMapStorage.push_back(
-        LsdnPinMapping{state->pinIdStorage[41].c_str(), LSDN_MODULE_USART, 0, kUartTxLine});
-    state->pinMapStorage.push_back(
-        LsdnPinMapping{state->pinIdStorage[42].c_str(), LSDN_MODULE_RESET, 0, 0});
+    add("RST", LSDN_MODULE_RESET, 0); // o pino EN: o reset do chip, nao um GPIO
 }
 
 LsdnMcuAdapter* create(void* hostCtx, const LsdnMcuHostApi* api) {
     auto* state = new Esp32AdapterState();
     state->hostCtx = hostCtx;
     state->api = api;
-    configureIoMux(state->chip);
+    padRoutesRefreshAll(state->chip);
     buildPinMap(state);
     return reinterpret_cast<LsdnMcuAdapter*>(state);
 }
@@ -6330,7 +6146,7 @@ LsdnQemuLaunchSpec buildLaunchArgs(LsdnMcuAdapter* adapter, const char* firmware
     state->launchArgStorage = {
         "qemu-system-xtensa",
         "-M",
-        "esp32-simul",
+        kQemuMachine,
         "-display",
         "none",
         "-L",
@@ -6447,8 +6263,8 @@ void destroy(LsdnMcuAdapter* adapter) {
 }
 
 // Fast path de transferencia I2C (ver mcu_abi.h ABI 3, docs/39-i2c-mttcg-throughput-ceiling-*.md
-// secao 9): dado o barramento I2C (0 ou 1) e SDA/SCL, devolve qual pino fisico (0-39) a GPIO
-// matrix tem roteado pra' aquele sinal AGORA. Varredura linear de 40 pinos -- barata (chamada por
+// secao 9): dado o barramento I2C (0 ou 1) e SDA/SCL, devolve qual pino fisico a GPIO
+// matrix tem roteado pra' aquele sinal AGORA. Varredura linear dos pinos -- barata (chamada por
 // burst, nao por bit; nada perto do custo de milhares de callbacks por byte que o fast path existe
 // pra evitar), reaproveita a MESMA resolucao (`selectedPinOutputSignal`) que gpioIsOutputEnabled()/
 // gpioOutputLevel() ja usam pra decidir quem dirige eletricamente cada GPIO -- sem logica nova de
@@ -6457,7 +6273,7 @@ int32_t resolveI2cPin(LsdnMcuAdapter* adapter, uint32_t bus, uint8_t sda, uint32
     auto* state = reinterpret_cast<Esp32AdapterState*>(adapter);
     if (!out_pin) return 0;
     const SignalKind wanted = sda ? SignalKind::I2cSda : SignalKind::I2cScl;
-    for (uint32_t pin = 0; pin < 40; ++pin) {
+    for (uint32_t pin = 0; pin < kGpioCount; ++pin) {
         const SignalDesc signal = selectedPinOutputSignal(state->chip, pin);
         if (signal.kind == wanted && signal.index == bus) {
             *out_pin = pin;
@@ -6467,8 +6283,8 @@ int32_t resolveI2cPin(LsdnMcuAdapter* adapter, uint32_t bus, uint8_t sda, uint32
     return 0;
 }
 
-// mcu_abi.h 3.7: o snapshot que o QEMU le (vnext_b.c): GPIO_IN e GPIO_IN1 nas palavras 0 e 1; os 18 pads de
-// ADC (ADC1_CH0..7, ADC2_CH0..9) em 0,1 mV nas 2..6, quatro por palavra; os 8 contadores do PCNT nas 7 e 8;
+// mcu_abi.h 3.7: o snapshot que o QEMU le (vnext_b.c): GPIO_IN e GPIO_IN1 nas palavras 0 e 1; os pads de
+// ADC (kAdcPads: ADC1, depois ADC2) em 0,1 mV nas 2..6, quatro por palavra; os 8 contadores do PCNT nas 7 e 8;
 // TIMERn_STATUS do MCPWM nas 9..11, dois por palavra; SR | TEC << 8 | REC << 16 do TWAI na 12, com o bit 32 =
 // uma interrupcao armada; as capacitancias do toque em 0,1 pF nas 13..15 e o pedido medido em 15 [47:32].
 uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWords, uint32_t count) {
@@ -6477,8 +6293,7 @@ uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWo
     w[0] = readPort(chip, false);
     w[1] = readPort(chip, true);
     for (uint32_t pad = 0; pad < kAdcPadCount; ++pad) {
-        const int gpio = pad < kAdc1Gpio.size() ? kAdc1Gpio[pad] : kAdc2Gpio[pad - kAdc1Gpio.size()];
-        w[2 + pad / 4] |= static_cast<uint64_t>(chip.gpioTenthsMv[static_cast<size_t>(gpio)]) << (16u * (pad % 4));
+        w[2 + pad / 4] |= static_cast<uint64_t>(chip.gpioTenthsMv[kAdcPads[pad]]) << (16u * (pad % 4));
     }
     for (uint32_t unit = 0; unit < chip.pcnt.units.size(); ++unit)
         w[7 + unit / 4] |= static_cast<uint64_t>(static_cast<uint16_t>(chip.pcnt.units[unit].count)) << (16u * (unit % 4));
@@ -6502,10 +6317,10 @@ uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWo
 
     uint32_t flags = armed ? LSDN_GUEST_INTERRUPT_ARMED : 0u;
     if (timeVarying) flags |= LSDN_GUEST_TIME_VARYING;
-    if (chip.gpioInputRouted != kAllGpioPads) flags |= LSDN_GUEST_INPUTS_STALE;
+    if ((chip.gpioInputRouted & kGpioExists) != kGpioExists) flags |= LSDN_GUEST_INPUTS_STALE;
     if (!chip.rmt.rxEvents.empty()) flags |= LSDN_GUEST_PENDING_RMT_RX;
     for (const I2cState& i2c : chip.i2cs)
-        if (!i2c.sEvents.empty()) flags |= LSDN_GUEST_PENDING_I2C_SLAVE;
+        if (!i2c.sEvents.empty() || i2c.statusChanged) flags |= LSDN_GUEST_PENDING_I2C_SLAVE;
     if (!chip.i2sAdc.out.empty()) flags |= LSDN_GUEST_PENDING_I2S_ADC;
     if (!chip.pcnt.events.empty()) flags |= LSDN_GUEST_PENDING_PCNT;
     for (const McpwmUnit& u : chip.mcpwm)
@@ -6530,6 +6345,7 @@ uint32_t getWakeups(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outDelayN
     for (uint32_t i = 0; i < 3; ++i) {
         UsartModuleState usart{chip, i};
         outDelayNs[2 + i] = usartNextWakeupDelayNsAt(as(usart), nowNs);
+        if (!chip->digitalClockGated) outHardDueNs[2 + i] = usartGuestDueNs(chip->usarts[i]);
     }
     for (uint32_t i = 0; i < 2; ++i) {
         I2cModuleState i2c{chip, i};
@@ -6554,6 +6370,84 @@ uint32_t getWakeups(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outDelayN
     RtcIoModuleState rtcIo{chip};
     outDelayNs[17] = rtcIoNextWakeupAt(as(rtcIo), nowNs);
     return kModuleCount;
+}
+
+// mcu_abi.h 3.8: os niveis dos pads (GPIO_IN, GPIO_IN1) tambem vao ao QEMU quando mudam, e onde ele avisa que o
+// digital do chip voltou ao reset.
+void getGuestInterface(LsdnMcuAdapter*, LsdnGuestInterface* out) {
+    *out = {};
+    out->pushed_word_count = 2;
+    out->pushed_word_address[0] = kGpioStart + 0x3C;
+    out->pushed_word_address[1] = kGpioStart + 0x40;
+    out->digital_reset_address = kSocDigitalReset;
+    out->nic_models = kNicModels;
+}
+
+// mcu_abi.h 3.8
+const char* checkFirmware(LsdnMcuAdapter* adapter, const char* firmwarePath) {
+    auto* state = reinterpret_cast<Esp32AdapterState*>(adapter);
+    const std::optional<std::string> problem = espFirmwareProblem(firmwarePath ? firmwarePath : "", kImageChipId);
+    state->firmwareProblem = problem.value_or(std::string());
+    return problem ? state->firmwareProblem.c_str() : nullptr;
+}
+
+// Enderecos dos eventos que nao sao um registrador do periferico (hw/xtensa/esp32_vnext.c, no QEMU).
+constexpr uint64_t kGuestI2cSlaveOffset = 0xF4;
+
+// mcu_abi.h 3.8: o que os modulos tem para o guest. Cada fila na sua ordem; entre elas, os bytes recebidos antes
+// dos eventos dos contadores.
+uint32_t drainGuestEvents(LsdnMcuAdapter* adapter, LsdnGuestEvent* out, uint32_t cap) {
+    Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
+    uint32_t count = 0;
+    const auto full = [&] { return count >= cap; };
+    const auto put = [&](uint64_t address, uint64_t value) {
+        out[count++] = LsdnGuestEvent{address, value, LSDN_GUEST_EVENT_REGISTER, 0};
+    };
+    for (uint32_t i = 0; i < chip.usarts.size(); ++i) {
+        std::deque<uint16_t>& rx = chip.usarts[i].rxFifo;
+        while (!rx.empty() && !full()) {
+            out[count++] = LsdnGuestEvent{i, rx.front(), LSDN_GUEST_EVENT_UART_RX, 0};
+            rx.pop_front();
+        }
+    }
+    for (uint32_t i = 0; i < chip.spis.size(); ++i) { // o MISO, no endereco do buffer de dados do motor (SPI_W0)
+        std::deque<uint32_t>& rx = chip.spis[i].rxBytes;
+        while (!rx.empty() && !full()) {
+            put(kSpiBase[i] + kSpiDataOffset, rx.front());
+            rx.pop_front();
+        }
+    }
+    for (uint32_t i = 0; i < chip.i2cs.size(); ++i) {
+        I2cState& i2c = chip.i2cs[i];
+        if (i2c.statusChanged && cap - count >= 2) { // o caminho sem rajada le daqui o ACK e o byte recebido
+            I2cModuleState module{&chip, i};
+            auto* handle = reinterpret_cast<LsdnQemuModule*>(&module);
+            put(kI2cBase[i] + kI2cStatusOffset, i2cReadRegister(handle, kI2cBase[i] + kI2cStatusOffset));
+            put(kI2cBase[i] + kI2cCmdOffset, i2cReadRegister(handle, kI2cBase[i] + kI2cCmdOffset));
+            i2c.statusChanged = false;
+        }
+    }
+    while (!chip.rmt.rxEvents.empty() && !full()) {
+        put(kRmtStart + kRmtRxConfigOffset, chip.rmt.rxEvents.front());
+        chip.rmt.rxEvents.pop_front();
+    }
+    for (uint32_t i = 0; i < chip.i2cs.size(); ++i)
+        for (auto& events = chip.i2cs[i].sEvents; !events.empty() && !full(); events.pop_front())
+            put(kI2cBase[i] + kGuestI2cSlaveOffset, events.front());
+    while (!chip.i2sAdc.out.empty() && !full()) {
+        AdcModuleState module{&chip};
+        put(kI2sAdcGuestAddress, adcReadRegister(reinterpret_cast<LsdnQemuModule*>(&module), kAdcStart + kI2sAdcSamplesOffset) &
+                                     ~(uint64_t(1) << 63));
+    }
+    for (auto& events = chip.pcnt.events; !events.empty() && !full(); events.pop_front())
+        put(kPcntStart + kPcntStatusOffset + 4u * ((events.front() >> 16) & 7u), events.front() & 0xFFFFu);
+    for (uint32_t unit = 0; unit < chip.mcpwm.size(); ++unit)
+        for (auto& events = chip.mcpwm[unit].events; !events.empty() && !full(); events.pop_front())
+            put((unit == 0 ? kMcpwm0Start : kMcpwm1Start) + (events.front().first & 0xFFFu), events.front().second);
+    // As palavras de um quadro recebido chegam antes do commit em RMC.
+    for (auto& events = chip.twai.events; !events.empty() && !full(); events.pop_front())
+        put(kTwaiStart + (events.front().first & 0xFFu), events.front().second);
+    return count;
 }
 
 void setPinTransitionsObserved(LsdnMcuAdapter* adapter, uint32_t pin, int32_t observed) {
@@ -6589,6 +6483,7 @@ void setSpiBytePairsMiso(LsdnMcuAdapter* adapter, const uint32_t* clockPins, con
 const LsdnMcuVTable kVTable = {
     &create, &buildLaunchArgs, &getMemoryRegions, &getPinMap, &createModules, &destroy, &resolveI2cPin,
     &setPinTransitionsObserved, &setSpiBytePairs, &setSpiBytePairsMiso, &getGuestInputs, &getWakeups,
+    &getGuestInterface, &drainGuestEvents, &checkFirmware,
 };
 
 } // namespace

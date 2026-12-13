@@ -1,0 +1,3451 @@
+ESP32: Wi-Fi ligado à rede do computador
+
+Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
+Problema: O upstream não tem o rádio: WiFi.begin() parava o programa.
+Por que: Modelo do rádio do ESP32 com um ponto de acesso interno, rede de usuário, rede do laboratório e mDNS.
+Depende de: 05
+Protegido por: mcu_firmware_openeth_network, scripts/test-mdns-linux.js, tests/unit/test-esp32-wifi-link
+No upstream: Só do LasecSimul.
+Sai quando: Se a Espressif publicar um modelo do rádio.
+---
+diff --git a/hw/misc/esp32_wifi.c b/hw/misc/esp32_wifi.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..47aa655d3a91238ce29cfba7094386ead488fdcd
+--- /dev/null
++++ b/hw/misc/esp32_wifi.c
+@@ -0,0 +1,206 @@
++#include "qemu/osdep.h"
++#include "qemu/log.h"
++#include "qemu/error-report.h"
++#include "qemu/guest-random.h"
++#include "qapi/error.h"
++#include "sysemu/sysemu.h"
++#include "hw/hw.h"
++#include "hw/irq.h"
++#include "hw/sysbus.h"
++#include "hw/misc/esp32_wifi.h"
++#include "exec/address-spaces.h"
++#include "esp32_wlan_packet.h"
++#include "hw/qdev-properties.h"
++
++#define DEBUG 0
++
++static uint64_t esp32_wifi_read(void *opaque, hwaddr addr, unsigned int size)
++{
++    
++    Esp32WifiState *s = ESP32_WIFI(opaque);
++    uint32_t r = s->mem[addr/4];
++    
++    switch(addr) {
++        case A_WIFI_DMA_IN_STATUS:
++            r=0;
++            break;
++        case A_WIFI_DMA_INT_STATUS:
++        case A_WIFI_DMA_INT_CLR:
++            r=s->raw_interrupt;
++            break;
++        case A_WIFI_STATUS:
++        case A_WIFI_DMA_OUT_STATUS:
++            r=1;
++            break;           
++    }
++
++    if(DEBUG) printf("esp32_wifi_read  0x%04lx= 0x%08x\n",(unsigned long) addr,r);
++
++    return r;
++}
++static void set_interrupt(Esp32WifiState *s,int e) {
++    s->raw_interrupt |= e;
++    qemu_set_irq(s->irq, 1);
++}
++
++void Esp32_WLAN_frame_delivered(Esp32WifiState *s){
++    s->raw_interrupt |= 0x80;
++    qemu_set_irq(s->irq, 1);
++}
++
++static void esp32_wifi_write(void *opaque, hwaddr addr, uint64_t value,
++                                 unsigned int size) {
++    Esp32WifiState *s = ESP32_WIFI(opaque);
++    if(DEBUG) printf("esp32_wifi_write 0x%04lx= 0x%08lx\n",(unsigned long) addr, (unsigned long) value);
++
++    switch (addr) {
++        case A_WIFI_DMA_INLINK:
++            s->dma_inlink_address = value;
++            break;
++        case A_WIFI_DMA_INT_CLR:
++            s->raw_interrupt &= ~value;
++            if(s->raw_interrupt==0)
++                qemu_set_irq(s->irq, 0);
++            break;
++        case A_WIFI_DMA_OUTLINK:
++            if (value & 0xc0000000) {                        
++                // do a DMA transfer to the hardware from esp32 memory
++                mac80211_frame frame;
++                dma_list_item item;
++                unsigned memaddr = (0x3ff00000 | (value & 0xfffff));
++                address_space_read(&address_space_memory, memaddr,
++                            MEMTXATTRS_UNSPECIFIED, &item, 12);
++                address_space_read(&address_space_memory, item.address,
++                            MEMTXATTRS_UNSPECIFIED, &frame, item.length);
++                // frame from esp32 to ap
++                frame.frame_length=item.length;
++                frame.next_frame=0;
++                if (s->direct_uplink) {
++                    /* The DMA read placed the raw 802.11 frame at the front of
++                     * the carrier; hand those bytes to the transparent link. */
++                    Esp32_WLAN_transparent_tx(s, (const uint8_t *)&frame, item.length);
++                } else {
++                    Esp32_WLAN_handle_frame(s, &frame);
++                }
++            }
++    }
++    s->mem[addr/4]=value;
++}
++
++static int match_mac_address(uint8_t *a1,uint8_t *a2) {
++    if(!memcmp(a1,a2,6)) return 1;
++    /* Group addresses (broadcast and multicast) pass the receive filter, as on the chip: without this
++     * the driver drops every multicast frame, such as the mDNS queries other machines send. */
++    if(a1[0] & 1) return 1;
++    return 0;
++}
++// frame from ap to esp32
++void Esp32_sendFrame(Esp32WifiState *s, mac80211_frame *frame,int length, int signal_strength) {    
++    if(s->dma_inlink_address==0) return;
++    uint8_t header[sizeof(wifi_pkt_rx_ctrl_t)+length];
++    memset(header,0,sizeof(header));
++    wifi_pkt_rx_ctrl_t *pkt=(wifi_pkt_rx_ctrl_t *)header;
++    *pkt=(wifi_pkt_rx_ctrl_t){
++        .rssi=(signal_strength+(rand()%10)+96),
++        .rate=11,
++        .sig_len=length,
++        .sig_len_copy=length,
++        .legacy_length=length,
++        .noise_floor=-97,
++        .channel=esp32_wifi_channel,
++        .timestamp=(qemu_clock_get_ns(QEMU_CLOCK_REALTIME)/1000),
++    };
++    // These 4 bits are set if the mac addresses previously stored at 0x40 and 0x48
++    // match the destination or bssid addresses in the frame
++    if(match_mac_address(frame->destination_address,(uint8_t *)s->mem+0x40)) 
++        pkt->damatch0=1;
++    if(match_mac_address(frame->destination_address,(uint8_t *)s->mem+0x48)) 
++        pkt->damatch1=1;
++    if(match_mac_address(frame->bssid_address,(uint8_t *)s->mem+0x40)) 
++        pkt->bssidmatch0=1;
++    if(match_mac_address(frame->bssid_address,(uint8_t *)s->mem+0x48)) 
++        pkt->bssidmatch1=1;
++    //printf("...%x %x\n",header[3],frame->destination_address[0]);
++
++    memcpy(header+sizeof(wifi_pkt_rx_ctrl_t),frame,length);
++    length+=sizeof(wifi_pkt_rx_ctrl_t);
++    // do a DMA transfer from the hardware to esp32 memory
++    dma_list_item item;
++    address_space_read(&address_space_memory, s->dma_inlink_address, MEMTXATTRS_UNSPECIFIED, &item, 12);
++    address_space_write(&address_space_memory, item.address, MEMTXATTRS_UNSPECIFIED, header, length);
++    item.length=length;
++    item.eof=1;
++    address_space_write(&address_space_memory, s->dma_inlink_address, MEMTXATTRS_UNSPECIFIED,&item,4);
++    s->dma_inlink_address=item.next;
++    set_interrupt(s,0x1000024);
++}
++
++static const MemoryRegionOps esp32_wifi_ops = {
++    .read =  esp32_wifi_read,
++    .write = esp32_wifi_write,
++    .endianness = DEVICE_LITTLE_ENDIAN,
++};
++
++static void esp32_wifi_reset(DeviceState *dev)
++{
++    Esp32WifiState *s = ESP32_WIFI(dev);
++
++    s->dma_inlink_address=0;
++    memset(s->mem,0,sizeof(s->mem));
++    Esp32_WLAN_reset_ap(s);
++    Esp32_WLAN_transparent_reset(s);
++}
++
++static void esp32_wifi_realize(DeviceState *dev, Error **errp)
++{
++    Esp32WifiState *s = ESP32_WIFI(dev);
++    SysBusDevice *sbd = SYS_BUS_DEVICE(dev);
++    s->dma_inlink_address=0;
++
++    memory_region_init_io(&s->iomem, OBJECT(dev), &esp32_wifi_ops, s,
++                          TYPE_ESP32_WIFI, 0x1000);
++    sysbus_init_mmio(sbd, &s->iomem);
++    sysbus_init_irq(sbd, &s->irq);
++    memset(s->mem,0,sizeof(s->mem));
++    Esp32_WLAN_setup_ap(dev, s);
++    Esp32_WLAN_transparent_reset(s);
++    esp32_wifi_mdns_start();
++}
++static Property esp32_wifi_properties[] = {
++    DEFINE_NIC_PROPERTIES(Esp32WifiState, conf),
++    /* Transparent open uplink is the default (docs/47): a plain WiFi.begin()
++     * reaches the QEMU backend with no radio/scan/WPA. Set direct-uplink=off to
++     * fall back to the legacy beacon AP model. */
++    DEFINE_PROP_BOOL("direct-uplink", Esp32WifiState, direct_uplink, true),
++    /* Explicit, always-on-by-default option approved for LasecSimul: the guest
++     * station password is ignored so any SSID/password reaches WL_CONNECTED. The
++     * simulator does not model or test Wi-Fi security. */
++    DEFINE_PROP_BOOL("ignore-sta-password", Esp32WifiState, ignore_sta_password, true),
++    DEFINE_PROP_END_OF_LIST(),
++};
++
++static void esp32_wifi_class_init(ObjectClass *klass, void *data)
++{
++    DeviceClass *dc = DEVICE_CLASS(klass);
++
++    dc->realize = esp32_wifi_realize;
++    device_class_set_legacy_reset(dc, esp32_wifi_reset);
++    set_bit(DEVICE_CATEGORY_NETWORK, dc->categories);
++    dc->desc = "Esp32 WiFi";
++    device_class_set_props(dc, esp32_wifi_properties);
++}
++
++
++static const TypeInfo esp32_wifi_info = {
++    .name = TYPE_ESP32_WIFI,
++    .parent = TYPE_SYS_BUS_DEVICE,
++    .instance_size = sizeof(Esp32WifiState),
++    .class_init    = esp32_wifi_class_init,
++};
++
++static void esp32_wifi_register_types(void)
++{
++    type_register_static(&esp32_wifi_info);
++}
++
++type_init(esp32_wifi_register_types)
+diff --git a/hw/misc/esp32_wifi_ap.c b/hw/misc/esp32_wifi_ap.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..c68baea99cdee2aa56fc57c5d32e3ca3ea83b58a
+--- /dev/null
++++ b/hw/misc/esp32_wifi_ap.c
+@@ -0,0 +1,791 @@
++/**
++ * QEMU WLAN access point emulation
++ *
++ * Copyright (c) 2008 Clemens Kolbitsch
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy
++ * of this software and associated documentation files (the "Software"), to deal
++ * in the Software without restriction, including without limitation the rights
++ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++ * copies of the Software, and to permit persons to whom the Software is
++ * furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in
++ * all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
++ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
++ * THE SOFTWARE.
++ *
++ * Modifications:
++ *  2008-February-24  Clemens Kolbitsch :
++ *                                  New implementation based on ne2000.c
++ *  18/01/22 Martin Johnson : Modified for esp32 wifi emulation
++ *  08/12/23 lcgamboa@yahoo.com : Modified for esp32c3, espnow and SoftAp wifi emulation
++ */
++
++
++#include "qemu/osdep.h"
++#include "net/net.h"
++#include "qemu/timer.h"
++
++#include "hw/irq.h"
++#include "hw/misc/esp32_wifi.h"
++#include "hw/misc/esp32_phya.h"
++#include "esp32_wlan.h"
++#include "esp32_wlan_packet.h"
++
++// 50ms between beacons
++#define BEACON_TIME 500000000
++#define INTER_FRAME_TIME 5000000
++#define WAIT_ACK_TIMEOUT 10000000
++#define DEBUG 0
++#define ENABLE_BEACON 1
++#define DEBUG_DUMPFRAMES 0
++#define DEBUG_WIRESHARK_IMPORT 0
++
++// color defines
++#define BLACK 0
++#define RED 1
++#define GREEN 2
++#define YELLOW 3
++#define BLUE 4
++#define MAGNETA 5
++#define CYAN 6
++#define WHITE 7
++#define ANSI_DEFAULT() printf("\033[0m")
++#define ANSI_COLOR(f, b) printf("\033[%d;%dm", (f) + 30, (b) + 40)
++#define ANSI_FG_LCOLOR(f) printf("\033[0;%dm", (f) + 30)
++#define ANSI_FG_HCOLOR(f) printf("\033[1;%dm", (f) + 30)
++
++access_point_info access_points[]={
++    {"Simu_Wifi",1,-25,{0x10,0x01,0x00,0xc4,0x0a,0x56}},
++    {"Espressif",5,-30,{0x10,0x01,0x00,0xc4,0x0a,0x51}},
++    {"MasseyWifi",10,-40,{0x10,0x01,0x00,0xc4,0x0a,0x52}}
++};
++
++int nb_aps=sizeof(access_points)/sizeof(access_point_info);
++
++static void Esp32_WLAN_beacon_timer(void *opaque)
++{ 
++    struct mac80211_frame *frame;
++    Esp32WifiState *s = (Esp32WifiState *)opaque;
++    // only send a beacon if we are an access point
++    if((ENABLE_BEACON)&&(s->mode == Esp32_Mode_Station)&&(!s->direct_uplink)){
++      if(s->ap_state!=Esp32_WLAN__STATE_STA_ASSOCIATED) {
++        for(int i=0;i<nb_aps;i++){
++          int ap = (i + s->beacon_ap)%nb_aps;
++          if (access_points[ap].channel==esp32_wifi_channel) {
++              memcpy(s->ap_macaddr,access_points[ap].mac_address,6);
++              frame = Esp32_WLAN_create_beacon_frame(&access_points[ap]);
++              Esp32_WLAN_init_ap_frame(s, frame);
++              Esp32_WLAN_insert_frame(s, frame);
++              break;
++          }
++        }
++        s->beacon_ap=(s->beacon_ap+1)%nb_aps;
++      } 
++    }
++    timer_mod(s->beacon_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME) + BEACON_TIME);
++}
++
++static void Esp32_WLAN_inject_timer(void *opaque)
++{
++    Esp32WifiState *s = (Esp32WifiState *)opaque;
++    struct mac80211_frame *frame;
++
++    frame = s->inject_queue;
++    if (frame) {
++        // remove from queue
++        s->inject_queue_size--;
++        s->inject_queue = frame->next_frame;
++        Esp32_sendFrame(s, (void *)frame, frame->frame_length,frame->signal_strength);
++        free(frame);
++    }
++    if (s->inject_queue_size > 0) {
++        // there are more packets... schedule
++        // the timer for sending them as well
++        timer_mod(s->inject_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME) + INTER_FRAME_TIME);
++    } else {
++        // we wait until a new packet schedules
++        // us again
++        s->inject_timer_running = 0;
++    }
++
++}
++
++static void Esp32_WLAN_Wait_ACk_timer(void *opaque)
++{
++    Esp32WifiState *s = (Esp32WifiState *)opaque;
++
++    Esp32_WLAN_frame_delivered(s);
++}
++
++static void macprint(const uint8_t *p, const char * name) {
++    printf("%s: %02x:%02x:%02x:%02x:%02x:%02x\n",name, p[0],p[1],p[2],p[3],p[4],p[5]);
++}
++
++static void buffer_print(uint8_t * b, unsigned size){
++    for(int i=0;i < size ;i++) {
++        if((i%16)==0) printf("%04x: ",i);
++        printf("%02x ",b[i]);
++        if((i%16)==15) printf("\n");
++    }
++    if((size%16)!=0)printf("\n");
++}
++
++static void infoprint(struct mac80211_frame *frame) {
++    if(DEBUG_DUMPFRAMES) {
++#if  (DEBUG_WIRESHARK_IMPORT == 0 )
++        printf("\nFrame Info type:%d subtype:%d flags:%d duration:%d length:%d\n",frame->frame_control.type,
++           frame->frame_control.sub_type,frame->frame_control.flags,frame->duration_id, frame->frame_length);
++
++        printf("protocol_version: %i\n",frame->frame_control.protocol_version);    
++        printf("type: %i ",frame->frame_control.type );
++        switch (frame->frame_control.type)
++        {
++        case IEEE80211_TYPE_MGT:
++            printf("MGT\n"); 
++            break;
++        case IEEE80211_TYPE_CTL:
++            printf("CTL\n"); 
++            break;
++       case IEEE80211_TYPE_DATA:
++            printf("DATA\n"); 
++            break;
++        }    
++        printf("subtype: %i  ",frame->frame_control.sub_type);     
++        switch (frame->frame_control.type)
++        {
++        case IEEE80211_TYPE_MGT:
++            switch (frame->frame_control.sub_type)
++            {
++            case IEEE80211_TYPE_MGT_SUBTYPE_BEACON:
++                printf("BEACON\n");
++                break;
++            case IEEE80211_TYPE_MGT_SUBTYPE_ACTION:
++                printf("ACTION\n");
++                break;                      
++            case IEEE80211_TYPE_MGT_SUBTYPE_PROBE_REQ:
++                printf("PROBE_REQ\n");
++                break;       
++            case IEEE80211_TYPE_MGT_SUBTYPE_PROBE_RESP:  
++                printf("PROBE_RESP\n");
++                break;     
++            case IEEE80211_TYPE_MGT_SUBTYPE_AUTHENTICATION:
++                printf("AUTHENTICATION\n");
++                break;
++            case IEEE80211_TYPE_MGT_SUBTYPE_DEAUTHENTICATION:
++                printf("DEAUTHENTICATION\n");
++                break;
++            case IEEE80211_TYPE_MGT_SUBTYPE_ASSOCIATION_REQ:
++                printf("ASSOCIATION_REQ\n");
++                break;
++            case IEEE80211_TYPE_MGT_SUBTYPE_ASSOCIATION_RESP:
++                printf("ASSOCIATION_RESP\n");
++                break;
++            case IEEE80211_TYPE_MGT_SUBTYPE_DISASSOCIATION:
++                printf("DISASSOCIATION\n");
++                break;
++            default:
++                printf("---\n");
++                break;
++            }
++            break;
++        case IEEE80211_TYPE_CTL:
++           switch (frame->frame_control.sub_type)
++            {
++            case IEEE80211_TYPE_CTL_SUBTYPE_ACK:
++                printf("ACK\n");
++                break;
++            default:
++                printf("---\n");
++                break;
++            }
++            break;
++       case IEEE80211_TYPE_DATA:
++            switch (frame->frame_control.sub_type)
++            {
++            case IEEE80211_TYPE_DATA_SUBTYPE_DATA:
++                printf("DATA\n");
++                break;
++            default:
++                printf("---\n");
++                break;
++            }           
++            break;
++        }
++
++        printf("flags: %i\n",frame->frame_control.flags);
++        printf("duration_id: %i\n",frame->duration_id);
++        macprint(frame->destination_address,"destination");
++        macprint(frame->source_address,"source");
++        macprint(frame->bssid_address,"bssid");
++        printf("fragment_number: %u\n",frame->sequence_control.fragment_number);     
++        printf("sequence_number : %u\n",frame->sequence_control.sequence_number);         
++        
++        switch (frame->frame_control.type)
++        {
++          case IEEE80211_TYPE_MGT:
++            switch (frame->frame_control.sub_type)
++            {        
++              case IEEE80211_TYPE_MGT_SUBTYPE_BEACON:
++                printf("beacon timestamp : %lu\n",(unsigned long) frame->beacon_info.timestamp);
++                printf("beacon interval : %u\n",frame->beacon_info.interval);
++                printf("beacon capability : %u\n",frame->beacon_info.capability);
++                break;  
++              default:
++                if(frame->frame_length  > IEEE80211_HEADER_SIZE)
++                   buffer_print((uint8_t *)frame->data_and_fcs, frame->frame_length - IEEE80211_HEADER_SIZE);
++                break;
++            }
++            break; 
++          case IEEE80211_TYPE_CTL:
++            switch (frame->frame_control.sub_type)
++            {        
++              default:
++                if(frame->frame_length  > IEEE80211_HEADER_SIZE)
++                   buffer_print((uint8_t *)frame->data_and_fcs, frame->frame_length - IEEE80211_HEADER_SIZE);
++                break;
++            }
++            break; 
++            case IEEE80211_TYPE_DATA:
++            switch (frame->frame_control.sub_type)
++            {        
++              default:
++                printf("EtherType 0x%02X%02X\n",frame->data_and_fcs[6],frame->data_and_fcs[7]);
++                if( frame->data_and_fcs[6]==8 && frame->data_and_fcs[7]==0x06) {
++                    printf("ARP\n");
++                    arp_header_t *header=(arp_header_t *)&frame->data_and_fcs[8];
++                    printf("Operation %i\n", header->operation>>8);
++                }
++                if( frame->data_and_fcs[6]==8 && frame->data_and_fcs[7]==0x00) {
++                    printf("IPV4\n");
++                    ip_header_t *header=(ip_header_t *)&frame->data_and_fcs[8];
++                    printf("Protocol: 0x%04X\n",header->protocol);
++                    switch (header->protocol)
++                    {
++                    case 0x11:
++                        printf("UDP\n");
++                        break;
++                    case 0x06:
++                        printf("TCP\n");
++                        break;
++                    }
++                }
++                if( frame->data_and_fcs[6]==8 && frame->data_and_fcs[7]==0xdd) {
++                    printf("IPV6\n");
++                }
++                if(frame->frame_length  > IEEE80211_HEADER_SIZE)
++                   buffer_print((uint8_t *)frame->data_and_fcs, frame->frame_length - IEEE80211_HEADER_SIZE);
++                break;
++            }
++            break;   
++        }
++        printf("frame_length : %u\n", frame->frame_length);
++#else       
++        uint8_t *b=(uint8_t *)frame;
++        for(int i=0;i<frame->frame_length;i++) {
++            if((i%16)==0) printf("\n%04x: ",i);
++            printf("%02x ",b[i]);
++        }
++        printf("\n");
++#endif        
++    }
++}
++
++void Esp32_WLAN_insert_frame(Esp32WifiState *s, struct mac80211_frame *frame)
++{
++    struct mac80211_frame *i_frame;
++
++    insertCRC(frame);
++    if(DEBUG) {
++        ANSI_FG_HCOLOR(GREEN);
++        printf("---------------\n>IN Send Frame type:%d subtype:%d channel:%d ap_state:%d  time:%ld \n",frame->frame_control.type,frame->frame_control.sub_type,esp32_wifi_channel,s->ap_state,(unsigned long) qemu_clock_get_ns(QEMU_CLOCK_REALTIME));
++        ANSI_DEFAULT();
++    }
++    infoprint(frame);
++    s->inject_queue_size++;
++    i_frame = s->inject_queue;
++    if (!i_frame) {
++        s->inject_queue = frame;
++    } else {
++        while (i_frame->next_frame) {
++            i_frame = i_frame->next_frame;
++        }
++        i_frame->next_frame = frame;
++    }
++
++    if (!s->inject_timer_running) {
++        // if the injection timer is not
++        // running currently, let's schedule
++        // one run...
++        s->inject_timer_running = 1;
++        timer_mod(s->inject_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME) + INTER_FRAME_TIME);
++    }
++
++}
++
++static _Bool Esp32_WLAN_can_receive(NetClientState *ncs)
++{
++    Esp32WifiState *s = qemu_get_nic_opaque(ncs);
++    /*
++    if (s->ap_state != Esp32_WLAN__STATE_ASSOCIATED  && s->ap_state != Esp32_WLAN__STATE_STA_ASSOCIATED) {
++        // we are currently not connected
++        // to the access point
++        return 0;
++    }
++    */
++    if (s->inject_queue_size > Esp32_WLAN__MAX_INJECT_QUEUE_SIZE) {
++        // overload, please give me some time...
++        return 0;
++    }
++
++    return 1;
++}
++
++static ssize_t Esp32_WLAN_receive(NetClientState *ncs,
++                                    const uint8_t *buf, size_t size)
++{
++    Esp32WifiState *s = qemu_get_nic_opaque(ncs);
++    struct mac80211_frame *frame;
++    if (!Esp32_WLAN_can_receive(ncs)) {
++        // this should not happen, but in
++        // case it does, let's simply drop
++        // the packet
++        return -1;
++    }
++
++    if (!s) {
++        return -1;
++    }
++    if (s->direct_uplink) {
++        /* Transparent uplink: convert the incoming Ethernet frame straight into
++         * a FromDS 802.11 data frame and inject it, with no AP association. */
++        return Esp32_WLAN_transparent_rx(s, buf, size);
++    }
++    /*
++     * A 802.3 packet comes from the qemu network. The
++     * access points turns it into a 802.11 frame and
++     * forwards it to the wireless device
++     */
++    frame = Esp32_WLAN_create_data_packet(s, buf, size);
++    if (frame) {
++        if(s->mode == Esp32_Mode_Station){
++             memcpy(s->ap_macaddr,s->associated_ap_macaddr,6);
++        
++            if(s->ap_state==Esp32_WLAN__STATE_STA_ASSOCIATED) {
++                frame->frame_control.flags=1;
++                // if it's an arp request put the correct reply mac address in the packet 
++                if( frame->data_and_fcs[6]==8 && frame->data_and_fcs[7]==6) {
++                    memcpy(frame->data_and_fcs+16,s->macaddr,6);
++                }
++            }
++        }
++        else{
++            memcpy(frame->destination_address, s->softap_macaddr,6);
++            if(s->ap_state==Esp32_WLAN__STATE_STA_ASSOCIATED) {
++                frame->frame_control.flags=1;
++                // if it's an arp request put the correct reply mac address in the packet 
++                if( frame->data_and_fcs[6]==8 && frame->data_and_fcs[7]==6) {
++                    memcpy(frame->data_and_fcs+16,s->ap_macaddr,6);
++                }
++            }
++        }
++
++
++        if(((buf[12] & 0xE0) == IEEE80211_ENCAPSULATED)&&(buf[13] == ((IEEE80211_TYPE_MGT << 4)|IEEE80211_TYPE_MGT_SUBTYPE_ACTION)))
++        {
++          unsigned long ethernet_frame_size;
++          unsigned char ethernet_frame[1518];
++          struct mac80211_frame *reply = NULL;
++
++          //discard packages from others channels
++          if((buf[12] & 0x0F) != esp32_wifi_channel) return -1;
++          //discard packages originated from the same mac address
++          if(!memcmp(&buf[6],s->macaddr,6)) return -1;
++          //check destination
++          if((memcmp(&buf[0],BROADCAST,6))&&(memcmp(&buf[0],s->macaddr,6))) return -1;
++
++          //action frame  
++          Esp32_WLAN_init_ap_frame(s, frame);
++          memcpy(frame->data_and_fcs, buf+14, size-14);   
++          memcpy(frame->destination_address, &buf[0], 6);
++          memcpy(frame->source_address, &buf[6], 6);
++          memset(frame->bssid_address, 0xff, 6);
++          frame->frame_control.type= IEEE80211_TYPE_MGT;
++          frame->frame_control.sub_type= IEEE80211_TYPE_MGT_SUBTYPE_ACTION;
++          frame->frame_control.flags=  ((buf[12] & 0xF0) == IEEE80211_ENCAPSULATED_PROTECTED) ? 0x40 : 00;
++          frame->duration_id= 0 ;
++          frame->frame_length-=12;
++          Esp32_WLAN_insert_frame(s, frame);
++
++
++           //if destination is broadcast, don´t send ack 
++          if(!memcmp(&buf[0],BROADCAST,6)) return size;
++
++          //Send Ack
++          reply = Esp32_WLAN_create_ack();
++          memcpy(reply->destination_address, &buf[6], 6);
++          memcpy(reply->source_address, s->macaddr, 6);
++          memset(reply->bssid_address, 0xff, 6);
++          reply->duration_id=0;
++
++          if(DEBUG) {
++            ANSI_FG_HCOLOR(RED);
++            macprint(reply->destination_address,"---------------\n<OUT ACK send: dest ");
++            ANSI_DEFAULT();
++          }
++          infoprint(reply);
++           /*
++            * The access point uses the 802.11 frame
++            * and sends a 802.3 frame into the network...
++            * This packet is then understandable by
++            * qemu-slirp
++            *
++            * If we ever want the access point to offer
++            * some services, it can be added here!!
++            */
++          // ethernet header type
++          ethernet_frame[12] = IEEE80211_ENCAPSULATED | esp32_wifi_channel;
++          ethernet_frame[13] = ((IEEE80211_TYPE_CTL << 4)|IEEE80211_TYPE_CTL_SUBTYPE_ACK); 
++
++          memcpy(&ethernet_frame[0], reply->destination_address, 6);
++          memcpy(&ethernet_frame[6], reply->source_address, 6);
++
++          // add size of ethernet header
++          ethernet_frame_size = 14;
++          /*
++           * Send 802.3 frame
++           */
++          qemu_send_packet(qemu_get_queue(s->nic), ethernet_frame, ethernet_frame_size);
++
++          return size; 
++        }
++
++        if(((buf[12] & 0xF0)== IEEE80211_ENCAPSULATED)&&(buf[13] == ((IEEE80211_TYPE_CTL << 4)|IEEE80211_TYPE_CTL_SUBTYPE_ACK)))
++        {
++
++          //discard packages from others channels
++          if((buf[12] & 0x0F) != esp32_wifi_channel) return -1;  
++          //discard packages originated from the same mac address
++          if(!memcmp(&buf[6],s->macaddr,6)) return -1;
++          //check destination
++          if(memcmp(&buf[0],s->macaddr,6)) return -1;
++
++          Esp32_WLAN_Set_Packet_Status(ESP32_PHYA_ACK);
++          timer_mod_anticipate(s->wait_ack_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME));
++
++          Esp32_WLAN_init_ap_frame(s, frame); 
++          memcpy(frame->destination_address, &buf[0], 6);
++          memcpy(frame->source_address, &buf[6], 6);
++          memset(frame->bssid_address, 0xff, 6); 
++          frame->frame_control.type= IEEE80211_TYPE_CTL;
++          frame->frame_control.sub_type= IEEE80211_TYPE_CTL_SUBTYPE_ACK;
++          frame->frame_control.flags= 0; 
++          frame->duration_id= 0 ;
++          frame->frame_length = 10;
++
++          if(DEBUG) {
++            ANSI_FG_HCOLOR(GREEN);
++            macprint(&buf[6],"---------------\n>IN ACK received: source");
++            ANSI_DEFAULT();
++          }
++          infoprint(frame);
++          //ACK is not inserted in DMA
++          return size; 
++        }
++        Esp32_WLAN_init_ap_frame(s, frame);
++        Esp32_WLAN_insert_frame(s, frame);
++    }
++    return size;
++}
++static void Esp32_WLAN_cleanup(NetClientState *ncs) { }
++
++static NetClientInfo net_info = {
++    .type = NET_CLIENT_DRIVER_NIC,
++    .size = sizeof(NICState),
++    .can_receive = Esp32_WLAN_can_receive,
++    .receive = Esp32_WLAN_receive,
++    .cleanup = Esp32_WLAN_cleanup,
++};
++
++void Esp32_WLAN_reset_ap(Esp32WifiState *s) {
++    esp32_wifi_channel = 0;
++    s->ap_state = Esp32_WLAN__STATE_NOT_AUTHENTICATED;
++    s->beacon_ap=0;
++    s->mode = Esp32_Mode_Station;
++    memcpy(s->ap_macaddr,(uint8_t[]){0x10,0x13,0x46,0xbf,0x31,0x50},sizeof(s->ap_macaddr));
++
++    s->inject_timer_running = 0;
++    s->inject_sequence_number = 0;
++
++    s->inject_queue = NULL;
++    s->inject_queue_size = 0;
++}
++
++void Esp32_WLAN_setup_ap(DeviceState *dev,Esp32WifiState *s) {
++
++    Esp32_WLAN_reset_ap(s);
++
++    s->beacon_timer = timer_new_ns(QEMU_CLOCK_REALTIME, Esp32_WLAN_beacon_timer, s);
++    timer_mod(s->beacon_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME)+BEACON_TIME);
++
++    // setup the timer but only schedule
++    // it when necessary...
++    s->inject_timer = timer_new_ns(QEMU_CLOCK_REALTIME, Esp32_WLAN_inject_timer, s);
++
++    s->wait_ack_timer = timer_new_ns(QEMU_CLOCK_REALTIME, Esp32_WLAN_Wait_ACk_timer, s);
++
++    s->nic = qemu_new_nic(&net_info, &s->conf, object_get_typename(OBJECT(s)), dev->id,
++                          &dev->mem_reentrancy_guard, s);
++    qemu_format_nic_info_str(qemu_get_queue(s->nic), s->macaddr);
++}
++
++static void send_single_frame(Esp32WifiState *s, struct mac80211_frame *frame, struct mac80211_frame *reply) {
++    reply->sequence_control.sequence_number = s->inject_sequence_number++ +0x730;
++    reply->signal_strength=-10;
++
++    if(frame) {
++        memcpy(reply->destination_address, frame->source_address, 6);
++        if(s->mode == Esp32_Mode_Station){
++           memcpy(reply->source_address, s->macaddr, 6);
++        }
++        else{
++           memcpy(reply->source_address, s->ap_macaddr, 6);      
++        }
++        memcpy(reply->bssid_address, frame->source_address, 6);
++    }
++    
++    Esp32_WLAN_insert_frame(s, reply);
++}
++
++void Esp32_WLAN_handle_frame(Esp32WifiState *s, struct mac80211_frame *frame)
++{
++    struct mac80211_frame *reply = NULL;
++    static access_point_info dummy_ap={0};
++    static char ssid[64];
++    unsigned long ethernet_frame_size;
++    unsigned char ethernet_frame[1518];
++
++    
++    if(DEBUG){ 
++        if((ENABLE_BEACON)||!((frame->frame_control.type == IEEE80211_TYPE_MGT)&&(frame->frame_control.sub_type == IEEE80211_TYPE_MGT_SUBTYPE_BEACON))){
++            ANSI_FG_HCOLOR(RED);
++            printf("-------------------------\n<OUT Handle Frame type:%d subtype:%d channel:%d ap_state:%d time:%ld \n",frame->frame_control.type,
++                         frame->frame_control.sub_type,esp32_wifi_channel,s->ap_state,(unsigned long)  qemu_clock_get_ns(QEMU_CLOCK_REALTIME));
++            ANSI_DEFAULT();
++        }
++    }
++    if((ENABLE_BEACON)||!((frame->frame_control.type == IEEE80211_TYPE_MGT)&&(frame->frame_control.sub_type == IEEE80211_TYPE_MGT_SUBTYPE_BEACON))){
++        infoprint(frame);
++    }
++    access_point_info *ap_info=0;
++
++    if(s->mode == Esp32_Mode_Station){
++        for(int i=0;i<nb_aps;i++)
++            if(access_points[i].channel==esp32_wifi_channel){
++                ap_info=&access_points[i];
++                break;
++        }
++    }
++
++    Esp32_WLAN_Set_Packet_Status(ESP32_PHYA_ACK);
++    if(frame->frame_control.type == IEEE80211_TYPE_MGT) {        
++        switch(frame->frame_control.sub_type) {
++            case IEEE80211_TYPE_MGT_SUBTYPE_BEACON:
++                if(s->ap_state==Esp32_WLAN__STATE_NOT_AUTHENTICATED || s->ap_state==Esp32_WLAN__STATE_AUTHENTICATED) {
++                    strncpy(ssid,(char *)frame->data_and_fcs+14,frame->data_and_fcs[13]);
++                    if(DEBUG) printf("beacon from %s\n",ssid);
++                    dummy_ap.ssid=ssid;
++                    dummy_ap.channel = esp32_wifi_channel;
++                    dummy_ap.sigstrength= -23;
++                    memcpy(dummy_ap.mac_address,s->ap_macaddr,6) ;
++                    memcpy(s->softap_macaddr,frame->bssid_address,6);
++                    s->mode = Esp32_Mode_SoftAP;
++                    s->ap_state=Esp32_WLAN__STATE_STA_NOT_AUTHENTICATED;
++                    send_single_frame(s,frame,Esp32_WLAN_create_probe_request(&dummy_ap));
++                }
++                break;
++            case IEEE80211_TYPE_MGT_SUBTYPE_ACTION:    
++                if(DEBUG) printf("action\n");
++               /*
++                * The access point uses the 802.11 frame
++                * and sends a 802.3 frame into the network...
++                * This packet is then understandable by
++                * qemu-slirp
++                *
++                * If we ever want the access point to offer
++                * some services, it can be added here!!
++                */
++                // ethernet header type
++                ethernet_frame[12] = ((frame->frame_control.flags & 0x40) ? IEEE80211_ENCAPSULATED_PROTECTED : IEEE80211_ENCAPSULATED)| esp32_wifi_channel;
++                ethernet_frame[13] = ((IEEE80211_TYPE_MGT << 4)|IEEE80211_TYPE_MGT_SUBTYPE_ACTION); 
++
++                memcpy(&ethernet_frame[0], frame->destination_address, 6);
++                memcpy(&ethernet_frame[6], s->macaddr, 6);
++
++                // add packet content
++                ethernet_frame_size = frame->frame_length -IEEE80211_HEADER_SIZE;
++
++                if (ethernet_frame_size > sizeof(ethernet_frame)) {
++                    ethernet_frame_size = sizeof(ethernet_frame);
++                }
++                memcpy(&ethernet_frame[14], &frame->data_and_fcs[0], ethernet_frame_size);
++                // add size of ethernet header
++                ethernet_frame_size += 14;
++                /*
++                * Send 802.3 frame
++                */
++                qemu_send_packet(qemu_get_queue(s->nic), ethernet_frame, ethernet_frame_size);
++                 
++                //if destination is not broadcast wait for ack 
++                if(memcmp(&ethernet_frame[0],BROADCAST,6)){ 
++                   Esp32_WLAN_Set_Packet_Status(ESP32_PHYA_NACK);
++                   timer_mod(s->wait_ack_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME) + WAIT_ACK_TIMEOUT);
++                   return;
++                }
++                break;
++            case IEEE80211_TYPE_MGT_SUBTYPE_PROBE_RESP:
++                ap_info=&dummy_ap;
++                strncpy(ssid,(char *)frame->data_and_fcs+14,frame->data_and_fcs[13]);
++                if(DEBUG) printf("probe resp from %s\n",ssid);
++                dummy_ap.ssid=ssid;
++                s->ap_state=Esp32_WLAN__STATE_STA_NOT_AUTHENTICATED;
++                send_single_frame(s,frame,Esp32_WLAN_create_deauthentication());
++                send_single_frame(s,frame,Esp32_WLAN_create_authentication_request());
++                break;
++            case IEEE80211_TYPE_MGT_SUBTYPE_ASSOCIATION_RESP:
++                if(DEBUG) printf("assoc resp\n");
++                mac80211_frame *frame1=Esp32_WLAN_create_dhcp_discover(s);
++                memcpy(frame1->bssid_address,BROADCAST,6);
++                memcpy(frame1->source_address,frame->destination_address,6);
++                memcpy(frame1->destination_address,frame->source_address,6);
++                send_single_frame(s,0,frame1);
++                s->ap_state=Esp32_WLAN__STATE_STA_DHCP;
++                break;
++            case IEEE80211_TYPE_MGT_SUBTYPE_DISASSOCIATION:
++                DEBUG_PRINT_AP(("Received disassociation!\n"));
++                send_single_frame(s,frame,Esp32_WLAN_create_disassociation());
++                if (s->ap_state == Esp32_WLAN__STATE_ASSOCIATED || s->ap_state == Esp32_WLAN__STATE_STA_ASSOCIATED) {
++                    s->ap_state = Esp32_WLAN__STATE_AUTHENTICATED;
++                }
++                break;
++            case IEEE80211_TYPE_MGT_SUBTYPE_DEAUTHENTICATION:
++                DEBUG_PRINT_AP(("Received deauthentication!\n"));
++                //reply = Esp32_WLAN_create_authentication_response(ap_info);
++                if (s->ap_state == Esp32_WLAN__STATE_AUTHENTICATED) {
++                    s->ap_state = Esp32_WLAN__STATE_NOT_AUTHENTICATED;
++                }
++                break;
++            case IEEE80211_TYPE_MGT_SUBTYPE_AUTHENTICATION:
++                DEBUG_PRINT_AP(("Received authentication!\n"));
++                if(frame->data_and_fcs[2]==2) { // response
++                    send_single_frame(s,frame,Esp32_WLAN_create_association_request(&dummy_ap));
++                }
++                break;
++        }
++        if(ap_info) {
++            memcpy(s->ap_macaddr,ap_info->mac_address,6);
++            switch(frame->frame_control.sub_type) {
++                case IEEE80211_TYPE_MGT_SUBTYPE_PROBE_REQ:
++                    DEBUG_PRINT_AP(("Received probe request!\n"));
++                    reply = Esp32_WLAN_create_probe_response(ap_info);
++                    break;
++                case IEEE80211_TYPE_MGT_SUBTYPE_AUTHENTICATION:
++                    DEBUG_PRINT_AP(("Received authentication req!\n"));
++                    if(frame->data_and_fcs[2]==1) { // request
++                        reply = Esp32_WLAN_create_authentication_response(ap_info);
++                        if (s->ap_state == Esp32_WLAN__STATE_NOT_AUTHENTICATED) {
++                            s->ap_state = Esp32_WLAN__STATE_AUTHENTICATED;
++                        }
++                    } 
++                break;
++                case IEEE80211_TYPE_MGT_SUBTYPE_ASSOCIATION_REQ:
++                    DEBUG_PRINT_AP(("Received association request!\n"));
++                    reply = Esp32_WLAN_create_association_response(ap_info);
++                    if (s->ap_state == Esp32_WLAN__STATE_AUTHENTICATED) {
++                        s->ap_state = Esp32_WLAN__STATE_ASSOCIATED;
++                        memcpy(s->associated_ap_macaddr,s->ap_macaddr,6);
++                    }
++                    break;
++            }
++            if (reply) {
++                reply->signal_strength=ap_info->sigstrength;
++                memcpy(reply->destination_address, frame->source_address, 6);
++                Esp32_WLAN_init_ap_frame(s, reply);
++                Esp32_WLAN_insert_frame(s, reply);
++            }
++        }
++    }
++    if ((frame->frame_control.type == IEEE80211_TYPE_DATA) &&
++        (frame->frame_control.sub_type == IEEE80211_TYPE_DATA_SUBTYPE_DATA)) {
++        if(s->ap_state == Esp32_WLAN__STATE_STA_DHCP) {
++            dhcp_request_t *req=(dhcp_request_t *)&frame->data_and_fcs[8];
++            // check for a dhcp offer
++            if(req->dhcp.bp_options[0]==0x35 && req->dhcp.bp_options[2]==0x2) {
++                mac80211_frame *frame1=Esp32_WLAN_create_dhcp_request(s,req->dhcp.yiaddr);
++                memcpy(frame1->bssid_address,BROADCAST,6);
++                memcpy(frame1->source_address,s->ap_macaddr,6);
++                memcpy(frame1->destination_address,frame->source_address,6);
++                send_single_frame(s,0,frame1);
++                //memcpy(s->ap_macaddr,(uint8_t[]){0x10,0x01,0x00,0xc4,0x0a,0x25},sizeof(s->ap_macaddr));
++                //memcpy(s->associated_ap_macaddr,s->ap_macaddr,sizeof(s->ap_macaddr));
++                memcpy(s->associated_ap_macaddr,s->macaddr,sizeof(s->macaddr));
++                s->ap_state=Esp32_WLAN__STATE_STA_ASSOCIATED; 
++                if(DEBUG) printf("Dhcp received addr %d.%d.%d.%d\n",req->dhcp.yiaddr[0],req->dhcp.yiaddr[1],req->dhcp.yiaddr[2],req->dhcp.yiaddr[3]);
++            }
++        } else if (s->ap_state == Esp32_WLAN__STATE_ASSOCIATED || s->ap_state == Esp32_WLAN__STATE_STA_ASSOCIATED) {
++            /*
++            * The access point uses the 802.11 frame
++            * and sends a 802.3 frame into the network...
++            * This packet is then understandable by
++            * qemu-slirp
++            *
++            * If we ever want the access point to offer
++            * some services, it can be added here!!
++            */
++            // ethernet header type
++            ethernet_frame[12] = frame->data_and_fcs[6];
++            ethernet_frame[13] = frame->data_and_fcs[7];
++
++            // the new originator of the packet is
++            // the access point
++            if(s->ap_state == Esp32_WLAN__STATE_ASSOCIATED)
++                memcpy(&ethernet_frame[6], s->ap_macaddr, 6);
++            else
++                memcpy(&ethernet_frame[6], s->macaddr, 6);
++
++            if (ethernet_frame[12] == 0x08 && ethernet_frame[13] == 0x06) {
++                // for arp request, we use a broadcast
++                memset(&ethernet_frame[0], 0xff, 6);
++            } else {
++                // otherwise we forward the packet to
++                // where it really belongs
++                memcpy(&ethernet_frame[0], frame->destination_address, 6);
++            }
++
++            // add packet content
++            ethernet_frame_size = frame->frame_length - IEEE80211_HEADER_SIZE - 4 - 8;
++
++            // for some reason, the packet is 22 bytes too small (??)
++            ethernet_frame_size += 22;
++            if (ethernet_frame_size > sizeof(ethernet_frame)) {
++                ethernet_frame_size = sizeof(ethernet_frame);
++            }
++            memcpy(&ethernet_frame[14], &frame->data_and_fcs[8], ethernet_frame_size);
++            // add size of ethernet header
++            ethernet_frame_size += 14;
++            /*
++            * Send 802.3 frame
++            */
++            qemu_send_packet(qemu_get_queue(s->nic), ethernet_frame, ethernet_frame_size);
++        }
++    }
++    Esp32_WLAN_frame_delivered(s);
++}
++
+diff --git a/hw/misc/esp32_wifi_link.c b/hw/misc/esp32_wifi_link.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..e4cf64021b01d67b0dbc3e8f21ac7840fd55b20f
+--- /dev/null
++++ b/hw/misc/esp32_wifi_link.c
+@@ -0,0 +1,605 @@
++/*
++ * ESP32 Wi-Fi transparent uplink: pure frame/link logic.
++ * See include/hw/misc/esp32_wifi_link.h for the model.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++#include "qemu/osdep.h"
++#include "hw/misc/esp32_wifi_link.h"
++
++static const uint8_t broadcast_mac[6] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
++static const uint8_t llc_snap[6] = { 0xaa, 0xaa, 0x03, 0x00, 0x00, 0x00 };
++static const uint8_t llc_bridge_tunnel[6] = { 0xaa, 0xaa, 0x03, 0x00, 0x00, 0xf8 };
++/* 1, 2, 5.5, 11 Mbps (basic) + 6, 9, 12, 18 Mbps; 24, 36, 48, 54 Mbps extended. */
++static const uint8_t supported_rates[8] = { 0x82, 0x84, 0x8b, 0x96, 0x0c, 0x12, 0x18, 0x24 };
++static const uint8_t extended_rates[4] = { 0x30, 0x48, 0x60, 0x6c };
++
++static inline uint16_t le16(const uint8_t *p)
++{
++    return (uint16_t)(p[0] | (p[1] << 8));
++}
++
++static inline uint16_t be16(const uint8_t *p)
++{
++    return (uint16_t)((p[0] << 8) | p[1]);
++}
++
++static inline void put_le16(uint8_t *p, uint16_t v)
++{
++    p[0] = v & 0xff;
++    p[1] = v >> 8;
++}
++
++int esp32_wlan_parse_header(const uint8_t *frame, size_t len, Esp32WlanHeader *h)
++{
++    if (len < 10) {
++        return ESP32_WLAN_ERR_TRUNCATED;
++    }
++    memset(h, 0, sizeof(*h));
++    h->type = (frame[0] >> 2) & 0x3;
++    h->subtype = (frame[0] >> 4) & 0xf;
++    h->flags = frame[1];
++    h->addr1 = frame + 4;
++    if ((frame[0] & 0x3) != 0) {
++        return ESP32_WLAN_ERR_UNSUPPORTED;        /* protocol version must be 0 */
++    }
++    if (h->type == ESP32_WLAN_TYPE_CTL) {
++        h->hdr_len = len < 16 ? 10 : 16;
++        h->addr2 = len >= 16 ? frame + 10 : NULL;
++        return ESP32_WLAN_OK;
++    }
++    if (h->type != ESP32_WLAN_TYPE_MGT && h->type != ESP32_WLAN_TYPE_DATA) {
++        return ESP32_WLAN_ERR_UNSUPPORTED;
++    }
++    size_t hdr = ESP32_WLAN_HDR_LEN;
++    if (h->type == ESP32_WLAN_TYPE_DATA) {
++        if ((h->flags & (ESP32_WLAN_FLAG_TO_DS | ESP32_WLAN_FLAG_FROM_DS)) ==
++            (ESP32_WLAN_FLAG_TO_DS | ESP32_WLAN_FLAG_FROM_DS)) {
++            hdr += 6;                              /* addr4 */
++        }
++        if (h->subtype & 0x8) {
++            hdr += 2;                              /* QoS control */
++            if (h->flags & ESP32_WLAN_FLAG_ORDER) {
++                hdr += 4;                          /* HT control */
++            }
++        }
++    } else if (h->flags & ESP32_WLAN_FLAG_ORDER) {
++        hdr += 4;
++    }
++    if (len < hdr) {
++        return ESP32_WLAN_ERR_TRUNCATED;
++    }
++    h->addr2 = frame + 10;
++    h->addr3 = frame + 16;
++    h->seq_ctl = le16(frame + 22);
++    h->hdr_len = hdr;
++    return ESP32_WLAN_OK;
++}
++
++int esp32_wlan_find_ie(const uint8_t *ies, size_t len, uint8_t id,
++                       const uint8_t **value, uint8_t *value_len)
++{
++    size_t off = 0;
++    while (off < len) {
++        if (len - off < 2) {
++            return ESP32_WLAN_ERR_MALFORMED;
++        }
++        const uint8_t eid = ies[off];
++        const uint8_t elen = ies[off + 1];
++        if (len - off - 2 < elen) {
++            return ESP32_WLAN_ERR_MALFORMED;
++        }
++        if (eid == id) {
++            *value = ies + off + 2;
++            *value_len = elen;
++            return ESP32_WLAN_OK;
++        }
++        off += 2u + elen;
++    }
++    return ESP32_WLAN_ERR_UNSUPPORTED;
++}
++
++int esp32_wlan_data_to_ethernet(const uint8_t *frame, size_t len,
++                                uint8_t *eth, size_t cap, size_t *eth_len)
++{
++    Esp32WlanHeader h;
++    int r = esp32_wlan_parse_header(frame, len, &h);
++    if (r != ESP32_WLAN_OK) {
++        return r;
++    }
++    if (h.type != ESP32_WLAN_TYPE_DATA) {
++        return ESP32_WLAN_ERR_UNSUPPORTED;
++    }
++    if (h.subtype & 0x4) {
++        return ESP32_WLAN_ERR_NO_PAYLOAD;          /* (QoS) null function */
++    }
++    if (h.flags & ESP32_WLAN_FLAG_PROTECTED) {
++        return ESP32_WLAN_ERR_UNSUPPORTED;         /* the transparent link is open */
++    }
++    if ((h.flags & (ESP32_WLAN_FLAG_TO_DS | ESP32_WLAN_FLAG_FROM_DS)) != ESP32_WLAN_FLAG_TO_DS) {
++        return ESP32_WLAN_ERR_UNSUPPORTED;         /* a station only transmits ToDS */
++    }
++    const uint8_t *body = frame + h.hdr_len;
++    const size_t body_len = len - h.hdr_len;
++    if (body_len < ESP32_WLAN_LLC_LEN) {
++        return ESP32_WLAN_ERR_TRUNCATED;
++    }
++    if (memcmp(body, llc_snap, 6) != 0 && memcmp(body, llc_bridge_tunnel, 6) != 0) {
++        return ESP32_WLAN_ERR_UNSUPPORTED;
++    }
++    const size_t payload_len = body_len - ESP32_WLAN_LLC_LEN;
++    const uint8_t *payload = body + ESP32_WLAN_LLC_LEN;
++    const uint16_t ethertype = be16(body + 6);
++    if (ethertype == 0x0800) {
++        if (payload_len < 20 || (payload[0] >> 4) != 4) {
++            return ESP32_WLAN_ERR_MALFORMED;
++        }
++        if (be16(payload + 2) > payload_len) {
++            return ESP32_WLAN_ERR_MALFORMED;       /* IPv4 total length overruns the frame */
++        }
++    } else if (ethertype == 0x0806 && payload_len < 28) {
++        return ESP32_WLAN_ERR_MALFORMED;
++    }
++    const size_t out_len = ESP32_ETH_HDR_LEN + payload_len;
++    if (out_len > cap || out_len > ESP32_ETH_MAX_FRAME) {
++        return ESP32_WLAN_ERR_TOO_BIG;
++    }
++    memcpy(eth, h.addr3, 6);                       /* DA */
++    memcpy(eth + 6, h.addr2, 6);                   /* SA */
++    eth[12] = body[6];
++    eth[13] = body[7];
++    memcpy(eth + ESP32_ETH_HDR_LEN, payload, payload_len);
++    *eth_len = out_len;
++    return ESP32_WLAN_OK;
++}
++
++static uint8_t *put_header(uint8_t *out, uint8_t type, uint8_t subtype, uint8_t flags,
++                           const uint8_t *a1, const uint8_t *a2, const uint8_t *a3,
++                           uint16_t seq)
++{
++    out[0] = (uint8_t)((subtype << 4) | (type << 2));
++    out[1] = flags;
++    put_le16(out + 2, 0);                          /* duration */
++    memcpy(out + 4, a1, 6);
++    memcpy(out + 10, a2, 6);
++    memcpy(out + 16, a3, 6);
++    put_le16(out + 22, (uint16_t)((seq & 0xfff) << 4));
++    return out + ESP32_WLAN_HDR_LEN;
++}
++
++int esp32_wlan_ethernet_to_data(const uint8_t *eth, size_t eth_len,
++                                const uint8_t bssid[6], uint16_t seq,
++                                uint8_t *frame, size_t cap, size_t *frame_len)
++{
++    if (eth_len < ESP32_ETH_HDR_LEN) {
++        return ESP32_WLAN_ERR_TRUNCATED;
++    }
++    if (be16(eth + 12) < 0x0600) {
++        return ESP32_WLAN_ERR_UNSUPPORTED;         /* 802.3 length field / raw LLC */
++    }
++    const size_t payload_len = eth_len - ESP32_ETH_HDR_LEN;
++    const size_t out_len = ESP32_WLAN_HDR_LEN + ESP32_WLAN_LLC_LEN + payload_len;
++    if (out_len > cap || out_len + ESP32_WLAN_FCS_LEN > ESP32_WLAN_MAX_FRAME) {
++        return ESP32_WLAN_ERR_TOO_BIG;
++    }
++    uint8_t *p = put_header(frame, ESP32_WLAN_TYPE_DATA, 0, ESP32_WLAN_FLAG_FROM_DS,
++                            eth, bssid, eth + 6, seq);
++    memcpy(p, llc_snap, 6);
++    p[6] = eth[12];
++    p[7] = eth[13];
++    memcpy(p + ESP32_WLAN_LLC_LEN, eth + ESP32_ETH_HDR_LEN, payload_len);
++    *frame_len = out_len;
++    return ESP32_WLAN_OK;
++}
++
++static uint8_t *put_ie(uint8_t *p, uint8_t id, const uint8_t *data, uint8_t len)
++{
++    p[0] = id;
++    p[1] = len;
++    if (len) {
++        memcpy(p + 2, data, len);
++    }
++    return p + 2 + len;
++}
++
++static uint8_t *put_bss_fixed(uint8_t *p, uint64_t tsf_us)
++{
++    for (int i = 0; i < 8; i++) {
++        p[i] = (uint8_t)(tsf_us >> (8 * i));
++    }
++    put_le16(p + 8, ESP32_WIFI_LINK_BEACON_TU);
++    put_le16(p + 10, 0x0001);                      /* ESS, no privacy */
++    return p + 12;
++}
++
++static uint8_t *put_rates(uint8_t *p)
++{
++    p = put_ie(p, ESP32_WLAN_IE_RATES, supported_rates, sizeof(supported_rates));
++    return put_ie(p, ESP32_WLAN_IE_EXT_RATES, extended_rates, sizeof(extended_rates));
++}
++
++#define BSS_FRAME_MAX (ESP32_WLAN_HDR_LEN + 12 + 2 + 32 + 2 + 8 + 2 + 1 + 2 + 4)
++
++size_t esp32_wlan_build_probe_response(uint8_t *out, size_t cap, const uint8_t sta[6],
++                                       const uint8_t bssid[6], uint16_t seq,
++                                       const uint8_t *ssid, uint8_t ssid_len,
++                                       uint8_t channel, uint64_t tsf_us)
++{
++    if (cap < BSS_FRAME_MAX || ssid_len > 32) {
++        return 0;
++    }
++    uint8_t *p = put_header(out, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_PROBE_RESP, 0,
++                            sta, bssid, bssid, seq);
++    p = put_bss_fixed(p, tsf_us);
++    p = put_ie(p, ESP32_WLAN_IE_SSID, ssid, ssid_len);
++    p = put_rates(p);
++    p = put_ie(p, ESP32_WLAN_IE_DS_PARAMS, &channel, 1);
++    return (size_t)(p - out);
++}
++
++size_t esp32_wlan_build_beacon(uint8_t *out, size_t cap, const uint8_t bssid[6],
++                               uint16_t seq, uint8_t channel, uint64_t tsf_us)
++{
++    static const uint8_t tim[4] = { 0, 1, 0, 0 };
++    if (cap < BSS_FRAME_MAX + 6) {
++        return 0;
++    }
++    uint8_t *p = put_header(out, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_BEACON, 0,
++                            broadcast_mac, bssid, bssid, seq);
++    p = put_bss_fixed(p, tsf_us);
++    /* Hidden SSID: the associated station follows the BSSID, and the link never
++     * advertises a network of its own. */
++    p = put_ie(p, ESP32_WLAN_IE_SSID, NULL, 0);
++    p = put_rates(p);
++    p = put_ie(p, ESP32_WLAN_IE_DS_PARAMS, &channel, 1);
++    p = put_ie(p, 5, tim, sizeof(tim));
++    return (size_t)(p - out);
++}
++
++size_t esp32_wlan_build_auth_response(uint8_t *out, size_t cap, const uint8_t sta[6],
++                                      const uint8_t bssid[6], uint16_t seq,
++                                      uint16_t algorithm, uint16_t status)
++{
++    if (cap < ESP32_WLAN_HDR_LEN + 6) {
++        return 0;
++    }
++    uint8_t *p = put_header(out, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_AUTH, 0,
++                            sta, bssid, bssid, seq);
++    put_le16(p, algorithm);
++    put_le16(p + 2, 2);                            /* transaction sequence */
++    put_le16(p + 4, status);
++    return ESP32_WLAN_HDR_LEN + 6;
++}
++
++size_t esp32_wlan_build_assoc_response(uint8_t *out, size_t cap, const uint8_t sta[6],
++                                       const uint8_t bssid[6], uint16_t seq,
++                                       bool reassoc, uint16_t aid)
++{
++    if (cap < ESP32_WLAN_HDR_LEN + 6 + 2 + 8 + 2 + 4) {
++        return 0;
++    }
++    uint8_t *p = put_header(out, ESP32_WLAN_TYPE_MGT,
++                            reassoc ? ESP32_WLAN_MGT_REASSOC_RESP : ESP32_WLAN_MGT_ASSOC_RESP,
++                            0, sta, bssid, bssid, seq);
++    put_le16(p, 0x0001);                           /* capability: ESS */
++    put_le16(p + 2, 0);                            /* status: success */
++    put_le16(p + 4, (uint16_t)(aid | 0xc000));
++    p = put_rates(p + 6);
++    return (size_t)(p - out);
++}
++
++size_t esp32_wlan_build_deauth(uint8_t *out, size_t cap, const uint8_t sta[6],
++                               const uint8_t bssid[6], uint16_t seq, uint16_t reason)
++{
++    if (cap < ESP32_WLAN_HDR_LEN + 2) {
++        return 0;
++    }
++    uint8_t *p = put_header(out, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_DEAUTH, 0,
++                            sta, bssid, bssid, seq);
++    put_le16(p, reason);
++    return ESP32_WLAN_HDR_LEN + 2;
++}
++
++void esp32_wifi_link_derive_bssid(const uint8_t sta[6], uint8_t bssid[6])
++{
++    /* Locally administered unicast, stable per station and distinct from it. */
++    memcpy(bssid, sta, 6);
++    bssid[0] = (uint8_t)((sta[0] | 0x02) & ~0x01);
++    bssid[5] ^= 0x5a;
++    if (!memcmp(bssid, sta, 6)) {
++        bssid[4] ^= 0xa5;
++    }
++}
++
++void esp32_wifi_link_reset(Esp32WifiLink *link, const uint8_t sta[6])
++{
++    const uint32_t ups = link->link_ups, downs = link->link_downs;
++    const bool was_up = link->state == ESP32_WIFI_LINK_ASSOCIATED;
++    memset(link, 0, sizeof(*link));
++    link->link_ups = ups;
++    link->link_downs = downs + (was_up ? 1 : 0);
++    memcpy(link->sta, sta, 6);
++    esp32_wifi_link_derive_bssid(sta, link->bssid);
++}
++
++bool esp32_wifi_link_is_up(const Esp32WifiLink *link)
++{
++    return link->state == ESP32_WIFI_LINK_ASSOCIATED;
++}
++
++static void link_down(Esp32WifiLink *link, Esp32WifiLinkState next)
++{
++    if (link->state == ESP32_WIFI_LINK_ASSOCIATED) {
++        link->link_downs++;
++    }
++    link->state = next;
++    link->aid = 0;
++}
++
++static bool addressed_to_link(const Esp32WifiLink *link, const uint8_t *addr)
++{
++    return !memcmp(addr, link->bssid, 6);
++}
++
++Esp32WifiLinkAction esp32_wifi_link_on_tx(Esp32WifiLink *link, const uint8_t *frame,
++                                          size_t len)
++{
++    Esp32WlanHeader h;
++    if (esp32_wlan_parse_header(frame, len, &h) != ESP32_WLAN_OK) {
++        return ESP32_WIFI_ACT_NONE;
++    }
++    const uint8_t *body = frame + h.hdr_len;
++    const size_t body_len = len - h.hdr_len;
++
++    if (h.type == ESP32_WLAN_TYPE_MGT) {
++        switch (h.subtype) {
++        case ESP32_WLAN_MGT_PROBE_REQ: {
++            const uint8_t *ssid;
++            uint8_t ssid_len;
++            if (memcmp(h.addr1, broadcast_mac, 6) && !addressed_to_link(link, h.addr1)) {
++                return ESP32_WIFI_ACT_NONE;
++            }
++            /* Only a directed probe (the connection attempt) is answered; a wildcard
++             * scan sees an empty list, so no network is ever announced. */
++            if (esp32_wlan_find_ie(body, body_len, ESP32_WLAN_IE_SSID, &ssid, &ssid_len) !=
++                    ESP32_WLAN_OK || ssid_len == 0 || ssid_len > 32) {
++                return ESP32_WIFI_ACT_NONE;
++            }
++            return ESP32_WIFI_ACT_PROBE_RESPONSE;
++        }
++        case ESP32_WLAN_MGT_AUTH:
++            if (!addressed_to_link(link, h.addr1) || body_len < 6) {
++                return ESP32_WIFI_ACT_NONE;
++            }
++            if (le16(body + 2) != 1) {
++                return ESP32_WIFI_ACT_NONE;        /* only the first transaction is a request */
++            }
++            if (le16(body) != 0) {
++                return ESP32_WIFI_ACT_AUTH_REJECT; /* SAE/shared key: not part of the link */
++            }
++            memcpy(link->sta, h.addr2, 6);
++            link_down(link, ESP32_WIFI_LINK_AUTHENTICATED);
++            return ESP32_WIFI_ACT_AUTH_RESPONSE;
++        case ESP32_WLAN_MGT_ASSOC_REQ:
++        case ESP32_WLAN_MGT_REASSOC_REQ:
++            if (!addressed_to_link(link, h.addr1)) {
++                return ESP32_WIFI_ACT_NONE;
++            }
++            if (link->state == ESP32_WIFI_LINK_IDLE || memcmp(h.addr2, link->sta, 6)) {
++                return ESP32_WIFI_ACT_DEAUTH;      /* class 2 frame before authentication */
++            }
++            if (link->state != ESP32_WIFI_LINK_ASSOCIATED) {
++                link->link_ups++;
++            }
++            link->state = ESP32_WIFI_LINK_ASSOCIATED;
++            link->aid = 1;
++            link->reassoc = h.subtype == ESP32_WLAN_MGT_REASSOC_REQ;
++            return ESP32_WIFI_ACT_ASSOC_RESPONSE;
++        case ESP32_WLAN_MGT_DEAUTH:
++            if (addressed_to_link(link, h.addr1)) {
++                link_down(link, ESP32_WIFI_LINK_IDLE);
++            }
++            return ESP32_WIFI_ACT_NONE;
++        case ESP32_WLAN_MGT_DISASSOC:
++            if (addressed_to_link(link, h.addr1) && link->state == ESP32_WIFI_LINK_ASSOCIATED) {
++                link_down(link, ESP32_WIFI_LINK_AUTHENTICATED);
++            }
++            return ESP32_WIFI_ACT_NONE;
++        case ESP32_WLAN_MGT_BEACON:
++            return ESP32_WIFI_ACT_SOFTAP_UNSUPPORTED;
++        default:
++            return ESP32_WIFI_ACT_NONE;
++        }
++    }
++
++    if (h.type == ESP32_WLAN_TYPE_DATA) {
++        if (!addressed_to_link(link, h.addr1) || !(h.flags & ESP32_WLAN_FLAG_TO_DS)) {
++            return ESP32_WIFI_ACT_NONE;
++        }
++        if (link->state != ESP32_WIFI_LINK_ASSOCIATED || memcmp(h.addr2, link->sta, 6)) {
++            return ESP32_WIFI_ACT_DEAUTH;          /* class 3 frame from a non-associated STA */
++        }
++        if (h.subtype & 0x4) {
++            return ESP32_WIFI_ACT_NONE;            /* null function (power save keep-alive) */
++        }
++        return ESP32_WIFI_ACT_FORWARD_DATA;
++    }
++    return ESP32_WIFI_ACT_NONE;
++}
++
++/*
++ * Position-independent interior anchor of esp_wifi_set_config() in libnet80211
++ * from ESP-IDF 5.5 (also the framework-arduinoespressif32-libs build used by
++ * arduino-esp32 3.3.x). It is the field-copy sequence storing the config struct
++ * (s8i/s32i at struct offsets 8/4/9/10/12, memw, addi a10,a10,20): only
++ * immediates and struct offsets, so it survives the linker's l32r relaxation
++ * that rewrites the prologue's literal loads. Verified byte-identical between
++ * the archive and a linked firmware image, and unique in the app image.
++ */
++static const uint8_t anchor_idf55_set_config[] = {
++    0x22, 0x4a, 0x08, 0x0c, 0x02, 0x89, 0x1a, 0x0c, 0x08, 0x82, 0x4a, 0x09, 0x82,
++    0x4a, 0x0a, 0xc0, 0x20, 0x00, 0x29, 0x3a, 0xa2, 0xca, 0x14, 0xc0, 0x20, 0x00,
++};
++
++const Esp32WifiDriverProfile esp32_wifi_driver_profiles[] = {
++    {
++        .name = "esp-idf 5.5 libnet80211 (arduino-esp32 3.3)",
++        .anchor = anchor_idf55_set_config,
++        .anchor_len = sizeof(anchor_idf55_set_config),
++        .entry_search_back = 200,
++        .config_size = 184,
++        .off_password = 32,
++        .password_len = 64,
++        .off_bssid_set = 100,
++        .off_authmode = 120,
++        .off_pmf_required = 129,
++    },
++};
++const size_t esp32_wifi_driver_profile_count = ARRAY_SIZE(esp32_wifi_driver_profiles);
++
++int esp32_wifi_sta_config_ranges(const Esp32WifiDriverProfile *profile,
++                                 Esp32WifiConfigRange ranges[ESP32_WIFI_CONFIG_RANGES])
++{
++    ranges[0] = (Esp32WifiConfigRange){ profile->off_password, profile->password_len };
++    ranges[1] = (Esp32WifiConfigRange){ profile->off_bssid_set, 1 };
++    ranges[2] = (Esp32WifiConfigRange){ profile->off_authmode, 4 };
++    ranges[3] = (Esp32WifiConfigRange){ profile->off_pmf_required, 1 };
++    return ESP32_WIFI_CONFIG_RANGES;
++}
++
++void esp32_wifi_neutralize_sta_config(const Esp32WifiDriverProfile *profile,
++                                      uint8_t *config)
++{
++    Esp32WifiConfigRange ranges[ESP32_WIFI_CONFIG_RANGES];
++    const int n = esp32_wifi_sta_config_ranges(profile, ranges);
++    for (int i = 0; i < n; i++) {
++        memset(config + ranges[i].offset, 0, ranges[i].len);
++    }
++}
++
++static inline uint32_t le32(const uint8_t *p)
++{
++    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) |
++           ((uint32_t)p[3] << 24);
++}
++
++#define ESP_IMAGE_MAGIC        0xe9
++#define ESP_IMAGE_HEADER_LEN   24
++#define ESP_IMAGE_MAX_SEGMENTS 16
++#define ESP32_IROM_LOW         0x400c2000u
++#define ESP32_IROM_HIGH        0x40c00000u
++
++static const uint8_t *find_bytes(const uint8_t *hay, size_t hay_len,
++                                 const uint8_t *needle, size_t needle_len)
++{
++    if (needle_len == 0 || hay_len < needle_len) {
++        return NULL;
++    }
++    const uint8_t *end = hay + hay_len - needle_len;
++    for (const uint8_t *p = hay; p <= end; p++) {
++        p = memchr(p, needle[0], (size_t)(end - p) + 1);
++        if (!p) {
++            return NULL;
++        }
++        if (!memcmp(p, needle, needle_len)) {
++            return p;
++        }
++    }
++    return NULL;
++}
++
++static int scan_app_image(const uint8_t *flash, size_t flash_len, uint32_t offset,
++                          uint32_t limit, Esp32WifiHookSite *sites, int count,
++                          int max_sites, bool *valid)
++{
++    *valid = false;
++    if (offset >= flash_len || flash_len - offset < ESP_IMAGE_HEADER_LEN ||
++        flash[offset] != ESP_IMAGE_MAGIC) {
++        return count;
++    }
++    const uint32_t end = MIN((uint64_t)offset + limit, (uint64_t)flash_len);
++    const unsigned segments = flash[offset + 1];
++    if (segments == 0 || segments > ESP_IMAGE_MAX_SEGMENTS) {
++        return count;
++    }
++    uint32_t pos = offset + ESP_IMAGE_HEADER_LEN;
++    for (unsigned i = 0; i < segments; i++) {
++        if (pos > end || end - pos < 8) {
++            return count;
++        }
++        const uint32_t load = le32(flash + pos);
++        const uint32_t size = le32(flash + pos + 4);
++        pos += 8;
++        if (size > end - pos) {
++            return count;
++        }
++        *valid = true;
++        if (load >= ESP32_IROM_LOW && load < ESP32_IROM_HIGH) {
++            for (size_t p = 0; p < esp32_wifi_driver_profile_count; p++) {
++                const Esp32WifiDriverProfile *profile = &esp32_wifi_driver_profiles[p];
++                const uint8_t *seg = flash + pos;
++                size_t search_from = 0;
++                const uint8_t *hit;
++                while (count < max_sites &&
++                       (hit = find_bytes(seg + search_from, size - search_from,
++                                         profile->anchor, profile->anchor_len)) != NULL) {
++                    const size_t anchor_pos = (size_t)(hit - seg);
++                    search_from = anchor_pos + 1;
++                    /* Walk back to the function's `entry a1, imm` (opcode 0x36,
++                     * s-field a1 -> second byte 0x41). */
++                    const size_t back = anchor_pos < profile->entry_search_back
++                        ? anchor_pos : profile->entry_search_back;
++                    for (size_t d = 2; d <= back; d++) {
++                        const uint8_t *e = hit - d;
++                        if (e[0] == 0x36 && e[1] == 0x41) {
++                            sites[count++] = (Esp32WifiHookSite){
++                                .vaddr = load + (uint32_t)(e - seg),
++                                .profile = profile,
++                                .flash_offset = offset,
++                            };
++                            break;
++                        }
++                    }
++                }
++            }
++        }
++        pos += size;
++    }
++    return count;
++}
++
++int esp32_wifi_scan_flash_image(const uint8_t *flash, size_t flash_len,
++                                Esp32WifiHookSite *sites, int max_sites,
++                                int *apps_found)
++{
++    int count = 0, apps = 0;
++    bool valid;
++    bool have_table = false;
++    const uint32_t table = 0x8000;
++
++    for (uint32_t off = table; flash_len >= 32 && off <= flash_len - 32 &&
++                               off < table + 0xc00; off += 32) {
++        const uint8_t *e = flash + off;
++        if (e[0] != 0xaa || e[1] != 0x50) {
++            break;                                 /* 0xffff end marker or MD5 entry */
++        }
++        have_table = true;
++        if (e[2] != 0x00) {
++            continue;                              /* not an app partition */
++        }
++        count = scan_app_image(flash, flash_len, le32(e + 4), le32(e + 8), sites, count,
++                               max_sites, &valid);
++        apps += valid ? 1 : 0;
++    }
++    if (!have_table) {
++        count = scan_app_image(flash, flash_len, 0x10000, UINT32_MAX, sites, count,
++                               max_sites, &valid);
++        apps += valid ? 1 : 0;
++    }
++    if (apps_found) {
++        *apps_found = apps;
++    }
++    return count;
++}
+diff --git a/hw/misc/esp32_wifi_mdns.c b/hw/misc/esp32_wifi_mdns.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..3100e93ff39669ea94c5a407bc883828ba4ad821
+--- /dev/null
++++ b/hw/misc/esp32_wifi_mdns.c
+@@ -0,0 +1,212 @@
++/*
++ * Same-PC mDNS support for the transparent Wi-Fi "isolated" (SLIRP) mode.
++ *
++ * In isolated mode the guest is behind QEMU's SLIRP NAT, and the host's own mDNS
++ * resolver and QEMU's SLIRP multicast are on different network paths -- so a host
++ * responder built into QEMU cannot feed the OS resolver (verified). Instead this
++ * only *learns* the hostname the ESP32 advertises (from the mDNS records it
++ * transmits, which pass through the transparent Wi-Fi device) and hands it to the
++ * LasecSimul extension over a loopback UDP datagram. The extension runs the
++ * actual mDNS responder on the host's real interface, answering
++ * `<hostname>.local -> 127.0.0.1` where the guest's forwarded services live.
++ *
++ * Enabled only when LASECSIMUL_ESP32_MDNS_REFLECT=1 (the Core sets it for
++ * isolated); LASECSIMUL_ESP32_MDNS_FEED_PORT gives the extension's loopback port.
++ * lab-router/lab-bridge use the real TAP and never enable this.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++#include "qemu/osdep.h"
++#include "qemu/log.h"
++#include "qemu/sockets.h"
++#include "hw/misc/esp32_wifi.h"
++#ifdef _WIN32
++#include <ws2tcpip.h>
++#else
++#include <netinet/in.h>
++#include <arpa/inet.h>
++#endif
++
++#define MDNS_PORT 5353
++
++static int g_feed_fd = -1;
++static uint16_t g_feed_port;
++static char g_mdns_host[64];   /* last advertised <host>.local, lowercased */
++
++/* Read a DNS name at msg[off] into `out` (dotted, lowercase, no trailing dot).
++ * Follows compression pointers while reading but returns the offset immediately
++ * after the name field at this level. Returns -1 on malformed input. */
++static int dns_read_name(const uint8_t *msg, size_t len, size_t off,
++                         char *out, size_t outsz)
++{
++    size_t o = off, w = 0, guard = 0;
++    bool jumped = false;
++    int after = -1;
++
++    while (o < len) {
++        uint8_t l = msg[o];
++        if ((l & 0xc0) == 0xc0) {
++            if (o + 1 >= len) {
++                return -1;
++            }
++            if (!jumped) {
++                after = (int)(o + 2);
++            }
++            o = (size_t)(((l & 0x3f) << 8) | msg[o + 1]);
++            jumped = true;
++            if (++guard > 128) {
++                return -1;
++            }
++            continue;
++        }
++        if (l == 0) {
++            if (!jumped) {
++                after = (int)(o + 1);
++            }
++            break;
++        }
++        o++;
++        if (o + l > len) {
++            return -1;
++        }
++        if (w && w + 1 < outsz) {
++            out[w++] = '.';
++        }
++        for (unsigned i = 0; i < l && w + 1 < outsz; i++) {
++            char c = (char)msg[o + i];
++            if (c >= 'A' && c <= 'Z') {
++                c = (char)(c + 32);
++            }
++            out[w++] = c;
++        }
++        o += l;
++        if (++guard > 128) {
++            return -1;
++        }
++    }
++    out[w < outsz ? w : outsz - 1] = 0;
++    return after;
++}
++
++static bool is_dot_local(const char *name)
++{
++    size_t l = strlen(name);
++    return l > 6 && strcmp(name + l - 6, ".local") == 0;
++}
++
++static void feed_extension(const char *host)
++{
++    if (g_feed_fd < 0) {
++        return;
++    }
++    struct sockaddr_in to;
++    memset(&to, 0, sizeof(to));
++    to.sin_family = AF_INET;
++    to.sin_port = htons(g_feed_port);
++    to.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
++    sendto(g_feed_fd, host, (int)strlen(host), 0,
++           (struct sockaddr *)&to, sizeof(to));
++}
++
++/* Scan an mDNS message the guest transmitted for an A record; its owner name is
++ * the advertised hostname. */
++static void mdns_learn(const uint8_t *msg, size_t len)
++{
++    if (len < 12) {
++        return;
++    }
++    unsigned qd = (msg[4] << 8) | msg[5];
++    unsigned an = (msg[6] << 8) | msg[7];
++    unsigned ns = (msg[8] << 8) | msg[9];
++    unsigned ar = (msg[10] << 8) | msg[11];
++    size_t off = 12;
++    char name[64];
++
++    for (unsigned i = 0; i < qd; i++) {
++        int n = dns_read_name(msg, len, off, name, sizeof(name));
++        if (n < 0) {
++            return;
++        }
++        off = (size_t)n + 4;
++        if (off > len) {
++            return;
++        }
++    }
++    for (unsigned i = 0; i < an + ns + ar; i++) {
++        int n = dns_read_name(msg, len, off, name, sizeof(name));
++        if (n < 0) {
++            return;
++        }
++        off = (size_t)n;
++        if (off + 10 > len) {
++            return;
++        }
++        unsigned type = (msg[off] << 8) | msg[off + 1];
++        unsigned rdlen = (msg[off + 8] << 8) | msg[off + 9];
++        off += 10;
++        if (off + rdlen > len) {
++            return;
++        }
++        if (type == 1 && rdlen == 4 && is_dot_local(name) &&
++            strlen(name) < sizeof(g_mdns_host)) {
++            if (strcmp(g_mdns_host, name) != 0) {
++                memcpy(g_mdns_host, name, strlen(name) + 1);
++                qemu_log("esp32_wifi: mDNS host %s -> extension (127.0.0.1)\n",
++                         g_mdns_host);
++            }
++            feed_extension(g_mdns_host);     /* resend so a late responder catches it */
++            return;
++        }
++        off += rdlen;
++    }
++}
++
++void esp32_wifi_mdns_observe(uint8_t *eth, size_t len)
++{
++    if (g_feed_fd < 0 || len < 14 + 20 + 8) {
++        return;
++    }
++    if (eth[12] != 0x08 || eth[13] != 0x00) {    /* IPv4 */
++        return;
++    }
++    const uint8_t *ip = eth + 14;
++    if ((ip[0] >> 4) != 4) {
++        return;
++    }
++    unsigned ihl = (unsigned)(ip[0] & 0xf) * 4;
++    if (ip[9] != 17 || 14 + ihl + 8 > len) {     /* UDP */
++        return;
++    }
++    const uint8_t *udp = ip + ihl;
++    if (((udp[2] << 8) | udp[3]) != MDNS_PORT) {
++        return;
++    }
++    const uint8_t *dns = udp + 8;
++    mdns_learn(dns, len - (size_t)(dns - eth));
++}
++
++void esp32_wifi_mdns_start(void)
++{
++    if (g_feed_fd >= 0) {
++        return;
++    }
++    const char *enabled = getenv("LASECSIMUL_ESP32_MDNS_REFLECT");
++    const char *port = getenv("LASECSIMUL_ESP32_MDNS_FEED_PORT");
++    if (!enabled || strcmp(enabled, "1") != 0 || !port) {
++        return;
++    }
++    int p = atoi(port);
++    if (p <= 0 || p > 65535) {
++        return;
++    }
++    int fd = qemu_socket(AF_INET, SOCK_DGRAM, 0);
++    if (fd < 0) {
++        return;
++    }
++    g_feed_port = (uint16_t)p;
++    g_feed_fd = fd;
++    g_mdns_host[0] = 0;
++    qemu_log("esp32_wifi: mDNS host learning active (feeds extension on 127.0.0.1:%d)\n", p);
++}
+diff --git a/hw/misc/esp32_wifi_transparent.c b/hw/misc/esp32_wifi_transparent.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..cfb06ad9c6385b0f1695ce4c30afb54ee2f16878
+--- /dev/null
++++ b/hw/misc/esp32_wifi_transparent.c
+@@ -0,0 +1,138 @@
++/*
++ * ESP32 Wi-Fi transparent open uplink: device glue (docs/47).
++ *
++ * Turns the pure decisions of esp32_wifi_link.c into the device's existing
++ * DMA-inject queue (frames towards the guest driver) and NIC backend traffic
++ * (Ethernet frames towards the host network). Used instead of the legacy
++ * beacon-driven AP (esp32_wifi_ap.c) when s->direct_uplink is set.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++#include "qemu/osdep.h"
++#include "qemu/log.h"
++#include "net/net.h"
++#include "hw/misc/esp32_wifi.h"
++#include "esp32_wlan.h"
++#include "esp32_wlan_packet.h"
++
++#define TRANSPARENT_SIGNAL   -30
++
++/* Wrap a contiguous 802.11 frame (header + body, no FCS) in the device's
++ * mac80211_frame carrier and hand it to the paced inject queue, which prepends
++ * the RX control header and DMAs it to the guest. The first 24 bytes of the
++ * (packed) carrier are the wire header, so a straight copy lines the body up in
++ * data_and_fcs; insert_frame() appends the (zero) FCS. */
++static void transparent_queue(Esp32WifiState *s, const uint8_t *raw, size_t len)
++{
++    if (len < ESP32_WLAN_HDR_LEN || len > sizeof(((mac80211_frame *)0)->data_and_fcs)) {
++        return;
++    }
++    mac80211_frame *frame = g_malloc0(sizeof(*frame));
++    memcpy(frame, raw, len);
++    frame->frame_length = len;
++    frame->signal_strength = TRANSPARENT_SIGNAL;
++    frame->next_frame = NULL;
++    frame->pos = 0;
++    Esp32_WLAN_insert_frame(s, frame);
++}
++
++static uint8_t transparent_channel(void)
++{
++    return esp32_wifi_channel > 0 ? (uint8_t)esp32_wifi_channel : 1;
++}
++
++static uint64_t transparent_tsf(void)
++{
++    return qemu_clock_get_ns(QEMU_CLOCK_REALTIME) / 1000;
++}
++
++void Esp32_WLAN_transparent_reset(Esp32WifiState *s)
++{
++    esp32_wifi_link_reset(&s->link, s->macaddr);
++}
++
++void Esp32_WLAN_transparent_tx(Esp32WifiState *s, const uint8_t *frame, size_t len)
++{
++    uint8_t out[ESP32_WLAN_MAX_FRAME];
++    uint8_t eth[ESP32_ETH_MAX_FRAME];
++    Esp32WlanHeader h;
++    size_t n = 0, eth_len = 0;
++
++    const Esp32WifiLinkAction action = esp32_wifi_link_on_tx(&s->link, frame, len);
++    const uint16_t seq = (uint16_t)(s->inject_sequence_number++ & 0xfff);
++    const uint8_t *sta = s->link.sta;
++
++    switch (action) {
++    case ESP32_WIFI_ACT_PROBE_RESPONSE: {
++        const uint8_t *ssid;
++        uint8_t ssid_len;
++        if (esp32_wlan_parse_header(frame, len, &h) != ESP32_WLAN_OK || !h.addr2) {
++            break;
++        }
++        if (esp32_wlan_find_ie(frame + h.hdr_len, len - h.hdr_len, ESP32_WLAN_IE_SSID,
++                               &ssid, &ssid_len) != ESP32_WLAN_OK) {
++            break;
++        }
++        n = esp32_wlan_build_probe_response(out, sizeof(out), h.addr2, s->link.bssid, seq,
++                                            ssid, ssid_len, transparent_channel(),
++                                            transparent_tsf());
++        break;
++    }
++    case ESP32_WIFI_ACT_AUTH_RESPONSE:
++        n = esp32_wlan_build_auth_response(out, sizeof(out), sta, s->link.bssid, seq, 0, 0);
++        break;
++    case ESP32_WIFI_ACT_AUTH_REJECT:
++        /* 13 = unsupported authentication algorithm (the link is open only). */
++        n = esp32_wlan_build_auth_response(out, sizeof(out), sta, s->link.bssid, seq, 0, 13);
++        break;
++    case ESP32_WIFI_ACT_ASSOC_RESPONSE:
++        n = esp32_wlan_build_assoc_response(out, sizeof(out), sta, s->link.bssid, seq,
++                                            s->link.reassoc, s->link.aid);
++        break;
++    case ESP32_WIFI_ACT_DEAUTH:
++        /* 7 = class-3 frame received from a nonassociated station. */
++        n = esp32_wlan_build_deauth(out, sizeof(out), sta, s->link.bssid, seq, 7);
++        break;
++    case ESP32_WIFI_ACT_FORWARD_DATA:
++        if (esp32_wlan_data_to_ethernet(frame, len, eth, sizeof(eth), &eth_len) ==
++                ESP32_WLAN_OK) {
++            /* Isolated/SLIRP mode: learn the <host>.local the guest advertises via
++             * mDNS and hand it to the extension, which runs the host-side responder
++             * that resolves it to 127.0.0.1 on the same PC. No-op unless enabled. */
++            esp32_wifi_mdns_observe(eth, eth_len);
++            qemu_send_packet(qemu_get_queue(s->nic), eth, eth_len);
++        }
++        break;
++    case ESP32_WIFI_ACT_SOFTAP_UNSUPPORTED:
++        qemu_log_mask(LOG_GUEST_ERROR,
++                      "esp32_wifi: SoftAP/beacon transmit ignored -- the transparent "
++                      "uplink only supports station mode\n");
++        break;
++    case ESP32_WIFI_ACT_NONE:
++        break;
++    }
++
++    if (n) {
++        transparent_queue(s, out, n);
++    }
++    /* Acknowledge the guest transmit so the driver's TX path completes. */
++    Esp32_WLAN_frame_delivered(s);
++}
++
++ssize_t Esp32_WLAN_transparent_rx(Esp32WifiState *s, const uint8_t *eth, size_t size)
++{
++    uint8_t out[ESP32_WLAN_MAX_FRAME];
++    size_t n = 0;
++
++    if (!esp32_wifi_link_is_up(&s->link)) {
++        return size;                               /* no link yet: drop silently */
++    }
++    const uint16_t seq = (uint16_t)(s->inject_sequence_number++ & 0xfff);
++    if (esp32_wlan_ethernet_to_data(eth, size, s->link.bssid, seq, out, sizeof(out), &n) ==
++            ESP32_WLAN_OK) {
++        transparent_queue(s, out, n);
++    }
++    return size;
++}
+diff --git a/hw/misc/esp32_wlan.h b/hw/misc/esp32_wlan.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..474c92db704ea79faffd04ee7b259ad427827480
+--- /dev/null
++++ b/hw/misc/esp32_wlan.h
+@@ -0,0 +1,280 @@
++/**
++ * QEMU WLAN device emulation
++ *
++ * Copyright (c) 2008 Clemens Kolbitsch
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy
++ * of this software and associated documentation files (the "Software"), to deal
++ * in the Software without restriction, including without limitation the rights
++ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++ * copies of the Software, and to permit persons to whom the Software is
++ * furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in
++ * all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
++ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
++ * THE SOFTWARE.
++ *
++ * Modifications:
++ *  2008-February-24  Clemens Kolbitsch :
++ *                                  New implementation based on ne2000.c
++ *  18/1/22 Martin Johnson : Modified for esp32 wifi emulation
++ *
++ */
++
++#ifndef esp32_wlan_h
++#define esp32_wlan_h 1
++
++
++//#define DEBUG_Esp32_WLAN
++
++#ifdef DEBUG_Esp32_WLAN
++#define DEBUG_PRINT_AP(x) \
++    do { \
++        struct timeval __tt; \
++        gettimeofday(&__tt, NULL); \
++        printf("%u:%u  ", (unsigned)__tt.tv_sec, (unsigned)__tt.tv_usec); \
++        printf x ;\
++    } while (0)
++#else
++#define DEBUG_PRINT_AP(x)
++#endif
++
++
++#define IEEE80211_IDLE                  0xff
++
++#define IEEE80211_TYPE_MGT              0x00
++#define IEEE80211_TYPE_CTL              0x01
++#define IEEE80211_TYPE_DATA             0x02
++
++#define IEEE80211_ENCAPSULATED                    0xA0
++#define IEEE80211_ENCAPSULATED_PROTECTED          0xB0
++
++#define IEEE80211_TYPE_MGT_SUBTYPE_BEACON           0x08
++#define IEEE80211_TYPE_MGT_SUBTYPE_ACTION           0x0d
++#define IEEE80211_TYPE_MGT_SUBTYPE_PROBE_REQ        0x04
++#define IEEE80211_TYPE_MGT_SUBTYPE_PROBE_RESP       0x05
++#define IEEE80211_TYPE_MGT_SUBTYPE_AUTHENTICATION   0x0b
++#define IEEE80211_TYPE_MGT_SUBTYPE_DEAUTHENTICATION 0x0c
++#define IEEE80211_TYPE_MGT_SUBTYPE_ASSOCIATION_REQ  0x00
++#define IEEE80211_TYPE_MGT_SUBTYPE_ASSOCIATION_RESP 0x01
++#define IEEE80211_TYPE_MGT_SUBTYPE_DISASSOCIATION   0x0a
++
++#define IEEE80211_TYPE_CTL_SUBTYPE_ACK          0x0d
++
++#define IEEE80211_TYPE_DATA_SUBTYPE_DATA        0x00
++
++#define IEEE80211_BEACON_PARAM_SSID             0x00
++#define IEEE80211_BEACON_PARAM_RATES            0x01
++#define IEEE80211_BEACON_PARAM_CHANNEL          0x03
++#define IEEE80211_BEACON_PARAM_EXTENDED_RATES   0x32
++#define IEEE80211_BEACON_PARAM_TIM              0x05
++
++
++#define IEEE80211_HEADER_SIZE               24
++
++typedef struct beacon_info_t {
++    uint64_t timestamp;
++    uint16_t interval;
++    uint16_t capability;
++}  QEMU_PACKED beacon_info_t;
++
++typedef uint8_t macaddr_t[6];
++
++#define BROADCAST (uint8_t[]){0xff,0xff,0xff,0xff,0xff,0xff}
++
++typedef struct mac80211_frame {
++    struct mac80211_frame_control {
++        unsigned    protocol_version    : 2;
++        unsigned    type            : 2;
++        unsigned    sub_type        : 4;
++        unsigned  flags:8;
++    } QEMU_PACKED frame_control;
++    uint16_t  duration_id;
++    macaddr_t destination_address;
++    macaddr_t source_address;
++    macaddr_t bssid_address;
++    struct mac80211_sequence_control {
++        unsigned    fragment_number     : 4;
++        unsigned    sequence_number     : 12;
++    } QEMU_PACKED sequence_control;
++    // variable length, 2312 byte plus 4 byte frame-checksum
++    union {
++        uint8_t     data_and_fcs[2316];
++        beacon_info_t beacon_info;
++    };
++    unsigned int frame_length;
++    int signal_strength;
++    int pos;
++    struct mac80211_frame *next_frame;
++}  QEMU_PACKED mac80211_frame;
++
++typedef struct access_point_info {
++    const char *ssid;
++    int channel;
++    int sigstrength;
++    macaddr_t mac_address;
++} access_point_info;
++
++enum esp32_ap_state {
++    Esp32_WLAN__STATE_NOT_AUTHENTICATED,
++    Esp32_WLAN__STATE_AUTHENTICATED,
++    Esp32_WLAN__STATE_ASSOCIATED,
++    Esp32_WLAN__STATE_STA_NOT_AUTHENTICATED,
++    Esp32_WLAN__STATE_STA_AUTHENTICATED,
++    Esp32_WLAN__STATE_STA_ASSOCIATED,
++    Esp32_WLAN__STATE_STA_DHCP,
++};
++
++#define Esp32_WLAN__MAX_INJECT_QUEUE_SIZE 20
++
++typedef struct {
++    signed rssi:8;                /**< Received Signal Strength Indicator(RSSI) of packet. unit: dBm */
++    unsigned rate:5;              /**< PHY rate encoding of the packet. Only valid for non HT(11bg) packet */
++    unsigned :1;                  /**< reserved */
++    unsigned sig_mode:2;          /**< 0: non HT(11bg) packet; 1: HT(11n) packet; 3: VHT(11ac) packet */
++    unsigned legacy_length:12;    /**< copy of the length */
++    unsigned damatch0:1;          /* destination matches address0 */
++    unsigned damatch1:1;          /* destination matches address1 */
++    unsigned bssidmatch0:1;       /* bssid matches address0  */
++    unsigned bssidmatch1:1;       /* bssid matches address1  */
++    unsigned mcs:7;               /**< Modulation Coding Scheme. If is HT(11n) packet, shows the modulation, range from 0 to 76(MSC0 ~ MCS76) */
++    unsigned cwb:1;               /**< Channel Bandwidth of the packet. 0: 20MHz; 1: 40MHz */
++    unsigned :16;                 /**< reserved */
++    unsigned smoothing:1;         /**< reserved */
++    unsigned not_sounding:1;      /**< reserved */
++    unsigned :1;                  /**< reserved */
++    unsigned aggregation:1;       /**< Aggregation. 0: MPDU packet; 1: AMPDU packet */
++    unsigned stbc:2;              /**< Space Time Block Code(STBC). 0: non STBC packet; 1: STBC packet */
++    unsigned fec_coding:1;        /**< Flag is set for 11n packets which are LDPC */
++    unsigned sgi:1;               /**< Short Guide Interval(SGI). 0: Long GI; 1: Short GI */
++    signed noise_floor:8;         /**< noise floor of Radio Frequency Module(RF). unit: 0.25dBm*/
++    unsigned ampdu_cnt:8;         /**< ampdu cnt */
++    unsigned channel:4;           /**< primary channel on which this packet is received */
++    unsigned secondary_channel:4; /**< secondary channel on which this packet is received. 0: none; 1: above; 2: below */
++    unsigned :8;                  /**< reserved */
++    unsigned timestamp:32;        /**< timestamp. The local time when this packet is received. It is precise only if modem sleep or light sleep is not enabled. unit: microsecond */
++    unsigned :32;                 /**< reserved */
++    unsigned :31;                 /**< reserved */
++    unsigned ant:1;               /**< antenna number from which this packet is received. 0: WiFi antenna 0; 1: WiFi antenna 1 */
++    unsigned sig_len:12;          /**< length of packet including Frame Check Sequence(FCS) */
++    unsigned sig_len_copy:12;     /**< another copy of the length */
++    unsigned rx_state:8;          /**< state of the packet. 0: no error; others: error numbers which are not public */
++} QEMU_PACKED wifi_pkt_rx_ctrl_t;
++
++
++typedef struct {
++    signed rssi:8;                /**< Received Signal Strength Indicator(RSSI) of packet. unit: dBm */
++    unsigned rate:5;              /**< PHY rate encoding of the packet. Only valid for non HT(11bg) packet */
++    unsigned :1;                  /**< reserved */
++    unsigned sig_mode:2;          /**< 0: non HT(11bg) packet; 1: HT(11n) packet; 3: VHT(11ac) packet */
++    unsigned legacy_length:12;    /**< copy of the length */
++    unsigned damatch0:1;          /* destination matches address0 */
++    unsigned damatch1:1;          /* destination matches address1 */
++    unsigned bssidmatch0:1;       /* bssid matches address0  */
++    unsigned bssidmatch1:1;       /* bssid matches address1  */
++    unsigned mcs:7;               /**< Modulation Coding Scheme. If is HT(11n) packet, shows the modulation, range from 0 to 76(MSC0 ~ MCS76) */
++    unsigned cwb:1;               /**< Channel Bandwidth of the packet. 0: 20MHz; 1: 40MHz */
++    unsigned :16;                 /**< reserved */
++    unsigned smoothing:1;         /**< reserved */
++    unsigned not_sounding:1;      /**< reserved */
++    unsigned :1;                  /**< reserved */
++    unsigned aggregation:1;       /**< Aggregation. 0: MPDU packet; 1: AMPDU packet */
++    unsigned stbc:2;              /**< Space Time Block Code(STBC). 0: non STBC packet; 1: STBC packet */
++    unsigned fec_coding:1;        /**< Flag is set for 11n packets which are LDPC */
++    unsigned sgi:1;               /**< Short Guide Interval(SGI). 0: Long GI; 1: Short GI */
++    unsigned :8;                  /**< reserved */
++    unsigned ampdu_cnt:8;         /**< ampdu cnt */
++    unsigned channel:4;           /**< primary channel on which this packet is received */
++    unsigned secondary_channel:4; /**< secondary channel on which this packet is received. 0: none; 1: above; 2: below */
++    unsigned :8;                  /**< reserved */
++    unsigned timestamp:32;        /**< timestamp. The local time when this packet is received. It is precise only if modem sleep or light sleep is not enabled. unit: microsecond */
++    unsigned :32;                 /**< reserved */
++    signed noise_floor:8;         /**< noise floor of Radio Frequency Module(RF). unit: dBm*/
++    unsigned :24;                 /**< reserved */
++    unsigned :32;                 /**< reserved */
++    unsigned :31;                 /**< reserved */
++    unsigned ant:1;               /**< antenna number from which this packet is received. 0: WiFi antenna 0; 1: WiFi antenna 1 */
++    unsigned :32;                 /**< reserved */
++    unsigned :32;                 /**< reserved */
++    unsigned :32;                 /**< reserved */
++    unsigned sig_len:12;          /**< length of packet including Frame Check Sequence(FCS) */
++    unsigned sig_len_copy:12;     /**< another copy of the length */
++    unsigned rx_state:8;          /**< state of the packet. 0: no error; others: error numbers which are not public */
++} QEMU_PACKED wifi_pkt_rx_ctrl_c3_t;
++
++extern int esp32_wifi_channel;
++
++typedef uint8_t ip4_t[4];
++
++#define DHCP_CHADDR_LEN 16
++#define DHCP_SNAME_LEN  64
++#define DHCP_FILE_LEN   128
++
++typedef struct ip_header_t {
++    uint8_t version_size;
++    uint8_t dscp_ecn;
++    uint8_t len_h;
++    uint8_t len_l;
++    uint32_t z;
++    uint8_t ttl;
++    uint8_t protocol;
++    uint16_t checksum;
++    ip4_t source_ip;
++    ip4_t dest_ip;
++}ip_header_t ;
++
++typedef struct udp_header_t {
++    uint8_t src_port_h;
++    uint8_t src_port_l;
++    uint8_t dest_port_h;
++    uint8_t dest_port_l;
++    uint8_t len_h;
++    uint8_t len_l;
++    uint16_t checksum;
++} udp_header_t;
++
++typedef struct dhcp_t {
++    uint8_t    opcode;
++    uint8_t    htype;
++    uint8_t    hlen;
++    uint8_t    hops;
++    uint32_t   xid;
++    uint16_t   secs;
++    uint16_t   flags;
++    ip4_t       ciaddr;
++    ip4_t       yiaddr;
++    ip4_t       siaddr;
++    ip4_t       giaddr;
++    uint8_t     chaddr[DHCP_CHADDR_LEN];
++    char        bp_sname[DHCP_SNAME_LEN];
++    char        bp_file[DHCP_FILE_LEN];
++    uint32_t    magic_cookie;
++    uint8_t     bp_options[0];
++} dhcp_t;
++
++typedef struct dhcp_request_t {
++    ip_header_t ipheader;
++    udp_header_t udpheader;
++    dhcp_t dhcp;
++} dhcp_request_t;
++
++typedef struct arp_header_t {
++  uint16_t htype;
++  uint16_t ptype;
++  uint8_t hlen;
++  uint8_t plen;
++  uint16_t operation;
++  uint8_t sender_mac[6];
++  uint8_t sender_ip[4];
++  uint8_t target_mac[6];
++  uint8_t target_ip[4];
++}arp_header_t;
++
++#endif // esp32_wlan_h
+diff --git a/hw/misc/esp32_wlan_packet.c b/hw/misc/esp32_wlan_packet.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..fa0e3d4d1d0134e17e61c7a43a787ae9b7c69239
+--- /dev/null
++++ b/hw/misc/esp32_wlan_packet.c
+@@ -0,0 +1,306 @@
++/**
++ * QEMU WLAN access point emulation
++ *
++ * Copyright (c) 2008 Clemens Kolbitsch
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy
++ * of this software and associated documentation files (the "Software"), to deal
++ * in the Software without restriction, including without limitation the rights
++ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++ * copies of the Software, and to permit persons to whom the Software is
++ * furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in
++ * all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
++ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
++ * THE SOFTWARE.
++ *
++ * Modifications:
++ *  2008-February-24  Clemens Kolbitsch :
++ *                                  New implementation based on ne2000.c
++ *  18/1/22 Martin Johnson : Modified for esp32 wifi emulation
++ */
++
++#include "qemu/osdep.h"
++
++#include "net/net.h"
++
++#include "esp32_wlan.h"
++#include "esp32_wlan_packet.h"
++
++// the frame checksum isn't used so just put zero in there.
++void insertCRC(mac80211_frame *frame) {
++    unsigned long crc;
++    unsigned char *fcs = (unsigned char *)frame;
++    crc = 0;
++    memcpy(fcs+frame->frame_length, &crc, 4);
++    frame->frame_length += 4;
++}
++
++static void add_byte(mac80211_frame *frame, uint8_t data) {
++    frame->data_and_fcs[frame->pos++]=data;
++    frame->frame_length=IEEE80211_HEADER_SIZE+frame->pos;
++}
++
++static void add_data(mac80211_frame *frame, int len,uint8_t *data) {
++    for(int i=0;i<len;i++)
++        add_byte(frame,data[i]);
++}
++
++static void add_tag(mac80211_frame *frame, int tag, int len, unsigned char bytes[]) {
++    add_byte(frame,tag);
++    add_byte(frame,len);
++    add_data(frame,len,bytes);
++}
++
++void Esp32_WLAN_init_ap_frame(Esp32WifiState *s, mac80211_frame *frame) {
++    frame->sequence_control.sequence_number = s->inject_sequence_number++;
++    if(s->mode == Esp32_Mode_Station){
++        if(s->ap_state == Esp32_WLAN__STATE_STA_ASSOCIATED)
++            memcpy(frame->source_address, s->macaddr, 6);
++        else
++            memcpy(frame->source_address, s->ap_macaddr, 6);
++        memcpy(frame->bssid_address, s->ap_macaddr, 6);
++    }
++    else{
++        if(s->ap_state == Esp32_WLAN__STATE_STA_ASSOCIATED)
++            memcpy(frame->source_address, s->ap_macaddr, 6);
++        else
++            memcpy(frame->source_address, s->softap_macaddr, 6);
++        memcpy(frame->bssid_address, s->softap_macaddr, 6);
++    } 
++
++}
++
++static mac80211_frame *new_frame(unsigned type, unsigned subtype) {
++    mac80211_frame *frame = (mac80211_frame *)malloc(sizeof(mac80211_frame));
++    frame->next_frame = NULL;
++    frame->frame_control.protocol_version = 0;
++    frame->frame_control.type = type;
++    frame->frame_control.sub_type = subtype;
++    frame->frame_control.flags = 0;
++    frame->duration_id = 314;
++    frame->sequence_control.fragment_number = 0;
++    frame->pos=0;
++    return frame;
++}
++
++static void add_rates(mac80211_frame *frame) {
++    add_tag(frame,IEEE80211_BEACON_PARAM_RATES,8,(uint8_t[]){0x8b,0x96,0x82,0x84,0x0c,0x18,0x30,0x60});
++    add_tag(frame,IEEE80211_BEACON_PARAM_EXTENDED_RATES,4,(uint8_t[]){0x6c,0x12,0x24,0x48});
++}
++
++static void add_ssid(mac80211_frame *frame, const char *ssid) {
++    add_tag(frame,IEEE80211_BEACON_PARAM_SSID,strlen(ssid),(uint8_t *)ssid);
++}
++
++mac80211_frame *Esp32_WLAN_create_beacon_frame(access_point_info *ap) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_MGT,IEEE80211_TYPE_MGT_SUBTYPE_BEACON);
++    frame->signal_strength=ap->sigstrength;
++    memcpy(frame->destination_address,BROADCAST,6);
++    frame->beacon_info.timestamp=qemu_clock_get_ns(QEMU_CLOCK_REALTIME)/1000;
++    frame->beacon_info.interval=1000;
++    frame->beacon_info.capability=1;
++    frame->pos=12;
++    add_ssid(frame,ap->ssid);
++    add_rates(frame);
++    add_tag(frame,IEEE80211_BEACON_PARAM_CHANNEL,1,(uint8_t[]){ap->channel});
++    add_tag(frame,IEEE80211_BEACON_PARAM_TIM,4,(uint8_t[]){4,1,3,0,0});
++    return frame;
++}
++
++static uint16_t in_cksum(uint16_t *addr, int len) {
++    int sum = 0;
++    uint16_t answer = 0;
++    uint16_t *w = addr;
++    int nleft = len;
++    while (nleft > 1) {
++        sum += *w++;
++        nleft -= 2;
++    }
++    /* mop up an odd byte, if necessary */
++    if (nleft == 1) {
++        *(uint8_t *)(&answer) = *(uint8_t *) w;
++        sum += answer;
++    }
++    sum = (sum >> 16) + (sum & 0xffff);     /* add hi 16 to low 16 */
++    sum += (sum >> 16);             /* add carry */
++    answer = ~sum;              /* truncate to 16 bits */
++    return (answer);
++}
++
++static mac80211_frame *Esp32_WLAN_create_dhcp_frame(Esp32WifiState *s, int cmd_size, uint8_t dhcp_commands[]) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_DATA,IEEE80211_TYPE_DATA_SUBTYPE_DATA);
++    frame->frame_control.flags=1;
++    add_data(frame,8,(uint8_t[]){ 0xaa, 0xaa ,0x03 ,00 ,00 ,00 ,8 ,00});
++    dhcp_request_t req={
++        {.version_size=0x45,.ttl=0xff,.protocol=0x11,.dest_ip={0xff,0xff,0xff,0xff}},
++        {.src_port_l=0x44,.dest_port_l=0x43},
++        {.htype=1,.hlen=6,.xid=0x1d3d00,.chaddr={0,0,0,0,0,0},
++        .magic_cookie=0x63538263}
++    };    
++    memcpy(req.dhcp.chaddr, s->macaddr, 6);
++    int len=sizeof(req)+cmd_size;
++    req.ipheader.len_h=len>>8;
++    req.ipheader.len_l=len&0xff;
++    len=len-sizeof(ip_header_t);
++    req.udpheader.len_h=len>>8;
++    req.udpheader.len_l=len&0xff;
++    req.ipheader.checksum=in_cksum((void *)&req.ipheader,sizeof(ip_header_t));
++    add_data(frame,sizeof(req),(uint8_t *)&req);
++    add_data(frame,cmd_size,dhcp_commands);
++    return frame;
++}
++
++mac80211_frame *Esp32_WLAN_create_dhcp_request(Esp32WifiState *s, uint8_t *ip) {
++    uint8_t dhcp_commands[]={
++        0x35, 1, 3,
++        0x39, 2 ,5 ,0xdc ,
++        0x32, 4, ip[0],ip[1],ip[2],ip[3],
++        0x3d, 0x07, 0x01, 0x3c, 0x61, 0x05, 0x0d, 0x99, 0x24,
++        0x37, 0x04, 0x01, 0x03, 0x1c, 0x06,
++        0xff, 0, 0
++    };
++    return Esp32_WLAN_create_dhcp_frame(s, sizeof(dhcp_commands),dhcp_commands);
++}
++    
++mac80211_frame *Esp32_WLAN_create_dhcp_discover(Esp32WifiState *s) {
++    uint8_t dhcp_commands[]={
++        0x35, 1, 1,
++        0x39, 2 ,5 ,0xdc ,
++        0x0c ,0x09 ,0x65 ,0x73 ,0x70 ,0x72 ,0x65 ,0x73 ,0x73 ,0x69 ,0x66 ,
++        0x3d ,0x07, 0x01 ,0x3c ,0x61 ,0x05 ,0x0d ,0x99 ,0x24 ,
++        0x37 ,0x04 ,0x01 ,0x03 ,0x1c ,0x06 ,
++        0xff, 0,0
++    };
++    return Esp32_WLAN_create_dhcp_frame(s,sizeof(dhcp_commands),dhcp_commands);
++}
++
++mac80211_frame *Esp32_WLAN_create_association_request(access_point_info *ap) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_MGT,IEEE80211_TYPE_MGT_SUBTYPE_ASSOCIATION_REQ);
++    add_data(frame,4,(uint8_t []){0x21,4,3,0});
++    add_ssid(frame,ap->ssid);
++    add_rates(frame);
++    return frame;
++}
++
++mac80211_frame *Esp32_WLAN_create_ack(void) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_CTL,IEEE80211_TYPE_CTL_SUBTYPE_ACK);
++    frame->frame_length=10;
++    return frame;
++}
++
++mac80211_frame *Esp32_WLAN_create_probe_response(access_point_info *ap) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_MGT,IEEE80211_TYPE_MGT_SUBTYPE_PROBE_RESP);
++    frame->beacon_info.timestamp=qemu_clock_get_ns(QEMU_CLOCK_REALTIME)/1000;
++    frame->beacon_info.interval=1000;
++    frame->beacon_info.capability=1;
++    frame->pos=12;
++    add_ssid(frame,ap->ssid);
++    add_rates(frame);
++    add_tag(frame,IEEE80211_BEACON_PARAM_CHANNEL,1,(uint8_t[]){ap->channel});
++    return frame;
++}
++
++mac80211_frame *Esp32_WLAN_create_probe_request(access_point_info *ap) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_MGT,IEEE80211_TYPE_MGT_SUBTYPE_PROBE_REQ);
++    memcpy(frame->destination_address,BROADCAST,6);
++    memcpy(frame->bssid_address,BROADCAST,6);
++    add_ssid(frame,ap->ssid);
++    add_tag(frame,IEEE80211_BEACON_PARAM_CHANNEL,1,(uint8_t[]){ap->channel});
++    add_rates(frame);
++    return frame;
++}
++
++mac80211_frame *Esp32_WLAN_create_authentication_response(access_point_info *ap) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_MGT,IEEE80211_TYPE_MGT_SUBTYPE_AUTHENTICATION);
++    /*
++     * Fixed params... typical AP params (6 byte)
++     *
++     * They include
++     *  - Authentication Algorithm (here: Open System)
++     *  - Authentication SEQ
++     *  - Status code (successful 0x0)
++     */
++    add_data(frame,6,(uint8_t []){0,0,2,0,0,0});
++    add_ssid(frame,ap->ssid);
++    return frame;
++}
++
++mac80211_frame *Esp32_WLAN_create_authentication_request(void) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_MGT,IEEE80211_TYPE_MGT_SUBTYPE_AUTHENTICATION);
++    /*
++     * Fixed params... typical AP params (6 byte)
++     *
++     * They include
++     *  - Authentication Algorithm (here: Open System)
++     *  - Authentication SEQ
++     *  - Status code (successful 0x0)
++     */
++    //frame->duration_id=0x13a;
++    add_data(frame,6,(uint8_t []){0,0,1,0,0,0});
++    //add_data(frame,11,(uint8_t []){0,0,0,0,0,0,0,0,0,0,0});
++    //add_ssid(frame,ap->ssid);
++    return frame;
++}
++
++mac80211_frame *Esp32_WLAN_create_deauthentication(void) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_MGT,IEEE80211_TYPE_MGT_SUBTYPE_DEAUTHENTICATION);
++    /*
++     * Insert reason code:
++     *  "Deauthentication because sending STA is leaving"
++     */
++    add_data(frame,2,(uint8_t []){3,0});
++    return frame;
++}
++
++mac80211_frame *Esp32_WLAN_create_association_response(access_point_info *ap) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_MGT,IEEE80211_TYPE_MGT_SUBTYPE_ASSOCIATION_RESP);
++    /*
++     * Fixed params... typical AP params (6 byte)
++     *
++     * They include
++     *  - Capability Information
++     *  - Status code (successful 0x0)
++     *  - Association ID
++    */
++    add_data(frame,6,(uint8_t []){33,4,0,0,1,0xc0});
++    add_ssid(frame,ap->ssid);
++    add_rates(frame);
++    return frame;
++}
++
++mac80211_frame *Esp32_WLAN_create_disassociation(void) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_MGT,IEEE80211_TYPE_MGT_SUBTYPE_DISASSOCIATION);
++    /*
++     * Insert reason code:
++     *  "Disassociation because sending STA is leaving"
++     */
++    add_data(frame,2,(uint8_t []){3,0});
++    return frame;
++}
++
++mac80211_frame *Esp32_WLAN_create_data_packet(Esp32WifiState *s, const uint8_t *buf, int size) {
++    mac80211_frame *frame=new_frame(IEEE80211_TYPE_DATA,IEEE80211_TYPE_DATA_SUBTYPE_DATA);
++
++    frame->frame_control.flags = 0x2; /* from station back to station via AP */
++    frame->duration_id = 44;
++    /* send message to wlan-device */
++    if(s->ap_state == Esp32_WLAN__STATE_STA_ASSOCIATED) {
++        memcpy(frame->destination_address, s->ap_macaddr, 6);
++        frame->frame_control.flags = 0x2;
++    }
++    else
++        memcpy(frame->destination_address, s->macaddr, 6);
++    /* LLC */
++    add_data(frame,6,(uint8_t[]){ 0xaa, 0xaa ,0x03 ,0 ,0 ,0});
++    memcpy(frame->data_and_fcs+6, buf+12, size-12);
++    frame->frame_length = IEEE80211_HEADER_SIZE + size-6;
++    return frame;
++}
+diff --git a/hw/misc/esp32_wlan_packet.h b/hw/misc/esp32_wlan_packet.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..53e64bbcc607a7f04175beeb0fe29c15f2251ec4
+--- /dev/null
++++ b/hw/misc/esp32_wlan_packet.h
+@@ -0,0 +1,56 @@
++/**
++ * QEMU WLAN access point emulation
++ *
++ * Copyright (c) 2008 Clemens Kolbitsch
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a copy
++ * of this software and associated documentation files (the "Software"), to deal
++ * in the Software without restriction, including without limitation the rights
++ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++ * copies of the Software, and to permit persons to whom the Software is
++ * furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included in
++ * all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
++ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
++ * THE SOFTWARE.
++ *
++ * Modifications:
++ *  2008-February-24  Clemens Kolbitsch :
++ *                                  New implementation based on ne2000.c
++ *  18/1/22 Martin Johnson : Modified for esp32 wifi emulation
++ *
++ */
++
++#ifndef esp32_wlan_packet_h
++#define esp32_wlan_packet_h 1
++
++#include "esp32_wlan.h"
++#include "hw/misc/esp32_wifi.h"
++
++void Esp32_WLAN_init_ap_frame(Esp32WifiState *s, struct mac80211_frame *frame);
++int Esp32_WLAN_dumpFrame(struct mac80211_frame *frame, int frame_len, char *filename);
++void Esp32_WLAN_insert_frame(Esp32WifiState *s, struct mac80211_frame *frame);
++struct mac80211_frame *Esp32_WLAN_create_beacon_frame(access_point_info *ap);
++struct mac80211_frame *Esp32_WLAN_create_probe_response(access_point_info *ap);
++struct mac80211_frame *Esp32_WLAN_create_probe_request(access_point_info *ap);
++struct mac80211_frame *Esp32_WLAN_create_authentication_request(void);
++struct mac80211_frame *Esp32_WLAN_create_authentication_response(access_point_info *ap);
++struct mac80211_frame *Esp32_WLAN_create_deauthentication(void);
++struct mac80211_frame *Esp32_WLAN_create_association_request(access_point_info *ap);
++struct mac80211_frame *Esp32_WLAN_create_association_response(access_point_info *ap);
++struct mac80211_frame *Esp32_WLAN_create_disassociation(void);
++struct mac80211_frame *Esp32_WLAN_create_data_reply(Esp32WifiState *s, struct mac80211_frame *incoming);
++struct mac80211_frame *Esp32_WLAN_create_data_packet(Esp32WifiState *s, const uint8_t *buf, int size);
++struct mac80211_frame *Esp32_WLAN_create_ack(void);
++struct mac80211_frame *Esp32_WLAN_create_dhcp_discover(Esp32WifiState *s);
++struct mac80211_frame *Esp32_WLAN_create_dhcp_request(Esp32WifiState *s, uint8_t *ip);
++void insertCRC(mac80211_frame *frame);
++
++#endif // esp32_wlan_packet_h
+diff --git a/include/hw/misc/esp32_wifi.h b/include/hw/misc/esp32_wifi.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..740fe0bd99b37b6b2a6f02e7b0557e23a35b9f80
+--- /dev/null
++++ b/include/hw/misc/esp32_wifi.h
+@@ -0,0 +1,97 @@
++#pragma once
++
++#include "hw/hw.h"
++#include "hw/registerfields.h"
++#include "hw/sysbus.h"
++//#include "hw/misc/esp32_reg.h"
++#include "sysemu/sysemu.h"
++#include "net/net.h"
++#include "hw/misc/esp32_wifi_link.h"
++
++#define TYPE_ESP32_WIFI "esp32_wifi"
++#define ESP32_WIFI(obj) OBJECT_CHECK(Esp32WifiState, (obj), TYPE_ESP32_WIFI)
++
++typedef struct dma_list_item {
++    unsigned size:12;
++    unsigned length:12;
++    unsigned :6;
++    unsigned eof:1;
++    unsigned owner:1;
++    uint32_t address;
++    uint32_t next;
++} QEMU_PACKED dma_list_item;
++
++typedef struct Esp32WifiState {
++    SysBusDevice parent_obj;
++    MemoryRegion iomem;
++    int raw_interrupt;
++    qemu_irq irq;
++    uint32_t mem[1024];
++    int dma_inlink_address;
++    uint32_t ap_state;
++    int inject_queue_size;
++    struct mac80211_frame *inject_queue;
++    int inject_timer_running;
++    unsigned int inject_sequence_number;
++    int beacon_ap;
++
++    hwaddr receive_queue_address;
++    uint32_t receive_queue_count;
++    NICConf conf;
++    NICState *nic;
++    // various timers
++    QEMUTimer *beacon_timer;
++    QEMUTimer *inject_timer;
++    QEMUTimer *wait_ack_timer;
++    uint8_t ipaddr[4];              
++    uint8_t macaddr[6];             
++
++    uint8_t ap_ipaddr[4];               
++    uint8_t ap_macaddr[6];     
++
++    uint8_t associated_ap_macaddr[6]; 
++
++    uint8_t softap_macaddr[6];
++
++    uint8_t mode;
++
++    /* Transparent open uplink (docs/47). When direct_uplink is set the device
++     * synthesizes an already-available open link locally instead of running the
++     * legacy beacon-driven AP, so a plain WiFi.begin() reaches the QEMU network
++     * backend with no radio, scan, WPA or configurable SSID. */
++    bool direct_uplink;
++    bool ignore_sta_password;
++    Esp32WifiLink link;
++
++} Esp32WifiState;
++
++#define Esp32_Mode_Station 0
++#define Esp32_Mode_SoftAP  1
++
++
++void Esp32_WLAN_handle_frame(Esp32WifiState *s, struct mac80211_frame *frame);
++void Esp32_WLAN_setup_ap(DeviceState *dev,Esp32WifiState *s);
++void Esp32_WLAN_reset_ap(Esp32WifiState *s);
++void Esp32_sendFrame(Esp32WifiState *s, struct mac80211_frame *frame,int length, int signal_strength);
++void Esp32_WLAN_frame_delivered(Esp32WifiState *s);
++
++/* Transparent open-uplink handlers (hw/misc/esp32_wifi_transparent.c). Used
++ * instead of the legacy AP when s->direct_uplink is set. */
++void Esp32_WLAN_transparent_reset(Esp32WifiState *s);
++void Esp32_WLAN_transparent_tx(Esp32WifiState *s, const uint8_t *frame, size_t len);
++ssize_t Esp32_WLAN_transparent_rx(Esp32WifiState *s, const uint8_t *eth, size_t size);
++
++/* Same-PC mDNS support for isolated/SLIRP mode (hw/misc/esp32_wifi_mdns.c):
++ * learns the <host>.local the guest advertises and feeds it to the extension's
++ * host-side responder. Gated by LASECSIMUL_ESP32_MDNS_REFLECT=1 with the feed
++ * port in LASECSIMUL_ESP32_MDNS_FEED_PORT. */
++void esp32_wifi_mdns_start(void);
++void esp32_wifi_mdns_observe(uint8_t *eth, size_t len);
++
++REG32(WIFI_DMA_IN_STATUS, 0x84);
++REG32(WIFI_DMA_INLINK, 0x88);
++REG32(WIFI_DMA_INT_STATUS, 0xc48);
++REG32(WIFI_DMA_INT_CLR, 0xc4c);
++REG32(WIFI_STATUS, 0xcc8);
++REG32(WIFI_DMA_OUTLINK, 0xd20);
++REG32(WIFI_DMA_OUT_STATUS, 0xd24);
+diff --git a/include/hw/misc/esp32_wifi_link.h b/include/hw/misc/esp32_wifi_link.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e8281f5b02f0aae2365f43e30e625a346ba7730
+--- /dev/null
++++ b/include/hw/misc/esp32_wifi_link.h
+@@ -0,0 +1,223 @@
++/*
++ * ESP32 Wi-Fi transparent uplink: pure frame/link logic.
++ *
++ * Everything here is free of QEMU device state so it can be unit tested
++ * (tests/unit/test-esp32-wifi-link.c). The esp32_wifi device feeds it the raw
++ * 802.11 frames the guest driver transmits and turns the returned actions into
++ * DMA writes towards the guest or Ethernet frames towards the NIC backend.
++ *
++ * The emulated link is not a radio network: the station is presented with an
++ * already-available open link whose uplink is the QEMU network backend. There
++ * is no beacon-driven AP, no scan list, no WPA/EAPOL and no configurable SSID.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++#ifndef HW_MISC_ESP32_WIFI_LINK_H
++#define HW_MISC_ESP32_WIFI_LINK_H
++
++#define ESP32_WLAN_HDR_LEN        24
++#define ESP32_WLAN_FCS_LEN        4
++#define ESP32_WLAN_LLC_LEN        8
++#define ESP32_WLAN_MAX_FRAME      2346
++#define ESP32_ETH_HDR_LEN         14
++#define ESP32_ETH_MAX_FRAME       1514
++
++#define ESP32_WLAN_TYPE_MGT       0
++#define ESP32_WLAN_TYPE_CTL       1
++#define ESP32_WLAN_TYPE_DATA      2
++
++#define ESP32_WLAN_MGT_ASSOC_REQ    0x0
++#define ESP32_WLAN_MGT_ASSOC_RESP   0x1
++#define ESP32_WLAN_MGT_REASSOC_REQ  0x2
++#define ESP32_WLAN_MGT_REASSOC_RESP 0x3
++#define ESP32_WLAN_MGT_PROBE_REQ    0x4
++#define ESP32_WLAN_MGT_PROBE_RESP   0x5
++#define ESP32_WLAN_MGT_BEACON       0x8
++#define ESP32_WLAN_MGT_DISASSOC     0xa
++#define ESP32_WLAN_MGT_AUTH         0xb
++#define ESP32_WLAN_MGT_DEAUTH       0xc
++#define ESP32_WLAN_MGT_ACTION       0xd
++
++#define ESP32_WLAN_FLAG_TO_DS     0x01
++#define ESP32_WLAN_FLAG_FROM_DS   0x02
++#define ESP32_WLAN_FLAG_PROTECTED 0x40
++#define ESP32_WLAN_FLAG_ORDER     0x80
++
++#define ESP32_WLAN_IE_SSID        0
++#define ESP32_WLAN_IE_RATES       1
++#define ESP32_WLAN_IE_DS_PARAMS   3
++#define ESP32_WLAN_IE_EXT_RATES   50
++
++/* Result codes of the parsing/conversion helpers (0 is success). */
++enum {
++    ESP32_WLAN_OK = 0,
++    ESP32_WLAN_ERR_TRUNCATED = -1,   /* shorter than its own headers say */
++    ESP32_WLAN_ERR_TOO_BIG = -2,     /* does not fit the destination; never truncated */
++    ESP32_WLAN_ERR_UNSUPPORTED = -3, /* valid 802.11/802.3, but outside the modelled link */
++    ESP32_WLAN_ERR_NO_PAYLOAD = -4,  /* null-data frame: nothing to forward */
++    ESP32_WLAN_ERR_MALFORMED = -5,   /* inconsistent lengths/fields */
++};
++
++typedef struct Esp32WlanHeader {
++    uint8_t type;
++    uint8_t subtype;
++    uint8_t flags;
++    const uint8_t *addr1;
++    const uint8_t *addr2;
++    const uint8_t *addr3;
++    uint16_t seq_ctl;
++    size_t hdr_len;          /* includes QoS/HT control/addr4 when present */
++} Esp32WlanHeader;
++
++/* Parses the MAC header of `frame` (FCS already removed). */
++int esp32_wlan_parse_header(const uint8_t *frame, size_t len, Esp32WlanHeader *h);
++
++/*
++ * Finds information element `id` inside a tagged-parameter area. Returns
++ * ESP32_WLAN_OK and points `value`/`value_len` at it, ESP32_WLAN_ERR_UNSUPPORTED
++ * when absent, or ESP32_WLAN_ERR_MALFORMED when an element overruns `len`.
++ */
++int esp32_wlan_find_ie(const uint8_t *ies, size_t len, uint8_t id,
++                       const uint8_t **value, uint8_t *value_len);
++
++/* ToDS data frame from the station -> Ethernet II frame (DA=addr3, SA=addr2). */
++int esp32_wlan_data_to_ethernet(const uint8_t *frame, size_t len,
++                                uint8_t *eth, size_t cap, size_t *eth_len);
++
++/* Ethernet II frame -> FromDS data frame (addr1=DA, addr2=BSSID, addr3=SA), no FCS. */
++int esp32_wlan_ethernet_to_data(const uint8_t *eth, size_t eth_len,
++                                const uint8_t bssid[6], uint16_t seq,
++                                uint8_t *frame, size_t cap, size_t *frame_len);
++
++/* Management frame builders. Return the frame length without FCS, or 0 if `cap` is too small. */
++size_t esp32_wlan_build_probe_response(uint8_t *out, size_t cap, const uint8_t sta[6],
++                                       const uint8_t bssid[6], uint16_t seq,
++                                       const uint8_t *ssid, uint8_t ssid_len,
++                                       uint8_t channel, uint64_t tsf_us);
++size_t esp32_wlan_build_beacon(uint8_t *out, size_t cap, const uint8_t bssid[6],
++                               uint16_t seq, uint8_t channel, uint64_t tsf_us);
++size_t esp32_wlan_build_auth_response(uint8_t *out, size_t cap, const uint8_t sta[6],
++                                      const uint8_t bssid[6], uint16_t seq,
++                                      uint16_t algorithm, uint16_t status);
++size_t esp32_wlan_build_assoc_response(uint8_t *out, size_t cap, const uint8_t sta[6],
++                                       const uint8_t bssid[6], uint16_t seq,
++                                       bool reassoc, uint16_t aid);
++size_t esp32_wlan_build_deauth(uint8_t *out, size_t cap, const uint8_t sta[6],
++                               const uint8_t bssid[6], uint16_t seq, uint16_t reason);
++
++/* Beacon/probe-response interval advertised by the synthetic link, in TU. */
++#define ESP32_WIFI_LINK_BEACON_TU 100
++
++typedef enum Esp32WifiLinkState {
++    ESP32_WIFI_LINK_IDLE = 0,
++    ESP32_WIFI_LINK_AUTHENTICATED,
++    ESP32_WIFI_LINK_ASSOCIATED,
++} Esp32WifiLinkState;
++
++typedef enum Esp32WifiLinkAction {
++    ESP32_WIFI_ACT_NONE = 0,
++    ESP32_WIFI_ACT_PROBE_RESPONSE,   /* reply echoing the probe's SSID element */
++    ESP32_WIFI_ACT_AUTH_RESPONSE,
++    ESP32_WIFI_ACT_AUTH_REJECT,      /* non-open authentication algorithm */
++    ESP32_WIFI_ACT_ASSOC_RESPONSE,
++    ESP32_WIFI_ACT_FORWARD_DATA,     /* convert and send to the NIC backend */
++    ESP32_WIFI_ACT_DEAUTH,           /* class-3 frame from a non-associated station */
++    ESP32_WIFI_ACT_SOFTAP_UNSUPPORTED,
++} Esp32WifiLinkAction;
++
++typedef struct Esp32WifiLink {
++    Esp32WifiLinkState state;
++    uint8_t sta[6];
++    uint8_t bssid[6];
++    uint16_t aid;
++    bool reassoc;
++    uint32_t link_ups;
++    uint32_t link_downs;
++} Esp32WifiLink;
++
++/* Derives the stable internal BSSID from the station MAC (locally administered, never equal). */
++void esp32_wifi_link_derive_bssid(const uint8_t sta[6], uint8_t bssid[6]);
++void esp32_wifi_link_reset(Esp32WifiLink *link, const uint8_t sta[6]);
++/* Consumes one frame transmitted by the station (FCS removed). */
++Esp32WifiLinkAction esp32_wifi_link_on_tx(Esp32WifiLink *link, const uint8_t *frame,
++                                          size_t len);
++bool esp32_wifi_link_is_up(const Esp32WifiLink *link);
++
++/*
++ * Guest driver fingerprints.
++ *
++ * With a non-empty password the Arduino core configures the station with
++ * threshold.authmode = WPA2_PSK, so the closed driver would only join an RSN
++ * network and then require a 4-way handshake keyed by the passphrase. The
++ * transparent link neither knows nor wants that secret. For homologated driver
++ * builds QEMU therefore intercepts esp_wifi_set_config(WIFI_IF_STA, conf) and,
++ * before the driver copies `conf`, overwrites (never reads) the security fields
++ * so the station joins the synthetic open link. The SSID bytes are left alone
++ * and only echoed opaquely in the probe response.
++ *
++ * A profile is identified by the exact, position-independent body of
++ * esp_wifi_set_config (its literal pool lives in the same section, so only the
++ * pool contents vary between firmware builds). The body also embeds
++ * sizeof(wifi_config_t), guarding the offsets below.
++ */
++/*
++ * A profile is anchored on a position-independent interior byte run of
++ * esp_wifi_set_config (the field-copy loop that stores the config struct: it
++ * carries only immediates and struct offsets, so the linker's l32r relaxation
++ * does not change it, unlike the function prologue). From an anchor match the
++ * scanner walks back up to entry_search_back bytes to the function's `entry`
++ * opcode and reports that as the site. config_size (== sizeof(wifi_config_t))
++ * guards the offsets against a driver revision that moved the fields.
++ */
++typedef struct Esp32WifiDriverProfile {
++    const char *name;
++    const uint8_t *anchor;
++    size_t anchor_len;
++    uint32_t entry_search_back;
++    uint32_t config_size;
++    uint32_t off_password;
++    uint32_t password_len;
++    uint32_t off_bssid_set;
++    uint32_t off_authmode;
++    uint32_t off_pmf_required;
++} Esp32WifiDriverProfile;
++
++extern const Esp32WifiDriverProfile esp32_wifi_driver_profiles[];
++extern const size_t esp32_wifi_driver_profile_count;
++
++typedef struct Esp32WifiHookSite {
++    uint32_t vaddr;                         /* guest vaddr of the `entry` opcode */
++    const Esp32WifiDriverProfile *profile;
++    uint32_t flash_offset;                  /* app image offset the site was found in */
++} Esp32WifiHookSite;
++
++/*
++ * Scans a raw SPI flash image (partition table at 0x8000, or a bare app image at
++ * 0x10000) for homologated driver builds. Returns the number of sites written
++ * (at most `max_sites`). `apps_found` (optional) receives the number of valid app
++ * images seen, so callers can tell "no Wi-Fi driver" from "unknown driver".
++ */
++int esp32_wifi_scan_flash_image(const uint8_t *flash, size_t flash_len,
++                                Esp32WifiHookSite *sites, int max_sites,
++                                int *apps_found);
++
++/*
++ * Byte ranges of wifi_config_t that the hook zeroes: password, bssid_set,
++ * threshold.authmode (WIFI_AUTH_OPEN == 0) and pmf_cfg.required. Zeroing is a
++ * blind write, so the password is never read. Returns the number of ranges.
++ */
++typedef struct Esp32WifiConfigRange {
++    uint32_t offset;
++    uint32_t len;
++} Esp32WifiConfigRange;
++
++#define ESP32_WIFI_CONFIG_RANGES 4
++int esp32_wifi_sta_config_ranges(const Esp32WifiDriverProfile *profile,
++                                 Esp32WifiConfigRange ranges[ESP32_WIFI_CONFIG_RANGES]);
++/* Applies the same ranges to a host buffer (used by tests). */
++void esp32_wifi_neutralize_sta_config(const Esp32WifiDriverProfile *profile,
++                                      uint8_t *config);
++
++#endif
+diff --git a/tests/qtest/esp32-network-test.c b/tests/qtest/esp32-network-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..402240ad0d5c52d848c1448c4c7f693a4b533a07
+--- /dev/null
++++ b/tests/qtest/esp32-network-test.c
+@@ -0,0 +1,107 @@
++/*
++ * QTest tests for the ESP32 network devices.
++ *
++ * Copyright (c) 2026 LasecSimul contributors
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ * See the COPYING file in the top-level directory.
++ */
++
++#include "qemu/osdep.h"
++#include "libqtest.h"
++
++#define ESP32_EMAC_BASE        0x3ff69000
++#define ESP32_WIFI_BASE        0x3ff73000
++#define OPENETH_MODER          0x00
++#define OPENETH_TX_BD_NUM      0x20
++#define OPENETH_MAC_ADDR0      0x40
++#define OPENETH_MAC_ADDR1      0x44
++
++#define OPENETH_MODER_RESET    0x0000a000
++#define OPENETH_MODER_TXEN     0x00000002
++#define OPENETH_MODER_RXEN     0x00000001
++
++#define WIFI_DMA_IN_STATUS     0x084
++#define WIFI_STATUS            0xcc8
++#define WIFI_DMA_OUT_STATUS    0xd24
++
++static QTestState *esp32_openeth_start(void)
++{
++    return qtest_init("-no-user-config -machine esp32 "
++                      "-nic user,model=open_eth,mac=02:00:00:12:34:56");
++}
++
++static void test_openeth_reset_registers(void)
++{
++    QTestState *s = esp32_openeth_start();
++
++    g_assert_cmphex(qtest_readl(s, ESP32_EMAC_BASE + OPENETH_MODER),
++                    ==, OPENETH_MODER_RESET);
++    g_assert_cmphex(qtest_readl(s, ESP32_EMAC_BASE + OPENETH_TX_BD_NUM),
++                    ==, 0x40);
++
++    /* MAC_ADDR1 holds bytes 0..1; MAC_ADDR0 holds bytes 2..5. */
++    g_assert_cmphex(qtest_readl(s, ESP32_EMAC_BASE + OPENETH_MAC_ADDR1),
++                    ==, 0x0200);
++    g_assert_cmphex(qtest_readl(s, ESP32_EMAC_BASE + OPENETH_MAC_ADDR0),
++                    ==, 0x00123456);
++
++    qtest_quit(s);
++}
++
++static void test_openeth_enable_and_system_reset(void)
++{
++    QTestState *s = esp32_openeth_start();
++    uint32_t enabled = OPENETH_MODER_RESET |
++                       OPENETH_MODER_TXEN |
++                       OPENETH_MODER_RXEN;
++
++    qtest_writel(s, ESP32_EMAC_BASE + OPENETH_MODER, enabled);
++    g_assert_cmphex(qtest_readl(s, ESP32_EMAC_BASE + OPENETH_MODER),
++                    ==, enabled);
++
++    qtest_qmp_assert_success(s, "{ 'execute': 'system_reset' }");
++    qtest_qmp_eventwait(s, "RESET");
++    g_assert_cmphex(qtest_readl(s, ESP32_EMAC_BASE + OPENETH_MODER),
++                    ==, OPENETH_MODER_RESET);
++    g_assert_cmphex(qtest_readl(s, ESP32_EMAC_BASE + OPENETH_MAC_ADDR1),
++                    ==, 0x0200);
++    g_assert_cmphex(qtest_readl(s, ESP32_EMAC_BASE + OPENETH_MAC_ADDR0),
++                    ==, 0x00123456);
++
++    qtest_quit(s);
++}
++
++static void test_openeth_and_wifi_coexist(void)
++{
++    QTestState *s = qtest_init(
++        "-no-user-config -machine esp32 "
++        "-nic user,model=open_eth,net=192.168.4.0/24,"
++        "mac=02:00:00:12:34:56 "
++        "-nic user,model=esp32_wifi,net=192.168.5.0/24,"
++        "mac=02:00:00:65:43:21");
++
++    g_assert_cmphex(qtest_readl(s, ESP32_EMAC_BASE + OPENETH_MODER),
++                    ==, OPENETH_MODER_RESET);
++    g_assert_cmphex(qtest_readl(s, ESP32_WIFI_BASE + WIFI_DMA_IN_STATUS),
++                    ==, 0);
++    g_assert_cmphex(qtest_readl(s, ESP32_WIFI_BASE + WIFI_STATUS), ==, 1);
++    g_assert_cmphex(qtest_readl(s, ESP32_WIFI_BASE + WIFI_DMA_OUT_STATUS),
++                    ==, 1);
++
++    qtest_quit(s);
++}
++
++int main(int argc, char **argv)
++{
++    g_test_init(&argc, &argv, NULL);
++
++    qtest_add_func("/esp32/network/openeth/reset-registers",
++                   test_openeth_reset_registers);
++    qtest_add_func("/esp32/network/openeth/enable-and-system-reset",
++                   test_openeth_enable_and_system_reset);
++    qtest_add_func("/esp32/network/openeth-and-wifi/coexist",
++                   test_openeth_and_wifi_coexist);
++
++    return g_test_run();
++}
+diff --git a/tests/unit/test-esp32-wifi-link.c b/tests/unit/test-esp32-wifi-link.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab185578eda0e602a2dc8e587c97300ed28d1d13
+--- /dev/null
++++ b/tests/unit/test-esp32-wifi-link.c
+@@ -0,0 +1,348 @@
++/*
++ * Unit tests for the ESP32 Wi-Fi transparent uplink logic.
++ *
++ * Frames marked "captured" were transmitted by the real ESP-IDF 5.5 driver
++ * (arduino-esp32 3.3.9) running in this QEMU, dumped from the TX DMA.
++ */
++#include "qemu/osdep.h"
++#include "hw/misc/esp32_wifi_link.h"
++
++static const uint8_t STA[6] = { 0x02, 0x4c, 0x2a, 0x01, 0x12, 0x34 };
++static const uint8_t BCAST[6] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
++
++static size_t unhex(const char *hex, uint8_t *out)
++{
++    size_t n = 0;
++    for (; hex[0] && hex[1]; hex += 2) {
++        unsigned v;
++        g_assert(sscanf(hex, "%2x", &v) == 1);
++        out[n++] = (uint8_t)v;
++    }
++    return n;
++}
++
++static size_t make_mgmt(uint8_t *f, uint8_t subtype, const uint8_t a1[6],
++                        const uint8_t a3[6], const uint8_t *body, size_t blen)
++{
++    memset(f, 0, ESP32_WLAN_HDR_LEN);
++    f[0] = (uint8_t)(subtype << 4);
++    memcpy(f + 4, a1, 6);
++    memcpy(f + 10, STA, 6);
++    memcpy(f + 16, a3, 6);
++    if (blen) {
++        memcpy(f + ESP32_WLAN_HDR_LEN, body, blen);
++    }
++    return ESP32_WLAN_HDR_LEN + blen;
++}
++
++static size_t make_data(uint8_t *f, const uint8_t bssid[6], uint8_t subtype)
++{
++    static const uint8_t arp[28] = { 0, 1, 8, 0, 6, 4, 0, 1 };
++    memset(f, 0, 80);
++    f[0] = (uint8_t)((subtype << 4) | (ESP32_WLAN_TYPE_DATA << 2));
++    f[1] = ESP32_WLAN_FLAG_TO_DS;
++    memcpy(f + 4, bssid, 6);
++    memcpy(f + 10, STA, 6);
++    memcpy(f + 16, BCAST, 6);
++    const uint8_t llc[8] = { 0xaa, 0xaa, 0x03, 0, 0, 0, 0x08, 0x06 };
++    memcpy(f + 24, llc, 8);
++    memcpy(f + 32, arp, sizeof(arp));
++    return 32 + sizeof(arp);
++}
++
++static void test_ie_parser(void)
++{
++    const uint8_t *v;
++    uint8_t vl;
++    const uint8_t ies[] = { 0, 4, 'a', 'b', 'c', 'd', 1, 2, 0x82, 0x84, 3, 1, 6 };
++
++    g_assert_cmpint(esp32_wlan_find_ie(ies, sizeof(ies), 0, &v, &vl), ==, ESP32_WLAN_OK);
++    g_assert_cmpuint(vl, ==, 4);
++    g_assert(!memcmp(v, "abcd", 4));
++    g_assert_cmpint(esp32_wlan_find_ie(ies, sizeof(ies), 3, &v, &vl), ==, ESP32_WLAN_OK);
++    g_assert_cmpuint(v[0], ==, 6);
++    g_assert_cmpint(esp32_wlan_find_ie(ies, sizeof(ies), 48, &v, &vl), ==,
++                    ESP32_WLAN_ERR_UNSUPPORTED);
++    g_assert_cmpint(esp32_wlan_find_ie(ies, 0, 0, &v, &vl), ==, ESP32_WLAN_ERR_UNSUPPORTED);
++
++    const uint8_t overrun[] = { 1, 2, 0x82, 0x84, 0, 32, 'x' };
++    g_assert_cmpint(esp32_wlan_find_ie(overrun, sizeof(overrun), 0, &v, &vl), ==,
++                    ESP32_WLAN_ERR_MALFORMED);
++    const uint8_t dangling[] = { 1, 1, 0x82, 0 };
++    g_assert_cmpint(esp32_wlan_find_ie(dangling, sizeof(dangling), 48, &v, &vl), ==,
++                    ESP32_WLAN_ERR_MALFORMED);
++}
++
++static void test_header_lengths(void)
++{
++    uint8_t f[64] = { 0 };
++    Esp32WlanHeader h;
++
++    f[0] = 0x08;
++    g_assert_cmpint(esp32_wlan_parse_header(f, 24, &h), ==, ESP32_WLAN_OK);
++    g_assert_cmpuint(h.hdr_len, ==, 24);
++    f[0] = 0x88;
++    g_assert_cmpint(esp32_wlan_parse_header(f, 26, &h), ==, ESP32_WLAN_OK);
++    g_assert_cmpuint(h.hdr_len, ==, 26);
++    g_assert_cmpint(esp32_wlan_parse_header(f, 25, &h), ==, ESP32_WLAN_ERR_TRUNCATED);
++    f[1] = ESP32_WLAN_FLAG_TO_DS | ESP32_WLAN_FLAG_FROM_DS;
++    g_assert_cmpint(esp32_wlan_parse_header(f, 32, &h), ==, ESP32_WLAN_OK);
++    g_assert_cmpuint(h.hdr_len, ==, 32);
++    f[0] = 0xd4;
++    f[1] = 0;
++    g_assert_cmpint(esp32_wlan_parse_header(f, 10, &h), ==, ESP32_WLAN_OK);
++    g_assert_cmpint(esp32_wlan_parse_header(f, 9, &h), ==, ESP32_WLAN_ERR_TRUNCATED);
++}
++
++static void test_data_to_ethernet_captured(void)
++{
++    uint8_t frame[256], eth[1600];
++    size_t len, eth_len;
++
++    /* Captured ARP request; DMA length 64 includes the 4-byte FCS placeholder. */
++    len = unhex("08010000100100c40a56100100c40a24ffffffffffff2000aaaa0300000008060001"
++                "080006040001100100c40a24000000000000000000000a00020fefbeadde", frame);
++    g_assert_cmpuint(len, ==, 64);
++    g_assert_cmpint(esp32_wlan_data_to_ethernet(frame, len - ESP32_WLAN_FCS_LEN, eth,
++                                                sizeof(eth), &eth_len), ==, ESP32_WLAN_OK);
++    g_assert_cmpuint(eth_len, ==, 14 + 28);        /* no legacy "+22" garbage */
++    g_assert(!memcmp(eth, BCAST, 6));              /* DA = addr3 */
++    g_assert(!memcmp(eth + 6, frame + 10, 6));     /* SA = addr2 */
++    g_assert_cmpuint(eth[12], ==, 0x08);
++    g_assert_cmpuint(eth[13], ==, 0x06);
++
++    /* Captured DNS query (IPv4 total length 57). */
++    len = unhex("08010000100100c40a56100100c40a2452550a0002038000aaaa030000000800450000"
++                "3900020000401162a10a00020f0a000203a475003500250146723401000001000000"
++                "000000076578616d706c6503636f6d0000010001efbeadde", frame);
++    g_assert_cmpint(esp32_wlan_data_to_ethernet(frame, len - ESP32_WLAN_FCS_LEN, eth,
++                                                sizeof(eth), &eth_len), ==, ESP32_WLAN_OK);
++    g_assert_cmpuint(eth_len, ==, 14 + 57);
++    g_assert(!memcmp(eth, frame + 16, 6));         /* real gateway MAC, not the BSSID */
++
++    /* IPv4 total length larger than the frame: rejected, never over-read. */
++    frame[32 + 3] = 0xff;
++    g_assert_cmpint(esp32_wlan_data_to_ethernet(frame, len - ESP32_WLAN_FCS_LEN, eth,
++                                                sizeof(eth), &eth_len), ==,
++                    ESP32_WLAN_ERR_MALFORMED);
++    frame[32 + 3] = 0x39;
++
++    /* Destination buffer too small: rejected instead of truncated. */
++    g_assert_cmpint(esp32_wlan_data_to_ethernet(frame, len - ESP32_WLAN_FCS_LEN, eth, 40,
++                                                &eth_len), ==, ESP32_WLAN_ERR_TOO_BIG);
++
++    frame[1] |= ESP32_WLAN_FLAG_PROTECTED;
++    g_assert_cmpint(esp32_wlan_data_to_ethernet(frame, len - ESP32_WLAN_FCS_LEN, eth,
++                                                sizeof(eth), &eth_len), ==,
++                    ESP32_WLAN_ERR_UNSUPPORTED);
++
++    /* Null function carries no payload. */
++    uint8_t null_frame[24] = { 0x48, 0x01 };
++    g_assert_cmpint(esp32_wlan_data_to_ethernet(null_frame, 24, eth, sizeof(eth), &eth_len),
++                    ==, ESP32_WLAN_ERR_NO_PAYLOAD);
++}
++
++static void test_ethernet_to_data(void)
++{
++    uint8_t eth[64], frame[128];
++    size_t flen, blen;
++    const uint8_t bssid[6] = { 0x06, 0x4c, 0x2a, 0x01, 0x12, 0x6e };
++    const uint8_t gw[6] = { 0x52, 0x55, 0x0a, 0x00, 0x02, 0x02 };
++
++    memcpy(eth, STA, 6);
++    memcpy(eth + 6, gw, 6);
++    eth[12] = 0x08;
++    eth[13] = 0x06;
++    for (int i = 0; i < 28; i++) {
++        eth[14 + i] = (uint8_t)i;
++    }
++    g_assert_cmpint(esp32_wlan_ethernet_to_data(eth, 42, bssid, 7, frame, sizeof(frame),
++                                                &flen), ==, ESP32_WLAN_OK);
++    g_assert_cmpuint(flen, ==, 24 + 8 + 28);
++    g_assert_cmpuint(frame[0], ==, 0x08);
++    g_assert_cmpuint(frame[1], ==, ESP32_WLAN_FLAG_FROM_DS);
++    g_assert(!memcmp(frame + 4, STA, 6));          /* addr1 = DA */
++    g_assert(!memcmp(frame + 10, bssid, 6));       /* addr2 = BSSID */
++    g_assert(!memcmp(frame + 16, gw, 6));          /* addr3 = SA */
++    g_assert_cmpuint(frame[22] | (frame[23] << 8), ==, 7 << 4);
++    g_assert(!memcmp(frame + 32, eth + 14, 28));
++
++    /* Round trip back through the station direction. */
++    uint8_t back[128], eth2[64];
++    memcpy(back, frame, flen);
++    back[1] = ESP32_WLAN_FLAG_TO_DS;
++    memcpy(back + 4, bssid, 6);
++    memcpy(back + 10, STA, 6);
++    memcpy(back + 16, gw, 6);
++    g_assert_cmpint(esp32_wlan_data_to_ethernet(back, flen, eth2, sizeof(eth2), &blen), ==,
++                    ESP32_WLAN_OK);
++    g_assert_cmpuint(blen, ==, 42);
++    g_assert(!memcmp(eth2 + 12, eth + 12, 30));
++
++    eth[12] = 0x00;                                /* 802.3 length field */
++    g_assert_cmpint(esp32_wlan_ethernet_to_data(eth, 42, bssid, 0, frame, sizeof(frame),
++                                                &flen), ==, ESP32_WLAN_ERR_UNSUPPORTED);
++    eth[12] = 0x08;
++    g_assert_cmpint(esp32_wlan_ethernet_to_data(eth, 42, bssid, 0, frame, 40, &flen), ==,
++                    ESP32_WLAN_ERR_TOO_BIG);
++    g_assert_cmpint(esp32_wlan_ethernet_to_data(eth, 10, bssid, 0, frame, sizeof(frame),
++                                                &flen), ==, ESP32_WLAN_ERR_TRUNCATED);
++}
++
++static void test_builders(void)
++{
++    uint8_t f[256];
++    const uint8_t bssid[6] = { 0x06, 0x4c, 0x2a, 0x01, 0x12, 0x6e };
++    const uint8_t *v;
++    uint8_t vl;
++    size_t n;
++
++    n = esp32_wlan_build_probe_response(f, sizeof(f), STA, bssid, 1,
++                                        (const uint8_t *)"qualquer", 8, 6, 1234);
++    g_assert_cmpuint(n, >, 36);
++    g_assert_cmpuint(f[0], ==, 0x50);
++    g_assert_cmpint(esp32_wlan_find_ie(f + 36, n - 36, ESP32_WLAN_IE_SSID, &v, &vl), ==,
++                    ESP32_WLAN_OK);
++    g_assert_cmpuint(vl, ==, 8);
++    g_assert(!memcmp(v, "qualquer", 8));
++    g_assert_cmpint(esp32_wlan_find_ie(f + 36, n - 36, ESP32_WLAN_IE_DS_PARAMS, &v, &vl), ==,
++                    ESP32_WLAN_OK);
++    g_assert_cmpuint(v[0], ==, 6);
++    g_assert_cmpuint(f[34] & 0x10, ==, 0);         /* capability: no privacy bit */
++    g_assert_cmpuint(esp32_wlan_build_probe_response(f, 20, STA, bssid, 1,
++                                                     (const uint8_t *)"x", 1, 6, 0), ==, 0);
++
++    n = esp32_wlan_build_beacon(f, sizeof(f), bssid, 2, 6, 0);
++    g_assert_cmpint(esp32_wlan_find_ie(f + 36, n - 36, ESP32_WLAN_IE_SSID, &v, &vl), ==,
++                    ESP32_WLAN_OK);
++    g_assert_cmpuint(vl, ==, 0);                   /* hidden: no network announced */
++
++    n = esp32_wlan_build_assoc_response(f, sizeof(f), STA, bssid, 3, false, 1);
++    g_assert_cmpuint(f[0], ==, 0x10);
++    g_assert_cmpuint(f[24] | (f[25] << 8), ==, 0x0001);
++    g_assert_cmpuint(f[26] | (f[27] << 8), ==, 0);
++    g_assert_cmpuint(f[28] | (f[29] << 8), ==, 0xc001);
++
++    n = esp32_wlan_build_auth_response(f, sizeof(f), STA, bssid, 4, 0, 0);
++    g_assert_cmpuint(n, ==, 30);
++    g_assert_cmpuint(f[26], ==, 2);
++}
++
++static Esp32WifiLinkAction tx(Esp32WifiLink *l, const uint8_t *f, size_t n)
++{
++    return esp32_wifi_link_on_tx(l, f, n);
++}
++
++static void connect_link(Esp32WifiLink *l)
++{
++    uint8_t f[128];
++    const uint8_t probe[] = { 0, 3, 'x', 'y', 'z', 1, 1, 0x82 };
++    const uint8_t auth[] = { 0, 0, 1, 0, 0, 0 };
++    const uint8_t assoc[] = { 0x21, 0x04, 0x03, 0x00, 0, 3, 'x', 'y', 'z' };
++
++    g_assert_cmpint(tx(l, f, make_mgmt(f, ESP32_WLAN_MGT_PROBE_REQ, BCAST, BCAST, probe,
++                                       sizeof(probe))), ==, ESP32_WIFI_ACT_PROBE_RESPONSE);
++    g_assert_cmpint(tx(l, f, make_mgmt(f, ESP32_WLAN_MGT_AUTH, l->bssid, l->bssid, auth,
++                                       sizeof(auth))), ==, ESP32_WIFI_ACT_AUTH_RESPONSE);
++    g_assert_cmpint(l->state, ==, ESP32_WIFI_LINK_AUTHENTICATED);
++    g_assert_cmpint(tx(l, f, make_mgmt(f, ESP32_WLAN_MGT_ASSOC_REQ, l->bssid, l->bssid, assoc,
++                                       sizeof(assoc))), ==, ESP32_WIFI_ACT_ASSOC_RESPONSE);
++    g_assert(esp32_wifi_link_is_up(l));
++}
++
++static void test_state_machine(void)
++{
++    Esp32WifiLink l = { 0 };
++    uint8_t f[128];
++    esp32_wifi_link_reset(&l, STA);
++    g_assert_cmpint(l.state, ==, ESP32_WIFI_LINK_IDLE);
++    g_assert(memcmp(l.bssid, STA, 6));
++    g_assert_cmpuint(l.bssid[0] & 0x03, ==, 0x02);
++
++    /* Wildcard scan: nothing is announced. */
++    const uint8_t wildcard[] = { 0, 0, 1, 1, 0x82 };
++    g_assert_cmpint(tx(&l, f, make_mgmt(f, ESP32_WLAN_MGT_PROBE_REQ, BCAST, BCAST, wildcard,
++                                        sizeof(wildcard))), ==, ESP32_WIFI_ACT_NONE);
++
++    /* Data before association is refused with a deauthentication. */
++    g_assert_cmpint(tx(&l, f, make_data(f, l.bssid, 0)), ==, ESP32_WIFI_ACT_DEAUTH);
++
++    connect_link(&l);
++    g_assert_cmpuint(l.link_ups, ==, 1);
++    g_assert_cmpint(tx(&l, f, make_data(f, l.bssid, 0)), ==, ESP32_WIFI_ACT_FORWARD_DATA);
++    g_assert_cmpint(tx(&l, f, make_data(f, l.bssid, 4)), ==, ESP32_WIFI_ACT_NONE);
++
++    /* Station leaves: deterministic return to idle, counted once. */
++    const uint8_t reason[] = { 8, 0 };
++    g_assert_cmpint(tx(&l, f, make_mgmt(f, ESP32_WLAN_MGT_DEAUTH, l.bssid, l.bssid, reason,
++                                        sizeof(reason))), ==, ESP32_WIFI_ACT_NONE);
++    g_assert_cmpint(l.state, ==, ESP32_WIFI_LINK_IDLE);
++    g_assert_cmpuint(l.link_downs, ==, 1);
++
++    /* Non-open authentication (SAE) is rejected, never negotiated. */
++    const uint8_t sae[] = { 3, 0, 1, 0, 0, 0 };
++    g_assert_cmpint(tx(&l, f, make_mgmt(f, ESP32_WLAN_MGT_AUTH, l.bssid, l.bssid, sae,
++                                        sizeof(sae))), ==, ESP32_WIFI_ACT_AUTH_REJECT);
++
++    /* Station beaconing (SoftAP) is reported as unsupported. */
++    g_assert_cmpint(tx(&l, f, make_mgmt(f, ESP32_WLAN_MGT_BEACON, BCAST, STA, NULL, 0)), ==,
++                    ESP32_WIFI_ACT_SOFTAP_UNSUPPORTED);
++
++    /* 100 reconnect/reset cycles stay deterministic. */
++    for (int i = 0; i < 100; i++) {
++        connect_link(&l);
++        esp32_wifi_link_reset(&l, STA);
++        g_assert_cmpint(l.state, ==, ESP32_WIFI_LINK_IDLE);
++    }
++    g_assert_cmpuint(l.link_ups, ==, 101);
++    g_assert_cmpuint(l.link_downs, ==, 101);
++}
++
++/*
++ * With the explicit ignore-password option the security fields of the station
++ * config the driver built are cleared to WIFI_AUTH_OPEN before the driver uses
++ * them; the SSID is left untouched. Verifies the byte ranges only.
++ */
++static void test_open_config_ranges(void)
++{
++    const Esp32WifiDriverProfile *p = &esp32_wifi_driver_profiles[0];
++    uint8_t cfg[256];
++    memset(cfg, 0x5a, sizeof(cfg));
++
++    esp32_wifi_neutralize_sta_config(p, cfg);
++
++    /* SSID (offset 0..31) preserved. */
++    for (uint32_t i = 0; i < p->off_password && i < 32; i++) {
++        g_assert_cmpuint(cfg[i], ==, 0x5a);
++    }
++    for (uint32_t i = 0; i < p->password_len; i++) {
++        g_assert_cmpuint(cfg[p->off_password + i], ==, 0);
++    }
++    g_assert_cmpuint(cfg[p->off_bssid_set], ==, 0);
++    for (int i = 0; i < 4; i++) {
++        g_assert_cmpuint(cfg[p->off_authmode + i], ==, 0);   /* WIFI_AUTH_OPEN */
++    }
++    g_assert_cmpuint(cfg[p->off_pmf_required], ==, 0);
++    /* A byte just past the last cleared field stays untouched. */
++    g_assert_cmpuint(cfg[p->off_authmode + 8], ==, 0x5a);
++
++    Esp32WifiConfigRange ranges[ESP32_WIFI_CONFIG_RANGES];
++    g_assert_cmpint(esp32_wifi_sta_config_ranges(p, ranges), ==, ESP32_WIFI_CONFIG_RANGES);
++    g_assert_cmpuint(p->config_size, ==, 184);
++    for (int i = 0; i < ESP32_WIFI_CONFIG_RANGES; i++) {
++        g_assert_cmpuint(ranges[i].offset + ranges[i].len, <=, p->config_size);
++    }
++}
++
++int main(int argc, char **argv)
++{
++    g_test_init(&argc, &argv, NULL);
++    g_test_add_func("/esp32-wifi-link/ie-parser", test_ie_parser);
++    g_test_add_func("/esp32-wifi-link/header-lengths", test_header_lengths);
++    g_test_add_func("/esp32-wifi-link/data-to-ethernet", test_data_to_ethernet_captured);
++    g_test_add_func("/esp32-wifi-link/ethernet-to-data", test_ethernet_to_data);
++    g_test_add_func("/esp32-wifi-link/builders", test_builders);
++    g_test_add_func("/esp32-wifi-link/state-machine", test_state_machine);
++    g_test_add_func("/esp32-wifi-link/open-config-ranges", test_open_config_ranges);
++    return g_test_run();
++}

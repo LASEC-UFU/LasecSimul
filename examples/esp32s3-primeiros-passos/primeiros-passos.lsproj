@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 2,
+  "components": [
+    {
+      "id": "esp32s3",
+      "typeId": "subcircuits.esp32_s3_devkitc_1",
+      "properties": {
+        "__ui_exposedMcu_mcu1_firmwarePath": "primeiros-passos.bin"
+      },
+      "label": "ESP32-S3",
+      "showValue": false,
+      "visual": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0
+      },
+      "showId": true
+    },
+    {
+      "id": "r1",
+      "typeId": "passive.resistor",
+      "properties": {
+        "resistance": 330
+      },
+      "label": "R1",
+      "showValue": true,
+      "visual": {
+        "x": -72,
+        "y": 45.5,
+        "rotation": 0
+      },
+      "showId": true
+    },
+    {
+      "id": "led1",
+      "typeId": "outputs.led",
+      "properties": {
+        "color": "Green",
+        "threshold": 1.8,
+        "resistance": 1
+      },
+      "label": "Ligado",
+      "showValue": false,
+      "visual": {
+        "x": -112,
+        "y": 50,
+        "rotation": 180
+      },
+      "showId": true
+    },
+    {
+      "id": "r2",
+      "typeId": "passive.resistor",
+      "properties": {
+        "resistance": 330
+      },
+      "label": "R2",
+      "showValue": true,
+      "visual": {
+        "x": -72,
+        "y": 105.5,
+        "rotation": 0
+      },
+      "showId": true
+    },
+    {
+      "id": "led2",
+      "typeId": "outputs.led",
+      "properties": {
+        "color": "Yellow",
+        "threshold": 1.8,
+        "resistance": 1
+      },
+      "label": "Brilho",
+      "showValue": false,
+      "visual": {
+        "x": -112,
+        "y": 110,
+        "rotation": 180
+      },
+      "showId": true
+    },
+    {
+      "id": "gnd1",
+      "typeId": "other.ground",
+      "properties": {},
+      "label": "GND",
+      "showValue": false,
+      "visual": {
+        "x": -152,
+        "y": 128,
+        "rotation": 0
+      },
+      "showId": false
+    },
+    {
+      "id": "botao",
+      "typeId": "switches.push",
+      "properties": {
+        "closed": false,
+        "normallyClosed": false,
+        "key": ""
+      },
+      "label": "Botao",
+      "showValue": false,
+      "visual": {
+        "x": -72,
+        "y": 150,
+        "rotation": 0
+      },
+      "showId": true
+    },
+    {
+      "id": "gnd2",
+      "typeId": "other.ground",
+      "properties": {},
+      "label": "GND",
+      "showValue": false,
+      "visual": {
+        "x": -104,
+        "y": 176,
+        "rotation": 0
+      },
+      "showId": false
+    },
+    {
+      "id": "pot",
+      "typeId": "passive.potentiometer",
+      "properties": {
+        "resistance": 10000,
+        "position": 0.5
+      },
+      "label": "Potenciometro",
+      "showValue": false,
+      "visual": {
+        "x": 160,
+        "y": 34,
+        "rotation": 0
+      },
+      "showId": true
+    }
+  ],
+  "topology": {
+    "revision": 1,
+    "nodes": [],
+    "conductors": [
+      {
+        "id": "w1",
+        "from": {
+          "kind": "port",
+          "componentId": "esp32s3",
+          "pinId": "G04"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "r1",
+          "pinId": "pin-2"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "kind": "port",
+          "componentId": "r1",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "led1",
+          "pinId": "anode"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "kind": "port",
+          "componentId": "led1",
+          "pinId": "cathode"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "gnd1",
+          "pinId": "pin"
+        },
+        "vertices": [
+          {
+            "x": -144,
+            "y": 50
+          }
+        ]
+      },
+      {
+        "id": "w4",
+        "from": {
+          "kind": "port",
+          "componentId": "esp32s3",
+          "pinId": "G05"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "r2",
+          "pinId": "pin-2"
+        },
+        "vertices": [
+          {
+            "x": -28,
+            "y": 58
+          },
+          {
+            "x": -28,
+            "y": 110
+          }
+        ]
+      },
+      {
+        "id": "w5",
+        "from": {
+          "kind": "port",
+          "componentId": "r2",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "led2",
+          "pinId": "anode"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "kind": "port",
+          "componentId": "led2",
+          "pinId": "cathode"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "gnd1",
+          "pinId": "pin"
+        },
+        "vertices": [
+          {
+            "x": -144,
+            "y": 110
+          }
+        ]
+      },
+      {
+        "id": "w7",
+        "from": {
+          "kind": "port",
+          "componentId": "esp32s3",
+          "pinId": "G06"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "botao",
+          "pinId": "pin-2"
+        },
+        "vertices": [
+          {
+            "x": -20,
+            "y": 66
+          },
+          {
+            "x": -20,
+            "y": 158
+          }
+        ]
+      },
+      {
+        "id": "w8",
+        "from": {
+          "kind": "port",
+          "componentId": "botao",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "gnd2",
+          "pinId": "pin"
+        },
+        "vertices": [
+          {
+            "x": -96,
+            "y": 158
+          }
+        ]
+      },
+      {
+        "id": "w9",
+        "from": {
+          "kind": "port",
+          "componentId": "pot",
+          "pinId": "pin-2"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "esp32s3",
+          "pinId": "G01"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "kind": "port",
+          "componentId": "pot",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "esp32s3",
+          "pinId": "GND_2"
+        },
+        "vertices": [
+          {
+            "x": 144,
+            "y": 26
+          }
+        ]
+      },
+      {
+        "id": "w11",
+        "from": {
+          "kind": "port",
+          "componentId": "pot",
+          "pinId": "pin-3"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "esp32s3",
+          "pinId": "3V3"
+        },
+        "vertices": [
+          {
+            "x": 176,
+            "y": -16
+          },
+          {
+            "x": -20,
+            "y": -16
+          },
+          {
+            "x": -20,
+            "y": 26
+          }
+        ]
+      }
+    ]
+  },
+  "visual": {
+    "viewport": {
+      "x": 420,
+      "y": 200,
+      "zoom": 1.6
+    }
+  },
+  "simulationSettings": {}
+}

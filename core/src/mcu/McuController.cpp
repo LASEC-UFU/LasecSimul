@@ -197,7 +197,18 @@ std::string labRouterOpenEthArgument(std::string_view arenaName) {
            ",connect=127.0.0.1:" + std::to_string(configuredGatewayPort());
 }
 
-void configureNetwork(QemuLaunchSpec& spec, std::string_view arenaName) {
+bool hasNicModel(const char* models, std::string_view model) {
+    std::string_view rest = models ? models : "";
+    if (rest == "*") return true;
+    while (!rest.empty()) {
+        const size_t comma = rest.find(',');
+        if (rest.substr(0, comma) == model) return true;
+        rest = comma == std::string_view::npos ? std::string_view() : rest.substr(comma + 1);
+    }
+    return false;
+}
+
+void configureNetwork(QemuLaunchSpec& spec, std::string_view arenaName, const char* nicModels) {
     const std::string mode = environmentValue("LASECSIMUL_NETWORK_MODE", "disabled");
     if (mode != "disabled" && mode != "lab-router" && mode != "lab-bridge" && mode != "isolated") {
         throw std::invalid_argument(
@@ -210,6 +221,12 @@ void configureNetwork(QemuLaunchSpec& spec, std::string_view arenaName) {
     // de compilacao nao faz parte de uma imagem merged e a heuristica seria instavel.
     if (mode == "disabled") {
         spec.diagnostics += "[LasecSimul] network=disabled; no NIC/backend will be created\n";
+        return;
+    }
+
+    // O modo vale para a sessao toda; um chip sem a placa de rede no QEMU fica fora dela.
+    if (!hasNicModel(nicModels, networkModel())) {
+        spec.diagnostics += "[LasecSimul] network=unavailable; this chip has no " + networkModel() + " in QEMU\n";
         return;
     }
 
@@ -309,7 +326,7 @@ QemuLaunchSpec McuController::buildLaunchSpec(const std::filesystem::path& firmw
         (selectedTransportForDiag && std::string_view(selectedTransportForDiag) == "VNEXT_B")
             ? "[LasecSimul] transport=vnext_b\n"
             : "[LasecSimul] transport=legacy\n";
-    configureNetwork(spec, arenaName);
+    configureNetwork(spec, arenaName, m_adapter.guestInterface().nic_models);
     if (std::getenv("LASECSIMUL_TEST_ELF_BOOT")) {
         for (size_t i = 0; i + 1 < spec.args.size(); ++i) {
             if (spec.args[i] == "-drive") {
@@ -345,10 +362,14 @@ void McuController::start(const std::filesystem::path& firmwarePath, const std::
     // disparou um reset inesperado do firmware (GPIO nunca chegou a alternar) -- a sonda mede um
     // teto de throughput otimista que não existe numa sessão real, então "calibrar" contra ela piora
     // o problema em vez de corrigir. Desligado até uma metodologia de medição que reflita o custo
-    // real do dispatch (ou outra abordagem) existir -- `QemuIcountCalibrator`/`Esp32Adapter.cpp::
+    // real do dispatch (ou outra abordagem) existir -- `QemuIcountCalibrator`/`EspAdapter.cpp::
     // configuredIcountShift()` continuam prontos (e testados) pra quando isso for retomado, só não
-    // chamados aqui. `Esp32Adapter.cpp` mantém o fallback `shift=4` de sempre.
+    // chamados aqui. `EspAdapter.cpp` mantém o fallback `shift=4` de sempre.
     m_runtimeIdentity = identity;
+    // Sem isto o chip reiniciava para sempre, calado: a ROM nao acha o que iniciar.
+    if (!std::getenv("LASECSIMUL_TEST_ELF_BOOT"))
+        if (const std::optional<std::string> problem = m_adapter.checkFirmware(firmwarePath.string()))
+            throw std::runtime_error("O firmware não roda nesta placa: " + *problem);
     QemuLaunchSpec spec = buildLaunchSpec(
         firmwarePath, arenaName, callSiteBinaryOverride, debug, identity);
     // O backend socket do QEMU encerra qemu_init() quando connect() recebe ECONNREFUSED.

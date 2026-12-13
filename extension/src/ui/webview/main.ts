@@ -815,7 +815,7 @@ let serialTerminalLayer: HTMLDivElement | undefined;
  * SimulIDE, este ganha escrita -- `requestMcuSerialMonitorWrite` injeta bytes direto no RX real da
  * USART via `uart{N}_rx_inject_hex` (Core), sem exigir fio nenhum (mesmo espírito do resto do
  * monitor). Bytes enviados aparecem no próprio painel "Entrada" (o Core também os injeta em
- * `rxMonitor`, ver `Esp32Adapter.cpp::usartInjectRxBytes`), então a Webview não precisa ecoá-los
+ * `rxMonitor`, ver `EspAdapter.cpp::usartInjectRxBytes`), então a Webview não precisa ecoá-los
  * localmente. */
 interface McuSerialMonitorRuntime {
   label: string; portLabel: string; opened: boolean; online: boolean; error?: string;

@@ -1,0 +1,30 @@
+{
+  "comment": "Entrada de scripts/generate-esp-board.mjs: o simbolo do chip (na ordem dos pinos do QFN56, a partir do canto superior esquerdo e no sentido anti-horario) e a placa. Depois de mudar: node scripts/generate-esp-board.mjs espressif-esp32s3",
+  "chipId": "espressif.esp32s3",
+  "name": "ESP32-S3",
+  "machine": "esp32s3",
+  "romDirectory": "esp32s3",
+  "gdbTarget": "xtensa-esp32s3-elf",
+  "imageChipId": 9,
+  "flashSizesMB": [2, 4, 8, 16],
+  "network": false,
+  "gpioCount": 49,
+  "missingGpios": [22, 23, 24, 25],
+  "uarts": 3,
+  "chip": {
+    "left": ["RST", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "bottom": [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26],
+    "right": [38, 37, 36, 35, 34, 33, 47, 48, 32, 31, 30, 29, 28, 27],
+    "top": [46, 45, 44, 43, 42, 41, 40, 39]
+  },
+  "board": {
+    "typeId": "subcircuits.esp32_s3_devkitc_1",
+    "file": "esp32_s3_devkitc_1.lssubcircuit",
+    "name": "ESP32-S3 DevKitC-1 (placa completa)",
+    "nameEn": "ESP32-S3 DevKitC-1 (full board)",
+    "module": "ESP32-S3-WROOM-1",
+    "bootGpio": 0,
+    "left": ["3V3", "3V3", "RST", 4, 5, 6, 7, 15, 16, 17, 18, 8, 3, 46, 9, 10, 11, 12, 13, 14, "5V", "GND"],
+    "right": ["GND", { "gpio": 43, "label": "TX" }, { "gpio": 44, "label": "RX" }, 1, 2, 42, 41, 40, 39, 38, 37, 36, 35, 0, 45, 48, 47, 21, 20, 19, "GND", "GND"]
+  }
+}

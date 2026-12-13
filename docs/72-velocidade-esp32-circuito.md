@@ -2,6 +2,9 @@
 
 **Classificação:** diagnóstico medido + correção implementada.
 
+Os números são da v0.0.127. A base QEMU 9.2.2 refez o detector de laços e ficou mais rápida: ver a seção Velocidade de
+[73-qemu-atualizacao.md](73-qemu-atualizacao.md).
+
 **Pedido:** projetos com ESP32 rodavam abaixo do tempo real, e o problema voltava a cada display ou periférico
 novo. O objetivo foi atacar a causa geral: o trabalho repetido dentro do QEMU e a espera de um lado pelo outro.
 

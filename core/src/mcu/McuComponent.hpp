@@ -540,12 +540,11 @@ private:
      * silenciosamente a partir do ponto do erro, mesmo espírito tolerante de `uart_enqueue_hex` em
      * `devices/simulide-peripherals/src/lib.c`. */
     void injectUsartRxHex(uint64_t regionStart, const std::string& hex);
-    /** VNEXT_B: passa ao QEMU (C2A) os bytes que estão no FIFO de RX da USART do adaptador. Com
-     * `m_callbackState->mutex` tomado. */
-    void deliverVnextBUartRxLocked(QemuModule& usart);
-    /** VNEXT_B: passa ao QEMU (C2A) os bytes que o SPI do adaptador recebeu no MISO. Com
-     * `m_callbackState->mutex` tomado. */
-    void deliverVnextBSpiRxLocked(QemuModule& spi);
+    /** VNEXT_B: passa ao QEMU (C2A) o que os módulos têm para o guest (bytes recebidos, eventos de
+     * periféricos), enquanto couber no anel; false se sobrou algo. Com `m_callbackState->mutex` tomado. */
+    bool deliverGuestEventsLocked();
+    /** O módulo `index` do tipo `kind`, ou nullptr. */
+    QemuModule* moduleOf(ModuleKind kind, uint32_t index) const;
 
     // Mesmas impedâncias REAIS de `IoPin` no SimulIDE real (`.codex-simulide-src/src/gui/
     // circuitwidget/iopin.cpp` -- `m_outputImp`/`m_inputImp`, usadas por `Esp32Pin`/todo pino de
@@ -710,9 +709,10 @@ private:
     bool m_guestInputsFresh = false;         // nada mudou desde que as entradas foram publicadas
     bool m_guestInputsMissingReported = false;
     bool m_vnextBGpioInPublished = false;
-    // Último GPIO_IN/GPIO_IN1 entregue ao modelo de GPIO do QEMU como evento C2A (interrupção na borda).
-    std::array<uint64_t, 2> m_vnextBNotifiedGpioIn{};
-    std::array<bool, 2> m_vnextBNotifiedGpioInValid{};
+    // As palavras dos pads (LsdnGuestInterface) como foram entregues ao QEMU em evento C2A (interrupção na borda).
+    std::array<uint64_t, LSDN_GUEST_WORDS> m_vnextBNotifiedGpioIn{};
+    std::array<bool, LSDN_GUEST_WORDS> m_vnextBNotifiedGpioInValid{};
+    LsdnGuestInterface m_guestInterface{};
     // true entre despachar uma mudança elétrica (VNEXT_B ou arena LEGACY) e o próximo stamp()
     // estampá-la: enquanto isso nenhum outro evento é despachado, senão duas mudanças caem no mesmo
     // solve e o pulso some.
@@ -726,7 +726,7 @@ private:
         uint32_t lane = 0;
         uint64_t requestSeq = 0;
         std::vector<uint8_t> op;
-        uint64_t moduleBase = 0;
+        uint32_t bus = 0; // I2C0, I2C1: o indice do modulo
         bool start = false;
     };
     std::optional<VnextBElectricalI2c> m_vnextBElectricalI2c;

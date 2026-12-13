@@ -1,0 +1,3377 @@
+{
+  "schemaVersion": 3,
+  "typeId": "subcircuits.esp32_s3_devkitc_1",
+  "name": "ESP32-S3 DevKitC-1 (placa completa)",
+  "language": "pt-BR",
+  "translations": {
+    "en": {
+      "name": "ESP32-S3 DevKitC-1 (full board)"
+    }
+  },
+  "serialPorts": [
+    {
+      "label": "UART0",
+      "usartIndex": 0
+    },
+    {
+      "label": "UART1",
+      "usartIndex": 1
+    },
+    {
+      "label": "UART2",
+      "usartIndex": 2
+    }
+  ],
+  "components": [
+    {
+      "id": "mcu1",
+      "typeId": "espressif.esp32s3",
+      "properties": {},
+      "label": "ESP32-S3",
+      "showValue": false,
+      "visual": {
+        "x": 400,
+        "y": 240,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_RST",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "RST",
+        "pinId": "RST",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 362,
+        "y": 266,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G00",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G00",
+        "pinId": "G00",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 334,
+        "y": 274,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G01",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G01",
+        "pinId": "G01",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 362,
+        "y": 282,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G02",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G02",
+        "pinId": "G02",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 334,
+        "y": 290,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G03",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G03",
+        "pinId": "G03",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 362,
+        "y": 298,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G04",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G04",
+        "pinId": "G04",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 334,
+        "y": 306,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G05",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G05",
+        "pinId": "G05",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 362,
+        "y": 314,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G06",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G06",
+        "pinId": "G06",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 334,
+        "y": 322,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G07",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G07",
+        "pinId": "G07",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 362,
+        "y": 330,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G08",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G08",
+        "pinId": "G08",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 334,
+        "y": 338,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G09",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G09",
+        "pinId": "G09",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 362,
+        "y": 346,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G10",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G10",
+        "pinId": "G10",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 400,
+        "y": 417,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G11",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G11",
+        "pinId": "G11",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 408,
+        "y": 389,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G12",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G12",
+        "pinId": "G12",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 416,
+        "y": 417,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G13",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G13",
+        "pinId": "G13",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 424,
+        "y": 389,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G14",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G14",
+        "pinId": "G14",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 432,
+        "y": 417,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G15",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G15",
+        "pinId": "G15",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 440,
+        "y": 389,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G16",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G16",
+        "pinId": "G16",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 448,
+        "y": 417,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G17",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G17",
+        "pinId": "G17",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 456,
+        "y": 389,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G18",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G18",
+        "pinId": "G18",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 464,
+        "y": 417,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G19",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G19",
+        "pinId": "G19",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 472,
+        "y": 389,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G20",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G20",
+        "pinId": "G20",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 480,
+        "y": 417,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G21",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G21",
+        "pinId": "G21",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 488,
+        "y": 389,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G38",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G38",
+        "pinId": "G38",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 567,
+        "y": 254,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G37",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G37",
+        "pinId": "G37",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 595,
+        "y": 262,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G36",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G36",
+        "pinId": "G36",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 567,
+        "y": 270,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G35",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G35",
+        "pinId": "G35",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 595,
+        "y": 278,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G47",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G47",
+        "pinId": "G47",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 567,
+        "y": 302,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G48",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G48",
+        "pinId": "G48",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 595,
+        "y": 310,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G46",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G46",
+        "pinId": "G46",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 444,
+        "y": 218,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G45",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G45",
+        "pinId": "G45",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 452,
+        "y": 190,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_RX",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "RX",
+        "pinId": "RX",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 460,
+        "y": 218,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_TX",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "TX",
+        "pinId": "TX",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 468,
+        "y": 190,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G42",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G42",
+        "pinId": "G42",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 476,
+        "y": 218,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G41",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G41",
+        "pinId": "G41",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 484,
+        "y": 190,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G40",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G40",
+        "pinId": "G40",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 492,
+        "y": 218,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "tunnel_G39",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G39",
+        "pinId": "G39",
+        "__simulideTunnelRotated": true
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 500,
+        "y": 190,
+        "rotation": 270
+      }
+    },
+    {
+      "id": "rail_3v3",
+      "typeId": "sources.rail",
+      "properties": {
+        "voltage": 3.3
+      },
+      "label": "rail_3v3",
+      "showValue": false,
+      "visual": {
+        "x": 90,
+        "y": 120,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "rail_5v",
+      "typeId": "sources.rail",
+      "properties": {
+        "voltage": 5
+      },
+      "label": "rail_5v",
+      "showValue": false,
+      "visual": {
+        "x": 90,
+        "y": 180,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "gnd1",
+      "typeId": "other.ground",
+      "properties": {},
+      "label": "gnd1",
+      "showValue": false,
+      "visual": {
+        "x": 120,
+        "y": 420,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "pullup_en",
+      "typeId": "passive.resistor",
+      "properties": {
+        "resistance": 10000
+      },
+      "label": "pullup_en",
+      "showValue": false,
+      "visual": {
+        "x": 170,
+        "y": 260,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "pullup_boot",
+      "typeId": "passive.resistor",
+      "properties": {
+        "resistance": 10000
+      },
+      "label": "pullup_boot",
+      "showValue": false,
+      "visual": {
+        "x": 170,
+        "y": 320,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "button_en",
+      "typeId": "switches.push",
+      "properties": {
+        "closed": false,
+        "doubleThrow": false
+      },
+      "label": "RST",
+      "showValue": false,
+      "visual": {
+        "x": 170,
+        "y": 380,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "button_boot",
+      "typeId": "switches.push",
+      "properties": {
+        "closed": false
+      },
+      "label": "BOOT",
+      "showValue": false,
+      "visual": {
+        "x": 170,
+        "y": 440,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_RST_btn",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "RST",
+        "pinId": "RST",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 300,
+        "y": 302,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_G00_btn",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "G00",
+        "pinId": "G00",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 300,
+        "y": 362,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_3V3",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "3V3",
+        "pinId": "3V3",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 30,
+        "y": 130,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_3V3_2",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "3V3_2",
+        "pinId": "3V3_2",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 30,
+        "y": 144,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_5V",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "5V",
+        "pinId": "5V",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 30,
+        "y": 190,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_GND",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "GND",
+        "pinId": "GND",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 30,
+        "y": 402,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_GND_2",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "GND_2",
+        "pinId": "GND_2",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 30,
+        "y": 416,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_GND_3",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "GND_3",
+        "pinId": "GND_3",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 30,
+        "y": 430,
+        "rotation": 0
+      }
+    },
+    {
+      "id": "tunnel_GND_4",
+      "typeId": "connectors.tunnel",
+      "properties": {
+        "name": "GND_4",
+        "pinId": "GND_4",
+        "__simulideTunnelRotated": false
+      },
+      "label": "Tunel",
+      "showValue": false,
+      "visual": {
+        "x": 30,
+        "y": 444,
+        "rotation": 0
+      }
+    }
+  ],
+  "topology": {
+    "revision": 1,
+    "nodes": [
+      {
+        "id": "node-3v3",
+        "position": {
+          "x": 150,
+          "y": 128
+        }
+      },
+      {
+        "id": "node-5v",
+        "position": {
+          "x": 150,
+          "y": 188
+        }
+      },
+      {
+        "id": "node-gnd",
+        "position": {
+          "x": 140,
+          "y": 400
+        }
+      },
+      {
+        "id": "node-en",
+        "position": {
+          "x": 250,
+          "y": 300
+        }
+      },
+      {
+        "id": "node-boot",
+        "position": {
+          "x": 250,
+          "y": 360
+        }
+      }
+    ],
+    "conductors": [
+      {
+        "id": "wire-1",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "RST"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_RST",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-2",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO0"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G00",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-3",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO1"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G01",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-4",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO2"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G02",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-5",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO3"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G03",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-6",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO4"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G04",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-7",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO5"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G05",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-8",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO6"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G06",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-9",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO7"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G07",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-10",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO8"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G08",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-11",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO9"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G09",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-12",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO10"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G10",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-13",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO11"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G11",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-14",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO12"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G12",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-15",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO13"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G13",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-16",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO14"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G14",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-17",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO15"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G15",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-18",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO16"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G16",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-19",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO17"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G17",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-20",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO18"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G18",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-21",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO19"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G19",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-22",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO20"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G20",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-23",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO21"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G21",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-24",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO38"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G38",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-25",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO37"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G37",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-26",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO36"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G36",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-27",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO35"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G35",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-28",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO47"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G47",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-29",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO48"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G48",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-30",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO46"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G46",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-31",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO45"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G45",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-32",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO44"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_RX",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-33",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO43"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_TX",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-34",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO42"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G42",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-35",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO41"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G41",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-36",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO40"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G40",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-37",
+        "from": {
+          "kind": "port",
+          "componentId": "mcu1",
+          "pinId": "GPIO39"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "tunnel_G39",
+          "pinId": "pin"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-38",
+        "from": {
+          "kind": "port",
+          "componentId": "rail_3v3",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-3v3"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-39",
+        "from": {
+          "kind": "port",
+          "componentId": "rail_5v",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-5v"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-40",
+        "from": {
+          "kind": "port",
+          "componentId": "gnd1",
+          "pinId": "pin"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-gnd"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-41",
+        "from": {
+          "kind": "port",
+          "componentId": "pullup_en",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-3v3"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-42",
+        "from": {
+          "kind": "port",
+          "componentId": "pullup_en",
+          "pinId": "pin-2"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-en"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-43",
+        "from": {
+          "kind": "port",
+          "componentId": "pullup_boot",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-3v3"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-44",
+        "from": {
+          "kind": "port",
+          "componentId": "pullup_boot",
+          "pinId": "pin-2"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-boot"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-45",
+        "from": {
+          "kind": "port",
+          "componentId": "button_en",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-en"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-46",
+        "from": {
+          "kind": "port",
+          "componentId": "button_en",
+          "pinId": "pin-2"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-gnd"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-47",
+        "from": {
+          "kind": "port",
+          "componentId": "button_boot",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-boot"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-48",
+        "from": {
+          "kind": "port",
+          "componentId": "button_boot",
+          "pinId": "pin-2"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-gnd"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-49",
+        "from": {
+          "kind": "port",
+          "componentId": "tunnel_RST_btn",
+          "pinId": "pin"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-en"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-50",
+        "from": {
+          "kind": "port",
+          "componentId": "tunnel_G00_btn",
+          "pinId": "pin"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-boot"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-51",
+        "from": {
+          "kind": "port",
+          "componentId": "tunnel_3V3",
+          "pinId": "pin"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-3v3"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-52",
+        "from": {
+          "kind": "port",
+          "componentId": "tunnel_3V3_2",
+          "pinId": "pin"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-3v3"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-53",
+        "from": {
+          "kind": "port",
+          "componentId": "tunnel_5V",
+          "pinId": "pin"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-5v"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-54",
+        "from": {
+          "kind": "port",
+          "componentId": "tunnel_GND",
+          "pinId": "pin"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-gnd"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-55",
+        "from": {
+          "kind": "port",
+          "componentId": "tunnel_GND_2",
+          "pinId": "pin"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-gnd"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-56",
+        "from": {
+          "kind": "port",
+          "componentId": "tunnel_GND_3",
+          "pinId": "pin"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-gnd"
+        },
+        "points": []
+      },
+      {
+        "id": "wire-57",
+        "from": {
+          "kind": "port",
+          "componentId": "tunnel_GND_4",
+          "pinId": "pin"
+        },
+        "to": {
+          "kind": "node",
+          "nodeId": "node-gnd"
+        },
+        "points": []
+      }
+    ]
+  },
+  "interface": [
+    {
+      "pinId": "3V3",
+      "label": "3V3",
+      "internalTunnel": "3V3"
+    },
+    {
+      "pinId": "3V3_2",
+      "label": "3V3",
+      "internalTunnel": "3V3_2"
+    },
+    {
+      "pinId": "RST",
+      "label": "RST",
+      "internalTunnel": "RST"
+    },
+    {
+      "pinId": "G04",
+      "label": "4",
+      "internalTunnel": "G04"
+    },
+    {
+      "pinId": "G05",
+      "label": "5",
+      "internalTunnel": "G05"
+    },
+    {
+      "pinId": "G06",
+      "label": "6",
+      "internalTunnel": "G06"
+    },
+    {
+      "pinId": "G07",
+      "label": "7",
+      "internalTunnel": "G07"
+    },
+    {
+      "pinId": "G15",
+      "label": "15",
+      "internalTunnel": "G15"
+    },
+    {
+      "pinId": "G16",
+      "label": "16",
+      "internalTunnel": "G16"
+    },
+    {
+      "pinId": "G17",
+      "label": "17",
+      "internalTunnel": "G17"
+    },
+    {
+      "pinId": "G18",
+      "label": "18",
+      "internalTunnel": "G18"
+    },
+    {
+      "pinId": "G08",
+      "label": "8",
+      "internalTunnel": "G08"
+    },
+    {
+      "pinId": "G03",
+      "label": "3",
+      "internalTunnel": "G03"
+    },
+    {
+      "pinId": "G46",
+      "label": "46",
+      "internalTunnel": "G46"
+    },
+    {
+      "pinId": "G09",
+      "label": "9",
+      "internalTunnel": "G09"
+    },
+    {
+      "pinId": "G10",
+      "label": "10",
+      "internalTunnel": "G10"
+    },
+    {
+      "pinId": "G11",
+      "label": "11",
+      "internalTunnel": "G11"
+    },
+    {
+      "pinId": "G12",
+      "label": "12",
+      "internalTunnel": "G12"
+    },
+    {
+      "pinId": "G13",
+      "label": "13",
+      "internalTunnel": "G13"
+    },
+    {
+      "pinId": "G14",
+      "label": "14",
+      "internalTunnel": "G14"
+    },
+    {
+      "pinId": "5V",
+      "label": "5V",
+      "internalTunnel": "5V"
+    },
+    {
+      "pinId": "GND",
+      "label": "GND",
+      "internalTunnel": "GND"
+    },
+    {
+      "pinId": "GND_2",
+      "label": "GND",
+      "internalTunnel": "GND_2"
+    },
+    {
+      "pinId": "TX",
+      "label": "TX",
+      "internalTunnel": "TX"
+    },
+    {
+      "pinId": "RX",
+      "label": "RX",
+      "internalTunnel": "RX"
+    },
+    {
+      "pinId": "G01",
+      "label": "1",
+      "internalTunnel": "G01"
+    },
+    {
+      "pinId": "G02",
+      "label": "2",
+      "internalTunnel": "G02"
+    },
+    {
+      "pinId": "G42",
+      "label": "42",
+      "internalTunnel": "G42"
+    },
+    {
+      "pinId": "G41",
+      "label": "41",
+      "internalTunnel": "G41"
+    },
+    {
+      "pinId": "G40",
+      "label": "40",
+      "internalTunnel": "G40"
+    },
+    {
+      "pinId": "G39",
+      "label": "39",
+      "internalTunnel": "G39"
+    },
+    {
+      "pinId": "G38",
+      "label": "38",
+      "internalTunnel": "G38"
+    },
+    {
+      "pinId": "G37",
+      "label": "37",
+      "internalTunnel": "G37"
+    },
+    {
+      "pinId": "G36",
+      "label": "36",
+      "internalTunnel": "G36"
+    },
+    {
+      "pinId": "G35",
+      "label": "35",
+      "internalTunnel": "G35"
+    },
+    {
+      "pinId": "G00",
+      "label": "0",
+      "internalTunnel": "G00"
+    },
+    {
+      "pinId": "G45",
+      "label": "45",
+      "internalTunnel": "G45"
+    },
+    {
+      "pinId": "G48",
+      "label": "48",
+      "internalTunnel": "G48"
+    },
+    {
+      "pinId": "G47",
+      "label": "47",
+      "internalTunnel": "G47"
+    },
+    {
+      "pinId": "G21",
+      "label": "21",
+      "internalTunnel": "G21"
+    },
+    {
+      "pinId": "G20",
+      "label": "20",
+      "internalTunnel": "G20"
+    },
+    {
+      "pinId": "G19",
+      "label": "19",
+      "internalTunnel": "G19"
+    },
+    {
+      "pinId": "GND_3",
+      "label": "GND",
+      "internalTunnel": "GND_3"
+    },
+    {
+      "pinId": "GND_4",
+      "label": "GND",
+      "internalTunnel": "GND_4"
+    }
+  ],
+  "symbol": {
+    "width": 96,
+    "height": 224,
+    "border": false,
+    "background": {
+      "kind": "none"
+    },
+    "shapes": [
+      {
+        "kind": "rect",
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 224,
+        "rx": 3,
+        "ry": 3,
+        "fill": "#14532d",
+        "stroke": "#052e16",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 22,
+        "y": 1,
+        "w": 52,
+        "h": 9,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#1f2937",
+        "stroke": "#111827",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "line",
+        "x1": 26,
+        "y1": 5,
+        "x2": 70,
+        "y2": 5,
+        "stroke": "#d1d5db",
+        "strokeWidth": 0.8
+      },
+      {
+        "kind": "rect",
+        "x": 22,
+        "y": 10,
+        "w": 52,
+        "h": 62,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#9ca3af",
+        "stroke": "#4b5563",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "text",
+        "x": 48,
+        "y": 38,
+        "value": "ESP32-S3-WROOM-1",
+        "fontSize": 5.2,
+        "color": "#111827"
+      },
+      {
+        "kind": "text",
+        "x": 48,
+        "y": 46,
+        "value": "QEMU",
+        "fontSize": 4,
+        "color": "#374151"
+      },
+      {
+        "kind": "rect",
+        "x": 22,
+        "y": 212,
+        "w": 16,
+        "h": 12,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#cbd5e1",
+        "stroke": "#475569",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "text",
+        "x": 30,
+        "y": 208,
+        "value": "UART",
+        "fontSize": 3.6,
+        "color": "#f8fafc"
+      },
+      {
+        "kind": "rect",
+        "x": 58,
+        "y": 212,
+        "w": 16,
+        "h": 12,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#cbd5e1",
+        "stroke": "#475569",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "text",
+        "x": 66,
+        "y": 208,
+        "value": "USB",
+        "fontSize": 3.6,
+        "color": "#f8fafc"
+      },
+      {
+        "kind": "text",
+        "x": 48,
+        "y": 84,
+        "value": "ESP32-S3",
+        "fontSize": 5,
+        "color": "#f8fafc"
+      },
+      {
+        "kind": "text",
+        "x": 48,
+        "y": 91,
+        "value": "DevKitC-1",
+        "fontSize": 4,
+        "color": "#f8fafc"
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 25,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 33,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 41,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 49,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 57,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 65,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 73,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 81,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 89,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 97,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 105,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 113,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 121,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 129,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 137,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 145,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 153,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 161,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 169,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 177,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 185,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 1,
+        "y": 193,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 25,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 33,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 41,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 49,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 57,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 65,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 73,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 81,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 89,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 97,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 105,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 113,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 121,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 129,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 137,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 145,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 153,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 161,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 169,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 177,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 185,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      },
+      {
+        "kind": "rect",
+        "x": 93,
+        "y": 193,
+        "w": 2,
+        "h": 2,
+        "rx": 1,
+        "ry": 1,
+        "fill": "#d4af37",
+        "stroke": "#7c5e10",
+        "strokeWidth": 0.6
+      }
+    ],
+    "pins": [
+      {
+        "id": "3V3",
+        "x": -4,
+        "y": 26,
+        "angle": 180,
+        "length": 4,
+        "label": "3V3",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 26,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "3V3_2",
+        "x": -4,
+        "y": 34,
+        "angle": 180,
+        "length": 4,
+        "label": "3V3",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 34,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "RST",
+        "x": -4,
+        "y": 42,
+        "angle": 180,
+        "length": 4,
+        "label": "RST",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 42,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G04",
+        "x": -4,
+        "y": 50,
+        "angle": 180,
+        "length": 4,
+        "label": "4",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 50,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G05",
+        "x": -4,
+        "y": 58,
+        "angle": 180,
+        "length": 4,
+        "label": "5",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 58,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G06",
+        "x": -4,
+        "y": 66,
+        "angle": 180,
+        "length": 4,
+        "label": "6",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 66,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G07",
+        "x": -4,
+        "y": 74,
+        "angle": 180,
+        "length": 4,
+        "label": "7",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 74,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G15",
+        "x": -4,
+        "y": 82,
+        "angle": 180,
+        "length": 4,
+        "label": "15",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 82,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G16",
+        "x": -4,
+        "y": 90,
+        "angle": 180,
+        "length": 4,
+        "label": "16",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 90,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G17",
+        "x": -4,
+        "y": 98,
+        "angle": 180,
+        "length": 4,
+        "label": "17",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 98,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G18",
+        "x": -4,
+        "y": 106,
+        "angle": 180,
+        "length": 4,
+        "label": "18",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 106,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G08",
+        "x": -4,
+        "y": 114,
+        "angle": 180,
+        "length": 4,
+        "label": "8",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 114,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G03",
+        "x": -4,
+        "y": 122,
+        "angle": 180,
+        "length": 4,
+        "label": "3",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 122,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G46",
+        "x": -4,
+        "y": 130,
+        "angle": 180,
+        "length": 4,
+        "label": "46",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 130,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G09",
+        "x": -4,
+        "y": 138,
+        "angle": 180,
+        "length": 4,
+        "label": "9",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 138,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G10",
+        "x": -4,
+        "y": 146,
+        "angle": 180,
+        "length": 4,
+        "label": "10",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 146,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G11",
+        "x": -4,
+        "y": 154,
+        "angle": 180,
+        "length": 4,
+        "label": "11",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 154,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G12",
+        "x": -4,
+        "y": 162,
+        "angle": 180,
+        "length": 4,
+        "label": "12",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 162,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G13",
+        "x": -4,
+        "y": 170,
+        "angle": 180,
+        "length": 4,
+        "label": "13",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 170,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G14",
+        "x": -4,
+        "y": 178,
+        "angle": 180,
+        "length": 4,
+        "label": "14",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 178,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "5V",
+        "x": -4,
+        "y": 186,
+        "angle": 180,
+        "length": 4,
+        "label": "5V",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 186,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "GND",
+        "x": -4,
+        "y": 194,
+        "angle": 180,
+        "length": 4,
+        "label": "GND",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 9,
+        "labelY": 194,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "GND_2",
+        "x": 100,
+        "y": 26,
+        "angle": 0,
+        "length": 4,
+        "label": "GND",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 26,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "TX",
+        "x": 100,
+        "y": 34,
+        "angle": 0,
+        "length": 4,
+        "label": "TX",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 34,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "RX",
+        "x": 100,
+        "y": 42,
+        "angle": 0,
+        "length": 4,
+        "label": "RX",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 42,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G01",
+        "x": 100,
+        "y": 50,
+        "angle": 0,
+        "length": 4,
+        "label": "1",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 50,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G02",
+        "x": 100,
+        "y": 58,
+        "angle": 0,
+        "length": 4,
+        "label": "2",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 58,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G42",
+        "x": 100,
+        "y": 66,
+        "angle": 0,
+        "length": 4,
+        "label": "42",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 66,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G41",
+        "x": 100,
+        "y": 74,
+        "angle": 0,
+        "length": 4,
+        "label": "41",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 74,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G40",
+        "x": 100,
+        "y": 82,
+        "angle": 0,
+        "length": 4,
+        "label": "40",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 82,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G39",
+        "x": 100,
+        "y": 90,
+        "angle": 0,
+        "length": 4,
+        "label": "39",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 90,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G38",
+        "x": 100,
+        "y": 98,
+        "angle": 0,
+        "length": 4,
+        "label": "38",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 98,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G37",
+        "x": 100,
+        "y": 106,
+        "angle": 0,
+        "length": 4,
+        "label": "37",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 106,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G36",
+        "x": 100,
+        "y": 114,
+        "angle": 0,
+        "length": 4,
+        "label": "36",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 114,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G35",
+        "x": 100,
+        "y": 122,
+        "angle": 0,
+        "length": 4,
+        "label": "35",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 122,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G00",
+        "x": 100,
+        "y": 130,
+        "angle": 0,
+        "length": 4,
+        "label": "0",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 130,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G45",
+        "x": 100,
+        "y": 138,
+        "angle": 0,
+        "length": 4,
+        "label": "45",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 138,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G48",
+        "x": 100,
+        "y": 146,
+        "angle": 0,
+        "length": 4,
+        "label": "48",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 146,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G47",
+        "x": 100,
+        "y": 154,
+        "angle": 0,
+        "length": 4,
+        "label": "47",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 154,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G21",
+        "x": 100,
+        "y": 162,
+        "angle": 0,
+        "length": 4,
+        "label": "21",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 162,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G20",
+        "x": 100,
+        "y": 170,
+        "angle": 0,
+        "length": 4,
+        "label": "20",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 170,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "G19",
+        "x": 100,
+        "y": 178,
+        "angle": 0,
+        "length": 4,
+        "label": "19",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 178,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "GND_3",
+        "x": 100,
+        "y": 186,
+        "angle": 0,
+        "length": 4,
+        "label": "GND",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 186,
+        "labelColor": "#fafac8"
+      },
+      {
+        "id": "GND_4",
+        "x": 100,
+        "y": 194,
+        "angle": 0,
+        "length": 4,
+        "label": "GND",
+        "labelFontSize": 6,
+        "labelTextAnchor": "middle",
+        "labelDominantBaseline": "middle",
+        "labelX": 87,
+        "labelY": 194,
+        "labelColor": "#fafac8"
+      }
+    ]
+  },
+  "exposedComponents": [
+    {
+      "componentId": "button_en",
+      "x": 20,
+      "y": 178,
+      "rotation": 0,
+      "flipH": false,
+      "flipV": false,
+      "scale": 1,
+      "layer": 0
+    },
+    {
+      "componentId": "button_boot",
+      "x": 50,
+      "y": 178,
+      "rotation": 0,
+      "flipH": false,
+      "flipV": false,
+      "scale": 1,
+      "layer": 1
+    }
+  ],
+  "exportedPropertyComponentIds": [
+    "mcu1"
+  ],
+  "icon": {
+    "width": 28,
+    "height": 40,
+    "pins": [],
+    "shapes": [
+      {
+        "kind": "rect",
+        "x": 3,
+        "y": 1,
+        "w": 22,
+        "h": 38,
+        "rx": 1.5,
+        "ry": 1.5,
+        "stroke": "#052e16",
+        "fill": "#14532d",
+        "strokeWidth": 1
+      },
+      {
+        "kind": "rect",
+        "x": 8,
+        "y": 4,
+        "w": 12,
+        "h": 15,
+        "stroke": "#4b5563",
+        "fill": "#9ca3af",
+        "strokeWidth": 0.5
+      },
+      {
+        "kind": "rect",
+        "x": 8,
+        "y": 34,
+        "w": 4,
+        "h": 5,
+        "stroke": "#475569",
+        "fill": "#cbd5e1",
+        "strokeWidth": 0.5
+      },
+      {
+        "kind": "rect",
+        "x": 16,
+        "y": 34,
+        "w": 4,
+        "h": 5,
+        "stroke": "#475569",
+        "fill": "#cbd5e1",
+        "strokeWidth": 0.5
+      },
+      {
+        "kind": "line",
+        "x1": 0,
+        "y1": 6,
+        "x2": 3,
+        "y2": 6,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 25,
+        "y1": 6,
+        "x2": 28,
+        "y2": 6,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 0,
+        "y1": 10,
+        "x2": 3,
+        "y2": 10,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 25,
+        "y1": 10,
+        "x2": 28,
+        "y2": 10,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 0,
+        "y1": 14,
+        "x2": 3,
+        "y2": 14,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 25,
+        "y1": 14,
+        "x2": 28,
+        "y2": 14,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 0,
+        "y1": 18,
+        "x2": 3,
+        "y2": 18,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 25,
+        "y1": 18,
+        "x2": 28,
+        "y2": 18,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 0,
+        "y1": 22,
+        "x2": 3,
+        "y2": 22,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 25,
+        "y1": 22,
+        "x2": 28,
+        "y2": 22,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 0,
+        "y1": 26,
+        "x2": 3,
+        "y2": 26,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 25,
+        "y1": 26,
+        "x2": 28,
+        "y2": 26,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 0,
+        "y1": 30,
+        "x2": 3,
+        "y2": 30,
+        "stroke": "#c8ccd1"
+      },
+      {
+        "kind": "line",
+        "x1": 25,
+        "y1": 30,
+        "x2": 28,
+        "y2": 30,
+        "stroke": "#c8ccd1"
+      }
+    ]
+  },
+  "folderPath": [
+    "Microcontroladores",
+    "Espressif"
+  ]
+}

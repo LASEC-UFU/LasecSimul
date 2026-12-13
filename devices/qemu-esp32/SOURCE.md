@@ -1,7 +1,15 @@
-# QEMU ESP32 source
+# QEMU source
 
-The bundled `qemu-system-xtensa.exe` is built by the recipe in
-[One source for Windows and Linux](#one-source-for-windows-and-linux-patches-0031-to-0039). Its history:
+The base of the emulator, its patches, build options, ROMs and certified hashes are in [`qemu.json`](qemu.json). It is
+Espressif's QEMU, tag `esp-develop-9.2.2-20261109`, with the patch sets in [`patches/9.2.2`](patches/9.2.2); each one says
+what it solves, what it depends on, which test protects it and when it can go. Building, updating, testing, promoting
+and rolling back: [`scripts/qemu.py`](../../scripts/qemu.py) and
+[`docs/73-qemu-atualizacao.md`](../../docs/73-qemu-atualizacao.md).
+
+## History of the previous base (8.1.3, patches 0001 to 0039)
+
+Up to v0.0.127 the bundled executable came from a fork of Espressif's 8.1.3. What its patches do is in the sets above;
+the text below explains how each one came to be.
 
 - Repository: https://github.com/josuemoraisgh/qemu_lasecSimul
 - Source baseline: `721ff59` (`fix(esp32): avoid per-byte I2C ACK stalls`)

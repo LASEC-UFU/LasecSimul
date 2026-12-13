@@ -653,17 +653,25 @@ int main() {
 
     // pinMode(INPUT_PULLUP/INPUT_PULLDOWN) num pino solto: so' o IO_MUX muda (FUN_PU/FUN_PD), e no
     // chip o pad vai ao nivel do pull na hora. Antes o pull so' chegava ao circuito quando outra
-    // saida do MCU mudasse e ele fosse estampado de novo -- aqui nenhuma outra muda.
-    const auto ioMuxGpio4AndWait = [&](uint64_t value, auto settled) {
-        simulateQemuWrite(arenaB, ioMuxStart + 0x48, value); // IO_MUX_GPIO4_REG
+    // saida do MCU mudasse e ele fosse estampado de novo -- aqui nenhuma outra muda. O GPIO5 nao
+    // e' pino de RTC: os que sao obedecem ao pull do RTC_IO, nao a este.
+    const auto writeAndWait = [&](uint64_t address, uint64_t value, const char* pin, auto settled) {
+        simulateQemuWrite(arenaB, address, value);
         return waitUntil([&] { return queueDrained(arenaB); }) &&
-               waitUntil([&] { return settled(tryReadVoltage(session, indexB, "GPIO4", -1.0)); });
+               waitUntil([&] { return settled(tryReadVoltage(session, indexB, pin, -1.0)); });
     };
-    check(ioMuxGpio4AndWait((2u << 12) | (1u << 8), [](double volts) { return volts > 3.2; }),
+    const auto high = [](double volts) { return volts > 3.2; };
+    const auto low = [](double volts) { return volts >= 0.0 && volts < 0.1; };
+    const uint64_t ioMuxGpio5 = ioMuxStart + 0x6C, ioMuxGpio4 = ioMuxStart + 0x48;
+    check(writeAndWait(ioMuxGpio5, (2u << 12) | (1u << 8), "GPIO5", high),
           "INPUT_PULLUP num pino solto: o pull-up interno leva o pad a 3,3 V sem outra saida mudar");
-    check(ioMuxGpio4AndWait((2u << 12) | (1u << 7), [](double volts) { return volts >= 0.0 && volts < 0.1; }),
+    check(writeAndWait(ioMuxGpio5, (2u << 12) | (1u << 7), "GPIO5", low),
           "INPUT_PULLDOWN no mesmo pad: o pull-down o leva a 0 V");
-    ioMuxGpio4AndWait(2u << 12, [](double volts) { return volts >= 0.0 && volts < 0.1; });
+    writeAndWait(ioMuxGpio5, 2u << 12, "GPIO5", low);
+    writeAndWait(ioMuxGpio4, (2u << 12) | (1u << 8), "GPIO4", low);
+    check(tryReadVoltage(session, indexB, "GPIO4", -1.0) < 0.1,
+          "o pull do IO_MUX nao vale no GPIO4, que e' pino de RTC (o do RTC_IO vale: esp32_adapter_test)");
+    writeAndWait(ioMuxGpio4, 2u << 12, "GPIO4", low);
 
     check(mcuA->health() == PluginHealthStatus::Ok && mcuB->health() == PluginHealthStatus::Ok,
           "as duas instâncias continuam saudáveis depois da rajada de escritas concorrentes");

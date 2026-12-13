@@ -5,7 +5,7 @@ import * as vscode from "vscode";
 import { lastLoadedFirmwareByCoreId, state } from "../state";
 import { freezeSimulationForDebugger, onSimulationStatusChange, stopSimulation, thawSimulationForDebugger } from "../core/coreLifecycle";
 import { logSimulation } from "../diagnostics/simulationLog";
-import { entryFunction, findGdb, findSymbolFiles } from "./gdbTools";
+import { entryFunction, EspChip, espChipOfFirmware, findGdb, findSymbolFiles } from "./gdbTools";
 import { collectMcuFirmwareTargets, McuCommandOptions, McuFirmwareTarget } from "./mcuCommands";
 
 /**
@@ -106,14 +106,14 @@ async function ensureCppTools(): Promise<boolean> {
   return false;
 }
 
-async function ensureGdb(): Promise<string | undefined> {
+async function ensureGdb(chip: EspChip): Promise<string | undefined> {
   const configured = vscode.workspace.getConfiguration("lasecsimul.debug").get<string>("gdbPath", "");
-  const found = findGdb(configured);
+  const found = findGdb(configured, chip);
   if (found) return found;
-  const wrongSetting = configured.trim() !== "" && configured.trim() !== "xtensa-esp32-elf-gdb";
+  const wrongSetting = configured.trim() !== "" && !/^(xtensa-esp32(s2|s3)?|riscv32-esp)-elf-gdb$/.test(configured.trim());
   const choice = await vscode.window.showErrorMessage(
     wrongSetting ? `O GDB configurado em lasecsimul.debug.gdbPath não existe: ${configured}`
-      : "Não achei o GDB do ESP32 (xtensa-esp32-elf-gdb). Ele vem com o PlatformIO, com o ESP-IDF e com a Arduino IDE.",
+      : `Não achei o GDB do ${chip.name} (${chip.gdb}). Ele vem com o PlatformIO, com o ESP-IDF e com a Arduino IDE, junto com o compilador desse chip.`,
     { modal: true }, "Abrir o ajuste", "Como instalar");
   if (choice === "Abrir o ajuste") await vscode.commands.executeCommand("workbench.action.openSettings", "lasecsimul.debug.gdbPath");
   else if (choice) await vscode.env.openExternal(vscode.Uri.parse(GDB_INSTALL_HELP));
@@ -165,7 +165,7 @@ async function startDebugging(options: McuDebugOptions, targetId: string | undef
   if (!fs.existsSync(target.firmwarePath)) throw new Error(`o firmware de "${target.label}" não existe mais: ${target.firmwarePath}`);
   const symbolFile = await selectSymbolFile(target.firmwarePath);
   if (!symbolFile || !(await ensureCppTools())) return;
-  const gdb = await ensureGdb();
+  const gdb = await ensureGdb(espChipOfFirmware(target.firmwarePath));
   if (!gdb) return;
 
   for (const { session } of debugSessions.values())

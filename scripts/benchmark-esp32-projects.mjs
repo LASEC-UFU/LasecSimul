@@ -8,7 +8,8 @@
 //   --seconds=n      duração da medição de cada caso (padrão 10)
 //   --rate=n         ritmo pedido ao Core: 1 = tempo real (padrão), 0 = o mais rápido que der
 //   --without=tipo   tira do circuito os componentes deste tipo (pode repetir); --without=all deixa só a placa
-//   --qemu=exe --core=exe --project=- (só a placa, sem projeto)
+//   --qemu=exe --core=exe --adapters=mcu-adapters/library.json (de outra versão, para comparar)
+//   --board=esp32s3  a placa de um caso "-=<merged.bin>", só a placa, sem projeto (padrão esp32)
 // Saída por caso: média, o pior segundo e o processador usado pelo Core e pelo QEMU.
 // No Windows, rode com as DLLs do QEMU acessíveis (as da pasta devices/qemu-esp32/bin bastam).
 import { spawn, execFileSync } from "node:child_process";
@@ -37,8 +38,14 @@ for (const arg of process.argv.slice(2)) {
   }
 }
 
-const BOARD = "subcircuits.esp32_devkitc_v4";
-const boardOnly = { components: [{ id: "esp", typeId: BOARD, properties: {} }], topology: { conductors: [] } };
+options.qemu = path.resolve(options.qemu);
+for (const item of cases) item.firmware = path.resolve(item.firmware);
+
+// As placas com um chip da família ESP32 que o LasecSimul tem, pelo arquivo do subcircuito.
+const BOARDS = { esp32: "esp32_devkitc_v4", esp32s3: "esp32_s3_devkitc_1" };
+const boardType = (chip) => JSON.parse(fs.readFileSync(path.join(repo, "subcircuits", `${BOARDS[chip]}.lssubcircuit`), "utf8")).typeId;
+const boardTypes = new Map(Object.keys(BOARDS).map((chip) => [boardType(chip), BOARDS[chip]]));
+const boardOnly = { components: [{ id: "esp", typeId: boardType(options.board ?? "esp32"), properties: {} }], topology: { conductors: [] } };
 
 function cpuSeconds(pid) {
   try {
@@ -67,20 +74,22 @@ async function measure({ project: projectPath, firmware }) {
     const client = new CoreClient(pipe, { requestTimeoutMs: 30000 });
     await client.start();
     await client.loadDeviceLibrary(path.join(repo, "devices", "library.json"));
-    await client.loadDeviceLibrary(path.join(repo, "mcu-adapters", "library.json"));
-    await client.registerAdhocSubcircuitDefinition(path.join(repo, "subcircuits", "esp32_devkitc_v4.lssubcircuit"));
+    await client.loadDeviceLibrary(path.resolve(options.adapters ?? path.join(repo, "mcu-adapters", "library.json")));
+    for (const file of new Set(project.components.map((c) => boardTypes.get(c.typeId)).filter(Boolean)))
+      await client.registerAdhocSubcircuitDefinition(path.join(repo, "subcircuits", `${file}.lssubcircuit`));
     const catalog = await client.getPropertySchemas();
     const instances = new Map();
     let mcu;
     for (const c of project.components) {
-      if (c.typeId !== BOARD && (options.without.includes("all") || options.without.includes(c.typeId))) continue;
+      const isBoard = boardTypes.has(c.typeId);
+      if (!isBoard && (options.without.includes("all") || options.without.includes(c.typeId))) continue;
       const pins = (catalog.pinIdsByTypeId[c.typeId] ?? []).map((id) => ({ id, x: 0, y: 0 }));
       const props = Object.fromEntries(Object.entries(c.properties ?? {}).filter(([k]) => !k.startsWith("__ui_")));
       const added = await client.addComponent(c.typeId, props, pins, c.id, c.label ? [c.label] : []);
       instances.set(c.id, added);
       if (c.typeId === "connectors.tunnel" && c.properties?.name)
         await client.setTunnelName(added.instanceId, pins[0]?.id ?? "pin", "", String(c.properties.name));
-      if (c.typeId === BOARD) mcu = added.primaryMcuInstanceId ?? await client.getSubcircuitChildInstanceId(added.instanceId, "mcu1");
+      if (isBoard) mcu = added.primaryMcuInstanceId ?? await client.getSubcircuitChildInstanceId(added.instanceId, "mcu1");
     }
     const endpoint = (ep) => {
       const added = instances.get(ep.componentId);

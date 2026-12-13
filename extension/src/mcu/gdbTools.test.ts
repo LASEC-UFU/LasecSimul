@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { assert, createTestRunner } from "../ipc/testSupport/MockCoreServer";
-import { entryFunction, findGdb, findSymbolFiles, GdbSearchEnvironment } from "./gdbTools";
+import { entryFunction, espChipOfFirmware, findGdb as findGdbOf, findSymbolFiles, GdbSearchEnvironment } from "./gdbTools";
 
 (async () => {
   const { test, finish } = createTestRunner("GDB e símbolos do firmware");
@@ -15,6 +15,8 @@ import { entryFunction, findGdb, findSymbolFiles, GdbSearchEnvironment } from ".
     fs.writeFileSync(file, "");
     return file;
   };
+  const esp32 = espChipOfFirmware("nenhum.bin");
+  const findGdb = (configured: string, where: GdbSearchEnvironment): string | undefined => findGdbOf(configured, esp32, where);
   const where = (home: string, env: NodeJS.ProcessEnv = {}): GdbSearchEnvironment =>
     ({ home: path.join(root, home), env, platform: process.platform });
   const equal = (actual: unknown, expected: unknown): void =>
@@ -48,6 +50,29 @@ import { entryFunction, findGdb, findSymbolFiles, GdbSearchEnvironment } from ".
       const arduino = create(arduinoHome, "packages", "esp32", "tools", "xtensa-esp-elf-gdb", "14.2_20240403", "bin", gdbName);
       equal(findGdb("", where("casa3")), arduino);
       equal(findGdb("", where("sem-nada")), undefined);
+    });
+
+    await test("o chip sai do cabeçalho do firmware, e o GDB é o dele", () => {
+      const image = (name: string, offset: number, chip: number): string => {
+        const bytes = Buffer.alloc(0x9000, 0xff);
+        bytes[offset] = 0xe9;
+        bytes.writeUInt16LE(chip, offset + 12);
+        const file = create("imagens", name);
+        fs.writeFileSync(file, bytes);
+        return file;
+      };
+      const s3 = espChipOfFirmware(image("s3.bin", 0, 9));
+      equal([s3.name, espChipOfFirmware(image("classico.bin", 0x1000, 0)).name, espChipOfFirmware(image("c3.bin", 0, 5)).gdb],
+        ["ESP32-S3", "ESP32", "riscv32-esp-elf-gdb"]);
+      equal(espChipOfFirmware(create("imagens", "vazio.bin")).name, "ESP32");
+      const s3Gdb = create("casa1", ".platformio", "packages", "toolchain-xtensa-esp32s3", "bin", `xtensa-esp32s3-elf-gdb${exe}`);
+      equal(findGdbOf("", s3, where("casa1")), s3Gdb);
+      equal(findGdbOf("xtensa-esp32-elf-gdb", s3, where("casa1")), s3Gdb); // o nome padrão antigo do ajuste
+      // O ajuste aponta o GDB do outro chip: o da mesma pasta, se houver; senão, a procura.
+      const esp32Gdb = create("idf-novo", gdbName);
+      equal(findGdbOf(esp32Gdb, s3, where("casa1")), s3Gdb);
+      const sibling = create("idf-novo", `xtensa-esp32s3-elf-gdb${exe}`);
+      equal(findGdbOf(esp32Gdb, s3, where("casa1")), sibling);
     });
 
     await test("símbolos ao lado do firmware: PlatformIO, Arduino IDE e nome próprio", () => {

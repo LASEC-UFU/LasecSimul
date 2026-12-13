@@ -3,7 +3,7 @@
 // exigir fio nenhum -- diferente de McuUartToLasecPlotTest.cpp (que decodifica eletricamente via um
 // peripherals.lasecplot cabeado no pino Tx), este lê direto a propriedade
 // `uart{N}_tx_monitor_hex` que McuComponent::propertyDescriptors() expõe, drenando o buffer de
-// monitor que o próprio módulo USART do adaptador mantém internamente (Esp32Adapter.cpp::
+// monitor que o próprio módulo USART do adaptador mantém internamente (EspAdapter.cpp::
 // UsartState::txMonitor, tocado quando um frame completa em usartAdvanceTx -- ver doc-comment lá).
 // Não precisa de IOMUX/GPIO nenhum roteado (a diferença chave: o monitor tapeia o FRAME antes de
 // chegar no pino, então funciona mesmo sem nenhuma fiação elétrica) -- só escreve no FIFO TX via
@@ -13,7 +13,7 @@
 // ao completar o Monitor Serial): `uart{N}_rx_inject_hex` (setProperty) injeta bytes direto no RX
 // real da USART, sem simular fio nenhum -- verificado indiretamente via `uart{N}_rx_monitor_hex`
 // (McuComponent::injectUsartRxHex empurra pro MESMO laço que popula `rxFifo` E `rxMonitor`, ver
-// Esp32Adapter.cpp::usartInjectRxBytes, então confirmar o monitor já confirma o FIFO real também).
+// EspAdapter.cpp::usartInjectRxBytes, então confirmar o monitor já confirma o FIFO real também).
 #include <chrono>
 #include <cstdio>
 #include <cstdint>

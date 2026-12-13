@@ -1,7 +1,7 @@
 // Achado 2026-07-22 (usuário: LED de 500ms via millis() demora ~4s reais mesmo com a simulação "a
 // 100%"): `QemuIcountCalibrator` mede a taxa real de ns-por-instrução deste host contra o binário
 // QEMU real, e seta LASECSIMUL_ESP32_ICOUNT_SHIFT no ambiente do processo -- lido por
-// Esp32Adapter.cpp::buildLaunchArgs no lugar do `shift=4` fixo nunca calibrado.
+// EspAdapter.cpp::buildLaunchArgs no lugar do `shift=4` fixo nunca calibrado.
 //
 // Mesma técnica de McuControllerRealQemuTest.cpp (binário QEMU real, plugin adapter real, pula se
 // qualquer um dos dois não existir) -- este teste prova especificamente o CICLO de calibração:

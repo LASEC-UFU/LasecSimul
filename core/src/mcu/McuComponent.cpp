@@ -117,76 +117,11 @@ bool vnextTraceEnabled() {
     return enabled;
 }
 
-// GPIO_IN/GPIO_IN1 do ESP32. No VNEXT_B o QEMU atende leituras destes dois registradores a partir
-// do snapshot compartilhado (vnext_b_gpio_read em softmmu/vnext_b.c): GPIO_IN nos bytes 0-7,
-// GPIO_IN1 nos bytes 8-15 -- nunca com um pedido de leitura ao Core.
-constexpr std::array<uint64_t, 2> kVnextBGpioInAddresses{0x3FF4403Cull, 0x3FF44040ull};
-// O resto do snapshot (ADC, PCNT, MCPWM, TWAI, toque) e' montado pelo adaptador (IMcuAdapter::guestInputs, layout em
-// Esp32Adapter.cpp, getGuestInputs). Abaixo, os canais privados dos modulos com dados para o QEMU: o Core os
-// esvazia para o C2A quando guestInputs() avisa (LSDN_GUEST_PENDING_*).
-constexpr uint64_t kAdapterAdcBase = 0x3FF48800ull;
-constexpr std::array<uint64_t, 2> kAdapterI2cBases = {0x3FF53000ull, 0x3FF67000ull};
-constexpr uint64_t kAdapterI2cSlaveEventOffset = 0xF0C; // um evento do escravo, valido 63
-constexpr uint64_t kVnextBI2cSlaveOffset = 0xF4;        // no QEMU: esp32_i2c_vnext_slave
-constexpr uint64_t kAdapterI2sAdcSamplesOffset = 0x3D0; // ate' tres tensoes, quantas [50:48], valido 63
-constexpr uint64_t kVnextBI2sAdcAddress = 0x3FF4F0F0;   // I2S0 do QEMU: esp32_i2s_vnext_adc
-// PCNT: cada evento (limite, limiar, zero) vai ao QEMU em PCNT_Un_STATUS.
-constexpr uint64_t kAdapterPcntBase = 0x3FF57000ull;
-constexpr uint64_t kAdapterPcntStatusOffset = 0x90;
-constexpr uint64_t kAdapterPcntEventOffset = 0x240;
-constexpr uint64_t kAdapterPcntEventValid = 1ull << 31;
-// MCPWM0/1: 0x240/0x244 dao o proximo evento (registrador, valor).
-constexpr std::array<uint64_t, 2> kAdapterMcpwmBases{0x3FF5E000ull, 0x3FF6C000ull};
-constexpr uint64_t kAdapterMcpwmEventOffset = 0x240;
-// TWAI (o protocolo CAN roda no adaptador, bit a bit nos pinos): 0x200/0x204 dao o proximo evento (registrador,
-// valor) -- IR, ALC, ECC, MOD e os quadros recebidos; 0x20C e' o instante do proximo despertar que levanta
-// interrupcao (rigido).
-constexpr uint64_t kAdapterTwaiBase = 0x3FF6B000ull;
-constexpr uint64_t kAdapterTwaiEventOffset = 0x200;
-constexpr uint64_t kAdapterTwaiHardDueOffset = 0x20C;
-// RMT do adaptador: 0x500 da' o proximo item/fim que o receptor gravou (para o QEMU, esp32_rmt_vnext_rx, em
-// 0x480), 0x50C o instante do proximo fim de recepcao (RX_END, rigido).
-constexpr uint64_t kAdapterRmtBase = 0x3FF56000ull;
-constexpr uint64_t kAdapterRmtRxEventOffset = 0x500;
-constexpr uint64_t kAdapterRmtRxHardDueOffset = 0x50C;
-constexpr uint64_t kVnextBRmtRxAddress = 0x3FF56480ull;
-// Os modulos que publicam um despertar rigido: o instante em que levantam interrupcao.
-constexpr std::array<std::pair<uint64_t, uint64_t>, 2> kAdapterHardDue{{
-    {kAdapterTwaiBase, kAdapterTwaiHardDueOffset}, {kAdapterRmtBase, kAdapterRmtRxHardDueOffset}}};
-// O QEMU reiniciou os perifÃ©ricos digitais do SoC (esp32_soc_reset: reset de software, watchdog, saÃ­da do
-// deep sleep): os que o adaptador modela nos pinos -- GPIO, UART, I2C, SPI, LEDC, RMT, PCNT, MCPWM, TWAI --
-// voltam ao reset tambÃ©m. EndereÃ§o privado que nenhum mÃ³dulo do adaptador ocupa.
-constexpr uint64_t kQemuSocPeriphResetAddress = 0x3FF48FFCull;
-
-// I2C elÃ©trico do VNEXT_B: perifÃ©ricos I2C0/I2C1 do ESP32 (mesmos endereÃ§os que o QEMU usa em
-// vnext_i2c_address) e o protocolo privado do motor do adaptador (Esp32Adapter.cpp, kI2cCoreOpOffset).
-constexpr uint64_t kVnextBI2c0Base = 0x3FF53000ull;
-constexpr uint64_t kVnextBI2c1Base = 0x3FF67000ull;
 // Flags do BATCH (byte 1 do envelope): START 1, fim lÃ³gico da transaÃ§Ã£o 2 (STOP *ou* END -- a
 // fronteira em que os modelos de dispositivo do fast path consolidam), READ 4; e para o caminho
 // elÃ©trico: a lista termina num STOP de verdade 8 (END segura o barramento, sem STOP no fio) e o
 // mestre dÃ¡ NACK no Ãºltimo byte lido 16 (ACK_VAL do Ãºltimo READ). Ver esp32_i2c.c no fork QEMU.
 constexpr uint8_t kVnextBI2cStart = 1u, kVnextBI2cWireStop = 8u, kVnextBI2cLastReadNack = 16u, kVnextBI2cPosted = 32u;
-constexpr uint64_t kAdapterI2cLowPeriodOffset = 0x00;
-constexpr uint64_t kAdapterI2cStatusOffset = 0x08;
-// USART do adaptador: UART_FIFO (lÃª e consome um byte do FIFO de RX), UART_STATUS (bits 0..9 = bytes
-// no FIFO de RX) e o canal privado 0xF00 (1 = um quadro de RX estÃ¡ sendo recebido agora).
-constexpr uint64_t kAdapterUsartFifoOffset = 0x00;
-constexpr uint64_t kAdapterUsartStatusOffset = 0x1C;
-constexpr uint64_t kAdapterUsartRxCountMask = 0x3FF;
-constexpr uint64_t kAdapterUsartRxBusyOffset = 0xF00;
-constexpr uint64_t kAdapterUsartRxEntryOffset = 0xF04; // byte | erros de recepcao << 8
-constexpr uint64_t kAdapterI2cStatusBusBusy = 1u << 4;
-constexpr uint64_t kAdapterI2cCoreOpOffset = 0xF00;
-constexpr uint64_t kAdapterI2cCoreResultCountOffset = 0xF04;
-constexpr uint64_t kAdapterI2cCoreResultOffset = 0xF08;
-// SPI do adaptador: o canal privado 0xF80 lÃª (e consome) o prÃ³ximo byte recebido no MISO -- [7:0] o
-// byte, bit 8 vÃ¡lido, [31:16] a posiÃ§Ã£o no buffer de recepÃ§Ã£o --, entregue ao QEMU no endereÃ§o do
-// buffer (A_SPI_W0).
-constexpr uint64_t kAdapterSpiDataOffset = 0x80;
-constexpr uint64_t kAdapterSpiRxOffset = 0xF80;
-constexpr uint64_t kAdapterSpiRxValid = 1u << 8;
-constexpr uint64_t kAdapterSpiMisoByteOffset = 0xF84;
 
 // MÃ³dulos cujos despertares sÃ³ mexem em saÃ­das deste MCU (e no snapshot de GPIO_IN): eventos suaves
 // do lockstep. O I2C fica de fora -- cada fase publica o estado do barramento para o QEMU (C2A).
@@ -205,7 +140,6 @@ bool lockstepSoftEventsEnabled() {
     }();
     return enabled;
 }
-enum : uint32_t { kAdapterI2cOpRestart = 0, kAdapterI2cOpWrite = 1, kAdapterI2cOpRead = 2, kAdapterI2cOpStop = 3 };
 
 } // namespace
 
@@ -319,8 +253,10 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     } flushOnExit{m_controller.vnextBAttachment()};
     // Entradas antes do tempo: o QEMU consome o C2A ao soltar as vCPUs, entÃ£o uma borda que o
     // circuito produziu neste instante chega ao guest neste mesmo instante.
+    // O eco e' do ultimo pedido visto ANTES de entregar. Um pedido que chega depois quer tambem o que nao coube no
+    // anel agora: ecoado aqui, o QEMU seguia sem os ultimos bytes de um SPI, que so' iam na volta seguinte.
+    const uint64_t syncSeq = m_lockstepObservedSyncSeq.load(std::memory_order_acquire);
     publishVnextBGpioInputsLocked();
-    const uint64_t seqBeforeLimit = m_lockstepObservedSyncSeq.load(std::memory_order_acquire);
     const uint64_t originNs = m_qemuTimeOriginNs.load(std::memory_order_relaxed);
     const uint64_t limitNs = vnextEventTimeNs(originNs, lockstepProvenNs());
     // Tudo atÃ© doneNs estÃ¡ processado: o instante atual, nunca alÃ©m do que o QEMU provou, e antes
@@ -353,7 +289,6 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     const uint64_t inputHorizonNs = toArtifact(nextEventNs);
     const uint64_t horizonNs = toArtifact(!lockstepSoftEventsEnabled() || (m_guestInputFlags & LSDN_GUEST_INTERRUPT_ARMED) != 0 ? nextEventNs
                                                                           : std::max(nextHardEventNs, nextEventNs));
-    const uint64_t syncSeq = m_lockstepObservedSyncSeq.load(std::memory_order_acquire);
     if (lockstepTraceEnabled()) ++g_lockstepTrace.cycles;
     if (syncSeq == m_lockstepPublishedSeq && timeNs == m_lockstepPublishedTimeNs &&
         horizonNs == m_lockstepPublishedHorizonNs && inputHorizonNs == m_lockstepPublishedInputHorizonNs) return;
@@ -385,7 +320,7 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     // de ser a mesma de antes da leitura do limite -- senÃ£o o limite pode ser anterior ao pedido dela.
     const bool signal = syncSeq != m_lockstepSatisfiedSeq;
     m_controller.vnextBAttachment().publishCoreTime(syncSeq, timeNs, horizonNs, inputHorizonNs, scheduleArtifactNs, signal);
-    if (doneNs >= limitNs && syncSeq == seqBeforeLimit) m_lockstepSatisfiedSeq = syncSeq;
+    if (doneNs >= limitNs) m_lockstepSatisfiedSeq = syncSeq;
 }
 
 std::optional<uint64_t> McuComponent::pacingPositionNs() const {
@@ -426,6 +361,7 @@ McuComponent::McuComponent(std::unique_ptr<IMcuAdapter> adapter, simulation::Sch
       m_callbackState(std::make_shared<CallbackState>()) {
     m_callbackState->owner = this;
     m_modules = m_adapter->createModules();
+    m_guestInterface = m_adapter->guestInterface();
     createWakeups();
 
     const auto pinMap = m_adapter->pinMap();
@@ -1191,15 +1127,9 @@ void McuComponent::runModuleWakeupLocked(size_t moduleIndex, std::vector<Deferre
     if (m_modules[moduleIndex]->kind() == ModuleKind::Spi) {
         collectSpiWireLocked(*m_modules[moduleIndex]);
         advanceWiresLocked(nowNs, WireMoment::Event);
-        if (m_controller.vnextBActive()) deliverVnextBSpiRxLocked(*m_modules[moduleIndex]);
     }
-    if (m_controller.vnextBActive() && m_modules[moduleIndex]->kind() == ModuleKind::Usart)
-        deliverVnextBUartRxLocked(*m_modules[moduleIndex]);
+    if (m_controller.vnextBActive()) deliverGuestEventsLocked();
     if (m_controller.vnextBActive() && m_modules[moduleIndex]->kind() == ModuleKind::I2c) {
-        auto& attachment = m_controller.vnextBAttachment();
-        const uint64_t base = m_modules[moduleIndex]->memStart();
-        attachment.publishRegisterResult(base + 0x08, m_modules[moduleIndex]->readRegister(base + 0x08));
-        attachment.publishRegisterResult(base + 0x58, m_modules[moduleIndex]->readRegister(base + 0x58));
         // Pode iniciar a prÃ³xima transaÃ§Ã£o da fila: conta na mudanÃ§a elÃ©trica abaixo.
         completeVnextBElectricalI2cIfDoneLocked();
     }
@@ -1287,7 +1217,7 @@ void McuComponent::arm(Wakeup& wakeup, uint64_t dueNs, uint64_t atNs, simulation
 
 // TWAI: as bordas do proprio TX despertam o modulo como evento suave; o instante previsto da proxima
 // interrupcao (fim de quadro, erro, recuperacao de bus off) vem num segundo despertar, rigido, que o
-// adaptador publica em kAdapterTwaiHardDueOffset -- o guest para ali, nao em cada bit.
+// adaptador da' em get_wakeups -- o guest para ali, nao em cada bit.
 void McuComponent::scheduleModuleHardWakeup(size_t moduleIndex, uint64_t dueNs, uint64_t nowNs, bool schedulerLockHeld,
                                             std::vector<DeferredSchedulerCall>* deferred) {
     Wakeup& wakeup = m_moduleHardWakeups[moduleIndex];
@@ -1310,7 +1240,7 @@ void McuComponent::scheduleModuleWakeup(size_t moduleIndex, uint64_t delayNs, ui
     // um byte ao FIFO de RX do QEMU no fim do stop bit: e' uma entrada do guest, rigida como uma borda.
     const bool soft = lockstepSoftModule(m_modules[moduleIndex]->kind()) &&
                       !(m_modules[moduleIndex]->kind() == ModuleKind::Usart &&
-                        m_modules[moduleIndex]->readRegister(m_modules[moduleIndex]->memStart() + kAdapterUsartRxBusyOffset) != 0);
+                        m_modules[moduleIndex]->readRegister(m_modules[moduleIndex]->memStart() + LSDN_USART_CORE_RX_BUSY) != 0);
     arm(wakeup, dueNs, deferred ? dueNs : m_scheduler.nowNs() + delayNs,
         soft ? simulation::LockstepSync::Soft : simulation::LockstepSync::Hard, schedulerLockHeld, deferred);
 }
@@ -1321,8 +1251,6 @@ void McuComponent::scheduleWakeupsForAllModules(uint64_t nowNs, bool schedulerLo
         for (size_t i = 0; i < m_modules.size(); ++i) {
             m_wakeupDelayNs[i] = m_modules[i]->nextWakeupDelayNs(nowNs);
             m_wakeupHardDueNs[i] = QemuModule::kNoWakeup;
-            for (const auto& [base, offset] : kAdapterHardDue)
-                if (m_modules[i]->owns(base)) m_wakeupHardDueNs[i] = m_modules[i]->readRegister(base + offset);
         }
     }
     for (size_t i = 0; i < m_modules.size(); ++i) {
@@ -1433,7 +1361,7 @@ void McuComponent::advanceWiresLocked(uint64_t untilNs, WireMoment moment) {
         m_spiMisoReplies.clear();
         m_spiWireHandler(m_componentIndex, source.wire, untilNs, moment, m_spiMisoReplies);
         for (const auto& [seq, byte] : m_spiMisoReplies)
-            source.module->writeRegisterAt(source.module->memStart() + kAdapterSpiMisoByteOffset,
+            source.module->writeRegisterAt(source.module->memStart() + LSDN_SPI_CORE_MISO_BYTE,
                                            (static_cast<uint64_t>(seq) << 32) | byte, untilNs);
         active = active || source.wire.shown || !source.wire.bytes.empty();
     }
@@ -1553,35 +1481,35 @@ void McuComponent::injectUsartRxHex(uint64_t regionStart, const std::string& hex
     module->injectRxBytes(bytes.data(), bytes.size());
     m_guestInputsFresh = false;
     if (!m_controller.vnextBActive()) return;
-    deliverVnextBUartRxLocked(*module);
+    deliverGuestEventsLocked();
     // Fora do ciclo do Scheduler (caixa de envio do monitor): toca a campainha jÃ¡.
     m_controller.vnextBAttachment().flushSignal();
 }
 
-void McuComponent::deliverVnextBUartRxLocked(QemuModule& usart) {
-    // VNEXT_B: o FIFO de RX que o firmware lÃª Ã© o do modelo de UART do QEMU. O byte que o adaptador
-    // decodificou no pino (ou recebeu da caixa de envio do monitor) segue para lÃ¡ pelo C2A; com o
-    // anel cheio fica no FIFO do adaptador atÃ© o prÃ³ximo despertar ou a prÃ³xima chamada.
+bool McuComponent::deliverGuestEventsLocked() {
+    // Com o anel cheio o que falta fica no adaptador ate' a proxima publicacao das entradas, que nao conta como em
+    // dia enquanto sobrar algo. Quem decide e' o que saiu daqui, nao o anel: o QEMU pode esvazia-lo logo depois.
     auto& attachment = m_controller.vnextBAttachment();
-    const uint64_t base = usart.memStart();
-    while ((usart.readRegister(base + kAdapterUsartStatusOffset) & kAdapterUsartRxCountMask) != 0 &&
-           !attachment.c2aFull()) {
-        const uint64_t entry = usart.readRegister(base + kAdapterUsartRxEntryOffset);
-        attachment.publishUartRxByte(usart.index(), static_cast<uint8_t>(entry), static_cast<uint8_t>((entry >> 8) & 7u));
+    std::array<LsdnGuestEvent, 64> events;
+    for (uint32_t room = attachment.c2aFree(); room != 0; room = attachment.c2aFree()) {
+        const size_t cap = std::min<size_t>(room, events.size());
+        const size_t count = m_adapter->drainGuestEvents(std::span(events).first(cap));
+        for (const LsdnGuestEvent& event : std::span(events).first(count)) {
+            if (event.kind == LSDN_GUEST_EVENT_UART_RX)
+                attachment.publishUartRxByte(static_cast<uint32_t>(event.address), static_cast<uint8_t>(event.value),
+                                             static_cast<uint8_t>((event.value >> 8) & 7u));
+            else attachment.publishRegisterResult(event.address, event.value);
+        }
+        if (count < cap) return true;
     }
+    m_guestInputsFresh = false;
+    return false;
 }
 
-void McuComponent::deliverVnextBSpiRxLocked(QemuModule& spi) {
-    // VNEXT_B: o byte que o adaptador recebeu no MISO vai ao W0..W15 do modelo de SPI do QEMU pelo C2A,
-    // antes de o QEMU ver o tempo que o contÃ©m (publishLockstepTime publica as entradas primeiro). Com
-    // o anel cheio fica no adaptador atÃ© a prÃ³xima chamada.
-    auto& attachment = m_controller.vnextBAttachment();
-    const uint64_t base = spi.memStart();
-    while (!attachment.c2aFull()) {
-        const uint64_t value = spi.readRegister(base + kAdapterSpiRxOffset);
-        if ((value & kAdapterSpiRxValid) == 0) break;
-        attachment.publishRegisterResult(base + kAdapterSpiDataOffset, value);
-    }
+QemuModule* McuComponent::moduleOf(ModuleKind kind, uint32_t index) const {
+    for (const std::unique_ptr<QemuModule>& module : m_modules)
+        if (module->kind() == kind && module->index() == index) return module.get();
+    return nullptr;
 }
 
 std::vector<PropertyDescriptor> McuComponent::propertyDescriptors() {
@@ -1719,7 +1647,7 @@ void McuComponent::scheduleIsolatedRefresh(uint64_t nowNs, bool schedulerLockHel
 
 void McuComponent::publishVnextBGpioInputsLocked() {
     if (!m_controller.vnextBActive() || m_guestInputsFresh) return;
-    std::array<uint64_t, 16> words{};
+    std::array<uint64_t, LSDN_GUEST_WORDS> words{};
     const std::optional<uint32_t> flags = m_adapter->guestInputs(m_scheduler.nowNsUnlocked(), words);
     if (!flags) {
         if (!std::exchange(m_guestInputsMissingReported, true))
@@ -1738,79 +1666,23 @@ void McuComponent::publishVnextBGpioInputsLocked() {
     bool delivered = m_vnextBGpioInPublished && words == m_vnextBPublishedGpioIn;
     // The snapshot only serves the guest's own GPIO_IN reads. The real chip also latches an edge
     // interrupt the moment the pad changes, so each changed word is pushed to QEMU's GPIO model
-    // as well (esp32_gpio_vnext_input). A full C2A ring is retried on the next call.
-    for (size_t i = 0; i < kVnextBGpioInAddresses.size(); ++i) {
+    // as well. A full C2A ring is retried on the next call.
+    for (size_t i = 0; i < m_guestInterface.pushed_word_count; ++i) {
         if (m_vnextBNotifiedGpioInValid[i] && m_vnextBNotifiedGpioIn[i] == words[i]) continue;
-        if (!attachment.publishRegisterResult(kVnextBGpioInAddresses[i], words[i])) {
+        if (!attachment.publishRegisterResult(m_guestInterface.pushed_word_address[i], words[i])) {
             delivered = false;
             continue;
         }
         m_vnextBNotifiedGpioIn[i] = words[i];
         m_vnextBNotifiedGpioInValid[i] = true;
     }
-    // Bytes do MISO e do RX da UART que ficaram no adaptador com o anel C2A cheio. Depois do ultimo byte de
-    // uma mensagem a UART nao tem outro despertar: sem isto ele so' chegava ao firmware com a mensagem seguinte.
-    if (pending(LSDN_GUEST_PENDING_SPI_RX | LSDN_GUEST_PENDING_UART_RX)) for (const std::unique_ptr<QemuModule>& module : m_modules) {
-        if (module->kind() == ModuleKind::Spi) deliverVnextBSpiRxLocked(*module);
-        else if (module->kind() == ModuleKind::Usart) deliverVnextBUartRxLocked(*module);
-    }
-    // RMT RX: os itens que o receptor gravou e o fim da recepÃ§Ã£o vÃ£o Ã  RAM do canal no QEMU. Com o anel cheio
-    // ficam no adaptador.
-    if (QemuModule* rmt = pending(LSDN_GUEST_PENDING_RMT_RX) ? findModule(kAdapterRmtBase) : nullptr) {
-        while (!attachment.c2aFull()) {
-            const uint64_t event = rmt->readRegister(kAdapterRmtBase + kAdapterRmtRxEventOffset);
-            if ((event >> 63) == 0) break;
-            attachment.publishRegisterResult(kVnextBRmtRxAddress, event & ~(1ull << 63));
-        }
-    }
-    // I2C escravo: endereÃ§ado, byte recebido, byte da TX FIFO no fio, STOP -- o QEMU (esp32_i2c_vnext_slave)
-    // os pÃµe na FIFO de RX e nas interrupÃ§Ãµes. Com o anel cheio ficam no adaptador.
-    if (pending(LSDN_GUEST_PENDING_I2C_SLAVE)) for (const uint64_t base : kAdapterI2cBases) {
-        QemuModule* i2c = findModule(base);
-        while (i2c && !attachment.c2aFull()) {
-            const uint64_t event = i2c->readRegister(base + kAdapterI2cSlaveEventOffset);
-            if ((event >> 63) == 0) break;
-            attachment.publishRegisterResult(base + kVnextBI2cSlaveOffset, event & ~(1ull << 63));
-        }
-    }
-    // O modo ADC do I2S0: as tensÃµes que o adaptador amostrou nos instantes das amostras vÃ£o ao QEMU, que as
-    // converte e escreve na DMA antes de o seu tempo passar delas. Com o anel cheio ficam no adaptador.
-    if (QemuModule* adc = pending(LSDN_GUEST_PENDING_I2S_ADC) ? findModule(kAdapterAdcBase) : nullptr) {
-        while (!attachment.c2aFull()) {
-            const uint64_t samples = adc->readRegister(kAdapterAdcBase + kAdapterI2sAdcSamplesOffset);
-            if ((samples >> 63) == 0) break;
-            attachment.publishRegisterResult(kVnextBI2sAdcAddress, samples & ~(1ull << 63));
-        }
-    }
-    // Eventos do PCNT (limite, limiar, zero): o QEMU trava STATUS_Un e levanta a interrupÃ§Ã£o. Com o anel
-    // cheio ficam no adaptador atÃ© a prÃ³xima chamada.
-    QemuModule* pcnt = pending(LSDN_GUEST_PENDING_PCNT) ? findModule(kAdapterPcntBase) : nullptr;
-    while (pcnt && !attachment.c2aFull()) {
-        const uint64_t event = pcnt->readRegister(kAdapterPcntBase + kAdapterPcntEventOffset);
-        if ((event & kAdapterPcntEventValid) == 0) break;
-        const uint64_t unit = (event >> 16) & 0x7u;
-        attachment.publishRegisterResult(kAdapterPcntBase + kAdapterPcntStatusOffset + 4u * unit, event & 0xFFFFu);
-    }
-    // Eventos do MCPWM (INT_RAW, captura, status de falha), na ordem em que aconteceram.
-    if (pending(LSDN_GUEST_PENDING_MCPWM)) for (const uint64_t base : kAdapterMcpwmBases) {
-        QemuModule* mcpwm = findModule(base);
-        while (mcpwm && !attachment.c2aFull()) {
-            const uint64_t reg = mcpwm->readRegister(base + kAdapterMcpwmEventOffset);
-            if ((reg & (1ull << 31)) == 0) break;
-            attachment.publishRegisterResult(base + (reg & 0xFFFu), mcpwm->readRegister(base + kAdapterMcpwmEventOffset + 4u));
-        }
-    }
-    // Eventos do TWAI, na ordem: as palavras de um quadro recebido chegam antes do commit em RMC.
-    QemuModule* twai = pending(LSDN_GUEST_PENDING_TWAI) ? findModule(kAdapterTwaiBase) : nullptr;
-    while (twai && !attachment.c2aFull()) {
-        const uint64_t reg = twai->readRegister(kAdapterTwaiBase + kAdapterTwaiEventOffset);
-        if ((reg & (1ull << 31)) == 0) break;
-        attachment.publishRegisterResult(kAdapterTwaiBase + (reg & 0xFFu),
-                                         twai->readRegister(kAdapterTwaiBase + kAdapterTwaiEventOffset + 4u));
-    }
+    // O que os modulos tem para o guest: bytes recebidos, itens do RMT, eventos do PCNT, do MCPWM, do TWAI, do I2C
+    // escravo, as amostras do ADC pelo I2S. Depois do ultimo byte de uma mensagem a UART nao tem outro despertar:
+    // com o anel cheio, sem isto ele so' chegava ao firmware com a mensagem seguinte.
+    if (pending(LSDN_GUEST_PENDING_MASK) && !deliverGuestEventsLocked()) delivered = false;
     // Nada a repetir ate' o proximo evento: o que o guest le esta' publicado, so' o tempo nao o muda e o anel
     // coube tudo.
-    m_guestInputsFresh = delivered && !pending(LSDN_GUEST_TIME_VARYING) && !attachment.c2aFull();
+    m_guestInputsFresh = delivered && !pending(LSDN_GUEST_TIME_VARYING);
 }
 
 void McuComponent::setI2cAcceptance(uint32_t bus, uint64_t word) {
@@ -1847,8 +1719,8 @@ void McuComponent::startVnextBElectricalI2cLocked(uint64_t nowNs) {
         transaction.start = (op[1] & kVnextBI2cStart) != 0;
         const bool stop = (op[1] & kVnextBI2cWireStop) != 0;
         const bool lastReadNack = (op[1] & kVnextBI2cLastReadNack) != 0;
-        transaction.moduleBase = op[0] == 0 ? kVnextBI2c0Base : kVnextBI2c1Base;
-        QemuModule* module = findModule(transaction.moduleBase);
+        transaction.bus = op[0];
+        QemuModule* module = moduleOf(ModuleKind::I2c, transaction.bus);
         if (!module) {
             I2cTransferResult nack{};
             nack.handled = true;
@@ -1857,20 +1729,20 @@ void McuComponent::startVnextBElectricalI2cLocked(uint64_t nowNs) {
             continue;
         }
         const auto queue = [&](uint32_t kind, uint8_t byte, bool nack, bool abortOnNack) {
-            module->writeRegisterAt(transaction.moduleBase + kAdapterI2cCoreOpOffset,
+            module->writeRegisterAt(module->memStart() + LSDN_I2C_CORE_OP,
                                     byte | (kind << 8) | (nack ? 1u << 10 : 0u) | (abortOnNack ? 1u << 11 : 0u), nowNs);
         };
-        if (periodNs > 0) module->writeRegisterAt(transaction.moduleBase + kAdapterI2cLowPeriodOffset, periodNs, nowNs);
+        if (periodNs > 0) module->writeRegisterAt(module->memStart() + LSDN_I2C_CORE_PERIOD, periodNs, nowNs);
         const uint8_t* tx = op.data() + 14;
         if (transaction.start) {
-            queue(kAdapterI2cOpRestart, 0, false, false);
-            queue(kAdapterI2cOpWrite, tx[0], false, true);
+            queue(LSDN_I2C_OP_RESTART, 0, false, false);
+            queue(LSDN_I2C_OP_WRITE, tx[0], false, true);
         }
-        for (uint16_t i = 1; i < txBytes; ++i) queue(kAdapterI2cOpWrite, tx[i], false, true);
+        for (uint16_t i = 1; i < txBytes; ++i) queue(LSDN_I2C_OP_WRITE, tx[i], false, true);
         // O mestre confirma cada byte lido; o Ãºltimo leva o ACK_VAL do Ãºltimo READ da lista (ESP-IDF:
         // READ n-1 com ACK + READ 1 com NACK antes do STOP).
-        for (uint16_t i = 0; i < rxBytes; ++i) queue(kAdapterI2cOpRead, 0, lastReadNack && i + 1 == rxBytes, false);
-        if (stop) queue(kAdapterI2cOpStop, 0, false, false);
+        for (uint16_t i = 0; i < rxBytes; ++i) queue(LSDN_I2C_OP_READ, 0, lastReadNack && i + 1 == rxBytes, false);
+        if (stop) queue(LSDN_I2C_OP_STOP, 0, false, false);
         m_vnextBElectricalI2c = std::move(transaction);
     }
 }
@@ -1878,9 +1750,10 @@ void McuComponent::startVnextBElectricalI2cLocked(uint64_t nowNs) {
 void McuComponent::completeVnextBElectricalI2cIfDoneLocked() {
     if (!m_vnextBElectricalI2c) return;
     const VnextBElectricalI2c& transaction = *m_vnextBElectricalI2c;
-    QemuModule* module = findModule(transaction.moduleBase);
+    QemuModule* module = moduleOf(ModuleKind::I2c, transaction.bus);
     if (!module) return;
-    if ((module->readRegister(transaction.moduleBase + kAdapterI2cStatusOffset) & kAdapterI2cStatusBusBusy) != 0) return;
+    const uint64_t base = module->memStart();
+    if (module->readRegister(base + LSDN_I2C_CORE_BUSY) != 0) return;
 
     I2cTransferResult result{};
     result.handled = true;
@@ -1889,11 +1762,11 @@ void McuComponent::completeVnextBElectricalI2cIfDoneLocked() {
     std::array<uint8_t, 32> rx{};
     uint32_t rxCount = 0;
     uint32_t writes = 0;
-    const uint64_t results = module->readRegister(transaction.moduleBase + kAdapterI2cCoreResultCountOffset);
+    const uint64_t results = module->readRegister(base + LSDN_I2C_CORE_RESULT_COUNT);
     for (uint64_t i = 0; i < results; ++i) {
-        const uint64_t word = module->readRegister(transaction.moduleBase + kAdapterI2cCoreResultOffset);
+        const uint64_t word = module->readRegister(base + LSDN_I2C_CORE_RESULT);
         const bool ack = (word & (1u << 8)) != 0;
-        if (((word >> 9) & 0x3u) == kAdapterI2cOpWrite) {
+        if (((word >> 9) & 0x3u) == LSDN_I2C_OP_WRITE) {
             if (transaction.start && writes == 0) {
                 result.addressAck = ack;
             } else if (!ack && result.firstNack == UINT32_MAX) {
@@ -2071,14 +1944,13 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
             }
             std::memcpy(&address, event.payload, sizeof(address));
             lasecsimul::simulation::diag::ProvenanceTracker::instance().recordGpioWrite(address);
-            if (address >= 0x3ff44000ull && address < 0x3ff45000ull)
-                if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_GPIO] addr=%llx value=%llx event_ns=%llu now_ns=%llu wall_ns=%llu\n",
+            if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_WRITE] addr=%llx value=%llx event_ns=%llu now_ns=%llu wall_ns=%llu\n",
                              static_cast<unsigned long long>(address), static_cast<unsigned long long>(value),
                              static_cast<unsigned long long>(vnextEventTimeNs(originNs, event.timestamp_ns)),
                              static_cast<unsigned long long>(nowNs),
                              static_cast<unsigned long long>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                                  std::chrono::steady_clock::now().time_since_epoch()).count()));
-            if (address == kQemuSocPeriphResetAddress) {
+            if (address == m_guestInterface.digital_reset_address) {
                 socDigitalResetLocked(address, vnextEventTimeNs(originNs, event.timestamp_ns));
             } else if (QemuModule* module = findModule(address)) {
                 const uint64_t atNs = vnextEventTimeNs(originNs, event.timestamp_ns);
@@ -2322,7 +2194,7 @@ bool McuComponent::dispatchArenaEvent(const qemu::QemuArenaEvent& event, uint64_
     if (!arenaBridge.isOpen()) return false;
     uint64_t readValue = 0;
     if (event.simuAction == LSDN_SIM_WRITE) {
-        if (event.regAddr == kQemuSocPeriphResetAddress) {
+        if (event.regAddr == m_guestInterface.digital_reset_address) {
             socDigitalResetLocked(event.regAddr, eventTimeNs);
         } else if (QemuModule* module = findModule(event.regAddr)) {
             advanceWiresLocked(eventTimeNs, WireMoment::Event);

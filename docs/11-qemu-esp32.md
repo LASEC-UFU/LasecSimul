@@ -36,7 +36,7 @@ Processo QEMU externo, arena compartilhada, dispatch MMIO e adapter ESP32 inicia
   GPIO/I2C/SPI/USART reusado entre chips. **Atualização 2026-07-25** (ver
   `docs/17-pendencias-pos-sessao-qemu-abi.md` seção 7, que substitui a 3.1 abaixo): GPIO/IOMUX/matrix,
   USART, I2C (write+read+repeated-START+ACK/NACK real) e SPI (dado+CS0 de hardware automático) estão
-  todos implementados hoje em `mcu-adapters/espressif-esp32/src/Esp32Adapter.cpp` — a frase seguinte
+  todos implementados hoje em `mcu-adapters/espressif-common/src/EspAdapter.cpp` — a frase seguinte
   ("IOMUX/pin-matrix e TWI/SPI/USART ainda não existem") descreve o estado de 2026-06-28, não o atual.
 
 ## Fluxo
@@ -149,7 +149,7 @@ Teste: `componentSymbols.test.ts`.
 algoritmo genérico (esquerda/direita por índice), então o PONTO DE CONEXÃO (onde o fio liga) ficava bem
 longe da posição visual real do pino, mesmo com o desenho do chip certo. Causa raiz: `.lsdevice` só tinha
 3 entradas placeholder em `pinMap` (devia ter as 42 reais — GPIO0-39 + UART0_RX/TX — que o plugin
-(`Esp32Adapter.cpp::buildPinMap`) de fato expõe). Corrigido em duas pontas: `.lsdevice` ganhou o `pinMap`
+(`EspAdapter.cpp::buildPinMap`) de fato expõe). Corrigido em duas pontas: `.lsdevice` ganhou o `pinMap`
 completo (42 entradas, espelhando o C++ exatamente); a Extension ganhou
 `WebviewComponentCatalogEntry.pinIds` (ids elétricos reais, na ordem que o Core espera) e tanto a
 Webview (`makeComponentFromTypeId`) quanto o lado da Extension (`pinsForTypeId`) passaram a sintetizar

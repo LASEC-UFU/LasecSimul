@@ -190,6 +190,40 @@ bool NativeMcuAdapterProxy::moduleWakeups(uint64_t nowNs, std::span<uint64_t> ou
     return ok && filled == count;
 }
 
+LsdnGuestInterface NativeMcuAdapterProxy::guestInterface() const {
+    LsdnGuestInterface result = IMcuAdapter::guestInterface();
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 8 || !vt->get_guest_interface || m_health == PluginHealthStatus::Faulted) return result;
+    if (!CrashGuard::call(m_chipId, [&] { vt->get_guest_interface(m_handle, &result); })) {
+        m_health = PluginHealthStatus::Faulted;
+        return IMcuAdapter::guestInterface();
+    }
+    result.pushed_word_count = std::min<uint32_t>(result.pushed_word_count, LSDN_GUEST_WORDS);
+    return result;
+}
+
+size_t NativeMcuAdapterProxy::drainGuestEvents(std::span<LsdnGuestEvent> out) {
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 8 || !vt->drain_guest_events || m_health == PluginHealthStatus::Faulted) return 0;
+    uint32_t count = 0;
+    const bool ok = CrashGuard::call(m_chipId, [&] {
+        count = vt->drain_guest_events(m_handle, out.data(), static_cast<uint32_t>(out.size()));
+    });
+    if (!ok) m_health = PluginHealthStatus::Faulted;
+    return ok ? std::min<size_t>(count, out.size()) : 0;
+}
+
+std::optional<std::string> NativeMcuAdapterProxy::checkFirmware(const std::string& firmwarePath) const {
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 8 || !vt->check_firmware || m_health == PluginHealthStatus::Faulted) return std::nullopt;
+    std::optional<std::string> problem;
+    const bool ok = CrashGuard::call(m_chipId, [&] {
+        if (const char* text = vt->check_firmware(m_handle, firmwarePath.c_str())) problem = text;
+    });
+    if (!ok) m_health = PluginHealthStatus::Faulted;
+    return ok ? problem : std::nullopt;
+}
+
 std::optional<uint32_t> NativeMcuAdapterProxy::resolveI2cPinIndex(uint32_t bus, bool sda) const {
     const LsdnMcuVTable* vt = m_module->mcuVTable();
     if (!vt->resolve_i2c_pin || m_health == PluginHealthStatus::Faulted) return std::nullopt;

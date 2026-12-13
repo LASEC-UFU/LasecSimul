@@ -441,7 +441,7 @@
         "lasecsimul.debug.gdbPath": {
           "type": "string",
           "default": "",
-          "description": "GDB usado para depurar o firmware. Vazio: procura o xtensa-esp32-elf-gdb que vem com o PlatformIO, o ESP-IDF ou a Arduino IDE."
+          "description": "GDB usado para depurar o firmware. Vazio: procura o do chip do firmware (xtensa-esp32-elf-gdb, xtensa-esp32s3-elf-gdb...), que vem com o PlatformIO, o ESP-IDF ou a Arduino IDE."
         },
         "lasecsimul.fpga.ghdlPath": {
           "type": "string",

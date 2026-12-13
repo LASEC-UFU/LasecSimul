@@ -1026,6 +1026,9 @@ export interface WebviewComponentCatalogEntry {
   /** `true` quando esta entrada representa um MCU direto (`mcu-adapter`) OU um subcircuito que
    * hospeda um MCU interno (ex: DevKit/WROOM com ESP32 QEMU dentro). */
   mcuHost?: boolean;
+  /** Um `mcu-adapter`: o executável que o emula, a partir da raiz do pacote e sem extensão
+   * (`runtimeDirectory` + `qemuBinary` do manifesto). */
+  mcuRuntime?: string;
   /** Subcircuito que envolve um dispositivo HART (ex.: SMAR LD301): id local
    * desse dispositivo interno, alvo das portas HART (serial/UDP). */
   hartDeviceComponentId?: string;

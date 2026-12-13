@@ -1,0 +1,398 @@
+#!/usr/bin/env python3
+"""A base do QEMU do LasecSimul: preparar, atualizar, exportar, testar, comparar, promover e voltar atras.
+
+Tudo o que define a base esta' em devices/qemu-esp32/qemu.json: repositorio, tag e commit, os conjuntos de patches na
+ordem, as opcoes de compilacao, as ROMs e o que cada chip usa. Passo a passo: docs/73-qemu-atualizacao.md.
+
+  status                      mostra a base e confere patches, ROMs e o executavel com os hashes registrados
+  prepare <pasta>             baixa o commit, confere a tag e aplica os patches (os scripts de compilacao usam este)
+  try <tag ou commit> <pasta> o mesmo sobre outra base: conta, por conjunto, o que nao se aplicou; nao muda a definicao
+  export <pasta> [--tag T]    refaz os patches a partir de um fonte alterado; com --tag, adota a base nova
+  configure-args, configure-stamp <plataforma>  as opcoes do configure (usados pelos scripts de compilacao)
+  provenance <executavel> <plataforma>  o texto de procedencia
+  test <executavel>           os testes de aceite: bateria do ESP32, placas, partida e depurador
+  compare <executavel> [--against <outro>]  a velocidade dos dois, alternados
+  promote <pasta do dist>     depois dos testes: troca o executavel versionado e registra os hashes
+  rollback                    volta ao conjunto anterior inteiro (executavel, definicao, patches, ROMs e hashes)
+"""
+import argparse
+import datetime
+import fnmatch
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HOME = ROOT / "devices" / "qemu-esp32"
+DEFINITION = HOME / "qemu.json"
+CERTIFICATE = ROOT / "orchestrator" / ".ai" / "QEMU_RUNTIME.json"
+# O conjunto que muda junto numa promocao e volta junto num rollback.
+COMPATIBLE_SET = ["devices/qemu-esp32", "orchestrator/.ai/QEMU_RUNTIME.json"]
+
+
+def fail(text):
+    print(f"[qemu] {text}", file=sys.stderr)
+    sys.exit(1)
+
+
+def load():
+    return json.loads(DEFINITION.read_text(encoding="utf-8"))
+
+
+def save(definition):
+    DEFINITION.write_text(json.dumps(definition, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as file:
+        for block in iter(lambda: file.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def git(where, *args, check=True, capture=True, **options):
+    result = subprocess.run(["git", "-C", str(where), *args], text=True, encoding="utf-8", errors="replace",
+                            stdout=subprocess.PIPE if capture else None, stderr=subprocess.PIPE if capture else None, **options)
+    if check and result.returncode:
+        fail(f"git {' '.join(args[:3])}: {(result.stderr or '').strip()}")
+    return result
+
+
+def patch_path(definition, entry):
+    return HOME / definition["patchDirectory"] / entry["file"]
+
+
+def fetch(definition, source, where):
+    """O commit exato em `where`, sem nada alem dele. A tag, quando ha', tem de apontar para ele."""
+    where.mkdir(parents=True, exist_ok=True)
+    if not (where / ".git").exists():
+        if any(where.iterdir()):
+            fail(f"{where} nao esta' vazia e nao e' um fonte do QEMU")
+        git(where, "init", "-q")
+        git(where, "config", "core.autocrlf", "false")
+    marker = where / ".git" / "lasecsimul-source"
+    if not marker.exists() and git(where, "rev-parse", "-q", "--verify", "HEAD", check=False).returncode == 0:
+        fail(f"{where} e' um repositorio que este comando nao criou: use outra pasta")
+    marker.write_text("criado por scripts/qemu.py\n")
+    repository = definition["source"]["repository"]
+    wanted = source.get("commit")
+    reference = f"refs/tags/{source['tag']}" if source.get("tag") else wanted
+    git(where, "fetch", "-q", "--depth", "1", repository, reference, capture=False)
+    commit = git(where, "rev-parse", "FETCH_HEAD^0").stdout.strip()
+    if wanted and commit != wanted:
+        fail(f"a tag {source.get('tag')} aponta para {commit}, e a definicao pede {wanted}: a base mudou de lugar")
+    git(where, "checkout", "-q", "--force", "--detach", commit)
+    git(where, "clean", "-qfdx")
+    return commit
+
+
+def apply(definition, where, three_way):
+    """Aplica os conjuntos na ordem. Com `three_way`, deixa os marcadores de conflito e devolve o relato."""
+    report = []
+    for entry in definition["patches"]:
+        path = patch_path(definition, entry)
+        if sha256(path) != entry.get("sha256"):
+            fail(f"{path.name} nao e' o patch registrado em qemu.json (rode: qemu.py export)")
+        options = ["--3way"] if three_way else []
+        result = git(where, "apply", "--index", "--whitespace=nowarn", *options, str(path), check=False)
+        conflicts = sorted(set(re.findall(r"^U (.+)$", result.stderr or "", re.M)))
+        missing = sorted(set(re.findall(r"^error: (.+?): (?:does not exist|patch does not apply|No such file)", result.stderr or "", re.M)))
+        report.append((entry, result.returncode == 0, conflicts, missing, result.stderr or ""))
+        if result.returncode and not three_way:
+            fail(f"{path.name} nao se aplica:\n{result.stderr}")
+    return report
+
+
+def tree_of(where):
+    git(where, "add", "-A")
+    return git(where, "write-tree").stdout.strip()
+
+
+def command_status(args):
+    definition = load()
+    source = definition["source"]
+    problems = 0
+    print(f"Base: {source['repository']} {source['tag']} ({source['commit']})")
+    for entry in definition["patches"]:
+        path = patch_path(definition, entry)
+        good = path.exists() and sha256(path) == entry.get("sha256")
+        problems += not good
+        print(f"  {'ok ' if good else 'DIFERENTE'} {entry['file']}: {entry['title']}")
+    for rom, expected in definition["roms"].items():
+        path = HOME / "bin" / rom
+        good = path.exists() and sha256(path) == expected
+        problems += not good
+        print(f"  {'ok ' if good else 'DIFERENTE'} ROM {rom}")
+    for platform, runtime in definition["runtime"].items():
+        path = HOME / runtime["directory"] / runtime["executable"]
+        actual = sha256(path) if path.exists() else "ausente"
+        good = actual == runtime["sha256"]
+        problems += not good
+        print(f"  {'ok ' if good else 'DIFERENTE'} {platform}: {runtime['executable']} {actual}")
+    if definition.get("previous"):
+        print(f"Anterior: {definition['previous']['note']} (git {definition['previous']['gitCommit'][:12]})")
+    sys.exit(1 if problems else 0)
+
+
+def command_prepare(args):
+    definition = load()
+    where = Path(args.directory).resolve()
+    if (where / ".git" / "lasecsimul-source").exists() and tree_of(where) == definition["source"]["tree"]:
+        print(f"[qemu] {where} ja' e' o fonte registrado")
+        return
+    fetch(definition, definition["source"], where)
+    apply(definition, where, three_way=False)
+    tree = tree_of(where)
+    if definition["source"].get("tree") and tree != definition["source"]["tree"]:
+        fail(f"o fonte preparado ({tree}) nao e' o registrado ({definition['source']['tree']})")
+    print(f"[qemu] {definition['source']['tag']} + {len(definition['patches'])} conjuntos de patches em {where}")
+
+
+def command_try(args):
+    definition = load()
+    where = Path(args.directory).resolve()
+    is_commit = re.fullmatch(r"[0-9a-f]{40}", args.base) is not None
+    commit = fetch(definition, {"commit": args.base} if is_commit else {"tag": args.base}, where)
+    # A base de agora junto: sem os arquivos dela nao ha' aplicacao em tres vias.
+    git(where, "fetch", "-q", "--depth", "1", definition["source"]["repository"], definition["source"]["commit"], capture=False)
+    clean = True
+    print(f"Base {args.base} = {commit}")
+    for entry, applied, conflicts, missing, _ in apply(definition, where, three_way=True):
+        clean = clean and applied and not conflicts
+        state = "aplicado" if applied and not conflicts else "COM CONFLITO" if conflicts else "NAO APLICADO"
+        print(f"  {entry['file']}: {state}")
+        for file in conflicts:
+            print(f"      resolver: {file}")
+        for file in missing:
+            print(f"      o arquivo mudou de lugar ou sumiu: {file}")
+        if conflicts or missing:
+            print(f"      depende disto: {', '.join(entry['protects'])}")
+    print("Nada foi mudado em devices/qemu-esp32. " + (
+        "Compile e teste esta pasta." if clean else "Resolva na pasta, compile, teste e so' entao rode: qemu.py export <pasta> --tag <tag>."))
+    sys.exit(0 if clean else 1)
+
+
+def command_export(args):
+    definition = load()
+    where = Path(args.directory).resolve()
+    source = definition["source"]
+    if args.tag:
+        # Sem "^{}" na linha de comando: o git do MSYS perde as chaves. A tag anotada aparece duas vezes; vale a que
+        # aponta para o commit.
+        lines = [line.split() for line in git(where, "ls-remote", "--tags", source["repository"]).stdout.splitlines()]
+        found = {name: commit for commit, name in (line for line in lines if len(line) == 2)}
+        commit = found.get(f"refs/tags/{args.tag}^{{}}") or found.get(f"refs/tags/{args.tag}")
+        if not commit:
+            fail(f"a tag {args.tag} nao existe em {source['repository']}")
+        source.update(tag=args.tag, commit=commit)
+        definition["patchDirectory"] = "patches/" + (re.search(r"\d+\.\d+\.\d+", args.tag) or [args.tag])[0]
+    base = source["commit"]
+    tree = tree_of(where)
+    changed = git(where, "diff", "--name-only", "--no-renames", base, tree).stdout.split("\n")
+    changed = [file for file in changed if file]
+    owners = sorted(definition["patches"], key=lambda entry: not entry.get("claimsFirst"))
+    files = {entry["file"]: [] for entry in definition["patches"]}
+    for file in changed:
+        owner = next((entry for entry in owners if any(fnmatch.fnmatch(file, pattern) for pattern in entry["paths"])), None)
+        if not owner:
+            fail(f"nenhum conjunto de patches e' dono de {file}: acrescente o caminho em qemu.json")
+        files[owner["file"]].append(file)
+    directory = HOME / definition["patchDirectory"]
+    directory.mkdir(parents=True, exist_ok=True)
+    for entry in definition["patches"]:
+        if not files[entry["file"]]:
+            fail(f"{entry['file']} ficou vazio: tire-o de qemu.json")
+        diff = subprocess.run(["git", "-C", str(where), "diff", "--binary", "--no-renames", "--no-color", "--full-index",
+                               base, tree, "--", *files[entry["file"]]], stdout=subprocess.PIPE, check=True).stdout
+        header = [entry["title"], "", f"Base: {source['tag']} ({base})"]
+        for label, value in (("Problema", entry["problem"]), ("Por que", entry["why"]), ("Depende de", ", ".join(entry["depends"])),
+                             ("Protegido por", ", ".join(entry["protects"])), ("No upstream", entry["upstream"]), ("Sai quando", entry["retire"])):
+            if value:
+                header.append(f"{label}: {value}")
+        text = ("\n".join(header) + "\n---\n").encode("utf-8") + diff
+        path = directory / entry["file"]
+        path.write_bytes(text)
+        entry["sha256"] = hashlib.sha256(text).hexdigest()
+        print(f"  {entry['file']}: {len(files[entry['file']])} arquivos")
+    source["tree"] = tree
+    save(definition)
+    print(f"[qemu] exportado; fonte final {tree}")
+
+
+def command_configure_args(args):
+    build = load()["build"]
+    platform = build["platforms"][args.platform]
+    print("\n".join([f"--target-list={build['target']}", *(f"--enable-{name}" for name in build["enable"]), *build["options"],
+                     f"--extra-cflags={build['cflags']}", *platform["options"]]))
+
+
+def command_configure_stamp(args):
+    """O que obriga a compilar do zero: o fonte (com os patches) e as opcoes. Refeito o fonte, os arquivos do meson tem
+    data nova, e o meson do MSYS2 nao sabe se configurar de novo sozinho."""
+    definition = load()
+    print(hashlib.sha256(json.dumps([definition["source"]["tree"], definition["build"], args.platform]).encode()).hexdigest())
+
+
+def command_provenance(args):
+    definition = load()
+    source = definition["source"]
+    print(f"QEMU: {source['repository']} {source['tag']}\nCommit: {source['commit']}\nSource tree with the patches: {source['tree']}")
+    print("Patches:\n" + "\n".join(f"  {entry['sha256']}  {entry['file']}" for entry in definition["patches"]))
+    print("Configure: " + " ".join(command_args(definition, args.platform)))
+    print(f"Executable SHA-256: {sha256(args.executable)}")
+
+
+def command_args(definition, platform):
+    build = definition["build"]
+    return [f"--target-list={build['target']}", *(f"--enable-{name}" for name in build["enable"]), *build["options"],
+            f"--extra-cflags='{build['cflags']}'", *build["platforms"][platform]["options"]]
+
+
+def core_test(name):
+    suffix = ".exe" if os.name == "nt" else ""
+    for candidate in (ROOT / "core" / "build" / "Release" / (name + suffix), ROOT / "core" / "build" / (name + suffix)):
+        if candidate.exists():
+            return candidate
+    fail(f"falta compilar o teste {name} do Core")
+
+
+# Firmwares que esperam de jeitos diferentes: delay() com os dois nucleos, o LEDC, a serial.
+LOOP_GUESTS = ("guest_dual_core", "guest_ledc_fade", "guest_uart_echo")
+EXAMPLE = ROOT / "examples" / "esp32s3-primeiros-passos"
+
+
+def command_test(args):
+    definition = load()
+    executable = str(Path(args.executable).resolve())
+    environment = {**os.environ, "LASECSIMUL_TEST_QEMU_BINARY": executable}
+    if os.name == "nt":
+        # As DLLs do pacote, que ficam ao lado do executavel versionado: e' com elas que o candidato vai rodar.
+        environment["PATH"] = f"{HOME / definition['runtime']['win32-x64']['directory']}{os.pathsep}{environment['PATH']}"
+    chips = list(definition["chips"])
+    steps = [
+        # Uma corrida entre threads so' aparece as vezes: cinco rodadas.
+        *((f"handshake e transporte {turn}/5", [core_test("vnext_b_attachment_test")]) for turn in range(1, 6)),
+        ("partida pelo Core", [core_test("mcu_controller_real_qemu_test")]),
+        ("rodar de novo", [core_test("mcu_restart_stress_test")]),
+        ("bateria do ESP32", ["node", ROOT / "scripts/test-esp32-firmware.mjs", "--qemu", executable]),
+        ("atalhos dos lacos", ["node", ROOT / "scripts/test-loop-skip.mjs", f"--qemu={executable}", "--seconds=2",
+                               *(f"-={ROOT / 'vnext_prototype' / guest / '.pio/build/esp32dev/merged.bin'}" for guest in LOOP_GUESTS)]),
+        ("atalhos dos lacos no S3", ["node", ROOT / "scripts/test-loop-skip.mjs", f"--qemu={executable}", "--seconds=2",
+                                     f"{EXAMPLE / 'primeiros-passos.lsproj'}={EXAMPLE / 'primeiros-passos.bin'}"]),
+        *((f"placa {chip}", ["node", ROOT / "scripts/test-esp-board.mjs", "--qemu", executable, "--boards", chip]) for chip in chips),
+        ("dois iguais na mesma sessao", ["node", ROOT / "scripts/test-esp-board.mjs", "--qemu", executable, "--boards", f"{chips[-1]},{chips[-1]}"]),
+        ("todos os chips na mesma sessao", ["node", ROOT / "scripts/test-esp-board.mjs", "--qemu", executable, "--boards", ",".join(chips)]),
+    ]
+    failed = []
+    for name, command in steps:
+        print(f"== {name}", flush=True)
+        if subprocess.run([str(part) for part in command], cwd=ROOT, env=environment).returncode:
+            failed.append(name)
+    evidence = {"executable": sha256(executable), "tree": definition["source"]["tree"], "passed": not failed,
+                "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "steps": [name for name, _ in steps], "failed": failed}
+    target = Path(executable).parent / "ACCEPTANCE.json"
+    target.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"{'FALHOU: ' + ', '.join(failed) if failed else 'Tudo passou'} ({target})")
+    sys.exit(1 if failed else 0)
+
+
+def command_compare(args):
+    runtime = load()["runtime"]["win32-x64" if os.name == "nt" else "linux-x64"] if not args.against else None
+    against = args.against or str(HOME / runtime["directory"] / runtime["executable"])
+    command = ["node", str(ROOT / "scripts/benchmark-esp32-projects.mjs"), "--rate=0"]
+    for round_number in range(args.rounds):
+        for label, executable in (("candidato", args.executable), ("referencia", against)):
+            print(f"== volta {round_number + 1}: {label}", flush=True)
+            subprocess.run([*command, f"--qemu={Path(executable).resolve()}", *args.rest], cwd=ROOT, check=True)
+
+
+def command_promote(args):
+    definition = load()
+    dist = Path(args.directory).resolve()
+    runtime = definition["runtime"]["win32-x64"]
+    candidate = dist / runtime["executable"]
+    evidence_path = dist / "ACCEPTANCE.json"
+    if not candidate.exists() or not evidence_path.exists():
+        fail(f"{dist} precisa do {runtime['executable']} e do ACCEPTANCE.json de qemu.py test")
+    digest = sha256(candidate)
+    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    if not evidence["passed"] or evidence["executable"] != digest:
+        fail("os testes de aceite nao passaram, ou sao de outro executavel")
+    if evidence["tree"] != definition["source"]["tree"]:
+        fail("o executavel testado nao e' deste fonte: compile de novo depois do export")
+    target = HOME / runtime["directory"] / runtime["executable"]
+    previous = sha256(target)
+    if previous == digest:
+        fail("este executavel ja' e' o atual")
+    last = git(ROOT, "log", "-1", "--format=%H", "--", str(target.relative_to(ROOT))).stdout.strip()
+    if git(ROOT, "status", "--porcelain", "--", str(target.relative_to(ROOT))).stdout.strip():
+        fail(f"{target.name} tem mudanca nao commitada: o rollback nao teria para onde voltar")
+    note = args.previous_note or git(ROOT, "log", "-1", "--format=%s", last).stdout.strip()
+    definition["previous"] = {"gitCommit": last, "sha256": previous, "note": note}
+    runtime["sha256"] = digest
+    shutil.copyfile(candidate, target)
+    provenance = dist / "BUILD-PROVENANCE.txt"
+    if provenance.exists():
+        shutil.copyfile(provenance, target.parent / "BUILD-PROVENANCE.txt")
+    save(definition)
+    certificate = json.loads(CERTIFICATE.read_text(encoding="utf-8"))
+    source = definition["source"]
+    certificate.update(source_repo=source["repository"].removesuffix(".git"), branch=source["tag"], head=source["commit"], source_dirty=False,
+                       canonical_executable_sha256=digest.upper(), canonical_executable_timestamp=evidence["at"],
+                       previous_executable_sha256=previous.upper(), previous_executable_rollback_copy=f"git {last}: {target.relative_to(ROOT).as_posix()}",
+                       source_patch=f"devices/qemu-esp32/{definition['patchDirectory']} (devices/qemu-esp32/qemu.json)",
+                       last_validated_test="scripts/qemu.py test: " + ", ".join(evidence["steps"]), last_validated_at=evidence["at"])
+    CERTIFICATE.write_text(json.dumps(certificate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"[qemu] promovido {digest}; o anterior ({previous}) volta com: qemu.py rollback. Falta o commit.")
+
+
+def command_rollback(args):
+    previous = load().get("previous")
+    if not previous:
+        fail("nao ha' conjunto anterior registrado")
+    dirty = git(ROOT, "status", "--porcelain", "--", *COMPATIBLE_SET).stdout.strip()
+    if dirty and not args.force:
+        fail(f"ha' mudancas nao commitadas no conjunto (use --force para descarta-las):\n{dirty}")
+    existing = [path for path in COMPATIBLE_SET if git(ROOT, "cat-file", "-e", f"{previous['gitCommit']}:{path}", check=False).returncode == 0]
+    tracked = git(ROOT, "ls-files", "--", *COMPATIBLE_SET).stdout.split("\n")
+    git(ROOT, "checkout", previous["gitCommit"], "--", *existing)
+    before = set(git(ROOT, "ls-tree", "-r", "--name-only", previous["gitCommit"], "--", *COMPATIBLE_SET).stdout.split("\n"))
+    for path in tracked:
+        if path and path not in before:
+            git(ROOT, "rm", "-q", "--cached", "--", path)
+            (ROOT / path).unlink(missing_ok=True)
+    restored = sha256(HOME / "bin" / "qemu-system-xtensa.exe")
+    if restored != previous["sha256"]:
+        fail(f"o executavel restaurado ({restored}) nao e' o registrado ({previous['sha256']})")
+    print(f"[qemu] de volta a {previous['note']} ({restored}). Confira com os testes e faca o commit.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True, metavar="comando")
+    commands.add_parser("status").set_defaults(run=command_status)
+    command = commands.add_parser("prepare"); command.add_argument("directory"); command.set_defaults(run=command_prepare)
+    command = commands.add_parser("try"); command.add_argument("base"); command.add_argument("directory"); command.set_defaults(run=command_try)
+    command = commands.add_parser("export"); command.add_argument("directory"); command.add_argument("--tag"); command.set_defaults(run=command_export)
+    command = commands.add_parser("configure-args"); command.add_argument("platform"); command.set_defaults(run=command_configure_args)
+    command = commands.add_parser("configure-stamp"); command.add_argument("platform"); command.set_defaults(run=command_configure_stamp)
+    command = commands.add_parser("provenance"); command.add_argument("executable"); command.add_argument("platform"); command.set_defaults(run=command_provenance)
+    command = commands.add_parser("test"); command.add_argument("executable"); command.set_defaults(run=command_test)
+    command = commands.add_parser("compare"); command.add_argument("executable"); command.add_argument("--against"); command.add_argument("--rounds", type=int, default=3)
+    command.add_argument("rest", nargs="*", help="repassado a benchmark-esp32-projects.mjs"); command.set_defaults(run=command_compare)
+    command = commands.add_parser("promote"); command.add_argument("directory"); command.add_argument("--previous-note"); command.set_defaults(run=command_promote)
+    command = commands.add_parser("rollback"); command.add_argument("--force", action="store_true"); command.set_defaults(run=command_rollback)
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
+    args = parser.parse_args()
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()

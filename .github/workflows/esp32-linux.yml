@@ -12,9 +12,14 @@ on:
       - "core/**"
       - "mcu-adapters/**"
       - "devices/qemu-esp32/patches/**"
+      - "devices/qemu-esp32/qemu.json"
+      - "devices/qemu-esp32/bin/esp32*/**"
+      - "subcircuits/esp32*"
       - "scripts/build-qemu-linux.sh"
       - "scripts/qemu-source.sh"
+      - "scripts/qemu.py"
       - "scripts/test-esp32-firmware.mjs"
+      - "scripts/test-esp-board.mjs"
       - "vnext_prototype/guest_*/**"
       - "extension/src/serialport/**"
       - "extension/src/network/**"
@@ -42,7 +47,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/qemu-dist
-          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'scripts/qemu-source.sh', 'devices/qemu-esp32/patches/003[1-9]-*') }}
+          key: qemu-esp32-linux-22.04-${{ hashFiles('scripts/build-qemu-linux.sh', 'scripts/qemu-source.sh', 'scripts/qemu.py', 'devices/qemu-esp32/qemu.json') }}
       - name: Compilar
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -68,12 +73,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: vnext_prototype/guest_*/.pio/build/*/merged.bin
-          key: esp32-guests-${{ hashFiles('vnext_prototype/guest_*/src/**', 'vnext_prototype/guest_*/platformio.ini') }}
+          key: esp32-guests-${{ hashFiles('vnext_prototype/guest_*/src/**', 'vnext_prototype/guest_*/platformio.ini', 'vnext_prototype/guest_*/*.py') }}
       - name: Compilar com PlatformIO
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           python3 -m venv "$RUNNER_TEMP/pio" && "$RUNNER_TEMP/pio/bin/pip" install -q platformio
-          for guest in $(node scripts/test-esp32-firmware.mjs --guests); do
+          for guest in $(node scripts/test-esp32-firmware.mjs --guests) vnext_prototype/guest_board_selftest; do
             echo "::group::$guest"
             "$RUNNER_TEMP/pio/bin/pio" run -s -d "$guest"
             echo "::endgroup::"
@@ -110,7 +115,7 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build core/build --parallel 4 --target \
             vnext_b_wait_dispatcher_test vnext_b_arbiter_test vnext_b_attachment_test qemu_process_manager_test \
-            mcu_component_test mcu_component_live_poll_thread_test esp32_adapter_test virtual_serial_port_test lab_gateway_test lasecsimul-core \
+            mcu_component_test mcu_component_live_poll_thread_test esp32_adapter_test esp_family_adapter_test virtual_serial_port_test lab_gateway_test lasecsimul-core \
             mcu_controller_real_qemu_test mcu_restart_stress_test \
             scheduler_test ghdl_process_manager_test mcu_crash_resilience_test plugin_checksum_test plugin_duplicate_device_id_test \
             plugin_loader_real_dll_test core_bootstrap_test plc_compiler_test plc_runtime_hang_test \
@@ -126,7 +131,7 @@ jobs:
       - name: Testes sem QEMU
         run: >-
           ctest --test-dir core/build --output-on-failure --no-tests=error
-          -R '^(vnext_b_wait_dispatcher|vnext_b_arbiter|qemu_process_manager|mcu_component|mcu_component_live_poll_thread|esp32_adapter|virtual_serial_port|lab_gateway|scheduler|ghdl_process_manager|mcu_crash_resilience|plugin_checksum|plugin_duplicate_device_id|plugin_loader_real_dll|core_bootstrap|plc_compiler|plc_runtime_hang)$'
+          -R '^(vnext_b_wait_dispatcher|vnext_b_arbiter|qemu_process_manager|mcu_component|mcu_component_live_poll_thread|esp32_adapter|esp_family_adapter|virtual_serial_port|lab_gateway|scheduler|ghdl_process_manager|mcu_crash_resilience|plugin_checksum|plugin_duplicate_device_id|plugin_loader_real_dll|core_bootstrap|plc_compiler|plc_runtime_hang)$'
       - run: tar -cf core-tests.tar core/build/*_test core/build/lasecsimul-core mcu-adapters/*/build devices/*/build
       - uses: actions/upload-artifact@v4
         with:
@@ -200,6 +205,20 @@ jobs:
       - name: Bateria com firmware real
         if: always()
         run: node scripts/test-esp32-firmware.mjs --jobs 2
+      # O mesmo firmware em cada chip da familia, sozinho e junto com outro na mesma sessao.
+      - uses: actions/setup-node@v4
+        if: always()
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - name: Autoteste das placas
+        if: always()
+        run: |
+          npm --prefix extension ci && npm --prefix extension run compile
+          for boards in esp32 esp32s3 esp32s3,esp32s3 esp32,esp32s3; do
+            node scripts/test-esp-board.mjs --boards "$boards" --timeout 180
+          done
       - name: Rede do laboratorio (lab-router)
         if: always()
         run: |

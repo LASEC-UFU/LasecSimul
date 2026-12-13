@@ -499,6 +499,8 @@ export function resolveRegisteredItem(source: RegisteredSource, extensionPath: s
         registeredSourceRemovable: source.removable !== false,
         registeredSourceKind: source.kind,
         mcuHost: source.kind === "mcu-adapter",
+        ...(source.kind === "mcu-adapter" && typeof json.runtimeDirectory === "string" && typeof json.qemuBinary === "string"
+          ? { mcuRuntime: `${json.runtimeDirectory}/${json.qemuBinary}` } : {}),
         serialPorts,
         ...(extensionInteractionKind ? { interactionKind: extensionInteractionKind } : {}),
       };

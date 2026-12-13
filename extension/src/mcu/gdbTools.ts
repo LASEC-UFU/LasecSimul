@@ -2,9 +2,38 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
-/** Onde estão o GDB do ESP32 e os símbolos do firmware. Sem `vscode`: testável fora do editor. */
+/** Onde estão o GDB de cada chip ESP e os símbolos do firmware. Sem `vscode`: testável fora do editor. */
 
-const GDB_NAME = "xtensa-esp32-elf-gdb";
+/** Cada chip tem o seu GDB: os registradores não são os mesmos. `imageId`: bytes 12-13 de uma imagem da Espressif
+ * (esp_image_header_t). */
+export interface EspChip { imageId: number; name: string; gdb: string; toolchain: string }
+
+const ESP32: EspChip = { imageId: 0, name: "ESP32", gdb: "xtensa-esp32-elf-gdb", toolchain: "xtensa-esp32" };
+const ESP_CHIPS: readonly EspChip[] = [
+  ESP32,
+  { imageId: 2, name: "ESP32-S2", gdb: "xtensa-esp32s2-elf-gdb", toolchain: "xtensa-esp32s2" },
+  { imageId: 9, name: "ESP32-S3", gdb: "xtensa-esp32s3-elf-gdb", toolchain: "xtensa-esp32s3" },
+  ...([[5, "ESP32-C3"], [12, "ESP32-C2"], [13, "ESP32-C6"], [16, "ESP32-H2"], [18, "ESP32-P4"]] as const)
+    .map(([imageId, name]) => ({ imageId, name, gdb: "riscv32-esp-elf-gdb", toolchain: "riscv32-esp" })),
+];
+
+/** De que chip é a imagem de flash: o bootloader dele começa no endereço de onde a ROM o lê. Sem cabeçalho que se
+ * reconheça, o ESP32. */
+export function espChipOfFirmware(firmwarePath: string): EspChip {
+  let file: number | undefined;
+  try {
+    file = fs.openSync(firmwarePath, "r");
+    for (const offset of [0x1000, 0, 0x2000]) {
+      const header = Buffer.alloc(24);
+      if (fs.readSync(file, header, 0, header.length, offset) < header.length || header[0] !== 0xe9) continue;
+      const chip = ESP_CHIPS.find((candidate) => candidate.imageId === header.readUInt16LE(12));
+      if (chip) return chip;
+    }
+  } catch { /* sem o arquivo quem avisa é a partida da simulação */ } finally {
+    if (file !== undefined) fs.closeSync(file);
+  }
+  return ESP32;
+}
 
 export interface GdbSearchEnvironment {
   env: NodeJS.ProcessEnv;
@@ -45,39 +74,47 @@ function onPath(command: string, where: GdbSearchEnvironment): string | undefine
   return undefined;
 }
 
-/** Os lugares em que PlatformIO, ESP-IDF e Arduino IDE instalam o GDB do ESP32. */
-function toolchainDirectories(where: GdbSearchEnvironment): string[] {
+/** Os lugares em que PlatformIO, ESP-IDF e Arduino IDE instalam o GDB do chip. */
+function toolchainDirectories({ toolchain }: EspChip, where: GdbSearchEnvironment): string[] {
   const { env, home, platform } = where;
   const platformio = path.join(env.PLATFORMIO_CORE_DIR || path.join(home, ".platformio"), "packages");
   const espressif = path.join(env.IDF_TOOLS_PATH || path.join(home, ".espressif"), "tools");
   const arduino = platform === "win32" ? path.join(env.LOCALAPPDATA || path.join(home, "AppData", "Local"), "Arduino15")
     : platform === "darwin" ? path.join(home, "Library", "Arduino15") : path.join(home, ".arduino15");
   const arduinoTools = path.join(arduino, "packages", "esp32", "tools");
+  // As versões novas trazem todos os Xtensa num pacote só (xtensa-esp-elf-gdb); as antigas, um por chip.
+  const family = toolchain.startsWith("riscv32") ? "riscv32-esp" : "xtensa-esp";
   return [
-    path.join(platformio, "tool-xtensa-esp-elf-gdb", "bin"),
-    path.join(platformio, "toolchain-xtensa-esp-elf", "bin"),
-    path.join(platformio, "toolchain-xtensa-esp32", "bin"),
-    ...["xtensa-esp-elf-gdb", "xtensa-esp32-elf-gdb", "xtensa-esp-elf", "xtensa-esp32-elf"].flatMap((tool) => [
+    path.join(platformio, `tool-${family}-elf-gdb`, "bin"),
+    path.join(platformio, `toolchain-${family}-elf`, "bin"),
+    path.join(platformio, `toolchain-${toolchain}`, "bin"),
+    ...[...new Set([family, toolchain])].flatMap((name) => [`${name}-elf-gdb`, `${name}-elf`, `${name}-elf-gcc`]).flatMap((tool) => [
       ...versions(path.join(espressif, tool)).map((version) => path.join(version, tool, "bin")),
       ...versions(path.join(arduinoTools, tool)).map((version) => path.join(version, "bin")),
     ]),
   ];
 }
 
-/** `configured`: `lasecsimul.debug.gdbPath` (caminho ou nome de comando; vazio = procurar). */
-export function findGdb(configured: string, where: GdbSearchEnvironment = currentEnvironment()): string | undefined {
+/** `configured`: `lasecsimul.debug.gdbPath` (caminho ou nome de comando; vazio = procurar). Se for o GDB de outro
+ * chip, vale o do chip pedido, de preferência o da mesma pasta. */
+export function findGdb(configured: string, chip: EspChip = ESP32, where: GdbSearchEnvironment = currentEnvironment()): string | undefined {
   const wanted = configured.trim();
-  if (wanted) {
-    if (path.isAbsolute(wanted) || /[\\/]/.test(wanted)) {
-      return executableNames(wanted, where.platform).find(isFile);
-    }
+  const isPath = path.isAbsolute(wanted) || /[\\/]/.test(wanted);
+  const command = path.basename(wanted).replace(/\.exe$/i, "");
+  const otherChip = command !== chip.gdb && ESP_CHIPS.some((candidate) => candidate.gdb === command);
+  if (wanted && !otherChip) {
+    if (isPath) return executableNames(wanted, where.platform).find(isFile);
     const found = onPath(wanted, where);
-    if (found || wanted !== GDB_NAME) return found; // o nome padrão antigo do ajuste: procura nos outros lugares
+    if (found || command !== chip.gdb) return found; // o nome padrão do chip: procura nos outros lugares
   }
-  const found = onPath(GDB_NAME, where);
+  if (isPath) {
+    const sibling = executableNames(path.join(path.dirname(wanted), chip.gdb), where.platform).find(isFile);
+    if (sibling) return sibling;
+  }
+  const found = onPath(chip.gdb, where);
   if (found) return found;
-  for (const directory of toolchainDirectories(where)) {
-    for (const name of executableNames(GDB_NAME, where.platform)) {
+  for (const directory of toolchainDirectories(chip, where)) {
+    for (const name of executableNames(chip.gdb, where.platform)) {
       const candidate = path.join(directory, name);
       if (isFile(candidate)) return candidate;
     }

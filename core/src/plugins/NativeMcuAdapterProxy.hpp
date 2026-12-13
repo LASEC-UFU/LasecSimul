@@ -55,6 +55,9 @@ public:
     // A cada evento do circuito ou do guest: CrashGuard direto, como resolveI2cPinIndex.
     std::optional<uint32_t> guestInputs(uint64_t nowNs, std::span<uint64_t> outWords) override;
     bool moduleWakeups(uint64_t nowNs, std::span<uint64_t> outDelayNs, std::span<uint64_t> outHardDueNs) override;
+    LsdnGuestInterface guestInterface() const override;
+    size_t drainGuestEvents(std::span<LsdnGuestEvent> out) override;
+    std::optional<std::string> checkFirmware(const std::string& firmwarePath) const override;
 
 private:
     static MemoryRegion toCoreRegion(const LsdnMemoryRegion& region);
