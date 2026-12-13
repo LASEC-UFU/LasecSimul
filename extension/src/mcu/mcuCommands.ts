@@ -282,10 +282,16 @@ export async function chooseExposedMcuFirmwareCommand(
 }
 
 export interface McuFirmwareTarget {
+  /** Estável enquanto o projeto está aberto: id do componente, ou "instância/componente interno". */
+  id: string;
   label: string;
   firmwarePath: string;
   qemuBinaryOverride: string | undefined;
   resolveCoreId: () => Promise<string | undefined>;
+}
+
+export function mcuFirmwareTargetId(componentId: string, innerComponentId?: string): string {
+  return innerComponentId === undefined ? componentId : `${componentId}/${innerComponentId}`;
 }
 
 function isMcuHostTypeId(typeId: string): boolean {
@@ -314,6 +320,7 @@ function collectMcuHostEntries(options: McuCommandOptions): McuFirmwareTarget[] 
         const instanceFirmwarePath = exposedMcuRuntimeProperty(component.properties, inner.id, "firmwarePath");
         const instanceQemuOverride = exposedMcuRuntimeProperty(component.properties, inner.id, "qemuBinaryOverride");
         entries.push({
+          id: mcuFirmwareTargetId(component.id, inner.id),
           label: inner.label,
           firmwarePath: instanceFirmwarePath ||
             (typeof inner.properties.firmwarePath === "string" ? inner.properties.firmwarePath.trim() : ""),
@@ -325,6 +332,7 @@ function collectMcuHostEntries(options: McuCommandOptions): McuFirmwareTarget[] 
     }
     if (!isMcuHostTypeId(component.typeId)) continue;
     entries.push({
+      id: mcuFirmwareTargetId(component.id),
       label: component.label,
       firmwarePath: typeof component.properties.firmwarePath === "string" ? component.properties.firmwarePath.trim() : "",
       qemuBinaryOverride: resolveQemuBinaryOverride(component.properties),
@@ -361,8 +369,9 @@ const FIRMWARE_DIAGNOSTIC_KEY = "firmware";
  * instância nova precisa passar por aqui pelo menos uma vez, o que já acontece automaticamente (nunca
  * está em `lastLoadedFirmwareByCoreId` ainda). Toda falha já é logada (canal de saída + painel de
  * Problemas + status bar, ver `diagnostics/simulationLog.ts`) ANTES de devolver -- o chamador só
- * decide se aborta o Run, sem precisar formatar mensagem nenhuma de novo. */
-export async function ensureAllMcuFirmwareUpToDate(options: McuCommandOptions): Promise<{ ok: true } | { ok: false; message: string }> {
+ * decide se aborta o Run, sem precisar formatar mensagem nenhuma de novo.
+ * `debuggedTargetId`: este MCU fica para o depurador carregar (`mcuDebug.ts`), parado na primeira instrução. */
+export async function ensureAllMcuFirmwareUpToDate(options: McuCommandOptions, debuggedTargetId?: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const entries = collectMcuHostEntries(options);
   const missingFirmware = entries.filter((entry) => entry.firmwarePath.length === 0);
   if (missingFirmware.length > 0) {
@@ -389,6 +398,7 @@ export async function ensureAllMcuFirmwareUpToDate(options: McuCommandOptions): 
       reportFirmwareDiagnostic(state.currentProjectFilePath, FIRMWARE_DIAGNOSTIC_KEY, `${target.label}: ${message}`);
       return { ok: false, message: `Não foi possível acessar o firmware de "${target.label}": ${err instanceof Error ? err.message : String(err)}` };
     }
+    if (target.id === debuggedTargetId) continue;
     const targetCoreId = await target.resolveCoreId();
     if (!state.coreClient || !targetCoreId) continue;
     const previous = lastLoadedFirmwareByCoreId.get(targetCoreId);
