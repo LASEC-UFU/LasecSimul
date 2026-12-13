@@ -38,7 +38,8 @@ const boards = option("boards", "esp32,esp32s3").split(",").filter(Boolean);
 const rate = Number(option("rate", "1"));
 const timeoutMs = Number(option("timeout", "60")) * 1000;
 const verbose = argv.includes("--verbose");
-const qemu = option("qemu", process.env.LASECSIMUL_TEST_QEMU_BINARY);
+// Como na bateria (test-esp32-firmware.mjs): o versionado, que no Linux a CI compila e poe no mesmo lugar.
+const qemu = path.resolve(root, option("qemu", process.env.LASECSIMUL_TEST_QEMU_BINARY || `devices/qemu-esp32/bin/qemu-system-xtensa${exe}`));
 const firmwareDir = path.resolve(option("firmware-dir", path.join(root, "vnext_prototype/guest_board_selftest/.pio/build")));
 const coreExe = path.resolve(option("core", [`core/build/Release/lasecsimul-core${exe}`, `core/build/lasecsimul-core${exe}`]
   .map((file) => path.join(root, file)).find(existsSync) ?? "core/build/Release"));

@@ -214,6 +214,8 @@ jobs:
           cache-dependency-path: extension/package-lock.json
       - name: Autoteste das placas
         if: always()
+        env:
+          LASECSIMUL_TEST_QEMU_BINARY: ${{ github.workspace }}/devices/qemu-esp32/bin/qemu-system-xtensa
         run: |
           npm --prefix extension ci && npm --prefix extension run compile
           for boards in esp32 esp32s3 esp32s3,esp32s3 esp32,esp32s3; do
