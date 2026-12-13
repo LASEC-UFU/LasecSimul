@@ -182,8 +182,10 @@ internal static class Program
             if (!File.Exists(uninstallerPath)) failures.Add("desinstalador global ausente");
             if (!TryGetAdapterIfIndex(TapName, out _)) failures.Add("LasecSimul TAP ausente");
 
-            var task = Run("schtasks.exe", new[] { "/Query", "/TN", GatewayTaskName }, capture: true, acceptFailure: true);
+            var task = Run("schtasks.exe", new[] { "/Query", "/TN", GatewayTaskName, "/XML" }, capture: true, acceptFailure: true);
             if (task.ExitCode != 0) failures.Add("tarefa do gateway ausente");
+            else if (!GatewayTaskIsCurrent(task.Output))
+                failures.Add("tarefa do gateway antiga: o Windows a encerra depois de 72 h e não a religa");
             if (configuredMode.Equals("lab-router", StringComparison.OrdinalIgnoreCase))
             {
                 var routed = RunPowerShell(
@@ -711,11 +713,89 @@ internal static class Program
         catch { return null; }
     }
 
+    // `schtasks /Create /SC ONSTART` keeps the Task Scheduler defaults, all wrong for a service: the gateway was killed
+    // after 72 h (ExecutionTimeLimit) and never came back, a notebook on battery did not start it or stopped it, and it ran
+    // at priority 7 (below normal). With the gateway gone the Core falls back to the isolated network, where the computer
+    // cannot reach the ESP32 (no ping, no HTTP, no .local). The XML says what the gateway needs: no time limit, batteries
+    // allowed, normal priority, and a start every minute that does nothing while it runs (IgnoreNew) and brings it back
+    // if it ever stops.
+    private const string GatewayTaskMarker = "<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>";
+
+    private static bool GatewayTaskIsCurrent(string taskXml) =>
+        taskXml.Contains(GatewayTaskMarker, StringComparison.Ordinal) &&
+        taskXml.Contains("<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>", StringComparison.Ordinal) &&
+        taskXml.Contains("<Interval>PT1M</Interval>", StringComparison.Ordinal);
+
+    internal static string GatewayTaskXml(string gatewayPath)
+    {
+        static string Xml(string text) => System.Security.SecurityElement.Escape(text) ?? "";
+        return $"""
+            <?xml version="1.0" encoding="UTF-16"?>
+            <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+              <RegistrationInfo>
+                <Description>LasecSimul: liga os ESP32 simulados à rede do laboratório (TAP {Xml(TapName)}, porta {GatewayPort}).</Description>
+              </RegistrationInfo>
+              <Triggers>
+                <BootTrigger>
+                  <Repetition>
+                    <Interval>PT1M</Interval>
+                    <StopAtDurationEnd>false</StopAtDurationEnd>
+                  </Repetition>
+                  <Enabled>true</Enabled>
+                </BootTrigger>
+              </Triggers>
+              <Principals>
+                <Principal id="Author">
+                  <UserId>S-1-5-18</UserId>
+                  <RunLevel>HighestAvailable</RunLevel>
+                </Principal>
+              </Principals>
+              <Settings>
+                <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+                <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+                <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+                <AllowHardTerminate>true</AllowHardTerminate>
+                <StartWhenAvailable>true</StartWhenAvailable>
+                <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+                <IdleSettings>
+                  <StopOnIdleEnd>false</StopOnIdleEnd>
+                  <RestartOnIdle>false</RestartOnIdle>
+                </IdleSettings>
+                <AllowStartOnDemand>true</AllowStartOnDemand>
+                <Enabled>true</Enabled>
+                <Hidden>false</Hidden>
+                <RunOnlyIfIdle>false</RunOnlyIfIdle>
+                <WakeToRun>false</WakeToRun>
+                {GatewayTaskMarker}
+                <Priority>4</Priority>
+                <RestartOnFailure>
+                  <Interval>PT1M</Interval>
+                  <Count>999</Count>
+                </RestartOnFailure>
+              </Settings>
+              <Actions Context="Author">
+                <Exec>
+                  <Command>{Xml(gatewayPath)}</Command>
+                  <Arguments>--tap-name "{Xml(TapName)}" --port {GatewayPort}</Arguments>
+                </Exec>
+              </Actions>
+            </Task>
+            """;
+    }
+
     private static void InstallGatewayTask(string gatewayPath)
     {
-        var taskCommand = $"\"{gatewayPath}\" --tap-name \"{TapName}\" --port {GatewayPort}";
-        var create = Run("schtasks.exe", new[] { "/Create", "/TN", GatewayTaskName, "/TR", taskCommand, "/SC", "ONSTART", "/RU", "SYSTEM", "/RL", "HIGHEST", "/F" }, capture: true);
-        if (create.ExitCode != 0) throw new InvalidOperationException($"Falha ao instalar a tarefa do gateway: {create.Output}");
+        var xmlPath = Path.Combine(Path.GetTempPath(), $"lasecsimul-gateway-task-{Environment.ProcessId}.xml");
+        File.WriteAllText(xmlPath, GatewayTaskXml(gatewayPath), Encoding.Unicode);
+        try
+        {
+            var create = Run("schtasks.exe", new[] { "/Create", "/TN", GatewayTaskName, "/XML", xmlPath, "/F" }, capture: true);
+            if (create.ExitCode != 0) throw new InvalidOperationException($"Falha ao instalar a tarefa do gateway: {create.Output}");
+        }
+        finally
+        {
+            File.Delete(xmlPath);
+        }
         Run("schtasks.exe", new[] { "/Run", "/TN", GatewayTaskName }, capture: true);
     }
 

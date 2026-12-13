@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
+import * as net from "net";
 import { spawn } from "child_process";
 import { fileExists, readJsonFile } from "../pathUtils";
 import { logSimulation } from "../diagnostics/simulationLog";
@@ -306,15 +307,50 @@ export function maybeOfferMachineNetworkSetup(context: vscode.ExtensionContext):
   }
   const gatewayPort = networkConfig.get<number>("gatewayPort", 9011);
   const version = extensionVersion(context);
+  const infrastructureCurrent = isMachineNetworkInfraCurrent(gatewayPort, version);
   const shouldOffer = shouldOfferMachineNetworkSetup({
     platform: process.platform,
-    infrastructureCurrent: isMachineNetworkInfraCurrent(gatewayPort, version),
+    infrastructureCurrent,
     extensionVersion: version,
     dismissedVersion: context.globalState.get<string>(DISMISSED_VERSION_KEY),
   });
-  if (!shouldOffer) return;
+  if (shouldOffer) {
+    void offerInstall(context, version, { allowDismiss: true });
+    return;
+  }
+  if (infrastructureCurrent) void warnWhenGatewayIsDown(context, version, gatewayPort);
+}
 
-  void offerInstall(context, version, { allowDismiss: true });
+/** O gateway roda como serviço do sistema. Parado, o Core põe o ESP32 na rede isolada (McuController.cpp), onde o
+ * computador não chega nele: ping, HTTP e `.local` falham sem nenhum erro. Foi o que aconteceu com a tarefa
+ * agendada antiga, que o Windows encerrava depois de 72 h. A tarefa nova religa o gateway a cada minuto: só avisa
+ * quem continua sem ele depois disso. */
+async function warnWhenGatewayIsDown(context: vscode.ExtensionContext, version: string, port: number): Promise<void> {
+  const retryMs = 75_000;
+  if (await gatewayAnswers(port)) return;
+  await new Promise((resolve) => setTimeout(resolve, retryMs));
+  if (await gatewayAnswers(port)) return;
+  const message =
+    `A rede do laboratório não está ativa: o gateway do LasecSimul não responde na porta ${port}. ` +
+    "O ESP32 fica na rede isolada e o computador não o alcança (ping, HTTP, nome .local).";
+  logSimulation("warning", message, { stage: "network-setup" });
+  const repair = "Reparar a rede";
+  if (await vscode.window.showWarningMessage(message, repair) === repair) {
+    await offerInstall(context, version, { allowDismiss: false });
+  }
+}
+
+function gatewayAnswers(port: number, timeoutMs = 1000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host: "127.0.0.1", port });
+    const done = (answers: boolean): void => {
+      socket.destroy();
+      resolve(answers);
+    };
+    socket.setTimeout(timeoutMs, () => done(false));
+    socket.once("connect", () => done(true));
+    socket.once("error", () => done(false));
+  });
 }
 
 /** Comando manual (Command Palette) pra instalar/reparar a infraestrutura de rede mesmo fora do

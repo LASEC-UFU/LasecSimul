@@ -83,7 +83,15 @@ Requer systemd, `iproute2` e `iptables`. `scripts/test-lab-network-linux.sh` pro
 com um ESP32 real no QEMU. `lab-bridge` não existe no Linux.
 
 Nos dois sistemas, se o gateway não responder quando a simulação começa, o ESP32 usa a rede `isolated`
-e o log do QEMU registra `lab gateway unavailable`.
+e o log do QEMU registra `lab gateway unavailable`. Nessa rede o computador não alcança o ESP32 (ping, HTTP e
+`.local` falham), por isso a extensão avisa quando o gateway continua parado um minuto depois de abrir e oferece
+reparar a instalação.
+
+No Windows o gateway é uma tarefa agendada do SYSTEM, criada por XML (`GatewayTaskXml` em
+`packaging/windows-bootstrapper/Program.cs`): sem limite de tempo, roda na bateria, prioridade normal e uma partida a
+cada minuto, que não faz nada enquanto ele roda e o traz de volta se ele parar. Até a v0.0.128 a tarefa saía do
+`schtasks /SC ONSTART`, com os padrões do Windows: era encerrada depois de 72 h e nunca religava, o que parecia um
+defeito do ping para o ESP32. `LasecSimul.Setup.exe --machine-status` aponta a tarefa antiga, e a reparação a troca.
 
 ## `isolated`
 

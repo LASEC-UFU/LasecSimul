@@ -450,7 +450,11 @@ internal static class Program
         {
             var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "LasecSimul");
             Directory.CreateDirectory(directory);
-            File.AppendAllText(Path.Combine(directory, "network-gateway.log"), $"{DateTimeOffset.Now:O} {message}{Environment.NewLine}");
+            var path = Path.Combine(directory, "network-gateway.log");
+            // The service runs for months: past 4 MB the log becomes the .old one (a server here had 114 MB).
+            var info = new FileInfo(path);
+            if (info.Exists && info.Length > 4 * 1024 * 1024) File.Move(path, path + ".old", overwrite: true);
+            File.AppendAllText(path, $"{DateTimeOffset.Now:O} {message}{Environment.NewLine}");
         }
         catch { }
         Console.WriteLine(message);
