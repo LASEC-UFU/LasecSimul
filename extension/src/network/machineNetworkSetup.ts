@@ -3,42 +3,44 @@ import * as fs from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
 import * as net from "net";
-import { spawn } from "child_process";
+import { execFile, spawn } from "child_process";
 import { fileExists, readJsonFile } from "../pathUtils";
 import { logSimulation } from "../diagnostics/simulationLog";
 import { resolveCoreExecutablePath } from "../core/coreExecutable";
-import { isMachineNetworkConfigCurrent, linuxLabNetworkCommand, MachineNetworkConfig, setupFailureSummary, shouldOfferMachineNetworkSetup } from "./machineNetworkState";
-import { resolveNetworkMode } from "./networkMode";
+import {
+  groupsIncludeAdministrators,
+  isMachineNetworkConfigCurrent,
+  linuxLabNetworkCommand,
+  machineGatewayPort,
+  MachineNetworkConfig,
+  REQUIRED_NETWORK_INFRASTRUCTURE,
+  setupFailureSummary,
+  shouldOfferMachineNetworkSetup,
+} from "./machineNetworkState";
 import { openReleaseAsset, readBody, type ReleaseAssetSource } from "./releaseAssets";
 
-/** Instala sob demanda (a partir da própria Extension, já rodando via Marketplace) o driver
- * TAP-Windows6, a Windows Network Bridge e o `LasecSimul.NetworkGateway.exe` que o modo de rede
- * "lab-bridge" (ver docs/17-modos-de-rede-esp32.md) precisa -- sem isso, publicar a extensão no
- * Marketplace não bastaria pra quem quer esse modo: o `.vsix` sozinho nunca poderia rodar
- * `pnputil`/`netsh bridge`/`schtasks` com elevação. Em vez de exigir que o usuário baixe e rode o
- * `LasecSimul.Setup.exe` manualmente antes de instalar a extensão, a extensão detecta a ausência da
- * infraestrutura, pergunta explicitamente (mesmo espírito da pergunta já feita pelo bootstrapper
- * nativo, `packaging/windows-bootstrapper/Program.cs::ShouldProvisionTapInfrastructure`) e, com
- * consentimento, baixa o `.exe` da release do GitHub correspondente à própria versão da extensão,
- * confere o SHA-256 publicado em `SHA256SUMS.txt` e o executa elevado só com `--provision-network`
- * (pula a reinstalação do `.vsix`, que já está satisfeita por definição -- este código só roda dentro
- * da extensão já instalada).
+/** A rede do LasecSimul, uma só para todos os usuários do computador: no Windows o driver TAP-Windows6, a placa
+ * LasecSimul TAP (10.42.0.1) e o gateway (LasecSimul.NetworkGateway.exe, uma tarefa do sistema), que liga os ESP32
+ * simulados a este computador e à internet; no Linux, a interface lasecsimul0, o NAT e o serviço (lab-network.sh).
+ * Ver docs/17-modos-de-rede-esp32.md.
  *
- * Pré-requisito operacional: a release `vX.Y.Z` correspondente precisa existir publicamente no
- * GitHub (`RELEASE_REPO`) com `lasecsimul-X.Y.Z-win32-x64-setup.exe` e `SHA256SUMS.txt` anexados --
- * é o mesmo par que `scripts/package-release.js` já gera e que o workflow
- * `.github/workflows/package-installers.yml` já publica. Repo precisa ser público: download de asset
- * de release privada sem token autenticado retorna 404. */
+ * A extensão (instalada pelo Marketplace) não pode instalar isso sozinha: precisa de administrador. Quando a rede falta
+ * ou é mais antiga que a que esta versão precisa (`REQUIRED_NETWORK_INFRASTRUCTURE`), ela pergunta; com
+ * consentimento, baixa o setup.exe da release do GitHub da própria versão, confere o SHA-256 de `SHA256SUMS.txt` e o
+ * executa elevado só com `--provision-network`. Quem não é administrador recebe o aviso para pedir a um. Uma
+ * atualização da extensão que não muda a rede não pergunta nada.
+ *
+ * Pré-requisito operacional: a release `vX.Y.Z` precisa existir publicamente no GitHub (`RELEASE_REPO`) com
+ * `lasecsimul-X.Y.Z-win32-x64-setup.exe` e `SHA256SUMS.txt` (scripts/package-release.js e
+ * .github/workflows/package-installers.yml). */
 
 const RELEASE_REPO = "LASEC-UFU/LasecSimul";
-const DISMISSED_VERSION_KEY = "lasecsimul.network.setupDismissedForVersion";
+/** A versão da rede cuja oferta o usuário dispensou (antes da rede única, a versão da extensão). */
+const DISMISSED_INFRASTRUCTURE_KEY = "lasecsimul.network.setupDismissedForInfrastructure";
 /** Código de saída do Win32 (`ERROR_CANCELLED`) que o script PowerShell de elevação repassa quando o
  * usuário nega o prompt de UAC -- distinto de uma falha real do instalador, pra mostrar uma mensagem
  * apropriada em vez de "erro desconhecido". */
 const UAC_CANCELLED_EXIT_CODE = 1223;
-/** O instalador recusa criar uma bridge automaticamente sobre IPv4 estático porque o Windows pode
- * retirar IP/rota da placa física sem transferi-los para BridgeMP. */
-const UNSAFE_STATIC_IPV4_EXIT_CODE = 20;
 
 function machineNetworkConfigPath(): string {
   if (process.platform === "linux") return "/usr/local/lib/lasecsimul/network.json";
@@ -58,18 +60,21 @@ function readMachineSetupLogTail(maxCharacters = 12000): string {
   }
 }
 
-/** Checagem leve (sem elevação, sem `netsh`/`schtasks`) só pra decidir se vale a pena OFERECER a
- * instalação -- não substitui a verificação completa que `LasecSimul.Setup.exe --machine-status` faz
- * (TAP, bridge, tarefa agendada, registro). Desde a v0.0.14 exige também a versão exata do produto:
- * uma atualização pelo Marketplace precisa buscar o setup.exe correspondente, mesmo quando TAP e
- * gateway de uma versão anterior já existem. Inconsistências mais sutis ainda podem ser reparadas
- * pelo comando manual `lasecsimul.network.installMachineSetup`. */
-function isMachineNetworkInfraCurrent(expectedGatewayPort: number, expectedProductVersion: string): boolean {
-  return isMachineNetworkConfigCurrent(
-    readMachineNetworkConfig(),
-    expectedGatewayPort,
-    process.platform === "linux" ? undefined : expectedProductVersion,
-  );
+/** Checagem leve (sem elevação, sem `netsh`/`schtasks`): só decide se vale OFERECER a instalação. A verificação
+ * completa (TAP, tarefa, endereço, registro) é a de `LasecSimul.Setup.exe --machine-status`; uma instalação quebrada
+ * de outro jeito é reparada pelo comando `lasecsimul.network.installMachineSetup`. */
+function isMachineNetworkInfraCurrent(): boolean {
+  return isMachineNetworkConfigCurrent(readMachineNetworkConfig());
+}
+
+/** A porta do gateway desta máquina, para o Core. */
+export function installedGatewayPort(): number {
+  return machineGatewayPort(readMachineNetworkConfig());
+}
+
+/** A rede está instalada e atende esta versão (o Core liga os ESP32 ao gateway). */
+export function machineNetworkInstalled(): boolean {
+  return isMachineNetworkInfraCurrent();
 }
 
 function readMachineNetworkConfig(): MachineNetworkConfig | undefined {
@@ -138,7 +143,7 @@ interface ElevatedRunResult {
  * `Program.cs::RunElevated` em C#) -- o caminho padrão pra pedir elevação UAC a partir de um processo
  * Node no Windows é delegar a um `Start-Process -Verb RunAs` do PowerShell. Roda só com
  * `--provision-network` (nunca sem argumentos): a extensão já está instalada por definição -- este
- * fluxo cobre apenas a etapa de máquina (TAP/bridge/gateway), pulando a reinstalação do `.vsix` que o
+ * fluxo cobre apenas a etapa de máquina (TAP e gateway), pulando a reinstalação do `.vsix` que o
  * `Program.cs::Main()` sem argumentos faria. */
 function runElevatedProvisioning(exePath: string): Promise<ElevatedRunResult> {
   const escapedExePath = exePath.replace(/'/g, "''");
@@ -186,11 +191,11 @@ async function downloadAndVerifySetupExe(context: vscode.ExtensionContext, versi
   return exePath;
 }
 
-async function installMachineNetworkInfra(context: vscode.ExtensionContext, version: string, gatewayPort: number): Promise<void> {
+async function installMachineNetworkInfra(context: vscode.ExtensionContext, version: string): Promise<void> {
   await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: "LasecSimul: instalando driver TAP e infraestrutura de rede",
+      title: "LasecSimul: instalando a rede do LasecSimul",
       cancellable: false,
     },
     async (progress) => {
@@ -201,18 +206,8 @@ async function installMachineNetworkInfra(context: vscode.ExtensionContext, vers
       const result = await runElevatedProvisioning(exePath);
 
       if (result.code === UAC_CANCELLED_EXIT_CODE) {
-        logSimulation(
-          "warning",
-          "Elevação administrativa negada; driver TAP, bridge e gateway não foram instalados.",
-          { stage: "network-setup" }
-        );
+        logSimulation("warning", "Elevação administrativa negada; a rede do LasecSimul não foi instalada.", { stage: "network-setup" });
         return;
-      }
-      if (result.code === UNSAFE_STATIC_IPV4_EXIT_CODE) {
-        throw new Error(
-          "A placa da rota padrão usa IPv4 estático. A bridge foi recusada antes de alterar a rede " +
-            "para evitar que o computador perca o IP. Use o modo \"lab-router\" ou configure a bridge manualmente."
-        );
       }
       if (result.code !== 0) {
         const setupLog = readMachineSetupLogTail();
@@ -226,27 +221,18 @@ async function installMachineNetworkInfra(context: vscode.ExtensionContext, vers
       }
       // Conferido pelo que a extensao le na proxima vez: sem isso, uma instalacao que nao gravasse a versao certa
       // voltaria a ser oferecida a cada abertura, sem dizer por que.
-      const config = readMachineNetworkConfig();
-      if (!isMachineNetworkInfraCurrent(gatewayPort, version)) {
+      if (!isMachineNetworkInfraCurrent()) {
+        const config = readMachineNetworkConfig();
         throw new Error(
-          `o instalador terminou, mas ${machineNetworkConfigPath()} registra a versão ` +
-            `${config?.productVersion ?? "nenhuma"} e a porta ${config?.gatewayPort ?? "nenhuma"} ` +
-            `(esperadas ${version} e ${gatewayPort}).`
+          `o instalador terminou, mas ${machineNetworkConfigPath()} registra a rede ` +
+            `${config?.infrastructureVersion ?? "nenhuma"} (esperada ${REQUIRED_NETWORK_INFRASTRUCTURE} ou mais nova).`
         );
       }
       logSimulation(
         "info",
-        "Driver TAP, rede roteada e gateway instalados/reparados com sucesso.",
+        "Rede do LasecSimul instalada: os ESP32 alcançam este computador e a internet. Recarregue a janela para usá-la.",
         { stage: "network-setup", notify: true }
       );
-      if (config?.natConflict) {
-        const message =
-          "A rede do laboratório foi instalada, mas o NAT do Windows (WinNAT) já é usado por outra rede " +
-          "(Docker, WSL ou Hyper-V): o ESP32 alcança este computador (ping, HTTP, nome .local), mas não a internet. " +
-          "Para a internet, remova a outra rede NAT (Get-NetNat no PowerShell) ou use o modo de rede \"isolated\".";
-        logSimulation("warning", message, { stage: "network-setup" });
-        void vscode.window.showWarningMessage(message);
-      }
     }
   );
 }
@@ -258,41 +244,56 @@ function installLinuxLabNetwork(context: vscode.ExtensionContext, version: strin
   const script = fileExists(packaged)
     ? packaged
     : path.resolve(context.extensionPath, "..", "packaging", "linux-network", "lab-network.sh");
-  const networkConfig = vscode.workspace.getConfiguration("lasecsimul.network");
-  const terminal = vscode.window.createTerminal({ name: "LasecSimul: rede do laboratório" });
+  const terminal = vscode.window.createTerminal({ name: "LasecSimul: rede" });
   terminal.show();
-  terminal.sendText(linuxLabNetworkCommand({
-    script,
-    core: resolveCoreExecutablePath(context.extensionPath),
-    gatewayPort: networkConfig.get<number>("gatewayPort", 9011),
-    namespace: networkConfig.get<number>("namespace", -1),
-    version,
-  }));
+  terminal.sendText(linuxLabNetworkCommand({ script, core: resolveCoreExecutablePath(context.extensionPath), version }));
 }
 
-/** Pergunta e, com consentimento, instala -- usado tanto pelo gatilho automático (`activate()`,
- * quando a infraestrutura opcional está ausente ou desatualizada) quanto
- * pelo comando manual `lasecsimul.network.installMachineSetup` (sempre pergunta, sem os gates de
- * modo/versão-dispensada -- ação explícita do usuário). */
+/** Quem não é administrador não consegue instalar (a elevação pede a senha de um): só fica sabendo. */
+function windowsUserIsAdministrator(): Promise<boolean> {
+  return new Promise((resolve) => {
+    execFile("whoami.exe", ["/groups", "/fo", "csv", "/nh"], { windowsHide: true }, (error, stdout) => {
+      // Sem resposta, pergunta como antes: o UAC decide.
+      resolve(error ? true : groupsIncludeAdministrators(stdout));
+    });
+  });
+}
+
+const WITHOUT_NETWORK =
+  "Sem ela, o ESP32 tem internet, mas este computador não o alcança (ping, HTTP, nome .local).";
+
+/** Pergunta e, com consentimento, instala -- usado tanto pelo gatilho automático (`activate()`, quando a rede falta ou
+ * é mais antiga que a necessária) quanto pelo comando manual `lasecsimul.network.installMachineSetup` (sempre pergunta,
+ * sem a recusa guardada -- ação explícita do usuário). */
 async function offerInstall(context: vscode.ExtensionContext, version: string, options: { allowDismiss: boolean }): Promise<void> {
+  const dontAskAgain = "Não perguntar novamente";
+  if (process.platform === "win32" && !(await windowsUserIsAdministrator())) {
+    const choice = await vscode.window.showInformationMessage(
+      "A rede do LasecSimul precisa ser instalada (ou atualizada) por um administrador deste computador, uma vez para " +
+        `todos os usuários: basta ele abrir o VS Code e aceitar a instalação. ${WITHOUT_NETWORK}`,
+      ...(options.allowDismiss ? [dontAskAgain] : [])
+    );
+    if (choice === dontAskAgain) await context.globalState.update(DISMISSED_INFRASTRUCTURE_KEY, REQUIRED_NETWORK_INFRASTRUCTURE);
+    return;
+  }
+
   const install = "Instalar agora";
   const later = "Mais tarde";
-  const dontAskAgain = "Não perguntar novamente";
   const buttons = options.allowDismiss ? [install, later, dontAskAgain] : [install, later];
-
   const choice = await vscode.window.showInformationMessage(
     process.platform === "linux"
-      ? `O modo de rede "lab-router" precisa de uma interface de rede, NAT e um serviço neste computador. ` +
-        `Deseja instalar agora? Abre um terminal e pede a senha de administrador (sudo). Sem isso, a ESP32 usa a rede isolada.`
-      : `O LasecSimul pode instalar o suporte ao modo de rede "lab-router": driver TAP-Windows6, TAP roteada privada, NAT e gateway central. Deseja baixar e instalar agora ` +
-      `(lasecsimul-${version}-win32-x64-setup.exe, a partir da release v${version} no GitHub)? ` +
-      `Isso exige elevação administrativa (UAC). Sem isso, a extensão continua funcionando ` +
-      `normalmente no modo "disabled" até a infraestrutura ser instalada.`,
+      ? "A rede do LasecSimul liga os ESP32 simulados a este computador e à internet: uma interface de rede, NAT e um " +
+        "serviço, uma vez para todos os usuários. Deseja instalar agora? Abre um terminal e pede a senha de administrador " +
+        `(sudo). ${WITHOUT_NETWORK}`
+      : "A rede do LasecSimul liga os ESP32 simulados a este computador e à internet: o driver TAP-Windows6, uma placa de " +
+        "rede virtual e um gateway, uma vez para todos os usuários. Deseja baixar e instalar agora " +
+        `(lasecsimul-${version}-win32-x64-setup.exe, da release v${version} no GitHub)? Isso exige administrador (UAC). ` +
+        WITHOUT_NETWORK,
     ...buttons
   );
 
   if (choice === dontAskAgain) {
-    await context.globalState.update(DISMISSED_VERSION_KEY, version);
+    await context.globalState.update(DISMISSED_INFRASTRUCTURE_KEY, REQUIRED_NETWORK_INFRASTRUCTURE);
     return;
   }
   if (choice !== install) return;
@@ -300,62 +301,45 @@ async function offerInstall(context: vscode.ExtensionContext, version: string, o
     installLinuxLabNetwork(context, version);
     return;
   }
-  // Outra janela do VS Code pode ter instalado enquanto esta pergunta esperava: cada janela decide ao abrir.
-  const gatewayPort = vscode.workspace.getConfiguration("lasecsimul.network").get<number>("gatewayPort", 9011);
-  if (options.allowDismiss && isMachineNetworkInfraCurrent(gatewayPort, version)) {
-    void vscode.window.showInformationMessage("A rede do laboratório já está instalada nesta versão (por outra janela do VS Code).");
+  // Outra janela do VS Code (ou outro usuário) pode ter instalado enquanto esta pergunta esperava.
+  if (options.allowDismiss && isMachineNetworkInfraCurrent()) {
+    void vscode.window.showInformationMessage("A rede do LasecSimul já foi instalada (por outra janela ou outro usuário).");
     return;
   }
 
   try {
-    await installMachineNetworkInfra(context, version, gatewayPort);
+    await installMachineNetworkInfra(context, version);
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
-    logSimulation("error", `Falha ao instalar a infraestrutura de rede: ${detail}`, { stage: "network-setup" });
+    logSimulation("error", `Falha ao instalar a rede do LasecSimul: ${detail}`, { stage: "network-setup" });
     // A janela do instalador fecha; o motivo fica aqui, com o registro completo a um clique.
     const summary = setupFailureSummary(readMachineSetupLogTail()) ?? detail.split(/\r?\n/)[0];
     const open = "Abrir o registro do instalador";
-    if (await vscode.window.showErrorMessage(`A instalação da rede do laboratório falhou: ${summary}`, open) === open) openSetupLog();
+    if (await vscode.window.showErrorMessage(`A instalação da rede do LasecSimul falhou: ${summary}`, open) === open) openSetupLog();
   }
 }
 
-/** Chamado (fire-and-forget) na ativação da extensão: oferece instalar a rede do laboratório a quem já
- * escolheu um modo que precisa dela (`lab-router`; `lab-bridge`, só no Windows). Não pergunta se ela já
- * estiver instalada nem se o usuário dispensou a oferta nesta versão. */
+/** Chamado (fire-and-forget) na ativação da extensão: oferece a rede a todos, no Windows e no Linux, quando ela falta ou
+ * é mais antiga que a necessária, a não ser que o usuário tenha dispensado esta versão da rede. Com a rede atual,
+ * confere se o gateway responde. */
 export function maybeOfferMachineNetworkSetup(context: vscode.ExtensionContext): void {
   if (process.platform !== "win32" && process.platform !== "linux") return;
-  const networkConfig = vscode.workspace.getConfiguration("lasecsimul.network");
-  // Only lab-router / lab-bridge need the TAP driver + bridge + gateway. The
-  // transparent default (`isolated`, SLIRP) and `disabled` need none of it, so
-  // never nag those users with the admin TAP install (and never let them trigger
-  // the elevated provisioning by accident). A user opts in by first choosing a
-  // lab mode; the offer then appears.
-  const effectiveMode = resolveNetworkMode(networkConfig.get<string>("mode", "isolated")).effectiveMode;
-  if (effectiveMode !== "lab-router" && effectiveMode !== "lab-bridge") return;
-  if (process.platform === "linux" && effectiveMode === "lab-bridge") {
-    const message = "O modo de rede \"lab-bridge\" só existe no Windows. No Linux, use \"lab-router\".";
-    logSimulation("warning", message, { stage: "network-setup" });
-    void vscode.window.showWarningMessage(message);
-    return;
-  }
-  const gatewayPort = networkConfig.get<number>("gatewayPort", 9011);
   const version = extensionVersion(context);
-  const infrastructureCurrent = isMachineNetworkInfraCurrent(gatewayPort, version);
+  const infrastructureCurrent = isMachineNetworkInfraCurrent();
   const shouldOffer = shouldOfferMachineNetworkSetup({
     platform: process.platform,
     infrastructureCurrent,
-    extensionVersion: version,
-    dismissedVersion: context.globalState.get<string>(DISMISSED_VERSION_KEY),
+    dismissedInfrastructure: context.globalState.get<number>(DISMISSED_INFRASTRUCTURE_KEY),
   });
   if (shouldOffer) {
     void offerInstall(context, version, { allowDismiss: true });
     return;
   }
-  if (infrastructureCurrent) void warnWhenGatewayIsDown(context, version, gatewayPort);
+  if (infrastructureCurrent) void warnWhenGatewayIsDown(context, version, installedGatewayPort());
 }
 
-/** O gateway roda como serviço do sistema. Parado, o Core põe o ESP32 na rede isolada (McuController.cpp), onde o
- * computador não chega nele: ping, HTTP e `.local` falham sem nenhum erro. Foi o que aconteceu com a tarefa
+/** O gateway roda como serviço do sistema. Parado, o Core põe o ESP32 na rede interna do QEMU (McuController.cpp),
+ * onde o computador não chega nele: ping, HTTP e `.local` falham sem nenhum erro. Foi o que aconteceu com a tarefa
  * agendada antiga, que o Windows encerrava depois de 72 h. A tarefa nova religa o gateway a cada minuto: só avisa
  * quem continua sem ele depois disso. */
 async function warnWhenGatewayIsDown(context: vscode.ExtensionContext, version: string, port: number): Promise<void> {
@@ -364,8 +348,8 @@ async function warnWhenGatewayIsDown(context: vscode.ExtensionContext, version: 
   await new Promise((resolve) => setTimeout(resolve, retryMs));
   if (await gatewayAnswers(port)) return;
   const message =
-    `A rede do laboratório não está ativa: o gateway do LasecSimul não responde na porta ${port}. ` +
-    "O ESP32 fica na rede isolada e o computador não o alcança (ping, HTTP, nome .local).";
+    `A rede do LasecSimul não está ativa: o gateway do LasecSimul não responde na porta ${port}. ` +
+    "O ESP32 fica na rede interna do QEMU e o computador não o alcança (ping, HTTP, nome .local).";
   logSimulation("warning", message, { stage: "network-setup" });
   const repair = "Reparar a rede";
   if (await vscode.window.showWarningMessage(message, repair) === repair) {
@@ -392,7 +376,7 @@ function gatewayAnswers(port: number, timeoutMs = 1000): Promise<boolean> {
 export function registerMachineNetworkSetupCommand(context: vscode.ExtensionContext): vscode.Disposable {
   return vscode.commands.registerCommand("lasecsimul.network.installMachineSetup", async () => {
     if (process.platform !== "win32" && process.platform !== "linux") {
-      vscode.window.showInformationMessage("A rede do laboratório (lab-router) só existe no Windows e no Linux.");
+      vscode.window.showInformationMessage("A rede do LasecSimul só existe no Windows e no Linux.");
       return;
     }
     await offerInstall(context, extensionVersion(context), { allowDismiss: false });

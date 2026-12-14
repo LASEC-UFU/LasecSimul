@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Prova o modo de rede lab-router num Linux de verdade: instala a rede (packaging/linux-network), liga um
+# Prova a rede do LasecSimul num Linux de verdade: instala a rede (packaging/linux-network), liga um
 # ESP32 com o firmware de vnext_prototype/guest_wifi e fala com ele deste computador, pelo IP e pelo nome
 # .local; no fim, desinstala e confere que nao sobrou nada. Usa sudo e mexe na rede: feito para o CI.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 setup="$PWD/packaging/linux-network/lab-network.sh"
-export LASECSIMUL_NETWORK_MODE=lab-router
+export LASECSIMUL_NETWORK_MODE=enabled
 export LASECSIMUL_TEST_WIFI_FIRMWARE="$PWD/vnext_prototype/guest_wifi/.pio/build/esp32dev/merged.bin"
 log="$(mktemp -d)/esp32.log"
 
 step() { printf '\n== %s\n' "$*"; }
 fail() { echo "FALHOU: $*" >&2; [ ! -f "$log" ] || tail -40 "$log" >&2; sudo journalctl --no-pager -n 30 -u lasecsimul-gateway >&2 || true; exit 1; }
 
-step "Sem a rede instalada, o ESP32 usa a rede isolada e avisa"
+step "Sem a rede instalada, o ESP32 usa a rede interna do QEMU e avisa"
 timeout 120 core/build/mcu_firmware_openeth_network_test > "$log" 2>&1 || fail "ESP32 sem o gateway"
 grep -aE '^(DHCP|HTTP):' "$log"
 grep -aq '^DHCP: ip=10\.[0-9]*\.[0-9]*\.15' "$log" || fail "sem IP"
@@ -22,8 +22,9 @@ step "Instalar"
 sudo bash "$setup" install --version teste --core core/build/lasecsimul-core
 bash "$setup" status
 bash "$setup" status | grep -q '"productVersion": "teste"' || fail "configuracao nao gravada"
+bash "$setup" status | grep -q '"schemaVersion": 3, "infrastructureVersion": [1-9]' || fail "sem a versao da rede"
 
-step "ESP32 ligado na rede do laboratorio"
+step "ESP32 ligado na rede do LasecSimul"
 LASECSIMUL_TEST_HOLD_SECONDS=30 timeout 150 core/build/mcu_firmware_openeth_network_test > "$log" 2>&1 &
 esp32=$!
 for _ in $(seq 100); do

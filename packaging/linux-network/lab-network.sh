@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Rede do modo `lab-router` no Linux: o papel do instalador da TAP no Windows.
+# A rede do LasecSimul no Linux: o papel do instalador da TAP no Windows (docs/17-modos-de-rede-esp32.md).
 #
-#   sudo bash lab-network.sh install [--port 9011] [--namespace 42] [--version X.Y.Z] [--core <lasecsimul-core>]
+#   sudo bash lab-network.sh install [--port 9011] [--version X.Y.Z] [--core <lasecsimul-core>]
 #   sudo bash lab-network.sh uninstall
 #   bash lab-network.sh status
 #
@@ -12,6 +12,10 @@
 set -euo pipefail
 
 TAP=lasecsimul0
+NAMESPACE=42 # a rede dos ESP32: 10.42.0.0/16, a mesma do Windows e a que o Core usa
+# A versao desta rede (interface, NAT e servico), gravada em network.json: a extensao pede para instalar de novo so'
+# quando precisa de uma mais nova (REQUIRED_NETWORK_INFRASTRUCTURE em extension/src/network/machineNetworkState.ts).
+INFRASTRUCTURE=1
 SERVICE=lasecsimul-gateway
 HOME_DIR=/usr/local/lib/lasecsimul
 CONFIG=$HOME_DIR/network.json
@@ -47,11 +51,10 @@ down() {
 }
 
 install_service() {
-  local port=9011 namespace=42 version=0.0.0 core=""
+  local port=9011 namespace=$NAMESPACE version=0.0.0 core=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --port) port=$2 ;;
-      --namespace) namespace=$2 ;;
       --version) version=$2 ;;
       --core) core=$2 ;;
       *) fail "opcao desconhecida: $1" ;;
@@ -59,7 +62,6 @@ install_service() {
     shift 2
   done
   [[ $port =~ ^[0-9]+$ ]] && [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || fail "porta invalida: $port"
-  [[ $namespace =~ ^[0-9]+$ ]] && [ "$namespace" -le 255 ] || fail "namespace invalido: $namespace"
   [[ $version =~ ^[0-9A-Za-z.+-]+$ ]] || fail "versao invalida: $version"
   # No pacote, o script fica em bundled/network e o Core em bundled/core/build.
   [ -n "$core" ] || core="$here/../core/build/lasecsimul-core"
@@ -70,7 +72,7 @@ install_service() {
   done
   local busy
   busy=$(ip -4 route show | awk -v net="10.$namespace." -v tap="dev $TAP" 'index($1, net) == 1 && !index($0, tap) {print $1}')
-  [ -z "$busy" ] || fail "a rede $busy ja' e' usada neste computador; escolha outra com --namespace"
+  [ -z "$busy" ] || fail "a rede $busy ja' e' usada neste computador, e a do LasecSimul e' 10.$namespace.0.0/16"
 
   systemctl stop "$SERVICE" 2>/dev/null || true
   install -d -m 755 "$HOME_DIR"
@@ -78,7 +80,7 @@ install_service() {
   install -m 755 "${BASH_SOURCE[0]}" "$HOME_DIR/lab-network.sh"
   cat > "$UNIT" <<EOF
 [Unit]
-Description=LasecSimul: rede dos ESP32 simulados (lab-router)
+Description=LasecSimul: rede dos ESP32 simulados
 After=network.target docker.service ufw.service
 
 [Service]
@@ -104,10 +106,10 @@ EOF
   for _ in $(seq 50); do
     if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
       # Escrito so' com a rede funcionando: e' o que a extensao le para saber que esta' pronta.
-      printf '{"schemaVersion": 2, "gatewayPort": %s, "namespace": %s, "productVersion": "%s"}\n' \
-        "$port" "$namespace" "$version" > "$CONFIG"
-      echo "Rede do laboratorio pronta: os ESP32 ficam em 10.$namespace.<n>.15 e este computador em 10.$namespace.0.1."
-      echo "Recarregue a janela do VS Code com lasecsimul.network.mode = lab-router."
+      printf '{"schemaVersion": 3, "infrastructureVersion": %s, "gatewayPort": %s, "namespace": %s, "productVersion": "%s"}\n' \
+        "$INFRASTRUCTURE" "$port" "$namespace" "$version" > "$CONFIG"
+      echo "Rede do LasecSimul pronta: os ESP32 ficam em 10.$namespace.<n>.15 e este computador em 10.$namespace.0.1."
+      echo "Recarregue a janela do VS Code."
       return
     fi
     sleep 0.2
@@ -122,7 +124,7 @@ uninstall_service() {
   rm -f "$UNIT"
   rm -rf "$HOME_DIR"
   systemctl daemon-reload
-  echo "Rede do laboratorio removida."
+  echo "Rede do LasecSimul removida."
 }
 
 command=${1:-}

@@ -55,7 +55,7 @@ int main(int argc, char** argv) {
     }
 #endif
 #ifdef __linux__
-    // Gateway do modo de rede lab-router (packaging/linux-network/lab-network.sh).
+    // Gateway da rede do LasecSimul no Linux (packaging/linux-network/lab-network.sh).
     if (argc == 4 && std::strcmp(argv[1], "--network-gateway") == 0) {
         return lasecsimul::network::runLabGateway(argv[2], static_cast<uint16_t>(std::atoi(argv[3])));
     }

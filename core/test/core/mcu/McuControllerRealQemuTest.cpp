@@ -84,9 +84,9 @@ int main() {
     // This test deliberately exercises the enabled/SLIRP path. Separate launch tests assert that
     // the product default is disabled and contains no -nic.
 #ifdef _WIN32
-    _putenv_s("LASECSIMUL_NETWORK_MODE", "lab-router");
+    _putenv_s("LASECSIMUL_NETWORK_MODE", "enabled");
 #else
-    setenv("LASECSIMUL_NETWORK_MODE", "lab-router", 1);
+    setenv("LASECSIMUL_NETWORK_MODE", "enabled", 1);
 #endif
 
 #ifndef QEMU_REAL_BINARY_PATH
@@ -148,7 +148,7 @@ int main() {
                 return argument.find("socket,model=esp32_wifi,mac=02:4c:") != std::string::npos;
             });
         TEST_ASSERT(routerNic != identitySpec.args.end(),
-                    "lab-router monta o backend socket com MAC decodificável pelo gateway (frontend wifi padrão)");
+                    "a rede do LasecSimul monta o backend socket com MAC decodificável pelo gateway (frontend wifi padrão)");
         TEST_ASSERT(identitySpec.runtimeIdentity.sessionExecutionId == expectedIdentity.sessionExecutionId,
                     "QemuLaunchSpec preserva sessionExecutionId");
         TEST_ASSERT(identitySpec.runtimeIdentity.runtimeInstanceId == expectedIdentity.runtimeInstanceId,
@@ -198,10 +198,10 @@ int main() {
                       "subcase=legacy_gateway_tap_fallback reason=transport_vnext_b\n");
     } else {
 #ifdef _WIN32
-        _putenv_s("LASECSIMUL_NETWORK_MODE", "lab-router");
+        _putenv_s("LASECSIMUL_NETWORK_MODE", "enabled");
         _putenv_s("LASECSIMUL_GATEWAY_PORT", "65534");
 #else
-        setenv("LASECSIMUL_NETWORK_MODE", "lab-router", 1);
+        setenv("LASECSIMUL_NETWORK_MODE", "enabled", 1);
         setenv("LASECSIMUL_GATEWAY_PORT", "65534", 1);
 #endif
         bool fallbackStarted = false;
@@ -215,7 +215,7 @@ int main() {
             std::fprintf(stderr, "FALHOU: fallback de gateway lancou: %s\n", e.what());
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(500));
-        const bool sawFallbackWarning = waitForLogSubstring(controller, "gateway unavailable; falling back to isolated SLIRP");
+        const bool sawFallbackWarning = waitForLogSubstring(controller, "network gateway unavailable; falling back to QEMU's internal network (SLIRP)");
         const bool sawFallbackOpenEthNic = waitForLogSubstring(controller, "user,model=esp32_wifi");
         TEST_ASSERT(fallbackStarted && controller.isRunning(),
                     "QEMU continua executando quando gateway/TAP esta indisponivel");

@@ -10,7 +10,7 @@
 
 namespace lasecsimul::network {
 
-/** Gateway do modo de rede `lab-router` no Linux, com o mesmo contrato do LasecSimul.NetworkGateway do
+/** Gateway da rede do LasecSimul no Linux (docs/17), com o mesmo contrato do LasecSimul.NetworkGateway do
  * Windows: todos os QEMUs ligam em 127.0.0.1:<porta> (backend `socket`: tamanho em 32 bits big-endian e
  * o quadro Ethernet), e o gateway troca quadros entre eles e uma unica TAP. O DHCP e' respondido aqui:
  * o MAC do ESP32 (02:4c:<namespace>:<slot>:..) pede o endereco 10.<namespace>.<slot>.15; se outra placa ligada ja' o tem

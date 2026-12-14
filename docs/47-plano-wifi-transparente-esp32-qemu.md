@@ -3,6 +3,10 @@
 > Data: 2026-09-23  
 > Projeto integrador: `C:\SourceCode\LasecSimul`  
 > Fonte canônica do QEMU: `C:\SourceCode\qemu_lasecSimul`
+>
+> Desde a v0.0.130 há uma rede só, sem modos ([17](17-modos-de-rede-esp32.md)): o que este plano chama de
+> `lab-router` é a rede do LasecSimul, agora com a tradução para a internet no próprio gateway; `lab-bridge`,
+> `isolated` e `disabled` deixaram de ser opções.
 
 ## 1. Objetivo
 

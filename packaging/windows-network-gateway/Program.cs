@@ -18,19 +18,22 @@ internal static class Program
     private static readonly Dictionary<ushort, ulong> Leases = new();
     private static readonly SemaphoreSlim TapWriteLock = new(1, 1);
     private static FileStream? _tap;
+    private static UserNat? _nat; // a traducao para a internet (UserNat.cs)
     private static int _nextClientId;
 
     public static async Task<int> Main(string[] args)
     {
         if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
-            return await SelfTest();
+            return await SelfTest() == 0 && await NatSelfTest.Run() ? 0 : 1;
         var tapName = Argument(args, "--tap-name") ?? "LasecSimul TAP";
         var port = int.TryParse(Argument(args, "--port"), out var parsed) ? parsed : 9011;
+        // Sem a TAP (testes): o gateway responde o ARP do 10.<namespace>.0.1 e so' a traducao leva para fora.
+        var noTap = args.Contains("--no-tap", StringComparer.OrdinalIgnoreCase);
         while (true)
         {
             try
             {
-                await RunGateway(tapName, port);
+                await RunGateway(noTap ? null : tapName, port);
             }
             catch (Exception ex)
             {
@@ -40,15 +43,16 @@ internal static class Program
         }
     }
 
-    private static async Task RunGateway(string tapName, int port)
+    private static async Task RunGateway(string? tapName, int port)
     {
-        _tap = OpenTap(tapName);
+        _tap = tapName is null ? null : OpenTap(tapName);
+        _nat = new UserNat(Log);
         var listener = new TcpListener(IPAddress.Loopback, port);
         listener.Start(512);
-        Log($"gateway ativo: TAP='{tapName}', TCP=127.0.0.1:{port}");
+        Log($"gateway ativo: TAP='{tapName ?? "nenhuma"}', TCP=127.0.0.1:{port}");
         try
         {
-            var completed = await Task.WhenAny(ReadTapLoop(), AcceptLoop(listener));
+            var completed = _tap is null ? await Task.WhenAny(AcceptLoop(listener)) : await Task.WhenAny(ReadTapLoop(), AcceptLoop(listener));
             await completed;
             throw new IOException("um loop principal do gateway terminou inesperadamente");
         }
@@ -59,7 +63,9 @@ internal static class Program
             Clients.Clear();
             MacTable.Clear();
             lock (Leases) Leases.Clear();
-            _tap.Dispose();
+            _nat.Dispose();
+            _nat = null;
+            _tap?.Dispose();
             _tap = null;
         }
     }
@@ -111,7 +117,7 @@ internal static class Program
         dhcpPassed = dhcpPassed && Address(0x77) == "10.42.7.15" && Address(0x66) == "10.42.8.15";
         a.Dispose(); b.Dispose(); listener.Stop();
         Console.WriteLine(passed && dhcpPassed
-            ? "SELF-TEST OK: framing QEMU, switch multi-cliente e DHCP lab-router"
+            ? "SELF-TEST OK: framing QEMU, switch multi-cliente e DHCP da rede do LasecSimul"
             : "SELF-TEST FALHOU");
         return passed && dhcpPassed ? 0 : 1;
     }
@@ -205,6 +211,7 @@ internal static class Program
             {
                 MacTable.TryRemove(entry.Key, out _);
                 ReleaseLeases(entry.Key);
+                _nat?.ForgetBoard(entry.Key);
             }
             client.Dispose();
         }
@@ -222,6 +229,13 @@ internal static class Program
         if (TryBuildDhcpReply(frame, out var dhcpReply))
         {
             await source.Send(dhcpReply);
+            return;
+        }
+        // Para fora da rede do laboratorio: a traducao do proprio gateway, sem o WinNAT do Windows.
+        if (_nat is not null && await _nat.TryHandleAsync(frame, source.Send)) return;
+        if (_tap is null && TryBuildGatewayArpReply(frame, out var arpReply))
+        {
+            await source.Send(arpReply);
             return;
         }
 
@@ -292,6 +306,25 @@ internal static class Program
     {
         lock (Leases)
             foreach (var lease in Leases.Where(lease => lease.Value == mac).ToArray()) Leases.Remove(lease.Key);
+    }
+
+    // Sem a TAP ninguem responde pelo 10.<namespace>.0.1: o gateway responde, com o MAC que o DHCP anuncia.
+    private static bool TryBuildGatewayArpReply(byte[] frame, out byte[] reply)
+    {
+        reply = Array.Empty<byte>();
+        if (frame.Length < 42 || frame[12] != 0x08 || frame[13] != 0x06 || ReadUInt16(frame, 20) != 1) return false;
+        if (frame[38] != 10 || frame[40] != 0 || frame[41] != 1 || frame[28] != 10 || frame[29] != frame[39]) return false;
+        var gatewayMac = new byte[] { 0x02, 0x4c, frame[39], 0xff, 0xff, 0x01 };
+        reply = new byte[42];
+        frame.AsSpan(6, 6).CopyTo(reply);
+        gatewayMac.CopyTo(reply, 6);
+        reply[12] = 0x08; reply[13] = 0x06;
+        frame.AsSpan(14, 6).CopyTo(reply.AsSpan(14)); // Ethernet, IPv4, tamanhos
+        WriteUInt16(reply, 20, 2);                    // resposta
+        gatewayMac.CopyTo(reply, 22);
+        frame.AsSpan(38, 4).CopyTo(reply.AsSpan(28)); // o IP perguntado
+        frame.AsSpan(22, 10).CopyTo(reply.AsSpan(32)); // MAC e IP de quem perguntou
+        return true;
     }
 
     private static bool TryBuildDhcpReply(byte[] frame, out byte[] reply)

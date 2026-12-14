@@ -159,8 +159,7 @@ import { isLsplcFile } from "./plc/openplc/lsplcFile";
 import { exportOpenPlcProjectCommand, importOpenPlcProjectCommand, newIecProjectCommand } from "./plc/plcCommands";
 import { readPlcNativeModule } from "./plc/artifact";
 import { ensureAllPlcsBuilt, plcConfigurationForProject } from "./plc/plcSchematic";
-import { maybeOfferMachineNetworkSetup, registerMachineNetworkSetupCommand } from "./network/machineNetworkSetup";
-import { resolveNetworkMode } from "./network/networkMode";
+import { installedGatewayPort, machineNetworkInstalled, maybeOfferMachineNetworkSetup, registerMachineNetworkSetupCommand } from "./network/machineNetworkSetup";
 import { startMdnsResponder } from "./network/mdnsResponder";
 import { commitDslCommand, commitOpenDslIfPresent, onDslDraftOpenChanged, openDslCommand, registerDslDraftCloseTracking } from "./dsl/dslCommands";
 import { migrateFileInPlace, onFileMigrated, summarizeReport } from "./migration/controlLibrary/migrationFiles";
@@ -520,14 +519,10 @@ function retireEsp32MttcgTiming(): void {
 function launchCoreProcess(extensionPath: string, pipeName = CoreProcess.defaultPipeName()): { corePath: string; pipeName: string } {
   const corePath = resolveCoreExecutablePath(extensionPath);
   const networkConfiguration = vscode.workspace.getConfiguration("lasecsimul.network");
-  const configuredNetworkNamespace = networkConfiguration.get<number>("namespace", -1);
-  // Transparent default: when unset, the ESP32 uses the no-admin SLIRP uplink
-  // (`isolated`) so a plain WiFi.begin() firmware connects to the internet with
-  // zero configuration. `isolated` is a first-class mode again (no longer
-  // migrated to the admin-provisioned lab-router).
-  const configuredNetworkMode = networkConfiguration.get<string>("mode", "isolated");
-  const networkMode = resolveNetworkMode(configuredNetworkMode);
-  const configuredGatewayPort = networkConfiguration.get<number>("gatewayPort", 9011);
+  // Uma rede só (docs/17): o ESP32 liga ao gateway desta máquina (TAP + tradução para a internet), que é o mesmo para
+  // todos os usuários; sem a rede instalada, ou com o gateway parado, o Core usa a rede interna do QEMU (SLIRP), com
+  // internet e sem acesso deste computador ao ESP32.
+  const networkInstalled = (process.platform === "win32" || process.platform === "linux") && machineNetworkInstalled();
   // "realtime" e "exact": QEMU com relógio contado por instrução (-icount) em lockstep com o Core -- o
   // guest nunca passa do instante do circuito nem o circuito do instante do guest. "realtime" ainda
   // estica o tempo de cada instrução quando o PC não executa o guest rápido o bastante para o ritmo
@@ -539,9 +534,8 @@ function launchCoreProcess(extensionPath: string, pipeName = CoreProcess.default
     // VNEXT-B is the certified event-driven transport for the ESP32 runtime.
     LASECSIMUL_MCU_TRANSPORT: "VNEXT_B",
     LASECSIMUL_ESP32_TIMING: esp32Timing === "exact" ? "exact" : "realtime",
-    LASECSIMUL_NETWORK_MODE:
-      networkMode.effectiveMode,
-    LASECSIMUL_GATEWAY_PORT: String(configuredGatewayPort),
+    LASECSIMUL_NETWORK_MODE: "enabled",
+    LASECSIMUL_GATEWAY_PORT: String(installedGatewayPort()),
     // A lista do WiFi.scanNetworks() (hw/misc/esp32_wifi_transparent.c no QEMU, que herda o ambiente do Core).
     LASECSIMUL_WIFI_SSIDS: networkConfiguration.get<string[]>("wifiNetworks", [])
       .map((name) => name.trim()).filter((name) => name && !name.includes(",") && name.length <= 32).join(","),
@@ -550,31 +544,22 @@ function launchCoreProcess(extensionPath: string, pipeName = CoreProcess.default
     // já usado em outros pontos da extensão (evita inventar lógica própria de resolução de path).
     ...(state.extensionContext ? { LASECSIMUL_CORE_DATA_DIR: state.extensionContext.globalStorageUri.fsPath } : {}),
   };
-  if (Number.isInteger(configuredNetworkNamespace) && configuredNetworkNamespace >= 0 && configuredNetworkNamespace <= 255) {
-    coreEnv.LASECSIMUL_NETWORK_NAMESPACE = String(configuredNetworkNamespace);
-  }
 
-  // Isolated (SLIRP) mode only: the guest is behind QEMU's NAT, so `<host>.local`
-  // never reaches the OS resolver reliably on the same PC. Run a host-side mDNS
-  // responder that answers `<host>.local` for this PC's resolver:
-  //   - isolated: guest has no host-reachable IP -> answer 127.0.0.1 (services are
-  //     on loopback via hostfwd); QEMU feeds the learned hostname over loopback
-  //     because SLIRP mDNS never reaches the host.
-  //   - lab-router: each guest has its own routable TAP IP -> the responder learns
-  //     `<host>.local -> real IP` from the guest's own mDNS announcements arriving
-  //     over the TAP, and answers that. Serves any number of guests (thin-client).
-  const mdnsMode =
-    networkMode.effectiveMode === "isolated" ? "isolated"
-    : networkMode.effectiveMode === "lab-router" ? "lab-router"
-    : undefined;
+  // A host-side mDNS responder answers `<host>.local` for this PC's resolver:
+  //   - with the LasecSimul network: each guest has its own address on the TAP -> the responder learns
+  //     `<host>.local -> real IP` from the guest's own mDNS announcements arriving over the TAP, and answers
+  //     that. Serves any number of guests (thin-client); two boards with the same name conflict, as on a real
+  //     network. Windows only: on Linux the system resolver (avahi) already sees the TAP.
+  //   - without it (SLIRP): QEMU feeds the learned hostname over loopback, because SLIRP mDNS never reaches
+  //     the host.
   state.mdnsResponder?.dispose();
   state.mdnsResponder = undefined;
-  const loopbackOnly = mdnsMode === "isolated";
-  if (mdnsMode && (process.platform === "win32" || loopbackOnly)) {
+  const loopbackOnly = !networkInstalled;
+  if (process.platform === "win32" || loopbackOnly) {
     const responder = startMdnsResponder({ loopbackOnly });
     if (responder) {
       state.mdnsResponder = responder;
-      // Only isolated needs the QEMU loopback feed; lab-router learns from the wire.
+      // Only SLIRP needs the QEMU loopback feed; the TAP is learned from the wire.
       if (loopbackOnly) {
         coreEnv.LASECSIMUL_ESP32_MDNS_REFLECT = "1";
         coreEnv.LASECSIMUL_ESP32_MDNS_FEED_PORT = String(responder.feedPort);

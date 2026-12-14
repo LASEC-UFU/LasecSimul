@@ -1,133 +1,121 @@
 import * as assert from "assert";
-import { isMachineNetworkConfigCurrent, linuxLabNetworkCommand, setupFailureSummary, shouldOfferMachineNetworkSetup } from "./machineNetworkState";
+import * as fs from "fs";
+import * as path from "path";
+import {
+  DEFAULT_GATEWAY_PORT,
+  groupsIncludeAdministrators,
+  isMachineNetworkConfigCurrent,
+  linuxLabNetworkCommand,
+  machineGatewayPort,
+  NETWORK_SCHEMA_VERSION,
+  REQUIRED_NETWORK_INFRASTRUCTURE,
+  setupFailureSummary,
+  shouldOfferMachineNetworkSetup,
+} from "./machineNetworkState";
 
+const current = { schemaVersion: NETWORK_SCHEMA_VERSION, infrastructureVersion: REQUIRED_NETWORK_INFRASTRUCTURE, gatewayPort: 9011 };
+
+assert.strictEqual(
+  shouldOfferMachineNetworkSetup({ platform: "win32", infrastructureCurrent: false }),
+  true,
+  "sem a rede (ou com a de uma versão antiga), a extensão oferece instalar, sem depender de modo",
+);
+assert.strictEqual(
+  shouldOfferMachineNetworkSetup({ platform: "win32", infrastructureCurrent: true }),
+  false,
+  "rede atual: nada a oferecer, mesmo depois de atualizar a extensão",
+);
 assert.strictEqual(
   shouldOfferMachineNetworkSetup({
     platform: "win32",
     infrastructureCurrent: false,
-    extensionVersion: "0.0.23",
-  }),
-  true,
-  "instalação nova do Marketplace deve oferecer a infraestrutura com o modo padrão disabled",
-);
-
-assert.strictEqual(
-  shouldOfferMachineNetworkSetup({
-    platform: "win32",
-    infrastructureCurrent: true,
-    extensionVersion: "0.0.23",
+    dismissedInfrastructure: REQUIRED_NETWORK_INFRASTRUCTURE,
   }),
   false,
-  "infraestrutura atual não deve gerar uma oferta redundante",
+  "a recusa vale até a rede mudar de novo",
 );
-
 assert.strictEqual(
   shouldOfferMachineNetworkSetup({
     platform: "win32",
     infrastructureCurrent: false,
-    extensionVersion: "0.0.23",
-    dismissedVersion: "0.0.23",
+    dismissedInfrastructure: REQUIRED_NETWORK_INFRASTRUCTURE - 1,
   }),
+  true,
+  "uma rede nova volta a ser oferecida a quem recusou a anterior",
+);
+assert.strictEqual(shouldOfferMachineNetworkSetup({ platform: "linux", infrastructureCurrent: false }), true);
+assert.strictEqual(
+  shouldOfferMachineNetworkSetup({ platform: "darwin", infrastructureCurrent: false }),
   false,
-  "recusa explícita continua valendo para a versão atual",
+  "no macOS não há rede para oferecer",
 );
 
+assert.strictEqual(isMachineNetworkConfigCurrent(current), true);
 assert.strictEqual(
-  shouldOfferMachineNetworkSetup({
-    platform: "win32",
-    infrastructureCurrent: false,
-    extensionVersion: "0.0.23",
-    dismissedVersion: "0.0.22",
-  }),
+  isMachineNetworkConfigCurrent({ ...current, infrastructureVersion: REQUIRED_NETWORK_INFRASTRUCTURE + 3, productVersion: "0.0.200" }),
   true,
-  "uma nova versão pode oferecer a infraestrutura novamente",
+  "uma rede instalada por uma versão mais nova atende esta",
 );
-
 assert.strictEqual(
-  shouldOfferMachineNetworkSetup({
-    platform: "linux",
-    infrastructureCurrent: false,
-    extensionVersion: "0.0.23",
-  }),
-  true,
-  "no Linux a rede do laboratório também é oferecida",
-);
-
-assert.strictEqual(
-  shouldOfferMachineNetworkSetup({
-    platform: "darwin",
-    infrastructureCurrent: false,
-    extensionVersion: "0.0.23",
-  }),
+  isMachineNetworkConfigCurrent({ ...current, infrastructureVersion: REQUIRED_NETWORK_INFRASTRUCTURE - 1 }),
   false,
-  "no macOS não há rede de laboratório para oferecer",
+  "rede mais antiga que a necessária precisa ser instalada de novo",
 );
+assert.strictEqual(
+  isMachineNetworkConfigCurrent({ schemaVersion: 2, gatewayPort: 9011, productVersion: "0.0.129", natConflict: true }),
+  false,
+  "a rede de antes (modos, WinNAT, bridge) precisa da instalação nova",
+);
+assert.strictEqual(isMachineNetworkConfigCurrent({ ...current, gatewayPort: 0 }), false);
+assert.strictEqual(isMachineNetworkConfigCurrent(undefined), false);
+assert.strictEqual(isMachineNetworkConfigCurrent("invalid"), false);
+
+assert.strictEqual(machineGatewayPort({ ...current, gatewayPort: 9123 }), 9123);
+assert.strictEqual(machineGatewayPort(undefined), DEFAULT_GATEWAY_PORT);
 
 assert.strictEqual(
-  isMachineNetworkConfigCurrent({ schemaVersion: 2, gatewayPort: 9011, productVersion: "0.0.126" }, 9011),
-  true,
-  "sem versão esperada (Linux), o serviço já instalado continua valendo depois de atualizar a extensão",
-);
-
-assert.strictEqual(
-  linuxLabNetworkCommand({
-    script: "/home/ana d'arc/ext/lab-network.sh",
-    core: "/home/ana/core",
-    gatewayPort: 9011,
-    namespace: -1,
-    version: "0.0.127",
-  }),
-  "sudo bash '/home/ana d'\\''arc/ext/lab-network.sh' install --port 9011 --namespace 42 --version '0.0.127' --core '/home/ana/core'",
-  "espaço e aspas no caminho chegam inteiros ao shell; namespace não configurado é o 42 do Core",
-);
-
-assert.strictEqual(
-  isMachineNetworkConfigCurrent(
-    { schemaVersion: 2, gatewayPort: 9011, productVersion: "0.0.15" },
-    9011,
-    "0.0.15",
+  groupsIncludeAdministrators(
+    '"Todos","Grupo bem-conhecido","S-1-1-0","Grupo obrigatório, Habilitado por padrão, Grupo habilitado"\r\n' +
+      '"BUILTIN\\Administradores","Alias","S-1-5-32-544","Grupo usado somente para negação"\r\n',
   ),
   true,
-  "schema, porta e versão exatos devem dispensar novo download",
+  "um administrador com o UAC ligado também é administrador",
+);
+assert.strictEqual(
+  groupsIncludeAdministrators('"BUILTIN\\Usuários","Alias","S-1-5-32-545","Grupo obrigatório"\r\n'),
+  false,
 );
 
 assert.strictEqual(
-  isMachineNetworkConfigCurrent({ schemaVersion: 1, gatewayPort: 9011 }, 9011, "0.0.15"),
-  false,
-  "configuração legada da v0.0.13 sem versão precisa baixar o setup atual",
+  linuxLabNetworkCommand({ script: "/home/ana d'arc/ext/lab-network.sh", core: "/home/ana/core", version: "0.0.130" }),
+  "sudo bash '/home/ana d'\\''arc/ext/lab-network.sh' install --version '0.0.130' --core '/home/ana/core'",
+  "espaço e aspas no caminho chegam inteiros ao shell",
 );
 
+// A versão da rede é a mesma nos três lugares que a gravam ou exigem.
+const repository = path.resolve(__dirname, "..", "..", "..", "..");
+const bootstrapper = fs.readFileSync(path.join(repository, "packaging", "windows-bootstrapper", "Program.cs"), "utf8");
+const linuxScript = fs.readFileSync(path.join(repository, "packaging", "linux-network", "lab-network.sh"), "utf8");
 assert.strictEqual(
-  isMachineNetworkConfigCurrent(
-    { schemaVersion: 2, gatewayPort: 9011, productVersion: "0.0.13" },
-    9011,
-    "0.0.15",
-  ),
-  false,
-  "infraestrutura de versão anterior precisa ser atualizada",
+  Number(/NetworkInfrastructureVersion = (\d+);/.exec(bootstrapper)?.[1]),
+  REQUIRED_NETWORK_INFRASTRUCTURE,
+  "o instalador do Windows grava a versão da rede que a extensão exige",
 );
-
+assert.strictEqual(Number(/NetworkSchemaVersion = (\d+);/.exec(bootstrapper)?.[1]), NETWORK_SCHEMA_VERSION);
 assert.strictEqual(
-  isMachineNetworkConfigCurrent(
-    { schemaVersion: 2, gatewayPort: 9012, productVersion: "0.0.15" },
-    9011,
-    "0.0.15",
-  ),
-  false,
-  "porta divergente continua exigindo reparo",
+  Number(/^INFRASTRUCTURE=(\d+)$/m.exec(linuxScript)?.[1]),
+  REQUIRED_NETWORK_INFRASTRUCTURE,
+  "o script do Linux grava a versão da rede que a extensão exige",
 );
-
-assert.strictEqual(isMachineNetworkConfigCurrent(undefined, 9011, "0.0.15"), false);
-assert.strictEqual(isMachineNetworkConfigCurrent("invalid", 9011, "0.0.15"), false);
 
 // O motivo de uma falha do instalador, como o setup.log o grava (Program.cs, Main).
 assert.strictEqual(
   setupFailureSummary(
     "2026-12-14T07:06:27 BEGIN: --provision-network\n" +
-      "2026-12-14T07:06:54 FALHA: System.InvalidOperationException: Falha ao configurar a TAP roteada: acesso negado\n" +
-      "   at LasecSimul.Setup.Program.ConfigureRoutedTap(String tapName, Int32 networkNamespace)\n",
+      "2026-12-14T07:06:54 FALHA: System.InvalidOperationException: Falha ao configurar a TAP: acesso negado\n" +
+      "   at LasecSimul.Setup.Program.ConfigureTap(String tapName, Int32 networkNamespace)\n",
   ),
-  "Falha ao configurar a TAP roteada: acesso negado",
+  "Falha ao configurar a TAP: acesso negado",
 );
 assert.strictEqual(setupFailureSummary("2026-12-14T07:06:54 COMMAND: schtasks.exe /Run; exit=0\n"), undefined);
 

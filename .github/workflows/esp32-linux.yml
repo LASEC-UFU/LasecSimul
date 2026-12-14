@@ -221,7 +221,7 @@ jobs:
           for boards in esp32 esp32s3 esp32s3_otg esp32s3,esp32s3 esp32,esp32s3; do
             node scripts/test-esp-board.mjs --boards "$boards" --timeout 180
           done
-      - name: Rede do laboratorio (lab-router)
+      - name: Rede do LasecSimul
         if: always()
         run: |
           sudo apt-get update -q && sudo apt-get install -qy avahi-daemon libnss-mdns

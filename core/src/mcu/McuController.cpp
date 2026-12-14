@@ -107,7 +107,7 @@ std::string environmentValue(const char* name, std::string_view fallback) {
 }
 
 // Network "frontend" = which emulated NIC the guest firmware talks to, chosen
-// independently of the network "mode" (disabled/lab-router/lab-bridge/isolated).
+// independently of the network mode (enabled/disabled/isolated).
 // `wifi` is the transparent ESP32 Wi-Fi model (docs/47): a plain Arduino
 // WiFi.begin() reaches the backend with no OpenETH in the firmware. `openeth`
 // is the legacy Ethernet MAC, kept as a temporary rollback via
@@ -172,29 +172,26 @@ bool gatewayAcceptingConnections(unsigned port) {
     return connected;
 }
 
-std::string labBridgeOpenEthArgument(std::string_view arenaName) {
-    const unsigned networkNamespace = configuredNetworkNamespace().value_or(
-        automaticNetworkNamespace(arenaName));
-    const unsigned componentSlot = componentNetworkSlot(arenaName);
-    const unsigned gatewayPort = configuredGatewayPort();
-    return "socket,model=" + networkModel() + ",mac=" +
-           deterministicNicMacAddress(networkNamespace, componentSlot, arenaName) +
-           ",connect=127.0.0.1:" + std::to_string(gatewayPort);
-}
-
-std::string labRouterOpenEthArgument(std::string_view arenaName) {
-    // Both routed and bridged lab modes use the QEMU socket backend. The
-    // distinction is entirely on the host side: lab-router terminates the
-    // segment on a routed TAP instead of attaching it to the physical LAN.
-    // 42 is the machine-wide default provisioned by the Windows setup. Users
-    // running more than one routed domain select another value explicitly via
-    // LASECSIMUL_NETWORK_NAMESPACE.
-    constexpr unsigned kDefaultRoutedNamespace = 42;
-    const unsigned networkNamespace = configuredNetworkNamespace().value_or(kDefaultRoutedNamespace);
+// A rede do LasecSimul (docs/17): o backend socket do QEMU liga a placa ao gateway desta maquina, um so' para todos os
+// usuarios, que entrega 10.42.<n>.15 por DHCP, leva o trafego ao computador pela TAP e traduz o resto para a internet.
+// 42 e' a rede que o instalador cria; LASECSIMUL_NETWORK_NAMESPACE troca so' em testes.
+std::string gatewayNetworkArgument(std::string_view arenaName) {
+    constexpr unsigned kDefaultNamespace = 42;
+    const unsigned networkNamespace = configuredNetworkNamespace().value_or(kDefaultNamespace);
     const unsigned componentSlot = componentNetworkSlot(arenaName);
     return "socket,model=" + networkModel() + ",mac=" +
            deterministicNicMacAddress(networkNamespace, componentSlot, arenaName) +
            ",connect=127.0.0.1:" + std::to_string(configuredGatewayPort());
+}
+
+// LASECSIMUL_NETWORK_MODE: `enabled` (a extensao) liga ao gateway, e sem ele usa a rede interna do QEMU (SLIRP);
+// `disabled` (o padrao do Core, para os testes) nao cria placa de rede; `isolated` usa so' a rede interna (testes).
+// `lab-router` e `lab-bridge`, os modos de antes da rede unica, valem como `enabled`.
+std::string configuredNetworkMode() {
+    const std::string mode = environmentValue("LASECSIMUL_NETWORK_MODE", "disabled");
+    if (mode == "enabled" || mode == "lab-router" || mode == "lab-bridge") return "enabled";
+    if (mode == "disabled" || mode == "isolated") return mode;
+    throw std::invalid_argument("LASECSIMUL_NETWORK_MODE must be 'enabled', 'disabled' or 'isolated'");
 }
 
 bool hasNicModel(const char* models, std::string_view model) {
@@ -209,11 +206,7 @@ bool hasNicModel(const char* models, std::string_view model) {
 }
 
 void configureNetwork(QemuLaunchSpec& spec, std::string_view arenaName, const char* nicModels) {
-    const std::string mode = environmentValue("LASECSIMUL_NETWORK_MODE", "disabled");
-    if (mode != "disabled" && mode != "lab-router" && mode != "lab-bridge" && mode != "isolated") {
-        throw std::invalid_argument(
-            "LASECSIMUL_NETWORK_MODE must be 'disabled', 'lab-router', 'lab-bridge' or 'isolated'");
-    }
+    const std::string mode = configuredNetworkMode();
 
     // Rede e' opt-in. O adapter descreve apenas CPU/maquina/flash; assim um Blink sem rede
     // chega ao QEMU sem -nic, sem OpenETH, sem thread/socket e com o mesmo mapa MMIO do caminho
@@ -231,9 +224,7 @@ void configureNetwork(QemuLaunchSpec& spec, std::string_view arenaName, const ch
     }
 
     spec.args.push_back("-nic");
-    spec.args.push_back(mode == "lab-bridge" ? labBridgeOpenEthArgument(arenaName)
-                      : mode == "lab-router" ? labRouterOpenEthArgument(arenaName)
-                                               : isolatedOpenEthArgument(arenaName));
+    spec.args.push_back(mode == "enabled" ? gatewayNetworkArgument(arenaName) : isolatedOpenEthArgument(arenaName));
     spec.diagnostics += "[LasecSimul] network mode=" + mode + " frontend=" + networkFrontend() +
                         " (model=" + networkModel() + ")\n";
 }
@@ -375,15 +366,13 @@ void McuController::start(const std::filesystem::path& firmwarePath, const std::
     // O backend socket do QEMU encerra qemu_init() quando connect() recebe ECONNREFUSED.
     // Detecte antes de criar a CPU e degrade para SLIRP: firmware OpenETH continua tendo a mesma
     // NIC/MMIO, enquanto um gateway/TAP ausente nunca derruba GPIO, timers ou o processo inteiro.
-    const std::string networkMode = environmentValue("LASECSIMUL_NETWORK_MODE", "disabled");
-    if ((networkMode == "lab-bridge" || networkMode == "lab-router") &&
-        !gatewayAcceptingConnections(configuredGatewayPort())) {
+    if (configuredNetworkMode() == "enabled" && !gatewayAcceptingConnections(configuredGatewayPort())) {
         const std::string socketPrefix = "socket,model=" + networkModel();
         for (std::string& arg : spec.args) {
             if (arg.find(socketPrefix) != std::string::npos) {
                 arg = isolatedOpenEthArgument(arenaName);
                 spec.diagnostics +=
-                    "[LasecSimul] warning: lab gateway unavailable; falling back to isolated SLIRP\n";
+                    "[LasecSimul] warning: network gateway unavailable; falling back to QEMU's internal network (SLIRP)\n";
                 break;
             }
         }

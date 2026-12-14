@@ -67,19 +67,21 @@ Comportamento:
    - `PATH`
    - instalacoes padrao de VS Code, VS Code Insiders e VSCodium
 3. executa `code --install-extension <vsix> --force` ou equivalente
-4. se a infraestrutura global (TAP/bridge/gateway) estiver ausente ou incompleta, pergunta no
-   console se o usuário deseja instalá-la agora (modo `lab-bridge`) ou pular essa etapa e seguir
-   apenas com o modo `isolated` (sem TAP nem administrador)
+4. se a rede do LasecSimul (TAP e gateway, ver [17](17-modos-de-rede-esp32.md)) estiver ausente,
+   incompleta ou for de uma versão anterior da rede, pergunta no console se o usuário deseja
+   instalá-la agora ou pular essa etapa (o ESP32 fica na rede interna do QEMU: internet sem acesso
+   deste computador a ele)
 5. só solicita elevação UAC para a etapa de rede se o usuário confirmar a pergunta acima
-6. instala o TAP-Windows6 9.27.0 assinado e cria `LasecSimul TAP`
-7. seleciona a interface Ethernet física e cria/atualiza a Windows Network Bridge
-8. instala `LasecSimul.NetworkGateway.exe` em `Program Files` e registra uma tarefa de inicialização
-   como SYSTEM; todos os QEMUs usam o switch central em `127.0.0.1:9011`
+6. instala o TAP-Windows6 9.27.0 assinado e cria `LasecSimul TAP` (`10.42.0.1/16`); de uma
+   instalação anterior à rede única, tira a rede NAT `LasecSimulNat`, o encaminhamento IP da TAP e a
+   bridge que o LasecSimul criou
+7. instala `LasecSimul.NetworkGateway.exe` em `Program Files` e registra uma tarefa do SYSTEM;
+   todos os QEMUs usam o gateway em `127.0.0.1:9011`, que também traduz o tráfego para a internet
 
 O mesmo instalador pode ser executado por todos os usuários do servidor. Depois de instalar o VSIX
-no perfil atual, ele verifica a instalação de máquina. Quando TAP, bridge, gateway, tarefa, porta
-9011, configuração e entrada de desinstalação estão saudáveis, encerra sem UAC e sem reiniciar o
-gateway. Se a infraestrutura estiver ausente ou incompleta, pergunta ao usuário antes de solicitar
+no perfil atual, ele verifica a instalação de máquina. Quando TAP, endereço, gateway, tarefa, porta
+9011, versão da rede e entrada de desinstalação estão saudáveis, encerra sem UAC e sem reiniciar o
+gateway. Uma versão nova do LasecSimul que não muda a rede não pede nada. Se a infraestrutura estiver ausente ou incompleta, pergunta ao usuário antes de solicitar
 UAC e instalar/reparar a etapa global; recusar a pergunta não afeta a instalação da extensão.
 
 A pergunta pode ser respondida antecipadamente por linha de comando, útil para automação:
@@ -93,31 +95,29 @@ A pergunta pode ser respondida antecipadamente por linha de comando, útil para 
 O Marketplace do VS Code só hospeda o `.vsix` -- não há como publicar o `.exe` nativo lá, e ele
 nunca poderia rodar `pnputil`/`netsh bridge`/`schtasks` de dentro do fluxo de instalação de extensão.
 Por isso, quem instala o `.vsix` direto do Marketplace (em vez de usar o `.exe`) recebe na primeira
-ativação a oferta da infraestrutura opcional de `lab-bridge` pela própria extensão, em
+ativação a oferta da rede do LasecSimul pela própria extensão, em
 [`src/network/machineNetworkSetup.ts`](../extension/src/network/machineNetworkSetup.ts):
 
-1. na ativação (`onStartupFinished`), só age no Windows; a oferta independe do modo configurado,
-   pois uma instalação nova começa no padrão `disabled`
-2. detecta a ausência de `%ProgramData%\LasecSimul\network.json` (checagem leve, sem elevação) e
-   pergunta ao usuário via notificação nativa do VS Code -- "Instalar agora" / "Mais tarde" / "Não
-   perguntar novamente" (a recusa é lembrada por versão da extensão em `globalState`)
-3. compara `productVersion` do arquivo com a versão da extensão; configuração legada/sem versão ou
-   de uma versão anterior é tratada como desatualizada e volta a oferecer a instalação
+1. na ativação (`onStartupFinished`), no Windows e no Linux, para todos os usuários
+2. lê `%ProgramData%\LasecSimul\network.json` (checagem leve, sem elevação): a rede está atual
+   quando o arquivo é do formato da rede única (`schemaVersion` 3) e a versão da rede
+   (`infrastructureVersion`) é igual ou mais nova que a que a extensão precisa
+   (`REQUIRED_NETWORK_INFRASTRUCTURE`); a versão do produto não entra na conta
+3. se não estiver, pergunta via notificação nativa do VS Code -- "Instalar agora" / "Mais tarde" /
+   "Não perguntar novamente" (a recusa é lembrada por versão da rede em `globalState`); quem não é
+   administrador (sem o grupo S-1-5-32-544 em `whoami /groups`) recebe só o aviso para pedir a um
 4. com consentimento, baixa `lasecsimul-<versão>-win32-x64-setup.exe` e `SHA256SUMS.txt` da release
    `vX.Y.Z` do GitHub (`LASEC-UFU/LasecSimul`, a MESMA versão da extensão em execução) e confere
    o SHA-256 antes de executar
 5. roda o `.exe` baixado só com `--provision-network` (nunca sem argumentos: a extensão já está
-   instalada por definição, este passo cobre apenas TAP/bridge/gateway), elevando via
+   instalada por definição, este passo cobre apenas a TAP e o gateway), elevando via
    `powershell -Command "Start-Process ... -Verb RunAs -Wait"` -- Node não tem equivalente direto de
    `ProcessStartInfo.Verb = "runas"`
 
-Antes de instalar o driver ou tocar na bridge, o setup verifica a interface física escolhida. O
-provisionamento automático é recusado quando ela usa IPv4 estático, pois o Windows pode remover
-IP/rota da placa sem transferi-los corretamente para `BridgeMP`. Em DHCP, a mudança é transacional:
-se um IPv4 utilizável e uma rota padrão não reaparecerem em até 60 segundos, a bridge é desfeita
-automaticamente. Assim uma falha de bridge não deve deixar a placa física sem conectividade.
+A rede não toca na placa física do computador: não há bridge nem encaminhamento IP, e a internet
+dos ESP32 sai como conexões do próprio gateway.
 
-Também existe o comando manual **LasecSimul: Install Routed Network (lab-router)** (Command Palette,
+Também existe o comando manual **LasecSimul: Install or Repair the LasecSimul Network** (Command Palette,
 `lasecsimul.network.installMachineSetup`) para repetir esse fluxo a qualquer momento, inclusive
 depois de "Não perguntar novamente".
 
@@ -128,9 +128,9 @@ privada sem token autenticado retorna 404.
 
 A remoção da extensão no VS Code afeta somente o perfil daquele usuário. A infraestrutura global é
 registrada separadamente como **LasecSimul — Componentes da Máquina** em Aplicativos/Painel de
-Controle. A desinstalação global exige administrador, para o gateway, remove sua tarefa, desfaz
-somente a bridge que o LasecSimul criou (ou retira sua TAP de uma bridge preexistente) e remove o
-adaptador. O pacote TAP-Windows permanece no Driver Store para não quebrar OpenVPN ou outro software
+Controle. A desinstalação global exige administrador, para o gateway, remove sua tarefa, o endereço
+e as regras de firewall da TAP e o adaptador (e, de uma instalação `lab-bridge` antiga, a bridge que
+o LasecSimul criou). O pacote TAP-Windows permanece no Driver Store para não quebrar OpenVPN ou outro software
 que compartilhe o mesmo driver.
 
 O workflow baixa `dist.win10.zip` e o arquivo-fonte da tag oficial, exige os SHA-256 fixados no

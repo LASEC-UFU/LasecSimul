@@ -641,7 +641,7 @@ function stageBundledAssets() {
   if (process.platform === "win32") stageWindowsQemu(stagedQemuBin);
   else {
     stageLinuxQemu(stagedQemuBin);
-    // Instalador do modo de rede lab-router (no Windows ele vai no setup.exe).
+    // Instalador da rede do LasecSimul no Linux (no Windows ela vai no setup.exe).
     copyFileTo(
       path.join(repoRoot, "packaging", "linux-network", "lab-network.sh"),
       path.join(bundledRoot, "network", "lab-network.sh")
@@ -964,6 +964,8 @@ function createWindowsNativeInstaller(vsixPath) {
     path.join(gatewayPublishDir, "LasecSimul.NetworkGateway.exe"),
     path.join(bootstrapperStageDir, "network-gateway.exe")
   );
+  // O gateway que vai no setup.exe: switch, DHCP e a traducao para a internet, contra servidores deste computador.
+  run(`"${path.join(gatewayPublishDir, "LasecSimul.NetworkGateway.exe")}"`, ["--self-test"], repoRoot);
 
   const publishDir = path.join(bootstrapperStageDir, "publish");
   run(
@@ -1058,7 +1060,7 @@ function createLinuxControlFile() {
     "Maintainer: LasecSimul Team <noreply@lasecsimul.local>",
     // g++ compila o programa do CLP (IEC 61131-3); no Windows ele vai dentro do pacote.
     "Depends: bash, g++",
-    // Nomes .local dos ESP32 e o modo de rede lab-router (bundled/network/lab-network.sh).
+    // Nomes .local dos ESP32 e a rede do LasecSimul no Linux (bundled/network/lab-network.sh).
     "Recommends: avahi-daemon, libnss-mdns, iproute2, iptables",
     `Description: ${packageDescription}`,
     " Instala o payload empacotado da extensao LasecSimul para VS Code, incluindo",

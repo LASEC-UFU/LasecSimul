@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <stdexcept>
 #include "mcu/McuController.hpp"
 // assert() é a verificação deste teste. Em Release o CMake define NDEBUG e cada assert() viraria
 // no-op: o baseline noturno (Release) aprovava o teste sem checar nada. <assert.h> redefine
@@ -78,26 +79,35 @@ int main() {
     unsetenv("LASECSIMUL_NETWORK_FRONTEND");
 #endif
 
-#ifdef _WIN32
-    _putenv_s("LASECSIMUL_NETWORK_MODE", "lab-router");
-#else
-    setenv("LASECSIMUL_NETWORK_MODE", "lab-router", 1);
-#endif
-    const QemuLaunchSpec routed = controller.buildLaunchSpec("firmware.bin", "lasecsimul-mcu-1234-7");
-    const std::string expectedRouter =
+    // A rede do LasecSimul: o gateway desta maquina; os nomes de antes da rede unica valem o mesmo.
+    const std::string expectedGateway =
         "socket,model=esp32_wifi,mac=02:4c:2a:07:b8:e4,connect=127.0.0.1:9011";
-    assert(std::find(routed.args.begin(), routed.args.end(), expectedRouter) != routed.args.end());
-
+    for (const char* mode : {"enabled", "lab-router", "lab-bridge"}) {
 #ifdef _WIN32
-    _putenv_s("LASECSIMUL_NETWORK_MODE", "lab-bridge");
+        _putenv_s("LASECSIMUL_NETWORK_MODE", mode);
 #else
-    setenv("LASECSIMUL_NETWORK_MODE", "lab-bridge", 1);
+        setenv("LASECSIMUL_NETWORK_MODE", mode, 1);
 #endif
-    const QemuLaunchSpec bridged = controller.buildLaunchSpec(
-        "firmware.bin", "lasecsimul-mcu-1234-7");
-    const std::string expectedBridge =
-        "socket,model=esp32_wifi,mac=02:4c:2a:07:b8:e4,connect=127.0.0.1:9011";
-    assert(std::find(bridged.args.begin(), bridged.args.end(), expectedBridge) != bridged.args.end());
+        const QemuLaunchSpec gateway = controller.buildLaunchSpec("firmware.bin", "lasecsimul-mcu-1234-7");
+        assert(std::find(gateway.args.begin(), gateway.args.end(), expectedGateway) != gateway.args.end());
+    }
+#ifdef _WIN32
+    _putenv_s("LASECSIMUL_NETWORK_MODE", "bridge");
+#else
+    setenv("LASECSIMUL_NETWORK_MODE", "bridge", 1);
+#endif
+    bool rejected = false;
+    try {
+        (void)controller.buildLaunchSpec("firmware.bin", "lasecsimul-mcu-1234-7");
+    } catch (const std::invalid_argument&) {
+        rejected = true;
+    }
+    assert(rejected);
+#ifdef _WIN32
+    _putenv_s("LASECSIMUL_NETWORK_MODE", "enabled");
+#else
+    setenv("LASECSIMUL_NETWORK_MODE", "enabled", 1);
+#endif
 
     const QemuLaunchSpec debug = controller.buildLaunchSpec(
         "firmware.bin", "arena-7", "C:/qemu.exe", McuDebugOptions{3333, true});
@@ -139,7 +149,7 @@ int main() {
     unsetenv("LASECSIMUL_QEMU_TB_SIZE");
     unsetenv("LASECSIMUL_MCU_TRANSPORT");
 #endif
-    std::puts("OK: QEMU launch supports disabled, lab-router, lab-bridge and internal isolated fallback; debug args preserved.");
+    std::puts("OK: QEMU launch supports enabled (gateway), disabled and the internal isolated network; debug args preserved.");
 
     // PLAN_MTTCG_VNEXT_B_CAUSALITY.md section 7.2: execution mode and transport must be
     // unambiguous in the diagnostics, inspected via buildLaunchSpec() alone -- no real QEMU is
