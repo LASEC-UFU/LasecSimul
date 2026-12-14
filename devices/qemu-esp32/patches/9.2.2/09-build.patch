@@ -19,6 +19,19 @@ index aef80de967611c27c77c06daab21f9da71bdfa7c..8ee0ec6491e7c6dc5423f25c73538aae
    'watchpoint.c',
  ))
  
+diff --git a/hw/char/meson.build b/hw/char/meson.build
+index 1226f181f81819daf7fe0b60d5af376192b3c779..2117f5601684a0af6f1d5cb153f1765effc8d482 100644
+--- a/hw/char/meson.build
++++ b/hw/char/meson.build
+@@ -41,7 +41,7 @@ system_ss.add(when: 'CONFIG_RISCV_ESP32H4', if_true: files('esp32_uart.c', 'esp3
+ system_ss.add(when: 'CONFIG_RISCV_ESP32P4', if_true: files('esp32_uart.c', 'esp32c3_uart.c', 'esp32p4_uart.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C6', if_true: files('esp32_uart.c', 'esp32c3_uart.c', 'esp32c6_uart.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32H2', if_true: files('esp32_uart.c', 'esp32c3_uart.c', 'esp32h2_uart.c'))
+-system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('esp32_uart.c', 'esp32s3_uart.c'))
++system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('esp32_uart.c', 'esp32s3_uart.c', 'esp_usb_serial_jtag.c', 'virtual_serial.c'))
+ system_ss.add(when: 'CONFIG_HTIF', if_true: files('riscv_htif.c'))
+ system_ss.add(when: 'CONFIG_GOLDFISH_TTY', if_true: files('goldfish_tty.c'))
+ 
 diff --git a/hw/gpio/meson.build b/hw/gpio/meson.build
 index bb965df7fed172150351e875fb238da79560f8ac..ada86b5cd6e0fc02bd50f7d7e930f466a741587a 100644
 --- a/hw/gpio/meson.build
@@ -53,7 +66,7 @@ index e72dca07e58d86d406193f4b932a4eb73b231525..c9ba6817272d7affda4be65b992b15ca
  i2c_ss.add(when: 'CONFIG_PMBUS', if_true: files('pmbus_device.c'))
  i2c_ss.add(when: 'CONFIG_BCM2835_I2C', if_true: files('bcm2835_i2c.c'))
 diff --git a/hw/misc/meson.build b/hw/misc/meson.build
-index dc9ff3562cd0c4a75b49173b7c91a96eaff1ad09..f95a2d4552b033945b554b35d5f3074867d18acb 100644
+index dc9ff3562cd0c4a75b49173b7c91a96eaff1ad09..3f32fcad6302c42c188dbab49d18f40e5dcee769 100644
 --- a/hw/misc/meson.build
 +++ b/hw/misc/meson.build
 @@ -140,12 +140,31 @@ system_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files(
@@ -89,7 +102,7 @@ index dc9ff3562cd0c4a75b49173b7c91a96eaff1ad09..f95a2d4552b033945b554b35d5f30748
  ))
  
  system_ss.add(when: 'CONFIG_RISCV_ESP32C3', if_true: files(
-@@ -266,7 +285,15 @@ system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files(
+@@ -266,7 +285,19 @@ system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files(
    'esp32s3_rng.c',
    'esp32s3_pms.c',
    'esp_hmac.c',
@@ -101,6 +114,10 @@ index dc9ff3562cd0c4a75b49173b7c91a96eaff1ad09..f95a2d4552b033945b554b35d5f30748
 +  'esp_adc.c',
 +  'esp_pads.c',
 +  'esp_rtc_sleep.c',
++  'esp_i2s_v2.c',
++  'esp_radio.c',
++  'esp_saradc_dig.c',
++  'esp_touch_v2.c',
 +  'esp_vnext.c',
 +  'esp32s3_rtcio_sens.c'
  ))
@@ -128,6 +145,18 @@ index 4c1211415585670baf3ca1ca6a4e24244cbe7fcd..c13a87cbc5c878a7cd516a5faa668777
  system_ss.add(when: 'CONFIG_IBEX', if_true: files('ibex_spi_host.c'))
  system_ss.add(when: 'CONFIG_BCM2835_SPI', if_true: files('bcm2835_spi.c'))
  system_ss.add(when: 'CONFIG_PNV_SPI', if_true: files('pnv_spi.c'))
+diff --git a/hw/usb/meson.build b/hw/usb/meson.build
+index 1b4d1507e4126bcbb700a581b48fbdff72e6cd61..88a8fc0ab9218194b7ed2768eaff29a605766d0e 100644
+--- a/hw/usb/meson.build
++++ b/hw/usb/meson.build
+@@ -24,6 +24,7 @@ system_ss.add(when: 'CONFIG_USB_XHCI_PCI', if_true: files('hcd-xhci-pci.c'))
+ system_ss.add(when: 'CONFIG_USB_XHCI_SYSBUS', if_true: files('hcd-xhci-sysbus.c'))
+ system_ss.add(when: 'CONFIG_USB_XHCI_NEC', if_true: files('hcd-xhci-nec.c'))
+ system_ss.add(when: 'CONFIG_USB_DWC2', if_true: files('hcd-dwc2.c'))
++system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('dwc2-device.c'))
+ system_ss.add(when: 'CONFIG_USB_DWC3', if_true: files('hcd-dwc3.c'))
+ 
+ system_ss.add(when: 'CONFIG_IMX', if_true: files('chipidea.c'))
 diff --git a/hw/xtensa/Kconfig b/hw/xtensa/Kconfig
 index 5866207480a2a2732a2d2eed6360fa9815f2a795..ad64ba8f2a39fe7a1888789a628cf09368022b60 100644
 --- a/hw/xtensa/Kconfig
@@ -142,10 +171,16 @@ index 5866207480a2a2732a2d2eed6360fa9815f2a795..ad64ba8f2a39fe7a1888789a628cf093
      select SSI_M25P80
      select UNIMP
 diff --git a/hw/xtensa/meson.build b/hw/xtensa/meson.build
-index c1deccb2cb6f84bfcbfcdb8dd550a201e4a7889e..77ba70c6cd8517e3cfce3ce5e18d8e3b40311189 100644
+index c1deccb2cb6f84bfcbfcdb8dd550a201e4a7889e..ca441bc6a19f8d5a550b1f3de3e46e725c11beaf 100644
 --- a/hw/xtensa/meson.build
 +++ b/hw/xtensa/meson.build
-@@ -12,6 +12,7 @@ xtensa_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files(
+@@ -7,11 +7,12 @@ xtensa_ss.add(files(
+ xtensa_ss.add(when: 'CONFIG_XTENSA_SIM', if_true: files('sim.c'))
+ xtensa_ss.add(when: 'CONFIG_XTENSA_VIRT', if_true: files('virt.c'))
+ xtensa_ss.add(when: 'CONFIG_XTENSA_XTFPGA', if_true: files('xtfpga.c'))
+-xtensa_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files('esp32.c', 'esp32_intc.c'))
++xtensa_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files('esp32.c', 'esp32_intc.c', 'esp_wifi_hook.c'))
+ xtensa_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files(
    'esp32s3_clk.c',
    'esp32s3_intc.c',
    'esp32s3.c',

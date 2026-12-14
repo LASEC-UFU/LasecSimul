@@ -166,9 +166,10 @@ function schemaDto(overrides: Partial<PropertySchemaDto> = {}): PropertySchemaDt
       "espressif.esp32": [
         { label: "UART0", usartIndex: 0 },
         { label: "UART2", usartIndex: 2 },
+        { label: "USB (CDC)", usartIndex: 3 },
       ],
     });
-    assert(merged[0]?.serialPorts?.length === 2, "esp32 deveria ganhar duas portas seriais");
+    assert(merged[0]?.serialPorts?.length === 3, "as portas declaradas, inclusive a do USB (indice 3 no ESP32-S3)");
     assert(merged[0]?.serialPorts?.[1]?.label === "UART2", "label da porta deve vir do metadata, sem fallback");
   });
 
@@ -177,7 +178,7 @@ function schemaDto(overrides: Partial<PropertySchemaDto> = {}): PropertySchemaDt
     const merged = mergePropertySchemas(catalog, {}, {}, {}, {}, {
       "espressif.esp32": [
         { label: "", usartIndex: 0 },
-        { label: "UART9", usartIndex: 9 as 0 },
+        { label: "UART9", usartIndex: 9 },
       ],
     });
     assert(merged[0]?.serialPorts === undefined, "portas sem label valido/indice valido nao devem chegar ao catalogo");

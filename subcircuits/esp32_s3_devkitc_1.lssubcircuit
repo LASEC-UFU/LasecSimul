@@ -20,6 +20,10 @@
     {
       "label": "UART2",
       "usartIndex": 2
+    },
+    {
+      "label": "USB (CDC)",
+      "usartIndex": 3
     }
   ],
   "components": [

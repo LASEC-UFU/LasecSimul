@@ -1585,6 +1585,11 @@ if(NOT WIN32)
 endif()
 add_test(NAME esp_family_adapter COMMAND esp_family_adapter_test)
 
+# Os componentes comuns a qualquer adaptador de MCU (toque, ADC continuo, serial sem pinos), so' cabecalhos.
+add_executable(mcu_adapter_components_test test/core/mcu/AdapterComponentsTest.cpp)
+target_include_directories(mcu_adapter_components_test PRIVATE include)
+add_test(NAME mcu_adapter_components COMMAND mcu_adapter_components_test)
+
 # Subcircuitos REAIS da ESP32 (não sintéticos) -- prova que os .lssubcircuit reais carregam e
 # expandem corretamente contra o plugin ESP32 de verdade (ver mcu-adapters/espressif-esp32/,
 # subcircuits/esp32_devkitc_v4.lssubcircuit e subcircuits/esp32_wroom32.lssubcircuit).
@@ -2092,6 +2097,7 @@ target_include_directories(mcu_firmware_openeth_network_test PRIVATE include src
 target_link_libraries(mcu_firmware_openeth_network_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_firmware_openeth_network_test PRIVATE
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
+    ESP32S3_ADAPTER_DLL_PATH="${ESP32S3_ADAPTER_ARTIFACT}"
     QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
 )
 if(WIN32)
@@ -2781,7 +2787,7 @@ set(LASECSIMUL_HERMETIC_TESTS
     transient_rc transient_rlc simulation_performance_smoke property_definition dynamic_pins
     logic_components plugin_loader third_party_mcu_abi_compatibility plugin_loader_real_dll plugin_checksum plugin_duplicate_device_id
     plugin_runtime mcu_crash_resilience qemu_process_manager mcu_debug_launch mcu_network_launch qemu_arena_bridge
-    firmware_watcher esp32_adapter esp_family_adapter esp32_devkitc_subcircuit bus command_queue_session logic_gate_plugin
+    firmware_watcher esp32_adapter esp_family_adapter mcu_adapter_components esp32_devkitc_subcircuit bus command_queue_session logic_gate_plugin
     logic_family_extension mcu_usart_monitor
     mcu_component_live_poll_thread mcu_scheduler_pacing_sync pin_change_dispatch plugin_watchdog
     plc_scan_session plc_runtime plc_session_integration industrial_protocols

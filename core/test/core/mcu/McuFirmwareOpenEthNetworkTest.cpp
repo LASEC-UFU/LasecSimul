@@ -66,7 +66,11 @@ int main() {
     const std::filesystem::path qemu = qemuEnv && *qemuEnv
         ? std::filesystem::u8path(qemuEnv)
         : std::filesystem::path(QEMU_REAL_BINARY_PATH);
-    const std::filesystem::path adapterDll = ESP32_ADAPTER_DLL_PATH;
+    // LASECSIMUL_TEST_CHIP=esp32s3: o mesmo teste noutro chip da familia (o firmware tem de ser dele).
+    const char* chipEnv = std::getenv("LASECSIMUL_TEST_CHIP");
+    const bool s3 = chipEnv && std::string(chipEnv) == "esp32s3";
+    const std::string chipId = s3 ? "espressif.esp32s3" : "espressif.esp32";
+    const std::filesystem::path adapterDll = s3 ? ESP32S3_ADAPTER_DLL_PATH : ESP32_ADAPTER_DLL_PATH;
     if (!std::filesystem::exists(firmware) || !std::filesystem::exists(qemu) ||
         !std::filesystem::exists(adapterDll)) {
         std::fprintf(stderr, "FALHOU: firmware, QEMU ou adapter ESP32 ausente.\n");
@@ -79,14 +83,14 @@ int main() {
 
     plugins::GlobalPluginCache cache;
     auto module = cache.loader().loadMcuPlugin(adapterDll);
-    cache.setActiveMcuModule("espressif.esp32", module);
+    cache.setActiveMcuModule(chipId, module);
 
     SimulationSession session(cache);
     session.registerKnownMcuTypes();
     mcu::McuComponent* esp32 = nullptr;
-    session.components().registerFactory("test.esp32.openeth", [&session, &esp32](const registry::ComponentParams&) {
+    session.components().registerFactory("test.esp32.openeth", [&session, &esp32, &chipId](const registry::ComponentParams&) {
         auto component = std::make_unique<mcu::McuComponent>(
-            session.mcus().create("espressif.esp32"), session.scheduler());
+            session.mcus().create(chipId), session.scheduler());
         esp32 = component.get();
         return component;
     });

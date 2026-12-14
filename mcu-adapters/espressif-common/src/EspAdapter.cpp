@@ -14,6 +14,9 @@
  * - C:\SourceCode\simulide_2\src\microsim\cores\qemu\esp32\esp32iomux.cpp
  */
 #include "lasecsimul/mcu_abi.h"
+#include "lasecsimul/adapter/CapacitanceProbe.hpp"
+#include "lasecsimul/adapter/VirtualSerial.hpp"
+#include "lasecsimul/adapter/AdcStream.hpp"
 #include "EspChip.hpp"
 #include "EspFirmware.hpp"
 #include <algorithm>
@@ -264,19 +267,13 @@ constexpr size_t kUsartTxBacklogCap = 8192;
  * o break (tudo em zero com o stop em baixo) vao com o byte, que fica no FIFO como no chip. */
 constexpr uint16_t kUartRxParityErr = 1u << 8, kUartRxFrameErr = 1u << 9, kUartRxBreak = 1u << 10;
 
-/* O modo ADC do I2S0 (hw/misc/esp32_i2s.c do QEMU): a tensao dos pads da tabela de padroes do controlador
- * digital do SAR ADC, cada amostra no seu instante t0 + ceil(k * num / den) ns -- os mesmos instantes das
- * entradas do I2S no QEMU, que aplica a funcao de transferencia. O Core as devolve pelo C2A (ver
- * adcReadRegister, 0x3D0). */
-struct I2sAdcSampler {
-    bool on = false;
-    uint64_t t0 = 0, num = 1, den = 1;
-    uint32_t len = 1, unit = 0;
-    std::array<uint8_t, 16> pads{};
-    uint64_t next = 0;
-    uint64_t dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-    std::deque<uint16_t> out;           // decimos de mV, ainda nao entregues
-    uint64_t stagedT0 = 0, stagedNum = 1, stagedPads = 0;
+/* O ADC com DMA (lasecsimul/adapter/AdcStream.hpp): o modo ADC do I2S0 do ESP32 (hw/misc/esp32_i2s.c do QEMU) e o
+ * controlador digital do S3 (hw/misc/esp_saradc_dig.c). Cada amostra e' a tensao do pad no seu instante
+ * t0 + ceil(k * num / den) ns, os mesmos instantes do lado do QEMU, que aplica a funcao de transferencia; o Core as
+ * devolve pelo C2A. Aqui fica tambem o que o QEMU manda antes de o fazer comecar. */
+struct AdcStreamState {
+    lasecsimul::adapter::AdcStream stream;
+    uint64_t stagedT0 = 0, stagedNum = 1, stagedPads = 0, stagedPads8[2] = {0, 0};
 };
 
 struct UsartState {
@@ -726,36 +723,10 @@ struct TwaiState {
     bool replan = true;
 };
 
-/* Sensor de toque (ESP32 TRM, Touch Sensor): o QEMU (hw/misc/esp32_sens.c) roda a maquina de medicao e
- * conta os ciclos de carga e descarga pela capacitancia de cada pad; aqui se mede a capacitancia que o
- * circuito pendura no pad. No inicio de cada medicao o pad e' dirigido por ~1 us para longe da tensao em
- * que esta', atraves de 1 MOhm (uma fonte limitada, como a do chip); os capacitores do circuito integram isso
- * no transitorio e C = -dt / (R ln((B - Vt) / (A - Vt))), com A e B as tensoes nas pontas do intervalo. Sem
- * capacitancia externa o pad chega a Vt na hora e C = 0; uma carga resistiva forte segura o pad (C enorme,
- * contagem 0, como no chip).
- *
- * O Core resolve cada passo com as fontes que valem depois dos eventos do seu fim, e o modulo so' ve a
- * tensao num stamp, que amostra a solucao anterior. Entao: o pedido (T0) arma uma fonte desprezivel (1 POhm)
- * so' para haver uma solucao em T0; em T0 + 1 ns a fonte liga e o stamp que isso causa amostra A (a tensao em
- * T0); em T1 = T0 + 1 ns + 1 us um R mudado em 1e-9 forca a solucao em T1, ainda ligada; em T1 + 1 ns a fonte
- * desliga e o stamp amostra B (a tensao em T1). A fonte fica ligada em todo (T0, T1], tenha o Core quantas
- * solucoes tiver no meio. */
-struct TouchChannel {
-    double target = 0.0;
-    double a = 0.0;
-    bool hasA = false;
-    uint16_t capTenthsPf = 0; // capacitancia externa da ultima medicao, 0,1 pF
-};
-struct TouchState {
-    enum class Stage : uint8_t { Idle, Armed, On, Forced, Off } stage = Stage::Idle;
-    std::array<TouchChannel, 10> channels{}; // canais do SENS (8 = GPIO32, 9 = GPIO33: invertidos no chip)
-    uint32_t mask = 0;
-    uint32_t pending = 0;                    // canais ainda sem a amostra da etapa
-    uint32_t seq = 0;                        // numero do pedido em curso (do QEMU)
-    uint32_t doneSeq = 0;                    // do ultimo pedido com todos os canais medidos
-    uint64_t t0 = 0, stageNs = 0;            // o pedido e o inicio da etapa atual
-    uint64_t dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-};
+/* Sensor de toque: o QEMU roda a maquina de medicao do chip (hw/misc/esp32_sens.c no ESP32, esp_touch_v2.c no S3)
+ * e conta pela capacitancia de cada pad; aqui se mede a capacitancia que o circuito pendura no pad, com a sonda comum
+ * a qualquer MCU (core/include/lasecsimul/adapter/CapacitanceProbe.hpp). O slot k e' o pad kTouchChannelGpio[k]. */
+using TouchProbe = lasecsimul::adapter::CapacitanceProbe<kTouchChannelGpio.size()>;
 
 /* Fonte analogica num pad (mcu_abi.h 3.5): a medicao de toque, o DAC. */
 struct AnalogDrive {
@@ -822,7 +793,8 @@ struct Esp32SharedState {
     PcntState pcnt{};
     std::array<McpwmUnit, 2> mcpwm{};
     TwaiState twai{};
-    TouchState touch{};
+    lasecsimul::adapter::VirtualSerial usbSerial; // o CDC do USB (kHasUsbSerial)
+    TouchProbe touch{};
     std::array<AnalogDrive, kGpioCount> analogDrive{};
     // APB_CLK que o QEMU informa a cada troca do clock (kSocApbHz; reset no XTAL, 40 MHz): o LEDC, o filtro do
     // PCNT, a captura do MCPWM, o TWAI, a UART e o I2C contam nele. Antes era 80 MHz fixo.
@@ -839,7 +811,7 @@ struct Esp32SharedState {
     uint64_t dacCwEpochNs = 0;
     uint16_t dacCwPhaseBase = 0;
     uint64_t dacCwNextNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-    I2sAdcSampler i2sAdc{};
+    AdcStreamState adcStream{}; // o I2S0 no modo ADC (ESP32), o APB_SARADC (S3)
     uint32_t dportPeripRstEn = 0; // DPORT_PERIP_RST_EN (ver kDportModuleVTable)
     // mcu_abi.h 3.1 (set_pin_transitions_observed): por indice de get_pin_map. Fica fora de toda
     // rotina de reset de periferico -- descreve o circuito ao redor do chip, nao o chip. Default
@@ -1704,118 +1676,18 @@ void gpioSetInputLevel(LsdnQemuModule* module, uint32_t bit, int32_t level) {
     gpioSetInputLevelAt(module, bit, level, 0);
 }
 
-// Sensor de toque (ver TouchState): a medicao da capacitancia externa. O GPIO de cada canal: kTouchChannelGpio.
-constexpr double kTouchProbeOhms = 1'000'000.0;
-constexpr double kTouchArmOhms = 1e15;
-constexpr uint64_t kTouchProbeNs = 1'000;
-
-bool touchTraceEnabled() {
-    static const bool enabled = [] {
-        const char* value = std::getenv("LASECSIMUL_TOUCH_TRACE");
-        return value && *value && value[0] != '0';
-    }();
-    return enabled;
-}
-
-// Os canais em medicao com a fonte `ohms` (0: desligada).
-void touchDrive(Esp32SharedState& chip, double ohms) {
-    TouchState& t = chip.touch;
-    for (uint32_t ch = 0; ch < t.channels.size(); ++ch) {
-        if (!(t.mask & (1u << ch))) continue;
-        chip.analogDrive[kTouchChannelGpio[ch]] = AnalogDrive{ohms > 0.0, t.channels[ch].target, ohms};
+// Sensor de toque (ver TouchProbe): a fonte que a sonda pede em cada pad.
+void touchApplyDrive(Esp32SharedState& chip) {
+    for (uint32_t slot = 0; slot < kTouchChannelGpio.size(); ++slot) {
+        const TouchProbe::Drive& d = chip.touch.drive(slot);
+        chip.analogDrive[kTouchChannelGpio[slot]] = AnalogDrive{d.active, d.volts, d.ohms};
     }
 }
 
-// O pedido do QEMU no inicio de uma medicao (ver TouchState): arma a fonte desprezivel, longe da tensao em que
-// cada pad esta' (pelo ultimo valor amostrado: so' escolhe o sentido).
-void touchStartProbe(Esp32SharedState& chip, uint32_t mask, uint32_t seq, uint64_t nowNs) {
-    TouchState& t = chip.touch;
-    if (touchTraceEnabled())
-        std::fprintf(stderr, "[TOUCH] start seq=%u mask=%03x now=%llu\n", seq, mask, static_cast<unsigned long long>(nowNs));
-    touchDrive(chip, 0.0); // um pedido novo encerra o anterior
-    t.seq = seq;
-    t.mask = mask;
-    if (mask == 0) {
-        t.stage = TouchState::Stage::Idle;
-        t.dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-        t.doneSeq = seq;
-        return;
-    }
-    for (uint32_t ch = 0; ch < t.channels.size(); ++ch) {
-        if (!(mask & (1u << ch))) continue;
-        TouchChannel& c = t.channels[ch];
-        c.target = 0.0; // a fonte armada so' decide o no' de um pad sem mais nada ligado
-        c.hasA = false;
-    }
-    t.t0 = nowNs;
-    t.stage = TouchState::Stage::Armed;
-    t.dueNs = addDelayNs(nowNs, 1);
-    touchDrive(chip, kTouchArmOhms);
-}
-
-// As etapas no tempo (o despertar do modulo do ADC).
 void touchAdvance(Esp32SharedState& chip, uint64_t nowNs) {
-    TouchState& t = chip.touch;
-    if (t.dueNs == LSDN_QEMU_MODULE_NO_WAKEUP || nowNs < t.dueNs) return;
-    t.stageNs = nowNs;
-    switch (t.stage) {
-        case TouchState::Stage::Armed: // liga, para o trilho mais longe da tensao em T0; o stamp amostra A
-            for (uint32_t ch = 0; ch < t.channels.size(); ++ch)
-                if (t.mask & (1u << ch)) t.channels[ch].target = chip.gpioVoltages[kTouchChannelGpio[ch]] < 1.65 ? 3.3 : 0.0;
-            t.stage = TouchState::Stage::On;
-            t.pending = t.mask;
-            t.dueNs = addDelayNs(nowNs, kTouchProbeNs);
-            touchDrive(chip, kTouchProbeOhms);
-            break;
-        case TouchState::Stage::On: // forca a solucao em T1, ainda ligada
-            t.stage = TouchState::Stage::Forced;
-            t.dueNs = addDelayNs(nowNs, 1);
-            touchDrive(chip, kTouchProbeOhms * (1.0 + 1e-9));
-            break;
-        case TouchState::Stage::Forced: // desliga: o stamp que isso causa amostra B
-            t.stage = TouchState::Stage::Off;
-            t.pending = t.mask;
-            t.dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-            touchDrive(chip, 0.0);
-            break;
-        default:
-            t.dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-            break;
-    }
-}
-
-// Cada amostra de tensao de um pad em medicao: A no primeiro stamp depois de a fonte ligar, B no primeiro
-// depois de desligar.
-void touchSamplePad(Esp32SharedState& chip, uint32_t gpio, double voltage, uint64_t nowNs) {
-    TouchState& t = chip.touch;
-    if (t.stage != TouchState::Stage::On && t.stage != TouchState::Stage::Off) return;
-    if (nowNs < t.stageNs) return;
-    for (uint32_t ch = 0; ch < t.channels.size(); ++ch) {
-        if (kTouchChannelGpio[ch] != gpio || !(t.pending & (1u << ch))) continue;
-        TouchChannel& c = t.channels[ch];
-        if (touchTraceEnabled())
-            std::fprintf(stderr, "[TOUCH] sample ch=%u stage=%d v=%.6f now=%llu\n", ch, static_cast<int>(t.stage), voltage,
-                         static_cast<unsigned long long>(nowNs));
-        t.pending &= ~(1u << ch);
-        if (t.stage == TouchState::Stage::On) {
-            c.a = voltage;
-            c.hasA = true;
-            continue;
-        }
-        // B: a tensao em T1 = T0 + 1 ns + kTouchProbeNs, com a fonte ligada desde T0.
-        const double dt = static_cast<double>(1 + kTouchProbeNs) * 1e-9;
-        // A no proprio alvo: um pad sem nada que o segure (o no' vai ao alvo na hora), C = 0.
-        const double ratio = c.hasA && std::abs(c.a - c.target) > 1e-3 ? (voltage - c.target) / (c.a - c.target) : 0.0;
-        double farads = 0.0;
-        if (ratio >= 1.0) farads = 6553.5e-12;  // nao andou: capacitancia (ou carga) enorme
-        else if (ratio > 1e-12) farads = -dt / (kTouchProbeOhms * std::log(ratio));
-        c.capTenthsPf = static_cast<uint16_t>(std::lround(std::clamp(farads * 1e13, 0.0, 65535.0)));
-        if (touchTraceEnabled()) std::fprintf(stderr, "[TOUCH] ch=%u C=%.2f pF\n", ch, farads * 1e12);
-    }
-    if (t.stage == TouchState::Stage::Off && t.pending == 0) {
-        t.stage = TouchState::Stage::Idle;
-        t.doneSeq = t.seq;
-    }
+    if (chip.touch.dueNs() > nowNs) return;
+    chip.touch.advance(nowNs, [&](uint32_t slot) { return chip.gpioVoltages[kTouchChannelGpio[slot]]; });
+    touchApplyDrive(chip);
 }
 
 void gpioSetInputVoltageAt(LsdnQemuModule* module, uint32_t bit, double voltage, uint64_t nowNs) {
@@ -1826,7 +1698,6 @@ void gpioSetInputVoltageAt(LsdnQemuModule* module, uint32_t bit, double voltage,
         chip.gpioVoltages[bit] = voltage;
         chip.gpioTenthsMv[bit] = static_cast<uint16_t>(std::lround(std::clamp(voltage, 0.0, 6.5535) * 10000.0));
     }
-    if (chip.touch.stage != TouchState::Stage::Idle) touchSamplePad(chip, bit, voltage, nowNs);
     gpioUpdateInputAt(chip, bit, voltage > 1.65, nowNs);
 }
 
@@ -2071,6 +1942,37 @@ void usartSetInputLevel(LsdnQemuModule* module, uint32_t line, int32_t level) {
 void usartDestroy(LsdnQemuModule* module) {
     delete reinterpret_cast<UsartModuleState*>(module);
 }
+
+// O CDC do USB (VirtualSerial): o QEMU (hw/char/esp_usb_serial_jtag.c) escreve em kUsbSerialStart o que o firmware
+// mandou; o monitor le e injeta como numa USART. Sem pinos: D+ e D- nao sao do circuito.
+struct UsbSerialModuleState {
+    Esp32SharedState* chip;
+};
+
+void usbSerialReset(LsdnQemuModule* module) { reinterpret_cast<UsbSerialModuleState*>(module)->chip->usbSerial.reset(); }
+void usbSerialWriteRegister(LsdnQemuModule* module, uint64_t, uint64_t value) {
+    reinterpret_cast<UsbSerialModuleState*>(module)->chip->usbSerial.fromGuest(value);
+}
+void usbSerialWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value, uint64_t) {
+    usbSerialWriteRegister(module, address, value);
+}
+uint64_t usbSerialReadRegister(LsdnQemuModule*, uint64_t) { return 0; }
+void usbSerialDestroy(LsdnQemuModule* module) { delete reinterpret_cast<UsbSerialModuleState*>(module); }
+int32_t usbSerialDrainMonitorByte(LsdnQemuModule* module, int32_t tx, uint8_t* out) {
+    return out && reinterpret_cast<UsbSerialModuleState*>(module)->chip->usbSerial.drainMonitor(tx != 0, *out) ? 1 : 0;
+}
+uint32_t usbSerialMonitorDroppedCount(LsdnQemuModule* module, int32_t tx) {
+    return reinterpret_cast<UsbSerialModuleState*>(module)->chip->usbSerial.dropped(tx != 0);
+}
+size_t usbSerialInjectRxBytes(LsdnQemuModule* module, const uint8_t* bytes, size_t count) {
+    return bytes ? reinterpret_cast<UsbSerialModuleState*>(module)->chip->usbSerial.inject(bytes, count) : 0;
+}
+
+const LsdnQemuModuleVTable kUsbSerialModuleVTable = {
+    &usbSerialReset, &usbSerialWriteRegister, &usbSerialReadRegister, nullptr, nullptr, nullptr, &usbSerialDestroy,
+    nullptr, nullptr, &usbSerialWriteRegisterAt, nullptr, nullptr, nullptr,
+    &usbSerialDrainMonitorByte, &usbSerialMonitorDroppedCount, &usbSerialInjectRxBytes,
+};
 
 uint64_t usartNextWakeupDelayNsAt(LsdnQemuModule* module, uint64_t nowNs);
 
@@ -3233,7 +3135,9 @@ uint16_t adcRawFromVoltage(double voltage) {
 // numero do ultimo pedido ja' medido, que o Core publica no snapshot.
 constexpr uint64_t kTouchProbeOffset = 0x380;
 constexpr uint64_t kTouchCapOffset = 0x384;  // + 4 * canal
-constexpr uint64_t kTouchDoneOffset = 0x3AC;
+constexpr uint64_t kTouchDoneOffset = 0x3BC; // depois do 15o slot (o S3 tem 14 pads)
+static_assert(kTouchCapOffset + 4 * kTouchChannelGpio.size() <= kTouchDoneOffset);
+static_assert(kTouchChannelGpio.size() <= 12 || kPcntUnits <= 4, "a palavra 8 do snapshot e' dos PCNT 4-7");
 
 // ceil(a * b / d), com o produto em 128 bits (o quociente cabe em 64).
 uint64_t mulDivCeil(uint64_t a, uint64_t b, uint64_t d) {
@@ -3249,28 +3153,24 @@ uint64_t mulDivCeil(uint64_t a, uint64_t b, uint64_t d) {
 #endif
 }
 
+// O ADC com DMA (AdcStream): o QEMU escreve t0 e num, os pinos e por ultimo o compromisso. Dois formatos: o do I2S0 do
+// ESP32 (canais de 4 bits de uma unidade, kI2sAdcCommitOffset) e o de entradas de 8 bits, o indice em kAdcPads, que
+// misturam ADC1 e ADC2 (kAdcStreamCommitOffset: den [39:0], quantas - 1 [44:40], ligado 63). As amostras voltam a
+// kAdcStreamGuestAddress em lotes (AdcStream::popBatch).
 constexpr uint64_t kI2sAdcT0Offset = 0x3C0, kI2sAdcNumOffset = 0x3C4, kI2sAdcCommitOffset = 0x3C8,
                    kI2sAdcPadsOffset = 0x3CC, kI2sAdcSamplesOffset = 0x3D0;
-constexpr size_t kI2sAdcMaxPending = 1u << 16;
+constexpr uint64_t kAdcStreamPads8Offset = 0x3D8, kAdcStreamCommitOffset = 0x3E0; // pinos 0-7 em 0x3D8, 8-15 em 0x3DC
 
-void i2sAdcAdvance(Esp32SharedState& chip, uint64_t nowNs) {
-    I2sAdcSampler& a = chip.i2sAdc;
-    while (a.on && a.dueNs <= nowNs) {
-        const int gpio = adcChannelToGpio(a.unit != 0, a.pads[a.next % a.len]);
-        double volts = 0.0;
-        if (gpio >= 0 && static_cast<size_t>(gpio) < chip.gpioVoltages.size()) volts = chip.gpioVoltages[static_cast<size_t>(gpio)];
-        if (a.out.size() < kI2sAdcMaxPending) a.out.push_back(static_cast<uint16_t>(std::lround(std::clamp(volts, 0.0, 6.5535) * 10000.0)));
-        ++a.next;
-        a.dueNs = a.t0 + mulDivCeil(a.next, a.num, a.den);
-    }
+void adcStreamAdvance(Esp32SharedState& chip, uint64_t nowNs) {
+    chip.adcStream.stream.advance(nowNs, [&](uint8_t gpio) { return gpio < chip.gpioVoltages.size() ? chip.gpioVoltages[gpio] : 0.0; });
 }
 
 void adcReset(LsdnQemuModule* module) {
     auto* s = reinterpret_cast<AdcModuleState*>(module);
     s->channel1 = 0;
     s->channel2 = 0;
-    s->chip->i2sAdc = I2sAdcSampler{};
-    s->chip->touch = TouchState{};
+    s->chip->adcStream = AdcStreamState{};
+    s->chip->touch.reset();
     for (const uint32_t gpio : kTouchChannelGpio) s->chip->analogDrive[gpio].active = false;
 }
 
@@ -3278,25 +3178,39 @@ void adcWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
     auto* s = reinterpret_cast<AdcModuleState*>(module);
     const uint64_t offset = address - kAdcStart;
     if (offset == kTouchProbeOffset) {
-        touchStartProbe(*s->chip, static_cast<uint32_t>(value) & 0x3FFu, static_cast<uint32_t>(value >> 16) & 0xFFFFu, nowNs);
+        s->chip->touch.start(static_cast<uint32_t>(value) & 0xFFFFu, static_cast<uint32_t>(value >> 16) & 0xFFFFu, nowNs);
+        touchApplyDrive(*s->chip);
         return;
     }
-    I2sAdcSampler& sampler = s->chip->i2sAdc;
-    if (offset == kI2sAdcT0Offset) { sampler.stagedT0 = value; return; }
-    if (offset == kI2sAdcNumOffset) { sampler.stagedNum = value ? value : 1; return; }
-    if (offset == kI2sAdcPadsOffset) { sampler.stagedPads = value; return; }
-    if (offset == kI2sAdcCommitOffset) { // o I2S comecou (ou mudou) ou parou de receber
-        i2sAdcAdvance(*s->chip, nowNs);
-        sampler.on = (value >> 63) != 0;
-        sampler.t0 = sampler.stagedT0;
-        sampler.num = sampler.stagedNum;
-        sampler.den = std::max<uint64_t>(value & ((uint64_t(1) << 40) - 1), 1);
-        sampler.len = static_cast<uint32_t>((value >> 56) & 0xFu) + 1;
-        sampler.unit = static_cast<uint32_t>((value >> 60) & 1u);
-        for (size_t i = 0; i < sampler.pads.size(); ++i) sampler.pads[i] = static_cast<uint8_t>((sampler.stagedPads >> (4 * i)) & 0xFu);
-        sampler.next = 0;
-        sampler.dueNs = sampler.on ? sampler.t0 : LSDN_QEMU_MODULE_NO_WAKEUP;
-        i2sAdcAdvance(*s->chip, nowNs);
+    AdcStreamState& a = s->chip->adcStream;
+    if (offset == kI2sAdcT0Offset) { a.stagedT0 = value; return; }
+    if (offset == kI2sAdcNumOffset) { a.stagedNum = value ? value : 1; return; }
+    if (offset == kI2sAdcPadsOffset) { a.stagedPads = value; return; }
+    if (offset == kAdcStreamPads8Offset || offset == kAdcStreamPads8Offset + 4) {
+        a.stagedPads8[(offset - kAdcStreamPads8Offset) / 4] = value;
+        return;
+    }
+    if (offset == kI2sAdcCommitOffset || offset == kAdcStreamCommitOffset) { // comecou, mudou ou parou
+        adcStreamAdvance(*s->chip, nowNs);
+        if ((value >> 63) == 0) {
+            a.stream.stop();
+            return;
+        }
+        const bool pads8 = offset == kAdcStreamCommitOffset;
+        const uint32_t len = static_cast<uint32_t>((value >> (pads8 ? 40 : 56)) & (pads8 ? 0x1Fu : 0xFu)) + 1;
+        std::array<uint8_t, 16> pins{};
+        for (uint32_t i = 0; i < pins.size(); ++i) {
+            int gpio = -1;
+            if (pads8) {
+                const uint32_t pad = static_cast<uint32_t>((a.stagedPads8[i / 8] >> (8 * (i % 8))) & 0xFFu);
+                gpio = pad < kAdcPadCount ? kAdcPads[pad] : -1;
+            } else {
+                gpio = adcChannelToGpio(((value >> 60) & 1u) != 0, static_cast<uint8_t>((a.stagedPads >> (4 * i)) & 0xFu));
+            }
+            pins[i] = gpio >= 0 ? static_cast<uint8_t>(gpio) : 0xFFu;
+        }
+        a.stream.start(a.stagedT0, a.stagedNum, value & ((uint64_t(1) << 40) - 1), pins.data(), std::min<uint32_t>(len, 16));
+        adcStreamAdvance(*s->chip, nowNs);
         return;
     }
     // O ESP-IDF escreve o registrador START diversas vezes durante uma conversao. Algumas
@@ -3316,13 +3230,13 @@ void adcWriteRegister(LsdnQemuModule* module, uint64_t address, uint64_t value) 
 
 uint64_t adcNextWakeupAt(LsdnQemuModule* module, uint64_t nowNs) {
     const Esp32SharedState& chip = *reinterpret_cast<AdcModuleState*>(module)->chip;
-    return delayUntilNs(std::min(chip.touch.dueNs, chip.i2sAdc.dueNs), nowNs);
+    return delayUntilNs(std::min(chip.touch.dueNs(), chip.adcStream.stream.dueNs()), nowNs);
 }
 
 void adcOnWakeup(LsdnQemuModule* module, uint64_t nowNs) {
     Esp32SharedState& chip = *reinterpret_cast<AdcModuleState*>(module)->chip;
     touchAdvance(chip, nowNs);
-    i2sAdcAdvance(chip, nowNs);
+    adcStreamAdvance(chip, nowNs);
 }
 
 // Canal privado do VNEXT_B: tensao do pad do canal `i` de ADC (os do ADC1, depois os do ADC2: kAdcPads),
@@ -3337,20 +3251,10 @@ uint64_t adcReadRegister(LsdnQemuModule* module, uint64_t address) {
         const uint32_t pad = static_cast<uint32_t>((offset - kAdcPadVoltageOffset) / 4u);
         return s->chip->gpioTenthsMv[kAdcPads[pad]];
     }
-    if (offset >= kTouchCapOffset && offset < kTouchCapOffset + 4u * s->chip->touch.channels.size())
-        return s->chip->touch.channels[(offset - kTouchCapOffset) / 4u].capTenthsPf;
-    if (offset == kTouchDoneOffset) return s->chip->touch.doneSeq;
-    if (offset == kI2sAdcSamplesOffset) { // ate' tres amostras [15:0] [31:16] [47:32], quantas [50:48], valido 63
-        std::deque<uint16_t>& out = s->chip->i2sAdc.out;
-        if (out.empty()) return 0;
-        uint64_t v = 0;
-        unsigned n = 0;
-        for (; n < 3 && !out.empty(); ++n) {
-            v |= uint64_t(out.front()) << (16 * n);
-            out.pop_front();
-        }
-        return v | (uint64_t(n) << 48) | (uint64_t(1) << 63);
-    }
+    if (offset >= kTouchCapOffset && offset < kTouchCapOffset + 4u * TouchProbe::slots())
+        return s->chip->touch.tenthsPf(static_cast<uint32_t>((offset - kTouchCapOffset) / 4u));
+    if (offset == kTouchDoneOffset) return s->chip->touch.doneSeq();
+    if (offset == kI2sAdcSamplesOffset) return s->chip->adcStream.stream.popBatch();
     const bool adc2 = offset == 0x94;
     if (offset != 0x54 && !adc2) return 0;
     const int gpio = adcChannelToGpio(adc2, adc2 ? s->channel2 : s->channel1);
@@ -5919,7 +5823,7 @@ void socDigitalReset(Esp32SharedState& chip) {
     chip.twai.e.events = &chip.twai.events;
     chip.dportPeripRstEn = 0;
     chip.dacSamples.clear(); // o I2S e' digital: o que estava na FIFO dele nao sai; o DAC fica no ultimo codigo
-    chip.i2sAdc = I2sAdcSampler{};
+    chip.adcStream = AdcStreamState{};
     apbApplyFields(chip); // o clock nao e' do digital: segue o que o QEMU informou
 }
 
@@ -6035,7 +5939,11 @@ const LsdnQemuModuleVTable kSocModuleVTable = {
     nullptr, nullptr, &socWriteRegisterAt,
 };
 
-const LsdnMemoryRegion kMemoryRegions[] = {
+// O USB CDC (a serial sem pinos, VirtualSerial) do chip que tem USB e' a USART kUsbSerialIndex.
+constexpr uint32_t kUsbSerialIndex = 3;
+constexpr size_t kRegionCount = 19 + (kHasUsbSerial ? 1 : 0);
+const std::array<LsdnMemoryRegion, kRegionCount> kMemoryRegions = [] {
+    std::array<LsdnMemoryRegion, kRegionCount> regions{{
     {kUartBase[0], kUartBase[0] + kPeripheralBytes - 1, LSDN_MODULE_USART, 0},
     {kGpioStart, kGpioEnd, LSDN_MODULE_GPIO, 0},
     {kAdcStart, kAdcEnd, LSDN_MODULE_ADC, 0},
@@ -6055,7 +5963,10 @@ const LsdnMemoryRegion kMemoryRegions[] = {
     {kDportPeripRstEn, kDportPeripRstEn + 3, LSDN_MODULE_TIMER, 2}, // DPORT_PERIP_RST_EN (sem pinos)
     {kRtcIoStart, kRtcIoEnd, LSDN_MODULE_TIMER, 3},                  // RTC_IO: o MUX dos pads de RTC
     {kSocSleepClock, kSocDigitalReset + 3, LSDN_MODULE_TIMER, 4},  // sleep, APB_CLK e reset do digital (QEMU)
-};
+}};
+    if constexpr (kHasUsbSerial) regions[19] = {kUsbSerialStart, kUsbSerialStart + 0xF, LSDN_MODULE_USART, kUsbSerialIndex};
+    return regions;
+}();
 
 /** Caminho ABSOLUTO do próprio módulo (.dll/.so) carregado, ou vazio se a resolução falhar. Usa a
  * API nativa de cada SO (nunca `argv[0]`/CWD do processo host, que aqui é o Core, um executável
@@ -6177,8 +6088,8 @@ LsdnQemuLaunchSpec buildLaunchArgs(LsdnMcuAdapter* adapter, const char* firmware
 }
 
 uint32_t getMemoryRegions(LsdnMcuAdapter*, LsdnMemoryRegion* out, uint32_t cap) {
-    const uint32_t count = sizeof(kMemoryRegions) / sizeof(kMemoryRegions[0]);
-    if (out && cap >= count) std::memcpy(out, kMemoryRegions, sizeof(kMemoryRegions));
+    const uint32_t count = static_cast<uint32_t>(kMemoryRegions.size());
+    if (out && cap >= count) std::copy(kMemoryRegions.begin(), kMemoryRegions.end(), out);
     return count;
 }
 
@@ -6191,7 +6102,7 @@ uint32_t getPinMap(LsdnMcuAdapter* adapter, LsdnPinMapping* out, uint32_t cap) {
     return count;
 }
 
-constexpr uint32_t kModuleCount = 19; // a ordem de createModules() e' tambem a de getWakeups()
+constexpr uint32_t kModuleCount = 19 + (kHasUsbSerial ? 1 : 0); // a ordem de createModules() e' a de getWakeups()
 
 uint32_t createModules(LsdnMcuAdapter* adapter, LsdnQemuModuleHandle* out, uint32_t cap) {
     auto* state = reinterpret_cast<Esp32AdapterState*>(adapter);
@@ -6255,6 +6166,12 @@ uint32_t createModules(LsdnMcuAdapter* adapter, LsdnQemuModuleHandle* out, uint3
     out[18] = LsdnQemuModuleHandle{
         LSDN_MODULE_TIMER, 4, reinterpret_cast<LsdnQemuModule*>(new SocModuleState{&state->chip}), &kSocModuleVTable,
     };
+    if constexpr (kHasUsbSerial) {
+        out[19] = LsdnQemuModuleHandle{
+            LSDN_MODULE_USART, kUsbSerialIndex, reinterpret_cast<LsdnQemuModule*>(new UsbSerialModuleState{&state->chip}),
+            &kUsbSerialModuleVTable,
+        };
+    }
     return kCount;
 }
 
@@ -6286,7 +6203,8 @@ int32_t resolveI2cPin(LsdnMcuAdapter* adapter, uint32_t bus, uint8_t sda, uint32
 // mcu_abi.h 3.7: o snapshot que o QEMU le (vnext_b.c): GPIO_IN e GPIO_IN1 nas palavras 0 e 1; os pads de
 // ADC (kAdcPads: ADC1, depois ADC2) em 0,1 mV nas 2..6, quatro por palavra; os 8 contadores do PCNT nas 7 e 8;
 // TIMERn_STATUS do MCPWM nas 9..11, dois por palavra; SR | TEC << 8 | REC << 16 do TWAI na 12, com o bit 32 =
-// uma interrupcao armada; as capacitancias do toque em 0,1 pF nas 13..15 e o pedido medido em 15 [47:32].
+// uma interrupcao armada; as capacitancias do toque em 0,1 pF, slot k nas 13..15 ate' o 11 e na 8 dali em diante
+// (a dos PCNT 4-7, que um chip com tantos pads nao tem), seguidas do numero do pedido medido (hw/misc/esp_vnext.c).
 uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWords, uint32_t count) {
     Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
     std::array<uint64_t, 16> w{};
@@ -6295,7 +6213,7 @@ uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWo
     for (uint32_t pad = 0; pad < kAdcPadCount; ++pad) {
         w[2 + pad / 4] |= static_cast<uint64_t>(chip.gpioTenthsMv[kAdcPads[pad]]) << (16u * (pad % 4));
     }
-    for (uint32_t unit = 0; unit < chip.pcnt.units.size(); ++unit)
+    for (uint32_t unit = 0; unit < kPcntUnits; ++unit)
         w[7 + unit / 4] |= static_cast<uint64_t>(static_cast<uint16_t>(chip.pcnt.units[unit].count)) << (16u * (unit % 4));
     bool armed = chip.gpioIrqArmed != 0 || pcntArmed(chip.pcnt), timeVarying = false;
     for (uint32_t unit = 0; unit < chip.mcpwm.size(); ++unit) {
@@ -6310,9 +6228,11 @@ uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWo
         armed = armed || u.intEna != 0;
     }
     w[12] = twaiStateWord(chip.twai.e) | (armed ? 1ull << 32 : 0u);
-    for (uint32_t channel = 0; channel < chip.touch.channels.size(); ++channel)
-        w[13 + channel / 4] |= static_cast<uint64_t>(chip.touch.channels[channel].capTenthsPf) << (16u * (channel % 4));
-    w[15] |= static_cast<uint64_t>(chip.touch.doneSeq & 0xFFFFu) << 32;
+    for (uint32_t slot = 0; slot <= TouchProbe::slots(); ++slot) { // e o numero do pedido medido, depois do ultimo
+        const uint64_t value = slot < TouchProbe::slots() ? chip.touch.tenthsPf(slot) : chip.touch.doneSeq() & 0xFFFFu;
+        const uint32_t word = slot < 12 ? 13 + slot / 4 : 8;
+        w[word] |= value << (16u * (slot < 12 ? slot % 4 : slot - 12));
+    }
     if (outWords) std::copy_n(w.begin(), std::min<size_t>(count, w.size()), outWords);
 
     uint32_t flags = armed ? LSDN_GUEST_INTERRUPT_ARMED : 0u;
@@ -6321,7 +6241,7 @@ uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWo
     if (!chip.rmt.rxEvents.empty()) flags |= LSDN_GUEST_PENDING_RMT_RX;
     for (const I2cState& i2c : chip.i2cs)
         if (!i2c.sEvents.empty() || i2c.statusChanged) flags |= LSDN_GUEST_PENDING_I2C_SLAVE;
-    if (!chip.i2sAdc.out.empty()) flags |= LSDN_GUEST_PENDING_I2S_ADC;
+    if (chip.adcStream.stream.pending()) flags |= LSDN_GUEST_PENDING_I2S_ADC;
     if (!chip.pcnt.events.empty()) flags |= LSDN_GUEST_PENDING_PCNT;
     for (const McpwmUnit& u : chip.mcpwm)
         if (!u.events.empty()) flags |= LSDN_GUEST_PENDING_MCPWM;
@@ -6330,6 +6250,7 @@ uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWo
         if (!spi.rxBytes.empty()) flags |= LSDN_GUEST_PENDING_SPI_RX;
     for (const UsartState& usart : chip.usarts)
         if (!usart.rxFifo.empty()) flags |= LSDN_GUEST_PENDING_UART_RX;
+    if (!chip.usbSerial.pendingRx().empty()) flags |= LSDN_GUEST_PENDING_UART_RX;
     return flags;
 }
 
@@ -6410,6 +6331,8 @@ uint32_t drainGuestEvents(LsdnMcuAdapter* adapter, LsdnGuestEvent* out, uint32_t
             rx.pop_front();
         }
     }
+    for (std::deque<uint8_t>& rx = chip.usbSerial.pendingRx(); !rx.empty() && !full(); rx.pop_front())
+        out[count++] = LsdnGuestEvent{kUsbSerialIndex, rx.front(), LSDN_GUEST_EVENT_UART_RX, 0};
     for (uint32_t i = 0; i < chip.spis.size(); ++i) { // o MISO, no endereco do buffer de dados do motor (SPI_W0)
         std::deque<uint32_t>& rx = chip.spis[i].rxBytes;
         while (!rx.empty() && !full()) {
@@ -6434,11 +6357,8 @@ uint32_t drainGuestEvents(LsdnMcuAdapter* adapter, LsdnGuestEvent* out, uint32_t
     for (uint32_t i = 0; i < chip.i2cs.size(); ++i)
         for (auto& events = chip.i2cs[i].sEvents; !events.empty() && !full(); events.pop_front())
             put(kI2cBase[i] + kGuestI2cSlaveOffset, events.front());
-    while (!chip.i2sAdc.out.empty() && !full()) {
-        AdcModuleState module{&chip};
-        put(kI2sAdcGuestAddress, adcReadRegister(reinterpret_cast<LsdnQemuModule*>(&module), kAdcStart + kI2sAdcSamplesOffset) &
-                                     ~(uint64_t(1) << 63));
-    }
+    while (chip.adcStream.stream.pending() && !full())
+        put(kAdcStreamGuestAddress, chip.adcStream.stream.popBatch() & ~(uint64_t(1) << 63));
     for (auto& events = chip.pcnt.events; !events.empty() && !full(); events.pop_front())
         put(kPcntStart + kPcntStatusOffset + 4u * ((events.front() >> 16) & 7u), events.front() & 0xFFFFu);
     for (uint32_t unit = 0; unit < chip.mcpwm.size(); ++unit)

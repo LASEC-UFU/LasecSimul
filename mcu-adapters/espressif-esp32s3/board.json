@@ -7,10 +7,30 @@
   "gdbTarget": "xtensa-esp32s3-elf",
   "imageChipId": 9,
   "flashSizesMB": [2, 4, 8, 16],
-  "network": false,
+  "network": {
+    "model": "esp32_wifi",
+    "defaultMode": "disabled",
+    "modes": [
+      "disabled",
+      "isolated",
+      "lab-router",
+      "lab-bridge"
+    ],
+    "gatewayProcess": "LasecSimul Network Gateway em 127.0.0.1:9011",
+    "tapInterface": "LasecSimul TAP (uma por computador)",
+    "macPattern": "02:4c:<FNV32(namespace:instance)>",
+    "subnet": "10.<namespace>.<instance>.0/24",
+    "isolatedGateway": "10.<namespace>.<instance>.2",
+    "dns": "10.<namespace>.<instance>.3",
+    "dhcpStart": "10.<namespace>.<instance>.15",
+    "namespaceSetting": "lasecsimul.network.namespace (-1 automatico, 0..255 configurado por aluno/instancia)",
+    "requiresAdmin": "isolated: nao; lab-bridge: provisionamento inicial da TAP/bridge exige administrador",
+    "firmwareRequirement": "Nenhum: o WiFi.begin() de qualquer firmware Arduino ou ESP-IDF entra na rede, com qualquer nome e senha."
+  },
   "gpioCount": 49,
   "missingGpios": [22, 23, 24, 25],
   "uarts": 3,
+  "usbSerial": true,
   "chip": {
     "left": ["RST", 0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     "bottom": [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26],

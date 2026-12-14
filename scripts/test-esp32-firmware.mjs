@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// [teste, variavel do firmware, projeto do firmware, limite em segundos, nome mDNS que o QEMU deve avisar]
+// [teste, variavel do firmware, projeto do firmware, limite em segundos, nome mDNS que o QEMU deve avisar, chip (sem ele, o ESP32)]
 const CASES = [
   ["mcu_uart_rx_vnext_b", "UART_ECHO", "guest_uart_echo", 120],
   ["mcu_debugger", "UART_ECHO", "guest_uart_echo", 120],
@@ -45,6 +45,7 @@ const CASES = [
   ["mcu_light_sleep", "LIGHT_SLEEP", "guest_light_sleep", 120],
   ["mcu_light_sleep_periph", "LIGHT_SLEEP_PERIPH", "guest_light_sleep_periph", 120],
   ["mcu_firmware_openeth_network", "WIFI", "guest_wifi", 110, "esp32-bateria.local"],
+  ["mcu_firmware_openeth_network", "WIFI", "guest_wifi", 110, "esp32-bateria.local", "esp32s3"],
 ];
 
 const argv = process.argv.slice(2);
@@ -64,7 +65,7 @@ if (argv.includes("--guests")) {
   process.exit(0);
 }
 if (argv.includes("--targets")) {
-  console.log(cases.map(([test]) => `${test}_test`).join("\n"));
+  console.log([...new Set(cases.map(([test]) => `${test}_test`))].join("\n"));
   process.exit(0);
 }
 
@@ -79,10 +80,10 @@ function testBinary(test) {
   return [path.join(buildDir, config, `${test}_test${exe}`), path.join(buildDir, `${test}_test${exe}`)].find(existsSync);
 }
 
-function firmware(guest) {
+function firmware(guest, chip) {
   const builds = path.join(root, "vnext_prototype", guest, ".pio", "build");
   if (!existsSync(builds)) return undefined;
-  return readdirSync(builds).map((env) => path.join(builds, env, "merged.bin")).find(existsSync);
+  return (chip ? [chip] : readdirSync(builds)).map((env) => path.join(builds, env, "merged.bin")).find(existsSync);
 }
 
 /** Escuta no lugar da extensao (mdnsResponder.ts): e' por aqui que o QEMU avisa o nome do ESP32. */
@@ -95,9 +96,10 @@ function listenForMdnsName() {
   });
 }
 
-async function run([test, variable, guest, limitSeconds, mdnsName]) {
-  const binary = testBinary(test);
-  const image = firmware(guest);
+async function run([name, variable, guest, limitSeconds, mdnsName, chip]) {
+  const test = chip ? `${name} ${chip}` : name;
+  const binary = testBinary(name);
+  const image = firmware(guest, chip);
   if (!binary) return { test, status: "FALTA", detail: "teste nao compilado" };
   if (!image) return { test, status: "FALTA", detail: `firmware de ${guest} nao compilado` };
   const mdns = mdnsName ? await listenForMdnsName() : undefined;
@@ -110,6 +112,7 @@ async function run([test, variable, guest, limitSeconds, mdnsName]) {
         LASECSIMUL_MCU_TRANSPORT: "VNEXT_B",
         LASECSIMUL_TEST_QEMU_BINARY: qemu,
         [`LASECSIMUL_TEST_${variable}_FIRMWARE`]: image,
+        ...(chip ? { LASECSIMUL_TEST_CHIP: chip } : {}),
         ...(mdns ? { LASECSIMUL_ESP32_MDNS_REFLECT: "1", LASECSIMUL_ESP32_MDNS_FEED_PORT: String(mdns.port) } : {}),
       },
     });

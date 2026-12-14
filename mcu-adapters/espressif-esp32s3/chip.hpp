@@ -5,7 +5,7 @@
 constexpr const char* kQemuMachine = "esp32s3-simul";
 constexpr const char* kRomDirectory = "esp32s3"; // em devices/qemu-esp32/bin/<...>/rom/bin
 constexpr uint16_t kImageChipId = 9;             // o chip no cabecalho de um firmware (EspFirmware.hpp)
-constexpr const char* kNicModels = nullptr;      // o QEMU nao tem o Wi-Fi do S3
+constexpr const char* kNicModels = "esp32_wifi,open_eth"; // o Wi-Fi (hw/misc/esp32_wifi.c) e a Ethernet da Espressif
 
 constexpr uint64_t kUartBase[3] = {0x60000000, 0x60010000, 0x6002E000};
 constexpr bool kUartClockInConf0 = false; // UART_CLK_CONF, que o QEMU resolve; o bit 27 de CONF0 e' outro
@@ -26,7 +26,10 @@ constexpr uint64_t kDportPeripRstEn = 0x600C0020; // SYSTEM_PERIP_RST_EN0, com o
 constexpr uint64_t kSocSleepClock = 0x60008FF4;
 constexpr uint64_t kSocApbHz = 0x60008FF8;
 constexpr uint64_t kSocDigitalReset = 0x60008FFC;
-constexpr uint64_t kI2sAdcGuestAddress = 0; // o I2S do S3 nao le o ADC
+constexpr uint64_t kAdcStreamGuestAddress = 0x60040F00; // as amostras do ADC com DMA: o APB_SARADC (esp_saradc_dig.c)
+// O USB Serial/JTAG: o CDC sai num endereco do QEMU no fim do bloco dele (hw/char/esp_usb_serial_jtag.c), a USART 3.
+constexpr bool kHasUsbSerial = true;
+constexpr uint64_t kUsbSerialStart = 0x60038F00;
 
 constexpr uint32_t kGpioCount = 49;
 constexpr uint64_t kGpioExists = ((1ull << kGpioCount) - 1u) & ~(0xFull << 22); // GPIO22-25 nao existem
@@ -115,6 +118,7 @@ constexpr std::array<RegisterReset, 22> kRtcIoReset = [] {
 constexpr uint32_t kAdc1Channels = 10;
 constexpr std::array<uint8_t, 20> kAdcPads = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20};
 
-// O sensor de toque do S3 e' outro (hw/misc/esp32s3_rtcio_sens.c nao o modela) e o chip nao tem DAC.
-constexpr std::array<uint8_t, 10> kTouchChannelGpio = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+// TOUCH1-14 nos GPIO1-14 (o canal 0 e' o interno, de reducao de ruido; hw/misc/esp_touch_v2.c). O chip nao tem DAC.
+constexpr std::array<uint8_t, 14> kTouchChannelGpio = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14};
+constexpr uint32_t kPcntUnits = 4;
 constexpr std::array<uint8_t, 2> kDacGpio = {17, 18};

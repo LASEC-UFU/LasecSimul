@@ -413,7 +413,7 @@ export async function ensureAllMcuFirmwareUpToDate(options: McuCommandOptions, d
   return { ok: true };
 }
 
-function serialPortLabelForTypeId(typeId: string | undefined, usartIndex: 0 | 1 | 2): string | undefined {
+function serialPortLabelForTypeId(typeId: string | undefined, usartIndex: number): string | undefined {
   if (!typeId) return undefined;
   const entry = state.schematicState.catalog.find((item) => item.typeId === typeId);
   return entry?.serialPorts?.find((port) => port.usartIndex === usartIndex)?.label;
@@ -433,7 +433,7 @@ function serialPortLabelForTypeId(typeId: string | undefined, usartIndex: 0 | 1 
  * banda no próprio módulo USART do adaptador (`EspAdapter.cpp::UsartState::txMonitor`/`rxMonitor`,
  * tocado quando um frame completa TX/RX) -- equivalente direto ao `SerialMonitor` real do SimulIDE,
  * que lê pelo mesmo `UsartModule` do MCU, sem exigir fio nenhum. */
-function openSerialMonitor(key: string, label: string, serialPortLabel: string, targetCoreId: string, usartIndex: 0 | 1 | 2): void {
+function openSerialMonitor(key: string, label: string, serialPortLabel: string, targetCoreId: string, usartIndex: number): void {
   const status = (online: boolean, error?: string): void => {
     state.schematicPanel?.postMessage({ version: 1, type: "mcuSerialMonitorStatus", key, label, portLabel: serialPortLabel, opened: true, online, ...(error ? { error } : {}) });
   };
@@ -501,7 +501,7 @@ function serialMonitorUnavailableReason(
   return "Monitor serial indisponível para este componente.";
 }
 
-export function openMcuSerialMonitorCommand(componentId: string, usartIndex: 0 | 1 | 2): void {
+export function openMcuSerialMonitorCommand(componentId: string, usartIndex: number): void {
   const targetCoreId = resolveMcuTargetCoreId(componentId);
   const component = getComponentById(componentId);
   const serialPortLabel = serialPortLabelForTypeId(component?.typeId, usartIndex);
@@ -517,7 +517,7 @@ export function openMcuSerialMonitorCommand(componentId: string, usartIndex: 0 |
 export async function openExposedMcuSerialMonitorCommand(
   outerComponentId: string,
   innerComponentId: string,
-  usartIndex: 0 | 1 | 2,
+  usartIndex: number,
   options: McuCommandOptions
 ): Promise<void> {
   const sourceId = resolveSourceIdForComponent(outerComponentId);

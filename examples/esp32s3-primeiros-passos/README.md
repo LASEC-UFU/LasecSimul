@@ -43,6 +43,7 @@ inicia sozinho; o LasecSimul avisa quando você escolhe o arquivo errado.
 
 ## Cuidados com o ESP32-S3 no simulador
 
-- `Serial` sai pela UART0. Na Arduino IDE, deixe "USB CDC On Boot" desligado.
-- Wi-Fi, Bluetooth, USB e câmera do S3 não são simulados. Para Wi-Fi, use o ESP32 clássico.
+- Com "USB CDC On Boot" desligado na Arduino IDE, o `Serial` sai pela **UART0**; ligado, pela porta **USB (CDC)** do monitor serial.
+- A placa é a N8R8: 8 MB de flash e 8 MB de PSRAM ("OPI PSRAM" na Arduino IDE).
+- Bluetooth e câmera não são simulados.
 - A lista completa está em [`docs/74-familia-esp-esp32s3.md`](../../docs/74-familia-esp-esp32s3.md).

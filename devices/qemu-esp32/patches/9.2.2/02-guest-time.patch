@@ -9,7 +9,7 @@ No upstream: O 9.2 trouxe CCOUNT pelo clock do QEMU; o resto é nosso.
 Sai quando: Se o QEMU ganhar icount por vCPU.
 ---
 diff --git a/accel/tcg/icount-common.c b/accel/tcg/icount-common.c
-index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3bcea8a89a 100644
+index 30bf8500dc43937401d42c472a193b69e6514a04..8315e83c12996ca5c7a33b71a569190c579f9681 100644
 --- a/accel/tcg/icount-common.c
 +++ b/accel/tcg/icount-common.c
 @@ -23,6 +23,7 @@
@@ -43,7 +43,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
  static void icount_enable_precise(void)
  {
      /* Fixed conversion of insn to ns via "shift" option */
-@@ -74,6 +80,111 @@ static int64_t icount_get_executed(CPUState *cpu)
+@@ -74,6 +80,117 @@ static int64_t icount_get_executed(CPUState *cpu)
              (cpu->neg.icount_decr.u16.low + cpu->icount_extra));
  }
  
@@ -63,7 +63,10 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
 + *  - while two vCPUs run, neither may get more than ICOUNT_CPU_QUANTUM_NS ahead of the slowest (see
 + *    icount_cpu_budget): shared memory is visible at once, so this bounds how early or late one core
 + *    can see what the other wrote. Interrupts between cores are exact: raising one kicks the running
-+ *    vCPU out, and the woken one rejoins at that instant (icount_cpu_on_timeline);
++ *    vCPU out, and the woken one rejoins at that instant (icount_cpu_on_timeline). For a while after that
++ *    they run closer (ICOUNT_CPU_WAKE_*): the one that woke the other is in the middle of something, often
++ *    an interrupt handler, which on the chip is over before the other core gets to the task it woke. With a
++ *    whole quantum for the woken one, TinyUSB's two sides of DIEPEMPMSK overwrote each other;
 + *  - with lockstep, a vCPU ahead of the global clock that needs a sync waits for the others to reach
 + *    its instant (vnext_b.c, vnext_sync_wait_ns): the Core still sees every event in time order;
 + *  - qemu_icount keeps counting every executed instruction: host work, as vnext_rt_step measures it.
@@ -84,8 +87,11 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
 +    }
 +    return quantum;
 +}
++#define ICOUNT_CPU_WAKE_QUANTUM_NS 1000.0
++#define ICOUNT_CPU_WAKE_WINDOW_NS  10000.0
 +static double icount_cpu_ns[ICOUNT_CPU_CLOCKS];
 +static double icount_global_ns;
++static double icount_close_until_ns; /* since the last vCPU that woke another one */
 +/* A vCPU with nothing to run because it is ahead of a slower one (quantum, timer or sync instant
 + * reached on its own clock): idle until the others catch up (cpu_thread_is_idle), and the icount
 + * warp must not move the clock while it waits -- it would skip time this vCPU never executed. */
@@ -155,7 +161,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
  /*
   * Update the global shared timer_state.qemu_icount to take into
   * account executed instructions. This is done by the TCG vCPU
-@@ -86,6 +197,179 @@ static void icount_update_locked(CPUState *cpu)
+@@ -86,6 +203,186 @@ static void icount_update_locked(CPUState *cpu)
  
      qatomic_set_i64(&timers_state.qemu_icount,
                      timers_state.qemu_icount + executed);
@@ -246,6 +252,12 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
 +    }
 +}
 +
++void icount_cpu_woke_another(CPUState *cpu)
++{
++    icount_update(cpu);
++    icount_close_until_ns = *icount_cpu_clock(cpu) + ICOUNT_CPU_WAKE_WINDOW_NS;
++}
++
 +int64_t icount_cpu_budget(CPUState *cpu, int64_t deadline_ns)
 +{
 +    CPUState *other;
@@ -264,8 +276,9 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
 +            other_running = true;
 +        }
 +    }
-+    if (other_running && icount_global_ns + icount_cpu_quantum_ns() < until) {
-+        until = icount_global_ns + icount_cpu_quantum_ns();
++    const double quantum = icount_global_ns < icount_close_until_ns ? ICOUNT_CPU_WAKE_QUANTUM_NS : icount_cpu_quantum_ns();
++    if (other_running && icount_global_ns + quantum < until) {
++        until = icount_global_ns + quantum;
 +    }
 +    /* Lockstep: a sync another vCPU is waiting for -- reach that instant exactly, not past it. */
 +    const int64_t sync_ns = vnext_b_lockstep_sync_limit_ns(cpu);
@@ -335,7 +348,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
  }
  
  /*
-@@ -95,11 +379,9 @@ static void icount_update_locked(CPUState *cpu)
+@@ -95,11 +392,9 @@ static void icount_update_locked(CPUState *cpu)
   */
  void icount_update(CPUState *cpu)
  {
@@ -349,7 +362,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
  }
  
  static int64_t icount_get_raw_locked(void)
-@@ -111,18 +393,21 @@ static int64_t icount_get_raw_locked(void)
+@@ -111,18 +406,21 @@ static int64_t icount_get_raw_locked(void)
              error_report("Bad icount read");
              exit(1);
          }
@@ -378,7 +391,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
  }
  
  int64_t icount_get_raw(void)
-@@ -138,23 +423,51 @@ int64_t icount_get_raw(void)
+@@ -138,23 +436,51 @@ int64_t icount_get_raw(void)
      return icount;
  }
  
@@ -436,7 +449,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
  }
  
  /*
-@@ -176,10 +489,8 @@ static void icount_adjust(void)
+@@ -176,10 +502,8 @@ static void icount_adjust(void)
          return;
      }
  
@@ -449,7 +462,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
      cur_icount = icount_get_locked();
  
      delta = cur_icount - cur_time;
-@@ -188,28 +499,23 @@ static void icount_adjust(void)
+@@ -188,28 +512,23 @@ static void icount_adjust(void)
          && timers_state.last_delta + ICOUNT_WOBBLE < delta * 2
          && timers_state.icount_time_shift > 0) {
          /* The guest is getting too far ahead.  Slow time down.  */
@@ -483,7 +496,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
      icount_adjust();
  }
  
-@@ -221,10 +527,40 @@ static void icount_adjust_vm(void *opaque)
+@@ -221,10 +540,40 @@ static void icount_adjust_vm(void *opaque)
      icount_adjust();
  }
  
@@ -526,7 +539,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
  }
  
  static void icount_warp_rt(void)
-@@ -302,6 +638,12 @@ void icount_start_warp_timer(void)
+@@ -302,6 +651,12 @@ void icount_start_warp_timer(void)
      if (!runstate_is_running()) {
          return;
      }
@@ -539,7 +552,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
  
      if (replay_mode != REPLAY_MODE_PLAY) {
          if (!all_cpu_threads_idle()) {
-@@ -332,8 +674,15 @@ void icount_start_warp_timer(void)
+@@ -332,8 +687,15 @@ void icount_start_warp_timer(void)
  
      /* We want to use the earliest deadline from ALL vm_clocks */
      clock = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL_RT);
@@ -557,7 +570,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
      if (deadline < 0) {
          if (!icount_sleep) {
              warn_report_once("icount sleep disabled and no active timers");
-@@ -357,12 +706,12 @@ void icount_start_warp_timer(void)
+@@ -357,12 +719,12 @@ void icount_start_warp_timer(void)
               * It is useful when we want a deterministic execution time,
               * isolated from host latencies.
               */
@@ -576,7 +589,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
              qemu_clock_notify(QEMU_CLOCK_VIRTUAL);
          } else {
              /*
-@@ -373,16 +722,13 @@ void icount_start_warp_timer(void)
+@@ -373,16 +735,13 @@ void icount_start_warp_timer(void)
               * you will not be sending network packets continuously instead of
               * every 100ms.
               */
@@ -598,7 +611,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..538998bab16f53dfa55bbb0dda99ab3b
      } else if (deadline == 0) {
          qemu_clock_notify(QEMU_CLOCK_VIRTUAL);
 diff --git a/accel/tcg/tcg-accel-ops-icount.c b/accel/tcg/tcg-accel-ops-icount.c
-index 9e1ae66f651dc0f867767d8cbc6378ec11114794..871f9d997d7d9b9f8e2a7b418344e71fd7b905e3 100644
+index 9e1ae66f651dc0f867767d8cbc6378ec11114794..4f00dc36a31016e366acf6adc20e4526f8386596 100644
 --- a/accel/tcg/tcg-accel-ops-icount.c
 +++ b/accel/tcg/tcg-accel-ops-icount.c
 @@ -34,6 +34,19 @@
@@ -645,13 +658,14 @@ index 9e1ae66f651dc0f867767d8cbc6378ec11114794..871f9d997d7d9b9f8e2a7b418344e71f
      insns_left = MIN(0xffff, cpu->icount_budget);
      cpu->neg.icount_decr.u16.low = insns_left;
      cpu->icount_extra = cpu->icount_budget - insns_left;
-@@ -152,6 +169,11 @@ void icount_handle_interrupt(CPUState *cpu, int mask)
+@@ -152,6 +169,12 @@ void icount_handle_interrupt(CPUState *cpu, int mask)
      int old_mask = cpu->interrupt_request;
  
      tcg_handle_interrupt(cpu, mask);
 +    /* LasecSimul: the vCPU that runs woke another one out of waiti (an interrupt between cores). That one goes on from
 +     * this instant, not from the end of a slice that may be milliseconds away. */
 +    if (current_cpu && current_cpu != cpu && current_cpu->running && cpu->halted) {
++        icount_cpu_woke_another(current_cpu);
 +        cpu_exit(current_cpu);
 +    }
      if (qemu_cpu_is_self(cpu) &&
@@ -856,7 +870,7 @@ index 0dbef3010cb13fcc5ca15dc8c5852bb289cfd8c0..66a1af5dbd82c3d20ef16ac1045c8bcb
  # if HOST_LONG_BITS == 32
  /* Make sure we do not require a double-word shift for the TLB load */
 diff --git a/include/sysemu/cpu-timers.h b/include/sysemu/cpu-timers.h
-index 7bfa960fbd690bd5809be08635870a9e7cd63ec7..2ffb960e63053f3bd35838e585f713b108db0785 100644
+index 7bfa960fbd690bd5809be08635870a9e7cd63ec7..c93bf03d41eff908ef2e20c13b9948b030f5c5a0 100644
 --- a/include/sysemu/cpu-timers.h
 +++ b/include/sysemu/cpu-timers.h
 @@ -48,6 +48,7 @@ int64_t icount_get_raw(void);
@@ -867,7 +881,7 @@ index 7bfa960fbd690bd5809be08635870a9e7cd63ec7..2ffb960e63053f3bd35838e585f713b1
  /*
   * convert an instruction counter value to ns, based on the icount shift.
   * This shift is set as a fixed value with the icount "shift" option
-@@ -67,6 +68,44 @@ bool icount_configure(QemuOpts *opts, Error **errp);
+@@ -67,6 +68,46 @@ bool icount_configure(QemuOpts *opts, Error **errp);
  
  /* used by tcg vcpu thread to calc icount budget */
  int64_t icount_round(int64_t count);
@@ -879,6 +893,8 @@ index 7bfa960fbd690bd5809be08635870a9e7cd63ec7..2ffb960e63053f3bd35838e585f713b1
 +/* LasecSimul (see accel/tcg/icount-common.c): instructions `cpu` may execute on its own clock before the next
 + * timer (`deadline_ns` from the global clock), the vCPU quantum or a pending lockstep sync. */
 +int64_t icount_cpu_budget(CPUState *cpu, int64_t deadline_ns);
++/* `cpu`, the one that runs, takes another one out of waiti: for a while they run close together. */
++void icount_cpu_woke_another(CPUState *cpu);
 +
 +/* Virtual time of up to `insns` instructions passes on this vCPU without executing them, within its
 + * slice. Only from a guest access of the running vCPU. */

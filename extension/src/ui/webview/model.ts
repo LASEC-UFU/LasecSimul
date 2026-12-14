@@ -24,9 +24,14 @@ export type ReadoutFormatEntry =
 /** Mesma convenção de `ReadoutFormatEntry`, pra como a UI trata clique/arrasto sem checar typeId. */
 export type InteractionKindEntry = "momentary" | "toggle" | "none" | "joystick" | "encoder" | "touchpad";
 
+/** Indice de uma porta serial do MCU: 0 a MAX_SERIAL_PORT_INDEX. */
+export type SerialPortIndex = number;
+export const MAX_SERIAL_PORT_INDEX = 7;
+
 export interface McuSerialPortEntry {
   label: string;
-  usartIndex: 0 | 1 | 2;
+  /** A porta serial do MCU no Core (`uart{N}_*`): as USARTs e as sem pinos, como o USB CDC (indice 3 no ESP32-S3). */
+  usartIndex: SerialPortIndex;
 }
 
 export interface WebviewComponentModel {

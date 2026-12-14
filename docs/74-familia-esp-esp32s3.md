@@ -18,6 +18,11 @@ pinos, bits de reset. Só vira código o registrador que tem outro desenho.
 | QEMU: UART, I2C, SPI, LEDC, RMT, PCNT, MCPWM, TWAI | os motores (`esp32_*.c`) | os chips depois do ESP32 usam os tradutores `esp_i2c_v2`, `esp_gpspi`, `esp_ledc_v2`, `esp_rmt_v2`, `TYPE_ESP_PCNT_V2`, `TYPE_ESP_TWAI_V2` |
 | QEMU: curva do ADC | `hw/misc/esp_adc.c` | a tabela de coeficientes do ESP-IDF |
 | QEMU: sono leve e profundo | `hw/misc/esp_rtc_sleep.c` | um `EspRtcSleepLayout` (S3, S2 e C3; o C6 usa outro controlador) |
+| QEMU: Wi-Fi | `hw/misc/esp32_wifi.c` (MAC), `esp_radio.c` (blocos de RF), `hw/xtensa/esp_wifi_hook.c` (senha) | um `EspWifiMac` (registradores), um `EspRadio` e os perfis do driver em `esp32_wifi_link.c` |
+| QEMU: toque | `hw/misc/esp_touch_v2.c` (S3 e S2) | as pastilhas em `chip.hpp`; o ESP32 tem o seu desenho |
+| QEMU: I2S e ADC contínuo | `esp_i2s_v2.c`, `esp_saradc_dig.c`, sobre o fluxo do `hw/dma/esp_gdma.c` | endereços e sinais da matriz |
+| QEMU: USB Serial/JTAG | `hw/char/esp_usb_serial_jtag.c` (S3, C3, C6) | endereço e interrupção |
+| QEMU: USB OTG | `hw/usb/dwc2-device.c`, que serve a qualquer fabricante | um `Dwc2DeviceChip` |
 | Teste da placa | `scripts/test-esp-board.mjs` e `vnext_prototype/guest_board_selftest` | a linha de pinos do chip, nos dois |
 | Teste do adaptador sem QEMU | `core/test/core/mcu/EspFamilyAdapterTest.cpp` | uma linha em `kChips` |
 
@@ -48,7 +53,14 @@ Máquina do QEMU `esp32s3-simul`, placa **ESP32-S3-DevKitC-1**, duas CPUs LX7, f
 | I2C0 e I2C1, mestre | suportado | `i2c_*` |
 | RMT (WS2812, infravermelho) | suportado, sem DMA | `rmt`, `rmt_longo` |
 | PCNT, MCPWM, TWAI (CAN) | suportado | `pcnt`, `mcpwm`, `twai` |
-| Sono leve e profundo: timer, ext0, ext1 e GPIO | suportado | `sono_leve`, `sono_profundo` |
+| Sono leve e profundo: timer, ext0, ext1, GPIO e toque | suportado | `sono_leve`, `sono_profundo`, `acorda_toque` |
+| Wi-Fi estação, nas mesmas redes do ESP32 (docs/17): `WiFi.begin()`, HTTP, `.local` | suportado, com Arduino 2.0, 3.1 e 3.3 | bateria: `mcu_firmware_openeth_network esp32s3` |
+| USB, modo "Hardware CDC and JTAG" | suportado: porta "USB (CDC)" do monitor serial | `usb_cdc` |
+| USB, modo "USB-OTG (TinyUSB)": CDC, teclado e mouse | suportado; ver abaixo | `usb_cdc` da placa `esp32s3_otg` |
+| PSRAM | 8 MB octal (a placa é a N8R8) | `psram` |
+| Toque, 14 pastilhas, com interrupção | suportado: capacitor ou botão para o GND no pino | `toque` |
+| I2S0 e I2S1 | suportado: o dado e o ritmo do DMA; ver abaixo | `i2s` |
+| ADC contínuo (DMA), no ritmo pedido | suportado | `adc_continuo` |
 | Sensor de temperatura | sempre 40 °C | — |
 | Depurador (GDB) pelo menu do esquemático | suportado, com o `xtensa-esp32s3-elf-gdb` | ver docs/27 |
 
@@ -56,12 +68,28 @@ Máquina do QEMU `esp32s3-simul`, placa **ESP32-S3-DevKitC-1**, duas CPUs LX7, f
 
 | Recurso | O que acontece |
 | --- | --- |
-| Wi-Fi e Bluetooth | o QEMU não tem o rádio do S3. Um programa com `WiFi.begin()` não conecta; use o ESP32 clássico |
-| USB (CDC, HID, OTG) | `Serial` precisa sair pela UART0: na Arduino IDE, "USB CDC On Boot" desligado |
-| Câmera, LCD paralelo, I2S, toque, DAC externo | os registradores existem ou são ignorados, sem sinal nos pinos |
-| ADC contínuo (DMA) e I2C escravo | não implementados |
-| PSRAM | a placa simulada é a versão sem PSRAM (N8) |
+| Bluetooth | não há rádio Bluetooth em nenhum ESP simulado |
+| Wi-Fi como ponto de acesso (`softAP`) e a lista do `scanNetworks()` | não há outros aparelhos no ar: a lista vem vazia, como no ESP32 clássico |
+| USB como hospedeiro (pendrive ou teclado ligado à placa), pendrive e MIDI feitos com a placa | o computador simulado reconhece o dispositivo, mas não usa as interfaces que não são serial nem HID |
+| I2S: BCLK e WS no pino | o dado chega ao pino uma vez por amostra, sem os clocks: um decodificador no circuito não o lê |
+| Câmera e LCD paralelo | os registradores são ignorados, sem sinal nos pinos |
+| I2C escravo | não implementado (o ESP32 clássico tem) |
+| `gpio_hold_en()` | o pino não guarda o nível durante o sono. Vale também para o ESP32 clássico |
 | Coprocessador ULP | não implementado |
+
+### USB do S3
+
+O chip tem dois controladores no mesmo conector, e o programa escolhe um (na Arduino IDE, "USB Mode"). Nos dois casos a
+porta serial que o computador veria é a **USB (CDC)** do monitor serial do LasecSimul, que também envia. Com "USB CDC On Boot"
+ligado, é nela que sai o `Serial`; desligado, o `Serial` sai pela UART0.
+
+No modo OTG o computador simulado enumera o dispositivo como o Windows faz. Se ele não tiver porta serial (um teclado ou um
+mouse), cada relatório HID aparece na mesma porta em hexadecimal:
+
+```text
+[USB HID] 01 02 00 05 00 00 00 00 00      <- Shift + "b"
+[USB HID] 02 00 05 fd 00 00               <- mouse: 5 para a direita, 3 para cima
+```
 
 ## Como acrescentar um chip da família
 
@@ -82,15 +110,22 @@ O exemplo é o ESP32-C3. Ele é RISC-V: falta também compilar o alvo `riscv32-s
 ## Testar
 
 ```powershell
-# o firmware do autoteste, nos dois chips
+# o firmware do autoteste, nos dois chips e nos dois modos do USB do S3
 pio run -d vnext_prototype/guest_board_selftest
 
 # cada placa, duas iguais e as duas juntas na mesma sessão
 node scripts/test-esp-board.mjs --boards esp32
 node scripts/test-esp-board.mjs --boards esp32s3 --verbose
+node scripts/test-esp-board.mjs --boards esp32s3_otg      # o S3 com o USB no modo TinyUSB
 node scripts/test-esp-board.mjs --boards esp32s3,esp32s3
 node scripts/test-esp-board.mjs --boards esp32,esp32s3
 ```
 
 Duas placas na mesma sessão andam mais devagar que uma: cada uma espera a outra a cada 10 µs, para um sinal entre elas
 chegar na hora. Isso vale para qualquer par e já era assim com dois ESP32.
+
+### As duas CPUs de um chip
+
+Cada CPU anda no seu relógio, com no máximo 10 µs entre elas. Quando uma acorda a outra, as duas andam a passos de 1 µs
+durante 10 µs: na placa, a interrupção que acordou a outra CPU termina antes de a tarefa dela começar. Com um passo inteiro,
+a tarefa passava à frente e as duas escreviam o mesmo registrador fora de ordem (o TinyUSB travava assim).

@@ -1,4 +1,4 @@
-import { McuSerialPortEntry } from "../ui/webview/model";
+import { MAX_SERIAL_PORT_INDEX, McuSerialPortEntry } from "../ui/webview/model";
 
 export function sanitizeMcuSerialPorts(value: unknown): McuSerialPortEntry[] | undefined {
   if (!Array.isArray(value)) return undefined;
@@ -8,7 +8,7 @@ export function sanitizeMcuSerialPorts(value: unknown): McuSerialPortEntry[] | u
     if (typeof entry !== "object" || entry === null) continue;
     const raw = entry as Record<string, unknown>;
     const usartIndex = typeof raw.usartIndex === "number" ? Math.floor(raw.usartIndex) : undefined;
-    if (usartIndex !== 0 && usartIndex !== 1 && usartIndex !== 2) continue;
+    if (usartIndex === undefined || usartIndex < 0 || usartIndex > MAX_SERIAL_PORT_INDEX) continue;
     if (typeof raw.label !== "string" || !raw.label.trim()) continue;
     if (seen.has(usartIndex)) continue;
     seen.add(usartIndex);

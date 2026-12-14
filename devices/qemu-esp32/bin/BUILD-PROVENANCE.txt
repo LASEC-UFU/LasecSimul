@@ -1,16 +1,16 @@
 QEMU: https://github.com/espressif/qemu.git esp-develop-9.2.2-20261109
 Commit: 7411393a2f61e6f0b05af00276d30780769e0839
-Source tree with the patches: 132f1b0de94e195270d93b595039fcba515b9b17
+Source tree with the patches: 4c10e91f752f57566d7bd732003e9b9c957e11bc
 Patches:
-  fb48b7d932c29696152ca801e65fe36da27539c5e4e999667c230037a05d0941  01-vnext-b-transport.patch
-  761a8e6d491c3f51f717b4c8b2cfb5f260d37fe0ac663da9cda06a17be406683  02-guest-time.patch
-  6f1906bf4461b49c38b13eb8e5454ff29cb96e0eefdcf6b3d13e531177ae619a  03-emulation-speed.patch
-  9835809c8f5cce1d7850cd5830ad947fa8f5c9d12ac5e50a6e93a9993a89b5e5  04-xtensa.patch
-  e3462add06212e653ae23d7a7511a255036b9d714c808a2d3044b3d6a173838c  05-esp32-soc.patch
-  0446823cbfb6d4c431348ca95c50ef9b19e357f70c2591b0d52517259abf7010  06-esp-peripherals.patch
-  1823f9c095f13f14c5cd02c699cccf4304914091f12adb214014457599d673f2  07-esp32-wifi.patch
-  433c87752dca805bf2c4195c5c51be0e60830ac23eeeda0053ac035a86bb284c  08-esp-family-esp32s3.patch
-  d2beab2f54b5e9e19c3b7f19794be5a2105dfe264f43c39d8de8090c61187b8f  09-build.patch
+  87903978644a2b01fec6ba1456fce927a526cdc9bbae0e11ced9aa1ca7e0dc11  01-vnext-b-transport.patch
+  ec03936b62159c62720b57111b8491547322f2b9b0aeedc8099264273fa875b2  02-guest-time.patch
+  dbe9837e6b8906d4cc9a0d7b914deb409800d05be18fd8859e2b0f809af7d52d  03-emulation-speed.patch
+  da44b9c82b8edc2c29d0c68c2bb000753274c928de21c5973cf10d1cc1c2cfe8  04-xtensa.patch
+  f10f9070e7bd4db478dc1ed90c0cc9d580a69b5c0c4ca27c8e692733c3b3e91a  05-esp32-soc.patch
+  f9174415fe356c4fc3d07b2662a318b2b1627c81a73f7b6206a5acda471dd9b4  06-esp-peripherals.patch
+  e08052d6c73650612203f95fef4a934bd5fc486ab0d9e3eaa31fc2f26596659f  07-esp32-wifi.patch
+  3dcc3c093cc2124bcb4349ac7faba86972038a57634352ab409c10e5580ae6cd  08-esp-family-esp32s3.patch
+  729d8869636c782f3801df47c7f0aad8796397683b91972a4f7631904ba62b25  09-build.patch
 Configure: --target-list=xtensa-softmmu --enable-tcg --enable-system --enable-gcrypt --enable-slirp --enable-stack-protector --enable-avx2 --disable-werror --disable-qom-cast-debug --extra-cflags='-ftrivial-auto-var-init=uninitialized -fzero-call-used-regs=skip' --enable-debug-info --prefix=C:/qemu
-Executable SHA-256: 0313ffa2a81a62c1a953783f9c7898d8c86dae8d7b71b118ee6d2495c9dad02c
+Executable SHA-256: 43f494f957b89994da67511ca718e7401cfbe1d75d75fc78f09a50cf0fd73e30
 Toolchain: MSYS2 UCRT64, gcc.exe (Rev3, Built by MSYS2 project) 16.2.0

@@ -67,7 +67,7 @@ export interface SubcircuitDocument {
   name: string;
   language?: string;
   translations?: Record<string, { name?: string }>;
-  serialPorts?: Array<{ label: string; usartIndex: 0 | 1 | 2 }>;
+  serialPorts?: Array<{ label: string; usartIndex: number }>;
   folderPath?: string[];
   workspaceSection?: CatalogWorkspaceSection;
   icon?: PackageDescriptor;

@@ -2,10 +2,10 @@ Camada comum da família ESP e o ESP32-S3
 
 Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
 Problema: A máquina esp32s3 da Espressif não liga os pinos ao circuito, e cada chip novo exigiria outro conjunto de modelos.
-Por que: Tradutores de registradores dos chips posteriores ao ESP32 sobre os mesmos motores, criados por uma tabela por chip; a máquina esp32s3-simul, com clocks, resets, sono, ADC calibrado e eFuse de fábrica.
+Por que: Tradutores de registradores dos chips posteriores ao ESP32 sobre os mesmos motores, criados por uma tabela por chip; a máquina esp32s3-simul, com clocks, resets, sono, ADC calibrado, PSRAM, toque, I2S, ADC contínuo, USB e eFuse de fábrica.
 Depende de: 01, 04, 06
-Protegido por: scripts/test-esp-board.mjs --boards esp32s3, esp_family_adapter
-No upstream: CPU, cache, GDMA, criptografia e flash do S3 são do upstream. O SYSTIMER dele perde tempo a cada leitura: correção candidata ao upstream.
+Protegido por: scripts/test-esp-board.mjs --boards esp32s3, esp32s3_otg, esp_family_adapter
+No upstream: CPU, cache, criptografia e flash do S3 são do upstream. O SYSTIMER dele perde tempo a cada leitura: correção candidata ao upstream. O GDMA também é dele, com fluxo contínuo e a escolha do canal corrigida aqui (candidata ao upstream).
 Sai quando: Por periférico, quando o upstream ligar os pinos a um barramento externo.
 ---
 diff --git a/hw/char/esp32s3_uart.c b/hw/char/esp32s3_uart.c
@@ -268,6 +268,505 @@ index c231f2c35ca15912a5b3ef898d1169a1d3bd26ff..a4bb652bbb35bf7f322ff2e7da75f7cc
      .class_init = esp32s3_uart_class_init,
      .class_size = sizeof(ESP32S3UARTClass)
  };
+diff --git a/hw/char/esp_usb_serial_jtag.c b/hw/char/esp_usb_serial_jtag.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..88052900a11777e6d3b8a3aa676bfb2418630049
+--- /dev/null
++++ b/hw/char/esp_usb_serial_jtag.c
+@@ -0,0 +1,294 @@
++/*
++ * The USB Serial/JTAG controller of the ESP32-S3 (the C3, C6 and H2 have the same one): the CDC-ACM serial port of its
++ * USB device, with a computer on the other end of the cable (ESP32-S3 TRM, USB Serial/JTAG Controller)
++ *
++ * The firmware writes bytes into the 64-byte IN FIFO of endpoint 1 (EP1) and commits them as a packet with WR_DONE, or
++ * the FIFO commits itself when full. The computer reads the packet about 50 us later, a full speed bulk transfer, and
++ * hands the bytes to the Core's virtual serial port (include/lasecsimul/virtual_serial.h, at ESP_USB_SERIAL_JTAG_CORE),
++ * which the serial monitor shows as port ESP_USB_SERIAL_JTAG_INDEX. What the monitor
++ * sends comes as C2A bytes of that port; the computer keeps them and sends them in packets of up to 64 bytes, each as
++ * soon as the firmware has read the last one (SERIAL_OUT_RECV_PKT, SERIAL_OUT_EP_DATA_AVAIL).
++ *
++ * SERIAL_IN_EMPTY is a level: set while the IN FIFO is empty (ESP-IDF and Arduino mask it when they have nothing to
++ * send). The computer sends a SOF every 1 ms, which Arduino's HWCDC checks to know the cable is there: the SOF bit and
++ * the frame number come from the guest clock when read, with a timer only while the SOF interrupt is enabled.
++ *
++ * Not modelled: the JTAG endpoint, the bus reset, the errors of the bus.
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#include "qemu/osdep.h"
++#include "qemu/log.h"
++#include "hw/irq.h"
++#include "hw/char/esp_usb_serial_jtag.h"
++#include "hw/misc/esp_vnext.h"
++
++#define A_EP1          0x00
++#define A_EP1_CONF     0x04
++#define  WR_DONE       BIT(0)
++#define  IN_DATA_FREE  BIT(1)
++#define  OUT_DATA_AVAIL BIT(2)
++#define A_INT_RAW      0x08
++#define A_INT_ST       0x0C
++#define A_INT_ENA      0x10
++#define A_INT_CLR      0x14
++#define  INT_SOF       BIT(1)
++#define  INT_OUT_RECV_PKT BIT(2)
++#define  INT_IN_EMPTY  BIT(3)
++#define A_CONF0        0x18
++#define A_FRAM_NUM     0x24
++#define A_IN_EP1_ST    0x2C
++#define A_OUT_EP1_ST   0x3C
++#define A_MISC_CONF    0x44
++#define A_MEM_CONF     0x48
++#define A_DATE         0x80
++
++#define FRAME_NS       1000000
++#define PACKET_NS(n)   (10000 + 700 * (int64_t)(n)) /* the computer's IN token, and 12 Mbit/s with the overhead */
++#define OUT_GATHER_NS  20000                         /* bytes that come together go in one packet */
++
++static int64_t now_ns(void)
++{
++    return qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++}
++
++static uint64_t frame(EspUsbSerialJtagState *s)
++{
++    const int64_t now = now_ns();
++    return now > s->attached_ns ? (uint64_t)(now - s->attached_ns) / FRAME_NS : 0;
++}
++
++static uint32_t int_raw(EspUsbSerialJtagState *s)
++{
++    uint32_t raw = s->int_raw;
++    if (frame(s) > s->sof_seen) {
++        raw |= INT_SOF;
++    }
++    if (!s->in_busy && s->in_len == 0) {
++        raw |= INT_IN_EMPTY;
++    }
++    return raw;
++}
++
++static void update_irq(EspUsbSerialJtagState *s)
++{
++    qemu_set_irq(s->irq, (int_raw(s) & s->int_ena) != 0);
++    if (s->int_ena & INT_SOF) {
++        const int64_t next = s->attached_ns + (int64_t)(frame(s) + 1) * FRAME_NS;
++        if (!timer_pending(&s->sof_timer) || timer_expire_time_ns(&s->sof_timer) != next) {
++            timer_mod_ns(&s->sof_timer, next);
++        }
++    } else {
++        timer_del(&s->sof_timer);
++    }
++}
++
++static void commit_in(EspUsbSerialJtagState *s)
++{
++    s->in_busy = true;
++    timer_mod_ns(&s->in_timer, now_ns() + PACKET_NS(s->in_len));
++}
++
++/* The computer reads the IN packet. */
++static void in_timer_cb(void *opaque)
++{
++    EspUsbSerialJtagState *s = opaque;
++
++    if (virtual_serial_room(&s->port) < s->in_len) { /* it is not reading: the packet waits */
++        timer_mod_ns(&s->in_timer, now_ns() + FRAME_NS);
++        return;
++    }
++    virtual_serial_send(&s->port, s->in, s->in_len);
++    s->in_len = 0;
++    s->in_busy = false;
++    update_irq(s);
++}
++
++/* The computer sends the next OUT packet once the firmware has read the last one. */
++static void out_timer_cb(void *opaque)
++{
++    EspUsbSerialJtagState *s = opaque;
++
++    if (s->out_pos < s->out_len || !s->host_len) {
++        return;
++    }
++    s->out_len = MIN(s->host_len, (unsigned)ESP_USB_SERIAL_JTAG_FIFO);
++    for (unsigned i = 0; i < s->out_len; i++) {
++        s->out[i] = s->host[(s->host_rd + i) % ESP_USB_SERIAL_JTAG_HOST_BUF];
++    }
++    s->host_rd = (s->host_rd + s->out_len) % ESP_USB_SERIAL_JTAG_HOST_BUF;
++    s->host_len -= s->out_len;
++    s->out_pos = 0;
++    s->int_raw |= INT_OUT_RECV_PKT;
++    update_irq(s);
++}
++
++/* A byte of the serial monitor (C2A, this port's index). */
++static void host_byte(void *opaque, uint8_t byte)
++{
++    EspUsbSerialJtagState *s = opaque;
++
++    if (s->host_len == ESP_USB_SERIAL_JTAG_HOST_BUF) {
++        return; /* the computer's buffer is full: as a real host, it would have waited */
++    }
++    s->host[(s->host_rd + s->host_len) % ESP_USB_SERIAL_JTAG_HOST_BUF] = byte;
++    s->host_len++;
++    if (s->out_pos >= s->out_len && !timer_pending(&s->out_timer)) {
++        timer_mod_ns(&s->out_timer, now_ns() + OUT_GATHER_NS);
++    }
++}
++
++static void sof_timer_cb(void *opaque)
++{
++    update_irq(opaque);
++}
++
++static uint64_t esp_usb_serial_jtag_read(void *opaque, hwaddr addr, unsigned int size)
++{
++    EspUsbSerialJtagState *s = ESP_USB_SERIAL_JTAG(opaque);
++
++    switch (addr) {
++    case A_EP1:
++        if (s->out_pos < s->out_len) {
++            const uint8_t byte = s->out[s->out_pos++];
++            if (s->out_pos == s->out_len) {
++                s->out_len = s->out_pos = 0;
++                if (s->host_len) {
++                    timer_mod_ns(&s->out_timer, now_ns() + PACKET_NS(MIN(s->host_len, 64u)));
++                }
++            }
++            return byte;
++        }
++        return 0;
++    case A_EP1_CONF:
++        return (!s->in_busy && s->in_len < ESP_USB_SERIAL_JTAG_FIFO ? IN_DATA_FREE : 0) |
++               (s->out_pos < s->out_len ? OUT_DATA_AVAIL : 0);
++    case A_INT_RAW:
++        return int_raw(s);
++    case A_INT_ST:
++        return int_raw(s) & s->int_ena;
++    case A_INT_ENA:
++        return s->int_ena;
++    case A_CONF0:
++        return s->conf0;
++    case A_FRAM_NUM:
++        return frame(s) & 0x7FF;
++    case A_IN_EP1_ST:
++        return (s->in_len & 0x7F) << 2;
++    case A_OUT_EP1_ST:
++        return ((s->out_len - s->out_pos) & 0x7F) << 16;
++    case A_MISC_CONF:
++        return s->misc_conf;
++    case A_MEM_CONF:
++        return s->mem_conf;
++    case A_DATE:
++        return 0x2101200;
++    default:
++        return 0;
++    }
++}
++
++static void esp_usb_serial_jtag_write(void *opaque, hwaddr addr, uint64_t value, unsigned int size)
++{
++    EspUsbSerialJtagState *s = ESP_USB_SERIAL_JTAG(opaque);
++
++    switch (addr) {
++    case A_EP1:
++        if (!s->in_busy && s->in_len < ESP_USB_SERIAL_JTAG_FIFO) {
++            s->in[s->in_len++] = value;
++            if (s->in_len == ESP_USB_SERIAL_JTAG_FIFO) {
++                commit_in(s);
++            }
++        }
++        break;
++    case A_EP1_CONF:
++        if ((value & WR_DONE) && !s->in_busy && s->in_len) {
++            commit_in(s);
++        }
++        break;
++    case A_INT_ENA:
++        s->int_ena = value;
++        break;
++    case A_INT_CLR:
++        s->int_raw &= ~value;
++        if (value & INT_SOF) {
++            s->sof_seen = frame(s);
++        }
++        break;
++    case A_CONF0:
++        s->conf0 = value;
++        break;
++    case A_MISC_CONF:
++        s->misc_conf = value;
++        break;
++    case A_MEM_CONF:
++        s->mem_conf = value;
++        break;
++    default:
++        return;
++    }
++    update_irq(s);
++}
++
++static const MemoryRegionOps esp_usb_serial_jtag_ops = {
++    .read = esp_usb_serial_jtag_read,
++    .write = esp_usb_serial_jtag_write,
++    .endianness = DEVICE_LITTLE_ENDIAN,
++    .valid.min_access_size = 1,
++    .valid.max_access_size = 4,
++};
++
++static void esp_usb_serial_jtag_reset_hold(Object *obj, ResetType type)
++{
++    EspUsbSerialJtagState *s = ESP_USB_SERIAL_JTAG(obj);
++
++    timer_del(&s->in_timer);
++    timer_del(&s->out_timer);
++    timer_del(&s->sof_timer);
++    s->int_raw = s->int_ena = 0;
++    s->conf0 = 0x4200;      /* USB_PAD_ENABLE, DP_PULLUP */
++    s->misc_conf = 0;
++    s->mem_conf = 0x2;      /* USB_MEM_CLK_EN */
++    s->in_len = 0;
++    s->in_busy = false;
++    s->out_len = s->out_pos = 0;
++    s->host_rd = s->host_len = 0;
++    s->attached_ns = now_ns();
++    s->sof_seen = 0;
++    qemu_set_irq(s->irq, 0);
++}
++
++void esp_usb_serial_jtag_take_port(EspUsbSerialJtagState *s)
++{
++    esp_vnext_serial_sink(ESP_USB_SERIAL_JTAG_INDEX, host_byte, s);
++}
++
++static void esp_usb_serial_jtag_init(Object *obj)
++{
++    EspUsbSerialJtagState *s = ESP_USB_SERIAL_JTAG(obj);
++
++    memory_region_init_io(&s->iomem, obj, &esp_usb_serial_jtag_ops, s, TYPE_ESP_USB_SERIAL_JTAG, 0x100);
++    sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->iomem);
++    sysbus_init_irq(SYS_BUS_DEVICE(obj), &s->irq);
++    timer_init_ns(&s->in_timer, QEMU_CLOCK_VIRTUAL, in_timer_cb, s);
++    timer_init_ns(&s->out_timer, QEMU_CLOCK_VIRTUAL, out_timer_cb, s);
++    timer_init_ns(&s->sof_timer, QEMU_CLOCK_VIRTUAL, sof_timer_cb, s);
++    esp_usb_serial_jtag_take_port(s);
++}
++
++static void esp_usb_serial_jtag_class_init(ObjectClass *klass, void *data)
++{
++    RESETTABLE_CLASS(klass)->phases.hold = esp_usb_serial_jtag_reset_hold;
++}
++
++static const TypeInfo esp_usb_serial_jtag_types[] = {
++    {
++        .name = TYPE_ESP_USB_SERIAL_JTAG,
++        .parent = TYPE_SYS_BUS_DEVICE,
++        .instance_size = sizeof(EspUsbSerialJtagState),
++        .instance_init = esp_usb_serial_jtag_init,
++        .class_init = esp_usb_serial_jtag_class_init,
++    },
++};
++
++DEFINE_TYPES(esp_usb_serial_jtag_types)
+diff --git a/hw/dma/esp_gdma.c b/hw/dma/esp_gdma.c
+index 5b778dd799e5df99c8f17fa2ad927df2cb2a6319..bf588cac823cff0e16d6964445b2041beb212ca8 100644
+--- a/hw/dma/esp_gdma.c
++++ b/hw/dma/esp_gdma.c
+@@ -278,19 +278,26 @@ bool esp_gdma_get_channel_periph(ESPGdmaState *s, GdmaPeripheral periph, int dir
+ 
+     const uint32_t sel = class->periph_sel ? class->periph_sel(periph) : periph;
+ 
+-    /* Check all the channels of the GDMA */
++    /* The channel connected to the peripheral; a started one first. LasecSimul: a channel started for another
++     * peripheral used to match too, so two peripherals with DMA at the same time took each other's channel. */
++    bool found = false;
+     for (int i = 0; i < class->m_channel_count; i++) {
+-        /* IN/OUT PERI registers have the same organization, can use any macro.
+-         * Look for the channel that was configured with the given peripheral. It must be marked as "started" too */
+-        if ( FIELD_EX32(s->ch_conf[dir][i].peripheral, GDMA_PERI_SEL, PERI_SEL) == sel ||
+-             FIELD_EX32(s->ch_conf[dir][i].link, GDMA_OUT_LINK, START)) {
+-
++        const DmaConfigState *c = &s->ch_conf[dir][i];
++        if (FIELD_EX32(c->peripheral, GDMA_PERI_SEL, PERI_SEL) != sel) {
++            continue;
++        }
++        const bool started = c->stream_on || (c->link & (dir == ESP_GDMA_IN_IDX ? R_GDMA_IN_LINK_START_MASK
++                                                                                : R_GDMA_OUT_LINK_START_MASK));
++        if (started || !found) {
+             *chan = i;
+-            return true;
++            found = true;
++        }
++        if (started) {
++            break;
+         }
+     }
+ 
+-    return false;
++    return found;
+ }
+ 
+ 
+@@ -414,6 +421,120 @@ bool esp_gdma_read_channel(ESPGdmaState *s, uint32_t chan, uint8_t* buffer, uint
+ }
+ 
+ 
++static uint32_t esp_gdma_guest_addr(ESPGdmaState *s, uint32_t addr)
++{
++    return ((ESP_GDMA_GET_CLASS(s)->ram_addr >> 20) << 20) | (addr & 0xFFFFF);
++}
++
++bool esp_gdma_stream_ready(ESPGdmaState *s, uint32_t chan, int dir)
++{
++    return s->ch_conf[dir][chan].stream_on;
++}
++
++uint32_t esp_gdma_stream_out_left(ESPGdmaState *s, uint32_t chan)
++{
++    DmaConfigState *st = &s->ch_conf[ESP_GDMA_OUT_IDX][chan];
++    GdmaLinkedList d;
++
++    if (!st->stream_on || !esp_gdma_read_descr(s, st->stream_addr, &d) || d.config.length <= st->stream_off) {
++        return 0;
++    }
++    return d.config.length - st->stream_off;
++}
++
++void esp_gdma_stream_notify(ESPGdmaState *s, GdmaPeripheral periph, int dir, void (*started)(void *opaque), void *opaque)
++{
++    s->stream_notify[dir][periph].started = started;
++    s->stream_notify[dir][periph].opaque = opaque;
++}
++
++uint32_t esp_gdma_stream_in(ESPGdmaState *s, uint32_t chan, const uint8_t *data, uint32_t size, bool eof)
++{
++    DmaConfigState *st = &s->ch_conf[ESP_GDMA_IN_IDX][chan];
++    const bool owner_check = FIELD_EX32(st->conf1, GDMA_IN_CONF1, CHECK_OWNER);
++    uint32_t done = 0;
++
++    while (st->stream_on && done < size) {
++        GdmaLinkedList d;
++        if (!esp_gdma_read_descr(s, st->stream_addr, &d) || (owner_check && !d.config.owner) || !d.config.size) {
++            st->stream_on = false;
++            esp_gdma_set_status(&st->int_state, R_GDMA_INTERRUPT_IN_DSCR_EMPTY_MASK);
++            break;
++        }
++        const uint32_t n = MIN(d.config.size - st->stream_off, size - done);
++        esp_gdma_write_guest(s, d.buf_addr + st->stream_off, (void *)(data + done), n);
++        st->stream_off += n;
++        done += n;
++        const bool frame_end = eof && done == size;
++        if (st->stream_off < d.config.size && !frame_end) {
++            continue;
++        }
++        d.config.length = st->stream_off;
++        d.config.suc_eof = frame_end;
++        d.config.owner = 0;
++        esp_gdma_write_descr(s, st->stream_addr, &d);
++        esp_gdma_push_descriptor(s, chan, ESP_GDMA_IN_IDX, st->stream_addr);
++        uint32_t status = R_GDMA_INTERRUPT_IN_DONE_MASK;
++        if (frame_end) {
++            st->suc_eof_desc_addr = st->stream_addr;
++            status |= R_GDMA_INTERRUPT_IN_SUC_EOF_MASK;
++        }
++        esp_gdma_set_status(&st->int_state, status);
++        st->stream_off = 0;
++        if (!d.next_addr) {
++            st->stream_on = false;
++            break;
++        }
++        st->stream_addr = esp_gdma_guest_addr(s, d.next_addr);
++    }
++    return done;
++}
++
++uint32_t esp_gdma_stream_out(ESPGdmaState *s, uint32_t chan, uint8_t *data, uint32_t size, bool *eof)
++{
++    DmaConfigState *st = &s->ch_conf[ESP_GDMA_OUT_IDX][chan];
++    const bool owner_check = FIELD_EX32(st->conf1, GDMA_OUT_CONF1, CHECK_OWNER);
++    uint32_t done = 0;
++
++    *eof = false;
++    while (st->stream_on && done < size && !*eof) {
++        GdmaLinkedList d;
++        if (!esp_gdma_read_descr(s, st->stream_addr, &d) || (owner_check && !d.config.owner)) {
++            st->stream_on = false;
++            esp_gdma_set_status(&st->int_state, R_GDMA_INTERRUPT_OUT_DSCR_ERR_MASK);
++            break;
++        }
++        const uint32_t n = MIN(d.config.length - st->stream_off, size - done);
++        if (data) {
++            esp_gdma_read_guest(s, d.buf_addr + st->stream_off, data + done, n);
++        }
++        st->stream_off += n;
++        done += n;
++        if (st->stream_off < d.config.length) {
++            continue;
++        }
++        if (FIELD_EX32(st->conf0, GDMA_OUT_CONF0, AUTO_WRBACK)) {
++            d.config.owner = 0;
++            esp_gdma_write_descr(s, st->stream_addr, &d);
++        }
++        esp_gdma_push_descriptor(s, chan, ESP_GDMA_OUT_IDX, st->stream_addr);
++        uint32_t status = R_GDMA_INTERRUPT_OUT_DONE_MASK;
++        if (d.config.suc_eof) {
++            *eof = true;
++            st->suc_eof_desc_addr = st->stream_addr;
++            status |= R_GDMA_INTERRUPT_OUT_EOF_MASK | (d.next_addr ? 0 : R_GDMA_INTERRUPT_OUT_TOTAL_EOF_MASK);
++        }
++        esp_gdma_set_status(&st->int_state, status);
++        st->stream_off = 0;
++        if (!d.next_addr) {
++            st->stream_on = false;
++            break;
++        }
++        st->stream_addr = esp_gdma_guest_addr(s, d.next_addr);
++    }
++    return done;
++}
++
+ /**
+  * @brief Write data to the guest RAM pointed by the linked list configured in the given DmaConfigState index.
+  *        `size` bytes from `buffer` will be written to guest machine's RAM.
+@@ -812,6 +933,7 @@ static void esp_gdma_write_chan_conf(ESPGdmaState *state, uint32_t dir, uint32_t
+                 esp_gdma_reset_fifo(s);
+                 /* A start that no transfer consumed must not start the next memory-to-memory transfer */
+                 s->link &= R_GDMA_OUT_LINK_ADDR_MASK;
++                s->stream_on = false;
+             }
+             /* Update the register before going further */
+             s->conf0 = value;
+@@ -828,6 +950,22 @@ static void esp_gdma_write_chan_conf(ESPGdmaState *state, uint32_t dir, uint32_t
+             /* For IN and OUT, the START bit is not at the same offset, so we need to test both separately */
+             start_mask   = (dir == ESP_GDMA_IN_IDX) ? R_GDMA_IN_LINK_START_MASK   : R_GDMA_OUT_LINK_START_MASK;
+             restart_mask = (dir == ESP_GDMA_IN_IDX) ? R_GDMA_IN_LINK_RESTART_MASK : R_GDMA_OUT_LINK_RESTART_MASK;
++            if (value & start_mask) { /* a stream starts at the first descriptor */
++                s->stream_addr = ((ESP_GDMA_GET_CLASS(state)->ram_addr >> 20) << 20) |
++                                 FIELD_EX32(value, GDMA_IN_LINK, ADDR);
++                s->stream_off = 0;
++                s->stream_on = true;
++                for (int periph = 0; periph <= GDMA_LAST; periph++) {
++                    const ESPGdmaClass *class = ESP_GDMA_GET_CLASS(state);
++                    const uint32_t sel = class->periph_sel ? class->periph_sel(periph) : periph;
++                    if (state->stream_notify[dir][periph].started &&
++                        sel == FIELD_EX32(s->peripheral, GDMA_PERI_SEL, PERI_SEL)) {
++                        state->stream_notify[dir][periph].started(state->stream_notify[dir][periph].opaque);
++                    }
++                }
++            } else if (value & (dir == ESP_GDMA_IN_IDX ? R_GDMA_IN_LINK_STOP_MASK : R_GDMA_OUT_LINK_STOP_MASK)) {
++                s->stream_on = false;
++            }
+ 
+             /* Check if any of the previous two bits has just been enabled */
+             if ((value & start_mask) || (value & restart_mask))
+@@ -971,6 +1109,7 @@ static void esp_gdma_reset_hold(Object *obj, ResetType type)
+             /* Lower the IRQ and restore it in the configuration structure */
+             qemu_irq_lower(irq);
+             config->int_state.irq = irq;
++            config->peripheral = R_GDMA_PERI_SEL_PERI_SEL_MASK; /* connected to none (the reset value) */
+             esp_gdma_reset_fifo(config);
+         }
+     }
 diff --git a/hw/i2c/esp_i2c_v2.c b/hw/i2c/esp_i2c_v2.c
 new file mode 100644
 index 0000000000000000000000000000000000000000..ea77e1b2051f9e7bf628abff02dcdfe0fbb4ef6e
@@ -484,18 +983,18 @@ index 76076c706b117d9970c21925d372ee0699abf6d9..f6c440151464c577004f7cd371f540ca
  
 diff --git a/hw/misc/esp32s3_rtcio_sens.c b/hw/misc/esp32s3_rtcio_sens.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..2cce159898dc15ed22bf64348cd03a713ecc8ce9
+index 0000000000000000000000000000000000000000..74e6976bc85a604d7a692d61f44a04cb5060ea91
 --- /dev/null
 +++ b/hw/misc/esp32s3_rtcio_sens.c
-@@ -0,0 +1,209 @@
+@@ -0,0 +1,236 @@
 +/*
 + * ESP32-S3 RTC IO MUX and SAR ADC (SENS, single conversions)
 + *
 + * The pads are the Core's: what the RTC IO MUX decides for GPIO0-21 goes to its adapter, and a conversion reads
 + * the voltage of the pad from the vNext-B snapshot.
 + *
-+ * Not modelled (the registers only keep their value): the touch sensor, the RTC I2C, and the digital ADC controller
-+ * (APB_SARADC, the continuous mode). The temperature sensor always says 40 degrees.
++ * The touch sensor is hw/misc/esp_touch_v2.c. Not modelled (the registers only keep their value): the RTC I2C. The
++ * temperature sensor always says 40 degrees.
 + *
 + * This work is licensed under the terms of the GNU GPL, version 2 or later.
 + */
@@ -609,10 +1108,33 @@ index 0000000000000000000000000000000000000000..2cce159898dc15ed22bf64348cd03a71
 +    return esp_adc_code(&esp32s3_adc_curve[unit][atten], mv, 4095);
 +}
 +
++#define SENS_TOUCH_PROBE 0x380 /* the Core's touch probe (adapter TouchState), not a chip register */
++
++static void esp32s3_sens_touch_written(void *opaque, hwaddr addr, uint32_t old)
++{
++    ESP32S3SensState *s = opaque;
++    const EspTouchV2Layout *l = &esp32s3_touch_layout;
++
++    if (addr >= l->ctrl1 && addr <= l->dac + 4) {
++        esp_touch_v2_rtc_written(&s->touch, addr, old);
++    }
++}
++
++void esp32s3_sens_connect_touch(ESP32S3SensState *s, EspRtcSleep *rtc)
++{
++    esp_touch_v2_init(&s->touch, &esp32s3_touch_layout, rtc, s->regs, s->iomem.addr + SENS_TOUCH_PROBE);
++    rtc->written = esp32s3_sens_touch_written;
++    rtc->written_opaque = s;
++}
++
 +static uint64_t esp32s3_sens_read(void *opaque, hwaddr addr, unsigned int size)
 +{
 +    ESP32S3SensState *s = ESP32S3_SENS(opaque);
++    uint32_t touch;
 +
++    if (esp_touch_v2_sens_read(&s->touch, addr, &touch)) {
++        return touch;
++    }
 +    switch (addr) {
 +    case SENS_MEAS1_CTRL2:
 +    case SENS_MEAS2_CTRL2:
@@ -630,6 +1152,9 @@ index 0000000000000000000000000000000000000000..2cce159898dc15ed22bf64348cd03a71
 +{
 +    ESP32S3SensState *s = ESP32S3_SENS(opaque);
 +
++    if (esp_touch_v2_sens_write(&s->touch, addr, value)) {
++        return;
++    }
 +    if (addr / 4 < ARRAY_SIZE(s->regs)) {
 +        s->regs[addr / 4] = value;
 +    }
@@ -649,6 +1174,7 @@ index 0000000000000000000000000000000000000000..2cce159898dc15ed22bf64348cd03a71
 +    s->regs[0x00 / 4] = 0x20040002; /* SAR_READER1_CTRL */
 +    s->regs[0x24 / 4] = 0x40050002; /* SAR_READER2_CTRL */
 +    s->regs[SENS_ATTEN1 / 4] = s->regs[SENS_ATTEN2 / 4] = 0xFFFFFFFF;
++    esp_touch_v2_reset(&s->touch);
 +}
 +
 +static void esp32s3_rtcio_init(Object *obj)
@@ -726,6 +1252,347 @@ index 0000000000000000000000000000000000000000..5a4185cf2ba991b8b4b198707e4f57fe
 +    const double code = v * curve->code_850mv / 850.0;
 +    return code <= 0.0 ? 0 : code >= most ? most : (uint32_t)code;
 +}
+diff --git a/hw/misc/esp_i2s_v2.c b/hw/misc/esp_i2s_v2.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..0d33b28599d361c70bd65d01c75553b14dc2ec98
+--- /dev/null
++++ b/hw/misc/esp_i2s_v2.c
+@@ -0,0 +1,335 @@
++/*
++ * The I2S controllers of the ESP32-S3 (ESP32-S3 TRM, I2S Controller), with their data in GDMA
++ *
++ * As in the ESP32's model (hw/misc/esp32_i2s.c), what is modelled is the time: the DMA moves at the sampling rate the
++ * registers give, so i2s_write(), i2s_read() and the events of the driver take as long as on the chip. A frame is one WS
++ * period, TOT_CHAN x CHAN_BITS cycles of BCK (TDM, which the standard modes use too), or the oversampling of PDM; it moves
++ * one sample of BITS_MOD bits per active channel, or one in mono. BCK = MCLK / BCK_DIV_NUM and MCLK = source / (N + b / a),
++ * so the period is an exact fraction of ns, kept as one (no drift over a long stream).
++ *
++ * TX: a descriptor is done when its last frame leaves (OUT_DONE, OUT_EOF): one timer event for each, whatever the rate. RX:
++ * a frame of RXEOF_NUM bytes goes to memory when it is complete (IN_SUC_EOF). No audio device of the circuit is modelled:
++ * a receiver reads the level of its data pin on every bit, and BCK, WS and the data out do not reach the pins. A slave
++ * runs only on the clocks of the other half (SIG_LOOPBACK, ESP-IDF's full duplex).
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#include "qemu/osdep.h"
++#include "qemu/bitops.h"
++#include "qemu/host-utils.h"
++#include "hw/irq.h"
++#include "hw/gpio/esp32_gpio_matrix.h"
++#include "hw/misc/esp_i2s_v2.h"
++
++#define A_INT_RAW       0x0C
++#define A_INT_ST        0x10
++#define A_INT_ENA       0x14
++#define A_INT_CLR       0x18
++#define  INT_RX_DONE    BIT(0)
++#define  INT_TX_DONE    BIT(1)
++#define A_RX_CONF       0x20
++#define A_TX_CONF       0x24
++#define  CONF_START     BIT(2)
++#define  CONF_SLAVE     BIT(3)
++#define  CONF_MONO      BIT(5)
++#define  CONF_UPDATE    BIT(8)
++#define  CONF_PDM       BIT(20)
++#define  CONF_PDM2PCM   BIT(21)  /* RX */
++#define  CONF_DSR_16    BIT(22)  /* RX */
++#define  CONF_LOOPBACK  BIT(27)  /* TX */
++#define A_RX_CONF1      0x28     /* BCK_DIV_NUM [12:7], BITS_MOD [17:13], TDM_CHAN_BITS [28:24] */
++#define A_TX_CONF1      0x2C
++#define A_RX_CLKM_CONF  0x30     /* CLKM_DIV_NUM [7:0], CLK_SEL [28:27] */
++#define A_TX_CLKM_CONF  0x34
++#define A_RX_CLKM_DIV   0x38     /* Z [8:0], Y [17:9], X [26:18], YN1 27 */
++#define A_TX_CLKM_DIV   0x3C
++#define A_TX_PCM2PDM1   0x44     /* FP [9:0], FS [19:10] */
++#define A_RX_TDM_CTRL   0x50     /* channels enabled [15:0], TOT_CHAN_NUM [19:16] */
++#define A_TX_TDM_CTRL   0x54
++#define A_RXEOF_NUM     0x64     /* bytes */
++#define A_STATE         0x6C     /* TX_IDLE 0 */
++#define A_DATE          0x80
++
++#define PDM_OVERSAMPLING 64
++
++static uint64_t now_ns(void)
++{
++    return qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++}
++
++/* ceil(a * b / d) and floor, in 128 bits */
++static uint64_t mul_div(uint64_t a, uint64_t b, uint64_t d, bool up)
++{
++    uint64_t lo, hi;
++
++    mulu64(&lo, &hi, a, b);
++    if (up) {
++        const uint64_t add = d - 1;
++        lo += add;
++        hi += lo < add;
++    }
++    divu128(&lo, &hi, d);
++    return lo;
++}
++
++static void update_irq(EspI2sV2State *s)
++{
++    qemu_set_irq(s->irq, (s->regs[A_INT_RAW / 4] & s->regs[A_INT_ENA / 4]) != 0);
++}
++
++/* The clocks of a half are running: started, and a master (or on the other half's clocks, which run). */
++static bool clock_on(EspI2sV2State *s, bool tx)
++{
++    const uint32_t conf = s->regs[(tx ? A_TX_CONF : A_RX_CONF) / 4], other = s->regs[(tx ? A_RX_CONF : A_TX_CONF) / 4];
++
++    if (!(conf & CONF_START)) {
++        return false;
++    }
++    return !(conf & CONF_SLAVE) ||
++           ((s->regs[A_TX_CONF / 4] & CONF_LOOPBACK) && (other & CONF_START) && !(other & CONF_SLAVE));
++}
++
++/* The period of a frame, num / den ns, and its bytes. */
++static void set_frame(EspI2sV2State *s, bool tx, EspI2sV2Dir *d)
++{
++    static const uint32_t source_hz[4] = {40000000, 240000000, 160000000, 40000000}; /* XTAL, PLL_D2, PLL_F160M, MCLK in */
++    const uint32_t conf = s->regs[(tx ? A_TX_CONF : A_RX_CONF) / 4], conf1 = s->regs[(tx ? A_TX_CONF1 : A_RX_CONF1) / 4];
++    const uint32_t tdm = s->regs[(tx ? A_TX_TDM_CTRL : A_RX_TDM_CTRL) / 4];
++    const unsigned total = extract32(tdm, 16, 4) + 1;
++    const unsigned active = ctpop32(tdm & MAKE_64BIT_MASK(0, total));
++    const unsigned sample = (extract32(conf1, 13, 5) + 8) / 8;
++    /* a slave on the other half's clocks takes that half's time */
++    const bool clk_tx = (conf & CONF_SLAVE) ? !tx : tx;
++    const uint32_t cconf = s->regs[(clk_tx ? A_TX_CONF : A_RX_CONF) / 4];
++    const uint32_t cconf1 = s->regs[(clk_tx ? A_TX_CONF1 : A_RX_CONF1) / 4];
++    const uint32_t ctdm = s->regs[(clk_tx ? A_TX_TDM_CTRL : A_RX_TDM_CTRL) / 4];
++    const uint32_t clkm = s->regs[(clk_tx ? A_TX_CLKM_CONF : A_RX_CLKM_CONF) / 4];
++    const uint32_t div = s->regs[(clk_tx ? A_TX_CLKM_DIV : A_RX_CLKM_DIV) / 4];
++    const uint64_t n = MAX(extract32(clkm, 0, 8), 1), z = extract32(div, 0, 9);
++    uint64_t a = 1, b = 0, bck_num, bck_den = 1;
++
++    d->frame_bytes = MAX((conf & CONF_MONO) ? 1 : active, 1) * sample;
++    if (z) { /* i2s_ll_tx_set_mclk(): a = (x + 1) z + y, and b = z, or a - z with YN1 */
++        a = MIN((extract32(div, 18, 9) + 1) * z + extract32(div, 9, 9), 1023); /* 511 at most, once all is written */
++        b = MIN(extract32(div, 27, 1) ? a - MIN(a, z) : z, a);
++    }
++    if (!(cconf & CONF_PDM)) {
++        bck_num = (extract32(ctdm, 16, 4) + 1) * (extract32(cconf1, 24, 5) + 1);
++    } else if (clk_tx) { /* BCK = rate x 64 x FP / FS */
++        const uint32_t up = s->regs[A_TX_PCM2PDM1 / 4];
++        bck_num = PDM_OVERSAMPLING * MAX(extract32(up, 0, 10), 1);
++        bck_den = MAX(extract32(up, 10, 10), 1);
++    } else {
++        bck_num = PDM_OVERSAMPLING * (cconf & CONF_DSR_16 ? 2 : 1);
++    }
++    d->num = bck_num * (extract32(cconf1, 7, 6) + 1) * (n * a + b) * NANOSECONDS_PER_SECOND;
++    d->den = bck_den * a * source_hz[extract32(clkm, 27, 2)];
++    if (d->num / d->den < 20) { /* half configured: no frame is this short */
++        d->num = 20 * d->den;
++    }
++}
++
++/* When `bytes` of the stream have gone by. */
++static uint64_t time_of(EspI2sV2Dir *d, uint64_t bytes)
++{
++    return d->t0 + mul_div(DIV_ROUND_UP(bytes, d->frame_bytes), d->num, d->den, true);
++}
++
++static void restart(EspI2sV2Dir *d)
++{
++    d->t0 = now_ns();
++    d->done = 0;
++}
++
++static void tx_run(void *opaque)
++{
++    EspI2sV2State *s = opaque;
++    uint32_t chan, left;
++    bool eof, moved = false;
++
++    while (s->tx.clocked && esp_gdma_get_channel_periph(s->gdma, s->unit->dma, ESP_GDMA_OUT_IDX, &chan) &&
++           (left = esp_gdma_stream_out_left(s->gdma, chan))) {
++        const uint64_t end = time_of(&s->tx, s->tx.done + left);
++        if (end > now_ns()) {
++            timer_mod_ns(&s->tx.timer, end);
++            return;
++        }
++        s->tx.done += left;
++        moved = true;
++        esp_gdma_stream_out(s->gdma, chan, NULL, left, &eof);
++    }
++    if (moved) { /* the list is over: zeros until the next one starts */
++        s->regs[A_INT_RAW / 4] |= INT_TX_DONE;
++        update_irq(s);
++    }
++}
++
++static uint32_t rx_eof_bytes(EspI2sV2State *s)
++{
++    return MAX(extract32(s->regs[A_RXEOF_NUM / 4], 0, 12), 1);
++}
++
++static void rx_run(void *opaque)
++{
++    EspI2sV2State *s = opaque;
++    static uint8_t block[4096];
++    uint32_t chan;
++
++    while (s->rx.clocked && esp_gdma_get_channel_periph(s->gdma, s->unit->dma, ESP_GDMA_IN_IDX, &chan) &&
++           esp_gdma_stream_ready(s->gdma, chan, ESP_GDMA_IN_IDX)) {
++        const uint32_t bytes = rx_eof_bytes(s);
++        const uint64_t end = time_of(&s->rx, s->rx.done + bytes);
++        if (end > now_ns()) {
++            timer_mod_ns(&s->rx.timer, end);
++            return;
++        }
++        s->rx.done += bytes;
++        memset(block, esp32_gpio_in_signal_level(s->unit->sd_in) ? 0xFF : 0x00, bytes);
++        s->regs[A_INT_RAW / 4] |= INT_RX_DONE;
++        update_irq(s);
++        esp_gdma_stream_in(s->gdma, chan, block, bytes, true);
++    }
++}
++
++/* The guest started a list: a half that was already running goes on from now. */
++static void tx_list_started(void *opaque)
++{
++    EspI2sV2State *s = opaque;
++
++    if (s->tx.clocked) {
++        restart(&s->tx);
++        tx_run(s);
++    }
++}
++
++static void rx_list_started(void *opaque)
++{
++    EspI2sV2State *s = opaque;
++
++    if (s->rx.clocked) {
++        restart(&s->rx);
++        rx_run(s);
++    }
++}
++
++void esp_i2s_v2_connect(EspI2sV2State *s, ESPGdmaState *gdma, const EspI2sV2Unit *unit)
++{
++    s->gdma = gdma;
++    s->unit = unit;
++    esp_gdma_stream_notify(gdma, unit->dma, ESP_GDMA_OUT_IDX, tx_list_started, s);
++    esp_gdma_stream_notify(gdma, unit->dma, ESP_GDMA_IN_IDX, rx_list_started, s);
++}
++
++/* The registers changed: a half starts, stops or takes a new period from now on. */
++static void reclock(EspI2sV2State *s, bool tx)
++{
++    EspI2sV2Dir *d = tx ? &s->tx : &s->rx;
++    const EspI2sV2Dir old = *d;
++
++    set_frame(s, tx, d);
++    d->clocked = clock_on(s, tx);
++    if (d->clocked && old.clocked && d->num == old.num && d->den == old.den && d->frame_bytes == old.frame_bytes) {
++        return;
++    }
++    timer_del(&d->timer);
++    if (d->clocked) {
++        restart(d);
++        if (tx) {
++            tx_run(s);
++        } else {
++            rx_run(s);
++        }
++    }
++}
++
++static uint64_t esp_i2s_v2_read(void *opaque, hwaddr addr, unsigned int size)
++{
++    EspI2sV2State *s = ESP_I2S_V2(opaque);
++
++    switch (addr) {
++    case A_INT_ST:
++        return s->regs[A_INT_RAW / 4] & s->regs[A_INT_ENA / 4];
++    case A_STATE:
++        return !s->tx.clocked;
++    case A_DATE:
++        return 0x2009070;
++    default:
++        return addr / 4 < ARRAY_SIZE(s->regs) ? s->regs[addr / 4] : 0;
++    }
++}
++
++static void esp_i2s_v2_write(void *opaque, hwaddr addr, uint64_t value, unsigned int size)
++{
++    EspI2sV2State *s = ESP_I2S_V2(opaque);
++
++    switch (addr) {
++    case A_INT_RAW:
++    case A_INT_ST:
++        return;
++    case A_INT_CLR:
++        s->regs[A_INT_RAW / 4] &= ~value;
++        update_irq(s);
++        return;
++    case A_INT_ENA:
++        s->regs[addr / 4] = value;
++        update_irq(s);
++        return;
++    case A_TX_CONF:
++    case A_RX_CONF:
++        value &= ~CONF_UPDATE; /* done at once */
++        break;
++    }
++    if (addr / 4 >= ARRAY_SIZE(s->regs) || s->regs[addr / 4] == (uint32_t)value) {
++        return;
++    }
++    s->regs[addr / 4] = value;
++    if (addr >= A_RX_CONF && addr <= A_RXEOF_NUM && s->gdma) {
++        reclock(s, true);
++        reclock(s, false);
++    }
++}
++
++static const MemoryRegionOps esp_i2s_v2_ops = {
++    .read = esp_i2s_v2_read,
++    .write = esp_i2s_v2_write,
++    .endianness = DEVICE_LITTLE_ENDIAN,
++};
++
++static void esp_i2s_v2_reset_hold(Object *obj, ResetType type)
++{
++    EspI2sV2State *s = ESP_I2S_V2(obj);
++
++    timer_del(&s->tx.timer);
++    timer_del(&s->rx.timer);
++    s->tx.clocked = s->rx.clocked = false;
++    memset(s->regs, 0, sizeof(s->regs)); /* ESP-IDF writes all it uses */
++    qemu_set_irq(s->irq, 0);
++}
++
++static void esp_i2s_v2_init(Object *obj)
++{
++    EspI2sV2State *s = ESP_I2S_V2(obj);
++
++    memory_region_init_io(&s->iomem, obj, &esp_i2s_v2_ops, s, TYPE_ESP_I2S_V2, 0x100);
++    sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->iomem);
++    sysbus_init_irq(SYS_BUS_DEVICE(obj), &s->irq);
++    timer_init_ns(&s->tx.timer, QEMU_CLOCK_VIRTUAL, tx_run, s);
++    timer_init_ns(&s->rx.timer, QEMU_CLOCK_VIRTUAL, rx_run, s);
++}
++
++static void esp_i2s_v2_class_init(ObjectClass *klass, void *data)
++{
++    RESETTABLE_CLASS(klass)->phases.hold = esp_i2s_v2_reset_hold;
++}
++
++static const TypeInfo esp_i2s_v2_types[] = {
++    {
++        .name = TYPE_ESP_I2S_V2,
++        .parent = TYPE_SYS_BUS_DEVICE,
++        .instance_size = sizeof(EspI2sV2State),
++        .instance_init = esp_i2s_v2_init,
++        .class_init = esp_i2s_v2_class_init,
++    },
++};
++
++DEFINE_TYPES(esp_i2s_v2_types)
 diff --git a/hw/misc/esp_ledc_v2.c b/hw/misc/esp_ledc_v2.c
 new file mode 100644
 index 0000000000000000000000000000000000000000..68e365da920789fe4b626faa4d714ef2f315c516
@@ -1045,10 +1912,10 @@ index 0000000000000000000000000000000000000000..711df143bcfcbb9185eb2d50a2156c37
 +}
 diff --git a/hw/misc/esp_rtc_sleep.c b/hw/misc/esp_rtc_sleep.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..8e05da2fb7fb09105d55c246cc086cb8b35403e7
+index 0000000000000000000000000000000000000000..a601063e51519888e37cc6d084351501f9eec0bd
 --- /dev/null
 +++ b/hw/misc/esp_rtc_sleep.c
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,201 @@
 +/*
 + * Light and deep sleep in the RTC controller (RTC_CNTL) of the ESP32-S3 and the chips like it
 + *
@@ -1056,8 +1923,8 @@ index 0000000000000000000000000000000000000000..8e05da2fb7fb09105d55c246cc086cb8
 + * level), ext1 (several), or a GPIO with WAKEUP_ENABLE in light sleep. Light sleep goes on where it was; deep sleep
 + * (DG_WRAP_PD_EN) ends in a reset of the digital domain with the RTC one intact.
 + *
-+ * Not modelled: the other sources (touch, UART, ULP, Wi-Fi), and SLP_REJECT -- a source that is already active wakes
-+ * the chip at once.
++ * Other parts wake it through esp_rtc_sleep_signal(): the touch sensor (hw/misc/esp_touch_v2.c). Not modelled: UART,
++ * ULP and Wi-Fi, and SLP_REJECT -- a source that is already active wakes the chip at once.
 + *
 + * This work is licensed under the terms of the GNU GPL, version 2 or later.
 + */
@@ -1150,6 +2017,13 @@ index 0000000000000000000000000000000000000000..8e05da2fb7fb09105d55c246cc086cb8
 +    }
 +}
 +
++void esp_rtc_sleep_signal(EspRtcSleep *s, uint32_t cause)
++{
++    if (s->sleeping && !s->cause && ((s->regs[WAKEUP_STATE / 4] >> 15) & cause)) {
++        esp_rtc_sleep_wake(s, cause);
++    }
++}
++
 +static void esp_rtc_sleep_timer(void *opaque)
 +{
 +    EspRtcSleep *s = opaque;
@@ -1205,11 +2079,18 @@ index 0000000000000000000000000000000000000000..8e05da2fb7fb09105d55c246cc086cb8
 +    }
 +}
 +
++void esp_rtc_sleep_raise(EspRtcSleep *s, uint32_t bits)
++{
++    s->int_raw |= bits;
++    esp_rtc_sleep_update_irq(s);
++}
++
 +void esp_rtc_sleep_write(EspRtcSleep *s, hwaddr addr, uint32_t value)
 +{
 +    if (!s->layout || addr >= sizeof(s->regs)) {
 +        return;
 +    }
++    const uint32_t old = s->regs[addr / 4];
 +    if (addr == INT_CLR) {
 +        s->int_raw &= ~value;
 +    } else if (addr == s->layout->int_ena_w1ts) {
@@ -1232,6 +2113,655 @@ index 0000000000000000000000000000000000000000..8e05da2fb7fb09105d55c246cc086cb8
 +    if (addr == INT_CLR || addr == INT_ENA || addr == s->layout->int_ena_w1ts || addr == s->layout->int_ena_w1ts + 4) {
 +        esp_rtc_sleep_update_irq(s);
 +    }
++    if (s->written) {
++        s->written(s->written_opaque, addr, old);
++    }
++}
+diff --git a/hw/misc/esp_saradc_dig.c b/hw/misc/esp_saradc_dig.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..77d62897979e23bfbf9c67c46b2e172e343a2bbf
+--- /dev/null
++++ b/hw/misc/esp_saradc_dig.c
+@@ -0,0 +1,285 @@
++/*
++ * The digital controller of the SAR ADC of the ESP32-S3 (APB_SARADC): continuous conversions to memory by GDMA, which
++ * ESP-IDF's adc_continuous driver and Arduino's analogContinuous() use (ESP32-S3 TRM, On-Chip Sensors and Analog Signal
++ * Processing, DIG ADC controller)
++ *
++ * With the timer (CTRL2 TIMER_EN) and the DMA (DMA_CONF APB_ADC_TRANS) on, a conversion is triggered every
++ * 2 x TIMER_TARGET cycles of the ADC clock, CLK / (CLKM_DIV_NUM + 1 + DIV_A / DIV_B). WORK_MODE picks the table: ADC1's
++ * or ADC2's (SAR_SEL), both at each trigger, or one then the other. An entry of a table is a channel and its attenuation.
++ * Each result goes to memory as a 4-byte word (data [11:0], channel [16:13], unit 17), and APB_ADC_EOF_NUM of them make
++ * a frame, which ends with GDMA's IN_SUC_EOF.
++ *
++ * The pads are the Core's: it samples them at the exact instant of each conversion (the capture is committed once, in
++ * the same format as for the ESP32's I2S ADC; adapter AdcStream) and sends the voltages back in batches. A frame goes to
++ * memory whole at the instant of its last conversion, with the chip's curve; if the Core has not sent it by then, the
++ * guest waits for it. One timer event per frame, whatever the rate.
++ *
++ * Not modelled: the IIR filters, the threshold monitors and their interrupts, MAX_MEAS_NUM, the I2S path.
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#include "qemu/osdep.h"
++#include "qemu/bitops.h"
++#include "qemu/host-utils.h"
++#include "hw/misc/esp_saradc_dig.h"
++#include "lasecsimul/simuliface.h"
++#include "lasecsimul/vnext_b.h"
++
++#define A_CTRL       0x00 /* WORK_MODE [4:3], SAR_SEL 5, SAR1_PATT_LEN [18:15], SAR2_PATT_LEN [22:19] */
++#define A_CTRL2      0x04 /* TIMER_TARGET [23:12], TIMER_EN 24, SAR1_INV 9, SAR2_INV 10 */
++#define A_SAR1_TAB   0x18 /* four registers of four 6-bit entries, the first in [23:18] */
++#define A_SAR2_TAB   0x28
++#define A_DMA_CONF   0x6C /* APB_ADC_EOF_NUM [15:0], APB_ADC_RESET_FSM 30, APB_ADC_TRANS 31 */
++#define A_CLKM_CONF  0x70 /* CLKM_DIV_NUM [7:0], DIV_B [13:8], DIV_A [19:14], CLK_SEL [22:21] */
++#define A_DATE       0x3FC
++
++/* Where the Core's ADC module takes the capture (adapter EspAdapter.cpp, kI2sAdcT0Offset...). */
++#define CORE_T0      0x3C0
++#define CORE_NUM     0x3C4
++#define CORE_PADS8   0x3D8
++#define CORE_COMMIT  0x3E0
++
++static EspSaradcDigState *saradc;
++
++static uint64_t now_ns(void)
++{
++    return qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++}
++
++/* ceil(a * b / d) in 128 bits */
++static uint64_t mul_div_ceil(uint64_t a, uint64_t b, uint64_t d)
++{
++    uint64_t lo, hi;
++    mulu64(&lo, &hi, a, b);
++    const uint64_t add = d - 1;
++    lo += add;
++    hi += lo < add;
++    divu128(&lo, &hi, d);
++    return lo;
++}
++
++static uint64_t conversion_ns(EspSaradcDigState *s, uint64_t k)
++{
++    return s->t0 + mul_div_ceil(k, s->num, s->den);
++}
++
++static uint32_t table_entry(EspSaradcDigState *s, hwaddr table, unsigned i)
++{
++    return (s->regs[(table + 4 * (i / 4)) / 4] << (6 * (i % 4)) >> 18) & 0x3F;
++}
++
++static bool commit(EspSaradcDigState *s, uint64_t address_offset, uint64_t value)
++{
++    return !vnext_b_active() || writeReg(s->chip->core_adc + address_offset, value) == VNEXT_PUBLISHED;
++}
++
++static void stop(EspSaradcDigState *s)
++{
++    if (s->running) {
++        commit(s, CORE_COMMIT, 0);
++    }
++    s->running = false;
++    s->count = 0;
++    timer_del(&s->frame_timer);
++}
++
++static void schedule_frame(EspSaradcDigState *s)
++{
++    const uint64_t last = s->taken + s->eof - 1; /* the last conversion of the next frame */
++    timer_mod_ns(&s->frame_timer, conversion_ns(s, last));
++}
++
++/* The controller runs: the rate, the conversions of one round of the tables, and the Core's capture. */
++static void start(EspSaradcDigState *s)
++{
++    static const uint64_t clk_hz[4] = {0, 240000000, 80000000, 40000000}; /* CLK_SEL: -, PLL_F240M, APB, XTAL */
++    const uint32_t ctrl = s->regs[A_CTRL / 4], ctrl2 = s->regs[A_CTRL2 / 4], clkm = s->regs[A_CLKM_CONF / 4];
++    const uint64_t target = MAX(extract32(ctrl2, 12, 12), 1);
++    const uint64_t div_num = extract32(clkm, 0, 8), div_b = extract32(clkm, 8, 6), div_a = extract32(clkm, 14, 6);
++    const uint64_t b = div_b ? div_b : 1, a = div_b ? div_a : 0;
++    const uint64_t hz = clk_hz[extract32(clkm, 21, 2)] ? clk_hz[extract32(clkm, 21, 2)] : clk_hz[2];
++    const unsigned mode = extract32(ctrl, 3, 2);
++    const unsigned len1 = extract32(ctrl, 15, 4) + 1, len2 = extract32(ctrl, 19, 4) + 1;
++    uint8_t pads[ESP_SARADC_DIG_PATTERN];
++    unsigned n = 0;
++
++    /* trigger period = 2 * target * (div_num + 1 + a / b) / hz seconds */
++    s->num = 2 * target * (div_num * b + b + a) * NANOSECONDS_PER_SECOND;
++    s->den = b * hz;
++    if (mode == 0) {
++        const bool adc2 = extract32(ctrl, 5, 1);
++        for (unsigned i = 0; i < (adc2 ? len2 : len1); i++) {
++            const uint32_t e = table_entry(s, adc2 ? A_SAR2_TAB : A_SAR1_TAB, i);
++            s->unit[n] = adc2;
++            s->channel[n] = e >> 2;
++            s->atten[n++] = e & 3;
++        }
++    } else {
++        /* both at each trigger, or one unit per trigger: the two tables in turn until they come round together */
++        if (mode == 1) {
++            s->den *= 2; /* two conversions per trigger, the second half a period later */
++        }
++        for (unsigned k = 0; n + 1 < ESP_SARADC_DIG_PATTERN && (k == 0 || k % len1 || k % len2); k++) { /* at most 16 */
++            for (unsigned u = 0; u < 2; u++) {
++                const uint32_t e = table_entry(s, u ? A_SAR2_TAB : A_SAR1_TAB, k % (u ? len2 : len1));
++                s->unit[n] = u;
++                s->channel[n] = e >> 2;
++                s->atten[n++] = e & 3;
++            }
++        }
++    }
++    s->len = n = MIN(n, (unsigned)ESP_SARADC_DIG_PATTERN);
++    for (unsigned i = 0; i < n; i++) {
++        pads[i] = s->channel[i] < s->chip->adc1_channels ? s->unit[i] * s->chip->adc1_channels + s->channel[i] : 0xFF;
++    }
++    s->eof = MAX(extract32(s->regs[A_DMA_CONF / 4], 0, 16), 1);
++    s->t0 = now_ns() + mul_div_ceil(1, s->num, s->den); /* the first trigger, one period in */
++    s->taken = 0;
++    s->head = s->count = 0;
++    s->running = true;
++    uint64_t pads8[2] = {0, 0};
++    for (unsigned i = 0; i < n; i++) {
++        pads8[i / 8] |= (uint64_t)pads[i] << (8 * (i % 8));
++    }
++    /* A full lane loses the capture's start: the frames then wait for samples that never come. Rare (a burst of
++     * register writes at the same instant); the guest restarts the capture to recover, as on a DMA error. */
++    commit(s, CORE_T0, s->t0);
++    commit(s, CORE_NUM, s->num);
++    commit(s, CORE_PADS8, pads8[0]);
++    commit(s, CORE_PADS8 + 4, pads8[1]);
++    commit(s, CORE_COMMIT, (s->den & ((UINT64_C(1) << 40) - 1)) | ((uint64_t)(n - 1) << 40) | (UINT64_C(1) << 63));
++    schedule_frame(s);
++}
++
++static void update(EspSaradcDigState *s)
++{
++    const bool on = (s->regs[A_CTRL2 / 4] & BIT(24)) && (s->regs[A_DMA_CONF / 4] & BIT(31));
++    if (on && !s->running) {
++        start(s);
++    } else if (!on && s->running) {
++        stop(s);
++    }
++}
++
++/* The instant of the last conversion of a frame: the frame goes to memory, or the guest waits for the Core. */
++static void frame_cb(void *opaque)
++{
++    EspSaradcDigState *s = opaque;
++    uint32_t chan;
++    uint8_t words[4 * 1024];
++
++    if (!s->running) {
++        return;
++    }
++    if (vnext_b_active() && s->count < s->eof) {
++        vnext_b_lockstep_hold_now(NULL);
++        timer_mod_ns(&s->frame_timer, now_ns() + 1000);
++        return;
++    }
++    const bool dma = esp_gdma_get_channel_periph(s->gdma, GDMA_ADC, ESP_GDMA_IN_IDX, &chan) &&
++                     esp_gdma_stream_ready(s->gdma, chan, ESP_GDMA_IN_IDX);
++    const uint32_t inv = s->regs[A_CTRL2 / 4];
++    unsigned done = 0;
++    while (done < s->eof) {
++        const unsigned batch = MIN(s->eof - done, (unsigned)sizeof(words) / 4);
++        for (unsigned i = 0; i < batch; i++) {
++            const unsigned e = (s->taken + done + i) % s->len;
++            const unsigned slot = (s->head + done + i) % ESP_SARADC_DIG_SAMPLES;
++            const double mv = vnext_b_active() ? s->samples[slot] / 10.0 : 0.0;
++            uint32_t code = esp_adc_code(&s->chip->curve[s->unit[e]][s->atten[e]], mv, 4095);
++            if (inv & BIT(9 + s->unit[e])) {
++                code ^= 0xFFF;
++            }
++            const uint32_t word = code | ((uint32_t)s->channel[e] << 13) | ((uint32_t)s->unit[e] << 17);
++            stl_le_p(words + 4 * i, word);
++        }
++        if (dma) {
++            esp_gdma_stream_in(s->gdma, chan, words, 4 * batch, done + batch == s->eof);
++        }
++        done += batch;
++    }
++    if (vnext_b_active()) {
++        s->head = (s->head + s->eof) % ESP_SARADC_DIG_SAMPLES;
++        s->count -= s->eof;
++    }
++    s->taken += s->eof;
++    schedule_frame(s);
++}
++
++void esp_saradc_dig_vnext_samples(uint64_t value)
++{
++    EspSaradcDigState *s = saradc;
++    const unsigned n = extract64(value, 48, 3);
++
++    if (!s || !s->running) {
++        return;
++    }
++    for (unsigned i = 0; i < n && i < 3 && s->count < ESP_SARADC_DIG_SAMPLES; i++) {
++        s->samples[(s->head + s->count++) % ESP_SARADC_DIG_SAMPLES] = extract64(value, 16 * i, 16);
++    }
++}
++
++static uint64_t esp_saradc_dig_read(void *opaque, hwaddr addr, unsigned int size)
++{
++    EspSaradcDigState *s = ESP_SARADC_DIG(opaque);
++
++    if (addr == A_DATE) {
++        return 0x2101180;
++    }
++    return addr / 4 < ARRAY_SIZE(s->regs) ? s->regs[addr / 4] : 0;
++}
++
++static void esp_saradc_dig_write(void *opaque, hwaddr addr, uint64_t value, unsigned int size)
++{
++    EspSaradcDigState *s = ESP_SARADC_DIG(opaque);
++
++    if (addr / 4 >= ARRAY_SIZE(s->regs)) {
++        return;
++    }
++    if (addr == A_DMA_CONF && (value & BIT(30))) { /* APB_ADC_RESET_FSM */
++        stop(s);
++    }
++    s->regs[addr / 4] = value;
++    update(s);
++}
++
++static const MemoryRegionOps esp_saradc_dig_ops = {
++    .read = esp_saradc_dig_read,
++    .write = esp_saradc_dig_write,
++    .endianness = DEVICE_LITTLE_ENDIAN,
++};
++
++static void esp_saradc_dig_reset_hold(Object *obj, ResetType type)
++{
++    EspSaradcDigState *s = ESP_SARADC_DIG(obj);
++
++    stop(s);
++    memset(s->regs, 0, sizeof(s->regs)); /* ESP-IDF writes all it uses */
++}
++
++static void esp_saradc_dig_init(Object *obj)
++{
++    EspSaradcDigState *s = ESP_SARADC_DIG(obj);
++
++    memory_region_init_io(&s->iomem, obj, &esp_saradc_dig_ops, s, TYPE_ESP_SARADC_DIG, sizeof(s->regs));
++    sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->iomem);
++    timer_init_ns(&s->frame_timer, QEMU_CLOCK_VIRTUAL, frame_cb, s);
++    saradc = s;
++}
++
++static void esp_saradc_dig_class_init(ObjectClass *klass, void *data)
++{
++    RESETTABLE_CLASS(klass)->phases.hold = esp_saradc_dig_reset_hold;
++}
++
++static const TypeInfo esp_saradc_dig_types[] = {
++    {
++        .name = TYPE_ESP_SARADC_DIG,
++        .parent = TYPE_SYS_BUS_DEVICE,
++        .instance_size = sizeof(EspSaradcDigState),
++        .instance_init = esp_saradc_dig_init,
++        .class_init = esp_saradc_dig_class_init,
++    },
++};
++
++DEFINE_TYPES(esp_saradc_dig_types)
+diff --git a/hw/misc/esp_touch_v2.c b/hw/misc/esp_touch_v2.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c787253514e17d9d44a26e71951f629a8a4a6df
+--- /dev/null
++++ b/hw/misc/esp_touch_v2.c
+@@ -0,0 +1,349 @@
++/*
++ * The touch sensor of the ESP32-S3 (and of the S2, the same design): ESP32-S3 TRM, On-Chip Sensors, Touch Sensor
++ *
++ * A scan measures the channels of TOUCH_SCAN_PAD_MAP in order, the internal denoise channel 0 first when DENOISE_EN.
++ * Measuring a channel is charging and discharging it TOUCH_MEAS_NUM times between DREFL and DREFH with the current of
++ * its slope (TOUCH_DAC); the result is how long that took, in cycles of the 8 MHz touch clock, so a touched pad (more
++ * capacitance) reads more. That is the opposite of the ESP32, whose count is of cycles in a fixed time; the physics is
++ * the same as in hw/misc/esp32_sens.c: a pad has 20 pF of its own, the circuit adds what the Core measures on it
++ * (adapter TouchState), and the current is 1.72 uA per slope step. With ESP-IDF's settings (500 cycles, 2.7 V less
++ * 0.5 V of attenuation, 0.5 V, slope 7) an untouched pad reads about 22600, and a finger of 80 pF five times that.
++ *
++ * The channel's data is the reading less the low DENOISE_RES bits of the denoise channel's. The smoothing filter
++ * (SMOOTH_LVL) gives the smooth data, from which the benchmark follows the pad (FILTER_MODE) while it is not touched and
++ * the difference stays inside the noise band. A pad is active when smooth - benchmark goes above its threshold for
++ * DEBOUNCE + 1 measurements, and inactive again below the threshold less the hysteresis; each change raises
++ * TOUCH_ACTIVE or TOUCH_INACTIVE with SCAN_CURR on that channel. Each measurement raises TOUCH_DONE, each scan
++ * TOUCH_SCAN_DONE.
++ *
++ * The capacitance comes from the Core in one probe for all the pads of a scan, at most once every 20 ms of guest time
++ * (a touch lasts much longer): a scan takes a few ms, and asking the circuit for every one would cost a lockstep each.
++ *
++ * In sleep the scans go on, and the sleep pad (TOUCH_SLP_PAD) wakes the chip when smooth - benchmark goes above
++ * TOUCH_SLP_TH (esp_rtc_sleep_signal(), RTC_TOUCH_TRIG_EN).
++ *
++ * Not modelled: the proximity (approach) pads, the shield pad, the timeout.
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#include "qemu/osdep.h"
++#include "qemu/bitops.h"
++#include "hw/misc/esp_touch_v2.h"
++#include "lasecsimul/simuliface.h"
++#include "lasecsimul/vnext_b.h"
++
++#define TOUCH_CLOCK_HZ   8000000
++#define TOUCH_DATA_MAX   0x3FFFFF
++#define TOUCH_PROBE_NS   (20 * SCALE_MS)
++
++const EspTouchV2Layout esp32s3_touch_layout = {
++    .ctrl1 = 0x108, .ctrl2 = 0x10C, .scan_ctrl = 0x110, .slp_thres = 0x114, .filter_ctrl = 0x11C, .dac = 0x14C,
++    .conf = 0x5C, .thres1 = 0x64, .chn_st = 0x9C, .status0 = 0xA0, .slp_status = 0xDC,
++    .int_done = BIT(6), .int_active = BIT(7), .int_inactive = BIT(8), .int_scan_done = BIT(4),
++    .wakeup = BIT(8), /* RTC_TOUCH_TRIG_EN */
++};
++
++/* CTRL2 */
++#define CTRL2_START_EN     BIT(15)
++#define CTRL2_START_FORCE  BIT(16) /* 1: a scan per START_EN; 0: the timer starts them */
++#define CTRL2_SLP_TIMER_EN BIT(13)
++#define CTRL2_RESET        BIT(29)
++/* SCAN_CTRL */
++#define SCAN_DENOISE_EN    BIT(2)
++/* SENS CONF */
++#define CONF_STATUS_CLR    BIT(15)
++
++static uint32_t rtc(EspTouchV2 *t, hwaddr addr)
++{
++    return t->rtc->regs[addr / 4];
++}
++
++static uint32_t channels_to_scan(EspTouchV2 *t)
++{
++    const uint32_t scan = rtc(t, t->layout->scan_ctrl);
++    return (extract32(scan, 10, ESP_TOUCH_V2_CHANNELS) & ~1u) | (scan & SCAN_DENOISE_EN ? 1u : 0u);
++}
++
++static unsigned slope_of(EspTouchV2 *t, unsigned ch)
++{
++    const hwaddr reg = t->layout->dac + (ch < 10 ? 0 : 4);
++    return (rtc(t, reg) >> (29 - (ch % 10) * 3)) & 7;
++}
++
++/* The cycles of the 8 MHz clock that TOUCH_MEAS_NUM charges and discharges take. */
++static uint32_t touch_cycles(EspTouchV2 *t, unsigned ch)
++{
++    static const double atten[4] = {1.5, 1.0, 0.5, 0.0}; /* DRANGE */
++    const uint32_t ctrl2 = rtc(t, t->layout->ctrl2);
++    const double high = 2.4 + 0.1 * extract32(ctrl2, 6, 2) - atten[extract32(ctrl2, 2, 2)];
++    const double low = 0.5 + 0.1 * extract32(ctrl2, 4, 2);
++    const double dv = MAX(high - low, 0.05);
++    const unsigned slope = slope_of(t, ch) ? slope_of(t, ch) : (ch == 0 ? 7 : 0);
++    /* The denoise channel charges an internal capacitor of 5 pF + 1.4 pF per REFC step instead of a pad. */
++    const double farads = ch == 0 ? (5.0 + 1.4 * extract32(ctrl2, 9, 3)) * 1e-12
++                                  : 20e-12 + vnext_b_touch_cap_tenths_pf(ch - 1) * 1e-13;
++    if (!slope) {
++        return TOUCH_DATA_MAX; /* no current: it never gets there */
++    }
++    const double cycles = extract32(rtc(t, t->layout->ctrl1), 16, 16) * 2.0 * farads * dv / (slope * 1.72e-6) *
++                          TOUCH_CLOCK_HZ;
++    return cycles >= TOUCH_DATA_MAX ? TOUCH_DATA_MAX : (uint32_t)cycles;
++}
++
++static void touch_raise(EspTouchV2 *t, uint32_t bits)
++{
++    esp_rtc_sleep_raise(t->rtc, bits);
++}
++
++/* The next measurement of this scan: XPD_WAIT, then as long as it counts. */
++static void measure_next(EspTouchV2 *t, int64_t now)
++{
++    const uint32_t xpd = extract32(rtc(t, t->layout->ctrl2), 17, 8);
++    const uint32_t cycles = MIN(touch_cycles(t, t->current), TOUCH_CLOCK_HZ / 1000); /* at most 1 ms when stuck */
++    t->phase = ESP_TOUCH_MEASURE;
++    timer_mod_ns(&t->timer, now + muldiv64(xpd + cycles, NANOSECONDS_PER_SECOND, TOUCH_CLOCK_HZ));
++}
++
++static void scan_start(EspTouchV2 *t, int64_t now)
++{
++    t->scan = channels_to_scan(t);
++    if (!t->scan) {
++        t->phase = ESP_TOUCH_IDLE; /* nothing to measure: a store to the registers starts it again */
++        return;
++    }
++    const uint32_t pads = t->scan >> 1; /* the Core's slots: pad n is slot n - 1 */
++    if (pads && vnext_b_active() && !t->probing && (pads != t->probed || now - t->probed_at >= TOUCH_PROBE_NS)) {
++        const uint16_t seq = t->seq + 1;
++        if (writeReg(t->probe, ((uint64_t)seq << 16) | pads) == VNEXT_PUBLISHED) {
++            t->seq = seq;
++            t->probing = true;
++            t->probed = pads;
++            t->probed_at = now;
++        }
++    }
++    t->meas_done = false;
++    t->current = ctz32(t->scan);
++    measure_next(t, now);
++}
++
++static void sleep_then_scan(EspTouchV2 *t, int64_t now)
++{
++    const uint32_t cycles = MAX(extract32(rtc(t, t->layout->ctrl1), 0, 16), 1);
++    t->phase = ESP_TOUCH_SLEEP;
++    timer_mod_ns(&t->timer, now + muldiv64(cycles, NANOSECONDS_PER_SECOND, t->rtc->ops->slow_hz(t->rtc->opaque)));
++}
++
++static bool timer_mode(EspTouchV2 *t)
++{
++    const uint32_t ctrl2 = rtc(t, t->layout->ctrl2);
++    return !(ctrl2 & CTRL2_START_FORCE) && (ctrl2 & CTRL2_SLP_TIMER_EN);
++}
++
++/* The filters and the touch state of pad `ch` with its new data. */
++static void pad_update(EspTouchV2 *t, unsigned ch, uint32_t data)
++{
++    static const uint32_t hysteresis32[4] = {4, 3, 2, 0}; /* of the threshold, in 32ths */
++    static const uint32_t noise8[4] = {4, 3, 2, 8};       /* the noise band, in 8ths of the threshold */
++    const uint32_t filter = rtc(t, t->layout->filter_ctrl);
++    const uint32_t bit = BIT(ch);
++    const unsigned smooth_lvl = extract32(filter, 9, 2);
++    const uint32_t thres = extract32(t->sens[(t->layout->thres1 + 4 * (ch - 1)) / 4], 0, 22);
++
++    t->raw[ch] = data;
++    t->smooth[ch] = (t->fresh & bit) ? data : t->smooth[ch] + ((int32_t)(data - t->smooth[ch]) >> smooth_lvl);
++    if (t->fresh & bit) {
++        t->bench[ch] = t->smooth[ch];
++        t->fresh &= ~bit;
++        t->debounce[ch] = 0;
++    }
++    const int64_t diff = (int64_t)t->smooth[ch] - t->bench[ch];
++    if (!(t->active & bit) && (filter & BIT(31)) && diff < (int64_t)thres * noise8[extract32(filter, 21, 2)] / 8) {
++        const unsigned mode = extract32(filter, 28, 3);
++        int64_t step;
++        if (mode == 7) { /* jitter: a fixed step towards the smooth data */
++            const int64_t jitter = extract32(filter, 11, 4);
++            step = MIN(MAX(diff, -jitter), jitter);
++        } else {
++            step = diff / (int64_t)(4u << mode); /* IIR 4 ... 256 */
++        }
++        t->bench[ch] = (uint32_t)((int64_t)t->bench[ch] + step);
++    }
++    const uint32_t slp = rtc(t, t->layout->slp_thres);
++    const uint32_t slp_th = extract32(slp, 0, 22);
++    if (ch == extract32(slp, 27, 5) && slp_th && diff > (int64_t)slp_th) {
++        esp_rtc_sleep_signal(t->rtc, t->layout->wakeup);
++    }
++    if (!(t->active & bit)) {
++        if (diff > (int64_t)thres) {
++            if (++t->debounce[ch] > extract32(filter, 25, 3)) {
++                t->active |= bit;
++                t->scan_curr = ch;
++                touch_raise(t, t->layout->int_active);
++            }
++        } else {
++            t->debounce[ch] = 0;
++        }
++    } else if (diff < (int64_t)thres - (int64_t)thres * hysteresis32[extract32(filter, 23, 2)] / 32) {
++        t->active &= ~bit;
++        t->debounce[ch] = 0;
++        t->scan_curr = ch;
++        touch_raise(t, t->layout->int_inactive);
++    }
++}
++
++static void measure_end(EspTouchV2 *t, int64_t now)
++{
++    const unsigned ch = t->current;
++
++    /* The Core has not published this scan's capacitances yet: hold the guest until it does. */
++    if (ch && t->probing) {
++        if (vnext_b_touch_seq(ESP_TOUCH_V2_CHANNELS - 1) != t->seq) {
++            vnext_b_lockstep_hold_now(NULL);
++            timer_mod_ns(&t->timer, now + 1000);
++            return;
++        }
++        t->probing = false;
++    }
++    const uint32_t cycles = touch_cycles(t, ch);
++    if (ch == 0) {
++        t->raw[0] = cycles;
++    } else {
++        const unsigned res = extract32(rtc(t, t->layout->scan_ctrl), 0, 2); /* 12, 10, 8 or 4 bits */
++        const uint32_t denoise = rtc(t, t->layout->scan_ctrl) & SCAN_DENOISE_EN
++                                     ? t->raw[0] & ((1u << (res == 3 ? 4 : 12 - 2 * res)) - 1) : 0;
++        pad_update(t, ch, cycles > denoise ? cycles - denoise : 0);
++    }
++    t->scan_curr = ch;
++    touch_raise(t, t->layout->int_done);
++    t->scan &= ~BIT(ch);
++    if (t->scan) {
++        t->current = ctz32(t->scan);
++        measure_next(t, now);
++        return;
++    }
++    t->meas_done = true;
++    touch_raise(t, t->layout->int_scan_done);
++    if (timer_mode(t)) {
++        sleep_then_scan(t, now);
++    } else {
++        t->phase = ESP_TOUCH_IDLE;
++    }
++}
++
++static void esp_touch_v2_timer(void *opaque)
++{
++    EspTouchV2 *t = opaque;
++    const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++
++    if (t->phase == ESP_TOUCH_SLEEP) {
++        scan_start(t, now);
++    } else if (t->phase == ESP_TOUCH_MEASURE) {
++        measure_end(t, now);
++    }
++}
++
++void esp_touch_v2_init(EspTouchV2 *t, const EspTouchV2Layout *layout, EspRtcSleep *rtc, uint32_t *sens, hwaddr probe)
++{
++    t->layout = layout;
++    t->rtc = rtc;
++    t->sens = sens;
++    t->probe = probe;
++    timer_init_ns(&t->timer, QEMU_CLOCK_VIRTUAL, esp_touch_v2_timer, t);
++    esp_touch_v2_reset(t);
++}
++
++void esp_touch_v2_reset(EspTouchV2 *t)
++{
++    if (!t->layout) {
++        return;
++    }
++    timer_del(&t->timer);
++    t->phase = ESP_TOUCH_IDLE;
++    t->scan = 0;
++    t->active = 0;
++    t->fresh = ~0u;
++    t->meas_done = false;
++    t->scan_curr = 0;
++    t->probing = false;
++    t->probed = 0;
++    memset(t->raw, 0, sizeof(t->raw));
++}
++
++void esp_touch_v2_rtc_written(EspTouchV2 *t, hwaddr addr, uint32_t old)
++{
++    if (!t->layout) {
++        return;
++    }
++    const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    const uint32_t ctrl2 = rtc(t, t->layout->ctrl2);
++
++    if (addr == t->layout->ctrl2) {
++        if ((ctrl2 & CTRL2_RESET) && !(old & CTRL2_RESET)) {
++            esp_touch_v2_reset(t);
++            return;
++        }
++        if ((ctrl2 & CTRL2_START_FORCE) && (ctrl2 & CTRL2_START_EN) && !(old & CTRL2_START_EN) &&
++            t->phase != ESP_TOUCH_MEASURE) {
++            timer_del(&t->timer);
++            scan_start(t, now); /* one scan, from software */
++            return;
++        }
++    }
++    if (timer_mode(t)) {
++        if (t->phase == ESP_TOUCH_IDLE) {
++            sleep_then_scan(t, now);
++        }
++    } else if (t->phase == ESP_TOUCH_SLEEP) {
++        timer_del(&t->timer);
++        t->phase = ESP_TOUCH_IDLE;
++    }
++}
++
++bool esp_touch_v2_sens_read(EspTouchV2 *t, hwaddr addr, uint32_t *value)
++{
++    const EspTouchV2Layout *l = t->layout;
++
++    if (!l) {
++        return false;
++    }
++    if (addr == l->chn_st) {
++        *value = (t->active & 0x7FFF) | (t->meas_done ? BIT(31) : 0);
++        return true;
++    }
++    if (addr == l->status0) {
++        *value = (t->scan_curr << 22) | (t->raw[0] & TOUCH_DATA_MAX);
++        return true;
++    }
++    if ((addr > l->status0 && addr < l->status0 + 4 * ESP_TOUCH_V2_CHANNELS) || addr == l->slp_status) {
++        const unsigned ch = addr == l->slp_status ? MIN(extract32(rtc(t, l->slp_thres), 27, 5), ESP_TOUCH_V2_CHANNELS - 1)
++                                                  : (addr - l->status0) / 4;
++        const unsigned sel = extract32(t->sens[l->conf / 4], 16, 2);
++        const uint32_t data = sel == 2 ? t->bench[ch] : sel == 3 ? t->smooth[ch] : t->raw[ch];
++        *value = (MIN(t->debounce[ch], 7u) << 29) | (data & TOUCH_DATA_MAX);
++        return true;
++    }
++    return false;
++}
++
++bool esp_touch_v2_sens_write(EspTouchV2 *t, hwaddr addr, uint32_t value)
++{
++    const EspTouchV2Layout *l = t->layout;
++
++    if (!l) {
++        return false;
++    }
++    if (addr == l->conf) {
++        if (value & CONF_STATUS_CLR) {
++            t->active = 0;
++        }
++        t->sens[addr / 4] = value & ~CONF_STATUS_CLR;
++        return true;
++    }
++    if (addr == l->chn_st) { /* CHANNEL_CLR: the benchmark starts again at the next measurement */
++        const uint32_t clear = extract32(value, 15, ESP_TOUCH_V2_CHANNELS);
++        t->fresh |= clear;
++        t->active &= ~clear;
++        return true;
++    }
++    return (addr >= l->status0 && addr < l->status0 + 4 * ESP_TOUCH_V2_CHANNELS) || addr == l->slp_status; /* read only */
 +}
 diff --git a/hw/nvram/esp_efuse.c b/hw/nvram/esp_efuse.c
 index 7ee3fd64ce4c740f611a0989c1d257f929a97969..25fed85725a90462b3839bb8950403b4fce3e0d1 100644
@@ -2043,10 +3573,37 @@ index 11b2db5ca2a7aeb7623eb9fa44de8537ff867a01..ebbf9be944cc95006e7e3ac218b4192f
  
      for (uint64_t i = 0; i < ESP_SYSTIMER_COMP_COUNT; i++) {
 diff --git a/hw/timer/esp_timg.c b/hw/timer/esp_timg.c
-index f36eaaba00b61b6d1958ec0db8bbefdd76b7e536..73ba765d8651c4578e0461f52809b35eb9495ff6 100644
+index f36eaaba00b61b6d1958ec0db8bbefdd76b7e536..62804c97a7852252661476e1fd738af49994d7df 100644
 --- a/hw/timer/esp_timg.c
 +++ b/hw/timer/esp_timg.c
-@@ -89,6 +89,32 @@ static void esp_virtual_counter_reset(ESPVirtualCounter* counter)
+@@ -46,7 +46,8 @@ static inline uint64_t load_high(uint64_t reg, uint32_t high)
+ static int64_t esp_virtual_counter_update(ESPVirtualCounter *counter)
+ {
+     const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+-    const int64_t elapsed_ns = now - counter->base;
++    /* Each vCPU has its own clock: the one behind may come after the one ahead counted */
++    const int64_t elapsed_ns = MAX(now - (int64_t)counter->base, 0);
+     const int64_t ticks = muldiv64(elapsed_ns, counter->frequency, NANOSECONDS_PER_SECOND);
+     counter->value += ticks;
+     /* Keep the time of the tick in progress: reading faster than the counter ticks must not stop it */
+@@ -70,6 +71,16 @@ static void esp_virtual_counter_alarm_in_ticks(ESPVirtualCounter *counter, int64
+     timer_mod_ns(&counter->timer, now + delay_ns);
+ }
+ 
++/**
++ * An alarm `ticks` after the last whole tick that was counted (counter->base). Counted from now, the tick in progress
++ * would start again: a periodic alarm was up to one tick late each time, as its driver enables it at every interrupt.
++ */
++static void esp_virtual_counter_alarm_after(ESPVirtualCounter *counter, int64_t ticks)
++{
++    counter->alarm_ns = counter->base + muldiv64(ticks, NANOSECONDS_PER_SECOND, counter->frequency);
++    timer_mod_ns(&counter->timer, counter->alarm_ns);
++}
++
+ /**
+  * Update the time base of the timer without updating the counter value.
+  * This shall be used when the counter has just been re-enabled, and the elapsed time since it was disabled
+@@ -89,6 +100,33 @@ static void esp_virtual_counter_reset(ESPVirtualCounter* counter)
  }
  
  
@@ -2064,7 +3621,8 @@ index f36eaaba00b61b6d1958ec0db8bbefdd76b7e536..73ba765d8651c4578e0461f52809b35e
 +    }
 +    counter->base += now - since_ns;
 +    if (counter->paused_ns) {
-+        timer_mod_ns(&counter->timer, now + counter->paused_ns - 1);
++        counter->alarm_ns = now + counter->paused_ns - 1;
++        timer_mod_ns(&counter->timer, counter->alarm_ns);
 +        counter->paused_ns = 0;
 +    }
 +}
@@ -2079,11 +3637,65 @@ index f36eaaba00b61b6d1958ec0db8bbefdd76b7e536..73ba765d8651c4578e0461f52809b35e
  /**
   * @brief Function called when an update of the RTC Calibration register is requested
   *        Perform the required calibration simulation here and update the register.
+@@ -332,13 +370,12 @@ static void esp_t0_update_counter(ESPT0State* t)
+ }
+ 
+ 
+-static void esp_t0_cb(void* opaque)
++static void esp_t0_alarm(ESPT0State* t, int64_t at_ns)
+ {
+-    ESPT0State* t = (ESPT0State*) opaque;
+-
+     /* Disable the alarm timer */
+     timer_del(&t->counter.timer);
+-    esp_virtual_counter_reenabled(&t->counter);
++    /* The counter goes on from the instant of the alarm, however late the callback runs */
++    t->counter.base = at_ns;
+ 
+     /* In practice, the counter is bigger than the requested value, this is due to the fact
+      * that there is a cost of emulation and the (Linux) kernel timer may also be busy
+@@ -359,6 +396,14 @@ static void esp_t0_cb(void* opaque)
+ }
+ 
+ 
++static void esp_t0_cb(void* opaque)
++{
++    ESPT0State* t = opaque;
++
++    esp_t0_alarm(t, t->counter.alarm_ns);
++}
++
++
+ static void esp_t0_counter_flush(ESPT0State* t)
+ {
+     if (FIELD_EX32(t->config, TIMG_T0CONFIG, EN)) {
+@@ -399,10 +444,10 @@ static void esp_t0_alarm_update(ESPT0State* t)
+ 
+         if ((increase && (scenario1 || scenario3)) || (decrease && (scenario5 || scenario7))) {
+             /* The alarm was programmed too late, trigger an interrupt manually */
+-            esp_t0_cb(t);
++            esp_t0_alarm(t, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+         } else if ((increase && scenario2) || (decrease && scenario6)) {
+             /* The alarm is in range and in the future, program its trigger */
+-            esp_virtual_counter_alarm_in_ticks(&t->counter, diff);
++            esp_virtual_counter_alarm_after(&t->counter, diff);
+         } else {
+             assert(scenario4 || scenario8);
+             /* The alarm is in range, in the future, but requires the timer to overflow/underflow */
+@@ -410,7 +455,7 @@ static void esp_t0_alarm_update(ESPT0State* t)
+             const uint64_t low  = MIN(alarm, value);
+             /* Calculate the new (tick) difference between them */
+             diff = (ESP_TIMG_T0_MAX_VALUE + 1 - high) + low;
+-            esp_virtual_counter_alarm_in_ticks(&t->counter, diff);
++            esp_virtual_counter_alarm_after(&t->counter, diff);
+         }
+ 
+     }
 diff --git a/hw/xtensa/esp32s3.c b/hw/xtensa/esp32s3.c
-index 5a60acff8987bac839a2f9bb54635e646926237e..868f3dc520e38a72cfaf4f98ad834a62ca6347a6 100644
+index 5a60acff8987bac839a2f9bb54635e646926237e..9d8e6d6584f0a17f3aa5c086e79a8c229a028d9f 100644
 --- a/hw/xtensa/esp32s3.c
 +++ b/hw/xtensa/esp32s3.c
-@@ -64,6 +64,13 @@
+@@ -64,10 +64,18 @@
  #include "hw/misc/esp32s3_xts_aes.h"
  #include "hw/misc/esp32s3_pms.h"
  #include "hw/net/can/esp32s3_twai.h"
@@ -2097,7 +3709,12 @@ index 5a60acff8987bac839a2f9bb54635e646926237e..868f3dc520e38a72cfaf4f98ad834a62
  
  #include "cpu_esp32s3.h"
  
-@@ -75,6 +82,9 @@
+ #include "hw/misc/esp32c3_jtag.h"
++#include "hw/xtensa/esp_wifi_hook.h"
+ #include "hw/display/esp_rgb.h"
+ 
+ #define TYPE_ESP32S3_SOC "xtensa.esp32s3"
+@@ -75,6 +83,9 @@
  
  #define TYPE_ESP32S3_CPU XTENSA_CPU_TYPE_NAME("esp32s3")
  
@@ -2107,7 +3724,7 @@ index 5a60acff8987bac839a2f9bb54635e646926237e..868f3dc520e38a72cfaf4f98ad834a62
  
  enum {
      ESP32S3_MEMREGION_IROM,
-@@ -120,6 +130,7 @@ typedef struct Esp32s3SocState {
+@@ -120,6 +131,7 @@ typedef struct Esp32s3SocState {
  
      /*< public >*/
      XtensaCPU cpu[ESP32S3_CPU_COUNT];
@@ -2115,7 +3732,7 @@ index 5a60acff8987bac839a2f9bb54635e646926237e..868f3dc520e38a72cfaf4f98ad834a62
      Esp32s3IntMatrixState intmatrix;
      ESP32S3UARTState uart[ESP32S3_UART_COUNT];
      ESP32S3GPIOState gpio;
-@@ -157,6 +168,8 @@ typedef struct Esp32s3SocState {
+@@ -157,6 +169,8 @@ typedef struct Esp32s3SocState {
      SsiPsramState *psram;
  
      uint32_t requested_reset;
@@ -2124,7 +3741,7 @@ index 5a60acff8987bac839a2f9bb54635e646926237e..868f3dc520e38a72cfaf4f98ad834a62
      /* What RTC_CNTL's stall line last asked for, per core. */
      bool cpu_stall_level[ESP32S3_CPU_COUNT];
      /* Runs while a core reset by the other core is still held. */
-@@ -202,7 +215,7 @@ static void esp32s3_dig_reset(void *opaque, int n, int level)
+@@ -202,7 +216,7 @@ static void esp32s3_dig_reset(void *opaque, int n, int level)
  static void esp32s3_update_runstall(Esp32s3SocState *s, int n)
  {
      CPUXtensaState *env = &s->cpu[n].env;
@@ -2133,7 +3750,7 @@ index 5a60acff8987bac839a2f9bb54635e646926237e..868f3dc520e38a72cfaf4f98ad834a62
  
      if (hold == env->runstall) {
          return;
-@@ -299,6 +312,116 @@ static void esp32s3_cpu_reset(void* opaque, int n, int level)
+@@ -299,6 +313,116 @@ static void esp32s3_cpu_reset(void* opaque, int n, int level)
      }
  }
  
@@ -2250,7 +3867,7 @@ index 5a60acff8987bac839a2f9bb54635e646926237e..868f3dc520e38a72cfaf4f98ad834a62
  static void esp32s3_soc_reset(DeviceState *dev)
  {
      Esp32s3SocState *s = ESP32S3_SOC(dev);
-@@ -317,6 +440,8 @@ static void esp32s3_soc_reset(DeviceState *dev)
+@@ -317,6 +441,8 @@ static void esp32s3_soc_reset(DeviceState *dev)
      if (s->requested_reset & ESP32S3_SOC_RESET_APPCPU && (ESP32S3_CPU_COUNT > 1)) {
          esp32s3_reset_one_core(s, 1);
      }
@@ -2259,7 +3876,29 @@ index 5a60acff8987bac839a2f9bb54635e646926237e..868f3dc520e38a72cfaf4f98ad834a62
      s->requested_reset = 0;
      /* A machine reset ends any hold a core's reset left behind. */
      for (int i = 0; i < ESP32S3_CPU_COUNT; i++) {
-@@ -617,6 +742,11 @@ static void esp32s3_soc_init(Object *obj)
+@@ -343,7 +469,8 @@ static void esp32s3_clk_update(void* opaque, int n, int level)
+ static void esp32s3_soc_add_periph_device(MemoryRegion *dest, void* dev, hwaddr dport_base_addr)
+ {
+     MemoryRegion *mr = sysbus_mmio_get_region(SYS_BUS_DEVICE(dev), 0);
+-    memory_region_add_subregion_overlap(dest, dport_base_addr, mr, 0);
++    /* The random number register is inside the Wi-Fi MAC's block (esp32s3_wifi_create()). */
++    memory_region_add_subregion_overlap(dest, dport_base_addr, mr, dport_base_addr == ESP32S3_RNG_BASE ? 2 : 0);
+     MemoryRegion *mr_apb = g_new(MemoryRegion, 1);
+     char *name = g_strdup_printf("mr-apb-0x%08x", (uint32_t) dport_base_addr);
+     memory_region_init_alias(mr_apb, OBJECT(dev), name, mr, 0, memory_region_size(mr));
+@@ -395,6 +522,11 @@ static void esp32s3_machine_init_psram(Esp32s3SocState *ms, uint32_t size_mbytes
+     DeviceState *psram = qdev_new(TYPE_SSI_PSRAM);
+     qdev_prop_set_uint32(psram, "size_mbytes", size_mbytes);
+     qdev_prop_set_uint8(psram, "cs", 1);
++    /* LasecSimul's board is the DevKitC-1 N8R8: the WROOM-1 module with 8 MB of octal PSRAM ("OPI PSRAM" in the
++     * Arduino IDE). A firmware built without PSRAM never talks to it. */
++    if (object_dynamic_cast(qdev_get_machine(), TYPE_ESP32S3_SIMUL_MACHINE)) {
++        qdev_prop_set_bit(psram, "is_octal", true);
++    }
+     qdev_realize(psram, spi_bus, &error_fatal);
+     ms->psram = SSI_PSRAM(psram);
+     qdev_connect_gpio_out_named(spi_master, SSI_GPIO_CS, 1,
+@@ -617,6 +749,11 @@ static void esp32s3_soc_init(Object *obj)
          snprintf(name, sizeof(name), "cpu%d", i);
  
          object_initialize_child(obj, name, &s->cpu[i], TYPE_ESP32S3_CPU);
@@ -2271,22 +3910,27 @@ index 5a60acff8987bac839a2f9bb54635e646926237e..868f3dc520e38a72cfaf4f98ad834a62
          // Allocate memory for TIE registers
          s->cpu[i].env.ext = qemu_memalign(16, sizeof(CPUXtensaEsp32s3State));
  
-@@ -825,6 +955,9 @@ static void esp32s3_machine_init(MachineState *machine)
+@@ -825,6 +962,9 @@ static void esp32s3_machine_init(MachineState *machine)
      /* eFuses realization */
      {
          sysbus_realize(SYS_BUS_DEVICE(&ss->efuse), &error_fatal);
 +        if (object_dynamic_cast(OBJECT(machine), TYPE_ESP32S3_SIMUL_MACHINE)) {
-+            esp32s3_factory_efuses(ESP_EFUSE(&ss->efuse));
++            esp32s3_factory_efuses(ESP_EFUSE(&ss->efuse), esp32s3_nic_mac());
 +        }
          MemoryRegion *mr = sysbus_mmio_get_region(SYS_BUS_DEVICE(&ss->efuse), 0);
          memory_region_add_subregion_overlap(sys_mem, DR_REG_EFUSE_BASE, mr, 0);
          sysbus_connect_irq(SYS_BUS_DEVICE(&ss->efuse), 0,
-@@ -1002,6 +1135,18 @@ static void esp32s3_machine_init(MachineState *machine)
+@@ -1002,6 +1142,23 @@ static void esp32s3_machine_init(MachineState *machine)
      esp32s3_soc_add_unimp_device(sys_mem, "esp32s3.rmt", DR_REG_RMT_BASE, 0x1000);
      esp32s3_soc_add_unimp_device(sys_mem, "esp32s3.iomux", DR_REG_IO_MUX_BASE, 0x2000);
  
 +    if (object_dynamic_cast(OBJECT(machine), TYPE_ESP32S3_SIMUL_MACHINE)) {
-+        esp32s3_pads_create(OBJECT(ss), &ss->periph_bus, ss->cpu_clk, &ss->clock, ss->uart, intmatrix_dev, ESP_GDMA(&ss->gdma));
++        esp32s3_pads_create(OBJECT(ss), &ss->periph_bus, ss->cpu_clk, &ss->clock, ss->uart, intmatrix_dev, ESP_GDMA(&ss->gdma),
++                            &ss->rtc_cntl.sleep);
++        /* RTC_CNTL interrupts (the touch sensor, light sleep): Espressif's machine never connected them. */
++        sysbus_connect_irq(SYS_BUS_DEVICE(&ss->rtc_cntl), 0, qdev_get_gpio_in(intmatrix_dev, ETS_RTC_CORE_INTR_SOURCE));
++        Esp32WifiState *wifi = esp32s3_wifi_create(OBJECT(ss), &ss->periph_bus, sys_mem, intmatrix_dev);
++        esp_wifi_install_password_hook(wifi, CPU(&ss->cpu[0]), CPU(&ss->cpu[1]), blk);
 +        /* SYSTEM_PERIP_RST_EN0: esp_timer starts from zero after esp_restart(). */
 +        esp_pads_reset_by(29, DEVICE(&ss->systimer));
 +        esp_pads_reset_by(13, DEVICE(&ss->timg[0]));
@@ -2300,13 +3944,15 @@ index 5a60acff8987bac839a2f9bb54635e646926237e..868f3dc520e38a72cfaf4f98ad834a62
      
      esp32s3_machine_init_sd(ss);
  
-@@ -1123,9 +1268,21 @@ static const TypeInfo esp32s3_info = {
+@@ -1123,9 +1280,23 @@ static const TypeInfo esp32s3_info = {
      .class_init = esp32s3_machine_class_init,
  };
  
 +static void esp32s3_simul_machine_class_init(ObjectClass *oc, void *data)
 +{
-+    MACHINE_CLASS(oc)->desc = "Espressif ESP32S3 machine with LasecSimul bridge";
++    MachineClass *mc = MACHINE_CLASS(oc);
++    mc->desc = "Espressif ESP32S3 machine with LasecSimul bridge";
++    mc->default_ram_size = 8 * MiB; /* the PSRAM, see esp32s3_machine_init_psram() */
 +}
 +
 +static const TypeInfo esp32s3_simul_info = {
@@ -2427,10 +4073,10 @@ index 97ddd1e48095ea2bb05cee22d364ff71e71558ad..1b6444874b31ae8e4a2cc146449006ed
      for (int i = 0 ; i < ESP32S3_SYSTEM_CPU_INTR_COUNT; i++) {
 diff --git a/hw/xtensa/esp32s3_pads.c b/hw/xtensa/esp32s3_pads.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..6a52c339da705acdf81cd77965cc0feccadb2c0b
+index 0000000000000000000000000000000000000000..652a471a669826a928df7d7cb7f32eb343e28f4f
 --- /dev/null
 +++ b/hw/xtensa/esp32s3_pads.c
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,253 @@
 +/*
 + * The ESP32-S3 in LasecSimul: what hw/misc/esp_pads.c needs to know of it
 + *
@@ -2440,6 +4086,7 @@ index 0000000000000000000000000000000000000000..6a52c339da705acdf81cd77965cc0fec
 + * This work is licensed under the terms of the GNU GPL, version 2 or later.
 + */
 +#include "qemu/osdep.h"
++#include "hw/char/esp_usb_serial_jtag.h"
 +#include "hw/gpio/esp32s3_gpio.h"
 +#include "hw/i2c/esp_i2c_v2.h"
 +#include "hw/misc/esp32_iomux.h"
@@ -2447,8 +4094,14 @@ index 0000000000000000000000000000000000000000..6a52c339da705acdf81cd77965cc0fec
 +#include "hw/misc/esp32_pcnt.h"
 +#include "hw/misc/esp32_twai_core.h"
 +#include "hw/misc/esp32s3_rtcio_sens.h"
++#include "hw/misc/esp_i2s_v2.h"
 +#include "hw/misc/esp_ledc_v2.h"
++#include "hw/misc/esp_saradc_dig.h"
 +#include "hw/misc/esp_pads.h"
++#include "hw/misc/esp_vnext.h"
++#include "hw/usb/dwc2-device.h"
++#include "hw/misc/esp_radio.h"
++#include "qapi/error.h"
 +#include "hw/misc/esp_soc_clocks.h"
 +#include "hw/ssi/esp_gpspi.h"
 +#include "hw/ssi/esp_rmt_v2.h"
@@ -2459,7 +4112,7 @@ index 0000000000000000000000000000000000000000..6a52c339da705acdf81cd77965cc0fec
 +    .name = "esp32s3", .gpio = &esp32s3_gpio_layout, .iomux = 0x60009000,
 +    .uart = { 0x60000000, 0x60010000, 0x6002E000 }, .i2c = { 0x60013000, 0x60027000 },
 +    .spi = { 0x60024000, 0x60025000 }, .ledc = 0x60019000, .rmt = 0x60016000, .pcnt = 0x60017000,
-+    .mcpwm = { 0x6001E000, 0x6002C000 }, .twai = 0x6002B000,
++    .mcpwm = { 0x6001E000, 0x6002C000 }, .twai = 0x6002B000, .usb_serial = 0x60038000, .adc_stream = 0x60040F00,
 +    .peripheral_reset = 0x600C0020, /* SYSTEM_PERIP_RST_EN0, see esp32s3_peripheral_reset() */
 +};
 +
@@ -2483,6 +4136,12 @@ index 0000000000000000000000000000000000000000..6a52c339da705acdf81cd77965cc0fec
 +    { "twai", TYPE_ESP_TWAI_V2, 0x6002B000, ETS_TWAI_INTR_SOURCE, 0, 19 },
 +    { "mcpwm0", TYPE_ESP32_MCPWM, 0x6001E000, ETS_PWM0_INTR_SOURCE, 0, 17 },
 +    { "mcpwm1", TYPE_ESP32_MCPWM, 0x6002C000, ETS_PWM1_INTR_SOURCE, 1, 20 },
++    /* Over Espressif's empty one; keeps the computer's connection through esp_restart(), as the chip does. */
++    { "usb_serial", TYPE_ESP_USB_SERIAL_JTAG, 0x60038000, ETS_USB_SERIAL_JTAG_INTR_SOURCE, 0, -1, .rtc = true },
++    { "i2s0", TYPE_ESP_I2S_V2, 0x6000F000, ETS_I2S0_INTR_SOURCE, 0, 4 },
++    { "i2s1", TYPE_ESP_I2S_V2, 0x6002D000, ETS_I2S1_INTR_SOURCE, 1, 21 },
++    { "usb_otg", TYPE_DWC2_DEVICE, 0x60080000, ETS_USB_INTR_SOURCE, 0, -1 },
++    { "saradc", TYPE_ESP_SARADC_DIG, 0x60040000, -1, 0, 28 }, /* continuous conversions; the one-shot ones are SENS's */
 +};
 +
 +static const EspPadsConfig esp32s3_pads = {
@@ -2494,6 +4153,50 @@ index 0000000000000000000000000000000000000000..6a52c339da705acdf81cd77965cc0fec
 +    .core_apb_hz = 0x60008FF8,
 +    .core_digital_reset = 0x60008FFC,
 +};
++
++static const EspSaradcDigChip esp32s3_saradc = {
++    .core_adc = 0x60008800, /* the SENS, where the Core's ADC module is */
++    .curve = esp32s3_adc_curve,
++    .adc1_channels = 10,
++};
++
++/* The USB OTG: the core as the chip reports it. Its computer is the one of the USB Serial/JTAG (one connector, and one
++ * port of the serial monitor): the port goes to the OTG when the computer opens the device, and back when it leaves. */
++static const Dwc2DeviceChip esp32s3_otg = {
++    .gsnpsid = 0x4F54400A, .ghwcfg = { 0x00000000, 0x224DD930, 0x00C804B5, 0xD3F0A030 },
++    .grxfsiz = 0x100, .gnptxfsiz = 0x01000100, .dieptxf = 0x10000200,
++};
++
++static struct {
++    Dwc2DeviceState *otg;
++    EspUsbSerialJtagState *serial_jtag;
++} usb;
++
++static void esp32s3_otg_byte(void *opaque, uint8_t byte)
++{
++    dwc2_device_host_send(opaque, byte);
++}
++
++static void esp32s3_otg_attached(void *opaque, bool attached)
++{
++    if (attached) {
++        esp_vnext_serial_sink(ESP_USB_SERIAL_JTAG_INDEX, esp32s3_otg_byte, usb.otg);
++    } else {
++        esp_usb_serial_jtag_take_port(usb.serial_jtag);
++    }
++}
++
++static unsigned esp32s3_otg_room(void *opaque)
++{
++    return virtual_serial_room(&usb.serial_jtag->port);
++}
++
++static void esp32s3_otg_data(void *opaque, const uint8_t *bytes, unsigned count)
++{
++    virtual_serial_send(&usb.serial_jtag->port, bytes, count);
++}
++
++static const EspI2sV2Unit esp32s3_i2s[2] = { { GDMA_I2S0, 25 }, { GDMA_I2S1, 30 } }; /* I2SnI_SD_IN_IDX */
 +
 +static ESP32S3ClockState *soc_clock;
 +
@@ -2514,13 +4217,69 @@ index 0000000000000000000000000000000000000000..6a52c339da705acdf81cd77965cc0fec
 +    word = next;
 +}
 +
-+void esp32s3_factory_efuses(ESPEfuseState *efuse)
++/* The blocks of the radio, and the MAC while there is no Wi-Fi: its driver starts, but no frame leaves or arrives. The
++ * bits are those that the PHY library and hal_init() wait for. */
++static const EspRadioLayout esp32s3_radio = {
++    .blocks = {
++        { 0x60005000, 0x2000 }, /* front end */
++        { 0x6000E000, 0x1000 }, /* analog I2C master, power detector, synthesizer */
++        { 0x60011000, 0x2000 }, /* Bluetooth */
++        { 0x6001C000, 0x2000 }, /* baseband */
++        { 0x60033000, 0x3000 }, /* Wi-Fi MAC */
++    },
++    .ready = {
++        { 0x6000E040, BIT(24) }, /* BBPLL calibrated (I2C_MST_BBPLL_CAL_DONE) */
++        { 0x6000E04C, BIT(24) }, /* txdc_cal: the comparator has settled */
++        { 0x6000E050, 7u << 24 },/* pkdet_vol_start: the power detector is on */
++        { 0x6000607C, ~0u },     /* the front end, as in the ESP32 (esp32_fe.c) */
++        { 0x60006174, ~0u },     /* iq_est: the estimate is over */
++        { 0x60033D14, BIT(0) },  /* the MAC is out of reset */
++    },
++    .freq = 0x6000E150, .freq_locked = 0x6000E170,
++};
++
++static unsigned esp32s3_tuned_channel(void *opaque)
++{
++    return esp_radio_channel(opaque);
++}
++
++const uint8_t *esp32s3_nic_mac(void)
++{
++    static const uint8_t factory[6] = { 0x24, 0x0A, 0xC4, 0x00, 0x02, 0x10 }, none[6];
++    const NICInfo *nd = qemu_find_nic_info(TYPE_ESP32_WIFI, false, NULL);
++
++    return nd && memcmp(nd->macaddr.a, none, sizeof(none)) ? nd->macaddr.a : factory;
++}
++
++Esp32WifiState *esp32s3_wifi_create(Object *soc, BusState *bus, MemoryRegion *memory, DeviceState *intmatrix)
++{
++    EspRadioState *radio = esp_radio_create(soc, bus, memory, &esp32s3_radio);
++
++    if (!qemu_find_nic_info(TYPE_ESP32_WIFI, false, NULL)) {
++        return NULL;
++    }
++    DeviceState *dev = qdev_new(TYPE_ESP32_WIFI);
++    Esp32WifiState *wifi = ESP32_WIFI(dev);
++
++    object_property_add_child(soc, "wifi", OBJECT(dev));
++    wifi->mac = &esp32s3_wifi_mac;
++    wifi->tuned_channel = esp32s3_tuned_channel;
++    wifi->tuned_opaque = radio;
++    memcpy(wifi->macaddr, esp32s3_nic_mac(), sizeof(wifi->macaddr));
++    qemu_configure_nic_device(dev, false, NULL);
++    qdev_realize_and_unref(dev, bus, &error_fatal);
++    memory_region_add_subregion_overlap(memory, 0x60033000, sysbus_mmio_get_region(SYS_BUS_DEVICE(dev), 0), 1);
++    sysbus_connect_irq(SYS_BUS_DEVICE(dev), 0, qdev_get_gpio_in(intmatrix, ETS_WIFI_MAC_INTR_SOURCE));
++    return wifi;
++}
++
++void esp32s3_factory_efuses(ESPEfuseState *efuse, const uint8_t mac[6])
 +{
 +    /* Differences that ESP-IDF adds up again (esp_efuse_rtc_calib_get_cal_voltage()): the codes of atten 3, of 2 above
 +     * it and so on for ADC1; for ADC2 what each one is below ADC1's. */
 +    const EspAdcCurve *adc1 = esp32s3_adc_curve[0], *adc2 = esp32s3_adc_curve[1];
 +
-+    esp_efuse_factory(efuse, 1, 0, 48, 0x240AC4000210);   /* MAC */
++    esp_efuse_factory(efuse, 1, 0, 48, ldq_be_p((uint8_t[8]){ 0, 0, mac[0], mac[1], mac[2], mac[3], mac[4], mac[5] }));
 +    esp_efuse_factory(efuse, 1, 114, 3, 2);               /* WAFER_VERSION_MINOR_LO: v0.2 */
 +    esp_efuse_factory(efuse, 1, 120, 3, 3);               /* BLK_VERSION_MINOR */
 +    esp_efuse_factory(efuse, 2, 128, 2, 1);               /* BLK_VERSION_MAJOR: with ADC calibration */
@@ -2549,7 +4308,7 @@ index 0000000000000000000000000000000000000000..6a52c339da705acdf81cd77965cc0fec
 +}
 +
 +void esp32s3_pads_create(Object *soc, BusState *bus, Clock *cpu_clk, ESP32S3ClockState *clock, ESP32S3UARTState *uart,
-+                         DeviceState *intmatrix, ESPGdmaState *gdma)
++                         DeviceState *intmatrix, ESPGdmaState *gdma, EspRtcSleep *rtc)
 +{
 +    ESP32UARTState *const uarts[3] = { &uart[0].parent, &uart[1].parent, &uart[2].parent };
 +
@@ -2559,6 +4318,17 @@ index 0000000000000000000000000000000000000000..6a52c339da705acdf81cd77965cc0fec
 +    esp_soc_set_clock(ESP_CLK_XTAL, 40000000);
 +    esp_soc_set_clock(ESP_CLK_RC_FAST, 17500000);
 +    esp_pads_create(&esp32s3_pads, soc, bus, uarts, intmatrix, gdma, esp32s3_cpu_hz, cpu_clk);
++    esp32s3_sens_connect_touch(ESP32S3_SENS(object_resolve_path_component(soc, "pads-sens")), rtc);
++    EspSaradcDigState *saradc = ESP_SARADC_DIG(object_resolve_path_component(soc, "pads-saradc"));
++    esp_i2s_v2_connect(ESP_I2S_V2(object_resolve_path_component(soc, "pads-i2s0")), gdma, &esp32s3_i2s[0]);
++    esp_i2s_v2_connect(ESP_I2S_V2(object_resolve_path_component(soc, "pads-i2s1")), gdma, &esp32s3_i2s[1]);
++    usb.serial_jtag = ESP_USB_SERIAL_JTAG(object_resolve_path_component(soc, "pads-usb_serial"));
++    virtual_serial_init(&usb.serial_jtag->port, 0x60038000 + ESP_USB_SERIAL_JTAG_CORE);
++    usb.otg = DWC2_DEVICE(object_resolve_path_component(soc, "pads-usb_otg"));
++    usb.otg->chip = &esp32s3_otg;
++    usb.otg->host = (Dwc2DeviceHost){ esp32s3_otg_room, esp32s3_otg_data, esp32s3_otg_attached, NULL };
++    saradc->gdma = gdma;
++    saradc->chip = &esp32s3_saradc;
 +}
 diff --git a/include/hw/char/esp32s3_uart.h b/include/hw/char/esp32s3_uart.h
 index de409fa29b234533c40ad84523408daf80826c73..14fe3584057742997f793550967c1e12cbf08011 100644
@@ -2619,6 +4389,103 @@ index de409fa29b234533c40ad84523408daf80826c73..14fe3584057742997f793550967c1e12
 +REG32(ESP32S3_UART_DATE, 0x7C)
 +REG32(ESP32S3_UART_ID, 0x80)
 +    FIELD(ESP32S3_UART_ID, REG_UPDATE, 31, 1)
+diff --git a/include/hw/char/esp_usb_serial_jtag.h b/include/hw/char/esp_usb_serial_jtag.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..16b9945c9baad6204be741157cf8c8866b52c124
+--- /dev/null
++++ b/include/hw/char/esp_usb_serial_jtag.h
+@@ -0,0 +1,42 @@
++/*
++ * The USB Serial/JTAG controller of the ESP32-S3 (and C3, C6, H2): see hw/char/esp_usb_serial_jtag.c
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#pragma once
++
++#include "hw/sysbus.h"
++#include "qemu/timer.h"
++#include "lasecsimul/virtual_serial.h"
++
++#define TYPE_ESP_USB_SERIAL_JTAG "char.esp.usb_serial_jtag"
++OBJECT_DECLARE_SIMPLE_TYPE(EspUsbSerialJtagState, ESP_USB_SERIAL_JTAG)
++
++#define ESP_USB_SERIAL_JTAG_FIFO      64
++#define ESP_USB_SERIAL_JTAG_HOST_BUF  4096
++#define ESP_USB_SERIAL_JTAG_CORE      0xF00 /* where the Core's virtual serial takes what the firmware sent */
++#define ESP_USB_SERIAL_JTAG_INDEX     3     /* its serial port in the Core (the UART index of the C2A bytes) */
++
++struct EspUsbSerialJtagState {
++    SysBusDevice parent_obj;
++    MemoryRegion iomem;
++    qemu_irq irq;
++    uint32_t int_raw, int_ena, conf0, misc_conf, mem_conf;
++    /* IN (device to host): the FIFO, and whether it went out as a packet the host has not read yet. */
++    uint8_t in[ESP_USB_SERIAL_JTAG_FIFO];
++    unsigned in_len;
++    bool in_busy;
++    /* OUT (host to device): the packet in the FIFO, and what the host still has to send. */
++    uint8_t out[ESP_USB_SERIAL_JTAG_FIFO];
++    unsigned out_len, out_pos;
++    uint8_t host[ESP_USB_SERIAL_JTAG_HOST_BUF];
++    unsigned host_rd, host_len;
++    LsVirtualSerial port;
++    QEMUTimer in_timer, out_timer, sof_timer;
++    int64_t attached_ns;   /* the host's first frame */
++    uint64_t sof_seen;     /* the frame of the last SOF the guest cleared */
++};
++
++/* The serial port of the monitor is this controller's (again): the chip has one USB connector, and the OTG controller
++ * takes it while it is connected. */
++void esp_usb_serial_jtag_take_port(EspUsbSerialJtagState *s);
+diff --git a/include/hw/dma/esp_gdma.h b/include/hw/dma/esp_gdma.h
+index 406711d84d59994df4f4e0e7f67560a562905beb..5614df344edb9e654d99b40696ed0e53003c62cc 100644
+--- a/include/hw/dma/esp_gdma.h
++++ b/include/hw/dma/esp_gdma.h
+@@ -109,6 +109,9 @@ typedef struct {
+     uint32_t peripheral;
+     /* Interrupt related registers */
+     DmaIntState int_state;
++    /* LasecSimul: a peripheral that streams (esp_gdma_stream_in/out): the descriptor it is at, and how far */
++    uint32_t stream_addr, stream_off;
++    bool stream_on;
+ } DmaConfigState;
+ 
+ 
+@@ -118,6 +121,10 @@ typedef struct ESPGdmaState {
+     DmaConfigState* ch_conf[ESP_GDMA_CONF_COUNT];
+     /* Use this register mainly for enabling and disabling priorities */
+     uint32_t misc_conf;
++    struct {
++        void (*started)(void *opaque);
++        void *opaque;
++    } stream_notify[ESP_GDMA_CONF_COUNT][GDMA_LAST + 1];
+     /* Keep a pointer to the SoC DRAM */
+     MemoryRegion* soc_mr;
+     AddressSpace dma_as;
+@@ -163,6 +170,23 @@ bool esp_gdma_get_channel_periph(ESPGdmaState *s, GdmaPeripheral periph, int dir
+                                      uint32_t* chan);
+ 
+ bool esp_gdma_read_channel(ESPGdmaState *s, uint32_t chan, uint8_t* buffer, uint32_t size);
++
++/**
++ * LasecSimul: a peripheral that runs on its own (the ADC of the digital controller, I2S) moves its data as it comes, not
++ * as one transfer. The channel goes on from where it stopped, descriptor after descriptor from the one IN_LINK/OUT_LINK
++ * started: IN_DONE when a descriptor is full, IN_SUC_EOF (and SUC_EOF_DES_ADDR) when the peripheral ends a frame with
++ * `eof`; OUT_DONE when a descriptor was read, OUT_EOF at the end of one with its EOF bit (`*eof`), OUT_TOTAL_EOF when
++ * that one ends the list. A descriptor the CPU owns (with CHECK_OWNER) or the end of the list stops the stream
++ * (IN_DSCR_EMPTY or OUT_DSCR_ERR) until the next START. Return the bytes moved.
++ */
++uint32_t esp_gdma_stream_in(ESPGdmaState *s, uint32_t chan, const uint8_t *data, uint32_t size, bool eof);
++uint32_t esp_gdma_stream_out(ESPGdmaState *s, uint32_t chan, uint8_t *data, uint32_t size, bool *eof);
++/* The channel has a started stream. */
++bool esp_gdma_stream_ready(ESPGdmaState *s, uint32_t chan, int dir);
++/* The bytes left in the descriptor an OUT stream is at; 0: none. With `data` NULL, esp_gdma_stream_out() only moves on. */
++uint32_t esp_gdma_stream_out_left(ESPGdmaState *s, uint32_t chan);
++/* `started` runs when the guest starts a list on the channel of `periph`: a peripheral that was out of buffers goes on. */
++void esp_gdma_stream_notify(ESPGdmaState *s, GdmaPeripheral periph, int dir, void (*started)(void *opaque), void *opaque);
+ bool esp_gdma_write_channel(ESPGdmaState *s, uint32_t chan, uint8_t* buffer, uint32_t size);
+ 
+ 
 diff --git a/include/hw/i2c/esp_i2c_v2.h b/include/hw/i2c/esp_i2c_v2.h
 new file mode 100644
 index 0000000000000000000000000000000000000000..fd67d5ff113db10ce5447f17c653aae0128f69f6
@@ -2677,14 +4544,15 @@ index 45bd7e2d77a7e0cf9aca714791f4cde76d27b941..d06e7be9e154c3bd877d16c2ea9ca07e
      FIELD(RTC_CNTL_OPTIONS0, SW_PROCPU_RESET, 5, 1)
 diff --git a/include/hw/misc/esp32s3_rtcio_sens.h b/include/hw/misc/esp32s3_rtcio_sens.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..0dcb5295426ec6e221c96e30976528b6de9ae7ea
+index 0000000000000000000000000000000000000000..44567ad6c00c5c65e77c300f294a29ac73be3501
 --- /dev/null
 +++ b/include/hw/misc/esp32s3_rtcio_sens.h
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,31 @@
 +/* ESP32-S3 RTC IO MUX and SAR ADC (SENS): see hw/misc/esp32s3_rtcio_sens.c */
 +#pragma once
 +
 +#include "hw/misc/esp_adc.h"
++#include "hw/misc/esp_touch_v2.h"
 +#include "hw/sysbus.h"
 +
 +#define TYPE_ESP32S3_RTCIO "misc.esp32s3.rtcio"
@@ -2703,7 +4571,11 @@ index 0000000000000000000000000000000000000000..0dcb5295426ec6e221c96e30976528b6
 +    SysBusDevice parent_obj;
 +    MemoryRegion iomem;
 +    uint32_t regs[0x200 / 4];
++    EspTouchV2 touch;
 +};
++
++/* The touch sensor has registers in RTC_CNTL too. */
++void esp32s3_sens_connect_touch(ESP32S3SensState *s, EspRtcSleep *rtc);
 +
 +/* By unit and attenuation. */
 +extern const EspAdcCurve esp32s3_adc_curve[2][4];
@@ -2728,6 +4600,53 @@ index 0000000000000000000000000000000000000000..88e9924a046f3b13625c891ebd5479d5
 +} EspAdcCurve;
 +
 +uint32_t esp_adc_code(const EspAdcCurve *curve, double mv, uint32_t most);
+diff --git a/include/hw/misc/esp_i2s_v2.h b/include/hw/misc/esp_i2s_v2.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..29371ee6ba615171740f2280a37249312a40d7c7
+--- /dev/null
++++ b/include/hw/misc/esp_i2s_v2.h
+@@ -0,0 +1,41 @@
++/*
++ * The I2S controllers of the ESP32-S3 (and of the chips with the same registers): see hw/misc/esp_i2s_v2.c
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#pragma once
++
++#include "hw/sysbus.h"
++#include "hw/dma/esp_gdma.h"
++#include "qemu/timer.h"
++
++#define TYPE_ESP_I2S_V2 "misc.esp.i2s_v2"
++OBJECT_DECLARE_SIMPLE_TYPE(EspI2sV2State, ESP_I2S_V2)
++
++/* What a chip says about each controller. */
++typedef struct EspI2sV2Unit {
++    GdmaPeripheral dma;
++    unsigned sd_in;       /* the serial data input in the GPIO matrix */
++} EspI2sV2Unit;
++
++/* One direction: frame k ends at t0 + ceil((k + 1) * num / den) ns. */
++typedef struct EspI2sV2Dir {
++    bool clocked;
++    uint64_t t0, num, den;
++    uint32_t frame_bytes; /* what one WS period takes from memory or puts there */
++    uint64_t done;        /* bytes of the stream since t0 that the DMA has moved */
++    QEMUTimer timer;
++} EspI2sV2Dir;
++
++struct EspI2sV2State {
++    SysBusDevice parent_obj;
++    MemoryRegion iomem;
++    qemu_irq irq;
++    ESPGdmaState *gdma;
++    const EspI2sV2Unit *unit;
++    uint32_t regs[0x84 / 4];
++    EspI2sV2Dir tx, rx;
++};
++
++/* Connects the controller to its GDMA channels, once both exist. */
++void esp_i2s_v2_connect(EspI2sV2State *s, ESPGdmaState *gdma, const EspI2sV2Unit *unit);
 diff --git a/include/hw/misc/esp_ledc_v2.h b/include/hw/misc/esp_ledc_v2.h
 new file mode 100644
 index 0000000000000000000000000000000000000000..d0f5c0bbce5878c4f5f26b51df858db639338e36
@@ -2793,10 +4712,10 @@ index 0000000000000000000000000000000000000000..e242abda709702eb6b597eae5049f7c8
 +void esp_pads_digital_reset(void);
 diff --git a/include/hw/misc/esp_rtc_sleep.h b/include/hw/misc/esp_rtc_sleep.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..9564538dc36447219a8a7039a51071f7e4df4c03
+index 0000000000000000000000000000000000000000..ad9fed7aea75b3279be413df93541cb705f8f792
 --- /dev/null
 +++ b/include/hw/misc/esp_rtc_sleep.h
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,55 @@
 +/*
 + * Light and deep sleep in the RTC controller (RTC_CNTL) of the ESP32-S3 and the chips like it: see
 + * hw/misc/esp_rtc_sleep.c
@@ -2838,6 +4757,9 @@ index 0000000000000000000000000000000000000000..9564538dc36447219a8a7039a51071f7
 +    uint32_t int_raw, cause;
 +    bool sleeping, deep;
 +    QEMUTimer timer;                          /* the end of the sleep, or the next try to leave it */
++    /* After a store was kept, with the old value: the touch sensor (hw/misc/esp_touch_v2.c) has its registers here. */
++    void (*written)(void *opaque, hwaddr addr, uint32_t old);
++    void *written_opaque;
 +} EspRtcSleep;
 +
 +void esp_rtc_sleep_init(EspRtcSleep *s, const EspRtcSleepLayout *layout, const EspRtcSleepOps *ops, void *opaque);
@@ -2845,6 +4767,119 @@ index 0000000000000000000000000000000000000000..9564538dc36447219a8a7039a51071f7
 +uint32_t esp_rtc_sleep_read(EspRtcSleep *s, hwaddr addr);
 +void esp_rtc_sleep_write(EspRtcSleep *s, hwaddr addr, uint32_t value);
 +void esp_rtc_sleep_pads_changed(EspRtcSleep *s);
++/* A wakeup source outside this file (its WAKEUP_ENA bit) is active: the chip wakes if it sleeps and the source is on. */
++void esp_rtc_sleep_signal(EspRtcSleep *s, uint32_t cause);
++/* RTC_CNTL interrupts that another part raises (INT_RAW bits). */
++void esp_rtc_sleep_raise(EspRtcSleep *s, uint32_t bits);
+diff --git a/include/hw/misc/esp_saradc_dig.h b/include/hw/misc/esp_saradc_dig.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..6914e0264d2f5b8eb1fa5e97b9ed073023dde0e8
+--- /dev/null
++++ b/include/hw/misc/esp_saradc_dig.h
+@@ -0,0 +1,48 @@
++/*
++ * The digital controller of the SAR ADC (APB_SARADC) of the ESP32-S3: continuous conversions to memory by GDMA. See
++ * hw/misc/esp_saradc_dig.c
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#pragma once
++
++#include "hw/sysbus.h"
++#include "hw/dma/esp_gdma.h"
++#include "hw/misc/esp_adc.h"
++#include "qemu/timer.h"
++
++#define TYPE_ESP_SARADC_DIG "misc.esp.saradc_dig"
++OBJECT_DECLARE_SIMPLE_TYPE(EspSaradcDigState, ESP_SARADC_DIG)
++
++#define ESP_SARADC_DIG_PATTERN 16    /* conversions in one round of the tables, flattened: the Core's capture holds 16 */
++#define ESP_SARADC_DIG_SAMPLES 16384 /* what the Core sampled and no frame took yet */
++
++/* What a chip says about its controller. */
++typedef struct EspSaradcDigChip {
++    hwaddr core_adc;                 /* the Core's ADC module: where the capture is committed (adapter AdcStream) */
++    const EspAdcCurve (*curve)[4];   /* by unit and attenuation */
++    unsigned adc1_channels;          /* pad index of (unit, channel) in the Core: unit * adc1_channels + channel */
++} EspSaradcDigChip;
++
++struct EspSaradcDigState {
++    SysBusDevice parent_obj;
++    MemoryRegion iomem;
++    ESPGdmaState *gdma;
++    const EspSaradcDigChip *chip;
++    uint32_t regs[0x400 / 4];
++    bool running;
++    /* The capture: conversion k is entry k % len, at t0 + ceil(k * num / den) ns. */
++    uint64_t t0, num, den;
++    unsigned len;
++    uint8_t unit[ESP_SARADC_DIG_PATTERN], channel[ESP_SARADC_DIG_PATTERN], atten[ESP_SARADC_DIG_PATTERN];
++    /* The Core's voltages (0.1 mV) of conversions [taken, taken + count). */
++    uint16_t samples[ESP_SARADC_DIG_SAMPLES];
++    uint64_t taken;
++    unsigned head, count;
++    unsigned eof;                     /* conversions per frame (APB_ADC_EOF_NUM) */
++    QEMUTimer frame_timer;            /* the instant of the last conversion of the next frame */
++};
++
++/* Voltages the Core sampled (adapter AdcStream::popBatch): up to three, 0.1 mV each, [15:0] [31:16] [47:32]; how many in
++ * [50:48]. */
++void esp_saradc_dig_vnext_samples(uint64_t value);
+diff --git a/include/hw/misc/esp_touch_v2.h b/include/hw/misc/esp_touch_v2.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..dee6dd327dcf4470babb1d0b90417a50bc73da7c
+--- /dev/null
++++ b/include/hw/misc/esp_touch_v2.h
+@@ -0,0 +1,49 @@
++/*
++ * The touch sensor of the ESP32-S3 and of the chips with the same one (the S2): see hw/misc/esp_touch_v2.c
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#pragma once
++
++#include "exec/hwaddr.h"
++#include "qemu/timer.h"
++#include "hw/misc/esp_rtc_sleep.h"
++
++#define ESP_TOUCH_V2_CHANNELS 15 /* 0 is the internal denoise channel; 1-14 are pads */
++
++/* Where the registers are. The RTC_CNTL ones are in the EspRtcSleep registers, the SENS ones in the SENS model. */
++typedef struct EspTouchV2Layout {
++    hwaddr ctrl1, ctrl2, scan_ctrl, slp_thres, filter_ctrl, dac; /* RTC_CNTL; TOUCH_DAC1 follows TOUCH_DAC */
++    hwaddr conf, thres1, chn_st, status0, slp_status;           /* SENS; THRESn and STATUSn follow THRES1, STATUS0 */
++    uint32_t int_done, int_active, int_inactive, int_scan_done; /* RTC_CNTL INT_RAW bits */
++    uint32_t wakeup;                                            /* its WAKEUP_ENA bit */
++} EspTouchV2Layout;
++
++extern const EspTouchV2Layout esp32s3_touch_layout;
++
++typedef struct EspTouchV2 {
++    const EspTouchV2Layout *layout;   /* NULL: not connected */
++    EspRtcSleep *rtc;
++    uint32_t *sens;                   /* the SENS registers, indexed by offset / 4 */
++    hwaddr probe;                     /* the Core's capacitance probe (adapter TouchState) */
++    QEMUTimer timer;
++    enum { ESP_TOUCH_IDLE, ESP_TOUCH_SLEEP, ESP_TOUCH_MEASURE } phase;
++    uint32_t scan;                    /* the channels of this scan still to measure, `current` first */
++    unsigned current, scan_curr;
++    uint32_t raw[ESP_TOUCH_V2_CHANNELS], smooth[ESP_TOUCH_V2_CHANNELS], bench[ESP_TOUCH_V2_CHANNELS];
++    uint8_t debounce[ESP_TOUCH_V2_CHANNELS];
++    uint32_t active, fresh;           /* fresh: channels whose benchmark starts at the next measurement */
++    bool meas_done;
++    uint16_t seq;                     /* the last probe the Core was asked for */
++    bool probing;                     /* it has not answered yet */
++    uint32_t probed;                  /* the pads of that probe */
++    int64_t probed_at;
++} EspTouchV2;
++
++void esp_touch_v2_init(EspTouchV2 *t, const EspTouchV2Layout *layout, EspRtcSleep *rtc, uint32_t *sens, hwaddr probe);
++void esp_touch_v2_reset(EspTouchV2 *t);
++/* A store to the touch registers of RTC_CNTL, after it was kept. */
++void esp_touch_v2_rtc_written(EspTouchV2 *t, hwaddr addr, uint32_t old);
++/* The touch registers of SENS: true if `addr` is one. */
++bool esp_touch_v2_sens_read(EspTouchV2 *t, hwaddr addr, uint32_t *value);
++bool esp_touch_v2_sens_write(EspTouchV2 *t, hwaddr addr, uint32_t value);
 diff --git a/include/hw/nvram/esp_efuse.h b/include/hw/nvram/esp_efuse.h
 index 6ed0157c8b1f508112c05c69209e29d40afae5f9..fdae606e0ff94092d0056112fc8b9cec8b1f43b9 100644
 --- a/include/hw/nvram/esp_efuse.h
@@ -2953,19 +4988,21 @@ index d8e2955ab93327a2ef4bd933382e8cd6624192d2..b68fbd54cb8fec077855f175999502ba
 +/* Light sleep stops its clock: the counters and the alarms wait. */
 +void esp_systimer_clock_gate(ESPSysTimerState *s, bool stopped);
 diff --git a/include/hw/timer/esp_timg.h b/include/hw/timer/esp_timg.h
-index 2e8de0b2f23382bd1407ccc5dace59659875e410..c13da8ecd29051514d650a3f4e6cbb9aff444c65 100644
+index 2e8de0b2f23382bd1407ccc5dace59659875e410..39ab84ff7836505118af96d1fd91362ad3ee8a09 100644
 --- a/include/hw/timer/esp_timg.h
 +++ b/include/hw/timer/esp_timg.h
-@@ -88,6 +88,8 @@ typedef struct ESPVirtualCounter {
+@@ -88,6 +88,10 @@ typedef struct ESPVirtualCounter {
      uint64_t base;
      /* Frequency, in Hz, of the timer */
      uint64_t frequency;
++    /* The instant of the alarm that is armed, or that has just fired */
++    int64_t alarm_ns;
 +    /* With its clock stopped: what was left to the alarm, and one; 0 = no alarm */
 +    int64_t paused_ns;
  } ESPVirtualCounter;
  
  
-@@ -299,3 +301,6 @@ REG32(TIMGCLK, 0x00fc)
+@@ -299,3 +303,6 @@ REG32(TIMGCLK, 0x00fc)
      FIELD(TIMGCLK, CLK_EN, 31, 1)
      FIELD(TIMGCLK, TIMER_CLK_IS_ACTIVE, 30, 1)
      FIELD(TIMGCLK, WDT_CLK_IS_ACTIVE, 29, 1)
@@ -3008,10 +5045,10 @@ index da9aa3c700d36506d1f7ec294cd31e0b79051391..3e1a4dc8822487f65ff094a168cff7b9
 +void esp32s3_clock_hz(uint32_t sysclk, uint32_t cpuperconf, uint32_t *cpu_hz, uint32_t *apb_hz);
 diff --git a/include/hw/xtensa/esp32s3_pads.h b/include/hw/xtensa/esp32s3_pads.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..83845bade9b43cfbe75eb9942c0928568da78891
+index 0000000000000000000000000000000000000000..f2deadaf26cb6bb550e22ded1c332ff177f134d9
 --- /dev/null
 +++ b/include/hw/xtensa/esp32s3_pads.h
-@@ -0,0 +1,16 @@
+@@ -0,0 +1,24 @@
 +/* The ESP32-S3 in LasecSimul: see hw/xtensa/esp32s3_pads.c */
 +#pragma once
 +
@@ -3020,11 +5057,19 @@ index 0000000000000000000000000000000000000000..83845bade9b43cfbe75eb9942c092856
 +#include "hw/dma/esp_gdma.h"
 +#include "hw/xtensa/esp32s3_clk.h"
 +#include "hw/nvram/esp_efuse.h"
++#include "hw/misc/esp_rtc_sleep.h"
++#include "hw/misc/esp32_wifi.h"
 +
 +/* @soc: the SoC, parent of the devices; @bus: theirs, which a machine reset leaves alone; @cpu_clk: the clk-in of both cores. */
 +void esp32s3_pads_create(Object *soc, BusState *bus, Clock *cpu_clk, ESP32S3ClockState *clock, ESP32S3UARTState *uart,
-+                         DeviceState *intmatrix, ESPGdmaState *gdma);
++                         DeviceState *intmatrix, ESPGdmaState *gdma,
++                         EspRtcSleep *rtc);
++/* The radio, and the Wi-Fi when a NIC of the command line asks for it (NULL without one: the driver starts and finds no
++ * network). */
++Esp32WifiState *esp32s3_wifi_create(Object *soc, BusState *bus, MemoryRegion *memory, DeviceState *intmatrix);
++/* The address of that NIC, or the factory's: each board of a network has its own. */
++const uint8_t *esp32s3_nic_mac(void);
 +/* The eFuses of a chip from the factory: address, revision and ADC calibration. */
-+void esp32s3_factory_efuses(ESPEfuseState *efuse);
++void esp32s3_factory_efuses(ESPEfuseState *efuse, const uint8_t mac[6]);
 +/* A reset of the machine: @digital when the digital domain goes with it, not the CPU alone (esp_restart()). */
 +void esp32s3_pads_reset(bool digital);

@@ -128,9 +128,11 @@ software a 50 µs): desvia cerca de 0,01 %. Esperas de menos de 30 µs nesses la
 | GPIO, IO_MUX e matriz | 06 | `test-esp-board` | tem o dele, sem circuito | o nosso, com outro nome; o dele fica intacto |
 | UART, SPI, I2C (mestre e escravo) | 06 | `mcu_uart_*`, `mcu_spi_*`, `mcu_i2c_slave` | só o lado do firmware | portado |
 | PWM, RMT, PCNT, MCPWM, TWAI | 06 | `mcu_ledc_fade`, `mcu_rmt*`, `mcu_pcnt`, `mcu_mcpwm`, `mcu_twai*` | LEDC, RMT e TWAI sem pinos | portado |
-| ADC, DAC, toque, I2S | 06 | `mcu_adc`, `mcu_dac*`, `mcu_touch`, `mcu_i2s*` | parcial | portado |
+| ADC, DAC, toque, I2S | 06 (ESP32) e 08 (S3) | `mcu_adc`, `mcu_dac*`, `mcu_touch`, `mcu_i2s*`; `toque`, `i2s`, `adc_continuo` | parcial | portado |
+| USB Serial/JTAG e USB OTG do S3 | 06 e 08 | `usb_cdc` das placas `esp32s3` e `esp32s3_otg` | só um modelo vazio do JTAG | novo |
+| PSRAM do S3 | 08 | `psram` | só quando pedida na linha de comando | a placa tem 8 MB octal |
 | Sono leve e profundo | 05 | `mcu_deep_sleep`, `mcu_light_sleep*` | não existe | portado |
-| Wi-Fi, rede do laboratório e mDNS | 07 | `mcu_firmware_openeth_network`, rede do laboratório | não existe | portado |
+| Wi-Fi (ESP32 e S3), rede do laboratório e mDNS | 07 | `mcu_firmware_openeth_network`, nos dois chips; rede do laboratório | não existe | portado |
 | Depurador | 01 e 04 | `mcu_debugger`, `run-gdb-debug-e2e.cjs` | só o GDB comum | portado |
 | Várias placas, sem sobras de processo | 01 | `mcu_multiple_controllers`, duas placas no autoteste | não existe | portado |
 | Pacotes Windows e Linux | `qemu.json` | `test-bundled-qemu-vnext.js` | não se aplica | refeito |
@@ -148,7 +150,7 @@ Os patches 0001 a 0039 da base 8.1.3 ficam em `devices/qemu-esp32/patches/` como
 | Só do LasecSimul | tudo o que liga pino ao circuito |
 | Diagnóstico | variáveis `LASECSIMUL_*_TRACE`, desligadas por padrão |
 | Descartado | a pasta de compilação do Windows que o fork versionava |
-| Candidato ao upstream | o SYSTIMER perde parte de um tick a cada leitura (o tempo atrasa até 10 % num laço com `micros()`); `PLL_FREQ_SEL` do S3 com os valores trocados |
+| Candidato ao upstream | o GDMA podia entregar a um periférico o canal de outro; a interrupção do RTC_CNTL do S3 não estava ligada; o SYSTIMER perde parte de um tick a cada leitura (o tempo atrasa até 10 % num laço com `micros()`); `PLL_FREQ_SEL` do S3 com os valores trocados |
 
 ## Defeitos do ESP32 clássico corrigidos nesta migração
 
@@ -168,4 +170,8 @@ Cada um foi reproduzido na v0.0.127 ou na base anterior antes da correção.
 | UART sem receber até 5 ms depois do último byte, no Arduino 3 a 115200 | o tempo de espera da FIFO tem outra unidade com REF_TICK | QEMU | `uart1_115200` com Arduino 3 |
 | Nível constante trocado na entrada do I2S | códigos 0x30 e 0x38 da matriz invertidos | QEMU | `mcu_i2s` |
 | Tarefa chamada pelo outro núcleo rodava até 0,65 ms depois, se quem chamou continuava ocupado | o núcleo em execução só cedia a vez no fim da fatia dele | QEMU | `acorda_nucleo` |
+| Duas CPUs escreviam o mesmo registrador fora de ordem depois de uma acordar a outra | a que acordou parava no meio da interrupção e a outra andava 10 µs sozinha; agora andam a passos de 1 µs logo depois | QEMU | `usb_cdc` com `esp32s3_otg`, 24 rodadas |
+| O botão (ou a serial) parava de responder até o programa reiniciar, depois de alguns milhares de eventos | o atalho dos laços guarda e repõe os registradores da CPU; uma interrupção marcada nesse meio-tempo pela thread que fala com o Core era apagada, com a fonte ainda pedindo. Agora ela nunca é reposta, e é reavaliada. Vinha da v0.0.127 | QEMU | `botao depois de 300 cliques`; 2500 cliques: travava em 5 de 10 rodadas, agora em 0 de 22 |
+| Timer de hardware periódico atrasava de 0,6 a 0,8 µs por período: 1,6 % a 20 kHz | a recarga contava do instante em que o retorno rodava, e cada escrita na configuração (uma por interrupção) descartava a fração do tick | QEMU, nos dois chips | `timer`: da primeira à última interrupção, sem desvio |
+| Pino de toque solto media uma capacitância enorme | a sonda lia a tensão antes de o circuito responder | adaptador | `toque`, `mcu_adapter_components` |
 | Um laço que lê um registrador e conta as voltas na memória, ou compara a hora, podia ser encurtado | o atalho de espera só comparava os registradores da CPU; agora observa uma volta inteira antes de saltar | QEMU | `test-loop-skip.mjs` |

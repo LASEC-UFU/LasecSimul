@@ -23,6 +23,13 @@ const PITCH = 8;
 const round = (v) => Math.round(v * 1000) / 1000;
 
 // ---------------------------------------------------------------- o chip
+// As portas do monitor serial: as UARTs, e o USB CDC do chip com USB nativo (a USART 3 do adaptador, VirtualSerial).
+function serialPorts(spec) {
+  const ports = Array.from({ length: spec.uarts }, (_, i) => ({ label: `UART${i}`, usartIndex: i }));
+  if (spec.usbSerial) ports.push({ label: "USB (CDC)", usartIndex: 3 });
+  return ports;
+}
+
 function chipPackage() {
   const { left, bottom, right, top } = spec.chip;
   const listed = [left, bottom, right, top].flat().filter((p) => typeof p === "number");
@@ -84,7 +91,7 @@ function manifest(chip) {
       flashSizesMB: spec.flashSizesMB,
       pathPolicy: "Fornecido pelo usuario/projeto em runtime; o manifesto nao deve conter path local hardcoded.",
     },
-    serialPorts: Array.from({ length: spec.uarts }, (_, i) => ({ label: `UART${i}`, usartIndex: i })),
+    serialPorts: serialPorts(spec),
     pinMap,
     package: chip,
     folderPath: ["Microcontroladores", "Espressif"],
@@ -211,7 +218,7 @@ function board(chip) {
   return {
     schemaVersion: 3, typeId: spec.board.typeId, name: spec.board.name, language: "pt-BR",
     translations: { en: { name: spec.board.nameEn } },
-    serialPorts: Array.from({ length: spec.uarts }, (_, i) => ({ label: `UART${i}`, usartIndex: i })),
+    serialPorts: serialPorts(spec),
     components, topology: { revision: 1, nodes, conductors }, interface: interfacePins, symbol,
     exposedComponents: [
       { componentId: "button_en", x: 20, y: h - 46, rotation: 0, flipH: false, flipV: false, scale: 1, layer: 0 },

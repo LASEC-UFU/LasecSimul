@@ -42,7 +42,7 @@ export type InteractionKindDto = "momentary" | "toggle" | "none" | "joystick" | 
 
 export interface McuSerialPortDto {
   label: string;
-  usartIndex: 0 | 1 | 2;
+  usartIndex: number;
 }
 
 export interface TelemetrySample {

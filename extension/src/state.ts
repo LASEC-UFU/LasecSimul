@@ -152,7 +152,7 @@ export const lastLoadedFirmwareByCoreId = new Map<string, { path: string; mtimeM
  * só manda `key` de volta (a Webview não conhece `targetCoreId`/instanceId do Core), então
  * `writeMcuSerialMonitorCommand` precisa achar os dois sem re-resolver o componente (que exigiria
  * repetir a lógica de subcircuito-filho de `openExposedMcuSerialMonitorCommand`). */
-export const mcuSerialMonitorByKey = new Map<string, { timer: ReturnType<typeof setInterval>; label: string; portLabel: string; targetCoreId: string; usartIndex: 0 | 1 | 2 }>();
+export const mcuSerialMonitorByKey = new Map<string, { timer: ReturnType<typeof setInterval>; label: string; portLabel: string; targetCoreId: string; usartIndex: number }>();
 export const projectSerializer = new ProjectSerializer();
 
 /**

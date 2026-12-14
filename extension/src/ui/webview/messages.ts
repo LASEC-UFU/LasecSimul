@@ -309,7 +309,7 @@ export type WebviewToHostMessage =
   | { version: number; type: "requestDebugMcuFirmware"; componentId: string; innerComponentId?: string }
   | { version: number; type: "requestCreatePlcProject"; componentId: string }
   | { version: number; type: "requestOpenPlcProgram"; componentId: string }
-  | { version: number; type: "requestOpenMcuSerialMonitor"; componentId: string; usartIndex: 0 | 1 | 2 }
+  | { version: number; type: "requestOpenMcuSerialMonitor"; componentId: string; usartIndex: number }
   /** Ações de uma instância `digital.generic_fpga` -- ver `fpga/fpgaCommands.ts`. */
   | { version: number; type: "requestOpenFpgaSource"; componentId: string }
   | { version: number; type: "requestConfigureFpga"; componentId: string }
@@ -327,7 +327,7 @@ export type WebviewToHostMessage =
    * ensureAllMcuFirmwareUpToDate`, chamado automaticamente antes de "Run" (`extension.ts::
    * runSimulationWithFirmwareCheck`), nunca mais uma ação exposta ao usuário. */
   | { version: number; type: "requestChooseExposedMcuFirmware"; outerComponentId: string; innerComponentId: string }
-  | { version: number; type: "requestOpenExposedMcuSerialMonitor"; outerComponentId: string; innerComponentId: string; usartIndex: 0 | 1 | 2 }
+  | { version: number; type: "requestOpenExposedMcuSerialMonitor"; outerComponentId: string; innerComponentId: string; usartIndex: number }
   /** Botão "×" de um painel `mcuSerialMonitorStatus` -- pára o polling e libera `mcuSerialMonitorByKey`
    * (ver `mcuCommands.ts::closeMcuSerialMonitorByKey`). A Webview já remove o painel localmente ao
    * clicar (otimista); este pedido só limpa o lado Extension, sem resposta esperada. */

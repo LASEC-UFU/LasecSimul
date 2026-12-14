@@ -812,10 +812,10 @@ index fe109724c689074b0cf01711a5c20841cfa207b7..aa02c5b3f8b425b9d5bc4558b6a54647
  #else
 diff --git a/accel/tcg/loop-trace.c b/accel/tcg/loop-trace.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..e6ff751576080a8e63daa81e1924b3d469e013da
+index 0000000000000000000000000000000000000000..1bb7c12f1f061de3cdbff638207d61e456080bbc
 --- /dev/null
 +++ b/accel/tcg/loop-trace.c
-@@ -0,0 +1,1325 @@
+@@ -0,0 +1,1348 @@
 +/*
 + * LasecSimul: a guest that goes round and round without getting anywhere.
 + *
@@ -892,6 +892,13 @@ index 0000000000000000000000000000000000000000..e6ff751576080a8e63daa81e1924b3d4
 +#define TRACE_SPOIL      0x5AC3A53Cu
 +
 +#define STATE_WORDS ((sizeof(CPUArchState) - offsetof(CPUArchState, regs)) / sizeof(uint32_t))
++/* The word of the state with the interrupts asked for. The main loop writes it while this vCPU runs (a pin, a byte of a
++ * UART): it is never put back as it was, or the interrupt is lost for good, its source still asking for it. */
++#ifdef TARGET_XTENSA
++#define INTERRUPTS_WORD ((offsetof(CPUArchState, sregs) - offsetof(CPUArchState, regs)) / sizeof(uint32_t) + INTSET)
++#else
++#define INTERRUPTS_WORD STATE_WORDS
++#endif
 +
 +typedef enum {
 +    TRACE_SEARCH, /* no pass yet */
@@ -1280,13 +1287,29 @@ index 0000000000000000000000000000000000000000..e6ff751576080a8e63daa81e1924b3d4
 +    memcpy(t->state, cpu_state(cpu), sizeof(t->state));
 +}
 +
++/* Puts the state back, but for the interrupts that came meanwhile (INTERRUPTS_WORD). */
++static void loop_trace_put_state(CPUState *cpu, const uint32_t *state)
++{
++    uint32_t *now = cpu_state(cpu);
++
++    memcpy(now, state, INTERRUPTS_WORD * sizeof(uint32_t));
++#ifdef TARGET_XTENSA
++    memcpy(now + INTERRUPTS_WORD + 1, state + INTERRUPTS_WORD + 1, (STATE_WORDS - INTERRUPTS_WORD - 1) * sizeof(uint32_t));
++    /* With the one of qatomic_or() in xtensa_set_irq(): that side sees the state put back, or this one the interrupt. */
++    smp_mb();
++    if (qatomic_read(&now[INTERRUPTS_WORD]) != state[INTERRUPTS_WORD]) {
++        xtensa_recheck_interrupts(cpu_env(cpu));
++    }
++#endif
++}
++
 +/* Back to the state of loop_trace_take(). */
 +static void loop_trace_undo(CPUState *cpu, LoopTrace *t)
 +{
 +    for (unsigned i = 0; i < t->before.count; i++) {
 +        qatomic_set(t->before.word[i], t->before.value[i]);
 +    }
-+    memcpy(cpu_state(cpu), t->state, sizeof(t->state));
++    loop_trace_put_state(cpu, t->state);
 +    icount_cpu_return(cpu, &t->mark);
 +}
 +
@@ -1336,7 +1359,7 @@ index 0000000000000000000000000000000000000000..e6ff751576080a8e63daa81e1924b3d4
 +        while (k < t->varying_regs && t->varying_reg[k] != i) {
 +            k++;
 +        }
-+        if (k == TRACE_VARYING) {
++        if (k == TRACE_VARYING || i == INTERRUPTS_WORD) {
 +            return false;
 +        }
 +        if (k == t->varying_regs) {
@@ -1534,7 +1557,7 @@ index 0000000000000000000000000000000000000000..e6ff751576080a8e63daa81e1924b3d4
 +    for (unsigned i = 0; i < t->second.count; i++) {
 +        qatomic_set(t->second.word[i], t->second.value[i]);
 +    }
-+    memcpy(cpu_state(cpu), t->second_state, sizeof(t->second_state));
++    loop_trace_put_state(cpu, t->second_state);
 +    icount_cpu_return(cpu, &t->second_mark);
 +    icount_cpu_speculate(cpu, false);
 +}

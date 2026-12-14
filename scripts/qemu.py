@@ -300,7 +300,7 @@ def command_test(args):
                                *(f"-={ROOT / 'vnext_prototype' / guest / '.pio/build/esp32dev/merged.bin'}" for guest in LOOP_GUESTS)]),
         ("atalhos dos lacos no S3", ["node", ROOT / "scripts/test-loop-skip.mjs", f"--qemu={executable}", "--seconds=2",
                                      f"{EXAMPLE / 'primeiros-passos.lsproj'}={EXAMPLE / 'primeiros-passos.bin'}"]),
-        *((f"placa {chip}", ["node", ROOT / "scripts/test-esp-board.mjs", "--qemu", executable, "--boards", chip]) for chip in chips),
+        *((f"placa {chip}", ["node", ROOT / "scripts/test-esp-board.mjs", "--qemu", executable, "--boards", chip]) for chip in (*chips, "esp32s3_otg")),
         ("dois iguais na mesma sessao", ["node", ROOT / "scripts/test-esp-board.mjs", "--qemu", executable, "--boards", f"{chips[-1]},{chips[-1]}"]),
         ("todos os chips na mesma sessao", ["node", ROOT / "scripts/test-esp-board.mjs", "--qemu", executable, "--boards", ",".join(chips)]),
     ]

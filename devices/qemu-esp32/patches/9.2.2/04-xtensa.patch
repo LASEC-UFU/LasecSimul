@@ -9,12 +9,14 @@ No upstream: Parte do RUNSTALL e do CCOUNT entrou no 9.2 e saiu daqui.
 Sai quando: Trecho a trecho, conforme o upstream cobrir.
 ---
 diff --git a/hw/xtensa/pic_cpu.c b/hw/xtensa/pic_cpu.c
-index 8cef88c61bc7e690c8667f511d4a2b3a8054979f..6e8ed01398fad90a7dd0ab7b3890f64f4ea8a281 100644
+index 8cef88c61bc7e690c8667f511d4a2b3a8054979f..d75f2932d8987c5d72998a36acc23fb83de52c79 100644
 --- a/hw/xtensa/pic_cpu.c
 +++ b/hw/xtensa/pic_cpu.c
-@@ -32,35 +32,48 @@
+@@ -31,36 +31,68 @@
+ #include "qemu/log.h"
  #include "qemu/timer.h"
  #include "qemu/atomic.h"
++#include "qemu/main-loop.h"
  
 -void check_interrupts(CPUXtensaState *env)
 +/* The highest interrupt level the core would take now; 0: none. */
@@ -77,6 +79,24 @@ index 8cef88c61bc7e690c8667f511d4a2b3a8054979f..6e8ed01398fad90a7dd0ab7b3890f64f
 +    } else {
 +        cpu_reset_interrupt(cs, CPU_INTERRUPT_HARD);
 +    }
++}
++
++/*
++ * INTSET moved while the vCPU was in a state that has just been undone (accel/tcg/loop-trace.c): what came of it then may
++ * not be what comes of it now. Not through cpu_interrupt(), which only takes a vCPU at an I/O instruction.
++ */
++void xtensa_recheck_interrupts(CPUXtensaState *env)
++{
++    CPUState *cs = env_cpu(env);
++    BQL_LOCK_GUARD();
++
++    env->pending_irq_level = xtensa_deliverable_irq_level(env);
++    if (env->pending_irq_level) {
++        cs->interrupt_request |= CPU_INTERRUPT_HARD;
++        qatomic_set(&cs->neg.icount_decr.u16.high, -1);
++    } else {
++        cpu_reset_interrupt(cs, CPU_INTERRUPT_HARD);
++    }
  }
  
  static void xtensa_set_irq(void *opaque, int irq, int active)
@@ -124,7 +144,7 @@ index b8b29159efadf75cd3b28fc8afc23f8efde43892..ebced1e30309f44d7a747fd303dfddd3
      set_no_signaling_nans(!dfpu, &env->fp_status);
      xtensa_use_first_nan(env, !dfpu);
 diff --git a/target/xtensa/cpu.h b/target/xtensa/cpu.h
-index 37c444f405919d3d3372474b9d3e127c966abe0b..d0fb67ec988e0c642ba1623223b6d5fd73d6ea17 100644
+index 37c444f405919d3d3372474b9d3e127c966abe0b..668a615b9f6b3c5d5785b972fb3bde138bb218ba 100644
 --- a/target/xtensa/cpu.h
 +++ b/target/xtensa/cpu.h
 @@ -389,6 +389,8 @@ enum {
@@ -177,7 +197,7 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..d0fb67ec988e0c642ba1623223b6d5fd
  void xtensa_cpu_do_interrupt(CPUState *cpu);
  bool xtensa_cpu_exec_interrupt(CPUState *cpu, int interrupt_request);
  void xtensa_cpu_do_transaction_failed(CPUState *cs, hwaddr physaddr, vaddr addr,
-@@ -621,11 +636,17 @@ void xtensa_collect_sr_names(const XtensaConfig *config);
+@@ -621,11 +636,18 @@ void xtensa_collect_sr_names(const XtensaConfig *config);
  void xtensa_translate_init(void);
  void **xtensa_get_regfile_by_name(const char *name, int entries, int bits);
  void xtensa_breakpoint_handler(CPUState *cs);
@@ -187,6 +207,7 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..d0fb67ec988e0c642ba1623223b6d5fd
  void xtensa_sim_open_console(Chardev *chr);
  void check_interrupts(CPUXtensaState *s);
 +int xtensa_deliverable_irq_level(const CPUXtensaState *env);
++void xtensa_recheck_interrupts(CPUXtensaState *env);
  void xtensa_irq_init(CPUXtensaState *env);
  void xtensa_cpu_clock_changed(void *opaque, ClockEvent event);
 +/* LasecSimul: light sleep stops the CPU clock, CCOUNT and the CCOMPARE timers with it: @stopped, and later again with
@@ -195,7 +216,7 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..d0fb67ec988e0c642ba1623223b6d5fd
  qemu_irq *xtensa_get_extints(CPUXtensaState *env);
  qemu_irq xtensa_get_runstall(CPUXtensaState *env);
  void xtensa_sync_window_from_phys(CPUXtensaState *env);
-@@ -710,6 +731,15 @@ static inline uint32_t xtensa_replicate_windowstart(CPUXtensaState *env)
+@@ -710,6 +732,15 @@ static inline uint32_t xtensa_replicate_windowstart(CPUXtensaState *env)
          (env->sregs[WINDOW_START] << env->config->nareg / 4);
  }
  
@@ -211,7 +232,7 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..d0fb67ec988e0c642ba1623223b6d5fd
  /* MMU modes definitions */
  #define MMU_USER_IDX 3
  
-@@ -726,6 +756,7 @@ static inline uint32_t xtensa_replicate_windowstart(CPUXtensaState *env)
+@@ -726,6 +757,7 @@ static inline uint32_t xtensa_replicate_windowstart(CPUXtensaState *env)
  #define XTENSA_TBFLAG_CWOE 0x40000
  #define XTENSA_TBFLAG_CALLINC_MASK 0x180000
  #define XTENSA_TBFLAG_CALLINC_SHIFT 19
@@ -219,7 +240,7 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..d0fb67ec988e0c642ba1623223b6d5fd
  
  #define XTENSA_CSBASE_LEND_MASK 0x0000ffff
  #define XTENSA_CSBASE_LEND_SHIFT 0
-@@ -741,9 +772,12 @@ static inline void cpu_get_tb_cpu_state(CPUXtensaState *env, vaddr *pc,
+@@ -741,9 +773,12 @@ static inline void cpu_get_tb_cpu_state(CPUXtensaState *env, vaddr *pc,
      *cs_base = 0;
      *flags = 0;
      *flags |= xtensa_get_ring(env);
@@ -233,7 +254,7 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..d0fb67ec988e0c642ba1623223b6d5fd
          target_ulong lend_dist =
              env->sregs[LEND] - (env->pc & -(1u << TARGET_PAGE_BITS));
  
-@@ -787,9 +821,7 @@ static inline void cpu_get_tb_cpu_state(CPUXtensaState *env, vaddr *pc,
+@@ -787,9 +822,7 @@ static inline void cpu_get_tb_cpu_state(CPUXtensaState *env, vaddr *pc,
      }
      if (xtensa_option_enabled(env->config, XTENSA_OPTION_WINDOWED_REGISTER) &&
          (env->sregs[PS] & (PS_WOE | PS_EXCM)) == PS_WOE) {
@@ -302,7 +323,7 @@ index 5546c82ecda9c86b123d4b9c5bb10dd6297e5cef..9a02e57bdf8fe26dd388812a3c5b09a1
          if (v & DBREAKC_SB_LB) {
              set_dbreak(env, i, env->sregs[DBREAKA + i], v);
 diff --git a/target/xtensa/exc_helper.c b/target/xtensa/exc_helper.c
-index ca629f071d1713455e8c37f59a0361107e86c450..083c21f6b6b5513f0aa67f419eb77e1718472283 100644
+index ca629f071d1713455e8c37f59a0361107e86c450..23c0842e6ee99dbd9a9be85b536566b8437a8d70 100644
 --- a/target/xtensa/exc_helper.c
 +++ b/target/xtensa/exc_helper.c
 @@ -84,6 +84,7 @@ void debug_exception_env(CPUXtensaState *env, uint32_t cause)
@@ -345,6 +366,14 @@ index ca629f071d1713455e8c37f59a0361107e86c450..083c21f6b6b5513f0aa67f419eb77e17
 +    loop_trace_break(env_cpu(env));
      qatomic_or(&env->sregs[INTSET],
                v & env->config->inttype_mask[INTTYPE_SOFTWARE]);
+ }
+@@ -138,6 +151,7 @@ static void intclear(CPUXtensaState *env, uint32_t v)
+ 
+ void HELPER(intclear)(CPUXtensaState *env, uint32_t v)
+ {
++    loop_trace_break(env_cpu(env));
+     intclear(env, v & (env->config->inttype_mask[INTTYPE_SOFTWARE] |
+                        env->config->inttype_mask[INTTYPE_EDGE]));
  }
 diff --git a/target/xtensa/gdbstub.c b/target/xtensa/gdbstub.c
 index d571c0b6b39ad2c2ade22aa8754d3c4ee9fa4c6e..dad6b39dfd1dd1b0b1e1d4ac0e4964aa51f1a837 100644

@@ -19,22 +19,24 @@ const CHIPS = {
   esp32: {
     board: "esp32_devkitc_v4", gnd: "GND1",
     led: "G04", button: "G15", pwm: ["G26", "G27"], adc: "G34", uart: ["G17", "G16"], remap: ["G32", "G33"],
-    spi: { mosi: "G23", miso: "G19" }, i2c: { sda: "G21", scl: "G22" },
+    spi: { mosi: "G23", miso: "G19" }, i2c: { sda: "G21", scl: "G22" }, touch: ["G14", "G25"],
   },
   esp32s3: {
     board: "esp32_s3_devkitc_1", gnd: "GND",
     led: "G04", button: "G05", pwm: ["G06", "G07"], adc: "G01", uart: ["G17", "G18"], remap: ["G15", "G16"],
-    spi: { mosi: "G11", miso: "G13" }, i2c: { sda: "G08", scl: "G09" },
+    spi: { mosi: "G11", miso: "G13" }, i2c: { sda: "G08", scl: "G09" }, touch: ["G02", "G21"],
+    tests: ["psram", "adc_continuo"], usbCdc: 3, // a porta serial do USB nativo
   },
 };
+CHIPS.esp32s3_otg = CHIPS.esp32s3; // a mesma placa, com o firmware compilado no modo "USB-OTG (TinyUSB)"
 const TESTS = ["clock", "timer", "dois_nucleos", "acorda_nucleo", "uart1_115200", "uart1_921600_8E2", "uart1_outros_pinos", "uart2",
-  "pwm_1kHz_25", "pwm_vira_gpio", "pcnt", "rmt", "rmt_longo", "mcpwm", "twai", "pulls", "spi_arduino", "spi_dma_cs0_modo0", "spi_dma_cs1_modo3", "i2c_varredura",
-  "i2c_ram", "troca_de_clock", "sono_leve", "reinicio", "sono_profundo"];
+  "pwm_1kHz_25", "pwm_vira_gpio", "pcnt", "rmt", "rmt_longo", "mcpwm", "twai", "pulls", "toque", "i2s", "spi_arduino", "spi_dma_cs0_modo0", "spi_dma_cs1_modo3", "i2c_varredura",
+  "i2c_ram", "troca_de_clock", "sono_leve", "reinicio", "sono_profundo", "acorda_toque"];
 
 const argv = process.argv.slice(2);
 const option = (name, fallback) => (argv.includes(`--${name}`) ? argv[argv.indexOf(`--${name}`) + 1] : fallback);
 const exe = process.platform === "win32" ? ".exe" : "";
-const boards = option("boards", "esp32,esp32s3").split(",").filter(Boolean);
+const boards = option("boards", "esp32,esp32s3,esp32s3_otg").split(",").filter(Boolean);
 const rate = Number(option("rate", "1"));
 const timeoutMs = Number(option("timeout", "60")) * 1000;
 const verbose = argv.includes("--verbose");
@@ -114,6 +116,9 @@ class Board {
     await this.wire(ram("sda"), this.pin(pins.i2c.sda));
     await this.wire(ram("scl"), this.pin(pins.i2c.scl));
     for (const address of ["a0", "a1", "a2"]) await this.wire(ram(address), ground);
+    const finger = await this.part("passive.capacitor", ["p1", "p2"], { capacitance: 100e-12 }); // o "dedo" do toque
+    await this.wire(finger("p1"), this.pin(pins.touch[0]));
+    await this.wire(finger("p2"), this.pin(pins.touch[1]));
     this.button = await this.part("switches.push", ["p1", "p2"]);
     await this.wire(this.button("p1"), this.pin(pins.button));
     await this.wire(this.button("p2"), ground);
@@ -143,7 +148,7 @@ class Board {
   async verify() {
     const ready = await this.waitFor("[PRONTO]");
     check(this.name, "chegou ao fim", ready, ready ? "sim" : `ultimas linhas: ${this.text.slice(-400)}`);
-    for (const test of TESTS) {
+    for (const test of [...TESTS, ...(this.pins.tests ?? [])]) {
       const line = this.text.split(/\r?\n/).find((text) => text.startsWith(`[T] ${test} `));
       check(this.name, test, !!line?.includes(" OK "), line?.slice(5 + test.length) ?? "sem resposta");
     }
@@ -151,13 +156,14 @@ class Board {
     check(this.name, "adc", !!adc && Math.abs(Number(adc[2]) - 1100) < 40, adc ? `1100 mV lidos como ${adc[2]} mV (${adc[1]})` : "sem leitura");
     if (!ready) return;
     const levels = new Set();
-    for (let i = 0; i < 40 && levels.size < 2; i++) {
+    for (let i = 0; i < 400 && levels.size < 2; i++) { // vira a cada 50 ms da placa; duas juntas andam a ~0,1x
       const volts = await this.voltage(this.pins.led);
       if (volts < 0.3 || volts > 3.0) levels.add(volts > 1);
       await sleep(15);
     }
     check(this.name, "led no circuito", levels.size === 2, `niveis vistos: ${[...levels]}`);
     await this.echo("abc xyz");
+    if (this.pins.usbCdc !== undefined) await this.usbEcho("usb abc 123");
     const button = this.button("p1").instanceId;
     for (let i = 1; i <= 3; i++) {
       await whenFree(() => this.client.setProperty(button, "closed", true));
@@ -166,6 +172,36 @@ class Board {
       await sleep(60);
       check(this.name, `botao ${i}`, seen, seen ? "interrupcao" : this.text.slice(-200));
     }
+    // Cliques em qualquer instante do programa, e o botao ainda responde: uma interrupcao perdida calava todos os pinos.
+    const press = (closed) => whenFree(() => this.client.setProperty(button, "closed", closed));
+    for (let i = 0; i < 300; i++) {
+      await press(true);
+      await sleep(1);
+      await press(false);
+      await sleep(1);
+    }
+    await sleep(300);
+    await this.poll();
+    const from = this.text.length;
+    await press(true);
+    for (let i = 0; i < 100 && !this.text.slice(from).includes("[BOTAO]"); i++) { await sleep(20); await this.poll(); }
+    await press(false);
+    check(this.name, "botao depois de 300 cliques", this.text.slice(from).includes("[BOTAO]"), JSON.stringify(this.text.slice(from).trim() || "sem interrupcao"));
+  }
+  // O USB CDC: o que o firmware manda pelo USB nativo chega a' porta do monitor, e o que se injeta nela volta em maiusculas.
+  async usbEcho(message) {
+    const port = this.pins.usbCdc;
+    let text = "";
+    const pull = async () => {
+      const hex = await whenFree(() => this.client.getProperty(this.mcu, `uart${port}_tx_monitor_hex`));
+      if (hex) text += Buffer.from(String(hex), "hex").toString("latin1");
+    };
+    for (let i = 0; i < 100 && !text.includes("[USB] ola pelo USB"); i++) { await pull(); await sleep(20); }
+    check(this.name, "usb_cdc saida", text.includes("[USB] ola pelo USB"), JSON.stringify(text.slice(-80)));
+    const from = text.length;
+    await whenFree(() => this.client.setProperty(this.mcu, `uart${port}_rx_inject_hex`, Buffer.from(message).toString("hex")));
+    for (let i = 0; i < 100 && !text.slice(from).includes(message.toUpperCase()); i++) { await sleep(20); await pull(); }
+    check(this.name, "usb_cdc eco", text.slice(from).includes(message.toUpperCase()), JSON.stringify(text.slice(from)));
   }
   async echo(message) {
     const from = this.text.length;

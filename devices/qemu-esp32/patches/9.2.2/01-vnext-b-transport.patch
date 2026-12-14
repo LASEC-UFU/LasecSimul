@@ -258,12 +258,45 @@ index 0000000000000000000000000000000000000000..d562197bba895cebf1d3b54cee9879ca
 +void setInterrupt(void);
 +
 +#endif
+diff --git a/include/lasecsimul/virtual_serial.h b/include/lasecsimul/virtual_serial.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..10413b937d1cb185746a1b244ced41f20e4ef19e
+--- /dev/null
++++ b/include/lasecsimul/virtual_serial.h
+@@ -0,0 +1,27 @@
++/*
++ * The QEMU end of a serial port without pins: a USB CDC device of any chip. The other end, in the Core, is
++ * core/include/lasecsimul/adapter/VirtualSerial.hpp, which the serial monitor opens like a UART.
++ *
++ * What the firmware sent goes to the Core as register writes of up to 7 bytes (the count in [59:56]) at an address the
++ * adapter reserved. A full lane only delays them: the queue keeps the bytes and tries again.
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#pragma once
++
++#include "exec/hwaddr.h"
++#include "qemu/timer.h"
++
++#define VIRTUAL_SERIAL_QUEUE 4096
++
++typedef struct LsVirtualSerial {
++    hwaddr core;                        /* the adapter's address */
++    uint8_t queue[VIRTUAL_SERIAL_QUEUE];
++    unsigned head, count;
++    QEMUTimer retry;
++} LsVirtualSerial;
++
++void virtual_serial_init(LsVirtualSerial *v, hwaddr core);
++/* The bytes it can take now: a sender that waits for room (a USB host that does not read) loses nothing. */
++unsigned virtual_serial_room(const LsVirtualSerial *v);
++void virtual_serial_send(LsVirtualSerial *v, const uint8_t *bytes, unsigned count);
 diff --git a/include/lasecsimul/vnext_b.h b/include/lasecsimul/vnext_b.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..5701a3fd0922cc22afc17c2774a885f26c95ae37
+index 0000000000000000000000000000000000000000..200ed930b6d9ce56b1a5578cc5bb9cb517ffdec8
 --- /dev/null
 +++ b/include/lasecsimul/vnext_b.h
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,142 @@
 +#pragma once
 +
 +/* E118 (EVIDENCE.md, 2026-09-05): explicit publish outcome for every VNEXT_B ring producer.
@@ -364,6 +397,8 @@ index 0000000000000000000000000000000000000000..5701a3fd0922cc22afc17c2774a885f2
 +/* Touch sensor: external capacitance of a SENS channel (0.1 pF) and the last probe the Core finished. */
 +uint32_t vnext_b_touch_cap_tenths_pf(unsigned channel);
 +uint32_t vnext_b_touch_done_seq(void);
++/* The number of the last probe measured, on a chip with `slots` touch pads (hw/misc/esp_vnext.c). */
++uint32_t vnext_b_touch_seq(unsigned slots);
 +/* Flag of a transfer whose result the controller already knows (vnext_b_i2c_forecast): the Core delivers it to
 + * the device and nobody waits for a reply. */
 +#define VNEXT_I2C_POSTED 32u

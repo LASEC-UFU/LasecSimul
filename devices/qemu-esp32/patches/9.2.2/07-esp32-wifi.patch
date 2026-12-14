@@ -1,19 +1,19 @@
-ESP32: Wi-Fi ligado à rede do computador
+Wi-Fi da família ESP ligado à rede do computador
 
 Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
 Problema: O upstream não tem o rádio: WiFi.begin() parava o programa.
-Por que: Modelo do rádio do ESP32 com um ponto de acesso interno, rede de usuário, rede do laboratório e mDNS.
+Por que: Modelo do rádio com um ponto de acesso interno, rede de usuário, rede do laboratório e mDNS. O que muda de chip para chip (endereços do MAC, blocos de RF, versões do driver) fica em tabelas: ESP32 e ESP32-S3.
 Depende de: 05
-Protegido por: mcu_firmware_openeth_network, scripts/test-mdns-linux.js, tests/unit/test-esp32-wifi-link
+Protegido por: mcu_firmware_openeth_network, mcu_firmware_openeth_network esp32s3, scripts/test-mdns-linux.js, tests/unit/test-esp32-wifi-link
 No upstream: Só do LasecSimul.
 Sai quando: Se a Espressif publicar um modelo do rádio.
 ---
 diff --git a/hw/misc/esp32_wifi.c b/hw/misc/esp32_wifi.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..47aa655d3a91238ce29cfba7094386ead488fdcd
+index 0000000000000000000000000000000000000000..14dfafcf1ee44d0e1463fcf2d78da54f88e13092
 --- /dev/null
 +++ b/hw/misc/esp32_wifi.c
-@@ -0,0 +1,206 @@
+@@ -0,0 +1,279 @@
 +#include "qemu/osdep.h"
 +#include "qemu/log.h"
 +#include "qemu/error-report.h"
@@ -30,24 +30,68 @@ index 0000000000000000000000000000000000000000..47aa655d3a91238ce29cfba7094386ea
 +
 +#define DEBUG 0
 +
++const EspWifiMac esp32_wifi_mac = {
++    .size = 0x1000, .dma_base = 0x3ff00000,
++    .int_status = 0xc48, .int_clr = 0xc4c,
++    .tx_queue = 0xd20, .tx_queues = 1,
++    .fixed = {
++        { 0x84, ~0u, 0 },  /* DMA_IN_STATUS */
++        { 0xcc8, ~0u, 1 }, /* STATUS */
++        { 0xd24, ~0u, 1 }, /* DMA_OUT_STATUS */
++    },
++};
++
++/* From ESP-IDF's libpp and the ROM (hal_mac_*, wDev_*, lmacTxFrame), whose symbols Espressif publishes. */
++const EspWifiMac esp32s3_wifi_mac = {
++    .size = 0x3000, .dma_base = 0x3fc00000,
++    .int_status = 0xc3c, .int_clr = 0xc40,
++    .rx_next = 0x8c, .rx_last = 0x90, .rx_reload = 0x84,
++    .tx_queue = 0xd08, .tx_queues = 8,
++    .tx_done = 0xcb0, .tx_done_clr = 0xcac,
++    .rx_ctrl_48 = true,
++    .fixed = { { 0xd14, 1, 1 } }, /* hal_init() waits for it */
++};
++
++/* A descriptor's address from a register with its low 20 bits, or whole. */
++static uint32_t dma_address(Esp32WifiState *s, uint32_t value)
++{
++    value &= 0xfffff;
++    return value ? s->mac->dma_base | value : 0;
++}
++
++static bool descriptor_read(uint32_t address, dma_list_item *item)
++{
++    return address && address_space_read(&address_space_memory, address, MEMTXATTRS_UNSPECIFIED, item, 12) == MEMTX_OK;
++}
++
++unsigned esp32_wifi_current_channel(Esp32WifiState *s)
++{
++    if (s->tuned_channel) {
++        esp32_wifi_channel = s->tuned_channel(s->tuned_opaque);
++    }
++    return esp32_wifi_channel > 0 ? esp32_wifi_channel : 1;
++}
++
 +static uint64_t esp32_wifi_read(void *opaque, hwaddr addr, unsigned int size)
 +{
-+    
 +    Esp32WifiState *s = ESP32_WIFI(opaque);
++    const EspWifiMac *mac = s->mac;
 +    uint32_t r = s->mem[addr/4];
-+    
-+    switch(addr) {
-+        case A_WIFI_DMA_IN_STATUS:
-+            r=0;
-+            break;
-+        case A_WIFI_DMA_INT_STATUS:
-+        case A_WIFI_DMA_INT_CLR:
-+            r=s->raw_interrupt;
-+            break;
-+        case A_WIFI_STATUS:
-+        case A_WIFI_DMA_OUT_STATUS:
-+            r=1;
-+            break;           
++
++    if (addr == mac->int_status || addr == mac->int_clr) {
++        r = s->raw_interrupt;
++    } else if (mac->tx_done && addr == mac->tx_done) {
++        r = s->tx_done;
++    } else if (mac->rx_next && addr == mac->rx_next) {
++        r = s->dma_inlink_address ? s->dma_inlink_address : 0x3ff00000; /* none: what wDev_AppendRxBlocks() looks for */
++    } else if (mac->rx_last && addr == mac->rx_last) {
++        r = s->rx_last;
++    } else {
++        for (int i = 0; i < ARRAY_SIZE(mac->fixed) && mac->fixed[i].addr; i++) {
++            if (mac->fixed[i].addr == addr) {
++                r = (r & ~mac->fixed[i].mask) | mac->fixed[i].value;
++            }
++        }
 +    }
 +
 +    if(DEBUG) printf("esp32_wifi_read  0x%04lx= 0x%08x\n",(unsigned long) addr,r);
@@ -60,45 +104,65 @@ index 0000000000000000000000000000000000000000..47aa655d3a91238ce29cfba7094386ea
 +}
 +
 +void Esp32_WLAN_frame_delivered(Esp32WifiState *s){
-+    s->raw_interrupt |= 0x80;
-+    qemu_set_irq(s->irq, 1);
++    set_interrupt(s, 0x80);
++}
++
++/* A frame from the guest: the descriptors' buffers, one after the other. */
++static void transmit(Esp32WifiState *s, uint32_t descriptor)
++{
++    mac80211_frame frame;
++    dma_list_item item;
++    const unsigned room = offsetof(mac80211_frame, data_and_fcs) + sizeof(frame.data_and_fcs);
++    unsigned length = 0;
++
++    while (descriptor_read(descriptor, &item)) {
++        const unsigned n = MIN((unsigned)item.length, room - length);
++        address_space_read(&address_space_memory, item.address, MEMTXATTRS_UNSPECIFIED, (uint8_t *)&frame + length, n);
++        length += n;
++        if (item.eof || !item.next || length == room || !s->mac->tx_done) {
++            break; /* the ESP32's driver sends one descriptor, whose link is not cleared */
++        }
++        descriptor = dma_address(s, item.next);
++    }
++    // frame from esp32 to ap
++    frame.frame_length = length;
++    frame.next_frame = 0;
++    if (s->direct_uplink) {
++        /* The DMA read placed the raw 802.11 frame at the front of
++         * the carrier; hand those bytes to the transparent link. */
++        Esp32_WLAN_transparent_tx(s, (const uint8_t *)&frame, length);
++    } else {
++        Esp32_WLAN_handle_frame(s, &frame);
++    }
 +}
 +
 +static void esp32_wifi_write(void *opaque, hwaddr addr, uint64_t value,
 +                                 unsigned int size) {
 +    Esp32WifiState *s = ESP32_WIFI(opaque);
++    const EspWifiMac *mac = s->mac;
 +    if(DEBUG) printf("esp32_wifi_write 0x%04lx= 0x%08lx\n",(unsigned long) addr, (unsigned long) value);
 +
-+    switch (addr) {
-+        case A_WIFI_DMA_INLINK:
-+            s->dma_inlink_address = value;
-+            break;
-+        case A_WIFI_DMA_INT_CLR:
-+            s->raw_interrupt &= ~value;
-+            if(s->raw_interrupt==0)
-+                qemu_set_irq(s->irq, 0);
-+            break;
-+        case A_WIFI_DMA_OUTLINK:
-+            if (value & 0xc0000000) {                        
-+                // do a DMA transfer to the hardware from esp32 memory
-+                mac80211_frame frame;
-+                dma_list_item item;
-+                unsigned memaddr = (0x3ff00000 | (value & 0xfffff));
-+                address_space_read(&address_space_memory, memaddr,
-+                            MEMTXATTRS_UNSPECIFIED, &item, 12);
-+                address_space_read(&address_space_memory, item.address,
-+                            MEMTXATTRS_UNSPECIFIED, &frame, item.length);
-+                // frame from esp32 to ap
-+                frame.frame_length=item.length;
-+                frame.next_frame=0;
-+                if (s->direct_uplink) {
-+                    /* The DMA read placed the raw 802.11 frame at the front of
-+                     * the carrier; hand those bytes to the transparent link. */
-+                    Esp32_WLAN_transparent_tx(s, (const uint8_t *)&frame, item.length);
-+                } else {
-+                    Esp32_WLAN_handle_frame(s, &frame);
-+                }
-+            }
++    if (addr == A_WIFI_DMA_INLINK) {
++        s->dma_inlink_address = mac->rx_next ? dma_address(s, value) : value;
++    } else if (addr == mac->int_clr) {
++        s->raw_interrupt &= ~value;
++        if(s->raw_interrupt==0)
++            qemu_set_irq(s->irq, 0);
++    } else if (mac->tx_done_clr && addr == mac->tx_done_clr) {
++        s->tx_done &= ~value;
++    } else if (mac->rx_reload && addr == mac->rx_reload && (value & 1)) {
++        /* The driver linked more buffers after the last one: the DMA goes on from there if it had run out. */
++        dma_list_item item;
++        if (!s->dma_inlink_address && descriptor_read(s->rx_last, &item)) {
++            s->dma_inlink_address = dma_address(s, item.next);
++        }
++        value &= ~1u;
++    } else if (addr <= mac->tx_queue && addr > mac->tx_queue - 8 * mac->tx_queues && !((mac->tx_queue - addr) & 7) &&
++               (mac->tx_done ? (value & 0xc0000000) == 0xc0000000 : (value & 0xc0000000) != 0)) {
++        s->mem[addr / 4] = mac->tx_done ? value & 0x3fffffff : value; /* the queue is free again when the frame has gone */
++        s->tx_done |= BIT((mac->tx_queue - addr) / 8);
++        transmit(s, dma_address(s, value));
++        return;
 +    }
 +    s->mem[addr/4]=value;
 +}
@@ -111,43 +175,47 @@ index 0000000000000000000000000000000000000000..47aa655d3a91238ce29cfba7094386ea
 +    return 0;
 +}
 +// frame from ap to esp32
-+void Esp32_sendFrame(Esp32WifiState *s, mac80211_frame *frame,int length, int signal_strength) {    
-+    if(s->dma_inlink_address==0) return;
-+    uint8_t header[sizeof(wifi_pkt_rx_ctrl_t)+length];
-+    memset(header,0,sizeof(header));
-+    wifi_pkt_rx_ctrl_t *pkt=(wifi_pkt_rx_ctrl_t *)header;
-+    *pkt=(wifi_pkt_rx_ctrl_t){
-+        .rssi=(signal_strength+(rand()%10)+96),
-+        .rate=11,
-+        .sig_len=length,
-+        .sig_len_copy=length,
-+        .legacy_length=length,
-+        .noise_floor=-97,
-+        .channel=esp32_wifi_channel,
-+        .timestamp=(qemu_clock_get_ns(QEMU_CLOCK_REALTIME)/1000),
-+    };
-+    // These 4 bits are set if the mac addresses previously stored at 0x40 and 0x48
-+    // match the destination or bssid addresses in the frame
-+    if(match_mac_address(frame->destination_address,(uint8_t *)s->mem+0x40)) 
-+        pkt->damatch0=1;
-+    if(match_mac_address(frame->destination_address,(uint8_t *)s->mem+0x48)) 
-+        pkt->damatch1=1;
-+    if(match_mac_address(frame->bssid_address,(uint8_t *)s->mem+0x40)) 
-+        pkt->bssidmatch0=1;
-+    if(match_mac_address(frame->bssid_address,(uint8_t *)s->mem+0x48)) 
-+        pkt->bssidmatch1=1;
-+    //printf("...%x %x\n",header[3],frame->destination_address[0]);
-+
-+    memcpy(header+sizeof(wifi_pkt_rx_ctrl_t),frame,length);
-+    length+=sizeof(wifi_pkt_rx_ctrl_t);
-+    // do a DMA transfer from the hardware to esp32 memory
++void Esp32_sendFrame(Esp32WifiState *s, mac80211_frame *frame,int length, int signal_strength) {
 +    dma_list_item item;
-+    address_space_read(&address_space_memory, s->dma_inlink_address, MEMTXATTRS_UNSPECIFIED, &item, 12);
-+    address_space_write(&address_space_memory, item.address, MEMTXATTRS_UNSPECIFIED, header, length);
-+    item.length=length;
++    union {
++        wifi_pkt_rx_ctrl_t esp32;
++        wifi_pkt_rx_ctrl_c3_t after;
++    } ctrl;
++    const uint8_t *da = frame->destination_address, *bssid = frame->bssid_address, *own = (uint8_t *)s->mem + 0x40;
++    const unsigned ctrl_size = s->mac->rx_ctrl_48 ? sizeof(ctrl.after) : sizeof(ctrl.esp32);
++
++    if (!descriptor_read(s->dma_inlink_address, &item)) return;
++    memset(&ctrl, 0, sizeof(ctrl));
++    // the damatch and bssidmatch bits are set if the mac addresses previously stored at 0x40 and 0x48
++    // match the destination or bssid addresses in the frame
++#define FILL(c) do { \
++        (c).rssi = signal_strength + (rand() % 10) + (s->mac->rx_ctrl_48 ? 0 : 96); \
++        (c).rate = 11; \
++        (c).sig_len = length; \
++        (c).sig_len_copy = length; \
++        (c).legacy_length = length; \
++        (c).noise_floor = -97; \
++        (c).channel = esp32_wifi_current_channel(s); \
++        (c).timestamp = qemu_clock_get_ns(QEMU_CLOCK_REALTIME) / 1000; \
++        (c).damatch0 = match_mac_address((uint8_t *)da, (uint8_t *)own); \
++        (c).damatch1 = match_mac_address((uint8_t *)da, (uint8_t *)own + 8); \
++        (c).bssidmatch0 = match_mac_address((uint8_t *)bssid, (uint8_t *)own); \
++        (c).bssidmatch1 = match_mac_address((uint8_t *)bssid, (uint8_t *)own + 8); \
++    } while (0)
++    if (s->mac->rx_ctrl_48) {
++        FILL(ctrl.after);
++    } else {
++        FILL(ctrl.esp32);
++    }
++#undef FILL
++    // do a DMA transfer from the hardware to esp32 memory
++    address_space_write(&address_space_memory, item.address, MEMTXATTRS_UNSPECIFIED, &ctrl, ctrl_size);
++    address_space_write(&address_space_memory, item.address + ctrl_size, MEMTXATTRS_UNSPECIFIED, frame, length);
++    item.length = length + ctrl_size;
 +    item.eof=1;
 +    address_space_write(&address_space_memory, s->dma_inlink_address, MEMTXATTRS_UNSPECIFIED,&item,4);
-+    s->dma_inlink_address=item.next;
++    s->rx_last = s->dma_inlink_address;
++    s->dma_inlink_address = s->mac->rx_next ? dma_address(s, item.next) : item.next;
 +    set_interrupt(s,0x1000024);
 +}
 +
@@ -162,6 +230,8 @@ index 0000000000000000000000000000000000000000..47aa655d3a91238ce29cfba7094386ea
 +    Esp32WifiState *s = ESP32_WIFI(dev);
 +
 +    s->dma_inlink_address=0;
++    s->rx_last = 0;
++    s->tx_done = 0;
 +    memset(s->mem,0,sizeof(s->mem));
 +    Esp32_WLAN_reset_ap(s);
 +    Esp32_WLAN_transparent_reset(s);
@@ -172,9 +242,12 @@ index 0000000000000000000000000000000000000000..47aa655d3a91238ce29cfba7094386ea
 +    Esp32WifiState *s = ESP32_WIFI(dev);
 +    SysBusDevice *sbd = SYS_BUS_DEVICE(dev);
 +    s->dma_inlink_address=0;
++    if (!s->mac) {
++        s->mac = &esp32_wifi_mac;
++    }
 +
 +    memory_region_init_io(&s->iomem, OBJECT(dev), &esp32_wifi_ops, s,
-+                          TYPE_ESP32_WIFI, 0x1000);
++                          TYPE_ESP32_WIFI, s->mac->size);
 +    sysbus_init_mmio(sbd, &s->iomem);
 +    sysbus_init_irq(sbd, &s->irq);
 +    memset(s->mem,0,sizeof(s->mem));
@@ -222,10 +295,10 @@ index 0000000000000000000000000000000000000000..47aa655d3a91238ce29cfba7094386ea
 +type_init(esp32_wifi_register_types)
 diff --git a/hw/misc/esp32_wifi_ap.c b/hw/misc/esp32_wifi_ap.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..c68baea99cdee2aa56fc57c5d32e3ca3ea83b58a
+index 0000000000000000000000000000000000000000..1ca0b0d8ac13724f8fc61e08501bb44403371c0b
 --- /dev/null
 +++ b/hw/misc/esp32_wifi_ap.c
-@@ -0,0 +1,791 @@
+@@ -0,0 +1,793 @@
 +/**
 + * QEMU WLAN access point emulation
 + *
@@ -761,7 +834,9 @@ index 0000000000000000000000000000000000000000..c68baea99cdee2aa56fc57c5d32e3ca3
 +    Esp32_WLAN_reset_ap(s);
 +
 +    s->beacon_timer = timer_new_ns(QEMU_CLOCK_REALTIME, Esp32_WLAN_beacon_timer, s);
-+    timer_mod(s->beacon_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME)+BEACON_TIME);
++    if (!s->direct_uplink) { /* the transparent link sends no beacon */
++        timer_mod(s->beacon_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME)+BEACON_TIME);
++    }
 +
 +    // setup the timer but only schedule
 +    // it when necessary...
@@ -1019,10 +1094,10 @@ index 0000000000000000000000000000000000000000..c68baea99cdee2aa56fc57c5d32e3ca3
 +
 diff --git a/hw/misc/esp32_wifi_link.c b/hw/misc/esp32_wifi_link.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..e4cf64021b01d67b0dbc3e8f21ac7840fd55b20f
+index 0000000000000000000000000000000000000000..94d355c225d06469b4eb05473155e90ebdafcd68
 --- /dev/null
 +++ b/hw/misc/esp32_wifi_link.c
-@@ -0,0 +1,605 @@
+@@ -0,0 +1,629 @@
 +/*
 + * ESP32 Wi-Fi transparent uplink: pure frame/link logic.
 + * See include/hw/misc/esp32_wifi_link.h for the model.
@@ -1468,9 +1543,34 @@ index 0000000000000000000000000000000000000000..e4cf64021b01d67b0dbc3e8f21ac7840
 +    0x4a, 0x0a, 0xc0, 0x20, 0x00, 0x29, 0x3a, 0xa2, 0xca, 0x14, 0xc0, 0x20, 0x00,
 +};
 +
++/*
++ * The same sequence as the ESP32-S3's compiler writes it (no memw), up to the `movi a12, sizeof(wifi_config_t)` that
++ * follows: the size tells the release apart, and with it where the fields are.
++ */
++#define ESP32S3_SET_CONFIG(size) { \
++    0x22, 0x4a, 0x08, 0x89, 0x1a, 0x0c, 0x02, 0x0c, 0x08, 0x82, 0x4a, 0x09, 0x82, \
++    0x4a, 0x0a, 0x29, 0x3a, 0xc2, 0xa0, size, 0xbd, 0x03, 0xa2, 0xca, 0x14, \
++}
++static const uint8_t anchor_s3_idf44_set_config[] = ESP32S3_SET_CONFIG(140);
++static const uint8_t anchor_s3_idf53_set_config[] = ESP32S3_SET_CONFIG(180);
++static const uint8_t anchor_s3_idf55_set_config[] = ESP32S3_SET_CONFIG(184);
++
++#define ESP32S3_PROFILE(release, bytes, size, pmf) { \
++    .name = release, .irom_low = 0x42000000, .irom_high = 0x44000000, .anchor = bytes, .anchor_len = sizeof(bytes), .entry_search_back = 200, .config_size = size, \
++    .off_password = 32, .password_len = 64, .off_bssid_set = 100, .off_authmode = 120, .off_pmf_required = pmf, \
++}
++
++#define ESP32_IROM_LOW         0x400c2000u
++#define ESP32_IROM_HIGH        0x40c00000u
++
 +const Esp32WifiDriverProfile esp32_wifi_driver_profiles[] = {
++    ESP32S3_PROFILE("esp32s3, esp-idf 4.4 (arduino-esp32 2.0)", anchor_s3_idf44_set_config, 140, 125),
++    ESP32S3_PROFILE("esp32s3, esp-idf 5.3 (arduino-esp32 3.1)", anchor_s3_idf53_set_config, 180, 125),
++    ESP32S3_PROFILE("esp32s3, esp-idf 5.5 (arduino-esp32 3.3)", anchor_s3_idf55_set_config, 184, 129),
 +    {
 +        .name = "esp-idf 5.5 libnet80211 (arduino-esp32 3.3)",
++        .irom_low = ESP32_IROM_LOW,
++        .irom_high = ESP32_IROM_HIGH,
 +        .anchor = anchor_idf55_set_config,
 +        .anchor_len = sizeof(anchor_idf55_set_config),
 +        .entry_search_back = 200,
@@ -1513,8 +1613,6 @@ index 0000000000000000000000000000000000000000..e4cf64021b01d67b0dbc3e8f21ac7840
 +#define ESP_IMAGE_MAGIC        0xe9
 +#define ESP_IMAGE_HEADER_LEN   24
 +#define ESP_IMAGE_MAX_SEGMENTS 16
-+#define ESP32_IROM_LOW         0x400c2000u
-+#define ESP32_IROM_HIGH        0x40c00000u
 +
 +static const uint8_t *find_bytes(const uint8_t *hay, size_t hay_len,
 +                                 const uint8_t *needle, size_t needle_len)
@@ -1561,31 +1659,32 @@ index 0000000000000000000000000000000000000000..e4cf64021b01d67b0dbc3e8f21ac7840
 +            return count;
 +        }
 +        *valid = true;
-+        if (load >= ESP32_IROM_LOW && load < ESP32_IROM_HIGH) {
-+            for (size_t p = 0; p < esp32_wifi_driver_profile_count; p++) {
-+                const Esp32WifiDriverProfile *profile = &esp32_wifi_driver_profiles[p];
-+                const uint8_t *seg = flash + pos;
-+                size_t search_from = 0;
-+                const uint8_t *hit;
-+                while (count < max_sites &&
-+                       (hit = find_bytes(seg + search_from, size - search_from,
-+                                         profile->anchor, profile->anchor_len)) != NULL) {
-+                    const size_t anchor_pos = (size_t)(hit - seg);
-+                    search_from = anchor_pos + 1;
-+                    /* Walk back to the function's `entry a1, imm` (opcode 0x36,
-+                     * s-field a1 -> second byte 0x41). */
-+                    const size_t back = anchor_pos < profile->entry_search_back
-+                        ? anchor_pos : profile->entry_search_back;
-+                    for (size_t d = 2; d <= back; d++) {
-+                        const uint8_t *e = hit - d;
-+                        if (e[0] == 0x36 && e[1] == 0x41) {
-+                            sites[count++] = (Esp32WifiHookSite){
-+                                .vaddr = load + (uint32_t)(e - seg),
-+                                .profile = profile,
-+                                .flash_offset = offset,
-+                            };
-+                            break;
-+                        }
++        for (size_t p = 0; p < esp32_wifi_driver_profile_count; p++) {
++            const Esp32WifiDriverProfile *profile = &esp32_wifi_driver_profiles[p];
++            if (load < profile->irom_low || load >= profile->irom_high) {
++                continue;
++            }
++            const uint8_t *seg = flash + pos;
++            size_t search_from = 0;
++            const uint8_t *hit;
++            while (count < max_sites &&
++                   (hit = find_bytes(seg + search_from, size - search_from,
++                                     profile->anchor, profile->anchor_len)) != NULL) {
++                const size_t anchor_pos = (size_t)(hit - seg);
++                search_from = anchor_pos + 1;
++                /* Walk back to the function's `entry a1, imm` (opcode 0x36,
++                 * s-field a1 -> second byte 0x41). */
++                const size_t back = anchor_pos < profile->entry_search_back
++                    ? anchor_pos : profile->entry_search_back;
++                for (size_t d = 2; d <= back; d++) {
++                    const uint8_t *e = hit - d;
++                    if (e[0] == 0x36 && e[1] == 0x41) {
++                        sites[count++] = (Esp32WifiHookSite){
++                            .vaddr = load + (uint32_t)(e - seg),
++                            .profile = profile,
++                            .flash_offset = offset,
++                        };
++                        break;
 +                    }
 +                }
 +            }
@@ -1848,10 +1947,10 @@ index 0000000000000000000000000000000000000000..3100e93ff39669ea94c5a407bc883828
 +}
 diff --git a/hw/misc/esp32_wifi_transparent.c b/hw/misc/esp32_wifi_transparent.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..cfb06ad9c6385b0f1695ce4c30afb54ee2f16878
+index 0000000000000000000000000000000000000000..0842475bdcf326b10563f44c4d579778f4003c1d
 --- /dev/null
 +++ b/hw/misc/esp32_wifi_transparent.c
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,133 @@
 +/*
 + * ESP32 Wi-Fi transparent open uplink: device glue (docs/47).
 + *
@@ -1892,11 +1991,6 @@ index 0000000000000000000000000000000000000000..cfb06ad9c6385b0f1695ce4c30afb54e
 +    Esp32_WLAN_insert_frame(s, frame);
 +}
 +
-+static uint8_t transparent_channel(void)
-+{
-+    return esp32_wifi_channel > 0 ? (uint8_t)esp32_wifi_channel : 1;
-+}
-+
 +static uint64_t transparent_tsf(void)
 +{
 +    return qemu_clock_get_ns(QEMU_CLOCK_REALTIME) / 1000;
@@ -1930,7 +2024,7 @@ index 0000000000000000000000000000000000000000..cfb06ad9c6385b0f1695ce4c30afb54e
 +            break;
 +        }
 +        n = esp32_wlan_build_probe_response(out, sizeof(out), h.addr2, s->link.bssid, seq,
-+                                            ssid, ssid_len, transparent_channel(),
++                                            ssid, ssid_len, esp32_wifi_current_channel(s),
 +                                            transparent_tsf());
 +        break;
 +    }
@@ -2650,12 +2744,245 @@ index 0000000000000000000000000000000000000000..53e64bbcc607a7f04175beeb0fe29c15
 +void insertCRC(mac80211_frame *frame);
 +
 +#endif // esp32_wlan_packet_h
+diff --git a/hw/misc/esp_radio.c b/hw/misc/esp_radio.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..66257847b48f25363a6b6e9910d7d45496c12bbb
+--- /dev/null
++++ b/hw/misc/esp_radio.c
+@@ -0,0 +1,108 @@
++/*
++ * The RF blocks of the ESP32-S3 (and the chips after the ESP32): the front end, the baseband, the analog I2C master
++ *
++ * Nothing here is documented. ESP-IDF's closed PHY library calibrates them when Wi-Fi (or Bluetooth) starts: it writes
++ * hundreds of registers and waits for a few bits that say that a measurement is over. The simulator has no air, so the
++ * registers keep what is written, and those bits (found by following the library and the ROM, whose symbols Espressif
++ * publishes) always read set. The frames go through the MAC, hw/misc/esp32_wifi.c, which only needs the channel.
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#include "qemu/osdep.h"
++#include "qemu/bitops.h"
++#include "qapi/error.h"
++#include "hw/misc/esp_radio.h"
++
++static uint32_t reg(const EspRadioState *s, hwaddr addr)
++{
++    for (unsigned i = 0; i < ESP_RADIO_BLOCKS && s->blocks[i].regs; i++) {
++        const hwaddr offset = addr - s->blocks[i].base;
++        if (addr >= s->blocks[i].base && offset < s->layout->blocks[i].size) {
++            return s->blocks[i].regs[offset / 4];
++        }
++    }
++    return 0;
++}
++
++unsigned esp_radio_channel(const EspRadioState *s)
++{
++    const unsigned mhz = extract32(reg(s, s->layout->freq), 20, 8); /* above 2400 */
++
++    return mhz == 84 ? 14 : mhz >= 12 && mhz <= 72 ? (mhz - 7) / 5 : 0;
++}
++
++static uint64_t esp_radio_read(void *opaque, hwaddr offset, unsigned int size)
++{
++    struct EspRadioBlock *b = opaque;
++    const EspRadioLayout *l = b->radio->layout;
++    const hwaddr addr = b->base + offset;
++    uint32_t value = b->regs[offset / 4];
++
++    for (unsigned i = 0; i < ARRAY_SIZE(l->ready) && l->ready[i].addr; i++) {
++        if (l->ready[i].addr == addr) {
++            value |= l->ready[i].bits;
++        }
++    }
++    if (addr == l->freq_locked) {
++        value = deposit32(value, 17, 7, extract32(reg(b->radio, l->freq), 20, 8));
++    }
++    return value;
++}
++
++static void esp_radio_write(void *opaque, hwaddr offset, uint64_t value, unsigned int size)
++{
++    struct EspRadioBlock *b = opaque;
++
++    b->regs[offset / 4] = value;
++}
++
++static const MemoryRegionOps esp_radio_ops = {
++    .read = esp_radio_read,
++    .write = esp_radio_write,
++    .endianness = DEVICE_LITTLE_ENDIAN,
++};
++
++EspRadioState *esp_radio_create(Object *soc, BusState *bus, MemoryRegion *memory, const EspRadioLayout *layout)
++{
++    DeviceState *dev = qdev_new(TYPE_ESP_RADIO);
++    EspRadioState *s = ESP_RADIO(dev);
++
++    object_property_add_child(soc, "radio", OBJECT(dev));
++    s->layout = layout;
++    for (unsigned i = 0; i < ESP_RADIO_BLOCKS && layout->blocks[i].size; i++) {
++        struct EspRadioBlock *b = &s->blocks[i];
++        b->radio = s;
++        b->base = layout->blocks[i].base;
++        b->regs = g_malloc0(layout->blocks[i].size);
++        memory_region_init_io(&b->iomem, OBJECT(dev), &esp_radio_ops, b, TYPE_ESP_RADIO, layout->blocks[i].size);
++        sysbus_init_mmio(SYS_BUS_DEVICE(dev), &b->iomem);
++        memory_region_add_subregion_overlap(memory, b->base, &b->iomem, 0);
++    }
++    qdev_realize_and_unref(dev, bus, &error_fatal);
++    return s;
++}
++
++static void esp_radio_reset_hold(Object *obj, ResetType type)
++{
++    EspRadioState *s = ESP_RADIO(obj);
++
++    for (unsigned i = 0; i < ESP_RADIO_BLOCKS && s->blocks[i].regs; i++) {
++        memset(s->blocks[i].regs, 0, s->layout->blocks[i].size);
++    }
++}
++
++static void esp_radio_class_init(ObjectClass *klass, void *data)
++{
++    RESETTABLE_CLASS(klass)->phases.hold = esp_radio_reset_hold;
++}
++
++static const TypeInfo esp_radio_types[] = {
++    {
++        .name = TYPE_ESP_RADIO,
++        .parent = TYPE_SYS_BUS_DEVICE,
++        .instance_size = sizeof(EspRadioState),
++        .class_init = esp_radio_class_init,
++    },
++};
++
++DEFINE_TYPES(esp_radio_types)
+diff --git a/hw/xtensa/esp_wifi_hook.c b/hw/xtensa/esp_wifi_hook.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8c2d34cbb8011dbcf3e7f9c3c5153e9513ea8d5
+--- /dev/null
++++ b/hw/xtensa/esp_wifi_hook.c
+@@ -0,0 +1,113 @@
++/*
++ * Explicit "ignore station password" support (docs/47), approved for LasecSimul, on the ESP32 and the ESP32-S3.
++ *
++ * A plain WiFi.begin(ssid, password) makes the closed esp_wifi driver require a
++ * WPA2 network (threshold.authmode = WPA2_PSK), which the transparent open link
++ * cannot satisfy and does not want to (the simulator models no Wi-Fi security).
++ * When the esp32_wifi device has ignore-sta-password set, we locate the driver's
++ * esp_wifi_set_config() by its build fingerprint in the flash image and place a
++ * software instruction breakpoint just after its `entry`. Each time it is
++ * reached we clear the security fields (authmode -> WIFI_AUTH_OPEN, password,
++ * bssid_set, pmf.required) of the wifi_config the driver just built, then let it
++ * run on. The password bytes are overwritten, never read or logged.
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#include "qemu/osdep.h"
++#include "qemu/log.h"
++#include "qemu/units.h"
++#include "cpu.h"
++#include "exec/exec-all.h"
++#include "sysemu/block-backend.h"
++#include "hw/xtensa/esp_wifi_hook.h"
++
++typedef struct Esp32StaConfigHook {
++    uint32_t bp_vaddr;                       /* PC of the breakpoint (after entry) */
++    const Esp32WifiDriverProfile *profile;
++    bool logged;
++} Esp32StaConfigHook;
++
++static Esp32StaConfigHook esp32_sta_hooks[8];
++static int esp32_sta_hook_count;
++
++static void esp32_sta_config_bp_check(CPUState *cs)
++{
++    CPUXtensaState *env = cpu_env(cs);
++    const uint32_t conf = env->regs[3];       /* 2nd arg of esp_wifi_set_config */
++
++    for (int i = 0; i < esp32_sta_hook_count; i++) {
++        Esp32StaConfigHook *hook = &esp32_sta_hooks[i];
++        Esp32WifiConfigRange ranges[ESP32_WIFI_CONFIG_RANGES];
++        const uint8_t zeros[64] = { 0 };
++
++        if (env->pc != hook->bp_vaddr) {
++            continue;                         /* an IBREAK of the guest itself */
++        }
++        const int n = esp32_wifi_sta_config_ranges(hook->profile, ranges);
++
++        for (int k = 0; k < n; k++) {
++            g_assert(ranges[k].len <= sizeof(zeros));
++            cpu_memory_rw_debug(cs, conf + ranges[k].offset, (void *)zeros,
++                                ranges[k].len, true);
++        }
++        if (!hook->logged) {
++            qemu_log("esp32_wifi: ignore-sta-password active; station config forced to "
++                     "WIFI_AUTH_OPEN (%s)\n", hook->profile->name);
++            hook->logged = true;
++        }
++        /* All matches are the same function body, so any hit is a genuine
++         * esp_wifi_set_config with the config pointer in a3. */
++        break;
++    }
++}
++
++void esp_wifi_install_password_hook(Esp32WifiState *wifi, CPUState *cpu0, CPUState *cpu1, BlockBackend *blk)
++{
++    if (!blk || !wifi || !wifi->ignore_sta_password || !wifi->direct_uplink) {
++        return;
++    }
++    int64_t len = blk_getlength(blk);
++    if (len <= 0 || len > 16 * MiB) {
++        return;
++    }
++    uint8_t *image = g_malloc(len);
++    if (blk_pread(blk, 0, len, image, 0) < 0) {
++        g_free(image);
++        return;
++    }
++
++    Esp32WifiHookSite sites[8];
++    int apps = 0;
++    const int found = esp32_wifi_scan_flash_image(image, len, sites,
++                                                  ARRAY_SIZE(sites), &apps);
++    g_free(image);
++
++    if (found == 0) {
++        if (apps > 0) {
++            qemu_log("esp32_wifi: ignore-sta-password set but the firmware Wi-Fi driver "
++                     "was not recognized; a password-protected WiFi.begin() may not "
++                     "associate. Connect to an open network or update the driver "
++                     "fingerprint.\n");
++        }
++        return;
++    }
++
++    esp32_sta_hook_count = 0;
++    for (int i = 0; i < found && esp32_sta_hook_count < (int)ARRAY_SIZE(esp32_sta_hooks);
++         i++) {
++        /* Break just past the 3-byte `entry` so the windowed argument registers
++         * (a2/a3) are already rotated in when the breakpoint fires. */
++        const uint32_t bp = sites[i].vaddr + 3;
++        esp32_sta_hooks[esp32_sta_hook_count].bp_vaddr = bp;
++        esp32_sta_hooks[esp32_sta_hook_count].profile = sites[i].profile;
++        esp32_sta_hooks[esp32_sta_hook_count].logged = false;
++        esp32_sta_hook_count++;
++        /* esp_wifi_set_config can run on either core; cover both. */
++        cpu_breakpoint_insert(cpu0, bp, BP_CPU, NULL);
++        cpu_breakpoint_insert(cpu1, bp, BP_CPU, NULL);
++    }
++    xtensa_cpu_bp_cpu_check = esp32_sta_config_bp_check;
++    qemu_log("esp32_wifi: ignore-sta-password armed at %d site(s)\n",
++             esp32_sta_hook_count);
++}
++
 diff --git a/include/hw/misc/esp32_wifi.h b/include/hw/misc/esp32_wifi.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..740fe0bd99b37b6b2a6f02e7b0557e23a35b9f80
+index 0000000000000000000000000000000000000000..2ccc6f7a12f9931d4397bdf739353621736db63b
 --- /dev/null
 +++ b/include/hw/misc/esp32_wifi.h
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,120 @@
 +#pragma once
 +
 +#include "hw/hw.h"
@@ -2679,12 +3006,39 @@ index 0000000000000000000000000000000000000000..740fe0bd99b37b6b2a6f02e7b0557e23
 +    uint32_t next;
 +} QEMU_PACKED dma_list_item;
 +
++/* Where a chip has the registers of the MAC. The own addresses (0x40) and the BSSIDs (0x00), the first receive descriptor
++ * (0x88) and the interrupt bits are the same in all of them. */
++typedef struct EspWifiMac {
++    uint32_t size;
++    uint32_t dma_base;                   /* the RAM its DMA sees: the registers have the low 20 bits of an address */
++    hwaddr int_status, int_clr;
++    hwaddr rx_next, rx_last;             /* the descriptor after the last one filled, and that one; 0: not there */
++    hwaddr rx_reload;                    /* bit 0: read again the link of the last descriptor; 0: not there */
++    hwaddr tx_queue;                     /* queue 0: descriptor and, in [31:30], go; queue n is 8 n bytes below */
++    unsigned tx_queues;
++    hwaddr tx_done, tx_done_clr;         /* a bit per queue; 0: the interrupt is all there is */
++    bool rx_ctrl_48;                     /* the 48-byte header of the chips after the ESP32 */
++    struct {
++        hwaddr addr;
++        uint32_t mask, value;
++    } fixed[4];                          /* bits that always read the same: ready, idle */
++} EspWifiMac;
++
++extern const EspWifiMac esp32_wifi_mac, esp32s3_wifi_mac;
++
++#define ESP_WIFI_MAC_MAX_SIZE 0x3000
++
 +typedef struct Esp32WifiState {
 +    SysBusDevice parent_obj;
 +    MemoryRegion iomem;
++    const EspWifiMac *mac;               /* set before realize; the ESP32's by default */
++    unsigned (*tuned_channel)(void *opaque); /* the channel the radio is on; NULL: esp32_wifi_channel keeps it */
++    void *tuned_opaque;
++    uint32_t tx_done;
++    uint32_t rx_last;
 +    int raw_interrupt;
 +    qemu_irq irq;
-+    uint32_t mem[1024];
++    uint32_t mem[ESP_WIFI_MAC_MAX_SIZE / 4];
 +    int dma_inlink_address;
 +    uint32_t ap_state;
 +    int inject_queue_size;
@@ -2727,6 +3081,8 @@ index 0000000000000000000000000000000000000000..740fe0bd99b37b6b2a6f02e7b0557e23
 +#define Esp32_Mode_SoftAP  1
 +
 +
++/* The channel the radio is tuned to, 1 to 14. */
++unsigned esp32_wifi_current_channel(Esp32WifiState *s);
 +void Esp32_WLAN_handle_frame(Esp32WifiState *s, struct mac80211_frame *frame);
 +void Esp32_WLAN_setup_ap(DeviceState *dev,Esp32WifiState *s);
 +void Esp32_WLAN_reset_ap(Esp32WifiState *s);
@@ -2746,19 +3102,13 @@ index 0000000000000000000000000000000000000000..740fe0bd99b37b6b2a6f02e7b0557e23
 +void esp32_wifi_mdns_start(void);
 +void esp32_wifi_mdns_observe(uint8_t *eth, size_t len);
 +
-+REG32(WIFI_DMA_IN_STATUS, 0x84);
-+REG32(WIFI_DMA_INLINK, 0x88);
-+REG32(WIFI_DMA_INT_STATUS, 0xc48);
-+REG32(WIFI_DMA_INT_CLR, 0xc4c);
-+REG32(WIFI_STATUS, 0xcc8);
-+REG32(WIFI_DMA_OUTLINK, 0xd20);
-+REG32(WIFI_DMA_OUT_STATUS, 0xd24);
++REG32(WIFI_DMA_INLINK, 0x88); /* the rest is in EspWifiMac */
 diff --git a/include/hw/misc/esp32_wifi_link.h b/include/hw/misc/esp32_wifi_link.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..3e8281f5b02f0aae2365f43e30e625a346ba7730
+index 0000000000000000000000000000000000000000..d1098d839ac7a7c5dbba55f345de7b6d27e0e30e
 --- /dev/null
 +++ b/include/hw/misc/esp32_wifi_link.h
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,224 @@
 +/*
 + * ESP32 Wi-Fi transparent uplink: pure frame/link logic.
 + *
@@ -2934,6 +3284,7 @@ index 0000000000000000000000000000000000000000..3e8281f5b02f0aae2365f43e30e625a3
 + */
 +typedef struct Esp32WifiDriverProfile {
 +    const char *name;
++    uint32_t irom_low, irom_high;           /* where the chip runs code from the flash: the segments to look in */
 +    const uint8_t *anchor;
 +    size_t anchor_len;
 +    uint32_t entry_search_back;
@@ -2982,6 +3333,69 @@ index 0000000000000000000000000000000000000000..3e8281f5b02f0aae2365f43e30e625a3
 +                                      uint8_t *config);
 +
 +#endif
+diff --git a/include/hw/misc/esp_radio.h b/include/hw/misc/esp_radio.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..9affbf6932b8b9fd6065f56e83d3245d3e58dc01
+--- /dev/null
++++ b/include/hw/misc/esp_radio.h
+@@ -0,0 +1,43 @@
++/*
++ * The RF blocks of the ESP32-S3 (and the chips after the ESP32) that the closed PHY library calibrates: see
++ * hw/misc/esp_radio.c
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#pragma once
++
++#include "hw/sysbus.h"
++
++#define TYPE_ESP_RADIO "misc.esp.radio"
++OBJECT_DECLARE_SIMPLE_TYPE(EspRadioState, ESP_RADIO)
++
++#define ESP_RADIO_BLOCKS 8
++
++/* What a chip says about its radio. */
++typedef struct EspRadioLayout {
++    struct {
++        hwaddr base, size;
++    } blocks[ESP_RADIO_BLOCKS];          /* registers with no other model; size 0 ends the list */
++    struct {
++        hwaddr addr;
++        uint32_t bits;
++    } ready[8];                          /* bits that always read set: the end of a calibration or a conversion */
++    hwaddr freq;                         /* [27:20] = the carrier less 2400 MHz (set_chan_freq_sw_start()) */
++    hwaddr freq_locked;                  /* [23:17] = the same, once the synthesizer follows */
++} EspRadioLayout;
++
++struct EspRadioState {
++    SysBusDevice parent_obj;
++    const EspRadioLayout *layout;
++    struct EspRadioBlock {
++        EspRadioState *radio;
++        hwaddr base;
++        MemoryRegion iomem;
++        uint32_t *regs;
++    } blocks[ESP_RADIO_BLOCKS];
++};
++
++/* Creates the radio of the SoC `soc` and maps its blocks. */
++EspRadioState *esp_radio_create(Object *soc, BusState *bus, MemoryRegion *memory, const EspRadioLayout *layout);
++/* The Wi-Fi channel it is tuned to, 1 to 14; 0: none yet. */
++unsigned esp_radio_channel(const EspRadioState *s);
+diff --git a/include/hw/xtensa/esp_wifi_hook.h b/include/hw/xtensa/esp_wifi_hook.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..f238a4904ae06bafd8b24698cb8ac603105fb28e
+--- /dev/null
++++ b/include/hw/xtensa/esp_wifi_hook.h
+@@ -0,0 +1,8 @@
++/* The station's Wi-Fi password is ignored: see hw/xtensa/esp_wifi_hook.c */
++#pragma once
++
++#include "hw/core/cpu.h"
++#include "hw/misc/esp32_wifi.h"
++
++/* Finds esp_wifi_set_config() in the firmware and clears the security fields it gets; nothing without a Wi-Fi. */
++void esp_wifi_install_password_hook(Esp32WifiState *wifi, CPUState *cpu0, CPUState *cpu1, BlockBackend *blk);
 diff --git a/tests/qtest/esp32-network-test.c b/tests/qtest/esp32-network-test.c
 new file mode 100644
 index 0000000000000000000000000000000000000000..402240ad0d5c52d848c1448c4c7f693a4b533a07
@@ -3097,10 +3511,10 @@ index 0000000000000000000000000000000000000000..402240ad0d5c52d848c1448c4c7f693a
 +}
 diff --git a/tests/unit/test-esp32-wifi-link.c b/tests/unit/test-esp32-wifi-link.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..ab185578eda0e602a2dc8e587c97300ed28d1d13
+index 0000000000000000000000000000000000000000..2f71edff99854cc0261675b31f9eb34f20635635
 --- /dev/null
 +++ b/tests/unit/test-esp32-wifi-link.c
-@@ -0,0 +1,348 @@
+@@ -0,0 +1,360 @@
 +/*
 + * Unit tests for the ESP32 Wi-Fi transparent uplink logic.
 + *
@@ -3406,9 +3820,8 @@ index 0000000000000000000000000000000000000000..ab185578eda0e602a2dc8e587c97300e
 + * config the driver built are cleared to WIFI_AUTH_OPEN before the driver uses
 + * them; the SSID is left untouched. Verifies the byte ranges only.
 + */
-+static void test_open_config_ranges(void)
++static void check_open_config_ranges(const Esp32WifiDriverProfile *p)
 +{
-+    const Esp32WifiDriverProfile *p = &esp32_wifi_driver_profiles[0];
 +    uint8_t cfg[256];
 +    memset(cfg, 0x5a, sizeof(cfg));
 +
@@ -3431,9 +3844,22 @@ index 0000000000000000000000000000000000000000..ab185578eda0e602a2dc8e587c97300e
 +
 +    Esp32WifiConfigRange ranges[ESP32_WIFI_CONFIG_RANGES];
 +    g_assert_cmpint(esp32_wifi_sta_config_ranges(p, ranges), ==, ESP32_WIFI_CONFIG_RANGES);
-+    g_assert_cmpuint(p->config_size, ==, 184);
 +    for (int i = 0; i < ESP32_WIFI_CONFIG_RANGES; i++) {
 +        g_assert_cmpuint(ranges[i].offset + ranges[i].len, <=, p->config_size);
++    }
++}
++
++/* Every driver release of every chip. The anchors tell them apart: two equal ones would hide a profile. */
++static void test_open_config_ranges(void)
++{
++    for (size_t i = 0; i < esp32_wifi_driver_profile_count; i++) {
++        const Esp32WifiDriverProfile *p = &esp32_wifi_driver_profiles[i];
++
++        check_open_config_ranges(p);
++        for (size_t j = 0; j < i; j++) {
++            const Esp32WifiDriverProfile *q = &esp32_wifi_driver_profiles[j];
++            g_assert(p->anchor_len != q->anchor_len || memcmp(p->anchor, q->anchor, p->anchor_len));
++        }
 +    }
 +}
 +

@@ -2,7 +2,7 @@ Periféricos que chegam aos pinos, comuns à família ESP
 
 Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
 Problema: Os modelos da Espressif respondem ao driver, mas o sinal não sai no pino: sem eles não há circuito.
-Por que: Cada periférico espelha no Core o que muda nos pinos e recebe dele o que entra. O motor é um só; o que muda de chip para chip fica em tabelas e tradutores de registradores (patch 08).
+Por que: Cada periférico espelha no Core o que muda nos pinos e recebe dele o que entra. O motor é um só; o que muda de chip para chip fica em tabelas e tradutores de registradores (patch 08). O controlador USB DWC2 e a porta serial virtual não são da família: servem a qualquer chip que os tenha (os STM32F4, F7 e H7 têm o mesmo DWC2).
 Depende de: 01, 05
 Protegido por: scripts/test-esp32-firmware.mjs, scripts/test-esp-board.mjs
 No upstream: GPIO, UART, I2C, SPI, LEDC, RMT e TWAI do upstream ficam intactos e servem às máquinas de fábrica.
@@ -713,6 +713,63 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
  
      rc->phases.hold = esp32_uart_reset_hold;
      dc->realize = esp32_uart_realize;
+diff --git a/hw/char/virtual_serial.c b/hw/char/virtual_serial.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..1cb02cefadef9230f30825c031ec871129843b55
+--- /dev/null
++++ b/hw/char/virtual_serial.c
+@@ -0,0 +1,51 @@
++/*
++ * The QEMU end of a serial port without pins: see include/lasecsimul/virtual_serial.h
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#include "qemu/osdep.h"
++#include "lasecsimul/simuliface.h"
++#include "lasecsimul/virtual_serial.h"
++#include "lasecsimul/vnext_b.h"
++
++static void flush(void *opaque)
++{
++    LsVirtualSerial *v = opaque;
++
++    while (v->count) {
++        const unsigned n = MIN(7u, v->count);
++        uint64_t word = (uint64_t)n << 56;
++
++        for (unsigned i = 0; i < n; i++) {
++            word |= (uint64_t)v->queue[(v->head + i) % VIRTUAL_SERIAL_QUEUE] << (8 * i);
++        }
++        if (vnext_b_active() && writeReg(v->core, word) != VNEXT_PUBLISHED) {
++            timer_mod_ns(&v->retry, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 1000);
++            return;
++        }
++        v->head = (v->head + n) % VIRTUAL_SERIAL_QUEUE;
++        v->count -= n;
++    }
++}
++
++void virtual_serial_init(LsVirtualSerial *v, hwaddr core)
++{
++    v->core = core;
++    timer_init_ns(&v->retry, QEMU_CLOCK_VIRTUAL, flush, v);
++}
++
++unsigned virtual_serial_room(const LsVirtualSerial *v)
++{
++    return VIRTUAL_SERIAL_QUEUE - v->count;
++}
++
++void virtual_serial_send(LsVirtualSerial *v, const uint8_t *bytes, unsigned count)
++{
++    count = MIN(count, virtual_serial_room(v));
++    for (unsigned i = 0; i < count; i++) {
++        v->queue[(v->head + v->count++) % VIRTUAL_SERIAL_QUEUE] = bytes[i];
++    }
++    if (!timer_pending(&v->retry)) {
++        flush(v);
++    }
++}
 diff --git a/hw/gpio/esp32_gpio_matrix.c b/hw/gpio/esp32_gpio_matrix.c
 new file mode 100644
 index 0000000000000000000000000000000000000000..6850aa05dfff184630f2c998db5f3772ee317489
@@ -5373,10 +5430,10 @@ index 0000000000000000000000000000000000000000..dc723e5f1324549b3bcac29548a93905
 +DEFINE_TYPES(esp32_twai_types)
 diff --git a/hw/misc/esp_vnext.c b/hw/misc/esp_vnext.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..b0a25d2d35270c809c8b4987469fb64dfa282dcf
+index 0000000000000000000000000000000000000000..62ae1bfb8beac46eb1e3f03fe3f82a47e78d6e0a
 --- /dev/null
 +++ b/hw/misc/esp_vnext.c
-@@ -0,0 +1,243 @@
+@@ -0,0 +1,280 @@
 +/*
 + * The ESP32 family on vNext-B (lasecsimul/vnext_b_chip.h)
 + *
@@ -5396,6 +5453,7 @@ index 0000000000000000000000000000000000000000..b0a25d2d35270c809c8b4987469fb64d
 +#include "hw/misc/esp32_mcpwm.h"
 +#include "hw/misc/esp32_twai_core.h"
 +#include "hw/misc/esp32_i2s.h"
++#include "hw/misc/esp_saradc_dig.h"
 +#include "hw/misc/esp_soc_clocks.h"
 +#include "hw/misc/esp_vnext.h"
 +#include "lasecsimul/vnext_b.h"
@@ -5473,9 +5531,31 @@ index 0000000000000000000000000000000000000000..b0a25d2d35270c809c8b4987469fb64d
 +               (offset >= 0x40 && offset < 0x74);
 +    }
 +    return in_block(address, map->iomux) || (map->peripheral_reset && address == map->peripheral_reset) ||
++           in_block(address, map->usb_serial) || /* what the firmware sent over USB: the monitor only shows it */
 +           in_block(address, map->uart[0]) || in_block(address, map->uart[1]) || in_block(address, map->uart[2]) ||
 +           in_block(address, map->spi[0]) || in_block(address, map->spi[1]) ||
 +           in_block(address, map->ledc) || in_block(address, map->rmt);
++}
++
++#define SERIAL_SINKS 8
++static void (*serial_sink[SERIAL_SINKS])(void *opaque, uint8_t byte);
++static void *serial_sink_opaque[SERIAL_SINKS];
++
++void esp_vnext_serial_sink(unsigned index, void (*rx)(void *opaque, uint8_t byte), void *opaque)
++{
++    if (index < SERIAL_SINKS) {
++        serial_sink[index] = rx;
++        serial_sink_opaque[index] = opaque;
++    }
++}
++
++static void esp_uart_rx(uint32_t index, uint8_t byte, uint8_t errors)
++{
++    if (index < SERIAL_SINKS && serial_sink[index]) {
++        serial_sink[index](serial_sink_opaque[index], byte);
++    } else {
++        esp32_uart_vnext_rx_byte(index, byte, errors);
++    }
 +}
 +
 +static bool esp_i2c_register(uint64_t address, unsigned *bus, bool *status, bool *fifo)
@@ -5519,6 +5599,8 @@ index 0000000000000000000000000000000000000000..b0a25d2d35270c809c8b4987469fb64d
 +        }
 +    } else if (map->i2s_adc && address == map->i2s_adc) {
 +        esp32_i2s_vnext_adc(value);               /* pad voltages the Core sampled at the sample instants */
++    } else if (map->adc_stream && address == map->adc_stream) {
++        esp_saradc_dig_vnext_samples(value);      /* the same, for the ADC digital controller */
 +    }
 +}
 +
@@ -5531,7 +5613,7 @@ index 0000000000000000000000000000000000000000..b0a25d2d35270c809c8b4987469fb64d
 +        .irq_armed = esp32_gpio_vnext_irq_armed,
 +        .i2c_register = esp_i2c_register,
 +        .register_event = esp_register_event,
-+        .uart_rx = esp32_uart_vnext_rx_byte,
++        .uart_rx = esp_uart_rx,
 +        .i2c_complete = esp32_i2c_vnext_complete,
 +        .i2c_burst_ns = esp32_i2c_vnext_burst_ns,
 +        .credit_available = esp32_i2c_vnext_credit_available,
@@ -5591,22 +5673,34 @@ index 0000000000000000000000000000000000000000..b0a25d2d35270c809c8b4987469fb64d
 +    return vnext_b_snapshot(96, &value, sizeof(value)) ? value : 0x3c;
 +}
 +
-+uint32_t vnext_b_touch_cap_tenths_pf(unsigned channel)
++/* Touch slot k: words 13-15 hold slots 0-11, word 8 (PCNT units 4-7, which a chip with that many pads does not
++ * have) slots 12-15; the measured probe's number follows the last pad's slot. Adapter getGuestInputs. */
++static unsigned touch_slot_offset(unsigned slot)
++{
++    return slot < 12 ? 104 + 2 * slot : 64 + 2 * (slot - 12);
++}
++
++uint32_t vnext_b_touch_cap_tenths_pf(unsigned slot)
 +{
 +    uint16_t value = 0;
 +
-+    if (channel < 10) {
-+        vnext_b_snapshot(104 + 2 * channel, &value, sizeof(value));
++    if (slot < 16) {
++        vnext_b_snapshot(touch_slot_offset(slot), &value, sizeof(value));
 +    }
++    return value;
++}
++
++uint32_t vnext_b_touch_seq(unsigned slots)
++{
++    uint16_t value = 0;
++
++    vnext_b_snapshot(touch_slot_offset(slots), &value, sizeof(value));
 +    return value;
 +}
 +
 +uint32_t vnext_b_touch_done_seq(void)
 +{
-+    uint16_t value = 0;
-+
-+    vnext_b_snapshot(124, &value, sizeof(value));
-+    return value;
++    return vnext_b_touch_seq(10); /* the ESP32's 10 pads */
 +}
 +
 +static uint32_t soc_clock_hz[ESP_CLK_COUNT];
@@ -6938,6 +7032,851 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..db8f92bc47015497d7a4abba8e9036cb
      .class_init = esp32_spi_class_init
  };
  
+diff --git a/hw/usb/dwc2-device.c b/hw/usb/dwc2-device.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..9f7f506200981e3f6abab618bc1335f49a39f796
+--- /dev/null
++++ b/hw/usb/dwc2-device.c
+@@ -0,0 +1,839 @@
++/*
++ * The Synopsys DWC2 USB controller (OTG) in device mode, with a computer on the other end of the cable
++ *
++ * The ESP32-S2 and S3 have it ("USB OTG"), and so do the STM32F4, F7, H7 and others ("OTG_FS"): what TinyUSB, the STM32
++ * HAL and ESP-IDF drive is the same core, so this model takes only its version and capabilities from the chip
++ * (Dwc2DeviceChip). Registers: the Synopsys databook as TinyUSB's dwc2_type.h and the STM32F4 reference manual show it.
++ *
++ * Device side: full speed, the endpoints in slave mode (FIFO accesses by the CPU) or in buffer DMA mode. Nothing runs
++ * while nothing moves: a transaction is scheduled when an endpoint becomes ready, not polled.
++ *
++ * Computer side: it sees the device when the soft disconnect goes away, resets it and enumerates it as any system does
++ * (device and configuration descriptors, address, configuration). It opens the first CDC-ACM serial port it finds
++ * (115200 8N1, DTR and RTS on) and hands its bytes to Dwc2DeviceHost. It polls the HID interfaces once per frame; without
++ * a serial port, their reports go to the same place as text, so that a keyboard or a mouse made with the chip can be seen
++ * working. Every other interface (mass storage, MIDI, vendor) is configured and left alone.
++ *
++ * Not modelled: host and OTG modes, isochronous transfers, descriptor DMA, suspend and remote wakeup, errors of the bus.
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#include "qemu/osdep.h"
++#include "qemu/bitops.h"
++#include "exec/address-spaces.h"
++#include "hw/irq.h"
++#include "hw/usb/dwc2-device.h"
++
++/* Core registers */
++#define GOTGCTL    0x000
++#define GAHBCFG    0x008
++#define  GINT      BIT(0)
++#define  DMAEN     BIT(5)
++#define GUSBCFG    0x00C
++#define GRSTCTL    0x010
++#define  CSRST     BIT(0)
++#define  RXFFLSH   BIT(4)
++#define  TXFFLSH   BIT(5)
++#define  CSRST_DONE BIT(29)
++#define  AHBIDL    BIT(31)
++#define GINTSTS    0x014
++#define  INT_SOF      BIT(3)
++#define  INT_RXFLVL   BIT(4)
++#define  INT_NPTXFE   BIT(5)
++#define  INT_GINAKEFF BIT(6)
++#define  INT_GONAKEFF BIT(7)
++#define  INT_USBRST   BIT(12)
++#define  INT_ENUMDNE  BIT(13)
++#define  INT_IEPINT   BIT(18)
++#define  INT_OEPINT   BIT(19)
++#define GINTMSK    0x018
++#define GRXSTSR    0x01C
++#define GRXSTSP    0x020
++#define  PKT_OUT_DATA   2u
++#define  PKT_OUT_DONE   3u
++#define  PKT_SETUP_DONE 4u
++#define  PKT_SETUP_DATA 6u
++#define GRXFSIZ    0x024
++#define DIEPTXF0   0x028
++#define GNPTXSTS   0x02C
++#define GCCFG      0x038
++#define GSNPSID    0x040
++#define GHWCFG1    0x044
++#define GHWCFG4    0x050
++#define GLPMCFG    0x054
++#define GDFIFOCFG  0x05C
++#define DIEPTXF1   0x104
++/* Device registers */
++#define DCFG       0x800
++#define DCTL       0x804
++#define  SDIS      BIT(1)
++#define DSTS       0x808
++#define DIEPMSK    0x810
++#define DOEPMSK    0x814
++#define DAINT      0x818
++#define DAINTMSK   0x81C
++#define DIEPEMPMSK 0x834
++#define IN_EPS     0x900
++#define OUT_EPS    0xB00
++#define PCGCCTL    0xE00
++#define FIFOS      0x1000
++/* Of an endpoint */
++#define EPCTL      0x00
++#define  NAKSTS    BIT(17)
++#define  STALL     BIT(21)
++#define  CNAK      BIT(26)
++#define  SNAK      BIT(27)
++#define  SD0PID    BIT(28)
++#define  SD1PID    BIT(29)
++#define  EPDIS     BIT(30)
++#define  EPENA     BIT(31)
++#define EPINT      0x08
++#define  XFRC      BIT(0)
++#define  EPDISD    BIT(1)
++#define  STUP      BIT(3)  /* OUT */
++#define  INEPNE    BIT(6)  /* IN */
++#define  TXFE      BIT(7)  /* IN */
++#define EPTSIZ     0x10
++#define EPDMA      0x14
++#define DTXFSTS    0x18
++
++#define FRAME_NS     1000000
++#define PACKET_NS(n) (10000 + 700 * (int64_t)(n)) /* 12 Mbit/s with the overhead of a transaction */
++
++/* The steps of the computer: the timed ones, and then one control transfer each */
++enum {
++    STEP_DETACHED, STEP_ATTACHED, STEP_RESET, STEP_DEVICE, STEP_ADDRESS, STEP_CONFIG_HEAD, STEP_CONFIG, STEP_CONFIGURE,
++    STEP_LINE_CODING, STEP_LINE_STATE, STEP_HID, /* two per interface */ STEP_DONE = STEP_HID + 8,
++};
++
++static void kick(Dwc2DeviceState *s);
++
++static int64_t now_ns(void)
++{
++    return qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++}
++
++static unsigned ep_mps(uint32_t ctl, unsigned n)
++{
++    return n ? MAX(extract32(ctl, 0, 11), 1u) : 64u >> (ctl & 3);
++}
++
++static uint32_t in_intr(Dwc2DeviceState *s, unsigned n)
++{
++    return s->in[n].intr | (s->in[n].count ? 0 : TXFE);
++}
++
++static uint32_t daint(Dwc2DeviceState *s)
++{
++    uint32_t bits = 0;
++
++    for (unsigned n = 0; n < DWC2_DEVICE_EPS; n++) {
++        const uint32_t mask = s->diepmsk | (s->diepempmsk & BIT(n) ? TXFE : 0);
++        if (in_intr(s, n) & mask) {
++            bits |= BIT(n);
++        }
++        if (s->out[n].intr & s->doepmsk) {
++            bits |= BIT(16 + n);
++        }
++    }
++    return bits;
++}
++
++static uint32_t gintsts(Dwc2DeviceState *s)
++{
++    const uint32_t eps = daint(s) & s->daintmsk;
++
++    return s->gintsts | INT_NPTXFE | (s->rx_count ? INT_RXFLVL : 0) | (eps & 0xFFFF ? INT_IEPINT : 0) |
++           (eps >> 16 ? INT_OEPINT : 0);
++}
++
++static uint32_t frame(Dwc2DeviceState *s)
++{
++    return (uint32_t)((now_ns() - s->attached_ns) / FRAME_NS);
++}
++
++static void update_irq(Dwc2DeviceState *s)
++{
++    qemu_set_irq(s->irq, (s->gahbcfg & GINT) && (gintsts(s) & s->gintmsk));
++    if ((s->gintmsk & INT_SOF) && s->step > STEP_RESET) {
++        if (!timer_pending(&s->sof)) {
++            timer_mod_ns(&s->sof, s->attached_ns + (int64_t)(frame(s) + 1) * FRAME_NS);
++        }
++    } else {
++        timer_del(&s->sof);
++    }
++}
++
++static void sof_cb(void *opaque)
++{
++    Dwc2DeviceState *s = opaque;
++
++    s->gintsts |= INT_SOF;
++    update_irq(s);
++}
++
++/* ---- the endpoints, as the bus sees them ---- */
++
++static bool rx_room(Dwc2DeviceState *s, unsigned entries)
++{
++    return s->rx_count + entries <= DWC2_DEVICE_RX_ENTRIES;
++}
++
++static void rx_push(Dwc2DeviceState *s, unsigned kind, unsigned n, const uint8_t *data, unsigned count)
++{
++    const unsigned slot = (s->rx_head + s->rx_count++) % DWC2_DEVICE_RX_ENTRIES;
++
++    s->rx[slot].status = n | (count << 4) | (kind << 17);
++    if (count) {
++        memcpy(s->rx[slot].data, data, count);
++    }
++}
++
++/* The next packet of IN endpoint n is there for the computer; its size in *size. */
++static bool in_ready(Dwc2DeviceState *s, unsigned n, unsigned *size)
++{
++    const Dwc2DeviceIn *e = &s->in[n];
++    const uint32_t left = extract32(e->tsiz, 0, n ? 19 : 7);
++
++    if (!(e->ctl & EPENA) || (e->ctl & (NAKSTS | STALL)) || !extract32(e->tsiz, 19, n ? 10 : 2)) {
++        return false;
++    }
++    *size = MIN(left, ep_mps(e->ctl, n));
++    return (s->gahbcfg & DMAEN) || e->count >= ROUND_UP(*size, 4);
++}
++
++/* The computer reads that packet. */
++static void in_take(Dwc2DeviceState *s, unsigned n, uint8_t *data, unsigned size)
++{
++    Dwc2DeviceIn *e = &s->in[n];
++
++    if (s->gahbcfg & DMAEN) {
++        address_space_read(&address_space_memory, e->dma, MEMTXATTRS_UNSPECIFIED, data, size);
++        e->dma += size;
++    } else {
++        for (unsigned i = 0; i < size; i++) {
++            data[i] = e->fifo[(e->head + i) % DWC2_DEVICE_EP_FIFO];
++        }
++        e->head = (e->head + ROUND_UP(size, 4)) % DWC2_DEVICE_EP_FIFO;
++        e->count -= ROUND_UP(size, 4);
++    }
++    e->tsiz -= size + (1u << 19);
++    if (!extract32(e->tsiz, 19, n ? 10 : 2)) {
++        e->ctl &= ~EPENA;
++        e->intr |= XFRC;
++    }
++}
++
++static bool out_ready(Dwc2DeviceState *s, unsigned n)
++{
++    return (s->out[n].ctl & EPENA) && !(s->out[n].ctl & (NAKSTS | STALL)) && rx_room(s, 2);
++}
++
++/* The computer sends a packet to OUT endpoint n. */
++static void out_put(Dwc2DeviceState *s, unsigned n, const uint8_t *data, unsigned size)
++{
++    Dwc2DeviceOut *e = &s->out[n];
++    const unsigned packets = extract32(e->tsiz, 19, n ? 10 : 1);
++    const uint32_t left = extract32(e->tsiz, 0, n ? 19 : 7);
++    const bool last = size < ep_mps(e->ctl, n) || packets <= 1;
++
++    e->tsiz -= MIN(size, left) + (packets ? 1u << 19 : 0);
++    if (s->gahbcfg & DMAEN) {
++        address_space_write(&address_space_memory, e->dma, MEMTXATTRS_UNSPECIFIED, data, size);
++        e->dma += size;
++    } else {
++        rx_push(s, PKT_OUT_DATA, n, data, size);
++    }
++    if (last) {
++        e->ctl = (e->ctl & ~EPENA) | NAKSTS;
++        if (s->gahbcfg & DMAEN) {
++            e->intr |= XFRC;
++        } else {
++            rx_push(s, PKT_OUT_DONE, n, NULL, 0); /* XFRC when the CPU has read that far */
++        }
++    }
++}
++
++/* ---- the computer ---- */
++
++static void host_text(Dwc2DeviceState *s, const uint8_t *report, unsigned size)
++{
++    char line[16 + 3 * 64 + 3];
++    unsigned at = snprintf(line, sizeof(line), "[USB HID]");
++
++    for (unsigned i = 0; i < size && i < 64; i++) {
++        at += snprintf(line + at, sizeof(line) - at, " %02x", report[i]);
++    }
++    at += snprintf(line + at, sizeof(line) - at, "\r\n");
++    if (s->host.data && s->host.room(s->host.opaque) >= at) {
++        s->host.data(s->host.opaque, (const uint8_t *)line, at);
++    }
++}
++
++/* The interfaces of the configuration descriptor in `control`. */
++static void host_parse(Dwc2DeviceState *s)
++{
++    unsigned itf = 0, class = 0;
++
++    s->cdc_in = s->cdc_out = s->hid_count = 0;
++    for (unsigned at = 0; at + 2 <= s->control_len && s->control[at]; at += s->control[at]) {
++        const uint8_t *d = s->control + at;
++        if (at + d[0] > s->control_len) {
++            break;
++        }
++        if (d[1] == 4 && d[0] >= 9) { /* interface */
++            itf = d[2];
++            class = d[5];
++            if (class == 2 && !s->cdc_in) {
++                s->cdc_control = itf;
++            }
++        } else if (d[1] == 0x21 && class == 3 && d[0] >= 9 && s->hid_count < ARRAY_SIZE(s->hid_itf)) { /* HID */
++            s->hid_itf[s->hid_count] = itf;
++            s->hid_in[s->hid_count] = 0;
++            s->hid_report_len[s->hid_count++] = lduw_le_p(d + 7);
++        } else if (d[1] == 5 && d[0] >= 7) { /* endpoint */
++            const unsigned n = d[2] & 0x0F;
++            const bool in = d[2] & 0x80;
++            if (n >= DWC2_DEVICE_EPS) {
++                continue;
++            }
++            if (class == 10 && in && !s->cdc_in) {
++                s->cdc_in = n;
++            } else if (class == 10 && !in && !s->cdc_out) {
++                s->cdc_out = n;
++            } else if (class == 3 && in && s->hid_count) {
++                s->hid_in[s->hid_count - 1] = n;
++            }
++        }
++    }
++}
++
++static void host_setup(Dwc2DeviceState *s, uint8_t type, uint8_t request, uint16_t value, uint16_t index, uint16_t length)
++{
++    s->setup[0] = type;
++    s->setup[1] = request;
++    stw_le_p(s->setup + 2, value);
++    stw_le_p(s->setup + 4, index);
++    stw_le_p(s->setup + 6, length);
++    s->stage = HOST_SETUP;
++    s->control_len = 0;
++}
++
++/* The control transfer of the current step, or of the next step that has one. */
++static void host_prepare(Dwc2DeviceState *s)
++{
++    static const uint8_t coding[7] = { 0x00, 0xC2, 0x01, 0x00, 0, 0, 8 }; /* 115200 8N1 */
++
++    for (; s->step < STEP_DONE; s->step++) {
++        const unsigned hid = s->step >= STEP_HID ? (s->step - STEP_HID) / 2 : 0;
++        switch (s->step) {
++        case STEP_DEVICE:
++            host_setup(s, 0x80, 6, 0x0100, 0, 18);
++            return;
++        case STEP_ADDRESS:
++            host_setup(s, 0x00, 5, 5, 0, 0);
++            return;
++        case STEP_CONFIG_HEAD:
++            host_setup(s, 0x80, 6, 0x0200, 0, 9);
++            return;
++        case STEP_CONFIG:
++            host_setup(s, 0x80, 6, 0x0200, 0, MIN(lduw_le_p(s->control + 2), sizeof(s->control)));
++            return;
++        case STEP_CONFIGURE:
++            host_parse(s);
++            host_setup(s, 0x00, 9, s->control[5], 0, 0);
++            return;
++        case STEP_LINE_CODING:
++            if (s->cdc_in) {
++                memcpy(s->control, coding, sizeof(coding));
++                host_setup(s, 0x21, 0x20, 0, s->cdc_control, sizeof(coding));
++                return;
++            }
++            break;
++        case STEP_LINE_STATE:
++            if (s->cdc_in) {
++                host_setup(s, 0x21, 0x22, 3, s->cdc_control, 0); /* DTR and RTS */
++                return;
++            }
++            break;
++        default:
++            if (hid < s->hid_count) {
++                if ((s->step - STEP_HID) % 2 == 0) {
++                    host_setup(s, 0x21, 0x0A, 0, s->hid_itf[hid], 0); /* SET_IDLE */
++                } else {
++                    host_setup(s, 0x81, 6, 0x2200, s->hid_itf[hid], MIN(s->hid_report_len[hid], sizeof(s->control)));
++                }
++                return;
++            }
++            break;
++        }
++    }
++    s->stage = HOST_IDLE;
++}
++
++/* A control transfer is over (or the device refused it: an optional request, or one it does not know). */
++static void host_control_done(Dwc2DeviceState *s, bool ok)
++{
++    if (!ok && s->step <= STEP_CONFIGURE) {
++        s->step = STEP_DONE; /* a device that does not enumerate: the computer gives it up */
++        s->stage = HOST_IDLE;
++        return;
++    }
++    if (s->step == STEP_CONFIGURE) {
++        s->open = true;
++    }
++    if ((s->step == STEP_LINE_STATE || (s->step == STEP_CONFIGURE && !s->cdc_in)) && s->host.attached) {
++        s->host.attached(s->host.opaque, true);
++    }
++    s->step++;
++    host_prepare(s);
++}
++
++static bool host_control(Dwc2DeviceState *s, bool run)
++{
++    const uint16_t length = lduw_le_p(s->setup + 6);
++    const bool in = s->stage == HOST_DATA_IN || s->stage == HOST_STATUS_IN;
++    uint8_t packet[64];
++    unsigned size = 0;
++
++    if (s->stage == HOST_SETUP) {
++        if (!rx_room(s, 2)) {
++            return false;
++        }
++        if (run) {
++            s->in[0].ctl = (s->in[0].ctl & ~(STALL | EPENA)) | NAKSTS;
++            s->out[0].ctl = (s->out[0].ctl & ~STALL) | NAKSTS;
++            s->in[0].head = s->in[0].count = 0;
++            if (s->gahbcfg & DMAEN) {
++                address_space_write(&address_space_memory, s->out[0].dma, MEMTXATTRS_UNSPECIFIED, s->setup, 8);
++                s->out[0].ctl &= ~EPENA;
++                s->out[0].intr |= STUP;
++            } else {
++                rx_push(s, PKT_SETUP_DATA, 0, s->setup, 8);
++                rx_push(s, PKT_SETUP_DONE, 0, NULL, 0);
++            }
++            s->stage = !length ? HOST_STATUS_IN : s->setup[0] & 0x80 ? HOST_DATA_IN : HOST_DATA_OUT;
++        }
++        return true;
++    }
++    if ((in ? s->in[0].ctl : s->out[0].ctl) & STALL) {
++        if (run) {
++            host_control_done(s, false);
++        }
++        return true;
++    }
++    if (in ? !in_ready(s, 0, &size) : !out_ready(s, 0)) {
++        return false;
++    }
++    if (!run) {
++        return true;
++    }
++    switch (s->stage) {
++    case HOST_DATA_IN:
++        in_take(s, 0, packet, size);
++        memcpy(s->control + s->control_len, packet, MIN(size, sizeof(s->control) - s->control_len));
++        s->control_len += MIN(size, sizeof(s->control) - s->control_len);
++        if (size < 64 || s->control_len >= length) {
++            s->stage = HOST_STATUS_OUT;
++        }
++        break;
++    case HOST_DATA_OUT: /* what the computer sends here fits in a packet */
++        out_put(s, 0, s->control, MIN(length, 64u));
++        s->stage = HOST_STATUS_IN;
++        break;
++    case HOST_STATUS_IN:
++        in_take(s, 0, packet, size);
++        host_control_done(s, true);
++        break;
++    default:
++        out_put(s, 0, NULL, 0);
++        host_control_done(s, true);
++        break;
++    }
++    return true;
++}
++
++/* One transaction on the bus, if an endpoint is ready: true, with the time it takes in *ns. `run` false only asks. */
++static bool transact(Dwc2DeviceState *s, bool run, int64_t *ns)
++{
++    uint8_t packet[1024];
++    unsigned size = 0;
++
++    *ns = PACKET_NS(64);
++    if (s->stage != HOST_IDLE) {
++        return host_control(s, run);
++    }
++    if (!s->open) {
++        return false;
++    }
++    if (s->cdc_out && s->pending_count && out_ready(s, s->cdc_out)) {
++        size = MIN(s->pending_count, MIN(ep_mps(s->out[s->cdc_out].ctl, s->cdc_out), 64u));
++        *ns = PACKET_NS(size);
++        if (run) {
++            for (unsigned i = 0; i < size; i++) {
++                packet[i] = s->pending[(s->pending_head + i) % DWC2_DEVICE_HOST_BUF];
++            }
++            s->pending_head = (s->pending_head + size) % DWC2_DEVICE_HOST_BUF;
++            s->pending_count -= size;
++            out_put(s, s->cdc_out, packet, size);
++        }
++        return true;
++    }
++    for (unsigned n = 1; n < DWC2_DEVICE_EPS; n++) {
++        bool hid = false;
++        if (!in_ready(s, n, &size) || size > sizeof(packet)) {
++            continue;
++        }
++        for (unsigned i = 0; i < s->hid_count; i++) {
++            hid = hid || s->hid_in[i] == n;
++        }
++        *ns = PACKET_NS(size);
++        if (hid) { /* polled once per frame */
++            *ns = s->attached_ns + (int64_t)(frame(s) + 1) * FRAME_NS - now_ns();
++        } else if (n == s->cdc_in && s->host.data && s->host.room(s->host.opaque) < size) {
++            *ns = FRAME_NS; /* the computer is not reading: the packet waits */
++            return true;
++        }
++        if (run) {
++            in_take(s, n, packet, size);
++            if (n == s->cdc_in && s->host.data && size) {
++                s->host.data(s->host.opaque, packet, size);
++            } else if (hid && !s->cdc_in && size) {
++                host_text(s, packet, size);
++            }
++        }
++        return true;
++    }
++    return false;
++}
++
++/* Something may have become ready: the next transaction goes on the bus. */
++static void kick(Dwc2DeviceState *s)
++{
++    int64_t ns;
++
++    if (s->step >= STEP_DEVICE && !timer_pending(&s->bus) && transact(s, false, &ns)) {
++        timer_mod_ns(&s->bus, now_ns() + ns);
++    }
++}
++
++static void bus_cb(void *opaque)
++{
++    Dwc2DeviceState *s = opaque;
++    int64_t ns;
++
++    switch (s->step) {
++    case STEP_DETACHED:
++        return;
++    case STEP_ATTACHED:
++        s->gintsts |= INT_USBRST;
++        s->step = STEP_RESET;
++        timer_mod_ns(&s->bus, now_ns() + 10 * FRAME_NS);
++        break;
++    case STEP_RESET:
++        s->gintsts |= INT_ENUMDNE;
++        s->attached_ns = now_ns();
++        s->step = STEP_DEVICE;
++        host_prepare(s);
++        timer_mod_ns(&s->bus, now_ns() + 10 * FRAME_NS); /* the recovery time after a reset */
++        break;
++    default:
++        transact(s, true, &ns);
++        kick(s);
++        break;
++    }
++    update_irq(s);
++}
++
++static void attach(Dwc2DeviceState *s, bool attached)
++{
++    if (attached == (s->step != STEP_DETACHED)) {
++        return;
++    }
++    if (s->open && s->host.attached) {
++        s->host.attached(s->host.opaque, false);
++    }
++    s->open = false;
++    s->stage = HOST_IDLE;
++    s->step = attached ? STEP_ATTACHED : STEP_DETACHED;
++    timer_del(&s->bus);
++    if (attached) {
++        timer_mod_ns(&s->bus, now_ns() + 20 * FRAME_NS); /* the computer waits for the plug to settle */
++    }
++}
++
++void dwc2_device_host_send(Dwc2DeviceState *s, uint8_t byte)
++{
++    if (s->pending_count < DWC2_DEVICE_HOST_BUF) {
++        s->pending[(s->pending_head + s->pending_count++) % DWC2_DEVICE_HOST_BUF] = byte;
++        kick(s);
++    }
++}
++
++/* ---- the registers ---- */
++
++static void core_reset(Dwc2DeviceState *s)
++{
++    attach(s, false);
++    timer_del(&s->sof);
++    s->gahbcfg = s->gintsts = s->gintmsk = s->diepmsk = s->doepmsk = s->daintmsk = s->diepempmsk = s->dcfg = 0;
++    s->gusbcfg = 0x1440;
++    s->dctl = SDIS;
++    memset(s->in, 0, sizeof(s->in));
++    memset(s->out, 0, sizeof(s->out));
++    s->rx_head = s->rx_count = s->popped_len = s->popped_at = 0;
++    s->grxfsiz = s->chip->grxfsiz;
++    s->fifo_size[0] = s->chip->gnptxfsiz;
++    for (unsigned n = 1; n < ARRAY_SIZE(s->fifo_size); n++) {
++        s->fifo_size[n] = s->chip->dieptxf;
++    }
++}
++
++static uint32_t status_pop(Dwc2DeviceState *s)
++{
++    if (!s->rx_count) {
++        return 0;
++    }
++    const uint32_t status = s->rx[s->rx_head].status;
++    const unsigned n = status & 0x0F, kind = extract32(status, 17, 4);
++
++    s->popped_len = extract32(status, 4, 11);
++    s->popped_at = 0;
++    memcpy(s->popped, s->rx[s->rx_head].data, MIN(s->popped_len, sizeof(s->popped)));
++    s->rx_head = (s->rx_head + 1) % DWC2_DEVICE_RX_ENTRIES;
++    s->rx_count--;
++    if (kind == PKT_OUT_DONE) {
++        s->out[n].intr |= XFRC;
++    } else if (kind == PKT_SETUP_DONE) {
++        s->out[n].intr |= STUP;
++    }
++    kick(s);
++    update_irq(s);
++    return status;
++}
++
++static uint64_t ep_read(Dwc2DeviceState *s, hwaddr addr)
++{
++    const unsigned n = (addr - (addr < OUT_EPS ? IN_EPS : OUT_EPS)) / 0x20;
++
++    if (n >= DWC2_DEVICE_EPS) {
++        return 0;
++    }
++    if (addr >= OUT_EPS) {
++        const Dwc2DeviceOut *e = &s->out[n];
++        switch (addr & 0x1F) {
++        case EPCTL:  return e->ctl;
++        case EPINT:  return e->intr;
++        case EPTSIZ: return e->tsiz;
++        case EPDMA:  return e->dma;
++        default:     return 0;
++        }
++    }
++    const Dwc2DeviceIn *e = &s->in[n];
++    const unsigned words = MIN(extract32(s->fifo_size[n ? extract32(e->ctl, 22, 4) : 0], 16, 16), DWC2_DEVICE_EP_FIFO / 4u);
++    switch (addr & 0x1F) {
++    case EPCTL:   return e->ctl;
++    case EPINT:   return in_intr(s, n);
++    case EPTSIZ:  return e->tsiz;
++    case EPDMA:   return e->dma;
++    case DTXFSTS: return words * 4 > e->count ? words - DIV_ROUND_UP(e->count, 4) : 0;
++    default:      return 0;
++    }
++}
++
++static uint64_t dwc2_device_read(void *opaque, hwaddr addr, unsigned size)
++{
++    Dwc2DeviceState *s = DWC2_DEVICE(opaque);
++
++    if (addr >= FIFOS) {
++        uint32_t word = 0;
++        for (unsigned i = 0; i < 4 && s->popped_at + i < s->popped_len; i++) {
++            word |= (uint32_t)s->popped[s->popped_at + i] << (8 * i);
++        }
++        s->popped_at += 4;
++        return word;
++    }
++    if (addr >= IN_EPS && addr < OUT_EPS + 0x200) {
++        return ep_read(s, addr);
++    }
++    if (addr >= DIEPTXF1 && addr < DIEPTXF1 + 4 * 15) {
++        return s->fifo_size[1 + (addr - DIEPTXF1) / 4];
++    }
++    if (addr >= GHWCFG1 && addr <= GHWCFG4) {
++        return s->chip->ghwcfg[(addr - GHWCFG1) / 4];
++    }
++    switch (addr) {
++    case GOTGCTL:    return s->gotgctl | BIT(16) | BIT(19); /* CONIDSTS (a device), B session valid */
++    case GAHBCFG:    return s->gahbcfg;
++    case GUSBCFG:    return s->gusbcfg;
++    case GRSTCTL:    return AHBIDL | CSRST_DONE;
++    case GINTSTS:    return gintsts(s);
++    case GINTMSK:    return s->gintmsk;
++    case GRXSTSR:    return s->rx_count ? s->rx[s->rx_head].status : 0;
++    case GRXSTSP:    return status_pop(s);
++    case GRXFSIZ:    return s->grxfsiz;
++    case DIEPTXF0:   return s->fifo_size[0];
++    case GNPTXSTS:   return 0x00080000 | extract32(s->fifo_size[0], 16, 16);
++    case GCCFG:      return s->gccfg;
++    case GSNPSID:    return s->chip->gsnpsid;
++    case GLPMCFG:    return s->glpmcfg;
++    case GDFIFOCFG:  return s->gdfifocfg;
++    case DCFG:       return s->dcfg;
++    case DCTL:       return s->dctl;
++    case DSTS:       return (3 << 1) | (extract32(frame(s), 0, 14) << 8); /* full speed */
++    case DIEPMSK:    return s->diepmsk;
++    case DOEPMSK:    return s->doepmsk;
++    case DAINT:      return daint(s);
++    case DAINTMSK:   return s->daintmsk;
++    case DIEPEMPMSK: return s->diepempmsk;
++    case PCGCCTL:    return s->pcgcctl;
++    default:         return 0;
++    }
++}
++
++static uint32_t ep_ctl(uint32_t old, uint32_t value, uint32_t *intr, bool in)
++{
++    const uint32_t kept = EPENA | NAKSTS | BIT(16);
++    uint32_t ctl = (old & kept) | (value & ~(kept | CNAK | SNAK | SD0PID | SD1PID | EPDIS));
++
++    if (value & CNAK) {
++        ctl &= ~NAKSTS;
++    }
++    if (value & SNAK) {
++        ctl |= NAKSTS;
++        *intr |= in ? INEPNE : 0;
++    }
++    if (value & EPENA) {
++        ctl |= EPENA;
++    }
++    if ((value & EPDIS) && (old & EPENA)) {
++        ctl &= ~EPENA;
++        *intr |= EPDISD;
++    }
++    return ctl;
++}
++
++static void ep_write(Dwc2DeviceState *s, hwaddr addr, uint32_t value)
++{
++    const unsigned n = (addr - (addr < OUT_EPS ? IN_EPS : OUT_EPS)) / 0x20;
++    const bool in = addr < OUT_EPS;
++
++    if (n >= DWC2_DEVICE_EPS) {
++        return;
++    }
++    uint32_t *ctl = in ? &s->in[n].ctl : &s->out[n].ctl, *intr = in ? &s->in[n].intr : &s->out[n].intr;
++    switch (addr & 0x1F) {
++    case EPCTL:  *ctl = ep_ctl(*ctl, value, intr, in); break;
++    case EPINT:  *intr &= ~value; break;
++    case EPTSIZ: *(in ? &s->in[n].tsiz : &s->out[n].tsiz) = value; break;
++    case EPDMA:  *(in ? &s->in[n].dma : &s->out[n].dma) = value; break;
++    }
++}
++
++static void reset_write(Dwc2DeviceState *s, uint32_t value)
++{
++    if (value & CSRST) {
++        core_reset(s);
++    }
++    if (value & RXFFLSH) {
++        s->rx_count = 0;
++    }
++    if (value & TXFFLSH) {
++        const unsigned which = extract32(value, 6, 5);
++        for (unsigned n = 0; n < DWC2_DEVICE_EPS; n++) {
++            if (which == 0x10 || which == (n ? extract32(s->in[n].ctl, 22, 4) : 0)) {
++                s->in[n].head = s->in[n].count = 0;
++            }
++        }
++    }
++}
++
++static void dwc2_device_write(void *opaque, hwaddr addr, uint64_t value, unsigned size)
++{
++    Dwc2DeviceState *s = DWC2_DEVICE(opaque);
++
++    if (addr >= FIFOS) {
++        const unsigned n = addr / 0x1000 - 1;
++        Dwc2DeviceIn *e = &s->in[MIN(n, DWC2_DEVICE_EPS - 1u)];
++        for (unsigned i = 0; i < 4 && e->count < DWC2_DEVICE_EP_FIFO; i++) {
++            e->fifo[(e->head + e->count++) % DWC2_DEVICE_EP_FIFO] = value >> (8 * i);
++        }
++    } else if (addr >= IN_EPS && addr < OUT_EPS + 0x200) {
++        ep_write(s, addr, value);
++    } else if (addr >= DIEPTXF1 && addr < DIEPTXF1 + 4 * 15) {
++        s->fifo_size[1 + (addr - DIEPTXF1) / 4] = value;
++    } else {
++        switch (addr) {
++        case GOTGCTL:    s->gotgctl = value & 0x3FF; break;
++        case GAHBCFG:    s->gahbcfg = value; break;
++        case GUSBCFG:    s->gusbcfg = value; break;
++        case GRSTCTL:    reset_write(s, value); break;
++        case GINTSTS:    s->gintsts &= ~value; break;
++        case GINTMSK:    s->gintmsk = value; break;
++        case GRXFSIZ:    s->grxfsiz = value; break;
++        case DIEPTXF0:   s->fifo_size[0] = value; break;
++        case GCCFG:      s->gccfg = value; break;
++        case GLPMCFG:    s->glpmcfg = value; break;
++        case GDFIFOCFG:  s->gdfifocfg = value; break;
++        case DCFG:       s->dcfg = value; break;
++        case DCTL:       /* the global NAKs, [10:7] set and clear them, take effect at once */
++            s->gintsts |= (value & BIT(7) ? INT_GINAKEFF : 0) | (value & BIT(9) ? INT_GONAKEFF : 0);
++            s->gintsts &= ~((value & BIT(8) ? INT_GINAKEFF : 0) | (value & BIT(10) ? INT_GONAKEFF : 0));
++            s->dctl = value & ~0x78C;
++            attach(s, !(value & SDIS));
++            break;
++        case DIEPMSK:    s->diepmsk = value; break;
++        case DOEPMSK:    s->doepmsk = value; break;
++        case DAINTMSK:   s->daintmsk = value; break;
++        case DIEPEMPMSK: s->diepempmsk = value; break;
++        case PCGCCTL:    s->pcgcctl = value; break;
++        }
++    }
++    kick(s);
++    update_irq(s);
++}
++
++static const MemoryRegionOps dwc2_device_ops = {
++    .read = dwc2_device_read,
++    .write = dwc2_device_write,
++    .endianness = DEVICE_LITTLE_ENDIAN,
++    .impl.min_access_size = 4,
++    .impl.max_access_size = 4,
++};
++
++static void dwc2_device_reset_hold(Object *obj, ResetType type)
++{
++    Dwc2DeviceState *s = DWC2_DEVICE(obj);
++
++    core_reset(s);
++    s->pending_head = s->pending_count = 0;
++    qemu_set_irq(s->irq, 0);
++}
++
++static void dwc2_device_init(Object *obj)
++{
++    Dwc2DeviceState *s = DWC2_DEVICE(obj);
++
++    memory_region_init_io(&s->iomem, obj, &dwc2_device_ops, s, TYPE_DWC2_DEVICE, FIFOS + 0x1000 * DWC2_DEVICE_EPS);
++    sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->iomem);
++    sysbus_init_irq(SYS_BUS_DEVICE(obj), &s->irq);
++    timer_init_ns(&s->bus, QEMU_CLOCK_VIRTUAL, bus_cb, s);
++    timer_init_ns(&s->sof, QEMU_CLOCK_VIRTUAL, sof_cb, s);
++}
++
++static void dwc2_device_class_init(ObjectClass *klass, void *data)
++{
++    RESETTABLE_CLASS(klass)->phases.hold = dwc2_device_reset_hold;
++}
++
++static const TypeInfo dwc2_device_types[] = {
++    {
++        .name = TYPE_DWC2_DEVICE,
++        .parent = TYPE_SYS_BUS_DEVICE,
++        .instance_size = sizeof(Dwc2DeviceState),
++        .instance_init = dwc2_device_init,
++        .class_init = dwc2_device_class_init,
++    },
++};
++
++DEFINE_TYPES(dwc2_device_types)
 diff --git a/include/hw/char/esp32_uart.h b/include/hw/char/esp32_uart.h
 index 958c100b80c9373e8e2501f5aa4b6be22d20d1c4..1a6bea22196fd28998698de4af7d136a9d2e4811 100644
 --- a/include/hw/char/esp32_uart.h
@@ -7879,10 +8818,10 @@ index 0000000000000000000000000000000000000000..ed3b7522874b703614a172e07c2b323b
 +void esp_soc_set_clock(EspSocClock clock, uint32_t hz);
 diff --git a/include/hw/misc/esp_vnext.h b/include/hw/misc/esp_vnext.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..2177e55d5ea170ac287aeb5e7c9f02c7cafe6275
+index 0000000000000000000000000000000000000000..6634ade3bb519dc813aa0d7dcc25666cafe401ad
 --- /dev/null
 +++ b/include/hw/misc/esp_vnext.h
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,26 @@
 +/*
 + * The ESP32 family on vNext-B: see hw/misc/esp_vnext.c
 + *
@@ -7899,11 +8838,16 @@ index 0000000000000000000000000000000000000000..2177e55d5ea170ac287aeb5e7c9f02c7
 +    /* Where the chip has each peripheral; 0 = it has not, or it is not modelled. */
 +    uint64_t uart[3], i2c[2], spi[2], ledc, rmt, pcnt, mcpwm[2], twai;
 +    uint64_t i2s_adc;          /* the event of I2S0 in ADC mode */
++    uint64_t usb_serial;       /* the USB Serial/JTAG (hw/char/esp_usb_serial_jtag.c) */
++    uint64_t adc_stream;       /* the event of the ADC digital controller's samples (hw/misc/esp_saradc_dig.c) */
 +    uint64_t peripheral_reset; /* a write here resets peripherals: their engines let the pads go */
 +    void (*transport_pause)(unsigned cpu_index, bool active); /* VnextChip.transport_pause; optional */
 +} EspVnextMap;
 +
 +void esp_vnext_attach(const EspVnextMap *map);
++/* A serial port of the Core without pins (its virtual serial: USB CDC) takes the C2A bytes of port `index` (3 or more;
++ * 0-2 are the UARTs). */
++void esp_vnext_serial_sink(unsigned index, void (*rx)(void *opaque, uint8_t byte), void *opaque);
 diff --git a/include/hw/ssi/esp32_rmt.h b/include/hw/ssi/esp32_rmt.h
 new file mode 100644
 index 0000000000000000000000000000000000000000..5f1ac4839c1f4626c6482550fa2d34fe2c74f1f6
@@ -8259,3 +9203,88 @@ index ead97f8b8abb9c336e870d2ac1e6f6641945a1c8..3e479160b700ddbf4b07ab19ede97b07
 +void esp32_spi_vnext_rx(uint64_t address, uint64_t value);
  
  
+diff --git a/include/hw/usb/dwc2-device.h b/include/hw/usb/dwc2-device.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..e2a0db2eb3ecd6dffffcfbe9f238ca0801f719e5
+--- /dev/null
++++ b/include/hw/usb/dwc2-device.h
+@@ -0,0 +1,79 @@
++/*
++ * The Synopsys DWC2 USB controller (OTG) in device mode, with a computer on the other end: see hw/usb/dwc2-device.c
++ *
++ * This work is licensed under the terms of the GNU GPL, version 2 or later.
++ */
++#pragma once
++
++#include "hw/sysbus.h"
++#include "qemu/timer.h"
++
++#define TYPE_DWC2_DEVICE "usb.dwc2-device"
++OBJECT_DECLARE_SIMPLE_TYPE(Dwc2DeviceState, DWC2_DEVICE)
++
++#define DWC2_DEVICE_EPS        7
++#define DWC2_DEVICE_EP_FIFO    2048   /* bytes of an IN endpoint waiting in its FIFO */
++#define DWC2_DEVICE_RX_ENTRIES 32
++#define DWC2_DEVICE_HOST_BUF   4096
++
++/* What a chip says about its core. */
++typedef struct Dwc2DeviceChip {
++    uint32_t gsnpsid, ghwcfg[4];
++    uint32_t grxfsiz, gnptxfsiz, dieptxf; /* the sizes of the FIFOs at reset: firmware relies on them */
++} Dwc2DeviceChip;
++
++/* The computer's side of a serial port (CDC-ACM) of the device. */
++typedef struct Dwc2DeviceHost {
++    unsigned (*room)(void *opaque);                                    /* how many bytes `data` takes now */
++    void (*data)(void *opaque, const uint8_t *bytes, unsigned count);  /* the firmware sent */
++    void (*attached)(void *opaque, bool attached);                     /* the port opened, or the device left */
++    void *opaque;
++} Dwc2DeviceHost;
++
++typedef struct Dwc2DeviceIn {
++    uint32_t ctl, intr, tsiz, dma;
++    uint8_t fifo[DWC2_DEVICE_EP_FIFO];
++    unsigned head, count;
++} Dwc2DeviceIn;
++
++typedef struct Dwc2DeviceOut {
++    uint32_t ctl, intr, tsiz, dma;
++} Dwc2DeviceOut;
++
++struct Dwc2DeviceState {
++    SysBusDevice parent_obj;
++    MemoryRegion iomem;
++    qemu_irq irq;
++    const Dwc2DeviceChip *chip;       /* set before the guest runs */
++    Dwc2DeviceHost host;              /* optional */
++
++    uint32_t gotgctl, gahbcfg, gusbcfg, gintsts, gintmsk, grxfsiz, fifo_size[16], gccfg, glpmcfg, gdfifocfg;
++    uint32_t dcfg, dctl, diepmsk, doepmsk, daintmsk, diepempmsk, pcgcctl;
++    Dwc2DeviceIn in[DWC2_DEVICE_EPS];
++    Dwc2DeviceOut out[DWC2_DEVICE_EPS];
++    /* The receive FIFO: a status word per packet, and its data */
++    struct {
++        uint32_t status;
++        uint8_t data[64];
++    } rx[DWC2_DEVICE_RX_ENTRIES];
++    unsigned rx_head, rx_count;
++    uint8_t popped[64];               /* the data of the last status read */
++    unsigned popped_at, popped_len;
++
++    /* The computer */
++    int step;                         /* of the enumeration */
++    enum { HOST_IDLE, HOST_SETUP, HOST_DATA_IN, HOST_STATUS_OUT, HOST_DATA_OUT, HOST_STATUS_IN } stage;
++    uint8_t setup[8], control[1024];
++    unsigned control_len;
++    uint8_t cdc_control, cdc_in, cdc_out;   /* the interface, and the endpoints of its data; cdc_in 0: no serial port */
++    uint8_t hid_itf[4], hid_in[4], hid_count;
++    uint16_t hid_report_len[4];
++    bool open;                        /* configured: the endpoints are read */
++    uint8_t pending[DWC2_DEVICE_HOST_BUF]; /* bytes for the firmware */
++    unsigned pending_head, pending_count;
++    int64_t attached_ns;
++    QEMUTimer bus, sof;
++};
++
++/* Bytes for the serial port of the device; the computer keeps them until the device takes them. */
++void dwc2_device_host_send(Dwc2DeviceState *s, uint8_t byte);

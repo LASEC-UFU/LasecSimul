@@ -25,7 +25,7 @@ constexpr uint64_t kDportPeripRstEn = 0x3FF000C4; // DPORT_PERIP_RST_EN
 constexpr uint64_t kSocSleepClock = 0x3FF48FF4;   // bit 0: o relogio do digital parou; bit 1: o RTC8M continua
 constexpr uint64_t kSocApbHz = 0x3FF48FF8;        // APB_CLK em Hz, a cada troca do clock
 constexpr uint64_t kSocDigitalReset = 0x3FF48FFC;
-constexpr uint64_t kI2sAdcGuestAddress = 0x3FF4F0F0; // I2S0 no modo ADC (esp32_i2s_vnext_adc)
+constexpr uint64_t kAdcStreamGuestAddress = 0x3FF4F0F0; // as amostras do ADC com DMA: o I2S0 no modo ADC (esp32_i2s_vnext_adc)
 
 // Pads e registradores do GPIO (TRM): GPIO_OUT, GPIO_ENABLE e GPIO_IN sao iguais nos dois chips.
 constexpr uint32_t kGpioCount = 40;
@@ -128,4 +128,7 @@ constexpr std::array<uint8_t, 18> kAdcPads = {36, 37, 38, 39, 32, 33, 34, 35, 4,
 
 // Sensor de toque: o GPIO de cada canal do SENS.
 constexpr std::array<uint8_t, 10> kTouchChannelGpio = {4, 0, 2, 15, 13, 12, 14, 27, 32, 33};
+constexpr uint32_t kPcntUnits = 8;
+constexpr bool kHasUsbSerial = false; // o ESP32 nao tem USB
+constexpr uint64_t kUsbSerialStart = 0;
 constexpr std::array<uint8_t, 2> kDacGpio = {25, 26};

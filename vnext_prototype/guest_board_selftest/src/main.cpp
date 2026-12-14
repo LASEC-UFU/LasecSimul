@@ -19,19 +19,41 @@
 #if CONFIG_IDF_TARGET_ESP32S3
 enum { LED = 4, BUTTON = 5, PWM_OUT = 6, PWM_IN = 7, ADC_IN = 1, U1_TX = 17, U1_RX = 18,
        SCK_PIN = 12, MISO_PIN = 13, MOSI_PIN = 11, CS0_PIN = 10, CS1_PIN = 14, SDA_PIN = 8, SCL_PIN = 9,
-       REMAP_TX = 15, REMAP_RX = 16 };
+       REMAP_TX = 15, REMAP_RX = 16, TOUCH_PAD = 2, FINGER = 21, I2S_DOUT = 40 };
 #elif CONFIG_IDF_TARGET_ESP32
 enum { LED = 4, BUTTON = 15, PWM_OUT = 26, PWM_IN = 27, ADC_IN = 34, U1_TX = 17, U1_RX = 16,
        SCK_PIN = 18, MISO_PIN = 19, MOSI_PIN = 23, CS0_PIN = 5, CS1_PIN = 13, SDA_PIN = 21, SCL_PIN = 22,
-       REMAP_TX = 32, REMAP_RX = 33 };
+       REMAP_TX = 32, REMAP_RX = 33, TOUCH_PAD = 14, FINGER = 25, I2S_DOUT = 2 };
 #else
 #error "acrescente os pinos deste chip aqui e em scripts/test-esp-board.mjs"
 #endif
 
-RTC_NOINIT_ATTR static uint32_t bootMagic, bootCount;
-static volatile uint32_t presses = 0, ticks = 0;
+RTC_NOINIT_ATTR static uint32_t bootMagic, bootCount, touchIdle, touchDown;
+
+// O USB nativo, nos dois "USB Mode" do Arduino: "Hardware CDC and JTAG" e "USB-OTG (TinyUSB)" (ambiente esp32s3_otg).
+// O script le e escreve a porta 3 do monitor serial. Com "USB CDC On Boot" o Serial do sketch e' este mesmo; aqui o
+// Serial continua na UART0, a do script.
+#if CONFIG_IDF_TARGET_ESP32S3 && !ARDUINO_USB_CDC_ON_BOOT
+#define HAS_USB_CDC 1
+#if !ARDUINO_USB_MODE
+#include "USB.h"
+#include "USBCDC.h"
+#endif
+#if ESP_ARDUINO_VERSION_MAJOR >= 3 && ARDUINO_USB_MODE
+static HWCDC USBSerial;
+#elif !ARDUINO_USB_MODE
+static USBCDC USBSerial;
+#endif
+#endif
+static volatile uint32_t presses = 0, ticks = 0, touches = 0;
 static void IRAM_ATTR onButton() { presses = presses + 1; }
-static void IRAM_ATTR onTick() { ticks = ticks + 1; }
+static volatile uint32_t firstTickUs = 0, lastTickUs = 0;
+static void IRAM_ATTR onTick() {
+  lastTickUs = (uint32_t)esp_timer_get_time();
+  if (ticks == 0) firstTickUs = lastTickUs;
+  ticks = ticks + 1;
+}
+static void IRAM_ATTR onTouch() { touches = touches + 1; }
 
 static void report(const char *name, bool ok, const char *format, ...) {
   char detail[160];
@@ -65,9 +87,10 @@ static void testTimerInterrupt() {
   timerAlarmEnable(timer);
 #endif
   delay(50);
-  const uint32_t seen = ticks;
   timerEnd(timer);
-  report("timer", seen >= 99 && seen <= 101, "%u interrupcoes de 500 us em 50 ms", seen);
+  // Da primeira 'a ultima, nenhuma pode faltar: o tempo entre elas e' 500 us vezes o numero de intervalos.
+  const int32_t off = (int32_t)(lastTickUs - firstTickUs) - (int32_t)(ticks - 1) * 500;
+  report("timer", ticks >= 95 && abs(off) < 20, "%u interrupcoes de 500 us em 50 ms, desvio de %d us", ticks, off);
 }
 
 static void otherCore(void *arg) {
@@ -350,10 +373,239 @@ static void testTwai() {
   twai_driver_uninstall();
 }
 
+// Toque: o "dedo" e' um capacitor de 100 pF do pad ao FINGER; com o FINGER em saida baixa o pad esta' tocado, em
+// entrada esta' solto. touchRead() e a interrupcao: no ESP32 a contagem cai com o toque e a interrupcao vem a cada
+// medicao abaixo do limiar; no S3 a contagem sobe, e vem uma ao tocar e outra ao soltar (limiar sobre a linha de base).
+static void finger(bool down) {
+  pinMode(FINGER, down ? OUTPUT : INPUT);
+  if (down) digitalWrite(FINGER, LOW);
+  delay(80);
+}
+
+static void testTouch() {
+  finger(false);
+  const uint32_t idle = touchRead(TOUCH_PAD);
+  finger(true);
+  const uint32_t touched = touchRead(TOUCH_PAD);
+  finger(false);
+  const uint32_t released = touchRead(TOUCH_PAD);
+#if CONFIG_IDF_TARGET_ESP32
+  const bool reads = touched < idle / 2 && released > idle * 9 / 10;
+  touchAttachInterrupt(TOUCH_PAD, onTouch, (idle + touched) / 2);
+#else
+  const bool reads = touched > idle * 2 && released < idle * 11 / 10;
+  touchAttachInterrupt(TOUCH_PAD, onTouch, (touched - idle) / 2);
+#endif
+  delay(80);
+  const uint32_t before = touches;
+  finger(true);
+  const uint32_t whileDown = touches - before;
+#if CONFIG_IDF_TARGET_ESP32
+  const bool pressed = whileDown > 0;
+#else
+  const bool pressed = touchInterruptGetLastStatus(TOUCH_PAD);
+#endif
+  finger(false);
+  const uint32_t all = touches - before;
+#if CONFIG_IDF_TARGET_ESP32
+  const bool irq = whileDown >= 1 && all == whileDown;
+#else
+  const bool irq = whileDown == 1 && all == 2 && pressed && !touchInterruptGetLastStatus(TOUCH_PAD);
+#endif
+  touchDetachInterrupt(TOUCH_PAD);
+  report("toque", reads && irq, "solto %u, tocado %u, solto %u; interrupcoes %u tocando e %u no total", idle, touched, released,
+         whileDown, all);
+  touchIdle = idle;
+  touchDown = touched;
+}
+
+// Sono profundo ate' o toque: o dedo fica no pad durante o sono (o FINGER, um pad do RTC, em 0 pelo GPIO do RTC, que o
+// sono profundo nao desliga), entao o chip acorda logo.
+static void sleepUntilTouched() {
+#if CONFIG_IDF_TARGET_ESP32
+  touchSleepWakeUpEnable(TOUCH_PAD, (touchIdle + touchDown) / 2);
+#else
+  touchSleepWakeUpEnable(TOUCH_PAD, (touchDown - touchIdle) / 2);
+#endif
+  rtc_gpio_init((gpio_num_t)FINGER);
+  rtc_gpio_set_direction((gpio_num_t)FINGER, RTC_GPIO_MODE_OUTPUT_ONLY);
+  rtc_gpio_set_level((gpio_num_t)FINGER, 0);
+  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
+  Serial.println("[SONO] ate' o toque");
+  Serial.flush();
+  esp_deep_sleep_start();
+}
+
 static void testAdc() {
   analogReadResolution(12);
   const int raw = analogRead(ADC_IN), mv = analogReadMilliVolts(ADC_IN);
   Serial.printf("[ADC] raw=%d mv=%d\n", raw, mv); // quem sabe a tensao do divisor e' o verificador
+}
+
+// I2S em full-duplex, 16 kHz, 16 bits, estereo: 200 ms de audio levam 200 ms para sair, e o receptor le o nivel do pino
+// de dados (o PWM_IN, ligado ao PWM_OUT). No Arduino 3, a biblioteca ESP_I2S; no 2, o driver do ESP-IDF 4.4.
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+#include <ESP_I2S.h>
+static I2SClass i2s;
+static bool i2sStart() {
+  // O ESP-IDF 5.3 aloca o canal onde houver memoria, com PSRAM nela primeiro, e o driver do GDMA o recusa fora da RAM
+  // interna (tambem na placa de verdade): com a PSRAM ocupada ele vai para a interna.
+  void *hog[16] = {};
+  for (void *&block : hog) block = heap_caps_malloc(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM), MALLOC_CAP_SPIRAM);
+  i2s.setPins(-1, -1, I2S_DOUT, PWM_IN);
+  const bool ok = i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
+  for (void *block : hog) heap_caps_free(block);
+  return ok;
+}
+static size_t i2sWrite(const void *data, size_t size) { return i2s.write((const uint8_t *)data, size); }
+static size_t i2sRead(void *data, size_t size) { return i2s.readBytes((char *)data, size); }
+static void i2sStop() { i2s.end(); }
+#else
+#include "driver/i2s.h"
+static bool i2sStart() {
+  i2s_config_t cfg = {};
+  cfg.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX | I2S_MODE_RX);
+  cfg.sample_rate = 16000;
+  cfg.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
+  cfg.channel_format = I2S_CHANNEL_FMT_RIGHT_LEFT;
+  cfg.communication_format = I2S_COMM_FORMAT_STAND_I2S;
+  cfg.dma_buf_count = 4;
+  cfg.dma_buf_len = 160;
+  i2s_pin_config_t pins = {};
+  pins.mck_io_num = pins.bck_io_num = pins.ws_io_num = I2S_PIN_NO_CHANGE;
+  pins.data_out_num = I2S_DOUT;
+  pins.data_in_num = PWM_IN;
+  return i2s_driver_install(I2S_NUM_0, &cfg, 0, nullptr) == ESP_OK && i2s_set_pin(I2S_NUM_0, &pins) == ESP_OK;
+}
+static size_t i2sWrite(const void *data, size_t size) {
+  size_t done = 0;
+  i2s_write(I2S_NUM_0, data, size, &done, pdMS_TO_TICKS(1000));
+  return done;
+}
+static size_t i2sRead(void *data, size_t size) {
+  size_t done = 0;
+  i2s_read(I2S_NUM_0, data, size, &done, pdMS_TO_TICKS(1000));
+  return done;
+}
+static void i2sStop() { i2s_driver_uninstall(I2S_NUM_0); }
+#endif
+
+static void testI2s() {
+  static uint16_t audio[640]; // 20 ms
+  size_t sent = 0, right[2] = {0, 0}, got = 0;
+  uint32_t us = 0;
+  pinMode(PWM_OUT, OUTPUT);
+  if (i2sStart()) {
+    for (int i = 0; i < 10; i++) i2sWrite(audio, sizeof audio); // enche os buffers da DMA
+    const int64_t t0 = esp_timer_get_time();
+    for (int i = 0; i < 10; i++) sent += i2sWrite(audio, sizeof audio);
+    us = esp_timer_get_time() - t0;
+    for (int level = 1; level >= 0; level--) {
+      digitalWrite(PWM_OUT, level);
+      for (int i = 0; i < 8; i++) i2sRead(audio, sizeof audio); // o que a DMA ja' tinha
+      got = i2sRead(audio, sizeof audio);
+      for (size_t i = 0; i < got / 2; i++) right[level] += audio[i] == (level ? 0xFFFF : 0);
+    }
+    i2sStop();
+  }
+  report("i2s", sent == 10 * sizeof audio && us > 190000 && us < 210000 && right[0] == 640 && right[1] == 640,
+         "%u bytes em %u us (200 ms de audio); DIN em 1: %u de 640 certas, em 0: %u", (unsigned)sent, us, (unsigned)right[1], (unsigned)right[0]);
+}
+
+// ADC continuo (o controlador digital com DMA): a mesma tensao que a leitura unica, na taxa pedida. O Arduino 3 tem
+// analogContinuous(); no 2, o driver adc_digi do ESP-IDF 4.4. No ESP32 isso passa pelo I2S0 (o teste mcu_i2s_adc).
+#if CONFIG_IDF_TARGET_ESP32S3
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+#include "esp32-hal-periman.h"
+static volatile uint32_t adcFrames = 0;
+static void ARDUINO_ISR_ATTR onAdcFrame() { adcFrames = adcFrames + 1; }
+#else
+#include "driver/adc.h"
+#endif
+
+static void testAdcContinuous() {
+  const uint32_t hz = 20000;
+  const int oneshot = analogRead(ADC_IN);
+  int raw = -1;
+  uint32_t samples = 0;
+  int64_t us = 0;
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+  const uint8_t pins[] = {ADC_IN};
+  const uint32_t perFrame = 100;
+  perimanClearPinBus(ADC_IN); // a leitura unica solta o ADC1: o Arduino 3 nao roda os dois modos juntos
+  analogContinuousSetWidth(12);
+  analogContinuousSetAtten(ADC_11db);
+  if (analogContinuous(pins, 1, perFrame, hz, onAdcFrame) && analogContinuousStart()) {
+    delay(20);
+    const uint32_t f0 = adcFrames;
+    const int64_t t0 = esp_timer_get_time();
+    delay(100);
+    samples = (adcFrames - f0) * perFrame;
+    us = esp_timer_get_time() - t0;
+    adc_continuous_data_t *result = nullptr;
+    if (analogContinuousRead(&result, 100)) raw = result[0].avg_read_raw;
+    analogContinuousStop();
+  }
+  analogContinuousDeinit();
+#else
+  adc_digi_init_config_t init = {};
+  init.max_store_buf_size = 4096;
+  init.conv_num_each_intr = 400;
+  init.adc1_chan_mask = BIT(digitalPinToAnalogChannel(ADC_IN));
+  adc_digi_pattern_config_t pattern = {};
+  pattern.atten = ADC_ATTEN_DB_11;
+  pattern.channel = digitalPinToAnalogChannel(ADC_IN);
+  pattern.unit = 0;
+  pattern.bit_width = SOC_ADC_DIGI_MAX_BITWIDTH;
+  adc_digi_configuration_t cfg = {};
+  cfg.pattern_num = 1;
+  cfg.adc_pattern = &pattern;
+  cfg.sample_freq_hz = hz;
+  cfg.conv_mode = ADC_CONV_SINGLE_UNIT_1;
+  cfg.format = ADC_DIGI_OUTPUT_FORMAT_TYPE2;
+  static uint8_t buf[400];
+  long sum = 0;
+  if (adc_digi_initialize(&init) == ESP_OK && adc_digi_controller_configure(&cfg) == ESP_OK && adc_digi_start() == ESP_OK) {
+    uint32_t got = 0;
+    adc_digi_read_bytes(buf, sizeof buf, &got, 100); // o que ja' estava la'
+    const int64_t t0 = esp_timer_get_time();
+    while (esp_timer_get_time() - t0 < 100000) {
+      if (adc_digi_read_bytes(buf, sizeof buf, &got, 100) != ESP_OK) break;
+      for (uint32_t i = 0; i + 4 <= got; i += 4) {
+        const adc_digi_output_data_t *d = (const adc_digi_output_data_t *)(buf + i);
+        sum += d->type2.data;
+        samples++;
+      }
+    }
+    us = esp_timer_get_time() - t0;
+    adc_digi_stop();
+    raw = samples ? sum / (long)samples : -1;
+  }
+  adc_digi_deinitialize();
+#endif
+  const uint32_t rate = us > 0 ? (uint32_t)(samples * 1000000ull / us) : 0;
+  report("adc_continuo", raw >= 0 && abs(raw - oneshot) <= 40 && rate > hz * 9 / 10 && rate < hz * 11 / 10,
+         "leitura unica %d, continua %d; %u amostras em %u us = %u Hz (pedido %u)", oneshot, raw, samples, (uint32_t)us, rate, hz);
+}
+#endif
+
+// A PSRAM octal de 8 MB da placa N8R8 (o firmware do S3 e' compilado com "OPI PSRAM"): o tamanho (o do heap, que
+// guarda alguns KB para si) e 4 MB escritos e lidos de volta pelo cache.
+static void testPsram() {
+#if CONFIG_IDF_TARGET_ESP32S3
+  const uint32_t size = ESP.getPsramSize();
+  const size_t words = 1u << 20;
+  uint32_t *p = psramFound() ? (uint32_t *)ps_malloc(words * 4) : nullptr;
+  uint32_t wrong = 0, us = 0;
+  if (p) {
+    const int64_t t0 = esp_timer_get_time();
+    for (size_t i = 0; i < words; i++) p[i] = i * 2654435761u;
+    for (size_t i = 0; i < words; i++) wrong += p[i] != i * 2654435761u;
+    us = esp_timer_get_time() - t0;
+    free(p);
+  }
+  report("psram", size > (8u << 20) - (64u << 10) && p && !wrong, "%u bytes, 4 MB escritos e lidos em %u us, %u errados", size, us, wrong);
+#endif
 }
 
 static void testSpi() {
@@ -496,7 +748,13 @@ void setup() {
     testMcpwm();
     testTwai();
     testPulls();
+    testTouch();
+    testI2s();
     testAdc();
+#if CONFIG_IDF_TARGET_ESP32S3
+    testAdcContinuous();
+#endif
+    testPsram();
     testSpi();
     testI2c();
     testCpuClock();
@@ -509,10 +767,26 @@ void setup() {
     report("reinicio", esp_reset_reason() == ESP_RST_SW, "boot %u, motivo %d", bootCount, esp_reset_reason());
     deepSleepNow(50);
   }
-  report("sono_profundo", bootCount == 3 && esp_reset_reason() == ESP_RST_DEEPSLEEP && esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER,
-         "boot %u, motivo %d, acordado por %d", bootCount, esp_reset_reason(), (int)esp_sleep_get_wakeup_cause());
+  if (bootCount == 3) {
+    report("sono_profundo", esp_reset_reason() == ESP_RST_DEEPSLEEP && esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER,
+           "boot %u, motivo %d, acordado por %d", bootCount, esp_reset_reason(), (int)esp_sleep_get_wakeup_cause());
+    sleepUntilTouched();
+  }
+  rtc_gpio_deinit((gpio_num_t)FINGER);
+  const int pad = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TOUCHPAD ? (int)esp_sleep_get_touchpad_wakeup_status() : -1;
+  report("acorda_toque", bootCount == 4 && esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TOUCHPAD &&
+         pad == digitalPinToTouchChannel(TOUCH_PAD), "boot %u, acordado por %d, pad %d", bootCount,
+         (int)esp_sleep_get_wakeup_cause(), pad);
   pinMode(BUTTON, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(BUTTON), onButton, FALLING);
+#ifdef HAS_USB_CDC
+  USBSerial.begin();
+#if !ARDUINO_USB_MODE
+  USB.begin();
+  while (!USBSerial) delay(1); // o computador enumera o dispositivo e abre a porta
+#endif
+  USBSerial.println("[USB] ola pelo USB");
+#endif
   Serial.println("[PRONTO]");
 }
 
@@ -524,6 +798,9 @@ void loop() {
     const int c = Serial.read();
     Serial.write(toupper(c));
   }
+#ifdef HAS_USB_CDC
+  while (USBSerial.available()) USBSerial.write(toupper(USBSerial.read()));
+#endif
   if (millis() - last >= 50) {
     last += 50;
     digitalWrite(LED, !digitalRead(LED));
