@@ -19,11 +19,11 @@
 #if CONFIG_IDF_TARGET_ESP32S3
 enum { LED = 4, BUTTON = 5, PWM_OUT = 6, PWM_IN = 7, ADC_IN = 1, U1_TX = 17, U1_RX = 18,
        SCK_PIN = 12, MISO_PIN = 13, MOSI_PIN = 11, CS0_PIN = 10, CS1_PIN = 14, SDA_PIN = 8, SCL_PIN = 9,
-       REMAP_TX = 15, REMAP_RX = 16, TOUCH_PAD = 2, FINGER = 21, I2S_DOUT = 40 };
+       REMAP_TX = 15, REMAP_RX = 16, TOUCH_PAD = 2, FINGER = 21, I2S_DOUT = 40, HOLD_OUT = 41, HOLD_IN = 42 };
 #elif CONFIG_IDF_TARGET_ESP32
 enum { LED = 4, BUTTON = 15, PWM_OUT = 26, PWM_IN = 27, ADC_IN = 34, U1_TX = 17, U1_RX = 16,
        SCK_PIN = 18, MISO_PIN = 19, MOSI_PIN = 23, CS0_PIN = 5, CS1_PIN = 13, SDA_PIN = 21, SCL_PIN = 22,
-       REMAP_TX = 32, REMAP_RX = 33, TOUCH_PAD = 14, FINGER = 25, I2S_DOUT = 2 };
+       REMAP_TX = 32, REMAP_RX = 33, TOUCH_PAD = 14, FINGER = 25, I2S_DOUT = 2, HOLD_OUT = U1_TX, HOLD_IN = U1_RX };
 #else
 #error "acrescente os pinos deste chip aqui e em scripts/test-esp-board.mjs"
 #endif
@@ -421,6 +421,40 @@ static void testTouch() {
 
 // Sono profundo ate' o toque: o dedo fica no pad durante o sono (o FINGER, um pad do RTC, em 0 pelo GPIO do RTC, que o
 // sono profundo nao desliga), entao o chip acorda logo.
+// Retencao dos pinos: PWM_OUT e' um pad de RTC, HOLD_OUT um digital; cada um volta pelo fio ao seu vizinho, que le com
+// pull-down. Retido em alto, o pino nao obedece ao firmware, passa pelo sono profundo (o digital, com
+// gpio_deep_sleep_hold_en) e pelo reset da volta, e so' solta com gpio_hold_dis.
+static bool heldHigh() {
+  pinMode(PWM_IN, INPUT_PULLDOWN);
+  pinMode(HOLD_IN, INPUT_PULLDOWN);
+  delay(2);
+  return digitalRead(PWM_IN) && digitalRead(HOLD_IN);
+}
+
+static void holdBeforeSleep() {
+  for (int pin : {(int)PWM_OUT, (int)HOLD_OUT}) {
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, HIGH);
+    gpio_hold_en((gpio_num_t)pin);
+    digitalWrite(pin, LOW); // retido: fica em alto
+  }
+  gpio_deep_sleep_hold_en();
+  const bool held = heldHigh();
+  report("retencao", held, "alto com digitalWrite(LOW): RTC %d, digital %d", digitalRead(PWM_IN), digitalRead(HOLD_IN));
+}
+
+static void holdAfterSleep() {
+  const bool kept = heldHigh();
+  const int rtc = digitalRead(PWM_IN), dig = digitalRead(HOLD_IN);
+  gpio_hold_dis((gpio_num_t)PWM_OUT);
+  gpio_hold_dis((gpio_num_t)HOLD_OUT);
+  gpio_deep_sleep_hold_dis();
+  delay(2);
+  const bool released = !digitalRead(PWM_IN) && !digitalRead(HOLD_IN);
+  report("retencao_sono", kept && released, "depois do sono: RTC %d, digital %d; soltos: %d %d", rtc, dig,
+         digitalRead(PWM_IN), digitalRead(HOLD_IN));
+}
+
 static void sleepUntilTouched() {
 #if CONFIG_IDF_TARGET_ESP32
   touchSleepWakeUpEnable(TOUCH_PAD, (touchIdle + touchDown) / 2);
@@ -765,11 +799,13 @@ void setup() {
   }
   if (bootCount == 2) {
     report("reinicio", esp_reset_reason() == ESP_RST_SW, "boot %u, motivo %d", bootCount, esp_reset_reason());
+    holdBeforeSleep();
     deepSleepNow(50);
   }
   if (bootCount == 3) {
     report("sono_profundo", esp_reset_reason() == ESP_RST_DEEPSLEEP && esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER,
            "boot %u, motivo %d, acordado por %d", bootCount, esp_reset_reason(), (int)esp_sleep_get_wakeup_cause());
+    holdAfterSleep();
     sleepUntilTouched();
   }
   rtc_gpio_deinit((gpio_num_t)FINGER);

@@ -1094,10 +1094,10 @@ index 0000000000000000000000000000000000000000..1ca0b0d8ac13724f8fc61e08501bb444
 +
 diff --git a/hw/misc/esp32_wifi_link.c b/hw/misc/esp32_wifi_link.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..94d355c225d06469b4eb05473155e90ebdafcd68
+index 0000000000000000000000000000000000000000..21c10584bc91d1f25e4c500fa45146c5bad3bf27
 --- /dev/null
 +++ b/hw/misc/esp32_wifi_link.c
-@@ -0,0 +1,629 @@
+@@ -0,0 +1,671 @@
 +/*
 + * ESP32 Wi-Fi transparent uplink: pure frame/link logic.
 + * See include/hw/misc/esp32_wifi_link.h for the model.
@@ -1421,7 +1421,44 @@ index 0000000000000000000000000000000000000000..94d355c225d06469b4eb05473155e90e
 +    link->link_ups = ups;
 +    link->link_downs = downs + (was_up ? 1 : 0);
 +    memcpy(link->sta, sta, 6);
-+    esp32_wifi_link_derive_bssid(sta, link->bssid);
++    esp32_wifi_link_derive_bssid(sta, link->base_bssid);
++    memcpy(link->bssid, link->base_bssid, 6);
++}
++
++void esp32_wifi_link_network_bssid(const Esp32WifiLink *link, unsigned network, uint8_t bssid[6])
++{
++    /* Byte 5 keeps it apart from the station (esp32_wifi_link_derive_bssid). */
++    memcpy(bssid, link->base_bssid, 6);
++    bssid[4] ^= network;
++}
++
++unsigned esp32_wifi_link_add_network(Esp32WifiLink *link, const uint8_t *ssid, uint8_t ssid_len)
++{
++    ssid_len = MIN(ssid_len, 32);
++    for (unsigned k = 0; k < link->network_count; k++) {
++        if (link->networks[k].ssid_len == ssid_len && !memcmp(link->networks[k].ssid, ssid, ssid_len)) {
++            return k;
++        }
++    }
++    const unsigned k = MIN(link->network_count, ESP32_WIFI_LINK_NETWORKS - 1);
++    memcpy(link->networks[k].ssid, ssid, ssid_len);
++    link->networks[k].ssid_len = ssid_len;
++    link->network_count = k + 1;
++    return k;
++}
++
++/* The network whose BSSID is `addr`, or -1. */
++static int network_of(const Esp32WifiLink *link, const uint8_t *addr)
++{
++    uint8_t bssid[6];
++
++    for (unsigned k = 0; k < MAX(link->network_count, 1u); k++) {
++        esp32_wifi_link_network_bssid(link, k, bssid);
++        if (!memcmp(addr, bssid, 6)) {
++            return k;
++        }
++    }
++    return -1;
 +}
 +
 +bool esp32_wifi_link_is_up(const Esp32WifiLink *link)
@@ -1458,21 +1495,26 @@ index 0000000000000000000000000000000000000000..94d355c225d06469b4eb05473155e90e
 +        case ESP32_WLAN_MGT_PROBE_REQ: {
 +            const uint8_t *ssid;
 +            uint8_t ssid_len;
-+            if (memcmp(h.addr1, broadcast_mac, 6) && !addressed_to_link(link, h.addr1)) {
++            if (memcmp(h.addr1, broadcast_mac, 6) && network_of(link, h.addr1) < 0) {
 +                return ESP32_WIFI_ACT_NONE;
 +            }
-+            /* Only a directed probe (the connection attempt) is answered; a wildcard
-+             * scan sees an empty list, so no network is ever announced. */
 +            if (esp32_wlan_find_ie(body, body_len, ESP32_WLAN_IE_SSID, &ssid, &ssid_len) !=
-+                    ESP32_WLAN_OK || ssid_len == 0 || ssid_len > 32) {
++                    ESP32_WLAN_OK || ssid_len > 32) {
 +                return ESP32_WIFI_ACT_NONE;
 +            }
++            if (ssid_len == 0) {
++                /* A scan: the networks listed so far (none: nothing is announced). */
++                return link->network_count ? ESP32_WIFI_ACT_SCAN_RESPONSE : ESP32_WIFI_ACT_NONE;
++            }
++            /* The network asked for by name, which exists from now on (WiFi.begin() with any name). */
++            link->probed = esp32_wifi_link_add_network(link, ssid, ssid_len);
 +            return ESP32_WIFI_ACT_PROBE_RESPONSE;
 +        }
 +        case ESP32_WLAN_MGT_AUTH:
-+            if (!addressed_to_link(link, h.addr1) || body_len < 6) {
++            if (network_of(link, h.addr1) < 0 || body_len < 6) {
 +                return ESP32_WIFI_ACT_NONE;
 +            }
++            memcpy(link->bssid, h.addr1, 6); /* the network the station joins */
 +            if (le16(body + 2) != 1) {
 +                return ESP32_WIFI_ACT_NONE;        /* only the first transaction is a request */
 +            }
@@ -1947,10 +1989,10 @@ index 0000000000000000000000000000000000000000..3100e93ff39669ea94c5a407bc883828
 +}
 diff --git a/hw/misc/esp32_wifi_transparent.c b/hw/misc/esp32_wifi_transparent.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..0842475bdcf326b10563f44c4d579778f4003c1d
+index 0000000000000000000000000000000000000000..6b27f89617945b18ed8c47e77bac812b1e306105
 --- /dev/null
 +++ b/hw/misc/esp32_wifi_transparent.c
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,185 @@
 +/*
 + * ESP32 Wi-Fi transparent open uplink: device glue (docs/47).
 + *
@@ -1996,9 +2038,55 @@ index 0000000000000000000000000000000000000000..0842475bdcf326b10563f44c4d579778
 +    return qemu_clock_get_ns(QEMU_CLOCK_REALTIME) / 1000;
 +}
 +
++/*
++ * The networks a scan lists before the station asks for one by name: LASECSIMUL_WIFI_SSIDS (names separated by commas,
++ * from the setting lasecsimul.network.wifiNetworks), or one called LasecSimul. WiFiMulti, for one, joins only a
++ * network it finds in a scan.
++ */
++static void transparent_listed_networks(Esp32WifiLink *link)
++{
++    const char *names = getenv("LASECSIMUL_WIFI_SSIDS");
++
++    if (!names || !*names) {
++        names = "LasecSimul";
++    }
++    while (*names && link->network_count < ESP32_WIFI_LINK_NETWORKS) {
++        const char *end = strchr(names, ',');
++        size_t len = end ? (size_t)(end - names) : strlen(names);
++        const char *name = names;
++
++        names += len + (end ? 1 : 0);
++        while (len && *name == ' ') {
++            name++;
++            len--;
++        }
++        while (len && name[len - 1] == ' ') {
++            len--;
++        }
++        if (len && len <= 32) {
++            esp32_wifi_link_add_network(link, (const uint8_t *)name, (uint8_t)len);
++        }
++    }
++}
++
 +void Esp32_WLAN_transparent_reset(Esp32WifiState *s)
 +{
 +    esp32_wifi_link_reset(&s->link, s->macaddr);
++    transparent_listed_networks(&s->link);
++}
++
++static void transparent_probe_response(Esp32WifiState *s, const uint8_t *sta, unsigned network)
++{
++    uint8_t out[ESP32_WLAN_MAX_FRAME], bssid[6];
++    const Esp32WifiNetwork *n = &s->link.networks[network];
++    const uint16_t seq = (uint16_t)(s->inject_sequence_number++ & 0xfff);
++
++    esp32_wifi_link_network_bssid(&s->link, network, bssid);
++    const size_t len = esp32_wlan_build_probe_response(out, sizeof(out), sta, bssid, seq, n->ssid, n->ssid_len,
++                                                       esp32_wifi_current_channel(s), transparent_tsf());
++    if (len) {
++        transparent_queue(s, out, len);
++    }
 +}
 +
 +void Esp32_WLAN_transparent_tx(Esp32WifiState *s, const uint8_t *frame, size_t len)
@@ -2013,21 +2101,26 @@ index 0000000000000000000000000000000000000000..0842475bdcf326b10563f44c4d579778
 +    const uint8_t *sta = s->link.sta;
 +
 +    switch (action) {
-+    case ESP32_WIFI_ACT_PROBE_RESPONSE: {
-+        const uint8_t *ssid;
-+        uint8_t ssid_len;
-+        if (esp32_wlan_parse_header(frame, len, &h) != ESP32_WLAN_OK || !h.addr2) {
-+            break;
++    case ESP32_WIFI_ACT_PROBE_RESPONSE:
++        if (esp32_wlan_parse_header(frame, len, &h) == ESP32_WLAN_OK && h.addr2) {
++            transparent_probe_response(s, h.addr2, s->link.probed);
 +        }
-+        if (esp32_wlan_find_ie(frame + h.hdr_len, len - h.hdr_len, ESP32_WLAN_IE_SSID,
-+                               &ssid, &ssid_len) != ESP32_WLAN_OK) {
-+            break;
-+        }
-+        n = esp32_wlan_build_probe_response(out, sizeof(out), h.addr2, s->link.bssid, seq,
-+                                            ssid, ssid_len, esp32_wifi_current_channel(s),
-+                                            transparent_tsf());
 +        break;
-+    }
++    case ESP32_WIFI_ACT_SCAN_RESPONSE:
++        /* Each network on its channel: the one in use where the station joined it, the others on 1. The scan visits
++         * every channel and finds each one there. */
++        if (esp32_wlan_parse_header(frame, len, &h) == ESP32_WLAN_OK && h.addr2) {
++            const unsigned channel = esp32_wifi_current_channel(s);
++            for (unsigned k = 0; k < s->link.network_count; k++) {
++                uint8_t bssid[6];
++                esp32_wifi_link_network_bssid(&s->link, k, bssid);
++                const bool in_use = s->link.channel && !memcmp(bssid, s->link.bssid, 6);
++                if (channel == (in_use ? s->link.channel : 1u)) {
++                    transparent_probe_response(s, h.addr2, k);
++                }
++            }
++        }
++        break;
 +    case ESP32_WIFI_ACT_AUTH_RESPONSE:
 +        n = esp32_wlan_build_auth_response(out, sizeof(out), sta, s->link.bssid, seq, 0, 0);
 +        break;
@@ -2036,6 +2129,7 @@ index 0000000000000000000000000000000000000000..0842475bdcf326b10563f44c4d579778
 +        n = esp32_wlan_build_auth_response(out, sizeof(out), sta, s->link.bssid, seq, 0, 13);
 +        break;
 +    case ESP32_WIFI_ACT_ASSOC_RESPONSE:
++        s->link.channel = esp32_wifi_current_channel(s);
 +        n = esp32_wlan_build_assoc_response(out, sizeof(out), sta, s->link.bssid, seq,
 +                                            s->link.reassoc, s->link.aid);
 +        break;
@@ -3105,10 +3199,10 @@ index 0000000000000000000000000000000000000000..2ccc6f7a12f9931d4397bdf739353621
 +REG32(WIFI_DMA_INLINK, 0x88); /* the rest is in EspWifiMac */
 diff --git a/include/hw/misc/esp32_wifi_link.h b/include/hw/misc/esp32_wifi_link.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..d1098d839ac7a7c5dbba55f345de7b6d27e0e30e
+index 0000000000000000000000000000000000000000..52287b458b2b1a7a19135c49a421bd8acf4a4275
 --- /dev/null
 +++ b/include/hw/misc/esp32_wifi_link.h
-@@ -0,0 +1,224 @@
+@@ -0,0 +1,242 @@
 +/*
 + * ESP32 Wi-Fi transparent uplink: pure frame/link logic.
 + *
@@ -3119,7 +3213,9 @@ index 0000000000000000000000000000000000000000..d1098d839ac7a7c5dbba55f345de7b6d
 + *
 + * The emulated link is not a radio network: the station is presented with an
 + * already-available open link whose uplink is the QEMU network backend. There
-+ * is no beacon-driven AP, no scan list, no WPA/EAPOL and no configurable SSID.
++ * is no beacon-driven AP and no WPA/EAPOL. Each network name it answers for has
++ * a BSSID of its own (the driver keeps one SSID per BSSID): the ones the device
++ * lists in a scan, and every one the station asks for by name.
 + *
 + * This program is free software; you can redistribute it and/or modify
 + * it under the terms of the GNU General Public License version 2 or
@@ -3229,7 +3325,8 @@ index 0000000000000000000000000000000000000000..d1098d839ac7a7c5dbba55f345de7b6d
 +
 +typedef enum Esp32WifiLinkAction {
 +    ESP32_WIFI_ACT_NONE = 0,
-+    ESP32_WIFI_ACT_PROBE_RESPONSE,   /* reply echoing the probe's SSID element */
++    ESP32_WIFI_ACT_PROBE_RESPONSE,   /* reply for network `probed` (the probe's SSID element) */
++    ESP32_WIFI_ACT_SCAN_RESPONSE,    /* a wildcard probe: a reply for each network */
 +    ESP32_WIFI_ACT_AUTH_RESPONSE,
 +    ESP32_WIFI_ACT_AUTH_REJECT,      /* non-open authentication algorithm */
 +    ESP32_WIFI_ACT_ASSOC_RESPONSE,
@@ -3238,14 +3335,26 @@ index 0000000000000000000000000000000000000000..d1098d839ac7a7c5dbba55f345de7b6d
 +    ESP32_WIFI_ACT_SOFTAP_UNSUPPORTED,
 +} Esp32WifiLinkAction;
 +
++#define ESP32_WIFI_LINK_NETWORKS 8
++
++typedef struct Esp32WifiNetwork {
++    uint8_t ssid[32];
++    uint8_t ssid_len;
++} Esp32WifiNetwork;
++
 +typedef struct Esp32WifiLink {
 +    Esp32WifiLinkState state;
 +    uint8_t sta[6];
-+    uint8_t bssid[6];
++    uint8_t bssid[6];                 /* of the network in use: the one the station authenticated with */
++    uint8_t base_bssid[6];            /* of network 0; network k has byte 4 ^ k */
 +    uint16_t aid;
 +    bool reassoc;
 +    uint32_t link_ups;
 +    uint32_t link_downs;
++    Esp32WifiNetwork networks[ESP32_WIFI_LINK_NETWORKS];
++    unsigned network_count;
++    unsigned probed;                  /* the network of the last directed probe */
++    uint8_t channel;                  /* where the networks are: the channel of the association, 0 before it (1) */
 +} Esp32WifiLink;
 +
 +/* Derives the stable internal BSSID from the station MAC (locally administered, never equal). */
@@ -3255,6 +3364,9 @@ index 0000000000000000000000000000000000000000..d1098d839ac7a7c5dbba55f345de7b6d
 +Esp32WifiLinkAction esp32_wifi_link_on_tx(Esp32WifiLink *link, const uint8_t *frame,
 +                                          size_t len);
 +bool esp32_wifi_link_is_up(const Esp32WifiLink *link);
++/* A network to answer for; its index (an existing one if the name is known; the last one is replaced when full). */
++unsigned esp32_wifi_link_add_network(Esp32WifiLink *link, const uint8_t *ssid, uint8_t ssid_len);
++void esp32_wifi_link_network_bssid(const Esp32WifiLink *link, unsigned network, uint8_t bssid[6]);
 +
 +/*
 + * Guest driver fingerprints.
@@ -3511,10 +3623,10 @@ index 0000000000000000000000000000000000000000..402240ad0d5c52d848c1448c4c7f693a
 +}
 diff --git a/tests/unit/test-esp32-wifi-link.c b/tests/unit/test-esp32-wifi-link.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..2f71edff99854cc0261675b31f9eb34f20635635
+index 0000000000000000000000000000000000000000..206093400450f3e7458b19143898d5156bed9ba6
 --- /dev/null
 +++ b/tests/unit/test-esp32-wifi-link.c
-@@ -0,0 +1,360 @@
+@@ -0,0 +1,416 @@
 +/*
 + * Unit tests for the ESP32 Wi-Fi transparent uplink logic.
 + *
@@ -3863,6 +3975,61 @@ index 0000000000000000000000000000000000000000..2f71edff99854cc0261675b31f9eb34f
 +    }
 +}
 +
++/*
++ * The scan list: each network has a BSSID of its own, a wildcard probe lists them, a directed one adds the name it
++ * asks for, and the station joins the one whose BSSID it authenticates with.
++ */
++static void test_scan_list(void)
++{
++    Esp32WifiLink l = { 0 };
++    uint8_t f[128], a[6], b[6], c[6];
++    const uint8_t wildcard[] = { 0, 0, 1, 1, 0x82 };
++    const uint8_t probe_c[] = { 0, 1, 'C', 1, 1, 0x82 };
++    const uint8_t auth[] = { 0, 0, 1, 0, 0, 0 };
++    const uint8_t assoc[] = { 0x21, 0x04, 0x03, 0x00, 0, 1, 'B' };
++
++    esp32_wifi_link_reset(&l, STA);
++    g_assert_cmpuint(esp32_wifi_link_add_network(&l, (const uint8_t *)"A", 1), ==, 0);
++    g_assert_cmpuint(esp32_wifi_link_add_network(&l, (const uint8_t *)"B", 1), ==, 1);
++    g_assert_cmpuint(esp32_wifi_link_add_network(&l, (const uint8_t *)"A", 1), ==, 0);
++    esp32_wifi_link_network_bssid(&l, 0, a);
++    esp32_wifi_link_network_bssid(&l, 1, b);
++    g_assert(memcmp(a, b, 6) && memcmp(a, STA, 6) && memcmp(b, STA, 6));
++    g_assert(!memcmp(a, l.bssid, 6));
++
++    g_assert_cmpint(tx(&l, f, make_mgmt(f, ESP32_WLAN_MGT_PROBE_REQ, BCAST, BCAST, wildcard,
++                                        sizeof(wildcard))), ==, ESP32_WIFI_ACT_SCAN_RESPONSE);
++    g_assert_cmpint(tx(&l, f, make_mgmt(f, ESP32_WLAN_MGT_PROBE_REQ, BCAST, BCAST, probe_c,
++                                        sizeof(probe_c))), ==, ESP32_WIFI_ACT_PROBE_RESPONSE);
++    g_assert_cmpuint(l.probed, ==, 2);
++    g_assert_cmpuint(l.network_count, ==, 3);
++    esp32_wifi_link_network_bssid(&l, 2, c);
++
++    /* A probe to a BSSID that is none of these is not for the link. */
++    uint8_t other[6];
++    memcpy(other, c, 6);
++    other[4] ^= 0x40;
++    g_assert_cmpint(tx(&l, f, make_mgmt(f, ESP32_WLAN_MGT_PROBE_REQ, other, other, probe_c,
++                                        sizeof(probe_c))), ==, ESP32_WIFI_ACT_NONE);
++
++    /* Joining B: the link answers as B from then on. */
++    g_assert_cmpint(tx(&l, f, make_mgmt(f, ESP32_WLAN_MGT_AUTH, b, b, auth, sizeof(auth))), ==,
++                    ESP32_WIFI_ACT_AUTH_RESPONSE);
++    g_assert(!memcmp(l.bssid, b, 6));
++    g_assert_cmpint(tx(&l, f, make_mgmt(f, ESP32_WLAN_MGT_ASSOC_REQ, b, b, assoc, sizeof(assoc))), ==,
++                    ESP32_WIFI_ACT_ASSOC_RESPONSE);
++    g_assert(esp32_wifi_link_is_up(&l));
++    g_assert_cmpint(tx(&l, f, make_data(f, b, 0)), ==, ESP32_WIFI_ACT_FORWARD_DATA);
++    g_assert_cmpint(tx(&l, f, make_data(f, a, 0)), ==, ESP32_WIFI_ACT_NONE);
++
++    /* Full: the last one gives way. */
++    for (unsigned i = 0; i < ESP32_WIFI_LINK_NETWORKS + 3; i++) {
++        uint8_t name = 'a' + i;
++        g_assert_cmpuint(esp32_wifi_link_add_network(&l, &name, 1), <, ESP32_WIFI_LINK_NETWORKS);
++    }
++    g_assert_cmpuint(l.network_count, ==, ESP32_WIFI_LINK_NETWORKS);
++}
++
 +int main(int argc, char **argv)
 +{
 +    g_test_init(&argc, &argv, NULL);
@@ -3873,5 +4040,6 @@ index 0000000000000000000000000000000000000000..2f71edff99854cc0261675b31f9eb34f
 +    g_test_add_func("/esp32-wifi-link/builders", test_builders);
 +    g_test_add_func("/esp32-wifi-link/state-machine", test_state_machine);
 +    g_test_add_func("/esp32-wifi-link/open-config-ranges", test_open_config_ranges);
++    g_test_add_func("/esp32-wifi-link/scan-list", test_scan_list);
 +    return g_test_run();
 +}

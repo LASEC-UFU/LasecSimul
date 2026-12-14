@@ -8,11 +8,24 @@
 
 WiFiServer server(80);
 
+// A lista do WiFi.scanNetworks(): "SCAN: 1 rede(s): LasecSimul/1" antes de conectar (a rede do simulador), e depois
+// tambem a que o WiFi.begin() pediu, no canal em que entrou.
+static void scan(const char *label) {
+    const int found = WiFi.scanNetworks(false, false, false, 120);
+    Serial.printf("%s: %d rede(s):", label, found);
+    for (int i = 0; i < found; ++i) Serial.printf(" %s/%ld", WiFi.SSID(i).c_str(), (long)WiFi.channel(i));
+    Serial.println();
+    WiFi.scanDelete();
+}
+
 void setup() {
     Serial.begin(115200);
+    WiFi.mode(WIFI_STA);
+    scan("SCAN");
     WiFi.begin("rede-que-nao-existe", "senha-qualquer");
     while (WiFi.status() != WL_CONNECTED) delay(50);
     Serial.printf("DHCP: ip=%s\n", WiFi.localIP().toString().c_str());
+    scan("SCAN conectado");
 
     MDNS.begin("esp32-bateria");
     MDNS.addService("http", "tcp", 80);

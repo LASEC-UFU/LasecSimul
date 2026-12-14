@@ -24,14 +24,14 @@ const CHIPS = {
   esp32s3: {
     board: "esp32_s3_devkitc_1", gnd: "GND",
     led: "G04", button: "G05", pwm: ["G06", "G07"], adc: "G01", uart: ["G17", "G18"], remap: ["G15", "G16"],
-    spi: { mosi: "G11", miso: "G13" }, i2c: { sda: "G08", scl: "G09" }, touch: ["G02", "G21"],
+    spi: { mosi: "G11", miso: "G13" }, i2c: { sda: "G08", scl: "G09" }, touch: ["G02", "G21"], hold: ["G41", "G42"],
     tests: ["psram", "adc_continuo"], usbCdc: 3, // a porta serial do USB nativo
   },
 };
 CHIPS.esp32s3_otg = CHIPS.esp32s3; // a mesma placa, com o firmware compilado no modo "USB-OTG (TinyUSB)"
 const TESTS = ["clock", "timer", "dois_nucleos", "acorda_nucleo", "uart1_115200", "uart1_921600_8E2", "uart1_outros_pinos", "uart2",
   "pwm_1kHz_25", "pwm_vira_gpio", "pcnt", "rmt", "rmt_longo", "mcpwm", "twai", "pulls", "toque", "i2s", "spi_arduino", "spi_dma_cs0_modo0", "spi_dma_cs1_modo3", "i2c_varredura",
-  "i2c_ram", "troca_de_clock", "sono_leve", "reinicio", "sono_profundo", "acorda_toque"];
+  "i2c_ram", "troca_de_clock", "sono_leve", "reinicio", "retencao", "sono_profundo", "retencao_sono", "acorda_toque"];
 
 const argv = process.argv.slice(2);
 const option = (name, fallback) => (argv.includes(`--${name}`) ? argv[argv.indexOf(`--${name}`) + 1] : fallback);
@@ -102,7 +102,9 @@ class Board {
     };
     const ground = this.pin(pins.gnd);
     const rail = (await this.part("sources.rail", ["out"], { voltage: 3.3 }))("out");
-    for (const [a, b] of [pins.pwm, pins.uart, pins.remap, [pins.spi.mosi, pins.spi.miso]]) await this.wire(this.pin(a), this.pin(b));
+    // o par da retencao: o do PWM (pads de RTC) e o digital, que no ESP32 e' o da UART1
+    for (const [a, b] of [pins.pwm, pins.uart, pins.remap, [pins.spi.mosi, pins.spi.miso], ...(pins.hold ? [pins.hold] : [])])
+      await this.wire(this.pin(a), this.pin(b));
     const resistor = async (ohms, a, b) => {
       const r = await this.part("passive.resistor", ["p1", "p2"], { resistance: ohms });
       await this.wire(r("p1"), a);

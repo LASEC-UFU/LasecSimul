@@ -22,6 +22,7 @@ constexpr uint64_t kTwaiStart = 0x3FF6B000;
 constexpr uint64_t kRtcIoStart = 0x3FF48400;
 constexpr uint64_t kDportPeripRstEn = 0x3FF000C4; // DPORT_PERIP_RST_EN
 // Enderecos que nao sao do chip: recados do QEMU sobre o SoC (hw/xtensa/esp32.c).
+constexpr uint64_t kSocHold = 0x3FF48FE0;         // a retencao dos pads (kHoldRtcBit)
 constexpr uint64_t kSocSleepClock = 0x3FF48FF4;   // bit 0: o relogio do digital parou; bit 1: o RTC8M continua
 constexpr uint64_t kSocApbHz = 0x3FF48FF8;        // APB_CLK em Hz, a cada troca do clock
 constexpr uint64_t kSocDigitalReset = 0x3FF48FFC;
@@ -31,6 +32,17 @@ constexpr uint64_t kAdcStreamGuestAddress = 0x3FF4F0F0; // as amostras do ADC co
 constexpr uint32_t kGpioCount = 40;
 constexpr uint64_t kGpioExists = (1ull << kGpioCount) - 1u;
 constexpr uint32_t kGpioOutputCount = 34; // GPIO34-39 so' tem entrada
+// A retencao dos pads (gpio_hold_en, rtc_gpio_hold_en): o bit de cada GPIO no registrador dos pads de RTC e no dos pads
+// digitais (0xFF: nenhum), como GPIO_HOLD_MASK e rtc_io_desc do ESP-IDF (iguais no 4.4 e no 5.3). O QEMU manda os
+// registradores a kSocHold (RTC, digitais, DIG_ISO).
+// No ESP32 os pads de RTC estao em RTC_CNTL_HOLD_FORCE, e DIG_PAD_HOLD fica no RTC_IO (kRtcIoDigPadHold).
+constexpr std::array<uint8_t, kGpioCount> kHoldRtcBit = {
+    9, 0xFF, 10, 0xFF, 8, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 13, 12, 14, 11, 0xFF, 0xFF, 0xFF, 0xFF,
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 2, 3, 15, 0xFF, 0xFF, 0xFF, 0xFF, 16, 17, 0, 1, 4, 5, 6, 7};
+constexpr std::array<uint8_t, kGpioCount> kHoldDigBit = {
+    0xFF, 1, 0xFF, 0, 0xFF, 8, 2, 3, 4, 5, 6, 7, 0xFF, 0xFF, 0xFF, 0xFF, 9, 10, 11, 12,
+    0xFF, 14, 15, 16, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+constexpr uint64_t kRtcIoDigPadHold = 0x74;
 constexpr uint64_t kGpioPinBase = 0x88, kGpioInSelBase = 0x130, kGpioOutSelBase = 0x530;
 constexpr uint32_t kGpioInSelHigh = 0x38, kGpioInSelLow = 0x30; // IN_SEL: o sinal em 1 ou em 0 constante
 constexpr uint32_t kGpioOutSelMask = 0xFF; // os sinais de saida que existem; 256 (so' o GPIO) da' em 0

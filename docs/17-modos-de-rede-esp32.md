@@ -128,6 +128,14 @@ DNS, TCP, UDP, TLS, HTTP, MQTT e mDNS permanecem dentro do firmware; o modelo `e
 os quadros 802.11 do driver em Ethernet para o backend do QEMU. Ver
 [`../examples/esp32-wifi-transparent/`](../examples/esp32-wifi-transparent/).
 
+### A lista do `WiFi.scanNetworks()`
+
+A busca acha a rede do simulador, chamada `LasecSimul`, e, depois do `WiFi.begin()`, também a rede com o nome que o
+firmware pediu, no canal em que entrou. Quem procura a rede antes de conectar, como o `WiFiMulti`, precisa achar o nome
+que conhece: ponha os nomes em `lasecsimul.network.wifiNetworks` (por exemplo `["LabRede", "Casa"]`), e a busca passa a
+mostrar essas redes no lugar da `LasecSimul`. A senha continua ignorada. Só a busca ativa, a padrão do Arduino e do ESP-IDF,
+acha redes; a passiva não acha nenhuma.
+
 Com o frontend de rollback `openeth`, os modos transportam Ethernet (não o rádio Wi-Fi): o firmware
 deve ser compilado com `CONFIG_ETH_USE_OPENETH=y` e inicializar `esp_eth`/`esp_netif`. Nesse caso
 `WiFi.begin()`/`esp_wifi` não selecionam a OpenETH.

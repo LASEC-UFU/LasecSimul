@@ -348,7 +348,14 @@ void pushMonitorByte(std::deque<uint8_t>& monitor, uint32_t& dropped, uint8_t by
  * que o firmware ve vai ao QEMU (hw/i2c/esp32_i2c.c, esp32_i2c_vnext_slave): [7:0] byte, [11:8] tipo
  * (I2cSlaveEvent), bit 12 R/W do endereco, [15:13] o ultimo estado da maquina principal no STOP. */
 enum class I2cSlavePhase : uint8_t { Idle, Address, Receive, Transmit, Ignore };
-enum : uint32_t { kI2cSlaveRx = 1, kI2cSlaveAddressed = 2, kI2cSlaveStop = 3, kI2cSlaveTxTaken = 4 };
+enum : uint32_t { kI2cSlaveRx = 1, kI2cSlaveAddressed = 2, kI2cSlaveStop = 3, kI2cSlaveTxTaken = 4, kI2cSlaveStretch = 5 };
+// As causas de STRETCH_CAUSE (chips depois do ESP32): o mestre vai ler; a TX FIFO esta' vazia.
+enum : uint32_t { kI2cStretchMasterRead = 0, kI2cStretchTxEmpty = 1 };
+
+struct PadOutput {
+    bool enabled = false;
+    bool level = false; // nivel pretendido, mesmo com o pino liberado (open-drain alto)
+};
 
 struct I2cState {
     bool sclInput = true;
@@ -409,6 +416,13 @@ struct I2cState {
     bool sSdaLow = false;     // o nivel que SDA toma em sSdaDueNs
     uint64_t sSdaDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
     std::deque<uint8_t> sTx;  // a TX FIFO do escravo, como o firmware a encheu
+    // SCL seguro baixo pelo escravo (SLAVE_SCL_STRETCH_EN dos chips depois do ESP32) ate' o firmware o soltar
+    // (SLAVE_SCL_STRETCH_CLR): o Arduino enche a TX FIFO no onRequest() enquanto isso. sSclDueNs: quando solta.
+    bool sStretchEn = false;
+    bool sStretched = false;
+    uint64_t sSclDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
+    // O mestre espera o SCL que soltou e alguem segura (i2cClockHeld): desde quando, 0 se nao espera.
+    uint64_t sclWaitSinceNs = 0;
     std::deque<uint32_t> sEvents;
     bool statusChanged = false; // I2C_SR e o byte recebido vao ao QEMU em drain_guest_events
 };
@@ -785,6 +799,11 @@ struct Esp32SharedState {
     // Os pads que so' seguem GPIO_OUT/GPIO_ENABLE saem em grupo (gpioGetPinStates); os outros, um a um.
     uint64_t plainPads = 0, plainInverted = 0, plainEnableInverted = 0, plainOpenDrain = 0, otherPads = 0;
     uint64_t gpioIrqArmed = 0; // pads com INT_TYPE e algum INT_ENA em GPIO_PINn
+    // A retencao dos pads (holdApply): os registradores que o QEMU manda, os pads retidos e o que cada um tinha quando
+    // foi retido. E' do dominio do RTC: um reset do digital nao a toca.
+    uint32_t holdRtc = 0, holdDig = 0, holdIso = 0;
+    uint64_t holdMask = 0;
+    std::array<PadOutput, kGpioCount> heldOut{};
     std::array<UsartState, 3> usarts{};
     std::array<I2cState, 2> i2cs{};
     std::array<SpiState, 2> spis{};
@@ -1371,6 +1390,10 @@ struct PcntModuleState {
 };
 
 void padRouteRefresh(Esp32SharedState& chip, uint32_t pin);
+struct PadRoute;
+void padRouteResolve(Esp32SharedState& chip, uint32_t pin, PadRoute& route);
+void padRouteMasks(Esp32SharedState& chip, uint32_t pin, const PadRoute& route, bool held);
+void holdApply(Esp32SharedState& chip);
 
 void gpioReset(LsdnQemuModule* module) {
     auto* s = reinterpret_cast<GpioModuleState*>(module);
@@ -1515,11 +1538,6 @@ constexpr uint32_t kGpioPinPadDriverBit = 1u << 2;
 constexpr uint16_t kIoMuxFunPdBit = 1u << 7;
 constexpr uint16_t kIoMuxFunPuBit = 1u << 8;
 
-struct PadOutput {
-    bool enabled = false;
-    bool level = false; // nivel pretendido, mesmo com o pino liberado (open-drain alto)
-};
-
 // RTC IO MUX (ESP32 TRM, RTC_IO): um pad de RTC com o MUX_SEL do seu registrador de pad vai ao dominio do
 // RTC (rtc_gpio_init: toque, DAC, ADC, GPIO de RTC) e a saida digital do IO_MUX/GPIO matrix deixa de
 // chegar nele: quem o dirige e' o GPIO de RTC (RTC_GPIO_ENABLE/RTC_GPIO_OUT, bit 14 + numero do GPIO de RTC;
@@ -1533,7 +1551,15 @@ constexpr uint64_t kRtcIoEnd = kRtcIoStart + 0xFF;
 void padRouteRefresh(Esp32SharedState& chip, uint32_t pin) {
     if (pin >= chip.padRoutes.size()) return;
     ++chip.routeEpoch;
-    PadRoute route;
+    // Retido: o pad fica como estava (gpioPadOutput devolve heldOut), escreva o firmware o que escrever.
+    const bool held = ((chip.holdMask >> pin) & 1u) != 0;
+    PadRoute route = held ? chip.padRoutes[pin] : PadRoute{};
+    if (!held) padRouteResolve(chip, pin, route);
+    chip.padRoutes[pin] = route;
+    padRouteMasks(chip, pin, route, held);
+}
+
+void padRouteResolve(Esp32SharedState& chip, uint32_t pin, PadRoute& route) {
     route.output = resolvePinOutputSignal(chip, pin);
     route.directInput = resolveDirectInputSignal(chip, pin);
     if (selectedIoMuxIndex(chip, pin) == kIoMuxGpioFunc) { // GPIO_FUNCn_OUT_SEL: INV_SEL 9, OEN_SEL 10, OEN_INV_SEL 11
@@ -1555,19 +1581,20 @@ void padRouteRefresh(Esp32SharedState& chip, uint32_t pin) {
                                                                 (((reg >> pad.rde) & 1u) ? LSDN_PULL_DOWN : 0u));
         break;
     }
-    chip.padRoutes[pin] = route;
+}
 
+void padRouteMasks(Esp32SharedState& chip, uint32_t pin, const PadRoute& route, bool held) {
     const uint64_t bit = 1ull << pin;
     const auto carries = [&](auto& pads, SignalKind kind) {
         for (uint32_t i = 0; i < pads.size(); ++i)
-            pads[i] = (pads[i] & ~bit) | (route.output.kind == kind && route.output.index == i ? bit : 0u);
+            pads[i] = (pads[i] & ~bit) | (!held && route.output.kind == kind && route.output.index == i ? bit : 0u);
     };
     carries(chip.uartTxPads, SignalKind::UartTx);
     carries(chip.spiClkPads, SignalKind::SpiClk);
     carries(chip.spiMosiPads, SignalKind::SpiMosi);
     const auto mark = [&](uint64_t& pads, bool on) { pads = (pads & ~bit) | (on ? bit : 0u); };
     const bool drives = pin < kGpioOutputCount;
-    const bool plain = drives && route.rtcMask == 0 && route.output.kind == SignalKind::RawGpio && route.output.index == pin;
+    const bool plain = !held && drives && route.rtcMask == 0 && route.output.kind == SignalKind::RawGpio && route.output.index == pin;
     mark(chip.plainPads, plain);
     mark(chip.otherPads, drives && !plain);
     mark(chip.plainInverted, plain && route.invertLevel);
@@ -1587,6 +1614,7 @@ void padRoutesRefreshAll(Esp32SharedState& chip) {
 // Saida do pad `bit` -- unica fonte de gpioIsOutputEnabled/gpioOutputLevel e do lote (gpioGetPinStates).
 PadOutput gpioPadOutput(const Esp32SharedState& chip, uint32_t bit) {
     if (bit >= kGpioOutputCount) return {};
+    if ((chip.holdMask >> bit) & 1u) return chip.heldOut[bit];
     const PadRoute& route = chip.padRoutes[bit];
     if (route.rtcMask != 0) { // no dominio do RTC: o GPIO de RTC
         if (!(chip.rtcIoRegs[kRtcGpioEnable / 4u] & route.rtcMask)) return {};
@@ -1744,7 +1772,7 @@ void gpioDestroy(LsdnQemuModule* module) {
 // seleção de usartTxTransitionsUnobserved().
 uint32_t gpioUartTxOnLine(LsdnQemuModule* module, uint32_t bit) {
     auto* s = reinterpret_cast<GpioModuleState*>(module);
-    if (bit >= kGpioOutputCount) return 0;
+    if (bit >= kGpioOutputCount || ((s->chip->holdMask >> bit) & 1u)) return 0;
     const SignalDesc signal = selectedPinOutputSignal(*s->chip, bit);
     return signal.kind == SignalKind::UartTx ? signal.index + 1u : 0u;
 }
@@ -2105,6 +2133,23 @@ void i2cSlaveEvent(I2cState& i2c, uint32_t event, uint64_t nowNs) {
 
 void i2cSlaveEdge(I2cState& i2c, bool sclBefore, bool sdaBefore, uint64_t nowNs);
 
+/* O escravo segura SCL baixo (o mestre acabou de baixa-lo) e avisa o firmware com a causa. */
+void i2cSlaveStretch(I2cState& i2c, uint32_t cause, uint64_t nowNs) {
+    i2c.sStretched = true;
+    i2c.sclOutputEnabled = true;
+    i2c.sclOutputLevel = false;
+    i2c.sSclDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
+    i2cSlaveEvent(i2c, (kI2cSlaveStretch << 8) | (cause << 12), nowNs);
+}
+
+/* O escravo larga SCL: o primeiro bit do byte em SDA, e SCL solto depois do tempo de setup do dado (250 ns). */
+void i2cSlaveUnstretch(I2cState& i2c, uint64_t nowNs) {
+    i2c.sStretched = false;
+    i2cSlaveLoadByte(i2c);
+    i2cSlaveDriveSda(i2c, (i2c.sTxByte & 0x80u) == 0, nowNs);
+    i2c.sSclDueNs = addDelayNs(i2c.sSdaDueNs, 250);
+}
+
 /* O nivel de SCL ou SDA que a matriz traz do pad ao I2C `index` (o mestre amostra dali; o escravo reage a borda). */
 void i2cInputAt(I2cState& i2c, uint32_t index, bool scl, bool level, uint64_t nowNs) {
     const bool sclBefore = i2c.sclInput, sdaBefore = i2c.sdaInput;
@@ -2119,6 +2164,11 @@ void i2cInputAt(I2cState& i2c, uint32_t index, bool scl, bool level, uint64_t no
                      static_cast<int>(i2c.sPhase), i2c.sClocks);
     }
     if (i2c.slaveMode) i2cSlaveEdge(i2c, sclBefore, sdaBefore, nowNs);
+    // O mestre esperava SCL subir (clock stretching): o meio periodo alto conta daqui.
+    if (scl && level && i2c.sclWaitSinceNs) {
+        i2c.sclWaitSinceNs = 0;
+        i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
+    }
 }
 
 /* Uma borda de SCL ou SDA nos pads, com os niveis de antes. */
@@ -2182,8 +2232,13 @@ void i2cSlaveEdge(I2cState& i2c, bool sclBefore, bool sdaBefore, uint64_t nowNs)
                 i2c.sShift = 0;
                 if (i2c.sPhase == I2cSlavePhase::Address && i2c.sRead) {
                     i2c.sPhase = I2cSlavePhase::Transmit;
-                    i2cSlaveLoadByte(i2c);
-                    i2cSlaveDriveSda(i2c, (i2c.sTxByte & 0x80u) == 0, nowNs);
+                    if (i2c.sStretchEn) {
+                        i2cSlaveDriveSda(i2c, false, nowNs);
+                        i2cSlaveStretch(i2c, kI2cStretchMasterRead, nowNs);
+                    } else {
+                        i2cSlaveLoadByte(i2c);
+                        i2cSlaveDriveSda(i2c, (i2c.sTxByte & 0x80u) == 0, nowNs);
+                    }
                 } else {
                     i2c.sPhase = I2cSlavePhase::Receive;
                     i2cSlaveDriveSda(i2c, false, nowNs);
@@ -2197,7 +2252,10 @@ void i2cSlaveEdge(I2cState& i2c, bool sclBefore, bool sdaBefore, uint64_t nowNs)
                 i2cSlaveDriveSda(i2c, false, nowNs); // o ACK e' do mestre
             } else if (i2c.sClocks == 9) {
                 i2c.sClocks = 0;
-                if (i2c.sMasterAck) {
+                if (i2c.sMasterAck && i2c.sStretchEn && i2c.sTx.empty()) {
+                    i2cSlaveDriveSda(i2c, false, nowNs);
+                    i2cSlaveStretch(i2c, kI2cStretchTxEmpty, nowNs);
+                } else if (i2c.sMasterAck) {
                     i2cSlaveLoadByte(i2c);
                     i2cSlaveDriveSda(i2c, (i2c.sTxByte & 0x80u) == 0, nowNs);
                 } else {
@@ -2238,6 +2296,7 @@ constexpr uint64_t kI2cCoreResultCountOffset = LSDN_I2C_CORE_RESULT_COUNT;
 constexpr uint64_t kI2cCoreResultOffset = LSDN_I2C_CORE_RESULT;
 // Escravo: o evento mais antigo para o QEMU (ver I2cSlavePhase), bit 63 = havia um.
 constexpr uint64_t kI2cSlaveEventOffset = 0xF0C;
+constexpr uint64_t kI2cSlaveStretchOffset = 0xF20; // SCL_STRETCH_CONF do QEMU (0xF00-0xF14: LSDN_I2C_CORE_*)
 constexpr uint64_t kI2cSlaveAddrOffset = 0x10;
 constexpr uint64_t kI2cFifoConfOffset = 0x18;
 constexpr uint64_t kI2cFifoDataOffset = 0x1C;
@@ -2258,7 +2317,38 @@ uint64_t i2cLowRemainderNs(const I2cState& i2c) {
     return i2c.halfPeriodNs > separationNs ? i2c.halfPeriodNs - separationNs : 1;
 }
 
+/* O mestre soltou SCL meio periodo atras e ele segue baixo: um escravo o segura (clock stretching). A fase espera a
+ * subida (i2cInputAt), sem evento novo. Sem subida em kI2cStretchLimitNs (um barramento sem pull-up), segue como o
+ * controlador, que desiste pelo seu timeout. */
+constexpr uint64_t kI2cStretchLimitNs = 13'000'000;
+
+bool i2cClockHeld(I2cState& i2c, uint64_t nowNs) {
+    if (i2c.sclInput) {
+        i2c.sclWaitSinceNs = 0;
+        return false;
+    }
+    if (i2c.sclWaitSinceNs && nowNs - i2c.sclWaitSinceNs >= kI2cStretchLimitNs) {
+        i2c.sclWaitSinceNs = 0;
+        return false;
+    }
+    if (!i2c.sclWaitSinceNs) i2c.sclWaitSinceNs = std::max<uint64_t>(nowNs, 1);
+    i2c.dueNs = addDelayNs(nowNs, kI2cStretchLimitNs);
+    return true;
+}
+
 void i2cAdvance(I2cState& i2c, uint64_t nowNs) {
+    switch (i2c.phase) {
+        case I2cPhase::StartFall:
+        case I2cPhase::WriteBitHold:
+        case I2cPhase::WriteAckHold:
+        case I2cPhase::ReadBitHold:
+        case I2cPhase::ReadAckHold:
+        case I2cPhase::StopRise:
+            if (i2cClockHeld(i2c, nowNs)) return; // SCL foi solto na fase anterior
+            break;
+        default:
+            break;
+    }
     switch (i2c.phase) {
         case I2cPhase::Idle:
             return;
@@ -2356,13 +2446,13 @@ void i2cAdvance(I2cState& i2c, uint64_t nowNs) {
 
         // ---- READ (mestre recebe um byte do escravo) ----
         case I2cPhase::ReadBitSetup:
-            i2c.sclOutputLevel = true; // sobe SCL -- MESTRE amostra SDA (dirigido pelo escravo) agora
-            i2c.shiftByte = static_cast<uint8_t>((i2c.shiftByte << 1) | (i2c.sdaInput ? 1u : 0u));
+            i2c.sclOutputLevel = true; // sobe SCL -- o mestre amostra SDA (dirigido pelo escravo) com SCL alto
             i2c.phase = I2cPhase::ReadBitHold;
             i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
             return;
 
         case I2cPhase::ReadBitHold:
+            i2c.shiftByte = static_cast<uint8_t>((i2c.shiftByte << 1) | (i2c.sdaInput ? 1u : 0u));
             i2c.sclOutputLevel = false;
             ++i2c.bitIndex;
             if (i2c.bitIndex < 8) {
@@ -2514,6 +2604,10 @@ void i2cWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
             i2c.slaveMode = slave;
             i2c.sPhase = I2cSlavePhase::Idle;
             if (i2c.sSdaLow) i2cSlaveDriveSda(i2c, false, nowNs);
+            if (i2c.sStretched) {
+                i2c.sStretched = false;
+                i2c.sclOutputEnabled = false;
+            }
         }
         return;
     }
@@ -2532,6 +2626,11 @@ void i2cWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
     }
     if (offset == kI2cFifoConfOffset) {
         if (data & kI2cFifoConfTxRstBit) i2c.sTx.clear();
+        return;
+    }
+    if (offset == kI2cSlaveStretchOffset) { // SCL_STRETCH_CONF: EN 10, CLR 11 (hw/i2c/esp_i2c_v2.c)
+        i2c.sStretchEn = (data & (1u << 10)) != 0;
+        if ((data & (1u << 11)) && i2c.sStretched) i2cSlaveUnstretch(i2c, nowNs);
         return;
     }
     if (offset >= kI2cCmdOffset && offset < kI2cCmdOffset + kI2cCmdCount * 4) {
@@ -2598,7 +2697,7 @@ uint64_t i2cNextWakeupDelayNsAt(LsdnQemuModule* module, uint64_t nowNs) {
     if (s->chip->digitalClockGated) return LSDN_QEMU_MODULE_NO_WAKEUP;
     if (s->index >= s->chip->i2cs.size()) return LSDN_QEMU_MODULE_NO_WAKEUP;
     const I2cState& i2c = s->chip->i2cs[s->index];
-    return delayUntilNs(std::min(i2c.dueNs, i2c.sSdaDueNs), nowNs);
+    return delayUntilNs(std::min({i2c.dueNs, i2c.sSdaDueNs, i2c.sSclDueNs}), nowNs);
 }
 uint64_t i2cNextWakeupDelayNs(LsdnQemuModule* module) { return i2cNextWakeupDelayNsAt(module, 0); }
 
@@ -2611,6 +2710,10 @@ void i2cOnWakeup(LsdnQemuModule* module, uint64_t nowNs) {
         i2c.sSdaDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
         i2c.sdaOutputEnabled = i2c.sSdaLow; // dreno aberto: so' puxa para baixo
         i2c.sdaOutputLevel = false;
+    }
+    if (i2c.sSclDueNs != LSDN_QEMU_MODULE_NO_WAKEUP && i2c.sSclDueNs <= nowNs) {
+        i2c.sSclDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
+        i2c.sclOutputEnabled = false; // o escravo larga SCL
     }
     if (i2c.dueNs != LSDN_QEMU_MODULE_NO_WAKEUP && i2c.dueNs <= nowNs) {
         i2c.dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
@@ -5679,6 +5782,11 @@ void rtcIoWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t val
         dacCwRearm(chip, nowNs);
         return;
     }
+    if (kRtcIoDigPadHold && offset == kRtcIoDigPadHold) { // o ESP32: RTC_IO_DIG_PAD_HOLD
+        chip.holdDig = static_cast<uint32_t>(value);
+        holdApply(chip);
+        return;
+    }
     if (offset / 4u < chip.rtcIoRegs.size()) chip.rtcIoRegs[offset / 4u] = static_cast<uint32_t>(value);
     for (const RtcPadDesc& pad : kRtcPads)
         if (pad.offset == offset) padRouteRefresh(chip, pad.gpio);
@@ -5800,7 +5908,42 @@ struct SocModuleState {
     Esp32SharedState* chip;
 };
 
-void socDigitalReset(Esp32SharedState& chip) {
+/* A retencao dos pads (gpio_hold_en, rtc_gpio_hold_en, gpio_force_hold_all): um pad retido fica com a saida, o nivel
+ * e os pulls de quando foi retido, mude o firmware o que mudar, ate' ser solto; e passa assim por um reset do digital.
+ * DIG_ISO: DG_PAD_FORCE_HOLD (15) retem todos os digitais; DG_PAD_AUTOHOLD_EN (11) sem DG_PAD_FORCE_UNHOLD (14) e'
+ * gpio_deep_sleep_hold_en(), sem o qual um pad digital nao segue retido no sono profundo. */
+constexpr uint32_t kDigIsoForceHold = 1u << 15, kDigIsoForceUnhold = 1u << 14, kDigIsoAutohold = 1u << 11;
+
+bool holdByDigital(const Esp32SharedState& chip, uint32_t pin) {
+    return kHoldDigBit[pin] != 0xFF && (((chip.holdDig >> kHoldDigBit[pin]) & 1u) || (chip.holdIso & kDigIsoForceHold));
+}
+
+void holdApply(Esp32SharedState& chip) {
+    uint64_t mask = 0;
+    for (uint32_t pin = 0; pin < kGpioOutputCount; ++pin) {
+        const bool rtc = kHoldRtcBit[pin] != 0xFF && ((chip.holdRtc >> kHoldRtcBit[pin]) & 1u);
+        if (rtc || holdByDigital(chip, pin)) mask |= 1ull << pin;
+    }
+    if (mask == chip.holdMask) return;
+    const uint64_t changed = mask ^ chip.holdMask;
+    for (uint32_t pin = 0; pin < kGpioOutputCount; ++pin)
+        if ((mask & ~chip.holdMask) >> pin & 1u) chip.heldOut[pin] = gpioPadOutput(chip, pin); // antes de reter
+    chip.holdMask = mask;
+    for (uint32_t pin = 0; pin < kGpioOutputCount; ++pin)
+        if ((changed >> pin) & 1u) padRouteRefresh(chip, pin);
+}
+
+void socDigitalReset(Esp32SharedState& chip, bool deepSleep) {
+    if (deepSleep && !((chip.holdIso & kDigIsoAutohold) && !(chip.holdIso & kDigIsoForceUnhold))) {
+        // Sem gpio_deep_sleep_hold_en o pad digital retido perde o que tinha no sono profundo (segue retido, solto).
+        for (uint32_t pin = 0; pin < kGpioOutputCount; ++pin) {
+            const bool rtc = kHoldRtcBit[pin] != 0xFF && ((chip.holdRtc >> kHoldRtcBit[pin]) & 1u);
+            if (((chip.holdMask >> pin) & 1u) && !rtc) {
+                chip.heldOut[pin] = {};
+                chip.padRoutes[pin].pull = 0;
+            }
+        }
+    }
     chip.gpioOut = 0;
     chip.gpioEnable = 0;
     chip.gpioOut1 = 0;
@@ -5831,6 +5974,8 @@ void socReset(LsdnQemuModule* module) {
     Esp32SharedState& chip = *reinterpret_cast<SocModuleState*>(module)->chip;
     chip.apbHz = 40'000'000; // o SoC sai do reset no XTAL
     apbApplyFields(chip);
+    chip.holdRtc = chip.holdDig = chip.holdIso = 0; // ligar a placa
+    holdApply(chip);
 }
 
 /* APB_CLK mudou (o QEMU, esp32_clk_update): o que conta nele segue no ritmo novo de onde estava. */
@@ -5873,7 +6018,11 @@ void apbChanged(Esp32SharedState& chip, uint64_t hz, uint64_t nowNs) {
 
 void socWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value, uint64_t nowNs) {
     Esp32SharedState& chip = *reinterpret_cast<SocModuleState*>(module)->chip;
-    if (address == kSocDigitalReset) socDigitalReset(chip);
+    if (address == kSocDigitalReset) socDigitalReset(chip, (value & 2u) != 0); // bit 1: entra no sono profundo
+    if (address >= kSocHold && address < kSocHold + 12) {
+        (address == kSocHold ? chip.holdRtc : address == kSocHold + 4 ? chip.holdDig : chip.holdIso) = static_cast<uint32_t>(value);
+        holdApply(chip);
+    }
     if (address == kSocApbHz) apbChanged(chip, value, nowNs);
     if (address == kSocSleepClock) {
         const bool gate = (value & 1u) != 0;
@@ -5962,7 +6111,7 @@ const std::array<LsdnMemoryRegion, kRegionCount> kMemoryRegions = [] {
     {kUartBase[2], kUartBase[2] + kPeripheralBytes - 1, LSDN_MODULE_USART, 2},
     {kDportPeripRstEn, kDportPeripRstEn + 3, LSDN_MODULE_TIMER, 2}, // DPORT_PERIP_RST_EN (sem pinos)
     {kRtcIoStart, kRtcIoEnd, LSDN_MODULE_TIMER, 3},                  // RTC_IO: o MUX dos pads de RTC
-    {kSocSleepClock, kSocDigitalReset + 3, LSDN_MODULE_TIMER, 4},  // sleep, APB_CLK e reset do digital (QEMU)
+    {kSocHold, kSocDigitalReset + 3, LSDN_MODULE_TIMER, 4},  // sleep, APB_CLK e reset do digital (QEMU)
 }};
     if constexpr (kHasUsbSerial) regions[19] = {kUsbSerialStart, kUsbSerialStart + 0xF, LSDN_MODULE_USART, kUsbSerialIndex};
     return regions;

@@ -7,7 +7,8 @@
 // (o ESP32 original nao estica o clock).
 //
 // Firmware (LASECSIMUL_TEST_I2C_SLAVE_FIRMWARE, merged.bin de vnext_prototype/guest_i2c_slave), o mesmo nos
-// dois: o papel de mestre vem do GPIO12 ligado ao GPIO13 so' nele.
+// dois: o papel de mestre vem do GPIO12 ligado ao GPIO13 so' nele. LASECSIMUL_TEST_CHIP=esp32s3: dois ESP32-S3, com
+// o firmware dele; o escravo do S3 segura o SCL (clock stretching) enquanto o onRequest enche a FIFO.
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -68,7 +69,13 @@ int main() {
     }
     const std::filesystem::path firmware = std::filesystem::u8path(firmwareEnv);
     const char* qemuOverride = std::getenv("LASECSIMUL_TEST_QEMU_BINARY");
-    const std::filesystem::path adapterPath = ESP32_ADAPTER_DLL_PATH;
+    const char* chipEnv = std::getenv("LASECSIMUL_TEST_CHIP");
+    const bool s3 = chipEnv && std::string(chipEnv) == "esp32s3";
+    const std::string chipId = s3 ? "espressif.esp32s3" : "espressif.esp32";
+    const std::filesystem::path adapterPath = s3 ? ESP32S3_ADAPTER_DLL_PATH : ESP32_ADAPTER_DLL_PATH;
+    const char* const sdaPin = s3 ? "GPIO8" : "GPIO21";
+    const char* const sclPin = s3 ? "GPIO9" : "GPIO22";
+    const char* const txPin = s3 ? "GPIO43" : "UART0_TX";
     const std::filesystem::path qemuPath =
         (qemuOverride && *qemuOverride) ? std::filesystem::u8path(qemuOverride) : std::filesystem::path(QEMU_REAL_BINARY_PATH);
     const std::filesystem::path devicesLibraryPath = REAL_DEVICES_LIBRARY_JSON_PATH;
@@ -84,15 +91,15 @@ int main() {
 
     plugins::GlobalPluginCache cache;
     auto module = cache.loader().loadMcuPlugin(adapterPath);
-    cache.setActiveMcuModule("espressif.esp32", module);
+    cache.setActiveMcuModule(chipId, module);
     cache.loadLibrary(devicesLibraryPath);
 
     SimulationSession session(cache);
     session.registerKnownMcuTypes();
     session.registerKnownPluginTypes();
     std::vector<mcu::McuComponent*> mcus;
-    session.components().registerFactory("test.esp32", [&session, &mcus](const registry::ComponentParams&) {
-        auto component = std::make_unique<mcu::McuComponent>(session.mcus().create("espressif.esp32"), session.scheduler());
+    session.components().registerFactory("test.esp32", [&session, &mcus, &chipId](const registry::ComponentParams&) {
+        auto component = std::make_unique<mcu::McuComponent>(session.mcus().create(chipId), session.scheduler());
         mcus.push_back(component.get());
         return component;
     });
@@ -113,13 +120,13 @@ int main() {
     const uint32_t pullSda = session.addComponent("test.pullup", {});
     const uint32_t pullScl = session.addComponent("test.pullup", {});
     const uint32_t rail = session.addComponent("test.rail", {});
-    session.connectWire(m, "UART0_TX", plotM, "rx");
-    session.connectWire(sl, "UART0_TX", plotS, "rx");
+    session.connectWire(m, txPin, plotM, "rx");
+    session.connectWire(sl, txPin, plotS, "rx");
     session.connectWire(m, "GPIO12", m, "GPIO13"); // papel de mestre
-    session.connectWire(m, "GPIO21", sl, "GPIO21"); // SDA
-    session.connectWire(m, "GPIO22", sl, "GPIO22"); // SCL
-    session.connectWire(m, "GPIO21", pullSda, "pin-1");
-    session.connectWire(m, "GPIO22", pullScl, "pin-1");
+    session.connectWire(m, sdaPin, sl, sdaPin);
+    session.connectWire(m, sclPin, sl, sclPin);
+    session.connectWire(m, sdaPin, pullSda, "pin-1");
+    session.connectWire(m, sclPin, pullScl, "pin-1");
     session.connectWire(pullSda, "pin-2", rail, "pin");
     session.connectWire(pullScl, "pin-2", rail, "pin");
     session.scheduler().setRealTimeRate(1.0);
@@ -149,7 +156,8 @@ int main() {
     while (std::chrono::steady_clock::now() < deadline) {
         if (const auto snapshot = session.tryDrainUartRx(plotM)) textM += hexToText(snapshot->dataHex);
         if (const auto snapshot = session.tryDrainUartRx(plotS)) textS += hexToText(snapshot->dataHex);
-        if (textM.find("I2CM fim\n") != std::string::npos && textS.find("I2CS fim\n") != std::string::npos) break;
+        // As linhas acabam em "\r\n": antes o teste procurava "fim\n" e esperava sempre o limite inteiro.
+        if (textM.find("I2CM fim\r\n") != std::string::npos && textS.find("I2CS fim\r\n") != std::string::npos) break;
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
     session.scheduler().pause();
@@ -159,12 +167,13 @@ int main() {
     std::fprintf(stderr, "--- mestre ---\n%s\n--- escravo ---\n%s\n", textM.c_str(), textS.c_str());
 
     int failures = expectInOrder(textM,
-                                 {"I2CM i=0 err=0 n=4 data=41424344", "I2CM i=1 err=0 n=4 data=45464748",
-                                  "I2CM i=2 err=0 n=4 data=494A4B4C", "I2CM fim"},
+                                 {"I2CM i=0 err=0 n=4 data=41424344",
+                                  s3 ? "I2CM i=1 err=0 n=4 data=494A4B4C" : "I2CM i=1 err=0 n=4 data=45464748",
+                                  s3 ? "I2CM i=2 err=0 n=4 data=4D4E4F50" : "I2CM i=2 err=0 n=4 data=494A4B4C", "I2CM fim"},
                                  "mestre");
     failures += expectInOrder(textS, {"I2CS rx n=3 data=hi0", "I2CS rx n=3 data=hi1", "I2CS rx n=3 data=hi2", "I2CS fim"},
                               "escravo");
     if (failures) return 1;
-    std::printf("I2C escravo: o ESP32 no endereco 0x42 recebe as escritas e responde as leituras de outro ESP32\n");
+    std::printf("I2C escravo: o %s no endereco 0x42 recebe as escritas e responde as leituras de outro\n", chipId.c_str());
     return 0;
 }

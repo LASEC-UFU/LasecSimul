@@ -146,16 +146,21 @@ int main() {
     const bool dns = uartText.find("DNS: example.com ->") != std::string::npos;
     const bool http = uartText.find("HTTP: HTTP/1.1 200") != std::string::npos ||
                       uartText.find("HTTP: HTTP/1.0 200") != std::string::npos;
+    // A lista de redes (so' o firmware do Wi-Fi a imprime): a do simulador antes de conectar, e a pedida depois.
+    const size_t connectedScan = uartText.find("SCAN conectado:");
+    const bool scan = !wifi || (uartText.find("SCAN: 1 rede(s): LasecSimul/1") != std::string::npos &&
+                                connectedScan != std::string::npos &&
+                                uartText.find("rede-que-nao-existe/", connectedScan) != std::string::npos);
     const std::string model = wifi ? "esp32_wifi" : "open_eth";
     const bool selectedModel = qemuLogs.find("model=" + model) != std::string::npos;
     const std::string uartExcerpt = uartText.substr(0, std::min<size_t>(uartText.size(), 12000));
     std::printf("UART0 guest output (%zu bytes, first %zu shown):\n%s\n",
         uartText.size(), uartExcerpt.size(), uartExcerpt.c_str());
-    std::printf("Network guest results: frontend=%s firmware_alive=%s DHCP=%s DNS=%s HTTP=%s\n",
+    std::printf("Network guest results: frontend=%s firmware_alive=%s SCAN=%s DHCP=%s DNS=%s HTTP=%s\n",
         selectedModel ? model.c_str() : "unexpected",
-        firmwareAlive ? "yes" : "no", dhcp ? "PASS" : "FAIL",
+        firmwareAlive ? "yes" : "no", scan ? "PASS" : "FAIL", dhcp ? "PASS" : "FAIL",
         dns ? "PASS" : "FAIL", http ? "PASS" : "FAIL");
-    if (!(selectedModel && firmwareAlive && dhcp && dns && http)) {
+    if (!(selectedModel && firmwareAlive && scan && dhcp && dns && http)) {
         const std::string logExcerpt = qemuLogs.substr(qemuLogs.size() > 8000 ? qemuLogs.size() - 8000 : 0);
         std::fprintf(stderr, "QEMU logs (last %zu bytes):\n%s\n", logExcerpt.size(), logExcerpt.c_str());
         return 1;

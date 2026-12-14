@@ -50,11 +50,12 @@ Máquina do QEMU `esp32s3-simul`, placa **ESP32-S3-DevKitC-1**, duas CPUs LX7, f
 | PWM (LEDC) | suportado | `pwm_1kHz_25`, `pwm_vira_gpio` |
 | ADC1 e ADC2, leitura única, em milivolts | suportado, com a curva e a calibração do chip | `adc` |
 | SPI2 e SPI3, com GDMA e vários CS | suportado em 1 linha de dados (sem quad) | `spi_*` |
-| I2C0 e I2C1, mestre | suportado | `i2c_*` |
+| I2C0 e I2C1, mestre e escravo | suportado; o escravo segura o SCL enquanto o `onRequest()` roda, como o chip | `i2c_*`; bateria: `mcu_i2c_slave esp32s3` |
 | RMT (WS2812, infravermelho) | suportado, sem DMA | `rmt`, `rmt_longo` |
 | PCNT, MCPWM, TWAI (CAN) | suportado | `pcnt`, `mcpwm`, `twai` |
 | Sono leve e profundo: timer, ext0, ext1, GPIO e toque | suportado | `sono_leve`, `sono_profundo`, `acorda_toque` |
-| Wi-Fi estação, nas mesmas redes do ESP32 (docs/17): `WiFi.begin()`, HTTP, `.local` | suportado, com Arduino 2.0, 3.1 e 3.3 | bateria: `mcu_firmware_openeth_network esp32s3` |
+| Retenção de pino (`gpio_hold_en`, `rtc_gpio_hold_en`) | suportado nos dois chips; no sono profundo o pino digital só fica retido com `gpio_deep_sleep_hold_en()`, como no chip | `retencao`, `retencao_sono` |
+| Wi-Fi estação, nas mesmas redes do ESP32 (docs/17): `WiFi.begin()`, `scanNetworks()`, `WiFiMulti`, HTTP, `.local` | suportado, com Arduino 2.0, 3.1 e 3.3 | bateria: `mcu_firmware_openeth_network esp32s3` |
 | USB, modo "Hardware CDC and JTAG" | suportado: porta "USB (CDC)" do monitor serial | `usb_cdc` |
 | USB, modo "USB-OTG (TinyUSB)": CDC, teclado e mouse | suportado; ver abaixo | `usb_cdc` da placa `esp32s3_otg` |
 | PSRAM | 8 MB octal (a placa é a N8R8) | `psram` |
@@ -69,12 +70,10 @@ Máquina do QEMU `esp32s3-simul`, placa **ESP32-S3-DevKitC-1**, duas CPUs LX7, f
 | Recurso | O que acontece |
 | --- | --- |
 | Bluetooth | não há rádio Bluetooth em nenhum ESP simulado |
-| Wi-Fi como ponto de acesso (`softAP`) e a lista do `scanNetworks()` | não há outros aparelhos no ar: a lista vem vazia, como no ESP32 clássico |
+| Wi-Fi como ponto de acesso (`softAP`) | não implementado. A busca passiva (`scanNetworks(..., passive=true)`) não acha redes; a ativa, padrão do Arduino, acha |
 | USB como hospedeiro (pendrive ou teclado ligado à placa), pendrive e MIDI feitos com a placa | o computador simulado reconhece o dispositivo, mas não usa as interfaces que não são serial nem HID |
 | I2S: BCLK e WS no pino | o dado chega ao pino uma vez por amostra, sem os clocks: um decodificador no circuito não o lê |
 | Câmera e LCD paralelo | os registradores são ignorados, sem sinal nos pinos |
-| I2C escravo | não implementado (o ESP32 clássico tem) |
-| `gpio_hold_en()` | o pino não guarda o nível durante o sono. Vale também para o ESP32 clássico |
 | Coprocessador ULP | não implementado |
 
 ### USB do S3

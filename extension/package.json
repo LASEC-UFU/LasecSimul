@@ -482,6 +482,16 @@
           "scope": "window",
           "markdownDescription": "Identificador desta instância/aluno. `-1` usa o namespace padrão do roteador local (`42`) no modo `lab-router`; de `0` a `255`, use um valor explícito se houver mais de um domínio roteado. O gateway entrega `10.<namespace>.<instância>.15/16` por DHCP. No modo `lab-bridge`, namespace e instância geram um MAC local estável e o IP é entregue pelo DHCP real da LAN. Recarregue a janela após alterar."
         },
+        "lasecsimul.network.wifiNetworks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "default": [],
+          "scope": "window",
+          "markdownDescription": "Redes Wi-Fi que o `WiFi.scanNetworks()` do ESP32 encontra (sem vírgula no nome). Vazio: uma rede chamada `LasecSimul`. Qualquer nome funciona no `WiFi.begin()`; esta lista serve a quem procura a rede antes de conectar, como o `WiFiMulti`. Vale ao carregar o firmware."
+        },
         "lasecsimul.ui.showComponentIds": {
           "type": "boolean",
           "default": false,

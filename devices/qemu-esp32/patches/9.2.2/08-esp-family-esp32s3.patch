@@ -769,10 +769,10 @@ index 5b778dd799e5df99c8f17fa2ad927df2cb2a6319..bf588cac823cff0e16d6964445b2041b
      }
 diff --git a/hw/i2c/esp_i2c_v2.c b/hw/i2c/esp_i2c_v2.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..ea77e1b2051f9e7bf628abff02dcdfe0fbb4ef6e
+index 0000000000000000000000000000000000000000..91cbac016567365b47473c290e38b123b3e2eba6
 --- /dev/null
 +++ b/hw/i2c/esp_i2c_v2.c
-@@ -0,0 +1,160 @@
+@@ -0,0 +1,172 @@
 +/*
 + * I2C controller of the ESP32 family after the ESP32 (ESP32-S3, ESP32-C3 and later)
 + *
@@ -787,9 +787,13 @@ index 0000000000000000000000000000000000000000..ea77e1b2051f9e7bf628abff02dcdfe0
 +#include "qemu/module.h"
 +#include "hw/i2c/esp_i2c_v2.h"
 +#include "hw/misc/esp_soc_clocks.h"
++#include "lasecsimul/simuliface.h"
 +
 +#define I2C_V2_COMMANDS 8
 +#define I2C_V2_MST_TXFIFO_UDF BIT(6) /* the engine's own use of the bit is the ESP32's MASTER_TRAN_COMP */
++#define I2C_V2_STRETCH_EN BIT(10)   /* SCL_STRETCH_CONF: SLAVE_SCL_STRETCH_EN; CLR (11) lets SCL go */
++#define I2C_V2_STRETCH_CLR BIT(11)
++#define I2C_V2_CORE_STRETCH 0xF20   /* where the Core's slave takes them (EspAdapter.cpp, kI2cSlaveStretchOffset) */
 +
 +/* I2C_COMDn.OPCODE: numbered in another order than in the ESP32. */
 +static uint32_t esp_i2c_v2_command(uint32_t value, bool to_engine)
@@ -874,6 +878,14 @@ index 0000000000000000000000000000000000000000..ea77e1b2051f9e7bf628abff02dcdfe0
 +    case A_I2C_V2_CLK_CONF:
 +        s->regs[R_I2C_V2_CLK_CONF] = value;
 +        esp32_i2c_updt_frequency(&s->parent);
++        break;
++    case A_I2C_V2_SCL_STRETCH_CONF:
++        /* As a slave the chip holds SCL low when the master reads, until the driver lets it go (the Arduino core
++         * fills the TX FIFO from onRequest() meanwhile). The Core's slave does it: first, it may replay this store. */
++        if ((value & I2C_V2_STRETCH_CLR) || ((value ^ s->regs[addr / 4]) & I2C_V2_STRETCH_EN)) {
++            writeReg(s->parent.iomem.addr + I2C_V2_CORE_STRETCH, value & (I2C_V2_STRETCH_EN | I2C_V2_STRETCH_CLR));
++        }
++        s->regs[addr / 4] = value & ~I2C_V2_STRETCH_CLR;
 +        break;
 +    case A_I2C_V2_SCL_SP_CONF:
 +        /* SCL_RST_SLV_EN (nine SCL pulses to free the bus) ends at once: no slave of the circuit holds SDA
@@ -1732,10 +1744,10 @@ index 0000000000000000000000000000000000000000..68e365da920789fe4b626faa4d714ef2
 +DEFINE_TYPES(esp_ledc_v2_types)
 diff --git a/hw/misc/esp_pads.c b/hw/misc/esp_pads.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..711df143bcfcbb9185eb2d50a2156c37080157ca
+index 0000000000000000000000000000000000000000..b31c888a6105b34fe55914caa801780a76a9163e
 --- /dev/null
 +++ b/hw/misc/esp_pads.c
-@@ -0,0 +1,174 @@
+@@ -0,0 +1,176 @@
 +/*
 + * The peripherals of an ESP32 family chip that reach the pads, for LasecSimul
 + *
@@ -1770,11 +1782,12 @@ index 0000000000000000000000000000000000000000..711df143bcfcbb9185eb2d50a2156c37
 +/* A message to the Core from outside a vCPU found its lane full: again a little later. */
 +static QEMUTimer retry_timer;
 +static bool apb_pending, reset_pending;
++static uint64_t reset_value;
 +
 +static void esp_pads_retry(void *opaque)
 +{
 +    if (reset_pending) {
-+        reset_pending = writeReg(config->core_digital_reset, 1) != VNEXT_PUBLISHED;
++        reset_pending = writeReg(config->core_digital_reset, reset_value) != VNEXT_PUBLISHED;
 +    }
 +    if (apb_pending && !reset_pending) {
 +        apb_pending = writeReg(config->core_apb_hz, esp_soc_clock_hz(ESP_CLK_APB)) != VNEXT_PUBLISHED;
@@ -1830,14 +1843,15 @@ index 0000000000000000000000000000000000000000..711df143bcfcbb9185eb2d50a2156c37
 +    by_reset_bit[bit] = dev;
 +}
 +
-+void esp_pads_digital_reset(void)
++void esp_pads_digital_reset(bool deep_sleep)
 +{
 +    for (unsigned i = 0; i < config->device_count; i++) {
 +        if (!config->devices[i].rtc) {
 +            device_cold_reset(devices[i]);
 +        }
 +    }
-+    reset_pending = writeReg(config->core_digital_reset, 1) != VNEXT_PUBLISHED;
++    reset_value = deep_sleep ? 3 : 1; /* bit 1: into a deep sleep, where only some pads stay held */
++    reset_pending = writeReg(config->core_digital_reset, reset_value) != VNEXT_PUBLISHED;
 +    if (reset_pending) {
 +        timer_mod_ns(&retry_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 1000);
 +    }
@@ -1912,10 +1926,10 @@ index 0000000000000000000000000000000000000000..711df143bcfcbb9185eb2d50a2156c37
 +}
 diff --git a/hw/misc/esp_rtc_sleep.c b/hw/misc/esp_rtc_sleep.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..a601063e51519888e37cc6d084351501f9eec0bd
+index 0000000000000000000000000000000000000000..7e89beadfcd5945e9b845d6a874de1151b94210b
 --- /dev/null
 +++ b/hw/misc/esp_rtc_sleep.c
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,240 @@
 +/*
 + * Light and deep sleep in the RTC controller (RTC_CNTL) of the ESP32-S3 and the chips like it
 + *
@@ -1933,6 +1947,7 @@ index 0000000000000000000000000000000000000000..a601063e51519888e37cc6d084351501
 +#include "qemu/host-utils.h"
 +#include "hw/gpio/esp32_gpio_matrix.h"
 +#include "hw/misc/esp_rtc_sleep.h"
++#include "lasecsimul/simuliface.h"
 +
 +#define SLP_TIMER0      0x04
 +#define SLP_TIMER1      0x08 /* SLP_VAL_HI [15:0] */
@@ -1956,7 +1971,44 @@ index 0000000000000000000000000000000000000000..a601063e51519888e37cc6d084351501
 +
 +const EspRtcSleepLayout esp32s3_rtc_sleep_layout = {
 +    .int_ena_w1ts = 0x138, .dig_pwc = 0x90, .ext_wakeup1 = 0xE0, .wakeup_cause = 0x130, .rtc_gpios = 22,
++    .pad_hold = 0xD8, .pwc = 0x88, .dig_pad_hold = 0xDC, .dig_iso = 0x94, .pad_force_hold = BIT(21),
++    .core_hold = 0x60008FE0,
 +};
++
++/* DIG_ISO: DG_PAD_FORCE_HOLD, DG_PAD_FORCE_UNHOLD and DG_PAD_AUTOHOLD_EN (gpio_deep_sleep_hold_en). */
++#define DIG_ISO_HOLD (BIT(15) | BIT(14) | BIT(11))
++
++/* The RTC pads held, with PAD_HOLD and PWC as they would be after this store. */
++static uint32_t esp_rtc_sleep_rtc_hold(EspRtcSleep *s, hwaddr addr, uint32_t value)
++{
++    const EspRtcSleepLayout *l = s->layout;
++    const uint32_t pad_hold = addr == l->pad_hold ? value : s->regs[l->pad_hold / 4];
++    const uint32_t pwc = addr == l->pwc ? value : s->regs[l->pwc / 4];
++
++    return (pwc & l->pad_force_hold) ? MAKE_64BIT_MASK(0, l->rtc_gpios) : pad_hold & MAKE_64BIT_MASK(0, l->rtc_gpios);
++}
++
++/*
++ * gpio_hold_en(), rtc_gpio_hold_en() and gpio_deep_sleep_hold_en(): the Core keeps the pads as they are
++ * (mcu-adapters/espressif-common, the hold of the pads). These registers change once in a while: only a change goes.
++ * Before the store: it may run again (vNext-B).
++ */
++static void esp_rtc_sleep_hold(EspRtcSleep *s, hwaddr addr, uint32_t value)
++{
++    const EspRtcSleepLayout *l = s->layout;
++
++    if (!l->core_hold) {
++        return;
++    }
++    if ((addr == l->pad_hold || addr == l->pwc) &&
++        esp_rtc_sleep_rtc_hold(s, addr, value) != esp_rtc_sleep_rtc_hold(s, 0, 0)) {
++        writeReg(l->core_hold, esp_rtc_sleep_rtc_hold(s, addr, value));
++    } else if (addr == l->dig_pad_hold && value != s->regs[addr / 4]) {
++        writeReg(l->core_hold + 4, value);
++    } else if (addr == l->dig_iso && ((value ^ s->regs[addr / 4]) & DIG_ISO_HOLD)) {
++        writeReg(l->core_hold + 8, value & DIG_ISO_HOLD);
++    }
++}
 +
 +static void esp_rtc_sleep_update_irq(EspRtcSleep *s)
 +{
@@ -2091,6 +2143,7 @@ index 0000000000000000000000000000000000000000..a601063e51519888e37cc6d084351501
 +        return;
 +    }
 +    const uint32_t old = s->regs[addr / 4];
++    esp_rtc_sleep_hold(s, addr, value);
 +    if (addr == INT_CLR) {
 +        s->int_raw &= ~value;
 +    } else if (addr == s->layout->int_ena_w1ts) {
@@ -3692,7 +3745,7 @@ index f36eaaba00b61b6d1958ec0db8bbefdd76b7e536..62804c97a7852252661476e1fd738af4
  
      }
 diff --git a/hw/xtensa/esp32s3.c b/hw/xtensa/esp32s3.c
-index 5a60acff8987bac839a2f9bb54635e646926237e..9d8e6d6584f0a17f3aa5c086e79a8c229a028d9f 100644
+index 5a60acff8987bac839a2f9bb54635e646926237e..36b8f5b72715a94aa0a90b3081e55f9e437a4919 100644
 --- a/hw/xtensa/esp32s3.c
 +++ b/hw/xtensa/esp32s3.c
 @@ -64,10 +64,18 @@
@@ -3802,7 +3855,7 @@ index 5a60acff8987bac839a2f9bb54635e646926237e..9d8e6d6584f0a17f3aa5c086e79a8c22
 +    Esp32s3SocState *s = ESP32S3_SOC(opaque);
 +
 +    if (deep) {
-+        esp_pads_digital_reset();
++        esp_pads_digital_reset(true);
 +        /* Without power: their watchdogs would end the sleep. */
 +        device_cold_reset(DEVICE(&s->timg[0]));
 +        device_cold_reset(DEVICE(&s->timg[1]));
@@ -4073,7 +4126,7 @@ index 97ddd1e48095ea2bb05cee22d364ff71e71558ad..1b6444874b31ae8e4a2cc146449006ed
      for (int i = 0 ; i < ESP32S3_SYSTEM_CPU_INTR_COUNT; i++) {
 diff --git a/hw/xtensa/esp32s3_pads.c b/hw/xtensa/esp32s3_pads.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..652a471a669826a928df7d7cb7f32eb343e28f4f
+index 0000000000000000000000000000000000000000..39c9326a6a54527907ac821fde57ef98a4ac1457
 --- /dev/null
 +++ b/hw/xtensa/esp32s3_pads.c
 @@ -0,0 +1,253 @@
@@ -4301,7 +4354,7 @@ index 0000000000000000000000000000000000000000..652a471a669826a928df7d7cb7f32eb3
 +        return; /* the plain esp32s3 machine */
 +    }
 +    if (digital) {
-+        esp_pads_digital_reset();
++        esp_pads_digital_reset(false);
 +    }
 +    esp32s3_clock_hz(soc_clock->sysclk, soc_clock->cpuperconf, &cpu_hz, &apb_hz);
 +    esp_pads_set_clocks(cpu_hz, apb_hz);
@@ -4488,10 +4541,10 @@ index 406711d84d59994df4f4e0e7f67560a562905beb..5614df344edb9e654d99b40696ed0e53
  
 diff --git a/include/hw/i2c/esp_i2c_v2.h b/include/hw/i2c/esp_i2c_v2.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..fd67d5ff113db10ce5447f17c653aae0128f69f6
+index 0000000000000000000000000000000000000000..f86e393b90fed4cfcfe0dd5f03d88b041d804558
 --- /dev/null
 +++ b/include/hw/i2c/esp_i2c_v2.h
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,26 @@
 +/* I2C controller of the ESP32 family after the ESP32: see hw/i2c/esp_i2c_v2.c */
 +#pragma once
 +
@@ -4517,6 +4570,7 @@ index 0000000000000000000000000000000000000000..fd67d5ff113db10ce5447f17c653aae0
 +    FIELD(I2C_V2_CLK_CONF, SCLK_DIV_A, 8, 6)
 +    FIELD(I2C_V2_CLK_CONF, SCLK_DIV_NUM, 0, 8)
 +REG32(I2C_V2_SCL_SP_CONF, 0x80)
++REG32(I2C_V2_SCL_STRETCH_CONF, 0x84)
 diff --git a/include/hw/misc/esp32s3_rtc_cntl.h b/include/hw/misc/esp32s3_rtc_cntl.h
 index 45bd7e2d77a7e0cf9aca714791f4cde76d27b941..d06e7be9e154c3bd877d16c2ea9ca07e3155dad2 100644
 --- a/include/hw/misc/esp32s3_rtc_cntl.h
@@ -4661,7 +4715,7 @@ index 0000000000000000000000000000000000000000..d0f5c0bbce5878c4f5f26b51df858db6
 +#define TYPE_ESP_LEDC_V2 "misc.esp.ledc-v2"
 diff --git a/include/hw/misc/esp_pads.h b/include/hw/misc/esp_pads.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..e242abda709702eb6b597eae5049f7c83360f744
+index 0000000000000000000000000000000000000000..1719c5db2a3f675b67b69b8afff8946fe0a8ceaf
 --- /dev/null
 +++ b/include/hw/misc/esp_pads.h
 @@ -0,0 +1,45 @@
@@ -4708,14 +4762,14 @@ index 0000000000000000000000000000000000000000..e242abda709702eb6b597eae5049f7c8
 +/* @dev, one that the machine made, is reset by that bit too. */
 +void esp_pads_reset_by(unsigned bit, DeviceState *dev);
 +/* The digital domain of the chip is reset: these devices and the Core's side of them (not the UARTs here, which are
-+ * the machine's). */
-+void esp_pads_digital_reset(void);
++ * the machine's). @deep_sleep: it goes into a deep sleep. */
++void esp_pads_digital_reset(bool deep_sleep);
 diff --git a/include/hw/misc/esp_rtc_sleep.h b/include/hw/misc/esp_rtc_sleep.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..ad9fed7aea75b3279be413df93541cb705f8f792
+index 0000000000000000000000000000000000000000..e74d54c40d9ac7e5b586cfbff9f9ba0933cbec16
 --- /dev/null
 +++ b/include/hw/misc/esp_rtc_sleep.h
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,60 @@
 +/*
 + * Light and deep sleep in the RTC controller (RTC_CNTL) of the ESP32-S3 and the chips like it: see
 + * hw/misc/esp_rtc_sleep.c
@@ -4732,6 +4786,11 @@ index 0000000000000000000000000000000000000000..ad9fed7aea75b3279be413df93541cb7
 +    hwaddr ext_wakeup1;           /* its STATUS follows */
 +    hwaddr wakeup_cause;
 +    unsigned rtc_gpios;
++    /* The hold of the pads: PAD_HOLD (a bit per RTC pad), PWC with PAD_FORCE_HOLD (all of them), DIG_PAD_HOLD and
++     * DIG_ISO. Their changes go to the Core at core_hold (0: not at all): the RTC pads, the digital pads, DIG_ISO. */
++    hwaddr pad_hold, pwc, dig_pad_hold, dig_iso;
++    uint32_t pad_force_hold;
++    hwaddr core_hold;
 +} EspRtcSleepLayout;
 +
 +extern const EspRtcSleepLayout esp32s3_rtc_sleep_layout;

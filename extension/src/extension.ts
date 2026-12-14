@@ -542,6 +542,9 @@ function launchCoreProcess(extensionPath: string, pipeName = CoreProcess.default
     LASECSIMUL_NETWORK_MODE:
       networkMode.effectiveMode,
     LASECSIMUL_GATEWAY_PORT: String(configuredGatewayPort),
+    // A lista do WiFi.scanNetworks() (hw/misc/esp32_wifi_transparent.c no QEMU, que herda o ambiente do Core).
+    LASECSIMUL_WIFI_SSIDS: networkConfiguration.get<string[]>("wifiNetworks", [])
+      .map((name) => name.trim()).filter((name) => name && !name.includes(",") && name.length <= 32).join(","),
     // Achado 2026-07-22: cache em disco da calibração do `-icount shift` (ver
     // QemuIcountCalibrator.hpp) -- diretório gerenciado pelo próprio VS Code, por extensão/usuário,
     // já usado em outros pontos da extensão (evita inventar lógica própria de resolução de path).

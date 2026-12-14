@@ -2566,6 +2566,7 @@ add_executable(mcu_i2c_slave_test
 target_include_directories(mcu_i2c_slave_test PRIVATE include src)
 target_link_libraries(mcu_i2c_slave_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(mcu_i2c_slave_test PRIVATE
+    ESP32S3_ADAPTER_DLL_PATH="${ESP32S3_ADAPTER_ARTIFACT}"
     ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
     QEMU_REAL_BINARY_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/qemu-esp32/bin/qemu-system-xtensa${CMAKE_EXECUTABLE_SUFFIX}"
     REAL_DEVICES_LIBRARY_JSON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../devices/library.json"

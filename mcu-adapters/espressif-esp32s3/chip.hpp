@@ -23,6 +23,7 @@ constexpr uint64_t kTwaiStart = 0x6002B000;
 constexpr uint64_t kRtcIoStart = 0x60008400;
 constexpr uint64_t kDportPeripRstEn = 0x600C0020; // SYSTEM_PERIP_RST_EN0, com o UART2 no bit 23 (esp32s3_pads.c)
 // Enderecos que nao sao do chip: recados do QEMU sobre o SoC (hw/xtensa/esp32s3_pads.c).
+constexpr uint64_t kSocHold = 0x60008FE0; // a retencao dos pads (kHoldRtcBit)
 constexpr uint64_t kSocSleepClock = 0x60008FF4;
 constexpr uint64_t kSocApbHz = 0x60008FF8;
 constexpr uint64_t kSocDigitalReset = 0x60008FFC;
@@ -34,6 +35,21 @@ constexpr uint64_t kUsbSerialStart = 0x60038F00;
 constexpr uint32_t kGpioCount = 49;
 constexpr uint64_t kGpioExists = ((1ull << kGpioCount) - 1u) & ~(0xFull << 22); // GPIO22-25 nao existem
 constexpr uint32_t kGpioOutputCount = kGpioCount;
+// A retencao dos pads (gpio_hold_en, rtc_gpio_hold_en): o bit de cada GPIO no registrador dos pads de RTC e no dos pads
+// digitais (0xFF: nenhum), como GPIO_HOLD_MASK e rtc_io_desc do ESP-IDF (iguais no 4.4 e no 5.3). O QEMU manda os
+// registradores a kSocHold (RTC, digitais, DIG_ISO).
+// No S3: RTC_CNTL_PAD_HOLD, o bit do pad de RTC (GPIO0-21); RTC_CNTL_DIG_PAD_HOLD, GPIO - 21 (GPIO26-48).
+constexpr std::array<uint8_t, kGpioCount> kHoldRtcBit = [] {
+    std::array<uint8_t, kGpioCount> bits{};
+    for (uint32_t gpio = 0; gpio < kGpioCount; ++gpio) bits[gpio] = gpio <= 21 ? static_cast<uint8_t>(gpio) : 0xFF;
+    return bits;
+}();
+constexpr std::array<uint8_t, kGpioCount> kHoldDigBit = [] {
+    std::array<uint8_t, kGpioCount> bits{};
+    for (uint32_t gpio = 0; gpio < kGpioCount; ++gpio) bits[gpio] = gpio >= 22 ? static_cast<uint8_t>(gpio - 21) : 0xFF;
+    return bits;
+}();
+constexpr uint64_t kRtcIoDigPadHold = 0; // no RTC_CNTL, com os outros
 constexpr uint64_t kGpioPinBase = 0x74, kGpioInSelBase = 0x154, kGpioOutSelBase = 0x554;
 constexpr uint32_t kGpioInSelHigh = 0x38, kGpioInSelLow = 0x3C;
 constexpr uint32_t kGpioOutSelMask = 0x1FF; // 256: so' o GPIO

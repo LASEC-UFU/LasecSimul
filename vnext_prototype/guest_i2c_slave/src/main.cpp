@@ -2,11 +2,18 @@
 #include <Wire.h>
 
 // I2C entre dois ESP32: um mestre (Wire) e um escravo no endereco 0x42 (Wire.begin(endereco)). O teste liga
-// o GPIO12 ao GPIO13 no mestre (o papel), SDA (GPIO21) e SCL (GPIO22) dos dois com pull-ups de 4,7 kOhm.
+// o GPIO12 ao GPIO13 no mestre (o papel), SDA e SCL dos dois com pull-ups de 4,7 kOhm: GPIO21 e GPIO22 no ESP32,
+// GPIO8 e GPIO9 no ESP32-S3.
 //  mestre: "I2CM i=.. err=.. n=.. data=XXXXXXXX"  tres vezes: escreve "hi<i>" e le 4 bytes; "I2CM fim";
 //  escravo: "I2CS rx n=.. data=.."  cada mensagem recebida; "I2CS fim" depois de tres.
 // O escravo comeca com "ABCD" na FIFO e o onRequest de cada leitura poe o proximo ("EFGH", "IJKL"): no ESP32
-// original o escravo nao estica o clock, e a resposta e' a que ja' estava la' quando o mestre le.
+// original o escravo nao estica o clock, e a resposta e' a que ja' estava la' quando o mestre le. O ESP32-S3 segura
+// o SCL enquanto o onRequest roda, e o Arduino esvazia a FIFO no fim de cada leitura: "ABCD", depois "IJKL" e "MNOP".
+#if CONFIG_IDF_TARGET_ESP32S3
+enum { SDA_PIN = 8, SCL_PIN = 9 };
+#else
+enum { SDA_PIN = 21, SCL_PIN = 22 };
+#endif
 static volatile int received = 0;
 static char lastRx[16];
 static volatile int lastLen = 0;
@@ -37,7 +44,7 @@ void setup() {
     Serial.printf("I2CDBG role=%s\n", master ? "master" : "slave");
     if (master) {
         Serial.println("I2CDBG master-wire-begin");
-        Wire.begin(21, 22, 100000);
+        Wire.begin(SDA_PIN, SCL_PIN, 100000);
         Serial.println("I2CDBG master-wire-ready");
         delay(200); // o escravo termina de subir
         for (int i = 0; i < 3; ++i) {
@@ -57,7 +64,7 @@ void setup() {
         Wire.onReceive(onReceive);
         Wire.onRequest(onRequest);
         Serial.println("I2CDBG slave-wire-begin");
-        Wire.begin(0x42, 21, 22, 100000);
+        Wire.begin(0x42, SDA_PIN, SCL_PIN, 100000);
         Serial.println("I2CDBG slave-wire-ready");
         Wire.slaveWrite(reinterpret_cast<const uint8_t*>("ABCD"), 4);
         int printed = 0;

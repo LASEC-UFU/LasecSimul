@@ -1190,10 +1190,10 @@ index 0000000000000000000000000000000000000000..6850aa05dfff184630f2c998db5f3772
 +
 +DEFINE_TYPES( esp32_gpio_types )
 diff --git a/hw/i2c/esp32_i2c.c b/hw/i2c/esp32_i2c.c
-index 5f4022f0b124763f4e4cdf33837a01e766fbcb18..2ba802f79d7ced5a5fa216006d593a592efb4379 100644
+index 5f4022f0b124763f4e4cdf33837a01e766fbcb18..569b891d2623973946b9c8189f3c4aa6c1d6c730 100644
 --- a/hw/i2c/esp32_i2c.c
 +++ b/hw/i2c/esp32_i2c.c
-@@ -4,48 +4,929 @@
+@@ -4,48 +4,933 @@
  #include "qemu/error-report.h"
  #include "hw/i2c/esp32_i2c.h"
  #include "hw/irq.h"
@@ -2092,6 +2092,10 @@ index 5f4022f0b124763f4e4cdf33837a01e766fbcb18..2ba802f79d7ced5a5fa216006d593a59
 +        s->sr_reg = (s->sr_reg & ~(BIT(4) | BIT(5) | (7u << 24))) | ((uint32_t)((value >> 13) & 7) << 24);
 +        s->int_raw_reg |= BIT(7);
 +        break;
++    case 5: /* the slave holds SCL low (chips after the ESP32): SLAVE_STRETCH (16), STRETCH_CAUSE [15:14] */
++        s->sr_reg = (s->sr_reg & ~(3u << 14)) | ((uint32_t)((value >> 12) & 3) << 14);
++        s->int_raw_reg |= BIT(16);
++        break;
 +    case 4: /* a TX FIFO byte went out on the bus */
 +        if (fifo8_num_used(&s->tx_fifo)) fifo8_pop(&s->tx_fifo);
 +        s->sr_reg |= BIT(6);
@@ -2150,7 +2154,7 @@ index 5f4022f0b124763f4e4cdf33837a01e766fbcb18..2ba802f79d7ced5a5fa216006d593a59
  }
  
  static uint64_t esp32_i2c_read(void * opaque, hwaddr addr, unsigned int size)
-@@ -53,46 +934,39 @@ static uint64_t esp32_i2c_read(void * opaque, hwaddr addr, unsigned int size)
+@@ -53,46 +938,39 @@ static uint64_t esp32_i2c_read(void * opaque, hwaddr addr, unsigned int size)
      Esp32I2CState * s = Esp32_I2C(opaque);
  
      switch(addr) {
@@ -2222,7 +2226,7 @@ index 5f4022f0b124763f4e4cdf33837a01e766fbcb18..2ba802f79d7ced5a5fa216006d593a59
      }
  }
  
-@@ -101,143 +975,101 @@ static void esp32_i2c_write(void * opaque, hwaddr addr, uint64_t value, unsigned
+@@ -101,143 +979,101 @@ static void esp32_i2c_write(void * opaque, hwaddr addr, uint64_t value, unsigned
      Esp32I2CState * s = Esp32_I2C(opaque);
  
      switch(addr) {
@@ -2442,7 +2446,7 @@ index 5f4022f0b124763f4e4cdf33837a01e766fbcb18..2ba802f79d7ced5a5fa216006d593a59
  }
  
  static const MemoryRegionOps esp32_i2c_ops = {
-@@ -251,20 +1083,44 @@ static void esp32_i2c_init(Object * obj)
+@@ -251,20 +1087,44 @@ static void esp32_i2c_init(Object * obj)
      Esp32I2CState *s = Esp32_I2C(obj);
      SysBusDevice *sbd = SYS_BUS_DEVICE(obj);
  
@@ -2491,7 +2495,7 @@ index 5f4022f0b124763f4e4cdf33837a01e766fbcb18..2ba802f79d7ced5a5fa216006d593a59
  }
  
  static const TypeInfo esp32_i2c_type_info = {
-@@ -272,6 +1128,7 @@ static const TypeInfo esp32_i2c_type_info = {
+@@ -272,6 +1132,7 @@ static const TypeInfo esp32_i2c_type_info = {
      .parent = TYPE_SYS_BUS_DEVICE,
      .instance_size = sizeof(Esp32I2CState),
      .instance_init = esp32_i2c_init,
@@ -4497,7 +4501,7 @@ index 0000000000000000000000000000000000000000..bb08c43f4c7cf8bbad5afccf089d1520
 +DEFINE_TYPES(esp32_pcnt_types)
 diff --git a/hw/misc/esp32_rtcio.c b/hw/misc/esp32_rtcio.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..03458fbdef641a100e2170e84a13f9cb55cf1c57
+index 0000000000000000000000000000000000000000..b245e4aa83887c470f530425352bcd8d79a64c56
 --- /dev/null
 +++ b/hw/misc/esp32_rtcio.c
 @@ -0,0 +1,158 @@
@@ -4601,7 +4605,7 @@ index 0000000000000000000000000000000000000000..03458fbdef641a100e2170e84a13f9cb
 +    }
 +    /* RTC_GPIO_OUT, RTC_GPIO_ENABLE (the RTC GPIO outputs, rtc_gpio_set_level) and the pad registers drive the
 +     * pads: the Core first (it may replay this store, vNext-B). */
-+    const bool pads = target == 0x00 || target == 0x0C ||
++    const bool pads = target == 0x00 || target == 0x0C || target == 0x74 /* DIG_PAD_HOLD */ ||
 +                      (target >= ESP32_RTCIO_PADS_FIRST && target <= ESP32_RTCIO_PADS_LAST);
 +    if (pads && s->regs[target / 4] != v) writeReg(s->iomem.addr + target, v);
 +    s->regs[target / 4] = v;

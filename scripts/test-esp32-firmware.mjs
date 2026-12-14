@@ -27,6 +27,7 @@ const CASES = [
   ["mcu_spi_miso", "SPI_MISO", "guest_spi_miso", 120],
   ["mcu_spi_modes", "SPI_MODES", "guest_spi_modes", 120],
   ["mcu_i2c_slave", "I2C_SLAVE", "guest_i2c_slave", 300],
+  ["mcu_i2c_slave", "I2C_SLAVE", "guest_i2c_slave", 300, undefined, "esp32s3"],
   ["mcu_i2s", "I2S", "guest_i2s", 120],
   ["mcu_i2s_dac", "I2S_DAC", "guest_i2s_dac", 120],
   ["mcu_i2s_adc", "I2S_ADC", "guest_i2s_adc", 120],

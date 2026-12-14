@@ -1951,7 +1951,7 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
                              static_cast<unsigned long long>(std::chrono::duration_cast<std::chrono::nanoseconds>(
                                  std::chrono::steady_clock::now().time_since_epoch()).count()));
             if (address == m_guestInterface.digital_reset_address) {
-                socDigitalResetLocked(address, vnextEventTimeNs(originNs, event.timestamp_ns));
+                socDigitalResetLocked(address, value, vnextEventTimeNs(originNs, event.timestamp_ns));
             } else if (QemuModule* module = findModule(address)) {
                 const uint64_t atNs = vnextEventTimeNs(originNs, event.timestamp_ns);
                 // O que ja' passou pelo fio do SPI chega aos escravos antes desta escrita (CS, D/C, fim da transacao).
@@ -2195,7 +2195,7 @@ bool McuComponent::dispatchArenaEvent(const qemu::QemuArenaEvent& event, uint64_
     uint64_t readValue = 0;
     if (event.simuAction == LSDN_SIM_WRITE) {
         if (event.regAddr == m_guestInterface.digital_reset_address) {
-            socDigitalResetLocked(event.regAddr, eventTimeNs);
+            socDigitalResetLocked(event.regAddr, event.regData, eventTimeNs);
         } else if (QemuModule* module = findModule(event.regAddr)) {
             advanceWiresLocked(eventTimeNs, WireMoment::Event);
             module->writeRegisterAt(event.regAddr, event.regData, eventTimeNs);
@@ -2530,16 +2530,17 @@ uint64_t McuComponent::peekAndResetMaxQueueOccupancyForTesting() {
     return ps.maxOccupancy.exchange(0, std::memory_order_relaxed);
 }
 
-void McuComponent::socDigitalResetLocked(uint64_t address, uint64_t nowNs) {
+void McuComponent::socDigitalResetLocked(uint64_t address, uint64_t value, uint64_t nowNs) {
     // Reset do digital pedido pelo QEMU: o adaptador sabe o que e' digital (reinicia) e o que e' do dominio do
-    // RTC (fica), e o recebe no endereco; aqui so' caem os despertares ja' agendados. Sem modulo no endereco
-    // (um adaptador mais antigo), todo modulo volta ao reset.
+    // RTC (fica), e o recebe no endereco com o valor que o QEMU mandou (o ESP: bit 1, a entrada num sono profundo);
+    // aqui so' caem os despertares ja' agendados. Sem modulo no endereco (um adaptador mais antigo), todo modulo
+    // volta ao reset.
     QemuModule* module = findModule(address);
     if (!module) {
         resetModulesAndWakeups();
         return;
     }
-    module->writeRegisterAt(address, 1, nowNs);
+    module->writeRegisterAt(address, value ? value : 1, nowNs);
     cutWiresLocked();
     m_guestInputsFresh = false;
     m_feedAllPins = true;

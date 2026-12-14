@@ -526,7 +526,7 @@ private:
     void resetModulesAndWakeups();
     /** Reset do digital do chip (o QEMU escreve kQemuSocPeriphResetAddress): vai ao modulo do adaptador nesse
      * endereco, que separa digital de RTC, e invalida os despertares agendados. */
-    void socDigitalResetLocked(uint64_t address, uint64_t nowNs);
+    void socDigitalResetLocked(uint64_t address, uint64_t value, uint64_t nowNs);
     QemuModule* findModule(uint64_t address) const;
     /** Drena TODO o buffer de monitor (até esvaziar ou `kUsartMonitorDrainGuard` iterações, o que
      * vier primeiro -- nunca deveria bater no guard em uso normal, é só proteção contra um adaptador

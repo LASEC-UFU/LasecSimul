@@ -320,8 +320,9 @@ typedef struct LsdnGuestInterface {
     uint32_t pushed_word_count;
     uint32_t reserved;
     uint64_t pushed_word_address[LSDN_GUEST_WORDS];
-    /* Uma escrita aqui diz que o digital do chip voltou ao reset. O modulo dono do endereco reinicia os seus
-     * motores; o Core esquece os despertares e as transferencias em curso. UINT64_MAX = o chip nao avisa. */
+    /* Uma escrita aqui diz que o digital do chip voltou ao reset. O modulo dono do endereco a recebe com o valor do
+     * QEMU (o que mais ele quer dizer, como a entrada num sono profundo, e' do adaptador) e reinicia os seus motores;
+     * o Core esquece os despertares e as transferencias em curso. UINT64_MAX = o chip nao avisa. */
     uint64_t digital_reset_address;
     /* As placas de rede que o QEMU deste chip tem (os nomes do `model=` de -nic, separados por virgula); NULL = nenhuma,
      * e o Core nao cria rede para ele. "*" = qualquer uma. */
