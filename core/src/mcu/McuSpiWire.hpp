@@ -19,6 +19,7 @@ struct McuSpiWire {
     bool shown = false;
     bool dataLevel = false;
     uint32_t shownClockPin = LSDN_SPI_WIRE_NO_PIN, shownDataPin = LSDN_SPI_WIRE_NO_PIN;
+    uint32_t shownFramePin = LSDN_SPI_WIRE_NO_PIN; // a linha do quadro (o WS do I2S), ABI 3.9
 
     /** Ficam so' os `keep` primeiros bytes: o que ainda nao saiu nao sai mais. */
     void cut(size_t keep) {
@@ -39,6 +40,11 @@ enum class WireMoment { Event, Settle, AcceptedStep };
 /** Instante da borda `edge` (0..2*bits) do pedaco. */
 inline uint64_t spiWireEdgeNs(const LsdnSpiWireByte& byte, uint32_t edge) {
     return byte.start_ns + (edge * byte.bit_period_ps / 2u + 500u) / 1000u;
+}
+
+/** A linha do quadro do pedaco (o WS do I2S, ABI 3.9), ou LSDN_SPI_WIRE_NO_PIN. */
+inline uint32_t spiWireFramePin(const LsdnSpiWireByte& byte) {
+    return (byte.flags & LSDN_SPI_WIRE_FRAME) != 0 ? byte.rx_seq : LSDN_SPI_WIRE_NO_PIN;
 }
 
 /** A borda em que o escravo amostra o ultimo bit. */

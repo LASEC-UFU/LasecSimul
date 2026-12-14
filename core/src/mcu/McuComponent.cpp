@@ -1327,7 +1327,8 @@ void McuComponent::setSpiBytePairs(std::vector<uint32_t> clockPins, std::vector<
 }
 
 void McuComponent::collectSpiWireLocked(QemuModule& module) {
-    if (module.kind() != ModuleKind::Spi) return;
+    // O SPI, e (ABI 3.9) qualquer modulo que anuncie pedacos sem bordas: o I2S com alguem olhando os pinos.
+    if (module.kind() != ModuleKind::Spi && !module.announcesSpiBytes()) return;
     auto source = std::find_if(m_spiWires.begin(), m_spiWires.end(),
                                [&](const SpiWireSource& candidate) { return candidate.module == &module; });
     if (source == m_spiWires.end()) source = m_spiWires.insert(m_spiWires.end(), SpiWireSource{&module, {}});
@@ -1390,6 +1391,7 @@ void McuComponent::setPinTransitionsObserved(size_t localPinIndex, PinObservatio
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     if (localPinIndex < m_adapter->pinMap().size()) {
         m_adapter->setPinTransitionsObserved(static_cast<uint32_t>(localPinIndex), observation);
+        m_guestInputsFresh = false; // o snapshot pode dizer ao QEMU quem olha os pinos (o I2S, ABI 3.9)
     }
 }
 

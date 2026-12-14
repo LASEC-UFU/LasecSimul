@@ -133,7 +133,7 @@ public:
     /** Como nas bordas de verdade: a leitura antiga vale até o instante de cada uma. */
     bool samplesWires(uint32_t localPin) const override { return !m_differential && localPin < kChannelCount; }
     void onWireLevels(const WireSignals& wires) override {
-        for (const std::span<const WireTap> taps : {wires.clockTaps, wires.dataTaps})
+        for (const std::span<const WireTap> taps : {wires.clockTaps, wires.dataTaps, wires.frameTaps})
             for (const WireTap& tap : taps) m_wired[tap.channel % kChannelCount] = !wires.levels.empty();
         for (const WireLevels& level : wires.levels) {
             if (m_hasReading && m_count > 0 && level.timestampNs > 0) holdUntil(level.timestampNs - 1);
@@ -146,6 +146,7 @@ public:
             };
             put(wires.clockTaps, level.clock);
             put(wires.dataTaps, level.data);
+            put(wires.frameTaps, level.frame);
         }
     }
 

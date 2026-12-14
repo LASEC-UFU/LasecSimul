@@ -4123,14 +4123,16 @@ std::vector<SimulationSession::SpiBytePair> SimulationSession::mcuSpiBytePairsUn
 }
 
 const SimulationSession::WireLine& SimulationSession::wireLineUnlocked(uint32_t mcuIndex, uint32_t clockPin,
-                                                                     uint32_t dataPin) {
+                                                                     uint32_t dataPin, uint32_t framePin) {
     for (const std::unique_ptr<WireLine>& line : m_wireLines)
-        if (line->mcuIndex == mcuIndex && line->clockPin == clockPin && line->dataPin == dataPin) return *line;
+        if (line->mcuIndex == mcuIndex && line->clockPin == clockPin && line->dataPin == dataPin &&
+            line->framePin == framePin) return *line;
     auto line = std::make_unique<WireLine>();
     line->mcuIndex = mcuIndex;
     line->clockPin = clockPin;
     line->dataPin = dataPin;
-    if (const auto pairs = m_spiBytePairs.find(mcuIndex); pairs != m_spiBytePairs.end()) {
+    line->framePin = framePin;
+    if (const auto pairs = m_spiBytePairs.find(mcuIndex); framePin == LSDN_SPI_WIRE_NO_PIN && pairs != m_spiBytePairs.end()) {
         for (const SpiBytePair& pair : pairs->second)
             if (pair.clockPin == clockPin && pair.dataPin == dataPin) line->pair = &pair;
     }
@@ -4160,6 +4162,7 @@ const SimulationSession::WireLine& SimulationSession::wireLineUnlocked(uint32_t 
     };
     tapNode(nodeOfPinUnlocked(mcuIndex, clockPin), &WireLine::Sampler::clockTaps);
     tapNode(nodeOfPinUnlocked(mcuIndex, dataPin), &WireLine::Sampler::dataTaps);
+    if (framePin != LSDN_SPI_WIRE_NO_PIN) tapNode(nodeOfPinUnlocked(mcuIndex, framePin), &WireLine::Sampler::frameTaps);
     m_wireLines.push_back(std::move(line));
     return *m_wireLines.back();
 }
@@ -4168,7 +4171,7 @@ void SimulationSession::feedWireSamplersUnlocked(const WireLine& line, std::span
     for (const WireLine::Sampler& sampler : line.samplers) {
         if (sampler.component >= m_componentInstances.size() || !m_componentInstances[sampler.component]) continue;
         m_componentInstances[sampler.component]->onWireLevels(IComponentModel::WireSignals{
-            levels, sampler.clockTaps, sampler.dataTaps, mcu::McuComponent::driveHighVolts()});
+            levels, sampler.clockTaps, sampler.dataTaps, mcu::McuComponent::driveHighVolts(), sampler.frameTaps});
     }
 }
 
@@ -4190,7 +4193,8 @@ void SimulationSession::advanceSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWir
     for (; wire.delivered < wire.bytes.size(); ++wire.delivered) {
         const LsdnSpiWireByte& byte = wire.bytes[wire.delivered];
         if (mcu::spiWireEdgeNs(byte, mcu::spiWireLastSampling(byte)) > horizonNs) break;
-        const SpiBytePair* pair = wireLineUnlocked(mcuIndex, byte.clock_pin, byte.data_pin).pair;
+        const SpiBytePair* pair =
+            wireLineUnlocked(mcuIndex, byte.clock_pin, byte.data_pin, mcu::spiWireFramePin(byte)).pair; // I2S: nenhum
         if (!pair) continue;
         if (pair != reached) {
             markSlaves();
@@ -4215,7 +4219,8 @@ void SimulationSession::advanceSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWir
     size_t done = 0;
     while (done < wire.delivered && mcu::spiWireEdgeNs(wire.bytes[done], 2u * wire.bytes[done].bits) <= horizonNs &&
            (done < wire.sampledByte ||
-            wireLineUnlocked(mcuIndex, wire.bytes[done].clock_pin, wire.bytes[done].data_pin).samplers.empty())) ++done;
+            wireLineUnlocked(mcuIndex, wire.bytes[done].clock_pin, wire.bytes[done].data_pin,
+                             mcu::spiWireFramePin(wire.bytes[done])).samplers.empty())) ++done;
     if (done != 0) {
         wire.bytes.erase(wire.bytes.begin(), wire.bytes.begin() + static_cast<std::ptrdiff_t>(done));
         wire.delivered -= done;
@@ -4224,7 +4229,7 @@ void SimulationSession::advanceSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWir
     }
 
     if (moment == mcu::WireMoment::AcceptedStep && wire.shown && wire.bytes.empty()) {
-        feedWireSamplersUnlocked(wireLineUnlocked(mcuIndex, wire.shownClockPin, wire.shownDataPin), {});
+        feedWireSamplersUnlocked(wireLineUnlocked(mcuIndex, wire.shownClockPin, wire.shownDataPin, wire.shownFramePin), {});
         wire.shown = false;
     }
 }
@@ -4239,7 +4244,8 @@ void SimulationSession::showSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWire& 
     for (; wire.sampledByte < wire.bytes.size(); ++wire.sampledByte, wire.sampledEdge = 0) {
         const LsdnSpiWireByte& byte = wire.bytes[wire.sampledByte];
         const uint32_t lastEdge = 2u * byte.bits;
-        const WireLine& current = wireLineUnlocked(mcuIndex, byte.clock_pin, byte.data_pin);
+        const uint32_t framePin = mcu::spiWireFramePin(byte);
+        const WireLine& current = wireLineUnlocked(mcuIndex, byte.clock_pin, byte.data_pin, framePin);
         if (current.samplers.empty()) {
             if (mcu::spiWireEdgeNs(byte, lastEdge) > untilNs + 1) break;
             continue;
@@ -4247,12 +4253,15 @@ void SimulationSession::showSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWire& 
         if (mcu::spiWireEdgeNs(byte, wire.sampledEdge) > untilNs + 1) break;
         if (&current != line) {
             flush();
-            if (wire.shown && (wire.shownClockPin != byte.clock_pin || wire.shownDataPin != byte.data_pin))
-                feedWireSamplersUnlocked(wireLineUnlocked(mcuIndex, wire.shownClockPin, wire.shownDataPin), {});
+            if (wire.shown && (wire.shownClockPin != byte.clock_pin || wire.shownDataPin != byte.data_pin ||
+                               wire.shownFramePin != framePin))
+                feedWireSamplersUnlocked(
+                    wireLineUnlocked(mcuIndex, wire.shownClockPin, wire.shownDataPin, wire.shownFramePin), {});
             line = &current;
             wire.shown = true;
             wire.shownClockPin = byte.clock_pin;
             wire.shownDataPin = byte.data_pin;
+            wire.shownFramePin = framePin;
         }
         const bool idleClock = (byte.flags & LSDN_SPI_WIRE_CPOL) != 0;
         const bool clocked = (byte.flags & LSDN_SPI_WIRE_NO_CLOCK) == 0;
@@ -4267,7 +4276,8 @@ void SimulationSession::showSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWire& 
                 wire.dataLevel = ((byte.byte >> (7u - bit)) & 1u) != 0;
             }
             const IComponentModel::WireLevels level{
-                std::min(atNs, untilNs), clocked && (edge & 1u) != 0 ? !idleClock : idleClock, wire.dataLevel};
+                std::min(atNs, untilNs), clocked && (edge & 1u) != 0 ? !idleClock : idleClock, wire.dataLevel,
+                (byte.flags & LSDN_SPI_WIRE_FRAME_HIGH) != 0}; // o WS vale o pedaço inteiro
             // O fim de um pedaço e o começo do seguinte são o mesmo instante: um nível só.
             if (!m_wireLevels.empty() && m_wireLevels.back().timestampNs == level.timestampNs) m_wireLevels.back() = level;
             else m_wireLevels.push_back(level);

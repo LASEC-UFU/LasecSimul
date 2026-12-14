@@ -19,11 +19,13 @@
 #if CONFIG_IDF_TARGET_ESP32S3
 enum { LED = 4, BUTTON = 5, PWM_OUT = 6, PWM_IN = 7, ADC_IN = 1, U1_TX = 17, U1_RX = 18,
        SCK_PIN = 12, MISO_PIN = 13, MOSI_PIN = 11, CS0_PIN = 10, CS1_PIN = 14, SDA_PIN = 8, SCL_PIN = 9,
-       REMAP_TX = 15, REMAP_RX = 16, TOUCH_PAD = 2, FINGER = 21, I2S_DOUT = 40, HOLD_OUT = 41, HOLD_IN = 42 };
+       REMAP_TX = 15, REMAP_RX = 16, TOUCH_PAD = 2, FINGER = 21, I2S_DOUT = 40, HOLD_OUT = 41, HOLD_IN = 42,
+       I2S_BCK = 38, I2S_WS = 39 };
 #elif CONFIG_IDF_TARGET_ESP32
 enum { LED = 4, BUTTON = 15, PWM_OUT = 26, PWM_IN = 27, ADC_IN = 34, U1_TX = 17, U1_RX = 16,
        SCK_PIN = 18, MISO_PIN = 19, MOSI_PIN = 23, CS0_PIN = 5, CS1_PIN = 13, SDA_PIN = 21, SCL_PIN = 22,
-       REMAP_TX = 32, REMAP_RX = 33, TOUCH_PAD = 14, FINGER = 25, I2S_DOUT = 2, HOLD_OUT = U1_TX, HOLD_IN = U1_RX };
+       REMAP_TX = 32, REMAP_RX = 33, TOUCH_PAD = 14, FINGER = 25, I2S_DOUT = 2, HOLD_OUT = U1_TX, HOLD_IN = U1_RX,
+       I2S_BCK = 12, I2S_WS = 0 };
 #else
 #error "acrescente os pinos deste chip aqui e em scripts/test-esp-board.mjs"
 #endif
@@ -477,7 +479,8 @@ static void testAdc() {
 }
 
 // I2S em full-duplex, 16 kHz, 16 bits, estereo: 200 ms de audio levam 200 ms para sair, e o receptor le o nivel do pino
-// de dados (o PWM_IN, ligado ao PWM_OUT). No Arduino 3, a biblioteca ESP_I2S; no 2, o driver do ESP-IDF 4.4.
+// de dados (o PWM_IN, ligado ao PWM_OUT). BCK, WS e o dado vao a pinos com um analisador logico, e o que ele ve (o
+// esquerdo 0x8001, o direito 0x00FF) e' conferido de fora (scripts/test-esp-board.mjs). No Arduino 3, a biblioteca ESP_I2S; no 2, o driver do ESP-IDF 4.4.
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
 #include <ESP_I2S.h>
 static I2SClass i2s;
@@ -486,7 +489,7 @@ static bool i2sStart() {
   // interna (tambem na placa de verdade): com a PSRAM ocupada ele vai para a interna.
   void *hog[16] = {};
   for (void *&block : hog) block = heap_caps_malloc(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM), MALLOC_CAP_SPIRAM);
-  i2s.setPins(-1, -1, I2S_DOUT, PWM_IN);
+  i2s.setPins(I2S_BCK, I2S_WS, I2S_DOUT, PWM_IN);
   const bool ok = i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO);
   for (void *block : hog) heap_caps_free(block);
   return ok;
@@ -506,7 +509,9 @@ static bool i2sStart() {
   cfg.dma_buf_count = 4;
   cfg.dma_buf_len = 160;
   i2s_pin_config_t pins = {};
-  pins.mck_io_num = pins.bck_io_num = pins.ws_io_num = I2S_PIN_NO_CHANGE;
+  pins.mck_io_num = I2S_PIN_NO_CHANGE;
+  pins.bck_io_num = I2S_BCK;
+  pins.ws_io_num = I2S_WS;
   pins.data_out_num = I2S_DOUT;
   pins.data_in_num = PWM_IN;
   return i2s_driver_install(I2S_NUM_0, &cfg, 0, nullptr) == ESP_OK && i2s_set_pin(I2S_NUM_0, &pins) == ESP_OK;
@@ -529,8 +534,10 @@ static void testI2s() {
   size_t sent = 0, right[2] = {0, 0}, got = 0;
   uint32_t us = 0;
   pinMode(PWM_OUT, OUTPUT);
+  for (size_t i = 0; i < 640; i++) audio[i] = i % 2 ? 0x00FF : 0x8001; // esquerdo, direito
   if (i2sStart()) {
     for (int i = 0; i < 10; i++) i2sWrite(audio, sizeof audio); // enche os buffers da DMA
+    Serial.println("[I2S] tocando"); // o analisador logico e' lido de fora enquanto o padrao toca (~400 ms)
     const int64_t t0 = esp_timer_get_time();
     for (int i = 0; i < 10; i++) sent += i2sWrite(audio, sizeof audio);
     us = esp_timer_get_time() - t0;

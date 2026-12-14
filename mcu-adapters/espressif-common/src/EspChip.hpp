@@ -37,6 +37,9 @@ enum class SignalKind : uint8_t {
     TwaiRx,
     TwaiBusOff, // TWAI_BUS_OFF_ON: alto com o no' no barramento, baixo em bus off (bus_off_on do OpenCores)
     RmtIn,      // RMT_SIG_IN0..7 (o receptor do canal)
+    I2sBck,     // indice = unidade * 2 + metade (0 TX, 1 RX mestre)
+    I2sWs,      // idem
+    I2sData,    // indice = unidade: o dado que sai (TX)
 };
 
 struct SignalDesc {

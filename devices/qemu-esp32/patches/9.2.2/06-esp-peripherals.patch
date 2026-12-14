@@ -2505,10 +2505,10 @@ index 5f4022f0b124763f4e4cdf33837a01e766fbcb18..569b891d2623973946b9c8189f3c4aa6
  
 diff --git a/hw/misc/esp32_i2s.c b/hw/misc/esp32_i2s.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..0f6786cd8556c8b78aa4e53f982ab4747f4b3eb2
+index 0000000000000000000000000000000000000000..273c1828276c2c10a65fb34c120a9c9606e30d0b
 --- /dev/null
 +++ b/hw/misc/esp32_i2s.c
-@@ -0,0 +1,992 @@
+@@ -0,0 +1,1102 @@
 +/*
 + * ESP32 I2S0/I2S1 (ESP32 TRM, I2S Controller)
 + *
@@ -2767,6 +2767,107 @@ index 0000000000000000000000000000000000000000..0f6786cd8556c8b78aa4e53f982ab474
 +    }
 +}
 +
++/* LasecSimul (mcu_abi.h 3.9): BCK, WS and the data reach the pins while something in the circuit watches them (see
++ * hw/misc/esp_i2s_v2.c, pins_show()). The entries going into the FIFO are sent with the time they leave the shifter,
++ * as frames of samples in the order of the slots: the adapter does not know the FIFO modes. 32-bit samples go out from
++ * their top TX_BITS_MOD bits. */
++#define I2S_CORE_FORMAT 0xF08
++#define I2S_CORE_T0     0xF10
++#define I2S_CORE_PERIOD 0xF18
++#define I2S_CORE_DATA   0xF20
++#define I2S_CORE_COMMIT 0xF28
++
++static void esp32_i2s_pins_show(Esp32I2sState *s, uint64_t first, uint64_t n, uint64_t index, uint64_t now)
++{
++    Esp32I2sChan *c = &s->tx;
++    const uint32_t conf = s->regs[R_I2S_CONF];
++    if (!n || !vnext_b_active() || esp32_i2s_lcd(s) || !(vnext_b_i2s_pins_seen(s->unit) & 1)) return;
++    const unsigned mode = esp32_i2s_fifo_mod(s, true), eb = esp32_i2s_entry_bytes(s, true);
++    if (mode > 3) return;
++    const unsigned bits = MIN(MAX(FIELD_EX32(s->regs[R_I2S_SAMPLE_RATE_CONF], I2S_SAMPLE_RATE_CONF, TX_BITS_MOD), 1u), 32u);
++    const bool wide = mode >= 2, mono = mode == 1 || mode == 3;
++    const bool right_first = conf & BIT(8), msb_right = conf & BIT(16);
++    const unsigned sample_bytes = wide ? 4 : 2, sample_bits = MIN(bits, sample_bytes * 8);
++    const uint64_t skip = mode == 2 && (index & 1) ? 1 : 0; /* mode 2: one channel per entry, whole frames */
++    const uint64_t frames = mode == 2 ? (n - skip) / 2 : n;
++    if (!frames) return;
++
++    static uint8_t raw[ESP32_I2S_FIFO_DEPTH * 4 + 8], out[ESP32_I2S_FIFO_DEPTH * 8];
++    const uint64_t word_first = mode == 1 ? first / 2 * 2 : first;
++    const uint32_t from = (uint32_t)(word_first * eb), to = MIN((uint32_t)((first + n + 1) * eb), c->len);
++    memset(raw, 0, sizeof(raw));
++    const uint32_t got = to > from ? MIN(to - from, (uint32_t)sizeof(raw)) : 0;
++    if (got) address_space_read(&address_space_memory, c->buf + from, MEMTXATTRS_UNSPECIFIED, raw, got);
++    const uint64_t base = first - word_first;
++    uint32_t o = 0;
++    for (uint64_t f = 0; f < frames; ++f) {
++        uint32_t sample[2] = { 0, 0 };
++        if (mode == 0) { /* 16-bit dual: both channels in one word */
++            const uint32_t w = ldl_le_p(raw + (base + f) * 4);
++            const uint32_t right = msb_right ? w >> 16 : w & 0xFFFF, left = msb_right ? w & 0xFFFF : w >> 16;
++            sample[0] = right_first ? right : left;
++            sample[1] = right_first ? left : right;
++        } else if (mode == 1) {
++            sample[0] = lduw_le_p(raw + (base + f) * 2);
++        } else if (mode == 2) {
++            sample[0] = ldl_le_p(raw + (base + skip + 2 * f) * 4) >> (32 - bits);
++            sample[1] = ldl_le_p(raw + (base + skip + 2 * f + 1) * 4) >> (32 - bits);
++        } else {
++            sample[0] = ldl_le_p(raw + (base + f) * 4) >> (32 - bits);
++        }
++        for (unsigned k = 0; k < (mono ? 1u : 2u); ++k) {
++            if (sample_bytes == 2) stw_le_p(out + o, sample[k]); else stl_le_p(out + o, sample[k]);
++            o += sample_bytes;
++        }
++    }
++    const uint64_t bck_per_entry = mode == 2 ? bits : 2ull * bits;
++    const uint64_t period_ps = (uint64_t)(((unsigned __int128)c->per_num * 1000) / ((unsigned __int128)c->per_den * bck_per_entry));
++    const uint64_t format = (uint64_t)(bits - 1) | 1ull << 6 | (uint64_t)(sample_bits - 1) << 10 |
++                            (uint64_t)sample_bytes << 15 | (uint64_t)((conf >> 10) & 1) << 18 | (uint64_t)mono << 19 |
++                            (uint64_t)((conf >> 12) & 1) << 20;
++    const uint64_t at = esp32_i2s_time(c, index + skip);
++    const uint64_t pins = s->iomem.addr;
++    if (writeReg(pins + I2S_CORE_FORMAT, format) == VNEXT_WOULD_BLOCK ||
++        writeReg(pins + I2S_CORE_T0, (uint64_t)((int64_t)at - (int64_t)now)) == VNEXT_WOULD_BLOCK ||
++        writeReg(pins + I2S_CORE_PERIOD, period_ps) == VNEXT_WOULD_BLOCK) return;
++    for (uint32_t off = 0; off < o;) {
++        const uint32_t run = MIN(o - off, MAX(1u, vnext_b_write_run_max()));
++        if (vnext_b_write_run(pins + I2S_CORE_DATA, 0, 0, out + off, run) == VNEXT_WOULD_BLOCK) return;
++        off += run;
++    }
++    writeReg(pins + I2S_CORE_COMMIT, frames);
++}
++
++/* The clocks of an RX master (a microphone: BCK and WS go out, the data comes from the circuit), from now to a little
++ * past the next time the receiver runs (which sends the rest): the inlink descriptors are taken only once full. */
++static void esp32_i2s_pins_rx(Esp32I2sState *s, uint64_t now)
++{
++    Esp32I2sChan *c = &s->rx;
++    const uint32_t conf = s->regs[R_I2S_CONF];
++    if (!vnext_b_active() || esp32_i2s_lcd(s) || esp32_i2s_slave(s, false) || !(vnext_b_i2s_pins_seen(s->unit) & 2)) return;
++    const unsigned mode = esp32_i2s_fifo_mod(s, false), eb = esp32_i2s_entry_bytes(s, false);
++    if (mode > 3 || !c->per_den) return;
++    const unsigned bits = MIN(MAX(FIELD_EX32(s->regs[R_I2S_SAMPLE_RATE_CONF], I2S_SAMPLE_RATE_CONF, RX_BITS_MOD), 1u), 32u);
++    const int64_t due = timer_expire_time_ns(&c->timer);
++    if (!c->clocked || due <= (int64_t)now) return;
++    uint64_t index = MAX(c->pins_until, esp32_i2s_index(c, now) + 1);
++    uint64_t end = esp32_i2s_index(c, due) + 2;
++    if (mode == 2 && (index & 1)) index++;
++    if (mode == 2 && (end & 1)) end++;
++    if (end <= index) return;
++    c->pins_until = end;
++    const uint64_t frames = mode == 2 ? (end - index) / 2 : end - index;
++    const uint64_t bck_per_entry = mode == 2 ? bits : 2ull * bits;
++    const uint64_t period_ps = (uint64_t)(((unsigned __int128)c->per_num * 1000) / ((unsigned __int128)c->per_den * bck_per_entry));
++    const uint64_t format = (uint64_t)(bits - 1) | 1ull << 6 | (uint64_t)(bits - 1) << 10 | 4ull << 15 |
++                            (uint64_t)((conf >> 11) & 1) << 18 | (uint64_t)((conf >> 13) & 1) << 20 | 1ull << 21;
++    const uint64_t pins = s->iomem.addr;
++    if (!frames || writeReg(pins + I2S_CORE_FORMAT, format) == VNEXT_WOULD_BLOCK ||
++        writeReg(pins + I2S_CORE_T0, (uint64_t)((int64_t)esp32_i2s_time(c, index) - (int64_t)now)) == VNEXT_WOULD_BLOCK ||
++        writeReg(pins + I2S_CORE_PERIOD, period_ps) == VNEXT_WOULD_BLOCK) return;
++    writeReg(pins + I2S_CORE_COMMIT, frames);
++}
++
 +/* ---- built-in ADC (I2S0 RX in LCD mode with APB_SARADC DATA_TO_I2S) ----
 + * ESP32 TRM, DIG ADC controller: one conversion per entry, going through the pattern table; each 16-bit
 + * sample is the channel [15:12] and the data [11:0] (DATA_SAR_SEL 0) or the unit [15], channel [14:11] and
@@ -2914,6 +3015,7 @@ index 0000000000000000000000000000000000000000..0f6786cd8556c8b78aa4e53f982ab474
 +        const uint64_t n = MIN(room, entries - c->desc_done);
 +        if (n) {
 +            esp32_i2s_dac_emit(s, c->desc_done, n, c->pushed);
++            esp32_i2s_pins_show(s, c->desc_done, n, c->pushed, now);
 +            c->pushed += n;
 +            c->desc_done += n;
 +        }
@@ -3123,9 +3225,15 @@ index 0000000000000000000000000000000000000000..0f6786cd8556c8b78aa4e53f982ab474
 +            c->done++;
 +            continue;
 +        }
-+        if (!c->link || (!c->have_desc && !esp32_i2s_rx_fetch(s))) {
++        if (!c->link) {
 +            c->done = received; /* nowhere to go: the FIFO overflows */
 +            break;
++        }
++        if (!c->have_desc) {
++            if (!esp32_i2s_rx_fetch(s)) {
++                c->done = received;
++                break;
++            }
 +        }
 +        /* Up to the descriptor end or the next EOF, whichever comes first. */
 +        const uint32_t eof_num = MAX(s->regs[R_I2S_RXEOF_NUM], 1u);
@@ -3167,6 +3275,7 @@ index 0000000000000000000000000000000000000000..0f6786cd8556c8b78aa4e53f982ab474
 +    esp32_i2s_update_irq(s);
 +    esp32_i2s_rx_schedule(s);
 +    if (waiting) timer_mod_ns(&c->timer, now + 1000); /* the Core's samples: try again in 1 us */
++    esp32_i2s_pins_rx(s, now);
 +}
 +
 +static void esp32_i2s_rx_run(Esp32I2sState *s, uint64_t now)
@@ -3420,6 +3529,7 @@ index 0000000000000000000000000000000000000000..0f6786cd8556c8b78aa4e53f982ab474
 +    c->desc = c->buf = c->len = c->next = c->off = 0;
 +    c->pushed = c->done = c->fifo_popped = 0;
 +    c->eof_bytes = 0;
++    c->pins_until = 0;
 +    c->inflight_rd = c->inflight_cnt = 0;
 +    c->fifo_rd = c->fifo_cnt = 0;
 +}
@@ -5434,10 +5544,10 @@ index 0000000000000000000000000000000000000000..dc723e5f1324549b3bcac29548a93905
 +DEFINE_TYPES(esp32_twai_types)
 diff --git a/hw/misc/esp_vnext.c b/hw/misc/esp_vnext.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..62ae1bfb8beac46eb1e3f03fe3f82a47e78d6e0a
+index 0000000000000000000000000000000000000000..59594ea687eb9770b7a536949350d12926c7b038
 --- /dev/null
 +++ b/hw/misc/esp_vnext.c
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,287 @@
 +/*
 + * The ESP32 family on vNext-B (lasecsimul/vnext_b_chip.h)
 + *
@@ -5668,6 +5778,13 @@ index 0000000000000000000000000000000000000000..62ae1bfb8beac46eb1e3f03fe3f82a47
 +        vnext_b_snapshot(72 + 4 * index, &value, sizeof(value));
 +    }
 +    return value;
++}
++
++uint32_t vnext_b_i2s_pins_seen(unsigned unit)
++{
++    uint8_t value = 0;
++
++    return vnext_b_snapshot(101, &value, sizeof(value)) ? (value >> (2 * unit)) & 3 : 0;
 +}
 +
 +uint32_t vnext_b_twai_state(void)
@@ -8265,10 +8382,10 @@ index b17dc75c8de4ddf91f48566c67d12a477bc2816b..670bbf268191f0007e1313454b9eee21
  /* I2C_CMD.OPCODE values */
 diff --git a/include/hw/misc/esp32_i2s.h b/include/hw/misc/esp32_i2s.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..ff9bd6b3aa77b08da3e5c80b0155d4a7e23d4a7d
+index 0000000000000000000000000000000000000000..49733dcfd486022d3c813a662fca09602c174e1b
 --- /dev/null
 +++ b/include/hw/misc/esp32_i2s.h
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,172 @@
 +#pragma once
 +
 +#include "hw/hw.h"
@@ -8396,6 +8513,7 @@ index 0000000000000000000000000000000000000000..ff9bd6b3aa77b08da3e5c80b0155d4a7
 +    uint64_t pushed;        /* TX: FIFO entries the DMA has pushed (index of the next one) */
 +    uint64_t done;          /* RX: entries written to memory */
 +    uint32_t eof_bytes;     /* RX: bytes since the last IN_SUC_EOF (RXEOF_NUM counts words) */
++    uint64_t pins_until;    /* RX master: the clocks went to the pins up to this entry (LasecSimul, mcu_abi.h 3.9) */
 +    /* TX: descriptors in the FIFO */
 +    Esp32I2sInflight inflight[ESP32_I2S_INFLIGHT];
 +    unsigned inflight_rd, inflight_cnt;

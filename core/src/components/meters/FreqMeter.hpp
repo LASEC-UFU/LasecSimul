@@ -38,7 +38,9 @@ public:
     void onWireLevels(const WireSignals& wires) override {
         m_wired = !wires.levels.empty();
         for (const WireLevels& level : wires.levels)
-            observe((wires.clockTaps.empty() ? level.data : level.clock) ? wires.highVolts : 0.0, level.timestampNs);
+            observe((!wires.clockTaps.empty() ? level.clock : !wires.frameTaps.empty() ? level.frame : level.data)
+                        ? wires.highVolts : 0.0,
+                    level.timestampNs);
     }
 
     void observe(double data, uint64_t now) {

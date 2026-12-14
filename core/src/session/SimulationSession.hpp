@@ -797,16 +797,18 @@ private:
     struct WireLine {
         struct Sampler {
             uint32_t component = 0;
-            std::vector<IComponentModel::WireTap> clockTaps, dataTaps;
+            std::vector<IComponentModel::WireTap> clockTaps, dataTaps, frameTaps;
         };
         uint32_t mcuIndex = 0, clockPin = 0, dataPin = 0;
+        uint32_t framePin = LSDN_SPI_WIRE_NO_PIN; // o WS do I2S (ABI 3.9)
         const SpiBytePair* pair = nullptr; // SPI: em m_spiBytePairs; nenhum: só instrumentos
         std::vector<Sampler> samplers;
     };
     /** Montadas na primeira vez que o par transmite, descartadas em refreshMcuPinTransitionObserversUnlocked(). */
     std::vector<std::unique_ptr<WireLine>> m_wireLines;
     std::vector<IComponentModel::WireLevels> m_wireLevels; // showSpiWireUnlocked(): reaproveitado
-    const WireLine& wireLineUnlocked(uint32_t mcuIndex, uint32_t clockPin, uint32_t dataPin);
+    const WireLine& wireLineUnlocked(uint32_t mcuIndex, uint32_t clockPin, uint32_t dataPin,
+                                     uint32_t framePin = LSDN_SPI_WIRE_NO_PIN);
     /** Ver McuComponent::SpiWireHandler. */
     void advanceSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWire& wire, uint64_t untilNs, mcu::WireMoment moment,
                                 std::vector<std::pair<uint32_t, uint8_t>>& misoReplies);

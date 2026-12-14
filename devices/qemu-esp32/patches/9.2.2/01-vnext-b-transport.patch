@@ -293,10 +293,10 @@ index 0000000000000000000000000000000000000000..10413b937d1cb185746a1b244ced41f2
 +void virtual_serial_send(LsVirtualSerial *v, const uint8_t *bytes, unsigned count);
 diff --git a/include/lasecsimul/vnext_b.h b/include/lasecsimul/vnext_b.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..200ed930b6d9ce56b1a5578cc5bb9cb517ffdec8
+index 0000000000000000000000000000000000000000..f9cb4de71f0e36e12690a51e1df9a171c66efd6a
 --- /dev/null
 +++ b/include/lasecsimul/vnext_b.h
-@@ -0,0 +1,142 @@
+@@ -0,0 +1,145 @@
 +#pragma once
 +
 +/* E118 (EVIDENCE.md, 2026-09-05): explicit publish outcome for every VNEXT_B ring producer.
@@ -394,6 +394,9 @@ index 0000000000000000000000000000000000000000..200ed930b6d9ce56b1a5578cc5bb9cb5
 +/* TWAI controller state from the snapshot: SR bits TBS..BS | TEC << 8 | REC << 16 (0x3C without vNext-B:
 + * waiting for bus-free, there is no bus). */
 +uint32_t vnext_b_twai_state(void);
++/* I2S unit `unit`: bit 0 something in the circuit watches its TX pins (BCK, WS, data), bit 1 the clocks of an RX master
++ * (snapshot byte 101, adapter getGuestInputs). Then the controller sends what goes out (mcu_abi.h 3.9). */
++uint32_t vnext_b_i2s_pins_seen(unsigned unit);
 +/* Touch sensor: external capacitance of a SENS channel (0.1 pF) and the last probe the Core finished. */
 +uint32_t vnext_b_touch_cap_tenths_pf(unsigned channel);
 +uint32_t vnext_b_touch_done_seq(void);

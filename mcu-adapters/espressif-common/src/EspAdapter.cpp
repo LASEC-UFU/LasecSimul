@@ -766,6 +766,60 @@ constexpr std::array<uint32_t, 0x100 / 4> rtcIoResetRegs() {
     return regs;
 }
 
+/* I2S no pino (mcu_abi.h 3.9). O QEMU (hw/misc/esp32_i2s.c, esp_i2s_v2.c) modela o tempo do I2S, e BCK, WS e o dado so'
+ * vao aos pinos quando alguem os observa (set_pin_transitions_observed): no comeco de cada bloco o QEMU olha o snapshot
+ * (o byte 101, ver getGuestInputs) e, se ha quem olhe, manda o formato, o instante do primeiro quadro, o periodo do BCK, os bytes como
+ * estao na memoria e, por ultimo, quantos quadros sao. Aqui eles viram pedacos sem bordas como os do SPI
+ * (drain_spi_bytes), com a terceira linha, a do WS. Duas metades: 0 o TX (BCK, WS e o dado), 1 os clocks de um RX mestre
+ * (um microfone: BCK e WS saem, o dado vem do circuito). So' os instrumentos veem as bordas; o no' do pino fica no
+ * ultimo nivel. O mesmo protocolo serve a outro chip que tenha I2S (ver docs/74). */
+constexpr uint64_t kI2sCoreObserve = 0xF00; // bit 0 a metade TX e' observada, bit 1 a do RX mestre; o QEMU le no snapshot
+constexpr uint64_t kI2sCoreFormat = 0xF08;  // o formato dos quadros que vem (i2sFormatOf)
+constexpr uint64_t kI2sCoreT0 = 0xF10;      // instante do primeiro deles, em ns a partir desta escrita (com sinal)
+constexpr uint64_t kI2sCorePeriod = 0xF18;  // periodo do BCK, em ps
+constexpr uint64_t kI2sCoreData = 0xF20;    // os bytes, um por escrita (em rajada), como na memoria
+constexpr uint64_t kI2sCoreCommit = 0xF28;  // quantos quadros: o bloco esta' completo
+constexpr uint64_t kI2sCoreFirst = 0xF00, kI2sCoreLast = 0xFFF;
+constexpr size_t kI2sMaxPending = 1u << 16; // um bloco tem no maximo um descritor (4092 bytes)
+
+/* O formato (kI2sCoreFormat): [5:0] ciclos de BCK por slot - 1; [9:6] slots por quadro - 1; [14:10] bits da amostra
+ * - 1; [17:15] bytes da amostra na memoria; [18] o dado sai um BCK depois do WS (Philips, e o PCM); [19] mono: uma
+ * amostra por quadro, em todos os slots ativos; [20] WS curto: alto so' no primeiro BCK do quadro (PCM); [21] clocks de
+ * RX mestre, sem dado; [37:22] os slots ativos (TDM), 0 = todos; [38] WS invertido (o esquerdo em 1). A amostra sai do bit mais alto dos seus bits, no comeco
+ * do slot; o resto do slot e' zero. */
+struct I2sFormat {
+    uint32_t slotBits = 32, slots = 2, sampleBits = 16, sampleBytes = 2, activeMask = 0;
+    bool delayed = true, mono = false, shortWs = false, rxClocks = false, wsInverted = false;
+};
+
+constexpr I2sFormat i2sFormatOf(uint64_t value) {
+    I2sFormat f;
+    f.slotBits = static_cast<uint32_t>(value & 0x3Fu) + 1u;
+    f.slots = static_cast<uint32_t>((value >> 6) & 0xFu) + 1u;
+    f.sampleBits = std::min(static_cast<uint32_t>((value >> 10) & 0x1Fu) + 1u, f.slotBits);
+    f.sampleBytes = static_cast<uint32_t>((value >> 15) & 7u);
+    if (f.sampleBytes == 0 || f.sampleBytes > 4) f.sampleBytes = (f.sampleBits + 7u) / 8u;
+    f.delayed = ((value >> 18) & 1u) != 0;
+    f.mono = ((value >> 19) & 1u) != 0;
+    f.shortWs = ((value >> 20) & 1u) != 0;
+    f.rxClocks = ((value >> 21) & 1u) != 0;
+    f.activeMask = static_cast<uint32_t>((value >> 22) & 0xFFFFu);
+    f.wsInverted = ((value >> 38) & 1u) != 0;
+    return f;
+}
+
+struct I2sLineLevels {
+    bool active = false, bck = false, ws = false, data = false; // os pinos parados: o ultimo nivel de cada linha
+};
+
+struct I2sOutState {
+    uint64_t format = 0, t0Ns = 0, periodPs = 0;
+    std::vector<uint8_t> pending; // os bytes do bloco que esta' chegando
+    std::array<bool, 2> carry{};  // por metade: o ultimo bit, que sai no primeiro BCK do bloco seguinte quando atrasado
+    std::array<I2sLineLevels, 2> lines{};
+    std::deque<LsdnSpiWireByte> tap;
+};
+
 struct Esp32SharedState {
     // QEMU RTC light-sleep handshake (kSocSleepClock): APB/REF_TICK and digital peripheral clocks stop;
     // RTC8M can remain powered for low-speed LEDC when bit 1 is set.
@@ -796,6 +850,9 @@ struct Esp32SharedState {
     std::array<std::array<uint64_t, 4>, kGpioCount> matrixInFuncs{}; // por pad, os sinais de entrada que o escolheram
     std::array<uint64_t, 3> uartTxPads{};                    // os pads que carregam cada sinal agora
     std::array<uint64_t, 2> spiClkPads{}, spiMosiPads{};
+    std::array<uint64_t, 4> i2sBckPads{}, i2sWsPads{}; // unidade * 2 + metade
+    std::array<uint64_t, 2> i2sDataPads{};
+    std::array<I2sOutState, 2> i2s{};
     // Os pads que so' seguem GPIO_OUT/GPIO_ENABLE saem em grupo (gpioGetPinStates); os outros, um a um.
     uint64_t plainPads = 0, plainInverted = 0, plainEnableInverted = 0, plainOpenDrain = 0, otherPads = 0;
     uint64_t gpioIrqArmed = 0; // pads com INT_TYPE e algum INT_ENA em GPIO_PINn
@@ -1170,6 +1227,9 @@ bool signalOutputEnabled(const Esp32SharedState& state, SignalDesc signal) {
         case SignalKind::McpwmOut: return signal.index < 12u;
         case SignalKind::TwaiTx:
         case SignalKind::TwaiBusOff: return true;
+        case SignalKind::I2sBck:
+        case SignalKind::I2sWs: return signal.index < 4u && state.i2s[signal.index / 2u].lines[signal.index % 2u].active;
+        case SignalKind::I2sData: return signal.index < 2u && state.i2s[signal.index].lines[0].active;
         default: return false;
     }
 }
@@ -1195,6 +1255,9 @@ bool signalOutputLevel(const Esp32SharedState& state, SignalDesc signal) {
             return signal.index < 12u && state.mcpwm[signal.index / 6u].ops[(signal.index % 6u) / 2u].out[signal.index % 2u];
         case SignalKind::TwaiTx: return state.twai.e.txLevel;
         case SignalKind::TwaiBusOff: return !state.twai.e.busOff;
+        case SignalKind::I2sBck: return signal.index < 4u && state.i2s[signal.index / 2u].lines[signal.index % 2u].bck;
+        case SignalKind::I2sWs: return signal.index < 4u && state.i2s[signal.index / 2u].lines[signal.index % 2u].ws;
+        case SignalKind::I2sData: return signal.index < 2u && state.i2s[signal.index].lines[0].data;
         default: return false;
     }
 }
@@ -1592,6 +1655,9 @@ void padRouteMasks(Esp32SharedState& chip, uint32_t pin, const PadRoute& route, 
     carries(chip.uartTxPads, SignalKind::UartTx);
     carries(chip.spiClkPads, SignalKind::SpiClk);
     carries(chip.spiMosiPads, SignalKind::SpiMosi);
+    carries(chip.i2sBckPads, SignalKind::I2sBck);
+    carries(chip.i2sWsPads, SignalKind::I2sWs);
+    carries(chip.i2sDataPads, SignalKind::I2sData);
     const auto mark = [&](uint64_t& pads, bool on) { pads = (pads & ~bit) | (on ? bit : 0u); };
     const bool drives = pin < kGpioOutputCount;
     const bool plain = !held && drives && route.rtcMask == 0 && route.output.kind == SignalKind::RawGpio && route.output.index == pin;
@@ -6088,9 +6154,164 @@ const LsdnQemuModuleVTable kSocModuleVTable = {
     nullptr, nullptr, &socWriteRegisterAt,
 };
 
+// ---- I2S no pino (ver I2sOutState) ----
+
+struct I2sModuleState {
+    Esp32SharedState* chip;
+    uint32_t unit;
+};
+
+uint32_t i2sPad(uint64_t pads) {
+    pads &= kGpioOutputPads;
+    return pads != 0 ? static_cast<uint32_t>(std::countr_zero(pads)) : LSDN_SPI_WIRE_NO_PIN;
+}
+
+uint64_t i2sObserved(const Esp32SharedState& chip, uint32_t unit) {
+    const auto seen = [&](uint64_t pads) { return (pads & kGpioOutputPads & chip.pinTransitionsObserved) != 0; };
+    return (seen(chip.i2sBckPads[2 * unit] | chip.i2sWsPads[2 * unit] | chip.i2sDataPads[unit]) ? 1u : 0u) |
+           (seen(chip.i2sBckPads[2 * unit + 1] | chip.i2sWsPads[2 * unit + 1]) ? 2u : 0u);
+}
+
+// O bloco que chegou (`frames` quadros) vira pedacos de ate' 8 bits, cada um com um WS so' (o pedaco termina onde o WS
+// muda). O BCK fica baixo parado, o dado muda na descida e e' lido na subida: o modo 0 do SPI.
+void i2sAnnounce(Esp32SharedState& chip, uint32_t unit, uint64_t frames) {
+    I2sOutState& io = chip.i2s[unit];
+    const I2sFormat f = i2sFormatOf(io.format);
+    const uint32_t half = f.rxClocks ? 1u : 0u;
+    const uint32_t clockPin = i2sPad(chip.i2sBckPads[2 * unit + half]);
+    const uint32_t framePin = i2sPad(chip.i2sWsPads[2 * unit + half]);
+    const uint32_t dataPin = half == 0 ? i2sPad(chip.i2sDataPads[unit]) : LSDN_SPI_WIRE_NO_PIN;
+    const std::vector<uint8_t> bytes = std::move(io.pending);
+    io.pending.clear();
+    if (io.periodPs == 0 || frames == 0 ||
+        (clockPin == LSDN_SPI_WIRE_NO_PIN && framePin == LSDN_SPI_WIRE_NO_PIN && dataPin == LSDN_SPI_WIRE_NO_PIN))
+        return;
+
+    constexpr uint32_t kNone = UINT32_MAX;
+    std::array<uint32_t, 16> slotSample{}; // a amostra do quadro (na memoria) que vai em cada slot
+    uint32_t perFrame = 0;
+    for (uint32_t slot = 0; slot < f.slots; ++slot) {
+        const bool active = f.activeMask == 0 || ((f.activeMask >> slot) & 1u) != 0;
+        slotSample[slot] = !active ? kNone : f.mono ? 0u : perFrame++;
+    }
+    if (f.mono) perFrame = 1;
+    const uint64_t frameBytes = static_cast<uint64_t>(perFrame) * f.sampleBytes;
+    const uint64_t bitsPerFrame = static_cast<uint64_t>(f.slots) * f.slotBits;
+    const auto raw = [&](uint64_t bit) { // o bit do fio antes do atraso de um BCK
+        const uint64_t frame = bit / bitsPerFrame, inFrame = bit % bitsPerFrame;
+        const uint32_t slot = static_cast<uint32_t>(inFrame / f.slotBits), b = static_cast<uint32_t>(inFrame % f.slotBits);
+        if (half != 0 || b >= f.sampleBits || slotSample[slot] == kNone) return false;
+        const uint64_t at = frame * frameBytes + static_cast<uint64_t>(slotSample[slot]) * f.sampleBytes;
+        if (at + f.sampleBytes > bytes.size()) return false;
+        uint32_t sample = 0;
+        for (uint32_t k = 0; k < f.sampleBytes; ++k) sample |= static_cast<uint32_t>(bytes[at + k]) << (8u * k);
+        return ((sample >> (f.sampleBits - 1u - b)) & 1u) != 0;
+    };
+    const auto ws = [&](uint64_t bit) {
+        const uint64_t inFrame = bit % bitsPerFrame;
+        return (f.shortWs ? inFrame == 0 : inFrame / f.slotBits >= (f.slots + 1u) / 2u) != f.wsInverted;
+    };
+
+    const uint64_t total = frames * bitsPerFrame;
+    const uint8_t baseFlags = framePin != LSDN_SPI_WIRE_NO_PIN ? LSDN_SPI_WIRE_FRAME : 0u;
+    const uint32_t seq = framePin != LSDN_SPI_WIRE_NO_PIN ? framePin : 0u;
+    uint8_t chunk = 0;
+    uint32_t chunkBits = 0;
+    bool chunkWs = false, data = false;
+    uint64_t chunkStart = 0;
+    const auto flush = [&] {
+        if (chunkBits == 0) return;
+        const uint64_t startNs = io.t0Ns + (chunkStart * io.periodPs + 500u) / 1000u;
+        io.tap.push_back(LsdnSpiWireByte{startNs, io.periodPs, clockPin, dataPin, seq, chunk,
+                                         static_cast<uint8_t>(chunkBits),
+                                         static_cast<uint8_t>(baseFlags | (chunkWs ? LSDN_SPI_WIRE_FRAME_HIGH : 0u)), 0});
+        chunk = 0;
+        chunkBits = 0;
+    };
+    for (uint64_t bit = 0; bit < total; ++bit) {
+        const bool level = ws(bit);
+        if (chunkBits == 8 || (chunkBits != 0 && level != chunkWs)) flush();
+        if (chunkBits == 0) {
+            chunkWs = level;
+            chunkStart = bit;
+        }
+        data = !f.delayed ? raw(bit) : bit == 0 ? io.carry[half] : raw(bit - 1);
+        if (data) chunk |= static_cast<uint8_t>(0x80u >> chunkBits);
+        ++chunkBits;
+    }
+    flush();
+    if (f.delayed) io.carry[half] = raw(total - 1);
+    io.lines[half] = I2sLineLevels{true, false, ws(total - 1), data};
+}
+
+void i2sReset(LsdnQemuModule* module) {
+    auto* s = reinterpret_cast<I2sModuleState*>(module);
+    s->chip->i2s[s->unit] = I2sOutState{};
+}
+
+void i2sWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value, uint64_t nowNs) {
+    auto* s = reinterpret_cast<I2sModuleState*>(module);
+    I2sOutState& io = s->chip->i2s[s->unit];
+    switch (address - kI2sBase[s->unit]) {
+        case kI2sCoreFormat: io.format = value; io.pending.clear(); break;
+        case kI2sCoreT0: { // o relogio do QEMU tem outra origem: o instante vem relativo a esta escrita
+            const int64_t delta = static_cast<int64_t>(value);
+            io.t0Ns = delta < 0 && static_cast<uint64_t>(-delta) > nowNs ? 0 : nowNs + static_cast<uint64_t>(delta);
+            break;
+        }
+        case kI2sCorePeriod: io.periodPs = value; break;
+        case kI2sCoreData:
+            if (io.pending.size() < kI2sMaxPending) io.pending.push_back(static_cast<uint8_t>(value));
+            break;
+        case kI2sCoreCommit: i2sAnnounce(*s->chip, s->unit, value); break;
+        default: break;
+    }
+}
+
+void i2sWriteRegister(LsdnQemuModule* module, uint64_t address, uint64_t value) {
+    i2sWriteRegisterAt(module, address, value, 0);
+}
+
+uint64_t i2sReadRegister(LsdnQemuModule* module, uint64_t address) {
+    auto* s = reinterpret_cast<I2sModuleState*>(module);
+    return address - kI2sBase[s->unit] == kI2sCoreObserve ? i2sObserved(*s->chip, s->unit) : 0u;
+}
+
+uint32_t i2sDrainSpiBytes(LsdnQemuModule* module, LsdnSpiWireByte* out, uint32_t cap) {
+    auto* s = reinterpret_cast<I2sModuleState*>(module);
+    std::deque<LsdnSpiWireByte>& tap = s->chip->i2s[s->unit].tap;
+    if (!out) return 0;
+    const uint32_t count = static_cast<uint32_t>(std::min<size_t>(cap, tap.size()));
+    std::copy_n(tap.begin(), count, out);
+    tap.erase(tap.begin(), tap.begin() + count);
+    return count;
+}
+
+void i2sDestroy(LsdnQemuModule* module) {
+    delete reinterpret_cast<I2sModuleState*>(module);
+}
+
+const LsdnQemuModuleVTable kI2sModuleVTable = {
+    &i2sReset, &i2sWriteRegister, &i2sReadRegister, nullptr, nullptr, nullptr, &i2sDestroy,
+    nullptr, nullptr, &i2sWriteRegisterAt, nullptr, nullptr,
+    nullptr, // set_input_voltage_at
+    nullptr, // drain_monitor_byte
+    nullptr, // monitor_dropped_count
+    nullptr, // inject_rx_bytes
+    nullptr, // get_pull_state
+    nullptr, // drain_wire_tap_byte
+    nullptr, // get_pin_states
+    nullptr, // set_input_voltages_at
+    nullptr, // drain_spi_byte
+    nullptr, // uart_tx_on_line
+    nullptr, // get_pin_analog
+    &i2sDrainSpiBytes,
+};
+
 // O USB CDC (a serial sem pinos, VirtualSerial) do chip que tem USB e' a USART kUsbSerialIndex.
 constexpr uint32_t kUsbSerialIndex = 3;
-constexpr size_t kRegionCount = 19 + (kHasUsbSerial ? 1 : 0);
+constexpr size_t kI2sRegionFirst = 19 + (kHasUsbSerial ? 1 : 0); // as duas faixas privadas do I2S, depois das outras
+constexpr size_t kRegionCount = kI2sRegionFirst + 2;
 const std::array<LsdnMemoryRegion, kRegionCount> kMemoryRegions = [] {
     std::array<LsdnMemoryRegion, kRegionCount> regions{{
     {kUartBase[0], kUartBase[0] + kPeripheralBytes - 1, LSDN_MODULE_USART, 0},
@@ -6114,6 +6335,8 @@ const std::array<LsdnMemoryRegion, kRegionCount> kMemoryRegions = [] {
     {kSocHold, kSocDigitalReset + 3, LSDN_MODULE_TIMER, 4},  // sleep, APB_CLK e reset do digital (QEMU)
 }};
     if constexpr (kHasUsbSerial) regions[19] = {kUsbSerialStart, kUsbSerialStart + 0xF, LSDN_MODULE_USART, kUsbSerialIndex};
+    for (uint32_t unit = 0; unit < 2; ++unit) // so' o canal com o QEMU: os registradores do I2S sao dele
+        regions[kI2sRegionFirst + unit] = {kI2sBase[unit] + kI2sCoreFirst, kI2sBase[unit] + kI2sCoreLast, LSDN_MODULE_TIMER, 5 + unit};
     return regions;
 }();
 
@@ -6251,7 +6474,8 @@ uint32_t getPinMap(LsdnMcuAdapter* adapter, LsdnPinMapping* out, uint32_t cap) {
     return count;
 }
 
-constexpr uint32_t kModuleCount = 19 + (kHasUsbSerial ? 1 : 0); // a ordem de createModules() e' a de getWakeups()
+constexpr uint32_t kI2sModuleFirst = 19 + (kHasUsbSerial ? 1 : 0);
+constexpr uint32_t kModuleCount = kI2sModuleFirst + 2; // a ordem de createModules() e' a de getWakeups()
 
 uint32_t createModules(LsdnMcuAdapter* adapter, LsdnQemuModuleHandle* out, uint32_t cap) {
     auto* state = reinterpret_cast<Esp32AdapterState*>(adapter);
@@ -6321,6 +6545,12 @@ uint32_t createModules(LsdnMcuAdapter* adapter, LsdnQemuModuleHandle* out, uint3
             &kUsbSerialModuleVTable,
         };
     }
+    for (uint32_t unit = 0; unit < 2; ++unit) {
+        out[kI2sModuleFirst + unit] = LsdnQemuModuleHandle{
+            LSDN_MODULE_TIMER, 5 + unit, reinterpret_cast<LsdnQemuModule*>(new I2sModuleState{&state->chip, unit}),
+            &kI2sModuleVTable,
+        };
+    }
     return kCount;
 }
 
@@ -6352,7 +6582,8 @@ int32_t resolveI2cPin(LsdnMcuAdapter* adapter, uint32_t bus, uint8_t sda, uint32
 // mcu_abi.h 3.7: o snapshot que o QEMU le (vnext_b.c): GPIO_IN e GPIO_IN1 nas palavras 0 e 1; os pads de
 // ADC (kAdcPads: ADC1, depois ADC2) em 0,1 mV nas 2..6, quatro por palavra; os 8 contadores do PCNT nas 7 e 8;
 // TIMERn_STATUS do MCPWM nas 9..11, dois por palavra; SR | TEC << 8 | REC << 16 do TWAI na 12, com o bit 32 =
-// uma interrupcao armada; as capacitancias do toque em 0,1 pF, slot k nas 13..15 ate' o 11 e na 8 dali em diante
+// uma interrupcao armada, e no byte 101 (bits 40..43) os pinos observados do I2S, 2 bits por unidade (TX, RX mestre:
+// kI2sCoreObserve); as capacitancias do toque em 0,1 pF, slot k nas 13..15 ate' o 11 e na 8 dali em diante
 // (a dos PCNT 4-7, que um chip com tantos pads nao tem), seguidas do numero do pedido medido (hw/misc/esp_vnext.c).
 uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWords, uint32_t count) {
     Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
@@ -6376,7 +6607,8 @@ uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWo
         }
         armed = armed || u.intEna != 0;
     }
-    w[12] = twaiStateWord(chip.twai.e) | (armed ? 1ull << 32 : 0u);
+    w[12] = twaiStateWord(chip.twai.e) | (armed ? 1ull << 32 : 0u) |
+            static_cast<uint64_t>(i2sObserved(chip, 0) | i2sObserved(chip, 1) << 2) << 40; // o byte 101: quem olha o I2S
     for (uint32_t slot = 0; slot <= TouchProbe::slots(); ++slot) { // e o numero do pedido medido, depois do ultimo
         const uint64_t value = slot < TouchProbe::slots() ? chip.touch.tenthsPf(slot) : chip.touch.doneSeq() & 0xFFFFu;
         const uint32_t word = slot < 12 ? 13 + slot / 4 : 8;

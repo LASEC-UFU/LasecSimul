@@ -20,11 +20,13 @@ const CHIPS = {
     board: "esp32_devkitc_v4", gnd: "GND1",
     led: "G04", button: "G15", pwm: ["G26", "G27"], adc: "G34", uart: ["G17", "G16"], remap: ["G32", "G33"],
     spi: { mosi: "G23", miso: "G19" }, i2c: { sda: "G21", scl: "G22" }, touch: ["G14", "G25"],
+    i2s: ["G12", "G00", "G02"], // BCK, WS e o dado, num analisador logico
   },
   esp32s3: {
     board: "esp32_s3_devkitc_1", gnd: "GND",
     led: "G04", button: "G05", pwm: ["G06", "G07"], adc: "G01", uart: ["G17", "G18"], remap: ["G15", "G16"],
     spi: { mosi: "G11", miso: "G13" }, i2c: { sda: "G08", scl: "G09" }, touch: ["G02", "G21"], hold: ["G41", "G42"],
+    i2s: ["G38", "G39", "G40"],
     tests: ["psram", "adc_continuo"], usbCdc: 3, // a porta serial do USB nativo
   },
 };
@@ -74,10 +76,50 @@ async function whenFree(request) {
     try {
       return await request();
     } catch (error) {
-      if (error?.code !== "busy" || attempt >= 200) throw error;
+      // getComponentState diz "simulacao ocupada; telemetria adiada" sem o codigo
+      if ((error?.code !== "busy" && !/ocupada/.test(String(error?.message))) || attempt >= 200) throw error;
       await sleep(10);
     }
   }
+}
+
+// O que o analisador logico gravou (LogicAnalyzer::getState, versao 2): BCK, WS e o dado nos canais 0, 1 e 2. Na subida
+// do BCK le' WS e o dado; no padrao Philips o MSB vem no BCK seguinte a' mudanca do WS.
+function decodeI2s(state) {
+  const empty = { bckNs: 0, words: [] };
+  if (!state || state.length < 12) return empty;
+  let o = 8;
+  if (state.readUInt16LE(o) !== 2) return empty;
+  const channels = state.readUInt16LE(o + 2);
+  o += 4;
+  const widths = [];
+  for (let ch = 0; ch < channels; ch++) {
+    widths.push(state.readUInt16LE(o + 6));
+    o += 14 + state.readUInt16LE(o) + state.readUInt16LE(o + 2) + state.readUInt16LE(o + 4);
+  }
+  const count = state.readUInt32LE(o);
+  o += 4;
+  const rises = [];
+  let previous = 1;
+  for (let i = 0; i < count; i++) {
+    const t = Number(state.readBigUInt64LE(o));
+    o += 8;
+    const bits = [];
+    for (let ch = 0; ch < channels; ch++) { bits.push(state[o] & 1); o += Math.max(1, Math.ceil(widths[ch] / 8)); }
+    if (!previous && bits[0]) rises.push({ t, ws: bits[1], d: bits[2] });
+    previous = bits[0];
+  }
+  if (rises.length < 40) return empty;
+  const periods = rises.slice(1).map((rise, i) => rise.t - rises[i].t).sort((a, b) => a - b);
+  const bckNs = periods[periods.length >> 1]; // a mediana: uma borda adiantada (o intervalo do analisador) nao conta
+  const words = [];
+  for (let i = 1; i + 16 < rises.length; i++) {
+    if (rises[i].ws === rises[i - 1].ws) continue;
+    let word = 0;
+    for (let k = 1; k <= 16; k++) word = (word << 1) | rises[i + k].d;
+    words.push(`${rises[i].ws ? "R" : "L"}:${word.toString(16).padStart(4, "0")}`);
+  }
+  return { bckNs, words };
 }
 
 class Board {
@@ -121,6 +163,11 @@ class Board {
     const finger = await this.part("passive.capacitor", ["p1", "p2"], { capacitance: 100e-12 }); // o "dedo" do toque
     await this.wire(finger("p1"), this.pin(pins.touch[0]));
     await this.wire(finger("p2"), this.pin(pins.touch[1]));
+    // O I2S no pino (mcu_abi.h 3.9): so' com alguem olhando. 100 ns por amostra so' enquanto ele toca (verify).
+    const channels = ["d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7"];
+    const analyzer = await this.part("meters.logic_analyzer", channels, { thresholdRising: 1.6, thresholdFalling: 1.6 });
+    this.analyzer = analyzer("d0").instanceId;
+    for (let i = 0; i < 3; i++) await this.wire(this.pin(pins.i2s[i]), analyzer(channels[i]));
     this.button = await this.part("switches.push", ["p1", "p2"]);
     await this.wire(this.button("p1"), this.pin(pins.button));
     await this.wire(this.button("p2"), ground);
@@ -148,6 +195,14 @@ class Board {
   }
   // Os testes do firmware, e o que so' quem esta' de fora pode conferir.
   async verify() {
+    // O analisador guarda uma janela curta: e' lido enquanto o I2S toca, nao no fim.
+    const playing = await this.waitFor("[I2S] tocando");
+    const interval = (ns) => whenFree(() => this.client.setProperty(this.analyzer, "sampleIntervalNs", ns));
+    if (playing) await interval(100); // cada borda do BCK (~1 us)
+    const heard = (await this.client.getSimulationTime()).simulatedNs; // 20 ms simulados: o ritmo varia com as placas
+    while (playing && (await this.client.getSimulationTime()).simulatedNs < heard + 20e6) await sleep(5);
+    const i2sState = playing ? await whenFree(() => this.client.getComponentState(this.analyzer)) : undefined;
+    if (playing) await interval(50000);
     const ready = await this.waitFor("[PRONTO]");
     check(this.name, "chegou ao fim", ready, ready ? "sim" : `ultimas linhas: ${this.text.slice(-400)}`);
     for (const test of [...TESTS, ...(this.pins.tests ?? [])]) {
@@ -157,6 +212,11 @@ class Board {
     const adc = this.text.match(/\[ADC\] raw=(\d+) mv=(\d+)/);
     check(this.name, "adc", !!adc && Math.abs(Number(adc[2]) - 1100) < 40, adc ? `1100 mV lidos como ${adc[2]} mV (${adc[1]})` : "sem leitura");
     if (!ready) return;
+    const i2s = decodeI2s(i2sState);
+    const alternating = i2s.words.every((word, i) => i === 0 || word[0] !== i2s.words[i - 1][0]);
+    check(this.name, "i2s no pino", Math.abs(i2s.bckNs - 1953.125) < 3 && i2s.words.length >= 8 && alternating &&
+            i2s.words.every((word) => word === "L:8001" || word === "R:00ff"),
+          `BCK ${i2s.bckNs.toFixed(1)} ns (esperado 1953,1), palavras ${i2s.words.join(" ")}`);
     const levels = new Set();
     for (let i = 0; i < 400 && levels.size < 2; i++) { // vira a cada 50 ms da placa; duas juntas andam a ~0,1x
       const volts = await this.voltage(this.pins.led);

@@ -74,7 +74,7 @@ public:
             for (const WireTap& tap : taps)
                 if (tap.channel < m_channels.size() && tap.bit < 64) apply(tap.channel, uint64_t{1} << tap.bit);
         };
-        for (const std::span<const WireTap> taps : {wires.clockTaps, wires.dataTaps})
+        for (const std::span<const WireTap> taps : {wires.clockTaps, wires.dataTaps, wires.frameTaps})
             each(taps, [&](uint32_t channel, uint64_t mask) {
                 if (wires.levels.empty()) m_wired[channel] &= ~mask;
                 else m_wired[channel] |= mask;
@@ -88,8 +88,13 @@ public:
             };
             put(wires.clockTaps, level.clock);
             put(wires.dataTaps, level.data);
+            put(wires.frameTaps, level.frame);
             // Sem os descritores da primeira aquisição (ou depois de trocar os canais) não há o que gravar.
-            if (!m_descriptors.empty() && wantsResolvedSignalSample(level.timestampNs)) record(level.timestampNs);
+            if (m_descriptors.empty()) continue;
+            if (wantsResolvedSignalSample(level.timestampNs)) record(level.timestampNs);
+            // Uma borda a menos de um intervalo da última amostra (que pode ter vindo do nó, no fim do passo) não some:
+            // a última amostra fica com o nível novo. Sem isto o pulso inteiro sumia (um BCK do I2S a cada ~200).
+            else if (m_count > 0 && level.timestampNs >= m_lastSampleNs) refreshLastSample();
         }
         publishLastLevels();
     }
@@ -183,6 +188,9 @@ private:
         m_lastSampleNs = timestampNs;
         m_writeIndex = (m_writeIndex + 1) % kHistoryCapacity;
         if (m_count < kHistoryCapacity) ++m_count;
+    }
+    void refreshLastSample() {
+        m_history[(m_writeIndex + kHistoryCapacity - 1) % kHistoryCapacity].values.assign(m_channelStates.begin(), m_channelStates.end());
     }
     void publishLastLevels() {
         m_lastLevels = 0;

@@ -60,7 +60,7 @@ Máquina do QEMU `esp32s3-simul`, placa **ESP32-S3-DevKitC-1**, duas CPUs LX7, f
 | USB, modo "USB-OTG (TinyUSB)": CDC, teclado e mouse | suportado; ver abaixo | `usb_cdc` da placa `esp32s3_otg` |
 | PSRAM | 8 MB octal (a placa é a N8R8) | `psram` |
 | Toque, 14 pastilhas, com interrupção | suportado: capacitor ou botão para o GND no pino | `toque` |
-| I2S0 e I2S1 | suportado: o dado e o ritmo do DMA; ver abaixo | `i2s` |
+| I2S0 e I2S1 | suportado: o dado e o ritmo do DMA; com um instrumento nos pinos, BCK, WS e o dado bit a bit (ver abaixo) | `i2s`, `i2s no pino` |
 | ADC contínuo (DMA), no ritmo pedido | suportado | `adc_continuo` |
 | Sensor de temperatura | sempre 40 °C | — |
 | Depurador (GDB) pelo menu do esquemático | suportado, com o `xtensa-esp32s3-elf-gdb` | ver docs/27 |
@@ -72,7 +72,7 @@ Máquina do QEMU `esp32s3-simul`, placa **ESP32-S3-DevKitC-1**, duas CPUs LX7, f
 | Bluetooth | não há rádio Bluetooth em nenhum ESP simulado |
 | Wi-Fi como ponto de acesso (`softAP`) | não implementado. A busca passiva (`scanNetworks(..., passive=true)`) não acha redes; a ativa, padrão do Arduino, acha |
 | USB como hospedeiro (pendrive ou teclado ligado à placa), pendrive e MIDI feitos com a placa | o computador simulado reconhece o dispositivo, mas não usa as interfaces que não são serial nem HID |
-| I2S: BCLK e WS no pino | o dado chega ao pino uma vez por amostra, sem os clocks: um decodificador no circuito não o lê |
+| Um dispositivo I2S no circuito (DAC, amplificador, microfone) | os instrumentos veem BCK, WS e o dado, mas nenhum componente do circuito decodifica o I2S; o receptor lê o nível do pino de dados uma vez por bloco |
 | Câmera e LCD paralelo | os registradores são ignorados, sem sinal nos pinos |
 | Coprocessador ULP | não implementado |
 
@@ -89,6 +89,27 @@ mouse), cada relatório HID aparece na mesma porta em hexadecimal:
 [USB HID] 01 02 00 05 00 00 00 00 00      <- Shift + "b"
 [USB HID] 02 00 05 fd 00 00               <- mouse: 5 para a direita, 3 para cima
 ```
+
+### I2S no pino
+
+Vale para o ESP32 e para o ESP32-S3. Com um instrumento (osciloscópio, analisador lógico, frequencímetro, ponta de prova) num pino
+do I2S, a simulação põe nele as bordas que o chip poria: no transmissor, BCK, WS e o dado; num receptor mestre (um microfone
+INMP441, por exemplo), BCK e WS, com o dado vindo do circuito. Sem ninguém olhando, nada disso é feito, e o I2S não custa nada a
+mais. Formatos: Philips, MSB, PCM curto, TDM (S3), mono. O PDM não aparece no pino.
+
+O BCK de um áudio de 16 kHz, estéreo e 16 bits, tem 1953 ns por período. O analisador lógico grava uma amostra a cada
+*Intervalo de Amostra* (50 µs por padrão) e guarda as últimas 1024: para ver os bits, use até um quarto do período do BCK (100 ns
+aqui) e pause a simulação no trecho que interessa. Com 50 µs só aparece o ritmo dos blocos da DMA.
+
+Como funciona: o QEMU (`hw/misc/esp32_i2s.c`, `esp_i2s_v2.c`) só modela o tempo do I2S. No começo de cada bloco ele olha se o
+adaptador marcou algum desses pinos como observado (byte 101 do snapshot) e, se sim, manda o formato, o instante do primeiro
+quadro, o período do BCK e os bytes. O adaptador (`EspAdapter.cpp`, `I2sOutState`) os transforma em pedaços sem bordas, como os
+do SPI, com a terceira linha, a do WS (`LSDN_SPI_WIRE_FRAME`, ABI 3.9), e o Core os entrega aos instrumentos. O autoteste das
+placas liga um analisador em BCK, WS e no dado do teste `i2s` e confere os bits (`i2s no pino`).
+
+Lição: o analisador descartava a borda que chegasse a menos de um intervalo da última amostra (que pode vir do nó, no fim de um
+passo), e o pulso inteiro sumia: uma subida do BCK a cada ~200. Agora a borda atualiza a última amostra
+(`LogicAnalyzer::refreshLastSample`), adiantada no máximo de um intervalo. Vale também para o SPI.
 
 ## Como acrescentar um chip da família
 

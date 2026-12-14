@@ -33,7 +33,11 @@ extern "C" {
 #endif
 
 #define LSDN_MCU_ABI_VERSION_MAJOR 3
-#define LSDN_MCU_ABI_VERSION_MINOR 8
+#define LSDN_MCU_ABI_VERSION_MINOR 9
+/* Minor 9 (2026-12-14): o I2S no pino. Um pedaco de drain_spi_bytes pode levar uma terceira linha, a do quadro (o WS do
+ * I2S): LSDN_SPI_WIRE_FRAME diz que `rx_seq` e' o pino dela, e LSDN_SPI_WIRE_FRAME_HIGH o nivel dela no pedaco inteiro.
+ * Qualquer modulo pode anunciar pedacos (antes, so' os de SPI): o do I2S anuncia BCLK, o dado e o WS so' quando algum
+ * desses pinos e' observado. Um pedaco com quadro nao vai a escravo de SPI nenhum. */
 /* Minor 8 (2026-12-13): o Core deixou de conhecer os registradores de um chip. Ele tinha os enderecos do ESP32
  * (GPIO_IN, e os canais privados do RMT, PCNT, MCPWM, TWAI, I2C e I2S) para levar ao QEMU o que cada modulo tinha a
  * entregar; um segundo chip tinha de caber neles. Agora o adaptador entrega os eventos prontos, com o endereco
@@ -186,6 +190,8 @@ typedef struct LsdnQemuModule LsdnQemuModule;
 #define LSDN_SPI_WIRE_CPOL 2u     /* SCK ocioso em alto */
 #define LSDN_SPI_WIRE_NO_CLOCK 4u /* so' o tempo dos bits passa, com SCK e o dado parados */
 #define LSDN_SPI_WIRE_CAPTURE 8u  /* o mestre guarda o que o MISO trouxer (rx_seq) */
+#define LSDN_SPI_WIRE_FRAME 16u        /* ABI 3.9: rx_seq e' o pino da linha do quadro (o WS do I2S); sem CAPTURE */
+#define LSDN_SPI_WIRE_FRAME_HIGH 32u   /* ABI 3.9: o nivel dela durante o pedaco */
 #define LSDN_SPI_WIRE_NO_PIN UINT32_MAX
 
 /* Um byte (ou pedaco de `bits` bits, o primeiro no bit 7) que um SPI mestre transmite sem bordas

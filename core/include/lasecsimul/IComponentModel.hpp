@@ -259,14 +259,16 @@ public:
      * `onWireLevels()`, reconstruídas, em vez de uma solução do circuito por borda. Um SPI de 4 MHz tem
      * 8 milhões por segundo: com um analisador ligado, o ESP32 rodava a 1% do tempo real. */
     virtual bool samplesWires(uint32_t localPin) const { (void)localPin; return false; }
-    /** Os dois fios de um barramento a partir de `timestampNs` (tempo simulado já aceito, crescente). */
-    struct WireLevels { uint64_t timestampNs = 0; bool clock = false, data = false; };
+    /** Os fios de um barramento a partir de `timestampNs` (tempo simulado já aceito, crescente): o clock, o dado e,
+     * no I2S, o do quadro (o WS). */
+    struct WireLevels { uint64_t timestampNs = 0; bool clock = false, data = false, frame = false; };
     /** Onde o instrumento vê um dos fios: o pino local (bit 0), ou o canal e o bit da assinatura. */
     struct WireTap { uint32_t channel = 0; uint32_t bit = 0; };
     struct WireSignals {
         std::span<const WireLevels> levels;
         std::span<const WireTap> clockTaps, dataTaps;
         double highVolts = 0.0; // o nível baixo é 0 V
+        std::span<const WireTap> frameTaps; // vazio fora do I2S
     };
     /** Enquanto chegam, a tensão do nó destes pinos não é a do fio (o circuito não vê as bordas). Com
      * `levels` vazio o barramento parou e o nó volta a valer. */

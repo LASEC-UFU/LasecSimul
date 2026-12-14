@@ -154,9 +154,9 @@ int main() {
                 "GPIO2 maps to GPIO bit 2");
 
     const auto modules = adapter->createModules();
-    TEST_ASSERT(modules.size() == 19,
+    TEST_ASSERT(modules.size() == 21,
                 "createModules() devolve GPIO/IOMUX/USART/I2C/SPI + ADC, LEDC, RMT, PCNT, 2 MCPWM, TWAI, DPORT_PERIP_RST_EN, "
-                "RTC_IO e o reset do digital");
+                "RTC_IO e o reset do digital, e o canal dos dois I2S");
     bool hasGpioModule = false;
     bool hasIoMuxModule = false;
     QemuModule* gpioModule = nullptr;
@@ -1057,6 +1057,56 @@ int main() {
                         (readResult & (1u << 8)) == 0,
                     "log registra o byte lido e o NACK do mestre");
         i2c0Module->setInputLevel(kSdaLine, true);
+    }
+
+    // ---- I2S no pino (mcu_abi.h 3.9): BCK -> GPIO14, DOUT -> GPIO13, WS -> GPIO12, so' com alguem olhando. ----
+    {
+        constexpr uint64_t kI2s0 = 0x3FF4F000;
+        QemuModule* i2sModule = nullptr;
+        for (const auto& m : modules)
+            if (m->owns(kI2s0 + 0xF00)) i2sModule = m.get();
+        TEST_ASSERT(i2sModule != nullptr, "I2S: o canal privado do I2S0 (0xF00..0xFFF) tem um modulo");
+        if (i2sModule) {
+            for (const uint32_t ioMux : {0x30u, 0x38u, 0x34u}) ioMuxModule->writeRegister(0x3FF49000 + ioMux, 2u << 12);
+            gpioModule->writeRegister(0x3FF44000 + 0x530 + 14u * 4u, 23u);  // I2S0O_BCK_out
+            gpioModule->writeRegister(0x3FF44000 + 0x530 + 13u * 4u, 163u); // I2S0O_DATA_out23
+            gpioModule->writeRegister(0x3FF44000 + 0x530 + 12u * 4u, 25u);  // I2S0O_WS_out
+            adapter->setPinTransitionsObserved(14, lasecsimul::PinObservation::None);
+            adapter->setPinTransitionsObserved(13, lasecsimul::PinObservation::None);
+            adapter->setPinTransitionsObserved(12, lasecsimul::PinObservation::None);
+            TEST_ASSERT(i2sModule->readRegister(kI2s0 + 0xF00) == 0, "I2S: ninguem olha, o QEMU nao manda nada");
+            adapter->setPinTransitionsObserved(12, lasecsimul::PinObservation::Sampled);
+            TEST_ASSERT(i2sModule->readRegister(kI2s0 + 0xF00) == 1, "I2S: um instrumento no WS pede a metade TX");
+            // Philips, 2 slots de 16 bits, amostras de 16 bits (2 bytes), 1 us por bit; um quadro: 0x8001 e 0x00FF.
+            const uint64_t format = 15u | (1u << 6) | (15u << 10) | (2u << 15) | (1u << 18);
+            i2sModule->writeRegisterAt(kI2s0 + 0xF08, format, 40'000);
+            i2sModule->writeRegisterAt(kI2s0 + 0xF10, 10'000, 40'000); // o primeiro quadro 10 us depois desta escrita
+            i2sModule->writeRegisterAt(kI2s0 + 0xF18, 1'000'000, 40'000);
+            for (const uint8_t byte : {0x01, 0x80, 0xFF, 0x00}) i2sModule->writeRegisterAt(kI2s0 + 0xF20, byte, 40'000);
+            i2sModule->writeRegisterAt(kI2s0 + 0xF28, 1, 40'000);
+            LsdnSpiWireByte chunks[8]{};
+            const size_t count = i2sModule->drainSpiBytes(chunks);
+            // O dado sai um BCK depois do WS: o 1 do bit 15 (LSB) do esquerdo cai no primeiro BCK do WS alto.
+            const uint8_t kBytes[4] = {0x40, 0x00, 0x80, 0x7F};
+            bool same = count == 4;
+            for (size_t i = 0; same && i < 4; ++i) {
+                const LsdnSpiWireByte& c = chunks[i];
+                same = c.byte == kBytes[i] && c.bits == 8 && c.start_ns == 50'000 + 8'000 * i && c.bit_period_ps == 1'000'000 &&
+                       c.clock_pin == 14 && c.data_pin == 13 && c.rx_seq == 12 &&
+                       c.flags == (LSDN_SPI_WIRE_FRAME | (i >= 2 ? LSDN_SPI_WIRE_FRAME_HIGH : 0u));
+            }
+            TEST_ASSERT(same, "I2S: um quadro em 4 pedacos de 8 bits, com BCK, DOUT e o WS (alto no direito), 1 BCK de atraso");
+            TEST_ASSERT(gpioModule->isOutputEnabled(14) && !gpioModule->outputLevel(14) && gpioModule->outputLevel(12) &&
+                            gpioModule->outputLevel(13),
+                        "I2S: parado, o pino fica no ultimo nivel de cada linha (BCK baixo, WS alto, o ultimo bit)");
+            // O ultimo bit do direito (1) abre o bloco seguinte.
+            i2sModule->writeRegisterAt(kI2s0 + 0xF10, 1'000, 81'000);
+            for (const uint8_t byte : {0x00, 0x00, 0x00, 0x00}) i2sModule->writeRegisterAt(kI2s0 + 0xF20, byte, 81'000);
+            i2sModule->writeRegisterAt(kI2s0 + 0xF28, 1, 81'000);
+            TEST_ASSERT(i2sModule->drainSpiBytes(chunks) == 4 && chunks[0].byte == 0x80 && chunks[0].start_ns == 82'000,
+                        "I2S: o bit atrasado passa de um bloco ao seguinte");
+            adapter->setPinTransitionsObserved(12, lasecsimul::PinObservation::None);
+        }
     }
 
     if (failures == 0) {

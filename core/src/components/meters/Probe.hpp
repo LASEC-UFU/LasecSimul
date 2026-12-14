@@ -51,7 +51,8 @@ public:
     bool samplesWires(uint32_t) const override { return !m_pauseOnChange; }
     void onWireLevels(const WireSignals& wires) override {
         if (wires.levels.empty()) return; // o barramento para no último nível: a leitura continua a mesma
-        const bool high = wires.clockTaps.empty() ? wires.levels.back().data : wires.levels.back().clock;
+        const WireLevels& last = wires.levels.back();
+        const bool high = !wires.clockTaps.empty() ? last.clock : !wires.frameTaps.empty() ? last.frame : last.data;
         m_lastVoltage = high ? wires.highVolts : 0.0;
         m_lastDigitalState = m_lastVoltage > m_threshold;
         m_hasLastDigitalState = true;

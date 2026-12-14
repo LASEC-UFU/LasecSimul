@@ -22,7 +22,7 @@ executável `9D3DC29908...`).
 | 8 | DAC (RTCIO é um stub) | **CW resolvido (0029)**: RTC8M, FSTEP, escala, offset, fase e inversão por canal; MUX/RTC GPIO (0024) e DMA do I2S (0025); limite de corrente DAC específico ainda sem especificação verificável |
 | 9 | UART: sem paridade, quadro fixo de 10 bits, 1,5 stop bit vira 1 | **Resolvido (0024)**, com os bits de DL, a inversão da linha, os erros de recepção e o break do transmissor; o `TX_IDLE_NUM`, o loopback, o controle de fluxo e o modo RS485 não são modelados |
 | 10 | Bluetooth | Pendente (escopo a decidir com o usuário) |
-| 11 | I2S é um stub | **Resolvido (0025)**: DMA de TX e RX no tempo da taxa (PLL_F160M e APLL), as interrupções, o modo FIFO da CPU, o DAC e o ADC internos; os pinos BCK/WS/dados, PDM, LCD/câmera e A-law não são modelados |
+| 11 | I2S é um stub | **Resolvido (0025)**: DMA de TX e RX no tempo da taxa (PLL_F160M e APLL), as interrupções, o modo FIFO da CPU, o DAC e o ADC internos. BCK, WS e o dado vão ao pino quando um instrumento os observa (docs/74, "I2S no pino"); PDM, LCD/câmera e A-law não são modelados |
 | 12 | I2C em modo escravo | **Resolvido (0025)**: endereço de 7 bits, ACK, as FIFOs de RX e TX com os limiares, `TRANS_COMPLETE` no STOP; o endereço de 10 bits e a chamada geral não são modelados |
 | 13 | Clock XTAL ignora o divisor do SYSCLK | **Resolvido (0026)**: o XTAL e o RC_FAST divididos por `PRE_DIV_CNT + 1` e o APLL como fonte da CPU; o APB de agora vai ao Core (LEDC, filtro do PCNT, captura do MCPWM, TWAI, UART e I2C); o REF_TICK fica em 1 MHz |
 | 14 | Só o primeiro FRC timer recebia a frequência do APB | **Resolvido (0022)** |

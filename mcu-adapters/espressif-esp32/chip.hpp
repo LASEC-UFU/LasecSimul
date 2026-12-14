@@ -16,6 +16,7 @@ constexpr uint64_t kRmtStart = 0x3FF56000;
 constexpr uint64_t kPcntStart = 0x3FF57000;
 constexpr uint64_t kI2cBase[2] = {0x3FF53000, 0x3FF67000};
 constexpr uint64_t kSpiBase[2] = {0x3FF64000, 0x3FF65000}; // SPI2 (HSPI), SPI3 (VSPI)
+constexpr uint64_t kI2sBase[2] = {0x3FF4F000, 0x3FF6D000}; // I2S0, I2S1 (DR_REG_I2S_BASE, DR_REG_I2S1_BASE)
 constexpr uint64_t kMcpwm0Start = 0x3FF5E000;
 constexpr uint64_t kMcpwm1Start = 0x3FF6C000;
 constexpr uint64_t kTwaiStart = 0x3FF6B000;
@@ -109,6 +110,12 @@ constexpr std::array kMatrixOutputRanges = {
     MatrixRange{87, 8, {SignalKind::Rmt, 0}},
     MatrixRange{32, 6, {SignalKind::McpwmOut, 0}}, MatrixRange{108, 6, {SignalKind::McpwmOut, 6}},
     MatrixRange{123, 1, {SignalKind::TwaiTx, 0}}, MatrixRange{124, 1, {SignalKind::TwaiBusOff, 0}},
+    // I2S (i2s_periph_signal do ESP-IDF): BCK e WS de TX (I2SnO) e de RX mestre (I2SnI), o dado no DATA_OUT23
+    MatrixRange{23, 1, {SignalKind::I2sBck, 0}}, MatrixRange{24, 1, {SignalKind::I2sBck, 2}},
+    MatrixRange{25, 1, {SignalKind::I2sWs, 0}}, MatrixRange{26, 1, {SignalKind::I2sWs, 2}},
+    MatrixRange{27, 1, {SignalKind::I2sBck, 1}}, MatrixRange{28, 1, {SignalKind::I2sWs, 1}},
+    MatrixRange{164, 1, {SignalKind::I2sBck, 3}}, MatrixRange{165, 1, {SignalKind::I2sWs, 3}},
+    MatrixRange{163, 1, {SignalKind::I2sData, 0}}, MatrixRange{189, 1, {SignalKind::I2sData, 1}},
 };
 
 // TWAI BUS_TIMING_0: BRP [5:0] e SJW [7:6]; o bit 4 do INT_ENA (BRP_DIV) dobra o divisor.

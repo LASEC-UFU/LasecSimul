@@ -569,7 +569,7 @@ index 0000000000000000000000000000000000000000..88052900a11777e6d3b8a3aa676bfb24
 +
 +DEFINE_TYPES(esp_usb_serial_jtag_types)
 diff --git a/hw/dma/esp_gdma.c b/hw/dma/esp_gdma.c
-index 5b778dd799e5df99c8f17fa2ad927df2cb2a6319..bf588cac823cff0e16d6964445b2041beb212ca8 100644
+index 5b778dd799e5df99c8f17fa2ad927df2cb2a6319..2b548ceaba36fa53e3fb1e01353ca1e8ae20c2a2 100644
 --- a/hw/dma/esp_gdma.c
 +++ b/hw/dma/esp_gdma.c
 @@ -278,19 +278,26 @@ bool esp_gdma_get_channel_periph(ESPGdmaState *s, GdmaPeripheral periph, int dir
@@ -607,7 +607,7 @@ index 5b778dd799e5df99c8f17fa2ad927df2cb2a6319..bf588cac823cff0e16d6964445b2041b
  }
  
  
-@@ -414,6 +421,120 @@ bool esp_gdma_read_channel(ESPGdmaState *s, uint32_t chan, uint8_t* buffer, uint
+@@ -414,6 +421,133 @@ bool esp_gdma_read_channel(ESPGdmaState *s, uint32_t chan, uint8_t* buffer, uint
  }
  
  
@@ -630,6 +630,19 @@ index 5b778dd799e5df99c8f17fa2ad927df2cb2a6319..bf588cac823cff0e16d6964445b2041b
 +        return 0;
 +    }
 +    return d.config.length - st->stream_off;
++}
++
++uint32_t esp_gdma_stream_out_peek(ESPGdmaState *s, uint32_t chan, uint8_t *data, uint32_t size)
++{
++    DmaConfigState *st = &s->ch_conf[ESP_GDMA_OUT_IDX][chan];
++    GdmaLinkedList d;
++
++    if (!st->stream_on || !esp_gdma_read_descr(s, st->stream_addr, &d) || d.config.length <= st->stream_off) {
++        return 0;
++    }
++    size = MIN(size, d.config.length - st->stream_off);
++    esp_gdma_read_guest(s, d.buf_addr + st->stream_off, data, size);
++    return size;
 +}
 +
 +void esp_gdma_stream_notify(ESPGdmaState *s, GdmaPeripheral periph, int dir, void (*started)(void *opaque), void *opaque)
@@ -728,7 +741,7 @@ index 5b778dd799e5df99c8f17fa2ad927df2cb2a6319..bf588cac823cff0e16d6964445b2041b
  /**
   * @brief Write data to the guest RAM pointed by the linked list configured in the given DmaConfigState index.
   *        `size` bytes from `buffer` will be written to guest machine's RAM.
-@@ -812,6 +933,7 @@ static void esp_gdma_write_chan_conf(ESPGdmaState *state, uint32_t dir, uint32_t
+@@ -812,6 +946,7 @@ static void esp_gdma_write_chan_conf(ESPGdmaState *state, uint32_t dir, uint32_t
                  esp_gdma_reset_fifo(s);
                  /* A start that no transfer consumed must not start the next memory-to-memory transfer */
                  s->link &= R_GDMA_OUT_LINK_ADDR_MASK;
@@ -736,7 +749,7 @@ index 5b778dd799e5df99c8f17fa2ad927df2cb2a6319..bf588cac823cff0e16d6964445b2041b
              }
              /* Update the register before going further */
              s->conf0 = value;
-@@ -828,6 +950,22 @@ static void esp_gdma_write_chan_conf(ESPGdmaState *state, uint32_t dir, uint32_t
+@@ -828,6 +963,22 @@ static void esp_gdma_write_chan_conf(ESPGdmaState *state, uint32_t dir, uint32_t
              /* For IN and OUT, the START bit is not at the same offset, so we need to test both separately */
              start_mask   = (dir == ESP_GDMA_IN_IDX) ? R_GDMA_IN_LINK_START_MASK   : R_GDMA_OUT_LINK_START_MASK;
              restart_mask = (dir == ESP_GDMA_IN_IDX) ? R_GDMA_IN_LINK_RESTART_MASK : R_GDMA_OUT_LINK_RESTART_MASK;
@@ -759,7 +772,7 @@ index 5b778dd799e5df99c8f17fa2ad927df2cb2a6319..bf588cac823cff0e16d6964445b2041b
  
              /* Check if any of the previous two bits has just been enabled */
              if ((value & start_mask) || (value & restart_mask))
-@@ -971,6 +1109,7 @@ static void esp_gdma_reset_hold(Object *obj, ResetType type)
+@@ -971,6 +1122,7 @@ static void esp_gdma_reset_hold(Object *obj, ResetType type)
              /* Lower the IRQ and restore it in the configuration structure */
              qemu_irq_lower(irq);
              config->int_state.irq = irq;
@@ -1266,10 +1279,10 @@ index 0000000000000000000000000000000000000000..5a4185cf2ba991b8b4b198707e4f57fe
 +}
 diff --git a/hw/misc/esp_i2s_v2.c b/hw/misc/esp_i2s_v2.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..0d33b28599d361c70bd65d01c75553b14dc2ec98
+index 0000000000000000000000000000000000000000..e924d8589176c6f6be6a7b365e562c6010795bb9
 --- /dev/null
 +++ b/hw/misc/esp_i2s_v2.c
-@@ -0,0 +1,335 @@
+@@ -0,0 +1,418 @@
 +/*
 + * The I2S controllers of the ESP32-S3 (ESP32-S3 TRM, I2S Controller), with their data in GDMA
 + *
@@ -1292,6 +1305,8 @@ index 0000000000000000000000000000000000000000..0d33b28599d361c70bd65d01c75553b1
 +#include "hw/irq.h"
 +#include "hw/gpio/esp32_gpio_matrix.h"
 +#include "hw/misc/esp_i2s_v2.h"
++#include "lasecsimul/vnext_b.h"
++#include "lasecsimul/simuliface.h"
 +
 +#define A_INT_RAW       0x0C
 +#define A_INT_ST        0x10
@@ -1411,6 +1426,79 @@ index 0000000000000000000000000000000000000000..0d33b28599d361c70bd65d01c75553b1
 +{
 +    d->t0 = now_ns();
 +    d->done = 0;
++    d->shown = false;
++}
++
++/*
++ * LasecSimul (mcu_abi.h 3.9): BCK, WS and the data reach the pins only while something in the circuit watches them
++ * (an oscilloscope, a logic analyzer). Then, as a block starts, the controller sends the adapter its format, the time of
++ * its first frame (from now), the BCK period and the bytes; the adapter turns them into the edges the instruments see
++ * (EspAdapter.cpp, I2sOutState). Nobody watching: nothing at all is sent.
++ */
++#define I2S_CORE_FORMAT 0xF08
++#define I2S_CORE_T0     0xF10
++#define I2S_CORE_PERIOD 0xF18
++#define I2S_CORE_DATA   0xF20
++#define I2S_CORE_COMMIT 0xF28
++
++/* The format the adapter reads (i2sFormatOf), from the registers of a half. */
++static uint64_t pins_format(EspI2sV2State *s, bool tx, uint32_t *bits_per_frame)
++{
++    const uint32_t conf = s->regs[(tx ? A_TX_CONF : A_RX_CONF) / 4], conf1 = s->regs[(tx ? A_TX_CONF1 : A_RX_CONF1) / 4];
++    const uint32_t tdm = s->regs[(tx ? A_TX_TDM_CTRL : A_RX_TDM_CTRL) / 4];
++    const uint32_t slots = extract32(tdm, 16, 4) + 1, slot_bits = extract32(conf1, 24, 5) + 1;
++    const uint32_t sample_bits = MIN(extract32(conf1, 13, 5) + 1, slot_bits);
++    const bool mono = tx && (conf & CONF_MONO);
++    uint32_t active = extract32(tdm, 0, 16) & MAKE_64BIT_MASK(0, slots);
++
++    if (mono && !(conf & BIT(6))) { /* TX_CHAN_EQUAL off: the sample goes in one channel only (TX_MONO_FST_VLD) */
++        active = (conf & BIT(9)) ? 1 : 2;
++    }
++    *bits_per_frame = slots * slot_bits;
++    return (uint64_t)(slot_bits - 1) | (uint64_t)(slots - 1) << 6 | (uint64_t)(sample_bits - 1) << 10 |
++           (uint64_t)((extract32(conf1, 13, 5) + 8) / 8) << 15 | (uint64_t)extract32(conf1, 29, 1) << 18 |
++           (uint64_t)mono << 19 | (uint64_t)(extract32(conf1, 0, 7) == 0) << 20 | (uint64_t)!tx << 21 |
++           (uint64_t)active << 22 | (uint64_t)(tx && (conf & BIT(17))) << 38;
++}
++
++/* The block of `bytes` at `done` goes to the pins, if someone watches them. TX: the bytes, read without moving the
++ * DMA on; RX: only the clocks of a master. A full ring loses the block (the next one starts over). */
++static void pins_show(EspI2sV2State *s, bool tx, uint32_t chan, uint32_t bytes)
++{
++    EspI2sV2Dir *d = tx ? &s->tx : &s->rx;
++    const uint32_t conf = s->regs[(tx ? A_TX_CONF : A_RX_CONF) / 4];
++    const uint64_t base = s->iomem.addr;
++    uint32_t bits_per_frame, n = 0;
++    static uint8_t data[4096];
++
++    d->shown = true;
++    if (!vnext_b_active() || (conf & CONF_PDM) || (!tx && (conf & CONF_SLAVE)) ||
++        !(vnext_b_i2s_pins_seen(s->unit->index) & (tx ? 1 : 2))) {
++        return;
++    }
++    const uint64_t format = pins_format(s, tx, &bits_per_frame);
++    const uint64_t frames = bytes / d->frame_bytes;
++    if (!frames) {
++        return;
++    }
++    const uint64_t first = d->t0 + mul_div(d->done / d->frame_bytes, d->num, d->den, false);
++    const uint64_t period_ps = mul_div(d->num, 1000, d->den * bits_per_frame, false);
++    if (writeReg(base + I2S_CORE_FORMAT, format) == VNEXT_WOULD_BLOCK ||
++        writeReg(base + I2S_CORE_T0, (uint64_t)((int64_t)first - (int64_t)now_ns())) == VNEXT_WOULD_BLOCK ||
++        writeReg(base + I2S_CORE_PERIOD, period_ps) == VNEXT_WOULD_BLOCK) {
++        return;
++    }
++    if (tx) {
++        n = esp_gdma_stream_out_peek(s->gdma, chan, data, MIN(bytes, sizeof(data)));
++    }
++    for (uint32_t off = 0; off < n;) {
++        const uint32_t run = MIN(n - off, MAX(1u, vnext_b_write_run_max()));
++        if (vnext_b_write_run(base + I2S_CORE_DATA, 0, 0, data + off, run) == VNEXT_WOULD_BLOCK) {
++            return;
++        }
++        off += run;
++    }
++    writeReg(base + I2S_CORE_COMMIT, frames);
 +}
 +
 +static void tx_run(void *opaque)
@@ -1421,12 +1509,16 @@ index 0000000000000000000000000000000000000000..0d33b28599d361c70bd65d01c75553b1
 +
 +    while (s->tx.clocked && esp_gdma_get_channel_periph(s->gdma, s->unit->dma, ESP_GDMA_OUT_IDX, &chan) &&
 +           (left = esp_gdma_stream_out_left(s->gdma, chan))) {
++        if (!s->tx.shown) {
++            pins_show(s, true, chan, left);
++        }
 +        const uint64_t end = time_of(&s->tx, s->tx.done + left);
 +        if (end > now_ns()) {
 +            timer_mod_ns(&s->tx.timer, end);
 +            return;
 +        }
 +        s->tx.done += left;
++        s->tx.shown = false;
 +        moved = true;
 +        esp_gdma_stream_out(s->gdma, chan, NULL, left, &eof);
 +    }
@@ -1450,12 +1542,16 @@ index 0000000000000000000000000000000000000000..0d33b28599d361c70bd65d01c75553b1
 +    while (s->rx.clocked && esp_gdma_get_channel_periph(s->gdma, s->unit->dma, ESP_GDMA_IN_IDX, &chan) &&
 +           esp_gdma_stream_ready(s->gdma, chan, ESP_GDMA_IN_IDX)) {
 +        const uint32_t bytes = rx_eof_bytes(s);
++        if (!s->rx.shown) {
++            pins_show(s, false, chan, bytes);
++        }
 +        const uint64_t end = time_of(&s->rx, s->rx.done + bytes);
 +        if (end > now_ns()) {
 +            timer_mod_ns(&s->rx.timer, end);
 +            return;
 +        }
 +        s->rx.done += bytes;
++        s->rx.shown = false;
 +        memset(block, esp32_gpio_in_signal_level(s->unit->sd_in) ? 0xFF : 0x00, bytes);
 +        s->regs[A_INT_RAW / 4] |= INT_RX_DONE;
 +        update_irq(s);
@@ -4126,7 +4222,7 @@ index 97ddd1e48095ea2bb05cee22d364ff71e71558ad..1b6444874b31ae8e4a2cc146449006ed
      for (int i = 0 ; i < ESP32S3_SYSTEM_CPU_INTR_COUNT; i++) {
 diff --git a/hw/xtensa/esp32s3_pads.c b/hw/xtensa/esp32s3_pads.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..39c9326a6a54527907ac821fde57ef98a4ac1457
+index 0000000000000000000000000000000000000000..056ceac54207c49d3200a2ebaea9aa9b0893efab
 --- /dev/null
 +++ b/hw/xtensa/esp32s3_pads.c
 @@ -0,0 +1,253 @@
@@ -4249,7 +4345,7 @@ index 0000000000000000000000000000000000000000..39c9326a6a54527907ac821fde57ef98
 +    virtual_serial_send(&usb.serial_jtag->port, bytes, count);
 +}
 +
-+static const EspI2sV2Unit esp32s3_i2s[2] = { { GDMA_I2S0, 25 }, { GDMA_I2S1, 30 } }; /* I2SnI_SD_IN_IDX */
++static const EspI2sV2Unit esp32s3_i2s[2] = { { GDMA_I2S0, 25, 0 }, { GDMA_I2S1, 30, 1 } }; /* I2SnI_SD_IN_IDX */
 +
 +static ESP32S3ClockState *soc_clock;
 +
@@ -4491,7 +4587,7 @@ index 0000000000000000000000000000000000000000..16b9945c9baad6204be741157cf8c886
 + * takes it while it is connected. */
 +void esp_usb_serial_jtag_take_port(EspUsbSerialJtagState *s);
 diff --git a/include/hw/dma/esp_gdma.h b/include/hw/dma/esp_gdma.h
-index 406711d84d59994df4f4e0e7f67560a562905beb..5614df344edb9e654d99b40696ed0e53003c62cc 100644
+index 406711d84d59994df4f4e0e7f67560a562905beb..f15cdc1d935a9efa265469b6ed0bd8e98fbf7275 100644
 --- a/include/hw/dma/esp_gdma.h
 +++ b/include/hw/dma/esp_gdma.h
 @@ -109,6 +109,9 @@ typedef struct {
@@ -4515,7 +4611,7 @@ index 406711d84d59994df4f4e0e7f67560a562905beb..5614df344edb9e654d99b40696ed0e53
      /* Keep a pointer to the SoC DRAM */
      MemoryRegion* soc_mr;
      AddressSpace dma_as;
-@@ -163,6 +170,23 @@ bool esp_gdma_get_channel_periph(ESPGdmaState *s, GdmaPeripheral periph, int dir
+@@ -163,6 +170,25 @@ bool esp_gdma_get_channel_periph(ESPGdmaState *s, GdmaPeripheral periph, int dir
                                       uint32_t* chan);
  
  bool esp_gdma_read_channel(ESPGdmaState *s, uint32_t chan, uint8_t* buffer, uint32_t size);
@@ -4534,6 +4630,8 @@ index 406711d84d59994df4f4e0e7f67560a562905beb..5614df344edb9e654d99b40696ed0e53
 +bool esp_gdma_stream_ready(ESPGdmaState *s, uint32_t chan, int dir);
 +/* The bytes left in the descriptor an OUT stream is at; 0: none. With `data` NULL, esp_gdma_stream_out() only moves on. */
 +uint32_t esp_gdma_stream_out_left(ESPGdmaState *s, uint32_t chan);
++/* LasecSimul: up to `size` of those bytes, without moving on (what goes out next, for the pins). */
++uint32_t esp_gdma_stream_out_peek(ESPGdmaState *s, uint32_t chan, uint8_t *data, uint32_t size);
 +/* `started` runs when the guest starts a list on the channel of `periph`: a peripheral that was out of buffers goes on. */
 +void esp_gdma_stream_notify(ESPGdmaState *s, GdmaPeripheral periph, int dir, void (*started)(void *opaque), void *opaque);
  bool esp_gdma_write_channel(ESPGdmaState *s, uint32_t chan, uint8_t* buffer, uint32_t size);
@@ -4656,10 +4754,10 @@ index 0000000000000000000000000000000000000000..88e9924a046f3b13625c891ebd5479d5
 +uint32_t esp_adc_code(const EspAdcCurve *curve, double mv, uint32_t most);
 diff --git a/include/hw/misc/esp_i2s_v2.h b/include/hw/misc/esp_i2s_v2.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..29371ee6ba615171740f2280a37249312a40d7c7
+index 0000000000000000000000000000000000000000..cc64834e3e19a1ea27331c35e3036daeac52af5b
 --- /dev/null
 +++ b/include/hw/misc/esp_i2s_v2.h
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,43 @@
 +/*
 + * The I2S controllers of the ESP32-S3 (and of the chips with the same registers): see hw/misc/esp_i2s_v2.c
 + *
@@ -4678,6 +4776,7 @@ index 0000000000000000000000000000000000000000..29371ee6ba615171740f2280a3724931
 +typedef struct EspI2sV2Unit {
 +    GdmaPeripheral dma;
 +    unsigned sd_in;       /* the serial data input in the GPIO matrix */
++    unsigned index;       /* I2Sn: for the pins (vnext_b_i2s_pins_seen) */
 +} EspI2sV2Unit;
 +
 +/* One direction: frame k ends at t0 + ceil((k + 1) * num / den) ns. */
@@ -4686,6 +4785,7 @@ index 0000000000000000000000000000000000000000..29371ee6ba615171740f2280a3724931
 +    uint64_t t0, num, den;
 +    uint32_t frame_bytes; /* what one WS period takes from memory or puts there */
 +    uint64_t done;        /* bytes of the stream since t0 that the DMA has moved */
++    bool shown;           /* the block starting at `done` went to the pins already */
 +    QEMUTimer timer;
 +} EspI2sV2Dir;
 +
