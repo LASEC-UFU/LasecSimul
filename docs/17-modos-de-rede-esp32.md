@@ -1,5 +1,7 @@
 # Modos de rede da ESP32
 
+Valem para o ESP32 e para o ESP32-S3, com o mesmo firmware e as mesmas configurações.
+
 A rede da ESP32 tem duas dimensões independentes:
 
 - **modo** (`LASECSIMUL_NETWORK_MODE`): `disabled` (padrão), `lab-bridge`, `lab-router` ou
@@ -81,6 +83,11 @@ sudo bash lab-network.sh uninstall
 
 Requer systemd, `iproute2` e `iptables`. `scripts/test-lab-network-linux.sh` prova o modo inteiro no CI
 com um ESP32 real no QEMU. `lab-bridge` não existe no Linux.
+
+Nos dois sistemas, cada placa ligada tem um endereço só dela. Ela pede `10.<namespace>.<slot>.15`, em que o slot é o número do
+componente no circuito; se outra placa já o tem (dois alunos com a mesma aula aberta no servidor pedem o mesmo), recebe o
+próximo slot livre e fica com ele até a simulação parar. O IP certo é o que o programa imprime. Até a v0.0.128 as duas
+recebiam o mesmo IP, e o ping do computador respondia ora por uma, ora por outra.
 
 Nos dois sistemas, se o gateway não responder quando a simulação começa, o ESP32 usa a rede `isolated`
 e o log do QEMU registra `lab gateway unavailable`. Nessa rede o computador não alcança o ESP32 (ping, HTTP e

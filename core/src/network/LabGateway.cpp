@@ -47,6 +47,12 @@ uint16_t checksum(uint32_t sum) {
     return static_cast<uint16_t>(~sum);
 }
 
+Mac macAt(std::span<const uint8_t> frame, size_t at) {
+    Mac mac;
+    std::copy_n(frame.begin() + static_cast<std::ptrdiff_t>(at), mac.size(), mac.begin());
+    return mac;
+}
+
 /** Tipo da mensagem DHCP (opcao 53), ou 0. */
 uint8_t dhcpMessageType(std::span<const uint8_t> options) {
     for (size_t at = 0; at + 1 < options.size() && options[at] != 255;) {
@@ -64,7 +70,8 @@ uint8_t dhcpMessageType(std::span<const uint8_t> options) {
 
 } // namespace
 
-std::optional<std::vector<uint8_t>> dhcpReply(std::span<const uint8_t> frame, std::span<const Ipv4> dnsServers) {
+std::optional<std::vector<uint8_t>> dhcpReply(std::span<const uint8_t> frame, std::span<const Ipv4> dnsServers,
+                                              const std::function<uint8_t(const Mac&)>& slotFor) {
     constexpr uint8_t kMagic[]{0x63, 0x82, 0x53, 0x63};
     if (frame.size() < kEthernet + kIp + kUdp + kBootp || read16(frame, 12) != 0x0800) return std::nullopt;
     if (frame[6] != 0x02 || frame[7] != 0x4c) return std::nullopt;
@@ -82,7 +89,7 @@ std::optional<std::vector<uint8_t>> dhcpReply(std::span<const uint8_t> frame, st
     const uint8_t type = dhcpMessageType(request.subspan(kBootp));
     if (type != 1 && type != 3) return std::nullopt; // DISCOVER, REQUEST
 
-    const uint8_t space = frame[8], slot = frame[9];
+    const uint8_t space = frame[8], slot = slotFor ? slotFor(macAt(frame, 6)) : frame[9];
     const Ipv4 address{10, space, slot, 15}, gateway{10, space, 0, 1};
     const bool broadcast = type == 1 || (request[10] & 0x80) != 0;
 
@@ -162,14 +169,6 @@ namespace {
 constexpr size_t kMaxFrame = 65536;
 /** Fila de um QEMU parado (simulacao pausada): passando disto os quadros se perdem, como num switch. */
 constexpr size_t kMaxPending = 1u << 20;
-
-using Mac = std::array<uint8_t, 6>;
-
-Mac macAt(std::span<const uint8_t> frame, size_t at) {
-    Mac mac;
-    std::copy_n(frame.begin() + static_cast<std::ptrdiff_t>(at), mac.size(), mac.begin());
-    return mac;
-}
 
 void setNonBlocking(int fd) { ::fcntl(fd, F_SETFL, ::fcntl(fd, F_GETFL) | O_NONBLOCK); }
 
@@ -265,14 +264,18 @@ public:
     }
 
     void dropDeadClients() {
-        std::erase_if(m_owners, [](const auto& entry) { return !entry.second->alive; });
+        std::erase_if(m_owners, [this](const auto& entry) {
+            if (entry.second->alive) return false;
+            std::erase_if(m_leases, [&](const auto& lease) { return lease.second == entry.first; });
+            return true;
+        });
         std::erase_if(clients, [](const auto& client) { return !client->alive; });
     }
 
 private:
     void fromClient(Client& source, std::span<const uint8_t> frame) {
         m_owners[macAt(frame, 6)] = &source;
-        if (const auto reply = dhcpReply(frame, m_dns)) {
+        if (const auto reply = dhcpReply(frame, m_dns, [this](const Mac& mac) { return leaseSlot(mac); })) {
             source.send(*reply);
             return;
         }
@@ -280,6 +283,20 @@ private:
         broadcast(frame, &source);
         // TAP cheia ou desligada: o quadro se perde, como num cabo.
         [[maybe_unused]] const ssize_t written = ::write(m_tap, frame.data(), frame.size());
+    }
+
+    /** O slot que a placa pede (o numero do componente no circuito dela), ou o proximo livre. */
+    uint8_t leaseSlot(const Mac& mac) {
+        const uint8_t space = mac[2], wanted = mac[3];
+        const auto slotAt = [&](int step) { return static_cast<uint8_t>(wanted + step); };
+        for (int step = 0; step < 256; ++step) {
+            const auto lease = m_leases.find({space, slotAt(step)});
+            if (lease != m_leases.end() && lease->second == mac) return slotAt(step);
+        }
+        for (int step = 0; step < 256; ++step) {
+            if (m_leases.try_emplace({space, slotAt(step)}, mac).second) return slotAt(step);
+        }
+        return wanted; // 256 placas ligadas
     }
 
     /** Entrega a um ESP32 deste computador; falso se o destino nao for um deles. */
@@ -300,6 +317,7 @@ private:
     const int m_tap;
     std::vector<Ipv4> m_dns;
     std::map<Mac, Client*> m_owners;
+    std::map<std::array<uint8_t, 2>, Mac> m_leases; // namespace e slot -> a placa que tem esse endereco
 };
 
 } // namespace

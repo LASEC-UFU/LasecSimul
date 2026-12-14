@@ -14,6 +14,8 @@ internal static class Program
     private const int MaximumFrameSize = 65536;
     private static readonly ConcurrentDictionary<int, QemuClient> Clients = new();
     private static readonly ConcurrentDictionary<ulong, QemuClient> MacTable = new();
+    // Who has each address 10.<namespace>.<slot>.15 now. Key: namespace and slot; value: the MAC of a connected board.
+    private static readonly Dictionary<ushort, ulong> Leases = new();
     private static readonly SemaphoreSlim TapWriteLock = new(1, 1);
     private static FileStream? _tap;
     private static int _nextClientId;
@@ -56,6 +58,7 @@ internal static class Program
             foreach (var client in Clients.Values) client.Dispose();
             Clients.Clear();
             MacTable.Clear();
+            lock (Leases) Leases.Clear();
             _tap.Dispose();
             _tap = null;
         }
@@ -98,14 +101,14 @@ internal static class Program
         await WriteQemuFrame(a.GetStream(), frame);
         var received = await ReadQemuFrame(b.GetStream()).WaitAsync(TimeSpan.FromSeconds(3));
         var passed = frame.SequenceEqual(received);
-        var dhcpDiscover = BuildDhcpDiscoverForSelfTest();
-        var dhcpReply = TryBuildDhcpReply(dhcpDiscover, out var dhcpResponse);
-        var dhcpPassed = dhcpReply &&
-                         dhcpResponse.Length >= 14 + 20 + 8 + 240 &&
-                         dhcpResponse[14 + 20 + 8 + 16] == 10 &&
-                         dhcpResponse[14 + 20 + 8 + 17] == 42 &&
-                         dhcpResponse[14 + 20 + 8 + 18] == 7 &&
-                         dhcpResponse[14 + 20 + 8 + 19] == 15;
+        // Two stations with the same circuit ask for slot 7: each board keeps an address of its own until it leaves.
+        static string Address(byte board) =>
+            TryBuildDhcpReply(BuildDhcpDiscoverForSelfTest(board), out var reply) && reply.Length >= 14 + 20 + 8 + 240
+                ? new IPAddress(reply.AsSpan(14 + 20 + 8 + 16, 4)).ToString() : "";
+        var dhcpPassed = Address(0x55) == "10.42.7.15" && Address(0x66) == "10.42.8.15" &&
+                         Address(0x55) == "10.42.7.15" && Address(0x66) == "10.42.8.15";
+        ReleaseLeases(0x024c2a07aa55);
+        dhcpPassed = dhcpPassed && Address(0x77) == "10.42.7.15" && Address(0x66) == "10.42.8.15";
         a.Dispose(); b.Dispose(); listener.Stop();
         Console.WriteLine(passed && dhcpPassed
             ? "SELF-TEST OK: framing QEMU, switch multi-cliente e DHCP lab-router"
@@ -199,7 +202,10 @@ internal static class Program
         {
             Clients.TryRemove(client.Id, out _);
             foreach (var entry in MacTable.Where(entry => ReferenceEquals(entry.Value, client)).ToArray())
+            {
                 MacTable.TryRemove(entry.Key, out _);
+                ReleaseLeases(entry.Key);
+            }
             client.Dispose();
         }
     }
@@ -267,6 +273,27 @@ internal static class Program
 
     private static bool IsGroup(byte firstOctet) => (firstOctet & 1) != 0;
 
+    /// <summary>The slot asked for (the number of the component in its circuit), or the next free one. Students with the
+    /// same exercise open ask for the same slot: two boards with one address took the computer's ping in turns.</summary>
+    private static byte LeaseSlot(byte networkNamespace, byte wanted, ulong mac)
+    {
+        ushort Key(int slot) => (ushort)((networkNamespace << 8) | (slot & 0xff));
+        lock (Leases)
+        {
+            for (var n = 0; n < 256; n++)
+                if (Leases.TryGetValue(Key(wanted + n), out var owner) && owner == mac) return (byte)(wanted + n);
+            for (var n = 0; n < 256; n++)
+                if (Leases.TryAdd(Key(wanted + n), mac)) return (byte)(wanted + n);
+            return wanted; // 256 boards connected
+        }
+    }
+
+    private static void ReleaseLeases(ulong mac)
+    {
+        lock (Leases)
+            foreach (var lease in Leases.Where(lease => lease.Value == mac).ToArray()) Leases.Remove(lease.Key);
+    }
+
     private static bool TryBuildDhcpReply(byte[] frame, out byte[] reply)
     {
         reply = Array.Empty<byte>();
@@ -301,7 +328,7 @@ internal static class Program
         if (messageType is not (1 or 3)) return false; // DISCOVER or REQUEST
 
         var networkNamespace = frame[8];
-        var slot = frame[9];
+        var slot = LeaseSlot(networkNamespace, frame[9], Mac(frame, 6));
         var yiaddr = new byte[] { 10, networkNamespace, slot, 15 };
         var gateway = new byte[] { 10, networkNamespace, 0, 1 };
         var broadcast = (ReadUInt16(frame, bootp + 10) & 0x8000) != 0 || messageType == 1;
@@ -355,9 +382,9 @@ internal static class Program
         return true;
     }
 
-    private static byte[] BuildDhcpDiscoverForSelfTest()
+    private static byte[] BuildDhcpDiscoverForSelfTest(byte board)
     {
-        var clientMac = new byte[] { 0x02, 0x4c, 42, 7, 0xaa, 0x55 };
+        var clientMac = new byte[] { 0x02, 0x4c, 42, 7, 0xaa, board };
         var payload = new byte[240 + 3 + 1];
         payload[0] = 1; payload[1] = 1; payload[2] = 6;
         payload[4] = 0x12; payload[5] = 0x34; payload[6] = 0x56; payload[7] = 0x78;

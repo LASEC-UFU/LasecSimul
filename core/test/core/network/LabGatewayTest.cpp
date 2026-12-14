@@ -233,6 +233,20 @@ static void testSwitch() {
         check(offer.size() > 300 && option(offer, 53) == Bytes{2}, "DHCP respondido pelo gateway");
         check(readTap(tap[1], 100).empty() && b.receive(100).empty(), "pedido DHCP nao sai do gateway");
 
+        // Outra placa com o mesmo circuito (o mesmo slot 7): cada uma fica com um endereco seu ate' sair.
+        const Bytes twin{0x02, 0x4c, 42, 7, 0xbb, 0x66};
+        const auto addressOf = [](Qemu& board, const Bytes& mac, uint8_t type) {
+            board.send(dhcpRequest(mac, type, false));
+            const Bytes reply = board.receive();
+            return reply.size() > 62 ? Bytes(reply.begin() + 58, reply.begin() + 62) : Bytes{};
+        };
+        {
+            Qemu c(address.sin_port);
+            check(addressOf(c, twin, 1) == Bytes{10, 42, 8, 15} && addressOf(c, twin, 3) == Bytes{10, 42, 8, 15},
+                  "duas placas com o mesmo slot nao dividem o endereco");
+            check(addressOf(a, kEspA, 3) == Bytes{10, 42, 7, 15}, "quem chegou primeiro continua com o seu");
+        }
+
         // B para de ler (simulacao pausada): A continua sendo atendido.
         for (int i = 0; i < 4000; ++i) a.send(ethernet(kEspB, kEspA, std::string(1400, 'y')));
         a.send(ethernet(kHost, kEspA, "depois"));
