@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "b330b353f1bb055d13002b2174b328c18fc73735"
+    "tree": "c04fac20d7de4158f1fb1e0a32a488fa8c4b5277"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -68,7 +68,7 @@
       "file": "03-emulation-speed.patch",
       "title": "Velocidade do emulador",
       "problem": "Laços de espera, acessos a registradores e a troca de blocos gastavam quase todo o tempo do computador.",
-      "why": "Laço que não faz nada é saltado até o próximo acontecimento, sem mudar o que o programa vê; acesso de 32 bits a periférico sem passos genéricos; janela de registradores do Xtensa sem cópias.",
+      "why": "Laço que não faz nada é saltado até o próximo acontecimento, sem mudar o que o programa vê; acesso de 32 bits a periférico sem passos genéricos; janela de registradores do Xtensa sem cópias. No Windows, os sockets do laço principal (o netdev do gateway) só são consultados com select() depois de um evento, e não a cada volta segurando o BQL.",
       "depends": [
         "01",
         "02"
@@ -76,7 +76,8 @@
       "protects": [
         "scripts/qemu.py compare",
         "test-esp-board: pwm_1kHz_25 (pulseIn)",
-        "scripts/test-loop-skip.mjs: com LASECSIMUL_LOOP_SKIP=0 o programa faz o mesmo"
+        "scripts/test-loop-skip.mjs: com LASECSIMUL_LOOP_SKIP=0 o programa faz o mesmo",
+        "aula II1P07 pelo gateway: a mesma velocidade da rede interna do QEMU"
       ],
       "upstream": "memory_region_enable_lockless_io é um backport; o resto é nosso.",
       "retire": "lockless_io: ao passar para uma base que já o tenha.",
@@ -90,9 +91,10 @@
         "system/memory.c",
         "system/physmem.c",
         "system/watchpoint.c",
-        "tcg/*"
+        "tcg/*",
+        "util/aio-win32.c"
       ],
-      "sha256": "dbe9837e6b8906d4cc9a0d7b914deb409800d05be18fd8859e2b0f809af7d52d"
+      "sha256": "d69ac24a93d86a935bf74e0bfdad3b9c3fce82d591c2b36e4aaaa09ec42044ec"
     },
     {
       "file": "04-xtensa.patch",
@@ -398,13 +400,13 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "f1e6b517700351ef7452a5eb5154b62ee4549331aeb774b6a94fe253b55da14b",
+      "sha256": "35e438be32f3b1df4af7945714432c4788e9549646b8f607c1710a135c06556c",
       "tracked": true
     }
   },
   "previous": {
-    "gitCommit": "768e36936613b72681de97635edc0c3f4d2bb29c",
-    "sha256": "3cb17d8351254651607b9b4e3f6f5805edbef0e894173fe0f98cb9497bc5c8ef",
-    "note": "feat(esp): pin hold, ESP32-S3 I2C slave and the Wi-Fi scan list"
+    "gitCommit": "75047259a4b0c4bcef66b0f6ae6a3ae79ec593d0",
+    "sha256": "f1e6b517700351ef7452a5eb5154b62ee4549331aeb774b6a94fe253b55da14b",
+    "note": "fix(qemu): the classic ESP32 no longer stops receiving Wi-Fi in big downloads"
   }
 }

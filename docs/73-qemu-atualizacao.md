@@ -106,6 +106,11 @@ De onde veio o ganho, todo no QEMU (conjuntos 02, 03 e 06):
 - **Evento periódico esperado.** Se o programa age a cada 1 ms, o detector vai direto ao instante previsto, no lugar de procurar por bisseção.
 - **UART sob demanda.** O transmissor só acorda a CPU quando uma interrupção pode mudar. A 921600 baud eram 80 mil paradas a cada 5 s.
 - **O Core é avisado quando o relógio salta**, e trabalha enquanto o programa ainda chega à leitura do ADC ou à escrita no pino.
+- **No Windows, o socket da rede não é consultado a cada volta do laço principal** (`util/aio-win32.c`, conjunto 03). O QEMU
+  perguntava ao `select()` pelos sockets do contexto de E/S em toda volta, segurando o BQL. Com a rede do LasecSimul (o netdev
+  liga ao gateway) isso custava 7 a 14 % numa aula com Wi-Fi (II1P07, 2,08× contra 2,23× na rede interna do QEMU). Os sockets
+  avisam pelo evento do próprio contexto, então o `select()` agora só roda depois desse evento, de um socket novo, ou enquanto
+  o anterior achou um pronto: a II1P07 vai a 2,30× pelo gateway.
 
 O que o detector salta não pode mudar o que o programa faz. `node scripts/test-loop-skip.mjs <projeto>=<merged.bin>` roda o projeto com e sem os
 atalhos e compara cada escrita de registrador, com o instante (`LASECSIMUL_EVENT_LOG` no QEMU). O boot sai idêntico ao nanossegundo, e um projeto

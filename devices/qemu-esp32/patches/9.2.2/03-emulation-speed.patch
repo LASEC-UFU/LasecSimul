@@ -2,9 +2,9 @@ Velocidade do emulador
 
 Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
 Problema: Laços de espera, acessos a registradores e a troca de blocos gastavam quase todo o tempo do computador.
-Por que: Laço que não faz nada é saltado até o próximo acontecimento, sem mudar o que o programa vê; acesso de 32 bits a periférico sem passos genéricos; janela de registradores do Xtensa sem cópias.
+Por que: Laço que não faz nada é saltado até o próximo acontecimento, sem mudar o que o programa vê; acesso de 32 bits a periférico sem passos genéricos; janela de registradores do Xtensa sem cópias. No Windows, os sockets do laço principal (o netdev do gateway) só são consultados com select() depois de um evento, e não a cada volta segurando o BQL.
 Depende de: 01, 02
-Protegido por: scripts/qemu.py compare, test-esp-board: pwm_1kHz_25 (pulseIn), scripts/test-loop-skip.mjs: com LASECSIMUL_LOOP_SKIP=0 o programa faz o mesmo
+Protegido por: scripts/qemu.py compare, test-esp-board: pwm_1kHz_25 (pulseIn), scripts/test-loop-skip.mjs: com LASECSIMUL_LOOP_SKIP=0 o programa faz o mesmo, aula II1P07 pelo gateway: a mesma velocidade da rede interna do QEMU
 No upstream: memory_region_enable_lockless_io é um backport; o resto é nosso.
 Sai quando: lockless_io: ao passar para uma base que já o tenha.
 ---
@@ -2970,3 +2970,110 @@ index 4a7e705367a1d8cfc30ddb6cff9d9c9cd45cbc7b..880d8aebfe1ce77c1574626d858602da
  void tcg_gen_lookup_and_goto_ptr(void)
  {
      TCGv_ptr ptr;
+diff --git a/util/aio-win32.c b/util/aio-win32.c
+index 6583d5c5f31a3de12cb3ff44ae4407a3fde05737..d9c24f73386c9f16360aa7839c504622056b7269 100644
+--- a/util/aio-win32.c
++++ b/util/aio-win32.c
+@@ -33,9 +33,39 @@ struct AioHandler {
+     GPollFD pfd;
+     int deleted;
+     void *opaque;
++    /* On the node of ctx->notifier: the sockets need a select() (see aio_prepare). */
++    bool socket_check;
+     QLIST_ENTRY(AioHandler) node;
+ };
+ 
++/*
++ * LasecSimul: aio_prepare() asked select() about the sockets of a context on every turn of the
++ * main loop, holding the BQL. With one socket (the network gateway's netdev) that cost up to 14%
++ * of an ESP32's speed. A context's sockets signal its notifier (WSAEventSelect in
++ * aio_set_fd_handler), so they need a select() only after the notifier fired, after a handler
++ * changed, or while the last select() found one ready.
++ */
++static AioHandler *notifier_node(AioContext *ctx)
++{
++    AioHandler *node;
++
++    QLIST_FOREACH_RCU(node, &ctx->aio_handlers, node) {
++        if (node->e == &ctx->notifier && node->io_notify && !node->deleted) {
++            return node;
++        }
++    }
++    return NULL;
++}
++
++static void socket_check_needed(AioContext *ctx)
++{
++    AioHandler *node = notifier_node(ctx);
++
++    if (node) {
++        node->socket_check = true;
++    }
++}
++
+ static void aio_remove_fd_handler(AioContext *ctx, AioHandler *node)
+ {
+     /*
+@@ -122,6 +152,7 @@ void aio_set_fd_handler(AioContext *ctx,
+         QLIST_INSERT_HEAD_RCU(&ctx->aio_handlers, node, node);
+         event = event_notifier_get_handle(&ctx->notifier);
+         qemu_socket_select(fd, event, bitmask, NULL);
++        socket_check_needed(ctx);
+     }
+     if (old_node) {
+         aio_remove_fd_handler(ctx, old_node);
+@@ -181,8 +212,8 @@ void aio_set_event_notifier_poll(AioContext *ctx,
+ bool aio_prepare(AioContext *ctx)
+ {
+     static struct timeval tv0;
+-    AioHandler *node;
+-    bool have_select_revents = false;
++    AioHandler *node, *notifier;
++    bool have_select_revents = false, have_sockets = false;
+     fd_set rfds, wfds;
+ 
+     /*
+@@ -197,12 +228,23 @@ bool aio_prepare(AioContext *ctx)
+     QLIST_FOREACH_RCU(node, &ctx->aio_handlers, node) {
+         if (node->io_read) {
+             FD_SET ((SOCKET)node->pfd.fd, &rfds);
++            have_sockets = true;
+         }
+         if (node->io_write) {
+             FD_SET ((SOCKET)node->pfd.fd, &wfds);
++            have_sockets = true;
+         }
+     }
+ 
++    notifier = notifier_node(ctx);
++    if (!have_sockets || (notifier && !notifier->socket_check)) {
++        qemu_lockcnt_dec(&ctx->list_lock);
++        return false;
++    }
++    if (notifier) {
++        notifier->socket_check = false;
++    }
++
+     if (select(0, &rfds, &wfds, NULL, &tv0) > 0) {
+         QLIST_FOREACH_RCU(node, &ctx->aio_handlers, node) {
+             node->pfd.revents = 0;
+@@ -217,6 +259,9 @@ bool aio_prepare(AioContext *ctx)
+             }
+         }
+     }
++    if (have_select_revents && notifier) {
++        notifier->socket_check = true; /* a read may leave data behind: ask again next turn */
++    }
+ 
+     qemu_lockcnt_dec(&ctx->list_lock);
+     return have_select_revents;
+@@ -269,6 +314,9 @@ static bool aio_dispatch_handlers(AioContext *ctx, HANDLE event)
+             (revents || event_notifier_get_handle(node->e) == event) &&
+             node->io_notify) {
+             node->pfd.revents = 0;
++            if (node->e == &ctx->notifier) {
++                node->socket_check = true; /* maybe a socket event: see aio_prepare */
++            }
+             node->io_notify(node->e);
+ 
+             /* aio_notify() does not count as progress */
