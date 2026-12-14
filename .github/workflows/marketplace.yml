@@ -1,0 +1,64 @@
+name: Marketplace
+
+# Publica no VS Code Marketplace os .vsix de uma release do GitHub (Windows e Linux, a mesma versão), com a
+# publicação confiável do Marketplace (OIDC): nenhum token guardado no repositório. Os tokens globais (PAT) do Azure
+# DevOps foram aposentados em 01/12/2026.
+#
+# Uma vez, no Marketplace (marketplace.visualstudio.com/manage, publicador josuemoraisgh, Trusted Publishing, Create):
+# dono LASEC-UFU, repositório LasecSimul, workflow marketplace.yml, ambiente vazio. Depois, no GitHub, a variável do
+# repositório MARKETPLACE_PUBLISH = true (Settings > Secrets and variables > Actions > Variables). Ver docs/19.
+#
+# Roda sozinho depois de cada "Package Installers" de uma tag que terminou bem; à mão, com a versão (por exemplo
+# v0.0.130), publica uma release que já existe.
+
+on:
+  workflow_run:
+    workflows: ["Package Installers"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release (tag) a publicar, ex.: v0.0.130"
+        required: true
+        type: string
+
+jobs:
+  publish:
+    name: Publicar no Marketplace
+    if: >-
+      vars.MARKETPLACE_PUBLISH == 'true' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Baixar os .vsix da release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.event.workflow_run.head_branch }}
+        run: |
+          mkdir vsix
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.vsix' --dir vsix
+          ls -l vsix
+          version="${TAG#v}"
+          for package in vsix/*.vsix; do
+            case "$package" in
+              *"-$version-"*) ;;
+              *) echo "::error::$package não é da versão $version"; exit 1 ;;
+            esac
+          done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Publicar (Windows e Linux, a mesma versão)
+        shell: bash
+        run: |
+          shopt -s nullglob
+          packages=(vsix/*.vsix)
+          [ ${#packages[@]} -gt 0 ] || { echo "::error::a release não tem .vsix"; exit 1; }
+          # --skip-duplicate: um pacote já enviado à mão (o do Windows, até aqui) não faz o job falhar.
+          npx -y @vscode/vsce@4.1.1 publish --oidc --skip-duplicate --packagePath "${packages[@]}"

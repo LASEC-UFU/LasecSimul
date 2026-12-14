@@ -235,6 +235,30 @@ Triggers atuais:
 - `workflow_dispatch`
 - push de tag `v*`
 
+## Publicar no VS Code Marketplace
+
+Cada `.vsix` é de uma plataforma (`vsce package --target win32-x64` ou `linux-x64`). O Marketplace guarda, numa
+mesma versão, um pacote por plataforma, e o VS Code instala o da plataforma dele: com só o `win32-x64` publicado, a
+extensão não aparece para quem usa Linux. Os dois precisam ser publicados, na mesma versão.
+
+`.github/workflows/marketplace.yml` faz isso com a publicação confiável do Marketplace (OIDC, `vsce publish --oidc`):
+sem token guardado no repositório. Os tokens globais (PAT) do Azure DevOps, que o `vsce` usava, foram aposentados em
+01/12/2026. O workflow baixa os `.vsix` da release do GitHub e publica os dois de uma vez (`--packagePath`); com
+`--skip-duplicate`, um pacote que já foi enviado à mão não o faz falhar. Ele roda sozinho quando o *Package
+Installers* de uma tag termina bem, e à mão (Actions > Marketplace > Run workflow) com a versão, para publicar uma
+release que já existe.
+
+Ligar, uma vez:
+
+1. Em marketplace.visualstudio.com/manage, no publicador `josuemoraisgh`, abra **Trusted Publishing** e, em
+   **Create**: nome da política à escolha, dono do repositório `LASEC-UFU`, repositório `LasecSimul`, workflow
+   `marketplace.yml`, ambiente vazio. **Create**.
+2. No GitHub, em Settings > Secrets and variables > Actions > Variables, crie `MARKETPLACE_PUBLISH` com o valor `true`.
+   Sem ela, o workflow não faz nada.
+3. Para a versão que já saiu, rode o workflow à mão com a versão (por exemplo `v0.0.130`).
+
+Depois disso, não é preciso enviar nada pela página do Marketplace.
+
 ## Observacoes e limites conhecidos
 
 - O Windows gera `.exe` nativo com provisionador SetupAPI; ainda nao ha `.msi`.
