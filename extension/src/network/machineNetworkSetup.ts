@@ -7,7 +7,7 @@ import { spawn } from "child_process";
 import { fileExists, readJsonFile } from "../pathUtils";
 import { logSimulation } from "../diagnostics/simulationLog";
 import { resolveCoreExecutablePath } from "../core/coreExecutable";
-import { isMachineNetworkConfigCurrent, linuxLabNetworkCommand, shouldOfferMachineNetworkSetup } from "./machineNetworkState";
+import { isMachineNetworkConfigCurrent, linuxLabNetworkCommand, MachineNetworkConfig, setupFailureSummary, shouldOfferMachineNetworkSetup } from "./machineNetworkState";
 import { resolveNetworkMode } from "./networkMode";
 import { openReleaseAsset, readBody, type ReleaseAssetSource } from "./releaseAssets";
 
@@ -65,17 +65,25 @@ function readMachineSetupLogTail(maxCharacters = 12000): string {
  * gateway de uma versão anterior já existem. Inconsistências mais sutis ainda podem ser reparadas
  * pelo comando manual `lasecsimul.network.installMachineSetup`. */
 function isMachineNetworkInfraCurrent(expectedGatewayPort: number, expectedProductVersion: string): boolean {
+  return isMachineNetworkConfigCurrent(
+    readMachineNetworkConfig(),
+    expectedGatewayPort,
+    process.platform === "linux" ? undefined : expectedProductVersion,
+  );
+}
+
+function readMachineNetworkConfig(): MachineNetworkConfig | undefined {
   const configPath = machineNetworkConfigPath();
-  if (!fileExists(configPath)) return false;
+  if (!fileExists(configPath)) return undefined;
   try {
-    return isMachineNetworkConfigCurrent(
-      readJsonFile(configPath),
-      expectedGatewayPort,
-      process.platform === "linux" ? undefined : expectedProductVersion,
-    );
+    return readJsonFile(configPath) as MachineNetworkConfig;
   } catch {
-    return false;
+    return undefined;
   }
+}
+
+function openSetupLog(): void {
+  void vscode.window.showTextDocument(vscode.Uri.file(machineProgramDataSetupLogPath()));
 }
 
 function extensionVersion(context: vscode.ExtensionContext): string {
@@ -178,7 +186,7 @@ async function downloadAndVerifySetupExe(context: vscode.ExtensionContext, versi
   return exePath;
 }
 
-async function installMachineNetworkInfra(context: vscode.ExtensionContext, version: string): Promise<void> {
+async function installMachineNetworkInfra(context: vscode.ExtensionContext, version: string, gatewayPort: number): Promise<void> {
   await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
@@ -216,11 +224,29 @@ async function installMachineNetworkInfra(context: vscode.ExtensionContext, vers
         }
         throw new Error(result.stderr || `LasecSimul.Setup.exe --provision-network retornou código ${result.code}.`);
       }
+      // Conferido pelo que a extensao le na proxima vez: sem isso, uma instalacao que nao gravasse a versao certa
+      // voltaria a ser oferecida a cada abertura, sem dizer por que.
+      const config = readMachineNetworkConfig();
+      if (!isMachineNetworkInfraCurrent(gatewayPort, version)) {
+        throw new Error(
+          `o instalador terminou, mas ${machineNetworkConfigPath()} registra a versão ` +
+            `${config?.productVersion ?? "nenhuma"} e a porta ${config?.gatewayPort ?? "nenhuma"} ` +
+            `(esperadas ${version} e ${gatewayPort}).`
+        );
+      }
       logSimulation(
         "info",
-        "Driver TAP, bridge de rede e gateway instalados/reparados com sucesso.",
+        "Driver TAP, rede roteada e gateway instalados/reparados com sucesso.",
         { stage: "network-setup", notify: true }
       );
+      if (config?.natConflict) {
+        const message =
+          "A rede do laboratório foi instalada, mas o NAT do Windows (WinNAT) já é usado por outra rede " +
+          "(Docker, WSL ou Hyper-V): o ESP32 alcança este computador (ping, HTTP, nome .local), mas não a internet. " +
+          "Para a internet, remova a outra rede NAT (Get-NetNat no PowerShell) ou use o modo de rede \"isolated\".";
+        logSimulation("warning", message, { stage: "network-setup" });
+        void vscode.window.showWarningMessage(message);
+      }
     }
   );
 }
@@ -274,15 +300,22 @@ async function offerInstall(context: vscode.ExtensionContext, version: string, o
     installLinuxLabNetwork(context, version);
     return;
   }
+  // Outra janela do VS Code pode ter instalado enquanto esta pergunta esperava: cada janela decide ao abrir.
+  const gatewayPort = vscode.workspace.getConfiguration("lasecsimul.network").get<number>("gatewayPort", 9011);
+  if (options.allowDismiss && isMachineNetworkInfraCurrent(gatewayPort, version)) {
+    void vscode.window.showInformationMessage("A rede do laboratório já está instalada nesta versão (por outra janela do VS Code).");
+    return;
+  }
 
   try {
-    await installMachineNetworkInfra(context, version);
+    await installMachineNetworkInfra(context, version, gatewayPort);
   } catch (err) {
-    logSimulation(
-      "error",
-      `Falha ao instalar a infraestrutura de rede: ${err instanceof Error ? err.message : String(err)}`,
-      { stage: "network-setup" }
-    );
+    const detail = err instanceof Error ? err.message : String(err);
+    logSimulation("error", `Falha ao instalar a infraestrutura de rede: ${detail}`, { stage: "network-setup" });
+    // A janela do instalador fecha; o motivo fica aqui, com o registro completo a um clique.
+    const summary = setupFailureSummary(readMachineSetupLogTail()) ?? detail.split(/\r?\n/)[0];
+    const open = "Abrir o registro do instalador";
+    if (await vscode.window.showErrorMessage(`A instalação da rede do laboratório falhou: ${summary}`, open) === open) openSetupLog();
   }
 }
 

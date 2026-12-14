@@ -34,7 +34,11 @@ internal static class Program
             if (args.Contains("--uninstall-machine", StringComparer.OrdinalIgnoreCase))
                 return IsAdministrator() ? UninstallMachine(args) : RunElevated(args, "--uninstall-machine");
             if (args.Contains("--provision-network", StringComparer.OrdinalIgnoreCase))
-                return ProvisionNetwork(args);
+            {
+                var provisioned = ProvisionNetwork(args);
+                if (provisioned != 0) WaitToBeRead(args);
+                return provisioned;
+            }
 
             Console.WriteLine("LasecSimul Setup");
             var payloadDir = PreparePayloadDirectory();
@@ -92,8 +96,20 @@ internal static class Program
         {
             AppendSetupLog($"FALHA: {ex}");
             Console.Error.WriteLine($"Falha no instalador: {ex.Message}");
+            WaitToBeRead(args);
             return 1;
         }
+    }
+
+    // A janela elevada fechava assim que o erro aparecia, sem tempo de ler. Ela agora espera (ate' 10 minutos), e o
+    // registro inteiro fica em setup.log, que a extensao tambem mostra.
+    private static void WaitToBeRead(string[] args)
+    {
+        if (!args.Contains("--provision-network", StringComparer.OrdinalIgnoreCase) || Console.IsInputRedirected) return;
+        Console.Error.WriteLine();
+        Console.Error.WriteLine($"O registro completo está em {SetupLogPath()}.");
+        Console.Error.WriteLine("Pressione Enter para fechar esta janela.");
+        Task.Run(Console.ReadLine).Wait(TimeSpan.FromMinutes(10));
     }
 
     private static bool ShouldProvisionTapInfrastructure(string[] args)
@@ -193,13 +209,13 @@ internal static class Program
                     true);
                 if (routed.ExitCode != 0) failures.Add("endereço da TAP roteada ausente");
                 var bridge = Run("netsh.exe", new[] { "bridge", "show", "adapter" }, capture: true, acceptFailure: true);
-                if (bridge.ExitCode == 0 && bridge.Output.Contains(TapName, StringComparison.OrdinalIgnoreCase))
+                if (bridge.ExitCode == 0 && AdapterIsBridged(bridge.Output, TapName))
                     failures.Add("TAP roteada ainda pertence a uma bridge");
             }
             else
             {
                 var bridge = Run("netsh.exe", new[] { "bridge", "show", "adapter" }, capture: true, acceptFailure: true);
-                if (bridge.ExitCode != 0 || !bridge.Output.Contains(TapName, StringComparison.OrdinalIgnoreCase))
+                if (bridge.ExitCode != 0 || !AdapterIsBridged(bridge.Output, TapName))
                     failures.Add("TAP não pertence à bridge");
             }
             using (var key = Registry.LocalMachine.OpenSubKey(UninstallRegistryPath))
@@ -264,10 +280,30 @@ internal static class Program
             }
         }
 
-        // Repair/update is idempotent: release the TAP before replacing the driver or gateway.
+        // Repair/update is idempotent: release the TAP before replacing the driver or gateway. The task is disabled
+        // first: it starts the gateway again every minute (GatewayTaskXml), and a repair takes longer than that.
+        Run("schtasks.exe", new[] { "/Change", "/TN", GatewayTaskName, "/DISABLE" },
+            capture: true, acceptFailure: true);
         Run("schtasks.exe", new[] { "/End", "/TN", GatewayTaskName },
             capture: true, acceptFailure: true);
         Thread.Sleep(500);
+        try
+        {
+            return ProvisionNetworkSteps(args, networkMode, physical);
+        }
+        catch
+        {
+            // A tarefa antiga volta a valer: um gateway velho funcionando e' melhor que nenhum.
+            Run("schtasks.exe", new[] { "/Change", "/TN", GatewayTaskName, "/ENABLE" },
+                capture: true, acceptFailure: true);
+            Run("schtasks.exe", new[] { "/Run", "/TN", GatewayTaskName },
+                capture: true, acceptFailure: true);
+            throw;
+        }
+    }
+
+    private static int ProvisionNetworkSteps(string[] args, string networkMode, PhysicalAdapter? physical)
+    {
 
         var programData = MachineProgramDataDirectory();
         var driverDir = Path.Combine(programData, "Drivers", "tap-windows6-9.27.0", "amd64");
@@ -299,6 +335,7 @@ internal static class Program
         var tapExistedBeforeProvisioning = !string.IsNullOrWhiteSpace(GetAdapterPnpDeviceId(TapName));
         var tapDeviceInstanceId = EnsureTapAdapter(infPath, devconPath, TapName);
         BridgeInfo? bridge = null;
+        var natConflict = false;
         try
         {
             if (networkMode == "lab-router")
@@ -310,7 +347,7 @@ internal static class Program
                 if (oldBridgeGuid is not null && PreviouslyOwnedBridgeGuid() is string oldOwnedGuid &&
                     oldOwnedGuid.Equals(oldBridgeGuid, StringComparison.OrdinalIgnoreCase))
                     RollBackBridge(new BridgeInfo(oldBridgeGuid, true), TapName);
-                ConfigureRoutedTap(TapName, DefaultNetworkNamespace);
+                natConflict = ConfigureRoutedTap(TapName, DefaultNetworkNamespace);
             }
             else
             {
@@ -337,7 +374,7 @@ internal static class Program
 
         var installDir = MachineInstallDirectory();
         Directory.CreateDirectory(installDir);
-        var gatewayPath = ExtractResource("NetworkGateway", Path.Combine(installDir, "LasecSimul.NetworkGateway.exe"));
+        var gatewayPath = ExtractGateway(Path.Combine(installDir, "LasecSimul.NetworkGateway.exe"));
         var uninstallerPath = InstallMachineUninstaller(installDir);
         InstallGatewayTask(gatewayPath);
 
@@ -357,6 +394,7 @@ internal static class Program
             gatewayAddress = "127.0.0.1",
             gatewayPort = GatewayPort,
             driver = "TAP-Windows6 9.27.0",
+            natConflict, // a extensao avisa: sem internet para o ESP32 neste computador
         };
         File.WriteAllText(Path.Combine(programData, "network.json"), JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true }));
         RegisterMachineUninstaller(uninstallerPath, installDir);
@@ -538,8 +576,7 @@ internal static class Program
                     var existingMembers = Run(
                         "netsh.exe", new[] { "bridge", "show", "adapter" },
                         capture: true, acceptFailure: true);
-                    if (existingMembers.ExitCode != 0 ||
-                        !existingMembers.Output.Contains(physical.Name, StringComparison.OrdinalIgnoreCase))
+                    if (existingMembers.ExitCode != 0 || !AdapterIsBridged(existingMembers.Output, physical.Name))
                     {
                         throw new InvalidOperationException(
                             $"Já existe uma bridge que não pertence ao LasecSimul e não contém '{physical.Name}'. " +
@@ -556,8 +593,7 @@ internal static class Program
                 var status = Run("netsh.exe", new[] { "bridge", "show", "adapter" }, capture: true, acceptFailure: true);
                 statusOutput = status.Output;
                 membersVisible = status.ExitCode == 0 &&
-                    status.Output.Contains(physical.Name, StringComparison.OrdinalIgnoreCase) &&
-                    status.Output.Contains(tapName, StringComparison.OrdinalIgnoreCase);
+                    AdapterIsBridged(status.Output, physical.Name) && AdapterIsBridged(status.Output, tapName);
                 if (membersVisible) break;
                 Thread.Sleep(500);
             }
@@ -575,7 +611,8 @@ internal static class Program
         }
     }
 
-    private static void ConfigureRoutedTap(string tapName, int networkNamespace)
+    // Verdadeiro quando o WinNAT ja' e' de outra rede (Docker, WSL, Hyper-V): a TAP funciona, sem internet para o ESP32.
+    private static bool ConfigureRoutedTap(string tapName, int networkNamespace)
     {
         if (!TryGetAdapterIfIndex(tapName, out var tapIndex))
             throw new InvalidOperationException($"Não foi possível obter o ifIndex de '{tapName}'.");
@@ -619,9 +656,11 @@ internal static class Program
         var result = RunPowerShell(command, true);
         if (result.ExitCode != 0)
             throw new InvalidOperationException($"Falha ao configurar a TAP roteada: {result.Output}");
-        if (result.Output.Contains("LASECSIMUL_NAT_CONFLICT", StringComparison.OrdinalIgnoreCase))
-            Console.WriteLine("Aviso: WinNAT já está ocupado por outra rede (Docker/WSL/Hyper-V); a TAP continua funcional sem NAT. Configure ICS ou libere uma instância WinNAT para habilitar internet na ESP32.");
         Console.WriteLine($"TAP roteada configurada: {tapName}={tapAddress}/16; namespace={networkNamespace}");
+        if (!result.Output.Contains("LASECSIMUL_NAT_CONFLICT", StringComparison.OrdinalIgnoreCase)) return false;
+        Console.WriteLine("Aviso: WinNAT já está ocupado por outra rede (Docker/WSL/Hyper-V); a TAP continua funcional sem NAT. Configure ICS ou libere uma instância WinNAT para habilitar internet na ESP32.");
+        AppendSetupLog("Aviso: o WinNAT ja' e' de outra rede (Docker/WSL/Hyper-V): o ESP32 alcanca este computador, sem internet.");
+        return true;
     }
 
     private static void RemoveRoutedTap(string tapName, int networkNamespace)
@@ -677,6 +716,23 @@ internal static class Program
 
     private static bool LooksLikeNetshHelp(string output) =>
         Regex.IsMatch(output, @"(^|\r?\n)\s*(Usage|Utiliza[cç][aã]o)\s*:", RegexOptions.IgnoreCase);
+
+    // `netsh bridge show adapter`: o Windows de antes listava so' os membros da bridge; os novos listam todo adaptador que
+    // poderia ser um, com a coluna IsBridged (Yes/No, ou traduzida). Antes so' se procurava o nome, e no Windows novo a
+    // TAP roteada parecia estar numa bridge para sempre: a instalacao nunca ficava "saudavel".
+    internal static bool AdapterIsBridged(string netshOutput, string adapterName)
+    {
+        foreach (var line in netshOutput.Split('\n'))
+        {
+            var at = line.IndexOf(adapterName, StringComparison.OrdinalIgnoreCase);
+            if (at < 0) continue;
+            var columns = line[(at + adapterName.Length)..].Split(new[] { ' ', '\t', '\r' }, StringSplitOptions.RemoveEmptyEntries);
+            if (columns.Length == 0) return true; // o formato antigo: estar na lista e' ser membro
+            var answer = columns[0].Trim().ToLowerInvariant();
+            return answer is not ("no" or "não" or "nao" or "false" or "nein" or "non" or "nee");
+        }
+        return false;
+    }
 
     private static string? FindBridgeGuid()
     {
@@ -1011,6 +1067,25 @@ internal static class Program
     }
 
     private static string PreparePayloadDirectory() { var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LasecSimul", "InstallerPayload"); Directory.CreateDirectory(root); return root; }
+    // O gateway antigo pode ainda estar saindo (schtasks /End nao espera): o executavel fica em uso por alguns
+    // segundos. Um gateway que sobrou e' encerrado; e' so' nosso.
+    private static string ExtractGateway(string destination)
+    {
+        for (var attempt = 0; ; ++attempt)
+        {
+            try
+            {
+                return ExtractResource("NetworkGateway", destination);
+            }
+            catch (IOException) when (attempt < 20)
+            {
+                if (attempt == 0)
+                    Run("taskkill.exe", new[] { "/F", "/IM", Path.GetFileName(destination) }, capture: true, acceptFailure: true);
+                Thread.Sleep(500);
+            }
+        }
+    }
+
     private static string ExtractResource(string resourceName, string destination) { Directory.CreateDirectory(Path.GetDirectoryName(destination)!); using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName) ?? throw new InvalidOperationException($"Recurso '{resourceName}' não foi embutido."); using var output = File.Create(destination); stream.CopyTo(output); return destination; }
 
     private static string? ResolveCodeCli()

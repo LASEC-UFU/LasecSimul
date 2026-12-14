@@ -2,6 +2,14 @@ export interface MachineNetworkConfig {
   schemaVersion?: number;
   gatewayPort?: number;
   productVersion?: string;
+  /** O WinNAT ja' era de outra rede (Docker, WSL, Hyper-V): o ESP32 alcanca o computador, mas nao a internet. */
+  natConflict?: boolean;
+}
+
+/** A linha que explica a falha do instalador, tirada do setup.log ("FALHA: System.X: mensagem"). */
+export function setupFailureSummary(setupLog: string): string | undefined {
+  const match = /FALHA: (?:[\w.]+(?:Exception|Error): )?([^\r\n]+)/.exec(setupLog);
+  return match?.[1]?.trim() || undefined;
 }
 
 export interface MachineNetworkSetupOfferState {

@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { isMachineNetworkConfigCurrent, linuxLabNetworkCommand, shouldOfferMachineNetworkSetup } from "./machineNetworkState";
+import { isMachineNetworkConfigCurrent, linuxLabNetworkCommand, setupFailureSummary, shouldOfferMachineNetworkSetup } from "./machineNetworkState";
 
 assert.strictEqual(
   shouldOfferMachineNetworkSetup({
@@ -119,5 +119,16 @@ assert.strictEqual(
 
 assert.strictEqual(isMachineNetworkConfigCurrent(undefined, 9011, "0.0.15"), false);
 assert.strictEqual(isMachineNetworkConfigCurrent("invalid", 9011, "0.0.15"), false);
+
+// O motivo de uma falha do instalador, como o setup.log o grava (Program.cs, Main).
+assert.strictEqual(
+  setupFailureSummary(
+    "2026-12-14T07:06:27 BEGIN: --provision-network\n" +
+      "2026-12-14T07:06:54 FALHA: System.InvalidOperationException: Falha ao configurar a TAP roteada: acesso negado\n" +
+      "   at LasecSimul.Setup.Program.ConfigureRoutedTap(String tapName, Int32 networkNamespace)\n",
+  ),
+  "Falha ao configurar a TAP roteada: acesso negado",
+);
+assert.strictEqual(setupFailureSummary("2026-12-14T07:06:54 COMMAND: schtasks.exe /Run; exit=0\n"), undefined);
 
 console.log("machineNetworkState tests passed");
