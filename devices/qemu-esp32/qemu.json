@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "7ff936fb11f594fff2e12810a280b1c4671295f4"
+    "tree": "b330b353f1bb055d13002b2174b328c18fc73735"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -251,7 +251,7 @@
         "tests/unit/test-esp32-wifi-link.c",
         "tests/qtest/esp32-network-test.c"
       ],
-      "sha256": "ac0c3aed06078ccddc746795625f122b91052244914acc488907aeab6c562b00"
+      "sha256": "0d5a4bf9953eb619d965bd8ec6e84391410b468ce1904d0e316d116db517e6fa"
     },
     {
       "file": "08-esp-family-esp32s3.patch",
@@ -398,13 +398,13 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "3cb17d8351254651607b9b4e3f6f5805edbef0e894173fe0f98cb9497bc5c8ef",
+      "sha256": "f1e6b517700351ef7452a5eb5154b62ee4549331aeb774b6a94fe253b55da14b",
       "tracked": true
     }
   },
   "previous": {
-    "gitCommit": "e9d4423c7c4afd100d54ea680c7cafc9bea6f100",
-    "sha256": "43f494f957b89994da67511ca718e7401cfbe1d75d75fc78f09a50cf0fd73e30",
-    "note": "feat(esp32s3): Wi-Fi, USB, I2S, touch, continuous ADC and PSRAM; fix lost interrupts on both chips"
+    "gitCommit": "768e36936613b72681de97635edc0c3f4d2bb29c",
+    "sha256": "3cb17d8351254651607b9b4e3f6f5805edbef0e894173fe0f98cb9497bc5c8ef",
+    "note": "feat(esp): pin hold, ESP32-S3 I2C slave and the Wi-Fi scan list"
   }
 }

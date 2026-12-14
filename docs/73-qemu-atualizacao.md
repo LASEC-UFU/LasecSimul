@@ -132,7 +132,7 @@ software a 50 µs): desvia cerca de 0,01 %. Esperas de menos de 30 µs nesses la
 | USB Serial/JTAG e USB OTG do S3 | 06 e 08 | `usb_cdc` das placas `esp32s3` e `esp32s3_otg` | só um modelo vazio do JTAG | novo |
 | PSRAM do S3 | 08 | `psram` | só quando pedida na linha de comando | a placa tem 8 MB octal |
 | Sono leve e profundo | 05 | `mcu_deep_sleep`, `mcu_light_sleep*` | não existe | portado |
-| Wi-Fi (ESP32 e S3), rede do laboratório e mDNS | 07 | `mcu_firmware_openeth_network`, nos dois chips; rede do laboratório | não existe | portado |
+| Wi-Fi (ESP32 e S3), rede do LasecSimul e mDNS | 07 | `mcu_firmware_openeth_network`, nos dois chips; downloads grandes pelo gateway (a recepção retoma quando a lista de descritores acaba, nos dois chips: ver [17](17-modos-de-rede-esp32.md)) | não existe | portado |
 | Depurador | 01 e 04 | `mcu_debugger`, `run-gdb-debug-e2e.cjs` | só o GDB comum | portado |
 | Várias placas, sem sobras de processo | 01 | `mcu_multiple_controllers`, duas placas no autoteste | não existe | portado |
 | Pacotes Windows e Linux | `qemu.json` | `test-bundled-qemu-vnext.js` | não se aplica | refeito |

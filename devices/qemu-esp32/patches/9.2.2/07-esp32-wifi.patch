@@ -10,10 +10,10 @@ Sai quando: Se a Espressif publicar um modelo do rádio.
 ---
 diff --git a/hw/misc/esp32_wifi.c b/hw/misc/esp32_wifi.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..14dfafcf1ee44d0e1463fcf2d78da54f88e13092
+index 0000000000000000000000000000000000000000..cde7e91b80ac6c50dfed5345cf3e42e1b1199af6
 --- /dev/null
 +++ b/hw/misc/esp32_wifi.c
-@@ -0,0 +1,279 @@
+@@ -0,0 +1,280 @@
 +#include "qemu/osdep.h"
 +#include "qemu/log.h"
 +#include "qemu/error-report.h"
@@ -33,6 +33,7 @@ index 0000000000000000000000000000000000000000..14dfafcf1ee44d0e1463fcf2d78da54f
 +const EspWifiMac esp32_wifi_mac = {
 +    .size = 0x1000, .dma_base = 0x3ff00000,
 +    .int_status = 0xc48, .int_clr = 0xc4c,
++    .rx_next = 0x8c, .rx_last = 0x90, .rx_reload = 0x84, /* as on the ESP32-S3 (libpp: wDev_AppendRxBlocks) */
 +    .tx_queue = 0xd20, .tx_queues = 1,
 +    .fixed = {
 +        { 0x84, ~0u, 0 },  /* DMA_IN_STATUS */
@@ -295,10 +296,10 @@ index 0000000000000000000000000000000000000000..14dfafcf1ee44d0e1463fcf2d78da54f
 +type_init(esp32_wifi_register_types)
 diff --git a/hw/misc/esp32_wifi_ap.c b/hw/misc/esp32_wifi_ap.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..1ca0b0d8ac13724f8fc61e08501bb44403371c0b
+index 0000000000000000000000000000000000000000..9c56decdf5a36928037823b188452efae6c075a8
 --- /dev/null
 +++ b/hw/misc/esp32_wifi_ap.c
-@@ -0,0 +1,793 @@
+@@ -0,0 +1,809 @@
 +/**
 + * QEMU WLAN access point emulation
 + *
@@ -398,6 +399,7 @@ index 0000000000000000000000000000000000000000..1ca0b0d8ac13724f8fc61e08501bb444
 +{
 +    Esp32WifiState *s = (Esp32WifiState *)opaque;
 +    struct mac80211_frame *frame;
++    const bool was_full = s->inject_queue_size > Esp32_WLAN__MAX_INJECT_QUEUE_SIZE;
 +
 +    frame = s->inject_queue;
 +    if (frame) {
@@ -416,7 +418,12 @@ index 0000000000000000000000000000000000000000..1ca0b0d8ac13724f8fc61e08501bb444
 +        // us again
 +        s->inject_timer_running = 0;
 +    }
-+
++    /* While the queue was full can_receive said no, and the network backend kept its packets: a stream or socket
++     * netdev (the LasecSimul gateway) even stops reading. Without this they would wait forever, and the station
++     * would receive nothing again. */
++    if (was_full && s->inject_queue_size <= Esp32_WLAN__MAX_INJECT_QUEUE_SIZE) {
++        qemu_flush_queued_packets(qemu_get_queue(s->nic));
++    }
 +}
 +
 +static void Esp32_WLAN_Wait_ACk_timer(void *opaque)
@@ -822,11 +829,21 @@ index 0000000000000000000000000000000000000000..1ca0b0d8ac13724f8fc61e08501bb444
 +    s->mode = Esp32_Mode_Station;
 +    memcpy(s->ap_macaddr,(uint8_t[]){0x10,0x13,0x46,0xbf,0x31,0x50},sizeof(s->ap_macaddr));
 +
-+    s->inject_timer_running = 0;
 +    s->inject_sequence_number = 0;
 +
-+    s->inject_queue = NULL;
++    if (s->inject_timer) {
++        timer_del(s->inject_timer);
++    }
++    s->inject_timer_running = 0;
++    while (s->inject_queue) {
++        struct mac80211_frame *next = s->inject_queue->next_frame;
++        free(s->inject_queue);
++        s->inject_queue = next;
++    }
 +    s->inject_queue_size = 0;
++    if (s->nic) {
++        qemu_flush_queued_packets(qemu_get_queue(s->nic)); /* what the full queue held back (see the inject timer) */
++    }
 +}
 +
 +void Esp32_WLAN_setup_ap(DeviceState *dev,Esp32WifiState *s) {
