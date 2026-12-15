@@ -15,7 +15,8 @@ TAP=lasecsimul0
 NAMESPACE=42 # a rede dos ESP32: 10.42.0.0/16, a mesma do Windows e a que o Core usa
 # A versao desta rede (interface, NAT e servico), gravada em network.json: a extensao pede para instalar de novo so'
 # quando precisa de uma mais nova (REQUIRED_NETWORK_INFRASTRUCTURE em extension/src/network/machineNetworkState.ts).
-INFRASTRUCTURE=1
+# 2 (2026-12-15): o gateway (no Core) com o softAP (network/SoftApNetworks).
+INFRASTRUCTURE=2
 SERVICE=lasecsimul-gateway
 HOME_DIR=/usr/local/lib/lasecsimul
 CONFIG=$HOME_DIR/network.json

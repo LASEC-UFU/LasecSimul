@@ -2,9 +2,9 @@ Wi-Fi da família ESP ligado à rede do computador
 
 Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
 Problema: O upstream não tem o rádio: WiFi.begin() parava o programa.
-Por que: Modelo do rádio com um ponto de acesso interno, rede de usuário, rede do laboratório e mDNS. O que muda de chip para chip (endereços do MAC, blocos de RF, versões do driver) fica em tabelas: ESP32 e ESP32-S3.
+Por que: Modelo do rádio com um ponto de acesso interno, rede de usuário, rede do laboratório e mDNS. O que muda de chip para chip (endereços do MAC, blocos de RF, versões do driver) fica em tabelas: ESP32 e ESP32-S3. WiFi.softAP(): o modelo faz as estações que entram no AP de fora (a do laboratório e outras placas da mesma simulação), registradas pelo gateway por quadros de controle (EtherType 0x88B5, "LSAP"); a senha do AP é aberta como a da estação.
 Depende de: 05
-Protegido por: mcu_firmware_openeth_network, mcu_firmware_openeth_network esp32s3, scripts/test-mdns-linux.js, tests/unit/test-esp32-wifi-link
+Protegido por: mcu_firmware_openeth_network, mcu_firmware_openeth_network esp32s3, scripts/test-mdns-linux.js, tests/unit/test-esp32-wifi-link, softAP: SoftApSelfTest (gateway do Windows), softap_networks (Core, Linux)
 No upstream: Só do LasecSimul.
 Sai quando: Se a Espressif publicar um modelo do rádio.
 ---
@@ -1111,10 +1111,10 @@ index 0000000000000000000000000000000000000000..9c56decdf5a36928037823b188452efa
 +
 diff --git a/hw/misc/esp32_wifi_link.c b/hw/misc/esp32_wifi_link.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..21c10584bc91d1f25e4c500fa45146c5bad3bf27
+index 0000000000000000000000000000000000000000..1b35e1df55f4c1e244b2403dfa4776d920aca582
 --- /dev/null
 +++ b/hw/misc/esp32_wifi_link.c
-@@ -0,0 +1,671 @@
+@@ -0,0 +1,969 @@
 +/*
 + * ESP32 Wi-Fi transparent uplink: pure frame/link logic.
 + * See include/hw/misc/esp32_wifi_link.h for the model.
@@ -1218,8 +1218,10 @@ index 0000000000000000000000000000000000000000..21c10584bc91d1f25e4c500fa45146c5
 +    return ESP32_WLAN_ERR_UNSUPPORTED;
 +}
 +
-+int esp32_wlan_data_to_ethernet(const uint8_t *frame, size_t len,
-+                                uint8_t *eth, size_t cap, size_t *eth_len)
++/* A data frame in one direction -> Ethernet II: a station transmits ToDS (DA=addr3, SA=addr2), an AP FromDS (DA=addr1,
++ * SA=addr3). */
++static int data_to_ethernet(const uint8_t *frame, size_t len, bool from_ds,
++                            uint8_t *eth, size_t cap, size_t *eth_len)
 +{
 +    Esp32WlanHeader h;
 +    int r = esp32_wlan_parse_header(frame, len, &h);
@@ -1235,8 +1237,9 @@ index 0000000000000000000000000000000000000000..21c10584bc91d1f25e4c500fa45146c5
 +    if (h.flags & ESP32_WLAN_FLAG_PROTECTED) {
 +        return ESP32_WLAN_ERR_UNSUPPORTED;         /* the transparent link is open */
 +    }
-+    if ((h.flags & (ESP32_WLAN_FLAG_TO_DS | ESP32_WLAN_FLAG_FROM_DS)) != ESP32_WLAN_FLAG_TO_DS) {
-+        return ESP32_WLAN_ERR_UNSUPPORTED;         /* a station only transmits ToDS */
++    if ((h.flags & (ESP32_WLAN_FLAG_TO_DS | ESP32_WLAN_FLAG_FROM_DS)) !=
++            (from_ds ? ESP32_WLAN_FLAG_FROM_DS : ESP32_WLAN_FLAG_TO_DS)) {
++        return ESP32_WLAN_ERR_UNSUPPORTED;         /* a station only transmits ToDS, an AP FromDS */
 +    }
 +    const uint8_t *body = frame + h.hdr_len;
 +    const size_t body_len = len - h.hdr_len;
@@ -1263,13 +1266,25 @@ index 0000000000000000000000000000000000000000..21c10584bc91d1f25e4c500fa45146c5
 +    if (out_len > cap || out_len > ESP32_ETH_MAX_FRAME) {
 +        return ESP32_WLAN_ERR_TOO_BIG;
 +    }
-+    memcpy(eth, h.addr3, 6);                       /* DA */
-+    memcpy(eth + 6, h.addr2, 6);                   /* SA */
++    memcpy(eth, from_ds ? h.addr1 : h.addr3, 6);   /* DA */
++    memcpy(eth + 6, from_ds ? h.addr3 : h.addr2, 6); /* SA */
 +    eth[12] = body[6];
 +    eth[13] = body[7];
 +    memcpy(eth + ESP32_ETH_HDR_LEN, payload, payload_len);
 +    *eth_len = out_len;
 +    return ESP32_WLAN_OK;
++}
++
++int esp32_wlan_data_to_ethernet(const uint8_t *frame, size_t len,
++                                uint8_t *eth, size_t cap, size_t *eth_len)
++{
++    return data_to_ethernet(frame, len, false, eth, cap, eth_len);
++}
++
++int esp32_wlan_fromds_to_ethernet(const uint8_t *frame, size_t len,
++                                  uint8_t *eth, size_t cap, size_t *eth_len)
++{
++    return data_to_ethernet(frame, len, true, eth, cap, eth_len);
 +}
 +
 +static uint8_t *put_header(uint8_t *out, uint8_t type, uint8_t subtype, uint8_t flags,
@@ -1303,6 +1318,31 @@ index 0000000000000000000000000000000000000000..21c10584bc91d1f25e4c500fa45146c5
 +    }
 +    uint8_t *p = put_header(frame, ESP32_WLAN_TYPE_DATA, 0, ESP32_WLAN_FLAG_FROM_DS,
 +                            eth, bssid, eth + 6, seq);
++    memcpy(p, llc_snap, 6);
++    p[6] = eth[12];
++    p[7] = eth[13];
++    memcpy(p + ESP32_WLAN_LLC_LEN, eth + ESP32_ETH_HDR_LEN, payload_len);
++    *frame_len = out_len;
++    return ESP32_WLAN_OK;
++}
++
++int esp32_wlan_ethernet_to_tods(const uint8_t *eth, size_t eth_len,
++                                const uint8_t bssid[6], uint16_t seq,
++                                uint8_t *frame, size_t cap, size_t *frame_len)
++{
++    if (eth_len < ESP32_ETH_HDR_LEN) {
++        return ESP32_WLAN_ERR_TRUNCATED;
++    }
++    if (be16(eth + 12) < 0x0600) {
++        return ESP32_WLAN_ERR_UNSUPPORTED;
++    }
++    const size_t payload_len = eth_len - ESP32_ETH_HDR_LEN;
++    const size_t out_len = ESP32_WLAN_HDR_LEN + ESP32_WLAN_LLC_LEN + payload_len;
++    if (out_len > cap || out_len + ESP32_WLAN_FCS_LEN > ESP32_WLAN_MAX_FRAME) {
++        return ESP32_WLAN_ERR_TOO_BIG;
++    }
++    uint8_t *p = put_header(frame, ESP32_WLAN_TYPE_DATA, 0, ESP32_WLAN_FLAG_TO_DS,
++                            bssid, eth + 6, eth, seq);
 +    memcpy(p, llc_snap, 6);
 +    p[6] = eth[12];
 +    p[7] = eth[13];
@@ -1478,6 +1518,11 @@ index 0000000000000000000000000000000000000000..21c10584bc91d1f25e4c500fa45146c5
 +    return -1;
 +}
 +
++int esp32_wifi_link_network_in_use(const Esp32WifiLink *link)
++{
++    return link->state == ESP32_WIFI_LINK_IDLE ? -1 : network_of(link, link->bssid);
++}
++
 +bool esp32_wifi_link_is_up(const Esp32WifiLink *link)
 +{
 +    return link->state == ESP32_WIFI_LINK_ASSOCIATED;
@@ -1490,6 +1535,11 @@ index 0000000000000000000000000000000000000000..21c10584bc91d1f25e4c500fa45146c5
 +    }
 +    link->state = next;
 +    link->aid = 0;
++}
++
++void esp32_wifi_link_disconnect(Esp32WifiLink *link)
++{
++    link_down(link, ESP32_WIFI_LINK_IDLE);
 +}
 +
 +static bool addressed_to_link(const Esp32WifiLink *link, const uint8_t *addr)
@@ -1786,6 +1836,254 @@ index 0000000000000000000000000000000000000000..21c10584bc91d1f25e4c500fa45146c5
 +    }
 +    return count;
 +}
++
++/* ---- softAP (see esp32_wifi_link.h) ---- */
++
++static bool is_group_mac(const uint8_t *addr)
++{
++    return (addr[0] & 1) != 0;
++}
++
++void esp32_wifi_ap_reset(Esp32WifiAp *ap)
++{
++    memset(ap, 0, sizeof(*ap));
++}
++
++int esp32_wifi_ap_station_of(const Esp32WifiAp *ap, const uint8_t mac[6])
++{
++    for (unsigned k = 0; k < ESP32_WIFI_AP_STATIONS; k++) {
++        if (ap->stations[k].state != ESP32_WIFI_AP_STA_FREE && !memcmp(ap->stations[k].mac, mac, 6)) {
++            return (int)k;
++        }
++    }
++    return -1;
++}
++
++int esp32_wifi_ap_add_station(Esp32WifiAp *ap, const uint8_t mac[6])
++{
++    int k = esp32_wifi_ap_station_of(ap, mac);
++    if (k >= 0) {
++        return k;
++    }
++    for (unsigned i = 0; i < ESP32_WIFI_AP_STATIONS; i++) {
++        if (ap->stations[i].state == ESP32_WIFI_AP_STA_FREE) {
++            memset(&ap->stations[i], 0, sizeof(ap->stations[i]));
++            memcpy(ap->stations[i].mac, mac, 6);
++            ap->stations[i].state = ESP32_WIFI_AP_STA_REGISTERED;
++            return (int)i;
++        }
++    }
++    return -1;
++}
++
++void esp32_wifi_ap_remove_station(Esp32WifiAp *ap, const uint8_t mac[6])
++{
++    const int k = esp32_wifi_ap_station_of(ap, mac);
++    if (k >= 0) {
++        memset(&ap->stations[k], 0, sizeof(ap->stations[k]));
++    }
++}
++
++int esp32_wifi_ap_next_join(Esp32WifiAp *ap)
++{
++    if (!ap->up) {
++        return -1;
++    }
++    for (unsigned k = 0; k < ESP32_WIFI_AP_STATIONS; k++) {
++        if (ap->stations[k].state == ESP32_WIFI_AP_STA_REGISTERED) {
++            ap->stations[k].state = ESP32_WIFI_AP_STA_AUTHENTICATING;
++            ap->stations[k].waited = 0;
++            return (int)k;
++        }
++    }
++    return -1;
++}
++
++/* Every station that has not joined is tried again: the AP started over, or forgot them. */
++static void ap_rejoin_all(Esp32WifiAp *ap)
++{
++    for (unsigned k = 0; k < ESP32_WIFI_AP_STATIONS; k++) {
++        if (ap->stations[k].state != ESP32_WIFI_AP_STA_FREE) {
++            ap->stations[k].state = ESP32_WIFI_AP_STA_REGISTERED;
++            ap->stations[k].aid = 0;
++        }
++    }
++}
++
++static Esp32WifiApAction ap_on_beacon(Esp32WifiAp *ap, const Esp32WlanHeader *h, const uint8_t *body,
++                                      size_t body_len)
++{
++    const uint8_t *ssid, *ds;
++    uint8_t ssid_len, ds_len;
++
++    if (body_len < 12 ||
++        esp32_wlan_find_ie(body + 12, body_len - 12, ESP32_WLAN_IE_SSID, &ssid, &ssid_len) != ESP32_WLAN_OK ||
++        ssid_len > 32) {
++        return ESP32_WIFI_AP_ACT_NONE;
++    }
++    uint8_t channel = ap->channel;
++    if (esp32_wlan_find_ie(body + 12, body_len - 12, ESP32_WLAN_IE_DS_PARAMS, &ds, &ds_len) == ESP32_WLAN_OK &&
++        ds_len == 1) {
++        channel = ds[0];
++    }
++    const bool moved = ap->up && memcmp(ap->bssid, h->addr2, 6);
++    const bool changed = !ap->up || moved || ap->ssid_len != ssid_len || memcmp(ap->ssid, ssid, ssid_len) ||
++                         ap->channel != channel;
++    if (moved) {
++        ap_rejoin_all(ap);                         /* another BSSID: a new AP for its stations */
++    }
++    memcpy(ap->bssid, h->addr2, 6);
++    memcpy(ap->ssid, ssid, ssid_len);
++    ap->ssid_len = ssid_len;
++    ap->channel = channel;
++    ap->up = true;
++    /* A join still without its answer after so many beacons is tried again. */
++    for (unsigned k = 0; k < ESP32_WIFI_AP_STATIONS; k++) {
++        Esp32WifiApStation *st = &ap->stations[k];
++        if ((st->state == ESP32_WIFI_AP_STA_AUTHENTICATING || st->state == ESP32_WIFI_AP_STA_ASSOCIATING) &&
++            ++st->waited >= ESP32_WIFI_AP_JOIN_BEACONS) {
++            st->state = ESP32_WIFI_AP_STA_REGISTERED;
++        }
++    }
++    return changed ? ESP32_WIFI_AP_ACT_UP : ESP32_WIFI_AP_ACT_NONE;
++}
++
++Esp32WifiApAction esp32_wifi_ap_on_tx(Esp32WifiAp *ap, const uint8_t *frame, size_t len, unsigned *station)
++{
++    Esp32WlanHeader h;
++
++    *station = ESP32_WIFI_AP_STATIONS;
++    if (esp32_wlan_parse_header(frame, len, &h) != ESP32_WLAN_OK || !h.addr2) {
++        return ESP32_WIFI_AP_ACT_NOT_AP;
++    }
++    const uint8_t *body = frame + h.hdr_len;
++    const size_t body_len = len - h.hdr_len;
++    if (h.type == ESP32_WLAN_TYPE_MGT && h.subtype == ESP32_WLAN_MGT_BEACON) {
++        return ap_on_beacon(ap, &h, body, body_len);
++    }
++    if (!ap->up || memcmp(h.addr2, ap->bssid, 6)) {
++        return ESP32_WIFI_AP_ACT_NOT_AP;
++    }
++    if (h.type == ESP32_WLAN_TYPE_MGT) {
++        const int k = esp32_wifi_ap_station_of(ap, h.addr1);
++        Esp32WifiApStation *st = k >= 0 ? &ap->stations[k] : NULL;
++        switch (h.subtype) {
++        case ESP32_WLAN_MGT_AUTH:
++            if (!st || body_len < 6 || le16(body + 2) != 2 || st->state != ESP32_WIFI_AP_STA_AUTHENTICATING) {
++                return ESP32_WIFI_AP_ACT_NONE;
++            }
++            *station = (unsigned)k;
++            if (le16(body + 4) != 0) {
++                st->state = ESP32_WIFI_AP_STA_REGISTERED; /* refused: tried again later */
++                return ESP32_WIFI_AP_ACT_LEFT;
++            }
++            st->state = ESP32_WIFI_AP_STA_ASSOCIATING;
++            st->waited = 0;
++            return ESP32_WIFI_AP_ACT_ASSOCIATE;
++        case ESP32_WLAN_MGT_ASSOC_RESP:
++        case ESP32_WLAN_MGT_REASSOC_RESP:
++            if (!st || body_len < 6 || st->state != ESP32_WIFI_AP_STA_ASSOCIATING) {
++                return ESP32_WIFI_AP_ACT_NONE;
++            }
++            *station = (unsigned)k;
++            if (le16(body + 2) != 0) {
++                st->state = ESP32_WIFI_AP_STA_REGISTERED; /* full, or refused: tried again later */
++                return ESP32_WIFI_AP_ACT_LEFT;
++            }
++            st->state = ESP32_WIFI_AP_STA_ASSOCIATED;
++            st->aid = le16(body + 4) & 0x3fff;
++            return ESP32_WIFI_AP_ACT_JOINED;
++        case ESP32_WLAN_MGT_DEAUTH:
++        case ESP32_WLAN_MGT_DISASSOC:
++            if (is_group_mac(h.addr1)) {
++                ap_rejoin_all(ap);
++                return ESP32_WIFI_AP_ACT_LEFT;     /* station: all of them */
++            }
++            if (!st) {
++                return ESP32_WIFI_AP_ACT_NONE;
++            }
++            *station = (unsigned)k;
++            st->state = ESP32_WIFI_AP_STA_REGISTERED;
++            st->aid = 0;
++            return ESP32_WIFI_AP_ACT_LEFT;
++        default:
++            return ESP32_WIFI_AP_ACT_NONE;         /* probe responses, actions */
++        }
++    }
++    if (h.type == ESP32_WLAN_TYPE_DATA) {
++        if ((h.flags & (ESP32_WLAN_FLAG_TO_DS | ESP32_WLAN_FLAG_FROM_DS)) != ESP32_WLAN_FLAG_FROM_DS ||
++            (h.subtype & 0x4)) {
++            return ESP32_WIFI_AP_ACT_NONE;         /* not FromDS, or null function */
++        }
++        if (is_group_mac(h.addr1)) {
++            for (unsigned k = 0; k < ESP32_WIFI_AP_STATIONS; k++) {
++                if (ap->stations[k].state == ESP32_WIFI_AP_STA_ASSOCIATED) {
++                    return ESP32_WIFI_AP_ACT_FORWARD;
++                }
++            }
++            return ESP32_WIFI_AP_ACT_NONE;
++        }
++        const int k = esp32_wifi_ap_station_of(ap, h.addr1);
++        if (k >= 0 && ap->stations[k].state == ESP32_WIFI_AP_STA_ASSOCIATED) {
++            *station = (unsigned)k;
++            return ESP32_WIFI_AP_ACT_FORWARD;
++        }
++    }
++    return ESP32_WIFI_AP_ACT_NONE;
++}
++
++size_t esp32_wlan_build_auth_request(uint8_t *out, size_t cap, const uint8_t sta[6],
++                                     const uint8_t bssid[6], uint16_t seq)
++{
++    if (cap < ESP32_WLAN_HDR_LEN + 6) {
++        return 0;
++    }
++    uint8_t *p = put_header(out, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_AUTH, 0, bssid, sta, bssid, seq);
++    put_le16(p, 0);                                /* open system */
++    put_le16(p + 2, 1);                            /* transaction sequence: the request */
++    put_le16(p + 4, 0);
++    return ESP32_WLAN_HDR_LEN + 6;
++}
++
++size_t esp32_wlan_build_assoc_request(uint8_t *out, size_t cap, const uint8_t sta[6],
++                                      const uint8_t bssid[6], uint16_t seq,
++                                      const uint8_t *ssid, uint8_t ssid_len)
++{
++    if (cap < ESP32_WLAN_HDR_LEN + 4 + 2 + 32 + 2 + 8 + 2 + 4 || ssid_len > 32) {
++        return 0;
++    }
++    uint8_t *p = put_header(out, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_ASSOC_REQ, 0, bssid, sta, bssid, seq);
++    put_le16(p, 0x0001);                           /* capability: ESS */
++    put_le16(p + 2, 10);                           /* listen interval, in beacons */
++    p = put_ie(p + 4, ESP32_WLAN_IE_SSID, ssid, ssid_len);
++    p = put_rates(p);
++    return (size_t)(p - out);
++}
++
++static const uint8_t ctl_magic[4] = { 'L', 'S', 'A', 'P' };
++
++size_t esp32_wifi_ctl_header(uint8_t *out, const uint8_t dst[6], const uint8_t src[6], uint8_t type)
++{
++    memcpy(out, dst, 6);
++    memcpy(out + 6, src, 6);
++    out[12] = ESP32_WIFI_CTL_ETHERTYPE >> 8;
++    out[13] = ESP32_WIFI_CTL_ETHERTYPE & 0xff;
++    memcpy(out + 14, ctl_magic, 4);
++    out[18] = ESP32_WIFI_CTL_VERSION;
++    out[19] = type;
++    return 20;
++}
++
++uint8_t esp32_wifi_ctl_parse(const uint8_t *eth, size_t len, const uint8_t **body, size_t *body_len)
++{
++    if (len < 20 || be16(eth + 12) != ESP32_WIFI_CTL_ETHERTYPE || memcmp(eth + 14, ctl_magic, 4) ||
++        eth[18] != ESP32_WIFI_CTL_VERSION) {
++        return 0;
++    }
++    *body = eth + 20;
++    *body_len = len - 20;
++    return eth[19];
++}
 diff --git a/hw/misc/esp32_wifi_mdns.c b/hw/misc/esp32_wifi_mdns.c
 new file mode 100644
 index 0000000000000000000000000000000000000000..3100e93ff39669ea94c5a407bc883828ba4ad821
@@ -2006,10 +2304,10 @@ index 0000000000000000000000000000000000000000..3100e93ff39669ea94c5a407bc883828
 +}
 diff --git a/hw/misc/esp32_wifi_transparent.c b/hw/misc/esp32_wifi_transparent.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..6b27f89617945b18ed8c47e77bac812b1e306105
+index 0000000000000000000000000000000000000000..233eb4eaecc4497bb195ba0b0de6275d86b203ee
 --- /dev/null
 +++ b/hw/misc/esp32_wifi_transparent.c
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,390 @@
 +/*
 + * ESP32 Wi-Fi transparent open uplink: device glue (docs/47).
 + *
@@ -2086,10 +2384,189 @@ index 0000000000000000000000000000000000000000..6b27f89617945b18ed8c47e77bac812b
 +    }
 +}
 +
++/* ---- softAP and the gateway (esp32_wifi_link.h) ---- */
++
++static const uint8_t ctl_destination[6] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
++
++static void transparent_send(Esp32WifiState *s, const uint8_t *eth, size_t len)
++{
++    if (s->nic) {
++        qemu_send_packet(qemu_get_queue(s->nic), eth, len);
++    }
++}
++
++static size_t put_be32(uint8_t *p, uint32_t v)
++{
++    p[0] = v >> 24;
++    p[1] = v >> 16;
++    p[2] = v >> 8;
++    p[3] = v;
++    return 4;
++}
++
++static void transparent_ap_announce(Esp32WifiState *s, bool up)
++{
++    uint8_t f[64];
++    size_t n = esp32_wifi_ctl_header(f, ctl_destination, s->macaddr, up ? ESP32_WIFI_CTL_AP_UP : ESP32_WIFI_CTL_AP_DOWN);
++    n += put_be32(f + n, s->net_group);
++    memcpy(f + n, s->ap.bssid, 6);
++    n += 6;
++    if (up) {
++        f[n++] = s->ap.channel;
++        f[n++] = s->ap.ssid_len;
++        memcpy(f + n, s->ap.ssid, s->ap.ssid_len);
++        n += s->ap.ssid_len;
++    }
++    transparent_send(s, f, n);
++}
++
++/* The network the station joined (ssid_len 0: none): the gateway puts it in the lab network or in an AP's. */
++static void transparent_station_network(Esp32WifiState *s)
++{
++    uint8_t f[64];
++    const int k = esp32_wifi_link_is_up(&s->link) ? esp32_wifi_link_network_in_use(&s->link) : -1;
++    size_t n = esp32_wifi_ctl_header(f, ctl_destination, s->macaddr, ESP32_WIFI_CTL_STA_SSID);
++    n += put_be32(f + n, s->net_group);
++    memcpy(f + n, s->link.sta, 6);
++    n += 6;
++    f[n++] = k >= 0 ? s->link.networks[k].ssid_len : 0;
++    if (k >= 0) {
++        memcpy(f + n, s->link.networks[k].ssid, s->link.networks[k].ssid_len);
++        n += s->link.networks[k].ssid_len;
++    }
++    transparent_send(s, f, n);
++}
++
++/* The stations registered and waiting: each one's authentication request goes to the guest's AP. */
++static void transparent_ap_joins(Esp32WifiState *s)
++{
++    uint8_t out[64];
++    int k;
++    while ((k = esp32_wifi_ap_next_join(&s->ap)) >= 0) {
++        const uint16_t seq = (uint16_t)(s->inject_sequence_number++ & 0xfff);
++        const size_t n = esp32_wlan_build_auth_request(out, sizeof(out), s->ap.stations[k].mac, s->ap.bssid, seq);
++        if (n) {
++            transparent_queue(s, out, n);
++        }
++    }
++}
++
++static void transparent_ap_tx(Esp32WifiState *s, Esp32WifiApAction action, unsigned k,
++                              const uint8_t *frame, size_t len)
++{
++    uint8_t out[ESP32_WLAN_MAX_FRAME];
++    uint8_t eth[ESP32_ETH_MAX_FRAME];
++    size_t n = 0;
++
++    switch (action) {
++    case ESP32_WIFI_AP_ACT_UP:
++        qemu_log("esp32_wifi: softAP '%.*s' on channel %u\n", s->ap.ssid_len, (const char *)s->ap.ssid,
++                 s->ap.channel);
++        transparent_ap_announce(s, true);
++        break;
++    case ESP32_WIFI_AP_ACT_ASSOCIATE: {
++        const uint16_t seq = (uint16_t)(s->inject_sequence_number++ & 0xfff);
++        n = esp32_wlan_build_assoc_request(out, sizeof(out), s->ap.stations[k].mac, s->ap.bssid, seq,
++                                           s->ap.ssid, s->ap.ssid_len);
++        if (n) {
++            transparent_queue(s, out, n);
++        }
++        break;
++    }
++    case ESP32_WIFI_AP_ACT_JOINED: {
++        uint8_t f[40];
++        n = esp32_wifi_ctl_header(f, ctl_destination, s->macaddr, ESP32_WIFI_CTL_STA_JOINED);
++        memcpy(f + n, s->ap.bssid, 6);
++        memcpy(f + n + 6, s->ap.stations[k].mac, 6);
++        transparent_send(s, f, n + 12);
++        break;
++    }
++    case ESP32_WIFI_AP_ACT_FORWARD:
++        if (esp32_wlan_fromds_to_ethernet(frame, len, eth, sizeof(eth), &n) == ESP32_WLAN_OK) {
++            transparent_send(s, eth, n);
++        }
++        break;
++    default:
++        break;                                     /* a station sent away joins again below */
++    }
++    transparent_ap_joins(s);
++}
++
++static void transparent_control(Esp32WifiState *s, uint8_t type, const uint8_t *body, size_t len)
++{
++    switch (type) {
++    case ESP32_WIFI_CTL_AP_LIST: {
++        /* The APs of the other boards of this simulation (its group): a scan lists them. Any name can be joined. */
++        size_t at = 1;
++        for (unsigned i = 0; len && i < body[0] && at + 12 <= len; i++) {
++            const uint32_t group = (uint32_t)body[at] << 24 | body[at + 1] << 16 | body[at + 2] << 8 | body[at + 3];
++            const uint8_t ssid_len = body[at + 11];
++            if (at + 12 + ssid_len > len || ssid_len > 32) {
++                break;
++            }
++            if (group == s->net_group && (!s->ap.up || memcmp(body + at + 4, s->ap.bssid, 6))) {
++                esp32_wifi_link_add_network(&s->link, body + at + 12, ssid_len);
++            }
++            at += 12 + ssid_len;
++        }
++        break;
++    }
++    case ESP32_WIFI_CTL_AP_INFO:
++        if (len >= 14 && s->ap.up && !memcmp(body, s->ap.bssid, 6)) {
++            qemu_log("esp32_wifi: softAP '%.*s': from the computer, http://%u.%u.%u.%u reaches %u.%u.%u.%u\n",
++                     s->ap.ssid_len, (const char *)s->ap.ssid, body[6], body[7], body[8], body[9], body[10], body[11],
++                     body[12], body[13]);
++        }
++        break;
++    case ESP32_WIFI_CTL_AP_STA_ADD:
++        if (len >= 6 && esp32_wifi_ap_add_station(&s->ap, body) >= 0) {
++            transparent_ap_joins(s);
++        }
++        break;
++    case ESP32_WIFI_CTL_AP_STA_DEL:
++        if (len >= 6) {
++            esp32_wifi_ap_remove_station(&s->ap, body);
++        }
++        break;
++    case ESP32_WIFI_CTL_STA_RECONNECT:
++        /* Like a real AP that goes away: the firmware reconnects by itself (WiFi.setAutoReconnect, on by default). */
++        if (len >= 6 && esp32_wifi_link_is_up(&s->link) && !memcmp(body, s->link.sta, 6)) {
++            uint8_t out[64];
++            const uint16_t seq = (uint16_t)(s->inject_sequence_number++ & 0xfff);
++            const size_t n = esp32_wlan_build_deauth(out, sizeof(out), s->link.sta, s->link.bssid, seq, 3);
++            esp32_wifi_link_disconnect(&s->link);
++            if (n) {
++                transparent_queue(s, out, n);
++            }
++            transparent_station_network(s);
++        }
++        break;
++    default:
++        break;
++    }
++}
++
 +void Esp32_WLAN_transparent_reset(Esp32WifiState *s)
 +{
-+    esp32_wifi_link_reset(&s->link, s->macaddr);
++    static bool group_read;
++    static uint32_t group;
++    if (!group_read) {
++        const char *v = getenv("LASECSIMUL_NETWORK_GROUP");
++        group = v && *v ? (uint32_t)strtoul(v, NULL, 0) : 0;
++        group_read = true;
++    }
++    s->net_group = group;
++    if (s->ap.up) {
++        transparent_ap_announce(s, false);
++    }
++    if (esp32_wifi_link_is_up(&s->link)) {
++        esp32_wifi_link_reset(&s->link, s->macaddr);
++        transparent_station_network(s);
++    } else {
++        esp32_wifi_link_reset(&s->link, s->macaddr);
++    }
 +    transparent_listed_networks(&s->link);
++    esp32_wifi_ap_reset(&s->ap);
 +}
 +
 +static void transparent_probe_response(Esp32WifiState *s, const uint8_t *sta, unsigned network)
@@ -2113,6 +2590,14 @@ index 0000000000000000000000000000000000000000..6b27f89617945b18ed8c47e77bac812b
 +    Esp32WlanHeader h;
 +    size_t n = 0, eth_len = 0;
 +
++    unsigned station;
++    const Esp32WifiApAction ap_action = esp32_wifi_ap_on_tx(&s->ap, frame, len, &station);
++    if (ap_action != ESP32_WIFI_AP_ACT_NOT_AP) {
++        transparent_ap_tx(s, ap_action, station, frame, len);
++        Esp32_WLAN_frame_delivered(s);
++        return;
++    }
++    const bool was_up = esp32_wifi_link_is_up(&s->link);
 +    const Esp32WifiLinkAction action = esp32_wifi_link_on_tx(&s->link, frame, len);
 +    const uint16_t seq = (uint16_t)(s->inject_sequence_number++ & 0xfff);
 +    const uint8_t *sta = s->link.sta;
@@ -2149,6 +2634,7 @@ index 0000000000000000000000000000000000000000..6b27f89617945b18ed8c47e77bac812b
 +        s->link.channel = esp32_wifi_current_channel(s);
 +        n = esp32_wlan_build_assoc_response(out, sizeof(out), sta, s->link.bssid, seq,
 +                                            s->link.reassoc, s->link.aid);
++        transparent_station_network(s);
 +        break;
 +    case ESP32_WIFI_ACT_DEAUTH:
 +        /* 7 = class-3 frame received from a nonassociated station. */
@@ -2164,13 +2650,12 @@ index 0000000000000000000000000000000000000000..6b27f89617945b18ed8c47e77bac812b
 +            qemu_send_packet(qemu_get_queue(s->nic), eth, eth_len);
 +        }
 +        break;
-+    case ESP32_WIFI_ACT_SOFTAP_UNSUPPORTED:
-+        qemu_log_mask(LOG_GUEST_ERROR,
-+                      "esp32_wifi: SoftAP/beacon transmit ignored -- the transparent "
-+                      "uplink only supports station mode\n");
-+        break;
++    case ESP32_WIFI_ACT_SOFTAP_UNSUPPORTED:          /* beacons are the AP's (esp32_wifi_ap_on_tx) */
 +    case ESP32_WIFI_ACT_NONE:
 +        break;
++    }
++    if (was_up && !esp32_wifi_link_is_up(&s->link)) {
++        transparent_station_network(s);            /* it left */
 +    }
 +
 +    if (n) {
@@ -2184,7 +2669,25 @@ index 0000000000000000000000000000000000000000..6b27f89617945b18ed8c47e77bac812b
 +{
 +    uint8_t out[ESP32_WLAN_MAX_FRAME];
 +    size_t n = 0;
++    const uint8_t *body;
++    size_t body_len;
 +
++    const uint8_t type = esp32_wifi_ctl_parse(eth, size, &body, &body_len);
++    if (type) {
++        transparent_control(s, type, body, body_len);
++        return size;
++    }
++    /* From a station of the AP's network: to the AP, never to the station link. */
++    const int k = size >= ESP32_ETH_HDR_LEN ? esp32_wifi_ap_station_of(&s->ap, eth + 6) : -1;
++    if (k >= 0) {
++        if (s->ap.up && s->ap.stations[k].state == ESP32_WIFI_AP_STA_ASSOCIATED) {
++            const uint16_t seq = (uint16_t)(s->inject_sequence_number++ & 0xfff);
++            if (esp32_wlan_ethernet_to_tods(eth, size, s->ap.bssid, seq, out, sizeof(out), &n) == ESP32_WLAN_OK) {
++                transparent_queue(s, out, n);
++            }
++        }
++        return size;
++    }
 +    if (!esp32_wifi_link_is_up(&s->link)) {
 +        return size;                               /* no link yet: drop silently */
 +    }
@@ -2971,10 +3474,10 @@ index 0000000000000000000000000000000000000000..66257847b48f25363a6b6e9910d7d454
 +DEFINE_TYPES(esp_radio_types)
 diff --git a/hw/xtensa/esp_wifi_hook.c b/hw/xtensa/esp_wifi_hook.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..b8c2d34cbb8011dbcf3e7f9c3c5153e9513ea8d5
+index 0000000000000000000000000000000000000000..4d730f6377bcd239a54ddadae41a5afe8537cecf
 --- /dev/null
 +++ b/hw/xtensa/esp_wifi_hook.c
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,137 @@
 +/*
 + * Explicit "ignore station password" support (docs/47), approved for LasecSimul, on the ESP32 and the ESP32-S3.
 + *
@@ -2987,6 +3490,10 @@ index 0000000000000000000000000000000000000000..b8c2d34cbb8011dbcf3e7f9c3c5153e9
 + * reached we clear the security fields (authmode -> WIFI_AUTH_OPEN, password,
 + * bssid_set, pmf.required) of the wifi_config the driver just built, then let it
 + * run on. The password bytes are overwritten, never read or logged.
++ *
++ * The same function sets the softAP (interface WIFI_IF_AP): there the password and the authmode of wifi_ap_config_t
++ * are cleared, and the AP comes up open. Its first fields are the same from ESP-IDF 4.4 to 5.5: ssid[32],
++ * password[64] at 32, ssid_len, channel, authmode at 100.
 + *
 + * This work is licensed under the terms of the GNU GPL, version 2 or later.
 + */
@@ -3002,7 +3509,14 @@ index 0000000000000000000000000000000000000000..b8c2d34cbb8011dbcf3e7f9c3c5153e9
 +    uint32_t bp_vaddr;                       /* PC of the breakpoint (after entry) */
 +    const Esp32WifiDriverProfile *profile;
 +    bool logged;
++    bool ap_logged;
 +} Esp32StaConfigHook;
++
++#define WIFI_IF_AP 1
++static const Esp32WifiConfigRange esp32_ap_config_ranges[] = {
++    { 32, 64 },                              /* password */
++    { 100, 4 },                              /* authmode: WIFI_AUTH_OPEN */
++};
 +
 +static Esp32StaConfigHook esp32_sta_hooks[8];
 +static int esp32_sta_hook_count;
@@ -3010,7 +3524,8 @@ index 0000000000000000000000000000000000000000..b8c2d34cbb8011dbcf3e7f9c3c5153e9
 +static void esp32_sta_config_bp_check(CPUState *cs)
 +{
 +    CPUXtensaState *env = cpu_env(cs);
-+    const uint32_t conf = env->regs[3];       /* 2nd arg of esp_wifi_set_config */
++    const uint32_t interface = env->regs[2];  /* 1st arg of esp_wifi_set_config */
++    const uint32_t conf = env->regs[3];       /* 2nd arg */
 +
 +    for (int i = 0; i < esp32_sta_hook_count; i++) {
 +        Esp32StaConfigHook *hook = &esp32_sta_hooks[i];
@@ -3019,6 +3534,17 @@ index 0000000000000000000000000000000000000000..b8c2d34cbb8011dbcf3e7f9c3c5153e9
 +
 +        if (env->pc != hook->bp_vaddr) {
 +            continue;                         /* an IBREAK of the guest itself */
++        }
++        if (interface == WIFI_IF_AP) {
++            for (size_t k = 0; k < ARRAY_SIZE(esp32_ap_config_ranges); k++) {
++                cpu_memory_rw_debug(cs, conf + esp32_ap_config_ranges[k].offset, (void *)zeros,
++                                    esp32_ap_config_ranges[k].len, true);
++            }
++            if (!hook->ap_logged) {
++                qemu_log("esp32_wifi: softAP config forced to WIFI_AUTH_OPEN (%s)\n", hook->profile->name);
++                hook->ap_logged = true;
++            }
++            break;
 +        }
 +        const int n = esp32_wifi_sta_config_ranges(hook->profile, ranges);
 +
@@ -3078,6 +3604,7 @@ index 0000000000000000000000000000000000000000..b8c2d34cbb8011dbcf3e7f9c3c5153e9
 +        esp32_sta_hooks[esp32_sta_hook_count].bp_vaddr = bp;
 +        esp32_sta_hooks[esp32_sta_hook_count].profile = sites[i].profile;
 +        esp32_sta_hooks[esp32_sta_hook_count].logged = false;
++        esp32_sta_hooks[esp32_sta_hook_count].ap_logged = false;
 +        esp32_sta_hook_count++;
 +        /* esp_wifi_set_config can run on either core; cover both. */
 +        cpu_breakpoint_insert(cpu0, bp, BP_CPU, NULL);
@@ -3090,10 +3617,10 @@ index 0000000000000000000000000000000000000000..b8c2d34cbb8011dbcf3e7f9c3c5153e9
 +
 diff --git a/include/hw/misc/esp32_wifi.h b/include/hw/misc/esp32_wifi.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..2ccc6f7a12f9931d4397bdf739353621736db63b
+index 0000000000000000000000000000000000000000..8eaaba200ad55e62f7b4c4ea9415c5ca8e582bb1
 --- /dev/null
 +++ b/include/hw/misc/esp32_wifi.h
-@@ -0,0 +1,120 @@
+@@ -0,0 +1,123 @@
 +#pragma once
 +
 +#include "hw/hw.h"
@@ -3185,6 +3712,9 @@ index 0000000000000000000000000000000000000000..2ccc6f7a12f9931d4397bdf739353621
 +    bool direct_uplink;
 +    bool ignore_sta_password;
 +    Esp32WifiLink link;
++    /* softAP (esp32_wifi_link.h): the guest's AP and the stations the gateway put in its network. */
++    Esp32WifiAp ap;
++    uint32_t net_group;             /* LASECSIMUL_NETWORK_GROUP: boards of one simulation see each other's APs */
 +
 +} Esp32WifiState;
 +
@@ -3216,10 +3746,10 @@ index 0000000000000000000000000000000000000000..2ccc6f7a12f9931d4397bdf739353621
 +REG32(WIFI_DMA_INLINK, 0x88); /* the rest is in EspWifiMac */
 diff --git a/include/hw/misc/esp32_wifi_link.h b/include/hw/misc/esp32_wifi_link.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..52287b458b2b1a7a19135c49a421bd8acf4a4275
+index 0000000000000000000000000000000000000000..81199e1319be9710d78e30ec41a6894c63789df8
 --- /dev/null
 +++ b/include/hw/misc/esp32_wifi_link.h
-@@ -0,0 +1,242 @@
+@@ -0,0 +1,344 @@
 +/*
 + * ESP32 Wi-Fi transparent uplink: pure frame/link logic.
 + *
@@ -3381,6 +3911,10 @@ index 0000000000000000000000000000000000000000..52287b458b2b1a7a19135c49a421bd8a
 +Esp32WifiLinkAction esp32_wifi_link_on_tx(Esp32WifiLink *link, const uint8_t *frame,
 +                                          size_t len);
 +bool esp32_wifi_link_is_up(const Esp32WifiLink *link);
++/* The network the station joined (authenticated with), or -1. */
++int esp32_wifi_link_network_in_use(const Esp32WifiLink *link);
++/* The link sends the station away (it deauthenticated it): idle until it joins again. */
++void esp32_wifi_link_disconnect(Esp32WifiLink *link);
 +/* A network to answer for; its index (an existing one if the name is known; the last one is replaced when full). */
 +unsigned esp32_wifi_link_add_network(Esp32WifiLink *link, const uint8_t *ssid, uint8_t ssid_len);
 +void esp32_wifi_link_network_bssid(const Esp32WifiLink *link, unsigned network, uint8_t bssid[6]);
@@ -3460,6 +3994,104 @@ index 0000000000000000000000000000000000000000..52287b458b2b1a7a19135c49a421bd8a
 +/* Applies the same ranges to a host buffer (used by tests). */
 +void esp32_wifi_neutralize_sta_config(const Esp32WifiDriverProfile *profile,
 +                                      uint8_t *config);
++
++/*
++ * softAP: the guest is the access point (WiFi.softAP). Nothing here is a radio. For the guest, the device plays the
++ * stations that join its network from outside -- the computer (the gateway's lab station) and other simulated boards
++ * -- each by a MAC the gateway registered. A registered station authenticates (open system) and associates as a real
++ * one would; then Ethernet frames from it enter as ToDS data, and the AP's FromDS data for it, or for everyone, leave
++ * as Ethernet. The AP's own frames are told apart by their transmitter (addr2): the BSSID of its beacons. Everything
++ * else is the station link's (with WIFI_AP_STA the guest is both). The password does not matter: esp_wifi_set_config()
++ * of the AP is opened like the station's (hw/xtensa/esp_wifi_hook.c), as the device models no Wi-Fi security.
++ */
++#define ESP32_WIFI_AP_STATIONS 8
++/* Beacons a join may wait for its answer before it is tried again (the AP may still have been starting). */
++#define ESP32_WIFI_AP_JOIN_BEACONS 10
++
++typedef enum Esp32WifiApStationState {
++    ESP32_WIFI_AP_STA_FREE = 0,
++    ESP32_WIFI_AP_STA_REGISTERED,     /* to join (again) */
++    ESP32_WIFI_AP_STA_AUTHENTICATING, /* authentication request sent */
++    ESP32_WIFI_AP_STA_ASSOCIATING,    /* association request sent */
++    ESP32_WIFI_AP_STA_ASSOCIATED,
++} Esp32WifiApStationState;
++
++typedef struct Esp32WifiApStation {
++    uint8_t mac[6];
++    Esp32WifiApStationState state;
++    uint16_t aid;
++    uint8_t waited;                   /* beacons since the last request */
++} Esp32WifiApStation;
++
++typedef struct Esp32WifiAp {
++    bool up;                          /* the guest beacons */
++    uint8_t bssid[6];
++    uint8_t ssid[32];
++    uint8_t ssid_len;
++    uint8_t channel;
++    Esp32WifiApStation stations[ESP32_WIFI_AP_STATIONS];
++} Esp32WifiAp;
++
++typedef enum Esp32WifiApAction {
++    ESP32_WIFI_AP_ACT_NOT_AP = 0,     /* not a frame of the guest's AP: the station link's */
++    ESP32_WIFI_AP_ACT_NONE,           /* the AP's, nothing to do */
++    ESP32_WIFI_AP_ACT_UP,             /* a beacon that starts the AP or changes it (BSSID, SSID, channel) */
++    ESP32_WIFI_AP_ACT_ASSOCIATE,      /* `station` authenticated: send its association request */
++    ESP32_WIFI_AP_ACT_JOINED,         /* `station` associated */
++    ESP32_WIFI_AP_ACT_LEFT,           /* the AP sent `station` away (ESP32_WIFI_AP_STATIONS: all of them) */
++    ESP32_WIFI_AP_ACT_FORWARD,        /* FromDS data for a station that joined, or for all: to the NIC backend */
++} Esp32WifiApAction;
++
++void esp32_wifi_ap_reset(Esp32WifiAp *ap);
++/* The station `mac` belongs to this AP's network from now on; its index, or -1 with no room. */
++int esp32_wifi_ap_add_station(Esp32WifiAp *ap, const uint8_t mac[6]);
++void esp32_wifi_ap_remove_station(Esp32WifiAp *ap, const uint8_t mac[6]);
++/* Index of the registered station `mac`, or -1. */
++int esp32_wifi_ap_station_of(const Esp32WifiAp *ap, const uint8_t mac[6]);
++/* A station to join now (its authentication request goes out), or -1. Only with the AP up. */
++int esp32_wifi_ap_next_join(Esp32WifiAp *ap);
++/* A frame the guest transmitted, seen as the AP's. `station` receives the station the action is about. */
++Esp32WifiApAction esp32_wifi_ap_on_tx(Esp32WifiAp *ap, const uint8_t *frame, size_t len, unsigned *station);
++
++/* Station -> AP management frames of a join (open system), without FCS; 0 if `cap` is too small. */
++size_t esp32_wlan_build_auth_request(uint8_t *out, size_t cap, const uint8_t sta[6],
++                                     const uint8_t bssid[6], uint16_t seq);
++size_t esp32_wlan_build_assoc_request(uint8_t *out, size_t cap, const uint8_t sta[6],
++                                      const uint8_t bssid[6], uint16_t seq,
++                                      const uint8_t *ssid, uint8_t ssid_len);
++/* Ethernet II frame from a station -> ToDS data frame (addr1=BSSID, addr2=SA, addr3=DA), no FCS. */
++int esp32_wlan_ethernet_to_tods(const uint8_t *eth, size_t eth_len,
++                                const uint8_t bssid[6], uint16_t seq,
++                                uint8_t *frame, size_t cap, size_t *frame_len);
++/* FromDS data frame of the AP -> Ethernet II frame (DA=addr1, SA=addr3). */
++int esp32_wlan_fromds_to_ethernet(const uint8_t *frame, size_t len,
++                                  uint8_t *eth, size_t cap, size_t *eth_len);
++
++/*
++ * The device and the gateway talk on the network itself: Ethernet frames of EtherType 0x88B5 (local experimental)
++ * whose payload starts with "LSAP" and a version. The gateway keeps one network per AP (only its stations, never the
++ * lab network) and gives the computer an address that leads to the AP.
++ */
++#define ESP32_WIFI_CTL_ETHERTYPE 0x88B5
++#define ESP32_WIFI_CTL_VERSION   1
++enum {
++    /* device -> gateway */
++    ESP32_WIFI_CTL_AP_UP = 1,         /* group(4) bssid(6) channel(1) ssid_len(1) ssid */
++    ESP32_WIFI_CTL_AP_DOWN = 2,       /* group(4) bssid(6) */
++    ESP32_WIFI_CTL_STA_SSID = 3,      /* group(4) station(6) ssid_len(1) ssid: the network the station joined (0: left) */
++    ESP32_WIFI_CTL_STA_JOINED = 4,    /* bssid(6) station(6): a station the gateway registered associated */
++    /* gateway -> device */
++    ESP32_WIFI_CTL_AP_LIST = 16,      /* count(1) { group(4) bssid(6) channel(1) ssid_len(1) ssid }: every AP */
++    ESP32_WIFI_CTL_AP_STA_ADD = 17,   /* station(6) */
++    ESP32_WIFI_CTL_AP_STA_DEL = 18,   /* station(6) */
++    ESP32_WIFI_CTL_AP_INFO = 19,      /* bssid(6) lab address(4) AP address(4): the computer reaches the AP there */
++    ESP32_WIFI_CTL_STA_RECONNECT = 20, /* station(6): its network changed (an AP with its SSID came, or went): the
++                                        * station is sent away and joins again, and takes an address there */
++};
++/* Header of a control frame (Ethernet, "LSAP", version, type) addressed to `dst`; returns where the body starts. */
++size_t esp32_wifi_ctl_header(uint8_t *out, const uint8_t dst[6], const uint8_t src[6], uint8_t type);
++/* The type of a control frame and its body, or 0 if `eth` is not one. */
++uint8_t esp32_wifi_ctl_parse(const uint8_t *eth, size_t len, const uint8_t **body, size_t *body_len);
 +
 +#endif
 diff --git a/include/hw/misc/esp_radio.h b/include/hw/misc/esp_radio.h
@@ -3640,10 +4272,10 @@ index 0000000000000000000000000000000000000000..402240ad0d5c52d848c1448c4c7f693a
 +}
 diff --git a/tests/unit/test-esp32-wifi-link.c b/tests/unit/test-esp32-wifi-link.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..206093400450f3e7458b19143898d5156bed9ba6
+index 0000000000000000000000000000000000000000..ff589b0bd153dd384f0e021710099a3615ff54b8
 --- /dev/null
 +++ b/tests/unit/test-esp32-wifi-link.c
-@@ -0,0 +1,416 @@
+@@ -0,0 +1,590 @@
 +/*
 + * Unit tests for the ESP32 Wi-Fi transparent uplink logic.
 + *
@@ -4047,6 +4679,178 @@ index 0000000000000000000000000000000000000000..206093400450f3e7458b19143898d515
 +    g_assert_cmpuint(l.network_count, ==, ESP32_WIFI_LINK_NETWORKS);
 +}
 +
++/* softAP: the guest beacons as an AP; the device joins the stations the gateway registered and carries their data. */
++static const uint8_t AP_BSSID[6] = { 0x02, 0x4c, 0x2a, 0x01, 0x12, 0x35 };
++static const uint8_t LAB[6] = { 0x02, 0x4c, 0x2a, 0x07, 0xfe, 0x01 };
++
++static size_t ap_frame(uint8_t *f, uint8_t type, uint8_t subtype, uint8_t flags, const uint8_t a1[6],
++                       const uint8_t a3[6], const uint8_t *body, size_t blen)
++{
++    memset(f, 0, ESP32_WLAN_HDR_LEN);
++    f[0] = (uint8_t)((subtype << 4) | (type << 2));
++    f[1] = flags;
++    memcpy(f + 4, a1, 6);
++    memcpy(f + 10, AP_BSSID, 6);                   /* the AP transmits */
++    memcpy(f + 16, a3, 6);
++    if (blen) {
++        memcpy(f + ESP32_WLAN_HDR_LEN, body, blen);
++    }
++    return ESP32_WLAN_HDR_LEN + blen;
++}
++
++static size_t ap_beacon(uint8_t *f, const char *ssid, uint8_t channel)
++{
++    uint8_t body[12 + 2 + 32 + 3] = { 0 };
++    size_t n = 12;
++    body[n++] = ESP32_WLAN_IE_SSID;
++    body[n++] = (uint8_t)strlen(ssid);
++    memcpy(body + n, ssid, strlen(ssid));
++    n += strlen(ssid);
++    body[n++] = ESP32_WLAN_IE_DS_PARAMS;
++    body[n++] = 1;
++    body[n++] = channel;
++    return ap_frame(f, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_BEACON, 0, BCAST, AP_BSSID, body, n);
++}
++
++static Esp32WifiApAction ap_tx(Esp32WifiAp *ap, const uint8_t *f, size_t n, unsigned *k)
++{
++    return esp32_wifi_ap_on_tx(ap, f, n, k);
++}
++
++static void ap_join(Esp32WifiAp *ap, unsigned k)
++{
++    uint8_t f[256];
++    unsigned who;
++    const uint8_t auth_ok[] = { 0, 0, 2, 0, 0, 0 };
++    const uint8_t assoc_ok[] = { 1, 0, 0, 0, 1, 0xc0 };
++
++    g_assert_cmpint(ap_tx(ap, f, ap_frame(f, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_AUTH, 0, ap->stations[k].mac,
++                                          AP_BSSID, auth_ok, sizeof(auth_ok)), &who), ==,
++                    ESP32_WIFI_AP_ACT_ASSOCIATE);
++    g_assert_cmpuint(who, ==, k);
++    g_assert_cmpint(ap_tx(ap, f, ap_frame(f, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_ASSOC_RESP, 0, ap->stations[k].mac,
++                                          AP_BSSID, assoc_ok, sizeof(assoc_ok)), &who), ==,
++                    ESP32_WIFI_AP_ACT_JOINED);
++    g_assert_cmpuint(ap->stations[k].aid, ==, 1);
++}
++
++static void test_softap(void)
++{
++    Esp32WifiAp ap;
++    uint8_t f[512], out[512], eth[1514];
++    size_t n, eth_len;
++    unsigned who;
++
++    esp32_wifi_ap_reset(&ap);
++    /* Nothing is the AP's before its first beacon; a station registered meanwhile waits for it. */
++    g_assert_cmpint(esp32_wifi_ap_add_station(&ap, LAB), ==, 0);
++    g_assert_cmpint(esp32_wifi_ap_next_join(&ap), ==, -1);
++    g_assert_cmpint(ap_tx(&ap, f, ap_frame(f, ESP32_WLAN_TYPE_DATA, 0, ESP32_WLAN_FLAG_FROM_DS, LAB, AP_BSSID,
++                                           NULL, 0), &who), ==, ESP32_WIFI_AP_ACT_NOT_AP);
++
++    /* The beacon starts it; the same beacon again changes nothing, another channel does. */
++    g_assert_cmpint(ap_tx(&ap, f, ap_beacon(f, "AulaAP", 6), &who), ==, ESP32_WIFI_AP_ACT_UP);
++    g_assert(ap.up && ap.ssid_len == 6 && !memcmp(ap.ssid, "AulaAP", 6) && ap.channel == 6);
++    g_assert_cmpint(ap_tx(&ap, f, ap_beacon(f, "AulaAP", 6), &who), ==, ESP32_WIFI_AP_ACT_NONE);
++    g_assert_cmpint(ap_tx(&ap, f, ap_beacon(f, "AulaAP", 11), &who), ==, ESP32_WIFI_AP_ACT_UP);
++
++    /* The station's join: an open authentication request, then the association request with the SSID. */
++    g_assert_cmpint(esp32_wifi_ap_next_join(&ap), ==, 0);
++    g_assert_cmpint(esp32_wifi_ap_next_join(&ap), ==, -1);
++    n = esp32_wlan_build_auth_request(out, sizeof(out), LAB, ap.bssid, 7);
++    g_assert_cmpuint(n, ==, ESP32_WLAN_HDR_LEN + 6);
++    g_assert(!memcmp(out + 4, AP_BSSID, 6) && !memcmp(out + 10, LAB, 6));
++    g_assert_cmpuint(out[ESP32_WLAN_HDR_LEN + 2], ==, 1);
++    n = esp32_wlan_build_assoc_request(out, sizeof(out), LAB, ap.bssid, 8, ap.ssid, ap.ssid_len);
++    const uint8_t *ssid;
++    uint8_t ssid_len;
++    g_assert_cmpint(esp32_wlan_find_ie(out + ESP32_WLAN_HDR_LEN + 4, n - ESP32_WLAN_HDR_LEN - 4,
++                                       ESP32_WLAN_IE_SSID, &ssid, &ssid_len), ==, ESP32_WLAN_OK);
++    g_assert(ssid_len == 6 && !memcmp(ssid, "AulaAP", 6));
++    ap_join(&ap, 0);
++
++    /* The AP's data for the station, and for everyone, leaves as Ethernet (DA=addr1, SA=addr3). */
++    static const uint8_t arp[8 + 28] = { 0xaa, 0xaa, 0x03, 0, 0, 0, 0x08, 0x06, 0, 1, 8, 0, 6, 4, 0, 2 };
++    n = ap_frame(f, ESP32_WLAN_TYPE_DATA, 0, ESP32_WLAN_FLAG_FROM_DS, LAB, AP_BSSID, arp, sizeof(arp));
++    g_assert_cmpint(ap_tx(&ap, f, n, &who), ==, ESP32_WIFI_AP_ACT_FORWARD);
++    g_assert_cmpuint(who, ==, 0);
++    g_assert_cmpint(esp32_wlan_fromds_to_ethernet(f, n, eth, sizeof(eth), &eth_len), ==, ESP32_WLAN_OK);
++    g_assert(!memcmp(eth, LAB, 6) && !memcmp(eth + 6, AP_BSSID, 6) && eth[12] == 0x08 && eth[13] == 0x06);
++    n = ap_frame(f, ESP32_WLAN_TYPE_DATA, 0, ESP32_WLAN_FLAG_FROM_DS, BCAST, AP_BSSID, arp, sizeof(arp));
++    g_assert_cmpint(ap_tx(&ap, f, n, &who), ==, ESP32_WIFI_AP_ACT_FORWARD);
++    /* A station transmit of the same guest (another MAC: APSTA) is the station link's. */
++    g_assert_cmpint(ap_tx(&ap, f, make_data(f, AP_BSSID, 0), &who), ==, ESP32_WIFI_AP_ACT_NOT_AP);
++
++    /* The station's Ethernet frame enters as ToDS (addr1=BSSID, addr2=SA, addr3=DA), and comes back the same. */
++    uint8_t from_sta[14 + 28] = { 0 };
++    memcpy(from_sta, AP_BSSID, 6);
++    memcpy(from_sta + 6, LAB, 6);
++    from_sta[12] = 0x08;
++    from_sta[13] = 0x06;
++    g_assert_cmpint(esp32_wlan_ethernet_to_tods(from_sta, sizeof(from_sta), ap.bssid, 9, f, sizeof(f), &n), ==,
++                    ESP32_WLAN_OK);
++    g_assert_cmpuint(f[1], ==, ESP32_WLAN_FLAG_TO_DS);
++    g_assert(!memcmp(f + 4, AP_BSSID, 6) && !memcmp(f + 10, LAB, 6) && !memcmp(f + 16, AP_BSSID, 6));
++    g_assert_cmpint(esp32_wlan_data_to_ethernet(f, n, eth, sizeof(eth), &eth_len), ==, ESP32_WLAN_OK);
++    g_assert_cmpuint(eth_len, ==, sizeof(from_sta));
++    g_assert(!memcmp(eth, from_sta, sizeof(from_sta)));
++
++    /* Sent away: the station joins again; a broadcast deauthentication sends everyone. */
++    const uint8_t reason[] = { 3, 0 };
++    g_assert_cmpint(ap_tx(&ap, f, ap_frame(f, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_DEAUTH, 0, LAB, AP_BSSID, reason,
++                                           sizeof(reason)), &who), ==, ESP32_WIFI_AP_ACT_LEFT);
++    g_assert_cmpuint(who, ==, 0);
++    g_assert_cmpint(esp32_wifi_ap_next_join(&ap), ==, 0);
++    ap_join(&ap, 0);
++    g_assert_cmpint(ap_tx(&ap, f, ap_frame(f, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_DEAUTH, 0, BCAST, AP_BSSID, reason,
++                                           sizeof(reason)), &who), ==, ESP32_WIFI_AP_ACT_LEFT);
++    g_assert_cmpuint(who, ==, ESP32_WIFI_AP_STATIONS);
++    g_assert_cmpint(ap.stations[0].state, ==, ESP32_WIFI_AP_STA_REGISTERED);
++
++    /* A join without an answer is tried again after ESP32_WIFI_AP_JOIN_BEACONS beacons. */
++    g_assert_cmpint(esp32_wifi_ap_next_join(&ap), ==, 0);
++    for (int i = 0; i < ESP32_WIFI_AP_JOIN_BEACONS - 1; i++) {
++        ap_tx(&ap, f, ap_beacon(f, "AulaAP", 11), &who);
++    }
++    g_assert_cmpint(esp32_wifi_ap_next_join(&ap), ==, -1);
++    ap_tx(&ap, f, ap_beacon(f, "AulaAP", 11), &who);
++    g_assert_cmpint(esp32_wifi_ap_next_join(&ap), ==, 0);
++
++    /* A refused association goes back to waiting; removing the station frees its place. */
++    const uint8_t auth_ok[] = { 0, 0, 2, 0, 0, 0 };
++    const uint8_t assoc_full[] = { 1, 0, 17, 0, 0, 0 };
++    ap_tx(&ap, f, ap_frame(f, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_AUTH, 0, LAB, AP_BSSID, auth_ok, sizeof(auth_ok)),
++          &who);
++    g_assert_cmpint(ap_tx(&ap, f, ap_frame(f, ESP32_WLAN_TYPE_MGT, ESP32_WLAN_MGT_ASSOC_RESP, 0, LAB, AP_BSSID,
++                                           assoc_full, sizeof(assoc_full)), &who), ==, ESP32_WIFI_AP_ACT_LEFT);
++    g_assert_cmpint(ap.stations[0].state, ==, ESP32_WIFI_AP_STA_REGISTERED);
++    esp32_wifi_ap_remove_station(&ap, LAB);
++    g_assert_cmpint(esp32_wifi_ap_station_of(&ap, LAB), ==, -1);
++    for (unsigned i = 0; i < ESP32_WIFI_AP_STATIONS; i++) {
++        uint8_t mac[6] = { 0x02, 0, 0, 0, 0, (uint8_t)i };
++        g_assert_cmpint(esp32_wifi_ap_add_station(&ap, mac), ==, (int)i);
++    }
++    g_assert_cmpint(esp32_wifi_ap_add_station(&ap, LAB), ==, -1);
++}
++
++static void test_control_frames(void)
++{
++    uint8_t f[64];
++    const uint8_t *body;
++    size_t body_len;
++
++    size_t n = esp32_wifi_ctl_header(f, BCAST, STA, ESP32_WIFI_CTL_AP_STA_ADD);
++    memcpy(f + n, LAB, 6);
++    g_assert_cmpuint(esp32_wifi_ctl_parse(f, n + 6, &body, &body_len), ==, ESP32_WIFI_CTL_AP_STA_ADD);
++    g_assert_cmpuint(body_len, ==, 6);
++    g_assert(!memcmp(body, LAB, 6));
++    f[12] = 0x08;                                  /* any other EtherType is a frame of the network */
++    g_assert_cmpuint(esp32_wifi_ctl_parse(f, n + 6, &body, &body_len), ==, 0);
++    f[12] = 0x88;
++    f[18] = ESP32_WIFI_CTL_VERSION + 1;
++    g_assert_cmpuint(esp32_wifi_ctl_parse(f, n + 6, &body, &body_len), ==, 0);
++}
++
 +int main(int argc, char **argv)
 +{
 +    g_test_init(&argc, &argv, NULL);
@@ -4058,5 +4862,7 @@ index 0000000000000000000000000000000000000000..206093400450f3e7458b19143898d515
 +    g_test_add_func("/esp32-wifi-link/state-machine", test_state_machine);
 +    g_test_add_func("/esp32-wifi-link/open-config-ranges", test_open_config_ranges);
 +    g_test_add_func("/esp32-wifi-link/scan-list", test_scan_list);
++    g_test_add_func("/esp32-wifi-link/softap", test_softap);
++    g_test_add_func("/esp32-wifi-link/control-frames", test_control_frames);
 +    return g_test_run();
 +}

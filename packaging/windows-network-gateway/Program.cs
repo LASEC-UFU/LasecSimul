@@ -19,12 +19,13 @@ internal static class Program
     private static readonly SemaphoreSlim TapWriteLock = new(1, 1);
     private static FileStream? _tap;
     private static UserNat? _nat; // a traducao para a internet (UserNat.cs)
+    private static SoftAp? _softAp; // as redes das placas em modo AP (SoftAp.cs)
     private static int _nextClientId;
 
     public static async Task<int> Main(string[] args)
     {
         if (args.Contains("--self-test", StringComparer.OrdinalIgnoreCase))
-            return await SelfTest() == 0 && await NatSelfTest.Run() ? 0 : 1;
+            return await SelfTest() == 0 && await NatSelfTest.Run() && await SoftApSelfTest.Run() ? 0 : 1;
         var tapName = Argument(args, "--tap-name") ?? "LasecSimul TAP";
         var port = int.TryParse(Argument(args, "--port"), out var parsed) ? parsed : 9011;
         // Sem a TAP (testes): o gateway responde o ARP do 10.<namespace>.0.1 e so' a traducao leva para fora.
@@ -47,6 +48,7 @@ internal static class Program
     {
         _tap = tapName is null ? null : OpenTap(tapName);
         _nat = new UserNat(Log);
+        _softAp = new SoftAp(_tap is null ? null : WriteTapAsync, () => Clients.Values, Log);
         var listener = new TcpListener(IPAddress.Loopback, port);
         listener.Start(512);
         Log($"gateway ativo: TAP='{tapName ?? "nenhuma"}', TCP=127.0.0.1:{port}");
@@ -65,6 +67,8 @@ internal static class Program
             lock (Leases) Leases.Clear();
             _nat.Dispose();
             _nat = null;
+            _softAp.Dispose();
+            _softAp = null;
             _tap?.Dispose();
             _tap = null;
         }
@@ -78,6 +82,7 @@ internal static class Program
             tcp.NoDelay = true;
             var client = new QemuClient(Interlocked.Increment(ref _nextClientId), tcp);
             Clients[client.Id] = client;
+            if (_softAp is not null) _ = _softAp.ClientConnectedAsync(client); // os APs que o scan dela pode listar
             _ = Task.Run(() => ReadClientLoop(client));
         }
     }
@@ -207,6 +212,7 @@ internal static class Program
         finally
         {
             Clients.TryRemove(client.Id, out _);
+            _softAp?.ClientGone(client);
             foreach (var entry in MacTable.Where(entry => ReferenceEquals(entry.Value, client)).ToArray())
             {
                 MacTable.TryRemove(entry.Key, out _);
@@ -221,6 +227,8 @@ internal static class Program
     {
         var sourceMac = Mac(frame, 6);
         var destinationMac = Mac(frame, 0);
+        // A rede de um AP (e as mensagens do softAP) antes de tudo: nada dela entra na rede do laboratorio.
+        if (_softAp is not null && await _softAp.TryHandleFromClientAsync(source, frame)) return;
         MacTable[sourceMac] = source;
 
         // DHCP crosses the QEMU socket/TAP boundary at layer 3. Intercepting it
@@ -246,12 +254,15 @@ internal static class Program
         else if (!localDestination)
             await Broadcast(frame, source);
 
-        if (!localDestination && _tap is not null)
-        {
-            await TapWriteLock.WaitAsync();
-            try { await _tap.WriteAsync(frame); await _tap.FlushAsync(); }
-            finally { TapWriteLock.Release(); }
-        }
+        if (!localDestination && _tap is not null) await WriteTapAsync(frame);
+    }
+
+    private static async Task WriteTapAsync(byte[] frame)
+    {
+        if (_tap is null) return;
+        await TapWriteLock.WaitAsync();
+        try { await _tap.WriteAsync(frame); await _tap.FlushAsync(); }
+        finally { TapWriteLock.Release(); }
     }
 
     private static async Task ReadTapLoop()
@@ -263,6 +274,7 @@ internal static class Program
             if (length < 14) continue;
             var frame = buffer.AsSpan(0, length).ToArray();
             if (MacTable.ContainsKey(Mac(frame, 6))) continue; // eco de um quadro local
+            if (_softAp is not null && await _softAp.TryHandleFromTapAsync(frame)) continue; // 10.<ns>.<slot>.1 de um AP
             var destination = Mac(frame, 0);
             if (!IsGroup(frame[0]) && MacTable.TryGetValue(destination, out var target))
                 await target.Send(frame);
@@ -528,7 +540,7 @@ internal static class Program
     private static extern bool DeviceIoControl(SafeFileHandle device, int code, ref int input,
         int inputSize, IntPtr output, int outputSize, out int bytesReturned, IntPtr overlapped);
 
-    private sealed class QemuClient : IDisposable
+    internal sealed class QemuClient : IDisposable
     {
         private readonly SemaphoreSlim _writeLock = new(1, 1);
         public int Id { get; }

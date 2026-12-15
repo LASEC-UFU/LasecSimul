@@ -1,4 +1,5 @@
 #include "network/LabGateway.hpp"
+#include "network/SoftApNetworks.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -225,6 +226,17 @@ public:
     void connect(int fd) {
         clients.push_back(std::make_unique<Client>(fd));
         m_dns = hostDnsServers(); // um notebook muda de rede entre um ESP32 e outro
+        std::vector<SoftApNetworks::Out> out;
+        m_softAp.portConnected(clients.back().get(), out); // os APs que o scan dele pode listar
+        dispatch(out);
+    }
+
+    /** As tentativas de DHCP das estacoes do laboratorio (softAP): o poll acorda a cada 0,5 s enquanto ha'. */
+    bool softApWaiting() const { return m_softAp.waiting(); }
+    void tick() {
+        std::vector<SoftApNetworks::Out> out;
+        m_softAp.tick(SoftApNetworks::Clock::now(), out);
+        dispatch(out);
     }
 
     /** Le o que chegou do QEMU e entrega os quadros completos. */
@@ -259,11 +271,20 @@ public:
         if (got < 0) return wouldBlock();
         const std::span<const uint8_t> frame(buffer, static_cast<size_t>(got));
         if (frame.size() < kEthernet || m_owners.contains(macAt(frame, 6))) return true; // eco de um quadro local
+        std::vector<SoftApNetworks::Out> out;
+        if (m_softAp.fromTap(frame, out)) { // 10.<namespace>.<slot>.1 de um AP
+            dispatch(out);
+            return true;
+        }
         if (!deliver(frame, nullptr)) broadcast(frame, nullptr);
         return true;
     }
 
     void dropDeadClients() {
+        std::vector<SoftApNetworks::Out> out;
+        for (const auto& client : clients)
+            if (!client->alive) m_softAp.portGone(client.get(), out);
+        dispatch(out);
         std::erase_if(m_owners, [this](const auto& entry) {
             if (entry.second->alive) return false;
             std::erase_if(m_leases, [&](const auto& lease) { return lease.second == entry.first; });
@@ -274,6 +295,12 @@ public:
 
 private:
     void fromClient(Client& source, std::span<const uint8_t> frame) {
+        // A rede de um AP (e as mensagens do softAP) antes de tudo: nada dela entra na rede do laboratorio.
+        std::vector<SoftApNetworks::Out> out;
+        if (m_softAp.fromPort(&source, frame, out)) {
+            dispatch(out);
+            return;
+        }
         m_owners[macAt(frame, 6)] = &source;
         if (const auto reply = dhcpReply(frame, m_dns, [this](const Mac& mac) { return leaseSlot(mac); })) {
             source.send(*reply);
@@ -314,7 +341,23 @@ private:
         }
     }
 
+    /** O que o softAP decidiu: a uma conexao, a todas, ou a' TAP. */
+    void dispatch(std::vector<SoftApNetworks::Out>& out) {
+        for (SoftApNetworks::Out& item : out) {
+            if (item.everyone) {
+                for (const auto& client : clients) client->send(item.frame);
+            } else if (item.port == SoftApNetworks::kTap) {
+                [[maybe_unused]] const ssize_t written = ::write(m_tap, item.frame.data(), item.frame.size());
+            } else {
+                for (const auto& client : clients)
+                    if (client.get() == item.port && client->alive) client->send(item.frame);
+            }
+        }
+        for (const std::string& line : m_softAp.takeLog()) std::fprintf(stderr, "%s\n", line.c_str());
+    }
+
     const int m_tap;
+    SoftApNetworks m_softAp;
     std::vector<Ipv4> m_dns;
     std::map<Mac, Client*> m_owners;
     std::map<std::array<uint8_t, 2>, Mac> m_leases; // namespace e slot -> a placa que tem esse endereco
@@ -332,10 +375,11 @@ bool switchFrames(int tap, int listener, int stop) {
         for (const auto& client : ports.clients) {
             waits.push_back({client->fd, static_cast<short>(client->output.empty() ? POLLIN : POLLIN | POLLOUT), 0});
         }
-        if (::poll(waits.data(), static_cast<nfds_t>(waits.size()), -1) < 0) {
+        if (::poll(waits.data(), static_cast<nfds_t>(waits.size()), ports.softApWaiting() ? 500 : -1) < 0) {
             if (errno == EINTR) continue;
             return false;
         }
+        ports.tick();
         if (waits[0].revents) return true;
         if (waits[1].revents && !ports.receiveFromTap()) return false;
         for (size_t i = 3; i < waits.size(); ++i) {

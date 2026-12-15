@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <iomanip>
+#include <mutex>
+#include <random>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
@@ -175,7 +177,25 @@ bool gatewayAcceptingConnections(unsigned port) {
 // A rede do LasecSimul (docs/17): o backend socket do QEMU liga a placa ao gateway desta maquina, um so' para todos os
 // usuarios, que entrega 10.42.<n>.15 por DHCP, leva o trafego ao computador pela TAP e traduz o resto para a internet.
 // 42 e' a rede que o instalador cria; LASECSIMUL_NETWORK_NAMESPACE troca so' em testes.
+// Os ESP32 de uma simulacao veem os pontos de acesso (softAP) uns dos outros; os de outra simulacao -- outro aluno no
+// mesmo computador, com o mesmo gateway -- nao. O gateway agrupa pelo LASECSIMUL_NETWORK_GROUP que cada QEMU herda
+// deste Core: um numero por Core, sorteado uma vez, a menos que quem abriu o Core ja' tenha dado um.
+void ensureNetworkGroup() {
+    static std::once_flag once;
+    std::call_once(once, [] {
+        if (const char* value = std::getenv("LASECSIMUL_NETWORK_GROUP"); value && *value) return;
+        const uint32_t group = std::random_device{}() | 1u; // 0 e' "sem grupo"
+        const std::string text = std::to_string(group);
+#if defined(_WIN32)
+        _putenv_s("LASECSIMUL_NETWORK_GROUP", text.c_str());
+#else
+        setenv("LASECSIMUL_NETWORK_GROUP", text.c_str(), 1);
+#endif
+    });
+}
+
 std::string gatewayNetworkArgument(std::string_view arenaName) {
+    ensureNetworkGroup();
     constexpr unsigned kDefaultNamespace = 42;
     const unsigned networkNamespace = configuredNetworkNamespace().value_or(kDefaultNamespace);
     const unsigned componentSlot = componentNetworkSlot(arenaName);

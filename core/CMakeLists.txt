@@ -163,7 +163,7 @@ set(CORE_SOURCES
 
 add_executable(lasecsimul-core ${CORE_SOURCES})
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_sources(lasecsimul-core PRIVATE src/network/LabGateway.cpp)
+    target_sources(lasecsimul-core PRIVATE src/network/LabGateway.cpp src/network/SoftApNetworks.cpp)
 endif()
 target_include_directories(lasecsimul-core PRIVATE include src)
 target_link_libraries(lasecsimul-core PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
@@ -666,11 +666,17 @@ endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # Gateway do modo de rede lab-router no Linux (no Windows: packaging/windows-network-gateway).
-    add_executable(lab_gateway_test test/core/network/LabGatewayTest.cpp src/network/LabGateway.cpp)
+    add_executable(lab_gateway_test test/core/network/LabGatewayTest.cpp src/network/LabGateway.cpp src/network/SoftApNetworks.cpp)
     target_include_directories(lab_gateway_test PRIVATE include src)
     add_test(NAME lab_gateway COMMAND lab_gateway_test)
     set_tests_properties(lab_gateway PROPERTIES TIMEOUT 60)
 endif()
+
+# softAP do gateway do Linux (network/SoftApNetworks): so' decide o que vai para onde, sem sockets; roda em todo sistema.
+add_executable(softap_networks_test test/core/network/SoftApNetworksTest.cpp src/network/SoftApNetworks.cpp)
+target_include_directories(softap_networks_test PRIVATE include src)
+add_test(NAME softap_networks COMMAND softap_networks_test)
+set_tests_properties(softap_networks PROPERTIES TIMEOUT 60)
 
 # LD301 reference audit: identity/state/command tests plus a replay of the
 # real HART capture (ld301/, copied as a fixture) through the physical-frame
@@ -2783,6 +2789,7 @@ set(LASECSIMUL_HERMETIC_TESTS
     pause_expression logic_analyzer_vector resource_governor resource_worker_pool resource_queues shared_host_capacity simulation_plan signal_engine param_expr kernel_engine library_block_session library_continuous_discrete library_pid library_discontinuity_logic_lookup library_sources_math library_routing_attributes signal_dynamics signal_recorder instrument_history_filter signal_bridge signal_graph_wiring signal_graph_subcircuit_boundary process_subcircuit simulation_plan_session dense_hot_path voltage_divider circuit_group_reuse diode zener_led
     inert_components_fix probe_pause_on_change subcircuit simulide_sources_meters voltmeter
     component_removal netlist union_find scheduler sparse_set circuit_group circuit_gauge_equivalence opamp_group_conditioning logic_value
+    softap_networks
     session_execution_identity causal_trace_off causal_trace_counters causal_trace_detailed vnext_b_arbiter vnext_b_wait_dispatcher drain_cutoff_gate dynamic_component_dispatch i2c_fast_path_dispatch mcu_pin_transition_observers hart_engine hart_ld301 hart_tt301 hart_physical_layer hart_wire_loop
     ghdl_arena_bridge ghdl_process_manager fpga_port_mapper mna_solver sha256 passive_components
     transient_rc transient_rlc simulation_performance_smoke property_definition dynamic_pins

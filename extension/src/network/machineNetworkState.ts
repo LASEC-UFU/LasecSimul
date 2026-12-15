@@ -3,7 +3,8 @@
  * extensão só pede para instalar de novo quando a rede instalada é mais antiga que esta. Aumente junto com
  * `NetworkInfrastructureVersion` (packaging/windows-bootstrapper/Program.cs) e `INFRASTRUCTURE`
  * (packaging/linux-network/lab-network.sh) quando a rede mudar; machineNetworkState.test.ts confere os três. */
-export const REQUIRED_NETWORK_INFRASTRUCTURE = 1;
+/* 2 (2026-12-15): o gateway faz a rede de cada softAP e o endereco de laboratorio 10.42.<slot>.1 (docs/74). */
+export const REQUIRED_NETWORK_INFRASTRUCTURE = 2;
 /** O formato do network.json desde a rede única (antes, 2: com modo, bridge e WinNAT). */
 export const NETWORK_SCHEMA_VERSION = 3;
 export const DEFAULT_GATEWAY_PORT = 9011;

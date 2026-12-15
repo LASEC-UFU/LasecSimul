@@ -19,7 +19,7 @@ internal static class Program
     // reinstalar so' quando a que ela precisa e' mais nova (extension/src/network/machineNetworkState.ts,
     // REQUIRED_NETWORK_INFRASTRUCTURE; packaging/linux-network/lab-network.sh). Aumente quando algo daqui ou do gateway
     // mudar de um jeito que uma instalacao antiga nao atenda.
-    private const int NetworkInfrastructureVersion = 1;
+    private const int NetworkInfrastructureVersion = 2; // 2: o gateway com o softAP (SoftAp.cs)
     private const int NetworkSchemaVersion = 3;
     private const string GatewayTaskName = "LasecSimul Network Gateway";
     private const string ExtensionId = "josuemoraisgh.lasecsimul";

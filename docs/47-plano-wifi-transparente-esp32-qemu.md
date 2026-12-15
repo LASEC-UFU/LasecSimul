@@ -160,6 +160,9 @@ Matriz de conectividade planejada:
 
 ## 5. Como seria um futuro `WiFi.softAP()`
 
+> Implementado em 2026-12-15 na primeira forma abaixo (rede virtual): veja docs/74, "Ponto de acesso (softAP)". O computador
+> alcança o AP em `10.42.<slot>.1`, e as placas da mesma simulação entram nele.
+
 `WiFi.softAP()` possui duas interpretações diferentes no simulador:
 
 1. **SoftAP apenas virtual:** outras ESP32 simuladas poderiam participar da rede

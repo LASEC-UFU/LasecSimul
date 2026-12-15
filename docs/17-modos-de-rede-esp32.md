@@ -27,6 +27,9 @@ Cada placa ligada tem um endereço só dela. Ela pede `10.42.<slot>.15`, em que 
 circuito; se outra placa já o tem (dois alunos com a mesma aula aberta no servidor pedem o mesmo), recebe o próximo
 slot livre e fica com ele até a simulação parar. O IP certo é o que o programa imprime.
 
+Uma placa em `WiFi.softAP()` tem, além disso, uma rede só dela (192.168.4.x), em que entram as placas da mesma simulação, e o
+computador a alcança em `10.42.<slot>.1`: o log da placa diz o endereço (docs/74, "Ponto de acesso").
+
 ## Instalar
 
 A rede é do computador, uma para todos os usuários, e precisa de administrador **uma vez**:
@@ -104,6 +107,8 @@ quando o gateway continua parado um minuto depois de abrir e oferece reparar a i
 
 - aprende os MACs e troca quadros entre as placas; o que é para a rede `10.42.0.0/16` e não é de uma placa vai à TAP;
 - responde o DHCP (`Program.cs`, `TryBuildDhcpReply`) e, sem TAP, o ARP do próprio endereço;
+- separa a rede de cada softAP (`SoftAp.cs`): nada dela vai à TAP nem a outras placas; a estação do laboratório pega endereço
+  no AP, e `10.42.<slot>.1` na TAP é traduzido para ele, um para um. No Linux, o mesmo em `core/src/network/SoftApNetworks.cpp`;
 - traduz para fora (`UserNat.cs`) o que um ESP32 manda para fora da sua rede, e o DNS em `10.42.0.1:53`:
   - TCP com janela e retransmissão: nunca mais que a janela que o ESP32 anuncia, em segmentos cheios (o Wi-Fi do QEMU
     entrega um quadro a cada 5 ms, de qualquer tamanho); o que o ESP32 não confirma volta com espera dobrando até 4 s,
@@ -112,7 +117,7 @@ quando o gateway continua parado um minuto depois de abrir e oferece reparar a i
   - DNS: os nomes pelo resolvedor do Windows (o que inclui o arquivo hosts), os outros tipos de consulta ao servidor
     DNS do computador.
 
-`LasecSimul.NetworkGateway.exe --self-test` testa o switch, o DHCP e a tradução contra servidores deste computador.
+`LasecSimul.NetworkGateway.exe --self-test` testa o switch, o DHCP, a tradução contra servidores deste computador e o softAP.
 `--no-tap --port <p>` roda um gateway sem TAP numa outra porta (testes: `LASECSIMUL_GATEWAY_PORT=<p>` no Core).
 
 ### Lição: a recepção do Wi-Fi do ESP32 clássico parava para sempre

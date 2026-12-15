@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "6dd5b5f9f5adc099438cd54e9197a39e0987663b"
+    "tree": "8f901809284e5c954b18bb327721bc49c4048476"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -230,7 +230,7 @@
       "file": "07-esp32-wifi.patch",
       "title": "Wi-Fi da família ESP ligado à rede do computador",
       "problem": "O upstream não tem o rádio: WiFi.begin() parava o programa.",
-      "why": "Modelo do rádio com um ponto de acesso interno, rede de usuário, rede do laboratório e mDNS. O que muda de chip para chip (endereços do MAC, blocos de RF, versões do driver) fica em tabelas: ESP32 e ESP32-S3.",
+      "why": "Modelo do rádio com um ponto de acesso interno, rede de usuário, rede do laboratório e mDNS. O que muda de chip para chip (endereços do MAC, blocos de RF, versões do driver) fica em tabelas: ESP32 e ESP32-S3. WiFi.softAP(): o modelo faz as estações que entram no AP de fora (a do laboratório e outras placas da mesma simulação), registradas pelo gateway por quadros de controle (EtherType 0x88B5, \"LSAP\"); a senha do AP é aberta como a da estação.",
       "depends": [
         "05"
       ],
@@ -238,7 +238,8 @@
         "mcu_firmware_openeth_network",
         "mcu_firmware_openeth_network esp32s3",
         "scripts/test-mdns-linux.js",
-        "tests/unit/test-esp32-wifi-link"
+        "tests/unit/test-esp32-wifi-link",
+        "softAP: SoftApSelfTest (gateway do Windows), softap_networks (Core, Linux)"
       ],
       "upstream": "Só do LasecSimul.",
       "retire": "Se a Espressif publicar um modelo do rádio.",
@@ -254,7 +255,7 @@
         "tests/unit/test-esp32-wifi-link.c",
         "tests/qtest/esp32-network-test.c"
       ],
-      "sha256": "0d5a4bf9953eb619d965bd8ec6e84391410b468ce1904d0e316d116db517e6fa"
+      "sha256": "fd92f972c40091814c0ad342ebd4d4abcd7a4c6f77f4d3a703b65e568df99ab0"
     },
     {
       "file": "08-esp-family-esp32s3.patch",
@@ -401,13 +402,13 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "129422ae614d1ad7c3169f1a5a17b92f32a41841610245f8a2a63dad29422a6b",
+      "sha256": "03a33854ed9885d96af6f96bb1f675a1952dd1012d0cd4a62210724e4fb1c809",
       "tracked": true
     }
   },
   "previous": {
-    "gitCommit": "926fde01a2a5cd7c60fabd5881c9293c23e453ed",
-    "sha256": "55808c02c8fe437b1f7101c4c9510ee13ecc660f516068564ce6fa68ee5425c6",
-    "note": "feat(i2s): BCK, WS and the data reach the pins when an instrument watches them"
+    "gitCommit": "e3ef4ecdc7948bdd341f374e7d922aee53096a62",
+    "sha256": "129422ae614d1ad7c3169f1a5a17b92f32a41841610245f8a2a63dad29422a6b",
+    "note": "fix(esp32s3): the S3 pair is fast again, its time no longer varies, and it no longer freezes"
   }
 }

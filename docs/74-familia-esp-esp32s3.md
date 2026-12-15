@@ -70,7 +70,7 @@ Máquina do QEMU `esp32s3-simul`, placa **ESP32-S3-DevKitC-1**, duas CPUs LX7, f
 | Recurso | O que acontece |
 | --- | --- |
 | Bluetooth | não há rádio Bluetooth em nenhum ESP simulado |
-| Wi-Fi como ponto de acesso (`softAP`) | não implementado. A busca passiva (`scanNetworks(..., passive=true)`) não acha redes; a ativa, padrão do Arduino, acha |
+| Busca passiva de redes (`scanNetworks(..., passive=true)`) | não acha redes; a ativa, padrão do Arduino, acha |
 | USB como hospedeiro (pendrive ou teclado ligado à placa), pendrive e MIDI feitos com a placa | o computador simulado reconhece o dispositivo, mas não usa as interfaces que não são serial nem HID |
 | Um dispositivo I2S no circuito (DAC, amplificador, microfone) | os instrumentos veem BCK, WS e o dado, mas nenhum componente do circuito decodifica o I2S; o receptor lê o nível do pino de dados uma vez por bloco |
 | Câmera e LCD paralelo | os registradores são ignorados, sem sinal nos pinos |
@@ -110,6 +110,37 @@ placas liga um analisador em BCK, WS e no dado do teste `i2s` e confere os bits 
 Lição: o analisador descartava a borda que chegasse a menos de um intervalo da última amostra (que pode vir do nó, no fim de um
 passo), e o pulso inteiro sumia: uma subida do BCK a cada ~200. Agora a borda atualiza a última amostra
 (`LogicAnalyzer::refreshLastSample`), adiantada no máximo de um intervalo. Vale também para o SPI.
+
+### Ponto de acesso (softAP)
+
+Vale para o ESP32 e para o ESP32-S3 (2026-12-15). Uma placa com `WiFi.softAP("Nome", "senha")` vira um ponto de acesso de
+verdade para quem está na mesma simulação:
+
+- **Outra placa do mesmo circuito** que chame `WiFi.begin("Nome", "senha")` entra na rede do AP, pega endereço do servidor DHCP
+  do próprio AP (192.168.4.2, .3, ...) e conversa com ele em 192.168.4.1, como no laboratório de verdade.
+- **O computador** alcança o AP num endereço da rede do LasecSimul: **10.42.*n*.1**, em que *n* é o número da placa no circuito
+  (ou o próximo livre, se outro aluno no mesmo computador já usa esse). O log da placa diz qual:
+  `softAP 'Nome': from the computer, http://10.42.7.1 reaches 192.168.4.1`. Um servidor web no AP abre no navegador nesse
+  endereço.
+- A senha não é conferida: o AP sobe aberto, como a estação já fazia (o simulador não modela a segurança do Wi-Fi).
+- Placas de outra simulação (outro aluno no mesmo servidor) não veem o AP, mesmo com o mesmo nome.
+- O AP e a estação ao mesmo tempo (`WIFI_AP_STA`) são separados pelo MAC: a estação continua na rede do laboratório.
+
+Precisa da rede do LasecSimul versão 2 (a extensão pede para instalar de novo quando a instalada é mais antiga).
+
+Como funciona: não há rádio. Quando o firmware transmite o primeiro beacon, o QEMU (`hw/misc/esp32_wifi_link.c`, papel do AP)
+anota BSSID, nome e canal e avisa o gateway por um quadro de controle (EtherType 0x88B5, "LSAP"). O gateway dá a cada AP uma rede
+só dele: o AP, as placas da mesma simulação que entraram no nome dele e uma estação do laboratório do próprio gateway. Para cada
+estação registrada, o QEMU faz o que um celular faria: autenticação aberta e associação com o firmware; depois, os quadros dela
+entram como dados ToDS, e os do AP para ela saem como Ethernet. Nada dessa rede chega à rede do laboratório nem à internet. A
+estação do laboratório pega endereço no AP por DHCP, e o gateway traduz 10.42.*n*.1 para o endereço do AP, um para um. A senha é
+aberta pelo mesmo gancho de `esp_wifi_set_config()` que abre a da estação (`hw/xtensa/esp_wifi_hook.c`; o começo de
+`wifi_ap_config_t` é igual do IDF 4.4 ao 5.5). Uma placa que entrou no nome antes de o AP existir (o QEMU dela aceita qualquer
+nome, e ela foi para o laboratório) é desconectada quando o AP aparece e entra de novo, agora no AP; o mesmo quando o AP sai.
+
+O gateway do Windows (`packaging/windows-network-gateway/SoftAp.cs`, autoteste `--self-test`) e o do Linux (no Core,
+`core/src/network/SoftApNetworks.cpp`, teste `softap_networks`) fazem o mesmo. O grupo de cada simulação é
+`LASECSIMUL_NETWORK_GROUP`, sorteado pelo Core e herdado pelos QEMUs dele.
 
 ## Como acrescentar um chip da família
 
