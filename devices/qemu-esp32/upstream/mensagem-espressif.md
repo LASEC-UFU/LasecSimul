@@ -21,6 +21,7 @@ Two commits keep their authors: PR #217 (Adam Matthews) and the index fix of the
 ## How it was checked
 
 - Each fix has a test that fails on `093b0c343e` and passes with it, except four: #174 is a race, #201 only shows with two busy cores under icount, and the two one-line limits on clock selectors of the ESP32 were checked by reading.
+- Each commit was built alone with `-Werror` and the suite run on it: the number of passing cases only grows. In a build without slirp two of your current cases fail on `093b0c343e` (`machine/esp32s3/qtest-init` and `timg/esp32s3`: `qtest_clock_step()` stops when no timer is armed); the commits "keep the virtual clock running" and "do not require an armed timer" fix them, before anything depends on it.
 - The whole `esp-qtest` suite passes for xtensa and riscv32, built with `-Werror` and the options of your win64 job. Run on Windows only.
 - Expected values of the vector instructions come from the silicon measurements attached to the issues, or from the TRM. Shifts by SAR above 32, and `EE.VMUL.S16/U8/U16` and `EE.CMUL.S16` with SAR = 32, were not measured: they follow the measured cases, and the commit says so.
 

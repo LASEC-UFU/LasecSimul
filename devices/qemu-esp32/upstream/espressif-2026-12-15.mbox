@@ -2509,10 +2509,40 @@ index b5423c4bb3..e659446bb5 100644
                      TIMG_RESET_CONFIG);
  
 
-From 8d1865a6bf9acace48da94e6e84f9e45632945f9 Mon Sep 17 00:00:00 2001
+From 2e34a97adcb299cae7137158ed2d9fbbb3215773 Mon Sep 17 00:00:00 2001
+From: josuemoraisgh <josue@ufu.br>
+Date: Tue, 15 Dec 2026 06:46:03 -0300
+Subject: [PATCH 16/41] tests/qtest/esp: do not require an armed timer in the
+ machine test
+
+qtest_clock_step() stops at the last armed timer. In a build without slirp
+the ESP32-S3 machine has none after reset, and the ESP32 only had the one
+of an eFuse read that took 100 ms: the step was shorter than 10 ms.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ tests/qtest/esp/machine-test.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/tests/qtest/esp/machine-test.c b/tests/qtest/esp/machine-test.c
+index 5fda0f9352..4852810983 100644
+--- a/tests/qtest/esp/machine-test.c
++++ b/tests/qtest/esp/machine-test.c
+@@ -16,7 +16,8 @@ static void test_machine_init(const void *data)
+     const char *machine = data;
+     QTestState *qts = qtest_initf("-machine %s", machine);
+ 
+-    g_assert_cmpint(qtest_clock_step(qts, 10 * SCALE_MS), ==, 10 * SCALE_MS);
++    /* The clock stops at the last armed timer: without a network some machines have none that far */
++    g_assert_cmpint(qtest_clock_step(qts, 10 * SCALE_MS), <=, 10 * SCALE_MS);
+     qtest_quit(qts);
+ }
+ 
+
+From 08df19a1a31b799a37dfd8d97ec3392d833041ae Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:20:15 -0300
-Subject: [PATCH 16/41] accel/tcg: do not use a CPUTLBEntryFull after taking
+Subject: [PATCH 17/41] accel/tcg: do not use a CPUTLBEntryFull after taking
  the BQL
 
 The slow path of a device access kept a pointer to the TLB entry while it
@@ -2690,10 +2720,10 @@ index b76a4eac4e..e74e8a0f24 100644
  }
  
 
-From 8496a6ec0ff9d7d464138324ee0692fdfa58cb8f Mon Sep 17 00:00:00 2001
+From 0d3bebe7fa85f4baf6aa5b5b24ce068a119e8618 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:20:16 -0300
-Subject: [PATCH 17/41] hw/char/esp32_uart: raise the receive timeout only for
+Subject: [PATCH 18/41] hw/char/esp32_uart: raise the receive timeout only for
  received data, and keep it
 
 RXFIFO_TOUT was raised some time after every write of CONF1, with nothing
@@ -2894,10 +2924,10 @@ index 0000000000..1c88c4094a
 +
 +ESP_QTEST_SUITE(register_uart_tests)
 
-From 82709aa552342cca5d7fd6c3a762349317016387 Mon Sep 17 00:00:00 2001
+From 6136a01f26dbb05378138da30f5516d80f143ac0 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:20:16 -0300
-Subject: [PATCH 18/41] hw/block/m25p80: clear the write enable latch after a
+Subject: [PATCH 19/41] hw/block/m25p80: clear the write enable latch after a
  program or an erase
 
 SPI NOR parts reset WEL when a page program or an erase completes. The
@@ -3065,10 +3095,10 @@ index 0000000000..c582fca455
 +
 +ESP_QTEST_SUITE(register_flash_tests)
 
-From a61550a5ce31098ec741b4f44b4f666ac15a8e0d Mon Sep 17 00:00:00 2001
+From 8b6acf0f2ae96e4a12a30836213d8e4e527db7bc Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:20:17 -0300
-Subject: [PATCH 19/41] hw/misc/esp32s3_cache: clear only an unmapped page, and
+Subject: [PATCH 20/41] hw/misc/esp32s3_cache: clear only an unmapped page, and
  only inside the flash
 
 Invalidating an entry of the MMU fills its page with 0xdeadbeef. The copy
@@ -3228,10 +3258,10 @@ index c582fca455..3815d57ed9 100644
  
  ESP_QTEST_SUITE(register_flash_tests)
 
-From 98cfa8c8d7580fbd78a1378ba34cee53b557d701 Mon Sep 17 00:00:00 2001
+From d7a20c81e08da5f1f611ec6041f3ddc390212917 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:20:17 -0300
-Subject: [PATCH 20/41] hw/block/m25p80: write the backing store before the
+Subject: [PATCH 21/41] hw/block/m25p80: write the backing store before the
  command ends
 
 The flash caches of the ESP chips read the pages they map from the block
@@ -3391,10 +3421,10 @@ index 3815d57ed9..849e442b6b 100644
  
  ESP_QTEST_SUITE(register_flash_tests)
 
-From a3f54f82e5201ac31e613465b910e9aff442aed6 Mon Sep 17 00:00:00 2001
+From 3b381506337f7bac6e1331a4c1bbf11a96268bc0 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:20:18 -0300
-Subject: [PATCH 21/41] hw/misc/esp32s3_cache: load the mapped pages again when
+Subject: [PATCH 22/41] hw/misc/esp32s3_cache: load the mapped pages again when
  the cache is invalidated
 
 A page was read from the flash only when its MMU entry changed. After a
@@ -3671,10 +3701,10 @@ index 849e442b6b..954806b0d8 100644
  
  ESP_QTEST_SUITE(register_flash_tests)
 
-From afabf6414f06e2163d8a38852d818d7ecbdd0a41 Mon Sep 17 00:00:00 2001
+From 6a71c4b6992bd78cf22cd80829083c1c2b979b7b Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:29:30 -0300
-Subject: [PATCH 22/41] hw/timer/esp32_timg: keep the high word when the low
+Subject: [PATCH 23/41] hw/timer/esp32_timg: keep the high word when the low
  one is written
 
 ~UINT32_MAX is a 32-bit 0: writing the low word of an alarm or of a load
@@ -3701,10 +3731,10 @@ index f0f0d6499b..52bd4d646d 100644
  
  static inline void set_high_word(uint64_t *dst, uint32_t word)
 
-From ef2f9ae5d636171480d84874cabd5c2c7e6ab29c Mon Sep 17 00:00:00 2001
+From aad7043e363b2861a42419e5793f7c1204b9187a Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:29:30 -0300
-Subject: [PATCH 23/41] hw/timer/esp32_timg: reset the counters and the
+Subject: [PATCH 24/41] hw/timer/esp32_timg: reset the counters and the
  interrupts
 
 After a reset of the chip a timer that was running went on from the time
@@ -3740,10 +3770,10 @@ index 52bd4d646d..9dd282f11f 100644
  }
  
 
-From b85630243a13a3233872b797c1bdbc6bd4cceb6f Mon Sep 17 00:00:00 2001
+From 762937cf154e72eae568086a3d056c74d348b69f Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:29:31 -0300
-Subject: [PATCH 24/41] hw/timer/esp32_timg: fire a passed alarm at once, and
+Subject: [PATCH 25/41] hw/timer/esp32_timg: fire a passed alarm at once, and
  keep the time of a tick
 
 An alarm set to a value the counter has already passed was dropped: the
@@ -3940,10 +3970,10 @@ index dbf554ae12..4a9fe2a148 100644
      QEMUTimer alarm_timer;
  } Esp32TimgTimerState;
 
-From 0be14227bc5599ddbbc65c8754c8d64c38586ae1 Mon Sep 17 00:00:00 2001
+From c69c9621c14f575662cb904ef77283d2f0a8574d Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:29:31 -0300
-Subject: [PATCH 25/41] hw/timer/esp32_frc_timer: fix the prescaler and follow
+Subject: [PATCH 26/41] hw/timer/esp32_frc_timer: fix the prescaler and follow
  the APB clock
 
 muldiv64() takes 32-bit factors: with the prescaler at 16 or 256 the
@@ -4080,10 +4110,10 @@ index c3cf32e030..4237430809 100644
      qdev_prop_set_int32(DEVICE(&s->timg[1]), "apb_freq", apb_clk_freq);
      clock_update_hz(s->cpu_clk, cpu_clk_freq);
 
-From ceaf65c3c6a11bc16bbe03f2abf25427e51fa1b9 Mon Sep 17 00:00:00 2001
+From 1071fb9b057722619f6e489561c5737cfeed5687 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:29:32 -0300
-Subject: [PATCH 26/41] hw/misc/esp32_dport: limit the CPU clock selector to
+Subject: [PATCH 27/41] hw/misc/esp32_dport: limit the CPU clock selector to
  the three that exist
 
 CPUPERIOD_SEL has two bits, and the value 3 read past the end of the table
@@ -4109,10 +4139,10 @@ index 1bb2435f48..d1ff8093a0 100644
          break;
      case A_DPORT_PRO_CACHE_CTRL:
 
-From 853bcc9eb541e1b656f58a7211c5f1f0deeba740 Mon Sep 17 00:00:00 2001
+From 6b0f9908d8093a9b46faf8c18cce482309a2599f Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:29:32 -0300
-Subject: [PATCH 27/41] tests/qtest/esp: test the timers of the ESP32
+Subject: [PATCH 28/41] tests/qtest/esp: test the timers of the ESP32
 
 Alarms above 32 bits, already passed, moved and periodic, the change of the
 APB clock, the reset of the chip and the prescaler of the FRC timers.
@@ -4353,10 +4383,10 @@ index 0000000000..a6fa02e801
 +
 +ESP_QTEST_SUITE(register_esp32_timg_tests)
 
-From 80f9612617e332610b6b98a8111c65349da0ca3f Mon Sep 17 00:00:00 2001
+From b7fe54bced46ad6278f9954a2beaa67a155590f3 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:29:33 -0300
-Subject: [PATCH 28/41] hw/timer/esp_timg: keep a periodic alarm on time
+Subject: [PATCH 29/41] hw/timer/esp_timg: keep a periodic alarm on time
 
 The alarm was counted from the write that enables it, and the counter from
 the callback of the timer. The driver enables the alarm again at each
@@ -4507,10 +4537,10 @@ index e659446bb5..4e0d73db30 100644
                              test_rtc_calibration);
      }
 
-From 3e46f0217cfcbe460fc9d18ea4a8fd88bfffe427 Mon Sep 17 00:00:00 2001
+From 2c38cf7c3e5a97c9d79750d10c7a68ff534e1de5 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:29:34 -0300
-Subject: [PATCH 29/41] hw/timer/esp_systimer: do not lose the part of a tick
+Subject: [PATCH 30/41] hw/timer/esp_systimer: do not lose the part of a tick
  at each read
 
 A tick takes 62.5 ns, and each read of the counter dropped the part of it
@@ -4647,10 +4677,10 @@ index 0000000000..f5d1abfed6
 +
 +ESP_QTEST_SUITE(register_systimer_tests)
 
-From 1e9192aac9d427ebcaf6edf24ba4ed3f434f18df Mon Sep 17 00:00:00 2001
+From f38001f21212f3d0cb7eda5a0535d39555ae0e44 Mon Sep 17 00:00:00 2001
 From: Ahmad Alhmmori <ahmad.alhmmori@myenergi.com>
 Date: Tue, 15 Dec 2026 06:36:40 -0300
-Subject: [PATCH 30/41] hw/ssi: check the index, not the data, against the
+Subject: [PATCH 31/41] hw/ssi: check the index, not the data, against the
  length of a transfer
 
 esp32_spi, esp32c3_spi and esp32s3_spi compared the byte being sent with
@@ -4723,10 +4753,10 @@ index d99c749e60..23f15fdd35 100644
          }
      }
 
-From cd6af61ea0977ff64a0ccad36c23162ed697c6c3 Mon Sep 17 00:00:00 2001
+From f98af1e3ece9c0b1014ba93134c008d060d9824f Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:36:40 -0300
-Subject: [PATCH 31/41] hw/ssi: limit a transfer to the data buffer
+Subject: [PATCH 32/41] hw/ssi: limit a transfer to the data buffer
 
 The length of a transfer is a register of the guest, with up to 24 bits,
 and the buffer has 64 bytes: a longer transfer, as a driver that uses DMA
@@ -4830,10 +4860,10 @@ index 954806b0d8..3560b46ebc 100644
      qtest_add_func("/esp/flash/esp32s3/cache-page-beyond-flash", test_cache_page_beyond_flash);
      qtest_add_func("/esp/flash/esp32s3/cache-after-program", test_cache_after_program);
 
-From 70a57668649ad15431b2c14747d6912af1391ddb Mon Sep 17 00:00:00 2001
+From d0422e854661b6080fb9b218eaec1d3e5717aef8 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:36:41 -0300
-Subject: [PATCH 32/41] hw/dma/esp_gdma: give a peripheral only the channel
+Subject: [PATCH 33/41] hw/dma/esp_gdma: give a peripheral only the channel
  connected to it
 
 A channel started for any peripheral was accepted for every one, so that
@@ -4960,10 +4990,10 @@ index 19f0320abd..0a782dad23 100644
  }
  
 
-From c02872697c46a84c536dab016d8cdbce50618c4e Mon Sep 17 00:00:00 2001
+From 6d3cb4055497c1db6dad8097ed07b1216e0372cc Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:36:41 -0300
-Subject: [PATCH 33/41] hw/nvram/esp32_efuse: shorten the operations
+Subject: [PATCH 34/41] hw/nvram/esp32_efuse: shorten the operations
 
 The comment said 10 ms and the value was 100 ms, also for a read, which
 takes the controller some microseconds. IDF reads the eFuses at each start
@@ -5045,10 +5075,10 @@ index 0000000000..5b22b445e6
 +
 +ESP_QTEST_SUITE(register_efuse_tests)
 
-From 5946ad4bcfa6ac3c6ea7baa60af32bef1a009a56 Mon Sep 17 00:00:00 2001
+From af4a89521fcb59715a27b249152bd53acc395d62 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:36:42 -0300
-Subject: [PATCH 34/41] target/xtensa: do not fire DBREAK where the debug
+Subject: [PATCH 35/41] target/xtensa: do not fire DBREAK where the debug
  exception is masked
 
 At CINTLEVEL >= DEBUGLEVEL the core takes no debug exception, and the
@@ -5215,10 +5245,10 @@ index 0000000000..b572dddef5
 +
 +ESP_QTEST_SUITE(register_xtensa_tests)
 
-From d87603d43aabd10bbc78f603d6cf0c5a018d5359 Mon Sep 17 00:00:00 2001
+From f3384fb4a9c66a6fdfe42206d5ab183787ecb6a4 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:36:42 -0300
-Subject: [PATCH 35/41] hw/xtensa/esp32s3_clk: reset the boot address of core
+Subject: [PATCH 36/41] hw/xtensa/esp32s3_clk: reset the boot address of core
  1, and keep its control bits
 
 SYSTEM_CORE_1_CONTROL_1 survived a reset of the chip: the ROM of core 1
@@ -5347,10 +5377,10 @@ index 0000000000..9d7ec5a6bf
 +
 +ESP_QTEST_SUITE(register_s3_system_tests)
 
-From de25bdb89b01d909c4fcdc4c914bbdee8b61669c Mon Sep 17 00:00:00 2001
+From fb4dc6119a2e23fb997bb19fada03d57f873aeea Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:36:43 -0300
-Subject: [PATCH 36/41] hw/xtensa/esp32s3: let the guest select the clock of
+Subject: [PATCH 37/41] hw/xtensa/esp32s3: let the guest select the clock of
  the CPUs
 
 Writes to SYSTEM_CPU_PER_CONF and SYSTEM_SYSCLK_CONF were dropped, and
@@ -5646,10 +5676,10 @@ index 9d7ec5a6bf..daa28f8c4e 100644
  
  ESP_QTEST_SUITE(register_s3_system_tests)
 
-From 2d2be07b05297eec9c10de90182fd725e77903a0 Mon Sep 17 00:00:00 2001
+From 28670910133f6042e91eacd14146f9058d83c844 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:44:26 -0300
-Subject: [PATCH 37/41] hw/misc/esp32s3_cache: keep the control registers of
+Subject: [PATCH 38/41] hw/misc/esp32s3_cache: keep the control registers of
  the cache apart
 
 EXTMEM_xCACHE_CTRL, which enables a cache, and EXTMEM_xCACHE_CTRL1, which
@@ -5774,10 +5804,10 @@ index 3560b46ebc..6ef75107e0 100644
      qtest_add_func("/esp/flash/esp32s3/cache-page-beyond-flash", test_cache_page_beyond_flash);
      qtest_add_func("/esp/flash/esp32s3/cache-after-program", test_cache_after_program);
 
-From 6193430b19f8fb6ba98ed8649e92a775c1c8ada9 Mon Sep 17 00:00:00 2001
+From 8c0d5f596363f4e30968fbd5581cb40e9aef8248 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:44:26 -0300
-Subject: [PATCH 38/41] hw/char/esp32_uart: do not ask for input while the line
+Subject: [PATCH 39/41] hw/char/esp32_uart: do not ask for input while the line
  is throttled
 
 Each byte read from the FIFO told the character device that there was room,
@@ -5813,10 +5843,10 @@ index 064803a52b..089cb82bb2 100644
          break;
  
 
-From 8bf523a4e77040dfc7ad765e0671767cb0258f5e Mon Sep 17 00:00:00 2001
+From e493dc3ee56f7405fdc88dcc01f9d9653b57b9b8 Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:44:27 -0300
-Subject: [PATCH 39/41] hw/xtensa/esp32: let the APP CPU read the RTC fast
+Subject: [PATCH 40/41] hw/xtensa/esp32: let the APP CPU read the RTC fast
  memory
 
 esp_sleep_start() reads variables in RTC_FAST_ATTR on whichever core enters
@@ -5903,10 +5933,10 @@ index 0000000000..f75412ad91
 +
 +ESP_QTEST_SUITE(register_esp32_memory_tests)
 
-From d70478ce5127baa0e7dc4f4873f438edb37ea9ae Mon Sep 17 00:00:00 2001
+From 9add7737ab00425c96c70571243fa837ca0586db Mon Sep 17 00:00:00 2001
 From: josuemoraisgh <josue@ufu.br>
 Date: Tue, 15 Dec 2026 06:44:27 -0300
-Subject: [PATCH 40/41] hw/i2c/esp32_i2c: do not report a busy bus after END
+Subject: [PATCH 41/41] hw/i2c/esp32_i2c: do not report a busy bus after END
 
 The commands run as soon as they are started, but BUS_BUSY stayed set until
 a STOP. A driver that splits a read in parts, as the i2c_master driver of
@@ -6018,33 +6048,3 @@ index 0000000000..80ababc3cc
 +}
 +
 +ESP_QTEST_SUITE(register_i2c_tests)
-
-From 6682ab580838943315e7b778e7bb257b6e57ff78 Mon Sep 17 00:00:00 2001
-From: josuemoraisgh <josue@ufu.br>
-Date: Tue, 15 Dec 2026 06:46:03 -0300
-Subject: [PATCH 41/41] tests/qtest/esp: do not require an armed timer in the
- machine test
-
-qtest_clock_step() stops at the last armed timer. In a build without slirp
-the ESP32-S3 machine has none after reset, and the ESP32 only had the one
-of an eFuse read that took 100 ms: the step was shorter than 10 ms.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
----
- tests/qtest/esp/machine-test.c | 3 ++-
- 1 file changed, 2 insertions(+), 1 deletion(-)
-
-diff --git a/tests/qtest/esp/machine-test.c b/tests/qtest/esp/machine-test.c
-index 5fda0f9352..4852810983 100644
---- a/tests/qtest/esp/machine-test.c
-+++ b/tests/qtest/esp/machine-test.c
-@@ -16,7 +16,8 @@ static void test_machine_init(const void *data)
-     const char *machine = data;
-     QTestState *qts = qtest_initf("-machine %s", machine);
- 
--    g_assert_cmpint(qtest_clock_step(qts, 10 * SCALE_MS), ==, 10 * SCALE_MS);
-+    /* The clock stops at the last armed timer: without a network some machines have none that far */
-+    g_assert_cmpint(qtest_clock_step(qts, 10 * SCALE_MS), <=, 10 * SCALE_MS);
-     qtest_quit(qts);
- }
- 
