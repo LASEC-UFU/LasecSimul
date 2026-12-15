@@ -290,7 +290,9 @@ bool SoftApNetworks::fromTap(std::span<const uint8_t> frame, std::vector<Out>& o
     return true;
 }
 
-void SoftApNetworks::portConnected(Port port, std::vector<Out>& out) { apList(out, port); }
+void SoftApNetworks::portConnected(Port port, std::vector<Out>& out) {
+    if (!m_aps.empty()) apList(out, port); // sem AP nenhum, nada a dizer: a rede e' a de sempre, quadro a quadro
+}
 
 void SoftApNetworks::portGone(Port port, std::vector<Out>& out) {
     std::vector<Mac> gone;
@@ -303,7 +305,7 @@ void SoftApNetworks::portGone(Port port, std::vector<Out>& out) {
         return true;
     });
     std::erase_if(out, [&](const Out& item) { return !item.everyone && item.port == port && port != kTap; });
-    apList(out);
+    if (!gone.empty()) apList(out); // a lista so' muda quando um AP sai
 }
 
 void SoftApNetworks::tick(Clock::time_point now, std::vector<Out>& out) {

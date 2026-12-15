@@ -89,6 +89,11 @@ internal static class SoftApSelfTest
         using var softAp = new SoftAp(frame => { lock (tap) tap.Add(frame); return Task.CompletedTask; },
                                       () => peers.Select(peer => peer.Client), _ => { });
 
+        // With no AP, a board that connects or leaves puts no frame on the network.
+        await softAp.ClientConnectedAsync(stranger.Client);
+        softAp.ClientGone(stranger.Client);
+        Check(await stranger.Receive(300) is null && await station.Receive(50) is null, "sem AP, nenhum quadro de controle");
+
         // A board of the same simulation joins "AulaAP" before the AP exists: its QEMU answers any name, so it is in
         // the lab network for now.
         await softAp.TryHandleFromClientAsync(station.Client, Control(Station, 3, Group(1), Station, new[] { (byte)6 }, "AulaAP"u8.ToArray()));

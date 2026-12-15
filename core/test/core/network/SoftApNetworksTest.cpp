@@ -141,6 +141,11 @@ int main() {
     check(checksumsValid(translated) && std::equal(kPcIp.begin(), kPcIp.end(), translated.begin() + 26),
           "traducao UDP refaz as somas");
 
+    // Sem AP nenhum, ligar e desligar uma placa nao poe quadro nenhum na rede.
+    nets.portConnected(STRANGER, out);
+    nets.portGone(STRANGER, out);
+    check(out.empty(), "sem AP, nenhum quadro de controle");
+
     // Uma placa da mesma simulacao pede "AulaAP" antes de o AP existir: fica no laboratorio por enquanto.
     check(nets.fromPort(STA, control(kStation, 3, cat({group(1), kStation, {6}, text("AulaAP")})), out), "STA_SSID e' de controle");
     out.clear();
@@ -154,6 +159,13 @@ int main() {
     check(has(out, AP, 17, kStation), "a placa que ja' pedia o SSID entra no AP");
     check(has(out, STA, 20, kStation), "e o QEMU dela a manda reconectar");
     check(std::any_of(out.begin(), out.end(), [](const Out& o) { return o.everyone; }), "a lista de APs vai para todos");
+
+    out.clear();
+    nets.portConnected(STRANGER, out);
+    std::span<const uint8_t> listed;
+    check(out.size() == 1 && out[0].port == STRANGER && !out[0].everyone &&
+              SoftApNetworks::parseControl(out[0].frame, listed) == 16 && listed[0] == 1,
+          "quem liga com um AP no ar recebe a lista, so' ele");
 
     // Associada, a estacao do laboratorio pede endereco ao AP.
     out.clear();

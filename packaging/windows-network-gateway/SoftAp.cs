@@ -196,16 +196,19 @@ internal sealed class SoftAp : IDisposable
     public void ClientGone(Program.QemuClient client)
     {
         var sends = new List<(Program.QemuClient client, byte[] frame)>();
+        bool apGone;
         lock (_gate)
         {
-            foreach (var bssid in _aps.Where(entry => ReferenceEquals(entry.Value.Client, client)).Select(entry => entry.Key).ToArray())
-                RemoveAp(bssid, sends);
+            var gone = _aps.Where(entry => ReferenceEquals(entry.Value.Client, client)).Select(entry => entry.Key).ToArray();
+            apGone = gone.Length > 0;
+            foreach (var bssid in gone) RemoveAp(bssid, sends);
             foreach (var station in _stations.Where(entry => ReferenceEquals(entry.Value.Client, client)).Select(entry => entry.Key).ToArray())
             {
                 _stations.Remove(station);
                 foreach (var ap in _aps.Values) ap.Stations.Remove(station);
             }
         }
+        if (!apGone) return; // the list only changes when an AP leaves
         _ = Task.Run(async () =>
         {
             foreach (var (target, frame) in sends.Where(send => !ReferenceEquals(send.client, client))) await target.Send(frame);
@@ -213,7 +216,12 @@ internal sealed class SoftAp : IDisposable
         });
     }
 
-    public Task ClientConnectedAsync(Program.QemuClient client) => SendApListAsync(client);
+    public Task ClientConnectedAsync(Program.QemuClient client)
+    {
+        lock (_gate)
+            if (_aps.Count == 0) return Task.CompletedTask; // no AP, nothing to say
+        return SendApListAsync(client);
+    }
 
     // ---- from the computer (the TAP) ----
 
