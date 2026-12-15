@@ -10,12 +10,14 @@ ordem, as opcoes de compilacao, as ROMs e o que cada chip usa. Passo a passo: do
   export <pasta> [--tag T]    refaz os patches a partir de um fonte alterado; com --tag, adota a base nova
   configure-args, configure-stamp <plataforma>  as opcoes do configure (usados pelos scripts de compilacao)
   provenance <executavel> <plataforma>  o texto de procedencia
-  test <executavel>           os testes de aceite: bateria do ESP32, placas, partida e depurador
+  models <executavel>         so' os testes dos modelos (tests/qtest/esp), sem firmware (docs/76)
+  test <executavel>           os testes de aceite: modelos, bateria do ESP32, placas, partida e depurador
   compare <executavel> [--against <outro>]  a velocidade dos dois, alternados
   promote <pasta do dist>     depois dos testes: troca o executavel versionado e registra os hashes
   rollback                    volta ao conjunto anterior inteiro (executavel, definicao, patches, ROMs e hashes)
 """
 import argparse
+import concurrent.futures
 import datetime
 import fnmatch
 import hashlib
@@ -282,15 +284,59 @@ LOOP_GUESTS = ("guest_dual_core", "guest_ledc_fade", "guest_uart_echo")
 EXAMPLE = ROOT / "examples" / "esp32s3-primeiros-passos"
 
 
-def command_test(args):
-    definition = load()
-    executable = str(Path(args.executable).resolve())
-    environment = {**os.environ, "LASECSIMUL_TEST_QEMU_BINARY": executable}
+def runtime_environment(definition):
+    environment = dict(os.environ)
     if os.name == "nt":
         # As DLLs do pacote, que ficam ao lado do executavel versionado: e' com elas que o candidato vai rodar.
         environment["PATH"] = f"{HOME / definition['runtime']['win32-x64']['directory']}{os.pathsep}{environment['PATH']}"
+    return environment
+
+
+def command_models(args):
+    """Os testes dos modelos (tests/qtest/esp), cada caso num processo: uma afirmacao falsa encerra o processo inteiro."""
+    suffix = ".exe" if os.name == "nt" else ""
+    candidate = Path(args.executable).resolve()
+    out = candidate.parent.parent / "out"
+    suite = out / "tests" / "qtest" / "esp" / ("esp-qtest" + suffix)
+    if not suite.exists():
+        fail(f"falta {suite}: ele sai da mesma compilacao do executavel")
+    # Ao lado da compilacao o QEMU acha as ROMs; o nome tem de terminar em -system-<arquitetura>.
+    copied = out / ("aceite-system-xtensa" + suffix)
+    shutil.copyfile(candidate, copied)
+    copied.chmod(0o755)
+    environment = {**runtime_environment(load()), "QTEST_QEMU_BINARY": str(copied).replace("\\", "/")}
+    listed = subprocess.run([str(suite), "-l"], cwd=out, env=environment, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    cases = [line.lstrip("# ").strip() for line in listed.stdout.splitlines() if "/esp/" in line]
+    if not cases:
+        fail(f"a suite nao listou nenhum caso (saida {listed.returncode}): {listed.stdout[-400:]}{listed.stderr[-400:]}")
+
+    def run(case):
+        try:
+            ran = subprocess.run([str(suite), "--tap", "-k", "-p", case], cwd=out, env=environment, capture_output=True, text=True,
+                                 stdin=subprocess.DEVNULL, timeout=120)
+        except subprocess.TimeoutExpired:
+            return case, False, "120 s sem terminar"
+        reason = next((line for line in (ran.stdout + ran.stderr).splitlines() if "ERROR:" in line or "Broken pipe" in line), "nao rodou")
+        return case, f"ok 1 {case}" in ran.stdout and ran.returncode == 0, reason
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        results = list(pool.map(run, cases))
+    for case, passed, reason in results:
+        if not passed:
+            print(f"  FALHOU {case}: {reason[:300]}")
+    failed = sum(not passed for _, passed, _ in results)
+    print(f"[qemu] modelos: {len(cases) - failed} de {len(cases)} casos")
+    copied.unlink(missing_ok=True)
+    sys.exit(1 if failed else 0)
+
+
+def command_test(args):
+    definition = load()
+    executable = str(Path(args.executable).resolve())
+    environment = {**runtime_environment(definition), "LASECSIMUL_TEST_QEMU_BINARY": executable}
     chips = list(definition["chips"])
     steps = [
+        ("modelos da Espressif", [sys.executable, ROOT / "scripts/qemu.py", "models", executable]),
         # Uma corrida entre threads so' aparece as vezes: cinco rodadas.
         *((f"handshake e transporte {turn}/5", [core_test("vnext_b_attachment_test")]) for turn in range(1, 6)),
         ("partida pelo Core", [core_test("mcu_controller_real_qemu_test")]),
@@ -398,6 +444,7 @@ def main():
     command = commands.add_parser("configure-args"); command.add_argument("platform"); command.set_defaults(run=command_configure_args)
     command = commands.add_parser("configure-stamp"); command.add_argument("platform"); command.set_defaults(run=command_configure_stamp)
     command = commands.add_parser("provenance"); command.add_argument("executable"); command.add_argument("platform"); command.set_defaults(run=command_provenance)
+    command = commands.add_parser("models"); command.add_argument("executable"); command.set_defaults(run=command_models)
     command = commands.add_parser("test"); command.add_argument("executable"); command.set_defaults(run=command_test)
     command = commands.add_parser("compare"); command.add_argument("executable"); command.add_argument("--against"); command.add_argument("--rounds", type=int, default=3)
     command.add_argument("rest", nargs="*", help="repassado a benchmark-esp32-projects.mjs"); command.set_defaults(run=command_compare)

@@ -9,7 +9,7 @@ No upstream: Comportamentos equivalentes do 9.2 foram adotados (comando da flash
 Sai quando: Por periférico, quando o modelo do upstream passar nos mesmos testes.
 ---
 diff --git a/hw/block/m25p80.c b/hw/block/m25p80.c
-index 4f8ef70da8ac427f23aa59cf1c657ee69b54d00a..5aa255f10f545d1e287bfcaba14511e321e1acd6 100644
+index 4f8ef70da8ac427f23aa59cf1c657ee69b54d00a..56967da4ced9b376135fdf5896b49e2f8593e787 100644
 --- a/hw/block/m25p80.c
 +++ b/hw/block/m25p80.c
 @@ -33,6 +33,8 @@
@@ -21,7 +21,84 @@ index 4f8ef70da8ac427f23aa59cf1c657ee69b54d00a..5aa255f10f545d1e287bfcaba14511e3
  #include "qemu/error-report.h"
  #include "qapi/error.h"
  #include "trace.h"
-@@ -1717,6 +1719,43 @@ static void m25p80_realize(SSIPeripheral *ss, Error **errp)
+@@ -558,48 +560,29 @@ static inline Manufacturer get_man(Flash *s)
+     }
+ }
+ 
+-static void blk_sync_complete(void *opaque, int ret)
+-{
+-    QEMUIOVector *iov = opaque;
+-
+-    qemu_iovec_destroy(iov);
+-    g_free(iov);
+-
+-    /*
+-     * do nothing. Masters do not directly interact with the backing store,
+-     * only the working copy so no mutexing required.
+-     */
+-}
+-
++/*
++ * The backing store is written before the command ends. The flash caches of the
++ * ESP chips read it, right after a program or an erase: a write still queued
++ * would give them the old contents.
++ */
+ static void flash_sync_page(Flash *s, int page)
+ {
+-    QEMUIOVector *iov;
+-
+     if (!s->blk || !blk_is_writable(s->blk)) {
+         return;
+     }
+ 
+-    iov = g_new(QEMUIOVector, 1);
+-    qemu_iovec_init(iov, 1);
+-    qemu_iovec_add(iov, s->storage + page * s->pi->page_size,
+-                   s->pi->page_size);
+-    blk_aio_pwritev(s->blk, page * s->pi->page_size, iov, 0,
+-                    blk_sync_complete, iov);
++    blk_pwrite(s->blk, page * s->pi->page_size, s->pi->page_size,
++               s->storage + page * s->pi->page_size, 0);
+ }
+ 
+ static inline void flash_sync_area(Flash *s, int64_t off, int64_t len)
+ {
+-    QEMUIOVector *iov;
+-
+     if (!s->blk || !blk_is_writable(s->blk)) {
+         return;
+     }
+ 
+     assert(!(len % BDRV_SECTOR_SIZE));
+-    iov = g_new(QEMUIOVector, 1);
+-    qemu_iovec_init(iov, 1);
+-    qemu_iovec_add(iov, s->storage + off, len);
+-    blk_aio_pwritev(s->blk, off, iov, 0, blk_sync_complete, iov);
++    blk_pwrite(s->blk, off, len, s->storage + off, 0);
+ }
+ 
+ static void flash_erase(Flash *s, int offset, FlashCMD cmd)
+@@ -652,6 +635,8 @@ static void flash_erase(Flash *s, int offset, FlashCMD cmd)
+     }
+     memset(s->storage + offset, 0xff, len);
+     flash_sync_area(s, offset, len);
++    /* The erase is complete: the write enable latch resets */
++    s->write_enable = false;
+ }
+ 
+ static inline void flash_sync_dirty(Flash *s, int64_t newpage)
+@@ -1569,6 +1554,10 @@ static int m25p80_cs(SSIPeripheral *ss, bool select)
+         if (s->state == STATE_COLLECTING_VAR_LEN_DATA) {
+             complete_collecting_data(s);
+         }
++        if (s->state == STATE_PAGE_PROGRAM && !s->aai_enable) {
++            /* The program is complete: the write enable latch resets */
++            s->write_enable = false;
++        }
+         s->len = 0;
+         s->pos = 0;
+         s->state = STATE_IDLE;
+@@ -1717,6 +1706,43 @@ static void m25p80_realize(SSIPeripheral *ss, Error **errp)
                              m25p80_write_protect_pin_irq_handler, "WP#", 1);
  }
  
@@ -302,7 +379,7 @@ index 0000000000000000000000000000000000000000..2e8afdf1be77cd34c3296d70dca76485
 +
 +type_init(esp32_apbctrl_register_types)
 diff --git a/hw/misc/esp32_dport.c b/hw/misc/esp32_dport.c
-index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac287147cb1de6b 100644
+index 1bb2435f488869785c010029af06ad9b90fd83f8..7732787f2ffd2242ee1ba70e63c299903e15a86c 100644
 --- a/hw/misc/esp32_dport.c
 +++ b/hw/misc/esp32_dport.c
 @@ -20,10 +20,23 @@
@@ -395,7 +472,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
  static void esp32_dport_write(void *opaque, hwaddr addr,
                                uint64_t value, unsigned int size)
  {
-@@ -138,16 +203,18 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
+@@ -138,22 +203,25 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
          old_state = s->appcpu_reset_state;
          s->appcpu_reset_state = value & 1;
          if (old_state && !s->appcpu_reset_state) {
@@ -416,7 +493,15 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
          break;
      case A_DPORT_APPCPU_BOOT_ADDR:
          s->appcpu_boot_addr = value;
-@@ -166,6 +233,8 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
+         break;
+     case A_DPORT_CPU_PER_CONF:
+-        s->cpuperiod_sel = value & R_DPORT_CPU_PER_CONF_CPUPERIOD_SEL_MASK;
++        /* 80, 160 or 240 MHz; there is no fourth one */
++        s->cpuperiod_sel = MIN(value & R_DPORT_CPU_PER_CONF_CPUPERIOD_SEL_MASK, 2);
+         qemu_irq_pulse(s->clk_update_req);
+         break;
+     case A_DPORT_PRO_CACHE_CTRL:
+@@ -166,6 +234,8 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
              esp32_cache_data_sync(&s->cache_state[0].iram0);
          }
          old_val = s->cache_state[0].cache_ctrl_reg;
@@ -425,7 +510,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
          s->cache_state[0].cache_ctrl_reg = value;
          if (value != old_val) {
              esp32_cache_state_update(&s->cache_state[0]);
-@@ -173,6 +242,8 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
+@@ -173,6 +243,8 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
          break;
      case A_DPORT_PRO_CACHE_CTRL1:
          old_val = s->cache_state[0].cache_ctrl1_reg;
@@ -434,7 +519,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
          s->cache_state[0].cache_ctrl1_reg = value;
          if (value != old_val) {
              esp32_cache_state_update(&s->cache_state[0]);
-@@ -188,6 +259,8 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
+@@ -188,6 +260,8 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
              esp32_cache_data_sync(&s->cache_state[1].iram0);
          }
          old_val = s->cache_state[1].cache_ctrl_reg;
@@ -443,7 +528,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
          s->cache_state[1].cache_ctrl_reg = value;
          if (value != old_val) {
              esp32_cache_state_update(&s->cache_state[1]);
-@@ -195,6 +268,8 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
+@@ -195,6 +269,8 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
          break;
      case A_DPORT_APP_CACHE_CTRL1:
          old_val = s->cache_state[1].cache_ctrl1_reg;
@@ -452,7 +537,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
          s->cache_state[1].cache_ctrl1_reg = value;
          if (value != old_val) {
              esp32_cache_state_update(&s->cache_state[1]);
-@@ -221,6 +296,31 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
+@@ -221,6 +297,31 @@ static void esp32_dport_write(void *opaque, hwaddr addr,
      case APP_IRAM0_MMU_FIRST ... APP_IRAM0_MMU_LAST:
          set_mmu_entry(&s->cache_state[1].iram0, APP_IRAM0_MMU_FIRST, addr, value);
          break;
@@ -484,7 +569,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
      case A_DPORT_SLAVE_SPI_CONFIG:
          s->slave_spi_config_reg = value;
          qemu_set_irq(s->flash_enc_en_gpio, FIELD_EX32(value, DPORT_SLAVE_SPI_CONFIG, SLAVE_SPI_ENCRYPT_ENABLE));
-@@ -237,13 +337,35 @@ static const MemoryRegionOps esp32_dport_ops = {
+@@ -237,13 +338,35 @@ static const MemoryRegionOps esp32_dport_ops = {
  
  static void esp32_cache_data_sync(Esp32CacheRegionState* crs)
  {
@@ -521,7 +606,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
      uint8_t* cache_data = (uint8_t*) memory_region_get_ram_ptr(&crs->mem);
      for (int i = 0; i < ESP32_CACHE_PAGES_PER_REGION; ++i) {
          uint32_t* cache_page = (uint32_t*) (cache_data + i * ESP32_CACHE_PAGE_SIZE);
-@@ -255,18 +377,39 @@ static void esp32_cache_data_sync(Esp32CacheRegionState* crs)
+@@ -255,18 +378,39 @@ static void esp32_cache_data_sync(Esp32CacheRegionState* crs)
          if (mmu_entry & ESP32_CACHE_MMU_INVALID_VAL) {
              uint32_t fill_val = crs->illegal_access_retval;
              for (int word = 0; word < ESP32_CACHE_PAGE_SIZE / sizeof(uint32_t); ++word) {
@@ -565,7 +650,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
  }
  
  static void esp32_cache_invalidate_all_entries(Esp32CacheRegionState* crs)
-@@ -276,28 +419,212 @@ static void esp32_cache_invalidate_all_entries(Esp32CacheRegionState* crs)
+@@ -276,28 +420,212 @@ static void esp32_cache_invalidate_all_entries(Esp32CacheRegionState* crs)
      }
  }
  
@@ -786,7 +871,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
      }
  }
  
-@@ -318,6 +645,31 @@ static void esp32_cache_reset(Esp32CacheState *cs)
+@@ -318,6 +646,31 @@ static void esp32_cache_reset(Esp32CacheState *cs)
  static uint64_t esp32_cache_ill_read(void *opaque, hwaddr addr, unsigned int size)
  {
      Esp32CacheRegionState *crs = (Esp32CacheRegionState*) opaque;
@@ -818,7 +903,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
      uint32_t ill_data[] = { crs->illegal_access_retval, crs->illegal_access_retval };
      uint32_t result;
      memcpy(&result, ((uint8_t*) ill_data) + (addr % 4), size);
-@@ -340,6 +692,15 @@ static bool esp32_cache_ill_accepts(void *opaque, hwaddr addr,
+@@ -340,6 +693,15 @@ static bool esp32_cache_ill_accepts(void *opaque, hwaddr addr,
      return !is_write;
  }
  
@@ -834,7 +919,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
  
  void esp32_dport_clear_ill_trap_state(Esp32DportState* s)
  {
-@@ -352,6 +713,28 @@ void esp32_dport_clear_ill_trap_state(Esp32DportState* s)
+@@ -352,6 +714,28 @@ void esp32_dport_clear_ill_trap_state(Esp32DportState* s)
      qemu_irq_lower(s->cache_ill_irq);
  }
  
@@ -863,7 +948,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
  static const MemoryRegionOps esp32_cache_ops = {
      .write = NULL,
      .endianness = DEVICE_LITTLE_ENDIAN,
-@@ -362,6 +745,7 @@ static const MemoryRegionOps esp32_cache_ops = {
+@@ -362,6 +746,7 @@ static const MemoryRegionOps esp32_cache_ops = {
  static const MemoryRegionOps esp32_cache_ill_trap_ops = {
      .read = esp32_cache_ill_read,
      .write = esp32_cache_ill_write,
@@ -871,7 +956,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
  };
  
  static void esp32_dport_reset_hold(Object *obj, ResetType type)
-@@ -371,10 +755,65 @@ static void esp32_dport_reset_hold(Object *obj, ResetType type)
+@@ -371,10 +756,65 @@ static void esp32_dport_reset_hold(Object *obj, ResetType type)
      s->appcpu_boot_addr = 0;
      s->appcpu_clkgate_state = false;
      s->appcpu_reset_state = true;
@@ -937,7 +1022,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
      qemu_irq_lower(s->appcpu_stall_req);
  }
  
-@@ -397,6 +836,8 @@ static void esp32_cache_init_region(Esp32DportState *ds,
+@@ -397,6 +837,8 @@ static void esp32_cache_init_region(Esp32DportState *ds,
      crs->cache = cs;
      crs->type = type;
      crs->base = base;
@@ -946,7 +1031,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
      crs->illegal_access_retval = illegal_access_retval;
      snprintf(desc, sizeof(desc), "cpu%d-%s", cs->core_id, name);
      if (type == ESP32_DCACHE_PSRAM) {
-@@ -412,15 +853,28 @@ static void esp32_cache_init_region(Esp32DportState *ds,
+@@ -412,15 +854,28 @@ static void esp32_cache_init_region(Esp32DportState *ds,
      memory_region_init_io(&crs->illegal_access_trap_mem, OBJECT(cs->dport),
                            &esp32_cache_ill_trap_ops, crs,
                            desc, ESP32_CACHE_REGION_SIZE);
@@ -976,7 +1061,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
      sysbus_init_mmio(sbd, &s->iomem);
  
      memory_region_init_ram(&s->psram, obj, "psram", ESP32_CACHE_REGION_SIZE, &error_fatal);
-@@ -443,8 +897,10 @@ static void esp32_dport_init(Object *obj)
+@@ -443,8 +898,10 @@ static void esp32_dport_init(Object *obj)
      qdev_init_gpio_out_named(DEVICE(sbd), &s->cache_ill_irq, ESP32_DPORT_CACHE_ILL_IRQ_GPIO, 1);
      qdev_init_gpio_out_named(DEVICE(sbd), &s->flash_enc_en_gpio, ESP32_DPORT_FLASH_ENC_EN_GPIO, 1);
      qdev_init_gpio_out_named(DEVICE(sbd), &s->flash_dec_en_gpio, ESP32_DPORT_FLASH_DEC_EN_GPIO, 1);
@@ -987,7 +1072,7 @@ index 1bb2435f488869785c010029af06ad9b90fd83f8..3d1f9e1a4ff221aaf1da6c6f0ac28714
  static Property esp32_dport_properties[] = {
      DEFINE_PROP_DRIVE("flash", Esp32DportState, flash_blk),
      DEFINE_PROP_BOOL("has_psram", Esp32DportState, has_psram, false),
-@@ -475,3 +931,4 @@ static void esp32_dport_register_types(void)
+@@ -475,3 +932,4 @@ static void esp32_dport_register_types(void)
  }
  
  type_init(esp32_dport_register_types)
@@ -1143,7 +1228,7 @@ index 0000000000000000000000000000000000000000..c14b28128cd143f6084012b92744ea0c
 +
 +type_init(esp32_phya_register_types)
 diff --git a/hw/misc/esp32_rtc_cntl.c b/hw/misc/esp32_rtc_cntl.c
-index 5e437320e0ee7d91b56d6029b0dae2ad0ef2d4cb..8cc7be6dae6fdc36544f027d26804ba4699cb38a 100644
+index 5e437320e0ee7d91b56d6029b0dae2ad0ef2d4cb..7295ffd1e16fd35ae6fd5280fd8ee17b6104575d 100644
 --- a/hw/misc/esp32_rtc_cntl.c
 +++ b/hw/misc/esp32_rtc_cntl.c
 @@ -12,6 +12,7 @@
@@ -1391,7 +1476,20 @@ index 5e437320e0ee7d91b56d6029b0dae2ad0ef2d4cb..8cc7be6dae6fdc36544f027d26804ba4
      }
      return r;
  }
-@@ -142,6 +362,66 @@ static void esp32_rtc_cntl_write(void *opaque, hwaddr addr, uint64_t value,
+@@ -127,7 +347,11 @@ static void esp32_rtc_cntl_write(void *opaque, hwaddr addr, uint64_t value,
+     case A_RTC_CNTL_CLK_CONF:
+         s->soc_clk = FIELD_EX32(value, RTC_CNTL_CLK_CONF, SOC_CLK_SEL);
+         s->rtc_fastclk = FIELD_EX32(value, RTC_CNTL_CLK_CONF, FAST_CLK_RTC_SEL);
+-        s->rtc_slowclk = FIELD_EX32(value, RTC_CNTL_CLK_CONF, ANA_CLK_RTC_SEL);
++        if (FIELD_EX32(value, RTC_CNTL_CLK_CONF, ANA_CLK_RTC_SEL) <= ESP32_SLOW_CLK_8MD256) {
++            s->rtc_slowclk = FIELD_EX32(value, RTC_CNTL_CLK_CONF, ANA_CLK_RTC_SEL);
++        } else {
++            qemu_log_mask(LOG_GUEST_ERROR, "%s: invalid RTC slow clock, keeping %d\n", __func__, s->rtc_slowclk);
++        }
+         esp32_rtc_update_clk(s);
+         break;
+ 
+@@ -142,6 +366,66 @@ static void esp32_rtc_cntl_write(void *opaque, hwaddr addr, uint64_t value,
      case A_RTC_CNTL_STORE7:
          s->scratch_reg[(addr - A_RTC_CNTL_STORE4) / 4 + 4] = value;
          break;
@@ -1458,7 +1556,7 @@ index 5e437320e0ee7d91b56d6029b0dae2ad0ef2d4cb..8cc7be6dae6fdc36544f027d26804ba4
      }
  }
  
-@@ -155,8 +435,8 @@ static void esp32_rtc_update_cpu_stall(Esp32RtcCntlState* s)
+@@ -155,8 +439,8 @@ static void esp32_rtc_update_cpu_stall(Esp32RtcCntlState* s)
  
      const uint32_t stall_magic_val = 0x86;
  
@@ -1469,7 +1567,7 @@ index 5e437320e0ee7d91b56d6029b0dae2ad0ef2d4cb..8cc7be6dae6fdc36544f027d26804ba4
  
      qemu_set_irq(s->cpu_stall_req[0], s->cpu_stall_state[0]);
      qemu_set_irq(s->cpu_stall_req[1], s->cpu_stall_state[1]);
-@@ -182,6 +462,29 @@ static void esp32_rtc_cntl_reset_hold(Object *obj, ResetType type)
+@@ -182,6 +466,29 @@ static void esp32_rtc_cntl_reset_hold(Object *obj, ResetType type)
      Esp32RtcCntlState *s = ESP32_RTC_CNTL(obj);
  
      s->time_base_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
@@ -1499,7 +1597,7 @@ index 5e437320e0ee7d91b56d6029b0dae2ad0ef2d4cb..8cc7be6dae6fdc36544f027d26804ba4
  }
  
  static void esp32_rtc_cntl_realize(DeviceState *dev, Error **errp)
-@@ -201,6 +504,11 @@ static void esp32_rtc_cntl_init(Object *obj)
+@@ -201,6 +508,11 @@ static void esp32_rtc_cntl_init(Object *obj)
      qdev_init_gpio_out_named(DEVICE(sbd), &s->cpu_reset_req[0], ESP32_RTC_CPU_RESET_GPIO, ESP32_CPU_COUNT);
      qdev_init_gpio_out_named(DEVICE(sbd), &s->cpu_stall_req[0], ESP32_RTC_CPU_STALL_GPIO, ESP32_CPU_COUNT);
      qdev_init_gpio_out_named(DEVICE(sbd), &s->clk_update, ESP32_RTC_CLK_UPDATE_GPIO, 1);
@@ -1511,7 +1609,7 @@ index 5e437320e0ee7d91b56d6029b0dae2ad0ef2d4cb..8cc7be6dae6fdc36544f027d26804ba4
  
      for (int i = 0; i < ESP32_CPU_COUNT; ++i) {
          s->reset_cause[i] = ESP32_POWERON_RESET;
-@@ -243,3 +551,5 @@ static void esp32_rtc_cntl_register_types(void)
+@@ -243,3 +555,5 @@ static void esp32_rtc_cntl_register_types(void)
  }
  
  type_init(esp32_rtc_cntl_register_types)
@@ -1603,7 +1701,7 @@ index 6cfc5727f0b60a2cdc6e8e140a741437a93c15e4..db97454e03c2f8cb89b20723e8c5b530
  };
  
 diff --git a/hw/nvram/esp32_efuse.c b/hw/nvram/esp32_efuse.c
-index c540cb9601a41bce0a58f6de3f82295620b96822..26c2fd47f32553f1deb0259595b16ebddba8b01d 100644
+index c540cb9601a41bce0a58f6de3f82295620b96822..dbee997baa2bda9907427ec6eabfdd90e21aab1a 100644
 --- a/hw/nvram/esp32_efuse.c
 +++ b/hw/nvram/esp32_efuse.c
 @@ -25,13 +25,16 @@
@@ -1723,8 +1821,8 @@ index c540cb9601a41bce0a58f6de3f82295620b96822..26c2fd47f32553f1deb0259595b16ebd
 +     * so the whole read is microseconds. With 100 ms the chip spent 300 ms in the ROM before its first
 +     * print (the reset's read and the two of _reload_efuses_and_check), and after a core reset, still on
 +     * the PLL (APB 80 MHz), the 325 ms flash-boot watchdog of TG0 fired inside the 2nd-stage bootloader.
-+     * Programming keeps the old placeholder (no boot path burns eFuses). TODO: derive it from EFUSE_CLK. */
-+    int64_t interval_ns = command == EFUSE_READ ? 10000 : 100000000;
++     * Programming takes about 10 ms. TODO: derive both from EFUSE_CLK. */
++    int64_t interval_ns = command == EFUSE_READ ? 10000 : 10000000;
 +    int64_t deadline_ns = ns_now + interval_ns;
 +    s->cmd_reg = command;
 +    esp32_efuse_operation_begin(&s->operation, command, deadline_ns);
@@ -1787,10 +1885,10 @@ index c540cb9601a41bce0a58f6de3f82295620b96822..26c2fd47f32553f1deb0259595b16ebd
  
  static Property esp32_efuse_properties[] = {
 diff --git a/hw/timer/esp32_frc_timer.c b/hw/timer/esp32_frc_timer.c
-index 8aa80655b1a6225c899baa8416a7f67c7233a67a..70026780f849620c24956b7811c85d3b50e46a82 100644
+index 8aa80655b1a6225c899baa8416a7f67c7233a67a..5e4b024013546ca2d1a3c26765f168e8c4bd4190 100644
 --- a/hw/timer/esp32_frc_timer.c
 +++ b/hw/timer/esp32_frc_timer.c
-@@ -24,7 +24,7 @@
+@@ -24,18 +24,27 @@
  
  static uint64_t esp32_frc_timer_get_count(Esp32FrcTimerState *s, uint64_t ns_now)
  {
@@ -1799,7 +1897,9 @@ index 8aa80655b1a6225c899baa8416a7f67c7233a67a..70026780f849620c24956b7811c85d3b
          return s->count_base;
      }
      uint64_t ns_from_base = ns_now - s->ns_base;
-@@ -33,6 +33,14 @@ static uint64_t esp32_frc_timer_get_count(Esp32FrcTimerState *s, uint64_t ns_now
+-    uint64_t ticks_from_base = muldiv64(ns_from_base, s->apb_freq, NANOSECONDS_PER_SECOND * s->prescaler);
++    uint64_t ticks_from_base = muldiv64(ns_from_base, s->apb_freq / s->prescaler, NANOSECONDS_PER_SECOND);
+     uint64_t count = (ticks_from_base + s->count_base) & s->count_mask;
      return count;
  }
  
@@ -1813,8 +1913,20 @@ index 8aa80655b1a6225c899baa8416a7f67c7233a67a..70026780f849620c24956b7811c85d3b
 +
  static uint64_t esp32_frc_timer_count_to_ns(Esp32FrcTimerState *s, uint64_t count)
  {
-     return muldiv64(count, NANOSECONDS_PER_SECOND * s->prescaler, s->apb_freq);
-@@ -52,7 +60,7 @@ static void esp32_frc_timer_update_alarm(Esp32FrcTimerState *s, uint64_t ticks_a
+-    return muldiv64(count, NANOSECONDS_PER_SECOND * s->prescaler, s->apb_freq);
++    /* muldiv64() takes 32-bit factors: the prescaler does not fit beside the nanoseconds */
++    return muldiv64(count, NANOSECONDS_PER_SECOND, s->apb_freq / s->prescaler);
+ }
+ 
+ static void esp32_frc_timer_update_alarm(Esp32FrcTimerState *s, uint64_t ticks_alarm, uint32_t ticks_now, uint64_t ns_now)
+@@ -46,13 +55,13 @@ static void esp32_frc_timer_update_alarm(Esp32FrcTimerState *s, uint64_t ticks_a
+     uint64_t ticks_to_alarm = ticks_alarm - ticks_now;
+     uint64_t ns_to_alarm = esp32_frc_timer_count_to_ns(s, ticks_to_alarm);
+     trace_esp32_frc_timer_update_alarm(ns_now, ticks_now, ticks_alarm, ns_to_alarm);
+-    timer_mod_anticipate_ns(&s->alarm_timer, ns_now + ns_to_alarm);
++    timer_mod_ns(&s->alarm_timer, ns_now + ns_to_alarm);
+ }
+ 
  static void esp32_frc_timer_cb(void *opaque)
  {
      Esp32FrcTimerState *s = ESP32_FRC_TIMER(opaque);
@@ -1823,7 +1935,7 @@ index 8aa80655b1a6225c899baa8416a7f67c7233a67a..70026780f849620c24956b7811c85d3b
      uint32_t count_now = esp32_frc_timer_get_count(s, ns_now);
      trace_esp32_frc_timer_cb(ns_now, count_now);
  
-@@ -68,10 +76,26 @@ static void esp32_frc_timer_cb(void *opaque)
+@@ -68,26 +77,41 @@ static void esp32_frc_timer_cb(void *opaque)
      }
  }
  
@@ -1850,6 +1962,26 @@ index 8aa80655b1a6225c899baa8416a7f67c7233a67a..70026780f849620c24956b7811c85d3b
 +    uint64_t ns_now = esp32_frc_timer_now(s);
      uint32_t count_now = esp32_frc_timer_get_count(s, ns_now);
      trace_esp32_frc_timer_update_config(ns_now, count_now, enable, level_int, autoload, prescaler);
+ 
+     s->count_base = count_now;
+     s->ns_base = ns_now;
++    s->enable = enable;
++    s->level_int = level_int;
++    s->autoload = autoload;
++    s->prescaler = prescaler;
+ 
+     if (!enable) {
+         timer_del(&s->alarm_timer);
+     } else {
+         esp32_frc_timer_update_alarm(s, s->alarm_reg, count_now, ns_now);
+     }
+-
+-    s->enable = enable;
+-    s->level_int = level_int;
+-    s->autoload = autoload;
+-    s->prescaler = prescaler;
+ }
+ 
  
 @@ -110,7 +134,7 @@ static uint64_t esp32_frc_timer_read(void *opaque, hwaddr addr, unsigned int siz
          r = FIELD_DP32(r, FRC_TIMER_CTRL, STATUS, s->level_int_status);
@@ -1902,15 +2034,26 @@ index 8aa80655b1a6225c899baa8416a7f67c7233a67a..70026780f849620c24956b7811c85d3b
  }
  
  static const MemoryRegionOps esp32_frc_timer_ops = {
-@@ -185,6 +222,7 @@ static void esp32_frc_timer_reset_hold(Object *obj, ResetType type)
+@@ -184,7 +221,18 @@ static const MemoryRegionOps esp32_frc_timer_ops = {
+ static void esp32_frc_timer_reset_hold(Object *obj, ResetType type)
  {
      Esp32FrcTimerState *s = ESP32_FRC_TIMER(obj);
++
++    timer_del(&s->alarm_timer);
++    s->enable = false;
++    s->autoload = false;
++    s->level_int = false;
++    s->level_int_status = false;
++    s->load_reg = 0;
++    s->alarm_reg = 0;
++    s->count_base = 0;
      s->prescaler = 1;
 +    s->clock_gated = false;
++    qemu_irq_lower(s->irq);
  }
  
  static void esp32_frc_timer_realize(DeviceState *dev, Error **errp)
-@@ -210,7 +248,7 @@ static void esp32_frc_timer_init(Object *obj)
+@@ -210,7 +258,7 @@ static void esp32_frc_timer_init(Object *obj)
  
      timer_init_ns(&s->alarm_timer, QEMU_CLOCK_VIRTUAL, esp32_frc_timer_cb, s);
  
@@ -1920,7 +2063,7 @@ index 8aa80655b1a6225c899baa8416a7f67c7233a67a..70026780f849620c24956b7811c85d3b
      s->has_alarm = true;
  }
 diff --git a/hw/timer/esp32_timg.c b/hw/timer/esp32_timg.c
-index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef5f354f78 100644
+index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..45351459b845de1026780d9bbeb96d87dc0a98b0 100644
 --- a/hw/timer/esp32_timg.c
 +++ b/hw/timer/esp32_timg.c
 @@ -9,6 +9,7 @@
@@ -1931,7 +2074,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
  #include "qemu/log.h"
  #include "qemu/error-report.h"
  #include "qapi/error.h"
-@@ -20,21 +21,37 @@
+@@ -20,28 +21,44 @@
  #include "hw/registerfields.h"
  #include "hw/boards.h"
  #include "hw/timer/esp32_timg.h"
@@ -1972,6 +2115,14 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
  
  
  #define TIMG_DEBUG_LOG(...) // qemu_log(__VA_ARGS__)
+ 
+ static inline void set_low_word(uint64_t *dst, uint32_t word)
+ {
+-    *dst = (*dst & ~UINT32_MAX) | word;
++    *dst = (*dst & ~(uint64_t) UINT32_MAX) | word;
+ }
+ 
+ static inline void set_high_word(uint64_t *dst, uint32_t word)
 @@ -60,6 +77,7 @@ static inline qemu_irq get_edge_irq(Esp32TimgState* s, Esp32TimgInterruptType it
  }
  
@@ -2066,18 +2217,20 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      case A_TIMG_T0ALARMLO:
      case A_TIMG_T1ALARMLO:
      case A_TIMG_LACTALARMLO:
-@@ -272,8 +310,10 @@ static void esp32_timg_timer_reset(Esp32TimgTimerState* ts)
+@@ -272,8 +310,12 @@ static void esp32_timg_timer_reset(Esp32TimgTimerState* ts)
          | (1 << R_TIMG_T0CONFIG_DIVIDER_SHIFT);
      ts->alarm_val = 0;
      ts->load_val = 0;
 +    qemu_mutex_lock(&ts->latch_lock);
      ts->count_base = 0;
      ts->ns_base = 0;
++    ts->last_val = 0;
++    ts->en = false;
 +    qemu_mutex_unlock(&ts->latch_lock);
      esp32_timg_timer_update_config(ts);
  }
  
-@@ -304,6 +344,16 @@ static void esp32_timg_wdt_reset(Esp32TimgWdtState* ws)
+@@ -304,6 +346,16 @@ static void esp32_timg_wdt_reset(Esp32TimgWdtState* ws)
  static void esp32_timg_reset_hold(Object *obj, ResetType type)
  {
      Esp32TimgState *s = ESP32_TIMG(obj);
@@ -2094,7 +2247,17 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      s->rtc_cal_max = 1;
      s->rtc_cal_clk_sel = ESP32_TIMG_CAL_8MD256;
      s->rtc_cal_ready = 0;
-@@ -321,7 +371,25 @@ static void esp32_timg_set_apb_freq(Object *obj, Visitor *v,
+@@ -313,6 +365,9 @@ static void esp32_timg_reset_hold(Object *obj, ResetType type)
+     esp32_timg_timer_reset(&s->t0);
+     esp32_timg_timer_reset(&s->t1);
+     esp32_timg_timer_reset(&s->lact);
++    s->int_ena = 0;
++    s->int_raw = 0;
++    esp32_timg_int_update(s);
+     esp32_timg_wdt_reset(&s->wdt);
+ }
+ 
+@@ -321,7 +376,25 @@ static void esp32_timg_set_apb_freq(Object *obj, Visitor *v,
                                    Error **errp)
  {
      Esp32TimgState *s = ESP32_TIMG(opaque);
@@ -2121,7 +2284,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      TIMG_DEBUG_LOG("%s: TG%d apb_freq_hz=%d\n", __func__, s->id, s->apb_freq_hz);
  }
  
-@@ -344,9 +412,8 @@ static void esp32_timg_timer_cb(void *opaque)
+@@ -344,9 +417,8 @@ static void esp32_timg_timer_cb(void *opaque)
  {
      Esp32TimgTimerState *ts = (Esp32TimgTimerState*) opaque;
      Esp32TimgState *s = ts->parent;
@@ -2132,8 +2295,13 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      uint32_t int_mask = 1 << (ts->int_type);
  
      if (ts->level_int_en) {
-@@ -365,7 +432,7 @@ static void esp32_timg_timer_cb(void *opaque)
+@@ -362,10 +434,12 @@ static void esp32_timg_timer_cb(void *opaque)
+         }
+     }
+ 
++    /* The alarm disables itself */
      ts->alarm = false;
++    ts->config_reg &= ~R_TIMG_T0CONFIG_ALARM_MASK;
  
      if (ts->autoreload) {
 -        esp32_timg_timer_reload(ts, ns_now);
@@ -2141,7 +2309,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      } else {
          /* ignore overflow modulo 64 bits */
          timer_del(&ts->alarm_timer);
-@@ -404,7 +471,7 @@ static int esp32_timg_timer_direction(Esp32TimgTimerState *s)
+@@ -404,7 +478,7 @@ static int esp32_timg_timer_direction(Esp32TimgTimerState *s)
  
  static uint64_t esp32_timg_timer_get_count(Esp32TimgTimerState *s, uint64_t ns_now)
  {
@@ -2150,7 +2318,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
          return s->count_base;
      }
      uint64_t ns_from_base = ns_now - s->ns_base;
-@@ -413,6 +480,37 @@ static uint64_t esp32_timg_timer_get_count(Esp32TimgTimerState *s, uint64_t ns_n
+@@ -413,6 +487,37 @@ static uint64_t esp32_timg_timer_get_count(Esp32TimgTimerState *s, uint64_t ns_n
      return count;
  }
  
@@ -2188,7 +2356,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
  static uint64_t esp32_timg_timer_count_to_ns(Esp32TimgTimerState *s, uint64_t count)
  {
      return muldiv64(count, 1000 * s->divider, s->parent->apb_freq_hz / 1000000);
-@@ -431,14 +529,14 @@ static uint32_t esp32_timg_timer_div_from_reg(uint32_t reg_val)
+@@ -431,14 +536,14 @@ static uint32_t esp32_timg_timer_div_from_reg(uint32_t reg_val)
  
  static void esp32_timg_timer_update_config(Esp32TimgTimerState *ts)
  {
@@ -2206,7 +2374,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      ts->edge_int_en = FIELD_EX32(ts->config_reg, TIMG_T0CONFIG, EDGE_INT);
      ts->level_int_en = FIELD_EX32(ts->config_reg, TIMG_T0CONFIG, LEVEL_INT);
      ts->alarm = FIELD_EX32(ts->config_reg, TIMG_T0CONFIG, ALARM);
-@@ -447,25 +545,32 @@ static void esp32_timg_timer_update_config(Esp32TimgTimerState *ts)
+@@ -447,25 +552,32 @@ static void esp32_timg_timer_update_config(Esp32TimgTimerState *ts)
               ts->count_base, ts->ns_base, ts->en, ts->inc, ts->autoreload, ts->divider,
               ts->level_int_en, ts->edge_int_en, ts->alarm);
  
@@ -2245,7 +2413,19 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
          timer_del(&ts->alarm_timer);
          return;
      }
-@@ -483,7 +588,8 @@ static void esp32_timg_timer_update_alarm(Esp32TimgTimerState *ts, uint64_t ns_n
+@@ -473,8 +585,10 @@ static void esp32_timg_timer_update_alarm(Esp32TimgTimerState *ts, uint64_t ns_n
+     int64_t count_to_alarm = ((int64_t) ts->alarm_val - (int64_t) ts->count_base)
+                                 * esp32_timg_timer_direction(ts);
+     if (count_to_alarm <= 0) {
+-        /* ignore overflow modulo 64 bits */
++        /* The counter is already past the alarm: it fires at once */
+         timer_del(&ts->alarm_timer);
++        ts->alarm_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++        esp32_timg_timer_cb(ts);
+         return;
+     }
+ 
+@@ -483,7 +597,8 @@ static void esp32_timg_timer_update_alarm(Esp32TimgTimerState *ts, uint64_t ns_n
      TIMG_DEBUG_LOG("%s: TG%d count_to_alarm=0x%llx ns_to_alarm=0x%llx\n", __func__, ts->parent->id,
                   count_to_alarm, ns_to_alarm);
  
@@ -2255,7 +2435,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
  }
  
  static bool esp32_timg_wdt_protected(Esp32TimgWdtState *ws)
-@@ -493,7 +599,20 @@ static bool esp32_timg_wdt_protected(Esp32TimgWdtState *ws)
+@@ -493,7 +608,20 @@ static bool esp32_timg_wdt_protected(Esp32TimgWdtState *ws)
  
  static uint64_t esp32_timg_wdt_get_count(Esp32TimgWdtState *ws, uint64_t ns_now)
  {
@@ -2277,7 +2457,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
          return ws->count_base;
      }
      uint64_t ns_from_base = ns_now - ws->ns_base;
-@@ -509,7 +628,6 @@ static void esp32_timg_wdt_update_config(Esp32TimgWdtState *ws)
+@@ -509,7 +637,6 @@ static void esp32_timg_wdt_update_config(Esp32TimgWdtState *ws)
      uint64_t ns_now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
      ws->count_base = esp32_timg_wdt_get_count(ws, ns_now);
      ws->ns_base = ns_now;
@@ -2285,7 +2465,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      bool old_en = ws->en;
      ws->en = FIELD_EX32(ws->config0_reg, TIMG_WDTCONFIG0, EN);
      ws->mode[0] = FIELD_EX32(ws->config0_reg, TIMG_WDTCONFIG0, STG0);
-@@ -528,7 +646,6 @@ static void esp32_timg_wdt_update_config(Esp32TimgWdtState *ws)
+@@ -528,7 +655,6 @@ static void esp32_timg_wdt_update_config(Esp32TimgWdtState *ws)
      } else if (!ws->en && old_en) {
          qemu_irq_lower(get_level_irq(s, TIMG_WDT_INT));
      }
@@ -2293,16 +2473,23 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      TIMG_DEBUG_LOG("%s: TG%d config 0x%08x prescale=0x%08x en=%d fb_en=%d level_int_en=%d\n", __func__, ws->parent->id,
                     ws->config0_reg, ws->prescale, ws->en, ws->flashboot_en, ws->level_int_en);
      esp32_timg_wdt_arm(ws, ns_now);
-@@ -548,23 +665,159 @@ static void esp32_timg_wdt_arm(Esp32TimgWdtState *ws, uint64_t ns_now)
+@@ -548,23 +674,159 @@ static void esp32_timg_wdt_arm(Esp32TimgWdtState *ws, uint64_t ns_now)
  {
      timer_del(&ws->stage_timer);
  
 -    if (ws->parent->wdt_disable || !(ws->en || (ws->flashboot_en && ws->parent->flash_boot_mode))) {
 +    if (ws->parent->wdt_disable || ws->parent->dig_powered_down || ws->parent->clock_gated ||
 +        !(ws->en || (ws->flashboot_en && ws->parent->flash_boot_mode))) {
-+        return;
-+    }
-+
+         return;
+     }
+ 
+-    uint32_t stage_timeout = ws->timeout[ws->cur_stage];
+-    uint32_t cur_count = esp32_timg_wdt_get_count(ws, ns_now);
+-    uint32_t count_to_timeout = stage_timeout - cur_count;
+-    uint64_t ns_to_timeout = muldiv64(count_to_timeout, 1000 * ws->prescale, ws->parent->apb_freq_hz / 1000000);
+-    TIMG_DEBUG_LOG("%s: TG%d ns=0x%08llx stage %d count=0x%08x count_to_timeout=0x%08x ns_to_timeout=0x%08llx\n",
+-                   __func__, ws->parent->id, ns_now, ws->cur_stage, cur_count, count_to_timeout, ns_to_timeout);
+-    timer_mod_anticipate_ns(&ws->stage_timer, ns_now + ns_to_timeout);
 +    uint64_t stage_timeout = (uint32_t)ws->timeout[ws->cur_stage];
 +    uint64_t cur_count = esp32_timg_wdt_get_count(ws, ns_now);
 +    Esp32TimgWdtDeadlineCalc deadline =
@@ -2365,8 +2552,8 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
 +{
 +    Esp32TimgState *s = opaque;
 +    if (!qatomic_read(&s->transport_pause_pending)) {
-         return;
-     }
++        return;
++    }
 +    qatomic_set(&s->transport_pause_pending, false);
 +    if (qatomic_read(&s->transport_pause_active)) {
 +        return;
@@ -2379,14 +2566,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
 +    }
 +    esp32_timg_wdt_arm(&s->wdt, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
 +}
- 
--    uint32_t stage_timeout = ws->timeout[ws->cur_stage];
--    uint32_t cur_count = esp32_timg_wdt_get_count(ws, ns_now);
--    uint32_t count_to_timeout = stage_timeout - cur_count;
--    uint64_t ns_to_timeout = muldiv64(count_to_timeout, 1000 * ws->prescale, ws->parent->apb_freq_hz / 1000000);
--    TIMG_DEBUG_LOG("%s: TG%d ns=0x%08llx stage %d count=0x%08x count_to_timeout=0x%08x ns_to_timeout=0x%08llx\n",
--                   __func__, ws->parent->id, ns_now, ws->cur_stage, cur_count, count_to_timeout, ns_to_timeout);
--    timer_mod_anticipate_ns(&ws->stage_timer, ns_now + ns_to_timeout);
++
 +void esp32_timg_transport_pause(unsigned cpu_index, bool active)
 +{
 +    Esp32TimgState *s = esp32_timg_tg0;
@@ -2461,7 +2641,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      Esp32TimgWdtStageMode mode = ws->mode[ws->cur_stage];
      TIMG_DEBUG_LOG("%s: TG%d stage %d timeout mode %d\n", __func__, s->id, ws->cur_stage, mode);
      if (mode == WDT_MODE_INT) {
-@@ -585,7 +838,6 @@ static void esp32_timg_wdt_cb(void *opaque)
+@@ -585,7 +847,6 @@ static void esp32_timg_wdt_cb(void *opaque)
      } else if (mode == WDT_MODE_SYSRESET) {
          qemu_irq_pulse(s->wdt_sys_reset_req);
      }
@@ -2469,7 +2649,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      int next_stage = (ws->cur_stage + 1) % ESP32_TIMG_WDT_STAGE_COUNT;
      uint64_t ns_now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
      ws->count_base = 0;
-@@ -596,10 +848,45 @@ static void esp32_timg_wdt_cb(void *opaque)
+@@ -596,10 +857,45 @@ static void esp32_timg_wdt_cb(void *opaque)
  
  static void esp32_timg_realize(DeviceState *dev, Error **errp)
  {
@@ -2515,7 +2695,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      timer_init_ns(&ts->alarm_timer, QEMU_CLOCK_VIRTUAL, esp32_timg_timer_cb, ts);
      ts->int_type = int_type;
  }
-@@ -611,6 +898,12 @@ static void esp32_timg_init(Object *obj)
+@@ -611,6 +907,12 @@ static void esp32_timg_init(Object *obj)
  
      memory_region_init_io(&s->iomem, obj, &esp32_timg_ops, s,
                            TYPE_ESP32_TIMG, TIMG_REGFILE_SIZE);
@@ -2528,7 +2708,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
      sysbus_init_mmio(sbd, &s->iomem);
      qdev_init_gpio_out_named(DEVICE(sbd), s->irqs, SYSBUS_DEVICE_GPIO_IRQ, 2*TIMG_INT_MAX);
  
-@@ -623,6 +916,7 @@ static void esp32_timg_init(Object *obj)
+@@ -623,6 +925,7 @@ static void esp32_timg_init(Object *obj)
      s->rtc_slow_freq_hz = 150000;
      s->xtal_freq_hz = 40000000;
      s->apb_freq_hz = 40000000;
@@ -2536,7 +2716,7 @@ index f0f0d6499bd6ca74c3a4d74365f3a6494fea71b9..598a042dbaedd069ec766a29211388ef
  
      esp32_timg_timer_init(s, &s->t0, TIMG_T0_INT);
      esp32_timg_timer_init(s, &s->t1, TIMG_T1_INT);
-@@ -630,6 +924,7 @@ static void esp32_timg_init(Object *obj)
+@@ -630,6 +933,7 @@ static void esp32_timg_init(Object *obj)
  
      s->wdt.parent = s;
      timer_init_ns(&s->wdt.stage_timer, QEMU_CLOCK_VIRTUAL, esp32_timg_wdt_cb, &s->wdt);

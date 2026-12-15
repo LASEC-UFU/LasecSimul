@@ -2,7 +2,7 @@
 
 Data: 13/12/2026. Escrito para quem vai compilar, atualizar ou voltar atrás o QEMU do LasecSimul.
 
-**Base atual:** Espressif `esp-develop-9.2.2-20261109`, commit `7411393a2f61e6f0b05af00276d30780769e0839`, mais 9 conjuntos de patches.
+**Base atual:** Espressif `esp-develop-9.2.2-20261109`, commit `7411393a2f61e6f0b05af00276d30780769e0839`, mais 10 conjuntos de patches.
 **Base anterior:** Espressif 8.1.3 (`esp-develop-8.1.3-20231206`), pelo fork `josuemoraisgh/qemu_lasecSimul` no commit `7f92a55` e os patches 0031 a 0039.
 
 Tudo o que define a base está em [`devices/qemu-esp32/qemu.json`](../devices/qemu-esp32/qemu.json). Nada depende de pasta particular nem de mudança fora do
@@ -15,6 +15,7 @@ python scripts/qemu.py status                 # confere patches, ROMs e o execut
 npm run build:qemu:windows                    # baixa, aplica os patches e compila em build/qemu/windows/dist
 bash scripts/build-qemu-linux.sh <pasta>      # o mesmo no Linux
 python scripts/qemu.py test build/qemu/windows/dist/qemu-system-xtensa.exe      # os testes de aceite
+python scripts/qemu.py models build/qemu/windows/dist/qemu-system-xtensa.exe    # só os testes dos modelos, em 5 s (docs/76)
 python scripts/qemu.py compare build/qemu/windows/dist/qemu-system-xtensa.exe -- <projeto.lsproj>=<merged.bin>
 python scripts/qemu.py promote build/qemu/windows/dist    # troca o executável versionado, se os testes passaram
 python scripts/qemu.py rollback               # volta ao conjunto anterior inteiro

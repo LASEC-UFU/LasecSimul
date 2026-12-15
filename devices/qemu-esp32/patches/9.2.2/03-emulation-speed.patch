@@ -292,7 +292,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..d231deda729de13dbb4ff2c9cbdcd21f
 +    call_rcu(cpu->tb_jmp_cache, tb_jmp_cache_free, rcu);
  }
 diff --git a/accel/tcg/cputlb.c b/accel/tcg/cputlb.c
-index b76a4eac4e05d281818a779c5772f514846dfb83..c028f58c0a85ab81709546e635e97fff5eff6c18 100644
+index b76a4eac4e05d281818a779c5772f514846dfb83..70518862e01885e8ecd2f2cbab609995b99440d3 100644
 --- a/accel/tcg/cputlb.c
 +++ b/accel/tcg/cputlb.c
 @@ -18,6 +18,8 @@
@@ -598,7 +598,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..c028f58c0a85ab81709546e635e97fff
  {
      MemoryRegionSection *section;
      hwaddr mr_offset;
-@@ -1273,6 +1509,14 @@ io_prepare(hwaddr *out_offset, CPUState *cpu, hwaddr xlat,
+@@ -1273,23 +1509,122 @@ io_prepare(hwaddr *out_offset, CPUState *cpu, hwaddr xlat,
      if (!cpu->neg.can_do_io) {
          cpu_io_recompile(cpu, retaddr);
      }
@@ -613,10 +613,27 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..c028f58c0a85ab81709546e635e97fff
  
      *out_offset = mr_offset;
      return section;
-@@ -1292,6 +1536,97 @@ static void io_failed(CPUState *cpu, CPUTLBEntryFull *full, vaddr addr,
-     }
  }
  
+-static void io_failed(CPUState *cpu, CPUTLBEntryFull *full, vaddr addr,
+-                      unsigned size, MMUAccessType access_type, int mmu_idx,
+-                      MemTxResult response, uintptr_t retaddr)
++static void io_failed(CPUState *cpu, hwaddr phys_page, MemTxAttrs attrs,
++                      vaddr addr, unsigned size, MMUAccessType access_type,
++                      int mmu_idx, MemTxResult response, uintptr_t retaddr)
+ {
+     if (!cpu->ignore_memory_transaction_failures
+         && cpu->cc->tcg_ops->do_transaction_failed) {
+-        hwaddr physaddr = full->phys_addr | (addr & ~TARGET_PAGE_MASK);
++        hwaddr physaddr = phys_page | (addr & ~TARGET_PAGE_MASK);
+ 
+         cpu->cc->tcg_ops->do_transaction_failed(cpu, physaddr, addr, size,
+                                                 access_type, mmu_idx,
+-                                                full->attrs, response, retaddr);
++                                                attrs, response, retaddr);
++    }
++}
++
 +/*
 + * LasecSimul: nearly every device access of the guest is a 32-bit load or store of a register its device
 + * takes as it is (MemoryRegion.plain_io32). These go from the TLB entry to the device: the section is
@@ -643,7 +660,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..c028f58c0a85ab81709546e635e97fff
 +    if (!mr->plain_io32 || mr->ioeventfd_nb ||
 +        (mr->dev && !mr->disable_reentrancy_guard && mr->dev->mem_reentrancy_guard.engaged_in_io)) {
 +        return NULL;
-+    }
+     }
 +    return mr;
 +}
 +
@@ -706,12 +723,31 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..c028f58c0a85ab81709546e635e97fff
 +    *engaged = false;
 +    bql_leave_mmio(taken);
 +    return true;
-+}
-+
+ }
+ 
  /* Return true if ADDR is present in the victim tlb, and has been copied
-    back to the main tlb.  */
- static bool victim_tlb_hit(CPUState *cpu, size_t mmu_idx, size_t index,
-@@ -1955,6 +2290,9 @@ static uint64_t int_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1930,7 +2265,8 @@ static void *atomic_mmu_lookup(CPUState *cpu, vaddr addr, MemOpIdx oi,
+  * Load @size bytes from @addr, which is memory-mapped i/o.
+  * The bytes are concatenated in big-endian order with @ret_be.
+  */
+-static uint64_t int_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
++static uint64_t int_ld_mmio_beN(CPUState *cpu, hwaddr phys_page,
++                                MemTxAttrs attrs,
+                                 uint64_t ret_be, vaddr addr, int size,
+                                 int mmu_idx, MMUAccessType type, uintptr_t ra,
+                                 MemoryRegion *mr, hwaddr mr_offset)
+@@ -1947,14 +2283,18 @@ static uint64_t int_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+         this_mop |= MO_BE;
+ 
+         r = memory_region_dispatch_read(mr, mr_offset, &val,
+-                                        this_mop, full->attrs);
++                                        this_mop, attrs);
+         if (unlikely(r != MEMTX_OK)) {
+-            io_failed(cpu, full, addr, this_size, type, mmu_idx, r, ra);
++            io_failed(cpu, phys_page, attrs, addr, this_size, type, mmu_idx,
++                      r, ra);
+         }
+         if (this_size == 8) {
              return val;
          }
  
@@ -721,33 +757,57 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..c028f58c0a85ab81709546e635e97fff
          ret_be = (ret_be << (this_size * 8)) | val;
          addr += this_size;
          mr_offset += this_size;
-@@ -1976,10 +2314,10 @@ static uint64_t do_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1972,16 +2312,19 @@ static uint64_t do_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+     MemoryRegion *mr;
+     hwaddr mr_offset;
+     MemTxAttrs attrs;
++    hwaddr phys_page;
+ 
      tcg_debug_assert(size > 0 && size <= 8);
  
++    /* The entry may be gone once the lock is held, or after a device access */
      attrs = full->attrs;
 -    section = io_prepare(&mr_offset, cpu, full->xlat_section, attrs, addr, ra);
++    phys_page = full->phys_addr;
 +    section = io_prepare(&mr_offset, cpu, full->xlat_section, attrs, addr, false, ra);
      mr = section->mr;
  
 -    BQL_LOCK_GUARD();
+-    return int_ld_mmio_beN(cpu, full, ret_be, addr, size, mmu_idx,
+-                           type, ra, mr, mr_offset);
 +    MMIO_LOCK_GUARD(mr);
-     return int_ld_mmio_beN(cpu, full, ret_be, addr, size, mmu_idx,
-                            type, ra, mr, mr_offset);
++    return int_ld_mmio_beN(cpu, phys_page, attrs, ret_be, addr, size,
++                           mmu_idx, type, ra, mr, mr_offset);
  }
-@@ -1997,10 +2335,10 @@ static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+ 
+ static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1992,18 +2335,21 @@ static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+     MemoryRegion *mr;
+     hwaddr mr_offset;
+     MemTxAttrs attrs;
++    hwaddr phys_page;
+     uint64_t a, b;
+ 
      tcg_debug_assert(size > 8 && size <= 16);
  
++    /* The entry may be gone once the lock is held, or after a device access */
      attrs = full->attrs;
 -    section = io_prepare(&mr_offset, cpu, full->xlat_section, attrs, addr, ra);
++    phys_page = full->phys_addr;
 +    section = io_prepare(&mr_offset, cpu, full->xlat_section, attrs, addr, false, ra);
      mr = section->mr;
  
 -    BQL_LOCK_GUARD();
+-    a = int_ld_mmio_beN(cpu, full, ret_be, addr, size - 8, mmu_idx,
 +    MMIO_LOCK_GUARD(mr);
-     a = int_ld_mmio_beN(cpu, full, ret_be, addr, size - 8, mmu_idx,
++    a = int_ld_mmio_beN(cpu, phys_page, attrs, ret_be, addr, size - 8, mmu_idx,
                          MMU_DATA_LOAD, ra, mr, mr_offset);
-     b = int_ld_mmio_beN(cpu, full, ret_be, addr + size - 8, 8, mmu_idx,
-@@ -2277,6 +2615,9 @@ static uint32_t do_ld_4(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
+-    b = int_ld_mmio_beN(cpu, full, ret_be, addr + size - 8, 8, mmu_idx,
++    b = int_ld_mmio_beN(cpu, phys_page, attrs, ret_be, addr + size - 8, 8, mmu_idx,
+                         MMU_DATA_LOAD, ra, mr, mr_offset + size - 8);
+     return int128_make128(b, a);
+ }
+@@ -2277,6 +2623,9 @@ static uint32_t do_ld_4(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
      uint32_t ret;
  
      if (unlikely(p->flags & TLB_MMIO)) {
@@ -757,33 +817,76 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..c028f58c0a85ab81709546e635e97fff
          ret = do_ld_mmio_beN(cpu, p->full, 0, p->addr, 4, mmu_idx, type, ra);
          if ((memop & MO_BSWAP) == MO_LE) {
              ret = bswap32(ret);
-@@ -2517,10 +2858,10 @@ static uint64_t do_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -2471,7 +2820,8 @@ static Int128 do_ld16_mmu(CPUState *cpu, vaddr addr,
+  * The bytes to store are extracted in little-endian order from @val_le;
+  * return the bytes of @val_le beyond @p->size that have not been stored.
+  */
+-static uint64_t int_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
++static uint64_t int_st_mmio_leN(CPUState *cpu, hwaddr phys_page,
++                                MemTxAttrs attrs,
+                                 uint64_t val_le, vaddr addr, int size,
+                                 int mmu_idx, uintptr_t ra,
+                                 MemoryRegion *mr, hwaddr mr_offset)
+@@ -2487,9 +2837,9 @@ static uint64_t int_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+         this_mop |= MO_LE;
+ 
+         r = memory_region_dispatch_write(mr, mr_offset, val_le,
+-                                         this_mop, full->attrs);
++                                         this_mop, attrs);
+         if (unlikely(r != MEMTX_OK)) {
+-            io_failed(cpu, full, addr, this_size, MMU_DATA_STORE,
++            io_failed(cpu, phys_page, attrs, addr, this_size, MMU_DATA_STORE,
+                       mmu_idx, r, ra);
+         }
+         if (this_size == 8) {
+@@ -2513,15 +2863,18 @@ static uint64_t do_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+     hwaddr mr_offset;
+     MemoryRegion *mr;
+     MemTxAttrs attrs;
++    hwaddr phys_page;
+ 
      tcg_debug_assert(size > 0 && size <= 8);
  
++    /* The entry may be gone once the lock is held, or after a device access */
      attrs = full->attrs;
 -    section = io_prepare(&mr_offset, cpu, full->xlat_section, attrs, addr, ra);
++    phys_page = full->phys_addr;
 +    section = io_prepare(&mr_offset, cpu, full->xlat_section, attrs, addr, true, ra);
      mr = section->mr;
  
 -    BQL_LOCK_GUARD();
+-    return int_st_mmio_leN(cpu, full, val_le, addr, size, mmu_idx,
 +    MMIO_LOCK_GUARD(mr);
-     return int_st_mmio_leN(cpu, full, val_le, addr, size, mmu_idx,
++    return int_st_mmio_leN(cpu, phys_page, attrs, val_le, addr, size, mmu_idx,
                             ra, mr, mr_offset);
  }
-@@ -2537,10 +2878,10 @@ static uint64_t do_st16_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+ 
+@@ -2533,17 +2886,20 @@ static uint64_t do_st16_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+     MemoryRegion *mr;
+     hwaddr mr_offset;
+     MemTxAttrs attrs;
++    hwaddr phys_page;
+ 
      tcg_debug_assert(size > 8 && size <= 16);
  
++    /* The entry may be gone once the lock is held, or after a device access */
      attrs = full->attrs;
 -    section = io_prepare(&mr_offset, cpu, full->xlat_section, attrs, addr, ra);
++    phys_page = full->phys_addr;
 +    section = io_prepare(&mr_offset, cpu, full->xlat_section, attrs, addr, true, ra);
      mr = section->mr;
  
 -    BQL_LOCK_GUARD();
+-    int_st_mmio_leN(cpu, full, int128_getlo(val_le), addr, 8,
 +    MMIO_LOCK_GUARD(mr);
-     int_st_mmio_leN(cpu, full, int128_getlo(val_le), addr, 8,
++    int_st_mmio_leN(cpu, phys_page, attrs, int128_getlo(val_le), addr, 8,
                      mmu_idx, ra, mr, mr_offset);
-     return int_st_mmio_leN(cpu, full, int128_gethi(val_le), addr + 8,
-@@ -2691,6 +3032,9 @@ static void do_st_4(CPUState *cpu, MMULookupPageData *p, uint32_t val,
+-    return int_st_mmio_leN(cpu, full, int128_gethi(val_le), addr + 8,
++    return int_st_mmio_leN(cpu, phys_page, attrs, int128_gethi(val_le), addr + 8,
+                            size - 8, mmu_idx, ra, mr, mr_offset + 8);
+ }
+ 
+@@ -2691,6 +3047,9 @@ static void do_st_4(CPUState *cpu, MMULookupPageData *p, uint32_t val,
          if ((memop & MO_BSWAP) != MO_LE) {
              val = bswap32(val);
          }

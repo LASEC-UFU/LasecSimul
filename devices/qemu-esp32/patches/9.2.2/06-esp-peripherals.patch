@@ -9,7 +9,7 @@ No upstream: GPIO, UART, I2C, SPI, LEDC, RMT e TWAI do upstream ficam intactos e
 Sai quando: Não se aplica: a ligação com o circuito é do LasecSimul.
 ---
 diff --git a/hw/char/esp32_uart.c b/hw/char/esp32_uart.c
-index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e29b4e33c0 100644
+index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b26add55b3 100644
 --- a/hw/char/esp32_uart.c
 +++ b/hw/char/esp32_uart.c
 @@ -16,6 +16,8 @@
@@ -57,7 +57,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
      uint32_t rxfifo_tout_raw = (s->rxfifo_tout) ? 1 : 0;
      uint32_t rxfifo_ovf_raw = (s->rxfifo_ovf) ? 1 : 0;
  
-@@ -53,9 +67,20 @@ void esp32_uart_update_irq(ESP32UARTState *s)
+@@ -53,12 +67,27 @@ void esp32_uart_update_irq(ESP32UARTState *s)
      s->reg[R_UART_INT_ST] = int_st;
  
      qemu_set_irq(s->irq, irq);
@@ -75,10 +75,26 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
 +    s->rx_tout_thres = apb ? threshold * 8 : DIV_ROUND_UP(threshold, 8);
 +}
 +
++/*
++ * Start the receive timeout. It runs from the last byte received and needs a byte in the FIFO: IDF leaves one
++ * there on purpose when it wants the interrupt. Once raised, RXFIFO_TOUT stays until INT_CLR.
++ */
  void esp32_uart_set_rx_timeout(ESP32UARTState *s)
  {
-     if (s->rx_tout_ena) {
-@@ -86,12 +111,196 @@ static void esp32_uart_rx_fifo_reset(ESP32UARTState *s)
+-    if (s->rx_tout_ena) {
++    if (s->rx_tout_ena && s->rx_cnt > 0) {
+         int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+         int64_t tout_ns = s->rx_tout_thres * NANOSECONDS_PER_SECOND / s->baud_rate;
+         int64_t rx_timeout_ns = now + tout_ns;
+@@ -74,7 +103,6 @@ void esp32_uart_set_rx_timeout(ESP32UARTState *s)
+         timer_mod_ns(&s->rx_timeout_timer, rx_timeout_ns);
+     } else {
+         timer_del(&s->rx_timeout_timer);
+-        s->rxfifo_tout = false;
+     }
+ }
+ 
+@@ -86,12 +114,196 @@ static void esp32_uart_rx_fifo_reset(ESP32UARTState *s)
      s->rx_wr = 0;
  }
  
@@ -275,7 +291,19 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
      switch (addr) {
      case A_UART_FIFO:
          if (s->rx_cnt == 0 && s->rx_rd == s->rx_wr) {
-@@ -114,6 +323,14 @@ static uint64_t uart_read(void *opaque, hwaddr addr, unsigned int size)
+@@ -107,13 +319,25 @@ static uint64_t uart_read(void *opaque, hwaddr addr, unsigned int size)
+                 s->rx_cnt--;
+             }
+             esp32_uart_update_irq(s);
+-            qemu_chr_fe_accept_input(&s->chr);
++            /* While the line is throttled nothing can arrive, and the timer that ends it asks for more. Asking at each
++             * byte read would, with icount, take the CPU out of its turn each time. */
++            if (!s->throttle_rx) {
++                qemu_chr_fe_accept_input(&s->chr);
++            }
+         }
+         break;
+ 
      case A_UART_STATUS:
          r = FIELD_DP32(r, UART_STATUS, RXFIFO_CNT, s->rx_cnt);
          r = FIELD_DP32(r, UART_STATUS, TXFIFO_CNT, fifo8_num_used(&s->tx_fifo));
@@ -290,7 +318,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
          break;
  
      case A_UART_LOWPULSE:
-@@ -141,24 +358,102 @@ static uint64_t uart_read(void *opaque, hwaddr addr, unsigned int size)
+@@ -141,24 +365,102 @@ static uint64_t uart_read(void *opaque, hwaddr addr, unsigned int size)
      return r;
  }
  
@@ -334,7 +362,9 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
 +    esp32_uart_update_irq(s);
 +}
 +
-+
+ 
+-static void uart_write(void *opaque, hwaddr addr,
+-                       uint64_t value, unsigned int size)
 +/* Diagnostic-only UART0 TX mirror. In esp32-simul the UART is owned by the Core arena, so a
 + * standalone QEMU run (no Core attached) has no visible console. Setting
 + * LASECSIMUL_UART0_MIRROR=<file> appends every byte accepted into UART0's TX FIFO to that file.
@@ -354,9 +384,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
 +        if (byte == 0x0a) fflush(mirror);
 +    }
 +}
- 
--static void uart_write(void *opaque, hwaddr addr,
--                       uint64_t value, unsigned int size)
++
 +static void uart_write(void *opaque, hwaddr addr, uint64_t value, unsigned int size )
  {
      ESP32UARTState *s = ESP32_UART(opaque);
@@ -397,7 +425,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
          s->reg[addr / 4] = value;
          if (value & R_UART_INT_CLR_RXFIFO_TOUT_MASK) {
              s->rxfifo_tout = false;
-@@ -166,61 +461,84 @@ static void uart_write(void *opaque, hwaddr addr,
+@@ -166,61 +468,84 @@ static void uart_write(void *opaque, hwaddr addr,
          if (value & R_UART_INT_CLR_RXFIFO_OVF_MASK) {
              s->rxfifo_ovf = false;
          }
@@ -511,15 +539,15 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
          s->rx_tout_ena = FIELD_EX32(s->reg[R_UART_CONF1], UART_CONF1, TOUT_EN) != 0;
          esp32_uart_set_rx_timeout(s);
          esp32_uart_update_irq(s);
-@@ -233,41 +551,10 @@ static void uart_write(void *opaque, hwaddr addr,
+@@ -233,39 +558,8 @@ static void uart_write(void *opaque, hwaddr addr,
              s->reg[addr / 4] = value;
          }
          break;
 -
-     }
-     esp32_uart_update_irq(s);
- }
- 
+-    }
+-    esp32_uart_update_irq(s);
+-}
+-
 -
 -static gboolean uart_transmit(void *do_not_use, GIOCondition cond, void *opaque)
 -{
@@ -531,7 +559,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
 -    if (!qemu_chr_fe_backend_open(&s->chr)) {
 -        fifo8_reset(&s->tx_fifo);
 -        return FALSE;
--    }
+     }
 -
 -    while (fifo8_num_used(&s->tx_fifo) > 0) {
 -        uint8_t b = fifo8_peek(&s->tx_fifo);
@@ -545,22 +573,35 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
 -        }
 -    }
 -
--    esp32_uart_update_irq(s);
+     esp32_uart_update_irq(s);
 -
 -    return FALSE;
--}
--
+ }
+ 
  static void uart_receive(void *opaque, const uint8_t *buf, int size)
- {
-     ESP32UARTState *s = ESP32_UART(opaque);
-@@ -316,7 +603,46 @@ static void uart_receive(void *opaque, const uint8_t *buf, int size)
+@@ -276,14 +570,6 @@ static void uart_receive(void *opaque, const uint8_t *buf, int size)
+         return;
+     }
+ 
+-    /* If we can receive anything: cancel any pending RX timeout timer,
+-     * and clear the receive timeout flag.
+-     */
+-    if (s->rx_cnt < UART_FIFO_LENGTH) {
+-        timer_del(&s->rx_timeout_timer);
+-        s->rxfifo_tout = false;
+-    }
+-
+     /* Move the data into the FIFO. With rx-overflow, a byte that arrives while
+      * the FIFO is full overwrites the oldest position, the count stays at the
+      * FIFO length, and RXFIFO_OVF is raised, as measured on ESP32, ESP32-S3 and
+@@ -316,7 +602,46 @@ static void uart_receive(void *opaque, const uint8_t *buf, int size)
                       qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
                       throttle_time_ns);
      }
 +    esp32_uart_set_rx_timeout(s);
 +    esp32_uart_update_irq(s);
 +}
-+
+ 
 +/* APB_CLK changed (esp32_clk_update): a UART on APB runs at the new rate from the next frame, as on the chip --
 + * ESP-IDF and Arduino set the divider again themselves when they mean to keep the baud rate. The Core's adapter
 + * computes the same bit time from the divider (0xF10) and the APB it is told. */
@@ -572,7 +613,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
 +        esp32_uart_clock_changed(s);
 +    }
 +}
- 
++
 +/* The byte goes to the FIFO even with a parity or frame error (unless the chip has ERR_WR_MASK and it is on); the
 + * errors latch PARITY_ERR, FRM_ERR and BRK_DET until INT_CLR. With the FIFO full it overwrites the oldest one and
 + * raises RXFIFO_OVF, as uart_receive() does with rx-overflow: the wire does not wait. */
@@ -600,7 +641,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
      esp32_uart_set_rx_timeout(s);
      esp32_uart_update_irq(s);
  }
-@@ -331,12 +657,11 @@ static int uart_can_receive(void *opaque)
+@@ -331,12 +656,11 @@ static int uart_can_receive(void *opaque)
      return s->rx_overflow ? UART_FIFO_LENGTH : UART_FIFO_LENGTH - s->rx_cnt;
  }
  
@@ -615,7 +656,20 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
  static void uart_throttle_timer_cb(void* opaque)
  {
      ESP32UARTState *s = ESP32_UART(opaque);
-@@ -364,13 +689,34 @@ static void esp32_uart_reset_hold(Object *obj, ResetType type)
+@@ -347,8 +671,10 @@ static void uart_throttle_timer_cb(void* opaque)
+ static void uart_rx_timeout_timer_cb(void* opaque)
+ {
+     ESP32UARTState *s = ESP32_UART(opaque);
+-    s->rxfifo_tout = true;
+-    esp32_uart_update_irq(s);
++    if (s->rx_cnt > 0) {
++        s->rxfifo_tout = true;
++        esp32_uart_update_irq(s);
++    }
+ }
+ 
+ static void esp32_uart_reset_hold(Object *obj, ResetType type)
+@@ -364,15 +690,38 @@ static void esp32_uart_reset_hold(Object *obj, ResetType type)
      s->reg[R_UART_AUTOBAUD] = 0;
      /* Default baud rate divider after reset */
      s->reg[R_UART_CLKDIV] = FIELD_DP32(0, UART_CLKDIV, CLKDIV, 0x2B6);
@@ -649,9 +703,13 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
 +    s->tx_done = false;
 +    s->tx_frame_end_ns = 0;
      timer_del(&s->throttle_timer);
++    timer_del(&s->rx_timeout_timer);
      s->throttle_rx = false;
++    s->rxfifo_tout = false;
      s->rx_tout_ena = false;
-@@ -380,19 +726,28 @@ static void esp32_uart_reset_hold(Object *obj, ResetType type)
+     s->tx_empty_threshold = 0;
+     s->rx_full_threshold = 0;
+@@ -380,19 +729,28 @@ static void esp32_uart_reset_hold(Object *obj, ResetType type)
      qemu_irq_lower(s->irq);
  }
  
@@ -682,7 +740,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
      SysBusDevice *sbd = SYS_BUS_DEVICE(obj);
      ESP32UARTClass *class = ESP32_UART_GET_CLASS(obj);
  
-@@ -403,12 +758,20 @@ static void esp32_uart_init(Object *obj)
+@@ -403,12 +761,20 @@ static void esp32_uart_init(Object *obj)
      };
  
      memory_region_init_io(&s->iomem, obj, &s->uart_ops, s,
@@ -704,7 +762,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..7ce19ee7a66780cd0d320ff28de6c2e2
  }
  
  
-@@ -428,6 +791,8 @@ static void esp32_uart_class_init(ObjectClass *klass, void *data)
+@@ -428,6 +794,8 @@ static void esp32_uart_class_init(ObjectClass *klass, void *data)
      class->uart_write = uart_write;
      class->uart_read = uart_read;
      class->rxfifo_rst_mask = R_UART_CONF0_RXFIFO_RST_MASK;
@@ -6281,7 +6339,7 @@ index 0000000000000000000000000000000000000000..390b6fbc081983192bcd2bc616b3b07b
 +
 +type_init(esp32_rmt_register_types)
 diff --git a/hw/ssi/esp32_spi.c b/hw/ssi/esp32_spi.c
-index 65ca6663a0c588a76d58306ba5c02bb218063127..db8f92bc47015497d7a4abba8e9036cb53f7f218 100644
+index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a3f4754e8 100644
 --- a/hw/ssi/esp32_spi.c
 +++ b/hw/ssi/esp32_spi.c
 @@ -20,8 +20,12 @@
@@ -6982,15 +7040,20 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..db8f92bc47015497d7a4abba8e9036cb
  {
      esp32_spi_cs_set(s, 0);
      esp32_spi_txrx_buffer(s, &t->cmd, t->cmd_bytes, 0);
-@@ -185,6 +657,7 @@ static void esp32_spi_transaction(Esp32SpiState *s, Esp32SpiTransaction *t)
+@@ -183,8 +655,11 @@ static void esp32_spi_transaction(Esp32SpiState *s, Esp32SpiTransaction *t)
+     for (int i = 0; i < t->dummy_bytes; ++i) {
+         ssi_transfer(s->spi, 0);
      }
-     esp32_spi_txrx_buffer(s, t->data, t->data_tx_bytes, t->data_rx_bytes);
+-    esp32_spi_txrx_buffer(s, t->data, t->data_tx_bytes, t->data_rx_bytes);
++    /* The lengths come from the guest; the buffer has 64 bytes, and this path has no DMA */
++    esp32_spi_txrx_buffer(s, t->data, MIN(t->data_tx_bytes, (int) sizeof(s->data_reg)),
++                          MIN(t->data_rx_bytes, (int) sizeof(s->data_reg)));
      esp32_spi_cs_set(s, 1);
 +    s->do_command = 0;
  }
  
  /* Convert one of the hardware "bitlen" registers to a byte count */
-@@ -215,13 +688,28 @@ static int esp32_spi_dummy_bytes(Esp32SpiState *s, int addr_bits, int addr_bytes
+@@ -215,13 +690,28 @@ static int esp32_spi_dummy_bytes(Esp32SpiState *s, int addr_bits, int addr_bytes
  static void maybe_encrypt_data(Esp32SpiState *s)
  {
      Esp32FlashEncryptionState* flash_enc = esp32_flash_encryption_find();
@@ -7021,7 +7084,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..db8f92bc47015497d7a4abba8e9036cb
      Esp32SpiTransaction t = {
          .cmd_bytes = 1
      };
-@@ -297,14 +785,18 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
+@@ -297,14 +787,18 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
          break;
  
      case R_SPI_CMD_USR_MASK:
@@ -7043,7 +7106,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..db8f92bc47015497d7a4abba8e9036cb
              t.addr_bytes = bitlen_to_bytes(FIELD_EX32(s->user1_reg, SPI_USER1, ADDR_BITLEN));
              t.addr = bswap32(s->addr_reg);
          }
-@@ -317,7 +809,7 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
+@@ -317,7 +811,7 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
              t.data = &s->data_reg[0];
              t.data_tx_bytes = bitlen_to_bytes(s->mosi_dlen_reg);
          }
@@ -7052,7 +7115,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..db8f92bc47015497d7a4abba8e9036cb
              t.data = &s->data_reg[0];
              t.data_rx_bytes = bitlen_to_bytes(s->miso_dlen_reg);
          }
-@@ -325,11 +817,10 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
+@@ -325,11 +819,10 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
      default:
          return;
      }
@@ -7066,7 +7129,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..db8f92bc47015497d7a4abba8e9036cb
      .read =  esp32_spi_read,
      .write = esp32_spi_write,
      .endianness = DEVICE_LITTLE_ENDIAN,
-@@ -339,11 +830,40 @@ static void esp32_spi_reset_hold(Object *obj, ResetType type)
+@@ -339,11 +832,40 @@ static void esp32_spi_reset_hold(Object *obj, ResetType type)
  {
      Esp32SpiState *s = ESP32_SPI(obj);
      s->pin_reg = 0x6;
@@ -7107,7 +7170,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..db8f92bc47015497d7a4abba8e9036cb
  }
  
  static void esp32_spi_realize(DeviceState *dev, Error **errp)
-@@ -355,16 +875,28 @@ static void esp32_spi_init(Object *obj)
+@@ -355,16 +877,28 @@ static void esp32_spi_init(Object *obj)
      Esp32SpiState *s = ESP32_SPI(obj);
      SysBusDevice *sbd = SYS_BUS_DEVICE(obj);
  
@@ -7137,7 +7200,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..db8f92bc47015497d7a4abba8e9036cb
      DEFINE_PROP_END_OF_LIST(),
  };
  
-@@ -376,6 +908,7 @@ static void esp32_spi_class_init(ObjectClass *klass, void *data)
+@@ -376,6 +910,7 @@ static void esp32_spi_class_init(ObjectClass *klass, void *data)
      rc->phases.hold = esp32_spi_reset_hold;
      dc->realize = esp32_spi_realize;
      device_class_set_props(dc, esp32_spi_properties);
@@ -7145,7 +7208,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..db8f92bc47015497d7a4abba8e9036cb
  }
  
  static const TypeInfo esp32_spi_info = {
-@@ -383,6 +916,7 @@ static const TypeInfo esp32_spi_info = {
+@@ -383,6 +918,7 @@ static const TypeInfo esp32_spi_info = {
      .parent = TYPE_SYS_BUS_DEVICE,
      .instance_size = sizeof(Esp32SpiState),
      .instance_init = esp32_spi_init,

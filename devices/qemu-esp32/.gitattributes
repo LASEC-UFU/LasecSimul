@@ -1,2 +1,3 @@
 # Os hashes em qemu.json sao dos bytes exatos: sem conversao de fim de linha no Windows.
 patches/[0-9]*.[0-9]*.[0-9]*/*.patch -text
+upstream/*.mbox -text

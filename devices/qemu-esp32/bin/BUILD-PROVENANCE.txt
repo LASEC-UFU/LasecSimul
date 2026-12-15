@@ -1,16 +1,17 @@
 QEMU: https://github.com/espressif/qemu.git esp-develop-9.2.2-20261109
 Commit: 7411393a2f61e6f0b05af00276d30780769e0839
-Source tree with the patches: 8f901809284e5c954b18bb327721bc49c4048476
+Source tree with the patches: 6ca090a9b20127f13863ad9df66f24ecd1b67287
 Patches:
   aae5605fdf2098f51a39913f0f91940358ae946b094493faad88f785aac4fb96  01-vnext-b-transport.patch
   ec03936b62159c62720b57111b8491547322f2b9b0aeedc8099264273fa875b2  02-guest-time.patch
-  d69ac24a93d86a935bf74e0bfdad3b9c3fce82d591c2b36e4aaaa09ec42044ec  03-emulation-speed.patch
+  8788a31f9fc304d9bc45200f982bef3f9c8c0fbb6fabf13bc806052226801c79  03-emulation-speed.patch
   c69b586d2812fd93f1f6ea77a24a8e4342d893a49bb78129455f9c0a078cc6b3  04-xtensa.patch
-  8c87b21acaa73fce6323a50fddc55fb15d2735ba9f81c83f9ac085482c7bfbd3  05-esp32-soc.patch
-  f976064f818c9a24d10e57306dbe57ba23424f7fafe43a2c0776c90f4cd950e8  06-esp-peripherals.patch
+  50a67c2d5af5d89cd27ac6e6dfb65dd4fb8ee9c74c74935a83b1022793d10adf  05-esp32-soc.patch
+  8c807004a8ead972f9b53308966ec5c04400168319cca9ce97b9f73326dc78bf  06-esp-peripherals.patch
   fd92f972c40091814c0ad342ebd4d4abcd7a4c6f77f4d3a703b65e568df99ab0  07-esp32-wifi.patch
-  4060c3b0268933cac5fce559f8c07ce0b69ae1a999a581425a9552daa274eb87  08-esp-family-esp32s3.patch
-  729d8869636c782f3801df47c7f0aad8796397683b91972a4f7631904ba62b25  09-build.patch
+  5fe9e073e5422e31ab1ade3f27b1b24d12e405e73a84292fb3e24cd1017996d1  08-esp-family-esp32s3.patch
+  9088be3150813e70e99523b1e8e77185dadd00fd5d3c77191c72e664937a5924  09-build.patch
+  5bf2771e645c8111c89e9721d94aeacbaa0313bc6b874ce59ebab79ecb95d07b  10-espressif-fixes.patch
 Configure: --target-list=xtensa-softmmu --enable-tcg --enable-system --enable-gcrypt --enable-slirp --enable-stack-protector --enable-avx2 --disable-werror --disable-qom-cast-debug --extra-cflags='-ftrivial-auto-var-init=uninitialized -fzero-call-used-regs=skip' --enable-debug-info --prefix=C:/qemu
-Executable SHA-256: 03a33854ed9885d96af6f96bb1f675a1952dd1012d0cd4a62210724e4fb1c809
+Executable SHA-256: 480f890f952e949d933c7398969aad4d9bc2eee295c7b315da4d98d9d45d865e
 Toolchain: MSYS2 UCRT64, gcc.exe (Rev3, Built by MSYS2 project) 16.2.0

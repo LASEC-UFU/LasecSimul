@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "8f901809284e5c954b18bb327721bc49c4048476"
+    "tree": "6ca090a9b20127f13863ad9df66f24ecd1b67287"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -94,7 +94,7 @@
         "tcg/*",
         "util/aio-win32.c"
       ],
-      "sha256": "d69ac24a93d86a935bf74e0bfdad3b9c3fce82d591c2b36e4aaaa09ec42044ec"
+      "sha256": "8788a31f9fc304d9bc45200f982bef3f9c8c0fbb6fabf13bc806052226801c79"
     },
     {
       "file": "04-xtensa.patch",
@@ -173,7 +173,7 @@
         "tests/unit/test-esp32-efuse*",
         "tests/unit/test-esp32-timg*"
       ],
-      "sha256": "8c87b21acaa73fce6323a50fddc55fb15d2735ba9f81c83f9ac085482c7bfbd3"
+      "sha256": "50a67c2d5af5d89cd27ac6e6dfb65dd4fb8ee9c74c74935a83b1022793d10adf"
     },
     {
       "file": "06-esp-peripherals.patch",
@@ -224,7 +224,7 @@
         "hw/usb/dwc2-device.c",
         "include/hw/usb/dwc2-device.h"
       ],
-      "sha256": "f976064f818c9a24d10e57306dbe57ba23424f7fafe43a2c0776c90f4cd950e8"
+      "sha256": "8c807004a8ead972f9b53308966ec5c04400168319cca9ce97b9f73326dc78bf"
     },
     {
       "file": "07-esp32-wifi.patch",
@@ -311,7 +311,7 @@
         "hw/char/esp32s3*",
         "include/hw/char/esp32s3*"
       ],
-      "sha256": "4060c3b0268933cac5fce559f8c07ce0b69ae1a999a581425a9552daa274eb87"
+      "sha256": "5fe9e073e5422e31ab1ade3f27b1b24d12e405e73a84292fb3e24cd1017996d1"
     },
     {
       "file": "09-build.patch",
@@ -336,7 +336,33 @@
         "*/Kconfig"
       ],
       "claimsFirst": true,
-      "sha256": "729d8869636c782f3801df47c7f0aad8796397683b91972a4f7631904ba62b25"
+      "sha256": "9088be3150813e70e99523b1e8e77185dadd00fd5d3c77191c72e664937a5924"
+    },
+    {
+      "file": "10-espressif-fixes.patch",
+      "title": "Defeitos dos modelos da Espressif, corrigidos, e a suite de testes deles com os nossos casos",
+      "problem": "Instruções vetoriais (PIE) do ESP32-S3 com resultado errado ou derrubando o QEMU, cache do S3 com conteúdo velho depois de gravar a flash, escrita no RNG que derrubava o QEMU, SPI sem limite de tamanho.",
+      "why": "Corrige as issues abertas do espressif/qemu que atingem ESP32 e ESP32-S3 (docs/76) e os defeitos do mesmo tipo achados no caminho. O que mexe em arquivo que outro conjunto já muda está naquele conjunto.",
+      "depends": [],
+      "protects": [
+        "tests/qtest/esp (esp-qtest): 74 casos, com valores do manual ou medidos em placa"
+      ],
+      "upstream": "Um commit por correção, com teste, sobre a esp-develop de 2026-11-20 (093b0c343e); a enviar.",
+      "retire": "a Espressif aceitar as correções",
+      "claimsFirst": true,
+      "paths": [
+        "target/xtensa/translate_tie_esp32s3.c",
+        "hw/misc/esp32s3_cache.c",
+        "include/hw/misc/esp32s3_cache.h",
+        "hw/misc/esp32_rng.c",
+        "hw/misc/esp32s3_rng.c",
+        "hw/ssi/esp32c3_spi.c",
+        "hw/ssi/esp32s3_spi.c",
+        "include/hw/xtensa/esp32s3_clk_defs.h",
+        "include/hw/misc/esp32s3_rtc_cntl.h",
+        "tests/qtest/esp/*"
+      ],
+      "sha256": "5bf2771e645c8111c89e9721d94aeacbaa0313bc6b874ce59ebab79ecb95d07b"
     }
   ],
   "build": {
@@ -402,13 +428,13 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "03a33854ed9885d96af6f96bb1f675a1952dd1012d0cd4a62210724e4fb1c809",
+      "sha256": "480f890f952e949d933c7398969aad4d9bc2eee295c7b315da4d98d9d45d865e",
       "tracked": true
     }
   },
   "previous": {
-    "gitCommit": "e3ef4ecdc7948bdd341f374e7d922aee53096a62",
-    "sha256": "129422ae614d1ad7c3169f1a5a17b92f32a41841610245f8a2a63dad29422a6b",
-    "note": "fix(esp32s3): the S3 pair is fast again, its time no longer varies, and it no longer freezes"
+    "gitCommit": "280329fff4ee8cbca4fe29e88645ad9e4e40045e",
+    "sha256": "03a33854ed9885d96af6f96bb1f675a1952dd1012d0cd4a62210724e4fb1c809",
+    "note": "feat(wifi): softAP -- boards join a board's access point, and the computer reaches it"
   }
 }

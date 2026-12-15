@@ -1,0 +1,4331 @@
+Defeitos dos modelos da Espressif, corrigidos, e a suite de testes deles com os nossos casos
+
+Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
+Problema: Instruções vetoriais (PIE) do ESP32-S3 com resultado errado ou derrubando o QEMU, cache do S3 com conteúdo velho depois de gravar a flash, escrita no RNG que derrubava o QEMU, SPI sem limite de tamanho.
+Por que: Corrige as issues abertas do espressif/qemu que atingem ESP32 e ESP32-S3 (docs/76) e os defeitos do mesmo tipo achados no caminho. O que mexe em arquivo que outro conjunto já muda está naquele conjunto.
+Protegido por: tests/qtest/esp (esp-qtest): 74 casos, com valores do manual ou medidos em placa
+No upstream: Um commit por correção, com teste, sobre a esp-develop de 2026-11-20 (093b0c343e); a enviar.
+Sai quando: a Espressif aceitar as correções
+---
+diff --git a/hw/misc/esp32_rng.c b/hw/misc/esp32_rng.c
+index 9df49de9a5278a5496230202301aa71c7bd7139c..6b5360e12808f39c138c3e1cc6686d251954dd5d 100644
+--- a/hw/misc/esp32_rng.c
++++ b/hw/misc/esp32_rng.c
+@@ -25,8 +25,18 @@ static uint64_t esp32_rng_read(void *opaque, hwaddr addr, unsigned int size)
+     return r;
+ }
+ 
++static void esp32_rng_write(void *opaque, hwaddr addr, uint64_t value,
++                            unsigned int size)
++{
++    /* The data register is read-only: the write has no effect. */
++    qemu_log_mask(LOG_GUEST_ERROR, "%s: write of 0x%" PRIx64
++                  " to read-only RNG data register ignored\n",
++                  __func__, value);
++}
++
+ static const MemoryRegionOps esp32_rng_ops = {
+     .read =  esp32_rng_read,
++    .write = esp32_rng_write,
+     .endianness = DEVICE_LITTLE_ENDIAN,
+ };
+ 
+diff --git a/hw/misc/esp32s3_cache.c b/hw/misc/esp32s3_cache.c
+index ef7596628bbab48ecab2decc78bbd6270852aad0..90eb5ef1d2cc30710e5c5c2d6b3271f8b7e3baf2 100644
+--- a/hw/misc/esp32s3_cache.c
++++ b/hw/misc/esp32s3_cache.c
+@@ -57,6 +57,68 @@ static inline uint32_t esp32s3_read_mmu_value(ESP32S3CacheState *s, hwaddr reg_a
+ }
+ 
+ 
++/* The page number has 14 bits: 1 GB, more than any flash */
++static bool esp32s3_cache_flash_has_page(ESP32S3CacheState *s, uint32_t page_number)
++{
++    return s->flash_blk != NULL &&
++           (page_number + 1ULL) * ESP32S3_PAGE_SIZE <= memory_region_size(&s->flash_mr);
++}
++
++static bool esp32s3_mmu_maps_flash_page(ESP32S3CacheState *s, uint32_t page_number, uint32_t other_than)
++{
++    for (uint32_t i = 0; i < ESP32S3_MMU_TABLE_ENTRY_COUNT; i++) {
++        if (i != other_than && !s->mmu[i].invalid && s->mmu[i].type == ESP32S3_MMU_TYPE_FLASH &&
++            s->mmu[i].page_number == page_number) {
++            return true;
++        }
++    }
++    return false;
++}
++
++/**
++ * Copy a page of the flash to the memory that the CPUs read. The code translated from it is dropped when the
++ * contents changed, as they do after an OTA update.
++ */
++static void esp32s3_cache_load_page(ESP32S3CacheState *s, uint32_t page_number)
++{
++    ESP32S3XtsAesClass *xts_aes_class = ESP32S3_XTS_AES_GET_CLASS(s->xts_aes);
++    const hwaddr phys_addr = (hwaddr) page_number * ESP32S3_PAGE_SIZE;
++    g_autofree uint8_t *page = g_malloc(ESP32S3_PAGE_SIZE);
++
++    if (!esp32s3_cache_flash_has_page(s, page_number) ||
++        blk_pread(s->flash_blk, phys_addr, ESP32S3_PAGE_SIZE, page, 0) < 0) {
++        return;
++    }
++    if (xts_aes_class->is_flash_enc_enabled(s->xts_aes)) {
++        xts_aes_class->decrypt(s->xts_aes, phys_addr, page, ESP32S3_PAGE_SIZE);
++    }
++    if (memcmp((uint8_t *) memory_region_get_ram_ptr(&s->flash_mr) + phys_addr, page, ESP32S3_PAGE_SIZE) != 0) {
++        address_space_write_rom(&s->flash_as, phys_addr, MEMTXATTRS_UNSPECIFIED, page, ESP32S3_PAGE_SIZE);
++    }
++}
++
++/**
++ * Invalidate a range of the cache: what it holds is read from the flash again at the next access. Address 0 and size 0
++ * mean the whole cache, as the ROM writes them. The size is in cache blocks, of 64 bytes at most.
++ */
++static void esp32s3_cache_invalidate(ESP32S3CacheState *s, uint32_t addr, uint32_t blocks)
++{
++    const uint32_t start = addr % ESP32S3_EXTMEM_REGION_SIZE;
++    uint32_t first = 0;
++    uint32_t last = ESP32S3_MMU_TABLE_ENTRY_COUNT - 1;
++
++    if (blocks != 0) {
++        first = start / ESP32S3_PAGE_SIZE;
++        last = MIN(last, (start + blocks * 64ULL - 1) / ESP32S3_PAGE_SIZE);
++    }
++    for (uint32_t i = first; i <= last; i++) {
++        if (!s->mmu[i].invalid && s->mmu[i].type == ESP32S3_MMU_TYPE_FLASH) {
++            esp32s3_cache_load_page(s, s->mmu[i].page_number);
++        }
++    }
++}
++
++
+ static void esp32s3_mmu_invalidate_page(ESP32S3CacheState *s, hwaddr virt_addr, hwaddr phys_addr, bool is_psram, bool clear_mr)
+ {
+     IOMMUTLBEvent event = {
+@@ -84,7 +146,6 @@ static void esp32s3_mmu_invalidate_page(ESP32S3CacheState *s, hwaddr virt_addr,
+ 
+ static inline void esp32s3_write_mmu_value(ESP32S3CacheState *s, hwaddr reg_addr, uint32_t value)
+ {
+-    ESP32S3XtsAesClass *xts_aes_class = ESP32S3_XTS_AES_GET_CLASS(s->xts_aes);
+     /* Make the assumption that the address is aligned on sizeof(uint32_t) */
+     const uint32_t index = reg_addr / sizeof(uint32_t);
+     /* Reserved bits shall always be 0 */
+@@ -96,22 +157,16 @@ static inline void esp32s3_write_mmu_value(ESP32S3CacheState *s, hwaddr reg_addr
+     info_report("[CACHE] esp32s3_write_mmu_value 0x%lx = %08x, index=%d", reg_addr, value, index);
+ #endif
+     if (former.val != e.val) {
+-        /* The entry contains the index of the 64KB block from the flash memory */
+-        const uint32_t physical_address = e.page_number * ESP32S3_PAGE_SIZE;
+         const uint32_t former_physaddr = former.page_number * ESP32S3_PAGE_SIZE;
+         const uint32_t virtaddr = index * ESP32S3_PAGE_SIZE;
+-        /* Invalidate the former mapping and clear the MR if and only if this is an "invalidate" operation */
+-        esp32s3_mmu_invalidate_page(s, virtaddr, former_physaddr, former.type == ESP32S3_MMU_TYPE_PSRAM, e.invalid);
+-
+-        if (!e.invalid) {
+-            if (e.type == ESP32S3_MMU_TYPE_FLASH && s->flash_blk != NULL) {
+-                uint8_t* cache_data = ((uint8_t*) memory_region_get_ram_ptr(&s->flash_mr)) + physical_address;
+-                blk_pread(s->flash_blk, physical_address, ESP32S3_PAGE_SIZE, cache_data, 0);
+-
+-                if (xts_aes_class->is_flash_enc_enabled(s->xts_aes)) {
+-                    xts_aes_class->decrypt(s->xts_aes, physical_address, cache_data, ESP32S3_PAGE_SIZE);
+-                }
+-            }
++        /* Invalidate the former mapping. Clear the page if this is an "invalidate" operation, the flash has the page,
++         * and no other entry maps it */
++        const bool clear = e.invalid && !former.invalid && esp32s3_cache_flash_has_page(s, former.page_number) &&
++                           !esp32s3_mmu_maps_flash_page(s, former.page_number, index);
++        esp32s3_mmu_invalidate_page(s, virtaddr, former_physaddr, former.type == ESP32S3_MMU_TYPE_PSRAM, clear);
++
++        if (!e.invalid && e.type == ESP32S3_MMU_TYPE_FLASH) {
++            esp32s3_cache_load_page(s, e.page_number);
+         }
+         s->mmu[index].val = e.val;
+     }
+@@ -131,16 +186,10 @@ static uint64_t esp32s3_cache_read(void *opaque, hwaddr addr, unsigned int size)
+ 
+     switch(addr) {
+         case A_EXTMEM_DCACHE_CTRL:
+-            r = s->dcache_enable;
+-            break;
+         case A_EXTMEM_DCACHE_CTRL1:
+-            r = s->dcache_enable;
+-            break;
+         case A_EXTMEM_ICACHE_CTRL:
+-            r = s->icache_enable;
+-            break;
+         case A_EXTMEM_ICACHE_CTRL1:
+-            r = s->icache_enable;
++            r = s->regs[index];
+             break;
+         /* For the following registers, mark the bit as done only if the feature was enabled */
+         case A_EXTMEM_DCACHE_SYNC_CTRL:
+@@ -219,17 +268,21 @@ static void esp32s3_cache_write(void *opaque, hwaddr addr, uint64_t value,
+ 
+     if (index < ESP32S3_CACHE_REG_COUNT) {
+         switch (addr) {
+-            case A_EXTMEM_DCACHE_CTRL:
+-                s->dcache_enable = value & 1;
+-                break;
+-            case A_EXTMEM_DCACHE_CTRL1:
+-                s->dcache_enable = value & 1;
+-                break;
+-            case A_EXTMEM_ICACHE_CTRL:
+-                s->icache_enable = value & 1;
++            case A_EXTMEM_DCACHE_SYNC_CTRL:
++                s->regs[index] = value;
++                if (value & R_EXTMEM_DCACHE_SYNC_CTRL_INVALIDATE_ENA_MASK) {
++                    esp32s3_cache_invalidate(s, s->regs[ESP32S3_CACHE_REG_IDX(A_EXTMEM_DCACHE_SYNC_ADDR)],
++                                             FIELD_EX32(s->regs[ESP32S3_CACHE_REG_IDX(A_EXTMEM_DCACHE_SYNC_SIZE)],
++                                                        EXTMEM_DCACHE_SYNC_SIZE, SYNC_SIZE));
++                }
+                 break;
+-            case A_EXTMEM_ICACHE_CTRL1:
+-                s->icache_enable = value & 1;
++            case A_EXTMEM_ICACHE_SYNC_CTRL:
++                s->regs[index] = value;
++                if (value & R_EXTMEM_ICACHE_SYNC_CTRL_INVALIDATE_ENA_MASK) {
++                    esp32s3_cache_invalidate(s, s->regs[ESP32S3_CACHE_REG_IDX(A_EXTMEM_ICACHE_SYNC_ADDR)],
++                                             FIELD_EX32(s->regs[ESP32S3_CACHE_REG_IDX(A_EXTMEM_ICACHE_SYNC_SIZE)],
++                                                        EXTMEM_ICACHE_SYNC_SIZE, SYNC_SIZE));
++                }
+                 break;
+             case A_EXTMEM_ICACHE_FREEZE:
+                 if (value & R_EXTMEM_ICACHE_FREEZE_ICACHE_FREEZE_ENA_MASK) {
+@@ -279,6 +332,12 @@ static void esp32s3_cache_reset_hold(Object *obj, ResetType type)
+         s->mmu[i].invalid = 1;
+     }
+ 
++    /* On reset, the buses of both cores are shut */
++    s->regs[ESP32S3_CACHE_REG_IDX(A_EXTMEM_DCACHE_CTRL1)] = R_EXTMEM_DCACHE_CTRL1_SHUT_DBUS_MASK |
++                                                           R_EXTMEM_DCACHE_CTRL1_SHUT_IBUS_MASK;
++    s->regs[ESP32S3_CACHE_REG_IDX(A_EXTMEM_ICACHE_CTRL1)] = R_EXTMEM_ICACHE_CTRL1_SHUT_DBUS_MASK |
++                                                           R_EXTMEM_ICACHE_CTRL1_SHUT_IBUS_MASK;
++
+     /* On reset, autoload must be set to done (ready) */
+     s->regs[ESP32S3_CACHE_REG_IDX(A_EXTMEM_ICACHE_AUTOLOAD_CTRL)] = R_EXTMEM_ICACHE_AUTOLOAD_CTRL_AUTOLOAD_DONE_MASK;
+     /* Same goes for the manual preload */
+diff --git a/hw/misc/esp32s3_rng.c b/hw/misc/esp32s3_rng.c
+index c4fed3d81628b274cadb0932463dd2940e69ebef..a7869ed2bc3d856c64e7143254e60ad179512f7b 100644
+--- a/hw/misc/esp32s3_rng.c
++++ b/hw/misc/esp32s3_rng.c
+@@ -25,8 +25,18 @@ static uint64_t esp32s3_rng_read(void *opaque, hwaddr addr, unsigned int size)
+     return r;
+ }
+ 
++static void esp32s3_rng_write(void *opaque, hwaddr addr, uint64_t value,
++                              unsigned int size)
++{
++    /* The data register is read-only: the write has no effect. */
++    qemu_log_mask(LOG_GUEST_ERROR, "%s: write of 0x%" PRIx64
++                  " to read-only RNG data register ignored\n",
++                  __func__, value);
++}
++
+ static const MemoryRegionOps esp32s3_rng_ops = {
+     .read =  esp32s3_rng_read,
++    .write = esp32s3_rng_write,
+     .endianness = DEVICE_LITTLE_ENDIAN,
+ };
+ 
+diff --git a/hw/ssi/esp32c3_spi.c b/hw/ssi/esp32c3_spi.c
+index 3f20911a9585e7c21c39aa9f529525231fd8f72f..7042b420e1a7b1c0f6f6f107d75ec1c0d1a53b3b 100644
+--- a/hw/ssi/esp32c3_spi.c
++++ b/hw/ssi/esp32c3_spi.c
+@@ -131,11 +131,11 @@ static void esp32c3_spi_txrx_buffer(ESP32C3SpiState *s,
+     int bytes = MAX(tx_bytes, rx_bytes);
+     for (int i = 0; i < bytes; ++i) {
+         uint8_t byte = 0;
+-        if (byte < tx_bytes) {
++        if (i < tx_bytes) {
+             memcpy(&byte, tx + i, 1);
+         }
+         uint32_t res = ssi_transfer(s->spi, byte);
+-        if (byte < rx_bytes) {
++        if (i < rx_bytes) {
+             memcpy(rx + i, &res, 1);
+         }
+     }
+@@ -163,7 +163,9 @@ static void esp32c3_spi_perform_transaction(ESP32C3SpiState *s, ESP32C3SpiTransa
+     esp32c3_spi_txrx_buffer(s, &t->addr, t->addr_bytes, NULL, 0);
+     esp32c3_spi_txrx_buffer(s, &t->mode, t->mode_bytes, NULL, 0);
+     esp32c3_spi_dummy_cycles(s, t->dummy_bytes);
+-    esp32c3_spi_txrx_buffer(s, t->data, t->tx_bytes, t->data, t->rx_bytes);
++    /* The lengths come from the guest; the buffer has 64 bytes */
++    esp32c3_spi_txrx_buffer(s, t->data, MIN(t->tx_bytes, sizeof(s->data_reg)),
++                                t->data, MIN(t->rx_bytes, sizeof(s->data_reg)));
+     qemu_set_irq(s->cs_gpio[0], 1);
+ }
+ 
+diff --git a/hw/ssi/esp32s3_spi.c b/hw/ssi/esp32s3_spi.c
+index d99c749e600e714b8023ed891ed967b602f61f3e..3cd931586037c1c20fb00e11fc1c654b0aa60298 100644
+--- a/hw/ssi/esp32s3_spi.c
++++ b/hw/ssi/esp32s3_spi.c
+@@ -142,11 +142,11 @@ static void esp32s3_spi_txrx_buffer(ESP32S3SpiState *s,
+     int bytes = MAX(tx_bytes, rx_bytes);
+     for (int i = 0; i < bytes; ++i) {
+         uint8_t byte = 0;
+-        if (byte < tx_bytes) {
++        if (i < tx_bytes) {
+             memcpy(&byte, tx + i, 1);
+         }
+         uint32_t res = ssi_transfer(s->spi, byte);
+-        if (byte < rx_bytes) {
++        if (i < rx_bytes) {
+             memcpy(rx + i, &res, 1);
+         }
+     }
+@@ -193,7 +193,9 @@ static void esp32s3_spi_perform_transaction(ESP32S3SpiState *s, ESP32S3SpiTransa
+     esp32s3_spi_txrx_buffer(s, &t->cmd, t->cmd_bytes, NULL, 0);
+     esp32s3_spi_txrx_buffer(s, &t->addr, t->addr_bytes, NULL, 0);
+     esp32s3_spi_dummy_cycles(s, t->dummy_bytes);
+-    esp32s3_spi_txrx_buffer(s, t->data, t->tx_bytes, t->data, t->rx_bytes);
++    /* The lengths come from the guest; the buffer has 64 bytes */
++    esp32s3_spi_txrx_buffer(s, t->data, MIN(t->tx_bytes, sizeof(s->data_reg)),
++                                t->data, MIN(t->rx_bytes, sizeof(s->data_reg)));
+     qemu_set_irq(s->cs_gpio[0], 1);
+     esp32s3_spi_cs_set(s, 1);
+ }
+diff --git a/include/hw/misc/esp32s3_cache.h b/include/hw/misc/esp32s3_cache.h
+index c0a41599d9883c68286ee4a7a414bbaf83f3ae51..da10a0581864ab12ec3db9ac4c3e25c46a505268 100644
+--- a/include/hw/misc/esp32s3_cache.h
++++ b/include/hw/misc/esp32s3_cache.h
+@@ -97,8 +97,6 @@ typedef struct {
+     SsiPsramState *psram;
+     MemoryRegion iomem;
+ 
+-    bool         icache_enable;
+-    bool         dcache_enable;
+     MemoryRegion dcache;
+     MemoryRegion icache;
+ 
+@@ -231,7 +229,7 @@ REG32(EXTMEM_ICACHE_SYNC_CTRL, 0x88)
+     FIELD(EXTMEM_ICACHE_SYNC_CTRL, SYNC_DONE, 1, 1)
+     FIELD(EXTMEM_ICACHE_SYNC_CTRL, INVALIDATE_ENA, 0, 1)
+ 
+-REG32(EXTMEM_ICACHE_SYNC_ADDR, 0x6C)
++REG32(EXTMEM_ICACHE_SYNC_ADDR, 0x8C)
+     FIELD(EXTMEM_ICACHE_SYNC_ADDR, SYNC_ADDR, 0, 32)
+ 
+ REG32(EXTMEM_ICACHE_SYNC_SIZE, 0x090)
+diff --git a/include/hw/misc/esp32s3_rtc_cntl.h b/include/hw/misc/esp32s3_rtc_cntl.h
+index 45bd7e2d77a7e0cf9aca714791f4cde76d27b941..22fa2a3195867e61d5c2333f6809285d987bbc25 100644
+--- a/include/hw/misc/esp32s3_rtc_cntl.h
++++ b/include/hw/misc/esp32s3_rtc_cntl.h
+@@ -14,6 +14,7 @@
+ #include "hw/sysbus.h"
+ #include "hw/registerfields.h"
+ #include "hw/misc/esp32s3_reg.h"
++#include "hw/misc/esp_rtc_sleep.h"
+ 
+ #define TYPE_ESP32S3_RTC_CNTL "misc.esp32s3.rtc_cntl"
+ #define ESP32S3_RTC_CNTL(obj) OBJECT_CHECK(Esp32s3RtcCntlState, (obj), TYPE_ESP32S3_RTC_CNTL)
+@@ -48,14 +49,14 @@ typedef enum Esp32s3SocClkSel {
+ } Esp32s3SocClkSel;
+ 
+ typedef enum Esp32s3FastClkSel {
+-    ESP32_FAST_CLK_XTALD4 = 0,
+-    ESP32_FAST_CLK_8M = 1
++    ESP32_FAST_CLK_XTALD2 = 0,
++    ESP32_FAST_CLK_RC = 1
+ } Esp32s3FastClkSel;
+ 
+ typedef enum Esp32s3SlowClkSel {
+     ESP32_SLOW_CLK_RC = 0,
+     ESP32_SLOW_CLK_32KXTAL = 1,
+-    ESP32_SLOW_CLK_8MD256 = 2
++    ESP32_SLOW_CLK_RC_FAST_D256 = 2
+ } Esp32s3SlowClkSel;
+ 
+ typedef struct Esp32s3RtcCntlState {
+@@ -84,8 +85,12 @@ typedef struct Esp32s3RtcCntlState {
+     uint32_t scratch_reg[ESP32S3_RTC_CNTL_SCRATCH_REG_COUNT];
+     Esp32s3ResetCause reset_cause[ESP32S3_CPU_COUNT];
+     bool stat_vector_sel[ESP32S3_CPU_COUNT];
++    EspRtcSleep sleep;      /* and the registers not here; only where the machine connects it */
+ } Esp32s3RtcCntlState;
+ 
++/* The RTC timer, in cycles of RTC_SLOW_CLK. */
++uint64_t esp32s3_rtc_cntl_ticks(const Esp32s3RtcCntlState *s);
++
+ REG32(RTC_CNTL_OPTIONS0, 0x00)
+     FIELD(RTC_CNTL_OPTIONS0, SW_SYS_RESET, 31, 1)
+     FIELD(RTC_CNTL_OPTIONS0, SW_PROCPU_RESET, 5, 1)
+diff --git a/include/hw/xtensa/esp32s3_clk_defs.h b/include/hw/xtensa/esp32s3_clk_defs.h
+index 6c57b3595e83c6daffb8fa9cb9af450daceb5dc9..9cf1c354aeea177b5c16866297e83f62ccc225e2 100644
+--- a/include/hw/xtensa/esp32s3_clk_defs.h
++++ b/include/hw/xtensa/esp32s3_clk_defs.h
+@@ -1,245 +1,248 @@
+-/*
+- * ESP32-S3 Clocks definition
+- *
+- * Copyright (c) 2024 Espressif Systems (Shanghai) Co. Ltd.
+- *
+- * This program is free software; you can redistribute it and/or modify
+- * it under the terms of the GNU General Public License version 2 or
+- * (at your option) any later version.
+- */
+-#pragma once
+-
+-#include "hw/hw.h"
+-#include "hw/sysbus.h"
+-#include "hw/registerfields.h"
+-
+-
+-REG32(SYSTEM_CORE_1_CONTROL_0_REG, 0x000)
+-
+-REG32(SYSTEM_CORE_1_CONTROL_1_REG, 0x004)
+-
+-REG32(SYSTEM_CPU_PER_CONF, 0x010)
+-    FIELD(SYSTEM_CPU_PER_CONF, CPU_WAITI_DELAY_NUM, 4, 4)
+-    FIELD(SYSTEM_CPU_PER_CONF, CPU_WAIT_MODE_FORCE_ON, 3, 1)
+-    FIELD(SYSTEM_CPU_PER_CONF, PLL_FREQ_SEL, 2, 1)
+-    FIELD(SYSTEM_CPU_PER_CONF, CPUPERIOD_SEL, 0, 2)
+-
+-REG32(SYSTEM_PERIP_CLK_EN0, 0x018)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, SPI4_CLK_EN, 31, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, ADC2_ARB_CLK_EN, 30, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, SYSTIMER_CLK_EN, 29, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, APB_SARADC_CLK_EN, 28, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, SPI3_DMA_CLK_EN, 27, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, PWM3_CLK_EN, 26, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, PWM2_CLK_EN, 25, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, UART_MEM_CLK_EN, 24, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, USB_DEVICE_CLK_EN, 23, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, SPI2_DMA_CLK_EN, 22, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, I2S1_CLK_EN, 21, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, PWM1_CLK_EN, 20, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, CAN_CLK_EN, 19, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, EXT1_CLK_EN, 18, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, PWM0_CLK_EN, 17, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, SPI3_CLK_EN, 16, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, TIMERGROUP1_CLK_EN, 15, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, EFUSE_CLK_EN, 14, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, TIMERGROUP_CLK_EN, 13, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, UHCI1_CLK_EN, 12, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, LEDC_CLK_EN, 11, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, PCNT_CLK_EN, 10, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, RMT_CLK_EN, 9, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, UHCI0_CLK_EN, 8, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, EXT0_CLK_EN, 7, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, SPI2_CLK_EN, 6, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, UART1_CLK_EN, 5, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, I2S0_CLK_EN, 4, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, WDG_CLK_EN, 3, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, UART_CLK_EN, 2, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, SPI01_CLK_EN, 1, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN0, TIMERS_CLK_EN, 0, 1)
+-
+-REG32(SYSTEM_PERIP_CLK_EN1, 0x01C)
+-    FIELD(SYSTEM_PERIP_CLK_EN1, TSENS_CLK_EN, 10, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN1, UART2_CLK_EN, 9, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN1, LCD_CAM_CLK_EN, 8, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN1, SDIO_HOST_CLK_EN, 7, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN1, DMA_CLK_EN, 6, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN1, CRYPTO_HMAC_CLK_EN, 5, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN1, CRYPTO_DS_CLK_EN, 4, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN1, CRYPTO_RSA_CLK_EN, 3, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN1, CRYPTO_SHA_CLK_EN, 2, 1)
+-    FIELD(SYSTEM_PERIP_CLK_EN1, CRYPTO_AES_CLK_EN, 1, 1)
+-
+-REG32(SYSTEM_PERIP_RST_EN0, 0x020)
+-    FIELD(SYSTEM_PERIP_RST_EN0, SPI4_RST, 31, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, ADC2_ARB_RST, 30, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, SYSTIMER_RST, 29, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, APB_SARADC_RST, 28, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, SPI3_DMA_RST, 27, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, PWM3_RST, 26, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, PWM2_RST, 25, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, UART_MEM_RST, 24, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, USB_DEVICE_RST, 23, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, SPI2_DMA_RST, 22, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, I2S1_RST, 21, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, PWM1_RST, 20, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, CAN_RST, 19, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, EXT1_RST, 18, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, PWM0_RST, 17, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, SPI3_RST, 16, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, TIMERGROUP1_RST, 15, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, EFUSE_RST, 14, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, TIMERGROUP_RST, 13, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, UHCI1_RST, 12, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, LEDC_RST, 11, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, PCNT_RST, 10, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, RMT_RST, 9, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, UHCI0_RST, 8, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, EXT0_RST, 7, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, SPI2_RST, 6, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, UART1_RST, 5, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, I2S0_RST, 4, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, WDG_RST, 3, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, UART_RST, 2, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, SPI01_RST, 1, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN0, TIMERS_RST, 0, 1)
+-
+-REG32(SYSTEM_PERIP_RST_EN1, 0x024)
+-    FIELD(SYSTEM_PERIP_RST_EN1, TSENS_RST, 10, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN1, UART2_RST, 9, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN1, LCD_CAM_RST, 8, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN1, SDIO_HOST_RST, 7, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN1, DMA_RST, 6, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN1, CRYPTO_HMAC_RST, 5, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN1, CRYPTO_DS_RST, 4, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN1, CRYPTO_RSA_RST, 3, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN1, CRYPTO_SHA_RST, 2, 1)
+-    FIELD(SYSTEM_PERIP_RST_EN1, CRYPTO_AES_RST, 1, 1)
+-
+-REG32(SYSTEM_BT_LPCK_DIV_INT, 0x028)
+-    FIELD(SYSTEM_BT_LPCK_DIV_INT, BT_LPCK_DIV_NUM, 0, 12)
+-
+-REG32(SYSTEM_BT_LPCK_DIV_FRAC, 0x02C)
+-    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, LPCLK_RTC_EN, 28, 1)
+-    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, LPCLK_SEL_XTAL32K, 27, 1)
+-    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, LPCLK_SEL_XTAL, 26, 1)
+-    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, LPCLK_SEL_8M, 25, 1)
+-    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, LPCLK_SEL_RTC_SLOW, 24, 1)
+-    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, BT_LPCK_DIV_A, 12, 12)
+-    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, BT_LPCK_DIV_B, 0, 12)
+-
+-REG32(SYSTEM_CPU_INTR_FROM_CPU_0, 0x030)
+-    FIELD(SYSTEM_CPU_INTR_FROM_CPU_0, CPU_INTR_FROM_CPU_0, 0, 1)
+-
+-REG32(SYSTEM_CPU_INTR_FROM_CPU_1, 0x034)
+-    FIELD(SYSTEM_CPU_INTR_FROM_CPU_1, CPU_INTR_FROM_CPU_1, 0, 1)
+-
+-REG32(SYSTEM_CPU_INTR_FROM_CPU_2, 0x038)
+-    FIELD(SYSTEM_CPU_INTR_FROM_CPU_2, CPU_INTR_FROM_CPU_2, 0, 1)
+-
+-REG32(SYSTEM_CPU_INTR_FROM_CPU_3, 0x03C)
+-    FIELD(SYSTEM_CPU_INTR_FROM_CPU_3, CPU_INTR_FROM_CPU_3, 0, 1)
+-
+-REG32(SYSTEM_RSA_PD_CTRL, 0x040)
+-    FIELD(SYSTEM_RSA_PD_CTRL, RSA_MEM_FORCE_PD, 2, 1)
+-    FIELD(SYSTEM_RSA_PD_CTRL, RSA_MEM_FORCE_PU, 1, 1)
+-    FIELD(SYSTEM_RSA_PD_CTRL, RSA_MEM_PD, 0, 1)
+-
+-REG32(SYSTEM_EDMA_CTRL, 0x044)
+-    FIELD(SYSTEM_EDMA_CTRL, EDMA_RESET, 1, 1)
+-    FIELD(SYSTEM_EDMA_CTRL, EDMA_CLK_ON, 0, 1)
+-
+-REG32(SYSTEM_CACHE_CONTROL, 0x048)
+-    FIELD(SYSTEM_CACHE_CONTROL, DCACHE_RESET, 3, 1)
+-    FIELD(SYSTEM_CACHE_CONTROL, DCACHE_CLK_ON, 2, 1)
+-    FIELD(SYSTEM_CACHE_CONTROL, ICACHE_RESET, 1, 1)
+-    FIELD(SYSTEM_CACHE_CONTROL, ICACHE_CLK_ON, 0, 1)
+-
+-REG32(SYSTEM_EXTERNAL_DEVICE_ENCRYPT_DECRYPT_CONTROL, 0x04C)
+-    FIELD(SYSTEM_EXTERNAL_DEVICE_ENCRYPT_DECRYPT_CONTROL, ENABLE_DOWNLOAD_MANUAL_ENCRYPT, 3, 1)
+-    FIELD(SYSTEM_EXTERNAL_DEVICE_ENCRYPT_DECRYPT_CONTROL, ENABLE_DOWNLOAD_G0CB_DECRYPT, 2, 1)
+-    FIELD(SYSTEM_EXTERNAL_DEVICE_ENCRYPT_DECRYPT_CONTROL, ENABLE_DOWNLOAD_DB_ENCRYPT, 1, 1)
+-    FIELD(SYSTEM_EXTERNAL_DEVICE_ENCRYPT_DECRYPT_CONTROL, ENABLE_SPI_MANUAL_ENCRYPT, 0, 1)
+-
+-REG32(SYSTEM_RTC_FASTMEM_CONFIG, 0x050)
+-    FIELD(SYSTEM_RTC_FASTMEM_CONFIG, RTC_MEM_CRC_FINISH, 31, 1)
+-    FIELD(SYSTEM_RTC_FASTMEM_CONFIG, RTC_MEM_CRC_LEN, 20, 11)
+-    FIELD(SYSTEM_RTC_FASTMEM_CONFIG, RTC_MEM_CRC_ADDR, 9, 11)
+-    FIELD(SYSTEM_RTC_FASTMEM_CONFIG, RTC_MEM_CRC_START, 8, 1)
+-
+-REG32(SYSTEM_RTC_FASTMEM_CRC, 0x054)
+-    FIELD(SYSTEM_RTC_FASTMEM_CRC, RTC_MEM_CRC_RES, 0, 32)
+-
+-REG32(SYSTEM_REDUNDANT_ECO_CTRL, 0x058)
+-    FIELD(SYSTEM_REDUNDANT_ECO_CTRL, REDUNDANT_ECO_RESULT, 1, 1)
+-    FIELD(SYSTEM_REDUNDANT_ECO_CTRL, REDUNDANT_ECO_DRIVE, 0, 1)
+-
+-REG32(SYSTEM_CLOCK_GATE, 0x05C)
+-    FIELD(SYSTEM_CLOCK_GATE, CLK_EN, 0, 1)
+-
+-REG32(SYSTEM_SYSCLK_CONF, 0x060)
+-    FIELD(SYSTEM_SYSCLK_CONF, CLK_DIV_EN,  19,  1)
+-    FIELD(SYSTEM_SYSCLK_CONF, CLK_XTAL_FREQ, 12,  7)
+-    FIELD(SYSTEM_SYSCLK_CONF, SOC_CLK_SEL, 10,  2)
+-    FIELD(SYSTEM_SYSCLK_CONF, PRE_DIV_CNT, 0,  10)
+-
+-REG32(SYSTEM_MEM_PVT, 0x064)
+-    FIELD(SYSTEM_MEM_PVT, MEM_VT_SEL, 22, 2)
+-    FIELD(SYSTEM_MEM_PVT, MEM_TIMING_ERR_CNT, 6, 16)
+-    FIELD(SYSTEM_MEM_PVT, MEM_PVT_MONITOR_EN, 5, 1)
+-    FIELD(SYSTEM_MEM_PVT, MEM_ERR_CNT_CLR, 4, 1)
+-    FIELD(SYSTEM_MEM_PVT, MEM_PATH_LEN, 0, 4)
+-
+-REG32(SYSTEM_COMB_PVT_LVT_CONF, 0x068)
+-    FIELD(SYSTEM_COMB_PVT_LVT_CONF, COMB_PVT_MONITOR_EN_LVT, 6, 1)
+-    FIELD(SYSTEM_COMB_PVT_LVT_CONF, COMB_ERR_CNT_CLR_LVT, 5, 1)
+-    FIELD(SYSTEM_COMB_PVT_LVT_CONF, COMB_PATH_LEN_LVT, 0, 5)
+-
+-REG32(SYSTEM_COMB_PVT_NVT_CONF, 0x06C)
+-    FIELD(SYSTEM_COMB_PVT_NVT_CONF, COMB_PVT_MONITOR_EN_NVT, 6, 1)
+-    FIELD(SYSTEM_COMB_PVT_NVT_CONF, COMB_ERR_CNT_CLR_NVT, 5, 1)
+-    FIELD(SYSTEM_COMB_PVT_NVT_CONF, COMB_PATH_LEN_NVT, 0, 5)
+-
+-REG32(SYSTEM_COMB_PVT_HVT_CONF, 0x070)
+-    FIELD(SYSTEM_COMB_PVT_HVT_CONF, COMB_PVT_MONITOR_EN_HVT, 6, 1)
+-    FIELD(SYSTEM_COMB_PVT_HVT_CONF, COMB_ERR_CNT_CLR_HVT, 5, 1)
+-    FIELD(SYSTEM_COMB_PVT_HVT_CONF, COMB_PATH_LEN_HVT, 0, 5)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_LVT_SITE0, 0x074)
+-    FIELD(SYSTEM_COMB_PVT_ERR_LVT_SITE0, COMB_TIMING_ERR_CNT_LVT_SITE0, 0, 16)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_NVT_SITE0, 0x078)
+-    FIELD(SYSTEM_COMB_PVT_ERR_NVT_SITE0, COMB_TIMING_ERR_CNT_NVT_SITE0, 0, 16)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_HVT_SITE0, 0x07C)
+-    FIELD(SYSTEM_COMB_PVT_ERR_HVT_SITE0, COMB_TIMING_ERR_CNT_HVT_SITE0, 0, 16)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_LVT_SITE1, 0x080)
+-    FIELD(SYSTEM_COMB_PVT_ERR_LVT_SITE1, COMB_TIMING_ERR_CNT_LVT_SITE1, 0, 16)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_NVT_SITE1, 0x084)
+-    FIELD(SYSTEM_COMB_PVT_ERR_NVT_SITE1, COMB_TIMING_ERR_CNT_NVT_SITE1, 0, 16)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_HVT_SITE1, 0x088)
+-    FIELD(SYSTEM_COMB_PVT_ERR_HVT_SITE1, COMB_TIMING_ERR_CNT_HVT_SITE1, 0, 16)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_LVT_SITE2, 0x08C)
+-    FIELD(SYSTEM_COMB_PVT_ERR_LVT_SITE2, COMB_TIMING_ERR_CNT_LVT_SITE2, 0, 16)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_NVT_SITE2, 0x090)
+-    FIELD(SYSTEM_COMB_PVT_ERR_NVT_SITE2, COMB_TIMING_ERR_CNT_NVT_SITE2, 0, 16)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_HVT_SITE2, 0x094)
+-    FIELD(SYSTEM_COMB_PVT_ERR_HVT_SITE2, COMB_TIMING_ERR_CNT_HVT_SITE2, 0, 16)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_LVT_SITE3, 0x098)
+-    FIELD(SYSTEM_COMB_PVT_ERR_LVT_SITE3, COMB_TIMING_ERR_CNT_LVT_SITE3, 0, 16)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_NVT_SITE3, 0x09C)
+-    FIELD(SYSTEM_COMB_PVT_ERR_NVT_SITE3, COMB_TIMING_ERR_CNT_NVT_SITE3, 0, 16)
+-
+-REG32(SYSTEM_COMB_PVT_ERR_HVT_SITE3, 0x0A0)
+-    FIELD(SYSTEM_COMB_PVT_ERR_HVT_SITE3, COMB_TIMING_ERR_CNT_HVT_SITE3, 0, 16)
+-
+-REG32(SYSTEM_SYSTEM_DATE, 0xFFC)
+-    FIELD(SYSTEM_SYSTEM_DATE, SYSTEM_REG_DATE, 0, 28)
++/*
++ * ESP32-S3 Clocks definition
++ *
++ * Copyright (c) 2024 Espressif Systems (Shanghai) Co. Ltd.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++#pragma once
++
++#include "hw/hw.h"
++#include "hw/sysbus.h"
++#include "hw/registerfields.h"
++
++
++REG32(SYSTEM_CORE_1_CONTROL_0_REG, 0x000)
++    FIELD(SYSTEM_CORE_1_CONTROL_0_REG, CONTROL_CORE_1_RESETING, 2, 1)
++    FIELD(SYSTEM_CORE_1_CONTROL_0_REG, CONTROL_CORE_1_CLKGATE_EN, 1, 1)
++    FIELD(SYSTEM_CORE_1_CONTROL_0_REG, CONTROL_CORE_1_RUNSTALL, 0, 1)
++
++REG32(SYSTEM_CORE_1_CONTROL_1_REG, 0x004)
++
++REG32(SYSTEM_CPU_PER_CONF, 0x010)
++    FIELD(SYSTEM_CPU_PER_CONF, CPU_WAITI_DELAY_NUM, 4, 4)
++    FIELD(SYSTEM_CPU_PER_CONF, CPU_WAIT_MODE_FORCE_ON, 3, 1)
++    FIELD(SYSTEM_CPU_PER_CONF, PLL_FREQ_SEL, 2, 1)
++    FIELD(SYSTEM_CPU_PER_CONF, CPUPERIOD_SEL, 0, 2)
++
++REG32(SYSTEM_PERIP_CLK_EN0, 0x018)
++    FIELD(SYSTEM_PERIP_CLK_EN0, SPI4_CLK_EN, 31, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, ADC2_ARB_CLK_EN, 30, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, SYSTIMER_CLK_EN, 29, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, APB_SARADC_CLK_EN, 28, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, SPI3_DMA_CLK_EN, 27, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, PWM3_CLK_EN, 26, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, PWM2_CLK_EN, 25, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, UART_MEM_CLK_EN, 24, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, USB_DEVICE_CLK_EN, 23, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, SPI2_DMA_CLK_EN, 22, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, I2S1_CLK_EN, 21, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, PWM1_CLK_EN, 20, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, CAN_CLK_EN, 19, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, EXT1_CLK_EN, 18, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, PWM0_CLK_EN, 17, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, SPI3_CLK_EN, 16, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, TIMERGROUP1_CLK_EN, 15, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, EFUSE_CLK_EN, 14, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, TIMERGROUP_CLK_EN, 13, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, UHCI1_CLK_EN, 12, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, LEDC_CLK_EN, 11, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, PCNT_CLK_EN, 10, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, RMT_CLK_EN, 9, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, UHCI0_CLK_EN, 8, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, EXT0_CLK_EN, 7, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, SPI2_CLK_EN, 6, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, UART1_CLK_EN, 5, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, I2S0_CLK_EN, 4, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, WDG_CLK_EN, 3, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, UART_CLK_EN, 2, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, SPI01_CLK_EN, 1, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN0, TIMERS_CLK_EN, 0, 1)
++
++REG32(SYSTEM_PERIP_CLK_EN1, 0x01C)
++    FIELD(SYSTEM_PERIP_CLK_EN1, TSENS_CLK_EN, 10, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN1, UART2_CLK_EN, 9, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN1, LCD_CAM_CLK_EN, 8, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN1, SDIO_HOST_CLK_EN, 7, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN1, DMA_CLK_EN, 6, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN1, CRYPTO_HMAC_CLK_EN, 5, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN1, CRYPTO_DS_CLK_EN, 4, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN1, CRYPTO_RSA_CLK_EN, 3, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN1, CRYPTO_SHA_CLK_EN, 2, 1)
++    FIELD(SYSTEM_PERIP_CLK_EN1, CRYPTO_AES_CLK_EN, 1, 1)
++
++REG32(SYSTEM_PERIP_RST_EN0, 0x020)
++    FIELD(SYSTEM_PERIP_RST_EN0, SPI4_RST, 31, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, ADC2_ARB_RST, 30, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, SYSTIMER_RST, 29, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, APB_SARADC_RST, 28, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, SPI3_DMA_RST, 27, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, PWM3_RST, 26, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, PWM2_RST, 25, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, UART_MEM_RST, 24, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, USB_DEVICE_RST, 23, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, SPI2_DMA_RST, 22, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, I2S1_RST, 21, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, PWM1_RST, 20, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, CAN_RST, 19, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, EXT1_RST, 18, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, PWM0_RST, 17, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, SPI3_RST, 16, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, TIMERGROUP1_RST, 15, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, EFUSE_RST, 14, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, TIMERGROUP_RST, 13, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, UHCI1_RST, 12, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, LEDC_RST, 11, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, PCNT_RST, 10, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, RMT_RST, 9, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, UHCI0_RST, 8, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, EXT0_RST, 7, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, SPI2_RST, 6, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, UART1_RST, 5, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, I2S0_RST, 4, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, WDG_RST, 3, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, UART_RST, 2, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, SPI01_RST, 1, 1)
++    FIELD(SYSTEM_PERIP_RST_EN0, TIMERS_RST, 0, 1)
++
++REG32(SYSTEM_PERIP_RST_EN1, 0x024)
++    FIELD(SYSTEM_PERIP_RST_EN1, TSENS_RST, 10, 1)
++    FIELD(SYSTEM_PERIP_RST_EN1, UART2_RST, 9, 1)
++    FIELD(SYSTEM_PERIP_RST_EN1, LCD_CAM_RST, 8, 1)
++    FIELD(SYSTEM_PERIP_RST_EN1, SDIO_HOST_RST, 7, 1)
++    FIELD(SYSTEM_PERIP_RST_EN1, DMA_RST, 6, 1)
++    FIELD(SYSTEM_PERIP_RST_EN1, CRYPTO_HMAC_RST, 5, 1)
++    FIELD(SYSTEM_PERIP_RST_EN1, CRYPTO_DS_RST, 4, 1)
++    FIELD(SYSTEM_PERIP_RST_EN1, CRYPTO_RSA_RST, 3, 1)
++    FIELD(SYSTEM_PERIP_RST_EN1, CRYPTO_SHA_RST, 2, 1)
++    FIELD(SYSTEM_PERIP_RST_EN1, CRYPTO_AES_RST, 1, 1)
++
++REG32(SYSTEM_BT_LPCK_DIV_INT, 0x028)
++    FIELD(SYSTEM_BT_LPCK_DIV_INT, BT_LPCK_DIV_NUM, 0, 12)
++
++REG32(SYSTEM_BT_LPCK_DIV_FRAC, 0x02C)
++    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, LPCLK_RTC_EN, 28, 1)
++    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, LPCLK_SEL_XTAL32K, 27, 1)
++    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, LPCLK_SEL_XTAL, 26, 1)
++    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, LPCLK_SEL_8M, 25, 1)
++    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, LPCLK_SEL_RTC_SLOW, 24, 1)
++    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, BT_LPCK_DIV_A, 12, 12)
++    FIELD(SYSTEM_BT_LPCK_DIV_FRAC, BT_LPCK_DIV_B, 0, 12)
++
++REG32(SYSTEM_CPU_INTR_FROM_CPU_0, 0x030)
++    FIELD(SYSTEM_CPU_INTR_FROM_CPU_0, CPU_INTR_FROM_CPU_0, 0, 1)
++
++REG32(SYSTEM_CPU_INTR_FROM_CPU_1, 0x034)
++    FIELD(SYSTEM_CPU_INTR_FROM_CPU_1, CPU_INTR_FROM_CPU_1, 0, 1)
++
++REG32(SYSTEM_CPU_INTR_FROM_CPU_2, 0x038)
++    FIELD(SYSTEM_CPU_INTR_FROM_CPU_2, CPU_INTR_FROM_CPU_2, 0, 1)
++
++REG32(SYSTEM_CPU_INTR_FROM_CPU_3, 0x03C)
++    FIELD(SYSTEM_CPU_INTR_FROM_CPU_3, CPU_INTR_FROM_CPU_3, 0, 1)
++
++REG32(SYSTEM_RSA_PD_CTRL, 0x040)
++    FIELD(SYSTEM_RSA_PD_CTRL, RSA_MEM_FORCE_PD, 2, 1)
++    FIELD(SYSTEM_RSA_PD_CTRL, RSA_MEM_FORCE_PU, 1, 1)
++    FIELD(SYSTEM_RSA_PD_CTRL, RSA_MEM_PD, 0, 1)
++
++REG32(SYSTEM_EDMA_CTRL, 0x044)
++    FIELD(SYSTEM_EDMA_CTRL, EDMA_RESET, 1, 1)
++    FIELD(SYSTEM_EDMA_CTRL, EDMA_CLK_ON, 0, 1)
++
++REG32(SYSTEM_CACHE_CONTROL, 0x048)
++    FIELD(SYSTEM_CACHE_CONTROL, DCACHE_RESET, 3, 1)
++    FIELD(SYSTEM_CACHE_CONTROL, DCACHE_CLK_ON, 2, 1)
++    FIELD(SYSTEM_CACHE_CONTROL, ICACHE_RESET, 1, 1)
++    FIELD(SYSTEM_CACHE_CONTROL, ICACHE_CLK_ON, 0, 1)
++
++REG32(SYSTEM_EXTERNAL_DEVICE_ENCRYPT_DECRYPT_CONTROL, 0x04C)
++    FIELD(SYSTEM_EXTERNAL_DEVICE_ENCRYPT_DECRYPT_CONTROL, ENABLE_DOWNLOAD_MANUAL_ENCRYPT, 3, 1)
++    FIELD(SYSTEM_EXTERNAL_DEVICE_ENCRYPT_DECRYPT_CONTROL, ENABLE_DOWNLOAD_G0CB_DECRYPT, 2, 1)
++    FIELD(SYSTEM_EXTERNAL_DEVICE_ENCRYPT_DECRYPT_CONTROL, ENABLE_DOWNLOAD_DB_ENCRYPT, 1, 1)
++    FIELD(SYSTEM_EXTERNAL_DEVICE_ENCRYPT_DECRYPT_CONTROL, ENABLE_SPI_MANUAL_ENCRYPT, 0, 1)
++
++REG32(SYSTEM_RTC_FASTMEM_CONFIG, 0x050)
++    FIELD(SYSTEM_RTC_FASTMEM_CONFIG, RTC_MEM_CRC_FINISH, 31, 1)
++    FIELD(SYSTEM_RTC_FASTMEM_CONFIG, RTC_MEM_CRC_LEN, 20, 11)
++    FIELD(SYSTEM_RTC_FASTMEM_CONFIG, RTC_MEM_CRC_ADDR, 9, 11)
++    FIELD(SYSTEM_RTC_FASTMEM_CONFIG, RTC_MEM_CRC_START, 8, 1)
++
++REG32(SYSTEM_RTC_FASTMEM_CRC, 0x054)
++    FIELD(SYSTEM_RTC_FASTMEM_CRC, RTC_MEM_CRC_RES, 0, 32)
++
++REG32(SYSTEM_REDUNDANT_ECO_CTRL, 0x058)
++    FIELD(SYSTEM_REDUNDANT_ECO_CTRL, REDUNDANT_ECO_RESULT, 1, 1)
++    FIELD(SYSTEM_REDUNDANT_ECO_CTRL, REDUNDANT_ECO_DRIVE, 0, 1)
++
++REG32(SYSTEM_CLOCK_GATE, 0x05C)
++    FIELD(SYSTEM_CLOCK_GATE, CLK_EN, 0, 1)
++
++REG32(SYSTEM_SYSCLK_CONF, 0x060)
++    FIELD(SYSTEM_SYSCLK_CONF, CLK_DIV_EN,  19,  1)
++    FIELD(SYSTEM_SYSCLK_CONF, CLK_XTAL_FREQ, 12,  7)
++    FIELD(SYSTEM_SYSCLK_CONF, SOC_CLK_SEL, 10,  2)
++    FIELD(SYSTEM_SYSCLK_CONF, PRE_DIV_CNT, 0,  10)
++
++REG32(SYSTEM_MEM_PVT, 0x064)
++    FIELD(SYSTEM_MEM_PVT, MEM_VT_SEL, 22, 2)
++    FIELD(SYSTEM_MEM_PVT, MEM_TIMING_ERR_CNT, 6, 16)
++    FIELD(SYSTEM_MEM_PVT, MEM_PVT_MONITOR_EN, 5, 1)
++    FIELD(SYSTEM_MEM_PVT, MEM_ERR_CNT_CLR, 4, 1)
++    FIELD(SYSTEM_MEM_PVT, MEM_PATH_LEN, 0, 4)
++
++REG32(SYSTEM_COMB_PVT_LVT_CONF, 0x068)
++    FIELD(SYSTEM_COMB_PVT_LVT_CONF, COMB_PVT_MONITOR_EN_LVT, 6, 1)
++    FIELD(SYSTEM_COMB_PVT_LVT_CONF, COMB_ERR_CNT_CLR_LVT, 5, 1)
++    FIELD(SYSTEM_COMB_PVT_LVT_CONF, COMB_PATH_LEN_LVT, 0, 5)
++
++REG32(SYSTEM_COMB_PVT_NVT_CONF, 0x06C)
++    FIELD(SYSTEM_COMB_PVT_NVT_CONF, COMB_PVT_MONITOR_EN_NVT, 6, 1)
++    FIELD(SYSTEM_COMB_PVT_NVT_CONF, COMB_ERR_CNT_CLR_NVT, 5, 1)
++    FIELD(SYSTEM_COMB_PVT_NVT_CONF, COMB_PATH_LEN_NVT, 0, 5)
++
++REG32(SYSTEM_COMB_PVT_HVT_CONF, 0x070)
++    FIELD(SYSTEM_COMB_PVT_HVT_CONF, COMB_PVT_MONITOR_EN_HVT, 6, 1)
++    FIELD(SYSTEM_COMB_PVT_HVT_CONF, COMB_ERR_CNT_CLR_HVT, 5, 1)
++    FIELD(SYSTEM_COMB_PVT_HVT_CONF, COMB_PATH_LEN_HVT, 0, 5)
++
++REG32(SYSTEM_COMB_PVT_ERR_LVT_SITE0, 0x074)
++    FIELD(SYSTEM_COMB_PVT_ERR_LVT_SITE0, COMB_TIMING_ERR_CNT_LVT_SITE0, 0, 16)
++
++REG32(SYSTEM_COMB_PVT_ERR_NVT_SITE0, 0x078)
++    FIELD(SYSTEM_COMB_PVT_ERR_NVT_SITE0, COMB_TIMING_ERR_CNT_NVT_SITE0, 0, 16)
++
++REG32(SYSTEM_COMB_PVT_ERR_HVT_SITE0, 0x07C)
++    FIELD(SYSTEM_COMB_PVT_ERR_HVT_SITE0, COMB_TIMING_ERR_CNT_HVT_SITE0, 0, 16)
++
++REG32(SYSTEM_COMB_PVT_ERR_LVT_SITE1, 0x080)
++    FIELD(SYSTEM_COMB_PVT_ERR_LVT_SITE1, COMB_TIMING_ERR_CNT_LVT_SITE1, 0, 16)
++
++REG32(SYSTEM_COMB_PVT_ERR_NVT_SITE1, 0x084)
++    FIELD(SYSTEM_COMB_PVT_ERR_NVT_SITE1, COMB_TIMING_ERR_CNT_NVT_SITE1, 0, 16)
++
++REG32(SYSTEM_COMB_PVT_ERR_HVT_SITE1, 0x088)
++    FIELD(SYSTEM_COMB_PVT_ERR_HVT_SITE1, COMB_TIMING_ERR_CNT_HVT_SITE1, 0, 16)
++
++REG32(SYSTEM_COMB_PVT_ERR_LVT_SITE2, 0x08C)
++    FIELD(SYSTEM_COMB_PVT_ERR_LVT_SITE2, COMB_TIMING_ERR_CNT_LVT_SITE2, 0, 16)
++
++REG32(SYSTEM_COMB_PVT_ERR_NVT_SITE2, 0x090)
++    FIELD(SYSTEM_COMB_PVT_ERR_NVT_SITE2, COMB_TIMING_ERR_CNT_NVT_SITE2, 0, 16)
++
++REG32(SYSTEM_COMB_PVT_ERR_HVT_SITE2, 0x094)
++    FIELD(SYSTEM_COMB_PVT_ERR_HVT_SITE2, COMB_TIMING_ERR_CNT_HVT_SITE2, 0, 16)
++
++REG32(SYSTEM_COMB_PVT_ERR_LVT_SITE3, 0x098)
++    FIELD(SYSTEM_COMB_PVT_ERR_LVT_SITE3, COMB_TIMING_ERR_CNT_LVT_SITE3, 0, 16)
++
++REG32(SYSTEM_COMB_PVT_ERR_NVT_SITE3, 0x09C)
++    FIELD(SYSTEM_COMB_PVT_ERR_NVT_SITE3, COMB_TIMING_ERR_CNT_NVT_SITE3, 0, 16)
++
++REG32(SYSTEM_COMB_PVT_ERR_HVT_SITE3, 0x0A0)
++    FIELD(SYSTEM_COMB_PVT_ERR_HVT_SITE3, COMB_TIMING_ERR_CNT_HVT_SITE3, 0, 16)
++
++REG32(SYSTEM_SYSTEM_DATE, 0xFFC)
++    FIELD(SYSTEM_SYSTEM_DATE, SYSTEM_REG_DATE, 0, 28)
+diff --git a/target/xtensa/translate_tie_esp32s3.c b/target/xtensa/translate_tie_esp32s3.c
+index fe1e76d7250343cddb5cd793a21268defbc277b9..344a996b9b451dc3027108b63a08edfc47d7db2b 100644
+--- a/target/xtensa/translate_tie_esp32s3.c
++++ b/target/xtensa/translate_tie_esp32s3.c
+@@ -207,6 +207,40 @@ static void save_qacc40(QACC_reg* src, uint8_t* dest)
+     }
+ }
+ 
++/*
++ * Right shift by SAR, which goes up to 63. On silicon a shift by 32 gives 0, also for a negative value
++ * (measured with EE.VSR.32 and EE.VMUL.S8); in C it would be undefined.
++ */
++static inline int32_t sar_shr_s32(int32_t value, uint32_t sar)
++{
++    return sar < 32 ? value >> sar : 0;
++}
++
++static inline uint32_t sar_shr_u32(uint32_t value, uint32_t sar)
++{
++    return sar < 32 ? value >> sar : 0;
++}
++
++/* Left shift by SAR. On silicon a shift by 32 gives the limit with the sign of the value (measured with EE.VSL.32) */
++static inline int32_t sar_shl_s32(int32_t value, uint32_t sar)
++{
++    if (sar < 32) {
++        return value << sar;
++    }
++    return value < 0 ? INT32_MIN : value > 0 ? INT32_MAX : 0;
++}
++
++/*
++ * ACCX has 40 bits, kept with the upper bits clear, as EE.LD.ACCX.IP and WUR.ACCX_* leave them.
++ * The signed instructions take bit 39 as the sign.
++ */
++#define ACCX_MASK   0xffffffffffLL
++
++static inline int64_t accx_signed(CPUXtensaEsp32s3State *tie)
++{
++    return sextract64(tie->ACCX, 0, 40);
++}
++
+ static inline esp_qreg_t *cpu_vec_ptr(CPUXtensaState *env, int i)
+ {
+     CPUXtensaEsp32s3State* tie = (CPUXtensaEsp32s3State*)(env->ext);
+@@ -1465,7 +1499,7 @@ void HELPER(vadds_s3)(CPUXtensaState *env, uint32_t qz, uint32_t qx, uint32_t qy
+         {
+             int16_t result = (int16_t)tie->Q[qx].s8[i] + (int16_t)tie->Q[qy].s8[i];
+             if (result > 0x7f) result = 0x7f;
+-            if (result < -0x7f) result = -0x7f;
++            if (result < INT8_MIN) result = INT8_MIN;
+             tie->Q[qz].s8[i] = result;
+         }
+     } else if (ldqa_s16 == (ldqa_type)op_type)
+@@ -1474,7 +1508,7 @@ void HELPER(vadds_s3)(CPUXtensaState *env, uint32_t qz, uint32_t qx, uint32_t qy
+         {
+             int32_t result = (int32_t)tie->Q[qx].s16[i] + (int32_t)tie->Q[qy].s16[i];
+             if (result > 0x7fff) result = 0x7fff;
+-            if (result < -0x7fff) result = -0x7fff;
++            if (result < INT16_MIN) result = INT16_MIN;
+             tie->Q[qz].s16[i] = result;
+         }
+     } else if (ldqa_s32 == (ldqa_type)op_type)
+@@ -1483,7 +1517,7 @@ void HELPER(vadds_s3)(CPUXtensaState *env, uint32_t qz, uint32_t qx, uint32_t qy
+         {
+             int64_t result = (int64_t)tie->Q[qx].s32[i] + (int64_t)tie->Q[qy].s32[i];
+             if (result > 0x7fffffff) result = 0x7fffffff;
+-            if (result < -0x7fffffff) result = -0x7fffffff;
++            if (result < INT32_MIN) result = INT32_MIN;
+             tie->Q[qz].s32[i] = result;
+         }
+     } else if (ldqa_u8 == (ldqa_type)op_type)
+@@ -1522,7 +1556,7 @@ void HELPER(vsubs_s3)(CPUXtensaState *env, uint32_t qz, uint32_t qx, uint32_t qy
+         {
+             int16_t result = (int16_t)tie->Q[qx].s8[i] - (int16_t)tie->Q[qy].s8[i];
+             if (result > 0x7f) result = 0x7f;
+-            if (result < -0x7f) result = -0x7f;
++            if (result < INT8_MIN) result = INT8_MIN;
+             tie->Q[qz].s8[i] = result;
+         }
+     } else if (ldqa_s16 == (ldqa_type)op_type)
+@@ -1531,7 +1565,7 @@ void HELPER(vsubs_s3)(CPUXtensaState *env, uint32_t qz, uint32_t qx, uint32_t qy
+         {
+             int32_t result = (int32_t)tie->Q[qx].s16[i] - (int32_t)tie->Q[qy].s16[i];
+             if (result > 0x7fff) result = 0x7fff;
+-            if (result < -0x7fff) result = -0x7fff;
++            if (result < INT16_MIN) result = INT16_MIN;
+             tie->Q[qz].s16[i] = result;
+         }
+     } else if (ldqa_s32 == (ldqa_type)op_type)
+@@ -1540,7 +1574,7 @@ void HELPER(vsubs_s3)(CPUXtensaState *env, uint32_t qz, uint32_t qx, uint32_t qy
+         {
+             int64_t result = (int64_t)tie->Q[qx].s32[i] - (int64_t)tie->Q[qy].s32[i];
+             if (result > 0x7fffffff) result = 0x7fffffff;
+-            if (result < -0x7fffffff) result = -0x7fffffff;
++            if (result < INT32_MIN) result = INT32_MIN;
+             tie->Q[qz].s32[i] = result;
+         }
+     } else if (ldqa_u8 == (ldqa_type)op_type)
+@@ -1681,28 +1715,28 @@ void HELPER(vmul_s3)(CPUXtensaState *env, uint32_t qz, uint32_t qx, uint32_t qy,
+     {
+         for (size_t i = 0; i < 16; i++)
+         {
+-            int16_t result = ((int16_t)tie->Q[qx].s8[i] * (int16_t)tie->Q[qy].s8[i]) >> sar;
++            int16_t result = sar_shr_s32((int16_t)tie->Q[qx].s8[i] * (int16_t)tie->Q[qy].s8[i], sar);
+             tie->Q[qz].s8[i] = (int8_t)result;
+         }        
+     } else if (vmul_u8 == (vmul_type)op_type)
+     {
+         for (size_t i = 0; i < 16; i++)
+         {
+-            uint16_t result = ((uint16_t)tie->Q[qx].u8[i] * (uint16_t)tie->Q[qy].u8[i]) >> sar;
++            uint16_t result = sar_shr_u32((uint16_t)tie->Q[qx].u8[i] * (uint16_t)tie->Q[qy].u8[i], sar);
+             tie->Q[qz].u8[i] = (uint8_t)result;
+         }
+     } else if (vmul_s16 == (vmul_type)op_type)
+     {
+         for (size_t i = 0; i < 8; i++)
+         {
+-            int32_t result = ((int32_t)tie->Q[qx].s16[i] * (int32_t)tie->Q[qy].s16[i]) >> sar;
++            int32_t result = sar_shr_s32((int32_t)tie->Q[qx].s16[i] * (int32_t)tie->Q[qy].s16[i], sar);
+             tie->Q[qz].s16[i] = (int16_t)result;
+         }        
+     } else if (vmul_u16 == (vmul_type)op_type)
+     {
+         for (size_t i = 0; i < 8; i++)
+         {
+-            uint32_t result = ((uint32_t)tie->Q[qx].u16[i] * (uint32_t)tie->Q[qy].u16[i]) >> sar;
++            uint32_t result = sar_shr_u32((uint32_t)tie->Q[qx].u16[i] * (uint32_t)tie->Q[qy].u16[i], sar);
+             tie->Q[qz].u16[i] = (uint32_t)result;
+         }
+     }
+@@ -1724,13 +1758,7 @@ static void translate_vmul_s3(DisasContext *dc, const OpcodeArg arg[], const uin
+     TCGv_i32 qx  = tcg_constant_i32((uint32_t)arg[start_index + 1].imm);
+     TCGv_i32 qy  = tcg_constant_i32((uint32_t)arg[start_index + 2].imm);
+     TCGv_i32 op_type  = tcg_constant_i32((uint32_t)par[0]);
+-    if (dc->sar_m32_5bit)
+-    {
+-        gen_helper_vmul_s3(tcg_env, qz, qx, qy, dc->sar_m32, op_type);
+-    } else 
+-    {
+-        gen_helper_vmul_s3(tcg_env, qz, qx, qy, cpu_SR[SAR], op_type);
+-    }
++    gen_helper_vmul_s3(tcg_env, qz, qx, qy, cpu_SR[SAR], op_type);
+     tcg_temp_free_i32(op_type);
+     tcg_temp_free_i32(qz);
+     tcg_temp_free_i32(qx);
+@@ -1750,47 +1778,50 @@ static void translate_vmul_s3(DisasContext *dc, const OpcodeArg arg[], const uin
+ void HELPER(cmul_s3)(CPUXtensaState *env, uint32_t qz, uint32_t qx, uint32_t qy, uint32_t sar, uint32_t op_type)
+ {
+     CPUXtensaEsp32s3State* tie = (CPUXtensaEsp32s3State*)(env->ext);
++    /* qz may be the same register as qx or qy */
++    const Q_reg x = tie->Q[qx];
++    const Q_reg y = tie->Q[qy];
+     int32_t result = 0;
+     if (0 == op_type)
+     {
+-        result = (((int32_t)tie->Q[qx].s16[0])*((int32_t)tie->Q[qy].s16[0]) - ((int32_t)tie->Q[qx].s16[1])*((int32_t)tie->Q[qy].s16[1])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[0])*((int32_t)y.s16[0]) - ((int32_t)x.s16[1])*((int32_t)y.s16[1]), sar);
+         tie->Q[qz].s16[0] = result;
+-        result = (((int32_t)tie->Q[qx].s16[0])*((int32_t)tie->Q[qy].s16[1]) + ((int32_t)tie->Q[qx].s16[1])*((int32_t)tie->Q[qy].s16[0])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[0])*((int32_t)y.s16[1]) + ((int32_t)x.s16[1])*((int32_t)y.s16[0]), sar);
+         tie->Q[qz].s16[1] = result;
+-        result = (((int32_t)tie->Q[qx].s16[2])*((int32_t)tie->Q[qy].s16[2]) - ((int32_t)tie->Q[qx].s16[3])*((int32_t)tie->Q[qy].s16[3])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[2])*((int32_t)y.s16[2]) - ((int32_t)x.s16[3])*((int32_t)y.s16[3]), sar);
+         tie->Q[qz].s16[2] = result;
+-        result = (((int32_t)tie->Q[qx].s16[2])*((int32_t)tie->Q[qy].s16[3]) + ((int32_t)tie->Q[qx].s16[3])*((int32_t)tie->Q[qy].s16[2])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[2])*((int32_t)y.s16[3]) + ((int32_t)x.s16[3])*((int32_t)y.s16[2]), sar);
+         tie->Q[qz].s16[3] = result;
+     } else if (1 == op_type)
+     {
+-        result = (((int32_t)tie->Q[qx].s16[0 + 4])*((int32_t)tie->Q[qy].s16[0 + 4]) - ((int32_t)tie->Q[qx].s16[1 + 4])*((int32_t)tie->Q[qy].s16[1 + 4])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[0 + 4])*((int32_t)y.s16[0 + 4]) - ((int32_t)x.s16[1 + 4])*((int32_t)y.s16[1 + 4]), sar);
+         tie->Q[qz].s16[0 + 4] = result;
+-        result = (((int32_t)tie->Q[qx].s16[0 + 4])*((int32_t)tie->Q[qy].s16[1 + 4]) + ((int32_t)tie->Q[qx].s16[1 + 4])*((int32_t)tie->Q[qy].s16[0 + 4])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[0 + 4])*((int32_t)y.s16[1 + 4]) + ((int32_t)x.s16[1 + 4])*((int32_t)y.s16[0 + 4]), sar);
+         tie->Q[qz].s16[1 + 4] = result;
+-        result = (((int32_t)tie->Q[qx].s16[2 + 4])*((int32_t)tie->Q[qy].s16[2 + 4]) - ((int32_t)tie->Q[qx].s16[3 + 4])*((int32_t)tie->Q[qy].s16[3 + 4])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[2 + 4])*((int32_t)y.s16[2 + 4]) - ((int32_t)x.s16[3 + 4])*((int32_t)y.s16[3 + 4]), sar);
+         tie->Q[qz].s16[2 + 4] = result;
+-        result = (((int32_t)tie->Q[qx].s16[2 + 4])*((int32_t)tie->Q[qy].s16[3 + 4]) + ((int32_t)tie->Q[qx].s16[3 + 4])*((int32_t)tie->Q[qy].s16[2 + 4])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[2 + 4])*((int32_t)y.s16[3 + 4]) + ((int32_t)x.s16[3 + 4])*((int32_t)y.s16[2 + 4]), sar);
+         tie->Q[qz].s16[3 + 4] = result;        
+     } else if (2 == op_type)
+     {
+-        result = (((int32_t)tie->Q[qx].s16[0])*((int32_t)tie->Q[qy].s16[0]) + ((int32_t)tie->Q[qx].s16[1])*((int32_t)tie->Q[qy].s16[1])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[0])*((int32_t)y.s16[0]) + ((int32_t)x.s16[1])*((int32_t)y.s16[1]), sar);
+         tie->Q[qz].s16[0] = result;
+-        result = (((int32_t)tie->Q[qx].s16[0])*((int32_t)tie->Q[qy].s16[1]) - ((int32_t)tie->Q[qx].s16[1])*((int32_t)tie->Q[qy].s16[0])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[0])*((int32_t)y.s16[1]) - ((int32_t)x.s16[1])*((int32_t)y.s16[0]), sar);
+         tie->Q[qz].s16[1] = result;
+-        result = (((int32_t)tie->Q[qx].s16[2])*((int32_t)tie->Q[qy].s16[2]) + ((int32_t)tie->Q[qx].s16[3])*((int32_t)tie->Q[qy].s16[3])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[2])*((int32_t)y.s16[2]) + ((int32_t)x.s16[3])*((int32_t)y.s16[3]), sar);
+         tie->Q[qz].s16[2] = result;
+-        result = (((int32_t)tie->Q[qx].s16[2])*((int32_t)tie->Q[qy].s16[3]) - ((int32_t)tie->Q[qx].s16[3])*((int32_t)tie->Q[qy].s16[2])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[2])*((int32_t)y.s16[3]) - ((int32_t)x.s16[3])*((int32_t)y.s16[2]), sar);
+         tie->Q[qz].s16[3] = result;
+         
+     } else if (3 == op_type)
+     {
+-        result = (((int32_t)tie->Q[qx].s16[0 + 4])*((int32_t)tie->Q[qy].s16[0 + 4]) + ((int32_t)tie->Q[qx].s16[1 + 4])*((int32_t)tie->Q[qy].s16[1 + 4])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[0 + 4])*((int32_t)y.s16[0 + 4]) + ((int32_t)x.s16[1 + 4])*((int32_t)y.s16[1 + 4]), sar);
+         tie->Q[qz].s16[0 + 4] = result;
+-        result = (((int32_t)tie->Q[qx].s16[0 + 4])*((int32_t)tie->Q[qy].s16[1 + 4]) - ((int32_t)tie->Q[qx].s16[1 + 4])*((int32_t)tie->Q[qy].s16[0 + 4])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[0 + 4])*((int32_t)y.s16[1 + 4]) - ((int32_t)x.s16[1 + 4])*((int32_t)y.s16[0 + 4]), sar);
+         tie->Q[qz].s16[1 + 4] = result;
+-        result = (((int32_t)tie->Q[qx].s16[2 + 4])*((int32_t)tie->Q[qy].s16[2 + 4]) + ((int32_t)tie->Q[qx].s16[3 + 4])*((int32_t)tie->Q[qy].s16[3 + 4])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[2 + 4])*((int32_t)y.s16[2 + 4]) + ((int32_t)x.s16[3 + 4])*((int32_t)y.s16[3 + 4]), sar);
+         tie->Q[qz].s16[2 + 4] = result;
+-        result = (((int32_t)tie->Q[qx].s16[2 + 4])*((int32_t)tie->Q[qy].s16[3 + 4]) - ((int32_t)tie->Q[qx].s16[3 + 4])*((int32_t)tie->Q[qy].s16[2 + 4])) >> sar;
++        result = sar_shr_s32(((int32_t)x.s16[2 + 4])*((int32_t)y.s16[3 + 4]) - ((int32_t)x.s16[3 + 4])*((int32_t)y.s16[2 + 4]), sar);
+         tie->Q[qz].s16[3 + 4] = result;                
+     }
+ }
+@@ -1813,14 +1844,7 @@ static void translate_cmul_s3(DisasContext *dc, const OpcodeArg arg[], const uin
+     TCGv_i32 qx = tcg_constant_i32((uint32_t)arg[start_index + 1].imm);
+     TCGv_i32 qy = tcg_constant_i32((uint32_t)arg[start_index + 2].imm);
+     TCGv_i32 op_type = tcg_constant_i32((uint32_t)arg[start_index + 3].imm);
+-    if (dc->sar_m32_5bit)
+-    {
+-        gen_helper_cmul_s3(tcg_env, qz, qx, qy, dc->sar_m32, op_type);
+-    }
+-    else
+-    {
+-        gen_helper_cmul_s3(tcg_env, qz, qx, qy, cpu_SR[SAR], op_type);
+-    }
++    gen_helper_cmul_s3(tcg_env, qz, qx, qy, cpu_SR[SAR], op_type);
+     tcg_temp_free_i32(op_type);
+     tcg_temp_free_i32(qz);
+     tcg_temp_free_i32(qx);
+@@ -1841,61 +1865,37 @@ void HELPER(vmulas_accx_s3)(CPUXtensaState *env, uint32_t qx, uint32_t qy, uint3
+     CPUXtensaEsp32s3State* tie = (CPUXtensaEsp32s3State*)(env->ext);
+     if (vmul_s8 == (vmul_type)op_type)
+     {
++        int64_t sum = accx_signed(tie);
+         for (size_t i = 0; i < 16; i++)
+         {
+-            tie->ACCX += (int16_t)tie->Q[qx].s8[i] * (int16_t)tie->Q[qy].s8[i];
+-        }
+-        if (tie->ACCX > 0x7fffffffff)
+-        {
+-            tie->ACCX = 0x7fffffffff;
+-        }
+-        if (tie->ACCX < -0x7fffffffff)
+-        {
+-            tie->ACCX = -0x7fffffffff;
++            sum += (int16_t)tie->Q[qx].s8[i] * (int16_t)tie->Q[qy].s8[i];
+         }
++        tie->ACCX = MAX(MIN(sum, 0x7fffffffff), -0x8000000000) & ACCX_MASK;
+ 
+     } else if (vmul_u8 == (vmul_type)op_type)
+     {
++        int64_t sum = tie->ACCX;
+         for (size_t i = 0; i < 16; i++)
+         {
+-            tie->ACCX += (uint16_t)tie->Q[qx].u8[i] * (uint16_t)tie->Q[qy].u8[i];
+-        }
+-        if (tie->ACCX > 0xffffffffff)
+-        {
+-            tie->ACCX = 0xffffffffff;
+-        }
+-        if (tie->ACCX < 0)
+-        {
+-            tie->ACCX = 0;
++            sum += (uint16_t)tie->Q[qx].u8[i] * (uint16_t)tie->Q[qy].u8[i];
+         }
++        tie->ACCX = MIN(sum, 0xffffffffff);
+     } else if (vmul_s16 == (vmul_type)op_type)
+     {
++        int64_t sum = accx_signed(tie);
+         for (size_t i = 0; i < 8; i++)
+         {
+-            tie->ACCX += (int32_t)tie->Q[qx].s16[i] * (int32_t)tie->Q[qy].s16[i];
++            sum += (int32_t)tie->Q[qx].s16[i] * (int32_t)tie->Q[qy].s16[i];
+         }        
+-        if (tie->ACCX > 0x7fffffffff)
+-        {
+-            tie->ACCX = 0x7fffffffff;
+-        }
+-        if (tie->ACCX < -0x7fffffffff)
+-        {
+-            tie->ACCX = -0x7fffffffff;
+-        }
++        tie->ACCX = MAX(MIN(sum, 0x7fffffffff), -0x8000000000) & ACCX_MASK;
+     } else if (vmul_u16 == (vmul_type)op_type)
+     {
++        int64_t sum = tie->ACCX;
+         for (size_t i = 0; i < 8; i++)
+         {
+-            tie->ACCX += (uint32_t)tie->Q[qx].u16[i] * (uint32_t)tie->Q[qy].u16[i];
++            sum += (uint32_t)tie->Q[qx].u16[i] * (uint32_t)tie->Q[qy].u16[i];
+         }        
+-        if (tie->ACCX > 0xffffffffff)
+-        {
+-            tie->ACCX = 0xffffffffff;
+-        }
+-        if (tie->ACCX < 0)
+-        {
+-            tie->ACCX = 0;
+-        }
++        tie->ACCX = MIN(sum, 0xffffffffff);
+     }
+ }
+ 
+@@ -1957,10 +1957,10 @@ void HELPER(vmulas_qacc_s3)(CPUXtensaState *env, uint32_t qx, uint32_t qy, uint3
+         {
+             q_req_l.s20[i] += (int32_t)tie->Q[qx].s8[i]*(int32_t)tie->Q[qy].s8[i];
+             if (q_req_l.s20[i] > 0x7ffff) q_req_l.s20[i] = 0x7ffff;
+-            if (q_req_l.s20[i] < -0x7ffff) q_req_l.s20[i] = -0x7ffff;
++            if (q_req_l.s20[i] < -0x80000) q_req_l.s20[i] = -0x80000;
+             q_req_h.s20[i] += (int32_t)tie->Q[qx].s8[i + 8]*(int32_t)tie->Q[qy].s8[i + 8];
+             if (q_req_h.s20[i] > 0x7ffff) q_req_h.s20[i] = 0x7ffff;
+-            if (q_req_h.s20[i] < -0x7ffff) q_req_h.s20[i] = -0x7ffff;
++            if (q_req_h.s20[i] < -0x80000) q_req_h.s20[i] = -0x80000;
+         }
+         save_qacc20(&q_req_l, tie->ACCQ[0].u8);
+         save_qacc20(&q_req_h, tie->ACCQ[1].u8);
+@@ -1968,10 +1968,11 @@ void HELPER(vmulas_qacc_s3)(CPUXtensaState *env, uint32_t qx, uint32_t qy, uint3
+     {
+         for (int i = 0; i < 8; i++)
+         {
+-            q_req_l.u20[i] += (uint32_t)tie->Q[qx].u8[i]*(uint32_t)tie->Q[qy].u8[i];
+-            if (q_req_l.u20[i] > 0xfffff) q_req_l.u20[i] = -0xfffff;
+-            q_req_h.u20[i] += (uint32_t)tie->Q[qx].u8[i + 8]*(uint32_t)tie->Q[qy].u8[i + 8];
+-            if (q_req_h.u20[i] > 0xfffff) q_req_h.u20[i] = -0xfffff;
++            /* load_qacc() extends the sign */
++            q_req_l.u20[i] = (q_req_l.u20[i] & 0xfffff) + (uint32_t)tie->Q[qx].u8[i]*(uint32_t)tie->Q[qy].u8[i];
++            if (q_req_l.u20[i] > 0xfffff) q_req_l.u20[i] = 0xfffff;
++            q_req_h.u20[i] = (q_req_h.u20[i] & 0xfffff) + (uint32_t)tie->Q[qx].u8[i + 8]*(uint32_t)tie->Q[qy].u8[i + 8];
++            if (q_req_h.u20[i] > 0xfffff) q_req_h.u20[i] = 0xfffff;
+         }
+         save_qacc20(&q_req_l, tie->ACCQ[0].u8);
+         save_qacc20(&q_req_h, tie->ACCQ[1].u8);
+@@ -1981,10 +1982,10 @@ void HELPER(vmulas_qacc_s3)(CPUXtensaState *env, uint32_t qx, uint32_t qy, uint3
+         {
+             q_req_l.s40[i] += (int64_t)tie->Q[qx].s16[i]*(int64_t)tie->Q[qy].s16[i];
+             if (q_req_l.s40[i] > 0x7fffffffff) q_req_l.s40[i] = 0x7fffffffff;
+-            if (q_req_l.s40[i] < -0x7fffffffff) q_req_l.s40[i] = -0x7fffffffff;
++            if (q_req_l.s40[i] < -0x8000000000) q_req_l.s40[i] = -0x8000000000;
+             q_req_h.s40[i] += (int64_t)tie->Q[qx].s16[i + 4]*(int64_t)tie->Q[qy].s16[i + 4];
+             if (q_req_h.s40[i] > 0x7fffffffff) q_req_h.s40[i] = 0x7fffffffff;
+-            if (q_req_h.s40[i] < -0x7fffffffff) q_req_h.s40[i] = -0x7fffffffff;
++            if (q_req_h.s40[i] < -0x8000000000) q_req_h.s40[i] = -0x8000000000;
+         }
+         save_qacc40(&q_req_l, tie->ACCQ[0].u8);
+         save_qacc40(&q_req_h, tie->ACCQ[1].u8);
+@@ -1992,9 +1993,9 @@ void HELPER(vmulas_qacc_s3)(CPUXtensaState *env, uint32_t qx, uint32_t qy, uint3
+     {
+         for (int i = 0; i < 4; i++)
+         {
+-            q_req_l.u40[i] += (int64_t)tie->Q[qx].u16[i]*(int64_t)tie->Q[qy].u16[i];
++            q_req_l.u40[i] = (q_req_l.u40[i] & 0xffffffffff) + (int64_t)tie->Q[qx].u16[i]*(int64_t)tie->Q[qy].u16[i];
+             if (q_req_l.u40[i] > 0xffffffffff) q_req_l.u40[i] = 0xffffffffff;
+-            q_req_h.u40[i] += (int64_t)tie->Q[qx].u16[i + 4]*(int64_t)tie->Q[qy].u16[i + 4];
++            q_req_h.u40[i] = (q_req_h.u40[i] & 0xffffffffff) + (int64_t)tie->Q[qx].u16[i + 4]*(int64_t)tie->Q[qy].u16[i + 4];
+             if (q_req_h.u40[i] > 0xffffffffff) q_req_h.u40[i] = 0xffffffffff;
+         }
+         save_qacc40(&q_req_l, tie->ACCQ[0].u8);
+@@ -2087,11 +2088,11 @@ void HELPER(vsmulas_s3)(CPUXtensaState *env, uint32_t qx, uint32_t qy, uint32_t
+         {
+             q_req_l.s20[i] += (int32_t)tie->Q[qx].s8[i] * tmp_s;
+             if (q_req_l.s20[i] > 0x7ffff) q_req_l.s20[i] = 0x7ffff;
+-            if (q_req_l.s20[i] < -0x7ffff) q_req_l.s20[i] = -0x7ffff;
++            if (q_req_l.s20[i] < -0x80000) q_req_l.s20[i] = -0x80000;
+             
+             q_req_h.s20[i] += (int32_t)tie->Q[qx].s8[i + 8] * tmp_s;
+             if (q_req_h.s20[i] > 0x7ffff) q_req_h.s20[i] = 0x7ffff;
+-            if (q_req_h.s20[i] < -0x7ffff) q_req_h.s20[i] = -0x7ffff;
++            if (q_req_h.s20[i] < -0x80000) q_req_h.s20[i] = -0x80000;
+         }
+ 
+         save_qacc20(&q_req_l, tie->ACCQ[0].u8);
+@@ -2103,11 +2104,11 @@ void HELPER(vsmulas_s3)(CPUXtensaState *env, uint32_t qx, uint32_t qy, uint32_t
+         {
+             q_req_l.s40[i] += (int32_t)tie->Q[qx].s16[i] * tmp_s;
+             if (q_req_l.s40[i] > 0x7fffffffff) q_req_l.s40[i] = 0x7fffffffff;
+-            if (q_req_l.s40[i] < -0x7fffffffff) q_req_l.s40[i] = -0x7fffffffff;
++            if (q_req_l.s40[i] < -0x8000000000) q_req_l.s40[i] = -0x8000000000;
+             
+             q_req_h.s40[i] += (int32_t)tie->Q[qx].s16[i + 4] * tmp_s;
+             if (q_req_h.s40[i] > 0x7fffffffff) q_req_h.s40[i] = 0x7fffffffff;
+-            if (q_req_h.s40[i] < -0x7fffffffff) q_req_h.s40[i] = -0x7fffffffff;
++            if (q_req_h.s40[i] < -0x8000000000) q_req_h.s40[i] = -0x8000000000;
+         }
+ 
+         save_qacc40(&q_req_l, tie->ACCQ[0].u8);
+@@ -2154,6 +2155,7 @@ void HELPER(srcmb_qacc_s3)(CPUXtensaState *env, uint32_t qu, uint32_t a0, uint32
+     QACC_reg q_req_h;
+     load_qacc(tie->ACCQ[0].u8, &q_req_l);
+     load_qacc(tie->ACCQ[1].u8, &q_req_h);
++    a0 &= (vmul_s8 == op_type) ? 0x1f : 0x3f;
+     if (vmul_s8 == op_type)
+     {
+         for (int i=0 ; i< 8 ; i++)
+@@ -2228,14 +2230,14 @@ static void translate_srcmb_qacc_s3(DisasContext *dc, const OpcodeArg arg[], con
+ void HELPER(vrelu_s3)(CPUXtensaState *env, uint32_t qs, uint32_t ax, uint32_t ay, uint32_t op_type)
+ {
+     CPUXtensaEsp32s3State* tie = (CPUXtensaEsp32s3State*)(env->ext);
+-    int32_t* pax = (int32_t*)&ax;
++    ay &= (vmul_s8 == op_type) ? 0x1f : 0x3f;
+     if (vmul_s8 == op_type)
+     {
+         for (int i = 0; i < 16; i++)
+         {
+             if (tie->Q[qs].s8[i] <= 0)
+             {
+-                int16_t m_result = ((int16_t)tie->Q[qs].s8[i]*(int16_t)(*pax))>>ay;
++                int16_t m_result = ((int16_t)tie->Q[qs].s8[i]*(int8_t)ax)>>ay;
+                 tie->Q[qs].s8[i] = (int8_t)m_result;
+             } else
+             {
+@@ -2248,7 +2250,7 @@ void HELPER(vrelu_s3)(CPUXtensaState *env, uint32_t qs, uint32_t ax, uint32_t ay
+         {
+             if (tie->Q[qs].s16[i] <= 0)
+             {
+-                int32_t m_result = ((int32_t)tie->Q[qs].s16[i]*(*pax))>>ay;
++                int32_t m_result = ((int64_t)tie->Q[qs].s16[i]*(int16_t)ax)>>ay;
+                 tie->Q[qs].s16[i] = (int16_t)m_result;
+             } else
+             {
+@@ -2274,6 +2276,7 @@ static void translate_vrelu_s3(DisasContext *dc, const OpcodeArg arg[], const ui
+ void HELPER(vprelu_s3)(CPUXtensaState *env, uint32_t qz, uint32_t qx, uint32_t qy, uint32_t ay, uint32_t op_type)
+ {
+     CPUXtensaEsp32s3State* tie = (CPUXtensaEsp32s3State*)(env->ext);
++    ay &= (vmul_s8 == op_type) ? 0x1f : 0x3f;
+     if (vmul_s8 == op_type)
+     {
+         for (int i = 0; i < 16; i++)
+@@ -2293,7 +2296,7 @@ void HELPER(vprelu_s3)(CPUXtensaState *env, uint32_t qz, uint32_t qx, uint32_t q
+         {
+             if (tie->Q[qx].s16[i] <= 0)
+             {
+-                int32_t m_result = ((int32_t)tie->Q[qx].s16[i]*(int32_t)tie->Q[qy].s16[i])>>ay;
++                int32_t m_result = ((int64_t)tie->Q[qx].s16[i]*(int32_t)tie->Q[qy].s16[i])>>ay;
+                 tie->Q[qz].s16[i] = (int16_t)m_result;
+             } else
+             {
+@@ -2737,8 +2740,13 @@ static void translate_sxcxxp_2q_s3(DisasContext *dc, const OpcodeArg arg[], cons
+     TCGv_i32 qs0 = tcg_constant_i32((uint32_t)arg[1].imm);
+     TCGv_i32 op_type = tcg_constant_i32((uint32_t)par[0]);
+ 
+-    gen_helper_sxci_2q_s3(tcg_env, qs0, qs1, arg[2].in, op_type);
++    /* The shift is as[3:0] + 1 bytes */
++    TCGv_i32 sar = tcg_temp_new_i32();
++    tcg_gen_andi_i32(sar, arg[2].in, 0xf);
++
++    gen_helper_sxci_2q_s3(tcg_env, qs0, qs1, sar, op_type);
+ 
++    tcg_temp_free_i32(sar);
+     tcg_temp_free_i32(qs0);
+     tcg_temp_free_i32(qs1);
+     tcg_temp_free_i32(op_type);
+@@ -2809,14 +2817,14 @@ void HELPER(vsx32_s3)(CPUXtensaState *env, uint32_t qa, uint32_t qs, uint32_t sa
+     {
+         for (int i = 0; i < 4; i++)
+         {
+-            tie->Q[qa].s32[i] = tie->Q[qs].s32[i] >> sar;
++            tie->Q[qa].s32[i] = sar_shr_s32(tie->Q[qs].s32[i], sar);
+         }        
+     }    
+     if (bw_shift_left == op_type)
+     {
+         for (int i = 0; i < 4; i++)
+         {
+-            tie->Q[qa].s32[i] = tie->Q[qs].s32[i] << sar;
++            tie->Q[qa].s32[i] = sar_shl_s32(tie->Q[qs].s32[i], sar);
+         }                
+     }
+ }
+@@ -2827,14 +2835,7 @@ static void translate_vsx32_s3(DisasContext *dc, const OpcodeArg arg[], const ui
+     TCGv_i32 qs = tcg_constant_i32((uint32_t)arg[1].imm);
+     TCGv_i32 op_type = tcg_constant_i32((uint32_t)par[0]);
+ 
+-    if (dc->sar_m32_5bit)
+-    {
+-        gen_helper_vsx32_s3(tcg_env, qa, qs, dc->sar_m32, op_type);
+-    }
+-    else
+-    {
+-        gen_helper_vsx32_s3(tcg_env, qa, qs, cpu_SR[SAR], op_type);
+-    }
++    gen_helper_vsx32_s3(tcg_env, qa, qs, cpu_SR[SAR], op_type);
+ 
+     tcg_temp_free_i32(qa);
+     tcg_temp_free_i32(qs);
+@@ -2913,10 +2914,6 @@ uint64_t HELPER(r2bf_st_low_s3)(CPUXtensaState *env, uint32_t qa0, uint32_t qx,
+     CPUXtensaEsp32s3State* tie = (CPUXtensaEsp32s3State*)(env->ext);
+     uint64_t result = 0;
+     int16_t* ptr_result = (int16_t*)&result;
+-    for (int i = 0; i < 8; i++)
+-    {
+-        tie->Q[qa0].s16[i] = tie->Q[qx].s16[i] - tie->Q[qy].s16[i];
+-    }
+     for (int i=0; i< 4 ; i++)
+     {
+         int32_t temp = (tie->Q[qx].s16[i] + tie->Q[qy].s16[i]) >> sar4;
+@@ -2936,6 +2933,11 @@ uint64_t HELPER(r2bf_st_high_s3)(CPUXtensaState *env, uint32_t qa0, uint32_t qx,
+         int32_t temp = (tie->Q[qx].s16[i + 4] + tie->Q[qy].s16[i + 4]) >> sar4;
+         ptr_result[i] = temp; 
+     }
++    /* Last, since qa0 may be the same register as qx or qy */
++    for (int i = 0; i < 8; i++)
++    {
++        tie->Q[qa0].s16[i] = tie->Q[qx].s16[i] - tie->Q[qy].s16[i];
++    }
+     return result;
+ }
+ 
+@@ -3075,59 +3077,62 @@ static void translate_r2bf_s3(DisasContext *dc, const OpcodeArg arg[], const uin
+ void HELPER(fft_cmul_ld_s3)(CPUXtensaState *env, uint32_t qz, uint32_t qx, uint32_t qy, uint32_t sel8, uint32_t sar)
+ {
+     CPUXtensaEsp32s3State* tie = (CPUXtensaEsp32s3State*)(env->ext);
++    /* qz may be the same register as qx or qy */
++    const Q_reg x = tie->Q[qx];
++    const Q_reg y = tie->Q[qy];
+     int64_t temp; 
+     if (0 == sel8)
+     {
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[0])*((int32_t)tie->Q[qy].s16[0]);
+-        temp += (int64_t)((int32_t)tie->Q[qx].s16[1])*((int32_t)tie->Q[qy].s16[1]);
++        temp = (int64_t)((int32_t)x.s16[0])*((int32_t)y.s16[0]);
++        temp += (int64_t)((int32_t)x.s16[1])*((int32_t)y.s16[1]);
+         tie->Q[qz].s16[0] = temp >> sar;
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[1])*((int32_t)tie->Q[qy].s16[0]);
+-        temp -= (int64_t)((int32_t)tie->Q[qx].s16[0])*((int32_t)tie->Q[qy].s16[1]);
++        temp = (int64_t)((int32_t)x.s16[1])*((int32_t)y.s16[0]);
++        temp -= (int64_t)((int32_t)x.s16[0])*((int32_t)y.s16[1]);
+         tie->Q[qz].s16[1] = temp >> sar;
+     }
+     if (1 == sel8)
+     {
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[0])*((int32_t)tie->Q[qy].s16[0]);
+-        temp -= (int64_t)((int32_t)tie->Q[qx].s16[1])*((int32_t)tie->Q[qy].s16[1]);
++        temp = (int64_t)((int32_t)x.s16[0])*((int32_t)y.s16[0]);
++        temp -= (int64_t)((int32_t)x.s16[1])*((int32_t)y.s16[1]);
+         tie->Q[qz].s16[0] = temp >> sar;
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[1])*((int32_t)tie->Q[qy].s16[0]);
+-        temp += (int64_t)((int32_t)tie->Q[qx].s16[0])*((int32_t)tie->Q[qy].s16[1]);
++        temp = (int64_t)((int32_t)x.s16[1])*((int32_t)y.s16[0]);
++        temp += (int64_t)((int32_t)x.s16[0])*((int32_t)y.s16[1]);
+         tie->Q[qz].s16[1] = temp >> sar;
+     }
+     if (2 == sel8)
+     {
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[2])*((int32_t)tie->Q[qy].s16[2]);
+-        temp += (int64_t)((int32_t)tie->Q[qx].s16[3])*((int32_t)tie->Q[qy].s16[3]);
++        temp = (int64_t)((int32_t)x.s16[2])*((int32_t)y.s16[2]);
++        temp += (int64_t)((int32_t)x.s16[3])*((int32_t)y.s16[3]);
+         tie->Q[qz].s16[2] = temp >> sar;
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[3])*((int32_t)tie->Q[qy].s16[2]);
+-        temp -= (int64_t)((int32_t)tie->Q[qx].s16[2])*((int32_t)tie->Q[qy].s16[3]);
++        temp = (int64_t)((int32_t)x.s16[3])*((int32_t)y.s16[2]);
++        temp -= (int64_t)((int32_t)x.s16[2])*((int32_t)y.s16[3]);
+         tie->Q[qz].s16[3] = temp >> sar;
+     }
+     if (3 == sel8)
+     {
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[2])*((int32_t)tie->Q[qy].s16[2]);
+-        temp -= (int64_t)((int32_t)tie->Q[qx].s16[3])*((int32_t)tie->Q[qy].s16[3]);
++        temp = (int64_t)((int32_t)x.s16[2])*((int32_t)y.s16[2]);
++        temp -= (int64_t)((int32_t)x.s16[3])*((int32_t)y.s16[3]);
+         tie->Q[qz].s16[2] = temp >> sar;
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[3])*((int32_t)tie->Q[qy].s16[2]);
+-        temp += (int64_t)((int32_t)tie->Q[qx].s16[2])*((int32_t)tie->Q[qy].s16[3]);
++        temp = (int64_t)((int32_t)x.s16[3])*((int32_t)y.s16[2]);
++        temp += (int64_t)((int32_t)x.s16[2])*((int32_t)y.s16[3]);
+         tie->Q[qz].s16[3] = temp >> sar;
+     }
+     if (4 == sel8)
+     {
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[4])*((int32_t)tie->Q[qy].s16[4]);
+-        temp += (int64_t)((int32_t)tie->Q[qx].s16[5])*((int32_t)tie->Q[qy].s16[5]);
++        temp = (int64_t)((int32_t)x.s16[4])*((int32_t)y.s16[4]);
++        temp += (int64_t)((int32_t)x.s16[5])*((int32_t)y.s16[5]);
+         tie->Q[qz].s16[4] = temp >> sar;
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[5])*((int32_t)tie->Q[qy].s16[4]);
+-        temp -= (int64_t)((int32_t)tie->Q[qx].s16[4])*((int32_t)tie->Q[qy].s16[5]);
++        temp = (int64_t)((int32_t)x.s16[5])*((int32_t)y.s16[4]);
++        temp -= (int64_t)((int32_t)x.s16[4])*((int32_t)y.s16[5]);
+         tie->Q[qz].s16[5] = temp >> sar;
+     }
+     if (5 == sel8)
+     {
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[4])*((int32_t)tie->Q[qy].s16[4]);
+-        temp -= (int64_t)((int32_t)tie->Q[qx].s16[5])*((int32_t)tie->Q[qy].s16[5]);
++        temp = (int64_t)((int32_t)x.s16[4])*((int32_t)y.s16[4]);
++        temp -= (int64_t)((int32_t)x.s16[5])*((int32_t)y.s16[5]);
+         tie->Q[qz].s16[4] = temp >> sar;
+-        temp = (int64_t)((int32_t)tie->Q[qx].s16[5])*((int32_t)tie->Q[qy].s16[4]);
+-        temp += (int64_t)((int32_t)tie->Q[qx].s16[4])*((int32_t)tie->Q[qy].s16[5]);
++        temp = (int64_t)((int32_t)x.s16[5])*((int32_t)y.s16[4]);
++        temp += (int64_t)((int32_t)x.s16[4])*((int32_t)y.s16[5]);
+         tie->Q[qz].s16[5] = temp >> sar;
+     }
+ }
+@@ -3139,13 +3144,7 @@ static void translate_fft_cmul_ld_s3(DisasContext *dc, const OpcodeArg arg[], co
+     TCGv_i32 qy = tcg_constant_i32((uint32_t)arg[5].imm);
+     TCGv_i32 sel8 = tcg_constant_i32((uint32_t)arg[6].imm);
+ 
+-    if (dc->sar_m32_5bit)
+-    {
+-        gen_helper_fft_cmul_ld_s3(tcg_env, qz, qx, qy, sel8, dc->sar_m32);
+-    } else 
+-    {
+-        gen_helper_fft_cmul_ld_s3(tcg_env, qz, qx, qy, sel8, cpu_SR[SAR]);
+-    }
++    gen_helper_fft_cmul_ld_s3(tcg_env, qz, qx, qy, sel8, cpu_SR[SAR]);
+ 
+     tcg_temp_free_i32(qz);
+     tcg_temp_free_i32(qx);
+@@ -3320,24 +3319,12 @@ static void translate_fft_cmul_st_s3(DisasContext *dc, const OpcodeArg arg[], co
+     TCGv_i64 data_low = tcg_temp_new_i64();
+     TCGv_i64 data_high = tcg_temp_new_i64();
+ 
+-    if (dc->sar_m32_5bit)
+-    {
+-        gen_helper_fft_cmul_st_low_s3(data_low, tcg_env, qx, qy, qv, sel8, upd4, sar4, dc->sar_m32);
+-    } else 
+-    {
+-        gen_helper_fft_cmul_st_low_s3(data_low, tcg_env, qx, qy, qv, sel8, upd4, sar4, cpu_SR[SAR]);
+-    }
++    gen_helper_fft_cmul_st_low_s3(data_low, tcg_env, qx, qy, qv, sel8, upd4, sar4, cpu_SR[SAR]);
+ 
+     mop = gen_load_store_alignment(dc, MO_64 | MO_TE, addr_low);
+     tcg_gen_qemu_st_i64(data_low, addr_low, dc->cring, mop);
+ 
+-    if (dc->sar_m32_5bit)
+-    {
+-        gen_helper_fft_cmul_st_high_s3(data_high, tcg_env, qx, qy, qv, sel8, upd4, sar4, dc->sar_m32);
+-    } else 
+-    {
+-        gen_helper_fft_cmul_st_high_s3(data_high, tcg_env, qx, qy, qv, sel8, upd4, sar4, cpu_SR[SAR]);
+-    }
++    gen_helper_fft_cmul_st_high_s3(data_high, tcg_env, qx, qy, qv, sel8, upd4, sar4, cpu_SR[SAR]);
+ 
+     mop = gen_load_store_alignment(dc, MO_64 | MO_TE, addr_high);
+     tcg_gen_qemu_st_i64(data_high, addr_high, dc->cring, mop);
+@@ -3430,13 +3417,7 @@ static void translate_fft_ams_s16_ld_incp(DisasContext *dc, const OpcodeArg arg[
+     TCGv_i32 qm = tcg_constant_i32((uint32_t)arg[6].imm);
+     TCGv_i32 sel2 = tcg_constant_i32((uint32_t)arg[7].imm);
+ 
+-    if (dc->sar_m32_5bit)
+-    {
+-        gen_helper_fft_ams_s16(tcg_env, qz, qz1, qx, qy, qm, sel2, dc->sar_m32);
+-    } else 
+-    {
+-        gen_helper_fft_ams_s16(tcg_env, qz, qz1, qx, qy, qm, sel2, cpu_SR[SAR]);
+-    }
++    gen_helper_fft_ams_s16(tcg_env, qz, qz1, qx, qy, qm, sel2, cpu_SR[SAR]);
+ 
+ 
+     tcg_temp_free_i32(qz);
+@@ -3584,26 +3565,12 @@ static void translate_fft_ams_s16_st_incp(DisasContext *dc, const OpcodeArg arg[
+ 
+     if ((uint32_t)arg[7].imm == 0)
+     {
+-        if (dc->sar_m32_5bit)
+-        {
+-            gen_helper_fft_ams_st_0_s16_low(data_low, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, dc->sar_m32);
+-            gen_helper_fft_ams_st_0_s16_high(data_high, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, dc->sar_m32);
+-        } else 
+-        {
+-            gen_helper_fft_ams_st_0_s16_low(data_low, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, cpu_SR[SAR]);
+-            gen_helper_fft_ams_st_0_s16_high(data_high, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, cpu_SR[SAR]);
+-        }
++        gen_helper_fft_ams_st_0_s16_low(data_low, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, cpu_SR[SAR]);
++        gen_helper_fft_ams_st_0_s16_high(data_high, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, cpu_SR[SAR]);
+     } else 
+     {
+-        if (dc->sar_m32_5bit)
+-        {
+-            gen_helper_fft_ams_st_1_s16_low(data_low, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, dc->sar_m32);
+-            gen_helper_fft_ams_st_1_s16_high(data_high, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, dc->sar_m32);
+-        } else 
+-        {
+-            gen_helper_fft_ams_st_1_s16_low(data_low, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, cpu_SR[SAR]);
+-            gen_helper_fft_ams_st_1_s16_high(data_high, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, cpu_SR[SAR]);
+-        }
++        gen_helper_fft_ams_st_1_s16_low(data_low, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, cpu_SR[SAR]);
++        gen_helper_fft_ams_st_1_s16_high(data_high, tcg_env, qv, qz1, arg[2].in, qx, qy, qm, cpu_SR[SAR]);
+     }
+ 
+     tcg_temp_free_i32(qv);
+@@ -3702,13 +3669,7 @@ static void translate_fft_ams_s16_ld_incp_uaup(DisasContext *dc, const OpcodeArg
+     TCGv_i32 qm = tcg_constant_i32((uint32_t)arg[6].imm);
+     TCGv_i32 sel2 = tcg_constant_i32((uint32_t)arg[7].imm);
+ 
+-    if (dc->sar_m32_5bit)
+-    {
+-        gen_helper_fft_ams_s16_uqup(tcg_env, qz, qz1, qx, qy, qm, sel2, dc->sar_m32);
+-    } else 
+-    {
+-        gen_helper_fft_ams_s16_uqup(tcg_env, qz, qz1, qx, qy, qm, sel2, cpu_SR[SAR]);
+-    }
++    gen_helper_fft_ams_s16_uqup(tcg_env, qz, qz1, qx, qy, qm, sel2, cpu_SR[SAR]);
+ 
+     tcg_temp_free_i32(qz);
+     tcg_temp_free_i32(qz1);
+@@ -3805,13 +3766,7 @@ static void translate_fft_ams_s16_ld_decp(DisasContext *dc, const OpcodeArg arg[
+     TCGv_i32 qm = tcg_constant_i32((uint32_t)arg[6].imm);
+     TCGv_i32 sel2 = tcg_constant_i32((uint32_t)arg[7].imm);
+ 
+-    if (dc->sar_m32_5bit)
+-    {
+-        gen_helper_fft_ams_s16_decp(tcg_env, qz, qz1, qx, qy, qm, sel2, dc->sar_m32);
+-    } else 
+-    {
+-        gen_helper_fft_ams_s16_decp(tcg_env, qz, qz1, qx, qy, qm, sel2, cpu_SR[SAR]);
+-    }
++    gen_helper_fft_ams_s16_decp(tcg_env, qz, qz1, qx, qy, qm, sel2, cpu_SR[SAR]);
+ 
+     tcg_temp_free_i32(qz);
+     tcg_temp_free_i32(qz1);
+@@ -3906,12 +3861,10 @@ static void translate_ld_accx_ip_s3(DisasContext *dc, const OpcodeArg arg[], con
+ uint32_t HELPER(srs_accx_s3)(CPUXtensaState *env, uint32_t shift)
+ {
+     CPUXtensaEsp32s3State* tie = (CPUXtensaEsp32s3State*)(env->ext);
+-    uint32_t result = 0;
+-    // tie->ACCX = (tie->ACCX&0x000000ffffffffff) >> shift;
+-    tie->ACCX = tie->ACCX >> shift;
+-    result = (uint32_t)tie->ACCX;
+-    // printf("srs_accx_s3 = %i\n", result);
+-    return result;
++    int64_t shifted = accx_signed(tie) >> shift;
++
++    tie->ACCX = shifted & ACCX_MASK;
++    return MAX(MIN(shifted, INT32_MAX), INT32_MIN);
+ }
+ 
+ static void translate_srs_accx_s3(DisasContext *dc, const OpcodeArg arg[], const uint32_t par[])
+@@ -4198,7 +4151,7 @@ static void translate_ldxq_32_s3(DisasContext *dc, const OpcodeArg arg[], const
+     uint32_t sel8 = (uint32_t)arg[4].imm;
+     uint32_t sel4 = (uint32_t)arg[3].imm;
+ 
+-    /* Compute address: as + sign_extend(qs.s16[sel8]) * 4 - 4, aligned to 4 */
++    /* Compute address: as + sign_extend(qs.s16[sel8]) * 4, aligned to 4 */
+     TCGv_i32 qs_idx = tcg_constant_i32((uint32_t)arg[1].imm);
+     TCGv_i32 sel8_val = tcg_constant_i32(sel8);
+     TCGv_i32 offset = tcg_temp_new_i32();
+@@ -4233,12 +4186,12 @@ uint32_t HELPER(stxq_32_s3)(CPUXtensaState *env, uint32_t qv, uint32_t sel4)
+     return tie->Q[qv].u32[sel4];
+ }
+ 
+-/* Helper to compute address offset: sign_extend(qs.s16[sel8]) * 4 - 4 */
++/* Helper to compute address offset: sign_extend(qs.s16[sel8]) * 4 */
+ uint32_t HELPER(ldstxq_addr_s3)(CPUXtensaState *env, uint32_t qs, uint32_t sel8)
+ {
+     CPUXtensaEsp32s3State* tie = (CPUXtensaEsp32s3State*)(env->ext);
+     int32_t offset = (int32_t)tie->Q[qs].s16[sel8];
+-    return offset * 4 - 4;
++    return offset * 4;
+ }
+ 
+ static void translate_stxq_32_s3(DisasContext *dc, const OpcodeArg arg[], const uint32_t par[])
+@@ -4254,7 +4207,7 @@ static void translate_stxq_32_s3(DisasContext *dc, const OpcodeArg arg[], const
+     TCGv_i32 data = tcg_temp_new_i32();
+     gen_helper_stxq_32_s3(data, tcg_env, qv_idx, sel4_val);
+ 
+-    /* Compute address: as + sign_extend(qs.s16[sel8]) * 4 - 4, aligned to 4 */
++    /* Compute address: as + sign_extend(qs.s16[sel8]) * 4, aligned to 4 */
+     TCGv_i32 qs_idx = tcg_constant_i32((uint32_t)arg[1].imm);
+     TCGv_i32 sel8_val = tcg_constant_i32(sel8);
+     TCGv_i32 offset = tcg_temp_new_i32();
+diff --git a/tests/qtest/esp/efuse-test.c b/tests/qtest/esp/efuse-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..5b22b445e63bed49397bf0865a2f1c7ed3b1177a
+--- /dev/null
++++ b/tests/qtest/esp/efuse-test.c
+@@ -0,0 +1,47 @@
++/*
++ * QTest for the eFuse controller of the ESP32.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/timer.h"
++#include "hw/misc/esp32_reg.h"
++#include "hw/nvram/esp32_efuse.h"
++#include "esp-qtest.h"
++
++#define EFUSE   DR_REG_EFUSE_BASE
++
++static void test_efuse_duration(void)
++{
++    QTestState *qts = qtest_init("-machine esp32");
++
++    esp_qtest_keep_clock_running(qts, DR_REG_TIMERGROUP1_BASE);
++
++    /* A read takes microseconds: IDF waits for it, at each start, in a loop */
++    esp_reg_writel(qts, EFUSE, A_EFUSE_CONF, EFUSE_READ_OP_CODE);
++    esp_reg_writel(qts, EFUSE, A_EFUSE_CMD, EFUSE_READ);
++    g_assert_cmphex(esp_reg_readl(qts, EFUSE, A_EFUSE_CMD), ==, EFUSE_READ);
++    qtest_clock_step(qts, 20 * SCALE_US);
++    g_assert_cmphex(esp_reg_readl(qts, EFUSE, A_EFUSE_CMD), ==, 0);
++
++    /* Programming takes milliseconds */
++    esp_reg_writel(qts, EFUSE, A_EFUSE_CONF, EFUSE_PGM_OP_CODE);
++    esp_reg_writel(qts, EFUSE, A_EFUSE_CMD, EFUSE_PGM);
++    qtest_clock_step(qts, 1 * SCALE_MS);
++    g_assert_cmphex(esp_reg_readl(qts, EFUSE, A_EFUSE_CMD), ==, EFUSE_PGM);
++    qtest_clock_step(qts, 10 * SCALE_MS);
++    g_assert_cmphex(esp_reg_readl(qts, EFUSE, A_EFUSE_CMD), ==, 0);
++    qtest_quit(qts);
++}
++
++static void register_efuse_tests(void)
++{
++    if (qtest_has_machine("esp32")) {
++        qtest_add_func("/esp/efuse/esp32/duration", test_efuse_duration);
++    }
++}
++
++ESP_QTEST_SUITE(register_efuse_tests)
+diff --git a/tests/qtest/esp/esp-qtest.c b/tests/qtest/esp/esp-qtest.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..33ddc9b1112af6e5eb63fcb35060c506110c8133
+--- /dev/null
++++ b/tests/qtest/esp/esp-qtest.c
+@@ -0,0 +1,140 @@
++/*
++ * Runner and shared helpers for ESP C qtests.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/bswap.h"
++#include "elf.h"
++#include "hw/timer/esp_timg.h"
++#include "esp-qtest.h"
++
++#define ESP_QTEST_MAX_SUITES 256
++
++typedef struct {
++    const char *name;
++    EspQtestRegisterFn fn;
++} EspQtestSuite;
++
++static EspQtestSuite suites[ESP_QTEST_MAX_SUITES];
++static size_t num_suites;
++
++void esp_qtest_register_suite(const char *name, EspQtestRegisterFn fn)
++{
++    g_assert(num_suites < ARRAY_SIZE(suites));
++    suites[num_suites].name = name;
++    suites[num_suites].fn = fn;
++    num_suites++;
++}
++
++static void (*machine_cb)(const char *mname);
++
++static void filter_esp_machine(const char *mname)
++{
++    if (g_str_has_prefix(mname, "esp32")) {
++        machine_cb(mname);
++    }
++}
++
++void esp_qtest_for_every_machine(void (*cb)(const char *mname))
++{
++    machine_cb = cb;
++    qtest_cb_for_every_machine(filter_esp_machine, false);
++    machine_cb = NULL;
++}
++
++void esp_qtest_system_reset(QTestState *qts)
++{
++    qtest_qmp_assert_success(qts, "{'execute': 'system_reset'}");
++    qtest_qmp_eventwait(qts, "RESET");
++}
++
++void esp_qtest_keep_clock_running(QTestState *qts, uint32_t timg_base)
++{
++    uint32_t cfg = R_TIMG_T0CONFIG_INCREASE_MASK | R_TIMG_T0CONFIG_ALARM_EN_MASK;
++
++    cfg = FIELD_DP32(cfg, TIMG_T0CONFIG, DIVIDER, 80);
++    esp_reg_writel(qts, timg_base, A_TIMG_T0ALARMLO, UINT32_MAX);
++    esp_reg_writel(qts, timg_base, A_TIMG_T0ALARMHI, 0xffff);
++    esp_reg_writel(qts, timg_base, A_TIMG_T0CONFIG, cfg | R_TIMG_T0CONFIG_EN_MASK);
++}
++
++char *esp_qtest_write_elf(uint32_t code_addr, const void *code, size_t code_len,
++                          uint32_t data_addr, const void *data, size_t data_len)
++{
++    struct {
++        Elf32_Ehdr eh;
++        Elf32_Phdr ph[2];
++    } elf = { };
++    const uint32_t code_offset = sizeof(elf);
++    const uint32_t data_offset = code_offset + ROUND_UP(code_len, 4);
++    g_autofree uint8_t *file = g_malloc0(data_offset + data_len);
++    g_autoptr(GError) err = NULL;
++    char *path;
++    int fd;
++
++    memcpy(elf.eh.e_ident, ELFMAG, SELFMAG);
++    elf.eh.e_ident[EI_CLASS] = ELFCLASS32;
++    elf.eh.e_ident[EI_DATA] = ELFDATA2LSB;
++    elf.eh.e_ident[EI_VERSION] = EV_CURRENT;
++    elf.eh.e_type = cpu_to_le16(ET_EXEC);
++    elf.eh.e_machine = cpu_to_le16(EM_XTENSA);
++    elf.eh.e_version = cpu_to_le32(EV_CURRENT);
++    elf.eh.e_entry = cpu_to_le32(code_addr);
++    elf.eh.e_phoff = cpu_to_le32(sizeof(elf.eh));
++    elf.eh.e_ehsize = cpu_to_le16(sizeof(elf.eh));
++    elf.eh.e_phentsize = cpu_to_le16(sizeof(elf.ph[0]));
++    elf.eh.e_phnum = cpu_to_le16(ARRAY_SIZE(elf.ph));
++
++    elf.ph[0].p_type = cpu_to_le32(PT_LOAD);
++    elf.ph[0].p_offset = cpu_to_le32(code_offset);
++    elf.ph[0].p_vaddr = elf.ph[0].p_paddr = cpu_to_le32(code_addr);
++    elf.ph[0].p_filesz = elf.ph[0].p_memsz = cpu_to_le32(code_len);
++    elf.ph[0].p_flags = cpu_to_le32(PF_R | PF_X);
++    elf.ph[0].p_align = cpu_to_le32(4);
++
++    elf.ph[1] = elf.ph[0];
++    elf.ph[1].p_offset = cpu_to_le32(data_offset);
++    elf.ph[1].p_vaddr = elf.ph[1].p_paddr = cpu_to_le32(data_addr);
++    elf.ph[1].p_filesz = elf.ph[1].p_memsz = cpu_to_le32(data_len);
++    elf.ph[1].p_flags = cpu_to_le32(PF_R | PF_W);
++
++    memcpy(file, &elf, sizeof(elf));
++    memcpy(file + code_offset, code, code_len);
++    memcpy(file + data_offset, data, data_len);
++
++    fd = g_file_open_tmp("esp-qtest-XXXXXX.elf", &path, &err);
++    g_assert_no_error(err);
++    close(fd);
++    g_file_set_contents(path, (const char *)file, data_offset + data_len, &err);
++    g_assert_no_error(err);
++    return path;
++}
++
++void esp_qtest_set_irq(QTestState *qts, int source, int level)
++{
++    qtest_set_irq_in(qts, "/machine/soc/intmatrix", NULL, source, level);
++}
++
++static int compare_suites(const void *a, const void *b)
++{
++    const EspQtestSuite *sa = a;
++    const EspQtestSuite *sb = b;
++    return strcmp(sa->name, sb->name);
++}
++
++int main(int argc, char **argv)
++{
++    g_test_init(&argc, &argv, NULL);
++    g_assert_cmpuint(num_suites, >, 0);
++
++    qsort(suites, num_suites, sizeof(suites[0]), compare_suites);
++    for (size_t i = 0; i < num_suites; i++) {
++        suites[i].fn();
++    }
++
++    return g_test_run();
++}
+diff --git a/tests/qtest/esp/esp-qtest.h b/tests/qtest/esp/esp-qtest.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..a91af32d43f40448cd3b1025ad6b06e6dc99a4f4
+--- /dev/null
++++ b/tests/qtest/esp/esp-qtest.h
+@@ -0,0 +1,64 @@
++/*
++ * Shared helpers and suite registration for ESP C qtests.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#ifndef TESTS_QTEST_ESP_QTEST_H
++#define TESTS_QTEST_ESP_QTEST_H
++
++#include "libqtest.h"
++#include "hw/registerfields.h"
++
++typedef void (*EspQtestRegisterFn)(void);
++
++void esp_qtest_register_suite(const char *name, EspQtestRegisterFn fn);
++
++/*
++ * Register a test-suite setup function with the esp-qtest runner.
++ * Test files under tests/qtest/esp/ matching *-test.c or *_test.c are
++ * auto-discovered by meson and linked into esp-qtest.
++ */
++#define ESP_QTEST_SUITE(fn)                                             \
++    static void __attribute__((constructor)) esp_qtest_ctor_##fn(void)  \
++    {                                                                   \
++        esp_qtest_register_suite(#fn, fn);                              \
++    }
++
++static inline uint32_t esp_reg_readl(QTestState *qts, uint32_t base,
++                                     uint32_t offset)
++{
++    return qtest_readl(qts, base + offset);
++}
++
++static inline void esp_reg_writel(QTestState *qts, uint32_t base,
++                                  uint32_t offset, uint32_t val)
++{
++    qtest_writel(qts, base + offset, val);
++}
++
++/* Invoke cb for every esp32* machine available in the current QEMU binary. */
++void esp_qtest_for_every_machine(void (*cb)(const char *mname));
++
++/* Trigger a QMP system_reset and wait for the RESET event. */
++void esp_qtest_system_reset(QTestState *qts);
++
++/*
++ * QTest moves the virtual clock only while a timer is armed, and some machines have none after reset. Arm the
++ * alarm of T0 in the given timer group, too far away to ever fire.
++ */
++void esp_qtest_keep_clock_running(QTestState *qts, uint32_t timg_base);
++
++/*
++ * Write an Xtensa ELF file with code, which is also the entry point, and data. Returns its path, to be unlinked
++ * and freed.
++ */
++char *esp_qtest_write_elf(uint32_t code_addr, const void *code, size_t code_len,
++                          uint32_t data_addr, const void *data, size_t data_len);
++
++/* Drive an input line on /machine/soc/intmatrix. */
++void esp_qtest_set_irq(QTestState *qts, int source, int level);
++
++#endif
+diff --git a/tests/qtest/esp/esp32-memory-test.c b/tests/qtest/esp/esp32-memory-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..f75412ad9106a94898fb6975837d8e43145c97fe
+--- /dev/null
++++ b/tests/qtest/esp/esp32-memory-test.c
+@@ -0,0 +1,48 @@
++/*
++ * QTest for the memory map of the two CPUs of the ESP32.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qapi/qmp/qdict.h"
++#include "esp-qtest.h"
++
++#define RTC_FAST_D  0x3ff80000
++
++/* As the given CPU sees it; qtest_readl() reads as the first one */
++static char *read_word(QTestState *qts, int cpu, uint32_t addr)
++{
++    g_autofree char *cmd = g_strdup_printf("x /1wx 0x%08x", addr);
++    QDict *rsp = qtest_qmp(qts, "{'execute': 'human-monitor-command',"
++                           "'arguments': {'command-line': %s, 'cpu-index': %d}}", cmd, cpu);
++    char *text = g_strdup(qdict_get_str(rsp, "return"));
++
++    qobject_unref(rsp);
++    return text;
++}
++
++static void test_rtc_fast_memory(void)
++{
++    QTestState *qts = qtest_init("-machine esp32");
++
++    qtest_writel(qts, RTC_FAST_D + 0x64, 0x12345678);
++    for (int cpu = 0; cpu < 2; cpu++) {
++        g_autofree char *text = read_word(qts, cpu, RTC_FAST_D + 0x64);
++
++        g_test_message("CPU %d: %s", cpu, text);
++        g_assert_nonnull(strstr(text, "0x12345678"));
++    }
++    qtest_quit(qts);
++}
++
++static void register_esp32_memory_tests(void)
++{
++    if (qtest_has_machine("esp32")) {
++        qtest_add_func("/esp/memory/esp32/rtc-fast", test_rtc_fast_memory);
++    }
++}
++
++ESP_QTEST_SUITE(register_esp32_memory_tests)
+diff --git a/tests/qtest/esp/esp32-timg-test.c b/tests/qtest/esp/esp32-timg-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..a6fa02e801a853269a801c49eaaacc00bc5b5acd
+--- /dev/null
++++ b/tests/qtest/esp/esp32-timg-test.c
+@@ -0,0 +1,223 @@
++/*
++ * QTest for the general purpose timers of the ESP32.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/timer.h"
++#include "hw/misc/esp32_reg.h"
++#include "hw/misc/esp32_rtc_cntl.h"
++#include "hw/timer/esp32_frc_timer.h"
++#include "hw/timer/esp32_timg.h"
++#include "esp-qtest.h"
++
++#define TIMG0   DR_REG_TIMERGROUP0_BASE
++#define FRC2    (DR_REG_FRC_TIMER_BASE + ESP32_FRC_TIMER_STRIDE)
++
++/* One tick per microsecond with the 40 MHz APB clock of the reset state */
++#define COUNT_US    (R_TIMG_T0CONFIG_EN_MASK | R_TIMG_T0CONFIG_INCREASE_MASK | \
++                     R_TIMG_T0CONFIG_LEVEL_INT_MASK | 40 << R_TIMG_T0CONFIG_DIVIDER_SHIFT)
++
++static uint64_t count(QTestState *qts)
++{
++    esp_reg_writel(qts, TIMG0, A_TIMG_T0UPDATE, 1);
++    return (uint64_t)esp_reg_readl(qts, TIMG0, A_TIMG_T0HI) << 32 |
++           esp_reg_readl(qts, TIMG0, A_TIMG_T0LO);
++}
++
++/* In the order of the driver of IDF: the high word first */
++static void set_alarm(QTestState *qts, uint64_t alarm)
++{
++    esp_reg_writel(qts, TIMG0, A_TIMG_T0ALARMHI, alarm >> 32);
++    esp_reg_writel(qts, TIMG0, A_TIMG_T0ALARMLO, alarm);
++}
++
++static void load(QTestState *qts, uint64_t value)
++{
++    esp_reg_writel(qts, TIMG0, A_TIMG_T0LOADHI, value >> 32);
++    esp_reg_writel(qts, TIMG0, A_TIMG_T0LOADLO, value);
++    esp_reg_writel(qts, TIMG0, A_TIMG_T0LOAD, 1);
++}
++
++static void config(QTestState *qts, uint32_t value)
++{
++    esp_reg_writel(qts, TIMG0, A_TIMG_T0CONFIG, value);
++}
++
++static bool fired(QTestState *qts)
++{
++    return esp_reg_readl(qts, TIMG0, A_TIMG_INT_RAW) & BIT(TIMG_T0_INT);
++}
++
++static void clear(QTestState *qts)
++{
++    esp_reg_writel(qts, TIMG0, A_TIMG_INT_CLR, BIT(TIMG_T0_INT));
++}
++
++static QTestState *start(void)
++{
++    QTestState *qts = qtest_init("-machine esp32");
++
++    esp_qtest_keep_clock_running(qts, DR_REG_TIMERGROUP1_BASE);
++    return qts;
++}
++
++static void test_alarm_above_32_bits(void)
++{
++    QTestState *qts = start();
++
++    load(qts, 0x1fffffff0);
++    g_assert_cmphex(count(qts), ==, 0x1fffffff0);
++    config(qts, COUNT_US);
++    set_alarm(qts, 0x200000010);
++    config(qts, COUNT_US | R_TIMG_T0CONFIG_ALARM_MASK);
++    qtest_clock_step(qts, 31 * SCALE_US);
++    g_assert_false(fired(qts));
++    qtest_clock_step(qts, 2 * SCALE_US);
++    g_assert_true(fired(qts));
++    qtest_quit(qts);
++}
++
++static void test_alarm_already_passed(void)
++{
++    QTestState *qts = start();
++
++    config(qts, COUNT_US);
++    qtest_clock_step(qts, 1000 * SCALE_US);
++    set_alarm(qts, 10);
++    g_assert_false(fired(qts));
++    config(qts, COUNT_US | R_TIMG_T0CONFIG_ALARM_MASK);
++    g_assert_true(fired(qts));
++    g_assert_cmpuint(count(qts), ==, 1000);
++
++    /* The alarm disables itself: the next write of the configuration does not fire it again */
++    clear(qts);
++    g_assert_false(esp_reg_readl(qts, TIMG0, A_TIMG_T0CONFIG) & R_TIMG_T0CONFIG_ALARM_MASK);
++    config(qts, esp_reg_readl(qts, TIMG0, A_TIMG_T0CONFIG));
++    g_assert_false(fired(qts));
++
++    /* The same for a counter that decreases */
++    set_alarm(qts, 5000);
++    config(qts, (COUNT_US & ~R_TIMG_T0CONFIG_INCREASE_MASK) | R_TIMG_T0CONFIG_ALARM_MASK);
++    g_assert_true(fired(qts));
++    qtest_quit(qts);
++}
++
++static void test_alarm_moved(void)
++{
++    QTestState *qts = start();
++
++    set_alarm(qts, 1000);
++    config(qts, COUNT_US | R_TIMG_T0CONFIG_ALARM_MASK);
++    qtest_clock_step(qts, 500 * SCALE_US);
++    set_alarm(qts, 5000);
++    config(qts, COUNT_US | R_TIMG_T0CONFIG_ALARM_MASK);
++    qtest_clock_step(qts, 1500 * SCALE_US);
++    g_assert_false(fired(qts));
++    qtest_clock_step(qts, 3001 * SCALE_US);
++    g_assert_true(fired(qts));
++    qtest_quit(qts);
++}
++
++static void set_apb(QTestState *qts, uint32_t soc_clk)
++{
++    uint32_t conf = esp_reg_readl(qts, DR_REG_RTCCNTL_BASE, A_RTC_CNTL_CLK_CONF);
++
++    esp_reg_writel(qts, DR_REG_RTCCNTL_BASE, A_RTC_CNTL_CLK_CONF,
++                   FIELD_DP32(conf, RTC_CNTL_CLK_CONF, SOC_CLK_SEL, soc_clk));
++}
++
++static void test_apb_change(void)
++{
++    QTestState *qts = start();
++
++    set_apb(qts, ESP32_SOC_CLK_PLL);    /* APB 80 MHz: two ticks per microsecond */
++    set_alarm(qts, 25000);
++    config(qts, COUNT_US | R_TIMG_T0CONFIG_ALARM_MASK);
++    esp_reg_writel(qts, FRC2, A_FRC_TIMER_CTRL, R_FRC_TIMER_CTRL_ENABLE_MASK);
++    qtest_clock_step(qts, 10000 * SCALE_US);
++    g_assert_cmpuint(count(qts), ==, 20000);
++    g_assert_cmpuint(esp_reg_readl(qts, FRC2, A_FRC_TIMER_COUNT), ==, 800000);
++
++    set_apb(qts, ESP32_SOC_CLK_XTAL);   /* APB 40 MHz: the counts stay, the rate changes */
++    g_assert_cmpuint(count(qts), ==, 20000);
++    g_assert_cmpuint(esp_reg_readl(qts, FRC2, A_FRC_TIMER_COUNT), ==, 800000);
++    qtest_clock_step(qts, 4000 * SCALE_US);
++    g_assert_cmpuint(count(qts), ==, 24000);
++    g_assert_cmpuint(esp_reg_readl(qts, FRC2, A_FRC_TIMER_COUNT), ==, 960000);
++    g_assert_false(fired(qts));
++    qtest_clock_step(qts, 1001 * SCALE_US);
++    g_assert_true(fired(qts));
++    qtest_quit(qts);
++}
++
++static void test_periodic(void)
++{
++    const uint32_t cfg = COUNT_US | R_TIMG_T0CONFIG_AUTORELOAD_MASK | R_TIMG_T0CONFIG_ALARM_MASK;
++    QTestState *qts = start();
++
++    /* Every 100 us; the handler, which enables the alarm again, runs 0.9 us late */
++    set_alarm(qts, 100);
++    config(qts, cfg);
++    qtest_clock_step(qts, 900);
++    for (int i = 0; i < 200; i++) {
++        qtest_clock_step(qts, 99 * SCALE_US);
++        g_assert_false(fired(qts));
++        qtest_clock_step(qts, 100);
++        g_assert_true(fired(qts));
++        qtest_clock_step(qts, 900);
++        clear(qts);
++        config(qts, cfg);
++    }
++    qtest_quit(qts);
++}
++
++static void test_reset(void)
++{
++    QTestState *qts = start();
++
++    set_alarm(qts, 100);
++    config(qts, COUNT_US | R_TIMG_T0CONFIG_ALARM_MASK);
++    qtest_clock_step(qts, 1000 * SCALE_US);
++    g_assert_true(fired(qts));
++    esp_qtest_system_reset(qts);
++    g_assert_false(fired(qts));
++    g_assert_cmpuint(count(qts), ==, 0);
++    qtest_quit(qts);
++}
++
++static void test_frc_alarm(void)
++{
++    QTestState *qts = start();
++    const uint32_t ctrl = R_FRC_TIMER_CTRL_ENABLE_MASK | R_FRC_TIMER_CTRL_LEVEL_INT_MASK;
++
++    /* APB 40 MHz / 16: 2.5 ticks per microsecond. Moved from 100 us to 400 us */
++    esp_reg_writel(qts, FRC2, A_FRC_TIMER_ALARM, 250);
++    esp_reg_writel(qts, FRC2, A_FRC_TIMER_CTRL, ctrl | 2 << R_FRC_TIMER_CTRL_PRESCALER_SHIFT);
++    qtest_clock_step(qts, 50 * SCALE_US);
++    esp_reg_writel(qts, FRC2, A_FRC_TIMER_ALARM, 1000);
++    qtest_clock_step(qts, 340 * SCALE_US);
++    g_assert_false(esp_reg_readl(qts, FRC2, A_FRC_TIMER_CTRL) & R_FRC_TIMER_CTRL_STATUS_MASK);
++    qtest_clock_step(qts, 20 * SCALE_US);
++    g_assert_true(esp_reg_readl(qts, FRC2, A_FRC_TIMER_CTRL) & R_FRC_TIMER_CTRL_STATUS_MASK);
++    qtest_quit(qts);
++}
++
++static void register_esp32_timg_tests(void)
++{
++    if (!qtest_has_machine("esp32")) {
++        return;
++    }
++    qtest_add_func("/esp/timg/esp32/alarm-above-32-bits", test_alarm_above_32_bits);
++    qtest_add_func("/esp/timg/esp32/alarm-already-passed", test_alarm_already_passed);
++    qtest_add_func("/esp/timg/esp32/alarm-moved", test_alarm_moved);
++    qtest_add_func("/esp/timg/esp32/apb-change", test_apb_change);
++    qtest_add_func("/esp/timg/esp32/periodic", test_periodic);
++    qtest_add_func("/esp/timg/esp32/system-reset", test_reset);
++    qtest_add_func("/esp/frc/esp32/alarm", test_frc_alarm);
++}
++
++ESP_QTEST_SUITE(register_esp32_timg_tests)
+diff --git a/tests/qtest/esp/flash-test.c b/tests/qtest/esp/flash-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ef75107e0f4aee43b0fd4272628676fab239e32
+--- /dev/null
++++ b/tests/qtest/esp/flash-test.c
+@@ -0,0 +1,343 @@
++/*
++ * QTest for the SPI flash of the ESP32-S3: behind SPI1, and through the cache.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "hw/misc/esp32s3_cache.h"
++#include "hw/misc/esp32s3_reg.h"
++#include "hw/ssi/esp32s3_spi.h"
++#include "esp-qtest.h"
++
++#define FLASH_SIZE      (4 * 1024 * 1024)
++#define PAGE            0x10000
++#define STATUS_WEL      2
++#define DCACHE_VADDR    0x3c000000
++
++/* MMU entry values */
++#define MMU_INVALID     0x4000
++
++#define GUEST_CODE      0x40370000
++#define GUEST_DATA      0x3fc90000
++
++typedef struct {
++    QTestState *qts;
++    char *path;
++} FlashTest;
++
++/* The flash starts filled with the number of each word */
++static FlashTest flash_start_drive(const char *args, const char *drive)
++{
++    g_autofree uint32_t *content = g_new(uint32_t, FLASH_SIZE / 4);
++    FlashTest t;
++    int fd = g_file_open_tmp("esp-flash-XXXXXX", &t.path, NULL);
++
++    close(fd);
++    for (int i = 0; i < FLASH_SIZE / 4; i++) {
++        content[i] = cpu_to_le32(i);
++    }
++    g_assert_true(g_file_set_contents(t.path, (char *)content, FLASH_SIZE, NULL));
++    t.qts = qtest_initf("%s -machine esp32s3 -drive file=%s,if=mtd,format=raw%s", args, t.path, drive);
++    return t;
++}
++
++static FlashTest flash_start(const char *args)
++{
++    return flash_start_drive(args, "");
++}
++
++static void flash_stop(FlashTest *t)
++{
++    qtest_quit(t->qts);
++    unlink(t->path);
++    g_free(t->path);
++}
++
++/* One transaction of SPI1: command, 24-bit address if it is not negative, then up to 4 bytes out or in */
++static uint32_t flash_cmd(QTestState *qts, uint8_t cmd, int32_t addr, int out, int in, uint32_t value)
++{
++    uint32_t user = R_SPI_MEM_USER_USR_COMMAND_MASK;
++
++    if (addr >= 0) {
++        user |= R_SPI_MEM_USER_USR_ADDR_MASK;
++        esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_ADDR, addr);
++        esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_USER1,
++                       FIELD_DP32(0, SPI_MEM_USER1, USR_ADDR_BITLEN, 23));
++    }
++    if (out) {
++        user |= R_SPI_MEM_USER_USR_MOSI_MASK;
++        esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_MOSI_DLEN, out * 8 - 1);
++        esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_W0, value);
++    }
++    if (in) {
++        user |= R_SPI_MEM_USER_USR_MISO_MASK;
++        esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_MISO_DLEN, in * 8 - 1);
++        if (!out) {
++            esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_W0, 0);
++        }
++    }
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_USER, user);
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_USER2,
++                   7 << R_SPI_MEM_USER2_USR_COMMAND_BITLEN_SHIFT | cmd);
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_CMD, R_SPI_MEM_CMD_USR_MASK);
++    return in ? esp_reg_readl(qts, DR_REG_SPI1_BASE, A_SPI_MEM_W0) : 0;
++}
++
++static void flash_write_enable(QTestState *qts)
++{
++    flash_cmd(qts, 0x06, -1, 0, 0, 0);
++}
++
++static void flash_erase(QTestState *qts, uint32_t addr)
++{
++    flash_write_enable(qts);
++    flash_cmd(qts, 0x20, addr, 0, 0, 0);
++}
++
++static void flash_program(QTestState *qts, uint32_t addr, uint32_t value)
++{
++    flash_write_enable(qts);
++    flash_cmd(qts, 0x02, addr, 4, 0, value);
++}
++
++static uint32_t flash_read(QTestState *qts, uint32_t addr)
++{
++    return flash_cmd(qts, 0x03, addr, 0, 4, 0);
++}
++
++static uint32_t flash_status(QTestState *qts)
++{
++    return flash_cmd(qts, 0x05, -1, 0, 1, 0);
++}
++
++static void mmu_set(QTestState *qts, int entry, uint32_t value)
++{
++    qtest_writel(qts, DR_REG_MMU_TABLE + entry * 4, value);
++}
++
++static uint32_t cache_read(QTestState *qts, int entry, uint32_t offset)
++{
++    return qtest_readl(qts, DCACHE_VADDR + entry * PAGE + offset);
++}
++
++static void test_write_enable_latch(void)
++{
++    FlashTest t = flash_start("");
++
++    g_assert_false(flash_status(t.qts) & STATUS_WEL);
++    flash_write_enable(t.qts);
++    g_assert_true(flash_status(t.qts) & STATUS_WEL);
++
++    /* The latch resets when an erase or a page program completes */
++    flash_cmd(t.qts, 0x20, 0x10000, 0, 0, 0);
++    g_assert_false(flash_status(t.qts) & STATUS_WEL);
++    g_assert_cmphex(flash_read(t.qts, 0x10000), ==, 0xffffffff);
++
++    flash_write_enable(t.qts);
++    flash_cmd(t.qts, 0x02, 0x10000, 4, 0, 0x12345678);
++    g_assert_false(flash_status(t.qts) & STATUS_WEL);
++    g_assert_cmphex(flash_read(t.qts, 0x10000), ==, 0x12345678);
++
++    /* Without the latch nothing is programmed */
++    flash_cmd(t.qts, 0x02, 0x10000, 4, 0, 0);
++    g_assert_cmphex(flash_read(t.qts, 0x10000), ==, 0x12345678);
++    flash_stop(&t);
++}
++
++static void test_spi_both_directions(void)
++{
++    FlashTest t = flash_start("");
++
++    /* What is sent does not decide what is received */
++    g_assert_cmphex(flash_cmd(t.qts, 0x03, 0x12340, 4, 4, 0xffffffff), ==, 0x48d0);
++    g_assert_cmphex(flash_cmd(t.qts, 0x03, 0x12340, 4, 4, 0x01010101), ==, 0x48d0);
++
++    /* A length beyond the 64 bytes of the buffer */
++    g_assert_cmphex(flash_cmd(t.qts, 0x03, 0x12340, 0, 0x20000, 0), ==, 0x48d0);
++    g_assert_cmphex(flash_read(t.qts, 0x12344), ==, 0x48d1);
++    flash_stop(&t);
++}
++
++static void test_cache_enabled(void)
++{
++    QTestState *qts = qtest_init("-machine esp32s3");
++    static const uint32_t ctrl[][2] = {
++        { A_EXTMEM_DCACHE_CTRL, A_EXTMEM_DCACHE_CTRL1 },
++        { A_EXTMEM_ICACHE_CTRL, A_EXTMEM_ICACHE_CTRL1 },
++    };
++
++    /* Enable the cache, then open its buses (1 is shut): IDF tells by the first register whether it may read flash */
++    for (int i = 0; i < ARRAY_SIZE(ctrl); i++) {
++        g_assert_cmphex(esp_reg_readl(qts, DR_REG_EXTMEM_BASE, ctrl[i][0]), ==, 0);
++        g_assert_cmphex(esp_reg_readl(qts, DR_REG_EXTMEM_BASE, ctrl[i][1]), ==, 3);
++        esp_reg_writel(qts, DR_REG_EXTMEM_BASE, ctrl[i][0], 1);
++        esp_reg_writel(qts, DR_REG_EXTMEM_BASE, ctrl[i][1], 0);
++        g_assert_cmphex(esp_reg_readl(qts, DR_REG_EXTMEM_BASE, ctrl[i][0]), ==, 1);
++        g_assert_cmphex(esp_reg_readl(qts, DR_REG_EXTMEM_BASE, ctrl[i][1]), ==, 0);
++    }
++    qtest_quit(qts);
++}
++
++static void test_cache_shared_page(void)
++{
++    FlashTest t = flash_start("");
++
++    mmu_set(t.qts, 0, 1);
++    mmu_set(t.qts, 1, 1);
++    g_assert_cmphex(cache_read(t.qts, 0, 0x40), ==, 0x4010);
++    g_assert_cmphex(cache_read(t.qts, 1, 0x40), ==, 0x4010);
++
++    /* The page stays readable through the other entry */
++    mmu_set(t.qts, 0, MMU_INVALID);
++    g_assert_cmphex(cache_read(t.qts, 1, 0x40), ==, 0x4010);
++    flash_stop(&t);
++}
++
++static void test_cache_page_beyond_flash(void)
++{
++    FlashTest t = flash_start("");
++
++    /* Map and unmap pages that the 4 MB flash does not have */
++    for (uint32_t page = FLASH_SIZE / PAGE; page < 0x4000; page += 61) {
++        mmu_set(t.qts, 0, page);
++        mmu_set(t.qts, 0, MMU_INVALID);
++    }
++    mmu_set(t.qts, 0, 1);
++    g_assert_cmphex(cache_read(t.qts, 0, 0x40), ==, 0x4010);
++    flash_stop(&t);
++}
++
++static void test_cache_after_program(void)
++{
++    /* A host that takes 50 ms to write; with the machine stopped the throttling follows the real time */
++    FlashTest t = flash_start_drive("-accel tcg -S", ",throttling.iops-write=20");
++
++    for (uint32_t i = 0; i < 5; i++) {
++        flash_erase(t.qts, PAGE);
++        flash_program(t.qts, PAGE, i);
++        mmu_set(t.qts, 0, 1);
++        g_assert_cmphex(cache_read(t.qts, 0, 0), ==, i);
++        mmu_set(t.qts, 0, MMU_INVALID);
++    }
++    flash_stop(&t);
++}
++
++static void test_cache_invalidate(void)
++{
++    static const struct {
++        uint32_t ctrl, addr, size;
++    } cache[] = {
++        { A_EXTMEM_DCACHE_SYNC_CTRL, A_EXTMEM_DCACHE_SYNC_ADDR, A_EXTMEM_DCACHE_SYNC_SIZE },
++        { A_EXTMEM_ICACHE_SYNC_CTRL, A_EXTMEM_ICACHE_SYNC_ADDR, A_EXTMEM_ICACHE_SYNC_SIZE },
++    };
++    FlashTest t = flash_start("");
++
++    mmu_set(t.qts, 0, 1);
++    mmu_set(t.qts, 1, 2);
++    for (int i = 0; i < ARRAY_SIZE(cache); i++) {
++        /* A range: one cache block of the page that entry 1 maps */
++        flash_erase(t.qts, 2 * PAGE);
++        flash_program(t.qts, 2 * PAGE, 0x1000 + i);
++        esp_reg_writel(t.qts, DR_REG_EXTMEM_BASE, cache[i].addr, DCACHE_VADDR + PAGE);
++        esp_reg_writel(t.qts, DR_REG_EXTMEM_BASE, cache[i].size, 1);
++        esp_reg_writel(t.qts, DR_REG_EXTMEM_BASE, cache[i].ctrl, 1);
++        g_assert_cmphex(cache_read(t.qts, 1, 0), ==, 0x1000 + i);
++
++        /* Everything: the ROM writes address 0 and size 0 */
++        flash_erase(t.qts, PAGE);
++        flash_program(t.qts, PAGE, 0x2000 + i);
++        esp_reg_writel(t.qts, DR_REG_EXTMEM_BASE, cache[i].addr, 0);
++        esp_reg_writel(t.qts, DR_REG_EXTMEM_BASE, cache[i].size, 0);
++        esp_reg_writel(t.qts, DR_REG_EXTMEM_BASE, cache[i].ctrl, 1);
++        g_assert_cmphex(cache_read(t.qts, 0, 0), ==, 0x2000 + i);
++    }
++    flash_stop(&t);
++}
++
++/*
++ * Calls the function at the start of MMU entry 1 each time the word at GUEST_DATA differs from the next one,
++ * stores a6 in the third word and then copies the first word to the second.
++ *
++ *     movi a2, 0x7f9
++ *     slli a2, a2, 19
++ *     movi a4, 1
++ *     slli a4, a4, 16
++ *     add a2, a2, a4
++ *     movi a3, 0x42
++ *     slli a3, a3, 24
++ *     movi a5, 1
++ *     slli a5, a5, 16
++ *     add a3, a3, a5
++ *     1: memw
++ *     l32i a4, a2, 0
++ *     l32i a5, a2, 4
++ *     beq a4, a5, 1b
++ *     mov a7, a4
++ *     callx0 a3
++ *     s32i a6, a2, 8
++ *     memw
++ *     s32i a7, a2, 4
++ *     j 1b
++ */
++static const uint8_t call_flash[] = {
++    0x22, 0xa7, 0xf9, 0xd0, 0x22, 0x01, 0x42, 0xa0, 0x01, 0x00, 0x44, 0x11,
++    0x40, 0x22, 0x80, 0x32, 0xa0, 0x42, 0x80, 0x33, 0x01, 0x52, 0xa0, 0x01,
++    0x00, 0x55, 0x11, 0x50, 0x33, 0x80, 0xc0, 0x20, 0x00, 0x42, 0x22, 0x00,
++    0x52, 0x22, 0x01, 0x57, 0x14, 0xf3, 0x40, 0x74, 0x20, 0xc0, 0x03, 0x00,
++    0x62, 0x62, 0x02, 0xc0, 0x20, 0x00, 0x72, 0x62, 0x01, 0x46, 0xf8, 0xff,
++};
++
++static uint32_t call_flash_function(QTestState *qts, uint32_t round)
++{
++    int64_t deadline = g_get_monotonic_time() + 20 * G_TIME_SPAN_SECOND;
++
++    qtest_writel(qts, GUEST_DATA, round);
++    while (qtest_readl(qts, GUEST_DATA + 4) != round) {
++        g_assert_cmpint(g_get_monotonic_time(), <, deadline);
++        g_usleep(1000);
++    }
++    return qtest_readl(qts, GUEST_DATA + 8);
++}
++
++static void test_code_after_program(void)
++{
++    const uint32_t zero[4] = { };
++    g_autofree char *elf = esp_qtest_write_elf(GUEST_CODE, call_flash, sizeof(call_flash),
++                                               GUEST_DATA, zero, sizeof(zero));
++    g_autofree char *args = g_strdup_printf("-accel tcg -kernel %s", elf);
++    FlashTest t = flash_start(args);
++
++    for (uint32_t i = 1; i <= 5; i++) {
++        mmu_set(t.qts, 1, MMU_INVALID);
++        flash_erase(t.qts, 3 * PAGE);
++        /* movi a6, i; ret */
++        flash_program(t.qts, 3 * PAGE, 0x0000a062 | i << 16 | 0x80u << 24);
++        flash_program(t.qts, 3 * PAGE + 4, 0xffff0000);
++        mmu_set(t.qts, 1, 3);
++        g_assert_cmpuint(call_flash_function(t.qts, i), ==, i);
++    }
++    flash_stop(&t);
++    unlink(elf);
++}
++
++static void register_flash_tests(void)
++{
++    if (!qtest_has_machine("esp32s3")) {
++        return;
++    }
++    qtest_add_func("/esp/flash/esp32s3/write-enable-latch", test_write_enable_latch);
++    qtest_add_func("/esp/flash/esp32s3/both-directions", test_spi_both_directions);
++    qtest_add_func("/esp/flash/esp32s3/cache-enabled", test_cache_enabled);
++    qtest_add_func("/esp/flash/esp32s3/cache-shared-page", test_cache_shared_page);
++    qtest_add_func("/esp/flash/esp32s3/cache-page-beyond-flash", test_cache_page_beyond_flash);
++    qtest_add_func("/esp/flash/esp32s3/cache-after-program", test_cache_after_program);
++    qtest_add_func("/esp/flash/esp32s3/cache-invalidate", test_cache_invalidate);
++    if (qtest_has_accel("tcg")) {
++        qtest_add_func("/esp/flash/esp32s3/code-after-program", test_code_after_program);
++    }
++}
++
++ESP_QTEST_SUITE(register_flash_tests)
+diff --git a/tests/qtest/esp/gdma-test.c b/tests/qtest/esp/gdma-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a782dad23e41962e12cc6003816387e63b18690
+--- /dev/null
++++ b/tests/qtest/esp/gdma-test.c
+@@ -0,0 +1,178 @@
++/*
++ * QTest for the ESP32-S3 GDMA controller.
++ * The expected values were measured on silicon.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/bitops.h"
++#include "hw/dma/esp32s3_gdma.h"
++#include "hw/misc/esp32s3_cache.h"
++#include "hw/misc/esp32s3_reg.h"
++#include "hw/misc/esp_sha.h"
++#include "esp-qtest.h"
++
++#define S3_DRAM              0x3fc90000
++#define S3_IRAM              0x40378000
++
++#define S3_GDMA_IN_BASE      DR_REG_GDMA_BASE
++#define S3_GDMA_OUT_BASE     (DR_REG_GDMA_BASE + DMA_DIR_REGS_SIZE)
++
++#define DESC_OWNER           BIT(31)
++#define DESC_EOF             BIT(30)
++#define DESC_CFG(len, eof) \
++    (DESC_OWNER | ((eof) ? DESC_EOF : 0) | ((len) << 12) | (len))
++
++static void s3_map_psram(QTestState *qts)
++{
++    ESP32S3MMUEntry entry = { .type = ESP32S3_MMU_TYPE_PSRAM };
++    qtest_writel(qts, DR_REG_MMU_TABLE, entry.val);
++}
++
++static void s3_m2m(QTestState *qts, uint32_t out_desc, uint32_t in_desc)
++{
++    esp_reg_writel(qts, S3_GDMA_IN_BASE, A_DMA_INT_CLR, UINT32_MAX);
++    esp_reg_writel(qts, S3_GDMA_OUT_BASE, A_DMA_INT_CLR, UINT32_MAX);
++    esp_reg_writel(qts, S3_GDMA_IN_BASE, A_DMA_CONF0,
++                   R_GDMA_IN_CONF0_MEM_TRANS_EN_MASK);
++    esp_reg_writel(qts, S3_GDMA_OUT_BASE, A_DMA_LINK,
++                   (out_desc & R_GDMA_OUT_LINK_ADDR_MASK) |
++                   R_GDMA_OUT_LINK_START_MASK);
++    esp_reg_writel(qts, S3_GDMA_IN_BASE, A_DMA_LINK,
++                   (in_desc & R_GDMA_IN_LINK_ADDR_MASK) |
++                   R_GDMA_IN_LINK_START_MASK);
++}
++
++static void s3_desc(QTestState *qts, uint32_t addr, uint32_t cfg,
++                    uint32_t buf, uint32_t next)
++{
++    qtest_writel(qts, addr, cfg);
++    qtest_writel(qts, addr + 4, buf);
++    qtest_writel(qts, addr + 8, next);
++}
++
++static void test_s3_gdma_eof(void)
++{
++    QTestState *qts = qtest_init("-machine esp32s3");
++    const uint32_t out = S3_DRAM, in = S3_DRAM + 0x40;
++    const uint32_t src = S3_DRAM + 0x100, dst = S3_DRAM + 0x200;
++    const uint32_t eof_mask = R_DMA_INT_RAW_OUT_EOF_MASK |
++                              R_DMA_INT_RAW_OUT_TOTAL_EOF_MASK;
++
++    qtest_writel(qts, src, 0x11111111);
++    qtest_writel(qts, src + 4, 0x22222222);
++    s3_desc(qts, out, DESC_CFG(4, false), src, out + 0x10);
++    s3_desc(qts, out + 0x10, DESC_CFG(4, true), src + 4, 0);
++    s3_desc(qts, in, DESC_OWNER | 8, dst, 0);
++    s3_m2m(qts, out, in);
++
++    g_assert_cmphex(qtest_readl(qts, dst + 4), ==, 0x22222222);
++    g_assert_cmphex(esp_reg_readl(qts, S3_GDMA_OUT_BASE, A_DMA_SUC_EOF_DESC),
++                    ==, out + 0x10);
++    g_assert_cmphex(esp_reg_readl(qts, S3_GDMA_OUT_BASE, A_DMA_INT_RAW) &
++                    eof_mask, ==, eof_mask);
++
++    qtest_quit(qts);
++}
++
++static void test_s3_gdma_psram(void)
++{
++    QTestState *qts = qtest_init("-machine esp32s3 -m 4M");
++    const uint32_t out = S3_DRAM, in = S3_DRAM + 0x40;
++    const uint32_t src = S3_DRAM + 0x100, dst = S3_DRAM + 0x200;
++
++    s3_map_psram(qts);
++
++    /* Internal RAM to PSRAM */
++    qtest_writel(qts, src, 0x12345678);
++    s3_desc(qts, out, DESC_CFG(4, true), src, 0);
++    s3_desc(qts, in, DESC_OWNER | 4, ESP32S3_DCACHE_BASE, 0);
++    s3_m2m(qts, out, in);
++    g_assert_cmphex(esp_reg_readl(qts, S3_GDMA_IN_BASE, A_DMA_INT_RAW) &
++                    R_DMA_INT_RAW_IN_SUC_EOF_MASK, ==,
++                    R_DMA_INT_RAW_IN_SUC_EOF_MASK);
++    g_assert_cmphex(qtest_readl(qts, ESP32S3_DCACHE_BASE), ==, 0x12345678);
++
++    /* PSRAM to internal RAM */
++    s3_desc(qts, out, DESC_CFG(4, true), ESP32S3_DCACHE_BASE, 0);
++    s3_desc(qts, in, DESC_OWNER | 4, dst, 0);
++    s3_m2m(qts, out, in);
++    g_assert_cmphex(esp_reg_readl(qts, S3_GDMA_IN_BASE, A_DMA_INT_RAW) &
++                    R_DMA_INT_RAW_IN_SUC_EOF_MASK, ==,
++                    R_DMA_INT_RAW_IN_SUC_EOF_MASK);
++    g_assert_cmphex(qtest_readl(qts, dst), ==, 0x12345678);
++
++    qtest_quit(qts);
++}
++
++static void test_s3_gdma_reach(void)
++{
++    QTestState *qts = qtest_init("-machine esp32s3");
++    const uint32_t out = S3_DRAM, in = S3_DRAM + 0x40, dst = S3_DRAM + 0x200;
++
++    /*
++     * IRAM is not reachable: nothing is written and the IN descriptor stays
++     * with the DMA.
++     */
++    qtest_writel(qts, dst, 0xeeeeeeee);
++    s3_desc(qts, out, DESC_CFG(4, true), S3_IRAM, 0);
++    s3_desc(qts, in, DESC_OWNER | 4, dst, 0);
++    s3_m2m(qts, out, in);
++    g_assert_cmphex(esp_reg_readl(qts, S3_GDMA_OUT_BASE, A_DMA_INT_RAW) &
++                    R_DMA_INT_RAW_OUT_DSCR_ERR_MASK, ==,
++                    R_DMA_INT_RAW_OUT_DSCR_ERR_MASK);
++    g_assert_cmphex(qtest_readl(qts, dst), ==, 0xeeeeeeee);
++    g_assert_cmphex(qtest_readl(qts, in) & DESC_OWNER, ==, DESC_OWNER);
++
++    qtest_quit(qts);
++}
++
++static void test_s3_gdma_two_peripherals(void)
++{
++    /* "abc", padded as one block of SHA-256 */
++    static const uint32_t message[16] = { [0] = 0x80636261, [15] = 0x18000000 };
++    static const uint32_t digest[8] = {
++        0xbf1678ba, 0xeacf018f, 0xde404141, 0x2322ae5d,
++        0xa36103b0, 0x9c7a1796, 0x61ff10b4, 0xad1500f2,
++    };
++    static const struct {
++        GdmaPeripheral periph;
++        uint32_t word;
++    } chan[] = { { GDMA_I2S0, 0xaaaaaaaa }, { GDMA_SHA } };
++    QTestState *qts = qtest_init("-machine esp32s3");
++
++    /* Channel 0 is started for another peripheral, and waits. The hash must take channel 1 */
++    for (int i = 0; i < ARRAY_SIZE(chan); i++) {
++        const uint32_t base = S3_GDMA_OUT_BASE + i * 2 * DMA_DIR_REGS_SIZE;
++        const uint32_t buf = S3_DRAM + 0x100 * (i + 1), desc = S3_DRAM + 0x10 * i;
++
++        for (int w = 0; w < ARRAY_SIZE(message); w++) {
++            qtest_writel(qts, buf + 4 * w, chan[i].word ?: message[w]);
++        }
++        s3_desc(qts, desc, DESC_CFG(64, true), buf, 0);
++        esp_reg_writel(qts, base, A_DMA_PERI_SEL, chan[i].periph);
++        esp_reg_writel(qts, base, A_DMA_LINK, (desc & R_GDMA_OUT_LINK_ADDR_MASK) | R_GDMA_OUT_LINK_START_MASK);
++    }
++    esp_reg_writel(qts, DR_REG_SHA_BASE, A_SHA_MODE, ESP_SHA_256_MODE);
++    esp_reg_writel(qts, DR_REG_SHA_BASE, A_SHA_DMA_BLOCK_NUM, 1);
++    esp_reg_writel(qts, DR_REG_SHA_BASE, A_SHA_DMA_START, 1);
++    for (int i = 0; i < ARRAY_SIZE(digest); i++) {
++        g_assert_cmphex(qtest_readl(qts, DR_REG_SHA_BASE + 0x40 + 4 * i), ==, digest[i]);
++    }
++    qtest_quit(qts);
++}
++
++static void register_gdma_tests(void)
++{
++    if (qtest_has_machine("esp32s3")) {
++        qtest_add_func("/esp/gdma/esp32s3/eof", test_s3_gdma_eof);
++        qtest_add_func("/esp/gdma/esp32s3/psram", test_s3_gdma_psram);
++        qtest_add_func("/esp/gdma/esp32s3/reach", test_s3_gdma_reach);
++        qtest_add_func("/esp/gdma/esp32s3/two-peripherals", test_s3_gdma_two_peripherals);
++    }
++}
++
++ESP_QTEST_SUITE(register_gdma_tests)
+diff --git a/tests/qtest/esp/intmatrix-test.c b/tests/qtest/esp/intmatrix-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a85f76789f7200b8290fa3905410997e285072f
+--- /dev/null
++++ b/tests/qtest/esp/intmatrix-test.c
+@@ -0,0 +1,119 @@
++/*
++ * QTest for the ESP32 and ESP32-S3 interrupt matrix INTR_STATUS registers.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/bitops.h"
++#include "esp-qtest.h"
++
++typedef struct {
++    const char *machine;
++    uint32_t core0_status;
++    uint32_t core1_status;
++    int status_words;
++    int word0_source;
++    int word1_source;
++    int word2_source;
++    int reset_source;
++} IntMatrixCase;
++
++static uint32_t read_status(QTestState *qts, uint32_t base, int word)
++{
++    return esp_reg_readl(qts, base, 4 * word);
++}
++
++static void test_status(const void *data)
++{
++    const IntMatrixCase *c = data;
++    QTestState *qts = qtest_initf("-machine %s", c->machine);
++
++    /* No source is asserted after reset */
++    for (int word = 0; word < c->status_words; ++word) {
++        g_assert_cmphex(read_status(qts, c->core0_status, word), ==, 0);
++        g_assert_cmphex(read_status(qts, c->core1_status, word), ==, 0);
++    }
++
++    /* Both CPUs see the raw level of a source, whatever its mapping */
++    esp_qtest_set_irq(qts, c->word0_source, 1);
++    esp_qtest_set_irq(qts, c->word1_source, 1);
++    esp_qtest_set_irq(qts, c->word2_source, 1);
++    g_assert_cmphex(read_status(qts, c->core0_status, 0), ==,
++                    BIT(c->word0_source));
++    g_assert_cmphex(read_status(qts, c->core1_status, 0), ==,
++                    BIT(c->word0_source));
++    g_assert_cmphex(read_status(qts, c->core0_status, 1), ==,
++                    BIT(c->word1_source - 32));
++    g_assert_cmphex(read_status(qts, c->core1_status, 2), ==,
++                    BIT(c->word2_source - 64));
++
++    /* The registers are read-only, and a lowered source clears its bit */
++    qtest_writel(qts, c->core0_status, 0);
++    g_assert_cmphex(read_status(qts, c->core0_status, 0), ==,
++                    BIT(c->word0_source));
++    esp_qtest_set_irq(qts, c->word0_source, 0);
++    g_assert_cmphex(read_status(qts, c->core0_status, 0), ==, 0);
++    g_assert_cmphex(read_status(qts, c->core1_status, 0), ==, 0);
++
++    qtest_quit(qts);
++}
++
++static void test_system_reset(const void *data)
++{
++    const IntMatrixCase *c = data;
++    QTestState *qts = qtest_initf("-machine %s", c->machine);
++    int word = c->reset_source / 32;
++    int bit = c->reset_source % 32;
++
++    /* A system reset deasserts every source, also those without a reset */
++    esp_qtest_set_irq(qts, c->reset_source, 1);
++    g_assert_cmphex(read_status(qts, c->core0_status, word), ==, BIT(bit));
++    esp_qtest_system_reset(qts);
++    g_assert_cmphex(read_status(qts, c->core0_status, word), ==, 0);
++    g_assert_cmphex(read_status(qts, c->core1_status, word), ==, 0);
++
++    qtest_quit(qts);
++}
++
++static void register_intmatrix_tests(void)
++{
++    static const IntMatrixCase cases[] = {
++        {
++            .machine = "esp32",
++            .core0_status = 0x3FF000EC,
++            .core1_status = 0x3FF000F8,
++            .status_words = 3,
++            .word0_source = 20, /* TG1_WDT_LEVEL */
++            .word1_source = 34, /* UART0 */
++            .word2_source = 68, /* CACHE_IA */
++            .reset_source = 20,
++        },
++        {
++            .machine = "esp32s3",
++            .core0_status = 0x600C218C,
++            .core1_status = 0x600C298C,
++            .status_words = 4,
++            .word0_source = 27, /* UART0 */
++            .word1_source = 55, /* TG1_WDT_LEVEL */
++            .word2_source = 81, /* SHA */
++            .reset_source = 55,
++        },
++    };
++
++    for (size_t i = 0; i < ARRAY_SIZE(cases); i++) {
++        if (!qtest_has_machine(cases[i].machine)) {
++            continue;
++        }
++        g_autofree char *status_path =
++            g_strdup_printf("/esp/intmatrix/%s/status", cases[i].machine);
++        g_autofree char *reset_path =
++            g_strdup_printf("/esp/intmatrix/%s/system-reset", cases[i].machine);
++        qtest_add_data_func(status_path, &cases[i], test_status);
++        qtest_add_data_func(reset_path, &cases[i], test_system_reset);
++    }
++}
++
++ESP_QTEST_SUITE(register_intmatrix_tests)
+diff --git a/tests/qtest/esp/machine-test.c b/tests/qtest/esp/machine-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..48528109830abba380ec4ea095eba40a8290342d
+--- /dev/null
++++ b/tests/qtest/esp/machine-test.c
+@@ -0,0 +1,36 @@
++/*
++ * QTest verifying that every ESP machine initializes cleanly under
++ * -accel qtest and advances virtual time with qtest_clock_step().
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/timer.h"
++#include "esp-qtest.h"
++
++static void test_machine_init(const void *data)
++{
++    const char *machine = data;
++    QTestState *qts = qtest_initf("-machine %s", machine);
++
++    /* The clock stops at the last armed timer: without a network some machines have none that far */
++    g_assert_cmpint(qtest_clock_step(qts, 10 * SCALE_MS), <=, 10 * SCALE_MS);
++    qtest_quit(qts);
++}
++
++static void add_esp_machine_test(const char *mname)
++{
++    g_autofree char *path =
++        g_strdup_printf("/esp/machine/%s/qtest-init", mname);
++    qtest_add_data_func_full(path, g_strdup(mname), test_machine_init, g_free);
++}
++
++static void register_machine_tests(void)
++{
++    esp_qtest_for_every_machine(add_esp_machine_test);
++}
++
++ESP_QTEST_SUITE(register_machine_tests)
+diff --git a/tests/qtest/esp/pie-test.c b/tests/qtest/esp/pie-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..538f24cbc4b5303305d2564060a05cb48081551c
+--- /dev/null
++++ b/tests/qtest/esp/pie-test.c
+@@ -0,0 +1,604 @@
++/*
++ * QTest for the vector (PIE) instructions of the ESP32-S3.
++ *
++ * Each case is a few instructions run by TCG on the machine, between a prologue
++ * that loads q0 and q1 and an epilogue that stores q2. The expected values come
++ * from silicon, where a case was measured there, or from the operation given in
++ * the ESP32-S3 Technical Reference Manual, chapter 1.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/bswap.h"
++#include "esp-qtest.h"
++
++#define PIE_CODE    0x40370000
++#define PIE_IN      0x3fc90000
++#define PIE_OUT     0x3fc90100
++#define PIE_DONE    (PIE_OUT + 16)
++
++/*
++ *     movi a2, 0x7f9
++ *     slli a2, a2, 19
++ *     movi a4, 1
++ *     slli a4, a4, 16
++ *     add a2, a2, a4
++ *     addmi a3, a2, 0x100
++ *     movi a4, -1
++ *     wsr.cpenable a4
++ *     rsync
++ *     ee.vld.128.ip q0, a2, 16
++ *     ee.vld.128.ip q1, a2, -16
++ */
++static const uint8_t prologue[] = {
++    0x22, 0xa7, 0xf9, 0xd0, 0x22, 0x01, 0x42, 0xa0, 0x01, 0x00, 0x44, 0x11,
++    0x40, 0x22, 0x80, 0x32, 0xd2, 0x01, 0x42, 0xaf, 0xff, 0x40, 0xe0, 0x13,
++    0x10, 0x20, 0x00, 0x24, 0x01, 0x83, 0x24, 0xff, 0xc3,
++};
++
++/*
++ *     ee.vst.128.ip q2, a3, 16
++ *     memw
++ *     movi a4, 1
++ *     s32i a4, a3, 0
++ *     9: j 9b
++ */
++static const uint8_t epilogue[] = {
++    0x34, 0x01, 0x9a, 0xc0, 0x20, 0x00, 0x42, 0xa0, 0x01, 0x42, 0x63, 0x00,
++    0x06, 0xff, 0xff,
++};
++
++typedef struct {
++    const char *name;
++    uint8_t code[32];
++    size_t code_len;
++    uint32_t in[8];     /* q0, then q1 */
++    uint32_t out[4];    /* q2 */
++} PieCase;
++
++static const PieCase cases[] = {
++    {
++        .name = "slcxxp/as-16",
++        /* movi a4, 16; movi a5, 0; ee.slcxxp.2q q1, q0, a4, a5; ee.orq q2, q0, q0 */
++        .code = {
++            0x42, 0xa0, 0x10, 0x52, 0xa0, 0x00, 0x44, 0x85, 0x86,
++            0x04, 0x70, 0xdd,
++        },
++        .code_len = 12,
++        .in = {
++            0x03020100, 0x07060504, 0x0b0a0908, 0x0f0e0d0c,
++            0x13121110, 0x17161514, 0x1b1a1918, 0x1f1e1d1c,
++        },
++        .out = {
++            0x02010000, 0x06050403, 0x0a090807, 0x0e0d0c0b,
++        },
++    },
++    {
++        .name = "srcxxp/as-16",
++        /* movi a4, 16; movi a5, 0; ee.srcxxp.2q q1, q0, a4, a5; ee.orq q2, q0, q0 */
++        .code = {
++            0x42, 0xa0, 0x10, 0x52, 0xa0, 0x00, 0x44, 0x85, 0xc6,
++            0x04, 0x70, 0xdd,
++        },
++        .code_len = 12,
++        .in = {
++            0x03020100, 0x07060504, 0x0b0a0908, 0x0f0e0d0c,
++            0x13121110, 0x17161514, 0x1b1a1918, 0x1f1e1d1c,
++        },
++        .out = {
++            0x04030201, 0x08070605, 0x0c0b0a09, 0x100f0e0d,
++        },
++    },
++    {
++        .name = "srcmb-s8/as-33",
++        /*
++         * ee.zero.qacc; ee.vmulas.s8.qacc q0, q1; movi a4, 33; ee.srcmb.s8.qacc
++         * q2, a4, 0
++         */
++        .code = {
++            0x44, 0x08, 0x25, 0xc4, 0x28, 0x1a, 0x42, 0xa0, 0x21,
++            0x44, 0x7a, 0xdd,
++        },
++        .code_len = 12,
++        .in = {
++            0x807ffe02, 0xf60aff01, 0xc040fd03, 0x9c64fb05,
++            0x02020303, 0x0a0affff, 0xfefefdfd, 0xffff0505,
++        },
++        .out = {
++            0x807ffd03, 0xce3200ff, 0x40c004fb, 0x32cef30c,
++        },
++    },
++    {
++        .name = "vrelu-s8/upper-bits",
++        /* movi a4, 0x102; movi a5, 33; ee.vrelu.s8 q0, a4, a5; ee.orq q2, q0, q0 */
++        .code = {
++            0x42, 0xa1, 0x02, 0x52, 0xa0, 0x21, 0x54, 0x54, 0xcd,
++            0x04, 0x70, 0xdd,
++        },
++        .code_len = 12,
++        .in = {
++            0x807ffe02, 0xf60aff01, 0xc040fd03, 0x9c64fb05,
++            0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        },
++        .out = {
++            0x807ffe02, 0xf60aff01, 0xc040fd03, 0x9c64fb05,
++        },
++    },
++    {
++        .name = "vrelu-s16/upper-bits",
++        /*
++         * movi a4, 1; slli a4, a4, 16; addi a4, a4, 2; movi a5, 65; ee.vrelu.s16
++         * q0, a4, a5; ee.orq q2, q0, q0
++         */
++        .code = {
++            0x42, 0xa0, 0x01, 0x00, 0x44, 0x11, 0x42, 0xc4, 0x02,
++            0x52, 0xa0, 0x41, 0x54, 0x14, 0xcd, 0x04, 0x70, 0xdd,
++        },
++        .code_len = 18,
++        .in = {
++            0xf830fc18, 0xf060f448, 0x00060005, 0x00080007,
++            0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        },
++        .out = {
++            0xf830fc18, 0xf060f448, 0x00060005, 0x00080007,
++        },
++    },
++    {
++        .name = "vadds/s8",
++        /* ee.vadds.s8 q2, q0, q1 */
++        .code = {
++            0x84, 0x08, 0x9e,
++        },
++        .code_len = 3,
++        .in = {
++            0xff647f78, 0x05009c80, 0x05fb807f, 0xff80c040,
++            0x81640114, 0xfb009cff, 0x05fb807f, 0x017fbf40,
++        },
++        .out = {
++            0x807f7f7f, 0x00008080, 0x0af6807f, 0x00ff807f,
++        },
++    },
++    {
++        .name = "vadds/s16",
++        /* ee.vadds.s16 q2, q0, q1 */
++        .code = {
++            0x64, 0x08, 0x9e,
++        },
++        .code_len = 3,
++        .in = {
++            0xffff7fff, 0xb1e08000, 0x00644e20, 0x00008000,
++            0x80010001, 0xb1e0ffff, 0xff384e20, 0x80007fff,
++        },
++        .out = {
++            0x80007fff, 0x80008000, 0xff9c7fff, 0x8000ffff,
++        },
++    },
++    {
++        .name = "vadds/s32",
++        /* ee.vadds.s32 q2, q0, q1 */
++        .code = {
++            0x74, 0x08, 0x9e,
++        },
++        .code_len = 3,
++        .in = {
++            0x7fffffff, 0xffffffff, 0x80000000, 0x00000064,
++            0x00000001, 0x80000001, 0xffffffff, 0xffffff38,
++        },
++        .out = {
++            0x7fffffff, 0x80000000, 0x80000000, 0xffffff9c,
++        },
++    },
++    {
++        .name = "vsubs/s8",
++        /* ee.vsubs.s8 q2, q0, q1 */
++        .code = {
++            0xf4, 0x28, 0x9e,
++        },
++        .code_len = 3,
++        .in = {
++            0xff647f78, 0x05009c80, 0x05fb807f, 0xff80c040,
++            0x81640114, 0xfb009cff, 0x05fb807f, 0x017fbf40,
++        },
++        .out = {
++            0x7e007e64, 0x0a000081, 0x00000000, 0xfe800100,
++        },
++    },
++    {
++        .name = "vsubs/s16",
++        /* ee.vsubs.s16 q2, q0, q1 */
++        .code = {
++            0xd4, 0x28, 0x9e,
++        },
++        .code_len = 3,
++        .in = {
++            0xffff7fff, 0xb1e08000, 0x00644e20, 0x00008000,
++            0x80010001, 0xb1e0ffff, 0xff384e20, 0x80007fff,
++        },
++        .out = {
++            0x7ffe7ffe, 0x00008001, 0x012c0000, 0x7fff8000,
++        },
++    },
++    {
++        .name = "vsubs/s32",
++        /* ee.vsubs.s32 q2, q0, q1 */
++        .code = {
++            0xe4, 0x28, 0x9e,
++        },
++        .code_len = 3,
++        .in = {
++            0x7fffffff, 0xffffffff, 0x80000000, 0x00000064,
++            0xffffffff, 0x7fffffff, 0x00000001, 0x000000c8,
++        },
++        .out = {
++            0x7fffffff, 0x80000000, 0x80000000, 0xffffff9c,
++        },
++    },
++    {
++        .name = "vmulas-qacc/s8-min",
++        /*
++         * ee.zero.qacc; movi a4, 40; 1: ee.vmulas.s8.qacc q0, q1; addi a4, a4, -1;
++         * bnez a4, 1b; ee.st.qacc_l.l.128.ip a3, 0; ee.vld.128.ip q2, a3, 0
++         */
++        .code = {
++            0x44, 0x08, 0x25, 0x42, 0xa0, 0x28, 0xc4, 0x28, 0x1a,
++            0x42, 0xc4, 0xff, 0x56, 0x64, 0xff, 0x34, 0x00, 0x0c,
++            0x34, 0x00, 0x93,
++        },
++        .code_len = 21,
++        .in = {
++            0x80808080, 0x80808080, 0x80808080, 0x80808080,
++            0x7f7f7f7f, 0x7f7f7f7f, 0x7f7f7f7f, 0x7f7f7f7f,
++        },
++        .out = {
++            0x00080000, 0x08000080, 0x00008000, 0x00800008,
++        },
++    },
++    {
++        .name = "ldxq/index-0",
++        /*
++         * ee.zero.q q2; ee.ldxq.32 q2, q1, a2, 0, 0; ee.ldxq.32 q2, q1, a2, 1, 1;
++         * ee.ldxq.32 q2, q1, a2, 2, 2
++         */
++        .code = {
++            0xa4, 0x7f, 0xdd, 0x2e, 0x4d, 0x72, 0xe0, 0x2e, 0x4d,
++            0xfa, 0xe0, 0x2e, 0x5d, 0x72, 0xe1,
++        },
++        .code_len = 15,
++        .in = {
++            0x11223344, 0x55667788, 0x12345678, 0x76543210,
++            0x00010000, 0x00030002, 0x00000000, 0x00000000,
++        },
++        .out = {
++            0x11223344, 0x55667788, 0x12345678, 0x00000000,
++        },
++    },
++    {
++        .name = "stxq/index-0",
++        /*
++         * ee.zero.q q2; ee.vst.128.ip q2, a3, 0; ee.stxq.32 q0, q1, a3, 1, 0;
++         * ee.stxq.32 q0, q1, a3, 3, 1; ee.vld.128.ip q2, a3, 0
++         */
++        .code = {
++            0xa4, 0x7f, 0xdd, 0x34, 0x00, 0x9a, 0x3e, 0x40, 0x08,
++            0xe6, 0x3e, 0x40, 0x88, 0xe7, 0x34, 0x00, 0x93,
++        },
++        .code_len = 17,
++        .in = {
++            0x11223344, 0x55667788, 0x12345678, 0x76543210,
++            0x00010000, 0x00030002, 0x00000000, 0x00000000,
++        },
++        .out = {
++            0x55667788, 0x76543210, 0x00000000, 0x00000000,
++        },
++    },
++    {
++        .name = "vsr32/ssl-28",
++        /* movi a4, 28; ssl a4; ee.vsr.32 q2, q0 */
++        .code = {
++            0x42, 0xa0, 0x1c, 0x00, 0x14, 0x40, 0xa4, 0x3f, 0xcd,
++        },
++        .code_len = 9,
++        .in = {
++            0x12345678, 0xffffffff, 0x80000000, 0x00000001,
++            0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        },
++        .out = {
++            0x01234567, 0xffffffff, 0xf8000000, 0x00000000,
++        },
++    },
++    {
++        .name = "vsr32/sar-4",
++        /* movi a4, 4; wsr.sar a4; ee.vsr.32 q2, q0 */
++        .code = {
++            0x42, 0xa0, 0x04, 0x40, 0x03, 0x13, 0xa4, 0x3f, 0xcd,
++        },
++        .code_len = 9,
++        .in = {
++            0x12345678, 0xffffffff, 0x80000000, 0x00000001,
++            0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        },
++        .out = {
++            0x01234567, 0xffffffff, 0xf8000000, 0x00000000,
++        },
++    },
++    {
++        .name = "vsl32/sar-4",
++        /* movi a4, 4; wsr.sar a4; ee.vsl.32 q2, q0 */
++        .code = {
++            0x42, 0xa0, 0x04, 0x40, 0x03, 0x13, 0x24, 0x3f, 0xcd,
++        },
++        .code_len = 9,
++        .in = {
++            0x12345678, 0xffffffff, 0x80000000, 0x00000001,
++            0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        },
++        .out = {
++            0x23456780, 0xfffffff0, 0x00000000, 0x00000010,
++        },
++    },
++    {
++        .name = "vsr32/sar-32",
++        /* movi a4, 32; wsr.sar a4; ee.vsr.32 q2, q0 */
++        .code = {
++            0x42, 0xa0, 0x20, 0x40, 0x03, 0x13, 0xa4, 0x3f, 0xcd,
++        },
++        .code_len = 9,
++        .in = {
++            0x12345678, 0xffffffff, 0x80000000, 0x00000001,
++            0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        },
++        .out = {
++            0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        },
++    },
++    {
++        .name = "vsl32/sar-32",
++        /* movi a4, 32; wsr.sar a4; ee.vsl.32 q2, q0 */
++        .code = {
++            0x42, 0xa0, 0x20, 0x40, 0x03, 0x13, 0x24, 0x3f, 0xcd,
++        },
++        .code_len = 9,
++        .in = {
++            0x12345678, 0xffffffff, 0x80000000, 0x00000001,
++            0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        },
++        .out = {
++            0x7fffffff, 0x80000000, 0x80000000, 0x7fffffff,
++        },
++    },
++    {
++        .name = "vmul-s8/sar-32",
++        /* movi a4, 32; wsr.sar a4; ee.vmul.s8 q2, q0, q1 */
++        .code = {
++            0x42, 0xa0, 0x20, 0x40, 0x03, 0x13, 0x94, 0x28, 0x9e,
++        },
++        .code_len = 9,
++        .in = {
++            0x807ffe02, 0xf60aff01, 0xc040fd03, 0x9c64fb05,
++            0x02020303, 0x0a0affff, 0xfefefdfd, 0xffff0505,
++        },
++        .out = {
++            0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        },
++    },
++    {
++        .name = "cmul/distinct",
++        /* movi a4, 0; wsr.sar a4; ee.zero.q q2; ee.cmul.s16 q2, q0, q1, 0 */
++        .code = {
++            0x42, 0xa0, 0x00, 0x40, 0x03, 0x13, 0xa4, 0x7f, 0xdd,
++            0x04, 0x08, 0x9e,
++        },
++        .code_len = 12,
++        .in = {
++            0x00030002, 0x00050004, 0x00070006, 0x00090008,
++            0x000b0007, 0x0011000d, 0x00170013, 0x001f001d,
++        },
++        .out = {
++            0x002bffed, 0x0085ffdf, 0x00000000, 0x00000000,
++        },
++    },
++    {
++        .name = "cmul/qz-is-qx",
++        /* movi a4, 0; wsr.sar a4; ee.cmul.s16 q0, q0, q1, 0; ee.orq q2, q0, q0 */
++        .code = {
++            0x42, 0xa0, 0x00, 0x40, 0x03, 0x13, 0x04, 0x08, 0x8e,
++            0x04, 0x70, 0xdd,
++        },
++        .code_len = 12,
++        .in = {
++            0x00030002, 0x00050004, 0x00070006, 0x00090008,
++            0x000b0007, 0x0011000d, 0x00170013, 0x001f001d,
++        },
++        .out = {
++            0x002bffed, 0x0085ffdf, 0x00070006, 0x00090008,
++        },
++    },
++    {
++        .name = "cmul/qz-is-qy",
++        /* movi a4, 0; wsr.sar a4; ee.cmul.s16 q1, q0, q1, 0; ee.orq q2, q1, q1 */
++        .code = {
++            0x42, 0xa0, 0x00, 0x40, 0x03, 0x13, 0x04, 0x88, 0x8e,
++            0x34, 0x70, 0xdd,
++        },
++        .code_len = 12,
++        .in = {
++            0x00030002, 0x00050004, 0x00070006, 0x00090008,
++            0x000b0007, 0x0011000d, 0x00170013, 0x001f001d,
++        },
++        .out = {
++            0x002bffed, 0x0085ffdf, 0x00170013, 0x001f001d,
++        },
++    },
++    {
++        .name = "fft-r2bf-st/qa0-is-qx",
++        /*
++         * addi a5, a3, 0; ee.fft.r2bf.s16.st.incp q0, q0, q1, a5, 0; ee.vld.128.ip
++         * q2, a3, 0
++         */
++        .code = {
++            0x52, 0xc3, 0x00, 0x5e, 0x04, 0x18, 0xe8, 0x34, 0x00,
++            0x93,
++        },
++        .code_len = 10,
++        .in = {
++            0x00030002, 0x00050004, 0x00070006, 0x00090008,
++            0x000b0007, 0x0011000d, 0x00170013, 0x001f001d,
++        },
++        .out = {
++            0x000e0009, 0x00160011, 0x001e0019, 0x00280025,
++        },
++    },
++    {
++        .name = "vmulas-qacc/u8-max",
++        /*
++         * ee.zero.qacc; movi a4, 17; 1: ee.vmulas.u8.qacc q0, q1; addi a4, a4, -1;
++         * bnez a4, 1b; ee.st.qacc_l.l.128.ip a3, 0; ee.vld.128.ip q2, a3, 0
++         */
++        .code = {
++            0x44, 0x08, 0x25, 0x42, 0xa0, 0x11, 0xc4, 0x28, 0x0a,
++            0x42, 0xc4, 0xff, 0x56, 0x64, 0xff, 0x34, 0x00, 0x0c,
++            0x34, 0x00, 0x93,
++        },
++        .code_len = 21,
++        .in = {
++            0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff,
++            0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff,
++        },
++        .out = {
++            0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff,
++        },
++    },
++    {
++        .name = "vmulas-qacc/u16-above-2-39",
++        /*
++         * ee.zero.qacc; movi a4, 200; 1: ee.vmulas.u16.qacc q0, q1; addi a4, a4,
++         * -1; bnez a4, 1b; ee.st.qacc_l.l.128.ip a3, 0; ee.vld.128.ip q2, a3, 0
++         */
++        .code = {
++            0x44, 0x08, 0x25, 0x42, 0xa0, 0xc8, 0x84, 0x28, 0x0a,
++            0x42, 0xc4, 0xff, 0x56, 0x64, 0xff, 0x34, 0x00, 0x0c,
++            0x34, 0x00, 0x93,
++        },
++        .code_len = 21,
++        .in = {
++            0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff,
++            0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff,
++        },
++        .out = {
++            0xfe7000c8, 0x7000c8c7, 0x00c8c7fe, 0xc8c7fe70,
++        },
++    },
++    {
++        .name = "accx/store-load",
++        /*
++         * ee.zero.accx; ee.vmulas.s16.accx q0, q1; ee.st.accx.ip a3, 0;
++         * ee.ld.accx.ip a3, 0; ee.vmulas.s16.accx q0, q1; movi a4, 0; ee.srs.accx
++         * a5, a4, 0; ee.zero.q q2; ee.movi.32.q q2, a5, 0
++         */
++        .code = {
++            0x04, 0x08, 0x25, 0x84, 0x08, 0x1a, 0x34, 0x00, 0x02,
++            0x34, 0x00, 0x0e, 0x84, 0x08, 0x1a, 0x42, 0xa0, 0x00,
++            0x44, 0x15, 0x7e, 0xa4, 0x7f, 0xdd, 0x54, 0x32, 0xdd,
++        },
++        .code_len = 27,
++        .in = {
++            0xf830fc18, 0xf060f448, 0x00060005, 0x00080007,
++            0x03e803e8, 0x03e803e8, 0x00010001, 0x00010001,
++        },
++        .out = {
++            0xfeced334, 0x00000000, 0x00000000, 0x00000000,
++        },
++    },
++    {
++        .name = "srs-accx/saturation",
++        /*
++         * ee.zero.accx; ee.vmulas.s16.accx q0, q1; ee.vmulas.s16.accx q0, q1; movi
++         * a4, 0; ee.srs.accx a5, a4, 0; ee.zero.q q2; ee.movi.32.q q2, a5, 0
++         */
++        .code = {
++            0x04, 0x08, 0x25, 0x84, 0x08, 0x1a, 0x84, 0x08, 0x1a,
++            0x42, 0xa0, 0x00, 0x44, 0x15, 0x7e, 0xa4, 0x7f, 0xdd,
++            0x54, 0x32, 0xdd,
++        },
++        .code_len = 21,
++        .in = {
++            0x7fff7fff, 0x7fff7fff, 0x7fff7fff, 0x7fff7fff,
++            0x7fff7fff, 0x7fff7fff, 0x7fff7fff, 0x7fff7fff,
++        },
++        .out = {
++            0x7fffffff, 0x00000000, 0x00000000, 0x00000000,
++        },
++    },
++    {
++        .name = "rur-accx-1/8-bits",
++        /*
++         * ee.zero.accx; ee.vmulas.s16.accx q0, q1; rur.accx_1 a5; ee.zero.q q2;
++         * ee.movi.32.q q2, a5, 0
++         */
++        .code = {
++            0x04, 0x08, 0x25, 0x84, 0x08, 0x1a, 0x10, 0x50, 0xe3,
++            0xa4, 0x7f, 0xdd, 0x54, 0x32, 0xdd,
++        },
++        .code_len = 15,
++        .in = {
++            0xf830fc18, 0xf060f448, 0x00060005, 0x00080007,
++            0x03e803e8, 0x03e803e8, 0x00010001, 0x00010001,
++        },
++        .out = {
++            0x000000ff, 0x00000000, 0x00000000, 0x00000000,
++        },
++    },
++};
++
++static char *write_elf(const PieCase *c)
++{
++    uint8_t code[128];
++    uint32_t in[ARRAY_SIZE(c->in)];
++    size_t len = sizeof(prologue) + c->code_len + sizeof(epilogue);
++
++    g_assert_cmpuint(len, <=, sizeof(code));
++    memcpy(code, prologue, sizeof(prologue));
++    memcpy(code + sizeof(prologue), c->code, c->code_len);
++    memcpy(code + sizeof(prologue) + c->code_len, epilogue, sizeof(epilogue));
++    for (int i = 0; i < ARRAY_SIZE(in); i++) {
++        in[i] = cpu_to_le32(c->in[i]);
++    }
++    return esp_qtest_write_elf(PIE_CODE, code, len, PIE_IN, in, sizeof(in));
++}
++
++static void test_pie(const void *data)
++{
++    const PieCase *c = data;
++    g_autofree char *elf = write_elf(c);
++    QTestState *qts = qtest_initf("-accel tcg -machine esp32s3 -kernel %s", elf);
++    int64_t deadline = g_get_monotonic_time() + 20 * G_TIME_SPAN_SECOND;
++
++    while (!qtest_readl(qts, PIE_DONE)) {
++        g_assert_cmpint(g_get_monotonic_time(), <, deadline);
++        g_usleep(1000);
++    }
++    for (int i = 0; i < ARRAY_SIZE(c->out); i++) {
++        g_test_message("word %d: 0x%08x", i, qtest_readl(qts, PIE_OUT + 4 * i));
++        g_assert_cmphex(qtest_readl(qts, PIE_OUT + 4 * i), ==, c->out[i]);
++    }
++
++    qtest_quit(qts);
++    unlink(elf);
++}
++
++static void register_pie_tests(void)
++{
++    if (!qtest_has_machine("esp32s3") || !qtest_has_accel("tcg")) {
++        return;
++    }
++    for (int i = 0; i < ARRAY_SIZE(cases); i++) {
++        g_autofree char *path =
++            g_strdup_printf("/esp/pie/esp32s3/%s", cases[i].name);
++        qtest_add_data_func(path, &cases[i], test_pie);
++    }
++}
++
++ESP_QTEST_SUITE(register_pie_tests)
+diff --git a/tests/qtest/esp/rng-test.c b/tests/qtest/esp/rng-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..4d8581d79876dd7dedae32e82128cba3525f9482
+--- /dev/null
++++ b/tests/qtest/esp/rng-test.c
+@@ -0,0 +1,48 @@
++/*
++ * QTest for the data register of the ESP random number generators.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "esp-qtest.h"
++
++typedef struct {
++    const char *machine;
++    uint32_t data_reg;
++} RngCase;
++
++/* WDEV_RND_REG of each chip */
++static const RngCase cases[] = {
++    { "esp32",   0x3ff75144 },
++    { "esp32s3", 0x6003507c },
++};
++
++static void test_rng_write(const void *data)
++{
++    const RngCase *c = data;
++    QTestState *qts = qtest_initf("-machine %s", c->machine);
++    uint32_t seen = 0;
++
++    qtest_writel(qts, c->data_reg, 0x12345678);
++    for (int i = 0; i < 8; i++) {
++        seen |= qtest_readl(qts, c->data_reg) ^ 0x12345678;
++    }
++    g_assert_cmphex(seen, !=, 0);
++    qtest_quit(qts);
++}
++
++static void register_rng_tests(void)
++{
++    for (int i = 0; i < ARRAY_SIZE(cases); i++) {
++        g_autofree char *path = g_strdup_printf("/esp/rng/%s/write-ignored",
++                                                cases[i].machine);
++        if (qtest_has_machine(cases[i].machine)) {
++            qtest_add_data_func(path, &cases[i], test_rng_write);
++        }
++    }
++}
++
++ESP_QTEST_SUITE(register_rng_tests)
+diff --git a/tests/qtest/esp/rtc-cntl-test.c b/tests/qtest/esp/rtc-cntl-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..b7887805548f5d732169a19d871cec6ff71aac67
+--- /dev/null
++++ b/tests/qtest/esp/rtc-cntl-test.c
+@@ -0,0 +1,67 @@
++/*
++ * QTest for the RTC controller of the ESP32-S3.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/timer.h"
++#include "hw/misc/esp32s3_reg.h"
++#include "hw/misc/esp32s3_rtc_cntl.h"
++#include "esp-qtest.h"
++
++static uint64_t rtc_time(QTestState *qts)
++{
++    esp_reg_writel(qts, DR_REG_RTCCNTL_BASE, A_RTC_CNTL_TIME_UPDATE,
++                   R_RTC_CNTL_TIME_UPDATE_UPDATE_MASK);
++    return ((uint64_t)esp_reg_readl(qts, DR_REG_RTCCNTL_BASE, A_RTC_CNTL_TIME1) << 32) |
++           esp_reg_readl(qts, DR_REG_RTCCNTL_BASE, A_RTC_CNTL_TIME0);
++}
++
++static uint32_t clk_conf(uint32_t slow, uint32_t fast)
++{
++    uint32_t conf = FIELD_DP32(0, RTC_CNTL_CLK_CONF, ANA_CLK_RTC_SEL, slow);
++
++    return FIELD_DP32(conf, RTC_CNTL_CLK_CONF, FAST_CLK_RTC_SEL, fast);
++}
++
++static void test_slow_clock_rates(void)
++{
++    /* TRM 7.2.3: RC_SLOW 136 kHz, XTAL32K, RC_FAST (17.5 MHz) / 256 */
++    static const uint32_t expected[] = { 136000, 32768, 68359 };
++
++    for (int slow = 0; slow < ARRAY_SIZE(expected); slow++) {
++        QTestState *qts = qtest_init("-machine esp32s3");
++        uint32_t conf = esp_reg_readl(qts, DR_REG_RTCCNTL_BASE, A_RTC_CNTL_CLK_CONF);
++
++        esp_qtest_keep_clock_running(qts, DR_REG_TIMERGROUP1_BASE);
++
++        /* Reset: RC_SLOW, and XTAL / 2 as the fast clock */
++        g_assert_cmpuint(FIELD_EX32(conf, RTC_CNTL_CLK_CONF, ANA_CLK_RTC_SEL), ==, 0);
++        g_assert_cmpuint(FIELD_EX32(conf, RTC_CNTL_CLK_CONF, FAST_CLK_RTC_SEL), ==, 0);
++
++        esp_reg_writel(qts, DR_REG_RTCCNTL_BASE, A_RTC_CNTL_CLK_CONF, clk_conf(slow, 0));
++        qtest_clock_step(qts, NANOSECONDS_PER_SECOND);
++        g_assert_cmpuint(rtc_time(qts), ==, expected[slow]);
++
++        /* Selector 3 is not a clock: the one in use stays, the other fields are taken */
++        esp_reg_writel(qts, DR_REG_RTCCNTL_BASE, A_RTC_CNTL_CLK_CONF, clk_conf(3, 1));
++        conf = esp_reg_readl(qts, DR_REG_RTCCNTL_BASE, A_RTC_CNTL_CLK_CONF);
++        g_assert_cmpuint(FIELD_EX32(conf, RTC_CNTL_CLK_CONF, ANA_CLK_RTC_SEL), ==, slow);
++        g_assert_cmpuint(FIELD_EX32(conf, RTC_CNTL_CLK_CONF, FAST_CLK_RTC_SEL), ==, 1);
++        qtest_clock_step(qts, NANOSECONDS_PER_SECOND);
++        g_assert_cmpuint(rtc_time(qts), ==, 2 * expected[slow]);
++        qtest_quit(qts);
++    }
++}
++
++static void register_rtc_cntl_tests(void)
++{
++    if (qtest_has_machine("esp32s3")) {
++        qtest_add_func("/esp/rtc-cntl/esp32s3/slow-clock-rates", test_slow_clock_rates);
++    }
++}
++
++ESP_QTEST_SUITE(register_rtc_cntl_tests)
+diff --git a/tests/qtest/esp/s3-system-test.c b/tests/qtest/esp/s3-system-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..daa28f8c4e0ad23cf13c57ef156f1e2ef04863c2
+--- /dev/null
++++ b/tests/qtest/esp/s3-system-test.c
+@@ -0,0 +1,146 @@
++/*
++ * QTest for the system registers of the ESP32-S3.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include <math.h>
++#include "hw/misc/esp32s3_reg.h"
++#include "hw/xtensa/esp32s3_clk.h"
++#include "hw/xtensa/esp32s3_clk_defs.h"
++#include "esp-qtest.h"
++
++#define SYSTEM      DR_REG_SYSTEM_BASE
++#define GUEST_CODE  0x40370000
++#define GUEST_DATA  0x3fc90000
++
++static void test_core_1_control(void)
++{
++    QTestState *qts = qtest_init("-machine esp32s3");
++
++    g_assert_cmphex(esp_reg_readl(qts, SYSTEM, A_SYSTEM_CORE_1_CONTROL_0_REG), ==, 4);
++    esp_reg_writel(qts, SYSTEM, A_SYSTEM_CORE_1_CONTROL_0_REG, 7);
++    esp_reg_writel(qts, SYSTEM, A_SYSTEM_CORE_1_CONTROL_1_REG, 0x42001234);
++    g_assert_cmphex(esp_reg_readl(qts, SYSTEM, A_SYSTEM_CORE_1_CONTROL_0_REG), ==, 7);
++    g_assert_cmphex(esp_reg_readl(qts, SYSTEM, A_SYSTEM_CORE_1_CONTROL_1_REG), ==, 0x42001234);
++
++    /* The ROM starts core 1 at an address left here */
++    esp_qtest_system_reset(qts);
++    g_assert_cmphex(esp_reg_readl(qts, SYSTEM, A_SYSTEM_CORE_1_CONTROL_0_REG), ==, 4);
++    g_assert_cmphex(esp_reg_readl(qts, SYSTEM, A_SYSTEM_CORE_1_CONTROL_1_REG), ==, 0);
++    qtest_quit(qts);
++}
++
++/*
++ * Each time the first word of the data changes, write the fourth and the fifth to CPU_PER_CONF and SYSCLK_CONF, count
++ * CCOUNT during 10 ms of the system timer, store it in the third word and the ticks of the system timer in the sixth,
++ * and copy the first word to the second.
++ *
++ *     movi a2, 0x7f9
++ *     slli a2, a2, 19
++ *     movi a4, 1
++ *     slli a4, a4, 16
++ *     add a2, a2, a4
++ *     movi a3, 0x600
++ *     slli a3, a3, 20
++ *     movi a5, 0xc
++ *     slli a5, a5, 16
++ *     add a3, a3, a5
++ *     movi a5, 0x600
++ *     slli a5, a5, 20
++ *     movi a6, 0x23
++ *     slli a6, a6, 12
++ *     add a5, a5, a6
++ *     movi a7, 1
++ *     slli a7, a7, 30
++ *     movi a13, 5
++ *     slli a13, a13, 15
++ *     1: memw
++ *     l32i a4, a2, 0
++ *     l32i a6, a2, 4
++ *     beq a4, a6, 1b
++ *     l32i a6, a2, 12
++ *     s32i a6, a3, 0x10
++ *     l32i a6, a2, 16
++ *     s32i a6, a3, 0x60
++ *     s32i a7, a5, 4
++ *     memw
++ *     l32i a8, a5, 0x44
++ *     rsr.ccount a9
++ *     2: s32i a7, a5, 4
++ *     memw
++ *     l32i a10, a5, 0x44
++ *     rsr.ccount a11
++ *     sub a12, a10, a8
++ *     blt a12, a13, 2b
++ *     sub a11, a11, a9
++ *     s32i a11, a2, 8
++ *     s32i a12, a2, 20
++ *     memw
++ *     s32i a4, a2, 4
++ *     j 1b
++ */
++static const uint8_t measure_ccount[] = {
++    0x22, 0xa7, 0xf9, 0xd0, 0x22, 0x01, 0x42, 0xa0, 0x01, 0x00, 0x44, 0x11,
++    0x40, 0x22, 0x80, 0x32, 0xa6, 0x00, 0xc0, 0x33, 0x01, 0x52, 0xa0, 0x0c,
++    0x00, 0x55, 0x11, 0x50, 0x33, 0x80, 0x52, 0xa6, 0x00, 0xc0, 0x55, 0x01,
++    0x62, 0xa0, 0x23, 0x40, 0x66, 0x11, 0x60, 0x55, 0x80, 0x72, 0xa0, 0x01,
++    0x20, 0x77, 0x01, 0xd2, 0xa0, 0x05, 0x10, 0xdd, 0x11, 0xc0, 0x20, 0x00,
++    0x42, 0x22, 0x00, 0x62, 0x22, 0x01, 0x67, 0x14, 0xf3, 0x62, 0x22, 0x03,
++    0x62, 0x63, 0x04, 0x62, 0x22, 0x04, 0x62, 0x63, 0x18, 0x72, 0x65, 0x01,
++    0xc0, 0x20, 0x00, 0x82, 0x25, 0x11, 0x90, 0xea, 0x03, 0x72, 0x65, 0x01,
++    0xc0, 0x20, 0x00, 0xa2, 0x25, 0x11, 0xb0, 0xea, 0x03, 0x80, 0xca, 0xc0,
++    0xd7, 0x2c, 0xed, 0x90, 0xbb, 0xc0, 0xb2, 0x62, 0x02, 0xc2, 0x62, 0x05,
++    0xc0, 0x20, 0x00, 0x42, 0x62, 0x01, 0xc6, 0xed, 0xff,
++};
++
++static void test_cpu_clock(void)
++{
++#define PLL(sel)    (ESP32S3_CLK_SEL_PLL << R_SYSTEM_SYSCLK_CONF_SOC_CLK_SEL_SHIFT), 0xc | (sel)
++#define XTAL(div)   (ESP32S3_CLK_SEL_XTAL << R_SYSTEM_SYSCLK_CONF_SOC_CLK_SEL_SHIFT | ((div) - 1)), 0xc
++    static const struct {
++        uint32_t sysclk, per_conf, mhz;
++    } clocks[] = {
++        { PLL(0), 80 }, { PLL(1), 160 }, { PLL(2), 240 }, { XTAL(1), 40 }, { XTAL(2), 20 }, { PLL(2), 240 },
++    };
++    const uint32_t zero[8] = { };
++    g_autofree char *elf = esp_qtest_write_elf(GUEST_CODE, measure_ccount, sizeof(measure_ccount),
++                                               GUEST_DATA, zero, sizeof(zero));
++    QTestState *qts = qtest_initf("-accel tcg -icount shift=4 -machine esp32s3 -kernel %s", elf);
++    int64_t deadline = g_get_monotonic_time() + 20 * G_TIME_SPAN_SECOND;
++
++    for (int i = 0; i < ARRAY_SIZE(clocks); i++) {
++        double mhz;
++
++        qtest_writel(qts, GUEST_DATA + 12, clocks[i].per_conf);
++        qtest_writel(qts, GUEST_DATA + 16, clocks[i].sysclk);
++        qtest_writel(qts, GUEST_DATA, i + 1);
++        while (qtest_readl(qts, GUEST_DATA + 4) != i + 1) {
++            g_assert_cmpint(g_get_monotonic_time(), <, deadline);
++            g_usleep(1000);
++        }
++        mhz = qtest_readl(qts, GUEST_DATA + 8) * 16.0 / qtest_readl(qts, GUEST_DATA + 20);
++        g_test_message("%u MHz: %.2f", clocks[i].mhz, mhz);
++        g_assert_cmpfloat(fabs(mhz - clocks[i].mhz), <, clocks[i].mhz * 0.02);
++        g_assert_cmphex(esp_reg_readl(qts, SYSTEM, A_SYSTEM_CPU_PER_CONF), ==, clocks[i].per_conf);
++        g_assert_cmphex(esp_reg_readl(qts, SYSTEM, A_SYSTEM_SYSCLK_CONF) & 0xfff, ==, clocks[i].sysclk);
++    }
++    qtest_quit(qts);
++    unlink(elf);
++}
++
++static void register_s3_system_tests(void)
++{
++    if (!qtest_has_machine("esp32s3")) {
++        return;
++    }
++    qtest_add_func("/esp/system/esp32s3/core-1-control", test_core_1_control);
++    if (qtest_has_accel("tcg")) {
++        qtest_add_func("/esp/system/esp32s3/cpu-clock", test_cpu_clock);
++    }
++}
++
++ESP_QTEST_SUITE(register_s3_system_tests)
+diff --git a/tests/qtest/esp/spi-test.c b/tests/qtest/esp/spi-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..f17599b4725fca5d0a84bb43afa333fbaefb9943
+--- /dev/null
++++ b/tests/qtest/esp/spi-test.c
+@@ -0,0 +1,116 @@
++/*
++ * QTest for the ESP32-S3 SPI1 chip selects and the PSRAM model behind them.
++ * The expected values were measured on silicon.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "hw/misc/esp32s3_reg.h"
++#include "hw/ssi/esp32s3_spi.h"
++#include "esp-qtest.h"
++
++#define PSRAM_OCT_READ       0x0000
++#define PSRAM_OCT_WRITE      0x8080
++#define PSRAM_SIZE           (8 * 1024 * 1024)
++
++/* A 16-bit command and a 32-bit address, as IDF sends to an octal PSRAM */
++static void psram_setup(QTestState *qts, uint32_t cmd, uint32_t addr,
++                        uint32_t dummy_cycles, uint32_t user)
++{
++    uint32_t user1 = 0;
++    uint32_t user2 = 0;
++
++    user1 = FIELD_DP32(user1, SPI_MEM_USER1, USR_ADDR_BITLEN, 31);
++    user1 = FIELD_DP32(user1, SPI_MEM_USER1, USR_DUMMY_CYCLELEN,
++                       dummy_cycles - 1);
++    user2 = FIELD_DP32(user2, SPI_MEM_USER2, USR_COMMAND_BITLEN, 15);
++    user2 = FIELD_DP32(user2, SPI_MEM_USER2, USR_COMMAND_VALUE, cmd);
++
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_USER,
++                   R_SPI_MEM_USER_USR_COMMAND_MASK |
++                   R_SPI_MEM_USER_USR_ADDR_MASK |
++                   R_SPI_MEM_USER_USR_DUMMY_MASK | user);
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_USER1, user1);
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_USER2, user2);
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_ADDR, addr);
++}
++
++static void psram_write(QTestState *qts, uint32_t addr, uint32_t value)
++{
++    psram_setup(qts, PSRAM_OCT_WRITE, addr, 8, R_SPI_MEM_USER_USR_MOSI_MASK);
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_MOSI_DLEN, 31);
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_W0, value);
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_CMD,
++                   R_SPI_MEM_CMD_USR_MASK);
++}
++
++static uint32_t psram_read(QTestState *qts, uint32_t addr)
++{
++    /* IDF programs 18 cycles for an octal read, OCT_PSRAM_RD_DUMMY_BITLEN */
++    psram_setup(qts, PSRAM_OCT_READ, addr, 18, R_SPI_MEM_USER_USR_MISO_MASK);
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_MISO_DLEN, 31);
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_CMD,
++                   R_SPI_MEM_CMD_USR_MASK);
++    return esp_reg_readl(qts, DR_REG_SPI1_BASE, A_SPI_MEM_W0);
++}
++
++static QTestState *start_octal_psram(void)
++{
++    return qtest_init("-machine esp32s3 -m 8M "
++                      "-global driver=ssi_psram,property=is_octal,value=true");
++}
++
++/*
++ * By default the bus is the flash's, so a transaction must not reach the
++ * PSRAM.
++ */
++static void test_psram_not_selected_by_default(void)
++{
++    QTestState *qts = start_octal_psram();
++
++    psram_write(qts, 0x10, 0x12345678);
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_MISC,
++                   R_SPI_MEM_MISC_CS0_DIS_MASK);
++    g_assert_cmphex(psram_read(qts, 0x10), ==, 0);
++    qtest_quit(qts);
++}
++
++/*
++ * An address with bit 31 set used to crash QEMU. esp32s3-aa20 wraps at the
++ * size.
++ */
++static void test_psram_address_wraps(void)
++{
++    QTestState *qts = start_octal_psram();
++
++    esp_reg_writel(qts, DR_REG_SPI1_BASE, A_SPI_MEM_MISC,
++                   R_SPI_MEM_MISC_CS0_DIS_MASK);
++
++    psram_write(qts, 0x10, 0x11223344);
++    g_assert_cmphex(psram_read(qts, 0x10), ==, 0x11223344);
++    g_assert_cmphex(psram_read(qts, 0x10 + PSRAM_SIZE), ==, 0x11223344);
++    g_assert_cmphex(psram_read(qts, 0x80000010), ==, 0x11223344);
++
++    psram_write(qts, 0xab000020, 0x55667788);
++    g_assert_cmphex(psram_read(qts, 0xab000020 % PSRAM_SIZE), ==, 0x55667788);
++
++    /* A burst across the end of the part continues at its start */
++    psram_write(qts, PSRAM_SIZE - 2, 0xa1b2c3d4);
++    g_assert_cmphex(psram_read(qts, 0) & 0xffff, ==, 0xa1b2);
++    qtest_quit(qts);
++}
++
++static void register_spi_tests(void)
++{
++    if (qtest_has_machine("esp32s3")) {
++        qtest_add_func("/esp/spi1/esp32s3/psram-not-selected-by-default",
++                       test_psram_not_selected_by_default);
++        qtest_add_func("/esp/psram/esp32s3/address-wraps",
++                       test_psram_address_wraps);
++    }
++}
++
++ESP_QTEST_SUITE(register_spi_tests)
+diff --git a/tests/qtest/esp/systimer-test.c b/tests/qtest/esp/systimer-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..f5d1abfed6eb84378174c4305d113f3d2b698953
+--- /dev/null
++++ b/tests/qtest/esp/systimer-test.c
+@@ -0,0 +1,69 @@
++/*
++ * QTest for the system timer of the ESP32-S3.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/timer.h"
++#include "hw/sysbus.h"
++#include "hw/misc/esp32s3_reg.h"
++#include "hw/timer/esp_systimer.h"
++#include "esp-qtest.h"
++
++static uint32_t count(QTestState *qts)
++{
++    esp_reg_writel(qts, DR_REG_SYSTIMER_BASE, A_SYSTIMER_UNIT0_OP, R_SYSTIMER_UNIT0_OP_UPDATE_MASK);
++    return esp_reg_readl(qts, DR_REG_SYSTIMER_BASE, A_SYSTIMER_UNIT0_VALUE_LO);
++}
++
++static void test_systimer_polled(void)
++{
++    QTestState *qts = qtest_init("-machine esp32s3");
++    uint32_t first;
++
++    /* 16 MHz, read every 3.2 ticks: no part of a tick gets lost */
++    esp_qtest_keep_clock_running(qts, DR_REG_TIMERGROUP1_BASE);
++    first = count(qts);
++    for (int i = 0; i < 5000; i++) {
++        qtest_clock_step(qts, 200);
++        count(qts);
++    }
++    g_assert_cmpuint(count(qts) - first, ==, 16000);
++    qtest_quit(qts);
++}
++
++static void test_systimer_stopped(void)
++{
++    QTestState *qts = qtest_init("-machine esp32s3");
++    uint32_t first, conf;
++
++    esp_qtest_keep_clock_running(qts, DR_REG_TIMERGROUP1_BASE);
++    first = count(qts);
++    conf = esp_reg_readl(qts, DR_REG_SYSTIMER_BASE, A_SYSTIMER_CONF);
++    qtest_clock_step(qts, SCALE_MS);
++    esp_reg_writel(qts, DR_REG_SYSTIMER_BASE, A_SYSTIMER_CONF,
++                   conf & ~R_SYSTIMER_CONF_TIMER_UNIT0_WORK_EN_MASK);
++    g_assert_cmpuint(count(qts) - first, ==, 16000);
++    qtest_clock_step(qts, SCALE_MS);
++    g_assert_cmpuint(count(qts) - first, ==, 16000);
++
++    /* The time while it was stopped does not count */
++    esp_reg_writel(qts, DR_REG_SYSTIMER_BASE, A_SYSTIMER_CONF, conf);
++    g_assert_cmpuint(count(qts) - first, ==, 16000);
++    qtest_clock_step(qts, SCALE_MS);
++    g_assert_cmpuint(count(qts) - first, ==, 32000);
++    qtest_quit(qts);
++}
++
++static void register_systimer_tests(void)
++{
++    if (qtest_has_machine("esp32s3")) {
++        qtest_add_func("/esp/systimer/esp32s3/polled", test_systimer_polled);
++        qtest_add_func("/esp/systimer/esp32s3/stopped", test_systimer_stopped);
++    }
++}
++
++ESP_QTEST_SUITE(register_systimer_tests)
+diff --git a/tests/qtest/esp/timg-test.c b/tests/qtest/esp/timg-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..4e0d73db30800f770c7bb41f59e0203ba2957eb1
+--- /dev/null
++++ b/tests/qtest/esp/timg-test.c
+@@ -0,0 +1,163 @@
++/*
++ * QTest for the ESP timer group registers.
++ * The expected values were measured on silicon.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/timer.h"
++#include "hw/misc/esp32s3_reg.h"
++#include "hw/timer/esp_timg.h"
++#include "esp-qtest.h"
++
++#define TIMG_RESET_CONFIG 0x60002000
++
++typedef struct {
++    const char *machine;
++    uint32_t timg_base;
++} TimgCase;
++
++static uint64_t timg_read(QTestState *qts, uint32_t base)
++{
++    esp_reg_writel(qts, base, A_TIMG_T0UPDATE, R_TIMG_T0UPDATE_UPDATE_MASK);
++    return ((uint64_t)esp_reg_readl(qts, base, A_TIMG_T0HI) << 32) |
++           esp_reg_readl(qts, base, A_TIMG_T0LO);
++}
++
++static void timg_start(QTestState *qts, uint32_t base, uint32_t config)
++{
++    esp_reg_writel(qts, base, A_TIMG_T0CONFIG, config);
++    esp_reg_writel(qts, base, A_TIMG_T0LOADLO, 0);
++    esp_reg_writel(qts, base, A_TIMG_T0LOADHI, 0);
++    esp_reg_writel(qts, base, A_TIMG_T0LOAD, 1);
++    esp_reg_writel(qts, base, A_TIMG_T0CONFIG,
++                   config | R_TIMG_T0CONFIG_EN_MASK);
++}
++
++static uint64_t timg_ticks_per_second(QTestState *qts, uint32_t base,
++                                      uint32_t divider)
++{
++    uint32_t cfg = R_TIMG_T0CONFIG_INCREASE_MASK;
++    cfg = FIELD_DP32(cfg, TIMG_T0CONFIG, DIVIDER, divider);
++    timg_start(qts, base, cfg);
++    qtest_clock_step(qts, NANOSECONDS_PER_SECOND);
++    return timg_read(qts, base);
++}
++
++static void test_timg(const void *data)
++{
++    const TimgCase *c = data;
++    QTestState *qts = qtest_initf("-machine %s", c->machine);
++    uint32_t base = c->timg_base;
++
++    esp_qtest_keep_clock_running(qts, DR_REG_TIMERGROUP1_BASE);
++
++    g_assert_cmphex(esp_reg_readl(qts, base, A_TIMG_T0CONFIG), ==,
++                    TIMG_RESET_CONFIG);
++
++    g_assert_cmpuint(timg_ticks_per_second(qts, base, 80), ==, 1000000);
++    g_assert_cmpuint(timg_ticks_per_second(qts, base, 3), ==, 26666666);
++    g_assert_cmpuint(timg_ticks_per_second(qts, base, 2), ==, 40000000);
++    g_assert_cmpuint(timg_ticks_per_second(qts, base, 1), ==, 40000000);
++    g_assert_cmpuint(timg_ticks_per_second(qts, base, 0), ==, 1220);
++    g_assert_cmpuint(timg_ticks_per_second(qts, base, 65535), ==, 1220);
++
++    /* DIVCNT_RST leaves the rate and the count alone */
++    uint32_t cfg80 = FIELD_DP32(R_TIMG_T0CONFIG_INCREASE_MASK,
++                                TIMG_T0CONFIG, DIVIDER, 80);
++    timg_start(qts, base, cfg80);
++    qtest_clock_step(qts, NANOSECONDS_PER_SECOND);
++    esp_reg_writel(qts, base, A_TIMG_T0CONFIG,
++                   cfg80 | R_TIMG_T0CONFIG_EN_MASK |
++                   R_TIMG_T0CONFIG_DIVCNT_RST_MASK);
++    qtest_clock_step(qts, NANOSECONDS_PER_SECOND);
++    g_assert_cmpuint(timg_read(qts, base), ==, 2000000);
++
++    /* Reading faster than the counter ticks does not stop it */
++    timg_start(qts, base, R_TIMG_T0CONFIG_INCREASE_MASK);
++    for (int i = 0; i < 1000; i++) {
++        qtest_clock_step(qts, NANOSECONDS_PER_SECOND / 1000);
++        timg_read(qts, base);
++    }
++    g_assert_cmpuint(timg_read(qts, base), ==, 1220);
++
++    qtest_quit(qts);
++}
++
++static void test_timg_periodic(const void *data)
++{
++    const TimgCase *c = data;
++    QTestState *qts = qtest_initf("-machine %s", c->machine);
++    uint32_t base = c->timg_base;
++    uint32_t cfg = R_TIMG_T0CONFIG_INCREASE_MASK | R_TIMG_T0CONFIG_AUTORELOAD_MASK |
++                   R_TIMG_T0CONFIG_ALARM_EN_MASK | R_TIMG_T0CONFIG_USE_XTAL_MASK;
++
++    esp_qtest_keep_clock_running(qts, DR_REG_TIMERGROUP1_BASE);
++
++    /* Every 100 us; the handler, which enables the alarm again, runs 0.9 us late */
++    cfg = FIELD_DP32(cfg, TIMG_T0CONFIG, DIVIDER, 40);
++    esp_reg_writel(qts, base, A_TIMG_T0ALARMLO, 100);
++    esp_reg_writel(qts, base, A_TIMG_T0ALARMHI, 0);
++    timg_start(qts, base, cfg);
++    qtest_clock_step(qts, 900);
++    for (int i = 0; i < 200; i++) {
++        qtest_clock_step(qts, 99 * SCALE_US);
++        g_assert_false(esp_reg_readl(qts, base, A_TIMG_INT_RAW_TIMG) & 1);
++        qtest_clock_step(qts, 100);
++        g_assert_true(esp_reg_readl(qts, base, A_TIMG_INT_RAW_TIMG) & 1);
++        qtest_clock_step(qts, 900);
++        esp_reg_writel(qts, base, A_TIMG_INT_CLR_TIMG, 1);
++        esp_reg_writel(qts, base, A_TIMG_T0CONFIG, cfg | R_TIMG_T0CONFIG_EN_MASK);
++    }
++    qtest_quit(qts);
++}
++
++static void test_rtc_calibration(const void *data)
++{
++    const TimgCase *c = data;
++    QTestState *qts = qtest_initf("-machine %s", c->machine);
++    /* XTAL cycles, at 40 MHz, in 1024 cycles of each clock */
++    static const uint32_t expected[] = { 301176, 599189, 1250000 };
++    uint32_t start = FIELD_DP32(R_TIMG_RTCCALICFG_START_MASK,
++                                TIMG_RTCCALICFG, MAX, 1024);
++    uint32_t cfg;
++
++    for (int clk = 0; clk < ARRAY_SIZE(expected); clk++) {
++        esp_reg_writel(qts, c->timg_base, A_TIMG_RTCCALICFG,
++                       FIELD_DP32(start, TIMG_RTCCALICFG, CLK_SEL, clk));
++        cfg = esp_reg_readl(qts, c->timg_base, A_TIMG_RTCCALICFG);
++        g_assert_true(cfg & R_TIMG_RTCCALICFG_RDY_MASK);
++        g_assert_cmpuint(esp_reg_readl(qts, c->timg_base, A_TIMG_RTCCALICFG1) >>
++                         R_TIMG_RTCCALICFG1_VALUE_SHIFT, ==, expected[clk]);
++    }
++
++    /* There is no clock 3: no result, a timeout, and QEMU is still there */
++    esp_reg_writel(qts, c->timg_base, A_TIMG_RTCCALICFG,
++                   FIELD_DP32(start, TIMG_RTCCALICFG, CLK_SEL, 3));
++    cfg = esp_reg_readl(qts, c->timg_base, A_TIMG_RTCCALICFG);
++    g_assert_false(cfg & R_TIMG_RTCCALICFG_RDY_MASK);
++    g_assert_true(esp_reg_readl(qts, c->timg_base, A_TIMG_RTCCALICFG2) &
++                  R_TIMG_RTCCALICFG2_TIMEOUT_MASK);
++    g_assert_cmpuint(esp_reg_readl(qts, c->timg_base, A_TIMG_RTCCALICFG1) >>
++                     R_TIMG_RTCCALICFG1_VALUE_SHIFT, ==, expected[2]);
++
++    qtest_quit(qts);
++}
++
++static void register_timg_tests(void)
++{
++    static const TimgCase esp32s3 = { "esp32s3", DR_REG_TIMERGROUP0_BASE };
++
++    if (qtest_has_machine(esp32s3.machine)) {
++        qtest_add_data_func("/esp/timg/esp32s3", &esp32s3, test_timg);
++        qtest_add_data_func("/esp/timg/esp32s3-periodic", &esp32s3,
++                            test_timg_periodic);
++        qtest_add_data_func("/esp/timg/esp32s3-rtc-calibration", &esp32s3,
++                            test_rtc_calibration);
++    }
++}
++
++ESP_QTEST_SUITE(register_timg_tests)
+diff --git a/tests/qtest/esp/uart-test.c b/tests/qtest/esp/uart-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c88c4094af69ea4437162d01ec2544888612b85
+--- /dev/null
++++ b/tests/qtest/esp/uart-test.c
+@@ -0,0 +1,107 @@
++/*
++ * QTest for the receive timeout of the ESP UARTs.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "qemu/sockets.h"
++#include "qemu/timer.h"
++#include "hw/char/esp32_uart.h"
++#include "hw/char/esp32s3_uart.h"
++#include "esp-qtest.h"
++
++typedef struct {
++    const char *machine;
++    uint32_t uart_base;
++    uint32_t timg_base;
++    uint32_t conf1;     /* timeout enabled, threshold of 10 symbols or more */
++    uint32_t conf1_off;
++} UartCase;
++
++static const UartCase cases[] = {
++    { "esp32", 0x3ff40000, 0x3ff60000,
++      R_UART_CONF1_TOUT_EN_MASK | 13 << R_UART_CONF1_TOUT_THRD_SHIFT | 120,
++      13 << R_UART_CONF1_TOUT_THRD_SHIFT | 120 },
++    { "esp32s3", 0x60000000, 0x60020000,
++      R_ESP32S3_UART_CONF1_RX_TOUT_EN_MASK | 120, 120 },
++};
++
++static bool tout_raw(QTestState *qts, const UartCase *c)
++{
++    return esp_reg_readl(qts, c->uart_base, A_UART_INT_RAW) & R_UART_INT_RAW_RXFIFO_TOUT_MASK;
++}
++
++static uint32_t rx_count(QTestState *qts, const UartCase *c)
++{
++    return FIELD_EX32(esp_reg_readl(qts, c->uart_base, A_UART_STATUS), UART_STATUS, RXFIFO_CNT);
++}
++
++static void send_byte(QTestState *qts, const UartCase *c, int fd, uint32_t count)
++{
++    g_assert_cmpint(send(fd, "x", 1, 0), ==, 1);
++    while (rx_count(qts, c) != count) {
++        g_usleep(1000);
++    }
++}
++
++static void test_rx_timeout(const void *data)
++{
++    const UartCase *c = data;
++    g_autofree char *args = g_strdup_printf("-machine %s", c->machine);
++    int fd;
++    QTestState *qts = qtest_init_with_serial(args, &fd);
++
++    esp_qtest_keep_clock_running(qts, c->timg_base);
++    if (g_str_equal(c->machine, "esp32s3")) {
++        esp_reg_writel(qts, c->uart_base, A_ESP32S3_UART_MEM_CONF,
++                       FIELD_DP32(0, ESP32S3_UART_MEM_CONF, RX_TOUT_THRHD, 104));
++    }
++
++    /* Nothing received: no timeout, however often CONF1 is written */
++    for (int i = 0; i < 5; i++) {
++        esp_reg_writel(qts, c->uart_base, A_UART_CONF1, c->conf1);
++        qtest_clock_step(qts, 20 * SCALE_MS);
++        g_assert_false(tout_raw(qts, c));
++    }
++
++    /* A byte, then an idle line */
++    send_byte(qts, c, fd, 1);
++    g_assert_false(tout_raw(qts, c));
++    qtest_clock_step(qts, 20 * SCALE_MS);
++    g_assert_true(tout_raw(qts, c));
++
++    /* The raw bit stays: after the read, after another byte, with the timeout disabled */
++    esp_reg_readl(qts, c->uart_base, A_UART_FIFO);
++    g_assert_true(tout_raw(qts, c));
++    send_byte(qts, c, fd, 1);
++    g_assert_true(tout_raw(qts, c));
++    esp_reg_writel(qts, c->uart_base, A_UART_CONF1, c->conf1_off);
++    g_assert_true(tout_raw(qts, c));
++    esp_reg_writel(qts, c->uart_base, A_UART_INT_CLR, R_UART_INT_CLR_RXFIFO_TOUT_MASK);
++    g_assert_false(tout_raw(qts, c));
++
++    /* The byte was read before the timeout: the FIFO is empty, nothing to report */
++    esp_reg_writel(qts, c->uart_base, A_UART_CONF1, c->conf1);
++    esp_reg_readl(qts, c->uart_base, A_UART_FIFO);
++    qtest_clock_step(qts, 20 * SCALE_MS);
++    g_assert_false(tout_raw(qts, c));
++
++    close(fd);
++    qtest_quit(qts);
++}
++
++static void register_uart_tests(void)
++{
++    for (int i = 0; i < ARRAY_SIZE(cases); i++) {
++        g_autofree char *path = g_strdup_printf("/esp/uart/%s/rx-timeout", cases[i].machine);
++
++        if (qtest_has_machine(cases[i].machine)) {
++            qtest_add_data_func(path, &cases[i], test_rx_timeout);
++        }
++    }
++}
++
++ESP_QTEST_SUITE(register_uart_tests)
+diff --git a/tests/qtest/esp/xtensa-test.c b/tests/qtest/esp/xtensa-test.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..b572dddef585618eeb48a539e0d3f878df6464ae
+--- /dev/null
++++ b/tests/qtest/esp/xtensa-test.c
+@@ -0,0 +1,91 @@
++/*
++ * QTest for the Xtensa debug option, as the ESP32 and the ESP32-S3 have it.
++ *
++ * This program is free software; you can redistribute it and/or modify
++ * it under the terms of the GNU General Public License version 2 or
++ * (at your option) any later version.
++ */
++
++#include "qemu/osdep.h"
++#include "esp-qtest.h"
++
++typedef struct {
++    const char *machine;
++    uint32_t code;
++    uint32_t data;
++} XtensaCase;
++
++static const XtensaCase cases[] = {
++    { "esp32",   0x40080000, 0x3ffc0000 },
++    { "esp32s3", 0x40370000, 0x3fcc0000 },
++};
++
++/*
++ * Watch a word for stores, and store to it at the level that masks the debug
++ * exception. The first constant is bits 30:19 of the address of the data.
++ *
++ *     movi a2, 0x7f9
++ *     slli a2, a2, 19
++ *     movi a4, 1
++ *     slli a4, a4, 18
++ *     add a2, a2, a4
++ *     rsil a4, 6
++ *     movi a5, 0x40
++ *     add a5, a2, a5
++ *     wsr.dbreaka0 a5
++ *     movi a6, -1
++ *     slli a6, a6, 30
++ *     addi a6, a6, 0x3c
++ *     wsr.dbreakc0 a6
++ *     isync
++ *     movi a7, 0x55
++ *     s32i a7, a5, 0
++ *     memw
++ *     movi a7, 1
++ *     s32i a7, a2, 0
++ *     1: j 1b
++ */
++static const uint8_t masked_dbreak[] = {
++    0x22, 0xa7, 0xf9, 0xd0, 0x22, 0x01, 0x42, 0xa0, 0x01, 0xe0, 0x44, 0x01,
++    0x40, 0x22, 0x80, 0x40, 0x66, 0x00, 0x52, 0xa0, 0x40, 0x50, 0x52, 0x80,
++    0x50, 0x90, 0x13, 0x62, 0xaf, 0xff, 0x20, 0x66, 0x01, 0x62, 0xc6, 0x3c,
++    0x60, 0xa0, 0x13, 0x00, 0x20, 0x00, 0x72, 0xa0, 0x55, 0x72, 0x65, 0x00,
++    0xc0, 0x20, 0x00, 0x72, 0xa0, 0x01, 0x72, 0x62, 0x00, 0x06, 0xff, 0xff,
++};
++
++static void test_masked_dbreak(const void *data)
++{
++    const XtensaCase *c = data;
++    const uint32_t zero[32] = { };
++    uint8_t code[sizeof(masked_dbreak)];
++    g_autofree char *elf = NULL;
++    int64_t deadline = g_get_monotonic_time() + 20 * G_TIME_SPAN_SECOND;
++    QTestState *qts;
++
++    memcpy(code, masked_dbreak, sizeof(code));
++    code[2] = extract32(c->data, 19, 8);
++    elf = esp_qtest_write_elf(c->code, code, sizeof(code), c->data, zero, sizeof(zero));
++    qts = qtest_initf("-accel tcg -machine %s -kernel %s", c->machine, elf);
++
++    /* The store happens, and the program goes on */
++    while (!qtest_readl(qts, c->data)) {
++        g_assert_cmpint(g_get_monotonic_time(), <, deadline);
++        g_usleep(1000);
++    }
++    g_assert_cmphex(qtest_readl(qts, c->data + 0x40), ==, 0x55);
++    qtest_quit(qts);
++    unlink(elf);
++}
++
++static void register_xtensa_tests(void)
++{
++    for (int i = 0; i < ARRAY_SIZE(cases); i++) {
++        g_autofree char *path = g_strdup_printf("/esp/xtensa/%s/masked-dbreak", cases[i].machine);
++
++        if (qtest_has_machine(cases[i].machine) && qtest_has_accel("tcg")) {
++            qtest_add_data_func(path, &cases[i], test_masked_dbreak);
++        }
++    }
++}
++
++ESP_QTEST_SUITE(register_xtensa_tests)

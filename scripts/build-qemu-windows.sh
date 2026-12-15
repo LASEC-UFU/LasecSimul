@@ -28,7 +28,8 @@ if [ ! -f "$out/build.ninja" ]; then
   (cd "$out" && configure_qemu win32-x64 "../src" --python="$work/python/bin/python.exe")
 fi
 # Limite de processos e de carga: sem ele a compilacao trava maquinas com muitos nucleos.
-ninja -C "$out" -j "${LASECSIMUL_QEMU_JOBS:-6}" -l 24 qemu-system-xtensa.exe
+# esp-qtest: os testes dos modelos, que qemu.py test roda com o executavel de dist (docs/76)
+ninja -C "$out" -j "${LASECSIMUL_QEMU_JOBS:-6}" -l 24 qemu-system-xtensa.exe tests/qtest/esp/esp-qtest.exe
 
 mkdir -p "$deploy"
 exe="$deploy/qemu-system-xtensa.exe"
