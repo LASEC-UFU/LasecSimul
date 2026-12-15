@@ -17,6 +17,8 @@
 #include "lasecsimul/adapter/CapacitanceProbe.hpp"
 #include "lasecsimul/adapter/VirtualSerial.hpp"
 #include "lasecsimul/adapter/AdcStream.hpp"
+#include "lasecsimul/adapter/I2cWire.hpp"
+#include "lasecsimul/adapter/SpiWire.hpp"
 #include "lasecsimul/adapter/UartWire.hpp"
 #include "EspChip.hpp"
 #include "EspFirmware.hpp"
@@ -133,99 +135,28 @@ constexpr uint32_t kPinMapCount = kGpioCount + (kHasUart0Pins ? 2u : 0u) + 1u;
 static_assert(kPinMapCount <= 64, "pinTransitionsObserved e pinEdgesRequired tem um bit por pino");
 constexpr uint64_t kEsp32ApbClockHz = 80'000'000;
 
-/* esp32_i2c_updt_frequency() (fork QEMU, hw/i2c/esp32_i2c.c) ja' espelha o periodo de bit REAL,
- * calculado do clock configurado de verdade (LOW_PERIOD/HIGH_PERIOD reg + APB freq), via
- * writeReg(A_I2C_LOW_PERIOD, period_ns) -- ver i2cWriteRegisterAt. Este valor e' só o palpite
- * (400kHz fast-mode, comum em Wire.setClock() de bibliotecas de display) usado ANTES dessa
- * primeira configuracao real chegar, mesmo papel de kSpiDefaultBitPeriodPs abaixo pro SPI. */
-constexpr uint64_t kI2cDefaultHalfPeriodNs = 1'250;
+/* O I2C no fio (o mestre borda por borda, o escravo que acompanha os pads) e' o motor comum
+ * core/include/lasecsimul/adapter/I2cWire.hpp, o mesmo do STM32. Aqui fica so' o que e' do ESP: os registradores que chegam
+ * espelhados. A FIFO, a lista de comandos e as interrupcoes sao do QEMU (hw/i2c/esp32_i2c.c), e o que ele manda executar
+ * no circuito vem pelo Core (LSDN_I2C_CORE_*) ou, sem vNext-B, por um opcode espelhado em cada registrador CMD. */
+using lasecsimul::adapter::I2cOp;
+using lasecsimul::adapter::I2cOpKind;
+using lasecsimul::adapter::I2cPhase;
+using lasecsimul::adapter::i2cInputAt;
+using lasecsimul::adapter::i2cKick;
+using lasecsimul::adapter::i2cSlaveTraceEnabled;
 
-/* SPI_CLOCK_REG (offset 0x18, ver esp32_spi.c::write_clk_reg) E' espelhado na arena
- * (writeReg(iomem.addr+0x18, period_ps)) -- ao contrario do I2C, o Core aprende o periodo de
- * bit REAL configurado pelo firmware assim que a primeira escrita chega; este valor e' só o
- * palpite usado ANTES dessa primeira escrita (ou se o firmware nunca configurar o clock por algum
- * motivo). */
-constexpr uint64_t kSpiDefaultBitPeriodPs = 1'000'000;
-
-/* Motor mestre de bit-bang I2C (ver i2cAdvance/i2cKick) -- cada fase e' UMA borda eletrica real de
- * SCL/SDA, avancada uma de cada vez por onWakeup, mesmo padrao de UartRxPhase acima.
- *
- * START e repeated-START sao ELETRICAMENTE IDENTICOS no I2C real (SDA cai enquanto SCL esta' alto)
- * -- a unica diferenca e' o estado do barramento ANTES: no primeiro START o barramento esta' ocioso
- * (as duas linhas ja' flutuam altas via pull-up); num repeated-START o mestre acabou de terminar um
- * byte com SCL baixo e precisa primeiro LIBERAR/subir SDA, so' entao subir SCL, pra' recriar a
- * mesma condicao "as duas altas" antes de derrubar SDA de novo. RestartRelease/RestartClockHigh
- * cobrem esse preparo; StartFall/StartSettle sao a borda em si + o retorno a SCL baixo, iguais nos
- * dois casos -- entao um UNICO opcode Restart (ver I2cOpKind) cobre ambos, sem nenhum caso especial
- * pro "primeiro" START: e' exatamente assim que o proprio ESP-IDF programa cmd_reg[0] (sempre
- * I2C_OPCODE_RSTART, mesmo na primeira transacao). */
-enum class I2cPhase : uint8_t {
-    Idle,
-    RestartRelease,   // solta/sobe SDA com SCL baixo -- 1o passo de start/repeated-start
-    RestartDataHigh,  // SCL ja baixo; agora sobe SDA sem ambiguidade de ordem no solver
-    RestartClockHigh, // SCL sobe com SDA alta -- barramento "ocioso" recriado, pronto pra' cair SDA
-    StartFall,        // SDA cai com SCL alto -- START/repeated-START completo -- proximo desce SCL
-    StartSettle,      // SCL desce -- pronto pro primeiro bit do proximo Write
-    WriteBitSetup,    // (write) SCL baixo, SDA segura o bit -- proximo sobe SCL (escravo amostra)
-    WriteBitHold,     // (write) SCL alto -- proximo desce SCL e avanca pro bit seguinte/ACK
-    WriteBitChange,   // SCL ja baixo; muda/libera SDA para o bit seguinte/ACK
-    ReadBitSetup,     // (read) SCL baixo, SDA liberado (escravo dirige) -- proximo sobe SCL e amostra
-    ReadBitHold,      // (read) SCL alto -- proximo desce SCL e avanca pro bit seguinte/ACK do mestre
-    WriteAckSetup,    // SCL baixo, SDA liberado -- escravo confirma um byte que o MESTRE enviou
-    WriteAckHold,     // SCL alto -- amostra o ACK do escravo em sdaInput -- proximo desce SCL
-    WriteAckRelease,  // SCL ja baixo; mestre retoma SDA sem criar falso STOP
-    ReadAckSetup,      // SCL baixo, mestre dirige ACK(0)/NACK(liberado) do byte que ELE recebeu
-    ReadAckHold,       // SCL alto -- ACK/NACK do mestre visivel no barramento -- proximo desce SCL
-    ReadAckDrive,      // SCL ja baixo; mestre passa a dirigir ACK/NACK
-    ReadAckRelease,    // SCL ja baixo; mestre libera/retoma SDA depois do ACK
-    StopSetup,        // SCL baixo, SDA baixo -- proximo sobe SCL antes do STOP
-    StopRise,         // SCL alto, SDA baixo -- proximo sobe SDA (STOP completo)
-};
-
-/* Uma operacao pendente do motor mestre, na ORDEM EXATA em que esp32_i2c.c (fork QEMU) mirrorou
- * cada opcode processado pelo seu proprio motor de FIFO/comando -- ver i2cWriteRegisterAt. Cobre
- * QUALQUER sequencia real de opcodes (write puro, read puro, write+repeated-start+read, multiplos
- * repeated-starts, etc) sem nenhuma suposicao sobre "primeiro byte e' sempre endereco" ou sobre uso
- * especifico de biblioteca/dispositivo -- so' replica, bit a bit, o que o firmware pediu. */
-enum class I2cOpKind : uint8_t { Restart, Write, Read, Stop };
-struct I2cOp {
-    I2cOpKind kind;
-    uint8_t byte = 0;   // Write: byte a enviar (MSB primeiro).
-    bool nack = false;  // Read: ACK_VAL do comando -- true = mestre deve mandar NACK neste byte
-                        // (ultimo byte de uma leitura), false = ACK (mais bytes vem a seguir).
-    // Transacao comandada pelo Core (ver kI2cCoreOpOffset): registra o resultado desta operacao e,
-    // numa escrita, aborta o resto da transacao com STOP se o escravo nao der ACK -- como o
-    // controlador real faz com ACK_CHECK_EN.
-    bool record = false;
-    bool abortOnNack = false;
-};
-
-/* Motor mestre de bit-bang SPI (ver spiAdvance/spiKick) -- MODE0 (CPOL=0/CPHA=0, o mais comum em
- * bibliotecas de display tipo Adafruit_SPITFT): SCLK ocioso em baixo, MOSI e' preparado com SCLK
- * baixo e amostrado pelo escravo na borda de subida. */
-enum class SpiPhase : uint8_t {
-    Idle,
-    Edges,     // as 2n bordas de SCK do pedaco em curso, na ordem do modo (CPOL/CPHA)
-    Silent,    // um bloco de pedacos sem bordas (ver SpiSilence): um despertar so', no fim dele
-};
-
-// Quem precisa das bordas do SPI. Resolvido quando o roteamento ou o circuito muda (spiSilence), nunca por byte.
-enum class SpiSilence : uint8_t {
-    Edges,      // alguem no no' reage a cada borda: bit a bit
-    Unobserved, // ninguem: o bloco so' ocupa o tempo dele
-    Sampled,    // so' instrumentos que o Core alimenta com os bytes anunciados (drain_spi_bytes)
-    Slaves,     // escravos que aceitam bytes inteiros (set_spi_byte_pairs), nos modos 0 e 3
-};
-
-/** Um byte recebido num bloco sem bordas, ate' a ultima amostragem dele passar (ver spiFlushRx). */
-struct SpiSilentRx {
-    uint64_t sampledNs = 0;
-    uint32_t seq = 0;
-    uint32_t entry = 0; // formato de rxBytes, com os bits ainda em 0
-    uint8_t mask = 0xFF;
-    uint8_t data = 0;
-    bool answered = false; // `data` veio do escravo (ou do proprio MOSI): nao e' o nivel parado do MISO
-};
+/* O SPI mestre no fio (as bordas de SCK e MOSI, a amostragem do MISO, os blocos sem bordas) e' o motor comum
+ * core/include/lasecsimul/adapter/SpiWire.hpp, o mesmo do STM32. Aqui fica so' o que e' do ESP32: os registradores que
+ * chegam espelhados, o CS automatico e quem, dentro do chip, precisa das bordas (spiResolveSilence). */
+using lasecsimul::adapter::SpiPhase;
+using lasecsimul::adapter::SpiSilence;
+using lasecsimul::adapter::spiAdvance;
+using lasecsimul::adapter::spiAnswerSilentByte;
+using lasecsimul::adapter::spiDrainTap;
+using lasecsimul::adapter::spiMisoInputAt;
+using lasecsimul::adapter::spiStart;
+using lasecsimul::adapter::spiEngineTraceEnabled;
 
 struct SpiBytePairPins {
     uint32_t clock = 0;
@@ -257,6 +188,8 @@ struct AdcStreamState {
 /* O quadro da UART no fio (start, dado, paridade, stop; amostragem do RX; quadros sem bordas; monitores) e' o motor comum
  * core/include/lasecsimul/adapter/UartWire.hpp, o mesmo do STM32. Aqui fica so' o que e' do ESP32: o quadro como o
  * UART_CONF0 o monta (usartWriteConf0) e o divisor de baud (CLKDIV, com o APB ou o REF_TICK). */
+using lasecsimul::adapter::addDelayNs;
+using lasecsimul::adapter::delayUntilNs;
 using lasecsimul::adapter::UartRxPhase;
 using lasecsimul::adapter::kUartRxParityErr;
 using lasecsimul::adapter::kUartRxFrameErr;
@@ -287,99 +220,29 @@ struct UsartState : lasecsimul::adapter::UartWire {
     bool useApb = true;
 };
 
-/* O I2C em modo escravo (CTR.MS_MODE 0; ESP32 TRM, I2C slave): o motor ve SCL e SDA nos pads, reconhece
- * START/STOP (SDA mudando com SCL em alto), recebe o endereco e os bytes nas subidas de SCL e dirige SDA (ACK,
- * bits de dado) depois de cada descida, passado o SDA_HOLD; o ESP32 original nao estica o clock. Cada coisa
- * que o firmware ve vai ao QEMU (hw/i2c/esp32_i2c.c, esp32_i2c_vnext_slave): [7:0] byte, [11:8] tipo
- * (I2cSlaveEvent), bit 12 R/W do endereco, [15:13] o ultimo estado da maquina principal no STOP. */
-enum class I2cSlavePhase : uint8_t { Idle, Address, Receive, Transmit, Ignore };
-enum : uint32_t { kI2cSlaveRx = 1, kI2cSlaveAddressed = 2, kI2cSlaveStop = 3, kI2cSlaveTxTaken = 4, kI2cSlaveStretch = 5 };
-// As causas de STRETCH_CAUSE (chips depois do ESP32): o mestre vai ler; a TX FIFO esta' vazia.
-enum : uint32_t { kI2cStretchMasterRead = 0, kI2cStretchTxEmpty = 1 };
-
 struct PadOutput {
     bool enabled = false;
     bool level = false; // nivel pretendido, mesmo com o pino liberado (open-drain alto)
 };
 
-struct I2cState {
-    bool sclInput = true;
-    bool sdaInput = true;
-    bool sclOutputLevel = true;
-    bool sdaOutputLevel = true;
-    bool sclOutputEnabled = false;
-    bool sdaOutputEnabled = false;
-
-    /* Motor mestre de bit-bang genérico (ver i2cWriteRegisterAt/i2cKick/i2cAdvance) -- alimentado
-     * pelos writeReg() que esp32_i2c.c (fork QEMU, hw/i2c/esp32_i2c.c) ja' espelha na arena pra
-     * CADA opcode (RSTART/WRITE/READ/STOP) que seu proprio motor de FIFO/comando/interrupcao
-     * (rodando de verdade dentro do QEMU, com FIFO/registradores/IRQ corretos do ponto de vista do
-     * firmware) processa -- nao ha necessidade nenhuma de duplicar esse motor aqui. Este lado so'
-     * converte cada opcode espelhado numa sequencia eletrica REAL de START/repeated-START/8bits+
-     * ACK/STOP em SCL/SDA, pro dispositivo I2C de verdade no barramento perceber -- generico pra'
-     * qualquer sequencia real de comandos que o firmware programar, sem suposicao nenhuma sobre
-     * biblioteca ou dispositivo especifico (achado original 2026-07-25: Wire.write() "funcionava"
-     * do ponto de vista do proprio QEMU, mas nenhum bit real saia pro barramento -- as escritas
-     * de registrador do QEMU eram descartadas em silencio; write/read continuavam stubs vazios).
-     * `lastAck`/`lastReadByte` sao o canal de retorno pro QEMU: `i2cReadRegister()` devolve o ACK
-     * real (bit0 de A_I2C_STATUS) e o byte recebido (A_I2C_CMD) pra' esp32_i2c_event() completar
-     * o WRITE/READ com dado REAL, nao mais um resultado sempre-sucesso fixo. */
-    std::deque<I2cOp> pendingOps;
-    I2cPhase phase = I2cPhase::Idle;
-    uint8_t bitIndex = 0;
-    uint8_t shiftByte = 0;
-    bool pendingNack = false;    // ACK_VAL da leitura em andamento (ver I2cOp::nack)
-    bool lastAck = false;        // ultimo ACK observado (write) ou enviado (read) -- ver A_I2C_STATUS
-    uint8_t lastReadByte = 0;    // ultimo byte recebido eletricamente -- ver A_I2C_CMD (readRegister)
-    /* Periodo de 1 bit (metade do ciclo SCL) em ns. Aprendido do PROPRIO fork QEMU: cada escrita
-     * real de LOW_PERIOD/HIGH_PERIOD (esp32_i2c_updt_frequency) ja' espelha o periodo de bit
-     * COMPLETO calculado do clock configurado de verdade via writeReg(A_I2C_LOW_PERIOD, period_ns)
-     * -- ver i2cWriteRegisterAt. So' usa um palpite de 400kHz (comum em Wire.setClock() de
-     * bibliotecas de display) antes da primeira configuracao real chegar; qualquer firmware que
-     * configure o clock (todo mundo, mais cedo ou mais tarde) substitui isto pelo valor real. */
-    uint64_t halfPeriodNs = kI2cDefaultHalfPeriodNs;
+/* O escravo (CTR.MS_MODE 0; ESP32 TRM, I2C slave) conta ao QEMU cada evento kI2cSlave* (esp32_i2c_vnext_slave). Os chips
+ * depois do ESP32 seguram SCL (SLAVE_SCL_STRETCH_EN) ate' o firmware o soltar (SLAVE_SCL_STRETCH_CLR): o Arduino enche a TX
+ * FIFO no onRequest() enquanto isso. */
+struct I2cState : lasecsimul::adapter::I2cWire {
+    I2cState() {
+        slaveMode = true; // CTR.MS_MODE 0 no reset
+        sAddresses[0] = 0;
+    }
     uint64_t sclCycles = 0;       // LOW_PERIOD + 1 + HIGH_PERIOD + 7: o periodo de SCL em ciclos de APB_CLK
     uint64_t apbHz = 40'000'000;
-    uint64_t dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-    // Operacao em curso (a que i2cKick tirou da fila) e o log de resultados das operacoes com
-    // `record`, lido pelo Core via kI2cCoreResultOffset: [7:0] byte lido, bit 8 ACK, [10:9] tipo.
-    I2cOp currentOp{I2cOpKind::Stop};
-    std::deque<uint32_t> coreResults;
-
-    // Escravo (ver I2cSlavePhase)
-    bool slaveMode = true; // CTR.MS_MODE 0 no reset: o I2C sai do reset como escravo
-    uint16_t slaveAddr = 0;
-    uint64_t sdaHoldNs = 0;
-    I2cSlavePhase sPhase = I2cSlavePhase::Idle;
-    uint8_t sClocks = 0;      // subidas de SCL neste byte (9 com o ACK)
-    uint8_t sShift = 0;
-    uint8_t sTxByte = 0xFF;
-    bool sRead = false;       // o mestre le (R/W do endereco)
-    bool sAddressed = false;  // o endereco desta transacao era o nosso (o STOP vai ao firmware)
-    bool sMasterAck = true;
-    uint8_t sLastState = 0;   // I2C_STATUS.SCL_MAIN_STATE_LAST: 2 ACK do endereco, 5 ACK dado, 6 espera ACK
-    bool sSdaLow = false;     // o nivel que SDA toma em sSdaDueNs
-    uint64_t sSdaDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-    std::deque<uint8_t> sTx;  // a TX FIFO do escravo, como o firmware a encheu
-    // SCL seguro baixo pelo escravo (SLAVE_SCL_STRETCH_EN dos chips depois do ESP32) ate' o firmware o soltar
-    // (SLAVE_SCL_STRETCH_CLR): o Arduino enche a TX FIFO no onRequest() enquanto isso. sSclDueNs: quando solta.
-    bool sStretchEn = false;
-    bool sStretched = false;
-    uint64_t sSclDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-    // O mestre espera o SCL que soltou e alguem segura (i2cClockHeld): desde quando, 0 se nao espera.
-    uint64_t sclWaitSinceNs = 0;
-    std::deque<uint32_t> sEvents;
-    bool statusChanged = false; // I2C_SR e o byte recebido vao ao QEMU em drain_guest_events
+    bool statusChanged = false;   // I2C_SR e o byte recebido vao ao QEMU em drain_guest_events
 };
 
-struct SpiState {
+struct SpiState : lasecsimul::adapter::SpiWire {
     bool clkInput = false;
-    bool misoInput = false;
     bool mosiInput = false;
     uint8_t csInput = 0xFF;
-    bool clkOutputLevel = false;
     bool misoOutputLevel = false;
-    bool mosiOutputLevel = false;
     uint8_t csOutputLevel = 0xFF; // bit n: CSn
     // O periferico sai do reset como mestre: ligado a um pad, ja' dirige SCK e MOSI parados. Solto ate' a primeira
     // transacao, um pull-up no fio fazia dele uma borda a mais.
@@ -392,37 +255,9 @@ struct SpiState {
     // entao ocioso=alto). Ver spiUpdateCs/SpiState::pinReg/csAsserted abaixo.
     uint8_t csOutputEnabled = 0x3F;
 
-    /* Motor mestre de bit-bang (ver spiWriteRegisterAt/spiKick/spiAdvance) -- mesma logica do I2C
-     * acima, alimentado pelos writeReg(iomem.addr+0x80=A_SPI_W0, byte) que esp32_spi.c ja espelha
-     * um byte de cada vez (pausado pelo timer INTERNO do proprio QEMU, ver esp32_spi_event) pra
-     * toda transacao HSPI/VSPI (numero>=2 -- SPI0/SPI1, dedicados a flash/PSRAM onboard, processam
-     * 100% dentro do QEMU via ssi_transfer interno e NUNCA chegam aqui). */
-    // Cada entrada e' o valor espelhado: [7:0] o byte do MOSI, bit 8 (kSpiRxCaptureBit) = amostrar o
-    // MISO deste byte, [31:16] a posicao dele no buffer de recepcao do QEMU.
-    // Desde o patch 0022 cada valor e' um pedaco de 1 a 8 bits de uma fase da transacao: [7:0] os bits
-    // do MOSI (o primeiro no bit 7), bit 8 amostrar o MISO, [11:9] 8 - bits, bit 13 sem clock (dummy com
-    // USR_DUMMY_IDLE), bit 14 CPHA, [31:16] a posicao do byte recebido.
-    std::deque<uint32_t> pendingBytes;
-    SpiPhase phase = SpiPhase::Idle;
-    uint8_t edge = 0;      // bordas ja' feitas do pedaco em curso (1..2n)
-    uint8_t chunkBits = 8;
-    bool cpha = false;
-    bool noClock = false;
-    uint8_t shiftByte = 0;
-    // Recepcao: o mestre amostra o MISO na borda de captura do modo e, no fim do pedaco, o deixa em
-    // rxBytes (mesmo formato, bits alinhados a esquerda, bit 8 = valido) para o Core levar ao W0..W15 ou
-    // ao DMA do QEMU (kSpiRxOffset).
-    bool captureRx = false;
-    uint16_t rxIndex = 0;
-    uint8_t rxShift = 0;
-    std::deque<uint32_t> rxBytes;
-    uint64_t bitPeriodPs = kSpiDefaultBitPeriodPs;
-    // Inicio da sequencia continua de pedacos em curso e os bits dela antes do pedaco atual: toda borda e'
-    // medida daqui (spiEdgeDueNs), sem somar o arredondamento de cada byte.
-    uint64_t wireStartNs = 0;
-    uint64_t wireBits = 0;
-    uint64_t wirePeriodPs = 0;
-    uint64_t dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
+    /* O motor e' alimentado pelos writeReg(iomem.addr+0x80=A_SPI_W0) que esp32_spi.c espelha, um pedaco por vez, em toda
+     * transacao HSPI/VSPI (numero>=2 -- SPI0/SPI1, dedicados a flash/PSRAM onboard, processam 100% dentro do QEMU via
+     * ssi_transfer interno e NUNCA chegam aqui). O formato do pedaco e' o de SpiWire::pendingBytes. */
 
     /* CS0 de hardware (ver spiUpdateCs/spiWriteRegisterAt) -- automatico, espelhado por
      * esp32_spi.c: `pinReg` reflete SPI_PIN_REG real (CS0_DIS bit0, CS0_POL bit13) sempre que o
@@ -433,18 +268,7 @@ struct SpiState {
     uint32_t pinReg = 0x6; // mesmo default real de esp32_spi_reset(): CS1_DIS|CS2_DIS, CS0 habilitado
     bool csAsserted = false;
 
-    // Blocos sem bordas: a decisao de spiSilence e a versao do roteamento em que ela foi tomada, os bytes
-    // anunciados ao Core e ainda nao drenados, e os recebidos esperando a ultima amostragem.
-    uint64_t silenceEpoch = 0;
-    SpiSilence silence = SpiSilence::Edges;
-    bool misoIsMosi = false; // o MISO escolheu o proprio pad do MOSI
-    uint32_t silentClockPin = LSDN_SPI_WIRE_NO_PIN;
-    uint32_t silentDataPin = LSDN_SPI_WIRE_NO_PIN;
-    uint32_t silentBits = 0;
-    bool silentMosi = false; // o ultimo bit do bloco, onde o MOSI fica
-    std::deque<LsdnSpiWireByte> tap;
-    std::deque<SpiSilentRx> silentRx;
-    uint32_t nextRxSeq = 0;
+    uint64_t silenceEpoch = 0; // a versao do roteamento em que `silence` foi decidido (spiSilence)
 };
 
 /* LED PWM (ESP32 TRM, LED_PWM chapter), modelado como o hardware: cada timer tem um contador que
@@ -851,16 +675,6 @@ uint64_t usartStartAddress(uint32_t index) { return kUartBase[index < 3 ? index 
 uint64_t i2cStartAddress(uint32_t index) { return kI2cBase[index == 0 ? 0 : 1]; }
 uint64_t spiStartAddress(uint32_t index) { return kSpiBase[index == 0 ? 0 : 1]; }
 
-uint64_t addDelayNs(uint64_t nowNs, uint64_t delayNs) {
-    if (delayNs > LSDN_QEMU_MODULE_NO_WAKEUP - nowNs) return LSDN_QEMU_MODULE_NO_WAKEUP;
-    return nowNs + delayNs;
-}
-
-uint64_t delayUntilNs(uint64_t dueNs, uint64_t nowNs) {
-    if (dueNs == LSDN_QEMU_MODULE_NO_WAKEUP) return LSDN_QEMU_MODULE_NO_WAKEUP;
-    return dueNs <= nowNs ? 0 : dueNs - nowNs;
-}
-
 void usartWriteConf0(UsartState& usart, uint32_t data, uint64_t nowNs) {
     const uint8_t dataBitsField = static_cast<uint8_t>((data & 0b001100u) >> 2u);
     usart.dataBits = static_cast<uint8_t>(5u + dataBitsField);
@@ -1008,10 +822,8 @@ void pcntInputAt(PcntState& pcnt, uint32_t index, bool level, uint64_t nowNs);
 void mcpwmInputAt(McpwmUnit& unit, uint32_t input, bool level, uint64_t nowNs);
 void twaiInputAt(TwaiState& twai, bool level, uint64_t nowNs);
 
-void i2cInputAt(I2cState& i2c, uint32_t index, bool scl, bool level, uint64_t nowNs);
 void rmtRxInputAt(RmtState& rmt, uint32_t n, bool level, uint64_t nowNs);
 
-void spiMisoInputAt(SpiState& spi, bool level, uint64_t nowNs);
 
 void signalSetInputLevelAt(Esp32SharedState& state, SignalDesc signal, bool level, uint64_t nowNs) {
     // The digital peripheral domain does not sample pads while its clock is gated. Keep the resolved
@@ -1907,175 +1719,6 @@ const LsdnQemuModuleVTable kUsartModuleVTable = {
     &usartDrainWireTapByte, &usartGetPinStates, &usartSetInputVoltagesAt,
 };
 
-// SDA do escravo depois de SDA_HOLD (no minimo 50 ns: SCL e SDA nao mudam no mesmo solve).
-void i2cSlaveDriveSda(I2cState& i2c, bool low, uint64_t nowNs) {
-    i2c.sSdaLow = low;
-    i2c.sSdaDueNs = addDelayNs(nowNs, std::max<uint64_t>(i2c.sdaHoldNs, 50));
-}
-
-void i2cSlaveLoadByte(I2cState& i2c) {
-    if (i2c.sTx.empty()) {
-        i2c.sTxByte = 0xFF; // a FIFO vazia: o barramento fica em alto
-        return;
-    }
-    i2c.sTxByte = i2c.sTx.front();
-    i2c.sTx.pop_front();
-    i2c.sEvents.push_back(i2c.sTxByte | (kI2cSlaveTxTaken << 8));
-}
-
-
-bool i2cSlaveTraceEnabled() {
-    static const bool enabled = [] {
-        const char* value = std::getenv("LASECSIMUL_I2C_SLAVE_TRACE");
-        return value && *value && value[0] != '0';
-    }();
-    return enabled;
-}
-
-void i2cSlaveEvent(I2cState& i2c, uint32_t event, uint64_t nowNs) {
-    i2c.sEvents.push_back(event);
-    if (i2cSlaveTraceEnabled())
-        std::fprintf(stderr, "[I2C-SLAVE] t=%llu addr=0x%02x event=%u byte=0x%02x\n", static_cast<unsigned long long>(nowNs),
-                     i2c.slaveAddr, (event >> 8) & 0xFu, event & 0xFFu);
-}
-
-void i2cSlaveEdge(I2cState& i2c, bool sclBefore, bool sdaBefore, uint64_t nowNs);
-
-/* O escravo segura SCL baixo (o mestre acabou de baixa-lo) e avisa o firmware com a causa. */
-void i2cSlaveStretch(I2cState& i2c, uint32_t cause, uint64_t nowNs) {
-    i2c.sStretched = true;
-    i2c.sclOutputEnabled = true;
-    i2c.sclOutputLevel = false;
-    i2c.sSclDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-    i2cSlaveEvent(i2c, (kI2cSlaveStretch << 8) | (cause << 12), nowNs);
-}
-
-/* O escravo larga SCL: o primeiro bit do byte em SDA, e SCL solto depois do tempo de setup do dado (250 ns). */
-void i2cSlaveUnstretch(I2cState& i2c, uint64_t nowNs) {
-    i2c.sStretched = false;
-    i2cSlaveLoadByte(i2c);
-    i2cSlaveDriveSda(i2c, (i2c.sTxByte & 0x80u) == 0, nowNs);
-    i2c.sSclDueNs = addDelayNs(i2c.sSdaDueNs, 250);
-}
-
-/* O nivel de SCL ou SDA que a matriz traz do pad ao I2C `index` (o mestre amostra dali; o escravo reage a borda). */
-void i2cInputAt(I2cState& i2c, uint32_t index, bool scl, bool level, uint64_t nowNs) {
-    const bool sclBefore = i2c.sclInput, sdaBefore = i2c.sdaInput;
-    if (scl) i2c.sclInput = level;
-    else i2c.sdaInput = level;
-    if (sclBefore == i2c.sclInput && sdaBefore == i2c.sdaInput) return;
-    static int traced = 0;
-    if (i2cSlaveTraceEnabled() && i2c.slaveMode && traced < 80) {
-        ++traced;
-        std::fprintf(stderr, "[I2C-SLAVE] in i2c%u t=%llu scl=%d sda=%d addr=0x%02x phase=%d clocks=%u\n", index,
-                     static_cast<unsigned long long>(nowNs), i2c.sclInput, i2c.sdaInput, i2c.slaveAddr,
-                     static_cast<int>(i2c.sPhase), i2c.sClocks);
-    }
-    if (i2c.slaveMode) i2cSlaveEdge(i2c, sclBefore, sdaBefore, nowNs);
-    // O mestre esperava SCL subir (clock stretching): o meio periodo alto conta daqui.
-    if (scl && level && i2c.sclWaitSinceNs) {
-        i2c.sclWaitSinceNs = 0;
-        i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-    }
-}
-
-/* Uma borda de SCL ou SDA nos pads, com os niveis de antes. */
-void i2cSlaveEdge(I2cState& i2c, bool sclBefore, bool sdaBefore, uint64_t nowNs) {
-    const bool scl = i2c.sclInput, sda = i2c.sdaInput;
-    if (scl && sclBefore && sda != sdaBefore) {
-        if (!sda) { // START ou START repetido
-            i2c.sPhase = I2cSlavePhase::Address;
-            i2c.sClocks = 0;
-            i2c.sShift = 0;
-        } else {    // STOP
-            if (i2c.sAddressed)
-                i2cSlaveEvent(i2c, (kI2cSlaveStop << 8) | (uint32_t(i2c.sLastState) << 13) | (i2c.sRead ? 1u << 12 : 0), nowNs);
-            i2c.sAddressed = false;
-            i2c.sPhase = I2cSlavePhase::Idle;
-        }
-        if (i2c.sSdaLow) i2cSlaveDriveSda(i2c, false, nowNs);
-        return;
-    }
-    if (scl == sclBefore) return;
-    if (scl) { // subida: amostra
-        switch (i2c.sPhase) {
-            case I2cSlavePhase::Address:
-            case I2cSlavePhase::Receive:
-                if (i2c.sClocks < 8) i2c.sShift = static_cast<uint8_t>((i2c.sShift << 1) | (sda ? 1u : 0u));
-                if (++i2c.sClocks == 8) {
-                    if (i2c.sPhase == I2cSlavePhase::Address) {
-                        if ((i2c.sShift >> 1) != (i2c.slaveAddr & 0x7Fu)) {
-                            i2c.sPhase = I2cSlavePhase::Ignore; // outro endereco: ate' o proximo START
-                            break;
-                        }
-                        i2c.sRead = (i2c.sShift & 1u) != 0;
-                        i2c.sAddressed = true;
-                        i2c.sLastState = 2;
-                        i2cSlaveEvent(i2c, (kI2cSlaveAddressed << 8) | (i2c.sRead ? 1u << 12 : 0), nowNs);
-                    } else {
-                        i2c.sLastState = 5;
-                        i2cSlaveEvent(i2c, i2c.sShift | (kI2cSlaveRx << 8), nowNs);
-                    }
-                }
-                break;
-            case I2cSlavePhase::Transmit:
-                if (++i2c.sClocks == 9) {
-                    i2c.sMasterAck = !sda;
-                    i2c.sLastState = 6;
-                }
-                break;
-            default:
-                break;
-        }
-        return;
-    }
-    // descida: dirige o proximo bit
-    switch (i2c.sPhase) {
-        case I2cSlavePhase::Address:
-        case I2cSlavePhase::Receive:
-            if (i2c.sClocks == 8) {
-                i2cSlaveDriveSda(i2c, true, nowNs); // ACK
-            } else if (i2c.sClocks == 9) {
-                i2c.sClocks = 0;
-                i2c.sShift = 0;
-                if (i2c.sPhase == I2cSlavePhase::Address && i2c.sRead) {
-                    i2c.sPhase = I2cSlavePhase::Transmit;
-                    if (i2c.sStretchEn) {
-                        i2cSlaveDriveSda(i2c, false, nowNs);
-                        i2cSlaveStretch(i2c, kI2cStretchMasterRead, nowNs);
-                    } else {
-                        i2cSlaveLoadByte(i2c);
-                        i2cSlaveDriveSda(i2c, (i2c.sTxByte & 0x80u) == 0, nowNs);
-                    }
-                } else {
-                    i2c.sPhase = I2cSlavePhase::Receive;
-                    i2cSlaveDriveSda(i2c, false, nowNs);
-                }
-            }
-            break;
-        case I2cSlavePhase::Transmit:
-            if (i2c.sClocks >= 1 && i2c.sClocks <= 7) {
-                i2cSlaveDriveSda(i2c, ((i2c.sTxByte >> (7 - i2c.sClocks)) & 1u) == 0, nowNs);
-            } else if (i2c.sClocks == 8) {
-                i2cSlaveDriveSda(i2c, false, nowNs); // o ACK e' do mestre
-            } else if (i2c.sClocks == 9) {
-                i2c.sClocks = 0;
-                if (i2c.sMasterAck && i2c.sStretchEn && i2c.sTx.empty()) {
-                    i2cSlaveDriveSda(i2c, false, nowNs);
-                    i2cSlaveStretch(i2c, kI2cStretchTxEmpty, nowNs);
-                } else if (i2c.sMasterAck) {
-                    i2cSlaveLoadByte(i2c);
-                    i2cSlaveDriveSda(i2c, (i2c.sTxByte & 0x80u) == 0, nowNs);
-                } else {
-                    i2c.sPhase = I2cSlavePhase::Ignore; // NACK: a leitura acabou, espera o STOP
-                }
-            }
-            break;
-        default:
-            break;
-    }
-}
-
 void i2cReset(LsdnQemuModule* module) {
     auto* s = reinterpret_cast<I2cModuleState*>(module);
     s->chip->i2cs[s->index] = {};
@@ -2095,13 +1738,6 @@ constexpr uint32_t kI2cCmdOpcodeShift = 11;
 constexpr uint32_t kI2cCmdAckValBit = 1u << 10;
 constexpr uint32_t kI2cCmdOpcodeMask = 0x7u;
 enum : uint32_t { kI2cOpRstart = 0, kI2cOpWrite = 1, kI2cOpRead = 2, kI2cOpStop = 3 };
-// Transacao I2C comandada pelo Core (VNEXT_B: BATCH que o fast path nao pode atender -- ha
-// instrumento, pull-up ou dispositivo sem i2c_transfer no barramento). Registradores privados,
-// fora do mapa real do periferico. Palavra de operacao: [7:0] byte, [9:8] tipo (I2cOpKind),
-// bit 10 NACK (leitura), bit 11 abortar no NACK (escrita); toda operacao assim registra resultado.
-constexpr uint64_t kI2cCoreOpOffset = LSDN_I2C_CORE_OP;
-constexpr uint64_t kI2cCoreResultCountOffset = LSDN_I2C_CORE_RESULT_COUNT;
-constexpr uint64_t kI2cCoreResultOffset = LSDN_I2C_CORE_RESULT;
 // Escravo: o evento mais antigo para o QEMU (ver I2cSlavePhase), bit 63 = havia um.
 constexpr uint64_t kI2cSlaveEventOffset = 0xF0C;
 constexpr uint64_t kI2cSlaveStretchOffset = 0xF20; // SCL_STRETCH_CONF do QEMU (0xF00-0xF14: LSDN_I2C_CORE_*)
@@ -2112,267 +1748,6 @@ constexpr uint64_t kI2cSdaHoldOffset = 0x30;
 constexpr uint32_t kI2cCtrMsModeBit = 1u << 4;
 constexpr uint32_t kI2cFifoConfTxRstBit = 1u << 13;
 
-void i2cKick(I2cState& i2c, uint64_t nowNs);
-
-/* SCL e SDA nao podem mudar no mesmo solve: os PIN_CHANGE de nos distintos nao possuem uma ordem
- * eletrica garantida. Um intervalo minimo separa a descida de SCL da troca de SDA, preservando o
- * mesmo meio-periodo total (salvo clocks patologicos de 1 ns) e evitando START/STOP falsos. */
-uint64_t i2cEdgeSettleNs(const I2cState& i2c) {
-    return std::max<uint64_t>(1, i2c.halfPeriodNs / 4u);
-}
-uint64_t i2cLowRemainderNs(const I2cState& i2c) {
-    const uint64_t separationNs = i2cEdgeSettleNs(i2c);
-    return i2c.halfPeriodNs > separationNs ? i2c.halfPeriodNs - separationNs : 1;
-}
-
-/* O mestre soltou SCL meio periodo atras e ele segue baixo: um escravo o segura (clock stretching). A fase espera a
- * subida (i2cInputAt), sem evento novo. Sem subida em kI2cStretchLimitNs (um barramento sem pull-up), segue como o
- * controlador, que desiste pelo seu timeout. */
-constexpr uint64_t kI2cStretchLimitNs = 13'000'000;
-
-bool i2cClockHeld(I2cState& i2c, uint64_t nowNs) {
-    if (i2c.sclInput) {
-        i2c.sclWaitSinceNs = 0;
-        return false;
-    }
-    if (i2c.sclWaitSinceNs && nowNs - i2c.sclWaitSinceNs >= kI2cStretchLimitNs) {
-        i2c.sclWaitSinceNs = 0;
-        return false;
-    }
-    if (!i2c.sclWaitSinceNs) i2c.sclWaitSinceNs = std::max<uint64_t>(nowNs, 1);
-    i2c.dueNs = addDelayNs(nowNs, kI2cStretchLimitNs);
-    return true;
-}
-
-void i2cAdvance(I2cState& i2c, uint64_t nowNs) {
-    switch (i2c.phase) {
-        case I2cPhase::StartFall:
-        case I2cPhase::WriteBitHold:
-        case I2cPhase::WriteAckHold:
-        case I2cPhase::ReadBitHold:
-        case I2cPhase::ReadAckHold:
-        case I2cPhase::StopRise:
-            if (i2cClockHeld(i2c, nowNs)) return; // SCL foi solto na fase anterior
-            break;
-        default:
-            break;
-    }
-    switch (i2c.phase) {
-        case I2cPhase::Idle:
-            return;
-
-        // ---- START / repeated-START (opcode Restart -- ver I2cOpKind) ----
-        case I2cPhase::RestartRelease:
-            i2c.sclOutputLevel = false; // primeiro baixa SCL; SDA so muda no proximo solve
-            i2c.phase = I2cPhase::RestartDataHigh;
-            i2c.dueNs = addDelayNs(nowNs, i2cEdgeSettleNs(i2c));
-            return;
-
-        case I2cPhase::RestartDataHigh:
-            i2c.sdaOutputEnabled = true;
-            i2c.sdaOutputLevel = true; // solta/sobe SDA -- recria "barramento ocioso"
-            i2c.phase = I2cPhase::RestartClockHigh;
-            i2c.dueNs = addDelayNs(nowNs, i2cLowRemainderNs(i2c));
-            return;
-
-        case I2cPhase::RestartClockHigh:
-            i2c.sclOutputLevel = true; // SCL e SDA altos -- precondicao do START satisfeita
-            i2c.phase = I2cPhase::StartFall;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-
-        case I2cPhase::StartFall:
-            i2c.sdaOutputLevel = false; // SDA cai com SCL alto -- START/repeated-START completo
-            i2c.phase = I2cPhase::StartSettle;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-
-        case I2cPhase::StartSettle:
-            i2c.sclOutputLevel = false; // SCL desce -- pronto pro 1o bit do proximo Write
-            i2c.phase = I2cPhase::Idle;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-
-        // ---- WRITE (mestre envia um byte) ----
-        case I2cPhase::WriteBitSetup:
-            i2c.sclOutputLevel = true; // sobe SCL -- escravo amostra o bit agora
-            i2c.phase = I2cPhase::WriteBitHold;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-
-        case I2cPhase::WriteBitHold:
-            i2c.sclOutputLevel = false;
-            ++i2c.bitIndex;
-            i2c.phase = I2cPhase::WriteBitChange;
-            i2c.dueNs = addDelayNs(nowNs, i2cEdgeSettleNs(i2c));
-            return;
-
-        case I2cPhase::WriteBitChange:
-            if (i2c.bitIndex < 8) {
-                i2c.sdaOutputLevel = (i2c.shiftByte & (0x80u >> i2c.bitIndex)) != 0;
-                i2c.phase = I2cPhase::WriteBitSetup;
-            } else {
-                // Libera SDA pro escravo dirigir o ACK -- mesma convencao de
-                // devices/simulide-complex/src/lib.c::i2c_clock_bit (so' PUXA pra baixo, nunca
-                // dirige alto; depende do pull-up externo do circuito do usuario, igual hardware
-                // real e igual o proprio SimulIDE exige).
-                i2c.sdaOutputEnabled = false;
-                i2c.phase = I2cPhase::WriteAckSetup;
-            }
-            i2c.dueNs = addDelayNs(nowNs, i2cLowRemainderNs(i2c));
-            return;
-
-        case I2cPhase::WriteAckSetup:
-            i2c.sclOutputLevel = true; // sobe SCL -- amostra o ACK do escravo em sdaInput a seguir
-            i2c.phase = I2cPhase::WriteAckHold;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-
-        case I2cPhase::WriteAckHold:
-            i2c.lastAck = !i2c.sdaInput; // ACK real = SDA puxado pra baixo pelo escravo
-            i2c.sclOutputLevel = false;
-            i2c.phase = I2cPhase::WriteAckRelease;
-            i2c.dueNs = addDelayNs(nowNs, i2cEdgeSettleNs(i2c));
-            if (i2c.currentOp.record) {
-                i2c.coreResults.push_back((i2c.lastAck ? 1u << 8 : 0u) |
-                                          (static_cast<uint32_t>(I2cOpKind::Write) << 9));
-            }
-            if (!i2c.lastAck && i2c.currentOp.abortOnNack) {
-                // NACK com ACK_CHECK_EN: o controlador para de executar comandos; o barramento e'
-                // liberado com STOP em vez de seguir mandando bytes que ninguem confirma.
-                i2c.pendingOps.clear();
-                i2c.pendingOps.push_back(I2cOp{I2cOpKind::Stop});
-            }
-            return;
-
-        case I2cPhase::WriteAckRelease:
-            i2c.sdaOutputEnabled = true;
-            i2c.sdaOutputLevel = true; // retoma controle, idle-alto -- base limpa pro proximo passo
-            i2c.phase = I2cPhase::Idle;
-            i2c.dueNs = addDelayNs(nowNs, i2cLowRemainderNs(i2c));
-            return;
-
-        // ---- READ (mestre recebe um byte do escravo) ----
-        case I2cPhase::ReadBitSetup:
-            i2c.sclOutputLevel = true; // sobe SCL -- o mestre amostra SDA (dirigido pelo escravo) com SCL alto
-            i2c.phase = I2cPhase::ReadBitHold;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-
-        case I2cPhase::ReadBitHold:
-            i2c.shiftByte = static_cast<uint8_t>((i2c.shiftByte << 1) | (i2c.sdaInput ? 1u : 0u));
-            i2c.sclOutputLevel = false;
-            ++i2c.bitIndex;
-            if (i2c.bitIndex < 8) {
-                i2c.phase = I2cPhase::ReadBitSetup;
-                i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            } else {
-                // Mestre agora dirige o ACK/NACK: ACK (mais bytes a seguir) = puxa SDA pra baixo;
-                // NACK (ultimo byte da leitura) = libera SDA (sobe via pull-up) -- MESMA convencao
-                // open-drain do WRITE acima, so' que quem decide agora e' o ACK_VAL do firmware
-                // (I2cOp::nack), nao o escravo.
-                i2c.phase = I2cPhase::ReadAckDrive;
-                i2c.dueNs = addDelayNs(nowNs, i2cEdgeSettleNs(i2c));
-            }
-            return;
-
-        case I2cPhase::ReadAckDrive:
-            if (i2c.pendingNack) {
-                i2c.sdaOutputEnabled = false;
-            } else {
-                i2c.sdaOutputEnabled = true;
-                i2c.sdaOutputLevel = false;
-            }
-            i2c.phase = I2cPhase::ReadAckSetup;
-            i2c.dueNs = addDelayNs(nowNs, i2cLowRemainderNs(i2c));
-            return;
-
-        case I2cPhase::ReadAckSetup:
-            i2c.sclOutputLevel = true; // sobe SCL -- ACK/NACK do mestre fica visivel no barramento
-            i2c.phase = I2cPhase::ReadAckHold;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-
-        case I2cPhase::ReadAckHold:
-            i2c.sclOutputLevel = false;
-            i2c.phase = I2cPhase::ReadAckRelease;
-            i2c.dueNs = addDelayNs(nowNs, i2cEdgeSettleNs(i2c));
-            return;
-
-        case I2cPhase::ReadAckRelease:
-            i2c.sdaOutputEnabled = true;
-            i2c.sdaOutputLevel = true; // retoma controle, idle-alto
-            i2c.lastReadByte = i2c.shiftByte; // disponibiliza o byte pro readRegister(A_I2C_CMD)
-            if (i2c.currentOp.record) {
-                i2c.coreResults.push_back(i2c.shiftByte | (i2c.pendingNack ? 0u : 1u << 8) |
-                                          (static_cast<uint32_t>(I2cOpKind::Read) << 9));
-            }
-            i2c.phase = I2cPhase::Idle;
-            i2c.dueNs = addDelayNs(nowNs, i2cLowRemainderNs(i2c));
-            return;
-
-        // ---- STOP ----
-        case I2cPhase::StopSetup:
-            i2c.sclOutputLevel = true; // sobe SCL com SDA ainda baixo -- prepara a borda do STOP
-            i2c.phase = I2cPhase::StopRise;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-
-        case I2cPhase::StopRise:
-            i2c.sdaOutputLevel = true; // SDA sobe com SCL alto: STOP completo
-            i2c.sclOutputEnabled = false; // barramento livre -- pull-up externo mantem os niveis
-            i2c.sdaOutputEnabled = false;
-            i2c.phase = I2cPhase::Idle;
-            i2c.dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-            return;
-    }
-}
-
-void i2cKick(I2cState& i2c, uint64_t nowNs) {
-    if (i2c.phase != I2cPhase::Idle || i2c.dueNs != LSDN_QEMU_MODULE_NO_WAKEUP) return;
-    if (i2c.pendingOps.empty()) return;
-
-    const I2cOp op = i2c.pendingOps.front();
-    i2c.pendingOps.pop_front();
-    i2c.currentOp = op;
-
-    switch (op.kind) {
-        case I2cOpKind::Restart:
-            i2c.sclOutputEnabled = true;
-            i2c.sclOutputLevel = false; // garante SCL baixo antes de soltar SDA (RestartRelease)
-            i2c.sdaOutputEnabled = true;
-            i2c.sdaOutputLevel = true;
-            i2c.phase = I2cPhase::RestartRelease;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-
-        case I2cOpKind::Write:
-            i2c.shiftByte = op.byte;
-            i2c.bitIndex = 0;
-            i2c.sdaOutputEnabled = true;
-            i2c.sdaOutputLevel = (i2c.shiftByte & 0x80u) != 0; // MSB primeiro
-            i2c.phase = I2cPhase::WriteBitSetup;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-
-        case I2cOpKind::Read:
-            i2c.shiftByte = 0;
-            i2c.bitIndex = 0;
-            i2c.pendingNack = op.nack;
-            i2c.sdaOutputEnabled = false; // libera SDA -- o ESCRAVO dirige durante a leitura
-            i2c.phase = I2cPhase::ReadBitSetup;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-
-        case I2cOpKind::Stop:
-            i2c.sdaOutputEnabled = true;
-            i2c.sdaOutputLevel = false; // SDA baixo antes de subir -- STOP real
-            i2c.phase = I2cPhase::StopSetup;
-            i2c.dueNs = addDelayNs(nowNs, i2c.halfPeriodNs);
-            return;
-    }
-}
-
 void i2cWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value, uint64_t nowNs) {
     auto* s = reinterpret_cast<I2cModuleState*>(module);
     if (s->index >= s->chip->i2cs.size()) return;
@@ -2380,25 +1755,13 @@ void i2cWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
     const uint64_t offset = address - i2cStartAddress(s->index);
     const uint32_t data = static_cast<uint32_t>(value);
 
-    if (offset == LSDN_I2C_CORE_PERIOD) {
-        if (data > 0) i2c.halfPeriodNs = std::max<uint64_t>(1, data / 2u);
-        return;
-    }
+    if (lasecsimul::adapter::i2cCoreWrite(i2c, offset, value, nowNs)) return;
     if (offset == kI2cLowPeriodOffset) {
         // esp32_i2c_updt_frequency (fork QEMU) espelha aqui o periodo de BIT COMPLETO real (ns),
         // ja' calculado do clock configurado de verdade (LOW_PERIOD/HIGH_PERIOD + APB freq) --
         // aprende de uma vez (fica valendo pras transacoes seguintes), substitui o palpite inicial.
-        if (data > 0) i2c.halfPeriodNs = std::max<uint64_t>(1, data / 2u);
+        if (data > 0) i2c.setPeriod(data);
         i2c.sclCycles = value >> 32;
-        return;
-    }
-    if (offset == kI2cCoreOpOffset) {
-        I2cOp op{static_cast<I2cOpKind>((data >> 8) & 0x3u), static_cast<uint8_t>(data & 0xFFu),
-                 (data & (1u << 10)) != 0};
-        op.record = op.kind == I2cOpKind::Write || op.kind == I2cOpKind::Read;
-        op.abortOnNack = op.kind == I2cOpKind::Write && (data & (1u << 11)) != 0;
-        i2c.pendingOps.push_back(op);
-        i2cKick(i2c, nowNs);
         return;
     }
     if (offset == kI2cCtrOffset) {
@@ -2410,17 +1773,12 @@ void i2cWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
         const bool slave = (data & kI2cCtrMsModeBit) == 0;
         if (slave != i2c.slaveMode) {
             i2c.slaveMode = slave;
-            i2c.sPhase = I2cSlavePhase::Idle;
-            if (i2c.sSdaLow) i2cSlaveDriveSda(i2c, false, nowNs);
-            if (i2c.sStretched) {
-                i2c.sStretched = false;
-                i2c.sclOutputEnabled = false;
-            }
+            lasecsimul::adapter::i2cSlaveRelease(i2c, nowNs);
         }
         return;
     }
     if (offset == kI2cSlaveAddrOffset) {
-        i2c.slaveAddr = static_cast<uint16_t>(data & 0x7FFFu);
+        i2c.sAddresses[0] = static_cast<uint16_t>(data & 0x7Fu);
         if (i2cSlaveTraceEnabled()) std::fprintf(stderr, "[I2C-SLAVE] i2c%u SLAVE_ADDR=0x%x\n", s->index, data);
         return;
     }
@@ -2438,7 +1796,7 @@ void i2cWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
     }
     if (offset == kI2cSlaveStretchOffset) { // SCL_STRETCH_CONF: EN 10, CLR 11 (hw/i2c/esp_i2c_v2.c)
         i2c.sStretchEn = (data & (1u << 10)) != 0;
-        if ((data & (1u << 11)) && i2c.sStretched) i2cSlaveUnstretch(i2c, nowNs);
+        if ((data & (1u << 11)) && i2c.sStretched) lasecsimul::adapter::i2cSlaveUnstretch(i2c, nowNs);
         return;
     }
     if (offset >= kI2cCmdOffset && offset < kI2cCmdOffset + kI2cCmdCount * 4) {
@@ -2469,26 +1827,20 @@ uint64_t i2cReadRegister(LsdnQemuModule* module, uint64_t address) {
     if (s->index >= s->chip->i2cs.size()) return 0;
     I2cState& i2c = s->chip->i2cs[s->index];
     const uint64_t offset = address - i2cStartAddress(s->index);
-    if (offset == kI2cCoreResultCountOffset) return i2c.coreResults.size();
-    if (offset == LSDN_I2C_CORE_BUSY) return !i2c.pendingOps.empty() || i2c.phase != I2cPhase::Idle ? 1u : 0u;
+    uint64_t value = 0;
+    if (lasecsimul::adapter::i2cCoreRead(i2c, offset, value)) return value;
     if (offset == kI2cSlaveEventOffset) {
         if (i2c.sEvents.empty()) return 0;
         const uint32_t event = i2c.sEvents.front();
         i2c.sEvents.pop_front();
         return event | (uint64_t(1) << 63);
     }
-    if (offset == kI2cCoreResultOffset) {
-        if (i2c.coreResults.empty()) return 0;
-        const uint32_t result = i2c.coreResults.front();
-        i2c.coreResults.pop_front();
-        return result;
-    }
     if (offset == kI2cStatusOffset) {
         // Mesma forma de I2C_STATUS_REG do hardware real (ver hw/i2c/esp32_i2c.h): BUS_BUSY = bit
         // 4, ACK_REC = bit 0 (0 = ACK recebido, 1 = NACK). esp32_i2c_event() (fork QEMU) agora le'
         // este valor de volta pra decidir ACK_ERR de verdade (antes sempre 0/sucesso fixo).
         uint64_t status = 0;
-        if (!i2c.pendingOps.empty() || i2c.phase != I2cPhase::Idle) status |= (1u << 4);
+        if (i2c.busy()) status |= (1u << 4);
         if (!i2c.lastAck) status |= 1u;
         return status;
     }
@@ -2505,7 +1857,7 @@ uint64_t i2cNextWakeupDelayNsAt(LsdnQemuModule* module, uint64_t nowNs) {
     if (s->chip->digitalClockGated) return LSDN_QEMU_MODULE_NO_WAKEUP;
     if (s->index >= s->chip->i2cs.size()) return LSDN_QEMU_MODULE_NO_WAKEUP;
     const I2cState& i2c = s->chip->i2cs[s->index];
-    return delayUntilNs(std::min({i2c.dueNs, i2c.sSdaDueNs, i2c.sSclDueNs}), nowNs);
+    return delayUntilNs(lasecsimul::adapter::i2cNextDueNs(i2c), nowNs);
 }
 uint64_t i2cNextWakeupDelayNs(LsdnQemuModule* module) { return i2cNextWakeupDelayNsAt(module, 0); }
 
@@ -2514,20 +1866,7 @@ void i2cOnWakeup(LsdnQemuModule* module, uint64_t nowNs) {
     if (s->chip->digitalClockGated) return;
     if (s->index >= s->chip->i2cs.size()) return;
     I2cState& i2c = s->chip->i2cs[s->index];
-    if (i2c.sSdaDueNs != LSDN_QEMU_MODULE_NO_WAKEUP && i2c.sSdaDueNs <= nowNs) {
-        i2c.sSdaDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-        i2c.sdaOutputEnabled = i2c.sSdaLow; // dreno aberto: so' puxa para baixo
-        i2c.sdaOutputLevel = false;
-    }
-    if (i2c.sSclDueNs != LSDN_QEMU_MODULE_NO_WAKEUP && i2c.sSclDueNs <= nowNs) {
-        i2c.sSclDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-        i2c.sclOutputEnabled = false; // o escravo larga SCL
-    }
-    if (i2c.dueNs != LSDN_QEMU_MODULE_NO_WAKEUP && i2c.dueNs <= nowNs) {
-        i2c.dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-        i2cAdvance(i2c, nowNs);
-    }
-    i2cKick(i2c, nowNs);
+    lasecsimul::adapter::i2cWakeup(i2c, nowNs);
     i2c.statusChanged = true;
 }
 
@@ -2578,11 +1917,7 @@ constexpr uint64_t kSpiDataOffset = 0x80;  // A_SPI_W0 -- primeira palavra do bu
 constexpr uint64_t kSpiRxOffset = 0xF80;
 // Canal privado: a resposta do escravo a um byte anunciado por drain_spi_bytes, rx_seq << 32 | o byte.
 constexpr uint64_t kSpiMisoByteOffset = LSDN_SPI_CORE_MISO_BYTE;
-constexpr size_t kSpiBlockBytes = 64;    // pedacos por bloco sem bordas
 constexpr size_t kSpiPendingMax = 4096;  // o QEMU espelha uma rajada inteira de uma vez (LASEC_AT_KIND_WRITE_RUN)
-constexpr uint32_t kSpiRxCaptureBit = 1u << 8;
-constexpr uint32_t kSpiNoClockBit = 1u << 13;
-constexpr uint32_t kSpiCphaBit = 1u << 14;
 constexpr uint32_t kSpiCkIdleEdgeBit = 1u << 29; // SPI_PIN.CK_IDLE_EDGE: o SCK ocioso em alto (CPOL)
 // SPI_PIN: CSn_DIS a partir do bit 0 e MASTER_CS_POL a partir do 6 (ESP-IDF spi_reg.h); o QEMU do ESP32-S3, que
 // tem seis CS, monta o dele na mesma ordem.
@@ -2599,98 +1934,6 @@ void spiUpdateCs(SpiState& spi) {
     const uint32_t active = spi.csAsserted ? ~disabled & kSpiCsMask : 0u;
     spi.csOutputEnabled = kSpiCsMask;
     spi.csOutputLevel = static_cast<uint8_t>(~(active ^ activeHigh) & kSpiCsMask);
-}
-
-// LASECSIMUL_SPI_ENGINE_TRACE=1: cada byte do motor SPI (chegada, início no fio) e o CS de hardware.
-bool spiEngineTraceEnabled() {
-    static const bool enabled = [] {
-        const char* value = std::getenv("LASECSIMUL_SPI_ENGINE_TRACE");
-        return value != nullptr && value[0] != 0 && std::strcmp(value, "0") != 0;
-    }();
-    return enabled;
-}
-
-// Instante da borda `edge` (1.., uma a cada meio periodo) do pedaco em curso. O periodo vem em ps
-// e cada borda e' arredondada uma unica vez a partir do inicio da sequencia, nunca somada a anterior: a
-// 80 MHz (12,5 ns) o SCK sai a 80 MHz na media e o byte dura 100 ns, em vez de 12 ns por bit
-// (83 MHz); uma borda atrasada tambem nao empurra as seguintes.
-uint64_t spiEdgeDueNs(const SpiState& spi, uint64_t edge) {
-    return addDelayNs(spi.wireStartNs, ((2u * spi.wireBits + edge) * spi.wirePeriodPs / 2u + 500u) / 1000u);
-}
-
-// Fim do pedaco: o que o MISO trouxe fica pronto para o Core levar ao QEMU. Sem teto pequeno: num DMA
-// longo milhares de bytes esperam aqui entre duas sincronizacoes, e o QEMU segura o fim da transacao ate'
-// chegarem todos (esp32_spi_finish).
-void spiFinishRx(SpiState& spi) {
-    if (spi.captureRx && spi.rxBytes.size() < (1u << 20))
-        spi.rxBytes.push_back(spi.rxShift | kSpiRxCaptureBit | (static_cast<uint32_t>(spi.rxIndex) << 16));
-    spi.captureRx = false;
-}
-
-// Os bytes recebidos sem bordas cuja ultima amostragem ja' passou vao para rxBytes: com a resposta do escravo,
-// ou com o nivel em que o MISO ficou parado.
-void spiFlushRx(SpiState& spi, uint64_t nowNs) {
-    while (!spi.silentRx.empty() && spi.silentRx.front().sampledNs <= nowNs) {
-        const SpiSilentRx& rx = spi.silentRx.front();
-        const uint8_t data = rx.answered ? rx.data : spi.misoInput ? 0xFFu : 0x00u;
-        if (spi.rxBytes.size() < (1u << 20)) spi.rxBytes.push_back(rx.entry | (data & rx.mask));
-        spi.silentRx.pop_front();
-    }
-}
-
-void spiMisoInputAt(SpiState& spi, bool level, uint64_t nowNs) {
-    if (level != spi.misoInput) spiFlushRx(spi, nowNs); // os ja' amostrados ficam com o nivel de antes
-    spi.misoInput = level;
-}
-
-bool spiCpol(const SpiState& spi) { return (spi.pinReg & kSpiCkIdleEdgeBit) != 0; }
-
-// Uma borda do pedaco em curso. SCK sai de CPOL e volta a ele: as bordas impares sao as de ida
-// ("leading"), as pares as de volta. Com CPHA 0 o bit ja' esta' no MOSI antes da primeira borda, a de ida
-// captura e a de volta poe o proximo bit; com CPHA 1 a de ida poe o bit e a de volta captura (ESP32 TRM:
-// CK_IDLE_EDGE da' o CPOL e CK_OUT_EDGE xor CK_IDLE_EDGE o CPHA).
-void spiAdvance(SpiState& spi) {
-    switch (spi.phase) {
-        case SpiPhase::Idle:
-            return;
-
-        case SpiPhase::Edges: {
-            const uint32_t k = ++spi.edge;
-            const uint32_t bit = (k - 1u) / 2u;
-            const bool leading = (k & 1u) != 0;
-            if (!spi.noClock) {
-                spi.clkOutputLevel = leading != spiCpol(spi);
-                if (leading == !spi.cpha) {
-                    // Borda de captura: o escravo amostra o MOSI e o mestre o MISO (que o escravo ainda
-                    // nao mudou nesta borda).
-                    if (spi.captureRx && spi.misoInput) spi.rxShift = static_cast<uint8_t>(spi.rxShift | (0x80u >> bit));
-                } else {
-                    const uint32_t next = spi.cpha ? bit : bit + 1u;
-                    if (next < spi.chunkBits) spi.mosiOutputLevel = (spi.shiftByte & (0x80u >> next)) != 0;
-                }
-            }
-            if (k >= 2u * spi.chunkBits) {
-                spiFinishRx(spi);
-                spi.wireBits += spi.chunkBits;
-                spi.phase = SpiPhase::Idle;
-                spi.dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-            } else {
-                spi.dueNs = spiEdgeDueNs(spi, k + 1u);
-            }
-            if (spiEngineTraceEnabled())
-                std::fprintf(stderr, "[SPI_ENGINE] edge %u sck=%d mosi=%d next=%llu\n", k, spi.clkOutputLevel ? 1 : 0,
-                             spi.mosiOutputLevel ? 1 : 0, static_cast<unsigned long long>(spi.dueNs));
-            return;
-        }
-
-        case SpiPhase::Silent:
-            spiFlushRx(spi, UINT64_MAX);
-            spi.mosiOutputLevel = spi.silentMosi;
-            spi.wireBits += spi.silentBits;
-            spi.phase = SpiPhase::Idle;
-            spi.dueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-            return;
-    }
 }
 
 bool spiMisoInputMatches(const Esp32SharedState& chip, uint32_t pin, uint32_t index) {
@@ -2760,55 +2003,6 @@ SpiSilence spiSilence(const Esp32SharedState& chip, uint32_t index, SpiState& sp
     return spi.silence;
 }
 
-// Os escravos de byte inteiro esperam 8 bits com clock e a amostragem na subida: modos 0 e 3.
-bool spiChunkSilent(const SpiState& spi, SpiSilence silence, uint32_t mirrored) {
-    if (silence == SpiSilence::Edges) return false;
-    if (silence != SpiSilence::Slaves) return true;
-    return ((mirrored >> 9) & 7u) == 0 && (mirrored & kSpiNoClockBit) == 0 &&
-           ((mirrored & kSpiCphaBit) != 0) == spiCpol(spi);
-}
-
-// Todos os pedacos ja' espelhados que dispensam bordas viram um bloco: o Core e' avisado agora do que vai pelo
-// fio e em que instantes, e o motor so' desperta no fim.
-void spiStartSilentBlock(SpiState& spi, SpiSilence silence) {
-    const bool announce = silence != SpiSilence::Unobserved;
-    uint32_t bits = 0;
-    size_t count = 0;
-    while (count < kSpiBlockBytes && !spi.pendingBytes.empty() && spiChunkSilent(spi, silence, spi.pendingBytes.front())) {
-        const uint32_t mirrored = spi.pendingBytes.front();
-        spi.pendingBytes.pop_front();
-        ++count;
-        const uint32_t chunkBits = 8u - ((mirrored >> 9) & 7u);
-        const bool cpha = (mirrored & kSpiCphaBit) != 0, capture = (mirrored & kSpiRxCaptureBit) != 0;
-        const uint8_t mask = static_cast<uint8_t>(0xFF00u >> chunkBits);
-        const uint8_t data = static_cast<uint8_t>(mirrored) & mask;
-        const uint64_t startNs = spiEdgeDueNs(spi, 2u * bits);
-        bits += chunkBits;
-        const uint32_t seq = spi.nextRxSeq;
-        if (capture) {
-            ++spi.nextRxSeq;
-            spi.silentRx.push_back(SpiSilentRx{spiEdgeDueNs(spi, 2u * bits - (cpha ? 0u : 1u)), seq,
-                                               kSpiRxCaptureBit | (mirrored & 0xFFFF0000u), mask, data, spi.misoIsMosi});
-        }
-        if (announce) {
-            const bool noClock = (mirrored & kSpiNoClockBit) != 0;
-            const uint32_t flags = (cpha ? LSDN_SPI_WIRE_CPHA : 0u) | (spiCpol(spi) ? LSDN_SPI_WIRE_CPOL : 0u) |
-                                   (noClock ? LSDN_SPI_WIRE_NO_CLOCK : 0u) | (capture ? LSDN_SPI_WIRE_CAPTURE : 0u);
-            spi.tap.push_back(LsdnSpiWireByte{startNs, spi.wirePeriodPs, spi.silentClockPin, spi.silentDataPin, seq, data,
-                                              static_cast<uint8_t>(chunkBits), static_cast<uint8_t>(flags), 0});
-        }
-        spi.silentMosi = ((data >> (8u - chunkBits)) & 1u) != 0;
-    }
-    if (spiEngineTraceEnabled())
-        std::fprintf(stderr, "[SPI_ENGINE] block of %zu at=%llu period_ps=%llu silence=%d\n", count,
-                     static_cast<unsigned long long>(spiEdgeDueNs(spi, 0)),
-                     static_cast<unsigned long long>(spi.wirePeriodPs), static_cast<int>(silence));
-    spi.silentBits = bits;
-    spi.clkOutputLevel = spiCpol(spi);
-    spi.phase = SpiPhase::Silent;
-    spi.dueNs = spiEdgeDueNs(spi, 2u * bits);
-}
-
 // O proximo pedaco espelhado, se o motor esta' livre. `continues`: ele emenda no que acabou de terminar em
 // `nowNs`, e as bordas continuam medidas do inicio da sequencia.
 void spiKick(Esp32SharedState& chip, uint32_t index, uint64_t nowNs, bool continues = false) {
@@ -2820,40 +2014,7 @@ void spiKick(Esp32SharedState& chip, uint32_t index, uint64_t nowNs, bool contin
         spi.clkOutputEnabled = spi.mosiOutputEnabled = true;
         ++chip.routeEpoch;
     }
-    if (!continues || spi.wirePeriodPs != spi.bitPeriodPs) {
-        spi.wireStartNs = nowNs;
-        spi.wireBits = 0;
-        spi.wirePeriodPs = spi.bitPeriodPs;
-    }
-    const SpiSilence silence = spiSilence(chip, index, spi);
-    if (spiChunkSilent(spi, silence, spi.pendingBytes.front())) {
-        spiStartSilentBlock(spi, silence);
-        return;
-    }
-
-    const uint32_t mirrored = spi.pendingBytes.front();
-    spi.pendingBytes.pop_front();
-    spi.shiftByte = static_cast<uint8_t>(mirrored & 0xFFu);
-    spi.captureRx = (mirrored & kSpiRxCaptureBit) != 0;
-    spi.chunkBits = static_cast<uint8_t>(8u - ((mirrored >> 9) & 7u));
-    spi.noClock = (mirrored & kSpiNoClockBit) != 0;
-    spi.cpha = (mirrored & kSpiCphaBit) != 0;
-    spi.rxIndex = static_cast<uint16_t>(mirrored >> 16);
-    spi.rxShift = 0;
-    if (spiEngineTraceEnabled())
-        std::fprintf(stderr, "[SPI_ENGINE] start byte=%02x at=%llu period_ps=%llu queued=%zu\n", spi.shiftByte,
-                     static_cast<unsigned long long>(nowNs), static_cast<unsigned long long>(spi.bitPeriodPs),
-                     spi.pendingBytes.size());
-    spi.edge = 0;
-    spi.clkOutputLevel = spiCpol(spi);
-    if (!spi.cpha && !spi.noClock) spi.mosiOutputLevel = (spi.shiftByte & 0x80u) != 0; // o 1o bit antes da 1a borda
-    spi.phase = SpiPhase::Edges;
-    if (spi.noClock) { // dummy com USR_DUMMY_IDLE: o tempo dos ciclos passa sem SCK nem MOSI
-        spi.edge = static_cast<uint8_t>(2u * spi.chunkBits - 1u);
-        spi.dueNs = spiEdgeDueNs(spi, 2u * spi.chunkBits);
-        return;
-    }
-    spi.dueNs = spiEdgeDueNs(spi, 1u);
+    spiStart(spi, spiSilence(chip, index, spi), nowNs, continues);
 }
 
 void spiWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value, uint64_t nowNs) {
@@ -2886,9 +2047,10 @@ void spiWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
         // esp32_spi.c espelha TODA escrita de SPI_PIN_REG (CS0_DIS/CS0_POL e CK_IDLE_EDGE reais). O
         // periferico configurado ja' dirige o SCK no nivel ocioso.
         spi.pinReg = static_cast<uint32_t>(value);
+        spi.cpol = (spi.pinReg & kSpiCkIdleEdgeBit) != 0;
         spiUpdateCs(spi);
         if (spi.phase == SpiPhase::Idle) {
-            spi.clkOutputLevel = spiCpol(spi);
+            spi.clkOutputLevel = spi.cpol;
             spi.clkOutputEnabled = true;
         }
         return;
@@ -2904,13 +2066,7 @@ void spiWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
     }
     if (offset == kSpiMisoByteOffset) {
         // A resposta do escravo, calculada depois da ultima borda de amostragem do byte.
-        const uint32_t seq = static_cast<uint32_t>(value >> 32);
-        for (SpiSilentRx& rx : spi.silentRx) {
-            if (rx.seq != seq) continue;
-            rx.data = static_cast<uint8_t>(value);
-            rx.answered = true;
-            break;
-        }
+        spiAnswerSilentByte(spi, value);
     }
 }
 
@@ -2990,11 +2146,7 @@ void spiDestroy(LsdnQemuModule* module) {
 uint32_t spiDrainSpiBytes(LsdnQemuModule* module, LsdnSpiWireByte* out, uint32_t cap) {
     auto* s = reinterpret_cast<SpiModuleState*>(module);
     if (s->index >= s->chip->spis.size() || !out) return 0;
-    std::deque<LsdnSpiWireByte>& tap = s->chip->spis[s->index].tap;
-    const uint32_t count = static_cast<uint32_t>(std::min<size_t>(cap, tap.size()));
-    std::copy_n(tap.begin(), count, out);
-    tap.erase(tap.begin(), tap.begin() + count);
-    return count;
+    return spiDrainTap(s->chip->spis[s->index], out, cap);
 }
 
 const LsdnQemuModuleVTable kSpiModuleVTable = {
@@ -5816,7 +4968,7 @@ void apbChanged(Esp32SharedState& chip, uint64_t hz, uint64_t nowNs) {
     twaiTiming(chip.twai.e);
     for (I2cState& i2c : chip.i2cs) {
         i2c.apbHz = hz;
-        if (i2c.sclCycles) i2c.halfPeriodNs = std::max<uint64_t>(1, (i2c.sclCycles * 1'000'000'000ull / hz) / 2u);
+        if (i2c.sclCycles) i2c.setPeriod(i2c.sclCycles * 1'000'000'000ull / hz);
     }
     for (UsartState& usart : chip.usarts) {
         if (!usart.useApb || !usart.clkdivRaw) continue;

@@ -18,6 +18,7 @@ struct McuI2cWire {
     bool shown = false;    // eles seguem o fio (IComponentModel::onWireLevels), nao o no'
     bool held = false;     // a transferencia terminou sem STOP: SCL fica baixo ate' a proxima
     uint32_t clockPin = UINT32_MAX, dataPin = UINT32_MAX;
+    uint64_t ackFromNs = UINT64_MAX; // o bit de ACK do ultimo byte lido
 
     bool idle() const { return levels.empty() && !shown && !held; }
 
@@ -42,12 +43,27 @@ struct McuI2cWire {
             for (int i = 7; i >= 0; --i) bit(((value >> i) & 1u) != 0);
             bit(!acknowledged);
         };
-        if (transfer.start) {
+        if (transfer.startOnly) { // o que o controlador que anda passo a passo cobra: meio periodo, ou um e meio no repetido
+            const uint64_t half = period / 2;
+            if (held) {
+                put(at, false, true);
+                put(at + half, true, true);
+                at += 2 * half;
+            }
+            put(at, true, false);
+            put(at + half, false, false);
+            held = true;
+            return;
+        }
+        if (transfer.start && !transfer.startSent) {
             put(at, !held, true);
             put(at + quarter, true, true);
             put(at + 2 * quarter, true, false);
             put(at + 3 * quarter, false, false);
             at += period;
+            held = true;
+        }
+        if (transfer.start) {
             held = true;
             byte(static_cast<uint8_t>((transfer.address << 1) | (transfer.read ? 1u : 0u)), result.addressAck);
         }
@@ -60,8 +76,10 @@ struct McuI2cWire {
         }
         if (!nack && transfer.read) {
             const uint32_t received = std::min(result.rxSize, transfer.rxSize);
-            for (uint32_t i = 0; i < transfer.rxSize; ++i)
+            for (uint32_t i = 0; i < transfer.rxSize; ++i) {
+                ackFromNs = at + 8 * period;
                 byte(i < received && transfer.rxData ? transfer.rxData[i] : 0xFF, !(lastReadNack && i + 1 == transfer.rxSize));
+            }
         }
         at += result.stretchNs;
         if (wireStop || nack) {
@@ -72,6 +90,12 @@ struct McuI2cWire {
         } else {
             put(at, false, true); // SDA solto entre uma lista de comandos e a seguinte
         }
+    }
+
+    /** O que o mestre responde ao ultimo byte lido, se esse bit ainda nao foi visto: o firmware decide durante o byte. */
+    void answerLastRead(bool nack) {
+        for (size_t i = next; i < levels.size(); ++i)
+            if (levels[i].timestampNs >= ackFromNs && i + 1 < levels.size()) levels[i].data = nack;
     }
 
     /** Reset do chip em `nowNs`: o que ainda nao saiu nao sai mais, e o barramento fica solto. */

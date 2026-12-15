@@ -1,7 +1,7 @@
 // O contrato comum dos adaptadores da familia ESP (mcu-adapters/espressif-common) com a DLL de verdade de cada chip:
 // o mesmo teste para todos, e de cada um so' o que o seu chip.hpp tem de diferente. Um chip novo e' uma linha em
 // kChips. O que o ESP32 tem de so' dele continua em Esp32AdapterTest.cpp; o caminho inteiro, com o QEMU e firmware,
-// em scripts/test-esp-board.mjs.
+// em scripts/test-mcu-board.mjs.
 #include <algorithm>
 #include <array>
 #include <cstdio>

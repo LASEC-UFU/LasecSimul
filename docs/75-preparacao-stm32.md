@@ -58,5 +58,5 @@ fica consultando o circuito ou o firmware enquanto nada muda.
 
 1. `qemu-system-arm` da mesma base iniciando um firmware mínimo, sem circuito.
 2. Handshake do vNext-B com o `vnext_b_attachment_test` apontado para ele.
-3. GPIO, botão com EXTI e USART pelos fios, com um autoteste no formato de `scripts/test-esp-board.mjs`.
+3. GPIO, botão com EXTI e USART pelos fios, com um autoteste no formato de `scripts/test-mcu-board.mjs`.
 4. Timers e ADC; depois SPI, I2C e DMA.

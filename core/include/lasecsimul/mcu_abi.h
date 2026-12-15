@@ -33,7 +33,11 @@ extern "C" {
 #endif
 
 #define LSDN_MCU_ABI_VERSION_MAJOR 3
-#define LSDN_MCU_ABI_VERSION_MINOR 9
+#define LSDN_MCU_ABI_VERSION_MINOR 10
+/* Minor 10 (2026-12-15): o pino de reset de um chip que nao corta a energia. O EN do ESP32 desliga o chip, e o Core
+ * para o emulador e o comeca de novo; o NRST do STM32 segura o nucleo em reset e, ao subir, ele recomeca com a SRAM
+ * como estava e a causa do reset no RCC_CSR. LsdnGuestInterface::reset_pin_address diz para onde o Core manda o
+ * nivel do pino; 0 = o comportamento de antes. */
 /* Minor 9 (2026-12-14): o I2S no pino. Um pedaco de drain_spi_bytes pode levar uma terceira linha, a do quadro (o WS do
  * I2S): LSDN_SPI_WIRE_FRAME diz que `rx_seq` e' o pino dela, e LSDN_SPI_WIRE_FRAME_HIGH o nivel dela no pedaco inteiro.
  * Qualquer modulo pode anunciar pedacos (antes, so' os de SPI): o do I2S anuncia BCLK, o dado e o WS so' quando algum
@@ -182,6 +186,10 @@ typedef struct LsdnMcuHostApi {
  * decodificar registrador (nao so declarar faixa de endereco) cria um destes por periferico. */
 typedef struct LsdnQemuModule LsdnQemuModule;
 
+/* The furthest a guest may run ahead of the circuit while nothing is announced to it (LsdnMcuVTable.get_wakeups): what
+ * an adapter decides now, without the guest having asked, it gives at least this much later. */
+#define LSDN_GUEST_MAX_LEAD_NS UINT64_C(5000000)
+
 #define LSDN_QEMU_MODULE_NO_WAKEUP UINT64_MAX
 #define LSDN_PIN_OBSERVED_SAMPLED 2
 
@@ -307,7 +315,7 @@ typedef struct LsdnQemuModuleVTable {
 typedef enum LsdnGuestEventKind {
     LSDN_GUEST_EVENT_REGISTER = 0, /* `value` para o registrador `address` */
     LSDN_GUEST_EVENT_UART_RX = 1   /* a USART `address` (o indice) recebeu o byte value [7:0]; erros em [10:8]:
-                                      paridade 1, quadro 2, break 4 */
+                                      paridade 1, quadro 2, break 4; e em [11] o nono bit de dado */
 } LsdnGuestEventKind;
 
 typedef struct LsdnGuestEvent {
@@ -333,6 +341,11 @@ typedef struct LsdnGuestInterface {
     /* As placas de rede que o QEMU deste chip tem (os nomes do `model=` de -nic, separados por virgula); NULL = nenhuma,
      * e o Core nao cria rede para ele. "*" = qualquer uma. */
     const char* nic_models;
+    /* ABI 3.10. O pino LSDN_MODULE_RESET nao corta a energia: o Core manda ao QEMU, neste endereco, 1 quando ele desce
+     * (o chip fica em reset) e 0 quando sobe (o chip recomeca), e o modelo do chip faz o reset; o aviso dele no
+     * digital_reset_address leva os pads ao estado de reset. 0 = o pino desliga o chip: o Core para o emulador na
+     * descida e o comeca de novo na subida. */
+    uint64_t reset_pin_address;
 } LsdnGuestInterface;
 
 /* O protocolo do Core com os modulos de cada tipo: deslocamentos a partir do inicio da regiao do modulo, acima
@@ -343,15 +356,26 @@ typedef struct LsdnGuestInterface {
 /* LSDN_MODULE_SPI */
 #define LSDN_SPI_CORE_MISO_BYTE 0xF84u      /* escreve: rx_seq << 32 | a resposta a um byte de drain_spi_bytes */
 /* LSDN_MODULE_I2C: o Core manda o mestre executar uma transferencia no circuito. */
-#define LSDN_I2C_CORE_OP 0xF00u             /* escreve: byte [7:0], LSDN_I2C_OP_* [9:8], NACK 10, abortar em NACK 11 */
+#define LSDN_I2C_CORE_OP 0xF00u             /* escreve: byte [7:0], LSDN_I2C_OP_* [9:8] e os bits abaixo */
 #define LSDN_I2C_CORE_RESULT_COUNT 0xF04u   /* le: quantos resultados esperam */
-#define LSDN_I2C_CORE_RESULT 0xF08u         /* le e consome: byte [7:0], ACK 8, LSDN_I2C_OP_* [10:9] */
-#define LSDN_I2C_CORE_PERIOD 0xF10u         /* escreve: o periodo de SCL, em ns */
+#define LSDN_I2C_CORE_RESULT 0xF08u         /* le e consome: byte [7:0], ACK 8, LSDN_I2C_OP_* [10:9], LSDN_I2C_RESULT_LOST */
+#define LSDN_I2C_CORE_PERIOD 0xF10u         /* escreve: o periodo de SCL, em ns; [63:32] o tempo baixo dele (0: metade) */
 #define LSDN_I2C_CORE_BUSY 0xF14u           /* le: 1 enquanto o mestre tem operacoes a fazer */
-#define LSDN_I2C_OP_RESTART 0u
+#define LSDN_I2C_CORE_NACK 0xF18u           /* escreve: 1 = o byte que o mestre esta' lendo leva NACK, 0 = ACK (3.9) */
+/* Para o guest, nao para o modulo: o fim de uma operacao que o QEMU pediu com resposta por evento (LASEC_AT_I2C_EVENT):
+ * [7:0] o byte lido, ACK 8, no circuito 9 (0: direto no dispositivo), LSDN_I2C_RESULT_LOST 11, [15:12] a marca do
+ * pedido, [63:16] o clock stretching
+ * de uma transferencia direta, em ns. */
+#define LSDN_I2C_CORE_REPLY 0xF1Cu
+#define LSDN_I2C_REPLY_WIRE (1u << 9)
+#define LSDN_I2C_OP_RESTART 0u              /* START, ou START repetido */
 #define LSDN_I2C_OP_WRITE 1u
 #define LSDN_I2C_OP_READ 2u
 #define LSDN_I2C_OP_STOP 3u
+#define LSDN_I2C_OP_NACK (1u << 10)         /* READ: o mestre responde NACK */
+#define LSDN_I2C_OP_ABORT (1u << 11)        /* WRITE: sem ACK, o resto da transferencia vira um STOP */
+#define LSDN_I2C_OP_REPORT (1u << 12)       /* RESTART e STOP tambem dao um resultado (WRITE e READ dao sempre) */
+#define LSDN_I2C_RESULT_LOST (1u << 11)     /* outro mestre ficou com o barramento: este o largou */
 
 #define LSDN_PULL_NONE 0u
 #define LSDN_PULL_UP (1u << 0)

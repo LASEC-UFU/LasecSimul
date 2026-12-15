@@ -131,7 +131,7 @@ software a 50 µs): desvia cerca de 0,01 %. Esperas de menos de 30 µs nesses la
 | Interrupções, reset, RUNSTALL, watchdogs | 04 e 05 | `mcu_soc_reset`, `tests/unit/test-esp32-*` | parcial | portado |
 | Cache e flash com as duas CPUs | 05 | `tests/unit/test-esp32-dport-cache-race-stall`, bateria | parcial; o comando da flash foi refeito | portado; a flash do upstream |
 | PSRAM vista pelas duas CPUs | — | — | corrigido | do upstream |
-| GPIO, IO_MUX e matriz | 06 | `test-esp-board` | tem o dele, sem circuito | o nosso, com outro nome; o dele fica intacto |
+| GPIO, IO_MUX e matriz | 06 | `test-mcu-board` | tem o dele, sem circuito | o nosso, com outro nome; o dele fica intacto |
 | UART, SPI, I2C (mestre e escravo) | 06 | `mcu_uart_*`, `mcu_spi_*`, `mcu_i2c_slave` | só o lado do firmware | portado |
 | PWM, RMT, PCNT, MCPWM, TWAI | 06 | `mcu_ledc_fade`, `mcu_rmt*`, `mcu_pcnt`, `mcu_mcpwm`, `mcu_twai*` | LEDC, RMT e TWAI sem pinos | portado |
 | ADC, DAC, toque, I2S | 06 (ESP32) e 08 (S3) | `mcu_adc`, `mcu_dac*`, `mcu_touch`, `mcu_i2s*`; `toque`, `i2s`, `adc_continuo` | parcial | portado |

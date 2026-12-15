@@ -678,49 +678,49 @@ int main() {
         i2c0Module->writeRegister(kI2cBase + 0x04, 1u << 5);
         TEST_ASSERT(!i2c0Module->isOutputEnabled(kSclLine), "I2C fica ocioso ate' a 1a operacao chegar");
 
+        // O escravo do teste, pelo fio: SDA e' o E das duas pontas (dreno aberto) e ele so' reage as bordas de SCL, como no
+        // circuito. `slaveLow(clock)` diz se ele puxa SDA no pulso `clock` de SCL desde o START (o 1o e' o 1).
+        int sclRises = 0;
+        bool started = false, sclWasHigh = false, sdaWas = true;
+        const auto wire = [&](auto slaveLow) {
+            const bool scl = !i2c0Module->isOutputEnabled(kSclLine) || i2c0Module->outputLevel(kSclLine);
+            const bool masterSda = !i2c0Module->isOutputEnabled(kSdaLine) || i2c0Module->outputLevel(kSdaLine);
+            if (scl && sclWasHigh && sdaWas && !masterSda) { started = true; sclRises = 0; } // START: SDA cai com SCL alto
+            if (scl && !sclWasHigh && started) ++sclRises;
+            sclWasHigh = scl;
+            const int clock = scl ? sclRises : sclRises + 1; // o pulso em curso, ou o proximo
+            const bool sda = masterSda && !(started && slaveLow(clock));
+            sdaWas = sda;
+            i2c0Module->setInputLevel(kSdaLine, sda);
+        };
+
         // ---- Escrita: RSTART + WRITE(endereco+W=0x78) + WRITE(0xAA) + STOP ----
         // Mesma sequencia de opcodes que esp32_i2c_do_transaction (fork QEMU) gera e espelha pra'
         // cada opcode que seu proprio motor de FIFO/comando processa -- RSTART cobre tanto o
-        // PRIMEIRO START quanto qualquer repeated-START (eletricamente identicos).
+        // PRIMEIRO START quanto qualquer repeated-START. Com o barramento livre o START e' so' SDA caindo com SCL alto:
+        // nenhum pulso de SCL antes dele (o motor antigo baixava SCL e dava um pulso a mais antes de todo START).
         i2c0Module->writeRegisterAt(kCmd0, kOpRstart, 0);
-        TEST_ASSERT(i2c0Module->isOutputEnabled(kSclLine) && !i2c0Module->outputLevel(kSclLine),
-                    "RSTART comeca com SCL baixo (preparo antes de soltar SDA)");
-        TEST_ASSERT(i2c0Module->isOutputEnabled(kSdaLine) && i2c0Module->outputLevel(kSdaLine),
-                    "RSTART solta/sobe SDA primeiro (RestartRelease)");
+        TEST_ASSERT(i2c0Module->isOutputEnabled(kSclLine) && i2c0Module->outputLevel(kSclLine) &&
+                        i2c0Module->isOutputEnabled(kSdaLine) && i2c0Module->outputLevel(kSdaLine),
+                    "RSTART com o barramento livre: SCL e SDA altos ate' a borda do START");
 
         i2c0Module->writeRegisterAt(kCmd1, kOpWrite | 0x78u, 0);
         i2c0Module->writeRegisterAt(kCmd2, kOpWrite | 0xAAu, 0);
         i2c0Module->writeRegisterAt(kCmd3, kOpStop, 0);
 
         uint64_t now = 0;
-        int sclRises = 0;
-        bool wasSclHigh = false; // SCL comeca baixo (RestartRelease, ja' visivel acima)
-        bool sawStartEdge = false;
-        now = pumpWakeups(i2c0Module, now, 80, [&](uint64_t) {
-            const bool isHigh = i2c0Module->outputLevel(kSclLine);
-            if (!wasSclHigh && isHigh) ++sclRises;
-            wasSclHigh = isHigh;
-            // A borda do START/repeated-START (SDA cai com SCL JA' alto) so' acontece uma vez, bem
-            // no meio da sequencia RestartRelease->RestartClockHigh->StartFall->StartSettle.
-            if (isHigh && !i2c0Module->outputLevel(kSdaLine) && i2c0Module->isOutputEnabled(kSdaLine)) {
-                sawStartEdge = true;
-            }
-            // SDA liberado (nao mais dirigido pelo mestre) so' acontece na janela de ACK do
-            // escravo -- simula o escravo (ex: outputs.ssd1306 endereçado) puxando pra baixo ali.
-            if (!i2c0Module->isOutputEnabled(kSdaLine)) i2c0Module->setInputLevel(kSdaLine, false);
-        });
-        TEST_ASSERT(sawStartEdge, "a borda real do START (SDA cai com SCL alto) acontece durante o RSTART");
-        // RestartClockHigh contribui 1 pulso proprio (sobe SCL antes da borda de SDA do START) +
-        // 2 bytes de escrita a 9 pulsos cada (8 bits + ACK) + StopSetup contribui mais 1 (sobe SCL
-        // antes da borda de subida de SDA do STOP, ja' enfileirado e processado dentro do mesmo
-        // pump de 80 passos) = 1+9+9+1 = 20.
-        TEST_ASSERT(sclRises == 20, "RSTART + dois bytes de escrita + STOP gera exatamente 20 pulsos de SCL");
+        const auto ackWrites = [](int clock) { return clock == 9 || clock == 18; };
+        sclWasHigh = true;
+        now = pumpWakeups(i2c0Module, now, 120, [&](uint64_t) { wire(ackWrites); });
+        TEST_ASSERT(started, "a borda real do START (SDA cai com SCL alto) acontece durante o RSTART");
+        // 2 bytes de escrita a 9 pulsos cada (8 bits + ACK) + o pulso do STOP (SCL sobe antes de SDA) = 19.
+        TEST_ASSERT(sclRises == 19, "RSTART + dois bytes de escrita + STOP gera exatamente 19 pulsos de SCL");
         TEST_ASSERT((i2c0Module->readRegister(kI2cBase + 0x08) & 1u) == 0,
                     "I2C_STATUS reporta ACK_REC=0 (ACK recebido) depois do escravo puxar SDA na janela certa");
         TEST_ASSERT(!i2c0Module->isOutputEnabled(kSclLine) && !i2c0Module->isOutputEnabled(kSdaLine),
                     "STOP libera SCL/SDA de volta pro pull-up externo do circuito do usuario");
 
-        // ---- Leitura com repeated-START: RSTART + WRITE(endereco+R=0x79) + READ(ACK) + READ(NACK) + STOP ----
+        // ---- Leitura: RSTART + WRITE(endereco+R=0x79) + READ(ACK) + READ(NACK) + STOP ----
         // Mesma forma que i2c_master_write_read_device()/i2c_master_read() do ESP-IDF programam:
         // todo byte de leitura exceto o ultimo pede ACK_VAL=0 (mestre manda ACK, mais bytes vem a
         // seguir); o ULTIMO byte pede ACK_VAL=1 (mestre manda NACK, sinaliza fim da leitura).
@@ -731,93 +731,41 @@ int main() {
         i2c0Module->writeRegisterAt(kCmd3, kOpRead | kAckVal | 1u, now); // ACK_VAL=1 -- NACK (ultimo byte)
         i2c0Module->writeRegisterAt(kCmd4, kOpStop, now);
 
-        // Avanca exatamente UM passo do motor (nextWakeupDelayNs + onWakeup) -- usado quando o
-        // teste precisa intercalar leitura/escrita de sdaInput ENTRE dois passos especificos,
-        // coisa que pumpWakeups (so' tem callback DEPOIS de cada onWakeup) nao permite.
-        auto stepOnce = [&]() {
-            const uint64_t delay = i2c0Module->nextWakeupDelayNs(now);
-            now += delay;
-            i2c0Module->onWakeup(now);
+        // O escravo confirma o endereco (pulso 9) e manda 0xC3 (pulsos 10-17) e 0x5A (19-26), MSB primeiro; os pulsos 18
+        // e 27 sao do ACK e do NACK do mestre.
+        const auto sendBytes = [](int clock) {
+            if (clock == 9) return true;
+            if (clock >= 10 && clock <= 17) return (0xC3u & (0x80u >> (clock - 10))) == 0;
+            if (clock >= 19 && clock <= 26) return (0x5Au & (0x80u >> (clock - 19))) == 0;
+            return false;
         };
-
-        // Pump generico ate' o byte de endereco+R (RSTART + WRITE) terminar E a 1a operacao Read da
-        // fila ser kickada -- detecta o kick pela PROPRIA borda eletrica (sdaOutputEnabled cai de
-        // verdadeiro pra falso quando o Read libera SDA pro escravo dirigir, ver i2cKick), nunca
-        // por contagem fixa de passos: robusto a qualquer mudanca de timing/fases no motor. Para
-        // exatamente nesse ponto -- o motor fica parado em ReadBitSetup aguardando o proximo
-        // avanco, que e' quem realmente amostra o bit0 (ver clockInByte abaixo).
-        bool sdaReleasedForAck = false;
-        bool wasSdaEnabled = true;
-        bool sdaJustReleasedForRead = false;
-        for (int guard = 0; guard < 200 && !sdaJustReleasedForRead; ++guard) {
-            const uint64_t delay = i2c0Module->nextWakeupDelayNs(now);
-            if (delay == QemuModule::kNoWakeup) break;
-            now += delay;
-            i2c0Module->onWakeup(now);
-            const bool isSdaEnabled = i2c0Module->isOutputEnabled(kSdaLine);
-            if (!isSdaEnabled && wasSdaEnabled && sdaReleasedForAck) {
-                // 2a vez que SDA e' liberado (a 1a foi a janela de ACK do endereco+R, simulada
-                // abaixo): so' pode ser o kick do Read -- para' aqui, sem consumir mais nada.
-                sdaJustReleasedForRead = true;
-            } else if (!isSdaEnabled) {
-                i2c0Module->setInputLevel(kSdaLine, false); // ACK do escravo pro byte de endereco+R
-                sdaReleasedForAck = true;
-            }
-            wasSdaEnabled = isSdaEnabled;
-        }
-        TEST_ASSERT(sdaReleasedForAck, "escravo confirma o endereco+R antes da leitura comecar");
-        TEST_ASSERT(sdaJustReleasedForRead, "motor kicka a 1a operacao Read e libera SDA pro escravo dirigir");
-
-        // Dois bytes simulados vindos do escravo: 0xC3 (mais bytes a seguir) e 0x5A (ultimo). Cada
-        // bit: seta sdaInput, DEPOIS avanca 2 passos (ReadBitSetup amostra+sobe SCL, ReadBitHold
-        // desce SCL e avanca) -- valido pq' o pump generico acima ja' deixou o motor parado
-        // exatamente em ReadBitSetup (kick ja' consumido), pronto pra' amostrar o bit0 no proximo
-        // avanco. IMPORTANTE: apos o ACK/NACK do mestre de CADA byte, o motor volta a Idle com uma
-        // folga pendente ate' a PROXIMA operacao (proximo Read ou STOP) ser kickada -- por isso
-        // "consomeGracaEKickSeguinte" roda entre bytes, senao o proximo clockInByte comecaria
-        // consumindo essa folga em vez de amostrar o bit0 de verdade (mesma pegadinha do pump
-        // generico acima, ver comentario logo abaixo de cada uso).
-        auto clockInByte = [&](uint8_t value) {
-            for (int bit = 0; bit < 8; ++bit) {
-                const bool bitVal = (value & (0x80u >> bit)) != 0;
-                i2c0Module->setInputLevel(kSdaLine, bitVal); // visivel pro ReadBitSetup a seguir
-                stepOnce(); // ReadBitSetup: sobe SCL e amostra o bit agora
-                stepOnce(); // ReadBitHold: desce SCL, avanca pro proximo bit (ou ACK, no 8o)
-            }
-        };
-        auto masterAck = [&](bool expectNack, const char* label) {
-            // A descida de SCL e a mudanca de SDA agora ocupam passos separados: sem isto os
-            // PIN_CHANGE dos dois nos poderiam chegar ao escravo em ordem invertida e parecer um
-            // START/STOP. ReadAckDrive muda SDA com SCL ja baixo; ReadAckSetup sobe SCL depois.
-            stepOnce(); // ReadAckDrive: mestre passa a dirigir ACK/NACK com SCL baixo
-            stepOnce(); // ReadAckSetup: sobe SCL com o ACK/NACK do mestre ja' no nivel certo
-            if (expectNack) {
-                TEST_ASSERT(!i2c0Module->isOutputEnabled(kSdaLine), label);
-            } else {
-                TEST_ASSERT(i2c0Module->isOutputEnabled(kSdaLine) && !i2c0Module->outputLevel(kSdaLine), label);
-            }
-            stepOnce(); // ReadAckHold: desce SCL sem mudar SDA no mesmo solve
-            stepOnce(); // ReadAckRelease: disponibiliza o byte recebido e volta a Idle+folga
-        };
-
-        clockInByte(0xC3);
-        masterAck(false, "ACK do mestre (mais bytes a vir) dirige SDA pra baixo de verdade");
-        TEST_ASSERT(i2c0Module->readRegister(kCmd0) == 0xC3u,
-                    "1o byte lido (0xC3) fica disponivel via A_I2C_CMD depois do ACK do mestre");
-
-        stepOnce(); // consome a folga pos-ACK e kicka a 2a operacao Read da fila (ver nota acima)
-        clockInByte(0x5A);
-        masterAck(true, "NACK do mestre (ultimo byte) libera SDA em vez de dirigir");
-        TEST_ASSERT(i2c0Module->readRegister(kCmd0) == 0x5Au,
-                    "2o byte lido (0x5A, ultimo) fica disponivel via A_I2C_CMD depois do NACK do mestre");
-
-        now = pumpWakeups(i2c0Module, now, 4, [](uint64_t) {});
+        started = false;
+        bool masterDroveRead = false, ackLow = false, nackReleased = false;
+        uint32_t firstByte = 0, secondByte = 0;
+        int handled = 0;
+        now = pumpWakeups(i2c0Module, now, 200, [&](uint64_t) {
+            wire(sendBytes);
+            const bool sclHigh = i2c0Module->outputLevel(kSclLine);
+            // Nos pulsos de dado (SCL alto) a linha e' do escravo; o ACK o mestre dirige antes do pulso 18, com SCL baixo.
+            const bool dataClock = (sclRises >= 10 && sclRises <= 17) || (sclRises >= 19 && sclRises <= 26);
+            if (sclHigh && dataClock && i2c0Module->isOutputEnabled(kSdaLine)) masterDroveRead = true;
+            if (sclHigh && sclRises == 18) ackLow = i2c0Module->isOutputEnabled(kSdaLine) && !i2c0Module->outputLevel(kSdaLine);
+            if (sclHigh && sclRises == 27) nackReleased = !i2c0Module->isOutputEnabled(kSdaLine);
+            // O byte lido vai a A_I2C_CMD quando o pulso do ACK/NACK do mestre termina.
+            if (!sclHigh && sclRises == 18 && handled == 0) { firstByte = i2c0Module->readRegister(kCmd0); handled = 1; }
+            if (!sclHigh && sclRises == 27 && handled == 1) { secondByte = i2c0Module->readRegister(kCmd0); handled = 2; }
+        });
+        TEST_ASSERT(started && sclRises >= 27, "a leitura chega ao fim no fio (27 pulsos depois do START)");
+        TEST_ASSERT(!masterDroveRead, "nas leituras o mestre solta SDA e o escravo a dirige");
+        TEST_ASSERT(ackLow, "ACK do mestre (mais bytes a vir) dirige SDA pra baixo de verdade");
+        TEST_ASSERT(firstByte == 0xC3u, "1o byte lido (0xC3) fica disponivel via A_I2C_CMD depois do ACK do mestre");
+        TEST_ASSERT(nackReleased, "NACK do mestre (ultimo byte) libera SDA em vez de dirigir");
+        TEST_ASSERT(secondByte == 0x5Au, "2o byte lido (0x5A, ultimo) fica disponivel via A_I2C_CMD depois do NACK do mestre");
         TEST_ASSERT(!i2c0Module->isOutputEnabled(kSclLine) && !i2c0Module->isOutputEnabled(kSdaLine),
                     "STOP apos a leitura libera SCL/SDA de volta pro pull-up externo");
 
         // ---- ACK_ERR real: escravo NUNCA responde (endereco errado/ausente) ----
-        // sdaInput carrega o ultimo bit lido de 0x5A (0) -- reseta pra' "liberado/alto" (pull-up
-        // externo, ninguem dirigindo) antes de simular a auséncia de resposta do escravo.
+        // Ninguem dirige SDA: o pull-up externo a mantem alta, tambem na janela do ACK.
         i2c0Module->setInputLevel(kSdaLine, true);
         i2c0Module->writeRegisterAt(kI2cBase + 0x04, 1u << 5, now);
         i2c0Module->writeRegisterAt(kCmd0, kOpRstart, now);
@@ -1036,11 +984,19 @@ int main() {
         TEST_ASSERT(!i2c0Module->isOutputEnabled(kSclLine) && !i2c0Module->isOutputEnabled(kSdaLine),
                     "depois do STOP o mestre solta SCL e SDA");
 
-        // Escravo segurando SDA baixo: endereco e dado confirmados; sem STOP o barramento fica retido.
-        i2c0Module->setInputLevel(kSdaLine, false);
+        // Um escravo que confirma cada byte (puxa SDA quando o mestre a solta para o ACK); sem STOP o barramento fica
+        // retido. Segurar SDA baixa desde antes do START nao serve: o barramento nao estaria livre para o START.
         for (const uint32_t op : {kRestart, kWrite | 0x7Cu | kAbortOnNack, kWrite | 0x40u | kAbortOnNack})
             i2c0Module->writeRegisterAt(kI2cBase + 0xF00, op, t);
-        t = runUntilIdle(t);
+        for (int guard = 0; guard < 400; ++guard) {
+            const uint64_t delay = i2c0Module->nextWakeupDelayNs(t);
+            if (delay == QemuModule::kNoWakeup) break;
+            t += delay;
+            i2c0Module->onWakeup(t);
+            const bool held = i2c0Module->isOutputEnabled(kSclLine);
+            const bool masterSda = !i2c0Module->isOutputEnabled(kSdaLine) || i2c0Module->outputLevel(kSdaLine);
+            i2c0Module->setInputLevel(kSdaLine, masterSda && !(held && !i2c0Module->isOutputEnabled(kSdaLine)));
+        }
         TEST_ASSERT(i2c0Module->readRegister(kI2cBase + 0xF04) == 2, "endereco e dado registrados");
         TEST_ASSERT((i2c0Module->readRegister(kI2cBase + 0xF08) & (1u << 8)) != 0 &&
                         (i2c0Module->readRegister(kI2cBase + 0xF08) & (1u << 8)) != 0,
@@ -1048,7 +1004,8 @@ int main() {
         TEST_ASSERT(i2c0Module->isOutputEnabled(kSclLine) && !i2c0Module->outputLevel(kSclLine),
                     "sem STOP (END) o mestre segura SCL baixo ate' a proxima lista");
 
-        // Leitura de 1 byte com NACK do mestre e STOP: o byte vem do barramento (SDA baixo = 0x00).
+        // Leitura de 1 byte com NACK do mestre e STOP: o byte vem do barramento (o escravo segura SDA baixa = 0x00).
+        i2c0Module->setInputLevel(kSdaLine, false);
         for (const uint32_t op : {kRead | kNack, kStop})
             i2c0Module->writeRegisterAt(kI2cBase + 0xF00, op, t);
         t = runUntilIdle(t);

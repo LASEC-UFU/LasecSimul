@@ -102,7 +102,7 @@ Além disso: a bateria de 28 firmwares de teste (`scripts/test-esp32-firmware.mj
 
 ## 7. Dupla de ESP32-S3: mais lenta e com o tempo variando (2026-12-14)
 
-**Sintoma.** O teste das placas com dois S3 (`node scripts/test-esp-board.mjs --boards esp32s3,esp32s3`) passou de
+**Sintoma.** O teste das placas com dois S3 (`node scripts/test-mcu-board.mjs --boards esp32s3,esp32s3`) passou de
 ~35 s para 44–52 s com os adaptadores da etapa 2 do S3. O tempo variava até 8 s de uma rodada para outra, e numa rodada
 a versão antiga chegou a levar mais que a nova (54 s contra 46 s). O QEMU gastava o mesmo; o Core gastava 8–10 s de CPU
 a mais.

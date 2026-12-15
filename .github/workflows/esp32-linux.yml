@@ -19,7 +19,8 @@ on:
       - "scripts/qemu-source.sh"
       - "scripts/qemu.py"
       - "scripts/test-esp32-firmware.mjs"
-      - "scripts/test-esp-board.mjs"
+      - "scripts/test-mcu-board.mjs"
+      - "scripts/lib/**"
       - "vnext_prototype/guest_*/**"
       - "extension/src/serialport/**"
       - "extension/src/network/**"
@@ -219,7 +220,7 @@ jobs:
         run: |
           npm --prefix extension ci && npm --prefix extension run compile
           for boards in esp32 esp32s3 esp32s3_otg esp32s3,esp32s3 esp32,esp32s3; do
-            node scripts/test-esp-board.mjs --boards "$boards" --timeout 180
+            node scripts/test-mcu-board.mjs --boards "$boards" --timeout 180
           done
       - name: Rede do LasecSimul
         if: always()

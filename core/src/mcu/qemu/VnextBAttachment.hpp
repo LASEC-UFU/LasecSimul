@@ -151,7 +151,7 @@ public:
      * filas; acorda o QEMU. `scheduleNs`: onde a simulação deveria estar pelo tempo real (0 = sem
      * pacing). Tempos na linha do tempo do artefato. `signal` falso: não acorda o QEMU por causa do
      * tempo (a sequência já foi atendida), só se houver C2A esperando a campainha. */
-    void publishCoreTime(uint64_t syncSeq, uint64_t timeNs, uint64_t horizonNs, uint64_t inputHorizonNs,
+    void publishCoreTime(uint64_t syncSeq, uint64_t timeNs, uint64_t horizonNs, uint64_t inputHorizonNs, uint64_t analogHorizonNs,
                          uint64_t scheduleNs, bool signal = true);
     /** Muda sempre que o QEMU publica alguma coisa: eventos, um pedido de sincronização, o instante
      * provado, o estado. Barato: só lê atômicos do mapeamento. */

@@ -1,0 +1,17 @@
+{
+  "chipId": "st.stm32f405",
+  "name": "STM32F405",
+  "package": "STM32F405RG, LQFP64",
+  "core": "Cortex-M4F",
+  "iconLabel": "F405",
+  "machine": "stm32f405",
+  "flashSizeKB": 1024,
+  "help": "Parte da flash (BOOT0 em 0), com cristal de 8 MHz. Aceita o .elf, o .bin ou o .hex do programa.",
+  "serialPorts": ["USART1", "USART2", "USART3", "UART4", "UART5", "USART6"],
+  "chip": {
+    "left": ["PC13", "PC14", "PC15", "PH0", "PH1", "NRST", "PC0", "PC1", "PC2", "PC3", "PA0", "PA1", "PA2"],
+    "bottom": ["PA3", "PA4", "PA5", "PA6", "PA7", "PC4", "PC5", "PB0", "PB1", "PB2", "PB10", "PB11"],
+    "right": ["PA13", "PA12", "PA11", "PA10", "PA9", "PA8", "PC9", "PC8", "PC7", "PC6", "PB15", "PB14", "PB13", "PB12"],
+    "top": ["PB9", "PB8", "PB7", "PB6", "PB5", "PB4", "PB3", "PD2", "PC12", "PC11", "PC10", "PA15", "PA14"]
+  }
+}

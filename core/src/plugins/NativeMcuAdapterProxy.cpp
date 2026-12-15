@@ -199,6 +199,7 @@ LsdnGuestInterface NativeMcuAdapterProxy::guestInterface() const {
         return IMcuAdapter::guestInterface();
     }
     result.pushed_word_count = std::min<uint32_t>(result.pushed_word_count, LSDN_GUEST_WORDS);
+    if (m_module->abiMinor() < 10) result.reset_pin_address = 0; // um adaptador anterior nao conhece o campo
     return result;
 }
 

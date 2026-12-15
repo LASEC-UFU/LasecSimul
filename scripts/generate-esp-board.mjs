@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { chipIcon, chipPackage as packageOf, nativeEntry, round, writeGenerated } from "./lib/mcu-manifest.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [adapter, flag] = process.argv.slice(2);
@@ -19,8 +20,6 @@ const spec = JSON.parse(fs.readFileSync(path.join(adapterDir, "board.json"), "ut
 const gpioId = (n) => `GPIO${n}`;
 const short = (n) => `G${String(n).padStart(2, "0")}`;
 const exists = (n) => n >= 0 && n < spec.gpioCount && !spec.missingGpios.includes(n);
-const PITCH = 8;
-const round = (v) => Math.round(v * 1000) / 1000;
 
 // ---------------------------------------------------------------- o chip
 // As portas do monitor serial: as UARTs, e o USB CDC do chip com USB nativo (a USART 3 do adaptador, VirtualSerial).
@@ -35,51 +34,20 @@ function chipPackage() {
   const listed = [left, bottom, right, top].flat().filter((p) => typeof p === "number");
   for (let n = 0; n < spec.gpioCount; n++)
     if (exists(n) !== listed.includes(n)) throw new Error(`GPIO${n}: o simbolo do chip e a lista de GPIOs nao combinam`);
-  const size = (Math.max(left.length, bottom.length, right.length, top.length) + 2) * PITCH;
-  const place = (count, i) => round((size - (count - 1) * PITCH) / 2 + i * PITCH);
-  const pin = (p, x, y, angle) => {
-    const label = typeof p === "number" ? short(p) : p;
-    return { id: typeof p === "number" ? gpioId(p) : p, x, y, angle, length: PITCH, label, leadOrigin: "terminal", aliases: [label] };
-  };
-  const text = (value, y, fontSize) => ({ kind: "text", x: size / 2, y, value, fontSize, color: "#fafac8" });
-  return {
-    width: size, height: size, border: false, background: { kind: "none" },
-    shapes: [
-      { kind: "rect", x: 0, y: 0, w: size, h: size, rx: 1, ry: 1, stroke: "#111111", fill: "#323246", strokeWidth: 1.5 },
-      { kind: "rect", x: size / 2 - 14, y: size / 2 - 9, w: 28, h: 18, stroke: "#94a3b8", fill: "none", strokeWidth: 0.5 },
-      text(spec.name, size / 2 - 1, 5), text("QEMU", size / 2 + 5, 3),
-    ],
-    pinLabelColor: "#fafac8",
-    pins: [
-      ...left.map((p, i) => pin(p, -PITCH, place(left.length, i), 180)),
-      ...bottom.map((p, i) => pin(p, place(bottom.length, i), size + PITCH, 270)),
-      ...right.map((p, i) => pin(p, size + PITCH, place(right.length, i), 0)),
-      ...top.map((p, i) => pin(p, place(top.length, i), -PITCH, 90)),
-    ],
-  };
+  return packageOf(spec.name, spec.chip, (p) => typeof p === "number" ? { id: gpioId(p), label: short(p) } : { id: p, label: p });
 }
 
 function manifest(chip) {
   const pinMap = {};
   for (let n = 0; n < spec.gpioCount; n++) if (exists(n)) pinMap[gpioId(n)] = { moduleKind: "GPIO", moduleIndex: 0, bit: n };
   pinMap.RST = { moduleKind: "Reset", moduleIndex: 0 };
-  const icon = [
-    '<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">',
-    '<rect x="3" y="3" width="14" height="14" rx="1" fill="#323246" stroke="#aaa" stroke-width="1"/>',
-    ...[5.5, 8.5, 11.5, 14.5].flatMap((v) => [`M0 ${v}h3`, `M17 ${v}h3`, `M${v} 0v3`, `M${v} 17v3`])
-      .map((d) => `<path d="${d}" stroke="#bbb" stroke-width="1.1"/>`),
-    `<text x="10" y="12" font-size="5" text-anchor="middle" fill="#fafac8">${spec.name.replace(/^ESP32-?/, "") || "ESP"}</text></svg>`,
-  ].join("");
+  const icon = chipIcon(spec.name.replace(/^ESP32-?/, "") || "ESP");
   return {
     schemaVersion: 1,
     chipId: spec.chipId,
     name: spec.name,
     abiVersion: { major: 3, minor: 8 },
-    nativeEntry: {
-      "win32-x64": "build/win-x64/adapter.dll",
-      "linux-x64": "build/linux-x64/adapter.so",
-      "darwin-universal": "build/macos-universal/adapter.dylib",
-    },
+    nativeEntry,
     qemuBinary: spec.qemuBinary || "qemu-system-xtensa",
     runtimeDirectory: "devices/qemu-esp32/bin",
     machine: spec.machine,
@@ -245,15 +213,4 @@ const outputs = [
   [path.join(adapterDir, "mcu.lsdevice"), manifest(chip)],
   [path.join(repo, "subcircuits", spec.board.file), board(chip)],
 ];
-let stale = false;
-for (const [file, content] of outputs) {
-  const text = JSON.stringify(content, null, 2) + "\n";
-  const same = fs.existsSync(file) && fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n") === text;
-  if (flag === "--check") {
-    if (!same) { stale = true; console.error(`desatualizado: ${path.relative(repo, file)}`); }
-  } else if (!same) {
-    fs.writeFileSync(file, text);
-    console.log(`gerado: ${path.relative(repo, file)}`);
-  }
-}
-process.exit(stale ? 1 : 0);
+process.exit(writeGenerated(repo, outputs, flag === "--check") ? 1 : 0);

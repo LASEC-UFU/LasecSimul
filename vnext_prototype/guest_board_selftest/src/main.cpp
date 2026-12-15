@@ -1,5 +1,5 @@
 // Autoteste de placa: cada teste usa um periferico do jeito que um sketch usa, com o sinal dando a volta pelo
-// circuito (fios entre pinos, um divisor no ADC, uma RAM I2C, um botao). scripts/test-esp-board.mjs monta o
+// circuito (fios entre pinos, um divisor no ADC, uma RAM I2C, um botao). scripts/test-mcu-board.mjs monta o
 // circuito, com a mesma tabela de pinos, e confere o que saiu na UART0 e nos nos'.
 #include <Arduino.h>
 #include <SPI.h>
@@ -27,7 +27,7 @@ enum { LED = 4, BUTTON = 15, PWM_OUT = 26, PWM_IN = 27, ADC_IN = 34, U1_TX = 17,
        REMAP_TX = 32, REMAP_RX = 33, TOUCH_PAD = 14, FINGER = 25, I2S_DOUT = 2, HOLD_OUT = U1_TX, HOLD_IN = U1_RX,
        I2S_BCK = 12, I2S_WS = 0 };
 #else
-#error "acrescente os pinos deste chip aqui e em scripts/test-esp-board.mjs"
+#error "acrescente os pinos deste chip aqui e em scripts/test-mcu-board.mjs"
 #endif
 
 RTC_NOINIT_ATTR static uint32_t bootMagic, bootCount, touchIdle, touchDown;
@@ -480,7 +480,7 @@ static void testAdc() {
 
 // I2S em full-duplex, 16 kHz, 16 bits, estereo: 200 ms de audio levam 200 ms para sair, e o receptor le o nivel do pino
 // de dados (o PWM_IN, ligado ao PWM_OUT). BCK, WS e o dado vao a pinos com um analisador logico, e o que ele ve (o
-// esquerdo 0x8001, o direito 0x00FF) e' conferido de fora (scripts/test-esp-board.mjs). No Arduino 3, a biblioteca ESP_I2S; no 2, o driver do ESP-IDF 4.4.
+// esquerdo 0x8001, o direito 0x00FF) e' conferido de fora (scripts/test-mcu-board.mjs). No Arduino 3, a biblioteca ESP_I2S; no 2, o driver do ESP-IDF 4.4.
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
 #include <ESP_I2S.h>
 static I2SClass i2s;

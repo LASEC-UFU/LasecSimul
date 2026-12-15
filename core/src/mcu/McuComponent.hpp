@@ -118,6 +118,11 @@ public:
      * aos módulos, sem reestampar; true quando isso mudou uma saída e o MCU tem de ser estampado. */
     bool applyNodeVoltages(std::span<const McuPinVoltage> voltages);
 
+    /** Pela sessão, a cada passo aceito com algo a integrar no circuito (um capacitor, um processo): até quando as
+     * tensões entregues valem (analogHorizonNs). `settled`: nada além da integração mudou neste passo.
+     * Sem nada a integrar, `noteAnalogStep(0, 0, true)`: só um evento as muda. */
+    void noteAnalogStep(uint64_t previousNs, uint64_t nowNs, bool settled);
+
     /** Agrega a saúde do adaptador (`create`/`build_launch_args`/`get_memory_regions`/
      * `get_pin_map`/`create_modules`, ver `NativeMcuAdapterProxy`) com a de cada módulo concreto
      * (`writeRegister`/`readRegister`/etc, ver `QemuModuleProxy`) -- `Faulted` se qualquer um dos
@@ -154,7 +159,7 @@ public:
     /** O que o barramento de um controlador I2C responde, sabido de antemão (0: cada transferência espera a
      * resposta). Ver lasec_at_control_page::core_i2c_accept. */
     void setI2cAcceptance(uint32_t bus, uint64_t word);
-    /** O fio do barramento `bus` (0 ou 1), para pôr nele uma transferência direta. Dentro de I2cTransferHandler. */
+    /** O fio do barramento `bus`, para pôr nele uma transferência direta. Dentro de I2cTransferHandler. */
     McuI2cWire& i2cWireToFill(uint32_t bus) {
         m_wireActive.store(true, std::memory_order_release);
         return m_i2cWires[bus % m_i2cWires.size()];
@@ -512,8 +517,12 @@ private:
     // ela termina. Uma por vez; as demais esperam na fila. Chamados com m_callbackState->mutex.
     void startOrQueueVnextBElectricalI2cLocked(uint32_t lane, uint64_t requestSeq, std::vector<uint8_t> op,
                                                uint64_t nowNs);
-    void startVnextBElectricalI2cLocked(uint64_t nowNs);
-    void completeVnextBElectricalI2cIfDoneLocked();
+    void startVnextBElectricalI2cLocked(uint32_t bus, uint64_t nowNs);
+    void completeVnextBElectricalI2cIfDoneLocked(uint32_t bus);
+    /** O fim de uma operação pedida com LASEC_AT_I2C_EVENT: o evento de registrador LSDN_I2C_CORE_REPLY. */
+    void replyToI2cByEventLocked(uint32_t bus, uint64_t value);
+    /** O despacho de um LASEC_AT_KIND_BATCH. Devolve true se a saída elétrica mudou. */
+    bool dispatchI2cOperationLocked(uint32_t lane, const lasec_at_event& event, uint64_t nowNs);
     /** Relê o estado elétrico de todos os pinos depois de mexer num módulo. Devolve true quando um pino
      * ligado ao circuito mudou desde a última leitura; a tensão de um pino isolado que mudou já volta ao
      * módulo aqui (ver a definição). */
@@ -621,8 +630,9 @@ private:
     I2cTransferHandler m_i2cTransferHandler;
     SpiWireHandler m_spiWireHandler;
     I2cWireHandler m_i2cWireHandler;
-    std::array<uint64_t, 2> m_i2cAcceptance{}; // o último publicado
-    std::array<McuI2cWire, 2> m_i2cWires;
+    std::array<uint64_t, LASEC_AT_I2C_BUSES> m_i2cAcceptance{}; // o último publicado
+    std::array<McuI2cWire, LASEC_AT_I2C_BUSES> m_i2cWires;
+    std::deque<LsdnGuestEvent> m_coreGuestEvents; // os do proprio Core (respostas de I2C, o pino de reset) que esperam lugar no anel
     struct SpiWireSource {
         QemuModule* module = nullptr;
         McuSpiWire wire;
@@ -699,6 +709,11 @@ private:
     uint64_t m_lockstepPublishedTimeNs = UINT64_MAX;
     uint64_t m_lockstepPublishedHorizonNs = UINT64_MAX;
     uint64_t m_lockstepPublishedInputHorizonNs = UINT64_MAX;
+    uint64_t m_lockstepPublishedAnalogHorizonNs = UINT64_MAX;
+    // As tensões dos pinos entre dois eventos: a maior mudança do passo em curso e até quando as entregues valem.
+    std::vector<double> m_inputVolts;
+    double m_stepVoltageChange = 0.0;
+    uint64_t m_analogHoldsUntilNs = UINT64_MAX;
     // Última syncSeq ecoada com o Core já no instante que o QEMU provou: a espera dela foi atendida
     // e acordada, as publicações seguintes da mesma sequência não precisam da campainha.
     uint64_t m_lockstepSatisfiedSeq = UINT64_MAX;
@@ -721,16 +736,22 @@ private:
     // intermediário de um lote atrasado vira um instante assentado (como o passo de 1 ns do VNEXT_B):
     // a próxima mudança só sai depois de onSettleFinished() ou de um poll fora de settle.
     std::atomic<bool> m_changeAwaitingSettle{false};
-    // Transações I2C elétricas do VNEXT_B: `op` é o envelope BATCH original (bus, flags, tx...).
+    // Transações I2C elétricas do VNEXT_B, uma em curso por barramento: `op` é o envelope BATCH original (bus, flags, tx...).
     struct VnextBElectricalI2c {
         uint32_t lane = 0;
         uint64_t requestSeq = 0;
         std::vector<uint8_t> op;
-        uint32_t bus = 0; // I2C0, I2C1: o indice do modulo
         bool start = false;
+        bool replyByEvent = false;
+        bool posted = false;
+        uint32_t tag = 0;
+        uint32_t results = 0; // quantos o motor dá no fim, com resposta por evento
     };
-    std::optional<VnextBElectricalI2c> m_vnextBElectricalI2c;
-    std::deque<VnextBElectricalI2c> m_vnextBQueuedI2c;
+    struct VnextBI2cBus {
+        std::optional<VnextBElectricalI2c> current;
+        std::deque<VnextBElectricalI2c> queued;
+    };
+    std::array<VnextBI2cBus, LASEC_AT_I2C_BUSES> m_vnextBI2c; // pelo índice do módulo
     std::atomic<uint64_t> m_vnextI2cCompletionCount{0};
     std::atomic<uint64_t> m_vnextI2cSubmissionCount{0};
     uint64_t m_stampCount = 0;

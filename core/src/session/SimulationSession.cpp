@@ -283,7 +283,14 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
             if (accept) advanceDynamicComponentsUnlocked(current - previous);
             if (accept) m_runtimeState.signals.commitContinuousStep();
             else m_runtimeState.signals.rollbackContinuousStep();
-            return {accept, maximumError, !m_reactiveComponentIndices.empty() || m_runtimeState.signals.hasContinuousStates()};
+            const bool integrating = !m_reactiveComponentIndices.empty() || m_runtimeState.signals.hasContinuousStates();
+            if (accept)
+                for (uint32_t i : m_mcuComponentIndices) {
+                    auto* mcu = static_cast<mcu::McuComponent*>(m_componentInstances[i].get());
+                    if (integrating) mcu->noteAnalogStep(previous, current, !eventBoundary);
+                    else mcu->noteAnalogStep(0, 0, true);
+                }
+            return {accept, maximumError, integrating};
         });
     m_scheduler.setStableStepCallback([this](uint64_t timestampNs) { onStableStepUnlocked(timestampNs); });
     m_seriesResolver = [this](const simulation::SeriesChannelRequest& channel) -> std::optional<simulation::SignalSlotHandle> {
@@ -4301,7 +4308,7 @@ void SimulationSession::refreshMcuPinTransitionObserversUnlocked() {
     m_i2cBuses.clear();
     for (uint32_t mcuIndex : m_mcuComponentIndices) {
         auto* mcu = static_cast<mcu::McuComponent*>(m_componentInstances[mcuIndex].get());
-        for (uint32_t bus = 0; bus < 2; ++bus) mcu->setI2cAcceptance(bus, 0); // a próxima transferência refaz
+        for (uint32_t bus = 0; bus < LASEC_AT_I2C_BUSES; ++bus) mcu->setI2cAcceptance(bus, 0); // a próxima transferência refaz
         const size_t pinCount = mcu->pins().size();
         for (size_t pin = 0; pin < pinCount; ++pin) {
             const PinObservation observation = mcuPinTransitionsObservedUnlocked(mcuIndex, pin);
@@ -4413,6 +4420,12 @@ SimulationSession::I2cBus SimulationSession::analyzeI2cBusUnlocked(uint32_t mcuI
             found.sampled = true;
         }
     }
+    // Outro pino do mesmo chip no fio (dois I2C dele ligados entre si, um pino que lê a linha) só vê o que passa no circuito.
+    const auto ownPin = [&](uint32_t node, uint32_t busPin) {
+        return std::any_of(m_topology.pinRefsByNode[node].begin(), m_topology.pinRefsByNode[node].end(),
+                           [&](const simulation::NodePinRef& ref) { return ref.componentIndex == mcuIndex && ref.localPinIndex != busPin; });
+    };
+    if (ownPin(*sdaNode, dataPin) || ownPin(*sclNode, clockPin)) return needsEdges("outro pino do MCU no barramento");
     const auto present = [&](const simulation::NodePinRef& ref) -> IComponentModel* {
         return ref.componentIndex == mcuIndex || ref.componentIndex >= m_componentInstances.size()
                    ? nullptr : m_componentInstances[ref.componentIndex].get();
@@ -4463,7 +4476,7 @@ uint64_t SimulationSession::i2cAcceptanceUnlocked(const I2cBus& wires) const {
         return value && std::string_view(value) == "reply";
     }();
     if (everyReply || wires.obstacle || wires.targets.size() > 7) return 0;
-    uint64_t word = LASEC_AT_I2C_DIRECT | LASEC_AT_I2C_OTHERS_NACK;
+    uint64_t word = LASEC_AT_I2C_DIRECT | LASEC_AT_I2C_OTHERS_NACK | (wires.sampled ? LASEC_AT_I2C_WATCHED : 0u);
     unsigned slot = 1;
     for (const uint32_t index : wires.targets) {
         const std::optional<uint8_t> address = m_componentInstances[index]->i2cWriteAddress();
@@ -4549,6 +4562,12 @@ I2cTransferResult SimulationSession::resolveI2cTransferUnlocked(uint32_t mcuInde
         wire.append(transfer, result, transfer.wireStop, transfer.lastReadNack, m_scheduler.nowNs());
     };
 
+    if (transfer.startOnly) {
+        I2cTransferResult started{};
+        started.handled = started.addressAck = true;
+        onWire(started);
+        return started;
+    }
     if (wires.targets.empty()) {
         I2cTransferResult nack{};
         nack.handled = true;

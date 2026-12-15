@@ -5,7 +5,7 @@
 
 #define LASEC_AT_MAGIC UINT64_C(0x4C415443564E4251)
 #define LASEC_AT_ABI_MAJOR 1u
-#define LASEC_AT_ABI_MINOR 3u
+#define LASEC_AT_ABI_MINOR 4u
 #define LASEC_AT_MAX_LANES 16u
 #define LASEC_AT_MAX_ENDPOINTS 64u
 #define LASEC_AT_MAX_RESPONSES 16u
@@ -34,6 +34,24 @@
 /* ABI v1.3, core_i2c_accept: what the bus of an I2C controller answers, known beforehand. */
 #define LASEC_AT_I2C_DIRECT 1u     /* transfers go straight to the devices; the bytes below hold */
 #define LASEC_AT_I2C_OTHERS_NACK 2u /* no device answers to an address that is not below */
+#define LASEC_AT_I2C_WATCHED 4u     /* 1.4: an instrument shows the wires: send every byte at its own instant */
+#define LASEC_AT_I2C_BUSES 4u
+/* LASEC_AT_KIND_BATCH, one I2C operation: after the 12 bytes of the envelope, u8 controller (and in its
+ * upper half, with EVENT, a tag that the reply brings back), u8 flags, u16 tx bytes, u16 rx
+ * bytes, u64 SCL period (ns), the tx bytes. The first of them is the address byte of the transfer, which goes to the wire
+ * only with START; in a continuation it just names the device. */
+#define LASEC_AT_I2C_START 1u
+#define LASEC_AT_I2C_STOP 2u        /* the transfer ends here for the device (the bus may still be held) */
+#define LASEC_AT_I2C_READ 4u        /* with EVENT, without START and without rx bytes: what the byte being read gets (LAST_NACK) */
+#define LASEC_AT_I2C_WIRE_STOP 8u   /* a STOP condition on the wire */
+#define LASEC_AT_I2C_LAST_NACK 16u  /* the master answers NACK to the last byte it reads */
+#define LASEC_AT_I2C_POSTED 32u     /* the artifact knows the result: no reply */
+/* ABI v1.4, for a controller that the guest drives byte by byte. EVENT: the reply is a register event at
+ * LSDN_I2C_CORE_REPLY of the controller when the operation ends, not the response slot of the lane: any number of
+ * controllers may wait at once. START without tx bytes: only the START condition. SPLIT, with START: that condition is
+ * already on the wire; the address byte follows. */
+#define LASEC_AT_I2C_EVENT 64u
+#define LASEC_AT_I2C_SPLIT 128u
 
 typedef enum lasec_at_state { LASEC_AT_CREATED=0, LASEC_AT_STARTING=1,
     LASEC_AT_READY=2, LASEC_AT_RUNNING=3, LASEC_AT_STOPPING=4,
@@ -130,7 +148,11 @@ typedef struct lasec_at_control_page {
      * `core_i2c_accept`, per I2C controller: LASEC_AT_I2C_* flags in the first byte, then in each byte 0x80 | the
      * 7-bit address of a device that acknowledges every write at once. A BATCH with flag 32 was sent on that
      * knowledge: the artifact already knows the result and waits for no reply. The artifact trusts the word only
-     * after the Core ran a transfer of that controller with the pads as they are now. */
+     * after the Core ran a transfer of that controller with the pads as they are now.
+     * ABI v1.4: `core_analog_horizon_ns`, until when the voltages of the snapshot hold within a tenth of mV. A capacitor
+     * charges without any event, so core_input_horizon_ns says nothing of it: an ADC samples without a sync only before
+     * both. UINT64_MAX: only an event changes them. Stored as core_input_horizon_ns is.
+     * `core_i2c_accept_more`: core_i2c_accept of the controllers 2 and 3. */
     uint64_t artifact_sync_seq;
     uint64_t core_sync_seq;
     uint64_t core_time_ns;
@@ -142,6 +164,8 @@ typedef struct lasec_at_control_page {
     uint32_t artifact_awake, core_awake;
     uint32_t artifact_minor;
     uint64_t core_i2c_accept[2];
+    uint64_t core_analog_horizon_ns;
+    uint64_t core_i2c_accept_more[2];
 } lasec_at_control_page;
 typedef struct lasec_at_response_slot {
     uint64_t request_seq, response_seq;

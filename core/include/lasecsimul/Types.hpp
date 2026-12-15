@@ -286,6 +286,10 @@ struct I2cTransfer {
      * anuncia, com o barramento ainda retido). */
     bool wireStop = true;
     bool lastReadNack = true;
+    /** Um controlador que o guest move byte a byte manda o START e o endereço em separado: `startOnly` é só a condição
+     * (sem endereço ainda: nenhum dispositivo a recebe), `startSent` o endereço de um START que já saiu. */
+    bool startOnly = false;
+    bool startSent = false;
 };
 
 struct I2cTransferResult {

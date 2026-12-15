@@ -50,7 +50,8 @@ public:
 
 private:
     std::vector<PinMapping> m_pinMap{PinMapping{"sda", ModuleKind::Gpio, 0, 0},
-                                     PinMapping{"scl", ModuleKind::Gpio, 0, 1}};
+                                     PinMapping{"scl", ModuleKind::Gpio, 0, 1},
+                                     PinMapping{"other", ModuleKind::Gpio, 0, 2}};
 };
 
 /** Componente I2C-capaz de teste: confirma endereco 0x42, devolve um byte fixo em leitura, grava
@@ -196,6 +197,27 @@ void testFastPathFallsBackWithOpaqueComponentOnBus() {
     const I2cTransferResult result = session.resolveI2cTransferForTesting(mcuIndex, 0, makeWrite(0x42, &payload, 1));
     check(!result.handled,
           "componente desconhecido (nao I2C-capaz, nao transparente) no mesmo no' forca fallback eletrico");
+}
+
+/** Dois I2C do mesmo chip ligados entre si: o dispositivo na frente nao esconde o outro controlador. */
+void testFastPathFallsBackWithAnotherPinOfTheChipOnBus() {
+    for (const char* line : {"sda", "scl"}) {
+        plugins::GlobalPluginCache cache;
+        SimulationSession session(cache);
+        session.mcus().registerFactory("test.fake_mcu", [] { return std::make_unique<FakeMcuAdapter>(); });
+        session.components().registerFactory("test.fake_i2c_device", [](const registry::ComponentParams&) {
+            return std::make_unique<FakeI2cDevice>(Pin{"sda"});
+        });
+        const uint32_t mcuIndex = session.addComponent("test.fake_mcu", {});
+        const uint32_t deviceIndex = session.addComponent("test.fake_i2c_device", {});
+        session.connectWire(mcuIndex, "sda", deviceIndex, "sda");
+        session.connectWire(mcuIndex, "scl", deviceIndex, "scl");
+        session.connectWire(mcuIndex, line, mcuIndex, "other");
+        for (int i = 0; i < 10 && session.settleStep(); ++i) {}
+        const uint8_t payload = 0x01;
+        check(!session.resolveI2cTransferForTesting(mcuIndex, 0, makeWrite(0x42, &payload, 1)).handled,
+              "outro pino do mesmo chip no barramento leva a transacao ao circuito");
+    }
 }
 
 void testFastPathRequiresBothBusWires() {
@@ -361,6 +383,40 @@ void testWireLevelsOfEachTransfer() {
     read.rxData = rx + 1;
     wire.append(read, readOk, /*wireStop=*/true, /*lastReadNack=*/true, 120'000);
     check(decodeI2c(wire.levels) == "S D0+ 3B+ S D1+ 12+ AB- P", "START repetido e continuacao da leitura");
+
+    // O controlador que o firmware anda byte a byte (STM32): cada passo e' uma transferencia.
+    wire = {};
+    uint64_t at = 1'000;
+    const auto step = [&](I2cTransfer transfer, bool stop, bool nack, uint64_t takes) {
+        transfer.periodNs = 10'000;
+        wire.append(transfer, transfer.read && transfer.rxSize ? readOk : ok, stop, nack, at);
+        at += takes;
+    };
+    I2cTransfer start{}, address = makeWrite(0x68, nullptr, 0), data = makeWrite(0x68, reg, 1), stop{};
+    start.start = start.startOnly = true;
+    address.startSent = true;
+    data.start = false;
+    stop.address = 0x68;
+    stop.start = false; // so' o STOP: sem START nem endereco (o padrao de I2cTransfer e' com START)
+    read.start = false;
+    I2cTransfer readAddress = address;
+    readAddress.read = true;
+    step(start, false, true, 5'000);
+    check(wire.levels.size() == 2 && !wire.levels[0].data && wire.levels[0].clock && wire.levels[1].timestampNs == 6'000,
+          "START: SDA cai no instante do pedido, SCL meio periodo depois");
+    step(address, false, true, 90'000);
+    step(data, false, true, 90'000);
+    step(start, false, true, 15'000);
+    step(readAddress, false, true, 90'000);
+    read.rxData = rx;
+    step(read, false, false, 90'000);
+    read.rxData = rx + 1;
+    step(read, false, true, 90'000);
+    step(stop, true, false, 10'000);
+    const std::string stepByStep = decodeI2c(wire.levels);
+    check(stepByStep == "S D0+ 3B+ S D1+ 12+ AB- P", "passo a passo: a mesma transacao no fio");
+    if (stepByStep != "S D0+ 3B+ S D1+ 12+ AB- P") std::printf("  passo a passo, no fio: %s\n", stepByStep.c_str());
+    check(wire.levels.back().timestampNs <= at && !wire.held, "passo a passo: no tempo que o periferico cobra");
 }
 
 /** docs/35-bug-bordas-esp32-displays-2026-10-28.md: um instrumento no barramento precisa ver as bordas. Os que
@@ -430,6 +486,7 @@ void testFastPathDefinitiveNackWithNothingConnected() {
 int main() {
     testFastPathRoutesToConnectedDevice();
     testFastPathFallsBackWithOpaqueComponentOnBus();
+    testFastPathFallsBackWithAnotherPinOfTheChipOnBus();
     testFastPathRequiresBothBusWires();
     testFastPathIgnoresTransparentComponents();
     testWireLevelsOfEachTransfer();

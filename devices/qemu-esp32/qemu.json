@@ -50,7 +50,7 @@
       "protects": [
         "mcu_dual_core_timing",
         "mcu_cpu_freq",
-        "test-esp-board: clock, dois_nucleos, acorda_nucleo, troca_de_clock"
+        "test-mcu-board: clock, dois_nucleos, acorda_nucleo, troca_de_clock"
       ],
       "upstream": "O 9.2 trouxe CCOUNT pelo clock do QEMU; o resto é nosso.",
       "retire": "Se o QEMU ganhar icount por vCPU.",
@@ -75,7 +75,7 @@
       ],
       "protects": [
         "scripts/qemu.py compare",
-        "test-esp-board: pwm_1kHz_25 (pulseIn)",
+        "test-mcu-board: pwm_1kHz_25 (pulseIn)",
         "scripts/test-loop-skip.mjs: com LASECSIMUL_LOOP_SKIP=0 o programa faz o mesmo",
         "aula II1P07 pelo gateway: a mesma velocidade da rede interna do QEMU"
       ],
@@ -109,7 +109,7 @@
         "mcu_debugger",
         "mcu_light_sleep",
         "run-gdb-debug-e2e.cjs",
-        "test-esp-board: esp32s3,esp32s3 (o FreeRTOS vigia o fim da pilha com DBREAK)"
+        "test-mcu-board: esp32s3,esp32s3 (o FreeRTOS vigia o fim da pilha com DBREAK)"
       ],
       "upstream": "Parte do RUNSTALL e do CCOUNT entrou no 9.2 e saiu daqui.",
       "retire": "Trecho a trecho, conforme o upstream cobrir.",
@@ -186,7 +186,7 @@
       ],
       "protects": [
         "scripts/test-esp32-firmware.mjs",
-        "scripts/test-esp-board.mjs"
+        "scripts/test-mcu-board.mjs"
       ],
       "upstream": "GPIO, UART, I2C, SPI, LEDC, RMT e TWAI do upstream ficam intactos e servem às máquinas de fábrica.",
       "retire": "Não se aplica: a ligação com o circuito é do LasecSimul.",
@@ -268,7 +268,7 @@
         "06"
       ],
       "protects": [
-        "scripts/test-esp-board.mjs --boards esp32s3, esp32s3_otg",
+        "scripts/test-mcu-board.mjs --boards esp32s3, esp32s3_otg",
         "esp_family_adapter"
       ],
       "upstream": "CPU, cache, criptografia e flash do S3 são do upstream. O SYSTIMER dele perde tempo a cada leitura: correção candidata ao upstream. O GDMA também é dele, com fluxo contínuo e a escolha do canal corrigida aqui (candidata ao upstream).",

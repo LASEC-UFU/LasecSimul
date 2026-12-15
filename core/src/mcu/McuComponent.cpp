@@ -65,7 +65,7 @@ uint64_t tailSimuTimePs(const qemu::QemuArenaBridge& arena, uint64_t writeIndex,
 constexpr uint64_t kLockstepQuantumNs = 1'000'000;
 // O mesmo teto para um QEMU da ABI 1.3: depois de uma escrita ele mesmo para em 1 ms, e o horizonte se renova
 // enquanto ele anda -- com o guest quieto sao 200 sincronizacoes por segundo em vez de 1000.
-constexpr uint64_t kLockstepQuietQuantumNs = 5'000'000;
+constexpr uint64_t kLockstepQuietQuantumNs = LSDN_GUEST_MAX_LEAD_NS;
 // Folga sobre a posiÃ§Ã£o provada dos outros MCUs em lockstep: sem ela os dois guests esperariam um pelo
 // outro para sempre. Ã‰ o maior atraso com que um sinal entre dois MCUs pode chegar.
 constexpr uint64_t kLockstepPeerLookaheadNs = 10'000;
@@ -121,7 +121,6 @@ bool vnextTraceEnabled() {
 // fronteira em que os modelos de dispositivo do fast path consolidam), READ 4; e para o caminho
 // elÃ©trico: a lista termina num STOP de verdade 8 (END segura o barramento, sem STOP no fio) e o
 // mestre dÃ¡ NACK no Ãºltimo byte lido 16 (ACK_VAL do Ãºltimo READ). Ver esp32_i2c.c no fork QEMU.
-constexpr uint8_t kVnextBI2cStart = 1u, kVnextBI2cWireStop = 8u, kVnextBI2cLastReadNack = 16u, kVnextBI2cPosted = 32u;
 
 // MÃ³dulos cujos despertares sÃ³ mexem em saÃ­das deste MCU (e no snapshot de GPIO_IN): eventos suaves
 // do lockstep. O I2C fica de fora -- cada fase publica o estado do barramento para o QEMU (C2A).
@@ -287,11 +286,13 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
         return coreNs == UINT64_MAX ? capNs : std::min(coreNs - originNs, capNs);
     };
     const uint64_t inputHorizonNs = toArtifact(nextEventNs);
+    const uint64_t analogHorizonNs = m_analogHoldsUntilNs == UINT64_MAX ? UINT64_MAX : m_analogHoldsUntilNs - std::min(m_analogHoldsUntilNs, originNs);
     const uint64_t horizonNs = toArtifact(!lockstepSoftEventsEnabled() || (m_guestInputFlags & LSDN_GUEST_INTERRUPT_ARMED) != 0 ? nextEventNs
                                                                           : std::max(nextHardEventNs, nextEventNs));
     if (lockstepTraceEnabled()) ++g_lockstepTrace.cycles;
     if (syncSeq == m_lockstepPublishedSeq && timeNs == m_lockstepPublishedTimeNs &&
-        horizonNs == m_lockstepPublishedHorizonNs && inputHorizonNs == m_lockstepPublishedInputHorizonNs) return;
+        horizonNs == m_lockstepPublishedHorizonNs && inputHorizonNs == m_lockstepPublishedInputHorizonNs &&
+        analogHorizonNs == m_lockstepPublishedAnalogHorizonNs) return;
     if (lockstepTraceEnabled() && syncSeq != g_lockstepTrace.releasedSeq && timeNs >= m_vnextBHeartbeatWatermarkNs.load()) {
         g_lockstepTrace.releasedSeq = syncSeq;
         auto& t = g_lockstepTrace;
@@ -312,6 +313,7 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     m_lockstepPublishedTimeNs = timeNs;
     m_lockstepPublishedHorizonNs = horizonNs;
     m_lockstepPublishedInputHorizonNs = inputHorizonNs;
+    m_lockstepPublishedAnalogHorizonNs = analogHorizonNs;
     // Onde a simulaÃ§Ã£o deveria estar pelo relÃ³gio real, na linha do tempo do artefato (0 = sem pacing).
     const uint64_t scheduleArtifactNs = scheduleNs && *scheduleNs > originNs ? *scheduleNs - originNs : 0;
     // O QEMU espera sÃ³ por isto: eco da syncSeq e Core no instante que ela pediu (<= limitNs). Depois
@@ -319,7 +321,7 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     // que ela espera: sem campainha (SetEvent custava ~1,5% da thread do Scheduler). A sequÃªncia tem
     // de ser a mesma de antes da leitura do limite -- senÃ£o o limite pode ser anterior ao pedido dela.
     const bool signal = syncSeq != m_lockstepSatisfiedSeq;
-    m_controller.vnextBAttachment().publishCoreTime(syncSeq, timeNs, horizonNs, inputHorizonNs, scheduleArtifactNs, signal);
+    m_controller.vnextBAttachment().publishCoreTime(syncSeq, timeNs, horizonNs, inputHorizonNs, analogHorizonNs, scheduleArtifactNs, signal);
     if (doneNs >= limitNs) m_lockstepSatisfiedSeq = syncSeq;
 }
 
@@ -1131,7 +1133,7 @@ void McuComponent::runModuleWakeupLocked(size_t moduleIndex, std::vector<Deferre
     if (m_controller.vnextBActive()) deliverGuestEventsLocked();
     if (m_controller.vnextBActive() && m_modules[moduleIndex]->kind() == ModuleKind::I2c) {
         // Pode iniciar a prÃ³xima transaÃ§Ã£o da fila: conta na mudanÃ§a elÃ©trica abaixo.
-        completeVnextBElectricalI2cIfDoneLocked();
+        completeVnextBElectricalI2cIfDoneLocked(m_modules[moduleIndex]->index());
     }
     const bool changed = refreshPinStatesLocked();
     // Este callback jÃ¡ roda com Scheduler::m_mutex liberado (ver
@@ -1483,6 +1485,9 @@ void McuComponent::injectUsartRxHex(uint64_t regionStart, const std::string& hex
     module->injectRxBytes(bytes.data(), bytes.size());
     m_guestInputsFresh = false;
     if (!m_controller.vnextBActive()) return;
+    // O adaptador de um chip sem FIFO entrega os bytes no tempo da linha, a partir do despertar do modulo. Uma propriedade
+    // chega pela fila de comandos do Scheduler, com o mutex dele.
+    scheduleWakeupsForAllModules(m_scheduler.nowNsUnlocked(), true);
     deliverGuestEventsLocked();
     // Fora do ciclo do Scheduler (caixa de envio do monitor): toca a campainha jÃ¡.
     m_controller.vnextBAttachment().flushSignal();
@@ -1492,6 +1497,11 @@ bool McuComponent::deliverGuestEventsLocked() {
     // Com o anel cheio o que falta fica no adaptador ate' a proxima publicacao das entradas, que nao conta como em
     // dia enquanto sobrar algo. Quem decide e' o que saiu daqui, nao o anel: o QEMU pode esvazia-lo logo depois.
     auto& attachment = m_controller.vnextBAttachment();
+    for (; !m_coreGuestEvents.empty(); m_coreGuestEvents.pop_front())
+        if (!attachment.publishRegisterResult(m_coreGuestEvents.front().address, m_coreGuestEvents.front().value)) {
+            m_guestInputsFresh = false;
+            return false;
+        }
     std::array<LsdnGuestEvent, 64> events;
     for (uint32_t room = attachment.c2aFree(); room != 0; room = attachment.c2aFree()) {
         const size_t cap = std::min<size_t>(room, events.size());
@@ -1499,7 +1509,7 @@ bool McuComponent::deliverGuestEventsLocked() {
         for (const LsdnGuestEvent& event : std::span(events).first(count)) {
             if (event.kind == LSDN_GUEST_EVENT_UART_RX)
                 attachment.publishUartRxByte(static_cast<uint32_t>(event.address), static_cast<uint8_t>(event.value),
-                                             static_cast<uint8_t>((event.value >> 8) & 7u));
+                                             static_cast<uint8_t>((event.value >> 8) & 15u));
             else attachment.publishRegisterResult(event.address, event.value);
         }
         if (count < cap) return true;
@@ -1623,6 +1633,11 @@ bool McuComponent::applyNodeVoltages(std::span<const McuPinVoltage> voltages) {
     for (const McuPinVoltage& v : voltages) {
         if (v.pin >= m_pinBatchByPin.size() || m_pinBatchByPin[v.pin] == kNoPinBatch || pinIsolatedLocked(v.pin)) continue;
         PinBatch& batch = m_pinBatches[m_pinBatchByPin[v.pin]];
+        if ((m_pinStates[v.pin] & QemuModule::kPinOutputEnabled) == 0) {
+            m_inputVolts.resize(m_pinStates.size(), 0.0);
+            m_stepVoltageChange = std::max(m_stepVoltageChange, std::abs(v.volts - m_inputVolts[v.pin]));
+            m_inputVolts[v.pin] = v.volts;
+        }
         batch.inputBits.push_back(m_adapter->pinMap()[v.pin].bitOrLine);
         batch.inputVoltages.push_back(v.volts);
     }
@@ -1632,6 +1647,19 @@ bool McuComponent::applyNodeVoltages(std::span<const McuPinVoltage> voltages) {
     publishVnextBGpioInputsLocked();
     scheduleWakeupsForAllModules(m_scheduler.nowNsUnlocked(), true);
     return observed;
+}
+
+void McuComponent::noteAnalogStep(uint64_t previousNs, uint64_t nowNs, bool settled) {
+    constexpr double kReadingVolts = 1e-4;         // a resolução do que o guest lê (0,1 mV)
+    constexpr uint64_t kLongestNs = 100'000;       // uma inclinação nula agora não promete nada além de um passo
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    const double change = std::exchange(m_stepVoltageChange, 0.0);
+    if (nowNs == 0) m_analogHoldsUntilNs = UINT64_MAX;
+    else if (!settled || nowNs <= previousNs) m_analogHoldsUntilNs = nowNs; // a inclinação depois do evento ainda não se viu
+    else {
+        const double holdsNs = change > 0.0 ? kReadingVolts * static_cast<double>(nowNs - previousNs) / change : static_cast<double>(kLongestNs);
+        m_analogHoldsUntilNs = nowNs + static_cast<uint64_t>(std::min(holdsNs, static_cast<double>(kLongestNs)));
+    }
 }
 
 // A tensao do no' de um pino isolado so' interessa a tela (a cor do fio, o valor no cursor): resolver o
@@ -1681,7 +1709,7 @@ void McuComponent::publishVnextBGpioInputsLocked() {
     // O que os modulos tem para o guest: bytes recebidos, itens do RMT, eventos do PCNT, do MCPWM, do TWAI, do I2C
     // escravo, as amostras do ADC pelo I2S. Depois do ultimo byte de uma mensagem a UART nao tem outro despertar:
     // com o anel cheio, sem isto ele so' chegava ao firmware com a mensagem seguinte.
-    if (pending(LSDN_GUEST_PENDING_MASK) && !deliverGuestEventsLocked()) delivered = false;
+    if ((pending(LSDN_GUEST_PENDING_MASK) || !m_coreGuestEvents.empty()) && !deliverGuestEventsLocked()) delivered = false;
     // Nada a repetir ate' o proximo evento: o que o guest le esta' publicado, so' o tempo nao o muda e o anel
     // coube tudo.
     m_guestInputsFresh = delivered && !pending(LSDN_GUEST_TIME_VARYING);
@@ -1694,35 +1722,45 @@ void McuComponent::setI2cAcceptance(uint32_t bus, uint64_t word) {
     m_controller.vnextBAttachment().setI2cAcceptance(bus, word);
 }
 
-void McuComponent::startOrQueueVnextBElectricalI2cLocked(uint32_t lane, uint64_t requestSeq,
-                                                         std::vector<uint8_t> op, uint64_t nowNs) {
-    m_vnextBQueuedI2c.push_back(VnextBElectricalI2c{lane, requestSeq, std::move(op)});
-    if (m_vnextBElectricalI2c) return;
-    startVnextBElectricalI2cLocked(nowNs);
-    // TransaÃ§Ã£o sem nada para pÃ´r no fio (continuaÃ§Ã£o sÃ³ com o endereÃ§o de roteamento) nÃ£o gera
-    // wakeup do motor: conclui jÃ¡.
-    completeVnextBElectricalI2cIfDoneLocked();
+void McuComponent::replyToI2cByEventLocked(uint32_t bus, uint64_t value) {
+    const QemuModule* module = moduleOf(ModuleKind::I2c, bus);
+    if (!module) return;
+    m_coreGuestEvents.push_back({module->memStart() + LSDN_I2C_CORE_REPLY, value, LSDN_GUEST_EVENT_REGISTER, 0});
+    m_vnextI2cCompletionCount.fetch_add(1, std::memory_order_relaxed);
+    deliverGuestEventsLocked();
 }
 
-void McuComponent::startVnextBElectricalI2cLocked(uint64_t nowNs) {
-    while (!m_vnextBElectricalI2c && !m_vnextBQueuedI2c.empty()) {
-        VnextBElectricalI2c transaction = std::move(m_vnextBQueuedI2c.front());
-        m_vnextBQueuedI2c.pop_front();
-        // Envelope BATCH (ver o despacho em pollAndDispatchPendingEvents): [0] barramento,
-        // [1] flags (START 1, STOP 2, READ 4), [2..3] bytes tx, [4..5] bytes rx, [6..13] perÃ­odo de
-        // bit em ns, [14..] tx -- tx[0] Ã© sempre o byte de endereÃ§o, mas numa continuaÃ§Ã£o sem START
-        // ele sÃ³ identifica o alvo e nÃ£o vai para o fio.
+void McuComponent::startOrQueueVnextBElectricalI2cLocked(uint32_t lane, uint64_t requestSeq,
+                                                         std::vector<uint8_t> op, uint64_t nowNs) {
+    const uint32_t bus = op[0] & 15u;
+    VnextBI2cBus& wires = m_vnextBI2c[bus];
+    wires.queued.push_back(VnextBElectricalI2c{lane, requestSeq, std::move(op)});
+    // A em curso pode ter sido abandonada (o periférico desligado ou resetado): o motor parou sem um fim dela.
+    if (!wires.current) startVnextBElectricalI2cLocked(bus, nowNs);
+    // Transação sem nada para pôr no fio (continuação só com o endereço de roteamento) não gera
+    // wakeup do motor: conclui já.
+    completeVnextBElectricalI2cIfDoneLocked(bus);
+}
+
+void McuComponent::startVnextBElectricalI2cLocked(uint32_t bus, uint64_t nowNs) {
+    VnextBI2cBus& wires = m_vnextBI2c[bus];
+    while (!wires.current && !wires.queued.empty()) {
+        VnextBElectricalI2c transaction = std::move(wires.queued.front());
+        wires.queued.pop_front();
+        // O envelope: ver LASEC_AT_I2C_* em artifact_transport_abi.h.
         const std::vector<uint8_t>& op = transaction.op;
         uint16_t txBytes = 0, rxBytes = 0;
         uint64_t periodNs = 0;
         std::memcpy(&txBytes, op.data() + 2, sizeof(txBytes));
         std::memcpy(&rxBytes, op.data() + 4, sizeof(rxBytes));
         std::memcpy(&periodNs, op.data() + 6, sizeof(periodNs));
-        transaction.start = (op[1] & kVnextBI2cStart) != 0;
-        const bool stop = (op[1] & kVnextBI2cWireStop) != 0;
-        const bool lastReadNack = (op[1] & kVnextBI2cLastReadNack) != 0;
-        transaction.bus = op[0];
-        QemuModule* module = moduleOf(ModuleKind::I2c, transaction.bus);
+        transaction.start = (op[1] & LASEC_AT_I2C_START) != 0;
+        transaction.replyByEvent = (op[1] & LASEC_AT_I2C_EVENT) != 0;
+        transaction.posted = (op[1] & LASEC_AT_I2C_POSTED) != 0;
+        transaction.tag = op[0] >> 4;
+        const bool stop = (op[1] & LASEC_AT_I2C_WIRE_STOP) != 0;
+        const bool lastReadNack = (op[1] & LASEC_AT_I2C_LAST_NACK) != 0;
+        QemuModule* module = moduleOf(ModuleKind::I2c, bus);
         if (!module) {
             I2cTransferResult nack{};
             nack.handled = true;
@@ -1730,44 +1768,53 @@ void McuComponent::startVnextBElectricalI2cLocked(uint64_t nowNs) {
             m_controller.vnextBAttachment().respondToI2c(transaction.lane, transaction.requestSeq, nack, {});
             continue;
         }
-        const auto queue = [&](uint32_t kind, uint8_t byte, bool nack, bool abortOnNack) {
-            module->writeRegisterAt(module->memStart() + LSDN_I2C_CORE_OP,
-                                    byte | (kind << 8) | (nack ? 1u << 10 : 0u) | (abortOnNack ? 1u << 11 : 0u), nowNs);
+        // Com resposta por evento quem decide o que vem depois de um NACK é o guest, e todo passo conta.
+        const uint32_t eachReports = transaction.replyByEvent ? LSDN_I2C_OP_REPORT : 0u;
+        const auto queue = [&](uint32_t kind, uint8_t byte, uint32_t flags) {
+            module->writeRegisterAt(module->memStart() + LSDN_I2C_CORE_OP, byte | (kind << 8) | flags | eachReports, nowNs);
+            ++transaction.results;
         };
+        const uint32_t abortOnNack = transaction.replyByEvent ? 0u : LSDN_I2C_OP_ABORT;
         if (periodNs > 0) module->writeRegisterAt(module->memStart() + LSDN_I2C_CORE_PERIOD, periodNs, nowNs);
         const uint8_t* tx = op.data() + 14;
         if (transaction.start) {
-            queue(LSDN_I2C_OP_RESTART, 0, false, false);
-            queue(LSDN_I2C_OP_WRITE, tx[0], false, true);
+            if ((op[1] & LASEC_AT_I2C_SPLIT) == 0) queue(LSDN_I2C_OP_RESTART, 0, 0);
+            if (txBytes) queue(LSDN_I2C_OP_WRITE, tx[0], abortOnNack);
         }
-        for (uint16_t i = 1; i < txBytes; ++i) queue(LSDN_I2C_OP_WRITE, tx[i], false, true);
-        // O mestre confirma cada byte lido; o Ãºltimo leva o ACK_VAL do Ãºltimo READ da lista (ESP-IDF:
+        for (uint16_t i = 1; i < txBytes; ++i) queue(LSDN_I2C_OP_WRITE, tx[i], abortOnNack);
+        // O mestre confirma cada byte lido; o último leva o ACK_VAL do último READ da lista (ESP-IDF:
         // READ n-1 com ACK + READ 1 com NACK antes do STOP).
-        for (uint16_t i = 0; i < rxBytes; ++i) queue(LSDN_I2C_OP_READ, 0, lastReadNack && i + 1 == rxBytes, false);
-        if (stop) queue(LSDN_I2C_OP_STOP, 0, false, false);
-        m_vnextBElectricalI2c = std::move(transaction);
+        for (uint16_t i = 0; i < rxBytes; ++i) queue(LSDN_I2C_OP_READ, 0, lastReadNack && i + 1 == rxBytes ? LSDN_I2C_OP_NACK : 0u);
+        if (stop) queue(LSDN_I2C_OP_STOP, 0, 0);
+        wires.current = std::move(transaction);
     }
 }
 
-void McuComponent::completeVnextBElectricalI2cIfDoneLocked() {
-    if (!m_vnextBElectricalI2c) return;
-    const VnextBElectricalI2c& transaction = *m_vnextBElectricalI2c;
-    QemuModule* module = moduleOf(ModuleKind::I2c, transaction.bus);
+void McuComponent::completeVnextBElectricalI2cIfDoneLocked(uint32_t bus) {
+    if (bus >= m_vnextBI2c.size() || !m_vnextBI2c[bus].current) return;
+    VnextBI2cBus& wires = m_vnextBI2c[bus];
+    const VnextBElectricalI2c& transaction = *wires.current;
+    QemuModule* module = moduleOf(ModuleKind::I2c, bus);
     if (!module) return;
     const uint64_t base = module->memStart();
-    if (module->readRegister(base + LSDN_I2C_CORE_BUSY) != 0) return;
+    const uint64_t results = module->readRegister(base + LSDN_I2C_CORE_RESULT_COUNT);
+    const bool idle = module->readRegister(base + LSDN_I2C_CORE_BUSY) == 0;
+    // O guest que move o barramento byte a byte vê o fim de cada um quando SCL desce, não quando o motor se acalma.
+    if (!idle && (!transaction.replyByEvent || results < transaction.results)) return;
 
     I2cTransferResult result{};
     result.handled = true;
     result.firstNack = UINT32_MAX;
-    result.addressAck = !transaction.start; // continuaÃ§Ã£o: o alvo jÃ¡ foi selecionado antes
+    result.addressAck = !transaction.start; // continuação: o alvo já foi selecionado antes
     std::array<uint8_t, 32> rx{};
     uint32_t rxCount = 0;
     uint32_t writes = 0;
-    const uint64_t results = module->readRegister(base + LSDN_I2C_CORE_RESULT_COUNT);
+    uint64_t last = 0;
+    bool allAcked = true;
     for (uint64_t i = 0; i < results; ++i) {
-        const uint64_t word = module->readRegister(base + LSDN_I2C_CORE_RESULT);
+        const uint64_t word = last = module->readRegister(base + LSDN_I2C_CORE_RESULT);
         const bool ack = (word & (1u << 8)) != 0;
+        allAcked = allAcked && ack;
         if (((word >> 9) & 0x3u) == LSDN_I2C_OP_WRITE) {
             if (transaction.start && writes == 0) {
                 result.addressAck = ack;
@@ -1780,14 +1827,96 @@ void McuComponent::completeVnextBElectricalI2cIfDoneLocked() {
         }
     }
     result.rxSize = rxCount;
-    const bool published = transaction.requestSeq == 0 || m_controller.vnextBAttachment().respondToI2c(
-        transaction.lane, transaction.requestSeq, result, std::span<const uint8_t>(rx.data(), rxCount));
-    if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] electrical done ack=%d nack=%u rx=%u published=%d\n",
-                                          result.addressAck ? 1 : 0, result.firstNack, rxCount, published ? 1 : 0);
-    if (published) m_vnextI2cCompletionCount.fetch_add(1, std::memory_order_relaxed);
-    m_vnextBElectricalI2c.reset();
-    startVnextBElectricalI2cLocked(m_scheduler.nowNsUnlocked());
-    completeVnextBElectricalI2cIfDoneLocked(); // prÃ³xima da fila tambÃ©m pode nÃ£o ter nada no fio
+    if (transaction.replyByEvent && !transaction.posted) {
+        replyToI2cByEventLocked(bus, (transaction.tag << 12) | (last & (0xFFu | LSDN_I2C_RESULT_LOST)) | (allAcked && results ? 1u << 8 : 0u) | LSDN_I2C_REPLY_WIRE);
+    } else {
+        const bool published = transaction.requestSeq == 0 || m_controller.vnextBAttachment().respondToI2c(
+            transaction.lane, transaction.requestSeq, result, std::span<const uint8_t>(rx.data(), rxCount));
+        if (published) m_vnextI2cCompletionCount.fetch_add(1, std::memory_order_relaxed);
+    }
+    if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] electrical done bus=%u ack=%d nack=%u rx=%u\n", bus,
+                                          result.addressAck ? 1 : 0, result.firstNack, rxCount);
+    wires.current.reset();
+    startVnextBElectricalI2cLocked(bus, m_scheduler.nowNsUnlocked());
+    completeVnextBElectricalI2cIfDoneLocked(bus); // próxima da fila também pode não ter nada no fio
+}
+
+bool McuComponent::dispatchI2cOperationLocked(uint32_t lane, const lasec_at_event& event, uint64_t nowNs) {
+    auto& attachment = m_controller.vnextBAttachment();
+    if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] batch lane=%u bytes=%u\n", lane, event.payload_bytes);
+    if (event.payload_bytes < 12 || event.payload[0] != 1) { std::fprintf(stderr, "[VNEXT_CORE_I2C] reject envelope\n"); return false; }
+    uint16_t opBytes = 0, txBytes = 0, rxBytes = 0;
+    std::memcpy(&opBytes, event.payload + 8, sizeof(opBytes));
+    if (opBytes < 14 || event.payload_bytes != 12u + opBytes || opBytes > LASEC_AT_EVENT_PAYLOAD - 12u) return false;
+    const uint8_t* op = event.payload + 12;
+    std::memcpy(&txBytes, op + 2, sizeof(txBytes));
+    std::memcpy(&rxBytes, op + 4, sizeof(rxBytes));
+    const uint32_t bus = op[0] & 15u, tag = op[0] >> 4, flags = op[1];
+    const auto has = [flags](uint32_t bit) { return (flags & bit) != 0; };
+    if (bus >= LASEC_AT_I2C_BUSES || txBytes > 32 || rxBytes > 32 || opBytes != 14u + txBytes ||
+        (txBytes == 0 && !has(LASEC_AT_I2C_START))) return false;
+    if (has(LASEC_AT_I2C_EVENT) && has(LASEC_AT_I2C_READ) && !has(LASEC_AT_I2C_START) && rxBytes == 0) {
+        // O firmware decidiu agora o que responde ao byte que o mestre está lendo.
+        const bool nack = has(LASEC_AT_I2C_LAST_NACK);
+        m_i2cWires[bus].answerLastRead(nack);
+        if (QemuModule* module = moduleOf(ModuleKind::I2c, bus))
+            module->writeRegisterAt(module->memStart() + LSDN_I2C_CORE_NACK, nack ? 1u : 0u, nowNs);
+        return refreshPinStatesLocked();
+    }
+    // O QEMU já sabia o resultado (core_i2c_accept): ninguém espera a resposta.
+    const bool posted = has(LASEC_AT_I2C_POSTED), byEvent = has(LASEC_AT_I2C_EVENT);
+    const uint64_t requestSeq = posted || byEvent ? 0 : std::atomic_ref<const uint64_t>(
+        attachment.view().responses[lane].request_seq).load(std::memory_order_acquire);
+    if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] req=%llu bus=%u flags=%02x tx=%u rx=%u\n",
+                 static_cast<unsigned long long>(requestSeq), bus, flags, txBytes, rxBytes);
+    if (!requestSeq && !posted && !byEvent) return false;
+    m_vnextI2cSubmissionCount.fetch_add(1, std::memory_order_relaxed);
+    const auto onCircuit = [&] {
+        startOrQueueVnextBElectricalI2cLocked(lane, requestSeq, std::vector<uint8_t>(op, op + opBytes), nowNs);
+        return refreshPinStatesLocked();
+    };
+    // Sem resolvedor de topologia: executa no barramento real em vez de deixar o QEMU sem resposta para sempre.
+    // E o que começou no circuito termina nele: uma operação direta passaria à frente das que ainda estão no fio.
+    if (!m_i2cTransferHandler || m_vnextBI2c[bus].current) return onCircuit();
+    std::array<uint8_t, 32> rx{};
+    I2cTransfer transfer{};
+    transfer.address = static_cast<uint8_t>(txBytes ? op[14] >> 1 : 0);
+    transfer.read = has(LASEC_AT_I2C_READ);
+    transfer.start = has(LASEC_AT_I2C_START);
+    transfer.stop = has(LASEC_AT_I2C_STOP);
+    transfer.txData = op + 15;
+    transfer.txSize = txBytes ? txBytes - 1u : 0u;
+    transfer.rxData = rx.data();
+    transfer.rxSize = rxBytes;
+    std::memcpy(&transfer.periodNs, op + 6, sizeof(transfer.periodNs));
+    transfer.periodNs &= UINT32_MAX; // [63:32]: o tempo baixo de SCL
+    transfer.wireStop = has(LASEC_AT_I2C_WIRE_STOP);
+    transfer.lastReadNack = has(LASEC_AT_I2C_LAST_NACK);
+    transfer.startOnly = txBytes == 0;
+    transfer.startSent = has(LASEC_AT_I2C_SPLIT);
+    auto& traceRecorder = lasecsimul::trace::Recorder::instance();
+    const uint64_t encodedTraceTransaction = lasecsimul::trace::vnextI2cTraceTransaction(lane, requestSeq);
+    const uint64_t traceTransaction = encodedTraceTransaction != 0 ? encodedTraceTransaction : traceRecorder.nextTransaction();
+    traceRecorder.setCurrentI2cRequest(traceTransaction);
+    traceRecorder.setRuntimeIdentity(m_controller.runtimeIdentity());
+    const I2cTransferResult result = m_i2cTransferHandler(m_componentIndex, bus, transfer);
+    if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] result handled=%d ack=%d rx=%u nack=%u\n",
+                 result.handled ? 1 : 0, result.addressAck ? 1 : 0, result.rxSize, result.firstNack);
+    if (result.handled)
+        traceRecorder.record(lasecsimul::trace::EventType::CoreI2cCompletionPublished, traceTransaction, traceTransaction, m_scheduler.nowNs());
+    traceRecorder.setCurrentI2cRequest(0);
+    traceRecorder.setRuntimeIdentity({});
+    // O fast path só vale quando o barramento é indistinguível de uma transferência direta (só dispositivos I2C, túneis e
+    // resistores). Com instrumento, ou dispositivo sem i2c_transfer, a transação roda no circuito, como no chip.
+    if (!result.handled) return onCircuit();
+    if (byEvent && !posted) {
+        const bool ack = result.firstNack == UINT32_MAX && (result.addressAck || !transfer.start);
+        replyToI2cByEventLocked(bus, (tag << 12) | (rxBytes ? rx[rxBytes - 1u] : 0u) | (ack ? 1u << 8 : 0u) | (result.stretchNs << 16));
+        return false;
+    }
+    if (posted || attachment.respondToI2c(lane, requestSeq, result, std::span<const uint8_t>(rx.data(), std::min<uint32_t>(result.rxSize, 32u))))
+        m_vnextI2cCompletionCount.fetch_add(1, std::memory_order_relaxed);
+    return false;
 }
 
 McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
@@ -1844,82 +1973,7 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
                 attachment.respondToRequest(lane, requestSeq, value);
                 return false;
             }
-            if (event.kind == LASEC_AT_KIND_BATCH) {
-                if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] batch lane=%u bytes=%u\\n", lane, event.payload_bytes);
-                /* Generic BATCH envelope used by the ESP32 endpoint adapter. The
-                 * transport validates only bounded envelope structure; the adapter
-                 * interprets the opaque operation bytes. */
-                if (event.payload_bytes < 12 || event.payload[0] != 1) { std::fprintf(stderr, "[VNEXT_CORE_I2C] reject envelope\\n"); return false; }
-                uint16_t opBytes = 0, txBytes = 0, rxBytes = 0;
-                std::memcpy(&opBytes, event.payload + 8, sizeof(opBytes));
-                if (opBytes < 14 || event.payload_bytes != 12u + opBytes ||
-                    opBytes > LASEC_AT_EVENT_PAYLOAD - 12u) return false;
-                const uint8_t* op = event.payload + 12;
-                std::memcpy(&txBytes, op + 2, sizeof(txBytes));
-                std::memcpy(&rxBytes, op + 4, sizeof(rxBytes));
-                if (op[0] > 1 || txBytes == 0 || txBytes > 32 || rxBytes > 32 ||
-                    opBytes != 14u + txBytes) return false;
-                // O QEMU ja' sabia o resultado (core_i2c_accept): ninguem espera a resposta.
-                const bool posted = (op[1] & kVnextBI2cPosted) != 0;
-                const uint64_t requestSeq = posted ? 0 : std::atomic_ref<const uint64_t>(
-                    attachment.view().responses[lane].request_seq).load(std::memory_order_acquire);
-                if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] req=%llu handler=%d op=%u tx=%u rx=%u\\n",
-                             static_cast<unsigned long long>(requestSeq), m_i2cTransferHandler ? 1 : 0,
-                             op[0], txBytes, rxBytes);
-                if (!requestSeq && !posted) return false;
-                m_vnextI2cSubmissionCount.fetch_add(1, std::memory_order_relaxed);
-                if (!m_i2cTransferHandler) {
-                    // Sem resolvedor de topologia: executa no barramento real em vez de deixar o
-                    // QEMU (que pausou a vCPU esperando esta resposta) sem resposta para sempre.
-                    startOrQueueVnextBElectricalI2cLocked(lane, requestSeq, std::vector<uint8_t>(op, op + opBytes), nowNs);
-                    return refreshPinStatesLocked();
-                }
-                uint64_t periodNs = 0;
-                std::memcpy(&periodNs, op + 6, sizeof(periodNs));
-                std::array<uint8_t, 32> rx{};
-                I2cTransfer transfer{};
-                transfer.address = static_cast<uint8_t>(op[14] >> 1);
-                transfer.read = (op[1] & 4u) != 0;
-                transfer.start = (op[1] & 1u) != 0;
-                transfer.stop = (op[1] & 2u) != 0;
-                transfer.txData = op + 15;
-                transfer.txSize = txBytes - 1;
-                transfer.rxData = rx.data();
-                transfer.rxSize = rxBytes;
-                transfer.periodNs = periodNs;
-                transfer.wireStop = (op[1] & kVnextBI2cWireStop) != 0;
-                transfer.lastReadNack = (op[1] & kVnextBI2cLastReadNack) != 0;
-                auto& traceRecorder = lasecsimul::trace::Recorder::instance();
-                const uint64_t encodedTraceTransaction =
-                    lasecsimul::trace::vnextI2cTraceTransaction(lane, requestSeq);
-                const uint64_t traceTransaction = encodedTraceTransaction != 0
-                    ? encodedTraceTransaction : traceRecorder.nextTransaction();
-                traceRecorder.setCurrentI2cRequest(traceTransaction);
-                traceRecorder.setRuntimeIdentity(m_controller.runtimeIdentity());
-                const I2cTransferResult result = m_i2cTransferHandler(m_componentIndex, op[0], transfer);
-                if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] result handled=%d ack=%d rx=%u nack=%u\\n",
-                             result.handled ? 1 : 0, result.addressAck ? 1 : 0, result.rxSize, result.firstNack);
-                traceRecorder.setCurrentI2cRequest(0);
-                traceRecorder.setRuntimeIdentity({});
-                if (!result.handled) {
-                    // O fast path sÃ³ vale quando o barramento Ã© indistinguÃ­vel de uma transferÃªncia
-                    // direta (sÃ³ dispositivos I2C, tÃºneis e resistores). Com instrumento, pull-up ou
-                    // dispositivo sem i2c_transfer, a transaÃ§Ã£o roda eletricamente, como no chip.
-                    startOrQueueVnextBElectricalI2cLocked(lane, requestSeq, std::vector<uint8_t>(op, op + opBytes), nowNs);
-                    return refreshPinStatesLocked();
-                }
-                traceRecorder.setCurrentI2cRequest(traceTransaction);
-                traceRecorder.setRuntimeIdentity(m_controller.runtimeIdentity());
-                traceRecorder.record(lasecsimul::trace::EventType::CoreI2cCompletionPublished,
-                                     traceTransaction, traceTransaction, m_scheduler.nowNs());
-                traceRecorder.setCurrentI2cRequest(0);
-                traceRecorder.setRuntimeIdentity({});
-                const bool published = posted || attachment.respondToI2c(lane, requestSeq, result,
-                    std::span<const uint8_t>(rx.data(), std::min<uint32_t>(result.rxSize, 32u)));
-                if (vnextTraceEnabled()) std::fprintf(stderr, "[VNEXT_CORE_I2C] response published=%d\\n", published ? 1 : 0);
-                if (published) m_vnextI2cCompletionCount.fetch_add(1, std::memory_order_relaxed);
-                return false;
-            }
+            if (event.kind == LASEC_AT_KIND_BATCH) return dispatchI2cOperationLocked(lane, event, nowNs);
             WriteRun run;
             uint64_t address = 0, value = 0;
             if (event.kind == LASEC_AT_KIND_WRITE_RUN) {
@@ -2454,8 +2508,8 @@ void McuComponent::loadFirmwareLocked(const std::filesystem::path& firmwarePath,
     cutWiresLocked(/*everything=*/true);
     m_changeAwaitingStamp = false;
     m_changeAwaitingSettle.store(false, std::memory_order_relaxed);
-    m_vnextBElectricalI2c.reset();
-    m_vnextBQueuedI2c.clear();
+    m_vnextBI2c = {};
+    m_coreGuestEvents.clear();
     m_lockstepObservedSyncSeq.store(0, std::memory_order_relaxed);
     m_lockstepPrefetchNs.store(0, std::memory_order_relaxed);
     m_artifactActivity = UINT64_MAX;
@@ -2464,6 +2518,8 @@ void McuComponent::loadFirmwareLocked(const std::filesystem::path& firmwarePath,
     m_lockstepPublishedTimeNs = UINT64_MAX;
     m_lockstepPublishedHorizonNs = UINT64_MAX;
     m_lockstepPublishedInputHorizonNs = UINT64_MAX;
+    m_lockstepPublishedAnalogHorizonNs = UINT64_MAX;
+    m_analogHoldsUntilNs = UINT64_MAX;
     m_lockstepSatisfiedSeq = UINT64_MAX;
     publishVnextBGpioInputsLocked();
     if (!m_controller.vnextBActive()) {
@@ -2598,6 +2654,14 @@ void McuComponent::onEvent(const ComponentEvent& event) {
     if (mapping.moduleKind != ModuleKind::Reset) return;
     m_resetPinHigh = levelHigh;
 
+    if (m_guestInterface.reset_pin_address != 0) {
+        // Um pino de reset que nao corta a energia (o NRST): o modelo do chip faz o reset, e o aviso dele leva os pads
+        // ao estado de reset. Sem emulador nao ha' chip a segurar.
+        if (!m_controller.vnextBActive()) return;
+        m_coreGuestEvents.push_back({m_guestInterface.reset_pin_address, levelHigh ? 0u : 1u, LSDN_GUEST_EVENT_REGISTER, 0});
+        deliverGuestEventsLocked();
+        return;
+    }
     if (!levelHigh) {
         // Borda de descida CONFIRMADA (o framework sÃ³ chama onEvent numa transiÃ§Ã£o real, com a
         // tensÃ£o jÃ¡ convergida -- ver `SimulationSession::settleStep()`, passo 3b): EN/RST ativo

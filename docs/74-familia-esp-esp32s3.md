@@ -23,7 +23,7 @@ pinos, bits de reset. Só vira código o registrador que tem outro desenho.
 | QEMU: I2S e ADC contínuo | `esp_i2s_v2.c`, `esp_saradc_dig.c`, sobre o fluxo do `hw/dma/esp_gdma.c` | endereços e sinais da matriz |
 | QEMU: USB Serial/JTAG | `hw/char/esp_usb_serial_jtag.c` (S3, C3, C6) | endereço e interrupção |
 | QEMU: USB OTG | `hw/usb/dwc2-device.c`, que serve a qualquer fabricante | um `Dwc2DeviceChip` |
-| Teste da placa | `scripts/test-esp-board.mjs` e `vnext_prototype/guest_board_selftest` | a linha de pinos do chip, nos dois |
+| Teste da placa | `scripts/test-mcu-board.mjs` e `vnext_prototype/guest_board_selftest` | a linha de pinos do chip, nos dois |
 | Teste do adaptador sem QEMU | `core/test/core/mcu/EspFamilyAdapterTest.cpp` | uma linha em `kChips` |
 
 Os arquivos do QEMU estão nos patches `06` e `08` de `devices/qemu-esp32/patches/9.2.2`.
@@ -154,7 +154,7 @@ O exemplo é o ESP32-C3. Ele é RISC-V: falta também compilar o alvo `riscv32-s
    Depois: `node scripts/generate-esp-board.mjs espressif-esp32c3`.
 4. **Registro.** Acrescente o chip em `mcu-adapters/library.json`, `subcircuits/library.json` e em `chips` de
    `devices/qemu-esp32/qemu.json`, com a ROM dele.
-5. **Testes.** Uma linha em `kChips` de `EspFamilyAdapterTest.cpp`; os pinos no firmware do autoteste e em `scripts/test-esp-board.mjs`; um
+5. **Testes.** Uma linha em `kChips` de `EspFamilyAdapterTest.cpp`; os pinos no firmware do autoteste e em `scripts/test-mcu-board.mjs`; um
    ambiente no `platformio.ini` dele. Comece por `gpio`, `uart` e `timer`, e siga pela lista até tudo passar.
 6. **Patches.** `python scripts/qemu.py export <pasta do fonte>` (docs/73).
 
@@ -165,11 +165,11 @@ O exemplo é o ESP32-C3. Ele é RISC-V: falta também compilar o alvo `riscv32-s
 pio run -d vnext_prototype/guest_board_selftest
 
 # cada placa, duas iguais e as duas juntas na mesma sessão
-node scripts/test-esp-board.mjs --boards esp32
-node scripts/test-esp-board.mjs --boards esp32s3 --verbose
-node scripts/test-esp-board.mjs --boards esp32s3_otg      # o S3 com o USB no modo TinyUSB
-node scripts/test-esp-board.mjs --boards esp32s3,esp32s3
-node scripts/test-esp-board.mjs --boards esp32,esp32s3
+node scripts/test-mcu-board.mjs --boards esp32
+node scripts/test-mcu-board.mjs --boards esp32s3 --verbose
+node scripts/test-mcu-board.mjs --boards esp32s3_otg      # o S3 com o USB no modo TinyUSB
+node scripts/test-mcu-board.mjs --boards esp32s3,esp32s3
+node scripts/test-mcu-board.mjs --boards esp32,esp32s3
 ```
 
 Duas placas na mesma sessão andam mais devagar que uma: cada uma espera a outra a cada 10 µs, para um sinal entre elas

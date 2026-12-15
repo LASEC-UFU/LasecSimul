@@ -1,0 +1,1005 @@
+{
+  "schemaVersion": 1,
+  "chipId": "st.stm32f405",
+  "name": "STM32F405",
+  "abiVersion": {
+    "major": 3,
+    "minor": 9
+  },
+  "nativeEntry": {
+    "win32-x64": "build/win-x64/adapter.dll",
+    "linux-x64": "build/linux-x64/adapter.so",
+    "darwin-universal": "build/macos-universal/adapter.dylib"
+  },
+  "qemuBinary": "qemu-system-arm",
+  "runtimeDirectory": "devices/qemu-esp32/bin",
+  "machine": "stm32f405",
+  "debug": {
+    "gdbTarget": "arm-none-eabi"
+  },
+  "network": {
+    "modes": [
+      "disabled"
+    ],
+    "defaultMode": "disabled"
+  },
+  "firmware": {
+    "expectedFormats": [
+      ".elf",
+      ".bin",
+      ".hex"
+    ],
+    "flashSizeKB": 1024,
+    "pathPolicy": "Fornecido pelo usuario/projeto em runtime; o manifesto nao deve conter path local hardcoded."
+  },
+  "serialPorts": [
+    {
+      "label": "USART1",
+      "usartIndex": 0
+    },
+    {
+      "label": "USART2",
+      "usartIndex": 1
+    },
+    {
+      "label": "USART3",
+      "usartIndex": 2
+    },
+    {
+      "label": "UART4",
+      "usartIndex": 3
+    },
+    {
+      "label": "UART5",
+      "usartIndex": 4
+    },
+    {
+      "label": "USART6",
+      "usartIndex": 5
+    }
+  ],
+  "pinMap": {
+    "PC13": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 45
+    },
+    "PC14": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 46
+    },
+    "PC15": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 47
+    },
+    "PH0": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 112
+    },
+    "PH1": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 113
+    },
+    "NRST": {
+      "moduleKind": "Reset",
+      "moduleIndex": 0
+    },
+    "PC0": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 32
+    },
+    "PC1": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 33
+    },
+    "PC2": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 34
+    },
+    "PC3": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 35
+    },
+    "PA0": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 0
+    },
+    "PA1": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 1
+    },
+    "PA2": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 2
+    },
+    "PA3": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 3
+    },
+    "PA4": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 4
+    },
+    "PA5": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 5
+    },
+    "PA6": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 6
+    },
+    "PA7": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 7
+    },
+    "PC4": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 36
+    },
+    "PC5": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 37
+    },
+    "PB0": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 16
+    },
+    "PB1": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 17
+    },
+    "PB2": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 18
+    },
+    "PB10": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 26
+    },
+    "PB11": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 27
+    },
+    "PA13": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 13
+    },
+    "PA12": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 12
+    },
+    "PA11": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 11
+    },
+    "PA10": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 10
+    },
+    "PA9": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 9
+    },
+    "PA8": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 8
+    },
+    "PC9": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 41
+    },
+    "PC8": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 40
+    },
+    "PC7": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 39
+    },
+    "PC6": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 38
+    },
+    "PB15": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 31
+    },
+    "PB14": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 30
+    },
+    "PB13": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 29
+    },
+    "PB12": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 28
+    },
+    "PB9": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 25
+    },
+    "PB8": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 24
+    },
+    "PB7": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 23
+    },
+    "PB6": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 22
+    },
+    "PB5": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 21
+    },
+    "PB4": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 20
+    },
+    "PB3": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 19
+    },
+    "PD2": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 50
+    },
+    "PC12": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 44
+    },
+    "PC11": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 43
+    },
+    "PC10": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 42
+    },
+    "PA15": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 15
+    },
+    "PA14": {
+      "moduleKind": "GPIO",
+      "moduleIndex": 0,
+      "bit": 14
+    }
+  },
+  "package": {
+    "width": 128,
+    "height": 128,
+    "border": false,
+    "background": {
+      "kind": "none"
+    },
+    "shapes": [
+      {
+        "kind": "rect",
+        "x": 0,
+        "y": 0,
+        "w": 128,
+        "h": 128,
+        "rx": 1,
+        "ry": 1,
+        "stroke": "#111111",
+        "fill": "#323246",
+        "strokeWidth": 1.5
+      },
+      {
+        "kind": "rect",
+        "x": 50,
+        "y": 55,
+        "w": 28,
+        "h": 18,
+        "stroke": "#94a3b8",
+        "fill": "none",
+        "strokeWidth": 0.5
+      },
+      {
+        "kind": "text",
+        "x": 64,
+        "y": 63,
+        "value": "STM32F405",
+        "fontSize": 5,
+        "color": "#fafac8"
+      },
+      {
+        "kind": "text",
+        "x": 64,
+        "y": 69,
+        "value": "QEMU",
+        "fontSize": 3,
+        "color": "#fafac8"
+      }
+    ],
+    "pinLabelColor": "#fafac8",
+    "pins": [
+      {
+        "id": "PC13",
+        "x": -8,
+        "y": 16,
+        "angle": 180,
+        "length": 8,
+        "label": "PC13",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC13"
+        ]
+      },
+      {
+        "id": "PC14",
+        "x": -8,
+        "y": 24,
+        "angle": 180,
+        "length": 8,
+        "label": "PC14",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC14"
+        ]
+      },
+      {
+        "id": "PC15",
+        "x": -8,
+        "y": 32,
+        "angle": 180,
+        "length": 8,
+        "label": "PC15",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC15"
+        ]
+      },
+      {
+        "id": "PH0",
+        "x": -8,
+        "y": 40,
+        "angle": 180,
+        "length": 8,
+        "label": "PH0",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PH0"
+        ]
+      },
+      {
+        "id": "PH1",
+        "x": -8,
+        "y": 48,
+        "angle": 180,
+        "length": 8,
+        "label": "PH1",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PH1"
+        ]
+      },
+      {
+        "id": "NRST",
+        "x": -8,
+        "y": 56,
+        "angle": 180,
+        "length": 8,
+        "label": "NRST",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "NRST"
+        ]
+      },
+      {
+        "id": "PC0",
+        "x": -8,
+        "y": 64,
+        "angle": 180,
+        "length": 8,
+        "label": "PC0",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC0"
+        ]
+      },
+      {
+        "id": "PC1",
+        "x": -8,
+        "y": 72,
+        "angle": 180,
+        "length": 8,
+        "label": "PC1",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC1"
+        ]
+      },
+      {
+        "id": "PC2",
+        "x": -8,
+        "y": 80,
+        "angle": 180,
+        "length": 8,
+        "label": "PC2",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC2"
+        ]
+      },
+      {
+        "id": "PC3",
+        "x": -8,
+        "y": 88,
+        "angle": 180,
+        "length": 8,
+        "label": "PC3",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC3"
+        ]
+      },
+      {
+        "id": "PA0",
+        "x": -8,
+        "y": 96,
+        "angle": 180,
+        "length": 8,
+        "label": "PA0",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA0"
+        ]
+      },
+      {
+        "id": "PA1",
+        "x": -8,
+        "y": 104,
+        "angle": 180,
+        "length": 8,
+        "label": "PA1",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA1"
+        ]
+      },
+      {
+        "id": "PA2",
+        "x": -8,
+        "y": 112,
+        "angle": 180,
+        "length": 8,
+        "label": "PA2",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA2"
+        ]
+      },
+      {
+        "id": "PA3",
+        "x": 20,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PA3",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA3"
+        ]
+      },
+      {
+        "id": "PA4",
+        "x": 28,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PA4",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA4"
+        ]
+      },
+      {
+        "id": "PA5",
+        "x": 36,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PA5",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA5"
+        ]
+      },
+      {
+        "id": "PA6",
+        "x": 44,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PA6",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA6"
+        ]
+      },
+      {
+        "id": "PA7",
+        "x": 52,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PA7",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA7"
+        ]
+      },
+      {
+        "id": "PC4",
+        "x": 60,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PC4",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC4"
+        ]
+      },
+      {
+        "id": "PC5",
+        "x": 68,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PC5",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC5"
+        ]
+      },
+      {
+        "id": "PB0",
+        "x": 76,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PB0",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB0"
+        ]
+      },
+      {
+        "id": "PB1",
+        "x": 84,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PB1",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB1"
+        ]
+      },
+      {
+        "id": "PB2",
+        "x": 92,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PB2",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB2"
+        ]
+      },
+      {
+        "id": "PB10",
+        "x": 100,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PB10",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB10"
+        ]
+      },
+      {
+        "id": "PB11",
+        "x": 108,
+        "y": 136,
+        "angle": 270,
+        "length": 8,
+        "label": "PB11",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB11"
+        ]
+      },
+      {
+        "id": "PA13",
+        "x": 136,
+        "y": 12,
+        "angle": 0,
+        "length": 8,
+        "label": "PA13",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA13"
+        ]
+      },
+      {
+        "id": "PA12",
+        "x": 136,
+        "y": 20,
+        "angle": 0,
+        "length": 8,
+        "label": "PA12",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA12"
+        ]
+      },
+      {
+        "id": "PA11",
+        "x": 136,
+        "y": 28,
+        "angle": 0,
+        "length": 8,
+        "label": "PA11",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA11"
+        ]
+      },
+      {
+        "id": "PA10",
+        "x": 136,
+        "y": 36,
+        "angle": 0,
+        "length": 8,
+        "label": "PA10",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA10"
+        ]
+      },
+      {
+        "id": "PA9",
+        "x": 136,
+        "y": 44,
+        "angle": 0,
+        "length": 8,
+        "label": "PA9",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA9"
+        ]
+      },
+      {
+        "id": "PA8",
+        "x": 136,
+        "y": 52,
+        "angle": 0,
+        "length": 8,
+        "label": "PA8",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA8"
+        ]
+      },
+      {
+        "id": "PC9",
+        "x": 136,
+        "y": 60,
+        "angle": 0,
+        "length": 8,
+        "label": "PC9",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC9"
+        ]
+      },
+      {
+        "id": "PC8",
+        "x": 136,
+        "y": 68,
+        "angle": 0,
+        "length": 8,
+        "label": "PC8",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC8"
+        ]
+      },
+      {
+        "id": "PC7",
+        "x": 136,
+        "y": 76,
+        "angle": 0,
+        "length": 8,
+        "label": "PC7",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC7"
+        ]
+      },
+      {
+        "id": "PC6",
+        "x": 136,
+        "y": 84,
+        "angle": 0,
+        "length": 8,
+        "label": "PC6",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC6"
+        ]
+      },
+      {
+        "id": "PB15",
+        "x": 136,
+        "y": 92,
+        "angle": 0,
+        "length": 8,
+        "label": "PB15",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB15"
+        ]
+      },
+      {
+        "id": "PB14",
+        "x": 136,
+        "y": 100,
+        "angle": 0,
+        "length": 8,
+        "label": "PB14",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB14"
+        ]
+      },
+      {
+        "id": "PB13",
+        "x": 136,
+        "y": 108,
+        "angle": 0,
+        "length": 8,
+        "label": "PB13",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB13"
+        ]
+      },
+      {
+        "id": "PB12",
+        "x": 136,
+        "y": 116,
+        "angle": 0,
+        "length": 8,
+        "label": "PB12",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB12"
+        ]
+      },
+      {
+        "id": "PB9",
+        "x": 16,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PB9",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB9"
+        ]
+      },
+      {
+        "id": "PB8",
+        "x": 24,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PB8",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB8"
+        ]
+      },
+      {
+        "id": "PB7",
+        "x": 32,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PB7",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB7"
+        ]
+      },
+      {
+        "id": "PB6",
+        "x": 40,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PB6",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB6"
+        ]
+      },
+      {
+        "id": "PB5",
+        "x": 48,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PB5",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB5"
+        ]
+      },
+      {
+        "id": "PB4",
+        "x": 56,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PB4",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB4"
+        ]
+      },
+      {
+        "id": "PB3",
+        "x": 64,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PB3",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PB3"
+        ]
+      },
+      {
+        "id": "PD2",
+        "x": 72,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PD2",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PD2"
+        ]
+      },
+      {
+        "id": "PC12",
+        "x": 80,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PC12",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC12"
+        ]
+      },
+      {
+        "id": "PC11",
+        "x": 88,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PC11",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC11"
+        ]
+      },
+      {
+        "id": "PC10",
+        "x": 96,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PC10",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PC10"
+        ]
+      },
+      {
+        "id": "PA15",
+        "x": 104,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PA15",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA15"
+        ]
+      },
+      {
+        "id": "PA14",
+        "x": 112,
+        "y": -8,
+        "angle": 90,
+        "length": 8,
+        "label": "PA14",
+        "leadOrigin": "terminal",
+        "aliases": [
+          "PA14"
+        ]
+      }
+    ]
+  },
+  "folderPath": [
+    "Microcontroladores",
+    "STMicroelectronics"
+  ],
+  "icon": "<svg viewBox=\"0 0 20 20\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"3\" y=\"3\" width=\"14\" height=\"14\" rx=\"1\" fill=\"#323246\" stroke=\"#aaa\" stroke-width=\"1\"/><path d=\"M0 5.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M17 5.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M5.5 0v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M5.5 17v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M0 8.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M17 8.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M8.5 0v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M8.5 17v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M0 11.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M17 11.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M11.5 0v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M11.5 17v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M0 14.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M17 14.5h3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M14.5 0v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><path d=\"M14.5 17v3\" stroke=\"#bbb\" stroke-width=\"1.1\"/><text x=\"10\" y=\"12\" font-size=\"5\" text-anchor=\"middle\" fill=\"#fafac8\">F405</text></svg>",
+  "help": {
+    "description": "STM32F405 (STM32F405RG, LQFP64, Cortex-M4F) emulado via QEMU. Parte da flash (BOOT0 em 0), com cristal de 8 MHz. Aceita o .elf, o .bin ou o .hex do programa."
+  }
+}

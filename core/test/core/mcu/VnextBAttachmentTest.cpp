@@ -455,7 +455,7 @@ int main() {
                 std::cerr << "FAIL: lockstep safe time should equal the artifact instant with empty lanes\n"; return 1;
             }
             ringAttachment.setLockstep(true, true);
-            ringAttachment.publishCoreTime(7, 1000, 3000, 2000, 5000);
+            ringAttachment.publishCoreTime(7, 1000, 3000, 2000, 1500, 5000);
             const auto* control = ringAttachment.view().control;
             if (control->lockstep != 1 || control->lockstep_realtime != 1 || control->core_sync_seq != 7 ||
                 control->core_time_ns != 1000 || control->core_horizon_ns != 3000 ||

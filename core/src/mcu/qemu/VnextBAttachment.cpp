@@ -317,7 +317,7 @@ void VnextBAttachment::prepare(QemuLaunchSpec spec, uint64_t executionId,
     // The adapter also exposes a conventional argv[0] for the legacy launcher. VNEXT_B already
     // supplies the mapping key as argv[1] to vnext_b_main; leaving this executable name in the
     // ordinary QEMU argument vector makes qemu_init interpret it as a positional image path.
-    if (!spec.args.empty() && (spec.args.front() == "qemu-system-xtensa" ||
+    if (!spec.args.empty() && (spec.args.front().rfind("qemu-system-", 0) == 0 ||
                                spec.args.front() == spec.binary)) spec.args.erase(spec.args.begin());
     spec.args.insert(spec.args.begin(), m_mappingName);
     spec.environment.emplace_back("LASECSIMUL_TRANSPORT", "VNEXT_B");
@@ -757,9 +757,10 @@ uint32_t VnextBAttachment::artifactMinor() const {
 }
 
 void VnextBAttachment::setI2cAcceptance(uint32_t bus, uint64_t word) {
-    if (!m_view.control || bus >= 2) return;
+    if (!m_view.control || bus >= LASEC_AT_I2C_BUSES) return;
     auto* control = const_cast<lasec_at_control_page*>(m_view.control);
-    std::atomic_ref<uint64_t>(control->core_i2c_accept[bus]).store(word, std::memory_order_release);
+    uint64_t& slot = bus < 2 ? control->core_i2c_accept[bus] : control->core_i2c_accept_more[bus - 2];
+    std::atomic_ref<uint64_t>(slot).store(word, std::memory_order_release);
 }
 
 double VnextBAttachment::artifactCpuDilation() const {
@@ -780,7 +781,7 @@ std::optional<uint64_t> VnextBAttachment::lockstepSafeTimeNs() const {
 }
 
 void VnextBAttachment::publishCoreTime(uint64_t syncSeq, uint64_t timeNs, uint64_t horizonNs,
-                                       uint64_t inputHorizonNs, uint64_t scheduleNs, bool signal) {
+                                       uint64_t inputHorizonNs, uint64_t analogHorizonNs, uint64_t scheduleNs, bool signal) {
     if (!m_view.control) return;
     auto* control = const_cast<lasec_at_control_page*>(m_view.control);
     // Horizonte, tempo e sequência, nesta ordem: quem vê um (acquire) vê os anteriores. Quem só olha o horizonte,
@@ -788,6 +789,7 @@ void VnextBAttachment::publishCoreTime(uint64_t syncSeq, uint64_t timeNs, uint64
     // passou de uma escrita dele diz que o horizonte já conta com ela.
     std::atomic_ref<uint64_t>(control->core_realtime_schedule_ns).store(scheduleNs, std::memory_order_relaxed);
     std::atomic_ref<uint64_t>(control->core_input_horizon_ns).store(inputHorizonNs, std::memory_order_relaxed);
+    std::atomic_ref<uint64_t>(control->core_analog_horizon_ns).store(analogHorizonNs, std::memory_order_relaxed);
     std::atomic_ref<uint64_t>(control->core_horizon_ns).store(horizonNs, std::memory_order_release);
     std::atomic_ref<uint64_t>(control->core_time_ns).store(timeNs, std::memory_order_release);
     std::atomic_ref<uint64_t>(control->core_sync_seq).store(syncSeq, std::memory_order_release);
