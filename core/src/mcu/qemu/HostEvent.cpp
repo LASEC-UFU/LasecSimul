@@ -22,8 +22,14 @@ namespace lasecsimul::mcu::qemu {
 static_assert(kMaxHostWaitEvents == MAXIMUM_WAIT_OBJECTS);
 
 HostEvent createHostEvent(const std::string& windowsName) noexcept {
-    return windowsName.empty() ? CreateEventW(nullptr, TRUE, FALSE, nullptr)
-                               : CreateEventA(nullptr, TRUE, FALSE, windowsName.c_str());
+    if (windowsName.empty()) return CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    SetLastError(ERROR_SUCCESS);
+    HANDLE event = CreateEventA(nullptr, TRUE, FALSE, windowsName.c_str());
+    if (event && GetLastError() == ERROR_ALREADY_EXISTS) {
+        CloseHandle(event);
+        return kNoHostEvent;
+    }
+    return event;
 }
 
 void closeHostEvent(HostEvent& event) noexcept {

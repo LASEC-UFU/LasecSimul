@@ -1,4 +1,5 @@
 #include "mcu/qemu/VnextBAttachment.hpp"
+#include "mcu/qemu/HostEvent.hpp"
 #include <chrono>
 #include <atomic>
 #include <cstddef>
@@ -8,6 +9,12 @@
 #include <filesystem>
 #include <iostream>
 #include <thread>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 using namespace lasecsimul;
 using namespace lasecsimul::mcu::qemu;
@@ -109,6 +116,44 @@ int main() {
         return 1;
     }
     std::cout << "P1_REAL_ATTACHMENT PASS\n";
+    {
+        // Two launches with the same session, MCU and execution ids, as two test processes running at once had:
+        // Windows names are machine-wide, so both got the same mapping and Events without any error, one launch
+        // rebuilt the other's container and that one waited for a READY that had been erased.
+        QemuLaunchSpec firstSpec;
+        firstSpec.binary = configured;
+        firstSpec.args = {"-M", "esp32-simul", "-display", "none", "-S"};
+        addEsp32RomPath(firstSpec, configured);
+        QemuLaunchSpec secondSpec = firstSpec;
+        VnextBAttachment first, second;
+        first.prepare(std::move(firstSpec), 0x5151515151515151ULL, "session-1", "mcu-0");
+        second.prepare(std::move(secondSpec), 0x5151515151515151ULL, "session-1", "mcu-0");
+        const bool separate = first.mappingName() != second.mappingName() && first.view().control != second.view().control;
+        const bool bothReady =
+            std::atomic_ref<const uint32_t>(first.view().control->artifact_state).load(std::memory_order_acquire) == LASEC_AT_READY &&
+            std::atomic_ref<const uint32_t>(second.view().control->artifact_state).load(std::memory_order_acquire) == LASEC_AT_READY;
+        first.stop();
+        second.stop();
+        if (!separate || !bothReady) {
+            std::cerr << "FAIL: SAME_IDS_SEPARATE_OBJECTS two launches with the same ids shared objects (names "
+                      << (separate ? "separate" : "shared") << ", ready " << bothReady << ")\n";
+            return 1;
+        }
+#ifdef _WIN32
+        // A named Event that already exists belongs to someone else: creating it again must be refused.
+        const std::string name = "LasecSimul-test-existing-event-" + std::to_string(GetCurrentProcessId());
+        HostEvent owned = createHostEvent(name);
+        HostEvent again = createHostEvent(name);
+        const bool refused = owned != kNoHostEvent && again == kNoHostEvent;
+        closeHostEvent(again);
+        closeHostEvent(owned);
+        if (!refused) {
+            std::cerr << "FAIL: SAME_IDS_SEPARATE_OBJECTS an existing named Event was accepted\n";
+            return 1;
+        }
+#endif
+        std::cout << "SAME_IDS_SEPARATE_OBJECTS PASS\n";
+    }
     // The test-only QEMU trigger enters the same synthetic MMIO publication helper used by
     // the MemoryRegion write callback. Core consumes only from the owning SPSC lane.
     // (The process is restarted below so the lifecycle proof and data-path proof are isolated.)

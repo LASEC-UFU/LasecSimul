@@ -25,6 +25,17 @@
 namespace lasecsimul::mcu::qemu {
 namespace {
 
+/** With the PID, gives every launch of this process its own Windows object names (see prepare()). */
+std::atomic<uint64_t> g_launchSerial{0};
+
+uint64_t currentProcessId() {
+#ifdef _WIN32
+    return GetCurrentProcessId();
+#else
+    return static_cast<uint64_t>(::getpid());
+#endif
+}
+
 // E117 Phase 1: test-only, bounded delay between SetEvent(coreEvent) (QEMU is now free to run and
 // produce) and g_waitDispatcher::registerArtifactEvent() (Core becomes able to consume) -- exists
 // ONLY to build a deterministic reproduction of the startup race hypothesis in
@@ -191,13 +202,21 @@ public:
 #ifdef _WIN32
     HANDLE mapping = nullptr;
 
-    void openMapping(uint64_t bytes, const std::string& name) {
+    /** false se o nome já existia: o mapeamento é de outro processo e não serve. */
+    bool openMapping(uint64_t bytes, const std::string& name) {
         size = bytes;
+        SetLastError(ERROR_SUCCESS);
         mapping = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, DWORD(size >> 32), DWORD(size),
                                      std::wstring(name.begin(), name.end()).c_str());
         if (!mapping) throw std::runtime_error("vNext-B mapping creation failed");
+        if (GetLastError() == ERROR_ALREADY_EXISTS) {
+            CloseHandle(mapping);
+            mapping = nullptr;
+            return false;
+        }
         view = MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, size);
         if (!view) throw std::runtime_error("vNext-B mapping view failed");
+        return true;
     }
 
     void closeMapping() {
@@ -210,7 +229,7 @@ public:
     int mapping = -1;
 
     /** memfd: memória compartilhada sem nome, que some com o último processo que a usa. */
-    void openMapping(uint64_t bytes, const std::string& name) {
+    bool openMapping(uint64_t bytes, const std::string& name) {
         size = bytes;
         mapping = static_cast<int>(::syscall(SYS_memfd_create, name.c_str(), 1u /* MFD_CLOEXEC */));
         if (mapping < 0 || ::ftruncate(mapping, static_cast<off_t>(size)) != 0) {
@@ -219,6 +238,7 @@ public:
         void* mapped = ::mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, mapping, 0);
         if (mapped == MAP_FAILED) throw std::runtime_error("vNext-B mapping view failed (errno " + std::to_string(errno) + ")");
         view = mapped;
+        return true;
     }
 
     void closeMapping() {
@@ -253,22 +273,34 @@ void VnextBAttachment::prepare(QemuLaunchSpec spec, uint64_t executionId,
     const uint64_t attachmentGeneration =
         m_attachmentGeneration.fetch_add(1, std::memory_order_acq_rel) + 1;
     if (!executionId) { m_state = VnextBLifecycleState::Failed; throw std::invalid_argument("vNext-B executionId is zero"); }
-    const std::string prefix = "LasecSimul-vnextb-" + safeName(sessionId) + "-" + safeName(mcuId) + "-" + std::to_string(executionId);
-    m_mappingName = prefix + "-mapping";
-    m_coreEventName = prefix + "-artifact-to-core";
-    m_artifactEventName = prefix + "-core-to-artifact";
+    // Windows names are machine-wide. With only session, MCU and execution in them, two identical launches (two test
+    // processes at once, or an old QEMU still alive) got the SAME objects without any error: one rebuilt the other's
+    // container, erasing its READY, and that launch waited the whole deadline with its QEMU alive and silent. The
+    // Core's PID and a per-process serial make every name unique, and a name that already exists is refused.
+    const std::string namePrefix = "LasecSimul-vnextb-" + safeName(sessionId) + "-" + safeName(mcuId) + "-" +
+                                   std::to_string(executionId) + "-" + std::to_string(currentProcessId()) + "-";
     try {
     std::vector<uint64_t> layoutScratch;
     const uint32_t laneDepth = configuredLaneDepth(m_laneDepth);
-    m_impl->openMapping(makeLayout(2, 1, 2, 1, laneDepth, kC2aDepth, layoutScratch), m_mappingName);
-    buildContainer(static_cast<uint8_t*>(m_impl->view), m_impl->size, executionId, laneDepth);
-    // Both are level-triggered doorbells. The shared dispatcher clears the Artifact->Core one before
-    // the callback, so a publication concurrent with callback execution re-signals it safely.
-    m_impl->coreEvent = createHostEvent(m_coreEventName);
-    m_impl->artifactEvent = createHostEvent(m_artifactEventName);
-    if (m_impl->coreEvent == kNoHostEvent || m_impl->artifactEvent == kNoHostEvent) {
-        throw std::runtime_error("vNext-B Event creation failed");
+    const uint64_t mappingBytes = makeLayout(2, 1, 2, 1, laneDepth, kC2aDepth, layoutScratch);
+    for (int attempt = 1;; ++attempt) {
+        const std::string prefix = namePrefix + std::to_string(g_launchSerial.fetch_add(1, std::memory_order_relaxed) + 1);
+        m_mappingName = prefix + "-mapping";
+        m_coreEventName = prefix + "-artifact-to-core";
+        m_artifactEventName = prefix + "-core-to-artifact";
+        // Both are level-triggered doorbells. The shared dispatcher clears the Artifact->Core one before
+        // the callback, so a publication concurrent with callback execution re-signals it safely.
+        if (m_impl->openMapping(mappingBytes, m_mappingName)) {
+            m_impl->coreEvent = createHostEvent(m_coreEventName);
+            m_impl->artifactEvent = createHostEvent(m_artifactEventName);
+            if (m_impl->coreEvent != kNoHostEvent && m_impl->artifactEvent != kNoHostEvent) break;
+        }
+        m_impl->closeMapping();
+        closeHostEvent(m_impl->coreEvent);
+        closeHostEvent(m_impl->artifactEvent);
+        if (attempt == 4) throw std::runtime_error("vNext-B Event creation failed (names in use: " + prefix + ")");
     }
+    buildContainer(static_cast<uint8_t*>(m_impl->view), m_impl->size, executionId, laneDepth);
 #ifndef _WIN32
     // No names to open here: QEMU inherits the three descriptors and is told their numbers.
     spec.inheritedDescriptors.insert(spec.inheritedDescriptors.end(),
