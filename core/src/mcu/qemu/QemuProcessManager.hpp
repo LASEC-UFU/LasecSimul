@@ -29,8 +29,9 @@ private:
 
 /** How long a QEMU that is alive may take to report that it is ready, by any transport. It normally answers
  *  in about 0.2 s, but a loaded PC (antivirus scanning the executable and its DLLs, a classroom machine) can take
- *  several seconds: with 5 s the ESP32 started only sometimes. A QEMU that dies is reported at once, without waiting
- *  for this. LASECSIMUL_QEMU_HANDSHAKE_TIMEOUT_MS changes it. */
+ *  several seconds: with 5 s the ESP32 started only sometimes. The extension opens each emulator of a project once
+ *  when the project opens (`warmMcuRuntimes`), so that scan usually happens before Run (docs/78). A QEMU that dies
+ *  is reported at once, without waiting for this. LASECSIMUL_QEMU_HANDSHAKE_TIMEOUT_MS changes it. */
 std::chrono::milliseconds handshakeTimeout();
 
 } // namespace lasecsimul::mcu::qemu

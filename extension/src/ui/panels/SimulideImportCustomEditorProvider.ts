@@ -4,6 +4,7 @@ import { canReplaceCurrentProject, openSupportedProjectFile } from "../../projec
 export interface SimulideImportCustomEditorOptions {
   extensionUri: vscode.Uri;
   beforeOpen?: () => void;
+  afterOpen?: () => void;
   resolveExternalDeviceReferences?: (projectDir: string) => Promise<void>;
   openSchematicEditor: (extensionUri: vscode.Uri) => void;
   syncSchematicPanel: () => void;

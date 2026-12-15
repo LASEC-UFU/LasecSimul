@@ -124,6 +124,7 @@ import {
   updateBoardOverlayPropertyCommand,
   updateBoardOverlayVisualCommand,
   updateExposedComponentPropertyCommand,
+  warmMcuRuntimes,
 } from "./mcu/mcuCommands";
 import {
   configureFpgaCommand,
@@ -409,6 +410,11 @@ async function loadConfiguredDeviceLibraries(
 
 function catalogCommandOptions(): Parameters<typeof refreshUnifiedCatalogState>[1] {
   return { loadConfiguredDeviceLibraries, setEffectiveCatalog };
+}
+
+/** Aquece o emulador de cada MCU do projeto que acabou de abrir (ver `warmMcuRuntimes`). */
+function warmProjectMcuRuntimes(): void {
+  warmMcuRuntimes(mcuCommandOptions());
 }
 
 function mcuCommandOptions(): Parameters<typeof chooseMcuFirmwareCommand>[1] {
@@ -2007,6 +2013,7 @@ function handleWebviewMessage(message: WebviewToHostMessage): void {
         void openProjectCommand({
           extensionUri: state.extensionContext.extensionUri,
           beforeOpen: closeAllMcuSerialMonitors,
+          afterOpen: warmProjectMcuRuntimes,
           resolveExternalDeviceReferences,
           openSchematicEditor,
           syncSchematicPanel,
@@ -3133,6 +3140,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
       new ProjectCustomEditorProvider({
         extensionUri: context.extensionUri,
         beforeOpen: closeAllMcuSerialMonitors,
+        afterOpen: warmProjectMcuRuntimes,
         resolveExternalDeviceReferences,
         openSchematicEditor,
         syncSchematicPanel,
@@ -3147,6 +3155,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
       new SimulideImportCustomEditorProvider({
         extensionUri: context.extensionUri,
         beforeOpen: closeAllMcuSerialMonitors,
+        afterOpen: warmProjectMcuRuntimes,
         resolveExternalDeviceReferences,
         openSchematicEditor,
         syncSchematicPanel,
@@ -3159,6 +3168,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
       new SimulideImportCustomEditorProvider({
         extensionUri: context.extensionUri,
         beforeOpen: closeAllMcuSerialMonitors,
+        afterOpen: warmProjectMcuRuntimes,
         resolveExternalDeviceReferences,
         openSchematicEditor,
         syncSchematicPanel,
@@ -3237,6 +3247,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
       await openProjectFile(process.env.LASECSIMUL_E2E_FIXTURE, {
         extensionUri: context.extensionUri,
         beforeOpen: closeAllMcuSerialMonitors,
+        afterOpen: warmProjectMcuRuntimes,
         resolveExternalDeviceReferences,
         openSchematicEditor,
         syncSchematicPanel,
@@ -3247,6 +3258,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
         await openProjectFile(process.env.LASECSIMUL_E2E_REOPEN_FIXTURE, {
           extensionUri: context.extensionUri,
           beforeOpen: closeAllMcuSerialMonitors,
+          afterOpen: warmProjectMcuRuntimes,
           resolveExternalDeviceReferences,
           openSchematicEditor,
           syncSchematicPanel,
@@ -3359,6 +3371,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
     vscode.commands.registerCommand("lasecsimul.openProject", () => openProjectCommand({
       extensionUri: context.extensionUri,
       beforeOpen: closeAllMcuSerialMonitors,
+      afterOpen: warmProjectMcuRuntimes,
       resolveExternalDeviceReferences,
       openSchematicEditor,
       syncSchematicPanel,
@@ -3366,6 +3379,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
     vscode.commands.registerCommand("lasecsimul.openRecentProject", () => openRecentProjectCommand({
       extensionUri: context.extensionUri,
       beforeOpen: closeAllMcuSerialMonitors,
+      afterOpen: warmProjectMcuRuntimes,
       resolveExternalDeviceReferences,
       openSchematicEditor,
       syncSchematicPanel,
@@ -3415,6 +3429,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
       await openProjectFile(selected, {
         extensionUri: context.extensionUri,
         beforeOpen: closeAllMcuSerialMonitors,
+        afterOpen: warmProjectMcuRuntimes,
         resolveExternalDeviceReferences,
         openSchematicEditor,
         syncSchematicPanel,

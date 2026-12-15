@@ -456,6 +456,8 @@ async function addRecentProjectPath(filePath: string): Promise<void> {
 export async function openRecentProjectCommand(options: {
   extensionUri: vscode.Uri;
   beforeOpen?: () => void;
+  /** Depois de o projeto abrir e o Core recebê-lo. */
+  afterOpen?: () => void;
   resolveExternalDeviceReferences?: (projectDir: string) => Promise<void>;
   openSchematicEditor: (extensionUri: vscode.Uri) => void;
   syncSchematicPanel: () => void;
@@ -607,6 +609,8 @@ export async function canReplaceCurrentProject(): Promise<boolean> {
 export async function openProjectCommand(options: {
   extensionUri: vscode.Uri;
   beforeOpen?: () => void;
+  /** Depois de o projeto abrir e o Core recebê-lo. */
+  afterOpen?: () => void;
   resolveExternalDeviceReferences?: (projectDir: string) => Promise<void>;
   openSchematicEditor: (extensionUri: vscode.Uri) => void;
   syncSchematicPanel: () => void;
@@ -635,6 +639,8 @@ export async function openProjectCommand(options: {
 export async function openSupportedProjectFile(filePath: string, options: {
   extensionUri: vscode.Uri;
   beforeOpen?: () => void;
+  /** Depois de o projeto abrir e o Core recebê-lo. */
+  afterOpen?: () => void;
   resolveExternalDeviceReferences?: (projectDir: string) => Promise<void>;
   openSchematicEditor: (extensionUri: vscode.Uri) => void;
   syncSchematicPanel: () => void;
@@ -662,6 +668,8 @@ export async function openSupportedProjectFile(filePath: string, options: {
 export async function openProjectFile(filePath: string, options: {
   extensionUri: vscode.Uri;
   beforeOpen?: () => void;
+  /** Depois de o projeto abrir e o Core recebê-lo. */
+  afterOpen?: () => void;
   resolveExternalDeviceReferences?: (projectDir: string) => Promise<void>;
   openSchematicEditor: (extensionUri: vscode.Uri) => void;
   syncSchematicPanel: () => void;
@@ -722,6 +730,7 @@ export async function openProjectFile(filePath: string, options: {
   await addRecentProjectPath(filePath);
   await rebuildCoreFromSchematicState();
   notifyLegacyPlantsEmbedded(legacyPlants.count, filePath);
+  options.afterOpen?.();
 }
 
 /** Telas do projeto aberto: as gravadas (`visualDocuments`) e, num arquivo anterior, a HMI única

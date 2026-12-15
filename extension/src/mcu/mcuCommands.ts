@@ -1,4 +1,6 @@
+import { spawn } from "child_process";
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
 import { fileExists } from "../pathUtils";
@@ -334,6 +336,33 @@ function collectMcuHostEntries(options: McuCommandOptions): McuFirmwareTarget[] 
     });
   }
   return entries;
+}
+
+/** Emuladores já abertos nesta sessão por `warmMcuRuntimes`. */
+const warmedRuntimes = new Set<string>();
+
+/** Abre uma vez, em segundo plano e com prioridade baixa, o emulador de cada MCU do projeto que acabou de abrir. Na
+ * primeira partida depois de instalar ou atualizar, o antivírus examina o executável e as DLLs: 2,1 s num servidor com
+ * o Defender (docs/78), bem mais num notebook lento, e era o Run que pagava. Com `--version` o emulador só carrega e
+ * sai, sem montar máquina. Uma vez por emulador e por sessão; projeto sem MCU não abre nada. Serve a qualquer emulador
+ * que o adaptador do MCU indique (`mcuRuntime`). */
+export function warmMcuRuntimes(options: McuCommandOptions): void {
+  for (const { qemuBinaryOverride: runtime } of collectMcuHostEntries(options)) {
+    if (!runtime || !path.isAbsolute(runtime) || warmedRuntimes.has(runtime)) continue;
+    warmedRuntimes.add(runtime);
+    try {
+      const started = Date.now();
+      const child = spawn(runtime, ["--version"], { stdio: "ignore", windowsHide: true });
+      child.on("error", () => undefined); // sem aquecimento: o Run faz o mesmo trabalho
+      child.on("exit", (code) => logSimulation(code === 0 ? "info" : "warning",
+        `Emulador preparado para o Run em ${Date.now() - started} ms: ${runtime}`, { stage: "firmware" }));
+      if (child.pid !== undefined) {
+        try { os.setPriority(child.pid, os.constants.priority.PRIORITY_LOW); } catch { /* já terminou */ }
+      }
+    } catch {
+      // idem
+    }
+  }
 }
 
 /** Um alvo por MCU/CPU emulado no esquemático atual COM firmware configurado -- usado por
