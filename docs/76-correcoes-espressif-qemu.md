@@ -7,7 +7,8 @@ código deles (`esp-develop`, commit `093b0c343e`, de 20/11/2026) e contra o nos
 nos dois.
 
 - **Para a Espressif:** [`devices/qemu-esp32/upstream/espressif-2026-12-15.mbox`](../devices/qemu-esp32/upstream/espressif-2026-12-15.mbox) tem
-  41 commits, um por correção, com testes. Aplica-se com `git am` sobre o `093b0c343e`. **Nada foi enviado ainda**; o rascunho da
+  41 commits, um por correção, com testes. Aplica-se com `git am --keep-cr` sobre o
+  `093b0c343e` (um dos arquivos deles tem fim de linha do Windows). **Nada foi enviado ainda**; o rascunho da
   mensagem é [`mensagem-espressif.md`](../devices/qemu-esp32/upstream/mensagem-espressif.md).
 - **Para nós:** as mesmas correções estão nos conjuntos de patches. As de arquivos que nenhum conjunto mudava ficam no
   [`10-espressif-fixes.patch`](../devices/qemu-esp32/patches/9.2.2/10-espressif-fixes.patch).
