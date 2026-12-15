@@ -22,7 +22,12 @@ export const STM32_CHIPS = {
 };
 
 const qemu = path.resolve(root, option("qemu-arm", process.env.LASECSIMUL_TEST_QEMU_ARM || `devices/qemu-esp32/bin/qemu-system-arm${exe}`));
-const image = path.join(root, "vnext_prototype/guest_stm32_selftest/build", option("stm32-image", "selftest.elf"));
+// --stm32-image: um nome em vnext_prototype/guest_stm32_selftest/build (selftest.elf, bench-*.elf) ou um caminho a partir da raiz
+// (vnext_prototype/guest_stm32_hal/build/hal.elf, o mesmo teste pelo STM32Cube/HAL).
+const imageOption = option("stm32-image", "selftest.elf");
+const image = /[\\/]/.test(imageOption) ? path.resolve(root, imageOption) : path.join(root, "vnext_prototype/guest_stm32_selftest/build", imageOption);
+// As linhas "[T]" do firmware pelo HAL; as verificacoes de fora sao as mesmas.
+const HAL_TESTS = ["hal_relogio", "hal_gpio", "hal_exti", "hal_uart", "hal_adc", "hal_adc_dma", "hal_spi", "hal_i2c", "hal_pwm"];
 
 // O que o analisador logico gravou num canal (LogicAnalyzer::getState, versao 2): os instantes em que ele mudou, em ns.
 export function channelEdges(state, channel) {
@@ -108,7 +113,7 @@ export class Stm32Board extends Board {
   async verify() {
     const ready = await this.waitFor("[PRONTO]");
     check(this.name, "chegou ao fim", ready, ready ? "sim" : `ultimas linhas: ${this.text.slice(-400)}`);
-    this.checkTests(this.pins.tests);
+    this.checkTests(path.basename(image).startsWith("hal") ? HAL_TESTS : this.pins.tests);
     if (!ready) return;
     await this.ledTest(this.pins.led);
     await this.waveTest();
@@ -143,7 +148,7 @@ export class Stm32Board extends Board {
     from = this.text.length;
     await advance(20e6);
     await this.poll();
-    const quiet = this.text.length === from;
+    const quiet = this.text.length === from, spoken = this.text.slice(from);
     await press(false);
     let back = false; // o [PRONTO] do boot que o NRST fez, nao o do primeiro
     for (const start = Date.now(); !back && Date.now() - start < 5000; await sleep(20)) {
@@ -152,35 +157,47 @@ export class Stm32Board extends Board {
     }
     const line = this.text.slice(from).match(/\[NRST\][^\r\n]*/)?.[0];
     check(this.name, "NRST", held < 0.3 && quiet && back && line?.includes("RCC_CSR=04000000, a SRAM ficou"),
-          `segurado: LED a ${held.toFixed(2)} V, ${quiet ? "calado" : "falou"}; solto: ${line ?? JSON.stringify(this.text.slice(from, from + 200))}`);
+          `segurado: LED a ${held.toFixed(2)} V, ${quiet ? "calado" : `falou ${JSON.stringify(spoken)}`}; solto: ${line ?? JSON.stringify(this.text.slice(from, from + 200))}`);
     await this.echo("de volta");
   }
   // De fora, no tempo do circuito: o SysTick no LED (1 ms por mudanca), o bit da serial (115200: 8,68 us) e o par complementar
   // do TIM1 (10 kHz, 25 %, 595 ns entre um desligar e o outro ligar).
   async waveTest() {
     const interval = (ns) => whenFree(() => this.client.setProperty(this.analyzer, "sampleIntervalNs", ns));
-    const record = async (simulatedNs) => {
-      const from = (await this.client.getSimulationTime()).simulatedNs;
+    const now = async () => (await this.client.getSimulationTime()).simulatedNs;
+    // `from`: o comeco da janela, se ela comeca antes do pedido que gera as bordas.
+    const record = async (simulatedNs, from = undefined) => {
+      from ??= await now();
       while ((await this.client.getSimulationTime()).simulatedNs < from + simulatedNs) await sleep(5);
       // Parada: andando, as bordas do PWM enchem a memoria do analisador (uns 25 ms) antes de a leitura chegar.
       await this.client.pause();
       const state = await whenFree(() => this.client.getComponentState(this.analyzer));
       await this.client.run();
-      return state;
+      return { state, from };
     };
+    // So' as bordas da janela: a memoria ainda tem amostras de antes, anotadas com o intervalo de amostragem anterior (ate'
+    // 50 us depois da borda), e a primeira amostra da janela pode ser uma delas. 100 us de folga.
+    const within = ({ state, from }, channel) => channelEdges(state, channel).filter((edge) => edge.t >= from + 100_000);
     await interval(1000); // o de fabrica (50 us) anota a borda ate' 50 us depois
-    const led = channelEdges(await record(20e6), 0);
-    const gaps = led.slice(1).map((edge, i) => edge.t - led[i].t).sort((a, b) => a - b);
+    // A memoria do analisador (1024 amostras) guarda poucos ms com o PWM e as outras placas da sessao gravando: quatro
+    // gravacoes curtas, cada uma com os intervalos que viu inteiros.
+    const measured = [];
+    for (let turn = 0; turn < 4; turn++) {
+      const led = within(await record(5e6), 0);
+      measured.push(...led.slice(1).map((edge, i) => edge.t - led[i].t));
+    }
+    const gaps = [...measured].sort((a, b) => a - b);
     const median = gaps[gaps.length >> 1];
-    const off = led.slice(1).map((edge, i) => edge.t - led[i].t).filter((gap) => Math.abs(gap - 1e6) >= 2000);
+    const off = measured.filter((gap) => Math.abs(gap - 1e6) >= 2000);
     check(this.name, "SysTick no pino", gaps.length >= 5 && Math.abs(median - 1e6) < 2000,
           `${gaps.length} mudancas, mediana de ${median} ns${off.length ? `, ${off.length} fora: ${off.slice(0, 12).join(" ")}` : ""}`);
     await interval(200);
     const message = "u".repeat(8); // 0x55 em maiuscula: uma mudanca por bit
+    const injected = await now(); // o eco pode acabar antes de a gravacao comecar
     await whenFree(() => this.client.setProperty(this.mcu, "uart0_rx_inject_hex", Buffer.from(message).toString("hex")));
-    const tx = channelEdges(await record(8e6), 1);
+    const tx = within(await record(8e6, injected), 1);
     await interval(20);
-    const state = await record(1e6), main = channelEdges(state, 2), pair = channelEdges(state, 3);
+    const pwm = await record(1e6), main = within(pwm, 2), pair = within(pwm, 3);
     await interval(50000);
     const middle = (values) => values.sort((a, b) => a - b)[values.length >> 1];
     const spans = (edges, level) => edges.slice(1).flatMap((edge, i) => (edges[i].level === level ? [edge.t - edges[i].t] : []));

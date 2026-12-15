@@ -12,11 +12,12 @@
 //   --board=esp32s3  a placa de um caso "-=<merged.bin>", só a placa, sem projeto (padrão esp32)
 // Saída por caso: média, o pior segundo e o processador usado pelo Core e pelo QEMU.
 // No Windows, rode com as DLLs do QEMU acessíveis (as da pasta devices/qemu-esp32/bin bastam).
-import { spawn, execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { cpuSeconds } from "./lib/process-usage.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -46,19 +47,6 @@ const BOARDS = { esp32: "esp32_devkitc_v4", esp32s3: "esp32_s3_devkitc_1" };
 const boardType = (chip) => JSON.parse(fs.readFileSync(path.join(repo, "subcircuits", `${BOARDS[chip]}.lssubcircuit`), "utf8")).typeId;
 const boardTypes = new Map(Object.keys(BOARDS).map((chip) => [boardType(chip), BOARDS[chip]]));
 const boardOnly = { components: [{ id: "esp", typeId: boardType(options.board ?? "esp32"), properties: {} }], topology: { conductors: [] } };
-
-function cpuSeconds(pid) {
-  try {
-    if (process.platform === "win32") {
-      const out = execFileSync("powershell", ["-NoProfile", "-Command",
-        `(Get-Process -Id ${pid}).CPU; (Get-CimInstance Win32_Process -Filter 'ParentProcessId=${pid}' | % { (Get-Process -Id $_.ProcessId).CPU } | Measure-Object -Sum).Sum`], { windowsHide: true, encoding: "utf8" });
-      return out.trim().split(/\r?\n/).map((v) => Number(v.replace(",", ".")) || 0);
-    }
-    const ticks = (p) => { const f = fs.readFileSync(`/proc/${p}/stat`, "utf8").split(") ")[1].split(" "); return (Number(f[11]) + Number(f[12])) / 100; };
-    const children = execFileSync("pgrep", ["-P", String(pid)], { encoding: "utf8" }).trim().split(/\s+/);
-    return [ticks(pid), children.reduce((sum, p) => sum + ticks(p), 0)];
-  } catch { return [NaN, NaN]; }
-}
 
 async function measure({ project: projectPath, firmware }) {
   const project = projectPath === "-" ? boardOnly : JSON.parse(fs.readFileSync(projectPath, "utf8"));

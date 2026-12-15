@@ -132,7 +132,7 @@ static bool receive(uint32_t i2c, uint32_t device, uint8_t *data, uint32_t count
     return ended;
 }
 
-static bool memory_read(uint8_t where, uint8_t *data, uint32_t count)
+bool i2c_memory_read(uint8_t where, uint8_t *data, uint32_t count)
 {
     if (!address(I2C1, MEMORY << 1)) return false;
     (void)SR2(I2C1);
@@ -154,7 +154,7 @@ static void memory_test(const char *name, uint32_t fast, uint32_t bit_ns)
     const uint32_t ns = ns_since(from), expected = 18 * 9 * bit_ns + bit_ns * 3 / 2; /* START, 18 bytes, STOP */
     for (unsigned s = 0; s < sizeof sizes; s++) {
         memset(in, 0, sizeof in);
-        if (!memory_read(out[0], in, sizes[s])) wrong += 100;
+        if (!i2c_memory_read(out[0], in, sizes[s])) wrong += 100;
         for (int i = 0; i < sizes[s]; i++) wrong += in[i] != out[1 + i];
     }
     const bool free = WAIT(!(SR2(I2C1) & BUSY), 1000);
@@ -216,7 +216,7 @@ static void by_interrupt(void)
     uint8_t expected[8];
     uint32_t wrong = 0;
     setup(I2C1, 1);
-    memory_read(0x20, expected, 8);
+    i2c_memory_read(0x20, expected, 8);
     it_step = it_count = it_errors = it_calls = 0;
     irq_on(31, master_event);
     irq_on(32, master_error);
@@ -451,6 +451,14 @@ static void open_drain(int port, int pin, uint32_t pulls)
     GPIO_OTYPER(port) |= 1u << pin;
     pull(port, pin, pulls);
     pin_af(port, pin, 4);
+}
+
+/* A memoria de 0x50 no I2C1 (PB8 e PB9), para quem so' quer usa-la (bench.c). */
+void i2c_memory_open(uint32_t fast)
+{
+    RCC_APB1ENR |= 1u << 21;
+    open_drain(PORT_B, 8, PULL_NONE), open_drain(PORT_B, 9, PULL_NONE);
+    setup(I2C1, fast);
 }
 
 void i2c_tests(void)
