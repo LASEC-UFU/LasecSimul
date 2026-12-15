@@ -1,6 +1,7 @@
 import { buildPaletteTree, PaletteComponentNode, PaletteRenderableEntry, PaletteTreeNode } from "./paletteTree.js";
 import { normalizeWorkspaceSelection, WORKSPACE_SECTION_ORDER, WorkspaceSection } from "./workspace.js";
 import { watchWebviewGeometry } from "./windowGeometry.js";
+import { TabLoadQueue } from "./paletteIconQueue.js";
 
 interface PaletteState {
   catalog: PaletteRenderableEntry[];
@@ -135,12 +136,8 @@ function workspaceTabButton(tabSection: WorkspaceSection, active: boolean): HTML
   button.setAttribute("aria-selected", String(active));
   button.tabIndex = active ? 0 : -1;
   button.appendChild(renderWorkspaceTabIcon(tabSection));
-  button.addEventListener("click", () => {
-    if (tabSection === section) return;
-    section = tabSection;
-    persistNavigationState();
-    render();
-  });
+  button.dataset.section = tabSection;
+  button.addEventListener("click", () => selectSection(tabSection));
   return button;
 }
 
@@ -155,9 +152,7 @@ function handleWorkspaceTabsKeydown(event: KeyboardEvent, navigation: HTMLElemen
   const nextSection = available[nextIndex];
   if (!nextSection || nextSection === section) return;
   event.preventDefault();
-  section = nextSection;
-  persistNavigationState();
-  render();
+  selectSection(nextSection);
   (app?.querySelector(".palette-tabs [aria-selected=\"true\"]") as HTMLElement | null)?.focus();
 }
 
@@ -203,7 +198,12 @@ function renderTreeNode(node: PaletteTreeNode, depth: number): HTMLElement {
     details.dataset.folder = node.key;
     details.style.setProperty("--palette-indent", indent);
     // Com busca ativa, toda pasta com resultado abre: o item achado nunca fica escondido numa subpasta.
-    details.open = depth === 0 || query.trim().length > 0;
+    details.open = savedFolderState?.get(node.key) ?? (depth === 0 || query.trim().length > 0);
+    // A pasta que abre passa os ícones dela para o começo da fila da aba.
+    details.addEventListener("toggle", () => {
+      const view = details.closest<HTMLElement>("[data-view]")?.dataset.view;
+      if (details.open && view) iconQueue.promote(view, iconsWaitingIn(details));
+    });
 
     const summary = document.createElement("summary");
     summary.className = "palette-folder__summary";
@@ -238,10 +238,8 @@ function renderTreeNode(node: PaletteTreeNode, depth: number): HTMLElement {
 
   const icon = document.createElement("img");
   icon.className = "palette-item__icon";
-  // Pasta fechada ou fora da tela não baixa ícone (a lista toda são centenas de arquivos).
-  icon.loading = "lazy";
   const iconSrc = currentIcon(node);
-  if (iconSrc) icon.src = iconSrc;
+  if (iconSrc) showIconWhenLoaded(icon, iconSrc);
   icon.alt = "";
 
   const text = document.createElement("div");
@@ -279,6 +277,135 @@ function renderTreeNode(node: PaletteTreeNode, depth: number): HTMLElement {
   return row;
 }
 
+// Ícones: cada um é pedido uma vez, pela fila (paletteIconQueue.ts), e aparece em todas as abas que o usam.
+const imagesWaiting = new Map<string, HTMLImageElement[]>();
+const SEARCH_VIEW = "search";
+
+function showIconWhenLoaded(image: HTMLImageElement, url: string): void {
+  image.dataset.icon = url;
+  if (url.startsWith("data:") || iconQueue.isLoaded(url)) {
+    image.src = url;
+    return;
+  }
+  const waiting = imagesWaiting.get(url);
+  if (waiting) waiting.push(image);
+  else imagesWaiting.set(url, [image]);
+}
+
+function loadIcon(url: string): Promise<void> {
+  const images = imagesWaiting.get(url) ?? [];
+  imagesWaiting.delete(url);
+  return new Promise<void>((resolve) => {
+    const probe = images[0] ?? new Image();
+    probe.addEventListener("load", () => resolve(), { once: true });
+    probe.addEventListener("error", () => resolve(), { once: true });
+    if (images.length) for (const image of images) image.src = url;
+    else probe.src = url;
+  });
+}
+
+/** Os ícones ainda não pedidos dentro de `root`: primeiro os que estão à mostra, depois os das pastas fechadas. */
+function iconsWaitingIn(root: Element): string[] {
+  const images = Array.from(root.querySelectorAll<HTMLImageElement>("img[data-icon]")).filter((image) => !image.getAttribute("src"));
+  const hidden = (image: HTMLImageElement) => Boolean(image.parentElement?.closest("details:not([open])"));
+  return [...new Set([...images.filter((image) => !hidden(image)), ...images.filter(hidden)].map((image) => image.dataset.icon!))];
+}
+
+function iconsOfView(view: string): string[] {
+  const root = view === SEARCH_VIEW ? searchView : sectionView(view as WorkspaceSection);
+  return root ? iconsWaitingIn(root) : [];
+}
+
+const iconQueue = new TabLoadQueue(enabledSections(), iconsOfView, loadIcon);
+
+// Cada aba é montada uma vez (quando aparece ou quando a fila chega nela) e fica guardada: trocar de aba só mostra
+// a outra, com os ícones que já carregaram e as pastas como ficaram.
+let treeRoot: HTMLElement | undefined;
+let tabsRow: HTMLElement | undefined;
+const sectionViews = new Map<WorkspaceSection, HTMLElement>();
+let searchView: HTMLElement | undefined;
+let searchMatches: PaletteComponentNode[] = [];
+const scrollByView = new Map<string, number>();
+/** Pastas abertas de cada aba antes de a lista chegar de novo, aplicadas quando a aba é montada outra vez. */
+const savedFolders = new Map<string, Map<string, boolean>>();
+let savedFolderState: Map<string, boolean> | undefined;
+
+function catalogForTree(): PaletteRenderableEntry[] {
+  return enabledSections().length ? state.catalog : [];
+}
+
+function buildView(tree: PaletteTreeNode[], key: string): HTMLElement {
+  const view = document.createElement("div");
+  view.className = "palette__view";
+  view.dataset.view = key;
+  savedFolderState = savedFolders.get(key);
+  savedFolders.delete(key);
+  if (tree.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "palette__empty";
+    empty.textContent = t("noResults");
+    view.appendChild(empty);
+  } else {
+    for (const node of tree) view.appendChild(renderTreeNode(node, 0));
+  }
+  savedFolderState = undefined;
+  return view;
+}
+
+function sectionView(tabSection: WorkspaceSection): HTMLElement {
+  let view = sectionViews.get(tabSection);
+  if (!view) {
+    view = buildView(buildPaletteTree(catalogForTree(), "", tabSection, state.language), tabSection);
+    view.hidden = tabSection !== section || query.trim().length > 0;
+    sectionViews.set(tabSection, view);
+    treeRoot?.appendChild(view);
+  }
+  return view;
+}
+
+function currentViewKey(): string {
+  return query.trim() ? SEARCH_VIEW : section;
+}
+
+/** Mostra a aba escolhida, ou o resultado da busca, sem montar de novo o que já existe. */
+function showCurrentView(previousKey?: string): void {
+  if (!treeRoot) return;
+  if (previousKey !== undefined) scrollByView.set(previousKey, treeRoot.scrollTop);
+  for (const button of Array.from(tabsRow?.querySelectorAll<HTMLButtonElement>(".palette-tabs__button") ?? [])) {
+    const active = button.dataset.section === section;
+    button.classList.toggle("palette-tabs__button--active", active);
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
+  }
+  const key = currentViewKey();
+  if (key === SEARCH_VIEW) {
+    // Com qualquer texto, a busca atravessa todas as abas e subseções.
+    const tree = buildPaletteTree(catalogForTree(), query, undefined, state.language);
+    searchMatches = collectVisibleComponents(tree).filter((node) => !node.disabled);
+    searchView?.remove();
+    searchView = buildView(tree, SEARCH_VIEW);
+    treeRoot.appendChild(searchView);
+    iconQueue.forget(SEARCH_VIEW);
+  } else {
+    searchView?.remove();
+    searchView = undefined;
+    searchMatches = [];
+    iconQueue.forget(SEARCH_VIEW);
+    sectionView(section);
+  }
+  for (const [tabSection, view] of sectionViews) view.hidden = key !== tabSection;
+  treeRoot.scrollTop = scrollByView.get(key) ?? 0;
+  iconQueue.focus(key);
+}
+
+function selectSection(tabSection: WorkspaceSection): void {
+  if (tabSection === section) return;
+  const previous = currentViewKey();
+  section = tabSection;
+  persistNavigationState();
+  showCurrentView(previous);
+}
+
 function render(): void {
   if (!enabledSections().includes(section) && enabledSections()[0]) section = enabledSections()[0]!;
   if (!app) return;
@@ -286,16 +413,18 @@ function render(): void {
   const shouldRestoreSearchFocus = activeElement instanceof HTMLInputElement && activeElement.classList.contains("palette__search-input");
   const selectionStart = shouldRestoreSearchFocus ? activeElement.selectionStart : null;
   const selectionEnd = shouldRestoreSearchFocus ? activeElement.selectionEnd : null;
-  // Com qualquer texto, a busca atravessa todas as abas e subseções; sem texto, a navegação
-  // continua limitada à aba selecionada.
-  const tree = buildPaletteTree(enabledSections().length ? state.catalog : [], query, query.trim() ? undefined : section, state.language);
-  const visibleComponents = collectVisibleComponents(tree).filter((node) => !node.disabled);
   app.innerHTML = "";
+  treeRoot = undefined;
+  sectionViews.clear();
+  searchView = undefined;
+  imagesWaiting.clear();
+  iconQueue.reset(enabledSections());
 
   const shell = document.createElement("section");
   shell.className = "palette";
 
   const tabs = renderWorkspaceTabs();
+  tabsRow = tabs;
 
   const search = document.createElement("div");
   search.className = "palette__search";
@@ -306,14 +435,15 @@ function render(): void {
   input.placeholder = t("searchPlaceholder");
   input.value = query;
   input.addEventListener("input", () => {
+    const previous = currentViewKey();
     query = input.value;
     persistNavigationState();
-    render();
+    showCurrentView(previous);
   });
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && visibleComponents.length === 1) {
+    if (event.key === "Enter" && searchMatches.length === 1) {
       event.preventDefault();
-      const singleMatch = visibleComponents[0];
+      const singleMatch = searchMatches[0];
       if (singleMatch) vscode?.postMessage(singleMatch.paletteActionCommand
         ? { type: "runPaletteAction", command: singleMatch.paletteActionCommand }
         : { type: "startPlacingComponent", typeId: singleMatch.typeId });
@@ -322,21 +452,12 @@ function render(): void {
 
   search.append(input);
 
-  const treeRoot = document.createElement("div");
+  treeRoot = document.createElement("div");
   treeRoot.className = "palette__tree";
-  if (tree.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "palette__empty";
-    empty.textContent = t("noResults");
-    treeRoot.appendChild(empty);
-  } else {
-    for (const node of tree) {
-      treeRoot.appendChild(renderTreeNode(node, 0));
-    }
-  }
 
   shell.append(search, tabs, treeRoot);
   app.appendChild(shell);
+  showCurrentView();
 
   if (shouldRestoreSearchFocus) {
     input.focus();
@@ -348,15 +469,15 @@ window.addEventListener("message", (event: MessageEvent<{ type: string; state?: 
   if (event.data?.type !== "sync" || !event.data.state) return;
   state = event.data.state;
   // A lista chega de novo quando o catálogo termina de carregar em segundo plano: quem já abriu uma
-  // pasta ou rolou a lista continua onde estava.
-  const folders = (): HTMLDetailsElement[] => Array.from(document.querySelectorAll<HTMLDetailsElement>("details[data-folder]"));
-  const openByFolder = new Map(folders().map((folder) => [folder.dataset.folder, folder.open]));
-  const scrollTop = document.querySelector(".palette__tree")?.scrollTop ?? 0;
+  // pasta ou rolou a lista continua onde estava, em cada aba.
+  const views = [...sectionViews.values(), ...(searchView ? [searchView] : [])];
+  for (const view of views) {
+    savedFolders.set(view.dataset.view!, new Map(Array.from(view.querySelectorAll<HTMLDetailsElement>("details[data-folder]"))
+      .map((folder) => [folder.dataset.folder!, folder.open])));
+  }
+  if (treeRoot) scrollByView.set(currentViewKey(), treeRoot.scrollTop);
   const pageScrollTop = document.scrollingElement?.scrollTop ?? 0;
   render();
-  for (const folder of folders()) folder.open = openByFolder.get(folder.dataset.folder) ?? folder.open;
-  const tree = document.querySelector(".palette__tree");
-  if (tree) tree.scrollTop = scrollTop;
   if (document.scrollingElement) document.scrollingElement.scrollTop = pageScrollTop;
 });
 

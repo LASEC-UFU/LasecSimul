@@ -48,7 +48,7 @@ const catalog = [
     await page.locator(".palette-folder__summary").first().waitFor({ timeout: 10000 });
     const positions = await page.evaluate(() => {
       for (const folder of document.querySelectorAll(".palette-folder")) folder.open = true;
-      const root = document.querySelector(".palette__tree > .palette-folder");
+      const root = document.querySelector(".palette__tree > .palette__view:not([hidden]) > .palette-folder");
       if (!root) throw new Error("Pasta raiz ausente");
       const rows = [];
       const visit = (folder, depth, parentLeft) => {

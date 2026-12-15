@@ -84,3 +84,34 @@ de componente logo após abrir e as pastas abertas preservadas (27 de 27).
 - Criar um **perfil do VS Code** só para o LasecSimul (Arquivo → Preferências → Perfis), com as extensões que a aula
   usa: LasecSimul, Python e C/C++, por exemplo. As demais continuam disponíveis no perfil normal.
 - Para ver quem pesa: `Ctrl+Shift+P` → "Developer: Show Running Extensions".
+
+## 6. Abas sem espera: ícones numa fila (2026-12-15)
+
+**Problema.** Na v0.0.132, só a primeira aba aparecia completa. Os ícones usavam `loading="lazy"`, e dentro da
+webview do VS Code o navegador não carregava nem os que estavam na tela. Medido num VS Code isolado, controlado por
+CDP: 60 s depois do clique, a aba Analógico mostrava 6 de 30 ícones, e a Controle 8 de 49. Além disso, cada troca
+de aba montava a lista de novo.
+
+**Correção** ([paletteIconQueue.ts](../extension/src/ui/webview/paletteIconQueue.ts) e
+[palette.ts](../extension/src/ui/webview/palette.ts)):
+
+- Cada aba é montada uma vez e fica guardada. Trocar de aba só mostra a outra, com a rolagem e as pastas como
+  estavam.
+- Os ícones são pedidos por uma fila, no máximo 4 de cada vez. A aba na tela vem primeiro: antes os ícones visíveis,
+  depois os das pastas fechadas.
+- Quando a aba na tela termina, a fila passa sozinha para as abas seguintes, sem esperar clique.
+- Se outra aba é escolhida no meio do carregamento, a que estava carregando para. Ela continua do mesmo ponto quando
+  a escolhida termina.
+- Uma pasta aberta passa os ícones dela para o começo da fila da aba.
+- Cada ícone é pedido uma vez. Quem aparece em mais de uma aba, ou na busca, usa o que já veio.
+
+**Medido** no mesmo VS Code isolado, clicando nas abas logo depois de a primeira carregar:
+
+| | Aba inicial | Cada aba seguinte, após o clique |
+|---|---|---|
+| v0.0.132 | 6 de 30 ícones em 60 s | 8 de 49 em 60 s (Controle) |
+| Fila | completa em 3,8–4,5 s | completa em 0,0–0,4 s |
+
+**Testes:** `paletteIconQueue.test.ts` cobre a ordem da fila, a interrupção e a volta, a promoção de pastas e os
+pedidos sem repetição. `test/e2e/palette-tabs-loading.cjs` roda a `palette.js` real num navegador, com cada ícone
+atrasado em 400 ms, e troca de aba no meio do carregamento.
