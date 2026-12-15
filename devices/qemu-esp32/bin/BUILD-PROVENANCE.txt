@@ -1,16 +1,16 @@
 QEMU: https://github.com/espressif/qemu.git esp-develop-9.2.2-20261109
 Commit: 7411393a2f61e6f0b05af00276d30780769e0839
-Source tree with the patches: 828f231e753d424f658c79b729df5f4101fc4a2d
+Source tree with the patches: 6dd5b5f9f5adc099438cd54e9197a39e0987663b
 Patches:
   aae5605fdf2098f51a39913f0f91940358ae946b094493faad88f785aac4fb96  01-vnext-b-transport.patch
   ec03936b62159c62720b57111b8491547322f2b9b0aeedc8099264273fa875b2  02-guest-time.patch
   d69ac24a93d86a935bf74e0bfdad3b9c3fce82d591c2b36e4aaaa09ec42044ec  03-emulation-speed.patch
-  da44b9c82b8edc2c29d0c68c2bb000753274c928de21c5973cf10d1cc1c2cfe8  04-xtensa.patch
+  c69b586d2812fd93f1f6ea77a24a8e4342d893a49bb78129455f9c0a078cc6b3  04-xtensa.patch
   8c87b21acaa73fce6323a50fddc55fb15d2735ba9f81c83f9ac085482c7bfbd3  05-esp32-soc.patch
   f976064f818c9a24d10e57306dbe57ba23424f7fafe43a2c0776c90f4cd950e8  06-esp-peripherals.patch
   0d5a4bf9953eb619d965bd8ec6e84391410b468ce1904d0e316d116db517e6fa  07-esp32-wifi.patch
   4060c3b0268933cac5fce559f8c07ce0b69ae1a999a581425a9552daa274eb87  08-esp-family-esp32s3.patch
   729d8869636c782f3801df47c7f0aad8796397683b91972a4f7631904ba62b25  09-build.patch
 Configure: --target-list=xtensa-softmmu --enable-tcg --enable-system --enable-gcrypt --enable-slirp --enable-stack-protector --enable-avx2 --disable-werror --disable-qom-cast-debug --extra-cflags='-ftrivial-auto-var-init=uninitialized -fzero-call-used-regs=skip' --enable-debug-info --prefix=C:/qemu
-Executable SHA-256: 55808c02c8fe437b1f7101c4c9510ee13ecc660f516068564ce6fa68ee5425c6
+Executable SHA-256: 129422ae614d1ad7c3169f1a5a17b92f32a41841610245f8a2a63dad29422a6b
 Toolchain: MSYS2 UCRT64, gcc.exe (Rev3, Built by MSYS2 project) 16.2.0

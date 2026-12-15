@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "828f231e753d424f658c79b729df5f4101fc4a2d"
+    "tree": "6dd5b5f9f5adc099438cd54e9197a39e0987663b"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -100,7 +100,7 @@
       "file": "04-xtensa.patch",
       "title": "CPU Xtensa",
       "problem": "Interrupções, RUNSTALL e o depurador do Xtensa não combinavam com o lockstep, e a troca de janela era lenta.",
-      "why": "CCOUNT e CCOMPARE param no sono leve, o GDB usa breakpoints sem parar o tempo, a janela de registradores fica em registradores do TCG.",
+      "why": "CCOUNT e CCOMPARE param no sono leve, o GDB usa breakpoints sem parar o tempo, a janela de registradores fica em registradores do TCG. Um DBREAK com a exceção de depuração mascarada (CINTLEVEL >= DEBUGLEVEL) não dispara, como no chip: disparado, prendia a vCPU no mesmo store para sempre.",
       "depends": [
         "02",
         "03"
@@ -108,7 +108,8 @@
       "protects": [
         "mcu_debugger",
         "mcu_light_sleep",
-        "run-gdb-debug-e2e.cjs"
+        "run-gdb-debug-e2e.cjs",
+        "test-esp-board: esp32s3,esp32s3 (o FreeRTOS vigia o fim da pilha com DBREAK)"
       ],
       "upstream": "Parte do RUNSTALL e do CCOUNT entrou no 9.2 e saiu daqui.",
       "retire": "Trecho a trecho, conforme o upstream cobrir.",
@@ -117,7 +118,7 @@
         "hw/xtensa/pic_cpu.c",
         "hw/xtensa/sim.c"
       ],
-      "sha256": "da44b9c82b8edc2c29d0c68c2bb000753274c928de21c5973cf10d1cc1c2cfe8"
+      "sha256": "c69b586d2812fd93f1f6ea77a24a8e4342d893a49bb78129455f9c0a078cc6b3"
     },
     {
       "file": "05-esp32-soc.patch",
@@ -400,13 +401,13 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "55808c02c8fe437b1f7101c4c9510ee13ecc660f516068564ce6fa68ee5425c6",
+      "sha256": "129422ae614d1ad7c3169f1a5a17b92f32a41841610245f8a2a63dad29422a6b",
       "tracked": true
     }
   },
   "previous": {
-    "gitCommit": "1464505b41ae41402e5bc59e0b56d4bbb211f233",
-    "sha256": "35e438be32f3b1df4af7945714432c4788e9549646b8f607c1710a135c06556c",
-    "note": "perf(qemu): on Windows, sockets are no longer polled on every main loop turn"
+    "gitCommit": "926fde01a2a5cd7c60fabd5881c9293c23e453ed",
+    "sha256": "55808c02c8fe437b1f7101c4c9510ee13ecc660f516068564ce6fa68ee5425c6",
+    "note": "feat(i2s): BCK, WS and the data reach the pins when an instrument watches them"
   }
 }

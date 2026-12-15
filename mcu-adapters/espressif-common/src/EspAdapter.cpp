@@ -809,7 +809,7 @@ constexpr I2sFormat i2sFormatOf(uint64_t value) {
 }
 
 struct I2sLineLevels {
-    bool active = false, bck = false, ws = false, data = false; // os pinos parados: o ultimo nivel de cada linha
+    bool bck = false, ws = false, data = false; // os pinos parados: o ultimo nivel de cada linha
 };
 
 struct I2sOutState {
@@ -1227,9 +1227,11 @@ bool signalOutputEnabled(const Esp32SharedState& state, SignalDesc signal) {
         case SignalKind::McpwmOut: return signal.index < 12u;
         case SignalKind::TwaiTx:
         case SignalKind::TwaiBusOff: return true;
+        // Como no chip (o OE dos sinais do I2S na matriz e' 1): o pad que leva um deles e' dirigido mesmo sem ninguem
+        // olhando, no ultimo nivel. Solto, ele deixava o no' flutuando e mudava o circuito (e o custo dele, a cada passo).
         case SignalKind::I2sBck:
-        case SignalKind::I2sWs: return signal.index < 4u && state.i2s[signal.index / 2u].lines[signal.index % 2u].active;
-        case SignalKind::I2sData: return signal.index < 2u && state.i2s[signal.index].lines[0].active;
+        case SignalKind::I2sWs: return signal.index < 4u;
+        case SignalKind::I2sData: return signal.index < 2u;
         default: return false;
     }
 }
@@ -6032,6 +6034,7 @@ void socDigitalReset(Esp32SharedState& chip, bool deepSleep) {
     chip.twai.e.events = &chip.twai.events;
     chip.dportPeripRstEn = 0;
     chip.dacSamples.clear(); // o I2S e' digital: o que estava na FIFO dele nao sai; o DAC fica no ultimo codigo
+    for (I2sOutState& io : chip.i2s) io = I2sOutState{}; // nem o que ele ia mostrar nos pinos
     chip.adcStream = AdcStreamState{};
     apbApplyFields(chip); // o clock nao e' do digital: segue o que o QEMU informou
 }
@@ -6241,7 +6244,7 @@ void i2sAnnounce(Esp32SharedState& chip, uint32_t unit, uint64_t frames) {
     }
     flush();
     if (f.delayed) io.carry[half] = raw(total - 1);
-    io.lines[half] = I2sLineLevels{true, false, ws(total - 1), data};
+    io.lines[half] = I2sLineLevels{false, ws(total - 1), data};
 }
 
 void i2sReset(LsdnQemuModule* module) {

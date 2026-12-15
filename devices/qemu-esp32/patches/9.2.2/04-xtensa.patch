@@ -2,9 +2,9 @@ CPU Xtensa
 
 Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
 Problema: Interrupções, RUNSTALL e o depurador do Xtensa não combinavam com o lockstep, e a troca de janela era lenta.
-Por que: CCOUNT e CCOMPARE param no sono leve, o GDB usa breakpoints sem parar o tempo, a janela de registradores fica em registradores do TCG.
+Por que: CCOUNT e CCOMPARE param no sono leve, o GDB usa breakpoints sem parar o tempo, a janela de registradores fica em registradores do TCG. Um DBREAK com a exceção de depuração mascarada (CINTLEVEL >= DEBUGLEVEL) não dispara, como no chip: disparado, prendia a vCPU no mesmo store para sempre.
 Depende de: 02, 03
-Protegido por: mcu_debugger, mcu_light_sleep, run-gdb-debug-e2e.cjs
+Protegido por: mcu_debugger, mcu_light_sleep, run-gdb-debug-e2e.cjs, test-esp-board: esp32s3,esp32s3 (o FreeRTOS vigia o fim da pilha com DBREAK)
 No upstream: Parte do RUNSTALL e do CCOUNT entrou no 9.2 e saiu daqui.
 Sai quando: Trecho a trecho, conforme o upstream cobrir.
 ---
@@ -127,7 +127,7 @@ index 0000725f2f9009e4aff7eef111455bf832c3a891..deb8175546a738d3ffe41bfc9f2931a1
 +
  #endif
 diff --git a/target/xtensa/cpu.c b/target/xtensa/cpu.c
-index b8b29159efadf75cd3b28fc8afc23f8efde43892..ebced1e30309f44d7a747fd303dfddd32b2bda65 100644
+index b8b29159efadf75cd3b28fc8afc23f8efde43892..b1a09bd188d1f7fa6e26c610ca91816c354cbda3 100644
 --- a/target/xtensa/cpu.c
 +++ b/target/xtensa/cpu.c
 @@ -128,10 +128,12 @@ static void xtensa_cpu_reset_hold(Object *obj, ResetType type)
@@ -143,8 +143,16 @@ index b8b29159efadf75cd3b28fc8afc23f8efde43892..ebced1e30309f44d7a747fd303dfddd3
  #endif
      set_no_signaling_nans(!dfpu, &env->fp_status);
      xtensa_use_first_nan(env, !dfpu);
+@@ -241,6 +243,7 @@ static const TCGCPUOps xtensa_tcg_ops = {
+     .do_transaction_failed = xtensa_cpu_do_transaction_failed,
+     .do_unaligned_access = xtensa_cpu_do_unaligned_access,
+     .debug_check_breakpoint = xtensa_debug_check_breakpoint,
++    .debug_check_watchpoint = xtensa_debug_check_watchpoint,
+ #endif /* !CONFIG_USER_ONLY */
+ };
+ 
 diff --git a/target/xtensa/cpu.h b/target/xtensa/cpu.h
-index 37c444f405919d3d3372474b9d3e127c966abe0b..668a615b9f6b3c5d5785b972fb3bde138bb218ba 100644
+index 37c444f405919d3d3372474b9d3e127c966abe0b..8990badfaf5fcbf01c128a3bb120aa53e5d2e84c 100644
 --- a/target/xtensa/cpu.h
 +++ b/target/xtensa/cpu.h
 @@ -389,6 +389,8 @@ enum {
@@ -197,7 +205,15 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..668a615b9f6b3c5d5785b972fb3bde13
  void xtensa_cpu_do_interrupt(CPUState *cpu);
  bool xtensa_cpu_exec_interrupt(CPUState *cpu, int interrupt_request);
  void xtensa_cpu_do_transaction_failed(CPUState *cs, hwaddr physaddr, vaddr addr,
-@@ -621,11 +636,18 @@ void xtensa_collect_sr_names(const XtensaConfig *config);
+@@ -593,6 +608,7 @@ void xtensa_cpu_do_transaction_failed(CPUState *cs, hwaddr physaddr, vaddr addr,
+                                       MemTxResult response, uintptr_t retaddr);
+ hwaddr xtensa_cpu_get_phys_page_debug(CPUState *cpu, vaddr addr);
+ bool xtensa_debug_check_breakpoint(CPUState *cs);
++bool xtensa_debug_check_watchpoint(CPUState *cs, CPUWatchpoint *wp);
+ #endif
+ void xtensa_cpu_dump_state(CPUState *cpu, FILE *f, int flags);
+ void xtensa_count_regs(const XtensaConfig *config,
+@@ -621,11 +637,18 @@ void xtensa_collect_sr_names(const XtensaConfig *config);
  void xtensa_translate_init(void);
  void **xtensa_get_regfile_by_name(const char *name, int entries, int bits);
  void xtensa_breakpoint_handler(CPUState *cs);
@@ -216,7 +232,7 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..668a615b9f6b3c5d5785b972fb3bde13
  qemu_irq *xtensa_get_extints(CPUXtensaState *env);
  qemu_irq xtensa_get_runstall(CPUXtensaState *env);
  void xtensa_sync_window_from_phys(CPUXtensaState *env);
-@@ -710,6 +732,15 @@ static inline uint32_t xtensa_replicate_windowstart(CPUXtensaState *env)
+@@ -710,6 +733,15 @@ static inline uint32_t xtensa_replicate_windowstart(CPUXtensaState *env)
          (env->sregs[WINDOW_START] << env->config->nareg / 4);
  }
  
@@ -232,7 +248,7 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..668a615b9f6b3c5d5785b972fb3bde13
  /* MMU modes definitions */
  #define MMU_USER_IDX 3
  
-@@ -726,6 +757,7 @@ static inline uint32_t xtensa_replicate_windowstart(CPUXtensaState *env)
+@@ -726,6 +758,7 @@ static inline uint32_t xtensa_replicate_windowstart(CPUXtensaState *env)
  #define XTENSA_TBFLAG_CWOE 0x40000
  #define XTENSA_TBFLAG_CALLINC_MASK 0x180000
  #define XTENSA_TBFLAG_CALLINC_SHIFT 19
@@ -240,7 +256,7 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..668a615b9f6b3c5d5785b972fb3bde13
  
  #define XTENSA_CSBASE_LEND_MASK 0x0000ffff
  #define XTENSA_CSBASE_LEND_SHIFT 0
-@@ -741,9 +773,12 @@ static inline void cpu_get_tb_cpu_state(CPUXtensaState *env, vaddr *pc,
+@@ -741,9 +774,12 @@ static inline void cpu_get_tb_cpu_state(CPUXtensaState *env, vaddr *pc,
      *cs_base = 0;
      *flags = 0;
      *flags |= xtensa_get_ring(env);
@@ -254,7 +270,7 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..668a615b9f6b3c5d5785b972fb3bde13
          target_ulong lend_dist =
              env->sregs[LEND] - (env->pc & -(1u << TARGET_PAGE_BITS));
  
-@@ -787,9 +822,7 @@ static inline void cpu_get_tb_cpu_state(CPUXtensaState *env, vaddr *pc,
+@@ -787,9 +823,7 @@ static inline void cpu_get_tb_cpu_state(CPUXtensaState *env, vaddr *pc,
      }
      if (xtensa_option_enabled(env->config, XTENSA_OPTION_WINDOWED_REGISTER) &&
          (env->sregs[PS] & (PS_WOE | PS_EXCM)) == PS_WOE) {
@@ -266,7 +282,7 @@ index 37c444f405919d3d3372474b9d3e127c966abe0b..668a615b9f6b3c5d5785b972fb3bde13
          *flags |= (w << XTENSA_TBFLAG_WINDOW_SHIFT) | XTENSA_TBFLAG_CWOE;
          *flags |= extract32(env->sregs[PS], PS_CALLINC_SHIFT,
 diff --git a/target/xtensa/dbg_helper.c b/target/xtensa/dbg_helper.c
-index 5546c82ecda9c86b123d4b9c5bb10dd6297e5cef..9a02e57bdf8fe26dd388812a3c5b09a1bde3324f 100644
+index 5546c82ecda9c86b123d4b9c5bb10dd6297e5cef..1f2ec44653bc6c6dca5ff67b06af390665a84466 100644
 --- a/target/xtensa/dbg_helper.c
 +++ b/target/xtensa/dbg_helper.c
 @@ -36,6 +36,7 @@
@@ -306,7 +322,30 @@ index 5546c82ecda9c86b123d4b9c5bb10dd6297e5cef..9a02e57bdf8fe26dd388812a3c5b09a1
      if (xtensa_get_cintlevel(env) >= env->config->debug_level) {
          return false;
      }
-@@ -115,6 +126,7 @@ static void set_dbreak(CPUXtensaState *env, unsigned i, uint32_t dbreaka,
+@@ -81,6 +92,22 @@ bool xtensa_debug_check_breakpoint(CPUState *cs)
+     return false;
+ }
+ 
++/*
++ * LasecSimul: a data breakpoint (DBREAK) fires only where the core would take the debug exception, as an IBREAK
++ * above. With CINTLEVEL >= DEBUGLEVEL the exception is masked and the access simply happens, as on the chip.
++ * Fired anyway, xtensa_breakpoint_handler() took no exception and ran the access again, which fired it again: the
++ * vCPU spun on that one store forever, its clock still. ESP-IDF's FreeRTOS watches the end of each task's stack, and
++ * xthal_save_extra_nw() at level 6 can write right there -- two ESP32-S3 in lockstep stopped for good about once in 15
++ * runs, always at that store.
++ */
++bool xtensa_debug_check_watchpoint(CPUState *cs, CPUWatchpoint *wp)
++{
++    CPUXtensaState *env = cpu_env(cs);
++
++    (void)wp;
++    return xtensa_get_cintlevel(env) < env->config->debug_level;
++}
++
+ static void set_dbreak(CPUXtensaState *env, unsigned i, uint32_t dbreaka,
+         uint32_t dbreakc)
+ {
+@@ -115,6 +142,7 @@ static void set_dbreak(CPUXtensaState *env, unsigned i, uint32_t dbreaka,
  
  void HELPER(wsr_dbreaka)(CPUXtensaState *env, uint32_t i, uint32_t v)
  {
@@ -314,7 +353,7 @@ index 5546c82ecda9c86b123d4b9c5bb10dd6297e5cef..9a02e57bdf8fe26dd388812a3c5b09a1
      uint32_t dbreakc = env->sregs[DBREAKC + i];
  
      if ((dbreakc & DBREAKC_SB_LB) &&
-@@ -126,6 +138,7 @@ void HELPER(wsr_dbreaka)(CPUXtensaState *env, uint32_t i, uint32_t v)
+@@ -126,6 +154,7 @@ void HELPER(wsr_dbreaka)(CPUXtensaState *env, uint32_t i, uint32_t v)
  
  void HELPER(wsr_dbreakc)(CPUXtensaState *env, uint32_t i, uint32_t v)
  {

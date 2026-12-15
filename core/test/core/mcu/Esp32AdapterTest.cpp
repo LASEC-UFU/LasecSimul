@@ -1075,6 +1075,9 @@ int main() {
             adapter->setPinTransitionsObserved(13, lasecsimul::PinObservation::None);
             adapter->setPinTransitionsObserved(12, lasecsimul::PinObservation::None);
             TEST_ASSERT(i2sModule->readRegister(kI2s0 + 0xF00) == 0, "I2S: ninguem olha, o QEMU nao manda nada");
+            TEST_ASSERT(gpioModule->isOutputEnabled(14) && gpioModule->isOutputEnabled(13) && gpioModule->isOutputEnabled(12) &&
+                            !gpioModule->outputLevel(14) && !gpioModule->outputLevel(13) && !gpioModule->outputLevel(12),
+                        "I2S: sem ninguem olhando o pad ainda e' dirigido (como no chip), baixo; nao fica solto");
             adapter->setPinTransitionsObserved(12, lasecsimul::PinObservation::Sampled);
             TEST_ASSERT(i2sModule->readRegister(kI2s0 + 0xF00) == 1, "I2S: um instrumento no WS pede a metade TX");
             // Philips, 2 slots de 16 bits, amostras de 16 bits (2 bytes), 1 us por bit; um quadro: 0x8001 e 0x00FF.
@@ -1106,6 +1109,18 @@ int main() {
             TEST_ASSERT(i2sModule->drainSpiBytes(chunks) == 4 && chunks[0].byte == 0x80 && chunks[0].start_ns == 82'000,
                         "I2S: o bit atrasado passa de um bloco ao seguinte");
             adapter->setPinTransitionsObserved(12, lasecsimul::PinObservation::None);
+            // O reset do digital (sono profundo, reset de sistema) leva tambem o ultimo nivel das linhas.
+            QemuModule* socModule = nullptr;
+            for (const auto& m : modules)
+                if (m->owns(0x3FF48FFC)) socModule = m.get();
+            TEST_ASSERT(socModule != nullptr && gpioModule->outputLevel(12), "I2S: antes do reset, o WS parou alto");
+            if (socModule) {
+                socModule->writeRegisterAt(0x3FF48FFC, 1, 90'000);
+                for (const uint32_t ioMux : {0x30u, 0x38u, 0x34u}) ioMuxModule->writeRegister(0x3FF49000 + ioMux, 2u << 12);
+                gpioModule->writeRegister(0x3FF44000 + 0x530 + 12u * 4u, 25u); // I2S0O_WS_out de novo
+                TEST_ASSERT(gpioModule->isOutputEnabled(12) && !gpioModule->outputLevel(12),
+                            "I2S: depois do reset do digital o WS volta baixo (o ultimo nivel nao sobrevive ao reset)");
+            }
         }
     }
 

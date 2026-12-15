@@ -147,20 +147,19 @@ public:
             if (a.row != b.row || a.value != b.value) { rhsChanged = true; break; }
         }
         if (matrixChanged) {
-            // Linhas tocadas desde a base e desde a última factor(): a atualização de posto baixo
-            // só confere estas (ver tryLowRankUpdate), sem varrer a matriz inteira.
-            if (m_rowTouchedSinceBase.size() != static_cast<size_t>(m_admittance.rows())) {
-                m_rowTouchedSinceBase.assign(static_cast<size_t>(m_admittance.rows()), 0);
+            // Linhas tocadas desde a última factor(): a atualização de posto baixo só confere estas (ver
+            // tryLowRankUpdate), sem varrer a matriz inteira.
+            if (m_rowTouchedSinceFactor.size() != static_cast<size_t>(m_admittance.rows())) {
                 m_rowTouchedSinceFactor.assign(static_cast<size_t>(m_admittance.rows()), 0);
                 m_untrackedAdmittanceWrite = true;
             }
             for (const auto& entry : previous.matrix) {
                 m_admittance(entry.row, entry.column) -= entry.value;
-                m_rowTouchedSinceBase[entry.row] = m_rowTouchedSinceFactor[entry.row] = 1;
+                m_rowTouchedSinceFactor[entry.row] = 1;
             }
             for (const auto& entry : matrixEntries) {
                 m_admittance(entry.row, entry.column) += entry.value;
-                m_rowTouchedSinceBase[entry.row] = m_rowTouchedSinceFactor[entry.row] = 1;
+                m_rowTouchedSinceFactor[entry.row] = 1;
             }
             previous.matrix = matrixEntries;
             m_admittanceChanged = true;
@@ -358,10 +357,32 @@ private:
         m_updatesSinceBase = 0;
         m_staleStreak = 0;
         m_untrackedAdmittanceWrite = false;
-        m_rowTouchedSinceBase.assign(static_cast<size_t>(m_admittance.rows()), 0);
         m_rowTouchedSinceFactor.assign(static_cast<size_t>(m_admittance.rows()), 0);
+        m_rowChanged.assign(static_cast<size_t>(m_admittance.rows()), 0); // A = A_base
+        m_baseColumnSlot.assign(static_cast<size_t>(m_admittance.rows()), -1);
+        m_baseColumnCount = 0;
         if (!m_useSparse && m_factorization) m_baseInverse = m_factorization->inverse();
         else m_baseInverse.resize(0, 0);
+    }
+
+    // B_base⁻¹·e_row na base esparsa: uma substituição por linha e por base, guardada. Uma linha que fica na
+    // correção (um pino que mudou de modo) custava uma substituição a cada atualização.
+    Eigen::Ref<const Eigen::VectorXd> sparseBaseColumn(Eigen::Index row) {
+        const Eigen::Index n = m_admittance.rows();
+        int32_t& slot = m_baseColumnSlot[static_cast<size_t>(row)];
+        if (slot < 0) {
+            if (m_baseColumnCount == kBaseColumnCap) { // cheio: recomeça (quem esta' na correção volta em seguida)
+                std::fill(m_baseColumnSlot.begin(), m_baseColumnSlot.end(), -1);
+                m_baseColumnCount = 0;
+            }
+            if (m_baseColumns.rows() != n || m_baseColumns.cols() <= m_baseColumnCount)
+                m_baseColumns.conservativeResize(n, std::min<Eigen::Index>(std::max<Eigen::Index>(2 * m_baseColumns.cols(), 8), kBaseColumnCap));
+            slot = static_cast<int32_t>(m_baseColumnCount++);
+            m_baseColumnUnit.setZero(n);
+            m_baseColumnUnit(row) = 1.0;
+            m_baseColumns.col(slot) = m_sparseFactorization->solve(m_baseColumnUnit);
+        }
+        return m_baseColumns.col(slot);
     }
 
     void clearLowRankUpdate() {
@@ -395,33 +416,44 @@ private:
             ~ClearRecent() { std::fill(rows.begin(), rows.end(), uint8_t{0}); }
         } clearRecent{m_rowTouchedSinceFactor};
 
-        m_rowChanged.assign(static_cast<size_t>(n), 0);
-        Eigen::Index k = 0;
-        Eigen::Index stale = 0; // linhas da correção que não mudam mais (só diferem da base antiga)
-        const bool tracked = !m_untrackedAdmittanceWrite && m_rowTouchedSinceBase.size() == static_cast<size_t>(n);
+        // Quais linhas diferem da base (m_rowChanged) vale de uma chamada para a outra: só uma linha escrita
+        // desde a última factor() pode ter mudado, e só ela é comparada. Depois de uma escrita sem rastreio
+        // (admittance()), todas. Comparar as linhas já tocadas desde a base, a cada passo, era o maior custo do
+        // Core num circuito com ESP32 (n = 98: ~80 linhas x 98 colunas por atualização).
+        const size_t rows = static_cast<size_t>(n);
+        const bool tracked = !m_untrackedAdmittanceWrite && m_rowTouchedSinceFactor.size() == rows && m_rowChanged.size() == rows;
+        if (!tracked) m_rowChanged.assign(rows, 0);
         for (Eigen::Index row = 0; row < n; ++row) {
-            // Linha nunca tocada desde a base é igual à base: nem precisa comparar.
-            if (tracked && !m_rowTouchedSinceBase[static_cast<size_t>(row)]) continue;
+            if (tracked && !m_rowTouchedSinceFactor[static_cast<size_t>(row)]) continue;
+            uint8_t changed = 0;
             for (Eigen::Index column = 0; column < n; ++column) {
                 const double now = m_admittance(row, column), base = m_baseAdmittance(row, column);
                 if (now == base) continue;
                 if ((now == 0.0) != (base == 0.0)) return false; // padrão mudou
-                m_rowChanged[static_cast<size_t>(row)] = 1;
+                changed = 1;
             }
-            if (!m_rowChanged[static_cast<size_t>(row)]) continue;
+            m_rowChanged[static_cast<size_t>(row)] = changed;
+        }
+        if (!tracked) { // m_rowChanged ficou exato: dali em diante, de novo só as linhas escritas
+            m_untrackedAdmittanceWrite = false;
+            if (m_rowTouchedSinceFactor.size() != rows) m_rowTouchedSinceFactor.assign(rows, 0);
+        }
+        Eigen::Index k = 0;
+        Eigen::Index stale = 0; // linhas da correção que não mudam mais (só diferem da base antiga)
+        for (size_t row = 0; row < rows; ++row) {
+            if (!m_rowChanged[row]) continue;
             ++k;
-            if (tracked && !m_rowTouchedSinceFactor[static_cast<size_t>(row)]) ++stale;
+            if (tracked && !m_rowTouchedSinceFactor[row]) ++stale;
         }
         if (k == 0) return true; // voltou exatamente à base: a fatoração base serve como está
         // Correção de posto k custa ~k soluções com a base; acima de n/4 refatorar compensa.
         if (k > std::max<Eigen::Index>(4, n / 4)) return false;
-        // Linhas paradas que só diferem da base (ex.: pino de MCU configurado no boot) pesam em
-        // toda atualização. Se persistem, uma base nova as absorve: refatora uma vez.
-        if (stale >= 3) {
-            if (++m_staleStreak >= 200) return false;
-        } else {
-            m_staleStreak = 0;
-        }
+        // Linhas paradas que só diferem da base (o modo de um pino de MCU que mudou uma vez) pesam em toda
+        // atualização, e ficavam: com menos de 3 delas a base nunca se renovava, e qual pino tinha ficado de
+        // fora da base (sorte do instante da última fatoração) mudava o tempo da simulação inteira. Somadas,
+        // quando já custaram o que custa uma fatoração, uma base nova as absorve: refatora uma vez.
+        if (stale == 0) m_staleStreak = 0;
+        else if ((m_staleStreak += static_cast<uint64_t>(stale)) >= kStaleRowBudget) return false;
 
         for (Eigen::Index row = 0; row < n; ++row)
             if (m_rowChanged[static_cast<size_t>(row)]) m_updateRows.push_back(row);
@@ -435,9 +467,7 @@ private:
         if (m_baseInverse.rows() == n) {
             for (Eigen::Index j = 0; j < k; ++j) m_updateZ.col(j) = m_baseInverse.col(m_updateRows[static_cast<size_t>(j)]);
         } else {
-            Eigen::MatrixXd selector = Eigen::MatrixXd::Zero(n, k);
-            for (Eigen::Index j = 0; j < k; ++j) selector(m_updateRows[static_cast<size_t>(j)], j) = 1.0;
-            m_updateZ = m_sparseFactorization->solve(selector);
+            for (Eigen::Index j = 0; j < k; ++j) m_updateZ.col(j) = sparseBaseColumn(m_updateRows[static_cast<size_t>(j)]);
         }
         if (!m_updateZ.allFinite()) { clearLowRankUpdate(); return false; }
         m_updateCapacitance.emplace(Eigen::MatrixXd::Identity(k, k) + m_updateV * m_updateZ);
@@ -600,7 +630,12 @@ private:
     // Atualização de posto baixo sobre a fatoração base (ver tryLowRankUpdate).
     Eigen::MatrixXd m_baseAdmittance;               // A da última fatoração completa
     bool m_baseValid = false;
-    std::vector<uint8_t> m_rowChanged;              // buffer: linhas de A - A_base não nulas
+    std::vector<uint8_t> m_rowChanged;              // linhas de A - A_base não nulas (só as escritas mudam)
+    Eigen::MatrixXd m_baseColumns;                  // colunas de B_base⁻¹ já resolvidas (base esparsa)
+    std::vector<int32_t> m_baseColumnSlot;          // por linha: a coluna dela em m_baseColumns, ou -1
+    Eigen::Index m_baseColumnCount = 0;
+    static constexpr Eigen::Index kBaseColumnCap = 64;
+    Eigen::VectorXd m_baseColumnUnit;
     std::vector<Eigen::Index> m_updateRows;         // R
     Eigen::MatrixXd m_updateV;                      // k x n: (Dr·Δ·Dc)[R,:]
     Eigen::MatrixXd m_updateZ;                      // n x k: B_base⁻¹·U
@@ -608,9 +643,9 @@ private:
     Eigen::MatrixXd m_baseInverse;                  // B_base⁻¹ (só base densa)
     Eigen::VectorXd m_updateProjected, m_updateCorrection; // buffers do solve()
     uint64_t m_updatesSinceBase = 0;
-    uint64_t m_staleStreak = 0;
-    std::vector<uint8_t> m_rowTouchedSinceBase;     // linhas escritas por replaceStamp desde a base
-    std::vector<uint8_t> m_rowTouchedSinceFactor;   // ... desde a última factor()
+    uint64_t m_staleStreak = 0;                     // linhas paradas somadas, atualização a atualização
+    static constexpr uint64_t kStaleRowBudget = 600; // ~uma fatoração (3 linhas por 200 atualizações)
+    std::vector<uint8_t> m_rowTouchedSinceFactor;   // linhas escritas por replaceStamp desde a última factor()
     bool m_untrackedAdmittanceWrite = true;         // admittance() escrita direta: varre tudo
     bool m_updateNeedsCheck = false;
     uint64_t m_fullFactorizations = 0;
