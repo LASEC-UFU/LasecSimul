@@ -17,6 +17,7 @@
 #include "lasecsimul/adapter/CapacitanceProbe.hpp"
 #include "lasecsimul/adapter/VirtualSerial.hpp"
 #include "lasecsimul/adapter/AdcStream.hpp"
+#include "lasecsimul/adapter/UartWire.hpp"
 #include "EspChip.hpp"
 #include "EspFirmware.hpp"
 #include <algorithm>
@@ -146,14 +147,6 @@ constexpr uint64_t kI2cDefaultHalfPeriodNs = 1'250;
  * motivo). */
 constexpr uint64_t kSpiDefaultBitPeriodPs = 1'000'000;
 
-enum class UartRxPhase : uint8_t {
-    Idle,
-    Start,
-    Data,
-    Parity,
-    Stop,
-};
-
 /* Motor mestre de bit-bang I2C (ver i2cAdvance/i2cKick) -- cada fase e' UMA borda eletrica real de
  * SCL/SDA, avancada uma de cada vez por onWakeup, mesmo padrao de UartRxPhase acima.
  *
@@ -240,13 +233,6 @@ struct SpiBytePairPins {
     uint32_t miso = UINT32_MAX;
 };
 
-/** Tamanho máximo dos buffers de MONITOR (`UsartState::txMonitor`/`rxMonitor`) -- bem maior que o
- * FIFO real de hardware (128, `txFifo`/`rxFifo` abaixo) de propósito: o FIFO real é drenado pelo
- * firmware em microssegundos, o monitor só é drenado pela Extension a cada poll (hoje 500ms, ver
- * `mcuCommands.ts::openSerialMonitor`) -- precisa aguentar rajadas de log inteiras entre dois polls
- * sem estourar. */
-constexpr size_t kUsartMonitorCap = 8192;
-
 /* Achado 2026-12-01 (main0 do II1P08_DSP: ~30 KB de gráficos a 921600 baud numa rajada; 1 byte em
  * ~250 sumia no meio das linhas, no monitor e no LasecPlot): o FIFO de TX que o firmware enxerga
  * (UART_STATUS.TXFIFO_CNT, interrupção de FIFO vazio) e que trava a escrita quando cheio é o do QEMU
@@ -259,14 +245,6 @@ constexpr size_t kUsartMonitorCap = 8192;
  * são ~460 bytes), com um teto de segurança. */
 constexpr size_t kUsartTxBacklogCap = 8192;
 
-/* O quadro da UART como o ESP32 o monta (UART_CONF0 e UART_RS485_CONF): start, BIT_NUM + 5 bits de dado,
- * paridade par ou impar (PARITY_EN/PARITY), e o stop -- 1, 1,5 ou 2 bits (STOP_BIT_NUM 1/2/3), mais um bit a
- * cada DL0_EN/DL1_EN (o ESP-IDF faz os 2 stop bits com STOP_BIT_NUM 1 e DL1_EN, pela errata do chip). O stop
- * e' um intervalo so': bit * (bits de DL) + bit * meios-bits / 2, a mesma conta do QEMU (hw/char/esp32_uart.c).
- * TXD_INV/RXD_INV invertem a linha. Na recepcao, um erro de paridade, de quadro (o primeiro stop em baixo) e
- * o break (tudo em zero com o stop em baixo) vao com o byte, que fica no FIFO como no chip. */
-constexpr uint16_t kUartRxParityErr = 1u << 8, kUartRxFrameErr = 1u << 9, kUartRxBreak = 1u << 10;
-
 /* O ADC com DMA (lasecsimul/adapter/AdcStream.hpp): o modo ADC do I2S0 do ESP32 (hw/misc/esp32_i2s.c do QEMU) e o
  * controlador digital do S3 (hw/misc/esp_saradc_dig.c). Cada amostra e' a tensao do pad no seu instante
  * t0 + ceil(k * num / den) ns, os mesmos instantes do lado do QEMU, que aplica a funcao de transferencia; o Core as
@@ -276,71 +254,38 @@ struct AdcStreamState {
     uint64_t stagedT0 = 0, stagedNum = 1, stagedPads = 0, stagedPads8[2] = {0, 0};
 };
 
-struct UsartState {
-    bool rxLevel = true;  // nivel logico (depois de RXD_INV)
-    bool txLevel = true;  // nivel no pino (depois de TXD_INV): em repouso, alto
-    std::deque<uint16_t> rxFifo; // byte | erros (kUartRx*)
-    std::deque<uint8_t> txFifo;
-    bool txActive = false;
-    uint16_t txFrame = 0x03FF;
-    uint8_t txBitIndex = 0;
-    uint8_t txTotalBits = 9; // start + dado + paridade: os bits antes do stop
-    uint64_t txStopNs = kDefaultUartBitPeriodNs; // o stop deste quadro, no formato do inicio dele (como o QEMU)
-    UartRxPhase rxPhase = UartRxPhase::Idle;
-    uint8_t rxBitIndex = 0;
-    uint8_t rxShift = 0;
-    uint8_t rxOnes = 0;
-    uint16_t rxErrors = 0;
-    uint8_t dataBits = 8;
-    bool parityEn = false;
-    bool parityOdd = false;
-    uint8_t stopHalfBits = 2;
-    uint8_t dlBits = 0;
-    bool txInv = false;
-    bool rxInv = false;
-    // O break (CONF0 TXD_BRK): com a FIFO vazia, TX_BRK_NUM (IDLE_CONF, reset 10) bits em 0 -- o QEMU levanta o
-    // TX_BRK_DONE no mesmo instante (hw/char/esp32_uart.c, uart_start_break).
-    bool txBreakArmed = false;
-    bool txBreaking = false;
-    uint8_t txBreakBits = 10;
-    uint64_t bitPeriodNs = kDefaultUartBitPeriodNs;
+/* O quadro da UART no fio (start, dado, paridade, stop; amostragem do RX; quadros sem bordas; monitores) e' o motor comum
+ * core/include/lasecsimul/adapter/UartWire.hpp, o mesmo do STM32. Aqui fica so' o que e' do ESP32: o quadro como o
+ * UART_CONF0 o monta (usartWriteConf0) e o divisor de baud (CLKDIV, com o APB ou o REF_TICK). */
+using lasecsimul::adapter::UartRxPhase;
+using lasecsimul::adapter::kUartRxParityErr;
+using lasecsimul::adapter::kUartRxFrameErr;
+using lasecsimul::adapter::kUartRxBreak;
+using lasecsimul::adapter::pushMonitorByte;
+using lasecsimul::adapter::usartFrameNs;
+using lasecsimul::adapter::usartGuestDueNs;
+using lasecsimul::adapter::nextUsartWakeupDelayNs;
+using lasecsimul::adapter::usartSetTxLevel;
+using lasecsimul::adapter::usartStopNs;
+using lasecsimul::adapter::usartStartTx;
+using lasecsimul::adapter::usartStartBreak;
+using lasecsimul::adapter::usartAdvanceTx;
+using lasecsimul::adapter::usartStartRx;
+using lasecsimul::adapter::usartSetRxLevel;
+using lasecsimul::adapter::usartAdvanceRx;
+using lasecsimul::adapter::usartAdvanceDueWork;
+constexpr size_t kUsartMonitorCap = lasecsimul::adapter::kUartMonitorCap;
+
+// A FIFO de 128 bytes do ESP32: os bytes de uma rajada chegam ao guest em lotes, abaixo do timeout dela.
+constexpr uint64_t kUartRxBatchNs = 200'000;
+
+struct UsartState : lasecsimul::adapter::UartWire {
+    UsartState() { rxBatchNs = kUartRxBatchNs; }
     // O divisor (20.4 em ponto fixo, o de reset do QEMU) e TICK_REF_ALWAYS_ON (CONF0 bit 27): numa troca do
     // APB o bit volta a ser 1e9 / ((APB << 4) / divisor), a mesma conta inteira do QEMU (uart_baud).
     uint32_t clkdivRaw = 11104;
     bool useApb = true;
-    // Ver usartTxTransitionsUnobserved(): recalculado a cada entrada do modulo (escrita no FIFO ou
-    // wakeup) e aplicado so' quando um frame comeca, nunca no meio dele.
-    bool txSilentFramesAllowed = false;
-    bool txFrameSilent = false;
-    uint64_t txDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-    uint64_t rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-    // Ver usartGuestDueNs().
-    uint64_t rxEndNs = 0;       // o fim do quadro que chega, ou do ultimo
-    uint64_t rxGuestNs = 0;     // a ultima parada do guest por esta recepcao
-    bool rxUnseen = false;      // ha' byte completo depois dela
-    bool rxRecent = false;      // a linha ainda pode trazer o proximo quadro da rajada
-    // Monitor fora da banda (ver `drainMonitorByte`/`kUsartMonitorCap` acima) -- byte-exato, tocado
-    // só quando um frame COMPLETA (TX) ou é ACEITO com stop bit válido (RX), nunca bit a bit.
-    // Independente de `txFifo`/`rxFifo`: sobrevive ao dreno do hardware, existe só pra "Abrir
-    // monitor serial" ler passivamente sem afetar o firmware.
-    std::deque<uint8_t> txMonitor;
-    std::deque<uint8_t> rxMonitor;
-    // Consumidor independente para um receptor UART ligado diretamente ao pino dedicado TX.
-    // Nunca compartilhar com txMonitor: LasecPlot e "Abrir monitor serial" podem ficar abertos
-    // simultaneamente sem um drenar os bytes do outro.
-    std::deque<uint8_t> txWireTap;
-    uint32_t txMonitorDropped = 0;
-    uint32_t rxMonitorDropped = 0;
-    uint32_t txWireTapDropped = 0;
 };
-
-void pushMonitorByte(std::deque<uint8_t>& monitor, uint32_t& dropped, uint8_t byte) {
-    if (monitor.size() >= kUsartMonitorCap) {
-        monitor.pop_front();
-        ++dropped;
-    }
-    monitor.push_back(byte);
-}
 
 /* O I2C em modo escravo (CTR.MS_MODE 0; ESP32 TRM, I2C slave): o motor ve SCL e SDA nos pads, reconhece
  * START/STOP (SDA mudando com SCL em alto), recebe o endereco e os bytes nas subidas de SCL e dirige SDA (ACK,
@@ -914,211 +859,6 @@ uint64_t addDelayNs(uint64_t nowNs, uint64_t delayNs) {
 uint64_t delayUntilNs(uint64_t dueNs, uint64_t nowNs) {
     if (dueNs == LSDN_QEMU_MODULE_NO_WAKEUP) return LSDN_QEMU_MODULE_NO_WAKEUP;
     return dueNs <= nowNs ? 0 : dueNs - nowNs;
-}
-
-/* Ate' onde o guest pode correr sem passar de um byte recebido: o fim do quadro que esta' chegando e, numa rajada,
- * kUartRxBatchNs depois da ultima parada -- o byte espera menos que o timeout da FIFO, e uma linha a 921600 baud nao
- * para o guest 90 mil vezes por segundo. Entre dois quadros vale mais um quadro de linha parada: sem isso o guest
- * corria ate' o proximo horizonte (5 ms) na pausa do stop bit, e o resto da rajada chegava esse tanto atrasado. */
-constexpr uint64_t kUartRxBatchNs = 200'000;
-
-uint64_t usartFrameNs(const UsartState& usart) {
-    return usart.bitPeriodNs * (3u + usart.dataBits);
-}
-
-uint64_t usartGuestDueNs(const UsartState& usart) {
-    const bool receiving = usart.rxPhase != UartRxPhase::Idle;
-    if (receiving || usart.rxUnseen) return std::max(usart.rxEndNs, usart.rxGuestNs + kUartRxBatchNs);
-    return usart.rxRecent ? usart.rxEndNs + usartFrameNs(usart) : LSDN_QEMU_MODULE_NO_WAKEUP;
-}
-
-uint64_t nextUsartWakeupDelayNs(const UsartState& usart, uint64_t nowNs) {
-    const uint64_t dueNs = usart.txDueNs < usart.rxDueNs ? usart.txDueNs : usart.rxDueNs;
-    return delayUntilNs(dueNs, nowNs);
-}
-
-void usartSetTxLevel(UsartState& usart, bool logical) {
-    usart.txLevel = logical != usart.txInv;
-}
-
-uint64_t usartStopNs(const UsartState& usart) {
-    return usart.bitPeriodNs * usart.dlBits + usart.bitPeriodNs * usart.stopHalfBits / 2u;
-}
-
-void usartStartTx(UsartState& usart, uint64_t nowNs) {
-    if (usart.txActive || usart.txFifo.empty()) return;
-
-    const uint8_t data = static_cast<uint8_t>(usart.txFifo.front() & ((1u << usart.dataBits) - 1u));
-    usart.txFifo.pop_front();
-
-    // bit 0 = start, [1..dataBits] = dado, depois a paridade (par: o total de uns par).
-    usart.txFrame = static_cast<uint16_t>(uint16_t(data) << 1u);
-    if (usart.parityEn) {
-        const bool odd = (std::bitset<8>(data).count() & 1u) != 0;
-        if (odd != usart.parityOdd) usart.txFrame |= static_cast<uint16_t>(1u << (1u + usart.dataBits));
-    }
-    usart.txTotalBits = static_cast<uint8_t>(1u + usart.dataBits + (usart.parityEn ? 1u : 0u));
-    usart.txStopNs = usartStopNs(usart);
-    usart.txBitIndex = 0;
-    usart.txActive = true;
-    usart.txFrameSilent = usart.txSilentFramesAllowed;
-    if (usart.txFrameSilent) {
-        // Nenhum pino que carrega este TX tem observador de bordas: a linha fica em repouso e o
-        // frame inteiro vira um unico prazo, o mesmo instante do caminho bit-a-bit abaixo.
-        usartSetTxLevel(usart, true);
-        usart.txBitIndex = static_cast<uint8_t>(usart.txTotalBits + 1u);
-        usart.txDueNs = addDelayNs(nowNs, usart.bitPeriodNs * usart.txTotalBits + usart.txStopNs);
-        return;
-    }
-    usartSetTxLevel(usart, false); // start bit
-    usart.txBitIndex = 1;
-    usart.txDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
-}
-
-void usartStartBreak(UsartState& usart, uint64_t nowNs) {
-    usart.txActive = true;
-    usart.txBreaking = true;
-    usart.txFrameSilent = false;
-    usartSetTxLevel(usart, false);
-    usart.txDueNs = addDelayNs(nowNs, usart.bitPeriodNs * usart.txBreakBits);
-}
-
-void usartAdvanceTx(UsartState& usart, uint64_t nowNs) {
-    usart.txDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-    if (!usart.txActive) {
-        usartStartTx(usart, nowNs);
-        return;
-    }
-    if (usart.txBreaking) {
-        usart.txBreaking = false;
-        usart.txActive = false;
-        usartSetTxLevel(usart, true);
-        usartStartTx(usart, nowNs);
-        return;
-    }
-
-    if (usart.txBitIndex < usart.txTotalBits) { // dado e paridade
-        usartSetTxLevel(usart, ((usart.txFrame >> usart.txBitIndex) & 1u) != 0);
-        ++usart.txBitIndex;
-        usart.txDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
-        return;
-    }
-    if (usart.txBitIndex == usart.txTotalBits) { // o stop, um intervalo so'
-        usartSetTxLevel(usart, true);
-        ++usart.txBitIndex;
-        usart.txDueNs = addDelayNs(nowNs, usart.txStopNs);
-        return;
-    }
-
-    // Frame completo -- extrai o byte de volta de `txFrame` (bit 0 = start, bits [1..dataBits] = dado)
-    // ANTES de `usartStartTx` reciclar `txFrame` pro próximo byte da fila.
-    const uint8_t sentByte = static_cast<uint8_t>((usart.txFrame >> 1) & ((1u << usart.dataBits) - 1u));
-    pushMonitorByte(usart.txMonitor, usart.txMonitorDropped, sentByte);
-    pushMonitorByte(usart.txWireTap, usart.txWireTapDropped, sentByte);
-
-    usart.txActive = false;
-    usart.txFrameSilent = false;
-    usartSetTxLevel(usart, true);
-    if (usart.txFifo.empty() && usart.txBreakArmed) usartStartBreak(usart, nowNs);
-    else usartStartTx(usart, nowNs);
-}
-
-void usartStartRx(UsartState& usart, uint64_t nowNs) {
-    usart.rxPhase = UartRxPhase::Start;
-    usart.rxBitIndex = 0;
-    usart.rxShift = 0;
-    usart.rxOnes = 0;
-    usart.rxErrors = 0;
-    usart.rxDueNs = addDelayNs(nowNs, usart.bitPeriodNs / 2u);
-    usart.rxEndNs = usart.rxDueNs + usart.bitPeriodNs * (1u + usart.dataBits + (usart.parityEn ? 1u : 0u));
-}
-
-// `level`: o nivel no pino; a UART ve o logico (RXD_INV).
-void usartSetRxLevel(UsartState& usart, bool level, uint64_t nowNs) {
-    const bool previousLevel = usart.rxLevel;
-    usart.rxLevel = level != usart.rxInv;
-    if (previousLevel && !usart.rxLevel && usart.rxPhase == UartRxPhase::Idle) usartStartRx(usart, nowNs);
-}
-
-void usartAdvanceRx(UsartState& usart, uint64_t nowNs) {
-    usart.rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-
-    switch (usart.rxPhase) {
-        case UartRxPhase::Start:
-            if (usart.rxLevel) {
-                usart.rxPhase = UartRxPhase::Idle;
-                return;
-            }
-            usart.rxPhase = UartRxPhase::Data;
-            usart.rxBitIndex = 0;
-            usart.rxDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
-            return;
-
-        case UartRxPhase::Data:
-            if (usart.rxLevel) {
-                if (usart.rxBitIndex < 8) usart.rxShift |= static_cast<uint8_t>(1u << usart.rxBitIndex);
-                ++usart.rxOnes;
-            }
-            ++usart.rxBitIndex;
-            if (usart.rxBitIndex < usart.dataBits) {
-                usart.rxDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
-                return;
-            }
-            usart.rxPhase = usart.parityEn ? UartRxPhase::Parity : UartRxPhase::Stop;
-            usart.rxDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
-            return;
-
-        case UartRxPhase::Parity:
-            // Par: o total de uns (dado + paridade) par; impar: impar.
-            if (((usart.rxOnes + (usart.rxLevel ? 1u : 0u)) & 1u) != (usart.parityOdd ? 1u : 0u)) usart.rxErrors |= kUartRxParityErr;
-            usart.rxPhase = UartRxPhase::Stop;
-            usart.rxDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
-            return;
-
-        case UartRxPhase::Stop: {
-            // O primeiro stop no meio dele: em baixo, erro de quadro (e break com tudo em zero). O byte vai
-            // ao FIFO assim mesmo, como no chip. O monitor independe da capacidade do FIFO de hardware --
-            // "Abrir monitor serial" precisa ver todo byte que chegou no pino.
-            if (!usart.rxLevel) usart.rxErrors |= usart.rxOnes == 0 ? (kUartRxFrameErr | kUartRxBreak) : kUartRxFrameErr;
-            if (usart.rxErrors == 0) pushMonitorByte(usart.rxMonitor, usart.rxMonitorDropped, usart.rxShift);
-            if (usart.rxFifo.size() < 128) usart.rxFifo.push_back(static_cast<uint16_t>(usart.rxShift | usart.rxErrors));
-            usart.rxPhase = UartRxPhase::Idle;
-            usart.rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-            usart.rxEndNs = nowNs;
-            usart.rxUnseen = usart.rxRecent = true;
-            return;
-        }
-
-        case UartRxPhase::Idle:
-        default:
-            usart.rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-            return;
-    }
-}
-
-void usartAdvanceDueWork(UsartState& usart, uint64_t nowNs) {
-    struct GuestStop { // depois do que vence agora: o byte que termina neste instante conta nesta parada
-        UsartState& usart;
-        uint64_t nowNs;
-        ~GuestStop() {
-            if (usartGuestDueNs(usart) > nowNs) return;
-            if (usart.rxPhase == UartRxPhase::Idle && !usart.rxUnseen) usart.rxRecent = false;
-            usart.rxUnseen = false;
-            usart.rxGuestNs = nowNs;
-        }
-    } const guestStop{usart, nowNs};
-    for (uint8_t guard = 0; guard < 4; ++guard) {
-        bool advanced = false;
-        if (usart.txDueNs != LSDN_QEMU_MODULE_NO_WAKEUP && usart.txDueNs <= nowNs) {
-            usartAdvanceTx(usart, nowNs);
-            advanced = true;
-        }
-        if (usart.rxDueNs != LSDN_QEMU_MODULE_NO_WAKEUP && usart.rxDueNs <= nowNs) {
-            usartAdvanceRx(usart, nowNs);
-            advanced = true;
-        }
-        if (!advanced) return;
-    }
 }
 
 void usartWriteConf0(UsartState& usart, uint32_t data, uint64_t nowNs) {
