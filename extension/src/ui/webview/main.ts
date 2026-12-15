@@ -2186,7 +2186,8 @@ function renderBoardOverlaysFor(component: WebviewComponentModel): HTMLElement[]
     el.style.top = `${component.y + boardOffsetY + boardVisual.y}px`;
     el.style.width = `${box.width}px`;
     el.style.height = `${box.height}px`;
-    el.style.transform = `rotate(${boardVisual.rotation}deg)`;
+    el.style.transformOrigin = "0 0";
+    el.style.transform = `rotate(${boardVisual.rotation}deg) scale(${item.boardVisual?.scale ?? 1})`;
     el.title = item.label;
     registerBoardOverlayChild(el);
 

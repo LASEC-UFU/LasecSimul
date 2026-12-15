@@ -21,13 +21,24 @@ moduleWithLoad._load = function patchedLoad(request: string, parent: NodeModule 
   return originalLoad.apply(this, [request, parent, isMain]);
 };
 
-const { findRegisteredSourceById } = require("./catalogCommands") as typeof CatalogCommandsModule;
+const { findRegisteredSourceById, mergeLibraryCatalog } = require("./catalogCommands") as typeof CatalogCommandsModule;
 
 (async () => {
   const { test, finish } = createTestRunner("catalogCommands - findRegisteredSourceById");
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lasecsimul-catalog-commands-"));
 
   try {
+    await test("Espressif mostra somente as placas completas e preserva os tipos internos", () => {
+      const typeIds = ["espressif.esp32", "espressif.esp32s3", "subcircuits.esp32_wroom32", "subcircuits.esp32_devkitc_v4", "subcircuits.esp32_s3_devkitc_1"];
+      const entries = typeIds.map((typeId) => ({ typeId, label: typeId, category: "Microcontroladores", pinCount: 0, defaultProperties: {} }));
+      const result = mergeLibraryCatalog(tmpDir, {
+        language: "pt-BR", sourceMtimeMs: undefined, resolved: [], conflicts: [],
+        unifiedCatalog: { catalog: entries, deviceLibraries: [], registeredSources: [], sourcePath: "" },
+      });
+      assert(result.length === 5, "todos os tipos continuam disponiveis para o circuito");
+      assert(result.filter((entry) => !entry.paletteHidden).map((entry) => entry.typeId).join(",") === typeIds.slice(3).join(","), "somente as duas placas ficam visiveis");
+      assert(result.every((entry) => !entry.hidden), "componentes internos continuam renderizando");
+    });
     await test("acha um sourceId vindo de deviceLibraries[] expandido (bug real: 'Abrir Subcircuito'/'Remover da paleta' falhavam com 'não encontrado no catálogo' pra QUALQUER item vindo de library.json, já que registeredSources[] normalmente está vazio desde a unificação de device ID)", () => {
       const dir = path.join(tmpDir, "expanded");
       fs.mkdirSync(dir);

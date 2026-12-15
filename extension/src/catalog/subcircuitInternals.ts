@@ -17,6 +17,7 @@ interface VisualPosition {
   rotation?: 0 | 90 | 180 | 270;
   flipH?: boolean;
   flipV?: boolean;
+  scale?: number;
 }
 
 interface InternalComponentSeed {
@@ -46,6 +47,7 @@ function boardVisualFromExposedEntry(entry: Record<string, unknown> | undefined)
   if (!entry || typeof entry.x !== "number" || typeof entry.y !== "number") return undefined;
   const rotation = entry.rotation === 90 || entry.rotation === 180 || entry.rotation === 270 ? entry.rotation : 0;
   return {
+    scale: typeof entry.scale === "number" && entry.scale > 0 ? entry.scale : 1,
     x: entry.x,
     y: entry.y,
     rotation,
@@ -166,6 +168,7 @@ export function gatherInternalComponentSnapshots(sourceId: string): InternalComp
         valueLabelPropertyKey: component.valueLabelPropertyKey,
         boardVisual: component.boardVisual
           ? {
+              scale: component.boardVisual.scale,
               x: component.boardVisual.x,
               y: component.boardVisual.y,
               rotation: component.boardVisual.rotation ?? 0,

@@ -269,7 +269,11 @@ export function mergeLibraryCatalog(
     return [item.entry];
   });
 
-  return [...unifiedCatalog.catalog, ...registeredEntries];
+  return [...unifiedCatalog.catalog, ...registeredEntries].map((entry) =>
+    ["espressif.esp32", "espressif.esp32s3", "subcircuits.esp32_wroom32"].includes(entry.typeId)
+      ? { ...entry, paletteHidden: true }
+      : entry
+  );
 }
 
 /** @param startupLibrary Leitura feita há pouco pela ativação; descartada se já não valer. */

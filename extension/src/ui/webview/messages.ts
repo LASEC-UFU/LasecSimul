@@ -84,7 +84,7 @@ export interface InternalComponentSnapshot {
   showValue?: boolean;
   showDialValue?: boolean;
   valueLabelPropertyKey?: string;
-  boardVisual?: { x: number; y: number; rotation: 0 | 90 | 180 | 270; flipH?: boolean; flipV?: boolean };
+  boardVisual?: { scale?: number; x: number; y: number; rotation: 0 | 90 | 180 | 270; flipH?: boolean; flipV?: boolean };
   properties: Record<string, string | number | boolean>;
 }
 
