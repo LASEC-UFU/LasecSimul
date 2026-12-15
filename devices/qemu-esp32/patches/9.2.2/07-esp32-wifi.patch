@@ -10,7 +10,7 @@ Sai quando: Se a Espressif publicar um modelo do rádio.
 ---
 diff --git a/hw/misc/esp32_wifi.c b/hw/misc/esp32_wifi.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..cde7e91b80ac6c50dfed5345cf3e42e1b1199af6
+index 0000000000000000000000000000000000000000..71d32c4fa0c2cc2e6ccdae67566f2f5d30b1bcc3
 --- /dev/null
 +++ b/hw/misc/esp32_wifi.c
 @@ -0,0 +1,280 @@
@@ -197,7 +197,7 @@ index 0000000000000000000000000000000000000000..cde7e91b80ac6c50dfed5345cf3e42e1
 +        (c).legacy_length = length; \
 +        (c).noise_floor = -97; \
 +        (c).channel = esp32_wifi_current_channel(s); \
-+        (c).timestamp = qemu_clock_get_ns(QEMU_CLOCK_REALTIME) / 1000; \
++        (c).timestamp = qemu_clock_get_ns(ESP32_WIFI_CLOCK) / 1000; \
 +        (c).damatch0 = match_mac_address((uint8_t *)da, (uint8_t *)own); \
 +        (c).damatch1 = match_mac_address((uint8_t *)da, (uint8_t *)own + 8); \
 +        (c).bssidmatch0 = match_mac_address((uint8_t *)bssid, (uint8_t *)own); \
@@ -296,10 +296,10 @@ index 0000000000000000000000000000000000000000..cde7e91b80ac6c50dfed5345cf3e42e1
 +type_init(esp32_wifi_register_types)
 diff --git a/hw/misc/esp32_wifi_ap.c b/hw/misc/esp32_wifi_ap.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..9c56decdf5a36928037823b188452efae6c075a8
+index 0000000000000000000000000000000000000000..5575c18ec8a795d85e55878c80dd6243b6a9a33a
 --- /dev/null
 +++ b/hw/misc/esp32_wifi_ap.c
-@@ -0,0 +1,809 @@
+@@ -0,0 +1,810 @@
 +/**
 + * QEMU WLAN access point emulation
 + *
@@ -341,7 +341,7 @@ index 0000000000000000000000000000000000000000..9c56decdf5a36928037823b188452efa
 +#include "esp32_wlan.h"
 +#include "esp32_wlan_packet.h"
 +
-+// 50ms between beacons
++// 500 ms between beacons, in board time
 +#define BEACON_TIME 500000000
 +#define INTER_FRAME_TIME 5000000
 +#define WAIT_ACK_TIMEOUT 10000000
@@ -392,7 +392,7 @@ index 0000000000000000000000000000000000000000..9c56decdf5a36928037823b188452efa
 +        s->beacon_ap=(s->beacon_ap+1)%nb_aps;
 +      } 
 +    }
-+    timer_mod(s->beacon_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME) + BEACON_TIME);
++    timer_mod(s->beacon_timer, qemu_clock_get_ns(ESP32_WIFI_CLOCK) + BEACON_TIME);
 +}
 +
 +static void Esp32_WLAN_inject_timer(void *opaque)
@@ -412,7 +412,7 @@ index 0000000000000000000000000000000000000000..9c56decdf5a36928037823b188452efa
 +    if (s->inject_queue_size > 0) {
 +        // there are more packets... schedule
 +        // the timer for sending them as well
-+        timer_mod(s->inject_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME) + INTER_FRAME_TIME);
++        timer_mod(s->inject_timer, qemu_clock_get_ns(ESP32_WIFI_CLOCK) + INTER_FRAME_TIME);
 +    } else {
 +        // we wait until a new packet schedules
 +        // us again
@@ -633,7 +633,7 @@ index 0000000000000000000000000000000000000000..9c56decdf5a36928037823b188452efa
 +        // running currently, let's schedule
 +        // one run...
 +        s->inject_timer_running = 1;
-+        timer_mod(s->inject_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME) + INTER_FRAME_TIME);
++        timer_mod(s->inject_timer, qemu_clock_get_ns(ESP32_WIFI_CLOCK) + INTER_FRAME_TIME);
 +    }
 +
 +}
@@ -850,15 +850,16 @@ index 0000000000000000000000000000000000000000..9c56decdf5a36928037823b188452efa
 +
 +    Esp32_WLAN_reset_ap(s);
 +
-+    s->beacon_timer = timer_new_ns(QEMU_CLOCK_REALTIME, Esp32_WLAN_beacon_timer, s);
++    s->beacon_timer = timer_new_ns(ESP32_WIFI_CLOCK, Esp32_WLAN_beacon_timer, s);
 +    if (!s->direct_uplink) { /* the transparent link sends no beacon */
-+        timer_mod(s->beacon_timer, qemu_clock_get_ns(QEMU_CLOCK_REALTIME)+BEACON_TIME);
++        timer_mod(s->beacon_timer, qemu_clock_get_ns(ESP32_WIFI_CLOCK) + BEACON_TIME);
 +    }
 +
 +    // setup the timer but only schedule
 +    // it when necessary...
-+    s->inject_timer = timer_new_ns(QEMU_CLOCK_REALTIME, Esp32_WLAN_inject_timer, s);
++    s->inject_timer = timer_new_ns(ESP32_WIFI_CLOCK, Esp32_WLAN_inject_timer, s);
 +
++    /* The ACK comes from another board's QEMU through the host: host time (see ESP32_WIFI_CLOCK). */
 +    s->wait_ack_timer = timer_new_ns(QEMU_CLOCK_REALTIME, Esp32_WLAN_Wait_ACk_timer, s);
 +
 +    s->nic = qemu_new_nic(&net_info, &s->conf, object_get_typename(OBJECT(s)), dev->id,
@@ -2304,7 +2305,7 @@ index 0000000000000000000000000000000000000000..3100e93ff39669ea94c5a407bc883828
 +}
 diff --git a/hw/misc/esp32_wifi_transparent.c b/hw/misc/esp32_wifi_transparent.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..233eb4eaecc4497bb195ba0b0de6275d86b203ee
+index 0000000000000000000000000000000000000000..bf6b08a7bdf8c07ee7d59359847e4f720b8a3851
 --- /dev/null
 +++ b/hw/misc/esp32_wifi_transparent.c
 @@ -0,0 +1,390 @@
@@ -2350,7 +2351,7 @@ index 0000000000000000000000000000000000000000..233eb4eaecc4497bb195ba0b0de6275d
 +
 +static uint64_t transparent_tsf(void)
 +{
-+    return qemu_clock_get_ns(QEMU_CLOCK_REALTIME) / 1000;
++    return qemu_clock_get_ns(ESP32_WIFI_CLOCK) / 1000;
 +}
 +
 +/*
@@ -2700,10 +2701,10 @@ index 0000000000000000000000000000000000000000..233eb4eaecc4497bb195ba0b0de6275d
 +}
 diff --git a/hw/misc/esp32_wlan.h b/hw/misc/esp32_wlan.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..474c92db704ea79faffd04ee7b259ad427827480
+index 0000000000000000000000000000000000000000..0799e1986ab38bd08aaa5a0de1760493f307bc8a
 --- /dev/null
 +++ b/hw/misc/esp32_wlan.h
-@@ -0,0 +1,280 @@
+@@ -0,0 +1,290 @@
 +/**
 + * QEMU WLAN device emulation
 + *
@@ -2736,6 +2737,16 @@ index 0000000000000000000000000000000000000000..474c92db704ea79faffd04ee7b259ad4
 +
 +#ifndef esp32_wlan_h
 +#define esp32_wlan_h 1
++
++#include "qemu/timer.h"
++
++/*
++ * The radio lives in the board's time: beacons, the frames handed to the station and the time stamps in them follow
++ * the guest clock. On the host clock a slow or paused board (lockstep, a debugger) missed answers that came and went
++ * while it was not running, and the beacon times disagreed with the beacon period. Waiting for the ACK of another
++ * board stays on the host clock: that answer comes from another QEMU, through the host, not from this guest.
++ */
++#define ESP32_WIFI_CLOCK QEMU_CLOCK_VIRTUAL
 +
 +
 +//#define DEBUG_Esp32_WLAN
@@ -2986,7 +2997,7 @@ index 0000000000000000000000000000000000000000..474c92db704ea79faffd04ee7b259ad4
 +#endif // esp32_wlan_h
 diff --git a/hw/misc/esp32_wlan_packet.c b/hw/misc/esp32_wlan_packet.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..fa0e3d4d1d0134e17e61c7a43a787ae9b7c69239
+index 0000000000000000000000000000000000000000..1b5b6f3bbfc9df5e88b1ce2addbcb26b32966bb1
 --- /dev/null
 +++ b/hw/misc/esp32_wlan_packet.c
 @@ -0,0 +1,306 @@
@@ -3096,7 +3107,7 @@ index 0000000000000000000000000000000000000000..fa0e3d4d1d0134e17e61c7a43a787ae9
 +    mac80211_frame *frame=new_frame(IEEE80211_TYPE_MGT,IEEE80211_TYPE_MGT_SUBTYPE_BEACON);
 +    frame->signal_strength=ap->sigstrength;
 +    memcpy(frame->destination_address,BROADCAST,6);
-+    frame->beacon_info.timestamp=qemu_clock_get_ns(QEMU_CLOCK_REALTIME)/1000;
++    frame->beacon_info.timestamp=qemu_clock_get_ns(ESP32_WIFI_CLOCK)/1000;
 +    frame->beacon_info.interval=1000;
 +    frame->beacon_info.capability=1;
 +    frame->pos=12;
@@ -3190,7 +3201,7 @@ index 0000000000000000000000000000000000000000..fa0e3d4d1d0134e17e61c7a43a787ae9
 +
 +mac80211_frame *Esp32_WLAN_create_probe_response(access_point_info *ap) {
 +    mac80211_frame *frame=new_frame(IEEE80211_TYPE_MGT,IEEE80211_TYPE_MGT_SUBTYPE_PROBE_RESP);
-+    frame->beacon_info.timestamp=qemu_clock_get_ns(QEMU_CLOCK_REALTIME)/1000;
++    frame->beacon_info.timestamp=qemu_clock_get_ns(ESP32_WIFI_CLOCK)/1000;
 +    frame->beacon_info.interval=1000;
 +    frame->beacon_info.capability=1;
 +    frame->pos=12;

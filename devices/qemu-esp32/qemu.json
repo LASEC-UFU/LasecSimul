@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "6ca090a9b20127f13863ad9df66f24ecd1b67287"
+    "tree": "918416049030f65de7f5875d3acae6bcb35ed97a"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -255,7 +255,7 @@
         "tests/unit/test-esp32-wifi-link.c",
         "tests/qtest/esp32-network-test.c"
       ],
-      "sha256": "fd92f972c40091814c0ad342ebd4d4abcd7a4c6f77f4d3a703b65e568df99ab0"
+      "sha256": "6ece50d648ff0d2c7327899444e5706d806a0701660ac5400ec4a7d2f2e990ce"
     },
     {
       "file": "08-esp-family-esp32s3.patch",
@@ -428,13 +428,13 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "480f890f952e949d933c7398969aad4d9bc2eee295c7b315da4d98d9d45d865e",
+      "sha256": "786b9db28cd8173c5add18f7a7f446453a695a8933e93d1cd5eb74efa2bf9824",
       "tracked": true
     }
   },
   "previous": {
-    "gitCommit": "280329fff4ee8cbca4fe29e88645ad9e4e40045e",
-    "sha256": "03a33854ed9885d96af6f96bb1f675a1952dd1012d0cd4a62210724e4fb1c809",
-    "note": "feat(wifi): softAP -- boards join a board's access point, and the computer reaches it"
+    "gitCommit": "6da3c8f4082e385812de972c596a4666d189b267",
+    "sha256": "480f890f952e949d933c7398969aad4d9bc2eee295c7b315da4d98d9d45d865e",
+    "note": "fix(qemu): the open issues of Espressif's QEMU that reach the ESP32 and the S3"
   }
 }
