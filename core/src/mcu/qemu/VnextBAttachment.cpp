@@ -1,4 +1,5 @@
 #include "VnextBAttachment.hpp"
+#include "QemuProcessManager.hpp"
 #include "simulation/SettleProvenance.hpp"
 #include <algorithm>
 #include <atomic>
@@ -293,7 +294,8 @@ void VnextBAttachment::prepare(QemuLaunchSpec spec, uint64_t executionId,
     spec.diagnostics += "[LasecSimul] vNext-B mapping/events attached\n";
     m_impl->process.start(spec);
     auto* c = const_cast<lasec_at_control_page*>(m_view.control);
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    const auto timeout = handshakeTimeout();
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
     while (std::chrono::steady_clock::now() < deadline && m_impl->process.isRunning()) {
         const uint32_t state = std::atomic_ref<uint32_t>(c->artifact_state).load(std::memory_order_acquire);
         if (state == LASEC_AT_READY) break;
@@ -303,10 +305,12 @@ void VnextBAttachment::prepare(QemuLaunchSpec spec, uint64_t executionId,
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
-    if (!m_impl->process.isRunning() ||
-        std::atomic_ref<uint32_t>(c->artifact_state).load(std::memory_order_acquire) != LASEC_AT_READY) {
-        const std::string logs = m_impl->process.logs();
-        throw std::runtime_error("vNext-B QEMU READY handshake timeout: " + logs);
+    if (!m_impl->process.isRunning()) {
+        throw std::runtime_error("vNext-B QEMU ended before it was ready: " + m_impl->process.logs());
+    }
+    if (std::atomic_ref<uint32_t>(c->artifact_state).load(std::memory_order_acquire) != LASEC_AT_READY) {
+        throw std::runtime_error("vNext-B QEMU READY handshake timeout: not ready after " +
+                                 std::to_string(timeout.count()) + " ms: " + m_impl->process.logs());
     }
     std::atomic_ref<uint32_t>(c->core_state).store(LASEC_AT_READY, std::memory_order_release);
     // QEMU's artifact_ready_published also rings this same doorbell (vnext_b.c:

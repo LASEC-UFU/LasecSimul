@@ -26,6 +26,12 @@ extern char** environ;
 
 namespace lasecsimul::mcu::qemu {
 
+std::chrono::milliseconds handshakeTimeout() {
+    const char* configured = std::getenv("LASECSIMUL_QEMU_HANDSHAKE_TIMEOUT_MS");
+    const long long milliseconds = configured && *configured ? std::atoll(configured) : 30000;
+    return std::chrono::milliseconds(std::clamp(milliseconds, 1000LL, 600000LL));
+}
+
 namespace {
 
 #if defined(_WIN32)

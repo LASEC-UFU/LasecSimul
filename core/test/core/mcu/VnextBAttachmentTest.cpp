@@ -709,8 +709,10 @@ int main() {
         // more than its configured depth (2), so if the self-test-GPIO burst (4 writes) ran at
         // all, exactly 2 events must be sitting in lane 0 (the other >=2 are, by construction,
         // stuck in softmmu/vnext_b.c's vnext_lane_producer_backlog[] -- the real WOULD_BLOCK path).
-        unsigned drained = 0;
-        while (wouldBlockAttachment.consumeLane(0)) ++drained;
+        // Counted from the indexes, without consuming: each event taken frees a slot, and the
+        // backlog refills it while the loop runs -- it counted 149 once.
+        const auto [written, read] = wouldBlockAttachment.laneRingSeqForTesting(0);
+        const uint64_t waiting = written - read;
         setEnvironment(kLaneDepthEnv, "");
         wouldBlockAttachment.stop();
         if (fatalObserved || fatalCode != 0) {
@@ -722,10 +724,10 @@ int main() {
             std::cerr << "FAIL: E118 P2 QEMU process did not survive a non-vCPU WOULD_BLOCK\n";
             return 1;
         }
-        if (drained != 2) {
+        if (waiting != 2) {
             std::cerr << "FAIL: E118 P2 test did not actually exercise the WOULD_BLOCK path -- "
                          "expected exactly 2 (the configured lane depth) events sitting in an "
-                         "undrained ring, got " << drained << " -- not a meaningful pass\n";
+                         "undrained ring, got " << waiting << " -- not a meaningful pass\n";
             return 1;
         }
         std::cout << "E118_PHASE2_WOULD_BLOCK_NEVER_FATAL_NONVCPU PASS\n";
