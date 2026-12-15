@@ -21,6 +21,7 @@
     <nav class="toc" aria-label="Nesta página">
       <strong>Nesta página</strong>
       <a href="#como-funciona">Como a ferramenta funciona</a>
+      <a href="#biblioteca">Personalizar a biblioteca</a>
       <a href="#core-runtime">Core e arquitetura de execução</a>
       <a href="#analogica">Eletrônica analógica</a>
       <a href="#digital">Eletrônica digital</a>
@@ -37,7 +38,12 @@
 
     <h2 id="como-funciona">Como a ferramenta funciona</h2>
     <p>A interface do VS Code cuida do editor, da paleta de componentes, dos projetos e dos painéis. A simulação é executada pelo <strong>Core</strong>, um processo nativo separado, que mantém o modelo, o scheduler de tempo, os resolvedores e a comunicação com dispositivos externos ou emulados. Essa separação permite que a interface organize e apresente o modelo enquanto o Core executa os cálculos.</p>
-    <p>O esquemático é salvo como projeto <code>.lsproj</code>. Ele registra componentes, propriedades, fios, documentos visuais e definições hierárquicas de subsistemas. Você pode salvar, fechar e reabrir o trabalho para continuar editando. Na paleta, as bibliotecas são organizadas em áreas como <strong>Circuito / Analógico</strong>, <strong>Circuito / Digital</strong>, <strong>Processo / Controle</strong> e <strong>Processo / Automação</strong>; essa organização ajuda a encontrar blocos, mas não impede conectar elementos de áreas diferentes.</p>
+    <p>O esquemático é salvo como projeto <code>.lsproj</code>. Ele registra componentes, propriedades, fios, documentos visuais e definições hierárquicas de subsistemas. Você pode salvar, fechar e reabrir o trabalho para continuar editando. A paleta organiza a biblioteca nas quatro áreas <strong>Analógico</strong>, <strong>Digital</strong>, <strong>Controle</strong> e <strong>Miscelâneos</strong>. A organização ajuda a encontrar blocos e permite conectar elementos de áreas diferentes.</p>
+
+    <h2 id="biblioteca">Personalizar a biblioteca</h2>
+    <p>Nas configurações do LasecSimul, a tela <strong>Componentes e instalação</strong> permite escolher quais abas habilitar e quais dispositivos opcionais manter instalados. Os itens do núcleo permanecem disponíveis e podem ser ocultados da paleta. Você também pode importar componentes próprios e organizá-los em uma pasta existente ou em um novo caminho.</p>
+    <figure class="guide-preview"><img src="guides/component-manager/visao-geral.png" alt="Gerenciador de componentes com as quatro áreas e os controles de instalação e visibilidade dos dispositivos ESP32." loading="lazy"><figcaption>Escolha as áreas nos cartões e ajuste cada componente na tabela. A imagem usa um perfil de demonstração.</figcaption></figure>
+    <p><a href="guides/component-manager/"><strong>Abrir o guia ilustrado de componentes e instalação →</strong></a></p>
 
     <h2 id="core-runtime">Core: arquitetura e execução</h2>
     <p>O Core e o nucleo nativo de execução do LasecSimul. A extensão do VS Code prepara e apresenta o projeto; o Core recebe o modelo e executa a simulação fora da interface. Essa separação permite editar e visualizar o trabalho enquanto o runtime mantem o estado dos componentes, o tempo virtual e os cálculos.</p>

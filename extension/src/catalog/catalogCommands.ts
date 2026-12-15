@@ -27,6 +27,8 @@ import {
   writeAdhocDeviceLibrary,
 } from "./externalComponents";
 
+import { applyComponentPreferences, componentManager, componentPreferences } from "./componentManager";
+
 type LoadConfiguredDeviceLibraries = (
   extensionPath: string,
   requests: Array<{ displayPath: string; absolutePath: string }>
@@ -187,7 +189,15 @@ export function readLibraryCatalog(extensionPath: string): LibraryCatalog {
   const unifiedCatalog = loadUnifiedCatalog(extensionPath, language);
   const allSources = [...expandDeviceLibraries(extensionPath, unifiedCatalog.deviceLibraries), ...unifiedCatalog.registeredSources];
   const sourceFileById = new Map(allSources.map((source) => [source.id, normalizeAbsolutePath(extensionPath, source.filePath)]));
-  const resolved = resolveRegisteredItems(extensionPath, allSources);
+  const manager = componentManager();
+  const activeSources = allSources.filter((source) => !manager?.archivedSource(source));
+  const resolved = resolveRegisteredItems(extensionPath, activeSources);
+  for (const source of allSources) {
+    const archived = manager?.archivedSource(source);
+    if (archived) resolved.push({ sourceId: source.id, kind: source.kind,
+      entry: { ...archived.entry, disabled: true, disabledReason: "Componente não instalado", paletteHidden: true } });
+  }
+  manager?.inventory(activeSources, resolved.map((item) => item.entry));
 
   // Unicidade global de device ID (princípio arquitetural: cada typeId pertence a exatamente um
   // arquivo canônico, descoberto uma única vez) -- constrói o índice typeId->arquivo com o catálogo
@@ -269,11 +279,7 @@ export function mergeLibraryCatalog(
     return [item.entry];
   });
 
-  return [...unifiedCatalog.catalog, ...registeredEntries].map((entry) =>
-    ["espressif.esp32", "espressif.esp32s3", "subcircuits.esp32_wroom32"].includes(entry.typeId)
-      ? { ...entry, paletteHidden: true }
-      : entry
-  );
+  return applyComponentPreferences([...unifiedCatalog.catalog, ...registeredEntries], componentPreferences());
 }
 
 /** @param startupLibrary Leitura feita há pouco pela ativação; descartada se já não valer. */
@@ -309,9 +315,20 @@ export async function refreshUnifiedCatalogState(
     }
   }
 
-  const failures = loadLibrariesInCore
-    ? await options.loadConfiguredDeviceLibraries(extensionPath, [...requests.values()])
+  const manager = componentManager();
+  const selectedRequests = [...requests.values()].flatMap((request) => {
+    const selected = manager?.filteredLibrary(request.absolutePath) ?? (manager ? undefined : request.absolutePath);
+    return selected ? [{ ...request, absolutePath: selected }] : [];
+  });
+  const selectedFailures = loadLibrariesInCore
+    ? await options.loadConfiguredDeviceLibraries(extensionPath, selectedRequests)
     : new Map<string, string>();
+  const failures = new Map<string, string>();
+  for (const request of requests.values()) {
+    const selected = manager?.filteredLibrary(request.absolutePath) ?? request.absolutePath;
+    const failure = selectedFailures.get(selected);
+    if (failure) failures.set(request.absolutePath, failure);
+  }
   const adhocFailures = new Map<string, string>();
   if (loadLibrariesInCore && state.coreClient) {
     for (const absolutePath of adhocSubcircuits) {
@@ -328,7 +345,7 @@ export async function refreshUnifiedCatalogState(
   options.setEffectiveCatalog(loadLibrariesInCore ? await attachPropertySchemas(mergedCatalog) : mergedCatalog);
 }
 
-export async function registerCatalogFileCommand(options: CatalogCommandOptions): Promise<void> {
+export async function registerCatalogFileCommand(options: CatalogCommandOptions, destination?: { section: import("../ui/webview/workspace").WorkspaceSection; folderPath: string[] }): Promise<void> {
   if (!state.extensionContext) return;
   const ctx = state.extensionContext;
   const picked = await vscode.window.showOpenDialog({
@@ -366,7 +383,7 @@ export async function registerCatalogFileCommand(options: CatalogCommandOptions)
     const copiedPath = copyExternalManifest(selected.fsPath, manifest, ctx.globalStorageUri.fsPath);
     newSources = inferSourcesFromSelectedFile(ctx.extensionPath, copiedPath).map((source) => ({
       ...source,
-      folderPath: externalFolderPath(manifest.kind, currentLasecSimulLanguage()),
+      folderPath: destination?.folderPath ?? externalFolderPath(manifest.kind, currentLasecSimulLanguage()),
       ...(manifest.kind === "device" ? {
         libraryPath: writeAdhocDeviceLibrary(copiedPath, manifest, ctx.globalStorageUri.fsPath),
       } : {}),
@@ -401,6 +418,19 @@ export async function registerCatalogFileCommand(options: CatalogCommandOptions)
 
   const mergedSources = [...unifiedCatalog.registeredSources, ...deduped];
   const savedAt = saveRegisteredSources(ctx.extensionPath, mergedSources);
+  const manager = componentManager();
+  if (manager) {
+    const imported = resolveRegisteredItems(ctx.extensionPath, deduped);
+    manager.inventory(deduped, imported.map((item) => item.entry));
+  }
+  if (destination && importedTypeId && manager) {
+    manager.apply({ ...manager.preferences,
+      sections: [...new Set([...manager.preferences.sections, destination.section])],
+      components: { ...manager.preferences.components,
+      [importedTypeId]: { installed: true, visible: true, section: destination.section, folderPath: destination.folderPath } } }, new Set([importedTypeId]));
+  } else if (manager && importedTypeId) {
+    manager.apply(manager.preferences, new Set([importedTypeId]));
+  }
   await refreshUnifiedCatalogState(true, options);
   const loaded = importedTypeId
     ? state.schematicState.catalog.find((entry) => entry.typeId === importedTypeId)

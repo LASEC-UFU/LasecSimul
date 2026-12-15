@@ -1,3 +1,6 @@
+import { initializeComponentManager } from "./catalog/componentManager";
+import { openComponentSettings } from "./ui/panels/ComponentSettingsPanel";
+import { openComponentManagerHelp } from "./ui/panels/ComponentHelpPanel";
 import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
@@ -2941,6 +2944,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
   context.subscriptions.push(
     { dispose: disposeDeviceReferenceWatchers },
     vscode.commands.registerCommand("lasecsimul.openHelp", (typeId?: string) => {
+      if (typeId === "guide.component-manager") return openComponentManagerHelp(context.extensionUri);
       const selectedId = state.schematicState.selectedComponentIds[0];
       const selected = state.schematicState.components.find((component) => component.id === selectedId);
       const id = typeof typeId === "string" ? typeId : selected?.typeId ?? "";
@@ -3172,6 +3176,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
     },
   });
   state.extensionContext = context;
+  initializeComponentManager(context.extensionPath, context.globalStorageUri.fsPath);
   maybeOfferMachineNetworkSetup(context);
   // Uma leitura só do catálogo na abertura, depois de a paleta aparecer (ver `deferSchematicState`);
   // com o Core pronto ela é reusada abaixo.
@@ -3330,7 +3335,7 @@ export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi
     vscode.commands.registerCommand("lasecsimul.subsystem.importEmbedded", () => importExternalSystemAsEmbeddedCommand()),
     vscode.commands.registerCommand("lasecsimul.openSettings", async () => {
       try {
-        await vscode.commands.executeCommand("workbench.action.openSettings", "@ext:josuemoraisgh.lasecsimul");
+        openComponentSettings(context, catalogCommandOptions());
       } catch (err) {
         const message = `Não foi possível abrir as Configurações do LasecSimul: ${err instanceof Error ? err.message : String(err)}`;
         logSimulation("error", message, { stage: "configurações" });

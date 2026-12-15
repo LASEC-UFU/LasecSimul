@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Guia ilustrado do gerenciador de componentes do LasecSimul: abas, instalação, visibilidade e componentes próprios.">
+  <title>Componentes e instalação · LasecSimul Help Center</title>
+  <style>
+    :root{font-family:Inter,"Segoe UI",sans-serif;color:#22354a;background:#f3f6fa;line-height:1.7;color-scheme:light dark;--paper:#fff;--line:#dce5ed;--accent:#086e93;--muted:#546b80;--hint:#eaf5fa;--warm:#fff6e2}
+    *{box-sizing:border-box}body{margin:0}a{color:var(--accent);text-underline-offset:3px}a:focus-visible{outline:3px solid #e49d25;outline-offset:4px}header{background:linear-gradient(115deg,#092e51,#08758d);color:#fff;padding:35px max(24px,calc((100% - 1360px)/2))}header a{color:#fff;text-decoration:none;font-size:21px}header p{color:#d5edf5;margin:8px 0 0}.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:32px;max-width:1360px;margin:auto;padding:32px 24px}nav{position:sticky;top:24px;align-self:start;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px;font-size:14px}nav strong{display:block;margin-bottom:10px}nav a{display:block;padding:7px 0;text-decoration:none;line-height:1.4}article{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:38px}h1{font-size:38px;line-height:1.15;letter-spacing:-.025em;margin:0 0 20px}h2{font-size:25px;margin:48px 0 15px;padding-bottom:12px;border-bottom:1px solid var(--line);line-height:1.3;scroll-margin-top:24px}h3{font-size:19px;margin-top:30px}.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:12px;font-weight:700;color:var(--accent);margin:0 0 12px}.lead{font-size:19px;color:var(--muted)}.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:25px 0}.summary div{background:var(--hint);padding:15px;border-radius:8px}.summary strong,.summary span{display:block}.summary span{font-size:13px;color:var(--muted)}figure{margin:28px 0}figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#1f1f1f}figcaption{font-size:13px;line-height:1.5;color:var(--muted);margin-top:10px}p{margin:16px 0}li{padding:4px 0}li::marker{color:var(--accent);font-weight:700}ol{padding-left:25px}.callout{background:var(--hint);border-left:4px solid var(--accent);border-radius:4px;padding:16px 20px;margin:24px 0}.callout p{margin:0}.callout.warm{background:var(--warm);border-left-color:#bd8417}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:18px 0}td,th{text-align:left;vertical-align:top;padding:13px 12px;border-bottom:1px solid var(--line)}th{background:var(--hint)}td:first-child{min-width:145px}code,kbd{font:13px Consolas,"Cascadia Code",monospace;background:var(--hint);border:1px solid var(--line);border-radius:4px;padding:2px 5px;overflow-wrap:anywhere}.path{font-weight:600;color:var(--accent)}details{margin:24px 0;background:var(--hint);border-radius:8px;padding:17px 20px}summary{cursor:pointer;font-weight:700}.foot{border-top:1px solid var(--line);padding-top:18px;color:var(--muted);font-size:13px;margin-top:40px}
+    @media(prefers-color-scheme:dark){:root{color:#e1eaf3;background:#111923;--paper:#1b2733;--line:#354555;--accent:#75cdec;--muted:#b2c4d4;--hint:#233747;--warm:#3a3020}}
+    @media(max-width:1050px){.layout{grid-template-columns:1fr}nav{position:static;display:flex;flex-wrap:wrap;gap:4px 20px}nav strong{width:100%}nav a{padding:4px 0}article{padding:28px}}
+    @media(max-width:650px){.layout{padding:15px;gap:16px}article{padding:20px}h1{font-size:30px}h2{font-size:23px}.summary{grid-template-columns:1fr}header{padding:24px}td,th{padding:10px}table{font-size:13px}}
+    @media print{header,nav{display:none}.layout{display:block;padding:0}article{border:0;padding:10px;background:white;color:black}h2{break-after:avoid}figure,table,.callout{break-inside:avoid}:root{--paper:white;--line:#ccc;--accent:#075d80;--muted:#444;--hint:#eee;--warm:#fff5df}a{color:#075d80}}
+  </style>
+</head>
+<body>
+  <header><a href="https://lasec-ufu.github.io/LasecSimul/">LasecSimul <strong>Help Center</strong></a><p>Guia de uso · Biblioteca de componentes</p></header>
+  <div class="layout">
+    <nav aria-label="Neste guia">
+      <strong>Neste guia</strong>
+      <a href="#inicio">Abrir o gerenciador</a>
+      <a href="#instalado-visivel">Instalado e visível</a>
+      <a href="#abas">1. Escolher as abas</a>
+      <a href="#dispositivos">2. Escolher dispositivos</a>
+      <a href="#espressif">3. Habilitar a Espressif</a>
+      <a href="#importar">4. Adicionar componentes próprios</a>
+      <a href="#pastas">5. Organizar áreas e pastas</a>
+      <a href="#aplicar">6. Aplicar e reinstalar</a>
+      <a href="#situacoes">Resolver situações comuns</a>
+      <a href="#manutencao">Informações para manutenção</a>
+    </nav>
+    <article>
+      <p class="eyebrow">Sua biblioteca, do seu jeito</p>
+      <h1>Componentes e instalação</h1>
+      <p class="lead">Escolha as áreas que usa, controle a instalação dos dispositivos e organize seus próprios componentes em pastas.</p>
+      <div class="summary"><div><strong>Áreas de trabalho</strong><span>Habilite uma, duas ou todas as quatro abas.</span></div><div><strong>Dispositivos</strong><span>Ajuste instalação e visibilidade por item.</span></div><div><strong>Componentes próprios</strong><span>Importe e escolha onde aparecem na paleta.</span></div></div>
+
+      <section id="inicio">
+        <h2>Abrir o gerenciador</h2>
+        <p>Clique na engrenagem do LasecSimul ou use <kbd>Ctrl+Shift+P</kbd> e procure <strong>LasecSimul: Settings</strong>. A tela <strong>Componentes e instalação</strong> reúne as escolhas da biblioteca. As preferências são salvas no perfil local da extensão e valem para seus projetos.</p>
+        <p><strong>Ajuda do gerenciador</strong> abre este guia dentro do VS Code, inclusive sem internet. <strong>Outras configurações</strong> abre os demais ajustes da extensão.</p>
+        <figure><img src="visao-geral.png" width="1800" height="1350" alt="Gerenciador com os cartões Analógico, Digital, Controle e Miscelâneos, a busca por ESP32 e os controles de cada dispositivo."><figcaption>Figura 1 — Os cartões escolhem as áreas e a tabela ajusta cada componente. Capturas da interface em um perfil de demonstração; nomes e contagens variam conforme a versão e os componentes adicionados.</figcaption></figure>
+      </section>
+
+      <section id="instalado-visivel">
+        <h2>Entenda “Instalado” e “Visível”</h2>
+        <div class="table-wrap"><table><thead><tr><th>Seleção</th><th>O que acontece</th></tr></thead><tbody>
+          <tr><td><strong>Instalado + Visível</strong></td><td>Os arquivos estão disponíveis e o item aparece na área e na pasta escolhidas, se a área estiver habilitada.</td></tr>
+          <tr><td><strong>Instalado, oculto</strong></td><td>Os arquivos permanecem instalados. O item sai da paleta e continua disponível para os circuitos que já o utilizam.</td></tr>
+          <tr><td><strong>Opcional desinstalado</strong></td><td>Ao aplicar, seus arquivos exclusivos são retirados quando dispensáveis. O item fica fora da paleta.</td></tr>
+          <tr><td><strong>Sempre instalado</strong></td><td>O item pertence ao núcleo, ou está protegido no ambiente de desenvolvimento. Seu controle <strong>Visível</strong> permite ocultá-lo.</td></tr>
+        </tbody></table></div>
+        <div class="callout"><p><strong>Para simplificar a paleta, desmarque Visível.</strong> Para retirar os arquivos de um componente opcional, desmarque <strong>Instalado</strong> e aplique as alterações.</p></div>
+        <figure><img src="componentes-nucleo.png" loading="lazy" alt="Resistor do núcleo com a indicação Sempre instalado e uma caixa de seleção Visível."><figcaption>Figura 2 — Os itens do núcleo permanecem disponíveis para os circuitos, mesmo quando são ocultados da paleta.</figcaption></figure>
+      </section>
+
+      <section id="abas">
+        <h2>1. Escolher as abas</h2>
+        <ol><li>Mantenha marcadas as áreas com as quais deseja trabalhar: <strong>Analógico</strong>, <strong>Digital</strong>, <strong>Controle</strong> ou <strong>Miscelâneos</strong>.</li><li>Desmarque as demais. Isso oculta a aba e seleciona a desinstalação dos componentes opcionais dessa área.</li><li>Revise os dispositivos na tabela. O filtro de área permite examinar uma área por vez.</li><li>Clique em <strong>Aplicar alterações</strong>.</li></ol>
+        <figure><img src="escolher-abas.png" loading="lazy" alt="Exemplo com Analógico e Digital habilitados e Controle e Miscelâneos desmarcados."><figcaption>Figura 3 — Exemplo de seleção de duas áreas. Habilitar uma área novamente seleciona seus opcionais para instalação; depois você pode ajustar os dispositivos individualmente.</figcaption></figure>
+        <p>Uma biblioteca para circuitos eletrônicos pode usar Analógico e Digital. Um trabalho de controle com telas e conectores pode usar Controle e Miscelâneos. A seleção organiza a biblioteca disponível; o circuito aberto continua sendo tratado como um projeto completo.</p>
+        <p>Uma área desmarcada pode conter uma dependência de uma placa instalada em outra área. O gerenciador mantém essa dependência e informa o motivo ao aplicar.</p>
+      </section>
+
+      <section id="dispositivos">
+        <h2>2. Escolher os dispositivos</h2>
+        <p>Busque pelo nome, pela pasta ou pelo identificador. O filtro ao lado limita a lista a uma das áreas.</p>
+        <ol><li>Localize o componente.</li><li>Marque ou desmarque <strong>Instalado</strong>, quando houver essa opção.</li><li>Ajuste <strong>Visível</strong> conforme desejar que ele apareça na paleta.</li><li>Clique em <strong>Aplicar alterações</strong> e confira a mensagem de resultado.</li></ol>
+        <figure><img src="instalar-dispositivo.png" loading="lazy" alt="SSD1306 com Instalado desmarcado e o controle de visibilidade indisponível."><figcaption>Figura 4 — O SSD1306 está selecionado para desinstalação. A remoção acontece ao aplicar, se o dispositivo não for necessário.</figcaption></figure>
+        <h3>Ajustar vários componentes</h3>
+        <p>Faça primeiro a busca ou selecione uma área. Os quatro botões atuam sobre <strong>os resultados atuais da lista</strong>:</p>
+        <div class="table-wrap"><table><thead><tr><th>Ação</th><th>Efeito</th></tr></thead><tbody>
+          <tr><td>Mostrar resultados</td><td>Marca a visibilidade dos itens encontrados.</td></tr>
+          <tr><td>Ocultar resultados</td><td>Desmarca a visibilidade dos itens encontrados.</td></tr>
+          <tr><td>Instalar opcionais da lista</td><td>Seleciona a instalação dos opcionais encontrados.</td></tr>
+          <tr><td>Desinstalar opcionais da lista</td><td>Seleciona a desinstalação dos opcionais encontrados.</td></tr>
+        </tbody></table></div>
+        <p>Itens com <strong>Sempre instalado</strong> permanecem instalados. Dependências e componentes do circuito aberto também podem ser preservados.</p>
+      </section>
+
+      <section id="espressif">
+        <h2>3. Habilitar os itens internos da Espressif</h2>
+        <p>Por padrão, a pasta Espressif mostra as placas completas <strong>ESP32 DevKitC V4</strong> e <strong>ESP32-S3 DevKitC-1</strong>. Os itens <strong>QemuDevice</strong>, <strong>ESP32-S3</strong> e <strong>ESP32-WROOM-32 (módulo)</strong> começam ocultos.</p>
+        <ol><li>Digite <strong>ESP32</strong> na busca do gerenciador.</li><li>Confirme que o item desejado está instalado.</li><li>Marque <strong>Visível</strong> na linha correspondente.</li><li>Clique em <strong>Aplicar alterações</strong>.</li></ol>
+        <figure><img src="habilitar-espressif.png" loading="lazy" alt="Família ESP32 com a visibilidade de QemuDevice e ESP32-S3 marcada."><figcaption>Figura 5 — A busca por ESP32 também encontra o QemuDevice pelo identificador da família.</figcaption></figure>
+        <p>As placas completas dependem de componentes internos. Ocultá-los mantém seu funcionamento dentro das placas. Se você tentar desinstalar uma dependência de uma placa ainda instalada, o gerenciador a preserva e explica a decisão na mensagem de resultado.</p>
+      </section>
+
+      <section id="importar">
+        <h2>4. Adicionar componentes próprios</h2>
+        <p>Abra <strong>Adicionar componente próprio</strong>. São aceitos manifestos <code>.lsdevice</code> e <code>.lssubcircuit</code>, acompanhados dos arquivos e componentes de que dependem.</p>
+        <ol><li>Escolha a área de destino, como <strong>Digital</strong>.</li><li>Selecione uma pasta existente pelas sugestões ou digite um caminho novo, como <span class="path">Portas/Minha biblioteca</span>.</li><li>Clique em <strong>Escolher arquivo e adicionar…</strong> e selecione o manifesto.</li><li>Confira a mensagem e procure o item no destino escolhido.</li></ol>
+        <figure><img src="adicionar-componente.png" loading="lazy" alt="Área Digital e pasta Portas/Minha biblioteca preparadas para escolher um arquivo de componente próprio."><figcaption>Figura 6 — A barra “/” separa os níveis da pasta na paleta.</figcaption></figure>
+        <p>O gerenciador copia o manifesto e suas dependências de arquivo para o armazenamento do LasecSimul. Os arquivos originais são preservados. Uma área de destino desabilitada é habilitada durante a importação.</p>
+        <p>Outras alterações pendentes na tela são aplicadas junto com a importação. Pacotes com bibliotecas nativas podem exibir a confirmação de confiança já usada pelo LasecSimul.</p>
+        <p>A importação verifica identificadores duplicados, dependências de arquivo e dependências de componentes. Se o pacote não puder ser carregado, a mensagem indica o que precisa ser corrigido.</p>
+      </section>
+
+      <section id="pastas">
+        <h2>5. Organizar áreas e pastas</h2>
+        <ol><li>Localize a linha do componente.</li><li>Escolha o destino na coluna <strong>Área</strong>.</li><li>Na coluna <strong>Pasta</strong>, selecione uma sugestão ou digite o caminho desejado.</li><li>Clique em <strong>Aplicar alterações</strong>.</li></ol>
+        <figure><img src="organizar-pastas.png" loading="lazy" alt="SSD1306 movido para a área Miscelâneos e a pasta Minha biblioteca/Displays."><figcaption>Figura 7 — Os componentes próprios usam o mesmo controle de organização.</figcaption></figure>
+        <p>O caminho <span class="path">Minha biblioteca/Displays</span> cria os grupos <strong>Minha biblioteca → Displays</strong> na paleta. As pastas organizam visualmente a biblioteca; os arquivos importados permanecem no armazenamento gerenciado da extensão.</p>
+        <p>Use <code>/</code> para separar pastas. Nomes vazios e segmentos <code>.</code> e <code>..</code> não são aceitos. Para localizar um item movido, pesquise seu nome na paleta ou no gerenciador.</p>
+      </section>
+
+      <section id="aplicar">
+        <h2>6. Aplicar e reinstalar</h2>
+        <div class="callout warm"><p><strong>Pare a simulação antes de aplicar.</strong> Uma simulação pausada também precisa ser parada.</p></div>
+        <p>A mensagem <strong>Alterações ainda não aplicadas</strong> indica uma seleção pendente. Ao clicar em <strong>Aplicar alterações</strong>, as escolhas são gravadas e a paleta é atualizada. Mudanças comuns de visibilidade e organização dispensam recarregar a janela.</p>
+        <p>O gerenciador preserva os componentes do circuito aberto, as dependências transitivas de dispositivos instalados e os arquivos compartilhados necessários. A mensagem de resultado identifica os itens mantidos.</p>
+        <h3>Reinstalação sem internet</h3>
+        <p>Marque <strong>Instalado</strong>, ajuste <strong>Visível</strong> e clique em <strong>Aplicar alterações</strong>. A reinstalação usa o cache compactado local e funciona sem internet enquanto o pacote estiver disponível nesse cache.</p>
+        <h3>Arquivos em uso no Windows</h3>
+        <p>Uma biblioteca nativa em uso pode ficar bloqueada. Nesse caso, o componente sai da paleta e a mensagem informa que alguns arquivos serão removidos ao recarregar a janela. Use <kbd>Ctrl+Shift+P</kbd> → <strong>Developer: Reload Window</strong> para concluir a remoção.</p>
+        <p>A desinstalação retira os arquivos ativos exclusivos. O cache compactado de reinstalação e os arquivos compartilhados necessários continuam ocupando espaço. Cada arquivo compartilhado tem uma única cópia no cache.</p>
+      </section>
+
+      <section id="situacoes">
+        <h2>Resolver situações comuns</h2>
+        <div class="table-wrap"><table><thead><tr><th>Situação</th><th>Como proceder</th></tr></thead><tbody>
+          <tr><td>O item está instalado e não aparece.</td><td>Confira <strong>Visível</strong>, a área habilitada, a pasta escolhida e o filtro de busca da paleta.</td></tr>
+          <tr><td>A área foi desmarcada, mas alguns itens continuaram instalados.</td><td>Leia a mensagem: podem ser dependências de outros dispositivos ou componentes do circuito aberto.</td></tr>
+          <tr><td>Não há uma caixa para desinstalar.</td><td><strong>Sempre instalado</strong> identifica itens do núcleo e arquivos protegidos no ambiente de desenvolvimento.</td></tr>
+          <tr><td>A remoção ficou pendente.</td><td>Recarregue a janela quando a mensagem indicar arquivos em uso.</td></tr>
+          <tr><td>A tela pede para parar a simulação.</td><td>Use <strong>Parar</strong>; pausar não libera a alteração da biblioteca.</td></tr>
+          <tr><td>O componente foi movido e ficou difícil de achar.</td><td>Pesquise o nome e confira <strong>Área</strong> e <strong>Pasta</strong>.</td></tr>
+          <tr><td>A importação indica uma dependência ausente.</td><td>Inclua o arquivo apontado junto ao pacote ou disponibilize o componente necessário.</td></tr>
+          <tr><td>A importação indica um identificador duplicado.</td><td>Use um identificador próprio ou reutilize a entrada existente.</td></tr>
+          <tr><td>O pacote de reinstalação está ausente.</td><td>Restaure o cache a partir de um backup. O gerenciador precisa desse pacote para a reinstalação sem internet.</td></tr>
+        </tbody></table></div>
+      </section>
+
+      <section id="manutencao">
+        <h2>Informações para manutenção</h2>
+        <details><summary>Armazenamento e modo de desenvolvimento</summary><p>As escolhas ficam no armazenamento global do perfil, em <code>component-manager/index.json</code>. O cache está em <code>component-manager/cache</code>, com uma única cópia de cada arquivo compartilhado. As bibliotecas filtradas em <code>component-manager/libraries</code> informam ao núcleo quais pacotes estão instalados.</p><p>No modo de desenvolvimento, arquivos fora da instalação empacotada e do armazenamento de componentes próprios são preservados. O gerenciador não remove arquivos do código-fonte.</p></details>
+        <p>Este guia acompanha a extensão para consulta offline e também é publicado na Central de Ajuda.</p>
+      </section>
+      <p class="foot">LasecSimul · Guia de componentes e instalação · <a href="#inicio">Voltar ao início do guia</a></p>
+    </article>
+  </div>
+</body>
+</html>

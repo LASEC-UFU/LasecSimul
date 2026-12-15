@@ -1,3 +1,5 @@
+import { componentPreferences } from "../../catalog/componentManager";
+import { WorkspaceSection } from "../webview/workspace";
 import * as path from "path";
 import * as vscode from "vscode";
 import type { WebviewGeometry } from "../webview/visualDocument";
@@ -8,6 +10,7 @@ import { PaletteEntry, PaletteItem, paletteItemsOf, PaletteSnapshotStore } from 
 interface PaletteHostState {
   catalog: PaletteEntry[];
   language: LasecSimulLanguage;
+  enabledSections: WorkspaceSection[];
 }
 
 type PaletteWebviewMessage =
@@ -159,10 +162,11 @@ export class ComponentPaletteViewProvider implements vscode.WebviewViewProvider 
       iconSvgInline: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 18h18M5 15l4-5 3 3 6-8"/><circle cx="18" cy="5" r="2"/></svg>',
       defaultProperties: {}, paletteActionCommand: "lasecsimul.openIdent",
     };
-    const tools = paletteItemsOf(this.extensionUri.fsPath, [action, identAction]);
+    const tools = componentPreferences().sections.includes("control") ? paletteItemsOf(this.extensionUri.fsPath, [action, identAction]) : [];
     return {
       catalog: [...(this.items ?? []), ...tools].map((item) => this.entryForWebview(item)),
       language: this.language,
+      enabledSections: componentPreferences().sections,
     };
   }
 

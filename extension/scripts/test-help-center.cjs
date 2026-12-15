@@ -23,6 +23,19 @@ try {
   const codeIndex = fs.readFileSync(path.join(root, 'site', 'code-examples.html'), 'utf8');
   check(codeIndex.includes('esp32-wifi-transparent/src/main.cpp') && codeIndex.includes('fpga-vhdl-counter/counter.vhd'), 'a lista de exemplos não incluiu os exemplos de firmware e FPGA');
   const introduction = fs.readFileSync(path.join(root, 'site', 'introduction.html'), 'utf8');
+  check(introduction.includes('id="biblioteca"') && introduction.includes('guides/component-manager/visao-geral.png'), 'introdução sem seção ilustrada da biblioteca');
+  const guide = fs.readFileSync(path.join(root, 'site', 'guides', 'component-manager', 'index.html'), 'utf8');
+  for (const section of ['instalado-visivel', 'abas', 'dispositivos', 'espressif', 'importar', 'pastas', 'aplicar', 'situacoes']) {
+    check(guide.includes(`id="${section}"`), `seção ausente no guia: ${section}`);
+  }
+  const pictures = [...guide.matchAll(/src="([a-z0-9-]+\.png)"/g)];
+  check(pictures.length === 7, 'guia deve conter as sete capturas da interface');
+  for (const [, name] of pictures) {
+    const bytes = fs.readFileSync(path.join(root, 'site', 'guides', 'component-manager', name));
+    check(bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), `captura inválida: ${name}`);
+  }
+  const indexHtml = fs.readFileSync(path.join(root, 'site', 'index.html'), 'utf8');
+  check(indexHtml.includes('Guias de uso') && indexHtml.includes('id="guide-component-manager"'), 'guia ausente da navegação ou da pesquisa');
   check(introduction.includes('Eletrônica analógica') && introduction.includes('PLC IEC 61131-3') && introduction.includes('ESP32 e firmware emulado') && introduction.includes('id="core-runtime"') && introduction.includes('N\u00e3o s\u00e3o dois produtos que precisam ser integrados'), 'introducao detalhada ou modelo comum HMI/Laboratorio ausente');
   const wifiPage = fs.readFileSync(path.join(root, 'site', 'code-examples', 'esp32-wifi-transparent-src-main-cpp.html'), 'utf8');
   check(wifiPage.includes('WiFi.begin') && wifiPage.includes('Baixar arquivo original'), 'o código do exemplo não foi exibido nem disponibilizado para download');
@@ -40,6 +53,7 @@ try {
   check(!fs.existsSync(path.join(root, 'site', 'components', 'test-sensor.html')), 'componente removido permaneceu publicado');
   console.log('Help Center fixture: descoberta, propriedades, portas, sincronização de ícone e remoção validados.');
 } finally {
+  if (path.dirname(path.resolve(fixtureDir)) !== path.resolve(os.tmpdir()) || !path.basename(fixtureDir).startsWith('lasecsimul-help-')) throw new Error('Pasta de fixture inválida');
   fs.rmSync(fixtureDir, { recursive: true, force: true });
   const restore = spawnSync(process.execPath, [path.join(root, 'scripts', 'build-help-center.cjs')], { cwd: root, env: { ...process.env, HELP_CATALOG_FIXTURE: '' }, encoding: 'utf8' });
   if (restore.status !== 0) throw new Error(restore.stderr || restore.stdout);

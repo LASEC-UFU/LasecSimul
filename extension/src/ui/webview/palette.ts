@@ -5,6 +5,7 @@ import { watchWebviewGeometry } from "./windowGeometry.js";
 interface PaletteState {
   catalog: PaletteRenderableEntry[];
   language: "pt-BR" | "en";
+  enabledSections?: WorkspaceSection[];
 }
 
 interface WindowWithPaletteState extends Window {
@@ -31,6 +32,10 @@ let query = persisted.query ?? "";
  * `normalizeWorkspaceSelection` aceita o que qualquer versao gravou -- inclusive `"process"`, a aba
  * Processo removida, que volta como Controle. */
 let section: WorkspaceSection = normalizeWorkspaceSelection(persisted.section).section;
+
+function enabledSections(): readonly WorkspaceSection[] {
+  return state.enabledSections ?? WORKSPACE_SECTION_ORDER;
+}
 
 function persistNavigationState(): void {
   vscode?.setState({ query, section });
@@ -142,10 +147,12 @@ function workspaceTabButton(tabSection: WorkspaceSection, active: boolean): HTML
 /** Setas movem foco+seleção entre as abas (padrão `role="tablist"`), com wrap nas pontas. */
 function handleWorkspaceTabsKeydown(event: KeyboardEvent, navigation: HTMLElement): void {
   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-  const currentIndex = WORKSPACE_SECTION_ORDER.indexOf(section);
+  const available = enabledSections();
+  if (!available.length) return;
+  const currentIndex = available.indexOf(section);
   const delta = event.key === "ArrowRight" ? 1 : -1;
-  const nextIndex = (currentIndex + delta + WORKSPACE_SECTION_ORDER.length) % WORKSPACE_SECTION_ORDER.length;
-  const nextSection = WORKSPACE_SECTION_ORDER[nextIndex];
+  const nextIndex = (currentIndex + delta + available.length) % available.length;
+  const nextSection = available[nextIndex];
   if (!nextSection || nextSection === section) return;
   event.preventDefault();
   section = nextSection;
@@ -163,7 +170,7 @@ function renderWorkspaceTabs(): HTMLElement {
 
   const row = document.createElement("div");
   row.className = "palette-tabs__row";
-  for (const tabSection of WORKSPACE_SECTION_ORDER) {
+  for (const tabSection of enabledSections()) {
     row.appendChild(workspaceTabButton(tabSection, section === tabSection));
   }
   navigation.appendChild(row);
@@ -273,6 +280,7 @@ function renderTreeNode(node: PaletteTreeNode, depth: number): HTMLElement {
 }
 
 function render(): void {
+  if (!enabledSections().includes(section) && enabledSections()[0]) section = enabledSections()[0]!;
   if (!app) return;
   const activeElement = document.activeElement;
   const shouldRestoreSearchFocus = activeElement instanceof HTMLInputElement && activeElement.classList.contains("palette__search-input");
@@ -280,7 +288,7 @@ function render(): void {
   const selectionEnd = shouldRestoreSearchFocus ? activeElement.selectionEnd : null;
   // Com qualquer texto, a busca atravessa todas as abas e subseções; sem texto, a navegação
   // continua limitada à aba selecionada.
-  const tree = buildPaletteTree(state.catalog, query, query.trim() ? undefined : section, state.language);
+  const tree = buildPaletteTree(enabledSections().length ? state.catalog : [], query, query.trim() ? undefined : section, state.language);
   const visibleComponents = collectVisibleComponents(tree).filter((node) => !node.disabled);
   app.innerHTML = "";
 

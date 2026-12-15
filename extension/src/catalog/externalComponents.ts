@@ -74,7 +74,7 @@ function collectAssetReferences(value: unknown, key: string | undefined, output:
     return;
   }
   if (typeof value !== "string" || !value.trim()) return;
-  if (key === "asset" || key === "manifest" || key === "library" || key === "path") output.add(value);
+  if (key === "asset" || key === "manifest" || key === "library" || key === "path" || key === "href" || key === "iconPath") output.add(value);
 }
 
 /** Dependências de arquivo declaradas. nativeEntry é obrigatório; assets/dependencies são aditivos. */
@@ -84,8 +84,10 @@ export function manifestDependencyPaths(manifestPath: string, json: Record<strin
   if (nativeEntry) for (const value of Object.values(nativeEntry)) if (typeof value === "string") references.add(value);
   collectAssetReferences(json.dependencies, "dependencies", references);
   collectAssetReferences(json.package, "package", references);
+  collectAssetReferences(json.symbol, "symbol", references);
   collectAssetReferences(json.logicSymbolPackage, "logicSymbolPackage", references);
   collectAssetReferences(json.icon, "icon", references);
+  collectAssetReferences(json.iconPath, "iconPath", references);
   const base = path.dirname(manifestPath);
   return [...references]
     .filter((reference) => !reference.startsWith("data:") && !/^https?:\/\//i.test(reference))
