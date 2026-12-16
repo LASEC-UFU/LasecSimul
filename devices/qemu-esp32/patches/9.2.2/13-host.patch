@@ -1,0 +1,57 @@
+Defeitos do QEMU ligados ao computador que o roda
+
+Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
+Problema: O softfloat confiava no fmaf() do host sem testá-lo (issue 5023); no Windows o QEMU abria arquivos em modo texto e um estado salvo com migrate file: não carregava.
+Por que: Os dois atingem o QEMU do ESP32 e o do STM32 no Windows.
+Protegido por: fpu_arredondamento do autoteste do STM32, salvar e restaurar a stm32f405-simul (auditoria, issues 803 e 2155)
+No upstream: Candidatos ao upstream; a 5023 está aberta lá.
+Sai quando: Quando a base trouxer correções equivalentes.
+---
+diff --git a/fpu/softfloat.c b/fpu/softfloat.c
+index 027a8e576d368223235c77b67de650faf836f9ec..4c1869d20db0752659632433b7b4fad53147ae54 100644
+--- a/fpu/softfloat.c
++++ b/fpu/softfloat.c
+@@ -5275,4 +5275,25 @@ static void __attribute__((constructor)) softfloat_init(void)
+     if (ur.s != 0x0020000000000001ULL) {
+         force_soft_fma = true;
+     }
++
++    /*
++     * fmaf() is another function of the host's library, so it has its own
++     * test.  Some versions of it work in double precision and round twice
++     * (the first row), or overflow in the product (the second row); see
++     *   https://gitlab.com/qemu-project/qemu/-/issues/5023
++     */
++    static const uint32_t fmaf_test[][4] = {
++        { 0x3f800001, 0x3f7ffffe, 0x4b800001, 0x4b800001 },
++        { 0x7f7fffff, 0x40000000, 0xff7fffff, 0x7f7fffff },
++    };
++    for (size_t i = 0; i < ARRAY_SIZE(fmaf_test); i++) {
++        union_float32 fa = { .s = fmaf_test[i][0] };
++        union_float32 fb = { .s = fmaf_test[i][1] };
++        union_float32 fc = { .s = fmaf_test[i][2] };
++        union_float32 fr = { .h = fmaf(fa.h, fb.h, fc.h) };
++
++        if (fr.s != fmaf_test[i][3]) {
++            force_soft_fma = true;
++        }
++    }
+ }
+diff --git a/io/channel-file.c b/io/channel-file.c
+index 2ea8d083600c7f51ae85ba343fbbd6136a0b0bb6..e84e49f0c4913a6d872f7f7d4f9df23e78f0d23f 100644
+--- a/io/channel-file.c
++++ b/io/channel-file.c
+@@ -68,6 +68,13 @@ qio_channel_file_new_path(const char *path,
+ 
+     ioc = QIO_CHANNEL_FILE(object_new(TYPE_QIO_CHANNEL_FILE));
+ 
++    /*
++     * A channel carries bytes. Without O_BINARY the Windows C runtime opens
++     * the file in text mode: a write turns each LF into CR LF and a read
++     * stops at the first 0x1A, so "migrate file:" wrote a stream that
++     * "-incoming file:" could not load.
++     */
++    flags |= O_BINARY;
+     if (flags & O_CREAT) {
+         ioc->fd = qemu_create(path, flags & ~O_CREAT, mode, errp);
+     } else {

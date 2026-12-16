@@ -4,7 +4,7 @@ Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
 Problema: Os modelos da Espressif respondem ao driver, mas o sinal não sai no pino: sem eles não há circuito.
 Por que: Cada periférico espelha no Core o que muda nos pinos e recebe dele o que entra. O motor é um só; o que muda de chip para chip fica em tabelas e tradutores de registradores (patch 08). O controlador USB DWC2 e a porta serial virtual não são da família: servem a qualquer chip que os tenha (os STM32F4, F7 e H7 têm o mesmo DWC2).
 Depende de: 01, 05
-Protegido por: scripts/test-esp32-firmware.mjs, scripts/test-esp-board.mjs
+Protegido por: scripts/test-esp32-firmware.mjs, scripts/test-mcu-board.mjs
 No upstream: GPIO, UART, I2C, SPI, LEDC, RMT e TWAI do upstream ficam intactos e servem às máquinas de fábrica.
 Sai quando: Não se aplica: a ligação com o circuito é do LasecSimul.
 ---
@@ -4833,7 +4833,7 @@ index 0000000000000000000000000000000000000000..b245e4aa83887c470f530425352bcd8d
 +type_init(esp32_rtcio_register_types)
 diff --git a/hw/misc/esp32_sens.c b/hw/misc/esp32_sens.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..7243c9b94d36c47e03e3820617524e6eb10466e4
+index 0000000000000000000000000000000000000000..03c6eb12f8465dda8ec05c6e3f5cc4807b314853
 --- /dev/null
 +++ b/hw/misc/esp32_sens.c
 @@ -0,0 +1,458 @@
@@ -4964,7 +4964,7 @@ index 0000000000000000000000000000000000000000..7243c9b94d36c47e03e3820617524e6e
 + * ESP-IDF sets it. */
 +static uint32_t esp32_sens_vnext_meas(Esp32SensState *s, int unit)
 +{
-+    vnext_b_lockstep_input_barrier();
++    vnext_b_lockstep_analog_barrier();
 +    const int channel = unit ? s->channel2 : s->channel1;
 +    const uint32_t atten = (s->regs[(unit ? SENS_SAR_ATTEN2 : SENS_SAR_ATTEN1) / 4] >> (2 * channel)) & 3u;
 +    const uint32_t width = 9 + ((s->regs[SENS_SAR_START_FORCE / 4] >> (unit ? 2 : 0)) & 3u);

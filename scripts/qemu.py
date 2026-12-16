@@ -8,9 +8,10 @@ ordem, as opcoes de compilacao, as ROMs e o que cada chip usa. Passo a passo: do
   prepare <pasta>             baixa o commit, confere a tag e aplica os patches (os scripts de compilacao usam este)
   try <tag ou commit> <pasta> o mesmo sobre outra base: conta, por conjunto, o que nao se aplicou; nao muda a definicao
   export <pasta> [--tag T]    refaz os patches a partir de um fonte alterado; com --tag, adota a base nova
-  configure-args, configure-stamp <plataforma>  as opcoes do configure (usados pelos scripts de compilacao)
-  provenance <executavel> <plataforma>  o texto de procedencia
-  models <executavel>         so' os testes dos modelos (tests/qtest/esp), sem firmware (docs/76)
+  configure-args, configure-stamp <plataforma> [--build B]  as opcoes do configure (usados pelos scripts de compilacao);
+                              --build: uma compilacao extra (build.extra), como o qemu-system-arm do STM32
+  provenance <executavel> <plataforma> [--build B]  o texto de procedencia
+  models <executavel>         so' os testes dos modelos (tests/qtest/esp e os das compilacoes extras), sem firmware
   test <executavel>           os testes de aceite: modelos, bateria do ESP32, placas, partida e depurador
   compare <executavel> [--against <outro>]  a velocidade dos dois, alternados
   promote <pasta do dist>     depois dos testes: troca o executavel versionado e registra os hashes
@@ -137,6 +138,11 @@ def command_status(args):
         good = actual == runtime["sha256"]
         problems += not good
         print(f"  {'ok ' if good else 'DIFERENTE'} {platform}: {runtime['executable']} {actual}")
+        for name, expected in runtime.get("extra", {}).items():
+            path = HOME / runtime["directory"] / name
+            actual = sha256(path) if path.exists() else "ausente"
+            problems += actual != expected
+            print(f"  {'ok ' if actual == expected else 'DIFERENTE'} {platform}: {name} {actual}")
     if definition.get("previous"):
         print(f"Anterior: {definition['previous']['note']} (git {definition['previous']['gitCommit'][:12]})")
     sys.exit(1 if problems else 0)
@@ -240,19 +246,32 @@ def accepted_cflags(cflags):
     return " ".join(kept)
 
 
-def command_configure_args(args):
-    build = load()["build"]
-    platform = build["platforms"][args.platform]
+def extra_build(definition, name):
+    """A compilacao extra `name` (build.extra de qemu.json): outro alvo do mesmo fonte, num diretorio proprio."""
+    found = next((entry for entry in definition["build"].get("extra", []) if entry["name"] == name), None)
+    if not found:
+        fail(f"qemu.json nao tem a compilacao {name}")
+    return found
+
+
+def configure_list(definition, platform, name=None, quote=False):
+    build = definition["build"]
+    extra = extra_build(definition, name) if name else None
     cflags = accepted_cflags(build["cflags"])
-    print("\n".join([f"--target-list={build['target']}", *(f"--enable-{name}" for name in build["enable"]), *build["options"],
-                     *([f"--extra-cflags={cflags}"] if cflags else []), *platform["options"]]))
+    cflags_option = [f"--extra-cflags='{cflags}'" if quote else f"--extra-cflags={cflags}"] if cflags else []
+    return [f"--target-list={extra['target'] if extra else build['target']}", *(f"--enable-{option}" for option in build["enable"]),
+            *build["options"], *(extra["options"] if extra else []), *cflags_option, *build["platforms"][platform]["options"]]
+
+
+def command_configure_args(args):
+    print("\n".join(configure_list(load(), args.platform, args.build)))
 
 
 def command_configure_stamp(args):
     """O que obriga a compilar do zero: o fonte (com os patches) e as opcoes. Refeito o fonte, os arquivos do meson tem
     data nova, e o meson do MSYS2 nao sabe se configurar de novo sozinho."""
     definition = load()
-    print(hashlib.sha256(json.dumps([definition["source"]["tree"], definition["build"], args.platform]).encode()).hexdigest())
+    print(hashlib.sha256(json.dumps([definition["source"]["tree"], definition["build"], args.platform, args.build]).encode()).hexdigest())
 
 
 def command_provenance(args):
@@ -260,15 +279,8 @@ def command_provenance(args):
     source = definition["source"]
     print(f"QEMU: {source['repository']} {source['tag']}\nCommit: {source['commit']}\nSource tree with the patches: {source['tree']}")
     print("Patches:\n" + "\n".join(f"  {entry['sha256']}  {entry['file']}" for entry in definition["patches"]))
-    print("Configure: " + " ".join(command_args(definition, args.platform)))
+    print("Configure: " + " ".join(configure_list(definition, args.platform, args.build, quote=True)))
     print(f"Executable SHA-256: {sha256(args.executable)}")
-
-
-def command_args(definition, platform):
-    build = definition["build"]
-    cflags = accepted_cflags(build["cflags"])
-    return [f"--target-list={build['target']}", *(f"--enable-{name}" for name in build["enable"]), *build["options"],
-            *([f"--extra-cflags='{cflags}'"] if cflags else []), *build["platforms"][platform]["options"]]
 
 
 def core_test(name):
@@ -292,21 +304,39 @@ def runtime_environment(definition):
     return environment
 
 
-def command_models(args):
-    """Os testes dos modelos (tests/qtest/esp), cada caso num processo: uma afirmacao falsa encerra o processo inteiro."""
+def extra_executables(definition, executable):
+    """Os executaveis das compilacoes extras, ao lado de `executable` (o mesmo dist)."""
     suffix = ".exe" if os.name == "nt" else ""
+    return {entry["name"]: Path(executable).resolve().parent / (entry["executable"] + suffix) for entry in definition["build"].get("extra", [])}
+
+
+def command_models(args):
+    """Os testes dos modelos (tests/qtest/esp e os das compilacoes extras), cada caso num processo: uma afirmacao falsa
+    encerra o processo inteiro."""
+    definition = load()
     candidate = Path(args.executable).resolve()
-    out = candidate.parent.parent / "out"
-    suite = out / "tests" / "qtest" / "esp" / ("esp-qtest" + suffix)
-    if not suite.exists():
-        fail(f"falta {suite}: ele sai da mesma compilacao do executavel")
+    failed = run_models(definition, candidate, candidate.parent.parent / "out", "tests/qtest/esp/esp-qtest", "xtensa", "/esp/")
+    for entry in definition["build"].get("extra", []):
+        if entry.get("models"):
+            failed += run_models(definition, extra_executables(definition, candidate)[entry["name"]],
+                                 candidate.parent.parent / f"out-{entry['name']}", entry["models"], entry["target"].split("-")[0],
+                                 f"/{Path(entry['models']).parent.name}/")
+    sys.exit(1 if failed else 0)
+
+
+def run_models(definition, candidate, out, suite_path, architecture, marker):
+    """Uma suite de modelos com `candidate`; devolve quantos casos falharam."""
+    suffix = ".exe" if os.name == "nt" else ""
+    suite = out / (suite_path + suffix)
+    if not suite.exists() or not candidate.exists():
+        fail(f"falta {suite} ou {candidate}: saem da mesma compilacao")
     # Ao lado da compilacao o QEMU acha as ROMs; o nome tem de terminar em -system-<arquitetura>.
-    copied = out / ("aceite-system-xtensa" + suffix)
+    copied = out / (f"aceite-system-{architecture}" + suffix)
     shutil.copyfile(candidate, copied)
     copied.chmod(0o755)
-    environment = {**runtime_environment(load()), "QTEST_QEMU_BINARY": str(copied).replace("\\", "/")}
+    environment = {**runtime_environment(definition), "QTEST_QEMU_BINARY": str(copied).replace("\\", "/")}
     listed = subprocess.run([str(suite), "-l"], cwd=out, env=environment, capture_output=True, text=True, stdin=subprocess.DEVNULL)
-    cases = [line.lstrip("# ").strip() for line in listed.stdout.splitlines() if "/esp/" in line]
+    cases = [line.lstrip("# ").strip() for line in listed.stdout.splitlines() if marker in line]
     if not cases:
         fail(f"a suite nao listou nenhum caso (saida {listed.returncode}): {listed.stdout[-400:]}{listed.stderr[-400:]}")
 
@@ -325,16 +355,23 @@ def command_models(args):
         if not passed:
             print(f"  FALHOU {case}: {reason[:300]}")
     failed = sum(not passed for _, passed, _ in results)
-    print(f"[qemu] modelos: {len(cases) - failed} de {len(cases)} casos")
+    print(f"[qemu] modelos {suite.stem}: {len(cases) - failed} de {len(cases)} casos")
     copied.unlink(missing_ok=True)
-    sys.exit(1 if failed else 0)
+    return failed
 
 
 def command_test(args):
     definition = load()
     executable = str(Path(args.executable).resolve())
-    environment = {**runtime_environment(definition), "LASECSIMUL_TEST_QEMU_BINARY": executable}
+    extras = extra_executables(definition, executable)
+    arm = str(extras["arm"]) if "arm" in extras else None
+    environment = {**runtime_environment(definition), "LASECSIMUL_TEST_QEMU_BINARY": executable,
+                   **({"LASECSIMUL_TEST_QEMU_ARM": arm} if arm else {})}
     chips = list(definition["chips"])
+    esp_chips = [chip for chip in chips if not definition["chips"][chip].get("executable")]
+    stm32_chips = [chip for chip in chips if definition["chips"][chip].get("executable") == "qemu-system-arm"]
+    board = ["node", ROOT / "scripts/test-mcu-board.mjs", "--qemu", executable, *(["--qemu-arm", arm] if arm else []), "--boards"]
+    make = ["make", "-C"]
     steps = [
         ("modelos da Espressif", [sys.executable, ROOT / "scripts/qemu.py", "models", executable]),
         # Uma corrida entre threads so' aparece as vezes: cinco rodadas.
@@ -346,16 +383,24 @@ def command_test(args):
                                *(f"-={ROOT / 'vnext_prototype' / guest / '.pio/build/esp32dev/merged.bin'}" for guest in LOOP_GUESTS)]),
         ("atalhos dos lacos no S3", ["node", ROOT / "scripts/test-loop-skip.mjs", f"--qemu={executable}", "--seconds=2",
                                      f"{EXAMPLE / 'primeiros-passos.lsproj'}={EXAMPLE / 'primeiros-passos.bin'}"]),
-        *((f"placa {chip}", ["node", ROOT / "scripts/test-mcu-board.mjs", "--qemu", executable, "--boards", chip]) for chip in (*chips, "esp32s3_otg")),
-        ("dois iguais na mesma sessao", ["node", ROOT / "scripts/test-mcu-board.mjs", "--qemu", executable, "--boards", f"{chips[-1]},{chips[-1]}"]),
-        ("todos os chips na mesma sessao", ["node", ROOT / "scripts/test-mcu-board.mjs", "--qemu", executable, "--boards", ",".join(chips)]),
+        # Os firmwares do STM32 saem do arm-none-eabi-gcc (o do MSYS2 no Windows); o do HAL baixa o STM32Cube conferido.
+        *((f"firmware {folder}", [*make, ROOT / "vnext_prototype" / folder]) for folder in ("guest_stm32_selftest", "guest_stm32_hal")
+          if stm32_chips),
+        *((f"placa {chip}", [*board, chip]) for chip in (*chips, "esp32s3_otg")),
+        *((f"placa {chip} pelo STM32Cube/HAL", [*board, chip, "--stm32-image", "vnext_prototype/guest_stm32_hal/build/hal.elf"])
+          for chip in stm32_chips),
+        *((("depurador do STM32", ["node", ROOT / "scripts/test-stm32-gdb.mjs", "--qemu-arm", arm]),) if stm32_chips else ()),
+        ("dois iguais na mesma sessao", [*board, f"{esp_chips[-1]},{esp_chips[-1]}"]),
+        *((f"dois {chip} na mesma sessao", [*board, f"{chip},{chip}"]) for chip in stm32_chips),
+        ("todos os chips na mesma sessao", [*board, ",".join(chips)]),
     ]
     failed = []
     for name, command in steps:
         print(f"== {name}", flush=True)
         if subprocess.run([str(part) for part in command], cwd=ROOT, env=environment).returncode:
             failed.append(name)
-    evidence = {"executable": sha256(executable), "tree": definition["source"]["tree"], "passed": not failed,
+    evidence = {"executable": sha256(executable), "extra": {path.name: sha256(path) for path in extras.values()},
+                "tree": definition["source"]["tree"], "passed": not failed,
                 "at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "steps": [name for name, _ in steps], "failed": failed}
     target = Path(executable).parent / "ACCEPTANCE.json"
     target.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -387,6 +432,10 @@ def command_promote(args):
         fail("os testes de aceite nao passaram, ou sao de outro executavel")
     if evidence["tree"] != definition["source"]["tree"]:
         fail("o executavel testado nao e' deste fonte: compile de novo depois do export")
+    extras = {path.name: path for path in extra_executables(definition, candidate).values()}
+    for name, path in extras.items():
+        if not path.exists() or evidence.get("extra", {}).get(name) != sha256(path):
+            fail(f"{name} falta em {dist} ou nao e' o testado")
     target = HOME / runtime["directory"] / runtime["executable"]
     previous = sha256(target)
     if previous == digest:
@@ -395,9 +444,13 @@ def command_promote(args):
     if git(ROOT, "status", "--porcelain", "--", str(target.relative_to(ROOT))).stdout.strip():
         fail(f"{target.name} tem mudanca nao commitada: o rollback nao teria para onde voltar")
     note = args.previous_note or git(ROOT, "log", "-1", "--format=%s", last).stdout.strip()
-    definition["previous"] = {"gitCommit": last, "sha256": previous, "note": note}
+    previous_extra = {name: sha256(target.parent / name) for name in extras if (target.parent / name).exists()}
+    definition["previous"] = {"gitCommit": last, "sha256": previous, "extra": previous_extra, "note": note}
     runtime["sha256"] = digest
+    runtime["extra"] = {name: sha256(path) for name, path in extras.items()}
     shutil.copyfile(candidate, target)
+    for name, path in extras.items():
+        shutil.copyfile(path, target.parent / name)
     provenance = dist / "BUILD-PROVENANCE.txt"
     if provenance.exists():
         shutil.copyfile(provenance, target.parent / "BUILD-PROVENANCE.txt")
@@ -406,6 +459,7 @@ def command_promote(args):
     source = definition["source"]
     certificate.update(source_repo=source["repository"].removesuffix(".git"), branch=source["tag"], head=source["commit"], source_dirty=False,
                        canonical_executable_sha256=digest.upper(), canonical_executable_timestamp=evidence["at"],
+                       extra_executables_sha256={name: value.upper() for name, value in runtime["extra"].items()},
                        previous_executable_sha256=previous.upper(), previous_executable_rollback_copy=f"git {last}: {target.relative_to(ROOT).as_posix()}",
                        source_patch=f"devices/qemu-esp32/{definition['patchDirectory']} (devices/qemu-esp32/qemu.json)",
                        last_validated_test="scripts/qemu.py test: " + ", ".join(evidence["steps"]), last_validated_at=evidence["at"])
@@ -431,6 +485,9 @@ def command_rollback(args):
     restored = sha256(HOME / "bin" / "qemu-system-xtensa.exe")
     if restored != previous["sha256"]:
         fail(f"o executavel restaurado ({restored}) nao e' o registrado ({previous['sha256']})")
+    for name, expected in previous.get("extra", {}).items():
+        if sha256(HOME / "bin" / name) != expected:
+            fail(f"{name} restaurado nao e' o registrado ({expected})")
     print(f"[qemu] de volta a {previous['note']} ({restored}). Confira com os testes e faca o commit.")
 
 
@@ -441,9 +498,9 @@ def main():
     command = commands.add_parser("prepare"); command.add_argument("directory"); command.set_defaults(run=command_prepare)
     command = commands.add_parser("try"); command.add_argument("base"); command.add_argument("directory"); command.set_defaults(run=command_try)
     command = commands.add_parser("export"); command.add_argument("directory"); command.add_argument("--tag"); command.set_defaults(run=command_export)
-    command = commands.add_parser("configure-args"); command.add_argument("platform"); command.set_defaults(run=command_configure_args)
-    command = commands.add_parser("configure-stamp"); command.add_argument("platform"); command.set_defaults(run=command_configure_stamp)
-    command = commands.add_parser("provenance"); command.add_argument("executable"); command.add_argument("platform"); command.set_defaults(run=command_provenance)
+    command = commands.add_parser("configure-args"); command.add_argument("platform"); command.add_argument("--build"); command.set_defaults(run=command_configure_args)
+    command = commands.add_parser("configure-stamp"); command.add_argument("platform"); command.add_argument("--build"); command.set_defaults(run=command_configure_stamp)
+    command = commands.add_parser("provenance"); command.add_argument("executable"); command.add_argument("platform"); command.add_argument("--build"); command.set_defaults(run=command_provenance)
     command = commands.add_parser("models"); command.add_argument("executable"); command.set_defaults(run=command_models)
     command = commands.add_parser("test"); command.add_argument("executable"); command.set_defaults(run=command_test)
     command = commands.add_parser("compare"); command.add_argument("executable"); command.add_argument("--against"); command.add_argument("--rounds", type=int, default=3)

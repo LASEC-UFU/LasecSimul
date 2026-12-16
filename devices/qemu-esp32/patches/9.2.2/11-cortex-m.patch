@@ -1,0 +1,1511 @@
+Núcleo Cortex-M: correções do upstream trazidas e as achadas aqui
+
+Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
+Problema: Um Lockup derrubava o QEMU inteiro; o WFE era um laço ativo, sem o evento do EXTI; o DebugMonitor e o SLEEPONEXIT não existiam; o fim de um LDRD numa região do MPU que acaba no meio da página passava sem falha; o GDB não lia a memória com o MPU ligado; não havia o CYCCNT do DWT.
+Por que: O STM32F405 (docs/79) roda o firmware do aluno com falhas, interrupções, sono e depurador como o chip. A auditoria das issues (docs/stm32-qemu-issues-audit.md) diz de onde vem cada correção.
+Protegido por: stm32-qtest (tests/qtest/stm32), test-mcu-board.mjs --boards stm32f405: falhas, hardfault, mpu, wfe, sono_na_saida, troca_de_tarefas, lockup, NRST, scripts/test-stm32-gdb.mjs
+No upstream: 12 commits do upstream trazidos para a 9.2 (auditoria, seção 5); o resto é nosso, candidato ao upstream.
+Sai quando: Commit a commit, quando a base trouxer cada um.
+---
+diff --git a/hw/arm/armv7m.c b/hw/arm/armv7m.c
+index 7c68525a9e6a140f823646a0959e7c85ff9172a8..9a25177193091c3019ab713113f0b9fdeb24445a 100644
+--- a/hw/arm/armv7m.c
++++ b/hw/arm/armv7m.c
+@@ -246,6 +246,17 @@ static const MemoryRegionOps ppb_default_ops = {
+     .valid.max_access_size = 8,
+ };
+ 
++/* RXEV, the event input of the core: what wakes a WFE besides interrupts and SEV */
++static void armv7m_rxev(void *opaque, int n, int level)
++{
++    ARMv7MState *s = opaque;
++
++    if (level && s->cpu) {
++        s->cpu->env.event_register = true;
++        qemu_cpu_kick(CPU(s->cpu));
++    }
++}
++
+ static void armv7m_instance_init(Object *obj)
+ {
+     ARMv7MState *s = ARMV7M(obj);
+@@ -273,6 +284,8 @@ static void armv7m_instance_init(Object *obj)
+                                 TYPE_BITBAND);
+     }
+ 
++    qdev_init_gpio_in_named(DEVICE(obj), armv7m_rxev, "rxev", 1);
++
+     s->refclk = qdev_init_clock_in(DEVICE(obj), "refclk", NULL, NULL, 0);
+     s->cpuclk = qdev_init_clock_in(DEVICE(obj), "cpuclk", NULL, NULL, 0);
+ }
+@@ -515,6 +528,22 @@ static void armv7m_realize(DeviceState *dev, Error **errp)
+                                             sysbus_mmio_get_region(sbd, 0), 1);
+     }
+ 
++    /* The cycle counter of the v7-M and v8-M Mainline cores (the v6-M one has no CYCCNT) */
++    if (arm_feature(&s->cpu->env, ARM_FEATURE_M_MAIN)) {
++        object_initialize_child(OBJECT(dev), "armv7m-dwt",
++                                &s->dwt, TYPE_ARMV7M_DWT);
++        sbd = SYS_BUS_DEVICE(&s->dwt);
++        qdev_connect_clock_in(DEVICE(&s->dwt), "cpuclk", s->cpuclk);
++        s->dwt.nvic = &s->nvic;
++        if (!sysbus_realize(sbd, errp)) {
++            return;
++        }
++        memory_region_add_subregion_overlap(&s->container, 0xe0001000,
++                                            sysbus_mmio_get_region(sbd, 0), 1);
++        memory_region_add_subregion_overlap(&s->container, 0xe000edfc,
++                                            sysbus_mmio_get_region(sbd, 1), 1);
++    }
++
+     for (i = 0; i < ARRAY_SIZE(s->bitband); i++) {
+         if (s->enable_bitband) {
+             Object *obj = OBJECT(&s->bitband[i]);
+diff --git a/hw/intc/armv7m_nvic.c b/hw/intc/armv7m_nvic.c
+index 98f3cf59bcaa4412e4d5e0c6edb6cb493154cdd1..9ccc2bfc4a1ae74930ae4fa9507c7b82a1406895 100644
+--- a/hw/intc/armv7m_nvic.c
++++ b/hw/intc/armv7m_nvic.c
+@@ -22,8 +22,10 @@
+ #include "sysemu/runstate.h"
+ #include "target/arm/cpu.h"
+ #include "target/arm/cpu-features.h"
++#include "target/arm/internals.h"
+ #include "exec/exec-all.h"
+ #include "exec/memop.h"
++#include "qemu/error-report.h"
+ #include "qemu/log.h"
+ #include "qemu/module.h"
+ #include "trace.h"
+@@ -221,6 +223,29 @@ static int exc_group_prio(NVICState *s, int rawprio, bool targets_secure)
+     return rawprio;
+ }
+ 
++/*
++ * Update the pending state of an exception vector.
++ * This is the central function for all updates to vec->pending.
++ * Handles SEVONPEND: if this is a 0->1 transition on an external interrupt
++ * and SEVONPEND is set in the appropriate SCR, sets the event register.
++ */
++static void nvic_update_pending_state(NVICState *s, VecInfo *vec,
++                                      int irq, uint8_t next_pending_val)
++{
++    uint8_t prev_pending_val = vec->pending;
++    vec->pending = next_pending_val;
++
++    /* Check for 0->1 transition on interrupts (>= NVIC_FIRST_IRQ) only */
++    if (!prev_pending_val && next_pending_val && irq >= NVIC_FIRST_IRQ) {
++        int scr_bank = exc_targets_secure(s, irq) ? M_REG_S : M_REG_NS;
++        /* SEVONPEND: interrupt going to pending is a WFE wakeup event */
++        if (s->cpu->env.v7m.scr[scr_bank] & R_V7M_SCR_SEVONPEND_MASK) {
++            s->cpu->env.event_register = true;
++            qemu_cpu_kick(CPU(s->cpu));
++        }
++    }
++}
++
+ /* Recompute vectpending and exception_prio for a CPU which implements
+  * the Security extension
+  */
+@@ -516,7 +541,7 @@ static void armv7m_nvic_clear_pending(NVICState *s, int irq, bool secure)
+     }
+     trace_nvic_clear_pending(irq, secure, vec->enabled, vec->prio);
+     if (vec->pending) {
+-        vec->pending = 0;
++        nvic_update_pending_state(s, vec, irq, 0);
+         nvic_irq_update(s);
+     }
+ }
+@@ -579,10 +604,8 @@ static void do_armv7m_nvic_set_pending(void *opaque, int irq, bool secure,
+              * which saves having to have an extra argument is_terminal
+              * that we'd only use in one place.
+              */
+-            cpu_abort(CPU(s->cpu),
+-                      "Lockup: can't take terminal derived exception "
+-                      "(original exception priority %d)\n",
+-                      s->vectpending_prio);
++            s->lockup = "a vector could not be read for HardFault or NMI";
++            return;
+         }
+         /* We now continue with the same code as for a normal pending
+          * exception, which will cause us to pend the derived exception.
+@@ -614,6 +637,7 @@ static void do_armv7m_nvic_set_pending(void *opaque, int irq, bool secure,
+          * tell us whether this exception is synchronous or not.
+          */
+         int running = nvic_exec_prio(s);
++        bool debug_event = irq == ARMV7M_EXCP_DEBUG;
+         bool escalate = false;
+ 
+         if (exc_group_prio(s, vec->prio, secure) >= running) {
+@@ -640,23 +664,27 @@ static void do_armv7m_nvic_set_pending(void *opaque, int irq, bool secure,
+                 vec = &s->vectors[irq];
+             }
+             if (running <= vec->prio) {
+-                /* We want to escalate to HardFault but we can't take the
+-                 * synchronous HardFault at this point either. This is a
+-                 * Lockup condition due to a guest bug. We don't model
+-                 * Lockup, so report via cpu_abort() instead.
++                /*
++                 * We want to escalate to HardFault but we can't take the
++                 * synchronous HardFault at this point either: the guest
++                 * has a bug and the core locks up.
+                  */
+-                cpu_abort(CPU(s->cpu),
+-                          "Lockup: can't escalate %d to HardFault "
+-                          "(current priority %d)\n", irq, running);
++                s->lockup = "a fault inside HardFault or NMI, or with "
++                            "FAULTMASK set";
++                return;
+             }
+ 
+-            /* HF may be banked but there is only one shared HFSR */
+-            s->cpu->env.v7m.hfsr |= R_V7M_HFSR_FORCED_MASK;
++            /*
++             * HF may be banked but there is only one shared HFSR.  A BKPT
++             * that nothing handles has a bit of its own there.
++             */
++            s->cpu->env.v7m.hfsr |= debug_event ? R_V7M_HFSR_DEBUGEVT_MASK
++                                                : R_V7M_HFSR_FORCED_MASK;
+         }
+     }
+ 
+     if (!vec->pending) {
+-        vec->pending = 1;
++        nvic_update_pending_state(s, vec, irq, 1);
+         nvic_irq_update(s);
+     }
+ }
+@@ -743,9 +771,9 @@ void armv7m_nvic_set_pending_lazyfp(NVICState *s, int irq, bool secure)
+              * We want to escalate to HardFault but the context the
+              * FP state belongs to prevents the exception pre-empting.
+              */
+-            cpu_abort(CPU(s->cpu),
+-                      "Lockup: can't escalate to HardFault during "
+-                      "lazy FP register stacking\n");
++            s->lockup = "a fault while the FP registers were being saved "
++                        "for HardFault or NMI";
++            return;
+         }
+     }
+ 
+@@ -753,7 +781,7 @@ void armv7m_nvic_set_pending_lazyfp(NVICState *s, int irq, bool secure)
+         s->cpu->env.v7m.hfsr |= R_V7M_HFSR_FORCED_MASK;
+     }
+     if (!vec->pending) {
+-        vec->pending = 1;
++        nvic_update_pending_state(s, vec, irq, 1);
+         /*
+          * We do not call nvic_irq_update(), because we know our caller
+          * is going to handle causing us to take the exception by
+@@ -766,6 +794,52 @@ void armv7m_nvic_set_pending_lazyfp(NVICState *s, int irq, bool secure)
+     }
+ }
+ 
++void armv7m_nvic_check_lockup(NVICState *s)
++{
++    CPUState *cs = CPU(s->cpu);
++    CPUARMState *env = &s->cpu->env;
++
++    if (likely(!s->lockup)) {
++        return;
++    }
++
++    error_report("Cortex-M Lockup: %s. The core stays stopped until a reset. "
++                 "PC=0x%08x LR=0x%08x SP=0x%08x exception=%u CFSR=0x%08x "
++                 "HFSR=0x%08x MMFAR=0x%08x BFAR=0x%08x",
++                 s->lockup, env->regs[15], env->regs[14], env->regs[13],
++                 env->v7m.exception,
++                 env->v7m.cfsr[env->v7m.secure] | env->v7m.cfsr[M_REG_NS],
++                 env->v7m.hfsr, env->v7m.mmfar[env->v7m.secure],
++                 env->v7m.bfar);
++    s->lockup = NULL;
++
++    /*
++     * Like a core that is powered off, it runs nothing and no interrupt
++     * wakes it, while the rest of the machine goes on.  (The hardware would
++     * still take an NMI or a halt from a debugger.)
++     */
++    arm_set_cpu_power_state(s->cpu, PSCI_OFF);
++    cs->halted = 1;
++    cs->exception_index = EXCP_HLT;
++    cpu_loop_exit(cs);
++}
++
++void armv7m_nvic_set_debug_monitor(NVICState *s, bool enabled, bool pending)
++{
++    VecInfo *vec = &s->vectors[ARMV7M_EXCP_DEBUG];
++
++    if (vec->enabled != enabled || vec->pending != pending) {
++        vec->enabled = enabled;
++        nvic_update_pending_state(s, vec, ARMV7M_EXCP_DEBUG, pending);
++        nvic_irq_update(s);
++    }
++}
++
++bool armv7m_nvic_debug_monitor_pending(NVICState *s)
++{
++    return s->vectors[ARMV7M_EXCP_DEBUG].pending;
++}
++
+ /* Make pending IRQ active.  */
+ void armv7m_nvic_acknowledge_irq(NVICState *s)
+ {
+@@ -790,7 +864,7 @@ void armv7m_nvic_acknowledge_irq(NVICState *s)
+     trace_nvic_acknowledge_irq(pending, s->vectpending_prio);
+ 
+     vec->active = 1;
+-    vec->pending = 0;
++    nvic_update_pending_state(s, vec, pending, 0);
+ 
+     write_v7m_exception(env, s->vectpending);
+ 
+@@ -898,7 +972,7 @@ int armv7m_nvic_complete_irq(NVICState *s, int irq, bool secure)
+          * happens for external IRQs
+          */
+         assert(irq >= NVIC_FIRST_IRQ);
+-        vec->pending = 1;
++        nvic_update_pending_state(s, vec, irq, 1);
+     }
+ 
+     nvic_irq_update(s);
+@@ -1656,8 +1730,6 @@ static void nvic_writel(NVICState *s, uint32_t offset, uint32_t value,
+         }
+         /* We don't implement deep-sleep so these bits are RAZ/WI.
+          * The other bits in the register are banked.
+-         * QEMU's implementation ignores SEVONPEND and SLEEPONEXIT, which
+-         * is architecturally permitted.
+          */
+         value &= ~(R_V7M_SCR_SLEEPDEEP_MASK | R_V7M_SCR_SLEEPDEEPS_MASK);
+         cpu->env.v7m.scr[attrs.secure] = value;
+@@ -1721,38 +1793,57 @@ static void nvic_writel(NVICState *s, uint32_t offset, uint32_t value,
+                 (value & (1 << 10)) != 0;
+             s->sec_vectors[ARMV7M_EXCP_SYSTICK].active =
+                 (value & (1 << 11)) != 0;
+-            s->sec_vectors[ARMV7M_EXCP_USAGE].pending =
+-                (value & (1 << 12)) != 0;
+-            s->sec_vectors[ARMV7M_EXCP_MEM].pending = (value & (1 << 13)) != 0;
+-            s->sec_vectors[ARMV7M_EXCP_SVC].pending = (value & (1 << 15)) != 0;
++            nvic_update_pending_state(s, &s->sec_vectors[ARMV7M_EXCP_USAGE],
++                                      ARMV7M_EXCP_USAGE,
++                                      (value & (1 << 12)) != 0);
++            nvic_update_pending_state(s, &s->sec_vectors[ARMV7M_EXCP_MEM],
++                                      ARMV7M_EXCP_MEM,
++                                      (value & (1 << 13)) != 0);
++            nvic_update_pending_state(s, &s->sec_vectors[ARMV7M_EXCP_SVC],
++                                      ARMV7M_EXCP_SVC,
++                                      (value & (1 << 15)) != 0);
+             s->sec_vectors[ARMV7M_EXCP_MEM].enabled = (value & (1 << 16)) != 0;
+             s->sec_vectors[ARMV7M_EXCP_BUS].enabled = (value & (1 << 17)) != 0;
+             s->sec_vectors[ARMV7M_EXCP_USAGE].enabled =
+                 (value & (1 << 18)) != 0;
+-            s->sec_vectors[ARMV7M_EXCP_HARD].pending = (value & (1 << 21)) != 0;
++            nvic_update_pending_state(s, &s->sec_vectors[ARMV7M_EXCP_HARD],
++                                      ARMV7M_EXCP_HARD,
++                                      (value & (1 << 21)) != 0);
+             /* SecureFault not banked, but RAZ/WI to NS */
+             s->vectors[ARMV7M_EXCP_SECURE].active = (value & (1 << 4)) != 0;
+             s->vectors[ARMV7M_EXCP_SECURE].enabled = (value & (1 << 19)) != 0;
+-            s->vectors[ARMV7M_EXCP_SECURE].pending = (value & (1 << 20)) != 0;
++            nvic_update_pending_state(s, &s->vectors[ARMV7M_EXCP_SECURE],
++                                      ARMV7M_EXCP_SECURE,
++                                      (value & (1 << 20)) != 0);
+         } else {
+             s->vectors[ARMV7M_EXCP_MEM].active = (value & (1 << 0)) != 0;
+             if (arm_feature(&cpu->env, ARM_FEATURE_V8)) {
+                 /* HARDFAULTPENDED is not present in v7M */
+-                s->vectors[ARMV7M_EXCP_HARD].pending = (value & (1 << 21)) != 0;
++                nvic_update_pending_state(s, &s->vectors[ARMV7M_EXCP_HARD],
++                                          ARMV7M_EXCP_HARD,
++                                          (value & (1 << 21)) != 0);
+             }
+             s->vectors[ARMV7M_EXCP_USAGE].active = (value & (1 << 3)) != 0;
+             s->vectors[ARMV7M_EXCP_SVC].active = (value & (1 << 7)) != 0;
+             s->vectors[ARMV7M_EXCP_PENDSV].active = (value & (1 << 10)) != 0;
+             s->vectors[ARMV7M_EXCP_SYSTICK].active = (value & (1 << 11)) != 0;
+-            s->vectors[ARMV7M_EXCP_USAGE].pending = (value & (1 << 12)) != 0;
+-            s->vectors[ARMV7M_EXCP_MEM].pending = (value & (1 << 13)) != 0;
+-            s->vectors[ARMV7M_EXCP_SVC].pending = (value & (1 << 15)) != 0;
++            nvic_update_pending_state(s, &s->vectors[ARMV7M_EXCP_USAGE],
++                                      ARMV7M_EXCP_USAGE,
++                                      (value & (1 << 12)) != 0);
++            nvic_update_pending_state(s, &s->vectors[ARMV7M_EXCP_MEM],
++                                      ARMV7M_EXCP_MEM,
++                                      (value & (1 << 13)) != 0);
++            nvic_update_pending_state(s, &s->vectors[ARMV7M_EXCP_SVC],
++                                      ARMV7M_EXCP_SVC,
++                                      (value & (1 << 15)) != 0);
+             s->vectors[ARMV7M_EXCP_MEM].enabled = (value & (1 << 16)) != 0;
+             s->vectors[ARMV7M_EXCP_USAGE].enabled = (value & (1 << 18)) != 0;
+         }
+         if (attrs.secure || (cpu->env.v7m.aircr & R_V7M_AIRCR_BFHFNMINS_MASK)) {
+             s->vectors[ARMV7M_EXCP_BUS].active = (value & (1 << 1)) != 0;
+-            s->vectors[ARMV7M_EXCP_BUS].pending = (value & (1 << 14)) != 0;
++            nvic_update_pending_state(s, &s->vectors[ARMV7M_EXCP_BUS],
++                                      ARMV7M_EXCP_BUS,
++                                      (value & (1 << 14)) != 0);
+             s->vectors[ARMV7M_EXCP_BUS].enabled = (value & (1 << 17)) != 0;
+         }
+         /* NMIACT can only be written if the write is of a zero, with
+@@ -2388,7 +2479,8 @@ static MemTxResult nvic_sysreg_write(void *opaque, hwaddr addr,
+                 (attrs.secure || s->itns[startvec + i]) &&
+                 !(setval == 0 && s->vectors[startvec + i].level &&
+                   !s->vectors[startvec + i].active)) {
+-                s->vectors[startvec + i].pending = setval;
++                nvic_update_pending_state(s, &s->vectors[startvec + i],
++                                          startvec + i, setval);
+             }
+         }
+         nvic_irq_update(s);
+diff --git a/hw/misc/armv7m_dwt.c b/hw/misc/armv7m_dwt.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..3214da29ed4501aef44baa275b774e2983b80f5c
+--- /dev/null
++++ b/hw/misc/armv7m_dwt.c
+@@ -0,0 +1,177 @@
++/*
++ * Arm v7-M/v8-M data watchpoint and trace unit (DDI0403E C1.8): CYCCNT, which firmware uses for short delays and for
++ * measuring code, and DEMCR.TRCENA, which turns it on. The comparators and the profiling counters are not modelled:
++ * they read as zero. CYCCNT follows the virtual clock at the frequency of the processor clock.
++ *
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ */
++#include "qemu/osdep.h"
++#include "qemu/log.h"
++#include "qemu/timer.h"
++#include "hw/intc/armv7m_nvic.h"
++#include "hw/qdev-clock.h"
++#include "migration/vmstate.h"
++#include "hw/misc/armv7m_dwt.h"
++
++#define DWT_CTRL 0x000
++#define DWT_CYCCNT 0x004
++#define DWT_LAR 0xFB0
++#define CTRL_CYCCNTENA (1u << 0)
++#define CTRL_NUMCOMP (4u << 28) /* four comparators, as on the Cortex-M3/M4/M7 */
++#define CTRL_WRITABLE 0x007FFFFFu
++#define DEMCR_TRCENA (1u << 24)
++#define DEMCR_MON_EN (1u << 16)
++#define DEMCR_MON_PEND (1u << 17)
++#define DEMCR_WRITABLE 0x010D07F1u /* MON_PEND is kept by the NVIC */
++
++static bool dwt_counting(const ARMv7MDwtState *s)
++{
++    return (s->ctrl & CTRL_CYCCNTENA) && (s->demcr & DEMCR_TRCENA);
++}
++
++/* Brings the count up to now; called before anything that changes how it counts. */
++static void dwt_sync(ARMv7MDwtState *s)
++{
++    const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++
++    if (dwt_counting(s)) {
++        s->count += clock_ns_to_ticks(s->cpuclk, now - s->since_ns);
++    }
++    s->since_ns = now;
++}
++
++static uint32_t dwt_cyccnt(const ARMv7MDwtState *s)
++{
++    if (!dwt_counting(s)) {
++        return s->count;
++    }
++    return s->count + clock_ns_to_ticks(s->cpuclk, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) - s->since_ns);
++}
++
++static void dwt_clock(void *opaque, ClockEvent event)
++{
++    dwt_sync(opaque); /* ClockPreUpdate: the cycles so far were at the old frequency */
++}
++
++static uint64_t dwt_read(void *opaque, hwaddr addr, unsigned size)
++{
++    ARMv7MDwtState *s = opaque;
++
++    switch (addr) {
++    case DWT_CTRL:
++        return s->ctrl;
++    case DWT_CYCCNT:
++        return dwt_cyccnt(s);
++    default:
++        return 0;
++    }
++}
++
++static void dwt_write(void *opaque, hwaddr addr, uint64_t value, unsigned size)
++{
++    ARMv7MDwtState *s = opaque;
++
++    switch (addr) {
++    case DWT_CTRL:
++        dwt_sync(s);
++        s->ctrl = CTRL_NUMCOMP | (value & CTRL_WRITABLE);
++        break;
++    case DWT_CYCCNT:
++        dwt_sync(s);
++        s->count = value;
++        break;
++    case DWT_LAR: /* the software lock of the M7: always open here */
++        break;
++    default:
++        qemu_log_mask(LOG_UNIMP, "armv7m_dwt: only the cycle counter is modelled (write to 0x%" HWADDR_PRIx ")\n", addr);
++        break;
++    }
++}
++
++static const MemoryRegionOps dwt_ops = {
++    .read = dwt_read,
++    .write = dwt_write,
++    .endianness = DEVICE_LITTLE_ENDIAN,
++    .valid.min_access_size = 4,
++    .valid.max_access_size = 4,
++};
++
++static uint64_t demcr_read(void *opaque, hwaddr addr, unsigned size)
++{
++    ARMv7MDwtState *s = opaque;
++
++    return s->demcr | (armv7m_nvic_debug_monitor_pending(s->nvic) ? DEMCR_MON_PEND : 0);
++}
++
++static void demcr_write(void *opaque, hwaddr addr, uint64_t value, unsigned size)
++{
++    ARMv7MDwtState *s = opaque;
++
++    dwt_sync(s);
++    s->demcr = value & DEMCR_WRITABLE;
++    armv7m_nvic_set_debug_monitor(s->nvic, value & DEMCR_MON_EN, value & DEMCR_MON_PEND);
++}
++
++static const MemoryRegionOps demcr_ops = {
++    .read = demcr_read,
++    .write = demcr_write,
++    .endianness = DEVICE_LITTLE_ENDIAN,
++    .valid.min_access_size = 4,
++    .valid.max_access_size = 4,
++};
++
++static void dwt_reset_hold(Object *obj, ResetType type)
++{
++    ARMv7MDwtState *s = ARMV7M_DWT(obj);
++
++    s->ctrl = CTRL_NUMCOMP;
++    s->demcr = 0;
++    s->count = 0;
++    s->since_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++}
++
++static void dwt_init(Object *obj)
++{
++    ARMv7MDwtState *s = ARMV7M_DWT(obj);
++
++    memory_region_init_io(&s->iomem, obj, &dwt_ops, s, "armv7m-dwt", 0x1000);
++    sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->iomem);
++    memory_region_init_io(&s->demcr_mem, obj, &demcr_ops, s, "armv7m-demcr", 4);
++    sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->demcr_mem);
++    s->cpuclk = qdev_init_clock_in(DEVICE(obj), "cpuclk", dwt_clock, s, ClockPreUpdate);
++}
++
++static const VMStateDescription vmstate_armv7m_dwt = {
++    .name = TYPE_ARMV7M_DWT,
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .fields = (const VMStateField[]) {
++        VMSTATE_CLOCK(cpuclk, ARMv7MDwtState),
++        VMSTATE_UINT32(ctrl, ARMv7MDwtState),
++        VMSTATE_UINT32(demcr, ARMv7MDwtState),
++        VMSTATE_UINT32(count, ARMv7MDwtState),
++        VMSTATE_INT64(since_ns, ARMv7MDwtState),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
++static void dwt_class_init(ObjectClass *klass, void *data)
++{
++    DEVICE_CLASS(klass)->vmsd = &vmstate_armv7m_dwt;
++    RESETTABLE_CLASS(klass)->phases.hold = dwt_reset_hold;
++}
++
++static const TypeInfo armv7m_dwt_info = {
++    .name = TYPE_ARMV7M_DWT,
++    .parent = TYPE_SYS_BUS_DEVICE,
++    .instance_size = sizeof(ARMv7MDwtState),
++    .instance_init = dwt_init,
++    .class_init = dwt_class_init,
++};
++
++static void armv7m_dwt_register_types(void)
++{
++    type_register_static(&armv7m_dwt_info);
++}
++
++type_init(armv7m_dwt_register_types);
+diff --git a/hw/timer/armv7m_systick.c b/hw/timer/armv7m_systick.c
+index a07febd1d1e546a1a35458f8d96da5a04283aafe..eeeeb527abd824a05b5724d28ea5a0683d6164a7 100644
+--- a/hw/timer/armv7m_systick.c
++++ b/hw/timer/armv7m_systick.c
+@@ -220,6 +220,7 @@ static void systick_cpuclk_update(void *opaque, ClockEvent event)
+ 
+     if (!(s->control & SYSTICK_CLKSOURCE)) {
+         /* currently using refclk, we can ignore cpuclk changes */
++        return;
+     }
+ 
+     ptimer_transaction_begin(s->ptimer);
+@@ -233,6 +234,7 @@ static void systick_refclk_update(void *opaque, ClockEvent event)
+ 
+     if (s->control & SYSTICK_CLKSOURCE) {
+         /* currently using cpuclk, we can ignore refclk changes */
++        return;
+     }
+ 
+     ptimer_transaction_begin(s->ptimer);
+diff --git a/include/hw/arm/armv7m.h b/include/hw/arm/armv7m.h
+index 5c057ab2ec9e2ddbeacdf8b993bbf4f4c65354b4..c1f88feaff51b5a0037adb7238abf0eedb337afd 100644
+--- a/include/hw/arm/armv7m.h
++++ b/include/hw/arm/armv7m.h
+@@ -13,6 +13,7 @@
+ #include "hw/sysbus.h"
+ #include "hw/intc/armv7m_nvic.h"
+ #include "hw/misc/armv7m_ras.h"
++#include "hw/misc/armv7m_dwt.h"
+ #include "target/arm/idau.h"
+ #include "qom/object.h"
+ #include "hw/clock.h"
+@@ -38,6 +39,7 @@ OBJECT_DECLARE_SIMPLE_TYPE(ARMv7MState, ARMV7M)
+ 
+ /* ARMv7M container object.
+  * + Unnamed GPIO input lines: external IRQ lines for the NVIC
++ * + Named GPIO input "rxev": a pulse sets the event register, which wakes a WFE
+  * + Named GPIO output SYSRESETREQ: signalled for guest AIRCR.SYSRESETREQ.
+  *   If this GPIO is not wired up then the NVIC will default to performing
+  *   a qemu_system_reset_request(SHUTDOWN_CAUSE_GUEST_RESET).
+@@ -70,6 +72,7 @@ struct ARMv7MState {
+     BitBandState bitband[ARMV7M_NUM_BITBANDS];
+     ARMCPU *cpu;
+     ARMv7MRAS ras;
++    ARMv7MDwtState dwt;
+     SysTickState systick[M_REG_NUM_BANKS];
+ 
+     /* MemoryRegion we pass to the CPU, with our devices layered on
+diff --git a/include/hw/intc/armv7m_nvic.h b/include/hw/intc/armv7m_nvic.h
+index 89fe8aedaa92facb3178bd128b26772cbc7d4dc8..2d76b30deaa47c91da51dcb555a8e551eb855f18 100644
+--- a/include/hw/intc/armv7m_nvic.h
++++ b/include/hw/intc/armv7m_nvic.h
+@@ -81,6 +81,12 @@ struct NVICState {
+     uint32_t num_irq;
+     qemu_irq excpout;
+     qemu_irq sysresetreq;
++
++    /*
++     * Why the core has to lock up, between the fault that causes it and
++     * armv7m_nvic_check_lockup(); NULL otherwise.
++     */
++    const char *lockup;
+ };
+ 
+ /* Interface between CPU and Interrupt controller.  */
+@@ -122,6 +128,30 @@ void armv7m_nvic_set_pending_derived(NVICState *s, int irq, bool secure);
+  * generated in the course of lazy stacking of FP registers.
+  */
+ void armv7m_nvic_set_pending_lazyfp(NVICState *s, int irq, bool secure);
++/**
++ * armv7m_nvic_check_lockup: enter the Lockup state if it is due
++ * @s: the NVIC
++ *
++ * A fault that has to be taken now and cannot be (one inside HardFault or
++ * NMI, for example) locks the core up.  armv7m_nvic_set_pending() and its
++ * variants only note that, so that the caller can still update the fault
++ * status registers; the exception code calls this function before it goes
++ * on to take the pending exception.  If the core locked up this reports it
++ * and does not return: the CPU stays halted until it is reset.
++ */
++void armv7m_nvic_check_lockup(NVICState *s);
++/**
++ * armv7m_nvic_set_debug_monitor: the DebugMonitor exception
++ * @s: the NVIC
++ * @enabled: DEMCR.MON_EN; without it a BKPT escalates to HardFault
++ * @pending: DEMCR.MON_PEND
++ */
++void armv7m_nvic_set_debug_monitor(NVICState *s, bool enabled, bool pending);
++/**
++ * armv7m_nvic_debug_monitor_pending: what DEMCR.MON_PEND reads
++ * @s: the NVIC
++ */
++bool armv7m_nvic_debug_monitor_pending(NVICState *s);
+ /**
+  * armv7m_nvic_get_pending_irq_info: return highest priority pending
+  *    exception, and whether it targets Secure state
+diff --git a/include/hw/misc/armv7m_dwt.h b/include/hw/misc/armv7m_dwt.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..c8d60c5f2aeecaca202e14a711bfdb99e8772f7a
+--- /dev/null
++++ b/include/hw/misc/armv7m_dwt.h
+@@ -0,0 +1,37 @@
++/*
++ * Arm v7-M/v8-M data watchpoint and trace unit: the cycle counter
++ *
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ */
++#ifndef HW_MISC_ARMV7M_DWT_H
++#define HW_MISC_ARMV7M_DWT_H
++
++#include "hw/sysbus.h"
++#include "hw/clock.h"
++#include "qom/object.h"
++
++#define TYPE_ARMV7M_DWT "armv7m-dwt"
++OBJECT_DECLARE_SIMPLE_TYPE(ARMv7MDwtState, ARMV7M_DWT)
++
++/*
++ * + Clock input "cpuclk": the processor clock CYCCNT counts
++ * + sysbus MMIO region 0: the DWT registers (0xE0001000)
++ * + sysbus MMIO region 1: DEMCR (0xE000EDFC), whose TRCENA bit turns the unit on
++ * + @nvic, set before the device is realized: the owner of the DebugMonitor exception, which DEMCR also controls
++ */
++struct ARMv7MDwtState {
++    SysBusDevice parent_obj;
++
++    MemoryRegion iomem;
++    MemoryRegion demcr_mem;
++    Clock *cpuclk;
++    struct NVICState *nvic;
++
++    uint32_t ctrl;
++    uint32_t demcr;
++    /* CYCCNT was `count` at `since_ns` (QEMU_CLOCK_VIRTUAL) and, while counting, follows the clock from there */
++    uint32_t count;
++    int64_t since_ns;
++};
++
++#endif
+diff --git a/target/arm/arm-powerctl.c b/target/arm/arm-powerctl.c
+index 2b2055c6accb75b811140683d32a0288ffc37a46..533e371b6ebebde4184ce71624b74f0667acc776 100644
+--- a/target/arm/arm-powerctl.c
++++ b/target/arm/arm-powerctl.c
+@@ -90,7 +90,7 @@ static void arm_set_cpu_on_async_work(CPUState *target_cpu_state,
+ 
+     /* Finally set the power status */
+     assert(bql_locked());
+-    target_cpu->power_state = PSCI_ON;
++    arm_set_cpu_power_state(target_cpu, PSCI_ON);
+ }
+ 
+ int arm_set_cpu_on(uint64_t cpuid, uint64_t entry, uint64_t context_id,
+@@ -198,7 +198,7 @@ static void arm_set_cpu_on_and_reset_async_work(CPUState *target_cpu_state,
+ 
+     /* Finally set the power status */
+     assert(bql_locked());
+-    target_cpu->power_state = PSCI_ON;
++    arm_set_cpu_power_state(target_cpu, PSCI_ON);
+ }
+ 
+ int arm_set_cpu_on_and_reset(uint64_t cpuid)
+@@ -249,7 +249,7 @@ static void arm_set_cpu_off_async_work(CPUState *target_cpu_state,
+     ARMCPU *target_cpu = ARM_CPU(target_cpu_state);
+ 
+     assert(bql_locked());
+-    target_cpu->power_state = PSCI_OFF;
++    arm_set_cpu_power_state(target_cpu, PSCI_OFF);
+     target_cpu_state->halted = 1;
+     target_cpu_state->exception_index = EXCP_HLT;
+ }
+diff --git a/target/arm/cpu.c b/target/arm/cpu.c
+index 6938161b95418722b7f598c47c075318dcb5217e..75af95283035408053c200d30f19aecfabe1bd0a 100644
+--- a/target/arm/cpu.c
++++ b/target/arm/cpu.c
+@@ -133,12 +133,34 @@ static bool arm_cpu_has_work(CPUState *cs)
+ {
+     ARMCPU *cpu = ARM_CPU(cs);
+ 
+-    return (cpu->power_state != PSCI_OFF)
+-        && cs->interrupt_request &
++    /*
++     * Only another PSCI call can wake the CPU up in which case the
++     * power_state would be set by arm_set_cpu_on_and_reset_async_work()
++     */
++    if (cpu->power_state == PSCI_OFF) {
++        g_assert(cpu->env.halt_reason == HALT_PSCI);
++        return false;
++    }
++
++    /*
++     * A wake-up event should only wake us if we are halted on a WFE
++     */
++    if (cpu->env.halt_reason == HALT_WFE && cpu->env.event_register) {
++        return true;
++    }
++
++    /*
++     * Otherwise pretty much any IRQ would wake us up
++     */
++    if (cs->interrupt_request &
+         (CPU_INTERRUPT_FIQ | CPU_INTERRUPT_HARD
+          | CPU_INTERRUPT_NMI | CPU_INTERRUPT_VINMI | CPU_INTERRUPT_VFNMI
+          | CPU_INTERRUPT_VFIQ | CPU_INTERRUPT_VIRQ | CPU_INTERRUPT_VSERR
+-         | CPU_INTERRUPT_EXITTB);
++         | CPU_INTERRUPT_EXITTB)) {
++        return true;
++    }
++
++    return false;
+ }
+ 
+ static int arm_cpu_mmu_index(CPUState *cs, bool ifetch)
+@@ -253,7 +275,7 @@ static void arm_cpu_reset_hold(Object *obj, ResetType type)
+     env->vfp.xregs[ARM_VFP_MVFR1] = cpu->isar.mvfr1;
+     env->vfp.xregs[ARM_VFP_MVFR2] = cpu->isar.mvfr2;
+ 
+-    cpu->power_state = cs->start_powered_off ? PSCI_OFF : PSCI_ON;
++    arm_set_cpu_power_state(cpu, cs->start_powered_off ? PSCI_OFF : PSCI_ON);
+ 
+     if (arm_feature(env, ARM_FEATURE_IWMMXT)) {
+         env->iwmmxt.cregs[ARM_IWMMXT_wCID] = 0x69051000 | 'Q';
+@@ -1152,6 +1174,8 @@ bool arm_cpu_exec_halt(CPUState *cs)
+         if (cpu->wfxt_timer) {
+             timer_del(cpu->wfxt_timer);
+         }
++        /* clear the halt reason */
++        cpu->env.halt_reason = NOT_HALTED;
+     }
+     return leave_halt;
+ }
+diff --git a/target/arm/cpu.h b/target/arm/cpu.h
+index d86e641280d471d45825b79bc83a0cfce4fc15de..175fa36c0a5be1d40a84e20721062924301ec31f 100644
+--- a/target/arm/cpu.h
++++ b/target/arm/cpu.h
+@@ -202,6 +202,19 @@ typedef struct ARMMMUFaultInfo ARMMMUFaultInfo;
+ 
+ typedef struct NVICState NVICState;
+ 
++/**
++ * ARMHaltReason - the reason we have entered halt state
++ *
++ * To be able to correctly wake up via arm_cpu_has_work() we need to
++ * track the reason we went to sleep.
++ */
++typedef enum {
++    NOT_HALTED = 0,
++    HALT_PSCI,
++    HALT_WFI,
++    HALT_WFE
++} ARMHaltReason;
++
+ typedef struct CPUArchState {
+     /* Regs for current mode.  */
+     uint32_t regs[16];
+@@ -726,6 +739,16 @@ typedef struct CPUArchState {
+     /* Optional fault info across tlb lookup. */
+     ARMMMUFaultInfo *tlb_fi;
+ 
++    /* Reason the CPU is halted */
++    ARMHaltReason halt_reason;
++
++    /*
++     * The event register is shared by all ARM profiles (A/R/M),
++     * so it is stored in the top-level CPU state.
++     * WFE/SEV handling is currently implemented only for M-profile.
++     */
++    bool event_register;
++
+     /* Fields up to this point are cleared by a CPU reset */
+     struct {} end_reset_fields;
+ 
+diff --git a/target/arm/helper.h b/target/arm/helper.h
+index 58919b670eff05f7f6ae89e21b8f3117f7c21d33..4931541ffd60221dead9cb1acea9e12616bbd0ce 100644
+--- a/target/arm/helper.h
++++ b/target/arm/helper.h
+@@ -53,6 +53,7 @@ DEF_HELPER_2(exception_pc_alignment, noreturn, env, tl)
+ DEF_HELPER_1(setend, void, env)
+ DEF_HELPER_2(wfi, void, env, i32)
+ DEF_HELPER_1(wfe, void, env)
++DEF_HELPER_1(sev, void, env)
+ DEF_HELPER_2(wfit, void, env, i64)
+ DEF_HELPER_1(yield, void, env)
+ DEF_HELPER_1(pre_hvc, void, env)
+diff --git a/target/arm/internals.h b/target/arm/internals.h
+index e37f459af350163f7519e35ef64f93efb7db5c05..5264f133944b474f33db8bd9378df44022abd299 100644
+--- a/target/arm/internals.h
++++ b/target/arm/internals.h
+@@ -1817,4 +1817,15 @@ uint64_t gt_get_countervalue(CPUARMState *env);
+  * and CNTVCT_EL0 (this will be either 0 or the value of CNTVOFF_EL2).
+  */
+ uint64_t gt_virt_cnt_offset(CPUARMState *env);
++/**
++ * arm_set_cpu_power_state() - set power state synced with halt_reason
++ */
++static inline void arm_set_cpu_power_state(ARMCPU *cpu, ARMPSCIState state)
++{
++    CPUARMState *env = &cpu->env;
++
++    cpu->power_state = state;
++    env->halt_reason = state == PSCI_OFF ? HALT_PSCI : NOT_HALTED;
++}
++
+ #endif
+diff --git a/target/arm/kvm.c b/target/arm/kvm.c
+index 7b6812c0de2eef447355cc061757b2bae1ffdb34..70807ce467934438b3abd022f6e7cc357afed30e 100644
+--- a/target/arm/kvm.c
++++ b/target/arm/kvm.c
+@@ -1035,11 +1035,12 @@ static int kvm_arm_sync_mpstate_to_qemu(ARMCPU *cpu)
+     if (cap_has_mp_state) {
+         struct kvm_mp_state mp_state;
+         int ret = kvm_vcpu_ioctl(CPU(cpu), KVM_GET_MP_STATE, &mp_state);
++        ARMPSCIState state;
+         if (ret) {
+             return ret;
+         }
+-        cpu->power_state = (mp_state.mp_state == KVM_MP_STATE_STOPPED) ?
+-            PSCI_OFF : PSCI_ON;
++        state = (mp_state.mp_state == KVM_MP_STATE_STOPPED) ? PSCI_OFF : PSCI_ON;
++        arm_set_cpu_power_state(cpu, state);
+     }
+     return 0;
+ }
+diff --git a/target/arm/machine.c b/target/arm/machine.c
+index a3c1e05e65da8b97818d11f6a518fa2f69202bdb..73baf223cc6947646e32bf6c8651f4495e6283a0 100644
+--- a/target/arm/machine.c
++++ b/target/arm/machine.c
+@@ -509,6 +509,24 @@ static const VMStateDescription vmstate_m_mve = {
+     },
+ };
+ 
++static bool event_needed(void *opaque)
++{
++    ARMCPU *cpu = opaque;
++
++    return cpu->env.event_register;
++}
++
++static const VMStateDescription vmstate_event = {
++    .name = "cpu/event",
++    .version_id = 1,
++    .minimum_version_id = 1,
++    .needed = event_needed,
++    .fields = (const VMStateField[]) {
++        VMSTATE_BOOL(env.event_register, ARMCPU),
++        VMSTATE_END_OF_LIST()
++    }
++};
++
+ static const VMStateDescription vmstate_m = {
+     .name = "cpu/m",
+     .version_id = 4,
+@@ -823,7 +841,7 @@ static int get_power(QEMUFile *f, void *opaque, size_t size,
+ {
+     ARMCPU *cpu = opaque;
+     bool powered_off = qemu_get_byte(f);
+-    cpu->power_state = powered_off ? PSCI_OFF : PSCI_ON;
++    arm_set_cpu_power_state(cpu, powered_off ? PSCI_OFF : PSCI_ON);
+     return 0;
+ }
+ 
+@@ -1108,6 +1126,7 @@ const VMStateDescription vmstate_arm_cpu = {
+         &vmstate_serror,
+         &vmstate_irq_line_state,
+         &vmstate_wfxt_timer,
++        &vmstate_event,
+         NULL
+     }
+ };
+diff --git a/target/arm/ptw.c b/target/arm/ptw.c
+index 64bb6878a48a7774be0d073fb2313f6bced4938f..d428f503c0b3dccea1618dc73dbf9d8418c03fdf 100644
+--- a/target/arm/ptw.c
++++ b/target/arm/ptw.c
+@@ -2391,6 +2391,11 @@ static bool get_phys_addr_pmsav7(CPUARMState *env,
+     ARMMMUIdx mmu_idx = ptw->in_mmu_idx;
+     bool is_user = regime_is_user(env, mmu_idx);
+     bool secure = arm_space_is_secure(ptw->in_space);
++    uint32_t rsize_min = 1;
++
++    if (arm_feature(env, ARM_FEATURE_M)) {
++        rsize_min = arm_feature(env, ARM_FEATURE_V7) ? 4 : 7;
++    }
+ 
+     result->f.phys_addr = address;
+     result->f.lg_page_size = TARGET_PAGE_BITS;
+@@ -2419,11 +2424,13 @@ static bool get_phys_addr_pmsav7(CPUARMState *env,
+                 continue;
+             }
+ 
+-            if (!rsize) {
++            if (rsize < rsize_min) {
+                 qemu_log_mask(LOG_GUEST_ERROR,
+-                              "DRSR[%d]: Rsize field cannot be 0\n", n);
++                              "DRSR[%d]: invalid Rsize field 0x%x\n",
++                              n, rsize);
+                 continue;
+             }
++
+             rsize++;
+             rmask = (1ull << rsize) - 1;
+ 
+@@ -3675,6 +3682,23 @@ hwaddr arm_cpu_get_phys_page_attrs_debug(CPUState *cs, vaddr addr,
+     *attrs = res.f.attrs;
+ 
+     if (ret) {
++        /*
++         * An MPU maps every address to itself and only checks permissions,
++         * which a debugger's access does not need. Without this, a region
++         * without access at the start of a page hid the rest of that page
++         * from gdb: cpu_memory_rw_debug() translates page by page, and a
++         * region can be 32 bytes. (Upstream stopped the permission check for
++         * debug translations in 7e130764415e, a later series than this one.)
++         */
++        if (arm_feature(env, ARM_FEATURE_PMSA) &&
++            (fi.type == ARMFault_Permission ||
++             fi.type == ARMFault_Background)) {
++            *attrs = (MemTxAttrs) {
++                .secure = ss == ARMSS_Secure,
++                .space = ss,
++            };
++            return addr;
++        }
+         return -1;
+     }
+     return res.f.phys_addr;
+diff --git a/target/arm/tcg/m_helper.c b/target/arm/tcg/m_helper.c
+index f7354f3c6e076da3f378061cdea30d2b56c8f012..9046f7a1d7439fa34923aafeb284b58502f7858e 100644
+--- a/target/arm/tcg/m_helper.c
++++ b/target/arm/tcg/m_helper.c
+@@ -844,6 +844,7 @@ static void v7m_exception_taken(ARMCPU *cpu, uint32_t lr, bool dotailchain,
+     int exc;
+     bool push_failed = false;
+ 
++    armv7m_nvic_check_lockup(env->nvic);
+     armv7m_nvic_get_pending_irq_info(env->nvic, &exc, &targets_secure);
+     qemu_log_mask(CPU_LOG_INT, "...taking pending %s exception %d\n",
+                   targets_secure ? "secure" : "nonsecure", exc);
+@@ -959,7 +960,9 @@ static void v7m_exception_taken(ARMCPU *cpu, uint32_t lr, bool dotailchain,
+      * Now we've done everything that might cause a derived exception
+      * we can go ahead and activate whichever exception we're going to
+      * take (which might now be the derived exception).
++     * Exception entry sets the event register (ARM ARM R_BPBR)
+      */
++    env->event_register = true;
+     armv7m_nvic_acknowledge_irq(env->nvic);
+ 
+     /* Switch to target security state -- must do this before writing SPSEL */
+@@ -1897,7 +1900,21 @@ static void do_v7m_exception_exit(ARMCPU *cpu)
+     /* Otherwise, we have a successful exception exit. */
+     arm_clear_exclusive(env);
+     arm_rebuild_hflags(env);
++
++    /* Exception return sets the event register (ARM ARM R_BPBR) */
++    env->event_register = true;
+     qemu_log_mask(CPU_LOG_INT, "...successful exception return\n");
++
++    if (!arm_v7m_is_handler_mode(env) &&
++        (env->v7m.scr[env->v7m.secure] & R_V7M_SCR_SLEEPONEXIT_MASK)) {
++        /* As if a WFI came before the next instruction of Thread mode */
++        CPUState *cs = env_cpu(env);
++
++        env->halt_reason = HALT_WFI;
++        cs->halted = 1;
++        cs->exception_index = EXCP_HLT;
++        cpu_loop_exit(cs);
++    }
+ }
+ 
+ static bool do_v7m_function_return(ARMCPU *cpu)
+@@ -2072,8 +2089,20 @@ static bool v7m_read_sg_stack_word(ARMCPU *cpu, ARMMMUIdx mmu_idx,
+         env->v7m.cfsr[M_REG_NS] |=
+             (R_V7M_CFSR_PRECISERR_MASK | R_V7M_CFSR_BFARVALID_MASK);
+         env->v7m.bfar = addr;
+-        armv7m_nvic_set_pending(env->nvic, ARMV7M_EXCP_BUS, false);
+-        return false;
++        /*
++         * The SG instruction's stack-word load is an AccType_NORMAL data
++         * access, so CCR.BFHFNMIGN applies: at negative execution priority
++         * with BFHFNMIGN set, the BusFault is suppressed -- the access
++         * completes returning UNKNOWN data (status recorded above), with no
++         * BusFault exception pended.
++         */
++        if (!((env->v7m.ccr[M_REG_NS] & R_V7M_CCR_BFHFNMIGN_MASK) &&
++            armv7m_nvic_neg_prio_requested(env->nvic, env->v7m.secure))) {
++            armv7m_nvic_set_pending(env->nvic, ARMV7M_EXCP_BUS, false);
++            return false;
++        }
++        /* BusFault suppressed; data value is UNKNOWN, we choose 0 */
++        value = 0;
+     }
+ 
+     *spdata = value;
+@@ -2356,6 +2385,7 @@ void arm_v7m_cpu_do_interrupt(CPUState *cs)
+         return;
+     case EXCP_BKPT:
+         armv7m_nvic_set_pending(env->nvic, ARMV7M_EXCP_DEBUG, false);
++        env->v7m.dfsr |= R_V7M_DFSR_BKPT_MASK;
+         break;
+     case EXCP_IRQ:
+         break;
+@@ -2383,6 +2413,8 @@ void arm_v7m_cpu_do_interrupt(CPUState *cs)
+         return; /* Never happens.  Keep compiler happy.  */
+     }
+ 
++    armv7m_nvic_check_lockup(env->nvic);
++
+     if (arm_feature(env, ARM_FEATURE_V8)) {
+         lr = R_V7M_EXCRET_RES1_MASK |
+             R_V7M_EXCRET_DCRS_MASK;
+diff --git a/target/arm/tcg/op_helper.c b/target/arm/tcg/op_helper.c
+index 1ecb465988949f46ab5c98b3b70611fb1fdba34f..7df326427d7259825a8fe2ac38d11c52b4c61196 100644
+--- a/target/arm/tcg/op_helper.c
++++ b/target/arm/tcg/op_helper.c
+@@ -403,6 +403,7 @@ void HELPER(wfi)(CPUARMState *env, uint32_t insn_len)
+                         target_el);
+     }
+ 
++    env->halt_reason = HALT_WFI;
+     cs->exception_index = EXCP_HLT;
+     cs->halted = 1;
+     cpu_loop_exit(cs);
+@@ -457,22 +458,66 @@ void HELPER(wfit)(CPUARMState *env, uint64_t timeout)
+     } else {
+         timer_mod(cpu->wfxt_timer, nexttick);
+     }
++    env->halt_reason = HALT_WFI;
+     cs->exception_index = EXCP_HLT;
+     cs->halted = 1;
+     cpu_loop_exit(cs);
+ #endif
+ }
+ 
++void HELPER(sev)(CPUARMState *env)
++{
++    CPUState *cs = env_cpu(env);
++    CPU_FOREACH(cs) {
++        ARMCPU *target_cpu = ARM_CPU(cs);
++        if (arm_feature(&target_cpu->env, ARM_FEATURE_M)) {
++            target_cpu->env.event_register = true;
++        }
++        if (!qemu_cpu_is_self(cs)) {
++            qemu_cpu_kick(cs);
++        }
++    }
++}
++
+ void HELPER(wfe)(CPUARMState *env)
+ {
+-    /* This is a hint instruction that is semantically different
+-     * from YIELD even though we currently implement it identically.
+-     * Don't actually halt the CPU, just yield back to top
+-     * level loop. This is not going into a "low power state"
+-     * (ie halting until some event occurs), so we never take
+-     * a configurable trap to a different exception level.
++#ifdef CONFIG_USER_ONLY
++    /*
++     * WFE in the user-mode emulator is a NOP. Real-world user-mode code
++     * shouldn't execute WFE, but if it does, we make it a NOP rather than
++     * aborting when we try to raise EXCP_HLT.
++     */
++    return;
++#else
++    /*
++     * WFE (Wait For Event) is a hint instruction.
++     * For Cortex-M (M-profile), we implement the strict architectural behavior:
++     * 1. Check the Event Register (set by SEV or SEVONPEND).
++     * 2. If set, clear it and continue (consume the event).
+      */
+-    HELPER(yield)(env);
++    if (arm_feature(env, ARM_FEATURE_M)) {
++        CPUState *cs = env_cpu(env);
++
++        if (env->event_register) {
++            env->event_register = false;
++            return;
++        }
++
++        env->halt_reason = HALT_WFE;
++        cs->exception_index = EXCP_HLT;
++        cs->halted = 1;
++        cpu_loop_exit(cs);
++    } else {
++        /*
++         * For A-profile and others, we rely on the existing "yield" behavior.
++         * Don't actually halt the CPU, just yield back to top
++         * level loop. This is not going into a "low power state"
++         * (ie halting until some event occurs), so we never take
++         * a configurable trap to a different exception level
++         */
++        HELPER(yield)(env);
++    }
++#endif
+ }
+ 
+ void HELPER(yield)(CPUARMState *env)
+diff --git a/target/arm/tcg/t16.decode b/target/arm/tcg/t16.decode
+index 646c74929d55ab070bbb68c84e956a2dc13b1077..778fbf162754d9dc6278c37e26ccbf68dd0f4419 100644
+--- a/target/arm/tcg/t16.decode
++++ b/target/arm/tcg/t16.decode
+@@ -228,8 +228,9 @@ REVSH           1011 1010 11 ... ...            @rdm
+     WFE         1011 1111 0010 0000
+     WFI         1011 1111 0011 0000
+ 
+-    # TODO: Implement SEV, SEVL; may help SMP performance.
+-    # SEV       1011 1111 0100 0000
++    # M-profile SEV is implemented.
++    # TODO: Implement SEV for other profiles, and SEVL for all profiles; may help SMP performance.
++    SEV         1011 1111 0100 0000
+     # SEVL      1011 1111 0101 0000
+ 
+     # The canonical nop has the second nibble as 0000, but the whole of the
+diff --git a/target/arm/tcg/t32.decode b/target/arm/tcg/t32.decode
+index d327178829d8b28df478b33e6ee5515e0ad7d612..49b8d0037ec1cbfeef560e5438c076d0d96c24cf 100644
+--- a/target/arm/tcg/t32.decode
++++ b/target/arm/tcg/t32.decode
+@@ -369,8 +369,9 @@ CLZ              1111 1010 1011 ---- 1111 .... 1000 ....      @rdm
+         WFE      1111 0011 1010 1111 1000 0000 0000 0010
+         WFI      1111 0011 1010 1111 1000 0000 0000 0011
+ 
+-        # TODO: Implement SEV, SEVL; may help SMP performance.
+-        # SEV    1111 0011 1010 1111 1000 0000 0000 0100
++        # M-profile SEV is implemented.
++        # TODO: Implement SEV for other profiles, and SEVL for all profiles; may help SMP performance.
++        SEV      1111 0011 1010 1111 1000 0000 0000 0100
+         # SEVL   1111 0011 1010 1111 1000 0000 0000 0101
+ 
+         ESB      1111 0011 1010 1111 1000 0000 0001 0000
+diff --git a/target/arm/tcg/tlb_helper.c b/target/arm/tcg/tlb_helper.c
+index 8841f039bc60172af322225e80a06a90c4781baf..a20def8d70ea2ce6abd8922a923588041f9a4311 100644
+--- a/target/arm/tcg/tlb_helper.c
++++ b/target/arm/tcg/tlb_helper.c
+@@ -11,6 +11,7 @@
+ #include "cpu-features.h"
+ #include "exec/exec-all.h"
+ #include "exec/helper-proto.h"
++#include "hw/intc/armv7m_nvic.h"
+ 
+ 
+ /*
+@@ -308,8 +309,31 @@ void arm_cpu_do_transaction_failed(CPUState *cs, hwaddr physaddr,
+                                    MemTxResult response, uintptr_t retaddr)
+ {
+     ARMCPU *cpu = ARM_CPU(cs);
++    CPUARMState *env = &cpu->env;
+     ARMMMUFaultInfo fi = {};
+ 
++    /*
++     * For M-profile, CCR.BFHFNMIGN lets software executing at a negative
++     * priority (in HardFault/NMI, or with FAULTMASK set) suppress precise
++     * data BusFaults from load/store instructions: the access completes
++     * returning UNKNOWN data (the store is dropped), the fault status is
++     * recorded in BFSR/BFAR, but no BusFault exception is taken. This is
++     * the mechanism software uses to probe for the presence of a device
++     * (e.g. the NXP System Manager's SystemMemoryProbe). Honour it by
++     * recording the status and returning without raising, so the faulting
++     * instruction completes rather than re-faulting forever. BFHFNMIGN
++     * applies only to data accesses, so instruction fetches are unaffected.
++     */
++    if (arm_feature(env, ARM_FEATURE_M) &&
++        access_type != MMU_INST_FETCH &&
++        (env->v7m.ccr[M_REG_NS] & R_V7M_CCR_BFHFNMIGN_MASK) &&
++        armv7m_nvic_neg_prio_requested(env->nvic, env->v7m.secure)) {
++        env->v7m.cfsr[M_REG_NS] |=
++            (R_V7M_CFSR_PRECISERR_MASK | R_V7M_CFSR_BFARVALID_MASK);
++        env->v7m.bfar = addr;
++        return;
++    }
++
+     /* now we have a real cpu fault */
+     cpu_restore_state(cs, retaddr);
+ 
+@@ -347,6 +371,28 @@ bool arm_cpu_tlb_fill_align(CPUState *cs, CPUTLBEntryFull *out, vaddr address,
+     } else if (!get_phys_addr(&cpu->env, address, access_type, memop,
+                               core_to_arm_mmu_idx(&cpu->env, mmu_idx),
+                               &res, fi)) {
++        /*
++         * The generic code splits an access only at a page boundary, and an
++         * MPU region can end inside a page: the end of the access needs a
++         * check of its own.  The smallest region has 32 bytes.
++         */
++        vaddr last = address + size - 1;
++
++        if (res.f.lg_page_size < TARGET_PAGE_BITS && size > 1 &&
++            ((address ^ last) & ~31) &&
++            !((address ^ last) & TARGET_PAGE_MASK)) {
++            GetPhysAddrResult end = {};
++
++            if (get_phys_addr(&cpu->env, last & ~3, access_type, memop,
++                              core_to_arm_mmu_idx(&cpu->env, mmu_idx),
++                              &end, fi)) {
++                if (probe) {
++                    return false;
++                }
++                cpu_restore_state(cs, ra);
++                arm_deliver_fault(cpu, last & ~3, access_type, mmu_idx, fi);
++            }
++        }
+         res.f.extra.arm.pte_attrs = res.cacheattrs.attrs;
+         res.f.extra.arm.shareability = res.cacheattrs.shareability;
+         *out = res.f;
+diff --git a/target/arm/tcg/translate.c b/target/arm/tcg/translate.c
+index 9ee761fc647a7cd2290b4d15516e5e4ac03a57e9..5503647b20708f37c70868d00fec1c4ad4aeb6c8 100644
+--- a/target/arm/tcg/translate.c
++++ b/target/arm/tcg/translate.c
+@@ -304,20 +304,23 @@ TCGv_i32 add_reg_for_lit(DisasContext *s, int reg, int ofs)
+    marked as dead.  */
+ void store_reg(DisasContext *s, int reg, TCGv_i32 var)
+ {
++    uint32_t mask = 0;
++
+     if (reg == 15) {
+-        /* In Thumb mode, we must ignore bit 0.
++        /*
++         * In Thumb mode, we must ignore bit 0.
+          * In ARM mode, for ARMv4 and ARMv5, it is UNPREDICTABLE if bits [1:0]
+          * are not 0b00, but for ARMv6 and above, we must ignore bits [1:0].
+          * We choose to ignore [1:0] in ARM mode for all architecture versions.
+          */
+-        tcg_gen_andi_i32(var, var, s->thumb ? ~1 : ~3);
++        mask = s->thumb ? 1 : 3;
+         s->base.is_jmp = DISAS_JUMP;
+         s->pc_save = -1;
+     } else if (reg == 13 && arm_dc_feature(s, ARM_FEATURE_M)) {
+         /* For M-profile SP bits [1:0] are always zero */
+-        tcg_gen_andi_i32(var, var, ~3);
++        mask = 3;
+     }
+-    tcg_gen_mov_i32(cpu_R[reg], var);
++    tcg_gen_andi_i32(cpu_R[reg], var, ~mask);
+ }
+ 
+ /*
+@@ -4494,14 +4497,30 @@ static bool trans_YIELD(DisasContext *s, arg_YIELD *a)
+     return true;
+ }
+ 
++static bool trans_SEV(DisasContext *s, arg_SEV *a)
++{
++    /*
++     * Currently SEV is a NOP for non-M-profile and in user-mode emulation.
++     * For system-mode M-profile, it sets the event register.
++     */
++#ifndef CONFIG_USER_ONLY
++    if (arm_dc_feature(s, ARM_FEATURE_M)) {
++        gen_helper_sev(tcg_env);
++    }
++#endif
++    return true;
++}
++
+ static bool trans_WFE(DisasContext *s, arg_WFE *a)
+ {
+     /*
+      * When running single-threaded TCG code, use the helper to ensure that
+-     * the next round-robin scheduled vCPU gets a crack.  In MTTCG mode we
+-     * just skip this instruction.  Currently the SEV/SEVL instructions,
+-     * which are *one* of many ways to wake the CPU from WFE, are not
+-     * implemented so we can't sleep like WFI does.
++     * the next round-robin scheduled vCPU gets a crack.
++     *
++     * For Cortex-M, we implement the architectural WFE behavior (sleeping
++     * until an event occurs or the Event Register is set).
++     * For other profiles, we currently treat this as a NOP or yield,
++     * to preserve existing performance characteristics.
+      */
+     if (!(tb_cflags(s->base.tb) & CF_PARALLEL)) {
+         gen_update_pc(s, curr_insn_len(s));
+@@ -5003,10 +5022,49 @@ static bool op_store_rr(DisasContext *s, arg_ldst_rr *a,
+     return true;
+ }
+ 
+-static bool trans_LDRD_rr(DisasContext *s, arg_ldst_rr *a)
++static void do_ldrd_load(DisasContext *s, TCGv_i32 addr, int rt, int rt2)
+ {
++    /*
++     * LDRD is required to be an atomic 64-bit access if the
++     * address is 8-aligned, two atomic 32-bit accesses if
++     * it's only 4-aligned, and to give an alignment fault
++     * if it's not 4-aligned. This is MO_ALIGN_4 | MO_ATOM_SUBALIGN.
++     * Rt is always the word from the lower address, and Rt2 the
++     * data from the higher address, regardless of endianness.
++     * So (like gen_load_exclusive) we avoid gen_aa32_ld_i64()
++     * so we don't get its SCTLR_B check, and instead do a 64-bit access
++     * using MO_BE if appropriate and then split the two halves.
++     *
++     * For M-profile, and for A-profile before LPAE, the 64-bit
++     * atomicity is not required. We could model that using
++     * the looser MO_ATOM_IFALIGN_PAIR, but providing a higher
++     * level of atomicity than required is harmless (we would not
++     * currently generate better code for IFALIGN_PAIR here).
++     *
++     * This also gives us the correct behaviour of not updating
++     * rt if the load of rt2 faults; this is required for cases
++     * like "ldrd r2, r3, [r2]" where rt is also the base register.
++     */
+     int mem_idx = get_mem_index(s);
+-    TCGv_i32 addr, tmp;
++    MemOp opc = MO_64 | MO_ALIGN_4 | MO_ATOM_SUBALIGN | s->be_data;
++    TCGv taddr = gen_aa32_addr(s, addr, opc);
++    TCGv_i64 t64 = tcg_temp_new_i64();
++    TCGv_i32 tmp = tcg_temp_new_i32();
++    TCGv_i32 tmp2 = tcg_temp_new_i32();
++
++    tcg_gen_qemu_ld_i64(t64, taddr, mem_idx, opc);
++    if (s->be_data == MO_BE) {
++        tcg_gen_extr_i64_i32(tmp2, tmp, t64);
++    } else {
++        tcg_gen_extr_i64_i32(tmp, tmp2, t64);
++    }
++    store_reg(s, rt, tmp);
++    store_reg(s, rt2, tmp2);
++}
++
++static bool trans_LDRD_rr(DisasContext *s, arg_ldst_rr *a)
++{
++    TCGv_i32 addr;
+ 
+     if (!ENABLE_ARCH_5TE) {
+         return false;
+@@ -5017,25 +5075,49 @@ static bool trans_LDRD_rr(DisasContext *s, arg_ldst_rr *a)
+     }
+     addr = op_addr_rr_pre(s, a);
+ 
+-    tmp = tcg_temp_new_i32();
+-    gen_aa32_ld_i32(s, tmp, addr, mem_idx, MO_UL | MO_ALIGN);
+-    store_reg(s, a->rt, tmp);
+-
+-    tcg_gen_addi_i32(addr, addr, 4);
+-
+-    tmp = tcg_temp_new_i32();
+-    gen_aa32_ld_i32(s, tmp, addr, mem_idx, MO_UL | MO_ALIGN);
+-    store_reg(s, a->rt + 1, tmp);
++    do_ldrd_load(s, addr, a->rt, a->rt + 1);
+ 
+     /* LDRD w/ base writeback is undefined if the registers overlap.  */
+-    op_addr_rr_post(s, a, addr, -4);
++    op_addr_rr_post(s, a, addr, 0);
+     return true;
+ }
+ 
+-static bool trans_STRD_rr(DisasContext *s, arg_ldst_rr *a)
++static void do_strd_store(DisasContext *s, TCGv_i32 addr, int rt, int rt2)
+ {
++    /*
++     * STRD is required to be an atomic 64-bit access if the
++     * address is 8-aligned, two atomic 32-bit accesses if
++     * it's only 4-aligned, and to give an alignment fault
++     * if it's not 4-aligned.
++     * Rt is always the word from the lower address, and Rt2 the
++     * data from the higher address, regardless of endianness.
++     * So (like gen_store_exclusive) we avoid gen_aa32_ld_i64()
++     * so we don't get its SCTLR_B check, and instead do a 64-bit access
++     * using MO_BE if appropriate, using a value constructed
++     * by putting the two halves together in the right order.
++     *
++     * As with LDRD, the 64-bit atomicity is not required for
++     * M-profile, or for A-profile before LPAE, and we provide
++     * the higher guarantee always for simplicity.
++     */
+     int mem_idx = get_mem_index(s);
+-    TCGv_i32 addr, tmp;
++    MemOp opc = MO_64 | MO_ALIGN_4 | MO_ATOM_SUBALIGN | s->be_data;
++    TCGv taddr = gen_aa32_addr(s, addr, opc);
++    TCGv_i32 t1 = load_reg(s, rt);
++    TCGv_i32 t2 = load_reg(s, rt2);
++    TCGv_i64 t64 = tcg_temp_new_i64();
++
++    if (s->be_data == MO_BE) {
++        tcg_gen_concat_i32_i64(t64, t2, t1);
++    } else {
++        tcg_gen_concat_i32_i64(t64, t1, t2);
++    }
++    tcg_gen_qemu_st_i64(t64, taddr, mem_idx, opc);
++}
++
++static bool trans_STRD_rr(DisasContext *s, arg_ldst_rr *a)
++{
++    TCGv_i32 addr;
+ 
+     if (!ENABLE_ARCH_5TE) {
+         return false;
+@@ -5046,15 +5128,9 @@ static bool trans_STRD_rr(DisasContext *s, arg_ldst_rr *a)
+     }
+     addr = op_addr_rr_pre(s, a);
+ 
+-    tmp = load_reg(s, a->rt);
+-    gen_aa32_st_i32(s, tmp, addr, mem_idx, MO_UL | MO_ALIGN);
+-
+-    tcg_gen_addi_i32(addr, addr, 4);
++    do_strd_store(s, addr, a->rt, a->rt + 1);
+ 
+-    tmp = load_reg(s, a->rt + 1);
+-    gen_aa32_st_i32(s, tmp, addr, mem_idx, MO_UL | MO_ALIGN);
+-
+-    op_addr_rr_post(s, a, addr, -4);
++    op_addr_rr_post(s, a, addr, 0);
+     return true;
+ }
+ 
+@@ -5152,23 +5228,14 @@ static bool op_store_ri(DisasContext *s, arg_ldst_ri *a,
+ 
+ static bool op_ldrd_ri(DisasContext *s, arg_ldst_ri *a, int rt2)
+ {
+-    int mem_idx = get_mem_index(s);
+-    TCGv_i32 addr, tmp;
++    TCGv_i32 addr;
+ 
+     addr = op_addr_ri_pre(s, a);
+ 
+-    tmp = tcg_temp_new_i32();
+-    gen_aa32_ld_i32(s, tmp, addr, mem_idx, MO_UL | MO_ALIGN);
+-    store_reg(s, a->rt, tmp);
+-
+-    tcg_gen_addi_i32(addr, addr, 4);
+-
+-    tmp = tcg_temp_new_i32();
+-    gen_aa32_ld_i32(s, tmp, addr, mem_idx, MO_UL | MO_ALIGN);
+-    store_reg(s, rt2, tmp);
++    do_ldrd_load(s, addr, a->rt, rt2);
+ 
+     /* LDRD w/ base writeback is undefined if the registers overlap.  */
+-    op_addr_ri_post(s, a, addr, -4);
++    op_addr_ri_post(s, a, addr, 0);
+     return true;
+ }
+ 
+@@ -5191,20 +5258,13 @@ static bool trans_LDRD_ri_t32(DisasContext *s, arg_ldst_ri2 *a)
+ 
+ static bool op_strd_ri(DisasContext *s, arg_ldst_ri *a, int rt2)
+ {
+-    int mem_idx = get_mem_index(s);
+-    TCGv_i32 addr, tmp;
++    TCGv_i32 addr;
+ 
+     addr = op_addr_ri_pre(s, a);
+ 
+-    tmp = load_reg(s, a->rt);
+-    gen_aa32_st_i32(s, tmp, addr, mem_idx, MO_UL | MO_ALIGN);
+-
+-    tcg_gen_addi_i32(addr, addr, 4);
+-
+-    tmp = load_reg(s, rt2);
+-    gen_aa32_st_i32(s, tmp, addr, mem_idx, MO_UL | MO_ALIGN);
++    do_strd_store(s, addr, a->rt, rt2);
+ 
+-    op_addr_ri_post(s, a, addr, -4);
++    op_addr_ri_post(s, a, addr, 0);
+     return true;
+ }
+ 
+@@ -7729,7 +7789,8 @@ static bool arm_check_ss_active(DisasContext *dc)
+ 
+ static void arm_post_translate_insn(DisasContext *dc)
+ {
+-    if (dc->condjmp && dc->base.is_jmp == DISAS_NEXT) {
++    if (dc->condjmp &&
++        (dc->base.is_jmp == DISAS_NEXT || dc->base.is_jmp == DISAS_TOO_MANY)) {
+         if (dc->pc_save != dc->condlabel.pc_save) {
+             gen_update_pc(dc, dc->condlabel.pc_save - dc->pc_save);
+         }
+@@ -8048,6 +8109,11 @@ static void arm_tr_tb_stop(DisasContextBase *dcbase, CPUState *cpu)
+             break;
+         case DISAS_WFE:
+             gen_helper_wfe(tcg_env);
++            /*
++             * The helper can return if the event register is set, so we
++             * must go back to the main loop to check for events.
++             */
++            tcg_gen_exit_tb(NULL, 0);
+             break;
+         case DISAS_YIELD:
+             gen_helper_yield(tcg_env);

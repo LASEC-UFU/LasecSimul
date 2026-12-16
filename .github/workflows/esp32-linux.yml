@@ -189,7 +189,7 @@ jobs:
       - name: Preparar
         run: |
           tar -xf core-tests.tar
-          chmod +x devices/qemu-esp32/bin/qemu-system-xtensa
+          chmod +x devices/qemu-esp32/bin/qemu-system-*
           devices/qemu-esp32/bin/qemu-system-xtensa --version
           nproc
       - name: Handshake VNEXT_B

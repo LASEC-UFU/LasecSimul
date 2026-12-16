@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "918416049030f65de7f5875d3acae6bcb35ed97a"
+    "tree": "2ce8523848a70e87f2ca75ea8ed10d4b9ff3b9e1"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -37,7 +37,7 @@
         "include/sysemu/sysemu.h",
         "tests/unit/test-vnext-b-*"
       ],
-      "sha256": "aae5605fdf2098f51a39913f0f91940358ae946b094493faad88f785aac4fb96"
+      "sha256": "b4d747884841bc5124ba92fef682f67e46c5047eebe80c8a7de477c9cbf71272"
     },
     {
       "file": "02-guest-time.patch",
@@ -62,7 +62,7 @@
         "cpu-common.c",
         "include/exec/cpu-defs.h"
       ],
-      "sha256": "ec03936b62159c62720b57111b8491547322f2b9b0aeedc8099264273fa875b2"
+      "sha256": "bb414c72268c4caa0279440e86de3f05b224997df03a392d29db29d569d0da62"
     },
     {
       "file": "03-emulation-speed.patch",
@@ -92,9 +92,10 @@
         "system/physmem.c",
         "system/watchpoint.c",
         "tcg/*",
-        "util/aio-win32.c"
+        "util/aio-win32.c",
+        "include/hw/qdev-core.h"
       ],
-      "sha256": "8788a31f9fc304d9bc45200f982bef3f9c8c0fbb6fabf13bc806052226801c79"
+      "sha256": "f5ca122e093dbe5eb9e42f442bea58dc9eea7e610a9508372e7a5b41803c84bf"
     },
     {
       "file": "04-xtensa.patch",
@@ -118,7 +119,7 @@
         "hw/xtensa/pic_cpu.c",
         "hw/xtensa/sim.c"
       ],
-      "sha256": "c69b586d2812fd93f1f6ea77a24a8e4342d893a49bb78129455f9c0a078cc6b3"
+      "sha256": "4b30f2e5fbae055328684df15fe0e27b14b43a50583ab656202a0901a9850bf9"
     },
     {
       "file": "05-esp32-soc.patch",
@@ -173,7 +174,7 @@
         "tests/unit/test-esp32-efuse*",
         "tests/unit/test-esp32-timg*"
       ],
-      "sha256": "50a67c2d5af5d89cd27ac6e6dfb65dd4fb8ee9c74c74935a83b1022793d10adf"
+      "sha256": "9f63619909f37a14078a306218f8de38251b6a6e4011f74bb10c6c9a8a9f4dc1"
     },
     {
       "file": "06-esp-peripherals.patch",
@@ -224,7 +225,7 @@
         "hw/usb/dwc2-device.c",
         "include/hw/usb/dwc2-device.h"
       ],
-      "sha256": "8c807004a8ead972f9b53308966ec5c04400168319cca9ce97b9f73326dc78bf"
+      "sha256": "2c08583675921f7a3833139b8e4448fbc4f0458d05a94616867a1be56babbaa3"
     },
     {
       "file": "07-esp32-wifi.patch",
@@ -311,7 +312,7 @@
         "hw/char/esp32s3*",
         "include/hw/char/esp32s3*"
       ],
-      "sha256": "5fe9e073e5422e31ab1ade3f27b1b24d12e405e73a84292fb3e24cd1017996d1"
+      "sha256": "dc006dd61908fd62331f999bc11e9869b69833ac3d19287ef9ca74a9a4547da8"
     },
     {
       "file": "09-build.patch",
@@ -336,7 +337,7 @@
         "*/Kconfig"
       ],
       "claimsFirst": true,
-      "sha256": "9088be3150813e70e99523b1e8e77185dadd00fd5d3c77191c72e664937a5924"
+      "sha256": "e642dcdf850305f963c64b7a0d0480c7096bf2066b4632b0ac9f797a1dd0a896"
     },
     {
       "file": "10-espressif-fixes.patch",
@@ -363,6 +364,75 @@
         "tests/qtest/esp/*"
       ],
       "sha256": "5bf2771e645c8111c89e9721d94aeacbaa0313bc6b874ce59ebab79ecb95d07b"
+    },
+    {
+      "file": "11-cortex-m.patch",
+      "title": "Núcleo Cortex-M: correções do upstream trazidas e as achadas aqui",
+      "problem": "Um Lockup derrubava o QEMU inteiro; o WFE era um laço ativo, sem o evento do EXTI; o DebugMonitor e o SLEEPONEXIT não existiam; o fim de um LDRD numa região do MPU que acaba no meio da página passava sem falha; o GDB não lia a memória com o MPU ligado; não havia o CYCCNT do DWT.",
+      "why": "O STM32F405 (docs/79) roda o firmware do aluno com falhas, interrupções, sono e depurador como o chip. A auditoria das issues (docs/stm32-qemu-issues-audit.md) diz de onde vem cada correção.",
+      "depends": [],
+      "protects": [
+        "stm32-qtest (tests/qtest/stm32)",
+        "test-mcu-board.mjs --boards stm32f405: falhas, hardfault, mpu, wfe, sono_na_saida, troca_de_tarefas, lockup, NRST",
+        "scripts/test-stm32-gdb.mjs"
+      ],
+      "upstream": "12 commits do upstream trazidos para a 9.2 (auditoria, seção 5); o resto é nosso, candidato ao upstream.",
+      "retire": "Commit a commit, quando a base trouxer cada um.",
+      "paths": [
+        "target/arm/*",
+        "hw/intc/armv7m_nvic.c",
+        "include/hw/intc/armv7m_nvic.h",
+        "hw/arm/armv7m.c",
+        "include/hw/arm/armv7m.h",
+        "hw/misc/armv7m_dwt.c",
+        "include/hw/misc/armv7m_dwt.h",
+        "hw/timer/armv7m_systick.c"
+      ],
+      "sha256": "c6d8205d04cfe5636feab106304214b4017774110a50bb6ee94913dcdba70c92"
+    },
+    {
+      "file": "12-stm32f405.patch",
+      "title": "STM32F405: a máquina do LasecSimul e os periféricos que chegam aos pinos",
+      "problem": "O olimex-stm32-h405 do upstream não tinha RCC, GPIO do F4, TIM1 e TIM6-14, DMA, I2C nem a ligação com o circuito; a USART, o ADC e o SPI não tinham o tempo do fio.",
+      "why": "O primeiro STM32 do LasecSimul (docs/79), sobre o mesmo transporte vNext-B do ESP32.",
+      "depends": [
+        "01-vnext-b-transport.patch",
+        "11-cortex-m.patch"
+      ],
+      "protects": [
+        "stm32-qtest (tests/qtest/stm32): 82 casos",
+        "test-mcu-board.mjs --boards stm32f405 (o autoteste e o firmware pelo STM32Cube/HAL)"
+      ],
+      "upstream": "Os modelos novos (RCC, timers, DMA, I2C, SPI) foram escritos para o LasecSimul; as séries do upstream que tocam neles estão na auditoria, seção 6.",
+      "retire": "Não se aplica: a máquina e a ligação com o circuito são do LasecSimul.",
+      "paths": [
+        "hw/arm/stm32f405*",
+        "hw/arm/olimex-stm32-h405.c",
+        "hw/arm/netduinoplus2.c",
+        "hw/*/stm32*",
+        "include/hw/*/stm32*",
+        "configs/devices/arm-softmmu/lasecsimul.mak",
+        "tests/qtest/stm32/*"
+      ],
+      "sha256": "f728e5a4ce4cb8bf02a4b1596a49daad17cdf4e4ff0a1c3ac996865a1e6d7b16"
+    },
+    {
+      "file": "13-host.patch",
+      "title": "Defeitos do QEMU ligados ao computador que o roda",
+      "problem": "O softfloat confiava no fmaf() do host sem testá-lo (issue 5023); no Windows o QEMU abria arquivos em modo texto e um estado salvo com migrate file: não carregava.",
+      "why": "Os dois atingem o QEMU do ESP32 e o do STM32 no Windows.",
+      "depends": [],
+      "protects": [
+        "fpu_arredondamento do autoteste do STM32",
+        "salvar e restaurar a stm32f405-simul (auditoria, issues 803 e 2155)"
+      ],
+      "upstream": "Candidatos ao upstream; a 5023 está aberta lá.",
+      "retire": "Quando a base trouxer correções equivalentes.",
+      "paths": [
+        "fpu/softfloat.c",
+        "io/channel-file.c"
+      ],
+      "sha256": "4291aeb403ba1b42a9c6c6a3caf0b3679ad6a891c1eaf76fa9aa2223bfea969d"
     }
   ],
   "build": {
@@ -396,7 +466,20 @@
         ],
         "packages": "Ubuntu 22.04: build-essential git ninja-build pkg-config python3-venv patchelf flex bison libglib2.0-dev libpixman-1-dev libgcrypt20-dev libslirp-dev zlib1g-dev"
       }
-    }
+    },
+    "extra": [
+      {
+        "name": "arm",
+        "target": "arm-softmmu",
+        "executable": "qemu-system-arm",
+        "options": [
+          "--without-default-devices",
+          "--with-devices-arm=lasecsimul"
+        ],
+        "models": "tests/qtest/stm32/stm32-qtest",
+        "why": "Diretório de compilação próprio: sem os dispositivos padrão só entra o que configs/devices/arm-softmmu/lasecsimul.mak pede, e a compilação do xtensa fica como está."
+      }
+    ]
   },
   "chips": {
     "esp32": {
@@ -413,6 +496,12 @@
       "roms": [
         "esp32s3/rom/bin/esp32s3_rev0_rom.bin"
       ]
+    },
+    "stm32f405": {
+      "machine": "stm32f405-simul",
+      "adapter": "mcu-adapters/st-stm32f405",
+      "roms": [],
+      "executable": "qemu-system-arm"
     }
   },
   "roms": {
@@ -428,13 +517,17 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "786b9db28cd8173c5add18f7a7f446453a695a8933e93d1cd5eb74efa2bf9824",
-      "tracked": true
+      "sha256": "783cb6713f461e597fec17a9bfdcde844fe2fcf276d69fd7f178550076c72f2f",
+      "tracked": true,
+      "extra": {
+        "qemu-system-arm.exe": "7a96567cb4b986423fca70f7111ff95b100ca4af0308baa53bec217ed8862513"
+      }
     }
   },
   "previous": {
-    "gitCommit": "6da3c8f4082e385812de972c596a4666d189b267",
-    "sha256": "480f890f952e949d933c7398969aad4d9bc2eee295c7b315da4d98d9d45d865e",
-    "note": "fix(qemu): the open issues of Espressif's QEMU that reach the ESP32 and the S3"
+    "gitCommit": "d560fcf74b97bebba8a66841b0f81e7c55135792",
+    "sha256": "786b9db28cd8173c5add18f7a7f446453a695a8933e93d1cd5eb74efa2bf9824",
+    "extra": {},
+    "note": "v0.0.133: só o qemu-system-xtensa (ESP32, ESP32-S3)"
   }
 }

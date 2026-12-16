@@ -19,6 +19,74 @@ index aef80de967611c27c77c06daab21f9da71bdfa7c..8ee0ec6491e7c6dc5423f25c73538aae
    'watchpoint.c',
  ))
  
+diff --git a/hw/adc/Kconfig b/hw/adc/Kconfig
+index 25d2229fb83b25cac03b49ef56e4aa0ae1af1190..6d175c1f1019e060590eaf8a6fa989bffa20cddc 100644
+--- a/hw/adc/Kconfig
++++ b/hw/adc/Kconfig
+@@ -1,2 +1,5 @@
+ config STM32F2XX_ADC
+     bool
++
++config STM32F4_ADC
++    bool
+diff --git a/hw/adc/meson.build b/hw/adc/meson.build
+index 7f7acc16196cdcc7607111743be26133aebc2424..e53bab0d6971d878afbcb757dcfd8d32e66c2417 100644
+--- a/hw/adc/meson.build
++++ b/hw/adc/meson.build
+@@ -1,4 +1,5 @@
+ system_ss.add(when: 'CONFIG_STM32F2XX_ADC', if_true: files('stm32f2xx_adc.c'))
++system_ss.add(when: 'CONFIG_STM32F4_ADC', if_true: files('stm32f4_adc.c'))
+ system_ss.add(when: 'CONFIG_ASPEED_SOC', if_true: files('aspeed_adc.c'))
+ system_ss.add(when: 'CONFIG_NPCM7XX', if_true: files('npcm7xx_adc.c'))
+ system_ss.add(when: 'CONFIG_ZYNQ', if_true: files('zynq-xadc.c'))
+diff --git a/hw/arm/Kconfig b/hw/arm/Kconfig
+index 1b25e73578e7b07aa399341edb2fd5da9a7a3f07..3a944d5cb21de640213b4e537abad818542f1d67 100644
+--- a/hw/arm/Kconfig
++++ b/hw/arm/Kconfig
+@@ -140,6 +140,12 @@ config NETDUINOPLUS2
+     depends on TCG && ARM
+     select STM32F405_SOC
+ 
++config STM32F405_SIMUL
++    bool
++    default y
++    depends on TCG && ARM
++    select STM32F405_SOC
++
+ config OLIMEX_STM32_H405
+     bool
+     default y
+@@ -398,8 +404,18 @@ config STM32F405_SOC
+     select ARM_V7M
+     select OR_IRQ
+     select STM32_RCC
++    select STM32F4_ADC
++    select STM32F4_DMA
++    select STM32_I2C
++    select STM32_SPI
++    select STM32_TIMER
++    select STM32F2XX_USART
+     select STM32F4XX_SYSCFG
+     select STM32F4XX_EXTI
++    select STM32F4XX_PWR
++    select STM32F4XX_FLASH
++    select STM32L4X5_GPIO
++    select UNIMP
+ 
+ config B_L475E_IOT01A
+     bool
+diff --git a/hw/arm/meson.build b/hw/arm/meson.build
+index 490234b3b847236750cb4579f91c1f4f276238a2..15b740929889d8b906879389abe4175dd93eb7e5 100644
+--- a/hw/arm/meson.build
++++ b/hw/arm/meson.build
+@@ -11,6 +11,7 @@ arm_ss.add(when: 'CONFIG_MPS3R', if_true: files('mps3r.c'))
+ arm_ss.add(when: 'CONFIG_MUSICPAL', if_true: files('musicpal.c'))
+ arm_ss.add(when: 'CONFIG_NETDUINOPLUS2', if_true: files('netduinoplus2.c'))
+ arm_ss.add(when: 'CONFIG_OLIMEX_STM32_H405', if_true: files('olimex-stm32-h405.c'))
++arm_ss.add(when: 'CONFIG_STM32F405_SIMUL', if_true: files('stm32f405_simul.c'))
+ arm_ss.add(when: 'CONFIG_NPCM7XX', if_true: files('npcm7xx.c', 'npcm7xx_boards.c'))
+ arm_ss.add(when: 'CONFIG_REALVIEW', if_true: files('realview.c'))
+ arm_ss.add(when: 'CONFIG_SBSA_REF', if_true: files('sbsa-ref.c'))
 diff --git a/hw/char/meson.build b/hw/char/meson.build
 index 1226f181f81819daf7fe0b60d5af376192b3c779..2117f5601684a0af6f1d5cb153f1765effc8d482 100644
 --- a/hw/char/meson.build
@@ -32,12 +100,36 @@ index 1226f181f81819daf7fe0b60d5af376192b3c779..2117f5601684a0af6f1d5cb153f1765e
  system_ss.add(when: 'CONFIG_HTIF', if_true: files('riscv_htif.c'))
  system_ss.add(when: 'CONFIG_GOLDFISH_TTY', if_true: files('goldfish_tty.c'))
  
+diff --git a/hw/dma/Kconfig b/hw/dma/Kconfig
+index 98fbb1bb049ab9c29a180443eb97cb3c8afaa784..229acf8642857e44b73b330080a38420349afccc 100644
+--- a/hw/dma/Kconfig
++++ b/hw/dma/Kconfig
+@@ -30,3 +30,6 @@ config SIFIVE_PDMA
+ config XLNX_CSU_DMA
+     bool
+     select REGISTER
++
++config STM32F4_DMA
++    bool
+diff --git a/hw/dma/meson.build b/hw/dma/meson.build
+index 2c21c0384c2e6ca674d1f4e026a37409da26b2a9..e91c17783c46c4a40621bc9b2ecbaff3a80085d0 100644
+--- a/hw/dma/meson.build
++++ b/hw/dma/meson.build
+@@ -24,3 +24,4 @@ system_ss.add(when: 'CONFIG_RISCV_ESP32C5', if_true: files('esp_ahb_gdma.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C61', if_true: files('esp_ahb_gdma.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32H4', if_true: files('esp_ahb_gdma.c'))
+ system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('esp_gdma.c', 'esp32s3_gdma.c'))
++system_ss.add(when: 'CONFIG_STM32F4_DMA', if_true: files('stm32f4_dma.c'))
 diff --git a/hw/gpio/meson.build b/hw/gpio/meson.build
-index bb965df7fed172150351e875fb238da79560f8ac..ada86b5cd6e0fc02bd50f7d7e930f466a741587a 100644
+index bb965df7fed172150351e875fb238da79560f8ac..6b5244b27bf344540dcac27f857d114c108ba769 100644
 --- a/hw/gpio/meson.build
 +++ b/hw/gpio/meson.build
-@@ -17,7 +17,7 @@ system_ss.add(when: 'CONFIG_RASPI', if_true: files(
- system_ss.add(when: 'CONFIG_STM32L4X5_SOC', if_true: files('stm32l4x5_gpio.c'))
+@@ -14,10 +14,10 @@ system_ss.add(when: 'CONFIG_RASPI', if_true: files(
+     'bcm2835_gpio.c',
+     'bcm2838_gpio.c'
+ ))
+-system_ss.add(when: 'CONFIG_STM32L4X5_SOC', if_true: files('stm32l4x5_gpio.c'))
++system_ss.add(when: 'CONFIG_STM32L4X5_GPIO', if_true: files('stm32l4x5_gpio.c'))
  system_ss.add(when: 'CONFIG_ASPEED_SOC', if_true: files('aspeed_gpio.c'))
  system_ss.add(when: 'CONFIG_SIFIVE_GPIO', if_true: files('sifive_gpio.c'))
 -system_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files('esp32_gpio.c'))
@@ -52,11 +144,34 @@ index bb965df7fed172150351e875fb238da79560f8ac..ada86b5cd6e0fc02bd50f7d7e930f466
 -system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('esp32_gpio.c', 'esp32s3_gpio.c'))
 +system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files('esp32_gpio.c', 'esp32s3_gpio.c', 'esp32_gpio_matrix.c'))
  system_ss.add(when: 'CONFIG_PCF8574', if_true: files('pcf8574.c'))
+diff --git a/hw/i2c/Kconfig b/hw/i2c/Kconfig
+index 596a7a3165add60b8848acbb0a1a7ba79866f00c..07df845dc89faa432e95ca67aa08ac7036dab655 100644
+--- a/hw/i2c/Kconfig
++++ b/hw/i2c/Kconfig
+@@ -26,6 +26,10 @@ config BITBANG_I2C
+     bool
+     select I2C
+ 
++config STM32_I2C
++    bool
++    select I2C
++
+ config IMX_I2C
+     bool
+     select I2C
 diff --git a/hw/i2c/meson.build b/hw/i2c/meson.build
-index e72dca07e58d86d406193f4b932a4eb73b231525..c9ba6817272d7affda4be65b992b15ca0b90d08f 100644
+index e72dca07e58d86d406193f4b932a4eb73b231525..3ed4aeff11e38f822964e86ebc232085c022d26f 100644
 --- a/hw/i2c/meson.build
 +++ b/hw/i2c/meson.build
-@@ -16,7 +16,7 @@ i2c_ss.add(when: 'CONFIG_ARM_SBCON_I2C', if_true: files('arm_sbcon_i2c.c'))
+@@ -9,6 +9,7 @@ i2c_ss.add(when: 'CONFIG_EXYNOS4', if_true: files('exynos4210_i2c.c'))
+ i2c_ss.add(when: 'CONFIG_IMX_I2C', if_true: files('imx_i2c.c'))
+ i2c_ss.add(when: 'CONFIG_MPC_I2C', if_true: files('mpc_i2c.c'))
+ i2c_ss.add(when: 'CONFIG_ALLWINNER_I2C', if_true: files('allwinner-i2c.c'))
++i2c_ss.add(when: 'CONFIG_STM32_I2C', if_true: files('stm32_i2c.c'))
+ i2c_ss.add(when: 'CONFIG_NRF51_SOC', if_true: files('microbit_i2c.c'))
+ i2c_ss.add(when: 'CONFIG_NPCM7XX', if_true: files('npcm7xx_smbus.c'))
+ i2c_ss.add(when: 'CONFIG_SMBUS_EEPROM', if_true: files('smbus_eeprom.c'))
+@@ -16,7 +17,7 @@ i2c_ss.add(when: 'CONFIG_ARM_SBCON_I2C', if_true: files('arm_sbcon_i2c.c'))
  i2c_ss.add(when: 'CONFIG_OMAP', if_true: files('omap_i2c.c'))
  i2c_ss.add(when: 'CONFIG_PPC4XX', if_true: files('ppc4xx_i2c.c'))
  i2c_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files('esp32_i2c.c'))
@@ -65,11 +180,46 @@ index e72dca07e58d86d406193f4b932a4eb73b231525..c9ba6817272d7affda4be65b992b15ca
  i2c_ss.add(when: 'CONFIG_PCA954X', if_true: files('i2c_mux_pca954x.c'))
  i2c_ss.add(when: 'CONFIG_PMBUS', if_true: files('pmbus_device.c'))
  i2c_ss.add(when: 'CONFIG_BCM2835_I2C', if_true: files('bcm2835_i2c.c'))
+diff --git a/hw/misc/Kconfig b/hw/misc/Kconfig
+index 1f1baa5dde9e327db85634f7274c66eb6228b85a..8707e92da7b708e934deea57fa91f41433febcb7 100644
+--- a/hw/misc/Kconfig
++++ b/hw/misc/Kconfig
+@@ -87,6 +87,12 @@ config STM32_RCC
+ config STM32F2XX_SYSCFG
+     bool
+ 
++config STM32F4XX_PWR
++    bool
++
++config STM32F4XX_FLASH
++    bool
++
+ config STM32F4XX_SYSCFG
+     bool
+ 
 diff --git a/hw/misc/meson.build b/hw/misc/meson.build
-index dc9ff3562cd0c4a75b49173b7c91a96eaff1ad09..3f32fcad6302c42c188dbab49d18f40e5dcee769 100644
+index dc9ff3562cd0c4a75b49173b7c91a96eaff1ad09..4c721d9358bcef164eee549bca43eb4dd1e77c0b 100644
 --- a/hw/misc/meson.build
 +++ b/hw/misc/meson.build
-@@ -140,12 +140,31 @@ system_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files(
+@@ -15,7 +15,7 @@ system_ss.add(when: 'CONFIG_INTEGRATOR_DEBUG', if_true: files('arm_integrator_de
+ system_ss.add(when: 'CONFIG_A9SCU', if_true: files('a9scu.c'))
+ system_ss.add(when: 'CONFIG_ARM11SCU', if_true: files('arm11scu.c'))
+ 
+-system_ss.add(when: 'CONFIG_ARM_V7M', if_true: files('armv7m_ras.c'))
++system_ss.add(when: 'CONFIG_ARM_V7M', if_true: files('armv7m_ras.c', 'armv7m_dwt.c'))
+ 
+ # Mac devices
+ system_ss.add(when: 'CONFIG_MOS6522', if_true: files('mos6522.c'))
+@@ -103,6 +103,8 @@ system_ss.add(when: 'CONFIG_XLNX_VERSAL_TRNG', if_true: files(
+ system_ss.add(when: 'CONFIG_STM32_RCC', if_true: files('stm32_rcc.c'))
+ system_ss.add(when: 'CONFIG_STM32F2XX_SYSCFG', if_true: files('stm32f2xx_syscfg.c'))
+ system_ss.add(when: 'CONFIG_STM32F4XX_SYSCFG', if_true: files('stm32f4xx_syscfg.c'))
++system_ss.add(when: 'CONFIG_STM32F4XX_PWR', if_true: files('stm32f4xx_pwr.c'))
++system_ss.add(when: 'CONFIG_STM32F4XX_FLASH', if_true: files('stm32f4xx_flash.c'))
+ system_ss.add(when: 'CONFIG_STM32F4XX_EXTI', if_true: files('stm32f4xx_exti.c'))
+ system_ss.add(when: 'CONFIG_STM32L4X5_EXTI', if_true: files('stm32l4x5_exti.c'))
+ system_ss.add(when: 'CONFIG_STM32L4X5_SYSCFG', if_true: files('stm32l4x5_syscfg.c'))
+@@ -140,12 +142,31 @@ system_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files(
    'esp32_crosscore_int.c',
    'esp32_dport.c',
    'esp32_rng.c',
@@ -102,7 +252,7 @@ index dc9ff3562cd0c4a75b49173b7c91a96eaff1ad09..3f32fcad6302c42c188dbab49d18f40e
  ))
  
  system_ss.add(when: 'CONFIG_RISCV_ESP32C3', if_true: files(
-@@ -266,7 +285,19 @@ system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files(
+@@ -266,7 +287,19 @@ system_ss.add(when: 'CONFIG_XTENSA_ESP32S3', if_true: files(
    'esp32s3_rng.c',
    'esp32s3_pms.c',
    'esp_hmac.c',
@@ -123,11 +273,31 @@ index dc9ff3562cd0c4a75b49173b7c91a96eaff1ad09..3f32fcad6302c42c188dbab49d18f40e
  ))
  
  if gcrypt.found()
+diff --git a/hw/ssi/Kconfig b/hw/ssi/Kconfig
+index 1bd56463c1e0c636216aa5cda56f20d3a7e7dc39..25e6bf2a3c7f0d07463a8ea9c462bdc12bd228bd 100644
+--- a/hw/ssi/Kconfig
++++ b/hw/ssi/Kconfig
+@@ -21,6 +21,10 @@ config STM32F2XX_SPI
+     bool
+     select SSI
+ 
++config STM32_SPI
++    bool
++    select SSI
++
+ config BCM2835_SPI
+     bool
+     select SSI
 diff --git a/hw/ssi/meson.build b/hw/ssi/meson.build
-index 4c1211415585670baf3ca1ca6a4e24244cbe7fcd..c13a87cbc5c878a7cd516a5faa668777737e0c81 100644
+index 4c1211415585670baf3ca1ca6a4e24244cbe7fcd..ed2cd3c18d64baf934f49a261a3a9401392b2339 100644
 --- a/hw/ssi/meson.build
 +++ b/hw/ssi/meson.build
-@@ -10,7 +10,7 @@ system_ss.add(when: 'CONFIG_XILINX_SPI', if_true: files('xilinx_spi.c'))
+@@ -6,11 +6,12 @@ system_ss.add(when: 'CONFIG_PL022', if_true: files('pl022.c'))
+ system_ss.add(when: 'CONFIG_SIFIVE_SPI', if_true: files('sifive_spi.c'))
+ system_ss.add(when: 'CONFIG_SSI', if_true: files('ssi.c'))
+ system_ss.add(when: 'CONFIG_STM32F2XX_SPI', if_true: files('stm32f2xx_spi.c'))
++system_ss.add(when: 'CONFIG_STM32_SPI', if_true: files('stm32_spi.c'))
+ system_ss.add(when: 'CONFIG_XILINX_SPI', if_true: files('xilinx_spi.c'))
  system_ss.add(when: 'CONFIG_XILINX_SPIPS', if_true: files('xilinx_spips.c'))
  system_ss.add(when: 'CONFIG_XLNX_VERSAL', if_true: files('xlnx-versal-ospi.c'))
  system_ss.add(when: 'CONFIG_IMX', if_true: files('imx_spi.c'))
@@ -136,7 +306,7 @@ index 4c1211415585670baf3ca1ca6a4e24244cbe7fcd..c13a87cbc5c878a7cd516a5faa668777
  system_ss.add(when: 'CONFIG_RISCV_ESP32C3', if_true: files('esp32c3_spi.c'))
  system_ss.add(when: 'CONFIG_RISCV_ESP32C5', if_true: files('esp32c3_spi.c', 'esp32c5_spi.c'))
  system_ss.add(when: 'CONFIG_RISCV_ESP32C61', if_true: files('esp32c3_spi.c', 'esp32c61_spi.c'))
-@@ -18,7 +18,7 @@ system_ss.add(when: 'CONFIG_RISCV_ESP32H4', if_true: files('esp32c3_spi.c', 'esp
+@@ -18,7 +19,7 @@ system_ss.add(when: 'CONFIG_RISCV_ESP32H4', if_true: files('esp32c3_spi.c', 'esp
  system_ss.add(when: 'CONFIG_RISCV_ESP32P4', if_true: files('esp32c3_spi.c', 'esp32p4_spi.c'))
  system_ss.add(when: 'CONFIG_RISCV_ESP32C6', if_true: files('esp32c3_spi.c', 'esp32c6_spi.c'))
  system_ss.add(when: 'CONFIG_RISCV_ESP32H2', if_true: files('esp32c3_spi.c', 'esp32h2_spi.c'))
@@ -145,6 +315,32 @@ index 4c1211415585670baf3ca1ca6a4e24244cbe7fcd..c13a87cbc5c878a7cd516a5faa668777
  system_ss.add(when: 'CONFIG_IBEX', if_true: files('ibex_spi_host.c'))
  system_ss.add(when: 'CONFIG_BCM2835_SPI', if_true: files('bcm2835_spi.c'))
  system_ss.add(when: 'CONFIG_PNV_SPI', if_true: files('pnv_spi.c'))
+diff --git a/hw/timer/Kconfig b/hw/timer/Kconfig
+index c96fd5d97ae829f4bdd6fff1d00ca3f04de2a8ed..bbcb0ad9f1347b36cb0ee46adbd2fbd15cf38cec 100644
+--- a/hw/timer/Kconfig
++++ b/hw/timer/Kconfig
+@@ -30,6 +30,9 @@ config SIFIVE_PWM
+ config STM32F2XX_TIMER
+     bool
+ 
++config STM32_TIMER
++    bool
++
+ config CMSDK_APB_TIMER
+     bool
+     select PTIMER
+diff --git a/hw/timer/meson.build b/hw/timer/meson.build
+index 0a8ce8dfed7d573ba845bd71d015d4c08402458f..19a478998b68df3819f9e7d157d4a627c596e7f6 100644
+--- a/hw/timer/meson.build
++++ b/hw/timer/meson.build
+@@ -29,6 +29,7 @@ system_ss.add(when: 'CONFIG_SSE_COUNTER', if_true: files('sse-counter.c'))
+ system_ss.add(when: 'CONFIG_SSE_TIMER', if_true: files('sse-timer.c'))
+ system_ss.add(when: 'CONFIG_STELLARIS_GPTM', if_true: files('stellaris-gptm.c'))
+ system_ss.add(when: 'CONFIG_STM32F2XX_TIMER', if_true: files('stm32f2xx_timer.c'))
++system_ss.add(when: 'CONFIG_STM32_TIMER', if_true: files('stm32_timer.c'))
+ system_ss.add(when: 'CONFIG_XILINX', if_true: files('xilinx_timer.c'))
+ system_ss.add(when: 'CONFIG_XTENSA_ESP32', if_true: files('esp32_frc_timer.c', 'esp32_timg.c'))
+ system_ss.add(when: 'CONFIG_RISCV_ESP32C3', if_true: files(
 diff --git a/hw/usb/meson.build b/hw/usb/meson.build
 index 1b4d1507e4126bcbb700a581b48fbdff72e6cd61..88a8fc0ab9218194b7ed2768eaff29a605766d0e 100644
 --- a/hw/usb/meson.build
@@ -274,7 +470,7 @@ index 0000000000000000000000000000000000000000..14f80a5bcea7e4ed6d348eabc04b4a32
 +  endforeach
 +endif
 diff --git a/tests/qtest/meson.build b/tests/qtest/meson.build
-index c1bea7efb37d7d8a4e056d017b4e054485553282..9d3f8b64fe45eaab37fc2987068bf0515cafeeb8 100644
+index c1bea7efb37d7d8a4e056d017b4e054485553282..b0305d3db07a3a7913f8d762c3bc7b0cc6b1ddcb 100644
 --- a/tests/qtest/meson.build
 +++ b/tests/qtest/meson.build
 @@ -276,7 +276,8 @@ qtests_xtensa = \
@@ -287,12 +483,48 @@ index c1bea7efb37d7d8a4e056d017b4e054485553282..9d3f8b64fe45eaab37fc2987068bf051
  
  qtests_riscv64 = \
    (unpack_edk2_blobs ? ['bios-tables-test'] : [])
-@@ -433,3 +434,5 @@ foreach dir : target_dirs
+@@ -433,3 +434,6 @@ foreach dir : target_dirs
           suite: ['qtest', 'qtest-' + target_base])
    endforeach
  endforeach
 +
 +subdir('esp')
++subdir('stm32')
+diff --git a/tests/qtest/stm32/meson.build b/tests/qtest/stm32/meson.build
+new file mode 100644
+index 0000000000000000000000000000000000000000..dc8b55512834c3c67ef422367a8c81684e566633
+--- /dev/null
++++ b/tests/qtest/stm32/meson.build
+@@ -0,0 +1,29 @@
++# The models of the STM32 chips. Every *-test.c here is part of the stm32-qtest runner (STM32_QTEST_SUITE); a new one needs
++# only `meson setup --reconfigure` in an existing build directory.
++
++if 'arm-softmmu' in target_dirs
++  stm32_qtest_files = run_command(
++    python, '-c',
++    'import os, sys; print("\\n".join(sorted(f for f in os.listdir(sys.argv[1]) if f.endswith("-test.c"))))',
++    meson.current_source_dir(),
++    check: true,
++  ).stdout().strip()
++
++  stm32_qtest = executable(
++    'stm32-qtest',
++    files('stm32-qtest.c') + files(stm32_qtest_files.split('\n')),
++    include_directories: include_directories('..'),
++    dependencies: [qemuutil, qos],
++  )
++
++  stm32_qtest_env = environment()
++  stm32_qtest_env.set('QTEST_QEMU_BINARY', './qemu-system-arm')
++  test('qtest-arm/stm32-qtest',
++       stm32_qtest,
++       depends: roms + [emulators['qemu-system-arm'], emulator_modules],
++       env: stm32_qtest_env,
++       args: ['--tap', '-k'],
++       protocol: 'tap',
++       timeout: 60,
++       suite: ['qtest', 'qtest-arm', 'stm32-qtest'])
++endif
 diff --git a/tests/unit/meson.build b/tests/unit/meson.build
 index d5248ae51deb722671844fc35027b5cf4868cfe3..0865dd50716aab097db8c2d5632a60767f0a7e16 100644
 --- a/tests/unit/meson.build

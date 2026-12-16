@@ -4,7 +4,7 @@ Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
 Problema: A máquina esp32s3 da Espressif não liga os pinos ao circuito, e cada chip novo exigiria outro conjunto de modelos.
 Por que: Tradutores de registradores dos chips posteriores ao ESP32 sobre os mesmos motores, criados por uma tabela por chip; a máquina esp32s3-simul, com clocks, resets, sono, ADC calibrado, PSRAM, toque, I2S, ADC contínuo, USB e eFuse de fábrica.
 Depende de: 01, 04, 06
-Protegido por: scripts/test-esp-board.mjs --boards esp32s3, esp32s3_otg, esp_family_adapter
+Protegido por: scripts/test-mcu-board.mjs --boards esp32s3, esp32s3_otg, esp_family_adapter
 No upstream: CPU, cache, criptografia e flash do S3 são do upstream. O SYSTIMER dele perde tempo a cada leitura: correção candidata ao upstream. O GDMA também é dele, com fluxo contínuo e a escolha do canal corrigida aqui (candidata ao upstream).
 Sai quando: Por periférico, quando o upstream ligar os pinos a um barramento externo.
 ---
@@ -1046,7 +1046,7 @@ index 76076c706b117d9970c21925d372ee0699abf6d9..ca951bf8ecb2a3b578cc12ebc32d240b
      s->pll_apb_freq = 80000000;
 diff --git a/hw/misc/esp32s3_rtcio_sens.c b/hw/misc/esp32s3_rtcio_sens.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..74e6976bc85a604d7a692d61f44a04cb5060ea91
+index 0000000000000000000000000000000000000000..faee0935cb9ed10237f795f02dc5bbb35622b71a
 --- /dev/null
 +++ b/hw/misc/esp32s3_rtcio_sens.c
 @@ -0,0 +1,236 @@
@@ -1162,7 +1162,7 @@ index 0000000000000000000000000000000000000000..74e6976bc85a604d7a692d61f44a04cb
 +    const uint32_t pads = extract32(ctrl, 19, 12);
 +    const unsigned channel = pads ? ctz32(pads) : 0;
 +
-+    vnext_b_lockstep_input_barrier();
++    vnext_b_lockstep_analog_barrier();
 +    if (channel >= 10) {
 +        return 0;
 +    }

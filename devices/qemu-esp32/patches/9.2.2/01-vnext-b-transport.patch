@@ -58,10 +58,10 @@ index 0000000000000000000000000000000000000000..6a7fc5c01b350e24eff2b02a5d59adc4
 +#endif
 diff --git a/include/lasecsimul/simuliface.h b/include/lasecsimul/simuliface.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..d562197bba895cebf1d3b54cee9879cac837f815
+index 0000000000000000000000000000000000000000..5567620f4578860b10adbe9728fb63751ec2cc4c
 --- /dev/null
 +++ b/include/lasecsimul/simuliface.h
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,199 @@
 +/***************************************************************************
 + *   Copyright (C) 2025 by Santiago González                               *
 + *                                                                         *
@@ -255,7 +255,10 @@ index 0000000000000000000000000000000000000000..d562197bba895cebf1d3b54cee9879ca
 +
 +void updtCpuFreqHz( uint32_t clockHz );
 +
++/* Legacy arena: inject the interrupt the Core published (irqNumber/irqLevel). The machine that speaks the arena gives
++ * the handler; without one (a chip that only speaks vNext-B) nothing happens. */
 +void setInterrupt(void);
++void simu_set_interrupt_handler(void (*handler)(void));
 +
 +#endif
 diff --git a/include/lasecsimul/virtual_serial.h b/include/lasecsimul/virtual_serial.h
@@ -293,10 +296,10 @@ index 0000000000000000000000000000000000000000..10413b937d1cb185746a1b244ced41f2
 +void virtual_serial_send(LsVirtualSerial *v, const uint8_t *bytes, unsigned count);
 diff --git a/include/lasecsimul/vnext_b.h b/include/lasecsimul/vnext_b.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..f9cb4de71f0e36e12690a51e1df9a171c66efd6a
+index 0000000000000000000000000000000000000000..e8f4d94cca9e5860f9fd88dddc37c32adbda57f3
 --- /dev/null
 +++ b/include/lasecsimul/vnext_b.h
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,165 @@
 +#pragma once
 +
 +/* E118 (EVIDENCE.md, 2026-09-05): explicit publish outcome for every VNEXT_B ring producer.
@@ -356,6 +359,9 @@ index 0000000000000000000000000000000000000000..f9cb4de71f0e36e12690a51e1df9a171
 +void vnext_b_lockstep_input_barrier(void);
 +/* vnext_b_lockstep_input_barrier() would return at once. */
 +bool vnext_b_lockstep_input_exact(void);
++/* The same for a voltage (an ADC, a DAC read back), which may also change between two events of the circuit. */
++void vnext_b_lockstep_analog_barrier(void);
++bool vnext_b_lockstep_analog_exact(void);
 +/* Real-time lockstep: host time a vCPU just spent executing guest code (the RR TCG loop, around
 + * each tcg_cpus_exec()). Only that time shrinks when instructions cost more virtual time. */
 +void vnext_b_lockstep_account_exec(int64_t host_ns);
@@ -405,6 +411,19 @@ index 0000000000000000000000000000000000000000..f9cb4de71f0e36e12690a51e1df9a171
 +/* Flag of a transfer whose result the controller already knows (vnext_b_i2c_forecast): the Core delivers it to
 + * the device and nobody waits for a reply. */
 +#define VNEXT_I2C_POSTED 32u
++/* The other flags, and the ones of a controller that the guest moves byte by byte (LASEC_AT_I2C_* of
++ * artifact_transport_abi.h): its replies come as a register event, so each bus waits by itself, and `bus` may be up to
++ * VNEXT_I2C_BUSES - 1, plus a tag << 4 that the reply brings back. */
++#define VNEXT_I2C_START 1u
++#define VNEXT_I2C_STOP 2u
++#define VNEXT_I2C_READ 4u
++#define VNEXT_I2C_WIRE_STOP 8u
++#define VNEXT_I2C_LAST_NACK 16u
++#define VNEXT_I2C_EVENT 64u
++#define VNEXT_I2C_SPLIT 128u
++#define VNEXT_I2C_BUSES 4u
++/* period_ns: [31:0] the period of SCL, [63:32] the part of it that is low (0: half). False: no room in the lane (or, for a
++ * transfer that replies in the lane's slot, one is still waiting). */
 +bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
 +                        const uint8_t *tx, uint32_t tx_len, uint32_t rx_len);
 +/* How the bus answers a transfer to the address in `address_byte` (R/W in bit 0), when the Core said so
@@ -416,6 +435,10 @@ index 0000000000000000000000000000000000000000..f9cb4de71f0e36e12690a51e1df9a171
 +    VNEXT_I2C_NOBODY,  /* no device answers to that address */
 +} VnextI2cForecast;
 +VnextI2cForecast vnext_b_i2c_forecast(uint32_t bus, uint8_t address_byte);
++/* The transfers of this bus go straight to the devices; `watched`: an instrument shows the wires. */
++bool vnext_b_i2c_direct(uint32_t bus, bool *watched);
++/* A reply came by event: what the Core says of this bus holds for the pads as they were at the last submit. */
++void vnext_b_i2c_replied(uint32_t bus);
 +/* Lockstep: the previous request on this bus, or on the calling vCPU's lane, has no reply yet. Also asks for
 + * it: the clock stops here until the Core caught up. */
 +bool vnext_b_i2c_busy(uint32_t bus);
@@ -444,10 +467,10 @@ index 0000000000000000000000000000000000000000..f9cb4de71f0e36e12690a51e1df9a171
 +void vnext_cache_wait_suspend_current_cpu(void);
 diff --git a/include/lasecsimul/vnext_b_chip.h b/include/lasecsimul/vnext_b_chip.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..db0a729813e5a2ff94fb2f66deb4c59aee9c27a4
+index 0000000000000000000000000000000000000000..09c5cff3a5221da7565c25a38ae27d9cbe451cc3
 --- /dev/null
 +++ b/include/lasecsimul/vnext_b_chip.h
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,54 @@
 +/*
 + * The chip on this side of vNext-B.
 + *
@@ -478,6 +501,10 @@ index 0000000000000000000000000000000000000000..db0a729813e5a2ff94fb2f66deb4c59a
 +    bool (*soft)(uint64_t address);
 +    /* A pad edge may interrupt the guest without it reading anything. */
 +    bool (*irq_armed)(void);
++    /* How soon something may come back from a write that does not hold (ns): the guest looks at what the Core made of it
++     * by then. Optional: 1 ms, which a receiver with a FIFO takes. A chip with one receive register gives the shortest
++     * frame its receivers take: two frames that came in together would be an overrun that did not happen. */
++    uint64_t (*reaction_ns)(void);
 +    /* Master I2C registers the Core mirrors back (bus, the status register, the FIFO); optional. */
 +    bool (*i2c_register)(uint64_t address, unsigned *bus, bool *status, bool *fifo);
 +    /* Core to guest: a register event, a received UART byte (errors: ESP32_UART_RX_* order: parity 1, frame 2,
@@ -730,10 +757,10 @@ index c2c9afa905a6d807ad36730ac117887788d7bf7f..88e32c246c1dc7a53fc7366444c2ae0e
      return status;
 diff --git a/system/simuliface.c b/system/simuliface.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..00531dc90bfd16d15e47094786e2d6ebb2073ea0
+index 0000000000000000000000000000000000000000..2d755c8d58fe407dcaf994b559270e4db2e9077a
 --- /dev/null
 +++ b/system/simuliface.c
-@@ -0,0 +1,1070 @@
+@@ -0,0 +1,1084 @@
 +/***************************************************************************
 + *   Copyright (C) 2025 by Santiago González                               *
 + *                                                                         *
@@ -1440,6 +1467,20 @@ index 0000000000000000000000000000000000000000..00531dc90bfd16d15e47094786e2d6eb
 +    return !timedOut && resp->handled;
 +}
 +
++static void (*simu_interrupt_handler)(void);
++
++void simu_set_interrupt_handler(void (*handler)(void))
++{
++    simu_interrupt_handler = handler;
++}
++
++void setInterrupt(void)
++{
++    if (simu_interrupt_handler) {
++        simu_interrupt_handler();
++    }
++}
++
 +void updtCpuFreqHz( uint32_t clock_Hz )
 +{
 +    uint64_t now = simuClockNs();
@@ -1806,10 +1847,10 @@ index 0000000000000000000000000000000000000000..00531dc90bfd16d15e47094786e2d6eb
 +}
 diff --git a/system/vnext_b.c b/system/vnext_b.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe08d7adfc
+index 0000000000000000000000000000000000000000..6006dc1d02c182c9b644c093ccef5133255836f0
 --- /dev/null
 +++ b/system/vnext_b.c
-@@ -0,0 +1,1967 @@
+@@ -0,0 +1,2017 @@
 +#include "qemu/osdep.h"
 +#include "exec/memory.h"
 +#include "exec/address-spaces.h"
@@ -1973,6 +2014,9 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +    uint32_t artifactMinor;
 +    /* ABI v1.3: per I2C controller, what its bus answers -- see lasec_at_control_page::core_i2c_accept. */
 +    uint64_t coreI2cAccept[2];
++    /* ABI v1.4: until when the voltages of the snapshot hold -- see lasec_at_control_page::core_analog_horizon_ns. */
++    uint64_t coreAnalogHorizonNs;
++    uint64_t coreI2cAcceptMore[2];
 +} VnextControl;
 +
 +static uint8_t *vnext_base;
@@ -2167,8 +2211,8 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +static uint64_t vnext_i2c_status[2];
 +/* coreI2cAccept[bus] holds for the pads as they are: the Core ran a transfer of this controller after the last
 + * register write that routes or drives pads. */
-+static bool vnext_i2c_known[2];
-+static uint32_t vnext_pads_seq, vnext_i2c_pads_seq[2];
++static bool vnext_i2c_known[VNEXT_I2C_BUSES];
++static uint32_t vnext_pads_seq, vnext_i2c_pads_seq[VNEXT_I2C_BUSES];
 +static uint64_t vnext_i2c_cmd[2];
 +
 +/* Exact lockstep (ABI 1.2). With an instruction-counted clock (-icount) the guest's virtual time is
@@ -2186,6 +2230,7 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +static uint64_t vnext_lockstep_target_ns;
 +static uint64_t vnext_lockstep_horizon_ns;       /* never run past it without syncing */
 +static uint64_t vnext_lockstep_input_horizon_ns; /* a GPIO_IN read from here on syncs first */
++static uint64_t vnext_lockstep_analog_horizon_ns; /* a voltage read from here on */
 +static uint64_t vnext_lockstep_report_ns;        /* tell the Core the time elapsed at this instant (0 = no) */
 +static bool vnext_lockstep_at_horizon;           /* held only for a later horizon (vnext_lockstep_horizon_cb) */
 +/* The longest the guest runs past a write the Core has not worked on yet: what the circuit makes of it (a byte
@@ -2221,15 +2266,21 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +static void vnext_lockstep_request(uint64_t now);
 +static void vnext_lockstep_arm_timer(void);
 +
++/* How soon the Core may answer a write that did not hold the guest. */
++static uint64_t vnext_reaction_ns(void) {
++    return vnext_chip->reaction_ns ? MIN(vnext_chip->reaction_ns(), VNEXT_REACTION_NS) : VNEXT_REACTION_NS;
++}
++
 +/* An event went to the Core at `now`: the GPIO_IN snapshot is no longer exact, and the guest goes no further than
-+ * VNEXT_REACTION_NS without looking at what the Core made of it. */
++ * vnext_reaction_ns() without looking at what the Core made of it. */
 +static void vnext_lockstep_wrote(uint64_t now) {
++    const uint64_t limit = now + vnext_reaction_ns();
 +    const bool dirty = qatomic_read(&vnext_lockstep_dirty);
 +    vnext_dirty_first_ns = dirty ? MIN(vnext_dirty_first_ns, now) : now;
 +    vnext_dirty_last_ns = dirty ? MAX(vnext_dirty_last_ns, now) : now;
 +    qatomic_set(&vnext_lockstep_dirty, true);
-+    if (vnext_lockstep_horizon_ns <= now + VNEXT_REACTION_NS) return;
-+    vnext_lockstep_horizon_ns = now + VNEXT_REACTION_NS;
++    if (vnext_lockstep_horizon_ns <= limit) return;
++    vnext_lockstep_horizon_ns = limit;
 +    if (!qatomic_read(&vnext_lockstep_holding)) vnext_lockstep_arm_timer();
 +}
 +
@@ -2334,13 +2385,18 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +
 +bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
 +                        const uint8_t *tx, uint32_t tx_len, uint32_t rx_len) {
-+    if (!vnext_b_active() || bus > 1 || !tx || !tx_len || tx_len > 32 || rx_len > 32) return false;
++    const bool by_event = (flags & VNEXT_I2C_EVENT) != 0;
++    const uint32_t number = bus & 15;
++    if (!vnext_b_active() || number >= (by_event ? VNEXT_I2C_BUSES : 2) || tx_len > 32 || rx_len > 32 ||
++        (!tx_len && !(flags & VNEXT_I2C_START))) return false;
++    /* A bus the older Core does not know */
++    if (by_event && vnext_control->minor < 4) return false;
 +    CPUState *cpu = vnext_exec_cpu();
 +    const uint32_t lane = cpu ? cpu->cpu_index : 0;
-+    const bool posted = (flags & VNEXT_I2C_POSTED) != 0;
++    const bool posted = by_event || (flags & VNEXT_I2C_POSTED) != 0; /* nothing waits in the lane */
 +    if (lane >= vnext_control->laneCount || (!posted && vnext_i2c_waiting[lane])) return false;
 +    /* VMs without lockstep park the vCPU for the reply. */
-+    const bool park = cpu && !vnext_lockstep;
++    const bool park = cpu && !vnext_lockstep && !posted;
 +    vnext_commit_lanes();
 +    VnextLane *d = (VnextLane *)(vnext_base + vnext_control->laneDescriptorOffset) + lane;
 +    uint64_t *meta = (uint64_t *)(vnext_base + d->metadata.offset);
@@ -2375,7 +2431,6 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +    if (!posted) {
 +        vnext_i2c_seq[lane] = seq;
 +        vnext_i2c_bus[lane] = bus;
-+        vnext_i2c_pads_seq[bus] = vnext_pads_seq;
 +        vnext_i2c_status[bus] = 1u << 4; /* BUS_BUSY until causal completion */
 +        VnextResponse *slot = (VnextResponse *)(vnext_base + vnext_control->responseOffset) + lane;
 +        qatomic_store_release(&slot->requestSeq, seq);
@@ -2393,7 +2448,8 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +    memcpy(event->payload + 14, &tx_len, sizeof(uint16_t));
 +    memcpy(event->payload + 16, &rx_len, sizeof(uint16_t));
 +    memcpy(event->payload + 18, &period_ns, sizeof(period_ns));
-+    memcpy(event->payload + 26, tx, tx_len);
++    if (tx_len) memcpy(event->payload + 26, tx, tx_len);
++    vnext_i2c_pads_seq[number] = vnext_pads_seq;
 +    if (!posted) vnext_i2c_waiting[lane] = true;
 +    if (park) {
 +        // The Core round trip is host work, not emulated I2C bus time. Pause the
@@ -2419,6 +2475,11 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +        if (!qatomic_read(&vnext_lockstep_holding)) vnext_lockstep_arm_timer();
 +    }
 +    vnext_ring_core();
++    if (vnext_lockstep && by_event && vnext_lane_credit(lane) <= 2 && !qatomic_read(&vnext_lockstep_holding)) {
++        vnext_lockstep_because(1); /* as any other write: the Core drains the lane before it is full */
++        vnext_lockstep_request(submitted_ns);
++        if (cpu) cpu_exit(cpu);
++    }
 +    if (!cpu && vnext_lane_credit(lane) == 0) {
 +        /* E118: cpu may be NULL here (a non-vCPU producer -- see vnext_b_gpio_write()'s comment
 +         * on the same distinction); vnext_block_producer_on_lane() already handles both cases
@@ -2428,9 +2489,25 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +    return true;
 +}
 +
++/* What the Core said of a bus, or 0 */
++static uint64_t vnext_i2c_accept(uint32_t bus) {
++    if (!vnext_lockstep || bus >= VNEXT_I2C_BUSES || vnext_control->minor < (bus < 2 ? 3 : 4) || !vnext_i2c_known[bus]) return 0;
++    const uint64_t *word = bus < 2 ? &vnext_control->coreI2cAccept[bus] : &vnext_control->coreI2cAcceptMore[bus - 2];
++    return qatomic_load_acquire(word);
++}
++
++bool vnext_b_i2c_direct(uint32_t bus, bool *watched) {
++    const uint64_t accept = vnext_i2c_accept(bus);
++    *watched = accept & 4u;
++    return accept & 1u;
++}
++
++void vnext_b_i2c_replied(uint32_t bus) {
++    if (bus < VNEXT_I2C_BUSES) vnext_i2c_known[bus] = vnext_i2c_pads_seq[bus] == vnext_pads_seq;
++}
++
 +VnextI2cForecast vnext_b_i2c_forecast(uint32_t bus, uint8_t address_byte) {
-+    if (!vnext_lockstep || bus > 1 || vnext_control->minor < 3 || !vnext_i2c_known[bus]) return VNEXT_I2C_ASK;
-+    const uint64_t accept = qatomic_load_acquire(&vnext_control->coreI2cAccept[bus]);
++    const uint64_t accept = vnext_i2c_accept(bus);
 +    if (!(accept & 1u)) return VNEXT_I2C_ASK;
 +    for (unsigned i = 1; i < 8; i++)
 +        if ((uint8_t)(accept >> (8 * i)) == (0x80u | (address_byte >> 1)))
@@ -2675,7 +2752,7 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +    }
 +    if (vnext_chip->routes_pads(address)) {
 +        vnext_pads_seq++;
-+        vnext_i2c_known[0] = vnext_i2c_known[1] = false;
++        memset(vnext_i2c_known, 0, sizeof(vnext_i2c_known));
 +    }
 +    if (vnext_lockstep) {
 +        vnext_lockstep_wrote(event->timestamp);
@@ -3121,7 +3198,7 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +}
 +
 +/* A horizon the Core published while the guest ran is as good as one from a sync: every write that may call for
-+ * the guest at once had its own hold, and the others may take up to VNEXT_REACTION_NS to answer. So a guest at its
++ * the guest at once had its own hold, and the others are answered no sooner than vnext_reaction_ns(). So a guest at its
 + * horizon does not need the Core at that very instant, only a later horizon. But one published before the Core
 + * worked on the last writes knows nothing of them: it holds no further than that long after the oldest one left.
 + * (A Core short of host time used to fall milliseconds behind, and the bytes of three frames came in at once.)
@@ -3133,7 +3210,7 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +    if (qatomic_read(&vnext_lockstep_dirty)) {
 +        const uint64_t time = qatomic_load_acquire(&vnext_control->coreTimeNs);
 +        *worked = time >= vnext_dirty_last_ns;
-+        if (!*worked) limit = MAX(time, vnext_dirty_first_ns) + VNEXT_REACTION_NS;
++        if (!*worked) limit = MAX(time, vnext_dirty_first_ns) + vnext_reaction_ns();
 +    }
 +    return MIN(qatomic_load_acquire(&vnext_control->coreHorizonNs), limit);
 +}
@@ -3152,9 +3229,13 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +static void vnext_lockstep_adopt(uint64_t now, uint64_t horizon, uint64_t input_horizon) {
 +    if (horizon > (uint64_t)INT64_MAX) horizon = INT64_MAX;
 +    /* Also a write made while the Core's news were delivered. */
-+    if (qatomic_read(&vnext_lockstep_dirty)) horizon = MIN(horizon, vnext_dirty_last_ns + VNEXT_REACTION_NS);
++    if (qatomic_read(&vnext_lockstep_dirty)) horizon = MIN(horizon, vnext_dirty_last_ns + vnext_reaction_ns());
 +    vnext_lockstep_horizon_ns = MAX(horizon, now + 1);
 +    vnext_lockstep_input_horizon_ns = MIN(input_horizon, vnext_lockstep_horizon_ns);
++    /* They are those of this instant: at least its own reads are good. */
++    vnext_lockstep_analog_horizon_ns = vnext_control->minor >= 4
++        ? MIN(vnext_lockstep_input_horizon_ns, MAX(qatomic_read(&vnext_control->coreAnalogHorizonNs), now + 1))
++        : vnext_lockstep_input_horizon_ns;
 +    /* Idle vCPUs jump to the next deadline: no time for the Core to work meanwhile. */
 +    vnext_lockstep_report_ns = vnext_vcpus_busy() && vnext_control->minor >= 3 && vnext_lockstep_horizon_ns > now + VNEXT_REPORT_NS
 +                                   ? vnext_lockstep_horizon_ns - VNEXT_REPORT_NS : 0;
@@ -3385,24 +3466,29 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 + * written nothing since the last sync and is still before the Core's next event of any kind (the
 + * input horizon -- even an output-only edge moves its own pad); otherwise sync first and replay the
 + * load once the Core caught up -- it then reads the pads of this very instant. */
++static bool vnext_lockstep_exact_before(uint64_t horizon) {
++    return !qatomic_read(&vnext_lockstep_holding) && !qatomic_read(&vnext_lockstep_dirty) &&
++           qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) < horizon;
++}
++
 +bool vnext_b_lockstep_input_exact(void) {
-+    return !vnext_lockstep || (!qatomic_read(&vnext_lockstep_holding) && !qatomic_read(&vnext_lockstep_dirty) &&
-+                               qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) < vnext_lockstep_input_horizon_ns);
++    return !vnext_lockstep || vnext_lockstep_exact_before(vnext_lockstep_input_horizon_ns);
++}
++
++bool vnext_b_lockstep_analog_exact(void) {
++    return !vnext_lockstep || vnext_lockstep_exact_before(vnext_lockstep_analog_horizon_ns);
 +}
 +
 +int64_t vnext_b_lockstep_input_holds_until(void) {
 +    return vnext_lockstep ? (int64_t)vnext_lockstep_input_horizon_ns : 0;
 +}
 +
-+void vnext_b_lockstep_input_barrier(void) {
++static void vnext_lockstep_barrier_at(uint64_t horizon) {
 +    CPUState *cpu = vnext_exec_cpu();
-+    if (!vnext_lockstep || !cpu) return;
-+    const uint64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
-+    if (!qatomic_read(&vnext_lockstep_holding) && !qatomic_read(&vnext_lockstep_dirty) &&
-+        now < vnext_lockstep_input_horizon_ns) return;
++    if (!vnext_lockstep || !cpu || vnext_lockstep_exact_before(horizon)) return;
 +    if (!qatomic_read(&vnext_lockstep_holding)) {
 +        vnext_lockstep_because(0);
-+        vnext_lockstep_request(now);
++        vnext_lockstep_request(qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
 +    }
 +    /* Leave cpu_exec() (exit_request) before replaying the load: a bare cpu_loop_exit_restore()
 +     * resumes inside cpu_exec(), which never checks cpu_can_run() -- the vCPU spun on this load
@@ -3410,6 +3496,9 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +    cpu_exit(cpu);
 +    cpu_loop_exit_restore(cpu, cpu->mem_io_pc);
 +}
++
++void vnext_b_lockstep_input_barrier(void) { vnext_lockstep_barrier_at(vnext_lockstep_input_horizon_ns); }
++void vnext_b_lockstep_analog_barrier(void) { vnext_lockstep_barrier_at(vnext_lockstep_analog_horizon_ns); }
 +
 +/* MMIO read of something the Core already produced but QEMU has not received yet (vCPU context, BQL
 + * held): sync at this instant even when the snapshot would count as exact, and replay the load once the
@@ -3758,7 +3847,7 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +    if (!vnext_host_watch_doorbell(vnext_resume)) return 1;
 +    qemu_add_vm_change_state_handler(vnext_vm_state, NULL);
 +    vnext_transport_ready = true;
-+    if (vnext_control->minor >= 3) qatomic_set(&vnext_control->artifactMinor, 3);
++    if (vnext_control->minor >= 3) qatomic_set(&vnext_control->artifactMinor, MIN(vnext_control->minor, 4));
 +    qatomic_store_release(&vnext_control->artifactState, 2);
 +    vnext_ring_core();
 +    int status = qemu_main_loop();
@@ -3773,6 +3862,8 @@ index 0000000000000000000000000000000000000000..c2344465199ef0372fda02b25e78f8fe
 +bool vnext_b_lockstep_hold(void) { return false; }
 +void vnext_b_lockstep_input_barrier(void) {}
 +bool vnext_b_lockstep_input_exact(void) { return true; }
++void vnext_b_lockstep_analog_barrier(void) {}
++bool vnext_b_lockstep_analog_exact(void) { return true; }
 +int64_t vnext_b_lockstep_input_holds_until(void) { return 0; }
 +void vnext_b_lockstep_account_exec(int64_t host_ns) { (void)host_ns; }
 +void vnext_b_lockstep_passed(void) {}
@@ -4171,10 +4262,19 @@ index cc1326f72646c4063adb691b4dc9260ecd172aaf..fe8e36c9eca399bea3e8e50eaa3163b6
  }
  
 diff --git a/util/qemu-timer.c b/util/qemu-timer.c
-index ffe9a3c5c1e2244ba87943114b17946cc246f68f..6991c3436633ca415f580d8bd89f42dafc23a829 100644
+index ffe9a3c5c1e2244ba87943114b17946cc246f68f..9b2bc09a56944e160b8e14758bf7cd99b59b4df8 100644
 --- a/util/qemu-timer.c
 +++ b/util/qemu-timer.c
-@@ -143,7 +143,22 @@ void qemu_clock_notify(QEMUClockType type)
+@@ -73,6 +73,8 @@ struct QEMUTimerList {
+ 
+     /* lightweight method to mark the end of timerlist's running */
+     QemuEvent timers_done_ev;
++    /* timerlist_run_timers() is calling the expired timers; with the BQL */
++    bool running;
+ };
+ 
+ /**
+@@ -143,7 +145,22 @@ void qemu_clock_notify(QEMUClockType type)
      QEMUTimerList *timer_list;
      QEMUClock *clock = qemu_clock_ptr(type);
      QLIST_FOREACH(timer_list, &clock->timerlists, list) {
@@ -4198,7 +4298,25 @@ index ffe9a3c5c1e2244ba87943114b17946cc246f68f..6991c3436633ca415f580d8bd89f42da
      }
  }
  
-@@ -445,6 +460,21 @@ void timer_mod_ns(QEMUTimer *ts, int64_t expire_time)
+@@ -409,8 +426,15 @@ static bool timer_mod_ns_locked(QEMUTimerList *timer_list,
+ 
+ static void timerlist_rearm(QEMUTimerList *timer_list)
+ {
+-    /* Interrupt execution to force deadline recalculation.  */
+-    if (icount_enabled() && timer_list->clock->type == QEMU_CLOCK_VIRTUAL) {
++    /*
++     * Interrupt execution to force deadline recalculation.  Not from a timer's
++     * callback: a device that sets its next expiry before it raises the
++     * interrupt of this one (a ptimer does) would find the vCPU still asleep,
++     * and with "sleep=off" the clock jumped over a whole period.  The main loop
++     * looks at the deadline again once the callbacks are done.
++     */
++    if (icount_enabled() && timer_list->clock->type == QEMU_CLOCK_VIRTUAL &&
++        !qatomic_read(&timer_list->running)) {
+         icount_start_warp_timer();
+     }
+     timerlist_notify(timer_list);
+@@ -445,6 +469,21 @@ void timer_mod_ns(QEMUTimer *ts, int64_t expire_time)
      }
  }
  
@@ -4220,3 +4338,19 @@ index ffe9a3c5c1e2244ba87943114b17946cc246f68f..6991c3436633ca415f580d8bd89f42da
  /* modify the current timer so that it will be fired when current_time
     >= expire_time or the current deadline, whichever comes earlier.
     The corresponding callback will be called. */
+@@ -534,6 +573,7 @@ bool timerlist_run_timers(QEMUTimerList *timer_list)
+      * done".
+      */
+     current_time = qemu_clock_get_ns(timer_list->clock->type);
++    qatomic_set(&timer_list->running, true);
+     qemu_mutex_lock(&timer_list->active_timers_lock);
+     while ((ts = timer_list->active_timers)) {
+         if (!timer_expired_ns(ts, current_time)) {
+@@ -571,6 +611,7 @@ bool timerlist_run_timers(QEMUTimerList *timer_list)
+     qemu_mutex_unlock(&timer_list->active_timers_lock);
+ 
+ out:
++    qatomic_set(&timer_list->running, false);
+     qemu_event_set(&timer_list->timers_done_ev);
+     return progress;
+ }

@@ -4,7 +4,7 @@ Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
 Problema: Interrupções, RUNSTALL e o depurador do Xtensa não combinavam com o lockstep, e a troca de janela era lenta.
 Por que: CCOUNT e CCOMPARE param no sono leve, o GDB usa breakpoints sem parar o tempo, a janela de registradores fica em registradores do TCG. Um DBREAK com a exceção de depuração mascarada (CINTLEVEL >= DEBUGLEVEL) não dispara, como no chip: disparado, prendia a vCPU no mesmo store para sempre.
 Depende de: 02, 03
-Protegido por: mcu_debugger, mcu_light_sleep, run-gdb-debug-e2e.cjs, test-esp-board: esp32s3,esp32s3 (o FreeRTOS vigia o fim da pilha com DBREAK)
+Protegido por: mcu_debugger, mcu_light_sleep, run-gdb-debug-e2e.cjs, test-mcu-board: esp32s3,esp32s3 (o FreeRTOS vigia o fim da pilha com DBREAK)
 No upstream: Parte do RUNSTALL e do CCOUNT entrou no 9.2 e saiu daqui.
 Sai quando: Trecho a trecho, conforme o upstream cobrir.
 ---

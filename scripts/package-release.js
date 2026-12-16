@@ -156,9 +156,11 @@ function stageWindowsQemuDependencyClosure(sourceQemuBin, stagedQemuBin) {
       .filter((entry) => entry.isFile())
       .map((entry) => [entry.name.toLowerCase(), entry.name])
   );
-  const runtimeNames = new Map([["qemu-system-xtensa.exe", "qemu-system-xtensa.exe"]]);
+  // O executavel do ESP e os das compilacoes extras (o qemu-system-arm do STM32): os mesmos DLLs, uma vez so'.
+  const executables = ["qemu-system-xtensa.exe", ...extraQemuExecutables()];
+  const runtimeNames = new Map(executables.map((name) => [name.toLowerCase(), name]));
   const inspected = new Set();
-  const queue = [path.join(stagedQemuBin, "qemu-system-xtensa.exe")];
+  const queue = executables.map((name) => path.join(stagedQemuBin, name));
 
   while (queue.length > 0) {
     const current = queue.shift();
@@ -495,28 +497,55 @@ function emulatedChips() {
   return Object.values(JSON.parse(fs.readFileSync(definition, "utf8")).chips);
 }
 
-/** O executavel abre a maquina de cada chip, e as ROMs estao ao lado. */
+/** Os executaveis das compilacoes extras de qemu.json (build.extra), com a extensao do Windows. */
+function extraQemuExecutables() {
+  const definition = path.join(repoRoot, "devices", "qemu-esp32", "qemu.json");
+  if (!fs.existsSync(definition)) return [];
+  return Object.keys(JSON.parse(fs.readFileSync(definition, "utf8")).runtime["win32-x64"].extra || {});
+}
+
+/** O executavel de cada chip (o do ESP, ou chips[].executable) abre a maquina dele, e as ROMs estao ao lado. */
 function verifyEmulatedChips(executable, env) {
-  const result = spawnSync(executable, ["-machine", "help"], { cwd: path.dirname(executable), encoding: "utf8", env, windowsHide: true });
-  const machines = new Set(String(result.stdout || "").split(/\r?\n/).map((line) => line.split(/\s/)[0]));
+  const suffix = path.extname(executable);
+  const machinesOf = new Map();
   for (const chip of emulatedChips()) {
+    const own = path.join(path.dirname(executable), (chip.executable || "qemu-system-xtensa") + suffix);
+    if (!machinesOf.has(own)) {
+      ensureFile(own, `QEMU de ${chip.machine}`);
+      const result = spawnSync(own, ["-machine", "help"], { cwd: path.dirname(own), encoding: "utf8", env, windowsHide: true });
+      machinesOf.set(own, { result, machines: new Set(String(result.stdout || "").split(/\r?\n/).map((line) => line.split(/\s/)[0])) });
+    }
+    const { result, machines } = machinesOf.get(own);
     if (result.error || result.status !== 0 || !machines.has(chip.machine)) {
       throw new Error(`QEMU empacotado nao abre a maquina ${chip.machine}: ${result.error ? result.error.message : result.stderr}`);
     }
     for (const rom of chip.roms) ensureFile(path.join(path.dirname(executable), ...rom.split("/")), `ROM de ${chip.machine}`);
   }
-  // Um adaptador da familia que este QEMU nao emula daria uma placa que nao liga.
+  // Um adaptador de um chip que o QEMU empacotado nao emula daria uma placa que nao liga.
   const emulated = new Set(emulatedChips().map((chip) => chip.adapter));
   const library = JSON.parse(fs.readFileSync(path.join(repoRoot, "mcu-adapters", "library.json"), "utf8"));
   for (const { manifest } of library.mcus) {
     const adapter = `mcu-adapters/${path.dirname(manifest)}`;
     const qemuBinary = JSON.parse(fs.readFileSync(path.join(repoRoot, "mcu-adapters", manifest), "utf8")).qemuBinary;
-    if (qemuBinary === "qemu-system-xtensa" && !emulated.has(adapter)) {
+    if (qemuBinary && !emulated.has(adapter)) {
       throw new Error(`${adapter} precisa de um chip que o QEMU empacotado nao emula (devices/qemu-esp32/qemu.json): ` +
         "depois de um qemu.py rollback, tire-o de mcu-adapters/library.json");
     }
+    if (qemuBinary) ensureFile(path.join(path.dirname(executable), qemuBinary + suffix), `${qemuBinary} de ${adapter}`);
   }
   console.log(`[package-release] QEMU: ${emulatedChips().map((chip) => chip.machine).join(", ")} e as ROMs OK`);
+}
+
+/** Os executaveis extras (o do STM32) sao os certificados (extra_executables_sha256 de QEMU_RUNTIME.json). */
+function verifyCertifiedExtraQemu(binDir, manifest, location) {
+  const certified = manifest.extra_executables_sha256 || {};
+  for (const name of extraQemuExecutables()) {
+    const expected = String(certified[name] || "").toUpperCase();
+    const actual = sha256(path.join(binDir, name)).toUpperCase();
+    if (!/^[0-9A-F]{64}$/.test(expected) || actual !== expected) {
+      throw new Error(`QEMU ${name} ${location} nao e o runtime certificado: esperado=${expected || "nada"} atual=${actual}`);
+    }
+  }
 }
 
 function verifyCertifiedQemuRuntime(filePath, location) {
@@ -560,6 +589,7 @@ function prebuildPhotoRasters(directories) {
 function stageWindowsQemu(stagedQemuBin) {
   const sourceQemuBin = path.join(repoRoot, "devices", "qemu-esp32", "bin");
   const certified = verifyCertifiedQemuRuntime(path.join(sourceQemuBin, "qemu-system-xtensa.exe"), "vendorizado de origem");
+  verifyCertifiedExtraQemu(sourceQemuBin, certified.manifest, "vendorizado de origem");
   const runtimeFiles = stageWindowsQemuDependencyClosure(sourceQemuBin, stagedQemuBin);
   const runtimeFileKeys = new Set(runtimeFiles.map((name) => name.toLowerCase()));
   // Remove debris only after computing the recursive import closure.
@@ -574,12 +604,14 @@ function stageWindowsQemu(stagedQemuBin) {
   }
   const stagedQemu = path.join(stagedQemuBin, "qemu-system-xtensa.exe");
   verifyCertifiedQemuRuntime(stagedQemu, "incluido no VSIX");
+  verifyCertifiedExtraQemu(stagedQemuBin, certified.manifest, "incluido no VSIX");
   verifyWindowsQemuWithCleanPath(stagedQemuBin);
   verifyEmulatedChips(stagedQemu, process.env);
   writeFile(
     path.join(stagedQemuBin, "LASECSIMUL-QEMU-RUNTIME.json"),
     `${JSON.stringify({
       sha256: certified.expected,
+      extra_sha256: certified.manifest.extra_executables_sha256 || {},
       production_topology: certified.manifest.production_topology,
       certified_release_session_limit: certified.manifest.certified_release_session_limit,
       runtime_files: runtimeFiles.map((name) => ({ name, sha256: sha256(path.join(stagedQemuBin, name)) })),
@@ -592,19 +624,20 @@ function stageWindowsQemu(stagedQemuBin) {
  * `$ORIGIN`. Aqui so' saem os arquivos do Windows e fica provado que ele abre sem nada do ambiente. */
 function stageLinuxQemu(stagedQemuBin) {
   const executable = path.join(stagedQemuBin, "qemu-system-xtensa");
-  ensureFile(executable, "QEMU do Linux (rode 'bash scripts/build-qemu-linux.sh' antes de empacotar)");
+  const executables = ["qemu-system-xtensa", ...extraQemuExecutables().map((name) => name.replace(/\.exe$/, ""))];
+  for (const name of executables) ensureFile(path.join(stagedQemuBin, name), `${name} do Linux (rode 'bash scripts/build-qemu-linux.sh' antes de empacotar)`);
   for (const entry of fs.readdirSync(stagedQemuBin, { withFileTypes: true })) {
-    if (!entry.isFile() || entry.name === "qemu-system-xtensa" || entry.name === "BUILD-PROVENANCE-LINUX.txt") continue;
+    if (!entry.isFile() || executables.includes(entry.name) || entry.name === "BUILD-PROVENANCE-LINUX.txt") continue;
     fs.rmSync(path.join(stagedQemuBin, entry.name), { force: true });
   }
-  fs.chmodSync(executable, 0o755);
+  for (const name of executables) fs.chmodSync(path.join(stagedQemuBin, name), 0o755);
   verifyEmulatedChips(executable, {});
   const libraries = fs.readdirSync(path.join(stagedQemuBin, "lib")).map((name) => `lib/${name}`);
   writeFile(
     path.join(stagedQemuBin, "LASECSIMUL-QEMU-RUNTIME.json"),
     `${JSON.stringify({
       sha256: sha256(executable).toUpperCase(),
-      runtime_files: ["qemu-system-xtensa", ...libraries].map((name) => ({ name, sha256: sha256(path.join(stagedQemuBin, name)) })),
+      runtime_files: [...executables, ...libraries].map((name) => ({ name, sha256: sha256(path.join(stagedQemuBin, name)) })),
     }, null, 2)}\n`
   );
   console.log(`[package-release] QEMU Linux: ${libraries.length} bibliotecas ao lado`);

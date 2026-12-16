@@ -2,7 +2,8 @@
 
 Data: 13/12/2026. Escrito para quem vai compilar, atualizar ou voltar atrás o QEMU do LasecSimul.
 
-**Base atual:** Espressif `esp-develop-9.2.2-20261109`, commit `7411393a2f61e6f0b05af00276d30780769e0839`, mais 10 conjuntos de patches.
+**Base atual:** Espressif `esp-develop-9.2.2-20261109`, commit `7411393a2f61e6f0b05af00276d30780769e0839`, mais 13 conjuntos de patches.
+Do mesmo fonte saem dois executáveis: `qemu-system-xtensa` (ESP32 e ESP32-S3) e `qemu-system-arm` (STM32F405, desde 15/12/2026, docs/79).
 **Base anterior:** Espressif 8.1.3 (`esp-develop-8.1.3-20231206`), pelo fork `josuemoraisgh/qemu_lasecSimul` no commit `7f92a55` e os patches 0031 a 0039.
 
 Tudo o que define a base está em [`devices/qemu-esp32/qemu.json`](../devices/qemu-esp32/qemu.json). Nada depende de pasta particular nem de mudança fora do
@@ -40,6 +41,12 @@ A base 8.1.3 não tem o ESP32-S3. Depois de um `rollback`, o empacotamento recus
 O executável antigo continua valendo até o `promote`.
 
 ### Compilação
+
+- **Dois alvos, duas pastas.** O `qemu-system-xtensa` compila em `out/` com as opções de `build`; o `qemu-system-arm` em `out-arm/`, com as de
+  `build.extra` (`--without-default-devices --with-devices-arm=lasecsimul`: só entra o que `configs/devices/arm-softmmu/lasecsimul.mak` pede).
+  Numa pasta só, sem os dispositivos padrão, o ESP perderia o que vem por eles. `qemu.py configure-args <plataforma> --build arm` dá as opções
+  do segundo; `models`, `test`, `promote` e `rollback` tratam os dois executáveis juntos, e o `QEMU_RUNTIME.json` certifica o segundo em
+  `extra_executables_sha256`. Um chip diz qual executável usa em `chips[].executable` (sem ele, o do xtensa).
 
 - **Opções de segurança do 9.2.** Ele liga `-fzero-call-used-regs` e `-ftrivial-auto-var-init=zero`, que custam de 3 a 5 % da velocidade. Aqui ficam
   desligadas: o emulador só roda o firmware do próprio usuário. O `qemu.py` só passa as opções que o compilador conhece: o gcc 11 do

@@ -4,7 +4,7 @@ Base: esp-develop-9.2.2-20261109 (7411393a2f61e6f0b05af00276d30780769e0839)
 Problema: Com -icount o QEMU tem um relógio só para as duas CPUs: com as duas ocupadas, cada uma andava à metade da velocidade, e uma CPU parada segurava a outra.
 Por que: Cada vCPU tem o seu relógio; o global é o da mais atrasada. Esperas e sincronizações caem no instante certo.
 Depende de: 01
-Protegido por: mcu_dual_core_timing, mcu_cpu_freq, test-esp-board: clock, dois_nucleos, acorda_nucleo, troca_de_clock
+Protegido por: mcu_dual_core_timing, mcu_cpu_freq, test-mcu-board: clock, dois_nucleos, acorda_nucleo, troca_de_clock
 No upstream: O 9.2 trouxe CCOUNT pelo clock do QEMU; o resto é nosso.
 Sai quando: Se o QEMU ganhar icount por vCPU.
 ---
