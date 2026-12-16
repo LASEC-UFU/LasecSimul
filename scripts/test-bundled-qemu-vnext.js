@@ -148,15 +148,25 @@ function verifyVersionAndMachineHelp(qemuPath, qemuBinDir) {
   }
   console.log(`[test-bundled-qemu-vnext] --version OK: ${String(versionResult.stdout).trim().split("\n")[0]}`);
 
-  const machineHelpResult = run(qemuPath, ["-machine", "help"], { cwd: qemuBinDir });
-  if (machineHelpResult.error || machineHelpResult.status !== 0) {
-    fail(`${qemuName} -machine help falhou com PATH limpo: ${machineHelpResult.stderr || ""}`);
+  // Cada chip roda no seu emulador (qemu.json: "executable", o do ESP32 quando falta): a maquina tem de estar nele.
+  const byExecutable = new Map();
+  for (const chip of emulatedChips()) {
+    const name = chip.executable ? `${chip.executable}${exe}` : qemuName;
+    byExecutable.set(name, [...(byExecutable.get(name) ?? []), chip.machine]);
   }
-  const machines = new Set(String(machineHelpResult.stdout).split(/\r?\n/).map((line) => line.split(/\s/)[0]));
-  for (const { machine } of emulatedChips()) {
-    if (!machines.has(machine)) fail(`${qemuName} -machine help nao lista '${machine}' -- layout/build do QEMU incorreto`);
+  for (const [name, expected] of byExecutable) {
+    const executable = name === qemuName ? qemuPath : path.join(qemuBinDir, name);
+    ensureFile(executable, `emulador empacotado (${name})`);
+    const machineHelpResult = run(executable, ["-machine", "help"], { cwd: qemuBinDir });
+    if (machineHelpResult.error || machineHelpResult.status !== 0) {
+      fail(`${name} -machine help falhou com PATH limpo: ${machineHelpResult.stderr || ""}`);
+    }
+    const machines = new Set(String(machineHelpResult.stdout).split(/\r?\n/).map((line) => line.split(/\s/)[0]));
+    for (const machine of expected) {
+      if (!machines.has(machine)) fail(`${name} -machine help nao lista '${machine}' -- layout/build do QEMU incorreto`);
+    }
+    console.log(`[test-bundled-qemu-vnext] ${name} -machine help OK: ${expected.join(", ")}`);
   }
-  console.log(`[test-bundled-qemu-vnext] -machine help OK: ${emulatedChips().map((chip) => chip.machine).join(", ")}`);
 }
 
 // Os chips que o pacote promete: a maquina, o adaptador e as ROMs de cada um.
