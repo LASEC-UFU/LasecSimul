@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 2,
+  "components": [
+    {
+      "id": "stm32",
+      "typeId": "st.stm32f405",
+      "properties": {
+        "firmwarePath": "primeiros-passos.elf"
+      },
+      "label": "STM32F405",
+      "showValue": false,
+      "visual": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0
+      },
+      "showId": true
+    },
+    {
+      "id": "r1",
+      "typeId": "passive.resistor",
+      "properties": {
+        "resistance": 330
+      },
+      "label": "R1",
+      "showValue": true,
+      "visual": {
+        "x": 76,
+        "y": 176,
+        "rotation": 90
+      },
+      "showId": true
+    },
+    {
+      "id": "led1",
+      "typeId": "outputs.led",
+      "properties": {
+        "color": "Green",
+        "threshold": 1.8,
+        "resistance": 1
+      },
+      "label": "Ligado",
+      "showValue": false,
+      "visual": {
+        "x": 76,
+        "y": 216,
+        "rotation": 270
+      },
+      "showId": true
+    },
+    {
+      "id": "gnd1",
+      "typeId": "other.ground",
+      "properties": {},
+      "label": "GND",
+      "showValue": false,
+      "visual": {
+        "x": 76,
+        "y": 256,
+        "rotation": 0
+      },
+      "showId": false
+    },
+    {
+      "id": "r2",
+      "typeId": "passive.resistor",
+      "properties": {
+        "resistance": 330
+      },
+      "label": "R2",
+      "showValue": true,
+      "visual": {
+        "x": 176,
+        "y": 52,
+        "rotation": 0
+      },
+      "showId": true
+    },
+    {
+      "id": "led2",
+      "typeId": "outputs.led",
+      "properties": {
+        "color": "Yellow",
+        "threshold": 1.8,
+        "resistance": 1
+      },
+      "label": "Brilho",
+      "showValue": false,
+      "visual": {
+        "x": 216,
+        "y": 52,
+        "rotation": 0
+      },
+      "showId": true
+    },
+    {
+      "id": "gnd2",
+      "typeId": "other.ground",
+      "properties": {},
+      "label": "GND",
+      "showValue": false,
+      "visual": {
+        "x": 256,
+        "y": 72,
+        "rotation": 0
+      },
+      "showId": false
+    },
+    {
+      "id": "botao",
+      "typeId": "switches.push",
+      "properties": {
+        "closed": false,
+        "normallyClosed": false,
+        "key": ""
+      },
+      "label": "Botao",
+      "showValue": false,
+      "visual": {
+        "x": -64,
+        "y": 16,
+        "rotation": 0
+      },
+      "showId": true
+    },
+    {
+      "id": "gnd3",
+      "typeId": "other.ground",
+      "properties": {},
+      "label": "GND",
+      "showValue": false,
+      "visual": {
+        "x": -104,
+        "y": 40,
+        "rotation": 0
+      },
+      "showId": false
+    },
+    {
+      "id": "pot",
+      "typeId": "passive.potentiometer",
+      "properties": {
+        "resistance": 10000,
+        "position": 0.5
+      },
+      "label": "Potenciometro",
+      "showValue": false,
+      "visual": {
+        "x": -80,
+        "y": 88,
+        "rotation": 0
+      },
+      "showId": true
+    },
+    {
+      "id": "v33",
+      "typeId": "sources.rail",
+      "properties": {
+        "voltage": 3.3
+      },
+      "label": "3V3",
+      "showValue": false,
+      "visual": {
+        "x": -120,
+        "y": 60,
+        "rotation": 0
+      },
+      "showId": true
+    },
+    {
+      "id": "gnd4",
+      "typeId": "other.ground",
+      "properties": {},
+      "label": "GND",
+      "showValue": false,
+      "visual": {
+        "x": -120,
+        "y": 120,
+        "rotation": 0
+      },
+      "showId": false
+    }
+  ],
+  "topology": {
+    "revision": 1,
+    "nodes": [],
+    "conductors": [
+      {
+        "id": "w1",
+        "from": {
+          "kind": "port",
+          "componentId": "stm32",
+          "pinId": "PB0"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "r1",
+          "pinId": "pin-2"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w2",
+        "from": {
+          "kind": "port",
+          "componentId": "r1",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "led1",
+          "pinId": "anode"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w3",
+        "from": {
+          "kind": "port",
+          "componentId": "led1",
+          "pinId": "cathode"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "gnd1",
+          "pinId": "pin"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w4",
+        "from": {
+          "kind": "port",
+          "componentId": "stm32",
+          "pinId": "PA8"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "r2",
+          "pinId": "pin-2"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w5",
+        "from": {
+          "kind": "port",
+          "componentId": "r2",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "led2",
+          "pinId": "anode"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w6",
+        "from": {
+          "kind": "port",
+          "componentId": "led2",
+          "pinId": "cathode"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "gnd2",
+          "pinId": "pin"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w7",
+        "from": {
+          "kind": "port",
+          "componentId": "stm32",
+          "pinId": "PC13"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "botao",
+          "pinId": "pin-2"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w8",
+        "from": {
+          "kind": "port",
+          "componentId": "botao",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "gnd3",
+          "pinId": "pin"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w9",
+        "from": {
+          "kind": "port",
+          "componentId": "pot",
+          "pinId": "pin-2"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "stm32",
+          "pinId": "PC3"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w10",
+        "from": {
+          "kind": "port",
+          "componentId": "pot",
+          "pinId": "pin-1"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "gnd4",
+          "pinId": "pin"
+        },
+        "vertices": []
+      },
+      {
+        "id": "w11",
+        "from": {
+          "kind": "port",
+          "componentId": "pot",
+          "pinId": "pin-3"
+        },
+        "to": {
+          "kind": "port",
+          "componentId": "v33",
+          "pinId": "out"
+        },
+        "vertices": []
+      }
+    ]
+  },
+  "visual": {
+    "viewport": {
+      "x": 300,
+      "y": 200,
+      "zoom": 1.6
+    }
+  },
+  "simulationSettings": {}
+}

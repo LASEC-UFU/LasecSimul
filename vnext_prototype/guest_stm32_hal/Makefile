@@ -1,5 +1,6 @@
 # O firmware do STM32F405 escrito com o STM32Cube/HAL (docs/79): as mesmas verificacoes de fora do autoteste, pelas funcoes
-# do HAL. Primeiro `node fetch-cube.mjs` (o HAL v1.8.6 e o CMSIS v2.6.12, os do STM32CubeF4 v1.29.0, conferidos), depois make.
+# do HAL. O make baixa antes o STM32Cube (scripts/fetch-stm32cube.mjs: o HAL v1.8.6 e o CMSIS v2.6.12, os do STM32CubeF4
+# v1.29.0, conferidos) para vendor/.
 # Compila com o arm-none-eabi-gcc do MSYS2, como o autoteste.
 CC = arm-none-eabi-gcc
 OBJCOPY = arm-none-eabi-objcopy
@@ -16,7 +17,7 @@ SRC = src/main.c src/interrupts.c $(DEVICE)/Source/Templates/system_stm32f4xx.c 
 all: $(BUILD)/hal.elf
 
 $(HAL)/Inc/stm32f4xx_hal.h:
-	node fetch-cube.mjs
+	node ../../scripts/fetch-stm32cube.mjs vendor
 
 $(BUILD)/hal.elf: $(HAL)/Inc/stm32f4xx_hal.h $(SRC) src/stm32f4xx_hal_conf.h stm32f405rg_cube.ld Makefile
 	mkdir -p $(BUILD)

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// Baixa para vendor/ o STM32Cube do F4 nas versoes que este firmware usa, as do pacote STM32CubeF4 v1.29.0: o HAL e o
+// Baixa o STM32Cube do F4 nas versoes que os firmwares do LasecSimul usam, as do pacote STM32CubeF4 v1.29.0: o HAL e o
 // CMSIS do dispositivo por git, com o commit conferido, e os cabecalhos do nucleo do CMSIS pelo hash git de cada arquivo.
-// Nada disto vai para o repositorio (vendor/ esta' no .gitignore). Uso: node fetch-cube.mjs
+// Uso: node scripts/fetch-stm32cube.mjs <pasta> (o vendor/ de quem compila: vnext_prototype/guest_stm32_hal,
+// examples/stm32f405-primeiros-passos/firmware). Nada disto vai para o repositorio.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-const vendor = path.join(here, "vendor");
+const vendor = path.resolve(process.argv[2] ?? fail("falta a pasta de destino: node scripts/fetch-stm32cube.mjs <pasta>"));
+function fail(text) { console.error(text); process.exit(2); }
 const REPOS = [
   { dir: "stm32f4xx-hal-driver", url: "https://github.com/STMicroelectronics/stm32f4xx-hal-driver.git", tag: "v1.8.6",
     commit: "6ef30cf0ef6cc29ad518f37b9e6de89b6b815f90" },
