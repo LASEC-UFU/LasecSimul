@@ -426,8 +426,13 @@ private:
         std::shared_ptr<simulation::Scheduler::Timer> timer;
         uint64_t dueNs = QemuModule::kNoWakeup;   // o prazo pedido
         uint64_t armedNs = QemuModule::kNoWakeup; // onde ele está na fila
+        bool hard = false;                        // LockstepSync::Hard: entra no guest deste MCU
         void forget() { dueNs = armedNs = QemuModule::kNoWakeup; }
     };
+    /** O próximo despertar rígido deste MCU (UINT64_MAX: nenhum). O de outro MCU nunca é horizonte deste: um despertar
+     * rígido entrega algo ao guest dono dele, e o que chega a este pelo circuito é borda (horizonte de entrada) ou
+     * interrupção armada (então todo evento é horizonte). */
+    uint64_t ownNextHardEventNs() const;
     void createWakeups();
     void arm(Wakeup& wakeup, uint64_t dueNs, uint64_t atNs, simulation::LockstepSync sync, bool schedulerLockHeld,
              std::vector<DeferredSchedulerCall>* deferred);

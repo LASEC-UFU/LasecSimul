@@ -497,6 +497,14 @@ public:
     std::optional<uint64_t> computeSlowestMcuPositionNsForTesting() {
         return runViaCommandQueue([](SimulationSession& self) { return self.computeSlowestMcuPositionNs(); });
     }
+    /** Só pra TESTE: o grupo de acoplamento do MCU (ver `computeMcuCouplingUnlocked`); o mesmo valor = o mesmo grupo. */
+    uint32_t mcuCouplingGroupForTesting(uint32_t componentIndex) {
+        return runViaCommandQueue([componentIndex](SimulationSession& self) {
+            self.rebuildTopologyIfNeeded();
+            if (self.m_mcuCouplingDirty) self.computeMcuCouplingUnlocked();
+            return componentIndex < self.m_mcuCouplingByComponent.size() ? self.m_mcuCouplingByComponent[componentIndex] : 0u;
+        });
+    }
 
     void sendComponentEvent(uint32_t componentIndex, const ComponentEvent& event);
 
@@ -759,6 +767,14 @@ private:
         const std::vector<uint32_t>& componentIndices,
         const std::unordered_map<uint32_t, uint32_t>& historySubscriptions = {}) const;
     void rebuildTopologyIfNeeded();
+    /** Os MCUs que um sinal de um pode alcançar: os ligados pelo circuito (os nós de um terra são referência e não
+     * levam sinal) ou por um fio de sinal. Só entre eles o lockstep segura cada um na posição dos outros; MCUs sem
+     * ligação andam cada um no seu ritmo. Com um túnel de sinal (liga portas pelo nome) ficam todos juntos. Refeito quando
+     * a topologia ou os fios de sinal mudam (`m_mcuCouplingDirty`). */
+    void computeMcuCouplingUnlocked();
+    bool m_mcuCouplingDirty = true;
+    std::vector<uint32_t> m_mcuCouplingByComponent; // por componentIndex; o mesmo valor = o mesmo grupo
+    std::vector<std::optional<uint64_t>> m_lockstepLimitScratch; // por MCU, na ordem de m_mcuComponentIndices
     /** Recalcula, para cada pino de cada MCU, se outro componente do nó elétrico observa suas
      * transições (ver `IMcuAdapter::setPinTransitionsObserved`). Roda ao fim de todo
      * `rebuildTopologyIfNeeded()` -- único ponto em que a topologia muda; durante o Run ela é imutável. */

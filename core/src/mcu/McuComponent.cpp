@@ -287,8 +287,11 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     };
     const uint64_t inputHorizonNs = toArtifact(nextEventNs);
     const uint64_t analogHorizonNs = m_analogHoldsUntilNs == UINT64_MAX ? UINT64_MAX : m_analogHoldsUntilNs - std::min(m_analogHoldsUntilNs, originNs);
+    // Sem interrupção armada o guest só para no próximo despertar rígido DELE: antes era o de qualquer MCU da sessão, e
+    // cada byte de I2C de uma placa segurava as outras.
+    (void)nextHardEventNs;
     const uint64_t horizonNs = toArtifact(!lockstepSoftEventsEnabled() || (m_guestInputFlags & LSDN_GUEST_INTERRUPT_ARMED) != 0 ? nextEventNs
-                                                                          : std::max(nextHardEventNs, nextEventNs));
+                                                                          : std::max(ownNextHardEventNs(), nextEventNs));
     if (lockstepTraceEnabled()) ++g_lockstepTrace.cycles;
     if (syncSeq == m_lockstepPublishedSeq && timeNs == m_lockstepPublishedTimeNs &&
         horizonNs == m_lockstepPublishedHorizonNs && inputHorizonNs == m_lockstepPublishedInputHorizonNs &&
@@ -1204,11 +1207,24 @@ bool McuComponent::take(Wakeup& wakeup) {
     return true;
 }
 
+uint64_t McuComponent::ownNextHardEventNs() const {
+    uint64_t next = UINT64_MAX;
+    const auto consider = [&next](const Wakeup& wakeup) {
+        if (wakeup.hard && wakeup.armedNs != QemuModule::kNoWakeup) next = std::min(next, wakeup.armedNs);
+    };
+    consider(m_pollWakeup);
+    consider(m_isolatedRefresh);
+    for (const Wakeup& wakeup : m_moduleWakeups) consider(wakeup);
+    for (const Wakeup& wakeup : m_moduleHardWakeups) consider(wakeup);
+    return next;
+}
+
 void McuComponent::arm(Wakeup& wakeup, uint64_t dueNs, uint64_t atNs, simulation::LockstepSync sync,
                        bool schedulerLockHeld, std::vector<DeferredSchedulerCall>* deferred) {
     static_assert(QemuModule::kNoWakeup == simulation::Scheduler::kTimerOff);
     wakeup.dueNs = dueNs;
     wakeup.armedNs = atNs;
+    wakeup.hard = sync == simulation::LockstepSync::Hard;
     const uint64_t version = ++m_wakeupVersion;
     // `deferred`: ver doc-comment de DeferredSchedulerCall no .hpp -- evita inversao de ordem de lock com
     // stamp() quando quem chama segura m_callbackState->mutex sem o do Scheduler.

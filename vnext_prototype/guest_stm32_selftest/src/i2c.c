@@ -456,6 +456,7 @@ static void open_drain(int port, int pin, uint32_t pulls)
 /* A memoria de 0x50 no I2C1 (PB8 e PB9), para quem so' quer usa-la (bench.c). */
 void i2c_memory_open(uint32_t fast)
 {
+    RCC_AHB1ENR |= RCC_AHB1ENR_GPIOBEN; /* sem o relogio da porta, ela ignora a configuracao dos pinos */
     RCC_APB1ENR |= 1u << 21;
     open_drain(PORT_B, 8, PULL_NONE), open_drain(PORT_B, 9, PULL_NONE);
     setup(I2C1, fast);

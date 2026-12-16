@@ -16,6 +16,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <limits>
 #include <map>
 #include <optional>
@@ -315,33 +316,36 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
         [this, mcuAt](bool awake) { for (uint32_t i : m_mcuComponentIndices) mcuAt(i)->watchArtifact(awake); },
     });
     m_scheduler.setTimeSettledCallback([this](uint64_t nowNs, uint64_t nextEventNs, uint64_t nextHardEventNs) {
-        // Com mais de um MCU em lockstep, uma escrita de um pode mudar uma entrada do outro no mesmo
-        // instante; cada guest só corre até onde os outros já provaram ter chegado (+ folga mínima,
-        // ver McuComponent::publishLockstepTime). Os dois menores bastam para "mínimo dos outros".
+        // Com mais de um MCU em lockstep, uma escrita de um pode mudar uma entrada de outro que o circuito liga a ele
+        // no mesmo instante: cada guest só corre até onde os outros do seu grupo já provaram ter chegado (+ folga
+        // mínima, ver McuComponent::publishLockstepTime). Sem ligação entre eles, cada um anda no seu ritmo: antes
+        // todos esperavam por todos, e duas placas independentes sincronizavam a cada 20 us.
+        if (m_mcuCouplingDirty) computeMcuCouplingUnlocked();
+        const size_t count = m_mcuComponentIndices.size();
+        m_lockstepLimitScratch.resize(count);
         bool hasLockstep = false;
-        uint64_t lowest = UINT64_MAX, secondLowest = UINT64_MAX;
-        for (uint32_t i : m_mcuComponentIndices) {
+        for (size_t k = 0; k < count; ++k) {
             // Fora de settle (inclusive um cortado pelo limite de iterações): a fila LEGACY que
             // esperava o settle da última mudança pode seguir.
-            static_cast<mcu::McuComponent*>(m_componentInstances[i].get())->onSettleFinished();
-            const auto limit = static_cast<mcu::McuComponent*>(m_componentInstances[i].get())->lockstepLimitNs();
-            if (!limit) continue;
-            hasLockstep = true;
-            if (*limit < lowest) {
-                secondLowest = lowest;
-                lowest = *limit;
-            } else if (*limit < secondLowest) {
-                secondLowest = *limit;
-            }
+            auto* mcu = static_cast<mcu::McuComponent*>(m_componentInstances[m_mcuComponentIndices[k]].get());
+            mcu->onSettleFinished();
+            m_lockstepLimitScratch[k] = mcu->lockstepLimitNs();
+            hasLockstep = hasLockstep || m_lockstepLimitScratch[k].has_value();
         }
         if (!hasLockstep) return;
+        const auto groupOf = [this](uint32_t component) {
+            return component < m_mcuCouplingByComponent.size() ? m_mcuCouplingByComponent[component] : 0u;
+        };
         // Um mesmo relógio real para todos: cada QEMU ajusta o próprio ritmo de instrução a ele.
         const std::optional<uint64_t> scheduleNs = m_scheduler.realTimeScheduleNs();
-        for (uint32_t i : m_mcuComponentIndices) {
-            auto* mcu = static_cast<mcu::McuComponent*>(m_componentInstances[i].get());
-            const auto own = mcu->lockstepLimitNs();
-            const uint64_t peersNs = own && *own == lowest ? secondLowest : lowest;
-            mcu->publishLockstepTime(nowNs, nextEventNs, nextHardEventNs, peersNs, scheduleNs);
+        for (size_t k = 0; k < count; ++k) {
+            const uint32_t group = groupOf(m_mcuComponentIndices[k]);
+            uint64_t peersNs = UINT64_MAX;
+            for (size_t j = 0; j < count; ++j)
+                if (j != k && m_lockstepLimitScratch[j] && groupOf(m_mcuComponentIndices[j]) == group)
+                    peersNs = std::min(peersNs, *m_lockstepLimitScratch[j]);
+            static_cast<mcu::McuComponent*>(m_componentInstances[m_mcuComponentIndices[k]].get())
+                ->publishLockstepTime(nowNs, nextEventNs, nextHardEventNs, peersNs, scheduleNs);
         }
     });
     setTransientSettings(m_transientSettings);
@@ -1759,6 +1763,7 @@ uint64_t SimulationSession::applyWireTopologyTransactionUnlocked(uint64_t baseRe
     } catch (...) {
         m_netlist = std::move(staged);
         m_signalWires = signalWiresBefore;
+        m_mcuCouplingDirty = true;
         ++m_bridgeTopologyRevision;
         m_topologyDirty = dirtyBefore;
         m_topologyReuseSafe = reuseSafeBefore;
@@ -1901,6 +1906,7 @@ void SimulationSession::connectSignalWireUnlocked(uint32_t componentA, const Sig
         }
     }
     m_signalWires.push_back(SignalWireDefinition{sourceComponent, sourcePort.id, targetComponent, targetPort.id});
+    m_mcuCouplingDirty = true;
     ++m_bridgeTopologyRevision;
     ++m_wireTopologyRevision;
     invalidatePlan(simulation::PlanDomain::Signal);
@@ -1917,6 +1923,7 @@ bool SimulationSession::disconnectSignalWireUnlocked(uint32_t componentA, const 
     const auto it = std::find_if(m_signalWires.begin(), m_signalWires.end(), matches);
     if (it == m_signalWires.end()) return false;
     m_signalWires.erase(it);
+    m_mcuCouplingDirty = true;
     ++m_bridgeTopologyRevision;
     ++m_wireTopologyRevision;
     invalidatePlan(simulation::PlanDomain::Signal);
@@ -2862,6 +2869,7 @@ void SimulationSession::removeComponentUnlocked(uint32_t componentIndex) {
     // referência pendente até `materializeSignalGraphUnlocked` silenciosamente ignorá-lo a cada
     // compilação (correto lá, mas deixar crescer indefinidamente aqui seria um leak de autoria).
     const size_t signalWiresBefore = m_signalWires.size();
+    m_mcuCouplingDirty = true;
     ++m_bridgeTopologyRevision;
     m_signalWires.erase(std::remove_if(m_signalWires.begin(), m_signalWires.end(),
                                         [componentIndex](const SignalWireDefinition& wire) {
@@ -4694,6 +4702,34 @@ void SimulationSession::rebuildTopologyIfNeeded() {
     }
     m_previousNodeVoltages = m_nodeVoltages;
     m_mcuObserversDirty = true;
+    m_mcuCouplingDirty = true;
+}
+
+void SimulationSession::computeMcuCouplingUnlocked() {
+    m_mcuCouplingDirty = false;
+    m_mcuCouplingByComponent.assign(m_componentInstances.size(), 0);
+    for (uint32_t i : m_activeComponentIndices)
+        if (m_componentInstances[i] && std::strcmp(m_componentInstances[i]->typeId(), "connectors.signal_tunnel") == 0) return;
+    // Os ids: os nós, e depois um por componente (um bloco sem pinos entra pelos fios de sinal).
+    const size_t nodeCount = m_topology.pinRefsByNode.size(), components = m_componentInstances.size();
+    simulation::UnionFind ids(nodeCount + components);
+    std::vector<char> reference(nodeCount, 0);
+    for (size_t node = 0; node < nodeCount; ++node)
+        for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[node])
+            if (ref.componentIndex < components && m_componentInstances[ref.componentIndex] &&
+                std::strcmp(m_componentInstances[ref.componentIndex]->typeId(), "other.ground") == 0)
+                reference[node] = 1;
+    for (size_t node = 0; node < nodeCount; ++node) {
+        if (reference[node]) continue;
+        for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[node])
+            if (ref.componentIndex < components)
+                ids.unite(static_cast<uint32_t>(nodeCount + ref.componentIndex), static_cast<uint32_t>(node));
+    }
+    for (const SignalWireDefinition& wire : m_signalWires)
+        if (wire.sourceComponent < components && wire.targetComponent < components)
+            ids.unite(static_cast<uint32_t>(nodeCount + wire.sourceComponent), static_cast<uint32_t>(nodeCount + wire.targetComponent));
+    for (uint32_t i : m_mcuComponentIndices)
+        if (i < components) m_mcuCouplingByComponent[i] = ids.find(static_cast<uint32_t>(nodeCount + i));
 }
 
 void SimulationSession::reuseUnaffectedCircuitGroups(simulation::Topology& previous,

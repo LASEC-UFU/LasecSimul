@@ -2665,6 +2665,21 @@ set_tests_properties(mcu_component_live_poll_thread PROPERTIES TIMEOUT 60)
 # nunca corre mais que uma folga fixa à frente da posição confirmada do MCU mais lento. Usa uma
 # thread de teste publicando heartbeats numa taxa controlada em vez de QEMU real -- determinístico,
 # sem flakiness dependente da vazão de instrução do host.
+add_executable(mcu_coupling_test
+    test/core/session/McuCouplingTest.cpp
+    ${TEST_COMMON_SOURCES}
+)
+target_include_directories(mcu_coupling_test PRIVATE include src)
+target_link_libraries(mcu_coupling_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
+target_compile_definitions(mcu_coupling_test PRIVATE
+    ESP32_ADAPTER_DLL_PATH="${ESP32_ADAPTER_ARTIFACT}"
+)
+if(NOT WIN32)
+    target_link_libraries(mcu_coupling_test PRIVATE dl)
+endif()
+add_test(NAME mcu_coupling COMMAND mcu_coupling_test)
+set_tests_properties(mcu_coupling PROPERTIES TIMEOUT 60)
+
 add_executable(mcu_scheduler_pacing_sync_test
     test/core/mcu/McuSchedulerPacingSyncTest.cpp
     ${TEST_COMMON_SOURCES}
@@ -2797,7 +2812,7 @@ set(LASECSIMUL_HERMETIC_TESTS
     plugin_runtime mcu_crash_resilience qemu_process_manager mcu_debug_launch mcu_network_launch qemu_arena_bridge
     firmware_watcher esp32_adapter esp_family_adapter mcu_adapter_components esp32_devkitc_subcircuit bus command_queue_session logic_gate_plugin
     logic_family_extension mcu_usart_monitor
-    mcu_component_live_poll_thread mcu_scheduler_pacing_sync pin_change_dispatch plugin_watchdog
+    mcu_component_live_poll_thread mcu_coupling mcu_scheduler_pacing_sync pin_change_dispatch plugin_watchdog
     plc_scan_session plc_runtime plc_session_integration industrial_protocols
     control_block_subcircuit dual_domain_tunnel electrical_signal_bridge_live adc_dac_bus python_program_block
 )

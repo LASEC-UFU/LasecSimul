@@ -47,6 +47,14 @@ try {
   memory = after[2];
   const silent = placed.every((board) => !/\[(?!BENCH)/.test(board.text.slice(board.text.indexOf("[BENCH]") + 7)));
 
+  if (process.env.VERBOSE) { // com LASECSIMUL_LOCKSTEP_TRACE=1: as esperas entre o QEMU e o Core, e por que
+    for (const board of placed) {
+      const lines = String(await client.getMcuLogs(board.mcu)).split(/\r?\n/);
+      for (const tag of ["[LOCKSTEP]", "[RT]", ...(process.env.LOG ? [process.env.LOG] : [])]) for (const line of lines.filter((l) => l.includes(tag)).slice(-Number(process.env.VERBOSE))) console.log(`   ${board.name}`, line);
+    }
+    for (const tag of ["[LOCKSTEP_CORE]", ...(process.env.LOG ? [process.env.LOG] : [])])
+      for (const line of session.log().split(/\r?\n/).filter((l) => l.includes(tag)).slice(-Number(process.env.VERBOSE))) console.log("   Core", line);
+  }
   const stopping = performance.now();
   await client.stopSimulation(20000);
   let left = usage(session.pid, "qemu-system")[3];
