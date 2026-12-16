@@ -1,7 +1,7 @@
 // As placas STM32 no teste de placas: o chip avulso, com o circuito em volta do firmware vnext_prototype/guest_stm32_selftest.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { Board, check, exe, option, root, sleep, whenFree } from "./board-session.mjs";
+import { assets, Board, check, exe, option, root, sleep, whenFree } from "./board-session.mjs";
 
 export const STM32_CHIPS = {
   stm32f405: {
@@ -21,7 +21,7 @@ export const STM32_CHIPS = {
   },
 };
 
-const qemu = path.resolve(root, option("qemu-arm", process.env.LASECSIMUL_TEST_QEMU_ARM || `devices/qemu-esp32/bin/qemu-system-arm${exe}`));
+const qemu = path.resolve(assets, option("qemu-arm", process.env.LASECSIMUL_TEST_QEMU_ARM || `devices/qemu-esp32/bin/qemu-system-arm${exe}`));
 // --stm32-image: um nome em vnext_prototype/guest_stm32_selftest/build (selftest.elf, bench-*.elf) ou um caminho a partir da raiz
 // (vnext_prototype/guest_stm32_hal/build/hal.elf, o mesmo teste pelo STM32Cube/HAL).
 const imageOption = option("stm32-image", "selftest.elf");
@@ -68,7 +68,7 @@ export class Stm32Board extends Board {
 
   async build() {
     const { pins } = this;
-    const ids = Object.keys(JSON.parse(readFileSync(path.join(root, "mcu-adapters", pins.manifest, "mcu.lsdevice"), "utf8")).pinMap);
+    const ids = Object.keys(JSON.parse(readFileSync(path.join(assets, "mcu-adapters", pins.manifest, "mcu.lsdevice"), "utf8")).pinMap);
     const chip = await this.part(pins.typeId, ids);
     this.mcu = chip("").instanceId;
     this.pin = (id) => {

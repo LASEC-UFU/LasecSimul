@@ -7,6 +7,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const argvEarly = process.argv.slice(2);
+// --bundle <pasta>: o que vai no pacote (o Core, os adaptadores, os QEMUs, as bibliotecas e os subcircuitos), de uma
+// extensao instalada ou de um VSIX aberto; os firmwares de teste continuam vindo do repositorio.
+export const assets = argvEarly.includes("--bundle") ? path.resolve(argvEarly[argvEarly.indexOf("--bundle") + 1]) : root;
 const { CoreClient } = createRequire(import.meta.url)(path.join(root, "extension/out/ipc/CoreClient.js"));
 
 const argv = process.argv.slice(2);
@@ -37,10 +41,11 @@ export async function whenFree(request) {
 
 /** Sobe um Core com as bibliotecas do repositorio. `log()` e' tudo o que ele escreveu. */
 export async function startCore() {
-  const coreExe = path.resolve(option("core", [`core/build/Release/lasecsimul-core${exe}`, `core/build/lasecsimul-core${exe}`]
-    .map((file) => path.join(root, file)).find(existsSync) ?? "core/build/Release"));
+  const coreExe = path.resolve(option("core", [`core/build/Release/lasecsimul-core${exe}`, `core/build/lasecsimul-core${exe}`, `bin/lasecsimul-core${exe}`,
+    `core/bin/lasecsimul-core${exe}`].map((file) => path.join(assets, file)).find(existsSync) ?? "core/build/Release"));
   // So' o nome: o Core e o CoreClient fazem dele o pipe do Windows ou o socket do Linux (/tmp/<nome>.sock).
   const pipe = `lasecsimul-board-${process.pid}`;
+  if (verbose) console.log(`Core: ${coreExe}; bibliotecas de ${assets}`);
   const core = spawn(coreExe, ["--pipe", pipe], {
     cwd: root, windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
     env: { LASECSIMUL_MCU_TRANSPORT: "VNEXT_B", LASECSIMUL_NETWORK_MODE: "disabled", ...process.env },
@@ -50,8 +55,8 @@ export async function startCore() {
   core.stderr.on("data", (data) => { log += data; });
   const client = new CoreClient(pipe, { requestTimeoutMs: 60000 });
   await client.start();
-  await client.loadDeviceLibrary(path.join(root, "devices/library.json"));
-  await client.loadDeviceLibrary(path.join(root, "mcu-adapters/library.json"));
+  await client.loadDeviceLibrary(path.join(assets, "devices/library.json"));
+  await client.loadDeviceLibrary(path.join(assets, "mcu-adapters/library.json"));
   return {
     client, log: () => log, pid: core.pid,
     stop() {
@@ -77,6 +82,7 @@ export class Board {
   }
   async start() {
     this.text = "";
+    if (verbose) console.log(`${this.name}: ${this.qemu()} com ${this.firmware()}`);
     await this.client.loadMcuFirmware(this.mcu, this.firmware(), this.qemu());
   }
   async poll() {

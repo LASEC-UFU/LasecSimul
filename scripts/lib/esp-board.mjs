@@ -3,7 +3,7 @@
 // pinos que estao no firmware).
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { Board, check, exe, option, root, sleep, whenFree } from "./board-session.mjs";
+import { assets, Board, check, exe, option, root, sleep, whenFree } from "./board-session.mjs";
 
 export const CHIPS = {
   esp32: {
@@ -28,7 +28,7 @@ const TESTS = ["clock", "timer", "dois_nucleos", "acorda_nucleo", "uart1_115200"
 
 const firmwareDir = path.resolve(option("firmware-dir", path.join(root, "vnext_prototype/guest_board_selftest/.pio/build")));
 // Como na bateria (test-esp32-firmware.mjs): o versionado, que no Linux a CI compila e poe no mesmo lugar.
-const qemu = path.resolve(root, option("qemu", process.env.LASECSIMUL_TEST_QEMU_BINARY || `devices/qemu-esp32/bin/qemu-system-xtensa${exe}`));
+const qemu = path.resolve(assets, option("qemu", process.env.LASECSIMUL_TEST_QEMU_BINARY || `devices/qemu-esp32/bin/qemu-system-xtensa${exe}`));
 
 // O que o analisador logico gravou (LogicAnalyzer::getState, versao 2): BCK, WS e o dado nos canais 0, 1 e 2. Na subida
 // do BCK le' WS e o dado; no padrao Philips o MSB vem no BCK seguinte a' mudanca do WS.
@@ -71,7 +71,7 @@ function decodeI2s(state) {
 
 export class EspBoard extends Board {
   pins = CHIPS[this.chip];
-  static definition(chip) { return path.join(root, "subcircuits", `${CHIPS[chip].board}.lssubcircuit`); }
+  static definition(chip) { return path.join(assets, "subcircuits", `${CHIPS[chip].board}.lssubcircuit`); }
   static missing(chip) {
     const image = path.join(firmwareDir, chip, "merged.bin");
     return existsSync(image) ? undefined : `Falta ${image}. Compile com: pio run -d vnext_prototype/guest_board_selftest -e ${chip}`;
