@@ -1,3 +1,4 @@
+import { execFile } from "child_process";
 import * as fs from "fs";
 import * as net from "net";
 import * as path from "path";
@@ -5,7 +6,7 @@ import * as vscode from "vscode";
 import { lastLoadedFirmwareByCoreId, state } from "../state";
 import { freezeSimulationForDebugger, onSimulationStatusChange, stopSimulation, thawSimulationForDebugger } from "../core/coreLifecycle";
 import { logSimulation } from "../diagnostics/simulationLog";
-import { entryFunction, EspChip, espChipOfFirmware, findGdb, findSymbolFiles } from "./gdbTools";
+import { ARM_CORTEX_M, elfEntryAddress, entryFunction, findGdb, findSymbolFiles, GdbChip, gdbChipOf, hasSourceLine, isKnownGdbName } from "./gdbTools";
 import { collectMcuFirmwareTargets, McuCommandOptions, McuFirmwareTarget } from "./mcuCommands";
 
 /**
@@ -106,14 +107,17 @@ async function ensureCppTools(): Promise<boolean> {
   return false;
 }
 
-async function ensureGdb(chip: EspChip): Promise<string | undefined> {
+async function ensureGdb(chip: GdbChip): Promise<string | undefined> {
   const configured = vscode.workspace.getConfiguration("lasecsimul.debug").get<string>("gdbPath", "");
   const found = findGdb(configured, chip);
   if (found) return found;
-  const wrongSetting = configured.trim() !== "" && !/^(xtensa-esp32(s2|s3)?|riscv32-esp)-elf-gdb$/.test(configured.trim());
+  const wrongSetting = configured.trim() !== "" && !isKnownGdbName(configured);
+  const comesWith = chip === ARM_CORTEX_M
+    ? "Ele vem com o PlatformIO (plataforma ST STM32), com o STM32CubeIDE e com o Arm GNU Toolchain, junto com o compilador."
+    : "Ele vem com o PlatformIO, com o ESP-IDF e com a Arduino IDE, junto com o compilador desse chip.";
   const choice = await vscode.window.showErrorMessage(
     wrongSetting ? `O GDB configurado em lasecsimul.debug.gdbPath não existe: ${configured}`
-      : `Não achei o GDB do ${chip.name} (${chip.gdb}). Ele vem com o PlatformIO, com o ESP-IDF e com a Arduino IDE, junto com o compilador desse chip.`,
+      : `Não achei o GDB do ${chip.name} (${chip.gdb}). ${comesWith}`,
     { modal: true }, "Abrir o ajuste", "Como instalar");
   if (choice === "Abrir o ajuste") await vscode.commands.executeCommand("workbench.action.openSettings", "lasecsimul.debug.gdbPath");
   else if (choice) await vscode.env.openExternal(vscode.Uri.parse(GDB_INSTALL_HELP));
@@ -159,13 +163,24 @@ function reportDebugFailure(err: unknown): void {
   void vscode.window.showErrorMessage(message);
 }
 
+/** Um Cortex-M sai do reset direto no programa: o Reset_Handler tem fonte (compilado com -g)? */
+async function startsInSource(gdb: string, symbolFile: string, elf: Buffer): Promise<boolean> {
+  const entry = elfEntryAddress(elf);
+  if (entry === undefined) return false;
+  return new Promise((resolve) => {
+    execFile(gdb, ["-nx", "-batch", "-ex", `info line *0x${(entry & ~1).toString(16)}`, symbolFile], { timeout: 15_000, windowsHide: true },
+      (_error, stdout) => resolve(hasSourceLine(stdout)));
+  });
+}
+
 async function startDebugging(options: McuDebugOptions, targetId: string | undefined): Promise<void> {
   const target = await selectTarget(options, targetId);
   if (!target) return;
   if (!fs.existsSync(target.firmwarePath)) throw new Error(`o firmware de "${target.label}" não existe mais: ${target.firmwarePath}`);
   const symbolFile = await selectSymbolFile(target.firmwarePath);
   if (!symbolFile || !(await ensureCppTools())) return;
-  const gdb = await ensureGdb(espChipOfFirmware(target.firmwarePath));
+  const chipOfFirmware = gdbChipOf(target.firmwarePath, symbolFile);
+  const gdb = await ensureGdb(chipOfFirmware);
   if (!gdb) return;
 
   for (const { session } of debugSessions.values())
@@ -173,7 +188,10 @@ async function startDebugging(options: McuDebugOptions, targetId: string | undef
   if (state.simulationStatus === "stopped" && !(await options.startSimulation(target.id))) return;
 
   const chip: DebuggedChip = { targetId: target.id, port: await freeTcpPort() };
-  const entry = entryFunction(fs.readFileSync(symbolFile));
+  const elf = fs.readFileSync(symbolFile);
+  const entry = entryFunction(elf, chipOfFirmware);
+  // O ESP32 sai do reset na ROM, que não tem fonte, e não no ponto de entrada do ELF.
+  const firstStopIsEntry = chipOfFirmware === ARM_CORTEX_M && await startsInSource(gdb, symbolFile, elf);
   logSimulation("info", `Depurando ${target.firmwarePath} (símbolos: ${symbolFile}, GDB: ${gdb})`, { device: target.label, stage: "debug" });
   await vscode.debug.startDebugging(undefined, {
     name: `LasecSimul: ${target.label}`,
@@ -185,8 +203,10 @@ async function startDebugging(options: McuDebugOptions, targetId: string | undef
     miDebuggerPath: gdb,
     miDebuggerServerAddress: `127.0.0.1:${chip.port}`,
     // A extensão C/C++ trata a primeira parada que não é de um breakpoint do usuário como a "entrada". Ela
-    // procura "main", que o firmware do ESP32 não tem: quem marca a entrada é postRemoteConnectCommands.
-    stopAtEntry: entry !== undefined,
+    // procura "main", que o firmware do ESP32 não tem: quem marca a entrada é postRemoteConnectCommands. A parada da
+    // própria conexão ela ignora, mas só sem fonte naquele ponto. Com fonte (o Reset_Handler de um STM32) essa já
+    // vale como a entrada: sem stopAtEntry ela segue sozinha dali, e para no breakpoint da entrada de verdade.
+    stopAtEntry: entry !== undefined && !firstStopIsEntry,
     externalConsole: false,
     setupCommands: [
       { text: "-enable-pretty-printing", ignoreFailures: true },

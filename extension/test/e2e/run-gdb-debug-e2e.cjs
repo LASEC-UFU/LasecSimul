@@ -1,7 +1,8 @@
-// Depura o firmware de um ESP32 num VS Code de verdade, pelo caminho do usuário: menu do componente, breakpoint,
-// passo, continuar, reiniciar, parar -- e confere que o circuito mostra cada linha executada.
-//   node test/e2e/run-gdb-debug-e2e.cjs
-// LASECSIMUL_GDB_PROJECT=<pasta PlatformIO do guest_blink_gpio13 compilado>  LASECSIMUL_GDB_QEMU=<outro QEMU>
+// Depura o firmware de um ESP32 ou de um STM32 num VS Code de verdade, pelo caminho do usuário: menu do componente,
+// breakpoint, passo, continuar, reiniciar, parar -- e confere que o circuito mostra cada linha executada.
+//   node test/e2e/run-gdb-debug-e2e.cjs [esp32|stm32f405]
+// LASECSIMUL_GDB_PROJECT=<pasta do firmware compilado: o projeto PlatformIO guest_blink_gpio13, ou o guest_stm32_blink>
+// LASECSIMUL_GDB_QEMU=<outro QEMU>  LASECSIMUL_GDB_PATH=<o GDB, em vez do que a extensão acha>
 // LASECSIMUL_GDB_CPPTOOLS=<pasta da extensão C/C++> (padrão: a mais nova instalada neste computador)
 // VSCODE_EXECUTABLE_PATH=<Code>. Fotos em test/e2e/artifacts/gdb-debug.
 const { chromium } = require("@playwright/test");
@@ -11,12 +12,27 @@ const os = require("os");
 const path = require("path");
 
 const extensionPath = path.resolve(__dirname, "../..");
-const firmwareProject = path.resolve(process.env.LASECSIMUL_GDB_PROJECT || path.join(extensionPath, "../vnext_prototype/guest_blink_gpio13"));
-const source = path.join(firmwareProject, "src", "main.cpp");
-const firmware = path.join(firmwareProject, ".pio", "build", "esp32dev", "merged.bin");
+// O mesmo programa em cada chip: prepara o pino, acende, espera 500 ms, apaga, espera.
+const CHIPS = {
+  esp32: {
+    project: "guest_blink_gpio13", source: "main.cpp", firmware: [".pio", "build", "esp32dev", "merged.bin"],
+    component: { typeId: "subcircuits.esp32_devkitc_v4", label: "ESP32" }, firmwareProperty: "__ui_exposedMcu_mcu1_firmwarePath",
+    qemuProperty: "__ui_exposedMcu_mcu1_qemuBinaryOverride", port: "G13", pin: "GPIO13", entry: "setup()", delayFile: /esp32-hal/,
+  },
+  stm32f405: {
+    project: "guest_stm32_blink", source: "main.c", firmware: ["build", "blink.elf"],
+    component: { typeId: "st.stm32f405", label: "STM32F405" }, firmwareProperty: "firmwarePath",
+    qemuProperty: "qemuBinaryOverride", port: "PB0", pin: "PB0", entry: "main()", delayFile: /blink\.c/,
+  },
+};
+const chip = CHIPS[process.argv[2] || "esp32"];
+if (!chip) throw new Error(`chip desconhecido: ${process.argv[2]} (${Object.keys(CHIPS).join(", ")})`);
+const firmwareProject = path.resolve(process.env.LASECSIMUL_GDB_PROJECT || path.join(extensionPath, "../vnext_prototype", chip.project));
+const source = path.join(firmwareProject, "src", chip.source);
+const firmware = path.join(firmwareProject, ...chip.firmware);
 const executable = process.env.VSCODE_EXECUTABLE_PATH
   || path.join(extensionPath, ".vscode-test", "vscode-win32-x64-archive-1.128.0", "Code.exe");
-const artifacts = path.join(__dirname, "artifacts", "gdb-debug");
+const artifacts = path.join(__dirname, "artifacts", `gdb-debug-${process.argv[2] || "esp32"}`);
 
 const sourceLines = fs.readFileSync(source, "utf8").split(/\r?\n/);
 const lineOf = (text) => sourceLines.findIndex((line) => line.includes(text)) + 1;
@@ -46,15 +62,15 @@ function writeProject(directory) {
   const visual = (x, y) => ({ x, y, rotation: 0 });
   const port = (componentId, pinId) => ({ kind: "port", componentId, pinId });
   const file = path.join(directory, "depurar.lsproj");
-  const properties = { __ui_exposedMcu_mcu1_firmwarePath: firmware };
-  if (process.env.LASECSIMUL_GDB_QEMU) properties.__ui_exposedMcu_mcu1_qemuBinaryOverride = path.resolve(process.env.LASECSIMUL_GDB_QEMU);
+  const properties = { [chip.firmwareProperty]: firmware };
+  if (process.env.LASECSIMUL_GDB_QEMU) properties[chip.qemuProperty] = path.resolve(process.env.LASECSIMUL_GDB_QEMU);
   fs.writeFileSync(file, JSON.stringify({
     schemaVersion: 2,
     components: [
-      { id: "esp", typeId: "subcircuits.esp32_devkitc_v4", label: "ESP32", properties, visual: visual(160, 120) },
-      { id: "ponta", typeId: "meters.probe", label: "GPIO13", properties: {}, visual: visual(480, 200) },
+      { id: "placa", ...chip.component, properties, visual: visual(160, 120) },
+      { id: "ponta", typeId: "meters.probe", label: chip.pin, properties: {}, visual: visual(480, 200) },
     ],
-    topology: { revision: 0, nodes: [], conductors: [{ id: "w1", from: port("esp", "G13"), to: port("ponta", "pin-1"), vertices: [] }] },
+    topology: { revision: 0, nodes: [], conductors: [{ id: "w1", from: port("placa", chip.port), to: port("ponta", "pin-1"), vertices: [] }] },
     visual: { viewport: { x: 0, y: 0, zoom: 1 } },
     simulationSettings: {},
   }));
@@ -72,6 +88,7 @@ function writeProject(directory) {
   fs.writeFileSync(path.join(userData, "User", "settings.json"), JSON.stringify({
     "C_Cpp.intelliSenseEngine": "disabled", "telemetry.telemetryLevel": "off", "debug.toolBarLocation": "floating",
     "window.dialogStyle": "custom", "lasecsimul.network.mode": "isolated",
+    ...(process.env.LASECSIMUL_GDB_PATH ? { "lasecsimul.debug.gdbPath": path.resolve(process.env.LASECSIMUL_GDB_PATH) } : {}),
   }));
 
   const port = 9800 + Math.floor(Math.random() * 100);
@@ -137,11 +154,11 @@ function writeProject(directory) {
       return state.pin;
     };
     const expectPin = async (what, high) => {
-      const volts = await until(`${what}: tensão do GPIO13`, 5, async () => {
+      const volts = await until(`${what}: tensão do ${chip.pin}`, 5, async () => {
         const { pin } = await seen();
         return pin !== undefined && (high ? pin > 3 : pin < 0.1) ? { pin } : undefined;
       }).catch(async (error) => { throw new Error(`${error.message} (esperado ${high ? "3,3" : "0"} V, mostrado ${(await seen()).pin})`); });
-      step(`${what}: GPIO13 = ${volts.pin.toFixed(2)} V`);
+      step(`${what}: ${chip.pin} = ${volts.pin.toFixed(2)} V`);
     };
     const press = async (key) => {
       await page.locator(".debug-toolbar").waitFor({ state: "visible", timeout: 15_000 });
@@ -183,7 +200,7 @@ function writeProject(directory) {
     step("Depurar com GDB, pelo menu da placa");
 
     await stoppedAt("início", LINE_SETUP, 30);
-    step("parou em setup(), com a simulação iniciada pelo depurador");
+    step(`parou em ${chip.entry}, com a simulação iniciada pelo depurador`);
     await press("F5");
     await stoppedAt("breakpoint", LINE_HIGH);
     await expectPin("antes do digitalWrite(HIGH)", false);
@@ -196,7 +213,12 @@ function writeProject(directory) {
     await stoppedAt("passo sobre digitalWrite(LOW)", LINE_LOW + 1);
     await expectPin("depois do digitalWrite(LOW)", false);
     await press("F11");
-    await until("passo para dentro: sair de main.cpp", 30, async () => { await noProblems(); return /esp32-hal/.test(await page.locator(".tab.active").allInnerTexts().then((texts) => texts.join(" "))) || await stoppedLine() !== LINE_LOW + 1; });
+    await until(`passo para dentro: sair de ${chip.source}`, 30, async () => {
+      await noProblems();
+      if (chip.delayFile.test(await page.locator(".tab.active").allInnerTexts().then((texts) => texts.join(" ")))) return await stoppedLine() !== undefined;
+      const line = await stoppedLine(); // andando não há seta: um F5 agora se perderia
+      return line !== undefined && line !== LINE_LOW + 1;
+    });
     step("passo para dentro de delay()");
     await press("F5");
     await stoppedAt("breakpoint de novo", LINE_HIGH);
@@ -206,7 +228,7 @@ function writeProject(directory) {
     await press("Control+Shift+F5");
     await until("reiniciar: o chip recomeçar", 30, async () => (await seen()).statusCount > before);
     await stoppedAt("reiniciado", LINE_SETUP, 90);
-    step("Reiniciar: parou em setup() outra vez");
+    step(`Reiniciar: parou em ${chip.entry} outra vez`);
     await press("F5");
     await stoppedAt("breakpoint depois de reiniciar", LINE_HIGH);
     await expectPin("depois de reiniciar", false);
@@ -222,7 +244,7 @@ function writeProject(directory) {
     await until("simulação rodando sem depurador", 60, async () => { const { status, pin } = await seen(); return status === "running" && pin > 3; });
     await command("LasecSimul: Debug Firmware");
     await stoppedAt("segunda sessão", LINE_SETUP, 120);
-    step("Depurar com a simulação já rodando: parou em setup()");
+    step(`Depurar com a simulação já rodando: parou em ${chip.entry}`);
     await toggleBreakpoint(false);
     await sleep(500);
     await press("F5");
