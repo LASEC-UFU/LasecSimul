@@ -1043,10 +1043,10 @@ index 4ad7b043be014b98ae87408704c1b2597e6d9b20..46e487ae72f2294be15df10f40fa6549
      armv7m_load_kernel(ARM_CPU(first_cpu),
 diff --git a/hw/arm/stm32f405_simul.c b/hw/arm/stm32f405_simul.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161e004249e
+index 0000000000000000000000000000000000000000..91e7a07b212f5fadaa892b54dfc7d2953603ba32
 --- /dev/null
 +++ b/hw/arm/stm32f405_simul.c
-@@ -0,0 +1,679 @@
+@@ -0,0 +1,824 @@
 +/*
 + * STM32F405 in LasecSimul (docs/79): an STM32F405RG with an 8 MHz crystal whose pins are the circuit of the simulator.
 + *
@@ -1063,7 +1063,9 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 + *    each timer. The adapter answers at TIMER_INPUTS() with the levels of the pins when one that matters changes.
 + *  - The SPI goes as what the transmitter takes, the mode and the reads of DR: STM32_SPI_* (hw/ssi/stm32_spi.h) at
 + *    SPI_TELL() of each. The adapter answers at SPI_RECEIVED() with data that came in, at SPI_TAKEN() when the master took
-+ *    what a slave had to send, and at SPI_FAULT() when NSS was low on a master.
++ *    what a slave had to send, and at SPI_FAULT() when NSS was low on a master. Byte 104 + n of the snapshot says of SPI
++ *    n + 1 what a master reads when nothing can answer it (SPI_FORECAST_*); the frames that nobody looks at go together,
++ *    after they were on the line, as a run of writes at SPI_QUIET().
 + *  - The master half of an I2C asks the Core for each step (VNEXT_I2C_*, include/lasecsimul/vnext_b.h), which does it with
 + *    the device or on the circuit, and answers at I2C_REPLY() unless the result was known. The slave half is told at
 + *    I2C_TELL(), STM32_I2C_TELL_* (hw/i2c/stm32_i2c.h), and hears at I2C_HEARD().
@@ -1110,6 +1112,11 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +#define SPI_RECEIVED(base) ((base) + 0x300)
 +#define SPI_TAKEN(base) ((base) + 0x304)
 +#define SPI_FAULT(base) ((base) + 0x308)
++#define SPI_QUIET(base) SPI_TELL(base, 5) /* [7:0] a byte, [15:8] how many still come, [31:16] when the last ends, in 16 ns */
++#define SPI_FORECAST_BYTE 104
++#define SPI_FORECAST_STEADY BIT(0)   /* MISO does not change */
++#define SPI_FORECAST_LEVEL BIT(1)    /* and stays at this */
++#define SPI_FORECAST_TOGETHER BIT(2) /* and no edge of the lines matters */
 +
 +/* Above the registers of each I2C, which end at 0x20. The reply is where the Core puts it for any chip (mcu_abi.h). */
 +#define I2C_TELL(base, what) ((base) + 0x200 + 4 * (what))
@@ -1124,11 +1131,78 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +    return SYS_BUS_DEVICE(device)->mmio[0].addr;
 +}
 +
++/*
++ * Frames of a SPI that nobody looks at (STM32_SPI_QUIET), not told yet. Anything else that goes to the Core, and anything
++ * that looks at the circuit, comes after them: a display takes D/C with the byte it is for.
++ */
++#define SPI_QUIET_BYTES 32
++#define SPI_QUIET_NS 25000        /* they do not wait longer than that */
++#define SPI_QUIET_FRAME_NS 20000  /* a slower frame is worth its own event */
++
++static struct SpiQuiet {
++    uint8_t data[SPI_QUIET_BYTES];
++    unsigned len;
++    int64_t end_ns;
++    int64_t mode_ns; /* when the mode changed last: the forecast counts it only later */
++} spi_quiet[STM_NUM_SPIS];
++static QEMUTimer *spi_quiet_timer;
++
++static bool spi_flush(unsigned i)
++{
++    struct SpiQuiet *q = &spi_quiet[i];
++    const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    const uint32_t left = MIN(MAX(q->end_ns - now, 0) / 16, 0xFFFF);
++
++    if (!q->len) {
++        return true;
++    }
++    /* From an instruction it may not return, and the instruction runs again: they are still here then */
++    if (vnext_b_write_run(SPI_QUIET(mmio_base(&soc->spi[i])), left << 16 | (q->len - 1) << 8, -0x100, q->data, q->len) ==
++        VNEXT_WOULD_BLOCK) {
++        return false;
++    }
++    q->len = 0;
++    return true;
++}
++
++/* False: the lane is full, outside of a guest instruction */
++static bool spi_flush_all(void)
++{
++    bool done = true;
++
++    for (int i = 0; i < STM_NUM_SPIS; i++) {
++        if (spi_quiet[i].len) {
++            stm32_spi_catch_up(&soc->spi[i]); /* the next one may be on the line already */
++            done = spi_flush(i) && done;
++        }
++    }
++    return done;
++}
++
++static void spi_quiet_timeout(void *opaque)
++{
++    if (!spi_flush_all()) {
++        vnext_b_note_nonvcpu_backlog(0);
++    }
++}
++
++/* Whatever the glue tells the Core goes through here */
++static VnextPublishResult publish(uint64_t address, uint64_t value)
++{
++    return spi_flush_all() ? vnext_b_gpio_write(address, value) : VNEXT_WOULD_BLOCK;
++}
++
++static void input_barrier(void)
++{
++    spi_flush_all();
++    vnext_b_lockstep_input_barrier();
++}
++
 +static uint16_t pads_read(void *opaque, Stm32l4x5GpioState *g)
 +{
 +    const unsigned port = g - soc->gpio;
 +
-+    vnext_b_lockstep_input_barrier();
++    input_barrier();
 +    return vnext_b_gpio_read(GPIO_ADDR(port < 4 ? 0 : 4) + GPIO_IDR) >> (16 * (port % 4));
 +}
 +
@@ -1137,14 +1211,14 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +    if (offset == GPIO_OSPEEDR) {
 +        return; /* the circuit has no edge rates */
 +    }
-+    vnext_b_gpio_write(mmio_base(g) + offset, value);
++    publish(mmio_base(g) + offset, value);
 +}
 +
 +static const Stm32GpioPads pads = { .write = pads_write, .read = pads_read };
 +
 +static void usart_write(void *opaque, STM32F2XXUsartState *u, hwaddr offset, uint32_t value)
 +{
-+    vnext_b_gpio_write(mmio_base(u) + offset, value);
++    publish(mmio_base(u) + offset, value);
 +}
 +
 +static const Stm32UsartLink usart_link = { .write = usart_write };
@@ -1181,10 +1255,11 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +static bool timer_wave(void *opaque, Stm32TimerState *t, unsigned word, uint64_t value)
 +{
 +    if (word == STM32_TIMER_WAVE_INPUTS) {
-+        timers_watching = deposit32(timers_watching, t - soc->timer, 1, value != 0);
++        /* Only the inputs: STM32_TIMER_MORE comes along when other words follow */
++        timers_watching = deposit32(timers_watching, t - soc->timer, 1, (uint32_t)value != 0);
 +    }
 +    /* Before the transport is up the adapter is in the reset state too */
-+    return !vnext_b_active() || vnext_b_gpio_write(TIMER_WAVE(mmio_base(t), word), value) != VNEXT_WOULD_BLOCK;
++    return !vnext_b_active() || publish(TIMER_WAVE(mmio_base(t), word), value) != VNEXT_WOULD_BLOCK;
 +}
 +
 +static const Stm32TimerLink timer_link = { .wave = timer_wave };
@@ -1195,7 +1270,7 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +/* What the circuit did until now */
 +static bool sync_inputs(void *opaque, QEMUTimer *again)
 +{
-+    vnext_b_lockstep_input_barrier(); /* a guest instruction waits and runs again */
++    input_barrier(); /* a guest instruction waits and runs again */
 +    if (vnext_b_lockstep_input_exact()) {
 +        return true;
 +    }
@@ -1206,6 +1281,7 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +/* And the voltages, which also change between two events of the circuit */
 +static bool sync_voltages(void *opaque, QEMUTimer *again)
 +{
++    spi_flush_all();
 +    vnext_b_lockstep_analog_barrier();
 +    if (vnext_b_lockstep_analog_exact()) {
 +        return true;
@@ -1239,10 +1315,52 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +
 +static void spi_tell(void *opaque, Stm32SpiState *s, unsigned what, uint32_t value)
 +{
-+    vnext_b_gpio_write(SPI_TELL(mmio_base(s), what), value);
++    publish(SPI_TELL(mmio_base(s), what), value);
++    if (what == STM32_SPI_MODE || what == STM32_SPI_SLAVE_MODE) {
++        spi_quiet[s - soc->spi].mode_ns = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    }
 +}
 +
-+static const Stm32SpiLink spi_link = { .tell = spi_tell, .sync = sync_inputs };
++static Stm32SpiForecast spi_forecast(void *opaque, Stm32SpiState *s, int64_t frame_ns, bool *level)
++{
++    const unsigned i = s - soc->spi;
++    uint8_t known = 0;
++
++    if (!vnext_b_active() || !vnext_b_write_run_max() || !vnext_b_snapshot_since(spi_quiet[i].mode_ns)) {
++        return STM32_SPI_ASKED;
++    }
++    vnext_b_snapshot(SPI_FORECAST_BYTE + i, &known, sizeof(known));
++    if (!(known & SPI_FORECAST_STEADY)) {
++        return STM32_SPI_ASKED;
++    }
++    *level = known & SPI_FORECAST_LEVEL;
++    return (known & SPI_FORECAST_TOGETHER) && frame_ns <= SPI_QUIET_FRAME_NS ? STM32_SPI_QUIET : STM32_SPI_KNOWN;
++}
++
++static void spi_frame(void *opaque, Stm32SpiState *s, uint16_t data, unsigned bits, int64_t end_ns)
++{
++    struct SpiQuiet *q = &spi_quiet[s - soc->spi];
++    const unsigned room = MIN(vnext_b_write_run_max(), SPI_QUIET_BYTES);
++
++    if (q->len + bits / 8 > room && !spi_flush(s - soc->spi)) {
++        vnext_b_note_nonvcpu_backlog(0); /* the lane holds the guest before it is full: this does not happen */
++        return;
++    }
++    if (!q->len) {
++        const int64_t at = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + SPI_QUIET_NS;
++
++        if (!timer_pending(spi_quiet_timer) || timer_expire_time_ns(spi_quiet_timer) > at) {
++            timer_mod_ns(spi_quiet_timer, at);
++        }
++    }
++    if (bits == 16) {
++        q->data[q->len++] = data >> 8;
++    }
++    q->data[q->len++] = data;
++    q->end_ns = end_ns;
++}
++
++static const Stm32SpiLink spi_link = { .tell = spi_tell, .sync = sync_inputs, .forecast = spi_forecast, .frame = spi_frame };
 +
 +/*
 + * I2C. A step begins in an instruction or in a timer, which cannot wait for room in the lane: what did not fit stays here, in
@@ -1273,9 +1391,9 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +{
 +    if (m->tell) {
 +        /* From an instruction it may not return, and the instruction runs again: the queue is empty then */
-+        return vnext_b_gpio_write(I2C_TELL(mmio_base(&soc->i2c[bus]), m->what), m->value) != VNEXT_WOULD_BLOCK;
++        return publish(I2C_TELL(mmio_base(&soc->i2c[bus]), m->what), m->value) != VNEXT_WOULD_BLOCK;
 +    }
-+    return vnext_b_i2c_submit(bus | m->tag << 4, m->flags, m->period, m->tx, m->tx_len, m->rx_len);
++    return spi_flush_all() && vnext_b_i2c_submit(bus | m->tag << 4, m->flags, m->period, m->tx, m->tx_len, m->rx_len);
 +}
 +
 +static void i2c_flush(unsigned bus)
@@ -1417,8 +1535,30 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +    i2c_send_message(i2c_number(s), &m);
 +}
 +
++static bool i2c_known(void *opaque)
++{
++    const Stm32I2cState *s = opaque;
++
++    return s->known || s->op == STM32_I2C_OP_NONE;
++}
++
++/*
++ * The end of a step without its reply. On an early bus (vnext_b_i2c_early) the Core answers it as soon as it sees it: only
++ * the reply is waited for, not the Core's clock, which other boards may hold far back. A slave hears the lines, and
++ * syncs.
++ */
++static bool i2c_sync(void *opaque, QEMUTimer *again)
++{
++    Stm32I2cState *s = container_of(again, Stm32I2cState, timer);
++
++    if (s->op != STM32_I2C_OP_NONE && !s->known && vnext_b_i2c_early(i2c_number(s))) {
++        return vnext_b_i2c_await(i2c_known, s, again);
++    }
++    return sync_inputs(opaque, again);
++}
++
 +static const Stm32I2cLink i2c_link = {
-+    .begin = i2c_begin, .nack = i2c_nack_changed, .idle = i2c_idle, .tell = i2c_tell, .sync = sync_inputs,
++    .begin = i2c_begin, .nack = i2c_nack_changed, .idle = i2c_idle, .tell = i2c_tell, .sync = i2c_sync,
 +};
 +
 +static bool i2c_event(uint64_t address, uint64_t value)
@@ -1518,7 +1658,7 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +        /* Nothing answers a clock: it goes with the next event */
 +        const VnextPublishResult result = f405_inert(word_address[i])
 +            ? vnext_b_gpio_write_deferred(word_address[i], word_value[i], VNEXT_UNTIL_NEXT_EVENT)
-+            : vnext_b_gpio_write(word_address[i], word_value[i]);
++            : publish(word_address[i], word_value[i]);
 +        if (result == VNEXT_WOULD_BLOCK) {
 +            return;
 +        }
@@ -1536,6 +1676,7 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +
 +static void credit_available(void)
 +{
++    spi_flush_all();
 +    flush_words();
 +    for (int i = 0; i < STM_NUM_TIMERS; i++) {
 +        stm32_timer_retell(&soc->timer[i]);
@@ -1558,6 +1699,9 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +/* A system reset (SYSRESETREQ, a watchdog): every pad goes back to its reset state at this instant */
 +static void f405_reset(void *opaque)
 +{
++    for (int i = 0; i < STM_NUM_SPIS; i++) {
++        spi_quiet[i].len = 0; /* they ended with the chip */
++    }
 +    for (int i = 0; i < STM_NUM_I2CS; i++) {
 +        i2c_out[i].data_len = 0;
 +        i2c_out[i].selected = false;
@@ -1572,7 +1716,7 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +static void peripheral_reset(DeviceState *dev)
 +{
 +    if (vnext_b_active() && !object_dynamic_cast(OBJECT(dev), TYPE_STM32_TIMER)) {
-+        vnext_b_gpio_write(LASEC_PERIPHERAL_RESET, mmio_base(dev));
++        publish(LASEC_PERIPHERAL_RESET, mmio_base(dev));
 +    }
 +}
 +
@@ -1696,6 +1840,7 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +            stm32f4_dma_set_ready(&soc->dma[i], dma_ready, NULL);
 +        }
 +        stm32f4_adc_set_link(&soc->adc, &adc_link);
++        spi_quiet_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, spi_quiet_timeout, NULL);
 +        for (int i = 0; i < STM_NUM_SPIS; i++) {
 +            stm32_spi_set_link(&soc->spi[i], &spi_link);
 +        }
@@ -1703,7 +1848,7 @@ index 0000000000000000000000000000000000000000..865e68b7a544db7727680a9f67767161
 +            stm32_i2c_set_link(&soc->i2c[i], &i2c_link);
 +        }
 +        soc->exti.armed_changed = exti_armed_changed;
-+        soc->exti.pads_sync = soc->syscfg.pads_sync = vnext_b_lockstep_input_barrier;
++        soc->exti.pads_sync = soc->syscfg.pads_sync = input_barrier;
 +        soc->rcc.peripheral_reset = peripheral_reset;
 +        qemu_register_reset(f405_reset, NULL);
 +    }
@@ -2411,7 +2556,7 @@ index 72ae62156f3151b9267e1f1fb80dd5bf90c396fb..77c8bf3f8fba7ada7b2afdd599800950
  }
  
 diff --git a/hw/char/stm32f2xx_usart.c b/hw/char/stm32f2xx_usart.c
-index 17b5b1f15f7360543ea51efc675cc675acc027a8..5a3369739586eadd09dbee4b5fe6f25a612323fd 100644
+index 17b5b1f15f7360543ea51efc675cc675acc027a8..43c183902466747bba5dba278a3a90778ad0431f 100644
 --- a/hw/char/stm32f2xx_usart.c
 +++ b/hw/char/stm32f2xx_usart.c
 @@ -25,61 +25,184 @@
@@ -2640,7 +2785,7 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..5a3369739586eadd09dbee4b5fe6f25a
  
      stm32f2xx_update_irq(s);
  }
-@@ -103,17 +232,20 @@ static uint64_t stm32f2xx_usart_read(void *opaque, hwaddr addr,
+@@ -103,17 +232,23 @@ static uint64_t stm32f2xx_usart_read(void *opaque, hwaddr addr,
      STM32F2XXUsartState *s = opaque;
      uint64_t retvalue;
  
@@ -2651,6 +2796,9 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..5a3369739586eadd09dbee4b5fe6f25a
          retvalue = s->usart_sr;
 +        s->error_read = s->usart_sr & SR_ERRORS;
          qemu_chr_fe_accept_input(&s->chr);
++        /* TXE and TC change at the transmitter's timer, and a byte comes in between two slices of the vCPU: a loop
++         * that polls SR has nothing to see before (mmio_poll_load). */
++        memory_region_read_holds_until = MEMORY_READ_UNTIL_TIMER;
          return retvalue;
      case USART_DR:
 -        DB_PRINT("Value: 0x%" PRIx32 ", %c\n", s->usart_dr, (char) s->usart_dr);
@@ -2665,7 +2813,7 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..5a3369739586eadd09dbee4b5fe6f25a
          qemu_chr_fe_accept_input(&s->chr);
          stm32f2xx_update_irq(s);
          return retvalue;
-@@ -141,51 +273,62 @@ static void stm32f2xx_usart_write(void *opaque, hwaddr addr,
+@@ -141,51 +276,62 @@ static void stm32f2xx_usart_write(void *opaque, hwaddr addr,
  {
      STM32F2XXUsartState *s = opaque;
      uint32_t value = val64;
@@ -2756,7 +2904,7 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..5a3369739586eadd09dbee4b5fe6f25a
          return;
      default:
          qemu_log_mask(LOG_GUEST_ERROR,
-@@ -213,6 +356,10 @@ static void stm32f2xx_usart_init(Object *obj)
+@@ -213,6 +359,10 @@ static void stm32f2xx_usart_init(Object *obj)
      memory_region_init_io(&s->mmio, obj, &stm32f2xx_usart_ops, s,
                            TYPE_STM32F2XX_USART, 0x400);
      sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->mmio);
@@ -2767,7 +2915,7 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..5a3369739586eadd09dbee4b5fe6f25a
  }
  
  static void stm32f2xx_usart_realize(DeviceState *dev, Error **errp)
-@@ -224,6 +371,30 @@ static void stm32f2xx_usart_realize(DeviceState *dev, Error **errp)
+@@ -224,6 +374,30 @@ static void stm32f2xx_usart_realize(DeviceState *dev, Error **errp)
                               s, NULL, true);
  }
  
@@ -2798,7 +2946,7 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..5a3369739586eadd09dbee4b5fe6f25a
  static void stm32f2xx_usart_class_init(ObjectClass *klass, void *data)
  {
      DeviceClass *dc = DEVICE_CLASS(klass);
-@@ -231,6 +402,7 @@ static void stm32f2xx_usart_class_init(ObjectClass *klass, void *data)
+@@ -231,6 +405,7 @@ static void stm32f2xx_usart_class_init(ObjectClass *klass, void *data)
      device_class_set_legacy_reset(dc, stm32f2xx_usart_reset);
      device_class_set_props(dc, stm32f2xx_usart_properties);
      dc->realize = stm32f2xx_usart_realize;
@@ -3724,10 +3872,10 @@ index 30d8d6cba41031ab0f54f14f3a944eac1b37539e..1aad415ceeb6308efc243903d7c47917
  
 diff --git a/hw/i2c/stm32_i2c.c b/hw/i2c/stm32_i2c.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..41f533c2b44c281de05d86a0743aafb065efe596
+index 0000000000000000000000000000000000000000..b84a4ef5b02eeb6401c9c1ee7e23e4a5cb772ff4
 --- /dev/null
 +++ b/hw/i2c/stm32_i2c.c
-@@ -0,0 +1,778 @@
+@@ -0,0 +1,783 @@
 +/*
 + * STM32 I2C (RM0090 chapter 27)
 + *
@@ -4327,6 +4475,11 @@ index 0000000000000000000000000000000000000000..41f533c2b44c281de05d86a0743aafb0
 +        break;
 +    }
 +    update(s);
++    /* The flags of a master change at its timer or at a store of the guest, and what the Core sends comes between two
++     * slices: a loop that polls them has nothing to see before (mmio_poll_load). A slave hears the lines, which sync. */
++    if (master(s) && (addr == STM32_I2C_SR1 || addr == STM32_I2C_SR2)) {
++        memory_region_read_holds_until = MEMORY_READ_UNTIL_TIMER;
++    }
 +    return value;
 +}
 +
@@ -5697,10 +5850,10 @@ index 7d0f3eb5f5b553782eece6d2476ba00ad1ec8c8e..34f54f6cff8395ae2623234a8f9c8674
  };
 diff --git a/hw/ssi/stm32_spi.c b/hw/ssi/stm32_spi.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952e4151e3e
+index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c079ea5059a
 --- /dev/null
 +++ b/hw/ssi/stm32_spi.c
-@@ -0,0 +1,611 @@
+@@ -0,0 +1,666 @@
 +/*
 + * STM32 SPI (RM0090 chapter 28)
 + *
@@ -5895,7 +6048,7 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +    }
 +}
 +
-+static void run(Stm32SpiState *s);
++static bool run(Stm32SpiState *s);
 +
 +void stm32_spi_receive(Stm32SpiState *s, uint16_t data)
 +{
@@ -5927,7 +6080,15 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +
 +/* ---- The master */
 +
-+static void start_frame(Stm32SpiState *s, int64_t at, uint16_t data, bool is_crc)
++static uint16_t wire_order(const Stm32SpiState *s, uint16_t data)
++{
++    if (!(s->cr1 & CR1_LSBFIRST)) {
++        return data;
++    }
++    return frame_bits(s) == 16 ? revbit16(data) : revbit8(data);
++}
++
++static void start_frame(Stm32SpiState *s, int64_t at, uint16_t data, bool is_crc, Stm32SpiForecast forecast)
 +{
 +    const uint64_t bit_ps = stm32_spi_bit_ps(CR1_BR(s->cr1), clock_get_hz(s->clk));
 +
@@ -5941,6 +6102,11 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +    s->crc_frame = is_crc;
 +    s->receives = !only_sends(s);
 +    s->shift_out = data;
++    s->forecast = forecast;
++    s->level = s->tx_level;
++    if (forecast == STM32_SPI_QUIET) {
++        s->link->frame(s->link->opaque, s, wire_order(s, data), frame_bits(s), frame_end_ns(s));
++    }
 +    if ((s->cr1 & CR1_CRCEN) && !is_crc && !only_receives(s)) {
 +        s->txcrc = crc_add(s, s->txcrc, data);
 +    }
@@ -5972,13 +6138,13 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +
 +    if (only_receives(s)) {
 +        s->cr1 &= ~CR1_CRCNEXT;
-+        start_frame(s, at, 0, crc);
++        start_frame(s, at, 0, crc, STM32_SPI_ASKED);
 +    } else if (!(s->sr & SR_TXE)) {
 +        s->sr |= SR_TXE;
-+        start_frame(s, at, s->tx_buffer, false);
++        start_frame(s, at, s->tx_buffer, false, s->tx_forecast);
 +    } else if (crc) {
 +        s->cr1 &= ~CR1_CRCNEXT;
-+        start_frame(s, at, s->txcrc, true);
++        start_frame(s, at, s->txcrc, true, STM32_SPI_ASKED);
 +    }
 +}
 +
@@ -5994,18 +6160,22 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +            check_crc(s, data, s->crc_frame);
 +            receive_frame(s, data);
 +        }
++    } else if (s->receives && s->forecast != STM32_SPI_ASKED) {
++        receive_frame(s, s->level ? MAKE_64BIT_MASK(0, frame_bits(s)) : 0);
 +    } else if (s->receives) {
 +        receive_outside(s);
 +    }
 +    next_frame(s, end);
 +}
 +
-+/* Everything up to this instant happens */
-+static void run(Stm32SpiState *s)
++/* Everything up to this instant happens. True: something did */
++static bool run(Stm32SpiState *s)
 +{
 +    const int64_t now = now_ns();
++    bool happened = false;
 +
 +    while (s->shifting && frame_end_ns(s) <= now) {
++        happened = true;
 +        /* A receiver that nobody listens to: after the second frame they all end in the same overrun */
 +        if (only_receives(s) && (s->sr & SR_OVR) && s->link && !(s->cr1 & CR1_CRCEN)) {
 +            const int64_t frame_ns = stm32_spi_bits_ns(frame_bits(s), s->run_ps);
@@ -6017,6 +6187,21 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +        }
 +        end_frame(s);
 +    }
++    return happened;
++}
++
++void stm32_spi_catch_up(Stm32SpiState *s)
++{
++    if (run(s)) {
++        update(s);
++    }
++}
++
++/* May a frame still end whose data comes by stm32_spi_receive()? Then whoever sends it must know when RXNE is cleared. */
++static bool asked_frames(const Stm32SpiState *s)
++{
++    return is_slave(s) || only_receives(s) || (s->cr1 & CR1_CRCEN) ||
++           (s->shifting && s->forecast == STM32_SPI_ASKED) || (!(s->sr & SR_TXE) && s->tx_forecast == STM32_SPI_ASKED);
 +}
 +
 +/* The data that RXNE announces is needed now */
@@ -6057,10 +6242,11 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +{
 +    Stm32SpiState *s = opaque;
 +    uint32_t value;
++    bool changed = run(s);
 +
-+    run(s);
 +    if (s->link && (is_slave(s) || s->owed)) { /* its flags come from the lines */
 +        s->link->sync(s->link->opaque, &s->timer);
++        changed = true;
 +    }
 +    switch (addr) {
 +    case STM32_SPI_CR1:
@@ -6074,20 +6260,25 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +        if ((s->cr1 & CR1_SPE) && (s->shifting || s->slave_shifting || (is_master(s) && !(s->sr & SR_TXE)))) {
 +            value |= SR_BSY;
 +        }
++        if (!is_slave(s) && !s->owed) { /* the next change is the end of the frame: no timer stands for it */
++            memory_region_read_holds_until = s->shifting ? frame_end_ns(s) : MEMORY_READ_UNTIL_TIMER;
++        }
 +        if (s->overrun_read) {
 +            s->sr &= ~SR_OVR;
 +            s->overrun_read = false;
++            changed = true;
 +        }
 +        s->fault_read = s->sr & SR_MODF;
 +        break;
 +    case STM32_SPI_DR:
 +        if (s->sr & SR_RXNE) {
 +            fetch(s, &s->timer);
-+            if (s->link) {
++            if (s->link && asked_frames(s)) {
 +                s->link->tell(s->link->opaque, s, STM32_SPI_READ, 0);
 +            }
 +        }
 +        value = s->rx_buffer;
++        changed = true;
 +        s->sr &= ~SR_RXNE;
 +        s->rx_outside = false;
 +        s->overrun_read = s->sr & SR_OVR;
@@ -6111,7 +6302,9 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +        qemu_log_mask(LOG_GUEST_ERROR, "stm32-spi: read at the reserved offset 0x%" HWADDR_PRIx "\n", addr);
 +        value = 0;
 +    }
-+    update(s);
++    if (changed) { /* a loop that waits for a flag reads it millions of times */
++        update(s);
++    }
 +    return value;
 +}
 +
@@ -6120,6 +6313,7 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +    const uint32_t mode = (cr1 & ~CR1_CRCNEXT) | !!(cr2 & CR2_SSOE) << 16;
 +
 +    if (s->link && mode != ((s->cr1 & ~CR1_CRCNEXT) | !!(s->cr2 & CR2_SSOE) << 16)) {
++        s->link->tell(s->link->opaque, s, STM32_SPI_READ, s->sr & SR_RXNE); /* of known frames nobody heard */
 +        s->link->tell(s->link->opaque, s, (cr1 & (CR1_SPE | CR1_MSTR)) == CR1_SPE ? STM32_SPI_SLAVE_MODE : STM32_SPI_MODE, mode);
 +    }
 +}
@@ -6170,8 +6364,21 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +    if (frame_bits(s) == 8) {
 +        data = (uint8_t)data;
 +    }
-+    if (s->link) {
-+        s->link->tell(s->link->opaque, s, STM32_SPI_SEND, data);
++    if (s->sr & SR_TXE) { /* else it takes the place of what waits, which was told the same way */
++        const bool two_lines = is_master(s) && !(s->cr1 & (CR1_BIDIMODE | CR1_RXONLY | CR1_CRCEN));
++
++        s->tx_forecast = STM32_SPI_ASKED;
++        if (s->link && s->link->forecast && two_lines) {
++            const uint64_t bit_ps = stm32_spi_bit_ps(CR1_BR(s->cr1), clock_get_hz(s->clk));
++
++            s->tx_forecast = s->link->forecast(s->link->opaque, s, stm32_spi_bits_ns(frame_bits(s), bit_ps), &s->tx_level);
++        }
++    }
++    if (s->link && s->tx_forecast != STM32_SPI_QUIET) {
++        const bool rxne = (s->sr & SR_RXNE) || (s->shifting && s->receives && s->forecast != STM32_SPI_ASKED);
++
++        s->link->tell(s->link->opaque, s, STM32_SPI_SEND,
++                      data | (s->tx_forecast == STM32_SPI_KNOWN ? STM32_SPI_SEND_KNOWN : 0) | (rxne ? STM32_SPI_SEND_RXNE : 0));
 +    }
 +    s->tx_buffer = data;
 +    s->sr &= ~SR_TXE;
@@ -6240,6 +6447,7 @@ index 0000000000000000000000000000000000000000..a21b238417f920331ee1d33ecc006952
 +    s->shifting = s->crc_frame = s->receives = s->rx_outside = false;
 +    s->owed = s->owed_crc = s->early_count = 0;
 +    s->slave_shifting = s->overrun_read = s->fault_read = false;
++    s->forecast = s->tx_forecast = STM32_SPI_ASKED;
 +}
 +
 +static void stm32_spi_reset_exit(Object *obj, ResetType type)
@@ -8879,10 +9087,10 @@ index 9fce67f4b481987066c8c280a9bd748d2b8b4f3c..2f08d315a0b276e86b35fe428d26e11b
  #endif
 diff --git a/include/hw/ssi/stm32_spi.h b/include/hw/ssi/stm32_spi.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..8d3439a7319fb1e952622a7191e8e4b257daaf18
+index 0000000000000000000000000000000000000000..977ad8361cdac840a66eb0c4dd7ca9873e9f5b8a
 --- /dev/null
 +++ b/include/hw/ssi/stm32_spi.h
-@@ -0,0 +1,108 @@
+@@ -0,0 +1,129 @@
 +/*
 + * STM32 SPI (RM0090 chapter 28; the same block from the F1 to the F4)
 + *
@@ -8920,14 +9128,27 @@ index 0000000000000000000000000000000000000000..8d3439a7319fb1e952622a7191e8e4b2
 + *
 + * Received data comes by stm32_spi_receive(). Most of what a display or a converter answers is thrown away, so from a
 + * master only the first frame after DR was read comes: the one that sets RXNE. With the CRC every frame does.
++ *
++ * Often nothing can answer at all: a display has no MISO. Whoever draws the lines may know it beforehand (forecast). Then
++ * the guest need not wait for each frame, and when nobody looks at the edges the frames are only told afterwards, together.
 + */
 +enum {
-+    STM32_SPI_SEND, /* DR: what the transmitter takes; when one waits already, it replaces it */
++    STM32_SPI_SEND, /* DR: what the transmitter takes; when one waits already, it replaces it. STM32_SPI_SEND_* above it */
 +    STM32_SPI_CRC,  /* the CRC follows what waits in DR: its value */
 +    STM32_SPI_MODE, /* CR1 without CRCNEXT, and in bit 16 CR2.SSOE: something of them changed, and takes effect */
-+    STM32_SPI_READ, /* DR was read with RXNE set */
++    STM32_SPI_READ, /* DR was read with RXNE set; 1: RXNE is set by a frame whose data was known */
 +    STM32_SPI_SLAVE_MODE, /* as STM32_SPI_MODE, of a slave that is enabled: from now on the lines may interrupt the guest */
 +};
++
++#define STM32_SPI_SEND_KNOWN 0x10000u   /* what comes in with it is known: nothing to answer */
++#define STM32_SPI_SEND_RXNE 0x20000u    /* RXNE is set, or will be at the end of the frame on the line */
++
++/* What comes in with the frame that DR is written with now */
++typedef enum Stm32SpiForecast {
++    STM32_SPI_ASKED, /* not known: stm32_spi_receive() says it */
++    STM32_SPI_KNOWN, /* MISO stays at one level */
++    STM32_SPI_QUIET, /* and nobody looks at the lines but devices that take whole frames: told by frame(), not by SEND */
++} Stm32SpiForecast;
 +
 +typedef struct Stm32SpiLink {
 +    /* May not return: the guest instruction then runs again */
@@ -8935,6 +9156,10 @@ index 0000000000000000000000000000000000000000..8d3439a7319fb1e952622a7191e8e4b2
 +    /* What happened on the lines until now is needed. In a guest instruction it does not return while it is not here; in a
 +     * timer it says so with false, and `again` fires at this same instant. */
 +    bool (*sync)(void *opaque, QEMUTimer *again);
++    /* Optional: STM32_SPI_ASKED always */
++    Stm32SpiForecast (*forecast)(void *opaque, Stm32SpiState *s, int64_t frame_ns, bool *level);
++    /* A STM32_SPI_QUIET frame starts, or started meanwhile: its bits in the order of the wire, the first in the top one */
++    void (*frame)(void *opaque, Stm32SpiState *s, uint16_t data, unsigned bits, int64_t end_ns);
 +    void *opaque;
 +} Stm32SpiLink;
 +
@@ -8970,6 +9195,8 @@ index 0000000000000000000000000000000000000000..8d3439a7319fb1e952622a7191e8e4b2
 +    bool shifting;
 +    bool crc_frame;     /* what shifts is the CRC */
 +    bool receives;      /* and something comes in meanwhile */
++    uint8_t forecast, tx_forecast; /* Stm32SpiForecast of the frame that shifts, and of what waits in tx_buffer */
++    bool level, tx_level;          /* and the level of MISO, when known */
 +    uint16_t shift_out;
 +
 +    bool rx_outside;    /* RXNE is set, and its data is not here yet */
@@ -8985,6 +9212,8 @@ index 0000000000000000000000000000000000000000..8d3439a7319fb1e952622a7191e8e4b2
 +
 +void stm32_spi_set_link(Stm32SpiState *s, const Stm32SpiLink *link);
 +void stm32_spi_receive(Stm32SpiState *s, uint16_t data);
++/* Every frame that started until now was told */
++void stm32_spi_catch_up(Stm32SpiState *s);
 +/* Slave: the first edge of a frame took what was in DR */
 +void stm32_spi_slave_taken(Stm32SpiState *s);
 +/* The NSS pin of a master that has it as an input was low */

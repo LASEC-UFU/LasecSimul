@@ -4,8 +4,12 @@
  * receptor do circuito). Nasceu no adaptador do ESP32 e serve ao STM32; o que muda por chip e' como os registradores
  * dele chegam a estes campos (o formato, o periodo do bit) e como os bytes vao e voltam do QEMU.
  *
+ * Um despertar por mudanca do nivel que sai e um por quadro que chega, nao um por bit: cada despertar custa ao Core um
+ * ciclo inteiro do relogio. As amostras do RX sao feitas quando a linha muda (o nivel de antes valia ate' ali) e no meio
+ * do stop; o resultado e' o mesmo que amostrar em cada instante.
+ *
  * O adaptador: poe o formato e bitPeriodNs, empilha em txFifo o que transmitir e chama usartStartTx; nas bordas do RX,
- * usartSetRxLevel; no despertar do modulo (nextUsartWakeupDelayNs), usartAdvanceDueWork. O que chegou fica em rxFifo
+ * usartSetRxLevel; antes de mudar o formato, usartSampleRxUntil; no despertar do modulo (nextUsartWakeupDelayNs), usartAdvanceDueWork. O que chegou fica em rxFifo
  * (byte | kUartRx*); usartGuestDueNs e' o prazo rigido para o guest ver um byte recebido. */
 #pragma once
 
@@ -77,7 +81,8 @@ struct UartWire {
     bool txSilentFramesAllowed = false;
     bool txFrameSilent = false;
     uint64_t txDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-    uint64_t rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
+    uint64_t rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP; // a amostra do stop: o fim do quadro que chega
+    uint64_t rxSampleNs = 0; // a proxima amostra; so' vale fora de Idle
     // Ver usartGuestDueNs().
     uint64_t rxEndNs = 0;       // o fim do quadro que chega, ou do ultimo
     uint64_t rxGuestNs = 0;     // a ultima parada do guest por esta recepcao
@@ -145,6 +150,20 @@ inline uint64_t usartStopNs(const UartWire& usart) {
     return usart.bitPeriodNs * usart.dlBits + usart.bitPeriodNs * usart.stopHalfBits / 2u;
 }
 
+// O bit que comeca agora e os seguintes iguais a ele saem de uma vez: o proximo prazo e' a proxima mudanca da linha.
+inline void usartHoldTxBits(UartWire& usart, bool level, uint64_t nowNs) {
+    uint64_t heldNs = usart.bitPeriodNs;
+    while (usart.txBitIndex < usart.txTotalBits && (((usart.txFrame >> usart.txBitIndex) & 1u) != 0) == level) {
+        ++usart.txBitIndex;
+        heldNs += usart.bitPeriodNs;
+    }
+    if (level && usart.txBitIndex == usart.txTotalBits) { // e o stop
+        ++usart.txBitIndex;
+        heldNs += usart.txStopNs;
+    }
+    usart.txDueNs = addDelayNs(nowNs, heldNs);
+}
+
 inline void usartStartTx(UartWire& usart, uint64_t nowNs) {
     if (usart.txActive || usart.txFifo.empty()) return;
 
@@ -172,7 +191,7 @@ inline void usartStartTx(UartWire& usart, uint64_t nowNs) {
     }
     usartSetTxLevel(usart, false); // start bit
     usart.txBitIndex = 1;
-    usart.txDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
+    usartHoldTxBits(usart, false, nowNs);
 }
 
 inline void usartStartBreak(UartWire& usart, uint64_t nowNs) {
@@ -214,9 +233,10 @@ inline void usartAdvanceTx(UartWire& usart, uint64_t nowNs) {
     }
 
     if (usart.txBitIndex < usart.txTotalBits) { // dado e paridade
-        usartSetTxLevel(usart, ((usart.txFrame >> usart.txBitIndex) & 1u) != 0);
+        const bool level = ((usart.txFrame >> usart.txBitIndex) & 1u) != 0;
+        usartSetTxLevel(usart, level);
         ++usart.txBitIndex;
-        usart.txDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
+        usartHoldTxBits(usart, level, nowNs);
         return;
     }
     if (usart.txBitIndex == usart.txTotalBits) { // o stop, um intervalo so'
@@ -239,35 +259,35 @@ inline void usartAdvanceTx(UartWire& usart, uint64_t nowNs) {
     else usartStartTx(usart, nowNs);
 }
 
+// Quando o meio do stop chega, contado da proxima amostra.
+inline uint64_t usartRxStopSampleNs(const UartWire& usart) {
+    const uint32_t parity = usart.parityEn ? 1u : 0u;
+    const uint32_t left = usart.rxPhase == UartRxPhase::Start    ? 1u + usart.dataBits + parity
+                          : usart.rxPhase == UartRxPhase::Data   ? usart.dataBits - std::min(usart.rxBitIndex, usart.dataBits) + parity
+                          : usart.rxPhase == UartRxPhase::Parity ? 1u
+                                                                 : 0u;
+    return addDelayNs(usart.rxSampleNs, usart.bitPeriodNs * left);
+}
+
 inline void usartStartRx(UartWire& usart, uint64_t nowNs) {
     usart.rxPhase = UartRxPhase::Start;
     usart.rxBitIndex = 0;
     usart.rxShift = 0;
     usart.rxOnes = 0;
     usart.rxErrors = 0;
-    usart.rxDueNs = addDelayNs(nowNs, usart.bitPeriodNs / 2u);
-    usart.rxEndNs = usart.rxDueNs + usart.bitPeriodNs * (1u + usart.dataBits + (usart.parityEn ? 1u : 0u));
+    usart.rxSampleNs = addDelayNs(nowNs, usart.bitPeriodNs / 2u);
+    usart.rxDueNs = usart.rxEndNs = usartRxStopSampleNs(usart);
 }
 
-// `level`: o nivel no pino; a UART ve o logico (RXD_INV).
-inline void usartSetRxLevel(UartWire& usart, bool level, uint64_t nowNs) {
-    const bool previousLevel = usart.rxLevel;
-    usart.rxLevel = level != usart.rxInv;
-    if (previousLevel && !usart.rxLevel && usart.rxPhase == UartRxPhase::Idle) usartStartRx(usart, nowNs);
-}
-
-inline void usartAdvanceRx(UartWire& usart, uint64_t nowNs) {
-    usart.rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
+// A amostra de rxSampleNs, com o nivel da linha naquele instante.
+inline void usartSampleRxBit(UartWire& usart) {
+    const uint64_t sampleNs = usart.rxSampleNs;
+    usart.rxSampleNs = addDelayNs(sampleNs, usart.bitPeriodNs);
 
     switch (usart.rxPhase) {
         case UartRxPhase::Start:
-            if (usart.rxLevel) {
-                usart.rxPhase = UartRxPhase::Idle;
-                return;
-            }
-            usart.rxPhase = UartRxPhase::Data;
+            usart.rxPhase = usart.rxLevel ? UartRxPhase::Idle : UartRxPhase::Data;
             usart.rxBitIndex = 0;
-            usart.rxDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
             return;
 
         case UartRxPhase::Data:
@@ -276,22 +296,16 @@ inline void usartAdvanceRx(UartWire& usart, uint64_t nowNs) {
                 ++usart.rxOnes;
             }
             ++usart.rxBitIndex;
-            if (usart.rxBitIndex < usart.dataBits) {
-                usart.rxDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
-                return;
-            }
-            usart.rxPhase = usart.parityEn ? UartRxPhase::Parity : UartRxPhase::Stop;
-            usart.rxDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
+            if (usart.rxBitIndex >= usart.dataBits) usart.rxPhase = usart.parityEn ? UartRxPhase::Parity : UartRxPhase::Stop;
             return;
 
         case UartRxPhase::Parity:
             // Par: o total de uns (dado + paridade) par; impar: impar.
             if (((usart.rxOnes + (usart.rxLevel ? 1u : 0u)) & 1u) != (usart.parityOdd ? 1u : 0u)) usart.rxErrors |= kUartRxParityErr;
             usart.rxPhase = UartRxPhase::Stop;
-            usart.rxDueNs = addDelayNs(nowNs, usart.bitPeriodNs);
             return;
 
-        case UartRxPhase::Stop: {
+        case UartRxPhase::Stop:
             // O primeiro stop no meio dele: em baixo, erro de quadro (e break com tudo em zero). O byte vai
             // ao FIFO assim mesmo, como no chip. O monitor independe da capacidade do FIFO de hardware --
             // "Abrir monitor serial" precisa ver todo byte que chegou no pino.
@@ -299,17 +313,29 @@ inline void usartAdvanceRx(UartWire& usart, uint64_t nowNs) {
             if (usart.rxErrors == 0) pushMonitorByte(usart.rxMonitor, usart.rxMonitorDropped, static_cast<uint8_t>(usart.rxShift));
             if (usart.rxFifo.size() < 128) usart.rxFifo.push_back(static_cast<uint16_t>((usart.rxShift & 0xFFu) | usart.rxErrors | ((usart.rxShift & 0x100u) ? kUartRxBit8 : 0u)));
             usart.rxPhase = UartRxPhase::Idle;
-            usart.rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-            usart.rxEndNs = nowNs;
+            usart.rxEndNs = sampleNs;
             usart.rxUnseen = usart.rxRecent = true;
             return;
-        }
 
         case UartRxPhase::Idle:
-        default:
-            usart.rxDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
-            return;
+        default: return;
     }
+}
+
+// As amostras que ja' passaram, com o nivel (e o formato) que a linha tinha ate' agora. Uma no proprio instante em que a
+// linha muda ve o nivel novo.
+inline void usartSampleRxUntil(UartWire& usart, uint64_t nowNs) {
+    while (usart.rxPhase != UartRxPhase::Idle && usart.rxSampleNs <= nowNs) usartSampleRxBit(usart);
+    usart.rxDueNs = usart.rxPhase == UartRxPhase::Idle ? LSDN_QEMU_MODULE_NO_WAKEUP : usartRxStopSampleNs(usart);
+}
+
+// `level`: o nivel no pino; a UART ve o logico (RXD_INV).
+inline void usartSetRxLevel(UartWire& usart, bool level, uint64_t nowNs) {
+    const bool previousLevel = usart.rxLevel, logical = level != usart.rxInv;
+    if (logical == previousLevel) return;
+    if (nowNs > 0) usartSampleRxUntil(usart, nowNs - 1);
+    usart.rxLevel = logical;
+    if (previousLevel && usart.rxPhase == UartRxPhase::Idle) usartStartRx(usart, nowNs);
 }
 
 // Poe bytes na fila do monitor: cada um chega ao guest como um quadro recebido, no ritmo do baud.
@@ -354,7 +380,7 @@ inline void usartAdvanceDueWork(UartWire& usart, uint64_t nowNs) {
             advanced = true;
         }
         if (usart.rxDueNs != LSDN_QEMU_MODULE_NO_WAKEUP && usart.rxDueNs <= nowNs) {
-            usartAdvanceRx(usart, nowNs);
+            usartSampleRxUntil(usart, nowNs);
             advanced = true;
         }
         if (!advanced) return;

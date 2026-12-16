@@ -49,6 +49,7 @@ public:
      * `NativeDeviceProxy::transferI2c` já faz pelo mesmo motivo. */
     std::optional<uint32_t> resolveI2cPinIndex(uint32_t bus, bool sda) const override;
     void setPinTransitionsObserved(uint32_t pinIndex, PinObservation observation) override;
+    void setPinSteady(uint32_t pinIndex, bool steady) override;
     void setSpiBytePairs(std::span<const uint32_t> clockPins, std::span<const uint32_t> dataPins) override;
     void setSpiBytePairsWithMiso(std::span<const uint32_t> clockPins, std::span<const uint32_t> dataPins,
                                  std::span<const uint32_t> misoPins) override;
@@ -58,6 +59,7 @@ public:
     LsdnGuestInterface guestInterface() const override;
     size_t drainGuestEvents(std::span<LsdnGuestEvent> out) override;
     std::optional<std::string> checkFirmware(const std::string& firmwarePath) const override;
+    std::optional<uint64_t> stateEpoch() const override { return *m_stateEpoch; }
 
 private:
     static MemoryRegion toCoreRegion(const LsdnMemoryRegion& region);
@@ -79,6 +81,7 @@ private:
     std::string m_chipId;
     std::vector<MemoryRegion> m_memoryRegions;
     std::vector<PinMapping> m_pinMappings;
+    std::shared_ptr<uint64_t> m_stateEpoch = std::make_shared<uint64_t>(1); // os módulos também o avançam
     mutable PluginHealthStatus m_health = PluginHealthStatus::Ok;
     mutable uint32_t m_consecutiveTimeouts = 0;
 };

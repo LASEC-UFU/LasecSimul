@@ -269,6 +269,17 @@ std::optional<uint8_t> NativeDeviceProxy::i2cWriteAddress() const {
     return ok && known != 0 ? std::optional<uint8_t>(address) : std::nullopt;
 }
 
+bool NativeDeviceProxy::i2cAnswersAlone() const {
+    std::lock_guard<std::recursive_mutex> lock(m_deviceMutex);
+    // O slot só existe na vtable de um plugin de minor >= 5.
+    if (!m_module || m_module->abiMinor() < 5 || m_health == PluginHealthStatus::Faulted) return false;
+    const LsdnDeviceVTable* vtable = m_module->deviceVTable();
+    if (!vtable->i2c_answers_alone) return false;
+    uint32_t alone = 0;
+    const bool ok = CrashGuard::call(m_meta.typeId, [&] { alone = vtable->i2c_answers_alone(m_handle); });
+    return ok && alone != 0;
+}
+
 std::optional<IComponentModel::SpiInputPins> NativeDeviceProxy::spiInputPins() const {
     std::lock_guard<std::recursive_mutex> lock(m_deviceMutex);
     // Os slots de SPI só existem na vtable de um plugin de minor >= 1.

@@ -1269,6 +1269,12 @@ static uint32_t i2c_write_address(LsdnDevice* dev, uint8_t* address) {
     return 1;
 }
 
+/* Os displays I2C so' guardam o que recebem; uma leitura so' responde NACK. */
+static uint32_t i2c_answers_alone(LsdnDevice* dev) {
+    SimDevice* s = (SimDevice*)dev;
+    return s && (s->kind == KIND_AIP31068 || s->kind == KIND_OLED || s->kind == KIND_SH1107) ? 1u : 0u;
+}
+
 /* Escravos SPI deste plugin: todos amostram o dado na borda de subida do clock. */
 static uint32_t spi_input(LsdnDevice* dev, uint32_t* clock_pin, uint32_t* data_pin) {
     SimDevice* s = (SimDevice*)dev;
@@ -1299,7 +1305,7 @@ static void spi_clock_byte(LsdnDevice* dev, uint8_t byte) {
 
 static const LsdnDeviceVTable kVTable = {
     create, init, stamp, post_step, on_event, get_property, set_property, get_state, set_state,
-    destroy, i2c_transfer, spi_input, spi_clock_byte, NULL, NULL, NULL, i2c_write_address
+    destroy, i2c_transfer, spi_input, spi_clock_byte, NULL, NULL, NULL, i2c_write_address, i2c_answers_alone
 };
 
 LSDN_EXPORT

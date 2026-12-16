@@ -410,6 +410,18 @@ index 4952f4b2c7d4088fbd052d10d192c7120dadc660..91858f6a120d1156f76beaea86683f9e
  ), sdl, libpmem, libdaxctl)
  
  if have_tpm
+diff --git a/target/arm/tcg/meson.build b/target/arm/tcg/meson.build
+index 508932a249f413de7dd4a6d76565a8566d8c18f4..0c1e3a2f5d77375776d0490d635488c2033d9dbd 100644
+--- a/target/arm/tcg/meson.build
++++ b/target/arm/tcg/meson.build
+@@ -55,6 +55,7 @@ arm_ss.add(when: 'TARGET_AARCH64', if_true: files(
+ ))
+ 
+ arm_system_ss.add(files(
++  'poll-count.c',
+   'psci.c',
+ ))
+ 
 diff --git a/tests/qtest/esp/meson.build b/tests/qtest/esp/meson.build
 new file mode 100644
 index 0000000000000000000000000000000000000000..14f80a5bcea7e4ed6d348eabc04b4a32036035ef

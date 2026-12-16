@@ -497,6 +497,21 @@ std::string expectedCounterHex(uint32_t count) {
     return hex;
 }
 
+// Quantas vezes a linha muda de nivel nesses bytes (8N1, um quadro atras do outro).
+uint32_t expectedCounterEdges(uint32_t count) {
+    uint32_t edges = 0;
+    bool level = true;
+    for (uint32_t i = 0; i < count; ++i) {
+        const uint32_t frame = 1u << 9 | (i & 0xFFu) << 1; // o start em baixo, o dado, o stop em alto
+        for (uint32_t bit = 0; bit < 10; ++bit) {
+            const bool next = ((frame >> bit) & 1u) != 0;
+            edges += next != level ? 1u : 0u;
+            level = next;
+        }
+    }
+    return edges;
+}
+
 void runUartFrameModeRegressionTest(simulation::Scheduler& scheduler, mcu::McuComponent& mcu, LsdnQemuArena* arena,
                                     size_t uart0TxPin) {
     const UartStreamResult frames = runUartStreamWithI2c(scheduler, mcu, arena, uart0TxPin, 9101);
@@ -515,7 +530,9 @@ void runUartFrameModeRegressionTest(simulation::Scheduler& scheduler, mcu::McuCo
     std::printf("  [info] bit-a-bit: %llu eventos do Scheduler\n", static_cast<unsigned long long>(bits.schedulerEvents));
     check(bits.bytesHex == expectedCounterHex(100), "caminho bit-a-bit continua entregando os mesmos bytes");
     check(bits.monitorHex == expectedCounterHex(100), "monitor concorrente tambem e' byte-exato no caminho bit-a-bit");
-    check(bits.schedulerEvents > 800, "pino observado mantem as bordas por bit");
+    const uint32_t edges = expectedCounterEdges(100);
+    check(bits.schedulerEvents >= edges, "pino observado mantem todas as bordas");
+    check(bits.schedulerEvents < edges + 400, "pino observado custa um evento por borda, nao um por bit");
 
     // Fluxo maior que o FIFO de TX (128): varios reabastecimentos, valores de byte dando a volta em
     // 0xFF, e a leitura concorrente do monitor cruzando os push_back da thread de poll.

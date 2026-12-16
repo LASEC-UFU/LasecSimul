@@ -87,6 +87,7 @@ struct Chip {
     std::array<AlternateFunction, kLineCount> routes{}; // o sinal que a funcao alternativa de cada pino liga agora
     std::array<uint16_t, kPortCount> levels{};          // o nivel logico de cada pad, com a histerese da entrada
     std::array<uint16_t, kLineCount> tenthsMv{};
+    std::array<bool, kLineCount> steady{};              // nada de fora muda o nivel do pino (set_pin_steady)
     std::array<int32_t, kLineCount> observed;           // quem ve as bordas do pino: ninguem (0), LSDN_PIN_OBSERVED_SAMPLED ou outro
     std::array<Usart, kUsartCount> usarts;
     std::array<Timer, kTimerCount> timers;
@@ -252,6 +253,13 @@ void spiPadChanged(Chip& chip, const AlternateFunction& route, bool level, uint6
 
 bool isSpi(SignalKind kind) { return kind >= SignalKind::SpiSck && kind <= SignalKind::SpiNss; }
 
+// Nada de fora muda o que um mestre le: o MISO esta' solto, ou em pino nenhum.
+bool spiMisoSteady(const Chip& chip, uint32_t index) {
+    for (uint32_t line = 0; line < kLineCount; ++line)
+        if (chip.routes[line].kind == SignalKind::SpiMiso && chip.routes[line].index == index && !chip.steady[line]) return false;
+    return true;
+}
+
 // Depois de uma mudanca nas funcoes dos pinos: o que cada entrada ve agora. Sem pino, 0.
 void spisRewire(Chip& chip, uint64_t nowNs) {
     for (uint32_t i = 0; i < kSpiCount; ++i) {
@@ -265,11 +273,24 @@ void spisRewire(Chip& chip, uint64_t nowNs) {
         stm32::spiMosiInput(spi, levels[2], nowNs);
         stm32::spiNssInput(spi, levels[3]);
         spi.silence = spiSilence(chip, i, spi);
+        spi.misoSteady = spiMisoSteady(chip, i);
         spiDeliver(chip, i);
     }
 }
+/* O que o QEMU precisa saber para nao esperar a resposta de cada quadro (hw/arm/stm32f405_simul.c, SPI_FORECAST_*). Bit 0: um
+ * mestre le sempre o nivel do bit 1, porque nada pode responder no MISO (sem pino, o nivel em que ele ficou). Bit 2: e ninguem
+ * olha as linhas, ou so' escravos que tomam bytes inteiros (nos modos 0 e 3): os quadros podem vir juntos. */
+uint64_t spiGuestForecast(const stm32::Spi& spi) {
+    if (!spi.misoSteady) return 0;
+    const bool together = spi.silence == SpiSilence::Unobserved || (spi.silence == SpiSilence::Slaves && spi.on(0) == spi.on(1));
+    return 1u | (spi.misoInput ? 2u : 0u) | (together ? 4u : 0u);
+}
+
 void spisRefreshSilence(Chip& chip) {
-    for (uint32_t i = 0; i < kSpiCount; ++i) chip.spis[i].silence = spiSilence(chip, i, chip.spis[i]);
+    for (uint32_t i = 0; i < kSpiCount; ++i) {
+        chip.spis[i].silence = spiSilence(chip, i, chip.spis[i]);
+        chip.spis[i].misoSteady = spiMisoSteady(chip, i);
+    }
 }
 
 // ---- I2C
@@ -480,7 +501,9 @@ void usartWriteAt(LsdnQemuModule* module, uint64_t address, uint64_t value, uint
     Chip& chip = *as<UsartModule>(module).chip;
     const uint32_t index = as<UsartModule>(module).index, data = static_cast<uint32_t>(value);
     Usart& u = chip.usarts[index];
-    switch (address - kUsarts[index].base) {
+    const uint64_t offset = address - kUsarts[index].base;
+    if (offset != 0x04) usartSampleRxUntil(u, nowNs); // os bits que ja' passaram, no formato de ate' agora
+    switch (offset) {
     case 0x04: // DR: comeca agora, ou espera no TDR -- que guarda um dado so', e o novo toma o lugar do que esperava
         if (!u.txFifo.empty()) u.txFifo.back() = static_cast<uint16_t>(data & 0x1FFu);
         else u.txFifo.push_back(static_cast<uint16_t>(data & 0x1FFu));
@@ -491,6 +514,7 @@ void usartWriteAt(LsdnQemuModule* module, uint64_t address, uint64_t value, uint
         const bool wasOn = u.txOn();
         u.cr1 = data;
         usartRefreshFormat(chip, index);
+        usartSampleRxUntil(u, nowNs);
         if (!wasOn && u.txOn()) usartStartIdle(u, nowNs); // RM0090 30.3.2: um quadro em repouso antes do primeiro dado
         usartRewireRx(chip, index);
         return;
@@ -503,6 +527,7 @@ void usartWriteAt(LsdnQemuModule* module, uint64_t address, uint64_t value, uint
     default: return;
     }
     usartRefreshFormat(chip, index);
+    usartSampleRxUntil(u, nowNs);
 }
 void usartWrite(LsdnQemuModule* module, uint64_t address, uint64_t value) { usartWriteAt(module, address, value, 0); }
 
@@ -857,6 +882,13 @@ void setPinObserved(LsdnMcuAdapter* adapter, uint32_t pin, int32_t observed) {
     spisRefreshSilence(chip);
 }
 
+void setPinSteady(LsdnMcuAdapter* adapter, uint32_t pin, int32_t steady) {
+    if (pin >= kPins.size()) return;
+    Chip& chip = adapterOf(adapter).chip;
+    chip.steady[kPins[pin]] = steady != 0;
+    spisRefreshSilence(chip);
+}
+
 void setSpiPairsMiso(LsdnMcuAdapter* adapter, const uint32_t* clocks, const uint32_t* datas, const uint32_t* misos, uint32_t count) {
     Chip& chip = adapterOf(adapter).chip;
     const auto line = [](uint32_t pin) { return pin < kPins.size() ? uint32_t(kPins[pin]) : kNoLine; };
@@ -884,9 +916,12 @@ uint32_t guestInputs(LsdnMcuAdapter* adapter, uint64_t, uint64_t* words, uint32_
     const Chip& chip = adapterOf(adapter).chip;
     std::array<uint64_t, 16> w{};
     for (uint32_t port = 0; port < std::min<uint32_t>(kPortCount, 8); ++port) {
-        uint16_t analog = 0; // a entrada digital de um pino analogico fica desligada e le 0 (RM0090 8.3.12)
-        for (uint32_t pin = 0; pin < 16; ++pin)
-            if (modeOf(chip, port * 16 + pin) == kAnalog) analog |= static_cast<uint16_t>(1u << pin);
+        // a entrada digital de um pino analogico (MODER 11) fica desligada e le 0 (RM0090 8.3.12)
+        uint32_t analog = chip.ports[port].moder & (chip.ports[port].moder >> 1) & 0x55555555u;
+        analog = (analog | (analog >> 1)) & 0x33333333u;
+        analog = (analog | (analog >> 2)) & 0x0F0F0F0Fu;
+        analog = (analog | (analog >> 4)) & 0x00FF00FFu;
+        analog = (analog | (analog >> 8)) & 0x0000FFFFu;
         w[port / 4] |= static_cast<uint64_t>(static_cast<uint16_t>(chip.levels[port] & ~analog)) << (16 * (port % 4));
     }
     for (uint32_t channel = 0; channel < kAdcLines.size(); ++channel)
@@ -896,6 +931,7 @@ uint32_t guestInputs(LsdnMcuAdapter* adapter, uint64_t, uint64_t* words, uint32_
     for (const stm32::Spi& spi : chip.spis) armed = armed || spi.slave.enabled;
     for (const stm32::I2c& i2c : chip.i2cs) armed = armed || i2c.armed;
     if (armed) w[12] |= 1ull << 32;
+    for (uint32_t i = 0; i < kSpiCount; ++i) w[13] |= spiGuestForecast(chip.spis[i]) << (8 * i);
     if (words) std::copy_n(w.begin(), std::min<size_t>(count, w.size()), words);
 
     uint32_t flags = armed ? LSDN_GUEST_INTERRUPT_ARMED : 0u;
@@ -966,6 +1002,7 @@ const LsdnMcuVTable kVTable = [] {
     v.get_guest_interface = guestInterface;
     v.drain_guest_events = drainGuestEvents;
     v.check_firmware = checkFirmware;
+    v.set_pin_steady = setPinSteady;
     return v;
 }();
 

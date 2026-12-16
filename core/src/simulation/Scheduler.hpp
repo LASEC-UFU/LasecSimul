@@ -185,10 +185,18 @@ public:
         std::function<void()> service;
         std::function<bool()> news;
         std::function<void(bool)> watch;
+        /** Algum QEMU pode parar esperando uma resposta que não depende do relógio (LASEC_AT_I2C_EARLY): só então o sono
+         * do ritmo de tempo real acorda com a campainha. */
+        std::function<bool()> urgent;
     };
     void setArtifactPort(ArtifactPort port) { m_artifact = std::move(port); }
-    /** A campainha do QEMU tocou: acorda a worker, sem marcar ninguém dirty. */
-    void notifyArtifactNews() { signalWorkAvailable(); }
+    /** A campainha do QEMU tocou: acorda a worker, sem marcar ninguém dirty. `urgent`: também do sono do ritmo de tempo
+     * real, em lockstep -- o QEMU pode estar parado só esperando uma resposta que não depende do relógio
+     * (LASEC_AT_I2C_EARLY). */
+    void notifyArtifactNews(bool urgent = false) {
+        if (urgent) m_artifactNewsGeneration.fetch_add(1, std::memory_order_seq_cst);
+        signalWorkAvailable();
+    }
     /** Acorda a worker se ela estiver parked (ociosa ou pausada) depois que a thread de IPC publica
      * um comando. Usa um contador atômico, não condition_variable: `atomic::wait(valor)` verifica o
      * valor como parte do próprio protocolo de espera, portanto um notify ocorrido entre a última
@@ -486,6 +494,7 @@ private:
     /** Geração monotônica do trabalho publicado. Ao contrário de condition_variable, atomic::wait
      * não perde um sinal que chegue antes de a worker efetivamente bloquear. */
     std::atomic<uint64_t> m_workGeneration{0};
+    std::atomic<uint64_t> m_artifactNewsGeneration{0}; // ver notifyArtifactNews()
     std::mutex m_pacingMutex;
     std::condition_variable m_pacingWake;
     std::atomic<bool> m_running{false};

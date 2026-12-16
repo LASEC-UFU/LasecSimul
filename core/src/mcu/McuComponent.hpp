@@ -163,6 +163,8 @@ public:
     /** O que o barramento de um controlador I2C responde, sabido de antemão (0: cada transferência espera a
      * resposta). Ver lasec_at_control_page::core_i2c_accept. */
     void setI2cAcceptance(uint32_t bus, uint64_t word);
+    /** Algum barramento responde antes do relógio (LASEC_AT_I2C_EARLY): o QEMU pode parar só esperando a resposta. */
+    bool i2cEarly() const { return m_i2cEarly.load(std::memory_order_relaxed); }
     /** O fio do barramento `bus`, para pôr nele uma transferência direta. Dentro de I2cTransferHandler. */
     McuI2cWire& i2cWireToFill(uint32_t bus) {
         m_wireActive.store(true, std::memory_order_release);
@@ -177,6 +179,7 @@ public:
     }
     /** Pela sessão, a cada topologia (simulação parada): pares de pinos (clock, dado) cujos fios só
      * ligam escravos SPI que aceitam bytes inteiros -- ver `IMcuAdapter::setSpiBytePairs`. */
+    void setPinSteady(size_t localPinIndex, bool steady); // ver IMcuAdapter::setPinSteady
     void setSpiBytePairs(std::vector<uint32_t> clockPins, std::vector<uint32_t> dataPins,
                          std::vector<uint32_t> misoPins);
     /** Repassa pro adaptador concreto -- ver `IMcuAdapter::resolveI2cPinIndex`. `McuComponent`
@@ -289,6 +292,15 @@ public:
      * Scheduler -- o instante que o QEMU provou ter alcançado, na timeline do Scheduler (a origem,
      * enquanto ele ainda não publicou nada). `std::nullopt` fora do lockstep. Só lê atômicos. */
     std::optional<uint64_t> lockstepLimitNs() const;
+    /** Lockstep: o instante (timeline do Scheduler) em que o guest está parado esperando o Core, ou nullopt se ele não
+     * pediu uma sincronização que o Core ainda não atendeu. */
+    std::optional<uint64_t> lockstepWaitNs() const;
+    /** Lockstep: outro MCU espera o Core em `coreNs`, e o Core não passa do que este ainda não provou. O QEMU avisa
+     * ao passar desse instante, sem parar (ABI 1.5, core_report_ns). Um pedido igual ao último não se repete. */
+    void requestLockstepReport(uint64_t coreNs);
+    /** Lockstep: tempo de host em que uma sincronização deste guest esperou outro MCU provar o instante dela
+     * (ABI 1.5, core_peer_wait_ns): o esticamento de tempo real do QEMU não a conta como custo fixo. */
+    void addLockstepPeerWait(uint64_t hostNs);
     /** O circuito assentou (SimulationSession::settleStep() sem mais trabalho) ou a worker do
      * Scheduler terminou um runUntil() (TimeSettledFn): libera a fila da arena LEGACY que esperava o
      * settle da última mudança terminar. */
@@ -530,8 +542,12 @@ private:
     void completeVnextBElectricalI2cIfDoneLocked(uint32_t bus);
     /** O fim de uma operação pedida com LASEC_AT_I2C_EVENT: o evento de registrador LSDN_I2C_CORE_REPLY. */
     void replyToI2cByEventLocked(uint32_t bus, uint64_t value);
-    /** O despacho de um LASEC_AT_KIND_BATCH. Devolve true se a saída elétrica mudou. */
-    bool dispatchI2cOperationLocked(uint32_t lane, const lasec_at_event& event, uint64_t nowNs);
+    /** O despacho de um LASEC_AT_KIND_BATCH. Devolve true se a saída elétrica mudou. `early`: antes de o relógio chegar
+     * a ele (earlyI2cStepLocked), com `nowNs` o instante do próprio passo; nada no circuito muda. */
+    bool dispatchI2cOperationLocked(uint32_t lane, const lasec_at_event& event, uint64_t nowNs, bool early = false);
+    /** Um passo de I2C cujo barramento o Core responde antes de o relógio chegar a ele (LASEC_AT_I2C_EARLY): todo alvo
+     * responde só pelo que recebeu antes, e nada do barramento passa pelo circuito. */
+    bool earlyI2cStepLocked(const lasec_at_event& event) const;
     /** Relê o estado elétrico de todos os pinos depois de mexer num módulo. Devolve true quando um pino
      * ligado ao circuito mudou desde a última leitura; a tensão de um pino isolado que mudou já volta ao
      * módulo aqui (ver a definição). */
@@ -640,6 +656,7 @@ private:
     SpiWireHandler m_spiWireHandler;
     I2cWireHandler m_i2cWireHandler;
     std::array<uint64_t, LASEC_AT_I2C_BUSES> m_i2cAcceptance{}; // o último publicado
+    std::atomic<bool> m_i2cEarly{false}; // algum deles com LASEC_AT_I2C_EARLY; lido pela thread da campainha
     std::array<McuI2cWire, LASEC_AT_I2C_BUSES> m_i2cWires;
     std::deque<LsdnGuestEvent> m_coreGuestEvents; // os do proprio Core (respostas de I2C, o pino de reset) que esperam lugar no anel
     struct SpiWireSource {
@@ -726,11 +743,16 @@ private:
     // Última syncSeq ecoada com o Core já no instante que o QEMU provou: a espera dela foi atendida
     // e acordada, as publicações seguintes da mesma sequência não precisam da campainha.
     uint64_t m_lockstepSatisfiedSeq = UINT64_MAX;
+    // O último core_report_ns pedido ao QEMU (timeline do artefato; 0 = nenhum).
+    uint64_t m_lockstepReportAskedNs = 0;
     // Último snapshot publicado (ver publishVnextBGpioInputsLocked()): GPIO_IN, GPIO_IN1, as tensões
     // dos 18 pads de ADC, os 8 contadores do PCNT e os 6 TIMERn_STATUS do MCPWM.
     std::array<uint64_t, 16> m_vnextBPublishedGpioIn{};
     uint32_t m_guestInputFlags = 0;          // LSDN_GUEST_* da última leitura
     bool m_guestInputsFresh = false;         // nada mudou desde que as entradas foram publicadas
+    std::optional<uint64_t> m_pinStatesEpoch; // IMcuAdapter::stateEpoch() da ultima leitura dos pinos
+    std::optional<uint64_t> m_wakeupsEpoch;   // e da ultima vez que os despertares foram armados,
+    uint64_t m_wakeupsNowNs = 0;              // neste instante
     bool m_guestInputsMissingReported = false;
     bool m_vnextBGpioInPublished = false;
     // As palavras dos pads (LsdnGuestInterface) como foram entregues ao QEMU em evento C2A (interrupção na borda).

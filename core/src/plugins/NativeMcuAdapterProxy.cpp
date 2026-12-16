@@ -122,7 +122,7 @@ std::vector<std::unique_ptr<QemuModule>> NativeMcuAdapterProxy::createModules() 
                 break;
             }
         }
-        modules.push_back(std::make_unique<QemuModuleProxy>(handle, memStart, memEnd, m_module->abiMinor()));
+        modules.push_back(std::make_unique<QemuModuleProxy>(handle, memStart, memEnd, m_module->abiMinor(), m_stateEpoch));
     }
     return modules;
 }
@@ -130,16 +130,26 @@ std::vector<std::unique_ptr<QemuModule>> NativeMcuAdapterProxy::createModules() 
 void NativeMcuAdapterProxy::setPinTransitionsObserved(uint32_t pinIndex, PinObservation observation) {
     const LsdnMcuVTable* vt = m_module->mcuVTable();
     if (!vt->set_pin_transitions_observed || m_health == PluginHealthStatus::Faulted) return;
+    ++*m_stateEpoch;
     const bool ok = CrashGuard::call(m_chipId, [&] {
         vt->set_pin_transitions_observed(m_handle, pinIndex, static_cast<int32_t>(observation));
     });
     if (!ok) m_health = PluginHealthStatus::Faulted;
 }
 
+void NativeMcuAdapterProxy::setPinSteady(uint32_t pinIndex, bool steady) {
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 11 || !vt->set_pin_steady || m_health == PluginHealthStatus::Faulted) return;
+    ++*m_stateEpoch;
+    if (!CrashGuard::call(m_chipId, [&] { vt->set_pin_steady(m_handle, pinIndex, steady ? 1 : 0); }))
+        m_health = PluginHealthStatus::Faulted;
+}
+
 void NativeMcuAdapterProxy::setSpiBytePairs(std::span<const uint32_t> clockPins, std::span<const uint32_t> dataPins) {
     const LsdnMcuVTable* vt = m_module->mcuVTable();
     // O slot só existe na vtable de um plugin de minor >= 3.
     if (m_module->abiMinor() < 3 || !vt->set_spi_byte_pairs || m_health == PluginHealthStatus::Faulted) return;
+    ++*m_stateEpoch;
     const uint32_t count = static_cast<uint32_t>(std::min(clockPins.size(), dataPins.size()));
     const bool ok = CrashGuard::call(m_chipId, [&] {
         vt->set_spi_byte_pairs(m_handle, clockPins.data(), dataPins.data(), count);
@@ -154,6 +164,7 @@ void NativeMcuAdapterProxy::setSpiBytePairsWithMiso(std::span<const uint32_t> cl
     if (m_health == PluginHealthStatus::Faulted) return;
     const uint32_t count = static_cast<uint32_t>(std::min({clockPins.size(), dataPins.size(), misoPins.size()}));
     if (m_module->abiMinor() >= 6 && vt->set_spi_byte_pairs_miso) {
+        ++*m_stateEpoch;
         const bool ok = CrashGuard::call(m_chipId, [&] {
             vt->set_spi_byte_pairs_miso(m_handle, clockPins.data(), dataPins.data(), misoPins.data(), count);
         });
@@ -210,6 +221,7 @@ size_t NativeMcuAdapterProxy::drainGuestEvents(std::span<LsdnGuestEvent> out) {
     const bool ok = CrashGuard::call(m_chipId, [&] {
         count = vt->drain_guest_events(m_handle, out.data(), static_cast<uint32_t>(out.size()));
     });
+    if (count != 0) ++*m_stateEpoch;
     if (!ok) m_health = PluginHealthStatus::Faulted;
     return ok ? std::min<size_t>(count, out.size()) : 0;
 }

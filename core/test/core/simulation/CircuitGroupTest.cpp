@@ -13,6 +13,77 @@ namespace {
 
 bool nearlyEqual(double a, double b, double eps = 1e-6) { return std::abs(a - b) < eps; }
 
+/* Grupos de um e dois nós resolvidos por conta direta (CircuitGroup::tryDirect): um pino de MCU que troca de modo, a fonte
+ * que muda e um capacitor cujo C/dt muda, em magnitudes de 1e-9 a 1e9 S, sempre contra a resolução do sistema montado aqui.
+ * E o que não é para ela: o bloco flutuante (a diferença certa, com uma referência), o nó vazio (0 V) e o nó vazio com
+ * corrente (singular). */
+int directScenario() {
+    const std::unordered_map<std::string, uint32_t> map{{"a", 0U}, {"b", 1U}};
+    const Pin a{"a"}, b{"b"};
+    uint64_t random = 12345;
+    const auto next = [&random] { random = random * 6364136223846793005ull + 1442695040888963407ull; return static_cast<double>(random >> 33) / 2147483648.0; };
+    const auto magnitude = [&next] { return std::pow(10.0, -9.0 + 18.0 * next()); };
+    for (int nodes = 1; nodes <= 2; ++nodes) {
+        CircuitGroup group(nodes == 1 ? std::vector<uint32_t>{7} : std::vector<uint32_t>{7, 9});
+        for (int step = 0; step < 4000; ++step) {
+            const double ga = magnitude(), gb = magnitude(), between = nodes == 2 && step % 3 != 0 ? std::min(magnitude(), 1e5 * std::max(ga, gb)) : 0.0;
+            const double ia = ga * 3.3 * next(), ib = gb * 5.0 * (next() - 0.5);
+            ComponentMatrixView stamp(group, map, 1U);
+            stamp.addConductanceToGround(a, ga);
+            stamp.addCurrentToGround(a, ia);
+            if (nodes == 2) {
+                stamp.addConductanceToGround(b, gb);
+                stamp.addCurrentToGround(b, ib);
+                if (between != 0.0) stamp.addConductance(a, b, between);
+            }
+            stamp.commit();
+            group.factor();
+            const Eigen::VectorXd x = group.solve();
+            // A solução exata, em long double: os dois nós e a ponte entre eles.
+            long double va = static_cast<long double>(ia) / ga, vb = 0;
+            if (nodes == 2) {
+                const long double g = between, sa = ga + g, sb = gb + g, det = static_cast<long double>(ga) * gb + g * ga + g * gb;
+                va = (ia * sb + g * ib) / det;
+                vb = (ib * sa + g * ia) / det;
+            }
+            // Com a ponte mais forte que os caminhos para o terra o sistema é mal condicionado (cond ~ ponte/terra, aqui até
+            // 1e5; muito acima disso quem resolve é o caminho geral): o erro admitido acompanha, como o de qualquer LU.
+            const double condition = std::max(1.0, between / std::max(ga, gb));
+            const double scale = std::max({1.0, std::abs(static_cast<double>(va)), std::abs(static_cast<double>(vb))});
+            const double error = std::max(std::abs(x[0] - static_cast<double>(va)), nodes == 2 ? std::abs(x[1] - static_cast<double>(vb)) : 0.0);
+            if (group.singular() || !(error <= 1e-13 * condition * scale + 1e-9 * scale)) {
+                std::fprintf(stderr, "FALHOU: %d no(s), passo %d: erro %.3g V (ga=%.3g gb=%.3g ponte=%.3g)\n", nodes, step, error, ga, gb, between);
+                return 1;
+            }
+        }
+    }
+    // Uma bateria de 1 A em 1 S sem terra nenhum: 1 V entre os nós, e um deles é a referência.
+    CircuitGroup floating({0U, 1U});
+    ComponentMatrixView loop(floating, map, 1U);
+    loop.addConductance(a, b, 1.0);
+    loop.addCurrent(a, b, 1.0);
+    loop.commit();
+    floating.factor();
+    const Eigen::VectorXd f = floating.solve();
+    if (floating.singular() || !nearlyEqual(f[1] - f[0], 1.0)) {
+        std::fprintf(stderr, "FALHOU: bloco flutuante de dois nos: %.9f e %.9f V\n", f[0], f[1]);
+        return 1;
+    }
+    for (const double current : {0.0, 1.0}) { // ninguém ligado; e com corrente sem caminho
+        CircuitGroup empty({0U});
+        ComponentMatrixView only(empty, map, 1U);
+        only.addCurrentToGround(a, current);
+        only.commit();
+        empty.factor();
+        const Eigen::VectorXd e = empty.solve();
+        if (empty.singular() != (current != 0.0) || e[0] != 0.0) {
+            std::fprintf(stderr, "FALHOU: no vazio com %.0f A: singular=%d, %.9f V\n", current, empty.singular() ? 1 : 0, e[0]);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* Atualizações de posto baixo (CircuitGroup::tryLowRankUpdate) num grupo como o de uma placa com MCU: uma cadeia de
  * `nodes` nós, um capacitor cujo C/dt muda a cada passo e dois "pinos" que trocam de modo (dirigido 0,025 S a 3,3 V
  * ou solto 1e-7 S). Confere cada solução contra a resolução direta do sistema montado aqui, e que um pino parado
@@ -149,6 +220,7 @@ int main() {
         return 1;
     }
 
+    if (directScenario() != 0) return 1;
     for (const int nodes : {40, 120})
         if (lowRankScenario(nodes) != 0) return 1;
 

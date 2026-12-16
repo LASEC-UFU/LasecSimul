@@ -332,6 +332,10 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
                                [&](uint32_t i) { return mcuAt(i)->artifactHasNews(); });
         },
         [this, mcuAt](bool awake) { for (uint32_t i : m_mcuComponentIndices) mcuAt(i)->watchArtifact(awake); },
+        [this, mcuAt] {
+            return std::any_of(m_mcuComponentIndices.begin(), m_mcuComponentIndices.end(),
+                               [&](uint32_t i) { return mcuAt(i)->i2cEarly(); });
+        },
     });
     m_scheduler.setTimeSettledCallback([this](uint64_t nowNs, uint64_t nextEventNs, uint64_t nextHardEventNs) {
         // Com mais de um MCU em lockstep, uma escrita de um pode mudar uma entrada de outro que o circuito liga a ele
@@ -365,6 +369,37 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
             static_cast<mcu::McuComponent*>(m_componentInstances[m_mcuComponentIndices[k]].get())
                 ->publishLockstepTime(nowNs, nextEventNs, nextHardEventNs, peersNs, scheduleNs);
         }
+        // Um guest parado esperando o Core num instante que o Core ainda não alcança (outro MCU não o provou): os
+        // que estão atrás avisam ao passar dele, sem parar. Antes cada um dizia onde estava só nas próprias
+        // sincronizações, e duas placas que liam I2C em laço andavam alternadas (~0,1x do tempo real).
+        // O tempo que cada um passa assim vai ao QEMU dele (addLockstepPeerWait): não é custo fixo para o
+        // esticamento de tempo real, os outros recuperam o atraso esticando o deles.
+        if (count < 2) return;
+        m_lockstepWaitScratch.resize(count);
+        m_lockstepPeerWaitSince.resize(count, 0);
+        uint64_t wantedNs = UINT64_MAX;
+        for (size_t k = 0; k < count; ++k) {
+            const auto* mcu = static_cast<const mcu::McuComponent*>(m_componentInstances[m_mcuComponentIndices[k]].get());
+            const std::optional<uint64_t> waitNs = mcu->lockstepWaitNs();
+            m_lockstepWaitScratch[k] = waitNs && *waitNs > nowNs ? *waitNs : 0;
+            if (m_lockstepWaitScratch[k]) wantedNs = std::min(wantedNs, m_lockstepWaitScratch[k]);
+        }
+        const uint64_t hostNowNs = static_cast<uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+        for (size_t k = 0; k < count; ++k) {
+            auto* mcu = static_cast<mcu::McuComponent*>(m_componentInstances[m_mcuComponentIndices[k]].get());
+            if (m_lockstepPeerWaitSince[k] && hostNowNs > m_lockstepPeerWaitSince[k])
+                mcu->addLockstepPeerWait(hostNowNs - m_lockstepPeerWaitSince[k]);
+            const uint64_t waitNs = m_lockstepWaitScratch[k];
+            const bool onPeers = waitNs && std::any_of(m_lockstepLimitScratch.begin(), m_lockstepLimitScratch.end(),
+                                                       [&](const std::optional<uint64_t>& limit) { return limit && *limit < waitNs; });
+            m_lockstepPeerWaitSince[k] = onPeers ? hostNowNs : 0;
+        }
+        if (wantedNs == UINT64_MAX) return;
+        for (size_t k = 0; k < count; ++k)
+            if (m_lockstepLimitScratch[k] && *m_lockstepLimitScratch[k] < wantedNs)
+                static_cast<mcu::McuComponent*>(m_componentInstances[m_mcuComponentIndices[k]].get())
+                    ->requestLockstepReport(wantedNs);
     });
     setTransientSettings(m_transientSettings);
 }
@@ -3661,15 +3696,27 @@ TelemetryFrameSnapshot SimulationSession::getTelemetryFrameSnapshot(
     }
 
     std::shared_ptr<const ComponentTelemetrySnapshot> snapshot;
+    uint64_t requested = 0;
     {
         std::lock_guard<std::mutex> lock(m_telemetrySnapshotMutex);
         m_telemetrySubscriptions.clear();
         for (uint32_t componentIndex : componentIndices) m_telemetrySubscriptions.insert(componentIndex);
         ++m_telemetryRequestedGeneration;
         m_telemetryRequestPending.store(true, std::memory_order_release);
+        requested = m_telemetryRequestedGeneration;
         snapshot = m_publishedTelemetrySnapshot;
     }
     requestTelemetrySnapshotRefresh();
+    // Andando, cada pedido leva o quadro que o pedido anterior mandou tirar, e o próximo vem logo. Pausada, este pode ser o
+    // último (o depurador parou numa linha, o botão Pausar): o dele mesmo, que a worker tira assim que vê o pedido.
+    for (int attempt = 0; attempt < 100 && m_scheduler.isPaused(); ++attempt) {
+        {
+            std::lock_guard<std::mutex> lock(m_telemetrySnapshotMutex);
+            snapshot = m_publishedTelemetrySnapshot;
+            if (m_telemetryPublishedGeneration == requested) break;
+        }
+        std::this_thread::sleep_for(std::chrono::microseconds(500));
+    }
     if (!snapshot) throw std::runtime_error("telemetria ainda nao publicada; tente novamente");
 
     TelemetryFrameSnapshot frame;
@@ -3787,7 +3834,11 @@ void SimulationSession::settleMcuDebug(uint32_t componentIndex) {
                 mcu::McuComponent* mcu = mcuAt();
                 if (!mcu->caughtUpWithArtifact() || !m_scheduler.dirtySet().empty()) return false;
                 stalePins = mcu->isolatedVoltagesStale();
-                return !stalePins;
+                if (stalePins) return false;
+                // Quem pediu pausa e lê as tensões em seguida. Andando, a foto sai no máximo a cada milissegundo: a do
+                // último passo ainda não saiu, e a tela mostrava o pino como antes da linha executada.
+                publishSnapshot();
+                return true;
             })) return;
         if (stalePins) m_scheduler.markDirty(componentIndex); // os pinos sem fio, que a tela também mostra
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -4036,6 +4087,20 @@ bool SimulationSession::mcuPinConnectedUnlocked(uint32_t mcuIndex, size_t localP
         if (std::string_view(m_componentInstances[ref.componentIndex]->typeId()) != "connectors.tunnel") return true;
     }
     return false;
+}
+
+bool SimulationSession::pinHeldByRailsUnlocked(uint32_t componentIndex, size_t localPinIndex, bool alone) const {
+    const std::optional<uint32_t> node = nodeOfPinUnlocked(componentIndex, localPinIndex);
+    if (!node) return true;
+    return std::all_of(m_topology.pinRefsByNode[*node].begin(), m_topology.pinRefsByNode[*node].end(),
+                       [&](const simulation::NodePinRef& ref) {
+                           if (ref.componentIndex == componentIndex) return !alone || ref.localPinIndex == localPinIndex;
+                           const IComponentModel* other = ref.componentIndex < m_componentInstances.size()
+                                                              ? m_componentInstances[ref.componentIndex].get() : nullptr;
+                           if (!other || other->isGroundReference()) return true;
+                           const std::string_view typeId = other->typeId();
+                           return typeId == "sources.rail" || typeId == "connectors.tunnel"; // o túnel só encaminha o nó
+                       });
 }
 
 std::vector<SimulationSession::SpiBytePair> SimulationSession::mcuSpiBytePairsUnlocked(uint32_t mcuIndex) const {
@@ -4341,6 +4406,7 @@ void SimulationSession::refreshMcuPinTransitionObserversUnlocked() {
             mcu->setPinTransitionsObserved(pin, forceBitLevel || (spiBitLevel && observation == PinObservation::Sampled)
                                                     ? PinObservation::Edges : observation);
             mcu->setPinConnected(pin, mcuPinConnectedUnlocked(mcuIndex, pin));
+            mcu->setPinSteady(pin, pinHeldByRailsUnlocked(mcuIndex, pin, true));
         }
         // Receptores UART deste MCU, pela mesma regra de tryDrainUartRx (o `rx` no nó de um pino
         // dele): cada um recebe do tap a sua cópia de cada byte.
@@ -4492,6 +4558,16 @@ SimulationSession::I2cBus SimulationSession::analyzeI2cBusUnlocked(uint32_t mcuI
             return needsEdges("componente opaco em SCL", candidate);
         }
     }
+    // Um pino de endereço (A0-A2 de uma memória) solto, no terra ou num trilho não muda: o que o alvo responde vem só
+    // do que o MCU lhe mandou, e o Core pode responder antes de o relógio chegar ao passo.
+    found.alone = !found.targets.empty() && std::all_of(found.targets.begin(), found.targets.end(), [&](uint32_t target) {
+        IComponentModel* device = m_componentInstances[target].get();
+        if (!device || !device->i2cAnswersAlone()) return false;
+        const std::optional<uint32_t> sda = device->i2cPinIndex(true), scl = device->i2cPinIndex(false);
+        for (uint32_t pin = 0; pin < device->pins().size(); ++pin)
+            if (pin != sda && pin != scl && !pinHeldByRailsUnlocked(target, pin, false)) return false;
+        return true;
+    });
     return found;
 }
 
@@ -4502,7 +4578,17 @@ uint64_t SimulationSession::i2cAcceptanceUnlocked(const I2cBus& wires) const {
         return value && std::string_view(value) == "reply";
     }();
     if (everyReply || wires.obstacle || wires.targets.size() > 7) return 0;
-    uint64_t word = LASEC_AT_I2C_DIRECT | LASEC_AT_I2C_OTHERS_NACK | (wires.sampled ? LASEC_AT_I2C_WATCHED : 0u);
+    // Responder antes do relógio só vale com outro MCU na simulação: o relógio do Core é o do mais atrasado deles, e a
+    // resposta esperava por ele. Com um só, o relógio é o dele e a resposta vem no instante do passo, com a placa parada
+    // (sem girar no registrador de estado nesse meio tempo): medido, 1 placa 1,004x (pior segundo 0,998) contra 1,000x
+    // (0,952) respondendo antes. LASECSIMUL_I2C_EARLY=0: nunca; =1: também com um MCU só (diagnóstico).
+    static const int early = [] {
+        const char* value = std::getenv("LASECSIMUL_I2C_EARLY");
+        return !value ? -1 : std::string_view(value) == "0" ? 0 : 1;
+    }();
+    const bool answerEarly = wires.alone && (early > 0 || (early < 0 && m_mcuComponentIndices.size() > 1));
+    uint64_t word = LASEC_AT_I2C_DIRECT | LASEC_AT_I2C_OTHERS_NACK |
+                    (wires.sampled ? LASEC_AT_I2C_WATCHED : answerEarly ? LASEC_AT_I2C_EARLY : 0u);
     unsigned slot = 1;
     for (const uint32_t index : wires.targets) {
         const std::optional<uint8_t> address = m_componentInstances[index]->i2cWriteAddress();

@@ -84,6 +84,15 @@ public:
         (void)pinIndex; (void)observation;
     }
 
+    /** Nada ligado ao pino (índice em `pinMap()`) muda de nível: solto, no terra ou num trilho -- ver
+     * `LsdnMcuVTable::set_pin_steady`. Default: ignora. */
+    virtual void setPinSteady(uint32_t /*pinIndex*/, bool /*steady*/) {}
+
+    /** Muda sempre que uma chamada pode ter mudado o estado do adaptador ou de um módulo dele; igual ao de antes, uma
+     * pergunta que já foi feita (os pinos, as entradas, os despertares no mesmo instante) tem a mesma resposta. Sem valor:
+     * não se sabe, pergunte sempre. */
+    virtual std::optional<uint64_t> stateEpoch() const { return std::nullopt; }
+
     /** Pares de pinos (clock, dado) cujos fios só ligam escravos SPI que aceitam bytes inteiros --
      * ver `LsdnMcuVTable::set_spi_byte_pairs`. Substitui o conjunto anterior; vazio desliga.
      * Default: ignora (o SPI continua bit a bit). */

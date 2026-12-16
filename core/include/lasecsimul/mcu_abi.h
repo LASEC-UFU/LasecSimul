@@ -33,7 +33,9 @@ extern "C" {
 #endif
 
 #define LSDN_MCU_ABI_VERSION_MAJOR 3
-#define LSDN_MCU_ABI_VERSION_MINOR 10
+#define LSDN_MCU_ABI_VERSION_MINOR 11
+/* Minor 11 (2026-12-16): set_pin_steady -- de quais pinos o nivel nao depende de nada de fora. Um mestre SPI com o MISO
+ * solto (uma tela) sabe de antemao o que le, e o guest nao precisa parar a cada byte para perguntar. */
 /* Minor 10 (2026-12-15): o pino de reset de um chip que nao corta a energia. O EN do ESP32 desliga o chip, e o Core
  * para o emulador e o comeca de novo; o NRST do STM32 segura o nucleo em reset e, ao subir, ele recomeca com a SRAM
  * como estava e a causa do reset no RCC_CSR. LsdnGuestInterface::reset_pin_address diz para onde o Core manda o
@@ -457,6 +459,9 @@ typedef struct LsdnMcuVTable {
     /* ABI 3.8: o que impede este arquivo de rodar neste chip, em uma frase para o usuario (feito para outro chip, sem o
      * bootloader...), ou NULL. O texto vale ate' a proxima chamada. Opcional -- NULL = o Core nao verifica. */
     const char* (*check_firmware)(LsdnMcuAdapter* adapter, const char* firmware_path);
+    /* ABI 3.11: `pin` no mesmo espaco de get_pin_map; steady=1: nada ligado a ele muda de nivel -- solto, ou no terra ou num
+     * trilho. O nivel so' muda pelo que o proprio chip faz com o pino. Opcional -- NULL = o adaptador nao aproveita. */
+    void (*set_pin_steady)(LsdnMcuAdapter* adapter, uint32_t pin, int32_t steady);
 } LsdnMcuVTable;
 
 /* Simbolo exportado por um plugin de adaptador de MCU — distinto de lsdn_get_vtable (dispositivos)

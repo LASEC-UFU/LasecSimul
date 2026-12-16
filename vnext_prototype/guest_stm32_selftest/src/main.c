@@ -72,6 +72,79 @@ static void uart2_overrun(void)
            "SR=%03lx ficou '%c', depois SR=%03lx", before, (char)kept, after);
 }
 
+/* ------------------------------------------------------------------ Esperas que contam as voltas
+ *
+ * while (!(SR & FLAG) && --n); -- a espera com limite de quase todo programa sem HAL. O QEMU do LasecSimul nao executa as
+ * voltas em que nada muda (accel/tcg/cputlb.c): a conta, o fim e o tempo tem de sair os mesmos de quem as executa. */
+typedef volatile uint32_t *Register;
+__attribute__((noinline)) static uint32_t wait_down(Register sr, uint32_t mask, uint32_t n)
+{
+    while (!(*sr & mask) && --n) {}
+    return n;
+}
+__attribute__((noinline)) static uint32_t wait_up(Register sr, uint32_t mask, uint32_t limit)
+{
+    uint32_t i = 0;
+    while (i < limit && !(*sr & mask)) i++;
+    return i;
+}
+__attribute__((noinline)) static int32_t wait_steps(Register sr, uint32_t mask, int32_t from, int32_t limit)
+{
+    while (from <= limit && !(*sr & mask)) from += 7; /* passa do limite sem cair nele, e cruza o zero */
+    return from;
+}
+/* No meio do caminho uma volta faz outra coisa: as que vem antes e depois dela sao iguais. */
+__attribute__((noinline)) static uint32_t wait_marked(Register sr, uint32_t mask, uint32_t n, uint32_t mark)
+{
+    uint32_t seen = 0;
+    while (!(*sr & mask) && --n)
+        if (n == mark) seen += n;
+    return seen;
+}
+
+static uint32_t cycles_of(uint32_t (*wait)(Register, uint32_t, uint32_t), uint32_t n, uint32_t *result)
+{
+    const uint32_t start = cycles_now();
+    *result = wait(&USART_SR(USART2_BASE), USART_SR_RXNE, n);
+    return cycles_now() - start;
+}
+
+static void counted_loops(void)
+{
+    uart2_init(9600, 0, 0);
+    while (!(USART_SR(USART2_BASE) & USART_SR_TC)) {}
+    __asm volatile("cpsid i"); /* o SysTick entraria na conta */
+    bool ok = true;
+    uint32_t pass[2], off[2], left;
+    for (int way = 0; way < 2; way++) {
+        uint32_t (*const wait)(Register, uint32_t, uint32_t) = way ? wait_up : wait_down;
+        const uint32_t a = cycles_of(wait, 1000, &left);
+        ok = ok && left == (way ? 1000u : 0u);
+        const uint32_t b = cycles_of(wait, 2000, &left);
+        ok = ok && left == (way ? 2000u : 0u);
+        pass[way] = (b - a) / 1000u;
+        const uint32_t c = cycles_of(wait, 200000, &left), expected = a + 199000u * pass[way];
+        ok = ok && left == (way ? 200000u : 0u);
+        off[way] = c > expected ? c - expected : expected - c;
+        ok = ok && pass[way] >= 4 && off[way] <= 16;
+    }
+    const int32_t end = wait_steps(&USART_SR(USART2_BASE), USART_SR_RXNE, -100000, 100000);
+    const uint32_t marked = wait_marked(&USART_SR(USART2_BASE), USART_SR_RXNE, 60000, 4321);
+    ok = ok && end == 100004 && marked == 4321;
+
+    /* E a bandeira que chega: o TC, 10 bits a 9600 depois do DR. As voltas dizem quanto durou. */
+    const uint32_t bits = 10u * ((hclk + 4800u) / 9600u);
+    const uint32_t start = cycles_now();
+    USART_DR(USART2_BASE) = 0x55;
+    left = wait_down(&USART_SR(USART2_BASE), USART_SR_TC, 1000000);
+    const uint32_t took = cycles_now() - start, counted = (1000000u - left) * pass[0];
+    __asm volatile("cpsie i");
+    const uint32_t late = took - bits, apart = took > counted ? took - counted : counted - took;
+    ok = ok && left != 0 && took >= bits && late < 2000 && apart < 2000;
+    report("espera_contada", ok, "%lu e %lu ciclos por volta (fora por %lu e %lu), passo 7 parou em %ld, marca %lu; TC em %lu ciclos, %lu contados (%lu)",
+           pass[0], pass[1], off[0], off[1], end, marked, took, counted, bits);
+}
+
 /* ------------------------------------------------------------------ GPIO e EXTI */
 
 static bool input(int port, int pin) { return (GPIO_IDR(port) >> pin) & 1u; }
@@ -347,6 +420,7 @@ int main(void)
     uart2_test("uart_9600_7O1", 9600, USART_CR1_PCE | USART_CR1_PS, 0, 0x7F, 10);
     uart2_test("uart_57600_9N1", 57600, USART_CR1_M, 0, 0x1FF, 11);
     uart2_overrun();
+    counted_loops();
     timer_tests();
     spi_tests();
     i2c_tests();

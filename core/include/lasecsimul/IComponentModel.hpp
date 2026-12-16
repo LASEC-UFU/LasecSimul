@@ -200,6 +200,10 @@ public:
     /** O endereço em que este dispositivo aceita toda escrita na hora, do primeiro ao último byte (ver
      * `i2c_write_address` em device_abi.h); sem ele, o MCU espera a resposta de cada transferência. */
     virtual std::optional<uint8_t> i2cWriteAddress() const { return std::nullopt; }
+    /** O que `transferI2c` responde depende só das transferências anteriores e das propriedades (nem de pino,
+     * nem de tensão, nem do tempo): o Core pode responder a um passo antes de o relógio chegar a ele (ver
+     * `i2c_answers_alone` em device_abi.h). */
+    virtual bool i2cAnswersAlone() const { return false; }
     /** Escravo SPI que amostra o dado na borda de subida do clock: índices locais dos pinos de
      * clock e de dado. `clockSpiByte` equivale a 8 bordas de subida com os bits de `byte` (MSB
      * primeiro) -- usado só quando os dois fios não têm mais nada que dependa das bordas. */

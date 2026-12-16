@@ -13,7 +13,7 @@ export const STM32_CHIPS = {
       "exti_bordas", "exti_pendente", "nvic_prioridade", "systick", "wfi", "fpu", "falhas", "hardfault", "sonda_de_endereco",
       "acesso_desalinhado", "instrucoes", "mpu", "fpu_arredondamento", "fpu_na_interrupcao", "troca_de_tarefas", "interrupcoes_aninhadas",
       "sono_na_saida", "uart_115200_8N1", "uart_921600_8E2", "uart_9600_7O1",
-      "uart_57600_9N1", "uart_overrun", "timer_periodo", "pwm_medido", "timer_pulso_unico", "wfe", "timer_encoder", "timer_relogio_externo",
+      "uart_57600_9N1", "uart_overrun", "espera_contada", "timer_periodo", "pwm_medido", "timer_pulso_unico", "wfe", "timer_encoder", "timer_relogio_externo",
       "timer_break", "spi_modo0", "spi_modo1", "spi_modo2", "spi_modo3", "spi_16_bits", "spi_lsb_primeiro", "spi_so_recebe",
       "spi_crc", "spi_overrun", "spi_modf", "spi_dma", "rcc_reset_de_um", "i2c_memoria_100k", "i2c_memoria_400k", "i2c_sem_resposta",
       "i2c_interrupcao", "i2c_dma", "i2c_escravo_recebe", "i2c_escravo_envia", "i2c_scl_seguro", "i2c_dual_e_geral", "i2c_10_bits",
@@ -76,7 +76,9 @@ export class Stm32Board extends Board {
       return chip(id);
     };
     const ground = (await this.part("other.ground", ["pin"]))("pin");
-    for (const [a, b] of pins.wires) await this.wire(this.pin(a), this.pin(b));
+    // --cut PA5-PB10,PA7-PB15: sem estes fios (medir um periferico que nada no circuito escuta).
+    const cut = new Set(option("cut", "").split(","));
+    for (const [a, b] of pins.wires) if (!cut.has(`${a}-${b}`)) await this.wire(this.pin(a), this.pin(b));
     this.button = await this.part("switches.push", ["p1", "p2"]);
     await this.wire(this.button("p1"), this.pin(pins.button));
     await this.wire(this.button("p2"), ground);
@@ -168,8 +170,14 @@ export class Stm32Board extends Board {
     // `from`: o comeco da janela, se ela comeca antes do pedido que gera as bordas.
     const record = async (simulatedNs, from = undefined) => {
       from ??= await now();
-      while ((await this.client.getSimulationTime()).simulatedNs < from + simulatedNs) await sleep(5);
-      // Parada: andando, as bordas do PWM enchem a memoria do analisador (uns 25 ms) antes de a leitura chegar.
+      // A espera encurta com o que falta: a memoria guarda uns 4 ms com o PWM nos dois canais, e uma pausa que chegasse 5 ms
+      // depois do fim da janela ja' nao acharia o comeco dela.
+      for (;;) {
+        const missing = from + simulatedNs - (await this.client.getSimulationTime()).simulatedNs;
+        if (missing <= 0) break;
+        await sleep(Math.max(1, Math.min(5, missing / 2e6)));
+      }
+      // Parada: andando, as bordas do PWM enchem a memoria do analisador antes de a leitura chegar.
       await this.client.pause();
       const state = await whenFree(() => this.client.getComponentState(this.analyzer));
       await this.client.run();
@@ -195,7 +203,8 @@ export class Stm32Board extends Board {
     const message = "u".repeat(8); // 0x55 em maiuscula: uma mudanca por bit
     const injected = await now(); // o eco pode acabar antes de a gravacao comecar
     await whenFree(() => this.client.setProperty(this.mcu, "uart0_rx_inject_hex", Buffer.from(message).toString("hex")));
-    const tx = within(await record(8e6, injected), 1);
+    // O primeiro byte chega ao guest 5 ms depois do pedido (LSDN_GUEST_MAX_LEAD_NS); os oito, e o eco, em mais 0,8 ms.
+    const tx = within(await record(6.5e6, injected), 1);
     await interval(20);
     const pwm = await record(1e6), main = within(pwm, 2), pair = within(pwm, 3);
     await interval(50000);

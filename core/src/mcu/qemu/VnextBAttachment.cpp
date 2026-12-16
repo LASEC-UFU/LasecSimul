@@ -763,6 +763,21 @@ void VnextBAttachment::setI2cAcceptance(uint32_t bus, uint64_t word) {
     std::atomic_ref<uint64_t>(slot).store(word, std::memory_order_release);
 }
 
+bool VnextBAttachment::requestReport(uint64_t artifactNs) {
+    if (!m_view.control || artifactMinor() < 5) return false;
+    auto* control = const_cast<lasec_at_control_page*>(m_view.control);
+    std::atomic_ref<uint64_t>(control->core_report_ns).store(artifactNs, std::memory_order_release);
+    // Sem signalUnlessAwake: o QEMU que roda só olharia na próxima sincronização dele, e é ela que se quer adiantar.
+    signalArtifactResume();
+    return true;
+}
+
+void VnextBAttachment::addPeerWait(uint64_t hostNs) {
+    if (!m_view.control || hostNs == 0 || artifactMinor() < 5) return;
+    auto* control = const_cast<lasec_at_control_page*>(m_view.control);
+    std::atomic_ref<uint64_t>(control->core_peer_wait_ns).fetch_add(hostNs, std::memory_order_relaxed);
+}
+
 double VnextBAttachment::artifactCpuDilation() const {
     if (!m_view.control) return 1.0;
     const uint32_t q16 = std::atomic_ref<const uint32_t>(m_view.control->artifact_cpu_dilation_q16)

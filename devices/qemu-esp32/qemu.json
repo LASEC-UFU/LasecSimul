@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "2ce8523848a70e87f2ca75ea8ed10d4b9ff3b9e1"
+    "tree": "3aabb52f41fdca84442596a49ea6e6433cbfcc97"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -37,7 +37,7 @@
         "include/sysemu/sysemu.h",
         "tests/unit/test-vnext-b-*"
       ],
-      "sha256": "b4d747884841bc5124ba92fef682f67e46c5047eebe80c8a7de477c9cbf71272"
+      "sha256": "7cc56a20bd172153f334047d7a5efc324b1776c1f9e9d23b0a925701975ee1fb"
     },
     {
       "file": "02-guest-time.patch",
@@ -95,7 +95,7 @@
         "util/aio-win32.c",
         "include/hw/qdev-core.h"
       ],
-      "sha256": "f5ca122e093dbe5eb9e42f442bea58dc9eea7e610a9508372e7a5b41803c84bf"
+      "sha256": "1c1a2225b910085abe63636f5bbac1e9f8fc2972aa7e675eee7112abd4c28612"
     },
     {
       "file": "04-xtensa.patch",
@@ -337,7 +337,7 @@
         "*/Kconfig"
       ],
       "claimsFirst": true,
-      "sha256": "e642dcdf850305f963c64b7a0d0480c7096bf2066b4632b0ac9f797a1dd0a896"
+      "sha256": "b20114291764f429bf47a48fc40652ef2f22d2469055642b6155e048c621958b"
     },
     {
       "file": "10-espressif-fixes.patch",
@@ -388,7 +388,7 @@
         "include/hw/misc/armv7m_dwt.h",
         "hw/timer/armv7m_systick.c"
       ],
-      "sha256": "c6d8205d04cfe5636feab106304214b4017774110a50bb6ee94913dcdba70c92"
+      "sha256": "95533283d3797239336e0004bd2977daa48de5b01f9badb94da963fd34efbef6"
     },
     {
       "file": "12-stm32f405.patch",
@@ -414,7 +414,7 @@
         "configs/devices/arm-softmmu/lasecsimul.mak",
         "tests/qtest/stm32/*"
       ],
-      "sha256": "f728e5a4ce4cb8bf02a4b1596a49daad17cdf4e4ff0a1c3ac996865a1e6d7b16"
+      "sha256": "3249420b33b097d1891b868004648d7a79203336a0956bcf6701c777ef1b8e2c"
     },
     {
       "file": "13-host.patch",
@@ -517,17 +517,19 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "783cb6713f461e597fec17a9bfdcde844fe2fcf276d69fd7f178550076c72f2f",
+      "sha256": "47b748a4b8eea81b4fe5587ac15474a961f3f544f80000ebbf46125c82620efb",
       "tracked": true,
       "extra": {
-        "qemu-system-arm.exe": "7a96567cb4b986423fca70f7111ff95b100ca4af0308baa53bec217ed8862513"
+        "qemu-system-arm.exe": "8e655e00fc89902c9fc27de5c300478c9da753df7cb98ebb1d6aa307b4b20864"
       }
     }
   },
   "previous": {
-    "gitCommit": "d560fcf74b97bebba8a66841b0f81e7c55135792",
-    "sha256": "786b9db28cd8173c5add18f7a7f446453a695a8933e93d1cd5eb74efa2bf9824",
-    "extra": {},
-    "note": "v0.0.133: só o qemu-system-xtensa (ESP32, ESP32-S3)"
+    "gitCommit": "3ee3e8fc68ecd2948954cc4848e558064a8b5809",
+    "sha256": "783cb6713f461e597fec17a9bfdcde844fe2fcf276d69fd7f178550076c72f2f",
+    "extra": {
+      "qemu-system-arm.exe": "7a96567cb4b986423fca70f7111ff95b100ca4af0308baa53bec217ed8862513"
+    },
+    "note": "feat(qemu): qemu-system-arm joins the certified recipe; STM32F405 in the package"
   }
 }

@@ -140,6 +140,12 @@ public:
     uint32_t artifactMinor() const;
     /** O que o barramento de um controlador I2C responde, sabido de antemão (core_i2c_accept, ABI 1.3). */
     void setI2cAcceptance(uint32_t bus, uint64_t word);
+    /** ABI 1.5 (core_report_ns): o Core precisa que o QEMU prove este instante (linha do tempo do artefato), porque
+     * outro artefato espera nele; o QEMU avisa ao passar dele, sem parar. Toca a campainha mesmo com as vCPUs
+     * rodando. false: o QEMU não fala a 1.5. */
+    bool requestReport(uint64_t artifactNs);
+    /** ABI 1.5 (core_peer_wait_ns): soma o tempo de host que uma sincronização deste QEMU esperou por outro. */
+    void addPeerWait(uint64_t hostNs);
     /** Esticamento do tempo de instrução que o QEMU aplica agora (1 = um ciclo por instrução). */
     double artifactCpuDilation() const;
     /** Lockstep: até onde o Core pode avançar sem passar de nenhum evento ainda não agendado --

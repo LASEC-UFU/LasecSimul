@@ -5,7 +5,7 @@
 
 #define LASEC_AT_MAGIC UINT64_C(0x4C415443564E4251)
 #define LASEC_AT_ABI_MAJOR 1u
-#define LASEC_AT_ABI_MINOR 4u
+#define LASEC_AT_ABI_MINOR 5u
 #define LASEC_AT_MAX_LANES 16u
 #define LASEC_AT_MAX_ENDPOINTS 64u
 #define LASEC_AT_MAX_RESPONSES 16u
@@ -35,6 +35,11 @@
 #define LASEC_AT_I2C_DIRECT 1u     /* transfers go straight to the devices; the bytes below hold */
 #define LASEC_AT_I2C_OTHERS_NACK 2u /* no device answers to an address that is not below */
 #define LASEC_AT_I2C_WATCHED 4u     /* 1.4: an instrument shows the wires: send every byte at its own instant */
+/* 1.5: every device of the bus answers from what it was sent before, never from a pin, a voltage or the time (device ABI
+ * 4.5, i2c_answers_alone), and no instrument shows the wires. The Core answers each step as soon as it sees it, before
+ * its clock gets there, and the step moves no pad: it is no write the Core must catch up with. The artifact waits for the
+ * reply alone, not for the Core's clock -- with other artifacts behind it, that clock may be far back. */
+#define LASEC_AT_I2C_EARLY 8u
 #define LASEC_AT_I2C_BUSES 4u
 /* LASEC_AT_KIND_BATCH, one I2C operation: after the 12 bytes of the envelope, u8 controller (and in its
  * upper half, with EVENT, a tag that the reply brings back), u8 flags, u16 tx bytes, u16 rx
@@ -152,7 +157,15 @@ typedef struct lasec_at_control_page {
      * ABI v1.4: `core_analog_horizon_ns`, until when the voltages of the snapshot hold within a tenth of mV. A capacitor
      * charges without any event, so core_input_horizon_ns says nothing of it: an ADC samples without a sync only before
      * both. UINT64_MAX: only an event changes them. Stored as core_input_horizon_ns is.
-     * `core_i2c_accept_more`: core_i2c_accept of the controllers 2 and 3. */
+     * `core_i2c_accept_more`: core_i2c_accept of the controllers 2 and 3.
+     * ABI v1.5: `core_report_ns`, an instant the Core needs this artifact to have proven: another artifact waits there for
+     * the Core, which cannot pass an instant that one of them may still publish before. When its clock reaches it, the
+     * artifact stores artifact_virtual_time_ns and rings the Core, without holding. Before, it said where it was only at
+     * its own syncs, so two boards that each waited for a reply ran in turns. The Core stores it (release) and rings the
+     * artifact's doorbell even while the vCPUs run; 0, or an instant already proven: nothing asked.
+     * `core_peer_wait_ns`: host time (ns, it only grows) that a sync of this artifact waited because another artifact had
+     * not proven its instant yet. The real-time stretch does not count it as a fixed cost: the others are behind by their
+     * instruction time, which their own stretch gives back. */
     uint64_t artifact_sync_seq;
     uint64_t core_sync_seq;
     uint64_t core_time_ns;
@@ -166,6 +179,8 @@ typedef struct lasec_at_control_page {
     uint64_t core_i2c_accept[2];
     uint64_t core_analog_horizon_ns;
     uint64_t core_i2c_accept_more[2];
+    uint64_t core_report_ns;
+    uint64_t core_peer_wait_ns;
 } lasec_at_control_page;
 typedef struct lasec_at_response_slot {
     uint64_t request_seq, response_seq;

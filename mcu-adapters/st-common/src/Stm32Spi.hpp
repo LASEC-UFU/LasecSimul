@@ -3,12 +3,16 @@
  * com o dado entregue ao transmissor parado, ou onde o anterior acabou. As bordas sao do motor comum (SpiWire.hpp).
  *
  * O primeiro quadro que chega depois de uma leitura do DR vai ao QEMU (o que liga o RXNE); os outros se perdem no chip
- * tambem (OVR). Com o CRC vao todos. */
+ * tambem (OVR). Com o CRC vao todos.
+ *
+ * Com o MISO solto o QEMU ja' sabe o que le (spiGuestForecast) e nada volta. Se alem disso ninguem olha as linhas, ou so'
+ * escravos que tomam bytes inteiros, os quadros nem vem um a um: ele os conta juntos, depois de postos no fio. */
 #pragma once
 
 #include <cstdint>
 #include <cstdio>
 #include <deque>
+#include <vector>
 
 #include "Stm32Chip.hpp"
 #include "lasecsimul/adapter/SpiWire.hpp"
@@ -17,7 +21,9 @@ namespace stm32 {
 
 // O que o QEMU conta (STM32_SPI_*) e o que ele ouve, em deslocamentos a partir da base do SPI.
 constexpr uint64_t kSpiTell = 0x200;
-enum SpiTold : uint32_t { kSpiSend, kSpiCrc, kSpiMode, kSpiRead, kSpiSlaveMode };
+enum SpiTold : uint32_t { kSpiSend, kSpiCrc, kSpiMode, kSpiRead, kSpiSlaveMode, kSpiQuiet };
+// kSpiSend, acima do dado: o que chega com ele e' conhecido; e o RXNE no fim do que ja' esta' no fio.
+constexpr uint32_t kSpiSendKnown = 1u << 16, kSpiSendRxFull = 1u << 17;
 constexpr uint32_t kSpiReceived = 0x300, kSpiTaken = 0x304, kSpiFault = 0x308;
 
 struct Spi : lasecsimul::adapter::SpiWire {
@@ -27,13 +33,15 @@ struct Spi : lasecsimul::adapter::SpiWire {
 
     uint32_t mode = 0; // o CR1, e o SSOE do CR2 no bit 16
     uint64_t hz = 0;   // o relogio do barramento
-    bool txFull = false, crcFull = false;
+    bool txFull = false, crcFull = false, txKnown = false;
     uint16_t tx = 0, crc = 0;
     bool rxFull = false; // o RXNE, como o QEMU o ve
     uint8_t rxHigh = 0;
+    bool misoSteady = false; // ver spiGuestForecast
     bool nssLow = true;  // o pino NSS; sem pino nenhum, o chip le 0
     lasecsimul::adapter::SpiSlaveWire slave;
     std::deque<Event> events;
+    std::vector<uint8_t> quiet; // os bytes de kSpiQuiet ate' o ultimo
 
     bool on(unsigned bit) const { return ((mode >> bit) & 1u) != 0; }
     bool enabled() const { return on(6); }
@@ -71,9 +79,9 @@ inline void spiGive(Spi& spi, uint16_t data, bool always) {
 // Um quadro de 16 bits sao dois pedacos do motor; o rotulo diz qual.
 enum SpiPart : uint32_t { kWholeFrame, kFirstHalf, kSecondHalf };
 
-inline void spiPushFrame(Spi& spi, uint16_t data) {
+inline void spiPushFrame(Spi& spi, uint16_t data, bool known = false) {
     using namespace lasecsimul::adapter;
-    const uint32_t flags = (spi.onlySends() ? 0u : kSpiRxCaptureBit) | (spi.on(0) ? kSpiCphaBit : 0u);
+    const uint32_t flags = (spi.onlySends() || known ? 0u : kSpiRxCaptureBit) | (spi.on(0) ? kSpiCphaBit : 0u);
     data = spiOrder(spi, data, spi.wide());
     if (spi.wide()) spi.pendingBytes.push_back((data >> 8) | flags | (kFirstHalf << kSpiTagShift));
     spi.pendingBytes.push_back((data & 0xFFu) | flags | ((spi.wide() ? kSecondHalf : kWholeFrame) << kSpiTagShift));
@@ -89,7 +97,7 @@ inline void spiNext(Spi& spi, uint64_t atNs) {
             spiPushFrame(spi, 0);
         } else if (spi.txFull) {
             spi.txFull = false;
-            spiPushFrame(spi, spi.tx);
+            spiPushFrame(spi, spi.tx, spi.txKnown);
         } else if (spi.crcFull) {
             spi.crcFull = false;
             spiPushFrame(spi, spi.crc);
@@ -116,6 +124,21 @@ inline void spiRun(Spi& spi, uint64_t nowNs) {
         }
         spiNext(spi, atNs);
     }
+}
+
+/* kSpiQuiet: os quadros que o QEMU ja' pos no fio, um byte por escrita, na ordem do fio: [7:0] o byte, [15:8] quantos ainda
+ * vem, [31:16] quanto falta para o ultimo acabar, em 16 ns. Eles acabam nesse instante, um atras do outro. */
+inline void spiQuietByte(Spi& spi, uint32_t value, uint64_t nowNs) {
+    using namespace lasecsimul::adapter;
+    spi.quiet.push_back(static_cast<uint8_t>(value));
+    if (((value >> 8) & 0xFFu) != 0) return;
+    const uint64_t bitsPs = 8u * spi.quiet.size() * spi.bitPeriodPs, lengthNs = (bitsPs + 500u) / 1000u;
+    const uint64_t endNs = nowNs + 16u * (value >> 16);
+    for (const uint8_t byte : spi.quiet) spi.pendingBytes.push_back(byte | (spi.on(0) ? kSpiCphaBit : 0u));
+    spi.quiet.clear();
+    // Com um quadro ainda no fio (contado um a um, antes destes) eles seguem atras dele.
+    if (spi.phase == SpiPhase::Idle) spiStart(spi, spi.silence, endNs > lengthNs ? endNs - lengthNs : 0, false);
+    spiRun(spi, nowNs);
 }
 
 // O NSS, do pino ou do registrador: seleciona o escravo, e derruba um mestre que nao o dirige (RM0090 28.3.10, MODF).
@@ -154,6 +177,8 @@ inline void spiTold(Spi& spi, uint32_t what, uint32_t value, uint64_t nowNs) {
         }
         spi.tx = static_cast<uint16_t>(value);
         spi.txFull = true;
+        spi.txKnown = (value & kSpiSendKnown) != 0;
+        spi.rxFull = (value & kSpiSendRxFull) != 0;
         break;
     case kSpiCrc:
         spi.crc = static_cast<uint16_t>(value);
@@ -161,7 +186,8 @@ inline void spiTold(Spi& spi, uint32_t what, uint32_t value, uint64_t nowNs) {
         break;
     case kSpiMode:
     case kSpiSlaveMode: spiSetMode(spi, value, nowNs); return;
-    case kSpiRead: spi.rxFull = false; return;
+    case kSpiRead: spi.rxFull = value != 0; return; // o DR foi lido, ou (1) tem um dado que so' o QEMU conhece
+    case kSpiQuiet: spiQuietByte(spi, value, nowNs); return;
     default: return;
     }
     spiNext(spi, nowNs);

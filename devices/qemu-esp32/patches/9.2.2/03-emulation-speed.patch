@@ -304,7 +304,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
 +    call_rcu(cpu->tb_jmp_cache, tb_jmp_cache_free, rcu);
  }
 diff --git a/accel/tcg/cputlb.c b/accel/tcg/cputlb.c
-index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6ddade4f6ab 100644
+index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ecd4853616 100644
 --- a/accel/tcg/cputlb.c
 +++ b/accel/tcg/cputlb.c
 @@ -18,6 +18,8 @@
@@ -324,15 +324,18 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
  #include "qemu/atomic.h"
  #include "qemu/atomic128.h"
  #include "exec/translate-all.h"
-@@ -47,6 +50,7 @@
+@@ -47,6 +50,10 @@
  #endif
  #include "tcg/tcg-ldst.h"
  #include "tcg/oversized-guest.h"
 +#include "sysemu/cpu-timers.h"
++#ifdef TARGET_ARM
++#include "target/arm/tcg/poll-count.h"
++#endif
  
  /* DEBUG defines, enable DEBUG_TLB_LOG to log to the CPU_LOG_MMU target */
  /* #define DEBUG_TLB */
-@@ -157,15 +161,14 @@ static void tlb_window_reset(CPUTLBDesc *desc, int64_t ns,
+@@ -157,15 +164,14 @@ static void tlb_window_reset(CPUTLBDesc *desc, int64_t ns,
  static void tb_jmp_cache_clear_page(CPUState *cpu, vaddr page_addr)
  {
      CPUJumpCache *jc = cpu->tb_jmp_cache;
@@ -352,7 +355,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
      }
  }
  
-@@ -561,6 +564,25 @@ static void tlb_flush_page_by_mmuidx_async_0(CPUState *cpu,
+@@ -561,6 +567,25 @@ static void tlb_flush_page_by_mmuidx_async_0(CPUState *cpu,
      tb_jmp_cache_clear_page(cpu, addr);
  }
  
@@ -378,7 +381,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
  /**
   * tlb_flush_page_by_mmuidx_async_1:
   * @cpu: cpu on which to flush
-@@ -1170,6 +1192,7 @@ void tlb_set_page_full(CPUState *cpu, int mmu_idx,
+@@ -1170,6 +1195,7 @@ void tlb_set_page_full(CPUState *cpu, int mmu_idx,
      full = &desc->fulltlb[index];
      full->xlat_section = iotlb - addr_page;
      full->phys_addr = paddr_page;
@@ -386,11 +389,11 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
  
      /* Now calculate the new entry */
      tn.addend = addend - addr_page;
-@@ -1260,9 +1283,222 @@ static inline void cpu_unaligned_access(CPUState *cpu, vaddr addr,
+@@ -1260,9 +1286,411 @@ static inline void cpu_unaligned_access(CPUState *cpu, vaddr addr,
                                            mmu_idx, retaddr);
  }
  
-+#ifdef TARGET_XTENSA
++#if defined(TARGET_XTENSA) || defined(TARGET_ARM)
 +/*
 + * LasecSimul: a guest waiting for a peripheral in a loop -- while (SPI.cmd.usr), an I2C or RMT status,
 + * a pin -- reads the same registers over and over. Executed pass by pass, a display redraw spent most of
@@ -409,6 +412,10 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
 +#define POLL_FIRST_SKIP 64
 +#define POLL_MAX_SKIP 60000 /* half a millisecond or less */
 +
++#ifdef TARGET_ARM
++#define MMIO_POLL_WORDS 19 /* r0 to r14, NF, ZF, CF, VF */
++#endif
++
 +typedef struct MmioPoll {
 +    uint64_t anchor, pass, last_pass;
 +    int64_t left, waited;
@@ -417,6 +424,18 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
 +    int loads, last_loads;
 +    bool repeats; /* the anchor load came back: whole passes are compared */
 +    bool watched; /* loop_trace_watch() is on */
++#ifdef TARGET_ARM
++    uint32_t last[MMIO_POLL_WORDS]; /* the registers and the flags at the anchor, a pass ago */
++    int counter;                    /* the only register that each pass leaves with another value; -1: none */
++    uint32_t step;                  /* what it adds to it */
++    bool counted;                   /* the last pass did just that */
++    uint32_t last_moved[2];         /* what it added to NF and ZF, which hold the result of a comparison: @step, 0 or
++                                     * -@step, with the count on the right side of it */
++    struct {
++        uint64_t loop;
++        ArmPollCount count;
++    } counts[16];
++#endif
 +    uint64_t known[256]; /* loops that were watched: hash, and in bit 0 whether they do more */
 +} MmioPoll;
 +
@@ -427,6 +446,158 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
 +    h = (h ^ v) * UINT64_C(0x9E3779B97F4A7C15);
 +    return h ^ (h >> 29);
 +}
++
++#ifdef TARGET_XTENSA
++/* Where the load is: a load from a device ends its block (tb_io_insn_pc()), and the PC is where that starts. */
++static inline uint64_t mmio_poll_site(CPUArchState *env)
++{
++    return env->pc;
++}
++
++/* What of the CPU a pass of the loop leaves as it found it. LCOUNT too: a LOOP around one load waits that many times
++ * for the register, not for ever. */
++static uint64_t mmio_poll_state(MmioPoll *p, CPUArchState *env, uint64_t h)
++{
++    h = mmio_poll_mix(h, env->sregs[SAR] | (uint64_t)env->sregs[LCOUNT] << 32);
++    for (int i = 0; i < 16; i += 2) {
++        h = mmio_poll_mix(h, env->regs[i] | (uint64_t)env->regs[i + 1] << 32);
++    }
++    return h;
++}
++
++/* A device that does not say until when a load holds is polled in steps of a quarter of the wait. */
++#define MMIO_POLL_GUESS true
++
++static inline void mmio_poll_first(MmioPoll *p, CPUArchState *env) {}
++static inline bool mmio_poll_again(MmioPoll *p, CPUArchState *env) { return true; }
++static inline uint64_t mmio_poll_loop(MmioPoll *p, uint64_t loop) { return loop; }
++static inline int64_t mmio_poll_passes(MmioPoll *p, CPUArchState *env, uint64_t loop, int64_t pass) { return INT64_MAX; }
++static inline void mmio_poll_count(MmioPoll *p, CPUArchState *env, int64_t passes) {}
++#else
++/* With CF_PCREL, as every TB of a machine has here, the PC is right at the start of each block. */
++static inline uint64_t mmio_poll_site(CPUArchState *env)
++{
++    return env->regs[15];
++}
++
++/* N, Z, C and V as the instructions see them: the words also hold the result they come from. */
++static inline uint32_t mmio_poll_flags(const uint32_t *flags)
++{
++    return flags[0] >> 31 | (flags[1] == 0) << 1 | flags[2] << 2 | flags[3] >> 31 << 3;
++}
++
++static void mmio_poll_words(CPUArchState *env, uint32_t *now)
++{
++    memcpy(now, env->regs, 15 * sizeof(uint32_t));
++    now[15] = env->NF;
++    now[16] = env->ZF;
++    now[17] = env->CF;
++    now[18] = env->VF;
++}
++
++static uint64_t mmio_poll_state(MmioPoll *p, CPUArchState *env, uint64_t h)
++{
++    uint32_t now[MMIO_POLL_WORDS];
++
++    mmio_poll_words(env, now);
++    if (p->counter >= 0) {
++        now[p->counter] = 0;
++    }
++    for (int i = 0; i < 14; i += 2) {
++        h = mmio_poll_mix(h, now[i] | (uint64_t)now[i + 1] << 32);
++    }
++    return mmio_poll_mix(h, now[14] | (uint64_t)mmio_poll_flags(&now[15]) << 32);
++}
++
++static void mmio_poll_first(MmioPoll *p, CPUArchState *env)
++{
++    p->counter = -1;
++    p->counted = false;
++    mmio_poll_words(env, p->last);
++}
++
++/* At the anchor, after a whole pass: which register it left with another value, if it is only one. False: the pass was
++ * not like the one before. */
++static bool mmio_poll_again(MmioPoll *p, CPUArchState *env)
++{
++    uint32_t now[MMIO_POLL_WORDS];
++    int counter = -1, others = 0;
++
++    mmio_poll_words(env, now);
++    for (int i = 0; i < 15; i++) {
++        if (now[i] != p->last[i]) {
++            others += counter >= 0;
++            counter = i;
++        }
++    }
++    if (others) {
++        counter = -1;
++    }
++    const uint32_t step = counter < 0 ? 0 : now[counter] - p->last[counter];
++    const bool same = !others && counter == p->counter && (counter < 0 || step == p->step);
++
++    p->counter = counter;
++    p->step = step;
++    p->last_moved[0] = now[15] - p->last[15];
++    p->last_moved[1] = now[16] - p->last[16];
++    p->counted = counter >= 0 && (p->last_moved[0] == 0 || p->last_moved[0] == step || p->last_moved[0] == -step) &&
++                 (p->last_moved[1] == 0 || p->last_moved[1] == step || p->last_moved[1] == -step) &&
++                 mmio_poll_flags(&now[15]) == mmio_poll_flags(&p->last[15]);
++    memcpy(p->last, now, sizeof(now));
++    return same && (counter < 0 || p->counted);
++}
++
++/* The same code with another register that counts, or by another step, is another loop. */
++static inline uint64_t mmio_poll_loop(MmioPoll *p, uint64_t loop)
++{
++    return p->counter < 0 ? loop : mmio_poll_mix(loop, p->step | (uint64_t)(p->counter + 1) << 32);
++}
++
++/* The loop was watched: what it compares the count with. */
++static bool mmio_poll_learn(MmioPoll *p, CPUArchState *env, uint64_t loop, int64_t pass)
++{
++    ArmPollCount count;
++    const uint32_t *blocks;
++    unsigned n;
++
++    if (!loop_trace_watched_path(env_cpu(env), &blocks, &n) || !tb_io_insn_pc(env->regs[15]) ||
++        !arm_poll_count_analyze(env_cpu(env), env->regs[15], pass, blocks, n, p->counter, p->step, &count)) {
++        return false;
++    }
++    p->counts[(loop >> 8) % ARRAY_SIZE(p->counts)].loop = loop;
++    p->counts[(loop >> 8) % ARRAY_SIZE(p->counts)].count = count;
++    return true;
++}
++
++/* How many passes like the last one there are before the count gets to something it is compared with. -1: this loop was
++ * forgotten. */
++static int64_t mmio_poll_passes(MmioPoll *p, CPUArchState *env, uint64_t loop, int64_t pass)
++{
++    if (p->counter < 0) {
++        return INT64_MAX;
++    }
++    if (p->counts[(loop >> 8) % ARRAY_SIZE(p->counts)].loop != loop) {
++        return -1;
++    }
++    return arm_poll_count_passes(env, &p->counts[(loop >> 8) % ARRAY_SIZE(p->counts)].count, env->regs[p->counter],
++                                 p->step);
++}
++
++/* These passes went by. The load is alone in its block and does not use the counter: it is nowhere but here. */
++static void mmio_poll_count(MmioPoll *p, CPUArchState *env, int64_t passes)
++{
++    if (p->counter >= 0) {
++        env->regs[p->counter] += p->step * (uint32_t)passes;
++        env->NF += p->last_moved[0] * (uint32_t)passes;
++        env->ZF += p->last_moved[1] * (uint32_t)passes;
++        mmio_poll_words(env, p->last);
++    }
++}
++
++/* Only the loads the devices vouch for: the peripherals of the STM32 were not all looked at for values that change
++ * with the time and no timer. */
++#define MMIO_POLL_GUESS false
++#endif
 +
 +/* Which load this is and what it returned. The state of the CPU is only looked at once the same load came
 + * back with the same value: almost none of the reads of a driver is a loop. */
@@ -447,7 +618,8 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
 +    }
 +    /* A load from a device ends its block (tb_io_insn_pc()): where that starts says which load it is, in any
 +     * translation. */
-+    const uint64_t key = mmio_poll_mix(mmio_poll_mix(env->pc, addr), val) | 1;
++    const uint64_t site = mmio_poll_site(env);
++    const uint64_t key = mmio_poll_mix(mmio_poll_mix(site, addr), val) | 1;
 +    const int64_t left = cpu->neg.icount_decr.u16.low + cpu->icount_extra;
 +    const int64_t insns = p->left - left; /* negative: another slice */
 +    p->left = left;
@@ -469,11 +641,10 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
 +    if (!p->repeats && key != p->anchor) {
 +        return;
 +    }
-+    /* LCOUNT too: a LOOP around one load waits that many times for the register, not for ever. */
-+    uint64_t h = mmio_poll_mix(key, env->sregs[SAR] | (uint64_t)env->sregs[LCOUNT] << 32);
-+    for (int i = 0; i < 16; i += 2) {
-+        h = mmio_poll_mix(h, env->regs[i] | (uint64_t)env->regs[i + 1] << 32);
++    if (!p->repeats) {
++        mmio_poll_first(p, env);
 +    }
++    const uint64_t h = mmio_poll_state(p, env, key);
 +    if (!p->repeats) {
 +        /* The second time here. A pass with this load alone is already known; a longer one starts now. */
 +        p->repeats = true;
@@ -489,13 +660,14 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
 +    if (key != p->anchor) {
 +        return;
 +    }
-+    const bool repeated = p->pass == p->last_pass && p->loads == p->last_loads;
++    const bool repeated = mmio_poll_again(p, env) && p->pass == p->last_pass && p->loads == p->last_loads;
 +    if (unlikely(p->watched && !repeated)) {
 +        loop_trace_watch_pass(cpu);
 +    }
 +    const int64_t pass = p->pass_left - left;
 +    const int64_t held = p->until;
-+    const uint64_t loop = mmio_poll_mix(mmio_poll_mix(env->pc, addr), (uint64_t)pass << 8 | p->loads) & ~UINT64_C(1);
++    const uint64_t loop = mmio_poll_loop(p, mmio_poll_mix(mmio_poll_mix(site, addr), (uint64_t)pass << 8 | p->loads)) &
++                          ~UINT64_C(1);
 +    p->last_pass = p->pass;
 +    p->last_loads = p->loads;
 +    p->pass = 0;
@@ -516,6 +688,11 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
 +        } else {
 +            p->watched = false;
 +            *known = loop | loop_trace_watch(cpu, false);
++#ifdef TARGET_ARM
++            if (p->counter >= 0) {
++                *known = loop | !mmio_poll_learn(p, env, loop, pass);
++            }
++#endif
 +        }
 +        return;
 +    }
@@ -529,19 +706,30 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
 +    }
 +    int64_t skip = left;
 +    if (!held) {
++        if (!MMIO_POLL_GUESS) {
++            return;
++        }
 +        skip = MIN(MIN(MAX(p->waited / 4, POLL_FIRST_SKIP), POLL_MAX_SKIP), left);
 +    } else if (held != MEMORY_READ_UNTIL_TIMER) {
 +        skip = MIN(left, icount_cpu_insns_until(cpu, held));
 +    }
-+    skip -= skip % pass; /* the next pass starts where it would */
-+    if (skip <= 0) {
++    const int64_t alike = mmio_poll_passes(p, env, loop, pass);
++    if (unlikely(alike < 0)) {
++        *known = 0; /* look at it again */
 +        return;
 +    }
++    const int64_t passes = MIN(skip / pass, alike); /* whole ones: the next pass starts where it would */
++    if (passes <= 0) {
++        return;
++    }
++    skip = passes * pass;
 +    icount_cpu_skip(cpu, skip);
++    mmio_poll_count(p, env, passes);
 +    p->left = p->pass_left = left - skip;
 +    p->waited += skip;
 +}
 +
++#ifdef TARGET_XTENSA
 +/*
 + * The same load in a zero-overhead loop: esp_timer_get_time() reads the latched time over and over until it is
 + * another one, or 40 times -- always 40 when micros() is asked twice in a tick. Nothing changes the register
@@ -586,6 +774,10 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
 +    }
 +}
 +
++#else
++static void mmio_counted_loop(CPUArchState *env, MemoryRegion *mr, hwaddr offset, uint64_t val, uintptr_t retaddr) {}
++#endif
++
 +static void mmio_poll_store(CPUState *cpu)
 +{
 +    if (cpu->cpu_index >= 0 && cpu->cpu_index < ARRAY_SIZE(mmio_polls)) {
@@ -610,7 +802,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
  {
      MemoryRegionSection *section;
      hwaddr mr_offset;
-@@ -1273,25 +1509,133 @@ io_prepare(hwaddr *out_offset, CPUState *cpu, hwaddr xlat,
+@@ -1273,25 +1701,133 @@ io_prepare(hwaddr *out_offset, CPUState *cpu, hwaddr xlat,
      if (!cpu->neg.can_do_io) {
          cpu_io_recompile(cpu, retaddr);
      }
@@ -643,9 +835,9 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
                                                  access_type, mmu_idx,
 -                                                full->attrs, response, retaddr);
 +                                                attrs, response, retaddr);
-+    }
-+}
-+
+     }
+ }
+ 
 +/*
 + * LasecSimul: nearly every device access of the guest is a 32-bit load or store of a register its device
 + * takes as it is (MemoryRegion.plain_io32). These go from the TLB entry to the device: the section is
@@ -682,9 +874,9 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
 +    if (mr->dev && !mr->disable_reentrancy_guard) {
 +        mr->dev->mem_reentrancy_guard.engaged_in_io = true;
 +        cpu->mem_io_guard = &mr->dev->mem_reentrancy_guard;
-     }
- }
- 
++    }
++}
++
 +static inline void io_guard_end(CPUState *cpu)
 +{
 +    if (cpu->mem_io_guard) {
@@ -749,7 +941,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
  /* Return true if ADDR is present in the victim tlb, and has been copied
     back to the main tlb.  */
  static bool victim_tlb_hit(CPUState *cpu, size_t mmu_idx, size_t index,
-@@ -1930,7 +2274,8 @@ static void *atomic_mmu_lookup(CPUState *cpu, vaddr addr, MemOpIdx oi,
+@@ -1930,7 +2466,8 @@ static void *atomic_mmu_lookup(CPUState *cpu, vaddr addr, MemOpIdx oi,
   * Load @size bytes from @addr, which is memory-mapped i/o.
   * The bytes are concatenated in big-endian order with @ret_be.
   */
@@ -759,7 +951,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
                                  uint64_t ret_be, vaddr addr, int size,
                                  int mmu_idx, MMUAccessType type, uintptr_t ra,
                                  MemoryRegion *mr, hwaddr mr_offset)
-@@ -1947,14 +2292,18 @@ static uint64_t int_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1947,14 +2484,18 @@ static uint64_t int_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
          this_mop |= MO_BE;
  
          r = memory_region_dispatch_read(mr, mr_offset, &val,
@@ -780,7 +972,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
          ret_be = (ret_be << (this_size * 8)) | val;
          addr += this_size;
          mr_offset += this_size;
-@@ -1972,16 +2321,19 @@ static uint64_t do_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1972,16 +2513,19 @@ static uint64_t do_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
      MemoryRegion *mr;
      hwaddr mr_offset;
      MemTxAttrs attrs;
@@ -804,7 +996,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
  }
  
  static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
-@@ -1992,18 +2344,21 @@ static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1992,18 +2536,21 @@ static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
      MemoryRegion *mr;
      hwaddr mr_offset;
      MemTxAttrs attrs;
@@ -830,7 +1022,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
                          MMU_DATA_LOAD, ra, mr, mr_offset + size - 8);
      return int128_make128(b, a);
  }
-@@ -2277,6 +2632,9 @@ static uint32_t do_ld_4(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
+@@ -2277,6 +2824,9 @@ static uint32_t do_ld_4(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
      uint32_t ret;
  
      if (unlikely(p->flags & TLB_MMIO)) {
@@ -840,7 +1032,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
          ret = do_ld_mmio_beN(cpu, p->full, 0, p->addr, 4, mmu_idx, type, ra);
          if ((memop & MO_BSWAP) == MO_LE) {
              ret = bswap32(ret);
-@@ -2471,7 +2829,8 @@ static Int128 do_ld16_mmu(CPUState *cpu, vaddr addr,
+@@ -2471,7 +3021,8 @@ static Int128 do_ld16_mmu(CPUState *cpu, vaddr addr,
   * The bytes to store are extracted in little-endian order from @val_le;
   * return the bytes of @val_le beyond @p->size that have not been stored.
   */
@@ -850,7 +1042,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
                                  uint64_t val_le, vaddr addr, int size,
                                  int mmu_idx, uintptr_t ra,
                                  MemoryRegion *mr, hwaddr mr_offset)
-@@ -2487,9 +2846,9 @@ static uint64_t int_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -2487,9 +3038,9 @@ static uint64_t int_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
          this_mop |= MO_LE;
  
          r = memory_region_dispatch_write(mr, mr_offset, val_le,
@@ -862,7 +1054,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
                        mmu_idx, r, ra);
          }
          if (this_size == 8) {
-@@ -2513,15 +2872,18 @@ static uint64_t do_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -2513,15 +3064,18 @@ static uint64_t do_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
      hwaddr mr_offset;
      MemoryRegion *mr;
      MemTxAttrs attrs;
@@ -884,7 +1076,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
                             ra, mr, mr_offset);
  }
  
-@@ -2533,17 +2895,20 @@ static uint64_t do_st16_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -2533,17 +3087,20 @@ static uint64_t do_st16_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
      MemoryRegion *mr;
      hwaddr mr_offset;
      MemTxAttrs attrs;
@@ -909,7 +1101,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..5a80ccd10bbbc5a850cedd00bf91f6dd
                             size - 8, mmu_idx, ra, mr, mr_offset + 8);
  }
  
-@@ -2691,6 +3056,9 @@ static void do_st_4(CPUState *cpu, MMULookupPageData *p, uint32_t val,
+@@ -2691,6 +3248,9 @@ static void do_st_4(CPUState *cpu, MMULookupPageData *p, uint32_t val,
          if ((memop & MO_BSWAP) != MO_LE) {
              val = bswap32(val);
          }
@@ -938,10 +1130,10 @@ index fe109724c689074b0cf01711a5c20841cfa207b7..aa02c5b3f8b425b9d5bc4558b6a54647
  #else
 diff --git a/accel/tcg/loop-trace.c b/accel/tcg/loop-trace.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..1bb7c12f1f061de3cdbff638207d61e456080bbc
+index 0000000000000000000000000000000000000000..947da1392500f7a8d04358740a9c3f6be8f3576b
 --- /dev/null
 +++ b/accel/tcg/loop-trace.c
-@@ -0,0 +1,1348 @@
+@@ -0,0 +1,1367 @@
 +/*
 + * LasecSimul: a guest that goes round and round without getting anywhere.
 + *
@@ -1016,6 +1208,7 @@ index 0000000000000000000000000000000000000000..1bb7c12f1f061de3cdbff638207d61e4
 +#define TRACE_EARLY      8    /* events well before the expected one, until that is not expected anymore */
 +#define TRACE_LATE       4    /* passes: an event that much later than expected is still that one */
 +#define TRACE_SPOIL      0x5AC3A53Cu
++#define TRACE_WATCHED    64   /* blocks of a pass, for loop_trace_watched_path() */
 +
 +#define STATE_WORDS ((sizeof(CPUArchState) - offsetof(CPUArchState, regs)) / sizeof(uint32_t))
 +/* The word of the state with the interrupts asked for. The main loop writes it while this vCPU runs (a pin, a byte of a
@@ -1074,6 +1267,9 @@ index 0000000000000000000000000000000000000000..1bb7c12f1f061de3cdbff638207d61e4
 +    int64_t from;            /* left in the slice when ran was up to date, less what was jumped over since */
 +    int64_t gained;          /* instructions jumped over in this attempt */
 +    bool more;               /* what loop_trace_watch() saw */
++    bool wrote;              /* and whether that was more than another state */
++    unsigned watched_blocks; /* of that pass, in the order they ran; more than fit: only the first ones are there */
++    uint32_t watched[TRACE_WATCHED];
 +    unsigned blocks, next_check, breaks;
 +    unsigned give_up;        /* at this many blocks */
 +    TraceLoop *entry;        /* the known loop whose head started this attempt, and the next block is it */
@@ -1897,6 +2093,7 @@ index 0000000000000000000000000000000000000000..1bb7c12f1f061de3cdbff638207d61e4
 +    LoopTrace *t = traces[cpu->cpu_index];
 +
 +    t->more = false;
++    t->watched_blocks = 0;
 +    memcpy(t->state, cpu_state(cpu), sizeof(t->state));
 +}
 +
@@ -1915,6 +2112,7 @@ index 0000000000000000000000000000000000000000..1bb7c12f1f061de3cdbff638207d61e4
 +        cpu->loop_trace = t;
 +        cpu->tcg_cflags |= CF_TRACE;
 +    } else {
++        t->wrote = t->more;
 +        t->more |= !same_state(cpu, t->state);
 +        cpu->loop_trace = NULL;
 +        cpu->tcg_cflags &= ~CF_TRACE;
@@ -1922,6 +2120,15 @@ index 0000000000000000000000000000000000000000..1bb7c12f1f061de3cdbff638207d61e4
 +    /* Blocks chained to each other do not look at tcg_cflags. */
 +    qatomic_set(&cpu->neg.icount_decr.u16.high, -1);
 +    return t->more;
++}
++
++bool loop_trace_watched_path(CPUState *cpu, const uint32_t **blocks, unsigned *count)
++{
++    LoopTrace *t = traces[cpu->cpu_index];
++
++    *blocks = t->watched;
++    *count = t->watched_blocks;
++    return !t->wrote && t->watched_blocks <= TRACE_WATCHED;
 +}
 +
 +static bool speculating(LoopTrace *t)
@@ -2206,6 +2413,10 @@ index 0000000000000000000000000000000000000000..1bb7c12f1f061de3cdbff638207d61e4
 +
 +    if (likely(t)) {
 +        if (t->phase == TRACE_WATCH) {
++            if (t->watched_blocks < TRACE_WATCHED) {
++                t->watched[t->watched_blocks] = pc;
++            }
++            t->watched_blocks++;
 +            return;
 +        }
 +        if (pc >> 32 && !t->stepped) {
@@ -2292,10 +2503,10 @@ index 0000000000000000000000000000000000000000..1bb7c12f1f061de3cdbff638207d61e4
 +}
 diff --git a/accel/tcg/loop-trace.h b/accel/tcg/loop-trace.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..a40a54b619877ddb268dde1ff26228cfbe1bfcad
+index 0000000000000000000000000000000000000000..addfb76cfae3283c05f6a8a765ff4b6982c8777a
 --- /dev/null
 +++ b/accel/tcg/loop-trace.h
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,42 @@
 +/*
 + * LasecSimul: a guest that goes round and round without getting anywhere.
 + *
@@ -2330,6 +2541,9 @@ index 0000000000000000000000000000000000000000..a40a54b619877ddb268dde1ff26228cf
 +bool loop_trace_watch(CPUState *cpu, bool on);
 +bool loop_trace_watching(CPUState *cpu);
 +void loop_trace_watch_pass(CPUState *cpu);
++/* After that: the blocks of the pass, in the order they ran. False: it wrote to memory or to a device, or there are too
++ * many of them. */
++bool loop_trace_watched_path(CPUState *cpu, const uint32_t **blocks, unsigned *count);
 +/* Before an access to a device. May leave through cpu_loop_exit(). */
 +void loop_trace_access(CPUState *cpu, MemoryRegion *mr, hwaddr offset, bool write);
 +#endif

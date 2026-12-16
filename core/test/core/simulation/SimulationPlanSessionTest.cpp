@@ -117,6 +117,34 @@ void quietCircuitServicesTelemetryRequests() {
           "telemetry refresh does not advance the electrical clock");
 }
 
+// Andando, um pedido leva o quadro que o anterior mandou tirar. Pausada, o pedido pode ser o ultimo (o depurador parou
+// numa linha): o quadro tem de ser o do instante da pausa, nao o de antes.
+void pausedTelemetryIsCurrent() {
+    plugins::GlobalPluginCache cache;
+    SimulationSession session(cache);
+    registerFactories(session);
+    (void)session.addComponent("sources.rail", {});
+    session.scheduler().setMaximumTimeStepNs(1000);
+    session.scheduler().start();
+    bool published = false;
+    for (int attempt = 0; attempt < 200 && !published; ++attempt) {
+        try { (void)session.getTelemetryFrameSnapshot({}); published = true; } catch (const std::runtime_error&) {}
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    CHECK(published, "telemetria publicada com a simulacao andando");
+    std::this_thread::sleep_for(std::chrono::milliseconds(30)); // ninguem pede: o quadro publicado envelhece
+    session.scheduler().pause();
+    uint64_t pausedNs = session.scheduler().nowNs();
+    for (int attempt = 0; attempt < 100; ++attempt) { // o passo em curso termina
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        if (session.scheduler().nowNs() == pausedNs) break;
+        pausedNs = session.scheduler().nowNs();
+    }
+    const TelemetryFrameSnapshot frame = session.getTelemetryFrameSnapshot({});
+    CHECK(frame.timestampNs == pausedNs, "com a simulacao pausada, o quadro e' o do instante da pausa");
+    session.scheduler().stop();
+}
+
 void sessionCompilesAndAdvancesSignalPlan() {
     plugins::GlobalPluginCache cache;
     SimulationSession session(cache);
@@ -203,6 +231,7 @@ void sessionCoordinatesAdaptiveDynamicsAndDiscontinuities() {
 
 int main() {
     quietCircuitServicesTelemetryRequests();
+    pausedTelemetryIsCurrent();
     sessionPublishesOnlyAtStoppedBoundaries();
     sessionCompilesAndAdvancesSignalPlan();
     sessionCoordinatesAdaptiveDynamicsAndDiscontinuities();

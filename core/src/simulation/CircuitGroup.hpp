@@ -185,6 +185,7 @@ public:
         m_admittanceChanged = true;
         m_currentChanged = true;
         m_singular = false;
+        m_direct = false;
         m_lastRcond = 0.0;
         m_baseValid = false;
         clearLowRankUpdate();
@@ -210,6 +211,10 @@ public:
             clearLowRankUpdate();
             return;
         }
+        if (tryDirect()) {
+            m_admittanceChanged = false;
+            return;
+        }
         if (tryLowRankUpdate()) {
             m_admittanceChanged = false;
             ++m_lowRankUpdates;
@@ -224,7 +229,51 @@ public:
     uint64_t lowRankUpdateCount() const { return m_lowRankUpdates; }
 
 private:
+    /** Um ou dois nós, sem corrente de ramo -- um pino ligado a outro, um RC --, com caminho claro para o terra: a
+     * eliminação inteira cabe em solve(), sem fatoração guardada. É o grupo típico da rede de um pino de MCU, resolvido a
+     * cada borda, e montar a LU (ou a atualização de posto baixo) de um 2 x 2 custava mais que todo o resto do passo.
+     * Bloco flutuante, linha vazia ou sistema mal condicionado: o caminho geral, que sabe tratá-los. */
+    bool tryDirect() {
+        m_direct = false;
+        const Eigen::Index n = m_admittance.rows();
+        if (n > 2 || m_extraVariableCount != 0) return false;
+        const double a = m_admittance(0, 0);
+        if (!(a > 0.0) || !std::isfinite(a)) return false;
+        if (n == 2) {
+            const double b = m_admittance(0, 1), c = m_admittance(1, 0), d = m_admittance(1, 1);
+            if (!(d > 0.0) || !std::isfinite(d) || !std::isfinite(b) || !std::isfinite(c)) return false;
+            // Flutuante (applyFloatingGauge): cada linha soma zero. Aqui é preciso que falte muito para isso, e que o
+            // determinante equilibrado esteja longe do zero: os dois pela mesma folga.
+            if (b != 0.0 || c != 0.0) {
+                if (std::abs(a + b) <= (a + std::abs(b)) * kNearlyFloatingTolerance &&
+                    std::abs(c + d) <= (d + std::abs(c)) * kNearlyFloatingTolerance) return false;
+                if (!(std::abs(1.0 - (b / a) * (c / d)) > kNearlyFloatingTolerance)) return false;
+            }
+        }
+        clearLowRankUpdate();
+        m_baseValid = false;
+        m_factorization.reset();
+        m_useSparse = false;
+        m_singular = false;
+        m_lastRcond = 1.0;
+        m_direct = true;
+        return true;
+    }
+
+    void solveDirect() {
+        if (m_admittance.rows() == 1) {
+            m_lastSolution(0) = m_rhs(0) / m_admittance(0, 0);
+            return;
+        }
+        // Pivô parcial no sistema equilibrado: com as duas diagonais em 1 a linha do pivô é sempre a primeira.
+        const double a = m_admittance(0, 0), b = m_admittance(0, 1), c = m_admittance(1, 0), d = m_admittance(1, 1);
+        const double factor = c / a;
+        m_lastSolution(1) = (m_rhs(1) - factor * m_rhs(0)) / (d - factor * b);
+        m_lastSolution(0) = (m_rhs(0) - b * m_lastSolution(1)) / a;
+    }
+
     void fullFactor() {
+        m_direct = false;
         clearLowRankUpdate();
         m_baseValid = false;
         m_baseInverse.resize(0, 0);
@@ -564,6 +613,15 @@ public:
 
     const Eigen::VectorXd& solve() {
         m_currentChanged = false;
+        if (m_direct) {
+            solveDirect();
+            if (!m_lastSolution.allFinite()) {
+                m_lastSolution.setZero();
+                m_singular = true;
+                m_direct = false;
+            }
+            return m_lastSolution;
+        }
         if (m_singular || (!m_useSparse && !m_factorization) || (m_useSparse && !m_sparseFactorization)) {
             m_lastSolution.setZero();
             return m_lastSolution;
@@ -655,6 +713,7 @@ private:
     bool m_admittanceChanged = true;
     bool m_currentChanged = true;
     bool m_singular = false;
+    bool m_direct = false; // ver tryDirect()
     double m_lastRcond = 0.0;
 };
 

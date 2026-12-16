@@ -278,7 +278,7 @@ int main() {
         TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(50u) == lasecsimul::QemuModule::kNoWakeup,
                     "Com SIG_IN_SEL, o pad do IO_MUX (GPIO3) nao chega ao UART0 RX");
         gpioModule->setInputLevelAt(4, false, 100u);
-        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(100u) == 2'500u,
+        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(100u) == 47'500u,
                     "GPIO Matrix roteia GPIO4 para UART0 RX e agenda o start bit");
         gpioModule->writeRegisterAt(0x3FF44000 + 0x130 + 14u * 4u, 4u, 0); // sem SIG_IN_SEL: so' o IO_MUX
         if (uart0Module) uart0Module->reset();
@@ -290,12 +290,12 @@ int main() {
         TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(0) == lasecsimul::QemuModule::kNoWakeup,
                     "Sem SIG_IN_SEL, o pad da matriz (GPIO4) nao chega ao UART0 RX");
         gpioModule->setInputLevelAt(3, false, 0);
-        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(0) == 2'500u,
-                    "UART0 RX agenda amostra no meio do start bit");
+        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(0) == 47'500u,
+                    "UART0 RX agenda um despertar so', no meio do stop");
 
         if (uart0Module) uart0Module->onWakeup(2'500u);
-        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(2'500u) == 5'000u,
-                    "UART0 RX agenda primeira amostra de dado um bit depois");
+        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(2'500u) == 45'000u,
+                    "UART0 RX: um despertar antes da hora nao muda o fim do quadro");
 
         const bool rxBits[8] = {true, false, true, false, false, true, false, true}; // 0xA5, LSB first
         for (uint32_t i = 0; i < 8; ++i) {
@@ -312,6 +312,21 @@ int main() {
         TEST_ASSERT(uart0Module && (uart0Module->readRegister(0x3FF40000 + 0x1C) & 0xFFu) == 0u,
                     "UART0 RX FIFO decrementa apos leitura");
 
+        // O mesmo byte pelas bordas, sem despertar nenhum antes do fim: 0xA5 so' muda de nivel em seis bits. E um pulso que
+        // nao chega ao meio do start bit nao e' um quadro, nem atrapalha o que comeca logo depois.
+        gpioModule->setInputLevelAt(3, false, 60'000u);
+        gpioModule->setInputLevelAt(3, true, 61'000u);
+        constexpr uint64_t kFrameNs = 64'000u;
+        gpioModule->setInputLevelAt(3, false, kFrameNs);
+        for (uint32_t i = 0; i < 8; ++i) gpioModule->setInputLevelAt(3, rxBits[i], kFrameNs + (i + 1u) * 5'000u);
+        gpioModule->setInputLevelAt(3, true, kFrameNs + 45'000u);
+        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(kFrameNs + 45'000u) == 2'500u,
+                    "UART0 RX: o quadro depois de um pulso curto termina no tempo dele");
+        if (uart0Module) uart0Module->onWakeup(kFrameNs + 47'500u);
+        TEST_ASSERT(uart0Module && (uart0Module->readRegister(0x3FF40000 + 0x1C) & 0xFFu) == 1u &&
+                        uart0Module->readRegister(0x3FF40000 + 0x00) == 0xA5u,
+                    "UART0 RX amostra pelas bordas: um byte so', 0xA5");
+
         // O stamp do MCU amostra todo pad a cada solve; o GPIO so' repassa um nivel novo aos sinais
         // roteados. Repetir o nivel nao gera borda; depois do reset do periferico (RX volta ao repouso
         // alto) a primeira amostra do pad chega de novo -- um pad baixo vira start bit, como antes.
@@ -322,12 +337,12 @@ int main() {
         TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(10u) == QemuModule::kNoWakeup,
                     "UART0 RX: o mesmo nivel alto repetido nao inicia recepcao");
         gpioModule->setInputVoltageAt(3, 0.0, 100u);
-        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(100u) == 2'500u,
+        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(100u) == 47'500u,
                     "UART0 RX: queda do pad roteada inicia o start bit");
         if (uart0Module) uart0Module->reset();
         if (uart0Module) uart0Module->writeRegisterAt(0x3FF40000 + 0x14, 5'000u, 0);
         gpioModule->setInputVoltageAt(3, 0.0, 200u);
-        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(200u) == 2'500u,
+        TEST_ASSERT(uart0Module && uart0Module->nextWakeupDelayNs(200u) == 47'500u,
                     "UART0 RX: depois do reset o pad ja baixo volta a chegar ao sinal");
         if (uart0Module) uart0Module->reset();
 
@@ -341,7 +356,7 @@ int main() {
             TEST_ASSERT(uart0Module->nextWakeupDelayNs(310u) == QemuModule::kNoWakeup,
                         "UART0_RX ligado: o GPIO3 solto em 0 V nao inicia recepcao");
             uart0Module->setInputLevelAt(0, false, 400u);
-            TEST_ASSERT(uart0Module->nextWakeupDelayNs(400u) == 2'500u, "UART0_RX ligado: o start bit do fio inicia a recepcao");
+            TEST_ASSERT(uart0Module->nextWakeupDelayNs(400u) == 47'500u, "UART0_RX ligado: o start bit do fio inicia a recepcao");
             gpioModule->writeRegisterAt(0x3FF44000 + 0x130 + 14u * 4u, 0x80u | 4u, 400u); // RX pela matriz, no GPIO4
             uart0Module->reset();
             uart0Module->writeRegisterAt(0x3FF40000 + 0x14, 5'000u, 0);
@@ -355,7 +370,7 @@ int main() {
             uart0Module->writeRegisterAt(0x3FF40000 + 0x14, 5'000u, 0);
             gpioModule->setInputVoltageAt(3, 3.3, 600u);
             gpioModule->setInputVoltageAt(3, 0.0, 610u);
-            TEST_ASSERT(uart0Module->nextWakeupDelayNs(610u) == 2'500u, "sem o fio no UART0_RX, o GPIO3 volta a valer");
+            TEST_ASSERT(uart0Module->nextWakeupDelayNs(610u) == 47'500u, "sem o fio no UART0_RX, o GPIO3 volta a valer");
             uart0Module->reset();
         }
 
@@ -646,7 +661,7 @@ int main() {
             uart0Module->setInputVoltagesAt(rxLine, std::array<double, 1>{3.3}, 0);
             TEST_ASSERT(uart0Module->nextWakeupDelayNs(0) == QemuModule::kNoWakeup, "UART0 RX em repouso alto");
             uart0Module->setInputVoltagesAt(rxLine, std::array<double, 1>{1.0}, 100u);
-            TEST_ASSERT(uart0Module->nextWakeupDelayNs(100u) == 2'500u,
+            TEST_ASSERT(uart0Module->nextWakeupDelayNs(100u) == 47'500u,
                         "UART0 RX: 1,0 V no lote fica abaixo do limiar e inicia o start bit");
             uart0Module->reset();
         }

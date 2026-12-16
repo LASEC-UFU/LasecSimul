@@ -109,7 +109,9 @@ bool sameVoltages(const char* stage, Board& independent, Board& dependent) {
     const auto a = independent.voltages(), b = dependent.voltages();
     bool ok = true;
     for (size_t i = 0; i < a.size(); ++i) {
-        if (std::abs(a[i] - b[i]) > 1e-12 * std::max(1.0, std::abs(b[i]))) {
+        // 1e-10: separados, os grupos de um e dois nos saem por conta direta, exatos; juntos, a LU do grupo inteiro erra na
+        // 11a casa (1,8 V contra 1,800000000014).
+        if (std::abs(a[i] - b[i]) > 1e-10 * std::max(1.0, std::abs(b[i]))) {
             std::fprintf(stderr, "FALHOU (%s): tensao %zu deu %.15f com pinos independentes e %.15f sem\n", stage, i, a[i], b[i]);
             ok = false;
         }

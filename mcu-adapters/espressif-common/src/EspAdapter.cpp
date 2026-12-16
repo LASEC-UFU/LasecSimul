@@ -205,7 +205,7 @@ using lasecsimul::adapter::usartStartBreak;
 using lasecsimul::adapter::usartAdvanceTx;
 using lasecsimul::adapter::usartStartRx;
 using lasecsimul::adapter::usartSetRxLevel;
-using lasecsimul::adapter::usartAdvanceRx;
+using lasecsimul::adapter::usartSampleRxUntil;
 using lasecsimul::adapter::usartAdvanceDueWork;
 constexpr size_t kUsartMonitorCap = lasecsimul::adapter::kUartMonitorCap;
 
@@ -1505,10 +1505,14 @@ void usartWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t val
             }
             break;
         case 0x14:
+            usartSampleRxUntil(usart, nowNs); // os bits que ja' passaram, no formato de ate' agora
             usartWriteClkDiv(usart, data);
+            usartSampleRxUntil(usart, nowNs);
             break;
         case 0x20:
+            usartSampleRxUntil(usart, nowNs);
             usartWriteConf0(usart, data, nowNs);
+            usartSampleRxUntil(usart, nowNs);
             // Nos chips com o relogio noutro registrador o QEMU manda o divisor (0xF10) so' quando ele conta em APB_CLK.
             usart.useApb = !kUartClockInConf0 || (data & (1u << 27)) != 0;
             break;
@@ -1645,7 +1649,7 @@ void usartOnWakeup(LsdnQemuModule* module, uint64_t nowNs) {
 }
 
 // Monitor fora da banda (mcu_abi.h minor 6) -- ver `UsartState::txMonitor`/`rxMonitor`,
-// `pushMonitorByte`, e os pontos de captura em `usartAdvanceTx`/`usartAdvanceRx` acima.
+// `pushMonitorByte`, e os pontos de captura em `usartAdvanceTx`/`usartSampleRxBit` (UartWire.hpp).
 int32_t usartDrainMonitorByte(LsdnQemuModule* module, int32_t tx, uint8_t* outByte) {
     auto* s = reinterpret_cast<UsartModuleState*>(module);
     if (s->index >= s->chip->usarts.size() || !outByte) return 0;
@@ -1673,12 +1677,12 @@ int32_t usartDrainWireTapByte(LsdnQemuModule* module, uint8_t* outByte) {
 }
 
 // Injeção de RX fora da banda (mcu_abi.h minor 7) -- lado ESCRITA do monitor: bytes entram direto
-// no FIFO real de RX (mesmo `usart.rxFifo` que `usartAdvanceRx` alimenta bit-a-bit ao amostrar o
+// no FIFO real de RX (mesmo `usart.rxFifo` que `usartSampleRxBit` alimenta bit-a-bit ao amostrar o
 // pino elétrico), como se tivessem chegado por fio -- sem simular temporização de bit nenhuma
 // (ferramenta de monitor/dev, ver QemuModule::injectRxBytes). Respeita o mesmo limite de 128
 // bytes/descarte silencioso que o caminho elétrico real já usa (`usartWriteRegisterAt`/
-// `usartAdvanceRx`). Também alimenta `rxMonitor` explicitamente -- `usartAdvanceRx` é quem faz
-// isso hoje pro caminho elétrico (ver captura em `usartAdvanceRx` acima); bytes injetados bypassam
+// `usartSampleRxBit`). Também alimenta `rxMonitor` explicitamente -- `usartSampleRxBit` é quem faz
+// isso hoje pro caminho elétrico (ver captura em `usartSampleRxBit` acima); bytes injetados bypassam
 // esse caminho, então não apareceriam no próprio painel "Entrada" de quem enviou sem este passo
 // extra.
 size_t usartInjectRxBytes(LsdnQemuModule* module, const uint8_t* bytes, size_t count) {
@@ -5014,7 +5018,7 @@ void socWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
             t.pausedAtNs = 0;
             ledcEvaluateTimerChannels(chip.ledc, timer, nowNs);
         }
-        for (UsartState& u : chip.usarts) { if (u.txDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) u.txDueNs += elapsed; if (u.rxDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) u.rxDueNs += elapsed; u.rxEndNs += elapsed; u.rxGuestNs += elapsed; }
+        for (UsartState& u : chip.usarts) { if (u.txDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) u.txDueNs += elapsed; if (u.rxDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) u.rxDueNs += elapsed; u.rxSampleNs += elapsed; u.rxEndNs += elapsed; u.rxGuestNs += elapsed; }
         for (I2cState& i : chip.i2cs) { if (i.dueNs != LSDN_QEMU_MODULE_NO_WAKEUP) i.dueNs += elapsed; if (i.sSdaDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) i.sSdaDueNs += elapsed; }
         for (SpiState& i : chip.spis) if (i.dueNs != LSDN_QEMU_MODULE_NO_WAKEUP) i.dueNs += elapsed;
         for (RmtChannel& c : chip.rmt.channels) { if (c.secondDueNs != LSDN_QEMU_MODULE_NO_WAKEUP) c.secondDueNs += elapsed; if (c.carrierNextNs != LSDN_QEMU_MODULE_NO_WAKEUP) c.carrierNextNs += elapsed; c.segmentStartNs += elapsed; }

@@ -677,20 +677,42 @@ void Scheduler::start() {
                     // Sleep that whole quantum. yield() is NOT a timed wait: spinning
                     // through the final quantum consumed a full CPU and competed with
                     // the artifact whose progress this worker is meant to follow.
-                    m_workerTimedWait.store(true, std::memory_order_seq_cst);
-                    const auto sleepStart = std::chrono::steady_clock::now();
-                    std::unique_lock<std::mutex> pacingLock(m_pacingMutex);
-                    m_pacingWake.wait_until(pacingLock, deadline, [&] {
-                        if (!m_running.load(std::memory_order_acquire) ||
-                            m_paused.load(std::memory_order_acquire)) return true;
+                    // Lockstep: o QEMU toca a campainha enquanto a worker dorme aqui (watch(false)), e ela acorda -- um
+                    // pedido que não depende do relógio (um passo de I2C de LASEC_AT_I2C_EARLY) é respondido já, não no
+                    // fim do sono: a placa ficava parada até 1 ms por resposta. Depois volta a dormir até o mesmo prazo:
+                    // um ciclo novo a cada resposta avançava o relógio à frente do tempo real.
+                    const bool watchArtifact = lockstepCycle && m_artifact.watch && m_artifact.news && m_artifact.urgent &&
+                                               m_artifact.urgent();
+                    const auto lateWork = [&] {
                         // Achado 2026-09-29: um evento agendado por outra thread (a thread de poll
                         // do MCU agenda a leitura de GPIO no instante publicado pelo QEMU) para um
                         // instante que este ciclo já passou ficava na fila até o prazo do pacing
                         // (dezenas de ms). Evento futuro continua esperando o pacing normal.
                         return m_workGeneration.load(std::memory_order_acquire) != cycleWorkGen &&
                                m_nextEventSnapshotNs.load(std::memory_order_acquire) <= cycleSimEndNs;
-                    });
-                    pacingLock.unlock();
+                    };
+                    m_workerTimedWait.store(true, std::memory_order_seq_cst);
+                    const auto sleepStart = std::chrono::steady_clock::now();
+                    for (bool asleep = true; asleep;) {
+                        const uint64_t observedNews = m_artifactNewsGeneration.load(std::memory_order_seq_cst);
+                        if (watchArtifact) {
+                            m_artifact.watch(false);
+                            while (m_artifact.news() && std::chrono::steady_clock::now() < deadline) m_artifact.service();
+                        }
+                        std::unique_lock<std::mutex> pacingLock(m_pacingMutex);
+                        bool news = false;
+                        const bool woken = m_pacingWake.wait_until(pacingLock, deadline, [&] {
+                            if (!m_running.load(std::memory_order_acquire) ||
+                                m_paused.load(std::memory_order_acquire) || lateWork()) {
+                                news = false;
+                                return true;
+                            }
+                            news = watchArtifact &&
+                                   m_artifactNewsGeneration.load(std::memory_order_acquire) != observedNews;
+                            return news;
+                        });
+                        asleep = woken && news;
+                    }
                     m_workerTimedWait.store(false, std::memory_order_relaxed);
                     m_pacingSleepNanoseconds.fetch_add(
                         static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(

@@ -775,6 +775,8 @@ private:
     bool m_mcuCouplingDirty = true;
     std::vector<uint32_t> m_mcuCouplingByComponent; // por componentIndex; o mesmo valor = o mesmo grupo
     std::vector<std::optional<uint64_t>> m_lockstepLimitScratch; // por MCU, na ordem de m_mcuComponentIndices
+    std::vector<uint64_t> m_lockstepWaitScratch;   // por MCU: onde o guest espera o Core (0 = não espera)
+    std::vector<uint64_t> m_lockstepPeerWaitSince; // por MCU: desde quando (steady_clock, ns) espera outro MCU (0 = não)
     /** Recalcula, para cada pino de cada MCU, se outro componente do nó elétrico observa suas
      * transições (ver `IMcuAdapter::setPinTransitionsObserved`). Roda ao fim de todo
      * `rebuildTopologyIfNeeded()` -- único ponto em que a topologia muda; durante o Run ela é imutável. */
@@ -790,6 +792,9 @@ private:
     }
     /** Há outro componente (que não um túnel) no nó do pino `localPinIndex` do MCU. */
     bool mcuPinConnectedUnlocked(uint32_t mcuIndex, size_t localPinIndex) const;
+    /** Nada ligado a este pino muda de nível: ele está solto, ou só com terra, trilhos e o próprio componente dele (um pino
+     * de endereço). Com `alone`, nem outro pino do mesmo componente. */
+    bool pinHeldByRailsUnlocked(uint32_t componentIndex, size_t localPinIndex, bool alone) const;
     /** Barramento SPI em que o mestre pode mandar bytes inteiros: o fio de clock só liga o pino
      * `clockPin` do MCU e os pinos de clock dos escravos `devices` (que aceitam bytes, ver
      * `IComponentModel::spiInputPins`), o de dado só `dataPin` e os pinos de dado dos mesmos
@@ -836,6 +841,9 @@ private:
         const IComponentModel* obstacleAt = nullptr;
         std::vector<uint32_t> targets;
         bool sampled = false; // há instrumentos: as bordas são reconstruídas para eles
+        // Todo alvo responde só pelo que recebeu antes (i2cAnswersAlone), e os outros pinos dele não mudam: o Core
+        // responde a cada passo assim que o vê (LASEC_AT_I2C_EARLY).
+        bool alone = false;
     };
     std::vector<I2cBus> m_i2cBuses;
     const I2cBus& i2cBusUnlocked(uint32_t mcuIndex, uint32_t bus, uint32_t dataPin, uint32_t clockPin);

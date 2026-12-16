@@ -1117,6 +1117,12 @@ static uint32_t i2c_write_address(LsdnDevice* dev, uint8_t* address) {
     return 1;
 }
 
+/* A memoria responde so' pelo que recebeu antes; o endereco vem de A0-A2, que o Core confere que nao mudam. */
+static uint32_t i2c_answers_alone(LsdnDevice* dev) {
+    LogicDevice* s = (LogicDevice*)dev;
+    return s && streq(s, "logic.i2c_ram") ? 1u : 0u;
+}
+
 static uint32_t spi_input(LsdnDevice* dev, uint32_t* clock_pin, uint32_t* data_pin) {
     LogicDevice* s = (LogicDevice*)dev;
     if (!s || !streq(s, "logic.shift_reg") || !clock_pin || !data_pin) return 0;
@@ -1160,7 +1166,7 @@ static void destroy(LsdnDevice* dev) { free(dev); }
 static const LsdnDeviceVTable kVTable = {
     create, init, stamp, post_step, on_event, get_property, set_property, get_state, set_state,
     destroy, i2c_transfer, spi_input, NULL, spi_output_pin, spi_exchange_byte, spi_output_pins,
-    i2c_write_address
+    i2c_write_address, i2c_answers_alone
 };
 
 LSDN_EXPORT

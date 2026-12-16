@@ -1132,6 +1132,361 @@ index 1ecb465988949f46ab5c98b3b70611fb1fdba34f..7df326427d7259825a8fe2ac38d11c52
  }
  
  void HELPER(yield)(CPUARMState *env)
+diff --git a/target/arm/tcg/poll-count.c b/target/arm/tcg/poll-count.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..db6ce91dd1aada76ff2fbb8bf5ae6320267198a9
+--- /dev/null
++++ b/target/arm/tcg/poll-count.c
+@@ -0,0 +1,316 @@
++/*
++ * LasecSimul: a Thumb loop that polls a device and counts its passes.
++ *
++ * cputlb.c lets the passes of a loop that polls a device go by without executing them when one is like the one before.
++ * The usual loop with a limit, while (!(SR & FLAG) && --n);, has another count in each. If all the loop does with that
++ * register is to count in it and to compare it, every pass is the same until the count gets to what it is compared with:
++ * this file reads the instructions to know that, and how far that is. Only the few instructions that such a loop has
++ * are known here. With any other one, the loop is executed.
++ *
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ */
++
++#include "qemu/osdep.h"
++#include "cpu.h"
++#include "exec/cpu-common.h"
++#include "poll-count.h"
++
++typedef struct {
++    uint16_t reads, writes;
++    bool counts;        /* adds @step to the only register that it reads and writes */
++    uint32_t step;
++    bool compares;      /* register @left with @limit */
++    bool with_register;
++    unsigned left;
++    uint32_t limit;
++    bool branches, always;
++    uint32_t target;
++    unsigned bytes;
++} Insn;
++
++#define R(n) (1u << (n))
++
++static bool read_half(CPUState *cpu, uint32_t pc, uint32_t *half)
++{
++    uint8_t bytes[2];
++
++    if (cpu_memory_rw_debug(cpu, pc, bytes, sizeof(bytes), false) != 0) {
++        return false;
++    }
++    *half = lduw_le_p(bytes);
++    return true;
++}
++
++/* ThumbExpandImm() */
++static uint32_t expand_imm(uint32_t imm12)
++{
++    const uint32_t imm8 = imm12 & 0xFF;
++
++    switch (imm12 >> 8) {
++    case 0:
++        return imm8;
++    case 1:
++        return imm8 * 0x00010001u;
++    case 2:
++        return imm8 * 0x01000100u;
++    case 3:
++        return imm8 * 0x01010101u;
++    default:
++        return ror32(0x80 | (imm12 & 0x7F), imm12 >> 7);
++    }
++}
++
++static void compare(Insn *i, unsigned left, bool with_register, uint32_t limit)
++{
++    i->compares = true;
++    i->left = left;
++    i->with_register = with_register;
++    i->limit = limit;
++    i->reads = R(left) | (with_register ? R(limit) : 0);
++}
++
++static void add(Insn *i, unsigned rd, unsigned rn, uint32_t step)
++{
++    i->reads = R(rn);
++    i->writes = R(rd);
++    i->counts = rd == rn;
++    i->step = step;
++}
++
++static bool decode16(Insn *i, uint32_t pc, uint32_t h)
++{
++    const unsigned r0 = h & 7, r3 = h >> 3 & 7, r6 = h >> 6 & 7, r8 = h >> 8 & 7;
++
++    i->bytes = 2;
++    switch (h >> 11) {
++    case 0x00: case 0x01: case 0x02: /* LSL, LSR, ASR; MOV */
++        i->reads = R(r3);
++        i->writes = R(r0);
++        return true;
++    case 0x03: /* ADD, SUB: register or imm3 */
++        if (h & 1 << 10) {
++            add(i, r0, r3, h & 1 << 9 ? -r6 : r6);
++        } else {
++            i->reads = R(r3) | R(r6);
++            i->writes = R(r0);
++        }
++        return true;
++    case 0x04: /* MOV */
++        i->writes = R(r8);
++        return true;
++    case 0x05: /* CMP */
++        compare(i, r8, false, h & 0xFF);
++        return true;
++    case 0x06: /* ADD */
++        add(i, r8, r8, h & 0xFF);
++        return true;
++    case 0x07: /* SUB */
++        add(i, r8, r8, -(h & 0xFF));
++        return true;
++    case 0x08:
++        if (!(h & 1 << 10)) { /* data processing */
++            const unsigned op = h >> 6 & 15;
++
++            if (op == 10) {
++                compare(i, r0, true, r3);
++                return true;
++            }
++            i->reads = R(r0) | R(r3);
++            i->writes = op == 8 || op == 11 ? 0 : R(r0);
++            return true;
++        } else { /* the high registers */
++            const unsigned rd = r0 | (h >> 4 & 8), rm = h >> 3 & 15;
++
++            if (rd == 15 || rm == 15) {
++                return false;
++            }
++            switch (h >> 8 & 3) {
++            case 0:
++                i->reads = R(rd) | R(rm);
++                i->writes = R(rd);
++                return true;
++            case 1:
++                compare(i, rd, true, rm);
++                return true;
++            case 2:
++                i->reads = R(rm);
++                i->writes = R(rd);
++                return true;
++            default: /* BX, BLX */
++                return false;
++            }
++        }
++    case 0x09: /* LDR, literal */
++        i->writes = R(r8);
++        return true;
++    case 0x0D: /* LDR */
++    case 0x0F: /* LDRB */
++    case 0x11: /* LDRH */
++        i->reads = R(r3);
++        i->writes = R(r0);
++        return true;
++    case 0x13: /* LDR, from the stack */
++        i->reads = R(13);
++        i->writes = R(r8);
++        return true;
++    case 0x16: case 0x17:
++        if ((h & 0xF500) == 0xB100) { /* CBZ, CBNZ */
++            compare(i, r0, false, 0);
++            i->branches = true;
++            i->target = pc + 4 + ((h >> 3 & 0x1F) << 1 | (h >> 9 & 1) << 6);
++            return true;
++        }
++        if ((h & 0xFF00) == 0xB200) { /* SXTH, SXTB, UXTH, UXTB */
++            i->reads = R(r3);
++            i->writes = R(r0);
++            return true;
++        }
++        return h == 0xBF00; /* NOP */
++    case 0x1A: case 0x1B: /* B<cond> */
++        if ((h >> 8 & 15) >= 14) {
++            return false;
++        }
++        i->branches = true;
++        i->target = pc + 4 + (uint32_t)((int32_t)(int8_t)h * 2);
++        return true;
++    case 0x1C: /* B */
++        i->branches = i->always = true;
++        i->target = pc + 4 + (uint32_t)(sextract32(h, 0, 11) * 2);
++        return true;
++    default:
++        return false;
++    }
++}
++
++static bool decode32(Insn *i, uint32_t h, uint32_t l)
++{
++    const unsigned rn = h & 15, rd = l >> 8 & 15, rt = l >> 12;
++
++    i->bytes = 4;
++    if ((h & 0xFFF0) == 0xF8D0 || (h & 0xFFF0) == 0xF890 || (h & 0xFFF0) == 0xF8B0) { /* LDR, LDRB, LDRH: imm12 */
++        i->reads = rn == 15 ? 0 : R(rn);
++        i->writes = R(rt);
++        return rt != 15;
++    }
++    if ((h & 0xFFF0) == 0xF3C0 && !(l & 0x8020)) { /* UBFX */
++        i->reads = R(rn);
++        i->writes = R(rd);
++        return rn != 15 && rd != 15 && rd != 13;
++    }
++    if ((h & 0xFA00) == 0xF000 && !(l & 0x8000)) { /* data processing with a modified immediate */
++        const unsigned op = h >> 5 & 15;
++        const bool flags = h & 1 << 4;
++        const uint32_t imm = expand_imm((h >> 10 & 1) << 11 | (l >> 12 & 7) << 8 | (l & 0xFF));
++
++        if (rd == 13) {
++            return false;
++        }
++        switch (op) {
++        case 0: case 4: /* AND, EOR; TST, TEQ */
++            i->reads = R(rn);
++            i->writes = rd == 15 ? 0 : R(rd);
++            return rn != 15 && (rd != 15 || flags);
++        case 1: case 2: case 3: /* BIC, ORR, ORN; MOV, MVN */
++            i->reads = rn == 15 ? 0 : R(rn);
++            i->writes = R(rd);
++            return rd != 15;
++        case 8: case 13: /* ADD, SUB; CMN, CMP */
++            if (rn == 15) {
++                return false;
++            }
++            if (rd == 15) {
++                compare(i, rn, false, op == 8 ? -imm : imm);
++                return flags;
++            }
++            add(i, rd, rn, op == 8 ? imm : -imm);
++            return true;
++        default:
++            return false;
++        }
++    }
++    return false;
++}
++
++/* With the counter on either side of the CMP: what its flags change at is the same. */
++static bool note_limit(ArmPollCount *count, const Insn *i, unsigned counter)
++{
++    const uint32_t other = i->left == counter ? i->limit : i->left;
++
++    if (count->limits == ARM_POLL_LIMITS || (i->with_register && other == counter)) {
++        return false;
++    }
++    count->in_register |= i->with_register << count->limits;
++    count->limit[count->limits++] = other;
++    return true;
++}
++
++bool arm_poll_count_analyze(CPUState *cpu, uint32_t head, unsigned insns, const uint32_t *blocks, unsigned n,
++                            unsigned counter, uint32_t step, ArmPollCount *count)
++{
++    uint32_t pc = head;
++    uint16_t written = 0;
++    unsigned at = 0, counted = 0;
++
++    memset(count, 0, sizeof(*count));
++    for (unsigned left = insns; left > 0; left--) {
++        Insn i = { 0 };
++        uint32_t h, l;
++
++        if (!read_half(cpu, pc, &h) ||
++            !((h >> 11) < 0x1D ? decode16(&i, pc, h) : read_half(cpu, pc + 2, &l) && decode32(&i, h, l))) {
++            return false;
++        }
++        written |= i.writes;
++        if ((i.reads | i.writes) & R(counter)) {
++            if (i.counts && i.step == step) {
++                counted++;
++            } else if (!i.compares || !note_limit(count, &i, counter)) {
++                return false;
++            }
++        }
++        if (i.branches) {
++            /* The block that ran next says where it went. */
++            if (at == n || (blocks[at] != i.target && (i.always || blocks[at] != pc + i.bytes))) {
++                return false;
++            }
++            pc = blocks[at++];
++        } else {
++            pc += i.bytes;
++            at += at < n && blocks[at] == pc;
++        }
++    }
++    if (pc != head || at != n || counted != 1) {
++        return false;
++    }
++    for (unsigned k = 0; k < count->limits; k++) {
++        if ((count->in_register >> k & 1) && (written & R(count->limit[k]))) {
++            return false;
++        }
++    }
++    return true;
++}
++
++uint32_t arm_poll_count_passes(CPUARMState *env, const ArmPollCount *count, uint32_t value, uint32_t step)
++{
++    /* The last pass compared values from @before to @value. What a comparison with a limit leaves in N, Z, C and V
++     * changes where the value gets to that limit, or to 0, or half of the numbers further on. */
++    const uint32_t before = value - step;
++    const bool down = (int32_t)step < 0;
++    const uint32_t stride = down ? -step : step;
++    uint32_t nearest = UINT32_MAX;
++
++    for (unsigned n = 0; n <= count->limits; n++) {
++        const uint32_t at = n == count->limits ? 0 : count->in_register >> n & 1 ? env->regs[count->limit[n]]
++                                                                                 : count->limit[n];
++        for (unsigned half = 0; half < 2; half++) {
++            const uint32_t to = at + (half << 31);
++
++            nearest = MIN(nearest, down ? before - to : to - before);
++        }
++    }
++    if (nearest == 0) {
++        return 0;
++    }
++    const uint32_t steps = (nearest - 1) / stride;
++    return steps ? steps - 1 : 0;
++}
+diff --git a/target/arm/tcg/poll-count.h b/target/arm/tcg/poll-count.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..3a7ca3750567dbb5edc7de094cc58a8f1de11928
+--- /dev/null
++++ b/target/arm/tcg/poll-count.h
+@@ -0,0 +1,27 @@
++/*
++ * LasecSimul: a Thumb loop that polls a device and counts its passes (while (!(SR & FLAG) && --n);).
++ *
++ * SPDX-License-Identifier: GPL-2.0-or-later
++ */
++#ifndef TARGET_ARM_POLL_COUNT_H
++#define TARGET_ARM_POLL_COUNT_H
++
++#define ARM_POLL_LIMITS 4
++
++/* What the counter of a loop is compared with, beside 0: constants, or registers that the loop does not write. */
++typedef struct ArmPollCount {
++    uint8_t limits;
++    uint16_t in_register; /* bit i: limit[i] is the number of a register */
++    uint32_t limit[ARM_POLL_LIMITS];
++} ArmPollCount;
++
++/* Reads the code of one pass: @insns instructions from @head on, which is alone in its block, through the @n @blocks that
++ * ran after it, the last of them the one at @head again. True: it does nothing with the register @counter but add @step to
++ * it, once, and compare it with what @count then has; and it writes no memory. */
++bool arm_poll_count_analyze(CPUState *cpu, uint32_t head, unsigned insns, const uint32_t *blocks, unsigned n,
++                            unsigned counter, uint32_t step, ArmPollCount *count);
++
++/* How many passes from now on find in each of those comparisons what the last one did. The register has @value now. */
++uint32_t arm_poll_count_passes(CPUARMState *env, const ArmPollCount *count, uint32_t value, uint32_t step);
++
++#endif
 diff --git a/target/arm/tcg/t16.decode b/target/arm/tcg/t16.decode
 index 646c74929d55ab070bbb68c84e956a2dc13b1077..778fbf162754d9dc6278c37e26ccbf68dd0f4419 100644
 --- a/target/arm/tcg/t16.decode

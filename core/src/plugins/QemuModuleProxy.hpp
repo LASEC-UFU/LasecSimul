@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include "lasecsimul/QemuModule.hpp"
@@ -51,7 +52,8 @@ public:
     /** `pluginAbiMinor`: minor de mcu_abi.h que o plugin declarou -- os slots de lote (3.2) só são
      * lidos de uma vtable que os tem. */
     QemuModuleProxy(LsdnQemuModuleHandle handle, uint64_t memStart, uint64_t memEnd,
-                    uint32_t pluginAbiMinor = LSDN_MCU_ABI_VERSION_MINOR)
+                    uint32_t pluginAbiMinor = LSDN_MCU_ABI_VERSION_MINOR,
+                    std::shared_ptr<uint64_t> stateEpoch = std::make_shared<uint64_t>(1))
         : QemuModule(toCoreModuleKind(handle.moduleKind), handle.moduleIndex, memStart, memEnd),
           m_handle(handle), m_label("qemu-module#" + std::to_string(handle.moduleIndex)),
           m_getPinStates(pluginAbiMinor >= 2 ? handle.vtable->get_pin_states : nullptr),
@@ -59,7 +61,8 @@ public:
           m_drainSpiByte(pluginAbiMinor >= 3 ? handle.vtable->drain_spi_byte : nullptr),
           m_uartTxOnLine(pluginAbiMinor >= 4 ? handle.vtable->uart_tx_on_line : nullptr),
           m_getPinAnalog(pluginAbiMinor >= 5 ? handle.vtable->get_pin_analog : nullptr),
-          m_drainSpiBytes(pluginAbiMinor >= 7 ? handle.vtable->drain_spi_bytes : nullptr) {}
+          m_drainSpiBytes(pluginAbiMinor >= 7 ? handle.vtable->drain_spi_bytes : nullptr),
+          m_stateEpoch(std::move(stateEpoch)) {}
 
     ~QemuModuleProxy() override {
         if (m_handle.vtable && m_handle.vtable->destroy) {
@@ -71,11 +74,13 @@ public:
     QemuModuleProxy& operator=(const QemuModuleProxy&) = delete;
 
     void reset() override {
+        touched();
         if (!m_handle.vtable->reset) return;
         if (!CrashGuard::call(m_label, [&] { m_handle.vtable->reset(m_handle.module); })) m_health = PluginHealthStatus::Faulted;
     }
 
     void writeRegister(uint64_t address, uint64_t value) override {
+        touched();
         const bool ok = CrashGuard::call(m_label, [&] {
             if (m_handle.vtable->write_register_at) m_handle.vtable->write_register_at(m_handle.module, address, value, 0);
             else m_handle.vtable->write_register(m_handle.module, address, value);
@@ -84,6 +89,7 @@ public:
     }
 
     void writeRegisterAt(uint64_t address, uint64_t value, uint64_t nowNs) override {
+        touched();
         const bool ok = CrashGuard::call(m_label, [&] {
             if (m_handle.vtable->write_register_at) m_handle.vtable->write_register_at(m_handle.module, address, value, nowNs);
             else m_handle.vtable->write_register(m_handle.module, address, value);
@@ -92,6 +98,7 @@ public:
     }
 
     uint64_t readRegister(uint64_t address) override {
+        touched();
         uint64_t value = 0;
         const bool ok = CrashGuard::call(m_label, [&] { value = m_handle.vtable->read_register(m_handle.module, address); });
         if (!ok) m_health = PluginHealthStatus::Faulted;
@@ -116,6 +123,7 @@ public:
     }
 
     void setInputLevel(uint32_t bitOrLine, bool level) override {
+        touched();
         const bool ok = CrashGuard::call(m_label, [&] {
             if (m_handle.vtable->set_input_level_at) m_handle.vtable->set_input_level_at(m_handle.module, bitOrLine, level ? 1 : 0, 0);
             else if (m_handle.vtable->set_input_level) m_handle.vtable->set_input_level(m_handle.module, bitOrLine, level ? 1 : 0);
@@ -124,6 +132,7 @@ public:
     }
 
     void setInputLevelAt(uint32_t bitOrLine, bool level, uint64_t nowNs) override {
+        touched();
         const bool ok = CrashGuard::call(m_label, [&] {
             if (m_handle.vtable->set_input_level_at) {
                 m_handle.vtable->set_input_level_at(m_handle.module, bitOrLine, level ? 1 : 0, nowNs);
@@ -135,6 +144,7 @@ public:
     }
 
     void setInputVoltageAt(uint32_t bitOrLine, double voltage, uint64_t nowNs) override {
+        touched();
         const bool ok = CrashGuard::call(m_label, [&] {
             if (m_handle.vtable->set_input_voltage_at) {
                 m_handle.vtable->set_input_voltage_at(m_handle.module, bitOrLine, voltage, nowNs);
@@ -170,6 +180,7 @@ public:
     }
 
     void onWakeup(uint64_t nowNs) override {
+        touched();
         if (!m_handle.vtable->on_wakeup) return;
         if (!CrashGuard::call(m_label, [&] { m_handle.vtable->on_wakeup(m_handle.module, nowNs); })) {
             m_health = PluginHealthStatus::Faulted;
@@ -184,7 +195,7 @@ public:
             result = m_handle.vtable->drain_monitor_byte(m_handle.module, tx ? 1 : 0, &byte) != 0;
         });
         if (!ok) { m_health = PluginHealthStatus::Faulted; return false; }
-        if (result) outByte = byte;
+        if (result) { outByte = byte; touched(); }
         return result;
     }
 
@@ -210,6 +221,7 @@ public:
         });
         if (!ok) { m_health = PluginHealthStatus::Faulted; return false; }
         if (!result) return false;
+        touched();
         outByte = byte;
         outClockPin = clockPin;
         outDataPin = dataPin;
@@ -225,6 +237,7 @@ public:
             count = m_drainSpiBytes(m_handle.module, out.data(), static_cast<uint32_t>(out.size()));
         });
         if (!ok) { m_health = PluginHealthStatus::Faulted; return 0; }
+        if (count != 0) touched();
         return std::min<size_t>(count, out.size());
     }
 
@@ -236,7 +249,7 @@ public:
             result = m_handle.vtable->drain_wire_tap_byte(m_handle.module, &byte) != 0;
         });
         if (!ok) { m_health = PluginHealthStatus::Faulted; return false; }
-        if (result) outByte = byte;
+        if (result) { outByte = byte; touched(); }
         return result;
     }
 
@@ -273,6 +286,7 @@ public:
 
     void setInputVoltagesAt(std::span<const uint32_t> bitsOrLines, std::span<const double> voltages,
                             uint64_t nowNs) override {
+        touched();
         if (!m_setInputVoltagesAt) {
             QemuModule::setInputVoltagesAt(bitsOrLines, voltages, nowNs);
             return;
@@ -301,6 +315,7 @@ public:
     }
 
     size_t injectRxBytes(const uint8_t* bytes, size_t count) override {
+        touched();
         if (!m_handle.vtable->inject_rx_bytes) return 0;
         size_t result = 0;
         const bool ok = CrashGuard::call(m_label, [&] {
@@ -322,6 +337,9 @@ private:
     decltype(LsdnQemuModuleVTable::get_pin_analog) m_getPinAnalog;
     decltype(LsdnQemuModuleVTable::drain_spi_bytes) m_drainSpiBytes;
     mutable PluginHealthStatus m_health = PluginHealthStatus::Ok;
+    /** IMcuAdapter::stateEpoch(): avança antes de toda chamada que pode mudar o estado do plugin. */
+    void touched() { ++*m_stateEpoch; }
+    std::shared_ptr<uint64_t> m_stateEpoch;
 };
 
 } // namespace lasecsimul::plugins
