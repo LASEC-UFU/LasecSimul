@@ -6,11 +6,10 @@
 namespace lasecsimul::components {
 
 /**
- * Referência de 0V. Convenção deliberadamente simples (não elimina linha/coluna como MNA "de
- * livro" faria) — pino fica puxado pra 0V com admitância alta, não literalmente excluído da
- * matriz. Erro residual ~ 1/kGroundConductance, desprezível na prática mas não bit-exato. Ver
- * .spec/archive/legacy-v2/lasecsimul.spec, seção 7.3, pela troca feita e a forma "correta" (eliminação de
- * linha/coluna) deixada como refinamento futuro.
+ * Referência de 0V. O nó do terra é eliminado da matriz como no MNA "de livro" (isGroundReference):
+ * as linhas/colunas dele somem do stamp de quem o toca, e circuitos ligados só pelo terra viram
+ * grupos separados. Com LASECSIMUL_GROUND_REFERENCE=0 volta a convenção antiga (.spec/archive/
+ * legacy-v2/lasecsimul.spec, seção 7.3): o nó fica na matriz, puxado pra 0V com 1e9 S.
  */
 class Ground final : public IComponentModel {
 public:
@@ -22,6 +21,9 @@ public:
     std::span<Pin> pins() override { return m_pins; }
 
     void stamp(MnaMatrixView& matrix) override { matrix.addConductanceToGround(m_pins[0], kGroundConductance); }
+    /** O nó do terra é a referência (IComponentModel::isGroundReference): fora da matriz, e este stamp só vale com
+     * LASECSIMUL_GROUND_REFERENCE=0. */
+    bool isGroundReference() const override { return true; }
 
     void postStep(uint64_t) override {} // puramente algébrico
 

@@ -43,6 +43,24 @@ namespace {
 // ponto flutuante quando um grupo resolve para um valor numericamente idêntico ao anterior.
 constexpr double kVoltageEpsilon = 1e-9;
 
+// LASECSIMUL_INDEPENDENT_PINS=0: os pinos de um componente voltam a juntar as redes deles num grupo só, como antes
+// de IComponentModel::pinsElectricallyIndependent (diagnóstico: a solução tem de ser a mesma nos dois modos).
+bool independentPinsAllowed() {
+    static const bool allowed = [] {
+        const char* value = std::getenv("LASECSIMUL_INDEPENDENT_PINS");
+        return !(value && std::string_view(value) == "0");
+    }();
+    return allowed;
+}
+
+// LASECSIMUL_GROUND_REFERENCE=0: o nó do terra volta a ser uma incógnita presa por 1e9 S (IComponentModel::isGroundReference).
+bool groundReferenceAllowed() {
+    static const bool allowed = [] {
+        const char* value = std::getenv("LASECSIMUL_GROUND_REFERENCE");
+        return !(value && std::string_view(value) == "0");
+    }();
+    return allowed;
+}
 
 // Mesmo papel do Simulator::m_maxNlstp do SimulIDE — limite de rounds em que o settle-loop é
 // mantido vivo só por componente não-linear não convergido, pra nunca girar pra sempre. Contador
@@ -4668,8 +4686,12 @@ void SimulationSession::rebuildTopologyIfNeeded() {
     if (!m_topologyDirty) return;
 
     std::vector<uint32_t> extraVarCountByComponent(m_componentInstances.size());
+    std::vector<uint8_t> independentPinsByComponent(m_componentInstances.size(), 0);
+    std::vector<uint8_t> referenceByComponent(m_componentInstances.size(), 0);
     for (uint32_t i : m_activeComponentIndices) {
         extraVarCountByComponent[i] = m_componentInstances[i]->extraVariableCount();
+        independentPinsByComponent[i] = independentPinsAllowed() && m_componentInstances[i]->pinsElectricallyIndependent() ? 1 : 0;
+        referenceByComponent[i] = groundReferenceAllowed() && m_componentInstances[i]->isGroundReference() ? 1 : 0;
         const std::span<Pin> pins = m_componentInstances[i]->pins();
         for (size_t local = 0; local < pins.size(); ++local) {
             m_componentInstances[i]->onPinConnectionChanged(
@@ -4681,7 +4703,10 @@ void SimulationSession::rebuildTopologyIfNeeded() {
     m_topologyReuseSafe = false;
     simulation::Topology previous = std::move(m_topology);
     std::vector<double> previousNodeVoltages = std::move(m_nodeVoltages);
-    m_topology = m_netlist.rebuildTopology(extraVarCountByComponent);
+    m_topology = m_netlist.rebuildTopology(extraVarCountByComponent, independentPinsByComponent, referenceByComponent);
+    // Grupos novos não têm o stamp anterior de ninguém: o próximo commit de cada pino independente escreve tudo.
+    m_independentPinStamps.resize(m_componentInstances.size());
+    for (simulation::IndependentPinStamps& stamps : m_independentPinStamps) stamps.valid = false;
     m_nodeVoltages.assign(m_topology.listenersByNode.size(), 0.0);
     m_lastEdgeTimeNs.assign(m_topology.listenersByNode.size(), 0);
     m_topologyDirty = false;
@@ -4739,18 +4764,24 @@ void SimulationSession::reuseUnaffectedCircuitGroups(simulation::Topology& previ
     // reciclado -- .spec seção 7.2) -- por isso o MESMO slot de um componente vivo é um índice válido
     // tanto em `previous.resolutionBySlot` quanto em `m_topology.resolutionBySlot`, desde que o
     // componente já existisse na topologia anterior (checado abaixo por bounds).
+    // Todos os pinos, não um só: um componente de pinos independentes (pinsElectricallyIndependent) está em vários grupos.
     const auto groupComponentSignatures = [this](const simulation::Topology& topology) {
         std::map<uint32_t, std::vector<uint32_t>> byGroup;
         for (uint32_t componentIndex : m_activeComponentIndices) {
             const auto& slots = m_netlist.pinSlotsOf(componentIndex);
             if (slots.empty()) continue;
-            const uint32_t anySlot = slots.begin()->second;
-            if (anySlot >= topology.resolutionBySlot.size()) continue; // registrado depois desta topologia
-            byGroup[topology.resolutionBySlot[anySlot].groupIndex].push_back(componentIndex);
+            for (const auto& [pinId, slot] : slots) {
+                (void)pinId;
+                if (slot >= topology.resolutionBySlot.size()) continue; // registrado depois desta topologia
+                if (topology.resolutionBySlot[slot].groupIndex == simulation::kNoGroup) continue; // o terra
+                std::vector<uint32_t>& members = byGroup[topology.resolutionBySlot[slot].groupIndex];
+                if (members.empty() || members.back() != componentIndex) members.push_back(componentIndex);
+            }
         }
         std::map<std::vector<uint32_t>, uint32_t> bySignature;
         for (auto& [groupIndex, members] : byGroup) {
             std::sort(members.begin(), members.end());
+            members.erase(std::unique(members.begin(), members.end()), members.end());
             bySignature.emplace(std::move(members), groupIndex);
         }
         return bySignature;
@@ -4779,7 +4810,10 @@ void SimulationSession::reuseUnaffectedCircuitGroups(simulation::Topology& previ
         for (uint32_t componentIndex : members) {
             for (const auto& [pinId, slot] : m_netlist.pinSlotsOf(componentIndex)) {
                 (void)pinId;
-                if (previous.resolutionBySlot[slot].localIndex != m_topology.resolutionBySlot[slot].localIndex) {
+                // Um pino independente noutro grupo não é desta rede.
+                if (m_topology.resolutionBySlot[slot].groupIndex != newGroupIndex) continue;
+                if (previous.resolutionBySlot[slot].groupIndex != oldGroupIndex ||
+                    previous.resolutionBySlot[slot].localIndex != m_topology.resolutionBySlot[slot].localIndex) {
                     sameStructure = false;
                     break;
                 }
@@ -4816,10 +4850,11 @@ void SimulationSession::reuseUnaffectedCircuitGroups(simulation::Topology& previ
     // certa (nada mudou na rede dele), re-stampar seria trabalho jogado fora sem efeito no resultado.
     for (uint32_t componentIndex : m_activeComponentIndices) {
         const auto& slots = m_netlist.pinSlotsOf(componentIndex);
-        if (slots.empty()) continue;
-        const uint32_t anySlot = slots.begin()->second;
-        const uint32_t groupIndex = m_topology.resolutionBySlot[anySlot].groupIndex;
-        if (!groupReused[groupIndex]) m_scheduler.dirtySet().insert(componentIndex);
+        const bool inNewGroup = std::any_of(slots.begin(), slots.end(), [&](const auto& pin) {
+            const uint32_t groupIndex = m_topology.resolutionBySlot[pin.second].groupIndex;
+            return groupIndex != simulation::kNoGroup && !groupReused[groupIndex];
+        });
+        if (inNewGroup) m_scheduler.dirtySet().insert(componentIndex);
     }
 }
 
@@ -4890,8 +4925,26 @@ bool SimulationSession::settleStep() {
                 if (it != stampResolution.localIndexByPinId.end()) byOrdinal[ordinal] = it->second;
             }
         }
-        simulation::ComponentMatrixView view(m_topology.groups[groupIndex], stampResolution.localIndexByPinId, componentIndex,
-                                             extraVarBase, componentPins, byOrdinal);
+        // Pinos independentes (um MCU, o analisador lógico): cada pino no grupo da sua rede, e só o que mudou é escrito.
+        std::optional<simulation::ComponentMatrixView> groupView;
+        std::optional<simulation::IndependentPinsMatrixView> pinsView;
+        if (stampResolution.independentPins()) {
+            std::vector<uint32_t>& groupByOrdinal = stampResolution.groupIndexByPinOrdinal;
+            if (groupByOrdinal.size() != componentPins.size()) {
+                groupByOrdinal.assign(componentPins.size(), UINT32_MAX);
+                for (size_t ordinal = 0; ordinal < componentPins.size(); ++ordinal) {
+                    const auto it = stampResolution.groupIndexByPinId.find(componentPins[ordinal].id);
+                    if (it != stampResolution.groupIndexByPinId.end()) groupByOrdinal[ordinal] = it->second;
+                }
+            }
+            if (m_independentPinStamps.size() <= componentIndex) m_independentPinStamps.resize(componentIndex + 1);
+            pinsView.emplace(m_topology.groups, stampResolution, componentIndex, componentPins,
+                             &m_independentPinStamps[componentIndex]);
+        } else {
+            groupView.emplace(m_topology.groups[groupIndex], stampResolution.localIndexByPinId, componentIndex,
+                              extraVarBase, componentPins, byOrdinal);
+        }
+        MnaMatrixView& view = pinsView ? static_cast<MnaMatrixView&>(*pinsView) : static_cast<MnaMatrixView&>(*groupView);
         const uint64_t oneStampCpu0 = tracing ? mcu::diag::currentThreadCpuTimeNs() : 0;
         try {
             component->stamp(view);
@@ -4903,7 +4956,8 @@ bool SimulationSession::settleStep() {
             for (uint32_t localIndex : component->leakagePinIndices()) {
                 if (localIndex < pins.size()) view.addConductanceToGround(pins[localIndex], kLeakageGuardConductance);
             }
-            view.commit();
+            if (pinsView) pinsView->commit();
+            else groupView->commit();
         } catch (const std::exception& e) {
             // Fronteira de robustez (não é o CrashGuard de plugin — isso é defesa geral contra
             // exceção de qualquer stamp(), built-in ou plugin, escapando e derrubando a thread do
@@ -4949,6 +5003,15 @@ bool SimulationSession::settleStep() {
         IComponentModel* component = m_componentInstances[componentIndex].get();
         const simulation::ComponentStampResolution& resolution = m_topology.stampResolutionByComponent[componentIndex];
         if (!component || resolution.groupIndex == UINT32_MAX) continue;
+        if (resolution.independentPins()) {
+            // Montados no stamp, que todo componente recebe depois de uma topologia nova.
+            const std::span<const Pin> componentPins = component->pins();
+            if (resolution.localIndexByPinOrdinal.size() != componentPins.size() ||
+                resolution.groupIndexByPinOrdinal.size() != componentPins.size()) continue;
+            const simulation::IndependentPinsMatrixView view(m_topology.groups, resolution, componentIndex, componentPins, nullptr);
+            if (component->observeSolution(view)) m_scheduler.dirtySet().insert(componentIndex);
+            continue;
+        }
         const simulation::ComponentMatrixView view(m_topology.groups[resolution.groupIndex], resolution.localIndexByPinId);
         if (component->observeSolution(view)) m_scheduler.dirtySet().insert(componentIndex);
     }

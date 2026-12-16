@@ -135,6 +135,19 @@ public:
      * topologia, nunca durante stamp() — ver .spec/archive/legacy-v2/lasecsimul.spec, seção 7.3. */
     virtual uint32_t extraVariableCount() const { return 0; }
 
+    /** true: cada pino estampa só no próprio nó contra a terra (addConductanceToGround, addCurrentToGround,
+     * getNodeVoltage), nunca entre dois pinos nem com variável extra -- então os nós dos pinos não precisam estar no
+     * mesmo sistema linear (Netlist, passada 2). Um MCU de 64 pinos juntava todas as redes da placa numa matriz só, e
+     * cada borda de qualquer pino resolvia a placa inteira (~25 µs). Fixo durante a vida do componente: a topologia o
+     * lê a cada reconstrução. Violar o contrato (addConductance entre pinos de redes diferentes) lança. */
+    virtual bool pinsElectricallyIndependent() const { return false; }
+
+    /** true só no terra (other.ground): o nó dele é a referência das tensões e sai da matriz (0 V exato, como no MNA
+     * de livro). Antes o terra era uma incógnita a mais presa por 1e9 S, e todo resistor, LED ou capacitor ligado a ele
+     * juntava o seu ramo num sistema só com todos os outros: a borda de um pino que acende um LED resolvia todos os
+     * ramos da placa que vão ao terra. Um stamp nesse nó é descartado; a leitura dele dá 0. */
+    virtual bool isGroundReference() const { return false; }
+
     /** Só chamado quando o componente está "dirty" (topologia/propriedade mudou) — nunca a cada passo.
      * Para não-linear (isNonlinear()==true), stamp() lineariza em torno do ponto de operação atual
      * — lê via matrix.getNodeVoltage() o resultado da ÚLTIMA solve(), igual a qualquer outro

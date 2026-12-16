@@ -37,6 +37,8 @@ public:
     void stamp(MnaMatrixView& matrix) override {
         for (const Pin& pin : m_pins) matrix.addConductanceToGround(pin, kInputConductance);
     }
+    /** Cada canal só carrega a própria rede: os oito não juntam as redes que observam num sistema só. */
+    bool pinsElectricallyIndependent() const override { return true; }
     void postStep(uint64_t) override {}
 
     std::vector<SignalSubscription> signalSubscriptions() const override { return m_channels; }

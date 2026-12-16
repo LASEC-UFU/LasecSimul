@@ -171,6 +171,15 @@ std::string structuralHash(const PlanCompileInput& input) {
                 hashText(hash, pin);
                 hashScalar(hash, localIndex);
             }
+            // Pinos independentes: o grupo de cada um (os índices locais iguais não bastam).
+            std::vector<std::pair<std::string, uint32_t>> groups(resolution.groupIndexByPinId.begin(),
+                                                                 resolution.groupIndexByPinId.end());
+            std::sort(groups.begin(), groups.end());
+            hashScalar(hash, groups.size());
+            for (const auto& [pin, groupIndex] : groups) {
+                hashText(hash, pin);
+                hashScalar(hash, groupIndex);
+            }
         }
     }
 
@@ -195,7 +204,10 @@ std::shared_ptr<const ElectricalPlan> compileElectrical(const PlanCompileInput& 
     plan->extraVariablesByComponent = topology.extraVariablesByComponent;
     plan->stampResolutionByComponent = topology.stampResolutionByComponent;
     // Cache por ordem de pins() da topologia ao vivo: refeito no primeiro stamp de quem usar o plano.
-    for (ComponentStampResolution& resolution : plan->stampResolutionByComponent) resolution.localIndexByPinOrdinal.clear();
+    for (ComponentStampResolution& resolution : plan->stampResolutionByComponent) {
+        resolution.localIndexByPinOrdinal.clear();
+        resolution.groupIndexByPinOrdinal.clear();
+    }
     return plan;
 }
 

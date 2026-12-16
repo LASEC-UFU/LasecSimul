@@ -875,6 +875,21 @@ if(NOT WIN32)
 endif()
 add_test(NAME circuit_group_reuse COMMAND circuit_group_reuse_test)
 
+# Pinos eletricamente independentes (MCU, analisador lógico): um grupo por rede, mesma solução
+add_executable(independent_pins_test
+    test/independent_pins_test.cpp
+    ${TEST_COMMON_SOURCES}
+)
+target_include_directories(independent_pins_test PRIVATE include src)
+target_link_libraries(independent_pins_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
+if(NOT WIN32)
+    target_link_libraries(independent_pins_test PRIVATE dl)
+endif()
+add_test(NAME independent_pins COMMAND independent_pins_test)
+# O mesmo teste com o terra de volta à matriz (1e9 S): as duas formas têm de dar a mesma solução.
+add_test(NAME independent_pins_ground_in_matrix COMMAND independent_pins_test)
+set_tests_properties(independent_pins_ground_in_matrix PROPERTIES ENVIRONMENT "LASECSIMUL_GROUND_REFERENCE=0")
+
 # Primeiro componente não linear real (Épico H do roadmap de pendências)
 add_executable(diode_test
     test/diode_test.cpp
@@ -2801,7 +2816,7 @@ add_test(NAME plugin_watchdog COMMAND plugin_watchdog_test)
 # Mantenha todos os testes em exatamente um grupo: o runner descobre os nomes via CTest e usa
 # estes labels, sem duplicar listas de testes em JavaScript ou no workflow de CI.
 set(LASECSIMUL_HERMETIC_TESTS
-    pause_expression logic_analyzer_vector resource_governor resource_worker_pool resource_queues shared_host_capacity simulation_plan signal_engine param_expr kernel_engine library_block_session library_continuous_discrete library_pid library_discontinuity_logic_lookup library_sources_math library_routing_attributes signal_dynamics signal_recorder instrument_history_filter signal_bridge signal_graph_wiring signal_graph_subcircuit_boundary process_subcircuit simulation_plan_session dense_hot_path voltage_divider circuit_group_reuse diode zener_led
+    pause_expression logic_analyzer_vector resource_governor resource_worker_pool resource_queues shared_host_capacity simulation_plan signal_engine param_expr kernel_engine library_block_session library_continuous_discrete library_pid library_discontinuity_logic_lookup library_sources_math library_routing_attributes signal_dynamics signal_recorder instrument_history_filter signal_bridge signal_graph_wiring signal_graph_subcircuit_boundary process_subcircuit simulation_plan_session dense_hot_path voltage_divider circuit_group_reuse independent_pins independent_pins_ground_in_matrix diode zener_led
     inert_components_fix probe_pause_on_change subcircuit simulide_sources_meters voltmeter
     component_removal netlist union_find scheduler sparse_set circuit_group circuit_gauge_equivalence opamp_group_conditioning logic_value
     softap_networks

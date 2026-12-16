@@ -13,10 +13,16 @@
 
 namespace lasecsimul::simulation {
 
+/** Sem grupo: o nó é a referência (o terra, IComponentModel::isGroundReference). */
+inline constexpr uint32_t kNoGroup = std::numeric_limits<uint32_t>::max();
+/** "Índice local" de um pino no nó de referência: não é linha nem coluna de grupo nenhum. Um stamp nele é descartado
+ * e a leitura dá 0 V (ComponentMatrixView). Diferente de UINT32_MAX, que quer dizer pino fora do mapa. */
+inline constexpr uint32_t kReferenceLocalIndex = std::numeric_limits<uint32_t>::max() - 1;
+
 /** Onde um pino (slot global) caiu depois da resolução de topologia. */
 struct PinSlotResolution {
-    uint32_t groupIndex; // índice em Topology::groups
-    uint32_t localIndex; // linha/coluna dentro daquele CircuitGroup
+    uint32_t groupIndex; // índice em Topology::groups; kNoGroup no nó de referência
+    uint32_t localIndex; // linha/coluna dentro daquele CircuitGroup; kReferenceLocalIndex no nó de referência
 };
 
 /** Onde a(s) variável(is) extra(s) — corrente de ramo — de um componente caiu. Só populado para
@@ -34,6 +40,11 @@ struct ComponentStampResolution {
     /** localIndexByPinId na ordem de IComponentModel::pins() (UINT32_MAX = pino fora do mapa),
      * montado no primeiro stamp depois do rebuild: tira o hash de string de cada operação de stamp. */
     std::vector<uint32_t> localIndexByPinOrdinal;
+    /** Só de um componente de pinos independentes (IComponentModel::pinsElectricallyIndependent): o grupo de cada
+     * pino. Vazio nos demais, que têm todos os pinos em groupIndex. groupIndex continua valendo (o de um dos pinos). */
+    std::unordered_map<std::string, uint32_t> groupIndexByPinId;
+    std::vector<uint32_t> groupIndexByPinOrdinal; // como localIndexByPinOrdinal
+    bool independentPins() const { return !groupIndexByPinId.empty(); }
 };
 
 /** Um pino específico de um componente específico, presente num nó — usado pra disparar
@@ -268,8 +279,13 @@ public:
      * adicionado ou removido), nunca a cada passo de simulação. `extraVarCountByComponent` (mesma
      * ordem/índice de componentIndex que registerComponent) vem de
      * `IComponentModel::extraVariableCount()` — Netlist não conhece IComponentModel, então quem
-     * chama (SimulationSession) é responsável por essa consulta antes de chamar isto. */
-    Topology rebuildTopology(const std::vector<uint32_t>& extraVarCountByComponent = {}) const {
+     * chama (SimulationSession) é responsável por essa consulta antes de chamar isto.
+     * `independentPinsByComponent` (mesmo índice): `IComponentModel::pinsElectricallyIndependent()`; o componente
+     * não junta as redes dos seus pinos num grupo só. `referenceByComponent`: `IComponentModel::isGroundReference()`;
+     * o nó de um pino dele é a referência, fora de todo grupo (kNoGroup/kReferenceLocalIndex). */
+    Topology rebuildTopology(const std::vector<uint32_t>& extraVarCountByComponent = {},
+                             const std::vector<uint8_t>& independentPinsByComponent = {},
+                             const std::vector<uint8_t>& referenceByComponent = {}) const {
         const size_t slotCount = m_slotOwner.size();
 
         // Passada 1: pino/slot -> nó global. Este rebuild integral é o oracle de conectividade:
@@ -302,28 +318,56 @@ public:
         const std::vector<uint32_t> slotToNode = pinUnion.compress();
         const size_t nodeCount = pinUnion.idCount();
 
+        // O nó de referência: onde há um terra. Não é incógnita de grupo nenhum, e um componente com um pino nele não
+        // junta esse nó aos outros (todo ramo que vai ao terra ficaria num sistema só).
+        std::vector<uint8_t> referenceNode(nodeCount, 0);
+        for (size_t componentIndex = 0; componentIndex < m_componentPinSlots.size() && componentIndex < referenceByComponent.size();
+             ++componentIndex) {
+            if (m_componentRemoved[componentIndex] || referenceByComponent[componentIndex] == 0) continue;
+            for (const auto& [pinId, slot] : m_componentPinSlots[componentIndex]) {
+                (void)pinId;
+                if (!m_slotOrphaned[slot]) referenceNode[slotToNode[slot]] = 1;
+            }
+        }
+
         // Passada 2: nó -> grupo (mesmo componente => mesmo grupo). Componente removido não tem
-        // mais pinos vivos — não deve fundir nós nem aparecer em grupo/listener algum.
+        // mais pinos vivos — não deve fundir nós nem aparecer em grupo/listener algum. Um componente de pinos
+        // independentes também não: cada pino dele só estampa no próprio nó.
+        const auto independent = [&](size_t componentIndex) {
+            return componentIndex < independentPinsByComponent.size() && independentPinsByComponent[componentIndex] != 0 &&
+                   (componentIndex >= extraVarCountByComponent.size() || extraVarCountByComponent[componentIndex] == 0);
+        };
         UnionFind groupUnion(nodeCount);
         for (size_t componentIndex = 0; componentIndex < m_componentPinSlots.size(); ++componentIndex) {
-            if (m_componentRemoved[componentIndex]) continue;
+            if (m_componentRemoved[componentIndex] || independent(componentIndex)) continue;
             const std::unordered_map<std::string, uint32_t>& slotsByPinId = m_componentPinSlots[componentIndex];
             uint32_t firstNode = std::numeric_limits<uint32_t>::max();
             for (const auto& [pinId, slot] : slotsByPinId) {
                 (void)pinId;
                 const uint32_t node = slotToNode[slot];
+                if (referenceNode[node]) continue;
                 if (firstNode == std::numeric_limits<uint32_t>::max()) firstNode = node;
                 else groupUnion.unite(firstNode, node);
             }
         }
-        const std::vector<uint32_t> nodeToGroup = groupUnion.compress();
-        const size_t groupCount = groupUnion.idCount();
+        const std::vector<uint32_t> classOfNode = groupUnion.compress();
+        // Um grupo por classe que tem algum nó fora da referência, na ordem da classe (sem terra, a de sempre).
+        std::vector<uint32_t> groupOfClass(groupUnion.idCount(), kNoGroup);
+        std::vector<uint32_t> nodeToGroup(nodeCount, kNoGroup);
+        size_t groupCount = 0;
+        for (uint32_t node = 0; node < nodeCount; ++node) {
+            if (referenceNode[node]) continue;
+            uint32_t& group = groupOfClass[classOfNode[node]];
+            if (group == kNoGroup) group = static_cast<uint32_t>(groupCount++);
+            nodeToGroup[node] = group;
+        }
 
         // Monta os nós (em ordem local) de cada grupo + resolução nó -> (grupo, índice local)
         std::vector<std::vector<uint32_t>> nodesPerGroup(groupCount);
-        for (uint32_t node = 0; node < nodeCount; ++node) nodesPerGroup[nodeToGroup[node]].push_back(node);
+        for (uint32_t node = 0; node < nodeCount; ++node)
+            if (nodeToGroup[node] != kNoGroup) nodesPerGroup[nodeToGroup[node]].push_back(node);
 
-        std::vector<PinSlotResolution> resolutionByNode(nodeCount);
+        std::vector<PinSlotResolution> resolutionByNode(nodeCount, PinSlotResolution{kNoGroup, kReferenceLocalIndex});
         for (uint32_t g = 0; g < groupCount; ++g) {
             for (uint32_t local = 0; local < nodesPerGroup[g].size(); ++local) {
                 resolutionByNode[nodesPerGroup[g][local]] = {g, local};
@@ -343,8 +387,13 @@ public:
             if (needed == 0) continue;
             const auto& slotsByPinId = m_componentPinSlots[componentIndex];
             if (slotsByPinId.empty()) continue;
-            const uint32_t anyNode = slotToNode[slotsByPinId.begin()->second];
-            const uint32_t group = nodeToGroup[anyNode];
+            // Um nó fora da referência (passada 2 garante que todos esses caem no mesmo grupo); todos nela: sem grupo.
+            uint32_t group = kNoGroup;
+            for (const auto& [pinId, slot] : slotsByPinId) {
+                (void)pinId;
+                if (nodeToGroup[slotToNode[slot]] != kNoGroup) { group = nodeToGroup[slotToNode[slot]]; break; }
+            }
+            if (group == kNoGroup) continue;
 
             extraVariablesByComponent[componentIndex] = {
                 group, static_cast<uint32_t>(nodesPerGroup[group].size() + extraCountPerGroup[group])};
@@ -365,10 +414,12 @@ public:
             if (m_componentRemoved[componentIndex]) continue;
             ComponentStampResolution& stamp = topology.stampResolutionByComponent[componentIndex];
             stamp.localIndexByPinId.reserve(m_componentPinSlots[componentIndex].size());
+            const bool ownGroups = independent(componentIndex);
             for (const auto& [pinId, slot] : m_componentPinSlots[componentIndex]) {
                 const PinSlotResolution& resolution = topology.resolutionBySlot[slot];
-                stamp.groupIndex = resolution.groupIndex;
+                if (resolution.groupIndex != kNoGroup) stamp.groupIndex = resolution.groupIndex; // não o da referência
                 stamp.localIndexByPinId.emplace(pinId, resolution.localIndex);
+                if (ownGroups) stamp.groupIndexByPinId.emplace(pinId, resolution.groupIndex);
             }
         }
 

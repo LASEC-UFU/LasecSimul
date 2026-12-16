@@ -1055,6 +1055,9 @@ private:
     /** Scratch reutilizado pelo settle: evita alocar/copiar um vetor novo em toda iteração. */
     std::vector<uint32_t>& m_stampedThisRound = m_runtimeState.stampedThisRound;
     std::vector<uint32_t>& m_stampedNonlinearThisRound = m_runtimeState.stampedNonlinearThisRound;
+    /** Por componentIndex: o último stamp de cada pino de um componente de pinos independentes (ver
+     * IComponentModel::pinsElectricallyIndependent e simulation::IndependentPinsMatrixView). */
+    std::vector<simulation::IndependentPinStamps> m_independentPinStamps;
     bool m_topologyDirty = true;
     bool m_signalRoutesDirty = true;
     /** Amostra entregue a cada assinante em `acquireSubscribedSignalsUnlocked()`, reescrita no lugar

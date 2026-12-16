@@ -63,6 +63,10 @@ public:
     std::span<Pin> pins() override { return m_pins; }
 
     void stamp(MnaMatrixView& matrix) override;
+    /** Cada pino é um driver (ou uma entrada) contra a terra: stamp() só usa addConductanceToGround,
+     * addCurrentToGround e getNodeVoltage. As redes da placa ficam em sistemas separados, e a borda de um pino resolve
+     * só a rede dele. */
+    bool pinsElectricallyIndependent() const override { return true; }
     void postStep(uint64_t) override {} // não usado -- self-agendamento via onAssignedIndex/scheduleEvent
 
     /** `kPinChangeEventTag` (Types.hpp): ÚNICA fonte de borda do pino RST/EN -- disparado pelo
