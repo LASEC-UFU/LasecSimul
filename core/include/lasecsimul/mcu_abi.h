@@ -477,6 +477,14 @@ typedef struct LsdnMcuVTable {
      * voltam ao firmware (set_pin_feeds_back) -- o despertar nao alcanca entrada de MCU nenhuma, nem com uma interrupcao
      * armada; 0 se pode alcancar ou o adaptador nao sabe. Devolve quantos preencheu. Opcional -- NULL = nenhum. */
     uint32_t (*get_quiet_modules)(LsdnMcuAdapter* adapter, uint8_t* out, uint32_t count);
+    /* ABI 3.12: `pin` no mesmo espaco de get_pin_map; reachable=1: um pino de outro MCU chega a ele pelo circuito. Opcional --
+     * NULL = o adaptador nao aproveita. */
+    void (*set_pin_peer_reachable)(LsdnMcuAdapter* adapter, uint32_t pin, int32_t reachable);
+    /* ABI 3.12: o menor tempo (ns) entre uma mudanca que outro MCU faz num pino alcancavel (set_pin_peer_reachable) e o firmware
+     * deste a ver sem pedir -- sem ler um registrador, que sincroniza: o fim de um quadro de UART (o RX); 0 se pode ver na hora
+     * (uma interrupcao de pino armada, a captura de um timer, um SPI ou I2C escravo); UINT64_MAX se nada nesses pinos chega ao
+     * firmware sem ele pedir. O Core deixa este MCU andar esse tanto a frente dos outros. Opcional -- NULL = 0. */
+    uint64_t (*get_peer_lookahead_ns)(LsdnMcuAdapter* adapter);
 } LsdnMcuVTable;
 
 /* Simbolo exportado por um plugin de adaptador de MCU — distinto de lsdn_get_vtable (dispositivos)

@@ -8,12 +8,19 @@
  *   MODO 4  só envia, sem parar (um Serial.print contínuo; o receptor ligado, o fio que for): uma linha a cada BLOCO*10
  *           bytes com os ciclos que levaram
  *   MODO 5  o 4 com uma interrupção de pino armada (a EXTI0 no PA0, um botão que nunca é apertado)
- *   MODO 6  só recebe (de outra placa no PA3), por polling, carimbando cada byte como no modo 1 */
+ *   MODO 6  só recebe (de outra placa no PA3), por polling, carimbando cada byte como no modo 1
+ *   MODO 7  (placa A) vira o PA2 como GPIO a intervalos pseudoaleatórios de 10 a 200 us
+ *   MODO 8  (placa B) EXTI no PA3, nas duas bordas: a interrupção carimba cada borda (blocos de 200, guardados e impressos
+ *           no fim, como no 6) */
 #include "selftest.h"
 #ifndef MODO
 #define MODO 1
 #endif
+#if MODO == 8
+#define BLOCO 200u
+#else
 #define BLOCO 1000u
+#endif
 
 static uint32_t last, sum, lo, hi, hash, count, errors, block, off; /* off: intervalos a mais de 1/4 de bit do quadro */
 #define QUADRO_CICLOS 14582u /* 10 bits de 8.680 ns a 168 MHz */
@@ -26,6 +33,7 @@ static void got(uint8_t byte, uint32_t sr)
     if (count) {
         sum += delta;
         if (MODO == 6 && (delta + 364u < QUADRO_CICLOS || delta > QUADRO_CICLOS + 364u)) off++;
+        if (MODO == 8 && block >= 5) return;
         lo = delta < lo ? delta : lo;
         hi = delta > hi ? delta : hi;
     }
@@ -34,7 +42,7 @@ static void got(uint8_t byte, uint32_t sr)
     if (byte != expected || (sr & (USART_SR_ORE | USART_SR_FE))) errors++;
     expected = (uint8_t)(byte + 1);
     if (++count == BLOCO) {
-#if MODO == 6
+#if MODO == 6 || MODO == 8
         /* Imprimir leva ~7 ms, e a outra placa segue mandando: guarda os blocos e imprime todos no fim */
         static uint32_t saved[5][8];
         if (block < 5) {
@@ -61,6 +69,14 @@ static void exti0_irq(void)
 }
 #endif
 
+#if MODO == 8
+static void exti3_irq(void)
+{
+    EXTI_PR = 1u << 3;
+    got(expected, 0); /* o "byte" esperado: so' o instante conta */
+}
+#endif
+
 #if MODO == 3
 static void usart2_irq(void)
 {
@@ -72,6 +88,31 @@ static void usart2_irq(void)
 int main(void)
 {
     cycles_init(); clock_168mhz(); tick_init(); console_init();
+#if MODO == 7
+    RCC_AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+    pin_mode(PORT_A, 2, MODE_OUT);
+    say("[BENCH] uart_exato 7");
+    for (uint32_t seed = 777u, level = 0;;) {
+        seed = seed * 1664525u + 1013904223u;
+        for (volatile uint32_t wait = 280u + (seed >> 16) % 5300u; wait; wait--) {} /* ~10 a 200 us a 168 MHz */
+        level ^= 1u;
+        GPIO_BSRR(PORT_A) = level ? 1u << 2 : 1u << (2 + 16);
+    }
+#endif
+#if MODO == 8
+    RCC_AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+    RCC_APB2ENR |= RCC_APB2ENR_SYSCFGEN;
+    pin_mode(PORT_A, 3, MODE_IN);
+    SYSCFG_EXTICR(0) &= ~(0xFu << 12); /* EXTI3 no PA3 */
+    lo = 0xFFFFFFFFu; hash = 2166136261u;
+    irq_on(9, exti3_irq);
+    EXTI_RTSR |= 1u << 3;
+    EXTI_FTSR |= 1u << 3;
+    say("[BENCH] uart_exato 8");
+    last = cycles_now();
+    EXTI_IMR |= 1u << 3;
+    for (;;) { __asm volatile("wfi"); }
+#endif
     RCC_APB1ENR |= RCC_APB1ENR_USART2EN;
     pin_af(PORT_A, 2, 7);
     pin_af(PORT_A, 3, 7);

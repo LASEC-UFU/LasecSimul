@@ -526,3 +526,41 @@ Com B guardando os blocos e imprimindo no fim:
 A entrega entre placas é exata e repete. Fica um ponto que já existia na v0.0.136: com o firmware antigo (B perdendo bytes por estouro
 enquanto imprime), duas rodadas iguais deram hashes diferentes. A investigar com o determinismo (etapa 6), junto do `imprime` do ESP32
 e do intercalamento dos dois núcleos.
+
+## Fase C: o adiantamento entre placas pelo atraso real do caminho [M]
+
+Duas placas STM32 conversando por UART a 115200 não chegavam ao tempo real (0,73–0,79x, ~335 %, 42 mil paradas por segundo na placa
+que recebe). A causa: cada MCU de um grupo ligado só anda `kLockstepPeerLookaheadNs` = 10 µs à frente do mais lento dos outros, "o
+maior atraso com que um sinal entre dois MCUs pode chegar". Mas um byte de UART leva um quadro para chegar ao firmware da outra placa.
+
+- Core (`SimulationSession::mcuPinReachesUnlocked`, a mesma busca da fase A com `otherMcuOnly`): para cada pino, se um pino de **outro**
+  MCU chega a ele pelo circuito. A busca agora segue também os fios de sinal entre blocos, e um túnel de sinal conta como caminho (a da
+  fase A não os via: um pino → bloco que lê a tensão → fio de sinal → fonte controlada → entrada de outro MCU passava por quieto).
+- ABI 3.12 `set_pin_peer_reachable` e `get_peer_lookahead_ns`: o adaptador devolve o menor tempo entre outro MCU mudar um desses pinos e
+  o firmware ver sem pedir (sem ler um registrador, que sincroniza): o RX de uma USART (ou o TX em meio duplex), o fim do primeiro
+  quadro; uma EXTI armada, captura de timer, ETR/BKIN, SPI escravo, MISO, I2C, e no ESP32 qualquer sinal de entrada da matriz que não
+  seja RX de UART: 0; nada disso: sem limite.
+- `McuComponent::publishLockstepTime`: sem limite, sem teto pelos outros; com o tempo de um quadro, o teto é **o instante do Core** mais
+  esse tempo; com 0, a folga de sempre (10 µs sobre os outros).
+
+A âncora no instante do Core foi achada pelo teste diferencial: ancorado no que os outros provaram, 999 de cada 1.000 bytes chegavam
+±1 bit fora do lugar. A placa que transmite anda muito à frente (nada a limita), e o início do próximo quadro dela, já no passado
+dela, ainda não foi processado pelo Core; o quadro que a outra ainda não viu começa, no mais cedo, onde o Core está.
+
+| Duas placas, UART A→B a 115200, tempo real, mesma hora | Core de referência | Fase C |
+|---|---|---|
+| ritmo | 0,734x, 0,744x | **1,021x, 1,027x, 1,057x** (uma rodada: 0,769x) |
+| Core + QEMUs | ~335 % | **~206–253 %** |
+| paradas/s da placa B | ~42.500 | **~22.000** |
+| exatidão a `rate 0` | hashes `255d97ae…` | idênticos, 0 fora do lugar |
+
+Laços de uma placa (modos 1 e 3) idênticos; placas STM32, duas STM32, HAL, ESP32, duas S3 e os três chips juntos: tudo certo; ctest
+163/163. As ~22 mil paradas restantes são duas por byte, como no laço; tirá-las pede entregar o byte com o instante marcado.
+
+### A interrupção entre placas: não determinística, já antes [M]
+
+Modos 7 e 8 do `uart_exato` (A vira o PA2 como GPIO a intervalos pseudoaleatórios; B carimba cada borda numa EXTI no PA3). Nenhuma
+configuração repete de uma rodada para outra: o Core de referência, o atual, e até `LASECSIMUL_LOCKSTEP_SOFT=0`. Duas tentativas que
+não resolveram e foram desfeitas: folga zero quando só um lado vê na hora (dois dos cinco blocos passaram a repetir); e limitar os
+outros ao que este já drenou dos anéis para o Scheduler (nada repetiu, e ficou mais lento). A causa ainda não está achada: fica para a
+etapa 6, com a não determinação do ESP32 (dois núcleos, `imprime`) e a do estouro de UART.

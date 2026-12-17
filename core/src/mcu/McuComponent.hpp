@@ -181,6 +181,7 @@ public:
      * ligam escravos SPI que aceitam bytes inteiros -- ver `IMcuAdapter::setSpiBytePairs`. */
     void setPinSteady(size_t localPinIndex, bool steady); // ver IMcuAdapter::setPinSteady
     void setPinFeedsBack(size_t localPinIndex, bool feedsBack); // ver IMcuAdapter::setPinFeedsBack
+    void setPinPeerReachable(size_t localPinIndex, bool reachable); // ver IMcuAdapter::setPinPeerReachable
     void setSpiBytePairs(std::vector<uint32_t> clockPins, std::vector<uint32_t> dataPins,
                          std::vector<uint32_t> misoPins);
     /** Repassa pro adaptador concreto -- ver `IMcuAdapter::resolveI2cPinIndex`. `McuComponent`
@@ -644,6 +645,9 @@ private:
     mutable QemuModule* m_lastFoundModule = nullptr;
     std::vector<uint64_t> m_wakeupDelayNs, m_wakeupHardDueNs; // scheduleWakeupsForAllModules()
     std::vector<uint8_t> m_moduleQuiet; // ABI 3.12: o despertar so' move pinos que nao voltam (LockstepSync::Quiet)
+    // ABI 3.12: quanto este MCU anda a frente dos outros do grupo (get_peer_lookahead_ns), refeito quando o adaptador muda
+    std::optional<uint64_t> m_peerLookaheadEpoch;
+    uint64_t m_peerLookaheadNs = 0;
     std::vector<Wakeup> m_moduleWakeups;
     // Segundo despertar, rígido, de módulos que o publicam (o TWAI): ver scheduleModuleHardWakeup().
     std::vector<Wakeup> m_moduleHardWakeups;

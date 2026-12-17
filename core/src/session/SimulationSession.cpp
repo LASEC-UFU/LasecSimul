@@ -4058,12 +4058,12 @@ PinObservation SimulationSession::mcuPinTransitionsObservedUnlocked(uint32_t mcu
     return sampled ? PinObservation::Sampled : PinObservation::None;
 }
 
-/* LQEMU (docs/85), ABI 3.12: o que este pino faz pode voltar ao firmware? Percorre o circuito a partir do nó dele, passando
- * por qualquer componente (um resistor, um LED, um bloco, um dispositivo: na dúvida, ele leva a mudança aos outros pinos dele),
- * e para no terra, nos trilhos e nos instrumentos que só olham o pino (samplesWires). Volta se chegar a um pino de MCU --
- * deste ou de outro, entrada ou não. Um pino solto, ou que só acende um LED até o terra, ou que só um analisador vê, não volta:
- * o QEMU não precisa esperar o Core a cada escrita nele. */
-bool SimulationSession::mcuPinFeedsBackUnlocked(uint32_t mcuIndex, size_t localPinIndex) const {
+/* LQEMU (docs/85), ABI 3.12: o que este pino faz pode chegar a um pino de MCU pelo circuito? Percorre o circuito a partir do nó
+ * dele, passando por qualquer componente (um resistor, um LED, um bloco, um dispositivo: na dúvida, ele leva a mudança aos outros
+ * pinos dele e, pelos fios de sinal, aos blocos ligados nele), e para no terra, nos trilhos e nos instrumentos que só olham o pino
+ * (samplesWires). `otherMcuOnly`: só conta o pino de outro MCU (o caminho é o mesmo nos dois sentidos: é também se um pino de
+ * outro MCU pode chegar a este), e o próprio MCU não é atravessado. Um túnel de sinal no circuito: chega (sem análise dele). */
+bool SimulationSession::mcuPinReachesUnlocked(uint32_t mcuIndex, size_t localPinIndex, bool otherMcuOnly) const {
     const std::optional<uint32_t> start = nodeOfPinUnlocked(mcuIndex, localPinIndex);
     if (!start) return false;
     const auto heldByRail = [this](uint32_t node) {
@@ -4075,30 +4075,56 @@ bool SimulationSession::mcuPinFeedsBackUnlocked(uint32_t mcuIndex, size_t localP
         return false;
     };
     if (heldByRail(*start)) return false;
+    const auto isMcu = [this](uint32_t component) {
+        return std::find(m_mcuComponentIndices.begin(), m_mcuComponentIndices.end(), component) != m_mcuComponentIndices.end();
+    };
     std::vector<bool> seenNode(m_topology.pinRefsByNode.size(), false), seenComponent(m_componentInstances.size(), false);
-    std::vector<uint32_t> pending{*start};
+    std::vector<uint32_t> pendingNodes{*start}, pendingComponents;
     seenNode[*start] = true;
-    while (!pending.empty()) {
-        const uint32_t node = pending.back();
-        pending.pop_back();
+    // Um componente alcançado leva a mudança aos nós dos pinos dele e aos componentes dos fios de sinal dele
+    const auto reachComponent = [&](uint32_t component) -> bool {
+        if (component >= m_componentInstances.size() || !m_componentInstances[component]) return true;
+        if (seenComponent[component]) return false;
+        seenComponent[component] = true;
+        if (std::string_view(m_componentInstances[component]->typeId()) == "connectors.signal_tunnel") return true;
+        pendingComponents.push_back(component);
+        return false;
+    };
+    while (!pendingNodes.empty() || !pendingComponents.empty()) {
+        if (!pendingComponents.empty()) {
+            const uint32_t component = pendingComponents.back();
+            pendingComponents.pop_back();
+            IComponentModel& model = *m_componentInstances[component];
+            const size_t pinCount = model.pins().size();
+            for (size_t pin = 0; pin < pinCount; ++pin) {
+                const std::optional<uint32_t> next = nodeOfPinUnlocked(component, pin);
+                if (!next || *next >= seenNode.size() || seenNode[*next]) continue;
+                seenNode[*next] = true;
+                if (!heldByRail(*next)) pendingNodes.push_back(*next);
+            }
+            for (const SignalWireDefinition& wire : m_signalWires) {
+                const uint32_t other = wire.sourceComponent == component ? wire.targetComponent
+                                     : wire.targetComponent == component ? wire.sourceComponent : UINT32_MAX;
+                if (other == UINT32_MAX) continue;
+                if (isMcu(other) && (!otherMcuOnly || other != mcuIndex)) return true;
+                if (reachComponent(other)) return true;
+            }
+            continue;
+        }
+        const uint32_t node = pendingNodes.back();
+        pendingNodes.pop_back();
         for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[node]) {
             if (ref.componentIndex == mcuIndex && ref.localPinIndex == localPinIndex) continue;
             if (ref.componentIndex >= m_componentInstances.size() || !m_componentInstances[ref.componentIndex]) return true;
             IComponentModel& other = *m_componentInstances[ref.componentIndex];
             const std::string_view typeId = other.typeId();
             if (other.isGroundReference() || typeId == "sources.rail" || typeId == "connectors.tunnel") continue;
-            if (std::find(m_mcuComponentIndices.begin(), m_mcuComponentIndices.end(), ref.componentIndex) != m_mcuComponentIndices.end())
-                return true;
-            if (other.samplesWires(ref.localPinIndex)) continue;
-            if (seenComponent[ref.componentIndex]) continue;
-            seenComponent[ref.componentIndex] = true;
-            const size_t pinCount = other.pins().size();
-            for (size_t pin = 0; pin < pinCount; ++pin) {
-                const std::optional<uint32_t> next = nodeOfPinUnlocked(ref.componentIndex, pin);
-                if (!next || *next >= seenNode.size() || seenNode[*next]) continue;
-                seenNode[*next] = true;
-                if (!heldByRail(*next)) pending.push_back(*next);
+            if (isMcu(ref.componentIndex)) {
+                if (!otherMcuOnly || ref.componentIndex != mcuIndex) return true;
+                continue; // o próprio MCU não leva a mudança adiante (é ele mesmo)
             }
+            if (other.samplesWires(ref.localPinIndex)) continue;
+            if (reachComponent(ref.componentIndex)) return true;
         }
     }
     return false;
@@ -4478,7 +4504,8 @@ void SimulationSession::refreshMcuPinTransitionObserversUnlocked() {
                                                     ? PinObservation::Edges : observation);
             mcu->setPinConnected(pin, mcuPinConnectedUnlocked(mcuIndex, pin));
             mcu->setPinSteady(pin, pinHeldByRailsUnlocked(mcuIndex, pin, true));
-            mcu->setPinFeedsBack(pin, mcuPinFeedsBackUnlocked(mcuIndex, pin));
+            mcu->setPinFeedsBack(pin, mcuPinReachesUnlocked(mcuIndex, pin, false));
+            mcu->setPinPeerReachable(pin, mcuPinReachesUnlocked(mcuIndex, pin, true));
         }
         // Receptores UART deste MCU, pela mesma regra de tryDrainUartRx (o `rx` no nó de um pino
         // dele): cada um recebe do tap a sua cópia de cada byte.

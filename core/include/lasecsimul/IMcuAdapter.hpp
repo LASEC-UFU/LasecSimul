@@ -87,6 +87,14 @@ public:
     /** Nada ligado ao pino (índice em `pinMap()`) muda de nível: solto, no terra ou num trilho -- ver
      * `LsdnMcuVTable::set_pin_steady`. Default: ignora. */
     virtual void setPinSteady(uint32_t /*pinIndex*/, bool /*steady*/) {}
+    /** ABI 3.12: um pino de outro MCU chega a este pelo circuito (`LsdnMcuVTable::set_pin_peer_reachable`). */
+    virtual void setPinPeerReachable(uint32_t pinIndex, bool reachable) {
+        (void)pinIndex;
+        (void)reachable;
+    }
+    /** ABI 3.12: quanto este MCU pode andar a frente dos outros (`LsdnMcuVTable::get_peer_lookahead_ns`); nullopt = o
+     * adaptador nao sabe. */
+    virtual std::optional<uint64_t> peerLookaheadNs() { return std::nullopt; }
     /** ABI 3.12: de cada modulo, se o despertar dele so' move pinos que nao voltam (`LsdnMcuVTable::get_quiet_modules`);
      * false = o adaptador nao sabe (todo modulo conta como podendo alcancar uma entrada). */
     virtual bool quietModules(std::span<uint8_t> out) {

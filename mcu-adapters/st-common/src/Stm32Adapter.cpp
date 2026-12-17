@@ -89,6 +89,7 @@ struct Chip {
     std::array<uint16_t, kLineCount> tenthsMv{};
     std::array<bool, kLineCount> steady{};              // nada de fora muda o nivel do pino (set_pin_steady)
     std::array<bool, kLineCount> feedsBack;             // o que o pino faz pode voltar ao firmware (set_pin_feeds_back)
+    std::array<bool, kLineCount> peerReachable{};      // um pino de outro MCU chega a este (set_pin_peer_reachable)
     // As palavras 14 e 15 do snapshot (ABI 3.12): refeitas so' quando o roteamento, as EXTI ou o circuito mudam -- o
     // snapshot e' pedido a cada evento, e percorrer as linhas por periferico custava ao Core metade do tempo dele.
     std::array<uint64_t, 2> quietWords{};
@@ -920,6 +921,49 @@ uint32_t quietModules(LsdnMcuAdapter* adapter, uint8_t* out, uint32_t count) {
     return kModuleCount;
 }
 
+void setPinPeerReachable(LsdnMcuAdapter* adapter, uint32_t pin, int32_t reachable) {
+    if (pin >= kPins.size()) return;
+    adapterOf(adapter).chip.peerReachable[kPins[pin]] = reachable != 0;
+}
+
+/* ABI 3.12: o menor tempo entre outro MCU mudar um pino que chega a este e o firmware ver sem pedir. Uma EXTI no numero do pino,
+ * um canal de timer que captura, o ETR e o BKIN, um SPI escravo, o MISO e o I2C: na hora (0). O RX de uma USART (ou o TX em meio
+ * duplex): o fim do primeiro quadro que comecar, a amostra do stop. Um GPIO que o firmware so' le, uma saida: nada. */
+uint64_t peerLookahead(LsdnMcuAdapter* adapter) {
+    const Chip& chip = adapterOf(adapter).chip;
+    uint64_t lookahead = UINT64_MAX;
+    for (uint32_t line = 0; line < kLineCount; ++line) {
+        if (!chip.peerReachable[line]) continue;
+        if (((chip.extiArmed >> (line % 16)) & 1u) != 0) return 0;
+        const AlternateFunction& route = chip.routes[line];
+        switch (route.kind) {
+        case SignalKind::None:
+            break;
+        case SignalKind::UsartTx:
+        case SignalKind::UsartRx: {
+            const Usart& u = chip.usarts[route.index];
+            if (route.kind == SignalKind::UsartTx && !u.halfDuplex()) break;
+            if (!u.rxOn()) break;
+            const uint64_t frame = u.bitPeriodNs * (1u + u.dataBits + (u.parityEn ? 1u : 0u)) + u.bitPeriodNs / 2u;
+            lookahead = std::min(lookahead, frame);
+            break;
+        }
+        case SignalKind::TimCh:
+        case SignalKind::TimChN:
+            if (((chip.timers[route.index / 4].wave.inputs >> (route.index % 4)) & 1u) != 0) return 0;
+            break;
+        case SignalKind::SpiSck:
+        case SignalKind::SpiMosi:
+        case SignalKind::SpiNss:
+            if (chip.spis[route.index].slave.enabled) return 0;
+            break;
+        default: // ETR, BKIN, MISO, I2C
+            return 0;
+        }
+    }
+    return lookahead;
+}
+
 void setSpiPairsMiso(LsdnMcuAdapter* adapter, const uint32_t* clocks, const uint32_t* datas, const uint32_t* misos, uint32_t count) {
     Chip& chip = adapterOf(adapter).chip;
     const auto line = [](uint32_t pin) { return pin < kPins.size() ? uint32_t(kPins[pin]) : kNoLine; };
@@ -1063,6 +1107,8 @@ const LsdnMcuVTable kVTable = [] {
     v.set_pin_steady = setPinSteady;
     v.set_pin_feeds_back = setPinFeedsBack;
     v.get_quiet_modules = quietModules;
+    v.set_pin_peer_reachable = setPinPeerReachable;
+    v.get_peer_lookahead_ns = peerLookahead;
     return v;
 }();
 

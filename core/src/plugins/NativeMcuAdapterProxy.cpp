@@ -164,6 +164,25 @@ bool NativeMcuAdapterProxy::quietModules(std::span<uint8_t> out) {
     return filled == out.size();
 }
 
+void NativeMcuAdapterProxy::setPinPeerReachable(uint32_t pinIndex, bool reachable) {
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 12 || !vt->set_pin_peer_reachable || m_health == PluginHealthStatus::Faulted) return;
+    ++*m_stateEpoch;
+    if (!CrashGuard::call(m_chipId, [&] { vt->set_pin_peer_reachable(m_handle, pinIndex, reachable ? 1 : 0); }))
+        m_health = PluginHealthStatus::Faulted;
+}
+
+std::optional<uint64_t> NativeMcuAdapterProxy::peerLookaheadNs() {
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 12 || !vt->get_peer_lookahead_ns || m_health == PluginHealthStatus::Faulted) return std::nullopt;
+    uint64_t lookahead = 0;
+    if (!CrashGuard::call(m_chipId, [&] { lookahead = vt->get_peer_lookahead_ns(m_handle); })) {
+        m_health = PluginHealthStatus::Faulted;
+        return std::nullopt;
+    }
+    return lookahead;
+}
+
 void NativeMcuAdapterProxy::setSpiBytePairs(std::span<const uint32_t> clockPins, std::span<const uint32_t> dataPins) {
     const LsdnMcuVTable* vt = m_module->mcuVTable();
     // O slot só existe na vtable de um plugin de minor >= 3.

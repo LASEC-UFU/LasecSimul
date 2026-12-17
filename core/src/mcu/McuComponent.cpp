@@ -312,8 +312,22 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     // Teto comum: o quantum e, com outros MCUs em lockstep, o ponto atÃ© onde eles jÃ¡ chegaram.
     uint64_t capNs = timeNs + (m_controller.vnextBAttachment().artifactMinor() >= 3 ? kLockstepQuietQuantumNs
                                                                                     : kLockstepQuantumNs);
-    if (peersProvenNs != UINT64_MAX && peersProvenNs >= originNs)
-        capNs = std::min(capNs, std::max(peersProvenNs - originNs, timeNs) + kLockstepPeerLookaheadNs);
+    // Fase C (docs/85, ABI 3.12): o quanto o adaptador diz que um sinal de outro MCU leva para chegar ao firmware sem ele pedir
+    // (o fim de um quadro de UART); nada chega assim: sem teto pelos outros. Com um atraso assim, a conta parte do instante do
+    // Core, nao do que os outros provaram: um outro MCU pode ter publicado um quadro que o Core ainda nao processou (ele anda a
+    // frente), e o quadro que este ainda nao viu comeca, no mais cedo, onde o Core esta' (medido: ancorado nos outros, os bytes
+    // chegavam um bit atrasados). Na hora (uma interrupcao armada): a folga de sempre sobre os outros.
+    const std::optional<uint64_t> epoch = m_adapter->stateEpoch();
+    if (!epoch || m_peerLookaheadEpoch != epoch) {
+        const std::optional<uint64_t> lookahead = m_adapter->peerLookaheadNs();
+        m_peerLookaheadNs = lookahead && *lookahead == UINT64_MAX ? UINT64_MAX
+                          : std::max<uint64_t>(lookahead.value_or(0), kLockstepPeerLookaheadNs);
+        m_peerLookaheadEpoch = epoch;
+    }
+    if (peersProvenNs != UINT64_MAX && peersProvenNs >= originNs && m_peerLookaheadNs != UINT64_MAX)
+        capNs = std::min(capNs, m_peerLookaheadNs > kLockstepPeerLookaheadNs
+                                    ? timeNs + m_peerLookaheadNs
+                                    : std::max(peersProvenNs - originNs, timeNs) + kLockstepPeerLookaheadNs);
     const auto toArtifact = [&](uint64_t coreNs) {
         return coreNs == UINT64_MAX ? capNs : std::min(coreNs - originNs, capNs);
     };
@@ -1527,6 +1541,13 @@ void McuComponent::setPinFeedsBack(size_t localPinIndex, bool feedsBack) {
     if (localPinIndex >= m_adapter->pinMap().size()) return;
     m_adapter->setPinFeedsBack(static_cast<uint32_t>(localPinIndex), feedsBack);
     m_guestInputsFresh = false; // o snapshot diz ao QEMU quais saidas nao voltam (ABI 3.12)
+}
+
+void McuComponent::setPinPeerReachable(size_t localPinIndex, bool reachable) {
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    if (localPinIndex >= m_adapter->pinMap().size()) return;
+    m_adapter->setPinPeerReachable(static_cast<uint32_t>(localPinIndex), reachable);
+    m_peerLookaheadEpoch.reset();
 }
 
 void McuComponent::setUartTapReceivers(const std::vector<std::pair<uint32_t, size_t>>& receiverPins) {

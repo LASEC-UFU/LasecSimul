@@ -668,6 +668,7 @@ struct Esp32SharedState {
     uint64_t routeEpoch = 1;           // muda com tudo de que spiSilence depende
     uint64_t pinSteady = 0;            // mcu_abi.h 3.11 (set_pin_steady), por indice de get_pin_map
     uint64_t pinFeedsBack = ~0ull;     // mcu_abi.h 3.12 (set_pin_feeds_back): o que o pino faz pode voltar ao firmware
+    uint64_t pinPeerReachable = 0;     // mcu_abi.h 3.12 (set_pin_peer_reachable): um pino de outro MCU chega a este
     // As palavras 16-18 do snapshot (ABI 3.12): refeitas so' quando as rotas, as interrupcoes armadas ou o circuito mudam
     std::array<uint64_t, 3> quietWords{};
     bool quietStale = true;
@@ -5780,6 +5781,42 @@ uint32_t getQuietModules(LsdnMcuAdapter* adapter, uint8_t* out, uint32_t count) 
     return kModuleCount;
 }
 
+void setPinPeerReachable(LsdnMcuAdapter* adapter, uint32_t pin, int32_t reachable) {
+    Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
+    if (pin >= kPinMapCount) return;
+    const uint64_t bit = 1ull << pin;
+    chip.pinPeerReachable = reachable != 0 ? chip.pinPeerReachable | bit : chip.pinPeerReachable & ~bit;
+}
+
+/* mcu_abi.h 3.12: o menor tempo entre outro MCU mudar um pino que chega a este e o firmware ver sem pedir. Uma interrupcao de
+ * GPIO armada no pad, ou qualquer sinal de entrada que a matriz ou o IO_MUX ligam nele (PCNT, RMT, MCPWM, TWAI, I2C, SPI, I2S...):
+ * na hora (0). O RX de uma UART: o fim do primeiro quadro que comecar. Um GPIO que o firmware so' le: nada. */
+uint64_t getPeerLookahead(LsdnMcuAdapter* adapter) {
+    const Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
+    uint64_t lookahead = UINT64_MAX;
+    const auto uartFrame = [&chip](uint32_t index) {
+        const UsartState& u = chip.usarts[index];
+        return u.bitPeriodNs * (1u + u.dataBits + (u.parityEn ? 1u : 0u)) + u.bitPeriodNs / 2u;
+    };
+    // false: um sinal que o firmware ve na hora
+    const auto consider = [&](const SignalDesc& signal) {
+        if (signal.kind == SignalKind::None || signal.kind == SignalKind::RawGpio) return true;
+        if (signal.kind != SignalKind::UartRx || signal.index >= chip.usarts.size()) return false;
+        lookahead = std::min(lookahead, uartFrame(signal.index));
+        return true;
+    };
+    for (uint32_t pad = 0; pad < kGpioCount; ++pad) {
+        if (((chip.pinPeerReachable >> pad) & 1u) == 0) continue;
+        if (((chip.gpioIrqArmed >> pad) & 1u) != 0) return 0;
+        if (!consider(selectedDirectInputSignal(chip, pad))) return 0;
+        for (uint32_t word = 0; word < chip.matrixInFuncs[pad].size(); ++word)
+            for (uint64_t funcs = chip.matrixInFuncs[pad][word]; funcs != 0; funcs &= funcs - 1)
+                if (!consider(matrixInputSignal(64u * word + static_cast<uint32_t>(std::countr_zero(funcs))))) return 0;
+    }
+    if (kHasUart0Pins && ((chip.pinPeerReachable >> (kPinMapUart0Rx & 63u)) & 1u) != 0) lookahead = std::min(lookahead, uartFrame(0));
+    return lookahead;
+}
+
 void setPinSteady(LsdnMcuAdapter* adapter, uint32_t pin, int32_t steady) {
     Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
     if (pin >= kPinMapCount) return;
@@ -5810,6 +5847,7 @@ const LsdnMcuVTable kVTable = {
     &create, &buildLaunchArgs, &getMemoryRegions, &getPinMap, &createModules, &destroy, &resolveI2cPin,
     &setPinTransitionsObserved, &setSpiBytePairs, &setSpiBytePairsMiso, &getGuestInputs, &getWakeups,
     &getGuestInterface, &drainGuestEvents, &checkFirmware, &setPinSteady, &setPinFeedsBack, &getQuietModules,
+    &setPinPeerReachable, &getPeerLookahead,
 };
 
 } // namespace
