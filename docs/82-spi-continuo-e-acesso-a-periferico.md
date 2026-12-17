@@ -106,7 +106,8 @@ Uma rodada só varia até 20 %: compare com várias, alternadas.
 ## O que ficou
 
 - **SPI byte a byte esperando a resposta** (`SPI.transfer()` no ESP32, laços de flag no STM32): 0,2x a 0,3x a 40 MHz. O limite é o QEMU
-  executando o laço do programa; é o caso da fase 4 do estudo (um interpretador para esses laços).
+  executando o laço do programa; é o caso da fase 4 do estudo (um interpretador para esses laços). A fase 4 mediu antes e baixou o custo
+  de cada acesso em vez disso: documento 83.
 - **DMA do STM32 a 42 MHz**: 0,92x. O limite passou a ser o Core, que ainda trata cada byte como um registro (a fase 2b do estudo).
 - **SPI até o pino de outro MCU**: borda a borda, 0,014x (documento 80).
 - Não tentado: o DMA do ESP32, a USART e o I2S do STM32 pelo mesmo `Stm32f4DmaPacer`.

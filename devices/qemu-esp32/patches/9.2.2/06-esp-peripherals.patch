@@ -9,7 +9,7 @@ No upstream: GPIO, UART, I2C, SPI, LEDC, RMT e TWAI do upstream ficam intactos e
 Sai quando: Não se aplica: a ligação com o circuito é do LasecSimul.
 ---
 diff --git a/hw/char/esp32_uart.c b/hw/char/esp32_uart.c
-index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b26add55b3 100644
+index 103cd025af67b967a2e57032c84782dc42f93861..4d416f98374519d978414cac4773f668bd908b82 100644
 --- a/hw/char/esp32_uart.c
 +++ b/hw/char/esp32_uart.c
 @@ -16,6 +16,8 @@
@@ -94,7 +94,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
      }
  }
  
-@@ -86,12 +114,196 @@ static void esp32_uart_rx_fifo_reset(ESP32UARTState *s)
+@@ -86,12 +114,198 @@ static void esp32_uart_rx_fifo_reset(ESP32UARTState *s)
      s->rx_wr = 0;
  }
  
@@ -260,6 +260,8 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
 +        }
 +    }
 +    memory_region_read_holds_until = until;
++    /* Before it the frame did not end: uart_read() has nothing to update */
++    memory_region_read_repeats = true;
 +}
 +
 +/* UART_STATUS.ST_UTX_OUT: 0 idle, 1 start bit, 2..9 data bits, 10 parity, 11/12 the stop bits, 13/14 DL. The
@@ -291,7 +293,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
      switch (addr) {
      case A_UART_FIFO:
          if (s->rx_cnt == 0 && s->rx_rd == s->rx_wr) {
-@@ -107,13 +319,25 @@ static uint64_t uart_read(void *opaque, hwaddr addr, unsigned int size)
+@@ -107,13 +321,25 @@ static uint64_t uart_read(void *opaque, hwaddr addr, unsigned int size)
                  s->rx_cnt--;
              }
              esp32_uart_update_irq(s);
@@ -318,7 +320,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
          break;
  
      case A_UART_LOWPULSE:
-@@ -141,24 +365,102 @@ static uint64_t uart_read(void *opaque, hwaddr addr, unsigned int size)
+@@ -141,24 +367,102 @@ static uint64_t uart_read(void *opaque, hwaddr addr, unsigned int size)
      return r;
  }
  
@@ -425,7 +427,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
          s->reg[addr / 4] = value;
          if (value & R_UART_INT_CLR_RXFIFO_TOUT_MASK) {
              s->rxfifo_tout = false;
-@@ -166,61 +468,84 @@ static void uart_write(void *opaque, hwaddr addr,
+@@ -166,61 +470,84 @@ static void uart_write(void *opaque, hwaddr addr,
          if (value & R_UART_INT_CLR_RXFIFO_OVF_MASK) {
              s->rxfifo_ovf = false;
          }
@@ -539,7 +541,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
          s->rx_tout_ena = FIELD_EX32(s->reg[R_UART_CONF1], UART_CONF1, TOUT_EN) != 0;
          esp32_uart_set_rx_timeout(s);
          esp32_uart_update_irq(s);
-@@ -233,39 +558,8 @@ static void uart_write(void *opaque, hwaddr addr,
+@@ -233,39 +560,8 @@ static void uart_write(void *opaque, hwaddr addr,
              s->reg[addr / 4] = value;
          }
          break;
@@ -579,7 +581,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
  }
  
  static void uart_receive(void *opaque, const uint8_t *buf, int size)
-@@ -276,14 +570,6 @@ static void uart_receive(void *opaque, const uint8_t *buf, int size)
+@@ -276,14 +572,6 @@ static void uart_receive(void *opaque, const uint8_t *buf, int size)
          return;
      }
  
@@ -594,7 +596,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
      /* Move the data into the FIFO. With rx-overflow, a byte that arrives while
       * the FIFO is full overwrites the oldest position, the count stays at the
       * FIFO length, and RXFIFO_OVF is raised, as measured on ESP32, ESP32-S3 and
-@@ -316,7 +602,46 @@ static void uart_receive(void *opaque, const uint8_t *buf, int size)
+@@ -316,7 +604,46 @@ static void uart_receive(void *opaque, const uint8_t *buf, int size)
                       qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) +
                       throttle_time_ns);
      }
@@ -641,7 +643,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
      esp32_uart_set_rx_timeout(s);
      esp32_uart_update_irq(s);
  }
-@@ -331,12 +656,11 @@ static int uart_can_receive(void *opaque)
+@@ -331,12 +658,11 @@ static int uart_can_receive(void *opaque)
      return s->rx_overflow ? UART_FIFO_LENGTH : UART_FIFO_LENGTH - s->rx_cnt;
  }
  
@@ -656,7 +658,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
  static void uart_throttle_timer_cb(void* opaque)
  {
      ESP32UARTState *s = ESP32_UART(opaque);
-@@ -347,8 +671,10 @@ static void uart_throttle_timer_cb(void* opaque)
+@@ -347,8 +673,10 @@ static void uart_throttle_timer_cb(void* opaque)
  static void uart_rx_timeout_timer_cb(void* opaque)
  {
      ESP32UARTState *s = ESP32_UART(opaque);
@@ -669,7 +671,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
  }
  
  static void esp32_uart_reset_hold(Object *obj, ResetType type)
-@@ -364,15 +690,38 @@ static void esp32_uart_reset_hold(Object *obj, ResetType type)
+@@ -364,15 +692,38 @@ static void esp32_uart_reset_hold(Object *obj, ResetType type)
      s->reg[R_UART_AUTOBAUD] = 0;
      /* Default baud rate divider after reset */
      s->reg[R_UART_CLKDIV] = FIELD_DP32(0, UART_CLKDIV, CLKDIV, 0x2B6);
@@ -709,7 +711,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
      s->rx_tout_ena = false;
      s->tx_empty_threshold = 0;
      s->rx_full_threshold = 0;
-@@ -380,19 +729,28 @@ static void esp32_uart_reset_hold(Object *obj, ResetType type)
+@@ -380,19 +731,28 @@ static void esp32_uart_reset_hold(Object *obj, ResetType type)
      qemu_irq_lower(s->irq);
  }
  
@@ -740,7 +742,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
      SysBusDevice *sbd = SYS_BUS_DEVICE(obj);
      ESP32UARTClass *class = ESP32_UART_GET_CLASS(obj);
  
-@@ -403,12 +761,20 @@ static void esp32_uart_init(Object *obj)
+@@ -403,12 +763,20 @@ static void esp32_uart_init(Object *obj)
      };
  
      memory_region_init_io(&s->iomem, obj, &s->uart_ops, s,
@@ -762,7 +764,7 @@ index 103cd025af67b967a2e57032c84782dc42f93861..4eb9951c1b8c71906ffa7ac23af137b2
  }
  
  
-@@ -428,6 +794,8 @@ static void esp32_uart_class_init(ObjectClass *klass, void *data)
+@@ -428,6 +796,8 @@ static void esp32_uart_class_init(ObjectClass *klass, void *data)
      class->uart_write = uart_write;
      class->uart_read = uart_read;
      class->rxfifo_rst_mask = R_UART_CONF0_RXFIFO_RST_MASK;
@@ -6339,7 +6341,7 @@ index 0000000000000000000000000000000000000000..390b6fbc081983192bcd2bc616b3b07b
 +
 +type_init(esp32_rmt_register_types)
 diff --git a/hw/ssi/esp32_spi.c b/hw/ssi/esp32_spi.c
-index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8e1246ab6 100644
+index 65ca6663a0c588a76d58306ba5c02bb218063127..b82c454b6ecca445ad3d6791682f80a609237994 100644
 --- a/hw/ssi/esp32_spi.c
 +++ b/hw/ssi/esp32_spi.c
 @@ -20,8 +20,27 @@
@@ -6370,7 +6372,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
  
  enum {
      CMD_RES = 0xab,
-@@ -42,101 +61,729 @@ enum {
+@@ -42,101 +61,730 @@ enum {
  #define ESP32_SPI_REG_SIZE    0x1000
  
  static void esp32_spi_do_command(Esp32SpiState* state, uint32_t cmd_reg);
@@ -7028,6 +7030,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
 +        r = s->do_command;
 +        /* it ends at a timer (esp32_spi_chunk_cb), or a quiet one when its time is over */
 +        memory_region_read_holds_until = s->quietEndNs ? s->quietEndNs : MEMORY_READ_UNTIL_TIMER;
++        memory_region_read_repeats = true; /* before it, esp32_spi_quiet_settle() has nothing to settle */
          break;
 -    case A_SPI_PIN:
 -        r = s->pin_reg;
@@ -7171,7 +7174,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
          break;
      }
  }
-@@ -154,28 +801,26 @@ typedef struct Esp32SpiTransaction {
+@@ -154,28 +802,26 @@ typedef struct Esp32SpiTransaction {
  
  static void esp32_spi_txrx_buffer(Esp32SpiState *s, void *buf, int tx_bytes, int rx_bytes)
  {
@@ -7211,7 +7214,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
  {
      esp32_spi_cs_set(s, 0);
      esp32_spi_txrx_buffer(s, &t->cmd, t->cmd_bytes, 0);
-@@ -183,8 +828,11 @@ static void esp32_spi_transaction(Esp32SpiState *s, Esp32SpiTransaction *t)
+@@ -183,8 +829,11 @@ static void esp32_spi_transaction(Esp32SpiState *s, Esp32SpiTransaction *t)
      for (int i = 0; i < t->dummy_bytes; ++i) {
          ssi_transfer(s->spi, 0);
      }
@@ -7224,7 +7227,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
  }
  
  /* Convert one of the hardware "bitlen" registers to a byte count */
-@@ -215,13 +863,28 @@ static int esp32_spi_dummy_bytes(Esp32SpiState *s, int addr_bits, int addr_bytes
+@@ -215,13 +864,28 @@ static int esp32_spi_dummy_bytes(Esp32SpiState *s, int addr_bits, int addr_bytes
  static void maybe_encrypt_data(Esp32SpiState *s)
  {
      Esp32FlashEncryptionState* flash_enc = esp32_flash_encryption_find();
@@ -7255,7 +7258,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
      Esp32SpiTransaction t = {
          .cmd_bytes = 1
      };
-@@ -297,14 +960,18 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
+@@ -297,14 +961,18 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
          break;
  
      case R_SPI_CMD_USR_MASK:
@@ -7277,7 +7280,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
              t.addr_bytes = bitlen_to_bytes(FIELD_EX32(s->user1_reg, SPI_USER1, ADDR_BITLEN));
              t.addr = bswap32(s->addr_reg);
          }
-@@ -317,7 +984,7 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
+@@ -317,7 +985,7 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
              t.data = &s->data_reg[0];
              t.data_tx_bytes = bitlen_to_bytes(s->mosi_dlen_reg);
          }
@@ -7286,7 +7289,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
              t.data = &s->data_reg[0];
              t.data_rx_bytes = bitlen_to_bytes(s->miso_dlen_reg);
          }
-@@ -325,11 +992,10 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
+@@ -325,11 +993,10 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
      default:
          return;
      }
@@ -7300,7 +7303,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
      .read =  esp32_spi_read,
      .write = esp32_spi_write,
      .endianness = DEVICE_LITTLE_ENDIAN,
-@@ -338,12 +1004,46 @@ static const MemoryRegionOps esp32_spi_ops = {
+@@ -338,12 +1005,46 @@ static const MemoryRegionOps esp32_spi_ops = {
  static void esp32_spi_reset_hold(Object *obj, ResetType type)
  {
      Esp32SpiState *s = ESP32_SPI(obj);
@@ -7347,7 +7350,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
  }
  
  static void esp32_spi_realize(DeviceState *dev, Error **errp)
-@@ -355,16 +1055,30 @@ static void esp32_spi_init(Object *obj)
+@@ -355,16 +1056,30 @@ static void esp32_spi_init(Object *obj)
      Esp32SpiState *s = ESP32_SPI(obj);
      SysBusDevice *sbd = SYS_BUS_DEVICE(obj);
  
@@ -7379,7 +7382,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
      DEFINE_PROP_END_OF_LIST(),
  };
  
-@@ -376,6 +1090,7 @@ static void esp32_spi_class_init(ObjectClass *klass, void *data)
+@@ -376,6 +1091,7 @@ static void esp32_spi_class_init(ObjectClass *klass, void *data)
      rc->phases.hold = esp32_spi_reset_hold;
      dc->realize = esp32_spi_realize;
      device_class_set_props(dc, esp32_spi_properties);
@@ -7387,7 +7390,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8
  }
  
  static const TypeInfo esp32_spi_info = {
-@@ -383,6 +1098,7 @@ static const TypeInfo esp32_spi_info = {
+@@ -383,6 +1099,7 @@ static const TypeInfo esp32_spi_info = {
      .parent = TYPE_SYS_BUS_DEVICE,
      .instance_size = sizeof(Esp32SpiState),
      .instance_init = esp32_spi_init,

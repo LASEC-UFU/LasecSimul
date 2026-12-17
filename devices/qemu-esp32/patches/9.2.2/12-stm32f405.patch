@@ -6054,10 +6054,10 @@ index 7d0f3eb5f5b553782eece6d2476ba00ad1ec8c8e..34f54f6cff8395ae2623234a8f9c8674
  };
 diff --git a/hw/ssi/stm32_spi.c b/hw/ssi/stm32_spi.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..ace3f8769328a35d88fa41516e45368a24ed28db
+index 0000000000000000000000000000000000000000..50c4ca67bbdc223a7aeec90a0ac256340c3cc991
 --- /dev/null
 +++ b/hw/ssi/stm32_spi.c
-@@ -0,0 +1,773 @@
+@@ -0,0 +1,775 @@
 +/*
 + * STM32 SPI (RM0090 chapter 28)
 + *
@@ -6495,6 +6495,8 @@ index 0000000000000000000000000000000000000000..ace3f8769328a35d88fa41516e45368a
 +        }
 +        if (!is_slave(s) && !s->owed) { /* the next change is the end of the frame: no timer stands for it */
 +            memory_region_read_holds_until = s->shifting ? frame_end_ns(s) : MEMORY_READ_UNTIL_TIMER;
++            /* Again before it: the frames are where they were, OVR was cleared by the read before, MODF read again */
++            memory_region_read_repeats = !s->overrun_read;
 +        }
 +        if (s->overrun_read) {
 +            s->sr &= ~SR_OVR;
@@ -6845,10 +6847,10 @@ index ea9b74a40946284e0fb11175fceab0dc20f37060..3e7b4c84775eb900683b25301d0f6b4b
      case STM_SPI_CRCPR:
 diff --git a/hw/timer/stm32_timer.c b/hw/timer/stm32_timer.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..c6ec1b5af89f065cb1293afc8a17ee15e4cc0e91
+index 0000000000000000000000000000000000000000..8edb0a7c113543a28fc18d0fc6b782dd5456d398
 --- /dev/null
 +++ b/hw/timer/stm32_timer.c
-@@ -0,0 +1,1597 @@
+@@ -0,0 +1,1598 @@
 +/*
 + * STM32 timers: advanced, general purpose and basic
 + *
@@ -8043,6 +8045,7 @@ index 0000000000000000000000000000000000000000..c6ec1b5af89f065cb1293afc8a17ee15
 +            next = is_output(s, ch) ? MIN(next, next_flag(s, ch)) : next;
 +        }
 +        memory_region_read_holds_until = next == NO_EVENT ? MEMORY_READ_UNTIL_TIMER : instant_of(s, next);
++        memory_region_read_repeats = true; /* before it catch_up() has nothing to do */
 +        return s->sr;
 +    }
 +    case EGR:

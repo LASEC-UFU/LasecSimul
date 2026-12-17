@@ -1701,10 +1701,10 @@ index 6cfc5727f0b60a2cdc6e8e140a741437a93c15e4..db97454e03c2f8cb89b20723e8c5b530
  };
  
 diff --git a/hw/nvram/esp32_efuse.c b/hw/nvram/esp32_efuse.c
-index c540cb9601a41bce0a58f6de3f82295620b96822..dbee997baa2bda9907427ec6eabfdd90e21aab1a 100644
+index c540cb9601a41bce0a58f6de3f82295620b96822..4e5eeed22e985fe02404214e79bf7d04b7a240ef 100644
 --- a/hw/nvram/esp32_efuse.c
 +++ b/hw/nvram/esp32_efuse.c
-@@ -25,13 +25,16 @@
+@@ -25,13 +25,17 @@
  static void esp32_efuse_read_op(Esp32EfuseState *s);
  static void esp32_efuse_program_op(Esp32EfuseState *s);
  static void esp32_efuse_update_irq(Esp32EfuseState *s);
@@ -1719,10 +1719,11 @@ index c540cb9601a41bce0a58f6de3f82295620b96822..dbee997baa2bda9907427ec6eabfdd90
      int idx;
 +
 +    memory_region_read_holds_until = MEMORY_READ_UNTIL_TIMER; /* a command ends at one (esp32_efuse_timer_cb) */
++    memory_region_read_repeats = true;
      switch (addr) {
      case A_EFUSE_BLK0_RDATA0 ... A_EFUSE_BLK0_WDATA0 - 4:
          idx = (addr - A_EFUSE_BLK0_RDATA0) / 4;
-@@ -68,7 +71,14 @@ static uint64_t esp32_efuse_read(void *opaque, hwaddr addr, unsigned int size)
+@@ -68,7 +72,14 @@ static uint64_t esp32_efuse_read(void *opaque, hwaddr addr, unsigned int size)
          r = s->conf_reg;
          break;
      case A_EFUSE_CMD:
@@ -1738,7 +1739,7 @@ index c540cb9601a41bce0a58f6de3f82295620b96822..dbee997baa2bda9907427ec6eabfdd90
          break;
      case A_EFUSE_STATUS:
          r = 0;
-@@ -153,7 +163,6 @@ static void esp32_efuse_write(void *opaque, hwaddr addr,
+@@ -153,7 +164,6 @@ static void esp32_efuse_write(void *opaque, hwaddr addr,
  
  static void esp32_efuse_read_op(Esp32EfuseState *s)
  {
@@ -1746,7 +1747,7 @@ index c540cb9601a41bce0a58f6de3f82295620b96822..dbee997baa2bda9907427ec6eabfdd90
      if (s->blk != NULL) {
          int ret = blk_pread(s->blk, 0, sizeof(s->efuse_rd), &s->efuse_rd, 0);
          if (ret < 0) {
-@@ -161,6 +170,33 @@ static void esp32_efuse_read_op(Esp32EfuseState *s)
+@@ -161,6 +171,33 @@ static void esp32_efuse_read_op(Esp32EfuseState *s)
              return;
          }
      }
@@ -1780,7 +1781,7 @@ index c540cb9601a41bce0a58f6de3f82295620b96822..dbee997baa2bda9907427ec6eabfdd90
  
      memset(&s->efuse_rd_dis, 0, sizeof(s->efuse_rd_dis));
      memset(&s->efuse_wr_dis, 0, sizeof(s->efuse_wr_dis));
-@@ -178,14 +214,12 @@ static void esp32_efuse_read_op(Esp32EfuseState *s)
+@@ -178,14 +215,12 @@ static void esp32_efuse_read_op(Esp32EfuseState *s)
  
      /* Other wr_dis bits are not emulated, but can be handled here if necessary */
  
@@ -1796,7 +1797,7 @@ index c540cb9601a41bce0a58f6de3f82295620b96822..dbee997baa2bda9907427ec6eabfdd90
      Esp32EfuseRegs result;
      uint32_t* dst = (uint32_t*) &result;
      uint32_t* rd = (uint32_t*) &s->efuse_rd;
-@@ -205,7 +239,7 @@ static void esp32_efuse_program_op(Esp32EfuseState *s)
+@@ -205,7 +240,7 @@ static void esp32_efuse_program_op(Esp32EfuseState *s)
          }
      }
  
@@ -1805,7 +1806,7 @@ index c540cb9601a41bce0a58f6de3f82295620b96822..dbee997baa2bda9907427ec6eabfdd90
  }
  
  static void esp32_efuse_update_irq(Esp32EfuseState *s)
-@@ -215,22 +249,49 @@ static void esp32_efuse_update_irq(Esp32EfuseState *s)
+@@ -215,22 +250,49 @@ static void esp32_efuse_update_irq(Esp32EfuseState *s)
      qemu_set_irq(s->irq, level);
  }
  
@@ -1863,7 +1864,7 @@ index c540cb9601a41bce0a58f6de3f82295620b96822..dbee997baa2bda9907427ec6eabfdd90
  static const MemoryRegionOps esp32_efuse_ops = {
      .read =  esp32_efuse_read,
      .write = esp32_efuse_write,
-@@ -240,6 +301,12 @@ static const MemoryRegionOps esp32_efuse_ops = {
+@@ -240,6 +302,12 @@ static const MemoryRegionOps esp32_efuse_ops = {
  static void esp32_efuse_reset_hold(Object *obj, ResetType type)
  {
      Esp32EfuseState *s = ESP32_EFUSE(obj);
@@ -1876,7 +1877,7 @@ index c540cb9601a41bce0a58f6de3f82295620b96822..dbee997baa2bda9907427ec6eabfdd90
      esp32_efuse_read_op(s);
  }
  
-@@ -275,6 +342,7 @@ static void esp32_efuse_init(Object *obj)
+@@ -275,6 +343,7 @@ static void esp32_efuse_init(Object *obj)
  
      memset(&s->efuse_rd, 0, sizeof(s->efuse_rd));
      memset(&s->efuse_wr, 0, sizeof(s->efuse_wr));

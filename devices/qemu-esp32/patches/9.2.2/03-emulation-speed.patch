@@ -9,7 +9,7 @@ No upstream: memory_region_enable_lockless_io é um backport; o resto é nosso.
 Sai quando: lockless_io: ao passar para uma base que já o tenha.
 ---
 diff --git a/accel/tcg/cpu-exec.c b/accel/tcg/cpu-exec.c
-index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedca1533aa8 100644
+index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..ff642ff23e7fe3eba70bb7db1974425e5ca88034 100644
 --- a/accel/tcg/cpu-exec.c
 +++ b/accel/tcg/cpu-exec.c
 @@ -25,9 +25,12 @@
@@ -159,30 +159,88 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedc
      tb = tb_lookup(cpu, pc, cs_base, flags, cflags);
      if (tb == NULL) {
          return tcg_code_gen_epilogue;
-@@ -558,6 +601,12 @@ static void cpu_exec_longjmp_cleanup(CPUState *cpu)
+@@ -558,10 +601,14 @@ static void cpu_exec_longjmp_cleanup(CPUState *cpu)
          tb_unlock_pages(tcg_ctx->gen_tb);
          tcg_ctx->gen_tb = NULL;
      }
+-#endif
+-    if (bql_locked()) {
+-        bql_unlock();
 +    memory_region_accesses_abandoned();
 +    icount_thaw();
 +    if (cpu->mem_io_guard) {
 +        cpu->mem_io_guard->engaged_in_io = false;
 +        cpu->mem_io_guard = NULL;
-+    }
- #endif
-     if (bql_locked()) {
-         bql_unlock();
-@@ -805,6 +854,9 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+     }
++#endif
++    bql_longjmp_cleanup();
+     assert_no_pages_locked();
+ }
+ 
+@@ -747,10 +794,12 @@ static inline bool cpu_handle_exception(CPUState *cpu, int *ret)
+ #else
+     if (replay_exception()) {
+         const TCGCPUOps *tcg_ops = cpu->cc->tcg_ops;
++        /* LasecSimul: a BQL the vCPU thread keeps stays kept (bql_leave_mmio()): the windows of the Xtensa raise an
++         * exception at almost every deep call, and each took the BQL from the next device access again. */
++        const bool taken = bql_enter_mmio();
+ 
+-        bql_lock();
+         tcg_ops->do_interrupt(cpu);
+-        bql_unlock();
++        bql_leave_mmio(taken);
+         cpu->exception_index = -1;
+ 
+         if (unlikely(cpu->singlestep_enabled)) {
+@@ -805,7 +854,11 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
  
      if (unlikely(qatomic_read(&cpu->interrupt_request))) {
          int interrupt_request;
+-        bql_lock();
 +#ifndef CONFIG_USER_ONLY
 +        loop_trace_settle(cpu);
 +#endif
-         bql_lock();
++        /* LasecSimul: as in cpu_handle_exception(), a kept BQL stays kept. */
++        const bool taken = bql_enter_mmio();
          interrupt_request = cpu->interrupt_request;
          if (unlikely(cpu->singlestep_enabled & SSTEP_NOIRQ)) {
-@@ -855,6 +907,7 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+             /* Mask out external interrupts for this step. */
+@@ -814,7 +867,7 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+         if (interrupt_request & CPU_INTERRUPT_DEBUG) {
+             cpu->interrupt_request &= ~CPU_INTERRUPT_DEBUG;
+             cpu->exception_index = EXCP_DEBUG;
+-            bql_unlock();
++            bql_leave_mmio(taken);
+             return true;
+         }
+ #if !defined(CONFIG_USER_ONLY)
+@@ -825,7 +878,7 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+             cpu->interrupt_request &= ~CPU_INTERRUPT_HALT;
+             cpu->halted = 1;
+             cpu->exception_index = EXCP_HLT;
+-            bql_unlock();
++            bql_leave_mmio(taken);
+             return true;
+         }
+ #if defined(TARGET_I386)
+@@ -836,14 +889,14 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+             cpu_svm_check_intercept_param(env, SVM_EXIT_INIT, 0, 0);
+             do_cpu_init(x86_cpu);
+             cpu->exception_index = EXCP_HALTED;
+-            bql_unlock();
++            bql_leave_mmio(taken);
+             return true;
+         }
+ #else
+         else if (interrupt_request & CPU_INTERRUPT_RESET) {
+             replay_interrupt();
+             cpu_reset(cpu);
+-            bql_unlock();
++            bql_leave_mmio(taken);
+             return true;
+         }
+ #endif /* !TARGET_I386 */
+@@ -855,6 +908,7 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
              const TCGCPUOps *tcg_ops = cpu->cc->tcg_ops;
  
              if (tcg_ops->cpu_exec_interrupt(cpu, interrupt_request)) {
@@ -190,7 +248,22 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedc
                  if (!tcg_ops->need_replay_interrupt ||
                      tcg_ops->need_replay_interrupt(interrupt_request)) {
                      replay_interrupt();
-@@ -890,6 +943,9 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+@@ -866,7 +920,7 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+                  */
+                 if (unlikely(cpu->singlestep_enabled)) {
+                     cpu->exception_index = EXCP_DEBUG;
+-                    bql_unlock();
++                    bql_leave_mmio(taken);
+                     return true;
+                 }
+                 cpu->exception_index = -1;
+@@ -885,11 +939,14 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+         }
+ 
+         /* If we exit via cpu_loop_exit/longjmp it is reset in cpu_exec */
+-        bql_unlock();
++        bql_leave_mmio(taken);
+     }
  
      /* Finally, check if we need to exit to the main loop.  */
      if (unlikely(qatomic_read(&cpu->exit_request)) || icount_exit_request(cpu)) {
@@ -200,7 +273,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedc
          qatomic_set(&cpu->exit_request, 0);
          if (cpu->exception_index == -1) {
              cpu->exception_index = EXCP_INTERRUPT;
-@@ -942,6 +998,8 @@ static inline void cpu_loop_exec_tb(CPUState *cpu, TranslationBlock *tb,
+@@ -942,6 +999,8 @@ static inline void cpu_loop_exec_tb(CPUState *cpu, TranslationBlock *tb,
          assert(insns_left <= CF_COUNT_MASK);
          assert(cpu->icount_extra == 0);
          cpu->cflags_next_tb = (tb->cflags & ~CF_COUNT_MASK) | insns_left;
@@ -209,7 +282,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedc
      }
  #endif
  }
-@@ -966,6 +1024,13 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
+@@ -966,6 +1025,13 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
  
              cpu_get_tb_cpu_state(cpu_env(cpu), &pc, &cs_base, &flags);
  
@@ -223,7 +296,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedc
              /*
               * When requested, use an exact setting for cflags for the next
               * execution.  This is used for icount, precise smc, and stop-
-@@ -986,24 +1051,15 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
+@@ -986,24 +1052,15 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
  
              tb = tb_lookup(cpu, pc, cs_base, flags, cflags);
              if (tb == NULL) {
@@ -251,7 +324,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedc
              /*
               * We don't take care of direct jumps when address mapping
               * changes in system emulation.  So it's not safe to make a
-@@ -1062,7 +1118,13 @@ int cpu_exec(CPUState *cpu)
+@@ -1062,7 +1119,13 @@ int cpu_exec(CPUState *cpu)
       */
      init_delay_params(&sc, cpu);
  
@@ -265,7 +338,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedc
  
      cpu_exec_exit(cpu);
      return ret;
-@@ -1072,6 +1134,9 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
+@@ -1072,6 +1135,9 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
  {
      static bool tcg_target_initialized;
  
@@ -275,7 +348,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedc
      if (!tcg_target_initialized) {
          /* Check mandatory TCGCPUOps handlers */
  #ifndef CONFIG_USER_ONLY
-@@ -1082,7 +1147,8 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
+@@ -1082,7 +1148,8 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
          tcg_target_initialized = true;
      }
  
@@ -285,7 +358,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedc
      tlb_init(cpu);
  #ifndef CONFIG_USER_ONLY
      tcg_iommu_init_notifier_list(cpu);
-@@ -1092,6 +1158,11 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
+@@ -1092,6 +1159,11 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
      return true;
  }
  
@@ -297,7 +370,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedc
  /* undo the initializations in reverse order */
  void tcg_exec_unrealizefn(CPUState *cpu)
  {
-@@ -1100,5 +1171,5 @@ void tcg_exec_unrealizefn(CPUState *cpu)
+@@ -1100,5 +1172,5 @@ void tcg_exec_unrealizefn(CPUState *cpu)
  #endif /* !CONFIG_USER_ONLY */
  
      tlb_destroy(cpu);
@@ -305,7 +378,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedc
 +    call_rcu(cpu->tb_jmp_cache, tb_jmp_cache_free, rcu);
  }
 diff --git a/accel/tcg/cputlb.c b/accel/tcg/cputlb.c
-index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e8d14d103 100644
+index b76a4eac4e05d281818a779c5772f514846dfb83..88d969d55bb5e970ea1fbf5452890b2a11ca50b1 100644
 --- a/accel/tcg/cputlb.c
 +++ b/accel/tcg/cputlb.c
 @@ -18,6 +18,8 @@
@@ -818,7 +891,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
  {
      MemoryRegionSection *section;
      hwaddr mr_offset;
-@@ -1273,23 +1716,206 @@ io_prepare(hwaddr *out_offset, CPUState *cpu, hwaddr xlat,
+@@ -1273,23 +1716,257 @@ io_prepare(hwaddr *out_offset, CPUState *cpu, hwaddr xlat,
      if (!cpu->neg.can_do_io) {
          cpu_io_recompile(cpu, retaddr);
      }
@@ -924,6 +997,34 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
 +    }
 +}
 +
++/*
++ * The last read of each vCPU that its device said may be repeated (memory_region_read_repeats): while no device changed since
++ * (memory_region_device_epoch) and its instant did not come, the same read gets the same value without the device -- the
++ * second and third pass of every wait for a flag, and each pass of one that is not skipped (a timeout that reads the tick).
++ * LASECSIMUL_READ_AGAIN=0: always the device.
++ */
++typedef struct IoReadAgain {
++    MemoryRegion *mr;
++    hwaddr offset;
++    uint64_t epoch;
++    int64_t until;
++    uint32_t val;
++    unsigned size;
++} IoReadAgain;
++
++static IoReadAgain io_read_again[8];
++
++static bool io_read_again_enabled(void)
++{
++    static int on = -1;
++
++    if (unlikely(on < 0)) {
++        const char *value = getenv("LASECSIMUL_READ_AGAIN");
++        on = !value || strcmp(value, "0") != 0;
+     }
++    return on;
++}
++
 +/* 1, 2 or 4 bytes, little endian (the 8- and 16-bit ones too: a byte store to the data register of a SPI or a UART
 + * went the generic way, subpage and all, and cost three times a 32-bit one) */
 +static inline bool io_load_plain(CPUArchState *env, CPUTLBEntryFull *full, vaddr addr, unsigned size,
@@ -935,20 +1036,42 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
 +    if (!mr) {
 +        return false;
 +    }
-+    io_plain32_begin(env_cpu(env), mr, offset, false, retaddr);
++    CPUState *cpu = env_cpu(env);
++    io_plain32_begin(cpu, mr, offset, false, retaddr);
++    IoReadAgain *again = (unsigned)cpu->cpu_index < ARRAY_SIZE(io_read_again) ? &io_read_again[cpu->cpu_index] : NULL;
++    if (again && again->mr == mr && again->offset == offset && again->size == size && type == MMU_DATA_LOAD &&
++        again->epoch == qatomic_read(&memory_region_device_epoch) &&
++        (again->until == MEMORY_READ_UNTIL_TIMER || icount_cpu_time_ns(cpu) < again->until)) {
++        *val = again->val;
++        mmio_counted_loop(env, mr, offset, *val, retaddr);
++        mmio_poll_load(env, addr, *val, again->until);
++        return true;
++    }
 +    const bool taken = mr->lockless_io ? false : bql_enter_mmio();
-+    io_guard_begin(env_cpu(env), mr);
++    io_guard_begin(cpu, mr);
 +    memory_region_read_holds_until = 0;
++    memory_region_read_repeats = false;
++    memory_region_devices_changed();
++    const uint64_t epoch = qatomic_read(&memory_region_device_epoch); /* nothing else may change during the read either */
 +    if (icount_enabled()) {
-+        icount_freeze(env_cpu(env));
++        icount_freeze(cpu);
 +    }
 +    *val = mr->ops->read(mr->opaque, offset, size) & MAKE_64BIT_MASK(0, 8 * size);
 +    icount_thaw();
-+    io_guard_end(env_cpu(env));
++    io_guard_end(cpu);
++    const int64_t until = memory_region_read_holds_until;
++    if (again) {
++        again->mr = NULL;
++        /* Only with instruction counting: one vCPU at a time, and its time is its instructions */
++        if (memory_region_read_repeats && until > 0 && !mr->lockless_io && icount_enabled() == 1 && bql_locked() &&
++            qatomic_read(&memory_region_device_epoch) == epoch && io_read_again_enabled()) {
++            *again = (IoReadAgain){ .mr = mr, .offset = offset, .size = size, .val = *val, .until = until, .epoch = epoch };
++        }
++    }
 +    bql_leave_mmio(taken);
 +    if (type == MMU_DATA_LOAD) {
 +        mmio_counted_loop(env, mr, offset, *val, retaddr);
-+        mmio_poll_load(env, addr, *val, memory_region_read_holds_until);
++        mmio_poll_load(env, addr, *val, until);
 +    }
 +    return true;
 +}
@@ -972,6 +1095,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
 +    mmio_poll_store(env_cpu(env));
 +    const bool taken = mr->lockless_io ? false : bql_enter_mmio();
 +    io_guard_begin(env_cpu(env), mr);
++    memory_region_devices_changed();
 +    if (icount_enabled()) {
 +        icount_freeze(env_cpu(env));
 +    }
@@ -1010,7 +1134,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
 +    const uint64_t cmp = tlb_read_idx(tlb_entry(cpu, mmu_idx, addr), type);
 +    if (!tlb_hit(cmp, addr) || (cmp & TLB_FLAGS_MASK) != TLB_MMIO) {
 +        return NULL;
-     }
++    }
 +    return &cpu->neg.tlb.d[mmu_idx].fulltlb[tlb_index(cpu, mmu_idx, addr)];
 +}
 +
@@ -1030,7 +1154,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
  }
  
  /* Return true if ADDR is present in the victim tlb, and has been copied
-@@ -1930,7 +2556,8 @@ static void *atomic_mmu_lookup(CPUState *cpu, vaddr addr, MemOpIdx oi,
+@@ -1930,7 +2607,8 @@ static void *atomic_mmu_lookup(CPUState *cpu, vaddr addr, MemOpIdx oi,
   * Load @size bytes from @addr, which is memory-mapped i/o.
   * The bytes are concatenated in big-endian order with @ret_be.
   */
@@ -1040,7 +1164,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
                                  uint64_t ret_be, vaddr addr, int size,
                                  int mmu_idx, MMUAccessType type, uintptr_t ra,
                                  MemoryRegion *mr, hwaddr mr_offset)
-@@ -1947,14 +2574,18 @@ static uint64_t int_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1947,14 +2625,18 @@ static uint64_t int_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
          this_mop |= MO_BE;
  
          r = memory_region_dispatch_read(mr, mr_offset, &val,
@@ -1061,7 +1185,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
          ret_be = (ret_be << (this_size * 8)) | val;
          addr += this_size;
          mr_offset += this_size;
-@@ -1972,16 +2603,19 @@ static uint64_t do_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1972,16 +2654,19 @@ static uint64_t do_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
      MemoryRegion *mr;
      hwaddr mr_offset;
      MemTxAttrs attrs;
@@ -1085,7 +1209,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
  }
  
  static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
-@@ -1992,18 +2626,21 @@ static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1992,18 +2677,21 @@ static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
      MemoryRegion *mr;
      hwaddr mr_offset;
      MemTxAttrs attrs;
@@ -1111,7 +1235,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
                          MMU_DATA_LOAD, ra, mr, mr_offset + size - 8);
      return int128_make128(b, a);
  }
-@@ -2245,6 +2882,11 @@ static uint8_t do_ld_1(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
+@@ -2245,6 +2933,11 @@ static uint8_t do_ld_1(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
                         MMUAccessType type, uintptr_t ra)
  {
      if (unlikely(p->flags & TLB_MMIO)) {
@@ -1123,7 +1247,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
          return do_ld_mmio_beN(cpu, p->full, 0, p->addr, 1, mmu_idx, type, ra);
      } else {
          return *(uint8_t *)p->haddr;
-@@ -2257,6 +2899,11 @@ static uint16_t do_ld_2(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
+@@ -2257,6 +2950,11 @@ static uint16_t do_ld_2(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
      uint16_t ret;
  
      if (unlikely(p->flags & TLB_MMIO)) {
@@ -1135,7 +1259,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
          ret = do_ld_mmio_beN(cpu, p->full, 0, p->addr, 2, mmu_idx, type, ra);
          if ((memop & MO_BSWAP) == MO_LE) {
              ret = bswap16(ret);
-@@ -2277,6 +2924,9 @@ static uint32_t do_ld_4(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
+@@ -2277,6 +2975,9 @@ static uint32_t do_ld_4(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
      uint32_t ret;
  
      if (unlikely(p->flags & TLB_MMIO)) {
@@ -1145,7 +1269,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
          ret = do_ld_mmio_beN(cpu, p->full, 0, p->addr, 4, mmu_idx, type, ra);
          if ((memop & MO_BSWAP) == MO_LE) {
              ret = bswap32(ret);
-@@ -2316,7 +2966,11 @@ static uint8_t do_ld1_mmu(CPUState *cpu, vaddr addr, MemOpIdx oi,
+@@ -2316,7 +3017,11 @@ static uint8_t do_ld1_mmu(CPUState *cpu, vaddr addr, MemOpIdx oi,
  {
      MMULookupLocals l;
      bool crosspage;
@@ -1157,7 +1281,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
      cpu_req_mo(TCG_MO_LD_LD | TCG_MO_ST_LD);
      crosspage = mmu_lookup(cpu, addr, oi, ra, access_type, &l);
      tcg_debug_assert(!crosspage);
-@@ -2331,7 +2985,11 @@ static uint16_t do_ld2_mmu(CPUState *cpu, vaddr addr, MemOpIdx oi,
+@@ -2331,7 +3036,11 @@ static uint16_t do_ld2_mmu(CPUState *cpu, vaddr addr, MemOpIdx oi,
      bool crosspage;
      uint16_t ret;
      uint8_t a, b;
@@ -1169,7 +1293,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
      cpu_req_mo(TCG_MO_LD_LD | TCG_MO_ST_LD);
      crosspage = mmu_lookup(cpu, addr, oi, ra, access_type, &l);
      if (likely(!crosspage)) {
-@@ -2356,6 +3014,9 @@ static uint32_t do_ld4_mmu(CPUState *cpu, vaddr addr, MemOpIdx oi,
+@@ -2356,6 +3065,9 @@ static uint32_t do_ld4_mmu(CPUState *cpu, vaddr addr, MemOpIdx oi,
      bool crosspage;
      uint32_t ret;
  
@@ -1179,7 +1303,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
      cpu_req_mo(TCG_MO_LD_LD | TCG_MO_ST_LD);
      crosspage = mmu_lookup(cpu, addr, oi, ra, access_type, &l);
      if (likely(!crosspage)) {
-@@ -2471,7 +3132,8 @@ static Int128 do_ld16_mmu(CPUState *cpu, vaddr addr,
+@@ -2471,7 +3183,8 @@ static Int128 do_ld16_mmu(CPUState *cpu, vaddr addr,
   * The bytes to store are extracted in little-endian order from @val_le;
   * return the bytes of @val_le beyond @p->size that have not been stored.
   */
@@ -1189,7 +1313,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
                                  uint64_t val_le, vaddr addr, int size,
                                  int mmu_idx, uintptr_t ra,
                                  MemoryRegion *mr, hwaddr mr_offset)
-@@ -2487,9 +3149,9 @@ static uint64_t int_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -2487,9 +3200,9 @@ static uint64_t int_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
          this_mop |= MO_LE;
  
          r = memory_region_dispatch_write(mr, mr_offset, val_le,
@@ -1201,7 +1325,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
                        mmu_idx, r, ra);
          }
          if (this_size == 8) {
-@@ -2513,15 +3175,18 @@ static uint64_t do_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -2513,15 +3226,18 @@ static uint64_t do_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
      hwaddr mr_offset;
      MemoryRegion *mr;
      MemTxAttrs attrs;
@@ -1223,7 +1347,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
                             ra, mr, mr_offset);
  }
  
-@@ -2533,17 +3198,20 @@ static uint64_t do_st16_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -2533,17 +3249,20 @@ static uint64_t do_st16_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
      MemoryRegion *mr;
      hwaddr mr_offset;
      MemTxAttrs attrs;
@@ -1248,7 +1372,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
                             size - 8, mmu_idx, ra, mr, mr_offset + 8);
  }
  
-@@ -2657,6 +3325,9 @@ static void do_st_1(CPUState *cpu, MMULookupPageData *p, uint8_t val,
+@@ -2657,6 +3376,9 @@ static void do_st_1(CPUState *cpu, MMULookupPageData *p, uint8_t val,
                      int mmu_idx, uintptr_t ra)
  {
      if (unlikely(p->flags & TLB_MMIO)) {
@@ -1258,7 +1382,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
          do_st_mmio_leN(cpu, p->full, val, p->addr, 1, mmu_idx, ra);
      } else if (unlikely(p->flags & TLB_DISCARD_WRITE)) {
          /* nothing */
-@@ -2672,6 +3343,9 @@ static void do_st_2(CPUState *cpu, MMULookupPageData *p, uint16_t val,
+@@ -2672,6 +3394,9 @@ static void do_st_2(CPUState *cpu, MMULookupPageData *p, uint16_t val,
          if ((memop & MO_BSWAP) != MO_LE) {
              val = bswap16(val);
          }
@@ -1268,7 +1392,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
          do_st_mmio_leN(cpu, p->full, val, p->addr, 2, mmu_idx, ra);
      } else if (unlikely(p->flags & TLB_DISCARD_WRITE)) {
          /* nothing */
-@@ -2691,6 +3365,9 @@ static void do_st_4(CPUState *cpu, MMULookupPageData *p, uint32_t val,
+@@ -2691,6 +3416,9 @@ static void do_st_4(CPUState *cpu, MMULookupPageData *p, uint32_t val,
          if ((memop & MO_BSWAP) != MO_LE) {
              val = bswap32(val);
          }
@@ -1278,7 +1402,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
          do_st_mmio_leN(cpu, p->full, val, p->addr, 4, mmu_idx, ra);
      } else if (unlikely(p->flags & TLB_DISCARD_WRITE)) {
          /* nothing */
-@@ -2728,6 +3405,9 @@ static void do_st1_mmu(CPUState *cpu, vaddr addr, uint8_t val,
+@@ -2728,6 +3456,9 @@ static void do_st1_mmu(CPUState *cpu, vaddr addr, uint8_t val,
      MMULookupLocals l;
      bool crosspage;
  
@@ -1288,7 +1412,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
      cpu_req_mo(TCG_MO_LD_ST | TCG_MO_ST_ST);
      crosspage = mmu_lookup(cpu, addr, oi, ra, MMU_DATA_STORE, &l);
      tcg_debug_assert(!crosspage);
-@@ -2742,6 +3422,9 @@ static void do_st2_mmu(CPUState *cpu, vaddr addr, uint16_t val,
+@@ -2742,6 +3473,9 @@ static void do_st2_mmu(CPUState *cpu, vaddr addr, uint16_t val,
      bool crosspage;
      uint8_t a, b;
  
@@ -1298,7 +1422,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e
      cpu_req_mo(TCG_MO_LD_ST | TCG_MO_ST_ST);
      crosspage = mmu_lookup(cpu, addr, oi, ra, MMU_DATA_STORE, &l);
      if (likely(!crosspage)) {
-@@ -2764,6 +3447,9 @@ static void do_st4_mmu(CPUState *cpu, vaddr addr, uint32_t val,
+@@ -2764,6 +3498,9 @@ static void do_st4_mmu(CPUState *cpu, vaddr addr, uint32_t val,
      MMULookupLocals l;
      bool crosspage;
  
@@ -3177,10 +3301,10 @@ index 2e4c4cc4b46361a4e9be98a27e032f085c1959ff..183b825df9bab47b69bdd2b30307c626
 +
  #endif
 diff --git a/include/exec/memory.h b/include/exec/memory.h
-index 9458e2801d50f9df8ba5924478a7eb3a89ce8feb..314c02ad444f0a48dc7d28c1c3f9705283490081 100644
+index 9458e2801d50f9df8ba5924478a7eb3a89ce8feb..eea3acbfc24f095c3c27bce06190f7ebd03c36d9 100644
 --- a/include/exec/memory.h
 +++ b/include/exec/memory.h
-@@ -799,8 +799,47 @@ struct MemoryRegion {
+@@ -799,8 +799,62 @@ struct MemoryRegion {
  
      /* For devices designed to perform re-entrant IO into their own IO MRs */
      bool disable_reentrancy_guard;
@@ -3217,6 +3341,21 @@ index 9458e2801d50f9df8ba5924478a7eb3a89ce8feb..314c02ad444f0a48dc7d28c1c3f97052
 + */
 +#define MEMORY_READ_UNTIL_TIMER INT64_MAX
 +extern int64_t memory_region_read_holds_until;
++/*
++ * LasecSimul: set together with memory_region_read_holds_until by a device whose read, done again before that instant with
++ * nothing else in between, returns the same and changes nothing. The vCPU then gives it the value of the last one
++ * (io_load_plain(), accel/tcg/cputlb.c): a loop that polls a flag pays one call of the device per change, not per pass.
++ */
++extern bool memory_region_read_repeats;
++/*
++ * LasecSimul: changes whenever a device may have changed -- any of their accesses, a timer, the BQL changing hands, what the
++ * Core sent. A value kept for memory_region_read_repeats holds only while it is the same.
++ */
++extern uint64_t memory_region_device_epoch;
++static inline void memory_region_devices_changed(void)
++{
++    qatomic_set(&memory_region_device_epoch, qatomic_read(&memory_region_device_epoch) + 1);
++}
 +
 +/* LasecSimul: the section of the page part that holds *@offset (an offset in the subpage region of
 + * @section), which becomes the offset in its region. NULL when it is not one plain device region. */
@@ -3228,7 +3367,7 @@ index 9458e2801d50f9df8ba5924478a7eb3a89ce8feb..314c02ad444f0a48dc7d28c1c3f97052
  struct IOMMUMemoryRegion {
      MemoryRegion parent_obj;
  
-@@ -2574,6 +2613,14 @@ bool memory_region_access_valid(MemoryRegion *mr, hwaddr addr,
+@@ -2574,6 +2628,14 @@ bool memory_region_access_valid(MemoryRegion *mr, hwaddr addr,
                                  unsigned size, bool is_write,
                                  MemTxAttrs attrs);
  
@@ -3467,7 +3606,7 @@ index 9edc06d391fb024607fb2aac4366582e1ae18b71..9175521cc48cb0f6098954ac52770b42
  }
  
 diff --git a/system/memory.c b/system/memory.c
-index 85f6834cb3c7729dcbdb031bf1b186b0ae98aa20..b61c05be960e9d98e9e1a032b034eb32c4b58a3e 100644
+index 85f6834cb3c7729dcbdb031bf1b186b0ae98aa20..1f4dc2b54c266f907e10533ba420428ea66d653d 100644
 --- a/system/memory.c
 +++ b/system/memory.c
 @@ -518,6 +518,16 @@ static MemTxResult memory_region_write_with_attrs_accessor(MemoryRegion *mr,
@@ -3504,11 +3643,28 @@ index 85f6834cb3c7729dcbdb031bf1b186b0ae98aa20..b61c05be960e9d98e9e1a032b034eb32
      }
      return r;
  }
-@@ -1565,6 +1578,31 @@ MemTxResult memory_region_dispatch_write(MemoryRegion *mr,
+@@ -1475,6 +1488,7 @@ MemTxResult memory_region_dispatch_read(MemoryRegion *mr,
+                                         MemOp op,
+                                         MemTxAttrs attrs)
+ {
++    memory_region_devices_changed();
+     unsigned size = memop_size(op);
+     MemTxResult r;
+ 
+@@ -1525,6 +1539,7 @@ MemTxResult memory_region_dispatch_write(MemoryRegion *mr,
+                                          MemOp op,
+                                          MemTxAttrs attrs)
+ {
++    memory_region_devices_changed();
+     unsigned size = memop_size(op);
+ 
+     if (mr->alias) {
+@@ -1565,6 +1580,32 @@ MemTxResult memory_region_dispatch_write(MemoryRegion *mr,
      }
  }
  
 +int64_t memory_region_read_holds_until;
++bool memory_region_read_repeats;
 +
 +/* The sizes (bit n: 1 << n bytes, up to 4) that ops->read and ops->write take as they are: what
 + * access_with_adjusted_size() and memory_region_access_valid() would do has nothing to decide for them. */
@@ -3536,7 +3692,7 @@ index 85f6834cb3c7729dcbdb031bf1b186b0ae98aa20..b61c05be960e9d98e9e1a032b034eb32
  void memory_region_init_io(MemoryRegion *mr,
                             Object *owner,
                             const MemoryRegionOps *ops,
-@@ -1576,6 +1614,8 @@ void memory_region_init_io(MemoryRegion *mr,
+@@ -1576,6 +1617,8 @@ void memory_region_init_io(MemoryRegion *mr,
      mr->ops = ops ? ops : &unassigned_mem_ops;
      mr->opaque = opaque;
      mr->terminates = true;

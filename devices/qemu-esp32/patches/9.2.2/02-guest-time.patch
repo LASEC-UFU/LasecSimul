@@ -9,7 +9,7 @@ No upstream: O 9.2 trouxe CCOUNT pelo clock do QEMU; o resto é nosso.
 Sai quando: Se o QEMU ganhar icount por vCPU.
 ---
 diff --git a/accel/tcg/icount-common.c b/accel/tcg/icount-common.c
-index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a0c3dca54 100644
+index 30bf8500dc43937401d42c472a193b69e6514a04..74853f9f3c0c8c3da808ca17b90e88280f0ea4e6 100644
 --- a/accel/tcg/icount-common.c
 +++ b/accel/tcg/icount-common.c
 @@ -23,6 +23,7 @@
@@ -43,7 +43,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
  static void icount_enable_precise(void)
  {
      /* Fixed conversion of insn to ns via "shift" option */
-@@ -74,6 +80,117 @@ static int64_t icount_get_executed(CPUState *cpu)
+@@ -74,6 +80,121 @@ static int64_t icount_get_executed(CPUState *cpu)
              (cpu->neg.icount_decr.u16.low + cpu->icount_extra));
  }
  
@@ -119,6 +119,10 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
 + * A vCPU waiting for its own lockstep sync instant does hold the clock there (vnext_sync_wait_ns). */
 +static bool icount_cpu_on_timeline(CPUState *cpu)
 +{
++    /* Neither stopped nor halted: on it, whatever the rest says. The running vCPU, at every device access. */
++    if (!cpu->halted && !cpu->stop && !cpu->stopped) {
++        return true;
++    }
 +    if (vnext_b_lockstep_sync_wait(cpu)) {
 +        return true;
 +    }
@@ -161,7 +165,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
  /*
   * Update the global shared timer_state.qemu_icount to take into
   * account executed instructions. This is done by the TCG vCPU
-@@ -86,6 +203,186 @@ static void icount_update_locked(CPUState *cpu)
+@@ -86,6 +207,186 @@ static void icount_update_locked(CPUState *cpu)
  
      qatomic_set_i64(&timers_state.qemu_icount,
                      timers_state.qemu_icount + executed);
@@ -348,7 +352,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
  }
  
  /*
-@@ -95,11 +392,9 @@ static void icount_update_locked(CPUState *cpu)
+@@ -95,11 +396,9 @@ static void icount_update_locked(CPUState *cpu)
   */
  void icount_update(CPUState *cpu)
  {
@@ -362,7 +366,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
  }
  
  static int64_t icount_get_raw_locked(void)
-@@ -111,18 +406,21 @@ static int64_t icount_get_raw_locked(void)
+@@ -111,18 +410,21 @@ static int64_t icount_get_raw_locked(void)
              error_report("Bad icount read");
              exit(1);
          }
@@ -391,7 +395,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
  }
  
  int64_t icount_get_raw(void)
-@@ -138,23 +436,72 @@ int64_t icount_get_raw(void)
+@@ -138,23 +440,72 @@ int64_t icount_get_raw(void)
      return icount;
  }
  
@@ -470,7 +474,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
  }
  
  /*
-@@ -176,10 +523,8 @@ static void icount_adjust(void)
+@@ -176,10 +527,8 @@ static void icount_adjust(void)
          return;
      }
  
@@ -483,7 +487,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
      cur_icount = icount_get_locked();
  
      delta = cur_icount - cur_time;
-@@ -188,28 +533,23 @@ static void icount_adjust(void)
+@@ -188,28 +537,23 @@ static void icount_adjust(void)
          && timers_state.last_delta + ICOUNT_WOBBLE < delta * 2
          && timers_state.icount_time_shift > 0) {
          /* The guest is getting too far ahead.  Slow time down.  */
@@ -517,7 +521,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
      icount_adjust();
  }
  
-@@ -221,10 +561,40 @@ static void icount_adjust_vm(void *opaque)
+@@ -221,10 +565,40 @@ static void icount_adjust_vm(void *opaque)
      icount_adjust();
  }
  
@@ -560,7 +564,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
  }
  
  static void icount_warp_rt(void)
-@@ -302,6 +672,12 @@ void icount_start_warp_timer(void)
+@@ -302,6 +676,12 @@ void icount_start_warp_timer(void)
      if (!runstate_is_running()) {
          return;
      }
@@ -573,7 +577,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
  
      if (replay_mode != REPLAY_MODE_PLAY) {
          if (!all_cpu_threads_idle()) {
-@@ -332,8 +708,15 @@ void icount_start_warp_timer(void)
+@@ -332,8 +712,15 @@ void icount_start_warp_timer(void)
  
      /* We want to use the earliest deadline from ALL vm_clocks */
      clock = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL_RT);
@@ -591,7 +595,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
      if (deadline < 0) {
          if (!icount_sleep) {
              warn_report_once("icount sleep disabled and no active timers");
-@@ -357,12 +740,12 @@ void icount_start_warp_timer(void)
+@@ -357,12 +744,12 @@ void icount_start_warp_timer(void)
               * It is useful when we want a deterministic execution time,
               * isolated from host latencies.
               */
@@ -610,7 +614,7 @@ index 30bf8500dc43937401d42c472a193b69e6514a04..d3d04f636d0378783195bc48e7bb502a
              qemu_clock_notify(QEMU_CLOCK_VIRTUAL);
          } else {
              /*
-@@ -373,16 +756,13 @@ void icount_start_warp_timer(void)
+@@ -373,16 +760,13 @@ void icount_start_warp_timer(void)
               * you will not be sending network packets continuously instead of
               * every 100ms.
               */
@@ -954,10 +958,18 @@ index 7bfa960fbd690bd5809be08635870a9e7cd63ec7..64f20e615f87c28f577adb1ba52031cd
  /* if the CPUs are idle, start accounting real time to virtual clock. */
  void icount_start_warp_timer(void);
 diff --git a/system/cpus.c b/system/cpus.c
-index 1c818ff6828c7cc953971ccb33bf3b79871b90cc..4032de168506f0cee74ff0bead4e3fba39beb956 100644
+index 1c818ff6828c7cc953971ccb33bf3b79871b90cc..f1e9b4ec743af9fec652bf74d05fb3bed28c62ee 100644
 --- a/system/cpus.c
 +++ b/system/cpus.c
-@@ -45,7 +45,9 @@
+@@ -33,6 +33,7 @@
+ #include "exec/gdbstub.h"
+ #include "sysemu/hw_accel.h"
+ #include "exec/cpu-common.h"
++#include "exec/memory.h"
+ #include "qemu/thread.h"
+ #include "qemu/main-loop.h"
+ #include "qemu/plugin.h"
+@@ -45,7 +46,9 @@
  #include "sysemu/whpx.h"
  #include "hw/boards.h"
  #include "hw/hw.h"
@@ -967,7 +979,7 @@ index 1c818ff6828c7cc953971ccb33bf3b79871b90cc..4032de168506f0cee74ff0bead4e3fba
  
  #ifdef CONFIG_LINUX
  
-@@ -88,7 +90,8 @@ bool cpu_thread_is_idle(CPUState *cpu)
+@@ -88,7 +91,8 @@ bool cpu_thread_is_idle(CPUState *cpu)
      if (cpu->stop || !cpu_work_list_empty(cpu)) {
          return false;
      }
@@ -977,7 +989,7 @@ index 1c818ff6828c7cc953971ccb33bf3b79871b90cc..4032de168506f0cee74ff0bead4e3fba
          return true;
      }
      if (!cpu->halted || cpu_has_work(cpu)) {
-@@ -321,7 +324,7 @@ int vm_shutdown(void)
+@@ -321,7 +325,7 @@ int vm_shutdown(void)
  
  bool cpu_can_run(CPUState *cpu)
  {
@@ -986,7 +998,7 @@ index 1c818ff6828c7cc953971ccb33bf3b79871b90cc..4032de168506f0cee74ff0bead4e3fba
          return false;
      }
      if (cpu_is_stopped(cpu)) {
-@@ -528,18 +531,92 @@ bool qemu_in_main_thread(void)
+@@ -528,22 +532,114 @@ bool qemu_in_main_thread(void)
   * The BQL is taken from so many places that it is worth profiling the
   * callers directly, instead of funneling them all through a single function.
   */
@@ -1037,6 +1049,7 @@ index 1c818ff6828c7cc953971ccb33bf3b79871b90cc..4032de168506f0cee74ff0bead4e3fba
 +        qatomic_dec(&bql_waiters);
 +    }
      set_bql_locked(true);
++    memory_region_devices_changed();
  }
  
  void bql_unlock(void)
@@ -1046,10 +1059,11 @@ index 1c818ff6828c7cc953971ccb33bf3b79871b90cc..4032de168506f0cee74ff0bead4e3fba
 +        set_bql_kept(false);
 +        qatomic_set(&bql_kept_cpu, NULL);
 +    }
-+    set_bql_locked(false);
-+    qemu_mutex_unlock(&bql);
-+}
-+
+     set_bql_locked(false);
++    memory_region_devices_changed();
+     qemu_mutex_unlock(&bql);
+ }
+ 
 +bool bql_enter_mmio(void)
 +{
 +    bool *locked = get_ptr_bql_locked();
@@ -1061,6 +1075,7 @@ index 1c818ff6828c7cc953971ccb33bf3b79871b90cc..4032de168506f0cee74ff0bead4e3fba
 +        qemu_mutex_lock(&bql);
 +    }
 +    *locked = true;
++    memory_region_devices_changed();
 +    return true;
 +}
 +
@@ -1078,6 +1093,25 @@ index 1c818ff6828c7cc953971ccb33bf3b79871b90cc..4032de168506f0cee74ff0bead4e3fba
 +        set_bql_kept(false);
 +        qatomic_set(&bql_kept_cpu, NULL);
 +    }
-     set_bql_locked(false);
-     qemu_mutex_unlock(&bql);
- }
++    set_bql_locked(false);
++    memory_region_devices_changed();
++    qemu_mutex_unlock(&bql);
++}
++
++void bql_longjmp_cleanup(void)
++{
++    if (!bql_locked()) {
++        return;
++    }
++    if (get_bql_kept()) {
++        if (qatomic_read(&bql_waiters)) {
++            bql_unlock();
++        }
++        return;
++    }
++    bql_leave_mmio(true);
++}
++
+ void qemu_cond_wait_bql(QemuCond *cond)
+ {
+     qemu_cond_wait(cond, &bql);

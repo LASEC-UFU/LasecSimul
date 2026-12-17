@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "99c42cbcbefdf78b3fa93624e4e71d1cf3c86369"
+    "tree": "aab91d679ee5ef9157c0095473e6559535bf752c"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -37,7 +37,7 @@
         "include/sysemu/sysemu.h",
         "tests/unit/test-vnext-b-*"
       ],
-      "sha256": "847adb5328a9fe0081486eea3d425d8c5e8e74d8bc1a0673d8fd0c3708610a18"
+      "sha256": "8551675261c3af0d6b027f45c884ebcd60bae2f559ae3946e716b37c679e4a60"
     },
     {
       "file": "02-guest-time.patch",
@@ -62,7 +62,7 @@
         "cpu-common.c",
         "include/exec/cpu-defs.h"
       ],
-      "sha256": "d522391889554dbedd2baeb25b857198856e7faf6e288f90e0c50b0b60667b8f"
+      "sha256": "8334e5ef040268724ed4900d6eba775eccf53e3d5ba327f08429a395dab989b5"
     },
     {
       "file": "03-emulation-speed.patch",
@@ -96,7 +96,7 @@
         "include/hw/qdev-core.h",
         "include/hw/irq.h"
       ],
-      "sha256": "c97a5e17e0ba3063a8e718787e77f8b62a720c3d1debb34f94d56f490c2ac78e"
+      "sha256": "f55df4a794153ff5b4ae8a746cf478ba58d36610423c13eeb1a2a8c44a9f43a9"
     },
     {
       "file": "04-xtensa.patch",
@@ -175,7 +175,7 @@
         "tests/unit/test-esp32-efuse*",
         "tests/unit/test-esp32-timg*"
       ],
-      "sha256": "9f63619909f37a14078a306218f8de38251b6a6e4011f74bb10c6c9a8a9f4dc1"
+      "sha256": "cc3acd5e470468685c5f0f9b28cd9c728e4fbd5f5be1a98319afd4ec0b2c3e85"
     },
     {
       "file": "06-esp-peripherals.patch",
@@ -226,7 +226,7 @@
         "hw/usb/dwc2-device.c",
         "include/hw/usb/dwc2-device.h"
       ],
-      "sha256": "0ae4afbf313a82f18f9192674d5a775fdcfcb8e6e4b9c6368000e57aa6bd396d"
+      "sha256": "375466da74c8625bc3d0f396a66624807c71ec1e81a2e7d9c44eeabc67974afb"
     },
     {
       "file": "07-esp32-wifi.patch",
@@ -313,7 +313,7 @@
         "hw/char/esp32s3*",
         "include/hw/char/esp32s3*"
       ],
-      "sha256": "dc006dd61908fd62331f999bc11e9869b69833ac3d19287ef9ca74a9a4547da8"
+      "sha256": "1e2b72d32148418dadb2851ce8a9d52580840f9d676ed8b43a7d5f5a09c45740"
     },
     {
       "file": "09-build.patch",
@@ -415,7 +415,7 @@
         "configs/devices/arm-softmmu/lasecsimul.mak",
         "tests/qtest/stm32/*"
       ],
-      "sha256": "5209cedeeae0f19bf19fb100ae3a5198171ab39f4949614e6e5b3feeb0cac795"
+      "sha256": "0ea03e4fb3f2923f7fd446174c8ee34c2aba63a8e2cc155c40a0a8a1aa543184"
     },
     {
       "file": "13-host.patch",
@@ -518,19 +518,19 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "e6e8021b153ec436a668f7fe16518fe35bd07ffddfd0a7af9ab98fa3536f671b",
+      "sha256": "7a8ab2f7ec7cd83b9d150e945e7053ceef0ba1fa612e054b524ace3eb826585c",
       "tracked": true,
       "extra": {
-        "qemu-system-arm.exe": "fdd11e679447d194ab4302b8f2d2b3dffa077a036bbee034effc746e5444b972"
+        "qemu-system-arm.exe": "2fc5b208f4c53b14510c739959d2fb0bde2e3b6d10325da31e7b59f8d582f0e6"
       }
     }
   },
   "previous": {
-    "gitCommit": "8b1e1fc56b1f3336f1e19f60de473404931d27d3",
-    "sha256": "47b748a4b8eea81b4fe5587ac15474a961f3f544f80000ebbf46125c82620efb",
+    "gitCommit": "6cf72f3b3464caafe2d34f07da5257d35fd21cde",
+    "sha256": "e6e8021b153ec436a668f7fe16518fe35bd07ffddfd0a7af9ab98fa3536f671b",
     "extra": {
-      "qemu-system-arm.exe": "8e655e00fc89902c9fc27de5c300478c9da753df7cb98ebb1d6aa307b4b20864"
+      "qemu-system-arm.exe": "fdd11e679447d194ab4302b8f2d2b3dffa077a036bbee034effc746e5444b972"
     },
-    "note": "perf: UART, I2C and SPI of the MCUs in real time, also with several boards"
+    "note": "perf: SPI displays, STM32 DMA and every device access faster on both chips"
   }
 }

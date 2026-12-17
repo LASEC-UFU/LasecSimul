@@ -9,7 +9,7 @@ No upstream: CPU, cache, criptografia e flash do S3 são do upstream. O SYSTIMER
 Sai quando: Por periférico, quando o upstream ligar os pinos a um barramento externo.
 ---
 diff --git a/hw/char/esp32s3_uart.c b/hw/char/esp32s3_uart.c
-index c231f2c35ca15912a5b3ef898d1169a1d3bd26ff..a4bb652bbb35bf7f322ff2e7da75f7cc68ef3954 100644
+index c231f2c35ca15912a5b3ef898d1169a1d3bd26ff..19e44e69e54201255c4719fd279b0b1af3c3b762 100644
 --- a/hw/char/esp32s3_uart.c
 +++ b/hw/char/esp32s3_uart.c
 @@ -10,6 +10,12 @@
@@ -25,7 +25,7 @@ index c231f2c35ca15912a5b3ef898d1169a1d3bd26ff..a4bb652bbb35bf7f322ff2e7da75f7cc
  #include "qemu/osdep.h"
  #include "qemu/module.h"
  #include "qapi/error.h"
-@@ -17,29 +23,64 @@
+@@ -17,29 +23,75 @@
  #include "hw/sysbus.h"
  #include "hw/irq.h"
  #include "hw/char/esp32s3_uart.h"
@@ -59,6 +59,11 @@ index c231f2c35ca15912a5b3ef898d1169a1d3bd26ff..a4bb652bbb35bf7f322ff2e7da75f7cc
      ESP32S3UARTClass *class = ESP32S3_UART_GET_CLASS(opaque);
      ESP32S3UARTState *s = ESP32S3_UART(opaque);
 +    const uint32_t status = class->parent_uart_read(opaque, A_UART_STATUS, sizeof(uint32_t));
++    /* What that read says of how long STATUS holds (memory_region_read_holds_until) is for the registers made of it; any
++     * other one says its own, or nothing. It went to every register: a read of the FIFO, which takes a byte, looked like
++     * one that may be repeated. */
++    const int64_t status_holds = memory_region_read_holds_until;
++    const bool status_repeats = memory_region_read_repeats;
      uint32_t r = 0;
  
 -    switch (addr)
@@ -66,6 +71,8 @@ index c231f2c35ca15912a5b3ef898d1169a1d3bd26ff..a4bb652bbb35bf7f322ff2e7da75f7cc
 -    case A_ESP32S3_UART_CONF1:
 -        /* Return the mirrored conf1 */
 -        r = s->conf1;
++    memory_region_read_holds_until = 0;
++    memory_region_read_repeats = false;
 +    switch (addr) {
 +    case A_UART_FIFO ... A_UART_CLKDIV:
 +    case A_ESP32S3_UART_CONF0:
@@ -77,10 +84,14 @@ index c231f2c35ca15912a5b3ef898d1169a1d3bd26ff..a4bb652bbb35bf7f322ff2e7da75f7cc
 +    case A_ESP32S3_UART_STATUS:
 +        r = FIELD_DP32(0, ESP32S3_UART_STATUS, RXFIFO_CNT, FIELD_EX32(status, UART_STATUS, RXFIFO_CNT));
 +        r = FIELD_DP32(r, ESP32S3_UART_STATUS, TXFIFO_CNT, FIELD_EX32(status, UART_STATUS, TXFIFO_CNT));
++        memory_region_read_holds_until = status_holds;
++        memory_region_read_repeats = status_repeats;
 +        break;
 +
 +    case A_ESP32S3_UART_FSM_STATUS:
 +        r = FIELD_DP32(0, ESP32S3_UART_FSM_STATUS, ST_UTX_OUT, FIELD_EX32(status, UART_STATUS, ST_UTX_OUT));
++        memory_region_read_holds_until = status_holds;
++        memory_region_read_repeats = status_repeats;
 +        break;
 +
 +    case A_ESP32S3_UART_MEM_RX_STATUS:
@@ -100,7 +111,7 @@ index c231f2c35ca15912a5b3ef898d1169a1d3bd26ff..a4bb652bbb35bf7f322ff2e7da75f7cc
      return r;
  }
  
-@@ -48,84 +89,117 @@ static void esp32s3_uart_write(void *opaque, hwaddr addr,
+@@ -48,84 +100,117 @@ static void esp32s3_uart_write(void *opaque, hwaddr addr,
  {
      ESP32S3UARTClass *class = ESP32S3_UART_GET_CLASS(opaque);
      ESP32S3UARTState *s = ESP32S3_UART(opaque);
@@ -2976,10 +2987,10 @@ index 7ee3fd64ce4c740f611a0989c1d257f929a97969..25fed85725a90462b3839bb8950403b4
      ESPEfuseState *s = ESP_EFUSE(obj);
 diff --git a/hw/ssi/esp_gpspi.c b/hw/ssi/esp_gpspi.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..57e186cb501a65e7ea8c1854bb14b14ac4db8006
+index 0000000000000000000000000000000000000000..bc21ac3e9f850d2c96928575d1188300a1f5a9ba
 --- /dev/null
 +++ b/hw/ssi/esp_gpspi.c
-@@ -0,0 +1,291 @@
+@@ -0,0 +1,294 @@
 +/*
 + * General purpose SPI controllers of the ESP32 family after the ESP32 (SPI2 and SPI3 of the ESP32-S3, SPI2 of the
 + * ESP32-C3 and later), as master
@@ -3148,12 +3159,15 @@ index 0000000000000000000000000000000000000000..57e186cb501a65e7ea8c1854bb14b14a
 +    switch (addr) {
 +    case A_GPSPI_CMD:
 +        memory_region_read_holds_until = MEMORY_READ_UNTIL_TIMER; /* it ends at a timer */
++        memory_region_read_repeats = true;
 +        return s->parent.do_command ? R_GPSPI_CMD_USR_MASK : 0;
 +    case A_GPSPI_DMA_INT_RAW:
 +        memory_region_read_holds_until = MEMORY_READ_UNTIL_TIMER;
++        memory_region_read_repeats = true;
 +        return s->int_raw;
 +    case A_GPSPI_DMA_INT_ST:
 +        memory_region_read_holds_until = MEMORY_READ_UNTIL_TIMER;
++        memory_region_read_repeats = true;
 +        return s->int_raw & s->regs[R_GPSPI_DMA_INT_ENA];
 +    case A_GPSPI_DMA_INT_CLR:
 +    case A_GPSPI_DMA_INT_SET:

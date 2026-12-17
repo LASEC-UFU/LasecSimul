@@ -597,7 +597,7 @@ index 0000000000000000000000000000000000000000..1b504304140a2099bcdc829937a158a8
 +    return VNEXT_RING_PUBLISHED_ALLOWED;
 +}
 diff --git a/include/qemu/main-loop.h b/include/qemu/main-loop.h
-index 5764db157c97684e1fe5849ddb5af65973d3c5a3..5901b35f522406190967b5527670b244b862460d 100644
+index 5764db157c97684e1fe5849ddb5af65973d3c5a3..56d58d8ea220bf0318737b6fefb9ac0d50ea7794 100644
 --- a/include/qemu/main-loop.h
 +++ b/include/qemu/main-loop.h
 @@ -90,6 +90,12 @@ int qemu_init_main_loop(Error **errp);
@@ -613,7 +613,7 @@ index 5764db157c97684e1fe5849ddb5af65973d3c5a3..5901b35f522406190967b5527670b244
  
  /**
   * qemu_get_aio_context: Return the main loop's AioContext
-@@ -342,6 +348,13 @@ void bql_lock_impl(const char *file, int line);
+@@ -342,6 +348,20 @@ void bql_lock_impl(const char *file, int line);
   */
  void bql_unlock(void);
  
@@ -623,6 +623,13 @@ index 5764db157c97684e1fe5849ddb5af65973d3c5a3..5901b35f522406190967b5527670b244
 + */
 +bool bql_enter_mmio(void);
 +void bql_leave_mmio(bool taken);
++
++/*
++ * LasecSimul: after a longjmp out of guest execution (an exception, a window overflow of the Xtensa), the BQL that
++ * the vCPU thread kept from a device access stays kept, and one taken in the middle of an access is kept as at the end
++ * of one. Without a vCPU, or with another thread waiting for it, it is left as before.
++ */
++void bql_longjmp_cleanup(void);
 +
  /**
   * BQL_LOCK_GUARD
@@ -711,20 +718,21 @@ index 9b91d21ea8c9186f2c80ac604542731c12cf05f1..3b3922f1a2401a8876a6d19cb9fb9d8b
      return qemu_main();
  }
 diff --git a/system/runstate.c b/system/runstate.c
-index c2c9afa905a6d807ad36730ac117887788d7bf7f..88e32c246c1dc7a53fc7366444c2ae0e4371fd5f 100644
+index c2c9afa905a6d807ad36730ac117887788d7bf7f..5a918ad2af0f402890374da80dec652b03b51d2b 100644
 --- a/system/runstate.c
 +++ b/system/runstate.c
-@@ -61,6 +61,9 @@
+@@ -61,6 +61,10 @@
  #include "sysemu/tpm.h"
  #include "trace.h"
  
 +#include "lasecsimul/simuliface.h"
 +#include "lasecsimul/vnext_b.h"
++#include "sysemu/cpu-timers.h"
 +
  static NotifierList exit_notifiers =
      NOTIFIER_LIST_INITIALIZER(exit_notifiers);
  
-@@ -768,7 +771,7 @@ void qemu_system_debug_request(void)
+@@ -768,7 +772,7 @@ void qemu_system_debug_request(void)
      qemu_notify_event();
  }
  
@@ -733,7 +741,7 @@ index c2c9afa905a6d807ad36730ac117887788d7bf7f..88e32c246c1dc7a53fc7366444c2ae0e
  {
      RunState r;
      ShutdownCause request;
-@@ -831,8 +834,36 @@ int qemu_main_loop(void)
+@@ -831,8 +835,47 @@ int qemu_main_loop(void)
  {
      int status = EXIT_SUCCESS;
  
@@ -749,7 +757,18 @@ index c2c9afa905a6d807ad36730ac117887788d7bf7f..88e32c246c1dc7a53fc7366444c2ae0e
 +         * Elsewhere the stock loop is the precise one: ppoll() sleeps until the next timer with
 +         * nanosecond timeouts, and main_loop_timeout(1000) would only spin. */
 +#ifdef _WIN32
-+        if (vnext_b_active()) {
++        /* With instruction counting the device timers are on QEMU_CLOCK_VIRTUAL, which the vCPU thread fires itself:
++         * the main loop only has the other clocks, the Core's doorbell and the handles of BHs, sockets and
++         * qemu_notify_event(), and waits for them as on Linux. Turning every millisecond, each turn took the BQL back
++         * from the vCPU in the middle of its slice (a tenth of the host time of a guest that keeps polling a
++         * device). The vCPU thread wakes the loop when every vCPU sleeps, for the warp.
++         * LASECSIMUL_MAIN_LOOP_SPIN=1: the turn of 1 us, as before. */
++        static int spin = -1;
++        if (spin < 0) {
++            const char *value = getenv("LASECSIMUL_MAIN_LOOP_SPIN");
++            spin = value && strcmp(value, "0") != 0;
++        }
++        if (vnext_b_active() && (spin || !icount_enabled())) {
 +            main_loop_precise_idle_can_block = true;
 +            while (!main_loop_should_exit(&status)) {
 +                main_loop_timeout(1000);
@@ -1864,10 +1883,10 @@ index 0000000000000000000000000000000000000000..2d755c8d58fe407dcaf994b559270e4d
 +}
 diff --git a/system/vnext_b.c b/system/vnext_b.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..c3abf868369cd38a06b2b2d8080c9bb49962414c
+index 0000000000000000000000000000000000000000..ff57a907e09d9c2343c47160d51d43dcc024fd16
 --- /dev/null
 +++ b/system/vnext_b.c
-@@ -0,0 +1,2247 @@
+@@ -0,0 +1,2251 @@
 +#include "qemu/osdep.h"
 +#include "exec/memory.h"
 +#include "exec/address-spaces.h"
@@ -3058,6 +3077,9 @@ index 0000000000000000000000000000000000000000..c3abf868369cd38a06b2b2d8080c9bb4
 +    uint64_t *meta = (uint64_t *)(vnext_base + metadata->offset);
 +    const uint64_t write = qatomic_load_acquire(&meta[0]);
 +    uint64_t read = qatomic_load_acquire(&meta[1]);
++    if (read != write) {
++        memory_region_devices_changed(); /* a byte received, a reply: devices read other values (also mid-slice) */
++    }
 +    while (read != write) {
 +        VnextEvent *event = (VnextEvent *)(vnext_base + events->offset) + (read & (events->count - 1));
 +        /* Generic C2A byte delivery: payload is deliberately opaque to the
@@ -3839,6 +3861,7 @@ index 0000000000000000000000000000000000000000..c3abf868369cd38a06b2b2d8080c9bb4
 +
 +/* What the Core published since the last look: its state, the answer to a sync, replies, inputs, credit. */
 +static void vnext_core_news(void) {
++    memory_region_devices_changed(); /* inputs, replies: what a device reads may be other */
 +    /* E118 (EVIDENCE.md, 2026-09-05): was `artifactState >= 2`, which is also true for the FAILED
 +     * states (5, 6) -- meaning a fatal artifact was still treated as "running enough" to keep
 +     * publishing self-test GPIO writes and (had it not already happened) start the VM. FAILED is
@@ -4509,7 +4532,7 @@ index cc1326f72646c4063adb691b4dc9260ecd172aaf..fe8e36c9eca399bea3e8e50eaa3163b6
  }
  
 diff --git a/util/qemu-timer.c b/util/qemu-timer.c
-index ffe9a3c5c1e2244ba87943114b17946cc246f68f..9b2bc09a56944e160b8e14758bf7cd99b59b4df8 100644
+index ffe9a3c5c1e2244ba87943114b17946cc246f68f..d6ff449b121bbe01fded911a69a996959b37c5c8 100644
 --- a/util/qemu-timer.c
 +++ b/util/qemu-timer.c
 @@ -73,6 +73,8 @@ struct QEMUTimerList {
@@ -4585,7 +4608,17 @@ index ffe9a3c5c1e2244ba87943114b17946cc246f68f..9b2bc09a56944e160b8e14758bf7cd99
  /* modify the current timer so that it will be fired when current_time
     >= expire_time or the current deadline, whichever comes earlier.
     The corresponding callback will be called. */
-@@ -534,6 +573,7 @@ bool timerlist_run_timers(QEMUTimerList *timer_list)
+@@ -488,6 +527,9 @@ bool timer_expired(QEMUTimer *timer_head, int64_t current_time)
+     return timer_expired_ns(timer_head, current_time * timer_head->scale);
+ }
+ 
++/* LasecSimul: see include/exec/memory.h. Here, in the util library: the timers change it too. */
++uint64_t memory_region_device_epoch;
++
+ bool timerlist_run_timers(QEMUTimerList *timer_list)
+ {
+     QEMUTimer *ts;
+@@ -534,6 +576,7 @@ bool timerlist_run_timers(QEMUTimerList *timer_list)
       * done".
       */
      current_time = qemu_clock_get_ns(timer_list->clock->type);
@@ -4593,7 +4626,15 @@ index ffe9a3c5c1e2244ba87943114b17946cc246f68f..9b2bc09a56944e160b8e14758bf7cd99
      qemu_mutex_lock(&timer_list->active_timers_lock);
      while ((ts = timer_list->active_timers)) {
          if (!timer_expired_ns(ts, current_time)) {
-@@ -571,6 +611,7 @@ bool timerlist_run_timers(QEMUTimerList *timer_list)
+@@ -563,6 +606,7 @@ bool timerlist_run_timers(QEMUTimerList *timer_list)
+ 
+         /* run the callback (the timer list can be modified) */
+         qemu_mutex_unlock(&timer_list->active_timers_lock);
++        qatomic_set(&memory_region_device_epoch, qatomic_read(&memory_region_device_epoch) + 1);
+         cb(opaque);
+         qemu_mutex_lock(&timer_list->active_timers_lock);
+ 
+@@ -571,6 +615,7 @@ bool timerlist_run_timers(QEMUTimerList *timer_list)
      qemu_mutex_unlock(&timer_list->active_timers_lock);
  
  out:
