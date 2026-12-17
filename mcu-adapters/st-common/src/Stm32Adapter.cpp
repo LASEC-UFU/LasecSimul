@@ -88,11 +88,13 @@ struct Chip {
     std::array<uint16_t, kPortCount> levels{};          // o nivel logico de cada pad, com a histerese da entrada
     std::array<uint16_t, kLineCount> tenthsMv{};
     std::array<bool, kLineCount> steady{};              // nada de fora muda o nivel do pino (set_pin_steady)
-    std::array<bool, kLineCount> feedsBack;             // o que o pino faz pode voltar ao firmware (set_pin_feeds_back)
+    std::array<uint8_t, kLineCount> feedsBack;          // set_pin_feeds_back: bit 0 chega a este MCU, bit 1 a outro
     std::array<bool, kLineCount> peerReachable{};      // um pino de outro MCU chega a este (set_pin_peer_reachable)
     // As palavras 14 e 15 do snapshot (ABI 3.12): refeitas so' quando o roteamento, as EXTI ou o circuito mudam -- o
-    // snapshot e' pedido a cada evento, e percorrer as linhas por periferico custava ao Core metade do tempo dele.
+    // snapshot e' pedido a cada evento, e percorrer as linhas por periferico custava ao Core metade do tempo dele. As do
+    // snapshot (as escritas, no QEMU) contam so' o que volta a este MCU; quietModules, o que chega a qualquer MCU.
     std::array<uint64_t, 2> quietWords{};
+    uint64_t quietModulesAny = 0;
     bool quietStale = true;
     std::array<int32_t, kLineCount> observed;           // quem ve as bordas do pino: ninguem (0), LSDN_PIN_OBSERVED_SAMPLED ou outro
     std::array<Usart, kUsartCount> usarts;
@@ -108,7 +110,7 @@ struct Chip {
 
     Chip() {
         observed.fill(1);
-        feedsBack.fill(true);
+        feedsBack.fill(3);
     }
 };
 
@@ -904,7 +906,7 @@ void setPinSteady(LsdnMcuAdapter* adapter, uint32_t pin, int32_t steady) {
 void setPinFeedsBack(LsdnMcuAdapter* adapter, uint32_t pin, int32_t feedsBack) {
     if (pin >= kPins.size()) return;
     Chip& chip = adapterOf(adapter).chip;
-    chip.feedsBack[kPins[pin]] = feedsBack != 0;
+    chip.feedsBack[kPins[pin]] = static_cast<uint8_t>(feedsBack & 3);
     chip.quietStale = true;
 }
 
@@ -916,8 +918,8 @@ uint32_t quietModules(LsdnMcuAdapter* adapter, uint8_t* out, uint32_t count) {
     Chip& chip = adapterOf(adapter).chip;
     if (chip.quietStale) refreshQuietWords(chip);
     std::fill_n(out, kModuleCount, uint8_t{0});
-    for (uint32_t i = 0; i < kUsartCount; ++i) out[kFirstUsartModule + i] = (chip.quietWords[1] >> i) & 1u;
-    for (uint32_t i = 0; i < kTimerCount; ++i) out[kFirstTimerModule + i] = (chip.quietWords[1] >> (16 + i)) & 1u;
+    for (uint32_t i = 0; i < kUsartCount; ++i) out[kFirstUsartModule + i] = (chip.quietModulesAny >> i) & 1u;
+    for (uint32_t i = 0; i < kTimerCount; ++i) out[kFirstTimerModule + i] = (chip.quietModulesAny >> (16 + i)) & 1u;
     return kModuleCount;
 }
 
@@ -993,22 +995,31 @@ int32_t resolveI2cPin(LsdnMcuAdapter* adapter, uint32_t bus, uint8_t sda, uint32
 void refreshQuietWords(Chip& chip) {
     chip.quietStale = false;
     chip.quietWords = {};
-    const auto quiet = [&chip](uint32_t line) { return !chip.feedsBack[line] && ((chip.extiArmed >> (line % 16)) & 1u) == 0; };
-    uint32_t loudModules = 0; // os que tem uma saida que nao e' quieta
-    for (uint32_t line = 0; line < kLineCount; ++line) {
-        const bool q = quiet(line);
-        if (q && line < 64) chip.quietWords[0] |= 1ull << line;
-        const AlternateFunction& route = chip.routes[line];
-        if (q) continue;
-        if (route.kind == SignalKind::UsartTx) loudModules |= 1u << route.index;
-        // CHn e CHnN levam o timer e o canal (timChannel: timer * 4 + canal - 1)
-        if (route.kind == SignalKind::TimCh || route.kind == SignalKind::TimChN) loudModules |= 1u << (16 + route.index / 4);
-    }
-    for (uint32_t i = 0; i < kUsartCount; ++i)
-        if (((loudModules >> i) & 1u) == 0) chip.quietWords[1] |= 1ull << i;
-    for (uint32_t i = 0; i < kTimerCount; ++i)
-        if (((loudModules >> (16 + i)) & 1u) == 0) chip.quietWords[1] |= 1ull << (16 + i);
-    chip.quietWords[1] |= static_cast<uint64_t>(chip.extiArmed & 0xFFFFu) << 32;
+    // `mask` 1: so' o que volta a este MCU (as escritas: a resposta de outro passa pelo teto de get_peer_lookahead_ns); 3: a
+    // qualquer MCU (o despertar quieto, que nem a interrupcao armada de outro MCU ve).
+    const auto quiet = [&chip](uint32_t line, uint8_t mask) {
+        return (chip.feedsBack[line] & mask) == 0 && ((chip.extiArmed >> (line % 16)) & 1u) == 0;
+    };
+    const auto modules = [&](uint8_t mask) {
+        uint32_t loud = 0; // os que tem uma saida que nao e' quieta
+        for (uint32_t line = 0; line < kLineCount; ++line) {
+            if (quiet(line, mask)) continue;
+            const AlternateFunction& route = chip.routes[line];
+            if (route.kind == SignalKind::UsartTx) loud |= 1u << route.index;
+            // CHn e CHnN levam o timer e o canal (timChannel: timer * 4 + canal - 1)
+            if (route.kind == SignalKind::TimCh || route.kind == SignalKind::TimChN) loud |= 1u << (16 + route.index / 4);
+        }
+        uint64_t bits = 0;
+        for (uint32_t i = 0; i < kUsartCount; ++i)
+            if (((loud >> i) & 1u) == 0) bits |= 1ull << i;
+        for (uint32_t i = 0; i < kTimerCount; ++i)
+            if (((loud >> (16 + i)) & 1u) == 0) bits |= 1ull << (16 + i);
+        return bits;
+    };
+    for (uint32_t line = 0; line < std::min<uint32_t>(kLineCount, 64); ++line)
+        if (quiet(line, 1)) chip.quietWords[0] |= 1ull << line;
+    chip.quietWords[1] = modules(1) | static_cast<uint64_t>(chip.extiArmed & 0xFFFFu) << 32;
+    chip.quietModulesAny = modules(3);
 }
 
 uint32_t guestInputs(LsdnMcuAdapter* adapter, uint64_t, uint64_t* words, uint32_t count) {

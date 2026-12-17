@@ -101,8 +101,9 @@ public:
         (void)out;
         return false;
     }
-    /** ABI 3.12: o que o pino faz pode voltar ao firmware pelo circuito (`LsdnMcuVTable::set_pin_feeds_back`). */
-    virtual void setPinFeedsBack(uint32_t pinIndex, bool feedsBack) {
+    /** ABI 3.12: o que o pino faz chega pelo circuito a outro pino deste MCU (bit 0) ou de outro (bit 1)
+     * (`LsdnMcuVTable::set_pin_feeds_back`). */
+    virtual void setPinFeedsBack(uint32_t pinIndex, int32_t feedsBack) {
         (void)pinIndex;
         (void)feedsBack;
     }

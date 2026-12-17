@@ -667,10 +667,12 @@ struct Esp32SharedState {
     uint64_t pinEdgesRequired = ~0ull; // os observados que nao sao LSDN_PIN_OBSERVED_SAMPLED
     uint64_t routeEpoch = 1;           // muda com tudo de que spiSilence depende
     uint64_t pinSteady = 0;            // mcu_abi.h 3.11 (set_pin_steady), por indice de get_pin_map
-    uint64_t pinFeedsBack = ~0ull;     // mcu_abi.h 3.12 (set_pin_feeds_back): o que o pino faz pode voltar ao firmware
+    uint64_t pinFeedsBackSelf = ~0ull;  // mcu_abi.h 3.12 (set_pin_feeds_back) bit 0: o que o pino faz chega a este MCU
+    uint64_t pinFeedsBackOther = ~0ull; // e bit 1: a outro MCU
     uint64_t pinPeerReachable = 0;     // mcu_abi.h 3.12 (set_pin_peer_reachable): um pino de outro MCU chega a este
     // As palavras 16-18 do snapshot (ABI 3.12): refeitas so' quando as rotas, as interrupcoes armadas ou o circuito mudam
     std::array<uint64_t, 3> quietWords{};
+    uint64_t quietModulesAny = 0; // as UARTs cujo TX nao chega a MCU nenhum (get_quiet_modules)
     bool quietStale = true;
     // mcu_abi.h 3.3 (set_spi_byte_pairs): pares (clock, dado) de get_pin_map em que o SPI pode
     // transmitir bytes sem bordas. Tambem descreve o circuito, fora dos resets de periferico.
@@ -5557,25 +5559,36 @@ uint8_t spiGuestForecast(Esp32SharedState& chip, uint32_t index) {
  * pads com interrupcao armada com que isto foi calculado (o QEMU compara com os dele). */
 void refreshQuietWords(Esp32SharedState& chip) {
     chip.quietStale = false;
-    uint64_t pads = 0;
-    for (uint32_t pad = 0; pad < kGpioCount; ++pad)
-        if (((chip.pinFeedsBack >> pad) & 1u) == 0 && ((chip.gpioIrqArmed >> pad) & 1u) == 0) pads |= 1ull << pad;
-    uint64_t modules = 0;
-    for (uint32_t i = 0; i < chip.uartTxPads.size(); ++i) {
-        bool quiet = (chip.uartTxPads[i] & ~pads) == 0;
-        if (kHasUart0Pins && i == 0) quiet = quiet && ((chip.pinFeedsBack >> (kPinMapUart0Tx & 63u)) & 1u) == 0;
-        if (quiet) modules |= 1ull << i;
-    }
+    // `feeds`: os pinos que voltam -- so' a este MCU (as escritas: a resposta de outro passa pelo teto de get_peer_lookahead_ns)
+    // ou a qualquer um (o despertar quieto, que nem a interrupcao armada de outro MCU ve).
+    const auto quietPads = [&chip](uint64_t feeds) {
+        uint64_t pads = 0;
+        for (uint32_t pad = 0; pad < kGpioCount; ++pad)
+            if (((feeds >> pad) & 1u) == 0 && ((chip.gpioIrqArmed >> pad) & 1u) == 0) pads |= 1ull << pad;
+        return pads;
+    };
+    const auto quietUarts = [&chip](uint64_t pads, uint64_t feeds) {
+        uint64_t modules = 0;
+        for (uint32_t i = 0; i < chip.uartTxPads.size(); ++i) {
+            bool quiet = (chip.uartTxPads[i] & ~pads) == 0;
+            if (kHasUart0Pins && i == 0) quiet = quiet && ((feeds >> (kPinMapUart0Tx & 63u)) & 1u) == 0;
+            if (quiet) modules |= 1ull << i;
+        }
+        return modules;
+    };
+    const uint64_t padsSelf = quietPads(chip.pinFeedsBackSelf), anyFeeds = chip.pinFeedsBackSelf | chip.pinFeedsBackOther;
+    uint64_t modules = quietUarts(padsSelf, chip.pinFeedsBackSelf);
     bool ledc = true, rmt = true, mcpwm[2] = {true, true};
     for (uint32_t pad = 0; pad < chip.padRoutes.size(); ++pad) {
-        if ((pads >> pad) & 1u) continue;
+        if ((padsSelf >> pad) & 1u) continue;
         const SignalDesc& out = chip.padRoutes[pad].output;
         if (out.kind == SignalKind::Ledc) ledc = false;
         if (out.kind == SignalKind::Rmt) rmt = false;
         if (out.kind == SignalKind::McpwmOut && out.index / 6 < 2) mcpwm[out.index / 6] = false;
     }
     modules |= (ledc ? 1ull << 8 : 0u) | (rmt ? 1ull << 9 : 0u) | (mcpwm[0] ? 1ull << 10 : 0u) | (mcpwm[1] ? 1ull << 11 : 0u);
-    chip.quietWords = {pads, modules, chip.gpioIrqArmed};
+    chip.quietWords = {padsSelf, modules, chip.gpioIrqArmed};
+    chip.quietModulesAny = quietUarts(quietPads(anyFeeds), anyFeeds);
 }
 
 uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWords, uint32_t count) {
@@ -5764,7 +5777,8 @@ void setPinFeedsBack(LsdnMcuAdapter* adapter, uint32_t pin, int32_t feedsBack) {
     Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
     if (pin >= kPinMapCount) return;
     const uint64_t bit = 1ull << pin;
-    chip.pinFeedsBack = feedsBack != 0 ? chip.pinFeedsBack | bit : chip.pinFeedsBack & ~bit;
+    chip.pinFeedsBackSelf = (feedsBack & 1) != 0 ? chip.pinFeedsBackSelf | bit : chip.pinFeedsBackSelf & ~bit;
+    chip.pinFeedsBackOther = (feedsBack & 2) != 0 ? chip.pinFeedsBackOther | bit : chip.pinFeedsBackOther & ~bit;
     chip.quietStale = true;
 }
 
@@ -5775,7 +5789,7 @@ uint32_t getQuietModules(LsdnMcuAdapter* adapter, uint8_t* out, uint32_t count) 
     Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
     if (!out || count < kModuleCount) return 0;
     if (chip.quietStale) refreshQuietWords(chip);
-    const uint64_t modules = chip.quietWords[1];
+    const uint64_t modules = chip.quietModulesAny;
     std::fill_n(out, kModuleCount, uint8_t{0});
     for (uint32_t i = 0; i < 3; ++i) out[2 + i] = (modules >> i) & 1u;
     return kModuleCount;

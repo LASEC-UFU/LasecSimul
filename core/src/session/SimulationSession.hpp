@@ -782,7 +782,8 @@ private:
      * `rebuildTopologyIfNeeded()` -- único ponto em que a topologia muda; durante o Run ela é imutável. */
     void refreshMcuPinTransitionObserversUnlocked();
     PinObservation mcuPinTransitionsObservedUnlocked(uint32_t mcuIndex, size_t localPinIndex) const;
-    bool mcuPinReachesUnlocked(uint32_t mcuIndex, size_t localPinIndex, bool otherMcuOnly) const;
+    enum class McuReach { Any, Other, Self };
+    bool mcuPinReachesUnlocked(uint32_t mcuIndex, size_t localPinIndex, McuReach reach) const;
     /** As bordas deste nó entram numa condição de pausa, que as avalia no circuito. */
     bool nodeInPauseConditionUnlocked(uint32_t node) const;
     std::optional<uint32_t> nodeOfPinUnlocked(uint32_t componentIndex, size_t localPinIndex) const;

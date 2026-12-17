@@ -564,3 +564,23 @@ configuração repete de uma rodada para outra: o Core de referência, o atual, 
 não resolveram e foram desfeitas: folga zero quando só um lado vê na hora (dois dos cinco blocos passaram a repetir); e limitar os
 outros ao que este já drenou dos anéis para o Scheduler (nada repetiu, e ficou mais lento). A causa ainda não está achada: fica para a
 etapa 6, com a não determinação do ESP32 (dois núcleos, `imprime`) e a do estouro de UART.
+
+## A entrega do byte, parte 1: o transmissor deixa de esperar [M]
+
+Nas duas placas, depois da fase C, o transmissor A parava 11.351 vezes por segundo (uma por byte) e o receptor B 22.743 (duas). As de
+A vinham do limite por escrita da fase A: o TX de A chega a um pino de outro MCU, e a escrita não contava como quieta. Mas a escrita
+só precisa limitar o próprio MCU se o pino chegar de volta a uma entrada **dele**: a resposta de outro MCU (B recebe, reage, manda de
+volta) já passa pelo teto da fase C, que segura A no instante do Core mais o atraso do caminho. O despertar quieto do Core continua
+pedindo que o pino não chegue a MCU nenhum (é o horizonte de quem tem interrupção armada).
+
+`set_pin_feeds_back` passa dois bits: 0, chega a outro pino deste MCU; 1, a um pino de outro. A busca do Core
+(`mcuPinReachesUnlocked`, `McuReach::Any/Other/Self`) não atravessa MCU nenhum. Os adaptadores calculam as palavras do retrato (as
+escritas quietas, no QEMU) só com o bit 0, e os módulos quietos com os dois.
+
+| Duas placas, UART a 115200, tempo real | Fase C | Parte 1 |
+|---|---|---|
+| paradas/s de A (transmite) | 11.351 | **~420** |
+| paradas/s de B (recebe) | 22.743 | ~24.500 |
+| Core + QEMUs | ~207 % | **182–210 %** |
+
+Exatidão entre placas e nos laços de uma placa idêntica; placas STM32, duas STM32, ESP32, duas S3 e os três chips: tudo certo.

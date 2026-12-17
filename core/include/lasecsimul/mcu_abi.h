@@ -470,8 +470,11 @@ typedef struct LsdnMcuVTable {
     /* ABI 3.11: `pin` no mesmo espaco de get_pin_map; steady=1: nada ligado a ele muda de nivel -- solto, ou no terra ou num
      * trilho. O nivel so' muda pelo que o proprio chip faz com o pino. Opcional -- NULL = o adaptador nao aproveita. */
     void (*set_pin_steady)(LsdnMcuAdapter* adapter, uint32_t pin, int32_t steady);
-    /* ABI 3.12: `pin` no mesmo espaco de get_pin_map; feeds_back=0: nada do que o pino faz volta ao firmware pelo circuito
-     * (solto, so' instrumentos, LEDs e resistores ate' o terra ou um trilho). Opcional -- NULL = todo pino pode voltar. */
+    /* ABI 3.12: `pin` no mesmo espaco de get_pin_map; feeds_back: bit 0, o que o pino faz chega pelo circuito a outro pino
+     * deste MCU; bit 1, a um pino de outro MCU (o caminho para no terra, nos trilhos e nos instrumentos que so' olham, e nao
+     * atravessa MCU nenhum). 0: solto, so' instrumentos, LEDs e resistores ate' o terra ou um trilho. A escrita que so' move
+     * pinos sem o bit 0 nao precisa esperar o Core (uma resposta de outro MCU passa pelo teto de get_peer_lookahead_ns); o
+     * despertar quieto (get_quiet_modules) pede os dois bits em zero. Opcional -- NULL = todo pino pode voltar. */
     void (*set_pin_feeds_back)(LsdnMcuAdapter* adapter, uint32_t pin, int32_t feeds_back);
     /* ABI 3.12: de cada modulo, na ordem de create_modules, 1 se tudo o que o despertar dele pode mover sao pinos que nao
      * voltam ao firmware (set_pin_feeds_back) -- o despertar nao alcanca entrada de MCU nenhuma, nem com uma interrupcao

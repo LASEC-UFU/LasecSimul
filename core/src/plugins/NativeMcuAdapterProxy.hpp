@@ -50,7 +50,7 @@ public:
     std::optional<uint32_t> resolveI2cPinIndex(uint32_t bus, bool sda) const override;
     void setPinTransitionsObserved(uint32_t pinIndex, PinObservation observation) override;
     void setPinSteady(uint32_t pinIndex, bool steady) override;
-    void setPinFeedsBack(uint32_t pinIndex, bool feedsBack) override;
+    void setPinFeedsBack(uint32_t pinIndex, int32_t feedsBack) override;
     bool quietModules(std::span<uint8_t> out) override;
     void setPinPeerReachable(uint32_t pinIndex, bool reachable) override;
     std::optional<uint64_t> peerLookaheadNs() override;

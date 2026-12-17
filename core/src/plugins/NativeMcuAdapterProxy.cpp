@@ -145,11 +145,11 @@ void NativeMcuAdapterProxy::setPinSteady(uint32_t pinIndex, bool steady) {
         m_health = PluginHealthStatus::Faulted;
 }
 
-void NativeMcuAdapterProxy::setPinFeedsBack(uint32_t pinIndex, bool feedsBack) {
+void NativeMcuAdapterProxy::setPinFeedsBack(uint32_t pinIndex, int32_t feedsBack) {
     const LsdnMcuVTable* vt = m_module->mcuVTable();
     if (m_module->abiMinor() < 12 || !vt->set_pin_feeds_back || m_health == PluginHealthStatus::Faulted) return;
     ++*m_stateEpoch;
-    if (!CrashGuard::call(m_chipId, [&] { vt->set_pin_feeds_back(m_handle, pinIndex, feedsBack ? 1 : 0); }))
+    if (!CrashGuard::call(m_chipId, [&] { vt->set_pin_feeds_back(m_handle, pinIndex, feedsBack); }))
         m_health = PluginHealthStatus::Faulted;
 }
 

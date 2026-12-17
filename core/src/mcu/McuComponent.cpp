@@ -1536,7 +1536,7 @@ void McuComponent::setPinSteady(size_t localPinIndex, bool steady) {
     m_guestInputsFresh = false; // o snapshot diz ao QEMU o que um mestre SPI vai ler
 }
 
-void McuComponent::setPinFeedsBack(size_t localPinIndex, bool feedsBack) {
+void McuComponent::setPinFeedsBack(size_t localPinIndex, int32_t feedsBack) {
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     if (localPinIndex >= m_adapter->pinMap().size()) return;
     m_adapter->setPinFeedsBack(static_cast<uint32_t>(localPinIndex), feedsBack);

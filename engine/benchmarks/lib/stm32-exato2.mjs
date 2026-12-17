@@ -44,8 +44,10 @@ try {
   const t1 = performance.now(), n1 = (await c.getSimulationTime()).simulatedNs, u1 = usage(s.pid, "qemu-system");
   const wall = t1 - t0, pct = (x, z) => Math.round(100 * (z - x) * 1000 / wall);
   out = { lines: lines().slice(0, wanted), x: (n1 - n0) / 1e6 / wall, core: pct(u0[0], u1[0]), qemu: pct(u0[1], u1[1]) };
-  const holds = String(await c.getMcuLogs(b.mcu)).split(/\r?\n/).filter((l) => l.includes("[RT] holds")).slice(-1)[0];
+  const holdsOf = async (board) => String(await c.getMcuLogs(board.mcu)).split(/\r?\n/).filter((l) => l.includes("[RT] holds")).slice(-1)[0];
+  const holds = await holdsOf(b), holdsA = await holdsOf(a);
   if (holds) out.holds = holds.replace(/^.*\[RT\] holds in /, "");
+  if (holdsA) out.holdsA = holdsA.replace(/^.*\[RT\] holds in /, "");
 } catch (error) {
   out = { error: String(error?.message ?? error) };
 } finally {
