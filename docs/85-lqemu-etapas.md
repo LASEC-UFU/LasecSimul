@@ -399,9 +399,9 @@ pausas, 3 recepção por interrupção, 4 só transmite.
 Dois achados dele:
 
 - **o prazo por escrita da USART sozinho muda o tempo**: com o limite de uma escrita no DR levado ao fim do quadro dela, bytes do laço
-  chegaram até 1 bit atrasados (13.134–16.067 ciclos entre chegadas contra 14.593–14.606). O Core publica entre quadros o limite "fim
-  do último + 11 bits" (`usartGuestDueNs`, `rxRecent`), e o próximo quadro pode terminar em 10; a parada antecipada do QEMU escondia
-  isso. Rejeitado; o limite exato entre quadros vai com a fase C;
+  chegaram até 1 bit atrasados (13.134–16.067 ciclos entre chegadas contra 14.593–14.606). Rejeitado. A explicação que dei [H]: o Core
+  publica entre quadros o limite "fim do último + 11 bits" (`usartGuestDueNs`, `rxRecent`), e o próximo quadro pode terminar antes; a
+  parada antecipada do QEMU esconderia isso no laço. Entre duas placas (abaixo) a entrega é exata, então a hipótese não está provada;
 - **não determinação da própria referência**: no modo 2, 1 de 3 rodadas do QEMU de hoje deu outro resultado (`a9b96c08…` contra
   `b8f6611f…` das outras). A investigar: determinismo é meta.
 
@@ -509,3 +509,20 @@ Os patches exportados de uma árvore limpa (o fonte da etapa 3 com só as mudan�
 QEMU dentro do Core): `01-vnext-b-transport`, `06-esp-peripherals` e `12-stm32f405`; fonte final `430f97cd…`. Compilação oficial
 (`npm run build:qemu:windows`, 11 min) e `qemu.py test`: **tudo passou** (reinício 0 de 25, bateria do ESP32 30/30, placas e
 depurador). Promovido no ramo `lqemu` (xtensa `97abf872…`; o anterior, `b7a9b725…`, volta com `qemu.py rollback`).
+
+### Duas placas: a UART entre MCUs é exata [M]
+
+`stm32-exato2.mjs`: a placa A só transmite (`uart-exato-m4`, PA2) e a B só recebe e carimba (`uart-exato-m6`, PA3), a `rate 0`.
+Primeiro achado foi do firmware: B imprimia a linha `[V]` (~7 ms pela USART1) enquanto A seguia transmitindo, e o primeiro byte lido
+depois era velho (um intervalo "fora do lugar" por bloco, `min` 11.888–12.231 ciclos, igual na v0.0.136 com o Core e o QEMU dela).
+Com B guardando os blocos e imprimindo no fim:
+
+| | Hashes dos 5 blocos | min / max (ciclos) | fora do lugar |
+|---|---|---|---|
+| normal | `255d97ae fc71b8df c87e11a0 0f630e6c ba4dc4f7` | 14.596 / 14.602 | 0 |
+| normal, de novo | idênticos | idênticos | 0 |
+| todo evento rígido (`LASECSIMUL_LOCKSTEP_SOFT=0`) | idênticos | idênticos | 0 |
+
+A entrega entre placas é exata e repete. Fica um ponto que já existia na v0.0.136: com o firmware antigo (B perdendo bytes por estouro
+enquanto imprime), duas rodadas iguais deram hashes diferentes. A investigar com o determinismo (etapa 6), junto do `imprime` do ESP32
+e do intercalamento dos dois núcleos.

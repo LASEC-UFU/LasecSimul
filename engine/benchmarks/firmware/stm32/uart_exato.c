@@ -15,7 +15,8 @@
 #endif
 #define BLOCO 1000u
 
-static uint32_t last, sum, lo, hi, hash, count, errors, block;
+static uint32_t last, sum, lo, hi, hash, count, errors, block, off; /* off: intervalos a mais de 1/4 de bit do quadro */
+#define QUADRO_CICLOS 14582u /* 10 bits de 8.680 ns a 168 MHz */
 static uint8_t expected;
 
 static void got(uint8_t byte, uint32_t sr)
@@ -24,6 +25,7 @@ static void got(uint8_t byte, uint32_t sr)
     last = now;
     if (count) {
         sum += delta;
+        if (MODO == 6 && (delta + 364u < QUADRO_CICLOS || delta > QUADRO_CICLOS + 364u)) off++;
         lo = delta < lo ? delta : lo;
         hi = delta > hi ? delta : hi;
     }
@@ -32,8 +34,21 @@ static void got(uint8_t byte, uint32_t sr)
     if (byte != expected || (sr & (USART_SR_ORE | USART_SR_FE))) errors++;
     expected = (uint8_t)(byte + 1);
     if (++count == BLOCO) {
-        say("[V] %lu n=%lu soma=%lu min=%lu max=%lu hash=%08lx erros=%lu", block++, count, sum, lo, hi, hash, errors);
-        count = 0; sum = 0; lo = 0xFFFFFFFFu; hi = 0; hash = 2166136261u; errors = 0;
+#if MODO == 6
+        /* Imprimir leva ~7 ms, e a outra placa segue mandando: guarda os blocos e imprime todos no fim */
+        static uint32_t saved[5][8];
+        if (block < 5) {
+            const uint32_t row[8] = {block, count, sum, lo, hi, hash, errors, off};
+            for (int i = 0; i < 8; i++) saved[block][i] = row[i];
+        }
+        if (++block == 5)
+            for (int b = 0; b < 5; b++)
+                say("[V] %lu n=%lu soma=%lu min=%lu max=%lu hash=%08lx erros=%lu fora=%lu", saved[b][0], saved[b][1],
+                    saved[b][2], saved[b][3], saved[b][4], saved[b][5], saved[b][6], saved[b][7]);
+#else
+        say("[V] %lu n=%lu soma=%lu min=%lu max=%lu hash=%08lx erros=%lu fora=%lu", block++, count, sum, lo, hi, hash, errors, off);
+#endif
+        count = 0; sum = 0; lo = 0xFFFFFFFFu; hi = 0; hash = 2166136261u; errors = 0; off = 0;
     }
 }
 
