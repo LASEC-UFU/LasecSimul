@@ -6339,10 +6339,10 @@ index 0000000000000000000000000000000000000000..390b6fbc081983192bcd2bc616b3b07b
 +
 +type_init(esp32_rmt_register_types)
 diff --git a/hw/ssi/esp32_spi.c b/hw/ssi/esp32_spi.c
-index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a3f4754e8 100644
+index 65ca6663a0c588a76d58306ba5c02bb218063127..87bbe2aa13f6639e6f046a1a2400c4a8e1246ab6 100644
 --- a/hw/ssi/esp32_spi.c
 +++ b/hw/ssi/esp32_spi.c
-@@ -20,8 +20,12 @@
+@@ -20,8 +20,27 @@
  #include "hw/ssi/ssi.h"
  #include "hw/ssi/esp32_spi.h"
  #include "hw/misc/esp32_flash_enc.h"
@@ -6350,15 +6350,36 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +#include "exec/address-spaces.h"
 +#include "qemu/bswap.h"
  
--
 +#include "lasecsimul/simuliface.h"
 +#include "lasecsimul/vnext_b.h"
++#include "lasecsimul/vnext_b_chip.h"
+ 
++/* What the adapter says of each master's MISO (snapshot byte 102 + n for SPI n + 2, adapter getGuestInputs): nothing outside
++ * the chip moves it, and it stays at this level. Then the transaction knows what it receives, and never waits for the Core. */
++#define ESP32_SPI_FORECAST_BYTE 102
++#define ESP32_SPI_FORECAST_STEADY BIT(0)
++#define ESP32_SPI_FORECAST_LEVEL BIT(1)
++#define ESP32_SPI_FORECAST_TOGETHER BIT(2) /* and no edge of SCK, MOSI or a CS matters: the pieces may go together */
++
++/* Above the registers: the pieces of quiet transactions, one per write of a run -- [7:0] a byte, [15:8] how many still come,
++ * [31:16] when the last ends, in 16 ns. The second address for CPHA 1. Adapter spiQuietPiece. */
++#define ESP32_SPI_QUIET 0xF90
++#define ESP32_SPI_QUIET_NS 25000       /* they do not wait longer than that */
++#define ESP32_SPI_QUIET_SOON 96        /* nor more than that many */
++#define ESP32_SPI_QUIET_BYTE_PS 20000000ull /* a slower byte is worth its own event */
  
  enum {
      CMD_RES = 0xab,
-@@ -43,100 +47,570 @@ enum {
+@@ -42,101 +61,729 @@ enum {
+ #define ESP32_SPI_REG_SIZE    0x1000
  
  static void esp32_spi_do_command(Esp32SpiState* state, uint32_t cmd_reg);
++static void esp32_spi_rx_fill( Esp32SpiState* s, int count );
++static int esp32_spi_rx_due( Esp32SpiState* s, int64_t now_ns );
++static void esp32_spi_quiet_settle( Esp32SpiState* s );
++static void esp32_spi_quiet_flush_all( void );
++static void esp32_spi_quiet_timeout( void* opaque );
++static bool esp32_spi_quiet_start( Esp32SpiState* s );
  
 -static uint64_t esp32_spi_read(void *opaque, hwaddr addr, unsigned int size)
 +/* Byte `index` of the MOSI data held in W0..W15, as the controller shifts it out (ESP32 TRM, SPI):
@@ -6383,12 +6404,6 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 -        break;
 -    case A_SPI_CTRL1:
 -        r = s->ctrl1_reg;
--        break;
--    case A_SPI_CTRL2:
--        r = s->ctrl2_reg;
--        break;
--    case A_SPI_USER:
--        r = s->user_reg;
 +    uint8_t mirrored = 0;
 +    for( int bit = 0; bit < 8; ++bit ) if( byte & (1u << bit) ) mirrored |= 0x80u >> bit;
 +    return mirrored;
@@ -6417,8 +6432,8 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +static void esp32_spi_update_irq( Esp32SpiState* s )
 +{
 +    /* SPI_SLAVE: the done bits [4:0] (TRANS_DONE 4) with their enables [9:5] (TRANS_INTEN 9). */
-+    qemu_set_irq( s->irq, (s->slave_reg & (s->slave_reg >> 5) & 0x1Fu) != 0 );
-+    qemu_set_irq( s->dma_irq, (s->dma_int_raw_reg & s->dma_int_ena_reg) != 0 );
++    qemu_set_irq_changed( s->irq, (s->slave_reg & (s->slave_reg >> 5) & 0x1Fu) != 0, &s->line_level[0] );
++    qemu_set_irq_changed( s->dma_irq, (s->dma_int_raw_reg & s->dma_int_ena_reg) != 0, &s->line_level[1] );
 +}
 +
 +static int64_t esp32_spi_bits_ns( Esp32SpiState* s, uint64_t bits )
@@ -6511,31 +6526,33 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +    case ESP32_SPI_PH_CMD:
 +        s->phBits = FIELD_EX32(s->user_reg, SPI_USER, COMMAND) ? FIELD_EX32(s->user2_reg, SPI_USER2, COMMAND_BITLEN) + 1 : 0;
          break;
--    case A_SPI_USER1:
--        r = s->user1_reg;
+-    case A_SPI_CTRL2:
+-        r = s->ctrl2_reg;
 +    case ESP32_SPI_PH_ADDR:
 +        s->phBits = FIELD_EX32(s->user_reg, SPI_USER, ADDR) ? FIELD_EX32(s->user1_reg, SPI_USER1, ADDR_BITLEN) + 1 : 0;
          break;
--    case A_SPI_USER2:
--        r = s->user2_reg;
+-    case A_SPI_USER:
+-        r = s->user_reg;
 +    case ESP32_SPI_PH_DUMMY:
 +        s->phBits = FIELD_EX32(s->user_reg, SPI_USER, DUMMY) ? FIELD_EX32(s->user1_reg, SPI_USER1, DUMMY_CYCLELEN) + 1 : 0;
          break;
--    case A_SPI_MOSI_DLEN:
--        r = s->mosi_dlen_reg;
+-    case A_SPI_USER1:
+-        r = s->user1_reg;
 +    case ESP32_SPI_PH_DATA:
 +        s->phBits = s->fullDuplex ? MAX( s->doutBits, s->dinBits ) : s->doutBits;
          break;
--    case A_SPI_MISO_DLEN:
--        r = s->miso_dlen_reg;
+-    case A_SPI_USER2:
+-        r = s->user2_reg;
 +    case ESP32_SPI_PH_DIN:
 +        s->phBits = s->fullDuplex ? 0 : s->dinBits;
          break;
--    case A_SPI_PIN:
--        r = s->pin_reg;
+-    case A_SPI_MOSI_DLEN:
+-        r = s->mosi_dlen_reg;
 +    default:
 +        s->phBits = 0;
          break;
+-    case A_SPI_MISO_DLEN:
+-        r = s->miso_dlen_reg;
 +    }
 +}
 +
@@ -6544,7 +6561,12 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 + * clock (dummy with USR_DUMMY_IDLE); bit 14 CPHA = CK_OUT_EDGE xor CK_IDLE_EDGE; [31:16] where the
 + * received byte goes. Command and address go out byte by byte in SPI_CTRL.WR_BIT_ORDER: the command from
 + * bit 7 of COMMAND_VALUE (or bit 0), the address from bit 31 of SPI_ADDR on into SLV_WR_STATUS. MOSI keeps
-+ * the level of the last bit it shifted out. Returns 0 at the end of the transaction. */
++ * the level of the last bit it shifted out. Returns 0 at the end of the transaction.
++ *
++ * Full duplex, the data go in pieces of whole MOSI bytes, also when fewer bits are received: the Arduino core sends
++ * with MISO_DLEN 0, one bit, and a cut there made the first piece of each transaction 1 bit long and the rest 8 bits
++ * out of step -- two pieces of every transaction had to go edge by edge. A piece then samples a few bits more than are
++ * received; esp32_spi_vnext_rx keeps only the received ones. */
 +static int esp32_spi_next_chunk( Esp32SpiState* s, uint32_t* value )
 +{
 +    while( s->ph < ESP32_SPI_PH_DONE && s->phPos >= s->phBits ) esp32_spi_set_phase( s, s->ph + 1 );
@@ -6559,7 +6581,8 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +            dataByte = esp32_spi_data_byte( s, s->phPos / 8 );
 +        }
 +        if( s->fullDuplex && s->phPos < s->dinBits ) {
-+            n = MIN( n, s->dinBits - s->phPos );
++            /* A piece out of step with the bytes (after a MOSI length that is no multiple of 8) still ends with them */
++            if( s->phPos % 8 ) n = MIN( n, s->dinBits - s->phPos );
 +            capture = true;
 +        }
 +    }
@@ -6582,6 +6605,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +    }
 +    const bool noClock = s->ph == ESP32_SPI_PH_DUMMY && FIELD_EX32(s->user_reg, SPI_USER, DUMMY_IDLE);
 +    const bool cpha = FIELD_EX32(s->user_reg, SPI_USER, CK_OUT_EDGE) != FIELD_EX32(s->pin_reg, SPI_PIN, CK_IDLE_EDGE);
++    capture = capture && !s->rxSteady; /* esp32_spi_rx_fill puts what it receives */
 +    *value = bits | (capture ? 0x100u : 0) | ((8u - n) << 9) | (noClock ? BIT(13) : 0) | (cpha ? BIT(14) : 0) |
 +             (capture ? (s->phPos / 8) << 16 : 0);
 +    s->phPos += n;
@@ -6649,6 +6673,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +#define ESP32_SPI_LATE_NS 50000
 +static void esp32_spi_finish( Esp32SpiState* s )
 +{
++    esp32_spi_rx_fill( s, s->rxExpected );
 +    if( s->dmaIn && s->rxDelivered < s->rxExpected ) {
 +        const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
 +        const int64_t end = s->wireStartNs + s->setupNs + esp32_spi_bits_ns( s, s->wireBits );
@@ -6683,6 +6708,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +static void esp32_spi_step( Esp32SpiState* s )
 +{
 +    const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    if( s->dmaIn ) esp32_spi_rx_fill( s, esp32_spi_rx_due( s, now ) ); /* the DMA writes memory while the wire runs */
 +    if( !s->runCount && !s->wireDone ) s->wireDone = !esp32_spi_next_run( s );
 +    if( s->runCount ) {
 +        const uint64_t before = s->sentBits;
@@ -6713,6 +6739,40 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +    esp32_spi_finish( s );
 +}
 +
++/* The bits of received byte `index` that MISO really brings, in wire order (the first in bit 7): all but in the last
++ * byte of a length that is no multiple of 8. */
++static uint8_t esp32_spi_rx_mask( Esp32SpiState* s, uint32_t index )
++{
++    const uint64_t left = s->dinBits > 8ull * index ? s->dinBits - 8ull * index : 0;
++    return left >= 8 ? 0xFFu : (uint8_t)(0xFF00u >> left);
++}
++
++/* Received byte `index` (the first bit in bit 7) into W0-W15 (W8 on with SPI_USER.USR_MISO_HIGHPART, in RD_BYTE_ORDER) or
++ * through the inlink DMA, in SPI_CTRL.RD_BIT_ORDER. */
++static void esp32_spi_rx_store( Esp32SpiState* s, uint32_t index, uint8_t byte )
++{
++    byte &= esp32_spi_rx_mask( s, index );
++    if( FIELD_EX32(s->ctrl_reg, SPI_CTRL, RD_BIT_ORDER) ) byte = esp32_spi_mirror_byte(byte);
++    if( s->dmaIn && s->ext_rx ) {
++        if( index < (uint32_t)s->rxExpected ) s->ext_rx[index] = byte;
++    } else if( s->dmaIn ) {
++        esp32_spi_dma_in_byte( s, index, byte );
++    } else {
++        const uint32_t pos = index + (FIELD_EX32(s->user_reg, SPI_USER, MISO_HIGHPART) ? 32 : 0);
++        const unsigned lane = pos % 4;
++        const unsigned shift = 8 * (FIELD_EX32(s->user_reg, SPI_USER, RD_BYTE_ORDER) ? 3 - lane : lane);
++        uint32_t *word = &s->data_reg[(pos / 4) % ESP32_SPI_BUF_WORDS];
++        *word = (*word & ~(0xFFu << shift)) | ((uint32_t)byte << shift);
++    }
++    s->rxDelivered++;
++}
++
++/* A MISO nobody moves: the bytes received up to `count`, at the level it stays at. */
++static void esp32_spi_rx_fill( Esp32SpiState* s, int count )
++{
++    while( s->rxSteady && s->rxDelivered < MIN( count, s->rxExpected ) ) esp32_spi_rx_store( s, s->rxDelivered, s->rxLevel );
++}
++
 +/* vNext-B: a byte the Core sampled on MISO (adapter SPI engine), pushed through C2A at the buffer's
 + * address -- [7:0] the bits (the first one in bit 7), bit 8 valid, [31:16] its place among the received
 + * bytes. In W0-W15 (W8 on with SPI_USER.USR_MISO_HIGHPART, in RD_BYTE_ORDER) or through the inlink DMA,
@@ -6722,43 +6782,33 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +    for( int n = 2; n < ARRAY_SIZE(esp32_spi_by_number); ++n ) {
 +        Esp32SpiState *s = esp32_spi_by_number[n];
 +        if( !s || address != s->iomem.addr + A_SPI_W0 ) continue;
-+        if( !(value & 0x100u) || s->rxDelivered >= s->rxExpected ) return;
-+        uint8_t byte = (uint8_t)value;
-+        if( FIELD_EX32(s->ctrl_reg, SPI_CTRL, RD_BIT_ORDER) ) byte = esp32_spi_mirror_byte(byte);
-+        const uint32_t index = (value >> 16) & 0xFFFFu;
-+        if( s->dmaIn && s->ext_rx ) {
-+            if( index < (uint32_t)s->rxExpected ) s->ext_rx[index] = byte;
-+        } else if( s->dmaIn ) {
-+            esp32_spi_dma_in_byte( s, index, byte );
-+        } else {
-+            const uint32_t pos = index + (FIELD_EX32(s->user_reg, SPI_USER, MISO_HIGHPART) ? 32 : 0);
-+            const unsigned lane = pos % 4;
-+            const unsigned shift = 8 * (FIELD_EX32(s->user_reg, SPI_USER, RD_BYTE_ORDER) ? 3 - lane : lane);
-+            uint32_t *word = &s->data_reg[(pos / 4) % ESP32_SPI_BUF_WORDS];
-+            *word = (*word & ~(0xFFu << shift)) | ((uint32_t)byte << shift);
-+        }
-+        s->rxDelivered++;
++        if( !(value & 0x100u) || s->rxSteady || s->rxDelivered >= s->rxExpected ) return;
++        esp32_spi_rx_store( s, (value >> 16) & 0xFFFFu, (uint8_t)value );
 +        if( s->donePending && s->rxDelivered >= s->rxExpected ) esp32_spi_complete( s );
 +        return;
 +    }
 +}
 +
-+/* MISO bytes the Core has sampled by `now_ns`: received byte r ends 8 (r + 1) wire bits after the MISO
-+ * data starts, the last one with the data. */
++/* MISO bytes the Core has sampled by `now_ns`: received byte r ends 8 (r + 1) wire bits after the MISO data starts; the
++ * last one with the piece that samples its last bit -- full duplex, the MOSI byte it is in (esp32_spi_next_chunk). */
 +static int esp32_spi_rx_due( Esp32SpiState* s, int64_t now_ns )
 +{
 +    const int64_t t = now_ns - s->wireStartNs - s->setupNs;
 +    if( s->rxExpected == 0 || s->period_ps == 0 || t <= 0 ) return 0;
 +    const uint64_t bits = (uint64_t)t * 1000u / s->period_ps;
 +    if( bits < s->rxStartBit ) return 0;
-+    const uint64_t in = bits - s->rxStartBit;
-+    const uint64_t done = in >= s->dinBits ? (s->dinBits + 7) / 8 : in / 8;
-+    return (int)MIN( done, (uint64_t)s->rxExpected );
++    const uint64_t in = bits - s->rxStartBit, last = s->dinBits - 1;
++    const uint64_t end = s->fullDuplex && last < s->doutBits ? MIN( (last / 8 + 1) * 8, (uint64_t)s->doutBits ) : s->dinBits;
++    return in >= end ? s->rxExpected : (int)MIN( in / 8, (uint64_t)s->rxExpected - 1 );
 +}
 +
 +static void esp32_spi_event( void* opaque ) // Timer event
 +{
 +    Esp32SpiState *s = ESP32_SPI(opaque);
++    if( s->quietEndNs ) {
++        esp32_spi_quiet_settle( s );
++        return;
++    }
 +    if( !s->do_command ) return;
 +    if( s->donePending ) esp32_spi_finish( s );
 +    else esp32_spi_step( s );
@@ -6775,6 +6825,114 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +    const uint64_t apb_freq = class->clock_hz ? class->clock_hz( s ) : esp_soc_clock_hz(ESP_CLK_APB);
 +    if( apb_freq == 0 ) return; /* no SoC clock (never after the RTC reset, see esp32_rtc_cntl_reset) */
 +    s->period_ps = (divider * 1000000000000ull + apb_freq / 2) / apb_freq;
++}
++
++/* ---- Transactions nobody looks at. With MISO steady and no edge of SCK, MOSI or a CS that matters (the adapter's forecast),
++ * the wire of a transaction is no event of its own: its pieces wait in quiet[] with those of the next ones and go to the Core
++ * together, after they were on the wire -- every other publish takes them first (vnext_b_before_publish), so a D/C pin
++ * written after a transaction comes after its bytes. The transaction ends at its real instant, but no timer stands for it:
++ * the next access to a register sees it over (esp32_spi_quiet_settle). Each used to cost three events and two timers: at
++ * 40 MHz, SPI.transfer() byte by byte ran at 0.025x. */
++
++static bool esp32_spi_quiet_flush( Esp32SpiState* s )
++{
++    const uint32_t max = vnext_b_write_run_max();
++    const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    const uint32_t left = MIN( MAX( s->quietLastNs - now, 0 ) / 16, 0xFFFF );
++    const uint64_t address = s->iomem.addr + ESP32_SPI_QUIET + (s->quietCpha ? 4 : 0);
++
++    while( s->quietLen ) {
++        const uint32_t n = MIN( s->quietLen, max );
++        /* From a guest access it may not return, and the access runs again: what went is out of quiet[] by then */
++        if( vnext_b_write_run( address, left << 16 | (s->quietLen - 1) << 8, -0x100, s->quiet, n ) == VNEXT_WOULD_BLOCK ) {
++            return false;
++        }
++        s->quietLen -= n;
++        memmove( s->quiet, s->quiet + n, s->quietLen );
++    }
++    timer_del( &s->quiet_timer );
++    return true;
++}
++
++static void esp32_spi_quiet_flush_all( void )
++{
++    for( int n = 2; n < ARRAY_SIZE(esp32_spi_by_number); ++n ) {
++        Esp32SpiState *s = esp32_spi_by_number[n];
++        if( s && s->quietLen ) esp32_spi_quiet_flush( s );
++    }
++}
++
++static void esp32_spi_quiet_timeout( void* opaque )
++{
++    Esp32SpiState *s = ESP32_SPI(opaque);
++    vnext_b_flush_held(); /* never esp32_spi_quiet_flush() itself: what it publishes would flush the same pieces again */
++    if( s->quietLen ) {
++        timer_mod_ns( &s->quiet_timer, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) + 1000 ); /* the lane is full: again soon */
++    }
++}
++
++/* The quiet transaction in course is over once its time is */
++static void esp32_spi_quiet_settle( Esp32SpiState* s )
++{
++    if( !s->quietEndNs || qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) < s->quietEndNs ) return;
++    s->quietEndNs = 0;
++    esp32_spi_rx_fill( s, s->rxExpected );
++    esp32_spi_complete( s );
++}
++
++/* The whole transaction as quiet pieces, when it may be one: false leaves everything as it was (the phases from the start). */
++static bool esp32_spi_quiet_start( Esp32SpiState* s )
++{
++    uint8_t forecast = 0;
++    const bool cpha = FIELD_EX32(s->user_reg, SPI_USER, CK_OUT_EDGE) != FIELD_EX32(s->pin_reg, SPI_PIN, CK_IDLE_EDGE);
++
++    if( s->number < 2 || ESP32_SPI_GET_CLASS(s)->done || s->dmaOut || s->dmaIn || !vnext_b_write_run_max() ||
++        !s->pin_mirrored || s->period_ps != s->mirrored_period_ps || 8 * s->period_ps > ESP32_SPI_QUIET_BYTE_PS ||
++        (s->dinBits && !s->rxSteady) || !vnext_b_snapshot_since( 0 ) ||
++        !vnext_b_snapshot( ESP32_SPI_FORECAST_BYTE + s->number - 2, &forecast, sizeof(forecast) ) ||
++        (forecast & (ESP32_SPI_FORECAST_STEADY | ESP32_SPI_FORECAST_TOGETHER)) !=
++            (ESP32_SPI_FORECAST_STEADY | ESP32_SPI_FORECAST_TOGETHER) ||
++        (s->quietLen && s->quietCpha != cpha) ) {
++        return false;
++    }
++    /* Enough of them: they go now, before anything of this one changes -- the access may not return, and runs again. At an
++     * instant of the guest, not of a timer: which pieces go together does not depend on where the CPU stops. */
++    if( s->quietLen > ESP32_SPI_QUIET_SOON ) {
++        vnext_b_flush_held();
++    }
++    /* Only whole clocked bytes, as many as there is room for */
++    const uint8_t hold = s->mosiHold;
++    uint32_t count = 0, value;
++    int bits;
++    bool fits = true;
++    while( (bits = esp32_spi_next_chunk( s, &value )) != 0 ) {
++        if( bits != 8 || (value & BIT(13)) || s->quietLen + count >= sizeof(s->quiet) ) {
++            fits = false;
++            break;
++        }
++        s->quiet[s->quietLen + count++] = (uint8_t)value;
++    }
++    if( !fits || !count ) {
++        s->mosiHold = hold;
++        s->wireBits = 0;
++        esp32_spi_set_phase( s, ESP32_SPI_PH_CMD );
++        return false;
++    }
++    const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    if( !s->quietLen ) {
++        timer_mod_ns( &s->quiet_timer, now + ESP32_SPI_QUIET_NS );
++    }
++    s->quietLen += count;
++    s->quietCpha = cpha;
++    s->quietLastNs = s->wireStartNs + s->setupNs + esp32_spi_bits_ns( s, s->wireBits );
++    s->quietEndNs = s->quietLastNs +
++        (FIELD_EX32(s->user_reg, SPI_USER, CS_HOLD) ? esp32_spi_bits_ns( s, ((s->ctrl2_reg >> 4) & 0xFu) + 1 ) : 0);
++    s->quietEndNs = MAX( s->quietEndNs, now + 1 );
++    s->do_command = R_SPI_CMD_USR_MASK;
++    if( s->slave_reg & R_SPI_SLAVE_TRANS_INTEN_MASK ) {
++        timer_mod_ns( &s->event_timer, s->quietEndNs ); /* TRANS_DONE may interrupt: at its instant */
++    }
++    return true;
 +}
 +
 +/* A USR command on HSPI/VSPI (number >= 2): CS active, the CS_SETUP time (SETUP_TIME + 1 SCK cycles,
@@ -6799,6 +6957,11 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +    /* Only the Core can sample MISO (vNext-B); without it the buffer keeps what was written. */
 +    s->rxExpected = vnext_b_active() ? (int)((s->dinBits + 7) / 8) : 0;
 +    s->rxDelivered = 0;
++    uint8_t forecast = 0;
++    s->rxSteady = s->rxExpected && s->number >= 2 && vnext_b_snapshot_since( 0 ) &&
++                  vnext_b_snapshot( ESP32_SPI_FORECAST_BYTE + s->number - 2, &forecast, sizeof(forecast) ) &&
++                  (forecast & ESP32_SPI_FORECAST_STEADY);
++    s->rxLevel = (forecast & ESP32_SPI_FORECAST_LEVEL) ? 0xFFu : 0;
 +    s->rxSyncNs = -1;
 +    s->rxSyncDelivered = 0;
 +    s->donePending = false;
@@ -6822,6 +6985,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +    s->runCount = 0;
 +    s->runBits = 0;
 +    esp32_spi_set_phase( s, ESP32_SPI_PH_CMD );
++    if( esp32_spi_quiet_start( s ) ) return;
 +    /* On this vCPU's lane, in this order: the SCK period (the APB may have changed since SPI_CLOCK was
 +     * written, or it never was: the reset value runs at APB), CS0 going active -- the real start of the
 +     * transaction, the same automatic bracket the chip puts around any USR command (the end is in
@@ -6857,12 +7021,16 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +    Esp32SpiState *s = ESP32_SPI(opaque);
 +    uint64_t r = 0;
 +
++    esp32_spi_quiet_settle( s );
 +    switch (addr) {
 +    case A_SPI_CMD:
 +        //if( s->number > 1 )
 +        r = s->do_command;
-+        memory_region_read_holds_until = MEMORY_READ_UNTIL_TIMER; /* it ends at a timer (esp32_spi_chunk_cb) */
-+        break;
++        /* it ends at a timer (esp32_spi_chunk_cb), or a quiet one when its time is over */
++        memory_region_read_holds_until = s->quietEndNs ? s->quietEndNs : MEMORY_READ_UNTIL_TIMER;
+         break;
+-    case A_SPI_PIN:
+-        r = s->pin_reg;
 +    case A_SPI_ADDR:      r = s->addr_reg; break;
 +    case A_SPI_CTRL:      r = s->ctrl_reg; break;
 +    case A_SPI_STATUS:    r = s->status_reg; break;
@@ -6879,7 +7047,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +    case A_SPI_SLAVE:
 +        /* SPI0/SPI1 (flash) keep the constant their code has always seen; HSPI/VSPI the real register. */
 +        r = s->number >= 2 ? s->slave_reg : BIT(R_SPI_SLAVE_TRANS_DONE_SHIFT) | BIT(R_SPI_SLAVE_TRANS_INTEN_SHIFT);
-+        break;
+         break;
 +    case A_SPI_DMA_CONF:     r = s->dma_conf_reg; break;
 +    case A_SPI_DMA_OUT_LINK: r = s->dma_out_link_reg; break;
 +    case A_SPI_DMA_IN_LINK:  r = s->dma_in_link_reg; break;
@@ -6894,7 +7062,9 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +        /* A MISO byte reaches the buffer through C2A once the Core passes the instant it was sampled.
 +         * A read after that instant waits for it: sync (and replay this load) while fewer bytes have
 +         * arrived than the wire has finished -- the C2A ring may not have held them all at once. */
-+        if( s->rxDelivered < s->rxExpected ) {
++        if( s->rxSteady ) {
++            esp32_spi_rx_fill( s, esp32_spi_rx_due( s, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL) ) );
++        } else if( s->rxDelivered < s->rxExpected ) {
 +            const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
 +            /* A sync at this same instant that brought nothing new means the byte never reached the
 +             * Core: do not spin on it. */
@@ -6924,6 +7094,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +static void esp32_spi_write(void *opaque, hwaddr addr, uint64_t value, unsigned int size)
  {
      Esp32SpiState *s = ESP32_SPI(opaque);
++    esp32_spi_quiet_settle( s );
      switch (addr) {
 -    case A_SPI_W0 ... A_SPI_W0 + (ESP32_SPI_BUF_WORDS - 1) * sizeof(uint32_t):
 -        s->data_reg[(addr - A_SPI_W0) / sizeof(uint32_t)] = value;
@@ -6948,9 +7119,6 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 -        break;
 -    case A_SPI_USER1:
 -        s->user1_reg = value;
--        break;
--    case A_SPI_USER2:
--        s->user2_reg = value;
 +    case A_SPI_CMD: esp32_spi_do_command(s, value); break;
 +    case A_SPI_ADDR:      s->addr_reg      = value; break;
 +    case A_SPI_CTRL:      s->ctrl_reg      = value; break;
@@ -6971,15 +7139,15 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +        s->pin_mirrored = true;
 +        s->pin_reg = value;
          break;
--    case A_SPI_MOSI_DLEN:
--        s->mosi_dlen_reg = value;
+-    case A_SPI_USER2:
+-        s->user2_reg = value;
 +    case A_SPI_SLV_WR_STATUS: s->slv_wr_status_reg = value; break;
 +    case A_SPI_SLAVE:
 +        s->slave_reg = value;
 +        esp32_spi_update_irq( s );
          break;
--    case A_SPI_MISO_DLEN:
--        s->miso_dlen_reg = value;
+-    case A_SPI_MOSI_DLEN:
+-        s->mosi_dlen_reg = value;
 +    case A_SPI_DMA_CONF:     s->dma_conf_reg = value; break;
 +    case A_SPI_DMA_OUT_LINK: s->dma_out_link_reg = value; break;
 +    case A_SPI_DMA_IN_LINK:  s->dma_in_link_reg = value; break;
@@ -6987,12 +7155,15 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +        s->dma_int_ena_reg = value & 0x1FFu;
 +        esp32_spi_update_irq( s );
          break;
--    case A_SPI_PIN:
--        s->pin_reg = value;
+-    case A_SPI_MISO_DLEN:
+-        s->miso_dlen_reg = value;
 +    case A_SPI_DMA_INT_CLR:
 +        s->dma_int_raw_reg &= ~value;
 +        esp32_spi_update_irq( s );
          break;
+-    case A_SPI_PIN:
+-        s->pin_reg = value;
+-        break;
 -    case A_SPI_CMD:
 -        esp32_spi_do_command(s, value);
 +    case A_SPI_W0 ... A_SPI_W0 + (ESP32_SPI_BUF_WORDS - 1) * sizeof(uint32_t):
@@ -7000,7 +7171,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
          break;
      }
  }
-@@ -154,28 +628,26 @@ typedef struct Esp32SpiTransaction {
+@@ -154,28 +801,26 @@ typedef struct Esp32SpiTransaction {
  
  static void esp32_spi_txrx_buffer(Esp32SpiState *s, void *buf, int tx_bytes, int rx_bytes)
  {
@@ -7040,7 +7211,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
  {
      esp32_spi_cs_set(s, 0);
      esp32_spi_txrx_buffer(s, &t->cmd, t->cmd_bytes, 0);
-@@ -183,8 +655,11 @@ static void esp32_spi_transaction(Esp32SpiState *s, Esp32SpiTransaction *t)
+@@ -183,8 +828,11 @@ static void esp32_spi_transaction(Esp32SpiState *s, Esp32SpiTransaction *t)
      for (int i = 0; i < t->dummy_bytes; ++i) {
          ssi_transfer(s->spi, 0);
      }
@@ -7053,7 +7224,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
  }
  
  /* Convert one of the hardware "bitlen" registers to a byte count */
-@@ -215,13 +690,28 @@ static int esp32_spi_dummy_bytes(Esp32SpiState *s, int addr_bits, int addr_bytes
+@@ -215,13 +863,28 @@ static int esp32_spi_dummy_bytes(Esp32SpiState *s, int addr_bits, int addr_bytes
  static void maybe_encrypt_data(Esp32SpiState *s)
  {
      Esp32FlashEncryptionState* flash_enc = esp32_flash_encryption_find();
@@ -7084,7 +7255,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
      Esp32SpiTransaction t = {
          .cmd_bytes = 1
      };
-@@ -297,14 +787,18 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
+@@ -297,14 +960,18 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
          break;
  
      case R_SPI_CMD_USR_MASK:
@@ -7106,7 +7277,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
              t.addr_bytes = bitlen_to_bytes(FIELD_EX32(s->user1_reg, SPI_USER1, ADDR_BITLEN));
              t.addr = bswap32(s->addr_reg);
          }
-@@ -317,7 +811,7 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
+@@ -317,7 +984,7 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
              t.data = &s->data_reg[0];
              t.data_tx_bytes = bitlen_to_bytes(s->mosi_dlen_reg);
          }
@@ -7115,7 +7286,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
              t.data = &s->data_reg[0];
              t.data_rx_bytes = bitlen_to_bytes(s->miso_dlen_reg);
          }
-@@ -325,11 +819,10 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
+@@ -325,11 +992,10 @@ static void esp32_spi_do_command(Esp32SpiState* s, uint32_t cmd_reg)
      default:
          return;
      }
@@ -7129,9 +7300,14 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
      .read =  esp32_spi_read,
      .write = esp32_spi_write,
      .endianness = DEVICE_LITTLE_ENDIAN,
-@@ -339,11 +832,40 @@ static void esp32_spi_reset_hold(Object *obj, ResetType type)
+@@ -338,12 +1004,46 @@ static const MemoryRegionOps esp32_spi_ops = {
+ static void esp32_spi_reset_hold(Object *obj, ResetType type)
  {
      Esp32SpiState *s = ESP32_SPI(obj);
++    memset( s->line_level, -1, sizeof(s->line_level) );
++    s->quietLen = 0; /* they ended with the chip */
++    s->quietEndNs = 0;
++    timer_del( &s->quiet_timer );
      s->pin_reg = 0x6;
 +    s->pin_mirrored = false;
      s->user1_reg = FIELD_DP32(0, SPI_USER1, ADDR_BITLEN, 23);
@@ -7142,6 +7318,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
 +    s->do_command = 0;
 +    s->rxExpected = 0;
 +    s->rxDelivered = 0;
++    s->rxSteady = false;
 +    s->donePending = false;
 +    s->ph = ESP32_SPI_PH_DONE;
 +    s->mosiHold = 0;
@@ -7170,7 +7347,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
  }
  
  static void esp32_spi_realize(DeviceState *dev, Error **errp)
-@@ -355,16 +877,28 @@ static void esp32_spi_init(Object *obj)
+@@ -355,16 +1055,30 @@ static void esp32_spi_init(Object *obj)
      Esp32SpiState *s = ESP32_SPI(obj);
      SysBusDevice *sbd = SYS_BUS_DEVICE(obj);
  
@@ -7190,6 +7367,8 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
      qdev_init_gpio_out_named(DEVICE(s), &s->cs_gpio[0], SSI_GPIO_CS, ESP32_SPI_CS_COUNT);
 +
 +    timer_init_ns( &s->event_timer, QEMU_CLOCK_VIRTUAL, esp32_spi_event, s );
++    timer_init_ns( &s->quiet_timer, QEMU_CLOCK_VIRTUAL, esp32_spi_quiet_timeout, s );
++    vnext_b_before_publish( esp32_spi_quiet_flush_all );
 +
 +    s->do_command = 0;
  }
@@ -7200,7 +7379,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
      DEFINE_PROP_END_OF_LIST(),
  };
  
-@@ -376,6 +910,7 @@ static void esp32_spi_class_init(ObjectClass *klass, void *data)
+@@ -376,6 +1090,7 @@ static void esp32_spi_class_init(ObjectClass *klass, void *data)
      rc->phases.hold = esp32_spi_reset_hold;
      dc->realize = esp32_spi_realize;
      device_class_set_props(dc, esp32_spi_properties);
@@ -7208,7 +7387,7 @@ index 65ca6663a0c588a76d58306ba5c02bb218063127..252f3ebf03fc11d810f4055721a6ff7a
  }
  
  static const TypeInfo esp32_spi_info = {
-@@ -383,6 +918,7 @@ static const TypeInfo esp32_spi_info = {
+@@ -383,6 +1098,7 @@ static const TypeInfo esp32_spi_info = {
      .parent = TYPE_SYS_BUS_DEVICE,
      .instance_size = sizeof(Esp32SpiState),
      .instance_init = esp32_spi_init,
@@ -9161,7 +9340,7 @@ index 0000000000000000000000000000000000000000..5f1ac4839c1f4626c6482550fa2d34fe
 + * end of a reception (RX_END). */
 +void esp32_rmt_vnext_rx(uint64_t value);
 diff --git a/include/hw/ssi/esp32_spi.h b/include/hw/ssi/esp32_spi.h
-index ead97f8b8abb9c336e870d2ac1e6f6641945a1c8..3e479160b700ddbf4b07ab19ede97b071669ea95 100644
+index ead97f8b8abb9c336e870d2ac1e6f6641945a1c8..814de101840a0b701ddbfc9d2ffb75573fb98bf6 100644
 --- a/include/hw/ssi/esp32_spi.h
 +++ b/include/hw/ssi/esp32_spi.h
 @@ -1,11 +1,15 @@
@@ -9180,7 +9359,7 @@ index ead97f8b8abb9c336e870d2ac1e6f6641945a1c8..3e479160b700ddbf4b07ab19ede97b07
  
  #define ESP32_SPI_CS_COUNT      3
  #define ESP32_SPI_BUF_WORDS     16
-@@ -16,9 +20,60 @@ typedef struct Esp32SpiState {
+@@ -16,9 +20,71 @@ typedef struct Esp32SpiState {
      MemoryRegion iomem;
      qemu_irq irq;
      qemu_irq cs_gpio[ESP32_SPI_CS_COUNT];
@@ -9191,6 +9370,7 @@ index ead97f8b8abb9c336e870d2ac1e6f6641945a1c8..3e479160b700ddbf4b07ab19ede97b07
 +    QEMUTimer event_timer;
 +
 +    qemu_irq dma_irq;
++    int8_t line_level[2]; /* irq and dma_irq, as last set (qemu_set_irq_changed) */
 +
 +    uint64_t period_ps; /* um periodo de SCK, em ps (ver write_clk_reg) */
 +    uint32_t clock_reg;           /* SPI_CLOCK_REG; the SCK follows the APB it divides */
@@ -9222,6 +9402,16 @@ index ead97f8b8abb9c336e870d2ac1e6f6641945a1c8..3e479160b700ddbf4b07ab19ede97b07
 +    int64_t setupNs;     /* CS_SETUP time before the first bit */
 +    int rxExpected;    /* MISO bytes of the transaction the Core samples (vNext-B), see esp32_spi_vnext_rx */
 +    int rxDelivered;   /* ... and how many of them arrived */
++    bool rxSteady;     /* nothing moves MISO: the transaction puts them itself, at rxLevel (esp32_spi_rx_fill) */
++    uint8_t rxLevel;
++    /* Transactions nobody looks at (esp32_spi_quiet_start): their pieces wait here, to go to the Core together, and each ends
++     * when its time is over -- at the next look at a register, or at its timer with an interrupt enabled. */
++    uint8_t quiet[240];
++    uint32_t quietLen;
++    bool quietCpha;
++    int64_t quietLastNs; /* the last of them ends on the wire */
++    int64_t quietEndNs;  /* the transaction in course ends (0: none) */
++    QEMUTimer quiet_timer;
 +    int64_t wireStartNs; /* virtual time CS went active for the transaction */
 +    int64_t rxSyncNs;    /* last sync a read forced for MISO bytes, and what had arrived then */
 +    int rxSyncDelivered;
@@ -9242,7 +9432,7 @@ index ead97f8b8abb9c336e870d2ac1e6f6641945a1c8..3e479160b700ddbf4b07ab19ede97b07
      uint32_t addr_reg;
      uint32_t ctrl_reg;
      uint32_t status_reg;
-@@ -30,67 +85,113 @@ typedef struct Esp32SpiState {
+@@ -30,67 +96,113 @@ typedef struct Esp32SpiState {
      uint32_t mosi_dlen_reg;
      uint32_t miso_dlen_reg;
      uint32_t pin_reg;

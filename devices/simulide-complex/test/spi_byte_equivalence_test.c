@@ -3,9 +3,10 @@
 #include <string.h>
 
 /* device_abi.h 4.1: spi_clock_byte() precisa ter o mesmo efeito das 8 bordas de subida do clock
- * com os bits do byte no pino de dado. Dois dispositivos iguais recebem a mesma sequência (CS, D/C,
- * bytes de comando e de dado, e um byte já parcialmente recebido pelo fio) -- um pelas bordas, o
- * outro por spi_clock_byte -- e o estado visível tem de sair idêntico. Inclui a implementação, como
+ * com os bits do byte no pino de dado; 4.6: spi_write_block() o de uma chamada por byte. Três dispositivos
+ * iguais recebem a mesma sequência (CS, D/C, bytes de comando e de dado, e um byte já parcialmente recebido
+ * pelo fio) -- um pelas bordas, outro por spi_clock_byte e o terceiro em blocos de tamanhos variados -- e o
+ * estado visível tem de sair idêntico. Inclui a implementação, como
  * oled_atomic_frame_test.c. */
 #include "../src/lib.c"
 
@@ -70,16 +71,17 @@ static int same_state(SimDevice* a, SimDevice* b, const char* label) {
 static int run_case(const char* type_id, const char* const* pins, uint32_t pin_count, uint32_t select_pin,
                     uint32_t dc_pin, const uint8_t* commands, int command_count, int data_count) {
     FakeHost host = {type_id, pins, pin_count};
-    LsdnHostApi api_wire, api_bytes;
+    LsdnHostApi api_wire, api_bytes, api_block;
     SimDevice* wire = make_device(&host, &api_wire);
     SimDevice* bytes = make_device(&host, &api_bytes);
+    SimDevice* block = make_device(&host, &api_block);
     uint32_t clock_pin = 0, data_pin = 0;
     if (!spi_input((LsdnDevice*)wire, &clock_pin, &data_pin)) {
         fprintf(stderr, "FAILED: %s nao declara entrada SPI\n", type_id);
         return 0;
     }
-    SimDevice* both[2] = {wire, bytes};
-    for (int d = 0; d < 2; ++d) {
+    SimDevice* both[3] = {wire, bytes, block};
+    for (int d = 0; d < 3; ++d) {
         handle_pin_change(both[d], select_pin, 1);
         handle_pin_change(both[d], select_pin, 0);
         if (dc_pin != UINT32_MAX) handle_pin_change(both[d], dc_pin, 0);
@@ -88,18 +90,31 @@ static int run_case(const char* type_id, const char* const* pins, uint32_t pin_c
         wire_bits(wire, clock_pin, data_pin, commands[i], 8);
         spi_clock_byte((LsdnDevice*)bytes, commands[i]);
     }
-    for (int d = 0; d < 2 && dc_pin != UINT32_MAX; ++d) handle_pin_change(both[d], dc_pin, 1);
-    /* Três bits já recebidos pelo fio nos dois; o byte seguinte completa o deslocamento. */
-    wire_bits(wire, clock_pin, data_pin, 0xA0, 3);
-    wire_bits(bytes, clock_pin, data_pin, 0xA0, 3);
+    spi_write_block((LsdnDevice*)block, commands, (uint32_t)command_count);
+    for (int d = 0; d < 3 && dc_pin != UINT32_MAX; ++d) handle_pin_change(both[d], dc_pin, 1);
+    /* Três bits já recebidos pelo fio nos três; o byte seguinte completa o deslocamento. */
+    for (int d = 0; d < 3; ++d) wire_bits(both[d], clock_pin, data_pin, 0xA0, 3);
+    uint8_t* data = (uint8_t*)malloc(data_count > 0 ? (size_t)data_count : 1);
     for (int i = 0; i < data_count; ++i) {
-        const uint8_t value = (uint8_t)((i * 37 + 11) & 0xFF);
-        wire_bits(wire, clock_pin, data_pin, value, 8);
-        spi_clock_byte((LsdnDevice*)bytes, value);
+        data[i] = (uint8_t)((i * 37 + 11) & 0xFF);
+        wire_bits(wire, clock_pin, data_pin, data[i], 8);
+        spi_clock_byte((LsdnDevice*)bytes, data[i]);
     }
-    const int ok = same_state(wire, bytes, type_id);
+    for (int i = 0, size = 1; i < data_count; i += size, size = size % 61 + 7)
+        spi_write_block((LsdnDevice*)block, data + i, (uint32_t)(i + size <= data_count ? size : data_count - i));
+    free(data);
+    /* Com o CS alto nada entra, pelos três caminhos. */
+    for (int d = 0; d < 3; ++d) handle_pin_change(both[d], select_pin, 1);
+    static const uint8_t ignored[] = {0x2C, 0x55, 0xAA, 0x01};
+    for (int i = 0; i < 4; ++i) {
+        wire_bits(wire, clock_pin, data_pin, ignored[i], 8);
+        spi_clock_byte((LsdnDevice*)bytes, ignored[i]);
+    }
+    spi_write_block((LsdnDevice*)block, ignored, 4);
+    const int ok = same_state(wire, bytes, type_id) && same_state(wire, block, type_id);
     destroy((LsdnDevice*)wire);
     destroy((LsdnDevice*)bytes);
+    destroy((LsdnDevice*)block);
     return ok;
 }
 
@@ -120,6 +135,6 @@ int main(void) {
     ok &= run_case("outputs.max72xx_matrix", max_pins, 3, 0, UINT32_MAX, max_init, (int)sizeof(max_init), 0);
     ok &= run_case("outputs.st7735", tft_pins, 5, 1, 0, tft_init, (int)sizeof(tft_init), 2048);
     if (!ok) return 1;
-    printf("spi_clock_byte equivale as bordas do fio nos tres escravos SPI\n");
+    printf("spi_clock_byte e spi_write_block equivalem as bordas do fio nos tres escravos SPI\n");
     return 0;
 }

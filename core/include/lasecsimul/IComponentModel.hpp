@@ -217,6 +217,8 @@ public:
     /** Um byte recebido por exchangeSpiByte pode mudar uma saída deste componente (o circuito precisa assentar). */
     virtual bool spiBytesMoveOutputs() const { return true; }
     virtual uint8_t exchangeSpiByte(uint8_t byte) { clockSpiByte(byte); return 0xFF; }
+    /** Bytes seguidos para um escravo que não responde (sem spiOutputPin): o mesmo que exchangeSpiByte de cada um. */
+    virtual void writeSpiBytes(std::span<const uint8_t> bytes) { for (const uint8_t byte : bytes) exchangeSpiByte(byte); }
     virtual void clockSpiByte(uint8_t) {}
 
     virtual size_t getState(uint8_t* out, size_t cap) const = 0;

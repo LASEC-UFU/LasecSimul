@@ -812,8 +812,10 @@ private:
             bool drives = false;  // um byte pode mudar uma saída dele
         };
         std::vector<Slave> slaves;
+        bool answers = false; // algum deles tem MISO
     };
     std::vector<SpiBytePair> mcuSpiBytePairsUnlocked(uint32_t mcuIndex) const;
+    std::vector<uint8_t> m_spiBlock; // advanceSpiWireUnlocked(): os bytes seguidos de um par, reaproveitado
     /** Um par de pinos em que um SPI ou um I2C transmite sem bordas, e quem acompanha os fios dele. */
     struct WireLine {
         struct Sampler {

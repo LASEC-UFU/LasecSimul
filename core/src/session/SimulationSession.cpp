@@ -4214,6 +4214,7 @@ std::vector<SimulationSession::SpiBytePair> SimulationSession::mcuSpiBytePairsUn
         for (uint32_t slave : *slaves) {
             const IComponentModel& device = *m_componentInstances[slave];
             pair.slaves.push_back({slave, device.spiOutputPin().has_value(), device.spiBytesMoveOutputs()});
+            pair.answers = pair.answers || pair.slaves.back().answers;
         }
         pairs.push_back(std::move(pair));
     }
@@ -4288,15 +4289,34 @@ void SimulationSession::advanceSpiWireUnlocked(uint32_t mcuIndex, mcu::McuSpiWir
             else m_scheduler.dirtySet().insert(slave.component);
         }
     };
+    const auto due = [&](const LsdnSpiWireByte& byte) {
+        return mcu::spiWireEdgeNs(byte, mcu::spiWireLastSampling(byte)) <= horizonNs;
+    };
     for (; wire.delivered < wire.bytes.size(); ++wire.delivered) {
         const LsdnSpiWireByte& byte = wire.bytes[wire.delivered];
-        if (mcu::spiWireEdgeNs(byte, mcu::spiWireLastSampling(byte)) > horizonNs) break;
+        if (!due(byte)) break;
         const SpiBytePair* pair =
             wireLineUnlocked(mcuIndex, byte.clock_pin, byte.data_pin, mcu::spiWireFramePin(byte)).pair; // I2S: nenhum
         if (!pair) continue;
         if (pair != reached) {
             markSlaves();
             reached = pair;
+        }
+        if (!pair->answers) {
+            // Ninguem responde no MISO: os bytes seguidos deste par vao de uma vez a cada escravo (writeSpiBytes).
+            m_spiBlock.clear();
+            size_t next = wire.delivered;
+            for (; next < wire.bytes.size(); ++next) {
+                const LsdnSpiWireByte& other = wire.bytes[next];
+                if (other.clock_pin != byte.clock_pin || other.data_pin != byte.data_pin ||
+                    (other.flags & LSDN_SPI_WIRE_FRAME) != 0 || !due(other)) break;
+                m_spiBlock.push_back(other.byte);
+            }
+            for (const SpiBytePair::Slave& slave : pair->slaves)
+                if (slave.component < m_componentInstances.size() && m_componentInstances[slave.component])
+                    m_componentInstances[slave.component]->writeSpiBytes(m_spiBlock);
+            wire.delivered = next - 1;
+            continue;
         }
         uint8_t miso = 0xFF;
         bool hasMiso = false;

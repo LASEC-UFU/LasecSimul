@@ -37,7 +37,17 @@ function record(item, skip, file) {
   // A última linha pode estar pela metade: o QEMU é encerrado.
   return fs.readFileSync(file, "utf8").split("\n").slice(0, -2)
     .map((line) => line.trim().split(" ")).filter((f) => f.length === 3)
-    .map(([ns, address, value]) => ({ ns: Number(ns), address, value }));
+    .map(([ns, address, value]) => ({ ns: Number(ns), address, value: timeless(address, value) }));
+}
+
+// Os pedacos de SPI que ninguem olha vao ao Core juntos (hw/ssi/esp32_spi.c, ESP32_SPI_QUIET, a 0xF90 e 0xF94 do bloco do
+// SPI), uma escrita por pedaco: [7:0] o byte, [15:8] quantos ainda vem no mesmo lote e [31:16] quanto falta para o ultimo
+// acabar. Os dois campos de cima sao tempo -- onde um lote acaba depende do instante em que o prazo dele vence, que varia
+// como os instantes das escritas, e esses ja' sao comparados a parte. Do valor fica o byte: todos, na ordem.
+function timeless(address, value) {
+  const offset = Number.parseInt(address, 16) & 0xfff;
+  if (offset !== 0xf90 && offset !== 0xf94) return value;
+  return (BigInt(`0x${value}`) & 0xffn).toString(16).padStart(2, "0");
 }
 
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "lasecsimul-loop-skip-"));

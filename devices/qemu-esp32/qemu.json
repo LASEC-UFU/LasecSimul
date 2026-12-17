@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "3aabb52f41fdca84442596a49ea6e6433cbfcc97"
+    "tree": "99c42cbcbefdf78b3fa93624e4e71d1cf3c86369"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -37,7 +37,7 @@
         "include/sysemu/sysemu.h",
         "tests/unit/test-vnext-b-*"
       ],
-      "sha256": "7cc56a20bd172153f334047d7a5efc324b1776c1f9e9d23b0a925701975ee1fb"
+      "sha256": "847adb5328a9fe0081486eea3d425d8c5e8e74d8bc1a0673d8fd0c3708610a18"
     },
     {
       "file": "02-guest-time.patch",
@@ -62,7 +62,7 @@
         "cpu-common.c",
         "include/exec/cpu-defs.h"
       ],
-      "sha256": "bb414c72268c4caa0279440e86de3f05b224997df03a392d29db29d569d0da62"
+      "sha256": "d522391889554dbedd2baeb25b857198856e7faf6e288f90e0c50b0b60667b8f"
     },
     {
       "file": "03-emulation-speed.patch",
@@ -93,9 +93,10 @@
         "system/watchpoint.c",
         "tcg/*",
         "util/aio-win32.c",
-        "include/hw/qdev-core.h"
+        "include/hw/qdev-core.h",
+        "include/hw/irq.h"
       ],
-      "sha256": "1c1a2225b910085abe63636f5bbac1e9f8fc2972aa7e675eee7112abd4c28612"
+      "sha256": "c97a5e17e0ba3063a8e718787e77f8b62a720c3d1debb34f94d56f490c2ac78e"
     },
     {
       "file": "04-xtensa.patch",
@@ -225,7 +226,7 @@
         "hw/usb/dwc2-device.c",
         "include/hw/usb/dwc2-device.h"
       ],
-      "sha256": "2c08583675921f7a3833139b8e4448fbc4f0458d05a94616867a1be56babbaa3"
+      "sha256": "0ae4afbf313a82f18f9192674d5a775fdcfcb8e6e4b9c6368000e57aa6bd396d"
     },
     {
       "file": "07-esp32-wifi.patch",
@@ -414,7 +415,7 @@
         "configs/devices/arm-softmmu/lasecsimul.mak",
         "tests/qtest/stm32/*"
       ],
-      "sha256": "3249420b33b097d1891b868004648d7a79203336a0956bcf6701c777ef1b8e2c"
+      "sha256": "5209cedeeae0f19bf19fb100ae3a5198171ab39f4949614e6e5b3feeb0cac795"
     },
     {
       "file": "13-host.patch",
@@ -517,19 +518,19 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "47b748a4b8eea81b4fe5587ac15474a961f3f544f80000ebbf46125c82620efb",
+      "sha256": "e6e8021b153ec436a668f7fe16518fe35bd07ffddfd0a7af9ab98fa3536f671b",
       "tracked": true,
       "extra": {
-        "qemu-system-arm.exe": "8e655e00fc89902c9fc27de5c300478c9da753df7cb98ebb1d6aa307b4b20864"
+        "qemu-system-arm.exe": "fdd11e679447d194ab4302b8f2d2b3dffa077a036bbee034effc746e5444b972"
       }
     }
   },
   "previous": {
-    "gitCommit": "3ee3e8fc68ecd2948954cc4848e558064a8b5809",
-    "sha256": "783cb6713f461e597fec17a9bfdcde844fe2fcf276d69fd7f178550076c72f2f",
+    "gitCommit": "8b1e1fc56b1f3336f1e19f60de473404931d27d3",
+    "sha256": "47b748a4b8eea81b4fe5587ac15474a961f3f544f80000ebbf46125c82620efb",
     "extra": {
-      "qemu-system-arm.exe": "7a96567cb4b986423fca70f7111ff95b100ca4af0308baa53bec217ed8862513"
+      "qemu-system-arm.exe": "8e655e00fc89902c9fc27de5c300478c9da753df7cb98ebb1d6aa307b4b20864"
     },
-    "note": "feat(qemu): qemu-system-arm joins the certified recipe; STM32F405 in the package"
+    "note": "perf: UART, I2C and SPI of the MCUs in real time, also with several boards"
   }
 }

@@ -1043,10 +1043,10 @@ index 4ad7b043be014b98ae87408704c1b2597e6d9b20..46e487ae72f2294be15df10f40fa6549
      armv7m_load_kernel(ARM_CPU(first_cpu),
 diff --git a/hw/arm/stm32f405_simul.c b/hw/arm/stm32f405_simul.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..91e7a07b212f5fadaa892b54dfc7d2953603ba32
+index 0000000000000000000000000000000000000000..53a1a96af55ab1298969f56bc81b96ec5dd7b82a
 --- /dev/null
 +++ b/hw/arm/stm32f405_simul.c
-@@ -0,0 +1,824 @@
+@@ -0,0 +1,841 @@
 +/*
 + * STM32F405 in LasecSimul (docs/79): an STM32F405RG with an 8 MHz crystal whose pins are the circuit of the simulator.
 + *
@@ -1169,6 +1169,10 @@ index 0000000000000000000000000000000000000000..91e7a07b212f5fadaa892b54dfc7d295
 +static bool spi_flush_all(void)
 +{
 +    bool done = true;
++
++    for (int i = 0; i < STM_NUM_DMAS; i++) { /* the frames of the items a DMA plans, until now */
++        done = stm32f4_dma_serve(&soc->dma[i]) && done;
++    }
 +
 +    for (int i = 0; i < STM_NUM_SPIS; i++) {
 +        if (spi_quiet[i].len) {
@@ -1360,7 +1364,20 @@ index 0000000000000000000000000000000000000000..91e7a07b212f5fadaa892b54dfc7d295
 +    q->end_ns = end_ns;
 +}
 +
-+static const Stm32SpiLink spi_link = { .tell = spi_tell, .sync = sync_inputs, .forecast = spi_forecast, .frame = spi_frame };
++/* Two more frames fit without publishing (stm32_spi_tx_pacer) */
++static bool spi_room(void *opaque, Stm32SpiState *s)
++{
++    const unsigned i = s - soc->spi;
++
++    if (spi_quiet[i].len + 4 <= MIN(vnext_b_write_run_max(), SPI_QUIET_BYTES) || spi_flush(i)) {
++        return true;
++    }
++    vnext_b_note_nonvcpu_backlog(0);
++    return false;
++}
++
++static const Stm32SpiLink spi_link = { .tell = spi_tell, .sync = sync_inputs, .forecast = spi_forecast, .frame = spi_frame,
++                                       .room = spi_room };
 +
 +/*
 + * I2C. A step begins in an instruction or in a timer, which cannot wait for room in the lane: what did not fit stays here, in
@@ -1872,10 +1889,10 @@ index 0000000000000000000000000000000000000000..91e7a07b212f5fadaa892b54dfc7d295
 +
 +DEFINE_MACHINE("stm32f405-simul", stm32f405_simul_machine_init)
 diff --git a/hw/arm/stm32f405_soc.c b/hw/arm/stm32f405_soc.c
-index 72ae62156f3151b9267e1f1fb80dd5bf90c396fb..77c8bf3f8fba7ada7b2afdd599800950530558a0 100644
+index 72ae62156f3151b9267e1f1fb80dd5bf90c396fb..1f624ac2cc17709a2bd4ab91d0b78c9fc3057759 100644
 --- a/hw/arm/stm32f405_soc.c
 +++ b/hw/arm/stm32f405_soc.c
-@@ -29,29 +29,265 @@
+@@ -29,29 +29,270 @@
  #include "hw/arm/stm32f405_soc.h"
  #include "hw/qdev-clock.h"
  #include "hw/misc/unimp.h"
@@ -2074,7 +2091,12 @@ index 72ae62156f3151b9267e1f1fb80dd5bf90c396fb..77c8bf3f8fba7ada7b2afdd599800950
 +            stm32f4_dma_connect(DEVICE(&s->usart[number]), "dma", dma_requests[i].line, NULL, 0, spots, count);
 +            break;
 +        case FROM_SPI:
-+            stm32f4_dma_connect(DEVICE(&s->spi[number]), "dma", dma_requests[i].line, NULL, 0, spots, count);
++            if (dma_requests[i].line == STM32_SPI_DMA_TX) { /* its frames feed it in batches */
++                stm32f4_dma_connect_paced(DEVICE(&s->spi[number]), "dma", dma_requests[i].line, spots, count,
++                                          &stm32_spi_tx_pacer, &s->spi[number]);
++            } else {
++                stm32f4_dma_connect(DEVICE(&s->spi[number]), "dma", dma_requests[i].line, NULL, 0, spots, count);
++            }
 +            break;
 +        case FROM_I2C:
 +            stm32f4_dma_connect(DEVICE(&s->i2c[number]), "dma", dma_requests[i].line, "dma-last", 0, spots, count);
@@ -2154,7 +2176,7 @@ index 72ae62156f3151b9267e1f1fb80dd5bf90c396fb..77c8bf3f8fba7ada7b2afdd599800950
  
  static void stm32f405_soc_initfn(Object *obj)
  {
-@@ -61,7 +297,8 @@ static void stm32f405_soc_initfn(Object *obj)
+@@ -61,7 +302,8 @@ static void stm32f405_soc_initfn(Object *obj)
      object_initialize_child(obj, "armv7m", &s->armv7m, TYPE_ARMV7M);
  
      object_initialize_child(obj, "rcc", &s->rcc, TYPE_STM32_RCC);
@@ -2164,7 +2186,7 @@ index 72ae62156f3151b9267e1f1fb80dd5bf90c396fb..77c8bf3f8fba7ada7b2afdd599800950
      object_initialize_child(obj, "syscfg", &s->syscfg, TYPE_STM32F4XX_SYSCFG);
  
      for (i = 0; i < STM_NUM_USARTS; i++) {
-@@ -71,56 +308,43 @@ static void stm32f405_soc_initfn(Object *obj)
+@@ -71,56 +313,43 @@ static void stm32f405_soc_initfn(Object *obj)
  
      for (i = 0; i < STM_NUM_TIMERS; i++) {
          object_initialize_child(obj, "timer[*]", &s->timer[i],
@@ -2239,7 +2261,7 @@ index 72ae62156f3151b9267e1f1fb80dd5bf90c396fb..77c8bf3f8fba7ada7b2afdd599800950
      memory_region_init_rom(&s->flash, OBJECT(dev_soc), "STM32F405.flash",
                             FLASH_SIZE, &err);
      if (err != NULL) {
-@@ -150,96 +374,199 @@ static void stm32f405_soc_realize(DeviceState *dev_soc, Error **errp)
+@@ -150,96 +379,199 @@ static void stm32f405_soc_realize(DeviceState *dev_soc, Error **errp)
      }
      memory_region_add_subregion(system_memory, CCM_BASE_ADDRESS, &s->ccm);
  
@@ -2476,7 +2498,7 @@ index 72ae62156f3151b9267e1f1fb80dd5bf90c396fb..77c8bf3f8fba7ada7b2afdd599800950
      /* EXTI device */
      dev = DEVICE(&s->exti);
      if (!sysbus_realize(SYS_BUS_DEVICE(&s->exti), errp)) {
-@@ -248,49 +575,30 @@ static void stm32f405_soc_realize(DeviceState *dev_soc, Error **errp)
+@@ -248,49 +580,30 @@ static void stm32f405_soc_realize(DeviceState *dev_soc, Error **errp)
      busdev = SYS_BUS_DEVICE(dev);
      sysbus_mmio_map(busdev, 0, EXTI_ADDR);
      for (i = 0; i < 16; i++) {
@@ -2535,7 +2557,7 @@ index 72ae62156f3151b9267e1f1fb80dd5bf90c396fb..77c8bf3f8fba7ada7b2afdd599800950
      create_unimplemented_device("Ethernet",    0x40028000, 0x1400);
      create_unimplemented_device("USB OTG HS",  0x40040000, 0x30000);
      create_unimplemented_device("USB OTG FS",  0x50000000, 0x31000);
-@@ -298,11 +606,19 @@ static void stm32f405_soc_realize(DeviceState *dev_soc, Error **errp)
+@@ -298,11 +611,19 @@ static void stm32f405_soc_realize(DeviceState *dev_soc, Error **errp)
      create_unimplemented_device("RNG",         0x50060800, 0x400);
  }
  
@@ -2556,10 +2578,10 @@ index 72ae62156f3151b9267e1f1fb80dd5bf90c396fb..77c8bf3f8fba7ada7b2afdd599800950
  }
  
 diff --git a/hw/char/stm32f2xx_usart.c b/hw/char/stm32f2xx_usart.c
-index 17b5b1f15f7360543ea51efc675cc675acc027a8..43c183902466747bba5dba278a3a90778ad0431f 100644
+index 17b5b1f15f7360543ea51efc675cc675acc027a8..2ca64ef5d2a4f425d635de87b3afead9e496b210 100644
 --- a/hw/char/stm32f2xx_usart.c
 +++ b/hw/char/stm32f2xx_usart.c
-@@ -25,61 +25,184 @@
+@@ -25,61 +25,186 @@
  #include "qemu/osdep.h"
  #include "hw/char/stm32f2xx_usart.h"
  #include "hw/irq.h"
@@ -2646,9 +2668,11 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..43c183902466747bba5dba278a3a9077
 +                       ((sr & (USART_SR_FE | USART_SR_ORE | USART_SR_NF)) && (s->usart_cr3 & USART_CR3_EIE) &&
 +                        (s->usart_cr3 & USART_CR3_DMAR));
 +
-+    qemu_set_irq(s->irq, level);
-+    qemu_set_irq(s->dma[STM32_USART_DMA_RX], (sr & USART_SR_RXNE) && (s->usart_cr3 & USART_CR3_DMAR));
-+    qemu_set_irq(s->dma[STM32_USART_DMA_TX], (sr & USART_SR_TXE) && (s->usart_cr3 & USART_CR3_DMAT) && (cr1 & USART_CR1_UE));
++    qemu_set_irq_changed(s->irq, level, &s->line_level[0]);
++    qemu_set_irq_changed(s->dma[STM32_USART_DMA_RX], (sr & USART_SR_RXNE) && (s->usart_cr3 & USART_CR3_DMAR),
++                         &s->line_level[1 + STM32_USART_DMA_RX]);
++    qemu_set_irq_changed(s->dma[STM32_USART_DMA_TX], (sr & USART_SR_TXE) && (s->usart_cr3 & USART_CR3_DMAT) && (cr1 & USART_CR1_UE),
++                         &s->line_level[1 + STM32_USART_DMA_TX]);
 +}
  
 -    if (mask & (USART_SR_TXE | USART_SR_TC | USART_SR_RXNE)) {
@@ -2772,7 +2796,7 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..43c183902466747bba5dba278a3a9077
  }
  
  static void stm32f2xx_usart_reset(DeviceState *dev)
-@@ -93,6 +216,12 @@ static void stm32f2xx_usart_reset(DeviceState *dev)
+@@ -93,6 +218,13 @@ static void stm32f2xx_usart_reset(DeviceState *dev)
      s->usart_cr2 = 0x00000000;
      s->usart_cr3 = 0x00000000;
      s->usart_gtpr = 0x00000000;
@@ -2782,10 +2806,11 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..43c183902466747bba5dba278a3a9077
 +    s->error_read = false;
 +    timer_del(&s->tx_timer);
 +    timer_del(&s->idle_timer);
++    memset(s->line_level, -1, sizeof(s->line_level));
  
      stm32f2xx_update_irq(s);
  }
-@@ -103,17 +232,23 @@ static uint64_t stm32f2xx_usart_read(void *opaque, hwaddr addr,
+@@ -103,17 +235,23 @@ static uint64_t stm32f2xx_usart_read(void *opaque, hwaddr addr,
      STM32F2XXUsartState *s = opaque;
      uint64_t retvalue;
  
@@ -2813,7 +2838,7 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..43c183902466747bba5dba278a3a9077
          qemu_chr_fe_accept_input(&s->chr);
          stm32f2xx_update_irq(s);
          return retvalue;
-@@ -141,51 +276,62 @@ static void stm32f2xx_usart_write(void *opaque, hwaddr addr,
+@@ -141,51 +279,62 @@ static void stm32f2xx_usart_write(void *opaque, hwaddr addr,
  {
      STM32F2XXUsartState *s = opaque;
      uint32_t value = val64;
@@ -2904,7 +2929,7 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..43c183902466747bba5dba278a3a9077
          return;
      default:
          qemu_log_mask(LOG_GUEST_ERROR,
-@@ -213,6 +359,10 @@ static void stm32f2xx_usart_init(Object *obj)
+@@ -213,6 +362,10 @@ static void stm32f2xx_usart_init(Object *obj)
      memory_region_init_io(&s->mmio, obj, &stm32f2xx_usart_ops, s,
                            TYPE_STM32F2XX_USART, 0x400);
      sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->mmio);
@@ -2915,7 +2940,7 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..43c183902466747bba5dba278a3a9077
  }
  
  static void stm32f2xx_usart_realize(DeviceState *dev, Error **errp)
-@@ -224,6 +374,30 @@ static void stm32f2xx_usart_realize(DeviceState *dev, Error **errp)
+@@ -224,6 +377,30 @@ static void stm32f2xx_usart_realize(DeviceState *dev, Error **errp)
                               s, NULL, true);
  }
  
@@ -2946,7 +2971,7 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..43c183902466747bba5dba278a3a9077
  static void stm32f2xx_usart_class_init(ObjectClass *klass, void *data)
  {
      DeviceClass *dc = DEVICE_CLASS(klass);
-@@ -231,6 +405,7 @@ static void stm32f2xx_usart_class_init(ObjectClass *klass, void *data)
+@@ -231,6 +408,7 @@ static void stm32f2xx_usart_class_init(ObjectClass *klass, void *data)
      device_class_set_legacy_reset(dc, stm32f2xx_usart_reset);
      device_class_set_props(dc, stm32f2xx_usart_properties);
      dc->realize = stm32f2xx_usart_realize;
@@ -2956,10 +2981,10 @@ index 17b5b1f15f7360543ea51efc675cc675acc027a8..43c183902466747bba5dba278a3a9077
  static const TypeInfo stm32f2xx_usart_info = {
 diff --git a/hw/dma/stm32f4_dma.c b/hw/dma/stm32f4_dma.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..434a6c24123d0c5c3f6c3262e0d3225b610d0064
+index 0000000000000000000000000000000000000000..59bd6d7c71dff5729fb276b4ef9911dcefc6c826
 --- /dev/null
 +++ b/hw/dma/stm32f4_dma.c
-@@ -0,0 +1,622 @@
+@@ -0,0 +1,800 @@
 +/*
 + * STM32F2/F4 DMA controller (RM0090 chapter 10)
 + *
@@ -2981,6 +3006,8 @@ index 0000000000000000000000000000000000000000..434a6c24123d0c5c3f6c3262e0d3225b
 +#include "qemu/module.h"
 +#include "exec/address-spaces.h"
 +#include "hw/dma/stm32f4_dma.h"
++#include "hw/core/cpu.h"
++#include "qemu/bswap.h"
 +#include "hw/irq.h"
 +#include "hw/qdev-clock.h"
 +#include "hw/qdev-properties.h"
@@ -3174,6 +3201,8 @@ index 0000000000000000000000000000000000000000..434a6c24123d0c5c3f6c3262e0d3225b
 +    return true;
 +}
 +
++static void item_done(Stm32f4DmaState *s, unsigned n);
++
 +/* One item of NDTR. False: the stream stopped with an error. */
 +static bool transfer_item(Stm32f4DmaState *s, unsigned n)
 +{
@@ -3193,6 +3222,16 @@ index 0000000000000000000000000000000000000000..434a6c24123d0c5c3f6c3262e0d3225b
 +        transfer_error(s, n);
 +        return false;
 +    }
++    item_done(s, n);
++    return true;
++}
++
++/* The count after an item, with the flags, the signals and the next round it brings */
++static void item_done(Stm32f4DmaState *s, unsigned n)
++{
++    Stm32f4DmaStream *t = &s->stream[n];
++    const unsigned dir = CR_DIR(t->cr);
++
 +    t->ndtr--;
 +    if (t->ndtr == t->reload / 2) {
 +        raise_flag(s, n, FLAG_HT);
@@ -3213,7 +3252,6 @@ index 0000000000000000000000000000000000000000..434a6c24123d0c5c3f6c3262e0d3225b
 +            disable(t);
 +        }
 +    }
-+    return true;
 +}
 +
 +static void wake_at(Stm32f4DmaState *s, int64_t at)
@@ -3241,12 +3279,158 @@ index 0000000000000000000000000000000000000000..434a6c24123d0c5c3f6c3262e0d3225b
 +    return (t->cr & CR_EN) && t->ndtr && CR_DIR(t->cr) != 2 && (t->pending || (t->level & BIT(CR_CHSEL(t->cr))));
 +}
 +
++/* ---- Paced requests (Stm32f4DmaPacer) */
++
++/* A guest instruction is running: what it publishes may stop it and run it again, instead of failing */
++static bool in_guest_access(void)
++{
++    return current_cpu && qatomic_read(&current_cpu->running);
++}
++
++static void pace_stop(Stm32f4DmaState *s, unsigned n)
++{
++    Stm32f4DmaStream *t = &s->stream[n];
++
++    if (!t->paced) {
++        return;
++    }
++    t->paced = false;
++    t->pacer[t->pace_channel]->release(t->pacer_opaque[t->pace_channel]);
++}
++
++/* The planned items whose instant came, each at its instant. False: not all of them (no room to publish now). */
++static bool pace_serve(Stm32f4DmaState *s, unsigned n, int64_t until)
++{
++    Stm32f4DmaStream *t = &s->stream[n];
++    const Stm32f4DmaPacer *pacer = t->pacer[t->pace_channel];
++    void *opaque = t->pacer_opaque[t->pace_channel];
++    const unsigned size = CR_PSIZE(t->cr);
++    bool served = false;
++
++    while (t->paced && t->pace_next < t->pace_count && t->pace_at[t->pace_next] <= until) {
++        uint8_t data[4] = { 0 };
++
++        /* From a guest access the publish may stop the instruction and run it again; from a timer it waits for room */
++        if (!in_guest_access() && s->ready && !s->ready(s->ready_opaque)) {
++            s->waiting = true;
++            break;
++        }
++        if (!bus_access(s, t->mar_now, data, size, false, false)) {
++            pace_stop(s, n);
++            transfer_error(s, n);
++            served = true;
++            break;
++        }
++        const int taken = pacer->take(opaque, t->pace_at[t->pace_next], ldl_le_p(data) & MAKE_64BIT_MASK(0, 8 * size));
++        if (taken < 0) {
++            pace_stop(s, n);
++            break;
++        }
++        if (!taken) {
++            s->waiting = true; /* the glue notes it, and resumes the DMA with room */
++            break;
++        }
++        served = true;
++        t->pace_next++;
++        if (t->cr & CR_MINC) {
++            t->mar_now += size;
++        }
++        item_done(s, n);
++        if (!(t->cr & CR_EN) || t->ndtr == t->reload) { /* the end of the transfer or of a round ends the plan */
++            pace_stop(s, n);
++        }
++    }
++    if (served) {
++        update_irq(s, n);
++    }
++    if (t->paced && t->pace_next >= t->pace_count) {
++        pace_stop(s, n);
++        wake(s); /* the request line, as it is now */
++    }
++    return !t->paced || t->pace_next >= t->pace_count || t->pace_at[t->pace_next] > until;
++}
++
++static bool pace_settle(void *owner, bool stop)
++{
++    Stm32f4DmaStream *t = owner;
++    Stm32f4DmaState *s = t->dma;
++    const bool all = pace_serve(s, t->index, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
++
++    if (stop) {
++        pace_stop(s, t->index);
++    }
++    return all;
++}
++
++bool stm32f4_dma_serve(Stm32f4DmaState *s)
++{
++    const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    bool all = true;
++
++    for (unsigned n = 0; n < STM32F4_DMA_STREAMS; n++) {
++        if (s->stream[n].paced) {
++            all = pace_serve(s, n, now) && all;
++        }
++    }
++    return all;
++}
++
++static void pace_all_stop(Stm32f4DmaState *s)
++{
++    stm32f4_dma_serve(s);
++    for (unsigned n = 0; n < STM32F4_DMA_STREAMS; n++) {
++        pace_stop(s, n);
++    }
++}
++
++/* A plan for the request served now. True: it is under way. */
++static bool pace_start(Stm32f4DmaState *s, unsigned n)
++{
++    Stm32f4DmaStream *t = &s->stream[n];
++    const unsigned channel = CR_CHSEL(t->cr);
++    const Stm32f4DmaPacer *pacer = t->pacer[channel];
++    const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    unsigned max = MIN(t->ndtr, STM32F4_DMA_PACE_MAX);
++
++    /* Memory to the peripheral register, item by item (direct mode, as a SPI or a USART is fed) */
++    if (!pacer || CR_DIR(t->cr) != 1 || fifo_mode(t) || (t->cr & CR_PINC) || t->ndtr < 2 || s->waiting ||
++        !(t->level & BIT(channel))) {
++        return false;
++    }
++    if ((t->cr & CR_HTIE) && t->ndtr > t->reload / 2) { /* the half transfer interrupt comes at its instant */
++        max = MIN(max, t->ndtr - t->reload / 2);
++    }
++    const unsigned count = pacer->plan(t->pacer_opaque[channel], t->par_now, CR_PSIZE(t->cr), now, t->pace_at, max,
++                                       pace_settle, t);
++    if (!count) {
++        return false;
++    }
++    t->paced = true;
++    t->pace_channel = channel;
++    t->pace_count = count;
++    t->pace_next = 0;
++    t->pending = false;
++    wake_at(s, t->pace_at[count - 1]);
++    return true;
++}
++
 +static void run(Stm32f4DmaState *s, unsigned n)
 +{
 +    Stm32f4DmaStream *t = &s->stream[n];
 +    const unsigned burst = fifo_mode(t) && CR_PBURST(t->cr) ? 2u << CR_PBURST(t->cr) : 1;
 +    unsigned items = 0;
 +
++    if (t->paced || (requested(t) && pace_start(s, n))) {
++        const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++
++        pace_serve(s, n, now);
++        if (t->paced) {
++            if (!s->waiting) {
++                wake_at(s, t->pace_at[t->pace_count - 1]); /* the end of the plan; what reaches the SPI before settles it */
++            }
++            return;
++        }
++    }
 +    while (requested(t)) {
 +        if (s->ready) {
 +            s->waiting = true; /* room may come back while it looks */
@@ -3337,10 +3521,20 @@ index 0000000000000000000000000000000000000000..434a6c24123d0c5c3f6c3262e0d3225b
 +        if (CR_CHSEL(t->cr) != spot->channel || !(t->cr & CR_EN)) {
 +            continue;
 +        }
-+        if (level) {
++        if (level && !t->paced) {
 +            t->pending = t->pending || edge; /* a pulse is over by the time it is served */
 +            wake(spot->dma);
 +        }
++    }
++}
++
++void stm32f4_dma_connect_paced(DeviceState *user, const char *request, int n, const Stm32f4DmaSpot *spots, unsigned count,
++                               const Stm32f4DmaPacer *pacer, void *opaque)
++{
++    stm32f4_dma_connect(user, request, n, NULL, 0, spots, count);
++    for (unsigned i = 0; i < count; i++) {
++        spots[i].dma->stream[spots[i].stream].pacer[spots[i].channel] = pacer;
++        spots[i].dma->stream[spots[i].stream].pacer_opaque[spots[i].channel] = opaque;
 +    }
 +}
 +
@@ -3371,6 +3565,8 @@ index 0000000000000000000000000000000000000000..434a6c24123d0c5c3f6c3262e0d3225b
 +static uint64_t stm32f4_dma_read(void *opaque, hwaddr addr, unsigned size)
 +{
 +    Stm32f4DmaState *s = opaque;
++
++    stm32f4_dma_serve(s); /* NDTR, the addresses and the flags of this instant */
 +
 +    if (addr >= R_STREAMS) {
 +        const Stm32f4DmaStream *t = &s->stream[(addr - R_STREAMS) / STREAM_SPAN];
@@ -3457,6 +3653,8 @@ index 0000000000000000000000000000000000000000..434a6c24123d0c5c3f6c3262e0d3225b
 +{
 +    Stm32f4DmaState *s = opaque;
 +
++    pace_all_stop(s); /* anything written may change the plans */
++
 +    if (addr >= R_STREAMS) {
 +        write_stream(s, (addr - R_STREAMS) / STREAM_SPAN, (addr - R_STREAMS) % STREAM_SPAN, value);
 +    } else if (addr >= R_IFCR(0)) {
@@ -3481,6 +3679,9 @@ index 0000000000000000000000000000000000000000..434a6c24123d0c5c3f6c3262e0d3225b
 +{
 +    Stm32f4DmaState *s = STM32F4_DMA(obj);
 +
++    for (unsigned n = 0; n < STM32F4_DMA_STREAMS; n++) {
++        pace_stop(s, n);
++    }
 +    timer_del(&s->timer);
 +    s->waiting = false;
 +    memset(s->isr, 0, sizeof(s->isr));
@@ -3513,6 +3714,8 @@ index 0000000000000000000000000000000000000000..434a6c24123d0c5c3f6c3262e0d3225b
 +    sysbus_init_mmio(SYS_BUS_DEVICE(obj), &s->iomem);
 +    for (unsigned n = 0; n < STM32F4_DMA_STREAMS; n++) {
 +        sysbus_init_irq(SYS_BUS_DEVICE(obj), &s->stream[n].irq);
++        s->stream[n].dma = s;
++        s->stream[n].index = n;
 +    }
 +    s->clk = qdev_init_clock_in(DEVICE(obj), "clk", NULL, NULL, 0);
 +    timer_init_ns(&s->timer, QEMU_CLOCK_VIRTUAL, timer_cb, s);
@@ -3872,10 +4075,10 @@ index 30d8d6cba41031ab0f54f14f3a944eac1b37539e..1aad415ceeb6308efc243903d7c47917
  
 diff --git a/hw/i2c/stm32_i2c.c b/hw/i2c/stm32_i2c.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..b84a4ef5b02eeb6401c9c1ee7e23e4a5cb772ff4
+index 0000000000000000000000000000000000000000..a7c08b7af4a6c4eec51938c0288e63029767ae87
 --- /dev/null
 +++ b/hw/i2c/stm32_i2c.c
-@@ -0,0 +1,783 @@
+@@ -0,0 +1,784 @@
 +/*
 + * STM32 I2C (RM0090 chapter 27)
 + *
@@ -4011,11 +4214,11 @@ index 0000000000000000000000000000000000000000..b84a4ef5b02eeb6401c9c1ee7e23e4a5
 +    const uint32_t sr1 = s->sr1, cr2 = s->cr2;
 +    const bool buffer = (cr2 & CR2_ITBUFEN) && (sr1 & (SR1_TXE | SR1_RXNE));
 +
-+    qemu_set_irq(s->event_irq, (cr2 & CR2_ITEVTEN) &&
-+                               (buffer || (sr1 & (SR1_SB | SR1_ADDR | SR1_BTF | SR1_ADD10 | SR1_STOPF))));
-+    qemu_set_irq(s->error_irq, (cr2 & CR2_ITERREN) && (sr1 & SR1_ERRORS));
-+    qemu_set_irq(s->dma[STM32_I2C_DMA_TX], (cr2 & CR2_DMAEN) && (sr1 & SR1_TXE));
-+    qemu_set_irq(s->dma[STM32_I2C_DMA_RX], (cr2 & CR2_DMAEN) && (sr1 & SR1_RXNE));
++    qemu_set_irq_changed(s->event_irq, (cr2 & CR2_ITEVTEN) &&
++                         (buffer || (sr1 & (SR1_SB | SR1_ADDR | SR1_BTF | SR1_ADD10 | SR1_STOPF))), &s->line_level[0]);
++    qemu_set_irq_changed(s->error_irq, (cr2 & CR2_ITERREN) && (sr1 & SR1_ERRORS), &s->line_level[1]);
++    qemu_set_irq_changed(s->dma[STM32_I2C_DMA_TX], (cr2 & CR2_DMAEN) && (sr1 & SR1_TXE), &s->line_level[2 + STM32_I2C_DMA_TX]);
++    qemu_set_irq_changed(s->dma[STM32_I2C_DMA_RX], (cr2 & CR2_DMAEN) && (sr1 & SR1_RXNE), &s->line_level[2 + STM32_I2C_DMA_RX]);
 +}
 +
 +static void tell_outside(Stm32I2cState *s, unsigned what, uint32_t value)
@@ -4574,6 +4777,7 @@ index 0000000000000000000000000000000000000000..b84a4ef5b02eeb6401c9c1ee7e23e4a5
 +{
 +    Stm32I2cState *s = STM32_I2C(obj);
 +
++    memset(s->line_level, -1, sizeof(s->line_level));
 +    stop_block(s, true);
 +    s->tx = s->rx = s->shift = 0;
 +    s->fell_ns = s->free_ns = 0;
@@ -5850,10 +6054,10 @@ index 7d0f3eb5f5b553782eece6d2476ba00ad1ec8c8e..34f54f6cff8395ae2623234a8f9c8674
  };
 diff --git a/hw/ssi/stm32_spi.c b/hw/ssi/stm32_spi.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c079ea5059a
+index 0000000000000000000000000000000000000000..ace3f8769328a35d88fa41516e45368a24ed28db
 --- /dev/null
 +++ b/hw/ssi/stm32_spi.c
-@@ -0,0 +1,666 @@
+@@ -0,0 +1,773 @@
 +/*
 + * STM32 SPI (RM0090 chapter 28)
 + *
@@ -5911,9 +6115,12 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +
 +#define I2SCFGR_I2SMOD BIT(11)
 +
++/* While the DMA hands over an item of a plan, the instant of its request (stm32_spi_tx_pacer) */
++static int64_t paced_ns;
++
 +static int64_t now_ns(void)
 +{
-+    return qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    return paced_ns ? paced_ns : qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
 +}
 +
 +static unsigned frame_bits(const Stm32SpiState *s)
@@ -5953,21 +6160,26 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +static void update(Stm32SpiState *s)
 +{
 +    const uint32_t sr = s->sr, cr2 = s->cr2;
++
++    if (s->paced) { /* the DMA serves the plan; nothing else can be raised (pace_plan) */
++        return;
++    }
 +    const bool rx_dma = (sr & SR_RXNE) && (cr2 & CR2_RXDMAEN);
 +    /* Somebody waits for what the end of this frame changes */
 +    const bool awaited = s->shifting && ((!(sr & SR_TXE) && (cr2 & (CR2_TXEIE | CR2_TXDMAEN))) ||
 +                                         (s->receives && (cr2 & (CR2_RXNEIE | CR2_RXDMAEN | CR2_ERRIE))));
 +
-+    qemu_set_irq(s->irq, ((sr & SR_TXE) && (cr2 & CR2_TXEIE)) || ((sr & SR_RXNE) && (cr2 & CR2_RXNEIE)) ||
-+                         ((sr & (SR_OVR | SR_MODF | SR_CRCERR)) && (cr2 & CR2_ERRIE)));
-+    qemu_set_irq(s->dma[STM32_SPI_DMA_TX], (sr & SR_TXE) && (cr2 & CR2_TXDMAEN) && (s->cr1 & CR1_SPE));
-+    qemu_set_irq(s->dma[STM32_SPI_DMA_RX], rx_dma && !s->rx_outside);
++    qemu_set_irq_changed(s->irq, ((sr & SR_TXE) && (cr2 & CR2_TXEIE)) || ((sr & SR_RXNE) && (cr2 & CR2_RXNEIE)) ||
++                                 ((sr & (SR_OVR | SR_MODF | SR_CRCERR)) && (cr2 & CR2_ERRIE)), &s->line_level[0]);
++    qemu_set_irq_changed(s->dma[STM32_SPI_DMA_TX], (sr & SR_TXE) && (cr2 & CR2_TXDMAEN) && (s->cr1 & CR1_SPE),
++                         &s->line_level[1 + STM32_SPI_DMA_TX]);
++    qemu_set_irq_changed(s->dma[STM32_SPI_DMA_RX], rx_dma && !s->rx_outside, &s->line_level[1 + STM32_SPI_DMA_RX]);
 +
 +    if (rx_dma && s->rx_outside) {
 +        timer_mod_ns(&s->timer, now_ns()); /* it waits for the data, outside of any instruction */
 +    } else if (awaited) {
 +        timer_mod_ns(&s->timer, frame_end_ns(s));
-+    } else {
++    } else if (timer_pending(&s->timer)) {
 +        timer_del(&s->timer);
 +    }
 +}
@@ -6050,8 +6262,17 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +
 +static bool run(Stm32SpiState *s);
 +
++/* Something other than the DMA's plan reaches the SPI: the items due until now first, and the plan is over */
++static void unpace(Stm32SpiState *s)
++{
++    if (s->paced) {
++        s->pace_settle(s->pace_owner, true);
++    }
++}
++
 +void stm32_spi_receive(Stm32SpiState *s, uint16_t data)
 +{
++    unpace(s);
 +    run(s);
 +    if (is_slave(s)) {
 +        s->slave_shifting = false;
@@ -6066,6 +6287,7 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +
 +void stm32_spi_slave_taken(Stm32SpiState *s)
 +{
++    unpace(s);
 +    s->slave_shifting = true;
 +    s->sr |= SR_TXE;
 +    update(s);
@@ -6073,6 +6295,7 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +
 +void stm32_spi_mode_fault(Stm32SpiState *s)
 +{
++    unpace(s);
 +    s->sr |= SR_MODF;
 +    s->cr1 &= ~(CR1_SPE | CR1_MSTR);
 +    update(s);
@@ -6192,7 +6415,11 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +
 +void stm32_spi_catch_up(Stm32SpiState *s)
 +{
-+    if (run(s)) {
++    /* With a plan, only once its items until now were served: one of them may start a frame before now */
++    if (s->paced && !s->pace_settle(s->pace_owner, false)) {
++        return;
++    }
++    if (run(s) && !s->paced) {
 +        update(s);
 +    }
 +}
@@ -6224,6 +6451,9 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +{
 +    Stm32SpiState *s = opaque;
 +
++    if (s->paced) {
++        return;
++    }
 +    run(s);
 +    if ((s->sr & SR_RXNE) && (s->cr2 & CR2_RXDMAEN) && !fetch(s, &s->timer)) {
 +        return;
@@ -6242,7 +6472,10 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +{
 +    Stm32SpiState *s = opaque;
 +    uint32_t value;
-+    bool changed = run(s);
++    bool changed;
++
++    unpace(s);
++    changed = run(s);
 +
 +    if (s->link && (is_slave(s) || s->owed)) { /* its flags come from the lines */
 +        s->link->sync(s->link->opaque, &s->timer);
@@ -6390,6 +6623,7 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +    Stm32SpiState *s = opaque;
 +    uint32_t value = val64 & 0xFFFF;
 +
++    unpace(s);
 +    run(s);
 +    switch (addr) {
 +    case STM32_SPI_CR1:
@@ -6426,6 +6660,81 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +    update(s);
 +}
 +
++/* ---- The transmit DMA in batches (Stm32f4DmaPacer). A master that sends, with MISO known and nobody looking at the lines but
++ * devices that take whole frames (STM32_SPI_QUIET), and nothing else enabled that a frame raises: its requests come only from
++ * the ends of its frames, one after the other. */
++
++static unsigned pace_plan(void *opaque, uint32_t par, unsigned size, int64_t now, int64_t *at, unsigned max,
++                          bool (*settle)(void *owner, bool stop), void *owner)
++{
++    Stm32SpiState *s = opaque;
++    const unsigned bits = frame_bits(s);
++    const uint64_t bit_ps = stm32_spi_bit_ps(CR1_BR(s->cr1), clock_get_hz(s->clk));
++    const int64_t frame_ns = stm32_spi_bits_ns(bits, bit_ps);
++    bool level;
++
++    run(s);
++    if (s->paced || !s->link || !s->link->forecast || !s->link->room || par != SYS_BUS_DEVICE(s)->mmio[0].addr + STM32_SPI_DR ||
++        size != bits / 8 || !is_master(s) || !(s->sr & SR_TXE) || (s->cr2 & ~CR2_SSOE) != CR2_TXDMAEN ||
++        (s->cr1 & (CR1_BIDIMODE | CR1_RXONLY | CR1_CRCEN)) || !bit_ps || frame_ns <= 0 || (s->shifting && s->run_ps != bit_ps) ||
++        s->link->forecast(s->link->opaque, s, frame_ns, &level) != STM32_SPI_QUIET) {
++        return 0;
++    }
++    /* Not much more than the frames that go to the Core together: the batch reaches it about as soon */
++    max = MIN(max, MAX(32, 25000 / frame_ns));
++    int64_t run_ns = s->run_ns;
++    uint64_t run_bits = s->run_bits;
++    unsigned count = 0;
++
++    at[count++] = now;             /* DR is empty now */
++    if (!s->shifting) {            /* and the first item starts at once: DR is empty again */
++        run_ns = now;
++        run_bits = bits;
++        if (count < max) {
++            at[count++] = now;
++        }
++    }
++    while (count < max) {          /* then one at the end of each frame */
++        at[count++] = run_ns + stm32_spi_bits_ns(run_bits, bit_ps);
++        run_bits += bits;
++    }
++    s->paced = true;
++    s->pace_settle = settle;
++    s->pace_owner = owner;
++    timer_del(&s->timer);
++    return count;
++}
++
++static int pace_take(void *opaque, int64_t at, uint32_t value)
++{
++    Stm32SpiState *s = opaque;
++    const uint64_t bit_ps = stm32_spi_bit_ps(CR1_BR(s->cr1), clock_get_hz(s->clk));
++    bool level;
++
++    if (s->link->forecast(s->link->opaque, s, stm32_spi_bits_ns(frame_bits(s), bit_ps), &level) != STM32_SPI_QUIET) {
++        return -1;
++    }
++    if (!s->link->room(s->link->opaque, s)) { /* so that nothing below publishes */
++        return 0;
++    }
++    paced_ns = at;
++    run(s);
++    write_dr(s, value);
++    paced_ns = 0;
++    return 1;
++}
++
++static void pace_release(void *opaque)
++{
++    Stm32SpiState *s = opaque;
++
++    s->paced = false;
++    run(s);
++    update(s);
++}
++
++const Stm32f4DmaPacer stm32_spi_tx_pacer = { .plan = pace_plan, .take = pace_take, .release = pace_release };
++
 +static const MemoryRegionOps stm32_spi_ops = {
 +    .read = stm32_spi_read,
 +    .write = stm32_spi_write,
@@ -6437,6 +6746,7 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +    Stm32SpiState *s = STM32_SPI(obj);
 +
 +    timer_del(&s->timer);
++    memset(s->line_level, -1, sizeof(s->line_level));
 +    s->cr1 = s->cr2 = s->i2scfgr = 0;
 +    s->sr = SR_TXE;
 +    s->crcpr = 7;
@@ -6448,6 +6758,7 @@ index 0000000000000000000000000000000000000000..33badb6a599d05936597a868a3265c07
 +    s->owed = s->owed_crc = s->early_count = 0;
 +    s->slave_shifting = s->overrun_read = s->fault_read = false;
 +    s->forecast = s->tx_forecast = STM32_SPI_ASKED;
++    s->paced = false;
 +}
 +
 +static void stm32_spi_reset_exit(Object *obj, ResetType type)
@@ -8493,7 +8804,7 @@ index 2eeada64ded879ca139724a85af40ccf9a531ff5..855656fcec6595130389944509f68eb3
  
  #endif
 diff --git a/include/hw/char/stm32f2xx_usart.h b/include/hw/char/stm32f2xx_usart.h
-index fdfa7424a70c2c976413ff5269cc8f2a4346d088..ee7053d4d6ba6b4a0c5c0a612bcb2e877e61559b 100644
+index fdfa7424a70c2c976413ff5269cc8f2a4346d088..59a2bfffd2eb92df8671ead403379fd4714ae458 100644
 --- a/include/hw/char/stm32f2xx_usart.h
 +++ b/include/hw/char/stm32f2xx_usart.h
 @@ -27,6 +27,8 @@
@@ -8556,7 +8867,7 @@ index fdfa7424a70c2c976413ff5269cc8f2a4346d088..ee7053d4d6ba6b4a0c5c0a612bcb2e87
  struct STM32F2XXUsartState {
      /* <private> */
      SysBusDevice parent_obj;
-@@ -73,7 +105,29 @@ struct STM32F2XXUsartState {
+@@ -73,7 +105,30 @@ struct STM32F2XXUsartState {
      uint32_t usart_cr3;
      uint32_t usart_gtpr;
  
@@ -8575,6 +8886,7 @@ index fdfa7424a70c2c976413ff5269cc8f2a4346d088..ee7053d4d6ba6b4a0c5c0a612bcb2e87
      CharBackend chr;
      qemu_irq irq;
 +    qemu_irq dma[STM32_USART_DMAS];
++    int8_t line_level[1 + STM32_USART_DMAS]; /* as last set (qemu_set_irq_changed) */
 +    const Stm32UsartLink *link;
  };
 +
@@ -8588,10 +8900,10 @@ index fdfa7424a70c2c976413ff5269cc8f2a4346d088..ee7053d4d6ba6b4a0c5c0a612bcb2e87
  #endif /* HW_STM32F2XX_USART_H */
 diff --git a/include/hw/dma/stm32f4_dma.h b/include/hw/dma/stm32f4_dma.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..e23ccdd08e8896afce10bdc6b52be5e9b5ac7f20
+index 0000000000000000000000000000000000000000..250178062f6fb9ed118c7726123c4a2eb25b577d
 --- /dev/null
 +++ b/include/hw/dma/stm32f4_dma.h
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,113 @@
 +/*
 + * STM32F2/F4 DMA controller (RM0090 chapter 10): eight streams, each with eight request channels
 + *
@@ -8612,6 +8924,31 @@ index 0000000000000000000000000000000000000000..e23ccdd08e8896afce10bdc6b52be5e9
 +
 +#define STM32F4_DMA_STREAMS 8
 +#define STM32F4_DMA_CHANNELS 8
++#define STM32F4_DMA_PACE_MAX 256
++
++/*
++ * LasecSimul: a peripheral whose requests come from its own clock, at instants it knows beforehand while nothing else happens
++ * to it -- a SPI shifting a block out, a USART sending. The DMA then serves them in batches: each item still at the instant of
++ * its request as the peripheral sees it, but without an event of its own. A display filled by DMA used to cost two events a
++ * byte, one of the DMA and one of the SPI.
++ */
++typedef struct Stm32f4DmaPacer {
++    /*
++     * The instants of the next requests, up to `max`, the first one `now`, if each item of `size` bytes goes to `par` at once:
++     * only while they come from the peripheral's own clock, and nothing but the DMA hears of them (no interrupt, no other
++     * request). 0: not known, each request is served when it comes. Otherwise the peripheral stays still -- no request line,
++     * no timer of its own -- until release(); anything else that reaches it calls settle(owner, stop) first: the items due
++     * until now are served then (false: not all of them, there was no room), and with `stop` the plan ends.
++     */
++    unsigned (*plan)(void *opaque, uint32_t par, unsigned size, int64_t now, int64_t *at, unsigned max,
++                     bool (*settle)(void *owner, bool stop), void *owner);
++    /* The item of the request at `at` (an instant that passed): what a write of `value` to `par` then did. 1: taken; 0: no
++     * room now to publish what comes of it (nothing changed; again later, with the same instant); -1: the plan does not hold
++     * any more (nothing changed; the item goes as always). */
++    int (*take)(void *opaque, int64_t at, uint32_t value);
++    /* The plan is over: the request line and the timers show the peripheral as it is now. */
++    void (*release)(void *opaque);
++} Stm32f4DmaPacer;
 +
 +typedef struct Stm32f4DmaStream {
 +    uint32_t cr, ndtr, par, mar[2], fcr;
@@ -8623,6 +8960,15 @@ index 0000000000000000000000000000000000000000..e23ccdd08e8896afce10bdc6b52be5e9
 +    uint32_t level;       /* bit n: the request line of channel n is high */
 +    bool pending;         /* a request that is a pulse came and was not served yet */
 +    int64_t not_before;   /* the bus is busy with this stream until then */
++    /* The plan of a paced peripheral (Stm32f4DmaPacer): the instants of its requests, from pace_next on */
++    const Stm32f4DmaPacer *pacer[STM32F4_DMA_CHANNELS];
++    void *pacer_opaque[STM32F4_DMA_CHANNELS];
++    bool paced;
++    uint8_t pace_channel;
++    unsigned pace_count, pace_next;
++    int64_t pace_at[STM32F4_DMA_PACE_MAX];
++    struct Stm32f4DmaState *dma;
++    uint8_t index;
 +    qemu_irq irq;
 +    qemu_irq last[STM32F4_DMA_CHANNELS]; /* NDTR, when it gets to 1 and to 0 with that channel selected */
 +} Stm32f4DmaStream;
@@ -8657,6 +9003,11 @@ index 0000000000000000000000000000000000000000..e23ccdd08e8896afce10bdc6b52be5e9
 + */
 +void stm32f4_dma_connect(DeviceState *user, const char *request, int n, const char *last, int m,
 +                         const Stm32f4DmaSpot *spots, unsigned count);
++/* The same, for a request that `pacer` may plan (with `opaque`) */
++void stm32f4_dma_connect_paced(DeviceState *user, const char *request, int n, const Stm32f4DmaSpot *spots, unsigned count,
++                               const Stm32f4DmaPacer *pacer, void *opaque);
++/* Every planned item due until now is served (false: not all, there was no room) */
++bool stm32f4_dma_serve(Stm32f4DmaState *s);
 +
 +/*
 + * LasecSimul: a peripheral may have to publish what it was told, and there is not always room. Then the transfers wait
@@ -8710,10 +9061,10 @@ index 878bd19fc9b6c2b18ef1e1997316a71cb7aec081..f2971cf7a67c45641087b6a030d16a93
  #endif
 diff --git a/include/hw/i2c/stm32_i2c.h b/include/hw/i2c/stm32_i2c.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..ac4c8d266892977b6a081478438a2639782890dd
+index 0000000000000000000000000000000000000000..cfadad70131bcf6b1c282fb8ebada452afbc5e64
 --- /dev/null
 +++ b/include/hw/i2c/stm32_i2c.h
-@@ -0,0 +1,134 @@
+@@ -0,0 +1,135 @@
 +/*
 + * STM32 I2C (RM0090 chapter 27; the same block in the F1, F2, F4 and L1)
 + *
@@ -8812,6 +9163,7 @@ index 0000000000000000000000000000000000000000..ac4c8d266892977b6a081478438a2639
 +    Clock *clk;
 +    qemu_irq event_irq, error_irq;
 +    qemu_irq dma[STM32_I2C_DMAS];
++    int8_t line_level[2 + STM32_I2C_DMAS]; /* as last set (qemu_set_irq_changed) */
 +    I2CBus *bus;
 +    QEMUTimer timer;
 +    const Stm32I2cLink *link;
@@ -9087,10 +9439,10 @@ index 9fce67f4b481987066c8c280a9bd748d2b8b4f3c..2f08d315a0b276e86b35fe428d26e11b
  #endif
 diff --git a/include/hw/ssi/stm32_spi.h b/include/hw/ssi/stm32_spi.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..977ad8361cdac840a66eb0c4dd7ca9873e9f5b8a
+index 0000000000000000000000000000000000000000..69deea0f3195be65fabf507ba9d613ef930eaa0b
 --- /dev/null
 +++ b/include/hw/ssi/stm32_spi.h
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,141 @@
 +/*
 + * STM32 SPI (RM0090 chapter 28; the same block from the F1 to the F4)
 + *
@@ -9101,6 +9453,7 @@ index 0000000000000000000000000000000000000000..977ad8361cdac840a66eb0c4dd7ca987
 +
 +#include "hw/sysbus.h"
 +#include "hw/ssi/ssi.h"
++#include "hw/dma/stm32f4_dma.h"
 +#include "qemu/timer.h"
 +#include "qom/object.h"
 +
@@ -9160,6 +9513,9 @@ index 0000000000000000000000000000000000000000..977ad8361cdac840a66eb0c4dd7ca987
 +    Stm32SpiForecast (*forecast)(void *opaque, Stm32SpiState *s, int64_t frame_ns, bool *level);
 +    /* A STM32_SPI_QUIET frame starts, or started meanwhile: its bits in the order of the wire, the first in the top one */
 +    void (*frame)(void *opaque, Stm32SpiState *s, uint16_t data, unsigned bits, int64_t end_ns);
++    /* Optional, for the DMA to feed it in batches (stm32_spi_tx_pacer): two more frames fit without publishing. Makes room if
++     * needed: in a guest instruction it may not return; in a timer it says so with false. */
++    bool (*room)(void *opaque, Stm32SpiState *s);
 +    void *opaque;
 +} Stm32SpiLink;
 +
@@ -9181,6 +9537,7 @@ index 0000000000000000000000000000000000000000..977ad8361cdac840a66eb0c4dd7ca987
 +    Clock *clk;
 +    qemu_irq irq;
 +    qemu_irq dma[STM32_SPI_DMAS];
++    int8_t line_level[1 + STM32_SPI_DMAS]; /* the irq and the DMA requests, as last set (qemu_set_irq_changed) */
 +    SSIBus *ssi;
 +    QEMUTimer timer;
 +    const Stm32SpiLink *link;
@@ -9205,12 +9562,19 @@ index 0000000000000000000000000000000000000000..977ad8361cdac840a66eb0c4dd7ca987
 +    uint16_t early[8];  /* what came in before its frame ended here */
 +    uint8_t early_count;
 +
++    /* The transmit DMA feeds it in batches (stm32_spi_tx_pacer): no request line, no timer, until the plan is over */
++    bool paced;
++    bool (*pace_settle)(void *owner, bool stop);
++    void *pace_owner;
++
 +    bool slave_shifting;
 +    bool overrun_read;  /* DR was read with OVR set: the next read of SR clears it */
 +    bool fault_read;    /* SR was read with MODF set: the next write to CR1 clears it */
 +};
 +
 +void stm32_spi_set_link(Stm32SpiState *s, const Stm32SpiLink *link);
++/* The transmit request, for stm32f4_dma_connect_paced() with the SPI as opaque */
++extern const Stm32f4DmaPacer stm32_spi_tx_pacer;
 +void stm32_spi_receive(Stm32SpiState *s, uint16_t data);
 +/* Every frame that started until now was told */
 +void stm32_spi_catch_up(Stm32SpiState *s);

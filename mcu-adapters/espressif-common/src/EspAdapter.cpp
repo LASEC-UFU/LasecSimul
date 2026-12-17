@@ -269,6 +269,8 @@ struct SpiState : lasecsimul::adapter::SpiWire {
     bool csAsserted = false;
 
     uint64_t silenceEpoch = 0; // a versao do roteamento em que `silence` foi decidido (spiSilence)
+    bool misoSteady = false;   // nada de fora move o que o mestre le (spiMisoSteady), na mesma versao
+    std::vector<uint8_t> quiet; // os pedacos de kSpiQuietOffset ate' o ultimo
 };
 
 /* LED PWM (ESP32 TRM, LED_PWM chapter), modelado como o hardware: cada timer tem um contador que
@@ -618,7 +620,7 @@ struct Esp32SharedState {
     std::array<PadRoute, kGpioCount> padRoutes{};
     std::array<std::array<uint64_t, 4>, kGpioCount> matrixInFuncs{}; // por pad, os sinais de entrada que o escolheram
     std::array<uint64_t, 3> uartTxPads{};                    // os pads que carregam cada sinal agora
-    std::array<uint64_t, 2> spiClkPads{}, spiMosiPads{};
+    std::array<uint64_t, 2> spiClkPads{}, spiMosiPads{}, spiCsPads{};
     std::array<uint64_t, 4> i2sBckPads{}, i2sWsPads{}; // unidade * 2 + metade
     std::array<uint64_t, 2> i2sDataPads{};
     std::array<I2sOutState, 2> i2s{};
@@ -664,6 +666,7 @@ struct Esp32SharedState {
     uint64_t pinTransitionsObserved = ~0ull;
     uint64_t pinEdgesRequired = ~0ull; // os observados que nao sao LSDN_PIN_OBSERVED_SAMPLED
     uint64_t routeEpoch = 1;           // muda com tudo de que spiSilence depende
+    uint64_t pinSteady = 0;            // mcu_abi.h 3.11 (set_pin_steady), por indice de get_pin_map
     // mcu_abi.h 3.3 (set_spi_byte_pairs): pares (clock, dado) de get_pin_map em que o SPI pode
     // transmitir bytes sem bordas. Tambem descreve o circuito, fora dos resets de periferico.
     std::vector<SpiBytePairPins> spiBytePairs;
@@ -1209,6 +1212,9 @@ void padRouteMasks(Esp32SharedState& chip, uint32_t pin, const PadRoute& route, 
     carries(chip.uartTxPads, SignalKind::UartTx);
     carries(chip.spiClkPads, SignalKind::SpiClk);
     carries(chip.spiMosiPads, SignalKind::SpiMosi);
+    for (uint32_t i = 0; i < chip.spiCsPads.size(); ++i) // qualquer CS do controlador
+        chip.spiCsPads[i] = (chip.spiCsPads[i] & ~bit) |
+                            (!held && route.output.kind == SignalKind::SpiCs && route.output.index / kSpiCsPerHost == i ? bit : 0u);
     carries(chip.i2sBckPads, SignalKind::I2sBck);
     carries(chip.i2sWsPads, SignalKind::I2sWs);
     carries(chip.i2sDataPads, SignalKind::I2sData);
@@ -1921,6 +1927,7 @@ constexpr uint64_t kSpiDataOffset = 0x80;  // A_SPI_W0 -- primeira palavra do bu
 constexpr uint64_t kSpiRxOffset = 0xF80;
 // Canal privado: a resposta do escravo a um byte anunciado por drain_spi_bytes, rx_seq << 32 | o byte.
 constexpr uint64_t kSpiMisoByteOffset = LSDN_SPI_CORE_MISO_BYTE;
+constexpr uint64_t kSpiQuietOffset = 0xF90; // e +4 com CPHA: os pedacos de transacoes que ninguem olha (spiQuietPiece)
 constexpr size_t kSpiPendingMax = 4096;  // o QEMU espelha uma rajada inteira de uma vez (LASEC_AT_KIND_WRITE_RUN)
 constexpr uint32_t kSpiCkIdleEdgeBit = 1u << 29; // SPI_PIN.CK_IDLE_EDGE: o SCK ocioso em alto (CPOL)
 // SPI_PIN: CSn_DIS a partir do bit 0 e MASTER_CS_POL a partir do 6 (ESP-IDF spi_reg.h); o QEMU do ESP32-S3, que
@@ -1940,11 +1947,19 @@ void spiUpdateCs(SpiState& spi) {
     spi.csOutputLevel = static_cast<uint8_t>(~(active ^ activeHigh) & kSpiCsMask);
 }
 
+// O pad leva o MISO do SPI `index` ao chip: pela funcao do IO_MUX, ou por um sinal da matriz de entrada que o escolheu. Pelo
+// sinal, nao pelo numero da funcao: os do ESP32 (HSPIQ_IN 9, VSPIQ_IN 64) nao sao os do S3.
 bool spiMisoInputMatches(const Esp32SharedState& chip, uint32_t pin, uint32_t index) {
     const SignalDesc direct = selectedDirectInputSignal(chip, pin);
     if (direct.kind == SignalKind::SpiMiso && direct.index == index) return true;
-    const uint32_t func = index == 0 ? 9u : 64u; // HSPIQ_IN, VSPIQ_IN
-    return pin < chip.matrixInFuncs.size() && ((chip.matrixInFuncs[pin][func / 64u] >> (func % 64u)) & 1u) != 0;
+    if (pin >= chip.matrixInFuncs.size()) return false;
+    for (uint32_t word = 0; word < chip.matrixInFuncs[pin].size(); ++word) {
+        for (uint64_t funcs = chip.matrixInFuncs[pin][word]; funcs != 0; funcs &= funcs - 1) {
+            const SignalDesc signal = matrixInputSignal(64u * word + static_cast<uint32_t>(std::countr_zero(funcs)));
+            if (signal.kind == SignalKind::SpiMiso && signal.index == index) return true;
+        }
+    }
+    return false;
 }
 
 // Quem, dentro do chip, le um pad que o SPI `index` dirige: so' o proprio SPI (o IDF liga de volta o clock e o
@@ -1999,8 +2014,20 @@ SpiSilence spiResolveSilence(const Esp32SharedState& chip, uint32_t index, SpiSt
     return SpiSilence::Edges;
 }
 
+// O que um mestre le no MISO nao depende de nada de fora: nenhum pad o leva, ou so' pads que o Core declarou parados
+// (set_pin_steady) e que o chip nao dirige. Entao o QEMU sabe de antemao o que le (o nivel de spi.misoInput) e nao espera o
+// Core a cada transacao.
+bool spiMisoSteady(const Esp32SharedState& chip, uint32_t index) {
+    for (uint32_t pin = 0; pin < kGpioCount; ++pin) {
+        if (!spiMisoInputMatches(chip, pin, index)) continue;
+        if (((chip.pinSteady >> pin) & 1u) == 0 || gpioPadOutput(chip, pin).enabled) return false;
+    }
+    return true;
+}
+
 SpiSilence spiSilence(const Esp32SharedState& chip, uint32_t index, SpiState& spi) {
     if (spi.silenceEpoch != chip.routeEpoch) {
+        spi.misoSteady = spiMisoSteady(chip, index);
         spi.silence = spiResolveSilence(chip, index, spi);
         spi.silenceEpoch = chip.routeEpoch;
     }
@@ -2019,6 +2046,25 @@ void spiKick(Esp32SharedState& chip, uint32_t index, uint64_t nowNs, bool contin
         ++chip.routeEpoch;
     }
     spiStart(spi, spiSilence(chip, index, spi), nowNs, continues);
+}
+
+/* Os pedacos de transacoes que ninguem olha, que o QEMU ja' pos no fio (esp32_spi_quiet_start), na ordem do fio: [7:0] o byte,
+ * [15:8] quantos ainda vem, [31:16] quanto falta para o ultimo acabar, em 16 ns. Eles acabam nesse instante, um atras do outro. */
+void spiQuietPiece(Esp32SharedState& chip, uint32_t index, uint64_t value, bool cpha, uint64_t nowNs) {
+    SpiState& spi = chip.spis[index];
+    spi.quiet.push_back(static_cast<uint8_t>(value));
+    if (((value >> 8) & 0xFFu) != 0) return;
+    const uint64_t lengthNs = (8u * spi.quiet.size() * spi.bitPeriodPs + 500u) / 1000u;
+    const uint64_t endNs = nowNs + 16u * ((value >> 16) & 0xFFFFu);
+    for (const uint8_t byte : spi.quiet) spi.pendingBytes.push_back(byte | (cpha ? lasecsimul::adapter::kSpiCphaBit : 0u));
+    spi.quiet.clear();
+    // Com um pedaco ainda no fio eles seguem atras dele.
+    if (spi.phase != SpiPhase::Idle || spi.dueNs != LSDN_QEMU_MODULE_NO_WAKEUP) return;
+    if (!spi.clkOutputEnabled || !spi.mosiOutputEnabled) {
+        spi.clkOutputEnabled = spi.mosiOutputEnabled = true;
+        ++chip.routeEpoch;
+    }
+    spiStart(spi, spiSilence(chip, index, spi), endNs > lengthNs ? endNs - lengthNs : 0, false);
 }
 
 void spiWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value, uint64_t nowNs) {
@@ -2071,7 +2117,9 @@ void spiWriteRegisterAt(LsdnQemuModule* module, uint64_t address, uint64_t value
     if (offset == kSpiMisoByteOffset) {
         // A resposta do escravo, calculada depois da ultima borda de amostragem do byte.
         spiAnswerSilentByte(spi, value);
+        return;
     }
+    if (offset == kSpiQuietOffset || offset == kSpiQuietOffset + 4) spiQuietPiece(*s->chip, s->index, value, offset != kSpiQuietOffset, nowNs);
 }
 
 void spiWriteRegister(LsdnQemuModule* module, uint64_t address, uint64_t value) {
@@ -5478,12 +5526,25 @@ int32_t resolveI2cPin(LsdnMcuAdapter* adapter, uint32_t bus, uint8_t sda, uint32
     return 0;
 }
 
+/* Os bytes 102 e 103 do snapshot, de cada SPI (hw/ssi/esp32_spi.c, ESP32_SPI_FORECAST_*). Bit 0: um mestre le sempre o nivel
+ * do bit 1, porque nada de fora move o MISO. Bit 2: e ninguem olha as bordas de SCK e MOSI, ou so' escravos que tomam bytes
+ * inteiros, e nenhum CS do controlador sai num pad: as transacoes podem vir juntas (spiQuietPiece). */
+uint8_t spiGuestForecast(Esp32SharedState& chip, uint32_t index) {
+    SpiState& spi = chip.spis[index];
+    const SpiSilence silence = spiSilence(chip, index, spi);
+    if (!spi.misoSteady) return 0;
+    const bool together = (silence == SpiSilence::Unobserved || silence == SpiSilence::Slaves) &&
+                          (chip.spiCsPads[index] & kGpioOutputPads) == 0;
+    return static_cast<uint8_t>(1u | (spi.misoInput ? 2u : 0u) | (together ? 4u : 0u));
+}
+
 // mcu_abi.h 3.7: o snapshot que o QEMU le (vnext_b.c): GPIO_IN e GPIO_IN1 nas palavras 0 e 1; os pads de
 // ADC (kAdcPads: ADC1, depois ADC2) em 0,1 mV nas 2..6, quatro por palavra; os 8 contadores do PCNT nas 7 e 8;
 // TIMERn_STATUS do MCPWM nas 9..11, dois por palavra; SR | TEC << 8 | REC << 16 do TWAI na 12, com o bit 32 =
-// uma interrupcao armada, e no byte 101 (bits 40..43) os pinos observados do I2S, 2 bits por unidade (TX, RX mestre:
-// kI2sCoreObserve); as capacitancias do toque em 0,1 pF, slot k nas 13..15 ate' o 11 e na 8 dali em diante
-// (a dos PCNT 4-7, que um chip com tantos pads nao tem), seguidas do numero do pedido medido (hw/misc/esp_vnext.c).
+// uma interrupcao armada, no byte 101 (bits 40..43) os pinos observados do I2S, 2 bits por unidade (TX, RX mestre:
+// kI2sCoreObserve), e nos bytes 102 e 103 o que cada SPI sabe do seu MISO (spiGuestForecast); as capacitancias do toque em
+// 0,1 pF, slot k nas 13..15 ate' o 11 e na 8 dali em diante (a dos PCNT 4-7, que um chip com tantos pads nao tem), seguidas
+// do numero do pedido medido (hw/misc/esp_vnext.c).
 uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWords, uint32_t count) {
     Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
     std::array<uint64_t, 16> w{};
@@ -5508,6 +5569,7 @@ uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWo
     }
     w[12] = twaiStateWord(chip.twai.e) | (armed ? 1ull << 32 : 0u) |
             static_cast<uint64_t>(i2sObserved(chip, 0) | i2sObserved(chip, 1) << 2) << 40; // o byte 101: quem olha o I2S
+    for (uint32_t i = 0; i < chip.spis.size(); ++i) w[12] |= static_cast<uint64_t>(spiGuestForecast(chip, i)) << (48u + 8u * i);
     for (uint32_t slot = 0; slot <= TouchProbe::slots(); ++slot) { // e o numero do pedido medido, depois do ultimo
         const uint64_t value = slot < TouchProbe::slots() ? chip.touch.tenthsPf(slot) : chip.touch.doneSeq() & 0xFFFFu;
         const uint32_t word = slot < 12 ? 13 + slot / 4 : 8;
@@ -5663,6 +5725,15 @@ void setPinTransitionsObserved(LsdnMcuAdapter* adapter, uint32_t pin, int32_t ob
     ++chip.routeEpoch;
 }
 
+void setPinSteady(LsdnMcuAdapter* adapter, uint32_t pin, int32_t steady) {
+    Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
+    if (pin >= kPinMapCount) return;
+    const uint64_t bit = 1ull << pin, value = steady != 0 ? bit : 0u;
+    if ((chip.pinSteady & bit) == value) return;
+    chip.pinSteady = (chip.pinSteady & ~bit) | value;
+    ++chip.routeEpoch;
+}
+
 void setSpiBytePairs(LsdnMcuAdapter* adapter, const uint32_t* clockPins, const uint32_t* dataPins, uint32_t count) {
     auto* state = reinterpret_cast<Esp32AdapterState*>(adapter);
     ++state->chip.routeEpoch;
@@ -5683,7 +5754,7 @@ void setSpiBytePairsMiso(LsdnMcuAdapter* adapter, const uint32_t* clockPins, con
 const LsdnMcuVTable kVTable = {
     &create, &buildLaunchArgs, &getMemoryRegions, &getPinMap, &createModules, &destroy, &resolveI2cPin,
     &setPinTransitionsObserved, &setSpiBytePairs, &setSpiBytePairsMiso, &getGuestInputs, &getWakeups,
-    &getGuestInterface, &drainGuestEvents, &checkFirmware,
+    &getGuestInterface, &drainGuestEvents, &checkFirmware, &setPinSteady,
 };
 
 } // namespace

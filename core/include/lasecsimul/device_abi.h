@@ -33,7 +33,7 @@ extern "C" {
 #endif
 
 #define LSDN_ABI_VERSION_MAJOR 4
-#define LSDN_ABI_VERSION_MINOR 5
+#define LSDN_ABI_VERSION_MINOR 6
 /* Minor 1 (2026-10-30): entraram spi_input/spi_clock_byte (LsdnDeviceVTable) -- entrada de escravo
  * SPI que recebe bytes inteiros em vez de 16 bordas por byte. O Core só lê estes slots de um plugin
  * que declara minor >= 1 (a vtable de um plugin mais antigo termina antes deles). */
@@ -216,6 +216,9 @@ typedef struct LsdnDeviceVTable {
      * um passo do MCU assim que o vê, antes de o relógio da simulação chegar ao instante dele, e o MCU não
      * espera pelos outros (core_i2c_accept, LASEC_AT_I2C_EARLY). 0 ou NULL: no instante de cada passo. */
     uint32_t    (*i2c_answers_alone)(LsdnDevice* dev);
+    /* ABI 4.6: opcional. `count` bytes seguidos, com o efeito de `count` chamadas de spi_clock_byte: CS, D/C e os outros
+     * pinos não mudam entre eles. O Core só a usa quando nenhum escravo do par responde no MISO. NULL: um a um. */
+    void        (*spi_write_block)(LsdnDevice* dev, const uint8_t* bytes, uint32_t count);
 } LsdnDeviceVTable;
 
 /* Unico simbolo exportado por um plugin de dispositivo. */

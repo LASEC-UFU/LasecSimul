@@ -94,6 +94,7 @@ public:
     std::vector<uint32_t> spiOutputPins() const override;
     bool spiBytesMoveOutputs() const override;
     uint8_t exchangeSpiByte(uint8_t byte) override;
+    void writeSpiBytes(std::span<const uint8_t> bytes) override;
     void clockSpiByte(uint8_t byte) override;
     size_t getState(uint8_t* out, size_t cap) const override;
     void setState(const uint8_t* in, size_t len) override;

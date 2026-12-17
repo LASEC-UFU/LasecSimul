@@ -9,7 +9,7 @@ No upstream: memory_region_enable_lockless_io é um backport; o resto é nosso.
 Sai quando: lockless_io: ao passar para uma base que já o tenha.
 ---
 diff --git a/accel/tcg/cpu-exec.c b/accel/tcg/cpu-exec.c
-index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895cfac18f55 100644
+index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..8ae2c9d3e1bdad7beed8b09b75e8dedca1533aa8 100644
 --- a/accel/tcg/cpu-exec.c
 +++ b/accel/tcg/cpu-exec.c
 @@ -25,9 +25,12 @@
@@ -159,11 +159,12 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
      tb = tb_lookup(cpu, pc, cs_base, flags, cflags);
      if (tb == NULL) {
          return tcg_code_gen_epilogue;
-@@ -558,6 +601,11 @@ static void cpu_exec_longjmp_cleanup(CPUState *cpu)
+@@ -558,6 +601,12 @@ static void cpu_exec_longjmp_cleanup(CPUState *cpu)
          tb_unlock_pages(tcg_ctx->gen_tb);
          tcg_ctx->gen_tb = NULL;
      }
 +    memory_region_accesses_abandoned();
++    icount_thaw();
 +    if (cpu->mem_io_guard) {
 +        cpu->mem_io_guard->engaged_in_io = false;
 +        cpu->mem_io_guard = NULL;
@@ -171,7 +172,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
  #endif
      if (bql_locked()) {
          bql_unlock();
-@@ -805,6 +853,9 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+@@ -805,6 +854,9 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
  
      if (unlikely(qatomic_read(&cpu->interrupt_request))) {
          int interrupt_request;
@@ -181,7 +182,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
          bql_lock();
          interrupt_request = cpu->interrupt_request;
          if (unlikely(cpu->singlestep_enabled & SSTEP_NOIRQ)) {
-@@ -855,6 +906,7 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+@@ -855,6 +907,7 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
              const TCGCPUOps *tcg_ops = cpu->cc->tcg_ops;
  
              if (tcg_ops->cpu_exec_interrupt(cpu, interrupt_request)) {
@@ -189,7 +190,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
                  if (!tcg_ops->need_replay_interrupt ||
                      tcg_ops->need_replay_interrupt(interrupt_request)) {
                      replay_interrupt();
-@@ -890,6 +942,9 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
+@@ -890,6 +943,9 @@ static inline bool cpu_handle_interrupt(CPUState *cpu,
  
      /* Finally, check if we need to exit to the main loop.  */
      if (unlikely(qatomic_read(&cpu->exit_request)) || icount_exit_request(cpu)) {
@@ -199,7 +200,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
          qatomic_set(&cpu->exit_request, 0);
          if (cpu->exception_index == -1) {
              cpu->exception_index = EXCP_INTERRUPT;
-@@ -942,6 +997,8 @@ static inline void cpu_loop_exec_tb(CPUState *cpu, TranslationBlock *tb,
+@@ -942,6 +998,8 @@ static inline void cpu_loop_exec_tb(CPUState *cpu, TranslationBlock *tb,
          assert(insns_left <= CF_COUNT_MASK);
          assert(cpu->icount_extra == 0);
          cpu->cflags_next_tb = (tb->cflags & ~CF_COUNT_MASK) | insns_left;
@@ -208,7 +209,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
      }
  #endif
  }
-@@ -966,6 +1023,13 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
+@@ -966,6 +1024,13 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
  
              cpu_get_tb_cpu_state(cpu_env(cpu), &pc, &cs_base, &flags);
  
@@ -222,7 +223,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
              /*
               * When requested, use an exact setting for cflags for the next
               * execution.  This is used for icount, precise smc, and stop-
-@@ -986,24 +1050,15 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
+@@ -986,24 +1051,15 @@ cpu_exec_loop(CPUState *cpu, SyncClocks *sc)
  
              tb = tb_lookup(cpu, pc, cs_base, flags, cflags);
              if (tb == NULL) {
@@ -250,7 +251,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
              /*
               * We don't take care of direct jumps when address mapping
               * changes in system emulation.  So it's not safe to make a
-@@ -1062,7 +1117,13 @@ int cpu_exec(CPUState *cpu)
+@@ -1062,7 +1118,13 @@ int cpu_exec(CPUState *cpu)
       */
      init_delay_params(&sc, cpu);
  
@@ -264,7 +265,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
  
      cpu_exec_exit(cpu);
      return ret;
-@@ -1072,6 +1133,9 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
+@@ -1072,6 +1134,9 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
  {
      static bool tcg_target_initialized;
  
@@ -274,7 +275,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
      if (!tcg_target_initialized) {
          /* Check mandatory TCGCPUOps handlers */
  #ifndef CONFIG_USER_ONLY
-@@ -1082,7 +1146,8 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
+@@ -1082,7 +1147,8 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
          tcg_target_initialized = true;
      }
  
@@ -284,7 +285,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
      tlb_init(cpu);
  #ifndef CONFIG_USER_ONLY
      tcg_iommu_init_notifier_list(cpu);
-@@ -1092,6 +1157,11 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
+@@ -1092,6 +1158,11 @@ bool tcg_exec_realizefn(CPUState *cpu, Error **errp)
      return true;
  }
  
@@ -296,7 +297,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
  /* undo the initializations in reverse order */
  void tcg_exec_unrealizefn(CPUState *cpu)
  {
-@@ -1100,5 +1170,5 @@ void tcg_exec_unrealizefn(CPUState *cpu)
+@@ -1100,5 +1171,5 @@ void tcg_exec_unrealizefn(CPUState *cpu)
  #endif /* !CONFIG_USER_ONLY */
  
      tlb_destroy(cpu);
@@ -304,7 +305,7 @@ index 8163295f34bc2bbbf593e8cd56bb0d67af121c80..e1d0a534d2e79cef9eb3829b3e6b895c
 +    call_rcu(cpu->tb_jmp_cache, tb_jmp_cache_free, rcu);
  }
 diff --git a/accel/tcg/cputlb.c b/accel/tcg/cputlb.c
-index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ecd4853616 100644
+index b76a4eac4e05d281818a779c5772f514846dfb83..e79aea528652041183f82b0bce45d40e8d14d103 100644
 --- a/accel/tcg/cputlb.c
 +++ b/accel/tcg/cputlb.c
 @@ -18,6 +18,8 @@
@@ -381,15 +382,16 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
  /**
   * tlb_flush_page_by_mmuidx_async_1:
   * @cpu: cpu on which to flush
-@@ -1170,6 +1195,7 @@ void tlb_set_page_full(CPUState *cpu, int mmu_idx,
+@@ -1170,6 +1195,8 @@ void tlb_set_page_full(CPUState *cpu, int mmu_idx,
      full = &desc->fulltlb[index];
      full->xlat_section = iotlb - addr_page;
      full->phys_addr = paddr_page;
 +    full->io_section = is_ram || is_romd ? NULL : section;
++    full->io_sub_mr = NULL;
  
      /* Now calculate the new entry */
      tn.addend = addend - addr_page;
-@@ -1260,9 +1286,411 @@ static inline void cpu_unaligned_access(CPUState *cpu, vaddr addr,
+@@ -1260,9 +1287,425 @@ static inline void cpu_unaligned_access(CPUState *cpu, vaddr addr,
                                            mmu_idx, retaddr);
  }
  
@@ -599,6 +601,9 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
 +#define MMIO_POLL_GUESS false
 +#endif
 +
++static void mmio_poll_skip(MmioPoll *p, CPUState *cpu, CPUArchState *env, uint64_t loop, int64_t pass, int64_t held,
++                           int64_t left);
++
 +/* Which load this is and what it returned. The state of the CPU is only looked at once the same load came
 + * back with the same value: almost none of the reads of a driver is a loop. */
 +static void mmio_poll_load(CPUArchState *env, vaddr addr, uint64_t val, int64_t until)
@@ -701,7 +706,18 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
 +        loop_trace_watch(cpu, false);
 +        return;
 +    }
-+    if (*known & 1) {
++    mmio_poll_skip(p, cpu, env, loop, pass, held, left);
++}
++
++/* Whole passes of the known loop `loop`, of `pass` instructions each, go by: as many as fit before `held` and the end of the
++ * slice, so that the next one starts where it would */
++static void mmio_poll_skip(MmioPoll *p, CPUState *cpu, CPUArchState *env, uint64_t loop, int64_t pass, int64_t held,
++                           int64_t left)
++{
++    const uint64_t known = p->known[(loop >> 8) % ARRAY_SIZE(p->known)];
++
++    if ((known & ~UINT64_C(1)) != loop || (known & 1) || pass <= 0 || cpu->singlestep_enabled ||
++        !icount_cpu_skip_allowed() || qatomic_read(&cpu->neg.icount_decr.u16.high) != 0) {
 +        return;
 +    }
 +    int64_t skip = left;
@@ -715,7 +731,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
 +    }
 +    const int64_t alike = mmio_poll_passes(p, env, loop, pass);
 +    if (unlikely(alike < 0)) {
-+        *known = 0; /* look at it again */
++        p->known[(loop >> 8) % ARRAY_SIZE(p->known)] = 0; /* look at it again */
 +        return;
 +    }
 +    const int64_t passes = MIN(skip / pass, alike); /* whole ones: the next pass starts where it would */
@@ -802,7 +818,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
  {
      MemoryRegionSection *section;
      hwaddr mr_offset;
-@@ -1273,25 +1701,133 @@ io_prepare(hwaddr *out_offset, CPUState *cpu, hwaddr xlat,
+@@ -1273,23 +1716,206 @@ io_prepare(hwaddr *out_offset, CPUState *cpu, hwaddr xlat,
      if (!cpu->neg.can_do_io) {
          cpu_io_recompile(cpu, retaddr);
      }
@@ -835,33 +851,45 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
                                                  access_type, mmu_idx,
 -                                                full->attrs, response, retaddr);
 +                                                attrs, response, retaddr);
-     }
- }
- 
++    }
++}
++
 +/*
 + * LasecSimul: nearly every device access of the guest is a 32-bit load or store of a register its device
 + * takes as it is (MemoryRegion.plain_io32). These go from the TLB entry to the device: the section is
 + * already known, also the one inside a page with several regions, and what access_with_adjusted_size() and
 + * the subpage did on the way (the whole address translated again) has nothing to decide.
 + */
-+static inline MemoryRegion *io_plain32(CPUTLBEntryFull *full, vaddr addr, hwaddr *offset)
++static inline MemoryRegion *io_plain(CPUTLBEntryFull *full, vaddr addr, unsigned size, hwaddr *offset)
 +{
 +    MemoryRegionSection *section = full->io_section;
 +    MemoryRegion *mr;
 +
-+    if (HOST_BIG_ENDIAN || !section || (addr & 3) || unlikely(trace_events_enabled_count)) {
++    if (HOST_BIG_ENDIAN || !section || (addr & (size - 1)) || unlikely(trace_events_enabled_count)) {
 +        return NULL;
 +    }
 +    *offset = (full->xlat_section & TARGET_PAGE_MASK) + addr;
 +    mr = section->mr;
 +    if (mr->subpage) {
-+        section = memory_region_subpage_section(section, offset, 4);
-+        if (!section) {
-+            return NULL;
++        const hwaddr in_page = *offset & ~TARGET_PAGE_MASK;
++        hwaddr lo, hi;
++
++        if (full->io_sub_mr && in_page >= full->io_sub_lo && in_page + size <= full->io_sub_hi) {
++            mr = full->io_sub_mr;
++            *offset = in_page + full->io_sub_delta;
++        } else {
++            section = memory_region_subpage_part(section, offset, size, &lo, &hi);
++            if (!section) {
++                return NULL;
++            }
++            mr = section->mr;
++            full->io_sub_mr = mr;
++            full->io_sub_lo = lo;
++            full->io_sub_hi = hi;
++            full->io_sub_delta = *offset - in_page;
 +        }
-+        mr = section->mr;
 +    }
-+    if (!mr->plain_io32 || mr->ioeventfd_nb ||
++    if (!(mr->plain_io_sizes & size) || mr->ioeventfd_nb ||
 +        (mr->dev && !mr->disable_reentrancy_guard && mr->dev->mem_reentrancy_guard.engaged_in_io)) {
 +        return NULL;
 +    }
@@ -896,11 +924,13 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
 +    }
 +}
 +
-+static inline bool io_load32(CPUArchState *env, CPUTLBEntryFull *full, vaddr addr, MMUAccessType type,
-+                             uintptr_t retaddr, uint32_t *val)
++/* 1, 2 or 4 bytes, little endian (the 8- and 16-bit ones too: a byte store to the data register of a SPI or a UART
++ * went the generic way, subpage and all, and cost three times a 32-bit one) */
++static inline bool io_load_plain(CPUArchState *env, CPUTLBEntryFull *full, vaddr addr, unsigned size,
++                                 MMUAccessType type, uintptr_t retaddr, uint32_t *val)
 +{
 +    hwaddr offset;
-+    MemoryRegion *mr = io_plain32(full, addr, &offset);
++    MemoryRegion *mr = io_plain(full, addr, size, &offset);
 +
 +    if (!mr) {
 +        return false;
@@ -909,7 +939,11 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
 +    const bool taken = mr->lockless_io ? false : bql_enter_mmio();
 +    io_guard_begin(env_cpu(env), mr);
 +    memory_region_read_holds_until = 0;
-+    *val = mr->ops->read(mr->opaque, offset, 4);
++    if (icount_enabled()) {
++        icount_freeze(env_cpu(env));
++    }
++    *val = mr->ops->read(mr->opaque, offset, size) & MAKE_64BIT_MASK(0, 8 * size);
++    icount_thaw();
 +    io_guard_end(env_cpu(env));
 +    bql_leave_mmio(taken);
 +    if (type == MMU_DATA_LOAD) {
@@ -919,11 +953,17 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
 +    return true;
 +}
 +
-+static inline bool io_store32(CPUArchState *env, CPUTLBEntryFull *full, vaddr addr, uint32_t val,
-+                              uintptr_t retaddr)
++static inline bool io_load32(CPUArchState *env, CPUTLBEntryFull *full, vaddr addr, MMUAccessType type,
++                             uintptr_t retaddr, uint32_t *val)
++{
++    return io_load_plain(env, full, addr, 4, type, retaddr, val);
++}
++
++static inline bool io_store_plain(CPUArchState *env, CPUTLBEntryFull *full, vaddr addr, unsigned size, uint32_t val,
++                                  uintptr_t retaddr)
 +{
 +    hwaddr offset;
-+    MemoryRegion *mr = io_plain32(full, addr, &offset);
++    MemoryRegion *mr = io_plain(full, addr, size, &offset);
 +
 +    if (!mr) {
 +        return false;
@@ -932,16 +972,65 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
 +    mmio_poll_store(env_cpu(env));
 +    const bool taken = mr->lockless_io ? false : bql_enter_mmio();
 +    io_guard_begin(env_cpu(env), mr);
-+    mr->ops->write(mr->opaque, offset, val, 4);
++    if (icount_enabled()) {
++        icount_freeze(env_cpu(env));
++    }
++    mr->ops->write(mr->opaque, offset, val & MAKE_64BIT_MASK(0, 8 * size), size);
++    icount_thaw();
 +    io_guard_end(env_cpu(env));
 +    bql_leave_mmio(taken);
 +    return true;
 +}
 +
++static inline bool io_store32(CPUArchState *env, CPUTLBEntryFull *full, vaddr addr, uint32_t val, uintptr_t retaddr)
++{
++    return io_store_plain(env, full, addr, 4, val, retaddr);
++}
++
++/* LasecSimul: a device access with its page in the TLB, aligned and little endian, goes from here to io_load_plain() or
++ * io_store_plain(): mmu_lookup() would decide the same, each time. LASECSIMUL_IO_FAST=0: never. */
++static bool io_fast_enabled(void)
++{
++    static int on = -1;
++
++    if (unlikely(on < 0)) {
++        const char *value = getenv("LASECSIMUL_IO_FAST");
++        on = !value || strcmp(value, "0") != 0;
++    }
++    return on;
++}
++
++static inline CPUTLBEntryFull *io_fast_entry(CPUState *cpu, vaddr addr, MemOpIdx oi, unsigned size, MMUAccessType type)
++{
++    const uintptr_t mmu_idx = get_mmuidx(oi);
++
++    if ((addr & (size - 1)) || (size > 1 && (get_memop(oi) & MO_BSWAP) != MO_LE) || !io_fast_enabled()) {
++        return NULL;
++    }
++    const uint64_t cmp = tlb_read_idx(tlb_entry(cpu, mmu_idx, addr), type);
++    if (!tlb_hit(cmp, addr) || (cmp & TLB_FLAGS_MASK) != TLB_MMIO) {
++        return NULL;
+     }
++    return &cpu->neg.tlb.d[mmu_idx].fulltlb[tlb_index(cpu, mmu_idx, addr)];
++}
++
++static inline bool io_fast_load(CPUState *cpu, vaddr addr, MemOpIdx oi, unsigned size, MMUAccessType type, uintptr_t ra,
++                                uint32_t *val)
++{
++    CPUTLBEntryFull *full = io_fast_entry(cpu, addr, oi, size, type);
++
++    return full && io_load_plain(cpu_env(cpu), full, addr, size, type, ra, val);
++}
++
++static inline bool io_fast_store(CPUState *cpu, vaddr addr, MemOpIdx oi, unsigned size, uint32_t val, uintptr_t ra)
++{
++    CPUTLBEntryFull *full = io_fast_entry(cpu, addr, oi, size, MMU_DATA_STORE);
++
++    return full && io_store_plain(cpu_env(cpu), full, addr, size, val, ra);
+ }
+ 
  /* Return true if ADDR is present in the victim tlb, and has been copied
-    back to the main tlb.  */
- static bool victim_tlb_hit(CPUState *cpu, size_t mmu_idx, size_t index,
-@@ -1930,7 +2466,8 @@ static void *atomic_mmu_lookup(CPUState *cpu, vaddr addr, MemOpIdx oi,
+@@ -1930,7 +2556,8 @@ static void *atomic_mmu_lookup(CPUState *cpu, vaddr addr, MemOpIdx oi,
   * Load @size bytes from @addr, which is memory-mapped i/o.
   * The bytes are concatenated in big-endian order with @ret_be.
   */
@@ -951,7 +1040,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
                                  uint64_t ret_be, vaddr addr, int size,
                                  int mmu_idx, MMUAccessType type, uintptr_t ra,
                                  MemoryRegion *mr, hwaddr mr_offset)
-@@ -1947,14 +2484,18 @@ static uint64_t int_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1947,14 +2574,18 @@ static uint64_t int_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
          this_mop |= MO_BE;
  
          r = memory_region_dispatch_read(mr, mr_offset, &val,
@@ -972,7 +1061,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
          ret_be = (ret_be << (this_size * 8)) | val;
          addr += this_size;
          mr_offset += this_size;
-@@ -1972,16 +2513,19 @@ static uint64_t do_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1972,16 +2603,19 @@ static uint64_t do_ld_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
      MemoryRegion *mr;
      hwaddr mr_offset;
      MemTxAttrs attrs;
@@ -996,7 +1085,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
  }
  
  static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
-@@ -1992,18 +2536,21 @@ static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -1992,18 +2626,21 @@ static Int128 do_ld16_mmio_beN(CPUState *cpu, CPUTLBEntryFull *full,
      MemoryRegion *mr;
      hwaddr mr_offset;
      MemTxAttrs attrs;
@@ -1022,7 +1111,31 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
                          MMU_DATA_LOAD, ra, mr, mr_offset + size - 8);
      return int128_make128(b, a);
  }
-@@ -2277,6 +2824,9 @@ static uint32_t do_ld_4(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
+@@ -2245,6 +2882,11 @@ static uint8_t do_ld_1(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
+                        MMUAccessType type, uintptr_t ra)
+ {
+     if (unlikely(p->flags & TLB_MMIO)) {
++        uint32_t ret;
++
++        if (io_load_plain(cpu_env(cpu), p->full, p->addr, 1, type, ra, &ret)) {
++            return ret;
++        }
+         return do_ld_mmio_beN(cpu, p->full, 0, p->addr, 1, mmu_idx, type, ra);
+     } else {
+         return *(uint8_t *)p->haddr;
+@@ -2257,6 +2899,11 @@ static uint16_t do_ld_2(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
+     uint16_t ret;
+ 
+     if (unlikely(p->flags & TLB_MMIO)) {
++        uint32_t plain;
++
++        if (likely((memop & MO_BSWAP) == MO_LE) && io_load_plain(cpu_env(cpu), p->full, p->addr, 2, type, ra, &plain)) {
++            return plain;
++        }
+         ret = do_ld_mmio_beN(cpu, p->full, 0, p->addr, 2, mmu_idx, type, ra);
+         if ((memop & MO_BSWAP) == MO_LE) {
+             ret = bswap16(ret);
+@@ -2277,6 +2924,9 @@ static uint32_t do_ld_4(CPUState *cpu, MMULookupPageData *p, int mmu_idx,
      uint32_t ret;
  
      if (unlikely(p->flags & TLB_MMIO)) {
@@ -1032,7 +1145,41 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
          ret = do_ld_mmio_beN(cpu, p->full, 0, p->addr, 4, mmu_idx, type, ra);
          if ((memop & MO_BSWAP) == MO_LE) {
              ret = bswap32(ret);
-@@ -2471,7 +3021,8 @@ static Int128 do_ld16_mmu(CPUState *cpu, vaddr addr,
+@@ -2316,7 +2966,11 @@ static uint8_t do_ld1_mmu(CPUState *cpu, vaddr addr, MemOpIdx oi,
+ {
+     MMULookupLocals l;
+     bool crosspage;
++    uint32_t fast;
+ 
++    if (io_fast_load(cpu, addr, oi, 1, access_type, ra, &fast)) {
++        return fast;
++    }
+     cpu_req_mo(TCG_MO_LD_LD | TCG_MO_ST_LD);
+     crosspage = mmu_lookup(cpu, addr, oi, ra, access_type, &l);
+     tcg_debug_assert(!crosspage);
+@@ -2331,7 +2985,11 @@ static uint16_t do_ld2_mmu(CPUState *cpu, vaddr addr, MemOpIdx oi,
+     bool crosspage;
+     uint16_t ret;
+     uint8_t a, b;
++    uint32_t fast;
+ 
++    if (io_fast_load(cpu, addr, oi, 2, access_type, ra, &fast)) {
++        return fast;
++    }
+     cpu_req_mo(TCG_MO_LD_LD | TCG_MO_ST_LD);
+     crosspage = mmu_lookup(cpu, addr, oi, ra, access_type, &l);
+     if (likely(!crosspage)) {
+@@ -2356,6 +3014,9 @@ static uint32_t do_ld4_mmu(CPUState *cpu, vaddr addr, MemOpIdx oi,
+     bool crosspage;
+     uint32_t ret;
+ 
++    if (io_fast_load(cpu, addr, oi, 4, access_type, ra, &ret)) {
++        return ret;
++    }
+     cpu_req_mo(TCG_MO_LD_LD | TCG_MO_ST_LD);
+     crosspage = mmu_lookup(cpu, addr, oi, ra, access_type, &l);
+     if (likely(!crosspage)) {
+@@ -2471,7 +3132,8 @@ static Int128 do_ld16_mmu(CPUState *cpu, vaddr addr,
   * The bytes to store are extracted in little-endian order from @val_le;
   * return the bytes of @val_le beyond @p->size that have not been stored.
   */
@@ -1042,7 +1189,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
                                  uint64_t val_le, vaddr addr, int size,
                                  int mmu_idx, uintptr_t ra,
                                  MemoryRegion *mr, hwaddr mr_offset)
-@@ -2487,9 +3038,9 @@ static uint64_t int_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -2487,9 +3149,9 @@ static uint64_t int_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
          this_mop |= MO_LE;
  
          r = memory_region_dispatch_write(mr, mr_offset, val_le,
@@ -1054,7 +1201,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
                        mmu_idx, r, ra);
          }
          if (this_size == 8) {
-@@ -2513,15 +3064,18 @@ static uint64_t do_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -2513,15 +3175,18 @@ static uint64_t do_st_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
      hwaddr mr_offset;
      MemoryRegion *mr;
      MemTxAttrs attrs;
@@ -1076,7 +1223,7 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
                             ra, mr, mr_offset);
  }
  
-@@ -2533,17 +3087,20 @@ static uint64_t do_st16_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
+@@ -2533,17 +3198,20 @@ static uint64_t do_st16_mmio_leN(CPUState *cpu, CPUTLBEntryFull *full,
      MemoryRegion *mr;
      hwaddr mr_offset;
      MemTxAttrs attrs;
@@ -1101,7 +1248,27 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
                             size - 8, mmu_idx, ra, mr, mr_offset + 8);
  }
  
-@@ -2691,6 +3248,9 @@ static void do_st_4(CPUState *cpu, MMULookupPageData *p, uint32_t val,
+@@ -2657,6 +3325,9 @@ static void do_st_1(CPUState *cpu, MMULookupPageData *p, uint8_t val,
+                     int mmu_idx, uintptr_t ra)
+ {
+     if (unlikely(p->flags & TLB_MMIO)) {
++        if (io_store_plain(cpu_env(cpu), p->full, p->addr, 1, val, ra)) {
++            return;
++        }
+         do_st_mmio_leN(cpu, p->full, val, p->addr, 1, mmu_idx, ra);
+     } else if (unlikely(p->flags & TLB_DISCARD_WRITE)) {
+         /* nothing */
+@@ -2672,6 +3343,9 @@ static void do_st_2(CPUState *cpu, MMULookupPageData *p, uint16_t val,
+         if ((memop & MO_BSWAP) != MO_LE) {
+             val = bswap16(val);
+         }
++        if (io_store_plain(cpu_env(cpu), p->full, p->addr, 2, val, ra)) {
++            return;
++        }
+         do_st_mmio_leN(cpu, p->full, val, p->addr, 2, mmu_idx, ra);
+     } else if (unlikely(p->flags & TLB_DISCARD_WRITE)) {
+         /* nothing */
+@@ -2691,6 +3365,9 @@ static void do_st_4(CPUState *cpu, MMULookupPageData *p, uint32_t val,
          if ((memop & MO_BSWAP) != MO_LE) {
              val = bswap32(val);
          }
@@ -1111,6 +1278,36 @@ index b76a4eac4e05d281818a779c5772f514846dfb83..f29a3b45c1fa282dcaa9d8adb597c8ec
          do_st_mmio_leN(cpu, p->full, val, p->addr, 4, mmu_idx, ra);
      } else if (unlikely(p->flags & TLB_DISCARD_WRITE)) {
          /* nothing */
+@@ -2728,6 +3405,9 @@ static void do_st1_mmu(CPUState *cpu, vaddr addr, uint8_t val,
+     MMULookupLocals l;
+     bool crosspage;
+ 
++    if (io_fast_store(cpu, addr, oi, 1, val, ra)) {
++        return;
++    }
+     cpu_req_mo(TCG_MO_LD_ST | TCG_MO_ST_ST);
+     crosspage = mmu_lookup(cpu, addr, oi, ra, MMU_DATA_STORE, &l);
+     tcg_debug_assert(!crosspage);
+@@ -2742,6 +3422,9 @@ static void do_st2_mmu(CPUState *cpu, vaddr addr, uint16_t val,
+     bool crosspage;
+     uint8_t a, b;
+ 
++    if (io_fast_store(cpu, addr, oi, 2, val, ra)) {
++        return;
++    }
+     cpu_req_mo(TCG_MO_LD_ST | TCG_MO_ST_ST);
+     crosspage = mmu_lookup(cpu, addr, oi, ra, MMU_DATA_STORE, &l);
+     if (likely(!crosspage)) {
+@@ -2764,6 +3447,9 @@ static void do_st4_mmu(CPUState *cpu, vaddr addr, uint32_t val,
+     MMULookupLocals l;
+     bool crosspage;
+ 
++    if (io_fast_store(cpu, addr, oi, 4, val, ra)) {
++        return;
++    }
+     cpu_req_mo(TCG_MO_LD_ST | TCG_MO_ST_ST);
+     crosspage = mmu_lookup(cpu, addr, oi, ra, MMU_DATA_STORE, &l);
+     if (likely(!crosspage)) {
 diff --git a/accel/tcg/internal-target.h b/accel/tcg/internal-target.h
 index fe109724c689074b0cf01711a5c20841cfa207b7..aa02c5b3f8b425b9d5bc4558b6a54647395fe805 100644
 --- a/accel/tcg/internal-target.h
@@ -1130,10 +1327,10 @@ index fe109724c689074b0cf01711a5c20841cfa207b7..aa02c5b3f8b425b9d5bc4558b6a54647
  #else
 diff --git a/accel/tcg/loop-trace.c b/accel/tcg/loop-trace.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..947da1392500f7a8d04358740a9c3f6be8f3576b
+index 0000000000000000000000000000000000000000..76e8ad08a080d57eeccf789a7cc2162e0d27fbe9
 --- /dev/null
 +++ b/accel/tcg/loop-trace.c
-@@ -0,0 +1,1367 @@
+@@ -0,0 +1,1410 @@
 +/*
 + * LasecSimul: a guest that goes round and round without getting anywhere.
 + *
@@ -1194,6 +1391,7 @@ index 0000000000000000000000000000000000000000..947da1392500f7a8d04358740a9c3f6b
 +#define TRACE_MAX_GAP    (2 * 1024 * 1024) /* and after several in vain */
 +#define TRACE_LOOPS      8    /* known ones */
 +#define TRACE_HEADS      64   /* blocks with helper_trace_head() */
++#define TRACE_WATCH_WORDS 16  /* of memory a watched pass may write and put back */
 +#define TRACE_WORTH      8    /* passes: what an attempt costs, about */
 +#define TRACE_WORTH_INSNS 500 /* instructions: and for a loop that reads no time, with nothing to find out */
 +#define TRACE_WAIT_NS    30000 /* a loop whose passes are not all as long comes out of a jump a little out of step with the
@@ -1293,6 +1491,11 @@ index 0000000000000000000000000000000000000000..947da1392500f7a8d04358740a9c3f6b
 +    IcountMark mark;
 +    uint32_t generation;
 +    TraceWords before;       /* what the words written since had */
++    /* While a pass of a device loop is watched (TRACE_WATCH): the words it wrote, with what they had before it. A pass that
++     * leaves them as they were -- the same value put back, a frame on the stack -- does no more than wait. */
++    unsigned watch_words;
++    uint32_t *watch_word[TRACE_WATCH_WORDS];
++    uint32_t watch_value[TRACE_WATCH_WORDS];
 +    struct {
 +        uint32_t *word;
 +        uint32_t generation;
@@ -2094,6 +2297,7 @@ index 0000000000000000000000000000000000000000..947da1392500f7a8d04358740a9c3f6b
 +
 +    t->more = false;
 +    t->watched_blocks = 0;
++    t->watch_words = 0;
 +    memcpy(t->state, cpu_state(cpu), sizeof(t->state));
 +}
 +
@@ -2112,6 +2316,9 @@ index 0000000000000000000000000000000000000000..947da1392500f7a8d04358740a9c3f6b
 +        cpu->loop_trace = t;
 +        cpu->tcg_cflags |= CF_TRACE;
 +    } else {
++        for (unsigned i = 0; i < t->watch_words; i++) {
++            t->more |= qatomic_read(t->watch_word[i]) != t->watch_value[i];
++        }
 +        t->wrote = t->more;
 +        t->more |= !same_state(cpu, t->state);
 +        cpu->loop_trace = NULL;
@@ -2467,6 +2674,39 @@ index 0000000000000000000000000000000000000000..947da1392500f7a8d04358740a9c3f6b
 +    cpu_loop_exit_restore(cpu, GETPC());
 +}
 +
++/* A store of a watched pass: what the words of RAM had before it. To a device, across a page, or more than fit: the pass does
++ * more than wait. */
++static void loop_trace_watch_store(CPUArchState *env, LoopTrace *t, uint64_t addr, uint32_t oi, uintptr_t ra)
++{
++    const unsigned size = memop_size(get_memop(oi));
++    void *host;
++
++    if (t->more) {
++        return;
++    }
++    if (-((vaddr)addr | TARGET_PAGE_MASK) < size ||
++        probe_access_flags(env, addr, size, MMU_DATA_STORE, get_mmuidx(oi), true, &host, ra) != 0 || !host) {
++        t->more = true;
++        return;
++    }
++    for (uintptr_t at = (uintptr_t)host & ~(uintptr_t)3; at < (uintptr_t)host + size; at += 4) {
++        unsigned i = 0;
++
++        while (i < t->watch_words && t->watch_word[i] != (uint32_t *)at) {
++            i++;
++        }
++        if (i < t->watch_words) {
++            continue; /* written before in this pass: the value before it is kept */
++        }
++        if (t->watch_words == TRACE_WATCH_WORDS) {
++            t->more = true;
++            return;
++        }
++        t->watch_word[t->watch_words] = (uint32_t *)at;
++        t->watch_value[t->watch_words++] = qatomic_read((uint32_t *)at);
++    }
++}
++
 +/* Before each store of a block of CF_TRACE: what the memory has. */
 +void HELPER(trace_store)(CPUArchState *env, uint64_t addr, uint32_t oi)
 +{
@@ -2476,7 +2716,7 @@ index 0000000000000000000000000000000000000000..947da1392500f7a8d04358740a9c3f6b
 +    void *host;
 +
 +    if (t && t->phase == TRACE_WATCH) {
-+        t->more = true;
++        loop_trace_watch_store(env, t, addr, oi, GETPC());
 +        return;
 +    }
 +    if (!t || !t->have) {
@@ -2937,10 +3177,10 @@ index 2e4c4cc4b46361a4e9be98a27e032f085c1959ff..183b825df9bab47b69bdd2b30307c626
 +
  #endif
 diff --git a/include/exec/memory.h b/include/exec/memory.h
-index 9458e2801d50f9df8ba5924478a7eb3a89ce8feb..fb7c779fa69ef7c336dc318b067c71bc363022ee 100644
+index 9458e2801d50f9df8ba5924478a7eb3a89ce8feb..314c02ad444f0a48dc7d28c1c3f9705283490081 100644
 --- a/include/exec/memory.h
 +++ b/include/exec/memory.h
-@@ -799,8 +799,42 @@ struct MemoryRegion {
+@@ -799,8 +799,47 @@ struct MemoryRegion {
  
      /* For devices designed to perform re-entrant IO into their own IO MRs */
      bool disable_reentrancy_guard;
@@ -2957,6 +3197,8 @@ index 9458e2801d50f9df8ba5924478a7eb3a89ce8feb..fb7c779fa69ef7c336dc318b067c71bc
 +     * little endian, and refuse no address. accel/tcg/cputlb.c then calls them without the generic steps.
 +     */
 +    bool plain_io32;
++    /* The same for the aligned accesses of 1, 2 and 4 bytes: a bit for each size it takes so (1 << 0, 1 << 1, 1 << 2 = 4) */
++    uint8_t plain_io_sizes;
 +
 +    /*
 +     * LasecSimul (accel/tcg/loop-trace.c): whether a vCPU may make this access now and then go back in time.
@@ -2979,11 +3221,14 @@ index 9458e2801d50f9df8ba5924478a7eb3a89ce8feb..fb7c779fa69ef7c336dc318b067c71bc
 +/* LasecSimul: the section of the page part that holds *@offset (an offset in the subpage region of
 + * @section), which becomes the offset in its region. NULL when it is not one plain device region. */
 +MemoryRegionSection *memory_region_subpage_section(MemoryRegionSection *section, hwaddr *offset, unsigned size);
++/* The same, and where the part it falls in starts and ends in the page: [*lo, *hi). */
++MemoryRegionSection *memory_region_subpage_part(MemoryRegionSection *section, hwaddr *offset, unsigned size, hwaddr *lo,
++                                                hwaddr *hi);
 +
  struct IOMMUMemoryRegion {
      MemoryRegion parent_obj;
  
-@@ -2574,6 +2608,14 @@ bool memory_region_access_valid(MemoryRegion *mr, hwaddr addr,
+@@ -2574,6 +2613,14 @@ bool memory_region_access_valid(MemoryRegion *mr, hwaddr addr,
                                  unsigned size, bool is_write,
                                  MemTxAttrs attrs);
  
@@ -3043,10 +3288,10 @@ index d8dcb77b5f4c73fae5c90ad5da02141cd2045179..75eb9192e625c065772603a37a051ce3
   * Otherwise return false.
   */
 diff --git a/include/hw/core/cpu.h b/include/hw/core/cpu.h
-index c3ca0babcb3f87ec5022506a8ca2f119c242593a..0bef9dc631fb482be03d78184933c0a57fbb54b9 100644
+index c3ca0babcb3f87ec5022506a8ca2f119c242593a..823e3888a247aad29b8743faff2ecb402ac71a7c 100644
 --- a/include/hw/core/cpu.h
 +++ b/include/hw/core/cpu.h
-@@ -242,6 +242,12 @@ struct CPUTLBEntryFull {
+@@ -242,6 +242,16 @@ struct CPUTLBEntryFull {
       */
      uint8_t slow_flags[MMU_ACCESS_COUNT];
  
@@ -3055,11 +3300,15 @@ index c3ca0babcb3f87ec5022506a8ca2f119c242593a..0bef9dc631fb482be03d78184933c0a5
 +     * number is: a new memory map flushes the TLB). Otherwise NULL.
 +     */
 +    struct MemoryRegionSection *io_section;
++    /* LasecSimul: in a page of several devices, the one the last access went to: bytes [io_sub_lo, io_sub_hi) of the page are
++     * at io_sub_delta + their place in the page of io_sub_mr (accel/tcg/cputlb.c, io_plain). NULL: none yet. */
++    struct MemoryRegion *io_sub_mr;
++    uint64_t io_sub_lo, io_sub_hi, io_sub_delta;
 +
      /*
       * Allow target-specific additions to this structure.
       * This may be used to cache items from the guest cpu
-@@ -508,6 +514,7 @@ struct CPUState {
+@@ -508,6 +518,7 @@ struct CPUState {
  
      struct CPUJumpCache *tb_jmp_cache;
  
@@ -3067,7 +3316,7 @@ index c3ca0babcb3f87ec5022506a8ca2f119c242593a..0bef9dc631fb482be03d78184933c0a5
      GArray *gdb_regs;
      int gdb_num_regs;
      int gdb_num_g_regs;
-@@ -525,6 +532,8 @@ struct CPUState {
+@@ -525,6 +536,8 @@ struct CPUState {
       * we store some rarely used information in the CPU context.
       */
      uintptr_t mem_io_pc;
@@ -3076,7 +3325,7 @@ index c3ca0babcb3f87ec5022506a8ca2f119c242593a..0bef9dc631fb482be03d78184933c0a5
  
      /* Only used in KVM */
      int kvm_fd;
-@@ -826,7 +835,7 @@ const char *parse_cpu_option(const char *cpu_option);
+@@ -826,7 +839,7 @@ const char *parse_cpu_option(const char *cpu_option);
   */
  static inline bool cpu_has_work(CPUState *cpu)
  {
@@ -3085,7 +3334,7 @@ index c3ca0babcb3f87ec5022506a8ca2f119c242593a..0bef9dc631fb482be03d78184933c0a5
  
      g_assert(cc->has_work);
      return cc->has_work(cpu);
-@@ -1098,6 +1107,8 @@ void cpu_single_step(CPUState *cpu, int enabled);
+@@ -1098,6 +1111,8 @@ void cpu_single_step(CPUState *cpu, int enabled);
  #define BP_WATCHPOINT_HIT_WRITE (BP_MEM_WRITE << BP_HIT_SHIFT)
  #define BP_WATCHPOINT_HIT       (BP_MEM_ACCESS << BP_HIT_SHIFT)
  
@@ -3094,6 +3343,29 @@ index c3ca0babcb3f87ec5022506a8ca2f119c242593a..0bef9dc631fb482be03d78184933c0a5
  int cpu_breakpoint_insert(CPUState *cpu, vaddr pc, int flags,
                            CPUBreakpoint **breakpoint);
  int cpu_breakpoint_remove(CPUState *cpu, vaddr pc, int flags);
+diff --git a/include/hw/irq.h b/include/hw/irq.h
+index c861c1debda07c9a824c41584d5b3704388a874f..0fd54324778facd4b287528cf0b6b1b2d3f9d0a3 100644
+--- a/include/hw/irq.h
++++ b/include/hw/irq.h
+@@ -18,6 +18,18 @@ struct IRQState {
+ 
+ void qemu_set_irq(qemu_irq irq, int level);
+ 
++/* LasecSimul: the line to `level` only when it is not there yet; `last` is where the device left it (-1: not known, as after
++ * a reset). A model that sets all its lines at each register access called the interrupt controller and the DMA (and armed
++ * its timer) for nothing, a few million times a second in a loop that polls a flag. */
++static inline void qemu_set_irq_changed(qemu_irq irq, int level, int8_t *last)
++{
++    level = !!level;
++    if (*last != level) {
++        *last = level;
++        qemu_set_irq(irq, level);
++    }
++}
++
+ static inline void qemu_irq_raise(qemu_irq irq)
+ {
+     qemu_set_irq(irq, 1);
 diff --git a/include/hw/qdev-core.h b/include/hw/qdev-core.h
 index 5be9844412f3ff87c6c3f1c36887c9c96cc23098..effb794a83c79a84f7bf86eae05601d2b5555103 100644
 --- a/include/hw/qdev-core.h
@@ -3195,7 +3467,7 @@ index 9edc06d391fb024607fb2aac4366582e1ae18b71..9175521cc48cb0f6098954ac52770b42
  }
  
 diff --git a/system/memory.c b/system/memory.c
-index 85f6834cb3c7729dcbdb031bf1b186b0ae98aa20..cbd431ff26286def901f64a025f12511194a26ce 100644
+index 85f6834cb3c7729dcbdb031bf1b186b0ae98aa20..b61c05be960e9d98e9e1a032b034eb32c4b58a3e 100644
 --- a/system/memory.c
 +++ b/system/memory.c
 @@ -518,6 +518,16 @@ static MemTxResult memory_region_write_with_attrs_accessor(MemoryRegion *mr,
@@ -3232,43 +3504,70 @@ index 85f6834cb3c7729dcbdb031bf1b186b0ae98aa20..cbd431ff26286def901f64a025f12511
      }
      return r;
  }
-@@ -1565,6 +1578,20 @@ MemTxResult memory_region_dispatch_write(MemoryRegion *mr,
+@@ -1565,6 +1578,31 @@ MemTxResult memory_region_dispatch_write(MemoryRegion *mr,
      }
  }
  
 +int64_t memory_region_read_holds_until;
 +
-+static bool memory_region_ops_plain_io32(const MemoryRegionOps *ops)
++/* The sizes (bit n: 1 << n bytes, up to 4) that ops->read and ops->write take as they are: what
++ * access_with_adjusted_size() and memory_region_access_valid() would do has nothing to decide for them. */
++static uint8_t memory_region_ops_plain_sizes(const MemoryRegionOps *ops)
 +{
-+    return ops->read && ops->write && !ops->read_with_attrs && !ops->write_with_attrs &&
-+        !ops->valid.accepts &&
-+        ops->endianness != DEVICE_BIG_ENDIAN &&
-+        !(ops->endianness == DEVICE_NATIVE_ENDIAN && target_words_bigendian()) &&
-+        ops->valid.min_access_size <= 4 &&
-+        (ops->valid.max_access_size == 0 || ops->valid.max_access_size >= 4) &&
-+        ops->impl.min_access_size <= 4 &&
-+        (ops->impl.max_access_size == 0 || ops->impl.max_access_size >= 4);
++    uint8_t sizes = 0;
++
++    if (!ops->read || !ops->write || ops->read_with_attrs || ops->write_with_attrs || ops->valid.accepts ||
++        ops->endianness == DEVICE_BIG_ENDIAN || (ops->endianness == DEVICE_NATIVE_ENDIAN && target_words_bigendian())) {
++        return 0;
++    }
++    for (unsigned size = 1; size <= 4; size <<= 1) {
++        const unsigned valid_min = ops->valid.min_access_size ? ops->valid.min_access_size : 1;
++        const unsigned valid_max = ops->valid.max_access_size ? ops->valid.max_access_size : 4;
++        const unsigned impl_min = ops->impl.min_access_size ? ops->impl.min_access_size : 1;
++        const unsigned impl_max = ops->impl.max_access_size ? ops->impl.max_access_size : 4;
++
++        if (size >= valid_min && size <= valid_max && size >= impl_min && size <= impl_max) {
++            sizes |= size;
++        }
++    }
++    return sizes;
 +}
 +
  void memory_region_init_io(MemoryRegion *mr,
                             Object *owner,
                             const MemoryRegionOps *ops,
-@@ -1576,6 +1603,7 @@ void memory_region_init_io(MemoryRegion *mr,
+@@ -1576,6 +1614,8 @@ void memory_region_init_io(MemoryRegion *mr,
      mr->ops = ops ? ops : &unassigned_mem_ops;
      mr->opaque = opaque;
      mr->terminates = true;
-+    mr->plain_io32 = ops && memory_region_ops_plain_io32(ops);
++    mr->plain_io_sizes = ops ? memory_region_ops_plain_sizes(ops) : 0;
++    mr->plain_io32 = (mr->plain_io_sizes & 4) != 0;
  }
  
  bool memory_region_init_ram_nomigrate(MemoryRegion *mr,
 diff --git a/system/physmem.c b/system/physmem.c
-index 5c6c35ca4c85d08bd570d9798fc87d4e19a4d63a..f6062ea7c8a5400388d1c7e408b4054040b2d137 100644
+index 5c6c35ca4c85d08bd570d9798fc87d4e19a4d63a..3ce8688511afb6abe1415ac5120cafcb5122156e 100644
 --- a/system/physmem.c
 +++ b/system/physmem.c
-@@ -2411,6 +2411,25 @@ static MemTxResult flatview_write(FlatView *fv, hwaddr addr, MemTxAttrs attrs,
+@@ -2411,6 +2411,40 @@ static MemTxResult flatview_write(FlatView *fv, hwaddr addr, MemTxAttrs attrs,
  static bool flatview_access_valid(FlatView *fv, hwaddr addr, hwaddr len,
                                    bool is_write, MemTxAttrs attrs);
  
++MemoryRegionSection *memory_region_subpage_part(MemoryRegionSection *section, hwaddr *offset, unsigned size, hwaddr *lo,
++                                                hwaddr *hi)
++{
++    subpage_t *subpage = container_of(section->mr, subpage_t, iomem);
++    MemoryRegionSection *part = memory_region_subpage_section(section, offset, size);
++
++    if (part) {
++        const hwaddr start = part->offset_within_address_space, end = start + int128_get64(part->size);
++
++        *lo = start > subpage->base ? start - subpage->base : 0;
++        *hi = MIN(end - subpage->base, (hwaddr)TARGET_PAGE_SIZE);
++    }
++    return part;
++}
++
 +MemoryRegionSection *memory_region_subpage_section(MemoryRegionSection *section, hwaddr *offset, unsigned size)
 +{
 +    subpage_t *subpage = container_of(section->mr, subpage_t, iomem);
@@ -3281,7 +3580,7 @@ index 5c6c35ca4c85d08bd570d9798fc87d4e19a4d63a..f6062ea7c8a5400388d1c7e408b40540
 +        return NULL;
 +    }
 +    part = &flatview_to_dispatch(subpage->fv)->map.sections[index];
-+    if (!part->mr->plain_io32) {
++    if (!(part->mr->plain_io_sizes & size)) {
 +        return NULL;
 +    }
 +    *offset = subpage->base + in_page - part->offset_within_address_space + part->offset_within_region;

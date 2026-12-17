@@ -1285,27 +1285,52 @@ static uint32_t spi_input(LsdnDevice* dev, uint32_t* clock_pin, uint32_t* data_p
     return 0;
 }
 
-/* As mesmas 8 bordas que chegariam pelo fio, pelo mesmo caminho (handle_pin_change): CS/CE, D/C e
- * um byte parcial em andamento valem como no elétrico. Clock e dado voltam ao nível que têm no
- * circuito -- nesse modo o MCU não os move. */
-static void spi_clock_byte(LsdnDevice* dev, uint8_t byte) {
+/* O registrador de deslocamento depois das 8 subidas de clock de `byte`, com o mesmo fim de *_clock_bit: um byte parcial já
+ * em andamento continua parcial, e o que completou sai em `done`. */
+static uint8_t spi_shift_byte(SimDevice* s, uint8_t byte) {
+    const uint8_t done = (uint8_t)((s->shift_reg << (8 - s->bit_count)) | (byte >> s->bit_count));
+    s->shift_reg = byte;
+    return done;
+}
+
+static void max_shift_byte(SimDevice* s, uint8_t byte) {
+    const uint32_t bits = (s->shift_reg << 8) | byte;
+    const uint32_t count = s->bit_count + 8u;
+    if (count < 16) {
+        s->shift_reg = bits & 0xffffu;
+        s->bit_count = (uint8_t)count;
+        return;
+    }
+    const uint32_t rest = count - 16u; /* os últimos bits já são da palavra seguinte */
+    max_word(s, (uint16_t)(bits >> rest));
+    s->shift_reg = bits & ((1u << rest) - 1u);
+    s->bit_count = (uint8_t)rest;
+}
+
+/* Os bytes inteiros vão direto ao controlador, sem refazer as 24 mudanças de pino de cada um. CS/CE e D/C valem o nível do
+ * pino: o MCU não os move no meio de um bloco. */
+static void spi_write_block(LsdnDevice* dev, const uint8_t* bytes, uint32_t count) {
     SimDevice* s = (SimDevice*)dev;
     uint32_t clock_pin = 0, data_pin = 0;
     if (!spi_input(dev, &clock_pin, &data_pin)) return;
-    const uint8_t clock_level = s->pin_level[clock_pin];
-    const uint8_t data_level = s->pin_level[data_pin];
-    for (int bit = 7; bit >= 0; --bit) {
-        handle_pin_change(s, clock_pin, 0);
-        handle_pin_change(s, data_pin, (byte >> bit) & 1u);
-        handle_pin_change(s, clock_pin, 1);
+    if (s->kind == KIND_MAX72XX) {
+        if (s->pin_level[0]) return;
+        for (uint32_t i = 0; i < count; ++i) max_shift_byte(s, bytes[i]);
+        return;
     }
-    handle_pin_change(s, clock_pin, clock_level);
-    handle_pin_change(s, data_pin, data_level);
+    if (s->pin_level[1]) return;
+    const uint8_t is_data = s->pin_level[s->kind == KIND_TFT ? 0 : 2];
+    void (*const take)(SimDevice*, uint8_t) = s->kind == KIND_TFT ? (is_data ? tft_data : tft_command)
+                                                                  : (is_data ? pcd8544_data : pcd8544_command);
+    for (uint32_t i = 0; i < count; ++i) take(s, spi_shift_byte(s, bytes[i]));
 }
+
+static void spi_clock_byte(LsdnDevice* dev, uint8_t byte) { spi_write_block(dev, &byte, 1); }
 
 static const LsdnDeviceVTable kVTable = {
     create, init, stamp, post_step, on_event, get_property, set_property, get_state, set_state,
-    destroy, i2c_transfer, spi_input, spi_clock_byte, NULL, NULL, NULL, i2c_write_address, i2c_answers_alone
+    destroy, i2c_transfer, spi_input, spi_clock_byte, NULL, NULL, NULL, i2c_write_address, i2c_answers_alone,
+    spi_write_block
 };
 
 LSDN_EXPORT

@@ -357,6 +357,19 @@ uint8_t NativeDeviceProxy::exchangeSpiByte(uint8_t byte) {
     return 0xFF;
 }
 
+void NativeDeviceProxy::writeSpiBytes(std::span<const uint8_t> bytes) {
+    std::lock_guard<std::recursive_mutex> lock(m_deviceMutex);
+    if (!m_module || m_health == PluginHealthStatus::Faulted) return;
+    const LsdnDeviceVTable* vtable = m_module->deviceVTable();
+    if (m_module->abiMinor() < 6 || !vtable->spi_write_block) {
+        IComponentModel::writeSpiBytes(bytes);
+        return;
+    }
+    const bool ok = CrashGuard::call(
+        m_meta.typeId, [&] { vtable->spi_write_block(m_handle, bytes.data(), static_cast<uint32_t>(bytes.size())); });
+    if (!ok) m_health = PluginHealthStatus::Faulted;
+}
+
 void NativeDeviceProxy::clockSpiByte(uint8_t byte) {
     std::lock_guard<std::recursive_mutex> lock(m_deviceMutex);
     if (!m_module || m_module->abiMinor() < 1 || m_health == PluginHealthStatus::Faulted) return;

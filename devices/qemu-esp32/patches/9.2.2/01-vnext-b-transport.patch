@@ -296,10 +296,10 @@ index 0000000000000000000000000000000000000000..10413b937d1cb185746a1b244ced41f2
 +void virtual_serial_send(LsVirtualSerial *v, const uint8_t *bytes, unsigned count);
 diff --git a/include/lasecsimul/vnext_b.h b/include/lasecsimul/vnext_b.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..f5f0bd64a254fc165074ea07317182c83d235f53
+index 0000000000000000000000000000000000000000..088f4b332d935e9ba009ed2133dcb8cba9c62263
 --- /dev/null
 +++ b/include/lasecsimul/vnext_b.h
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,182 @@
 +#pragma once
 +
 +/* E118 (EVIDENCE.md, 2026-09-05): explicit publish outcome for every VNEXT_B ring producer.
@@ -384,6 +384,12 @@ index 0000000000000000000000000000000000000000..f5f0bd64a254fc165074ea07317182c8
 + * data[i] (event kind 12, LASEC_AT_KIND_WRITE_RUN in the Core's artifact_transport_abi.h). At most
 + * vnext_b_write_run_max() of them -- 0 when the Core predates it. Same contract as vnext_b_gpio_write(). */
 +uint32_t vnext_b_write_run_max(void);
++/* A device that keeps what it already put on a wire nobody looks at (the frames of a SPI, to go to the Core together)
++ * gives `flush` here: it runs before anything else goes to the Core or waits for it, so the Core has them first. It
++ * publishes with vnext_b_write_run(); from a guest access that may not return, and the access runs again. */
++void vnext_b_before_publish(void (*flush)(void));
++/* Runs them now (a timer of the device): what they publish does not run them again. */
++void vnext_b_flush_held(void);
 +VnextPublishResult vnext_b_write_run(uint64_t address, uint32_t base, uint32_t step, const uint8_t *data, uint32_t count);
 +uint64_t vnext_b_gpio_read(uint64_t address);
 +uint64_t vnext_b_register_read(uint64_t address);
@@ -1858,10 +1864,10 @@ index 0000000000000000000000000000000000000000..2d755c8d58fe407dcaf994b559270e4d
 +}
 diff --git a/system/vnext_b.c b/system/vnext_b.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..06b722a5db1b713b139ec8097c7056eda709a617
+index 0000000000000000000000000000000000000000..c3abf868369cd38a06b2b2d8080c9bb49962414c
 --- /dev/null
 +++ b/system/vnext_b.c
-@@ -0,0 +1,2203 @@
+@@ -0,0 +1,2247 @@
 +#include "qemu/osdep.h"
 +#include "exec/memory.h"
 +#include "exec/address-spaces.h"
@@ -2412,10 +2418,13 @@ index 0000000000000000000000000000000000000000..06b722a5db1b713b139ec8097c7056ed
 +/* Endpoint adapter callback: the transport owns only the generic response bytes;
 + * the chip's peripheral (VnextChip.i2c_complete) owns their interpretation and timing. */
 +
++static void vnext_flush_held(void);
++
 +bool vnext_b_i2c_submit(uint32_t bus, uint32_t flags, uint64_t period_ns,
 +                        const uint8_t *tx, uint32_t tx_len, uint32_t rx_len) {
 +    const bool by_event = (flags & VNEXT_I2C_EVENT) != 0;
 +    const uint32_t number = bus & 15;
++    vnext_flush_held();
 +    if (!vnext_b_active() || number >= (by_event ? VNEXT_I2C_BUSES : 2) || tx_len > 32 || rx_len > 32 ||
 +        (!tx_len && !(flags & VNEXT_I2C_START))) return false;
 +    /* A bus the older Core does not know */
@@ -2689,7 +2698,7 @@ index 0000000000000000000000000000000000000000..06b722a5db1b713b139ec8097c7056ed
 +
 +/* LASECSIMUL_EVENT_LOG=<file>: each register write that goes to the Core, with its instant ("ns address value").
 + * scripts/test-loop-skip.mjs compares two runs, one without the shortcuts of accel/tcg. */
-+static void vnext_log_write(uint64_t address, const uint8_t *payload, uint32_t bytes) {
++static void vnext_log_write(uint64_t address, uint32_t kind, const uint8_t *payload, uint32_t bytes) {
 +    static FILE *log;
 +    static bool opened;
 +    if (!opened) {
@@ -2698,16 +2707,53 @@ index 0000000000000000000000000000000000000000..06b722a5db1b713b139ec8097c7056ed
 +        if (path && *path) log = fopen(path, "w");
 +    }
 +    if (!log) return;
++    const int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    if (kind == 12 && bytes > 16) { /* a run: each of its writes, (base + i * step) | data[i] */
++        uint32_t base, step;
++        memcpy(&base, payload + 8, sizeof(base));
++        memcpy(&step, payload + 12, sizeof(step));
++        for (uint32_t i = 0; i < bytes - 16; i++) {
++            fprintf(log, "%" PRId64 " %08" PRIx64 " %" PRIx32 "\n", now, address, (base + i * step) | payload[16 + i]);
++        }
++        fflush(log);
++        return;
++    }
 +    uint64_t value = 0;
 +    if (bytes > 8) memcpy(&value, payload + 8, MIN(bytes - 8, sizeof(value)));
-+    fprintf(log, "%" PRId64 " %08" PRIx64 " %" PRIx64 "\n", qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), address, value);
++    fprintf(log, "%" PRId64 " %08" PRIx64 " %" PRIx64 "\n", now, address, value);
 +    fflush(log);
++}
++
++#define VNEXT_HELD_FLUSHES 4
++static void (*vnext_held_flush[VNEXT_HELD_FLUSHES])(void);
++static bool vnext_flushing_held; /* a flush is publishing: what it publishes goes as it is */
++
++void vnext_b_before_publish(void (*flush)(void)) {
++    for (unsigned i = 0; i < VNEXT_HELD_FLUSHES; i++) {
++        if (!vnext_held_flush[i] || vnext_held_flush[i] == flush) {
++            vnext_held_flush[i] = flush;
++            return;
++        }
++    }
++    abort();
++}
++
++static void vnext_flush_held(void) {
++    vnext_b_flush_held();
++}
++
++void vnext_b_flush_held(void) {
++    if (vnext_flushing_held || !vnext_held_flush[0]) return;
++    vnext_flushing_held = true;
++    for (unsigned i = 0; i < VNEXT_HELD_FLUSHES && vnext_held_flush[i]; i++) vnext_held_flush[i]();
++    vnext_flushing_held = false;
 +}
 +
 +/* `until`: 0 for an event the Core acts on at its own instant, else see vnext_b_gpio_write_deferred(). */
 +static VnextPublishResult vnext_publish_write(uint64_t address, uint32_t kind, const void *payload, uint32_t bytes,
 +                                              uint64_t until) {
 +    if (!vnext_b_active()) return VNEXT_PUBLISHED;
++    vnext_flush_held();
 +    CPUState *cpu = vnext_exec_cpu();
 +    /* A bottom half or a peripheral timer has current_cpu NULL. It belongs to
 +     * the fixed producer lane 0; use that lane's live CPU as the stop/resume
@@ -2754,6 +2800,7 @@ index 0000000000000000000000000000000000000000..06b722a5db1b713b139ec8097c7056ed
 +            vnext_transport_pause(lane, true);
 +            vnext_blocked[lane] = true;
 +            cpu_stop_current();
++            vnext_flushing_held = false; /* the access runs again, and the flush with it */
 +            cpu_loop_exit_restore(cpu, cpu->mem_io_pc);
 +        }
 +        /* Non-vCPU producer (a BH or timer callback, e.g. ESP32 UART's TX BH): never stop a CPU,
@@ -2771,7 +2818,7 @@ index 0000000000000000000000000000000000000000..06b722a5db1b713b139ec8097c7056ed
 +    event->kind = kind; event->endpoint = 0; event->bytes = bytes;
 +    memcpy(event->payload, payload, bytes);
 +    event->sequence = write;
-+    vnext_log_write(address, payload, bytes);
++    vnext_log_write(address, kind, payload, bytes);
 +    if (deferred) {
 +        event->flags = VNEXT_EVENT_DEFERRED;
 +        memcpy(event->payload + bytes, &until, sizeof(until));
@@ -3086,6 +3133,7 @@ index 0000000000000000000000000000000000000000..06b722a5db1b713b139ec8097c7056ed
 + * published during the hold and the release must wait for the Core to see it too. */
 +static void vnext_lockstep_request(uint64_t now) {
 +    VnextControl *c = vnext_control;
++    vnext_flush_held();
 +    if (qatomic_read(&vnext_reply_holding)) {
 +        /* Something needs the Core during a hold for an I2C reply: it becomes an ordinary hold, whose release also
 +         * runs the step's timer again. */
@@ -4064,6 +4112,8 @@ index 0000000000000000000000000000000000000000..06b722a5db1b713b139ec8097c7056ed
 +int64_t vnext_b_lockstep_input_holds_until(void) { return 0; }
 +void vnext_b_lockstep_account_exec(int64_t host_ns) { (void)host_ns; }
 +void vnext_b_lockstep_passed(void) {}
++void vnext_b_before_publish(void (*flush)(void)) { (void)flush; }
++void vnext_b_flush_held(void) {}
 +#endif
 diff --git a/tests/unit/test-vnext-b-classify.c b/tests/unit/test-vnext-b-classify.c
 new file mode 100644

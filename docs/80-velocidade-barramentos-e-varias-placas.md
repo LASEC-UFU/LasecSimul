@@ -105,7 +105,8 @@ Três defeitos apareceram com o menu "Depurar com GDB" no STM32:
 - **SPI entre dois MCUs**, ou entre um MCU e um pino de entrada qualquer: vai borda a borda, ~9 µs por borda no Core (era ~20). Rajadas
   curtas não se notam; um fluxo contínuo a 5 MHz fica em 0,01x. A saída é o escravo do outro MCU receber bytes inteiros, como as
   telas.
-- **SPI contínuo a 5 MHz com o programa girando no SR**: ~0,5x, limite do QEMU num núcleo (um byte a cada 1,5 µs).
+- **SPI contínuo a 5 MHz com o programa girando no SR**: ~0,5x, limite do QEMU num núcleo (um byte a cada 1,5 µs). Estudado no documento 81;
+  telas por DMA, `writeBytes()` do ESP32 e o acesso a periférico em geral ficaram mais rápidos no documento 82.
 - **Duas placas na mesma simulação, as duas com a UART sem parar**: 0,48x. O Core tem um núcleo só para as bordas das duas.
 
 ## Medir de novo
