@@ -333,6 +333,10 @@ typedef struct LsdnGuestEvent {
 
 /* get_guest_interface (ABI 3.8). */
 #define LSDN_GUEST_WORDS 16
+/* ABI 3.12: quantas palavras get_guest_inputs pode preencher (o snapshot do vNext-B 1.6 tem 256 bytes). As 16 primeiras como
+ * antes; as outras so' chegam ao QEMU de um Core com o vNext-B 1.6. LSDN_GUEST_WORDS continua o limite das palavras empurradas
+ * (LsdnGuestInterface). */
+#define LSDN_GUEST_SNAPSHOT_WORDS 32
 typedef struct LsdnGuestInterface {
     /* As primeiras palavras do snapshot (get_guest_inputs) que, quando mudam, vao tambem como evento ao
      * registrador pushed_word_address[i]: os niveis dos pads, para uma interrupcao por borda acontecer na

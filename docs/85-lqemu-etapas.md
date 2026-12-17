@@ -455,3 +455,36 @@ Ciclos medidos pelo firmware idênticos; exatidão nos laços (modos 1–3) idê
 o teste diferencial da UART não acharia: nas rotas dos timers, o índice é `timer × 4 + canal` (`timChannel`), e eu o usava como o
 número do timer; um timer com um canal num fio de volta podia passar por quieto, e três verificações de timer falharam (PWM medido,
 pulso único, WFE), com os dois QEMUs. Corrigido; autoteste, HAL e duas placas: tudo certo. A placa ESP32 com o Core novo: tudo certo.
+
+### Fase A no ESP32 [M]
+
+O retrato do ESP32 já usava as 16 palavras (o toque capacitivo ocupa as três últimas): o vNext-B foi a 1.6, com o retrato de 256
+bytes. Os primeiros 128 ficam onde estavam; o QEMU lê o resto só de um Core 1.6 (`LSDN_GUEST_SNAPSHOT_WORDS` = 32; o limite das
+palavras empurradas, `LSDN_GUEST_WORDS`, segue 16, pois muda o tamanho de `LsdnGuestInterface`). O adaptador do ESP32 põe nas
+palavras 16 (os pads que não voltam e sem interrupção de GPIO armada), 17 (as UARTs com o TX todo quieto, e LEDC, RMT e MCPWM) e 18 (a
+máscara de pads armados usada). O QEMU (`esp_quiet_write`) trata como quieta a escrita no GPIO_OUT/OUT1 que só move pads quietos (o
+modelo publica W1TS e W1TC como o GPIO_OUT completo, antes de atualizar o registrador: `velho ^ novo`). A UART do ESP32 já sai em
+escritas adiadas, que não param o QEMU. O despertar quieto vale só para as UARTs: o LEDC, o RMT e a MCPWM têm interrupções que o Core
+modela, e um despertar deles pode chegar ao firmware sem passar por pino nenhum.
+
+Firmwares novos em `engine/benchmarks/firmware/esp32-uart` (PlatformIO): `imprime`, `imprime-botao`, `pisca-botao` (LED a 10 kHz com
+um `attachInterrupt` num pino solto) e `pisca`; `engine/benchmarks/lib/esp32-exato.mjs` coleta as linhas `[V]` (voltas do laço por
+segundo de tempo do chip).
+
+| ESP32, tempo real | Referência (Core antigo) | Referência (Core novo) | Fase A |
+|---|---|---|---|
+| imprimindo com o botão armado | 12.947 paradas/s, 36 % | 301 paradas/s, 8 % | 309 paradas/s, 10 % |
+| LED a 10 kHz com o botão armado | 20.614 paradas/s, 115 % | 20.432, 113 % | **365 paradas/s, 58 %** |
+
+O primeiro caso já cai com o Core novo (o horizonte sem os despertares quietos das UARTs); o segundo pede a escrita quieta no QEMU.
+
+Exatidão a `rate 0`: no `pisca` (sem o botão, o mesmo padrão de paradas nas duas versões) as linhas são idênticas e repetem. No
+`pisca-botao`, a referência repete três vezes e o candidato troca um 19.599 por um 19.600 entre dois segundos (o total igual). O
+motivo é do ESP32 de dois núcleos: o QEMU os intercala em fatias, e cada parada corta a fatia; mudar onde se para desloca o
+intercalamento em uma volta do laço. Isso já acontece hoje sempre que o circuito muda as paradas (ligar um analisador, armar uma
+interrupção). **Fica para a etapa 6 (sincronização de vários núcleos): o intercalamento precisa ser fixo no tempo virtual, não
+depender de onde o Core para o QEMU.** No STM32 (um núcleo) tudo saiu idêntico. No `imprime` a própria referência não repete de
+uma rodada para outra (173 a 176 linhas por segundo): outra não determinação do ESP32 a investigar.
+
+Funcionais com o Core novo e os dois QEMUs candidatos: placas ESP32, ESP32-S3, S3 OTG, duas S3, os três chips juntos (tudo certo),
+bateria de firmwares do ESP32 30/30; STM32 autoteste, HAL e duas placas (tudo certo), exatidão da UART do STM32 idêntica.

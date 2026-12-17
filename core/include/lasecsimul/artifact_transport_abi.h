@@ -5,7 +5,7 @@
 
 #define LASEC_AT_MAGIC UINT64_C(0x4C415443564E4251)
 #define LASEC_AT_ABI_MAJOR 1u
-#define LASEC_AT_ABI_MINOR 5u
+#define LASEC_AT_ABI_MINOR 6u
 #define LASEC_AT_MAX_LANES 16u
 #define LASEC_AT_MAX_ENDPOINTS 64u
 #define LASEC_AT_MAX_RESPONSES 16u
@@ -16,7 +16,10 @@
  * SR/TEC/REC [96,99) and, in byte 100, bit 0 = an interrupt of a Core-modeled peripheral is armed; the
  * touch sensor's external capacitance per SENS channel (0.1 pF) [104,124) and its last finished probe
  * [124,126). QEMU's VnextSnapshot (softmmu/vnext_b.c) matches. */
-#define LASEC_AT_SNAPSHOT_BYTES 128u
+/* 256 since 1.6 (2026-12-17): the adapter's words 16-31 (mcu_abi.h 3.12 LSDN_GUEST_SNAPSHOT_WORDS), where the ESP family
+ * says which outputs come back to the firmware by no path. The first 128 bytes stay where they were; an artifact reads the
+ * rest only from a Core whose abi_minor is 6 or more. */
+#define LASEC_AT_SNAPSHOT_BYTES 256u
 #define LASEC_AT_BATCH_MAX_SEGMENTS 16u
 #define LASEC_AT_KIND_READ_REQUEST 3u
 #define LASEC_AT_KIND_WRITE 10u

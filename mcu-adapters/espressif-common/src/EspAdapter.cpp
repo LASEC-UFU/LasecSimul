@@ -667,6 +667,10 @@ struct Esp32SharedState {
     uint64_t pinEdgesRequired = ~0ull; // os observados que nao sao LSDN_PIN_OBSERVED_SAMPLED
     uint64_t routeEpoch = 1;           // muda com tudo de que spiSilence depende
     uint64_t pinSteady = 0;            // mcu_abi.h 3.11 (set_pin_steady), por indice de get_pin_map
+    uint64_t pinFeedsBack = ~0ull;     // mcu_abi.h 3.12 (set_pin_feeds_back): o que o pino faz pode voltar ao firmware
+    // As palavras 16-18 do snapshot (ABI 3.12): refeitas so' quando as rotas, as interrupcoes armadas ou o circuito mudam
+    std::array<uint64_t, 3> quietWords{};
+    bool quietStale = true;
     // mcu_abi.h 3.3 (set_spi_byte_pairs): pares (clock, dado) de get_pin_map em que o SPI pode
     // transmitir bytes sem bordas. Tambem descreve o circuito, fora dos resets de periferico.
     std::vector<SpiBytePairPins> spiBytePairs;
@@ -1229,6 +1233,7 @@ void padRouteMasks(Esp32SharedState& chip, uint32_t pin, const PadRoute& route, 
     const uint32_t conf = chip.gpioPinRegs[pin]; // INT_TYPE [9:7], INT_ENA [17:13]
     const bool armed = ((conf >> 7) & 7u) != 0 && (conf & 0x3E000u) != 0;
     chip.gpioIrqArmed = (chip.gpioIrqArmed & ~bit) | (armed ? bit : 0u);
+    chip.quietStale = true;
 }
 
 void padRoutesRefreshAll(Esp32SharedState& chip) {
@@ -5545,9 +5550,36 @@ uint8_t spiGuestForecast(Esp32SharedState& chip, uint32_t index) {
 // kI2sCoreObserve), e nos bytes 102 e 103 o que cada SPI sabe do seu MISO (spiGuestForecast); as capacitancias do toque em
 // 0,1 pF, slot k nas 13..15 ate' o 11 e na 8 dali em diante (a dos PCNT 4-7, que um chip com tantos pads nao tem), seguidas
 // do numero do pedido medido (hw/misc/esp_vnext.c).
+/* mcu_abi.h 3.12: as saidas quietas -- o que sai por elas nao volta ao firmware pelo circuito e nenhuma interrupcao de GPIO
+ * vigia o pad. Uma escrita que so' move estas nao espera o Core. [0]: os pads (bit = GPIO). [1]: bits 0-2 as UARTs (o TX, e na
+ * UART0 de um chip com pinos dedicados tambem o UART0_TX), 8 o LEDC, 9 o RMT, 10-11 as MCPWM, todas as saidas assim. [2]: os
+ * pads com interrupcao armada com que isto foi calculado (o QEMU compara com os dele). */
+void refreshQuietWords(Esp32SharedState& chip) {
+    chip.quietStale = false;
+    uint64_t pads = 0;
+    for (uint32_t pad = 0; pad < kGpioCount; ++pad)
+        if (((chip.pinFeedsBack >> pad) & 1u) == 0 && ((chip.gpioIrqArmed >> pad) & 1u) == 0) pads |= 1ull << pad;
+    uint64_t modules = 0;
+    for (uint32_t i = 0; i < chip.uartTxPads.size(); ++i) {
+        bool quiet = (chip.uartTxPads[i] & ~pads) == 0;
+        if (kHasUart0Pins && i == 0) quiet = quiet && ((chip.pinFeedsBack >> (kPinMapUart0Tx & 63u)) & 1u) == 0;
+        if (quiet) modules |= 1ull << i;
+    }
+    bool ledc = true, rmt = true, mcpwm[2] = {true, true};
+    for (uint32_t pad = 0; pad < chip.padRoutes.size(); ++pad) {
+        if ((pads >> pad) & 1u) continue;
+        const SignalDesc& out = chip.padRoutes[pad].output;
+        if (out.kind == SignalKind::Ledc) ledc = false;
+        if (out.kind == SignalKind::Rmt) rmt = false;
+        if (out.kind == SignalKind::McpwmOut && out.index / 6 < 2) mcpwm[out.index / 6] = false;
+    }
+    modules |= (ledc ? 1ull << 8 : 0u) | (rmt ? 1ull << 9 : 0u) | (mcpwm[0] ? 1ull << 10 : 0u) | (mcpwm[1] ? 1ull << 11 : 0u);
+    chip.quietWords = {pads, modules, chip.gpioIrqArmed};
+}
+
 uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWords, uint32_t count) {
     Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
-    std::array<uint64_t, 16> w{};
+    std::array<uint64_t, LSDN_GUEST_SNAPSHOT_WORDS> w{};
     w[0] = readPort(chip, false);
     w[1] = readPort(chip, true);
     for (uint32_t pad = 0; pad < kAdcPadCount; ++pad) {
@@ -5575,6 +5607,8 @@ uint32_t getGuestInputs(LsdnMcuAdapter* adapter, uint64_t nowNs, uint64_t* outWo
         const uint32_t word = slot < 12 ? 13 + slot / 4 : 8;
         w[word] |= value << (16u * (slot < 12 ? slot % 4 : slot - 12));
     }
+    if (chip.quietStale) refreshQuietWords(chip);
+    std::copy(chip.quietWords.begin(), chip.quietWords.end(), w.begin() + 16);
     if (outWords) std::copy_n(w.begin(), std::min<size_t>(count, w.size()), outWords);
 
     uint32_t flags = armed ? LSDN_GUEST_INTERRUPT_ARMED : 0u;
@@ -5725,6 +5759,27 @@ void setPinTransitionsObserved(LsdnMcuAdapter* adapter, uint32_t pin, int32_t ob
     ++chip.routeEpoch;
 }
 
+void setPinFeedsBack(LsdnMcuAdapter* adapter, uint32_t pin, int32_t feedsBack) {
+    Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
+    if (pin >= kPinMapCount) return;
+    const uint64_t bit = 1ull << pin;
+    chip.pinFeedsBack = feedsBack != 0 ? chip.pinFeedsBack | bit : chip.pinFeedsBack & ~bit;
+    chip.quietStale = true;
+}
+
+// mcu_abi.h 3.12: o despertar das UARTs so' move o TX (o RX recebendo ja' o faz rigido). O do LEDC, do RMT e das MCPWM fica
+// fora: os tres tem interrupcoes que o Core modela, e um despertar deles pode chegar ao firmware sem passar por pino nenhum.
+// Na ordem de createModules().
+uint32_t getQuietModules(LsdnMcuAdapter* adapter, uint8_t* out, uint32_t count) {
+    Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
+    if (!out || count < kModuleCount) return 0;
+    if (chip.quietStale) refreshQuietWords(chip);
+    const uint64_t modules = chip.quietWords[1];
+    std::fill_n(out, kModuleCount, uint8_t{0});
+    for (uint32_t i = 0; i < 3; ++i) out[2 + i] = (modules >> i) & 1u;
+    return kModuleCount;
+}
+
 void setPinSteady(LsdnMcuAdapter* adapter, uint32_t pin, int32_t steady) {
     Esp32SharedState& chip = reinterpret_cast<Esp32AdapterState*>(adapter)->chip;
     if (pin >= kPinMapCount) return;
@@ -5754,7 +5809,7 @@ void setSpiBytePairsMiso(LsdnMcuAdapter* adapter, const uint32_t* clockPins, con
 const LsdnMcuVTable kVTable = {
     &create, &buildLaunchArgs, &getMemoryRegions, &getPinMap, &createModules, &destroy, &resolveI2cPin,
     &setPinTransitionsObserved, &setSpiBytePairs, &setSpiBytePairsMiso, &getGuestInputs, &getWakeups,
-    &getGuestInterface, &drainGuestEvents, &checkFirmware, &setPinSteady,
+    &getGuestInterface, &drainGuestEvents, &checkFirmware, &setPinSteady, &setPinFeedsBack, &getQuietModules,
 };
 
 } // namespace

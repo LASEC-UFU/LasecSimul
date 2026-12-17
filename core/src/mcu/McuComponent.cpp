@@ -1817,7 +1817,7 @@ void McuComponent::scheduleIsolatedRefresh(uint64_t nowNs, bool schedulerLockHel
 
 void McuComponent::publishVnextBGpioInputsLocked() {
     if (!m_controller.vnextBActive() || m_guestInputsFresh) return;
-    std::array<uint64_t, LSDN_GUEST_WORDS> words{};
+    std::array<uint64_t, LSDN_GUEST_SNAPSHOT_WORDS> words{};
     const std::optional<uint32_t> flags = m_adapter->guestInputs(m_scheduler.nowNsUnlocked(), words);
     if (!flags) {
         if (!std::exchange(m_guestInputsMissingReported, true))

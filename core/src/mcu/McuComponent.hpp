@@ -752,7 +752,7 @@ private:
     uint64_t m_lockstepReportAskedNs = 0;
     // Último snapshot publicado (ver publishVnextBGpioInputsLocked()): GPIO_IN, GPIO_IN1, as tensões
     // dos 18 pads de ADC, os 8 contadores do PCNT e os 6 TIMERn_STATUS do MCPWM.
-    std::array<uint64_t, 16> m_vnextBPublishedGpioIn{};
+    std::array<uint64_t, LSDN_GUEST_SNAPSHOT_WORDS> m_vnextBPublishedGpioIn{};
     uint32_t m_guestInputFlags = 0;          // LSDN_GUEST_* da última leitura
     bool m_guestInputsFresh = false;         // nada mudou desde que as entradas foram publicadas
     std::optional<uint64_t> m_pinStatesEpoch; // IMcuAdapter::stateEpoch() da ultima leitura dos pinos
