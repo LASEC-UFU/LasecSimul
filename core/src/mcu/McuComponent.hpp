@@ -643,6 +643,7 @@ private:
     uint64_t m_allPinsFedNs = 0;
     mutable QemuModule* m_lastFoundModule = nullptr;
     std::vector<uint64_t> m_wakeupDelayNs, m_wakeupHardDueNs; // scheduleWakeupsForAllModules()
+    std::vector<uint8_t> m_moduleQuiet; // ABI 3.12: o despertar so' move pinos que nao voltam (LockstepSync::Quiet)
     std::vector<Wakeup> m_moduleWakeups;
     // Segundo despertar, rígido, de módulos que o publicam (o TWAI): ver scheduleModuleHardWakeup().
     std::vector<Wakeup> m_moduleHardWakeups;

@@ -40,6 +40,9 @@ namespace lasecsimul::simulation {
 enum class LockstepSync : uint8_t {
     Soft,
     Hard,
+    /** Suave, e sem caminho a entrada de MCU nenhuma (mcu_abi.h 3.12: o despertar de um modulo cujas saidas nao voltam ao
+     * firmware pelo circuito). Nem uma interrupcao armada o ve: so' o horizonte de leitura conta com ele. */
+    Quiet,
 };
 
 class Scheduler {
@@ -147,6 +150,9 @@ public:
     /** Arma no instante `timeNs` (kTimerOff desarma). Quem decide o prazo sob o próprio mutex e só depois chama
      * aqui numera as decisões em `version`: uma mais velha que chegue atrasada não desfaz a mais nova. O callback
      * já retirado da fila por outra thread ainda roda: o dono confere o prazo dele. */
+    /** O proximo evento que pode chegar a uma entrada de MCU (sem os LockstepSync::Quiet), como a fila estava no ultimo
+     * publishQueueLocked(). */
+    uint64_t nextLoudEventSnapshotNs() const { return m_nextLoudEventSnapshotNs.load(std::memory_order_acquire); }
     void setTimer(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
         bool armed;
         {
@@ -159,7 +165,7 @@ public:
     bool setTimerUnlocked(const std::shared_ptr<Timer>& timer, uint64_t timeNs, LockstepSync sync, uint64_t version) {
         if (version < timer->m_version) return false;
         timer->m_version = version;
-        m_events.set(timer, timeNs, sync == LockstepSync::Hard);
+        m_events.set(timer, timeNs, sync == LockstepSync::Hard, sync == LockstepSync::Quiet);
         publishQueueLocked();
         return timeNs != kTimerOff;
     }
@@ -435,6 +441,7 @@ private:
         m_pendingEventSnapshot.store(m_events.size(), std::memory_order_relaxed);
         m_nextEventSnapshotNs.store(m_events.nextTimeNs(), std::memory_order_release);
         m_nextHardEventSnapshotNs.store(m_events.nextHardTimeNs(), std::memory_order_release);
+        m_nextLoudEventSnapshotNs.store(m_events.nextLoudTimeNs(), std::memory_order_release);
     }
     void signalWorkAvailable() {
         m_workGeneration.fetch_add(1, std::memory_order_seq_cst);
@@ -556,6 +563,8 @@ private:
     std::atomic<uint64_t> m_nextEventSnapshotNs{std::numeric_limits<uint64_t>::max()};
     /** O mesmo para os eventos LockstepSync::Hard. */
     std::atomic<uint64_t> m_nextHardEventSnapshotNs{std::numeric_limits<uint64_t>::max()};
+    /** E para todos menos os LockstepSync::Quiet. */
+    std::atomic<uint64_t> m_nextLoudEventSnapshotNs{std::numeric_limits<uint64_t>::max()};
     /** true enquanto a worker está numa espera temporizada em m_pacingWake (ver signalWorkAvailable). */
     std::atomic<bool> m_workerTimedWait{false};
     /** Threads bloqueadas em synchronized() esperando m_mutex (ver synchronized()). */

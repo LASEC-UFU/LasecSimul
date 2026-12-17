@@ -432,3 +432,26 @@ mesma hora e na mesma montagem: 78–80 % cada, sem regressão.
 
 O lado do QEMU está no rascunho (ramo `lqemu-etapa4`); vai aos patches oficiais com a fase A do ESP32, para uma compilação e um aceite
 só.
+
+### Fase A, segunda parte: eventos quietos [M]
+
+Com uma interrupção de pino armada (um botão com `attachInterrupt`) o QEMU parava a cada escrita (`irq_armed`), e o Core punha o
+horizonte no próximo evento de qualquer tipo, inclusive o fim de cada quadro de uma USART cujo TX não volta a lugar nenhum. A escrita
+quieta já dispensava a parada; faltava o horizonte. Agora:
+
+- a fila de eventos tem a classe `LockstepSync::Quiet` (suave, sem caminho a entrada de MCU nenhuma), com um heap dos eventos
+  "audíveis" (`EventQueue::nextLoudTimeNs`, `Scheduler::nextLoudEventSnapshotNs`);
+- ABI 3.12 `get_quiet_modules`: de cada módulo, se o despertar dele só move saídas que não voltam; o `McuComponent` arma o despertar
+  suave de um módulo quieto como `Quiet`;
+- com interrupção armada, o horizonte é o próximo evento audível; o horizonte de leitura continua sendo o próximo evento de qualquer
+  tipo (ler o próprio pino continua exato).
+
+| `uart-exato-m5`: só transmitindo, EXTI0 armada num pino solto | Paradas/s | Core + QEMU |
+|---|---|---|
+| referência | 12.900 (por escrita) | 33 % |
+| fase A | **421** | **12 %** |
+
+Ciclos medidos pelo firmware idênticos; exatidão nos laços (modos 1–3) idêntica com o Core novo. O teste da placa achou um erro meu que
+o teste diferencial da UART não acharia: nas rotas dos timers, o índice é `timer × 4 + canal` (`timChannel`), e eu o usava como o
+número do timer; um timer com um canal num fio de volta podia passar por quieto, e três verificações de timer falharam (PWM medido,
+pulso único, WFE), com os dois QEMUs. Corrigido; autoteste, HAL e duas placas: tudo certo. A placa ESP32 com o Core novo: tudo certo.

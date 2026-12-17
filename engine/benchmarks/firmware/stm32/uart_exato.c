@@ -6,7 +6,8 @@
  *   MODO 2  um byte por vez, com uma pausa pseudoaleatória (0 a ~3 quadros) depois de cada eco: a linha em repouso
  *   MODO 3  recepção por interrupção (RXNEIE), envio contínuo por polling
  *   MODO 4  só envia, sem parar (um Serial.print contínuo; o receptor ligado, o fio que for): uma linha a cada BLOCO*10
- *           bytes com os ciclos que levaram */
+ *           bytes com os ciclos que levaram
+ *   MODO 5  o 4 com uma interrupção de pino armada (a EXTI0 no PA0, um botão que nunca é apertado) */
 #include "selftest.h"
 #ifndef MODO
 #define MODO 1
@@ -35,6 +36,15 @@ static void got(uint8_t byte, uint32_t sr)
     }
 }
 
+#if MODO == 5
+static volatile uint32_t pressed;
+static void exti0_irq(void)
+{
+    EXTI_PR = 1u;
+    pressed++;
+}
+#endif
+
 #if MODO == 3
 static void usart2_irq(void)
 {
@@ -60,7 +70,12 @@ int main(void)
     say("[BENCH] uart_exato %d", MODO);
     last = cycles_now();
     uint8_t next = 0;
-#if MODO == 4
+#if MODO == 5
+    irq_on(6, exti0_irq);
+    EXTI_RTSR |= 1u;
+    EXTI_IMR |= 1u;
+#endif
+#if MODO == 4 || MODO == 5
     for (uint32_t sent = 0, from = cycles_now();;) {
         while (!(USART_SR(USART2_BASE) & USART_SR_TXE)) {}
         USART_DR(USART2_BASE) = next++;

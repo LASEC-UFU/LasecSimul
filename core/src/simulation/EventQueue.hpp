@@ -35,6 +35,7 @@ public:
         uint64_t timeNs = 0;
         uint32_t componentIndex = kNone;
         bool hard = false;
+        bool quiet = false;           // nao alcanca entrada de MCU nenhuma (LockstepSync::Quiet)
         Callback callback;            // evento avulso
         std::shared_ptr<Timer> timer; // ou um temporizador
     };
@@ -43,22 +44,25 @@ public:
     size_t size() const { return m_all.keys.size(); }
     uint64_t nextTimeNs() const { return m_all.keys.empty() ? UINT64_MAX : m_all.keys.front().timeNs; }
     uint64_t nextHardTimeNs() const { return m_hard.keys.empty() ? UINT64_MAX : m_hard.keys.front().timeNs; }
+    /** O proximo evento que pode chegar a uma entrada de MCU (todos menos os LockstepSync::Quiet). */
+    uint64_t nextLoudTimeNs() const { return m_loud.keys.empty() ? UINT64_MAX : m_loud.keys.front().timeNs; }
     uint32_t nextComponentIndex() const { return m_slots[m_all.keys.front().slot].event.componentIndex; }
     bool nextIsTimer() const { return !m_all.keys.empty() && m_slots[m_all.keys.front().slot].event.timer != nullptr; }
 
-    void push(uint64_t timeNs, uint32_t componentIndex, Callback callback, bool hard) {
-        insert(Event{timeNs, componentIndex, hard, std::move(callback), nullptr});
+    void push(uint64_t timeNs, uint32_t componentIndex, Callback callback, bool hard, bool quiet = false) {
+        insert(Event{timeNs, componentIndex, hard, quiet && !hard, std::move(callback), nullptr});
     }
 
     /** Arma (ou rearma) o temporizador; `timeNs` UINT64_MAX o tira da fila. */
-    void set(const std::shared_ptr<Timer>& timer, uint64_t timeNs, bool hard) {
+    void set(const std::shared_ptr<Timer>& timer, uint64_t timeNs, bool hard, bool quiet = false) {
         const uint32_t slot = timer->m_slot;
+        quiet = quiet && !hard;
         if (timeNs == UINT64_MAX) {
             if (slot != kNone) take(slot);
             return;
         }
         if (slot == kNone) {
-            timer->m_slot = insert(Event{timeNs, kNone, hard, {}, timer});
+            timer->m_slot = insert(Event{timeNs, kNone, hard, quiet, {}, timer});
             return;
         }
         Slot& entry = m_slots[slot];
@@ -69,6 +73,10 @@ public:
         else if (hard) m_hard.insert(m_slots, slot, timeNs, sequence, &Slot::hardPosition);
         else if (entry.event.hard) m_hard.remove(m_slots, slot, &Slot::hardPosition);
         entry.event.hard = hard;
+        if (!quiet && !entry.event.quiet) m_loud.move(m_slots, slot, timeNs, sequence, &Slot::loudPosition);
+        else if (!quiet) m_loud.insert(m_slots, slot, timeNs, sequence, &Slot::loudPosition);
+        else if (!entry.event.quiet) m_loud.remove(m_slots, slot, &Slot::loudPosition);
+        entry.event.quiet = quiet;
     }
 
     Event popNext() { return take(m_all.keys.front().slot); }
@@ -80,6 +88,7 @@ public:
         m_free.clear();
         m_all.keys.clear();
         m_hard.keys.clear();
+        m_loud.keys.clear();
         m_nextSequence = 0;
     }
 
@@ -88,6 +97,7 @@ private:
         Event event;
         uint32_t position = kNone;
         uint32_t hardPosition = kNone;
+        uint32_t loudPosition = kNone;
     };
     struct Key {
         uint64_t timeNs;
@@ -154,6 +164,7 @@ private:
         const Event& stored = m_slots[slot].event;
         m_all.insert(m_slots, slot, stored.timeNs, sequence, &Slot::position);
         if (stored.hard) m_hard.insert(m_slots, slot, stored.timeNs, sequence, &Slot::hardPosition);
+        if (!stored.quiet) m_loud.insert(m_slots, slot, stored.timeNs, sequence, &Slot::loudPosition);
         return slot;
     }
 
@@ -161,6 +172,7 @@ private:
         Slot& entry = m_slots[slot];
         m_all.remove(m_slots, slot, &Slot::position);
         if (entry.event.hard) m_hard.remove(m_slots, slot, &Slot::hardPosition);
+        if (!entry.event.quiet) m_loud.remove(m_slots, slot, &Slot::loudPosition);
         Event event = std::move(entry.event);
         entry.event = {};
         if (event.timer) event.timer->m_slot = kNone;
@@ -172,6 +184,7 @@ private:
     std::vector<uint32_t> m_free;
     Heap m_all;
     Heap m_hard; // so' os rigidos (ver LockstepSync): o proximo deles limita o horizonte do guest
+    Heap m_loud; // todos menos os quietos: com uma interrupcao armada, o proximo deles limita o horizonte
     uint64_t m_nextSequence = 0;
 };
 

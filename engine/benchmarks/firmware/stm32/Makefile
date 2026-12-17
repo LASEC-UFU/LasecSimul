@@ -18,7 +18,7 @@ BUILD = build
 
 SPI = $(foreach m,1 2 3 4 5,$(foreach b,0 1 3,spi-m$(m)-b$(b)-t1))
 ALL = $(SPI) acesso-a1 acesso-a2 acesso-a3 hal-spi-b0 hal-spi-b3 fp irq-10k irq-50k irq-100k ocioso uart-exato-m1 \
-      uart-exato-m2 uart-exato-m3 uart-exato-m4
+      uart-exato-m2 uart-exato-m3 uart-exato-m4 uart-exato-m5
 all: $(addprefix $(BUILD)/,$(addsuffix .elf,$(ALL)))
 
 define spi_rule

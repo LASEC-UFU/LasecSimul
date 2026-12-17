@@ -322,8 +322,11 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     // Sem interrupção armada o guest só para no próximo despertar rígido DELE: antes era o de qualquer MCU da sessão, e
     // cada byte de I2C de uma placa segurava as outras.
     (void)nextHardEventNs;
-    const uint64_t horizonNs = toArtifact(!lockstepSoftEventsEnabled() || (m_guestInputFlags & LSDN_GUEST_INTERRUPT_ARMED) != 0 ? nextEventNs
-                                                                          : std::max(ownNextHardEventNs(), nextEventNs));
+    // Com uma interrupcao armada, todo evento que pode chegar a uma entrada de MCU; os quietos (ABI 3.12), nao.
+    const uint64_t loudNs = std::max(nextEventNs, m_scheduler.nextLoudEventSnapshotNs());
+    const uint64_t horizonNs = toArtifact(!lockstepSoftEventsEnabled() ? nextEventNs
+                                          : (m_guestInputFlags & LSDN_GUEST_INTERRUPT_ARMED) != 0 ? loudNs
+                                                                                                  : std::max(ownNextHardEventNs(), nextEventNs));
     if (lockstepTraceEnabled()) ++g_lockstepTrace.cycles;
     if (syncSeq == m_lockstepPublishedSeq && timeNs == m_lockstepPublishedTimeNs &&
         horizonNs == m_lockstepPublishedHorizonNs && inputHorizonNs == m_lockstepPublishedInputHorizonNs &&
@@ -1345,8 +1348,11 @@ void McuComponent::scheduleModuleWakeup(size_t moduleIndex, uint64_t delayNs, ui
     const bool soft = lockstepSoftModule(m_modules[moduleIndex]->kind()) &&
                       !(m_modules[moduleIndex]->kind() == ModuleKind::Usart &&
                         m_modules[moduleIndex]->readRegister(m_modules[moduleIndex]->memStart() + LSDN_USART_CORE_RX_BUSY) != 0);
+    // ABI 3.12: o de um modulo cujas saidas nao voltam ao firmware nao alcanca entrada nenhuma, nem com uma interrupcao armada
+    const bool quiet = soft && moduleIndex < m_moduleQuiet.size() && m_moduleQuiet[moduleIndex] != 0;
     arm(wakeup, dueNs, deferred ? dueNs : m_scheduler.nowNs() + delayNs,
-        soft ? simulation::LockstepSync::Soft : simulation::LockstepSync::Hard, schedulerLockHeld, deferred);
+        quiet ? simulation::LockstepSync::Quiet : soft ? simulation::LockstepSync::Soft : simulation::LockstepSync::Hard,
+        schedulerLockHeld, deferred);
 }
 
 void McuComponent::scheduleWakeupsForAllModules(uint64_t nowNs, bool schedulerLockHeld,
@@ -1365,6 +1371,8 @@ void McuComponent::scheduleWakeupsForAllModules(uint64_t nowNs, bool schedulerLo
             m_wakeupHardDueNs[i] = QemuModule::kNoWakeup;
         }
     }
+    m_moduleQuiet.resize(m_modules.size());
+    if (!m_adapter->quietModules(m_moduleQuiet)) std::fill(m_moduleQuiet.begin(), m_moduleQuiet.end(), uint8_t{0});
     for (size_t i = 0; i < m_modules.size(); ++i) {
         if (m_wakeupHardDueNs[i] != QemuModule::kNoWakeup || m_moduleHardWakeups[i].dueNs != QemuModule::kNoWakeup)
             scheduleModuleHardWakeup(i, m_wakeupHardDueNs[i], nowNs, schedulerLockHeld, deferred);

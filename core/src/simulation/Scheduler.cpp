@@ -78,7 +78,7 @@ bool hostHasSpareCores() {
 } // namespace
 
 void Scheduler::pushEventLocked(uint64_t timeNs, uint32_t componentIndex, EventCallback callback, LockstepSync sync) {
-    m_events.push(timeNs, componentIndex, std::move(callback), sync == LockstepSync::Hard);
+    m_events.push(timeNs, componentIndex, std::move(callback), sync == LockstepSync::Hard, sync == LockstepSync::Quiet);
     publishQueueLocked();
 }
 

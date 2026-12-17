@@ -153,6 +153,17 @@ void NativeMcuAdapterProxy::setPinFeedsBack(uint32_t pinIndex, bool feedsBack) {
         m_health = PluginHealthStatus::Faulted;
 }
 
+bool NativeMcuAdapterProxy::quietModules(std::span<uint8_t> out) {
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 12 || !vt->get_quiet_modules || m_health == PluginHealthStatus::Faulted) return false;
+    uint32_t filled = 0;
+    if (!CrashGuard::call(m_chipId, [&] { filled = vt->get_quiet_modules(m_handle, out.data(), static_cast<uint32_t>(out.size())); })) {
+        m_health = PluginHealthStatus::Faulted;
+        return false;
+    }
+    return filled == out.size();
+}
+
 void NativeMcuAdapterProxy::setSpiBytePairs(std::span<const uint32_t> clockPins, std::span<const uint32_t> dataPins) {
     const LsdnMcuVTable* vt = m_module->mcuVTable();
     // O slot só existe na vtable de um plugin de minor >= 3.

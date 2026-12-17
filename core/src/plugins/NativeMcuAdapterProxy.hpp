@@ -51,6 +51,7 @@ public:
     void setPinTransitionsObserved(uint32_t pinIndex, PinObservation observation) override;
     void setPinSteady(uint32_t pinIndex, bool steady) override;
     void setPinFeedsBack(uint32_t pinIndex, bool feedsBack) override;
+    bool quietModules(std::span<uint8_t> out) override;
     void setSpiBytePairs(std::span<const uint32_t> clockPins, std::span<const uint32_t> dataPins) override;
     void setSpiBytePairsWithMiso(std::span<const uint32_t> clockPins, std::span<const uint32_t> dataPins,
                                  std::span<const uint32_t> misoPins) override;

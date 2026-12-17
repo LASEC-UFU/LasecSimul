@@ -907,6 +907,19 @@ void setPinFeedsBack(LsdnMcuAdapter* adapter, uint32_t pin, int32_t feedsBack) {
     chip.quietStale = true;
 }
 
+void refreshQuietWords(Chip& chip);
+
+// ABI 3.12: o despertar de uma USART so' move o TX (o RX recebendo ja' o faz rigido) e o de um timer, os canais
+uint32_t quietModules(LsdnMcuAdapter* adapter, uint8_t* out, uint32_t count) {
+    if (!out || count < kModuleCount) return 0;
+    Chip& chip = adapterOf(adapter).chip;
+    if (chip.quietStale) refreshQuietWords(chip);
+    std::fill_n(out, kModuleCount, uint8_t{0});
+    for (uint32_t i = 0; i < kUsartCount; ++i) out[kFirstUsartModule + i] = (chip.quietWords[1] >> i) & 1u;
+    for (uint32_t i = 0; i < kTimerCount; ++i) out[kFirstTimerModule + i] = (chip.quietWords[1] >> (16 + i)) & 1u;
+    return kModuleCount;
+}
+
 void setSpiPairsMiso(LsdnMcuAdapter* adapter, const uint32_t* clocks, const uint32_t* datas, const uint32_t* misos, uint32_t count) {
     Chip& chip = adapterOf(adapter).chip;
     const auto line = [](uint32_t pin) { return pin < kPins.size() ? uint32_t(kPins[pin]) : kNoLine; };
@@ -944,7 +957,8 @@ void refreshQuietWords(Chip& chip) {
         const AlternateFunction& route = chip.routes[line];
         if (q) continue;
         if (route.kind == SignalKind::UsartTx) loudModules |= 1u << route.index;
-        if (route.kind == SignalKind::TimCh || route.kind == SignalKind::TimChN) loudModules |= 1u << (16 + route.index);
+        // CHn e CHnN levam o timer e o canal (timChannel: timer * 4 + canal - 1)
+        if (route.kind == SignalKind::TimCh || route.kind == SignalKind::TimChN) loudModules |= 1u << (16 + route.index / 4);
     }
     for (uint32_t i = 0; i < kUsartCount; ++i)
         if (((loudModules >> i) & 1u) == 0) chip.quietWords[1] |= 1ull << i;
@@ -1048,6 +1062,7 @@ const LsdnMcuVTable kVTable = [] {
     v.check_firmware = checkFirmware;
     v.set_pin_steady = setPinSteady;
     v.set_pin_feeds_back = setPinFeedsBack;
+    v.get_quiet_modules = quietModules;
     return v;
 }();
 
