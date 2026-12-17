@@ -1043,10 +1043,10 @@ index 4ad7b043be014b98ae87408704c1b2597e6d9b20..46e487ae72f2294be15df10f40fa6549
      armv7m_load_kernel(ARM_CPU(first_cpu),
 diff --git a/hw/arm/stm32f405_simul.c b/hw/arm/stm32f405_simul.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..53a1a96af55ab1298969f56bc81b96ec5dd7b82a
+index 0000000000000000000000000000000000000000..631d05bc2a0c839e4beb163c9a38bd12c8e339c4
 --- /dev/null
 +++ b/hw/arm/stm32f405_simul.c
-@@ -0,0 +1,841 @@
+@@ -0,0 +1,882 @@
 +/*
 + * STM32F405 in LasecSimul (docs/79): an STM32F405RG with an 8 MHz crystal whose pins are the circuit of the simulator.
 + *
@@ -1094,6 +1094,7 @@ index 0000000000000000000000000000000000000000..53a1a96af55ab1298969f56bc81b96ec
 +#define GPIO_ADDR(port) (GPIO_BASE + 0x400u * (port))
 +#define GPIO_OSPEEDR 0x08
 +#define GPIO_IDR 0x10
++#define GPIO_ODR 0x14
 +#define RCC_BASE 0x40023800u
 +#define LASEC_CLOCK_HCLK (RCC_BASE + 0xF00)
 +#define LASEC_CLOCK_PCLK1 (RCC_BASE + 0xF04)
@@ -1210,11 +1211,15 @@ index 0000000000000000000000000000000000000000..53a1a96af55ab1298969f56bc81b96ec
 +    return vnext_b_gpio_read(GPIO_ADDR(port < 4 ? 0 : 4) + GPIO_IDR) >> (16 * (port % 4));
 +}
 +
++/* The pads an ODR write moves (BSRR and BRR come here as the ODR they make): f405_quiet_write asks, during publish() */
++static uint32_t odr_moved;
++
 +static void pads_write(void *opaque, Stm32l4x5GpioState *g, hwaddr offset, uint32_t value)
 +{
 +    if (offset == GPIO_OSPEEDR) {
 +        return; /* the circuit has no edge rates */
 +    }
++    odr_moved = offset == GPIO_ODR ? (g->odr ^ value) & 0xFFFF : 0xFFFF; /* the model updates ODR after this */
 +    publish(mmio_base(g) + offset, value);
 +}
 +
@@ -1749,6 +1754,41 @@ index 0000000000000000000000000000000000000000..53a1a96af55ab1298969f56bc81b96ec
 +}
 +
 +/*
++ * mcu_abi.h 3.12: in the snapshot the adapter gives the outputs that come back to the firmware by no path and that no EXTI
++ * watches -- word 14 the lines of ports A-D, word 15 the USARTs (bits 0-5, their TX) and timers (16-29, CHn and CHnN) all of
++ * whose outputs are such, and in 32-47 the EXTI lines it counted. A write that moves only those needs nothing from the Core.
++ * Only with a snapshot made after the last write that changed how the pads are routed, and with the EXTI lines armed now.
++ */
++#define SNAPSHOT_QUIET_LINES (8 * 14)
++#define SNAPSHOT_QUIET_MODULES (8 * 15)
++
++static bool f405_quiet_write(uint64_t address, uint64_t value)
++{
++    (void)value; /* the pads an ODR write moves come from pads_write (odr_moved) */
++    uint64_t lines, modules;
++
++    if (!vnext_b_snapshot_since(0) || !vnext_b_snapshot(SNAPSHOT_QUIET_LINES, &lines, sizeof(lines)) ||
++        !vnext_b_snapshot(SNAPSHOT_QUIET_MODULES, &modules, sizeof(modules)) ||
++        (uint32_t)(modules >> 32) != (stm32f4xx_exti_armed(&soc->exti) & 0xFFFF)) {
++        return false;
++    }
++    if (in_gpio(address) && (address & 0x3FF) == GPIO_ODR) {
++        const unsigned port = (address - GPIO_ADDR(0)) / 0x400;
++        return port < 4 && (odr_moved & ~(uint32_t)(lines >> (16 * port))) == 0;
++    }
++    for (int i = 0; i < STM_NUM_USARTS; i++) {
++        if (address == mmio_base(&soc->usart[i]) + USART_DR) {
++            return (modules >> i) & 1;
++        }
++    }
++    const Stm32TimerState *timer = timer_at(address);
++    if (timer && address != TIMER_WAVE(mmio_base((void *)timer), STM32_TIMER_WAVE_INPUTS)) {
++        return (modules >> (16 + (timer - soc->timer))) & 1;
++    }
++    return false;
++}
++
++/*
 + * The NRST pin. Low, it holds the chip in reset: the core does not run and every pad is in its reset state. When it
 + * rises the chip starts from the vector table, with what was in the SRAM and in the backup domain, and RCC_CSR adds
 + * PINRSTF. It also gets the core out of a Lockup.
@@ -1803,6 +1843,7 @@ index 0000000000000000000000000000000000000000..53a1a96af55ab1298969f56bc81b96ec
 +    .soft = f405_soft,
 +    .irq_armed = f405_irq_armed,
 +    .reaction_ns = f405_reaction_ns,
++    .quiet_write = f405_quiet_write,
 +    .register_event = f405_register_event,
 +    .uart_rx = f405_uart_rx,
 +    .credit_available = credit_available,

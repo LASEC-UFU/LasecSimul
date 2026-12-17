@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "48a536f752014a7fa94a189ad138cbd1e77116a2"
+    "tree": "430f97cdcabac49c861d7fd4fbe253f6d8914465"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -37,7 +37,7 @@
         "include/sysemu/sysemu.h",
         "tests/unit/test-vnext-b-*"
       ],
-      "sha256": "2b830bdc82a9398a878ca7437fceeb42af1fcc8b9554651a9d1ef26b1f4de681"
+      "sha256": "1ed40498523ef3989f12114910eae5d91bafa280689668acc7d2be4077560ee9"
     },
     {
       "file": "02-guest-time.patch",
@@ -226,7 +226,7 @@
         "hw/usb/dwc2-device.c",
         "include/hw/usb/dwc2-device.h"
       ],
-      "sha256": "375466da74c8625bc3d0f396a66624807c71ec1e81a2e7d9c44eeabc67974afb"
+      "sha256": "f639de46203e7f6cbb65dbdb33920309144676f31d5a87b59919ec234e4d725f"
     },
     {
       "file": "07-esp32-wifi.patch",
@@ -415,7 +415,7 @@
         "configs/devices/arm-softmmu/lasecsimul.mak",
         "tests/qtest/stm32/*"
       ],
-      "sha256": "0ea03e4fb3f2923f7fd446174c8ee34c2aba63a8e2cc155c40a0a8a1aa543184"
+      "sha256": "abd714318d786b9b80afe5ac900e2b640948eb8bf4cb87020f916f758cd1dbc7"
     },
     {
       "file": "13-host.patch",
@@ -518,19 +518,19 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "b7a9b725289c89abb991e86b294ca9a7d64738e5951f42f26912b9caefa348d8",
+      "sha256": "97abf872f932ee59cbb433e2bc2f15d69aa7f2894a1a554673df6ecde16b0db2",
       "tracked": true,
       "extra": {
-        "qemu-system-arm.exe": "fbf4552bc26060877beec73983c7435faf427f437483de4e452d440ceabd48f5"
+        "qemu-system-arm.exe": "f15bbeb5adee27437ab9ef82c31b5839d16058a4ae4884eeebae510fdc8763d6"
       }
     }
   },
   "previous": {
-    "gitCommit": "3b78a10f07c87acffee9145711b6a2f139fb0381",
-    "sha256": "7a8ab2f7ec7cd83b9d150e945e7053ceef0ba1fa612e054b524ace3eb826585c",
+    "gitCommit": "3433dec9adbe412798ef37a38988cbc393664a06",
+    "sha256": "b7a9b725289c89abb991e86b294ca9a7d64738e5951f42f26912b9caefa348d8",
     "extra": {
-      "qemu-system-arm.exe": "2fc5b208f4c53b14510c739959d2fb0bde2e3b6d10325da31e7b59f8d582f0e6"
+      "qemu-system-arm.exe": "fbf4552bc26060877beec73983c7435faf427f437483de4e452d440ceabd48f5"
     },
-    "note": "perf(qemu): device accesses cost less on both chips, and the S3 UART keeps its bytes"
+    "note": "feat(lqemu): benchmarks, idle and sync-cost work, in-process QEMU prototype"
   }
 }

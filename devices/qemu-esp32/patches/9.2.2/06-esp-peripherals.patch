@@ -832,10 +832,10 @@ index 0000000000000000000000000000000000000000..1cb02cefadef9230f30825c031ec8711
 +}
 diff --git a/hw/gpio/esp32_gpio_matrix.c b/hw/gpio/esp32_gpio_matrix.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..6850aa05dfff184630f2c998db5f3772ee317489
+index 0000000000000000000000000000000000000000..c02af1b40385dfc83db6ebe3a1a7721b0013d49d
 --- /dev/null
 +++ b/hw/gpio/esp32_gpio_matrix.c
-@@ -0,0 +1,413 @@
+@@ -0,0 +1,435 @@
 +/*
 + * ESP32 / ESP32-S3 GPIO peripheral and GPIO matrix
 + *
@@ -1007,6 +1007,28 @@ index 0000000000000000000000000000000000000000..6850aa05dfff184630f2c998db5f3772
 +        if( GPIO_PIN_INT_TYPE( conf ) && (conf & 0x3E000u) ) return true;
 +    }
 +    return false;
++}
++
++/* mcu_abi.h 3.12: the pads with an interrupt armed (bit = GPIO), as the adapter counts them */
++uint64_t esp32_gpio_vnext_irq_mask( void )
++{
++    uint64_t armed = 0;
++    if( !vnext_gpio_instance ) return 0;
++    for( int pin = 0; pin < vnext_gpio_instance->layout->pins && pin < 64; ++pin ){
++        const uint32_t conf = vnext_gpio_instance->gpio_pin[pin];
++        if( GPIO_PIN_INT_TYPE( conf ) && (conf & 0x3E000u) ) armed |= 1ull << pin;
++    }
++    return armed;
++}
++
++/* The pads a GPIO_OUT (0x04) or GPIO_OUT1 (0x10) store of `value` changes: mirror() publishes before it updates the
++ * register. Any other register: all of them. */
++uint64_t esp32_gpio_vnext_moved( uint32_t offset, uint64_t value )
++{
++    if( !vnext_gpio_instance ) return ~0ull;
++    if( offset == 0x04 ) return (vnext_gpio_instance->gpio_out ^ (uint32_t)value);
++    if( offset == 0x10 ) return (uint64_t)(vnext_gpio_instance->gpio_out1 ^ (uint32_t)value) << 32;
++    return ~0ull;
 +}
 +
 +/* Called from vnext_b.c's C2A consumer (main loop, BQL held) for each GPIO_IN / GPIO_IN1 word the
@@ -5604,10 +5626,10 @@ index 0000000000000000000000000000000000000000..dc723e5f1324549b3bcac29548a93905
 +DEFINE_TYPES(esp32_twai_types)
 diff --git a/hw/misc/esp_vnext.c b/hw/misc/esp_vnext.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..59594ea687eb9770b7a536949350d12926c7b038
+index 0000000000000000000000000000000000000000..9765b5368cb8ed4f5e2dfcbb4b63ff88514d9c87
 --- /dev/null
 +++ b/hw/misc/esp_vnext.c
-@@ -0,0 +1,287 @@
+@@ -0,0 +1,307 @@
 +/*
 + * The ESP32 family on vNext-B (lasecsimul/vnext_b_chip.h)
 + *
@@ -5778,6 +5800,25 @@ index 0000000000000000000000000000000000000000..59594ea687eb9770b7a536949350d129
 +    }
 +}
 +
++/*
++ * mcu_abi.h 3.12, the adapters of the family: snapshot words 16 (the pads whose output comes back to the firmware by no path,
++ * with no GPIO interrupt armed), 17 (the UARTs whose TX is all such) and 18 (the pads with an interrupt armed it counted). A
++ * GPIO_OUT store that moves only such pads needs nothing from the Core. Only with a snapshot made after the last write that
++ * changed how the pads are routed, and with the same pads armed now. The UART FIFO goes out deferred already; the LEDC,
++ * the RMT and the MCPWM have interrupts the Core models, and stay as they were.
++ */
++static bool esp_quiet_write(uint64_t address, uint64_t value)
++{
++    uint64_t words[3];
++
++    if (!in_block(address, map->gpio->base) || ((address & 0xFFF) != 0x04 && (address & 0xFFF) != 0x10) ||
++        !vnext_b_snapshot_since(0) || !vnext_b_snapshot(8 * 16, words, sizeof(words)) ||
++        words[2] != esp32_gpio_vnext_irq_mask()) {
++        return false;
++    }
++    return (esp32_gpio_vnext_moved(address & 0xFFF, value) & ~words[0]) == 0;
++}
++
 +void esp_vnext_attach(const EspVnextMap *chip_map)
 +{
 +    static VnextChip chip = {
@@ -5785,6 +5826,7 @@ index 0000000000000000000000000000000000000000..59594ea687eb9770b7a536949350d129
 +        .inert = esp_inert,
 +        .soft = esp_soft,
 +        .irq_armed = esp32_gpio_vnext_irq_armed,
++        .quiet_write = esp_quiet_write,
 +        .i2c_register = esp_i2c_register,
 +        .register_event = esp_register_event,
 +        .uart_rx = esp_uart_rx,
@@ -8338,10 +8380,10 @@ index 958c100b80c9373e8e2501f5aa4b6be22d20d1c4..1a6bea22196fd28998698de4af7d136a
 +void esp32_uart_clock_changed(ESP32UARTState *s);
 diff --git a/include/hw/gpio/esp32_gpio_matrix.h b/include/hw/gpio/esp32_gpio_matrix.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..dfb1b114da3b0a37a71a26074be5936634efa7cf
+index 0000000000000000000000000000000000000000..076fec08cf48d8eb715ed0f85efcb4f45d82c7bd
 --- /dev/null
 +++ b/include/hw/gpio/esp32_gpio_matrix.h
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,80 @@
 +/*
 + * ESP32 / ESP32-S3 GPIO peripheral and GPIO matrix (see hw/gpio/esp32_gpio_matrix.c)
 + *
@@ -8416,6 +8458,8 @@ index 0000000000000000000000000000000000000000..dfb1b114da3b0a37a71a26074be59366
 +/* True when some pin has a GPIO interrupt armed (INT_TYPE set and an INT_ENA bit), i.e. the guest
 + * can see a pad edge without reading GPIO_IN. Used by the VNEXT_B exact lockstep. */
 +bool esp32_gpio_vnext_irq_armed(void);
++uint64_t esp32_gpio_vnext_irq_mask(void);
++uint64_t esp32_gpio_vnext_moved(uint32_t offset, uint64_t value);
 +/* Light sleep: some pin with WAKEUP_ENABLE is at its INT_TYPE level (RTC_CNTL GPIO wakeup). */
 +bool esp32_gpio_wakeup_pending(void);
 +/* The level peripheral input signal `signal` (gpio_sig_map.h) gets through the GPIO matrix. */

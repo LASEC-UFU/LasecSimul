@@ -488,3 +488,24 @@ uma rodada para outra (173 a 176 linhas por segundo): outra não determinação 
 
 Funcionais com o Core novo e os dois QEMUs candidatos: placas ESP32, ESP32-S3, S3 OTG, duas S3, os três chips juntos (tudo certo),
 bateria de firmwares do ESP32 30/30; STM32 autoteste, HAL e duas placas (tudo certo), exatidão da UART do STM32 idêntica.
+
+### A fase A dentro do Core (modo fibra) [M]
+
+A lógica de parar é a mesma nos dois arranjos (o vNext-B do QEMU e o horizonte do Core): dentro do Core as paradas continuam. A
+biblioteca religada com a fase A (`build/qemu/windows/dist-fibra2`) contra a de antes (`dist-fibra`), `uart-exato`, tempo real:
+
+| Só imprimindo | Fibra sem a fase A | Fibra com a fase A |
+|---|---|---|
+| nada no TX (`m4`) | 12.658 paradas/s, 19 % | 397 paradas/s, 13 % |
+| EXTI armada (`m5`) | 13.638 paradas/s, 11 % | 399 paradas/s, 13 % |
+
+Ciclos idênticos. Na fibra cada parada custa pouco, e só imprimindo ela sozinha já leva quase todo o ganho; a fase A soma pouco
+(19 → 13 % num caso, dentro do ruído no outro). O que a fibra não tira é o trabalho do Core em cada parada (resolver o circuito, as
+bordas de um instrumento, o laço TX→RX): no laço da UART ela ainda gastava 66 %. É onde as fases B e C cortam, nos dois arranjos.
+
+### A fase A no QEMU oficial
+
+Os patches exportados de uma árvore limpa (o fonte da etapa 3 com só as mudanças da fase A, num `git worktree` do rascunho; nada do
+QEMU dentro do Core): `01-vnext-b-transport`, `06-esp-peripherals` e `12-stm32f405`; fonte final `430f97cd…`. Compilação oficial
+(`npm run build:qemu:windows`, 11 min) e `qemu.py test`: **tudo passou** (reinício 0 de 25, bateria do ESP32 30/30, placas e
+depurador). Promovido no ramo `lqemu` (xtensa `97abf872…`; o anterior, `b7a9b725…`, volta com `qemu.py rollback`).

@@ -1,40 +1,40 @@
 QEMU: https://github.com/espressif/qemu.git esp-develop-9.2.2-20261109
 Commit: 7411393a2f61e6f0b05af00276d30780769e0839
-Source tree with the patches: 48a536f752014a7fa94a189ad138cbd1e77116a2
+Source tree with the patches: 430f97cdcabac49c861d7fd4fbe253f6d8914465
 Patches:
-  2b830bdc82a9398a878ca7437fceeb42af1fcc8b9554651a9d1ef26b1f4de681  01-vnext-b-transport.patch
+  1ed40498523ef3989f12114910eae5d91bafa280689668acc7d2be4077560ee9  01-vnext-b-transport.patch
   bb31282db39b6ba08cfc00ddd765e0ab6454250e03c945d60eeccc04833bcfea  02-guest-time.patch
   f55df4a794153ff5b4ae8a746cf478ba58d36610423c13eeb1a2a8c44a9f43a9  03-emulation-speed.patch
   4b30f2e5fbae055328684df15fe0e27b14b43a50583ab656202a0901a9850bf9  04-xtensa.patch
   cc3acd5e470468685c5f0f9b28cd9c728e4fbd5f5be1a98319afd4ec0b2c3e85  05-esp32-soc.patch
-  375466da74c8625bc3d0f396a66624807c71ec1e81a2e7d9c44eeabc67974afb  06-esp-peripherals.patch
+  f639de46203e7f6cbb65dbdb33920309144676f31d5a87b59919ec234e4d725f  06-esp-peripherals.patch
   6ece50d648ff0d2c7327899444e5706d806a0701660ac5400ec4a7d2f2e990ce  07-esp32-wifi.patch
   1e2b72d32148418dadb2851ce8a9d52580840f9d676ed8b43a7d5f5a09c45740  08-esp-family-esp32s3.patch
   b20114291764f429bf47a48fc40652ef2f22d2469055642b6155e048c621958b  09-build.patch
   5bf2771e645c8111c89e9721d94aeacbaa0313bc6b874ce59ebab79ecb95d07b  10-espressif-fixes.patch
   95533283d3797239336e0004bd2977daa48de5b01f9badb94da963fd34efbef6  11-cortex-m.patch
-  0ea03e4fb3f2923f7fd446174c8ee34c2aba63a8e2cc155c40a0a8a1aa543184  12-stm32f405.patch
+  abd714318d786b9b80afe5ac900e2b640948eb8bf4cb87020f916f758cd1dbc7  12-stm32f405.patch
   4291aeb403ba1b42a9c6c6a3caf0b3679ad6a891c1eaf76fa9aa2223bfea969d  13-host.patch
 Configure: --target-list=xtensa-softmmu --enable-tcg --enable-system --enable-gcrypt --enable-slirp --enable-stack-protector --enable-avx2 --disable-werror --disable-qom-cast-debug --extra-cflags='-ftrivial-auto-var-init=uninitialized -fzero-call-used-regs=skip' --enable-debug-info --prefix=C:/qemu
-Executable SHA-256: b7a9b725289c89abb991e86b294ca9a7d64738e5951f42f26912b9caefa348d8
+Executable SHA-256: 97abf872f932ee59cbb433e2bc2f15d69aa7f2894a1a554673df6ecde16b0db2
 
 QEMU: https://github.com/espressif/qemu.git esp-develop-9.2.2-20261109
 Commit: 7411393a2f61e6f0b05af00276d30780769e0839
-Source tree with the patches: 48a536f752014a7fa94a189ad138cbd1e77116a2
+Source tree with the patches: 430f97cdcabac49c861d7fd4fbe253f6d8914465
 Patches:
-  2b830bdc82a9398a878ca7437fceeb42af1fcc8b9554651a9d1ef26b1f4de681  01-vnext-b-transport.patch
+  1ed40498523ef3989f12114910eae5d91bafa280689668acc7d2be4077560ee9  01-vnext-b-transport.patch
   bb31282db39b6ba08cfc00ddd765e0ab6454250e03c945d60eeccc04833bcfea  02-guest-time.patch
   f55df4a794153ff5b4ae8a746cf478ba58d36610423c13eeb1a2a8c44a9f43a9  03-emulation-speed.patch
   4b30f2e5fbae055328684df15fe0e27b14b43a50583ab656202a0901a9850bf9  04-xtensa.patch
   cc3acd5e470468685c5f0f9b28cd9c728e4fbd5f5be1a98319afd4ec0b2c3e85  05-esp32-soc.patch
-  375466da74c8625bc3d0f396a66624807c71ec1e81a2e7d9c44eeabc67974afb  06-esp-peripherals.patch
+  f639de46203e7f6cbb65dbdb33920309144676f31d5a87b59919ec234e4d725f  06-esp-peripherals.patch
   6ece50d648ff0d2c7327899444e5706d806a0701660ac5400ec4a7d2f2e990ce  07-esp32-wifi.patch
   1e2b72d32148418dadb2851ce8a9d52580840f9d676ed8b43a7d5f5a09c45740  08-esp-family-esp32s3.patch
   b20114291764f429bf47a48fc40652ef2f22d2469055642b6155e048c621958b  09-build.patch
   5bf2771e645c8111c89e9721d94aeacbaa0313bc6b874ce59ebab79ecb95d07b  10-espressif-fixes.patch
   95533283d3797239336e0004bd2977daa48de5b01f9badb94da963fd34efbef6  11-cortex-m.patch
-  0ea03e4fb3f2923f7fd446174c8ee34c2aba63a8e2cc155c40a0a8a1aa543184  12-stm32f405.patch
+  abd714318d786b9b80afe5ac900e2b640948eb8bf4cb87020f916f758cd1dbc7  12-stm32f405.patch
   4291aeb403ba1b42a9c6c6a3caf0b3679ad6a891c1eaf76fa9aa2223bfea969d  13-host.patch
 Configure: --target-list=arm-softmmu --enable-tcg --enable-system --enable-gcrypt --enable-slirp --enable-stack-protector --enable-avx2 --disable-werror --disable-qom-cast-debug --without-default-devices --with-devices-arm=lasecsimul --extra-cflags='-ftrivial-auto-var-init=uninitialized -fzero-call-used-regs=skip' --enable-debug-info --prefix=C:/qemu
-Executable SHA-256: fbf4552bc26060877beec73983c7435faf427f437483de4e452d440ceabd48f5
+Executable SHA-256: f15bbeb5adee27437ab9ef82c31b5839d16058a4ae4884eeebae510fdc8763d6
 Toolchain: MSYS2 UCRT64, gcc.exe (Rev3, Built by MSYS2 project) 16.2.0

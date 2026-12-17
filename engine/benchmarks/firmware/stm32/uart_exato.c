@@ -7,7 +7,8 @@
  *   MODO 3  recepção por interrupção (RXNEIE), envio contínuo por polling
  *   MODO 4  só envia, sem parar (um Serial.print contínuo; o receptor ligado, o fio que for): uma linha a cada BLOCO*10
  *           bytes com os ciclos que levaram
- *   MODO 5  o 4 com uma interrupção de pino armada (a EXTI0 no PA0, um botão que nunca é apertado) */
+ *   MODO 5  o 4 com uma interrupção de pino armada (a EXTI0 no PA0, um botão que nunca é apertado)
+ *   MODO 6  só recebe (de outra placa no PA3), por polling, carimbando cada byte como no modo 1 */
 #include "selftest.h"
 #ifndef MODO
 #define MODO 1
@@ -96,6 +97,12 @@ int main(void)
         got((uint8_t)USART_DR(USART2_BASE), sr);
         seed = seed * 1664525u + 1013904223u;
         for (volatile uint32_t pause = (seed >> 16) % 6000u; pause; pause--) {} /* até ~3 quadros de 168 MHz */
+    }
+#elif MODO == 6
+    (void)next;
+    for (;;) {
+        const uint32_t sr = USART_SR(USART2_BASE);
+        if (sr & USART_SR_RXNE) got((uint8_t)USART_DR(USART2_BASE), sr);
     }
 #else
     for (;;) {
