@@ -1,0 +1,567 @@
+{
+  "date": "2026-12-17T13:21:35.384Z",
+  "label": "p5-fibra",
+  "git": "3b78a10f0",
+  "branch": "lqemu",
+  "machine": {
+    "cpus": 32,
+    "model": "AMD Ryzen 9 5950X 16-Core Processor            ",
+    "activeSessions": 1
+  },
+  "rounds": 5,
+  "seconds": 4,
+  "variants": [
+    {
+      "name": "a",
+      "dir": "..\\..\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\lq4",
+      "xtensa": "868cfed01225c430",
+      "arm": "b2ef1875464ec7f7",
+      "env": {}
+    },
+    {
+      "name": "b",
+      "dir": "..\\..\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\lq4",
+      "xtensa": "868cfed01225c430",
+      "arm": "b2ef1875464ec7f7",
+      "env": {
+        "LASECSIMUL_QEMU_INPROC": "fiber"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "ocioso-stm32",
+      "name": "STM32 ocioso (WFI, SysTick 1 kHz), tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 4,
+          "runs": [
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 4,
+              "mb": 45,
+              "%": 7
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 2,
+              "mb": 45,
+              "%": 4
+            },
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 1,
+              "mb": 44,
+              "%": 4
+            },
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 1,
+              "mb": 45,
+              "%": 4
+            },
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 2,
+              "mb": 44,
+              "%": 5
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 2,
+          "runs": [
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 0,
+              "mb": 0,
+              "%": 2
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 0,
+              "mb": 0,
+              "%": 2
+            },
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 0,
+              "mb": 0,
+              "%": 1
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 0,
+              "mb": 0,
+              "%": 2
+            },
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 0,
+              "mb": 0,
+              "%": 3
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-bench-uart",
+      "name": "STM32 UART contínuo, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 147,
+          "runs": [
+            {
+              "x": 0.993,
+              "core": 73,
+              "qemu": 74,
+              "mb": 45,
+              "%": 147
+            },
+            {
+              "x": 1,
+              "core": 73,
+              "qemu": 76,
+              "mb": 45,
+              "%": 149
+            },
+            {
+              "x": 1.014,
+              "core": 70,
+              "qemu": 74,
+              "mb": 45,
+              "%": 144
+            },
+            {
+              "x": 0.997,
+              "core": 71,
+              "qemu": 72,
+              "mb": 44,
+              "%": 143
+            },
+            {
+              "x": 1,
+              "core": 73,
+              "qemu": 75,
+              "mb": 45,
+              "%": 148
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 66,
+          "runs": [
+            {
+              "x": 1.002,
+              "core": 66,
+              "qemu": 0,
+              "mb": 0,
+              "%": 66
+            },
+            {
+              "x": 1,
+              "core": 66,
+              "qemu": 0,
+              "mb": 0,
+              "%": 66
+            },
+            {
+              "x": 1.012,
+              "core": 66,
+              "qemu": 0,
+              "mb": 0,
+              "%": 66
+            },
+            {
+              "x": 1.001,
+              "core": 72,
+              "qemu": 0,
+              "mb": 0,
+              "%": 72
+            },
+            {
+              "x": 1.008,
+              "core": 62,
+              "qemu": 0,
+              "mb": 0,
+              "%": 62
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-bench-i2c",
+      "name": "STM32 I2C contínuo, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 78,
+          "runs": [
+            {
+              "x": 1,
+              "core": 40,
+              "qemu": 44,
+              "mb": 45,
+              "%": 84
+            },
+            {
+              "x": 1,
+              "core": 30,
+              "qemu": 37,
+              "mb": 44,
+              "%": 67
+            },
+            {
+              "x": 1,
+              "core": 38,
+              "qemu": 45,
+              "mb": 44,
+              "%": 83
+            },
+            {
+              "x": 1,
+              "core": 34,
+              "qemu": 39,
+              "mb": 44,
+              "%": 73
+            },
+            {
+              "x": 1,
+              "core": 36,
+              "qemu": 42,
+              "mb": 45,
+              "%": 78
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 37,
+          "runs": [
+            {
+              "x": 1,
+              "core": 37,
+              "qemu": 0,
+              "mb": 0,
+              "%": 37
+            },
+            {
+              "x": 1,
+              "core": 37,
+              "qemu": 0,
+              "mb": 0,
+              "%": 37
+            },
+            {
+              "x": 0.998,
+              "core": 39,
+              "qemu": 0,
+              "mb": 0,
+              "%": 39
+            },
+            {
+              "x": 1,
+              "core": 39,
+              "qemu": 0,
+              "mb": 0,
+              "%": 39
+            },
+            {
+              "x": 1.007,
+              "core": 36,
+              "qemu": 0,
+              "mb": 0,
+              "%": 36
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-bench-gpio",
+      "name": "STM32 GPIO contínuo, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 84,
+          "runs": [
+            {
+              "x": 0.999,
+              "core": 40,
+              "qemu": 46,
+              "mb": 44,
+              "%": 86
+            },
+            {
+              "x": 1,
+              "core": 38,
+              "qemu": 46,
+              "mb": 44,
+              "%": 84
+            },
+            {
+              "x": 1,
+              "core": 32,
+              "qemu": 40,
+              "mb": 44,
+              "%": 72
+            },
+            {
+              "x": 1,
+              "core": 41,
+              "qemu": 46,
+              "mb": 44,
+              "%": 87
+            },
+            {
+              "x": 1,
+              "core": 34,
+              "qemu": 37,
+              "mb": 44,
+              "%": 71
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 33,
+          "runs": [
+            {
+              "x": 1,
+              "core": 35,
+              "qemu": 0,
+              "mb": 0,
+              "%": 35
+            },
+            {
+              "x": 1,
+              "core": 33,
+              "qemu": 0,
+              "mb": 0,
+              "%": 33
+            },
+            {
+              "x": 1,
+              "core": 32,
+              "qemu": 0,
+              "mb": 0,
+              "%": 32
+            },
+            {
+              "x": 1,
+              "core": 34,
+              "qemu": 0,
+              "mb": 0,
+              "%": 34
+            },
+            {
+              "x": 1,
+              "core": 32,
+              "qemu": 0,
+              "mb": 0,
+              "%": 32
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-bench-pwm",
+      "name": "STM32 PWM contínuo, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 43,
+          "runs": [
+            {
+              "x": 1,
+              "core": 34,
+              "qemu": 9,
+              "mb": 44,
+              "%": 43
+            },
+            {
+              "x": 1,
+              "core": 37,
+              "qemu": 7,
+              "mb": 44,
+              "%": 44
+            },
+            {
+              "x": 1,
+              "core": 35,
+              "qemu": 8,
+              "mb": 44,
+              "%": 43
+            },
+            {
+              "x": 1,
+              "core": 36,
+              "qemu": 9,
+              "mb": 44,
+              "%": 45
+            },
+            {
+              "x": 1.005,
+              "core": 31,
+              "qemu": 7,
+              "mb": 44,
+              "%": 38
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 31,
+          "runs": [
+            {
+              "x": 1,
+              "core": 25,
+              "qemu": 0,
+              "mb": 0,
+              "%": 25
+            },
+            {
+              "x": 1,
+              "core": 31,
+              "qemu": 0,
+              "mb": 0,
+              "%": 31
+            },
+            {
+              "x": 1,
+              "core": 31,
+              "qemu": 0,
+              "mb": 0,
+              "%": 31
+            },
+            {
+              "x": 1,
+              "core": 33,
+              "qemu": 0,
+              "mb": 0,
+              "%": 33
+            },
+            {
+              "x": 1,
+              "core": 33,
+              "qemu": 0,
+              "mb": 0,
+              "%": 33
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-bench-adc",
+      "name": "STM32 ADC contínuo, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 28,
+          "runs": [
+            {
+              "x": 1,
+              "core": 10,
+              "qemu": 21,
+              "mb": 44,
+              "%": 31
+            },
+            {
+              "x": 1,
+              "core": 8,
+              "qemu": 14,
+              "mb": 44,
+              "%": 22
+            },
+            {
+              "x": 1,
+              "core": 10,
+              "qemu": 18,
+              "mb": 44,
+              "%": 28
+            },
+            {
+              "x": 1,
+              "core": 11,
+              "qemu": 19,
+              "mb": 44,
+              "%": 30
+            },
+            {
+              "x": 1,
+              "core": 9,
+              "qemu": 18,
+              "mb": 44,
+              "%": 27
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 8,
+          "runs": [
+            {
+              "x": 1,
+              "core": 7,
+              "qemu": 0,
+              "mb": 0,
+              "%": 7
+            },
+            {
+              "x": 1,
+              "core": 8,
+              "qemu": 0,
+              "mb": 0,
+              "%": 8
+            },
+            {
+              "x": 1,
+              "core": 7,
+              "qemu": 0,
+              "mb": 0,
+              "%": 7
+            },
+            {
+              "x": 1,
+              "core": 9,
+              "qemu": 0,
+              "mb": 0,
+              "%": 9
+            },
+            {
+              "x": 1,
+              "core": 9,
+              "qemu": 0,
+              "mb": 0,
+              "%": 9
+            }
+          ],
+          "errors": 0
+        }
+      }
+    }
+  ]
+}

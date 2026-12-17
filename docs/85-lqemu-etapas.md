@@ -1,0 +1,365 @@
+# 85. LQEMU: registro das etapas (desde 2026-12-17)
+
+O desenvolvimento do LasecQEMU aprovado sobre a auditoria do [documento 84](84-auditoria-lqemu.md), na ramificação `lqemu`. Cada
+etapa registra a linha de base, o que mudou, os testes, os benchmarks, as divergências, as decisões e as limitações. A versão estável
+continua saindo do `main`; o QEMU de referência (`devices/qemu-esp32`) continua inteiro.
+
+Marcas, como no documento 84: **[M]** medido, **[C]** do código, **[H]** hipótese.
+
+## Ordem aprovada
+
+| Etapa | Conteúdo | Situação |
+|---|---|---|
+| 0 | completar os benchmarks e congelar a referência | feita |
+| 1 | criar a estrutura do LQEMU | feita |
+| 2 | interface de CPU | API e conformidade feitas; o adaptador do TCG vem com a etapa 4 |
+| 3 | eliminar processamento ocioso (P1, P2, P3) e o custo de sincronizar o tempo | feita: aceite completo passou, QEMU promovido no ramo |
+| 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: o modelo da thread de simulação medido |
+| 5 | descritores XML (STM32F405, depois F401) | a fazer |
+| 6 | motor de tempo e eventos | a fazer |
+| 7 | motor de sinais | a fazer |
+| 8 | memória e MMIO | a fazer |
+| 9 | primeiro STM32 no motor novo | a fazer |
+| 10 | DMA e periféricos de alto desempenho | a fazer |
+| 11 | segundo STM32 só por descritor | a fazer |
+
+Depois: ESP32, ESP32-S3, AVR e RISC-V.
+
+## Etapa 0: benchmarks e referência congelada
+
+**A referência**: a versão v0.0.136 (tag `v0.0.136`, commit `3b78a10f0`), QEMU xtensa `7a8ab2f7…`, arm `2fc5b208…`. Os
+executáveis estão no git com a tag; `scripts/qemu.py rollback` e o próprio git os recuperam.
+
+**O que entrou**: a suíte `engine/benchmarks` ([README](../engine/benchmarks/README.md)):
+
+- `run.mjs`: roda casos contra a referência e uma candidata em rodadas intercaladas, guarda cada rodada, a máquina e os hashes num
+  JSON;
+- os firmwares de medição que estavam só na pasta de rascunho das sessões anteriores, agora no repositório: as cargas de SPI do estudo
+  dos documentos 81–83, o custo de um acesso, o HAL, o ocioso, e o SPI do ESP32 (projeto PlatformIO com uma variante por ambiente);
+- três benchmarks que faltavam (documento 84, seção 24.2): ponto flutuante (`fp`) e interrupções periódicas a 10, 50 e 100 kHz
+  (`irq-*`).
+
+Ainda faltam (seção 24.2 do documento 84): FreeRTOS com várias tarefas, timers simultâneos, I2S com áudio por DMA, ADC com DMA, dois MCUs
+conversando, e o cenário de servidor com oito sessões. Entram nas etapas em que forem o critério.
+
+**A linha de base** [M] (`engine/benchmarks/reference/v0.0.136.json`, 5 rodadas, mediana; máquina sem sessões ativas):
+
+| Caso | Referência | Caso | Referência |
+|---|---|---|---|
+| STM32 SPI 42 MHz, só envio | 606 ns/byte | ESP32 SPI 40 MHz, `transfer()` | 1.291 ns/byte |
+| STM32 SPI 42 MHz, `transfer()` | 969 ns/byte | ESP32 SPI 40 MHz, `writeBytes()` | 135 ns/byte |
+| STM32 SPI 42 MHz, DMA | 222 ns/byte | ESP32 SPI 5 MHz, `writeBytes()` | 194 ns/byte |
+| STM32 SPI 5,25 MHz, só envio | 972 ns/byte | ESP32 cálculo e `printf` | 9,50x |
+| STM32 `HAL_SPI_Transmit()` | 555 ns/byte | ESP32 I2C | 4,96x |
+| STM32 leitura de periférico | 92 ns | ESP32 ADC | 11,5x |
+| STM32 ponto flutuante | 3,43x | ESP32 LEDC | 24,4x |
+| STM32 interrupção 10/50/100 kHz | 16,3x / 4,26x / 2,14x | ESP32 I2S | 27,4x |
+| STM32 UART / I2C / GPIO / PWM / ADC | 1,36x / 2,74x / 2,47x / 3,01x / 14,7x | ESP32 dois núcleos | **0,66x** |
+| STM32 ocioso, tempo real | 10 % de um núcleo | ESP32 piscando LED, tempo real | 7 % |
+
+O mais fraco: **o ESP32 com os dois núcleos ocupados não chega ao tempo real** (0,66x). Os tempos por byte do SPI dão o tempo real a
+40/42 MHz quando ficam abaixo de 190–214 ns.
+
+## Etapa 1: a estrutura
+
+`engine/` ([README](../engine/README.md)), com as pastas da arquitetura definitiva: `cpu/`, `core/`, `signal/`, `periph/`, `ip/`,
+`chips/`, `integration/`, `third_party/`, `tests/`, `benchmarks/`. Cada pasta diz o que vai abrigar e em que etapa. O código é C11 sem
+dependências (compila no MSVC do Core e no GCC do QEMU); `engine/CMakeLists.txt` compila e testa com CTest.
+
+Diferenças em relação à hipótese da seção 30 do documento 84: `ip/` e `chips/` no lugar de `vendors/` e `devices/` (o que se
+reaproveita entre chips é a versão da IP); o TCG não ganha cópia em `third_party/` enquanto for usado de dentro do QEMU de
+referência.
+
+## Etapa 2: a interface de CPU
+
+`engine/cpu/include/lqemu/cpu.h`, versão 1: uma tabela de funções (`LqCpuEngine`) que cada mecanismo de execução implementa.
+
+- `run(cpu, orçamento)` executa até gastar o orçamento **em ciclos** (não em instruções), dormir, ou ter de voltar; nenhuma chamada por
+  instrução;
+- regiões de memória comum (acesso direto pelo código gerado) e de MMIO (chamam o MCU Engine);
+- cada acesso de MMIO leva o ciclo exato em que acontece, e devolve até quando o valor vale, se pode ser repetido e se a CPU deve voltar;
+- linhas de interrupção, contador de ciclos, registradores e memória para o GDB, breakpoints, watchpoints, invalidação de código e
+  salvar/restaurar o estado.
+
+`cycles_per_instruction_exact` diz se o mecanismo já soma o custo real de cada instrução ou ainda conta um ciclo por instrução, como o
+icount do QEMU de referência: o tempo por ciclo é da etapa 6, e não se confunde com o tempo por instrução.
+
+Para a interface ser testada antes do TCG, uma CPU de teste (`cpu/test/lqemu_test_cpu.c`) executa listas de operações com custo em
+ciclos. O teste de conformidade (`tests/cpu_api_test.c`) vale para qualquer mecanismo: orçamento nunca ultrapassado, instrução inteira
+ou nada, ciclo exato do MMIO, sono e despertar por nível de linha, pedidos de saída. Passa (MSVC, `/W4` sem avisos).
+
+**O adaptador do TCG** (`cpu/tcg/`) precisa do QEMU compilado como biblioteca, que é o protótipo P5 da etapa 4: só ali o MCU Engine
+passa a conduzir a CPU. Por isso a etapa 2 entrega a interface e a conformidade, e o primeiro mecanismo real chega com a etapa 4.
+
+## Etapa 3: o processamento ocioso e o custo de sincronizar o tempo
+
+### O diagnóstico [M]
+
+Um STM32 dormindo em `WFI`, acordado só pelo SysTick a 1 kHz, gastava 10 % de um núcleo no QEMU e 3 % no Core, em tempo real. O
+rastreio do passo travado (`LASECSIMUL_LOCKSTEP_TRACE=1`) mostrou a causa, que não é o SysTick:
+
+- o Core publica o horizonte (até onde o QEMU pode ir) ~10 mil vezes por segundo, sempre 5 ms à frente do próprio relógio;
+- em tempo real, o relógio do Core anda em passos de ~0,4 ms (o ritmo em que ele dorme e acorda), e cada passo tocava a campainha do
+  QEMU;
+- o QEMU, parado no horizonte, acordava, andava 0,4 ms de tempo do chip (13 µs de computador) e parava de novo: **2.600 sincronizações
+  por segundo** para um chip sem nada a fazer.
+
+No ESP32 piscando um LED o quadro é outro: ~300–400 sincronizações por segundo, mas cada uma executa ~0,3 ms de computador. O FreeRTOS dos
+dois núcleos acorda a 1 kHz e o tratador roda de verdade; ali o custo é o de executar e de entrar e sair do código traduzido a cada
+interrupção, não o de sincronizar.
+
+### P2: o QEMU só segue quando o horizonte anda uma passada
+
+`LASECSIMUL_LOCKSTEP_STRIDE_US` (2.000 por padrão; 0 desliga; o Core e o QEMU leem a mesma):
+
+- **QEMU** (`system/vnext_b.c`): parado no horizonte, com os núcleos dormindo ou com o Core no ritmo do tempo real, só volta a andar
+  quando o horizonte do Core passou 2 ms do ponto em que parou. No ritmo livre, um chip ocupado segue cada passo, como antes.
+- **Core** (`McuComponent::publishLockstepTime`): no tempo real, toca a campainha só quando o pedido do QEMU foi atendido ou quando o
+  horizonte andou uma passada desde o último toque.
+
+O horizonte é só a permissão de andar: o firmware vê o mesmo, nos mesmos instantes; o horizonte de entrada (quando uma leitura de
+GPIO precisa do Core) não muda.
+
+Resultado no STM32 ocioso [M] (5 rodadas, mesmo executável, passada ligada contra desligada): sincronizações 2.600 → 350 por segundo;
+**QEMU 9–14 % → 1–3 % de um núcleo**; total com o Core 14 % → 4 %; ritmo 1,000x em todas as rodadas (sem deriva). No ESP32 ocioso
+não muda (5 % contra 5 %), pelo motivo acima.
+
+### P1: girar só com núcleos sobrando
+
+`vnext_spin_until` (QEMU) e `Scheduler::artifactAnsweredSoon` (Core) já giravam até 50 µs com uma "confiança" que cai quando o giro
+falha. Agora olham também a máquina: girar pede dois núcleos ociosos, medidos a cada 100 ms (`GetSystemTimes`; `/proc/stat` no Linux).
+`LASECSIMUL_SPIN_SPARE=0` volta ao de antes. Numa máquina ociosa não muda nada, por construção; o efeito só aparece num computador cheio
+(o cenário de servidor, ainda a medir).
+
+### P3: onde a thread da CPU roda
+
+`LASECSIMUL_PLACE=ideal` (dica ao Windows) ou `affinity` (presa a um núcleo físico), escolhendo a cada 2 s o núcleo físico mais
+ocioso, com preferência por um sem o par de hyper-threading ocupado. Com a máquina ociosa [M]: `ideal` não muda nada; `affinity` dá
++14 % no GPIO e +4 % no I2C do STM32, mas −10 % no I2C do ESP32 (dois núcleos numa thread). Fica desligado por padrão até o cenário de
+servidor, com a máquina cheia, decidir.
+
+### P5a: quanto custa trocar a vez [M]
+
+`engine/integration/bench/sync_bench.c`, uma ida e volta entre dois lados, mediana de 5 lotes de 20 mil:
+
+| Forma | µs por troca |
+|---|---|
+| chamada direta (a thread de simulação executa o MCU) | 0,002–0,003 |
+| duas threads girando | 0,065 |
+| duas threads, gira 50 µs e dorme (`WaitOnAddress`) | 0,08–0,09 |
+| duas threads, Events | 8,1–8,6 |
+| dois processos, Events com nome (o vNext-B de hoje) | 7,9–8,2 |
+
+**A fronteira entre processos não custa nada a mais**: o que custa é uma thread dormir e outra acordá-la, no mesmo processo ou não.
+Levar o QEMU para dentro do Core com threads separadas não cumpre a meta de ≤ 2 µs sem girar; a thread de simulação executando o MCU
+ela mesma cumpre com folga. É a evidência para a etapa 4.
+
+### O custo de sincronizar em tempo real [M]
+
+Suíte `realtime` (`run.mjs`): cada carga a 1,00x, processador do QEMU + do Core, 5 rodadas; passada ligada contra desligada:
+
+| Carga | Com a passada | Sem | | Carga | Com a passada | Sem |
+|---|---|---|---|---|---|---|
+| STM32 UART contínua | 143 % | 142 % | | ESP32 cálculo e `printf` | 13 % | 16 % |
+| STM32 GPIO contínuo | 87 % | 92 % | | ESP32 I2C | 25 % | 26 % |
+| STM32 I2C contínuo | 77 % | 80 % | | ESP32 ADC | 17 % | 17 % |
+| STM32 PWM | 41 % | 67 % | | ESP32 LEDC | 11 % | 13 % |
+| STM32 ADC | 30 % | 27 % | | ESP32 I2S | 7 % | 7 % |
+
+Nas cargas em que o sinal volta pelo circuito ao próprio MCU (o TX ligado ao RX, uma saída a uma entrada com interrupção), o
+rastreio mostra a causa: **20 a 41 mil sincronizações por segundo**, cada uma com trabalho real (2,6 a 29 µs no Core, 4 a 9 µs no
+QEMU). Somadas, sincronizações × trabalho dão 31 a 76 % de um núcleo; o medido é 90 a 153 %. **A diferença, de metade a dois terços
+do gasto, é um lado girando ou acordando enquanto espera o outro.** Girar menos não resolve: dormir e acordar custa ~8 µs cada vez.
+
+## Etapa 4: o QEMU executado pela thread de simulação (P5), antecipada
+
+O modelo que elimina a espera é o que o P5a mediu como 3.000 vezes mais barato: a thread de simulação do Core executa o MCU ela mesma.
+Para isso sem reescrever o QEMU, **fibras do Windows**:
+
+- o QEMU vira uma DLL (`lqemu-<arq>.dll`, os mesmos objetos do executável mais `system/lqemu-dll.c`); o laço principal dele roda numa
+  thread do processo do Core, como antes rodava no processo dele;
+- `LASECSIMUL_INPROC_FIBER=1`: o laço da vCPU não ganha thread (`tcg-accel-ops-rr.c`); vira a função de uma fibra que o Core cria na
+  worker do Scheduler. Onde a vCPU dormiria (esperando a partida, todos os núcleos ociosos, parada no horizonte), ela solta a BQL e
+  devolve a vez à fibra do Core. Um chute de outra thread (`qemu_cpu_kick`) toca a campainha de sempre, que acorda a worker;
+- no Core (`LASECSIMUL_QEMU_INPROC=fiber`): `QemuProcessManager` carrega a DLL em vez de abrir um processo, e
+  `Scheduler::artifactAnsweredSoon`, onde a worker giraria ou dormiria esperando o QEMU, executa a fibra (`ArtifactPort::drive`) até
+  ela devolver a vez;
+- o protocolo vNext-B não muda (a mesma memória compartilhada, os mesmos anéis); muda quem executa a vCPU e quando.
+
+Os quatro modelos pedidos saem da mesma base: processo separado (como hoje, sem a variável), biblioteca com thread própria (a DLL sem
+`LASECSIMUL_INPROC_FIBER`), biblioteca na thread de simulação (as duas variáveis), e um conjunto de threads (cada thread do conjunto
+hospeda as fibras de alguns MCUs; a fazer depois de medir o terceiro).
+
+Limitações do protótipo: um MCU por processo do Core (o QEMU tem estado global; vários pedem cópias da DLL), e o QEMU só termina
+com o processo. O processo separado continua o padrão.
+
+### O aceite da etapa 3 e a promoção
+
+`qemu.py test` sobre a compilação oficial com P1, P2 e P3 (QEMU) e o Core com P1 e P2: **tudo passou**, partida e reinício 0 de 25
+falhas. Promovido no ramo `lqemu` (xtensa `b7a9b725…`; o anterior, `7a8ab2f7…`, volta com `qemu.py rollback`).
+
+### Primeira medição na thread de simulação [M]
+
+STM32, UART contínua a 1,00x: processo separado 175 %; dentro do Core **0,85x** com 132 %. A worker do Scheduler ficava em 99 % e o
+laço principal do QEMU em 25 %: a vCPU, antes de devolver a vez, se marcava dormindo (`artifactAwake` par), e cada publicação do Core
+tocava a campainha do QEMU; o laço principal acordava, tomava a BQL (disputando com a fibra), liberava a vCPU e chamava o Core de
+volta por outro Event. Duas threads acordadas a cada sincronização, as mesmas ~19 µs de antes (`avg_wake_to_observe_ns`).
+
+Duas correções no QEMU, só no modo fibra:
+
+- `vnext_b_lockstep_sleep`: a fibra nunca se marca dormindo. Quem a executa é o Core, quando espera por ela, e ela olha o lado do Core
+  nessa hora. O Core deixa de tocar a campainha do QEMU por sincronização;
+- `lqemu_inproc_kicked`: um chute dado na própria thread do Core (uma liberação feita pela fibra) não chama o Core de volta: ele olha
+  quando a vez voltar.
+
+Com elas: **1,00x, 75 %, e `avg_wake_to_observe_ns` de 19 µs para 0,03–0,07 µs**.
+
+### Processo separado contra thread de simulação [M]
+
+`run.mjs --suite realtime,idle`, as cargas do STM32, 5 rodadas intercaladas, o mesmo executável (`--env-b
+LASECSIMUL_QEMU_INPROC=fiber`); processador do QEMU + do Core; **1,00x em todas as rodadas das duas**
+(`results/2026-12-17-13-21-p5-fibra.json`):
+
+| Carga (STM32, tempo real) | Processo separado | Thread de simulação | Redução |
+|---|---|---|---|
+| UART contínua | 147 % | **66 %** | −55 % |
+| I2C contínuo | 78 % | **37 %** | −53 % |
+| GPIO contínuo | 84 % | **33 %** | −61 % |
+| PWM | 43 % | **31 %** | −28 % |
+| ADC | 28 % | **8 %** | −71 % |
+| ocioso (WFI, SysTick 1 kHz) | 4 % | **2 %** | −50 % |
+
+O QEMU separado gastava 7 a 76 % de um núcleo; dentro do Core, o total fica perto do que o Core sozinho gastava antes. O que sumiu é
+a espera: girar, dormir e acordar. Nesta máquina (32 núcleos sobrando) o processo separado ainda girava; num computador cheio, sem
+giro, cada sincronização pagaria o despertar inteiro, e a diferença tende a ser maior [H].
+
+Regra do Core (`QemuProcessManager::Inproc::claim`): só roda dentro do Core o MCU cuja arquitetura tem a biblioteca (hoje só
+`lqemu-arm.dll`) e um por processo; os outros, e um segundo MCU, continuam em processo separado.
+
+Falta para este modelo virar padrão:
+
+1. o aceite completo nesse modo (em andamento);
+2. parar e rodar de novo no mesmo processo do Core: hoje o QEMU de dentro não termina, e a segunda partida cai para o processo
+   separado;
+3. os logs do QEMU (`[LasecSimul]`, falhas) no painel do MCU: hoje vão para o stderr do Core;
+4. vários MCUs no mesmo Core (cada um com o seu estado global): exige uma biblioteca sem dependências compartilhadas com estado
+   (glib estática) carregada sob nomes distintos, ou o estado do QEMU por instância;
+5. a biblioteca do ESP32 (`lqemu-xtensa.dll`) e a medição nele;
+6. a biblioteca autocontida: a compilação oficial já é enxuta (glib, gcrypt, slirp, winpthread e zlib), mas a glib de uma DLL é a do
+   processo, e com ela o contexto principal da glib, onde o QEMU pendura o laço principal dele: duas cópias carregadas a dividiriam;
+7. a validação das licenças antes de distribuir a biblioteca ligada ao Core: feita abaixo, e ela **impede** distribuir este modelo
+   como está.
+
+### O primeiro aceite nesse modo [M]
+
+`qemu.py test` com `LASECSIMUL_QEMU_INPROC=fiber`: 12 passos falharam, nenhum por diferença no que o firmware vê.
+
+- **O ambiente vazava.** O Core punha `LASECSIMUL_INPROC_FIBER=1` no próprio ambiente (o `getenv` do QEMU lê o do processo), e todo QEMU
+  aberto depois em processo separado o herdava: sem thread de vCPU, ele nunca andava. Daí a recarga (que caía para o processo separado),
+  as duas placas STM32 na mesma sessão (0,00 s simulados em 127 s) e o ESP32 na sessão com todos os chips. Corrigido: o modo fibra é uma
+  função da biblioteca (`lqemu_set_fiber`), e as variáveis que o Core põe para o QEMU de dentro não passam aos processos que abre
+  depois (`buildLaunchEnvironment`).
+- **Parar não parava.** O QEMU de dentro continuava vivo, preso aos mesmos objetos, depois de a placa parar. Corrigido:
+  `lqemu_shutdown` marca a vCPU (uma fibra parada num ponto de devolução, sem a BQL) como parada e pede o desligamento; o laço
+  principal termina e `lqemu_main` volta. `QemuProcessManager::Inproc::stop` espera a fibra devolver a vez antes.
+- **O log não chegava ao painel.** O teste de lockup procura o aviso do QEMU no log do MCU. Corrigido: na biblioteca
+  (`LQEMU_LIBRARY`), o `stderr` do QEMU é um pipe só dele (`lqemu_log_pipe`), que o Core lê.
+- **Ruído do próprio aceite.** Os testes em C++ não tinham sido recompilados (tentaram a biblioteca do ESP32, que não existe), e a
+  pasta de rascunho não tinha os testes de modelos. A próxima rodada usa o Core inteiro recompilado e uma cópia da compilação oficial
+  (`build/qemu/windows/dist-fibra`) com a biblioteca ao lado.
+
+Cada partida dentro do Core carrega um módulo novo: a primeira, o arquivo; as seguintes, uma cópia dele com outro nome. O estado
+global do QEMU é do módulo, e a biblioteca autocontida (`lqemu_abi() & 1`, compilada com `--static` e `LQEMU_LIBRARY`) leva a sua
+glib. Sem ela, só uma partida por processo fica dentro do Core. O módulo de uma partida que terminou fica carregado, porque o QEMU deixa
+a thread do RCU viva. Isso é um vazamento por recarga, ainda a medir.
+
+### Validação das licenças da biblioteca [M]
+
+Pedida antes de ligar o QEMU ao Core. Método: a biblioteca autocontida religada com `-Wl,-Map`; do mapa saem os objetos que de
+fato entraram (os passados diretamente e os membros puxados dos arquivos `.a`); de cada objeto, o fonte; de cada fonte, a frase de
+licença do cabeçalho (o SPDX quando há). Scripts no rascunho (`p5/licencas2.py`).
+
+| Licença efetiva | Fontes do QEMU ligados |
+|---|---|
+| GPL-2.0-or-later (cabeçalho ou SPDX) | 210 |
+| MIT / BSD (o TCG quase todo) | 139 |
+| LGPL (2.0/2.1, "or later" ou não) | 135 |
+| sem licença no arquivo (pelo `LICENSE` do QEMU: GPL-2.0-or-later) | 28 |
+| "versão 2 ou 3" (`block/throttle*.c`, `ui/util.c`...) | 6 |
+| **GPL-2.0-only** | **36** |
+
+Os GPL-2.0-only: 9 dizem só "versão 2" (`util/bitmap.c`, `system/runstate-action.c`, `target/arm/tcg/neon_helper.c`,
+`hw/nvram/eeprom_at24c.c`, `nbd/{client,common,server}.c`, `ebpf/ebpf_rss-stub.c`, `hw/mem/cxl_type3_stubs.c`); 27 trazem a
+cláusula "Contributions after 2012-01-13 ... version 2 or later", o que deixa o que veio antes só na versão 2 — entre eles
+`system/memory.c` (a API de memória), `hw/ssi/ssi.c` (o barramento SPI), `util/aio-win32.c` (o laço de eventos), `util/iov.c`,
+`util/notify.c`, `util/module.c`, `util/thread-pool.c`, `util/qemu-sockets.c`, e a migração, o monitor e os comandos HMP/QMP. O
+próprio `LICENSE` do QEMU: "The QEMU emulator as a whole is released under the GNU General Public License, version 2". As
+bibliotecas de terceiros ligadas (glib, pcre2, libintl, libiconv, libffi, pixman, zlib, libslirp, libfdt, winpthread) são
+LGPL/MIT/BSD/zlib, compatíveis.
+
+**Conclusão (registro de engenharia, não parecer jurídico):** o Core é GPL-3.0-or-later e já incorpora código GPL-3.0-or-later de
+terceiros (`LICENSE-POLICY.md`: os ports do OpenPLC e do STruCpp), então não pode ser GPL-2.0-only. Uma biblioteca carregada no
+processo dele forma um só programa com ele, e GPL-2.0-only com GPL-3.0 não se combinam. **O modelo P5, como está, serve para
+desenvolvimento e medição, não para distribuição.** O processo separado (dois programas que conversam por memória compartilhada) é o
+arranjo de hoje e não muda.
+
+Caminhos para distribuir o ganho medido:
+
+1. **menos sincronizações, no processo separado**: o custo vem de 20 a 41 mil sincronizações por segundo; o motor de sinais (a UART
+   em bytes, o I2C em transações, as bordas de GPIO em lotes) as corta sem tocar na licença;
+2. **a biblioteca sem nenhum fonte GPL-2.0-only**: sair da migração, do monitor, do NBD e dos comandos HMP/QMP numa compilação própria,
+   e substituir os centrais (`memory.c`, `ssi.c`, o laço de eventos, `iov.c`, `bitmap.c`, `neon_helper.c` — o Cortex-M não tem NEON).
+   É a alternativa B do documento 84 (trocar a infraestrutura dentro do fork) e coincide com as etapas 8 e 9;
+3. permissão dos detentores dos direitos: fora de alcance prático.
+
+### O segundo aceite e a recarga [M]
+
+`qemu.py test` com o modo fibra, o Core inteiro recompilado e a biblioteca autocontida ao lado da compilação oficial
+(`build/qemu/windows/dist-fibra`): modelos, transporte 5/5, partida, reinício (0 de 25 falhas), bateria do ESP32, atalhos, placas
+ESP32, depurador do STM32 e todos os chips na mesma sessão passaram. Falharam os três passos que recarregam uma placa STM32 dentro do
+Core: o Core caía na recarga. `LASECSIMUL_LQEMU_TRACE=1` mostrou a causa: **a segunda partida recebeu o mesmo módulo da primeira**.
+O carregador do Windows reconhece um vínculo (`CreateHardLink`) como o arquivo já carregado e devolve o módulo antigo, e o segundo
+`lqemu_main` rodava sobre o estado global da primeira partida. Com uma cópia de verdade, os três passos passam (placa STM32, firmware
+HAL e duas placas STM32 na mesma sessão: "tudo certo"). Falta repetir o aceite inteiro.
+
+A recarga dentro do Core tem um custo de memória (`p5/reload-leak.mjs`: 10 recargas do mesmo firmware no mesmo Core):
+
+| Recarga | Dentro do Core: privada do Core | Processo separado: Core + QEMU |
+|---|---|---|
+| 0 | 158 MB (26 MB residentes) | 11 + 150 MB |
+| 5 | 875 MB (77 MB residentes) | 11 + 150 MB |
+| 10 | 1.593 MB (127 MB residentes) | 11 + 149 MB |
+
+Cada partida deixa o módulo anterior carregado, com ~143 MB reservados (~10 MB residentes): o QEMU não se descarrega (a thread do
+RCU fica viva, e o QEMU não devolve a memória do chip nem o buffer do TCG). Para o modelo ir além de ferramenta de medição, além da
+licença, ele precisaria de um desligamento completo (encerrar as threads do QEMU e `FreeLibrary`).
+
+### Os cabeçalhos também contam [M]
+
+Os cabeçalhos entram na biblioteca (estruturas, macros, funções `inline`). `ninja -t deps` dá os 671 cabeçalhos do QEMU que os objetos
+ligados incluem (`p5/cabecalhos.py`): **53 efetivamente GPL-2.0-only**, entre eles `include/exec/memory.h` (143 objetos),
+`include/qemu/module.h` (500 objetos), `include/qemu/notify.h`, `include/qemu/processor.h`, `include/block/aio.h`,
+`include/qemu/iov.h`, `include/hw/registerfields.h` (as macros de registradores dos modelos de periféricos) e
+`include/exec/address-spaces.h`; o resto é da migração, do monitor, de bloco/NBD, virtio, CXL, PCI, spice e afins.
+
+Refazer como GPL-3.0-or-later e integrar é possível: o resto do que entra é "or later", LGPL, MIT ou BSD, e pode seguir sob a GPL-3.0.
+O tamanho real: uma compilação só para MCU (sem migração, monitor, bloco, PCI, virtio...) tira a maior parte; sobram para reescrever o
+subsistema de memória (`memory.c`, `memory.h`, `address-spaces.h`), o laço de eventos (`aio-win32.c`, `aio.h`, `thread-pool`),
+`module`, `notify`, `iov`, `bitmap`, os campos de registradores, o SSI, os sockets do GDB e `runstate-action` (o `neon_helper.c` sai,
+pois o Cortex-M não tem NEON). A reescrita precisa ser independente do texto antigo (a mesma interface, outra expressão); revisar com
+alguém qualificado antes de distribuir. Coincide com as etapas 8 e 9.
+
+### O piso da troca entre processos [M]
+
+`sync_bench` com memória compartilhada entre dois processos (mediana de 5 lotes de 20 mil idas e voltas):
+
+| Forma | µs |
+|---|---|
+| girando na memória compartilhada | 0,059 (igual a duas threads: a fronteira não custa) |
+| Events, os dois lados presos ao mesmo núcleo lógico | **3,27** |
+| Events, sem fixar (o vNext-B de hoje) | 7,35 |
+| Events, núcleos físicos diferentes | 7,88 |
+
+O alerta por ID de thread (`NtAlertThreadByThreadId`, o que o `WaitOnAddress` usa) não atravessa processos: o lado que esperava nunca
+acordou. Sem girar, o piso entre processos é ~3,3 µs (os dois no mesmo núcleo, onde acordar o outro vira uma troca de contexto local),
+metade do de hoje e 30 vezes o da fibra.

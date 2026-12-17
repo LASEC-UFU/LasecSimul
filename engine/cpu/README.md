@@ -1,0 +1,12 @@
+# cpu/
+
+A interface de CPU do LQEMU (`include/lqemu/cpu.h`) e os mecanismos que a implementam. O MCU Engine só fala com a CPU por ela;
+trocar o mecanismo de execução não muda periférico nenhum.
+
+| Mecanismo | Arquiteturas | Situação |
+|---|---|---|
+| `tcg/` | ARM (Cortex-M), Xtensa (ESP32, S3), RISC-V (C3, C6) | sobre o TCG do QEMU de referência (etapa 2) |
+| `avr/` | AVR | interpretador ou TCG, conforme o protótipo P4 |
+
+Regra da interface: nenhuma chamada por instrução. A CPU executa até gastar um orçamento de ciclos, dormir, ou encontrar algo que
+só o MCU Engine resolve (um acesso de MMIO que precisa de evento, uma interrupção nova).

@@ -253,6 +253,10 @@ bool McuComponent::artifactWorthServicing(const qemu::VnextBAttachment::Activity
            activity.syncSeq != m_lockstepSatisfiedSeq || activity.provenNs >= lockstepProvenNs() + batchNs;
 }
 
+bool McuComponent::driveArtifact() {
+    return m_controller.vnextBActive() && m_controller.vnextBAttachment().drive();
+}
+
 void McuComponent::watchArtifact(bool awake) {
     if (!m_controller.lockstep()) return;
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
@@ -348,7 +352,20 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     // que um eco jÃ¡ no limite a acordou, republicar horizonte ou ritmo da mesma sequÃªncia nÃ£o muda o
     // que ela espera: sem campainha (SetEvent custava ~1,5% da thread do Scheduler). A sequÃªncia tem
     // de ser a mesma de antes da leitura do limite -- senÃ£o o limite pode ser anterior ao pedido dela.
-    const bool signal = syncSeq != m_lockstepSatisfiedSeq;
+    // LQEMU P2 (docs/85, etapa 3): no tempo real, um QEMU parado no horizonte só segue quando o horizonte anda uma
+    // passada (LASECSIMUL_LOCKSTEP_STRIDE_US, 2 ms; o QEMU lê a mesma variável). Tocar a campainha a cada passo do ritmo do
+    // tempo real (~0,4 ms) acordava a thread principal dele até 10 mil vezes por segundo, para nada. A resposta ao pedido
+    // (doneNs >= limitNs) toca sempre.
+    static const uint64_t kStrideNs = [] {
+        const char* text = std::getenv("LASECSIMUL_LOCKSTEP_STRIDE_US");
+        return text && *text ? static_cast<uint64_t>(std::max(0, std::atoi(text))) * 1000u : uint64_t{2'000'000};
+    }();
+    const bool waited = syncSeq != m_lockstepSatisfiedSeq;
+    const bool stepped = horizonNs < m_lockstepSignaledHorizonNs || horizonNs >= m_lockstepSignaledHorizonNs + kStrideNs;
+    // Só no tempo real (com ritmo): no ritmo livre o QEMU ocupado segue cada passo do horizonte.
+    const bool pacing = scheduleArtifactNs != 0;
+    const bool signal = waited && (kStrideNs == 0 || !pacing || doneNs >= limitNs || stepped);
+    if (signal) m_lockstepSignaledHorizonNs = horizonNs;
     m_controller.vnextBAttachment().publishCoreTime(syncSeq, timeNs, horizonNs, inputHorizonNs, analogHorizonNs, scheduleArtifactNs, signal);
     if (doneNs >= limitNs) m_lockstepSatisfiedSeq = syncSeq;
 }
@@ -2622,6 +2639,7 @@ void McuComponent::loadFirmwareLocked(const std::filesystem::path& firmwarePath,
     m_lockstepPublishedAnalogHorizonNs = UINT64_MAX;
     m_analogHoldsUntilNs = UINT64_MAX;
     m_lockstepSatisfiedSeq = UINT64_MAX;
+    m_lockstepSignaledHorizonNs = 0;
     m_lockstepReportAskedNs = 0;
     publishVnextBGpioInputsLocked();
     if (!m_controller.vnextBActive()) {

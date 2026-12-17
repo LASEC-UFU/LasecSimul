@@ -697,7 +697,7 @@ index 9e1ae66f651dc0f867767d8cbc6378ec11114794..4f00dc36a31016e366acf6adc20e4526
          !cpu->neg.can_do_io
          && (mask & ~old_mask) != 0) {
 diff --git a/accel/tcg/tcg-accel-ops-rr.c b/accel/tcg/tcg-accel-ops-rr.c
-index 8ebadf8e9e1bcdcf729b72df84080b549ec2afcf..27ed60e013b595f5f68403d811ea167d845c0bba 100644
+index 8ebadf8e9e1bcdcf729b72df84080b549ec2afcf..90b3d6b97611349b54345e8d1f632fe60a84cfea 100644
 --- a/accel/tcg/tcg-accel-ops-rr.c
 +++ b/accel/tcg/tcg-accel-ops-rr.c
 @@ -36,6 +36,7 @@
@@ -780,7 +780,144 @@ index 8ebadf8e9e1bcdcf729b72df84080b549ec2afcf..27ed60e013b595f5f68403d811ea167d
  }
  
  /*
-@@ -218,12 +235,14 @@ static void *rr_cpu_thread_fn(void *arg)
+@@ -177,6 +194,130 @@ static int rr_cpu_count(void)
+  * elsewhere.
+  */
+ 
++
++/*
++ * LQEMU P3 (docs/85, etapa 3): where the vCPU thread runs. Two hot threads on the two logical CPUs of one physical core (hyper-
++ * threading) each run much slower, and Windows moves a busy thread around: fixing QEMU on cores alone gave +25 % (docs/84, 4.7).
++ * At the start and every 2 s the thread looks at how idle each physical core was and picks the idlest one, preferring a core
++ * with every logical CPU idle. LASECSIMUL_PLACE: "0" (default for now: as before), "ideal" (a hint, SetThreadIdealProcessorEx),
++ * "affinity" (the thread only runs on that physical core).
++ */
++#ifdef _WIN32
++#include <windows.h>
++#include <winternl.h>
++
++typedef struct RrCoreSample {
++    LARGE_INTEGER idle, kernel, user, dpc, interrupt;
++    ULONG interrupt_count;
++} RrCoreSample; /* SYSTEM_PROCESSOR_PERFORMANCE_INFORMATION */
++
++static int rr_place_mode = -1; /* 0 off, 1 ideal, 2 affinity */
++static int64_t rr_place_next_ns;
++static int rr_place_core = -1;
++static KAFFINITY rr_place_cores[64]; /* logical CPUs of each physical core (group 0) */
++static unsigned rr_place_core_count;
++static RrCoreSample rr_place_last[64];
++
++static void rr_place_init(void)
++{
++    const char *v = getenv("LASECSIMUL_PLACE");
++    rr_place_mode = !v || !strcmp(v, "0") ? 0 : !strcmp(v, "affinity") ? 2 : 1;
++    if (!rr_place_mode) {
++        return;
++    }
++    DWORD size = 0;
++    GetLogicalProcessorInformationEx(RelationProcessorCore, NULL, &size);
++    uint8_t *buf = g_malloc(size);
++    if (GetLogicalProcessorInformationEx(RelationProcessorCore, (PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX)buf, &size)) {
++        for (DWORD off = 0; off < size && rr_place_core_count < ARRAY_SIZE(rr_place_cores);) {
++            PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX info = (PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX)(buf + off);
++            if (info->Relationship == RelationProcessorCore && info->Processor.GroupMask[0].Group == 0) {
++                rr_place_cores[rr_place_core_count++] = info->Processor.GroupMask[0].Mask;
++            }
++            off += info->Size;
++        }
++    }
++    g_free(buf);
++    if (rr_place_core_count < 2) {
++        rr_place_mode = 0;
++    }
++}
++
++static bool rr_place_sample(RrCoreSample *out, unsigned count)
++{
++    typedef LONG (WINAPI *QuerySystemInformation)(ULONG, PVOID, ULONG, PULONG);
++    static QuerySystemInformation query;
++    if (!query) {
++        query = (QuerySystemInformation)GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtQuerySystemInformation");
++    }
++    ULONG got = 0;
++    return query && query(8 /* SystemProcessorPerformanceInformation */, out, count * sizeof(*out), &got) >= 0 &&
++           got >= sizeof(*out);
++}
++
++static void rr_place(HANDLE thread)
++{
++    if (rr_place_mode < 0) {
++        rr_place_init();
++    }
++    const int64_t now = get_clock();
++    if (!rr_place_mode || now < rr_place_next_ns) {
++        return;
++    }
++    rr_place_next_ns = now + 2 * NANOSECONDS_PER_SECOND;
++    RrCoreSample cur[64];
++    const unsigned cpus = MIN(GetActiveProcessorCount(0), 64);
++    if (!rr_place_sample(cur, cpus)) {
++        return;
++    }
++    const bool first = rr_place_last[0].kernel.QuadPart == 0;
++    double idle[64];
++    for (unsigned i = 0; i < cpus; i++) {
++        /* KernelTime includes the idle time */
++        const double busy = (double)(cur[i].kernel.QuadPart - rr_place_last[i].kernel.QuadPart + cur[i].user.QuadPart -
++                                     rr_place_last[i].user.QuadPart);
++        idle[i] = busy > 0 ? (double)(cur[i].idle.QuadPart - rr_place_last[i].idle.QuadPart) / busy : 1.0;
++    }
++    memcpy(rr_place_last, cur, sizeof(cur));
++    if (first) {
++        rr_place_next_ns = now + 50 * SCALE_MS; /* the first sample only starts the count */
++        return;
++    }
++    /* This thread's own core counts as idle: it would be there in any case */
++    int best = -1;
++    double best_score = -1.0;
++    for (unsigned c = 0; c < rr_place_core_count; c++) {
++        double least = 1.0, sum = 0.0;
++        unsigned n = 0;
++        for (unsigned i = 0; i < cpus; i++) {
++            if (rr_place_cores[c] & ((KAFFINITY)1 << i)) {
++                const double v = (int)c == rr_place_core ? MIN(1.0, idle[i] + 0.5) : idle[i];
++                least = MIN(least, v);
++                sum += v;
++                n++;
++            }
++        }
++        const double score = n ? least * 2.0 + sum / n : 0.0; /* every logical CPU idle first, then the average */
++        if (score > best_score + 0.05 || (best >= 0 && score > best_score && c == (unsigned)rr_place_core)) {
++            best = (int)c;
++            best_score = score;
++        }
++    }
++    if (best < 0 || best == rr_place_core) {
++        return;
++    }
++    rr_place_core = best;
++    if (rr_place_mode == 2) {
++        SetThreadAffinityMask(thread, rr_place_cores[best]);
++    } else {
++        PROCESSOR_NUMBER ideal = { .Group = 0, .Number = (BYTE)ctz64(rr_place_cores[best]) };
++        SetThreadIdealProcessorEx(thread, &ideal, NULL);
++    }
++}
++#else
++static void rr_place(void *thread) { (void)thread; }
++#endif
++
+ static void *rr_cpu_thread_fn(void *arg)
+ {
+     Notifier force_rcu;
+@@ -215,15 +356,20 @@ static void *rr_cpu_thread_fn(void *arg)
+     cpu->exit_request = 1;
+ 
+     while (1) {
++#ifdef _WIN32
++        rr_place(GetCurrentThread());
++#endif
          /* Only used for icount_enabled() */
          int64_t cpu_budget = 0;
  
@@ -799,7 +936,7 @@ index 8ebadf8e9e1bcdcf729b72df84080b549ec2afcf..27ed60e013b595f5f68403d811ea167d
  
              /* Account partial waits to QEMU_CLOCK_VIRTUAL.  */
              icount_account_warp_timer();
-@@ -232,6 +251,8 @@ static void *rr_cpu_thread_fn(void *arg)
+@@ -232,6 +378,8 @@ static void *rr_cpu_thread_fn(void *arg)
               * waking up the I/O thread and waiting for completion.
               */
              icount_handle_deadline();
@@ -808,7 +945,7 @@ index 8ebadf8e9e1bcdcf729b72df84080b549ec2afcf..27ed60e013b595f5f68403d811ea167d
  
              cpu_budget = icount_percpu_budget(cpu_count);
          }
-@@ -258,11 +279,16 @@ static void *rr_cpu_thread_fn(void *arg)
+@@ -258,11 +406,16 @@ static void *rr_cpu_thread_fn(void *arg)
                  if (icount_enabled()) {
                      icount_prepare_for_run(cpu, cpu_budget);
                  }
@@ -825,7 +962,7 @@ index 8ebadf8e9e1bcdcf729b72df84080b549ec2afcf..27ed60e013b595f5f68403d811ea167d
  
                  if (r == EXCP_DEBUG) {
                      cpu_handle_guest_debug(cpu);
-@@ -290,7 +316,7 @@ static void *rr_cpu_thread_fn(void *arg)
+@@ -290,7 +443,7 @@ static void *rr_cpu_thread_fn(void *arg)
              qatomic_set_mb(&cpu->exit_request, 0);
          }
  

@@ -336,6 +336,11 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
             return std::any_of(m_mcuComponentIndices.begin(), m_mcuComponentIndices.end(),
                                [&](uint32_t i) { return mcuAt(i)->i2cEarly(); });
         },
+        [this, mcuAt] {
+            bool ran = false;
+            for (uint32_t i : m_mcuComponentIndices) ran = mcuAt(i)->driveArtifact() || ran;
+            return ran;
+        },
     });
     m_scheduler.setTimeSettledCallback([this](uint64_t nowNs, uint64_t nextEventNs, uint64_t nextHardEventNs) {
         // Com mais de um MCU em lockstep, uma escrita de um pode mudar uma entrada de outro que o circuito liga a ele

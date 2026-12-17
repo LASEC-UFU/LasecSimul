@@ -21,8 +21,14 @@ public:
     bool isRunning() const;
     uint64_t processId() const;
     std::string logs() const;
+    /** LQEMU P5 (docs/85, etapa 4), com LASECSIMUL_QEMU_INPROC=fiber: o QEMU é uma DLL deste processo e a vCPU, uma fibra da
+     *  thread que chama isto (sempre a mesma, a worker do Scheduler). Executa a vCPU até ela devolver a vez. false: não há
+     *  QEMU nesse modo, ou ainda não há vCPU, ou a chamada veio de outra thread. */
+    bool drive();
 
 private:
+    class Inproc;
+    std::unique_ptr<Inproc> m_inproc;
     class Impl;
     std::unique_ptr<Impl> m_impl;
 };

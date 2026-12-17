@@ -325,6 +325,8 @@ public:
     bool isolatedVoltagesStale() const;
     /** `true`: a worker olha artifactHasNews() antes de dormir e o QEMU não toca a campainha. */
     void watchArtifact(bool awake);
+    /** LQEMU P5: um QEMU dentro deste processo, com a vCPU como fibra desta thread: executa até ele devolver a vez. */
+    bool driveArtifact();
     /** Lockstep em tempo real: esticamento do tempo de instrução aplicado pelo QEMU (1 = exato). */
     double lockstepCpuDilation() const;
 
@@ -743,6 +745,7 @@ private:
     // Última syncSeq ecoada com o Core já no instante que o QEMU provou: a espera dela foi atendida
     // e acordada, as publicações seguintes da mesma sequência não precisam da campainha.
     uint64_t m_lockstepSatisfiedSeq = UINT64_MAX;
+    uint64_t m_lockstepSignaledHorizonNs = 0; // o horizonte da última campainha (LQEMU P2)
     // O último core_report_ns pedido ao QEMU (timeline do artefato; 0 = nenhum).
     uint64_t m_lockstepReportAskedNs = 0;
     // Último snapshot publicado (ver publishVnextBGpioInputsLocked()): GPIO_IN, GPIO_IN1, as tensões

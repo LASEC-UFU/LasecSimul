@@ -5,8 +5,20 @@
 #include <cmath>
 #include <cstdlib>
 #include <utility>
+#include <cstdio>
+#include <cstring>
+#include <thread>
 #if defined(_MSC_VER) || defined(__x86_64__) || defined(__i386__)
 #include <immintrin.h>
+#endif
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
 #endif
 
 namespace lasecsimul::simulation {
@@ -19,6 +31,48 @@ void hostCpuRelax() {
 #else
     std::this_thread::yield();
 #endif
+}
+
+// LQEMU P1 (docs/85, etapa 3): girar só com núcleos sobrando. Num computador cheio, quem gira tira o núcleo de outra sessão
+// (thin clients) ou do próprio lado por quem espera (um PC com poucos núcleos). Olha o quanto da máquina ficou ocioso a cada
+// 100 ms; girar pede dois núcleos ociosos (o QEMU também gira). LASECSIMUL_SPIN_SPARE=0: como antes, com qualquer carga.
+bool hostHasSpareCores() {
+    static const bool enabled = [] {
+        const char* text = std::getenv("LASECSIMUL_SPIN_SPARE");
+        return !(text && std::strcmp(text, "0") == 0);
+    }();
+    if (!enabled) return true;
+    static std::chrono::steady_clock::time_point next;
+    static bool spare = true;
+    static uint64_t lastIdle = 0, lastTotal = 0;
+    const auto now = std::chrono::steady_clock::now();
+    if (now < next) return spare;
+    next = now + std::chrono::milliseconds(100);
+    uint64_t idle = 0, total = 0;
+#ifdef _WIN32
+    FILETIME fi, fk, fu;
+    if (!GetSystemTimes(&fi, &fk, &fu)) return spare;
+    const auto join = [](const FILETIME& f) { return (static_cast<uint64_t>(f.dwHighDateTime) << 32) | f.dwLowDateTime; };
+    idle = join(fi);
+    total = join(fk) + join(fu); // o tempo de núcleo do sistema já inclui o ocioso
+#else
+    std::FILE* f = std::fopen("/proc/stat", "r");
+    unsigned long long v[8] = {};
+    if (!f) return spare;
+    const int n = std::fscanf(f, "cpu %llu %llu %llu %llu %llu %llu %llu %llu", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7]);
+    std::fclose(f);
+    if (n < 4) return spare;
+    idle = v[3] + (n > 4 ? v[4] : 0);
+    for (int i = 0; i < n; ++i) total += v[i];
+#endif
+    if (lastTotal && total > lastTotal) {
+        const double idleCores = static_cast<double>(idle - lastIdle) / static_cast<double>(total - lastTotal) *
+                                 std::max(1u, std::thread::hardware_concurrency());
+        spare = idleCores >= 2.0;
+    }
+    lastIdle = idle;
+    lastTotal = total;
+    return spare;
 }
 
 } // namespace
@@ -204,7 +258,13 @@ bool Scheduler::artifactAnsweredSoon(uint64_t observedWork, uint64_t observedAdv
                !m_running.load(std::memory_order_acquire) || m_paused.load(std::memory_order_acquire);
     };
     if (arrived()) return true;
-    if (kSpin.count() > 0 && (m_spinTrust > 0 || ++m_spinSkipped % 32 == 0)) {
+    // LQEMU P5: o MCU é uma fibra desta thread -- executá-lo é a espera, sem girar e sem dormir.
+    if (m_artifact.drive && m_artifact.drive()) {
+        if (arrived()) return true;
+        m_artifact.watch(false); // vai dormir: o laço principal do QEMU volta a tocar a campainha
+        return arrived();
+    }
+    if (kSpin.count() > 0 && hostHasSpareCores() && (m_spinTrust > 0 || ++m_spinSkipped % 32 == 0)) {
         const auto deadline = std::chrono::steady_clock::now() + kSpin;
         bool found = false;
         do {

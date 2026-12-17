@@ -1,9 +1,9 @@
 QEMU: https://github.com/espressif/qemu.git esp-develop-9.2.2-20261109
 Commit: 7411393a2f61e6f0b05af00276d30780769e0839
-Source tree with the patches: aab91d679ee5ef9157c0095473e6559535bf752c
+Source tree with the patches: 48a536f752014a7fa94a189ad138cbd1e77116a2
 Patches:
-  8551675261c3af0d6b027f45c884ebcd60bae2f559ae3946e716b37c679e4a60  01-vnext-b-transport.patch
-  8334e5ef040268724ed4900d6eba775eccf53e3d5ba327f08429a395dab989b5  02-guest-time.patch
+  2b830bdc82a9398a878ca7437fceeb42af1fcc8b9554651a9d1ef26b1f4de681  01-vnext-b-transport.patch
+  bb31282db39b6ba08cfc00ddd765e0ab6454250e03c945d60eeccc04833bcfea  02-guest-time.patch
   f55df4a794153ff5b4ae8a746cf478ba58d36610423c13eeb1a2a8c44a9f43a9  03-emulation-speed.patch
   4b30f2e5fbae055328684df15fe0e27b14b43a50583ab656202a0901a9850bf9  04-xtensa.patch
   cc3acd5e470468685c5f0f9b28cd9c728e4fbd5f5be1a98319afd4ec0b2c3e85  05-esp32-soc.patch
@@ -16,14 +16,14 @@ Patches:
   0ea03e4fb3f2923f7fd446174c8ee34c2aba63a8e2cc155c40a0a8a1aa543184  12-stm32f405.patch
   4291aeb403ba1b42a9c6c6a3caf0b3679ad6a891c1eaf76fa9aa2223bfea969d  13-host.patch
 Configure: --target-list=xtensa-softmmu --enable-tcg --enable-system --enable-gcrypt --enable-slirp --enable-stack-protector --enable-avx2 --disable-werror --disable-qom-cast-debug --extra-cflags='-ftrivial-auto-var-init=uninitialized -fzero-call-used-regs=skip' --enable-debug-info --prefix=C:/qemu
-Executable SHA-256: 7a8ab2f7ec7cd83b9d150e945e7053ceef0ba1fa612e054b524ace3eb826585c
+Executable SHA-256: b7a9b725289c89abb991e86b294ca9a7d64738e5951f42f26912b9caefa348d8
 
 QEMU: https://github.com/espressif/qemu.git esp-develop-9.2.2-20261109
 Commit: 7411393a2f61e6f0b05af00276d30780769e0839
-Source tree with the patches: aab91d679ee5ef9157c0095473e6559535bf752c
+Source tree with the patches: 48a536f752014a7fa94a189ad138cbd1e77116a2
 Patches:
-  8551675261c3af0d6b027f45c884ebcd60bae2f559ae3946e716b37c679e4a60  01-vnext-b-transport.patch
-  8334e5ef040268724ed4900d6eba775eccf53e3d5ba327f08429a395dab989b5  02-guest-time.patch
+  2b830bdc82a9398a878ca7437fceeb42af1fcc8b9554651a9d1ef26b1f4de681  01-vnext-b-transport.patch
+  bb31282db39b6ba08cfc00ddd765e0ab6454250e03c945d60eeccc04833bcfea  02-guest-time.patch
   f55df4a794153ff5b4ae8a746cf478ba58d36610423c13eeb1a2a8c44a9f43a9  03-emulation-speed.patch
   4b30f2e5fbae055328684df15fe0e27b14b43a50583ab656202a0901a9850bf9  04-xtensa.patch
   cc3acd5e470468685c5f0f9b28cd9c728e4fbd5f5be1a98319afd4ec0b2c3e85  05-esp32-soc.patch
@@ -36,5 +36,5 @@ Patches:
   0ea03e4fb3f2923f7fd446174c8ee34c2aba63a8e2cc155c40a0a8a1aa543184  12-stm32f405.patch
   4291aeb403ba1b42a9c6c6a3caf0b3679ad6a891c1eaf76fa9aa2223bfea969d  13-host.patch
 Configure: --target-list=arm-softmmu --enable-tcg --enable-system --enable-gcrypt --enable-slirp --enable-stack-protector --enable-avx2 --disable-werror --disable-qom-cast-debug --without-default-devices --with-devices-arm=lasecsimul --extra-cflags='-ftrivial-auto-var-init=uninitialized -fzero-call-used-regs=skip' --enable-debug-info --prefix=C:/qemu
-Executable SHA-256: 2fc5b208f4c53b14510c739959d2fb0bde2e3b6d10325da31e7b59f8d582f0e6
+Executable SHA-256: fbf4552bc26060877beec73983c7435faf427f437483de4e452d440ceabd48f5
 Toolchain: MSYS2 UCRT64, gcc.exe (Rev3, Built by MSYS2 project) 16.2.0

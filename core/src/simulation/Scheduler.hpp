@@ -188,6 +188,9 @@ public:
         /** Algum QEMU pode parar esperando uma resposta que não depende do relógio (LASEC_AT_I2C_EARLY): só então o sono
          * do ritmo de tempo real acorda com a campainha. */
         std::function<bool()> urgent;
+        /** LQEMU P5 (docs/85, etapa 4): o MCU roda nesta thread, como fibra. Onde a worker esperaria o QEMU, ela o executa
+         * até ele devolver a vez. Vazio: o QEMU roda sozinho (processo ou thread próprios). Devolve true se executou algum. */
+        std::function<bool()> drive;
     };
     void setArtifactPort(ArtifactPort port) { m_artifact = std::move(port); }
     /** A campainha do QEMU tocou: acorda a worker, sem marcar ninguém dirty. `urgent`: também do sono do ritmo de tempo

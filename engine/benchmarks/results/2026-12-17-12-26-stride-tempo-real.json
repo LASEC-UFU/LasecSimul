@@ -1,0 +1,1041 @@
+{
+  "date": "2026-12-17T12:26:17.711Z",
+  "label": "stride-tempo-real",
+  "git": "3b78a10f0",
+  "branch": "lqemu",
+  "machine": {
+    "cpus": 32,
+    "model": "AMD Ryzen 9 5950X 16-Core Processor            ",
+    "activeSessions": 1
+  },
+  "rounds": 5,
+  "seconds": 6,
+  "variants": [
+    {
+      "name": "a",
+      "dir": "..\\..\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\lq3",
+      "xtensa": "868cfed01225c430",
+      "arm": "e0f12935bb2269d5",
+      "env": {}
+    },
+    {
+      "name": "b",
+      "dir": "..\\..\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\lq3",
+      "xtensa": "868cfed01225c430",
+      "arm": "e0f12935bb2269d5",
+      "env": {
+        "LASECSIMUL_LOCKSTEP_STRIDE_US": "0"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "ocioso-stm32",
+      "name": "STM32 ocioso (WFI, SysTick 1 kHz), tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 5,
+          "runs": [
+            {
+              "x": 1,
+              "core": 4,
+              "qemu": 3,
+              "mb": 44,
+              "%": 7
+            },
+            {
+              "x": 0.999,
+              "core": 3,
+              "qemu": 2,
+              "mb": 44,
+              "%": 5
+            },
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 2,
+              "mb": 45,
+              "%": 5
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 2,
+              "mb": 44,
+              "%": 4
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 1,
+              "mb": 45,
+              "%": 3
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 13,
+          "runs": [
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 8,
+              "mb": 45,
+              "%": 11
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 11,
+              "mb": 44,
+              "%": 13
+            },
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 11,
+              "mb": 44,
+              "%": 14
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 6,
+              "mb": 44,
+              "%": 8
+            },
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 11,
+              "mb": 44,
+              "%": 14
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "ocioso-esp32",
+      "name": "ESP32 piscando um LED, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 4,
+          "runs": [
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 5,
+              "%": 6
+            },
+            {
+              "x": 1.001,
+              "core": 1,
+              "qemu": 3,
+              "%": 4
+            },
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 5,
+              "%": 6
+            },
+            {
+              "x": 1,
+              "core": 0,
+              "qemu": 4,
+              "%": 4
+            },
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 3,
+              "%": 4
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 5,
+          "runs": [
+            {
+              "x": 1.001,
+              "core": 1,
+              "qemu": 6,
+              "%": 7
+            },
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 5,
+              "%": 6
+            },
+            {
+              "x": 0.994,
+              "core": 1,
+              "qemu": 3,
+              "%": 4
+            },
+            {
+              "x": 1,
+              "core": 0,
+              "qemu": 4,
+              "%": 4
+            },
+            {
+              "x": 1.001,
+              "core": 1,
+              "qemu": 4,
+              "%": 5
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-bench-uart",
+      "name": "STM32 UART contínuo, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 143,
+          "runs": [
+            {
+              "x": 1,
+              "core": 71,
+              "qemu": 72,
+              "mb": 45,
+              "%": 143
+            },
+            {
+              "x": 1,
+              "core": 70,
+              "qemu": 72,
+              "mb": 45,
+              "%": 142
+            },
+            {
+              "x": 1,
+              "core": 70,
+              "qemu": 71,
+              "mb": 45,
+              "%": 141
+            },
+            {
+              "x": 1,
+              "core": 72,
+              "qemu": 76,
+              "mb": 44,
+              "%": 148
+            },
+            {
+              "x": 1,
+              "core": 76,
+              "qemu": 78,
+              "mb": 45,
+              "%": 154
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 142,
+          "runs": [
+            {
+              "x": 1,
+              "core": 70,
+              "qemu": 72,
+              "mb": 44,
+              "%": 142
+            },
+            {
+              "x": 1,
+              "core": 68,
+              "qemu": 73,
+              "mb": 44,
+              "%": 141
+            },
+            {
+              "x": 1,
+              "core": 72,
+              "qemu": 73,
+              "mb": 45,
+              "%": 145
+            },
+            {
+              "x": 1,
+              "core": 71,
+              "qemu": 74,
+              "mb": 45,
+              "%": 145
+            },
+            {
+              "x": 1,
+              "core": 68,
+              "qemu": 69,
+              "mb": 45,
+              "%": 137
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-bench-i2c",
+      "name": "STM32 I2C contínuo, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 77,
+          "runs": [
+            {
+              "x": 1,
+              "core": 35,
+              "qemu": 40,
+              "mb": 44,
+              "%": 75
+            },
+            {
+              "x": 1,
+              "core": 35,
+              "qemu": 38,
+              "mb": 45,
+              "%": 73
+            },
+            {
+              "x": 1,
+              "core": 36,
+              "qemu": 43,
+              "mb": 45,
+              "%": 79
+            },
+            {
+              "x": 1,
+              "core": 34,
+              "qemu": 43,
+              "mb": 44,
+              "%": 77
+            },
+            {
+              "x": 1,
+              "core": 36,
+              "qemu": 41,
+              "mb": 44,
+              "%": 77
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 80,
+          "runs": [
+            {
+              "x": 1,
+              "core": 34,
+              "qemu": 38,
+              "mb": 45,
+              "%": 72
+            },
+            {
+              "x": 1,
+              "core": 41,
+              "qemu": 45,
+              "mb": 45,
+              "%": 86
+            },
+            {
+              "x": 1,
+              "core": 33,
+              "qemu": 38,
+              "mb": 44,
+              "%": 71
+            },
+            {
+              "x": 1,
+              "core": 41,
+              "qemu": 47,
+              "mb": 43,
+              "%": 88
+            },
+            {
+              "x": 1,
+              "core": 37,
+              "qemu": 43,
+              "mb": 44,
+              "%": 80
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-bench-gpio",
+      "name": "STM32 GPIO contínuo, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 87,
+          "runs": [
+            {
+              "x": 1,
+              "core": 42,
+              "qemu": 47,
+              "mb": 44,
+              "%": 89
+            },
+            {
+              "x": 1,
+              "core": 39,
+              "qemu": 44,
+              "mb": 45,
+              "%": 83
+            },
+            {
+              "x": 1,
+              "core": 41,
+              "qemu": 46,
+              "mb": 44,
+              "%": 87
+            },
+            {
+              "x": 0.998,
+              "core": 42,
+              "qemu": 46,
+              "mb": 45,
+              "%": 88
+            },
+            {
+              "x": 1,
+              "core": 37,
+              "qemu": 40,
+              "mb": 45,
+              "%": 77
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 92,
+          "runs": [
+            {
+              "x": 1,
+              "core": 44,
+              "qemu": 49,
+              "mb": 44,
+              "%": 93
+            },
+            {
+              "x": 1,
+              "core": 39,
+              "qemu": 43,
+              "mb": 45,
+              "%": 82
+            },
+            {
+              "x": 1,
+              "core": 43,
+              "qemu": 49,
+              "mb": 44,
+              "%": 92
+            },
+            {
+              "x": 1,
+              "core": 44,
+              "qemu": 48,
+              "mb": 44,
+              "%": 92
+            },
+            {
+              "x": 1,
+              "core": 40,
+              "qemu": 46,
+              "mb": 44,
+              "%": 86
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-bench-pwm",
+      "name": "STM32 PWM contínuo, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 41,
+          "runs": [
+            {
+              "x": 1,
+              "core": 34,
+              "qemu": 7,
+              "mb": 44,
+              "%": 41
+            },
+            {
+              "x": 1,
+              "core": 35,
+              "qemu": 10,
+              "mb": 44,
+              "%": 45
+            },
+            {
+              "x": 1,
+              "core": 37,
+              "qemu": 7,
+              "mb": 44,
+              "%": 44
+            },
+            {
+              "x": 1,
+              "core": 32,
+              "qemu": 8,
+              "mb": 44,
+              "%": 40
+            },
+            {
+              "x": 1,
+              "core": 32,
+              "qemu": 8,
+              "mb": 45,
+              "%": 40
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 67,
+          "runs": [
+            {
+              "x": 1,
+              "core": 35,
+              "qemu": 38,
+              "mb": 44,
+              "%": 73
+            },
+            {
+              "x": 1,
+              "core": 29,
+              "qemu": 34,
+              "mb": 44,
+              "%": 63
+            },
+            {
+              "x": 1,
+              "core": 36,
+              "qemu": 43,
+              "mb": 44,
+              "%": 79
+            },
+            {
+              "x": 1,
+              "core": 31,
+              "qemu": 36,
+              "mb": 45,
+              "%": 67
+            },
+            {
+              "x": 1,
+              "core": 31,
+              "qemu": 36,
+              "mb": 45,
+              "%": 67
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-bench-adc",
+      "name": "STM32 ADC contínuo, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 30,
+          "runs": [
+            {
+              "x": 1,
+              "core": 11,
+              "qemu": 19,
+              "mb": 44,
+              "%": 30
+            },
+            {
+              "x": 1,
+              "core": 7,
+              "qemu": 19,
+              "mb": 44,
+              "%": 26
+            },
+            {
+              "x": 1,
+              "core": 11,
+              "qemu": 20,
+              "mb": 44,
+              "%": 31
+            },
+            {
+              "x": 1,
+              "core": 7,
+              "qemu": 15,
+              "mb": 44,
+              "%": 22
+            },
+            {
+              "x": 1,
+              "core": 12,
+              "qemu": 20,
+              "mb": 44,
+              "%": 32
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 27,
+          "runs": [
+            {
+              "x": 1,
+              "core": 10,
+              "qemu": 19,
+              "mb": 44,
+              "%": 29
+            },
+            {
+              "x": 1,
+              "core": 9,
+              "qemu": 17,
+              "mb": 45,
+              "%": 26
+            },
+            {
+              "x": 0.991,
+              "core": 10,
+              "qemu": 16,
+              "mb": 44,
+              "%": 26
+            },
+            {
+              "x": 1.008,
+              "core": 10,
+              "qemu": 17,
+              "mb": 44,
+              "%": 27
+            },
+            {
+              "x": 1,
+              "core": 9,
+              "qemu": 18,
+              "mb": 44,
+              "%": 27
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-esp-lasecplot_burst",
+      "name": "ESP32 cálculo e Serial.printf(), tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 13,
+          "runs": [
+            {
+              "x": 1,
+              "core": 4,
+              "qemu": 9,
+              "%": 13
+            },
+            {
+              "x": 1,
+              "core": 5,
+              "qemu": 9,
+              "%": 14
+            },
+            {
+              "x": 1.001,
+              "core": 6,
+              "qemu": 8,
+              "%": 14
+            },
+            {
+              "x": 1.001,
+              "core": 4,
+              "qemu": 9,
+              "%": 13
+            },
+            {
+              "x": 1,
+              "core": 4,
+              "qemu": 9,
+              "%": 13
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 16,
+          "runs": [
+            {
+              "x": 1,
+              "core": 4,
+              "qemu": 10,
+              "%": 14
+            },
+            {
+              "x": 1.001,
+              "core": 5,
+              "qemu": 11,
+              "%": 16
+            },
+            {
+              "x": 1,
+              "core": 6,
+              "qemu": 9,
+              "%": 15
+            },
+            {
+              "x": 1.001,
+              "core": 6,
+              "qemu": 12,
+              "%": 18
+            },
+            {
+              "x": 1,
+              "core": 7,
+              "qemu": 9,
+              "%": 16
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-esp-i2c_workload",
+      "name": "ESP32 I2C contínuo, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 25,
+          "runs": [
+            {
+              "x": 1,
+              "core": 5,
+              "qemu": 18,
+              "%": 23
+            },
+            {
+              "x": 0.997,
+              "core": 7,
+              "qemu": 19,
+              "%": 26
+            },
+            {
+              "x": 1,
+              "core": 9,
+              "qemu": 16,
+              "%": 25
+            },
+            {
+              "x": 0.999,
+              "core": 5,
+              "qemu": 19,
+              "%": 24
+            },
+            {
+              "x": 1,
+              "core": 6,
+              "qemu": 19,
+              "%": 25
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 26,
+          "runs": [
+            {
+              "x": 1,
+              "core": 6,
+              "qemu": 19,
+              "%": 25
+            },
+            {
+              "x": 1,
+              "core": 7,
+              "qemu": 19,
+              "%": 26
+            },
+            {
+              "x": 1.001,
+              "core": 6,
+              "qemu": 20,
+              "%": 26
+            },
+            {
+              "x": 1,
+              "core": 11,
+              "qemu": 24,
+              "%": 35
+            },
+            {
+              "x": 1,
+              "core": 4,
+              "qemu": 20,
+              "%": 24
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-esp-adc",
+      "name": "ESP32 ADC, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 17,
+          "runs": [
+            {
+              "x": 1,
+              "core": 6,
+              "qemu": 11,
+              "%": 17
+            },
+            {
+              "x": 0.993,
+              "core": 7,
+              "qemu": 13,
+              "%": 20
+            },
+            {
+              "x": 1.001,
+              "core": 6,
+              "qemu": 11,
+              "%": 17
+            },
+            {
+              "x": 0.992,
+              "core": 6,
+              "qemu": 10,
+              "%": 16
+            },
+            {
+              "x": 1,
+              "core": 7,
+              "qemu": 12,
+              "%": 19
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 17,
+          "runs": [
+            {
+              "x": 1.001,
+              "core": 6,
+              "qemu": 11,
+              "%": 17
+            },
+            {
+              "x": 1.001,
+              "core": 5,
+              "qemu": 10,
+              "%": 15
+            },
+            {
+              "x": 1,
+              "core": 8,
+              "qemu": 13,
+              "%": 21
+            },
+            {
+              "x": 1,
+              "core": 7,
+              "qemu": 14,
+              "%": 21
+            },
+            {
+              "x": 1,
+              "core": 5,
+              "qemu": 12,
+              "%": 17
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-esp-ledc_fade",
+      "name": "ESP32 LEDC (PWM), tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 11,
+          "runs": [
+            {
+              "x": 1,
+              "core": 5,
+              "qemu": 6,
+              "%": 11
+            },
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 7,
+              "%": 10
+            },
+            {
+              "x": 1,
+              "core": 5,
+              "qemu": 6,
+              "%": 11
+            },
+            {
+              "x": 1.001,
+              "core": 6,
+              "qemu": 7,
+              "%": 13
+            },
+            {
+              "x": 1,
+              "core": 5,
+              "qemu": 7,
+              "%": 12
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 13,
+          "runs": [
+            {
+              "x": 1.022,
+              "core": 7,
+              "qemu": 10,
+              "%": 17
+            },
+            {
+              "x": 1.019,
+              "core": 4,
+              "qemu": 6,
+              "%": 10
+            },
+            {
+              "x": 1.001,
+              "core": 5,
+              "qemu": 9,
+              "%": 14
+            },
+            {
+              "x": 1,
+              "core": 6,
+              "qemu": 7,
+              "%": 13
+            },
+            {
+              "x": 1,
+              "core": 4,
+              "qemu": 4,
+              "%": 8
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "rt-esp-i2s",
+      "name": "ESP32 I2S, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 7,
+          "runs": [
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 6,
+              "%": 8
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 4,
+              "%": 6
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 6,
+              "%": 8
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 5,
+              "%": 7
+            },
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 3,
+              "%": 4
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 7,
+          "runs": [
+            {
+              "x": 1.001,
+              "core": 2,
+              "qemu": 5,
+              "%": 7
+            },
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 6,
+              "%": 7
+            },
+            {
+              "x": 1.001,
+              "core": 1,
+              "qemu": 4,
+              "%": 5
+            },
+            {
+              "x": 1.001,
+              "core": 2,
+              "qemu": 6,
+              "%": 8
+            },
+            {
+              "x": 1.001,
+              "core": 2,
+              "qemu": 6,
+              "%": 8
+            }
+          ],
+          "errors": 0
+        }
+      }
+    }
+  ]
+}

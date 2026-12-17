@@ -1,0 +1,201 @@
+{
+  "date": "2026-12-17T12:09:10.697Z",
+  "label": "p2-idle",
+  "git": "3b78a10f0",
+  "branch": "lqemu",
+  "machine": {
+    "cpus": 32,
+    "model": "AMD Ryzen 9 5950X 16-Core Processor            ",
+    "activeSessions": 1
+  },
+  "rounds": 5,
+  "seconds": 8,
+  "variants": [
+    {
+      "name": "a",
+      "dir": "..\\..\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\lq3",
+      "xtensa": "2f7df0e262325d2d",
+      "arm": "033dd6d92ef36cf7",
+      "env": {}
+    },
+    {
+      "name": "b",
+      "dir": "..\\..\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\lq3",
+      "xtensa": "2f7df0e262325d2d",
+      "arm": "033dd6d92ef36cf7",
+      "env": {
+        "LASECSIMUL_LOCKSTEP_STRIDE_US": "0"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "ocioso-stm32",
+      "name": "STM32 ocioso (WFI, SysTick 1 kHz), tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 4,
+          "runs": [
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 1,
+              "mb": 44,
+              "%": 3
+            },
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 3,
+              "mb": 44,
+              "%": 6
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 2,
+              "mb": 44,
+              "%": 4
+            },
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 1,
+              "mb": 44,
+              "%": 4
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 1,
+              "mb": 44,
+              "%": 3
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 14,
+          "runs": [
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 10,
+              "mb": 44,
+              "%": 12
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 9,
+              "mb": 44,
+              "%": 11
+            },
+            {
+              "x": 1,
+              "core": 3,
+              "qemu": 11,
+              "mb": 45,
+              "%": 14
+            },
+            {
+              "x": 1,
+              "core": 5,
+              "qemu": 11,
+              "mb": 44,
+              "%": 16
+            },
+            {
+              "x": 1,
+              "core": 4,
+              "qemu": 14,
+              "mb": 44,
+              "%": 18
+            }
+          ],
+          "errors": 0
+        }
+      }
+    },
+    {
+      "id": "ocioso-esp32",
+      "name": "ESP32 piscando um LED, tempo real",
+      "unit": "%",
+      "results": {
+        "a": {
+          "median": 5,
+          "runs": [
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 4,
+              "%": 5
+            },
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 5,
+              "%": 6
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 4,
+              "%": 6
+            },
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 4,
+              "%": 5
+            },
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 4,
+              "%": 5
+            }
+          ],
+          "errors": 0
+        },
+        "b": {
+          "median": 5,
+          "runs": [
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 3,
+              "%": 5
+            },
+            {
+              "x": 1.014,
+              "core": 1,
+              "qemu": 4,
+              "%": 5
+            },
+            {
+              "x": 1,
+              "core": 2,
+              "qemu": 6,
+              "%": 8
+            },
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 3,
+              "%": 4
+            },
+            {
+              "x": 1,
+              "core": 1,
+              "qemu": 3,
+              "%": 4
+            }
+          ],
+          "errors": 0
+        }
+      }
+    }
+  ]
+}

@@ -84,8 +84,18 @@ std::wstring buildCommandLine(const QemuLaunchSpec& spec) {
     return command;
 }
 
+// LQEMU P5: o QEMU dentro deste processo lê o ambiente do processo, onde QemuProcessManager::Inproc põe as variáveis dele. Elas não
+// são de um QEMU em processo separado aberto depois.
+std::mutex g_inprocKeysMutex;
+std::vector<std::wstring> g_inprocKeys;
+
 std::vector<wchar_t> buildLaunchEnvironment(const QemuLaunchSpec& spec) {
     std::vector<std::wstring> entries;
+    std::vector<std::wstring> skipped;
+    {
+        std::lock_guard<std::mutex> guard(g_inprocKeysMutex);
+        skipped = g_inprocKeys;
+    }
     LPWCH raw = GetEnvironmentStringsW();
     if (raw) {
         for (const wchar_t* p = raw; *p; p += wcslen(p) + 1) {
@@ -93,6 +103,8 @@ std::vector<wchar_t> buildLaunchEnvironment(const QemuLaunchSpec& spec) {
             if (e.rfind(L"LASECSIMUL_SESSION_EXECUTION_ID=", 0) == 0 ||
                 e.rfind(L"LASECSIMUL_RUNTIME_INSTANCE_ID=", 0) == 0 ||
                 e.rfind(L"LASECSIMUL_LAUNCH_GENERATION=", 0) == 0) continue;
+            if (std::any_of(skipped.begin(), skipped.end(), [&](const std::wstring& key) { return e.rfind(key + L"=", 0) == 0; }))
+                continue;
             entries.push_back(std::move(e));
         }
         FreeEnvironmentStringsW(raw);
@@ -619,14 +631,319 @@ private:
 #endif
 };
 
+#if defined(_WIN32)
+/*
+ * LQEMU P5 (docs/85, etapa 4): o QEMU como biblioteca deste processo. O laço principal dele roda numa thread; a vCPU é uma fibra
+ * da worker do Scheduler, que a executa onde antes esperaria o QEMU (Scheduler::artifactAnsweredSoon). Trocar de fibra é uma
+ * chamada, não o despertar de uma thread: ~0,1 us contra ~8 us por troca (engine/integration/bench/sync_bench.c).
+ *
+ * Um QEMU dentro do processo por vez (o resto, processo separado como sempre). Cada partida carrega um módulo novo da biblioteca
+ * (o estado global do QEMU é do módulo): a primeira, o arquivo; as seguintes, uma cópia dele com outro nome. Só a biblioteca
+ * autocontida (lqemu_abi() & 1: a glib dentro dela) pode ser carregada de novo; a outra dividiria a glib do processo com o módulo
+ * anterior, e fica numa partida por processo. O módulo de uma partida que terminou fica carregado (o QEMU deixa a thread do RCU).
+ */
+class QemuProcessManager::Inproc {
+public:
+    // LASECSIMUL_LQEMU_TRACE=1: cada passo da vida do QEMU de dentro no stderr do Core
+    static void trace(const char* what, const void* self = nullptr) {
+        static const bool on = [] { const char* v = std::getenv("LASECSIMUL_LQEMU_TRACE"); return v && *v && *v != '0'; }();
+        if (on) std::fprintf(stderr, "[LQEMU_HOST] %s %p thread=%lu\n", what, self, GetCurrentThreadId());
+    }
+
+    static bool wanted() {
+        const char* mode = std::getenv("LASECSIMUL_QEMU_INPROC");
+        return mode && std::string_view(mode) == "fiber";
+    }
+
+    // qemu-system-arm.exe -> lqemu-arm.dll, na mesma pasta
+    static std::string libraryFor(const std::string& binary) {
+        std::string dir = binary, base = binary;
+        const size_t slash = dir.find_last_of("\\/");
+        dir = slash == std::string::npos ? std::string(".") : dir.substr(0, slash);
+        base = slash == std::string::npos ? base : base.substr(slash + 1);
+        std::string arch = base.rfind("qemu-system-", 0) == 0 ? base.substr(12) : base;
+        if (arch.size() > 4 && arch.compare(arch.size() - 4, 4, ".exe") == 0) arch.resize(arch.size() - 4);
+        return dir + "\\lqemu-" + arch + ".dll";
+    }
+
+    static bool claim(const QemuLaunchSpec& spec) {
+        if (!wanted() || GetFileAttributesA(libraryFor(spec.binary).c_str()) == INVALID_FILE_ATTRIBUTES) return false;
+        std::lock_guard<std::mutex> guard(s_mutex);
+        if (s_active || (s_loads > 0 && !s_selfContained)) return false;
+        s_active = true;
+        return true;
+    }
+
+    ~Inproc() {
+        trace("destrutor", this);
+        if (m_shared->running.load(std::memory_order_acquire)) stop(std::chrono::milliseconds(3000));
+        const bool ended = !m_shared->running.load(std::memory_order_acquire);
+        if (m_reader.joinable()) {
+            if (ended) m_reader.join(); else m_reader.detach();
+        }
+        if (ended) release();
+    }
+
+    void start(const QemuLaunchSpec& spec) {
+        trace("start", this);
+        const std::string original = libraryFor(spec.binary);
+        if (!spec.diagnostics.empty()) appendLog(spec.diagnostics.data(), spec.diagnostics.size());
+        // _putenv_s, não SetEnvironmentVariable: o getenv() do QEMU lê a cópia do runtime C (o mesmo ucrtbase.dll deste processo)
+        const auto put = [](const std::string& key, const std::string& value) {
+            _putenv_s(key.c_str(), value.c_str());
+            std::lock_guard<std::mutex> guard(g_inprocKeysMutex);
+            const std::wstring wide(key.begin(), key.end());
+            if (std::find(g_inprocKeys.begin(), g_inprocKeys.end(), wide) == g_inprocKeys.end()) g_inprocKeys.push_back(wide);
+        };
+        for (const auto& [key, value] : spec.environment) put(key, value);
+        if (spec.runtimeIdentity.sessionExecutionId != 0 || spec.runtimeIdentity.runtimeInstanceId != 0 ||
+            spec.runtimeIdentity.launchGeneration != 0) {
+            put("LASECSIMUL_SESSION_EXECUTION_ID", std::to_string(spec.runtimeIdentity.sessionExecutionId));
+            put("LASECSIMUL_RUNTIME_INSTANCE_ID", std::to_string(spec.runtimeIdentity.runtimeInstanceId));
+            put("LASECSIMUL_LAUNCH_GENERATION", std::to_string(spec.runtimeIdentity.launchGeneration));
+        }
+        for (const auto& [key, value] : spec.environment)
+            if (key == "LASECSIMUL_VNEXT_B_ARTIFACT_EVENT") m_shared->artifactEvent = OpenEventA(EVENT_MODIFY_STATE, FALSE, value.c_str());
+        m_dll = load(original);
+        trace(m_dll ? "carregou" : "NAO carregou", m_dll);
+        if (!m_dll) {
+            release();
+            throw std::runtime_error("LQEMU: não carregou " + original + " (erro " + std::to_string(GetLastError()) + ")");
+        }
+        m_main = reinterpret_cast<int (*)(int, char**)>(GetProcAddress(m_dll, "lqemu_main"));
+        m_setHost = reinterpret_cast<void (*)(void*, void (*)(void*), void*)>(GetProcAddress(m_dll, "lqemu_set_host"));
+        m_vcpuArg = reinterpret_cast<void* (*)()>(GetProcAddress(m_dll, "lqemu_vcpu_arg"));
+        m_vcpuMain = reinterpret_cast<void (*)(void*)>(GetProcAddress(m_dll, "lqemu_vcpu_main"));
+        m_shutdown = reinterpret_cast<void (*)()>(GetProcAddress(m_dll, "lqemu_shutdown"));
+        const auto logPipe = reinterpret_cast<void* (*)()>(GetProcAddress(m_dll, "lqemu_log_pipe"));
+        const auto abi = reinterpret_cast<unsigned (*)()>(GetProcAddress(m_dll, "lqemu_abi"));
+        const auto setFiber = reinterpret_cast<void (*)(int)>(GetProcAddress(m_dll, "lqemu_set_fiber"));
+        if (!m_main || !m_setHost || !m_vcpuArg || !m_vcpuMain || !setFiber) {
+            release();
+            throw std::runtime_error("LQEMU: " + original + " sem as funções esperadas");
+        }
+        {
+            std::lock_guard<std::mutex> guard(s_mutex);
+            ++s_loads;
+            s_selfContained = abi && (abi() & 1u) != 0;
+        }
+        setFiber(1);
+        if (logPipe) {
+            if (HANDLE pipe = static_cast<HANDLE>(logPipe())) {
+                m_reader = std::thread([shared = m_shared, pipe] {
+                    char buffer[4096];
+                    DWORD read = 0;
+                    while (ReadFile(pipe, buffer, sizeof(buffer), &read, nullptr) && read > 0) shared->append(buffer, read);
+                    CloseHandle(pipe);
+                });
+            }
+        }
+        m_shared->args.push_back("qemu");
+        m_shared->args.insert(m_shared->args.end(), spec.args.begin(), spec.args.end());
+        for (std::string& a : m_shared->args) m_shared->argv.push_back(a.data());
+        m_shared->argv.push_back(nullptr);
+        m_shared->running.store(true, std::memory_order_release);
+        // A thread e o QEMU guardam o estado compartilhado: se o QEMU não terminar, ele fica vivo com eles
+        std::thread([shared = m_shared, main = m_main] {
+            trace("lqemu_main entra", shared.get());
+            const int status = main(static_cast<int>(shared->argv.size() - 1), shared->argv.data());
+            trace("lqemu_main voltou", shared.get());
+            const std::string line = "[LQEMU] o laço principal terminou (" + std::to_string(status) + ")\n";
+            shared->append(line.data(), line.size());
+            shared->running.store(false, std::memory_order_release);
+        }).detach();
+    }
+
+    bool drive() {
+        std::lock_guard<std::mutex> guard(m_driveMutex); // stop() espera a fibra devolver a vez
+        if (m_stopping || !m_shared->running.load(std::memory_order_acquire)) return false;
+        if (!m_vcpuFiber) {
+            void* cpu = m_vcpuArg();
+            if (!cpu) return false;
+            m_owner = GetCurrentThreadId();
+            void* host = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber(nullptr);
+            if (!host) return false;
+            m_setHost(host, &Inproc::wake, m_shared.get());
+            m_vcpuFiber = CreateFiberEx(64 * 1024, 16 * 1024 * 1024, 0, &Inproc::vcpu, this);
+            m_cpu = cpu;
+            trace("fibra criada", m_vcpuFiber);
+            if (!m_vcpuFiber) return false;
+        }
+        if (GetCurrentThreadId() != m_owner) return false; // o estado por thread do QEMU é o da worker
+        SwitchToFiber(m_vcpuFiber);
+        return true;
+    }
+
+    // A fibra para onde está (num ponto em que devolveu a vez, sem a BQL) e o laço principal termina
+    bool stop(std::chrono::milliseconds timeout) {
+        trace("stop", this);
+        {
+            std::lock_guard<std::mutex> guard(m_driveMutex);
+            m_stopping = true;
+        }
+        if (m_shared->running.load(std::memory_order_acquire)) {
+            if (!m_shutdown) return false; // biblioteca antiga: fica até o processo terminar
+            trace("shutdown", this);
+            m_shutdown();
+            trace("shutdown pedido", this);
+            const auto deadline = std::chrono::steady_clock::now() + timeout;
+            while (m_shared->running.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < deadline)
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            if (m_shared->running.load(std::memory_order_acquire)) return false;
+        }
+        release();
+        return true;
+    }
+
+    bool running() const { return m_shared->running.load(std::memory_order_acquire); }
+
+    std::string logs() const {
+        std::lock_guard<std::mutex> lock(m_shared->logMutex);
+        return m_shared->logs;
+    }
+
+private:
+    // Um módulo novo por partida: a primeira carrega o arquivo; as seguintes, uma cópia dele com outro nome, numa pasta temporária.
+    // As DLLs de que ele depende continuam vindo da pasta original.
+    static HMODULE load(const std::string& original) {
+        const size_t slash = original.find_last_of("\\/");
+        const std::string dir = slash == std::string::npos ? std::string(".") : original.substr(0, slash);
+        std::string path = original;
+        unsigned loads = 0;
+        {
+            std::lock_guard<std::mutex> guard(s_mutex);
+            loads = s_loads;
+        }
+        if (loads > 0) {
+            char temp[MAX_PATH];
+            const DWORD length = GetTempPathA(MAX_PATH, temp);
+            const std::string folder = std::string(temp, length) + "lasecsimul-lqemu";
+            CreateDirectoryA(folder.c_str(), nullptr);
+            // As cópias de processos que já terminaram (as carregadas não se deixam apagar)
+            WIN32_FIND_DATAA found;
+            HANDLE search = FindFirstFileA((folder + "\\*-lqemu-*.dll").c_str(), &found);
+            if (search != INVALID_HANDLE_VALUE) {
+                do DeleteFileA((folder + "\\" + found.cFileName).c_str());
+                while (FindNextFileA(search, &found));
+                FindClose(search);
+            }
+            path = folder + "\\" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(loads) + "-" +
+                   (slash == std::string::npos ? original : original.substr(slash + 1));
+            // Uma cópia, não um vínculo: o carregador reconhece o vínculo como o mesmo arquivo e devolve o módulo já carregado
+            DeleteFileA(path.c_str());
+            if (!CopyFileA(original.c_str(), path.c_str(), FALSE)) return nullptr;
+        }
+        std::wstring wide(dir.begin(), dir.end());
+        DLL_DIRECTORY_COOKIE cookie = AddDllDirectory(wide.c_str());
+        HMODULE module = LoadLibraryExA(path.c_str(), nullptr,
+                                        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_USER_DIRS |
+                                            LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+        if (cookie) RemoveDllDirectory(cookie);
+        return module;
+    }
+
+    // Deixa a vez a uma próxima partida dentro do processo (o módulo fica carregado; ver o comentário da classe). Só com o QEMU
+    // terminado: até lá ele pode chamar wake().
+    void release() {
+        trace("release", this);
+        if (m_vcpuFiber) {
+            DeleteFiber(m_vcpuFiber);
+            m_vcpuFiber = nullptr;
+        }
+        if (m_shared->artifactEvent) {
+            CloseHandle(m_shared->artifactEvent);
+            m_shared->artifactEvent = nullptr;
+        }
+        if (m_claimed) {
+            m_claimed = false;
+            std::lock_guard<std::mutex> guard(s_mutex);
+            s_active = false;
+        }
+    }
+
+    void appendLog(const char* data, size_t len) { m_shared->append(data, len); }
+
+    static void CALLBACK vcpu(void* self) {
+        auto* p = static_cast<Inproc*>(self);
+        p->m_vcpuMain(p->m_cpu);
+    }
+    // Outra thread do QEMU chutou a vCPU: a campainha de sempre acorda a worker, que a executa
+    static void wake(void* shared) {
+        auto* p = static_cast<Shared*>(shared);
+        if (p->artifactEvent) SetEvent(p->artifactEvent);
+    }
+
+    // O que as threads do QEMU (o laço principal, o leitor do log, os chutes) usam: vive enquanto alguma delas viver
+    struct Shared {
+        std::atomic<bool> running{false};
+        HANDLE artifactEvent = nullptr;
+        std::vector<std::string> args;
+        std::vector<char*> argv;
+        std::mutex logMutex;
+        std::string logs;
+        void append(const char* data, size_t len) {
+            std::lock_guard<std::mutex> lock(logMutex);
+            logs.append(data, len);
+            if (logs.size() > (1u << 20)) logs.erase(0, logs.size() - (1u << 19));
+        }
+    };
+
+    static inline std::mutex s_mutex;
+    static inline bool s_active = false;
+    static inline unsigned s_loads = 0;
+    static inline bool s_selfContained = false;
+
+    std::shared_ptr<Shared> m_shared = std::make_shared<Shared>();
+    bool m_claimed = true; // claim() já marcou s_active
+    HMODULE m_dll = nullptr;
+    int (*m_main)(int, char**) = nullptr;
+    void (*m_setHost)(void*, void (*)(void*), void*) = nullptr;
+    void* (*m_vcpuArg)() = nullptr;
+    void (*m_vcpuMain)(void*) = nullptr;
+    void (*m_shutdown)() = nullptr;
+    std::thread m_reader;
+    std::mutex m_driveMutex;
+    bool m_stopping = false;
+    void* m_vcpuFiber = nullptr;
+    void* m_cpu = nullptr;
+    DWORD m_owner = 0;
+};
+#else
+class QemuProcessManager::Inproc {
+public:
+    static bool claim(const QemuLaunchSpec&) { return false; }
+    void start(const QemuLaunchSpec&) {}
+    bool drive() { return false; }
+    bool stop(std::chrono::milliseconds) { return true; }
+    bool running() const { return false; }
+    std::string logs() const { return {}; }
+};
+#endif
+
 QemuProcessManager::QemuProcessManager() : m_impl(std::make_unique<Impl>()) {}
 QemuProcessManager::~QemuProcessManager() = default;
 
-void QemuProcessManager::start(const QemuLaunchSpec& spec) { m_impl->start(spec); }
-bool QemuProcessManager::stop(std::chrono::milliseconds timeout) { return m_impl->stop(timeout); }
-void QemuProcessManager::kill() { m_impl->kill(); }
-bool QemuProcessManager::isRunning() const { return m_impl->isRunning(); }
-uint64_t QemuProcessManager::processId() const { return m_impl->processId(); }
-std::string QemuProcessManager::logs() const { return m_impl->logs(); }
+void QemuProcessManager::start(const QemuLaunchSpec& spec) {
+    if (Inproc::claim(spec)) {
+        m_inproc = std::make_unique<Inproc>();
+        m_inproc->start(spec);
+        return;
+    }
+    m_impl->start(spec);
+}
+bool QemuProcessManager::stop(std::chrono::milliseconds timeout) { return m_inproc ? m_inproc->stop(timeout) : m_impl->stop(timeout); }
+void QemuProcessManager::kill() {
+    if (m_inproc) m_inproc->stop(std::chrono::milliseconds(500));
+    else m_impl->kill();
+}
+bool QemuProcessManager::isRunning() const { return m_inproc ? m_inproc->running() : m_impl->isRunning(); }
+uint64_t QemuProcessManager::processId() const {
+#if defined(_WIN32)
+    if (m_inproc) return 0; // não há processo do QEMU: um teste que o matasse mataria o Core
+#endif
+    return m_impl->processId();
+}
+std::string QemuProcessManager::logs() const { return m_inproc ? m_inproc->logs() : m_impl->logs(); }
+bool QemuProcessManager::drive() { return m_inproc && m_inproc->drive(); }
 
 } // namespace lasecsimul::mcu::qemu

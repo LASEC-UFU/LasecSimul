@@ -844,6 +844,8 @@ void VnextBAttachment::setCoreAwake(bool awake) {
     if (!awake) std::atomic_thread_fence(std::memory_order_seq_cst);
 }
 
+bool VnextBAttachment::drive() { return m_impl && m_impl->process.drive(); }
+
 void VnextBAttachment::signalArtifactResume() {
     if (m_impl) signalHostEvent(m_impl->coreEvent);
 }

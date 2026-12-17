@@ -1883,10 +1883,10 @@ index 0000000000000000000000000000000000000000..2d755c8d58fe407dcaf994b559270e4d
 +}
 diff --git a/system/vnext_b.c b/system/vnext_b.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..ff57a907e09d9c2343c47160d51d43dcc024fd16
+index 0000000000000000000000000000000000000000..171e3ba0663ca08d98ae02664693768f9b28f9a5
 --- /dev/null
 +++ b/system/vnext_b.c
-@@ -0,0 +1,2251 @@
+@@ -0,0 +1,2320 @@
 +#include "qemu/osdep.h"
 +#include "exec/memory.h"
 +#include "exec/address-spaces.h"
@@ -3344,15 +3344,40 @@ index 0000000000000000000000000000000000000000..ff57a907e09d9c2343c47160d51d43dc
 +    return MIN(qatomic_load_acquire(&vnext_control->coreHorizonNs), limit);
 +}
 +
-+static bool vnext_core_horizon_moved(uint64_t now) {
-+    bool worked;
-+    return vnext_core_horizon(&worked) > now;
-+}
-+
 +static bool vnext_vcpus_busy(void) {
 +    for (unsigned i = 0; i < VNEXT_LANES; i++)
 +        if (vnext_cpus[i] && !vnext_cpus[i]->halted) return true;
 +    return false;
++}
++
++/*
++ * LQEMU P2 (docs/85, etapa 3): a chip that sleeps (WFI, waiti) and waits at its horizon goes on only when the Core's horizon is
++ * some milliseconds past it, not at every step of the Core's real-time pacing. In real time the Core moves on in steps of ~0.4 ms
++ * and the horizon with it: an idle STM32 woke 2,400 times a second to run 0.4 ms of guest time, a tenth of a host core. The
++ * horizon is only leave to go on: the guest sees the same, at the same instants. In real time a busy chip too; in free run
++ * a busy chip still follows each step.
++ * LASECSIMUL_LOCKSTEP_STRIDE_US (both sides read it): the step, 2000 by default; 0: as before.
++ */
++static uint64_t vnext_lockstep_stride_ns(void) {
++    static int64_t stride = -1;
++    if (stride < 0) {
++        const char *v = getenv("LASECSIMUL_LOCKSTEP_STRIDE_US");
++        stride = v && *v ? MAX(0, atoi(v)) * INT64_C(1000) : 2 * SCALE_MS;
++    }
++    /* A busy chip in free run follows each step, for throughput; in real time the Core's pacing moves the horizon anyway, and
++     * following each of its steps only costs waking up (docs/85: the time sync is the cost to attack) */
++    const bool pacing = qatomic_read(&vnext_control->coreRealtimeScheduleNs) != 0;
++    return vnext_vcpus_busy() && !pacing ? 0 : (uint64_t)stride;
++}
++
++/* The Core's horizon is far enough past `target` to go on from a hold at the horizon */
++static bool vnext_horizon_enough(uint64_t horizon, uint64_t target) {
++    return horizon > target + vnext_lockstep_stride_ns();
++}
++
++static bool vnext_core_horizon_moved(uint64_t now) {
++    bool worked;
++    return vnext_horizon_enough(vnext_core_horizon(&worked), now);
 +}
 +
 +static void vnext_lockstep_update_report(void) {
@@ -3462,7 +3487,7 @@ index 0000000000000000000000000000000000000000..ff57a907e09d9c2343c47160d51d43dc
 +    bool worked;
 +    uint64_t horizon = vnext_core_horizon(&worked);
 +    if (caught_up) horizon = qatomic_load_acquire(&c->coreHorizonNs);
-+    else if (!vnext_lockstep_at_horizon || horizon <= vnext_lockstep_target_ns) return;
++    else if (!vnext_lockstep_at_horizon || !vnext_horizon_enough(horizon, vnext_lockstep_target_ns)) return;
 +    const uint64_t input_horizon = qatomic_read(&c->coreInputHorizonNs);
 +    vnext_rt_step(get_clock(), qatomic_read(&c->coreRealtimeScheduleNs), qatomic_read(&c->coreTimeNs));
 +    /* Everything the Core produced up to the instant was published before core_sync_seq: deliver
@@ -3536,10 +3561,54 @@ index 0000000000000000000000000000000000000000..ff57a907e09d9c2343c47160d51d43dc
 +    return limit;
 +}
 +
++/*
++ * LQEMU P1 (docs/85, etapa 3): spin only with cores to spare. A thread that spins on a busy computer takes a core from another
++ * session (thin clients) or from the very side it waits for (a PC with few cores). How much of the machine was idle is looked at
++ * every 100 ms; spinning needs two idle cores (the Core may spin too). LASECSIMUL_SPIN_SPARE=0: as before, whatever the load.
++ */
++#define VNEXT_SPARE_CORES 2.0
++static bool vnext_host_has_spare(void) {
++    static int mode = -1;
++    static int64_t next_ns;
++    static bool spare = true;
++    static uint64_t last_idle, last_total;
++    if (mode < 0) {
++        const char *v = getenv("LASECSIMUL_SPIN_SPARE");
++        mode = !(v && strcmp(v, "0") == 0);
++    }
++    if (!mode) return true;
++    const int64_t now = get_clock();
++    if (now < next_ns) return spare;
++    next_ns = now + 100 * SCALE_MS;
++    uint64_t idle = 0, total = 0;
++#ifdef _WIN32
++    FILETIME fi, fk, fu;
++    if (!GetSystemTimes(&fi, &fk, &fu)) return spare;
++    idle = ((uint64_t)fi.dwHighDateTime << 32) | fi.dwLowDateTime;
++    total = (((uint64_t)fk.dwHighDateTime << 32) | fk.dwLowDateTime) + (((uint64_t)fu.dwHighDateTime << 32) | fu.dwLowDateTime);
++#else
++    FILE *f = fopen("/proc/stat", "r");
++    unsigned long long v[8] = { 0 };
++    if (!f) return spare;
++    const int n = fscanf(f, "cpu %llu %llu %llu %llu %llu %llu %llu %llu", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7]);
++    fclose(f);
++    if (n < 4) return spare;
++    idle = v[3] + (n > 4 ? v[4] : 0);
++    for (int i = 0; i < n; i++) total += v[i];
++#endif
++    if (last_total && total > last_total) {
++        const double idle_cores = (double)(idle - last_idle) / (double)(total - last_total) * g_get_num_processors();
++        spare = idle_cores >= VNEXT_SPARE_CORES;
++    }
++    last_idle = idle;
++    last_total = total;
++    return spare;
++}
++
 +static bool vnext_spin_until(VnextSpin *spin, bool (*ready)(void)) {
 +    const int64_t limit = vnext_control->minor >= 3 ? vnext_spin_ns() : 0;
 +    if (ready()) return true;
-+    if (!limit || (!spin->trust && (++spin->skipped % 32) != 0)) return false;
++    if (!limit || !vnext_host_has_spare() || (!spin->trust && (++spin->skipped % 32) != 0)) return false;
 +    const bool alone = vnext_control->minor < 5 || !qatomic_read(&vnext_control->corePeerWaitNs);
 +    const int64_t until = get_clock() + limit;
 +    const int64_t at_most = until + (alone ? (VNEXT_SPIN_WORKING - 1) * limit : 0);

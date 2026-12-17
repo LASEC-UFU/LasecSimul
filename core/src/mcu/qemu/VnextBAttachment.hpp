@@ -131,6 +131,8 @@ public:
     // GPIO_IN1 direto deste snapshot (vnext_b_gpio_read), sem perguntar ao Core.
     bool publishSnapshot(const uint8_t* data, size_t bytes);
     void signalArtifactResume();
+    /** LQEMU P5: executa a vCPU de um QEMU que roda como fibra desta thread (QemuProcessManager::drive). */
+    bool drive();
     void signalUnlessAwake();
     /** Lockstep exato (ABI 1.2, ver lasec_at_control_page): ligado antes de activate(). `realtime`:
      * o QEMU pode esticar o tempo de cada instrução para manter o ritmo real publicado pelo Core. */

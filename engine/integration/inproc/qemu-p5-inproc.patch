@@ -1,0 +1,399 @@
+diff --git a/accel/tcg/tcg-accel-ops-rr.c b/accel/tcg/tcg-accel-ops-rr.c
+index 90b3d6b976..978a6de82a 100644
+--- a/accel/tcg/tcg-accel-ops-rr.c
++++ b/accel/tcg/tcg-accel-ops-rr.c
+@@ -37,6 +37,13 @@
+ #include "tcg-accel-ops-rr.h"
+ #include "tcg-accel-ops-icount.h"
+ #include "lasecsimul/vnext_b.h"
++#include "lasecsimul/lqemu_inproc.h"
++#include "sysemu/runstate.h"
++#include "sysemu/runstate-action.h"
++#ifdef _WIN32
++#include <io.h>
++#include <fcntl.h>
++#endif
+ 
+ /* Kick all RR vCPUs */
+ void rr_kick_vcpu_thread(CPUState *unused)
+@@ -106,6 +113,141 @@ static void rr_stop_kick_timer(void)
+     }
+ }
+ 
++
++/*
++ * LQEMU P5 (docs/85, etapa 4): the vCPU loop as a fiber of a host thread. Where it would sleep (waiting for the start, every vCPU
++ * idle -- also the hold at a lockstep horizon) it gives the turn back to the host fiber, without the BQL; a kick from another
++ * thread calls the host back (lqemu_inproc_kicked). Switching fibers is a call, not the wake-up of a thread: ~0.1 us against
++ * ~8 us measured for every turn between the Core and QEMU (docs/85, P5a).
++ */
++static int rr_fiber = -1;
++static CPUState *rr_fiber_cpu;
++#ifdef _WIN32
++static void *rr_host_fiber;
++static DWORD rr_host_thread;
++#endif
++static void (*rr_host_wake)(void *opaque);
++static void *rr_host_opaque;
++
++void lqemu_inproc_set_fiber_mode(bool on)
++{
++    rr_fiber = on;
++}
++
++bool lqemu_inproc_fiber_mode(void)
++{
++    if (rr_fiber < 0) { /* not set by the host: the environment (host_test) */
++        const char *v = getenv("LASECSIMUL_INPROC_FIBER");
++        rr_fiber = v && strcmp(v, "0") != 0;
++    }
++    return rr_fiber;
++}
++
++static bool lqemu_inproc_on_host(void)
++{
++#ifdef _WIN32
++    return GetCurrentThreadId() == qatomic_read(&rr_host_thread);
++#else
++    return false;
++#endif
++}
++
++void lqemu_inproc_set_host(void *host_fiber, void (*wake)(void *opaque), void *opaque)
++{
++#ifdef _WIN32
++    rr_host_fiber = host_fiber;
++    qatomic_set(&rr_host_thread, GetCurrentThreadId());
++#endif
++    rr_host_opaque = opaque;
++    qatomic_set_mb(&rr_host_wake, wake);
++}
++
++void *lqemu_inproc_vcpu_arg(void)
++{
++    return qatomic_read(&rr_fiber_cpu);
++}
++
++void lqemu_inproc_kicked(void)
++{
++    void (*wake)(void *) = qatomic_read(&rr_host_wake);
++    /* From the host thread itself (a release the fiber made) the host looks anyway when the turn comes back: no call into it */
++    if (wake && !lqemu_inproc_on_host()) {
++        wake(rr_host_opaque);
++    }
++}
++
++/* Gives the turn back to the host: the BQL goes with nobody while the host runs */
++static void rr_fiber_yield(void)
++{
++#ifdef _WIN32
++    bql_unlock();
++    SwitchToFiber(rr_host_fiber);
++    bql_lock();
++#endif
++}
++
++void lqemu_inproc_shutdown(void)
++{
++    /* The fiber lies at one of its yield points, without the BQL, and the host drives it no more: it counts as stopped, so nothing
++     * waits for it. The main loop leaves and lqemu_main() returns. */
++    bql_lock();
++    CPUState *cpu;
++    CPU_FOREACH(cpu) {
++        cpu->stop = false;
++        cpu->stopped = true;
++    }
++    shutdown_action = SHUTDOWN_ACTION_POWEROFF;
++    qemu_system_shutdown_request(SHUTDOWN_CAUSE_HOST_UI);
++    bql_unlock();
++}
++
++#ifdef _WIN32
++static FILE *lqemu_log_file;
++
++FILE *lqemu_stderr(void)
++{
++    FILE *f = qatomic_read(&lqemu_log_file);
++    return f ? f : __acrt_iob_func(2);
++}
++
++void *lqemu_inproc_log_pipe(void)
++{
++    HANDLE read_end, write_end;
++    if (!CreatePipe(&read_end, &write_end, NULL, 1 << 16)) {
++        return NULL;
++    }
++    const int fd = _open_osfhandle((intptr_t)write_end, _O_BINARY | _O_WRONLY);
++    FILE *f = fd < 0 ? NULL : _fdopen(fd, "wb");
++    if (!f) {
++        if (fd >= 0) {
++            _close(fd);
++        } else {
++            CloseHandle(write_end);
++        }
++        CloseHandle(read_end);
++        return NULL;
++    }
++    setvbuf(f, NULL, _IONBF, 0); /* every line out at once: a crash loses nothing */
++    qatomic_set(&lqemu_log_file, f);
++    return read_end;
++}
++
++void lqemu_inproc_log_close(void)
++{
++    FILE *f = qatomic_xchg(&lqemu_log_file, NULL);
++    if (f) {
++        fclose(f); /* the host's reader sees the end */
++    }
++}
++#endif
++
++static void *rr_cpu_thread_fn(void *arg);
++
++void lqemu_inproc_vcpu_main(void *arg)
++{
++    rr_cpu_thread_fn(arg);
++}
++
+ static void rr_wait_io_event(void)
+ {
+     CPUState *cpu;
+@@ -124,7 +266,11 @@ static void rr_wait_io_event(void)
+                 qemu_notify_event();
+             }
+         }
+-        qemu_cond_wait_bql(first_cpu->halt_cond);
++        if (lqemu_inproc_fiber_mode()) {
++            rr_fiber_yield();
++        } else {
++            qemu_cond_wait_bql(first_cpu->halt_cond);
++        }
+     }
+     vnext_b_lockstep_awake();
+ 
+@@ -336,10 +482,17 @@ static void *rr_cpu_thread_fn(void *arg)
+     cpu->neg.can_do_io = true;
+     cpu_thread_signal_created(cpu);
+     qemu_guest_random_seed_thread_part2(cpu->random_seed);
++    if (lqemu_inproc_fiber_mode()) {
++        current_cpu = cpu; /* a fiber starts after the machine did: the wait below may not run at all */
++    }
+ 
+     /* wait for initial kick-off after machine start */
+     while (first_cpu->stopped) {
+-        qemu_cond_wait_bql(first_cpu->halt_cond);
++        if (lqemu_inproc_fiber_mode()) {
++            rr_fiber_yield();
++        } else {
++            qemu_cond_wait_bql(first_cpu->halt_cond);
++        }
+ 
+         /* process any pending work */
+         CPU_FOREACH(cpu) {
+@@ -473,9 +626,15 @@ void rr_start_vcpu_thread(CPUState *cpu)
+ 
+         /* share a single thread for all cpus with TCG */
+         snprintf(thread_name, VCPU_THREAD_NAME_SIZE, "ALL CPUs/TCG");
+-        qemu_thread_create(cpu->thread, thread_name,
+-                           rr_cpu_thread_fn,
+-                           cpu, QEMU_THREAD_JOINABLE);
++        if (lqemu_inproc_fiber_mode()) {
++            /* the host runs rr_cpu_thread_fn() as a fiber of its own thread, later (lqemu_inproc_vcpu_main) */
++            cpu->created = true;
++            qatomic_set_mb(&rr_fiber_cpu, cpu);
++        } else {
++            qemu_thread_create(cpu->thread, thread_name,
++                               rr_cpu_thread_fn,
++                               cpu, QEMU_THREAD_JOINABLE);
++        }
+     } else {
+         /* we share the thread, dump spare data */
+         g_free(cpu->thread);
+diff --git a/include/lasecsimul/lqemu_inproc.h b/include/lasecsimul/lqemu_inproc.h
+new file mode 100644
+index 0000000000..ba60c36b0b
+--- /dev/null
++++ b/include/lasecsimul/lqemu_inproc.h
+@@ -0,0 +1,29 @@
++/*
++ * LQEMU P5 (docs/85, etapa 4): QEMU inside the process of the LasecSimul Core, with the vCPU loop run as a fiber of a host thread
++ * (the simulation thread) instead of a thread of its own. LASECSIMUL_INPROC_FIBER=1, set by the host before qemu_init().
++ * Copyright (C) 2026 LasecSimul contributors. SPDX-License-Identifier: GPL-2.0-or-later
++ */
++#ifndef LASECSIMUL_LQEMU_INPROC_H
++#define LASECSIMUL_LQEMU_INPROC_H
++
++/* Whether the vCPU loop runs as a host fiber: set by the host before qemu_init(), else LASECSIMUL_INPROC_FIBER */
++bool lqemu_inproc_fiber_mode(void);
++void lqemu_inproc_set_fiber_mode(bool on);
++/* The host fiber to give the turn back to, and what to call when another thread kicks the vCPU (the host should run it soon) */
++void lqemu_inproc_set_host(void *host_fiber, void (*wake)(void *opaque), void *opaque);
++/* The argument of the fiber entry, once qemu_init() created the vCPUs; NULL before */
++void *lqemu_inproc_vcpu_arg(void);
++/* The fiber entry: runs the vCPU loop on the host thread, giving the turn back where it would sleep. Never returns. */
++void lqemu_inproc_vcpu_main(void *arg);
++/* Called by qemu_cpu_kick() in fiber mode */
++void lqemu_inproc_kicked(void);
++/* Ends the main loop (lqemu_main() returns); the host must not run the fiber any more */
++void lqemu_inproc_shutdown(void);
++#ifdef _WIN32
++/* QEMU's stderr becomes a pipe; returns its read end (a HANDLE the host reads and closes), NULL on failure */
++void *lqemu_inproc_log_pipe(void);
++/* Closes the write end: the host's reader sees the end */
++void lqemu_inproc_log_close(void);
++#endif
++
++#endif
+diff --git a/include/qemu/osdep.h b/include/qemu/osdep.h
+index fdff07fd99..b0819db44c 100644
+--- a/include/qemu/osdep.h
++++ b/include/qemu/osdep.h
+@@ -112,6 +112,13 @@ QEMU_EXTERN_C int daemon(int, int);
+ #include <sys/types.h>
+ #include <stdlib.h>
+ #include <stdio.h>
++#if defined(_WIN32) && defined(LQEMU_LIBRARY)
++/* LQEMU P5 (docs/85): QEMU as a library of the LasecSimul Core writes to a stderr of its own, which the Core shows in the MCU's
++ * panel (lqemu_inproc_log_pipe); the Core's own stderr stays the Core's. */
++FILE *lqemu_stderr(void);
++#undef stderr
++#define stderr (lqemu_stderr())
++#endif
+ 
+ #include <string.h>
+ #include <strings.h>
+diff --git a/system/cpus.c b/system/cpus.c
+index f1e9b4ec74..76f15f5f9c 100644
+--- a/system/cpus.c
++++ b/system/cpus.c
+@@ -34,6 +34,7 @@
+ #include "sysemu/hw_accel.h"
+ #include "exec/cpu-common.h"
+ #include "exec/memory.h"
++#include "lasecsimul/lqemu_inproc.h"
+ #include "qemu/thread.h"
+ #include "qemu/main-loop.h"
+ #include "qemu/plugin.h"
+@@ -493,6 +494,9 @@ void cpus_kick_thread(CPUState *cpu)
+ void qemu_cpu_kick(CPUState *cpu)
+ {
+     qemu_cond_broadcast(cpu->halt_cond);
++    if (lqemu_inproc_fiber_mode()) {
++        lqemu_inproc_kicked(); /* the vCPU is a fiber of a host thread: the host runs it */
++    }
+     if (cpus_accel->kick_vcpu_thread) {
+         cpus_accel->kick_vcpu_thread(cpu);
+     } else { /* default */
+diff --git a/system/lqemu-dll.c b/system/lqemu-dll.c
+new file mode 100644
+index 0000000000..241ba3d7a0
+--- /dev/null
++++ b/system/lqemu-dll.c
+@@ -0,0 +1,72 @@
++/*
++ * LQEMU P5 (docs/85, etapa 4): what the QEMU DLL exports to a host process (the LasecSimul Core). The host runs lqemu_main() in a
++ * thread of its own (the main loop), and the vCPU loop as a fiber of its simulation thread (lqemu_inproc.h).
++ * Copyright (C) 2026 LasecSimul contributors. SPDX-License-Identifier: GPL-2.0-or-later
++ */
++#include "qemu/osdep.h"
++#include "qemu-main.h"
++#include "sysemu/sysemu.h"
++#include "lasecsimul/lqemu_inproc.h"
++#include "lasecsimul/simuliface.h"
++
++#define LQEMU_EXPORT __declspec(dllexport)
++
++/* Initializes the machine and runs the main loop; returns when QEMU stops */
++LQEMU_EXPORT int lqemu_main(int argc, char **argv)
++{
++    int status;
++    /* as main(): the Core passes the mapping key as the first positional argument */
++    if (argc > 1 && argv[1][0] != '-') {
++        status = simuMain(argc, argv);
++    } else {
++        qemu_init(argc, argv);
++        status = qemu_main();
++    }
++    lqemu_inproc_log_close();
++    return status;
++}
++
++/* Before lqemu_main(): the vCPU loop as a fiber of a host thread (1) or a thread of its own (0). Not an environment variable: the
++ * host's environment goes to every QEMU process it starts too. */
++LQEMU_EXPORT void lqemu_set_fiber(int on)
++{
++    lqemu_inproc_set_fiber_mode(on != 0);
++}
++
++/* What this library is: bit 0, self-contained (built with LQEMU_LIBRARY: glib and the rest inside it, so a second copy loaded
++ * under another name shares no state with the first) */
++LQEMU_EXPORT unsigned lqemu_abi(void)
++{
++#ifdef LQEMU_LIBRARY
++    return 1;
++#else
++    return 0;
++#endif
++}
++
++/* Before lqemu_main(): QEMU's stderr becomes a pipe of its own; returns the read end (a HANDLE), NULL on failure */
++LQEMU_EXPORT void *lqemu_log_pipe(void)
++{
++    return lqemu_inproc_log_pipe();
++}
++
++/* From any host thread, with the fiber not running and never run again: lqemu_main() returns */
++LQEMU_EXPORT void lqemu_shutdown(void)
++{
++    lqemu_inproc_shutdown();
++}
++
++LQEMU_EXPORT void lqemu_set_host(void *host_fiber, void (*wake)(void *opaque), void *opaque)
++{
++    lqemu_inproc_set_host(host_fiber, wake, opaque);
++}
++
++LQEMU_EXPORT void *lqemu_vcpu_arg(void)
++{
++    return lqemu_inproc_vcpu_arg();
++}
++
++LQEMU_EXPORT void lqemu_vcpu_main(void *arg)
++{
++    lqemu_inproc_vcpu_main(arg);
++}
+diff --git a/system/vnext_b.c b/system/vnext_b.c
+index 171e3ba066..d1eb2a43eb 100644
+--- a/system/vnext_b.c
++++ b/system/vnext_b.c
+@@ -12,6 +12,7 @@
+ #include "lasecsimul/vnext_b_classify.h"
+ #include "lasecsimul/vnext_b.h"
+ #include "lasecsimul/vnext_b_chip.h"
++#include "lasecsimul/lqemu_inproc.h"
+ 
+ #if defined(_WIN32) || defined(__linux__)
+ /* Host side of the transport: the mapping and the two doorbells the Core created. A doorbell is
+@@ -1668,6 +1669,8 @@ static int64_t vnext_spin_ns(void) {
+         /* LASECSIMUL_LOCKSTEP_SPIN_US=0 turns it off (both sides read it). */
+         const char *v = getenv("LASECSIMUL_LOCKSTEP_SPIN_US");
+         limit = v && *v ? MAX(0, atoi(v)) * INT64_C(1000) : g_get_num_processors() > 2 ? VNEXT_SPIN_NS : 0;
++        /* A fiber of the Core's own thread (LQEMU P5): the answer cannot come while it spins */
++        if (lqemu_inproc_fiber_mode()) limit = 0;
+     }
+     return limit;
+ }
+@@ -1999,6 +2002,13 @@ void vnext_b_lockstep_awake(void) {
+ 
+ bool vnext_b_lockstep_sleep(void) {
+     if (!vnext_lockstep || vnext_control->minor < 3) return false;
++    /* A fiber of the Core's thread (LQEMU P5) never sleeps: the Core runs it again when it waits for it, and it looks at the Core's
++     * side then. Marked asleep, every publish of the Core rang the main loop, which took the BQL and called the Core back. */
++    if (lqemu_inproc_fiber_mode()) {
++        if (!qatomic_read(&vnext_lockstep_holding) || !vnext_lockstep_answered()) return false;
++        vnext_core_news();
++        return !qatomic_read(&vnext_lockstep_holding);
++    }
+     if (qatomic_read(&vnext_control->artifactAwake) & 1) qatomic_inc(&vnext_control->artifactAwake);
+     smp_mb();
+     if (!qatomic_read(&vnext_lockstep_holding) || !vnext_lockstep_answered()) return false;

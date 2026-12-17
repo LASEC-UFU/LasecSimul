@@ -5,7 +5,7 @@
     "repository": "https://github.com/espressif/qemu.git",
     "tag": "esp-develop-9.2.2-20261109",
     "commit": "7411393a2f61e6f0b05af00276d30780769e0839",
-    "tree": "aab91d679ee5ef9157c0095473e6559535bf752c"
+    "tree": "48a536f752014a7fa94a189ad138cbd1e77116a2"
   },
   "patchDirectory": "patches/9.2.2",
   "patches": [
@@ -37,7 +37,7 @@
         "include/sysemu/sysemu.h",
         "tests/unit/test-vnext-b-*"
       ],
-      "sha256": "8551675261c3af0d6b027f45c884ebcd60bae2f559ae3946e716b37c679e4a60"
+      "sha256": "2b830bdc82a9398a878ca7437fceeb42af1fcc8b9554651a9d1ef26b1f4de681"
     },
     {
       "file": "02-guest-time.patch",
@@ -62,7 +62,7 @@
         "cpu-common.c",
         "include/exec/cpu-defs.h"
       ],
-      "sha256": "8334e5ef040268724ed4900d6eba775eccf53e3d5ba327f08429a395dab989b5"
+      "sha256": "bb31282db39b6ba08cfc00ddd765e0ab6454250e03c945d60eeccc04833bcfea"
     },
     {
       "file": "03-emulation-speed.patch",
@@ -518,19 +518,19 @@
     "win32-x64": {
       "directory": "bin",
       "executable": "qemu-system-xtensa.exe",
-      "sha256": "7a8ab2f7ec7cd83b9d150e945e7053ceef0ba1fa612e054b524ace3eb826585c",
+      "sha256": "b7a9b725289c89abb991e86b294ca9a7d64738e5951f42f26912b9caefa348d8",
       "tracked": true,
       "extra": {
-        "qemu-system-arm.exe": "2fc5b208f4c53b14510c739959d2fb0bde2e3b6d10325da31e7b59f8d582f0e6"
+        "qemu-system-arm.exe": "fbf4552bc26060877beec73983c7435faf427f437483de4e452d440ceabd48f5"
       }
     }
   },
   "previous": {
-    "gitCommit": "6cf72f3b3464caafe2d34f07da5257d35fd21cde",
-    "sha256": "e6e8021b153ec436a668f7fe16518fe35bd07ffddfd0a7af9ab98fa3536f671b",
+    "gitCommit": "3b78a10f07c87acffee9145711b6a2f139fb0381",
+    "sha256": "7a8ab2f7ec7cd83b9d150e945e7053ceef0ba1fa612e054b524ace3eb826585c",
     "extra": {
-      "qemu-system-arm.exe": "fdd11e679447d194ab4302b8f2d2b3dffa077a036bbee034effc746e5444b972"
+      "qemu-system-arm.exe": "2fc5b208f4c53b14510c739959d2fb0bde2e3b6d10325da31e7b59f8d582f0e6"
     },
-    "note": "perf: SPI displays, STM32 DMA and every device access faster on both chips"
+    "note": "perf(qemu): device accesses cost less on both chips, and the S3 UART keeps its bytes"
   }
 }
