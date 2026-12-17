@@ -88,6 +88,11 @@ struct Chip {
     std::array<uint16_t, kPortCount> levels{};          // o nivel logico de cada pad, com a histerese da entrada
     std::array<uint16_t, kLineCount> tenthsMv{};
     std::array<bool, kLineCount> steady{};              // nada de fora muda o nivel do pino (set_pin_steady)
+    std::array<bool, kLineCount> feedsBack;             // o que o pino faz pode voltar ao firmware (set_pin_feeds_back)
+    // As palavras 14 e 15 do snapshot (ABI 3.12): refeitas so' quando o roteamento, as EXTI ou o circuito mudam -- o
+    // snapshot e' pedido a cada evento, e percorrer as linhas por periferico custava ao Core metade do tempo dele.
+    std::array<uint64_t, 2> quietWords{};
+    bool quietStale = true;
     std::array<int32_t, kLineCount> observed;           // quem ve as bordas do pino: ninguem (0), LSDN_PIN_OBSERVED_SAMPLED ou outro
     std::array<Usart, kUsartCount> usarts;
     std::array<Timer, kTimerCount> timers;
@@ -100,7 +105,10 @@ struct Chip {
     uint32_t hclk = kResetClockHz, pclk1 = kResetClockHz, pclk2 = kResetClockHz;
     uint32_t extiArmed = 0;
 
-    Chip() { observed.fill(1); }
+    Chip() {
+        observed.fill(1);
+        feedsBack.fill(true);
+    }
 };
 
 uint32_t modeOf(const Chip& chip, uint32_t line) { return (chip.ports[line / 16].moder >> (2 * (line % 16))) & 3u; }
@@ -325,6 +333,7 @@ void routePort(Chip& chip, uint32_t port, uint64_t nowNs) {
         }
         chip.routes[line] = route;
     }
+    chip.quietStale = true;
     for (uint32_t i = 0; i < kUsartCount; ++i) {
         usartRewireRx(chip, i);
         usartRefreshSilence(chip, i);
@@ -738,6 +747,7 @@ void chipReset(Chip& chip, uint64_t nowNs) {
     for (uint32_t port = 0; port < kPortCount; ++port) portReset(chip, port);
     chip.hclk = chip.pclk1 = chip.pclk2 = kResetClockHz;
     chip.extiArmed = 0;
+    chip.quietStale = true;
     for (Usart& u : chip.usarts) usartReset(u);
     chip.guestEvents.clear();
     for (uint32_t i = 0; i < kTimerCount; ++i) {
@@ -762,6 +772,7 @@ void socWriteAt(LsdnQemuModule* module, uint64_t address, uint64_t value, uint64
     case kSocPeripheralReset: peripheralReset(chip, value, nowNs); return;
     case kSocExtiArmed:
         chip.extiArmed = static_cast<uint32_t>(value);
+        chip.quietStale = true;
         spisRefreshSilence(chip);
         return;
     default: return;
@@ -889,6 +900,13 @@ void setPinSteady(LsdnMcuAdapter* adapter, uint32_t pin, int32_t steady) {
     spisRefreshSilence(chip);
 }
 
+void setPinFeedsBack(LsdnMcuAdapter* adapter, uint32_t pin, int32_t feedsBack) {
+    if (pin >= kPins.size()) return;
+    Chip& chip = adapterOf(adapter).chip;
+    chip.feedsBack[kPins[pin]] = feedsBack != 0;
+    chip.quietStale = true;
+}
+
 void setSpiPairsMiso(LsdnMcuAdapter* adapter, const uint32_t* clocks, const uint32_t* datas, const uint32_t* misos, uint32_t count) {
     Chip& chip = adapterOf(adapter).chip;
     const auto line = [](uint32_t pin) { return pin < kPins.size() ? uint32_t(kPins[pin]) : kNoLine; };
@@ -912,6 +930,29 @@ int32_t resolveI2cPin(LsdnMcuAdapter* adapter, uint32_t bus, uint8_t sda, uint32
     return 0;
 }
 
+// ABI 3.12: as saidas quietas -- o que sai por elas nao volta ao firmware e nenhuma EXTI vigia o numero do pino. Uma escrita
+// que so' move estas nao espera o Core. [0]: as linhas das portas A-D. [1]: bits 0-5 as USARTs (o TX), 16-29 os timers
+// (CHn e CHnN), e em 32-47 a mascara de EXTI com que isto foi calculado (o QEMU compara com a dele).
+void refreshQuietWords(Chip& chip) {
+    chip.quietStale = false;
+    chip.quietWords = {};
+    const auto quiet = [&chip](uint32_t line) { return !chip.feedsBack[line] && ((chip.extiArmed >> (line % 16)) & 1u) == 0; };
+    uint32_t loudModules = 0; // os que tem uma saida que nao e' quieta
+    for (uint32_t line = 0; line < kLineCount; ++line) {
+        const bool q = quiet(line);
+        if (q && line < 64) chip.quietWords[0] |= 1ull << line;
+        const AlternateFunction& route = chip.routes[line];
+        if (q) continue;
+        if (route.kind == SignalKind::UsartTx) loudModules |= 1u << route.index;
+        if (route.kind == SignalKind::TimCh || route.kind == SignalKind::TimChN) loudModules |= 1u << (16 + route.index);
+    }
+    for (uint32_t i = 0; i < kUsartCount; ++i)
+        if (((loudModules >> i) & 1u) == 0) chip.quietWords[1] |= 1ull << i;
+    for (uint32_t i = 0; i < kTimerCount; ++i)
+        if (((loudModules >> (16 + i)) & 1u) == 0) chip.quietWords[1] |= 1ull << (16 + i);
+    chip.quietWords[1] |= static_cast<uint64_t>(chip.extiArmed & 0xFFFFu) << 32;
+}
+
 uint32_t guestInputs(LsdnMcuAdapter* adapter, uint64_t, uint64_t* words, uint32_t count) {
     const Chip& chip = adapterOf(adapter).chip;
     std::array<uint64_t, 16> w{};
@@ -932,6 +973,9 @@ uint32_t guestInputs(LsdnMcuAdapter* adapter, uint64_t, uint64_t* words, uint32_
     for (const stm32::I2c& i2c : chip.i2cs) armed = armed || i2c.armed;
     if (armed) w[12] |= 1ull << 32;
     for (uint32_t i = 0; i < kSpiCount; ++i) w[13] |= spiGuestForecast(chip.spis[i]) << (8 * i);
+    if (chip.quietStale) refreshQuietWords(const_cast<Chip&>(chip));
+    w[14] = chip.quietWords[0];
+    w[15] = chip.quietWords[1];
     if (words) std::copy_n(w.begin(), std::min<size_t>(count, w.size()), words);
 
     uint32_t flags = armed ? LSDN_GUEST_INTERRUPT_ARMED : 0u;
@@ -1003,6 +1047,7 @@ const LsdnMcuVTable kVTable = [] {
     v.drain_guest_events = drainGuestEvents;
     v.check_firmware = checkFirmware;
     v.set_pin_steady = setPinSteady;
+    v.set_pin_feeds_back = setPinFeedsBack;
     return v;
 }();
 

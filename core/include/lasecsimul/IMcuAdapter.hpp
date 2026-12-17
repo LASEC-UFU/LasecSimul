@@ -87,6 +87,11 @@ public:
     /** Nada ligado ao pino (índice em `pinMap()`) muda de nível: solto, no terra ou num trilho -- ver
      * `LsdnMcuVTable::set_pin_steady`. Default: ignora. */
     virtual void setPinSteady(uint32_t /*pinIndex*/, bool /*steady*/) {}
+    /** ABI 3.12: o que o pino faz pode voltar ao firmware pelo circuito (`LsdnMcuVTable::set_pin_feeds_back`). */
+    virtual void setPinFeedsBack(uint32_t pinIndex, bool feedsBack) {
+        (void)pinIndex;
+        (void)feedsBack;
+    }
 
     /** Muda sempre que uma chamada pode ter mudado o estado do adaptador ou de um módulo dele; igual ao de antes, uma
      * pergunta que já foi feita (os pinos, as entradas, os despertares no mesmo instante) tem a mesma resposta. Sem valor:

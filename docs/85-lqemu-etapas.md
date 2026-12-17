@@ -363,3 +363,72 @@ alguém qualificado antes de distribuir. Coincide com as etapas 8 e 9.
 O alerta por ID de thread (`NtAlertThreadByThreadId`, o que o `WaitOnAddress` usa) não atravessa processos: o lado que esperava nunca
 acordou. Sem girar, o piso entre processos é ~3,3 µs (os dois no mesmo núcleo, onde acordar o outro vira uma troca de contexto local),
 metade do de hoje e 30 vezes o da fibra.
+
+## Sincronizar menos: o mapa de ligações (a partir de 2026-12-17)
+
+A decisão: o ganho do QEMU dentro do Core não pode ser distribuído (licenças), então ele vem de sincronizar menos, com o QEMU em
+processo separado. O QEMU para e pede confirmação ao Core em cada escrita porque não sabe se aquilo pode voltar ao firmware. Com um
+**mapa de ligações** de cada saída, calculado pelo Core a partir do circuito, a confirmação deixa de ser necessária. Três casos:
+
+- **A. não volta** (solto, LED, analisador, display, terminal): a escrita não espera nada;
+- **B. volta direto a outra entrada do mesmo MCU por fio ideal** (TX→RX, pino→pino com EXTI): o QEMU resolve sozinho, no instante
+  exato, e o Core recebe as bordas e os bytes depois, só para desenhar e medir;
+- **C. passa pelo circuito**: espera limitada ao atraso real do caminho.
+
+### O diagnóstico [M]
+
+Rastreio novo no Core (`[LOCKSTEP_CORE] horizonte por:`, com `LASECSIMUL_LOCKSTEP_TRACE=1`) e no QEMU (`[HOLD]`,
+`LASECSIMUL_HOLD_LOG=N`). No laço TX→RX do `bench-uart`, todos os horizontes vêm do despertar rígido da USART, duas paradas por byte:
+a primeira 26–83 ns antes do fim do quadro, porque o QEMU limita o próprio avanço a cada escrita publicada a `agora + reaction_ns()`
+(`vnext_lockstep_wrote`): um valor só para o chip, o quadro mais curto entre as USARTs com recepção ligada, ou 1 ms. A regra vale para
+**toda** escrita (GPIO, SPI, timers, UART), e só imprimir já custava uma parada por byte:
+
+| UART só transmitindo, tempo real (`uart-exato-m4`) | Paradas/s | Core + QEMU |
+|---|---|---|
+| nada ligado no TX | 12.603 | 38 % |
+| analisador no TX | 12.226 | 150 % |
+| TX ligado ao RX | 23.628 | 163 % |
+
+### O teste diferencial [M]
+
+`engine/benchmarks/firmware/stm32/uart_exato.c` carimba com o DWT->CYCCNT o instante em que o firmware vê cada byte, e a cada 1.000
+bytes imprime soma, mínimo, máximo e um hash dos intervalos (`engine/benchmarks/lib/stm32-exato.mjs` coleta as linhas, a `rate 0`).
+Duas versões que entregam os bytes nos mesmos instantes do chip dão as mesmas linhas. Modos: 1 fluxo contínuo, 2 um byte por vez com
+pausas, 3 recepção por interrupção, 4 só transmite.
+
+Dois achados dele:
+
+- **o prazo por escrita da USART sozinho muda o tempo**: com o limite de uma escrita no DR levado ao fim do quadro dela, bytes do laço
+  chegaram até 1 bit atrasados (13.134–16.067 ciclos entre chegadas contra 14.593–14.606). O Core publica entre quadros o limite "fim
+  do último + 11 bits" (`usartGuestDueNs`, `rxRecent`), e o próximo quadro pode terminar em 10; a parada antecipada do QEMU escondia
+  isso. Rejeitado; o limite exato entre quadros vai com a fase C;
+- **não determinação da própria referência**: no modo 2, 1 de 3 rodadas do QEMU de hoje deu outro resultado (`a9b96c08…` contra
+  `b8f6611f…` das outras). A investigar: determinismo é meta.
+
+### Fase A: as saídas quietas [M]
+
+- Core (`SimulationSession::mcuPinFeedsBackUnlocked`): percorre o circuito a partir do nó do pino, atravessando qualquer componente,
+  parando no terra, nos trilhos e nos instrumentos que só olham o pino (`samplesWires`); volta se chegar a um pino de MCU. Na dúvida,
+  volta.
+- ABI de adaptador 3.12, `set_pin_feeds_back`. O adaptador do STM32 põe no retrato (`get_guest_inputs`) a palavra 14 (as linhas das
+  portas A–D que não voltam e sem EXTI no número do pino) e a 15 (as USARTs e os timers com todas as saídas assim, e a máscara de EXTI
+  usada), calculadas só quando o roteamento, as EXTI ou o circuito mudam. Recalcular a cada pedido do retrato derrubava o laço para
+  0,6x: o retrato é pedido a cada evento.
+- QEMU (`quiet_write` da máquina STM32): uma escrita no ODR que só move linhas quietas (o modelo do GPIO chama o vNext-B antes de
+  atualizar o ODR, então `velho ^ novo` dá os bits), no DR de uma USART quieta, ou num timer quieto, não limita o QEMU nem o para. O
+  retrato continua deixando de ser exato (uma leitura do pino sincroniza). Só vale com o retrato feito depois da última escrita que
+  mudou o roteamento dos pinos, e com a mesma máscara de EXTI que o QEMU tem agora.
+
+| | Referência | Fase A |
+|---|---|---|
+| exatidão nos laços (modos 1, 2 e 3, 15 blocos) | — | hashes idênticos |
+| só transmitindo, nada ligado | 12.603 paradas/s, 38 % | **398 paradas/s, 19 %** |
+| só transmitindo, analisador no TX | 12.226 paradas/s, 150 % | **404 paradas/s, 81 %** |
+| laço TX→RX | 23.628 paradas/s | igual (fase B) |
+| ciclos medidos pelo firmware no modo 4 | — | idênticos nas três montagens |
+
+Teste da placa STM32 com o QEMU candidato (autoteste, HAL, duas placas): tudo certo. O Core novo contra a cópia de referência dele, na
+mesma hora e na mesma montagem: 78–80 % cada, sem regressão.
+
+O lado do QEMU está no rascunho (ramo `lqemu-etapa4`); vai aos patches oficiais com a fase A do ESP32, para uma compilação e um aceite
+só.

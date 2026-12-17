@@ -33,7 +33,11 @@ extern "C" {
 #endif
 
 #define LSDN_MCU_ABI_VERSION_MAJOR 3
-#define LSDN_MCU_ABI_VERSION_MINOR 11
+#define LSDN_MCU_ABI_VERSION_MINOR 12
+/* Minor 12 (2026-12-17): set_pin_feeds_back -- de quais pinos uma mudanca pode voltar ao firmware pelo circuito (a outro
+ * pino de MCU, por qualquer componente que nao seja so' um instrumento, parando no terra e nos trilhos). Uma escrita que so'
+ * move pinos que nao voltam nao precisa esperar o Core: o adaptador diz ao QEMU quais saidas estao quietas (no snapshot de
+ * get_guest_inputs, no formato do chip), e o firmware que imprime ou acende um LED deixa de sincronizar a cada escrita. */
 /* Minor 11 (2026-12-16): set_pin_steady -- de quais pinos o nivel nao depende de nada de fora. Um mestre SPI com o MISO
  * solto (uma tela) sabe de antemao o que le, e o guest nao precisa parar a cada byte para perguntar. */
 /* Minor 10 (2026-12-15): o pino de reset de um chip que nao corta a energia. O EN do ESP32 desliga o chip, e o Core
@@ -462,6 +466,9 @@ typedef struct LsdnMcuVTable {
     /* ABI 3.11: `pin` no mesmo espaco de get_pin_map; steady=1: nada ligado a ele muda de nivel -- solto, ou no terra ou num
      * trilho. O nivel so' muda pelo que o proprio chip faz com o pino. Opcional -- NULL = o adaptador nao aproveita. */
     void (*set_pin_steady)(LsdnMcuAdapter* adapter, uint32_t pin, int32_t steady);
+    /* ABI 3.12: `pin` no mesmo espaco de get_pin_map; feeds_back=0: nada do que o pino faz volta ao firmware pelo circuito
+     * (solto, so' instrumentos, LEDs e resistores ate' o terra ou um trilho). Opcional -- NULL = todo pino pode voltar. */
+    void (*set_pin_feeds_back)(LsdnMcuAdapter* adapter, uint32_t pin, int32_t feeds_back);
 } LsdnMcuVTable;
 
 /* Simbolo exportado por um plugin de adaptador de MCU — distinto de lsdn_get_vtable (dispositivos)

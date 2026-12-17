@@ -180,6 +180,7 @@ public:
     /** Pela sessão, a cada topologia (simulação parada): pares de pinos (clock, dado) cujos fios só
      * ligam escravos SPI que aceitam bytes inteiros -- ver `IMcuAdapter::setSpiBytePairs`. */
     void setPinSteady(size_t localPinIndex, bool steady); // ver IMcuAdapter::setPinSteady
+    void setPinFeedsBack(size_t localPinIndex, bool feedsBack); // ver IMcuAdapter::setPinFeedsBack
     void setSpiBytePairs(std::vector<uint32_t> clockPins, std::vector<uint32_t> dataPins,
                          std::vector<uint32_t> misoPins);
     /** Repassa pro adaptador concreto -- ver `IMcuAdapter::resolveI2cPinIndex`. `McuComponent`

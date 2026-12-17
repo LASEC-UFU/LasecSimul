@@ -104,6 +104,9 @@ struct LockstepTrace {
     std::atomic<uint64_t> wakeNs{0};
     uint64_t observedNs = 0;
     uint64_t syncs = 0, wakeToObserveNs = 0, observeToPublishNs = 0, cycles = 0, releasedSeq = 0;
+    // LQEMU (docs/85): o que pôs o horizonte de cada sincronização. 0 o teto, 1 o poll, 2 o refresh isolado, 3 qualquer
+    // evento (interrupção armada), 8+kind um despertar de módulo, 24+kind um despertar rígido de módulo, 40 um evento do circuito
+    std::array<uint64_t, 48> source{};
 };
 LockstepTrace g_lockstepTrace;
 
@@ -330,6 +333,33 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
         auto& t = g_lockstepTrace;
         const uint64_t now = steadyNowNs();
         ++t.syncs;
+        {
+            const uint64_t artifactHorizon = horizonNs + originNs;
+            size_t source = 0;
+            if (!lockstepSoftEventsEnabled() || (m_guestInputFlags & LSDN_GUEST_INTERRUPT_ARMED) != 0) source = horizonNs < capNs ? 3 : 0;
+            else if (horizonNs >= capNs) source = 0;
+            else if (m_pollWakeup.hard && m_pollWakeup.armedNs == artifactHorizon) source = 1;
+            else if (m_isolatedRefresh.hard && m_isolatedRefresh.armedNs == artifactHorizon) source = 2;
+            else {
+                source = 40;
+                for (size_t i = 0; i < m_modules.size(); ++i) {
+                    if (m_moduleWakeups[i].hard && m_moduleWakeups[i].armedNs == artifactHorizon) source = 8 + static_cast<size_t>(m_modules[i]->kind());
+                    else if (m_moduleHardWakeups[i].hard && m_moduleHardWakeups[i].armedNs == artifactHorizon) source = 24 + static_cast<size_t>(m_modules[i]->kind());
+                    if (source != 40) break;
+                }
+            }
+            ++t.source[source];
+            // LASECSIMUL_HORIZON_LOG=N: N sincronizações seguidas, a partir de 1 s de tempo do chip
+            static const uint64_t logCount = [] { const char* v = std::getenv("LASECSIMUL_HORIZON_LOG"); return v ? std::strtoull(v, nullptr, 10) : 0ull; }();
+            static uint64_t logged = 0;
+            if (logCount && timeNs >= 1'000'000'000ull && logged < logCount) {
+                ++logged;
+                std::fprintf(stderr, "[HORIZON] seq=%llu qemu_parou=%llu core=%llu horizonte=%llu (+%lld) fonte=%zu\n",
+                             static_cast<unsigned long long>(syncSeq), static_cast<unsigned long long>(limitNs - originNs),
+                             static_cast<unsigned long long>(timeNs), static_cast<unsigned long long>(horizonNs),
+                             static_cast<long long>(horizonNs) - static_cast<long long>(timeNs), source);
+            }
+        }
         t.observeToPublishNs += now - t.observedNs;
         if ((t.syncs & (t.syncs - 1)) == 0 || t.syncs % 65536 == 0)
             std::fprintf(stderr, "[LOCKSTEP_CORE] syncs=%llu avg_wake_to_observe_ns=%llu avg_observe_to_publish_ns=%llu hook_calls=%llu "
@@ -340,6 +370,18 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
                          static_cast<unsigned long long>(t.cycles), static_cast<double>(timeNs) / 1e6,
                          scheduleNs ? static_cast<double>(*scheduleNs - std::min(*scheduleNs, originNs)) / 1e6 : -1.0,
                          m_controller.vnextBAttachment().artifactCpuDilation());
+        if (t.syncs % 65536 == 0) {
+            static const char* const kKinds[] = {"gpio", "iomux", "i2c", "spi", "usart", "timer", "reset", "adc", "pwm"};
+            std::string line = "[LOCKSTEP_CORE] horizonte por:";
+            for (size_t i = 0; i < t.source.size(); ++i) {
+                if (!t.source[i]) continue;
+                const std::string name = i == 0 ? "teto" : i == 1 ? "poll" : i == 2 ? "refresh" : i == 3 ? "qualquer-evento"
+                                       : i == 40 ? "evento" : i >= 24 && i < 33 ? std::string("rigido-") + kKinds[i - 24]
+                                       : i >= 8 && i < 17 ? std::string("modulo-") + kKinds[i - 8] : std::to_string(i);
+                line += " " + name + "=" + std::to_string(t.source[i]);
+            }
+            std::fprintf(stderr, "%s\n", line.c_str());
+        }
     }
     m_lockstepPublishedSeq = syncSeq;
     m_lockstepPublishedTimeNs = timeNs;
@@ -1470,6 +1512,13 @@ void McuComponent::setPinSteady(size_t localPinIndex, bool steady) {
     if (localPinIndex >= m_adapter->pinMap().size()) return;
     m_adapter->setPinSteady(static_cast<uint32_t>(localPinIndex), steady);
     m_guestInputsFresh = false; // o snapshot diz ao QEMU o que um mestre SPI vai ler
+}
+
+void McuComponent::setPinFeedsBack(size_t localPinIndex, bool feedsBack) {
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    if (localPinIndex >= m_adapter->pinMap().size()) return;
+    m_adapter->setPinFeedsBack(static_cast<uint32_t>(localPinIndex), feedsBack);
+    m_guestInputsFresh = false; // o snapshot diz ao QEMU quais saidas nao voltam (ABI 3.12)
 }
 
 void McuComponent::setUartTapReceivers(const std::vector<std::pair<uint32_t, size_t>>& receiverPins) {

@@ -5,6 +5,7 @@
 #   acesso-a<n>                     custo de um acesso: 1 lê TIM2->CNT, 2 escreve TIM2->CCR1, 3 os dois
 #   hal-spi-b<divisor>              HAL_SPI_Transmit()
 #   fp, irq-<khz>k, ocioso          ponto flutuante, interrupções periódicas, CPU em WFI com o SysTick a 1 kHz
+#   uart-exato-m<modo>              teste diferencial da UART (PA2-PA3): o instante em que cada byte chega, em ciclos
 CC = arm-none-eabi-gcc
 ROOT = ../../../..
 SELF = $(ROOT)/vnext_prototype/guest_stm32_selftest
@@ -16,7 +17,8 @@ BASE = $(SELF)/src/startup.c $(SELF)/src/board.c
 BUILD = build
 
 SPI = $(foreach m,1 2 3 4 5,$(foreach b,0 1 3,spi-m$(m)-b$(b)-t1))
-ALL = $(SPI) acesso-a1 acesso-a2 acesso-a3 hal-spi-b0 hal-spi-b3 fp irq-10k irq-50k irq-100k ocioso
+ALL = $(SPI) acesso-a1 acesso-a2 acesso-a3 hal-spi-b0 hal-spi-b3 fp irq-10k irq-50k irq-100k ocioso uart-exato-m1 \
+      uart-exato-m2 uart-exato-m3 uart-exato-m4
 all: $(addprefix $(BUILD)/,$(addsuffix .elf,$(ALL)))
 
 define spi_rule
@@ -29,6 +31,10 @@ $(foreach m,1 2 3 4 5,$(foreach b,0 1 3,$(eval $(call spi_rule,$(m),$(b)))))
 $(BUILD)/acesso-a%.elf: acesso.c $(BASE) Makefile
 	mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -DMODO=$* $(BASE) acesso.c $(LDFLAGS) -o $@
+
+$(BUILD)/uart-exato-m%.elf: uart_exato.c $(BASE) Makefile
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -DMODO=$* $(BASE) uart_exato.c $(LDFLAGS) -o $@
 
 $(BUILD)/irq-%k.elf: irq.c $(BASE) Makefile
 	mkdir -p $(BUILD)
