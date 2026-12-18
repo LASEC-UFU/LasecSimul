@@ -13,7 +13,7 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Na composição atual, o perfil contém 100 outputs e 51 entradas de exclusão.
+Na composição atual, o perfil contém 101 outputs e 51 entradas de exclusão.
 `no-dirty-bitmap.c` não registra handlers VMState,
 não aloca estado e recusa mapeamentos não vazios; um mapeamento vazio é aceito.
 Isso não remove as APIs gerais de bitmap do subsistema de bloco.
@@ -23,7 +23,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 81 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 82 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -919,8 +919,23 @@ Composição: 100 outputs, 81 compilados, 51 exclusões; inventário: 710 objeto
 709 fontes, 737 inclusões. Lifecycle global de logging, bitmaps físicos,
 RAMBlock, IOMMU, wrappers restantes e cabeçalhos permanecem dependências.
 
-Resultado atual: `results/2026-12-18-memory-dirty.json`. Passaram 56/56
+Resultado dessa etapa: `results/2026-12-18-memory-dirty.json`. Passaram 56/56
 comparações de firmware, seis recargas/109 verificações, seis casos GDB,
 duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
 Esta camada não altera o tempo virtual. Integração completa ao Core,
 desligamento completo e aceite até 3,00× permanecem pendentes.
+
+`memory-dirty-global.inc` substitui o lifecycle global de logging, incluindo
+rollback, motivos simultâneos, parada adiada/cancelamento e sync/after-sync.
+Fixture final: 174.815 verificações/76 snapshots, falhas em dois listeners,
+stop-only no rollback, três motivos, replay ativo e notificações de runstate
+sem iniciar a vCPU. Use `--global-dirty-contracts` junto aos contratos anteriores.
+Composição: 101 outputs, 82 compilados, 51 exclusões; inventário: 710 objetos,
+709 fontes, 738 inclusões. Runstate, bitmaps físicos, RAMBlock, IOMMU,
+wrappers restantes e cabeçalhos continuam externos ou pendentes.
+
+Resultado atual: `results/2026-12-18-memory-dirty-global.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core, desligamento completo e aceite dos fatores
+1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.

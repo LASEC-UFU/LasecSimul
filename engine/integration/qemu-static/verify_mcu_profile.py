@@ -55,6 +55,7 @@ if __name__ == "__main__":
     parser.add_argument("--access-policy-contracts", type=Path, help="MMIO acceptance ordering/attributes and native RAM-device width contracts")
     parser.add_argument("--dispatch-contracts", type=Path, help="MMIO chunk/endian/attribute/error composition and nested guard/abandonment contracts")
     parser.add_argument("--dirty-contracts", type=Path, help="region dirty-mask/refcount, listener clipping/sync and physical snapshot/reset contracts")
+    parser.add_argument("--global-dirty-contracts", type=Path, help="global dirty-log activation, rollback, reasons, active replay and postponed-stop cancellation contracts")
     args = parser.parse_args()
     manifest = json.loads((args.source / MARKER).read_text())
     recomposed = stage(args.source, check=True)
@@ -371,7 +372,7 @@ if __name__ == "__main__":
         current = json.loads(args.topology_contracts.read_text())
         reference = json.loads(args.topology_reference.read_text())
         for report in (current, reference):
-            if (not report["passed"] or report["returncode"] != 0 or report["checks"] != (174713 if args.dirty_contracts else 174430 if args.dispatch_contracts else 172741 if args.access_policy_contracts else 172398 if args.address_space_contracts else 172347 if args.region_builders_contracts else 172291 if args.region_init_contracts else 172263 if args.region_state_contracts else 172246 if args.graph_contracts else 172206 if args.coalesced_contracts else 172193 if args.eventfd_contracts else 171926 if args.query_contracts else 171899 if args.listener_contracts else 171748 if args.update_contracts else 171609 if args.publication_contracts else 171579 if args.lookup_contracts else 141397) or report["snapshots"] != 76 or
+            if (not report["passed"] or report["returncode"] != 0 or report["checks"] != (174815 if args.global_dirty_contracts else 174713 if args.dirty_contracts else 174430 if args.dispatch_contracts else 172741 if args.access_policy_contracts else 172398 if args.address_space_contracts else 172347 if args.region_builders_contracts else 172291 if args.region_init_contracts else 172263 if args.region_state_contracts else 172246 if args.graph_contracts else 172206 if args.coalesced_contracts else 172193 if args.eventfd_contracts else 171926 if args.query_contracts else 171899 if args.listener_contracts else 171748 if args.update_contracts else 171609 if args.publication_contracts else 171579 if args.lookup_contracts else 141397) or report["snapshots"] != 76 or
                 report["fixtureSha256"] != file_sha(ROOT / "engine/integration/qemu-static/memory-topology-test.c") or
                 report["dllSha256"] != identity["dllSha256"]):
                 raise ValueError("physical topology contracts belong to another runtime or are incomplete")
@@ -755,10 +756,30 @@ if __name__ == "__main__":
                 raise ValueError("region dirty policy/listener/snapshot/reset coverage missing")
         dirty_evidence = {"memoryRegionDirtyTrackingIndependent": True,
             "memoryDirtyContractsSha256": file_sha(args.dirty_contracts)}
+    global_dirty_evidence = {}
+    if args.global_dirty_contracts:
+        if not args.dirty_contracts or json.loads(args.global_dirty_contracts.read_text()) != json.loads(args.dirty_contracts.read_text()):
+            raise ValueError("global dirty lifecycle requires the compared full memory fixture")
+        own = inventory["includes"]["system/lqemu-memory-dirty-global.inc"]
+        if own["spdx"] != ["GPL-3.0-or-later"] or own["historical_contributions_clause"] or own["object_count"] != 1:
+            raise ValueError("unexpected global dirty lifecycle source provenance")
+        source = (args.source / "system/memory.c").read_text()
+        if ('#include "lqemu-memory-dirty-global.inc"' not in source or any(marker in source for marker in (
+            'void memory_global_dirty_log_sync(', 'void memory_global_after_dirty_log_sync(',
+            'static unsigned int postponed_stop_flags;', 'static VMChangeStateEntry *vmstate_change;',
+            'static bool memory_global_dirty_log_do_start(', 'bool memory_global_dirty_log_start(',
+            'static void memory_global_dirty_log_do_stop(', 'static void memory_global_dirty_log_stop_postponed_run(',
+            'static void memory_vm_change_state_handler(', 'void memory_global_dirty_log_stop('))):
+            raise ValueError("legacy global dirty lifecycle remains or own code is not selected")
+        for path in (args.global_dirty_contracts, args.topology_reference):
+            if 'memory global dirty: rollback=2 reasons=3 replay=1 postponed=1 cancel=2 restart=1' not in json.loads(path.read_text())["output"]:
+                raise ValueError("global dirty activation/rollback/replay/postponed-stop coverage missing")
+        global_dirty_evidence = {"memoryGlobalDirtyLifecycleIndependent": True,
+            "memoryGlobalDirtyContractsSha256": file_sha(args.global_dirty_contracts)}
     # Runtime acceptance is reused only because every compiled output and all
     # three binaries are unchanged. This pass does not claim new behavior.
     result = {"passed": True, "scope": "reproducible composition/preflight of the existing experimental MCU profile; not complete LQEMU or distribution acceptance",
-        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, **dirty_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
+        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, **dirty_evidence, **global_dirty_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
         "excludedSourceEntries": len(manifest["removed_sources"]), "profileManifestSha256": file_sha(args.source / MARKER),
         "inventorySha256": file_sha(args.inventory), "runtimeAcceptanceSha256": file_sha(args.acceptance),
         "runtimeEvidenceReusedForIdenticalBinaries": True}

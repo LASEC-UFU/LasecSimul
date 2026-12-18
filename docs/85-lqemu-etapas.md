@@ -3300,3 +3300,56 @@ confirmou somente memory.c alterado entre fontes, inclusão própria compilada,
 sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste de
 duas placas é funcional e não comprova taxa efetiva. Não houve promoção de
 binários nem aprovação integral da biblioteca.
+
+### Etapas 4/8: lifecycle global próprio de dirty logging [C, M]
+
+`memory-dirty-global.inc` substitui ativação/parada global, rollback dos
+listeners, gestão de motivos simultâneos, parada adiada e entradas públicas
+de sync/after-sync antes implementados em `system/memory.c`. A primeira
+ativação publica a máscara antes dos callbacks e atualiza os mapas após seu
+sucesso. Uma falha desfaz os listeners anteriores em ordem reversa e restaura
+a máscara; o listener que falhou continua responsável pela própria limpeza.
+Listeners com apenas stop também participam do rollback, conforme o contrato
+anterior. Adicionar motivos já ativos não reinicia listeners nem mapas.
+
+A última parada publica os mapas sem logging global antes dos callbacks
+stop, em ordem reversa. Durante pausa, os motivos de parada são acumulados
+em um único hook de runstate. Retomada executa a parada; start pode cancelar
+motivos pendentes, executar os demais e remover o hook. Um start disjunto
+pode concluir a parada antiga e iniciar uma sessão nova. O serviço de runstate
+continua externo; esta camada não consulta relógios nem muda tempo virtual.
+
+O fixture injeta falha no primeiro e em um listener intermediário, verifica
+propagação de erro/rollback/máscara e ausência de republicação em falha. Cobre
+três motivos simultâneos, RAM migrável/não migrável, replay de listener durante
+logging ativo, parada parcial/imediata, acúmulo durante pausa, notificação
+false sem execução, retomada e notificação repetida após remoção do hook.
+Cancelamento parcial/total e reinício com motivo disjunto também são conferidos.
+São notificações controladas de runstate no fixture, sem iniciar a vCPU;
+não constituem benchmark de pausa/retomada do firmware com logging ativo.
+
+Candidata e upstream passaram em **174.815 verificações/76 snapshots**, digest
+**b1138635a3d32dad**, com fixture compilado e objetos externos à memória idênticos.
+Os novos casos são equivalentes; as duas diferenças anteriores de replay
+coalescido e retenção de cache seguem explícitas na referência.
+
+Composição atual: **101 outputs, 82 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 738 inclusões**. Use
+`verify_mcu_profile.py --global-dirty-contracts` junto aos contratos anteriores.
+O gate exige a inclusão compilada, ausência das implementações globais antigas
+e cobertura comparada. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-dirty-global-*.json`.
+
+Bitmaps físicos, RAMBlock, IOMMU, wrappers restantes, estruturas/cabeçalhos e
+outras partes de memory.c continuam dependências pendentes. Não há aceite
+específico para KVM. Integração completa ao Core, desligamento completo e
+validação dos fatores 1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-dirty-global{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+confirmou somente memory.c alterado entre fontes, a unidade própria compilada,
+sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste de
+duas placas não comprova taxa efetiva. Não houve promoção de binários nem
+aprovação integral da biblioteca.

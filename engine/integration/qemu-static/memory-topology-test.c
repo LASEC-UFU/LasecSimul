@@ -1708,12 +1708,160 @@ static void dirty_contracts(void)
     fprintf(stdout, "memory dirty: aliases=2 listeners=3 nesting=1 clipping=4 sync=2 snapshot=3 reset=1\n");
 }
 
+typedef struct GlobalDirtyObserver {
+    MemoryListener listener;
+    unsigned id;
+} GlobalDirtyObserver;
+static char global_dirty_trace[128];
+static unsigned global_dirty_trace_length;
+static int global_dirty_failure = -1;
+static void global_dirty_record(MemoryListener *l, char kind)
+{
+    GlobalDirtyObserver *state = container_of(l, GlobalDirtyObserver, listener);
+    CHECK(global_dirty_trace_length + 2 < sizeof(global_dirty_trace));
+    global_dirty_trace[global_dirty_trace_length++] = kind;
+    global_dirty_trace[global_dirty_trace_length++] = '0' + state->id;
+    global_dirty_trace[global_dirty_trace_length] = 0;
+}
+static bool global_dirty_begin(MemoryListener *l, Error **errp)
+{
+    GlobalDirtyObserver *state = container_of(l, GlobalDirtyObserver, listener);
+    global_dirty_record(l, 'b');
+    CHECK(global_dirty_tracking != 0);
+    if (state->id == global_dirty_failure) {
+        error_setg(errp, "injected dirty-log observer failure");
+        return false;
+    }
+    return true;
+}
+static void global_dirty_end(MemoryListener *l) { global_dirty_record(l, 'e'); }
+static void global_dirty_expect(const char *text)
+{
+    if (strcmp(global_dirty_trace, text)) {
+        fprintf(stderr, "global dirty trace: %s expected: %s\n", global_dirty_trace, text);
+    }
+    CHECK(!strcmp(global_dirty_trace, text));
+    global_dirty_trace_length = 0;
+    global_dirty_trace[0] = 0;
+}
+static void global_dirty_contracts(void)
+{
+    static MemoryRegion top, ram, local;
+    static AddressSpace as;
+    static GlobalDirtyObserver observers[5];
+    Error *error = NULL;
+    CHECK(global_dirty_tracking == 0 && !runstate_is_running());
+    memory_region_init(&top, NULL, "global-dirty-root", 0x10000);
+    memory_region_init_ram_nomigrate(&ram, NULL, "global-dirty-ram", 0x2000, &error);
+    CHECK(!error && ram.ram_block);
+    memory_region_init_ram_nomigrate(&local, NULL, "global-dirty-local", 0x2000, &error);
+    CHECK(!error && local.ram_block);
+    qemu_ram_set_migratable(ram.ram_block);
+    memory_region_add_subregion(&top, 0, &ram);
+    memory_region_add_subregion(&top, 0x4000, &local);
+    address_space_init(&as, &top, "global-dirty-space");
+    for (unsigned i = 0; i < 5; i++) {
+        observers[i].id = i;
+        observers[i].listener = (MemoryListener) {
+            .name = "global-dirty-contract", .priority = 80+i,
+            .log_global_start = i == 1 ? NULL : global_dirty_begin,
+            .log_global_stop = global_dirty_end,
+        };
+        if (i < 4) { memory_listener_register(&observers[i].listener, &as); }
+    }
+    for (unsigned failure = 0; failure < 2; failure++) {
+        global_dirty_failure = failure ? 0 : 2;
+        FlatView *held = address_space_get_flatview(&as);
+        CHECK(!memory_global_dirty_log_start(GLOBAL_DIRTY_MIGRATION, &error));
+        CHECK(error && strstr(error_get_pretty(error), "injected dirty-log observer failure"));
+        error_free(error); error = NULL;
+        CHECK(global_dirty_tracking == 0 && address_space_to_flatview(&as) == held);
+        CHECK(!memory_region_is_logging(&ram, DIRTY_MEMORY_MIGRATION));
+        flatview_unref(held);
+        global_dirty_expect(failure ? "b0" : "b0b2e1e0");
+    }
+    global_dirty_failure = -1;
+    CHECK(memory_global_dirty_log_start(GLOBAL_DIRTY_MIGRATION, &error) && !error);
+    global_dirty_expect("b0b2b3");
+    CHECK(memory_region_is_logging(&ram, DIRTY_MEMORY_MIGRATION));
+    CHECK(!memory_region_is_logging(&local, DIRTY_MEMORY_MIGRATION));
+    memory_listener_register(&observers[4].listener, &as);
+    global_dirty_expect("b4");
+    memory_listener_unregister(&observers[4].listener);
+    global_dirty_expect("");
+    FlatView *held = address_space_get_flatview(&as);
+    CHECK(memory_global_dirty_log_start(GLOBAL_DIRTY_MIGRATION, &error));
+    CHECK(memory_global_dirty_log_start(GLOBAL_DIRTY_DIRTY_RATE, &error));
+    CHECK(memory_global_dirty_log_start(GLOBAL_DIRTY_LIMIT, &error));
+    CHECK(global_dirty_tracking == GLOBAL_DIRTY_MASK && address_space_to_flatview(&as) == held);
+    flatview_unref(held);
+    global_dirty_expect("");
+    runstate_set(RUN_STATE_RUNNING);
+    memory_global_dirty_log_stop(GLOBAL_DIRTY_DIRTY_RATE | GLOBAL_DIRTY_LIMIT);
+    CHECK(global_dirty_tracking == GLOBAL_DIRTY_MIGRATION);
+    global_dirty_expect("");
+    memory_global_dirty_log_stop(GLOBAL_DIRTY_MIGRATION);
+    CHECK(global_dirty_tracking == 0 && !memory_region_is_logging(&ram, DIRTY_MEMORY_MIGRATION));
+    global_dirty_expect("e3e2e1e0");
+
+    runstate_set(RUN_STATE_PAUSED);
+    CHECK(memory_global_dirty_log_start(GLOBAL_DIRTY_MIGRATION | GLOBAL_DIRTY_DIRTY_RATE, &error));
+    global_dirty_expect("b0b2b3");
+    memory_global_dirty_log_stop(GLOBAL_DIRTY_MIGRATION);
+    memory_global_dirty_log_stop(GLOBAL_DIRTY_DIRTY_RATE);
+    vm_state_notify(false, RUN_STATE_PAUSED);
+    CHECK(global_dirty_tracking == (GLOBAL_DIRTY_MIGRATION | GLOBAL_DIRTY_DIRTY_RATE));
+    global_dirty_expect("");
+    runstate_set(RUN_STATE_RUNNING);
+    vm_state_notify(true, RUN_STATE_RUNNING);
+    CHECK(global_dirty_tracking == 0);
+    global_dirty_expect("e3e2e1e0");
+    vm_state_notify(true, RUN_STATE_RUNNING);
+    global_dirty_expect("");
+
+    runstate_set(RUN_STATE_PAUSED);
+    CHECK(memory_global_dirty_log_start(GLOBAL_DIRTY_MIGRATION | GLOBAL_DIRTY_DIRTY_RATE, &error));
+    global_dirty_expect("b0b2b3");
+    memory_global_dirty_log_stop(GLOBAL_DIRTY_MIGRATION | GLOBAL_DIRTY_DIRTY_RATE);
+    CHECK(memory_global_dirty_log_start(GLOBAL_DIRTY_MIGRATION, &error));
+    CHECK(global_dirty_tracking == GLOBAL_DIRTY_MIGRATION);
+    global_dirty_expect("");
+    runstate_set(RUN_STATE_RUNNING);
+    vm_state_notify(true, RUN_STATE_RUNNING);
+    CHECK(global_dirty_tracking == GLOBAL_DIRTY_MIGRATION);
+    global_dirty_expect("");
+
+    runstate_set(RUN_STATE_PAUSED);
+    memory_global_dirty_log_stop(GLOBAL_DIRTY_MIGRATION);
+    CHECK(memory_global_dirty_log_start(GLOBAL_DIRTY_LIMIT, &error));
+    CHECK(global_dirty_tracking == GLOBAL_DIRTY_LIMIT);
+    global_dirty_expect("e3e2e1e0b0b2b3");
+    memory_global_dirty_log_stop(GLOBAL_DIRTY_LIMIT);
+    CHECK(memory_global_dirty_log_start(GLOBAL_DIRTY_LIMIT, &error));
+    CHECK(global_dirty_tracking == GLOBAL_DIRTY_LIMIT);
+    global_dirty_expect("");
+    runstate_set(RUN_STATE_RUNNING);
+    vm_state_notify(true, RUN_STATE_RUNNING);
+    CHECK(global_dirty_tracking == GLOBAL_DIRTY_LIMIT);
+    global_dirty_expect("");
+    memory_global_dirty_log_stop(GLOBAL_DIRTY_LIMIT);
+    CHECK(global_dirty_tracking == 0);
+    global_dirty_expect("e3e2e1e0");
+    runstate_set(RUN_STATE_PAUSED);
+    vm_state_notify(false, RUN_STATE_PAUSED);
+    for (unsigned i = 0; i < 4; i++) { memory_listener_unregister(&observers[i].listener); }
+    qemu_ram_unset_migratable(ram.ram_block);
+    address_space_destroy(&as);
+    fprintf(stdout, "memory global dirty: rollback=2 reasons=3 replay=1 postponed=1 cancel=2 restart=1\n");
+}
+
 int (*qemu_main)(void) = qemu_default_main;
 int main(int argc, char **argv)
 {
     qemu_init(argc, argv);
     small_graph(); wide_graph(); nested_graph(); publication_contracts(); update_contracts(); listener_contracts(); query_contracts(); eventfd_contracts(); coalesced_contracts(); graph_contracts(); region_state_contracts(); region_init_contracts(); region_builder_contracts(); address_space_contracts(); access_policy_contracts(); dispatch_value_contracts(); dispatch_guard_contracts();
     dirty_contracts();
+    global_dirty_contracts();
     fprintf(stdout, "memory topology contracts: %u checks %u snapshots digest=%016" PRIx64 "\n", checks, snapshots, digest);
     fprintf(stdout, "memory view readers: threads=4 iterations=%" PRIu64 "\n", parallel_iterations);
     fflush(stdout);
