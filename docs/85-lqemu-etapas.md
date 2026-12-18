@@ -3593,3 +3593,66 @@ confirmou somente memory.c alterado entre fontes, as duas inclusões novas e os
 consumidores próprios atualizados, sem inputs mais novos que objetos nem depfiles
 extras ausentes. O autoteste de duas placas não comprova taxa efetiva. Não houve
 promoção de binários nem aprovação integral da biblioteca.
+
+### Etapas 4/8: unidade principal de memória inteiramente própria [C, M]
+
+`memory-runtime.c` é a unidade principal do projeto instalada byte a byte no
+caminho compilado `system/memory.c`. Ela compõe as **26 inclusões próprias**,
+declara o estado compartilhado e registra os três tipos QOM por uma tabela
+estática própria e um loop de registro. Os dois getters restantes, alinhamento
+e associação ao grafo, passam para `memory-region-state.inc`. Os símbolos de
+timing de leitura continuam disponíveis para consumidores retidos.
+
+O compositor instala diretamente esse fonte e enumera suas inclusões próprias
+para o plano/manifesto. Foram retirados os recortes históricos do corpo de
+memória do plano atual. Preflight/check continuam protegendo todos os outputs;
+o original do upstream permanece acessível no Git e é usado como referência
+do fixture. O fonte compilado agora tem SPDX GPL-3.0-or-later e seu hash coincide
+com o arquivo do projeto, sem o aviso histórico do corpo substituído.
+
+O gate `--runtime-contracts` exige essa igualdade de bytes/hash, o input do
+projeto no manifesto, proveniência do fonte compilado, registro próprio e
+getters na unidade de estado. O gate anterior continua exigindo o aviso quando
+o perfil contém o corpo legado; a exceção atual depende da prova positiva da
+substituição integral do fonte. Isso não aprova os cabeçalhos nem a DLL completa.
+
+O novo fixture confere nomes, três pais e abstração dos tipos MemoryRegion,
+IOMMUMemoryRegion e RamDiscardManager; instancia MemoryRegion e consulta
+propriedades/default de alinhamento. Confere a interface de manager concreta
+usada pelos testes anteriores. Duas camadas de alias demonstram associação
+indireta no grafo, permanência dessa associação com alias desabilitado e perda
+de visibilidade na vista; remoção desfaz as associações. Mapeamento direto e
+remoção também são conferidos. Alinhamento positivo/file-backed e CONFIG_FUZZ
+não receberam aceite runtime específico nesta campanha.
+
+Candidata e upstream passaram em **175.862 verificações/76 snapshots**, digest
+**b1138635a3d32dad**, com fixture compilado e objetos externos à memória idênticos.
+Os casos novos são equivalentes; as diferenças anteriores de replay coalescido
+e retenção de cache seguem explícitas na referência.
+
+Composição continua em **107 outputs, 88 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 744 inclusões**. O caminho de compilação
+é o mesmo; mudou a origem integral do conteúdo de memory.c. Use
+`verify_mcu_profile.py --runtime-contracts` junto aos contratos anteriores.
+Dados brutos em `engine/benchmarks/results/2026-12-18-memory-runtime-*.json`.
+
+Dependências conhecidas permanecem: `include/exec/memory.h` em **137 objetos**,
+`include/exec/memory-internal.h` em **três**, além de QOM, busca/alocação de RAM,
+bitmap físico, TCG e outras camadas. Seus hashes ficam no aceite atual; aprovação
+integral de cabeçalhos/backends continua pendente. Esta etapa não declara a
+biblioteca livre das dependências auditadas. Integração completa ao Core,
+desligamento completo e aceite dos fatores 1,00×/1,50×/2,00×/2,50×/3,00×
+continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-runtime{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+comparado confirmou somente memory.c alterado entre fontes, mais os getters na
+inclusão de estado, sem inputs mais novos que objetos nem depfiles extras ausentes.
+O gate de HMP conserva a comparação de símbolos em objeto/DLL/EXE e dispensa o
+comentário do recorte antigo apenas quando a unidade própria é comprovada.
+GDB/controle foram medidos nos binários atuais; a repetição do gate após esse
+ajuste reutilizou essa evidência com hashes idênticos. O autoteste de duas placas
+não comprova taxa efetiva. Não houve promoção de binários nem aprovação integral
+da biblioteca.

@@ -14,6 +14,11 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
 Na composição atual, o perfil contém 107 outputs e 51 entradas de exclusão.
+O conteúdo instalado em `system/memory.c` agora vem integralmente de
+`memory-runtime.c`, com suas 26 inclusões próprias enumeradas nesse fonte.
+O compositor instala esses bytes diretamente; os recortes históricos de
+implementações de memória saíram do plano atual. Cabeçalhos públicos e backends
+de QOM/memória ainda são dependências externas pendentes.
 `no-dirty-bitmap.c` não registra handlers VMState,
 não aloca estado e recusa mapeamentos não vazios; um mapeamento vazio é aceito.
 Isso não remove as APIs gerais de bitmap do subsistema de bloco.
@@ -998,7 +1003,24 @@ Composição: 107 outputs, 88 compilados, 51 exclusões; inventário: 710 objeto
 709 fontes, 744 inclusões. Getters/registro de tipos/globais, cabeçalhos e
 backends continuam pendentes; não é aceite de desempenho ou ABI pública nova.
 
-Resultado atual: `results/2026-12-18-memory-support.json`. Passaram 56/56
+Resultado dessa etapa: `results/2026-12-18-memory-support.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core, desligamento completo e aceite dos fatores
+1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.
+
+`memory-runtime.c` passa a ser o conteúdo integral de `system/memory.c`, com
+tabela própria de registro dos três tipos QOM, estado e 26 inclusões próprias.
+Getters restantes estão na unidade de estado. Fixture final: 175.862
+verificações/76 snapshots, hierarquia/abstração QOM, instância concreta,
+alinhamento default e associação/visibilidade de aliases desabilitados.
+Use `--runtime-contracts` junto aos anteriores; o gate exige igualdade de bytes
+com o fonte do projeto e seu hash no manifesto/inventário. Composição continua
+em 107 outputs, 88 compilados, 51 exclusões; inventário: 710 objetos, 709 fontes,
+744 inclusões. `exec/memory.h` continua em 137 objetos e `memory-internal.h` em
+três; cabeçalhos e backends seguem pendentes de aprovação integral.
+
+Resultado atual: `results/2026-12-18-memory-runtime.json`. Passaram 56/56
 comparações de firmware, seis recargas/109 verificações, seis casos GDB,
 duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
 Integração completa ao Core, desligamento completo e aceite dos fatores

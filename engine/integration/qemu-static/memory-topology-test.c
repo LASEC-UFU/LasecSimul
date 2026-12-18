@@ -2586,6 +2586,50 @@ static void memory_support_contracts(void)
     fprintf(stdout, "memory support: spaces=2 sparse=1 mapping=1 logging=2 coalesced=2 eventfd=2 points=4\n");
 }
 
+static void memory_runtime_contracts(void)
+{
+    const char *names[] = { TYPE_MEMORY_REGION, TYPE_IOMMU_MEMORY_REGION, TYPE_RAM_DISCARD_MANAGER };
+    const char *parents[] = { TYPE_OBJECT, TYPE_MEMORY_REGION, TYPE_INTERFACE };
+    for (unsigned i = 0; i < G_N_ELEMENTS(names); i++) {
+        ObjectClass *klass = object_class_by_name(names[i]);
+        CHECK(klass && !strcmp(object_class_get_name(klass), names[i]));
+        CHECK(!strcmp(object_class_get_name(object_class_get_parent(klass)), parents[i]));
+        CHECK(object_class_is_abstract(klass) == (i != 0));
+    }
+    CHECK(object_class_dynamic_cast(object_class_by_name("lqemu-contract-discard"), TYPE_RAM_DISCARD_MANAGER));
+    CHECK(!object_class_dynamic_cast(object_class_by_name(TYPE_MEMORY_REGION), TYPE_RAM_DISCARD_MANAGER));
+    Object *instance = object_new(TYPE_MEMORY_REGION);
+    CHECK(!strcmp(object_get_typename(instance), TYPE_MEMORY_REGION));
+    CHECK(memory_region_get_alignment(MEMORY_REGION(instance)) == 0);
+    CHECK(object_property_get_uint(instance, "size", &error_abort) == 0);
+    object_unref(instance);
+
+    static MemoryRegion top, target, aliases[2];
+    static AddressSpace as;
+    memory_region_init(&top, NULL, "runtime-contract-root", 0x4000);
+    memory_region_init_io(&target, NULL, &io, NULL, "runtime-contract-target", 0x1000);
+    memory_region_init_alias(&aliases[0], NULL, "runtime-contract-alias-0", &target, 0x80, 0x100);
+    memory_region_init_alias(&aliases[1], NULL, "runtime-contract-alias-1", &aliases[0], 0x20, 0x40);
+    CHECK(!memory_region_is_mapped(&target) && !memory_region_is_mapped(&aliases[0]) && !memory_region_is_mapped(&aliases[1]));
+    memory_region_add_subregion(&top, 0x100, &aliases[1]);
+    CHECK(memory_region_is_mapped(&target) && memory_region_is_mapped(&aliases[0]) && memory_region_is_mapped(&aliases[1]));
+    CHECK(!memory_region_is_mapped(&top));
+    address_space_init(&as, &top, "runtime-contract-space");
+    CHECK(memory_region_present(&top, 0x100));
+    memory_region_set_enabled(&aliases[1], false);
+    CHECK(memory_region_is_mapped(&target) && memory_region_is_mapped(&aliases[0]) && memory_region_is_mapped(&aliases[1]));
+    CHECK(!memory_region_present(&top, 0x100));
+    memory_region_del_subregion(&top, &aliases[1]);
+    CHECK(!memory_region_is_mapped(&target) && !memory_region_is_mapped(&aliases[0]) && !memory_region_is_mapped(&aliases[1]));
+    memory_region_add_subregion(&top, 0x400, &target);
+    CHECK(memory_region_is_mapped(&target) && !memory_region_is_mapped(&aliases[0]));
+    CHECK(memory_region_present(&top, 0x400));
+    memory_region_del_subregion(&top, &target);
+    CHECK(!memory_region_is_mapped(&target) && !memory_region_present(&top, 0x400));
+    address_space_destroy(&as);
+    fprintf(stdout, "memory runtime: types=3 parents=3 abstract=3 instance=1 aliasDepth=2 disabled=1 direct=1 alignment=default\n");
+}
+
 int (*qemu_main)(void) = qemu_default_main;
 int main(int argc, char **argv)
 {
@@ -2597,6 +2641,7 @@ int main(int argc, char **argv)
     iommu_contracts();
     discard_translation_contracts();
     memory_support_contracts();
+    memory_runtime_contracts();
     fprintf(stdout, "memory topology contracts: %u checks %u snapshots digest=%016" PRIx64 "\n", checks, snapshots, digest);
     fprintf(stdout, "memory view readers: threads=4 iterations=%" PRIu64 "\n", parallel_iterations);
     fflush(stdout);

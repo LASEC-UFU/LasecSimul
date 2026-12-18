@@ -20,6 +20,12 @@ static void memory_region_finalize(Object *object)
 
 Object *memory_region_owner(MemoryRegion *region) { return OBJECT(region)->parent; }
 
+uint64_t memory_region_get_alignment(const MemoryRegion *region)
+{ return region->align; }
+
+bool memory_region_is_mapped(MemoryRegion *region)
+{ return region->container != NULL || region->mapped_via_alias != 0; }
+
 void memory_region_ref(MemoryRegion *region)
 {
     /* Keep callback state alive together with its owner. Ownerless regions

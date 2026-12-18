@@ -60,6 +60,7 @@ if __name__ == "__main__":
     parser.add_argument("--iommu-contracts", type=Path, help="IOMMU construction, notifier registration/rejection/order/index/clipping, replay and optional-method contracts")
     parser.add_argument("--discard-contracts", type=Path, help="discard-manager delegation and physical IOMMU RAM validation/optional-output/failure contracts")
     parser.add_argument("--support-contracts", type=Path, help="private span/map/event records and typed sparse listener/payload/order/zero-width boundary contracts")
+    parser.add_argument("--runtime-contracts", type=Path, help="wholly owned memory root, QOM registration/hierarchy and graph visibility/getter contracts")
     args = parser.parse_args()
     manifest = json.loads((args.source / MARKER).read_text())
     recomposed = stage(args.source, check=True)
@@ -371,12 +372,12 @@ if __name__ == "__main__":
         if ('static void render_memory_region(' in source or '#include "lqemu-memory-topology.inc"' not in source or
             'lqemu_render_memory_region(view,' not in selected):
             raise ValueError("original physical view renderer remains or own renderer is not selected")
-        if not inventory["sources"]["system/memory.c"]["historical_contributions_clause"]:
+        if not args.runtime_contracts and not inventory["sources"]["system/memory.c"]["historical_contributions_clause"]:
             raise ValueError("remaining legacy memory code notice was unexpectedly removed")
         current = json.loads(args.topology_contracts.read_text())
         reference = json.loads(args.topology_reference.read_text())
         for report in (current, reference):
-            if (not report["passed"] or report["returncode"] != 0 or report["checks"] != (175838 if args.support_contracts else 175670 if args.discard_contracts else 174999 if args.iommu_contracts else 174899 if args.ram_services_contracts else 174815 if args.global_dirty_contracts else 174713 if args.dirty_contracts else 174430 if args.dispatch_contracts else 172741 if args.access_policy_contracts else 172398 if args.address_space_contracts else 172347 if args.region_builders_contracts else 172291 if args.region_init_contracts else 172263 if args.region_state_contracts else 172246 if args.graph_contracts else 172206 if args.coalesced_contracts else 172193 if args.eventfd_contracts else 171926 if args.query_contracts else 171899 if args.listener_contracts else 171748 if args.update_contracts else 171609 if args.publication_contracts else 171579 if args.lookup_contracts else 141397) or report["snapshots"] != 76 or
+            if (not report["passed"] or report["returncode"] != 0 or report["checks"] != (175862 if args.runtime_contracts else 175838 if args.support_contracts else 175670 if args.discard_contracts else 174999 if args.iommu_contracts else 174899 if args.ram_services_contracts else 174815 if args.global_dirty_contracts else 174713 if args.dirty_contracts else 174430 if args.dispatch_contracts else 172741 if args.access_policy_contracts else 172398 if args.address_space_contracts else 172347 if args.region_builders_contracts else 172291 if args.region_init_contracts else 172263 if args.region_state_contracts else 172246 if args.graph_contracts else 172206 if args.coalesced_contracts else 172193 if args.eventfd_contracts else 171926 if args.query_contracts else 171899 if args.listener_contracts else 171748 if args.update_contracts else 171609 if args.publication_contracts else 171579 if args.lookup_contracts else 141397) or report["snapshots"] != 76 or
                 report["fixtureSha256"] != file_sha(ROOT / "engine/integration/qemu-static/memory-topology-test.c") or
                 report["dllSha256"] != identity["dllSha256"]):
                 raise ValueError("physical topology contracts belong to another runtime or are incomplete")
@@ -667,7 +668,7 @@ if __name__ == "__main__":
         if not args.memory_tree_reference_dll or not args.memory_tree_reference:
             raise ValueError("memory-tree exclusion requires the previously accepted DLL reference")
         source = (args.source / "system/memory.c").read_text()
-        if ('HMP memory-tree diagnostics are excluded from the MCU profile.' not in source or
+        if ((not args.runtime_contracts and 'HMP memory-tree diagnostics are excluded from the MCU profile.' not in source) or
             any(marker in source for marker in ('static const char *memory_region_type(', 'mtree_info(',
                 'mtree_print_mr(', 'mtree_print_flatview(', 'mtree_info_as(', '#include "qemu/qemu-print.h"'))):
             raise ValueError("HMP memory-tree implementation remains in physical memory")
@@ -875,10 +876,39 @@ if __name__ == "__main__":
         support_evidence = {"memoryPrivateSupportIndependent": True,
             "memoryTypedNotificationsIndependent": True,
             "memorySupportContractsSha256": file_sha(args.support_contracts)}
+    runtime_evidence = {}
+    if args.runtime_contracts:
+        if not args.support_contracts or json.loads(args.runtime_contracts.read_text()) != json.loads(args.support_contracts.read_text()):
+            raise ValueError("owned memory root requires the compared full memory fixture")
+        own = inventory["sources"]["system/memory.c"]
+        project_name = "engine/integration/qemu-static/memory-runtime.c"
+        project_source = ROOT / project_name
+        expected = file_sha(project_source)
+        if (own["spdx"] != ["GPL-3.0-or-later"] or own["historical_contributions_clause"] or len(own["objects"]) != 1 or
+            own["sha256"] != expected or manifest["sources"].get(project_name) != expected):
+            raise ValueError("compiled memory root is not the exact project-owned source")
+        source = (args.source / "system/memory.c").read_text()
+        if (any(marker in source for marker in ('static const TypeInfo memory_region_info',
+                'static const TypeInfo iommu_memory_region_info', 'static const TypeInfo ram_discard_manager_info',
+                'static void memory_register_types(', 'uint64_t memory_region_get_alignment(', 'bool memory_region_is_mapped(')) or
+            'type_init(lqemu_memory_register)' not in source or 'type_register_static(&lqemu_memory_types[index]);' not in source):
+            raise ValueError("legacy root/getters/registration remain or own registration is not selected")
+        state = (args.source / "system/lqemu-memory-region-state.inc").read_text()
+        if 'uint64_t memory_region_get_alignment(' not in state or 'bool memory_region_is_mapped(' not in state:
+            raise ValueError("remaining region getters are not in the owned state unit")
+        for path in (args.runtime_contracts, args.topology_reference):
+            if 'memory runtime: types=3 parents=3 abstract=3 instance=1 aliasDepth=2 disabled=1 direct=1 alignment=default' not in json.loads(path.read_text())["output"]:
+                raise ValueError("QOM root registration/graph visibility/getter coverage missing")
+        retained_headers = {name: inventory["includes"][name]["sha256"] for name in
+                            ("include/exec/memory.h", "include/exec/memory-internal.h")}
+        runtime_evidence = {"memoryRuntimeCompositionIndependent": True, "memoryRootSourceSha256": expected,
+            "memoryRuntimeContractsSha256": file_sha(args.runtime_contracts),
+            "retainedMemoryHeaderDependencies": retained_headers,
+            "memoryHeaderAndBackendApprovalPending": True}
     # Runtime acceptance is reused only because every compiled output and all
     # three binaries are unchanged. This pass does not claim new behavior.
     result = {"passed": True, "scope": "reproducible composition/preflight of the existing experimental MCU profile; not complete LQEMU or distribution acceptance",
-        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, **dirty_evidence, **global_dirty_evidence, **ram_services_evidence, **iommu_evidence, **discard_evidence, **support_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
+        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, **dirty_evidence, **global_dirty_evidence, **ram_services_evidence, **iommu_evidence, **discard_evidence, **support_evidence, **runtime_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
         "excludedSourceEntries": len(manifest["removed_sources"]), "profileManifestSha256": file_sha(args.source / MARKER),
         "inventorySha256": file_sha(args.inventory), "runtimeAcceptanceSha256": file_sha(args.acceptance),
         "runtimeEvidenceReusedForIdenticalBinaries": True}
