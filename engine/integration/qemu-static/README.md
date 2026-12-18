@@ -13,7 +13,7 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Na composição atual, o perfil contém 112 outputs e 51 entradas de exclusão.
+Na composição atual, o perfil contém 117 outputs e 57 entradas de exclusão.
 O conteúdo instalado em `system/memory.c` agora vem integralmente de
 `memory-runtime.c`, com suas 26 inclusões próprias enumeradas nesse fonte.
 O compositor instala esses bytes diretamente; os recortes históricos de
@@ -31,7 +31,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 93 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 97 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -1041,8 +1041,29 @@ cinco fontes compilados. Composição: 112 outputs, 93 compilados, 51 exclusões
 inventário: 710 objetos, 709 fontes, 747 inclusões. Os três templates LGPL-2.1-or-later,
 memory-internal.h e backends permanecem identificados como dependências externas.
 
-Resultado atual: `results/2026-12-18-memory-api.json`. Passaram oráculo anterior
+Resultado desta etapa: `results/2026-12-18-memory-api.json`. Passaram oráculo anterior
 reexecutado, layouts/853 verificações de API, 56/56 comparações de firmware,
 seis recargas/109 verificações, seis casos GDB, duas placas, controles ampliados,
 contratos anteriores e 21 testes do motor. Integração completa ao Core,
 desligamento completo e aceite de 1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.
+
+## Protocolo NBD excluído do perfil MCU
+
+Resultado atual: `results/2026-12-18-no-nbd.json`. Seis fontes de cliente,
+servidor e driver, o trace gerado e três cabeçalhos do protocolo saíram do
+inventário: 704 objetos, 703 fontes e 744 inclusões. `no-nbd.c` recusa os quatro
+comandos de servidor sem recursos; o registro de export e o driver NBD foram
+retirados. As duas declarações geradoras de wrappers de conexão também saíram.
+Bloco e exports genéricos permanecem externos.
+
+`test_file_backend.py --no-nbd --no-replication` cobre 18 recusas nos modos
+threads/IOCP, preservação de nós/exports, porta reutilizável e cópias posteriores
+de 256 KiB. `--nbd-reference` mede exports positivos no produtor anterior.
+`verify_mcu_profile.py --nbd-reference <relatório> --nbd-reference-dir <diretório>
+--nbd-reference-acceptance <aceite>` exige ambos os produtores e cruza esses
+contratos com manifesto, inventário e símbolos reais de EXE/DLL.
+
+Passaram 56/56 comparações de firmware, seis recargas/109 verificações, seis
+casos GDB, duas placas, 175.862 contratos de memória/76 snapshots, 853 de API
+com 170 medidas de layout, controles e 21 testes do motor. Não é aceite de
+distribuição, integração completa ao Core ou velocidade efetiva de 3,00×.

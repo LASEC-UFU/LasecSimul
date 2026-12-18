@@ -1,0 +1,590 @@
+{
+  "passed": true,
+  "scope": "Windows file backup read/write/close in threads and native IOCP modes; not all block APIs",
+  "exeSha256": "8a6ba474d380d5e6d27670333b5fc346af0f3a842da6ae8c45f12058010606cc",
+  "fixtureSha256": "9cc3ce6fdb7276607c9ced9a6bd0eea9f2742204626a766c77dd12307d4eea7e",
+  "payloadSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+  "runs": [
+    {
+      "mode": "threads",
+      "bytes": 262144,
+      "sourceSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "targetSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "completed": {
+        "device": "copy",
+        "len": 262144,
+        "offset": 262144,
+        "speed": 0,
+        "type": "backup"
+      },
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 1,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "source",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-an3treap\\source.raw",
+              "aio": "threads",
+              "cache": {
+                "direct": false,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 2,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "target",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-an3treap\\target.raw",
+              "aio": "threads",
+              "cache": {
+                "direct": false,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 3
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 4,
+          "arguments": {
+            "driver": "replication",
+            "node-name": "denied-replication",
+            "mode": "primary",
+            "file": "source"
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 5
+        },
+        {
+          "execute": "nbd-server-start",
+          "id": 6,
+          "arguments": {
+            "addr": {
+              "type": "inet",
+              "data": {
+                "host": "127.0.0.1",
+                "port": "0"
+              }
+            }
+          }
+        },
+        {
+          "execute": "block-export-add",
+          "id": 7,
+          "arguments": {
+            "type": "nbd",
+            "id": "baseline-nbd",
+            "node-name": "source",
+            "writable": true
+          }
+        },
+        {
+          "execute": "query-block-exports",
+          "id": 8
+        },
+        {
+          "execute": "nbd-server-stop",
+          "id": 9
+        },
+        {
+          "execute": "query-block-exports",
+          "id": 10
+        },
+        {
+          "execute": "blockdev-backup",
+          "id": 11,
+          "arguments": {
+            "device": "source",
+            "target": "target",
+            "sync": "full",
+            "job-id": "copy"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 12,
+          "arguments": {
+            "node-name": "target"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 13,
+          "arguments": {
+            "node-name": "source"
+          }
+        },
+        {
+          "execute": "quit",
+          "id": 14
+        }
+      ],
+      "events": [
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 149790
+          },
+          "event": "BLOCK_EXPORT_DELETED",
+          "data": {
+            "id": "baseline-nbd"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 155321
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "created",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 155321
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 155321
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "paused",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 155824
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 156327
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "waiting",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 156327
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "pending",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 156327
+          },
+          "event": "BLOCK_JOB_COMPLETED",
+          "data": {
+            "device": "copy",
+            "len": 262144,
+            "offset": 262144,
+            "speed": 0,
+            "type": "backup"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 156327
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "concluded",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 156327
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "null",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 159116
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        }
+      ],
+      "output": "warning: The target block device doesn't provide information about the block size and it doesn't have a backing file. The (default) block size of 65536 bytes is used. If the actual block size of the target exceeds this value, the backup may be unusable\r\n",
+      "passed": true,
+      "replicationRejection": {
+        "class": "GenericError",
+        "desc": "Unknown driver 'replication'"
+      },
+      "nodesBeforeRejection": [
+        "#block077",
+        "#block180",
+        "source",
+        "target"
+      ],
+      "nodesAfterRejection": [
+        "#block077",
+        "#block180",
+        "source",
+        "target"
+      ],
+      "nbdRejections": [],
+      "nbdNodesBefore": null,
+      "nbdNodesAfter": null,
+      "nbdPortReusable": false,
+      "nbdReferenceExports": [
+        {
+          "node-name": "source",
+          "shutting-down": false,
+          "type": "nbd",
+          "id": "baseline-nbd"
+        }
+      ]
+    },
+    {
+      "mode": "native",
+      "bytes": 262144,
+      "sourceSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "targetSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "completed": {
+        "device": "copy",
+        "len": 262144,
+        "offset": 262144,
+        "speed": 0,
+        "type": "backup"
+      },
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 1,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "source",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-gi_uswwl\\source.raw",
+              "aio": "native",
+              "cache": {
+                "direct": true,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 2,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "target",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-gi_uswwl\\target.raw",
+              "aio": "native",
+              "cache": {
+                "direct": true,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 3
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 4,
+          "arguments": {
+            "driver": "replication",
+            "node-name": "denied-replication",
+            "mode": "primary",
+            "file": "source"
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 5
+        },
+        {
+          "execute": "nbd-server-start",
+          "id": 6,
+          "arguments": {
+            "addr": {
+              "type": "inet",
+              "data": {
+                "host": "127.0.0.1",
+                "port": "0"
+              }
+            }
+          }
+        },
+        {
+          "execute": "block-export-add",
+          "id": 7,
+          "arguments": {
+            "type": "nbd",
+            "id": "baseline-nbd",
+            "node-name": "source",
+            "writable": true
+          }
+        },
+        {
+          "execute": "query-block-exports",
+          "id": 8
+        },
+        {
+          "execute": "nbd-server-stop",
+          "id": 9
+        },
+        {
+          "execute": "query-block-exports",
+          "id": 10
+        },
+        {
+          "execute": "blockdev-backup",
+          "id": 11,
+          "arguments": {
+            "device": "source",
+            "target": "target",
+            "sync": "full",
+            "job-id": "copy"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 12,
+          "arguments": {
+            "node-name": "target"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 13,
+          "arguments": {
+            "node-name": "source"
+          }
+        },
+        {
+          "execute": "quit",
+          "id": 14
+        }
+      ],
+      "events": [
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 688379
+          },
+          "event": "BLOCK_EXPORT_DELETED",
+          "data": {
+            "id": "baseline-nbd"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 693509
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "created",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 693509
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 693509
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "paused",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 693509
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 694012
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "waiting",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 694012
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "pending",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 694012
+          },
+          "event": "BLOCK_JOB_COMPLETED",
+          "data": {
+            "device": "copy",
+            "len": 262144,
+            "offset": 262144,
+            "speed": 0,
+            "type": "backup"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 694012
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "concluded",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 694012
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "null",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797622232,
+            "microseconds": 696628
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        }
+      ],
+      "output": "warning: The target block device doesn't provide information about the block size and it doesn't have a backing file. The (default) block size of 65536 bytes is used. If the actual block size of the target exceeds this value, the backup may be unusable\r\n",
+      "passed": true,
+      "replicationRejection": {
+        "class": "GenericError",
+        "desc": "Unknown driver 'replication'"
+      },
+      "nodesBeforeRejection": [
+        "#block063",
+        "#block133",
+        "source",
+        "target"
+      ],
+      "nodesAfterRejection": [
+        "#block063",
+        "#block133",
+        "source",
+        "target"
+      ],
+      "nbdRejections": [],
+      "nbdNodesBefore": null,
+      "nbdNodesAfter": null,
+      "nbdPortReusable": false,
+      "nbdReferenceExports": [
+        {
+          "node-name": "source",
+          "shutting-down": false,
+          "type": "nbd",
+          "id": "baseline-nbd"
+        }
+      ]
+    }
+  ],
+  "noReplication": true,
+  "noNbd": false,
+  "nbdReference": true
+}

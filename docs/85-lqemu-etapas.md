@@ -3726,3 +3726,59 @@ e cruzou os cinco cabeçalhos com manifesto/inventário/consumidores atuais.
 Não há inputs mais novos que objetos nem depfiles extras ausentes. O autoteste
 de duas placas não comprova taxa efetiva. Não houve promoção de binários nem
 aprovação integral da biblioteca.
+
+## Perfil MCU sem protocolo NBD — 18/12/2026
+
+O protocolo de bloco em rede não participa da execução de firmware Cortex-M.
+O perfil composto agora exclui `nbd/client.c`, `client-connection.c`, `common.c`,
+`server.c`, `block/nbd.c` e `blockdev-nbd.c`. Os avisos dos três primeiros
+componentes históricos client/common/server restringem a licença à versão 2;
+esses fontes foram excluídos, sem reetiquetar seus avisos. O trace NBD gerado
+também deixa de entrar na ligação.
+
+`no-nbd.c`, próprio/GPL-3.0-or-later, fornece somente a recusa dos quatro
+comandos QMP de servidor. Não cria listener, cliente, worker, export ou estado
+de protocolo. O driver cliente NBD e o registro do export NBD saem do perfil;
+`block-export-add type=nbd` falha antes de buscar o nó ou alocar recursos.
+As declarações das duas corrotinas de conexão foram removidas da entrada do
+gerador, eliminando também os wrappers sem consumidor. O bloco genérico e a
+infraestrutura genérica de exports permanecem dependências externas.
+
+O inventário atual contém **704 objetos, 703 fontes e 744 inclusões**,
+contra 710/709/747 no aceite anterior. `block/nbd.h`, `nbd/nbd-internal.h` e
+`nbd/trace.h` não aparecem entre as inclusões compiladas. O compositor tem
+**117 outputs, 97 compilados e 57 entradas de exclusão**. Não há inputs mais
+novos que objetos nem objetos extras sem depfile. O cabeçalho genérico de
+corrotinas, ainda externo, foi recompilado em cinco objetos.
+
+O produtor anterior, preservado em `dist-api-before-nbd`, corresponde pelos
+hashes ao aceite `memory-api.json`. O mesmo fixture de QMP/arquivos confirma
+que ele consegue iniciar o servidor, criar e consultar um export NBD real,
+parar e limpar, tanto em threads quanto em IOCP. Na candidata, **18 recusas**
+cobrem início inet repetido, início por fd/TLS inexistentes, add/remove/stop,
+export e driver de bloco. Os nós permanecem iguais, exports ficam vazios e a
+porta continua disponível. Depois das recusas, cópias locais de **256 KiB**
+passam nos dois modos, com comparação integral dos bytes.
+
+O gate `verify_no_nbd.py`, chamado por `--nbd-reference` no verificador composto,
+cruza fontes/cabeçalhos, proveniência da unidade própria, identidade dos
+produtores e do fixture, exports positivos anteriores, recusas atuais e símbolos
+ligados. Exige símbolos do protocolo na DLL anterior e ausência dos símbolos
+`nbd_*` na DLL e no EXE atuais, preservando os comandos de recusa e o export
+genérico. Ensaios negativos com fonte e cabeçalho reinseridos foram recusados.
+
+Os dados desta etapa usam o prefixo
+`engine/benchmarks/results/2026-12-18-no-nbd-`; os aceites compostos são
+`engine/integration/qemu-static/results/2026-12-18-no-nbd{,-runtime}.json`.
+Esta exclusão não altera o relógio virtual, não promove binários e não aprova
+a biblioteca inteira. Integração completa ao Core, desligamento completo,
+seletor e medição efetiva de **1,00×/1,50×/2,00×/2,50×/3,00×** continuam pendentes.
+
+O aceite composto passou **56/56 comparações de firmware**, seis recargas com
+**109 verificações**, seis casos GDB, autoteste de duas placas, controles QMP,
+os cinco contratos de migração/replicação e **21/21 testes** do motor. Os
+contratos de memória preservam **175.862 verificações/76 snapshots** e digest
+`b1138635a3d32dad`, com as duas diferenças históricas já documentadas. O
+oráculo de API preserva **853 verificações/170 medidas**, digest
+`875b1312ae3e3db3`, incluindo reexecução do produtor anterior de cabeçalhos.
+O autoteste de duas placas continua sendo funcional, sem aceite de taxa efetiva.

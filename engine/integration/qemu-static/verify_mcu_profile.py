@@ -23,6 +23,9 @@ if __name__ == "__main__":
     parser.add_argument("--mcu-control", type=Path, help="actual named-guest stop/cont/client rejection evidence")
     parser.add_argument("--control-firmware", type=Path, help="firmware used by the MCU control fixture")
     parser.add_argument("--file-io", type=Path, help="Windows thread/IOCP file backend runtime evidence")
+    parser.add_argument("--nbd-reference", type=Path, help="actual NBD export before exclusion; requires current --file-io --no-nbd report")
+    parser.add_argument("--nbd-reference-dir", type=Path)
+    parser.add_argument("--nbd-reference-acceptance", type=Path)
     parser.add_argument("--migration-state", type=Path, help="inactive migration state contract evidence")
     parser.add_argument("--ram-contracts", type=Path, help="excluded RAM migration/cache/throttle contract evidence")
     parser.add_argument("--ram-control", type=Path, help="actual atomic cache-parameter rejection evidence")
@@ -213,9 +216,14 @@ if __name__ == "__main__":
                 denied = [a for a in adds if a.get("driver") == "replication"]
                 if len(denied) != 1 or denied[0].get("file") != "source": raise ValueError("replication fixture request missing")
                 adds = [a for a in adds if a.get("driver") != "replication"]
+            if report.get("noNbd"):
+                adds = [a for a in adds if a.get("driver") != "nbd"]
             if len(adds) != 2 or any(a["file"]["aio"] != run["mode"] or a["file"]["cache"]["direct"] != (run["mode"] == "native") for a in adds):
                 raise ValueError("file I/O selected a different backend")
         file_evidence = {"fileIoSha256": file_sha(args.file_io), "unusedPlatformHeadersExcluded": True}
+    if args.nbd_reference:
+        from verify_no_nbd import verify
+        file_evidence.update(verify(args, inventory, identity))
     state_evidence = {}
     if args.migration_state:
         if "migration/migration.c" in inventory["sources"]: raise ValueError("old migration state machine remains linked")

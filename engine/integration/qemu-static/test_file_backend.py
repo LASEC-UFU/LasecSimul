@@ -14,7 +14,8 @@ import time
 sha = lambda data: hashlib.sha256(data).hexdigest()
 
 
-def test(exe, no_replication=False):
+def test(exe, no_replication=False, no_nbd=False, nbd_reference=False):
+    if no_nbd and nbd_reference: raise ValueError("incompatible NBD test modes")
     results = []
     # Multiple aligned clusters; nonuniform data detects missing/reordered I/O.
     payload = bytes((index * 37 + (index >> 8) * 13) & 255 for index in range(262144))
@@ -79,6 +80,41 @@ def test(exe, no_replication=False):
                                 "mode": "primary", "file": "source"}, expected_error="Unknown driver 'replication'")
                             after = sorted(row["node-name"] for row in command("query-named-block-nodes"))
                             if before != after: raise ValueError("replication refusal changed block nodes")
+                        nbd_rejections = []
+                        nbd_nodes_before = nbd_nodes_after = None
+                        reference_exports = None
+                        if nbd_reference:
+                            command("nbd-server-start", {"addr": {"type": "inet", "data": {"host": "127.0.0.1", "port": "0"}}})
+                            command("block-export-add", {"type": "nbd", "id": "baseline-nbd", "node-name": "source", "writable": True})
+                            reference_exports = command("query-block-exports")
+                            if len(reference_exports) != 1 or reference_exports[0]["id"] != "baseline-nbd":
+                                raise ValueError("baseline NBD export missing")
+                            command("nbd-server-stop")
+                            if command("query-block-exports") != []: raise ValueError("baseline NBD cleanup failed")
+                        if no_nbd:
+                            nbd_nodes_before = sorted(row["node-name"] for row in command("query-named-block-nodes"))
+                            if command("query-block-exports") != []: raise ValueError("unexpected initial exports")
+                            with socket.socket() as reservation:
+                                reservation.bind(("127.0.0.1", 0))
+                                nbd_port = reservation.getsockname()[1]
+                            denied = "NBD is unavailable in the LQEMU MCU library profile"
+                            for name, arguments, reason in [
+                                ("nbd-server-start", {"addr": {"type": "inet", "data": {"host": "127.0.0.1", "port": str(nbd_port)}}}, denied),
+                                ("nbd-server-start", {"addr": {"type": "fd", "data": {"str": "missing-nbd-fd"}}, "tls-creds": "missing-tls"}, denied),
+                                ("nbd-server-add", {"device": "source", "name": "denied-nbd", "writable": True}, denied),
+                                ("nbd-server-remove", {"name": "denied-nbd", "mode": "hard"}, denied),
+                                ("nbd-server-stop", None, denied),
+                                ("block-export-add", {"type": "nbd", "id": "denied-nbd", "node-name": "source", "writable": True}, "No driver found"),
+                                ("blockdev-add", {"driver": "nbd", "node-name": "denied-nbd", "server": {"type": "inet", "host": "127.0.0.1", "port": str(nbd_port)}}, "Unknown driver 'nbd'"),
+                                ("nbd-server-start", {"addr": {"type": "inet", "data": {"host": "127.0.0.1", "port": str(nbd_port)}}}, denied),
+                                ("nbd-server-stop", None, denied)]:
+                                error = command(name, arguments, expected_error=reason)
+                                nbd_rejections.append({"command": name, "error": error})
+                            with socket.socket() as reservation:
+                                reservation.bind(("127.0.0.1", nbd_port))
+                            nbd_nodes_after = sorted(row["node-name"] for row in command("query-named-block-nodes"))
+                            if nbd_nodes_after != nbd_nodes_before or command("query-block-exports") != []:
+                                raise ValueError("NBD refusal changed nodes or exports")
                         command("blockdev-backup", {"device": "source", "target": "target", "sync": "full", "job-id": "copy"})
                         deadline = time.monotonic() + 20
                         while not any(row.get("event") == "BLOCK_JOB_COMPLETED" for row in events):
@@ -101,8 +137,13 @@ def test(exe, no_replication=False):
                 "targetSha256": sha(target.read_bytes()), "completed": completed, "requests": requests,
                 "events": events, "output": output, "passed": True})
             results[-1].update({"replicationRejection": replication_rejection, "nodesBeforeRejection": before, "nodesAfterRejection": after})
+            results[-1].update({"nbdRejections": nbd_rejections, "nbdNodesBefore": nbd_nodes_before,
+                               "nbdNodesAfter": nbd_nodes_after, "nbdPortReusable": no_nbd,
+                               "nbdReferenceExports": reference_exports})
     return {"passed": True, "scope": "Windows file backup read/write/close in threads and native IOCP modes; not all block APIs",
-        "exeSha256": sha(exe.read_bytes()), "payloadSha256": sha(payload), "runs": results, "noReplication": no_replication}
+        "exeSha256": sha(exe.read_bytes()), "fixtureSha256": sha(Path(__file__).read_bytes()),
+        "payloadSha256": sha(payload), "runs": results,
+        "noReplication": no_replication, "noNbd": no_nbd, "nbdReference": nbd_reference}
 
 
 if __name__ == "__main__":
@@ -110,8 +151,10 @@ if __name__ == "__main__":
     parser.add_argument("--exe", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--no-replication", action="store_true")
+    parser.add_argument("--no-nbd", action="store_true")
+    parser.add_argument("--nbd-reference", action="store_true")
     args = parser.parse_args()
-    result = test(args.exe, args.no_replication)
+    result = test(args.exe, args.no_replication, args.no_nbd, args.nbd_reference)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print("Windows file I/O: threads/native passed")

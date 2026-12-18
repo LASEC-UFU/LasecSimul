@@ -160,6 +160,23 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
     state_header = Path(__file__).parent / "include/migration/migration.h"
     outputs["migration/migration.h"] = state_header.read_bytes()
     inputs.append(state_header)
+    # Exclude both ends of the network block protocol and its client driver.
+    outputs["nbd/meson.build"] = b"# No NBD transport in the MCU library profile.\n"
+    outputs["block/meson.build"] = once(current_or_upstream("block/meson.build"), "  'nbd.c',", "").encode()
+    outputs["meson.build"] = once(current_or_upstream("meson.build"), "'blockdev-nbd.c'", "'lqemu-no-nbd.c'").encode()
+    nbd_source = Path(__file__).with_name("no-nbd.c")
+    outputs["lqemu-no-nbd.c"] = nbd_source.read_bytes()
+    inputs.append(nbd_source)
+    # The generic block core never uses the protocol declarations.
+    outputs["block.c"] = once(current_or_upstream("block.c"), '#include "block/nbd.h"', "").encode()
+    exports = current_or_upstream("block/export/export.c")
+    exports = once(exports, '#include "block/nbd.h"', "")
+    outputs["block/export/export.c"] = once(exports, "    &blk_exp_nbd,", "").encode()
+    nbd_removed = ["nbd/client.c", "nbd/client-connection.c", "nbd/common.c", "nbd/server.c", "block/nbd.c", "blockdev-nbd.c"]
+    coroutines = current_or_upstream("block/coroutines.h")
+    coroutines, count = re.subn(r'int[^;{}]*\bnbd_(?:co_)?do_establish_connection\([^;]+;', "", coroutines)
+    if count != 2: raise ValueError("unexpected NBD coroutine boundary")
+    outputs["block/coroutines.h"] = coroutines.encode()
     # The memory root is now wholly owned, not assembled from upstream bodies.
     # Its explicit include list is also the installation list for its own units.
     runtime_source = Path(__file__).with_name("memory-runtime.c")
@@ -179,7 +196,7 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
         inputs.append(header)
     replication_removed = ["replication.c", "block/replication.c", "net/colo.c", "net/colo-compare.c", "net/colo-stubs.c", "net/filter-rewriter.c"]
     removed = sorted(set(removed + migration_removed + ["migration/channel-block.c", "migration/block-dirty-bitmap.c"] +
-                         ["migration/" + name for name in multifd_removed + ["ram.c", "page_cache.c", "xbzrle.c", "cpu-throttle.c", "postcopy-ram.c", "colo.c", "colo-failover.c", "colo-stubs.c"]] + ["qom/qom-qmp-cmds.c", "ui/ui-qmp-cmds.c", "monitor/qmp-cmds.c", "migration/migration.c"] + replication_removed))
+                         ["migration/" + name for name in multifd_removed + ["ram.c", "page_cache.c", "xbzrle.c", "cpu-throttle.c", "postcopy-ram.c", "colo.c", "colo-failover.c", "colo-stubs.c"]] + ["qom/qom-qmp-cmds.c", "ui/ui-qmp-cmds.c", "monitor/qmp-cmds.c", "migration/migration.c"] + replication_removed + nbd_removed))
     # Capture immutable originals for every tracked output before preflight.
     for name in outputs:
         if name in original: continue
