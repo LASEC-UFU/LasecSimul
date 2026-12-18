@@ -12,6 +12,8 @@
 #include "qemu/event_notifier.h"
 #include "qapi/error.h"
 #include "qemu/memalign.h"
+#include "hw/qdev-core.h"
+#include <setjmp.h>
 
 static unsigned checks, snapshots;
 static uint64_t digest = UINT64_C(1469598103934665603);
@@ -1358,13 +1360,199 @@ static void access_policy_contracts(void)
     fprintf(stdout, "memory access policy: cases=20 attrs=4 reconfig=1 rejects=2 unassigned=2 ramWidths=4 unaligned=8\n");
 }
 
+typedef struct DispatchRecord { hwaddr address; unsigned size; MemTxAttrs attrs; } DispatchRecord;
+typedef struct DispatchState { uint8_t bytes[32]; bool big; unsigned count; DispatchRecord records[8]; } DispatchState;
+static void dispatch_record(DispatchState *state, hwaddr address, unsigned size, MemTxAttrs attrs)
+{
+    g_assert(state->count < 8 && address + size <= sizeof(state->bytes));
+    state->records[state->count++] = (DispatchRecord) { address, size, attrs };
+}
+static uint64_t dispatch_read_part(DispatchState *state, hwaddr address, unsigned size, MemTxAttrs attrs)
+{
+    dispatch_record(state, address, size, attrs);
+    uint64_t value = 0;
+    for (unsigned index = 0; index < size; index++) {
+        value = state->big ? (value << 8) | state->bytes[address + index] :
+            value | (uint64_t)state->bytes[address + index] << (index * 8);
+    }
+    return value;
+}
+static void dispatch_write_part(DispatchState *state, hwaddr address, uint64_t value, unsigned size, MemTxAttrs attrs)
+{
+    dispatch_record(state, address, size, attrs);
+    for (unsigned index = 0; index < size; index++) {
+        unsigned shift = (state->big ? size - 1 - index : index) * 8;
+        state->bytes[address + index] = value >> shift;
+    }
+}
+static uint64_t dispatch_plain_read(void *opaque, hwaddr address, unsigned size)
+{ return dispatch_read_part(opaque, address, size, MEMTXATTRS_UNSPECIFIED); }
+static void dispatch_plain_write(void *opaque, hwaddr address, uint64_t value, unsigned size)
+{ dispatch_write_part(opaque, address, value, size, MEMTXATTRS_UNSPECIFIED); }
+static MemTxResult dispatch_status(unsigned index)
+{ return index == 0 ? MEMTX_ERROR : index == 1 ? MEMTX_DECODE_ERROR : index == 2 ? MEMTX_ACCESS_ERROR : MEMTX_OK; }
+static MemTxResult dispatch_attrs_read(void *opaque, hwaddr address, uint64_t *value, unsigned size, MemTxAttrs attrs)
+{
+    DispatchState *state = opaque; unsigned index = state->count;
+    *value = dispatch_read_part(state, address, size, attrs); return dispatch_status(index);
+}
+static MemTxResult dispatch_attrs_write(void *opaque, hwaddr address, uint64_t value, unsigned size, MemTxAttrs attrs)
+{
+    DispatchState *state = opaque; unsigned index = state->count;
+    dispatch_write_part(state, address, value, size, attrs); return dispatch_status(index);
+}
+static void dispatch_verify(DispatchState *state, unsigned width, unsigned chunks, bool attrs)
+{
+    CHECK(state->count == chunks);
+    for (unsigned index = 0; index < chunks; index++) {
+        CHECK(state->records[index].address == 3 + index * width && state->records[index].size == width);
+        CHECK(!attrs || (state->records[index].attrs.secure && state->records[index].attrs.user &&
+            state->records[index].attrs.requester_id == 0x4455 && state->records[index].attrs.pid == 0x21));
+    }
+}
+static void dispatch_value_contracts(void)
+{
+    static MemoryRegion region, alias_a, alias_b;
+    static MemoryRegionOps ops;
+    DispatchState state = { 0 };
+    Object *owner = object_new("lqemu-contract-init-owner");
+    object_property_add_child(object_get_root(), "lqemu-dispatch-value-contract", owner);
+    ops = (MemoryRegionOps) { .valid = { .min_access_size = 1, .max_access_size = 8, .unaligned = true } };
+    memory_region_init_io(&region, owner, &ops, &state, "dispatch-value", 32);
+    MemTxAttrs attrs = { .secure = true, .user = true, .requester_id = 0x4455, .pid = 0x21 };
+    for (unsigned size = 1; size <= 8; size *= 2) {
+        for (unsigned maximum = 1; maximum <= 8; maximum *= 2) {
+            for (unsigned device_big = 0; device_big < 2; device_big++) {
+                for (unsigned operation_big = 0; operation_big < 2; operation_big++) {
+                    for (unsigned attributed = 0; attributed < 2; attributed++) {
+                        ops.endianness = device_big ? DEVICE_BIG_ENDIAN : DEVICE_LITTLE_ENDIAN;
+                        ops.impl.min_access_size = 1; ops.impl.max_access_size = maximum;
+                        ops.read = attributed ? NULL : dispatch_plain_read;
+                        ops.write = attributed ? NULL : dispatch_plain_write;
+                        ops.read_with_attrs = attributed ? dispatch_attrs_read : NULL;
+                        ops.write_with_attrs = attributed ? dispatch_attrs_write : NULL;
+                        state.big = device_big; state.count = 0;
+                        for (unsigned byte = 0; byte < 32; byte++) { state.bytes[byte] = 0x10 + byte; }
+                        uint64_t expected = 0;
+                        for (unsigned byte = 0; byte < size; byte++) {
+                            unsigned shift = (operation_big ? size - 1 - byte : byte) * 8;
+                            expected |= (uint64_t)state.bytes[3 + byte] << shift;
+                        }
+                        unsigned width = MIN(size, maximum), chunks = size / width;
+                        MemTxResult status = attributed ? (chunks >= 3 ? 7 : chunks == 2 ? 3 : 1) : MEMTX_OK;
+                        MemOp operation = size_memop(size) | (operation_big ? MO_BE : MO_LE);
+                        uint64_t value = UINT64_MAX;
+                        CHECK(memory_region_dispatch_read(&region, 3, &value, operation, attrs) == status && value == expected);
+                        dispatch_verify(&state, width, chunks, attributed);
+                        uint64_t mask = size == 8 ? UINT64_MAX : (UINT64_C(1) << (size * 8)) - 1;
+                        value = UINT64_C(0xfedcba9876543210) & mask;
+                        uint8_t bytes[32]; memset(bytes, 0xa5, sizeof(bytes)); memset(state.bytes, 0xa5, sizeof(state.bytes));
+                        for (unsigned byte = 0; byte < size; byte++) {
+                            unsigned shift = (operation_big ? size - 1 - byte : byte) * 8;
+                            bytes[3 + byte] = value >> shift;
+                        }
+                        state.count = 0;
+                        CHECK(memory_region_dispatch_write(&region, 3, value, operation, attrs) == status);
+                        CHECK(!memcmp(state.bytes, bytes, sizeof(bytes)));
+                        dispatch_verify(&state, width, chunks, attributed);
+                    }
+                }
+            }
+        }
+    }
+    ops.read = dispatch_plain_read; ops.write = dispatch_plain_write;
+    ops.read_with_attrs = NULL; ops.write_with_attrs = NULL;
+    ops.impl.min_access_size = ops.impl.max_access_size = 4;
+    for (unsigned big = 0; big < 2; big++) {
+        ops.endianness = big ? DEVICE_BIG_ENDIAN : DEVICE_LITTLE_ENDIAN; state.big = big;
+        state.count = 0;
+        for (unsigned byte = 0; byte < 32; byte++) { state.bytes[byte] = 0x10 + byte; }
+        uint64_t value = 0;
+        CHECK(memory_region_dispatch_read(&region, 0, &value, MO_8, attrs) == MEMTX_OK);
+        CHECK(value == (big ? 0x10 : 0x13121110));
+        CHECK(state.count == 1 && state.records[0].size == 4);
+        state.count = 0;
+        CHECK(memory_region_dispatch_write(&region, 0, 0xab, MO_8, attrs) == MEMTX_OK);
+        CHECK(state.bytes[0] == 0xab && state.bytes[1] == 0 && state.bytes[2] == 0 && state.bytes[3] == 0);
+    }
+    ops.impl.min_access_size = 1; ops.impl.max_access_size = 8;
+    ops.endianness = DEVICE_LITTLE_ENDIAN; state.big = false; state.count = 0;
+    memory_region_init_alias(&alias_a, owner, "dispatch-alias-a", &region, 2, 16);
+    memory_region_init_alias(&alias_b, owner, "dispatch-alias-b", &alias_a, 1, 8);
+    uint32_t epoch = qatomic_read(&memory_region_device_epoch); uint64_t value = 0;
+    CHECK(memory_region_dispatch_read(&alias_b, 0, &value, MO_16 | MO_LE, attrs) == MEMTX_OK);
+    CHECK(state.count == 1 && state.records[0].address == 3 && qatomic_read(&memory_region_device_epoch) - epoch == 3);
+    object_unparent(owner); object_unref(owner);
+    fprintf(stdout, "memory dispatch values: matrix=128 widen=2 aliases=2 attrs=1 errors=1\n");
+}
+
+typedef struct GuardState { MemoryRegion *region, *target; unsigned mode, calls; MemTxResult nested; } GuardState;
+static jmp_buf dispatch_guard_jump;
+static uint64_t dispatch_guard_read(void *opaque, hwaddr address, unsigned size)
+{
+    GuardState *state = opaque; state->calls++;
+    if (state->mode == 3) { longjmp(dispatch_guard_jump, 1); }
+    if (state->mode) {
+        unsigned saved = state->mode; state->mode = 0;
+        uint64_t value = 0;
+        state->nested = memory_region_dispatch_read(saved == 1 ? state->region : state->target,
+            0, &value, MO_8, MEMTXATTRS_UNSPECIFIED);
+        state->mode = saved;
+    }
+    return 0x55;
+}
+static void dispatch_guard_contracts(void)
+{
+    static const TypeInfo device_type = { .name = "lqemu-dispatch-guard-device", .parent = TYPE_DEVICE,
+        .instance_size = sizeof(DeviceState) };
+    static const MemoryRegionOps ops = { .read = dispatch_guard_read, .write = write_tag,
+        .endianness = DEVICE_LITTLE_ENDIAN, .valid = { .min_access_size = 1, .max_access_size = 8 },
+        .impl = { .min_access_size = 1, .max_access_size = 8 } };
+    static MemoryRegion regions[2];
+    static GuardState states[2];
+    type_register_static(&device_type);
+    DeviceState *devices[2] = { qdev_new(device_type.name), qdev_new(device_type.name) };
+    for (unsigned index = 0; index < 2; index++) {
+        states[index].region = &regions[index]; states[index].target = &regions[1 - index];
+        memory_region_init_io(&regions[index], OBJECT(devices[index]), &ops, &states[index], "guard-region", 8);
+    }
+    uint64_t value = 0;
+    states[0].mode = 1;
+    CHECK(memory_region_dispatch_read(&regions[0], 0, &value, MO_8, MEMTXATTRS_UNSPECIFIED) == MEMTX_OK && value == 0x55);
+    CHECK(states[0].nested == MEMTX_ACCESS_ERROR && states[0].calls == 1 && !devices[0]->mem_reentrancy_guard.engaged_in_io);
+    regions[0].disable_reentrancy_guard = true; states[0].calls = 0;
+    CHECK(memory_region_dispatch_read(&regions[0], 0, &value, MO_8, MEMTXATTRS_UNSPECIFIED) == MEMTX_OK);
+    CHECK(states[0].nested == MEMTX_OK && states[0].calls == 2);
+    regions[0].disable_reentrancy_guard = false; memory_region_set_readonly(&regions[0], true); states[0].calls = 0;
+    CHECK(memory_region_dispatch_read(&regions[0], 0, &value, MO_8, MEMTXATTRS_UNSPECIFIED) == MEMTX_OK);
+    CHECK(states[0].nested == MEMTX_OK && states[0].calls == 2);
+    memory_region_set_readonly(&regions[0], false);
+    states[0].mode = states[1].mode = 2; states[0].calls = states[1].calls = 0;
+    CHECK(memory_region_dispatch_read(&regions[0], 0, &value, MO_8, MEMTXATTRS_UNSPECIFIED) == MEMTX_OK);
+    CHECK(states[0].nested == MEMTX_OK && states[1].nested == MEMTX_ACCESS_ERROR && states[0].calls == 1 && states[1].calls == 1);
+    CHECK(!devices[0]->mem_reentrancy_guard.engaged_in_io && !devices[1]->mem_reentrancy_guard.engaged_in_io);
+    states[1].mode = 3;
+    if (!setjmp(dispatch_guard_jump)) {
+        memory_region_dispatch_read(&regions[0], 0, &value, MO_8, MEMTXATTRS_UNSPECIFIED);
+        CHECK(false);
+    }
+    CHECK(devices[0]->mem_reentrancy_guard.engaged_in_io && devices[1]->mem_reentrancy_guard.engaged_in_io);
+    memory_region_accesses_abandoned();
+    CHECK(!devices[0]->mem_reentrancy_guard.engaged_in_io && !devices[1]->mem_reentrancy_guard.engaged_in_io);
+    memory_region_accesses_abandoned(); states[0].mode = states[1].mode = 0;
+    CHECK(memory_region_dispatch_read(&regions[0], 0, &value, MO_8, MEMTXATTRS_UNSPECIFIED) == MEMTX_OK);
+    CHECK(!devices[0]->mem_reentrancy_guard.engaged_in_io);
+    object_unref(OBJECT(devices[0])); object_unref(OBJECT(devices[1]));
+    fprintf(stdout, "memory dispatch guards: self=1 bypass=2 crossDevice=1 abandon=2 recover=1\n");
+}
+
 int qemu_default_main(void)
 { int status = qemu_main_loop(); qemu_cleanup(status); return status; }
 int (*qemu_main)(void) = qemu_default_main;
 int main(int argc, char **argv)
 {
     qemu_init(argc, argv);
-    small_graph(); wide_graph(); nested_graph(); publication_contracts(); update_contracts(); listener_contracts(); query_contracts(); eventfd_contracts(); coalesced_contracts(); graph_contracts(); region_state_contracts(); region_init_contracts(); region_builder_contracts(); address_space_contracts(); access_policy_contracts();
+    small_graph(); wide_graph(); nested_graph(); publication_contracts(); update_contracts(); listener_contracts(); query_contracts(); eventfd_contracts(); coalesced_contracts(); graph_contracts(); region_state_contracts(); region_init_contracts(); region_builder_contracts(); address_space_contracts(); access_policy_contracts(); dispatch_value_contracts(); dispatch_guard_contracts();
     fprintf(stdout, "memory topology contracts: %u checks %u snapshots digest=%016" PRIx64 "\n", checks, snapshots, digest);
     fprintf(stdout, "memory view readers: threads=4 iterations=%" PRIu64 "\n", parallel_iterations);
     fflush(stdout);

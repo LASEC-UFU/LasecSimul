@@ -53,6 +53,7 @@ if __name__ == "__main__":
     parser.add_argument("--memory-tree-reference-dll", type=Path)
     parser.add_argument("--memory-tree-reference", type=Path, help="previous accepted profile containing the memory-tree entry")
     parser.add_argument("--access-policy-contracts", type=Path, help="MMIO acceptance ordering/attributes and native RAM-device width contracts")
+    parser.add_argument("--dispatch-contracts", type=Path, help="MMIO chunk/endian/attribute/error composition and nested guard/abandonment contracts")
     args = parser.parse_args()
     manifest = json.loads((args.source / MARKER).read_text())
     recomposed = stage(args.source, check=True)
@@ -369,7 +370,7 @@ if __name__ == "__main__":
         current = json.loads(args.topology_contracts.read_text())
         reference = json.loads(args.topology_reference.read_text())
         for report in (current, reference):
-            if (not report["passed"] or report["returncode"] != 0 or report["checks"] != (172741 if args.access_policy_contracts else 172398 if args.address_space_contracts else 172347 if args.region_builders_contracts else 172291 if args.region_init_contracts else 172263 if args.region_state_contracts else 172246 if args.graph_contracts else 172206 if args.coalesced_contracts else 172193 if args.eventfd_contracts else 171926 if args.query_contracts else 171899 if args.listener_contracts else 171748 if args.update_contracts else 171609 if args.publication_contracts else 171579 if args.lookup_contracts else 141397) or report["snapshots"] != 76 or
+            if (not report["passed"] or report["returncode"] != 0 or report["checks"] != (174430 if args.dispatch_contracts else 172741 if args.access_policy_contracts else 172398 if args.address_space_contracts else 172347 if args.region_builders_contracts else 172291 if args.region_init_contracts else 172263 if args.region_state_contracts else 172246 if args.graph_contracts else 172206 if args.coalesced_contracts else 172193 if args.eventfd_contracts else 171926 if args.query_contracts else 171899 if args.listener_contracts else 171748 if args.update_contracts else 171609 if args.publication_contracts else 171579 if args.lookup_contracts else 141397) or report["snapshots"] != 76 or
                 report["fixtureSha256"] != file_sha(ROOT / "engine/integration/qemu-static/memory-topology-test.c") or
                 report["dllSha256"] != identity["dllSha256"]):
                 raise ValueError("physical topology contracts belong to another runtime or are incomplete")
@@ -514,8 +515,10 @@ if __name__ == "__main__":
         source = (args.source / "system/memory.c").read_text()
         initializer = (args.source / "system/lqemu-memory-address-space.inc").read_text() if args.address_space_contracts else source
         refresh = 'lqemu_events_refresh(space);' if args.address_space_contracts else 'lqemu_events_refresh(as);'
+        event_dispatch = (args.source / "system/lqemu-memory-dispatch.inc").read_text() if args.dispatch_contracts else source
+        match_call = 'lqemu_event_matches(&query, &region->ioeventfds[index])' if args.dispatch_contracts else 'lqemu_event_matches(&ioeventfd, &mr->ioeventfds[i])'
         if (any('#include "lqemu-' + name + '"' not in source for name in ("memory-eventfd-key.inc", "memory-eventfds.inc")) or
-            'lqemu_event_matches(&ioeventfd, &mr->ioeventfds[i])' not in source or refresh not in initializer or
+            match_call not in event_dispatch or refresh not in initializer or
             any(marker in source for marker in ('static bool memory_region_ioeventfd_before(',
                 'static bool memory_region_ioeventfd_equal(', 'static void address_space_add_del_ioeventfds(',
                 'static void address_space_update_ioeventfds(', 'void memory_region_add_eventfd(', 'void memory_region_del_eventfd('))):
@@ -688,9 +691,11 @@ if __name__ == "__main__":
         if own["spdx"] != ["GPL-3.0-or-later"] or own["historical_contributions_clause"] or own["object_count"] != 1:
             raise ValueError("unexpected access policy source provenance")
         source = (args.source / "system/memory.c").read_text()
+        entry = (args.source / "system/lqemu-memory-dispatch.inc").read_text() if args.dispatch_contracts else source
+        read_fallback = '*value = lqemu_unassigned_read(region, address, size);' if args.dispatch_contracts else '*pval = lqemu_unassigned_read(mr, addr, size);'
+        write_fallback = 'lqemu_unassigned_write(region, address, value, size);' if args.dispatch_contracts else 'lqemu_unassigned_write(mr, addr, data, size);'
         if ('#include "lqemu-memory-access-policy.inc"' not in source or
-            '*pval = lqemu_unassigned_read(mr, addr, size);' not in source or
-            'lqemu_unassigned_write(mr, addr, data, size);' not in source or any(marker in source for marker in
+            read_fallback not in entry or write_fallback not in entry or any(marker in source for marker in
                 ('static uint64_t unassigned_mem_read(', 'static void unassigned_mem_write(',
                  'static bool unassigned_mem_accepts(', 'const MemoryRegionOps unassigned_mem_ops =',
                  'static uint64_t memory_region_ram_device_read(', 'static void memory_region_ram_device_write(',
@@ -703,10 +708,36 @@ if __name__ == "__main__":
                 raise ValueError("MMIO policy/attribute/unassigned/RAM-device coverage missing")
         policy_evidence = {"memoryAccessPolicyIndependent": True, "ramDeviceCallbacksIndependent": True,
             "memoryAccessPolicyContractsSha256": file_sha(args.access_policy_contracts)}
+    dispatch_evidence = {}
+    if args.dispatch_contracts:
+        if not args.access_policy_contracts or json.loads(args.dispatch_contracts.read_text()) != json.loads(args.access_policy_contracts.read_text()):
+            raise ValueError("dispatch requires the compared full memory fixture")
+        for name in ("memory-access-engine.inc", "memory-dispatch.inc"):
+            own = inventory["includes"]["system/lqemu-" + name]
+            if own["spdx"] != ["GPL-3.0-or-later"] or own["historical_contributions_clause"] or own["object_count"] != 1:
+                raise ValueError("unexpected MMIO engine/dispatch source provenance")
+        source = (args.source / "system/memory.c").read_text()
+        if (any('#include "lqemu-' + name + '"' not in source for name in ("memory-access-engine.inc", "memory-dispatch.inc")) or
+            any(marker in source for marker in ('static bool memory_region_big_endian(', 'static void adjust_endianness(',
+                'static inline void memory_region_shift_read_access(', 'static inline uint64_t memory_region_shift_write_access(',
+                'static hwaddr memory_region_to_absolute_addr(', 'static int get_cpu_index(',
+                'memory_region_read_accessor(', 'memory_region_write_accessor(', 'memory_region_read_with_attrs_accessor(',
+                'memory_region_write_with_attrs_accessor(', 'static __thread MemReentrancyGuard *engaged_guards;',
+                'void memory_region_accesses_abandoned(', 'static MemTxResult access_with_adjusted_size(',
+                'static MemTxResult memory_region_dispatch_read1(', 'static bool memory_region_dispatch_write_eventfds(',
+                'MemTxResult memory_region_dispatch_read(', 'MemTxResult memory_region_dispatch_write('))):
+            raise ValueError("legacy MMIO access engine remains or own code is not selected")
+        for path in (args.dispatch_contracts, args.topology_reference):
+            report = json.loads(path.read_text())
+            if any(marker not in report['output'] for marker in (
+                'memory dispatch values: matrix=128 widen=2 aliases=2 attrs=1 errors=1',
+                'memory dispatch guards: self=1 bypass=2 crossDevice=1 abandon=2 recover=1')):
+                raise ValueError("MMIO composition/endian/error/guard/abandonment coverage missing")
+        dispatch_evidence = {"memoryDispatchEngineIndependent": True, "memoryDispatchContractsSha256": file_sha(args.dispatch_contracts)}
     # Runtime acceptance is reused only because every compiled output and all
     # three binaries are unchanged. This pass does not claim new behavior.
     result = {"passed": True, "scope": "reproducible composition/preflight of the existing experimental MCU profile; not complete LQEMU or distribution acceptance",
-        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
+        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
         "excludedSourceEntries": len(manifest["removed_sources"]), "profileManifestSha256": file_sha(args.source / MARKER),
         "inventorySha256": file_sha(args.inventory), "runtimeAcceptanceSha256": file_sha(args.acceptance),
         "runtimeEvidenceReusedForIdenticalBinaries": True}

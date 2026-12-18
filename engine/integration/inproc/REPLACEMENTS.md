@@ -9,6 +9,7 @@ incorporados nos demais objetos.
 
 | Grupo | Ação para a biblioteca MCU | Estado verificável |
 |---|---|---|
+| Engine e entradas de despacho MMIO | endian, chunks/callbacks/erros e reentrância/abandono próprios | duas unidades ligadas; fixture final com 174.430 verificações/76 snapshots, matriz 128 e dois dispositivos/longjmp. KVM e tracing habilitado sem aceite runtime específico; dirty tracking/IOMMU/wrappers/cabeçalhos permanecem |
 | Aceitação MMIO e RAM device | política/atributos, fallback unassigned e callbacks próprios | `memory-access-policy.inc` ligado; fixture final com 172.741 verificações/76 snapshots, accepts antes de restrições, ops trocadas em callback, recusas/unassigned e 1/2/4/8 bytes em oito offsets. Restante do dispatcher e RAMBlock permanecem |
 | Diagnóstico HMP de árvore de memória | excluir bloco e entrada mtree_info sem substituição | consumidor hmp-cmds.c já excluído; gate compara presença na DLL antes aceita com ausência no objeto/DLL/EXE atuais e confere símbolo de memória retido. Fixture completo com 172.398 verificações/76 snapshots; header/helper permissivo e resto de memory.c permanecem |
 | Ciclo de vida de AddressSpace | criação/cleanup RCU e liberação de cache sem raiz ativa próprios | `memory-address-space.inc` ligado; fixture completo com 172.398 verificações/76 snapshots, quatro ciclos compartilhados/retidos, espaços embutidos e mapa vazio. Corrige retenção de owner até próxima mudança de mapa no upstream; não há equivalência total desse lifetime. RCU/locks/map clients e restante do framework permanecem |

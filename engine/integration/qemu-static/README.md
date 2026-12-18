@@ -13,8 +13,8 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Após as exclusões de dirty bitmap, multifd e controle externo QOM, o perfil
-contém 83 outputs e 51 entradas de exclusão. `no-dirty-bitmap.c` não registra handlers VMState,
+Na composição atual, o perfil contém 99 outputs e 51 entradas de exclusão.
+`no-dirty-bitmap.c` não registra handlers VMState,
 não aloca estado e recusa mapeamentos não vazios; um mapeamento vazio é aceito.
 Isso não remove as APIs gerais de bitmap do subsistema de bloco.
 Registro/clock/AIO/UART/sockets e os demais estágios independentes continuam
@@ -23,7 +23,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 64 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 80 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -893,6 +893,19 @@ anteriores. Composição: 97 outputs, 78 compilados, 51 exclusões; inventário:
 permanecem existentes; não é aceite completo no Core até 3,00×.
 
 Resultado final: `results/2026-12-18-memory-access-policy.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core e aceite até 3,00× ainda pendentes.
+
+`memory-access-engine.inc`/`memory-dispatch.inc` substituem despacho MMIO,
+endianness, chunks/callbacks, OR de erros e guards/abandono de acessos. Fixture
+final: 174.430 verificações/76 snapshots, matriz de 128 combinações e testes
+de reentrada/longjmp com dois dispositivos. Use `--dispatch-contracts` junto
+aos contratos anteriores. Composição: 99 outputs, 80 compilados, 51 exclusões;
+inventário: 710 objetos, 709 fontes, 736 inclusões. KVM e tracing habilitado
+não exercitados; dirty tracking/IOMMU/wrappers/cabeçalhos ainda existentes.
+
+Resultado atual: `results/2026-12-18-memory-dispatch.json`. Passaram 56/56
 comparações de firmware, seis recargas/109 verificações, seis casos GDB,
 duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
 Integração completa ao Core e aceite até 3,00× ainda pendentes.

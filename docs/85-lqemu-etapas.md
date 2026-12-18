@@ -3188,3 +3188,60 @@ entre fontes, seleção dos callbacks na unidade de builders e a nova inclusão
 de access-policy, sem inputs mais novos que objetos nem depfiles extras ausentes.
 O autoteste de duas placas não comprova taxa efetiva. Não houve promoção de
 binários nem aprovação integral da biblioteca.
+
+### Etapas 4/8: engine e entradas próprias de despacho MMIO [C, M]
+
+`memory-access-engine.inc` e `memory-dispatch.inc` substituem conversão de
+endianness, composição/extração de valores, divisão por largura de callback,
+accessors simples/com atributos, guards de reentrada, abandono de acessos e
+entradas públicas de leitura/escrita antes implementados em `system/memory.c`.
+A validação própria precede o acesso; aliases conservam a sequência de epochs
+por nível e escritas continuam selecionando os eventfds próprios antes dos
+callbacks. O caminho de KVM preserva a condição existente de bypass de eventfd,
+mas não foi exercitado neste perfil Windows/TCG.
+
+Cada operação captura a largura e o tipo de callback, combina resultados de
+erro por OR e conserva os dados produzidos pelos trechos. Endianness do dispositivo
+define a composição; a operação solicitada define a conversão final. Mantêm-se
+as chamadas de trace, incluindo subpage e endereço absoluto; o contexto de CPU
+só é consultado quando o tracepoint correspondente é usado. Não há consulta de
+relógio nem avanço de tempo virtual nessa camada. Tracing habilitado e hosts de
+endianness diferente não receberam aceite runtime específico nesta rodada.
+
+O fixture acrescenta **128 combinações** de largura solicitada, máximo do
+callback, endian de dispositivo/operação e callbacks simples/com atributos.
+Verifica ordem/endereço/largura dos trechos, valores e bytes vizinhos, atributos
+e OR dos erros, sem interromper os trechos posteriores. Dois casos de widening
+preservam inclusive o retorno legado do accessor largo em leitura byte little
+endian. Aliases de dois níveis conferem offset acumulado e três epochs.
+
+Dois dispositivos QOM concretos verificam bloqueio de reentrada no mesmo dono,
+bypass explícito e readonly, cadeia entre dispositivos com retorno ao primeiro,
+limpeza normal dos guards, abandono por longjmp com dois guards ativos, limpeza
+idempotente e nova leitura após recuperação. O warning de bloqueio é esperado
+no fixture e aparece em candidata/upstream. O estado modificado durante longjmp
+é estático, evitando leitura de automáticos indeterminados no teste.
+
+Fixture final: **174.430 verificações/76 snapshots**, digest de mapas
+**b1138635a3d32dad**, frontend compilado e objetos externos à memória idênticos
+entre candidata e upstream. Mantêm-se explícitas as duas diferenças anteriores
+de replay coalescido e retenção de cache corrigidas na candidata.
+
+Composição atual: **99 outputs, 80 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 736 inclusões**. Use
+`verify_mcu_profile.py --dispatch-contracts` junto aos contratos anteriores.
+O gate exige as duas unidades compiladas, seleção dos callbacks/fallback/eventfd
+e ausência do engine/entradas antigos. Dados brutos:
+`engine/benchmarks/results/2026-12-18-memory-dispatch-*.json`.
+Dirty tracking, IOMMU, wrappers, estruturas/cabeçalhos e demais partes de memory.c
+continuam existentes com aviso histórico. Integração completa ao Core,
+desligamento completo e aceite até 3,00× continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-dispatch{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+confirmou apenas memory.c alterado entre fontes, troca das chamadas nas unidades
+de policy/eventfds e duas inclusões novas, sem inputs mais novos que objetos nem
+depfiles extras ausentes. O autoteste de duas placas não comprova taxa efetiva.
+Não houve promoção de binários nem aprovação integral da biblioteca.

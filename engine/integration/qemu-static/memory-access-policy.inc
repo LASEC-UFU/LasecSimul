@@ -21,14 +21,14 @@ static uint64_t lqemu_ram_device_read(void *opaque, hwaddr address, unsigned siz
     case 8: memcpy(&value, bytes, sizeof(value)); break;
     default: g_assert_not_reached();
     }
-    trace_memory_region_ram_device_read(get_cpu_index(), region, address, value, size);
+    trace_memory_region_ram_device_read(lqemu_memory_cpu_index(), region, address, value, size);
     return value;
 }
 static void lqemu_ram_device_write(void *opaque, hwaddr address, uint64_t value, unsigned size)
 {
     MemoryRegion *region = opaque;
     uint8_t *bytes = (uint8_t *)region->ram_block->host + address;
-    trace_memory_region_ram_device_write(get_cpu_index(), region, address, value, size);
+    trace_memory_region_ram_device_write(lqemu_memory_cpu_index(), region, address, value, size);
     switch (size) {
     case 1: bytes[0] = value; break;
     case 2: { uint16_t part = value; memcpy(bytes, &part, sizeof(part)); break; }

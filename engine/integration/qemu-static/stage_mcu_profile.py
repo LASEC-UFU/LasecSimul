@@ -268,6 +268,14 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
     policy_source = Path(__file__).with_name("memory-access-policy.inc")
     outputs["system/lqemu-memory-access-policy.inc"] = policy_source.read_bytes()
     inputs.append(policy_source)
+    memory = between(memory, "static bool memory_region_big_endian(", '#include "lqemu-memory-topology.inc"',
+                     '#include "lqemu-memory-access-engine.inc"\n\n')
+    memory = between(memory, "static MemTxResult memory_region_dispatch_read1(", "int64_t memory_region_read_holds_until;",
+                     '#include "lqemu-memory-dispatch.inc"\n\n')
+    for name in ("memory-access-engine.inc", "memory-dispatch.inc"):
+        dispatch_source = Path(__file__).with_name(name)
+        outputs["system/lqemu-" + name] = dispatch_source.read_bytes()
+        inputs.append(dispatch_source)
     publication_source = Path(__file__).with_name("memory-publication.inc")
     outputs["system/lqemu-memory-publication.inc"] = publication_source.read_bytes()
     inputs.append(publication_source)

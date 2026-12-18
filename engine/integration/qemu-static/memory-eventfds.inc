@@ -44,7 +44,7 @@ static void lqemu_events_refresh(AddressSpace *space)
 static MemoryRegionIoeventfd lqemu_event_key(MemoryRegion *region, hwaddr address,
     unsigned size, bool match, uint64_t data, EventNotifier *notifier)
 {
-    if (size) { adjust_endianness(region, &data, size_memop(size) | MO_TE); }
+    if (size) { lqemu_memory_endian(region, &data, size_memop(size) | MO_TE); }
     return (MemoryRegionIoeventfd) { .addr = addrrange_make(int128_make64(address), int128_make64(size)),
         .match_data = match, .data = data, .e = notifier };
 }
