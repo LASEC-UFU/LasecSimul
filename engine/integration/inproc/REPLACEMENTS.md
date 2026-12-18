@@ -9,6 +9,7 @@ incorporados nos demais objetos.
 
 | Grupo | Ação para a biblioteca MCU | Estado verificável |
 |---|---|---|
+| Dirty tracking por região | máscara/refcount VGA, travessia de listeners, clipping e wrappers de snapshot/reset próprios | `memory-dirty.inc` ligado; fixture com 174.713 verificações/76 snapshots, dois aliases, três listeners, ordem de sync/clear/after-sync, snapshot retido e reset seletivo. Bitmaps físicos/RAMBlock, lifecycle global de logging, IOMMU e cabeçalhos permanecem |
 | Engine e entradas de despacho MMIO | endian, chunks/callbacks/erros e reentrância/abandono próprios | duas unidades ligadas; fixture final com 174.430 verificações/76 snapshots, matriz 128 e dois dispositivos/longjmp. KVM e tracing habilitado sem aceite runtime específico; dirty tracking/IOMMU/wrappers/cabeçalhos permanecem |
 | Aceitação MMIO e RAM device | política/atributos, fallback unassigned e callbacks próprios | `memory-access-policy.inc` ligado; fixture final com 172.741 verificações/76 snapshots, accepts antes de restrições, ops trocadas em callback, recusas/unassigned e 1/2/4/8 bytes em oito offsets. Restante do dispatcher e RAMBlock permanecem |
 | Diagnóstico HMP de árvore de memória | excluir bloco e entrada mtree_info sem substituição | consumidor hmp-cmds.c já excluído; gate compara presença na DLL antes aceita com ausência no objeto/DLL/EXE atuais e confere símbolo de memória retido. Fixture completo com 172.398 verificações/76 snapshots; header/helper permissivo e resto de memory.c permanecem |

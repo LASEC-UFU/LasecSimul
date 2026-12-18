@@ -276,6 +276,14 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
         dispatch_source = Path(__file__).with_name(name)
         outputs["system/lqemu-" + name] = dispatch_source.read_bytes()
         inputs.append(dispatch_source)
+    memory = between(memory, "uint8_t memory_region_get_dirty_log_mask(",
+                     "static int memory_region_update_iommu_notify_flags(",
+                     '#include "lqemu-memory-dirty.inc"\n\n')
+    memory = between(memory, "void memory_region_set_log(",
+                     "int memory_region_get_fd(", "")
+    dirty_source = Path(__file__).with_name("memory-dirty.inc")
+    outputs["system/lqemu-memory-dirty.inc"] = dirty_source.read_bytes()
+    inputs.append(dirty_source)
     publication_source = Path(__file__).with_name("memory-publication.inc")
     outputs["system/lqemu-memory-publication.inc"] = publication_source.read_bytes()
     inputs.append(publication_source)

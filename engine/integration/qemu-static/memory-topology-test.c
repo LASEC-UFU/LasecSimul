@@ -9,6 +9,7 @@
 #include "qemu/thread.h"
 #include "exec/memory-internal.h"
 #include "exec/ramlist.h"
+#include "exec/ram_addr.h"
 #include "qemu/event_notifier.h"
 #include "qapi/error.h"
 #include "qemu/memalign.h"
@@ -1548,11 +1549,171 @@ static void dispatch_guard_contracts(void)
 
 int qemu_default_main(void)
 { int status = qemu_main_loop(); qemu_cleanup(status); return status; }
+typedef struct DirtyObserver {
+    MemoryListener listener;
+    unsigned id;
+} DirtyObserver;
+typedef struct DirtyEvent {
+    char kind;
+    unsigned observer;
+    MemoryRegion *region;
+    hwaddr offset, address, length;
+    bool final;
+} DirtyEvent;
+static DirtyEvent dirty_events[64];
+static unsigned dirty_event_count, dirty_starts, dirty_stops;
+static MemoryRegion *dirty_target;
+static void dirty_record(MemoryListener *listener, char kind,
+                          MemoryRegionSection *section, bool final)
+{
+    DirtyObserver *state = container_of(listener, DirtyObserver, listener);
+    CHECK(dirty_event_count < G_N_ELEMENTS(dirty_events));
+    DirtyEvent *event = &dirty_events[dirty_event_count++];
+    *event = (DirtyEvent) { .kind = kind, .observer = state->id, .final = final };
+    if (section) {
+        CHECK(section->fv && section->mr && int128_nz(section->size));
+        event->region = section->mr;
+        event->offset = section->offset_within_region;
+        event->address = section->offset_within_address_space;
+        event->length = int128_get64(section->size);
+    }
+}
+static void dirty_sync(MemoryListener *l, MemoryRegionSection *s) { dirty_record(l, 's', s, false); }
+static void dirty_clear(MemoryListener *l, MemoryRegionSection *s) { dirty_record(l, 'c', s, false); }
+static void dirty_global(MemoryListener *l, bool final) { dirty_record(l, 'g', NULL, final); }
+static void dirty_after(MemoryListener *l) { dirty_record(l, 'a', NULL, false); }
+static void dirty_start(MemoryListener *l, MemoryRegionSection *s, int old, int next)
+{ if (s->mr == dirty_target && ((old ^ next) & BIT(DIRTY_MEMORY_VGA))) { dirty_starts++; } }
+static void dirty_stop(MemoryListener *l, MemoryRegionSection *s, int old, int next)
+{ if (s->mr == dirty_target && ((old ^ next) & BIT(DIRTY_MEMORY_VGA))) { dirty_stops++; } }
+static void dirty_expect(unsigned index, char kind, unsigned observer,
+                          MemoryRegion *region, hwaddr offset,
+                          hwaddr address, hwaddr length, bool final)
+{
+    CHECK(index < dirty_event_count);
+    DirtyEvent *event = &dirty_events[index];
+    CHECK(event->kind == kind && event->observer == observer && event->final == final);
+    CHECK(event->region == region && event->offset == offset &&
+          event->address == address && event->length == length);
+}
+static void dirty_contracts(void)
+{
+    static MemoryRegion top, ram, peer, inactive, aliases[2];
+    static AddressSpace as;
+    static DirtyObserver observers[3];
+    Error *error = NULL;
+    memory_region_init(&top, NULL, "dirty-root", 0x40000);
+    memory_region_init_ram_nomigrate(&ram, NULL, "dirty-ram", 0x10000, &error);
+    CHECK(!error && ram.ram_block);
+    memory_region_init_ram_nomigrate(&peer, NULL, "dirty-peer", 0x2000, &error);
+    CHECK(!error && peer.ram_block);
+    memory_region_init_io(&inactive, NULL, &io, NULL, "dirty-inactive", 0x1000);
+    memory_region_init_alias(&aliases[0], NULL, "dirty-alias-0", &ram, 0x1000, 0x3000);
+    memory_region_init_alias(&aliases[1], NULL, "dirty-alias-1", &ram, 0x6000, 0x2000);
+    memory_region_add_subregion(&top, 0x2000, &aliases[0]);
+    memory_region_add_subregion(&top, 0x10000, &aliases[1]);
+    memory_region_add_subregion(&top, 0x20000, &peer);
+    memory_region_add_subregion(&top, 0x30000, &inactive);
+    address_space_init(&as, &top, "dirty-space");
+    dirty_target = &ram;
+    CHECK(memory_region_is_logging(&ram, DIRTY_MEMORY_CODE));
+    CHECK(!memory_region_is_logging(&ram, DIRTY_MEMORY_VGA));
+    CHECK(!memory_region_is_logging(&ram, DIRTY_MEMORY_MIGRATION));
+    CHECK(memory_region_get_dirty_log_mask(&inactive) == 0);
+    for (unsigned i = 0; i < 3; i++) {
+        observers[i].id = i;
+        observers[i].listener = (MemoryListener) {
+            .name = "dirty-contract", .priority = 41 + i,
+            .log_sync = i < 2 ? dirty_sync : NULL,
+            .log_clear = i < 2 ? dirty_clear : NULL,
+            .log_sync_global = i == 2 ? dirty_global : NULL,
+            .log_global_after_sync = dirty_after,
+            .log_start = dirty_start, .log_stop = dirty_stop,
+        };
+        memory_listener_register(&observers[i].listener, &as);
+    }
+    memory_region_set_log(&ram, true, DIRTY_MEMORY_VGA);
+    CHECK(memory_region_is_logging(&ram, DIRTY_MEMORY_VGA));
+    CHECK(dirty_starts == 6 && dirty_stops == 0);
+    FlatView *held = address_space_get_flatview(&as);
+    memory_region_set_log(&ram, true, DIRTY_MEMORY_VGA);
+    CHECK(address_space_to_flatview(&as) == held && dirty_starts == 6);
+    memory_region_set_log(&ram, false, DIRTY_MEMORY_VGA);
+    CHECK(address_space_to_flatview(&as) == held && dirty_stops == 0);
+    flatview_unref(held);
+
+    dirty_event_count = 0;
+    memory_region_clear_dirty_bitmap(&ram, 0x2800, 0x4800);
+    CHECK(dirty_event_count == 4);
+    for (unsigned i = 0; i < 2; i++) {
+        dirty_expect(2*i, 'c', i, &ram, 0x2800, 0x3800, 0x1800, false);
+        dirty_expect(2*i+1, 'c', i, &ram, 0x6000, 0x10000, 0x1000, false);
+    }
+    dirty_event_count = 0;
+    memory_region_clear_dirty_bitmap(&ram, 0x4000, 0x2000);
+    memory_region_clear_dirty_bitmap(&ram, 0x1000, 0);
+    memory_region_clear_dirty_bitmap(&inactive, 0, 0x1000);
+    CHECK(dirty_event_count == 0);
+
+    for (unsigned final = 0; final < 2; final++) {
+        dirty_event_count = 0;
+        memory_global_dirty_log_sync(final);
+        CHECK(dirty_event_count == 7);
+        for (unsigned i = 0; i < 2; i++) {
+            dirty_expect(3*i, 's', i, &ram, 0x1000, 0x2000, 0x3000, false);
+            dirty_expect(3*i+1, 's', i, &ram, 0x6000, 0x10000, 0x2000, false);
+            dirty_expect(3*i+2, 's', i, &peer, 0, 0x20000, 0x2000, false);
+        }
+        dirty_expect(6, 'g', 2, NULL, 0, 0, 0, final);
+    }
+
+    memory_region_reset_dirty(&ram, 0, 0x10000, DIRTY_MEMORY_VGA);
+    memory_region_set_dirty(&ram, 0x1100, 1);
+    memory_region_set_dirty(&ram, 0x6100, 1);
+    dirty_event_count = 0;
+    DirtyBitmapSnapshot *image = memory_region_snapshot_and_clear_dirty(&ram, 0, 0x10000, DIRTY_MEMORY_VGA);
+    CHECK(image && dirty_event_count == 12);
+    for (unsigned i = 0; i < 2; i++) {
+        dirty_expect(2*i, 's', i, &ram, 0x1000, 0x2000, 0x3000, false);
+        dirty_expect(2*i+1, 's', i, &ram, 0x6000, 0x10000, 0x2000, false);
+        dirty_expect(5+2*i, 'c', i, &ram, 0x1000, 0x2000, 0x3000, false);
+        dirty_expect(6+2*i, 'c', i, &ram, 0x6000, 0x10000, 0x2000, false);
+    }
+    dirty_expect(4, 'g', 2, NULL, 0, 0, 0, false);
+    for (unsigned i = 0; i < 3; i++) { dirty_expect(9+i, 'a', i, NULL, 0, 0, 0, false); }
+    for (hwaddr page = 0; page < 0x10000; page += TARGET_PAGE_SIZE) {
+        bool expected = page == (0x1100 & TARGET_PAGE_MASK) || page == (0x6100 & TARGET_PAGE_MASK);
+        CHECK(memory_region_snapshot_get_dirty(&ram, image, page, TARGET_PAGE_SIZE) == expected);
+    }
+    CHECK(memory_region_snapshot_get_dirty(&ram, image, 0x1100, 1));
+    CHECK(memory_region_snapshot_get_dirty(&ram, image, 0x1100, 1));
+    dirty_event_count = 0;
+    DirtyBitmapSnapshot *clean = memory_region_snapshot_and_clear_dirty(&ram, 0, 0x10000, DIRTY_MEMORY_VGA);
+    CHECK(!memory_region_snapshot_get_dirty(&ram, clean, 0, 0x10000));
+    CHECK(memory_region_snapshot_get_dirty(&ram, image, 0x6100, 1));
+    g_free(clean); g_free(image);
+    memory_region_set_dirty(&ram, 0x1100, 1);
+    memory_region_set_dirty(&ram, 0x6100, 1);
+    memory_region_reset_dirty(&ram, 0x1000, TARGET_PAGE_SIZE, DIRTY_MEMORY_VGA);
+    dirty_event_count = 0;
+    image = memory_region_snapshot_and_clear_dirty(&ram, 0, 0x10000, DIRTY_MEMORY_VGA);
+    CHECK(!memory_region_snapshot_get_dirty(&ram, image, 0x1100, 1));
+    CHECK(memory_region_snapshot_get_dirty(&ram, image, 0x6100, 1));
+    g_free(image);
+    memory_region_set_log(&ram, false, DIRTY_MEMORY_VGA);
+    CHECK(dirty_stops == 6 && !memory_region_is_logging(&ram, DIRTY_MEMORY_VGA));
+    CHECK(memory_region_is_logging(&ram, DIRTY_MEMORY_CODE));
+    for (unsigned i = 0; i < 3; i++) { memory_listener_unregister(&observers[i].listener); }
+    address_space_destroy(&as);
+    fprintf(stdout, "memory dirty: aliases=2 listeners=3 nesting=1 clipping=4 sync=2 snapshot=3 reset=1\n");
+}
+
 int (*qemu_main)(void) = qemu_default_main;
 int main(int argc, char **argv)
 {
     qemu_init(argc, argv);
     small_graph(); wide_graph(); nested_graph(); publication_contracts(); update_contracts(); listener_contracts(); query_contracts(); eventfd_contracts(); coalesced_contracts(); graph_contracts(); region_state_contracts(); region_init_contracts(); region_builder_contracts(); address_space_contracts(); access_policy_contracts(); dispatch_value_contracts(); dispatch_guard_contracts();
+    dirty_contracts();
     fprintf(stdout, "memory topology contracts: %u checks %u snapshots digest=%016" PRIx64 "\n", checks, snapshots, digest);
     fprintf(stdout, "memory view readers: threads=4 iterations=%" PRIu64 "\n", parallel_iterations);
     fflush(stdout);

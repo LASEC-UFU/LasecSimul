@@ -3245,3 +3245,58 @@ confirmou apenas memory.c alterado entre fontes, troca das chamadas nas unidades
 de policy/eventfds e duas inclusões novas, sem inputs mais novos que objetos nem
 depfiles extras ausentes. O autoteste de duas placas não comprova taxa efetiva.
 Não houve promoção de binários nem aprovação integral da biblioteca.
+
+### Etapas 4/8: dirty tracking próprio por região [C, M]
+
+`memory-dirty.inc` substitui a política de máscaras, refcount de logging VGA,
+travessia de listeners para sync/clear e entradas de snapshot/reset antes
+implementadas em `system/memory.c`. A máscara considera o estado explícito da
+região, RAM/TCG e elegibilidade de migração quando o logging global está ativo.
+O lifecycle global de logging continua na implementação anterior; sua substituição
+e os cenários de ativação global seguem pendentes.
+
+Uma travessia comum conserva a ordem dos listeners e retém cada FlatView durante
+seus callbacks. Sync por região filtra a região solicitada; sync global visita
+as regiões com máscara ativa, propagando last_stage ao listener global. Clear
+intersecta os intervalos em coordenadas da região com Int128 e recalcula o offset
+no espaço de endereços. Os testes usam intervalos válidos dentro da RAM; não
+atribuem uma correção de overflow ao upstream por entradas fora desse contrato.
+
+O snapshot sincroniza listeners antes de capturar/limpar o bitmap físico e
+emite after-sync após a captura. RAMBlock, armazenamento de bitmaps e operações
+físicas permanecem backends externos; esta etapa substitui sua política e
+orquestração por região. Não acrescenta consulta de tempo real nem altera
+instantes simulados: os fatores 1,00×/1,50×/2,00×/2,50×/3,00× continuam sendo
+um requisito do ritmo global entre tempo virtual e hospedeiro.
+
+O fixture acrescenta dois aliases parciais de RAM, uma RAM distinta e uma região
+IO sem logging. Três listeners verificam ordem/prioridade, nesting de VGA sem
+republicação intermediária, clipping de dois trechos, intervalo vazio, lacuna,
+filtro por região e sync global com last_stage false/true. Três snapshots reais
+conferem cada página, consultas repetidas, limpeza do bitmap vivo, preservação
+de snapshot anterior e reset seletivo de uma página sem apagar outra.
+
+Candidata e upstream passaram em **174.713 verificações/76 snapshots**, digest
+de mapas **b1138635a3d32dad**, com fixture compilado e objetos externos à
+memória idênticos. Os casos novos são equivalentes. As diferenças anteriores
+de replay coalescido e retenção de cache continuam explícitas na referência.
+
+Composição atual: **100 outputs, 81 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 737 inclusões**. O gate
+`verify_mcu_profile.py --dirty-contracts`, junto aos contratos anteriores, exige
+a unidade compilada, ausência das implementações antigas e execução comparada
+do fixture. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-dirty-*.json`.
+
+Lifecycle global de logging, IOMMU, wrappers de RAM, estruturas/cabeçalhos e
+demais partes de memory.c continuam com dependências pendentes. Integração
+completa ao Core, desligamento completo e aceite até 3,00× permanecem pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-dirty{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+confirmou somente memory.c alterado entre fontes, inclusão própria compilada,
+sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste de
+duas placas é funcional e não comprova taxa efetiva. Não houve promoção de
+binários nem aprovação integral da biblioteca.
