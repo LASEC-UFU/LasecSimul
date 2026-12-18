@@ -13,7 +13,7 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Na composição atual, o perfil contém 101 outputs e 51 entradas de exclusão.
+Na composição atual, o perfil contém 102 outputs e 51 entradas de exclusão.
 `no-dirty-bitmap.c` não registra handlers VMState,
 não aloca estado e recusa mapeamentos não vazios; um mapeamento vazio é aceito.
 Isso não remove as APIs gerais de bitmap do subsistema de bloco.
@@ -23,7 +23,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 82 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 83 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -934,7 +934,23 @@ Composição: 101 outputs, 82 compilados, 51 exclusões; inventário: 710 objeto
 709 fontes, 738 inclusões. Runstate, bitmaps físicos, RAMBlock, IOMMU,
 wrappers restantes e cabeçalhos continuam externos ou pendentes.
 
-Resultado atual: `results/2026-12-18-memory-dirty-global.json`. Passaram 56/56
+Resultado dessa etapa: `results/2026-12-18-memory-dirty-global.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core, desligamento completo e aceite dos fatores
+1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.
+
+`memory-ram.inc` substitui a ponte por região de RAM: aliases/ponteiro/fd,
+host lookup, endereço, resize/sync e construtores RAM/ROM com registro VMState.
+Fixture final: 174.899 verificações/76 snapshots, aliases encadeados, tradução
+host em cinco offsets, três resize, dois erros sem alteração de estado/mapa
+e seis registros RAM/ROM com/sem dono DeviceState. Use `--ram-services-contracts`
+junto aos contratos anteriores. Composição: 102 outputs, 83 compilados,
+51 exclusões; inventário: 710 objetos, 709 fontes, 739 inclusões.
+Backends físicos/VMState continuam externos. guest_memfd/KVM, falha de alocação
+e persistência de backing file/pmem não receberam aceite runtime específico.
+
+Resultado atual: `results/2026-12-18-memory-ram.json`. Passaram 56/56
 comparações de firmware, seis recargas/109 verificações, seis casos GDB,
 duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
 Integração completa ao Core, desligamento completo e aceite dos fatores

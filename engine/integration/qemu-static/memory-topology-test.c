@@ -1855,6 +1855,124 @@ static void global_dirty_contracts(void)
     fprintf(stdout, "memory global dirty: rollback=2 reasons=3 replay=1 postponed=1 cancel=2 restart=1\n");
 }
 
+static unsigned ram_service_resize_count;
+static uint64_t ram_service_resize_size;
+static void *ram_service_resize_host;
+static void ram_service_resized(const char *name, uint64_t size, void *host)
+{
+    CHECK(name && host);
+    ram_service_resize_count++;
+    ram_service_resize_size = size;
+    ram_service_resize_host = host;
+}
+static void ram_service_contracts(void)
+{
+    static MemoryRegion top, fixed, grow, aliases[2], plain;
+    static MemoryRegion registered[6];
+    static AddressSpace as;
+    Error *error = NULL;
+    memory_region_init(&top, NULL, "ram-service-root", 0x20000);
+    memory_region_init_io(&plain, NULL, &io, NULL, "ram-service-io", 0x1000);
+    CHECK(memory_region_init_ram_nomigrate(&fixed, NULL, "ram-service-fixed", 0x4000, &error));
+    CHECK(!error && fixed.ram_block && !qemu_ram_is_migratable(fixed.ram_block));
+    uint8_t *host = memory_region_get_ram_ptr(&fixed);
+    CHECK(host && memory_region_get_ram_addr(&fixed) != RAM_ADDR_INVALID);
+    CHECK(memory_region_get_ram_addr(&plain) == RAM_ADDR_INVALID);
+    CHECK(memory_region_get_ram_addr(&top) == RAM_ADDR_INVALID);
+    memory_region_init_alias(&aliases[0], NULL, "ram-service-alias-0", &fixed, 0x180, 0x1000);
+    memory_region_init_alias(&aliases[1], NULL, "ram-service-alias-1", &aliases[0], 0x80, 0x100);
+    CHECK(memory_region_get_ram_ptr(&aliases[0]) == host + 0x180);
+    CHECK(memory_region_get_ram_ptr(&aliases[1]) == host + 0x200);
+    CHECK(memory_region_get_ram_addr(&aliases[1]) == RAM_ADDR_INVALID);
+    CHECK(memory_region_get_fd(&fixed) == -1);
+    CHECK(memory_region_get_fd(&aliases[0]) == -1 && memory_region_get_fd(&aliases[1]) == -1);
+    memory_region_set_alias_offset(&aliases[0], 0x280);
+    CHECK(memory_region_get_ram_ptr(&aliases[1]) == host + 0x300);
+    memset(host + 0x300, 0x67, 0x100);
+    uint8_t *aliased = memory_region_get_ram_ptr(&aliases[1]);
+    aliased[7] = 0x29;
+    CHECK(host[0x307] == 0x29 && host[0x306] == 0x67 && host[0x308] == 0x67);
+    const unsigned offsets[] = { 0, 1, 0x307, 0x1fff, 0x3fff };
+    rcu_read_lock();
+    for (unsigned i = 0; i < G_N_ELEMENTS(offsets); i++) {
+        ram_addr_t offset = RAM_ADDR_INVALID;
+        CHECK(memory_region_from_host(host + offsets[i], &offset) == &fixed);
+        CHECK(offset == offsets[i]);
+    }
+    uint8_t outside = 0;
+    ram_addr_t offset = RAM_ADDR_INVALID;
+    CHECK(memory_region_from_host(&outside, &offset) == NULL);
+    rcu_read_unlock();
+    memory_region_msync(&fixed, 0x300, 0x100);
+    memory_region_writeback(&fixed, 0x300, 0x100);
+    memory_region_set_log(&fixed, true, DIRTY_MEMORY_VGA);
+    memory_region_writeback(&fixed, 0x300, 0x100);
+    memory_region_set_log(&fixed, false, DIRTY_MEMORY_VGA);
+    memory_region_msync(&plain, 0, 0x100);
+    memory_region_writeback(&plain, 0, 0x100);
+    CHECK(host[0x307] == 0x29 && host[0x306] == 0x67 && host[0x308] == 0x67);
+    memory_region_ram_resize(&fixed, 0x8000, &error);
+    CHECK(error && memory_region_size(&fixed) == 0x4000 && memory_region_get_ram_ptr(&fixed) == host);
+    error_free(error); error = NULL;
+
+    CHECK(memory_region_init_resizeable_ram(&grow, NULL, "ram-service-grow", 0x2000, 0x6000,
+                                            ram_service_resized, &error));
+    CHECK(!error && grow.ram_block);
+    memory_region_add_subregion(&top, 0x10000, &grow);
+    address_space_init(&as, &top, "ram-service-space");
+    uint32_t value = 0x19283746, result = 0;
+    CHECK(address_space_write(&as, 0x10020, MEMTXATTRS_UNSPECIFIED, &value, 4) == MEMTX_OK);
+    FlatView *held = address_space_get_flatview(&as);
+    memory_region_ram_resize(&grow, 0x8000, &error);
+    CHECK(error && memory_region_size(&grow) == 0x2000 && ram_service_resize_count == 0);
+    CHECK(address_space_to_flatview(&as) == held);
+    error_free(error); error = NULL;
+    flatview_unref(held);
+    CHECK(address_space_read(&as, 0x13000, MEMTXATTRS_UNSPECIFIED, &result, 4) == MEMTX_DECODE_ERROR);
+    memory_region_ram_resize(&grow, 0x4000, &error);
+    CHECK(!error && memory_region_size(&grow) == 0x4000 && ram_service_resize_count == 1);
+    CHECK(ram_service_resize_size == 0x4000 && ram_service_resize_host == memory_region_get_ram_ptr(&grow));
+    CHECK(address_space_write(&as, 0x13000, MEMTXATTRS_UNSPECIFIED, &value, 4) == MEMTX_OK);
+    CHECK(address_space_read(&as, 0x10020, MEMTXATTRS_UNSPECIFIED, &result, 4) == MEMTX_OK && result == value);
+    memory_region_ram_resize(&grow, 0x1000, &error);
+    CHECK(!error && memory_region_size(&grow) == 0x1000 && ram_service_resize_count == 2);
+    CHECK(ram_service_resize_size == 0x1000 && ram_service_resize_host == memory_region_get_ram_ptr(&grow));
+    CHECK(address_space_read(&as, 0x11000, MEMTXATTRS_UNSPECIFIED, &result, 4) == MEMTX_DECODE_ERROR);
+    CHECK(address_space_read(&as, 0x10020, MEMTXATTRS_UNSPECIFIED, &result, 4) == MEMTX_OK && result == value);
+    memory_region_ram_resize(&grow, 0xf00, &error);
+    CHECK(!error && memory_region_size(&grow) == 0xf00 && ram_service_resize_count == 3);
+    CHECK(ram_service_resize_size == 0xf00);
+    CHECK(address_space_read(&as, 0x10f00, MEMTXATTRS_UNSPECIFIED, &result, 4) == MEMTX_DECODE_ERROR);
+    memory_region_del_subregion(&top, &grow);
+    address_space_destroy(&as);
+
+    DeviceState *device = qdev_new("lqemu-dispatch-guard-device");
+    object_property_add_child(object_get_root(), "ram-service-device", OBJECT(device));
+    for (unsigned owner_kind = 0; owner_kind < 2; owner_kind++) {
+        Object *owner = owner_kind ? OBJECT(device) : NULL;
+        unsigned base = owner_kind * 3;
+        const char *names[] = { "ram-service-registered-ram", "ram-service-registered-rom", "ram-service-registered-rom-device",
+                               "ram-service-device-ram", "ram-service-device-rom", "ram-service-device-rom-device" };
+        CHECK(memory_region_init_ram(&registered[base], owner, names[base], 0x1000, &error));
+        CHECK(memory_region_init_rom(&registered[base+1], owner, names[base+1], 0x1000, &error));
+        CHECK(memory_region_init_rom_device(&registered[base+2], owner, &io, (void *)9,
+                                            names[base+2], 0x1000, &error));
+        for (unsigned i = base; i < base+3; i++) {
+            CHECK(!error && registered[i].ram_block && qemu_ram_is_migratable(registered[i].ram_block));
+            CHECK(strstr(qemu_ram_get_idstr(registered[i].ram_block), names[i]) != NULL);
+            CHECK(registered[i].owner == owner);
+            if (owner) { CHECK(memory_region_owner(&registered[i]) == owner); }
+            CHECK(memory_region_get_ram_ptr(&registered[i]) != NULL);
+        }
+        CHECK(registered[base].ram && !registered[base].readonly);
+        CHECK(registered[base+1].ram && registered[base+1].readonly);
+        CHECK(registered[base+2].rom_device && registered[base+2].romd_mode);
+    }
+    object_unparent(OBJECT(device)); object_unref(OBJECT(device));
+    drain_call_rcu();
+    fprintf(stdout, "memory RAM services: aliases=2 host=5 miss=1 resize=3 errors=2 registration=6 sync=anonymous\n");
+}
+
 int (*qemu_main)(void) = qemu_default_main;
 int main(int argc, char **argv)
 {
@@ -1862,6 +1980,7 @@ int main(int argc, char **argv)
     small_graph(); wide_graph(); nested_graph(); publication_contracts(); update_contracts(); listener_contracts(); query_contracts(); eventfd_contracts(); coalesced_contracts(); graph_contracts(); region_state_contracts(); region_init_contracts(); region_builder_contracts(); address_space_contracts(); access_policy_contracts(); dispatch_value_contracts(); dispatch_guard_contracts();
     dirty_contracts();
     global_dirty_contracts();
+    ram_service_contracts();
     fprintf(stdout, "memory topology contracts: %u checks %u snapshots digest=%016" PRIx64 "\n", checks, snapshots, digest);
     fprintf(stdout, "memory view readers: threads=4 iterations=%" PRIu64 "\n", parallel_iterations);
     fflush(stdout);

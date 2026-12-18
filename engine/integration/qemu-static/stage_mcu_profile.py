@@ -290,6 +290,14 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
     global_dirty_source = Path(__file__).with_name("memory-dirty-global.inc")
     outputs["system/lqemu-memory-dirty-global.inc"] = global_dirty_source.read_bytes()
     inputs.append(global_dirty_source)
+    memory = between(memory, "int memory_region_get_fd(",
+                     '#include "lqemu-memory-graph.inc"',
+                     '#include "lqemu-memory-ram.inc"\n\n')
+    memory = between(memory, "bool memory_region_init_ram(",
+                     "/*\n * Support system builds with CONFIG_FUZZ", "")
+    ram_source = Path(__file__).with_name("memory-ram.inc")
+    outputs["system/lqemu-memory-ram.inc"] = ram_source.read_bytes()
+    inputs.append(ram_source)
     publication_source = Path(__file__).with_name("memory-publication.inc")
     outputs["system/lqemu-memory-publication.inc"] = publication_source.read_bytes()
     inputs.append(publication_source)

@@ -3353,3 +3353,59 @@ confirmou somente memory.c alterado entre fontes, a unidade própria compilada,
 sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste de
 duas placas não comprova taxa efetiva. Não houve promoção de binários nem
 aprovação integral da biblioteca.
+
+### Etapas 4/8: ponte RAM própria por região e construtores registrados [C, M]
+
+`memory-ram.inc` substitui as entradas de ponteiro/fd, tradução host→região,
+endereço RAM, resize, msync/writeback e construtores RAM/ROM com registro antes
+implementados em `system/memory.c`. Uma resolução comum de aliases acumula
+offsets para o ponteiro e conserva a proteção RCU; a consulta de endereço RAM
+continua direta, retornando inválido para uma região alias sem RAMBlock próprio.
+Host lookup conserva offset relativo ao bloco e retorna a região original,
+não uma de suas projeções por alias.
+
+Construtores compartilham a etapa de registro após alocação bem-sucedida.
+O backend VMState recebe DeviceState ou NULL e fornece identidade/migrabilidade;
+alocador, RAMBlock, mapping, resize físico e VMState continuam externos.
+Falha de alocação não foi injetada. guest_memfd foi composto/compilado, mas seu
+backend exige KVM e não recebeu aceite runtime neste perfil Windows/TCG.
+
+O fixture verifica aliases de dois níveis, mudança de offset, escrita por
+ponteiro com preservação de bytes vizinhos, tradução host em cinco posições
+incluindo último byte e ausência de associação para um endereço fora da RAM.
+FD anônimo e sync/writeback sem backing file são exercitados; não se afirma
+validação de persistência de arquivo/pmem nem de FD positivo nesta campanha.
+
+Resize real cresce, reduz e muda tamanho dentro do mesmo alinhamento físico,
+conferindo callbacks, dados retidos e acessos antes/depois da alteração do mapa.
+Tentativas de resize de bloco fixo e acima do máximo retornam erro; a segunda
+preserva a mesma FlatView, tamanho e ausência de callback. Seis construtores
+RAM/ROM/ROM-device, com NULL ou DeviceState, verificam identidade VMState,
+migrabilidade, dono, ponteiro e atributos. Finalização do dono passa por RCU.
+
+Candidata e upstream passaram em **174.899 verificações/76 snapshots**, digest
+**b1138635a3d32dad**, com fixture compilado e objetos externos à memória idênticos.
+Os casos novos são equivalentes; as duas diferenças anteriores de replay
+coalescido e retenção de cache seguem explícitas na referência.
+
+Composição atual: **102 outputs, 83 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 739 inclusões**. Use
+`verify_mcu_profile.py --ram-services-contracts` junto aos contratos anteriores.
+O gate exige a inclusão compilada, ausência das implementações antigas e
+cobertura comparada. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-ram-*.json`.
+
+IOMMU, discard managers, estruturas/cabeçalhos e outras partes de memory.c
+continuam pendentes, além dos backends físicos. Esta ponte não introduz relógio
+de hospedeiro nem muda instantes simulados. Integração completa ao Core,
+desligamento completo e aceite dos fatores 1,00×/1,50×/2,00×/2,50×/3,00×
+continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-ram{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+confirmou somente memory.c alterado entre fontes, a unidade própria compilada,
+sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste de
+duas placas não comprova taxa efetiva. Não houve promoção de binários nem
+aprovação integral da biblioteca.
