@@ -13,7 +13,7 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Na composição atual, o perfil contém 117 outputs e 57 entradas de exclusão.
+Na composição atual, o perfil contém 122 outputs e 59 entradas de exclusão.
 O conteúdo instalado em `system/memory.c` agora vem integralmente de
 `memory-runtime.c`, com suas 26 inclusões próprias enumeradas nesse fonte.
 O compositor instala esses bytes diretamente; os recortes históricos de
@@ -31,7 +31,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 97 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 101 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -1067,3 +1067,28 @@ Passaram 56/56 comparações de firmware, seis recargas/109 verificações, seis
 casos GDB, duas placas, 175.862 contratos de memória/76 snapshots, 853 de API
 com 170 medidas de layout, controles e 21 testes do motor. Não é aceite de
 distribuição, integração completa ao Core ou velocidade efetiva de 3,00×.
+
+## Frontend Cortex-M sem runtime/decoder NEON
+
+`stage_mcu_neon.py`, chamado pelo compositor, exclui `neon_helper.c` e
+`translate-neon.c`, suas três entradas decodetree e 158 declarações de helpers.
+O frontend exige Cortex-M sem NEON na realização da CPU. Os textos retidos de
+tradução preservam suas licenças; `gengvec.c` conserva os quatro geradores de
+arredondamento escalar e os geradores insert usados por MVE. Não há emulação
+substituta de NEON nem sucesso silencioso para instruções inválidas.
+
+Compile `make -C engine/benchmarks/firmware/stm32 build/cpu-profile.elf`.
+`test_cpu_profile.py --reference <exe> --candidate <exe> --output <json>` compara
+três rodadas de FPU/DSP/faults e biquad/raiz/divisão nos dois produtores, em
+modo biblioteca/fibra. O firmware confere três operações FPU, duas DSP e três
+falhas com status exato: UNDEFINSTR, UNDEFINSTR e NOCP. Cortex-A9, a variante sem
+NEON/VFP-D32 e ARM926 realizam na referência e são recusados na candidata.
+
+`verify_mcu_profile.py --cpu-profile <json> --cpu-reference-dir <diretório>
+--cpu-reference-acceptance <aceite>` confere os binários anteriores, o inventário
+arquivado e seu hash no aceite anterior, o cabeçalho anterior medido, as 158
+declarações removidas, fontes e símbolos antigos/atuais, os fixtures/firmwares e
+as 12 execuções. O diretório anterior precisa guardar EXE/DLL, `inventory.json`
+e `target/arm/helper.h`. Dados em `2026-12-18-no-neon-*`; inventário atual com
+702 objetos, 701 fontes e 744 inclusões. MVE não recebeu aceite runtime próprio;
+esta etapa não aprova toda a ISA, a biblioteca inteira ou a taxa efetiva de 3,00×.

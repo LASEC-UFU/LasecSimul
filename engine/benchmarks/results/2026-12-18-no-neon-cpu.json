@@ -1,0 +1,460 @@
+{
+  "passed": true,
+  "scope": "Cortex-M4 scalar FPU/DSP and invalid NEON fault status (UNDEFINSTR/NOCP); incompatible CPU startup rejection, not all ARM instruction semantics",
+  "producers": {
+    "reference": {
+      "exeSha256": "755eea6c21f8f15fd543623455ded50acc477452180418dfadcc782c3130eb93",
+      "dllSha256": "cf69a68e3b8ab5fe909f062cc8ef146985f63364a2521b7d0b75bf46dd1632be"
+    },
+    "candidate": {
+      "exeSha256": "40bca5a8f2dfd58366e3d62c0c6a0b07fd7ec8f50a638cf0d750a54ba14c98c3",
+      "dllSha256": "78d431eca471c7503174d3e5d09abe8d8d62630384f04ad8ce1e6cd341f25be9"
+    }
+  },
+  "cpuRuns": [
+    {
+      "producer": "reference",
+      "cpu": "cortex-a9",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "replies": [
+        {
+          "QMP": {
+            "version": {
+              "qemu": {
+                "micro": 2,
+                "minor": 2,
+                "major": 9
+              },
+              "package": ""
+            },
+            "capabilities": [
+              "oob"
+            ]
+          }
+        },
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [
+            {
+              "thread-id": 7244,
+              "qom-path": "/machine/unattached/device[0]",
+              "cpu-index": 0,
+              "target": "arm"
+            }
+          ],
+          "id": 1
+        },
+        {
+          "timestamp": {
+            "seconds": 1797623203,
+            "microseconds": 141804
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        },
+        {
+          "return": {},
+          "id": 2
+        }
+      ]
+    },
+    {
+      "producer": "reference",
+      "cpu": "cortex-a9,neon=off,vfp-d32=off",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "replies": [
+        {
+          "QMP": {
+            "version": {
+              "qemu": {
+                "micro": 2,
+                "minor": 2,
+                "major": 9
+              },
+              "package": ""
+            },
+            "capabilities": [
+              "oob"
+            ]
+          }
+        },
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [
+            {
+              "thread-id": 33796,
+              "qom-path": "/machine/unattached/device[0]",
+              "cpu-index": 0,
+              "target": "arm"
+            }
+          ],
+          "id": 1
+        },
+        {
+          "timestamp": {
+            "seconds": 1797623203,
+            "microseconds": 651663
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        },
+        {
+          "return": {},
+          "id": 2
+        }
+      ]
+    },
+    {
+      "producer": "reference",
+      "cpu": "arm926",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "replies": [
+        {
+          "QMP": {
+            "version": {
+              "qemu": {
+                "micro": 2,
+                "minor": 2,
+                "major": 9
+              },
+              "package": ""
+            },
+            "capabilities": [
+              "oob"
+            ]
+          }
+        },
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [
+            {
+              "thread-id": 34328,
+              "qom-path": "/machine/unattached/device[0]",
+              "cpu-index": 0,
+              "target": "arm"
+            }
+          ],
+          "id": 1
+        },
+        {
+          "timestamp": {
+            "seconds": 1797623204,
+            "microseconds": 159201
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        },
+        {
+          "return": {},
+          "id": 2
+        }
+      ]
+    },
+    {
+      "producer": "candidate",
+      "cpu": "cortex-a9",
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Only Cortex-M CPUs without NEON are available in the LQEMU MCU library profile\n",
+      "replies": []
+    },
+    {
+      "producer": "candidate",
+      "cpu": "cortex-a9,neon=off,vfp-d32=off",
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Only Cortex-M CPUs without NEON are available in the LQEMU MCU library profile\n",
+      "replies": []
+    },
+    {
+      "producer": "candidate",
+      "cpu": "arm926",
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Only Cortex-M CPUs without NEON are available in the LQEMU MCU library profile\n",
+      "replies": []
+    }
+  ],
+  "firmwareRuns": [
+    {
+      "producer": "reference",
+      "firmware": "cpu-profile",
+      "round": 0,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 9.375849720115925,
+        "core": 104,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    },
+    {
+      "producer": "candidate",
+      "firmware": "cpu-profile",
+      "round": 0,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 9.118452195964615,
+        "core": 107,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    },
+    {
+      "producer": "reference",
+      "firmware": "fp",
+      "round": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.7457789957613485,
+        "core": 99,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    },
+    {
+      "producer": "candidate",
+      "firmware": "fp",
+      "round": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.2225785505222806,
+        "core": 71,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    },
+    {
+      "producer": "reference",
+      "firmware": "cpu-profile",
+      "round": 1,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 8.476923278650895,
+        "core": 89,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    },
+    {
+      "producer": "candidate",
+      "firmware": "cpu-profile",
+      "round": 1,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 9.81235245870282,
+        "core": 102,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    },
+    {
+      "producer": "reference",
+      "firmware": "fp",
+      "round": 1,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.703287843193081,
+        "core": 93,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    },
+    {
+      "producer": "candidate",
+      "firmware": "fp",
+      "round": 1,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.612614465123648,
+        "core": 91,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    },
+    {
+      "producer": "reference",
+      "firmware": "cpu-profile",
+      "round": 2,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 8.796211956777203,
+        "core": 95,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    },
+    {
+      "producer": "candidate",
+      "firmware": "cpu-profile",
+      "round": 2,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 9.351046050265234,
+        "core": 93,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    },
+    {
+      "producer": "reference",
+      "firmware": "fp",
+      "round": 2,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.540183559938987,
+        "core": 83,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    },
+    {
+      "producer": "candidate",
+      "firmware": "fp",
+      "round": 2,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.556133708908883,
+        "core": 94,
+        "qemu": 0,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null
+      }
+    }
+  ],
+  "fixtureSha256": "d5c9a39f00a614c4f41a6d931e45472213f5cde8453403287e83306d770a163c",
+  "firmwareSourceSha256": "dcd23a998f5c27c4408b660b483b9a13c8dd1598d973b2dea10416447dcf5674",
+  "firmwareSha256": "0488bdffff4558eab4d34f5a304f8523c2fae6c6058e842bd9fa153502f9ca51",
+  "fpFirmwareSha256": "853b5700acb3ac9629d44009dd1c67036b784ae24d65c097aee5781deb47e619"
+}

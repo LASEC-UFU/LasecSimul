@@ -3782,3 +3782,79 @@ contratos de memória preservam **175.862 verificações/76 snapshots** e digest
 oráculo de API preserva **853 verificações/170 medidas**, digest
 `875b1312ae3e3db3`, incluindo reexecução do produtor anterior de cabeçalhos.
 O autoteste de duas placas continua sendo funcional, sem aceite de taxa efetiva.
+
+## Frontend Cortex-M sem runtime/decoder NEON — 18/12/2026
+
+O perfil MCU não precisa do runtime NEON de `target/arm/tcg/neon_helper.c`,
+cujo aviso restringe a licença à GNU GPL v2. A exclusão agora retira esse fonte
+e `translate-neon.c`, além das três entradas decodetree NEON. Saem **158
+declarações de helpers** e os respectivos registros da tabela gerada em
+`translate.c`. Não foram criados helpers de sucesso fictício ou emulação
+substituta de NEON.
+
+O tradutor deixa de chamar os três decodificadores NEON. A realização da CPU
+recusa explicitamente modelos fora do perfil Cortex-M ou com NEON, antes de
+concluir sua inicialização. Isso impede executar um Cortex-A com instruções
+silenciosamente ausentes. Os modelos continuaram disponíveis no produtor
+anterior: o teste confirmou Cortex-A9, Cortex-A9 sem NEON/VFP-D32 e ARM926
+realizados, consultados por QMP e encerrados. Os mesmos três pedidos são
+recusados na candidata, com erro específico do perfil MCU.
+
+`gengvec.c` foi projetado para conservar os quatro geradores de arredondamento
+escalar usados pelo tradutor e os dois geradores insert usados por MVE, com
+seus auxiliares. Esses corpos, assim como o frontend retido, **mantêm seus
+avisos LGPL originais**; não foram reetiquetados como implementação própria.
+`vec_helper.c`, o FPU e MVE permanecem dependências compatíveis externas.
+Não há aceite runtime específico de MVE nem afirmação de cobertura de toda a
+ISA ARM. A exclusão de NEON não equivale a excluir todo símbolo chamado neon
+nos helpers compatíveis retidos.
+
+O firmware novo `cpu_profile.c` verifica três operações FPU (produto/soma,
+divisão e raiz) e duas DSP (adição em lanes e saturação). Em seguida executa
+três encodings Thumb-2 NEON: VADD.I8, VLD1.8 e VCADD.F32. O handler confere
+os status exatos das falhas, limpa CFSR e retoma na instrução seguinte. Os dois
+primeiros geram **UNDEFINSTR/0x00010000**; o terceiro gera
+**NOCP/0x00080000** nesse Cortex-M4. Não se tratou toda instrução inválida como
+uma única classe de falha.
+
+`test_cpu_profile.py` compara esse firmware e o benchmark existente de biquad,
+raiz e divisão, em três rodadas nos dois produtores: **12 execuções** com as
+três primeiras linhas idênticas, via biblioteca/fibra confirmada. O fixture
+inicial de HardFault foi corrigido antes do aceite: os registradores básicos
+ficam no início do frame também com FPU ativo, sem somar 72 ao ponteiro.
+O firmware final e o teste final têm seus hashes registrados no relatório.
+
+O gate `verify_cpu_profile.py`, acionado por `--cpu-profile`, cruza os
+binários anteriores com o aceite `no-nbd.json`. O inventário arquivado em
+`dist-nbd-before-neon/inventory.json` precisa ter o hash registrado nesse
+aceite; o cabeçalho anterior `target/arm/helper.h` precisa corresponder ao
+inventário. A diferença de declarações identifica os 158 helpers: todos precisam
+existir na DLL anterior e estar ausentes no EXE e DLL atuais, assim como os
+três decodificadores. Os geradores compartilhados e o FPU precisam permanecer.
+O gate também confere identidades dos fixtures, firmwares, produtores, modelos
+de CPU, resultados, rodadas e confirmação de execução na fibra.
+
+Inventário atual: **702 objetos, 701 fontes e 744 inclusões**. Composição:
+**122 outputs, 101 compilados e 59 entradas de exclusão**. A API própria de
+memória passa de 137 para **135 consumidores** pela saída dos dois fontes
+NEON; o gate calcula somente esse delta explícito e exige a exclusão de ambos,
+preservando os hashes, SPDX, layouts, contagens e reexecução do oráculo anterior.
+As raízes físicas continuam em 32 objetos. Não há inputs mais novos que objetos
+nem objetos extras sem depfile.
+
+Evidências em `engine/benchmarks/results/2026-12-18-no-neon-*` e aceites em
+`engine/integration/qemu-static/results/2026-12-18-no-neon{,-runtime}.json`.
+Esta etapa não promove binários, não aprova a DLL completa e não conclui
+integração ao Core ou desligamento completo. O fator de velocidade continua
+externo ao relógio nominal do MCU; seletor, medição e aceite do sistema inteiro
+em **1,00×/1,50×/2,00×/2,50×/3,00×** continuam pendentes.
+
+O aceite composto passou **56/56 comparações gerais de firmware**, seis
+recargas/**109 verificações**, seis casos GDB, autoteste de duas placas,
+controles QMP incluindo as 18 recusas NBD, I/O threads/IOCP, os cinco contratos
+de migração/replicação, **175.862 verificações de memória/76 snapshots**,
+**853 de API/170 medidas de layout** com reexecução do produtor anterior de
+cabeçalhos e **21/21 testes** do motor. Os digests de memória e API continuam
+`b1138635a3d32dad` e `875b1312ae3e3db3`; as duas diferenças históricas já
+documentadas seguem explícitas. Os 12 testes específicos de CPU acrescentam
+evidência de FPU/DSP/faults, sem converter esses testes em aceite de desempenho.

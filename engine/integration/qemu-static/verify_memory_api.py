@@ -37,12 +37,16 @@ def verify(source, inventory, manifest, identity, current_path, reference_path,
         if file_sha(reference_dir/'include/exec'/name) != before['headers']['include/exec/'+name]:
             raise ValueError('preserved reference header differs: '+name)
     owned = {}
+    excluded_consumers = [name for name in ('target/arm/tcg/neon_helper.c', 'target/arm/tcg/translate-neon.c')
+                          if name in manifest['removed_sources'] and name not in inventory['sources']]
+    if len(excluded_consumers) not in (0, 2):
+        raise ValueError('incomplete NEON memory-header consumer projection')
     for name in ('memory.h','lqemu-memory-types.h','lqemu-memory-api.h','lqemu-memory-inline.h','address-spaces.h'):
         installed = 'include/exec/'+name
         project = 'engine/integration/qemu-static/'+installed
         expected = file_sha(ROOT/project)
         item = inventory['includes'][installed]
-        expected_objects = 32 if name == 'address-spaces.h' else 137
+        expected_objects = 32 if name == 'address-spaces.h' else 137 - len(excluded_consumers)
         if (item['sha256'] != expected or file_sha(source/installed) != expected or
             manifest['sources'].get(project) != expected or item['spdx'] != ['GPL-3.0-or-later'] or
             item['historical_contributions_clause'] or item['object_count'] != expected_objects):
@@ -69,4 +73,5 @@ def verify(source, inventory, manifest, identity, current_path, reference_path,
         'memoryApiReferenceAcceptanceSha256': file_sha(reference_acceptance_path),
         'memoryApiReferenceReplayed': True, 'memoryApiLayoutEntriesCompared': 170,
         'memoryOwnedHeaders': owned, 'memoryRetainedHelperDependencies': retained,
+        'memoryRemovedHeaderConsumerSources': excluded_consumers,
         'memoryBackendAndTemplateApprovalPending': True}
