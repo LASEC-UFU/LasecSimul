@@ -3858,3 +3858,96 @@ cabeçalhos e **21/21 testes** do motor. Os digests de memória e API continuam
 `b1138635a3d32dad` e `875b1312ae3e3db3`; as duas diferenças históricas já
 documentadas seguem explícitas. Os 12 testes específicos de CPU acrescentam
 evidência de FPU/DSP/faults, sem converter esses testes em aceite de desempenho.
+
+## Avisos efetivos e exclusão de CXL/eBPF/SMBIOS — 18/12/2026
+
+O classificador histórico `licencas2.py` tratava avisos “either version 2 or
+(at your option) version 3” como GPL-2.0-only por não encontrar a palavra
+“later”. Isso produzia falsos positivos em copy-on-read, throttle/throttle-groups,
+util/throttle e ui/spice-module/ui/util. A alternativa explícita versão 3
+precisa ser preservada; não se deve reescrever esses fontes por esse diagnóstico.
+Os avisos e hashes históricos não foram alterados ou reetiquetados.
+
+`license_notices.py` agora distingue versão 2 somente, versão 2 ou posterior,
+versão 2 ou versão 3, LGPL, cláusula histórica, expressões SPDX e avisos sem
+resolução. Linux-syscall-note continua na expressão e pede revisão própria;
+não foi tratado como GPL-2.0-only sem exceção nem aprovado automaticamente.
+Seis testes de classificação passaram. O script histórico usa o classificador
+compartilhado, corrigindo também futuras execuções daquele diagnóstico.
+
+O auditor `audit_notices.py` percorre o inventário real, sem adivinhar fontes
+pelo nome dos objetos. Exige o hash do inventário registrado no aceite, os
+hashes de EXE/DLL e os bytes de cada fonte/cabeçalho iguais aos compilados.
+Guarda ainda hashes do classificador e do LICENSE, casos gerados e objetos não
+resolvidos. Aviso ausente, copyright sem licença, expressão com exceção e
+outros casos incertos continuam sinalizados. O relatório não aprova a licença
+ou a distribuição da DLL inteira.
+
+No produtor anterior (aceite `no-neon.json`), a classificação confirmou três
+fontes com aviso restrito à versão 2: `ebpf/ebpf_rss-stub.c`,
+`hw/mem/cxl_type3_stubs.c` e `hw/nvram/eeprom_at24c.c`. O relatório anterior
+está em `engine/integration/qemu-static/results/2026-12-18-notice-audit.json`.
+Os seis falsos positivos mencionados acima têm alternativa explícita GPL-3.0.
+Outros cabeçalhos ainda exigem substituição/exclusão ou revisão.
+
+O perfil agora exclui o stub eBPF, os stubs de host/Type 3 CXL e o stub SMBIOS.
+As inclusões pesadas de virtio/PCI bridge em `machine.c` eram usadas somente
+para nomes QOM em tabelas/propriedades de compatibilidade: esses nomes formais
+permanecem como strings, sem os layouts de dispositivos. `vl.c` deixa de
+incluir PC/x86/SMBIOS; inclui boards.h diretamente. machine.c inclui
+vmstate.h diretamente para sua declaração de registro de RAM. O vhost-net
+inativo deixa de incluir o modelo virtio-net completo.
+
+`no-cxl.c`, próprio/GPL-3.0-or-later, declara as assinaturas formais da API QMP
+e recusa os oito comandos sem buscar dispositivo ou criar estado. O stub
+anterior retornava sucesso vazio para três injeções de evento; isso não foi
+preservado como falsa funcionalidade CXL. O startup também recusa SMBIOS antes
+de buscar opções ou chamar o stub antigo com assert.
+
+O fixture real QMP compara **16 operações por produtor**: oito comandos com
+argumentos mínimos e depois com opcionais/limites de inteiros/listas. No
+produtor anterior, seis chamadas retornavam sucesso vazio e dez informavam
+ausência de suporte. Na candidata, todas as **16 são recusadas explicitamente**.
+Nós de bloco permanecem iguais; cont/stop/query-status e quit passam. O teste
+também confirma recusa de `-smbios type=0`.
+
+O gate `verify_mcu_platform.py` cruza os hashes do produtor anterior com
+`no-neon.json`, o fixture e os produtores medidos, requisições/respostas,
+preservação dos nós e controle MCU. Exige presença anterior e ausência atual
+dos seis símbolos RSS, três funções CXL host, cfmws_ops e smbios_entry_add,
+preservando a fronteira QMP própria. Fontes excluídos, cabeçalhos CXL/eBPF/
+SMBIOS/virtio-net e proveniência da unidade própria são conferidos. Ensaios
+negativos com fonte eBPF ou cabeçalho CXL reinseridos foram recusados.
+
+Inventário atual: **699 objetos, 698 fontes e 725 inclusões**, contra
+702/701/744. São **129 outputs, 104 compilados e 63 entradas de exclusão**.
+A API de memória tem **134 consumidores**, e address-spaces.h tem **31**.
+O gate conserva os limites anteriores e reconhece somente a retirada explícita
+do stub CXL host adicional às duas exclusões NEON. Não há inputs mais novos
+que objetos nem objetos extras sem depfile.
+
+As evidências desta etapa usam `engine/benchmarks/results/2026-12-18-mcu-platform-*`
+e `engine/integration/qemu-static/results/2026-12-18-mcu-platform{,-runtime}.json`.
+EEPROM AT24C, cabeçalhos restantes e casos sem resolução continuam pendentes.
+Esta etapa não promove binários nem conclui incorporação ao Core, teardown,
+descritores/periféricos novos ou aceite da velocidade efetiva de **1,00× a 3,00×**.
+
+O aceite composto passou **56/56 comparações de firmware**, seis recargas/
+**109 verificações**, seis casos GDB, duas placas, controles QMP, cópias de
+arquivos threads/IOCP, os cinco contratos de migração/replicação,
+**175.862 verificações de memória/76 snapshots**, **853 de API/170 layouts**
+com reexecução do produtor anterior e **21/21 testes** do motor. Passaram ainda
+as **12 execuções FPU/DSP/faults** nos binários atuais e os seis testes de avisos.
+
+A auditoria posterior está em
+`engine/integration/qemu-static/results/2026-12-18-mcu-platform-notice-audit.json`:
+**uma fonte e 12 cabeçalhos** recebem a classificação restrita à GPL v2.
+A fonte é EEPROM AT24C; os cabeçalhos incluem sua API, register.h, fronteiras
+virtio/migração, checksum, balloon, host-IOMMU, stats e Xen mapcache. Há também
+57 entradas geradas sem aviso explícito, 147 sem aviso para análise de herança,
+264 avisos sem resolução pelo classificador e seis expressões SPDX para revisão.
+Esses grupos não significam automaticamente incompatibilidade ou necessidade
+de reescrever todos os arquivos: o objetivo do relatório é preservar evidência
+e separar decisões ainda não demonstradas. O único objeto não resolvido pelo
+inventário continua sendo o recurso version.rc. Bibliotecas externas e seus
+avisos continuam fora da aprovação integral desta classificação de entradas QEMU.

@@ -1,5 +1,5 @@
 # licencas2.py <out-lib> <src>: para cada fonte do QEMU que entrou em lqemu-arm.dll, a licenca efetiva pela frase do cabecalho.
-# GPL-2.0-only efetivo: "version 2" sem "or later", ou a clausula "Contributions after <data> ... or later" (o que veio antes e' so' v2).
+# O classificador compartilhado distingue "version 2 or version 3", excecoes SPDX e a clausula historica de contribuicoes.
 import os, re, sys, collections
 sys.path.insert(0, os.path.dirname(__file__))
 out, src = sys.argv[1], sys.argv[2]
@@ -30,30 +30,11 @@ def source_of(obj):
     return search('', parts)
 
 def classify(path):
-    head = open(os.path.join(src, path), encoding='utf-8', errors='replace').read(8000)
-    spdx = re.search(r'SPDX-License-Identifier:\s*([A-Za-z0-9.+\- ()]+)', head)
-    flat = ' '.join(re.sub(r'[*/#]', ' ', head).split())
-    low = flat.lower()
-    if 'contributions after' in low:
-        return 'GPL-2.0-only (contribuicoes antigas so v2)', re.search(r'[^.]*contributions after[^.]*\.', flat, re.I).group(0)[:160]
-    if spdx:
-        ident = spdx.group(1).strip()
-        if re.search(r'GPL-2\.0(?!-or-later|\+)( |$|-only)', ident) and 'LGPL' not in ident and 'or-later' not in ident and ' OR ' not in ident:
-            return 'GPL-2.0-only (SPDX)', ident
-        return 'SPDX ' + ident, ''
-    sentences = re.findall(r'[^.]*(?:general public license|gnu gpl|gnu lgpl|gplv2|gpl v2|gpl version|lgpl)[^.]*\.(?:[^.]*later[^.]*\.)?', flat, re.I)
-    joined = ' '.join(sentences).lower()
-    if not sentences:
-        if 'permission is hereby granted' in low:
-            return 'MIT', ''
-        if 'redistribution and use in source and binary forms' in low:
-            return 'BSD', ''
-        return 'sem licenca no arquivo (LICENSE: GPL-2.0-or-later)', ''
-    if 'lesser' in joined or 'lgpl' in joined or 'library general' in joined:
-        return 'LGPL', sentences[0][:140]
-    if 'later' in joined:
-        return 'GPL-2.0-or-later', ''
-    return 'GPL-2.0-only (texto)', ' '.join(sentences)[:160]
+    # Shared classifier preserves explicit version-3 alternatives and exceptions.
+    from license_notices import classify as classify_notice
+    text = open(os.path.join(src, path), encoding='utf-8', errors='replace').read(12000)
+    result = classify_notice(text)
+    return result['license'], '; '.join(result.get('notices', result.get('identifiers', [])))[:160]
 
 result = collections.defaultdict(list)
 missing = []
@@ -67,7 +48,7 @@ for obj in sorted(objects):
 for kind in sorted(result, key=lambda k: -len(result[k])):
     print(f'{len(result[kind]):5d}  {kind}')
 for kind in result:
-    if 'only' in kind:
+    if kind in ('GPL-2.0-only', 'GPL-v2-only', 'historical-contributions'):
         print(f'\n== {kind}')
         for path, why in sorted(result[kind]):
             print(f'   {path}: {why}')

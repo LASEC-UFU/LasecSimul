@@ -13,7 +13,7 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Na composição atual, o perfil contém 122 outputs e 59 entradas de exclusão.
+Na composição atual, o perfil contém 129 outputs e 63 entradas de exclusão.
 O conteúdo instalado em `system/memory.c` agora vem integralmente de
 `memory-runtime.c`, com suas 26 inclusões próprias enumeradas nesse fonte.
 O compositor instala esses bytes diretamente; os recortes históricos de
@@ -31,7 +31,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 101 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 104 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -1092,3 +1092,41 @@ as 12 execuções. O diretório anterior precisa guardar EXE/DLL, `inventory.jso
 e `target/arm/helper.h`. Dados em `2026-12-18-no-neon-*`; inventário atual com
 702 objetos, 701 fontes e 744 inclusões. MVE não recebeu aceite runtime próprio;
 esta etapa não aprova toda a ISA, a biblioteca inteira ou a taxa efetiva de 3,00×.
+
+## CXL/eBPF/SMBIOS fora do perfil MCU e auditoria de avisos
+
+`stage_mcu_platform.py` exclui os stubs de CXL host, CXL Type 3, eBPF RSS e
+SMBIOS. A unidade própria `no-cxl.c` recusa os oito comandos QMP; o startup
+recusa `-smbios`. As inclusões de PC e virtio usadas somente para nomes de
+tipos QOM saíram; tabelas de compatibilidade conservam esses nomes formais.
+Bloco, rede genérica, PCI e outros cabeçalhos ainda são dependências externas.
+
+`test_mcu_platform.py --reference <exe> --candidate <exe> --output <json>`
+compara 16 operações CXL por produtor, com e sem argumentos opcionais, e
+controle MCU. O produtor anterior tinha seis sucessos silenciosos nas três
+injeções de eventos; a candidata recusa todos, sem alterar os nós de bloco.
+`verify_mcu_profile.py --platform-contracts <json> --platform-reference-dir <dir>
+--platform-reference-acceptance <aceite>` cruza produtores, fonte do fixture,
+requisições/respostas, símbolos reais e ausência de fontes/cabeçalhos.
+Resultado atual: `results/2026-12-18-mcu-platform.json`, com 699 objetos,
+698 fontes, 725 inclusões, 104 outputs compilados e 63 entradas de exclusão.
+A interface de memória permanece em 134 objetos e as raízes físicas em 31:
+o gate reconhece somente o delta adicional explícito da saída do stub CXL host.
+
+`engine/integration/inproc/audit_notices.py` audita todos os fontes e cabeçalhos
+do inventário aceito, exigindo hashes idênticos aos compilados e aos binários.
+O classificador compartilhado preserva a alternativa explícita GPL versão 3,
+exceções SPDX e casos sem aviso/resolução. `licencas2.py` também usa essa
+correção, mas o auditor novo evita inferir fontes a partir de nomes de objetos.
+Execute `python engine/tests/license_notices_test.py` para os seis contratos
+de versões/alternativas/LGPL/exceções/cláusula histórica/avisos ausentes.
+Os relatórios são classificação de avisos, sem aprovação integral da biblioteca.
+
+Relatórios anterior/posterior: `results/2026-12-18-notice-audit.json` e
+`results/2026-12-18-mcu-platform-notice-audit.json`. No posterior há uma fonte
+(AT24C) e 12 cabeçalhos com avisos restritos à GPL v2; exceções, avisos sem
+resolução, herança e gerados permanecem separados. O auditor exige argumentos
+`--inventory`, `--source`, `--build`, `--acceptance`, `--dll`, `--exe` e `--output`.
+O aceite composto desta etapa passou 56/56 comparações, seis recargas/109
+verificações, seis casos GDB, duas placas, controles, I/O, contratos de memória
+e migração/API, 12 execuções específicas de CPU e 21 testes do motor.
