@@ -2177,6 +2177,268 @@ static void iommu_contracts(void)
     fprintf(stdout, "memory IOMMU: aliases=2 flags=7 reject=1 filter=3 order=2 clip=1 replay=4 defaults=4 attrs=1\n");
 }
 
+typedef struct ContractDiscard {
+    Object parent;
+    MemoryRegion *region;
+    unsigned populated, queries, registrations, removals;
+    hwaddr query_offset, query_length;
+    RamDiscardListener *active;
+} ContractDiscard;
+typedef struct DiscardReplay {
+    MemoryRegionSection ranges[4];
+    unsigned count, fail_at;
+} DiscardReplay;
+typedef struct DiscardObserver {
+    RamDiscardListener listener;
+    DiscardReplay population, discard;
+} DiscardObserver;
+static unsigned discard_finalized;
+static MemoryRegionSection discard_piece(MemoryRegionSection *range, unsigned page)
+{
+    hwaddr first = MAX(range->offset_within_region, page * 0x1000);
+    hwaddr last = MIN(range->offset_within_region + int128_get64(range->size), (page+1) * 0x1000);
+    MemoryRegionSection part = *range;
+    part.offset_within_address_space += first - range->offset_within_region;
+    part.offset_within_region = first;
+    part.size = int128_make64(last > first ? last - first : 0);
+    return part;
+}
+static uint64_t discard_granularity(const RamDiscardManager *manager, const MemoryRegion *region)
+{
+    CHECK(((ContractDiscard *)manager)->region == region);
+    return 0x1000;
+}
+static bool discard_populated(const RamDiscardManager *manager, const MemoryRegionSection *range)
+{
+    ContractDiscard *state = (ContractDiscard *)manager;
+    CHECK(range->mr == state->region);
+    state->queries++;
+    state->query_offset = range->offset_within_region;
+    state->query_length = int128_get64(range->size);
+    hwaddr end = state->query_offset + state->query_length;
+    for (unsigned page = state->query_offset / 0x1000; page * 0x1000 < end; page++) {
+        if (page >= 4 || !(state->populated & BIT(page))) { return false; }
+    }
+    return true;
+}
+static int discard_replay_populated(const RamDiscardManager *manager, MemoryRegionSection *range,
+                                     ReplayRamPopulate callback, void *context)
+{
+    ContractDiscard *state = (ContractDiscard *)manager;
+    CHECK(range->mr == state->region);
+    for (unsigned page = 0; page < 4; page++) {
+        MemoryRegionSection part = discard_piece(range, page);
+        if ((state->populated & BIT(page)) && int128_nz(part.size)) {
+            int result = callback(&part, context);
+            if (result) { return result; }
+        }
+    }
+    return 0;
+}
+static void discard_replay_discarded(const RamDiscardManager *manager, MemoryRegionSection *range,
+                                      ReplayRamDiscard callback, void *context)
+{
+    ContractDiscard *state = (ContractDiscard *)manager;
+    CHECK(range->mr == state->region);
+    for (unsigned page = 0; page < 4; page++) {
+        MemoryRegionSection part = discard_piece(range, page);
+        if (!(state->populated & BIT(page)) && int128_nz(part.size)) { callback(&part, context); }
+    }
+}
+static int discard_capture(MemoryRegionSection *range, void *context)
+{
+    DiscardReplay *record = context;
+    CHECK(record->count < G_N_ELEMENTS(record->ranges));
+    record->ranges[record->count++] = *range;
+    return record->fail_at == record->count ? -EIO : 0;
+}
+static void discard_capture_void(MemoryRegionSection *range, void *context)
+{ CHECK(discard_capture(range, context) == 0); }
+static int discard_observer_populate(RamDiscardListener *listener, MemoryRegionSection *range)
+{
+    DiscardObserver *observer = container_of(listener, DiscardObserver, listener);
+    CHECK(listener->section && listener->double_discard_supported);
+    return discard_capture(range, &observer->population);
+}
+static void discard_observer_discard(RamDiscardListener *listener, MemoryRegionSection *range)
+{
+    DiscardObserver *observer = container_of(listener, DiscardObserver, listener);
+    CHECK(listener->section && listener->double_discard_supported);
+    discard_capture_void(range, &observer->discard);
+}
+static int discard_forward_populate(MemoryRegionSection *range, void *context)
+{
+    RamDiscardListener *listener = context;
+    return listener->notify_populate(listener, range);
+}
+static void discard_forward_unpopulate(MemoryRegionSection *range, void *context)
+{
+    RamDiscardListener *listener = context;
+    listener->notify_discard(listener, range);
+}
+static void discard_register(RamDiscardManager *manager, RamDiscardListener *listener,
+                              MemoryRegionSection *range)
+{
+    ContractDiscard *state = (ContractDiscard *)manager;
+    CHECK(!state->active && range->mr == state->region);
+    state->active = listener;
+    state->registrations++;
+    listener->section = memory_region_section_new_copy(range);
+    CHECK(discard_replay_populated(manager, listener->section, discard_forward_populate, listener) == 0);
+}
+static void discard_unregister(RamDiscardManager *manager, RamDiscardListener *listener)
+{
+    ContractDiscard *state = (ContractDiscard *)manager;
+    CHECK(state->active == listener);
+    state->removals++;
+    for (unsigned page = 0; page < 4; page++) {
+        MemoryRegionSection part = discard_piece(listener->section, page);
+        if ((state->populated & BIT(page)) && int128_nz(part.size)) { discard_forward_unpopulate(&part, listener); }
+    }
+    memory_region_section_free_copy(listener->section);
+    listener->section = NULL;
+    state->active = NULL;
+}
+static void discard_contract_class(ObjectClass *klass, void *data)
+{
+    RamDiscardManagerClass *methods = RAM_DISCARD_MANAGER_CLASS(klass);
+    methods->get_min_granularity = discard_granularity;
+    methods->is_populated = discard_populated;
+    methods->replay_populated = discard_replay_populated;
+    methods->replay_discarded = discard_replay_discarded;
+    methods->register_listener = discard_register;
+    methods->unregister_listener = discard_unregister;
+}
+static void discard_contract_finalize(Object *object)
+{ CHECK(!((ContractDiscard *)object)->active); discard_finalized++; }
+static void discard_expect(DiscardReplay *record, unsigned index, MemoryRegion *region,
+                             hwaddr offset, hwaddr address, hwaddr length)
+{
+    CHECK(index < record->count);
+    MemoryRegionSection *range = &record->ranges[index];
+    CHECK(range->mr == region && range->offset_within_region == offset &&
+          range->offset_within_address_space == address && int128_get64(range->size) == length);
+}
+static void translate_success(IOMMUTLBEntry entry, MemoryRegion *region, hwaddr offset,
+                               bool expected_read_only, bool expected_discard)
+{
+    for (unsigned outputs = 0; outputs < 16; outputs++) {
+        void *host = (void *)(uintptr_t)1;
+        ram_addr_t physical = RAM_ADDR_INVALID;
+        bool ro = !expected_read_only, discarded = !expected_discard;
+        Error *error = NULL;
+        rcu_read_lock();
+        CHECK(memory_get_xlat_addr(&entry, outputs & 1 ? &host : NULL,
+            outputs & 2 ? &physical : NULL, outputs & 4 ? &ro : NULL,
+            outputs & 8 ? &discarded : NULL, &error));
+        CHECK(!error);
+        CHECK(host == (outputs & 1 ? (uint8_t *)memory_region_get_ram_ptr(region) + offset : (void *)(uintptr_t)1));
+        CHECK(physical == (outputs & 2 ? memory_region_get_ram_addr(region) + offset : RAM_ADDR_INVALID));
+        CHECK(ro == (outputs & 4 ? expected_read_only : !expected_read_only));
+        CHECK(discarded == (outputs & 8 ? expected_discard : !expected_discard));
+        rcu_read_unlock();
+    }
+}
+static void translate_failure(IOMMUTLBEntry entry, const char *reason, bool expected_discard)
+{
+    void *host = (void *)(uintptr_t)1;
+    ram_addr_t physical = RAM_ADDR_INVALID;
+    bool ro = true, discarded = !expected_discard;
+    Error *error = NULL;
+    rcu_read_lock();
+    CHECK(!memory_get_xlat_addr(&entry, &host, &physical, &ro, &discarded, &error));
+    rcu_read_unlock();
+    CHECK(error && strstr(error_get_pretty(error), reason));
+    CHECK(host == (void *)(uintptr_t)1 && physical == RAM_ADDR_INVALID && ro);
+    CHECK(discarded == expected_discard);
+    error_free(error);
+}
+static void discard_translation_contracts(void)
+{
+    static InterfaceInfo interfaces[] = { { TYPE_RAM_DISCARD_MANAGER }, { } };
+    static const TypeInfo manager_type = { .name = "lqemu-contract-discard",
+        .parent = TYPE_OBJECT, .instance_size = sizeof(ContractDiscard),
+        .class_init = discard_contract_class, .instance_finalize = discard_contract_finalize,
+        .interfaces = interfaces };
+    static MemoryRegion top, ram, readonly, managed, partial, mmio;
+    type_register_static(&manager_type);
+    ContractDiscard *state = (ContractDiscard *)object_new(manager_type.name);
+    RamDiscardManager *manager = RAM_DISCARD_MANAGER(state);
+    memory_region_init(&top, NULL, "discard-translation-root", 0x20000);
+    CHECK(memory_region_init_ram_nomigrate(&ram, NULL, "discard-translation-ram", 0x4000, &error_abort));
+    CHECK(memory_region_init_ram_nomigrate(&readonly, NULL, "discard-translation-readonly", 0x2000, &error_abort));
+    memory_region_set_readonly(&readonly, true);
+    CHECK(memory_region_init_ram_nomigrate(&managed, NULL, "discard-translation-managed", 0x4000, &error_abort));
+    memory_region_init_io(&mmio, NULL, &io, NULL, "discard-translation-io", 0x1000);
+    memory_region_init_alias(&partial, NULL, "discard-translation-alias", &ram, 0x800, 0x1800);
+    state->region = &managed; state->populated = 5;
+    CHECK(!memory_region_get_ram_discard_manager(&managed) && !memory_region_get_ram_discard_manager(&mmio));
+    memory_region_set_ram_discard_manager(&managed, manager);
+    CHECK(memory_region_get_ram_discard_manager(&managed) == manager && memory_region_has_ram_discard_manager(&managed));
+    memory_region_set_ram_discard_manager(&managed, NULL);
+    CHECK(!memory_region_has_ram_discard_manager(&managed));
+    memory_region_set_ram_discard_manager(&managed, manager);
+    CHECK(ram_discard_manager_get_min_granularity(manager, &managed) == 0x1000);
+    MemoryRegionSection section = { .mr = &managed, .offset_within_region = 0x800,
+        .offset_within_address_space = 0x123800, .size = int128_make64(0x3000) };
+    MemoryRegionSection probe = section;
+    probe.size = int128_make64(0x400);
+    CHECK(ram_discard_manager_is_populated(manager, &probe));
+    probe.offset_within_region = 0xff0; probe.size = int128_make64(0x20);
+    CHECK(!ram_discard_manager_is_populated(manager, &probe));
+    DiscardReplay populated = {0}, discarded = {0}, rejected = { .fail_at = 1 };
+    CHECK(ram_discard_manager_replay_populated(manager, &section, discard_capture, &populated) == 0 && populated.count == 2);
+    discard_expect(&populated, 0, &managed, 0x800, 0x123800, 0x800);
+    discard_expect(&populated, 1, &managed, 0x2000, 0x125000, 0x1000);
+    CHECK(ram_discard_manager_replay_populated(manager, &section, discard_capture, &rejected) == -EIO && rejected.count == 1);
+    ram_discard_manager_replay_discarded(manager, &section, discard_capture_void, &discarded);
+    CHECK(discarded.count == 2);
+    discard_expect(&discarded, 0, &managed, 0x1000, 0x124000, 0x1000);
+    discard_expect(&discarded, 1, &managed, 0x3000, 0x126000, 0x800);
+    DiscardObserver observer = {0};
+    ram_discard_listener_init(&observer.listener, discard_observer_populate, discard_observer_discard, true);
+    ram_discard_manager_register_listener(manager, &observer.listener, &section);
+    CHECK(state->registrations == 1 && state->active == &observer.listener && observer.population.count == 2);
+    discard_expect(&observer.population, 1, &managed, 0x2000, 0x125000, 0x1000);
+    ram_discard_manager_unregister_listener(manager, &observer.listener);
+    CHECK(state->removals == 1 && !state->active && !observer.listener.section && observer.discard.count == 2);
+    discard_expect(&observer.discard, 0, &managed, 0x800, 0x123800, 0x800);
+
+    const hwaddr base = UINT64_C(0x90000000);
+    memory_region_add_subregion(&top, 0, &ram);
+    memory_region_add_subregion(&top, 0x4000, &partial);
+    memory_region_add_subregion(&top, 0x8000, &readonly);
+    memory_region_add_subregion(&top, 0x10000, &managed);
+    memory_region_add_subregion(&top, 0x18000, &mmio);
+    memory_region_add_subregion(get_system_memory(), base, &top);
+    IOMMUTLBEntry entry = { .target_as = &address_space_memory, .translated_addr = base + 0x1400,
+        .iova = 0, .addr_mask = 0x3ff, .perm = IOMMU_RW };
+    translate_success(entry, &ram, 0x1400, false, false);
+    entry.perm = IOMMU_RO; translate_success(entry, &ram, 0x1400, true, false);
+    entry.perm = IOMMU_WO; translate_success(entry, &ram, 0x1400, false, false);
+    entry.perm = IOMMU_RW; entry.translated_addr = base + 0x8400;
+    translate_success(entry, &readonly, 0x400, true, false);
+    entry.translated_addr = base + 0x4400; translate_success(entry, &ram, 0xc00, false, false);
+    entry.translated_addr = base + 0x12000; entry.addr_mask = 0xfff;
+    translate_success(entry, &managed, 0x2000, false, true);
+    CHECK(state->query_offset == 0x2000 && state->query_length == 0x1000);
+    entry.translated_addr = base + 0x18000; translate_failure(entry, "non memory area", false);
+    entry.translated_addr = base + 0x1c000; translate_failure(entry, "non memory area", false);
+    entry.translated_addr = base + 0x5000; translate_failure(entry, "granularity incompatible", false);
+    entry.translated_addr = base + 0x11000; translate_failure(entry, "discarded memory", true);
+    state->populated = 15;
+    entry.translated_addr = base + 0x13000; entry.addr_mask = 0x1fff;
+    translate_failure(entry, "granularity incompatible", true);
+    CHECK(state->query_offset == 0x3000 && state->query_length == 0x1000);
+    memory_region_del_subregion(get_system_memory(), &top);
+    MemoryRegion *children[] = { &ram, &partial, &readonly, &managed, &mmio };
+    for (unsigned i = 0; i < G_N_ELEMENTS(children); i++) { memory_region_del_subregion(&top, children[i]); }
+    memory_region_set_ram_discard_manager(&managed, NULL);
+    drain_call_rcu(); object_unref(OBJECT(state));
+    CHECK(discard_finalized == 1);
+    fprintf(stdout, "memory discard/translation: replay=3 listener=1 population=2 translations=6 optional=16 failures=5 outputs=atomic\n");
+}
+
 int (*qemu_main)(void) = qemu_default_main;
 int main(int argc, char **argv)
 {
@@ -2186,6 +2448,7 @@ int main(int argc, char **argv)
     global_dirty_contracts();
     ram_service_contracts();
     iommu_contracts();
+    discard_translation_contracts();
     fprintf(stdout, "memory topology contracts: %u checks %u snapshots digest=%016" PRIx64 "\n", checks, snapshots, digest);
     fprintf(stdout, "memory view readers: threads=4 iterations=%" PRIu64 "\n", parallel_iterations);
     fflush(stdout);

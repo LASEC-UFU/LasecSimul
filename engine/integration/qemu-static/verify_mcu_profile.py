@@ -58,6 +58,7 @@ if __name__ == "__main__":
     parser.add_argument("--global-dirty-contracts", type=Path, help="global dirty-log activation, rollback, reasons, active replay and postponed-stop cancellation contracts")
     parser.add_argument("--ram-services-contracts", type=Path, help="RAM alias/host lookup, resize errors/maps and registered RAM/ROM constructor contracts")
     parser.add_argument("--iommu-contracts", type=Path, help="IOMMU construction, notifier registration/rejection/order/index/clipping, replay and optional-method contracts")
+    parser.add_argument("--discard-contracts", type=Path, help="discard-manager delegation and physical IOMMU RAM validation/optional-output/failure contracts")
     args = parser.parse_args()
     manifest = json.loads((args.source / MARKER).read_text())
     recomposed = stage(args.source, check=True)
@@ -374,7 +375,7 @@ if __name__ == "__main__":
         current = json.loads(args.topology_contracts.read_text())
         reference = json.loads(args.topology_reference.read_text())
         for report in (current, reference):
-            if (not report["passed"] or report["returncode"] != 0 or report["checks"] != (174999 if args.iommu_contracts else 174899 if args.ram_services_contracts else 174815 if args.global_dirty_contracts else 174713 if args.dirty_contracts else 174430 if args.dispatch_contracts else 172741 if args.access_policy_contracts else 172398 if args.address_space_contracts else 172347 if args.region_builders_contracts else 172291 if args.region_init_contracts else 172263 if args.region_state_contracts else 172246 if args.graph_contracts else 172206 if args.coalesced_contracts else 172193 if args.eventfd_contracts else 171926 if args.query_contracts else 171899 if args.listener_contracts else 171748 if args.update_contracts else 171609 if args.publication_contracts else 171579 if args.lookup_contracts else 141397) or report["snapshots"] != 76 or
+            if (not report["passed"] or report["returncode"] != 0 or report["checks"] != (175670 if args.discard_contracts else 174999 if args.iommu_contracts else 174899 if args.ram_services_contracts else 174815 if args.global_dirty_contracts else 174713 if args.dirty_contracts else 174430 if args.dispatch_contracts else 172741 if args.access_policy_contracts else 172398 if args.address_space_contracts else 172347 if args.region_builders_contracts else 172291 if args.region_init_contracts else 172263 if args.region_state_contracts else 172246 if args.graph_contracts else 172206 if args.coalesced_contracts else 172193 if args.eventfd_contracts else 171926 if args.query_contracts else 171899 if args.listener_contracts else 171748 if args.update_contracts else 171609 if args.publication_contracts else 171579 if args.lookup_contracts else 141397) or report["snapshots"] != 76 or
                 report["fixtureSha256"] != file_sha(ROOT / "engine/integration/qemu-static/memory-topology-test.c") or
                 report["dllSha256"] != identity["dllSha256"]):
                 raise ValueError("physical topology contracts belong to another runtime or are incomplete")
@@ -822,10 +823,32 @@ if __name__ == "__main__":
                 raise ValueError("IOMMU notifier/replay/optional-method coverage missing")
         iommu_evidence = {"memoryIommuPolicyIndependent": True,
             "memoryIommuContractsSha256": file_sha(args.iommu_contracts)}
+    discard_evidence = {}
+    if args.discard_contracts:
+        if not args.iommu_contracts or json.loads(args.discard_contracts.read_text()) != json.loads(args.iommu_contracts.read_text()):
+            raise ValueError("discard/translation policy requires the compared full memory fixture")
+        for name in ("memory-discard.inc", "memory-iommu-translate.inc"):
+            own = inventory["includes"]["system/lqemu-" + name]
+            if own["spdx"] != ["GPL-3.0-or-later"] or own["historical_contributions_clause"] or own["object_count"] != 1:
+                raise ValueError("unexpected discard/translation source provenance")
+        source = (args.source / "system/memory.c").read_text()
+        if (any('#include "lqemu-' + name + '"' not in source for name in ("memory-discard.inc", "memory-iommu-translate.inc")) or
+            any(marker in source for marker in ('RamDiscardManager *memory_region_get_ram_discard_manager(',
+                'void memory_region_set_ram_discard_manager(', 'uint64_t ram_discard_manager_get_min_granularity(',
+                'bool ram_discard_manager_is_populated(', 'int ram_discard_manager_replay_populated(',
+                'void ram_discard_manager_replay_discarded(', 'void ram_discard_manager_register_listener(',
+                'void ram_discard_manager_unregister_listener(', 'bool memory_get_xlat_addr('))):
+            raise ValueError("legacy discard/translation policy remains or own code is not selected")
+        for path in (args.discard_contracts, args.topology_reference):
+            if 'memory discard/translation: replay=3 listener=1 population=2 translations=6 optional=16 failures=5 outputs=atomic' not in json.loads(path.read_text())["output"]:
+                raise ValueError("discard/translation replay/listener/population/output/failure coverage missing")
+        discard_evidence = {"memoryDiscardBridgeIndependent": True,
+            "memoryIommuTranslationPolicyIndependent": True,
+            "memoryDiscardContractsSha256": file_sha(args.discard_contracts)}
     # Runtime acceptance is reused only because every compiled output and all
     # three binaries are unchanged. This pass does not claim new behavior.
     result = {"passed": True, "scope": "reproducible composition/preflight of the existing experimental MCU profile; not complete LQEMU or distribution acceptance",
-        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, **dirty_evidence, **global_dirty_evidence, **ram_services_evidence, **iommu_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
+        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, **dirty_evidence, **global_dirty_evidence, **ram_services_evidence, **iommu_evidence, **discard_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
         "excludedSourceEntries": len(manifest["removed_sources"]), "profileManifestSha256": file_sha(args.source / MARKER),
         "inventorySha256": file_sha(args.inventory), "runtimeAcceptanceSha256": file_sha(args.acceptance),
         "runtimeEvidenceReusedForIdenticalBinaries": True}

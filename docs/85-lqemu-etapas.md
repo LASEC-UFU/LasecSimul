@@ -3468,3 +3468,65 @@ confirmou somente memory.c alterado entre fontes, a unidade própria compilada,
 sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste de
 duas placas não comprova taxa efetiva. Não houve promoção de binários nem
 aprovação integral da biblioteca.
+
+### Etapas 4/8: ponte discard e validação própria de tradução física IOMMU [C, M]
+
+`memory-discard.inc` e `memory-iommu-translate.inc` substituem associação de
+RamDiscardManager, delegação de granularidade/população/replay/listeners e
+validação/exportação de tradução para RAM antes implementadas em `memory.c`.
+A ponte conserva a interface QOM e exige os callbacks obrigatórios; a lógica
+de população, coordenação de listeners e descarte físico pertence ao backend
+de cada manager, que não foi substituído nesta etapa.
+
+Tradução usa o espaço físico global existente, confere RAM, consulta população
+quando há manager e depois verifica a granularidade do intervalo traduzido.
+Somente após sucesso publica ponteiro do host, endereço RAM e readonly da região
+ou permissão da entrada. O indicador has_discard é informação separada: começa
+false e passa a true quando encontra um manager, inclusive se uma verificação
+posterior falha. O marcador outputs=atomic do fixture refere-se aos três outputs
+de dados, não a esse indicador de presença. A busca física e RAMBlock continuam
+backends; não houve ampliação para espaços físicos arbitrários.
+
+Um manager QOM concreto de teste oferece quatro páginas alternadamente
+populadas/descartadas. O fixture confere consultas desalinhadas, replay de ambas
+as classes com clipping, propagação de erro no primeiro callback sem visitar
+o seguinte, registro de listener com replay inicial, remoção e finalização do
+manager uma vez após desassociação. Esse manager controlado não executa
+desalocação física nem substitui virtio-mem ou outro dispositivo real.
+
+Um mapa temporário no espaço físico real contém RAM, alias parcial, RAM readonly,
+RAM gerenciada e MMIO. Seis traduções válidas percorrem as **16 combinações** dos
+quatro outputs opcionais, conferindo ponteiro/offset/endereço/permissões e
+indicador de manager. Cinco falhas cobrem MMIO, lacuna, alias menor que a página,
+RAM descartada e RAM gerenciada com granularidade incompatível. Em cada falha,
+ponteiro/endereço/readonly permanecem sentinelas; o indicador de manager mantém
+seu significado. A última falha também confere a consulta de população antes
+do erro de granularidade.
+
+Candidata e upstream passaram em **175.670 verificações/76 snapshots**, digest
+**b1138635a3d32dad**, com fixture compilado e objetos externos à memória idênticos.
+Os casos novos são equivalentes; as diferenças anteriores de replay coalescido
+e retenção de cache seguem explícitas na referência.
+
+Composição atual: **105 outputs, 86 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 742 inclusões**. Use
+`verify_mcu_profile.py --discard-contracts` junto aos contratos anteriores.
+O gate exige as duas unidades compiladas, ausência das rotinas antigas e
+fixture comparado. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-discard-*.json`.
+
+Estruturas/macros/helpers, TypeInfos/cabeçalhos, backends físicos e demais
+dependências permanecem pendentes; o aviso histórico de memory.c continua.
+Não há aceite específico de IOMMU/manager real nem KVM. A camada não consulta
+relógio do hospedeiro nem muda instantes simulados. Integração completa ao Core,
+desligamento completo e aceite dos fatores 1,00×/1,50×/2,00×/2,50×/3,00×
+continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-discard{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+confirmou somente memory.c alterado entre fontes, as duas unidades próprias
+compiladas, sem inputs mais novos que objetos nem depfiles extras ausentes.
+O autoteste de duas placas não comprova taxa efetiva. Não houve promoção de
+binários nem aprovação integral da biblioteca.

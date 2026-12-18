@@ -13,7 +13,7 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Na composição atual, o perfil contém 103 outputs e 51 entradas de exclusão.
+Na composição atual, o perfil contém 105 outputs e 51 entradas de exclusão.
 `no-dirty-bitmap.c` não registra handlers VMState,
 não aloca estado e recusa mapeamentos não vazios; um mapeamento vazio é aceito.
 Isso não remove as APIs gerais de bitmap do subsistema de bloco.
@@ -23,7 +23,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 84 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 86 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -965,7 +965,24 @@ Use `--iommu-contracts` junto aos contratos anteriores. Composição: 103 output
 Tradução física, discard managers, QOM/TypeInfos/cabeçalhos e backends permanecem
 pendentes. Esta campanha não é aceite de dispositivo IOMMU real nem de KVM.
 
-Resultado atual: `results/2026-12-18-memory-iommu.json`. Passaram 56/56
+Resultado dessa etapa: `results/2026-12-18-memory-iommu.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core, desligamento completo e aceite dos fatores
+1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.
+
+`memory-discard.inc`/`memory-iommu-translate.inc` substituem a ponte de managers
+e a validação/exportação de traduções físicas para RAM. Fixture final:
+175.670 verificações/76 snapshots, replay/erro/listener com manager QOM concreto,
+seis traduções com 16 combinações de saídas opcionais e cinco recusas. Os três
+outputs de dados só mudam após sucesso; presença de manager é informação separada.
+Use `--discard-contracts` junto aos contratos anteriores. Composição: 105 outputs,
+86 compilados, 51 exclusões; inventário: 710 objetos, 709 fontes, 742 inclusões.
+Managers e busca/alocação/descarte físicos continuam backends. Estruturas,
+helpers, QOM/TypeInfos e cabeçalhos continuam pendentes; sem aceite de manager
+ou dispositivo IOMMU real/KVM nesta campanha.
+
+Resultado atual: `results/2026-12-18-memory-discard.json`. Passaram 56/56
 comparações de firmware, seis recargas/109 verificações, seis casos GDB,
 duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
 Integração completa ao Core, desligamento completo e aceite dos fatores

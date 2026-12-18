@@ -310,6 +310,13 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
     iommu_source = Path(__file__).with_name("memory-iommu.inc")
     outputs["system/lqemu-memory-iommu.inc"] = iommu_source.read_bytes()
     inputs.append(iommu_source)
+    memory = between(memory, "RamDiscardManager *memory_region_get_ram_discard_manager(",
+                     '#include "lqemu-memory-ram.inc"',
+                     '#include "lqemu-memory-discard.inc"\n\n#include "lqemu-memory-iommu-translate.inc"\n\n')
+    for name in ("memory-discard.inc", "memory-iommu-translate.inc"):
+        physical_source = Path(__file__).with_name(name)
+        outputs["system/lqemu-" + name] = physical_source.read_bytes()
+        inputs.append(physical_source)
     publication_source = Path(__file__).with_name("memory-publication.inc")
     outputs["system/lqemu-memory-publication.inc"] = publication_source.read_bytes()
     inputs.append(publication_source)
