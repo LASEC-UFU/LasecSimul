@@ -13,12 +13,15 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Na composição atual, o perfil contém 107 outputs e 51 entradas de exclusão.
+Na composição atual, o perfil contém 112 outputs e 51 entradas de exclusão.
 O conteúdo instalado em `system/memory.c` agora vem integralmente de
 `memory-runtime.c`, com suas 26 inclusões próprias enumeradas nesse fonte.
 O compositor instala esses bytes diretamente; os recortes históricos de
-implementações de memória saíram do plano atual. Cabeçalhos públicos e backends
-de QOM/memória ainda são dependências externas pendentes.
+implementações de memória saíram do plano atual. Outros cabeçalhos e backends
+de QOM/memória ainda são dependências externas pendentes. A fronteira pública
+agora usa `include/exec/memory.h`, `lqemu-memory-{types,api,inline}.h` e
+`address-spaces.h` próprios. `memory-internal.h` e os templates de load/store
+continuam identificados como dependências externas.
 `no-dirty-bitmap.c` não registra handlers VMState,
 não aloca estado e recusa mapeamentos não vazios; um mapeamento vazio é aceito.
 Isso não remove as APIs gerais de bitmap do subsistema de bloco.
@@ -28,7 +31,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 88 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 93 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -1020,8 +1023,26 @@ em 107 outputs, 88 compilados, 51 exclusões; inventário: 710 objetos, 709 font
 744 inclusões. `exec/memory.h` continua em 137 objetos e `memory-internal.h` em
 três; cabeçalhos e backends seguem pendentes de aprovação integral.
 
-Resultado atual: `results/2026-12-18-memory-runtime.json`. Passaram 56/56
+Resultado dessa etapa: `results/2026-12-18-memory-runtime.json`. Passaram 56/56
 comparações de firmware, seis recargas/109 verificações, seis casos GDB,
 duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
 Integração completa ao Core, desligamento completo e aceite dos fatores
 1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.
+
+Os cinco cabeçalhos próprios de memória/raízes físicas substituem a antiga
+fronteira pública. Oráculo específico: 853 verificações, digest
+875b1312ae3e3db3 e 170 medidas de layout iguais ao produtor anterior preservado;
+inclui caches/endian, resultados/NULL, RAM/MMIO/erros e leitura constante/variável.
+Contratos completos continuam com 175.862 verificações/76 snapshots, usando o
+cabeçalho novo em candidata/upstream; a prova dos inlines vem do oráculo separado.
+Use `--memory-api-contracts`, referência/aceite/diretório do produtor anterior.
+`verify_memory_api.py` reexecuta o fixture anterior e verifica hashes/layouts e
+cinco fontes compilados. Composição: 112 outputs, 93 compilados, 51 exclusões;
+inventário: 710 objetos, 709 fontes, 747 inclusões. Os três templates LGPL-2.1-or-later,
+memory-internal.h e backends permanecem identificados como dependências externas.
+
+Resultado atual: `results/2026-12-18-memory-api.json`. Passaram oráculo anterior
+reexecutado, layouts/853 verificações de API, 56/56 comparações de firmware,
+seis recargas/109 verificações, seis casos GDB, duas placas, controles ampliados,
+contratos anteriores e 21 testes do motor. Integração completa ao Core,
+desligamento completo e aceite de 1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.

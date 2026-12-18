@@ -3656,3 +3656,73 @@ GDB/controle foram medidos nos binários atuais; a repetição do gate após ess
 ajuste reutilizou essa evidência com hashes idênticos. O autoteste de duas placas
 não comprova taxa efetiva. Não houve promoção de binários nem aprovação integral
 da biblioteca.
+
+### Etapas 4/8: fronteira pública de memória e raízes físicas próprias [C, M]
+
+`include/exec/memory.h` passa a compor os cabeçalhos próprios de tipos, declarações
+e helpers inline `lqemu-memory-{types,api,inline}.h`. `address-spaces.h` também é
+próprio. Os nomes, assinaturas, valores de flags e layouts são contratos de
+compatibilidade com consumidores retidos. Os corpos inline foram implementados
+na unidade própria, incluindo classificação de regiões, resolução iterativa de
+aliases IOMMU, igualdade de seções, leitura direta/continuação, cache de byte e
+bloco, inicialização de observers/cache e conversão de endian. A declaração HMP
+mtree_info sai dessa interface do perfil MCU.
+
+O contador de epoch conserva a convenção existente de atualização serializada,
+sem acrescentar RMW atômico no hotpath. Hints continuam em tempo virtual. Fast
+path de cache escalar preserva o armazenamento de result do chamador; caminhos
+lentos propagam status. Igualdade de seções mantém a exclusão do flag unmergeable
+do contrato anterior. Inicializadores de notifier/listener/cache só modificam
+os campos de seu contrato, preservando os demais. Tradução continua exigindo
+proteção RCU do chamador; leitura direta mantém a própria região crítica.
+
+Antes da instalação, `memory-header-test.c` foi compilado, ligado e executado
+no produtor anterior. EXE/DLL, executável do fixture e cabeçalhos anteriores
+foram preservados em `dist-runtime-before-api`. O mesmo fixture congelado passou
+na candidata em **853 verificações**, digest **875b1312ae3e3db3**, com **170 medidas
+de tamanho/offset idênticas**. Inclui todos os campos de MemoryRegion e dos
+demais registros principais, inclusive os hints adicionados pelo LasecSimul.
+
+O oráculo cobre 24 combinações de largura/endian/offset de cache com bytes
+vizinhos, sentinel de result e NULL; matriz de 64 estados de classificação,
+campos de igualdade, init parcial, aliases IOMMU, epoch com wrap e endian de
+dispositivo. Leituras constantes/variáveis, tamanho zero, RAM, MMIO com atributos,
+erro, intervalo que cruza lacuna e cache lento de leitura/escrita são conferidos.
+Não há aceite específico de host/target big endian, CONFIG_FUZZ, POSIX ou KVM.
+
+Cabeçalhos afetam muitos objetos: os produtores anterior e novo usam seus
+próprios objetos recompilados. O oráculo específico compara comportamento/layout
+entre esses produtores. Em separado, o fixture completo de topologia continua
+comparando candidata e memory.c upstream com os mesmos objetos externos atuais:
+**175.862 verificações/76 snapshots**, digest **b1138635a3d32dad**. Ele também usa
+o cabeçalho novo na referência e não substitui o oráculo específico de inlines.
+As duas diferenças anteriores de replay coalescido/cache seguem explícitas.
+
+`--memory-api-contracts`, com referência/aceite/diretório preservado, acrescenta
+o gate de `verify_memory_api.py`: exige cinco cabeçalhos compilados a partir dos
+bytes do projeto, counts de consumidores, identidade dos produtores, fonte do
+fixture, 170 medidas e resultados, hashes dos helpers retidos e reexecução real
+do executável anterior. O produtor anterior corresponde ao aceite memory-runtime.
+
+Composição atual: **112 outputs, 93 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 747 inclusões**. memory.h e seus três
+módulos próprios estão em **137 objetos** cada; address-spaces.h em **32**.
+Houve recompilação ampla e nova ligação de EXE/DLL. Fontes C de produção ficam
+iguais; a substituição está nos cabeçalhos. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-api-*.json`.
+
+Os três templates memory_ldst*.h.inc mantêm seus avisos LGPL-2.1-or-later e seus
+hashes; não foram reetiquetados nem declarados próprios. memory-internal.h,
+QOM, backends físicos/TCG e outras dependências continuam externos ou pendentes.
+Esta etapa não aprova a DLL inteira. Integração completa ao Core, desligamento
+completo e aceite dos fatores 1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-api{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O gate
+reexecutou o fixture do produtor anterior, confirmou 853 verificações/170 medidas
+e cruzou os cinco cabeçalhos com manifesto/inventário/consumidores atuais.
+Não há inputs mais novos que objetos nem depfiles extras ausentes. O autoteste
+de duas placas não comprova taxa efetiva. Não houve promoção de binários nem
+aprovação integral da biblioteca.

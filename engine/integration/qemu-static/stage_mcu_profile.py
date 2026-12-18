@@ -173,6 +173,10 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
         implementation = Path(__file__).with_name(name.removeprefix("lqemu-"))
         outputs["system/" + name] = implementation.read_bytes()
         inputs.append(implementation)
+    for name in ("memory.h", "lqemu-memory-types.h", "lqemu-memory-api.h", "lqemu-memory-inline.h", "address-spaces.h"):
+        header = Path(__file__).parent / "include/exec" / name
+        outputs["include/exec/" + name] = header.read_bytes()
+        inputs.append(header)
     replication_removed = ["replication.c", "block/replication.c", "net/colo.c", "net/colo-compare.c", "net/colo-stubs.c", "net/filter-rewriter.c"]
     removed = sorted(set(removed + migration_removed + ["migration/channel-block.c", "migration/block-dirty-bitmap.c"] +
                          ["migration/" + name for name in multifd_removed + ["ram.c", "page_cache.c", "xbzrle.c", "cpu-throttle.c", "postcopy-ram.c", "colo.c", "colo-failover.c", "colo-stubs.c"]] + ["qom/qom-qmp-cmds.c", "ui/ui-qmp-cmds.c", "monitor/qmp-cmds.c", "migration/migration.c"] + replication_removed))

@@ -61,6 +61,10 @@ if __name__ == "__main__":
     parser.add_argument("--discard-contracts", type=Path, help="discard-manager delegation and physical IOMMU RAM validation/optional-output/failure contracts")
     parser.add_argument("--support-contracts", type=Path, help="private span/map/event records and typed sparse listener/payload/order/zero-width boundary contracts")
     parser.add_argument("--runtime-contracts", type=Path, help="wholly owned memory root, QOM registration/hierarchy and graph visibility/getter contracts")
+    parser.add_argument("--memory-api-contracts", type=Path, help="public memory declarations/inline API and measured layout contracts")
+    parser.add_argument("--memory-api-reference", type=Path)
+    parser.add_argument("--memory-api-reference-acceptance", type=Path)
+    parser.add_argument("--memory-api-reference-dir", type=Path)
     args = parser.parse_args()
     manifest = json.loads((args.source / MARKER).read_text())
     recomposed = stage(args.source, check=True)
@@ -905,10 +909,18 @@ if __name__ == "__main__":
             "memoryRuntimeContractsSha256": file_sha(args.runtime_contracts),
             "retainedMemoryHeaderDependencies": retained_headers,
             "memoryHeaderAndBackendApprovalPending": True}
+    memory_api_evidence = {}
+    if args.memory_api_contracts:
+        if not args.runtime_contracts or not all((args.memory_api_reference, args.memory_api_reference_acceptance, args.memory_api_reference_dir)):
+            raise ValueError("memory API replacement requires full runtime and preserved producer evidence")
+        from verify_memory_api import verify as verify_memory_api
+        memory_api_evidence = verify_memory_api(args.source, inventory, manifest, identity,
+            args.memory_api_contracts, args.memory_api_reference, args.memory_api_reference_acceptance,
+            args.memory_api_reference_dir)
     # Runtime acceptance is reused only because every compiled output and all
     # three binaries are unchanged. This pass does not claim new behavior.
     result = {"passed": True, "scope": "reproducible composition/preflight of the existing experimental MCU profile; not complete LQEMU or distribution acceptance",
-        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, **dirty_evidence, **global_dirty_evidence, **ram_services_evidence, **iommu_evidence, **discard_evidence, **support_evidence, **runtime_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
+        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, **dirty_evidence, **global_dirty_evidence, **ram_services_evidence, **iommu_evidence, **discard_evidence, **support_evidence, **runtime_evidence, **memory_api_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
         "excludedSourceEntries": len(manifest["removed_sources"]), "profileManifestSha256": file_sha(args.source / MARKER),
         "inventorySha256": file_sha(args.inventory), "runtimeAcceptanceSha256": file_sha(args.acceptance),
         "runtimeEvidenceReusedForIdenticalBinaries": True}
