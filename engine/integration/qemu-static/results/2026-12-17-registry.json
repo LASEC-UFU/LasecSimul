@@ -1,0 +1,52 @@
+{
+  "scope": "development static-registry substitution; full differential acceptance pending",
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "dll_sha256": "fffbcb7a93fde0af4a9613a0b094c2ce5ddd44a1a33b22baf2987e443a1ef35a",
+  "registered_callbacks": 216,
+  "installed_sources": {
+    "util/module.c": "373d1da604d0f5a47028deabb9ba549946f42fb0dcfd73d41db8362b0cae39db",
+    "include/qemu/module.h": "1e910f1a77debdcea4c9f751f7834cd4bd037eb8e661da84e3cf87d368a5a2b1",
+    "include/lqemu/init_registry.h": "7f2c6dc662d08192f7f699c7688cb793ffe55bd2ca0cb023ba944b07cd5babcf"
+  },
+  "source_evidence": {
+    "sha256": "373d1da604d0f5a47028deabb9ba549946f42fb0dcfd73d41db8362b0cae39db",
+    "spdx": [
+      "GPL-3.0-or-later"
+    ],
+    "historical_contributions_clause": false,
+    "objects": [
+      "libqemuutil.a.p/util_module.c.obj"
+    ]
+  },
+  "header_evidence": {
+    "sha256": "1e910f1a77debdcea4c9f751f7834cd4bd037eb8e661da84e3cf87d368a5a2b1",
+    "spdx": [
+      "GPL-3.0-or-later"
+    ],
+    "historical_contributions_clause": false,
+    "object_count": 500
+  },
+  "inputs_newer_than_object": [],
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "functional_tests_passed": [
+    "stm32f405 board and reload in Core fiber",
+    "STM32 HAL board and reload in Core fiber",
+    "two STM32 boards (one fiber, one process)",
+    "standalone QEMU GDB regressions"
+  ],
+  "differential": {
+    "path": "engine/benchmarks/results/2026-12-17-static-module-paused-differential.json",
+    "sha256": "29211426ab8246b30e83c56d9dd0e521e65badcf16f57eb9a5ee971cc779cdbd",
+    "passed": false,
+    "rounds": 7,
+    "runs": 56,
+    "unstable_reference_cases": [
+      "duas"
+    ],
+    "startup_ns": [
+      0
+    ]
+  }
+}

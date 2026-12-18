@@ -763,7 +763,8 @@ void Scheduler::start() {
                         bool news = false;
                         const bool woken = m_pacingWake.wait_until(pacingLock, deadline, [&] {
                             if (!m_running.load(std::memory_order_acquire) ||
-                                m_paused.load(std::memory_order_acquire) || lateWork()) {
+                                m_paused.load(std::memory_order_acquire) ||
+                                m_realTimeRate.load(std::memory_order_relaxed) != pacingRate || lateWork()) {
                                 news = false;
                                 return true;
                             }

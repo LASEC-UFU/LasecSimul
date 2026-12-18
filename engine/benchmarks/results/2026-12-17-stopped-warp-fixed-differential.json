@@ -1,0 +1,1119 @@
+{
+  "binaries": {
+    "a": {
+      "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "dll": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+      "exeSha256": "28ac35220db3b87fcf37ab9094aa26ff303d6d13cee4968a05dd779ea84d78fa",
+      "dllSha256": "14edcca9bb13aba75dbea55dd9f6fd6ecf324232a65118e3006538e17e0b0823"
+    },
+    "b": {
+      "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "dll": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+      "exeSha256": "28ac35220db3b87fcf37ab9094aa26ff303d6d13cee4968a05dd779ea84d78fa",
+      "dllSha256": "14edcca9bb13aba75dbea55dd9f6fd6ecf324232a65118e3006538e17e0b0823"
+    }
+  },
+  "clocks": {
+    "a": "legacy",
+    "b": "rational"
+  },
+  "rounds": 7,
+  "passed": false,
+  "unstableReference": [],
+  "references": {
+    "1": [
+      "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=e8e77dec erros=0",
+      "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+      "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+      "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+      "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+    ],
+    "2": [
+      "[V] 0 n=1000 soma=31597831 min=14597 max=49904 hash=b8f6611f erros=0",
+      "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+      "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+      "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+      "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+    ],
+    "3": [
+      "[V] 0 n=1000 soma=14584601 min=14598 max=14600 hash=56967c94 erros=0",
+      "[V] 1 n=1000 soma=14583917 min=13915 max=14600 hash=5cb1e7a0 erros=0",
+      "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+      "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=d14689b1 erros=0",
+      "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+    ],
+    "duas": [
+      "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+      "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+      "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+      "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+      "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+    ]
+  },
+  "runs": [
+    {
+      "test": "1",
+      "round": 0,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=e8e77dec erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.5347770989483491,
+      "core": 87,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "1",
+      "round": 0,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=1cbb1880 erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.622654686860868,
+      "core": 92,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "1",
+      "round": 1,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=e8e77dec erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.2527467366920653,
+      "core": 95,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "1",
+      "round": 1,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=1cbb1880 erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.6093880122874802,
+      "core": 98,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "1",
+      "round": 2,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=e8e77dec erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.7159488604081194,
+      "core": 93,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "1",
+      "round": 2,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=1cbb1880 erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.4590619206201922,
+      "core": 104,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "1",
+      "round": 3,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=e8e77dec erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.6910020279879563,
+      "core": 103,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "1",
+      "round": 3,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=1cbb1880 erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.6540211251673094,
+      "core": 95,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "1",
+      "round": 4,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=e8e77dec erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.6518943685661183,
+      "core": 89,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "1",
+      "round": 4,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=1cbb1880 erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.1995985558903088,
+      "core": 95,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "1",
+      "round": 5,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=e8e77dec erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.6761078873580408,
+      "core": 96,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "1",
+      "round": 5,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=1cbb1880 erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.6021667479700683,
+      "core": 85,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "1",
+      "round": 6,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=e8e77dec erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.241849282899118,
+      "core": 72,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "1",
+      "round": 6,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=1cbb1880 erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.5473976910674878,
+      "core": 98,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "2",
+      "round": 0,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14597 max=49904 hash=b8f6611f erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.7884489483200148,
+      "core": 92,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "2",
+      "round": 0,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14596 max=49904 hash=a36fec13 erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 2.0996336340977693,
+      "core": 100,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "2",
+      "round": 1,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14597 max=49904 hash=b8f6611f erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.9100087748413852,
+      "core": 85,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "2",
+      "round": 1,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14596 max=49904 hash=a36fec13 erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 2.0777319479726044,
+      "core": 94,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "2",
+      "round": 2,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14597 max=49904 hash=b8f6611f erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 2.11484512203601,
+      "core": 107,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "2",
+      "round": 2,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14596 max=49904 hash=a36fec13 erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.7413591850665544,
+      "core": 103,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "2",
+      "round": 3,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14597 max=49904 hash=b8f6611f erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 2.0954393173330317,
+      "core": 96,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "2",
+      "round": 3,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14596 max=49904 hash=a36fec13 erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 2.1116208979514837,
+      "core": 98,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "2",
+      "round": 4,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14597 max=49904 hash=b8f6611f erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 2.135125661902476,
+      "core": 98,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "2",
+      "round": 4,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14596 max=49904 hash=a36fec13 erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.8016591688018928,
+      "core": 92,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "2",
+      "round": 5,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14597 max=49904 hash=b8f6611f erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 2.076611816302294,
+      "core": 102,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "2",
+      "round": 5,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14596 max=49904 hash=a36fec13 erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.9803410722721895,
+      "core": 92,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "2",
+      "round": 6,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14597 max=49904 hash=b8f6611f erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.9943009779413459,
+      "core": 105,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "2",
+      "round": 6,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=31597831 min=14596 max=49904 hash=a36fec13 erros=0",
+        "[V] 1 n=1000 soma=32116405 min=14596 max=49870 hash=b9a9b4b4 erros=0",
+        "[V] 2 n=1000 soma=31233867 min=14597 max=49928 hash=beccf00d erros=0",
+        "[V] 3 n=1000 soma=31641043 min=14599 max=49856 hash=3de2c465 erros=0",
+        "[V] 4 n=1000 soma=32169094 min=14597 max=49910 hash=ec890534 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.8204696174328292,
+      "core": 102,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "3",
+      "round": 0,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584601 min=14598 max=14600 hash=56967c94 erros=0",
+        "[V] 1 n=1000 soma=14583917 min=13915 max=14600 hash=5cb1e7a0 erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=d14689b1 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.2612444507912142,
+      "core": 100,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "3",
+      "round": 0,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584600 min=14598 max=14600 hash=111898cb erros=0",
+        "[V] 1 n=1000 soma=14583918 min=13916 max=14600 hash=502bfd9f erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=e45afcd9 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.2442273647056956,
+      "core": 93,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "3",
+      "round": 1,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584601 min=14598 max=14600 hash=56967c94 erros=0",
+        "[V] 1 n=1000 soma=14583917 min=13915 max=14600 hash=5cb1e7a0 erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=d14689b1 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.2217738269152871,
+      "core": 103,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "3",
+      "round": 1,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584600 min=14598 max=14600 hash=111898cb erros=0",
+        "[V] 1 n=1000 soma=14583918 min=13916 max=14600 hash=502bfd9f erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=e45afcd9 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.3140083149178465,
+      "core": 101,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "3",
+      "round": 2,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584601 min=14598 max=14600 hash=56967c94 erros=0",
+        "[V] 1 n=1000 soma=14583917 min=13915 max=14600 hash=5cb1e7a0 erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=d14689b1 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.1876939569725116,
+      "core": 100,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "3",
+      "round": 2,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584600 min=14598 max=14600 hash=111898cb erros=0",
+        "[V] 1 n=1000 soma=14583918 min=13916 max=14600 hash=502bfd9f erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=e45afcd9 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.0533860903906669,
+      "core": 93,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "3",
+      "round": 3,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584601 min=14598 max=14600 hash=56967c94 erros=0",
+        "[V] 1 n=1000 soma=14583917 min=13915 max=14600 hash=5cb1e7a0 erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=d14689b1 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.2443655937156037,
+      "core": 106,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "3",
+      "round": 3,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584600 min=14598 max=14600 hash=111898cb erros=0",
+        "[V] 1 n=1000 soma=14583918 min=13916 max=14600 hash=502bfd9f erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=e45afcd9 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.1261690468680245,
+      "core": 95,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "3",
+      "round": 4,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584601 min=14598 max=14600 hash=56967c94 erros=0",
+        "[V] 1 n=1000 soma=14583917 min=13915 max=14600 hash=5cb1e7a0 erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=d14689b1 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.0761526056576418,
+      "core": 94,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "3",
+      "round": 4,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584600 min=14598 max=14600 hash=111898cb erros=0",
+        "[V] 1 n=1000 soma=14583918 min=13916 max=14600 hash=502bfd9f erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=e45afcd9 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.1825201366595408,
+      "core": 93,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "3",
+      "round": 5,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584601 min=14598 max=14600 hash=56967c94 erros=0",
+        "[V] 1 n=1000 soma=14583917 min=13915 max=14600 hash=5cb1e7a0 erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=d14689b1 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.1298460089591316,
+      "core": 96,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "3",
+      "round": 5,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584600 min=14598 max=14600 hash=111898cb erros=0",
+        "[V] 1 n=1000 soma=14583918 min=13916 max=14600 hash=502bfd9f erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=e45afcd9 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.2331900958025246,
+      "core": 106,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "3",
+      "round": 6,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584601 min=14598 max=14600 hash=56967c94 erros=0",
+        "[V] 1 n=1000 soma=14583917 min=13915 max=14600 hash=5cb1e7a0 erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=d14689b1 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.1448290859295975,
+      "core": 74,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "3",
+      "round": 6,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584600 min=14598 max=14600 hash=111898cb erros=0",
+        "[V] 1 n=1000 soma=14583918 min=13916 max=14600 hash=502bfd9f erros=0",
+        "[V] 2 n=1000 soma=14583919 min=13919 max=14601 hash=a0a1b798 erros=0",
+        "[V] 3 n=1000 soma=14583918 min=13917 max=14600 hash=e45afcd9 erros=0",
+        "[V] 4 n=1000 soma=14583920 min=13918 max=14600 hash=ad7caa6e erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.3492013075549663,
+      "core": 94,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "duas",
+      "round": 0,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.7887558320013508,
+      "core": 80,
+      "qemu": 59,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "duas",
+      "round": 0,
+      "version": "b",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.6775610097213446,
+      "core": 78,
+      "qemu": 78,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "duas",
+      "round": 1,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.7460392109594107,
+      "core": 83,
+      "qemu": 90,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "duas",
+      "round": 1,
+      "version": "b",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.7765667581463132,
+      "core": 86,
+      "qemu": 97,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "duas",
+      "round": 2,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.65580809314095,
+      "core": 80,
+      "qemu": 82,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "duas",
+      "round": 2,
+      "version": "b",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.8366332241412702,
+      "core": 92,
+      "qemu": 97,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "duas",
+      "round": 3,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.8118573053342144,
+      "core": 90,
+      "qemu": 95,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "duas",
+      "round": 3,
+      "version": "b",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.708537544234799,
+      "core": 90,
+      "qemu": 87,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "duas",
+      "round": 4,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.8702893011889019,
+      "core": 89,
+      "qemu": 92,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "duas",
+      "round": 4,
+      "version": "b",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.810609012048985,
+      "core": 94,
+      "qemu": 99,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "duas",
+      "round": 5,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.7753910853939605,
+      "core": 90,
+      "qemu": 93,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "duas",
+      "round": 5,
+      "version": "b",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.8189436509514229,
+      "core": 72,
+      "qemu": 62,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    },
+    {
+      "test": "duas",
+      "round": 6,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.8888150927510147,
+      "core": 83,
+      "qemu": 91,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "duas",
+      "round": 6,
+      "version": "b",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "startupNs": 0,
+      "x": 0.9741983953935467,
+      "core": 87,
+      "qemu": 97,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": true
+    }
+  ]
+}

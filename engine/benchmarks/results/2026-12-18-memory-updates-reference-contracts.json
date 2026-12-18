@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "checks": 171748,
+  "snapshots": 76,
+  "digest": "b1138635a3d32dad",
+  "returncode": 0,
+  "output": "memory publication: spaces=2 listeners=2 nested=1 noop=1 retained=1\nmemory updates: priorities=2 mapping=5 logging=2 eventfd=2 noop=1\nmemory topology contracts: 171748 checks 76 snapshots digest=b1138635a3d32dad\nmemory view readers: threads=4 iterations=333554\n",
+  "scope": "physical topology/dispatch aliases, overlap, clipping, attributes and updates; not whole memory subsystem",
+  "fixtureSha256": "91dae294b9983f4946390679cc6a1edddf9cea0f4de49ab03d7b80224ebf006f",
+  "fixtureObjectSha256": "5a5fef46bafd478c55c97b25d53e46fe10f05f8d29da82bff7506112ce9bd958",
+  "executableSha256": "c812e95f394f7dea83e725d3bb9fb4dae681e46446266e3f27aea5eb7798148d",
+  "memorySourceSha256": "35ee5901f9bfc37ac597660cacfa800545eefb5a3690b5287779818a20bea823",
+  "memoryObjectSha256": "2190b6dea564211921e7d5c023590ba3da1e6cac945ef8655adbcd4b50b26e3d",
+  "memoryObject": "lqemu-memory-topology-upstream.obj",
+  "runtimeObjectsSha256": "0702699db6973d23f0760e18f41491ea8668472c2ffe8beacf2483c0504bb35f",
+  "upstreamMemoryReference": true,
+  "dllSha256": "7a81a4dd08792338fb1cc5cac1d5d8a3d4a9570784f09672739fa24907205e83",
+  "readerThreads": 4,
+  "readerIterations": 333554,
+  "publicationContracts": true,
+  "updateContracts": true
+}

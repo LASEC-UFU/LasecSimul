@@ -1,0 +1,114 @@
+{
+  "binaries": {
+    "a": {
+      "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-uart-before-wire\\qemu-system-arm.exe",
+      "dll": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-uart-before-wire\\lqemu-arm.dll",
+      "exeSha256": "0ddf811b378355e1f3d07c0dbdf3980504b1cf754b07da3889100b28872d7529",
+      "dllSha256": "12884c2871e272cb4b9f928cf56452e9bb3ae63118089e89af7087e8d2d7a62b"
+    },
+    "b": {
+      "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "dll": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+      "exeSha256": "befbdf39386c8a6405b3aa6ae7432daec7c9d63c975d9ef679fed0883f451712",
+      "dllSha256": "cf8215e0112a81a09f4b0263bdd798bd682b39267982278a5e2c6f97d049370b"
+    }
+  },
+  "clocks": {
+    "a": "legacy",
+    "b": "legacy"
+  },
+  "uartModes": {
+    "a": "legacy",
+    "b": "rational"
+  },
+  "rounds": 2,
+  "passed": false,
+  "unstableReference": [],
+  "references": {
+    "1": [
+      "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=e8e77dec erros=0",
+      "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+      "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+      "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+      "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+    ]
+  },
+  "runs": [
+    {
+      "test": "1",
+      "round": 0,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=e8e77dec erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.372815766139451,
+      "core": 98,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "1",
+      "round": 0,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14585395 min=14594 max=14607 hash=ca7e045c erros=0",
+        "[V] 1 n=1000 soma=14584675 min=13881 max=14614 hash=a8ff4093 erros=0",
+        "[V] 2 n=1000 soma=14584675 min=13881 max=14607 hash=37d844f7 erros=0",
+        "[V] 3 n=1000 soma=14584676 min=13881 max=14607 hash=0d177411 erros=0",
+        "[V] 4 n=1000 soma=14584675 min=13881 max=14607 hash=8ad3b1cc erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.2325838251670245,
+      "core": 95,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "1",
+      "round": 1,
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584595 min=14593 max=14606 hash=e8e77dec erros=0",
+        "[V] 1 n=1000 soma=14583875 min=13881 max=14606 hash=6073008d erros=0",
+        "[V] 2 n=1000 soma=14583875 min=13881 max=14606 hash=b4854075 erros=0",
+        "[V] 3 n=1000 soma=14583877 min=13881 max=14606 hash=3ee36f7b erros=0",
+        "[V] 4 n=1000 soma=14583875 min=13881 max=14607 hash=93494bf1 erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.4458654476211714,
+      "core": 102,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "test": "1",
+      "round": 1,
+      "version": "b",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14585395 min=14594 max=14607 hash=ca7e045c erros=0",
+        "[V] 1 n=1000 soma=14584675 min=13881 max=14614 hash=a8ff4093 erros=0",
+        "[V] 2 n=1000 soma=14584675 min=13881 max=14607 hash=37d844f7 erros=0",
+        "[V] 3 n=1000 soma=14584676 min=13881 max=14607 hash=0d177411 erros=0",
+        "[V] 4 n=1000 soma=14584675 min=13881 max=14607 hash=8ad3b1cc erros=0"
+      ],
+      "startupNs": 0,
+      "x": 1.2565858258284324,
+      "core": 92,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    }
+  ]
+}

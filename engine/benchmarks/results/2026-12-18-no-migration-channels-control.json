@@ -1,0 +1,139 @@
+{
+  "passed": true,
+  "scope": "HMP unavailable, QMP capabilities/status/reset/quit retained; GDB tested separately",
+  "exeSha256": "59a7cb35f0ecea6cda7a2dde2ec1ba5c28c1f88128a5f4657c011f9168186d8e",
+  "noMigration": true,
+  "incomingRejectedStderr": "qemu-system-arm.exe: -incoming tcp:127.0.0.1:1: Migration is unavailable in the LQEMU MCU library profile\n",
+  "rejectedStderr": "qemu-system-arm.exe: -monitor stdio: HMP is unavailable in the LQEMU MCU library profile\n",
+  "replies": [
+    {
+      "return": {},
+      "id": 0
+    },
+    {
+      "id": 1,
+      "error": {
+        "class": "GenericError",
+        "desc": "HMP is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 2,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 3,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 4,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 5,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 6,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 7,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 8,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 9,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 10,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 11,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 12,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 13,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 14,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": {},
+      "id": 15
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 16
+    },
+    {
+      "return": {},
+      "id": 17
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 18
+    },
+    {
+      "return": {},
+      "id": 19
+    }
+  ],
+  "output": ""
+}

@@ -1,0 +1,42 @@
+{
+  "passed": true,
+  "scope": "HMP unavailable, QMP capabilities/status/reset/quit retained; GDB tested separately",
+  "exeSha256": "87ed9bda2977b172ef80d751a4074a80bb420192614cea2832632a5b5b656fd2",
+  "rejectedStderr": "qemu-system-arm.exe: -monitor stdio: HMP is unavailable in the LQEMU MCU library profile\n",
+  "replies": [
+    {
+      "return": {},
+      "id": 0
+    },
+    {
+      "id": 1,
+      "error": {
+        "class": "GenericError",
+        "desc": "HMP is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 2
+    },
+    {
+      "return": {},
+      "id": 3
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 4
+    },
+    {
+      "return": {},
+      "id": 5
+    }
+  ],
+  "output": ""
+}

@@ -1,0 +1,69 @@
+{
+  "accepted": false,
+  "reason": "repeatable after stopped-CPU warp correction, but rational and legacy single-board cases differ",
+  "campaign": "engine/benchmarks/results/2026-12-17-stopped-warp-fixed-differential.json",
+  "binaries": {
+    "a": {
+      "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "dll": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+      "exeSha256": "28ac35220db3b87fcf37ab9094aa26ff303d6d13cee4968a05dd779ea84d78fa",
+      "dllSha256": "14edcca9bb13aba75dbea55dd9f6fd6ecf324232a65118e3006538e17e0b0823"
+    },
+    "b": {
+      "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "dll": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+      "exeSha256": "28ac35220db3b87fcf37ab9094aa26ff303d6d13cee4968a05dd779ea84d78fa",
+      "dllSha256": "14edcca9bb13aba75dbea55dd9f6fd6ecf324232a65118e3006538e17e0b0823"
+    }
+  },
+  "stage": {
+    "mode": "experimental rational TCG clock",
+    "activation": "LASECSIMUL_LQEMU_CLOCK=rational",
+    "sources": {
+      "engine/core/src/time.c": "2f43b719547a1ffcbe449776d590e908ee245fbf5ba1e717f1315a167c9fef0c",
+      "engine/core/include/lqemu/time.h": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987",
+      "engine/integration/qemu-static/icount-rational.inc": "ee71205eb0f71b6cdc1b7cc829b4d05f6e800105496069bbc2476b2eebf010c5",
+      "engine/integration/qemu-static/rx-trace.inc": "8a2b24438b0c119f3f91a8a10e9c7be6e1a6c4bc8d0251e0dac040c5c04706a3",
+      "engine/integration/qemu-static/warp-trace.inc": "893995b16263a291550fd1daafc0da23dd69d60fd4e8cdb78b45768f2a09a420"
+    },
+    "outputs": {
+      "accel/tcg/icount-common.c": "f006b1586259b8106b09abbf3ed69e8af1a96ab5534d75ad6f8dbde53dfb92e6",
+      "include/sysemu/cpu-timers.h": "f8b6356817585dc2d59c7bd4743ac348e42c1b33c15bd3182708f95fefd33171",
+      "system/vnext_b.c": "88b15230641ab494dfb64e7e5b8d3d963c7f6ccc71f42eafc574bb3860f4bcf0",
+      "include/lqemu/time.h": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987",
+      "system/lqemu-rx-trace.inc": "8a2b24438b0c119f3f91a8a10e9c7be6e1a6c4bc8d0251e0dac040c5c04706a3",
+      "accel/tcg/lqemu-rational-clock.inc": "5617c1e8b444b83022c1168c7259ac0395fe67fd4ba9339cd41d294e0b0d257b",
+      "accel/tcg/lqemu-warp-trace.inc": "893995b16263a291550fd1daafc0da23dd69d60fd4e8cdb78b45768f2a09a420"
+    }
+  },
+  "first_5000_rx_candidate_minus_legacy_ns": {
+    "1": {
+      "0": 4880,
+      "-6": 120
+    },
+    "2": {
+      "0": 4958,
+      "1": 42
+    },
+    "3": {
+      "0": 4502,
+      "-6": 498
+    },
+    "duas": {
+      "0": 5000
+    }
+  },
+  "checks": {
+    "engine_ctest": "7/7 MSVC Release",
+    "gcc_time_events": "pass C11 -O2 -Wall -Wextra -Werror",
+    "core_fiber_board_reload": "pass",
+    "core_fiber_hal": "pass",
+    "standalone_qemu_gdb_regressions": "pass"
+  },
+  "inventory": "engine/build/audit/p5-rational-clock-inventory.json",
+  "limitations": [
+    "QEMU timer queue and GPL-2.0-only dependencies remain",
+    "Only one concurrent Core MCU uses fiber in current P5",
+    "No release binaries promoted"
+  ]
+}

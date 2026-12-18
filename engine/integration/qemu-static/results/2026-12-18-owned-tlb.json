@@ -1,0 +1,21 @@
+{
+  "scope": "experimental owned memory/DBGMCU path; old TLB/address-space and other peripherals remain",
+  "activation": "LASECSIMUL_LQEMU_MEMORY=owned",
+  "shared_physical_bus_verified": true,
+  "owned_tlb_backing_verified": true,
+  "storage_scope": "descriptor-derived six-region physical map; backing retained; QEMU RAMBlocks/TLB remain",
+  "dll_sha256": "b08e5854f42ab32c75ed80fed473aa5de568620e5abecaaa44b692171326314b",
+  "core_sha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "firmware_sha256": "c02c16c1eb8490cd1e898fc59bd05c2c1dfc8aecb56b43a8cf38adf67baf628d",
+  "differential_runs": 56,
+  "fast_and_generic_reload_campaigns_passed": true,
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "evidence": {
+    "engine\\build\\audit\\p5-owned-tlb-inventory.json": "36aae707ecbd989cc54c2acc8e92fafaf37e65a5f2fc75a74641eeef807048e5",
+    "engine\\benchmarks\\results\\2026-12-18-owned-tlb-differential.json": "6130215626027cb1e068c7e35b56c551088e1601abadbdda9a920728ae90713f",
+    "engine\\benchmarks\\results\\2026-12-18-owned-tlb.json": "cb9b645fb87dbe335d6b5f11d8aa5ff6bca9b8d6bc8560d8a1beddb1c44fed13",
+    "engine\\benchmarks\\results\\2026-12-18-owned-tlb-generic.json": "3e91757294feb5766621d4c53b5e57151d964d8f66058c3f630ddab88cebc7b1"
+  }
+}

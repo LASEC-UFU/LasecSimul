@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "scope": "composed MCU memory/lifecycle; no HMP, external QOM/display control, migration transport/channel, snapshots, dirty bitmap migration or multifd; remaining dependencies not approved",
+  "dllSha256": "50c2cd08d36c8bc1b32cf6113ecbeea06d9524c25492ed92e50a5b1c0ec885b2",
+  "exeSha256": "baa5cc3af466e3a54ec4ef7838eed1b6f4b6f9008612848498cc170571606c48",
+  "coreSha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "manifestSha256": "90967c8036fdbf171ad3bfb2a8c82d684d29bd1e747ca9f6f457fc02d105ee26",
+  "inventorySha256": "dc2ce064d1d018e97797aa48ba32d1cccbbbbb0a1b7ad9dc95d8714e020a33a5",
+  "controlsSha256": "320b6c77d3cc54da2bb657fe65e061bea489e3136eaf256aa4c92d00aa258d8f",
+  "lifecycleSha256": "d85a6f8e80411d3fad987ca19742da4e6da5febcc01f359b456727812f587203",
+  "differentialSha256": "3faa1e16cfe42f5e666f57588a0c31281975286c6f6a263d5802c15065db8c29",
+  "gdb": {
+    "scriptSha256": "34e761663a5d28c83ae03bedc80f2cc7fd82088c415071c847caaabe9c69e883",
+    "output": "  ok     GDB without HMP terminal: unsupported monitor command leaves memory/step available\n  ok     leitura com o MPU de 32 bytes (issue 2697): MPU_CTRL=0x5, flash 0x8000191 -> 0x8000191, SRAM 0x0 -> 0x0\n  ok     passo numa instrucao indefinida (issue 105): pc=0x8000190 (tratador 0x8000190), excecao 3\n  ok     owned DBGMCU: CPU/GDB share masks and byte lanes: ID read-only; executed word store and GDB byte/halfword writes agree\n  ok     owned storage: boot alias, RAM, CCM, read-only flash and system ROM: CPU stores and debugger reads agree; flash alias and identity preserved\n  ok     SRAM bitband: CPU word accesses, debugger reads and byte fallback: bit 0 selected; neighboring bits and legacy byte store preserved\ntudo certo\n"
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "scope": "notification list replacement only; not a distribution approval",
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "dll_sha256": "5636c9b7cd12d95ce25e592c7f9e74123ea7866cea2031d159a0fa189820fd42",
+  "replacements": {
+    "util/notify.c": {
+      "sha256": "3612c3442686ddf2b4f58f25673f6af96a9a981ec616657cf778896076227284",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "objects": [
+        "libqemuutil.a.p/util_notify.c.obj"
+      ]
+    },
+    "include/qemu/notify.h": {
+      "sha256": "04d5ef5c5e21005521010db988a8f7ecea9cf789176eb0aa9bab8d919578a459",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "object_count": 421
+    }
+  },
+  "differential_passed": true,
+  "differential_runs": 56,
+  "inventory_sha256": "c1d258743bf1e3c4f25a4718714495217d1480e8a5b99fbff3e1a215dffb4214",
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "differential_sha256": "65d5dd217d06d350c50cbaab57c4d2aa0a80276099ddcb4cadc4dd84639007f9",
+  "functional_checks": {
+    "core_fiber_two_boards_reload": "passed",
+    "core_fiber_hal_rational_clock": "passed",
+    "standalone_qemu_gdb_regressions": "passed",
+    "msvc_engine_ctest": "9/9 passed",
+    "gcc_notify_strict_c11": "passed",
+    "logs": [
+      {
+        "path": "C:/Temp/lqemu-notify-two.log",
+        "sha256": "f531ddcd58d474da674d1014d6ac1a1648410dabdc4c09a3bfbeff7028538511",
+        "fiber_creations": 2,
+        "main_returns": 2
+      },
+      {
+        "path": "C:/Temp/lqemu-notify-hal.log",
+        "sha256": "9b14ebac511bb915cc51a725c90fed86377b9959f80e2c13167c6ea9f222e7af",
+        "fiber_creations": 2,
+        "main_returns": 2
+      }
+    ]
+  },
+  "source_hash_delta_from_pre_notify_inventory": [
+    "util/notify.c",
+    "include/qemu/notify.h"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "scope": "staging from local upstream Git objects without checkout or prior manifests; no fresh binary build claimed",
+  "target": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\profile-repro-bc7b16f6",
+  "outputs": 60,
+  "manifestSha256": "7d8e9cc8d699513dc68a6d8426baacc577b462b6f7a0771f47623a8b94394ca1"
+}

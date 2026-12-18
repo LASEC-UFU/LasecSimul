@@ -1,0 +1,48 @@
+{
+  "scope": "first owned MMIO region (STM32F405 DBGMCU); old TLB/address-space and other peripherals remain",
+  "passed": false,
+  "error": "reload 0 TCG bypass performed real reads/writes before owned map release",
+  "owned": true,
+  "generic": true,
+  "rounds": 6,
+  "checks": [
+    {
+      "passed": true,
+      "label": "unstarted owned map released without CPU traffic"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": false,
+      "label": "reload 0 TCG bypass performed real reads/writes before owned map release"
+    }
+  ],
+  "runs": [
+    {
+      "round": 0,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] memory=owned DBGMCU mapped generic=1\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n"
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+    "exeSha256": "f52f20ab7a78aaf378c70649e9d8808c094266b5c9ed16b6cd18309c9df29cc9",
+    "dllSha256": "79568a14c4842e2dda4529dae22c577d2eb9ed70d9d541b55f4fd569f2799c6d"
+  },
+  "coreSha256": "cd6d1ae8191296c2b7179e372488bff94e989c414b36ef185d669ac63f001494",
+  "firmwareSha256": "c02c16c1eb8490cd1e898fc59bd05c2c1dfc8aecb56b43a8cf38adf67baf628d"
+}

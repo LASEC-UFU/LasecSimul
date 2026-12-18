@@ -1,0 +1,50 @@
+{
+  "scope": "host thread-pool source/header replacement only; AIO infrastructure remains; not distribution approval",
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "dll_sha256": "dcca7b49e61d0488a8d8e7a6445ea756d7f8da37c173b0c2638ffb730780b19f",
+  "replacements": {
+    "util/thread-pool.c": {
+      "sha256": "63c1e4ae3bb5737fc3ae72800a0bc8a102d8637272767c2986453e328ca05fc6",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "objects": [
+        "libqemuutil.a.p/util_thread-pool.c.obj"
+      ]
+    },
+    "include/block/thread-pool.h": {
+      "sha256": "f9c6c902079c8a029291d10628b0e6e342fbc0301b6ee61631d722f07c27b617",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "object_count": 6
+    }
+  },
+  "differential_passed": true,
+  "differential_runs": 56,
+  "inventory_sha256": "ab6ac4368eee344c2a8fbec4e08a178285ee768437a63065677d400622dc1521",
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "differential_sha256": "0fe822f197f8f04cf453ecb34b631fdd405480d22e0763f7510b68bc39ab1fd0",
+  "contracts": {
+    "reference_passed": true,
+    "candidate_passed": true,
+    "cases_each": 6,
+    "candidate_pool_object_sha256": "3bf5079879368b945b3cf3f8ca8829362a47dc6c5ac0809038f64c6c8960a480"
+  },
+  "contract_reports": {
+    "engine\\benchmarks\\results\\2026-12-18-thread-pool-reference.json": "e38e2af00ca512f94c09353f3abfec4c90d821375766bd91a1b2c4e1c121b545",
+    "engine\\benchmarks\\results\\2026-12-18-thread-pool-candidate.json": "0bb453bffac3b8539a75adb943c5b88420f3a6777d7df5a0a31b2c995c41dc71"
+  },
+  "lifecycle": {
+    "cases": 4,
+    "pool_lifetimes": 21,
+    "handles_before": 128,
+    "handles_warmed": 126,
+    "handles_after": 126,
+    "report_sha256": "bac1bdb22deca75279cac2347428fb119bfa1296d52e32141d47a0c3a6e61838"
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "scope": "Windows Core private bytes of loaded/stopped instances; module retained; no unload approval",
+  "passed": true,
+  "rounds": 5,
+  "samples": [
+    {
+      "round": 0,
+      "loaded": {
+        "privateBytes": 166445056,
+        "workingSetBytes": 31416320,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 166240256,
+        "workingSetBytes": 31289344,
+        "threads": 6
+      },
+      "releasedCodeBytes": 0,
+      "rcuJoined": true
+    },
+    {
+      "round": 1,
+      "loaded": {
+        "privateBytes": 317157376,
+        "workingSetBytes": 45432832,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 316952576,
+        "workingSetBytes": 45289472,
+        "threads": 6
+      },
+      "releasedCodeBytes": 0,
+      "rcuJoined": true
+    },
+    {
+      "round": 2,
+      "loaded": {
+        "privateBytes": 469659648,
+        "workingSetBytes": 59465728,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 469454848,
+        "workingSetBytes": 59322368,
+        "threads": 6
+      },
+      "releasedCodeBytes": 0,
+      "rcuJoined": true
+    },
+    {
+      "round": 3,
+      "loaded": {
+        "privateBytes": 621404160,
+        "workingSetBytes": 73441280,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 621199360,
+        "workingSetBytes": 73297920,
+        "threads": 6
+      },
+      "releasedCodeBytes": 0,
+      "rcuJoined": true
+    },
+    {
+      "round": 4,
+      "loaded": {
+        "privateBytes": 774197248,
+        "workingSetBytes": 88526848,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 773992448,
+        "workingSetBytes": 88383488,
+        "threads": 6
+      },
+      "releasedCodeBytes": 0,
+      "rcuJoined": true
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-rcu-before-tcg-exit\\qemu-system-arm.exe",
+    "exeSha256": "ecbb4a092da5b69b7e470a1e2538279cf5211a48382b17738e544aed334454fa",
+    "dllSha256": "0d091f81e242d2fb397142e0d24531e42b5dd632747a966f897e1de07e2d1967"
+  },
+  "coreSha256": "8a76edfc599a1f96ea4b1ed925df6252772e44df7281920b070b7bb18908461d",
+  "flags": {
+    "rcuStop": "1",
+    "tcgRelease": "1"
+  },
+  "fiberCreations": 5,
+  "fiberExits": 5
+}

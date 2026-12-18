@@ -1,0 +1,40 @@
+{
+  "passed": true,
+  "facade_fields": 60,
+  "rounds": 256,
+  "checksums": {
+    "old": "3159247816f08e4e",
+    "new": "3159247816f08e4e"
+  },
+  "operand_evaluation": "value then storage; each once",
+  "constant_diagnostics": {
+    "old-unsigned-7": "accepted",
+    "old-unsigned-8": "overflow rejected",
+    "old-signed-3": "accepted",
+    "old-signed-4": "accepted",
+    "old-signed--4": "accepted",
+    "new-unsigned-7": "accepted",
+    "new-unsigned-8": "overflow rejected",
+    "new-signed-3": "accepted",
+    "new-signed-4": "accepted",
+    "new-signed--4": "accepted"
+  },
+  "reference_header_sha256": "8445e8cbe1cafe18b39cd8633e284d58d666a59b448bb2530359861ef2843f73",
+  "narrow_signed_extraction": "new facade checked against bitwise oracle; legacy sextract8/16 helpers absent",
+  "legacy_helpers_confirmed_missing": [
+    "sextract8",
+    "sextract16"
+  ],
+  "engine_bitwise_oracle": {
+    "passed": true,
+    "ranges": 2080,
+    "samples_per_range": 32,
+    "stdout": "register fields: 0 failures\n"
+  },
+  "sources": {
+    "engine/core/include/lqemu/field.h": "925d28ab25d6372420b6a9208c4f43a6e9ea2e8a8159e5c150133bfa18570609",
+    "engine/integration/qemu-static/include/hw/registerfields.h": "7a12eedee408cbe69193c032fc3910647761330536d8887e2b9bc3f0b6ade6ca",
+    "engine/tests/field_test.c": "77895cb6a7b809ca2cafe82f57fbbd80599920f740198313ed83132188fa24b5",
+    "engine/integration/qemu-static/test_fields_reference.py": "7506ba1c9b89910593e6e3e90fce971ee7fab4aa4c21198df0cebfce1138cb21"
+  }
+}

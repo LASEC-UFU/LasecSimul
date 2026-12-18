@@ -3,9 +3,14 @@
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(LASECSIMUL_CORE_INCLUDE ${CMAKE_CURRENT_LIST_DIR}/../../core/include)
+set(LASECSIMUL_ENGINE_ROOT ${CMAKE_CURRENT_LIST_DIR}/../../engine)
+enable_language(C)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
 
 function(lasecsimul_mcu_adapter)
   add_library(adapter SHARED ${ARGN})
+  target_sources(adapter PRIVATE ${LASECSIMUL_ENGINE_ROOT}/core/src/time.c ${LASECSIMUL_ENGINE_ROOT}/signal/src/uart.c)
   if(WIN32)
     target_compile_definitions(adapter PRIVATE
       NOMINMAX
@@ -20,6 +25,8 @@ function(lasecsimul_mcu_adapter)
   endif()
   target_include_directories(adapter PRIVATE
     ${LASECSIMUL_CORE_INCLUDE}
+    ${LASECSIMUL_ENGINE_ROOT}/core/include
+    ${LASECSIMUL_ENGINE_ROOT}/signal/include
     ${CMAKE_CURRENT_SOURCE_DIR} # chip.hpp
   )
   set_target_properties(adapter PROPERTIES CXX_VISIBILITY_PRESET hidden)

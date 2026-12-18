@@ -12,6 +12,7 @@
 #include <span>
 #include <string>
 #include <stdexcept>
+#include <unordered_map>
 #include <vector>
 #include "lasecsimul/IComponentModel.hpp"
 #include "lasecsimul/IMcuAdapter.hpp"
@@ -182,6 +183,11 @@ public:
     void setPinSteady(size_t localPinIndex, bool steady); // ver IMcuAdapter::setPinSteady
     void setPinFeedsBack(size_t localPinIndex, int32_t feedsBack); // ver IMcuAdapter::setPinFeedsBack
     void setPinPeerReachable(size_t localPinIndex, bool reachable); // ver IMcuAdapter::setPinPeerReachable
+    /* A entrega do byte (ABI 3.12, docs/85): o pino esta' num fio que so' liga pinos de outros MCUs, os de `receivers` (vazio:
+     * nao esta'). Cada quadro de UART que comeca a sair por ele vai, no mesmo instante, ao receptor do outro lado, que o
+     * decodifica de antemao e entrega o byte ao guest com a hora marcada (so' com um QEMU de transporte 1.7). */
+    void setPinUartLink(size_t localPinIndex, std::vector<std::pair<McuComponent*, uint32_t>> receivers);
+    uint64_t uartFramesAccepted() const { return m_uartFramesAccepted.load(std::memory_order_relaxed); }
     void setSpiBytePairs(std::vector<uint32_t> clockPins, std::vector<uint32_t> dataPins,
                          std::vector<uint32_t> misoPins);
     /** Repassa pro adaptador concreto -- ver `IMcuAdapter::resolveI2cPinIndex`. `McuComponent`
@@ -648,6 +654,12 @@ private:
     // ABI 3.12: quanto este MCU anda a frente dos outros do grupo (get_peer_lookahead_ns), refeito quando o adaptador muda
     std::optional<uint64_t> m_peerLookaheadEpoch;
     uint64_t m_peerLookaheadNs = 0;
+    // A entrega do byte: os receptores de cada pino ligado (setPinUartLink) e quantos quadros este aceitou de outro.
+    std::unordered_map<uint32_t, std::vector<std::pair<McuComponent*, uint32_t>>> m_uartLinks;
+    std::atomic<uint64_t> m_uartFramesAccepted{0};
+    // Os quadros que comecaram a sair desde a ultima vez vao aos receptores, com o mutex deste; os deles, com o de cada um.
+    void forwardUartFramesLocked(std::vector<DeferredSchedulerCall>* deferred);
+    bool acceptUartFrame(const LsdnUartFrame& frame, std::vector<DeferredSchedulerCall>* deferred);
     std::vector<Wakeup> m_moduleWakeups;
     // Segundo despertar, rígido, de módulos que o publicam (o TWAI): ver scheduleModuleHardWakeup().
     std::vector<Wakeup> m_moduleHardWakeups;

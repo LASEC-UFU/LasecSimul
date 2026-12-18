@@ -1,0 +1,404 @@
+{
+  "passed": true,
+  "scope": "Windows file backup read/write/close in threads and native IOCP modes; not all block APIs",
+  "exeSha256": "42e82735d5cd453d64f72f060fea2597fea7a6c5473de2bc97d5a5a2edf6131b",
+  "payloadSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+  "runs": [
+    {
+      "mode": "threads",
+      "bytes": 262144,
+      "sourceSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "targetSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "completed": {
+        "device": "copy",
+        "len": 262144,
+        "offset": 262144,
+        "speed": 0,
+        "type": "backup"
+      },
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 1,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "source",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-zlwddwa1\\source.raw",
+              "aio": "threads",
+              "cache": {
+                "direct": false,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 2,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "target",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-zlwddwa1\\target.raw",
+              "aio": "threads",
+              "cache": {
+                "direct": false,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "blockdev-backup",
+          "id": 3,
+          "arguments": {
+            "device": "source",
+            "target": "target",
+            "sync": "full",
+            "job-id": "copy"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 4,
+          "arguments": {
+            "node-name": "target"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 5,
+          "arguments": {
+            "node-name": "source"
+          }
+        },
+        {
+          "execute": "quit",
+          "id": 6
+        }
+      ],
+      "events": [
+        {
+          "timestamp": {
+            "seconds": 1797600926,
+            "microseconds": 479099
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "created",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600926,
+            "microseconds": 479099
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600926,
+            "microseconds": 479099
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "paused",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600926,
+            "microseconds": 479099
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600926,
+            "microseconds": 479099
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "waiting",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600926,
+            "microseconds": 479099
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "pending",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600926,
+            "microseconds": 479761
+          },
+          "event": "BLOCK_JOB_COMPLETED",
+          "data": {
+            "device": "copy",
+            "len": 262144,
+            "offset": 262144,
+            "speed": 0,
+            "type": "backup"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600926,
+            "microseconds": 479761
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "concluded",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600926,
+            "microseconds": 479761
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "null",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600926,
+            "microseconds": 481973
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        }
+      ],
+      "output": "warning: The target block device doesn't provide information about the block size and it doesn't have a backing file. The (default) block size of 65536 bytes is used. If the actual block size of the target exceeds this value, the backup may be unusable\r\n",
+      "passed": true
+    },
+    {
+      "mode": "native",
+      "bytes": 262144,
+      "sourceSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "targetSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "completed": {
+        "device": "copy",
+        "len": 262144,
+        "offset": 262144,
+        "speed": 0,
+        "type": "backup"
+      },
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 1,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "source",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-j4n4zoco\\source.raw",
+              "aio": "native",
+              "cache": {
+                "direct": true,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 2,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "target",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-j4n4zoco\\target.raw",
+              "aio": "native",
+              "cache": {
+                "direct": true,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "blockdev-backup",
+          "id": 3,
+          "arguments": {
+            "device": "source",
+            "target": "target",
+            "sync": "full",
+            "job-id": "copy"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 4,
+          "arguments": {
+            "node-name": "target"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 5,
+          "arguments": {
+            "node-name": "source"
+          }
+        },
+        {
+          "execute": "quit",
+          "id": 6
+        }
+      ],
+      "events": [
+        {
+          "timestamp": {
+            "seconds": 1797600927,
+            "microseconds": 4483
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "created",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600927,
+            "microseconds": 4483
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600927,
+            "microseconds": 4483
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "paused",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600927,
+            "microseconds": 4483
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600927,
+            "microseconds": 5495
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "waiting",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600927,
+            "microseconds": 5495
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "pending",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600927,
+            "microseconds": 5495
+          },
+          "event": "BLOCK_JOB_COMPLETED",
+          "data": {
+            "device": "copy",
+            "len": 262144,
+            "offset": 262144,
+            "speed": 0,
+            "type": "backup"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600927,
+            "microseconds": 5495
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "concluded",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600927,
+            "microseconds": 5495
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "null",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797600927,
+            "microseconds": 7757
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        }
+      ],
+      "output": "warning: The target block device doesn't provide information about the block size and it doesn't have a backing file. The (default) block size of 65536 bytes is used. If the actual block size of the target exceeds this value, the backup may be unusable\r\n",
+      "passed": true
+    }
+  ]
+}

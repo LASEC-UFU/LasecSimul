@@ -1,0 +1,128 @@
+{
+  "scope": "SPI bytewise, DMA-WFI and HAL firmware; three complete lines per binary; no display instrument",
+  "passed": true,
+  "binaries": {
+    "a": {
+      "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-fields-before-ssi\\qemu-system-arm.exe",
+      "exeSha256": "ff282359056a9fad2ac23a9247d294358333af3997b2ddb94f5815a75b98333a",
+      "dllSha256": "1b46bbdc3190ed88713f4d6bfa15bf30843c1dabf083c2e906bfa18e3084fb0e"
+    },
+    "b": {
+      "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "exeSha256": "bb29f9c934bd06ac4f88bb6c064abba57b23ae77e9365e8bf8f00233a1636d04",
+      "dllSha256": "2bdf3d068ea2ee371289264d33b20542055d59c51dc8aa5b5443c2e4dfcfaf3d"
+    }
+  },
+  "firmware": {
+    "spi-m3-b3-t1.elf": {
+      "image": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\firmware\\stm32\\build\\spi-m3-b3-t1.elf",
+      "sha256": "85e1a4ead921293487a9735837137776149de5d2e3b49e7b02de520ab5860e95"
+    },
+    "spi-m4-b3-t1.elf": {
+      "image": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\firmware\\stm32\\build\\spi-m4-b3-t1.elf",
+      "sha256": "98fb5d19b0505abb6b8f85939e0d5be1de6a1d1cda74e06976eebca49d54df0e"
+    },
+    "hal-spi-b3.elf": {
+      "image": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\firmware\\stm32\\build\\hal-spi-b3.elf",
+      "sha256": "6c9bf8534ad4b5ce012d81d3fc393462215e14922c6d5f98e4a28d65cafc009d"
+    }
+  },
+  "runs": [
+    {
+      "firmware": "spi-m3-b3-t1.elf",
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 27314",
+        "[V] 27314",
+        "[V] 27314"
+      ],
+      "startupNs": 0,
+      "x": 1.1811610413921685,
+      "core": 112,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "firmware": "spi-m3-b3-t1.elf",
+      "version": "b",
+      "same": true,
+      "lines": [
+        "[V] 27314",
+        "[V] 27314",
+        "[V] 27314"
+      ],
+      "startupNs": 0,
+      "x": 1.165295299071135,
+      "core": 92,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "firmware": "spi-m4-b3-t1.elf",
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 25613",
+        "[V] 25613",
+        "[V] 25613"
+      ],
+      "startupNs": 0,
+      "x": 2.808567083360745,
+      "core": 96,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "firmware": "spi-m4-b3-t1.elf",
+      "version": "b",
+      "same": true,
+      "lines": [
+        "[V] 25613",
+        "[V] 25613",
+        "[V] 25613"
+      ],
+      "startupNs": 0,
+      "x": 2.726936583499218,
+      "core": 106,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "firmware": "hal-spi-b3.elf",
+      "version": "a",
+      "same": true,
+      "lines": [
+        "[V] 25616",
+        "[V] 25616",
+        "[V] 25616"
+      ],
+      "startupNs": 0,
+      "x": 1.0641072036009052,
+      "core": 104,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    },
+    {
+      "firmware": "hal-spi-b3.elf",
+      "version": "b",
+      "same": true,
+      "lines": [
+        "[V] 25616",
+        "[V] 25616",
+        "[V] 25616"
+      ],
+      "startupNs": 0,
+      "x": 1.0945599156807841,
+      "core": 75,
+      "qemu": 0,
+      "fiberConfirmed": true,
+      "rationalClockConfirmed": null
+    }
+  ]
+}

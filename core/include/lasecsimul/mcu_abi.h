@@ -33,11 +33,15 @@ extern "C" {
 #endif
 
 #define LSDN_MCU_ABI_VERSION_MAJOR 3
-#define LSDN_MCU_ABI_VERSION_MINOR 12
+#define LSDN_MCU_ABI_VERSION_MINOR 13
 /* Minor 12 (2026-12-17): set_pin_feeds_back -- de quais pinos uma mudanca pode voltar ao firmware pelo circuito (a outro
  * pino de MCU, por qualquer componente que nao seja so' um instrumento, parando no terra e nos trilhos). Uma escrita que so'
  * move pinos que nao voltam nao precisa esperar o Core: o adaptador diz ao QEMU quais saidas estao quietas (no snapshot de
- * get_guest_inputs, no formato do chip), e o firmware que imprime ou acende um LED deixa de sincronizar a cada escrita. */
+ * get_guest_inputs, no formato do chip), e o firmware que imprime ou acende um LED deixa de sincronizar a cada escrita.
+ */
+/* Minor 13 (2026-12-17): a entrega do byte: num fio que so' liga pinos de MCU (set_pin_uart_link), o transmissor diz cada quadro
+ * que poe nele (drain_uart_frames), o receptor o decodifica de antemao (accept_uart_frame) e o byte vai ao guest dele com a
+ * hora marcada (LSDN_GUEST_EVENT_UART_RX_AT) -- o receptor nao para no fim de cada quadro. */
 /* Minor 11 (2026-12-16): set_pin_steady -- de quais pinos o nivel nao depende de nada de fora. Um mestre SPI com o MISO
  * solto (uma tela) sabe de antemao o que le, e o guest nao precisa parar a cada byte para perguntar. */
 /* Minor 10 (2026-12-15): o pino de reset de um chip que nao corta a energia. O EN do ESP32 desliga o chip, e o Core
@@ -320,8 +324,10 @@ typedef struct LsdnQemuModuleVTable {
 /* Um evento do adaptador para o modelo do chip no QEMU (drain_guest_events, ABI 3.8). */
 typedef enum LsdnGuestEventKind {
     LSDN_GUEST_EVENT_REGISTER = 0, /* `value` para o registrador `address` */
-    LSDN_GUEST_EVENT_UART_RX = 1   /* a USART `address` (o indice) recebeu o byte value [7:0]; erros em [10:8]:
+    LSDN_GUEST_EVENT_UART_RX = 1,  /* a USART `address` (o indice) recebeu o byte value [7:0]; erros em [10:8]:
                                       paridade 1, quadro 2, break 4; e em [11] o nono bit de dado */
+    LSDN_GUEST_EVENT_UART_RX_AT = 2 /* ABI 3.13: como UART_RX, com a hora: `address` = o instante (tempo do Core, ns) em que o
+                                       guest ve o byte, `value` [15:0] = o byte e os erros, [39:32] = o indice da USART */
 } LsdnGuestEventKind;
 
 typedef struct LsdnGuestEvent {
@@ -330,6 +336,19 @@ typedef struct LsdnGuestEvent {
     uint32_t kind; /* LsdnGuestEventKind */
     uint32_t reserved;
 } LsdnGuestEvent;
+
+/* Um quadro de UART num fio entre MCUs (ABI 3.13, drain_uart_frames/accept_uart_frame): os bits do start ao ultimo antes do
+ * stop (bit 0 = o start, nivel logico), cada um bit_period_ns, a partir de start_ns (tempo do Core); depois a linha em
+ * repouso por stop_ns. inverted=1: no pino, o contrario do logico. */
+typedef struct LsdnUartFrame {
+    uint64_t start_ns;
+    uint64_t bit_period_ns;
+    uint64_t stop_ns;
+    uint32_t pin;
+    uint16_t bits;
+    uint8_t total_bits;
+    uint8_t inverted;
+} LsdnUartFrame;
 
 /* get_guest_interface (ABI 3.8). */
 #define LSDN_GUEST_WORDS 16
@@ -488,6 +507,17 @@ typedef struct LsdnMcuVTable {
      * (uma interrupcao de pino armada, a captura de um timer, um SPI ou I2C escravo); UINT64_MAX se nada nesses pinos chega ao
      * firmware sem ele pedir. O Core deixa este MCU andar esse tanto a frente dos outros. Opcional -- NULL = 0. */
     uint64_t (*get_peer_lookahead_ns)(LsdnMcuAdapter* adapter);
+    /* ABI 3.13, a entrega do byte. linked=1: o no' do pino so' tem pinos de outros MCUs (e instrumentos que so' amostram): um
+     * quadro de UART que sai por ele chega igual a eles. Opcional -- NULL = o adaptador nao entrega assim. */
+    void (*set_pin_uart_link)(LsdnMcuAdapter* adapter, uint32_t pin, int32_t linked);
+    /* ABI 3.13: os quadros que comecaram a sair por pinos ligados (set_pin_uart_link) desde a ultima chamada, na ordem; o Core
+     * chama no instante de cada um. Devolve quantos preencheu. Opcional -- NULL = nenhum. */
+    uint32_t (*drain_uart_frames)(LsdnMcuAdapter* adapter, LsdnUartFrame* out, uint32_t cap);
+    /* ABI 3.13: `frame` (com `pin` deste MCU) chega ao pino ligado agora, no inicio dele. 1: o receptor o decodificou de
+     * antemao, e o byte sai em drain_guest_events como LSDN_GUEST_EVENT_UART_RX_AT; o que as bordas trouxerem depois so'
+     * confere. 0: nao (o pino nao e' um RX, o formato nao fecha o quadro dentro dele, o receptor ocupado) -- as bordas
+     * entregam, como sempre. O Core so' chama com um QEMU que entrega na hora (transporte 1.7). Opcional -- NULL = 0. */
+    int32_t (*accept_uart_frame)(LsdnMcuAdapter* adapter, const LsdnUartFrame* frame);
 } LsdnMcuVTable;
 
 /* Simbolo exportado por um plugin de adaptador de MCU — distinto de lsdn_get_vtable (dispositivos)

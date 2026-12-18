@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "scope": "reproducible composition/preflight of the existing experimental MCU profile; not complete LQEMU or distribution acceptance",
+  "dllSha256": "a443b182e48a8e432b5dfbb18bd723b2ac8d7f15828fa1a02fb15ee314560b65",
+  "exeSha256": "2a1f6c646975c6a54f0c47d164032ad1f3f2f399e41cc1a6722d8756a334c341",
+  "coreSha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "dirtyBitmapControlSha256": "e4177582cc6baa9f66463e4735d104ecddb1ecd3c4214fa87422fb5815e59c9d",
+  "dirtyBitmapImplementationExcluded": true,
+  "multifdControlSha256": "ecd0ebe36820462f1ebeadccc806dc2aedf1c6dbc9ee65806efb78600342ba0b",
+  "multifdImplementationsExcluded": [
+    "migration/multifd-nocomp.c",
+    "migration/multifd-zero-page.c",
+    "migration/multifd-zlib.c",
+    "migration/multifd.c"
+  ],
+  "qomControlSha256": "6cfcd8bb282cb2a6cacb61274740b510bac5ea84df1b34a810dd1d0bf171e5af",
+  "externalQomImplementationExcluded": true,
+  "displayControlSha256": "86eedb526bfe30bee3ab30e24188d5c103c7663373094235f7948534b91821eb",
+  "remoteDisplayImplementationExcluded": true,
+  "mcuControlSha256": "2e7a1334fd2c6cd1da0c7bb861084bbc869f4295793c5d3bb9f15513204fb5d3",
+  "controlFirmwareSha256": "c875eccc76e007e343267ec5c5ab253cba072adde5aaf3521e5c9ecd453dfbc6",
+  "mixedMonitorControlExcluded": true,
+  "fileIoSha256": "c8f22e875e09d6ff9f4ba9d26fda5d7d83065de86b42ae8d4fa229e21cc056f2",
+  "unusedPlatformHeadersExcluded": true,
+  "outputs": 71,
+  "compiledOutputs": 54,
+  "excludedSourceEntries": 36,
+  "profileManifestSha256": "3b3cada4d18425036cca21b1b453d2749acd5efdb04af4c6bf67cfcf31be48d8",
+  "inventorySha256": "255473fed1ac0361ee374d88da51acd7e794d7320a21311c21ea8da4cced5846",
+  "runtimeAcceptanceSha256": "f23871f3b9a7decf2be48987605e68ac9357f7cf479b638d6816d1f5f122191b",
+  "runtimeEvidenceReusedForIdenticalBinaries": true
+}

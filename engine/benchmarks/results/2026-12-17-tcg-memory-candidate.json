@@ -1,0 +1,94 @@
+{
+  "scope": "Windows Core private bytes of loaded/stopped instances; module retained; no unload approval",
+  "passed": true,
+  "rounds": 5,
+  "samples": [
+    {
+      "round": 0,
+      "loaded": {
+        "privateBytes": 166150144,
+        "workingSetBytes": 31375360,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 31469568,
+        "workingSetBytes": 28311552,
+        "threads": 6
+      },
+      "releasedCodeBytes": 134217728,
+      "rcuJoined": true
+    },
+    {
+      "round": 1,
+      "loaded": {
+        "privateBytes": 184061952,
+        "workingSetBytes": 42590208,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 49393664,
+        "workingSetBytes": 39514112,
+        "threads": 6
+      },
+      "releasedCodeBytes": 134217728,
+      "rcuJoined": true
+    },
+    {
+      "round": 2,
+      "loaded": {
+        "privateBytes": 200486912,
+        "workingSetBytes": 52998144,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 65806336,
+        "workingSetBytes": 49917952,
+        "threads": 6
+      },
+      "releasedCodeBytes": 134217728,
+      "rcuJoined": true
+    },
+    {
+      "round": 3,
+      "loaded": {
+        "privateBytes": 218861568,
+        "workingSetBytes": 65118208,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 84172800,
+        "workingSetBytes": 62038016,
+        "threads": 6
+      },
+      "releasedCodeBytes": 134217728,
+      "rcuJoined": true
+    },
+    {
+      "round": 4,
+      "loaded": {
+        "privateBytes": 235229184,
+        "workingSetBytes": 76214272,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 100540416,
+        "workingSetBytes": 73134080,
+        "threads": 6
+      },
+      "releasedCodeBytes": 134217728,
+      "rcuJoined": true
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+    "exeSha256": "b79b09ca3bd790e65458d42dafd7c5fbea167886a31e9911443876d30081e62f",
+    "dllSha256": "a823a834bfa8fce5381849cc4c69b0ced405cfba6152f5a18cb01be1e5977959"
+  },
+  "coreSha256": "8a76edfc599a1f96ea4b1ed925df6252772e44df7281920b070b7bb18908461d",
+  "flags": {
+    "rcuStop": "1",
+    "tcgRelease": "1"
+  },
+  "fiberCreations": 5,
+  "fiberExits": 5
+}

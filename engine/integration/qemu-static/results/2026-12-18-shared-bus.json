@@ -1,0 +1,20 @@
+{
+  "scope": "experimental owned memory/DBGMCU path; old TLB/address-space and other peripherals remain",
+  "activation": "LASECSIMUL_LQEMU_MEMORY=owned",
+  "shared_physical_bus_verified": true,
+  "storage_scope": "descriptor-derived six-region physical map; backing retained; QEMU RAMBlocks/TLB remain",
+  "dll_sha256": "3e937d9d7b47afbc670dc3be21c07f23438176f37c579bf5e8369a06c1cc2803",
+  "core_sha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "firmware_sha256": "c02c16c1eb8490cd1e898fc59bd05c2c1dfc8aecb56b43a8cf38adf67baf628d",
+  "differential_runs": 56,
+  "fast_and_generic_reload_campaigns_passed": true,
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "evidence": {
+    "engine\\build\\audit\\p5-shared-bus-inventory.json": "d75a5e4d9e3682aa61ebf484ac8ae400168d7790b55cb877ce9d2102fa965f83",
+    "engine\\benchmarks\\results\\2026-12-18-shared-bus-differential.json": "d095886704bfb6f2fb6d0f213a58b59497b9302c959993b3c6fd2602284661ff",
+    "engine\\benchmarks\\results\\2026-12-18-shared-bus.json": "08630cdf5ab7b3c6ffcbfb81d7bcd8b4a92204c45e75ecee9d593b53c98d37b3",
+    "engine\\benchmarks\\results\\2026-12-18-shared-bus-generic.json": "c9a5b3b10a904759b22ba7c8c8f6f3808bd295c8b6f26f8dec71d7890a9d1106"
+  }
+}

@@ -16,7 +16,9 @@
 #include <cstdlib>
 #include <deque>
 #include <optional>
+#include <numeric>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "chip.hpp"
@@ -90,6 +92,7 @@ struct Chip {
     std::array<bool, kLineCount> steady{};              // nada de fora muda o nivel do pino (set_pin_steady)
     std::array<uint8_t, kLineCount> feedsBack;          // set_pin_feeds_back: bit 0 chega a este MCU, bit 1 a outro
     std::array<bool, kLineCount> peerReachable{};      // um pino de outro MCU chega a este (set_pin_peer_reachable)
+    std::array<bool, kLineCount> uartLinked{};         // o no' do pino so' liga pinos de outros MCUs (set_pin_uart_link)
     // As palavras 14 e 15 do snapshot (ABI 3.12): refeitas so' quando o roteamento, as EXTI ou o circuito mudam -- o
     // snapshot e' pedido a cada evento, e percorrer as linhas por periferico custava ao Core metade do tempo dele. As do
     // snapshot (as escritas, no QEMU) contam so' o que volta a este MCU; quietModules, o que chega a qualquer MCU.
@@ -132,6 +135,14 @@ void usartRefreshFormat(Chip& chip, uint32_t index) {
     const uint64_t hz = kUsarts[index].bus == Bus::Apb2 ? chip.pclk2 : chip.pclk1;
     const uint64_t units = (u.cr1 & (1u << 15)) != 0 ? ((u.brr >> 4) << 3) | (u.brr & 7u) : u.brr;
     u.bitPeriodNs = hz && units ? std::max<uint64_t>(units * 1'000'000'000ull / hz, 1) : kUartDefaultBitPeriodNs;
+    const char* uartMode = std::getenv("LASECSIMUL_LQEMU_UART");
+    u.halfPeriodNum = u.halfPeriodDen = 0;
+    if (hz && units && uartMode && std::string_view(uartMode) == "rational") {
+        const uint64_t numerator = units * (LQ_PS_PER_SECOND / 2);
+        const uint64_t divisor = std::gcd(numerator, hz);
+        u.halfPeriodNum = numerator / divisor;
+        u.halfPeriodDen = hz / divisor;
+    }
     u.parityEn = (u.cr1 & (1u << 10)) != 0;
     u.parityOdd = (u.cr1 & (1u << 9)) != 0;
     u.dataBits = static_cast<uint8_t>(((u.cr1 & (1u << 12)) != 0 ? 9u : 8u) - (u.parityEn ? 1u : 0u));
@@ -139,12 +150,18 @@ void usartRefreshFormat(Chip& chip, uint32_t index) {
     u.stopHalfBits = kStopHalfBits[(u.cr2 >> 12) & 3u];
 }
 
-// O nivel que o receptor ve agora: o do pad ligado a ele; em meio duplex, o do proprio TX; sem pad, a linha em repouso.
-bool usartRxPadLevel(const Chip& chip, uint32_t index) {
+// O pad que o receptor ve: o ligado a ele; em meio duplex, o do proprio TX; kNoLine sem pad.
+uint32_t usartRxLine(const Chip& chip, uint32_t index) {
     const SignalKind wanted = chip.usarts[index].halfDuplex() ? SignalKind::UsartTx : SignalKind::UsartRx;
     for (uint32_t line = 0; line < kLineCount; ++line)
-        if (chip.routes[line].kind == wanted && chip.routes[line].index == index) return padLevel(chip, line);
-    return true;
+        if (chip.routes[line].kind == wanted && chip.routes[line].index == index) return line;
+    return kNoLine;
+}
+
+// O nivel que o receptor ve agora: o do pad dele; sem pad, a linha em repouso.
+bool usartRxPadLevel(const Chip& chip, uint32_t index) {
+    const uint32_t line = usartRxLine(chip, index);
+    return line == kNoLine || padLevel(chip, line);
 }
 
 // Uma borda no pad que o receptor ve.
@@ -160,13 +177,19 @@ void usartRewireRx(Chip& chip, uint32_t index) {
     if (u.rxPhase == UartRxPhase::Idle) u.rxLevel = u.rxOn() ? usartRxPadLevel(chip, index) : true;
 }
 
+// Quem ve o TX: ninguem (os quadros sem bordas); so' outros MCUs, por um fio so' deles (a entrega do byte, fora do meio duplex).
 void usartRefreshSilence(Chip& chip, uint32_t index) {
-    bool watched = false;
+    bool watched = false, linked = false;
     for (uint32_t line = 0; line < kLineCount; ++line) {
         const AlternateFunction& route = chip.routes[line];
-        watched = watched || (route.kind == SignalKind::UsartTx && route.index == index && chip.observed[line] != 0);
+        if (route.kind != SignalKind::UsartTx || route.index != index) continue;
+        watched = watched || chip.observed[line] != 0;
+        linked = linked || chip.uartLinked[line];
     }
-    chip.usarts[index].txSilentFramesAllowed = !watched;
+    Usart& u = chip.usarts[index];
+    u.txSilentFramesAllowed = !watched;
+    u.txLinked = linked && !u.halfDuplex();
+    if (!u.txLinked) u.txFramesOut.clear();
 }
 
 // ---- Timers
@@ -535,6 +558,7 @@ void usartWriteAt(LsdnQemuModule* module, uint64_t address, uint64_t value, uint
     case 0x14:
         u.cr3 = data;
         usartRewireRx(chip, index);
+        usartRefreshSilence(chip, index);
         break;
     default: return;
     }
@@ -928,6 +952,58 @@ void setPinPeerReachable(LsdnMcuAdapter* adapter, uint32_t pin, int32_t reachabl
     adapterOf(adapter).chip.peerReachable[kPins[pin]] = reachable != 0;
 }
 
+// ---- A entrega do byte (ABI 3.13, docs/85)
+
+void setPinUartLink(LsdnMcuAdapter* adapter, uint32_t pin, int32_t linked) {
+    if (pin >= kPins.size()) return;
+    Chip& chip = adapterOf(adapter).chip;
+    chip.uartLinked[kPins[pin]] = linked != 0;
+    for (uint32_t i = 0; i < kUsartCount; ++i) usartRefreshSilence(chip, i);
+}
+
+// Cada quadro sai por cada pino ligado que leva o TX dele.
+uint32_t drainUartFrames(LsdnMcuAdapter* adapter, LsdnUartFrame* out, uint32_t cap) {
+    if (!out) return 0;
+    Chip& chip = adapterOf(adapter).chip;
+    uint32_t count = 0;
+    for (uint32_t i = 0; i < kUsartCount; ++i) {
+        std::deque<UartFrameOut>& frames = chip.usarts[i].txFramesOut;
+        for (; !frames.empty(); frames.pop_front()) {
+            uint32_t pins = 0;
+            for (uint32_t pin = 0; pin < kPins.size(); ++pin) {
+                const AlternateFunction& route = chip.routes[kPins[pin]];
+                pins += route.kind == SignalKind::UsartTx && route.index == i && chip.uartLinked[kPins[pin]] ? 1u : 0u;
+            }
+            if (count + pins > cap) return count;
+            const UartFrameOut& f = frames.front();
+            for (uint32_t pin = 0; pin < kPins.size(); ++pin) {
+                const AlternateFunction& route = chip.routes[kPins[pin]];
+                if (route.kind == SignalKind::UsartTx && route.index == i && chip.uartLinked[kPins[pin]])
+                    out[count++] = {f.startNs, f.bitPeriodNs, f.stopNs, pin, f.bits, f.totalBits, static_cast<uint8_t>(f.inverted ? 1 : 0)};
+            }
+        }
+    }
+    return count;
+}
+
+// O RX que o pino alimenta decodifica o quadro de antemao; so' um receptor ligado, fora do meio duplex.
+int32_t acceptUartFrame(LsdnMcuAdapter* adapter, const LsdnUartFrame* frame) {
+    if (!frame || frame->pin >= kPins.size()) return 0;
+    Chip& chip = adapterOf(adapter).chip;
+    const uint32_t line = kPins[frame->pin];
+    const AlternateFunction& route = chip.routes[line];
+    if (!chip.uartLinked[line] || route.kind != SignalKind::UsartRx) return 0;
+    Usart& u = chip.usarts[route.index];
+    if (!u.rxOn() || u.halfDuplex() || usartRxLine(chip, route.index) != line) return 0;
+    const UartFrameOut f{frame->start_ns, frame->bit_period_ns, frame->stop_ns, frame->bits, frame->total_bits, frame->inverted != 0};
+    const int32_t accepted = usartPredictRx(u, f) != 0 ? 1 : 0;
+    static FILE* debug = [] { const char* p = std::getenv("LASECSIMUL_UART_LINK_LOG"); return p ? std::fopen(p, "w") : nullptr; }();
+    if (debug) std::fprintf(debug, "%d start=%llu bit=%llu bits=%x n=%u stop=%llu | phase=%d level=%d sample=%llu end=%llu\n", accepted,
+                            (unsigned long long)f.startNs, (unsigned long long)f.bitPeriodNs, f.bits, f.totalBits, (unsigned long long)f.stopNs,
+                            int(u.rxPhase), int(u.rxLevel), (unsigned long long)u.rxSampleNs, (unsigned long long)u.rxEndNs);
+    return accepted;
+}
+
 /* ABI 3.12: o menor tempo entre outro MCU mudar um pino que chega a este e o firmware ver sem pedir. Uma EXTI no numero do pino,
  * um canal de timer que captura, o ETR e o BKIN, um SPI escravo, o MISO e o I2C: na hora (0). O RX de uma USART (ou o TX em meio
  * duplex): o fim do primeiro quadro que comecar, a amostra do stop. Um GPIO que o firmware so' le, uma saida: nada. */
@@ -1050,7 +1126,7 @@ uint32_t guestInputs(LsdnMcuAdapter* adapter, uint64_t, uint64_t* words, uint32_
     uint32_t flags = armed ? LSDN_GUEST_INTERRUPT_ARMED : 0u;
     if (!chip.guestEvents.empty()) flags |= LSDN_GUEST_PENDING_PCNT;
     for (const Usart& u : chip.usarts)
-        if (!u.rxFifo.empty()) flags |= LSDN_GUEST_PENDING_UART_RX;
+        if (!u.rxFifo.empty() || !u.rxTimed.empty()) flags |= LSDN_GUEST_PENDING_UART_RX;
     return flags;
 }
 
@@ -1084,9 +1160,12 @@ uint32_t drainGuestEvents(LsdnMcuAdapter* adapter, LsdnGuestEvent* out, uint32_t
     uint32_t count = 0;
     Chip& chip = adapterOf(adapter).chip;
     for (; !chip.guestEvents.empty() && count < cap; chip.guestEvents.pop_front()) out[count++] = chip.guestEvents.front();
-    for (uint32_t i = 0; i < kUsartCount; ++i)
+    for (uint32_t i = 0; i < kUsartCount; ++i) {
         for (auto& rx = chip.usarts[i].rxFifo; !rx.empty() && count < cap; rx.pop_front())
             out[count++] = LsdnGuestEvent{i, rx.front(), LSDN_GUEST_EVENT_UART_RX, 0};
+        for (auto& rx = chip.usarts[i].rxTimed; !rx.empty() && count < cap; rx.pop_front())
+            out[count++] = LsdnGuestEvent{rx.front().first, rx.front().second | (uint64_t(i) << 32), LSDN_GUEST_EVENT_UART_RX_AT, 0};
+    }
     return count;
 }
 
@@ -1120,6 +1199,9 @@ const LsdnMcuVTable kVTable = [] {
     v.get_quiet_modules = quietModules;
     v.set_pin_peer_reachable = setPinPeerReachable;
     v.get_peer_lookahead_ns = peerLookahead;
+    v.set_pin_uart_link = setPinUartLink;
+    v.drain_uart_frames = drainUartFrames;
+    v.accept_uart_frame = acceptUartFrame;
     return v;
 }();
 

@@ -1,0 +1,100 @@
+{
+  "scope": "Windows Core private bytes of loaded/stopped instances; module retained; no unload approval",
+  "passed": true,
+  "rounds": 5,
+  "samples": [
+    {
+      "round": 0,
+      "loaded": {
+        "privateBytes": 166559744,
+        "workingSetBytes": 31600640,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 21676032,
+        "workingSetBytes": 24760320,
+        "threads": 6
+      },
+      "releasedCodeBytes": 134217728,
+      "retiredCpuBytes": 7864384,
+      "rcuJoined": true
+    },
+    {
+      "round": 1,
+      "loaded": {
+        "privateBytes": 175534080,
+        "workingSetBytes": 39305216,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 30191616,
+        "workingSetBytes": 32722944,
+        "threads": 6
+      },
+      "releasedCodeBytes": 134217728,
+      "retiredCpuBytes": 7864384,
+      "rcuJoined": true
+    },
+    {
+      "round": 2,
+      "loaded": {
+        "privateBytes": 182661120,
+        "workingSetBytes": 46710784,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 39849984,
+        "workingSetBytes": 40747008,
+        "threads": 6
+      },
+      "releasedCodeBytes": 134217728,
+      "retiredCpuBytes": 7864384,
+      "rcuJoined": true
+    },
+    {
+      "round": 3,
+      "loaded": {
+        "privateBytes": 190861312,
+        "workingSetBytes": 54657024,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 48594944,
+        "workingSetBytes": 48709632,
+        "threads": 6
+      },
+      "releasedCodeBytes": 134217728,
+      "retiredCpuBytes": 7864384,
+      "rcuJoined": true
+    },
+    {
+      "round": 4,
+      "loaded": {
+        "privateBytes": 201711616,
+        "workingSetBytes": 62607360,
+        "threads": 9
+      },
+      "stopped": {
+        "privateBytes": 55947264,
+        "workingSetBytes": 55414784,
+        "threads": 6
+      },
+      "releasedCodeBytes": 134217728,
+      "retiredCpuBytes": 7864384,
+      "rcuJoined": true
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+    "exeSha256": "4af7a43ee1b87b2324ebc5e8823e3fc876e6dc8eb212bc1388850e15aee844e7",
+    "dllSha256": "f7d019abbbe281906beea4e0674261a7a6c910d56ebf8e4319238177a5584d54"
+  },
+  "coreSha256": "cd6d1ae8191296c2b7179e372488bff94e989c414b36ef185d669ac63f001494",
+  "flags": {
+    "rcuStop": "1",
+    "tcgRelease": "1",
+    "cpuTcgRelease": "1"
+  },
+  "fiberCreations": 5,
+  "fiberExits": 5
+}

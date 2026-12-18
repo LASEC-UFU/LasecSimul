@@ -1,0 +1,319 @@
+{
+  "passed": true,
+  "scope": "HMP unavailable, QMP capabilities/status/reset/quit retained; GDB tested separately",
+  "exeSha256": "baa5cc3af466e3a54ec4ef7838eed1b6f4b6f9008612848498cc170571606c48",
+  "noMigration": true,
+  "incomingRejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -incoming tcp:127.0.0.1:1: Migration is unavailable in the LQEMU MCU library profile\n",
+  "noSnapshot": true,
+  "snapshotIds": [
+    19,
+    20,
+    21
+  ],
+  "noDirtyBitmap": false,
+  "dirtyBitmapIds": [],
+  "noMultifd": false,
+  "multifdIds": [],
+  "noQom": false,
+  "qomIds": [],
+  "noDisplay": false,
+  "displayIds": [],
+  "controlIds": [
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42
+  ],
+  "controlFirmwareSha256": "c875eccc76e007e343267ec5c5ab253cba072adde5aaf3521e5c9ecd453dfbc6",
+  "noRamMigration": false,
+  "ramIds": [],
+  "noColo": false,
+  "coloIds": [],
+  "startupCapabilityRejections": {},
+  "snapshotRejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Snapshots are unavailable in the LQEMU MCU library profile\n",
+  "rejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -monitor stdio: HMP is unavailable in the LQEMU MCU library profile\n",
+  "replies": [
+    {
+      "return": {},
+      "id": 0
+    },
+    {
+      "id": 1,
+      "error": {
+        "class": "GenericError",
+        "desc": "HMP is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 2,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 3,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 4,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 5,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 6,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 7,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 8,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 9,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 10,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 11,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 12,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 13,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 14,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": {},
+      "id": 15
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 16
+    },
+    {
+      "return": {},
+      "id": 17
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 18
+    },
+    {
+      "id": 19,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 20,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 21,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": [],
+      "id": 22
+    },
+    {
+      "return": {
+        "name": "lqemu-control-fixture"
+      },
+      "id": 23
+    },
+    {
+      "id": 24,
+      "error": {
+        "class": "GenericError",
+        "desc": "External clients are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": {},
+      "id": 25
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 26
+    },
+    {
+      "return": {},
+      "id": 27
+    },
+    {
+      "return": {
+        "status": "running",
+        "running": true
+      },
+      "id": 28
+    },
+    {
+      "return": {},
+      "id": 29
+    },
+    {
+      "return": {
+        "status": "paused",
+        "running": false
+      },
+      "id": 30
+    },
+    {
+      "return": {},
+      "id": 31
+    },
+    {
+      "return": {
+        "status": "paused",
+        "running": false
+      },
+      "id": 32
+    },
+    {
+      "return": {},
+      "id": 33
+    },
+    {
+      "return": {
+        "status": "running",
+        "running": true
+      },
+      "id": 34
+    },
+    {
+      "return": {},
+      "id": 35
+    },
+    {
+      "return": {
+        "status": "paused",
+        "running": false
+      },
+      "id": 36
+    },
+    {
+      "return": {},
+      "id": 37
+    },
+    {
+      "return": {
+        "status": "paused",
+        "running": false
+      },
+      "id": 38
+    },
+    {
+      "return": {},
+      "id": 39
+    },
+    {
+      "return": {
+        "status": "running",
+        "running": true
+      },
+      "id": 40
+    },
+    {
+      "return": {},
+      "id": 41
+    },
+    {
+      "return": {
+        "status": "paused",
+        "running": false
+      },
+      "id": 42
+    },
+    {
+      "return": {},
+      "id": 43
+    }
+  ],
+  "output": ""
+}

@@ -715,6 +715,7 @@ public:
         m_vcpuArg = reinterpret_cast<void* (*)()>(GetProcAddress(m_dll, "lqemu_vcpu_arg"));
         m_vcpuMain = reinterpret_cast<void (*)(void*)>(GetProcAddress(m_dll, "lqemu_vcpu_main"));
         m_shutdown = reinterpret_cast<void (*)()>(GetProcAddress(m_dll, "lqemu_shutdown"));
+        m_prepareVcpuStop = reinterpret_cast<void (*)()>(GetProcAddress(m_dll, "lqemu_vcpu_prepare_stop"));
         const auto logPipe = reinterpret_cast<void* (*)()>(GetProcAddress(m_dll, "lqemu_log_pipe"));
         const auto abi = reinterpret_cast<unsigned (*)()>(GetProcAddress(m_dll, "lqemu_abi"));
         const auto setFiber = reinterpret_cast<void (*)(int)>(GetProcAddress(m_dll, "lqemu_set_fiber"));
@@ -749,7 +750,10 @@ public:
             const int status = main(static_cast<int>(shared->argv.size() - 1), shared->argv.data());
             trace("lqemu_main voltou", shared.get());
             const std::string line = "[LQEMU] o laço principal terminou (" + std::to_string(status) + ")\n";
-            shared->append(line.data(), line.size());
+            // The pipe reader can still hold the final bytes of a DLL log
+            // line. Keep this host-generated status separate so it cannot
+            // split that line between two ReadFile chunks.
+            shared->setExitLine(line);
             shared->running.store(false, std::memory_order_release);
         }).detach();
     }
@@ -763,6 +767,7 @@ public:
             m_owner = GetCurrentThreadId();
             void* host = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber(nullptr);
             if (!host) return false;
+            m_hostFiber = host;
             m_setHost(host, &Inproc::wake, m_shared.get());
             m_vcpuFiber = CreateFiberEx(64 * 1024, 16 * 1024 * 1024, 0, &Inproc::vcpu, this);
             m_cpu = cpu;
@@ -774,12 +779,24 @@ public:
         return true;
     }
 
-    // A fibra para onde está (num ponto em que devolveu a vez, sem a BQL) e o laço principal termina
+    // A current DLL can unwind on its owner thread before the I/O loop exits.
+    // Older DLLs keep the suspended-fiber behavior and the module stays loaded.
     bool stop(std::chrono::milliseconds timeout) {
         trace("stop", this);
         {
             std::lock_guard<std::mutex> guard(m_driveMutex);
             m_stopping = true;
+            if (m_shared->running.load(std::memory_order_acquire) && m_vcpuFiber && !m_vcpuExited &&
+                m_prepareVcpuStop && GetCurrentThreadId() == m_owner) {
+                // Only the owning worker may resume this fiber: QEMU's TLS and
+                // RCU registration belong to that native thread. Stop before
+                // asking the I/O loop to destroy any CPU/device state.
+                trace("fibra encerrando", this);
+                m_prepareVcpuStop();
+                SwitchToFiber(m_vcpuFiber);
+                if (!m_vcpuExited) return false;
+                trace("fibra finalizada", this);
+            }
         }
         if (m_shared->running.load(std::memory_order_acquire)) {
             if (!m_shutdown) return false; // biblioteca antiga: fica até o processo terminar
@@ -799,7 +816,12 @@ public:
 
     std::string logs() const {
         std::lock_guard<std::mutex> lock(m_shared->logMutex);
-        return m_shared->logs;
+        std::string result = m_shared->logs;
+        if (!m_shared->exitLine.empty()) {
+            if (!result.empty() && result.back() != '\n') result += '\n';
+            result += m_shared->exitLine;
+        }
+        return result;
     }
 
 private:
@@ -866,6 +888,11 @@ private:
     static void CALLBACK vcpu(void* self) {
         auto* p = static_cast<Inproc*>(self);
         p->m_vcpuMain(p->m_cpu);
+        // Returning from a Windows fiber entry exits the entire owner thread.
+        // A cooperative DLL instead returns here after unwinding its loop.
+        p->m_vcpuExited = true;
+        SwitchToFiber(p->m_hostFiber);
+        std::terminate(); // a finished fiber is deleted, never resumed
     }
     // Outra thread do QEMU chutou a vCPU: a campainha de sempre acorda a worker, que a executa
     static void wake(void* shared) {
@@ -881,6 +908,11 @@ private:
         std::vector<char*> argv;
         std::mutex logMutex;
         std::string logs;
+        std::string exitLine;
+        void setExitLine(std::string line) {
+            std::lock_guard<std::mutex> lock(logMutex);
+            exitLine = std::move(line);
+        }
         void append(const char* data, size_t len) {
             std::lock_guard<std::mutex> lock(logMutex);
             logs.append(data, len);
@@ -901,10 +933,13 @@ private:
     void* (*m_vcpuArg)() = nullptr;
     void (*m_vcpuMain)(void*) = nullptr;
     void (*m_shutdown)() = nullptr;
+    void (*m_prepareVcpuStop)() = nullptr;
     std::thread m_reader;
     std::mutex m_driveMutex;
     bool m_stopping = false;
     void* m_vcpuFiber = nullptr;
+    void* m_hostFiber = nullptr;
+    bool m_vcpuExited = false;
     void* m_cpu = nullptr;
     DWORD m_owner = 0;
 };

@@ -1,0 +1,12 @@
+{
+  "scope": "owned Windows readiness only; real sockets, mutation, partial reads, capacity and handle lifetime",
+  "passed": false,
+  "returncode": 3221226505,
+  "seconds": 2.17089190002298,
+  "output": "ok partial: one-byte reads and replacement preserve pending data\nok removal: self/neighbor removal suppresses stale read/write callbacks\nok capacity: 64 socket events plus the context notifier\nBail out! ERROR:C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\aio-socket-test.c:111:main: assertion failed (after <= baseline): (337 <= 334)\n**\nERROR:C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\aio-socket-test.c:111:main: assertion failed (after <= baseline): (337 <= 334)\n",
+  "executable_sha256": "8b597db02788caf42a608a95df279b1671ea1dc1e324362ec2d8c3ee8e3d9eba",
+  "sources": {
+    "engine/integration/qemu-static/aio-socket-test.c": "4c254ea0c939e830a84719fb2035616c9fc30c3529c9f93a0be2174320a63945",
+    "engine/integration/qemu-static/aio-win32.c": "ef7bbdf7477e443a6130f12c29ecb4a737bf7f754aaea1eee51ea67c51173e1e"
+  }
+}

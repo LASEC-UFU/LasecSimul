@@ -1,0 +1,64 @@
+{
+  "scope": "cooperative owner-thread vCPU fiber unwind/RCU reader detach; NOT callback RCU thread shutdown, TCG freeing or FreeLibrary approval",
+  "dll_sha256": "c7f338b5dc1bd7b4e0fa7dd9f725d63a5dcf0f6ec29e32c678526e723ebac3b8",
+  "core_sha256": "8a76edfc599a1f96ea4b1ed925df6252772e44df7281920b070b7bb18908461d",
+  "lifecycle_passed": true,
+  "differential_passed": true,
+  "differential_runs": 56,
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "installed_sources": {
+    "accel/tcg/tcg-accel-ops-rr.c": "787c4afe4a07652822b7b2aff097f7d6523c3d11357f8b421dda1ece8800847f",
+    "system/lqemu-dll.c": "fa935bfd84c7196debfc493175e9e890eeac8c479312a684760537a69fd2f5d8",
+    "include/lasecsimul/lqemu_inproc.h": "054746439199b0c8c1e68223478c54e20326ca808767a44425905a100f942dd6"
+  },
+  "evidence": {
+    "inventory": "91b502094da90aad80405b892bfd439f8952083db75ba4c2d4d6bb2097a97dbe",
+    "differential": "f3882e5c3592cc5ac2b659ffb5879171f546335ee70ca8b93fb004208bd29f74",
+    "lifecycle": "e693ea50cc687b8951c3d08631d03a8839438159110c5ae9796a74552d87d712"
+  },
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "functional_checks": {
+    "new_core_old_dll": "passed",
+    "core_fiber_two_boards_reload": "passed",
+    "core_fiber_hal_rational_clock": "passed",
+    "standalone_qemu_gdb_regressions": "passed",
+    "separate_process_esp32_stm32": "passed",
+    "msvc_engine_ctest": "14/14 passed",
+    "logs": [
+      {
+        "path": "C:/Temp/lqemu-fiber-exit-dispatch-two.log",
+        "sha256": "e0bceeb56ef1ac0dadff3a19a7dd910bde1b70aff643671c88546a7737370ac7",
+        "fiber_creations": 2,
+        "fiber_exits": 2,
+        "main_returns": 2
+      },
+      {
+        "path": "C:/Temp/lqemu-fiber-exit-old-dll.log",
+        "sha256": "686ee226f3d87159d4f3ea106bde738b086262385796c65ccecc7ba20aab5598",
+        "fiber_creations": 2,
+        "fiber_exits": 0,
+        "main_returns": 2
+      },
+      {
+        "path": "C:/Temp/lqemu-fiber-exit-hal.log",
+        "sha256": "8efe5bab00527b24fa9809a600579e5064af4e0a536ae82de985bfb13f4ccec3",
+        "fiber_creations": 2,
+        "fiber_exits": 2,
+        "main_returns": 2
+      },
+      {
+        "path": "C:/Temp/lqemu-fiber-exit-process-mode.log",
+        "sha256": "7648d10f8a1b08507dcbb1486ff28938a631d9bcf3c5d66d9f6da2ed879da289",
+        "fiber_creations": 0,
+        "fiber_exits": 0,
+        "main_returns": 0
+      }
+    ]
+  },
+  "reviewed_core_sources": {
+    "core/src/mcu/qemu/QemuProcessManager.cpp": "f80c0b2cedda4c27cead197bf65ad40ca5eb79c24c26831de05f3cfdad4a0e94",
+    "core/src/session/SimulationSession.cpp": "2699637df38763874f82512e81ed7bd2da00b83788a524912f35683472998bb8"
+  }
+}

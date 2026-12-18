@@ -1076,7 +1076,37 @@ void testCommandDrainDuringNonConvergentSettle() {
 
 } // namespace
 
+void testSpeedChangeInterruptsOldPacingDeadline() {
+  for (double rate : {1.0, 1.5, 2.0, 2.5, 3.0}) {
+    Scheduler scheduler(2, [] { return false; });
+    scheduler.setMaximumTimeStepNs(1'000'000);
+    scheduler.setRealTimeRate(0.001);
+    std::atomic<unsigned> completed{0};
+    std::vector<uint64_t> observed;
+    for (unsigned i = 1; i <= 5; ++i) {
+        const uint64_t timestamp = i * 10'000'000ULL;
+        scheduler.scheduleAt(timestamp, [&, timestamp] {
+            observed.push_back(scheduler.nowNs());
+            assert(observed.back() == timestamp);
+            completed.fetch_add(1, std::memory_order_release);
+        });
+    }
+    scheduler.start();
+    // The old deadline is roughly one second per 1 ms virtual step.
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    assert(completed.load(std::memory_order_acquire) == 0);
+    scheduler.setRealTimeRate(rate);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+    while (completed.load(std::memory_order_acquire) != 5 && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    scheduler.stop();
+    assert(completed.load(std::memory_order_acquire) == 5);
+    assert((observed == std::vector<uint64_t>{10'000'000, 20'000'000, 30'000'000, 40'000'000, 50'000'000}));
+  }
+}
+
 int main() {
+    testSpeedChangeInterruptsOldPacingDeadline();
     testTimersMoveInPlace();
     testTimerOrderMatchesReference();
     testQuietTimersDoNotCutTheTimeStep();

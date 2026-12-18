@@ -1,0 +1,172 @@
+{
+  "passed": true,
+  "rounds": 6,
+  "exact": false,
+  "checks": [
+    {
+      "passed": true,
+      "label": "reload 0 firmware ready"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 complete burst received"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 complete firmware measurement"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 data/order and USART flags correct"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 firmware ready"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 complete burst received"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 complete firmware measurement"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 data/order and USART flags correct"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 firmware ready"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 complete burst received"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 complete firmware measurement"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 data/order and USART flags correct"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 firmware ready"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 complete burst received"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 complete firmware measurement"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 data/order and USART flags correct"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 firmware ready"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 complete burst received"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 complete firmware measurement"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 data/order and USART flags correct"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 firmware ready"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 complete burst received"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 complete firmware measurement"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 data/order and USART flags correct"
+    }
+  ],
+  "runs": [
+    {
+      "round": 0,
+      "line": "[PACED] n=1024 errors=0 sum=14914360 min=14577 max=14582 expected=14915340",
+      "count": 1024,
+      "errors": 0,
+      "sum": 14914360,
+      "min": 14577,
+      "max": 14582,
+      "expected": 14915340
+    },
+    {
+      "round": 1,
+      "line": "[PACED] n=1024 errors=0 sum=14914360 min=14577 max=14582 expected=14915340",
+      "count": 1024,
+      "errors": 0,
+      "sum": 14914360,
+      "min": 14577,
+      "max": 14582,
+      "expected": 14915340
+    },
+    {
+      "round": 2,
+      "line": "[PACED] n=1024 errors=0 sum=14914360 min=14577 max=14582 expected=14915340",
+      "count": 1024,
+      "errors": 0,
+      "sum": 14914360,
+      "min": 14577,
+      "max": 14582,
+      "expected": 14915340
+    },
+    {
+      "round": 3,
+      "line": "[PACED] n=1024 errors=0 sum=14914360 min=14577 max=14582 expected=14915340",
+      "count": 1024,
+      "errors": 0,
+      "sum": 14914360,
+      "min": 14577,
+      "max": 14582,
+      "expected": 14915340
+    },
+    {
+      "round": 4,
+      "line": "[PACED] n=1024 errors=0 sum=14914360 min=14577 max=14582 expected=14915340",
+      "count": 1024,
+      "errors": 0,
+      "sum": 14914360,
+      "min": 14577,
+      "max": 14582,
+      "expected": 14915340
+    },
+    {
+      "round": 5,
+      "line": "[PACED] n=1024 errors=0 sum=14914360 min=14577 max=14582 expected=14915340",
+      "count": 1024,
+      "errors": 0,
+      "sum": 14914360,
+      "min": 14577,
+      "max": 14582,
+      "expected": 14915340
+    }
+  ],
+  "scope": "monitor-paced RX data and cycle sum; no claim for break registers, arbitrary reconfiguration or system-wide speed",
+  "uartMode": "legacy",
+  "requestedRate": 0,
+  "coreSha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+  "dllSha256": "cf8215e0112a81a09f4b0263bdd798bd682b39267982278a5e2c6f97d049370b",
+  "firmwareSha256": "ce16a1075d157a6d7e8eb89393efb9a8a2f737b80b708b7198c2ac258adb5dee"
+}

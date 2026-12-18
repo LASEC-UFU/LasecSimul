@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "scope": "actual USART TX rational deadlines/owned waveforms and legacy-mode compatibility; Core wire/RX remain legacy; no end-to-end timing acceptance",
+  "dllSha256": "12884c2871e272cb4b9f928cf56452e9bb3ae63118089e89af7087e8d2d7a62b",
+  "coreSha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "firmwareSha256": "c875eccc76e007e343267ec5c5ab253cba072adde5aaf3521e5c9ecd453dfbc6",
+  "trace": {
+    "file": "engine\\benchmarks\\results\\2026-12-18-uart-rational-mmio.jsonl",
+    "sha256": "17707d0b3e5b3d4a55fdaa8262fce999b9f87e2bd05fd429c3b35b196b3bc13e",
+    "frames": 708,
+    "edges": 4320,
+    "fractional_origins": 606,
+    "contiguous_phase_checks": 702,
+    "reloads": 6
+  },
+  "campaignSha256": "d034de42c304260bbc15417dbd8f778b3e747b0be551ad904cbf6df5b51acfa6",
+  "differentialSha256": "29bc9abd45c6dad55f7aca954def8b25c5c1987cee9b83b74c6982cc84e56694",
+  "inventorySha256": "66291af8f13b5352a65e4de2bdfe38753e730189916e3d60292da84efec61d8e",
+  "manifestSha256": "1d122ba554abd3f71cfc1f773bfed52f512c9b36d4dd3c4276b7a2caa90f2669"
+}

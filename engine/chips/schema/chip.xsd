@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Structural validation. Inheritance and cross-file constraints are checked
+     by compile_chip.py. SPDX-License-Identifier: GPL-3.0-or-later -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="text"><xs:restriction base="xs:string"><xs:minLength value="1"/></xs:restriction></xs:simpleType>
+  <xs:complexType name="cpu">
+    <xs:attribute name="model" type="text" use="required"/><xs:attribute name="architecture" type="text" use="required"/>
+    <xs:attribute name="reset-hz" type="text" use="required"/><xs:attribute name="irq-lines" type="text" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="clock">
+    <xs:attribute name="name" type="text" use="required"/><xs:attribute name="reset-hz" type="text"/>
+    <xs:attribute name="parent" type="text"/><xs:attribute name="multiply" type="text"/><xs:attribute name="divide" type="text"/>
+    <xs:attribute name="remove" type="xs:boolean"/>
+  </xs:complexType>
+  <xs:complexType name="memory">
+    <xs:attribute name="name" type="text" use="required"/><xs:attribute name="base" type="text"/>
+    <xs:attribute name="size" type="text"/><xs:attribute name="kind" type="text"/><xs:attribute name="access" type="text"/>
+    <xs:attribute name="alias-of" type="text"/><xs:attribute name="remove" type="xs:boolean"/>
+  </xs:complexType>
+  <xs:complexType name="irq"><xs:attribute name="name" type="text" use="required"/><xs:attribute name="line" type="text" use="required"/></xs:complexType>
+  <xs:complexType name="dma">
+    <xs:attribute name="request" type="text" use="required"/><xs:attribute name="controller" type="text" use="required"/>
+    <xs:attribute name="stream" type="text" use="required"/><xs:attribute name="channel" type="text" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="parameter"><xs:attribute name="name" type="text" use="required"/><xs:attribute name="value" type="text" use="required"/></xs:complexType>
+  <xs:complexType name="register">
+    <xs:attribute name="name" type="text" use="required"/><xs:attribute name="offset" type="text" use="required"/>
+    <xs:attribute name="width" type="text" use="required"/><xs:attribute name="reset" type="text" use="required"/>
+    <xs:attribute name="access" type="text" use="required"/><xs:attribute name="write-mask" type="text"/>
+      <xs:attribute name="w1c" type="text"/><xs:attribute name="w1s" type="text"/><xs:attribute name="read-clear" type="text"/>
+  </xs:complexType>
+  <xs:complexType name="peripheral">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="irq" type="irq"/><xs:element name="dma" type="dma"/>
+      <xs:element name="parameter" type="parameter"/><xs:element name="register" type="register"/>
+    </xs:choice>
+    <xs:attribute name="name" type="text" use="required"/><xs:attribute name="ip" type="text"/>
+    <xs:attribute name="version" type="text"/><xs:attribute name="base" type="text"/><xs:attribute name="size" type="text"/>
+    <xs:attribute name="clock" type="text"/><xs:attribute name="remove" type="xs:boolean"/>
+  </xs:complexType>
+  <xs:complexType name="route">
+    <xs:attribute name="peripheral" type="text" use="required"/><xs:attribute name="signal" type="text" use="required"/>
+    <xs:attribute name="af" type="text" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="pin">
+    <xs:sequence><xs:element name="route" type="route" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+    <xs:attribute name="name" type="text" use="required"/><xs:attribute name="remove" type="xs:boolean"/>
+  </xs:complexType>
+  <xs:complexType name="source">
+    <xs:attribute name="path" type="text" use="required"/><xs:attribute name="license" type="text"/>
+    <xs:attribute name="sha256" type="text"/><xs:attribute name="remove" type="xs:boolean"/>
+  </xs:complexType>
+  <xs:element name="chip">
+    <xs:complexType>
+      <xs:all>
+        <xs:element name="cpu" type="cpu" minOccurs="0"/>
+        <xs:element name="clocks" minOccurs="0"><xs:complexType><xs:sequence><xs:element name="clock" type="clock" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+        <xs:element name="memories" minOccurs="0"><xs:complexType><xs:sequence><xs:element name="memory" type="memory" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+        <xs:element name="peripherals" minOccurs="0"><xs:complexType><xs:sequence><xs:element name="peripheral" type="peripheral" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+        <xs:element name="pins" minOccurs="0"><xs:complexType><xs:sequence><xs:element name="pin" type="pin" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+        <xs:element name="sources" minOccurs="0"><xs:complexType><xs:sequence><xs:element name="source" type="source" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+      </xs:all>
+      <xs:attribute name="version" use="required"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="1"/></xs:restriction></xs:simpleType></xs:attribute>
+      <xs:attribute name="name" type="text" use="required"/><xs:attribute name="extends" type="text"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

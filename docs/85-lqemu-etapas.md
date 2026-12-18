@@ -6,6 +6,54 @@ continua saindo do `main`; o QEMU de referência (`devices/qemu-esp32`) continua
 
 Marcas, como no documento 84: **[M]** medido, **[C]** do código, **[H]** hipótese.
 
+## Requisito transversal: velocidade escolhida pelo usuário (18/12/2026)
+
+Pedido explícito do usuário: o LasecSimul deve permitir escolher a velocidade de execução do sistema, como o controle de
+reprodução do YouTube. A execução começa em **1,00× (tempo real)** e deve oferecer **1,50×, 2,00×, 2,50× e 3,00×**.
+Em 3,00×, três segundos de tempo simulado devem transcorrer por segundo de relógio do hospedeiro, quando houver capacidade
+de processamento. Esse requisito deve orientar todas as etapas do LQEMU, incluindo a integração no Core, relógios, eventos,
+sinais, memória/MMIO, DMA, periféricos, múltiplos MCUs e saída de áudio.
+
+O fator acelera a evolução do **sistema simulado inteiro** em relação ao tempo real. Não altera a frequência nominal do MCU,
+os divisores dos periféricos, baud rates ou a relação temporal entre componentes no tempo virtual. CPU, timers, interrupções,
+UART/SPI/I2C, DMA e fios devem continuar concordando sobre os mesmos instantes simulados. Acelerar somente a CPU não atende.
+O controle deve atuar no ritmo entre tempo virtual e relógio do hospedeiro, separado do modelo de tempo interno.
+Representar os fatores sem erro acumulativo (por exemplo, razões 1/1, 3/2, 2/1, 5/2 e 3/1).
+
+O seletor precisa mostrar a velocidade solicitada e permitir verificar a velocidade efetivamente alcançada. Se a máquina não
+sustentar o fator, o sistema deve informar a taxa real; não pode omitir instruções/eventos, relaxar a correção ou anunciar
+3,00× sem alcançá-lo. Pausa e retomada precisam preservar o tempo virtual e reancorar o ritmo no hospedeiro sem saltos.
+O desenho deve comportar mudança de velocidade durante a execução, preservando estado e ordem de eventos; a interface
+final e o tratamento perceptivo do áudio ainda precisam de definição e validação próprias.
+
+**Critérios de aceite pendentes:** testar cada fator com o mesmo firmware e entradas marcadas em tempo virtual; comparar
+resultados, timestamps e ordem dos eventos; medir tempo virtual/tempo real após o aquecimento; cobrir pausa/retomada,
+troca de fator, várias placas comunicando e cargas com áudio/DMA. A precisão temporal deve ser a mesma em todas as velocidades.
+A seleção de 3,00× é funcionalidade requerida; sustentá-la em cada carga depende de benchmark, não de uma suposição.
+Este registro acrescenta um requisito de produto/arquitetura; **não afirma que o seletor ou a aceleração já estejam implementados**.
+
+Primeira correção de suporte (18/12/2026): o Core já possui `realTimeRate` para o ritmo do Scheduler. Ao mudar essa taxa,
+uma espera em curso podia continuar até o prazo calculado com a taxa anterior. O setter agora publica a mudança sob o
+mutex da espera e acorda a worker; o predicado reconhece a mudança e o ciclo seguinte recalcula sua âncora.
+O teste `testSpeedChangeInterruptsOldPacingDeadline` cobre os fatores 1,00×, 1,50×, 2,00×, 2,50× e 3,00×, saindo de uma
+espera longa e verificando os mesmos cinco timestamps e sua ordem. É validação do Scheduler isolado, não um benchmark
+de precisão da taxa nem aceite do sistema completo: MCU, áudio, interface e taxa efetiva continuam pendentes.
+
+O modo existente de MCU `realtime` inclui dilatação de instruções quando o host não sustenta a carga. Isso precisa ser
+revisto no aceite da nova velocidade: não se deve confundir aumentar `realTimeRate` no Scheduler com garantir 3,00×
+para o firmware. A campanha final deve conferir os ciclos efetivos do MCU e sua relação com os eventos do circuito,
+incluindo a indicação explícita de desempenho insuficiente. O teste isolado acima não cobre essa dilatação.
+
+Validação da correção: Core Release recompilado e suíte `scheduler` aprovada, incluindo os cinco fatores.
+
+Validação adicional limitada à UART (18/12/2026): o teste de entrada pelo monitor
+recebeu seis rajadas de 1.024 bytes por fator solicitado 1,00×/1,50×/2,00×/2,50×/3,00×.
+A soma de ciclos ficou a até 2 ciclos do oráculo BRR, sem erros de dados/flags.
+O modo sem limite também passou, com diferença de 4 ciclos. São provas de
+precisão desta recepção sob esses fatores configurados; **não medem a velocidade
+efetivamente alcançada nem concluem o aceite de 3,00× do sistema inteiro**.
+Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json`.
+
 ## Ordem aprovada
 
 | Etapa | Conteúdo | Situação |
@@ -14,11 +62,11 @@ Marcas, como no documento 84: **[M]** medido, **[C]** do código, **[H]** hipót
 | 1 | criar a estrutura do LQEMU | feita |
 | 2 | interface de CPU | API e conformidade feitas; o adaptador do TCG vem com a etapa 4 |
 | 3 | eliminar processamento ocioso (P1, P2, P3) e o custo de sincronizar o tempo | feita: aceite completo passou, QEMU promovido no ramo |
-| 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: o modelo da thread de simulação medido |
-| 5 | descritores XML (STM32F405, depois F401) | a fazer |
-| 6 | motor de tempo e eventos | a fazer |
-| 7 | motor de sinais | a fazer |
-| 8 | memória e MMIO | a fazer |
+| 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: modelo da thread de simulação medido; substituições/exclusões auditadas e controle MCU próprio experimentais; dependências e teardown completos pendentes |
+| 5 | descritores XML (STM32F405, depois F401) | em andamento: XML, compilador e leitor binário; importação de registradores pendente |
+| 6 | motor de tempo e eventos | clocks ligados experimentalmente ao TCG; fila própria ainda não integrada; aceite pendente |
+| 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
+| 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | a fazer |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
@@ -584,3 +632,2559 @@ escritas quietas, no QEMU) só com o bit 0, e os módulos quietos com os dois.
 | Core + QEMUs | ~207 % | **182–210 %** |
 
 Exatidão entre placas e nos laços de uma placa idêntica; placas STM32, duas STM32, ESP32, duas S3 e os três chips: tudo certo.
+
+
+## A entrega do byte, parte 2: retomada e aceite pendente
+
+Retomada em 2026-12-17, a partir do commit `a7afd1946`. Havia mudanças locais ainda sem commit no Core e no adaptador STM32,
+e uma alteração de `system/vnext_b.c` só no rascunho `q9/src`. O código prevê o quadro a partir do TX e envia o byte ao QEMU
+receptor com o instante virtual da amostra do stop (C2A 13, transporte 1.7). As bordas continuam no circuito para conferir a previsão.
+
+O primeiro diferencial (`engine/benchmarks/results/2026-12-17-uart-timed-differential.json`) falhou em uma das três rodadas do
+candidato. Soma, mínimo e máximo dos intervalos coincidiam. A investigação posterior, com rastreios separados por rodada,
+encontrou um deslocamento constante de **14.250 ns em todos os primeiros 5.000 bytes** nas rodadas divergentes. O teste também
+abria as placas com a simulação andando, deixando as origens dos relógios dependentes da partida dos processos; isso motivou
+a correção da preparação. Não ficou provado que essa era a única causa: a campanha em fibra abaixo ainda varia mesmo com a
+partida nativa no tempo zero. A diferença de até 6 ns na execução de um timer, observada antes, não explicava o deslocamento inteiro.
+
+Corrigido o teste: `run`, `pause`, carregar A e B com o mesmo relógio do Core, então `run`. Com essa partida alinhada,
+**sete rodadas intercaladas de cada modo deram linhas idênticas**, inclusive os hashes. Resultado:
+`engine/benchmarks/results/2026-12-17-uart-timed-aligned.json`.
+
+Correções da retomada:
+
+- ABI dos novos slots de UART separada em **3.13**, com checagem no proxy: um adaptador 3.12 termina antes desses campos;
+- ativação **explícita**, `LASECSIMUL_UART_LINK=1`, até completar o aceite;
+- filas de previsão limitadas a 128 entradas; sem espaço, o quadro continua pelas bordas;
+- patch do QEMU preservado em `engine/integration/uart-timed/qemu-uart-rx-at.patch`, com instruções e limitações no README;
+- teste do decodificador cobre 96 combinações de formato/dados, inversão, instante do stop, ausência de duplicação,
+  quadro inválido, fila cheia e receptor ocupado.
+
+Validação: Core Release e adaptadores recompilados; `mcu_adapter_components` passou; duas placas STM32 passaram tanto com
+QEMU oficial e configuração padrão quanto com QEMU candidato e entrega antecipada ligada. Nenhum ganho de desempenho desta
+parte foi aceito e nenhum QEMU foi promovido. **Ainda experimental**: faltam mudanças de formato/roteamento durante o quadro,
+reset, contenção no fio e pressão nas filas antes de habilitar este caminho por padrão.
+
+## Continuação: a biblioteca dentro do Core é o destino
+
+Reafirmado pelo usuário na retomada: o objetivo é o LQEMU executado dentro do Core, substituindo a infraestrutura incompatível.
+O caminho 1 da seção de licenças (sincronizar menos entre processos) entrega ganhos intermediários; não substitui o caminho 2
+(biblioteca sem fontes/cabeçalhos GPL-2.0-only). O inventário de substituições está em
+[`engine/integration/inproc/REPLACEMENTS.md`](../engine/integration/inproc/REPLACEMENTS.md).
+
+### Descritor do STM32F405: base da etapa 5 [C]
+
+`cortex-m4f.xml` → `stm32.xml` → `stm32f4.xml` → `stm32f405.xml`, esquema XSD, compilador Python sem dependências e leitor C11
+da imagem binária. Herança substitui itens pelo nome; remoções e referências são validadas. A imagem contém 6 regiões de memória,
+5 clocks, 47 periféricos, 61 ligações de IRQ, 92 alternativas de DMA, os 52 pinos do adaptador e 163 rotas (AF, ADC e reset).
+Os dados vêm da máquina e do adaptador atuais, com hashes das fontes e teste de reprodução.
+
+O leitor rejeita truncamento, seções sobrepostas, referências fora das tabelas, ciclos de clock, aliases inválidos e mapas de
+endereços conflitantes. Não há XML durante a execução. **Etapa ainda incompleta**: faltam importar o inventário de registradores
+do SVD, conferir a propriedade de cada endereço e instanciar os comportamentos das IPs. O F401 vem no aceite da etapa 11.
+
+### Tempo e eventos próprios: base da etapa 6 [C]
+
+`engine/core/{include/lqemu,src}/{time,events}`: tempo inteiro em ps com resto racional por clock, orçamento que não atravessa o
+evento, e heap 4-ário com índice no evento. Sem alocação ou trava ao agendar/despachar; ordem por instante, prioridade e sequência.
+Os testes comparam 20 mil operações da fila com um modelo linear independente, cobrem cancelamento/reagendamento, eventos
+simultâneos, sequência esgotada, reagendamento no próprio callback e limite para laços de tempo zero. Conversões de clock cobrem
+44,1 kHz, 168 MHz, frequência não divisível e 100 dias, incluindo produtos intermediários maiores que 64 bits.
+
+### Memória/MMIO próprios: base da etapa 8 [C]
+
+`engine/core/{include/lqemu,src}/memory`: mapa esparso por páginas, RAM/flash diretas, aliases, MMIO por endereço, registradores
+com máscaras e W1C/W1S/RC, acessos parciais, permissões e bit-band. Uma escrita bit-band chega como escrita mascarada; não faz
+leitura de registrador com possíveis efeitos colaterais. O teste conduz MMIO pela CPU de conformidade e confere o ciclo e o pedido
+de saída. Não inclui código ou cabeçalhos do QEMU.
+
+**Limite comum às bases das etapas 6 e 8:** os testes MSVC e GCC passam, mas a ligação ao TCG real e ao Core ainda falta.
+`system/memory.c`, seus cabeçalhos e o laço antigo continuam dentro da DLL P5. A nova implementação não torna essa DLL apta a
+distribuição por si só. O aceite final exige a ligação nova, nova auditoria, firmwares reais, GDB, recarga e os benchmarks.
+
+### Registro de inicializadores próprio ligado na DLL [C, M]
+
+Primeira substituição integrada de um dos grupos centrais da auditoria: `engine/core/src/init_registry.c`, mais a camada
+`engine/integration/qemu-static/{module.c,include/qemu/module.h}`. Implementação nova, API própria no motor, sem usar a implementação
+antiga. O perfil é estático: configurações com módulos DSO são recusadas. O armazenamento pertence à instância da biblioteca;
+fases executam os callbacks em ordem de registro, uma vez. Capacidade excedida e reentrada incorreta produzem erro explícito.
+
+Compilação em worktree isolada do QEMU (`q9/src-module`, base `dcf4e8ddc0`), `ninja -j6 -l24`, DLL autocontida em
+`q9/out-module/lqemu-arm.dll`. O fonte de referência e os binários oficiais não foram alterados. A DLL carregada registrou
+**216 inicializadores**. O inventário usa mapa do ligador, `compile_commands.json` e `ninja -t deps`: o objeto ligado de
+`util/module.c` e o cabeçalho `include/qemu/module.h` correspondem aos arquivos próprios GPL-3.0-or-later; o cabeçalho entrou em
+**500 objetos**. Não havia entradas mais recentes que seus objetos. O recurso `version.rc_version.o` ficou explicitamente sem
+origem no banco de compilação; o inventário é evidência da substituição, não um aceite geral das licenças.
+
+Autoteste STM32, HAL, recarga e sessão com duas placas passaram; o log confirma a fibra dentro do Core. Hoje só uma placa ativa
+por vez usa a fibra, e a outra usa processo separado. O teste direto do QEMU sob GDB também passou. A evidência resumida está em
+`engine/integration/qemu-static/results/2026-12-17-registry.json`.
+
+#### Diferencial e preparação determinística
+
+`stm32-library-diff.mjs` compara a DLL anterior (`dist-fibra2`) e a substituta, intercalando sete rodadas de cada versão nos modos
+1, 2, 3 e duas placas (4→6). A coleta anterior aceitava a última linha `[V]` ainda incompleta; agora só conta linhas terminadas.
+O `start` do IPC ganhou `startPaused`, opcional e falso por padrão: a worker já nasce pausada, em vez de receber `pause` depois de
+ter começado a andar. Os testes exigem tempo zero antes e depois de carregar os firmwares e confirmam a criação da fibra no log.
+Core Release e TypeScript recompilados; 12 testes de IPC do cliente e os 7 testes do `engine` passaram. O início normal da placa
+também passou depois da mudança.
+
+**O aceite completo continua rejeitado.** Na campanha com partidas verificadas em zero
+(`engine/benchmarks/results/2026-12-17-static-module-paused-differential.json`), modos 1, 2 e 3 deram linhas idênticas nas sete
+rodadas de ambas as versões. Duas placas deram duas variantes de hashes na própria referência e as mesmas duas na candidata.
+Isso não satisfaz o determinismo exigido; não se trocou o critério por uma comparação de conjuntos. `verify_registry.py` recusa
+emitir o aceite e a DLL não foi promovida. Campanhas anteriores foram preservadas nos resultados, inclusive as falhas da coleta.
+
+### Relógio racional ligado ao TCG e correção da partida [C, M]
+
+`engine/integration/qemu-static/stage_clock.py` liga a base própria de tempo à árvore de desenvolvimento, com hashes de entrada
+e saída e recusa de alterações desconhecidas. Ativação experimental: `LASECSIMUL_LQEMU_CLOCK=rational`. Os clocks por CPU e
+global, avanço por instruções executadas ou puladas, orçamento e restauração especulativa usam ps inteiros e resto racional.
+Mudanças de RCC e dilatação atualizam a razão; projeções `double` permanecem para métricas e diagnósticos. A interface dos
+timers antigos continua em ns; **a fila de eventos própria ainda não substituiu os timers do QEMU**.
+
+O rastreamento opcional `LASECSIMUL_RX_TRACE` revelou a causa da variante de duas placas: antes da primeira instrução, com
+`stopped=1`, o laço de E/S avançava o bias de tempo em 4,5 ms e depois 0,5 ms. Os primeiros 5 mil bytes chegavam exatamente 5 ms
+mais tarde. Isso acontecia mesmo com o Core pausado em zero. A integração agora impede idle warp quando todas as CPUs estão
+paradas; uma CPU retomada e em WFI continua elegível. A correção vale nos modos antigo e racional da árvore experimental.
+
+Campanha `engine/benchmarks/results/2026-12-17-stopped-warp-fixed-differential.json`: 56 execuções, sete por modo de firmware e
+relógio. Cada combinação foi repetível; duas placas produziram as mesmas cinco linhas nos dois relógios em todas as rodadas,
+sem a variante de 5 ms. **O diferencial completo continua reprovado**: os casos 1, 2 e 3 diferem entre relógio antigo e racional
+(inclusive um ciclo na soma do caso 3). Não se mudou o critério nem se promoveu a DLL. É necessário explicar a diferença de
+amostragem/quantização e validar o comportamento antes do aceite do relógio racional.
+
+Após a correção, autoteste STM32 com recarga, firmware HAL e regressões diretas de GDB passaram com relógio racional. Os sete
+testes do motor passaram no MSVC; tempo/eventos também passou no GCC com `-Wall -Wextra -Werror`, incluindo razões equivalentes,
+dilatação 1,5 e 64, avanço fracionário e orçamento estrito. Esses resultados não encerram as etapas 4 ou 6 nem removem as
+dependências GPL-2.0-only restantes da DLL.
+
+### Notificações próprias ligadas na DLL [C, M]
+
+`engine/integration/qemu-static/{notify.c,include/qemu/notify.h}` substituem o fonte e o cabeçalho de notificações classificados
+na auditoria. Implementação nova GPL-3.0-or-later, listas intrusivas sem alocação/travas internas, ordem inversa do registro,
+remoção/liberação do próprio listener durante a chamada e interrupção no primeiro erro na família com retorno. O chamador
+continua responsável por serialização e duração dos demais listeners. A versão instalada mantém o include de `qemu/queue.h`
+(BSD), pois alguns chamadores dependem de suas macros por inclusão indireta; os testes independentes não precisam de QEMU.
+
+`stage_notify.py` instala as fontes na worktree isolada, registra hashes e recusa modificações desconhecidas. Após recompilar
+455 passos e ligar a DLL, o inventário de objetos/inclusões confirmou `util/notify.c` próprio e `include/qemu/notify.h` próprio
+em **421 objetos**. Comparado ao inventário anterior, esses são os únicos fonte e cabeçalho com hashes alterados. O inventário
+agora também lê o depfile do objeto extra `lqemu-dll.obj`; não havia entradas mais novas que os objetos nem dependências extras
+ausentes. `version.rc_version.o` continua explicitamente sem origem no banco de compilação.
+
+`engine/benchmarks/results/2026-12-17-notify-differential.json`: **56/56 execuções passaram**, sete rodadas de cada binário nos
+casos 1, 2, 3 e duas placas, com início zero e fibra confirmados. A referência é a DLL preservada imediatamente antes da troca
+das notificações, já com a correção de partida; os dois lados usam relógio antigo. Os hashes desse binário preservado coincidem
+com os registrados na campanha anterior. Isso isola a substituição das notificações; não aprova o relógio racional nem substitui
+o diferencial pendente contra a referência original para as demais alterações.
+
+`verify_notify.py` cruzou os hashes instalados, o inventário e o binário testado e recompôs a igualdade das cinco linhas por
+execução. Evidência do aceite deste componente: `engine/integration/qemu-static/results/2026-12-17-notify.json`. Nove testes do
+motor passaram no MSVC; notificações também passaram no GCC C11 com `-Wall -Wextra -Werror`. A biblioteca como um todo continua
+experimental: faltam as demais substituições, os gates das etapas e a liberação completa dos recursos na recarga.
+
+Com essa DLL, o autoteste de duas placas com recarga, o firmware HAL sob relógio racional e as regressões diretas de GDB também
+passaram. Os logs de Core confirmam criação da fibra e retorno de `lqemu_main` nas recargas. Os hashes dos logs e a evidência
+funcional foram anexados ao resultado do componente; isso não demonstra liberação integral do módulo ou de seus recursos.
+
+### Bitmap e spin hint próprios ligados na DLL [C, M]
+
+`engine/core/{include/lqemu/bitmap.h,src/bitmap.c}` implementa bitsets por palavra, operações lógicas, busca alinhada, cópia de
+intervalos, conversão LE e operações atômicas, sem alocações. `engine/integration/qemu-static/bitmap.c` atende aos chamadores
+existentes; conserva inclusive o retorno de AND/ANDNOT sobre padding físico, como faz o cabeçalho existente. Esse cabeçalho é
+LGPL-2.1-or-later e permanece. O fonte GPL-2.0-only `util/bitmap.c` foi substituído por uma montagem das duas implementações novas.
+`include/qemu/processor.h` próprio usa intrínsecos/instruções de spin hint e barreira de compilador. Ambos são GPL-3.0-or-later.
+
+O teste bit a bit cobre 1.500 configurações, tamanhos não múltiplos de palavra, máscaras, operações in-place, intervalos,
+retornos, padding, alinhamentos e conversão LE. A comparação com o objeto antigo preservado exercita suas 21 funções e registra
+explicitamente o defeito da limpeza não atômica em intervalos que atravessam palavras: ela reaproveita a máscara inicial na
+última palavra e pode deixar bits finais intactos. Houve 1.131 casos observados desse defeito; o novo motor limpa o intervalo
+inteiro, conforme o modelo. O único chamador atual dessa rotina no QEMU limpa um bit; todas as posições desse caso foram iguais.
+Isso não altera o critério do diferencial de firmware, que continua exigindo linhas inteiras idênticas.
+
+`stage_bitmap.py` instala os componentes e registra hashes. Dez testes do motor passaram no MSVC; bitmap passou no GCC C11
+com `-Wall -Wextra -Werror`. Os dois testes originais de bitmap do QEMU passaram com o objeto novo, ligados em harness isolado
+test/bitmap/bitops. A ligação padrão do alvo completo de testes nesse perfil P5 encontra dependências da indireção de logging;
+não foi apresentada como aprovada. Evidência de contratos: `engine/integration/qemu-static/results/2026-12-17-bitmap-reference.json`.
+
+Após recompilar e ligar a DLL, o inventário confirmou o fonte próprio e o cabeçalho `processor.h` próprio em **419 objetos**;
+não havia entradas mais novas que os objetos nem depfiles extras ausentes. Comparado ao inventário anterior, só mudaram
+`util/bitmap.c`, `include/qemu/processor.h` e o cabeçalho novo `include/lqemu/bitmap.h`. A referência preservada tem o mesmo hash
+da DLL aprovada no passo anterior de notificações.
+
+**56/56 execuções diferenciais passaram**, sete rodadas por versão nos casos 1, 2, 3 e duas placas, relógio antigo nos dois lados,
+início zero e fibra confirmados. `verify_bitmap.py` conferiu fontes, inventário, contratos e a identidade da DLL testada.
+Evidência: `engine/integration/qemu-static/results/2026-12-17-bitmap-processor.json`. Esse aceite é dos dois componentes no perfil
+Windows com palavras de 32 bits; não encerra a etapa 4, não aprova a distribuição da biblioteca e não resolve o clock racional.
+
+Com essa DLL passaram também duas placas com recarga, firmware HAL sob relógio racional e as regressões diretas de GDB. Os logs
+confirmam criação da fibra e retorno de `lqemu_main` nas recargas; hashes e contagens foram anexados ao resultado do componente.
+
+### Adaptador próprio de prontidão do Windows — 18/12/2026
+
+`stage_aio.py` substitui `util/aio-win32.c` por implementação própria GPL-3.0-or-later. Cada socket usa um evento WinSock
+próprio, a espera de handles usa GLib, e a remoção de handlers aguarda o fim dos visitantes. Um snapshot coerente preserva
+o handle de despertar mesmo com registro concorrente. Leituras/escritas parciais mantêm a prontidão por nível, enquanto
+sockets ociosos não fazem `select` em toda volta. O contrato `notify_me` e a entrega de BHs/timers permanecem compatíveis
+com a infraestrutura assíncrona existente. O `prepare` de GSource deixa a consulta de notificadores para o poll do GLib,
+preservando a ordem de limpeza de BHs; a falha do primeiro protótipo está em `2026-12-18-aio-candidate-gsource-prepare.json`.
+
+A candidata passou os **27 testes básicos/GSource e os cinco concorrentes** da suíte original, incluindo timers,
+notificadores, cancelamento/remoção de BHs e entrada de corrotinas de outra thread. Na referência, os cinco concorrentes
+passaram, mas a suíte básica abortou no teste de timer após onze casos aprovados; isso foi preservado em
+`engine/benchmarks/results/2026-12-18-aio-reference.json`, não contado como uma referência integralmente verde.
+Não se conclui só dessa observação que a falha de timer da referência é invariável ou que todos os seus outros casos passam.
+
+Os seis contratos do pool próprio passaram com o AIO novo. Sua campanha complementar também passou 21 vidas completas,
+com 126 handles em todas as vinte amostras após aquecimento, callbacks reentrantes e timeout real de aposentadoria.
+GDB com sockets reais e HAL com recarga passaram. O diferencial UART passou 56/56 execuções, nos quatro casos e sete
+rodadas por binário. Inventário confirmou o fonte próprio ligado, sem entradas desatualizadas nem depfiles extras ausentes.
+`verify_aio.py` cruzou fonte/staging, objeto dos testes, DLL e diferencial; evidência em
+`engine/integration/qemu-static/results/2026-12-18-aio-win32.json`. Nenhum binário foi promovido.
+
+O escopo é **apenas o fonte de prontidão do hospedeiro no Windows**: `block/aio.h`, `util/async.c`, BHs, corrotinas e demais
+dependências ainda permanecem, assim como o descarregamento completo da instância. A fila virtual própria do MCU ainda
+não substitui a antiga. Não há aceite de distribuição nem benchmark de desempenho deste adaptador. Para 1,00×–3,00×,
+as esperas do hospedeiro continuam separadas dos timestamps virtuais; o fator de velocidade não altera os relógios de I/O.
+
+### Sockets, fechamento nativo e custo do poll — 18/12/2026
+
+`aio-socket-test.c` exercita TCP loopback real: leitura de um byte por callback, substituição do handler com dados ainda
+pendentes, remoção do próprio handler e de um vizinho durante dispatch e 64 eventos de sockets mais o notificador do contexto.
+O teste distingue descritores CRT do QEMU e handles WinSock nativos. Seu fechamento foi corrigido para `qemu_close`.
+
+A medição revelou também um defeito no helper herdado `qemu_close_socket_osfhandle`: ao restaurar flags, ele usava as
+flags antigas como máscara e deixava `HANDLE_FLAG_PROTECT_FROM_CLOSE` ligado. O handle continuava válido com flags 3 após
+o fechamento, com três handles retidos por par TCP. `stage_aio.py` agora aplica a correção localizada em `oslib-win32.c`,
+preservando o aviso permissivo desse fonte e restaurando explicitamente a máscara do bit de proteção. O diagnóstico
+anterior está em `engine/benchmarks/results/2026-12-18-aio-sockets-close-mask.json`.
+Depois da correção, **100 ciclos de sockets ficaram em 133 handles em todas as amostras**, incluindo liberação dos eventos próprios.
+Não se trata de prova de ausência de vazamentos em todos os recursos do Core/QEMU.
+
+O caminho comum de `aio_poll` agora usa buffers locais até 16 handlers, eliminando duas alocações por chamada; a capacidade
+maior continua usando buffers dinâmicos e foi exercitada pelos 64 sockets. Sete rodadas intercaladas por executável,
+cada uma com sete medições de 100.000 polls após aquecimento, deram medianas de **755,26 ns antes e 590,24 ns depois**,
+redução de cerca de 21,9% nessa campanha. Dados em `2026-12-18-aio-idle-interleaved.json`. O número mede apenas poll
+ocioso do hospedeiro; não demonstra o mesmo ganho em firmware nem atendimento a 3,00× no sistema completo.
+
+Os 27 contratos básicos/GSource, cinco concorrentes, GDB guest e HAL com recarga passaram com o novo binário.
+O cabeçalho AIO e a infraestrutura async/BH continuam pendentes, assim como o encerramento completo da instância.
+
+O diferencial passou 56/56 execuções. `verify_aio.py` conferiu ambos os fontes ligados (adaptador e correção de fechamento),
+o objeto exercitado pelas suítes AIO, as cem amostras de handles e os dados brutos das rodadas intercaladas.
+Evidência em `engine/integration/qemu-static/results/2026-12-18-aio-sockets.json`. Nenhum binário foi promovido.
+
+### Cabeçalho e contexto AIO próprios — 18/12/2026
+
+`include/block/aio.h` agora é próprio, GPL-3.0-or-later, para o perfil Windows validado. Expõe os contratos necessários
+de callbacks, BHs, timers e corrotinas, com um `AioContext` reorganizado; conserva `GSource` no início para a alocação GLib,
+mas não conserva o ABI privado anterior. Os campos de backends POSIX não utilizados não integram essa estrutura.
+Outras plataformas são recusadas explicitamente pelo cabeçalho, até haver implementação/validação correspondente.
+Isso não altera o ABI entre Core e DLL, que não expõe essa estrutura.
+
+A compilação recompôs 318 alvos e ligou o cabeçalho próprio em **295 objetos da DLL**. O inventário não encontrou
+entradas desatualizadas nem depfiles extras ausentes. Os runners passaram a registrar o hash do cabeçalho instalado;
+o runner AIO recusa objeto de teste anterior a ele, evitando validar acidentalmente consumidores do layout antigo.
+Passaram 27 contratos básicos/GSource, cinco concorrentes, seis do pool, sockets com 100 ciclos e handles estáveis em 133,
+GDB guest, HAL com recarga e diferencial UART 56/56. A falha histórica de timer da referência continua registrada.
+Evidência cruzada por `verify_aio.py --header` em `engine/integration/qemu-static/results/2026-12-18-aio-header.json`.
+
+`util/async.c` tem aviso permissivo e permanece como implementação de BHs/corrotinas do hospedeiro. Sua permanência
+não equivale ao problema de licença do cabeçalho original substituído. A fila virtual própria do MCU e o teardown
+completo continuam pendentes, assim como memória física antiga, sockets auxiliares e demais dependências incompatíveis.
+Nenhum binário foi promovido; não há aceite de distribuição da DLL completa nem de outras plataformas.
+
+### Barramento físico próprio compartilhado — 18/12/2026
+
+Com memória e armazenamento próprios ativos, DBGMCU agora é anexado ao mesmo `LqMemory` que contém RAM, flash, ROM e
+alias de boot. `lq_register_bank_attach` aceita um barramento existente, valida novamente a imagem binária e prepara o
+armazenamento dos registradores antes de instalar o dispositivo. O modo que usa apenas MMIO próprio continua criando
+um barramento independente. O barramento externo precisa permanecer vivo até a destruição do banco.
+
+`lq_memory_unmap_device` remove o dispositivo exato e seus vínculos de registradores; confere todo o intervalo antes de
+alterar qualquer byte e preserva os vizinhos. A destruição de um banco anexado o desmapeia antes de liberar seu estado.
+Isso evita deixar ponteiros para registradores liberados no barramento retido. Bancos que possuem seu próprio barramento
+continuam destruindo-o integralmente. Testes cobrem remoção entre páginas, identidade do dispositivo, falha sem remoção
+parcial, nova instalação, preservação de vizinhos/RAM e independência entre bancos. Os 17 testes do motor passaram.
+
+Nos dois caminhos MMIO, seis recargas passaram 91 verificações cada, incluindo a confirmação do barramento compartilhado.
+O modo de MMIO próprio com armazenamento legado passou 37 verificações em seis recargas. GDB guest e HAL sob relógio
+racional passaram. O TCG ainda traduz RAM por RAMBlocks/infraestrutura antiga, e o banco próprio integrado ainda é apenas
+DBGMCU. A unificação não representa migração dos demais IPs nem retirada de `system/memory.c`/cabeçalhos antigos.
+
+O diferencial passou 56/56 execuções. Inventário sem entradas desatualizadas ou depfiles extras ausentes, com a única
+origem não resolvida ainda sendo `version.rc_version.o`. `verify_mmio.py --descriptor --storage --shared-bus` cruzou
+fontes, Core/DLL/firmware e ambas as campanhas. Evidência em
+`engine/integration/qemu-static/results/2026-12-18-shared-bus.json`. Nenhum binário foi promovido.
+
+### Consulta física sem efeitos colaterais — 18/12/2026
+
+`lq_memory_translate` acrescenta ao barramento próprio a consulta necessária para um adaptador de CPU: devolve ponteiro
+direto quando o intervalo é memória comum permitida e `NULL` para MMIO/bit-band, ou uma falha de argumento, mapeamento,
+permissão ou alinhamento. A consulta não chama dispositivos, não lê/limpa registradores e não altera o estado do barramento.
+Um ponteiro direto só permanece válido enquanto seu mapeamento existir; os checks de MPU/privilégio continuam sendo da CPU.
+
+Testes cobrem RAM cruzando páginas, ROM com leitura/execução e escrita negada, MMIO sem callbacks, registrador read-clear
+inalterado, intervalo que mistura registrador e callback, bit-band sem ponteiro direto e limites do espaço de endereços.
+Os 17 testes do motor passaram; o teste de memória ampliado passou em MSVC Release e GCC C11 com `-Wall -Wextra -Werror`.
+Essa nova consulta ainda não é chamada pela DLL/TCG e não foi usada para declarar retirada da tradução antiga ou aceite de MPU.
+É a próxima fronteira a integrar ao caminho lento da TLB; os resultados de firmware anteriores continuam referentes à DLL anterior.
+
+### Consulta própria no preenchimento da TLB — 18/12/2026
+
+Integração posterior: `LASECSIMUL_LQEMU_TLB=owned`, junto de armazenamento próprio, consulta o `LqMemory` ao preencher
+a TLB para regiões com backing direto. O endereço físico é resolvido pelo barramento do descritor e o ponteiro retornado
+passa a fornecer o addend da entrada. A ponte exige concordância com o backing apresentado aos RAMBlocks e aborta diante
+de divergência; regiões não pertencentes ao armazenamento próprio seguem o caminho anterior. Permanece desligada por padrão.
+
+Isso **não é uma TLB nova nem remoção da tradução física antiga**. A busca da seção QEMU ainda fornece metadados para
+dirty tracking/invalidação de código, política de stores em ROM, watchpoints e identificação dos dispositivos. MPU/privilégio
+continuam sob o modelo ARM. Nesta ponte a consulta própria exige leitura da página; não aplica uma política NX nova de
+descritor nem muda permissões de execução do núcleo. Os RAMBlocks e buffers seguem retidos até seu teardown completo.
+
+Seis recargas em cada caminho MMIO passaram 97 verificações, incluindo a seleção da consulta própria. O firmware dedicado
+registrou 18 fills por instância com flash e SRAM identificadas pelos índices da imagem do descritor. A variante desativada
+passou 91 verificações. Autoteste completo STM32, HAL com relógio racional e regressões de GDB guest passaram, incluindo
+MPU, flash somente leitura e acessos reais a SRAM/CCM. O teste C11 de memória passou também em GCC com warnings como erros.
+Os 17 testes do motor passaram. Relatórios em `engine/benchmarks/results/2026-12-18-owned-tlb*.json`.
+
+O diferencial passou 56/56 execuções. `verify_mmio.py --descriptor --storage --shared-bus --owned-tlb` cruzou hashes,
+imagem compilada, inventário e fills de flash/SRAM nas duas campanhas. Evidência em
+`engine/integration/qemu-static/results/2026-12-18-owned-tlb.json`. Nenhum binário foi promovido.
+
+### Bit-band de SRAM pelo barramento próprio — 18/12/2026
+
+`LASECSIMUL_LQEMU_BITBAND=owned`, com armazenamento próprio, direciona acessos alinhados de palavra da janela SRAM
+`0x22000000` ao `LqMemory`, sem read/modify/write pelo mapa físico antigo. A janela continua cobrindo o primeiro MiB
+de SRAM arquitetural, mas somente os endereços de backing realmente mapeados são acessíveis. O motor C11 foi corrigido
+para usar **apenas o bit 0** do valor escrito: 2 limpa e 3 seta o bit selecionado. Testes unitários cobrem esses valores.
+Bit-band de periféricos e acessos menores que palavra continuam no caminho anterior; não foram migrados implicitamente.
+
+A escrita própria conserva a invalidação de código e dirty tracking do TCG por seus metadados de RAMBlock. O dirty bit
+de código não é marcado como resolvido enquanto outras traduções da página ainda podem existir. Isso é necessário para
+que uma escrita normal posterior também invalide código. A integração mantém essa dependência de QEMU explicitamente;
+não há retirada completa da tradução física ou política nova de MPU/privilégio.
+
+O firmware dedicado testa os 32 bits, valores não canônicos, preservação dos vizinhos e código automodificável: uma função
+em RAM é alterada por bit-band; outra, na mesma página, é alterada por store normal. Ambas retornam o resultado novo.
+Seis recargas em cada caminho MMIO passaram 109 verificações, com 32 leituras e 35 escritas bit-band próprias por instância.
+A referência preservada e o modo desativado passaram o mesmo resultado de firmware em seis recargas, pelo caminho antigo.
+GDB guest confirmou words, leitura pelo depurador e store de byte no fallback. Autoteste STM32, HAL sob relógio racional
+e os 17 testes do motor passaram. Registros em `engine/benchmarks/results/2026-12-18-owned-bitband*.json`.
+O experimento fica desligado por padrão e não demonstra equivalência de todos os acessos bit-band de periféricos.
+
+O diferencial UART passou 56/56 execuções. Inventário sem entradas desatualizadas ou depfiles extras ausentes.
+`verify_mmio.py --descriptor --storage --shared-bus --owned-tlb --bitband --bitband-reference ...` cruzou os fontes,
+imagem, Core/DLL/firmware e os resultados de referência/candidata. Evidência em
+`engine/integration/qemu-static/results/2026-12-18-owned-bitband.json`. Nenhum binário foi promovido.
+
+### Semântica de registradores no descritor binário v2 — 18/12/2026
+
+O XML de registradores aceita agora `w1c`, `w1s` e `read-clear`, opcionais e zerados por padrão. A imagem binária padrão
+passou a `LQCHIP2`, versão 2, com três palavras adicionais por registrador. O leitor aceita também imagens v1 e o compilador
+oferece `--format 1` para descritores sem esses efeitos; recusa exportação v1 se ela perder semântica. A versão do esquema
+XML continua 1. O formato e as regras estão em `engine/chips/FORMAT.md`; o XSD inclui os novos atributos.
+
+Compilador e leitor binário verificam independentemente largura, conflitos W1C/W1S, inclusão na máscara gravável e
+compatibilidade com o acesso de leitura/escrita. `register_bank.c` carrega as máscaras no motor existente. Os testes
+exercitam read-clear em bytes selecionados, W1C/W1S misturados com bits comuns, preservação de outras posições e reset
+sem aplicar semântica de escrita. Também rejeitam máscaras inválidas e continuam lendo/carregando imagens v1.
+Os 19 testes do motor passaram em MSVC; o carregador passou com imagens v1/v2 em GCC C11 com warnings como erros.
+
+A DLL experimental já embute e abre a imagem v2, registrando `descriptor_format=2`. Seis recargas em cada caminho MMIO
+passaram 109 verificações; GDB guest e HAL com recarga passaram. O DBGMCU real não ganhou efeitos fictícios: suas novas
+máscaras permanecem zeradas. A validação W1C/W1S/read-clear é do banco genérico, não aceite de IRQ/DMA de um novo periférico.
+Importação completa de registradores, modelos dos outros IPs e remoção da infraestrutura de memória antiga continuam pendentes.
+
+O diferencial entre DLLs com imagem v1/v2 passou 56/56 execuções. `verify_mmio.py` recompilou o XML, conferiu a imagem v2
+embutida e sua seleção em runtime, além de fontes, inventário, hashes e campanhas de referência/candidata. Evidência em
+`engine/integration/qemu-static/results/2026-12-18-format2.json`. Nenhum binário foi promovido.
+
+### Recursos TCG por CPU — experimento de 17/12/2026
+
+`stage_cpu_tcg_exit.py` compõe os encerramentos anteriores e retira as tabelas TLB e o cache de saltos de cada CPU parada,
+antes da drenagem final RCU. A chamada repetida do destrutor é inofensiva; um autoteste exerce essa repetição. A ativação exige
+`LASECSIMUL_LQEMU_CPU_TCG_RELEASE=1`, `LASECSIMUL_LQEMU_RCU_STOP=1` e `LASECSIMUL_LQEMU_TCG_RELEASE=1`.
+Permanece desligada por padrão. A CPU e os contextos do tradutor continuam alocados; o módulo continua carregado.
+
+O lifecycle passou 55 verificações com seis recargas, partida nunca executada e encerramento pausado. A matriz passou também
+nos modos padrão (17), apenas cache/RCU (39), CPU sem cache (39) e CPU sem RCU (31), confirmando as dependências de ativação.
+Os relatórios estão em `engine/benchmarks/results/2026-12-17-cpu-tcg-*.json`.
+
+Na campanha de cinco partidas/paradas, ambas as versões já liberam os 128 MiB de código executável. A candidata retirou
+mais 7.864.384 bytes de tabelas por instância. A memória privada após a quinta parada ficou em 55.947.264 bytes (53,4 MiB),
+contra 97.079.296 bytes (92,6 MiB) na referência. O número de threads após cada parada permaneceu em seis.
+Ainda há crescimento residual: esses resultados não demonstram liberação completa nem autorizam descarregar a DLL.
+
+Foi corrigida também a montagem dos logs no Core: a mensagem de término do hospedeiro agora fica separada dos fragmentos
+recebidos pelo pipe, impedindo sua inserção no meio de uma linha da DLL. A falha diagnóstica anterior foi preservada em
+`2026-12-17-cpu-tcg-exit-log-interleave.json`; os testes passaram com o Core corrigido e marcadores completos.
+HAL sob relógio racional, recarga, regressões do GDB guest e os 14 testes do motor passaram. Isso não valida depurador nativo.
+
+O diferencial passou 56/56 execuções nos quatro casos e sete rodadas por binário. `verify_cpu_tcg_exit.py` validou o
+inventário compilado, a composição dos fontes, hashes de Core/DLL, lifecycle, matriz e ambas as campanhas de memória.
+Resultado em `engine/integration/qemu-static/results/2026-12-17-cpu-tcg-exit.json`. Nenhum binário foi promovido.
+
+### Memória/MMIO própria no TCG — 18/12/2026
+
+`stage_mmio.py` conecta o motor C11 `memory.c` ao DBGMCU do STM32F405. O bloco próprio
+`engine/ip/src/dbgmcu.c` usa registradores genéricos, identidade somente leitura e máscaras de escrita.
+Ativação experimental: `LASECSIMUL_LQEMU_MEMORY=owned`; permanece desligada por padrão.
+O TCG acessa esse banco diretamente nos caminhos otimizado e genérico. A ponte ainda usa a TLB e o mapa físico antigos:
+**não remove `system/memory.c`, `exec/memory.h` nem `exec/address-spaces.h` da DLL**.
+
+O firmware `mmio-dbgmcu.elf` exerce palavras, bytes e meias palavras. Em seis recargas de cada caminho, foram confirmadas
+903 leituras e 137 escritas reais por CPU, com zero erros. A partida nunca executada também libera o mapa próprio.
+`LASECSIMUL_LQEMU_MMIO_GENERIC=1` força o caminho genérico nessa região, incluindo a resolução do intermediário de subpágina.
+Resultados em `engine/benchmarks/results/2026-12-18-owned-mmio{,-generic}.json`.
+
+Na referência preservada, o mesmo firmware encontrou 498 erros de leitura parcial e cinco de escrita parcial, sem erros
+de palavra/identidade. O comportamento próprio preserva os outros bytes graváveis em escritas parciais. Essa diferença
+é intencional e fica registrada separadamente da comparação UART. A regressão direta de GDB confirma identidade somente
+leitura e o mesmo banco para uma escrita executada pela CPU e escritas de byte/meia palavra pelo depurador.
+HAL sob relógio racional e os 15 testes do motor passaram. Freeze de periféricos pelos bits DBGMCU ainda não é modelado,
+como na referência; descritores, IRQ/DMA, RAM e demais regiões ainda precisam ser integrados.
+
+A comparação UART passou 56/56 execuções (quatro casos, sete rodadas por binário, partida zero e fibra confirmadas).
+`verify_mmio.py` cruzou os hashes de Core, DLL e firmware, os fontes de staging, o inventário compilado e as campanhas
+otimizada/genérica. Evidência em `engine/integration/qemu-static/results/2026-12-18-owned-mmio.json`.
+O modo desativado passou seis recargas e 24 verificações, preservando o comportamento anterior. Nenhum binário foi promovido.
+
+### Banco de registradores por descritor — 18/12/2026
+
+O XML F405 e seu gerador reproduzível agora incluem IDCODE, CR, APB1_FZ e APB2_FZ do DBGMCU.
+`register_bank.c` cria um barramento e armazenamento próprios a partir da imagem binária, com base, largura, permissões,
+reset e máscara lidos dos registros. O armazenamento sobrevive à liberação da imagem. O leitor binário também rejeita
+sobreposição de registradores, independentemente da validação XML. Testes cobrem escrita parcial, reset, identidade,
+nome ausente e periférico sem registros. Os 16 testes do motor passaram.
+Essa nova criação por descritor ainda não está ligada à ponte do TCG; o teste real anterior usa a inicialização fixa.
+Não representa importação SVD completa, remoção de infraestrutura GPL nem conclusão das etapas 5/8.
+
+**Integração posterior no mesmo dia:** `stage_mmio.py` agora compila e embute a imagem F405, liga o leitor binário e
+`register_bank.c` na DLL e cria DBGMCU por esse banco. Base, identidade, permissões e máscaras vêm da imagem; a ponte
+não usa mais `lq_dbgmcu_map`. Os caminhos otimizado e genérico passaram 37 verificações cada em seis recargas,
+confirmando a seleção `descriptor=stm32f405rg`, 903 leituras e 137 escritas reais por instância. CPU/GDB compartilham
+o banco, HAL com relógio racional e os 16 testes passaram. A configuração dos outros periféricos e o mapa físico antigo
+permanecem. Nenhum binário foi promovido.
+
+O diferencial entre a DLL de banco fixo e a de descritor passou 56/56 execuções. `verify_mmio.py --descriptor`
+recompilou o XML para conferir os bytes embutidos e cruzou inventário, hashes de Core/DLL/firmware e ambas as campanhas.
+Resultado em `engine/integration/qemu-static/results/2026-12-18-descriptor-mmio.json`.
+
+### Armazenamento físico por descritor — 18/12/2026
+
+`chip_memory.c` monta as seis regiões F405 e possui RAM/ROM/flash, sem fontes ou cabeçalhos QEMU. O alias de boot
+compartilha o armazenamento da flash; RAM começa zerada e ROM/flash em `0xff`. Provisionamento de firmware permite
+preencher regiões somente leitura sem mudar permissões do guest. A imagem binária não precisa permanecer viva.
+Testes verificam alias, limite de região, ausência de escrita parcial em erro, alinhamento, permissões, memória cruzando
+páginas e isolamento de instâncias. O montador ainda não fornece o backing usado pelo TCG; não remove a memória antiga.
+
+**Integração posterior no mesmo dia:** a opção experimental `LASECSIMUL_LQEMU_STORAGE=owned` faz o STM32 usar os buffers
+próprios para flash, SRAM, CCM, system ROM e option bytes. O backing é alinhado a 4 KiB e apresentado ao TCG por
+`memory_region_init_ram_ptr`; a ponte recusa divergências entre base/tamanho do descritor e o mapa atual da placa.
+O alias de boot ainda é instalado pela infraestrutura QEMU, compartilhando a mesma flash. Portanto isso muda a propriedade
+do armazenamento, **não substitui a TLB, os RAMBlocks ou o mapa físico** nem remove os arquivos incompatíveis da DLL.
+
+Seis recargas em cada caminho MMIO passaram 73 verificações, incluindo as cinco regiões próprias. Firmware de autoteste
+da placa, HAL com relógio racional, GDB guest e os 17 testes do motor passaram. O GDB confirma alias de boot, stores reais
+em SRAM/CCM, flash somente leitura para CPU e identidade na ROM. Relatórios em
+`engine/benchmarks/results/2026-12-18-owned-storage{,-generic}.json`.
+Os buffers permanecem alocados após parar a vCPU porque dispositivos e RAMBlocks ainda os referenciam; o log registra
+`owned storage retained: RAMBlock/device teardown pending`. Não há alegação de liberação de RAM nem de unload seguro.
+
+O diferencial com a DLL anterior passou 56/56 execuções. `verify_mmio.py --descriptor --storage` cruzou imagens, hashes,
+fontes compilados e as duas campanhas de recarga. Resultado em
+`engine/integration/qemu-static/results/2026-12-18-owned-storage.json`. Nenhum binário foi promovido.
+
+### Mapa físico instalado pelo descritor — 18/12/2026
+
+No modo `LASECSIMUL_LQEMU_STORAGE=owned`, o adaptador agora resolve os seis vínculos semânticos da placa e instala as
+regiões usando base e tamanho da imagem compilada. O destino e tamanho do alias de boot também vêm do descritor.
+A resolução de todos os vínculos é conferida antes da instalação; nomes ausentes, duplicados e buffers de ROM pequenos
+demais para os campos da identidade são recusados. O preenchimento da ROM usa o tamanho real das regiões, inclusive
+para o campo de capacidade de flash. O caminho desativado mantém a construção anterior da placa.
+
+As seis recargas passaram 85 verificações por caminho MMIO, incluindo a região boot e seu destino flash. GDB guest,
+autoteste da placa e HAL com relógio racional passaram. Os vínculos de objetos de dispositivos ainda são específicos
+do F405. A ponte continua usando QEMU para RAMBlocks, tradução física e TLB; permissões de execução continuam sob o
+modelo ARM/MPU existente, sem um novo mecanismo NX derivado do descritor. O armazenamento continua retido ao parar.
+Isso não equivale à remoção das dependências GPL nem ao suporte de um segundo chip somente por XML.
+
+O diferencial passou 56/56 execuções. O modo desativado passou HAL com recarga. Inventário sem objetos desatualizados
+ou depfiles extras ausentes; `version.rc_version.o` continua a única origem não resolvida. Evidência cruzada por
+`verify_mmio.py --descriptor --storage` em `engine/integration/qemu-static/results/2026-12-18-descriptor-map.json`.
+Nenhum binário foi promovido.
+
+### Etapa 4: exclusão do controle externo QOM [C, M]
+
+`qom/qom-qmp-cmds.c`, com a cláusula histórica catalogada na auditoria,
+foi retirado da DLL. `no-qom-control.c`, independente GPL-3.0-or-later,
+recusa os oito comandos externos: qom-list/get/set/list-types/list-properties,
+device-list-properties e object-add/del. Não consulta propriedades, não cria
+objetos e não altera o modelo. O QOM interno, necessário aos dispositivos
+existentes, permanece. Não foram encontrados consumidores desses comandos
+no Core, extensão ou adaptadores; a descoberta de propriedades pela opção
+CLI de ajuda de dispositivo também passa a receber indisponibilidade.
+
+O teste real QMP passou nas oito recusas, incluindo object-add com parâmetros
+válidos no schema, e em status/reset/quit posteriores (35 respostas no total).
+O compositor preserva a exclusão anterior de HMP no arquivo Meson compartilhado.
+O inventário confirmou uma troca de fonte, sem alteração dos demais fontes:
+**720 objetos, 719 fontes e 725 inclusões**, sem inputs mais novos ou depfiles
+extras ausentes. A composição passou a **64 outputs e 34 entradas de exclusão**.
+
+Passaram **56/56 comparações de firmware**, seis recargas com **109 verificações**,
+seis casos GDB, autoteste de duas placas e **21 testes** do motor. As recusas
+de migração, snapshots, dirty bitmap e multifd foram repetidas na nova DLL.
+Evidências em `engine/integration/qemu-static/results/2026-12-18-no-qom{,-runtime}.json`
+e dados brutos `engine/benchmarks/results/2026-12-18-no-qom-*.json`.
+
+Permanecem dependências auditadas em memória, monitor/QMP, migração e cabeçalhos,
+além da integração completa do motor. Este passo não conclui a etapa 4 nem
+mede desempenho de 3,00×; os fatores solicitados continuam externos ao tempo
+virtual dos dispositivos. Nenhum binário foi promovido.
+
+### Substituição do pool de trabalho do hospedeiro — 18/12/2026
+
+`stage_thread_pool.py` instala `thread-pool.c` e `block/thread-pool.h` próprios, GPL-3.0-or-later, na DLL de desenvolvimento.
+O componente usa filas FIFO protegidas por mutex para trabalhos e conclusões, workers joinable e conclusão no AioContext.
+Cancelamento de trabalho ainda na fila entrega `-ECANCELED`; trabalho já executando termina normalmente.
+O caminho de corrotina suspende o chamador até a conclusão. Workers aposentados são recolhidos antes de novo crescimento;
+o destrutor exige ausência de trabalhos pendentes e junta os workers. Isso não é o encerramento completo de uma instância QEMU.
+
+Os seis testes originais de contrato passaram tanto na referência quanto no substituto: submit, submit-aio, submit-co,
+submit-many (100 trabalhos), cancel e cancel-async. O runner `test_thread_pool.py` liga os objetos reais de teste/AIO/corrotinas;
+o perfil de biblioteca exige apenas um provedor de stderr e ligação explícita de libiconv para o executável de testes.
+Resultados em `engine/benchmarks/results/2026-12-18-thread-pool-{reference,candidate}.json`.
+Esses seis casos não demonstram toda a cobertura de reconfiguração de limites, expiração de workers e teardown sob stress.
+
+O inventário confirmou fonte próprio e cabeçalho próprio em seis objetos, sem entradas mais recentes que os objetos nem
+depfiles extras ausentes. HAL com recarga e GDB guest passaram. A implementação ainda inclui a API antiga `block/aio.h`
+e usa BHs/corrotinas QEMU; trocar este par de arquivos não elimina AIO nem torna a DLL distribuível.
+
+O diferencial passou 56/56 execuções, quatro casos e sete rodadas por binário, com início zero e fibra confirmados.
+`verify_thread_pool.py` cruzou inventário, fontes de staging, hash da DLL, objeto do pool testado e os relatórios dos seis
+contratos. Evidência em `engine/integration/qemu-static/results/2026-12-18-thread-pool.json`. Nenhum binário foi promovido.
+
+Campanha complementar de ciclo de vida: `test_thread_pool_lifecycle.py` compila a mesma implementação própria com os
+objetos reais de AIO e observa os contadores internos sob mutex, sem hooks nem timeout reduzido na produção.
+Passaram limites mínimo/máximo, redução de dois para um worker com 24 trabalhos, aposentadoria pelo timeout real de
+dez segundos, crescimento para três workers e recolhimento dos handles aposentados. Quarenta callbacks passaram por
+`aio_poll` reentrante, preservando resultado negativo e entrega na thread dona do contexto. Vinte e um ciclos completos
+de criação/encerramento passaram; nos vinte ciclos após aquecimento, handles do processo ficaram em 126 em cada amostra.
+O valor inicial anterior ao aquecimento era 128. A primeira comparação por igualdade absoluta falhou porque o total
+diminuiu; esse diagnóstico foi preservado em `2026-12-18-thread-pool-lifecycle-initial-baseline.json`.
+
+O verificador recompôs as amostras e cruzou os hashes dos fontes com o staging e o inventário anteriores. Evidência
+complementar em `engine/integration/qemu-static/results/2026-12-18-thread-pool-lifecycle.json`. O fonte da DLL não mudou
+nesta campanha, portanto o diferencial anterior continua cobrindo o mesmo binário. Isso valida o pool isolado, não a
+retirada dos produtores AIO, RAMBlocks, dispositivos e demais recursos na recarga completa do QEMU.
+
+### Resolução SPI e ligação SSI próprias [C, M]
+
+`engine/signal/{include/lqemu/spi.h,src/spi.c}` implementa resolução síncrona de quadros de 32 bits, seleção por polaridade,
+callback raw e mudanças de CS. O chamador fornece a ordem dos alvos; o despacho não aloca nem altera o tempo. A combinação OR
+preserva o contrato do SSI anterior, não modela eletricamente a contenção. `engine/integration/qemu-static/ssi.c` liga essas
+regras a dispositivos/propriedades QOM e substitui o fonte GPL-2.0-only `hw/ssi/ssi.c`. O cabeçalho SSI existente permanece.
+Metadados compatíveis de migração de CS permanecem até a exclusão desse subsistema do perfil; não foram aprovados como migração.
+
+O teste independente cobre todas as polaridades, níveis e raw, 256 combinações de seleção de oito alvos, resposta combinada,
+callback de CS somente na mudança e estado anterior visível durante o callback. Passou no MSVC e GCC C11 com
+`-Wall -Wextra -Werror`. Quatorze testes do motor passaram no MSVC.
+
+O fixture opt-in `LASECSIMUL_SSI_SELFTEST=1` executou **21 verificações com dispositivos QOM reais**, tanto no SSI antigo quanto
+no próprio: barramento vazio, criação/realização, lookup por CS, polaridades, raw, callbacks, resposta combinada, duplicação de
+índice rejeitada e remoção de dispositivos. Sem a variável, os tipos/dispositivos de teste não são registrados/criados.
+O binário antigo instrumentado ficou separado, somente para contratos. O modo `--reference-contract-only` do staging fica
+marcado no manifesto e é recusado pelo verificador de aceite; a candidata final foi recompilada com o fonte próprio.
+Evidência de contratos: `engine/integration/qemu-static/results/2026-12-17-ssi-contracts.json`.
+
+O inventário final confirmou o fonte próprio ligado na DLL; comparado ao passo anterior, só mudou `hw/ssi/ssi.c` e entraram
+`include/lqemu/spi.h` e o fixture `.inc`. Não havia entradas mais recentes que os objetos nem depfiles extras ausentes;
+`version.rc_version.o` continua sem origem no banco. A referência preservada tem o mesmo hash da DLL aprovada no passo anterior.
+
+**56/56 execuções diferenciais passaram**, sete rodadas por versão nos quatro casos UART, relógio antigo, início zero e fibra
+confirmados. A comparação complementar executou os firmwares existentes `spi-m3-b3-t1.elf`, `spi-m4-b3-t1.elf` e `hal-spi-b3.elf`
+nos dois binários, três linhas completas por execução, e todas coincidiram. Essa campanha de seis execuções cobre SPI byte a
+byte, DMA-WFI e HAL sem display; não representa medição de desempenho nem uma campanha de observadores elétricos.
+Evidências em `engine/benchmarks/results/2026-12-17-ssi-{differential,spi-firmware}.json`.
+
+`verify_ssi.py` cruzou contratos, fontes, inventário e hashes dos binários/firmwares testados. Resultado em
+`engine/integration/qemu-static/results/2026-12-17-ssi.json`. Duas placas com recarga, HAL sob relógio racional e regressões diretas
+de GDB também passaram; os logs confirmam criação da fibra e retorno de `lqemu_main`, com hashes/contagens registrados.
+Esse aceite remove o fonte SSI incompatível do perfil medido. **Não encerra a etapa 7**: faltam o motor completo de sinais,
+temporização e observadores, demais protocolos e contenção elétrica; também continuam pendentes os outros grupos da etapa 4.
+
+### Buffers fragmentados próprios ligados na DLL [C, M]
+
+`engine/integration/qemu-static/{iov.c,include/qemu/iov.h}` substituem o fonte e o cabeçalho de IOV da auditoria. Implementação
+nova GPL-3.0-or-later: cópia/preenchimento sem alocação, vistas, descarte reversível, vetores externos/embutidos/dinâmicos,
+fatias e clonagem de descritores, preservando as relações entre buffers sobrepostos. O gerenciamento de vetores dinâmicos e a
+clonagem alocam descritores; o caminho Windows de transferência de payload não aloca nem reúne os dados em um buffer auxiliar.
+Ele usa os wrappers de sockets existentes, ainda pendentes na auditoria, e preserva transferências curtas, EINTR, bloqueio e
+erros fatais. O backend de hexdump continua sendo o helper compatível existente.
+
+O modelo de buffer contínuo cobre 1.000 configurações de fragmentos, incluindo descritores vazios, bordas, cópia, preenchimento,
+descarte/undo, fatias e seus metadados. Mais 200 configurações com sobreposição conferem a clonagem e o primeiro byte divergente.
+A comparação usa o objeto antigo preservado, com símbolos renomeados, fora da DLL. O fixture de streams confere transferências
+parciais, EINTR, EAGAIN, erro fatal e EOF. Registra uma diferença deliberada: envio retornando zero sem progresso encerra na
+versão nova; o antigo repetia a chamada. O fixture interrompe essa repetição depois de duas observações, sem travar o teste.
+
+Os testes passaram no GCC C11 com `-Wall -Wextra -Werror`. Um teste WinSock real verificou 8 KiB fragmentados, envio/recepção,
+socket não bloqueante, recepção parcial e EOF. Os seis testes originais de IOV do QEMU passaram em harness isolado com o motor
+novo; o caso original de sockets é vazio no Windows, portanto a cobertura de sockets vem do teste próprio. Doze testes do motor
+passaram no MSVC. Evidência de contratos: `engine/integration/qemu-static/results/2026-12-17-iov-reference.json`.
+
+`stage_iov.py` instala os dois componentes na worktree de desenvolvimento, registra hashes e recusa alterações desconhecidas.
+Após recompilar e ligar a DLL, o inventário confirmou o fonte próprio e o cabeçalho próprio em **200 objetos**. Não havia entradas
+mais novas que os objetos nem depfiles extras ausentes. Comparado ao inventário anterior, só mudaram `util/iov.c` e
+`include/qemu/iov.h`. `version.rc_version.o` continua explicitamente sem origem no banco de compilação.
+
+**56/56 execuções diferenciais passaram**, sete rodadas de cada versão nos casos 1, 2, 3 e duas placas, relógio antigo nos dois
+lados, início zero e fibra confirmados. A referência preservada tem o mesmo hash da DLL aprovada no passo anterior de bitmap.
+`verify_iov.py` cruzou contratos, inventário e binário testado. Evidência: `engine/integration/qemu-static/results/2026-12-17-iov.json`.
+O aceite cobre esse componente no perfil Windows de desenvolvimento; não aprova POSIX, datagramas ou distribuição da biblioteca,
+não resolve o clock racional e não encerra a etapa 4.
+
+Com a DLL de IOV própria passaram duas placas com recarga, firmware HAL sob relógio racional e as regressões diretas de GDB.
+Os logs confirmam criação da fibra e retorno de `lqemu_main` nas recargas; seus hashes e contagens foram anexados ao resultado.
+
+### Campos de registradores próprios ligados na DLL [C, M]
+
+`engine/core/include/lqemu/field.h` implementa máscaras, extração com/sem sinal e escrita de campos de até 64 bits. A extração
+com sinal não desloca inteiros negativos nem converte um unsigned fora da faixa de int64 para signed. O modelo independente,
+bit a bit, cobriu as **2.080 combinações** não vazias de posição/comprimento com 32 amostras por combinação, mais campos vazios
+e entradas inválidas. Os helpers C11 passaram em MSVC e GCC.
+
+`engine/integration/qemu-static/include/hw/registerfields.h` é uma fachada GNU nova GPL-3.0-or-later para as declarações e macros
+existentes. Preserva identificadores, endereços/índices, máscaras, valores com sinal, campos compartilhados e arrays. A escrita
+avalia o valor antes do storage, uma vez cada; arrays na fachada nova calculam sua base uma vez. A fachada permanece no perfil
+GNU do QEMU e os helpers do motor são C11. O include transitivo de `qemu/bitops.h`, LGPL-2.1-or-later, é mantido na versão instalada.
+
+`test_fields_reference.py` compilou **60 declarações × 256 rodadas** contra os cabeçalhos antigo preservado e próprio. Checksum,
+constantes e avaliação de argumentos coincidiram. O teste de compilação com `-Werror=overflow` confere o aviso do valor unsigned
+8 em campo de 3 bits e a aceitação dos demais valores selecionados, incluindo as regras de truncamento signed desse compilador.
+Não afirma que todo overflow signed produz aviso. O cabeçalho antigo declara `FIELD_SEX8/16` mas depende de helpers ausentes
+`sextract8/16`: o teste confirma essa falha antiga de compilação. As macros novas de 8/16 bits com sinal são conferidas por modelo
+bit a bit; não foram apresentadas como comparação com um helper antigo funcional.
+
+`stage_fields.py` instala os dois cabeçalhos na worktree isolada e registra hashes. Após recompilar 77 passos e ligar a DLL, o
+inventário confirmou os cabeçalhos próprios em **71 objetos**, sem entradas mais novas que os objetos nem depfiles extras ausentes.
+Comparado ao inventário anterior, só mudaram `include/hw/registerfields.h` e o cabeçalho novo `include/lqemu/field.h`; não houve
+alteração de hash de fontes `.c`. O recurso `version.rc_version.o` continua sem origem no banco de compilação.
+
+**56/56 execuções diferenciais passaram**, sete rodadas por versão nos casos 1, 2, 3 e duas placas, relógio antigo nos dois lados,
+início zero e fibra confirmados. A referência preservada é a DLL do passo anterior de IOV. `verify_fields.py` cruzou contratos,
+fontes, inventário e identidade da DLL testada. Evidências em `engine/integration/qemu-static/results/2026-12-17-fields-reference.json`
+e `2026-12-17-register-fields.json`. Treze testes do motor passaram no MSVC. Esse aceite cobre operações e declarações de campos
+no perfil Windows medido; não implementa novos comportamentos de periféricos, não aprova a distribuição da DLL e não encerra as
+etapas 4, 8 ou 9.
+
+### Política própria de ações de ciclo de vida [C, M]
+
+`engine/integration/qemu-static/{runstate-action.c,include/sysemu/runstate-action.h}` substituem o fonte e o cabeçalho
+GPL-2.0-only da política de ações. Implementação nova GPL-3.0-or-later, mantendo os tipos QAPI e a política padrão
+reset/poweroff/shutdown. Somente opções presentes alteram o estado; o watchdog observa reboot/panic atualizados antes de
+shutdown e seus efeitos colaterais permanecem. A implementação não depende do parser de opções antigo.
+
+`test_actions_contracts.py` compilou tanto o código antigo, obtido do HEAD em arquivos temporários, quanto o próprio com o
+mesmo fixture: **1.792 combinações passaram em cada versão**. O teste cobre todas as combinações de flags e enums do perfil,
+ponteiro `Error **` nulo/não nulo, ordem de atualização observável pelo watchdog e preservação dos efeitos do callback.
+`test_actions_qmp.py` enviou **117 comandos reais por executável** por TCP local, incluindo `set-action`, reset, consulta de
+estado e quit; todos retornaram sucesso e os estados finais coincidiram. Não foi usado stdio para esse teste no Windows.
+
+`stage_actions.py` instala os dois arquivos na worktree isolada e registra os hashes. Após recompilar sete passos e ligar a
+DLL, o inventário confirmou o fonte próprio e o cabeçalho próprio em **cinco objetos**, sem entradas mais novas que os objetos
+nem depfiles extras ausentes. Comparado ao inventário anterior, só mudaram `system/runstate-action.c` e
+`include/sysemu/runstate-action.h`. O recurso `version.rc_version.o` continua sem origem no banco de compilação.
+
+**56/56 execuções diferenciais passaram**, sete rodadas por versão nos casos 1, 2, 3 e duas placas, relógio antigo nos dois lados,
+início zero e fibra confirmados. A referência preservada é a DLL do passo anterior de SSI. `verify_actions.py` cruzou contratos,
+QMP real, fontes, inventário e identidade dos binários. Evidências em `engine/integration/qemu-static/results/2026-12-17-actions*.json`
+e `engine/benchmarks/results/2026-12-17-actions-differential.json`.
+
+Esse aceite cobre a seleção de ações no perfil de desenvolvimento. **Não resolve a recarga sem vazamento:** o laço de callbacks
+RCU permanece permanente e o Core mantém o módulo carregado; a liberação da memória/TCG e o encerramento integral continuam
+pendentes. O teste de quit/reset não demonstra que `FreeLibrary` seria seguro. Monitor/QMP ainda são compatibilidade durante
+o desenvolvimento e permanecem no grupo a excluir da compilação MCU final. As etapas 4 e seguintes continuam abertas.
+
+Com essa DLL passaram também duas placas com recarga, HAL sob relógio racional e as regressões diretas de GDB. Os logs
+confirmam criação da fibra e retorno de `lqemu_main` nas recargas; hashes e contagens foram anexados ao resultado. Os 14 testes
+do motor continuam passando. Esses testes funcionais não medem liberação dos recursos retidos pela biblioteca.
+
+### Saída cooperativa da vCPU em fibra [C, M]
+
+A vCPU P5 permanecia suspensa num laço sem saída, e `DeleteFiber` descartava sua pilha com notifier/registro RCU ainda ativos.
+`engine/integration/qemu-static/stage_fiber_exit.py` acrescenta pontos de saída ao laço e às esperas, mais a exportação opcional
+`lqemu_vcpu_prepare_stop`. A saída remove o notifier de força RCU e o registro de leitor da vCPU, limpa `current_cpu`, solta a BQL
+e retorna ao host. O trampoline do Core cede à fibra host após o retorno; não retorna diretamente da entrada Windows, pois isso
+encerraria a thread worker. A marcação de saída é conferida antes do pedido de shutdown do laço de E/S.
+
+O primeiro teste mostrou que a parada vinha da thread de IPC, diferente da dona da fibra. `SimulationSession` agora encaminha a
+parada anterior à carga e `stopMcuFirmware` pela fila de comandos da worker. No encerramento da sessão, as MCUs são paradas pela
+fila enquanto a worker ainda existe; o restante do teardown continua após `Scheduler::stop()`. A carga conserva o mecanismo de
+chamadas de Scheduler diferidas fora dos mutexes de lifetime. A exportação é opcional: o Core novo também foi testado com a DLL
+anterior, que conserva o comportamento P5 de compatibilidade.
+
+`engine/benchmarks/lib/stm32-fiber-exit.mjs` passou em **17 verificações**: carga pausada em zero sem criar fibra, parada antes da
+primeira instrução, seis recargas alternando parada pausada/em execução e encerramento final da sessão pausada. As sete fibras
+criadas no teste finalizaram na mesma thread dona. Cada parada explícita conferiu o log real
+`vcpu fiber exited; RCU reader detached`; a worker permaneceu viva e executou a carga seguinte. A campanha geral de
+`2026-12-17-fiber-exit-differential.json` passou em **56/56 execuções**, sete rodadas por binário nos quatro casos, início zero,
+fibra confirmada e linhas inteiras idênticas. A referência preservada tem o hash da DLL do passo anterior de políticas de ações.
+
+Core e DLL foram recompilados. O inventário final confirmou somente as mudanças esperadas em `tcg-accel-ops-rr.c`, `lqemu-dll.c`
+e `lqemu_inproc.h`, sem entradas mais novas que os objetos nem depfiles extras ausentes. `verify_fiber_exit.py` cruzou hashes do
+Core/DLL, fonte instalado, inventário e ambas as campanhas. Evidência em
+`engine/integration/qemu-static/results/2026-12-17-fiber-exit.json`. Passaram também duas placas com recarga, HAL sob relógio
+racional, regressões diretas de GDB e os 14 testes do motor.
+
+**Limite:** esse passo não encerra a thread RCU de callbacks, não libera toda a memória/TCG e não descarrega a DLL. Não houve
+aceite de `FreeLibrary` nem demonstração de redução da memória privada por recarga. A medição anterior de retenção de módulos
+permanece uma pendência. Isso avança o ciclo de vida dentro do Core, mas não encerra a etapa 4 nem aprova distribuição.
+
+O modo de processos separados também passou com ESP32 e STM32F405 na mesma sessão, incluindo pausa, recarga e encerramento.
+Os hashes dos logs e as contagens de criação/saída/retorno foram anexados ao resultado, incluindo o caso de Core novo com DLL
+antiga (sem saída cooperativa). Esse caminho de compatibilidade não foi apresentado como teardown completo.
+
+### Propriedade dos leitores e drenagem experimental de RCU [C, M]
+
+A inspeção mostrou que o construtor RCU da DLL registrava a thread de IPC que chama `LoadLibrary`, embora o laço principal
+rode em outra thread. `stage_rcu_exit.py` compõe o passo de fibra e corrige essa associação: `lqemu_set_fiber`, chamado pela
+thread do loader, remove seu leitor; `lqemu_main` registra o leitor da thread principal antes de inicializar/executar o QEMU e o
+remove antes de retornar. Uma marca TLS confere registros/remoções balanceados. O fonte RCU mantém os avisos upstream; este
+passo não substitui nem reclassifica sua implementação/licença.
+
+A thread de callbacks passa a ser joinable no perfil Windows de biblioteca. **Por padrão permanece viva.** A opção de
+desenvolvimento `LASECSIMUL_LQEMU_RCU_STOP=1` permite drenar e juntar essa thread depois que o laço de E/S retorna e a vCPU está
+quiescente, incluindo firmware que nunca executou a primeira instrução. A verificação recusa leitores registrados fora da
+thread principal e da própria thread de callbacks. Durante o join a BQL é liberada, permitindo concluir os callbacks.
+O consumidor drena também callbacks publicados pelos próprios callbacks antes de sair, remove seu leitor e termina normalmente.
+Uma publicação depois do join dispara uma asserção de lifecycle, em vez de deixar uma fila sem consumidor.
+
+Com `LASECSIMUL_LQEMU_RCU_SELFTEST=1`, quatro cadeias de 32 callbacks são enfileiradas na entrada da drenagem; cada callback
+publica o próximo. O código confere **128 callbacks concluídos** antes da junção. O fixture de seis recargas passou em
+**31 verificações**, incluindo parada em execução/pausa, firmware nunca iniciado, junções com `pending=0`, callbacks recursivos
+e encerramento final da sessão pausada. A mesma candidata com a opção de junção desligada passou nas 17 verificações normais.
+Resultados em `engine/benchmarks/results/2026-12-17-{rcu-recursive-callback-exit,rcu-exit-default-mode}.json`.
+
+**56/56 comparações de firmware passaram**, sete rodadas por binário nos quatro casos, início zero, fibra confirmada e linhas
+completas idênticas. A referência preservada é a DLL do passo anterior de saída cooperativa. A campanha compara a execução
+do firmware; a prova da junção vem do fixture dedicado, pois os helpers diferenciais terminam seu Core ao finalizar a coleta.
+O inventário final confirmou alterações somente em `util/rcu.c`, `tcg-accel-ops-rr.c`, `lqemu-dll.c` e nos dois arquivos de hooks
+novos, sem entradas mais recentes que os objetos nem depfiles extras ausentes. `version.rc_version.o` continua sem origem no
+banco de compilação. O compositor registra hashes em `.lqemu-rcu-exit.json` e deve ser usado por último nos arquivos sobrepostos.
+
+`verify_rcu_exit.py` cruzou Core/DLL, fontes/inclusões, inventário e as duas campanhas. Evidência em
+`engine/integration/qemu-static/results/2026-12-17-rcu-exit.json`. HAL sob relógio racional com a opção de junção ativa, regressões
+diretas de GDB e os 14 testes do motor passaram. Nenhum binário foi promovido.
+
+**Limite:** a junção permanece experimental e desligada por padrão. Estes testes não demonstram encerramento de todos os
+produtores tardios, callbacks `atexit`, dispositivos ou liberação de RAM/TCG; não aprovam `FreeLibrary` nem redução de memória
+privada por recarga. O módulo continua carregado. As pendências de cleanup integral e das demais etapas permanecem abertas.
+
+### Liberação experimental do cache executável TCG [C, M]
+
+O perfil Windows reserva o cache de código com `VirtualAlloc` e não tinha um caminho de liberação. A composição
+`stage_tcg_exit.py` acrescenta hooks de preparação em `tb-maint.c`, retirada de JIT em `tcg.c` e liberação em `region.c`, mantendo
+os avisos upstream e registrando hashes em `.lqemu-tcg-exit.json`. Requer as opções de desenvolvimento
+`LASECSIMUL_LQEMU_RCU_STOP=1` e `LASECSIMUL_LQEMU_TCG_RELEASE=1`, ambas ainda desligadas por padrão.
+
+A preparação só roda depois da quiescência da vCPU e da verificação de propriedade dos leitores RCU. Ela invalida caches de
+saltos, hash/tabelas de traduções e árvores de regiões pelo caminho normal de flush; depois, a drenagem RCU conclui o trabalho
+diferido. Somente após o join são retirados os metadados da interface JIT, liberado o ELF auxiliar do depurador e liberada a
+reserva executável com `VirtualFree(..., MEM_RELEASE)`. As árvores precisam estar vazias e as referências de código nos
+contextos são limpas. Os próprios contextos e demais recursos do MCU ainda não são todos destruídos.
+
+A matriz de opções passou em seis recargas por combinação: modo padrão (17 verificações), pedido de TCG sem RCU (23, sem
+liberação), RCU sem TCG (31, com callbacks recursivos) e ambos ativos (39). O último inclui cache liberado na partida que nunca
+executou instruções, nas seis recargas e no encerramento final pausado. Resultados em
+`engine/benchmarks/results/2026-12-17-tcg-{code-exit,exit-default-mode,exit-without-rcu,exit-rcu-only}.json`.
+
+`stm32-library-memory.mjs` mediu o mesmo Core em cinco partidas/paradas por versão. A referência já junta RCU, isolando a
+mudança do cache. Cada candidata liberou **134.217.728 bytes (128 MiB)**, com queda correspondente de memória privada observada.
+
+| Medida no Core | Referência | Cache liberado |
+|---|---:|---:|
+| Privada após a quinta instância parada | 738,1 MiB | 95,9 MiB |
+| Crescimento da primeira à quinta parada | 579,6 MiB | 65,9 MiB |
+| Threads após cada parada | 6 | 6 |
+
+Dados completos em `engine/benchmarks/results/2026-12-17-tcg-memory-{reference,candidate}.json`, com hashes de Core/DLL,
+private bytes, working set, estado de RCU e bytes de código liberados por instância. O residual ainda cresce, em cerca de
+16,5 MiB por intervalo entre partidas nessa campanha; não é um resultado de ausência de vazamento nem garantia geral de memória.
+
+**56/56 comparações de firmware passaram**, sete rodadas por binário nos quatro casos, início zero e fibra confirmados.
+A referência preservada tem o hash da DLL do passo anterior de RCU. O inventário confirmou as mudanças de fonte/inclusão
+esperadas, sem entradas mais recentes que os objetos nem depfiles extras ausentes. `version.rc_version.o` permanece sem origem
+no banco. `verify_tcg_exit.py` cruzou inventário, hashes de Core/DLL, matriz de opções, lifecycle, diferencial e as campanhas de
+memória. Evidência em `engine/integration/qemu-static/results/2026-12-17-tcg-exit.json`.
+
+HAL sob relógio racional com a liberação ativa, recarga e regressões diretas de GDB passaram; os 14 testes do motor continuam
+passando. O teste de GDB cobre o depurador guest, não a anexação de depurador nativo ao Core durante a retirada do JIT.
+Nenhum binário foi promovido. **Ainda não é seguro concluir o descarregamento da DLL:** faltam contextos TCG, RAM/dispositivos,
+produtores tardios, hooks `atexit` e outros recursos. O módulo permanece carregado e as etapas continuam abertas.
+
+Com essa DLL passaram também duas placas com recarga, firmware HAL sob relógio racional e as regressões diretas de GDB. Os logs
+confirmam criação da fibra e retorno de `lqemu_main` nas recargas; hashes e contagens foram anexados ao resultado do componente.
+
+
+### Etapa 7: representação compacta de quadros UART [C, M] (18/12/2026)
+
+O motor próprio de sinais ganhou `engine/signal/include/lqemu/uart.h` e
+`engine/signal/src/uart.c`, implementados sem fontes ou cabeçalhos QEMU.
+Um quadro contém dados, formato e a origem racional do relógio em ps. Suporta
+5–9 bits LSB-first, paridade nenhuma/par/ímpar, linha invertida e 1/1,5/2 bits
+de parada. O cursor trabalha em meios bits e conserva a fase entre quadros;
+as bordas públicas usam o primeiro ps que não antecede a borda exata.
+
+O consumidor sem instrumento pode utilizar apenas o quadro e sua conclusão.
+A consulta de nível e a materialização das transições não alteram o quadro nem
+o cursor. Não há alocação, trava, relógio do hospedeiro ou evento interno por
+bit. Assim, o fator de velocidade solicitado de 1,00×–3,00× permanece externo
+à forma de onda e à frequência virtual da UART.
+
+`engine/tests/uart_signal_test.c` verificou **17.856 combinações** de dados e
+formato, paridade, fronteiras de bits, inversão e equivalência entre amostragem
+e transições. O teste também executou 256 quadros com/sem observação na fila
+própria de eventos: o instante de conclusão e a fase seguinte foram iguais.
+Cem mil quadros 8N1 consecutivos a 115.200 baud concordaram com o avanço único
+do relógio racional, sem arredondamento acumulado por quadro. Foram cobertos
+período com divisor, origem não zero, fase fracionária, argumentos inválidos
+e estouro de tempo sem alteração parcial do cursor/quadro.
+
+**Validação:** compilação Release MSVC e suíte CTest **20/20** aprovadas;
+o novo teste também passou com GCC C11 `-Wall -Wextra -Werror`.
+
+**Limite:** o componente ainda não está ligado à USART da DLL, ao Core ou aos
+instrumentos reais. Não há recepção/decodificação, colisões, break ou mudança
+de formato/roteamento durante um quadro. Nenhum binário QEMU foi alterado ou
+promovido neste passo; ele não conclui a etapa 7 nem comprova 3,00× no sistema.
+
+### Etapa 7: ligação experimental do quadro UART ao TX real da DLL [C, M]
+
+`stage_uart.py` instala o motor próprio no início de transmissão da USART
+STM32F2/F4. O modo `LASECSIMUL_LQEMU_UART=rational` deriva o período exato de
+meio bit do clock/divisor BRR (incluindo OVER8), em vez de arredondar cada bit
+para ns. O timer TX recebe o teto em ns do fim racional do quadro; o próximo
+quadro consecutivo conserva a fase. Reset limpa o cursor. O modelo USART
+existente mantém seus avisos permissivos originais: este passo não constitui
+remoção de outra dependência GPL-2.0-only. Os novos fontes são GPL-3.0-or-later.
+
+O motor passou a suportar também 0,5 bit de parada, usado pelo formato do
+periférico. A suíte isolada agora cobre **23.808 combinações**. O modo padrão
+permanece anterior, sem mudança no protocolo/ABI do Core. O manifesto
+`.lqemu-uart-signal.json` registra fontes, arquivos instalados e commit base;
+o instalador é idempotente e recusa modificações não registradas.
+
+Com `LASECSIMUL_LQEMU_UART_TRACE=<arquivo>`, o TX real publica quadros e
+transições JSONL; sem essa variável não materializa bordas nem faz I/O de
+instrumentação. Seis recargas dentro do Core passaram nas **109 verificações**
+de firmware/memória, produzindo **708 quadros, 4.320 bordas, 606 origens com
+fase fracionária e 702 conferências de continuidade**. A reconstrução dos
+quadros reproduziu integralmente a saída das seis execuções do firmware.
+
+`verify_uart.py` conferiu os prazos/transições com `Fraction` independente do
+motor C, além dos hashes de Core/DLL/firmware/trace, modo ativo no relatório,
+manifesto e inventário compilado. Resultado em
+`engine/integration/qemu-static/results/2026-12-18-uart.json`; dados brutos em
+`engine/benchmarks/results/2026-12-18-uart-rational-mmio.{json,jsonl}`.
+O inventário tem 748 objetos, 747 fontes e 727 inclusões, sem entradas mais
+novas que os objetos nem depfiles extras ausentes. `version.rc_version.o`
+continua sem origem no banco de compilação.
+
+O padrão desligado passou **56/56 comparações** contra a DLL preservada antes
+deste passo, com início zero e fibra confirmados. Porém, a campanha diagnóstica
+do modo racional **falhou temporalmente nas duas rodadas** do caso 1: os bytes
+mantiveram `erros=0`, mas min/max e hashes temporais diferiram de forma repetível.
+O fio do Core e o RX ainda usam ns inteiros. Evidência preservada em
+`2026-12-18-uart-rational-timing-diagnostic.json`, junto dos demais resultados.
+
+**Não há aceite temporal ponta a ponta:** faltam unificar fio/RX e instrumentos,
+validar alterações de formato/roteamento, break, filas e múltiplos emissores.
+O modo racional continua experimental/desligado por padrão. Não houve promoção
+de binários nem conclusão da etapa 7. MSVC Release, GCC C11 com avisos como
+erro e os **20 testes** independentes passaram.
+
+### Etapa 7: fio e amostragem RX racionais no adaptador STM32 [C, M]
+
+O `UartWire.hpp` passou a usar `engine/core/src/time.c` e
+`engine/signal/src/uart.c`, compilados em C11 nos adaptadores. No modo
+`LASECSIMUL_LQEMU_UART=rational`, o adaptador STM32 calcula o mesmo período de
+meio bit que a USART, a partir de BRR/OVER8/PCLK. O quadro congela formato,
+inversão, dados e período no início de TX. Os prazos das transições e da
+conclusão vêm da origem racional, conservando fase entre quadros consecutivos.
+Despacho tardio usa o prazo original, sem mover o quadro para o relógio de
+atendimento. O modo padrão e o ESP32 continuam com sua temporização anterior.
+
+No RX, as amostras do start/dados/paridade/stop usam um cursor racional; os
+instantes entregues ao Core são os tetos em ns, sem arredondar cada bit antes
+de acumulá-lo. Os auxiliares de duração/recepção/IDLE da USART também usam
+o período exato. O Core continua com sua fronteira em ns e o modelo de CPU
+anterior; esse passo não altera frequência virtual nem o fator 1,00×–3,00×.
+
+O transporte compacto ABI 3.13 só contém períodos inteiros em ns. Para não
+publicar uma previsão incompatível, quadros racionais não entram nesse
+transporte e o receptor racional recusa suas previsões; os dados continuam
+pelas bordas do circuito. A implementação do transporte com fase permanece
+pendente, junto do seu aceite de desempenho.
+
+**Validação isolada:** `mcu_adapter_components` passou com MSVC e GCC/G++
+(`-Wall -Wextra -Werror`). Foram conferidos **27.648 pares de quadros**
+observado/silencioso (55.296 transmissões) com RX, dados/paridade/inversão,
+stop de 1/1,5/2 bits e origem não zero. Cada instante de recepção foi comparado
+à fórmula racional independente; 512 quadros consecutivos por configuração
+conservaram fase. Passaram também mudança de formato/divisor durante TX e
+despacho tardio. Os três adaptadores recompilaram, e os contratos ESP32/família
+e componentes comuns passaram com as DLLs recém-compiladas.
+
+**Validação real:** sete rodadas por modo nos casos 1, 2, 3 e duas placas deram
+**56/56 resultados de firmware idênticos com/sem analisador lógico no PA2**,
+com bytes sem erros, instantes/hash dos intervalos iguais, início zero e fibra
+confirmados. As duas placas usam a estratégia existente: primeira em fibra,
+segunda em processo separado. Essa comparação usa a mesma DLL nos dois modos
+de observação, não uma versão legada como oráculo. Em campanha separada, o
+modo padrão deu **56/56 comparações iguais à DLL preservada antes do passo**.
+Relatórios `2026-12-18-uart-wire-{observer,default-differential}.json`.
+
+Seis recargas com o novo fio e TX racional passaram nas **109 verificações**
+de firmware/MMIO/memória. Foram novamente conferidos os 708 quadros e 4.320
+bordas reais, com saída completa reconstruída. O verificador cruza os hashes
+de adaptador, DLL, Core, firmware, trace e fontes compilados; o resultado é
+`engine/integration/qemu-static/results/2026-12-18-uart-wire.json`.
+O autoteste funcional de duas placas com recarga também passou.
+
+O diagnóstico contra a temporização legada continua diferente, agora de
+forma repetível com o fio racional ligado: relatório
+`2026-12-18-uart-wire-timing-diagnostic.json`. Não foi reclassificado como
+igualdade à referência; a mudança remove o arredondamento por bit. As provas
+acima cobrem consistência racional e independência do observador, não todos
+os efeitos de temporização da CPU nem precisão ponta a ponta irrestrita.
+
+**Limites restantes:** transporte compacto com fase, break, pacing de entrada
+do monitor, RX com 0,5 stop bit, mudança de formato/roteamento durante RX,
+filas e contenção/múltiplos emissores ainda precisam de implementação/aceite.
+O modo continua experimental e desligado por padrão. Não houve promoção de
+QEMU, aceite de 3,00× nem conclusão da etapa 7 ou das demais etapas do LQEMU.
+
+### Etapa 7: break do fio e entrada racional pelo monitor [C, M]
+
+O break do `UartWire` passou a avançar o mesmo cursor racional de TX pelo
+número configurado de bits. Conserva a fase de uma transmissão precedente,
+congela a inversão, mantém o prazo virtual mesmo com atendimento tardio e não
+publica um byte fictício no monitor TX. A recepção existente reconhece a linha
+baixa prolongada como erro de quadro/break. **Esse é o mecanismo comum do fio;
+o comando SBK do STM32 ainda não foi implementado na IP/registradores.**
+
+Bytes injetados pelo monitor usam agora outro cursor racional, preservando
+fase durante a rajada. Mantêm a espera inicial de segurança do guest. O FIFO
+racional é limitado a 128 itens: se estiver cheio, ou o RX físico estiver
+ocupado, os bytes continuam na fila de entrada. Um atraso maior que um quadro
+reancora a cadência no atendimento, sem descarte/reordenação nem vários bytes
+atrasados entregues no mesmo instante. Uma mudança de divisor também reancora
+explicitamente. O comportamento anterior permanece no modo padrão.
+
+`mcu_adapter_components` passou em MSVC e GCC/G++ com avisos como erros.
+Cobriu duração/inversão do break, flags de erro e recuperação do próximo byte;
+4.096 bytes de monitor com atrasos pequenos sem deriva, fila cheia, RX ocupado,
+atraso longo e mudança de divisor. Os três adaptadores recompilaram; os
+contratos ESP32/família e componentes comuns passaram com as DLLs atuais.
+
+O firmware novo `engine/benchmarks/firmware/stm32/uart_paced.c` recebe diretamente
+1.024 bytes na USART1, confere valores/ordem/flags e soma os ciclos DWT entre
+as recepções. Com CPU=168 MHz, PCLK2=84 MHz e BRR=729, o oráculo é
+`1023 × 729 × 20 = 14.915.340 ciclos`. A interrupção da console e as demais
+interrupções ficam desabilitadas durante a medição, evitando perturbação por
+SysTick e pela fila de console. `stm32-uart-paced.mjs` injeta a sequência binária,
+espera resultados completos, confere o oráculo e registra hashes dos artefatos.
+
+Seis recargas no modo racional sem limite de ritmo produziram **14.915.344
+ciclos**, diferença de +4. No modo anterior, as seis deram **14.914.360**,
+diferença de -980, preservada como diagnóstico. Nas seis recargas de cada fator
+solicitado **1,00×/1,50×/2,00×/2,50×/3,00×**, os desvios ficaram entre -1 e +2
+ciclos; não houve erro de dados/flags em nenhuma das rajadas. Esses testes
+não medem a taxa efetiva do hospedeiro e não sustentam uma conclusão geral
+de aceleração de 3,00×. Os pequenos desvios de extremidade também não foram
+reclassificados como igualdade ciclo a ciclo entre todas as execuções.
+
+Com o adaptador final, passaram novamente **56/56 comparações no modo padrão**
+e **56/56 com/sem analisador no modo racional**, incluindo duas placas, sete
+rodadas, partida zero, fibra e hashes do adaptador. Seis recargas de MMIO
+passaram nas 109 verificações e conservaram os mesmos 708 quadros/4.320 bordas.
+O autoteste funcional de duas placas passou com entrada pelo monitor, eco,
+lockup e reset. A DLL QEMU não mudou neste passo.
+
+`verify_uart.py` recompõe o oráculo BRR e exige todos os fatores, seis recargas,
+dados/flags, limites de ciclos e os mesmos Core/DLL/adaptador/firmware; cruza
+também os diferenciais, o trace TX e o inventário compilado. Resultado em
+`engine/integration/qemu-static/results/2026-12-18-uart-paced.json`, com os
+relatórios brutos `engine/benchmarks/results/2026-12-18-uart-paced*.json`.
+
+Continuam pendentes transporte compacto com fase, SBK da IP STM32, RX com
+0,5 stop bit, mudanças de formato/roteamento durante RX, contenção e o aceite
+completo da etapa 7. Não houve promoção de QEMU nem conclusão das demais etapas.
+
+### Etapa 4: serviços próprios de sockets do hospedeiro no Windows [C, M]
+
+A auditoria ainda encontrava `util/qemu-sockets.c` com a cláusula histórica
+GPL-2 catalogada para substituição. `stage_sockets.py` passou a instalar uma
+implementação independente GPL-3.0-or-later no perfil Windows da biblioteca,
+sem incorporar o texto do fonte anterior. `.lqemu-static-sockets.json` registra
+commit base e hashes; a aplicação é idempotente e recusa mudanças desconhecidas.
+
+O serviço cobre resolução/endereços, escolha IPv4/IPv6, TCP e dual stack,
+keepalive de conexão, UDP com bind local, sockets Unix nativos, faixa de portas,
+endereços locais, descritores e cópia profunda dos endereços legados. A forma
+de `socket_uri` foi preservada, inclusive sua apresentação antiga de IPv6.
+Os descritores nomeados ainda chamam o monitor existente por tipos opacos;
+nenhuma estrutura/cabeçalho do monitor é necessária neste fonte. **Isso não
+remove a implementação do monitor da DLL nem resolve sua auditoria.**
+
+Há alterações intencionais de validação: opções desconhecidas e portas
+numéricas acima de 65535 são rejeitadas; a referência aceitava alguns desses
+casos. Uma falha de validação de descritor numérico emprestado não fecha o
+descritor do chamador. Um caminho Unix preexistente só é removido quando seu
+reparse tag é AF_UNIX; arquivos comuns são preservados. O resultado anterior
+dos casos permissivos foi registrado, sem apresentá-los como contratos iguais.
+
+`sockets-test.c` rodou contra o fonte upstream preservado e o próprio, usando
+os objetos QEMU/WinSock reais. Passaram **1.715 verificações na referência** e
+**1.729 na candidata**, que inclui os casos estritos adicionais. Foram cobertos
+parse/famílias, URI, TCP4/TCP6 bidirecional, keepalive, dual stack, UDP/bind,
+Unix/reuso/cleanup, descritores nomeados/numéricos, faixa ocupada, clone profundo,
+falha atômica de parse e preservação de ownership. Depois do aquecimento,
+100 conexões adicionais mantiveram **118 handles antes/depois** nas duas versões.
+`test_sockets.py --reference` recompila o fonte original em objeto separado;
+os depfiles de fixture/referência não sobrescrevem os de produção.
+
+Os contratos AIO com sockets reais passaram em leitura parcial, substituição
+e remoção de callbacks, 64 sockets mais notificador e 100 vidas com **133 handles
+estáveis**. As cinco regressões diretas do GDB passaram com a nova DLL, incluindo
+MPU de 32 bytes, instrução indefinida, banco DBGMCU, storage próprio e bit-band.
+Esses testes são do depurador do guest, não do depurador nativo/JIT do Core.
+
+O diferencial passou **56/56 execuções**, sete rodadas por binário nos casos
+1/2/3/duas placas, com partida zero e fibra confirmadas. A referência é a DLL
+preservada antes da troca de sockets. Seis recargas passaram também nas **109
+verificações** de firmware/MMIO/memória. Relatórios brutos em
+`engine/benchmarks/results/2026-12-18-sockets*.json`.
+
+O inventário final tem 748 objetos, 747 fontes e 727 inclusões, sem entradas
+mais novas que os objetos ou depfiles extras ausentes. Comparado ao inventário
+anterior, **somente `util/qemu-sockets.c` mudou de fonte**. O objeto ligado
+corresponde ao fonte próprio, sem a cláusula histórica e com SPDX
+GPL-3.0-or-later. `version.rc_version.o` segue como objeto sem origem no banco
+de compilação. `verify_sockets.py` cruzou manifesto, fontes/objeto, contratos,
+DLL/Core, AIO, recargas e diferencial; também executou o GDB real. Resultado em
+`engine/integration/qemu-static/results/2026-12-18-sockets.json`.
+
+O serviço é do hospedeiro e não altera relógios virtuais, períodos UART nem
+o fator solicitado de 1,00×–3,00×. Não foi feito benchmark de ganho de desempenho.
+O perfil continua restrito a Windows; não há aceite POSIX, liberação integral
+da instância ou aprovação da biblioteca inteira. Memória, monitor, migração,
+dependências indiretas e as demais etapas continuam abertas. Nenhum binário
+QEMU foi promovido.
+
+### Etapa 4: exclusão do console HMP e suas unidades dedicadas [C, M]
+
+`stage_no_hmp.py` compõe a ponte de memória/lifecycle e remove das listas
+Meson 21 unidades dedicadas ao console textual; 20 delas estavam efetivamente
+ligadas no perfil Cortex-M medido (PCI já não estava). Saíram parser, tabelas,
+comandos de monitor e fachadas HMP de áudio, blocos, rede, chardev, migração,
+máquina, QOM, estatísticas, trace, UI e runstate. O núcleo do monitor e QMP
+continua ligado, assim como funções HMP presentes em arquivos mistos.
+
+O GDB deixou de criar seu terminal HMP interno. Seus comandos de execução,
+registradores, memória, breakpoints e passo continuam pelo protocolo de
+depuração; o comando RSP `qRcmd` responde como não suportado. Pedir um console
+HMP na linha de comando ou usar `human-monitor-command` no QMP produz erro
+explícito. A biblioteca não oferece um console vazio que simule sucesso.
+
+Duas unidades GPL-3.0-or-later próprias fornecem a rejeição explícita e a
+seleção de CPU ainda utilizada por QMP/NMI. O cabeçalho `monitor/hmp.h` antigo
+foi substituído por declarações próprias necessárias aos sete consumidores
+mistos restantes. As estruturas internas do núcleo do monitor não foram
+reescritas ou reclassificadas. O manifesto `.lqemu-no-hmp.json` registra
+fontes/saídas e exclusões; reaplicações usam a árvore upstream e produzem a
+mesma seleção. O compositor deve ser aplicado por último nos arquivos comuns.
+
+Durante a regeneração Meson, o prefixo histórico `/qemu` foi recusado no
+Windows. A configuração foi refeita com prefixo absoluto `C:/qemu` e os
+diretórios relativos originais; o primeiro uso de caminhos absolutos Windows
+também gerou nomes errados de cabeçalhos trace e foi corrigido antes do build
+aceito. O perfil final recompilou e ligou sem esses erros. Nenhum desses
+builds intermediários foi tratado como candidato validado.
+
+**Inventário:** 728 objetos, 727 fontes e 726 inclusões, contra 748/747/727
+da referência. Saíram os **20 fontes HMP antes ligados** e dois stubs de
+definições de monitor que deixaram de ser puxados; entraram as duas unidades
+próprias. Além disso, mudaram somente os fontes de ligação GDB, registro TCG
+de comandos e a entrada QMP HMP. Sem entradas mais novas que os objetos ou
+depfiles extras ausentes; `version.rc_version.o` segue sem origem no banco.
+
+**Validação:** `test_no_hmp.py` conferiu a recusa de HMP e seis comandos QMP
+de capabilities/status/reset/quit; a suíte existente de ações passou **117
+comandos** tanto na referência como na candidata. O novo caso GDB manda
+`monitor info registers`, confere a recusa e executa um store/passo/leitura
+de RAM na mesma conexão; passaram também as cinco regressões MPU, exceção,
+DBGMCU, storage e bit-band. Essa prova usa o depurador do guest, não depuração
+nativa do Core/JIT.
+
+Passaram **56/56 comparações de firmware**, sete rodadas por binário nos casos
+1/2/3/duas placas, partida zero e fibra confirmadas. A referência preservada é
+a DLL anterior com sockets próprios. Seis recargas passaram nas **109
+verificações** MMIO/memória. `verify_no_hmp.py` cruzou inventários, fontes
+instalados/compilados, manifesto, DLL/Core, controles, recargas e diferencial,
+e executou novamente os seis casos GDB. Evidência em
+`engine/integration/qemu-static/results/2026-12-18-no-hmp.json`; relatórios
+brutos `engine/benchmarks/results/2026-12-18-no-hmp*.json`.
+
+**Limite:** ainda faltam núcleo do monitor/QMP, funções em arquivos mistos,
+migração/bloco e outras dependências auditadas, além das etapas funcionais
+pendentes. Não há aceite completo da biblioteca, unload, novo benchmark ou
+prova de 3,00×. O passo não altera timestamps virtuais nem o ritmo solicitado.
+Nenhum binário QEMU foi promovido.
+
+### Etapa 4: formatação de diagnóstico própria [C, M]
+
+O inventário ainda identificava `util/hexdump.c` com a cláusula histórica
+catalogada na auditoria. `stage_hexdump.py` instala um formatador independente
+GPL-3.0-or-later, sem texto ou avisos incorporados do fonte anterior. Conserva
+a API de diagnóstico, strings com append, hexadecimais minúsculos, espaços de
+agrupamento, linhas de 16 bytes, offsets e ASCII imprimível. Nenhum relógio
+ou caminho de execução do MCU é alterado.
+
+`hexdump-test.c` comparou os dois formatos com um modelo por posição e
+`printf`: tamanhos 0–513, agrupamentos 0–17, append e alocação de strings,
+dados binários cobrindo todos os valores de byte e saídas completas/parciais
+em arquivo. Passaram **502.178 verificações por versão**, tanto contra o
+fonte upstream preservado quanto contra o próprio. Os primeiros executáveis
+isolados com GLib estática emitiram um aviso de callback TLS; a prova final
+usa a DLL GLib com inicialização normal e passou sem esse aviso. Isso se
+restringe ao fixture; a DLL QEMU de produção continua estática.
+
+O perfil recompilou e ligou. O inventário final manteve **728 objetos, 727
+fontes e 726 inclusões**, sem entradas mais novas que os objetos ou depfiles
+extras ausentes. Somente `util/hexdump.c` mudou em relação à base sem HMP;
+o objeto ligado corresponde ao fonte GPL-3.0-or-later e não contém a cláusula
+histórica. `version.rc_version.o` continua sem origem no banco de compilação.
+
+Passaram **56/56 comparações de firmware**, sete rodadas por binário nos
+casos 1/2/3/duas placas, partida zero e fibra confirmados, contra a DLL
+preservada antes da substituição. Passaram também os seis casos de GDB,
+autoteste de duas placas com recarga e os 20 testes independentes do motor.
+`verify_hexdump.py` cruzou hashes de contratos, fontes instalados/compilados,
+inventário e campanha diferencial. Evidência em
+`engine/integration/qemu-static/results/2026-12-18-hexdump.json`, com os
+relatórios brutos `engine/benchmarks/results/2026-12-18-hexdump-*.json`.
+
+O aceite vale para esse formatador. Núcleo do monitor/QMP, migração, memória
+e outras dependências auditadas continuam pendentes, assim como os aceites
+funcionais restantes. Não há novo benchmark, promoção de binários ou prova
+de velocidade efetiva de 3,00× do sistema inteiro.
+
+### Etapa 4: exclusão dos transportes de migração por socket/FD/exec [C, M]
+
+`stage_no_migration_transport.py` remove `migration/exec.c`, `migration/fd.c`
+e `migration/socket.c` das listas Meson do perfil MCU. Seus três cabeçalhos
+foram substituídos por declarações próprias GPL-3.0-or-later. Uma unidade
+própria de rejeição preserva as fronteiras ainda referenciadas pelo código
+retido, sem abrir sockets, descritores ou comandos externos. Uma chamada
+interna tardia para criar canal multifd é tratada como erro de lifecycle,
+não como conclusão assíncrona bem-sucedida.
+
+Os pontos QMP de início, entrada, recuperação e início de postcopy, além do
+caminho interno de entrada CLI, rejeitam a solicitação antes de alterar o
+estado da migração. `migration/migration.c` conserva seus avisos upstream;
+as guardas não o transformam em implementação própria nem removem sua
+pendência de auditoria. Permanecem VMState, máquina de estados, transporte
+por arquivo, TLS, canais, multifd e outros componentes ainda referenciados.
+
+O instalador é aplicado depois do perfil sem HMP, com manifesto
+`.lqemu-no-migration-transport.json` e recusa de alterações desconhecidas.
+Foi reaplicado sem mudar os outputs. A regeneração Meson usou novamente
+diretórios relativos e prefixo Windows explícito, conforme o passo anterior.
+
+**Inventário:** a biblioteca recompilada tem **726 objetos, 725 fontes e 726
+inclusões**, contra 728/727/726. Saíram exatamente os três transportes; entrou
+uma unidade própria. Somente `migration/migration.c` mudou entre os demais
+fontes. Os cabeçalhos próprios exec/fd/socket aparecem em 2/2/4 objetos,
+respectivamente. Não há entradas mais novas que seus objetos nem depfiles
+extras ausentes; `version.rc_version.o` permanece sem origem no banco.
+
+**Controles reais:** `test_no_hmp.py --no-migration` conferiu a recusa explícita
+de `-incoming tcp:...` na CLI. Via QMP, foram recusadas **13 solicitações**:
+início/entrada/recuperação com URI tcp/fd/exec/file e início de postcopy.
+`query-migrate` retornou estado vazio depois delas; capabilities, status,
+reset e quit continuaram funcionando. HMP continua indisponível, como no
+perfil anterior. A recusa de file é uma guarda de entrada, não prova de que
+o fonte do transporte por arquivo já foi excluído.
+
+Passaram **56/56 comparações de firmware**, sete rodadas por binário nos
+casos 1/2/3/duas placas, partida zero e fibra confirmados, contra a DLL
+preservada antes deste passo. Seis recargas passaram nas **109 verificações**
+MMIO/memória; o autoteste funcional de duas placas também passou. Os seis
+casos de GDB foram executados, incluindo recusa de HMP seguida por passo,
+store e leitura na mesma conexão, além de MPU, exceção, DBGMCU, storage e
+bit-band. Esses testes cobrem o depurador guest, não o JIT nativo do Core.
+
+`verify_no_migration_transport.py` cruzou manifesto, fontes/cabeçalhos
+instalados e compilados, exclusões no inventário, DLL/Core, controle QMP/CLI,
+recargas e diferencial, e repetiu os testes GDB. Evidência em
+`engine/integration/qemu-static/results/2026-12-18-no-migration-transport.json`;
+relatórios brutos `engine/benchmarks/results/2026-12-18-no-migration-*.json`.
+
+Não há exclusão integral de migração/bloco, aprovação de distribuição,
+unload completo nem prova de 3,00×. O passo não altera timestamps virtuais
+ou a frequência nominal dos periféricos. As etapas do objetivo permanecem
+abertas e nenhum binário QEMU foi promovido.
+
+### Etapa 4: exclusão adicional de arquivo/TLS/canais de migração [C, M]
+
+O perfil sem migração passou a excluir também `migration/file.c`,
+`migration/tls.c` e `migration/channel.c`. Não há mais implementação ativa
+nesses três fontes na DLL. As fronteiras ainda referenciadas pelo estado
+retido reportam indisponibilidade: criação/transferência de arquivo e TLS
+falham explicitamente; leitura peek do canal também falha. Entradas internas
+sem parâmetro de erro abortam se forem alcançadas após a proibição de início,
+sem produzir callback ou sucesso fictício. Não há novas tarefas assíncronas
+ou canais abertos pela unidade de rejeição.
+
+O cabeçalho histórico `migration/channel.h` foi substituído por declarações
+próprias GPL-3.0-or-later, presentes em quatro objetos. Os cabeçalhos compatíveis
+de arquivo e TLS permanecem; este passo não altera sua licença ou autoria.
+O instalador existente `stage_no_migration_transport.py` foi ampliado para as
+seis exclusões e registra também o commit base. Sua reaplicação produziu o
+mesmo hash de manifesto. Continua sendo aplicado após o perfil sem HMP.
+
+**Inventário:** a DLL recompilada tem **723 objetos, 722 fontes e 726
+inclusões**, contra 726/725/726 do passo anterior. Saíram exatamente os três
+fontes; entre os restantes, mudou somente a unidade própria de rejeição.
+Sem entradas mais novas que os objetos ou depfiles extras ausentes;
+`version.rc_version.o` continua sem origem no banco. O mapa/inventário não
+é tratado como aprovação das outras dependências.
+
+**Validação:** CLI e 13 solicitações de migração via QMP foram recusadas,
+mantendo `query-migrate` vazio e controles de status/reset/quit operáveis.
+A suíte preservada de ações passou **117 comandos** na referência e na
+candidata. Passaram **56/56 comparações de firmware**, sete rodadas por
+binário nos casos 1/2/3/duas placas, com partida zero e fibra confirmadas.
+A referência é a DLL do passo anterior, que já excluía socket/FD/exec.
+
+Seis recargas passaram nas **109 verificações** de firmware/MMIO/memória,
+e o autoteste funcional de duas placas com recarga também passou. Os
+20 testes independentes do motor continuaram passando. O verificador exigiu
+as seis exclusões no inventário, cabeçalhos compilados, fontes/manifesto,
+DLL/Core, controle CLI/QMP, ações, recargas e diferencial; repetiu ainda os
+seis casos GDB de recusa HMP seguida por passo/store/leitura, MPU, exceção,
+DBGMCU, storage e bit-band. É validação do depurador guest.
+
+Evidência em
+`engine/integration/qemu-static/results/2026-12-18-no-migration-channels.json`,
+com relatórios brutos `engine/benchmarks/results/2026-12-18-no-migration-channels-*.json`.
+Permanecem máquina de estados, VMState/savevm, canal de bloco, multifd,
+dirty bitmap, núcleo de monitor/QMP e outras dependências auditadas.
+Não há exclusão completa de migração, unload, benchmark de desempenho ou
+aceite de 3,00×. O tempo virtual permanece inalterado neste passo; as demais
+etapas continuam abertas e nenhum binário QEMU foi promovido.
+
+### Etapa 4: exclusão da persistência e dos jobs de snapshot [C, M]
+
+`stage_no_snapshot.py` retira `migration/channel-block.c` da lista de fontes
+e a inclusão de `channel-block.h` em savevm. Remove as implementações de
+save/load/delete de snapshots, os três drivers de jobs assíncronos e o helper
+síncrono que ficou sem consumidores. `migration/savevm.c` passou de 3.554
+para 3.010 linhas, preservando avisos upstream e o código de registro/stream
+VMState que ainda tem consumidores. **Não é remoção completa de savevm nem
+reclassificação de sua autoria/licença.**
+
+Uma unidade independente GPL-3.0-or-later reporta que snapshots não estão
+disponíveis no perfil MCU. Nenhum job é criado para simular uma operação
+que depois falhará; o erro é devolvido diretamente antes de abrir arquivos
+ou modificar estado. As fronteiras de persistência Xen também são recusadas,
+sem seu código de abertura/gravação. Esse último caminho não recebeu teste
+funcional de Xen, que não integra o perfil Cortex-M.
+
+O instalador é aplicado após o perfil sem transportes; seu manifesto
+`.lqemu-no-snapshot.json` confere inputs/outputs, recusa alterações desconhecidas
+e permaneceu idêntico na reaplicação. O build inicial identificou um helper
+estático sem uso após a exclusão; ele foi retirado antes da compilação final.
+
+**Inventário:** 723 objetos, 722 fontes e 725 inclusões. A contagem de objetos
+não mudou: saiu o canal de bloco e entrou a unidade própria. O cabeçalho do
+canal também deixou as inclusões compiladas; savevm é o único outro fonte
+alterado em relação à base anterior. Sem inputs mais novos que objetos ou
+depfiles extras ausentes; `version.rc_version.o` continua sem origem no banco.
+
+**Validação real:** `-loadvm missing` foi recusado pela CLI com erro explícito.
+Os três comandos QMP de salvar/carregar/apagar snapshot foram recusados e
+`query-jobs` permaneceu vazio. As 13 recusas de migração anteriores continuam
+funcionando, com `query-migrate` vazio; status/reset/quit continuam operáveis.
+O relatório tem 24 respostas QMP, incluindo negociação e a recusa HMP.
+
+Passaram **56/56 comparações de firmware**, sete rodadas por binário nos casos
+1/2/3/duas placas, com início zero e fibra confirmados. A referência é a DLL
+anterior, já sem transportes/canais de migração. Seis recargas passaram nas
+**109 verificações** de MMIO/memória e o autoteste funcional de duas placas
+com recarga também passou. O verificador cruzou fontes instalados/compilados,
+exclusão do canal e dos jobs, DLL/Core, controles, recargas e diferencial;
+executou novamente os seis casos GDB, incluindo MPU, exceção e memória própria.
+
+Evidência em `engine/integration/qemu-static/results/2026-12-18-no-snapshot.json`;
+relatórios brutos `engine/benchmarks/results/2026-12-18-no-snapshot-*.json`.
+Permanecem registro/stream de VMState, máquina de estados, multifd, dirty bitmap,
+núcleo de monitor/QMP, memória e demais dependências auditadas. O perfil ainda
+não conclui a etapa 4 nem o objetivo completo. Não há novo benchmark,
+unload, promoção de binários ou aceite da velocidade efetiva de 3,00×.
+
+### Etapa 4: composição reproduzível dos estágios sobrepostos [C, M]
+
+Os instaladores de memória/lifecycle, exclusão HMP, transportes de migração e
+snapshots alteram arquivos em comum. A sequência individual exigia versões
+intermediárias específicas e dificultava atualizar uma camada depois de outra.
+As funções de geração foram separadas das gravações, e
+`stage_mcu_profile.py <worktree>` agora calcula o conjunto final em uma única
+entrada, com ordem de composição explícita. Os patches C instalados não mudaram.
+
+O compositor faz preflight de **todos os arquivos** antes de gravar qualquer
+um. Aceita somente o upstream, outputs conhecidos pelos manifestos ou o
+resultado final exato; uma edição desconhecida, mesmo no último arquivo do
+plano, impede escritas nos anteriores. O modo `--check` apenas recompõe e
+confere: exige arquivos completos e exatamente iguais ao perfil atual, sem
+aceitar uma versão antiga conhecida. Não se afirma rollback caso haja falha
+do sistema de arquivos durante a gravação posterior ao preflight.
+
+O manifesto `.lqemu-mcu-profile.json` contém commit, hashes dos fontes do
+projeto, **60 outputs e 28 entradas de exclusão** (algumas já não eram ligadas
+no perfil Cortex-M). Os estágios independentes de registro, clock, AIO, UART,
+sockets e outros continuam pré-requisitos da compilação integral. A nova
+entrada resolve a composição dos arquivos sobrepostos, sem redefinir o
+conjunto inteiro de pré-requisitos como concluído.
+
+**Validação:** três testes cobrem conflito tardio sem gravações parciais,
+arquivo ausente e versão intermediária em `--check`, e aceitação de upstream
+com CRLF e hashes conhecidos. Entraram no CTest; o motor passou **21/21 testes**.
+Em uma cópia local criada com `git clone --shared --no-checkout`, sem nenhum
+manifesto de estágio, o compositor produziu os mesmos 60 outputs e o mesmo
+manifesto da árvore ativa. Essa reprodução usa os objetos Git locais; não
+é uma nova compilação completa nem teste de instalação em máquina limpa.
+
+`verify_mcu_profile.py` recompôs o plano atual, conferiu todos os outputs
+instalados, os **43 outputs presentes nas fontes/inclusões compiladas**, as
+exclusões no inventário e os hashes de DLL/executável/Core. Os três binários
+permaneceram idênticos aos do aceite de snapshots anterior; por isso o resultado
+reutiliza aquela evidência funcional e declara essa reutilização explicitamente.
+Não foi anunciada outra campanha de 56 execuções para uma mudança só de staging.
+
+Evidências em
+`engine/integration/qemu-static/results/2026-12-18-mcu-profile.json` e
+`engine/integration/qemu-static/results/2026-12-18-mcu-profile-reproduction.json`.
+Os instaladores individuais permanecem disponíveis para etapas históricas;
+para atualizar o perfil atual deve-se preferir a entrada composta. Não houve
+alteração de tempo virtual, aceite adicional de 3,00×, promoção de binários
+ou conclusão das demais dependências/etapas do LQEMU.
+
+### Etapa 4: exclusão do estado de migração de dirty bitmaps de bloco [C, M]
+
+O compositor passou a excluir `migration/block-dirty-bitmap.c`, que ainda
+constava com a cláusula histórica catalogada na auditoria. O antigo estado
+de migração não é mais criado: a unidade própria GPL-3.0-or-later não registra
+handler VMState, não inicializa mutex/listas e não percorre ou serializa
+bitmaps. As chamadas de inicialização/retomada/cancelamento ainda feitas
+pelo código retido tornam-se operações sem estado para esse componente
+excluído. Não simulam uma migração concluída; o início da migração continua
+recusado pelos pontos de entrada do perfil.
+
+Pedidos de mapeamento não vazio são recusados explicitamente, enquanto a
+lista vazia é válida. O teste QMP consultou parâmetros, aplicou uma lista
+vazia, consultou novamente, tentou um mapeamento com nó/bitmap e conferiu
+outra vez: o pedido foi rejeitado e os parâmetros permaneceram iguais aos
+anteriores à tentativa. Nenhum parâmetro alheio ao mapeamento mudou. Essa
+campanha contém 29 respostas, junto das recusas de HMP/migração/snapshots
+e dos controles preservados. Não é teste das APIs gerais de bitmap de bloco,
+que continuam presentes e fora do escopo dessa exclusão.
+
+**Inventário:** continuam 723 objetos, 722 fontes e 725 inclusões. Saiu
+exatamente `migration/block-dirty-bitmap.c` e entrou a unidade própria;
+nenhum outro fonte instalado mudou. Sem inputs mais novos que seus objetos
+ou depfiles extras ausentes. A composição atual contém **61 outputs e 29
+entradas de exclusão**, e `--check` conferiu os arquivos completos sem escrita.
+
+Passaram **56/56 comparações de firmware**, sete rodadas por binário nos casos
+1/2/3/duas placas, partida zero e fibra confirmados, contra a DLL anterior.
+Seis recargas passaram nas **109 verificações** de MMIO/memória; o autoteste
+funcional de duas placas e os **21 testes** do motor também passaram.
+O aceite runtime conferiu controles CLI/QMP, ausência de jobs/estado de
+migração e repetiu os seis casos GDB de execução/memória do guest.
+
+`verify_mcu_profile.py` cruzou a recomposição, outputs compilados, ausência
+do fonte antigo, licença da unidade própria, DLL/executável/Core, evidência
+runtime da nova DLL e o relatório QMP de mapeamentos. Essa rodada executou
+uma nova campanha de firmware, pois a DLL mudou; somente a verificação final
+de composição reutiliza a evidência recém-produzida para os mesmos binários.
+Resultados em
+`engine/integration/qemu-static/results/2026-12-18-no-dirty-bitmap{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-no-dirty-bitmap-*.json`.
+
+Permanecem a máquina de estados de migração, registro/stream VMState, multifd,
+monitor/QMP, memória e outras dependências auditadas. Não há conclusão da
+etapa 4, benchmark novo, unload completo ou aceite de 3,00×. O passo não
+altera o tempo virtual e nenhum binário QEMU foi promovido.
+
+### Etapa 4: exclusão de multifd do perfil MCU [C, M]
+
+Foram retirados `migration/multifd.c`, `multifd-nocomp.c`, `multifd-zlib.c`
+e `multifd-zero-page.c`. A unidade própria `no-multifd.c`, GPL-3.0-or-later,
+não cria workers, filas ou codecs. As fronteiras retidas recusam trabalho;
+operações internas que exigiriam workers abortam em vez de anunciar sucesso.
+Os codecs opcionais já desativados nesta configuração Windows não constituem
+uma exclusão global de outras configurações. O cabeçalho multifd antigo permanece.
+
+`qmp_migrate_set_capabilities` valida todo o pedido antes de alterar capacidades:
+uma tentativa conjunta de ativar xbzrle e multifd é recusada sem alterar nenhuma.
+Consultas antes/depois e a desativação explícita de multifd passaram, em campanha
+de 29 respostas QMP. A chamada direta de cada função interna não foi testada.
+
+O inventário passou de **723 para 720 objetos**, com **719 fontes e 725 inclusões**.
+Saíram exatamente os quatro fontes e entrou a unidade própria; `options.c`
+recebeu a recusa antecipada. A composição contém **63 outputs e 33 entradas
+de exclusão**, com 46 outputs compilados conferidos pelo verificador.
+
+Passaram as **56 comparações de firmware**, seis recargas com **109 verificações**,
+os seis casos GDB, o autoteste de duas placas e os **21 testes** do motor.
+O verificador cruzou os hashes dos binários, inventário, recomposição e controles
+de multifd e dirty bitmap. Evidências em
+`engine/integration/qemu-static/results/2026-12-18-no-multifd{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-no-multifd-*.json`.
+
+Continuam pendentes máquina de estados/stream VMState, dependências auditadas,
+integração completa ao Core e demais etapas. O requisito transversal de
+**1,00×/1,50×/2,00×/2,50×/3,00×** permanece: esta exclusão preserva o tempo
+virtual, mas não mede a aceleração efetiva nem conclui o aceite de 3,00×.
+Nenhum binário foi promovido.
+
+### Etapa 4: exclusão da administração de display remoto [C, M]
+
+Foi excluído `ui/ui-qmp-cmds.c`, com a cláusula histórica da auditoria.
+A unidade própria GPL-3.0-or-later `no-display-control.c` recusa administração
+de senhas, recarga/atualização de display e informações de migração de clientes.
+O helper de entrada de cliente SPICE retorna erro sem consumir o descritor.
+Fronteiras VNC/DBus e screendump também têm recusa condicional no fonte próprio,
+mas esses recursos não estão habilitados na configuração Windows medida e
+não tiveram validação runtime nesta rodada. O vídeo do circuito no Core
+não usa esses comandos; a infraestrutura de console/input antiga permanece.
+
+`include/monitor/qmp-helpers.h`, antes marcado GPL versão 2, foi substituído
+por declarações independentes GPL-3.0-or-later, com guarda de inclusão e sem
+estado. Seus três consumidores foram recompilados. O inventário confirmou
+a troca de um fonte, sem mudança dos demais fontes, e duas inclusões DBus
+a menos: **720 objetos, 719 fontes e 723 inclusões**, sem inputs mais novos
+ou depfiles extras ausentes. São **66 outputs e 35 entradas de exclusão**.
+
+O teste QMP recebeu recusa explícita nos cinco comandos disponíveis e passou
+em status/reset/quit posteriores, totalizando **32 respostas**. Passaram
+**56/56 comparações de firmware**, seis recargas com **109 verificações**,
+seis casos GDB, autoteste de duas placas e **21 testes** do motor. Os controles
+anteriores de migração/snapshots/dirty bitmap/multifd/QOM foram repetidos.
+O verificador cruzou a recomposição, os outputs compilados e hashes dos
+binários com as evidências runtime. Resultados em
+`engine/integration/qemu-static/results/2026-12-18-no-display{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-no-display-*.json`.
+
+Ainda permanecem fontes e cabeçalhos auditados, a integração completa ao Core
+e o aceite das demais etapas. O passo não altera timestamps ou o fator de
+ritmo solicitado, não comprova 3,00× e não promove binários.
+
+### Etapa 4: controle central próprio do MCU [C, M]
+
+`monitor/qmp-cmds.c`, com a cláusula histórica da auditoria, saiu da ligação.
+`mcu-control.c`, independente GPL-3.0-or-later, fornece consulta de nome,
+pausa, retomada, encerramento e registro das listas de comandos QMP. A
+negociação de capacidades continua obrigatória. O registro de device_add
+permanece; as recusas de HMP e demais interfaces excluídas continuam nas
+unidades próprias. A entrada de clientes externos é recusada antes de
+buscar/consumir descritores; isto também exclui a antiga entrada de clientes
+de chardev pelo comando add_client, sem remover os chardevs existentes.
+
+A retomada conserva as fronteiras dos backends antigos para limpar estados
+de erro e ativar blocos, e as verificações de dump/reset/suspensão/migração.
+Esses estados excepcionais e a recuperação de erros de mídia não foram
+exercitados nesta campanha MCU. Nenhuma aprovação de bloco geral decorre dela.
+
+Um guest nomeado, com firmware carregado, passou por três ciclos stop/cont/stop,
+com query-status confirmando pausa/execução/pausa em cada ciclo. Query-name
+retornou o nome configurado, add_client foi recusado explicitamente e quit
+encerrou o processo. São **44 respostas** nessa campanha de controle.
+
+O inventário confirmou somente a troca de fonte: **720 objetos, 719 fontes,
+723 inclusões**, sem inputs mais novos ou depfiles extras ausentes. São
+**66 outputs e 36 entradas de exclusão**. Os **49 outputs compilados** foram
+cruzados com a composição e a evidência runtime dos mesmos binários.
+Passaram **56/56 comparações de firmware**, seis recargas com **109 verificações**,
+seis casos GDB, autoteste de duas placas e **21 testes** do motor. Os controles
+das exclusões anteriores foram repetidos na nova DLL.
+
+Resultados em `engine/integration/qemu-static/results/2026-12-18-mcu-control{,-runtime}.json`
+e dados brutos `engine/benchmarks/results/2026-12-18-mcu-control-*.json`.
+A detecção da cláusula histórica ainda encontra `migration/migration.c`,
+`system/memory.c` e dois cabeçalhos; isto não substitui a auditoria de todas
+as licenças/dependências. A integração completa ao Core e as demais etapas
+continuam abertas. Pausa/retomada são suporte ao requisito de velocidades,
+mas este teste não mede taxa efetiva, continuidade temporal em todos os fatores
+nem aceite de 3,00×. Nenhum binário foi promovido.
+
+### Etapa 4: fronteiras de plataforma sem cabeçalhos históricos no Windows [C, M]
+
+`raw-aio.h` saiu dos consumidores Windows: os dois backends permissivos
+`file-win32.c`/`win32-aio.c` incluem `block/mcu-file-aio.h`, independente
+GPL-3.0-or-later, com as operações de leitura/escrita/flush e declarações
+Windows necessárias. O backend IOCP e o backend por threads continuam antigos;
+não houve reescrita do seu processamento. A máscara de operações da fronteira
+própria contém somente essas três operações usadas pelos consumidores atuais.
+`util/async.c` inclui o cabeçalho antigo apenas fora de Windows. `system/vl.c`
+inclui `seccomp.h` somente com CONFIG_SECCOMP, já desativado neste perfil.
+Outras plataformas continuam fora deste aceite, incluindo seus cabeçalhos antigos.
+
+O teste novo `test_file_backend.py` cria arquivos temporários, copia **256 KiB**
+de padrão não uniforme com blockdev-backup, aguarda conclusão sem erro, fecha
+os nós e encerra o processo. Confere origem e destino byte a byte. Passou
+na referência e na candidata, tanto com **aio=threads** quanto com
+**aio=native e cache.direct=true** (IOCP). Isso cobre leitura/escrita/ciclo
+de vida desses caminhos, sem afirmar cobertura de todos os comandos de bloco,
+erros de mídia ou plataformas.
+
+O inventário confirmou mudanças somente nos quatro consumidores mencionados,
+saída dos dois cabeçalhos históricos e entrada da fronteira própria em dois
+objetos: **720 objetos, 719 fontes e 722 inclusões**, sem inputs mais novos
+ou depfiles extras ausentes. A busca específica pela cláusula histórica não
+encontra mais cabeçalhos incluídos, mas ainda encontra fontes de migração e
+memória; não é prova de eliminação de todas as dependências GPL-2.0.
+São **71 outputs, 54 compilados, e 36 entradas de exclusão** na composição.
+
+Passaram **56/56 comparações de firmware**, seis recargas com **109 verificações**,
+seis casos GDB, autoteste de duas placas e **21 testes** do motor. Os controles
+das exclusões e os três ciclos de pausa/retomada foram repetidos na nova DLL.
+O verificador cruzou essas evidências e os dois modos de I/O com o inventário,
+recomposição e hashes dos binários.
+Resultados em `engine/integration/qemu-static/results/2026-12-18-platform-headers{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-platform-headers-*.json`.
+
+O passo não altera o tempo virtual nem mede a velocidade efetiva. Integração
+completa ao Core, dependências restantes e aceite dos fatores até 3,00×
+continuam pendentes. Nenhum binário foi promovido.
+
+### Etapa 4: exclusão da máquina de estados ativa de migração [C, M]
+
+`migration/migration.c`, com a cláusula histórica da auditoria, saiu da DLL.
+`no-migration-state.c`, independente GPL-3.0-or-later, conserva uma instância
+QOM de parâmetros e um estado incoming vazio para os consumidores retidos.
+Não cria workers de migração, semáforos de retorno/postcopy, árvore de pedidos
+de páginas ou array de descritores remotos. Mantém dois mutexes do estado
+outgoing, parâmetros/propriedades e inicialização antiga de RAM VMState e
+timers de throttle, que continuam como dependências a tratar.
+
+Entradas de migração/recuperação/postcopy/pausa/continuação são recusadas;
+query-migrate retorna estado vazio e cancelamento inativo é aceito. Consultas
+de atividade/postcopy retornam inativo. APIs internas que só seriam legais
+em workers ativos abortam ou retornam erro, sem fabricar progresso. Essas
+fronteiras de abort não foram invocadas diretamente nesta campanha.
+
+Registros de bloqueio não precisam de listas adicionais, pois toda migração
+já é indisponível. A propriedade das mensagens de erro e a recusa com
+only-migratable foram preservadas. Callbacks de migração ficam dormentes;
+uma tentativa de despachar eventos é recusada e não chama observadores.
+O estado incoming vazio é liberado no encerramento; o QOM outgoing também
+é liberado. Isso não conclui teardown/unload da biblioteca.
+
+O fixture `migration-state-test.c` é ligado com o conjunto completo de objetos
+do MCU, substituindo somente o main do teste. Passou em **151 verificações**:
+estado/recursos vazios, consultas, recusas, cancelamento inativo, 64 ciclos de
+propriedade de erros de bloqueio, only-migratable, callbacks, preservação do
+primeiro erro e encerramento normal. O verificador cruza os hashes do fixture,
+objeto de estado e DLL. Não é teste da migração ativa, que este perfil exclui.
+
+O inventário confirmou somente a troca de fonte: **720 objetos, 719 fontes,
+722 inclusões**, sem inputs mais novos ou depfiles extras ausentes. São
+**71 outputs, 54 compilados, e 37 entradas de exclusão**. Passaram
+**56/56 comparações de firmware**, seis recargas com **109 verificações**,
+seis casos GDB, autoteste de duas placas e **21 testes** do motor. Os controles
+anteriores e as cópias reais por threads/IOCP foram repetidos na nova DLL.
+
+Evidências em `engine/integration/qemu-static/results/2026-12-18-no-migration-state{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-no-migration-state-*.json`.
+A busca pela cláusula histórica específica agora encontra apenas
+`system/memory.c` entre os fontes ligados. Cabeçalhos GPL-2.0 de migração,
+VMState/stream, modelos de memória e outras dependências ainda permanecem;
+essa busca não é o aceite completo de licenças. A integração ao Core e o
+aceite das demais etapas continuam abertos. O passo não muda tempo virtual,
+não mede 3,00× e não promove binários.
+
+### Etapa 4: exclusão da migração de RAM, cache e throttle [C, M]
+
+Foram excluídos `migration/ram.c`, `page_cache.c`, `xbzrle.c` e
+`cpu-throttle.c`. A unidade própria `no-migration-ram.c`, GPL-3.0-or-later,
+não registra o handler de migração RAM no VMState, não cria caches/codecs,
+filas de páginas, dirty tracking de migração ou timers de throttle. As
+chamadas de inicialização retidas são fronteiras sem alocação desses recursos.
+O estado próprio anterior recebeu apenas a atualização do comentário de
+inicialização; seus parâmetros QOM continuam presentes.
+
+Consultas de tamanho e tamanhos de página percorrem os RAMBlocks retidos
+pela API existente, sob sua proteção RCU, preservando a filtragem de blocos.
+Hints de páginas livres permanecem sem efeito quando não há migração ativa.
+Zerar memória ainda altera somente a faixa pedida. Não foram removidos
+RAMBlocks, armazenamento normal, TLB, dirty/code tracking do TCG ou MMIO.
+As fronteiras de transferência descartadas retornam erro ou abortam;
+os aborts de workers não foram invocados diretamente nesta campanha.
+
+Redimensionar cache XBZRLE é recusado antes de aplicar qualquer parâmetro.
+O teste QMP tentou alterar max-bandwidth junto com xbzrle-cache-size e
+confirmou a recusa e igualdade integral dos parâmetros antes/depois, em
+campanha de **27 respostas**. Consultar os valores de configuração ainda
+é permitido, sem criar um cache ou iniciar migração.
+
+O fixture completo passou nas **151 verificações** do estado inativo e,
+separadamente, nas **167 verificações** com as fronteiras RAM adicionais:
+tamanho/páginas, contadores zerados, tracking/throttle inativos, hints sem
+alteração dos bytes, zero limitado à faixa, recusas de cache/fila/descarte,
+precopy e postcopy. Esses testes cobrem o perfil MCU inativo, não uma
+implementação de migração ou suporte completo a virtio/balloon/hotplug.
+
+O inventário confirmou a saída dos quatro fontes e a entrada da unidade
+própria: **717 objetos, 716 fontes e 720 inclusões**. Também saíram
+`migration/page_cache.h` e `migration/xbzrle.h` das inclusões. Somente options.c
+e o comentário do estado próprio mudaram entre os demais fontes. Sem inputs
+mais novos ou depfiles extras ausentes. A composição contém **72 outputs,
+55 compilados, e 41 entradas de exclusão**.
+
+Passaram **56/56 comparações de firmware**, seis recargas com **109 verificações**,
+seis casos GDB, autoteste de duas placas, I/O threads/IOCP, controles anteriores
+e **21 testes** do motor. Evidências em
+`engine/integration/qemu-static/results/2026-12-18-no-migration-ram{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-no-migration-ram-*.json`.
+
+Persistem cabeçalhos de migração, postcopy/VMState/stream, memória antiga e
+outras dependências auditadas. O passo não conclui a etapa 4, não altera o
+tempo virtual e não mede desempenho de 3,00×. A integração completa ao Core
+e o aceite de todas as velocidades continuam pendentes; sem promoção de binários.
+
+### Etapa 4: exclusão de postcopy e fronteiras próprias de migração [C, M]
+
+`migration/postcopy-ram.c` saiu da DLL. A unidade própria GPL-3.0-or-later
+`no-postcopy.c` mantém o estado em NONE, recusa preparação, descarte, colocação
+de páginas, pedidos compartilhados e abertura de canal de preempção. Não cria
+workers, fault handlers, canais ou registros de userfaultfd. Cleanup inativo
+é aceito; fronteiras internas sem retorno de erro abortam se alcançadas.
+Esses aborts não foram invocados diretamente nos testes desta rodada.
+
+Os cabeçalhos GPL-2.0 `include/migration/misc.h` e `blocker.h` foram substituídos
+por declarações independentes GPL-3.0-or-later, preservando os identificadores
+e valores de enum necessários aos consumidores retidos. O inventário confirmou
+o cabeçalho geral em **18 objetos** e o de bloqueios em **9 objetos**, após
+recompilação. O cabeçalho central `migration/migration.h` permanece antigo.
+
+O fixture completo passou em **151 verificações** de estado, **167** incluindo
+RAM e **185** incluindo postcopy. Os casos adicionais verificam estado NONE,
+recusas de inicialização/preparação/placement, cleanup vazio, canais/avisos,
+ausência de notificações e preservação dos bytes de destino após recusa de
+colocação normal ou zero. A validação não implementa migração ativa nem
+aprova APIs gerais de compartilhamento de memória.
+
+O inventário confirmou uma troca de fonte, sem alteração dos demais fontes;
+`include/qemu/userfaultfd.h` saiu das inclusões. São **717 objetos, 716 fontes
+e 719 inclusões**, sem inputs mais novos ou depfiles extras ausentes.
+A composição contém **75 outputs, 58 compilados, e 42 entradas de exclusão**.
+Passaram **56/56 comparações de firmware**, seis recargas com **109 verificações**,
+seis casos GDB, autoteste de duas placas, I/O threads/IOCP, controles anteriores
+e **21 testes** do motor.
+
+Evidências em `engine/integration/qemu-static/results/2026-12-18-no-postcopy{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-no-postcopy-*.json`.
+O verificador cruza contratos, fixture, objeto, DLL, exclusão do fonte e
+proveniência dos dois cabeçalhos com o aceite runtime atual.
+COLO, VMState/stream, o cabeçalho central de migração, memória antiga e outras
+dependências continuam presentes. O passo não conclui a etapa 4, não altera
+tempo virtual nem mede a aceleração efetiva de 3,00×; sem promoção de binários.
+
+### Etapa 4: exclusão de COLO/failover e recusa comum de capacidades [C, M]
+
+`migration/colo.c` e `colo-failover.c` saíram da DLL. O compositor também
+substitui a alternativa `colo-stubs.c` pela unidade própria `no-colo.c`,
+GPL-3.0-or-later. Ela mantém modo/failover em NONE, não cria checkpoints,
+workers, BHs ou timers, e recusa heartbeat perdido, replicação Xen e checkpoint.
+query-colo-status conserva mode/last-mode/reason como none. As fronteiras
+internas de workers abortam se alcançadas; esses aborts não foram invocados
+diretamente nesta campanha.
+
+A recusa de ativar COLO e multifd passou a existir também no validador comum
+`migrate_caps_check`, além da recusa QMP anterior de multifd. Assim, propriedades
+de inicialização também são verificadas. O teste real confirmou saída com
+erro explícito para `-global migration.x-colo=on` e `migration.x-multifd=on`.
+No QMP, uma tentativa conjunta de ativar xbzrle e x-colo foi recusada sem
+alterar capacidades. Desativar x-colo foi aceito; consultas e ações posteriores
+confirmaram estado NONE, em campanha de **35 respostas**.
+
+O fixture completo passou em **197 verificações**, incluindo modo/failover
+inativos, recusas de ações/replicação e chamadas diretas do validador comum
+para COLO e multifd. As campanhas separadas de 151/167/185 verificações de
+estado/RAM/postcopy também passaram na mesma DLL.
+
+O inventário registrou **715 objetos, 714 fontes e 719 inclusões**: saíram os
+dois fontes COLO e o objeto gerado `qapi-events-migration.c`, que deixou de
+ter consumidores, e entrou a unidade própria. Somente `migration/options.c`
+mudou entre os demais fontes. Sem inputs mais novos ou depfiles extras ausentes.
+São **76 outputs, 59 compilados, e 45 entradas de exclusão** na composição.
+Passaram **56/56 comparações de firmware**, seis recargas com **109 verificações**,
+seis casos GDB, autoteste de duas placas, I/O threads/IOCP, controles anteriores
+e **21 testes** do motor.
+
+Evidências em `engine/integration/qemu-static/results/2026-12-18-no-colo{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-no-colo-*.json`.
+O verificador cruza contratos/objeto/DLL, exclusões, recusa atômica QMP e
+recusas na inicialização com o aceite runtime atual.
+Infraestrutura de replicação em bloco/rede, VMState/stream, cabeçalho central
+de migração, memória antiga e outras dependências ainda permanecem.
+Não há conclusão da etapa 4, mudança de tempo virtual, medida de 3,00× ou
+promoção de binários.
+
+### Etapa 4: exclusão da replicação de bloco e proxy COLO de rede [C, M]
+
+Foram retirados `block/replication.c`, `replication.c`, `net/colo.c`,
+`net/colo-compare.c` e `net/filter-rewriter.c`. O compositor também elimina
+a alternativa `net/colo-stubs.c` das listas desse perfil. O cleanup chamado
+pela rede agora usa uma fronteira própria sem estado no módulo no-colo,
+com `net/colo-compare.h` independente GPL-3.0-or-later em dois objetos.
+Não há driver de replicação, comparador/parser COLO ou classe filter-rewriter
+registrados. Filtros gerais filter-buffer/filter-mirror e os backends normais
+de arquivo/rede permanecem; isto não é exclusão completa da rede.
+
+O fixture completo passou em **203 verificações**, incluindo ausência das
+duas classes COLO/proxy e do driver de replicação, presença dos dois filtros
+gerais e cleanup repetido. Os contratos separados de estado/RAM/postcopy/COLO
+também foram repetidos na mesma DLL.
+
+O teste real de arquivo tenta criar um driver replication sobre o nó source
+já aberto. A chamada foi recusada como driver desconhecido; a lista de nós
+antes/depois permaneceu igual, sem nó parcial. Depois da recusa, a cópia de
+**256 KiB** por blockdev-backup passou e origem/destino foram conferidos
+byte a byte, nos modos **threads** e **native/IOCP**. O schema QAPI ainda
+contém tipos de configuração de replicação; isso não registra o driver.
+
+O inventário confirmou a saída dos cinco fontes, nenhuma entrada de fonte
+novo e alteração somente de `migration/lqemu-no-colo.c` entre os restantes.
+`include/block/replication.h` saiu das inclusões. São **710 objetos, 709 fontes
+e 718 inclusões**, sem inputs mais novos ou depfiles extras ausentes.
+A composição contém **79 outputs, 60 compilados, e 51 entradas de exclusão**.
+Passaram **56/56 comparações de firmware**, seis recargas com **109 verificações**,
+seis casos GDB, autoteste de duas placas, controles anteriores e **21 testes**
+do motor. O verificador cruza contratos, driver recusado, nós preservados,
+I/O normal, inventário, recomposição e hashes dos binários.
+
+Evidências em `engine/integration/qemu-static/results/2026-12-18-no-replication{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-no-replication-*.json`.
+Persistem VMState/stream, cabeçalho central de migração, memória antiga e
+outras dependências. O passo não conclui a etapa 4, não altera tempo virtual
+nem mede 3,00×. A integração completa ao Core e o aceite das demais etapas
+continuam pendentes; sem promoção de binários.
+
+### Etapa 4: cabeçalho central de migração próprio e layout reduzido [C, M]
+
+`migration/migration.h`, antes GPL-2.0, foi substituído pelo modelo privado
+independente `include/migration/migration.h` do projeto, GPL-3.0-or-later.
+O estado outgoing agrupa parâmetros QOM/capacidades e os campos ainda usados
+pelos consumidores retidos, sem a antiga estrutura de workers e return path.
+Incoming começa pelo estado/status e mantém somente os membros necessários
+à compilação do stream VMState retido e às fronteiras inativas.
+
+O layout privado mudou e exige recompilar todos os consumidores; não admite
+mistura com objetos compilados usando o cabeçalho anterior. O inventário
+confirmou o novo cabeçalho em **11 objetos** recompilados. Foi acrescentada
+uma declaração local de worker em no-postcopy para evitar depender do antigo
+encadeamento de includes. As inclusões de runstate/announce continuam para
+os consumidores legados; não é a remoção integral do stream VMState.
+
+Os membros de sincronização incoming permanecem inertes e não inicializados:
+o perfil recusa ativação de migração/postcopy. O marcador PostcopyTmpPage é
+somente um placeholder de compilação dos caminhos recusados, não um buffer
+de páginas nem um formato de migração compatível. Não foram implementados
+workers ou migração ativa nessa substituição.
+
+O mesmo fixture de **203 verificações** foi executado antes e depois, com
+hash idêntico do fonte de teste. A referência usou o cabeçalho upstream,
+conferido pelo hash e pela DLL preservada. No build Windows medido:
+
+| Medida privada | Antes | Depois |
+|---|---:|---:|
+| sizeof(MigrationState) | 888 bytes | 552 bytes |
+| sizeof(MigrationIncomingState) | 504 bytes | 328 bytes |
+| offset de parameters em outgoing | 296 bytes | 168 bytes |
+| offset de state em incoming | 344 bytes | 0 bytes |
+
+São tamanhos/offsets das estruturas neste build; não um benchmark de memória
+residente ou velocidade. O verificador também comparou todos os parâmetros
+padrão expostos por QMP com a referência: permaneceram idênticos.
+
+Continuam **710 objetos, 709 fontes e 718 inclusões**, sem inputs mais novos
+ou depfiles extras ausentes. A composição contém **80 outputs, 61 compilados,
+e 51 entradas de exclusão**. Passaram **56/56 comparações de firmware**, seis
+recargas com **109 verificações**, seis casos GDB, autoteste de duas placas,
+I/O threads/IOCP, controles anteriores e **21 testes** do motor. Os contratos
+separados de estado/RAM/postcopy/COLO também passaram na DLL nova.
+
+Evidências em `engine/integration/qemu-static/results/2026-12-18-migration-header{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-migration-header-*.json`.
+O aceite cruza os dois layouts, parâmetros preservados, fonte do fixture,
+DLL de referência, cabeçalho/objetos atuais e a nova evidência runtime.
+VMState/stream, memória antiga e outras dependências continuam pendentes,
+assim como integração completa ao Core e aceite de todos os fatores até
+3,00×. Nenhum binário foi promovido.
+
+### Etapas 4/8: construtor próprio da vista física de memória [C, M]
+
+O renderizador recursivo de regiões em `system/memory.c` foi removido e
+substituído por `memory-topology.inc`, independente GPL-3.0-or-later. A
+implementação percorre a hierarquia com pilha explícita, reúne candidatos
+na ordem de prioridade e resolve as fronteiras de intervalos. Aliases usam
+origens assinadas de 128 bits; clipping e atributos readonly/nonvolatile/
+unmergeable seguem os caminhos da hierarquia. Um candidato vencedor não é
+fragmentado artificialmente por limites de regiões de prioridade inferior.
+
+O construtor é chamado na geração real de FlatViews que alimentam o despacho
+físico/TCG do perfil. Não consulta relógios nem executa callbacks de I/O para
+construir o mapa. **É uma substituição parcial:** estruturas MemoryRegion,
+alocação/refs/simplificação das FlatViews, listeners, transações e o restante
+de memory.c continuam antigos. A cláusula histórica desse fonte foi mantida;
+esta rodada não aprova sua licença integral nem remove o cabeçalho de memória.
+
+O fixture `memory-topology-test.c` passou em **140.169 verificações e 75
+snapshots** com a implementação própria e com `memory.c` upstream recompilado
+em seu lugar. O frontend compilado e todos os objetos fora da memória eram
+idênticos; os dois mapas produziram digest **fd187beeaf315e22**. Além de
+comparar ranges canônicos, o teste verifica independentemente região, offset,
+atributos e leituras reais de MMIO. Cobre sobreposições/prioridade, fallback,
+clipping, atributos herdados, regiões unmergeable, 64 lotes determinísticos
+de mudanças, enable/disable, mudança de endereço/alias offset, mapa vazio,
+domínio de 2^64 bytes, alias com origem negativa, aliases encadeados e mudança
+ROMD entre backing ROM e callbacks. Não é aceite de todos os recursos de
+memória/IOMMU nem um benchmark de ganho de velocidade.
+
+O inventário confirmou alteração somente de `system/memory.c` entre os
+fontes e entrada da unidade própria como inclusão em um objeto: **710 objetos,
+709 fontes e 719 inclusões**, sem inputs mais novos ou depfiles extras ausentes.
+São **82 outputs, 63 compilados, e 51 entradas de exclusão** na composição.
+Passaram **56/56 comparações de firmware** contra a DLL anterior real, seis
+recargas com **109 verificações**, seis casos GDB, autoteste de duas placas,
+I/O threads/IOCP, controles anteriores, contratos de migração e **21 testes**
+do motor. A recarga continua cobrindo código automodificável em RAM.
+
+Evidências em `engine/integration/qemu-static/results/2026-12-18-memory-topology{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-memory-topology-*.json`.
+O verificador exige seleção do construtor novo, ausência do renderizador
+antigo, unidade compilada, mesma fixture/objetos externos à memória, digest
+igual e fonte upstream da referência. Também mantém explícito que o código
+de memória restante não foi aprovado. VMState/stream, framework/cabeçalhos
+de memória e demais etapas permanecem pendentes. O fator 1,00×–3,00× continua
+externo ao tempo virtual; este passo não comprova taxa efetiva nem promove binários.
+
+### Etapas 4/8: armazenamento, referências e consolidação próprios das vistas [C, M]
+
+As funções antigas de criação, armazenamento de ranges, referência/liberação
+e simplificação das FlatViews saíram de `system/memory.c`. A unidade própria
+GPL-3.0-or-later `memory-view.inc` fornece armazenamento por append com
+crescimento de capacidade, retenção atômica por CAS sem adquirir contagem
+zero, liberação final diferida pela infraestrutura RCU existente e consolidação
+em uma passagem. Ranges adjacentes só são unidos com mesma região, offsets
+contínuos e atributos/dirty mask compatíveis; cada range absorvido libera sua
+referência. O construtor próprio passou a usar esse armazenamento.
+
+O fixture foi ampliado para manter uma vista antiga após publicação de outra:
+suas regiões/offsets permaneceram iguais e sua tradução ainda encontrou o
+dispositivo anterior. Depois, **quatro leitores concorrentes** adquiriram,
+validaram e liberaram vistas enquanto a thread principal executava **128
+atualizações**. Cada leitor fez pelo menos 256 ciclos; todos verificaram
+ordem, limites e offsets dos ranges sem falhas. Os leitores foram unidos e
+desregistrados do RCU antes do encerramento. Isso não conclui unload nem
+prova a ausência de todos os leaks do módulo.
+
+Referência upstream e candidata passaram nas mesmas **141.397 verificações
+e 76 snapshots**, com digest **b1138635a3d32dad**, frontend compilado e objetos
+externos à memória idênticos. O número de iterações concorrentes varia com o
+escalonamento do host e não é benchmark de desempenho. O fixture agora usa
+os includes/flags do TU de memória, pois os contratos usam a interface privada
+de retenção. Os casos anteriores de aliases, clipping, atributos, 2^64 e ROMD
+continuam incluídos.
+
+O inventário confirmou alteração somente de `system/memory.c` entre os fontes,
+mudança do append na unidade própria de topologia e entrada de memory-view
+como inclusão em um objeto: **710 objetos, 709 fontes e 720 inclusões**, sem
+inputs mais novos ou depfiles extras ausentes. São **83 outputs, 64 compilados,
+e 51 entradas de exclusão**. Passaram **56/56 comparações de firmware**, seis
+recargas com **109 verificações**, seis casos GDB, autoteste de duas placas,
+I/O threads/IOCP, controles anteriores, contratos de migração e **21 testes**
+do motor.
+
+Evidências em `engine/integration/qemu-static/results/2026-12-18-memory-view{,-runtime}.json`,
+com dados brutos `engine/benchmarks/results/2026-12-18-memory-view-*.json`.
+O verificador cruza seleção das operações próprias, unidade compilada,
+contratos comparados e cobertura concorrente. MemoryRegion/estruturas,
+listeners, transações, demais acessos e o restante de memory.c continuam
+antigos, com seu aviso histórico preservado e sem aprovação integral.
+As demais etapas, integração completa ao Core e aceite de todos os fatores
+até 3,00× permanecem pendentes. Não houve promoção de binários.
+
+### Etapas 4/8: busca própria de intervalos nas vistas [C, M]
+
+`memory-lookup.inc` substitui o comparador e a busca por bsearch antigos de
+`system/memory.c`. A busca própria encontra diretamente o primeiro intervalo
+cujo fim ultrapassa a origem da consulta e verifica sua interseção. Usa
+extremos Int128 para preservar limites de 2^64, sem callbacks de dispositivos
+nem consulta ao relógio. Consultas de tamanho zero preservam a semântica
+anterior: encontram um ponto estritamente interior a um range, com tamanho
+de resultado zero; em uma fronteira ou lacuna não encontram região.
+
+O fixture acrescenta um oráculo linear independente sobre os ranges
+publicados, para sete tamanhos de consulta e vinte origens, em cada snapshot
+do mapa pequeno. Confere região, tamanho e os dois offsets, incluindo consultas
+que atravessam vários ranges, lacunas, fronteiras e UINT64_MAX. Upstream e
+candidata passaram nas mesmas **171.579 verificações/76 snapshots**, com digest
+**b1138635a3d32dad** e frontend/objetos externos à memória idênticos. A cobertura
+anterior de retenção e quatro leitores concorrentes continua passando.
+
+O inventário contém **710 objetos, 709 fontes e 721 inclusões**; a composição
+tem **84 outputs, 65 compilados e 51 entradas de exclusão**. A seleção da busca
+própria e a ausência da busca antiga são verificadas por
+`verify_mcu_profile.py --lookup-contracts`, junto aos contratos comparados de
+topologia e vistas. Dados brutos: `engine/benchmarks/results/2026-12-18-memory-lookup-*.json`.
+O restante de memory.c conserva seu aviso histórico; este passo não conclui
+MemoryRegion/listeners/transações, integração ao Core ou desempenho a 3,00×.
+
+Aceite desta rodada: **56/56 comparações de firmware**, seis recargas com
+**109 verificações**, seis casos GDB, controles básicos e **21/21 testes** do
+motor passaram. Resultado composto em
+`engine/integration/qemu-static/results/2026-12-18-memory-lookup.json`, com
+identidades dos binários e aceite de runtime no arquivo `-runtime.json`.
+Os controles opcionais ampliados de migração da rodada anterior não foram
+reexecutados nesta rodada; seus relatórios anteriores não são evidência para
+o hash atual da DLL. Não houve promoção de binários.
+
+### Etapas 4/8: geração, cache e publicação próprios das vistas [C, M]
+
+`memory-publication.inc` substitui a seleção da raiz compartilhável, geração
+do mapa/dispatcher, cache global, reconstrução do cache e publicação RCU antes
+implementados diretamente em `system/memory.c`. A construção usa o renderizador,
+armazenamento e consolidação próprios das rodadas anteriores. O dispatcher
+físico ainda é o existente. Espaços com a mesma raiz canônica compartilham
+uma vista; a vista vazia tem uma referência permanente, separada das referências
+do cache e dos espaços. Na reconstrução, o cache novo fica pronto antes de
+liberar as referências do anterior; os mapas publicados continuam retidos.
+
+A publicação conserva a ordem das duas passagens de listeners e só troca
+atomicamente o mapa atual após as notificações de regiões. As referências do
+mapa anterior e de sua proteção temporária são liberadas depois da troca.
+O protocolo RCU e a infraestrutura de listeners continuam sendo os existentes.
+Não há mudança de relógio ou callbacks de I/O na geração dos mapas.
+
+O fixture acrescenta dois espaços com raiz/alias equivalentes e dois listeners.
+Confere compartilhamento de vistas, transação aninhada sem publicação precoce,
+uma notificação begin/commit por lote, exclusão antes da publicação, lote vazio
+sem notificações, retorno da região, e tradução da vista retida após duas
+publicações. A candidata e o upstream passaram nas mesmas **171.609
+verificações/76 snapshots**, com digest **b1138635a3d32dad**, mesmo frontend
+compilado e mesmos objetos externos à memória. Continuam os quatro leitores
+concorrentes e as 128 atualizações dos testes anteriores.
+
+Composição atual: **85 outputs, 66 compilados e 51 entradas de exclusão**.
+Inventário: **710 objetos, 709 fontes e 722 inclusões**. A seleção da unidade
+própria e a ausência dos antigos geradores/cache/publicador são verificadas
+por `verify_mcu_profile.py --publication-contracts`, junto às comparações de
+topologia/vistas/busca. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-publication-*.json`.
+MemoryRegion, listeners, transações, acesso e partes restantes de memory.c
+continuam antigos e com aviso histórico preservado. A integração completa
+ao Core e o aceite de velocidade de 1,00× a 3,00× continuam pendentes.
+
+Aceite desta rodada em
+`engine/integration/qemu-static/results/2026-12-18-memory-publication{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste com duas placas e **21/21 testes** do motor passaram. Os controles
+ampliados de QOM/display/MCU, dirty bitmap/multifd/RAM/COLO, I/O threads/IOCP e
+contratos de migração/replicação/cabeçalho foram reexecutados e conferidos para
+os hashes atuais. O inventário não apresentou inputs mais novos que os objetos
+nem depfiles extras ausentes; somente memory.c mudou entre os fontes em relação
+à rodada de busca. O autoteste de duas placas é funcional, não um benchmark de
+velocidade. Não houve promoção de binários nem aprovação integral do módulo.
+
+### Etapas 4/8: diferenças de mapas e transações próprias [C, M]
+
+`memory-updates.inc` substitui a comparação de FlatRanges, as passagens de
+atualização de topologia e begin/commit de transações antes implementados em
+`system/memory.c`. A nova diferença percorre um mapa por passagem, com cursor
+monotônico no outro: remove primeiro os mapeamentos alterados e depois processa
+adições, trechos preservados e transições de dirty logging. Cada passagem é
+linear no número de ranges. A igualdade de mapeamento inclui região, endereço,
+tamanho, offset e atributos; dirty mask é tratada separadamente.
+
+Transações aninhadas só publicam na saída do último nível. O lote de topologia
+reconstrói o cache, notifica begin, publica os espaços/atualiza eventfds e
+notifica commit. Um lote só de eventfds atualiza o transporte sem substituir
+o mapa nem emitir begin/commit. O código mantém o flush de MMIO coalescido ao
+entrar e verifica a profundidade/BQL ao sair. As filas de listeners, macros de
+notificação, infraestrutura de eventfds e dispatcher físico continuam existentes.
+
+O fixture acrescenta dois listeners de prioridades distintas no mesmo espaço.
+Confere sequências explícitas de begin/commit, remoção em prioridade reversa,
+adição/nop em prioridade direta, log_start direto e log_stop reverso, com
+máscaras antigas/novas corretas e mapa antigo ainda publicado nos callbacks.
+Também cobre mudança conjunta de endereço/tamanho, inserção de outro range,
+movimento que cruza esse range preservado, exclusão parcial do mapa e dois
+lotes só de eventfd sem mudança de identidade do mapa. Candidata e upstream
+passaram nas mesmas **171.748 verificações/76 snapshots**, com digest
+**b1138635a3d32dad**, frontend e objetos externos à memória idênticos.
+
+Composição atual: **86 outputs, 67 compilados e 51 entradas de exclusão**.
+Inventário: **710 objetos, 709 fontes e 723 inclusões**. O verificador composto
+aceita `--update-contracts` junto aos contratos comparados de publicação,
+topologia, vistas e busca, exigindo a unidade compilada e ausência das funções
+antigas. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-updates-*.json`.
+Ainda faltam MemoryRegion, demais listeners/acessos/cabeçalhos e outras partes
+de memory.c, cujo aviso histórico permanece. Integração completa ao Core,
+desligamento completo e aceite de 1,00× a 3,00× seguem pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-updates{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados de QMP/QOM/display/MCU,
+I/O threads/IOCP, contratos de migração/replicação/cabeçalho e **21/21 testes**
+do motor passaram. O inventário confirmou somente memory.c alterado entre
+fontes, atualização da chamada na unidade de publicação e a nova inclusão de
+updates; não há inputs mais novos que objetos nem depfiles extras ausentes.
+O autoteste de duas placas não comprova velocidade efetiva. Não houve promoção
+de binários nem aprovação integral do módulo.
+
+### Etapas 4/8: registro, replay e remoção próprios de listeners [C, M]
+
+`memory-listeners.inc` substitui a associação de listeners aos espaços de
+endereços e as notificações iniciais/finais antes implementadas em
+`system/memory.c`. A inserção percorre as filas a partir do fim e mantém ordem
+de registro para prioridades iguais. O replay retém uma vista durante todas
+as notificações: entrada envia região, MMIO coalescido e logging; saída envia
+logging, MMIO coalescido e região. Ambas incluem os eventfds existentes e
+begin/commit. A contagem de interessados em eventfds acompanha a associação.
+Remoção repetida é inócua e a remoção em lote esvazia a fila do espaço.
+
+O fixture registra três listeners em prioridades 20, 10 e 10 sobre um mapa
+com logging/MMIO coalescido configurados. Após o primeiro registro, instala
+um eventfd para conferir o replay completo nos dois registros posteriores.
+Valida sequências explícitas, endereço/tamanho coalescidos, ordem estável de
+prioridades iguais, remoção/re-registro, nova ordem entre prioridades iguais,
+notificação global de mudança de logging, remoção repetida e em lote, filas
+vazias, ponteiros de associação limpos e contagem de eventfds zerada.
+Candidata e upstream passaram nas mesmas **171.899 verificações/76 snapshots**,
+com digest **b1138635a3d32dad**, frontend e objetos externos à memória idênticos.
+O caminho de entrada durante logging global já ativo não foi exercitado por
+esses casos; não se trata de aceite de todos os recursos de listeners.
+
+Composição atual: **87 outputs, 68 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 724 inclusões**. Use
+`verify_mcu_profile.py --listener-contracts` junto aos contratos comparados
+anteriores. O verificador exige seleção da unidade compilada, ausência das
+funções antigas de associação e a cobertura comparada de replay/remoção.
+Dados brutos em `engine/benchmarks/results/2026-12-18-memory-listeners-*.json`.
+As filas/macros de listeners, funções globais de dirty tracking, despacho
+coalescido/eventfds, MemoryRegion e demais partes de memory.c/cabeçalhos
+continuam existentes. O aviso histórico permanece; integração completa ao
+Core, desligamento completo e aceite até 3,00× continuam pendentes.
+
+Aceite desta rodada em
+`engine/integration/qemu-static/results/2026-12-18-memory-listeners{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+confirmou apenas memory.c alterado entre fontes e a nova inclusão de listeners,
+sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste
+de duas placas é funcional e não comprova velocidade efetiva. Não houve
+promoção de binários nem aprovação integral da biblioteca.
+
+### Etapas 4/8: consultas e handles próprios das vistas [C, M]
+
+`memory-query.inc` substitui a aquisição pública de vistas sob RCU, enumeração
+de ranges, consultas relativas de regiões, teste de presença e cópia/liberação
+de MemoryRegionSection antes implementados em `system/memory.c`. A consulta
+acumula offsets dos containers, encontra o espaço da raiz e usa a busca própria
+do primeiro range sobreposto; calcula limites e offsets com Int128. A enumeração
+para imediatamente quando o callback retorna true. A aquisição tenta reter
+atomicamente o mapa corrente e repete sob RCU se a referência já chegou a zero.
+
+Uma consulta retorna a referência da região, mantendo a vista como handle
+emprestado conforme o contrato existente. A cópia de uma seção adquire suas
+próprias referências da vista e da região. O fixture retém explicitamente a
+vista durante a cópia; após soltar a referência explícita e desativar a região,
+a cópia ainda traduz o mapa antigo com os offsets/atributos anteriores. Isso
+não permite copiar handles já expirados nem conclui o lifetime de todo o QOM.
+
+Os casos novos conferem origem na folha e no container, clipping da consulta,
+readonly/nonvolatile herdados, quatro formatos de cópia (completa, só vista,
+só região e vazia), incrementos/decrementos de referência da vista, presença
+em folha/container/raiz e ausência em lacuna/raiz sem espaço, enumeração completa,
+parada no primeiro range e mapa vazio. Candidata e upstream passaram nas mesmas
+**171.926 verificações/76 snapshots**, com digest **b1138635a3d32dad**, frontend
+compilado e objetos externos à memória idênticos. Os quatro leitores concorrentes
+e as 128 atualizações anteriores agora passam pela aquisição/enumeração próprias.
+
+Composição atual: **88 outputs, 69 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 725 inclusões**. Use
+`verify_mcu_profile.py --query-contracts` junto aos contratos comparados
+anteriores. O verificador confere a unidade compilada, a seleção da busca pela
+consulta própria e a ausência das funções antigas. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-query-*.json`.
+MemoryRegion, RCU/QOM, dirty tracking, eventfds/coalescido e partes restantes de
+memory.c/cabeçalhos continuam existentes, com o aviso histórico preservado.
+Integração completa ao Core, desligamento completo e aceite até 3,00× pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-query{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. Inventário
+sem inputs mais novos que objetos ou depfiles extras ausentes, com apenas
+memory.c alterado entre fontes e a nova inclusão de query. O autoteste de duas
+placas é funcional e não comprova taxa efetiva. Não houve promoção de binários
+nem aprovação integral da biblioteca.
+
+### Etapas 4/8: registros e projeção próprios de eventfds de memória [C, M]
+
+`memory-eventfd-key.inc` e `memory-eventfds.inc` substituem comparação/matching,
+armazenamento de registros, projeção por FlatView e diferenças notificadas aos
+listeners antes implementados em `system/memory.c`. A inserção usa busca binária
+estável, a projeção usa um array dinâmico e o merge notifica adições em prioridade
+reversa e remoções em prioridade direta. A exclusão remove o primeiro matching,
+preservando o registro de tamanho zero como wildcard de largura. O armazenamento
+da região não é reduzido em cada exclusão; continua liberado pelo finalize
+existente. A ordem da projeção e a extensão original dos registros são mantidas.
+
+A escrita MMIO existente agora usa o matching próprio; seu restante continua
+antigo. As transações de topologia e as que alteram apenas eventfds usam o novo
+refresh. Não há consulta de relógio nem avanço do tempo virtual nessa camada.
+Os EventNotifiers do hospedeiro continuam sendo os existentes, sem substituição
+das primitivas de sistema operacional nesta rodada.
+
+O fixture registra dois listeners e verifica todas as notificações esperadas
+(prioridade, endereço, tamanho, match/data e identidade do notifier). Cobre
+projeção de uma folha em seu endereço e por alias parcial, registros com e sem
+filtro de valor, tamanho zero, duplicata com remoção de uma ocorrência, ausência
+de troca do mapa em lotes só de eventfd, dispositivo big-endian e conversão de
+dados, desativação/reativação e esvaziamento. Escritas MMIO reais sinalizam quatro
+vezes os notificadores esperados, enquanto um valor diferente não sinaliza.
+Candidata e upstream passaram nas mesmas **172.193 verificações/76 snapshots**,
+com digest **b1138635a3d32dad**, frontend e objetos externos à memória idênticos.
+
+Composição atual: **90 outputs, 71 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 727 inclusões**. Use
+`verify_mcu_profile.py --eventfd-contracts` junto aos contratos comparados
+anteriores. O verificador exige as duas unidades compiladas, ausência das
+funções antigas, matching selecionado na escrita e refresh nas duas formas de
+transação. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-eventfds-*.json`.
+MemoryRegion, dispatcher de acessos, coalescido, dirty tracking, RCU/QOM e
+restante de memory.c/cabeçalhos continuam existentes com aviso histórico.
+Integração completa ao Core, desligamento completo e aceite até 3,00× pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-eventfds{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+não encontrou inputs mais novos que os objetos nem depfiles extras ausentes;
+apenas memory.c mudou entre fontes, com a chamada de refresh atualizada na
+unidade própria de transações e duas inclusões novas. O autoteste de duas placas
+é funcional e não comprova taxa efetiva. Não houve promoção de binários nem
+aprovação integral da biblioteca.
+
+### Etapas 4/8: registros e clipping próprios de MMIO coalescido [C, M]
+
+`memory-coalesced.inc` substitui registro/remoção, projeção com clipping,
+notificações aos listeners e controle das flags de flush antes implementados em
+`system/memory.c`. A projeção usa extremos Int128 para intersectar o intervalo
+registrado com cada range publicado, inclusive aliases parciais. A atualização
+de mapas e o replay de listeners usam a nova unidade. A operação de flush em si
+continua delegada ao buffer existente; esta rodada não testa drenagem de um
+buffer de acelerador nem substitui primitivas de host/relógio.
+
+**Correção de comportamento demonstrada:** no upstream fixado, o replay de
+um listener encerra a lista de intervalos de uma região no primeiro intervalo
+sem interseção. Em alias parcial, isso omite intervalos posteriores válidos.
+A unidade própria continua percorrendo a lista e notifica todos os intervalos
+que têm interseção. O fixture configura um intervalo fora do alias seguido de
+outro parcialmente dentro: candidata recebe três notificações iniciais
+(duas diretas e uma no alias); upstream recebe só as duas diretas. Na remoção,
+após um terceiro registro, candidata recebe cinco e upstream só três.
+
+O teste do upstream usa um modo **explícito de expectativa da omissão**, ativado
+somente por `--reference`; valida exatamente esse contraexemplo antigo, não a
+semântica corrigida. Os relatórios distinguem `coalescedReplayComplete: true`
+na candidata e `false` na referência, e stdout `replay=complete`/`legacy-gap`.
+Isso não é uma declaração de equivalência total dos callbacks. Ambos executam
+**172.206 verificações/76 snapshots** e os mapas mantêm digest
+**b1138635a3d32dad**, com frontend e objetos externos à memória idênticos.
+
+Os casos adicionais conferem clipping do alias, inclusão de registro com
+listener já ativo (sem a omissão nos dois casos), remoção de todos os registros,
+replay de coalescing da região inteira e flags de flush com lista vazia/não vazia.
+As coberturas anteriores de memória, concorrência, aliases, logging e eventfds
+continuam incluídas. Não se trata de aceite integral de coalescing de aceleradores.
+
+Composição atual: **91 outputs, 72 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 728 inclusões**. Use
+`verify_mcu_profile.py --coalesced-contracts` junto aos contratos comparados
+anteriores; o gate exige a unidade compilada, ausência das funções antigas e
+evidência explícita da omissão/correção. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-coalesced-*.json`.
+MemoryRegion, dispatcher, dirty tracking, RCU/QOM e demais partes de
+memory.c/cabeçalhos continuam existentes com aviso histórico. Integração
+completa ao Core, desligamento completo e aceite até 3,00× continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-coalesced{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O gate
+composto exige `coalescedReplayGapCorrected: true` com a referência específica
+da omissão; os resultados não afirmam equivalência desse replay. Inventário
+sem inputs mais novos que objetos nem depfiles extras ausentes, somente memory.c
+alterado entre fontes, atualizações das chamadas em listeners/updates e a nova
+inclusão de coalesced. O autoteste de duas placas não comprova taxa efetiva.
+Não houve promoção de binários nem aprovação integral da biblioteca.
+
+### Etapas 4/8: alterações próprias da hierarquia de regiões [C, M]
+
+`memory-graph.inc` substitui inclusão/remoção de sub-regiões, ordenação por
+prioridade e setters de enable, tamanho, endereço, offset de alias e unmergeable
+antes implementados em `system/memory.c`. Prioridade maior vence; entre iguais,
+o registro mais recente fica primeiro. Mover uma região no mesmo container
+reposiciona seu link mantendo a referência de associação e as contagens dos
+alvos de aliases. A remoção captura a necessidade de atualizar o mapa antes
+de liberar a referência da região. As mudanças passam pelas transações próprias.
+
+O fixture verifica sobreposição com prioridades iguais/diferentes, movimento
+que muda o desempate, desativação do vencedor e fallback, remoção/reinclusão
+com prioridade padrão, alias de dois níveis, contagens mapped_via_alias e
+consultas de offsets antes/depois de movimento e mudança de alias offset.
+Também confere setters sem mudança preservando a identidade da vista, movimento
+de região solta, tamanhos zero e 2^64 e alterações sob container desativado.
+
+O fixture completo passou em **172.246 verificações/76 snapshots** na candidata
+e referência upstream, com digest de mapas **b1138635a3d32dad**, frontend
+compilado e objetos externos à memória idênticos. Os casos novos de hierarquia
+têm o mesmo resultado. A expectativa explícita da omissão antiga de replay
+coalescido permanece apenas na referência, conforme a rodada anterior; não é
+uma declaração de equivalência total desses callbacks.
+
+Composição atual: **92 outputs, 73 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 729 inclusões**. Use
+`verify_mcu_profile.py --graph-contracts` junto aos contratos comparados
+anteriores. O gate exige a unidade compilada, ausência dos mutadores antigos e
+cobertura de prioridades, aliases, movimento e tamanhos. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-graph-*.json`.
+As estruturas MemoryRegion, inicialização/finalização, demais atributos/acessos,
+dirty tracking, RCU/QOM e partes restantes de memory.c/cabeçalhos permanecem
+existentes com aviso histórico. Integração completa ao Core, desligamento completo
+e aceite até 3,00× continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-graph{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+confirmou somente memory.c alterado entre fontes e a nova inclusão de graph,
+sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste de
+duas placas é funcional e não comprova taxa efetiva. Não houve promoção de
+binários nem aprovação integral da biblioteca.
+
+### Etapas 4/8: referências, finalização e atributos próprios de regiões [C, M]
+
+`memory-region-state.inc` substitui retenção/liberação do dono, finalização,
+consultas básicas de metadata e setters de readonly/nonvolatile/ROMD antes
+implementados em `system/memory.c`. Referências de uma região com owner retêm
+o objeto que contém seu estado de callbacks; regiões sem owner mantêm o contrato
+existente de lifetime permanente. O getter público de owner continua retornando
+o parent QOM, distinguindo-o do campo usado para retenção. A finalização desativa
+a região diretamente, remove filhos em transação, chama o destrutor e libera
+registros coalescidos, eventfds e nome. O QOM e o destrutor de RAM existentes
+continuam responsáveis pelos seus respectivos recursos.
+
+O fixture cria dois objetos QOM reais com regiões embutidas e contadores de
+destrutor/finalização. No primeiro caso, uma cópia contendo só a região mantém
+o dono vivo depois de soltar a referência externa; liberar a cópia finaliza
+exatamente uma vez. No segundo, a cópia completa de uma seção mantém o dono vivo
+após a retirada da região do mapa e drenagem do RCU. A vista antiga ainda traduz
+o offset correto; após liberar a cópia e drenar novamente, ambos os contadores
+chegam exatamente a dois. O teste cobre refs nulas/ownerless, getters de região
+MMIO, atributos herdados no handle e setters sem mudança preservando a vista.
+Não é prova de todo lifetime QOM, destruição de RAM ou unload completo.
+
+Fixture completo: **172.263 verificações/76 snapshots** em candidata e upstream,
+digest de mapas **b1138635a3d32dad**, frontend compilado e objetos externos à memória
+idênticos. Os casos novos têm o mesmo resultado; permanece explícita a diferença
+anterior de replay coalescido corrigida na candidata, conforme documentação da
+rodada correspondente.
+
+Composição atual: **93 outputs, 74 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 730 inclusões**. Use
+`verify_mcu_profile.py --region-state-contracts` junto aos contratos comparados
+anteriores. O gate exige a unidade compilada, seleção do finalizador e ausência
+das funções antigas, além dos dois donos finalizados nos contratos. Dados brutos:
+`engine/benchmarks/results/2026-12-18-memory-region-state-*.json`.
+Estruturas/inicialização, demais acessos, dirty tracking, RCU/QOM e partes de
+memory.c/cabeçalhos continuam existentes com aviso histórico. Integração completa
+ao Core, desligamento completo e aceite até 3,00× continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-region-state{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. Inventário
+sem inputs mais novos que objetos nem depfiles extras ausentes, somente memory.c
+alterado entre fontes e a nova inclusão de region-state. A seleção do finalizador
+é conferida sem depender do espaçamento da atribuição no TypeInfo. O autoteste
+de duas placas não comprova taxa efetiva. Não houve promoção de binários nem
+aprovação integral da biblioteca.
+
+### Etapas 4/8: construção e propriedades próprias de regiões [C, M]
+
+`memory-region-init.inc` substitui a inicialização comum de regiões e bootstrap
+do tipo MemoryRegion, escape de nomes e propriedades QOM antes implementados em
+`system/memory.c`. Nomes reservados usam escapes hexadecimais antes da propriedade
+indexada; o nome descritivo original é preservado. O owner explícito recebe o
+filho QOM; nomes sem owner usam o container unattached existente. Sem nome, não
+há associação automática. Os getters de container, addr, prioridade e tamanho
+mantêm a interface existente e propriedades sem setter permanecem de leitura.
+O wrapper de destruição de RAM continua chamando o RAMBlock existente; não é
+substituição da alocação de RAM. O initializer específico de IOMMU permanece
+existente, sem renomeação ou substituição nesta rodada.
+
+O fixture usa um tipo QOM concreto de teste e valida nomes com `/`, colchetes
+e barra invertida, duplicatas numeradas, nome vazio e UTF-8, região sem nome
+recebendo nome pelo parent QOM, defaults de flags/filas/destrutor, tamanho 2^64,
+container vazio/anexado/removido, addr, prioridade negativa e size. Três
+tentativas de escrita nas propriedades de leitura são recusadas sem alterar
+estado.
+
+Fixture completo: **172.291 verificações/76 snapshots** na candidata e upstream,
+digest de mapas **b1138635a3d32dad**, frontend compilado e objetos externos à
+memória idênticos. Os casos novos têm o mesmo resultado; permanece explícita a
+diferença anterior de replay coalescido corrigida apenas na candidata.
+
+Composição atual: **94 outputs, 75 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 731 inclusões**. Use
+`verify_mcu_profile.py --region-init-contracts` junto aos contratos anteriores.
+O gate exige a unidade compilada, seleção do bootstrap, ausência das funções
+antigas e preservação do initializer específico de IOMMU. Dados brutos:
+`engine/benchmarks/results/2026-12-18-memory-region-init-*.json`.
+Construtores específicos RAM/ROM/IO/IOMMU, estruturas/cabeçalhos, despacho,
+dirty tracking e partes restantes de memory.c continuam existentes com aviso
+histórico. Integração completa ao Core, desligamento completo e aceite até
+3,00× continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-region-init{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+confirmou somente memory.c alterado entre fontes e a nova inclusão de region-init,
+sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste de
+duas placas é funcional e não comprova taxa efetiva. Não houve promoção de
+binários nem aprovação integral da biblioteca.
+
+### Etapas 4/8: construtores tipados próprios de regiões [C, M]
+
+`memory-region-builders.inc` substitui os construtores de IO, alias, RAM/ROM
+nomigrate, backing externo, RAM device, ROM device e RAM redimensionável, além
+da classificação de larguras de IO que podem usar o caminho direto. Os
+construtores compartilham inicialização de backing e tratamento do erro retornado
+pelo alocador. As flags de RAM device/ops/opaque são configuradas antes de chamar
+o alocador, preservando o estado observado por notificadores de RAMBlock.
+As chamadas de alocação/liberação de RAMBlock continuam existentes; este passo
+não substitui backing, tradução física ou callbacks de RAM device.
+
+O fixture valida dez configurações de larguras de IO (incluindo limites padrão,
+restritos, big-endian, callbacks com atributos/accepts, callbacks ausentes e
+ops nulas), flags dos construtores e leituras/escritas reais em RAM. Escrita por
+alias alcança o backing externo correto; RAM device alcança seu buffer; ROM
+recusa escrita e conserva bytes; ROM device alterna leitura do backing/callback
+com ROMD. A RAM redimensionável chama o callback uma vez e passa a 0x2000 bytes.
+Dois buffers externos continuam válidos após destruir regiões e drenar RCU,
+sendo liberados pelo próprio fixture depois da remoção das referências.
+
+Fixture completo: **172.347 verificações/76 snapshots** em candidata e upstream,
+digest de mapas **b1138635a3d32dad**, frontend compilado e objetos externos à
+memória idênticos. Casos novos equivalentes; permanece explícita a diferença
+anterior do replay coalescido. Os corpos condicionais POSIX dos construtores
+from_file/from_fd também foram substituídos no fonte, mas não foram compilados
+nem exercitados neste build Windows. Falhas de alocação não foram injetadas;
+o tratamento de erro tem cobertura de composição/fonte, não aceite de fault
+injection. Não há aceite integral de todas as flags/backends de RAM.
+
+Composição atual: **95 outputs, 76 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 732 inclusões**. Use
+`verify_mcu_profile.py --region-builders-contracts` junto aos contratos anteriores.
+O gate exige a unidade compilada, ausência dos construtores antigos e a cobertura
+tipada, mantendo explícito `ramBlockBackendStillExisting: true`. Dados brutos:
+`engine/benchmarks/results/2026-12-18-memory-region-builders-*.json`.
+IOMMU, wrappers com registro de migração, dispatcher, dirty tracking e partes
+restantes de memory.c/cabeçalhos continuam existentes com aviso histórico.
+Integração completa ao Core, desligamento completo e aceite até 3,00× pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-region-builders{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+confirmou somente memory.c alterado entre fontes e a nova inclusão de builders,
+sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste de
+duas placas é funcional e não comprova taxa efetiva. Não houve promoção de
+binários nem aprovação integral da biblioteca.
+
+### Etapas 4/8: ciclo de vida próprio de espaços de endereços [C, M]
+
+`memory-address-space.inc` substitui criação e destruição diferida de AddressSpace
+antes implementadas em `system/memory.c`. Inicializa filas, lock, contadores,
+nome e limites de bounce buffer e usa a publicação/eventfds próprios. A retirada
+da lista global precede a liberação diferida em RCU. O cleanup libera buffers e
+nome antes da referência final à raiz, pois o próprio AddressSpace pode estar
+embutido no owner da região. Locks, map clients e a infraestrutura RCU continuam
+existentes; as precondições de ausência de listeners/clients/bounce buffers no
+cleanup são preservadas.
+
+**Correção de retenção demonstrada:** o cache antigo retém a vista/owner de uma
+raiz após destruir seu último espaço, até ocorrer outra mudança de topologia.
+O código próprio remove a entrada quando nenhum espaço restante usa a mesma
+raiz canônica. Vistas compartilhadas e handles explícitos preservam suas próprias
+referências. O fixture faz quatro ciclos com dois espaços embutidos no mesmo
+owner: fechar o primeiro conserva o mapa do segundo; fechar ambos conserva o
+handle retido; soltar o handle e drenar RCU finaliza o owner na candidata.
+
+Na referência upstream, o fixture valida explicitamente que o owner ainda está
+retido nesse ponto e força uma mudança de topologia sem relação para liberá-lo.
+Os relatórios distinguem `addressSpaceCacheReleased: true`/`false` e stdout
+`cache=released`/`legacy-retention`. Isso não é equivalência total do lifetime.
+Há ainda um caso de espaço embutido com raiz desativada/mapa vazio, no qual a
+referência final à raiz pode liberar o próprio owner do espaço. Nomes/defaults,
+limites/filas, compartilhamento, tradução retida e contadores de destruição são
+conferidos. Dois drains explícitos cobrem cleanup do espaço e aposentadoria
+posterior da vista; não é aceite de unload integral de toda a CPU/dispositivos.
+
+Fixture completo: **172.398 verificações/76 snapshots**, digest de mapas
+**b1138635a3d32dad**, frontend compilado e objetos externos à memória idênticos.
+As expectativas antigas ficam restritas à referência, incluindo a diferença
+anterior do replay coalescido. O verificador exige as duas correções como tais.
+
+Composição atual: **96 outputs, 77 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 733 inclusões**. Use
+`verify_mcu_profile.py --address-space-contracts` junto aos contratos anteriores.
+O gate exige a unidade compilada, ausência do lifecycle antigo e evidência da
+retenção/correção. Dados brutos:
+`engine/benchmarks/results/2026-12-18-memory-address-space-*.json`.
+Dispatcher, dirty tracking, IOMMU, wrappers, estruturas/cabeçalhos e demais
+partes de memory.c continuam existentes com aviso histórico. Integração completa
+ao Core, desligamento completo e aceite até 3,00× continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-address-space{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram para a versão
+final. O gate exige `unusedViewCacheRetentionCorrected: true` e a expectativa
+específica da retenção antiga na referência. O inventário confirmou somente
+memory.c alterado entre fontes e a nova inclusão de address-space, sem inputs
+mais novos que objetos nem depfiles extras ausentes. O autoteste de duas placas
+não comprova taxa efetiva. Não houve promoção de binários nem aprovação integral
+da biblioteca.
+
+### Etapas 4/8: exclusão dos diagnósticos HMP de árvore de memória [C, M]
+
+O bloco de impressão de árvore de memória saiu de `system/memory.c`, incluindo
+formatação de regiões/donos, iteração de espaços/vistas para diagnóstico e a
+entrada `mtree_info`. A busca no worktree fixado encontrou somente um consumidor
+em C, `monitor/hmp-cmds.c`, já excluído do perfil MCU. Não há stub novo: a ligação
+real do objeto, EXE e DLL confirma que o perfil não precisa dessa entrada. O
+include direto de qemu-print foi removido desse TU; o cabeçalho continua usado
+por outros objetos. O protótipo legado em exec/memory.h e helpers de impressão
+em fontes permissivos não foram tratados como exclusão integral desses arquivos.
+
+A DLL aceita da rodada anterior ainda continha o símbolo `mtree_info`. O gate
+`verify_mcu_profile.py --no-memory-tree --memory-tree-reference-dll <dll>
+--memory-tree-reference <aceite>` exige esse símbolo na referência aceita e sua
+ausência no objeto de memória, DLL e EXE atuais. Também exige `memory_region_find`
+presente em todas essas tabelas, para não considerar tabela vazia/stripped como
+prova de exclusão, e confirma que o consumidor HMP não está no inventário ligado.
+
+O fixture completo foi reexecutado sem alteração: **172.398 verificações/76
+snapshots**, digest de mapas **b1138635a3d32dad**, frontend compilado e objetos
+externos à memória idênticos entre candidata e referência upstream. Permanecem
+explícitas as duas expectativas antigas na referência (replay coalescido e
+retenção do cache), corrigidas na candidata. Não se trata de aceite do diagnóstico
+removido nem de retorno do terminal HMP; o perfil já o declarava indisponível.
+
+Composição: **96 outputs, 77 compilados e 51 entradas de exclusão de fontes**;
+inventário: **710 objetos, 709 fontes e 733 inclusões**. Esta exclusão é de um
+bloco dentro de um fonte, portanto não acrescenta uma entrada Meson à contagem.
+Dados brutos em `engine/benchmarks/results/2026-12-18-no-memory-tree-*.json`.
+Despacho, dirty tracking, IOMMU, wrappers e partes restantes de memory.c/cabeçalhos
+continuam existentes com aviso histórico. Integração completa ao Core,
+desligamento completo e aceite até 3,00× continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-no-memory-tree{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O gate
+confirmou mtree_info presente na DLL anterior aceita e ausente no objeto/DLL/EXE
+atuais, com memory_region_find presente nas três tabelas atuais. O inventário
+confirmou apenas memory.c alterado entre fontes, sem inputs mais novos que
+objetos nem depfiles extras ausentes. O autoteste de duas placas não comprova
+taxa efetiva. Não houve promoção de binários nem aprovação integral da biblioteca.
+
+### Etapas 4/8: validação de acessos e callbacks próprios de RAM device [C, M]
+
+`memory-access-policy.inc` substitui aceitação de acessos MMIO, fallback
+unassigned e callbacks de leitura/escrita de RAM device antes implementados em
+`system/memory.c`. A validação chama accepts antes das restrições de alinhamento
+e largura, preserva max_access_size zero como compatibilidade e relê a tabela
+de operações após accepts, caso o dispositivo a troque durante o callback.
+A recusa dessa validação continua produzindo MEMTX_DECODE_ERROR no despacho,
+com zero na leitura unassigned.
+As mensagens de diagnóstico de tamanho inválido não são tratadas como ABI.
+
+Os callbacks de RAM device usam memcpy de larguras fixas 1/2/4/8 sobre valores
+nativos, sem exigir alinhamento do backing, e mantêm os tracepoints existentes.
+O construtor próprio passa a selecioná-los. RAMBlock, regras gerais de despacho,
+conversão de endianness e ajuste de largura/reentrância fora dessa unidade ainda
+são existentes. A validação desta rodada é no host Windows atual, não aceite de
+RAM device em todos os hosts ou configurações de endianness.
+
+O fixture confere vinte casos tabelados de alinhamento/limites/callbacks, cada
+um em quatro combinações read/write e secure. Verifica endereço, largura,
+direção e atributos user/secure/requester/space/pid/unspecified/memory recebidos.
+Inclui limites padrão, mínimo ignorado com máximo zero, intervalo inconsistente,
+callbacks ausentes, veto antes do alinhamento e ausência de read/write callbacks
+quando o acesso é recusado. Um caso adicional troca ops dentro de accepts e
+exige os novos limites, preservando o comportamento do upstream. Leitura/escrita
+unassigned e RAM device em quatro larguras/oito offsets conferem dados e bytes
+vizinhos, inclusive acessos desalinhados.
+
+Fixture final: **172.741 verificações/76 snapshots** em candidata e upstream,
+digest de mapas **b1138635a3d32dad**, frontend compilado e objetos externos à
+memória idênticos. Casos novos equivalentes; permanecem explícitas as diferenças
+anteriores de replay coalescido e retenção de cache corrigidas na candidata.
+
+Composição atual: **97 outputs, 78 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 734 inclusões**. Use
+`verify_mcu_profile.py --access-policy-contracts` junto aos contratos anteriores.
+O gate exige a unidade compilada, seleção dos callbacks próprios/fallback e
+ausência das implementações antigas. Dados brutos:
+`engine/benchmarks/results/2026-12-18-memory-access-policy-*.json`.
+Despacho restante, dirty tracking, IOMMU, wrappers e partes de memory.c/cabeçalhos
+continuam existentes com aviso histórico. Integração completa ao Core,
+desligamento completo e aceite até 3,00× continuam pendentes.
+
+Aceite final em `engine/integration/qemu-static/results/2026-12-18-memory-access-policy{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram após o ajuste
+de reconfiguração em accepts. O inventário confirmou somente memory.c alterado
+entre fontes, seleção dos callbacks na unidade de builders e a nova inclusão
+de access-policy, sem inputs mais novos que objetos nem depfiles extras ausentes.
+O autoteste de duas placas não comprova taxa efetiva. Não houve promoção de
+binários nem aprovação integral da biblioteca.

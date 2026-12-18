@@ -196,7 +196,8 @@ export class CoreClient {
 
   // ── controle de simulação ──────────────────────────────────────────────────
 
-  async run(): Promise<void> { await this.request("start", {}); }
+  /** startPaused keeps a new execution at its initial time while MCU instances are loaded. */
+  async run(options?: { startPaused?: boolean }): Promise<void> { await this.request("start", options ?? {}); }
   async pause(): Promise<void> { await this.request("pause", {}); }
   async setPauseCondition(ownerId: string, expression: string): Promise<void> { await this.request("setPauseCondition", { ownerId, expression }); }
   async resume(): Promise<void> { await this.request("resume", {}); }

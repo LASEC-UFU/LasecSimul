@@ -1,0 +1,18 @@
+{
+  "scope": "experimental owned memory/DBGMCU path; old TLB/address-space and other peripherals remain",
+  "activation": "LASECSIMUL_LQEMU_MEMORY=owned",
+  "dll_sha256": "a40092a2833081c3dcbc0f2b39099362feab8b079fd81f9234d1d35b966914b4",
+  "core_sha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "firmware_sha256": "c02c16c1eb8490cd1e898fc59bd05c2c1dfc8aecb56b43a8cf38adf67baf628d",
+  "differential_runs": 56,
+  "fast_and_generic_reload_campaigns_passed": true,
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "evidence": {
+    "engine\\build\\audit\\p5-owned-storage-inventory.json": "d44424a3b233dcd97b03629b9fa9d0c268497f4eca0c7d9fb3eb119d6077b129",
+    "engine\\benchmarks\\results\\2026-12-18-owned-storage-differential.json": "38cd119a69c9305ffc05302ce8aaf37f950f2229a6a2cc8576169dcae1024548",
+    "engine\\benchmarks\\results\\2026-12-18-owned-storage.json": "33b9204e7bdd92b920fee47e767d45184f0635c72ed68aefeb28fb40d8c0895e",
+    "engine\\benchmarks\\results\\2026-12-18-owned-storage-generic.json": "72aeea99eefa9ac2e2d9acf42ef3602e8857b8171540022df4e330bed3194bca"
+  }
+}

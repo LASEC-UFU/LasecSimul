@@ -3798,6 +3798,14 @@ std::optional<double> SimulationSession::componentCurrent(uint32_t componentInde
 RuntimeLaunchIdentity SimulationSession::loadMcuFirmware(uint32_t componentIndex, const std::filesystem::path& firmwarePath,
                                                           const std::string& arenaName, const std::string& qemuBinaryOverride,
                                                           McuDebugOptions debug) {
+    // A running in-process vCPU owns TLS/RCU on the simulation worker. Stop
+    // its previous firmware there before rebuilding the attachment from IPC.
+    // The existing load path keeps its deferred scheduler calls outside locks.
+    if (m_scheduler.isRunning() && !m_scheduler.isCurrentThreadWorker()) {
+        runViaCommandQueue([componentIndex](SimulationSession& self) {
+            self.stopMcuFirmware(componentIndex);
+        });
+    }
     IComponentModel* instance = m_componentInstances.at(componentIndex).get();
     if (!instance) throw std::runtime_error("loadMcuFirmware: componente removido");
     auto* mcu = dynamic_cast<mcu::McuComponent*>(instance);
@@ -3813,6 +3821,10 @@ RuntimeLaunchIdentity SimulationSession::loadMcuFirmware(uint32_t componentIndex
 }
 
 void SimulationSession::stopMcuFirmware(uint32_t componentIndex) {
+    if (m_scheduler.isRunning() && !m_scheduler.isCurrentThreadWorker()) {
+        runViaCommandQueue([componentIndex](SimulationSession& self) { self.stopMcuFirmware(componentIndex); });
+        return;
+    }
     IComponentModel* instance = m_componentInstances.at(componentIndex).get();
     auto* mcu = dynamic_cast<mcu::McuComponent*>(instance);
     if (!mcu) throw std::runtime_error("stopMcuFirmware: componente nao e MCU/QEMU");
@@ -3851,6 +3863,14 @@ void SimulationSession::settleMcuDebug(uint32_t componentIndex) {
 }
 
 void SimulationSession::stopSimulation() {
+    // Unwind library fibers while their owning worker still exists. The
+    // remaining component/session teardown stays after Scheduler::stop().
+    if (m_scheduler.isRunning() && !m_scheduler.isCurrentThreadWorker()) {
+        runViaCommandQueue([](SimulationSession& self) {
+            for (uint32_t index : self.m_mcuComponentIndices)
+                static_cast<mcu::McuComponent*>(self.m_componentInstances[index].get())->stopFirmware();
+        });
+    }
     // Primeiro interrompe a worker: nenhum componente pode voltar a agendar trabalho enquanto as
     // MCUs são encerradas. reset() também limpa dirty/events, volta o relógio a zero e despausa.
     m_scheduler.stop();
@@ -4135,6 +4155,26 @@ bool SimulationSession::mcuPinReachesUnlocked(uint32_t mcuIndex, size_t localPin
         }
     }
     return false;
+}
+
+std::vector<std::pair<uint32_t, uint32_t>> SimulationSession::mcuPinUartLinkUnlocked(uint32_t mcuIndex, size_t localPinIndex) const {
+    std::vector<std::pair<uint32_t, uint32_t>> targets;
+    const std::optional<uint32_t> node = nodeOfPinUnlocked(mcuIndex, localPinIndex);
+    if (!node || *node >= m_topology.pinRefsByNode.size()) return targets;
+    for (const simulation::NodePinRef& ref : m_topology.pinRefsByNode[*node]) {
+        if (ref.componentIndex == mcuIndex && ref.localPinIndex == localPinIndex) continue;
+        if (ref.componentIndex >= m_componentInstances.size() || !m_componentInstances[ref.componentIndex]) return {};
+        IComponentModel& other = *m_componentInstances[ref.componentIndex];
+        if (std::string_view(other.typeId()) == "connectors.tunnel") continue;
+        if (ref.componentIndex == mcuIndex) return {}; // outro pino do mesmo MCU: o laco dentro dele (fase B)
+        if (std::find(m_mcuComponentIndices.begin(), m_mcuComponentIndices.end(), ref.componentIndex) != m_mcuComponentIndices.end()) {
+            targets.emplace_back(ref.componentIndex, static_cast<uint32_t>(ref.localPinIndex));
+            continue;
+        }
+        if (other.samplesWires(ref.localPinIndex)) continue;
+        return {}; // terra, trilho, resistor, qualquer outro: o nivel no fio nao e' so' o do transmissor
+    }
+    return targets;
 }
 
 std::optional<uint32_t> SimulationSession::nodeOfPinUnlocked(uint32_t componentIndex, size_t localPinIndex) const {
@@ -4496,6 +4536,9 @@ void SimulationSession::refreshMcuPinTransitionObserversUnlocked() {
     const char* spiMode = std::getenv("LASECSIMUL_SPI_BYTE_MODE");
     const bool spiBitLevel = spiMode && std::string_view(spiMode) == "bit";
     m_mcuObserversDirty = false;
+// Experimental: LASECSIMUL_UART_LINK=1 habilita a entrega antecipada (aceite diferencial pendente).
+    const char* linkMode = std::getenv("LASECSIMUL_UART_LINK");
+    const bool uartLinks = !forceBitLevel && linkMode && std::string_view(linkMode) == "1";
     // Os instrumentos voltam ao nó; um bloco que esteja no fio os toma de novo, já pelas linhas novas.
     for (const std::unique_ptr<WireLine>& line : m_wireLines) feedWireSamplersUnlocked(*line, {});
     m_wireLines.clear();
@@ -4515,6 +4558,11 @@ void SimulationSession::refreshMcuPinTransitionObserversUnlocked() {
             const bool toOther = mcuPinReachesUnlocked(mcuIndex, pin, McuReach::Other);
             mcu->setPinFeedsBack(pin, (mcuPinReachesUnlocked(mcuIndex, pin, McuReach::Self) ? 1 : 0) | (toOther ? 2 : 0));
             mcu->setPinPeerReachable(pin, toOther);
+            std::vector<std::pair<mcu::McuComponent*, uint32_t>> receivers;
+            if (uartLinks && toOther)
+                for (const auto& [component, receiverPin] : mcuPinUartLinkUnlocked(mcuIndex, pin))
+                    receivers.emplace_back(static_cast<mcu::McuComponent*>(m_componentInstances[component].get()), receiverPin);
+            mcu->setPinUartLink(pin, std::move(receivers));
         }
         // Receptores UART deste MCU, pela mesma regra de tryDrainUartRx (o `rx` no nó de um pino
         // dele): cada um recebe do tap a sua cópia de cada byte.

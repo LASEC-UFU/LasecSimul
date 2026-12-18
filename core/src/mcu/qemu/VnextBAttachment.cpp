@@ -622,6 +622,16 @@ bool VnextBAttachment::publishUartRxByte(uint32_t uart, uint8_t byte, uint8_t er
     return publishC2aEvent(2, payload, sizeof(payload));
 }
 
+bool VnextBAttachment::publishUartRxByteAt(uint32_t uart, uint8_t byte, uint8_t errors, uint64_t dueNs) {
+    // LASEC_AT_C2A_UART_RX_AT: [0..7] o instante (ns do relogio do guest), [8] o byte, [9] a UART, [10] os erros (como no tipo 2).
+    uint8_t payload[sizeof(dueNs) + 3];
+    std::memcpy(payload, &dueNs, sizeof(dueNs));
+    payload[sizeof(dueNs)] = byte;
+    payload[sizeof(dueNs) + 1] = static_cast<uint8_t>(uart);
+    payload[sizeof(dueNs) + 2] = errors;
+    return publishC2aEvent(LASEC_AT_C2A_UART_RX_AT, payload, sizeof(payload));
+}
+
 uint32_t VnextBAttachment::c2aFree() const {
     if (!m_impl || !m_impl->view || !m_view.c2a) return 0;
     const auto* meta = reinterpret_cast<const lasec_at_ring_header*>(static_cast<const uint8_t*>(m_impl->view) + m_view.c2a->metadata.offset);

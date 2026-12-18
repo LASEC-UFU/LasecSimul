@@ -1,0 +1,18 @@
+{
+  "scope": "experimental owned memory/DBGMCU path; old TLB/address-space and other peripherals remain",
+  "activation": "LASECSIMUL_LQEMU_MEMORY=owned",
+  "dll_sha256": "7864453e510e8508dc829931ace9546aa1de079ca309b6b7f5f00412ae377589",
+  "core_sha256": "cd6d1ae8191296c2b7179e372488bff94e989c414b36ef185d669ac63f001494",
+  "firmware_sha256": "c02c16c1eb8490cd1e898fc59bd05c2c1dfc8aecb56b43a8cf38adf67baf628d",
+  "differential_runs": 56,
+  "fast_and_generic_reload_campaigns_passed": true,
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "evidence": {
+    "engine\\build\\audit\\p5-descriptor-mmio-inventory.json": "fb69273c9281325098e32a8cf41c61d8d311896e3fbfa30c72b20e46fbb84148",
+    "engine\\benchmarks\\results\\2026-12-18-descriptor-mmio-differential.json": "bbf50e07935404ac9aad0a359637665261e4a2cba011dea920e3c5b808f6eba3",
+    "engine\\benchmarks\\results\\2026-12-18-descriptor-mmio.json": "48ba5a2019ef8c192346e04a89f417aee579553a84427b5509d15509d58da30d",
+    "engine\\benchmarks\\results\\2026-12-18-descriptor-mmio-generic.json": "e9721203a5a11c40a0e0d9d53cbd7a55688eb647e97b9b1adc307dc0417118d8"
+  }
+}

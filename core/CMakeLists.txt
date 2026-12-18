@@ -1606,9 +1606,10 @@ if(NOT WIN32)
 endif()
 add_test(NAME esp_family_adapter COMMAND esp_family_adapter_test)
 
-# Os componentes comuns a qualquer adaptador de MCU (toque, ADC continuo, serial sem pinos), so' cabecalhos.
+# Componentes comuns e o motor C11 de tempo/sinal UART, sem QEMU.
 add_executable(mcu_adapter_components_test test/core/mcu/AdapterComponentsTest.cpp)
-target_include_directories(mcu_adapter_components_test PRIVATE include)
+target_sources(mcu_adapter_components_test PRIVATE ../engine/core/src/time.c ../engine/signal/src/uart.c)
+target_include_directories(mcu_adapter_components_test PRIVATE include ../engine/core/include ../engine/signal/include)
 add_test(NAME mcu_adapter_components COMMAND mcu_adapter_components_test)
 
 # Subcircuitos REAIS da ESP32 (não sintéticos) -- prova que os .lssubcircuit reais carregam e

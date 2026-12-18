@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<chip version="1" name="stm32" extends="cortex-m4f.xml">
+  <clocks>
+    <clock name="HSI" reset-hz="16000000"/>
+    <clock name="SYSCLK" parent="HSI" reset-hz="16000000"/>
+    <clock name="AHB" parent="SYSCLK" reset-hz="16000000"/>
+    <clock name="APB1" parent="AHB" reset-hz="16000000"/>
+    <clock name="APB2" parent="AHB" reset-hz="16000000"/>
+  </clocks>
+</chip>

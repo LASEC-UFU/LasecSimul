@@ -1,0 +1,213 @@
+{
+  "scope": "cooperative owner-thread fiber/RCU-reader exit; module, callback RCU thread and TCG allocation remain",
+  "passed": true,
+  "rounds": 6,
+  "rcuStop": false,
+  "rcuSelftest": false,
+  "tcgRelease": false,
+  "tcgReleaseRequested": false,
+  "cpuTcgRelease": false,
+  "cpuTcgReleaseRequested": false,
+  "cpuTcgSelftest": false,
+  "checks": [
+    {
+      "label": "firmware loaded before first virtual step",
+      "passed": true
+    },
+    {
+      "label": "unstarted vCPU needs no fiber unwind",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 0 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 1 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 2 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 3 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 4 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 5 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "last firmware ready",
+      "passed": true
+    },
+    {
+      "label": "every created fiber exited, including paused session shutdown",
+      "passed": true
+    },
+    {
+      "label": "creation and exit executed on the same owner thread",
+      "passed": true
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+    "exeSha256": "4af7a43ee1b87b2324ebc5e8823e3fc876e6dc8eb212bc1388850e15aee844e7",
+    "dllSha256": "f7d019abbbe281906beea4e0674261a7a6c910d56ebf8e4319238177a5584d54"
+  },
+  "coreSha256": "cd6d1ae8191296c2b7179e372488bff94e989c414b36ef185d669ac63f001494",
+  "stoppedLogs": [
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] o laço principal terminou (0)\n"
+  ],
+  "logSha256": "a56be2426e94add74aa72fbd8fc101f4b0c0a506c32e5ee4192615dba2ce0ff7",
+  "lifecycle": [
+    "[LQEMU_HOST] start 000001DA149E7120 thread=44672",
+    "[LQEMU_HOST] carregou 00007FF9AFC10000 thread=44672",
+    "[LQEMU_HOST] lqemu_main entra 000001DA149E7D60 thread=18952",
+    "[LQEMU_HOST] stop 000001DA149E7120 thread=39872",
+    "[LQEMU_HOST] shutdown 000001DA149E7120 thread=39872",
+    "[LQEMU_HOST] shutdown pedido 000001DA149E7120 thread=39872",
+    "[LQEMU_HOST] lqemu_main voltou 000001DA149E7D60 thread=18952",
+    "[LQEMU_HOST] release 000001DA149E7120 thread=39872",
+    "[LQEMU_HOST] stop 000001DA149E7120 thread=44672",
+    "[LQEMU_HOST] release 000001DA149E7120 thread=44672",
+    "[LQEMU_HOST] destrutor 000001DA149E7120 thread=44672",
+    "[LQEMU_HOST] release 000001DA149E7120 thread=44672",
+    "[LQEMU_HOST] start 000001DA147BA5F0 thread=44672",
+    "[LQEMU_HOST] carregou 00007FF9ACDC0000 thread=44672",
+    "[LQEMU_HOST] lqemu_main entra 000001DA147BA6F0 thread=36244",
+    "[LQEMU_HOST] fibra criada 000001DA1FFB32E0 thread=39872",
+    "[LQEMU_HOST] stop 000001DA147BA5F0 thread=39872",
+    "[LQEMU_HOST] fibra encerrando 000001DA147BA5F0 thread=39872",
+    "[LQEMU_HOST] fibra finalizada 000001DA147BA5F0 thread=39872",
+    "[LQEMU_HOST] shutdown 000001DA147BA5F0 thread=39872",
+    "[LQEMU_HOST] shutdown pedido 000001DA147BA5F0 thread=39872",
+    "[LQEMU_HOST] lqemu_main voltou 000001DA147BA6F0 thread=36244",
+    "[LQEMU_HOST] release 000001DA147BA5F0 thread=39872",
+    "[LQEMU_HOST] stop 000001DA147BA5F0 thread=44672",
+    "[LQEMU_HOST] release 000001DA147BA5F0 thread=44672",
+    "[LQEMU_HOST] destrutor 000001DA147BA5F0 thread=44672",
+    "[LQEMU_HOST] release 000001DA147BA5F0 thread=44672",
+    "[LQEMU_HOST] start 000001DA149E7D50 thread=44672",
+    "[LQEMU_HOST] carregou 00007FF9A9F70000 thread=44672",
+    "[LQEMU_HOST] lqemu_main entra 000001DA149E7130 thread=24020",
+    "[LQEMU_HOST] fibra criada 000001DA1F8AC930 thread=39872",
+    "[LQEMU_HOST] stop 000001DA149E7D50 thread=39872",
+    "[LQEMU_HOST] fibra encerrando 000001DA149E7D50 thread=39872",
+    "[LQEMU_HOST] fibra finalizada 000001DA149E7D50 thread=39872",
+    "[LQEMU_HOST] shutdown 000001DA149E7D50 thread=39872",
+    "[LQEMU_HOST] shutdown pedido 000001DA149E7D50 thread=39872",
+    "[LQEMU_HOST] lqemu_main voltou 000001DA149E7130 thread=24020",
+    "[LQEMU_HOST] release 000001DA149E7D50 thread=39872",
+    "[LQEMU_HOST] stop 000001DA149E7D50 thread=44672",
+    "[LQEMU_HOST] release 000001DA149E7D50 thread=44672",
+    "[LQEMU_HOST] destrutor 000001DA149E7D50 thread=44672",
+    "[LQEMU_HOST] release 000001DA149E7D50 thread=44672",
+    "[LQEMU_HOST] start 000001DA205BC920 thread=44672",
+    "[LQEMU_HOST] carregou 00007FF9830D0000 thread=44672",
+    "[LQEMU_HOST] lqemu_main entra 000001DA205BB2B0 thread=55696",
+    "[LQEMU_HOST] fibra criada 000001DA1F8ABE90 thread=39872",
+    "[LQEMU_HOST] stop 000001DA205BC920 thread=39872",
+    "[LQEMU_HOST] fibra encerrando 000001DA205BC920 thread=39872",
+    "[LQEMU_HOST] fibra finalizada 000001DA205BC920 thread=39872",
+    "[LQEMU_HOST] shutdown 000001DA205BC920 thread=39872",
+    "[LQEMU_HOST] shutdown pedido 000001DA205BC920 thread=39872",
+    "[LQEMU_HOST] lqemu_main voltou 000001DA205BB2B0 thread=55696",
+    "[LQEMU_HOST] release 000001DA205BC920 thread=39872",
+    "[LQEMU_HOST] stop 000001DA205BC920 thread=44672",
+    "[LQEMU_HOST] release 000001DA205BC920 thread=44672",
+    "[LQEMU_HOST] destrutor 000001DA205BC920 thread=44672",
+    "[LQEMU_HOST] release 000001DA205BC920 thread=44672",
+    "[LQEMU_HOST] start 000001DA20DA8A40 thread=44672",
+    "[LQEMU_HOST] carregou 00007FF980280000 thread=44672",
+    "[LQEMU_HOST] lqemu_main entra 000001DA20DA81E0 thread=28464",
+    "[LQEMU_HOST] fibra criada 000001DA1F8AC3E0 thread=39872",
+    "[LQEMU_HOST] stop 000001DA20DA8A40 thread=39872",
+    "[LQEMU_HOST] fibra encerrando 000001DA20DA8A40 thread=39872",
+    "[LQEMU_HOST] fibra finalizada 000001DA20DA8A40 thread=39872",
+    "[LQEMU_HOST] shutdown 000001DA20DA8A40 thread=39872",
+    "[LQEMU_HOST] shutdown pedido 000001DA20DA8A40 thread=39872",
+    "[LQEMU_HOST] lqemu_main voltou 000001DA20DA81E0 thread=28464",
+    "[LQEMU_HOST] release 000001DA20DA8A40 thread=39872",
+    "[LQEMU_HOST] stop 000001DA20DA8A40 thread=44672",
+    "[LQEMU_HOST] release 000001DA20DA8A40 thread=44672",
+    "[LQEMU_HOST] destrutor 000001DA20DA8A40 thread=44672",
+    "[LQEMU_HOST] release 000001DA20DA8A40 thread=44672",
+    "[LQEMU_HOST] start 000001DA20DA72D0 thread=44672",
+    "[LQEMU_HOST] carregou 00007FF97C5E0000 thread=44672",
+    "[LQEMU_HOST] lqemu_main entra 000001DA20DA73D0 thread=32344",
+    "[LQEMU_HOST] fibra criada 000001DA1F8AC3E0 thread=39872",
+    "[LQEMU_HOST] stop 000001DA20DA72D0 thread=39872",
+    "[LQEMU_HOST] fibra encerrando 000001DA20DA72D0 thread=39872",
+    "[LQEMU_HOST] fibra finalizada 000001DA20DA72D0 thread=39872",
+    "[LQEMU_HOST] shutdown 000001DA20DA72D0 thread=39872",
+    "[LQEMU_HOST] shutdown pedido 000001DA20DA72D0 thread=39872",
+    "[LQEMU_HOST] lqemu_main voltou 000001DA20DA73D0 thread=32344",
+    "[LQEMU_HOST] release 000001DA20DA72D0 thread=39872",
+    "[LQEMU_HOST] stop 000001DA20DA72D0 thread=44672",
+    "[LQEMU_HOST] release 000001DA20DA72D0 thread=44672",
+    "[LQEMU_HOST] destrutor 000001DA20DA72D0 thread=44672",
+    "[LQEMU_HOST] release 000001DA20DA72D0 thread=44672",
+    "[LQEMU_HOST] start 000001DA2961E0D0 thread=44672",
+    "[LQEMU_HOST] carregou 00007FF979790000 thread=44672",
+    "[LQEMU_HOST] lqemu_main entra 000001DA2961CE20 thread=44804",
+    "[LQEMU_HOST] fibra criada 000001DA55AB0BF0 thread=39872",
+    "[LQEMU_HOST] stop 000001DA2961E0D0 thread=39872",
+    "[LQEMU_HOST] fibra encerrando 000001DA2961E0D0 thread=39872",
+    "[LQEMU_HOST] fibra finalizada 000001DA2961E0D0 thread=39872",
+    "[LQEMU_HOST] shutdown 000001DA2961E0D0 thread=39872",
+    "[LQEMU_HOST] shutdown pedido 000001DA2961E0D0 thread=39872",
+    "[LQEMU_HOST] lqemu_main voltou 000001DA2961CE20 thread=44804",
+    "[LQEMU_HOST] release 000001DA2961E0D0 thread=39872",
+    "[LQEMU_HOST] stop 000001DA2961E0D0 thread=44672",
+    "[LQEMU_HOST] release 000001DA2961E0D0 thread=44672",
+    "[LQEMU_HOST] destrutor 000001DA2961E0D0 thread=44672",
+    "[LQEMU_HOST] release 000001DA2961E0D0 thread=44672",
+    "[LQEMU_HOST] start 000001DA33238D80 thread=44672",
+    "[LQEMU_HOST] carregou 00007FF976940000 thread=44672",
+    "[LQEMU_HOST] lqemu_main entra 000001DA332388E0 thread=18964",
+    "[LQEMU_HOST] fibra criada 000001DA43E495B0 thread=39872",
+    "[LQEMU_HOST] stop 000001DA33238D80 thread=39872",
+    "[LQEMU_HOST] fibra encerrando 000001DA33238D80 thread=39872",
+    "[LQEMU_HOST] fibra finalizada 000001DA33238D80 thread=39872",
+    "[LQEMU_HOST] shutdown 000001DA33238D80 thread=39872",
+    "[LQEMU_HOST] shutdown pedido 000001DA33238D80 thread=39872",
+    "[LQEMU_HOST] lqemu_main voltou 000001DA332388E0 thread=18964",
+    "[LQEMU_HOST] release 000001DA33238D80 thread=39872"
+  ]
+}

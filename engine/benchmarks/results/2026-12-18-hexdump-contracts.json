@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "fixtureSha256": "c750fd52548a22152eaa0ec2fad35a858ec09d2c9e81ff985a90fd5bb96c774c",
+  "runs": {
+    "reference": {
+      "passed": true,
+      "sourceSha256": "b711a85dc3f7806a277d426d59b03f7a490d610ed264f3f039321aa215e9191d",
+      "exeSha256": "6a0c2dcb7c90031a31f9fcb002d4647a185d3fdd3b20ae8a776de8c37b7c3a34",
+      "output": "hexdump: 502178 checks passed\n"
+    },
+    "candidate": {
+      "passed": true,
+      "sourceSha256": "dd2a77eb830d0731cf0b615c1cabb55ba5e81578335d552a2a8cad35f1645c26",
+      "exeSha256": "aed2c923482eaf630ffdd19222ba7535129ccf0d050ca0bdcaa11ffe8c0dcccb",
+      "output": "hexdump: 502178 checks passed\n"
+    }
+  }
+}

@@ -17,10 +17,13 @@
 #include <bitset>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <deque>
+#include <utility>
 
 #include "lasecsimul/adapter/WireTime.hpp"
 #include "lasecsimul/mcu_abi.h"
+#include "lqemu/uart.h"
 
 namespace lasecsimul::adapter {
 
@@ -45,6 +48,18 @@ inline constexpr size_t kUartMonitorCap = 8192;
  * zero com o stop em baixo). O byte vai assim mesmo: quem o descarta ou nao e' o modelo do chip no QEMU. */
 inline constexpr uint16_t kUartRxParityErr = 1u << 8, kUartRxFrameErr = 1u << 9, kUartRxBreak = 1u << 10;
 inline constexpr uint16_t kUartRxBit8 = 1u << 11; // o nono bit de dado, nos formatos de 9 (STM32, AVR)
+
+/* LQEMU (docs/85), a entrega do byte: um quadro como sai de um transmissor ligado so' a receptores de MCU (mcu_abi.h 3.13
+ * set_pin_uart_link). Os bits do inicio ao ultimo antes do stop (bit 0 = o start), e a linha em 1 depois deles por stopNs; o
+ * receptor do outro MCU os decodifica sem o circuito (usartPredictRx), e o byte chega ao guest dele no instante marcado. */
+struct UartFrameOut {
+    uint64_t startNs = 0;
+    uint64_t bitPeriodNs = 0;
+    uint64_t stopNs = 0;
+    uint16_t bits = 0;
+    uint8_t totalBits = 0;
+    bool inverted = false; // o nivel no pino e' o contrario do logico (TXD_INV)
+};
 
 struct UartWire {
     bool rxLevel = true;  // nivel logico (depois de RXD_INV)
@@ -76,6 +91,13 @@ struct UartWire {
     bool txIdling = false;
     uint8_t txBreakBits = 10;
     uint64_t bitPeriodNs = kUartDefaultBitPeriodNs;
+    // Zero keeps the existing wire timing. STM32's experimental rational mode
+    // supplies the reduced half-bit period in ps, shared with the owned engine.
+    uint64_t halfPeriodNum = 0, halfPeriodDen = 0;
+    LqClock txClock{}, rxSampleClock{}, rxPacedClock{};
+    LqUartFrame txSignal{};
+    bool txClockValid = false, txSignalActive = false, rxRational = false;
+    bool txBreakRational = false, txBreakInverted = false, rxPacedClockValid = false;
     // Ver usartTxTransitionsUnobserved(): recalculado a cada entrada do modulo (escrita no FIFO ou
     // wakeup) e aplicado so' quando um frame comeca, nunca no meio dele.
     bool txSilentFramesAllowed = false;
@@ -111,6 +133,15 @@ struct UartWire {
     uint32_t txMonitorDropped = 0;
     uint32_t rxMonitorDropped = 0;
     uint32_t txWireTapDropped = 0;
+    // A entrega do byte (ver UartFrameOut). No transmissor: o TX sai por um pino ligado so' a receptores de MCU, e cada quadro
+    // vai para txFramesOut. No receptor: os quadros que ele ja' entregou adiantados ao guest (o fim e o valor, como em rxFifo),
+    // em rxTimed ate' sairem para o QEMU e em rxPredicted ate' o decodificador de verdade chegar ao fim deles pelas bordas -- ai'
+    // ele confere em vez de entregar de novo; um que nao bate conta em rxPredictMismatches.
+    bool txLinked = false;
+    std::deque<UartFrameOut> txFramesOut;
+    std::deque<std::pair<uint64_t, uint16_t>> rxTimed;
+    std::deque<std::pair<uint64_t, uint16_t>> rxPredicted;
+    uint32_t rxPredictMismatches = 0;
 };
 
 inline void pushMonitorByte(std::deque<uint8_t>& monitor, uint32_t& dropped, uint8_t byte) {
@@ -129,10 +160,22 @@ inline uint64_t usartFrameNs(const UartWire& usart) {
     return usart.bitPeriodNs * (3u + usart.dataBits);
 }
 
+// A entrega do byte: o quadro que o decodificador fecha em `endNs` e' o que o guest ja' recebeu adiantado -- o fim a menos de meio
+// bit do previsto (o circuito pode atrasar a borda um pouco).
+inline bool usartPredictedAt(const UartWire& usart, uint64_t endNs) {
+    if (usart.rxPredicted.empty()) return false;
+    const uint64_t atNs = usart.rxPredicted.front().first, toleranceNs = usart.bitPeriodNs / 2u;
+    return atNs + toleranceNs >= endNs && endNs + toleranceNs >= atNs;
+}
+
 inline uint64_t usartGuestDueNs(const UartWire& usart) {
     if (!usart.rxPaced.empty() && usart.rxPacing && usart.rxPhase == UartRxPhase::Idle && !usart.rxUnseen) return usart.rxPacedDueNs;
-    const bool receiving = usart.rxPhase != UartRxPhase::Idle;
-    if (receiving || usart.rxUnseen) return std::max(usart.rxEndNs, usart.rxGuestNs + usart.rxBatchNs);
+    // Um quadro que o guest ja' tem, com a hora marcada (a entrega do byte), nao precisa de parada: o teto pelos outros MCUs
+    // (get_peer_lookahead_ns) segura o guest antes do fim de qualquer quadro que ainda nao chegou assim.
+    const bool inFlight = usart.rxPhase != UartRxPhase::Idle;
+    const bool predicted = inFlight && usartPredictedAt(usart, usart.rxEndNs);
+    if ((inFlight && !predicted) || usart.rxUnseen) return std::max(usart.rxEndNs, usart.rxGuestNs + usart.rxBatchNs);
+    if (predicted) return LSDN_QEMU_MODULE_NO_WAKEUP;
     return usart.rxRecent ? usart.rxEndNs + usartFrameNs(usart) : LSDN_QEMU_MODULE_NO_WAKEUP;
 }
 
@@ -143,7 +186,42 @@ inline uint64_t nextUsartWakeupDelayNs(const UartWire& usart, uint64_t nowNs) {
 }
 
 inline void usartSetTxLevel(UartWire& usart, bool logical) {
-    usart.txLevel = logical != usart.txInv;
+    const bool inverted = usart.txBreakRational ? usart.txBreakInverted
+        : usart.txSignalActive ? usart.txSignal.format.inverted : usart.txInv;
+    usart.txLevel = logical != inverted;
+}
+
+inline uint64_t usartCeilNs(LqTime ps) {
+    return static_cast<uint64_t>(ps / 1000 + (ps % 1000 != 0));
+}
+
+inline uint64_t usartClockEdgeNs(const LqClock& clock, uint64_t halfBits) {
+    LqTime ps;
+    if (!lq_clock_edge(&clock, halfBits, &ps)) std::abort();
+    return usartCeilNs(ps);
+}
+
+inline void usartInitClock(LqClock& clock, const UartWire& usart, uint64_t nowNs) {
+    if (nowNs >= static_cast<uint64_t>(LQ_TIME_NEVER / 1000) ||
+        !lq_clock_init_ratio(&clock, static_cast<LqTime>(nowNs * 1000), usart.halfPeriodNum, usart.halfPeriodDen)) std::abort();
+}
+
+inline void usartPrepareTxClock(UartWire& usart, uint64_t nowNs) {
+    if (!usart.txClockValid || usart.txClock.period_num != usart.halfPeriodNum ||
+        usart.txClock.hz != usart.halfPeriodDen || usartClockEdgeNs(usart.txClock, 0) != nowNs)
+        usartInitClock(usart.txClock, usart, nowNs);
+}
+
+inline void usartPrepareSignal(UartWire& usart, uint16_t data, uint64_t nowNs) {
+    usart.txBreakRational = false;
+    usart.txSignalActive = usart.halfPeriodNum != 0;
+    if (!usart.txSignalActive) { usart.txClockValid = false; return; }
+    usartPrepareTxClock(usart, nowNs);
+    const LqUartFormat format{usart.dataBits,
+        usart.parityEn ? (usart.parityOdd ? LQ_UART_ODD : LQ_UART_EVEN) : LQ_UART_NONE,
+        usart.stopHalfBits, usart.txInv};
+    if (usart.dlBits || !lq_uart_frame_build(&usart.txSignal, &usart.txClock, data, format)) std::abort();
+    usart.txClockValid = true;
 }
 
 inline uint64_t usartStopNs(const UartWire& usart) {
@@ -161,7 +239,21 @@ inline void usartHoldTxBits(UartWire& usart, bool level, uint64_t nowNs) {
         ++usart.txBitIndex;
         heldNs += usart.txStopNs;
     }
+    if (usart.txSignalActive) {
+        usart.txDueNs = usart.txBitIndex > usart.txTotalBits ? usartCeilNs(usart.txSignal.end)
+            : usartClockEdgeNs(usart.txSignal.origin, usart.txBitIndex * 2u);
+        return;
+    }
     usart.txDueNs = addDelayNs(nowNs, heldNs);
+}
+
+inline void usartRecordFrame(UartWire& usart, uint64_t nowNs, uint16_t bits, uint8_t totalBits, uint64_t stopNs) {
+    // ABI 3.13 only carries integer-ns bit periods. Rational frames continue
+    // through the circuit edges until the compact transport carries phase too.
+    if (usart.txSignalActive || usart.txBreakRational) return;
+    if (!usart.txLinked) return;
+    if (usart.txFramesOut.size() >= 64) usart.txFramesOut.pop_front(); // ninguem drenou: o Core nao usa a ligacao
+    usart.txFramesOut.push_back({nowNs, usart.bitPeriodNs, stopNs, bits, totalBits, usart.txInv});
 }
 
 inline void usartStartTx(UartWire& usart, uint64_t nowNs) {
@@ -177,16 +269,23 @@ inline void usartStartTx(UartWire& usart, uint64_t nowNs) {
         if (odd != usart.parityOdd) usart.txFrame |= static_cast<uint16_t>(1u << (1u + usart.dataBits));
     }
     usart.txTotalBits = static_cast<uint8_t>(1u + usart.dataBits + (usart.parityEn ? 1u : 0u));
+    usartPrepareSignal(usart, data, nowNs);
+    if (usart.txSignalActive) {
+        usart.txFrame = usart.txSignal.bits;
+        usart.txTotalBits = static_cast<uint8_t>(usart.txSignal.slots);
+    }
     usart.txStopNs = usartStopNs(usart);
     usart.txBitIndex = 0;
     usart.txActive = true;
+    usartRecordFrame(usart, nowNs, usart.txFrame, usart.txTotalBits, usart.txStopNs);
     usart.txFrameSilent = usart.txSilentFramesAllowed;
     if (usart.txFrameSilent) {
         // Nenhum pino que carrega este TX tem observador de bordas: a linha fica em repouso e o
         // frame inteiro vira um unico prazo, o mesmo instante do caminho bit-a-bit abaixo.
         usartSetTxLevel(usart, true);
         usart.txBitIndex = static_cast<uint8_t>(usart.txTotalBits + 1u);
-        usart.txDueNs = addDelayNs(nowNs, usart.bitPeriodNs * usart.txTotalBits + usart.txStopNs);
+        usart.txDueNs = usart.txSignalActive ? usartCeilNs(usart.txSignal.end)
+            : addDelayNs(nowNs, usart.bitPeriodNs * usart.txTotalBits + usart.txStopNs);
         return;
     }
     usartSetTxLevel(usart, false); // start bit
@@ -195,33 +294,48 @@ inline void usartStartTx(UartWire& usart, uint64_t nowNs) {
 }
 
 inline void usartStartBreak(UartWire& usart, uint64_t nowNs) {
+    usart.txSignalActive = false;
+    usart.txBreakRational = usart.halfPeriodNum != 0;
+    usart.txBreakInverted = usart.txInv;
+    if (usart.txBreakRational) {
+        usartPrepareTxClock(usart, nowNs);
+        if (!lq_clock_advance(&usart.txClock, usart.txBreakBits * 2u)) std::abort();
+        usart.txClockValid = true;
+    } else usart.txClockValid = false;
+    usartRecordFrame(usart, nowNs, 0, usart.txBreakBits, 0); // a linha em 0 por txBreakBits bits
     usart.txActive = true;
     usart.txBreaking = true;
     usart.txFrameSilent = false;
     usartSetTxLevel(usart, false);
-    usart.txDueNs = addDelayNs(nowNs, usart.bitPeriodNs * usart.txBreakBits);
+    usart.txDueNs = usart.txBreakRational ? usartClockEdgeNs(usart.txClock, 0)
+        : addDelayNs(nowNs, usart.bitPeriodNs * usart.txBreakBits);
 }
 
 // Um quadro em repouso: a linha alta pelo tempo de um quadro inteiro, com o formato de agora (o STM32 ao ligar o TE).
 inline void usartStartIdle(UartWire& usart, uint64_t nowNs) {
     if (usart.txActive) return;
+    usartPrepareSignal(usart, 0, nowNs);
     usart.txActive = true;
     usart.txIdling = true;
     usart.txFrameSilent = false;
     usartSetTxLevel(usart, true);
-    usart.txDueNs = addDelayNs(nowNs, usart.bitPeriodNs * (1u + usart.dataBits + (usart.parityEn ? 1u : 0u)) + usartStopNs(usart));
+    usart.txDueNs = usart.txSignalActive ? usartCeilNs(usart.txSignal.end)
+        : addDelayNs(nowNs, usart.bitPeriodNs * (1u + usart.dataBits + (usart.parityEn ? 1u : 0u)) + usartStopNs(usart));
 }
 
 inline void usartAdvanceTx(UartWire& usart, uint64_t nowNs) {
+    if ((usart.txSignalActive || usart.txBreakRational) && usart.txDueNs != LSDN_QEMU_MODULE_NO_WAKEUP && usart.txDueNs <= nowNs)
+        nowNs = usart.txDueNs; // late dispatch cannot move the virtual waveform
     usart.txDueNs = LSDN_QEMU_MODULE_NO_WAKEUP;
     if (!usart.txActive) {
         usartStartTx(usart, nowNs);
         return;
     }
     if (usart.txBreaking) {
-        usart.txBreaking = false;
-        usart.txActive = false;
         usartSetTxLevel(usart, true);
+        usart.txBreaking = false;
+        usart.txBreakRational = false;
+        usart.txActive = false;
         usartStartTx(usart, nowNs);
         return;
     }
@@ -242,13 +356,14 @@ inline void usartAdvanceTx(UartWire& usart, uint64_t nowNs) {
     if (usart.txBitIndex == usart.txTotalBits) { // o stop, um intervalo so'
         usartSetTxLevel(usart, true);
         ++usart.txBitIndex;
-        usart.txDueNs = addDelayNs(nowNs, usart.txStopNs);
+        usart.txDueNs = usart.txSignalActive ? usartCeilNs(usart.txSignal.end) : addDelayNs(nowNs, usart.txStopNs);
         return;
     }
 
     // Frame completo -- extrai o byte de volta de `txFrame` (bit 0 = start, bits [1..dataBits] = dado)
     // ANTES de `usartStartTx` reciclar `txFrame` pro próximo byte da fila.
-    const uint8_t sentByte = static_cast<uint8_t>((usart.txFrame >> 1) & ((1u << usart.dataBits) - 1u));
+    const uint8_t sentByte = usart.txSignalActive ? static_cast<uint8_t>(usart.txSignal.data)
+        : static_cast<uint8_t>((usart.txFrame >> 1) & ((1u << usart.dataBits) - 1u));
     pushMonitorByte(usart.txMonitor, usart.txMonitorDropped, sentByte);
     pushMonitorByte(usart.txWireTap, usart.txWireTapDropped, sentByte);
 
@@ -266,7 +381,8 @@ inline uint64_t usartRxStopSampleNs(const UartWire& usart) {
                           : usart.rxPhase == UartRxPhase::Data   ? usart.dataBits - std::min(usart.rxBitIndex, usart.dataBits) + parity
                           : usart.rxPhase == UartRxPhase::Parity ? 1u
                                                                  : 0u;
-    return addDelayNs(usart.rxSampleNs, usart.bitPeriodNs * left);
+    return usart.rxRational ? usartClockEdgeNs(usart.rxSampleClock, left * 2u)
+        : addDelayNs(usart.rxSampleNs, usart.bitPeriodNs * left);
 }
 
 inline void usartStartRx(UartWire& usart, uint64_t nowNs) {
@@ -275,14 +391,22 @@ inline void usartStartRx(UartWire& usart, uint64_t nowNs) {
     usart.rxShift = 0;
     usart.rxOnes = 0;
     usart.rxErrors = 0;
-    usart.rxSampleNs = addDelayNs(nowNs, usart.bitPeriodNs / 2u);
+    usart.rxRational = usart.halfPeriodNum != 0;
+    if (usart.rxRational) {
+        usartInitClock(usart.rxSampleClock, usart, nowNs);
+        if (!lq_clock_advance(&usart.rxSampleClock, 1)) std::abort();
+        usart.rxSampleNs = usartClockEdgeNs(usart.rxSampleClock, 0);
+    } else usart.rxSampleNs = addDelayNs(nowNs, usart.bitPeriodNs / 2u);
     usart.rxDueNs = usart.rxEndNs = usartRxStopSampleNs(usart);
 }
 
 // A amostra de rxSampleNs, com o nivel da linha naquele instante.
 inline void usartSampleRxBit(UartWire& usart) {
     const uint64_t sampleNs = usart.rxSampleNs;
-    usart.rxSampleNs = addDelayNs(sampleNs, usart.bitPeriodNs);
+    if (usart.rxRational) {
+        if (!lq_clock_advance(&usart.rxSampleClock, 2)) std::abort();
+        usart.rxSampleNs = usartClockEdgeNs(usart.rxSampleClock, 0);
+    } else usart.rxSampleNs = addDelayNs(sampleNs, usart.bitPeriodNs);
 
     switch (usart.rxPhase) {
         case UartRxPhase::Start:
@@ -305,17 +429,30 @@ inline void usartSampleRxBit(UartWire& usart) {
             usart.rxPhase = UartRxPhase::Stop;
             return;
 
-        case UartRxPhase::Stop:
+        case UartRxPhase::Stop: {
             // O primeiro stop no meio dele: em baixo, erro de quadro (e break com tudo em zero). O byte vai
             // ao FIFO assim mesmo, como no chip. O monitor independe da capacidade do FIFO de hardware --
             // "Abrir monitor serial" precisa ver todo byte que chegou no pino.
             if (!usart.rxLevel) usart.rxErrors |= usart.rxOnes == 0 ? (kUartRxFrameErr | kUartRxBreak) : kUartRxFrameErr;
             if (usart.rxErrors == 0) pushMonitorByte(usart.rxMonitor, usart.rxMonitorDropped, static_cast<uint8_t>(usart.rxShift));
-            if (usart.rxFifo.size() < 128) usart.rxFifo.push_back(static_cast<uint16_t>((usart.rxShift & 0xFFu) | usart.rxErrors | ((usart.rxShift & 0x100u) ? kUartRxBit8 : 0u)));
+            const uint16_t value = static_cast<uint16_t>((usart.rxShift & 0xFFu) | usart.rxErrors | ((usart.rxShift & 0x100u) ? kUartRxBit8 : 0u));
             usart.rxPhase = UartRxPhase::Idle;
             usart.rxEndNs = sampleNs;
+            // A entrega do byte: um quadro que o guest ja' recebeu adiantado so' se confere (os que ficaram para tras nao vieram)
+            while (!usart.rxPredicted.empty() && usart.rxPredicted.front().first + usart.bitPeriodNs / 2u < sampleNs) {
+                usart.rxPredicted.pop_front();
+                ++usart.rxPredictMismatches;
+            }
+            if (usartPredictedAt(usart, sampleNs)) {
+                const bool same = usart.rxPredicted.front().second == value;
+                usart.rxPredicted.pop_front();
+                if (same) return;
+                ++usart.rxPredictMismatches;
+            }
+            if (usart.rxFifo.size() < 128) usart.rxFifo.push_back(value);
             usart.rxUnseen = usart.rxRecent = true;
             return;
+        }
 
         case UartRxPhase::Idle:
         default: return;
@@ -338,27 +475,88 @@ inline void usartSetRxLevel(UartWire& usart, bool level, uint64_t nowNs) {
     if (previousLevel && usart.rxPhase == UartRxPhase::Idle) usartStartRx(usart, nowNs);
 }
 
+/* A entrega do byte: o que `usart`, como esta' agora, receberia de `frame` se as transicoes dele chegassem pelo fio e nada mais
+ * mexesse na linha -- a mesma maquina de estados (usartSetRxLevel, usartSampleRxUntil) numa copia so' com os campos da recepcao.
+ * Devolve quantos quadros foram previstos (0 ou 1), postos em rxTimed (para o guest) e em rxPredicted (para conferir). Na hora do
+ * inicio do quadro: a linha tem de estar em repouso. */
+inline size_t usartPredictRx(UartWire& usart, const UartFrameOut& frame) {
+    if (usart.halfPeriodNum) return 0; // integer-period transport cannot predict this receiver
+    if (frame.totalBits == 0 || frame.totalBits > 16 || frame.bitPeriodNs == 0 || usart.bitPeriodNs == 0) return 0;
+    if (usart.rxTimed.size() >= 128 || usart.rxPredicted.size() >= 128) return 0;
+    // Em repouso; ou o start deste mesmo quadro ja' chegou pelo fio, neste instante.
+    const bool idle = usart.rxPhase == UartRxPhase::Idle && usart.rxLevel;
+    const bool started = usart.rxPhase == UartRxPhase::Start && usart.rxSampleNs == addDelayNs(frame.startNs, usart.bitPeriodNs / 2u);
+    if (!idle && !started) return 0;
+    UartWire copy;
+    copy.rxLevel = true;
+    copy.rxInv = usart.rxInv;
+    copy.dataBits = usart.dataBits;
+    copy.parityEn = usart.parityEn;
+    copy.parityOdd = usart.parityOdd;
+    copy.stopHalfBits = usart.stopHalfBits;
+    copy.dlBits = usart.dlBits;
+    copy.bitPeriodNs = usart.bitPeriodNs;
+    for (uint32_t i = 0; i < frame.totalBits; ++i) {
+        const bool logical = ((frame.bits >> i) & 1u) != 0;
+        usartSetRxLevel(copy, logical != frame.inverted, frame.startNs + frame.bitPeriodNs * i); // o nivel no pino
+    }
+    // Depois do quadro, a linha em repouso ate' o fim do stop -- e ali pode comecar outro: o receptor tem de fechar este antes.
+    const uint64_t stopStartNs = frame.startNs + frame.bitPeriodNs * frame.totalBits;
+    usartSetRxLevel(copy, !frame.inverted, stopStartNs);
+    usartSampleRxUntil(copy, stopStartNs + frame.stopNs);
+    if (copy.rxPhase != UartRxPhase::Idle || copy.rxFifo.size() != 1) return 0;
+    usart.rxTimed.emplace_back(copy.rxEndNs, copy.rxFifo.front());
+    usart.rxPredicted.emplace_back(copy.rxEndNs, copy.rxFifo.front());
+    return 1;
+}
+
 // Poe bytes na fila do monitor: cada um chega ao guest como um quadro recebido, no ritmo do baud.
 inline size_t usartQueuePacedRx(UartWire& usart, const uint8_t* bytes, size_t count) {
     const size_t room = kUartMonitorCap - std::min(kUartMonitorCap, usart.rxPaced.size());
     const size_t accepted = std::min(count, room);
-    if (usart.rxPaced.empty()) usart.rxPacing = false;
+    if (usart.rxPaced.empty()) { usart.rxPacing = false; usart.rxPacedClockValid = false; }
     usart.rxPaced.insert(usart.rxPaced.end(), bytes, bytes + accepted);
     return accepted;
+}
+
+inline void usartNextRationalPacedRx(UartWire& usart, uint64_t nowNs) {
+    if (!usart.rxPacedClockValid)
+        usartInitClock(usart.rxPacedClock, usart, usart.rxPacedDueNs);
+    else if (usart.rxPacedClock.period_num != usart.halfPeriodNum || usart.rxPacedClock.hz != usart.halfPeriodDen)
+        usartInitClock(usart.rxPacedClock, usart, nowNs); // explicit divider change discards the old phase
+    const uint64_t ticks = 2u * (1u + usart.dataBits + (usart.parityEn ? 1u : 0u) + usart.dlBits) + usart.stopHalfBits;
+    if (!lq_clock_advance(&usart.rxPacedClock, ticks)) std::abort();
+    // After a long stall do not emit a burst of overdue bytes at one guest
+    // instant. Start a new cadence; bytes stay queued, without loss/reordering.
+    if (usartClockEdgeNs(usart.rxPacedClock, 0) <= nowNs) {
+        usartInitClock(usart.rxPacedClock, usart, nowNs);
+        if (!lq_clock_advance(&usart.rxPacedClock, ticks)) std::abort();
+    }
+    usart.rxPacedClockValid = true;
+    usart.rxPacedDueNs = usartClockEdgeNs(usart.rxPacedClock, 0);
 }
 
 inline void usartAdvancePacedRx(UartWire& usart, uint64_t nowNs) {
     if (usart.rxPaced.empty() || usart.rxPhase != UartRxPhase::Idle) return;
     if (!usart.rxPacing) {
         usart.rxPacing = true;
+        usart.rxPacedClockValid = false;
         usart.rxPacedDueNs = addDelayNs(nowNs, LSDN_GUEST_MAX_LEAD_NS);
     }
     if (usart.rxPacedDueNs > nowNs) return;
+    if (usart.halfPeriodNum && usart.rxFifo.size() >= 128) {
+        usartNextRationalPacedRx(usart, nowNs); // backpressure: no unbounded FIFO and no dropped monitor byte
+        return;
+    }
     const uint8_t byte = usart.rxPaced.front();
     usart.rxPaced.pop_front();
     usart.rxFifo.push_back(byte);
     pushMonitorByte(usart.rxMonitor, usart.rxMonitorDropped, byte);
-    usart.rxPacedDueNs = addDelayNs(nowNs, usart.bitPeriodNs * (1u + usart.dataBits + (usart.parityEn ? 1u : 0u)) + usartStopNs(usart));
+    if (usart.halfPeriodNum) usartNextRationalPacedRx(usart, nowNs);
+    else {
+        usart.rxPacedClockValid = false;
+        usart.rxPacedDueNs = addDelayNs(nowNs, usart.bitPeriodNs * (1u + usart.dataBits + (usart.parityEn ? 1u : 0u)) + usartStopNs(usart));
+    }
 }
 
 inline void usartAdvanceDueWork(UartWire& usart, uint64_t nowNs) {

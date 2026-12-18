@@ -1,0 +1,53 @@
+{
+  "scope": "Windows host readiness source replacement only; block/aio.h and async/BH infrastructure remain; not distribution approval",
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "dll_sha256": "d178a36ea601c20835359f6c1b14d01164a3fe5efd6aa2addfd60cfce12ab26c",
+  "replacements": {
+    "util/aio-win32.c": {
+      "sha256": "682c3eb73affe04f9761aba8649bb9c3ad98cb7859bd042bcf23e515767a673b",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "objects": [
+        "libqemuutil.a.p/util_aio-win32.c.obj"
+      ]
+    }
+  },
+  "differential_passed": true,
+  "differential_runs": 56,
+  "inventory_sha256": "b0de93b4ad5de9b657f9bcc0c8fe58e083ed5ce6fd844b359c806ba08e69e1e4",
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "differential_sha256": "6e24ba452893da56a5d967b5998d022d1cb181ec5fa220b1d15d673246562c53",
+  "unit_contracts": {
+    "candidate_basic_passed": 27,
+    "candidate_concurrent_passed": 5,
+    "reference_basic_passed": false,
+    "reference_basic_observation": "aborted at timer schedule assertion after eleven passed cases; preserved, not counted as a passing baseline",
+    "reference_concurrent_passed": 5,
+    "candidate_aio_object_sha256": "e6d43d16b4ce773a77358422942bbd33a3fc3da7bd88d03b7d849783c6cce80a"
+  },
+  "unit_reports": {
+    "engine\\benchmarks\\results\\2026-12-18-aio-sockets-basic.json": "2ed8a4f59c5718db6f7ffea8e7dfb0765a961a246c091d24b2bc8e7ba6322d0c",
+    "engine\\benchmarks\\results\\2026-12-18-aio-sockets-multi.json": "0ac9d272e6235f6a7f03855463b20aeac37d803f9abd14387a34d3a6717a3bd6",
+    "engine\\benchmarks\\results\\2026-12-18-aio-reference.json": "22bd606b60ccc704aa8b0c4bf810c03cdf996356c7af80b1509ebc49be0f2ffd",
+    "engine\\benchmarks\\results\\2026-12-18-aio-multi-reference.json": "302a71fbccb1a0270ab250b7a479626d8b5c532e63e6e13e1fc90a965d97c93e"
+  },
+  "sockets": {
+    "lifetimes": 100,
+    "handles_before": 133,
+    "handles_after": 133,
+    "report_sha256": "8491feecfa50db3c1c182161db764e3cc94803bd36cbc9e7a1e69451e88cecc8"
+  },
+  "idle_microbenchmark": {
+    "medians_ns": {
+      "before": 755.26,
+      "after": 590.24
+    },
+    "rounds_each": 7,
+    "report_sha256": "cecfb657795530172e4d97ecf8fdb9ee3badb32528c199f63d1bfa820f9902ea",
+    "scope": "idle host-poll fixture only; not whole-system speed"
+  }
+}

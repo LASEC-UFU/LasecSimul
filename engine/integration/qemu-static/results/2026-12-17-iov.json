@@ -1,0 +1,60 @@
+{
+  "scope": "IOV replacement in the Windows MCU development profile; not POSIX, datagram or distribution approval",
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "dll_sha256": "de11f050fbf3a3aa9b962b6039bcf63cc75ef3b7d1902925f49bd3aa5ca1fb1d",
+  "replacements": {
+    "util/iov.c": {
+      "sha256": "81d1cc82b21cb5fd8ccb35aa298104ef2c2546c4c33025b50d0435aa2e8981e3",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "objects": [
+        "libqemuutil.a.p/util_iov.c.obj"
+      ]
+    },
+    "include/qemu/iov.h": {
+      "sha256": "c808b26ffdc7aba7c5a36d7144aa1e2e52a079600cc539a74b473c0ba0a09184",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "object_count": 200
+    }
+  },
+  "differential_passed": true,
+  "differential_runs": 56,
+  "inventory_sha256": "8f1ce3cf9d56bf1e9be97e3c82b771149856ea98879af123eabeadab2e8db3a8",
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "differential_sha256": "0fdf0222ac7c2081d4c47ad7998f2d72e52537404f0247d74be2bfd4a728df9c",
+  "contract_test_sha256": "426b392849c2c9add17051eb09c74df5696bd09be07d6eb9c601ab04698e1a9f",
+  "known_reference_difference": "zero-progress send is stopped; the legacy sender repeats a zero result (guarded after two calls in the fixture)",
+  "functional_checks": {
+    "core_fiber_two_boards_reload": "passed",
+    "core_fiber_hal_rational_clock": "passed",
+    "standalone_qemu_gdb_regressions": "passed",
+    "msvc_engine_ctest": "12/12 passed",
+    "gcc_iov_strict_c11_and_native_streams": "passed",
+    "qemu_iov_units": "6 passed; original Windows socket case is empty, covered by own native fixture",
+    "logs": [
+      {
+        "path": "C:/Temp/lqemu-iov-two.log",
+        "sha256": "59f7e4c5af74b703e2b56d56a2b0bbcddd6b4edbef385ca86451b6ca5dd0a848",
+        "fiber_creations": 2,
+        "main_returns": 2
+      },
+      {
+        "path": "C:/Temp/lqemu-iov-hal.log",
+        "sha256": "e13ef86e58e6d48df220e2bcd03ffcbee2104f9fd7a0fb8a967e4345473c7900",
+        "fiber_creations": 2,
+        "main_returns": 2
+      }
+    ]
+  },
+  "source_hash_delta_from_pre_iov_inventory": [
+    "util/iov.c",
+    "include/qemu/iov.h"
+  ]
+}

@@ -1,0 +1,1373 @@
+/* Physical topology contracts exercised in a complete MCU runtime.
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+#include "qemu/osdep.h"
+#include "qemu-main.h"
+#include "sysemu/sysemu.h"
+#include "sysemu/runstate.h"
+#include "exec/memory.h"
+#include "qemu/rcu.h"
+#include "qemu/thread.h"
+#include "exec/memory-internal.h"
+#include "exec/ramlist.h"
+#include "qemu/event_notifier.h"
+#include "qapi/error.h"
+#include "qemu/memalign.h"
+
+static unsigned checks, snapshots;
+static uint64_t digest = UINT64_C(1469598103934665603);
+#define CHECK(value) do { if (!(value)) { fprintf(stderr, "topology check failed: %s at %d\n", #value, __LINE__); abort(); } checks++; } while (0)
+static void hash_word(uint64_t word)
+{
+    for (unsigned byte = 0; byte < 8; byte++) { digest = (digest ^ (word & 255)) * UINT64_C(1099511628211); word >>= 8; }
+}
+static uint64_t read_tag(void *opaque, hwaddr address, unsigned size)
+{ return ((uintptr_t)opaque * UINT64_C(0x01010101)) ^ address; }
+static void write_tag(void *opaque, hwaddr address, uint64_t value, unsigned size) { }
+static const MemoryRegionOps io = {
+    .read = read_tag, .write = write_tag, .endianness = DEVICE_LITTLE_ENDIAN,
+    .valid = { .min_access_size = 1, .max_access_size = 8 },
+    .impl = { .min_access_size = 1, .max_access_size = 8 },
+};
+static MemoryRegion root, a, b, c, low, container, alias1, alias2;
+static AddressSpace space;
+static bool a_on = true, b_on = true, container_on = true, alias_on = true;
+static bool root_ro, a_ro, alias_ro, root_nv;
+static hwaddr a_base, b_base = 0x100, alias_offset;
+static uint64_t parallel_iterations;
+
+typedef struct ViewInspection {
+    Int128 end;
+    uint64_t signature;
+    unsigned ranges;
+    bool valid;
+} ViewInspection;
+static bool inspect_held_range(Int128 begin, Int128 length, const MemoryRegion *mr,
+                               hwaddr offset, void *opaque)
+{
+    ViewInspection *result = opaque;
+    uintptr_t tag = mr ? (uintptr_t)mr->opaque : 0;
+    uint64_t limit = tag == 1 ? 0x2000 : tag == 2 ? 0x400 : tag == 3 ? 0x1000 : tag == 4 ? 0x200 : 0;
+    if (!limit || !int128_gt(length, int128_zero()) || int128_lt(begin, result->end) ||
+        int128_gt(int128_add(begin, length), int128_make64(0x4000)) ||
+        int128_gt(int128_add(int128_make64(offset), length), int128_make64(limit))) {
+        result->valid = false;
+        return true;
+    }
+    result->end = int128_add(begin, length);
+    result->ranges++;
+    uint64_t words[] = { int128_get64(begin), int128_get64(length), tag, offset };
+    for (unsigned word = 0; word < G_N_ELEMENTS(words); word++) {
+        for (unsigned byte = 0; byte < 8; byte++) {
+            result->signature = (result->signature ^ (words[word] & 255)) * UINT64_C(1099511628211);
+            words[word] >>= 8;
+        }
+    }
+    return false;
+}
+static ViewInspection inspect_view(FlatView *view)
+{
+    ViewInspection result = { .end = int128_zero(), .signature = UINT64_C(1469598103934665603), .valid = true };
+    flatview_for_each_range(view, inspect_held_range, &result);
+    result.valid &= result.ranges == view->nr;
+    return result;
+}
+typedef struct ViewReader { QemuThread thread; uint64_t iterations; bool valid; } ViewReader;
+static QemuEvent reader_start;
+static int readers_ready, readers_stop;
+static void *read_views(void *opaque)
+{
+    ViewReader *reader = opaque;
+    rcu_register_thread();
+    qatomic_fetch_inc(&readers_ready);
+    qemu_event_wait(&reader_start);
+    reader->valid = true;
+    do {
+        FlatView *view = address_space_get_flatview(&space);
+        rcu_read_lock();
+        ViewInspection inspected = inspect_view(view);
+        reader->valid &= inspected.valid;
+        rcu_read_unlock();
+        flatview_unref(view);
+        reader->iterations++;
+    } while (!qatomic_read(&readers_stop) || reader->iterations < 256);
+    rcu_unregister_thread();
+    return NULL;
+}
+
+static void ownership_stress(void)
+{
+    b_on = true; b_base = 0x100;
+    memory_region_transaction_begin();
+    memory_region_set_address(&b, b_base); memory_region_set_enabled(&b, true);
+    memory_region_transaction_commit();
+    FlatView *held = address_space_get_flatview(&space);
+    ViewInspection original = inspect_view(held);
+    CHECK(original.valid);
+    b_on = false; memory_region_set_enabled(&b, false);
+    FlatView *changed = address_space_get_flatview(&space);
+    CHECK(changed != held);
+    ViewInspection retained = inspect_view(held);
+    CHECK(retained.valid && retained.signature == original.signature && retained.ranges == original.ranges);
+    rcu_read_lock();
+    hwaddr offset = 0, length = 4;
+    CHECK(flatview_translate(held, 0x100, &offset, &length, false, MEMTXATTRS_UNSPECIFIED) == &b && offset == 0);
+    length = 4;
+    CHECK(flatview_translate(changed, 0x100, &offset, &length, false, MEMTXATTRS_UNSPECIFIED) != &b);
+    rcu_read_unlock();
+    flatview_unref(changed); flatview_unref(held);
+
+    ViewReader readers[4] = {0};
+    qatomic_set(&readers_ready, 0); qatomic_set(&readers_stop, 0);
+    qemu_event_init(&reader_start, false);
+    for (unsigned reader = 0; reader < G_N_ELEMENTS(readers); reader++) {
+        qemu_thread_create(&readers[reader].thread, "topology-reader", read_views, &readers[reader], QEMU_THREAD_JOINABLE);
+    }
+    for (unsigned wait = 0; wait < 10000 && qatomic_read(&readers_ready) != 4; wait++) { g_usleep(1000); }
+    CHECK(qatomic_read(&readers_ready) == 4);
+    qemu_event_set(&reader_start);
+    for (unsigned turn = 0; turn < 128; turn++) {
+        b_on = turn & 1; b_base = (turn % 24) * 64;
+        memory_region_transaction_begin();
+        memory_region_set_enabled(&b, b_on); memory_region_set_address(&b, b_base);
+        memory_region_transaction_commit();
+    }
+    qatomic_set(&readers_stop, 1);
+    for (unsigned reader = 0; reader < G_N_ELEMENTS(readers); reader++) {
+        qemu_thread_join(&readers[reader].thread);
+        CHECK(readers[reader].valid && readers[reader].iterations >= 256);
+        parallel_iterations += readers[reader].iterations;
+    }
+    qemu_event_destroy(&reader_start);
+}
+
+static void probe(AddressSpace *as, MemoryRegion *r, hwaddr address,
+                    MemoryRegion *expected, hwaddr offset, bool ro, bool nv)
+{
+    MemoryRegionSection section = memory_region_find(r, address, 1);
+    CHECK(section.mr == expected);
+    if (!expected) { CHECK(!int128_nz(section.size)); return; }
+    CHECK(int128_eq(section.size, int128_one()));
+    CHECK(section.offset_within_region == offset);
+    CHECK(section.readonly == ro && section.nonvolatile == nv);
+    uint32_t value = 0;
+    CHECK(address_space_read(as, address, MEMTXATTRS_UNSPECIFIED, &value, sizeof(value)) == MEMTX_OK);
+    CHECK(value == (uint32_t)(((uintptr_t)expected->opaque * UINT64_C(0x01010101)) ^ offset));
+    memory_region_unref(section.mr);
+}
+
+static bool hash_range(Int128 begin, Int128 length, const MemoryRegion *mr,
+                       hwaddr offset, void *opaque)
+{
+    MemoryRegion *r = opaque;
+    MemoryRegionSection section = memory_region_find(r, int128_get64(begin), 1);
+    CHECK(section.mr == mr && section.offset_within_region == offset);
+    hash_word(int128_gethi(begin)); hash_word(int128_getlo(begin));
+    hash_word(int128_gethi(length)); hash_word(int128_getlo(length));
+    hash_word((uintptr_t)mr->opaque); hash_word(offset);
+    hash_word(section.readonly); hash_word(section.nonvolatile);
+    memory_region_unref(section.mr);
+    return false;
+}
+
+typedef struct LookupOracle {
+    Int128 start, end;
+    MemoryRegionSection expected;
+} LookupOracle;
+
+static bool lookup_oracle_range(Int128 begin, Int128 length,
+                                const MemoryRegion *mr, hwaddr offset, void *opaque)
+{
+    LookupOracle *oracle = opaque;
+    Int128 end = int128_add(begin, length);
+    if (int128_ge(oracle->start, end) || int128_le(oracle->end, begin)) {
+        return false;
+    }
+    Int128 first = int128_max(begin, oracle->start);
+    oracle->expected.mr = (MemoryRegion *)mr;
+    oracle->expected.offset_within_address_space = int128_get64(first);
+    oracle->expected.offset_within_region = offset + int128_get64(int128_sub(first, begin));
+    oracle->expected.size = int128_sub(int128_min(end, oracle->end), first);
+    return true;
+}
+
+static void lookup_queries(FlatView *view)
+{
+    const uint64_t sizes[] = { 0, 1, 17, 0x100, 0x1000, 0x8000, UINT64_MAX };
+    const hwaddr starts[] = { 0, 1, 0xff, 0x100, 0x101, 0x3ff, 0x400,
+        0x5ff, 0x600, 0x7ff, 0x800, 0x11ff, 0x1200, 0x1fff, 0x2000,
+        0x2fff, 0x3000, 0x3fff, 0x4000, UINT64_MAX };
+    for (unsigned i = 0; i < G_N_ELEMENTS(starts); i++) {
+        for (unsigned j = 0; j < G_N_ELEMENTS(sizes); j++) {
+            LookupOracle oracle = { .start = int128_make64(starts[i]),
+                .end = int128_add(int128_make64(starts[i]), int128_make64(sizes[j])) };
+            flatview_for_each_range(view, lookup_oracle_range, &oracle);
+            MemoryRegionSection actual = memory_region_find(&root, starts[i], sizes[j]);
+            CHECK(actual.mr == oracle.expected.mr);
+            CHECK(int128_eq(actual.size, oracle.expected.size));
+            if (actual.mr) {
+                CHECK(actual.offset_within_address_space == oracle.expected.offset_within_address_space);
+                CHECK(actual.offset_within_region == oracle.expected.offset_within_region);
+                memory_region_unref(actual.mr);
+            }
+        }
+    }
+}
+
+static void snapshot_small(void)
+{
+    snapshots++;
+    for (hwaddr address = 0; address < 0x4000; address += 32) {
+        MemoryRegion *expected = NULL;
+        hwaddr offset = 0;
+        bool ro = root_ro, nv = root_nv;
+        if (address >= 0x2000 && address < 0x3000 && alias_on && a_on &&
+            alias_offset + address - 0x2000 < 0x2000) {
+            expected = &a; offset = alias_offset + address - 0x2000; ro |= a_ro || alias_ro;
+        } else if (address >= 0x3000 && a_on) {
+            expected = &a; offset = address - 0x2000; ro |= a_ro;
+        } else if (container_on && address >= 0x1200 && address < 0x2000) {
+            expected = &c; offset = address - 0x1200;
+        } else if (b_on && address >= b_base && address - b_base < 0x400) {
+            expected = &b; offset = address - b_base;
+        } else if (a_on && address >= a_base && address - a_base < 0x2000) {
+            expected = &a; offset = address - a_base; ro |= a_ro;
+        } else if (address >= 0x600 && address < 0x800) {
+            expected = &low; offset = address - 0x600;
+        }
+        probe(&space, &root, address, expected, offset, ro, nv);
+    }
+    rcu_read_lock();
+    FlatView *view = address_space_to_flatview(&space);
+    lookup_queries(view);
+    hash_word(view->nr);
+    flatview_for_each_range(view, hash_range, &root);
+    rcu_read_unlock();
+}
+
+static void small_graph(void)
+{
+    memory_region_init(&root, NULL, "topology-root", 0x4000);
+    memory_region_init_io(&a, NULL, &io, (void *)1, "topology-a", 0x2000);
+    memory_region_init_io(&b, NULL, &io, (void *)2, "topology-b", 0x400);
+    memory_region_init_io(&c, NULL, &io, (void *)3, "topology-c", 0x1000);
+    memory_region_init_io(&low, NULL, &io, (void *)4, "topology-low", 0x200);
+    memory_region_init(&container, NULL, "topology-container", 0x1000);
+    memory_region_add_subregion(&container, 0x200, &c);
+    memory_region_init_alias(&alias1, NULL, "topology-alias1", &a, 0, 0x1000);
+    memory_region_init_alias(&alias2, NULL, "topology-alias2", &a, 0x1000, 0x1000);
+    memory_region_add_subregion_overlap(&root, 0, &a, 0);
+    memory_region_add_subregion_overlap(&root, 0x100, &b, 2);
+    memory_region_add_subregion_overlap(&root, 0x1000, &container, 3);
+    memory_region_add_subregion_overlap(&root, 0x2000, &alias1, 4);
+    memory_region_add_subregion_overlap(&root, 0x3000, &alias2, 4);
+    memory_region_add_subregion_overlap(&root, 0x600, &low, -1);
+    address_space_init(&space, &root, "topology-test");
+    snapshot_small();
+    unsigned merged = address_space_to_flatview(&space)->nr;
+    memory_region_set_unmergeable(&alias1, true);
+    CHECK(address_space_to_flatview(&space)->nr == merged + 1);
+    snapshot_small();
+    memory_region_set_unmergeable(&a, true);
+    snapshot_small();
+    memory_region_set_unmergeable(&alias1, false);
+    memory_region_set_unmergeable(&a, false);
+    uint32_t random = 0x7123965;
+    for (unsigned turn = 0; turn < 64; turn++) {
+        random = random * 1664525u + 1013904223u;
+        a_on = !(random & 1); b_on = !(random & 2); container_on = !(random & 4);
+        alias_on = !(random & 8); root_ro = !!(random & 16); a_ro = !!(random & 32);
+        alias_ro = !!(random & 64); root_nv = !!(random & 128);
+        a_base = (random & 256) ? 0x800 : 0;
+        b_base = ((random >> 12) % 240) * 64;
+        alias_offset = (random & 512) ? 0x1800 : 0;
+        memory_region_transaction_begin();
+        memory_region_set_enabled(&a, a_on); memory_region_set_enabled(&b, b_on);
+        memory_region_set_enabled(&container, container_on); memory_region_set_enabled(&alias1, alias_on);
+        memory_region_set_readonly(&root, root_ro); memory_region_set_readonly(&a, a_ro);
+        memory_region_set_readonly(&alias1, alias_ro); memory_region_set_nonvolatile(&root, root_nv);
+        memory_region_set_address(&a, a_base); memory_region_set_address(&b, b_base);
+        memory_region_set_alias_offset(&alias1, alias_offset);
+        memory_region_transaction_commit();
+        snapshot_small();
+    }
+    ownership_stress();
+    snapshot_small();
+    memory_region_set_enabled(&root, false);
+    CHECK(address_space_to_flatview(&space)->nr == 0);
+    address_space_destroy(&space);
+}
+
+static MemoryRegion wide_root, wide_leaf, wide_alias;
+static AddressSpace wide_space;
+static void snapshot_view(AddressSpace *as, MemoryRegion *region)
+{
+    snapshots++;
+    rcu_read_lock();
+    FlatView *view = address_space_to_flatview(as);
+    hash_word(view->nr);
+    flatview_for_each_range(view, hash_range, region);
+    rcu_read_unlock();
+}
+static void wide_graph(void)
+{
+    memory_region_init(&wide_root, NULL, "topology-wide-root", UINT64_MAX);
+    memory_region_init_io(&wide_leaf, NULL, &io, (void *)7, "topology-wide-leaf", UINT64_MAX);
+    memory_region_add_subregion(&wide_root, 0, &wide_leaf);
+    address_space_init(&wide_space, &wide_root, "topology-wide");
+    rcu_read_lock();
+    flatview_for_each_range(address_space_to_flatview(&wide_space), hash_range, &wide_root);
+    rcu_read_unlock();
+    memory_region_init_alias(&wide_alias, NULL, "topology-wide-alias", &wide_leaf, UINT64_MAX - 4095, 4096);
+    memory_region_add_subregion_overlap(&wide_root, 0x8000, &wide_alias, 10);
+    probe(&wide_space, &wide_root, 0x8000, &wide_leaf, UINT64_MAX - 4095, false, false);
+    probe(&wide_space, &wide_root, 0x8fe0, &wide_leaf, UINT64_MAX - 31, false, false);
+    rcu_read_lock();
+    flatview_for_each_range(address_space_to_flatview(&wide_space), hash_range, &wide_root);
+    rcu_read_unlock();
+    memory_region_del_subregion(&wide_root, &wide_alias);
+    address_space_destroy(&wide_space);
+}
+static MemoryRegion nested_root, hidden, nested_leaf, inner, outer, rom;
+static AddressSpace nested_space;
+static void nested_graph(void)
+{
+    memory_region_init(&nested_root, NULL, "topology-nested-root", 0x2000);
+    memory_region_init(&hidden, NULL, "topology-hidden", 0x10000);
+    memory_region_init_io(&nested_leaf, NULL, &io, (void *)9, "topology-nested-leaf", 0x1000);
+    memory_region_add_subregion(&hidden, 0x4000, &nested_leaf);
+    memory_region_init_alias(&inner, NULL, "topology-inner", &nested_leaf, 0x200, 0x800);
+    memory_region_add_subregion(&hidden, 0x6000, &inner);
+    memory_region_set_readonly(&inner, true);
+    memory_region_init_alias(&outer, NULL, "topology-outer", &inner, 0x100, 0x1000);
+    memory_region_set_nonvolatile(&outer, true);
+    memory_region_add_subregion(&nested_root, 0x800, &outer);
+    address_space_init(&nested_space, &nested_root, "topology-nested");
+    probe(&nested_space, &nested_root, 0x800, &nested_leaf, 0x300, true, true);
+    probe(&nested_space, &nested_root, 0xee0, &nested_leaf, 0x9e0, true, true);
+    probe(&nested_space, &nested_root, 0xf00, NULL, 0, false, false);
+    snapshot_view(&nested_space, &nested_root);
+    memory_region_set_alias_offset(&inner, 0xe00);
+    probe(&nested_space, &nested_root, 0x800, &nested_leaf, 0xf00, true, true);
+    probe(&nested_space, &nested_root, 0x900, NULL, 0, false, false);
+    snapshot_view(&nested_space, &nested_root);
+    memory_region_set_enabled(&inner, false);
+    CHECK(address_space_to_flatview(&nested_space)->nr == 0);
+    snapshot_view(&nested_space, &nested_root);
+    memory_region_set_enabled(&inner, true);
+    memory_region_set_size(&outer, 0);
+    CHECK(address_space_to_flatview(&nested_space)->nr == 0);
+    snapshot_view(&nested_space, &nested_root);
+    memory_region_set_size(&outer, 0x1000);
+    snapshot_view(&nested_space, &nested_root);
+    Error *error = NULL;
+    CHECK(memory_region_init_rom_device_nomigrate(&rom, NULL, &io, (void *)10, "topology-rom", 0x1000, &error) && !error);
+    memset(memory_region_get_ram_ptr(&rom), 0x4d, 0x1000);
+    memory_region_add_subregion(&nested_root, 0x1000, &rom);
+    uint32_t value = 0;
+    CHECK(address_space_read(&nested_space, 0x1000, MEMTXATTRS_UNSPECIFIED, &value, sizeof(value)) == MEMTX_OK && value == 0x4d4d4d4d);
+    snapshot_view(&nested_space, &nested_root);
+    memory_region_rom_device_set_romd(&rom, false);
+    CHECK(address_space_read(&nested_space, 0x1000, MEMTXATTRS_UNSPECIFIED, &value, sizeof(value)) == MEMTX_OK && value == 0x0a0a0a0a);
+    snapshot_view(&nested_space, &nested_root);
+    memory_region_rom_device_set_romd(&rom, true);
+    CHECK(address_space_read(&nested_space, 0x1000, MEMTXATTRS_UNSPECIFIED, &value, sizeof(value)) == MEMTX_OK && value == 0x4d4d4d4d);
+    snapshot_view(&nested_space, &nested_root);
+    address_space_destroy(&nested_space);
+}
+typedef struct PublicationListener {
+    MemoryListener listener;
+    FlatView *before;
+    unsigned begins, commits, additions, deletions;
+    bool inspecting;
+} PublicationListener;
+static void publication_begin(MemoryListener *listener)
+{
+    PublicationListener *state = container_of(listener, PublicationListener, listener);
+    state->begins++;
+}
+static void publication_commit(MemoryListener *listener)
+{
+    PublicationListener *state = container_of(listener, PublicationListener, listener);
+    state->commits++;
+}
+static void publication_add(MemoryListener *listener, MemoryRegionSection *section)
+{
+    PublicationListener *state = container_of(listener, PublicationListener, listener);
+    state->additions++;
+    if (state->inspecting) {
+        CHECK(address_space_to_flatview(listener->address_space) == state->before);
+        CHECK(section->mr && int128_nz(section->size));
+    }
+}
+static void publication_del(MemoryListener *listener, MemoryRegionSection *section)
+{
+    PublicationListener *state = container_of(listener, PublicationListener, listener);
+    state->deletions++;
+    if (state->inspecting) {
+        CHECK(address_space_to_flatview(listener->address_space) == state->before);
+        CHECK(section->mr && int128_nz(section->size));
+    }
+}
+static void publication_contracts(void)
+{
+    static MemoryRegion shared_root, shared_leaf, shared_alias;
+    static AddressSpace shared_spaces[2];
+    static PublicationListener states[2];
+    memory_region_init(&shared_root, NULL, "publication-root", 0x1000);
+    memory_region_init_io(&shared_leaf, NULL, &io, (void *)11, "publication-leaf", 0x1000);
+    memory_region_add_subregion(&shared_root, 0, &shared_leaf);
+    memory_region_init_alias(&shared_alias, NULL, "publication-alias", &shared_root, 0, 0x1000);
+    address_space_init(&shared_spaces[0], &shared_root, "publication-a");
+    address_space_init(&shared_spaces[1], &shared_alias, "publication-b");
+    FlatView *held = address_space_get_flatview(&shared_spaces[0]);
+    CHECK(held == address_space_to_flatview(&shared_spaces[1]));
+    CHECK(held->root == &shared_leaf && held->nr == 1);
+    for (unsigned index = 0; index < 2; index++) {
+        states[index].listener = (MemoryListener) { .begin = publication_begin,
+            .commit = publication_commit, .region_add = publication_add, .region_del = publication_del };
+        memory_listener_register(&states[index].listener, &shared_spaces[index]);
+        states[index].begins = states[index].commits = 0;
+        states[index].additions = states[index].deletions = 0;
+        states[index].before = held;
+        states[index].inspecting = true;
+    }
+    memory_region_transaction_begin();
+    memory_region_transaction_begin();
+    memory_region_set_enabled(&shared_leaf, false);
+    memory_region_transaction_commit();
+    for (unsigned index = 0; index < 2; index++) {
+        CHECK(address_space_to_flatview(&shared_spaces[index]) == held);
+        CHECK(states[index].begins == 0 && states[index].commits == 0 && states[index].deletions == 0);
+    }
+    memory_region_transaction_commit();
+    FlatView *empty = address_space_to_flatview(&shared_spaces[0]);
+    CHECK(empty != held && empty->nr == 0 && !empty->root);
+    CHECK(empty == address_space_to_flatview(&shared_spaces[1]));
+    CHECK(held->root == &shared_leaf && held->nr == 1);
+    for (unsigned index = 0; index < 2; index++) {
+        CHECK(states[index].begins == 1 && states[index].commits == 1);
+        CHECK(states[index].deletions == 1 && states[index].additions == 0);
+        states[index].before = empty;
+    }
+    memory_region_transaction_begin();
+    memory_region_transaction_commit();
+    CHECK(empty == address_space_to_flatview(&shared_spaces[0]));
+    CHECK(states[0].begins == 1 && states[1].begins == 1);
+    memory_region_set_enabled(&shared_leaf, true);
+    FlatView *restored = address_space_to_flatview(&shared_spaces[0]);
+    CHECK(restored != empty && restored != held && restored->nr == 1);
+    CHECK(restored == address_space_to_flatview(&shared_spaces[1]));
+    hwaddr offset = 0, length = 4;
+    CHECK(flatview_translate(held, 0, &offset, &length, false, MEMTXATTRS_UNSPECIFIED) == &shared_leaf && offset == 0);
+    for (unsigned index = 0; index < 2; index++) {
+        CHECK(states[index].begins == 2 && states[index].commits == 2);
+        CHECK(states[index].additions == 1 && states[index].deletions == 1);
+        states[index].inspecting = false;
+        memory_listener_unregister(&states[index].listener);
+        address_space_destroy(&shared_spaces[index]);
+    }
+    flatview_unref(held);
+    fprintf(stdout, "memory publication: spaces=2 listeners=2 nested=1 noop=1 retained=1\n");
+}
+
+typedef struct UpdateListener { MemoryListener listener; char id; } UpdateListener;
+static char update_trace[256];
+static unsigned update_trace_size;
+static bool update_recording;
+static FlatView *update_before;
+static void update_event(MemoryListener *listener, char event, MemoryRegionSection *section)
+{
+    if (!update_recording) { return; }
+    UpdateListener *state = container_of(listener, UpdateListener, listener);
+    CHECK(update_trace_size + 2 < sizeof(update_trace));
+    update_trace[update_trace_size++] = event;
+    update_trace[update_trace_size++] = state->id;
+    update_trace[update_trace_size] = 0;
+    if (section && event != 'e' && event != 'f') {
+        CHECK(section->mr && int128_nz(section->size));
+        CHECK(address_space_to_flatview(listener->address_space) == update_before);
+    }
+}
+static void update_begin(MemoryListener *listener) { update_event(listener, 'b', NULL); }
+static void update_commit(MemoryListener *listener) { update_event(listener, 'c', NULL); }
+static void update_add(MemoryListener *listener, MemoryRegionSection *s) { update_event(listener, 'a', s); }
+static void update_del(MemoryListener *listener, MemoryRegionSection *s) { update_event(listener, 'd', s); }
+static void update_nop(MemoryListener *listener, MemoryRegionSection *s) { update_event(listener, 'n', s); }
+static void update_start(MemoryListener *listener, MemoryRegionSection *s, int old, int next)
+{
+    if (update_recording) { CHECK(old == 0 && next == (1 << DIRTY_MEMORY_VGA)); }
+    update_event(listener, 's', s);
+}
+static void update_stop(MemoryListener *listener, MemoryRegionSection *s, int old, int next)
+{
+    if (update_recording) { CHECK(old == (1 << DIRTY_MEMORY_VGA) && next == 0); }
+    update_event(listener, 't', s);
+}
+static void update_event_add(MemoryListener *listener, MemoryRegionSection *s,
+                             bool match, uint64_t data, EventNotifier *notifier)
+{ update_event(listener, 'e', s); }
+static void update_event_del(MemoryListener *listener, MemoryRegionSection *s,
+                             bool match, uint64_t data, EventNotifier *notifier)
+{ update_event(listener, 'f', s); }
+static void update_expect(const char *expected)
+{
+    if (strcmp(update_trace, expected)) {
+        fprintf(stderr, "update trace: %s expected: %s\n", update_trace, expected);
+    }
+    CHECK(!strcmp(update_trace, expected));
+    update_trace_size = 0;
+    update_trace[0] = 0;
+}
+static void update_contracts(void)
+{
+    static MemoryRegion update_root, update_leaf, update_peer;
+    static AddressSpace update_space;
+    static UpdateListener states[2];
+    EventNotifier notifier;
+    memory_region_init(&update_root, NULL, "updates-root", 0x1000);
+    memory_region_init_io(&update_leaf, NULL, &io, (void *)12, "updates-leaf", 0x100);
+    memory_region_add_subregion(&update_root, 0x100, &update_leaf);
+    address_space_init(&update_space, &update_root, "updates-space");
+    for (unsigned index = 0; index < 2; index++) {
+        states[index].id = '0' + index;
+        states[index].listener = (MemoryListener) { .priority = 10 + index,
+            .begin = update_begin, .commit = update_commit,
+            .region_add = update_add, .region_del = update_del, .region_nop = update_nop,
+            .log_start = update_start, .log_stop = update_stop,
+            .eventfd_add = update_event_add, .eventfd_del = update_event_del };
+        memory_listener_register(&states[index].listener, &update_space);
+    }
+    update_recording = true;
+    update_before = address_space_to_flatview(&update_space);
+    memory_region_set_readonly(&update_leaf, true);
+    update_expect("b0b1d1d0a0a1c0c1");
+    update_before = address_space_to_flatview(&update_space);
+    memory_region_set_log(&update_leaf, true, DIRTY_MEMORY_VGA);
+    update_expect("b0b1n0n1s0s1c0c1");
+    update_before = address_space_to_flatview(&update_space);
+    memory_region_set_log(&update_leaf, false, DIRTY_MEMORY_VGA);
+    update_expect("b0b1n0n1t1t0c0c1");
+    update_before = address_space_to_flatview(&update_space);
+    memory_region_transaction_begin();
+    memory_region_set_address(&update_leaf, 0x200);
+    memory_region_set_size(&update_leaf, 0x80);
+    memory_region_transaction_commit();
+    update_expect("b0b1d1d0a0a1c0c1");
+    update_before = address_space_to_flatview(&update_space);
+    CHECK(event_notifier_init(&notifier, false) == 0);
+    memory_region_add_eventfd(&update_leaf, 0, 4, false, 0, &notifier);
+    update_expect("e1e0");
+    CHECK(address_space_to_flatview(&update_space) == update_before);
+    memory_region_del_eventfd(&update_leaf, 0, 4, false, 0, &notifier);
+    update_expect("f0f1");
+    CHECK(address_space_to_flatview(&update_space) == update_before);
+    event_notifier_cleanup(&notifier);
+    memory_region_transaction_begin();
+    memory_region_transaction_commit();
+    update_expect("");
+    update_before = address_space_to_flatview(&update_space);
+    memory_region_init_io(&update_peer, NULL, &io, (void *)13, "updates-peer", 0x80);
+    memory_region_add_subregion(&update_root, 0x400, &update_peer);
+    update_expect("b0b1n0n1a0a1c0c1");
+    update_before = address_space_to_flatview(&update_space);
+    memory_region_set_address(&update_leaf, 0x600);
+    update_expect("b0b1d1d0n0n1a0a1c0c1");
+    update_before = address_space_to_flatview(&update_space);
+    memory_region_del_subregion(&update_root, &update_peer);
+    update_expect("b0b1d1d0n0n1c0c1");
+    update_recording = false;
+    for (unsigned index = 0; index < 2; index++) {
+        memory_listener_unregister(&states[index].listener);
+    }
+    address_space_destroy(&update_space);
+    fprintf(stdout, "memory updates: priorities=2 mapping=5 logging=2 eventfd=2 noop=1\n");
+}
+
+static void listener_coalesced_add(MemoryListener *listener, MemoryRegionSection *section,
+                                    hwaddr address, hwaddr length)
+{
+    if (update_recording) { CHECK(address == 0x120 && length == 0x10); }
+    update_event(listener, 'q', section);
+}
+static void listener_coalesced_del(MemoryListener *listener, MemoryRegionSection *section,
+                                    hwaddr address, hwaddr length)
+{
+    if (update_recording) { CHECK(address == 0x120 && length == 0x10); }
+    update_event(listener, 'r', section);
+}
+static void listener_contracts(void)
+{
+    static MemoryRegion replay_root, replay_leaf;
+    static AddressSpace replay_space;
+    static UpdateListener states[3];
+    EventNotifier notifier;
+    memory_region_init(&replay_root, NULL, "listeners-root", 0x1000);
+    memory_region_init_io(&replay_leaf, NULL, &io, (void *)14, "listeners-leaf", 0x100);
+    memory_region_add_subregion(&replay_root, 0x100, &replay_leaf);
+    memory_region_add_coalescing(&replay_leaf, 0x20, 0x10);
+    memory_region_set_log(&replay_leaf, true, DIRTY_MEMORY_VGA);
+    address_space_init(&replay_space, &replay_root, "listeners-space");
+    CHECK(event_notifier_init(&notifier, false) == 0);
+    update_before = address_space_to_flatview(&replay_space);
+    update_recording = true;
+    for (unsigned index = 0; index < 3; index++) {
+        states[index].id = '0' + index;
+        states[index].listener = (MemoryListener) { .priority = index ? 10 : 20,
+            .begin = update_begin, .commit = update_commit,
+            .region_add = update_add, .region_del = update_del, .region_nop = update_nop,
+            .log_start = update_start, .log_stop = update_stop,
+            .eventfd_add = update_event_add, .eventfd_del = update_event_del,
+            .coalesced_io_add = listener_coalesced_add, .coalesced_io_del = listener_coalesced_del };
+        memory_listener_register(&states[index].listener, &replay_space);
+        update_expect(index == 0 ? "b0a0q0s0c0" : index == 1 ? "b1a1q1s1e1c1" : "b2a2q2s2e2c2");
+        CHECK(replay_space.ioeventfd_notifiers == index + 1);
+        if (index == 0) {
+            memory_region_add_eventfd(&replay_leaf, 0, 4, false, 0, &notifier);
+            update_expect("e0");
+        }
+    }
+    CHECK(QTAILQ_FIRST(&replay_space.listeners) == &states[1].listener);
+    CHECK(QTAILQ_NEXT(&states[1].listener, link_as) == &states[2].listener);
+    CHECK(QTAILQ_LAST(&replay_space.listeners) == &states[0].listener);
+    memory_listener_unregister(&states[1].listener);
+    update_expect("b1t1r1d1f1c1");
+    CHECK(!states[1].listener.address_space && replay_space.ioeventfd_notifiers == 2);
+    memory_listener_unregister(&states[1].listener);
+    update_expect("");
+    memory_listener_register(&states[1].listener, &replay_space);
+    update_expect("b1a1q1s1e1c1");
+    CHECK(QTAILQ_FIRST(&replay_space.listeners) == &states[2].listener);
+    CHECK(QTAILQ_NEXT(&states[2].listener, link_as) == &states[1].listener);
+    memory_region_set_log(&replay_leaf, false, DIRTY_MEMORY_VGA);
+    update_expect("b2b1b0n2n1n0t0t1t2c2c1c0");
+    update_before = address_space_to_flatview(&replay_space);
+    address_space_remove_listeners(&replay_space);
+    update_expect("b2r2d2f2c2b1r1d1f1c1b0r0d0f0c0");
+    CHECK(QTAILQ_EMPTY(&replay_space.listeners) && replay_space.ioeventfd_notifiers == 0);
+    for (unsigned index = 0; index < 3; index++) { CHECK(!states[index].listener.address_space); }
+    address_space_remove_listeners(&replay_space);
+    update_expect("");
+    update_recording = false;
+    memory_region_del_eventfd(&replay_leaf, 0, 4, false, 0, &notifier);
+    event_notifier_cleanup(&notifier);
+    address_space_destroy(&replay_space);
+    fprintf(stdout, "memory listeners: replay=3 equalPriority=1 reregister=1 idempotent=1 bulk=1\n");
+}
+
+typedef struct QueryVisit { unsigned count, limit; } QueryVisit;
+static bool query_visit(Int128 begin, Int128 length, const MemoryRegion *mr,
+                          hwaddr offset, void *opaque)
+{
+    QueryVisit *visit = opaque;
+    CHECK(mr && int128_gt(length, int128_zero()));
+    return ++visit->count >= visit->limit;
+}
+static void query_contracts(void)
+{
+    static MemoryRegion query_root, query_container, query_leaf, query_peer, orphan;
+    static AddressSpace query_space;
+    memory_region_init(&query_root, NULL, "query-root", 0x1000);
+    memory_region_init(&query_container, NULL, "query-container", 0x100);
+    memory_region_init_io(&query_leaf, NULL, &io, (void *)15, "query-leaf", 0x40);
+    memory_region_init_io(&query_peer, NULL, &io, (void *)16, "query-peer", 0x80);
+    memory_region_init(&orphan, NULL, "query-orphan", 0x100);
+    memory_region_set_readonly(&query_container, true);
+    memory_region_set_nonvolatile(&query_root, true);
+    memory_region_add_subregion(&query_container, 0x10, &query_leaf);
+    memory_region_add_subregion(&query_root, 0x200, &query_container);
+    memory_region_add_subregion(&query_root, 0x400, &query_peer);
+    address_space_init(&query_space, &query_root, "query-space");
+    MemoryRegionSection source = memory_region_find(&query_leaf, 3, 0x100);
+    CHECK(source.mr == &query_leaf && source.offset_within_address_space == 0x213);
+    CHECK(source.offset_within_region == 3 && int128_eq(source.size, int128_make64(0x3d)));
+    CHECK(source.readonly && source.nonvolatile);
+    MemoryRegionSection relative = memory_region_find(&query_container, 0x13, 0x100);
+    CHECK(relative.mr == source.mr && relative.fv == source.fv);
+    CHECK(relative.offset_within_region == source.offset_within_region && int128_eq(relative.size, source.size));
+    memory_region_unref(relative.mr);
+    FlatView *held = address_space_get_flatview(&query_space);
+    unsigned references = qatomic_read(&held->ref);
+    MemoryRegionSection *copy = memory_region_section_new_copy(&source);
+    CHECK(qatomic_read(&held->ref) == references + 1 && copy != &source);
+    CHECK(copy->mr == source.mr && copy->fv == held && copy->readonly && copy->nonvolatile);
+    memory_region_unref(source.mr);
+    QueryVisit visit = { .limit = 1 };
+    flatview_for_each_range(held, query_visit, &visit);
+    CHECK(visit.count == 1);
+    visit = (QueryVisit) { .limit = UINT_MAX };
+    flatview_for_each_range(held, query_visit, &visit);
+    CHECK(visit.count == 2);
+    MemoryRegionSection shape = { .fv = held };
+    MemoryRegionSection *view_only = memory_region_section_new_copy(&shape);
+    CHECK(!view_only->mr && view_only->fv == held && qatomic_read(&held->ref) == references + 2);
+    memory_region_section_free_copy(view_only);
+    CHECK(qatomic_read(&held->ref) == references + 1);
+    shape = (MemoryRegionSection) { .mr = &query_leaf };
+    MemoryRegionSection *region_only = memory_region_section_new_copy(&shape);
+    CHECK(region_only->mr == &query_leaf && !region_only->fv);
+    memory_region_section_free_copy(region_only);
+    CHECK(memory_region_present(&query_root, 0x213));
+    CHECK(memory_region_present(&query_container, 0x13));
+    CHECK(!memory_region_present(&query_leaf, 3));
+    CHECK(!memory_region_present(&query_root, 0x300));
+    CHECK(!memory_region_present(&orphan, 0));
+    MemoryRegionSection missing = memory_region_find(&orphan, 0, 1);
+    CHECK(!missing.mr && !missing.fv && !int128_nz(missing.size));
+    MemoryRegionSection *empty_copy = memory_region_section_new_copy(&missing);
+    CHECK(!empty_copy->mr && !empty_copy->fv && !int128_nz(empty_copy->size));
+    memory_region_section_free_copy(empty_copy);
+    flatview_unref(held);
+    memory_region_set_enabled(&query_leaf, false);
+    CHECK(!memory_region_present(&query_root, 0x213));
+    CHECK(copy->offset_within_address_space == 0x213 && copy->offset_within_region == 3);
+    CHECK(int128_eq(copy->size, int128_make64(0x3d)) && copy->readonly && copy->nonvolatile);
+    hwaddr offset = 0x213, length = 4;
+    CHECK(flatview_translate(copy->fv, offset, &offset, &length, false, MEMTXATTRS_UNSPECIFIED) == &query_leaf && offset == 3);
+    memory_region_section_free_copy(copy);
+    memory_region_set_enabled(&query_peer, false);
+    held = address_space_get_flatview(&query_space);
+    visit = (QueryVisit) { .limit = 1 };
+    flatview_for_each_range(held, query_visit, &visit);
+    CHECK(visit.count == 0);
+    flatview_unref(held);
+    address_space_destroy(&query_space);
+    fprintf(stdout, "memory queries: relative=2 copyShapes=4 retained=1 earlyStop=1 empty=1\n");
+}
+
+typedef struct EventRecord {
+    unsigned listener;
+    bool adding, match;
+    hwaddr address, size;
+    uint64_t data;
+    EventNotifier *notifier;
+} EventRecord;
+typedef struct EventListener { MemoryListener listener; unsigned id; } EventListener;
+static EventRecord event_records[64];
+static unsigned event_record_count;
+static void event_record(MemoryListener *listener, MemoryRegionSection *section,
+                          bool match, uint64_t data, EventNotifier *notifier, bool adding)
+{
+    CHECK(event_record_count < G_N_ELEMENTS(event_records));
+    CHECK(!section->mr && section->fv == address_space_to_flatview(listener->address_space));
+    EventListener *state = container_of(listener, EventListener, listener);
+    event_records[event_record_count++] = (EventRecord) { .listener = state->id,
+        .adding = adding, .match = match, .address = section->offset_within_address_space,
+        .size = int128_get64(section->size), .data = data, .notifier = notifier };
+}
+static void event_added(MemoryListener *listener, MemoryRegionSection *section,
+                         bool match, uint64_t data, EventNotifier *notifier)
+{ event_record(listener, section, match, data, notifier, true); }
+static void event_deleted(MemoryListener *listener, MemoryRegionSection *section,
+                           bool match, uint64_t data, EventNotifier *notifier)
+{ event_record(listener, section, match, data, notifier, false); }
+static void event_expect(bool adding, const hwaddr *addresses, unsigned count,
+                          unsigned size, bool match, uint64_t data, EventNotifier *notifier)
+{
+    CHECK(event_record_count == count * 2);
+    for (unsigned index = 0; index < count * 2; index++) {
+        EventRecord *record = &event_records[index];
+        CHECK(record->listener == (adding ? 1 - index % 2 : index % 2));
+        CHECK(record->adding == adding && record->address == addresses[index / 2]);
+        CHECK(record->size == size && record->match == match && record->data == data);
+        CHECK(record->notifier == notifier);
+    }
+    event_record_count = 0;
+}
+static void eventfd_contracts(void)
+{
+    static MemoryRegion event_root, event_leaf, event_alias, event_big;
+    static AddressSpace event_space;
+    static EventListener states[2];
+    static const MemoryRegionOps big_io = { .read = read_tag, .write = write_tag,
+        .endianness = DEVICE_BIG_ENDIAN, .valid = { .min_access_size = 1, .max_access_size = 8 },
+        .impl = { .min_access_size = 1, .max_access_size = 8 } };
+    EventNotifier notifiers[2];
+    CHECK(event_notifier_init(&notifiers[0], false) == 0);
+    CHECK(event_notifier_init(&notifiers[1], false) == 0);
+    memory_region_init(&event_root, NULL, "event-root", 0x1000);
+    memory_region_init_io(&event_leaf, NULL, &io, (void *)17, "event-leaf", 0x80);
+    memory_region_init_io(&event_big, NULL, &big_io, (void *)18, "event-big", 0x80);
+    memory_region_init_alias(&event_alias, NULL, "event-alias", &event_leaf, 0x20, 0x20);
+    memory_region_add_subregion(&event_root, 0x100, &event_leaf);
+    memory_region_add_subregion(&event_root, 0x400, &event_alias);
+    memory_region_add_subregion(&event_root, 0x600, &event_big);
+    address_space_init(&event_space, &event_root, "event-space");
+    for (unsigned index = 0; index < 2; index++) {
+        states[index].id = index;
+        states[index].listener = (MemoryListener) { .priority = index,
+            .eventfd_add = event_added, .eventfd_del = event_deleted };
+        memory_listener_register(&states[index].listener, &event_space);
+    }
+    const hwaddr matched[] = { 0x124, 0x404 }, any[] = { 0x108 }, wildcard[] = { 0x128, 0x408 }, big[] = { 0x604 };
+    FlatView *unchanged = address_space_to_flatview(&event_space);
+    memory_region_add_eventfd(&event_leaf, 0x24, 4, true, 0x11223344, &notifiers[0]);
+    event_expect(true, matched, 2, 4, true, 0x11223344, &notifiers[0]);
+    memory_region_add_eventfd(&event_leaf, 8, 2, false, 0, &notifiers[1]);
+    event_expect(true, any, 1, 2, false, 0, &notifiers[1]);
+    memory_region_add_eventfd(&event_leaf, 0x28, 0, false, 0, &notifiers[1]);
+    event_expect(true, wildcard, 2, 0, false, 0, &notifiers[1]);
+    memory_region_add_eventfd(&event_leaf, 0x24, 4, true, 0x11223344, &notifiers[0]);
+    event_expect(true, matched, 2, 4, true, 0x11223344, &notifiers[0]);
+    memory_region_del_eventfd(&event_leaf, 0x24, 4, true, 0x11223344, &notifiers[0]);
+    event_expect(false, matched, 2, 4, true, 0x11223344, &notifiers[0]);
+    memory_region_add_eventfd(&event_big, 4, 4, true, 0x11223344, &notifiers[0]);
+    event_expect(true, big, 1, 4, true, 0x44332211, &notifiers[0]);
+    CHECK(unchanged == address_space_to_flatview(&event_space));
+    uint32_t value = 0x11223344;
+    CHECK(address_space_write(&event_space, 0x124, MEMTXATTRS_UNSPECIFIED, &value, 4) == MEMTX_OK);
+    CHECK(event_notifier_test_and_clear(&notifiers[0]) == 1);
+    value = 0x55667788;
+    CHECK(address_space_write(&event_space, 0x124, MEMTXATTRS_UNSPECIFIED, &value, 4) == MEMTX_OK);
+    CHECK(event_notifier_test_and_clear(&notifiers[0]) == 0);
+    CHECK(address_space_write(&event_space, 0x128, MEMTXATTRS_UNSPECIFIED, &value, 1) == MEMTX_OK);
+    CHECK(event_notifier_test_and_clear(&notifiers[1]) == 1);
+    value = 0x11223344;
+    CHECK(address_space_write(&event_space, 0x404, MEMTXATTRS_UNSPECIFIED, &value, 4) == MEMTX_OK);
+    CHECK(event_notifier_test_and_clear(&notifiers[0]) == 1);
+    CHECK(address_space_write(&event_space, 0x604, MEMTXATTRS_UNSPECIFIED, &value, 4) == MEMTX_OK);
+    CHECK(event_notifier_test_and_clear(&notifiers[0]) == 1);
+    memory_region_del_eventfd(&event_leaf, 0x28, 0, false, 0, &notifiers[1]);
+    event_expect(false, wildcard, 2, 0, false, 0, &notifiers[1]);
+    memory_region_del_eventfd(&event_leaf, 8, 2, false, 0, &notifiers[1]);
+    event_expect(false, any, 1, 2, false, 0, &notifiers[1]);
+    memory_region_set_enabled(&event_leaf, false);
+    event_expect(false, matched, 2, 4, true, 0x11223344, &notifiers[0]);
+    memory_region_set_enabled(&event_leaf, true);
+    event_expect(true, matched, 2, 4, true, 0x11223344, &notifiers[0]);
+    memory_region_del_eventfd(&event_leaf, 0x24, 4, true, 0x11223344, &notifiers[0]);
+    event_expect(false, matched, 2, 4, true, 0x11223344, &notifiers[0]);
+    memory_region_del_eventfd(&event_big, 4, 4, true, 0x11223344, &notifiers[0]);
+    event_expect(false, big, 1, 4, true, 0x44332211, &notifiers[0]);
+    CHECK(event_leaf.ioeventfd_nb == 0 && event_big.ioeventfd_nb == 0);
+    address_space_remove_listeners(&event_space);
+    CHECK(event_record_count == 0 && event_space.ioeventfd_notifiers == 0);
+    address_space_destroy(&event_space);
+    event_notifier_cleanup(&notifiers[0]); event_notifier_cleanup(&notifiers[1]);
+    fprintf(stdout, "memory eventfds: alias=2 duplicate=1 wildcard=1 endian=1 signals=4 filter=1 remap=1\n");
+}
+
+typedef struct CoalescedRecord { hwaddr address, length; bool adding; } CoalescedRecord;
+static CoalescedRecord coalesced_records[16];
+static unsigned coalesced_count;
+static void coalesced_capture(MemoryListener *listener, MemoryRegionSection *section,
+                               hwaddr address, hwaddr length, bool adding)
+{
+    g_assert(coalesced_count < G_N_ELEMENTS(coalesced_records));
+    g_assert(section->mr && section->fv == address_space_to_flatview(listener->address_space));
+    coalesced_records[coalesced_count++] = (CoalescedRecord) { address, length, adding };
+}
+static void coalesced_added(MemoryListener *listener, MemoryRegionSection *section, hwaddr address, hwaddr length)
+{ coalesced_capture(listener, section, address, length, true); }
+static void coalesced_deleted(MemoryListener *listener, MemoryRegionSection *section, hwaddr address, hwaddr length)
+{ coalesced_capture(listener, section, address, length, false); }
+static bool coalesced_at(unsigned index, hwaddr address, hwaddr length, bool adding)
+{
+    return index < coalesced_count && coalesced_records[index].address == address &&
+        coalesced_records[index].length == length && coalesced_records[index].adding == adding;
+}
+static void coalesced_contracts(void)
+{
+    static MemoryRegion coal_root, coal_leaf, coal_alias;
+    static AddressSpace coal_space;
+    static MemoryListener listener = { .coalesced_io_add = coalesced_added, .coalesced_io_del = coalesced_deleted };
+    bool upstream = !g_strcmp0(g_getenv("LQEMU_TEST_UPSTREAM_MEMORY"), "1");
+    memory_region_init(&coal_root, NULL, "coalesced-root", 0x1000);
+    memory_region_init_io(&coal_leaf, NULL, &io, (void *)19, "coalesced-leaf", 0x80);
+    memory_region_init_alias(&coal_alias, NULL, "coalesced-alias", &coal_leaf, 0x20, 0x20);
+    memory_region_add_subregion(&coal_root, 0x100, &coal_leaf);
+    memory_region_add_subregion(&coal_root, 0x400, &coal_alias);
+    memory_region_add_coalescing(&coal_leaf, 0, 0x10);
+    memory_region_add_coalescing(&coal_leaf, 0x24, 0x20);
+    address_space_init(&coal_space, &coal_root, "coalesced-space");
+    memory_listener_register(&listener, &coal_space);
+    CHECK(coalesced_count == (upstream ? 2 : 3));
+    CHECK(coalesced_at(0, 0x100, 0x10, true) && coalesced_at(1, 0x124, 0x20, true));
+    CHECK(upstream || coalesced_at(2, 0x404, 0x1c, true));
+    coalesced_count = 0;
+    memory_region_add_coalescing(&coal_leaf, 0x30, 4);
+    CHECK(coalesced_count == 2 && coalesced_at(0, 0x130, 4, true) && coalesced_at(1, 0x410, 4, true));
+    CHECK(coal_leaf.flush_coalesced_mmio);
+    memory_region_clear_flush_coalesced(&coal_leaf);
+    CHECK(coal_leaf.flush_coalesced_mmio);
+    coalesced_count = 0;
+    memory_listener_unregister(&listener);
+    CHECK(coalesced_count == (upstream ? 3 : 5));
+    CHECK(coalesced_at(0, 0x100, 0x10, false) && coalesced_at(1, 0x124, 0x20, false) && coalesced_at(2, 0x130, 4, false));
+    CHECK(upstream || (coalesced_at(3, 0x404, 0x1c, false) && coalesced_at(4, 0x410, 4, false)));
+    memory_region_clear_coalescing(&coal_leaf);
+    CHECK(QTAILQ_EMPTY(&coal_leaf.coalesced) && !coal_leaf.flush_coalesced_mmio);
+    memory_region_set_flush_coalesced(&coal_leaf);
+    memory_region_clear_flush_coalesced(&coal_leaf);
+    CHECK(!coal_leaf.flush_coalesced_mmio);
+    memory_region_set_coalescing(&coal_leaf);
+    coalesced_count = 0;
+    memory_listener_register(&listener, &coal_space);
+    CHECK(coalesced_count == 2 && coalesced_at(0, 0x100, 0x80, true) && coalesced_at(1, 0x400, 0x20, true));
+    coalesced_count = 0;
+    memory_listener_unregister(&listener);
+    CHECK(coalesced_count == 2 && coalesced_at(0, 0x100, 0x80, false) && coalesced_at(1, 0x400, 0x20, false));
+    memory_region_clear_coalescing(&coal_leaf);
+    address_space_destroy(&coal_space);
+    fprintf(stdout, "memory coalesced: clipping=1 live=1 flush=1 replay=%s\n", upstream ? "legacy-gap" : "complete");
+}
+
+static void graph_find(MemoryRegion *root, hwaddr address, MemoryRegion *expected, hwaddr offset)
+{
+    MemoryRegionSection section = memory_region_find(root, address, 1);
+    CHECK(section.mr == expected);
+    CHECK(!expected || section.offset_within_region == offset);
+    if (section.mr) { memory_region_unref(section.mr); }
+}
+static void graph_contracts(void)
+{
+    static MemoryRegion graph_root, leaf_a, leaf_b, leaf_c, target, link_a, link_b;
+    static AddressSpace graph_space;
+    memory_region_init(&graph_root, NULL, "graph-root", 0x1000);
+    memory_region_init_io(&leaf_a, NULL, &io, (void *)20, "graph-a", 0x100);
+    memory_region_init_io(&leaf_b, NULL, &io, (void *)21, "graph-b", 0x100);
+    memory_region_init_io(&leaf_c, NULL, &io, (void *)22, "graph-c", 0x100);
+    memory_region_init_io(&target, NULL, &io, (void *)23, "graph-target", 0x100);
+    memory_region_init_alias(&link_a, NULL, "graph-link-a", &target, 0x10, 0x80);
+    memory_region_init_alias(&link_b, NULL, "graph-link-b", &link_a, 8, 0x40);
+    address_space_init(&graph_space, &graph_root, "graph-space");
+    memory_region_add_subregion_overlap(&graph_root, 0x100, &leaf_a, 5);
+    memory_region_add_subregion_overlap(&graph_root, 0x100, &leaf_b, 5);
+    graph_find(&graph_root, 0x100, &leaf_b, 0);
+    CHECK(QTAILQ_FIRST(&graph_root.subregions) == &leaf_b);
+    memory_region_set_address(&leaf_a, 0x200);
+    memory_region_set_address(&leaf_a, 0x100);
+    graph_find(&graph_root, 0x100, &leaf_a, 0);
+    CHECK(QTAILQ_FIRST(&graph_root.subregions) == &leaf_a);
+    memory_region_add_subregion_overlap(&graph_root, 0x100, &leaf_c, 10);
+    graph_find(&graph_root, 0x100, &leaf_c, 0);
+    memory_region_set_enabled(&leaf_c, false);
+    graph_find(&graph_root, 0x100, &leaf_a, 0);
+    memory_region_del_subregion(&graph_root, &leaf_a);
+    graph_find(&graph_root, 0x100, &leaf_b, 0);
+    CHECK(!leaf_a.container && !memory_region_is_mapped(&leaf_a));
+    memory_region_add_subregion(&graph_root, 0x100, &leaf_a);
+    CHECK(leaf_a.priority == 0);
+    graph_find(&graph_root, 0x100, &leaf_b, 0);
+    memory_region_del_subregion(&graph_root, &leaf_b);
+    graph_find(&graph_root, 0x100, &leaf_a, 0);
+    memory_region_add_subregion(&graph_root, 0x400, &link_b);
+    CHECK(link_a.mapped_via_alias == 1 && target.mapped_via_alias == 1);
+    CHECK(memory_region_is_mapped(&link_a) && memory_region_is_mapped(&target));
+    graph_find(&graph_root, 0x400, &target, 0x18);
+    memory_region_set_address(&link_b, 0x500);
+    CHECK(link_a.mapped_via_alias == 1 && target.mapped_via_alias == 1);
+    graph_find(&graph_root, 0x400, NULL, 0);
+    graph_find(&graph_root, 0x500, &target, 0x18);
+    memory_region_set_alias_offset(&link_b, 0x10);
+    graph_find(&graph_root, 0x500, &target, 0x20);
+    FlatView *unchanged = address_space_to_flatview(&graph_space);
+    memory_region_transaction_begin();
+    memory_region_set_address(&link_b, 0x500);
+    memory_region_set_alias_offset(&link_b, 0x10);
+    memory_region_set_enabled(&link_b, true);
+    memory_region_set_size(&link_b, 0x40);
+    memory_region_set_unmergeable(&link_b, false);
+    memory_region_transaction_commit();
+    CHECK(address_space_to_flatview(&graph_space) == unchanged);
+    memory_region_del_subregion(&graph_root, &link_b);
+    CHECK(link_a.mapped_via_alias == 0 && target.mapped_via_alias == 0);
+    CHECK(!memory_region_is_mapped(&target));
+    memory_region_set_address(&link_b, 0x700);
+    CHECK(link_b.addr == 0x700 && !link_b.container);
+    memory_region_add_subregion(&graph_root, 0x600, &link_a);
+    CHECK(target.mapped_via_alias == 1);
+    memory_region_del_subregion(&graph_root, &link_a);
+    CHECK(target.mapped_via_alias == 0);
+    memory_region_set_size(&target, UINT64_MAX);
+    CHECK(int128_eq(target.size, int128_2_64()));
+    memory_region_set_size(&target, 0);
+    CHECK(!int128_nz(target.size));
+    memory_region_set_enabled(&graph_root, false);
+    unchanged = address_space_to_flatview(&graph_space);
+    memory_region_del_subregion(&graph_root, &leaf_c);
+    memory_region_add_subregion_overlap(&graph_root, 0x100, &leaf_c, 10);
+    CHECK(address_space_to_flatview(&graph_space) == unchanged);
+    memory_region_set_enabled(&leaf_c, true);
+    memory_region_set_enabled(&graph_root, true);
+    graph_find(&graph_root, 0x100, &leaf_c, 0);
+    address_space_destroy(&graph_space);
+    fprintf(stdout, "memory graph: priority=1 tieMove=1 aliases=2 counts=1 noop=1 sizes=2 disabled=1\n");
+}
+
+typedef struct RegionOwner { Object parent; MemoryRegion leaf; AddressSpace spaces[2]; } RegionOwner;
+static int region_owner_finalized, region_destructed;
+static void region_owner_finalize(Object *object) { qatomic_inc(&region_owner_finalized); }
+static void region_destruct(MemoryRegion *region) { qatomic_inc(&region_destructed); }
+static RegionOwner *region_owner_new(void)
+{
+    RegionOwner *owner = (RegionOwner *)object_new("lqemu-contract-region-owner");
+    memory_region_init_io(&owner->leaf, OBJECT(owner), &io, (void *)24, "owned-region", 0x100);
+    owner->leaf.destructor = region_destruct;
+    memory_region_add_coalescing(&owner->leaf, 0x10, 4);
+    return owner;
+}
+static void region_state_contracts(void)
+{
+    static const TypeInfo owner_type = { .name = "lqemu-contract-region-owner", .parent = TYPE_OBJECT,
+        .instance_size = sizeof(RegionOwner), .instance_finalize = region_owner_finalize };
+    static MemoryRegion state_root, permanent;
+    static AddressSpace state_space;
+    type_register_static(&owner_type);
+    memory_region_ref(NULL); memory_region_unref(NULL);
+    RegionOwner *owner = region_owner_new();
+    CHECK(memory_region_owner(&owner->leaf) == OBJECT(owner));
+    CHECK(!strcmp(memory_region_name(&owner->leaf), "owned-region"));
+    CHECK(memory_region_size(&owner->leaf) == 0x100);
+    CHECK(!memory_region_is_ram_device(&owner->leaf) && !memory_region_is_protected(&owner->leaf));
+    CHECK(!memory_region_has_guest_memfd(&owner->leaf));
+    uint32_t references = OBJECT(owner)->ref;
+    memory_region_ref(&owner->leaf);
+    CHECK(OBJECT(owner)->ref == references + 1);
+    memory_region_unref(&owner->leaf);
+    CHECK(OBJECT(owner)->ref == references);
+    MemoryRegionSection source = { .mr = &owner->leaf };
+    MemoryRegionSection *copy = memory_region_section_new_copy(&source);
+    object_unref(OBJECT(owner));
+    CHECK(qatomic_read(&region_owner_finalized) == 0 && qatomic_read(&region_destructed) == 0);
+    memory_region_section_free_copy(copy);
+    CHECK(qatomic_read(&region_owner_finalized) == 1 && qatomic_read(&region_destructed) == 1);
+    memory_region_init_io(&permanent, NULL, &io, (void *)25, "permanent-region", 0x100);
+    references = OBJECT(&permanent)->ref;
+    memory_region_ref(&permanent); memory_region_unref(&permanent);
+    CHECK(OBJECT(&permanent)->ref == references);
+    memory_region_init(&state_root, NULL, "region-state-root", 0x1000);
+    address_space_init(&state_space, &state_root, "region-state-space");
+    owner = region_owner_new();
+    memory_region_add_subregion(&state_root, 0x100, &owner->leaf);
+    FlatView *unchanged = address_space_to_flatview(&state_space);
+    memory_region_set_readonly(&owner->leaf, false);
+    memory_region_set_nonvolatile(&owner->leaf, false);
+    memory_region_rom_device_set_romd(&owner->leaf, owner->leaf.romd_mode);
+    CHECK(address_space_to_flatview(&state_space) == unchanged);
+    memory_region_transaction_begin();
+    memory_region_set_readonly(&owner->leaf, true);
+    memory_region_set_nonvolatile(&owner->leaf, true);
+    memory_region_transaction_commit();
+    CHECK(address_space_to_flatview(&state_space) != unchanged);
+    source = memory_region_find(&state_root, 0x110, 4);
+    CHECK(source.mr == &owner->leaf && source.readonly && source.nonvolatile);
+    copy = memory_region_section_new_copy(&source);
+    memory_region_unref(source.mr);
+    memory_region_del_subregion(&state_root, &owner->leaf);
+    object_unref(OBJECT(owner));
+    drain_call_rcu();
+    CHECK(qatomic_read(&region_owner_finalized) == 1 && qatomic_read(&region_destructed) == 1);
+    hwaddr offset = 0x110, length = 4;
+    CHECK(flatview_translate(copy->fv, offset, &offset, &length, false, MEMTXATTRS_UNSPECIFIED) == copy->mr && offset == 0x10);
+    CHECK(copy->readonly && copy->nonvolatile && memory_region_owner(copy->mr));
+    memory_region_section_free_copy(copy);
+    drain_call_rcu();
+    CHECK(qatomic_read(&region_owner_finalized) == 2 && qatomic_read(&region_destructed) == 2);
+    address_space_destroy(&state_space);
+    fprintf(stdout, "memory region state: owned=2 finalized=2 deferred=1 attributes=1 permanent=1\n");
+}
+
+static void region_init_contracts(void)
+{
+    static MemoryRegion init_root, first, second, escaped, nameless, empty_name, unicode_name;
+    static const TypeInfo owner_type = { .name = "lqemu-contract-init-owner", .parent = TYPE_OBJECT,
+        .instance_size = sizeof(Object) };
+    type_register_static(&owner_type);
+    Object *owner = object_new(owner_type.name);
+    object_property_add_child(object_get_root(), "lqemu-region-init-contract", owner);
+    memory_region_init(&init_root, owner, "container", UINT64_MAX);
+    memory_region_init_io(&first, owner, &io, (void *)26, "plain", 0x100);
+    memory_region_init_io(&second, owner, &io, (void *)27, "plain", 0x200);
+    memory_region_init(&escaped, owner, "x/y[z]\\q", 0);
+    memory_region_init(&empty_name, owner, "", 0);
+    memory_region_init(&unicode_name, owner, "ação", 0x10);
+    memory_region_init(&nameless, owner, NULL, 0x40);
+    CHECK(nameless.enabled && nameless.romd_mode && !nameless.readonly && !nameless.nonvolatile);
+    CHECK(nameless.ops && nameless.destructor && QTAILQ_EMPTY(&nameless.subregions) && QTAILQ_EMPTY(&nameless.coalesced));
+    CHECK(nameless.owner == owner && !OBJECT(&nameless)->parent && !nameless.name);
+    CHECK(!strcmp(object_get_canonical_path_component(OBJECT(&first)), "plain[0]"));
+    CHECK(!strcmp(object_get_canonical_path_component(OBJECT(&second)), "plain[1]"));
+    CHECK(!strcmp(object_get_canonical_path_component(OBJECT(&escaped)), "x\\x2fy\\x5bz\\x5d\\x5cq[0]"));
+    CHECK(!strcmp(memory_region_name(&escaped), "x/y[z]\\q"));
+    CHECK(!strcmp(object_get_canonical_path_component(OBJECT(&empty_name)), "[0]"));
+    CHECK(!strcmp(memory_region_name(&unicode_name), "ação"));
+    CHECK(!strcmp(object_get_canonical_path_component(OBJECT(&unicode_name)), "ação[0]"));
+    object_property_add_child(owner, "manual", OBJECT(&nameless));
+    object_unref(OBJECT(&nameless));
+    CHECK(!strcmp(memory_region_name(&nameless), "manual"));
+    CHECK(memory_region_owner(&nameless) == owner);
+    CHECK(object_property_get_uint(OBJECT(&init_root), "size", &error_abort) == UINT64_MAX);
+    CHECK(int128_eq(init_root.size, int128_2_64()));
+    char *path = object_property_get_str(OBJECT(&first), "container", &error_abort);
+    CHECK(!strcmp(path, ""));
+    g_free(path);
+    memory_region_add_subregion_overlap(&init_root, 0x80, &first, -7);
+    CHECK(object_property_get_link(OBJECT(&first), "container", &error_abort) == OBJECT(&init_root));
+    path = object_property_get_str(OBJECT(&first), "container", &error_abort);
+    char *expected = object_get_canonical_path(OBJECT(&init_root));
+    CHECK(!strcmp(path, expected));
+    g_free(path); g_free(expected);
+    CHECK(object_property_get_uint(OBJECT(&first), "addr", &error_abort) == 0x80);
+    CHECK(object_property_get_int(OBJECT(&first), "priority", &error_abort) == -7);
+    CHECK(object_property_get_uint(OBJECT(&first), "size", &error_abort) == 0x100);
+    const char *properties[] = { "addr", "priority", "size" };
+    for (unsigned index = 0; index < G_N_ELEMENTS(properties); index++) {
+        Error *error = NULL;
+        CHECK(!object_property_set_int(OBJECT(&first), properties[index], 1, &error));
+        CHECK(error != NULL);
+        error_free(error);
+    }
+    CHECK(first.addr == 0x80 && first.priority == -7 && memory_region_size(&first) == 0x100);
+    memory_region_del_subregion(&init_root, &first);
+    path = object_property_get_str(OBJECT(&first), "container", &error_abort);
+    CHECK(!strcmp(path, ""));
+    g_free(path);
+    object_unparent(owner);
+    object_unref(owner);
+    fprintf(stdout, "memory region init: escape=1 duplicate=1 properties=4 readonly=3 defaults=1 lazy=1\n");
+}
+
+static bool builder_accepts(void *opaque, hwaddr address, unsigned size, bool write, MemTxAttrs attrs)
+{ return true; }
+static MemTxResult builder_read_attrs(void *opaque, hwaddr address, uint64_t *data, unsigned size, MemTxAttrs attrs)
+{ *data = 0; return MEMTX_OK; }
+static unsigned builder_resize_calls;
+static void builder_resized(const char *name, uint64_t size, void *host)
+{
+    CHECK(name && size == 0x2000 && host);
+    builder_resize_calls++;
+}
+static void region_builder_contracts(void)
+{
+    static MemoryRegion io_regions[10], regions[8], builder_root;
+    static MemoryRegionOps operations[9];
+    static AddressSpace builder_space;
+    Object *owner = object_new("lqemu-contract-init-owner");
+    object_property_add_child(object_get_root(), "lqemu-region-builder-contract", owner);
+    for (unsigned index = 0; index < 9; index++) { operations[index] = io; }
+    operations[1].valid.min_access_size = 2; operations[1].valid.max_access_size = 4;
+    operations[1].impl.max_access_size = 2;
+    operations[2].impl.min_access_size = 4;
+    operations[3].endianness = DEVICE_BIG_ENDIAN;
+    operations[4].read_with_attrs = builder_read_attrs;
+    operations[5].valid.accepts = builder_accepts;
+    operations[6].read = NULL; operations[7].write = NULL;
+    operations[8].valid.min_access_size = operations[8].valid.max_access_size = 0;
+    operations[8].impl.min_access_size = operations[8].impl.max_access_size = 0;
+    const unsigned masks[] = { 7, 2, 4, 0, 0, 0, 0, 0, 7, 0 };
+    for (unsigned index = 0; index < 10; index++) {
+        memory_region_init_io(&io_regions[index], owner, index == 9 ? NULL : &operations[index],
+            (void *)28, "builder-io", 0x100);
+        CHECK(io_regions[index].plain_io_sizes == masks[index]);
+        CHECK(io_regions[index].plain_io32 == !!(masks[index] & 4));
+        CHECK(io_regions[index].terminates && io_regions[index].opaque == (void *)28 && !io_regions[index].ram);
+    }
+    uint8_t *external = qemu_memalign(4096, 4096), *device = qemu_memalign(4096, 4096);
+    memset(external, 0x5a, 4096); memset(device, 0x6b, 4096);
+    CHECK(memory_region_init_ram_nomigrate(&regions[0], owner, "builder-ram", 0x1000, &error_abort));
+    CHECK(memory_region_init_ram_flags_nomigrate(&regions[1], owner, "builder-flags", 0x1000, 0, &error_abort));
+    memory_region_init_ram_ptr(&regions[2], owner, "builder-pointer", 0x1000, external);
+    memory_region_init_ram_device_ptr(&regions[3], owner, "builder-device", 0x1000, device);
+    CHECK(memory_region_init_rom_nomigrate(&regions[4], owner, "builder-rom", 0x1000, &error_abort));
+    CHECK(memory_region_init_rom_device_nomigrate(&regions[5], owner, &io, (void *)9, "builder-rom-device", 0x1000, &error_abort));
+    memory_region_init_alias(&regions[6], owner, "builder-alias", &regions[2], 0x100, 0x100);
+    CHECK(memory_region_init_resizeable_ram(&regions[7], owner, "builder-resize", 0x1000, 0x2000, builder_resized, &error_abort));
+    CHECK(regions[0].ram && regions[1].ram && regions[2].ram && regions[3].ram);
+    CHECK(regions[3].ram_device && regions[3].opaque == &regions[3]);
+    CHECK(regions[4].ram && regions[4].readonly && !regions[4].rom_device);
+    CHECK(regions[5].rom_device && !regions[5].ram && regions[5].romd_mode);
+    CHECK(regions[6].alias == &regions[2] && regions[6].alias_offset == 0x100 && !regions[6].terminates);
+    CHECK(memory_region_get_ram_ptr(&regions[2]) == external);
+    CHECK(memory_region_get_ram_ptr(&regions[3]) == device);
+    CHECK(memory_region_get_ram_ptr(&regions[6]) == external + 0x100);
+    memory_region_ram_resize(&regions[7], 0x2000, &error_abort);
+    CHECK(builder_resize_calls == 1 && memory_region_size(&regions[7]) == 0x2000);
+    memset(memory_region_get_ram_ptr(&regions[4]), 0x3c, 0x1000);
+    memset(memory_region_get_ram_ptr(&regions[5]), 0x4d, 0x1000);
+    memory_region_init(&builder_root, NULL, "builder-root", 0x10000);
+    const hwaddr addresses[] = { 0x1000, 0x2000, 0x3000, 0x4000, 0x5000, 0x6000, 0x8000, 0xa000 };
+    for (unsigned index = 0; index < 8; index++) { memory_region_add_subregion(&builder_root, addresses[index], &regions[index]); }
+    address_space_init(&builder_space, &builder_root, "builder-space");
+    uint32_t value = 0x11223344, result = 0;
+    CHECK(address_space_write(&builder_space, 0x1000, MEMTXATTRS_UNSPECIFIED, &value, 4) == MEMTX_OK);
+    CHECK(address_space_read(&builder_space, 0x1000, MEMTXATTRS_UNSPECIFIED, &result, 4) == MEMTX_OK && result == value);
+    CHECK(address_space_write(&builder_space, 0x8000, MEMTXATTRS_UNSPECIFIED, &value, 4) == MEMTX_OK);
+    CHECK(!memcmp(external + 0x100, &value, 4));
+    CHECK(address_space_write(&builder_space, 0x4000, MEMTXATTRS_UNSPECIFIED, &value, 4) == MEMTX_OK);
+    CHECK(!memcmp(device, &value, 4));
+    CHECK(address_space_write(&builder_space, 0x5000, MEMTXATTRS_UNSPECIFIED, &value, 4) != MEMTX_OK);
+    CHECK(address_space_read(&builder_space, 0x5000, MEMTXATTRS_UNSPECIFIED, &result, 4) == MEMTX_OK && result == 0x3c3c3c3c);
+    CHECK(address_space_read(&builder_space, 0x6000, MEMTXATTRS_UNSPECIFIED, &result, 4) == MEMTX_OK && result == 0x4d4d4d4d);
+    memory_region_rom_device_set_romd(&regions[5], false);
+    CHECK(address_space_read(&builder_space, 0x6000, MEMTXATTRS_UNSPECIFIED, &result, 4) == MEMTX_OK && result == 0x09090909);
+    for (unsigned index = 0; index < 8; index++) { memory_region_del_subregion(&builder_root, &regions[index]); }
+    address_space_destroy(&builder_space);
+    drain_call_rcu();
+    object_unparent(owner); object_unref(owner);
+    drain_call_rcu();
+    CHECK(!memcmp(external + 0x100, &value, 4) && !memcmp(device, &value, 4));
+    qemu_vfree(external); qemu_vfree(device);
+    fprintf(stdout, "memory region builders: ioMasks=10 ram=4 rom=2 alias=1 resize=1 external=2\n");
+}
+
+static void address_space_contracts(void)
+{
+    static MemoryRegion trigger;
+    bool upstream = !g_strcmp0(g_getenv("LQEMU_TEST_UPSTREAM_MEMORY"), "1");
+    memory_region_init(&trigger, NULL, "address-space-cache-trigger", 1);
+    unsigned initial = qatomic_read(&region_owner_finalized);
+    CHECK(qatomic_read(&region_destructed) == initial);
+    for (unsigned cycle = 0; cycle < 4; cycle++) {
+        RegionOwner *owner = region_owner_new();
+        AddressSpace *spaces = owner->spaces;
+        address_space_init(&spaces[0], &owner->leaf, NULL);
+        address_space_init(&spaces[1], &owner->leaf, "address-space-second");
+        CHECK(!strcmp(spaces[0].name, "anonymous") && !strcmp(spaces[1].name, "address-space-second"));
+        CHECK(spaces[0].max_bounce_buffer_size == DEFAULT_MAX_BOUNCE_BUFFER_SIZE && spaces[0].bounce_buffer_size == 0);
+        CHECK(spaces[0].ioeventfd_notifiers == 0 && QTAILQ_EMPTY(&spaces[0].listeners) && QLIST_EMPTY(&spaces[0].map_client_list));
+        FlatView *held = address_space_get_flatview(&spaces[0]);
+        CHECK(held == address_space_to_flatview(&spaces[1]));
+        object_unref(OBJECT(owner));
+        address_space_destroy(&spaces[0]);
+        drain_call_rcu(); drain_call_rcu();
+        CHECK(qatomic_read(&region_owner_finalized) == initial + cycle);
+        CHECK(address_space_to_flatview(&spaces[1]) == held);
+        hwaddr offset = 0x10, length = 4;
+        CHECK(flatview_translate(held, offset, &offset, &length, false, MEMTXATTRS_UNSPECIFIED) == &owner->leaf && offset == 0x10);
+        address_space_destroy(&spaces[1]);
+        drain_call_rcu(); drain_call_rcu();
+        CHECK(qatomic_read(&region_owner_finalized) == initial + cycle);
+        flatview_unref(held);
+        drain_call_rcu(); drain_call_rcu();
+        CHECK(qatomic_read(&region_owner_finalized) == initial + cycle + (upstream ? 0 : 1));
+        CHECK(qatomic_read(&region_destructed) == initial + cycle + (upstream ? 0 : 1));
+        /* Demonstrate the old retention explicitly, then release its stale
+         * cache entry through an unrelated topology change for clean teardown. */
+        memory_region_set_enabled(&trigger, !trigger.enabled);
+        drain_call_rcu(); drain_call_rcu();
+        CHECK(qatomic_read(&region_owner_finalized) == initial + cycle + 1);
+        CHECK(qatomic_read(&region_destructed) == initial + cycle + 1);
+    }
+    RegionOwner *owner = region_owner_new();
+    memory_region_set_enabled(&owner->leaf, false);
+    address_space_init(&owner->spaces[0], &owner->leaf, "address-space-empty-owned");
+    CHECK(address_space_to_flatview(&owner->spaces[0])->nr == 0);
+    AddressSpace *empty = &owner->spaces[0];
+    object_unref(OBJECT(owner));
+    address_space_destroy(empty);
+    drain_call_rcu(); drain_call_rcu();
+    CHECK(qatomic_read(&region_owner_finalized) == initial + 5 && qatomic_read(&region_destructed) == initial + 5);
+    fprintf(stdout, "memory address space: cycles=4 shared=1 retained=1 embedded=1 emptyOwner=1 cache=%s\n", upstream ? "legacy-retention" : "released");
+}
+
+typedef struct AccessPolicyState {
+    unsigned calls, reads, writes, size;
+    bool allow, writing;
+    hwaddr address;
+    MemTxAttrs attrs;
+    MemoryRegion *region;
+    const MemoryRegionOps *replacement;
+} AccessPolicyState;
+static bool access_policy_accepts(void *opaque, hwaddr address, unsigned size, bool writing, MemTxAttrs attrs)
+{
+    AccessPolicyState *state = opaque;
+    state->calls++; state->address = address; state->size = size; state->writing = writing; state->attrs = attrs;
+    if (state->replacement) { state->region->ops = state->replacement; state->replacement = NULL; }
+    return state->allow;
+}
+static uint64_t access_policy_read(void *opaque, hwaddr address, unsigned size)
+{ AccessPolicyState *state = opaque; state->reads++; return 0; }
+static void access_policy_write(void *opaque, hwaddr address, uint64_t value, unsigned size)
+{ AccessPolicyState *state = opaque; state->writes++; }
+static void access_policy_contracts(void)
+{
+    static MemoryRegion policy_region, unassigned, device_region;
+    static MemoryRegionOps policy_ops;
+    AccessPolicyState state = { 0 };
+    Object *owner = object_new("lqemu-contract-init-owner");
+    object_property_add_child(object_get_root(), "lqemu-access-policy-contract", owner);
+    policy_ops = (MemoryRegionOps) { .read = access_policy_read, .write = access_policy_write,
+        .endianness = DEVICE_LITTLE_ENDIAN };
+    memory_region_init_io(&policy_region, owner, &policy_ops, &state, "access-policy", 0x100);
+    typedef struct PolicyCase { unsigned minimum, maximum, address, size; bool unaligned, callback, allow, expected; } PolicyCase;
+    static const PolicyCase cases[] = {
+        {0,0,1,1,false,true,true,true}, {0,0,1,2,false,true,true,false},
+        {0,0,2,2,false,true,true,true}, {0,0,2,4,false,true,true,false},
+        {0,0,4,4,false,true,true,true}, {0,0,4,8,false,true,true,false},
+        {0,0,8,8,false,true,true,true}, {4,0,2,2,false,true,true,true},
+        {2,4,0,1,false,true,true,false}, {2,4,0,2,false,true,true,true},
+        {2,4,0,4,false,true,true,true}, {2,4,0,8,false,true,true,false},
+        {2,4,1,2,true,true,true,true}, {2,4,3,4,true,true,true,true},
+        {8,4,0,4,false,true,true,false}, {8,4,0,8,false,true,true,false},
+        {1,8,0,4,false,true,false,false}, {1,8,1,8,false,true,false,false},
+        {1,8,0,4,false,false,false,true}, {1,8,1,8,false,false,false,false},
+    };
+    for (unsigned index = 0; index < G_N_ELEMENTS(cases); index++) {
+        const PolicyCase *test = &cases[index];
+        policy_ops.valid.min_access_size = test->minimum;
+        policy_ops.valid.max_access_size = test->maximum;
+        policy_ops.valid.unaligned = test->unaligned;
+        policy_ops.valid.accepts = test->callback ? access_policy_accepts : NULL;
+        for (unsigned writing = 0; writing < 2; writing++) {
+            for (unsigned secure = 0; secure < 2; secure++) {
+                state.calls = 0; state.allow = test->allow;
+                MemTxAttrs attrs = { .secure = secure, .user = writing, .requester_id = 0x3344, .pid = 0x7a, .space = 2 };
+                CHECK(memory_region_access_valid(&policy_region, test->address, test->size, writing, attrs) == test->expected);
+                CHECK(state.calls == (test->callback ? 1 : 0));
+                CHECK(!test->callback || (state.address == test->address && state.size == test->size && state.writing == writing &&
+                    state.attrs.secure == secure && state.attrs.user == writing && state.attrs.requester_id == 0x3344 &&
+                    state.attrs.pid == 0x7a && state.attrs.space == 2 && !state.attrs.unspecified && !state.attrs.memory));
+            }
+        }
+    }
+    MemoryRegionOps replacement = policy_ops;
+    replacement.valid.min_access_size = 1; replacement.valid.max_access_size = 1;
+    replacement.valid.unaligned = true;
+    policy_ops.valid.accepts = access_policy_accepts;
+    policy_ops.valid.min_access_size = 1; policy_ops.valid.max_access_size = 8;
+    state.allow = true; state.calls = 0; state.region = &policy_region; state.replacement = &replacement;
+    CHECK(!memory_region_access_valid(&policy_region, 0, 4, false, MEMTXATTRS_UNSPECIFIED));
+    CHECK(policy_region.ops == &replacement && state.calls == 1);
+    policy_region.ops = &policy_ops;
+    state.allow = false; state.calls = 0;
+    uint64_t value = UINT64_MAX;
+    CHECK(memory_region_dispatch_read(&policy_region, 3, &value, MO_32, MEMTXATTRS_UNSPECIFIED) == MEMTX_DECODE_ERROR && value == 0);
+    CHECK(memory_region_dispatch_write(&policy_region, 3, 0x1234, MO_32, MEMTXATTRS_UNSPECIFIED) == MEMTX_DECODE_ERROR);
+    CHECK(state.calls == 2 && state.reads == 0 && state.writes == 0);
+    memory_region_init_io(&unassigned, owner, NULL, NULL, "access-unassigned", 0x100);
+    value = UINT64_MAX;
+    CHECK(memory_region_dispatch_read(&unassigned, 0, &value, MO_32, MEMTXATTRS_UNSPECIFIED) == MEMTX_DECODE_ERROR && value == 0);
+    CHECK(memory_region_dispatch_write(&unassigned, 0, 0x1234, MO_32, MEMTXATTRS_UNSPECIFIED) == MEMTX_DECODE_ERROR);
+    uint8_t *backing = qemu_memalign(4096, 4096);
+    memory_region_init_ram_device_ptr(&device_region, owner, "access-ram-device", 4096, backing);
+    for (unsigned size = 1; size <= 8; size *= 2) {
+        for (unsigned offset = 0; offset < 8; offset++) {
+            uint8_t expected[32];
+            memset(backing, 0xa5, 32); memset(expected, 0xa5, sizeof(expected));
+            value = UINT64_C(0xfedcba9876543210);
+            for (unsigned byte = 0; byte < size; byte++) { expected[offset + byte] = value >> (byte * 8); }
+            CHECK(memory_region_dispatch_write(&device_region, offset, value, size_memop(size) | MO_LE, MEMTXATTRS_UNSPECIFIED) == MEMTX_OK);
+            CHECK(!memcmp(backing, expected, sizeof(expected)));
+            uint64_t result = 0, mask = size == 8 ? UINT64_MAX : (UINT64_C(1) << (size * 8)) - 1;
+            CHECK(memory_region_dispatch_read(&device_region, offset, &result, size_memop(size) | MO_LE, MEMTXATTRS_UNSPECIFIED) == MEMTX_OK && result == (value & mask));
+        }
+    }
+    object_unparent(owner); object_unref(owner);
+    drain_call_rcu(); drain_call_rcu();
+    qemu_vfree(backing);
+    fprintf(stdout, "memory access policy: cases=20 attrs=4 reconfig=1 rejects=2 unassigned=2 ramWidths=4 unaligned=8\n");
+}
+
+int qemu_default_main(void)
+{ int status = qemu_main_loop(); qemu_cleanup(status); return status; }
+int (*qemu_main)(void) = qemu_default_main;
+int main(int argc, char **argv)
+{
+    qemu_init(argc, argv);
+    small_graph(); wide_graph(); nested_graph(); publication_contracts(); update_contracts(); listener_contracts(); query_contracts(); eventfd_contracts(); coalesced_contracts(); graph_contracts(); region_state_contracts(); region_init_contracts(); region_builder_contracts(); address_space_contracts(); access_policy_contracts();
+    fprintf(stdout, "memory topology contracts: %u checks %u snapshots digest=%016" PRIx64 "\n", checks, snapshots, digest);
+    fprintf(stdout, "memory view readers: threads=4 iterations=%" PRIu64 "\n", parallel_iterations);
+    fflush(stdout);
+    qemu_system_shutdown_request(SHUTDOWN_CAUSE_HOST_QMP_QUIT);
+    return qemu_default_main();
+}

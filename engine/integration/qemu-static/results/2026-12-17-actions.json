@@ -1,0 +1,58 @@
+{
+  "scope": "action-policy interface only in the Windows MCU development profile; not RCU/TCG teardown or distribution approval",
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "dll_sha256": "f52e8ce292eb5dc6c98b4bacb3ea1aaa9bd3badfccb7671aa09de37b07a7cffe",
+  "replacements": {
+    "system/runstate-action.c": {
+      "sha256": "9031167acd20ce441557b1b86993c85820adb97080a35373c6689207fa4511fc",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "objects": [
+        "libcommon.a.p/system_runstate-action.c.obj"
+      ]
+    },
+    "include/sysemu/runstate-action.h": {
+      "sha256": "ac762ce8a304714f72fde980d7b47211e67be30c866e94b893d1396afeb7b74c",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "object_count": 5
+    }
+  },
+  "differential_passed": true,
+  "differential_runs": 56,
+  "inventory_sha256": "8dc19474de9c1e15f05e889040e79bbfa622913cb32b2ff1dbfe6291cb47f4d7",
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "differential_sha256": "5ecc03ff00246d6b4e30c3d4054a9ec4d975a1c196967baa38e1461729f92c40",
+  "contracts_sha256": "f77683425c9fe3f30fa4ac3eabef0426032c2efb8dee22dfaf4e7e5f010febe4",
+  "qmp_sha256": "b56a7f681d4f6cb431183fe2e0bde3e66f2fd4a91ba4735aa0b383bfa0d1c1b1",
+  "functional_checks": {
+    "core_fiber_two_boards_reload": "passed",
+    "core_fiber_hal_rational_clock": "passed",
+    "standalone_qemu_gdb_regressions": "passed",
+    "msvc_engine_ctest": "14/14 passed",
+    "logs": [
+      {
+        "path": "C:/Temp/lqemu-actions-two.log",
+        "sha256": "dedf91ba6145ef3ac4f6abc9d800e11d81064cf86d915016b227b4e81045d580",
+        "fiber_creations": 2,
+        "main_returns": 2
+      },
+      {
+        "path": "C:/Temp/lqemu-actions-hal.log",
+        "sha256": "fe28e6f2b19ee5131626b8218d7569384c60460e29ad922920fd22b71fa998ee",
+        "fiber_creations": 2,
+        "main_returns": 2
+      }
+    ]
+  },
+  "source_hash_delta_from_pre_actions_inventory": [
+    "system/runstate-action.c",
+    "include/sysemu/runstate-action.h"
+  ]
+}

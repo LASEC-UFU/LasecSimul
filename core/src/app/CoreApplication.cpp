@@ -1783,7 +1783,11 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
         session.beginExecutionIfNeeded();
         const uint64_t attemptedId = session.runtimeState().sessionExecutionId;
         try {
-            session.scheduler().resume();
+            // A deterministic launch can register all MCU instances before the
+            // worker advances any virtual time. The default still resumes.
+            const auto options = msg.payloadJson.empty() ? nlohmann::json::object() : nlohmann::json::parse(msg.payloadJson);
+            if (options.value("startPaused", false)) session.scheduler().pause();
+            else session.scheduler().resume();
             session.scheduler().start();
         } catch (...) {
             session.abortExecutionIfCurrent(attemptedId);

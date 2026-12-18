@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<chip version="1" name="stm32f4" extends="stm32.xml">
+  <peripherals>
+    <peripheral name="RCC" ip="st-rcc" version="f4" base="0x40023800" size="0x400" clock="AHB"/>
+    <peripheral name="FLASH_IF" ip="st-flash" version="f4" base="0x40023c00" size="0x400" clock="AHB"/>
+    <peripheral name="PWR" ip="st-pwr" version="f4" base="0x40007000" size="0x400" clock="APB1"/>
+    <peripheral name="SYSCFG" ip="st-syscfg" version="f4" base="0x40013800" size="0x400" clock="APB2"/>
+    <peripheral name="DBGMCU" ip="st-dbgmcu" version="f4" base="0xe0042000" size="0x400" clock="AHB"/>
+    <peripheral name="EXTI" ip="st-exti" version="v1" base="0x40013c00" size="0x400" clock="APB2">
+      <irq name="line0" line="6"/><irq name="line1" line="7"/>
+      <irq name="line2" line="8"/><irq name="line3" line="9"/>
+      <irq name="line4" line="10"/><irq name="lines5-9" line="23"/>
+      <irq name="lines10-15" line="40"/>
+    </peripheral>
+  </peripherals>
+</chip>

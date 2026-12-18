@@ -52,3 +52,96 @@ O lado do Core está em `core/src/mcu/qemu/QemuProcessManager.cpp` (`QemuProcess
 - Os benchmarks: `node engine/benchmarks/run.mjs --suite realtime,idle --a <pasta> --b <pasta> --env-b LASECSIMUL_QEMU_INPROC=fiber`.
 - O aceite: `LASECSIMUL_QEMU_INPROC=fiber python scripts/qemu.py test <cópia da compilação oficial com a DLL>/qemu-system-xtensa.exe`
   (a cópia como irmã de `build/qemu/windows/dist`, para os testes de modelos acharem as compilações).
+
+## Saída cooperativa da vCPU em desenvolvimento
+
+`../qemu-static/stage_fiber_exit.py` adiciona à worktree própria um pedido de
+saída do laço da vCPU e a exportação opcional `lqemu_vcpu_prepare_stop`. Quando
+essa exportação existe, o Core pede a saída e retoma a fibra na worker dona,
+antes de pedir o shutdown do laço de E/S. A vCPU remove seu notifier RCU e seu
+registro de leitor, limpa `current_cpu`, solta a BQL e retorna ao trampoline do
+Core. O trampoline devolve o controle à fibra host: retornar diretamente de uma
+entrada de fibra Windows encerraria a thread inteira.
+
+`SimulationSession` encaminha a parada anterior à recarga e `stopMcuFirmware`
+pela fila de comandos. O encerramento da sessão também para as MCUs pela fila
+antes de encerrar a worker, deixando o restante do teardown depois do join.
+As DLLs anteriores, sem a exportação, mantêm o caminho de compatibilidade.
+
+`benchmarks/lib/stm32-fiber-exit.mjs` confere carga sem primeira instrução,
+seis recargas, parada em pausa/execução e parada final da sessão pausada. Exige
+o marcador real de remoção do leitor RCU e criação/saída na mesma thread dona.
+`../qemu-static/verify_fiber_exit.py` cruza esse resultado, Core/DLL, inventário
+e a campanha de 56 execuções. Evidência em
+`../qemu-static/results/2026-12-17-fiber-exit.json`.
+
+**O módulo ainda fica carregado.** Essa saída não encerra a thread RCU de
+callbacks, não libera a região TCG nem todos os recursos do chip e não aprova
+`FreeLibrary`. A medição anterior de retenção de memória permanece um problema
+aberto; o teste de saída não demonstra redução da memória privada por recarga.
+
+## Drenagem experimental da thread RCU de callbacks
+
+O passo seguinte em `../qemu-static/stage_rcu_exit.py` compõe os hooks de saída
+da fibra com a correção de propriedade do leitor RCU: o construtor da DLL roda
+na thread de IPC que chama `LoadLibrary`, mas `lqemu_main` roda em outra thread.
+`lqemu_set_fiber`, chamado pela mesma thread que carregou a DLL, remove o leitor
+do loader; a entrada principal registra seu próprio leitor e o remove ao retornar.
+Uma marca TLS confere registro/remoção balanceados.
+
+`LASECSIMUL_LQEMU_RCU_STOP=1` habilita a drenagem/junção no final da entrada
+principal, depois de a vCPU sair ou quando nunca chegou a executar. Recusa a
+junção se houver outros leitores registrados, libera a BQL durante o join e
+drena callbacks enfileirados pelos próprios callbacks antes de sair. Um produtor
+tardio depois do join é tratado como erro de lifecycle, em vez de deixar trabalho
+numa fila sem consumidor. O modo padrão mantém a thread de callbacks viva.
+
+`LASECSIMUL_LQEMU_RCU_SELFTEST=1`, junto da opção anterior, injeta quatro cadeias
+de 32 callbacks no início da drenagem. O teste exige os 128 completados antes
+do join. O fixture de seis recargas passou em 31 verificações; a candidata com
+a opção desligada passou nas 17 verificações normais. Evidência em
+`../qemu-static/results/2026-12-17-rcu-exit.json`.
+
+Isso **não torna seguro descarregar o módulo**: RAM, TCG, dispositivos, callbacks
+de saída do processo e outros recursos ainda precisam de encerramento integral.
+O teste não demonstra redução da memória por recarga nem ausência de todos os
+possíveis produtores tardios. Por isso a junção continua experimental e desligada
+por padrão, sem promoção de binários.
+
+## Liberação experimental do cache executável TCG
+
+`../qemu-static/stage_tcg_exit.py` compõe os hooks anteriores com a invalidação
+final das traduções e a liberação do cache. Requer ambas as opções
+`LASECSIMUL_LQEMU_RCU_STOP=1` e `LASECSIMUL_LQEMU_TCG_RELEASE=1`; ambas continuam
+desligadas por padrão. Pedir apenas liberação TCG não libera o cache.
+
+Depois de os vCPUs ficarem quiescentes e a verificação de leitores RCU passar,
+o caminho limpa caches de saltos, hash/tabelas de traduções e árvores de regiões.
+A drenagem RCU conclui as liberações diferidas. Só depois da junção são retirados
+os metadados JIT da interface do depurador e liberada com `VirtualFree` a reserva
+executável Windows. As árvores vazias e referências de código nos contextos são
+limpas; os próprios contextos/CPU/dispositivos ainda não são todos destruídos.
+
+`stm32-library-memory.mjs` mede bytes privados do Core antes/depois de parar cada
+instância, mantendo o mesmo processo nas cinco partidas. No perfil medido, cada
+parada liberou 134.217.728 bytes de cache. Após cinco instâncias paradas, a privada
+foi 773.992.448 bytes na referência e 100.540.416 bytes na candidata (738,1 e
+95,9 MiB). O crescimento entre a primeira e a quinta parada caiu de 579,6 para
+65,9 MiB; a contagem de threads da candidata ficou em seis. Esses números são
+da campanha registrada, não uma garantia geral de consumo.
+
+O residual continua crescendo e o módulo continua carregado. O resultado não
+aprova `FreeLibrary` ou encerramento integral; hooks de saída e produtores
+tardios, RAM, dispositivos e outros recursos ainda precisam ser tratados.
+Evidência em `../qemu-static/results/2026-12-17-tcg-exit.json`.
+# Retirada experimental das tabelas TCG por CPU
+
+O complemento `../qemu-static/stage_cpu_tcg_exit.py` retira TLBs e cache de saltos
+antes da drenagem RCU. Exige as três opções `LASECSIMUL_LQEMU_CPU_TCG_RELEASE=1`,
+`LASECSIMUL_LQEMU_RCU_STOP=1` e `LASECSIMUL_LQEMU_TCG_RELEASE=1`.
+Os modos permanecem experimentais e desligados por padrão. A campanha verificou
+55 condições de lifecycle, 56 execuções diferenciais e a matriz de dependências.
+Após cinco partidas paradas, a privada ficou em 53,4 MiB contra 92,6 MiB da
+referência que já libera código executável. Ainda há crescimento residual e o
+módulo permanece carregado. Evidência em
+`../qemu-static/results/2026-12-17-cpu-tcg-exit.json`.

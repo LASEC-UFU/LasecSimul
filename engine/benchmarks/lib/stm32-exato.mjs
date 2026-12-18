@@ -6,6 +6,7 @@ import { option, sleep, startCore } from "../../../scripts/lib/board-session.mjs
 import { Stm32Board } from "../../../scripts/lib/stm32-board.mjs";
 import { usage } from "../../../scripts/lib/process-usage.mjs";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -29,20 +30,29 @@ try {
   await c.setSimulationConfig({ targetStepUs: 0, realTimeRate: rate, maxNonLinearIterations: 0, performanceProfiling: false,
     integrationMethod: "automatic", adaptiveTimeStep: true, initialStepNs: 100, minimumStepNs: 1, maximumStepNs: 100000,
     relativeTolerance: 1e-4, absoluteTolerance: 1e-9 });
-  await c.run();
+  await c.run({ startPaused: true });
+  const startupNs = (await c.getSimulationTime()).simulatedNs;
+  if (startupNs !== 0) throw new Error("deterministic fixture did not start paused at time zero");
   await b.start();
+  if ((await c.getSimulationTime()).simulatedNs !== startupNs) throw new Error("clock advanced during paused firmware load");
+  await c.run();
   if (!await b.waitFor("[BENCH]", 30000)) throw new Error(`sem [BENCH]: ${b.text.slice(-200)}`);
   const t0 = performance.now(), n0 = (await c.getSimulationTime()).simulatedNs, u0 = usage(s.pid, "qemu-system");
-  const lines = () => [...b.text.matchAll(/\[V\] [^\r\n]*/g)].map((m) => m[0]);
+  const lines = () => [...b.text.matchAll(/\[V\] [^\r\n]*(?=\r?\n)/g)].map((m) => m[0]);
   for (const deadline = Date.now() + 120000; lines().length < wanted && Date.now() < deadline;) {
     await sleep(100);
     await b.poll();
   }
   const t1 = performance.now(), n1 = (await c.getSimulationTime()).simulatedNs, u1 = usage(s.pid, "qemu-system");
   const wall = t1 - t0, pct = (a, z) => Math.round(100 * (z - a) * 1000 / wall);
-  out = { lines: lines().slice(0, wanted), x: (n1 - n0) / 1e6 / wall, core: pct(u0[0], u1[0]), qemu: pct(u0[1], u1[1]) };
+  out = { lines: lines().slice(0, wanted), startupNs, x: (n1 - n0) / 1e6 / wall, core: pct(u0[0], u1[0]), qemu: pct(u0[1], u1[1]),
+    uartMode: process.env.LASECSIMUL_LQEMU_UART ?? "legacy", observer: probed,
+    adapterSha256: createHash("sha256").update(readFileSync(`${root}mcu-adapters/st-stm32f405/build/win-x64/adapter.dll`)).digest("hex"),
+    fiberConfirmed: process.env.LASECSIMUL_LQEMU_TRACE === "1" ? s.log().includes("[LQEMU_HOST] fibra criada") : null };
   // com LASECSIMUL_LOCKSTEP_TRACE=1: as paradas por segundo e o motivo, do QEMU
-  const holds = String(await c.getMcuLogs(b.mcu)).split(/\r?\n/).filter((l) => l.includes("[RT] holds")).slice(-1)[0];
+  const mcuLogs = String(await c.getMcuLogs(b.mcu));
+  out.rationalClockConfirmed = process.env.LASECSIMUL_LQEMU_CLOCK === "rational" ? mcuLogs.includes("[LQEMU] clock=rational-ps") : null;
+  const holds = mcuLogs.split(/\r?\n/).filter((l) => l.includes("[RT] holds")).slice(-1)[0];
   if (holds) out.holds = holds.replace(/^.*\[RT\] holds in /, "");
 } catch (error) {
   out = { error: String(error?.message ?? error) };

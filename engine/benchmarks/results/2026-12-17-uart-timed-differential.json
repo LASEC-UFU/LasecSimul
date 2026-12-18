@@ -1,0 +1,102 @@
+{
+  "reference": [
+    "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=255d97ae erros=0 fora=0",
+    "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=fc71b8df erros=0 fora=0",
+    "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=c87e11a0 erros=0 fora=0",
+    "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=0f630e6c erros=0 fora=0",
+    "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=ba4dc4f7 erros=0 fora=0"
+  ],
+  "passed": false,
+  "runs": [
+    {
+      "round": 0,
+      "link": "0",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=255d97ae erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=fc71b8df erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=c87e11a0 erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=0f630e6c erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=ba4dc4f7 erros=0 fora=0"
+      ],
+      "x": 0.7115784417618649,
+      "core": 95,
+      "qemu": 188
+    },
+    {
+      "round": 0,
+      "link": "1",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=255d97ae erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=fc71b8df erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=c87e11a0 erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=0f630e6c erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=ba4dc4f7 erros=0 fora=0"
+      ],
+      "x": 0.814382211503073,
+      "core": 100,
+      "qemu": 203
+    },
+    {
+      "round": 1,
+      "link": "0",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=255d97ae erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=fc71b8df erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=c87e11a0 erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=0f630e6c erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=ba4dc4f7 erros=0 fora=0"
+      ],
+      "x": 0.7730441424824558,
+      "core": 85,
+      "qemu": 189
+    },
+    {
+      "round": 1,
+      "link": "1",
+      "same": false,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=1bcb5098 erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=da050335 erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=b0a2764c erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=1e9f80e2 erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=8ddf9f57 erros=0 fora=0"
+      ],
+      "x": 0.993933029659793,
+      "core": 92,
+      "qemu": 226
+    },
+    {
+      "round": 2,
+      "link": "0",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=255d97ae erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=fc71b8df erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=c87e11a0 erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=0f630e6c erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=ba4dc4f7 erros=0 fora=0"
+      ],
+      "x": 0.8216110379890497,
+      "core": 99,
+      "qemu": 232
+    },
+    {
+      "round": 2,
+      "link": "1",
+      "same": true,
+      "lines": [
+        "[V] 0 n=1000 soma=14584604 min=14596 max=14602 hash=255d97ae erros=0 fora=0",
+        "[V] 1 n=1000 soma=14584601 min=14596 max=14602 hash=fc71b8df erros=0 fora=0",
+        "[V] 2 n=1000 soma=14584601 min=14596 max=14602 hash=c87e11a0 erros=0 fora=0",
+        "[V] 3 n=1000 soma=14584604 min=14596 max=14602 hash=0f630e6c erros=0 fora=0",
+        "[V] 4 n=1000 soma=14584601 min=14596 max=14602 hash=ba4dc4f7 erros=0 fora=0"
+      ],
+      "x": 0.8390873878285121,
+      "core": 86,
+      "qemu": 190
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "scope": "Windows host readiness source replacement only; block/aio.h and async/BH infrastructure remain; not distribution approval",
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "dll_sha256": "b35d27992157f07c630ab441fae2bb85706c311dc848fd7fdc68050dabd01120",
+  "replacements": {
+    "util/aio-win32.c": {
+      "sha256": "ef7bbdf7477e443a6130f12c29ecb4a737bf7f754aaea1eee51ea67c51173e1e",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "objects": [
+        "libqemuutil.a.p/util_aio-win32.c.obj"
+      ]
+    }
+  },
+  "differential_passed": true,
+  "differential_runs": 56,
+  "inventory_sha256": "ea56a1b981564239632db91ed7ebb64745e547b6899a7b3676c54067c6a0804e",
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "differential_sha256": "d3e24439e2e9e17f27b5a6977f38adcfae04a10c3457eca6256b430e41132f7e",
+  "unit_contracts": {
+    "candidate_basic_passed": 27,
+    "candidate_concurrent_passed": 5,
+    "reference_basic_passed": false,
+    "reference_basic_observation": "aborted at timer schedule assertion after eleven passed cases; preserved, not counted as a passing baseline",
+    "reference_concurrent_passed": 5,
+    "candidate_aio_object_sha256": "1897ca9016ebf88d669281e405def19e9710ff7ee85fc99cb0f8733f81944d1b"
+  },
+  "unit_reports": {
+    "engine\\benchmarks\\results\\2026-12-18-aio-candidate.json": "4df1161e0c78272e9c54ebe26c19e3bfddea95a8a449bcd5eb27921779c4bd87",
+    "engine\\benchmarks\\results\\2026-12-18-aio-multi-candidate.json": "b4aff94fb9e66f556e487eca3eb2662ec1ca9f5840c1f830ae247be99b09ed4e",
+    "engine\\benchmarks\\results\\2026-12-18-aio-reference.json": "22bd606b60ccc704aa8b0c4bf810c03cdf996356c7af80b1509ebc49be0f2ffd",
+    "engine\\benchmarks\\results\\2026-12-18-aio-multi-reference.json": "302a71fbccb1a0270ab250b7a479626d8b5c532e63e6e13e1fc90a965d97c93e"
+  }
+}

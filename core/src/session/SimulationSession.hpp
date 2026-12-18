@@ -784,6 +784,9 @@ private:
     PinObservation mcuPinTransitionsObservedUnlocked(uint32_t mcuIndex, size_t localPinIndex) const;
     enum class McuReach { Any, Other, Self };
     bool mcuPinReachesUnlocked(uint32_t mcuIndex, size_t localPinIndex, McuReach reach) const;
+    /** A entrega do byte (docs/85): os pinos de outros MCUs (componente, pino) no nó deste, se o nó só tem eles, túneis e
+     * instrumentos que só amostram -- um quadro de UART que sai por este chega igual a eles. Vazio: não é um fio assim. */
+    std::vector<std::pair<uint32_t, uint32_t>> mcuPinUartLinkUnlocked(uint32_t mcuIndex, size_t localPinIndex) const;
     /** As bordas deste nó entram numa condição de pausa, que as avalia no circuito. */
     bool nodeInPauseConditionUnlocked(uint32_t node) const;
     std::optional<uint32_t> nodeOfPinUnlocked(uint32_t componentIndex, size_t localPinIndex) const;

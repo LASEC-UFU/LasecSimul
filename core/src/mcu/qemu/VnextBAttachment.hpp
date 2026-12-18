@@ -117,6 +117,9 @@ public:
      * é do modelo de UART do QEMU, que o firmware lê sem passar pelo Core. `errors`: bit 0 paridade,
      * 1 quadro, 2 break -- o QEMU os leva ao UART_INT_RAW. */
     bool publishUartRxByte(uint32_t uart, uint8_t byte, uint8_t errors = 0);
+    /** Transporte 1.7 (artifactMinor() >= 7): o mesmo byte, que o guest ve no instante `dueNs` do relogio dele (ou agora, se ja'
+     * passou). A entrega do byte entre MCUs (docs/85). */
+    bool publishUartRxByteAt(uint32_t uart, uint8_t byte, uint8_t errors, uint64_t dueNs);
     /** O anel C2A não aceita mais nada agora (o QEMU ainda não consumiu). */
     /** Quantos eventos ainda cabem no anel C2A. */
     uint32_t c2aFree() const;

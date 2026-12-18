@@ -1,4 +1,5 @@
 #include "NativeMcuAdapterProxy.hpp"
+#include <algorithm>
 #include <stdexcept>
 #include "CrashGuard.hpp"
 #include "QemuModuleProxy.hpp"
@@ -170,6 +171,37 @@ void NativeMcuAdapterProxy::setPinPeerReachable(uint32_t pinIndex, bool reachabl
     ++*m_stateEpoch;
     if (!CrashGuard::call(m_chipId, [&] { vt->set_pin_peer_reachable(m_handle, pinIndex, reachable ? 1 : 0); }))
         m_health = PluginHealthStatus::Faulted;
+}
+
+void NativeMcuAdapterProxy::setPinUartLink(uint32_t pinIndex, bool linked) {
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 13 || !vt->set_pin_uart_link || m_health == PluginHealthStatus::Faulted) return;
+    ++*m_stateEpoch;
+    if (!CrashGuard::call(m_chipId, [&] { vt->set_pin_uart_link(m_handle, pinIndex, linked ? 1 : 0); }))
+        m_health = PluginHealthStatus::Faulted;
+}
+
+size_t NativeMcuAdapterProxy::drainUartFrames(std::span<LsdnUartFrame> out) {
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 13 || !vt->drain_uart_frames || m_health == PluginHealthStatus::Faulted || out.empty()) return 0;
+    uint32_t filled = 0;
+    if (!CrashGuard::call(m_chipId, [&] { filled = vt->drain_uart_frames(m_handle, out.data(), static_cast<uint32_t>(out.size())); })) {
+        m_health = PluginHealthStatus::Faulted;
+        return 0;
+    }
+    return std::min<size_t>(filled, out.size());
+}
+
+bool NativeMcuAdapterProxy::acceptUartFrame(const LsdnUartFrame& frame) {
+    const LsdnMcuVTable* vt = m_module->mcuVTable();
+    if (m_module->abiMinor() < 13 || !vt->accept_uart_frame || m_health == PluginHealthStatus::Faulted) return false;
+    int32_t accepted = 0;
+    if (!CrashGuard::call(m_chipId, [&] { accepted = vt->accept_uart_frame(m_handle, &frame); })) {
+        m_health = PluginHealthStatus::Faulted;
+        return false;
+    }
+    if (accepted != 0) ++*m_stateEpoch; // os despertares do receptor mudam: o fim do quadro nao para mais o guest
+    return accepted != 0;
 }
 
 std::optional<uint64_t> NativeMcuAdapterProxy::peerLookaheadNs() {

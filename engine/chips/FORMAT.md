@@ -1,0 +1,59 @@
+# Compiled chip images, versions 1 and 2
+
+`compile_chip.py` resolves XML inheritance and validates the complete device.
+The runtime C reader needs only an immutable binary image. All words are unsigned
+32-bit little-endian values; no native C structs or host pointers are serialized.
+
+The compiler emits version 2 by default; `--format 1` emits the earlier layout
+only when all register side-effect masks are zero. The reader accepts both.
+XML schema version remains 1: the new register attributes are optional.
+
+The 32-byte header contains an eight-byte magic `LQCHIP1\0` or `LQCHIP2\0`, matching version 1 or 2, then version, total
+byte length, section count (10), string-table offset, string-table byte length,
+and the chip name's string offset. The directory has ten 16-byte records:
+section number, stride, byte offset, record count. Sections are contiguous in
+the order below. The last section is followed immediately by the string table.
+String offsets are relative to that table; zero is the empty string. References
+are zero-based row indices; `0xffffffff` means absent.
+
+| Section | Fields in each record |
+|---|---|
+| 1 CPU | model string, architecture string, reset Hz, external IRQ count |
+| 2 memory | name string, base, size, permissions, kind, alias target |
+| 3 clock | name string, parent clock, reset Hz, multiplier, divisor |
+| 4 peripheral | name string, IP string, version string, base, size, clock |
+| 5 IRQ | peripheral, external IRQ number, signal name string |
+| 6 DMA | peripheral, request string, controller peripheral, stream, channel |
+| 7 pin | pad name string, AF, peripheral, signal string |
+| 8 register (v1: 7 words) | peripheral, name string, offset, width in bits, reset, permissions, writable mask |
+| 8 register (v2: 10 words) | the same seven words, then W1C mask, W1S mask, read-clear mask |
+| 9 parameter | peripheral, name string, integer value |
+| 10 source | path string, license note string, SHA256 string |
+
+Permissions use CPU API bits: read=1, write=2, execute=4. Memory kinds are RAM=1,
+ROM=2, flash=3, alias=4. Each physical pad has a pin record with AF and peripheral
+both absent and an empty signal. Further records describe its routes. AF 255 is
+reserved for analog/reset routes rather than an alternate-function selection.
+
+XML register attributes `w1c`, `w1s`, and `read-clear` default to zero. W1C and
+W1S masks cannot overlap and must be subsets of the writable mask. They require
+write access; read-clear requires read access. Every mask must fit the register
+width. The binary reader rechecks these rules independently of the compiler.
+The register bank passes these masks to the MCU memory engine: byte/halfword
+accesses affect only their selected bit lanes. Format-1 banks use zero side-effect
+masks. Reset restores the declared reset value without applying write semantics.
+
+An override replaces an entire named inherited item. `remove="true"` removes an
+inherited item; dangling references fail validation. Peripheral children describe
+wiring and data, never code. Shared IRQ numbers are permitted. Address ranges
+cannot overlap; aliases map distinct addresses onto the same backing region.
+
+The current F405 descriptor snapshots the supported reference machine and the
+adapter's package routing. It is not yet a complete manufacturer's register
+inventory: its register section currently contains only the four DBGMCU
+registers. Full SVD import and ownership checks remain pending. The standalone
+register-bank loader instantiates generic masks/reset/permissions from those
+records. The experimental TCG bridge embeds the compiled F405 image and creates
+DBGMCU through this loader; other devices retain their existing initialization.
+Producing this metadata does not instantiate other peripheral behavior or
+replace the QEMU CPU/memory infrastructure.

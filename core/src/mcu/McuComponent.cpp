@@ -1232,6 +1232,7 @@ void McuComponent::runModuleWakeupLocked(size_t moduleIndex, std::vector<Deferre
     // Antes do despertar: o SPI fecha nele o bloco, com a resposta que os escravos ja' deram a cada byte.
     advanceWiresLocked(nowNs, WireMoment::Event);
     m_modules[moduleIndex]->onWakeup(nowNs);
+    if (m_modules[moduleIndex]->kind() == ModuleKind::Usart) forwardUartFramesLocked(&schedulerCalls);
     if (m_modules[moduleIndex]->kind() == ModuleKind::Spi) {
         collectSpiWireLocked(*m_modules[moduleIndex]);
         advanceWiresLocked(nowNs, WireMoment::Event);
@@ -1550,6 +1551,43 @@ void McuComponent::setPinPeerReachable(size_t localPinIndex, bool reachable) {
     m_peerLookaheadEpoch.reset();
 }
 
+void McuComponent::setPinUartLink(size_t localPinIndex, std::vector<std::pair<McuComponent*, uint32_t>> receivers) {
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    if (localPinIndex >= m_adapter->pinMap().size()) return;
+    m_adapter->setPinUartLink(static_cast<uint32_t>(localPinIndex), !receivers.empty());
+    if (receivers.empty()) m_uartLinks.erase(static_cast<uint32_t>(localPinIndex));
+    else m_uartLinks[static_cast<uint32_t>(localPinIndex)] = std::move(receivers);
+}
+
+void McuComponent::forwardUartFramesLocked(std::vector<DeferredSchedulerCall>* deferred) {
+    if (m_uartLinks.empty()) return;
+    std::array<LsdnUartFrame, 16> frames{};
+    for (size_t count = frames.size(); count == frames.size();) {
+        count = m_adapter->drainUartFrames(frames);
+        for (const LsdnUartFrame& frame : std::span(frames).first(count)) {
+            const auto it = m_uartLinks.find(frame.pin);
+            if (it == m_uartLinks.end()) continue;
+            for (const auto& [receiver, pin] : it->second) {
+                LsdnUartFrame arriving = frame;
+                arriving.pin = pin;
+                receiver->acceptUartFrame(arriving, deferred);
+            }
+        }
+    }
+}
+
+/* Chega antes da borda do start: o transmissor diz o quadro no instante em que o comeca, antes de o circuito levar o nivel ao
+ * pino deste. Os despertares que a borda arma ja' sabem do quadro; os de agora mudam so' se ele ja' tinha chegado. */
+bool McuComponent::acceptUartFrame(const LsdnUartFrame& frame, std::vector<DeferredSchedulerCall>* deferred) {
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    if (!m_controller.vnextBActive() || m_controller.vnextBAttachment().artifactMinor() < 7) return false;
+    if (frame.pin >= m_adapter->pinMap().size() || !m_adapter->acceptUartFrame(frame)) return false;
+    m_uartFramesAccepted.fetch_add(1, std::memory_order_relaxed);
+    m_guestInputsFresh = false; // o byte sai na proxima publicacao das entradas, antes do horizonte
+    if (deferred) scheduleWakeupsForAllModules(m_scheduler.nowNs(), false, deferred);
+    return true;
+}
+
 void McuComponent::setUartTapReceivers(const std::vector<std::pair<uint32_t, size_t>>& receiverPins) {
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     m_uartTapReceivers.clear();
@@ -1663,7 +1701,12 @@ bool McuComponent::deliverGuestEventsLocked() {
             if (event.kind == LSDN_GUEST_EVENT_UART_RX)
                 attachment.publishUartRxByte(static_cast<uint32_t>(event.address), static_cast<uint8_t>(event.value),
                                              static_cast<uint8_t>((event.value >> 8) & 15u));
-            else attachment.publishRegisterResult(event.address, event.value);
+            else if (event.kind == LSDN_GUEST_EVENT_UART_RX_AT) {
+                // A hora no relogio do guest; uma que ja' passou chega na hora em que ele a recebe.
+                const uint64_t originNs = m_qemuTimeOriginNs.load(std::memory_order_relaxed);
+                attachment.publishUartRxByteAt(static_cast<uint32_t>((event.value >> 32) & 0xFFu), static_cast<uint8_t>(event.value),
+                                               static_cast<uint8_t>((event.value >> 8) & 15u), event.address - std::min(event.address, originNs));
+            } else attachment.publishRegisterResult(event.address, event.value);
         }
         if (count < cap) return true;
     }
@@ -2190,6 +2233,7 @@ McuComponent::PollStep McuComponent::pollAndDispatchPendingEvents(
                 for (uint32_t i = 0; i < run.count; ++i)
                     module->writeRegisterAt(address, run.value(i, value), atNs);
                 collectSpiWireLocked(*module);
+                if (module->kind() == ModuleKind::Usart) forwardUartFramesLocked(deferred);
             }
             return refreshPinStatesLocked();
         };

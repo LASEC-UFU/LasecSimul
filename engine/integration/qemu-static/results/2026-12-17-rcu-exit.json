@@ -1,0 +1,35 @@
+{
+  "scope": "experimental ownership correction and RCU callback drain/join in the measured MCU lifecycle; NOT full teardown, memory reclamation or FreeLibrary approval",
+  "activation": "LASECSIMUL_LQEMU_RCU_STOP=1",
+  "dll_sha256": "0d091f81e242d2fb397142e0d24531e42b5dd632747a966f897e1de07e2d1967",
+  "core_sha256": "8a76edfc599a1f96ea4b1ed925df6252772e44df7281920b070b7bb18908461d",
+  "lifecycle_passed": true,
+  "lifecycle_checks": 31,
+  "differential_passed": true,
+  "differential_runs": 56,
+  "installed_sources": {
+    "accel/tcg/tcg-accel-ops-rr.c": "931078f82361df588da1f3b5b8a521a4896fde9340e476f4eff14ea4d2e0f9bb",
+    "system/lqemu-dll.c": "62867c30a85ef4c6d9ae019b0f0b9155080490d3b2865514a2b7735bd44558a0",
+    "include/lasecsimul/lqemu_inproc.h": "054746439199b0c8c1e68223478c54e20326ca808767a44425905a100f942dd6",
+    "util/rcu.c": "922d58ec515ebfdd981957083db466d5d27ee276dfa9fc1fc1f6ffbf492ac249",
+    "util/lqemu-rcu-lifecycle.inc": "5fd6198f4f5378013504e1fe8ad20a023fb32c7be2dc7a4c678ec5dd123ad207",
+    "include/lqemu/rcu-lifecycle.h": "7eaca4cd37f0a17fe72e7c5109a2442432270d0d0b66ab004db06c2c7dbde92e"
+  },
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "evidence": {
+    "inventory": "0967443c54b0e440117618828758c5f4c33da7b2f6a2e17cd9dfe79849516138",
+    "differential": "db8a4362dfc525f2343e322ac6d06bf537d9090b4b17bfbb510cc7b8f798b40d",
+    "lifecycle": "562b824fc0b19a00fa3acc1a4b1a36bca9eb9285f68034e3967ff76279ab908e"
+  },
+  "functional_checks": {
+    "default_mode_lifecycle": "17 checks passed",
+    "recursive_lifecycle": "31 checks passed",
+    "core_fiber_hal_rational_with_rcu_join": "passed",
+    "standalone_gdb_regressions": "passed",
+    "engine_ctest": "14/14 passed",
+    "hal_log_sha256": "5cf75fbadefcb445b79a8e3fa15cbc65a63fa3d36090b7511a52691abbba7461"
+  },
+  "default_mode_evidence_sha256": "d3830d2659af3704d39140927d5db7bc3af7d0c6a0d65c1ae6b1f0b54f617f9d"
+}

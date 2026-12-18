@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "scope": "migration start rejected; socket/fd/exec transports excluded; migration state/VMState/file/TLS remain",
+  "dllSha256": "c8c9c45945c53a016a8458873a4d3559fca507433349524fc74de4a7387b6eee",
+  "exeSha256": "1566c765f7f0ff3c6b695400d333eb6b9685170fc2f7d2c287ce40d705c7a90d",
+  "coreSha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "linkedObjects": 726,
+  "removedSources": [
+    "migration/exec.c",
+    "migration/fd.c",
+    "migration/socket.c"
+  ],
+  "inventorySha256": "e92b27d24c88041e3f57fa04308321cc6511553dbadd76c612a8065add02638e",
+  "manifestSha256": "cf3a59011d02360fca4dd84383ab6ef7d5f4ac1eb24418877ce32bf289eb71ac",
+  "differentialSha256": "f0ad11ab87451c9860311f1cb955a41487a76bf68ed8473f57cb21f679bbcb7a",
+  "controlsSha256": "44e4357c49e34872186918e20a4efe0aaef6dd342b74e3712935b288aa175252",
+  "lifecycleSha256": "fe230e27043aa9d4557675d7f4ee3a27a3cb576f89c107552e3417feaae78acc",
+  "gdb": {
+    "scriptSha256": "34e761663a5d28c83ae03bedc80f2cc7fd82088c415071c847caaabe9c69e883",
+    "output": "  ok     GDB without HMP terminal: unsupported monitor command leaves memory/step available\n  ok     leitura com o MPU de 32 bytes (issue 2697): MPU_CTRL=0x5, flash 0x8000191 -> 0x8000191, SRAM 0x0 -> 0x0\n  ok     passo numa instrucao indefinida (issue 105): pc=0x8000190 (tratador 0x8000190), excecao 3\n  ok     owned DBGMCU: CPU/GDB share masks and byte lanes: ID read-only; executed word store and GDB byte/halfword writes agree\n  ok     owned storage: boot alias, RAM, CCM, read-only flash and system ROM: CPU stores and debugger reads agree; flash alias and identity preserved\n  ok     SRAM bitband: CPU word accesses, debugger reads and byte fallback: bit 0 selected; neighboring bits and legacy byte store preserved\ntudo certo\n"
+  }
+}

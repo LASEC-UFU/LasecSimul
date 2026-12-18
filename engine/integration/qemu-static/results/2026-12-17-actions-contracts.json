@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "scope": "action defaults/optional updates/watchdog order and callback effects; not actual shutdown/resource cleanup",
+  "runs": {
+    "reference": {
+      "passed": true,
+      "cases": 1792,
+      "stdout": "lifecycle actions: 1792 cases, 0 failures\n",
+      "stderr": ""
+    },
+    "candidate": {
+      "passed": true,
+      "cases": 1792,
+      "stdout": "lifecycle actions: 1792 cases, 0 failures\n",
+      "stderr": ""
+    }
+  },
+  "reference_sources": {
+    "system/runstate-action.c": "e644da635a2a76892cbc04b84233f6c03bbe2dccd0de65dbcbc0100a2b047ebd",
+    "include/sysemu/runstate-action.h": "84d3f3c667e163b7b5fc5aff3943c454eafa72c9c1219393e78932eff9dfbeec"
+  },
+  "sources": {
+    "engine/tests/actions_test.c": "10a9099b03c72f7203fd3c80b9c6c6ff31de4696d2502ab2bf007af3a6cfd5dd",
+    "engine/integration/qemu-static/runstate-action.c": "9031167acd20ce441557b1b86993c85820adb97080a35373c6689207fa4511fc",
+    "engine/integration/qemu-static/include/sysemu/runstate-action.h": "ac762ce8a304714f72fde980d7b47211e67be30c866e94b893d1396afeb7b74c",
+    "engine/integration/qemu-static/test_actions_contracts.py": "d6ae7d83ca5409cf192c77b1c76460c5430e6e3ac496af24ee3cc62fc961c3d8"
+  }
+}

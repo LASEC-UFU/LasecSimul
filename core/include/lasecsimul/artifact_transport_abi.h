@@ -5,7 +5,7 @@
 
 #define LASEC_AT_MAGIC UINT64_C(0x4C415443564E4251)
 #define LASEC_AT_ABI_MAJOR 1u
-#define LASEC_AT_ABI_MINOR 6u
+#define LASEC_AT_ABI_MINOR 7u
 #define LASEC_AT_MAX_LANES 16u
 #define LASEC_AT_MAX_ENDPOINTS 64u
 #define LASEC_AT_MAX_RESPONSES 16u
@@ -30,6 +30,11 @@
  * artifact sends it only when the control page's abi_minor is 3 or more: the Core that wrote it knows it. */
 #define LASEC_AT_KIND_WRITE_RUN 12u
 #define LASEC_AT_WRITE_RUN_HEADER 16u
+/* ABI v1.7 (2026-12-17), C2A: a byte the guest's UART sees at a given instant -- u64 due (ns of the artifact's clock), then
+ * the byte, the UART and the errors, as in C2A kind 2. An instant already gone delivers at once. A frame between two MCUs,
+ * decoded beforehand from the transmitter's (mcu_abi.h 3.12): the receiver no longer stops at the end of every frame. The
+ * Core sends it only to an artifact whose artifact_minor is 7 or more. */
+#define LASEC_AT_C2A_UART_RX_AT 13u
 /* ABI v1.3, lasec_at_event.flags of a WRITE: nothing acts on it before the artifact's next event, nor before
  * the instant in the u64 that follows its address and value (UINT64_MAX: no such instant). The Core applies it
  * in its place in the lane, at its own timestamp, but never stops the circuit for it alone. */

@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "scope": "reproducible composition/preflight of the existing experimental MCU profile; not complete LQEMU or distribution acceptance",
+  "dllSha256": "8dd55fd0570dec7b8fdda8ce16fc0f19e6349edd461b3dec27f3a1dcdd705cd4",
+  "exeSha256": "a14018848cea1dae781b1c3b19b9bb5b6c9f885ced5b92609db0f6bb414be251",
+  "coreSha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "outputs": 60,
+  "compiledOutputs": 43,
+  "excludedSourceEntries": 28,
+  "profileManifestSha256": "7d8e9cc8d699513dc68a6d8426baacc577b462b6f7a0771f47623a8b94394ca1",
+  "inventorySha256": "bdbc445d16eceec830dd4438bdab6c740365d65712f62d80723cae8fcf79464d",
+  "runtimeAcceptanceSha256": "4d1167f74e77fa59881029dd6a5972f353452bf0a043df336ac66704bb7e3019",
+  "runtimeEvidenceReusedForIdenticalBinaries": true
+}

@@ -1,0 +1,46 @@
+{
+  "passed": true,
+  "reference_object_sha256": "250c59d907ed57097c2be7efcd83b061f4ee32577030e9520ed2f04c8577b2e6",
+  "renamed_reference_functions": [
+    "bitmap_clear",
+    "bitmap_copy_and_clear_atomic",
+    "bitmap_copy_with_dst_offset",
+    "bitmap_copy_with_src_offset",
+    "bitmap_find_next_zero_area",
+    "bitmap_from_le",
+    "bitmap_set",
+    "bitmap_set_atomic",
+    "bitmap_test_and_clear",
+    "bitmap_test_and_clear_atomic",
+    "bitmap_to_le",
+    "slow_bitmap_and",
+    "slow_bitmap_andnot",
+    "slow_bitmap_complement",
+    "slow_bitmap_count_one",
+    "slow_bitmap_empty",
+    "slow_bitmap_equal",
+    "slow_bitmap_full",
+    "slow_bitmap_intersects",
+    "slow_bitmap_or",
+    "slow_bitmap_xor"
+  ],
+  "stdout": "bitmap (32-bit words): 0 failures; 1131 legacy partial-tail defects observed\n",
+  "stderr": "",
+  "sources": {
+    "engine/core/src/bitmap.c": "d5bdf8ddb4def177da689f6154e96d1d9bf1d462aca7c178274cfb55c849ba50",
+    "engine/core/include/lqemu/bitmap.h": "bae32086daf1056a1836291882098c539d0ff2843ac1e31f006da372ba6fcb0c",
+    "engine/integration/qemu-static/bitmap.c": "175388058386b131e67550a7ffa9573308bf0bf4cadf49fd350afd97965ad2bc",
+    "engine/integration/qemu-static/include/qemu/processor.h": "d0084890c8b60de7cd4c8972515ac4ab0146c038bf61fd0fe600a0358510db98",
+    "engine/tests/bitmap_test.c": "04812d3832ce1ea89aef2a7ba0d0af5bb9b09c11874ae440c0373f909ad2d6a6"
+  },
+  "qemu_unit": {
+    "passed": true,
+    "stdout": "TAP version 14\n# random seed: R02S3753c7ffebdf653fc6038f5982c398cd\n1..2\n# Start of bitmap tests\nok 1 /bitmap/bitmap_copy_with_offset\nok 2 /bitmap/bitmap_set\n# End of bitmap tests\n",
+    "stderr": "",
+    "objects": {
+      "tests/unit/test-bitmap.exe.p/test-bitmap.c.obj": "83312b35767d7ed98bd41ef362d9492d29a835cada61103b25f9fa92266dd612",
+      "libqemuutil.a.p/util_bitmap.c.obj": "ba1e27431e27ccc89377e605514e9c261817595c6a72c112ecf68ccb2c64e824",
+      "libqemuutil.a.p/util_bitops.c.obj": "47a89d334ead79db074cf9a26f565629760132078870c44428a2390f677ba1ab"
+    }
+  }
+}

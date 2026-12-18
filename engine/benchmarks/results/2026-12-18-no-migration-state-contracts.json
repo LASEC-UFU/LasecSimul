@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "checks": 151,
+  "returncode": 0,
+  "output": "inactive migration contracts: 151 checks passed\n",
+  "scope": "inactive migration ownership/query/rejection contracts in full MCU runtime; not active migration",
+  "fixtureSha256": "2c93f174082f8459ef9589efcd796764064783daf31f792bf80088cb06557072",
+  "executableSha256": "fa3a3982cdddf7242a9e3e78f7e94b0d80ccc6e96262b76b7dd803bf3d4820d5",
+  "stateObjectSha256": "111dfa68d2083025b6817f7482f0ceaa93a58afbf6e364027000f861ae7c504a",
+  "dllSha256": "cb58bbcd6273b916821f0c646bd508d4ec06f0fecdc979f264ba4f213fa42fe1"
+}

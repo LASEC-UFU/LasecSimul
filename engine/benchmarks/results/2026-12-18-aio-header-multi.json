@@ -1,0 +1,34 @@
+{
+  "scope": "real QEMU AIO unit contracts; not a distribution approval",
+  "test": "test-aio-multithread",
+  "passed": true,
+  "returncode": 0,
+  "cases": [
+    [
+      "1",
+      "/aio/multi/lifecycle"
+    ],
+    [
+      "2",
+      "/aio/multi/schedule"
+    ],
+    [
+      "3",
+      "/aio/multi/mutex/contended"
+    ],
+    [
+      "4",
+      "/aio/multi/mutex/handoff"
+    ],
+    [
+      "5",
+      "/aio/multi/mutex/pthread"
+    ]
+  ],
+  "seconds": 6.406672899989644,
+  "executable_sha256": "dc421c1aea5e592d174a7afabd441b5d1581f1c4cec8427251ffef3c39318da2",
+  "aio_object_sha256": "5daf5bd98797a2f6166acac1ccc7bd000088b44088e55f2af03bfd2d86935b2b",
+  "output": "TAP version 14\n# random seed: R02S6a08bef61e96ed0c890014a7058ded02\n1..5\n# Start of aio tests\n# Start of multi tests\nok 1 /aio/multi/lifecycle\n# scheduled 10, queued 5, retry 5, total 20\nok 2 /aio/multi/schedule\n# slow test /aio/multi/schedule executed in 1.00 secs\n# Start of mutex tests\n# 204597 iterations/second\nok 3 /aio/multi/mutex/contended\n# slow test /aio/multi/mutex/contended executed in 1.10 secs\n# 15942960 iterations/second\nok 4 /aio/multi/mutex/handoff\n# slow test /aio/multi/mutex/handoff executed in 3.10 secs\n# 37696712 iterations/second\nok 5 /aio/multi/mutex/pthread\n# slow test /aio/multi/mutex/pthread executed in 1.10 secs\n# End of mutex tests\n# End of multi tests\n# End of aio tests\n",
+  "context_header_sha256": "8928f4cf618fe63dd4f13cfccfd554d16cfde6fa6a24f7b26194253483ba2e01",
+  "unit_object_sha256": "26b36200580d209d9f70602769ac3843ed74318e117307a43f44c32380912c83"
+}

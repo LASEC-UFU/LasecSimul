@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "checks": 140169,
+  "snapshots": 75,
+  "digest": "fd187beeaf315e22",
+  "returncode": 0,
+  "output": "memory topology contracts: 140169 checks 75 snapshots digest=fd187beeaf315e22\n",
+  "scope": "physical topology/dispatch aliases, overlap, clipping, attributes and updates; not whole memory subsystem",
+  "fixtureSha256": "a922106a71319530d7f9157a0795cd64494082f6ddc9318ad2980011a1d79e13",
+  "fixtureObjectSha256": "8339bc5162e28692a2d69d59d457aa55d387d82f018db0f8051f20daff85e3df",
+  "executableSha256": "ec97c5571807cd844442c6a215927c359fc190176a7c15d9fdd5dab60b53fb7b",
+  "memorySourceSha256": "629082513c54fad4a773bdca9c9f37d5c01bfae7b424a0770c23ff0e9bd9c5f1",
+  "memoryObjectSha256": "fd6edd74d8b78aba0273e79fa20312b47d82c296ed83f11cf7c86c87b84e9a9a",
+  "memoryObject": "libqemu-arm-softmmu.a.p/system_memory.c.obj",
+  "runtimeObjectsSha256": "0702699db6973d23f0760e18f41491ea8668472c2ffe8beacf2483c0504bb35f",
+  "upstreamMemoryReference": false,
+  "dllSha256": "4a1bc27476b86d57499a53adf702434d2e9217855e7b8f049d872abc5f1e3daa"
+}

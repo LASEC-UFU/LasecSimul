@@ -1,0 +1,36 @@
+{
+  "scope": "experimental Windows CPU TCG table retirement only; NOT full CPU/context/RAM/device cleanup, unload or distribution approval",
+  "activation": "LASECSIMUL_LQEMU_CPU_TCG_RELEASE=1 with RCU_STOP=1 and TCG_RELEASE=1",
+  "dll_sha256": "f7d019abbbe281906beea4e0674261a7a6c910d56ebf8e4319238177a5584d54",
+  "core_sha256": "cd6d1ae8191296c2b7179e372488bff94e989c414b36ef185d669ac63f001494",
+  "differential_passed": true,
+  "differential_runs": 56,
+  "lifecycle_checks": 55,
+  "retention": {
+    "reference_stopped_last_bytes": 97079296,
+    "candidate_stopped_last_bytes": 55947264,
+    "reference_growth_bytes": 64110592,
+    "candidate_growth_bytes": 34271232,
+    "retired_cpu_bytes_per_instance": [
+      7864384,
+      7864384,
+      7864384,
+      7864384,
+      7864384
+    ]
+  },
+  "evidence": {
+    "engine\\build\\audit\\p5-cpu-tcg-exit-inventory.json": "bc2700f7ede456d061a65348bcf1c6c9d590468f0a1709b5dc415b603a29e51c",
+    "engine\\benchmarks\\results\\2026-12-17-cpu-tcg-differential.json": "03d54b313fbf738a4e77b6499042a8f2751b1795424ee12e6e6f5ef697b5a992",
+    "engine\\benchmarks\\results\\2026-12-17-cpu-tcg-exit.json": "f69fbb51edeb64356b2f8aef6ec6ff28a8251913ec7bf700143ad3fc903f3b21",
+    "engine\\benchmarks\\results\\2026-12-17-cpu-tcg-memory-reference.json": "798c33f149c1b241ffce80db3f7b5a58a708a70683cbd690ab63898129f316dd",
+    "engine\\benchmarks\\results\\2026-12-17-cpu-tcg-memory-candidate.json": "24234674c55abb26e0e4fccf82e39d48580eaeec945ed982353a2f23d725e066",
+    "engine\\benchmarks\\results\\2026-12-17-cpu-tcg-default-mode.json": "f78745c347c11b30556c749856bae1b2e18b400febf6db513d23a07ce453b1e5",
+    "engine\\benchmarks\\results\\2026-12-17-cpu-tcg-code-only.json": "b6a0764b17f3c2906a8989e55a8662d4ec31ededc7a83644b516802df9849ff7",
+    "engine\\benchmarks\\results\\2026-12-17-cpu-tcg-without-code.json": "60c3082cd23069b2825dab9be6f858cc04417a9f018ab57b45cbc079d6a2ba7a",
+    "engine\\benchmarks\\results\\2026-12-17-cpu-tcg-without-rcu.json": "0dc18cda255258d198ba5f875149b72f050b4663010e7277ac1ae48e73d0d297"
+  },
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ]
+}

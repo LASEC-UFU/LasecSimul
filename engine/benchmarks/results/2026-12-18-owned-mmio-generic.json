@@ -1,0 +1,172 @@
+{
+  "scope": "first owned MMIO region (STM32F405 DBGMCU); old TLB/address-space and other peripherals remain",
+  "passed": true,
+  "owned": true,
+  "generic": true,
+  "rounds": 6,
+  "checks": [
+    {
+      "passed": true,
+      "label": "unstarted owned map released without CPU traffic"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 TCG bypass performed real reads/writes before owned map release"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 TCG bypass performed real reads/writes before owned map release"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 TCG bypass performed real reads/writes before owned map release"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 TCG bypass performed real reads/writes before owned map release"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 TCG bypass performed real reads/writes before owned map release"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 TCG bypass performed real reads/writes before owned map release"
+    }
+  ],
+  "runs": [
+    {
+      "round": 0,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] memory=owned DBGMCU mapped generic=1\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "round": 1,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] memory=owned DBGMCU mapped generic=1\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "round": 2,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] memory=owned DBGMCU mapped generic=1\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "round": 3,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] memory=owned DBGMCU mapped generic=1\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "round": 4,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] memory=owned DBGMCU mapped generic=1\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "round": 5,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] memory=owned DBGMCU mapped generic=1\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+    "exeSha256": "e3359b243e44fd0a1e81aa6cca1a35d6660fd400a6d5a298d4d83a5e8ed36ab9",
+    "dllSha256": "bf94bfda6e8b44cbdf6db0f1f78f188255e255a7dc38e5ed08920e57a241fef3"
+  },
+  "coreSha256": "cd6d1ae8191296c2b7179e372488bff94e989c414b36ef185d669ac63f001494",
+  "firmwareSha256": "c02c16c1eb8490cd1e898fc59bd05c2c1dfc8aecb56b43a8cf38adf67baf628d"
+}

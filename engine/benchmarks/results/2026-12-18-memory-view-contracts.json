@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "checks": 141397,
+  "snapshots": 76,
+  "digest": "b1138635a3d32dad",
+  "returncode": 0,
+  "output": "memory topology contracts: 141397 checks 76 snapshots digest=b1138635a3d32dad\nmemory view readers: threads=4 iterations=477576\n",
+  "scope": "physical topology/dispatch aliases, overlap, clipping, attributes and updates; not whole memory subsystem",
+  "fixtureSha256": "0278946798ae786f8e35bc9ee4559cbbd6c84b2bd02014ca1d397a4f27b44b62",
+  "fixtureObjectSha256": "2c7b7455a0e2346349f0f7d2139f3d7305a66c6307bdcbe90d55b73dd9f2a8a4",
+  "executableSha256": "3c3c60e0dde316ccdb187bfdcee84f30e3178f54ee9aa99a1bd7442139416dbd",
+  "memorySourceSha256": "fe99d541ab9324b5c9185dea6ee02adbc845a28b520e600304a6fe4bbad0da79",
+  "memoryObjectSha256": "dc849ae7eabe38580e4e4aa8084e98de94504379fd308a0ce7364be47699e8ad",
+  "memoryObject": "libqemu-arm-softmmu.a.p/system_memory.c.obj",
+  "runtimeObjectsSha256": "0702699db6973d23f0760e18f41491ea8668472c2ffe8beacf2483c0504bb35f",
+  "upstreamMemoryReference": false,
+  "dllSha256": "c44adebc2590f06ef90e51ef8cdd0cb4e51606f983686715b5478cc2b5d4d1c2",
+  "readerThreads": 4,
+  "readerIterations": 477576
+}

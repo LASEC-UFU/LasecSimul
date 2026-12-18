@@ -1,0 +1,42 @@
+{
+  "passed": true,
+  "scope": "reproducible composition/preflight of the existing experimental MCU profile; not complete LQEMU or distribution acceptance",
+  "dllSha256": "fd5ce55b761599dd338277d425bab2f1e41ff238deee4cb5650412d1f7544056",
+  "exeSha256": "b5f39408b6c82f38e6b2dc49d6eb39fac4555ce07882fd17287dbc4b0cedd503",
+  "coreSha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "dirtyBitmapControlSha256": "143d8f36db41240fae0ebe8ad96dda15c508b9ff4a40ced5ff90e0f053e6362c",
+  "dirtyBitmapImplementationExcluded": true,
+  "multifdControlSha256": "24ef00fb5147a06651c2259a47826e5a0eaed3c4d22a4ead5d4b6a13f0a85cb9",
+  "multifdImplementationsExcluded": [
+    "migration/multifd-nocomp.c",
+    "migration/multifd-zero-page.c",
+    "migration/multifd-zlib.c",
+    "migration/multifd.c"
+  ],
+  "qomControlSha256": "e8084b2cf9e6f687d0c35cf6b2d49ec021c5c6c7d665f556fb6f2f936974c082",
+  "externalQomImplementationExcluded": true,
+  "displayControlSha256": "03273211a5312bee35fdb5609ddc5f6a4201a3a6a1d10964ecdbde9db57caf83",
+  "remoteDisplayImplementationExcluded": true,
+  "mcuControlSha256": "32cdc76a33e82dfc6ed4387c56b79ccd53e7f136e59967b8f490d0690a190802",
+  "controlFirmwareSha256": "c875eccc76e007e343267ec5c5ab253cba072adde5aaf3521e5c9ecd453dfbc6",
+  "mixedMonitorControlExcluded": true,
+  "fileIoSha256": "3410d1bc6bbbb21ac1dd18b1e9d394f97982a387dcb4d86e183d2759a338910b",
+  "unusedPlatformHeadersExcluded": true,
+  "inactiveMigrationContractsSha256": "7d44b56fd76e6686221901e2bc0ed5227d41cbac9e00af920edf91ac07f9ec48",
+  "migrationStateMachineExcluded": true,
+  "ramMigrationContractsSha256": "005fc7ea7a8f880e289a8857ff9f1117ba74a080f3406437a1708550ed106ed2",
+  "ramMigrationControlsSha256": "282fb9c074338c54e9802376825df131cf0a96f8c8891171696e469d178387a7",
+  "ramMigrationImplementationsExcluded": [
+    "migration/cpu-throttle.c",
+    "migration/page_cache.c",
+    "migration/ram.c",
+    "migration/xbzrle.c"
+  ],
+  "outputs": 72,
+  "compiledOutputs": 55,
+  "excludedSourceEntries": 41,
+  "profileManifestSha256": "75cfda546479ce215a2dc2258fc149d88fe40679666154f110b0fdba5e8a663e",
+  "inventorySha256": "9a4565852fda528e17ece71b1a1aa2f0ba6e61598a6614da1694ce7ec4600cb2",
+  "runtimeAcceptanceSha256": "1631e05b84cc8b6b0fc0f38617f9cb6162e6aabdd4814f753f9e5a1c0ca9c97e",
+  "runtimeEvidenceReusedForIdenticalBinaries": true
+}

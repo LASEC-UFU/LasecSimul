@@ -1,0 +1,304 @@
+{
+  "passed": true,
+  "scope": "HMP unavailable, QMP capabilities/status/reset/quit retained; GDB tested separately",
+  "exeSha256": "baa5cc3af466e3a54ec4ef7838eed1b6f4b6f9008612848498cc170571606c48",
+  "noMigration": true,
+  "incomingRejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -incoming tcp:127.0.0.1:1: Migration is unavailable in the LQEMU MCU library profile\n",
+  "noSnapshot": true,
+  "snapshotIds": [
+    19,
+    20,
+    21
+  ],
+  "noDirtyBitmap": true,
+  "dirtyBitmapIds": [
+    23,
+    24,
+    25,
+    26,
+    27
+  ],
+  "noMultifd": false,
+  "multifdIds": [],
+  "noQom": false,
+  "qomIds": [],
+  "noDisplay": false,
+  "displayIds": [],
+  "controlIds": [],
+  "controlFirmwareSha256": null,
+  "noRamMigration": false,
+  "ramIds": [],
+  "noColo": false,
+  "coloIds": [],
+  "startupCapabilityRejections": {},
+  "snapshotRejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Snapshots are unavailable in the LQEMU MCU library profile\n",
+  "rejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -monitor stdio: HMP is unavailable in the LQEMU MCU library profile\n",
+  "replies": [
+    {
+      "return": {},
+      "id": 0
+    },
+    {
+      "id": 1,
+      "error": {
+        "class": "GenericError",
+        "desc": "HMP is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 2,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 3,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 4,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 5,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 6,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 7,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 8,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 9,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 10,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 11,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 12,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 13,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 14,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": {},
+      "id": 15
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 16
+    },
+    {
+      "return": {},
+      "id": 17
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 18
+    },
+    {
+      "id": 19,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 20,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 21,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": [],
+      "id": 22
+    },
+    {
+      "return": {
+        "cpu-throttle-tailslow": false,
+        "xbzrle-cache-size": 67108864,
+        "cpu-throttle-initial": 20,
+        "announce-max": 550,
+        "direct-io": false,
+        "avail-switchover-bandwidth": 0,
+        "zero-page-detection": "multifd",
+        "multifd-qatzip-level": 1,
+        "multifd-channels": 2,
+        "mode": "normal",
+        "multifd-zstd-level": 1,
+        "announce-initial": 50,
+        "downtime-limit": 300,
+        "tls-authz": "",
+        "vcpu-dirty-limit": 1,
+        "multifd-compression": "none",
+        "announce-rounds": 5,
+        "announce-step": 100,
+        "tls-creds": "",
+        "x-vcpu-dirty-limit-period": 1000,
+        "multifd-zlib-level": 1,
+        "max-cpu-throttle": 99,
+        "max-postcopy-bandwidth": 0,
+        "tls-hostname": "",
+        "throttle-trigger-threshold": 50,
+        "max-bandwidth": 134217728,
+        "x-checkpoint-delay": 20000,
+        "cpu-throttle-increment": 10
+      },
+      "id": 23
+    },
+    {
+      "return": {},
+      "id": 24
+    },
+    {
+      "return": {
+        "cpu-throttle-tailslow": false,
+        "xbzrle-cache-size": 67108864,
+        "cpu-throttle-initial": 20,
+        "announce-max": 550,
+        "block-bitmap-mapping": [],
+        "direct-io": false,
+        "avail-switchover-bandwidth": 0,
+        "zero-page-detection": "multifd",
+        "multifd-qatzip-level": 1,
+        "multifd-channels": 2,
+        "mode": "normal",
+        "multifd-zstd-level": 1,
+        "announce-initial": 50,
+        "downtime-limit": 300,
+        "tls-authz": "",
+        "vcpu-dirty-limit": 1,
+        "multifd-compression": "none",
+        "announce-rounds": 5,
+        "announce-step": 100,
+        "tls-creds": "",
+        "x-vcpu-dirty-limit-period": 1000,
+        "multifd-zlib-level": 1,
+        "max-cpu-throttle": 99,
+        "max-postcopy-bandwidth": 0,
+        "tls-hostname": "",
+        "throttle-trigger-threshold": 50,
+        "max-bandwidth": 134217728,
+        "x-checkpoint-delay": 20000,
+        "cpu-throttle-increment": 10
+      },
+      "id": 25
+    },
+    {
+      "id": 26,
+      "error": {
+        "class": "GenericError",
+        "desc": "Invalid mapping given for block-bitmap-mapping: Dirty bitmap migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": {
+        "cpu-throttle-tailslow": false,
+        "xbzrle-cache-size": 67108864,
+        "cpu-throttle-initial": 20,
+        "announce-max": 550,
+        "block-bitmap-mapping": [],
+        "direct-io": false,
+        "avail-switchover-bandwidth": 0,
+        "zero-page-detection": "multifd",
+        "multifd-qatzip-level": 1,
+        "multifd-channels": 2,
+        "mode": "normal",
+        "multifd-zstd-level": 1,
+        "announce-initial": 50,
+        "downtime-limit": 300,
+        "tls-authz": "",
+        "vcpu-dirty-limit": 1,
+        "multifd-compression": "none",
+        "announce-rounds": 5,
+        "announce-step": 100,
+        "tls-creds": "",
+        "x-vcpu-dirty-limit-period": 1000,
+        "multifd-zlib-level": 1,
+        "max-cpu-throttle": 99,
+        "max-postcopy-bandwidth": 0,
+        "tls-hostname": "",
+        "throttle-trigger-threshold": 50,
+        "max-bandwidth": 134217728,
+        "x-checkpoint-delay": 20000,
+        "cpu-throttle-increment": 10
+      },
+      "id": 27
+    },
+    {
+      "return": {},
+      "id": 28
+    }
+  ],
+  "output": ""
+}

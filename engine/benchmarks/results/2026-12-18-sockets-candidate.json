@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "returncode": 0,
+  "strict": true,
+  "reference": false,
+  "scope": "real Windows socket/address contracts; not whole-library license or lifecycle acceptance",
+  "seconds": 0.07932570000411943,
+  "output": "uri 127.0.0.1:1234 => tcp:127.0.0.1:1234\nuri [::1]:4321 => tcp:::1:4321\nuri :0,ipv4 => tcp::0\nuri localhost:23,ipv4=on,ipv6=off => tcp:localhost:23\nuri unix:C:/Temp/lq-socket => unix:C:/Temp/lq-socket\nuri fd:12 => fd:12\nok parse/family\nok TCP4/data/keepalive/named-fd\nok TCP6/data/keepalive/named-fd\nok UDP/data/local-bind\nok Unix/data/cleanup\nok occupied-port/range\nok dual-stack/deep-clone\nok validation/ownership\nok handles: 118 -> 118; 1729 checks\n",
+  "fixtureSha256": "8600a91da8e9e7080c7b22c8da550e67cff73f0ac816f60eb9823d69498c69c0",
+  "executableSha256": "d7632099e34d2ad6afed30b2d324af5113d7720a1d5dc9fc44dd36ab32dc45bd",
+  "installedSourceSha256": "e78c2dedc8d24a0502f2aaff77d89b0606828fb50542d72558d5da630cd43bdc",
+  "objectSha256": "fd5939cec3929708d26b37252f89858c3164b3f4a20b8e027f557d79ec063190"
+}

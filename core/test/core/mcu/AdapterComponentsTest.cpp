@@ -2,6 +2,7 @@
 #include "lasecsimul/adapter/AdcStream.hpp"
 #include "lasecsimul/adapter/CapacitanceProbe.hpp"
 #include "lasecsimul/adapter/VirtualSerial.hpp"
+#include "lasecsimul/adapter/UartWire.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -90,7 +91,226 @@ static void testVirtualSerial() {
     check(serial.inject(reinterpret_cast<const uint8_t*>(flood.data()), flood.size()) == flood.size() - 3, "fila cheia: devolve quantos couberam");
 }
 
+
+// Compara a entrega antecipada com as bordas reais, inclusive paridade, nono bit e inversao.
+static void testUartPrediction() {
+    bool all = true;
+    for (uint8_t bits : {uint8_t(8), uint8_t(9)})
+    for (bool parity : {false, true})
+    for (bool odd : {false, true})
+    for (bool inverted : {false, true})
+    for (uint16_t byte : {uint16_t(0), uint16_t(0x55), uint16_t(0xaa), uint16_t(0xff), uint16_t(0x100), uint16_t(0x1ff)}) {
+        UartWire tx, rx;
+        tx.dataBits = rx.dataBits = bits;
+        tx.parityEn = rx.parityEn = parity;
+        tx.parityOdd = rx.parityOdd = odd;
+        tx.txInv = rx.rxInv = inverted;
+        tx.txLinked = true;
+        tx.txFifo.push_back(byte);
+        usartStartTx(tx, 1000);
+        const auto frame = tx.txFramesOut.front();
+        all &= usartPredictRx(rx, frame) == 1 && rx.rxTimed.size() == 1;
+        const auto expected = rx.rxTimed.front();
+        all &= expected.first == 1000 + tx.bitPeriodNs * (bits + (parity ? 1u : 0u) + 1u) + tx.bitPeriodNs / 2;
+        all &= expected.second == ((byte & 0xffu) | ((bits == 9 && (byte & 0x100u)) ? kUartRxBit8 : 0));
+        for (uint32_t i = 0; i < frame.totalBits; ++i)
+            usartSetRxLevel(rx, (((frame.bits >> i) & 1u) != 0) != inverted, frame.startNs + frame.bitPeriodNs * i);
+        usartSetRxLevel(rx, !inverted, frame.startNs + frame.bitPeriodNs * frame.totalBits);
+        all &= usartGuestDueNs(rx) == LSDN_QEMU_MODULE_NO_WAKEUP;
+        usartSampleRxUntil(rx, frame.startNs + frame.bitPeriodNs * frame.totalBits + frame.stopNs);
+        all &= rx.rxFifo.empty() && rx.rxPredicted.empty() && rx.rxPredictMismatches == 0;
+    }
+    check(all, "UART: entrega prevista coincide com as bordas, sem duplicar o byte (96 formatos/dados)");
+    UartWire rx;
+    UartFrameOut invalid{1000, 0, 1000, 0, 9, false};
+    check(usartPredictRx(rx, invalid) == 0 && rx.rxTimed.empty(), "UART: periodo invalido nao publica byte");
+    invalid.bitPeriodNs = rx.bitPeriodNs;
+    invalid.totalBits = 17;
+    check(usartPredictRx(rx, invalid) == 0 && rx.rxTimed.empty(), "UART: quadro grande demais nao publica byte");
+    invalid.totalBits = 9;
+    rx.rxTimed.resize(128);
+    check(usartPredictRx(rx, invalid) == 0 && rx.rxPredicted.empty(), "UART: fila cheia conserva o caminho pelas bordas");
+    rx.rxTimed.clear();
+    rx.rxPhase = UartRxPhase::Data;
+    check(usartPredictRx(rx, invalid) == 0 && rx.rxTimed.empty(), "UART: receptor ocupado continua pelas bordas");
+}
+
+static void testRationalUartWire() {
+    std::puts("UART rational wire");
+    bool correct = true;
+    // Exact bit period 60,750,000 / 7 ps, unlike the previous 8678 ns.
+    // Compare physical transitions, the silent frame, and RX midpoint samples.
+    for (uint8_t bits : {uint8_t(7), uint8_t(8), uint8_t(9)})
+    for (unsigned parity = 0; parity < 3; ++parity)
+    for (uint8_t stops : {uint8_t(2), uint8_t(3), uint8_t(4)})
+    for (bool inverted : {false, true}) {
+        UartWire tx, silent, rx;
+        for (UartWire* wire : {&tx, &silent, &rx}) {
+            wire->halfPeriodNum = 30'375'000;
+            wire->halfPeriodDen = 7;
+            wire->dataBits = bits;
+            wire->parityEn = parity != 0;
+            wire->parityOdd = parity == 2;
+            wire->stopHalfBits = stops;
+            wire->bitPeriodNs = 8678;
+        }
+        tx.txInv = silent.txInv = rx.rxInv = inverted;
+        rx.rxLevel = true;
+        silent.txSilentFramesAllowed = true;
+        tx.txLinked = true; // old integer-period ABI must not publish this frame
+        for (unsigned byte = 0; byte < 512; ++byte) {
+            const uint64_t origin = byte == 0 ? 123 : tx.txDueNs;
+            tx.txFifo.push_back(static_cast<uint16_t>(byte));
+            silent.txFifo.push_back(static_cast<uint16_t>(byte));
+            usartStartTx(tx, origin);
+            usartStartTx(silent, origin);
+            correct &= tx.txFramesOut.empty();
+            usartSetRxLevel(rx, tx.txLevel, origin);
+            const uint64_t completeNs = silent.txDueNs;
+            uint64_t now = origin;
+            unsigned guard = 0;
+            while (tx.txActive && guard++ < 32) {
+                now = std::min(tx.txDueNs, rx.rxDueNs);
+                if (tx.txDueNs <= now) {
+                    // Save the real completion before it is cleared to NEVER.
+                    const uint64_t due = tx.txDueNs;
+                    usartAdvanceTx(tx, due);
+                    usartSetRxLevel(rx, tx.txLevel, due);
+                }
+                if (rx.rxDueNs <= now) usartSampleRxUntil(rx, now);
+            }
+            correct &= !tx.txActive && now == completeNs && guard < 32;
+            usartAdvanceTx(silent, completeNs);
+            correct &= !silent.txActive && lq_clock_compare(&tx.txClock, &silent.txClock) == 0;
+            correct &= rx.rxFifo.size() == 1 && rx.rxPhase == UartRxPhase::Idle;
+            const uint64_t sampleTicks = 2 * (1u + bits + (parity != 0)) + 1;
+            const uint64_t sampleNs = origin + (sampleTicks * 30'375'000 + 6999) / 7000;
+            correct &= rx.rxEndNs == sampleNs;
+            if (!rx.rxFifo.empty()) {
+                const uint16_t data = static_cast<uint16_t>(byte & ((1u << bits) - 1));
+                const uint16_t expected = static_cast<uint16_t>((data & 255) | ((data & 256) ? kUartRxBit8 : 0));
+                correct &= rx.rxFifo.front() == expected;
+                rx.rxFifo.clear();
+            }
+            // Core presents times in integer ns, but the next TX frame must
+            // carry the fractional ps phase across that rounded boundary.
+            tx.txDueNs = completeNs;
+        }
+        const uint64_t halfBits = 512ull * (2 * (1u + bits + (parity != 0)) + stops);
+        const uint64_t expectedPs = 123000 + (halfBits * 30'375'000 + 6) / 7;
+        correct &= usartClockEdgeNs(tx.txClock, 0) == (expectedPs + 999) / 1000;
+    }
+    check(correct, "rational UART: 55k frames retain phase, silent/edge completion and RX data agree");
+    UartWire u;
+    u.halfPeriodNum = 30'375'000; u.halfPeriodDen = 7;
+    u.txFifo.push_back(0xff);
+    usartStartTx(u, 0);
+    const uint64_t end = usartCeilNs(u.txSignal.end);
+    // A divider/format write while shifting affects the following frame only.
+    u.bitPeriodNs = 100; u.halfPeriodNum = 50'000; u.halfPeriodDen = 1;
+    u.dataBits = 5; u.stopHalfBits = 4; u.txInv = true;
+    while (u.txActive) usartAdvanceTx(u, u.txDueNs);
+    check(u.txMonitor.size() == 1 && u.txMonitor.front() == 0xff && usartClockEdgeNs(u.txClock, 0) == end,
+          "rational TX retains active frame format and period across a register change");
+    UartWire delayed;
+    delayed.halfPeriodNum = 30'375'000; delayed.halfPeriodDen = 7;
+    delayed.txFifo.push_back(0x55);
+    usartStartTx(delayed, 50);
+    const uint64_t exactEnd = usartCeilNs(delayed.txSignal.end);
+    while (delayed.txActive) usartAdvanceTx(delayed, delayed.txDueNs + 250);
+    check(usartClockEdgeNs(delayed.txClock, 0) == exactEnd && delayed.txMonitor.front() == 0x55,
+          "late dispatch preserves rational frame completion and data");
+}
+
+static void testRationalBreakAndMonitor() {
+    bool correct = true;
+    for (bool inverted : {false, true}) {
+        UartWire tx, rx;
+        for (auto* wire : {&tx, &rx}) {
+            wire->halfPeriodNum = 30'375'000; wire->halfPeriodDen = 7;
+            wire->bitPeriodNs = 8678;
+        }
+        tx.txInv = rx.rxInv = inverted;
+        tx.txLinked = true;
+        tx.txBreakBits = 13;
+        usartStartBreak(tx, 17);
+        const uint64_t end = 17 + (26ull * 30'375'000 + 6999) / 7000;
+        correct &= tx.txDueNs == end && tx.txFramesOut.empty() && tx.txLevel == inverted;
+        usartSetRxLevel(rx, tx.txLevel, 17);
+        usartSampleRxUntil(rx, end);
+        correct &= rx.rxFifo.size() == 1 && rx.rxFifo.front() == (kUartRxBreak | kUartRxFrameErr);
+        rx.rxFifo.clear();
+        usartAdvanceTx(tx, end + 50); // a late dispatcher still ends at the original virtual deadline
+        usartSetRxLevel(rx, tx.txLevel, end);
+        correct &= !tx.txActive && !tx.txBreaking && tx.txLevel != inverted &&
+                   tx.txMonitor.empty() && tx.txWireTap.empty() && usartClockEdgeNs(tx.txClock, 0) == end;
+        // A valid stop interval after break allows reception of the next byte.
+        const uint64_t next = end + 9000;
+        tx.txFifo.push_back(0x55);
+        usartStartTx(tx, next);
+        usartSetRxLevel(rx, tx.txLevel, next);
+        for (unsigned guard = 0; tx.txActive && guard < 32; ++guard) {
+            const uint64_t at = std::min(tx.txDueNs, rx.rxDueNs);
+            if (tx.txDueNs <= at) { usartAdvanceTx(tx, at); usartSetRxLevel(rx, tx.txLevel, at); }
+            if (rx.rxDueNs <= at) usartSampleRxUntil(rx, at);
+        }
+        correct &= rx.rxFifo.size() == 1 && rx.rxFifo.front() == 0x55 && tx.txMonitor.back() == 0x55;
+    }
+    check(correct, "rational break: exact duration/inversion, RX error flags, no fake TX byte and next byte recovers");
+
+    UartWire paced;
+    paced.halfPeriodNum = 30'375'000; paced.halfPeriodDen = 7;
+    uint8_t bytes[4096];
+    for (size_t i = 0; i < sizeof(bytes); ++i) bytes[i] = static_cast<uint8_t>(i);
+    check(usartQueuePacedRx(paced, bytes, sizeof(bytes)) == sizeof(bytes), "monitor queues all paced bytes");
+    usartAdvancePacedRx(paced, 1000);
+    const uint64_t first = 1000 + LSDN_GUEST_MAX_LEAD_NS;
+    correct = paced.rxFifo.empty() && paced.rxPacedDueNs == first;
+    usartAdvancePacedRx(paced, first - 1);
+    correct &= paced.rxFifo.empty();
+    for (size_t i = 0; i < sizeof(bytes); ++i) {
+        const uint64_t due = paced.rxPacedDueNs;
+        usartAdvancePacedRx(paced, due + 9); // small late dispatch must not accumulate 9 ns per byte
+        correct &= paced.rxFifo.size() == 1 && paced.rxFifo.front() == bytes[i];
+        paced.rxFifo.clear();
+        const uint64_t expected = first + ((i + 1) * 20ull * 30'375'000 + 6999) / 7000;
+        correct &= paced.rxPacedDueNs == expected;
+    }
+    correct &= paced.rxPaced.empty() && paced.rxMonitor.size() == sizeof(bytes);
+    check(correct, "4096 monitor bytes retain rational cadence and order under small dispatch delays");
+
+    const uint8_t queued[]{0x12, 0x34, 0x56};
+    UartWire full;
+    full.halfPeriodNum = 30'375'000; full.halfPeriodDen = 7;
+    usartQueuePacedRx(full, queued, sizeof(queued));
+    usartAdvancePacedRx(full, 0);
+    full.rxFifo.resize(128, 0xaa);
+    const uint64_t due = full.rxPacedDueNs;
+    usartAdvancePacedRx(full, due);
+    correct = full.rxFifo.size() == 128 && full.rxPaced.size() == 3 && full.rxMonitor.empty() && full.rxPacedDueNs > due;
+    full.rxFifo.clear();
+    usartAdvancePacedRx(full, full.rxPacedDueNs);
+    correct &= full.rxFifo.size() == 1 && full.rxFifo.front() == 0x12 && full.rxPaced.size() == 2;
+    full.rxFifo.clear();
+    full.rxPhase = UartRxPhase::Data;
+    const uint64_t late = full.rxPacedDueNs + 1'000'000;
+    usartAdvancePacedRx(full, late);
+    correct &= full.rxFifo.empty() && full.rxPaced.size() == 2;
+    full.rxPhase = UartRxPhase::Idle;
+    usartAdvancePacedRx(full, late);
+    correct &= full.rxFifo.size() == 1 && full.rxFifo.front() == 0x34 && full.rxPacedDueNs > late && full.rxPaced.size() == 1;
+    full.rxFifo.clear();
+    const uint64_t changed = full.rxPacedDueNs;
+    full.halfPeriodNum = 50'000; full.halfPeriodDen = 1;
+    usartAdvancePacedRx(full, changed);
+    correct &= full.rxFifo.size() == 1 && full.rxFifo.front() == 0x56 && full.rxPaced.empty() && full.rxPacedDueNs == changed + 1000;
+    check(correct, "monitor backpressure/busy RX keeps bytes; long stalls reanchor without bursts; divider change takes effect");
+}
+
 int main() {
+    testRationalBreakAndMonitor();
+    testRationalUartWire();
+    testUartPrediction();
     testCapacitance();
     testAdcStream();
     testVirtualSerial();

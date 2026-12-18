@@ -1,0 +1,42 @@
+{
+  "scope": "experimental Windows executable TCG-cache release only; NOT full TCG/RAM/device cleanup, unload or distribution approval",
+  "activation": "LASECSIMUL_LQEMU_RCU_STOP=1 and LASECSIMUL_LQEMU_TCG_RELEASE=1",
+  "dll_sha256": "a823a834bfa8fce5381849cc4c69b0ced405cfba6152f5a18cb01be1e5977959",
+  "core_sha256": "8a76edfc599a1f96ea4b1ed925df6252772e44df7281920b070b7bb18908461d",
+  "differential_passed": true,
+  "differential_runs": 56,
+  "lifecycle_checks": 39,
+  "retention": {
+    "reference_stopped_last_bytes": 773992448,
+    "candidate_stopped_last_bytes": 100540416,
+    "reference_growth_bytes": 607752192,
+    "candidate_growth_bytes": 69070848,
+    "released_code_bytes_per_instance": [
+      134217728,
+      134217728,
+      134217728,
+      134217728,
+      134217728
+    ]
+  },
+  "evidence": {
+    "engine\\build\\audit\\p5-tcg-exit-inventory.json": "956c60fc1de4fe495df7faf628f4e6166c86b88fd0bb4341100362a467107dac",
+    "engine\\benchmarks\\results\\2026-12-17-tcg-exit-differential.json": "9383b65bd65261f7af871928b0520b48b4a47af11652957394c16d961c4052a0",
+    "engine\\benchmarks\\results\\2026-12-17-tcg-code-exit.json": "502ebcb8f43bd400cc86345758c706c118d1de5653fc63377b584a0db3542eab",
+    "engine\\benchmarks\\results\\2026-12-17-tcg-memory-reference.json": "00e203cf151a176d51c71a17dcd16c3393003185d26e3142e63b7524d346b5dc",
+    "engine\\benchmarks\\results\\2026-12-17-tcg-memory-candidate.json": "7887486c8a88e60a36b367e0e1967d643ab1558f2b4145255d3d84b5ae1ba51a",
+    "engine\\benchmarks\\results\\2026-12-17-tcg-exit-default-mode.json": "13ccacf1cae149fcb703ed274790ab148fa62a50d303608a3b1f6037b887351a",
+    "engine\\benchmarks\\results\\2026-12-17-tcg-exit-without-rcu.json": "3e86448655ca59aa79b5a7be97e05ee2b5997ac36a623b78f2e366148897389b",
+    "engine\\benchmarks\\results\\2026-12-17-tcg-exit-rcu-only.json": "a256a1d59d4b154450ea851cad60898b5e29ba28006614e5efa38a4e82026499"
+  },
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "functional_checks": {
+    "core_fiber_hal_rational_with_release": "passed",
+    "standalone_guest_gdb_regressions": "passed",
+    "engine_ctest": "14/14 passed",
+    "hal_log_sha256": "fb7f4444a67b0da8ea465e73043f7ce273fa4b4ebb90e17834a85f971a6c123d",
+    "native_debugger_detach": "not tested"
+  }
+}

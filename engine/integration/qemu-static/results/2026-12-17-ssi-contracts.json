@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "scope": "actual SSI QOM lifecycle/selection/response contracts; not migration or physical signal timing",
+  "runs": {
+    "reference": {
+      "exe_sha256": "60e45dc87c52538dbb85f67dce403ffd6b272e4f5f5b694d7bfa2fc879991c5f",
+      "checks": 21,
+      "output": "[LQEMU_SSI_TEST] passed 21 checks\r\n"
+    },
+    "candidate": {
+      "exe_sha256": "bb29f9c934bd06ac4f88bb6c064abba57b23ae77e9365e8bf8f00233a1636d04",
+      "checks": 21,
+      "output": "[LQEMU_SSI_TEST] passed 21 checks\r\n"
+    }
+  },
+  "sources": {
+    "engine/signal/include/lqemu/spi.h": "2f2e071076191453727d2542b2b9781316d534abbfff4ecde04df531e10eafc1",
+    "engine/signal/src/spi.c": "1f2ad2807880032a98c7e0f0e65704ae58d8efbbda637a7cafbb158dbec4b981",
+    "engine/tests/spi_test.c": "8486086c6708965e4683a77ba56c097615f59249895a1d10da23380b543b8577",
+    "engine/integration/qemu-static/ssi.c": "d01dcabc510b41696facc82cc47363430523f7d9a108a80bbef72f7023fcb385",
+    "engine/integration/qemu-static/ssi-selftest.inc": "ae21a920f0f13a54d672515f4172dd61df965760ca3339a02ebd3782656714d8"
+  }
+}

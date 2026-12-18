@@ -1,0 +1,197 @@
+{
+  "scope": "cooperative owner-thread fiber/RCU-reader exit; module, callback RCU thread and TCG allocation remain",
+  "passed": true,
+  "rounds": 6,
+  "checks": [
+    {
+      "label": "firmware loaded before first virtual step",
+      "passed": true
+    },
+    {
+      "label": "unstarted vCPU needs no fiber unwind",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 0 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 1 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 2 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 3 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 4 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 5 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "last firmware ready",
+      "passed": true
+    },
+    {
+      "label": "every created fiber exited, including paused session shutdown",
+      "passed": true
+    },
+    {
+      "label": "creation and exit executed on the same owner thread",
+      "passed": true
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+    "exeSha256": "29f0b63d3cc55a948b66f6fb668238d151e9329f9708eb4e08329cde6e349868",
+    "dllSha256": "c7f338b5dc1bd7b4e0fa7dd9f725d63a5dcf0f6ec29e32c678526e723ebac3b8"
+  },
+  "coreSha256": "8a76edfc599a1f96ea4b1ed925df6252772e44df7281920b070b7bb18908461d",
+  "logSha256": "b8404808ed229a0cd7bf6853848ec437cd97b1df69a309cab871a086ff58882e",
+  "lifecycle": [
+    "[LQEMU_HOST] start 000001F7EA756F70 thread=27800",
+    "[LQEMU_HOST] carregou 00007FF9B0D00000 thread=27800",
+    "[LQEMU_HOST] lqemu_main entra 000001F7EA4BC910 thread=53864",
+    "[LQEMU_HOST] stop 000001F7EA756F70 thread=54924",
+    "[LQEMU_HOST] shutdown 000001F7EA756F70 thread=54924",
+    "[LQEMU_HOST] shutdown pedido 000001F7EA756F70 thread=54924",
+    "[LQEMU_HOST] lqemu_main voltou 000001F7EA4BC910 thread=53864",
+    "[LQEMU_HOST] release 000001F7EA756F70 thread=54924",
+    "[LQEMU_HOST] stop 000001F7EA756F70 thread=27800",
+    "[LQEMU_HOST] release 000001F7EA756F70 thread=27800",
+    "[LQEMU_HOST] destrutor 000001F7EA756F70 thread=27800",
+    "[LQEMU_HOST] release 000001F7EA756F70 thread=27800",
+    "[LQEMU_HOST] start 000001F7EA4060A0 thread=27800",
+    "[LQEMU_HOST] carregou 00007FF9ADEB0000 thread=27800",
+    "[LQEMU_HOST] lqemu_main entra 000001F7EA402BF0 thread=34756",
+    "[LQEMU_HOST] fibra criada 000001F7F54EBD80 thread=54924",
+    "[LQEMU_HOST] stop 000001F7EA4060A0 thread=54924",
+    "[LQEMU_HOST] fibra encerrando 000001F7EA4060A0 thread=54924",
+    "[LQEMU_HOST] fibra finalizada 000001F7EA4060A0 thread=54924",
+    "[LQEMU_HOST] shutdown 000001F7EA4060A0 thread=54924",
+    "[LQEMU_HOST] shutdown pedido 000001F7EA4060A0 thread=54924",
+    "[LQEMU_HOST] lqemu_main voltou 000001F7EA402BF0 thread=34756",
+    "[LQEMU_HOST] release 000001F7EA4060A0 thread=54924",
+    "[LQEMU_HOST] stop 000001F7EA4060A0 thread=27800",
+    "[LQEMU_HOST] release 000001F7EA4060A0 thread=27800",
+    "[LQEMU_HOST] destrutor 000001F7EA4060A0 thread=27800",
+    "[LQEMU_HOST] release 000001F7EA4060A0 thread=27800",
+    "[LQEMU_HOST] start 000001F7EA404A20 thread=27800",
+    "[LQEMU_HOST] carregou 00007FF9AB060000 thread=27800",
+    "[LQEMU_HOST] lqemu_main entra 000001F7EA402710 thread=49468",
+    "[LQEMU_HOST] fibra criada 000001F7F524FAC0 thread=54924",
+    "[LQEMU_HOST] stop 000001F7EA404A20 thread=54924",
+    "[LQEMU_HOST] fibra encerrando 000001F7EA404A20 thread=54924",
+    "[LQEMU_HOST] fibra finalizada 000001F7EA404A20 thread=54924",
+    "[LQEMU_HOST] shutdown 000001F7EA404A20 thread=54924",
+    "[LQEMU_HOST] shutdown pedido 000001F7EA404A20 thread=54924",
+    "[LQEMU_HOST] lqemu_main voltou 000001F7EA402710 thread=49468",
+    "[LQEMU_HOST] release 000001F7EA404A20 thread=54924",
+    "[LQEMU_HOST] stop 000001F7EA404A20 thread=27800",
+    "[LQEMU_HOST] release 000001F7EA404A20 thread=27800",
+    "[LQEMU_HOST] destrutor 000001F7EA404A20 thread=27800",
+    "[LQEMU_HOST] release 000001F7EA404A20 thread=27800",
+    "[LQEMU_HOST] start 000001F7F59D7F20 thread=27800",
+    "[LQEMU_HOST] carregou 00007FF9A8210000 thread=27800",
+    "[LQEMU_HOST] lqemu_main entra 000001F7FF15FF90 thread=43184",
+    "[LQEMU_HOST] fibra criada 000001F7F6CE5680 thread=54924",
+    "[LQEMU_HOST] stop 000001F7F59D7F20 thread=54924",
+    "[LQEMU_HOST] fibra encerrando 000001F7F59D7F20 thread=54924",
+    "[LQEMU_HOST] fibra finalizada 000001F7F59D7F20 thread=54924",
+    "[LQEMU_HOST] shutdown 000001F7F59D7F20 thread=54924",
+    "[LQEMU_HOST] shutdown pedido 000001F7F59D7F20 thread=54924",
+    "[LQEMU_HOST] lqemu_main voltou 000001F7FF15FF90 thread=43184",
+    "[LQEMU_HOST] release 000001F7F59D7F20 thread=54924",
+    "[LQEMU_HOST] stop 000001F7F59D7F20 thread=27800",
+    "[LQEMU_HOST] release 000001F7F59D7F20 thread=27800",
+    "[LQEMU_HOST] destrutor 000001F7F59D7F20 thread=27800",
+    "[LQEMU_HOST] release 000001F7F59D7F20 thread=27800",
+    "[LQEMU_HOST] start 000001F7F5A19360 thread=27800",
+    "[LQEMU_HOST] carregou 00007FF9830D0000 thread=27800",
+    "[LQEMU_HOST] lqemu_main entra 000001F7FF15E0B0 thread=53700",
+    "[LQEMU_HOST] fibra criada 000001F7F6CE6120 thread=54924",
+    "[LQEMU_HOST] stop 000001F7F5A19360 thread=54924",
+    "[LQEMU_HOST] fibra encerrando 000001F7F5A19360 thread=54924",
+    "[LQEMU_HOST] fibra finalizada 000001F7F5A19360 thread=54924",
+    "[LQEMU_HOST] shutdown 000001F7F5A19360 thread=54924",
+    "[LQEMU_HOST] shutdown pedido 000001F7F5A19360 thread=54924",
+    "[LQEMU_HOST] lqemu_main voltou 000001F7FF15E0B0 thread=53700",
+    "[LQEMU_HOST] release 000001F7F5A19360 thread=54924",
+    "[LQEMU_HOST] stop 000001F7F5A19360 thread=27800",
+    "[LQEMU_HOST] release 000001F7F5A19360 thread=27800",
+    "[LQEMU_HOST] destrutor 000001F7F5A19360 thread=27800",
+    "[LQEMU_HOST] release 000001F7F5A19360 thread=27800",
+    "[LQEMU_HOST] start 000001F7F5A18550 thread=27800",
+    "[LQEMU_HOST] carregou 00007FF980280000 thread=27800",
+    "[LQEMU_HOST] lqemu_main entra 000001F7FF161CD0 thread=33524",
+    "[LQEMU_HOST] fibra criada 000001F7F6CE6670 thread=54924",
+    "[LQEMU_HOST] stop 000001F7F5A18550 thread=54924",
+    "[LQEMU_HOST] fibra encerrando 000001F7F5A18550 thread=54924",
+    "[LQEMU_HOST] fibra finalizada 000001F7F5A18550 thread=54924",
+    "[LQEMU_HOST] shutdown 000001F7F5A18550 thread=54924",
+    "[LQEMU_HOST] shutdown pedido 000001F7F5A18550 thread=54924",
+    "[LQEMU_HOST] lqemu_main voltou 000001F7FF161CD0 thread=33524",
+    "[LQEMU_HOST] release 000001F7F5A18550 thread=54924",
+    "[LQEMU_HOST] stop 000001F7F5A18550 thread=27800",
+    "[LQEMU_HOST] release 000001F7F5A18550 thread=27800",
+    "[LQEMU_HOST] destrutor 000001F7F5A18550 thread=27800",
+    "[LQEMU_HOST] release 000001F7F5A18550 thread=27800",
+    "[LQEMU_HOST] start 000001F7F6719000 thread=27800",
+    "[LQEMU_HOST] carregou 00007FF97C5E0000 thread=27800",
+    "[LQEMU_HOST] lqemu_main entra 000001F7F53551E0 thread=55072",
+    "[LQEMU_HOST] fibra criada 000001F7F6CE5130 thread=54924",
+    "[LQEMU_HOST] stop 000001F7F6719000 thread=54924",
+    "[LQEMU_HOST] fibra encerrando 000001F7F6719000 thread=54924",
+    "[LQEMU_HOST] fibra finalizada 000001F7F6719000 thread=54924",
+    "[LQEMU_HOST] shutdown 000001F7F6719000 thread=54924",
+    "[LQEMU_HOST] shutdown pedido 000001F7F6719000 thread=54924",
+    "[LQEMU_HOST] lqemu_main voltou 000001F7F53551E0 thread=55072",
+    "[LQEMU_HOST] release 000001F7F6719000 thread=54924",
+    "[LQEMU_HOST] stop 000001F7F6719000 thread=27800",
+    "[LQEMU_HOST] release 000001F7F6719000 thread=27800",
+    "[LQEMU_HOST] destrutor 000001F7F6719000 thread=27800",
+    "[LQEMU_HOST] release 000001F7F6719000 thread=27800",
+    "[LQEMU_HOST] start 000001F7FFFDB3A0 thread=27800",
+    "[LQEMU_HOST] carregou 00007FF979790000 thread=27800",
+    "[LQEMU_HOST] lqemu_main entra 000001F7F53548F0 thread=51792",
+    "[LQEMU_HOST] fibra criada 000001F799B1C860 thread=54924",
+    "[LQEMU_HOST] stop 000001F7FFFDB3A0 thread=54924",
+    "[LQEMU_HOST] fibra encerrando 000001F7FFFDB3A0 thread=54924",
+    "[LQEMU_HOST] fibra finalizada 000001F7FFFDB3A0 thread=54924",
+    "[LQEMU_HOST] shutdown 000001F7FFFDB3A0 thread=54924",
+    "[LQEMU_HOST] shutdown pedido 000001F7FFFDB3A0 thread=54924",
+    "[LQEMU_HOST] lqemu_main voltou 000001F7F53548F0 thread=51792",
+    "[LQEMU_HOST] release 000001F7FFFDB3A0 thread=54924"
+  ]
+}

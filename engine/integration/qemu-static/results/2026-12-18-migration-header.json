@@ -1,0 +1,80 @@
+{
+  "passed": true,
+  "scope": "reproducible composition/preflight of the existing experimental MCU profile; not complete LQEMU or distribution acceptance",
+  "dllSha256": "ea64af95b572b4128cdb7d70c1afa50cbc54aef20a82522b4c8683b9c4d1fad1",
+  "exeSha256": "2a9a51e7e4759edbdac4bcef683463234f2a6ce0c0e350f2e8134f38d5a2538a",
+  "coreSha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "dirtyBitmapControlSha256": "ece5da8787c8257cc89163a4ea1027fa9989c974f714fc0c76b787d8227af806",
+  "dirtyBitmapImplementationExcluded": true,
+  "multifdControlSha256": "2d7905231512884d3a62a6bbf0f9d1678453e27cec2013b5d19363ed1f8fc447",
+  "multifdImplementationsExcluded": [
+    "migration/multifd-nocomp.c",
+    "migration/multifd-zero-page.c",
+    "migration/multifd-zlib.c",
+    "migration/multifd.c"
+  ],
+  "qomControlSha256": "59bd5d9bc711c0cfa588e40f63514efb54e7f7e570cc70558263b44699a6941c",
+  "externalQomImplementationExcluded": true,
+  "displayControlSha256": "96f14c5154dd3f079c2bed0b32f9863c4c4a5e3e3a9ead9d7f32c895aaf7e80f",
+  "remoteDisplayImplementationExcluded": true,
+  "mcuControlSha256": "9ec35378b8bc5318b2ccf79008399e4e8342aa730c90a2f49176f214fed66921",
+  "controlFirmwareSha256": "c875eccc76e007e343267ec5c5ab253cba072adde5aaf3521e5c9ecd453dfbc6",
+  "mixedMonitorControlExcluded": true,
+  "fileIoSha256": "0117ad86a5984d6efd3183b3a81e11aa7917cc674208c5c086f850a695e98bb1",
+  "unusedPlatformHeadersExcluded": true,
+  "inactiveMigrationContractsSha256": "2256e01e34cfe3b4a3132a4fe63b5512534f276fb19784b7aa0280b8afc31df5",
+  "migrationStateMachineExcluded": true,
+  "ramMigrationContractsSha256": "c5bcbebeaf384fddf72c571d5225ec12e4b9ee3dccc03803707794faae99b248",
+  "ramMigrationControlsSha256": "2f731bb052fd95eae139698b68b8585c0723e908b17f449a60209167771be659",
+  "ramMigrationImplementationsExcluded": [
+    "migration/cpu-throttle.c",
+    "migration/page_cache.c",
+    "migration/ram.c",
+    "migration/xbzrle.c"
+  ],
+  "postcopyContractsSha256": "2bba17f838b2fcaa4b3afa85d1c584b480cdaefdc6ef54dc805fe927f2e51cde",
+  "postcopyImplementationExcluded": true,
+  "ownMigrationBoundaryHeaders": [
+    "include/migration/misc.h",
+    "include/migration/blocker.h"
+  ],
+  "coloContractsSha256": "35f06a565821248ef98c90f7fa9f9fcc058726a4dd1a18293976719ae6f93165",
+  "coloControlsSha256": "15540fca0bb37d54afb4622ff9a3a924cc91a53fc3cc1d9ee0081d25d493a60c",
+  "coloImplementationsExcluded": [
+    "migration/colo-failover.c",
+    "migration/colo-stubs.c",
+    "migration/colo.c"
+  ],
+  "replicationExclusionContractsSha256": "c64babec887428326d2aa590baeb096eed7cc8136bb208cf5a340efffa265b6f",
+  "replicationImplementationsExcluded": [
+    "block/replication.c",
+    "net/colo-compare.c",
+    "net/colo-stubs.c",
+    "net/colo.c",
+    "net/filter-rewriter.c",
+    "replication.c"
+  ],
+  "centralMigrationHeaderIndependent": true,
+  "migrationHeaderContractsSha256": "c64babec887428326d2aa590baeb096eed7cc8136bb208cf5a340efffa265b6f",
+  "migrationHeaderReferenceContractsSha256": "703543e140f6eec8798a13be738c3cb9f59e28510fdce2f591812ea93c86c115",
+  "migrationHeaderReferenceParametersSha256": "fc80a6efc5ffe5cfe68da930e88eeb50d034a2a4bd65f8060ee417f1fd636b7c",
+  "stateLayoutBefore": {
+    "outgoingBytes": 888,
+    "incomingBytes": 504,
+    "parametersOffset": 296,
+    "incomingStatusOffset": 344
+  },
+  "stateLayoutAfter": {
+    "outgoingBytes": 552,
+    "incomingBytes": 328,
+    "parametersOffset": 168,
+    "incomingStatusOffset": 0
+  },
+  "outputs": 80,
+  "compiledOutputs": 61,
+  "excludedSourceEntries": 51,
+  "profileManifestSha256": "a659f7b35a58e05fe81210150a8e714c32b9467c124a697f11f27e38adb42777",
+  "inventorySha256": "9169772283e88af9b02264c622358696037fbf83530ef63108336e71509969b2",
+  "runtimeAcceptanceSha256": "e677e173b3fd00a9768e5412ac915829b7b7cd8a53ab0887be93de66f3daf8ad",
+  "runtimeEvidenceReusedForIdenticalBinaries": true
+}

@@ -396,7 +396,13 @@ public:
      * e não depende de frequência, quantidade de eventos ou um delay fixo. */
     void setRealTimeRate(double rate) {
         if (!std::isfinite(rate) || rate < 0.0) throw std::invalid_argument("realTimeRate invalido");
-        m_realTimeRate.store(rate, std::memory_order_relaxed);
+        {
+            std::lock_guard<std::mutex> pacingLock(m_pacingMutex);
+            m_realTimeRate.store(rate, std::memory_order_relaxed);
+        }
+        // A running worker may be sleeping until a deadline calculated with
+        // the previous rate. Recompute that deadline at the next cycle.
+        m_pacingWake.notify_all();
     }
     double realTimeRate() const { return m_realTimeRate.load(std::memory_order_relaxed); }
     /** Granularidade de espera do host, calibrada uma vez por `start()` (mesma sonda `sleep_for(1ms)`

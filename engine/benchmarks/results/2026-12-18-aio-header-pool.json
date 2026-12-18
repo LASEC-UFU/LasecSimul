@@ -1,0 +1,9 @@
+{
+  "scope": "six real QEMU thread-pool contracts; static unit executable, not MCU integration",
+  "passed": true,
+  "returncode": 0,
+  "seconds": 4.043518599995878,
+  "executable_sha256": "01aca35b79164a5871f64da33d97f76e6c56426f3e6ea7f869fe842d7a4a4c91",
+  "pool_object_sha256": "c92513375c1ad464562527317987b3dd5eadcd25a1be541e55ce5abbaad9aa7b",
+  "output": "TAP version 14\n# random seed: R02S08099e1bb251ab690ea2b2734f57e7b8\n1..6\n# Start of thread-pool tests\nok 1 /thread-pool/submit\nok 2 /thread-pool/submit-aio\nok 3 /thread-pool/submit-co\nok 4 /thread-pool/submit-many\nok 5 /thread-pool/cancel\n# slow test /thread-pool/cancel executed in 2.00 secs\nok 6 /thread-pool/cancel-async\n# slow test /thread-pool/cancel-async executed in 2.00 secs\n# End of thread-pool tests\n"
+}

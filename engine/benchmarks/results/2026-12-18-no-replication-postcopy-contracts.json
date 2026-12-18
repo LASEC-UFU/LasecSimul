@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "checks": 185,
+  "ramExcluded": true,
+  "postcopyExcluded": true,
+  "coloExcluded": false,
+  "replicationExcluded": false,
+  "returncode": 0,
+  "output": "inactive migration contracts: 185 checks passed\n",
+  "scope": "inactive migration ownership/query/rejection contracts in full MCU runtime; not active migration",
+  "fixtureSha256": "2c155866f7730043326f6e3d48c3fe42c10e158430250d93c96e67f9d5d6f3d4",
+  "executableSha256": "e288a770cb2d7b09c29d0ca409efab21509fb890e9258ddd22a2c48693a16a73",
+  "stateObjectSha256": "9ecf06eb4da402f6a2bdb8ac706776501ad1c651a9310bbd69c5765fa7c298a3",
+  "dllSha256": "50c2cd08d36c8bc1b32cf6113ecbeea06d9524c25492ed92e50a5b1c0ec885b2",
+  "ramObjectSha256": "2be0cb91cac580010a7544bca38a3d0b54f0f9b4f6e759fdbd936812248ea03d",
+  "postcopyObjectSha256": "b7276841b06f1bb5ca7fa209948b06e36781f721dadc5c5867b8f114ee9b6483"
+}

@@ -1,0 +1,24 @@
+{
+  "scope": "experimental owned memory/DBGMCU path; old TLB/address-space and other peripherals remain",
+  "activation": "LASECSIMUL_LQEMU_MEMORY=owned",
+  "descriptor_format_verified": 2,
+  "shared_physical_bus_verified": true,
+  "owned_tlb_backing_verified": true,
+  "owned_sram_bitband_verified": true,
+  "storage_scope": "descriptor-derived six-region physical map; backing retained; QEMU RAMBlocks/TLB remain",
+  "dll_sha256": "2c22541e1a3545766d763b345c53c813a4e9e99cd0968a274c822c1293b08e12",
+  "core_sha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "firmware_sha256": "c875eccc76e007e343267ec5c5ab253cba072adde5aaf3521e5c9ecd453dfbc6",
+  "differential_runs": 56,
+  "fast_and_generic_reload_campaigns_passed": true,
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "evidence": {
+    "engine\\build\\audit\\p5-format2-inventory.json": "e1cc43fa713dca9d9a604573801631ceb851f3af9fba3693616df704bfb33fce",
+    "engine\\benchmarks\\results\\2026-12-18-format2-differential.json": "c8470626a6f028350fa40f76f5bdf2c8d3ff5361441f95346f7e44d904049380",
+    "engine\\benchmarks\\results\\2026-12-18-format2.json": "85deef31d2a32118cc9a63f1c28426f81f42b0e2d2141aaaa89fb1c273a5e0a9",
+    "engine\\benchmarks\\results\\2026-12-18-format2-generic.json": "0bc3ec348cc31e8155d24ae8161dd8d32ded92f490852203e1d3978e4639a13f",
+    "engine\\benchmarks\\results\\2026-12-18-format2-reference.json": "4b27a0dac4e48eef8c83e05a818fc525ea4d77d68e596fddb8aae76b96328de8"
+  }
+}

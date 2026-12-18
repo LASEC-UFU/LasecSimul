@@ -1,0 +1,12 @@
+{
+  "scope": "owned pool only; real AIO, worker limits, idle retirement, nested callbacks and Windows handle count",
+  "passed": false,
+  "returncode": 3221226505,
+  "seconds": 12.115236799989361,
+  "output": "ok limits: min/max and shrink with queued/running jobs\nok retirement: real idle timeout, regrowth and retired-handle reaping\nok callbacks: nested aio_poll, error result and owner-thread delivery\nBail out! ERROR:C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\thread-pool-lifecycle-test.c:131:main: assertion failed (after == before): (126 == 128)\n**\nERROR:C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\thread-pool-lifecycle-test.c:131:main: assertion failed (after == before): (126 == 128)\n",
+  "executable_sha256": "defb0e8ff05e844244384c2c516914cf7577c9f11e91217f2ec5cdf865c3b3e8",
+  "sources": {
+    "engine/integration/qemu-static/thread-pool-lifecycle-test.c": "ef73b8561223238b191a9e83379478a8a0fcf3a40076e987f41d04218e358bcf",
+    "engine/integration/qemu-static/thread-pool.c": "63c1e4ae3bb5737fc3ae72800a0bc8a102d8637272767c2986453e328ca05fc6"
+  }
+}

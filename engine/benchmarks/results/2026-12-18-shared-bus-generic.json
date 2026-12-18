@@ -1,0 +1,415 @@
+{
+  "scope": "first owned MMIO region (STM32F405 DBGMCU); old TLB/address-space and other peripherals remain",
+  "passed": true,
+  "owned": true,
+  "sharedBusRequired": true,
+  "storageRequired": true,
+  "descriptorRequired": true,
+  "generic": true,
+  "rounds": 6,
+  "checks": [
+    {
+      "passed": true,
+      "label": "unstarted owned map released without CPU traffic"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 RAM and register bank use the same physical bus"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 descriptor backing flash"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 descriptor backing boot"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 descriptor backing sram"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 descriptor backing ccm"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 descriptor backing system"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 descriptor backing options"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 descriptor boot alias target"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 backing lifetime retained explicitly"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 compiled descriptor selected"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 TCG bypass performed real reads/writes before owned map release"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 RAM and register bank use the same physical bus"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 descriptor backing flash"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 descriptor backing boot"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 descriptor backing sram"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 descriptor backing ccm"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 descriptor backing system"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 descriptor backing options"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 descriptor boot alias target"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 backing lifetime retained explicitly"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 compiled descriptor selected"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 TCG bypass performed real reads/writes before owned map release"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 RAM and register bank use the same physical bus"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 descriptor backing flash"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 descriptor backing boot"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 descriptor backing sram"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 descriptor backing ccm"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 descriptor backing system"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 descriptor backing options"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 descriptor boot alias target"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 backing lifetime retained explicitly"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 compiled descriptor selected"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 TCG bypass performed real reads/writes before owned map release"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 RAM and register bank use the same physical bus"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 descriptor backing flash"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 descriptor backing boot"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 descriptor backing sram"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 descriptor backing ccm"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 descriptor backing system"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 descriptor backing options"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 descriptor boot alias target"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 backing lifetime retained explicitly"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 compiled descriptor selected"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 TCG bypass performed real reads/writes before owned map release"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 RAM and register bank use the same physical bus"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 descriptor backing flash"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 descriptor backing boot"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 descriptor backing sram"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 descriptor backing ccm"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 descriptor backing system"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 descriptor backing options"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 descriptor boot alias target"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 backing lifetime retained explicitly"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 compiled descriptor selected"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 TCG bypass performed real reads/writes before owned map release"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 word reads/masks and identity correct ([MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413)"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 byte/halfword reads and writes preserve lanes"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 RAM and register bank use the same physical bus"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 descriptor backing flash"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 descriptor backing boot"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 descriptor backing sram"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 descriptor backing ccm"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 descriptor backing system"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 descriptor backing options"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 descriptor boot alias target"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 backing lifetime retained explicitly"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 compiled descriptor selected"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 TCG bypass performed real reads/writes before owned map release"
+    }
+  ],
+  "runs": [
+    {
+      "round": 0,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=1 descriptor=stm32f405rg\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "round": 1,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=1 descriptor=stm32f405rg\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "round": 2,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=1 descriptor=stm32f405rg\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "round": 3,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=1 descriptor=stm32f405rg\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "round": 4,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=1 descriptor=stm32f405rg\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "round": 5,
+      "line": "[MMIO] word_errors=0 read_lane_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=1 descriptor=stm32f405rg\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned MMIO released cpu_reads=903 cpu_writes=137 last_cycle=9288\n[LQEMU] o laço principal terminou (0)\n"
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+    "exeSha256": "c8bc898697f8edafa838b96bf658c0aa7d867d68f32f175eb4d7fc01fda1ed47",
+    "dllSha256": "3e937d9d7b47afbc670dc3be21c07f23438176f37c579bf5e8369a06c1cc2803"
+  },
+  "coreSha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "firmwareSha256": "c02c16c1eb8490cd1e898fc59bd05c2c1dfc8aecb56b43a8cf38adf67baf628d"
+}

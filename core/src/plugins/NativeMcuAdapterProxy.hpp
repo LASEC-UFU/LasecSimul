@@ -54,6 +54,9 @@ public:
     bool quietModules(std::span<uint8_t> out) override;
     void setPinPeerReachable(uint32_t pinIndex, bool reachable) override;
     std::optional<uint64_t> peerLookaheadNs() override;
+    void setPinUartLink(uint32_t pinIndex, bool linked) override;
+    size_t drainUartFrames(std::span<LsdnUartFrame> out) override;
+    bool acceptUartFrame(const LsdnUartFrame& frame) override;
     void setSpiBytePairs(std::span<const uint32_t> clockPins, std::span<const uint32_t> dataPins) override;
     void setSpiBytePairsWithMiso(std::span<const uint32_t> clockPins, std::span<const uint32_t> dataPins,
                                  std::span<const uint32_t> misoPins) override;

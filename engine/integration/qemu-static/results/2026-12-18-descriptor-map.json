@@ -1,0 +1,19 @@
+{
+  "scope": "experimental owned memory/DBGMCU path; old TLB/address-space and other peripherals remain",
+  "activation": "LASECSIMUL_LQEMU_MEMORY=owned",
+  "storage_scope": "descriptor-derived six-region physical map; backing retained; QEMU RAMBlocks/TLB remain",
+  "dll_sha256": "f0323c4b5e96798001b318191e1ec4a3d952ac7b5e95898bdb7940dab081a970",
+  "core_sha256": "44cccf2030eb3d37a0de8e6772ed56711b4f4d2c820b64af9231f004c9a53477",
+  "firmware_sha256": "c02c16c1eb8490cd1e898fc59bd05c2c1dfc8aecb56b43a8cf38adf67baf628d",
+  "differential_runs": 56,
+  "fast_and_generic_reload_campaigns_passed": true,
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "evidence": {
+    "engine\\build\\audit\\p5-descriptor-map-inventory.json": "a7b48bb6648ce47eaa7a445f4ca0bc7b571cf83cdff7143c63e5c577c6cf54ea",
+    "engine\\benchmarks\\results\\2026-12-18-descriptor-map-differential.json": "b8d7a9080e1013fd973404bb1b8cf199f11c6affa2e55296f53681393219ce1a",
+    "engine\\benchmarks\\results\\2026-12-18-descriptor-map.json": "fa2491710dea5fad24a366ef5d63440cd258a74303981e3007f3b16c8e25de44",
+    "engine\\benchmarks\\results\\2026-12-18-descriptor-map-generic.json": "d416d6405ad2cf1c4be80c3c0877845fbd0e10de710f58698f4043427d47c55c"
+  }
+}

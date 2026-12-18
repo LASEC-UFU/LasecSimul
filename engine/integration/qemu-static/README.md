@@ -1,0 +1,898 @@
+# Perfil estático: substituir a infraestrutura dentro do QEMU
+
+## Entrada composta para os arquivos sobrepostos
+
+Use `stage_mcu_profile.py <worktree>` para montar, em uma única operação,
+memória/lifecycle e os perfis sem HMP, transportes/canais de migração e
+persistência de snapshots. Ele calcula o resultado final das três camadas
+antes de conferir/gravar arquivos, aceitando somente upstream, outputs já
+registrados ou o resultado final exato. Uma edição desconhecida em qualquer
+arquivo impede a gravação de todo o plano. Isso é preflight do plano inteiro,
+não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
+
+`--check` recompõe e exige que todos os arquivos instalados sejam exatamente
+os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
+`.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
+Após as exclusões de dirty bitmap, multifd e controle externo QOM, o perfil
+contém 83 outputs e 51 entradas de exclusão. `no-dirty-bitmap.c` não registra handlers VMState,
+não aloca estado e recusa mapeamentos não vazios; um mapeamento vazio é aceito.
+Isso não remove as APIs gerais de bitmap do subsistema de bloco.
+Registro/clock/AIO/UART/sockets e os demais estágios independentes continuam
+como pré-requisitos do build completo; esta entrada compõe os arquivos que
+as três exclusões compartilham com memória/lifecycle.
+
+`profile_staging_test` confere preflight sem escritas em conflito tardio,
+completude do modo check e aceitação de upstream/outputs conhecidos.
+`verify_mcu_profile.py` cruza a recomposição, 64 outputs compilados, exclusões,
+inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
+anterior apenas para binários idênticos; não anuncia nova campanha de execução.
+`--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
+dos parâmetros preservados e da ausência do fonte antigo no inventário.
+Resultados em `results/2026-12-18-mcu-profile{,-reproduction}.json`.
+
+Uma reprodução a partir dos objetos Git locais, sem checkout e sem manifestos
+intermediários, produziu o mesmo manifesto e os mesmos 60 outputs. Isso prova
+o staging desse conjunto, sem afirmar uma compilação integral em máquina nova.
+Os instaladores individuais abaixo permanecem úteis para investigação de
+etapas históricas; prefira a entrada composta ao atualizar o perfil atual.
+
+## Perfil sem persistência de snapshots
+
+`stage_no_snapshot.py` é aplicado depois do perfil sem transportes. Exclui
+`migration/channel-block.c`, sua inclusão em savevm, persistência de snapshots,
+jobs de snapshot e o helper síncrono agora sem consumidores. As fronteiras
+save/load/delete e os comandos correspondentes reportam erro explícito antes
+de criar jobs ou abrir arquivos. As fronteiras de persistência Xen também
+foram retiradas; registro/stream de VMState continuam na implementação antiga.
+
+O manifesto `.lqemu-no-snapshot.json` registra os fontes e as saídas; reaplicar
+produz o mesmo resultado e recusa modificações desconhecidas. Como ele altera
+`migration/meson.build`, mantenha-o por último: não reaplique o estágio anterior
+isolado por cima desse arquivo. Use a composição em uma árvore apropriada.
+
+`test_no_hmp.py --no-migration --no-snapshot` cobre recusa de `-loadvm`, comandos
+save/load/delete via QMP e ausência de jobs depois das tentativas, junto dos
+controles de execução/migração anteriores. `verify_no_snapshot.py` confere os
+fontes compilados, ausência do canal/cabeçalho, exclusão de parser/jobs de
+snapshot, 56 comparações, seis recargas e executa os seis casos GDB. Evidência
+em `results/2026-12-18-no-snapshot.json`. O perfil continua com 723 objetos:
+uma unidade saiu e a unidade própria de rejeição entrou.
+
+## Perfil sem transportes de migração
+
+Depois de `stage_no_hmp.py`, aplique `stage_no_migration_transport.py` por
+último. Ele exclui `migration/{exec,fd,socket,file,tls,channel}.c` das listas
+Meson e substitui os cabeçalhos exec/fd/socket/channel por declarações
+independentes. Os cabeçalhos compatíveis de arquivo/TLS permanecem. A unidade própria não abre
+sockets, descritores ou subprocessos: reporta indisponibilidade. Os pontos
+de início/recuperação/postcopy e a entrada CLI são recusados antes de alterar
+o estado da migração. O restante da máquina de estados e de VMState continua
+ligado, incluindo multifd, snapshots e canal de bloco; isso não constitui
+exclusão completa de migração. Fronteiras retidas que reportam erro fazem isso
+explicitamente; os caminhos internos sem retorno de erro abortam caso sejam
+alcançados após a proibição de início, em vez de simular sucesso assíncrono.
+
+O manifesto `.lqemu-no-migration-transport.json` confere entradas/saídas e
+reaplicação; após esse passo, não reaplique o instalador sem HMP isoladamente
+sobre `migration/meson.build`. Para refazer o perfil, preserve a composição e
+use uma árvore apropriada. Arquivos com alterações não registradas são recusados.
+
+`test_no_hmp.py --no-migration` confere CLI, 13 recusas QMP, estado de migração
+vazio e controles preservados. `verify_no_migration_transport.py` exige fontes
+ausentes no inventário, cabeçalhos próprios compilados, 56 comparações de firmware,
+seis recargas e executa os seis casos GDB. `--qmp` também exige a campanha de
+117 comandos de ação preservados. O resultado inicial de três transportes
+está em `results/2026-12-18-no-migration-transport.json` (726 objetos).
+O perfil atual, com arquivo/TLS/channel excluídos, está em
+`results/2026-12-18-no-migration-channels.json`: **723 objetos ligados**.
+
+## Formatação de diagnóstico
+
+`stage_hexdump.py <worktree>` instala `hexdump.c` próprio em `util/hexdump.c`;
+o manifesto `.lqemu-static-hexdump.json` recusa modificações desconhecidas e
+registra a origem da substituição. Preserva formato, espaços dos agrupamentos,
+append em strings, offsets e coluna ASCII. Não consulta relógios nem altera
+execução de CPU/periféricos.
+
+`test_hexdump.py <build> --output ...` compara a implementação original e a
+instalada com o mesmo modelo independente: 502.178 verificações por versão.
+O fixture usa a DLL GLib para inicialização TLS normal; a DLL de produção QEMU
+continua estática. `verify_hexdump.py` cruza contratos, fontes instalados,
+inventário real e as 56 execuções diferenciais. O escopo é somente o formatador,
+sem aprovação geral das dependências do LQEMU.
+
+## Perfil sem console HMP
+
+`stage_no_hmp.py <worktree>` compõe os patches de memória/lifecycle e deve ser
+aplicado por último nos arquivos compartilhados. Remove das listas Meson os
+fontes dedicados a HMP, seu parser e suas tabelas; recusa o console interativo
+e `human-monitor-command` com erro explícito. QMP e seu núcleo de monitor
+permanecem nesta etapa. O GDB conserva controle de execução/memória, mas não
+cria um terminal HMP e responde `qRcmd` como operação não suportada.
+
+`stage_mmio.py` agora expõe `payloads_mmio()` para essa composição. Não reaplique
+o instalador de memória isolado por cima do perfil sem HMP: ele recusará os
+arquivos sobrepostos; use o compositor. O manifesto `.lqemu-no-hmp.json`
+registra entradas/saídas e a lista de exclusões; a seleção usa a árvore Git
+original e continua idêntica nas reaplicações.
+
+No build Windows medido, 20 fontes HMP antes ligados e dois stubs deixaram
+a ligação; duas unidades próprias fornecem a recusa explícita e a seleção de
+CPU ainda utilizada pelo QMP/NMI. O cabeçalho HMP próprio contém somente as
+declarações necessárias a arquivos mistos ainda ligados. **Não se trata da
+remoção completa do monitor/QMP nem de todas as funções HMP em arquivos mistos.**
+
+`test_no_hmp.py` confere recusa do console e de comandos HMP via QMP, preservando
+capabilities/status/reset/quit. `scripts/test-stm32-gdb.mjs --no-hmp` confere que
+um comando de monitor recusado não impede o passo seguinte nem escrita/leitura
+de RAM. `verify_no_hmp.py` exige inventários antes/depois, fontes compilados,
+56 comparações de firmware, seis recargas, os 117 comandos QMP e executa o GDB
+real. Evidência em `results/2026-12-18-no-hmp.json`: **728 objetos**, contra 748.
+
+Ao regenerar o build no MSYS2, mantenha os diretórios relativos (`.` e
+`../src-module`) e passe `-Dprefix=C:/qemu -Dwerror=false` sem conversão MSYS de
+argumentos ao Meson. Caminhos absolutos com separadores Windows na configuração
+podem mudar os nomes dos cabeçalhos de trace gerados. O `ninja` normal precisa
+da conversão de caminhos MSYS; não propague a exceção de conversão para ele.
+
+O destino é a biblioteca no Core. Estes arquivos substituem componentes da
+compilação MCU usando implementações novas GPL-3.0-or-later. O QEMU de referência
+continua inteiro. Cada substituição deve ser compilada na árvore de desenvolvimento
+e validada com a DLL e os firmwares reais, além dos testes isolados.
+
+O primeiro componente é o registro de inicializadores. O motor em
+`../../core/src/init_registry.c` usa armazenamento da instância, fases e ordem
+de registro. A camada `module.c` e `include/qemu/module.h` atende aos chamadores
+da compilação estática. Não há carregador DSO; a compilação falha se módulos
+dinâmicos estiverem habilitados. O limite de 4096 registros produz erro de partida
+se excedido. `lqemu_static_registry_count()` permite medir o número real na DLL.
+
+`stage.py <worktree>` escreve os dois substitutos e o cabeçalho do motor em uma
+árvore QEMU preparada. Use uma worktree própria: o script recusa sobrescrever
+modificações não registradas. `.lqemu-static-registry.json` registra o commit de
+base e os hashes das fontes e dos arquivos instalados. O `util/module.c` resultante
+é gerado exclusivamente das fontes novas, sem o texto do arquivo substituído.
+
+Para o protótipo P5, configure a árvore com o perfil estático documentado em
+`../inproc/README.md`, compile com `ninja -j6`, e ligue a DLL com `mkdll.py`. O
+ligador produz `lqemu.map`. Depois salve `ninja -t deps` em `deps.txt` e execute:
+
+```
+python engine/integration/inproc/library_inventory.py <build> <src> \
+  --extra-source lqemu-dll.obj=<src>/system/lqemu-dll.c \
+  --extra-depfile lqemu-dll.obj=<build>/lqemu-dll.d --output <inventario.json>
+```
+
+Esse inventário usa os objetos ligados, `compile_commands.json` e as dependências
+reais do compilador. Inclui hashes e identificadores SPDX encontrados; entradas
+sem origem e código gerado permanecem explícitos para revisão. Ele não transforma
+a presença de alguns arquivos próprios em aprovação de distribuição: as outras
+dependências listadas em `../inproc/REPLACEMENTS.md` ainda precisam ser tratadas.
+
+## Sockets do hospedeiro no perfil Windows
+
+`stage_sockets.py <worktree>` substitui `util/qemu-sockets.c` por `sockets.c`
+próprio, GPL-3.0-or-later. O manifesto `.lqemu-static-sockets.json` registra
+commit, entrada e saída; o instalador recusa alterações desconhecidas e não
+reescreve arquivos iguais. Não instala uma versão POSIX.
+
+O serviço implementa endereços, TCP IPv4/IPv6/dual stack, UDP, sockets Unix
+nativos do Windows, faixas de portas e descritores. Mantém a formatação URI
+anterior, inclusive sua apresentação de IPv6. Agora rejeita opções desconhecidas
+e portas numéricas fora do intervalo; falhas de validação não fecham descritores
+numéricos emprestados. Um caminho Unix existente só é removido se for um ponto
+de reparsing AF_UNIX, preservando arquivos comuns. Descritores nomeados continuam
+delegados ao monitor por declarações opacas; o monitor permanece na DLL.
+
+`test_sockets.py <build> --reference --output ...` compila o fonte upstream
+preservado e executa o mesmo fixture contra os objetos reais. Sem `--reference`,
+use `--strict` para incluir as verificações adicionais da implementação própria.
+O runner usa depfiles próprios, sem sobrescrever os de produção. Os contratos
+incluem dados bidirecionais, keepalive, dual stack, UDP com bind local, Unix com
+reuso/cleanup, faixa ocupada, clone profundo e 100 ciclos sem aumento de handles.
+
+`verify_sockets.py` cruza esses relatórios, manifesto, inventário compilado,
+56 execuções diferenciais, seis recargas e AIO com sockets reais. Também executa
+as cinco regressões do GDB do guest com a DLL/Core informados. A evidência medida
+está em `results/2026-12-18-sockets.json`. Isso aceita somente essa substituição
+no perfil Windows; memória, migração, monitor e as demais dependências continuam
+pendentes. Não há promoção de binários nem alegação de ganho de desempenho.
+
+`verify_registry.py` cruza os hashes instalados com o inventário, carrega a DLL
+para medir os callbacks e exige a campanha diferencial completa, com execução
+em fibra confirmada e partidas no tempo zero. O estado medido está em
+`results/2026-12-17-registry.json`: o perfil compilou, registrou 216 callbacks e
+passou nos funcionais, mas o diferencial de duas placas continua variando também
+na referência. **O verificador rejeitou o aceite; a DLL não foi promovida.**
+
+## Ponte experimental de relógio
+
+`stage_clock.py <worktree>` instala `time.c`, a ponte `icount-rational.inc` e os
+hooks no TCG. O manifesto `.lqemu-rational-clock.json` registra os hashes e o
+script recusa alterações desconhecidas. Ative com
+`LASECSIMUL_LQEMU_CLOCK=rational`; o padrão continua sendo o relógio anterior.
+A fila de timers antiga permanece, assim como sua fronteira de ns.
+
+`stage_uart.py <worktree>` requer essa ponte e liga o motor independente
+`signal/src/uart.c` à transmissão real da USART STM32. Ative somente para
+desenvolvimento com `LASECSIMUL_LQEMU_UART=rational`; a duração dos quadros e
+os timers TX passam a usar o clock/divisor exatos, conservando a fase entre
+quadros consecutivos. O timer antigo ainda recebe o prazo arredondado para ns.
+`LASECSIMUL_LQEMU_UART_TRACE=<arquivo>` registra quadros e bordas JSONL.
+
+`verify_uart.py` cruza o inventário, fontes instalados, DLL/Core/firmware,
+seis recargas com trace e o diferencial completo do modo padrão. Recalcula
+bordas e prazos por frações racionais e reconstrói a saída do firmware.
+O resultado histórico `results/2026-12-18-uart.json` valida apenas o TX, antes
+da migração do fio/RX. O passo seguinte está em `results/2026-12-18-uart-wire.json`:
+o adaptador STM32 passou a usar o mesmo motor no fio e relógios racionais nas
+amostras RX; a USART calcula também seus intervalos de recepção/IDLE com o
+divisor exato. `--adapter ... --observer ...` verifica o artefato do adaptador
+e 56 comparações com/sem analisador, além das 56 comparações do modo padrão.
+O transporte ABI 3.13 não carrega fase e é recusado no modo racional, que segue
+pelas bordas. O passo `results/2026-12-18-uart-paced.json` acrescenta break no
+fio e cadência racional do monitor, com pressão de fila e atraso de despacho.
+`--paced-firmware ... --paced-legacy ... --paced <relatório>` (repetido para
+0/1/1,5/2/2,5/3) valida a soma de ciclos no firmware contra BRR, cruzando os
+mesmos adaptador/Core/DLL. Isso não mede velocidade efetiva nem implementa
+SBK do STM32. Outros casos de reconfiguração/recepção ainda estão pendentes;
+o modo continua desligado por padrão e sem aceite completo.
+
+O script também corrige idle warp enquanto todas as CPUs estão paradas: o
+laço de E/S podia adiantar 5 ms antes da primeira instrução. CPUs retomadas em
+WFI continuam elegíveis. `LASECSIMUL_RX_TRACE=<arquivo>` habilita os instantes de
+recepção e arquivos `.warp-<pid>` para diagnóstico; sem a variável não há I/O.
+
+A campanha `../../benchmarks/results/2026-12-17-stopped-warp-fixed-differential.json`
+tem 56 execuções: as duas placas ficaram repetíveis e iguais entre os relógios,
+mas os três casos de uma placa ainda diferem entre eles. **Não há aceite do
+relógio racional.** Autoteste com recarga, HAL e regressões diretas de GDB passaram.
+
+## Notificações próprias
+
+`notify.c` e `include/qemu/notify.h` implementam as duas famílias de listeners
+com armazenamento intrusivo, sem alocação ou travas internas. A ordem é a inversa
+do registro; callbacks podem remover e liberar o próprio listener. A família
+com retorno interrompe a chamada no primeiro erro e encaminha `Error **`.
+Listeners futuros devem permanecer vivos até sua chamada, como exige o contrato
+dos chamadores existentes. A serialização pertence ao chamador.
+
+`stage_notify.py <worktree>` instala as fontes novas e registra seus hashes em
+`.lqemu-notify.json`. A versão instalada do cabeçalho mantém um include de
+`qemu/queue.h` (BSD), necessário aos chamadores que recebem essas macros por
+inclusão indireta. Os testes independentes não usam esse include nem QEMU.
+
+`verify_notify.py --inventory ... --source ... --dll ... --differential ...
+--output ...` exige hashes correspondentes, ausência de entradas mais recentes
+que os objetos, dependências do objeto extra da DLL, 56 execuções controladas e
+linhas idênticas. O verificador recompõe a igualdade a partir das linhas; um
+campo `passed` isolado não basta. Seu escopo é somente essa substituição.
+
+## Bitmap e spin hint próprios
+
+`stage_bitmap.py <worktree>` instala o motor `core/src/bitmap.c`, seu cabeçalho,
+a camada de contratos `bitmap.c` e `include/qemu/processor.h` próprio. O último
+usa instruções/intrínsecos do compilador para a espera curta e uma barreira de
+compilador. O cabeçalho `qemu/bitmap.h`, LGPL-2.1-or-later, permanece; quem foi
+substituído é o fonte GPL-2.0-only `util/bitmap.c`.
+
+Os bitsets não alocam. Operações em intervalos preservam os bits externos; as
+atômicas usam RMW sequencialmente consistente. A camada conserva o contrato de
+AND/ANDNOT do cabeçalho existente, cujo retorno também observa o padding físico.
+O motor próprio considera somente os bits válidos ao calcular seu retorno.
+
+`test_bitmap_reference.py <objeto-antigo> --qemu-build <build> --output <json>`
+renomeia símbolos de uma cópia do objeto antigo preservado e compara com um
+modelo bit a bit e o motor novo. O objeto antigo não entra na DLL. O teste
+registra um defeito antigo da limpeza não atômica: quando o intervalo atravessa
+palavras, sua máscara inicial pode deixar bits finais intactos. A versão própria
+limpa todo o intervalo; o único chamador atual no QEMU limpa um bit, caso conferido
+em todas as posições. O teste não exige reproduzir esse defeito, e o diferencial
+de firmware continua exigindo igualdade exata das linhas.
+
+Os testes originais de bitmap do QEMU também são executados, ligando somente
+os objetos test/bitmap/bitops. A ligação padrão do alvo completo de testes no
+perfil P5 depende de sua indireção de logging e não é usada por esse harness.
+O resultado registra os hashes dos objetos e das fontes efetivamente testados.
+
+`verify_bitmap.py` cruza esses resultados, o manifesto, o inventário e as 56
+execuções controladas. A evidência está em `results/2026-12-17-bitmap-processor.json`.
+Esse aceite cobre somente os dois componentes no perfil Windows medido.
+
+## Buffers fragmentados próprios
+
+`iov.c` e `include/qemu/iov.h` implementam a interface de buffers fragmentados:
+cópia/preenchimento, vistas, descarte reversível, vetores externos/embutidos/dinâmicos,
+fatias e clonagem de descritores com as relações de sobreposição preservadas.
+Operações de memória não alocam; gerenciamento de vetores dinâmicos e clonagem
+alocam seus descritores. O caminho Windows de transferência usa os wrappers
+existentes de sockets e continua transferências parciais, sem alocar/copiar payload.
+Os sockets existentes ainda precisam de sua substituição própria na auditoria.
+
+`stage_iov.py <worktree>` instala os dois arquivos novos e registra hashes em
+`.lqemu-static-iov.json`. `test_iov_reference.py <objeto-antigo> --qemu-build <build>
+--output <json>` compara os contratos com uma cópia de símbolos renomeados do
+objeto antigo preservado. O objeto antigo não entra na DLL. O teste inclui um
+backend controlado para transferências curtas, EINTR, bloqueio, erro fatal e EOF,
+além de um backend WinSock real com sockets locais. O remetente novo encerra um
+retorno zero sem progresso; o antigo repete a chamada, condição interrompida no
+fixture depois de duas observações para evitar um laço infinito.
+
+Os seis testes originais do QEMU são ligados com a implementação de memória
+independente. O teste original de sockets é vazio no Windows; o WinSock próprio
+confere separadamente envio/recepção, 8 KiB fragmentados, bloqueio, transferência
+parcial e EOF. A evidência não aprova POSIX ou datagramas. O backend de hexdump
+continua sendo o helper compatível existente do QEMU.
+
+`verify_iov.py` exige contratos e WinSock reais aprovados, hashes correspondentes,
+inventário completo e as 56 execuções diferenciais controladas. A evidência está
+em `results/2026-12-17-iov.json`; o cabeçalho próprio entrou em 200 objetos.
+
+## Campos de registradores próprios
+
+`core/include/lqemu/field.h` fornece helpers C11 de máscara, extração com/sem
+sinal e escrita de campos de até 64 bits. A extração com sinal não depende de
+deslocar inteiros negativos nem de converter valores unsigned fora da faixa signed.
+O teste bit a bit cobre as 2.080 combinações não vazias de posição/comprimento,
+com 32 amostras por combinação, além de campos vazios e entradas fora da faixa.
+
+`include/hw/registerfields.h` é a fachada GNU para as declarações e macros dos
+modelos existentes. Preserva os identificadores, os índices por largura de
+registrador, máscaras, campos compartilhados, avaliação de valor antes do storage
+e os diagnósticos de constantes conferidos no compilador. Os helpers do motor
+são C11 testados em MSVC/GCC; a fachada é compilada no perfil GNU do QEMU.
+
+`stage_fields.py <worktree>` instala os dois cabeçalhos e registra hashes em
+`.lqemu-static-fields.json`. A versão instalada mantém o include transitivo de
+`qemu/bitops.h` (LGPL-2.1-or-later) requerido por alguns chamadores.
+
+`test_fields_reference.py --source <src> --build <build> --reference <cabeçalho-antigo>
+--output <json>` compila 60 declarações em 256 rodadas contra ambas as fachadas,
+compara os checksums e confere avaliação de argumentos e diagnósticos constantes.
+O cabeçalho antigo declara as macros signed de 8/16 bits, mas seus helpers
+`sextract8/16` não existem nesse perfil; o teste confirma a falha antiga de
+compilação e confere as macros novas contra um modelo bit a bit. O teste não
+apresenta essas duas macros como equivalentes a uma implementação antiga funcional.
+
+`verify_fields.py` cruza contratos, fontes, inventário e as 56 execuções de
+firmware. Evidência: `results/2026-12-17-register-fields.json`, com cabeçalhos
+próprios em 71 objetos. Esse aceite não cobre comportamento de periféricos.
+
+## SSI e quadros SPI próprios
+
+`signal/{include/lqemu/spi.h,src/spi.c}` aplica seleção por polaridade, callback
+raw, atualização de CS e combinação síncrona das respostas. `ssi.c` liga essas
+regras ao QOM, às propriedades e aos dispositivos existentes. Sem alocação no
+despacho; preserva a ordem dos filhos e a combinação OR do SSI anterior.
+O cabeçalho SSI existente permanece. A descrição de migração de CS permanece
+como compatibilidade até a retirada da migração do perfil MCU.
+
+`stage_ssi.py <worktree>` instala o fonte montado exclusivamente dos componentes
+próprios e registra os hashes. O teste opt-in `LASECSIMUL_SSI_SELFTEST=1` cria
+dispositivos QOM reais e confere 21 contratos: barramento vazio, lookup, polaridade,
+callback raw, mudança de CS, combinação de respostas, endereço duplicado e remoção.
+Sem essa variável não registra os tipos de teste nem cria dispositivos.
+
+Para comparar o mesmo fixture ao SSI antigo, `--reference-contract-only` monta
+uma versão **somente de teste**, com o fonte antigo mais o fixture. O manifesto
+marca essa condição; `verify_ssi.py` a rejeita como substituição. Preserve esse
+executável separado e volte a executar `stage_ssi.py` sem a opção antes de
+compilar/ligar a candidata. `test_ssi_contracts.py` compara os dois executáveis
+instrumentados, registra hashes e encerra apenas seus processos após a coleta.
+
+`stm32-spi-library-diff.mjs` compara três linhas completas de firmwares existentes
+SPI byte a byte, DMA-WFI e HAL. A campanha complementar não inclui instrumento de
+display nem representa um benchmark de desempenho. A campanha geral de 56
+execuções continua exigindo os quatro casos UART, início zero e fibra confirmada.
+`verify_ssi.py` cruza os dois resultados, contratos, fontes e inventário. Evidência
+em `results/2026-12-17-ssi.json`; o aceite não conclui o motor de sinais ou os gates
+gerais da biblioteca e não aprova migração, contenção elétrica ou distribuição.
+
+## Política própria de ações de ciclo de vida
+
+`runstate-action.c` e `include/sysemu/runstate-action.h` substituem os componentes
+incompatíveis da seleção de reboot, shutdown, panic e watchdog. A política padrão
+continua reset/poweroff/shutdown. Somente opções presentes alteram seu estado;
+o callback de watchdog vê reboot/panic atualizados antes do shutdown, e seus
+efeitos em outras políticas permanecem. Não usa o parser antigo de opções.
+
+`stage_actions.py <worktree>` instala os dois arquivos e registra hashes.
+`test_actions_contracts.py --source <src> --build <build> --output <json>` compara
+as 1.792 combinações de flags/valores contra os componentes antigos obtidos de
+HEAD em arquivos temporários, fora da DLL. O watchdog de teste confere ordem,
+encaminhamento de `Error **` e preservação de efeitos do callback.
+
+`test_actions_qmp.py --reference <exe> --candidate <exe> --output <json>` executa
+117 comandos por binário via QMP TCP local: capacidades, flags de ações, reset,
+estado e quit. Todos os processos do teste são encerrados por seu próprio handle.
+Isso testa a compatibilidade de desenvolvimento com QMP; não mantém monitor/QMP
+como requisito da arquitetura final MCU.
+
+`verify_actions.py` exige contratos, QMP real, inventário e as 56 execuções
+diferenciais. Evidência: `results/2026-12-17-actions.json`. Esse aceite não é uma
+prova de descarregamento seguro da DLL: a thread RCU e recursos do TCG continuam
+pendentes e o Core ainda conserva o módulo carregado após a recarga.
+
+## Saída cooperativa da fibra
+
+`stage_fiber_exit.py <worktree>` aplica hooks sobre o laço P5 de referência
+compatível e registra hashes em `.lqemu-fiber-exit.json`. Não é uma troca de
+licença dos fontes existentes: acrescenta a saída cooperativa da vCPU. O Core
+descobre a exportação opcional `lqemu_vcpu_prepare_stop`; versões antigas da DLL
+continuam aceitas. A saída acontece somente ao retomar na thread dona, antes
+do shutdown do laço de E/S. O registro de leitor e o notifier RCU da vCPU são
+removidos; a thread de callbacks RCU continua viva.
+
+`stm32-fiber-exit.mjs` e `verify_fiber_exit.py` conferem seis recargas, pausa,
+encerramento da sessão, identidade dos binários e o diferencial completo. A
+evidência está em `results/2026-12-17-fiber-exit.json`. Nenhum destes testes
+aprova descarregamento do módulo ou liberação integral de TCG/RAM.
+
+## Propriedade e saída experimental de RCU
+
+`stage_rcu_exit.py <worktree>` compõe a integração de fibra com os hooks em
+`util/rcu.c` e `system/lqemu-dll.c`, preservando as licenças upstream. Não é uma
+reescrita ou retirada de RCU. O script usa `payloads()` de `stage_fiber_exit.py`
+para gerar uma composição reproduzível e registra tudo em `.lqemu-rcu-exit.json`.
+Execute esse compositor por último; os arquivos sobrepostos passam a pertencer
+ao manifesto composto e o staging antigo recusa sobrescrevê-los silenciosamente.
+
+O loader e a entrada principal da DLL usam threads diferentes. O leitor do
+loader é removido por `lqemu_set_fiber` e o principal registra seu próprio leitor.
+A marca TLS detecta registro duplicado e remoção indevida. Ao sair, a entrada
+principal remove seu leitor. A thread de callbacks é joinable no perfil Windows
+de biblioteca; por padrão continua viva como antes.
+
+Com `LASECSIMUL_LQEMU_RCU_STOP=1`, o encerramento verifica a quiescência da vCPU
+e a ausência de leitores externos, pede drenagem e aguarda a thread terminar
+sem segurar a BQL. A fila inclui callbacks que publicam novos callbacks. A junção
+é recusada se houver leitores fora de sua propriedade. Publicação depois do
+join dispara uma asserção de lifecycle, não uma fila silenciosamente abandonada.
+`LASECSIMUL_LQEMU_RCU_SELFTEST=1` injeta 128 callbacks em cadeias recursivas e
+confere sua conclusão antes do join. Os dois flags são de desenvolvimento.
+
+`verify_rcu_exit.py` exige o fixture com os flags ativos, seis recargas e 31
+verificações, a campanha diferencial completa, Core/DLL correspondentes e os
+fontes/inclusões do manifesto composto. Evidência em
+`results/2026-12-17-rcu-exit.json`. Isso não aprova todos os produtores tardios,
+teardown de dispositivos, liberação de TCG/RAM, `atexit` ou `FreeLibrary`.
+
+## Cache executável TCG experimental
+
+`stage_tcg_exit.py <worktree>` compõe `payloads_rcu()` com três hooks novos:
+preparação em `tb-maint.c`, retirada de JIT em `tcg.c` e liberação em `region.c`.
+Preserva as licenças upstream e registra a composição em `.lqemu-tcg-exit.json`.
+Execute esse compositor por último quando usar essa variante; scripts anteriores
+recusam sobrescrever os arquivos compostos sem reconhecer seus hashes.
+
+O callback opcional de preparação roda depois da checagem de leitores RCU e antes
+da drenagem. Invalida caches de saltos, hash/tabelas de TBs e regiões pelo caminho
+normal de flush. Depois do join, as árvores precisam estar vazias. A interface
+JIT recebe a notificação de unregister, seu ELF auxiliar é liberado, e o Windows
+libera a reserva executável inteira com `VirtualFree(..., MEM_RELEASE)`. As
+referências de código dos contextos são limpas. A liberação exige os flags RCU
+e TCG juntos; não ocorre no modo padrão nem só com o flag TCG.
+
+`stm32-fiber-exit.mjs` cobre as quatro combinações de opções (17, 23, 31 e 39
+verificações nos respectivos fixtures). `stm32-library-memory.mjs` mede privada,
+working set e threads por partida/parada em um mesmo Core. A referência também
+usa RCU join, isolando a mudança do cache de código. Os logs de cada candidata
+confirmam os bytes liberados; a queda de privada observada é conferida pelo
+verificador, além da medição de crescimento residual entre instâncias.
+
+`verify_tcg_exit.py` exige inventário, hashes de Core/DLL, campanha diferencial
+completa, matriz de opções, lifecycle e as duas campanhas de memória. Evidência
+em `results/2026-12-17-tcg-exit.json`. No perfil medido foram liberados 128 MiB por
+instância; após cinco paradas restaram cerca de 96 MiB privados, contra 738 MiB
+na referência. O crescimento residual mostra que o cleanup não está completo.
+O teste de GDB é o protocolo guest do QEMU; não demonstra anexação/desanexação
+de um depurador nativo ao Core durante a retirada do JIT.
+
+`stage_cpu_tcg_exit.py` acrescenta a retirada das tabelas TLB/cache de saltos por
+CPU antes da drenagem RCU. Exige `LASECSIMUL_LQEMU_CPU_TCG_RELEASE=1` além das
+opções de RCU e cache executável; permanece experimental e desligado por padrão.
+`LASECSIMUL_LQEMU_CPU_TCG_SELFTEST=1` repete o destrutor para conferir idempotência.
+`verify_cpu_tcg_exit.py` cruza os hashes, inventário, diferencial, dependências de
+ativação e memória. As tabelas representam 7.864.384 bytes por instância medida;
+contextos, CPU, RAM, dispositivos e módulo ainda precisam de encerramento completo.
+
+`stage_mmio.py` compõe o encerramento acima com a primeira região de MMIO do
+motor próprio: DBGMCU do STM32F405 (`LASECSIMUL_LQEMU_MEMORY=owned`). A TLB e o
+mapa físico antigos permanecem. `LASECSIMUL_LQEMU_MMIO_GENERIC=1` força o caminho
+genérico para testar a resolução de subpágina; ambos os caminhos exercem o mesmo
+motor C11. `stm32-owned-mmio.mjs` exige firmware real, seis recargas, resultados
+completos e contadores de acessos antes da liberação do mapa. O teste GDB opcional
+`--owned-mmio` confere compartilhamento do banco com a CPU. `verify_mmio.py`
+cruza os artefatos com inventário compilado e diferencial UART.
+
+A ponte agora embute a imagem binária compilada do XML F405. O leitor e
+`register_bank.c` instanciam DBGMCU a partir dos registros dessa imagem, sem
+parsing XML em runtime. O relatório de boot identifica `descriptor=stm32f405rg`.
+Use `verify_mmio.py --descriptor` para exigir que os bytes embutidos coincidam
+com uma nova compilação do XML e que as campanhas confirmem essa seleção.
+O mapa físico QEMU permanece necessário, assim como a configuração dos outros IPs.
+
+`LASECSIMUL_LQEMU_STORAGE=owned` também usa `chip_memory.c` para os buffers de
+flash/SRAM/CCM/system/options da placa, apresentados a RAMBlocks por uma ponte
+temporária. Base/tamanho divergentes são recusados. O alias de boot continua
+QEMU e compartilha a flash. O armazenamento fica retido após stop, até existir
+teardown completo de RAMBlocks/dispositivos. `verify_mmio.py --descriptor
+--storage` exige evidências dessas cinco regiões e da retenção explícita; não
+aprova retirada da infraestrutura de memória antiga.
+
+Na versão atual da ponte, `lqemu_storage_map` instala as seis regiões, incluindo
+o alias de boot, com base/tamanho/destino do descritor. O adaptador só vincula
+nomes semânticos aos objetos F405; não compara mais endereços a constantes.
+O preenchimento da identidade usa os tamanhos reais das regiões. RAMBlocks,
+TLB e a política ARM/MPU de execução continuam sendo os existentes.
+
+`stage_thread_pool.py` substitui o fonte e o cabeçalho do pool de trabalho do
+hospedeiro. `test_thread_pool.py` roda os seis contratos reais do QEMU com os
+objetos estáticos preparados; `verify_thread_pool.py` cruza os contratos com
+inventário, hashes e diferencial de firmware. O componente mantém dependências
+transitórias de AIO/BHs/corrotinas. Não constitui uma implementação nova de AIO
+nem prova de teardown completo do módulo.
+
+`test_thread_pool_lifecycle.py` exercita limites, redução com fila ativa, timeout
+real de aposentadoria, crescimento/recolhimento, callbacks reentrantes e 21
+vidas completas do pool. No Windows mede handles em cada ciclo após aquecimento.
+`verify_thread_pool.py --lifecycle <relatório>` cruza esses resultados com os
+fontes e o binário já auditado; esse teste não descarrega um módulo QEMU.
+
+`stage_aio.py` instala o fonte próprio de prontidão do Windows: eventos por
+socket, espera GLib e retirada de handlers protegida por visitantes. O cabeçalho
+`block/aio.h` e a implementação async/BH permanecem antigos. `test_aio.py` liga
+e executa as suítes originais básica (27 casos) e concorrente (5); a candidata
+passou ambas. A referência abortou no timer da suíte básica e isso permanece
+registrado. `verify_aio.py` exige os 32 casos da candidata, inventário e
+diferencial completo, sem converter a falha da referência em aprovação.
+
+`test_aio_sockets.py` cobre TCP real, substituição/remoção em callbacks, 64
+eventos de socket e 100 ciclos com contagem de handles. O staging também corrige
+a restauração de `PROTECT_FROM_CLOSE` no helper permissivo `oslib-win32.c`.
+`bench_aio_idle.py` compara executáveis do fixture em rodadas intercaladas; seu
+resultado é um microbenchmark de poll ocioso, não taxa de execução de firmware.
+
+O staging atual instala também `include/block/aio.h` próprio, com layout de
+contexto novo e restrito ao Windows. Todos os dependentes devem ser recompilados;
+não há compatibilidade binária com o contexto privado anterior. Use
+`verify_aio.py --header` para conferir fonte/cabeçalho, inventário e os hashes do
+cabeçalho registrados nos testes. `util/async.c` permanece com seu aviso permissivo.
+
+Com `LASECSIMUL_LQEMU_MEMORY=owned` e `LASECSIMUL_LQEMU_STORAGE=owned`, DBGMCU
+compartilha o barramento próprio do armazenamento. Seu estado é desmapeado antes
+da liberação do banco; o backing e o barramento de RAM continuam retidos pelas
+referências antigas. `verify_mmio.py --descriptor --storage --shared-bus` exige
+a confirmação desse caminho nas campanhas de recarga, além dos hashes/inventário.
+
+`LASECSIMUL_LQEMU_TLB=owned` usa a consulta física própria para obter o ponteiro
+de backing no preenchimento da TLB. Exige armazenamento próprio; cruza o ponteiro
+com os RAMBlocks existentes e recusa divergências. A tradução de seções e os
+metadados de dirty/code/watchpoint continuam QEMU, assim como MPU/privilégio ARM.
+Não é substituição completa da TLB nem uma política NX nova. O verificador MMIO
+aceita `--owned-tlb` para exigir contadores de fills em flash/SRAM na campanha.
+
+`LASECSIMUL_LQEMU_BITBAND=owned` dirige words alinhadas do bit-band de SRAM ao
+barramento próprio. Stores usam somente o bit 0 do valor; atualizam os metadados
+antigos de dirty/code para preservar código automodificável. Periféricos e
+subwords continuam no fallback. O fixture real testa também uma escrita normal
+posterior em código da mesma página; `verify_mmio.py --bitband
+--bitband-reference <relatório>` exige semântica idêntica na referência e contadores
+de 32 leituras/35 escritas no caminho próprio, incluindo a alteração de código.
+
+A imagem embutida padrão é binária v2, com W1C/W1S/read-clear por registrador.
+O leitor mantém suporte a v1, e o compilador recusa gerar v1 quando isso perderia
+efeitos declarados. O verificador confere os bytes gerados e exige a indicação
+`descriptor_format=2` no runtime quando valida a imagem nova. DBGMCU conserva
+as máscaras de efeitos zeradas; os efeitos são testados no carregador genérico.
+
+O perfil composto atual exclui também os quatro fontes multifd ligados na
+configuração Windows medida. `no-multifd.c` não cria workers e a ativação QMP
+é recusada antes de alterar capacidades. `verify_mcu_profile.py --multifd`
+confere exclusões e o relatório de controle, junto do aceite runtime da mesma
+DLL. Evidência: `results/2026-12-18-no-multifd.json` (63 outputs, 33 exclusões,
+720 objetos). VMState e outros componentes de migração permanecem.
+
+`no-qom-control.c` exclui os oito comandos externos de introspecção/mutação
+QOM, preservando o modelo de objetos interno dos dispositivos. O compositor
+mantém a exclusão anterior de HMP no mesmo `qom/meson.build`.
+`test_no_hmp.py --no-migration --no-snapshot --no-qom` cobre as oito recusas
+e status/reset/quit posteriores; `verify_mcu_profile.py --qom` cruza esses
+controles com o inventário. Evidência atual: `results/2026-12-18-no-qom.json`.
+
+O perfil também substitui `ui/ui-qmp-cmds.c` por `no-display-control.c` e instala
+`include/monitor/qmp-helpers.h` independente nos três consumidores. Não há
+administração de display remoto; console/input internos permanecem.
+`test_no_hmp.py --no-migration --no-snapshot --no-display` cobre os cinco
+comandos disponíveis neste build e controles posteriores. Recursos condicionais
+VNC/DBus/screendump não tiveram aceite runtime, pois estão desabilitados.
+`verify_mcu_profile.py --display` cruza a exclusão, notices e relatório QMP.
+Evidência atual: `results/2026-12-18-no-display.json`.
+
+`mcu-control.c` substitui `monitor/qmp-cmds.c`: conserva nome, pausa, retomada,
+quit e negociação/registro QMP; recusa add_client antes de adquirir descritores.
+`test_no_hmp.py --no-migration --no-snapshot --mcu-control-firmware <elf>`
+executa três ciclos de pausa/retomada com firmware carregado e confere o nome.
+`verify_mcu_profile.py --mcu-control <relatório> --control-firmware <elf>`
+confere identidade do firmware, transições e exclusão do fonte histórico.
+Evidência atual: `results/2026-12-18-mcu-control.json`. Runstate, backends de
+bloco e a infraestrutura central de monitor ainda são dependências retidas.
+
+No Windows, `file-win32.c` e `win32-aio.c` usam `block/mcu-file-aio.h` próprio;
+`async.c` não inclui raw-aio, e `vl.c` só inclui seccomp com CONFIG_SECCOMP.
+Os backends permissivos permanecem. `test_file_backend.py --exe <exe> --output
+<json>` verifica cópia real de 256 KiB, origem/destino, fechamento e conclusão
+nos modos threads e native/IOCP com I/O direto. `verify_mcu_profile.py --file-io`
+cruza o relatório com as exclusões dos cabeçalhos e os binários atuais.
+Evidência: `results/2026-12-18-platform-headers.json`; sem aceite de Linux.
+
+`no-migration-state.c` exclui `migration/migration.c`. Retém parâmetros QOM,
+estado incoming vazio e as fronteiras usadas pelos consumidores; não cria
+workers ou recursos de postcopy/retorno. Os registros antigos de RAM VMState,
+timers de throttle, cabeçalhos e demais partes de migração permanecem.
+`test_migration_state.py <build> --output <json>` liga um fixture com os objetos
+completos do MCU e verifica 151 contratos de inatividade, erro e propriedade.
+`verify_mcu_profile.py --migration-state <json>` cruza fixture/objeto/DLL e a
+exclusão do fonte histórico. Evidência: `results/2026-12-18-no-migration-state.json`.
+
+O perfil atual também exclui ram/page_cache/xbzrle/cpu-throttle de migração.
+`no-migration-ram.c` não registra handler RAM VMState nem cria caches ou timers
+de throttle; conserva consultas de tamanho via RAMBlocks, fora do motor de
+armazenamento/TLB/MMIO normal. `test_migration_state.py --ram` executa 167
+verificações, e `test_no_hmp.py --no-migration --no-snapshot --no-ram-migration`
+confere rejeição atômica de alteração do cache. `verify_mcu_profile.py
+--ram-contracts <json> --ram-control <json>` cruza essas evidências com o build.
+Evidência atual: `results/2026-12-18-no-migration-ram.json` (717 objetos).
+
+`no-postcopy.c` substitui postcopy-ram.c por estado NONE e recusas explícitas.
+`include/migration/misc.h` e `blocker.h` são declarações próprias nos consumidores
+retidos; o cabeçalho central de migração ainda permanece antigo.
+`test_migration_state.py --postcopy` inclui contratos RAM e totaliza 185
+verificações. `verify_mcu_profile.py --postcopy-contracts <json>` cruza teste,
+objeto/DLL, exclusão e proveniência dos dois cabeçalhos.
+Evidência atual: `results/2026-12-18-no-postcopy.json` (717 objetos, 719 inclusões).
+
+`no-colo.c` exclui COLO/failover e mantém estado NONE. A ativação COLO/multifd
+é recusada no validador comum, incluindo propriedades de inicialização.
+`test_migration_state.py --colo` inclui os contratos anteriores e totaliza
+197 verificações. `test_no_hmp.py --no-migration --no-snapshot --no-colo`
+confere QMP atômico, ações recusadas e startup por -global.
+`verify_mcu_profile.py --colo-contracts <json> --colo-control <json>` cruza
+essas evidências. Resultado atual: `results/2026-12-18-no-colo.json` (715 objetos).
+Replicação em bloco/rede e o restante do registro/stream VMState permanecem.
+
+O perfil atual exclui também o driver/lista de replicação e os módulos
+colo/colo-compare/filter-rewriter de rede. `net/colo-compare.h` próprio expõe
+somente cleanup sem estado. Filtros gerais e backends normais permanecem.
+`test_migration_state.py --replication` verifica 203 contratos, incluindo as
+classes/driver ausentes e filtros preservados. `test_file_backend.py
+--no-replication` confirma recusa do driver sem nós parciais e cópia normal
+posterior em threads e IOCP. `verify_mcu_profile.py --replication-contracts
+<json> --file-io <json>` cruza essas evidências com a composição.
+Resultado atual: `results/2026-12-18-no-replication.json` (710 objetos).
+
+`migration/migration.h` agora é próprio, com estruturas menores e outro layout
+privado. Todos os 11 consumidores devem ser recompilados; não misture objetos
+anteriores. No fixture Windows, outgoing passou de 888 para 552 bytes e
+incoming de 504 para 328; os parâmetros QMP padrão permaneceram iguais.
+`verify_mcu_profile.py --migration-header <contratos> --header-reference
+<contratos-anteriores> --header-reference-dll <dll> --header-reference-parameters
+<controle-QMP-anterior>` confere layout, mesma fixture, identidade e parâmetros.
+O stream legado ainda exige membros inertes de incoming, sem suporte ativo.
+Resultado atual: `results/2026-12-18-migration-header.json` (710 objetos).
+
+`memory-topology.inc` substitui somente o renderizador da vista física dentro
+de memory.c, usando candidatos em ordem de prioridade e fronteiras de intervalos.
+O restante do framework e seu aviso histórico permanecem. `test_memory_topology.py
+<build> --output <json>` exercita mapas e despacho real; `--reference` troca
+somente o objeto de memória por uma compilação upstream no mesmo runtime.
+Passaram 140.169 verificações/75 snapshots, incluindo aliases encadeados, 2^64,
+clipping, atributos e ROMD. `verify_mcu_profile.py --topology-contracts <json>
+--topology-reference <json>` confere seleção, fonte compilado e comparação.
+Resultado atual: `results/2026-12-18-memory-topology.json`; não é exclusão integral
+de memory.c/MemoryRegion nem aceite de desempenho a 3,00×.
+
+`memory-view.inc` substitui armazenamento, retenção/liberação e consolidação
+das FlatViews. Usa CAS sem adquirir contagem zero e aposentadoria pela fila
+RCU existente. O fixture atual inclui vista retida durante remapeamento e
+quatro leitores concorrentes/128 atualizações, com mínimo de 256 ciclos por
+leitor; passou nas mesmas 141.397 verificações/76 snapshots do upstream.
+`verify_mcu_profile.py --view-contracts <json>` exige os contratos comparados
+de topologia e a cobertura concorrente. Resultado atual:
+`results/2026-12-18-memory-view.json`; restante do framework ainda antigo.
+
+`memory-lookup.inc` substitui a busca antiga nas vistas por uma busca binária
+do primeiro intervalo sobreposto. O fixture compara região, tamanho e offsets
+com um oráculo linear para consultas vazias, fronteiras, lacunas, vários ranges
+e extremos de 64 bits: 171.579 verificações/76 snapshots em ambas implementações.
+Use `--lookup-contracts` junto a `--topology-contracts`, `--topology-reference`
+e `--view-contracts`. Composição atual: 84 outputs, 65 compilados, 51 exclusões;
+inventário: 710 objetos, 709 fontes, 721 inclusões. O restante de memory.c e
+a integração completa ao Core continuam pendentes.
+
+Resultado desta rodada: `results/2026-12-18-memory-lookup.json`, com 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+controles básicos e 21 testes do motor. Controles opcionais ampliados de
+migração não foram reexecutados para esta DLL.
+
+`memory-publication.inc` fornece seleção da raiz compartilhável, geração,
+cache e publicação RCU próprios das vistas. O fixture compara dois espaços
+compartilhando vistas, dois listeners, transações aninhadas, lote vazio e
+retenção de mapa antigo: 171.609 verificações/76 snapshots em candidata e
+upstream. Use `--publication-contracts` junto aos contratos comparados de
+topologia/vistas/busca. Composição atual: 85 outputs, 66 compilados, 51 exclusões;
+inventário: 710 objetos, 709 fontes e 722 inclusões. Dispatcher físico, protocolo
+RCU, listeners e partes restantes de memory.c continuam existentes.
+
+Resultado atual: `results/2026-12-18-memory-publication.json`, com 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas e 21 testes do motor. Controles ampliados e contratos anteriores
+foram reexecutados para a DLL atual; não é aceite integral do LQEMU.
+
+`memory-updates.inc` substitui diferenças entre mapas e transações. Duas
+passagens lineares preservam ordem de remoções, adições/nop e dirty logging;
+lotes só de eventfd não trocam o mapa. O fixture confere dois listeners de
+prioridades distintas, máscaras de logging, alterações em múltiplos ranges e
+eventfds: 171.748 verificações/76 snapshots em candidata e upstream. Use
+`--update-contracts` junto aos contratos comparados anteriores. Composição
+atual: 86 outputs, 67 compilados, 51 exclusões; inventário: 710 objetos,
+709 fontes e 723 inclusões. Restante do framework/cabeçalhos ainda pendente.
+
+Resultado atual: `results/2026-12-18-memory-updates.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+O resultado ainda não conclui a integração ao Core ou o aceite até 3,00×.
+
+`memory-listeners.inc` substitui associação, replay e remoção de listeners.
+O fixture inclui três listeners, prioridades iguais estáveis, replay com
+logging/MMIO coalescido/eventfd, re-registro e remoção idempotente/em lote:
+171.899 verificações/76 snapshots em candidata e upstream. Use
+`--listener-contracts` junto aos contratos comparados anteriores. Composição
+atual: 87 outputs, 68 compilados, 51 exclusões; inventário: 710 objetos,
+709 fontes e 724 inclusões. Funções globais de logging, filas/macros,
+despacho coalescido/eventfds e restante do framework ainda existentes.
+
+Resultado atual: `results/2026-12-18-memory-listeners.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core e aceite de velocidade até 3,00× ainda pendentes.
+
+`memory-query.inc` substitui aquisição/enumeração de vistas, consultas relativas,
+presença e cópia/liberação de seções. O fixture valida cópia retida após
+remapeamento, quatro formatos de cópia, consultas na folha/container, atributos,
+clipping, presença, parada da enumeração e mapa vazio: 171.926 verificações/76
+snapshots em candidata e upstream. Use `--query-contracts` junto aos contratos
+comparados anteriores. Composição atual: 88 outputs, 69 compilados, 51 exclusões;
+inventário: 710 objetos, 709 fontes e 725 inclusões. RCU/QOM, demais partes de
+MemoryRegion e framework/cabeçalhos ainda existentes.
+
+Resultado atual: `results/2026-12-18-memory-query.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Ainda não é aceite completo do LQEMU no Core ou de velocidade até 3,00×.
+
+`memory-eventfd-key.inc`/`memory-eventfds.inc` substituem matching/ordenação,
+registros, projeção por aliases e notificações de eventfds. O fixture inclui
+duplicatas, tamanho zero, filtro, big-endian, quatro sinais por MMIO real e
+desativação/reativação: 172.193 verificações/76 snapshots em candidata/upstream.
+Use `--eventfd-contracts` junto aos contratos comparados anteriores. Composição
+atual: 90 outputs, 71 compilados, 51 exclusões; inventário: 710 objetos,
+709 fontes e 727 inclusões. EventNotifiers do host, restante do dispatcher,
+MemoryRegion e demais partes do framework continuam existentes.
+
+Resultado atual: `results/2026-12-18-memory-eventfds.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core e aceite até 3,00× ainda pendentes.
+
+`memory-region-state.inc` substitui refs do dono, finalização, metadata básica
+e readonly/nonvolatile/ROMD. O fixture usa dois donos QOM reais, cópias de seção,
+remoção do mapa e drenagem RCU, verificando finalização/destrutor uma única vez:
+172.263 verificações/76 snapshots no fixture completo. Use
+`--region-state-contracts` junto aos contratos anteriores. Composição atual:
+93 outputs, 74 compilados, 51 exclusões; inventário: 710 objetos, 709 fontes,
+730 inclusões. QOM, RAM, inicialização e demais partes do framework permanecem.
+
+Resultado atual: `results/2026-12-18-memory-region-state.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core e aceite até 3,00× ainda pendentes.
+
+`memory-coalesced.inc` substitui registros, clipping, notificações e flags de
+flush do MMIO coalescido. Corrige uma omissão reproduzida no upstream: intervalo
+fora do alias encerrava o replay antes de outro válido. O fixture distingue
+explicitamente replay completo na candidata e `legacy-gap` na referência;
+172.206 verificações/76 snapshots não significam equivalência desses callbacks.
+Use `--coalesced-contracts` junto aos contratos anteriores. Composição atual:
+91 outputs, 72 compilados, 51 exclusões; inventário: 710 objetos, 709 fontes,
+728 inclusões. Buffer de flush e demais partes do framework ainda existentes.
+
+Resultado atual: `results/2026-12-18-memory-coalesced.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+O gate exige evidência específica da omissão/correção do replay; integração
+completa ao Core e aceite até 3,00× ainda pendentes.
+
+`memory-graph.inc` substitui alterações da hierarquia: inclusão/remoção,
+prioridades, movimento, enable, tamanho, alias offset e unmergeable. Casos novos
+validam desempate por ordem recente, fallback, aliases encadeados/contagens,
+movimentos, noops e tamanhos zero/2^64. Fixture completo: 172.246 verificações/76
+snapshots; mantém explícita a diferença de replay coalescido da rodada anterior.
+Use `--graph-contracts` junto aos contratos anteriores. Composição atual:
+92 outputs, 73 compilados, 51 exclusões; inventário: 710 objetos, 709 fontes,
+729 inclusões. Estruturas/inicialização/acessos e restante do framework pendentes.
+
+Resultado atual: `results/2026-12-18-memory-graph.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core e aceite até 3,00× ainda pendentes.
+
+`memory-region-init.inc` substitui construção comum, bootstrap, escape de nomes
+e propriedades de regiões. Fixture completo: 172.291 verificações/76 snapshots,
+incluindo nomes reservados/duplicados/vazios/UTF-8, defaults, propriedade de
+container, prioridade negativa, size máximo e propriedades de leitura. Use
+`--region-init-contracts` junto aos contratos anteriores. Composição atual:
+94 outputs, 75 compilados, 51 exclusões; inventário: 710 objetos, 709 fontes,
+731 inclusões. IOMMU específico, construtores RAM/ROM/IO e demais partes do
+framework permanecem existentes.
+
+Resultado atual: `results/2026-12-18-memory-region-init.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core e aceite até 3,00× ainda pendentes.
+
+`memory-region-builders.inc` substitui construtores IO/alias/RAM/ROM/backing
+externo/RAM device/ROMD/resizeable e classificação de larguras de IO. Fixture
+completo: 172.347 verificações/76 snapshots, com dez configurações de IO,
+acessos reais, proteção ROM, alternância ROMD, resize e buffers externos após
+teardown. Use `--region-builders-contracts` junto aos contratos anteriores.
+Composição atual: 95 outputs, 76 compilados, 51 exclusões; inventário: 710
+objetos, 709 fontes e 732 inclusões. RAMBlock e callbacks de RAM device permanecem;
+POSIX e falhas de alocação não foram exercitados neste build Windows.
+
+Resultado atual: `results/2026-12-18-memory-region-builders.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core e aceite até 3,00× ainda pendentes.
+
+`memory-address-space.inc` substitui criação/cleanup de espaços e libera entradas
+de cache sem raiz ativa, preservando vistas compartilhadas/retidas. Quatro ciclos
+com espaços embutidos e um caso de dono com mapa vazio validam cleanup e refs.
+O fixture distingue a retenção antiga do upstream da liberação na candidata;
+172.398 verificações/76 snapshots não significam equivalência desse lifetime.
+Use `--address-space-contracts` junto aos contratos anteriores. Composição atual:
+96 outputs, 77 compilados, 51 exclusões; inventário: 710 objetos, 709 fontes,
+733 inclusões. RCU/locks/map clients e restante do framework permanecem existentes.
+
+Resultado atual: `results/2026-12-18-memory-address-space.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+O gate exige a correção explícita da retenção do cache; integração completa
+ao Core e aceite até 3,00× ainda pendentes.
+
+O bloco HMP de árvore de memória/`mtree_info` foi excluído de memory.c. Seu único
+consumidor C no worktree é hmp-cmds.c, já excluído. Use `--no-memory-tree` com
+`--memory-tree-reference-dll`/`--memory-tree-reference`: o gate confirma símbolo
+presente na DLL antes aceita e ausente no objeto/DLL/EXE atuais, exigindo símbolo
+de memória retido para validar as tabelas. Composição: 96 outputs, 77 compilados,
+51 exclusões de fontes; inventário: 710 objetos, 709 fontes, 733 inclusões.
+Fixture completo: 172.398 verificações/76 snapshots; restante do framework e
+aceite completo do LQEMU no Core até 3,00× continuam pendentes.
+
+Resultado atual: `results/2026-12-18-no-memory-tree.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor,
+com ausência do símbolo confirmada no objeto/DLL/EXE atuais.
+
+`memory-access-policy.inc` substitui validação MMIO, fallback unassigned e
+callbacks RAM device. Fixture final: 172.741 verificações/76 snapshots, vinte
+casos de política/atributos, troca de ops em accepts e RAM device 1/2/4/8 bytes
+em oito offsets desalinhados. Use `--access-policy-contracts` junto aos contratos
+anteriores. Composição: 97 outputs, 78 compilados, 51 exclusões; inventário:
+710 objetos, 709 fontes, 734 inclusões. Restante do dispatcher e RAMBlock
+permanecem existentes; não é aceite completo no Core até 3,00×.
+
+Resultado final: `results/2026-12-18-memory-access-policy.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core e aceite até 3,00× ainda pendentes.

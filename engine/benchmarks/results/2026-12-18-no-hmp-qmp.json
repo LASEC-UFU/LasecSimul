@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "scope": "actual set-action parsing, system reset/status and quit; not resource cleanup",
+  "runs": {
+    "reference": {
+      "passed": true,
+      "exe_sha256": "4d46d583e10773f6badf09bd8aafa62da33159a788b42d06e1a85ea660b38fca",
+      "commands": 117,
+      "status": {
+        "return": {
+          "status": "prelaunch",
+          "running": false
+        },
+        "id": 115
+      },
+      "stderr": "[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\r\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\r\n[LQEMU] storage alias=boot target=flash\r\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\r\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\r\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\r\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\r\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\r\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\r\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\r\n[LQEMU] owned physical bus shared: storage and DBGMCU\r\n"
+    },
+    "candidate": {
+      "passed": true,
+      "exe_sha256": "87ed9bda2977b172ef80d751a4074a80bb420192614cea2832632a5b5b656fd2",
+      "commands": 117,
+      "status": {
+        "return": {
+          "status": "prelaunch",
+          "running": false
+        },
+        "id": 115
+      },
+      "stderr": "[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\r\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\r\n[LQEMU] storage alias=boot target=flash\r\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\r\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\r\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\r\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\r\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\r\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\r\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\r\n[LQEMU] owned physical bus shared: storage and DBGMCU\r\n"
+    }
+  }
+}

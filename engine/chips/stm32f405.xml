@@ -1,0 +1,594 @@
+<?xml version='1.0' encoding='utf-8'?>
+<chip version="1" name="stm32f405rg" extends="stm32f4.xml">
+  <memories>
+    <memory name="flash" kind="flash" base="0x8000000" size="0x100000" access="rx" />
+    <memory name="boot" kind="alias" base="0x0" size="0x100000" access="rx" alias-of="flash" />
+    <memory name="sram" kind="ram" base="0x20000000" size="0x20000" access="rwx" />
+    <memory name="ccm" kind="ram" base="0x10000000" size="0x10000" access="rw" />
+    <memory name="system" kind="rom" base="0x1fff0000" size="0x8000" access="rx" />
+    <memory name="options" kind="rom" base="0x1fffc000" size="0x1000" access="r" />
+  </memories>
+  <peripherals>
+    <peripheral name="DBGMCU" ip="st-dbgmcu" version="f4" base="0xe0042000" size="0x400" clock="AHB">
+      <register name="IDCODE" offset="0" width="32" reset="0x10076413" access="rw" write-mask="0" />
+      <register name="CR" offset="4" width="32" reset="0" access="rw" write-mask="0xe7" />
+      <register name="APB1_FZ" offset="8" width="32" reset="0" access="rw" write-mask="0x06e01dff" />
+      <register name="APB2_FZ" offset="12" width="32" reset="0" access="rw" write-mask="0x00070003" />
+    </peripheral>
+    <peripheral name="GPIOA" ip="st-gpio" version="v1" base="0x40020000" size="0x400" clock="AHB">
+      <parameter name="port" value="0x0" />
+      <parameter name="moder-reset" value="0xa8000000" />
+      <parameter name="pupdr-reset" value="0x64000000" />
+    </peripheral>
+    <peripheral name="GPIOB" ip="st-gpio" version="v1" base="0x40020400" size="0x400" clock="AHB">
+      <parameter name="port" value="0x1" />
+      <parameter name="moder-reset" value="0x280" />
+      <parameter name="pupdr-reset" value="0x100" />
+    </peripheral>
+    <peripheral name="GPIOC" ip="st-gpio" version="v1" base="0x40020800" size="0x400" clock="AHB">
+      <parameter name="port" value="0x2" />
+      <parameter name="moder-reset" value="0x0" />
+      <parameter name="pupdr-reset" value="0x0" />
+    </peripheral>
+    <peripheral name="GPIOD" ip="st-gpio" version="v1" base="0x40020c00" size="0x400" clock="AHB">
+      <parameter name="port" value="0x3" />
+      <parameter name="moder-reset" value="0x0" />
+      <parameter name="pupdr-reset" value="0x0" />
+    </peripheral>
+    <peripheral name="GPIOE" ip="st-gpio" version="v1" base="0x40021000" size="0x400" clock="AHB">
+      <parameter name="port" value="0x4" />
+      <parameter name="moder-reset" value="0x0" />
+      <parameter name="pupdr-reset" value="0x0" />
+    </peripheral>
+    <peripheral name="GPIOF" ip="st-gpio" version="v1" base="0x40021400" size="0x400" clock="AHB">
+      <parameter name="port" value="0x5" />
+      <parameter name="moder-reset" value="0x0" />
+      <parameter name="pupdr-reset" value="0x0" />
+    </peripheral>
+    <peripheral name="GPIOG" ip="st-gpio" version="v1" base="0x40021800" size="0x400" clock="AHB">
+      <parameter name="port" value="0x6" />
+      <parameter name="moder-reset" value="0x0" />
+      <parameter name="pupdr-reset" value="0x0" />
+    </peripheral>
+    <peripheral name="GPIOH" ip="st-gpio" version="v1" base="0x40021c00" size="0x400" clock="AHB">
+      <parameter name="port" value="0x7" />
+      <parameter name="moder-reset" value="0x0" />
+      <parameter name="pupdr-reset" value="0x0" />
+    </peripheral>
+    <peripheral name="GPIOI" ip="st-gpio" version="v1" base="0x40022000" size="0x400" clock="AHB">
+      <parameter name="port" value="0x8" />
+      <parameter name="moder-reset" value="0x0" />
+      <parameter name="pupdr-reset" value="0x0" />
+    </peripheral>
+    <peripheral name="USART1" ip="st-usart" version="v1" base="0x40011000" size="0x400" clock="APB2">
+      <irq name="event" line="37" />
+      <dma request="rx" controller="DMA2" stream="2" channel="4" />
+      <dma request="rx" controller="DMA2" stream="5" channel="4" />
+      <dma request="tx" controller="DMA2" stream="7" channel="4" />
+    </peripheral>
+    <peripheral name="USART2" ip="st-usart" version="v1" base="0x40004400" size="0x400" clock="APB1">
+      <irq name="event" line="38" />
+      <dma request="rx" controller="DMA1" stream="5" channel="4" />
+      <dma request="tx" controller="DMA1" stream="6" channel="4" />
+    </peripheral>
+    <peripheral name="USART3" ip="st-usart" version="v1" base="0x40004800" size="0x400" clock="APB1">
+      <irq name="event" line="39" />
+      <dma request="rx" controller="DMA1" stream="1" channel="4" />
+      <dma request="tx" controller="DMA1" stream="3" channel="4" />
+      <dma request="tx" controller="DMA1" stream="4" channel="7" />
+    </peripheral>
+    <peripheral name="UART4" ip="st-usart" version="v1" base="0x40004c00" size="0x400" clock="APB1">
+      <irq name="event" line="52" />
+      <dma request="rx" controller="DMA1" stream="2" channel="4" />
+      <dma request="tx" controller="DMA1" stream="4" channel="4" />
+    </peripheral>
+    <peripheral name="UART5" ip="st-usart" version="v1" base="0x40005000" size="0x400" clock="APB1">
+      <irq name="event" line="53" />
+      <dma request="rx" controller="DMA1" stream="0" channel="4" />
+      <dma request="tx" controller="DMA1" stream="7" channel="4" />
+    </peripheral>
+    <peripheral name="USART6" ip="st-usart" version="v1" base="0x40011400" size="0x400" clock="APB2">
+      <irq name="event" line="71" />
+      <dma request="rx" controller="DMA2" stream="1" channel="5" />
+      <dma request="rx" controller="DMA2" stream="2" channel="5" />
+      <dma request="tx" controller="DMA2" stream="6" channel="5" />
+      <dma request="tx" controller="DMA2" stream="7" channel="5" />
+    </peripheral>
+    <peripheral name="SPI1" ip="st-spi" version="v1" base="0x40013000" size="0x400" clock="APB2">
+      <irq name="event" line="35" />
+      <dma request="rx" controller="DMA2" stream="0" channel="3" />
+      <dma request="rx" controller="DMA2" stream="2" channel="3" />
+      <dma request="tx" controller="DMA2" stream="3" channel="3" />
+      <dma request="tx" controller="DMA2" stream="5" channel="3" />
+    </peripheral>
+    <peripheral name="SPI2" ip="st-spi" version="v1" base="0x40003800" size="0x400" clock="APB1">
+      <irq name="event" line="36" />
+      <dma request="rx" controller="DMA1" stream="3" channel="0" />
+      <dma request="tx" controller="DMA1" stream="4" channel="0" />
+    </peripheral>
+    <peripheral name="SPI3" ip="st-spi" version="v1" base="0x40003c00" size="0x400" clock="APB1">
+      <irq name="event" line="51" />
+      <dma request="rx" controller="DMA1" stream="0" channel="0" />
+      <dma request="rx" controller="DMA1" stream="2" channel="0" />
+      <dma request="tx" controller="DMA1" stream="5" channel="0" />
+      <dma request="tx" controller="DMA1" stream="7" channel="0" />
+    </peripheral>
+    <peripheral name="I2C1" ip="st-i2c" version="v1" base="0x40005400" size="0x400" clock="APB1">
+      <irq name="event" line="31" />
+      <irq name="error" line="32" />
+      <dma request="rx" controller="DMA1" stream="0" channel="1" />
+      <dma request="rx" controller="DMA1" stream="5" channel="1" />
+      <dma request="tx" controller="DMA1" stream="6" channel="1" />
+      <dma request="tx" controller="DMA1" stream="7" channel="1" />
+    </peripheral>
+    <peripheral name="I2C2" ip="st-i2c" version="v1" base="0x40005800" size="0x400" clock="APB1">
+      <irq name="event" line="33" />
+      <irq name="error" line="34" />
+      <dma request="rx" controller="DMA1" stream="2" channel="7" />
+      <dma request="rx" controller="DMA1" stream="3" channel="7" />
+      <dma request="tx" controller="DMA1" stream="7" channel="7" />
+    </peripheral>
+    <peripheral name="I2C3" ip="st-i2c" version="v1" base="0x40005c00" size="0x400" clock="APB1">
+      <irq name="event" line="72" />
+      <irq name="error" line="73" />
+      <dma request="rx" controller="DMA1" stream="2" channel="3" />
+      <dma request="tx" controller="DMA1" stream="4" channel="3" />
+    </peripheral>
+    <peripheral name="TIM1" ip="st-timer" version="v1" base="0x40010000" size="0x400" clock="APB2">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="4" />
+      <parameter name="advanced" value="1" />
+      <parameter name="clock-gate" value="0" />
+      <irq name="update" line="25" />
+      <irq name="capture" line="27" />
+      <irq name="break" line="24" />
+      <irq name="trigger" line="26" />
+      <dma request="up" controller="DMA2" stream="5" channel="6" />
+      <dma request="cc1" controller="DMA2" stream="1" channel="6" />
+      <dma request="cc1" controller="DMA2" stream="3" channel="6" />
+      <dma request="cc1" controller="DMA2" stream="6" channel="0" />
+      <dma request="cc2" controller="DMA2" stream="2" channel="6" />
+      <dma request="cc2" controller="DMA2" stream="6" channel="0" />
+      <dma request="cc3" controller="DMA2" stream="6" channel="6" />
+      <dma request="cc3" controller="DMA2" stream="6" channel="0" />
+      <dma request="cc4" controller="DMA2" stream="4" channel="6" />
+      <dma request="trig" controller="DMA2" stream="0" channel="6" />
+      <dma request="trig" controller="DMA2" stream="4" channel="6" />
+      <dma request="com" controller="DMA2" stream="4" channel="6" />
+    </peripheral>
+    <peripheral name="TIM2" ip="st-timer" version="v1" base="0x40000000" size="0x400" clock="APB1">
+      <parameter name="counter-bits" value="32" />
+      <parameter name="channels" value="4" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="0" />
+      <irq name="update" line="28" />
+      <dma request="up" controller="DMA1" stream="1" channel="3" />
+      <dma request="up" controller="DMA1" stream="7" channel="3" />
+      <dma request="cc1" controller="DMA1" stream="5" channel="3" />
+      <dma request="cc2" controller="DMA1" stream="6" channel="3" />
+      <dma request="cc3" controller="DMA1" stream="1" channel="3" />
+      <dma request="cc4" controller="DMA1" stream="6" channel="3" />
+      <dma request="cc4" controller="DMA1" stream="7" channel="3" />
+    </peripheral>
+    <peripheral name="TIM3" ip="st-timer" version="v1" base="0x40000400" size="0x400" clock="APB1">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="4" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="1" />
+      <irq name="update" line="29" />
+      <dma request="up" controller="DMA1" stream="2" channel="5" />
+      <dma request="cc1" controller="DMA1" stream="4" channel="5" />
+      <dma request="cc2" controller="DMA1" stream="5" channel="5" />
+      <dma request="cc3" controller="DMA1" stream="7" channel="5" />
+      <dma request="cc4" controller="DMA1" stream="2" channel="5" />
+      <dma request="trig" controller="DMA1" stream="4" channel="5" />
+    </peripheral>
+    <peripheral name="TIM4" ip="st-timer" version="v1" base="0x40000800" size="0x400" clock="APB1">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="4" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="2" />
+      <irq name="update" line="30" />
+      <dma request="up" controller="DMA1" stream="6" channel="2" />
+      <dma request="cc1" controller="DMA1" stream="0" channel="2" />
+      <dma request="cc2" controller="DMA1" stream="3" channel="2" />
+      <dma request="cc3" controller="DMA1" stream="7" channel="2" />
+    </peripheral>
+    <peripheral name="TIM5" ip="st-timer" version="v1" base="0x40000c00" size="0x400" clock="APB1">
+      <parameter name="counter-bits" value="32" />
+      <parameter name="channels" value="4" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="3" />
+      <irq name="update" line="50" />
+      <dma request="up" controller="DMA1" stream="0" channel="6" />
+      <dma request="up" controller="DMA1" stream="6" channel="6" />
+      <dma request="cc1" controller="DMA1" stream="2" channel="6" />
+      <dma request="cc2" controller="DMA1" stream="4" channel="6" />
+      <dma request="cc3" controller="DMA1" stream="0" channel="6" />
+      <dma request="cc4" controller="DMA1" stream="1" channel="6" />
+      <dma request="cc4" controller="DMA1" stream="3" channel="6" />
+      <dma request="trig" controller="DMA1" stream="1" channel="6" />
+      <dma request="trig" controller="DMA1" stream="3" channel="6" />
+    </peripheral>
+    <peripheral name="TIM6" ip="st-timer" version="v1" base="0x40001000" size="0x400" clock="APB1">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="0" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="4" />
+      <irq name="update" line="54" />
+      <dma request="up" controller="DMA1" stream="1" channel="7" />
+    </peripheral>
+    <peripheral name="TIM7" ip="st-timer" version="v1" base="0x40001400" size="0x400" clock="APB1">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="0" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="5" />
+      <irq name="update" line="55" />
+      <dma request="up" controller="DMA1" stream="2" channel="1" />
+      <dma request="up" controller="DMA1" stream="4" channel="1" />
+    </peripheral>
+    <peripheral name="TIM8" ip="st-timer" version="v1" base="0x40010400" size="0x400" clock="APB2">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="4" />
+      <parameter name="advanced" value="1" />
+      <parameter name="clock-gate" value="1" />
+      <irq name="update" line="44" />
+      <irq name="capture" line="46" />
+      <irq name="break" line="43" />
+      <irq name="trigger" line="45" />
+      <dma request="up" controller="DMA2" stream="1" channel="7" />
+      <dma request="cc1" controller="DMA2" stream="2" channel="0" />
+      <dma request="cc1" controller="DMA2" stream="2" channel="7" />
+      <dma request="cc2" controller="DMA2" stream="2" channel="0" />
+      <dma request="cc2" controller="DMA2" stream="3" channel="7" />
+      <dma request="cc3" controller="DMA2" stream="2" channel="0" />
+      <dma request="cc3" controller="DMA2" stream="4" channel="7" />
+      <dma request="cc4" controller="DMA2" stream="7" channel="7" />
+      <dma request="trig" controller="DMA2" stream="7" channel="7" />
+      <dma request="com" controller="DMA2" stream="7" channel="7" />
+    </peripheral>
+    <peripheral name="TIM9" ip="st-timer" version="v1" base="0x40014000" size="0x400" clock="APB2">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="2" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="16" />
+      <irq name="update" line="24" />
+    </peripheral>
+    <peripheral name="TIM10" ip="st-timer" version="v1" base="0x40014400" size="0x400" clock="APB2">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="1" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="17" />
+      <irq name="update" line="25" />
+    </peripheral>
+    <peripheral name="TIM11" ip="st-timer" version="v1" base="0x40014800" size="0x400" clock="APB2">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="1" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="18" />
+      <irq name="update" line="26" />
+    </peripheral>
+    <peripheral name="TIM12" ip="st-timer" version="v1" base="0x40001800" size="0x400" clock="APB1">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="2" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="6" />
+      <irq name="update" line="43" />
+    </peripheral>
+    <peripheral name="TIM13" ip="st-timer" version="v1" base="0x40001c00" size="0x400" clock="APB1">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="1" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="7" />
+      <irq name="update" line="44" />
+    </peripheral>
+    <peripheral name="TIM14" ip="st-timer" version="v1" base="0x40002000" size="0x400" clock="APB1">
+      <parameter name="counter-bits" value="16" />
+      <parameter name="channels" value="1" />
+      <parameter name="advanced" value="0" />
+      <parameter name="clock-gate" value="8" />
+      <irq name="update" line="45" />
+    </peripheral>
+    <peripheral name="DMA1" ip="st-dma" version="f4" base="0x40026000" size="0x400" clock="AHB">
+      <irq name="stream0" line="11" />
+      <irq name="stream1" line="12" />
+      <irq name="stream2" line="13" />
+      <irq name="stream3" line="14" />
+      <irq name="stream4" line="15" />
+      <irq name="stream5" line="16" />
+      <irq name="stream6" line="17" />
+      <irq name="stream7" line="47" />
+    </peripheral>
+    <peripheral name="DMA2" ip="st-dma" version="f4" base="0x40026400" size="0x400" clock="AHB">
+      <irq name="stream0" line="56" />
+      <irq name="stream1" line="57" />
+      <irq name="stream2" line="58" />
+      <irq name="stream3" line="59" />
+      <irq name="stream4" line="60" />
+      <irq name="stream5" line="68" />
+      <irq name="stream6" line="69" />
+      <irq name="stream7" line="70" />
+    </peripheral>
+    <peripheral name="ADC1" ip="st-adc" version="f4" base="0x40012000" size="0x100" clock="APB2">
+      <irq name="event" line="18" />
+      <dma request="sample" controller="DMA2" stream="0" channel="0" />
+      <dma request="sample" controller="DMA2" stream="4" channel="0" />
+    </peripheral>
+    <peripheral name="ADC2" ip="st-adc" version="f4" base="0x40012100" size="0x100" clock="APB2">
+      <irq name="event" line="18" />
+      <dma request="sample" controller="DMA2" stream="2" channel="1" />
+      <dma request="sample" controller="DMA2" stream="3" channel="1" />
+    </peripheral>
+    <peripheral name="ADC3" ip="st-adc" version="f4" base="0x40012200" size="0x100" clock="APB2">
+      <irq name="event" line="18" />
+      <dma request="sample" controller="DMA2" stream="0" channel="2" />
+      <dma request="sample" controller="DMA2" stream="1" channel="2" />
+    </peripheral>
+    <peripheral name="ADC_COMMON" ip="st-adc-common" version="f4" base="0x40012300" size="0x100" clock="APB2" />
+  </peripherals>
+  <pins>
+    <pin name="PA0">
+      <route peripheral="UART4" signal="tx" af="8" />
+      <route peripheral="TIM2" signal="ch1" af="1" />
+      <route peripheral="TIM2" signal="etr" af="1" />
+      <route peripheral="TIM5" signal="ch1" af="2" />
+      <route peripheral="TIM8" signal="etr" af="3" />
+      <route peripheral="ADC1" signal="in0" af="255" />
+      <route peripheral="ADC2" signal="in0" af="255" />
+      <route peripheral="ADC3" signal="in0" af="255" />
+    </pin>
+    <pin name="PA1">
+      <route peripheral="UART4" signal="rx" af="8" />
+      <route peripheral="TIM2" signal="ch2" af="1" />
+      <route peripheral="TIM5" signal="ch2" af="2" />
+      <route peripheral="ADC1" signal="in1" af="255" />
+      <route peripheral="ADC2" signal="in1" af="255" />
+      <route peripheral="ADC3" signal="in1" af="255" />
+    </pin>
+    <pin name="PA2">
+      <route peripheral="USART2" signal="tx" af="7" />
+      <route peripheral="TIM2" signal="ch3" af="1" />
+      <route peripheral="TIM5" signal="ch3" af="2" />
+      <route peripheral="TIM9" signal="ch1" af="3" />
+      <route peripheral="ADC1" signal="in2" af="255" />
+      <route peripheral="ADC2" signal="in2" af="255" />
+      <route peripheral="ADC3" signal="in2" af="255" />
+    </pin>
+    <pin name="PA3">
+      <route peripheral="USART2" signal="rx" af="7" />
+      <route peripheral="TIM2" signal="ch4" af="1" />
+      <route peripheral="TIM5" signal="ch4" af="2" />
+      <route peripheral="TIM9" signal="ch2" af="3" />
+      <route peripheral="ADC1" signal="in3" af="255" />
+      <route peripheral="ADC2" signal="in3" af="255" />
+      <route peripheral="ADC3" signal="in3" af="255" />
+    </pin>
+    <pin name="PA4">
+      <route peripheral="SPI1" signal="nss" af="5" />
+      <route peripheral="SPI3" signal="nss" af="6" />
+      <route peripheral="ADC1" signal="in4" af="255" />
+      <route peripheral="ADC2" signal="in4" af="255" />
+      <route peripheral="ADC3" signal="in4" af="255" />
+    </pin>
+    <pin name="PA5">
+      <route peripheral="SPI1" signal="sck" af="5" />
+      <route peripheral="TIM2" signal="ch1" af="1" />
+      <route peripheral="TIM2" signal="etr" af="1" />
+      <route peripheral="TIM8" signal="ch1n" af="3" />
+      <route peripheral="ADC1" signal="in5" af="255" />
+      <route peripheral="ADC2" signal="in5" af="255" />
+      <route peripheral="ADC3" signal="in5" af="255" />
+    </pin>
+    <pin name="PA6">
+      <route peripheral="SPI1" signal="miso" af="5" />
+      <route peripheral="TIM1" signal="bkin" af="1" />
+      <route peripheral="TIM3" signal="ch1" af="2" />
+      <route peripheral="TIM8" signal="bkin" af="3" />
+      <route peripheral="TIM13" signal="ch1" af="9" />
+      <route peripheral="ADC1" signal="in6" af="255" />
+      <route peripheral="ADC2" signal="in6" af="255" />
+      <route peripheral="ADC3" signal="in6" af="255" />
+    </pin>
+    <pin name="PA7">
+      <route peripheral="SPI1" signal="mosi" af="5" />
+      <route peripheral="TIM1" signal="ch1n" af="1" />
+      <route peripheral="TIM3" signal="ch2" af="2" />
+      <route peripheral="TIM8" signal="ch1n" af="3" />
+      <route peripheral="TIM14" signal="ch1" af="9" />
+      <route peripheral="ADC1" signal="in7" af="255" />
+      <route peripheral="ADC2" signal="in7" af="255" />
+      <route peripheral="ADC3" signal="in7" af="255" />
+    </pin>
+    <pin name="PA8">
+      <route peripheral="I2C3" signal="scl" af="4" />
+      <route peripheral="TIM1" signal="ch1" af="1" />
+    </pin>
+    <pin name="PA9">
+      <route peripheral="USART1" signal="tx" af="7" />
+      <route peripheral="TIM1" signal="ch2" af="1" />
+    </pin>
+    <pin name="PA10">
+      <route peripheral="USART1" signal="rx" af="7" />
+      <route peripheral="TIM1" signal="ch3" af="1" />
+    </pin>
+    <pin name="PA11">
+      <route peripheral="TIM1" signal="ch4" af="1" />
+    </pin>
+    <pin name="PA12">
+      <route peripheral="TIM1" signal="etr" af="1" />
+    </pin>
+    <pin name="PA13" />
+    <pin name="PA14" />
+    <pin name="PA15">
+      <route peripheral="SPI1" signal="nss" af="5" />
+      <route peripheral="SPI3" signal="nss" af="6" />
+      <route peripheral="TIM2" signal="ch1" af="1" />
+      <route peripheral="TIM2" signal="etr" af="1" />
+    </pin>
+    <pin name="PB0">
+      <route peripheral="TIM1" signal="ch2n" af="1" />
+      <route peripheral="TIM3" signal="ch3" af="2" />
+      <route peripheral="TIM8" signal="ch2n" af="3" />
+      <route peripheral="ADC1" signal="in8" af="255" />
+      <route peripheral="ADC2" signal="in8" af="255" />
+      <route peripheral="ADC3" signal="in8" af="255" />
+    </pin>
+    <pin name="PB1">
+      <route peripheral="TIM1" signal="ch3n" af="1" />
+      <route peripheral="TIM3" signal="ch4" af="2" />
+      <route peripheral="TIM8" signal="ch3n" af="3" />
+      <route peripheral="ADC1" signal="in9" af="255" />
+      <route peripheral="ADC2" signal="in9" af="255" />
+      <route peripheral="ADC3" signal="in9" af="255" />
+    </pin>
+    <pin name="PB2" />
+    <pin name="PB3">
+      <route peripheral="SPI1" signal="sck" af="5" />
+      <route peripheral="SPI3" signal="sck" af="6" />
+      <route peripheral="TIM2" signal="ch2" af="1" />
+    </pin>
+    <pin name="PB4">
+      <route peripheral="SPI1" signal="miso" af="5" />
+      <route peripheral="SPI3" signal="miso" af="6" />
+      <route peripheral="TIM3" signal="ch1" af="2" />
+    </pin>
+    <pin name="PB5">
+      <route peripheral="SPI1" signal="mosi" af="5" />
+      <route peripheral="SPI3" signal="mosi" af="6" />
+      <route peripheral="TIM3" signal="ch2" af="2" />
+    </pin>
+    <pin name="PB6">
+      <route peripheral="USART1" signal="tx" af="7" />
+      <route peripheral="I2C1" signal="scl" af="4" />
+      <route peripheral="TIM4" signal="ch1" af="2" />
+    </pin>
+    <pin name="PB7">
+      <route peripheral="USART1" signal="rx" af="7" />
+      <route peripheral="I2C1" signal="sda" af="4" />
+      <route peripheral="TIM4" signal="ch2" af="2" />
+    </pin>
+    <pin name="PB8">
+      <route peripheral="I2C1" signal="scl" af="4" />
+      <route peripheral="TIM4" signal="ch3" af="2" />
+      <route peripheral="TIM10" signal="ch1" af="3" />
+    </pin>
+    <pin name="PB9">
+      <route peripheral="SPI2" signal="nss" af="5" />
+      <route peripheral="I2C1" signal="sda" af="4" />
+      <route peripheral="TIM4" signal="ch4" af="2" />
+      <route peripheral="TIM11" signal="ch1" af="3" />
+    </pin>
+    <pin name="PB10">
+      <route peripheral="USART3" signal="tx" af="7" />
+      <route peripheral="SPI2" signal="sck" af="5" />
+      <route peripheral="I2C2" signal="scl" af="4" />
+      <route peripheral="TIM2" signal="ch3" af="1" />
+    </pin>
+    <pin name="PB11">
+      <route peripheral="USART3" signal="rx" af="7" />
+      <route peripheral="I2C2" signal="sda" af="4" />
+      <route peripheral="TIM2" signal="ch4" af="1" />
+    </pin>
+    <pin name="PB12">
+      <route peripheral="SPI2" signal="nss" af="5" />
+      <route peripheral="TIM1" signal="bkin" af="1" />
+    </pin>
+    <pin name="PB13">
+      <route peripheral="SPI2" signal="sck" af="5" />
+      <route peripheral="TIM1" signal="ch1n" af="1" />
+    </pin>
+    <pin name="PB14">
+      <route peripheral="SPI2" signal="miso" af="5" />
+      <route peripheral="TIM1" signal="ch2n" af="1" />
+      <route peripheral="TIM8" signal="ch2n" af="3" />
+      <route peripheral="TIM12" signal="ch1" af="9" />
+    </pin>
+    <pin name="PB15">
+      <route peripheral="SPI2" signal="mosi" af="5" />
+      <route peripheral="TIM1" signal="ch3n" af="1" />
+      <route peripheral="TIM8" signal="ch3n" af="3" />
+      <route peripheral="TIM12" signal="ch2" af="9" />
+    </pin>
+    <pin name="PC0">
+      <route peripheral="ADC1" signal="in10" af="255" />
+      <route peripheral="ADC2" signal="in10" af="255" />
+      <route peripheral="ADC3" signal="in10" af="255" />
+    </pin>
+    <pin name="PC1">
+      <route peripheral="ADC1" signal="in11" af="255" />
+      <route peripheral="ADC2" signal="in11" af="255" />
+      <route peripheral="ADC3" signal="in11" af="255" />
+    </pin>
+    <pin name="PC2">
+      <route peripheral="SPI2" signal="miso" af="5" />
+      <route peripheral="ADC1" signal="in12" af="255" />
+      <route peripheral="ADC2" signal="in12" af="255" />
+      <route peripheral="ADC3" signal="in12" af="255" />
+    </pin>
+    <pin name="PC3">
+      <route peripheral="SPI2" signal="mosi" af="5" />
+      <route peripheral="ADC1" signal="in13" af="255" />
+      <route peripheral="ADC2" signal="in13" af="255" />
+      <route peripheral="ADC3" signal="in13" af="255" />
+    </pin>
+    <pin name="PC4">
+      <route peripheral="ADC1" signal="in14" af="255" />
+      <route peripheral="ADC2" signal="in14" af="255" />
+      <route peripheral="ADC3" signal="in14" af="255" />
+    </pin>
+    <pin name="PC5">
+      <route peripheral="ADC1" signal="in15" af="255" />
+      <route peripheral="ADC2" signal="in15" af="255" />
+      <route peripheral="ADC3" signal="in15" af="255" />
+    </pin>
+    <pin name="PC6">
+      <route peripheral="USART6" signal="tx" af="8" />
+      <route peripheral="TIM3" signal="ch1" af="2" />
+      <route peripheral="TIM8" signal="ch1" af="3" />
+    </pin>
+    <pin name="PC7">
+      <route peripheral="USART6" signal="rx" af="8" />
+      <route peripheral="TIM3" signal="ch2" af="2" />
+      <route peripheral="TIM8" signal="ch2" af="3" />
+    </pin>
+    <pin name="PC8">
+      <route peripheral="TIM3" signal="ch3" af="2" />
+      <route peripheral="TIM8" signal="ch3" af="3" />
+    </pin>
+    <pin name="PC9">
+      <route peripheral="I2C3" signal="sda" af="4" />
+      <route peripheral="TIM3" signal="ch4" af="2" />
+      <route peripheral="TIM8" signal="ch4" af="3" />
+    </pin>
+    <pin name="PC10">
+      <route peripheral="USART3" signal="tx" af="7" />
+      <route peripheral="UART4" signal="tx" af="8" />
+      <route peripheral="SPI3" signal="sck" af="6" />
+    </pin>
+    <pin name="PC11">
+      <route peripheral="USART3" signal="rx" af="7" />
+      <route peripheral="UART4" signal="rx" af="8" />
+      <route peripheral="SPI3" signal="miso" af="6" />
+    </pin>
+    <pin name="PC12">
+      <route peripheral="UART5" signal="tx" af="8" />
+      <route peripheral="SPI3" signal="mosi" af="6" />
+    </pin>
+    <pin name="PC13" />
+    <pin name="PC14" />
+    <pin name="PC15" />
+    <pin name="PD2">
+      <route peripheral="UART5" signal="rx" af="8" />
+      <route peripheral="TIM3" signal="etr" af="2" />
+    </pin>
+    <pin name="PH0" />
+    <pin name="PH1" />
+    <pin name="NRST">
+      <route peripheral="RCC" signal="nrst" af="255" />
+    </pin>
+  </pins>
+  <sources>
+    <source path="mcu-adapters/st-stm32f405/chip.hpp" license="GPL-3.0-or-later" sha256="9cba07624744caacb06f5be6a37954fcf02ecdb450c97da0ea22303e8d0fd2a7" />
+    <source path="devices/qemu-esp32/patches/9.2.2/12-stm32f405.patch" license="see per-file headers" sha256="abd714318d786b9b80afe5ac900e2b640948eb8bf4cb87020f916f758cd1dbc7" />
+  </sources>
+</chip>

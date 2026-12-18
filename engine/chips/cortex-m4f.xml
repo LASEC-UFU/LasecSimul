@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<chip version="1" name="cortex-m4f">
+  <cpu model="cortex-m4" architecture="armv7em" reset-hz="16000000" irq-lines="96"/>
+</chip>

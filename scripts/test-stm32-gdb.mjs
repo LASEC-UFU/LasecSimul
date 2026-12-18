@@ -48,6 +48,25 @@ const value = (text, label) => text.match(new RegExp(`${label}=(0x[0-9a-f]+|\\d+
 // Escreve `word` no registrador `address`, executando o poke do firmware num passo.
 const poke = (address, word) => [`set $r0 = ${address}`, `set $r1 = ${word}`, "set $pc = poke", "stepi"];
 
+if (argv.includes("--no-hmp")) {
+  const text = await underGdb([
+    "python",
+    "try:",
+    "  gdb.execute('monitor info registers')",
+    "except gdb.error as error:",
+    "  print('hmp_rejected=' + str(error))",
+    "end",
+    "printf \"after_hmp_pc=0x%x\\n\", $pc",
+    ...poke("0x20000100", "0x12345678"),
+    "printf \"after_hmp_store=0x%x\\n\", *(unsigned *)0x20000100",
+  ]);
+  const rejected = /hmp_rejected=.*does not support/.test(text);
+  const continued = !!value(text, "after_hmp_pc") && value(text, "after_hmp_store") === "0x12345678";
+  check("GDB without HMP terminal", rejected && continued &&
+    !!value(text, "after_hmp_pc") && value(text, "after_hmp_store") === "0x12345678",
+    `unsupported monitor command leaves memory/step available${rejected && continued ? "" : `\n${text.slice(-1000)}`}`);
+}
+
 // Issue 2697: uma regiao de 32 bytes sem acesso no comeco da pagina de 1 KB escondia do GDB a pagina inteira.
 {
   const read = (label) => [`printf "${label}_flash=0x%x\\n", *(unsigned *)0x08000040`, `printf "${label}_sram=0x%x\\n", *(unsigned *)0x20000100`];
@@ -76,6 +95,66 @@ const poke = (address, word) => [`set $r0 = ${address}`, `set $r1 = ${word}`, "s
   ]);
   check("passo numa instrucao indefinida (issue 105)", value(text, "pc") && value(text, "pc") === value(text, "tratador") && value(text, "ipsr") === "3",
         `pc=${value(text, "pc")} (tratador ${value(text, "tratador")}), excecao ${value(text, "ipsr")}`);
+}
+
+// Owned MMIO must share one register bank between executed stores and GDB.
+if (argv.includes("--owned-mmio")) {
+  const text = await underGdb([
+    `printf "debug_id=0x%x\\n", *(unsigned *)0xE0042000`,
+    ...poke("0xE0042008", "0xffffffff"),
+    `printf "debug_word=0x%x\\n", *(unsigned *)0xE0042008`,
+    "set {unsigned char}0xE0042009 = 0",
+    `printf "debug_byte=0x%x\\n", *(unsigned *)0xE0042008`,
+    "set {unsigned short}0xE0042008 = 0",
+    `printf "debug_half=0x%x\\n", *(unsigned *)0xE0042008`,
+    "set {unsigned}0xE0042000 = 0",
+    `printf "debug_ro=0x%x\\n", *(unsigned *)0xE0042000`,
+  ]);
+  const ok = value(text, "debug_id") === "0x10076413" && value(text, "debug_ro") === "0x10076413"
+    && value(text, "debug_word") === "0x6e01dff" && value(text, "debug_byte") === "0x6e000ff"
+    && value(text, "debug_half") === "0x6e00000";
+  check("owned DBGMCU: CPU/GDB share masks and byte lanes", ok,
+    ok ? "ID read-only; executed word store and GDB byte/halfword writes agree" : text);
+}
+
+if (argv.includes("--owned-storage")) {
+  const text = await underGdb([
+    `printf "storage_flash=0x%x\\n", *(unsigned *)0x08000000`,
+    `printf "storage_boot=0x%x\\n", *(unsigned *)0`,
+    ...poke("0x20000100", "0x12345678"),
+    `printf "storage_sram=0x%x\\n", *(unsigned *)0x20000100`,
+    ...poke("0x10000000", "0x76543210"),
+    `printf "storage_ccm=0x%x\\n", *(unsigned *)0x10000000`,
+    ...poke("0x08000000", 0),
+    `printf "storage_ro=0x%x\\n", *(unsigned *)0x08000000`,
+    `printf "storage_identity=0x%x\\n", *(unsigned *)0x1fff7a18`,
+  ]);
+  const flash = value(text, "storage_flash");
+  const ok = !!flash && flash !== "0x0" && flash === value(text, "storage_boot") && flash === value(text, "storage_ro")
+    && value(text, "storage_sram") === "0x12345678" && value(text, "storage_ccm") === "0x76543210"
+    && value(text, "storage_identity") === "0x4c534543";
+  check("owned storage: boot alias, RAM, CCM, read-only flash and system ROM", ok,
+    ok ? "CPU stores and debugger reads agree; flash alias and identity preserved" : text);
+}
+
+if (argv.includes("--owned-bitband")) {
+  const text = await underGdb([
+    ...poke("0x20000100", "0xa5a5a5a5"),
+    ...poke("0x22002000", 2),
+    `printf "band_clear=0x%x\\n", *(unsigned *)0x20000100`,
+    ...poke("0x22002004", 3),
+    `printf "band_set=0x%x\\n", *(unsigned *)0x20000100`,
+    `printf "band_zero=%u\\n", *(unsigned *)0x22002000`,
+    `printf "band_one=%u\\n", *(unsigned *)0x22002004`,
+    "set {unsigned short}0x20000200 = 0x7001", // strb r1, [r0]
+    "set $r0 = 0x22002008", "set $r1 = 0", "set $pc = 0x20000200", "stepi",
+    `printf "band_byte_fallback=0x%x\\n", *(unsigned *)0x20000100`,
+  ]);
+  const ok = value(text, "band_clear") === "0xa5a5a5a4" && value(text, "band_set") === "0xa5a5a5a6"
+    && value(text, "band_zero") === "0" && value(text, "band_one") === "1"
+    && value(text, "band_byte_fallback") === "0xa5a5a5a2";
+  check("SRAM bitband: CPU word accesses, debugger reads and byte fallback", ok,
+    ok ? "bit 0 selected; neighboring bits and legacy byte store preserved" : text);
 }
 
 rmSync(work, { recursive: true, force: true });

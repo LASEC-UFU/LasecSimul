@@ -1,0 +1,26 @@
+{
+  "scope": "diagnostic formatting replacement only; remaining incompatible sources/headers and full LQEMU acceptance pending",
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "dll_sha256": "9f462f7b171188a59855b7bc427d8b30ee8ded95a015ce0304e54c59f265ccb7",
+  "replacements": {
+    "util/hexdump.c": {
+      "sha256": "dd2a77eb830d0731cf0b615c1cabb55ba5e81578335d552a2a8cad35f1645c26",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "objects": [
+        "libqemuutil.a.p/util_hexdump.c.obj"
+      ]
+    }
+  },
+  "differential_passed": true,
+  "differential_runs": 56,
+  "inventory_sha256": "41bf1872f1bf8d5aeadd2b432dd13e68fc785757693f95f90b96c10715556dd8",
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "differential_sha256": "8a195617b09cf78a170b0a261a920a2208e5f04956a3755975b8b0126a264e7a",
+  "contractsSha256": "defc8b3a577db366df71c1e18f3bd2dbf324c3831b090c71221b9301d1b4f0e8",
+  "contractChecksPerVersion": 502178
+}

@@ -1,0 +1,47 @@
+{
+  "scope": "first owned MMIO region (STM32F405 DBGMCU); old TLB/address-space and other peripherals remain",
+  "passed": false,
+  "error": "reload 0 TCG bypass performed real reads/writes before owned map release",
+  "owned": true,
+  "rounds": 6,
+  "checks": [
+    {
+      "passed": true,
+      "label": "unstarted owned map released without CPU traffic"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 firmware completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 complete result line"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 word/byte/halfword reads and masks correct"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 partial writes preserve other lanes"
+    },
+    {
+      "passed": false,
+      "label": "reload 0 TCG bypass performed real reads/writes before owned map release"
+    }
+  ],
+  "runs": [
+    {
+      "round": 0,
+      "line": "[MMIO] word_errors=0 lane_errors=0 id=10076413",
+      "stoppedLogs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] memory=owned DBGMCU mapped\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n"
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+    "exeSha256": "39a70e758adfb3a8fbf1a8c927b295845276b25c2a67f385eb248616936b9ad1",
+    "dllSha256": "184a66664b489aea30804da9d7be12131cbc3e13d5def78278887c3455a75e06"
+  },
+  "coreSha256": "cd6d1ae8191296c2b7179e372488bff94e989c414b36ef185d669ac63f001494",
+  "firmwareSha256": "fb19d681520718fc82cbf2c5cc4b23dbb2ff4f20238ac6ae50684ff9b8b651d9"
+}

@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "returncode": 0,
+  "strict": false,
+  "reference": true,
+  "scope": "real Windows socket/address contracts; not whole-library license or lifecycle acceptance",
+  "seconds": 0.05993729998590425,
+  "output": "uri 127.0.0.1:1234 => tcp:127.0.0.1:1234\nuri [::1]:4321 => tcp:::1:4321\nuri :0,ipv4 => tcp::0\nuri localhost:23,ipv4=on,ipv6=off => tcp:localhost:23\nuri unix:C:/Temp/lq-socket => unix:C:/Temp/lq-socket\nuri fd:12 => fd:12\nlegacy invalid-option result: host:12,unknown=on accepted=1\nlegacy invalid-option result: host:12,to=65536 accepted=1\nlegacy invalid-option result: host:12,ipv4=perhaps accepted=0\nok parse/family\nok TCP4/data/keepalive/named-fd\nok TCP6/data/keepalive/named-fd\nok UDP/data/local-bind\nok Unix/data/cleanup\nok occupied-port/range\nok dual-stack/deep-clone\nok handles: 118 -> 118; 1715 checks\n",
+  "fixtureSha256": "8600a91da8e9e7080c7b22c8da550e67cff73f0ac816f60eb9823d69498c69c0",
+  "executableSha256": "603b627b24128a63f892a7feaf77ef0742d14cf75eeee386c6cca0b5ec147637",
+  "installedSourceSha256": "29c16e90edb02faf5514a777ab7a9d83bbac262df59ce2698f35ade4b75f88e4",
+  "objectSha256": "cf4df2c5ec266d38c5f6aba7b1f8b0a5a7edd4bd7418f10af57be144bb32edd4"
+}

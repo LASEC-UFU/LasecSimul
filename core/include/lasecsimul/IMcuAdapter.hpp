@@ -95,6 +95,21 @@ public:
     /** ABI 3.12: quanto este MCU pode andar a frente dos outros (`LsdnMcuVTable::get_peer_lookahead_ns`); nullopt = o
      * adaptador nao sabe. */
     virtual std::optional<uint64_t> peerLookaheadNs() { return std::nullopt; }
+    /** ABI 3.12, a entrega do byte: o no' do pino so' liga pinos de outros MCUs (`LsdnMcuVTable::set_pin_uart_link`). */
+    virtual void setPinUartLink(uint32_t pinIndex, bool linked) {
+        (void)pinIndex;
+        (void)linked;
+    }
+    /** ABI 3.12: os quadros de UART que comecaram a sair por pinos ligados (`LsdnMcuVTable::drain_uart_frames`). */
+    virtual size_t drainUartFrames(std::span<LsdnUartFrame> out) {
+        (void)out;
+        return 0;
+    }
+    /** ABI 3.12: o receptor decodifica `frame` de antemao (`LsdnMcuVTable::accept_uart_frame`). */
+    virtual bool acceptUartFrame(const LsdnUartFrame& frame) {
+        (void)frame;
+        return false;
+    }
     /** ABI 3.12: de cada modulo, se o despertar dele so' move pinos que nao voltam (`LsdnMcuVTable::get_quiet_modules`);
      * false = o adaptador nao sabe (todo modulo conta como podendo alcancar uma entrada). */
     virtual bool quietModules(std::span<uint8_t> out) {

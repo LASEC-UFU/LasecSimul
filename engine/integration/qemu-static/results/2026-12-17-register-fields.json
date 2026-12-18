@@ -1,0 +1,56 @@
+{
+  "scope": "register-field helpers/facade only in the Windows MCU development profile; not peripheral behavior or distribution approval",
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "dll_sha256": "1b46bbdc3190ed88713f4d6bfa15bf30843c1dabf083c2e906bfa18e3084fb0e",
+  "replacements": {
+    "include/hw/registerfields.h": {
+      "sha256": "ce7a15aff6128c1eede06629e799e906276ec7e9c4d96f8e52cefb3fff347e41",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "object_count": 71
+    },
+    "include/lqemu/field.h": {
+      "sha256": "925d28ab25d6372420b6a9208c4f43a6e9ea2e8a8159e5c150133bfa18570609",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "object_count": 71
+    }
+  },
+  "differential_passed": true,
+  "differential_runs": 56,
+  "inventory_sha256": "56b9f30f1d92cf5d6dfe71fc9589d48f7fc8c27dc476ce0b55d6d0c95668e190",
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "differential_sha256": "4bc0e47f42bc0161ca098d9b51df0f3c6a173782232cdccd5429fe0e1c290643",
+  "contract_test_sha256": "9be8e2f0c7fc37412a2f4bce99562e670d325dd0c3070e067936720e79ba0920",
+  "functional_checks": {
+    "core_fiber_two_boards_reload": "passed",
+    "core_fiber_hal_rational_clock": "passed",
+    "standalone_qemu_gdb_regressions": "passed",
+    "msvc_engine_ctest": "13/13 passed",
+    "gcc_field_core_strict_c11": "passed",
+    "logs": [
+      {
+        "path": "C:/Temp/lqemu-fields-two.log",
+        "sha256": "69306a73f86da64c1be2d0840431aeb92b39d6a7dcc422bd97c370a31bf20038",
+        "fiber_creations": 2,
+        "main_returns": 2
+      },
+      {
+        "path": "C:/Temp/lqemu-fields-hal.log",
+        "sha256": "6be574f00391df0667667291b5b407af423776801ce33028d798f86058e4babb",
+        "fiber_creations": 2,
+        "main_returns": 2
+      }
+    ]
+  },
+  "header_hash_delta_from_pre_fields_inventory": [
+    "include/hw/registerfields.h",
+    "include/lqemu/field.h"
+  ]
+}

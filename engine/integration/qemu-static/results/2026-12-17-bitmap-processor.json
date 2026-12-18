@@ -1,0 +1,67 @@
+{
+  "scope": "bitmap and host spin hint replacements only; not a distribution approval",
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "dll_sha256": "42ef297b71f9341dee624c47f1f4ea77ec31b5b1cfb2fbb4e322947e49971c17",
+  "replacements": {
+    "util/bitmap.c": {
+      "sha256": "43291a27b5c26d1b99209e1e5fd8ad36bac1738f684bbc90646f8a7ed69da174",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "objects": [
+        "libqemuutil.a.p/util_bitmap.c.obj"
+      ]
+    },
+    "include/lqemu/bitmap.h": {
+      "sha256": "bae32086daf1056a1836291882098c539d0ff2843ac1e31f006da372ba6fcb0c",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "object_count": 1
+    },
+    "include/qemu/processor.h": {
+      "sha256": "d0084890c8b60de7cd4c8972515ac4ab0146c038bf61fd0fe600a0358510db98",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "object_count": 419
+    }
+  },
+  "differential_passed": true,
+  "differential_runs": 56,
+  "inventory_sha256": "06808ce4e057b29900b234dfb5d5ef01879a72054cf170ba53af2d52442041c2",
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "differential_sha256": "4671f4bbfd031e367a525ed5e979f0573e71b97159090346d5a37aed3f7109c8",
+  "reference_contract_test_sha256": "66fb3a79c79245fe36a8ca094be21fd56bc3e95ff53ee2ab378a2f0cef64e2e4",
+  "functional_checks": {
+    "core_fiber_two_boards_reload": "passed",
+    "core_fiber_hal_rational_clock": "passed",
+    "standalone_qemu_gdb_regressions": "passed",
+    "msvc_engine_ctest": "10/10 passed",
+    "gcc_bitmap_strict_c11_and_qemu_units": "passed",
+    "logs": [
+      {
+        "path": "C:/Temp/lqemu-bitmap-two.log",
+        "sha256": "8a309aca4b2cf58ad588cce8470090ceb9367c14beac1c00fc3dc8f6f5e2d309",
+        "fiber_creations": 2,
+        "main_returns": 2
+      },
+      {
+        "path": "C:/Temp/lqemu-bitmap-hal.log",
+        "sha256": "3e937f8b5284b1061e95ded1b378fc6b37f227a0c9c7850bad91140a3920036f",
+        "fiber_creations": 2,
+        "main_returns": 2
+      }
+    ]
+  },
+  "source_hash_delta_from_pre_bitmap_inventory": [
+    "util/bitmap.c",
+    "include/qemu/processor.h",
+    "include/lqemu/bitmap.h"
+  ]
+}

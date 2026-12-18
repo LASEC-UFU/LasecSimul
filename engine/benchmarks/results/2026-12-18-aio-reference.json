@@ -1,0 +1,56 @@
+{
+  "scope": "real QEMU AIO unit contracts; not a distribution approval",
+  "test": "test-aio",
+  "passed": false,
+  "returncode": 3,
+  "cases": [
+    [
+      "1",
+      "/aio/bh/schedule"
+    ],
+    [
+      "2",
+      "/aio/bh/schedule10"
+    ],
+    [
+      "3",
+      "/aio/bh/cancel"
+    ],
+    [
+      "4",
+      "/aio/bh/delete"
+    ],
+    [
+      "5",
+      "/aio/bh/flush"
+    ],
+    [
+      "6",
+      "/aio/bh/callback-delete/one"
+    ],
+    [
+      "7",
+      "/aio/bh/callback-delete/many"
+    ],
+    [
+      "8",
+      "/aio/event/add-remove"
+    ],
+    [
+      "9",
+      "/aio/event/wait"
+    ],
+    [
+      "10",
+      "/aio/event/flush"
+    ],
+    [
+      "11",
+      "/aio/event/wait/no-flush-cb"
+    ]
+  ],
+  "seconds": 1.794170999986818,
+  "executable_sha256": "5932a01601a6c703d3096033e28f3e000a9b267544c8dc16730face4f421dba7",
+  "aio_object_sha256": "feba2b701aebdf1360a7bf32cca6a213a3c0c33f0e9b16e6f7f5e78f24c232a1",
+  "output": "TAP version 14\n# random seed: R02S519553883b074d59a56d40fbf5776ef6\n1..27\n# Start of aio tests\n# Start of bh tests\nok 1 /aio/bh/schedule\nok 2 /aio/bh/schedule10\nok 3 /aio/bh/cancel\nok 4 /aio/bh/delete\nok 5 /aio/bh/flush\n# Start of callback-delete tests\nok 6 /aio/bh/callback-delete/one\nok 7 /aio/bh/callback-delete/many\n# End of callback-delete tests\n# End of bh tests\n# Start of event tests\nok 8 /aio/event/add-remove\nok 9 /aio/event/wait\nok 10 /aio/event/flush\n# Start of wait tests\nok 11 /aio/event/wait/no-flush-cb\n# End of wait tests\n# End of event tests\n# Start of timer tests\nnot ok /aio/timer/schedule - ERROR:../src-module/tests/unit/test-aio.c:413:test_timer_schedule: assertion failed: (aio_poll(ctx, true))\nBail out!\n**\nERROR:../src-module/tests/unit/test-aio.c:413:test_timer_schedule: assertion failed: (aio_poll(ctx, true))\n"
+}

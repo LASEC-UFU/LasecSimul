@@ -1,0 +1,122 @@
+diff --git a/system/vnext_b.c b/system/vnext_b.c
+index 726d9602a1..2239152581 100644
+--- a/system/vnext_b.c
++++ b/system/vnext_b.c
+@@ -8,6 +8,7 @@
+ #include "sysemu/sysemu.h"
+ #include "sysemu/runstate.h"
+ #include "sysemu/cpu-timers.h"
++#include "sysemu/reset.h"
+ #include "hw/core/cpu.h"
+ #include "lasecsimul/vnext_b_classify.h"
+ #include "lasecsimul/vnext_b.h"
+@@ -1230,6 +1231,84 @@ static void vnext_publish_snapshot(uint64_t value) {
+     vnext_ring_core();
+ }
+ 
++/* Transport 1.7 (LASEC_AT_C2A_UART_RX_AT, kind 13): a byte a UART sees at a given instant of the virtual clock, decoded
++ * beforehand by the Core from another MCU's transmitter. The receiver no longer stops at the end of each frame: the Core's
++ * cap on how far this guest runs ahead of the others keeps every such byte in the guest's future when it comes in. One already
++ * due (a full queue, a late Core) is delivered at once and counted. */
++#define VNEXT_RX_AT_MAX 256
++typedef struct VnextRxAt {
++    uint64_t due;
++    uint8_t byte, uart, errors;
++} VnextRxAt;
++static VnextRxAt vnext_rx_at[VNEXT_RX_AT_MAX];
++static unsigned vnext_rx_at_head, vnext_rx_at_count;
++static QEMUTimer *vnext_rx_at_timer;
++static uint64_t vnext_rx_at_late;
++
++/* LASECSIMUL_RX_TRACE=<file>: every byte a UART receives, with the virtual instant (diagnostic). */
++static void vnext_rx_trace(const char *how, uint64_t due, uint8_t byte) {
++    static FILE *trace;
++    static bool checked;
++    if (!checked) {
++        checked = true;
++        const char *path = getenv("LASECSIMUL_RX_TRACE");
++        if (path && *path) trace = fopen(path, "w");
++    }
++    if (trace) fprintf(trace, "%s %" PRIu64 " %" PRIu64 " %02x\n", how, qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), due, byte);
++}
++
++static void vnext_rx_at_deliver(const VnextRxAt *rx) {
++    vnext_rx_trace("at", rx->due, rx->byte);
++    if (vnext_chip->uart_rx) vnext_chip->uart_rx(rx->uart, rx->byte, rx->errors);
++}
++
++static void vnext_rx_at_fire(void *opaque) {
++    const uint64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    bool delivered = false;
++    while (vnext_rx_at_count && vnext_rx_at[vnext_rx_at_head].due <= now) {
++        if (!delivered) memory_region_devices_changed();
++        delivered = true;
++        vnext_rx_at_deliver(&vnext_rx_at[vnext_rx_at_head]);
++        vnext_rx_at_head = (vnext_rx_at_head + 1) % VNEXT_RX_AT_MAX;
++        vnext_rx_at_count--;
++    }
++    if (vnext_rx_at_count) timer_mod_ns(vnext_rx_at_timer, (int64_t)vnext_rx_at[vnext_rx_at_head].due);
++}
++
++/* A reset of the machine drops what had not arrived yet: the Core forgets it too. */
++static void vnext_rx_at_reset(void *opaque) {
++    vnext_rx_at_head = vnext_rx_at_count = 0;
++    if (vnext_rx_at_timer) timer_del(vnext_rx_at_timer);
++}
++
++static void vnext_rx_at_push(uint64_t due, uint8_t byte, uint8_t uart, uint8_t errors) {
++    const VnextRxAt rx = { due, byte, uart, errors };
++    const uint64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
++    if (due <= now || vnext_rx_at_count == VNEXT_RX_AT_MAX) {
++        if (due < now || vnext_rx_at_count == VNEXT_RX_AT_MAX) {
++            if (!vnext_rx_at_late++ || getenv("LASECSIMUL_HOLD_LOG"))
++                fprintf(stderr, "[vnext-b] uart%u rx at %" PRIu64 " ns came %" PRIu64 " ns late (%" PRIu64 " so far)\n",
++                        uart, due, now > due ? now - due : 0, vnext_rx_at_late);
++        }
++        vnext_rx_at_fire(NULL); /* the ones before it first */
++        vnext_rx_at_deliver(&rx);
++        return;
++    }
++    if (!vnext_rx_at_timer) {
++        vnext_rx_at_timer = timer_new_ns(QEMU_CLOCK_VIRTUAL, vnext_rx_at_fire, NULL);
++        qemu_register_reset(vnext_rx_at_reset, NULL);
++    }
++    /* In order of the instant (one UART's come in order; two UARTs may interleave). */
++    unsigned at = vnext_rx_at_count;
++    while (at && vnext_rx_at[(vnext_rx_at_head + at - 1) % VNEXT_RX_AT_MAX].due > due) {
++        vnext_rx_at[(vnext_rx_at_head + at) % VNEXT_RX_AT_MAX] = vnext_rx_at[(vnext_rx_at_head + at - 1) % VNEXT_RX_AT_MAX];
++        at--;
++    }
++    vnext_rx_at[(vnext_rx_at_head + at) % VNEXT_RX_AT_MAX] = rx;
++    vnext_rx_at_count++;
++    timer_mod_ns(vnext_rx_at_timer, (int64_t)vnext_rx_at[vnext_rx_at_head].due);
++}
++
+ static void vnext_consume_c2a(void) {
+     VnextControl *c = vnext_control;
+     VnextRegion *descriptor = (VnextRegion *)(vnext_base + c->c2aDescriptorOffset);
+@@ -1245,9 +1324,15 @@ static void vnext_consume_c2a(void) {
+         VnextEvent *event = (VnextEvent *)(vnext_base + events->offset) + (read & (events->count - 1));
+         /* Generic C2A byte delivery: payload is deliberately opaque to the
+          * transport; the chip's UART model owns its interpretation and FIFO state. */
++        if (event->kind == 2 && event->bytes >= 1) vnext_rx_trace("now", 0, event->payload[0]);
+         if (event->kind == 2 && event->bytes >= 1 && vnext_chip->uart_rx)
+             vnext_chip->uart_rx(event->bytes >= 2 ? event->payload[1] : 0, event->payload[0],
+                                      event->bytes >= 3 ? event->payload[2] : 0);
++        if (event->kind == 13 && event->bytes >= sizeof(uint64_t) + 3) {
++            uint64_t due = 0;
++            memcpy(&due, event->payload, sizeof(due));
++            vnext_rx_at_push(due, event->payload[8], event->payload[9], event->payload[10]);
++        }
+         if (event->kind == 10 && event->bytes >= sizeof(uint64_t) * 2) {
+             uint64_t address = 0, value = 0;
+             memcpy(&address, event->payload, sizeof(address));
+@@ -2370,7 +2455,7 @@ int vnext_b_main(int argc, char **argv) {
+     if (!vnext_host_watch_doorbell(vnext_resume)) return 1;
+     qemu_add_vm_change_state_handler(vnext_vm_state, NULL);
+     vnext_transport_ready = true;
+-    if (vnext_control->minor >= 3) qatomic_set(&vnext_control->artifactMinor, MIN(vnext_control->minor, 6));
++    if (vnext_control->minor >= 3) qatomic_set(&vnext_control->artifactMinor, MIN(vnext_control->minor, 7));
+     qatomic_store_release(&vnext_control->artifactState, 2);
+     vnext_ring_core();
+     int status = qemu_main_loop();

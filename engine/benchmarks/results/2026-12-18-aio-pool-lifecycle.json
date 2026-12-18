@@ -1,0 +1,12 @@
+{
+  "scope": "owned pool only; real AIO, worker limits, idle retirement, nested callbacks and Windows handle count",
+  "passed": true,
+  "returncode": 0,
+  "seconds": 10.041881599987391,
+  "output": "ok limits: min/max and shrink with queued/running jobs\nok retirement: real idle timeout, regrowth and retired-handle reaping\nok callbacks: nested aio_poll, error result and owner-thread delivery\npool teardown round=0 handles=126\npool teardown round=1 handles=126\npool teardown round=2 handles=126\npool teardown round=3 handles=126\npool teardown round=4 handles=126\npool teardown round=5 handles=126\npool teardown round=6 handles=126\npool teardown round=7 handles=126\npool teardown round=8 handles=126\npool teardown round=9 handles=126\npool teardown round=10 handles=126\npool teardown round=11 handles=126\npool teardown round=12 handles=126\npool teardown round=13 handles=126\npool teardown round=14 handles=126\npool teardown round=15 handles=126\npool teardown round=16 handles=126\npool teardown round=17 handles=126\npool teardown round=18 handles=126\npool teardown round=19 handles=126\nok teardown: 21 pool lifetimes; process handles before=128 warmed=126 after=126\n",
+  "executable_sha256": "5c019c2e1fcf0888e79ffa45b1e41fcd4754227061c09eede1265a2eba874239",
+  "sources": {
+    "engine/integration/qemu-static/thread-pool-lifecycle-test.c": "dddb3ddd5c7e0197f1a63d8cc91077c866b1c5d76aba30cf4da3da06e40f3faf",
+    "engine/integration/qemu-static/thread-pool.c": "63c1e4ae3bb5737fc3ae72800a0bc8a102d8637272767c2986453e328ca05fc6"
+  }
+}

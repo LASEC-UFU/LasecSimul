@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "scope": "actual set-action parsing, system reset/status and quit; not resource cleanup",
+  "runs": {
+    "reference": {
+      "passed": true,
+      "exe_sha256": "bb29f9c934bd06ac4f88bb6c064abba57b23ae77e9365e8bf8f00233a1636d04",
+      "commands": 117,
+      "status": {
+        "return": {
+          "status": "prelaunch",
+          "running": false
+        },
+        "id": 115
+      },
+      "stderr": ""
+    },
+    "candidate": {
+      "passed": true,
+      "exe_sha256": "8e7488bec803ada399084cae01e6ce82fc794ade3550b935deff941af1aa4dcb",
+      "commands": 117,
+      "status": {
+        "return": {
+          "status": "prelaunch",
+          "running": false
+        },
+        "id": 115
+      },
+      "stderr": ""
+    }
+  }
+}

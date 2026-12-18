@@ -1,0 +1,52 @@
+{
+  "scope": "Windows host readiness source and owned context header; async/BH infrastructure remains; not distribution approval",
+  "upstream_commit": "dcf4e8ddc0900bb2e37ad8a808cef04214f6020a",
+  "dll_sha256": "8bd5eca2d8488f5dbc0ac1d3361780408dfdd1eb83977626f02ee0301851eb08",
+  "replacements": {
+    "util/aio-win32.c": {
+      "sha256": "682c3eb73affe04f9761aba8649bb9c3ad98cb7859bd042bcf23e515767a673b",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "objects": [
+        "libqemuutil.a.p/util_aio-win32.c.obj"
+      ]
+    },
+    "include/block/aio.h": {
+      "sha256": "8928f4cf618fe63dd4f13cfccfd554d16cfde6fa6a24f7b26194253483ba2e01",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "historical_contributions_clause": false,
+      "object_count": 295
+    }
+  },
+  "differential_passed": true,
+  "differential_runs": 56,
+  "inventory_sha256": "1b056d379db3a48cb82918e40ad1b55f149f2268578eca4fb10c791ede6d47bf",
+  "unresolved_inventory_objects": [
+    "version.rc_version.o"
+  ],
+  "differential_sha256": "5597ad1a99b7fde998e004bb3603a8e34100d92a1ab5e858683b12f9fe8fc165",
+  "unit_contracts": {
+    "candidate_basic_passed": 27,
+    "candidate_concurrent_passed": 5,
+    "reference_basic_passed": false,
+    "reference_basic_observation": "aborted at timer schedule assertion after eleven passed cases; preserved, not counted as a passing baseline",
+    "reference_concurrent_passed": 5,
+    "candidate_aio_object_sha256": "5daf5bd98797a2f6166acac1ccc7bd000088b44088e55f2af03bfd2d86935b2b"
+  },
+  "unit_reports": {
+    "engine\\benchmarks\\results\\2026-12-18-aio-header-basic.json": "1ba8d3d6c656c5fb6acb13b7c19bd6ddda82b5b94e41fc54154b32608dfea430",
+    "engine\\benchmarks\\results\\2026-12-18-aio-header-multi.json": "6a86a2b44812ee4cf635efdb45efe4db7a6b0b06e8552275a853b04cbcedd953",
+    "engine\\benchmarks\\results\\2026-12-18-aio-reference.json": "22bd606b60ccc704aa8b0c4bf810c03cdf996356c7af80b1509ebc49be0f2ffd",
+    "engine\\benchmarks\\results\\2026-12-18-aio-multi-reference.json": "302a71fbccb1a0270ab250b7a479626d8b5c532e63e6e13e1fc90a965d97c93e"
+  },
+  "sockets": {
+    "lifetimes": 100,
+    "handles_before": 133,
+    "handles_after": 133,
+    "report_sha256": "e146cd41ae07478059e6aeb4d8bf071b4a8af830ba672c1a7d7e3240921e5cb9"
+  }
+}

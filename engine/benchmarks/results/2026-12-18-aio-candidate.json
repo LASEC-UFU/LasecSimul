@@ -1,0 +1,120 @@
+{
+  "scope": "real QEMU AIO unit contracts; not a distribution approval",
+  "test": "test-aio",
+  "passed": true,
+  "returncode": 0,
+  "cases": [
+    [
+      "1",
+      "/aio/bh/schedule"
+    ],
+    [
+      "2",
+      "/aio/bh/schedule10"
+    ],
+    [
+      "3",
+      "/aio/bh/cancel"
+    ],
+    [
+      "4",
+      "/aio/bh/delete"
+    ],
+    [
+      "5",
+      "/aio/bh/flush"
+    ],
+    [
+      "6",
+      "/aio/bh/callback-delete/one"
+    ],
+    [
+      "7",
+      "/aio/bh/callback-delete/many"
+    ],
+    [
+      "8",
+      "/aio/event/add-remove"
+    ],
+    [
+      "9",
+      "/aio/event/wait"
+    ],
+    [
+      "10",
+      "/aio/event/flush"
+    ],
+    [
+      "11",
+      "/aio/event/wait/no-flush-cb"
+    ],
+    [
+      "12",
+      "/aio/timer/schedule"
+    ],
+    [
+      "13",
+      "/aio/coroutine/queue-chaining"
+    ],
+    [
+      "14",
+      "/aio/coroutine/worker-thread-co-enter"
+    ],
+    [
+      "15",
+      "/aio-gsource/flush"
+    ],
+    [
+      "16",
+      "/aio-gsource/bh/schedule"
+    ],
+    [
+      "17",
+      "/aio-gsource/bh/schedule10"
+    ],
+    [
+      "18",
+      "/aio-gsource/bh/cancel"
+    ],
+    [
+      "19",
+      "/aio-gsource/bh/delete"
+    ],
+    [
+      "20",
+      "/aio-gsource/bh/flush"
+    ],
+    [
+      "21",
+      "/aio-gsource/bh/callback-delete/one"
+    ],
+    [
+      "22",
+      "/aio-gsource/bh/callback-delete/many"
+    ],
+    [
+      "23",
+      "/aio-gsource/event/add-remove"
+    ],
+    [
+      "24",
+      "/aio-gsource/event/wait"
+    ],
+    [
+      "25",
+      "/aio-gsource/event/flush"
+    ],
+    [
+      "26",
+      "/aio-gsource/event/wait/no-flush-cb"
+    ],
+    [
+      "27",
+      "/aio-gsource/timer/schedule"
+    ]
+  ],
+  "seconds": 3.5482695999962743,
+  "executable_sha256": "a6fdbbe4f45d494fbc85b4d81ae3ec59a8747b03568233df4332cd7a3ab18462",
+  "aio_object_sha256": "1897ca9016ebf88d669281e405def19e9710ff7ee85fc99cb0f8733f81944d1b",
+  "output": "TAP version 14\n# random seed: R02S00e18532040c9b54c814701bc60e7b6b\n1..27\n# Start of aio tests\n# Start of bh tests\nok 1 /aio/bh/schedule\nok 2 /aio/bh/schedule10\nok 3 /aio/bh/cancel\nok 4 /aio/bh/delete\nok 5 /aio/bh/flush\n# Start of callback-delete tests\nok 6 /aio/bh/callback-delete/one\nok 7 /aio/bh/callback-delete/many\n# End of callback-delete tests\n# End of bh tests\n# Start of event tests\nok 8 /aio/event/add-remove\nok 9 /aio/event/wait\nok 10 /aio/event/flush\n# Start of wait tests\nok 11 /aio/event/wait/no-flush-cb\n# End of wait tests\n# End of event tests\n# Start of timer tests\nok 12 /aio/timer/schedule\n# slow test /aio/timer/schedule executed in 1.75 secs\n# End of timer tests\n# Start of coroutine tests\nok 13 /aio/coroutine/queue-chaining\nok 14 /aio/coroutine/worker-thread-co-enter\n# End of coroutine tests\n# End of aio tests\n# Start of aio-gsource tests\nok 15 /aio-gsource/flush\n# Start of bh tests\nok 16 /aio-gsource/bh/schedule\nok 17 /aio-gsource/bh/schedule10\nok 18 /aio-gsource/bh/cancel\nok 19 /aio-gsource/bh/delete\nok 20 /aio-gsource/bh/flush\n# Start of callback-delete tests\nok 21 /aio-gsource/bh/callback-delete/one\nok 22 /aio-gsource/bh/callback-delete/many\n# End of callback-delete tests\n# End of bh tests\n# Start of event tests\nok 23 /aio-gsource/event/add-remove\nok 24 /aio-gsource/event/wait\nok 25 /aio-gsource/event/flush\n# Start of wait tests\nok 26 /aio-gsource/event/wait/no-flush-cb\n# End of wait tests\n# End of event tests\n# Start of timer tests\nok 27 /aio-gsource/timer/schedule\n# slow test /aio-gsource/timer/schedule executed in 1.75 secs\n# End of timer tests\n# End of aio-gsource tests\n"
+}

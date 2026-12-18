@@ -1,0 +1,57 @@
+{
+  "scope": "memory/descriptor contracts and controlled host stream transfers; Windows native streams; not POSIX or hexdump",
+  "passed": true,
+  "reference_object_sha256": "e5b1a2d86794cc594ca53494d51d9fc05616009bb8c1f20374cabb63b16ea58b",
+  "renamed_reference_functions": [
+    "iov_copy",
+    "iov_discard_back",
+    "iov_discard_back_undoable",
+    "iov_discard_front",
+    "iov_discard_front_undoable",
+    "iov_discard_undo",
+    "iov_from_buf_full",
+    "iov_hexdump",
+    "iov_memset",
+    "iov_send_recv",
+    "iov_send_recv_with_flags",
+    "iov_size",
+    "iov_to_buf_full",
+    "qemu_iovec_add",
+    "qemu_iovec_clone",
+    "qemu_iovec_compare",
+    "qemu_iovec_concat",
+    "qemu_iovec_concat_iov",
+    "qemu_iovec_destroy",
+    "qemu_iovec_discard_back",
+    "qemu_iovec_from_buf",
+    "qemu_iovec_init",
+    "qemu_iovec_init_external",
+    "qemu_iovec_init_slice",
+    "qemu_iovec_is_zero",
+    "qemu_iovec_memset",
+    "qemu_iovec_reset",
+    "qemu_iovec_slice",
+    "qemu_iovec_subvec_niov",
+    "qemu_iovec_to_buf"
+  ],
+  "stdout": "iov: 0 failures\n",
+  "stderr": "",
+  "sources": {
+    "engine/integration/qemu-static/iov.c": "81d1cc82b21cb5fd8ccb35aa298104ef2c2546c4c33025b50d0435aa2e8981e3",
+    "engine/integration/qemu-static/include/qemu/iov.h": "c808b26ffdc7aba7c5a36d7144aa1e2e52a079600cc539a74b473c0ba0a09184",
+    "engine/tests/iov_test.c": "ddc91e9f8fe5d924a47917d7627aeb8b6ffa17461130d158a3519c4de4e7c18c",
+    "engine/tests/iov_socket_test.c": "62a5bdcbae33a8c9a7fe038262c3fbe2eda8aab516bb04d272899d280270682d"
+  },
+  "native_streams": {
+    "passed": true,
+    "stdout": "iov WinSock streams: 0 failures\n",
+    "stderr": ""
+  },
+  "known_reference_difference": "zero-progress send is stopped; the legacy sender repeats a zero result (guarded after two calls in the fixture)",
+  "qemu_unit": {
+    "passed": true,
+    "stdout": "TAP version 14\n# random seed: R02Sb878d7ec817a883b0ae273d6754f549a\n1..6\n# Start of basic tests\n# Start of iov tests\nok 1 /basic/iov/from-to-buf\nok 2 /basic/iov/io\nok 3 /basic/iov/discard-front\nok 4 /basic/iov/discard-back\nok 5 /basic/iov/discard-front-undo\nok 6 /basic/iov/discard-back-undo\n# End of iov tests\n# End of basic tests\n",
+    "stderr": "",
+    "qemu_test_object_sha256": "2538803a19df294a3a25d9bd4d9e0f7e80afd7d83f5355eb584e37f36efe7d0a"
+  }
+}
