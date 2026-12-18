@@ -1,0 +1,245 @@
+{
+  "passed": true,
+  "scope": "HMP unavailable, QMP capabilities/status/reset/quit retained; GDB tested separately",
+  "exeSha256": "f04e86be6d861b8b5aa4ec52d714f05296560d7d2d896bea4fd88f8b14da0702",
+  "noMigration": true,
+  "incomingRejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -incoming tcp:127.0.0.1:1: Migration is unavailable in the LQEMU MCU library profile\n",
+  "noSnapshot": true,
+  "snapshotIds": [
+    19,
+    20,
+    21
+  ],
+  "noDirtyBitmap": false,
+  "dirtyBitmapIds": [],
+  "noMultifd": false,
+  "multifdIds": [],
+  "noQom": false,
+  "qomIds": [],
+  "noDisplay": true,
+  "displayIds": [
+    23,
+    24,
+    25,
+    26,
+    27
+  ],
+  "controlIds": [],
+  "controlFirmwareSha256": null,
+  "noRamMigration": false,
+  "ramIds": [],
+  "noColo": false,
+  "coloIds": [],
+  "startupCapabilityRejections": {},
+  "snapshotRejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Snapshots are unavailable in the LQEMU MCU library profile\n",
+  "rejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -monitor stdio: HMP is unavailable in the LQEMU MCU library profile\n",
+  "replies": [
+    {
+      "return": {},
+      "id": 0
+    },
+    {
+      "id": 1,
+      "error": {
+        "class": "GenericError",
+        "desc": "HMP is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 2,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 3,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 4,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 5,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 6,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 7,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 8,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 9,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 10,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 11,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 12,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 13,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 14,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": {},
+      "id": 15
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 16
+    },
+    {
+      "return": {},
+      "id": 17
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 18
+    },
+    {
+      "id": 19,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 20,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 21,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": [],
+      "id": 22
+    },
+    {
+      "id": 23,
+      "error": {
+        "class": "GenericError",
+        "desc": "Display control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 24,
+      "error": {
+        "class": "GenericError",
+        "desc": "Display control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 25,
+      "error": {
+        "class": "GenericError",
+        "desc": "Display control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 26,
+      "error": {
+        "class": "GenericError",
+        "desc": "Display control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 27,
+      "error": {
+        "class": "GenericError",
+        "desc": "Display control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 28
+    },
+    {
+      "return": {},
+      "id": 29
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 30
+    },
+    {
+      "return": {},
+      "id": 31
+    }
+  ],
+  "output": ""
+}

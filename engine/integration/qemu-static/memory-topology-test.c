@@ -10,6 +10,7 @@
 #include "exec/memory-internal.h"
 #include "exec/ramlist.h"
 #include "exec/ram_addr.h"
+#include "exec/address-spaces.h"
 #include "qemu/event_notifier.h"
 #include "qapi/error.h"
 #include "qemu/memalign.h"
@@ -1973,6 +1974,209 @@ static void ram_service_contracts(void)
     fprintf(stdout, "memory RAM services: aliases=2 host=5 miss=1 resize=3 errors=2 registration=6 sync=anonymous\n");
 }
 
+typedef struct ContractIommu {
+    IOMMUMemoryRegion parent;
+    uint64_t step;
+    unsigned translations, replays, flag_calls;
+    int last_index;
+    IOMMUAccessFlags last_access;
+    IOMMUNotifierFlag before[16], after[16];
+    bool reject, all_mapped;
+} ContractIommu;
+typedef struct ContractIommuObserver {
+    IOMMUNotifier notifier;
+    unsigned id, count;
+    IOMMUTLBEntry entries[16];
+} ContractIommuObserver;
+static unsigned iommu_delivery_order[32], iommu_delivery_count;
+static void iommu_capture(IOMMUNotifier *n, IOMMUTLBEntry *entry)
+{
+    ContractIommuObserver *observer = container_of(n, ContractIommuObserver, notifier);
+    CHECK(observer->count < G_N_ELEMENTS(observer->entries));
+    CHECK(iommu_delivery_count < G_N_ELEMENTS(iommu_delivery_order));
+    observer->entries[observer->count++] = *entry;
+    iommu_delivery_order[iommu_delivery_count++] = observer->id;
+}
+static IOMMUTLBEntry iommu_translate_contract(IOMMUMemoryRegion *iommu,
+                                              hwaddr address, IOMMUAccessFlags access,
+                                              int index)
+{
+    ContractIommu *state = (ContractIommu *)iommu;
+    state->translations++;
+    state->last_index = index;
+    state->last_access = access;
+    return (IOMMUTLBEntry) { .target_as = &address_space_memory,
+        .iova = address, .translated_addr = 0x100000 + address + index * 0x10000,
+        .addr_mask = state->step - 1,
+        .perm = state->all_mapped || !(address / state->step % 2) ? IOMMU_RW : IOMMU_NONE };
+}
+static uint64_t iommu_page_contract(IOMMUMemoryRegion *iommu)
+{ return ((ContractIommu *)iommu)->step; }
+static int iommu_indexes_contract(IOMMUMemoryRegion *iommu) { return 3; }
+static int iommu_index_contract(IOMMUMemoryRegion *iommu, MemTxAttrs attrs)
+{ return attrs.secure ? 1 : 2; }
+static int iommu_attr_contract(IOMMUMemoryRegion *iommu, enum IOMMUMemoryRegionAttr attr, void *value)
+{
+    CHECK(attr == IOMMU_ATTR_SPAPR_TCE_FD);
+    *(int *)value = 42;
+    return 0;
+}
+static int iommu_flags_contract(IOMMUMemoryRegion *iommu, IOMMUNotifierFlag before,
+                                 IOMMUNotifierFlag after, Error **errp)
+{
+    ContractIommu *state = (ContractIommu *)iommu;
+    CHECK(state->flag_calls < G_N_ELEMENTS(state->before));
+    state->before[state->flag_calls] = before;
+    state->after[state->flag_calls++] = after;
+    if (state->reject) {
+        error_setg(errp, "injected IOMMU flag rejection");
+        return -EPERM;
+    }
+    return 0;
+}
+static void iommu_replay_contract(IOMMUMemoryRegion *iommu, IOMMUNotifier *n)
+{
+    ContractIommu *state = (ContractIommu *)iommu;
+    state->replays++;
+    IOMMUTLBEntry entry = { .target_as = &address_space_memory, .iova = 0x70,
+        .translated_addr = 0x9000, .addr_mask = 0xf, .perm = IOMMU_RO };
+    n->notify(n, &entry);
+}
+static void iommu_default_class(ObjectClass *klass, void *data)
+{ IOMMU_MEMORY_REGION_CLASS(klass)->translate = iommu_translate_contract; }
+static void iommu_custom_class(ObjectClass *klass, void *data)
+{
+    IOMMUMemoryRegionClass *methods = IOMMU_MEMORY_REGION_CLASS(klass);
+    methods->get_min_page_size = iommu_page_contract;
+    methods->num_indexes = iommu_indexes_contract;
+    methods->attrs_to_index = iommu_index_contract;
+    methods->get_attr = iommu_attr_contract;
+    methods->notify_flag_changed = iommu_flags_contract;
+}
+static void iommu_expect_order(unsigned count, unsigned first, unsigned second)
+{
+    CHECK(iommu_delivery_count == count);
+    if (count) { CHECK(iommu_delivery_order[0] == first); }
+    if (count > 1) { CHECK(iommu_delivery_order[1] == second); }
+    iommu_delivery_count = 0;
+}
+static void iommu_contracts(void)
+{
+    static const TypeInfo base_type = { .name = "lqemu-contract-iommu-default",
+        .parent = TYPE_IOMMU_MEMORY_REGION, .instance_size = sizeof(ContractIommu),
+        .class_init = iommu_default_class };
+    static const TypeInfo custom_type = { .name = "lqemu-contract-iommu-custom",
+        .parent = "lqemu-contract-iommu-default", .class_init = iommu_custom_class };
+    static ContractIommu defaults, custom, wide;
+    static MemoryRegion aliases[2];
+    ContractIommuObserver observers[6] = {0}, replay = {0};
+    type_register_static(&base_type); type_register_static(&custom_type);
+    memory_region_init_iommu(&defaults, sizeof(defaults), base_type.name, NULL,
+                             "iommu-default", 3 * TARGET_PAGE_SIZE + 17);
+    defaults.step = TARGET_PAGE_SIZE;
+    CHECK(memory_region_is_iommu(MEMORY_REGION(&defaults)) && MEMORY_REGION(&defaults)->terminates);
+    CHECK(QLIST_EMPTY(&defaults.parent.iommu_notify) && defaults.parent.iommu_notify_flags == IOMMU_NOTIFIER_NONE);
+    CHECK(memory_region_iommu_get_min_page_size(&defaults.parent) == TARGET_PAGE_SIZE);
+    CHECK(memory_region_iommu_num_indexes(&defaults.parent) == 1);
+    CHECK(memory_region_iommu_attrs_to_index(&defaults.parent, (MemTxAttrs){.secure = 1}) == 0);
+    int value = -99;
+    CHECK(memory_region_iommu_get_attr(&defaults.parent, IOMMU_ATTR_SPAPR_TCE_FD, &value) == -EINVAL && value == -99);
+    iommu_notifier_init(&replay.notifier, iommu_capture, IOMMU_NOTIFIER_MAP, 0, UINT64_MAX, 0);
+    CHECK(memory_region_register_iommu_notifier(MEMORY_REGION(&defaults), &replay.notifier, &error_abort) == 0);
+    CHECK(defaults.parent.iommu_notify_flags == IOMMU_NOTIFIER_MAP);
+    memory_region_unregister_iommu_notifier(MEMORY_REGION(&defaults), &replay.notifier);
+    CHECK(defaults.parent.iommu_notify_flags == IOMMU_NOTIFIER_NONE && QLIST_EMPTY(&defaults.parent.iommu_notify));
+    memory_region_iommu_replay(&defaults.parent, &replay.notifier);
+    CHECK(defaults.translations == 4 && defaults.last_index == 0 && defaults.last_access == IOMMU_NONE);
+    CHECK(replay.count == 2 && replay.entries[0].iova == 0 && replay.entries[1].iova == 2 * TARGET_PAGE_SIZE);
+    iommu_delivery_count = 0; replay.count = 0;
+
+    memory_region_init_iommu(&custom, sizeof(custom), custom_type.name, NULL, "iommu-custom", 0x2800);
+    custom.step = 0x1000;
+    CHECK(memory_region_iommu_get_min_page_size(&custom.parent) == 0x1000);
+    CHECK(memory_region_iommu_num_indexes(&custom.parent) == 3);
+    CHECK(memory_region_iommu_attrs_to_index(&custom.parent, (MemTxAttrs){.secure = 1}) == 1);
+    CHECK(memory_region_iommu_attrs_to_index(&custom.parent, (MemTxAttrs){0}) == 2);
+    CHECK(memory_region_iommu_get_attr(&custom.parent, IOMMU_ATTR_SPAPR_TCE_FD, &value) == 0 && value == 42);
+    replay.notifier.iommu_idx = 2;
+    memory_region_iommu_replay(&custom.parent, &replay.notifier);
+    CHECK(custom.translations == 3 && custom.last_index == 2 && custom.last_access == IOMMU_NONE);
+    CHECK(replay.count == 2 && replay.entries[1].iova == 0x2000 && replay.entries[1].translated_addr == 0x122000);
+    iommu_delivery_count = 0; replay.count = 0;
+    IOMMUMemoryRegionClass *methods = IOMMU_MEMORY_REGION_GET_CLASS(&custom.parent);
+    methods->replay = iommu_replay_contract;
+    memory_region_iommu_replay(&custom.parent, &replay.notifier);
+    CHECK(custom.translations == 3 && custom.replays == 1 && replay.count == 1);
+    CHECK(replay.entries[0].iova == 0x70 && replay.entries[0].translated_addr == 0x9000 && replay.entries[0].perm == IOMMU_RO);
+    methods->replay = NULL;
+    iommu_delivery_count = 0; replay.count = 0;
+    memory_region_init_iommu(&wide, sizeof(wide), custom_type.name, NULL, "iommu-wide", UINT64_MAX);
+    wide.step = UINT64_C(1) << 63; wide.all_mapped = true;
+    memory_region_iommu_replay(&wide.parent, &replay.notifier);
+    CHECK(wide.translations == 2 && replay.count == 2 && replay.entries[1].iova == wide.step);
+    iommu_delivery_count = 0;
+
+    memory_region_init_alias(&aliases[0], NULL, "iommu-alias-0", MEMORY_REGION(&custom), 0x100, 0x1000);
+    memory_region_init_alias(&aliases[1], NULL, "iommu-alias-1", &aliases[0], 0x80, 0x100);
+    for (unsigned i = 0; i < 6; i++) {
+        observers[i].id = i;
+        iommu_notifier_init(&observers[i].notifier, iommu_capture,
+            i == 0 || i == 2 ? IOMMU_NOTIFIER_MAP : i == 3 ? IOMMU_NOTIFIER_DEVIOTLB_UNMAP :
+            i == 5 ? IOMMU_NOTIFIER_IOTLB_EVENTS : IOMMU_NOTIFIER_UNMAP,
+            i == 3 ? 0x2100 : i == 4 ? 0x8000 : 0,
+            i == 3 ? 0x21ff : i == 4 ? 0x8fff : 0xffff, i == 2 ? 2 : 1);
+    }
+    for (unsigned i = 0; i < 3; i++) {
+        CHECK(memory_region_register_iommu_notifier(&aliases[1], &observers[i].notifier, &error_abort) == 0);
+    }
+    CHECK(custom.flag_calls == 2 && custom.parent.iommu_notify_flags == IOMMU_NOTIFIER_IOTLB_EVENTS);
+    custom.reject = true;
+    Error *error = NULL;
+    CHECK(memory_region_register_iommu_notifier(&aliases[1], &observers[3].notifier, &error) == -EPERM);
+    CHECK(error && strstr(error_get_pretty(error), "injected IOMMU flag rejection"));
+    error_free(error);
+    CHECK(custom.flag_calls == 3 && custom.parent.iommu_notify_flags == IOMMU_NOTIFIER_IOTLB_EVENTS);
+    IOMMUTLBEvent event = { .type = IOMMU_NOTIFIER_DEVIOTLB_UNMAP,
+        .entry = { .target_as = &address_space_memory, .iova = 0x2000,
+            .translated_addr = 0xabc000, .addr_mask = 0xfff, .perm = IOMMU_NONE } };
+    memory_region_notify_iommu(&custom.parent, 1, event);
+    iommu_expect_order(0, 0, 0);
+    custom.reject = false;
+    CHECK(memory_region_register_iommu_notifier(&aliases[1], &observers[3].notifier, &error_abort) == 0);
+    CHECK(memory_region_register_iommu_notifier(&aliases[1], &observers[4].notifier, &error_abort) == 0);
+    memory_region_notify_iommu(&custom.parent, 1, event);
+    iommu_expect_order(1, 3, 0);
+    CHECK(observers[3].entries[0].iova == 0x2100 && observers[3].entries[0].addr_mask == 0xff);
+    CHECK(observers[3].entries[0].translated_addr == 0xabc000 && event.entry.iova == 0x2000 && event.entry.addr_mask == 0xfff);
+    event.type = IOMMU_NOTIFIER_MAP; event.entry.iova = 0x2000;
+    event.entry.addr_mask = 0xff; event.entry.perm = IOMMU_RW;
+    memory_region_notify_iommu(&custom.parent, 1, event); iommu_expect_order(1, 0, 0);
+    memory_region_notify_iommu(&custom.parent, 2, event); iommu_expect_order(1, 2, 0);
+    memory_region_notify_iommu(&custom.parent, 0, event); iommu_expect_order(0, 0, 0);
+    CHECK(memory_region_register_iommu_notifier(&aliases[1], &observers[5].notifier, &error_abort) == 0);
+    memory_region_notify_iommu(&custom.parent, 1, event); iommu_expect_order(2, 5, 0);
+    event.type = IOMMU_NOTIFIER_UNMAP; event.entry.perm = IOMMU_NONE;
+    memory_region_notify_iommu(&custom.parent, 1, event); iommu_expect_order(2, 5, 1);
+    unsigned before = observers[5].count;
+    memory_region_unmap_iommu_notifier_range(&observers[5].notifier);
+    iommu_expect_order(1, 5, 0);
+    CHECK(observers[5].count == before + 1 && observers[5].entries[before].iova == 0 &&
+          observers[5].entries[before].addr_mask == 0xffff && observers[5].entries[before].perm == IOMMU_NONE &&
+          observers[5].entries[before].target_as == &address_space_memory);
+    for (int i = 5; i >= 0; i--) { memory_region_unregister_iommu_notifier(&aliases[1], &observers[i].notifier); }
+    CHECK(custom.flag_calls == 7 && custom.parent.iommu_notify_flags == IOMMU_NOTIFIER_NONE && QLIST_EMPTY(&custom.parent.iommu_notify));
+    const unsigned old_flags[] = {0, 2, 3, 3, 7, 3, 2}, new_flags[] = {2, 3, 7, 7, 3, 2, 0};
+    for (unsigned i = 0; i < 7; i++) { CHECK(custom.before[i] == old_flags[i] && custom.after[i] == new_flags[i]); }
+    CHECK(memory_global_dirty_log_start(GLOBAL_DIRTY_MIGRATION, &error_abort));
+    CHECK(memory_region_is_logging(MEMORY_REGION(&custom), DIRTY_MEMORY_MIGRATION));
+    CHECK(!memory_region_is_logging(MEMORY_REGION(&custom), DIRTY_MEMORY_CODE));
+    runstate_set(RUN_STATE_RUNNING);
+    memory_global_dirty_log_stop(GLOBAL_DIRTY_MIGRATION);
+    runstate_set(RUN_STATE_PAUSED);
+    CHECK(!memory_region_is_logging(MEMORY_REGION(&custom), DIRTY_MEMORY_MIGRATION));
+    fprintf(stdout, "memory IOMMU: aliases=2 flags=7 reject=1 filter=3 order=2 clip=1 replay=4 defaults=4 attrs=1\n");
+}
+
 int (*qemu_main)(void) = qemu_default_main;
 int main(int argc, char **argv)
 {
@@ -1981,6 +2185,7 @@ int main(int argc, char **argv)
     dirty_contracts();
     global_dirty_contracts();
     ram_service_contracts();
+    iommu_contracts();
     fprintf(stdout, "memory topology contracts: %u checks %u snapshots digest=%016" PRIx64 "\n", checks, snapshots, digest);
     fprintf(stdout, "memory view readers: threads=4 iterations=%" PRIu64 "\n", parallel_iterations);
     fflush(stdout);

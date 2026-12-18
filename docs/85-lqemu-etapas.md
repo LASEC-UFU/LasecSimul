@@ -3409,3 +3409,62 @@ confirmou somente memory.c alterado entre fontes, a unidade própria compilada,
 sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste de
 duas placas não comprova taxa efetiva. Não houve promoção de binários nem
 aprovação integral da biblioteca.
+
+### Etapas 4/8: política e lifecycle próprios de regiões IOMMU [C, M]
+
+`memory-iommu.inc` substitui bootstrap/construção, agregação de flags de
+notifiers, registro/remoção, entrega/filtros/recorte, replay e métodos opcionais
+antes implementados em `system/memory.c`. O TypeInfo seleciona o bootstrap
+próprio por uma troca exata de identificador; inicialização comum e QOM continuam
+nas interfaces existentes. Aliases encadeados resolvem o destino sem transformar
+os intervalos do notifier, preservando a convenção anterior.
+
+Registro insere o observer antes de consultar a nova união de flags. Uma rejeição
+propaga erro e desfaz sua associação, conservando a máscara anterior. Flags
+idênticas não repetem o callback. Remoção recalcula a união; mantém a convenção
+anterior de não propagar erro do callback de remoção, sem afirmar correção desse
+cenário excepcional. Entrega conserva ordem do mais novo para o mais antigo,
+filtra índice/evento/intervalo e copia a entrada antes de recortar invalidações
+DEVIOTLB. O endereço traduzido permanece conforme o evento recebido.
+
+Replay seleciona o callback do dispositivo quando presente. Caso contrário,
+consulta cada página da região inteira com IOMMU_NONE e o índice do notifier,
+entregando traduções com permissões válidas; interrompe antes de wrap de 64 bits.
+O dispositivo fornece a tradução, tamanho mínimo, atributos e índices quando
+implementa esses métodos; os defaults anteriores permanecem disponíveis.
+
+Dois tipos IOMMU concretos no fixture verificam defaults, atributos customizados,
+registro sem hook de flags, dois aliases, rejeição de registro e sete transições
+de flags incluindo a tentativa rejeitada. Seis observers conferem filtros,
+ordem de MAP/UNMAP, recorte sem alterar o evento original e invalidação completa
+do intervalo. Quatro replays cobrem página padrão, tamanho customizado,
+override sem tradução genérica e duas páginas até o limite de 64 bits.
+Logging global de migração também reconhece IOMMU sem habilitar logging CODE.
+
+Candidata e upstream passaram em **174.999 verificações/76 snapshots**, digest
+**b1138635a3d32dad**, com fixture compilado e objetos externos à memória idênticos.
+Os casos novos são equivalentes; as diferenças anteriores de replay coalescido
+e retenção de cache permanecem explícitas na referência.
+
+Composição atual: **103 outputs, 84 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 740 inclusões**. Use
+`verify_mcu_profile.py --iommu-contracts` junto aos contratos anteriores. O gate
+exige a unidade compilada, seleção do bootstrap próprio, ausência das rotinas
+antigas e fixture comparado. O gate de construção comum passa a conferir sua
+chamada na unidade IOMMU quando essa substituição está selecionada.
+Dados brutos em `engine/benchmarks/results/2026-12-18-memory-iommu-*.json`.
+
+Tradução física de IOMMU, discard managers, estruturas/TypeInfos/cabeçalhos e
+backends continuam pendentes. Estes testes de política não são aceite de um
+dispositivo IOMMU real nem de KVM. A camada não consulta relógio de hospedeiro
+nem muda instantes simulados. Integração completa ao Core, desligamento completo
+e aceite dos fatores 1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-iommu{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+confirmou somente memory.c alterado entre fontes, a unidade própria compilada,
+sem inputs mais novos que objetos nem depfiles extras ausentes. O autoteste de
+duas placas não comprova taxa efetiva. Não houve promoção de binários nem
+aprovação integral da biblioteca.

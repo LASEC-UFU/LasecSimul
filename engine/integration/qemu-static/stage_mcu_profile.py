@@ -298,6 +298,18 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
     ram_source = Path(__file__).with_name("memory-ram.inc")
     outputs["system/lqemu-memory-ram.inc"] = ram_source.read_bytes()
     inputs.append(ram_source)
+    memory = between(memory, "static void iommu_memory_region_initfn(",
+                     '#include "lqemu-memory-access-policy.inc"',
+                     '#include "lqemu-memory-iommu.inc"\n\n')
+    memory = between(memory, "void memory_region_init_iommu(",
+                     '#include "lqemu-memory-region-state.inc"', "")
+    memory = between(memory, "static int memory_region_update_iommu_notify_flags(",
+                     "RamDiscardManager *memory_region_get_ram_discard_manager(", "")
+    memory, iommu_bootstrap_calls = re.subn(r'\biommu_memory_region_initfn\b', 'lqemu_iommu_bootstrap', memory)
+    if iommu_bootstrap_calls != 1: raise ValueError("IOMMU bootstrap selection boundary changed")
+    iommu_source = Path(__file__).with_name("memory-iommu.inc")
+    outputs["system/lqemu-memory-iommu.inc"] = iommu_source.read_bytes()
+    inputs.append(iommu_source)
     publication_source = Path(__file__).with_name("memory-publication.inc")
     outputs["system/lqemu-memory-publication.inc"] = publication_source.read_bytes()
     inputs.append(publication_source)
