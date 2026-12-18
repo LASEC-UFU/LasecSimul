@@ -7,9 +7,9 @@ static bool lqemu_coalesced_clip(const FlatRange *range, const CoalescedMemoryRa
     Int128 start = int128_add(registration->addr.start,
         int128_sub(range->addr.start, int128_make64(range->offset_in_region)));
     Int128 end = int128_add(start, registration->addr.size);
-    if (int128_le(end, range->addr.start) || int128_ge(start, addrrange_end(range->addr))) { return false; }
+    if (int128_le(end, range->addr.start) || int128_ge(start, lqemu_span_end(range->addr))) { return false; }
     start = int128_max(start, range->addr.start);
-    end = int128_min(end, addrrange_end(range->addr));
+    end = int128_min(end, lqemu_span_end(range->addr));
     *address = int128_get64(start);
     *length = int128_get64(int128_sub(end, start));
     return true;
@@ -20,11 +20,7 @@ static void lqemu_coalesced_notify(FlatRange *range, AddressSpace *space,
 {
     hwaddr address, length;
     if (!lqemu_coalesced_clip(range, registration, &address, &length)) { return; }
-    if (adding) {
-        MEMORY_LISTENER_UPDATE_REGION(range, space, Forward, coalesced_io_add, address, length);
-    } else {
-        MEMORY_LISTENER_UPDATE_REGION(range, space, Reverse, coalesced_io_del, address, length);
-    }
+    lqemu_notify_coalesced(space, range, adding, address, length);
 }
 
 static void lqemu_coalesced_all(FlatRange *range, AddressSpace *space, bool adding)
@@ -66,7 +62,7 @@ static void lqemu_coalesced_update(MemoryRegion *region, CoalescedMemoryRange *r
 void memory_region_add_coalescing(MemoryRegion *region, hwaddr offset, uint64_t size)
 {
     CoalescedMemoryRange *registration = g_new(CoalescedMemoryRange, 1);
-    registration->addr = addrrange_make(int128_make64(offset), int128_make64(size));
+    registration->addr = lqemu_span(int128_make64(offset), int128_make64(size));
     QTAILQ_INSERT_TAIL(&region->coalesced, registration, link);
     lqemu_coalesced_update(region, registration, true);
     region->flush_coalesced_mmio = true;

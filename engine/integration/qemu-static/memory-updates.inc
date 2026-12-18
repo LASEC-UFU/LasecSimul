@@ -35,20 +35,20 @@ static void lqemu_view_notify(AddressSpace *space, const FlatView *before,
         if (!additions) {
             if (!same) {
                 lqemu_coalesced_all(range, space, false);
-                MEMORY_LISTENER_UPDATE_REGION(range, space, Reverse, region_del);
+                lqemu_notify_region(space, range, LQEMU_REGION_REMOVE, 0, 0);
             }
         } else if (!same) {
-            MEMORY_LISTENER_UPDATE_REGION(range, space, Forward, region_add);
+            lqemu_notify_region(space, range, LQEMU_REGION_ADD, 0, 0);
             lqemu_coalesced_all(range, space, true);
         } else {
-            MEMORY_LISTENER_UPDATE_REGION(range, space, Forward, region_nop);
+            lqemu_notify_region(space, range, LQEMU_REGION_KEEP, 0, 0);
             uint8_t old_mask = match->dirty_log_mask;
             uint8_t new_mask = range->dirty_log_mask;
             if (new_mask & ~old_mask) {
-                MEMORY_LISTENER_UPDATE_REGION(range, space, Forward, log_start, old_mask, new_mask);
+                lqemu_notify_region(space, range, LQEMU_LOG_BEGIN, old_mask, new_mask);
             }
             if (old_mask & ~new_mask) {
-                MEMORY_LISTENER_UPDATE_REGION(range, space, Reverse, log_stop, old_mask, new_mask);
+                lqemu_notify_region(space, range, LQEMU_LOG_END, old_mask, new_mask);
             }
         }
     }
@@ -68,14 +68,14 @@ void memory_region_transaction_commit(void)
     AddressSpace *space;
     if (memory_region_update_pending) {
         lqemu_view_cache_rebuild();
-        MEMORY_LISTENER_CALL_GLOBAL(begin, Forward);
+        lqemu_notify_transaction(true);
         QTAILQ_FOREACH(space, &address_spaces, address_spaces_link) {
             lqemu_view_publish(space);
             lqemu_events_refresh(space);
         }
         memory_region_update_pending = false;
         ioeventfd_update_pending = false;
-        MEMORY_LISTENER_CALL_GLOBAL(commit, Forward);
+        lqemu_notify_transaction(false);
     } else if (ioeventfd_update_pending) {
         QTAILQ_FOREACH(space, &address_spaces, address_spaces_link) {
             lqemu_events_refresh(space);

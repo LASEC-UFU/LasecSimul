@@ -317,6 +317,13 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
         physical_source = Path(__file__).with_name(name)
         outputs["system/lqemu-" + name] = physical_source.read_bytes()
         inputs.append(physical_source)
+    memory = between(memory, "typedef struct AddrRange AddrRange;",
+                     '#include "lqemu-memory-view.inc"',
+                     '#include "lqemu-memory-private.inc"\n\n#include "lqemu-memory-notifications.inc"\n\n#include "lqemu-memory-eventfd-key.inc"\n\n')
+    for name in ("memory-private.inc", "memory-notifications.inc"):
+        support_source = Path(__file__).with_name(name)
+        outputs["system/lqemu-" + name] = support_source.read_bytes()
+        inputs.append(support_source)
     publication_source = Path(__file__).with_name("memory-publication.inc")
     outputs["system/lqemu-memory-publication.inc"] = publication_source.read_bytes()
     inputs.append(publication_source)

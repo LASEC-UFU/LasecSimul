@@ -13,7 +13,7 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Na composição atual, o perfil contém 105 outputs e 51 entradas de exclusão.
+Na composição atual, o perfil contém 107 outputs e 51 entradas de exclusão.
 `no-dirty-bitmap.c` não registra handlers VMState,
 não aloca estado e recusa mapeamentos não vazios; um mapeamento vazio é aceito.
 Isso não remove as APIs gerais de bitmap do subsistema de bloco.
@@ -23,7 +23,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 86 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 88 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -982,7 +982,23 @@ Managers e busca/alocação/descarte físicos continuam backends. Estruturas,
 helpers, QOM/TypeInfos e cabeçalhos continuam pendentes; sem aceite de manager
 ou dispositivo IOMMU real/KVM nesta campanha.
 
-Resultado atual: `results/2026-12-18-memory-discard.json`. Passaram 56/56
+Resultado dessa etapa: `results/2026-12-18-memory-discard.json`. Passaram 56/56
+comparações de firmware, seis recargas/109 verificações, seis casos GDB,
+duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
+Integração completa ao Core, desligamento completo e aceite dos fatores
+1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.
+
+`memory-private.inc`/`memory-notifications.inc` substituem intervalos/mapas/eventos
+privados, conversão de seções e macros variádicas por notificações tipadas.
+Layouts privados reorganizados; cabeçalhos públicos preservados nesta etapa.
+Fixture final: 175.838 verificações/76 snapshots, dois espaços, callbacks ausentes,
+payload/ordem de mapping/logging/coalescing/eventfd e quatro posições de evento
+zero nas bordas do intervalo. Use `--support-contracts` junto aos anteriores.
+Composição: 107 outputs, 88 compilados, 51 exclusões; inventário: 710 objetos,
+709 fontes, 744 inclusões. Getters/registro de tipos/globais, cabeçalhos e
+backends continuam pendentes; não é aceite de desempenho ou ABI pública nova.
+
+Resultado atual: `results/2026-12-18-memory-support.json`. Passaram 56/56
 comparações de firmware, seis recargas/109 verificações, seis casos GDB,
 duas placas, controles ampliados, contratos anteriores e 21 testes do motor.
 Integração completa ao Core, desligamento completo e aceite dos fatores

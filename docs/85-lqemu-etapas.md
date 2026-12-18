@@ -3530,3 +3530,66 @@ confirmou somente memory.c alterado entre fontes, as duas unidades próprias
 compiladas, sem inputs mais novos que objetos nem depfiles extras ausentes.
 O autoteste de duas placas não comprova taxa efetiva. Não houve promoção de
 binários nem aprovação integral da biblioteca.
+
+### Etapas 4/8: estruturas privadas e notificações tipadas próprias [C, M]
+
+`memory-private.inc` e `memory-notifications.inc` substituem as estruturas e
+helpers privados de intervalos/mapas/eventos, conversão de seções e macros
+variádicas de notificação antes existentes em `memory.c`. A inspeção do worktree
+encontrou os corpos desses tipos somente nessa unidade; os cabeçalhos públicos
+guardam declarações opacas. Os layouts privados foram reorganizados, com
+intervalo próprio LqemuMemorySpan e inicializadores designados, sem modificar
+os cabeçalhos públicos nesta etapa.
+
+Intervalos usam extremos Int128, inclusive origens negativas de aliases e fim
+2^64. A interseção conserva eventos de tamanho zero como pontos no início ou
+interior de um intervalo não vazio, exclui seu fim e não faz dois vazios se
+intersectarem. Os consumidores próprios passam a usar os helpers novos.
+Seções continuam emprestadas da vista retida pelo chamador, com coordenadas e
+atributos explícitos; a conversão não acrescenta referências ou avança tempo.
+
+Funções tipadas substituem os callbacks selecionados pelas macros antigas.
+Mapping/logging conservam as direções de associação/remoção, coalescing usa
+add forward/del reverse, eventfd usa add reverse/del forward e begin/commit
+continuam globais em ordem forward. Callbacks ausentes são ignorados. Cada
+notificação usa a vista do AddressSpace no momento correspondente, preservando
+o contexto anterior durante publicação; não foi acrescentada mutação de
+membership de listeners durante callbacks como contrato suportado.
+
+O fixture acrescenta dois espaços e quatro listeners, incluindo callbacks
+ausentes e um listener global de outro espaço. Confere ordem e payload de
+remoção/adição com readonly/nonvolatile/unmergeable, máscaras exatas em dois
+eventos de logging de RAM, coalescing e eventfds de MMIO. Transação aninhada
+vazia não notifica. Quatro posições de evento zero verificam início, último
+byte, fim exclusivo e ponto posterior, com dois registros projetados e remoção
+sem notificações espúrias. Os fixtures anteriores continuam cobrindo aliases,
+extremos 64 bits, cópias retidas e acessos reais.
+
+Candidata e upstream passaram em **175.838 verificações/76 snapshots**, digest
+**b1138635a3d32dad**, com fixture compilado e objetos externos à memória idênticos,
+apesar dos layouts privados distintos nas duas implementações. Os casos novos
+são equivalentes; as diferenças anteriores de replay coalescido e retenção de
+cache seguem explícitas na referência.
+
+Composição atual: **107 outputs, 88 compilados e 51 entradas de exclusão**;
+inventário: **710 objetos, 709 fontes e 744 inclusões**. Use
+`verify_mcu_profile.py --support-contracts` junto aos contratos anteriores.
+O gate exige as duas unidades compiladas, ausência do suporte antigo em memory.c
+e ausência de referências aos helpers/macros antigos em todas as inclusões
+próprias compiladas. Dados brutos em
+`engine/benchmarks/results/2026-12-18-memory-support-*.json`.
+
+Getters/registro de tipos/globais restantes, cabeçalhos públicos e backends
+continuam pendentes, com aviso histórico em memory.c. Esta campanha não prova
+desempenho, ABI pública nova nem aceite de IOMMU/manager real/KVM. A camada não
+consulta relógio do hospedeiro. Integração completa ao Core, desligamento completo
+e aceite dos fatores 1,00×/1,50×/2,00×/2,50×/3,00× continuam pendentes.
+
+Aceite em `engine/integration/qemu-static/results/2026-12-18-memory-support{,-runtime}.json`:
+**56/56 comparações de firmware**, seis recargas/**109 verificações**, seis casos
+GDB, autoteste de duas placas, controles ampliados, I/O threads/IOCP, contratos
+de migração/replicação/cabeçalho e **21/21 testes** do motor passaram. O inventário
+confirmou somente memory.c alterado entre fontes, as duas inclusões novas e os
+consumidores próprios atualizados, sem inputs mais novos que objetos nem depfiles
+extras ausentes. O autoteste de duas placas não comprova taxa efetiva. Não houve
+promoção de binários nem aprovação integral da biblioteca.

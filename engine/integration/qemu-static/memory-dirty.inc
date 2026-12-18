@@ -64,7 +64,7 @@ static void lqemu_dirty_visit(MemoryRegion *region, bool clear,
                 if (!range->dirty_log_mask || (region && range->mr != region)) {
                     continue;
                 }
-                MemoryRegionSection section = section_from_flat_range(range, map);
+                MemoryRegionSection section = lqemu_section(range, map);
                 if (clear) {
                     Int128 origin = int128_make64(section.offset_within_region);
                     Int128 first = int128_max(origin, begin);

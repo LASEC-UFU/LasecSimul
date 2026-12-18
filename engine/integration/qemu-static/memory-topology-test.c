@@ -2439,6 +2439,153 @@ static void discard_translation_contracts(void)
     fprintf(stdout, "memory discard/translation: replay=3 listener=1 population=2 translations=6 optional=16 failures=5 outputs=atomic\n");
 }
 
+static char notice_trace[256];
+static unsigned notice_trace_length;
+static bool notice_recording, notice_attributes_changing;
+static MemoryRegion *notice_region;
+static hwaddr notice_event_address;
+static unsigned notice_event_width, notice_mask_before, notice_mask_after;
+static EventNotifier *notice_notifier;
+typedef struct NoticeObserver { MemoryListener listener; unsigned id; } NoticeObserver;
+static void notice_record(MemoryListener *listener, char event)
+{
+    if (!notice_recording) { return; }
+    NoticeObserver *state = container_of(listener, NoticeObserver, listener);
+    CHECK(notice_trace_length + 2 < sizeof(notice_trace));
+    notice_trace[notice_trace_length++] = event;
+    notice_trace[notice_trace_length++] = '0' + state->id;
+    notice_trace[notice_trace_length] = 0;
+}
+static void notice_section(MemoryListener *listener, char event, MemoryRegionSection *section)
+{
+    if (!notice_recording) { return; }
+    bool attributes = event != 'd' || !notice_attributes_changing;
+    CHECK(section->mr == notice_region && section->fv == address_space_to_flatview(listener->address_space));
+    CHECK(section->offset_within_region == 0 && section->offset_within_address_space == 0x400 && int128_get64(section->size) == 0x1000);
+    CHECK(section->readonly == attributes && section->nonvolatile == attributes && section->unmergeable == attributes);
+    notice_record(listener, event);
+}
+static void notice_begin(MemoryListener *l) { notice_record(l, 'b'); }
+static void notice_commit(MemoryListener *l) { notice_record(l, 'c'); }
+static void notice_add(MemoryListener *l, MemoryRegionSection *s) { notice_section(l, 'a', s); }
+static void notice_del(MemoryListener *l, MemoryRegionSection *s) { notice_section(l, 'd', s); }
+static void notice_keep(MemoryListener *l, MemoryRegionSection *s) { notice_section(l, 'n', s); }
+static void notice_log_begin(MemoryListener *l, MemoryRegionSection *s, int before, int after)
+{
+    if (notice_recording) { CHECK(before == notice_mask_before && after == notice_mask_after); }
+    notice_section(l, 's', s);
+}
+static void notice_log_end(MemoryListener *l, MemoryRegionSection *s, int before, int after)
+{
+    if (notice_recording) { CHECK(before == notice_mask_before && after == notice_mask_after); }
+    notice_section(l, 't', s);
+}
+static void notice_coalesced_add(MemoryListener *l, MemoryRegionSection *s, hwaddr address, hwaddr length)
+{
+    if (notice_recording) { CHECK(address == 0x420 && length == 0x40); }
+    notice_section(l, 'q', s);
+}
+static void notice_coalesced_del(MemoryListener *l, MemoryRegionSection *s, hwaddr address, hwaddr length)
+{
+    if (notice_recording) { CHECK(address == 0x420 && length == 0x40); }
+    notice_section(l, 'x', s);
+}
+static void notice_event(MemoryListener *l, MemoryRegionSection *s, bool match, uint64_t data, EventNotifier *notifier, char event)
+{
+    if (!notice_recording) { return; }
+    CHECK(!s->mr && s->fv == address_space_to_flatview(l->address_space));
+    CHECK(s->offset_within_address_space == notice_event_address && int128_get64(s->size) == notice_event_width);
+    CHECK(!s->readonly && !s->nonvolatile && !s->unmergeable);
+    CHECK(match && data == 0x12345678 && notifier == notice_notifier);
+    notice_record(l, event);
+}
+static void notice_event_add(MemoryListener *l, MemoryRegionSection *s, bool match, uint64_t data, EventNotifier *n)
+{ notice_event(l, s, match, data, n, 'e'); }
+static void notice_event_del(MemoryListener *l, MemoryRegionSection *s, bool match, uint64_t data, EventNotifier *n)
+{ notice_event(l, s, match, data, n, 'f'); }
+static void notice_expect(const char *expected)
+{
+    if (strcmp(notice_trace, expected)) { fprintf(stderr, "notice trace: %s expected: %s\n", notice_trace, expected); }
+    CHECK(!strcmp(notice_trace, expected));
+    notice_trace_length = 0; notice_trace[0] = 0;
+}
+static void memory_support_contracts(void)
+{
+    static MemoryRegion top, empty, ram, device;
+    static AddressSpace spaces[2];
+    static NoticeObserver observers[4];
+    memory_region_init(&top, NULL, "notice-root", 0x4000);
+    memory_region_init(&empty, NULL, "notice-empty", 0x4000);
+    CHECK(memory_region_init_ram_nomigrate(&ram, NULL, "notice-ram", 0x1000, &error_abort));
+    memory_region_add_subregion(&top, 0x400, &ram);
+    address_space_init(&spaces[0], &top, "notice-main");
+    address_space_init(&spaces[1], &empty, "notice-other");
+    for (unsigned i = 0; i < 4; i++) {
+        observers[i].id = i;
+        observers[i].listener = (MemoryListener) { .name = "notice-contract", .priority = 10+i*10,
+            .begin = notice_begin, .commit = notice_commit };
+        if (i == 0 || i == 2) {
+            observers[i].listener.region_add = notice_add; observers[i].listener.region_del = notice_del;
+            observers[i].listener.region_nop = i == 0 ? notice_keep : NULL;
+            observers[i].listener.log_start = notice_log_begin; observers[i].listener.log_stop = notice_log_end;
+            observers[i].listener.coalesced_io_add = notice_coalesced_add; observers[i].listener.coalesced_io_del = notice_coalesced_del;
+            observers[i].listener.eventfd_add = notice_event_add; observers[i].listener.eventfd_del = notice_event_del;
+        }
+        memory_listener_register(&observers[i].listener, &spaces[i == 3]);
+    }
+    notice_region = &ram; notice_recording = true; notice_attributes_changing = true;
+    memory_region_transaction_begin();
+    memory_region_set_readonly(&ram, true);
+    memory_region_set_nonvolatile(&ram, true);
+    memory_region_set_unmergeable(&ram, true);
+    memory_region_transaction_commit();
+    notice_expect("b0b1b2b3d2d0a0a2c0c1c2c3");
+    notice_attributes_changing = false;
+    notice_mask_before = BIT(DIRTY_MEMORY_CODE); notice_mask_after = notice_mask_before | BIT(DIRTY_MEMORY_VGA);
+    memory_region_set_log(&ram, true, DIRTY_MEMORY_VGA);
+    notice_expect("b0b1b2b3n0s0s2c0c1c2c3");
+    notice_mask_before = notice_mask_after; notice_mask_after = BIT(DIRTY_MEMORY_CODE);
+    memory_region_set_log(&ram, false, DIRTY_MEMORY_VGA);
+    notice_expect("b0b1b2b3n0t2t0c0c1c2c3");
+    memory_region_transaction_begin(); memory_region_transaction_begin();
+    memory_region_transaction_commit(); memory_region_transaction_commit();
+    notice_expect("");
+    notice_recording = false;
+    memory_region_del_subregion(&top, &ram);
+    memory_region_init_io(&device, NULL, &io, NULL, "notice-device", 0x1000);
+    memory_region_set_readonly(&device, true); memory_region_set_nonvolatile(&device, true);
+    memory_region_set_unmergeable(&device, true);
+    memory_region_add_subregion(&top, 0x400, &device);
+    notice_region = &device; notice_recording = true;
+    memory_region_add_coalescing(&device, 0x20, 0x40); notice_expect("q0q2");
+    memory_region_clear_coalescing(&device); notice_expect("x2x0");
+    EventNotifier notifier;
+    CHECK(event_notifier_init(&notifier, false) == 0);
+    notice_notifier = &notifier; notice_event_address = 0x410; notice_event_width = 4;
+    memory_region_add_eventfd(&device, 0x10, 4, true, 0x12345678, &notifier); notice_expect("e2e0");
+    memory_region_del_eventfd(&device, 0x10, 4, true, 0x12345678, &notifier); notice_expect("f0f2");
+    notice_event_width = 0; notice_event_address = 0x400;
+    memory_region_add_eventfd(&device, 0, 0, true, 0x12345678, &notifier); notice_expect("e2e0");
+    memory_region_add_eventfd(&device, 0x1000, 0, true, 0x12345678, &notifier); notice_expect("");
+    memory_region_add_eventfd(&device, 0x1001, 0, true, 0x12345678, &notifier); notice_expect("");
+    notice_event_address = 0x13ff;
+    memory_region_add_eventfd(&device, 0xfff, 0, true, 0x12345678, &notifier); notice_expect("e2e0");
+    CHECK(spaces[0].ioeventfd_nb == 2);
+    memory_region_del_eventfd(&device, 0x1000, 0, true, 0x12345678, &notifier); notice_expect("");
+    memory_region_del_eventfd(&device, 0x1001, 0, true, 0x12345678, &notifier); notice_expect("");
+    notice_event_address = 0x400;
+    memory_region_del_eventfd(&device, 0, 0, true, 0x12345678, &notifier); notice_expect("f0f2");
+    notice_event_address = 0x13ff;
+    memory_region_del_eventfd(&device, 0xfff, 0, true, 0x12345678, &notifier); notice_expect("f0f2");
+    CHECK(spaces[0].ioeventfd_nb == 0);
+    event_notifier_cleanup(&notifier);
+    notice_recording = false;
+    for (unsigned i = 0; i < 4; i++) { memory_listener_unregister(&observers[i].listener); }
+    memory_region_del_subregion(&top, &device);
+    address_space_destroy(&spaces[0]); address_space_destroy(&spaces[1]);
+    fprintf(stdout, "memory support: spaces=2 sparse=1 mapping=1 logging=2 coalesced=2 eventfd=2 points=4\n");
+}
+
 int (*qemu_main)(void) = qemu_default_main;
 int main(int argc, char **argv)
 {
@@ -2449,6 +2596,7 @@ int main(int argc, char **argv)
     ram_service_contracts();
     iommu_contracts();
     discard_translation_contracts();
+    memory_support_contracts();
     fprintf(stdout, "memory topology contracts: %u checks %u snapshots digest=%016" PRIx64 "\n", checks, snapshots, digest);
     fprintf(stdout, "memory view readers: threads=4 iterations=%" PRIu64 "\n", parallel_iterations);
     fflush(stdout);

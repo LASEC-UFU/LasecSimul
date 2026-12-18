@@ -5,10 +5,13 @@ static void lqemu_event_notify(AddressSpace *space, const MemoryRegionIoeventfd 
 {
     MemoryRegionSection section = { .fv = address_space_to_flatview(space),
         .offset_within_address_space = int128_get64(event->addr.start), .size = event->addr.size };
-    if (adding) {
-        MEMORY_LISTENER_CALL(space, eventfd_add, Reverse, &section, event->match_data, event->data, event->e);
-    } else {
-        MEMORY_LISTENER_CALL(space, eventfd_del, Forward, &section, event->match_data, event->data, event->e);
+    for (MemoryListener *observer = lqemu_listener_edge(space, adding); observer;
+         observer = adding ? QTAILQ_PREV(observer, link_as) : QTAILQ_NEXT(observer, link_as)) {
+        if (adding && observer->eventfd_add) {
+            observer->eventfd_add(observer, &section, event->match_data, event->data, event->e);
+        } else if (!adding && observer->eventfd_del) {
+            observer->eventfd_del(observer, &section, event->match_data, event->data, event->e);
+        }
     }
 }
 
@@ -23,7 +26,7 @@ static void lqemu_events_refresh(AddressSpace *space)
         for (unsigned item = 0; item < range->mr->ioeventfd_nb; item++) {
             MemoryRegionIoeventfd projected = range->mr->ioeventfds[item];
             projected.addr.start = int128_add(projected.addr.start, displacement);
-            if (addrrange_intersects(range->addr, projected.addr)) { g_array_append_val(events, projected); }
+            if (lqemu_span_touches(range->addr, projected.addr)) { g_array_append_val(events, projected); }
         }
     }
     MemoryRegionIoeventfd *next = (MemoryRegionIoeventfd *)events->data;
@@ -45,7 +48,7 @@ static MemoryRegionIoeventfd lqemu_event_key(MemoryRegion *region, hwaddr addres
     unsigned size, bool match, uint64_t data, EventNotifier *notifier)
 {
     if (size) { lqemu_memory_endian(region, &data, size_memop(size) | MO_TE); }
-    return (MemoryRegionIoeventfd) { .addr = addrrange_make(int128_make64(address), int128_make64(size)),
+    return (MemoryRegionIoeventfd) { .addr = lqemu_span(int128_make64(address), int128_make64(size)),
         .match_data = match, .data = data, .e = notifier };
 }
 

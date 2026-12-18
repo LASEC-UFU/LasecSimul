@@ -21,7 +21,7 @@ MemTxResult memory_region_dispatch_read(MemoryRegion *region, hwaddr address,
 
 static bool lqemu_dispatch_event(MemoryRegion *region, hwaddr address, uint64_t value, unsigned size)
 {
-    MemoryRegionIoeventfd query = { .addr = addrrange_make(int128_make64(address), int128_make64(size)), .data = value };
+    MemoryRegionIoeventfd query = { .addr = lqemu_span(int128_make64(address), int128_make64(size)), .data = value };
     for (unsigned index = 0; index < region->ioeventfd_nb; index++) {
         query.match_data = region->ioeventfds[index].match_data;
         query.e = region->ioeventfds[index].e;

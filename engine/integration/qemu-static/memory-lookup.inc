@@ -1,7 +1,7 @@
 /* Ordered physical-view interval lookup.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-static FlatRange *lqemu_view_lookup(FlatView *view, AddrRange query)
+static FlatRange *lqemu_view_lookup(FlatView *view, LqemuMemorySpan query)
 {
     unsigned low = 0, high = view->nr;
 
@@ -13,14 +13,14 @@ static FlatRange *lqemu_view_lookup(FlatView *view, AddrRange query)
     while (low < high) {
         unsigned middle = low + (high - low) / 2;
         FlatRange *range = &view->ranges[middle];
-        if (int128_le(addrrange_end(range->addr), query.start)) {
+        if (int128_le(lqemu_span_end(range->addr), query.start)) {
             low = middle + 1;
         } else {
             high = middle;
         }
     }
     if (low == view->nr ||
-        int128_ge(view->ranges[low].addr.start, addrrange_end(query))) {
+        int128_ge(view->ranges[low].addr.start, lqemu_span_end(query))) {
         return NULL;
     }
     return &view->ranges[low];

@@ -23,7 +23,7 @@ static gint lq_topology_compare_points(gconstpointer left, gconstpointer right)
 }
 
 static void lqemu_render_memory_region(FlatView *view, MemoryRegion *root,
-                                       Int128 parent, AddrRange clip,
+                                       Int128 parent, LqemuMemorySpan clip,
                                        bool readonly, bool nonvolatile,
                                        bool unmergeable)
 {
@@ -111,7 +111,7 @@ static void lqemu_render_memory_region(FlatView *view, MemoryRegion *root,
         /* Lower-priority boundaries must not split an unmergeable winning
          * candidate. Distinct candidates retain their own boundaries. */
         if (winner == previous_winner && view->nr &&
-            int128_eq(addrrange_end(view->ranges[view->nr - 1].addr), begin)) {
+            int128_eq(lqemu_span_end(view->ranges[view->nr - 1].addr), begin)) {
             int128_addto(&view->ranges[view->nr - 1].addr.size, int128_sub(end, begin));
             continue;
         }

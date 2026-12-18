@@ -37,11 +37,11 @@ static MemoryRegionSection lqemu_region_query(MemoryRegion *origin, hwaddr offse
     }
     if (!space) { return result; }
     FlatView *view = address_space_to_flatview(space);
-    AddrRange query = addrrange_make(int128_make64(offset), int128_make64(size));
+    LqemuMemorySpan query = lqemu_span(int128_make64(offset), int128_make64(size));
     FlatRange *range = lqemu_view_lookup(view, query);
     if (!range) { return result; }
     Int128 begin = int128_max(query.start, range->addr.start);
-    Int128 end = int128_min(addrrange_end(query), addrrange_end(range->addr));
+    Int128 end = int128_min(lqemu_span_end(query), lqemu_span_end(range->addr));
     result.mr = range->mr;
     result.fv = view;
     result.offset_within_address_space = int128_get64(begin);

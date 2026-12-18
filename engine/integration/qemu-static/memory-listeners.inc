@@ -11,7 +11,7 @@ static void lqemu_listener_replay(MemoryListener *listener, bool joining)
     FlatView *view = address_space_get_flatview(space);
     for (unsigned index = 0; index < view->nr; index++) {
         FlatRange *range = &view->ranges[index];
-        MemoryRegionSection section = section_from_flat_range(range, view);
+        MemoryRegionSection section = lqemu_section(range, view);
         if (joining) {
             if (listener->region_add) { listener->region_add(listener, &section); }
             lqemu_coalesced_replay(range, &section, listener, true);

@@ -39,12 +39,12 @@ static FlatView *lqemu_view_build(MemoryRegion *root)
     FlatView *view = lqemu_view_create(root);
     if (root) {
         lqemu_render_memory_region(view, root, int128_zero(),
-            addrrange_make(int128_zero(), int128_2_64()), false, false, false);
+            lqemu_span(int128_zero(), int128_2_64()), false, false, false);
     }
     lqemu_view_compact(view);
     view->dispatch = address_space_dispatch_new(view);
     for (unsigned index = 0; index < view->nr; index++) {
-        MemoryRegionSection section = section_from_flat_range(&view->ranges[index], view);
+        MemoryRegionSection section = lqemu_section(&view->ranges[index], view);
         flatview_add_to_dispatch(view, &section);
     }
     address_space_dispatch_compact(view->dispatch);

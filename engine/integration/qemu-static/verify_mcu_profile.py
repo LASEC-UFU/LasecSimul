@@ -59,6 +59,7 @@ if __name__ == "__main__":
     parser.add_argument("--ram-services-contracts", type=Path, help="RAM alias/host lookup, resize errors/maps and registered RAM/ROM constructor contracts")
     parser.add_argument("--iommu-contracts", type=Path, help="IOMMU construction, notifier registration/rejection/order/index/clipping, replay and optional-method contracts")
     parser.add_argument("--discard-contracts", type=Path, help="discard-manager delegation and physical IOMMU RAM validation/optional-output/failure contracts")
+    parser.add_argument("--support-contracts", type=Path, help="private span/map/event records and typed sparse listener/payload/order/zero-width boundary contracts")
     args = parser.parse_args()
     manifest = json.loads((args.source / MARKER).read_text())
     recomposed = stage(args.source, check=True)
@@ -375,7 +376,7 @@ if __name__ == "__main__":
         current = json.loads(args.topology_contracts.read_text())
         reference = json.loads(args.topology_reference.read_text())
         for report in (current, reference):
-            if (not report["passed"] or report["returncode"] != 0 or report["checks"] != (175670 if args.discard_contracts else 174999 if args.iommu_contracts else 174899 if args.ram_services_contracts else 174815 if args.global_dirty_contracts else 174713 if args.dirty_contracts else 174430 if args.dispatch_contracts else 172741 if args.access_policy_contracts else 172398 if args.address_space_contracts else 172347 if args.region_builders_contracts else 172291 if args.region_init_contracts else 172263 if args.region_state_contracts else 172246 if args.graph_contracts else 172206 if args.coalesced_contracts else 172193 if args.eventfd_contracts else 171926 if args.query_contracts else 171899 if args.listener_contracts else 171748 if args.update_contracts else 171609 if args.publication_contracts else 171579 if args.lookup_contracts else 141397) or report["snapshots"] != 76 or
+            if (not report["passed"] or report["returncode"] != 0 or report["checks"] != (175838 if args.support_contracts else 175670 if args.discard_contracts else 174999 if args.iommu_contracts else 174899 if args.ram_services_contracts else 174815 if args.global_dirty_contracts else 174713 if args.dirty_contracts else 174430 if args.dispatch_contracts else 172741 if args.access_policy_contracts else 172398 if args.address_space_contracts else 172347 if args.region_builders_contracts else 172291 if args.region_init_contracts else 172263 if args.region_state_contracts else 172246 if args.graph_contracts else 172206 if args.coalesced_contracts else 172193 if args.eventfd_contracts else 171926 if args.query_contracts else 171899 if args.listener_contracts else 171748 if args.update_contracts else 171609 if args.publication_contracts else 171579 if args.lookup_contracts else 141397) or report["snapshots"] != 76 or
                 report["fixtureSha256"] != file_sha(ROOT / "engine/integration/qemu-static/memory-topology-test.c") or
                 report["dllSha256"] != identity["dllSha256"]):
                 raise ValueError("physical topology contracts belong to another runtime or are incomplete")
@@ -845,10 +846,39 @@ if __name__ == "__main__":
         discard_evidence = {"memoryDiscardBridgeIndependent": True,
             "memoryIommuTranslationPolicyIndependent": True,
             "memoryDiscardContractsSha256": file_sha(args.discard_contracts)}
+    support_evidence = {}
+    if args.support_contracts:
+        if not args.discard_contracts or json.loads(args.support_contracts.read_text()) != json.loads(args.discard_contracts.read_text()):
+            raise ValueError("private support requires the compared full memory fixture")
+        for name in ("memory-private.inc", "memory-notifications.inc"):
+            own = inventory["includes"]["system/lqemu-" + name]
+            if own["spdx"] != ["GPL-3.0-or-later"] or own["historical_contributions_clause"] or own["object_count"] != 1:
+                raise ValueError("unexpected private support source provenance")
+        source = (args.source / "system/memory.c").read_text()
+        if (any('#include "lqemu-' + name + '"' not in source for name in ("memory-private.inc", "memory-notifications.inc")) or
+            any(marker in source for marker in ('typedef struct AddrRange AddrRange;', 'struct AddrRange {',
+                'static AddrRange addrrange_make(', 'static Int128 addrrange_end(', 'static bool addrrange_contains(',
+                'static bool addrrange_intersects(', 'enum ListenerDirection', '#define MEMORY_LISTENER_',
+                'struct FlatRange {', 'struct CoalescedMemoryRange {', 'struct MemoryRegionIoeventfd {',
+                '#define FOR_EACH_FLAT_RANGE', 'section_from_flat_range('))):
+            raise ValueError("legacy private structures/helpers/macros remain or own code is not selected")
+        for name in inventory["includes"]:
+            if not name.startswith('system/lqemu-memory-') or not name.endswith('.inc'):
+                continue
+            path = args.source / name
+            implementation = path.read_text()
+            if any(marker in implementation for marker in ('MEMORY_LISTENER_', 'section_from_flat_range(', 'addrrange_', 'AddrRange')):
+                raise ValueError("own memory unit still requires legacy support: " + path.name)
+        for path in (args.support_contracts, args.topology_reference):
+            if 'memory support: spaces=2 sparse=1 mapping=1 logging=2 coalesced=2 eventfd=2 points=4' not in json.loads(path.read_text())["output"]:
+                raise ValueError("typed notification/payload/order/point-boundary coverage missing")
+        support_evidence = {"memoryPrivateSupportIndependent": True,
+            "memoryTypedNotificationsIndependent": True,
+            "memorySupportContractsSha256": file_sha(args.support_contracts)}
     # Runtime acceptance is reused only because every compiled output and all
     # three binaries are unchanged. This pass does not claim new behavior.
     result = {"passed": True, "scope": "reproducible composition/preflight of the existing experimental MCU profile; not complete LQEMU or distribution acceptance",
-        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, **dirty_evidence, **global_dirty_evidence, **ram_services_evidence, **iommu_evidence, **discard_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
+        **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, **dirty_evidence, **global_dirty_evidence, **ram_services_evidence, **iommu_evidence, **discard_evidence, **support_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
         "excludedSourceEntries": len(manifest["removed_sources"]), "profileManifestSha256": file_sha(args.source / MARKER),
         "inventorySha256": file_sha(args.inventory), "runtimeAcceptanceSha256": file_sha(args.acceptance),
         "runtimeEvidenceReusedForIdenticalBinaries": True}
