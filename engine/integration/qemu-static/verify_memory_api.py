@@ -44,12 +44,18 @@ def verify(source, inventory, manifest, identity, current_path, reference_path,
     excluded_cxl = ('hw/cxl/cxl-host-stubs.c' in manifest['removed_sources'] and
                     'hw/cxl/cxl-host-stubs.c' not in inventory['sources'])
     if excluded_cxl: excluded_consumers.append('hw/cxl/cxl-host-stubs.c')
+    pci_consumers = ['ui/util.c', 'hw/pci/pci-stub.c', 'hw/virtio/virtio-md-stubs.c', 'hw/virtio/vhost-stub.c']
+    excluded_pci = [name for name in pci_consumers if name in manifest['removed_sources'] and name not in inventory['sources']]
+    if len(excluded_pci) not in (0, 4): raise ValueError('incomplete PCI memory-header projection')
+    excluded_consumers.extend(excluded_pci)
+    if excluded_pci and 'include/hw/pci/msi.h' in inventory['includes']:
+        raise ValueError('KVM still includes the excluded MSI device graph')
     for name in ('memory.h','lqemu-memory-types.h','lqemu-memory-api.h','lqemu-memory-inline.h','address-spaces.h'):
         installed = 'include/exec/'+name
         project = 'engine/integration/qemu-static/'+installed
         expected = file_sha(ROOT/project)
         item = inventory['includes'][installed]
-        expected_objects = 32 - int(excluded_cxl) if name == 'address-spaces.h' else 137 - len(excluded_consumers)
+        expected_objects = 32 - int(excluded_cxl) - len(excluded_pci) if name == 'address-spaces.h' else 137 - len(excluded_consumers)
         if (item['sha256'] != expected or file_sha(source/installed) != expected or
             manifest['sources'].get(project) != expected or item['spdx'] != ['GPL-3.0-or-later'] or
             item['historical_contributions_clause'] or item['object_count'] != expected_objects):

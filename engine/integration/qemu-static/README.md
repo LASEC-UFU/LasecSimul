@@ -13,7 +13,7 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Na composição atual, o perfil contém 129 outputs e 63 entradas de exclusão.
+Na composição atual, o perfil contém 131 outputs e 67 entradas de exclusão.
 O conteúdo instalado em `system/memory.c` agora vem integralmente de
 `memory-runtime.c`, com suas 26 inclusões próprias enumeradas nesse fonte.
 O compositor instala esses bytes diretamente; os recortes históricos de
@@ -31,7 +31,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 104 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 106 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -1130,3 +1130,36 @@ resolução, herança e gerados permanecem separados. O auditor exige argumentos
 O aceite composto desta etapa passou 56/56 comparações, seis recargas/109
 verificações, seis casos GDB, duas placas, controles, I/O, contratos de memória
 e migração/API, 12 execuções específicas de CPU e 21 testes do motor.
+
+## Grafo privado PCI/virtio e layouts de registradores excluídos
+
+`stage_mcu_pci.py` retira ui/util.c, pci-stub.c, virtio-md-stubs.c e
+vhost-stub.c. Seus símbolos privados não tinham consumidores entre os objetos
+ligados, exceto query-pci. `no-pci.c` mantém a lista vazia dessa consulta QMP.
+O stub KVM compatível conserva suas funções usadas e perde somente a rota MSI
+sem consumidores e a inclusão de layouts PCI. O register.c antigo já não era
+ligado: os quatro consumidores indiretos de register.h eram essas fronteiras,
+e não os modelos STM32, que usam os campos próprios.
+
+`test_no_pci.py --reference <exe> --candidate <exe> --output <json>` compara
+três consultas PCI vazias e 15 recusas virtio por produtor.
+`verify_mcu_profile.py --pci-contracts <json> --pci-reference-dir <diretório>
+--pci-reference-acceptance <aceite>` exige a ausência dos quatro fontes, dez
+layouts do inventário e 24 símbolos privados, com presença dos símbolos na
+DLL anterior e query-pci mantido nos artefatos atuais. O gate também confere
+identidades, proveniência, fixture e respostas. Ensaios negativos com o fonte
+PCI ou register.h reinseridos falham.
+
+Resultado atual: `results/2026-12-18-no-pci.json`, inventário com 696 objetos,
+695 fontes e 715 inclusões. A API de memória tem 130 consumidores; as raízes
+físicas, 27. Os deltas são específicos: quatro fontes retirados deixam de
+consumir memory.h; para address-spaces.h são três deles e o stub KVM sem MSI.
+Os hashes, inlines, layouts e oráculo anterior continuam exigidos.
+Outros cabeçalhos PCI/virtio, EEPROM AT24C, revisão de avisos, integração ao Core
+e aceite de velocidade efetiva até 3,00× continuam pendentes.
+
+O aceite passou 56/56 comparações, seis recargas/109 verificações, seis casos
+GDB, duas placas, controles, I/O, contratos de memória/API/migração, 12 execuções
+específicas de CPU e 21 testes do motor. A auditoria de avisos atual está em
+`results/2026-12-18-no-pci-notice-audit.json`: uma fonte e oito cabeçalhos com
+aviso restrito à GPL v2, além dos grupos de revisão ainda não resolvidos.

@@ -3951,3 +3951,72 @@ de reescrever todos os arquivos: o objetivo do relatório é preservar evidênci
 e separar decisões ainda não demonstradas. O único objeto não resolvido pelo
 inventário continua sendo o recurso version.rc. Bibliotecas externas e seus
 avisos continuam fora da aprovação integral desta classificação de entradas QEMU.
+
+## Eliminação do grafo privado PCI/virtio e de RegisterInfo — 18/12/2026
+
+A inspeção de register.h mostrou que seus quatro consumidores compilados eram
+ui/util.c, pci-stub.c, virtio-md-stubs.c e kvm-stub.c, por inclusão indireta de
+layouts PCI. O runtime `hw/core/register.c` nem fazia parte da biblioteca. Os
+registradores STM32 usam registerfields.h próprio; não havia motivo para
+reescrever o framework RegisterInfo histórico somente para eliminar esse
+cabeçalho GPL-2.0-only.
+
+Foi levantado o conjunto de símbolos definidos nos stubs e suas referências
+indefinidas em todos os objetos ligados. Só query-pci tinha consumidor entre
+os símbolos de ui/util, pci-stub, virtio-md-stubs e vhost-stub. O perfil retira
+esses quatro fontes e mantém a consulta em `no-pci.c`, próprio/GPL-3.0-or-later,
+retornando lista vazia. KVM perde somente a função de atualização de rota MSI
+sem consumidores e a inclusão msi.h que trazia layouts de dispositivos; seu
+restante compatível permanece. Não foram criadas réplicas desses layouts nem
+substitutos que finjam executar dispositivos PCI/virtio.
+
+Saem do inventário **dez cabeçalhos**: register.h, pci_device.h, msi.h, msix.h,
+pcie_doe.h, vhost-user.h, vhost.h, virtio-bus.h, virtio-md-pci.h e virtio-pci.h.
+Isso elimina quatro avisos de cabeçalho restritos à GPL v2; os outros arquivos
+retirados tinham avisos compatíveis, mas traziam dependências sem uso nesse
+perfil. Outros cabeçalhos PCI/virtio ainda permanecem e não foram aprovados
+por essa exclusão.
+
+`test_no_pci.py` usa QMP real nos produtores anterior e atual: três consultas
+query-pci e 15 consultas virtio por produtor, incluindo fila/índice limite.
+As **seis consultas PCI** continuam retornando lista vazia; as **30 recusas
+virtio** preservam a ausência de suporte. O produtor anterior foi preservado
+em `dist-platform-before-pci`, com hashes do aceite mcu-platform.json.
+
+O gate `verify_no_pci.py`, acionado por `--pci-contracts`, compara identidades,
+fonte do fixture, respostas e proveniência da unidade própria. Exige que os
+**24 símbolos privados** existam na DLL anterior e estejam ausentes no EXE e
+DLL atuais, preservando qmp_query_pci. Confere exclusões de fontes e layouts;
+ensaios negativos com pci-stub.c ou register.h reinseridos foram recusados.
+
+Composição atual: **131 outputs, 106 compilados e 67 entradas de exclusão**.
+Inventário: **696 objetos, 695 fontes e 715 inclusões**. Memory.h e seus três
+componentes têm **130 consumidores**, contra 134; address-spaces.h tem **27**,
+contra 31. Para memória, o delta vem dos quatro fontes excluídos. Para as
+raízes físicas, vem de ui/util, pci-stub, virtio-md-stubs e KVM sem MSI; vhost-stub
+não consumia esse cabeçalho. O gate exige somente essa projeção completa e
+preserva hashes, SPDX, layout e reexecução do produtor anterior de API.
+Não há inputs mais novos que objetos nem objetos extras sem depfile.
+
+Evidências com prefixo `engine/benchmarks/results/2026-12-18-no-pci-*` e
+aceites em `engine/integration/qemu-static/results/2026-12-18-no-pci{,-runtime}.json`.
+Esta etapa não promove binários nem conclui revisão integral das dependências,
+integração ao Core, teardown, descritores/periféricos ou aceite de velocidade
+efetiva em **1,00×/1,50×/2,00×/2,50×/3,00×**.
+
+O aceite composto passou **56/56 comparações gerais de firmware**, seis
+recargas/**109 verificações**, seis casos GDB, autoteste de duas placas,
+controles ampliados, cópias threads/IOCP, cinco contratos de migração/replicação,
+**175.862 verificações de memória/76 snapshots**, **853 verificações de API/170
+medidas de layout**, reexecução do produtor anterior de API, **12 execuções
+FPU/DSP/faults** e **21/21 testes** do motor. Os digests de memória e API continuam
+`b1138635a3d32dad` e `875b1312ae3e3db3`, com as duas diferenças históricas já
+explicitadas. Não houve benchmark de velocidade efetiva desse recorte.
+
+A auditoria em `engine/integration/qemu-static/results/2026-12-18-no-pci-notice-audit.json`
+cruza os bytes compilados com este aceite. Ela aponta **uma fonte e oito
+cabeçalhos** com aviso restrito à versão 2: EEPROM AT24C e sua API, virtio.h,
+migration/register.h, net/checksum.h, balloon.h, host_iommu_device.h, stats.h e
+xen-mapcache.h. Expressões SPDX com exceção/alternativa, herança, gerados e
+avisos sem resolução continuam separados. Isso não é aprovação integral da DLL
+nem conclusão de todas as substituições necessárias ao LQEMU dentro do Core.
