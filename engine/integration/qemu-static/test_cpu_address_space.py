@@ -41,7 +41,9 @@ def test(build,expect_duplicate,reference_physmem=None,fixture_override=None):
     target=re.search(r'^build qemu-system-arm\.exe: [^\n]+\n((?: [^\n]*\n)*)',(build/'build.ninja').read_text(),re.M)
     flags=re.search(r'^ LINK_ARGS = (.+)$',target[1],re.M)[1]
     exe=build/('lqemu-cpu-address-space-reference-component-test.exe' if reference_physmem else 'lqemu-cpu-address-space-test.exe')
-    subprocess.run(['cc','-m64','@'+str(rsp),*shlex.split(flags),'-Wl,--wrap=call_rcu1','-o',str(exe)],cwd=build,check=True)
+    owner_wrapper=['-Wl,--wrap=memory_listener_unregister'] if '__wrap_memory_listener_unregister' in fixture.read_text() else []
+    subprocess.run(['cc','-m64','@'+str(rsp),*shlex.split(flags),'-Wl,--wrap=call_rcu1',
+        *owner_wrapper,'-o',str(exe)],cwd=build,check=True)
     run=subprocess.run([str(exe),'-M','stm32f405-simul','-S','-nodefaults','-display','none','-monitor','none','-serial','null'],
                        cwd=build,env=os.environ,capture_output=True,text=True,timeout=60)
     output=run.stdout+run.stderr;print(output)
@@ -57,6 +59,9 @@ def test(build,expect_duplicate,reference_physmem=None,fixture_override=None):
         result['referencePhysmemObjectSha256']=sha(reference_obj)
         result['referenceCompileCommandSha256']=hashlib.sha256(json.dumps(physical_command).encode()).hexdigest()
     result['passed']=run.returncode==0 and bool(marker) and result['duplicates']==int(expect_duplicate) and result['retired']==int(not expect_duplicate) and result['freed']==int(not expect_duplicate)
+    if fixture_override is None:
+        result['ownerBarriersCompleted']=2 if 'CPU address-space owner barriers: completed=2 initial=1 unregister=1' in output else 0
+        result['passed']=result['passed'] and result['ownerBarriersCompleted']==2
     return result
 
 

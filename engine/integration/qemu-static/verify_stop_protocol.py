@@ -27,7 +27,13 @@ def verify(args, inventory, identity):
         before, current = (directory/name).read_bytes(), (args.source/name).read_bytes()
         if sha(before) != old['sources'][name]['sha256'] or before.split(b'#include',1)[0] != current.split(b'#include',1)[0]:
             raise ValueError('two-phase stop retained source/notice differs')
-    for name, own, consumers in [('include/lqemu/stop-protocol.h','include/lqemu/stop-protocol.h',4),
+    unrealize = inventory['includes'].get('lqemu-cpu-unrealize.inc')
+    extra_consumer = 0
+    if unrealize:
+        if unrealize['object_count'] != 1 or unrealize['sha256'] != sha((ROOT/'engine/integration/qemu-static/cpu-unrealize.inc').read_bytes()):
+            raise ValueError('CPU unrealize protocol consumer not compiled from owned source')
+        extra_consumer = 1
+    for name, own, consumers in [('include/lqemu/stop-protocol.h','include/lqemu/stop-protocol.h',4+extra_consumer),
         ('accel/tcg/lqemu-stop-protocol.inc','stop-protocol.inc',1),
         ('lqemu-cpu-cleanup-probe.inc','cpu-cleanup-probe.inc',1)]:
         item = inventory['includes'][name]

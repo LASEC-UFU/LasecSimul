@@ -1,0 +1,199 @@
+{
+  "scope": "experimental CPU TCG/TLB retirement plus code-cache release; CPU/context/RAM/module remain",
+  "passed": true,
+  "rounds": 2,
+  "rcuStop": true,
+  "rcuSelftest": false,
+  "tcgRelease": true,
+  "tcgReleaseRequested": true,
+  "cpuTcgRelease": true,
+  "cpuTcgReleaseRequested": true,
+  "cpuTcgSelftest": false,
+  "checks": [
+    {
+      "label": "firmware loaded before first virtual step",
+      "passed": true
+    },
+    {
+      "label": "unstarted vCPU needs no fiber unwind",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU callback thread joined",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU executable cache released",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU no unrequested or unsupported context retirement",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 0 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 0 callback thread joined after drain",
+      "passed": true
+    },
+    {
+      "label": "reload 0 executable cache released",
+      "passed": true
+    },
+    {
+      "label": "reload 0 CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 0 no unrequested or unsupported context retirement",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 1 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 1 callback thread joined after drain",
+      "passed": true
+    },
+    {
+      "label": "reload 1 executable cache released",
+      "passed": true
+    },
+    {
+      "label": "reload 1 CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 1 no unrequested or unsupported context retirement",
+      "passed": true
+    },
+    {
+      "label": "last firmware ready",
+      "passed": true
+    },
+    {
+      "label": "final paused session callback thread joined",
+      "passed": true
+    },
+    {
+      "label": "final paused session executable cache released",
+      "passed": true
+    },
+    {
+      "label": "final paused session CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "final paused session no unrequested or unsupported context retirement",
+      "passed": true
+    },
+    {
+      "label": "every created fiber exited, including paused session shutdown",
+      "passed": true
+    },
+    {
+      "label": "creation and exit executed on the same owner thread",
+      "passed": true
+    },
+    {
+      "label": "all native main threads joined, including never-started and final paused instances",
+      "passed": true
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+    "exeSha256": "7ac3fc18120194f8a992fdf029031d950c7f6eb966c9752b107702f5aa7e40b6",
+    "dllSha256": "c999713d97c72505e01347ebc253a70da8ca8f8d649da50003aabf6c5ad9a934"
+  },
+  "coreSha256": "d82314a370987b7685a9c60478181181208d6ebcfa6a54a8c7efc980794e5c91",
+  "stoppedLogs": [
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=realtime (icount clock held at every Core sync, instruction time stretched only to keep real time)\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] o laço principal terminou (0)\n"
+  ],
+  "expectMainJoin": true,
+  "expectContextRelease": false,
+  "contextReleaseRequested": false,
+  "contextSelftest": true,
+  "expectCpuWorkDrain": false,
+  "cpuWorkSelftest": false,
+  "expectIoCleanup": false,
+  "ioCleanupRequested": false,
+  "fixtureSha256": "5cf5f2127ebe1cbcddc5251bcc055e9744abb89c15a5a3c7c7d870f6efef3c6d",
+  "logSha256": "dcd2096613aa34849b4610160a67ce11884d37e46e7b3d615ba09ab95051d240",
+  "lifecycle": [
+    "[LQEMU_HOST] start 00000228656D5190 thread=10568",
+    "[LQEMU_HOST] carregou 00007FFFA87C0000 thread=10568",
+    "[LQEMU_HOST] lqemu_main entra 0000022865CF1D00 thread=23296",
+    "[LQEMU_HOST] stop 00000228656D5190 thread=12880",
+    "[LQEMU_HOST] shutdown 00000228656D5190 thread=12880",
+    "[LQEMU_HOST] shutdown pedido 00000228656D5190 thread=12880",
+    "[LQEMU_HOST] lqemu_main voltou 0000022865CF1D00 thread=23296",
+    "[LQEMU_HOST] main thread joined 00000228656D5190 thread=12880",
+    "[LQEMU_HOST] release 00000228656D5190 thread=12880",
+    "[LQEMU_HOST] stop 00000228656D5190 thread=10568",
+    "[LQEMU_HOST] release 00000228656D5190 thread=10568",
+    "[LQEMU_HOST] destrutor 00000228656D5190 thread=10568",
+    "[LQEMU_HOST] release 00000228656D5190 thread=10568",
+    "[LQEMU_HOST] start 00000228656D5890 thread=10568",
+    "[LQEMU_HOST] carregou 00007FFFA5DA0000 thread=10568",
+    "[LQEMU_HOST] lqemu_main entra 000002286606B170 thread=2424",
+    "[LQEMU_HOST] fibra criada 0000022865A4C440 thread=12880",
+    "[LQEMU_HOST] stop 00000228656D5890 thread=12880",
+    "[LQEMU_HOST] fibra encerrando 00000228656D5890 thread=12880",
+    "[LQEMU_HOST] fibra finalizada 00000228656D5890 thread=12880",
+    "[LQEMU_HOST] shutdown 00000228656D5890 thread=12880",
+    "[LQEMU_HOST] shutdown pedido 00000228656D5890 thread=12880",
+    "[LQEMU_HOST] lqemu_main voltou 000002286606B170 thread=2424",
+    "[LQEMU_HOST] main thread joined 00000228656D5890 thread=12880",
+    "[LQEMU_HOST] release 00000228656D5890 thread=12880",
+    "[LQEMU_HOST] stop 00000228656D5890 thread=10568",
+    "[LQEMU_HOST] release 00000228656D5890 thread=10568",
+    "[LQEMU_HOST] destrutor 00000228656D5890 thread=10568",
+    "[LQEMU_HOST] release 00000228656D5890 thread=10568",
+    "[LQEMU_HOST] start 0000022871581500 thread=10568",
+    "[LQEMU_HOST] carregou 00007FFFA3380000 thread=10568",
+    "[LQEMU_HOST] lqemu_main entra 000002286606CD90 thread=6696",
+    "[LQEMU_HOST] fibra criada 00000228706A3090 thread=12880",
+    "[LQEMU_HOST] stop 0000022871581500 thread=12880",
+    "[LQEMU_HOST] fibra encerrando 0000022871581500 thread=12880",
+    "[LQEMU_HOST] fibra finalizada 0000022871581500 thread=12880",
+    "[LQEMU_HOST] shutdown 0000022871581500 thread=12880",
+    "[LQEMU_HOST] shutdown pedido 0000022871581500 thread=12880",
+    "[LQEMU_HOST] lqemu_main voltou 000002286606CD90 thread=6696",
+    "[LQEMU_HOST] main thread joined 0000022871581500 thread=12880",
+    "[LQEMU_HOST] release 0000022871581500 thread=12880",
+    "[LQEMU_HOST] stop 0000022871581500 thread=10568",
+    "[LQEMU_HOST] release 0000022871581500 thread=10568",
+    "[LQEMU_HOST] destrutor 0000022871581500 thread=10568",
+    "[LQEMU_HOST] release 0000022871581500 thread=10568",
+    "[LQEMU_HOST] start 0000022871582400 thread=10568",
+    "[LQEMU_HOST] carregou 00007FFFA0960000 thread=10568",
+    "[LQEMU_HOST] lqemu_main entra 0000022871C922B0 thread=7908",
+    "[LQEMU_HOST] fibra criada 0000022870378970 thread=12880",
+    "[LQEMU_HOST] stop 0000022871582400 thread=12880",
+    "[LQEMU_HOST] fibra encerrando 0000022871582400 thread=12880",
+    "[LQEMU_HOST] fibra finalizada 0000022871582400 thread=12880",
+    "[LQEMU_HOST] shutdown 0000022871582400 thread=12880",
+    "[LQEMU_HOST] shutdown pedido 0000022871582400 thread=12880",
+    "[LQEMU_HOST] lqemu_main voltou 0000022871C922B0 thread=7908",
+    "[LQEMU_HOST] main thread joined 0000022871582400 thread=12880",
+    "[LQEMU_HOST] release 0000022871582400 thread=12880"
+  ]
+}

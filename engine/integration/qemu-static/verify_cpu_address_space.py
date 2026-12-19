@@ -34,10 +34,34 @@ def verify(args, inventory, identity):
                 '        while (!qatomic_read(&freed) && g_get_monotonic_time() < until) g_usleep(1000);')
     new_wait = ('        /* The standard drain drops BQL so the callback thread can complete. */\n'
                 '        drain_call_rcu();')
-    if once(original_probe.read_text(), old_wait, new_wait) != fixture.read_text():
-        raise ValueError('probe differs beyond the positive-only BQL wait correction')
-    for report, producer, duplicate, checks in [(before, acceptance, 1, 7), (current, identity, 0, 9),
-                                               (component, identity, 1, 7)]:
+    prior = ROOT/'engine/integration/qemu-static/reference/cpu-address-space-before-owner-barrier.c'
+    if once(original_probe.read_text(), old_wait, new_wait) != prior.read_text():
+        raise ValueError('frozen intermediate CPU-AS probe differs')
+    # Reverse only the owner-servicing additions. Every original RCU identity,
+    # duplicate-node and live-callback assertion must remain byte-for-byte.
+    corrected = fixture.read_text()
+    corrected = once(corrected, '#include "sysemu/cpus.h"\n', '')
+    start = corrected.index('static unsigned owner_barriers;')
+    end = corrected.index('void __real_call_rcu1', start)
+    barrier = corrected[start:end]
+    if ('__real_memory_listener_unregister(listener);' not in barrier or
+        'run_on_cpu(first_cpu, owner_barrier, RUN_ON_CPU_HOST_PTR(&owner_barriers));' not in barrier or
+        'CHECK(current_cpu == cpu && qemu_cpu_is_self(cpu) && !cpu->running);' not in barrier):
+        raise ValueError('CPU-AS barrier does not service the actual owner')
+    corrected = corrected[:start] + corrected[end:]
+    corrected = once(corrected,
+        '    /* Service initialization work on the real owner, without running guest\n'
+        '     * instructions. BQL is released by the synchronous queue wait. */\n'
+        '    run_on_cpu(cpu, owner_barrier, RUN_ON_CPU_HOST_PTR(&owner_barriers));',
+        '    /* No firmware is run. Discard initialization-only asynchronous work so\n'
+        '     * this queue-identity probe cannot later execute an old CPU-AS update. */\n'
+        '    qemu_mutex_lock(&cpu->work_mutex);\n    free_queued_cpu_work(cpu);\n    qemu_mutex_unlock(&cpu->work_mutex);')
+    corrected = once(corrected, '    CHECK(owner_barriers == 2);\n', '')
+    corrected = once(corrected,
+        '    printf("CPU address-space owner barriers: completed=%u initial=1 unregister=1\\n", owner_barriers);\n    fflush(stdout);\n', '')
+    if corrected != prior.read_text(): raise ValueError('CPU-AS probe changed beyond owner-servicing corrections')
+    for report, producer, duplicate, checks in [(before, acceptance, 1, 7), (current, identity, 0, 12),
+                                               (component, identity, 1, 10)]:
         if (not report['passed'] or report['returncode'] or report['submissions'] != 2 or
             report['duplicates'] != duplicate or report['checks'] != checks or
             report['retired'] != 1-duplicate or report['freed'] != 1-duplicate or
@@ -61,8 +85,12 @@ def verify(args, inventory, identity):
         own['spdx'] != ['GPL-3.0-or-later'] or own['historical_contributions_clause'] or
         own['sha256'] != sha((ROOT/'engine/integration/qemu-static/cpu-address-space-retire.inc').read_bytes())):
         raise ValueError('CPU-AS deferred-free helper not compiled from owned source')
-    for executable, report in [(directory/'lqemu-cpu-address-space-test.exe', before),
-        (args.exe.parent/'lqemu-cpu-address-space-test.exe', current),
+    if sha((directory/'lqemu-cpu-address-space-test.exe').read_bytes()) != before['executableSha256']:
+        raise ValueError('archived unsafe probe executable changed')
+    # The archived executable has a demonstrated callback lifetime defect.
+    # Preserve its evidence, but replay the old physical backend with the
+    # repaired harness instead of re-executing a use-after-free.
+    for executable, report in [(args.exe.parent/'lqemu-cpu-address-space-test.exe', current),
         (args.exe.parent/'lqemu-cpu-address-space-reference-component-test.exe', component)]:
         if sha(executable.read_bytes()) != report['executableSha256']:
             raise ValueError('CPU-AS probe executable changed')
@@ -73,9 +101,12 @@ def verify(args, inventory, identity):
         if (run.returncode or not marker or list(map(int, marker.groups())) !=
             [report[k] for k in ('checks', 'submissions', 'duplicates', 'retired', 'freed')]):
             raise ValueError('CPU-AS queue probe no longer reproduces recorded behavior')
+        if report.get('ownerBarriersCompleted') != 2 or 'CPU address-space owner barriers: completed=2 initial=1 unregister=1' not in run.stdout:
+            raise ValueError('CPU-AS actual owner barriers not completed')
     return {'cpuAddressSpaceEmbeddedRcuHeadNotRequeued': True,
         'cpuAddressSpaceStorageFreeUsesSeparateRcuNode': True,
-        'cpuAddressSpaceFrozenOracleReplayed': True, 'cpuAddressSpaceReferenceComponentReplayed': True,
+        'cpuAddressSpaceFrozenOracleReplayed': False, 'cpuAddressSpaceUnsafeFrozenOraclePreserved': True,
+        'cpuAddressSpaceReferenceComponentReplayed': True, 'cpuAddressSpaceOwnerBarriersCompleted': 2,
         'cpuAddressSpaceLiveRcuCompletionObserved': True,
         'cpuAddressSpaceContractsSha256': sha(args.cpu_address_space_contracts.read_bytes()),
         'cpuAddressSpaceReferenceContractsSha256': sha(args.cpu_address_space_reference_contracts.read_bytes()),

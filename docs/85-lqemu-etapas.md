@@ -4751,3 +4751,39 @@ A observação e o backtrace estão em
 É necessário corrigir a propriedade/atendimento da fila no harness e validar
 essa mudança com o produtor anterior; não remover a verificação nem tratar
 essa execução como aceite positivo. A auditoria consolidada continua pendente.
+
+Correção do harness CPU-AS: o trabalho inicial passou a ser atendido com
+run_on_cpu, sem descarte da fila. Um wrapper de memory_listener_unregister
+chama a implementação real e envia outra barreira run_on_cpu antes de
+retornar ao destrutor, enquanto CPUAddressSpace ainda existe. As duas
+barreiras verificam a thread dona e a CPU parada. O teste de identidade dos
+nós RCU e as verificações de callbacks permanecem preservados.
+
+A candidata passou 12 checks, duas submissões distintas e ambos os callbacks
+RCU concluídos; o backend físico antigo, recompilado com os demais objetos
+atuais, passou 10 checks e reproduziu uma dupla submissão, retida pelo probe.
+Ambos completaram as duas barreiras reais. O fonte anterior do harness foi
+congelado em `reference/cpu-address-space-before-owner-barrier.c`; o gate
+confere que a diferença se limita ao atendimento da dona. O executável
+histórico inseguro e seu resultado continuam conferidos por hash, mas não
+são reexecutados. `cpuAddressSpaceFrozenOracleReplayed` passa explicitamente
+a false; a reprodução atual usa o controle de componente corrigido.
+
+Aceite composto concluído após a correção do harness e a atualização da
+contagem da interface de parada: a unidade CPU unrealize é seu quinto
+consumidor, conferido pela fonte própria e pelo inventário. Resultados em
+`engine/integration/qemu-static/results/2026-12-19-cpu-unrealize.json` e
+`2026-12-19-cpu-unrealize-notice-audit.json`. A produção permaneceu com os
+mesmos EXE/DLL/Core já medidos; somente os executáveis dos probes foram
+religados para corrigir o atendimento da fila.
+
+Passaram os nove casos de registros CPU, contratos históricos de CPU-AS/RCU,
+TCG/protocolo/I/O, recursos Windows, memória/API/interfaces, 56 comparações
+de firmware, seis recargas MMIO, seis casos GDB, duas placas, 12 execuções
+CPU/FP, 22 testes do motor e dois testes específicos do Core. A regressão de
+junção nativa/TLS também foi reexecutada. Inventário: **691 objetos, 690 fontes,
+722 inclusões; 160 outputs, 134 compilados e 73 exclusões**. A auditoria
+mantém 258 revisões, 142 heranças, 57 gerados e seis expressões pendentes.
+O aceite continua restrito ao perfil experimental; CPUState e suas alocações
+ARM, dispositivos, RAM, unload e velocidades efetivas até 3,00× não estão
+concluídos.

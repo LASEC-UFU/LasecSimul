@@ -1456,3 +1456,17 @@ fontes e assertions do objeto ligado. Resultado restrito em
 `results/2026-12-19-cpu-unrealize-registrations.json`. Integração ao gate
 composto e nova auditoria consolidada ainda pendentes. A opção permanece
 experimental e desligada por padrão.
+
+O checkpoint CPU unrealize foi integrado ao gate composto em
+`results/2026-12-19-cpu-unrealize.json`, com auditoria correspondente:
+160 outputs/134 compilados/73 exclusões e 691 objetos/690 fontes/722 inclusões.
+Os limites do checkpoint sobre CPUState/RAM/dispositivos/unload permanecem.
+
+O probe CPU-AS agora usa duas barreiras reais na dona, incluindo a última
+atualização produzida por memory_listener_unregister. A candidata conclui
+12 checks e o backend anterior recompilado como controle de componente,
+10 checks. A dupla submissão antiga continua observada e retida. O harness
+anterior com uso após free fica preservado por hash e não é reexecutado;
+cpuAddressSpaceFrozenOracleReplayed é explicitamente false. O gate compara
+o fonte congelado em reference/cpu-address-space-before-owner-barrier.c e
+preserva todas as verificações originais de identidade RCU/callbacks.

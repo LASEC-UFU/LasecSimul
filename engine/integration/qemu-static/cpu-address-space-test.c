@@ -9,6 +9,7 @@
 #include "exec/memory.h"
 #include "sysemu/sysemu.h"
 #include "sysemu/runstate.h"
+#include "sysemu/cpus.h"
 
 static unsigned checks;
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "CPU AS check: %d %s\n", __LINE__, #x); abort(); } ++checks; } while (0)
@@ -18,6 +19,24 @@ static unsigned submitted;
 static __thread bool capture;
 static int retired, freed;
 static RCUCBFunc *retire_callback, *free_callback;
+static unsigned owner_barriers;
+void __real_memory_listener_unregister(MemoryListener *);
+void __wrap_memory_listener_unregister(MemoryListener *);
+static void owner_barrier(CPUState *cpu, run_on_cpu_data data)
+{
+    unsigned *completed = data.host_ptr;
+    CHECK(current_cpu == cpu && qemu_cpu_is_self(cpu) && !cpu->running);
+    ++*completed;
+}
+void __wrap_memory_listener_unregister(MemoryListener *listener)
+{
+    __real_memory_listener_unregister(listener);
+    if (capture) {
+        /* physmem has not freed CPUAddressSpace yet. Its final commit must
+         * execute on the real owner before this wrapper returns to destroy. */
+        run_on_cpu(first_cpu, owner_barrier, RUN_ON_CPU_HOST_PTR(&owner_barriers));
+    }
+}
 void __real_call_rcu1(struct rcu_head *, RCUCBFunc *);
 void __wrap_call_rcu1(struct rcu_head *, RCUCBFunc *);
 void __wrap_call_rcu1(struct rcu_head *head, RCUCBFunc *callback)
@@ -46,15 +65,14 @@ int main(int argc, char **argv)
     CHECK(cpu && !cpu->running && cpu->num_ases == 1 && cpu->cpu_ases_count == 1);
     AddressSpace *space = cpu->as;
     CHECK(space && cpu->cpu_ases);
-    /* No firmware is run. Discard initialization-only asynchronous work so
-     * this queue-identity probe cannot later execute an old CPU-AS update. */
-    qemu_mutex_lock(&cpu->work_mutex);
-    free_queued_cpu_work(cpu);
-    qemu_mutex_unlock(&cpu->work_mutex);
+    /* Service initialization work on the real owner, without running guest
+     * instructions. BQL is released by the synchronous queue wait. */
+    run_on_cpu(cpu, owner_barrier, RUN_ON_CPU_HOST_PTR(&owner_barriers));
     rcu_read_lock();
     capture = true;
     cpu_address_space_destroy(cpu, 0);
     capture = false;
+    CHECK(owner_barriers == 2);
     CHECK(cpu->as == NULL && cpu->cpu_ases == NULL && cpu->cpu_ases_count == 0);
     CHECK(submitted >= 2);
     unsigned duplicates = 0, retire_index = UINT_MAX;
@@ -80,6 +98,8 @@ int main(int argc, char **argv)
     }
     printf("CPU address-space retirement: checks=%u submissions=%u duplicates=%u retired=%d freed=%d\n",
            checks, submitted, duplicates, qatomic_read(&retired), qatomic_read(&freed));
+    fflush(stdout);
+    printf("CPU address-space owner barriers: completed=%u initial=1 unregister=1\n", owner_barriers);
     fflush(stdout);
     qemu_system_shutdown_request(SHUTDOWN_CAUSE_HOST_QMP_QUIT);
     return qemu_default_main();
