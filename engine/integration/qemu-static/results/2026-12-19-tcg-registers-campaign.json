@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "scope": "little-endian scalar register bridge component; no production or complete public CPU API acceptance",
+  "positiveChecksPerClock": 185,
+  "negativeControlsRejected": 6,
+  "negativeFailureExpressions": {
+    "drop-write": "get(cpu,reg,32)==(reg==13 ? value&~3u : reg==15 ? value&~1u : value)",
+    "truncate64": "get(cpu,reg,64)==value",
+    "pretend-system-write": "lq_tcg_gdb_set_le(cpu,msp_reg,before)==-ENOTSUP"
+  },
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+  "baseInventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+  "baseGdbSourceSha256": "8a45350f367777b926db7563316b22fd75c5aa09835b35e8d2c9f4d972cfe008",
+  "reports": {
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-registers-controls.json": "0dde4475865d98023007ebb97422af45b78274e65080b96e03d53a816eaf2ccd",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-registers-legacy.json": "06af7d2fbf155f0c8cf0aa5a1884492ae74641ea4b3d471033a98791eea0fe2b",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-registers-negative-legacy-drop-write.json": "9b9151f79c3c630e59eaed8af01216d4db98053a0b660088ff011f576dd86efd",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-registers-negative-legacy-pretend-system-write.json": "b3c8a827f5b0cac07355fe754394194756885b6b8cf63e8892d2f66eb88e99fc",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-registers-negative-legacy-truncate64.json": "6624a09c9efe77d66faec7c2e4ce01db3cb0be1a0911439f727ee2c51f1f436c",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-registers-negative-rational-drop-write.json": "a03202ce6e77308bc87d76a25c76058022e0de87b92945d992c711d9f836b130",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-registers-negative-rational-pretend-system-write.json": "0557a15e22c627628aa5da44c90346aeeff26737519effeb1600b902ac62e6df",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-registers-negative-rational-truncate64.json": "be63b9442a65ca3acc812095348722aaba6ac09a7469a57f9328575defe1d149",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-registers-rational.json": "bb67fdc982cc3560f72e69e10c681e37395f4d2fe5bfde297f488c422d584db4"
+  },
+  "driverSha256": "d7e82571710f02f49afd3950188b0f6ccb26e49bfb4215a193101a153a7d9d95",
+  "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\nroot=Path('engine/integration/qemu-static/results')\nsha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nchecks=[]\nfor clock in ['legacy','rational']:\n    for control in ['normal','drop-write','truncate64','pretend-system-write']:\n        d=test(q/'out-module',clock,root/'2026-12-19-host-audio-full.json','registers','normal','normal',Path('engine/build/audit/p5-host-audio-inventory.json'),control)\n        suffix=clock if control=='normal' else 'negative-'+clock+'-'+control\n        p=root/('2026-12-19-tcg-registers-'+suffix+'.json');p.write_text(json.dumps(d,indent=2)+'\\n')\n        if control=='normal':assert d['passed']\n        else:\n            assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n            marker={'drop-write':'core write ignored','truncate64':'64-bit read truncated','pretend-system-write':'unsupported write reported as success'}[control]\n            assert marker in d['output']\n            checks.append({'clock':clock,'control':control,'rejected':True,'report':str(p),'reportSha256':sha(p)})\n        print('verified '+clock+' '+control,flush=True)\nsummary={'passed':True,'scope':'three deliberately faulty register bridges rejected under both clocks; underlying six execution reports intentionally have passed=false','driverSha256':sha(Path(__file__)),'driverSource':Path(__file__).read_text(),'checks':checks}\n(root/'2026-12-19-tcg-registers-controls.json').write_text(json.dumps(summary,indent=2)+'\\n')\r\n"
+}

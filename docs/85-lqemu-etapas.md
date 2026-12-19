@@ -5526,3 +5526,54 @@ O registro `2026-12-19-tcg-debug-memory-campaign.json` vincula os oito
 ensaios finais ao mesmo runtime e preserva separadamente a falha inicial
 de montagem; os hashes de executáveis, objetos, fontes e driver foram
 conferidos antes do commit.
+
+### 19/12/2026 — Ponte de registradores sobre o despachante real do GDB
+
+Implementadas `lq_tcg_gdb_get_le` e `lq_tcg_gdb_set_le` em
+`engine/cpu/tcg/registers.inc`, com interface em `registers.h`. A ponte chama
+os callbacks registrados pela CPU no despachante existente, sem reproduzir
+o layout privado de `GDBRegisterState` ou codificar bases numéricas da FPU.
+Aceita registros little-endian de 32 ou 64 bits, na thread dona, sob BQL e
+entre execuções. Índices inválidos, larguras maiores e overflow de valor
+de 32 bits são recusados; leituras falhas preservam valor/largura de saída.
+Uma escrita não implementada pelo callback retorna `-ENOTSUP`.
+
+O driver cria um executável de componente com um despachante composto:
+inclui o fonte original completo e acrescenta a ponte própria. Não modifica
+esse fonte no checkout QEMU nem sobrescreve seu objeto. A seleção do comando
+de compilação usa o objeto **system** exato do inventário aceito; o mesmo
+arquivo também tem uma variante user que não serve para esse runtime.
+O driver confere a identidade do inventário, hash do fonte, objeto original,
+substituição única no link e hashes dos demais objetos e EXE/DLL antes/depois.
+
+[M] Passaram **185 verificações em cada relógio, legado e racional**.
+Foram escritos/lidos os 16 registradores inteiros, D0–D15 e FPSCR; lidos
+MSP, PSP, PRIMASK, BASEPRI, FAULTMASK e CONTROL. As máscaras reais do GDB
+alinham SP/PC e preservam o campo de exceção do xPSR. No produtor medido,
+D0 é 26, FPSCR 42 e MSP 43; os índices foram consultados no registro público
+de features, sem embuti-los na ponte. O teste injeta somente na fixture um
+registro de 128 bits para comprovar recusa e ausência de chamada ao setter.
+
+As escritas também conduziram execução real: R0=9 seguido de `adds r0,#1`
+produziu 10. Escrever D0=`0x400000003f800000` e executar `vmov r0,s0`
+produziu `0x3f800000` (1065353216), conferindo o valor na CPU, além de
+roundtrips pelo protocolo de callbacks. O código VFP da fixture foi
+conferido pelo assembler/disassembler Cortex-M4/FPv4-SP-D16.
+
+Seis controles negativos (três por relógio), exclusivos da fixture,
+detectaram escrita ignorada, leitura de 64 bits truncada e sucesso falso
+para escrita M-system não suportada. Esses relatórios mantêm `passed=false`,
+com resumo separado. As funções da ponte não contêm esses desvios.
+Resultados em `engine/integration/qemu-static/results/2026-12-19-tcg-registers-*`.
+
+O backend original ainda tem setter M-system não implementado. A tentativa
+de escrever MSP foi recusada e o valor permaneceu igual. Essa limitação
+continua pendente, assim como a tabela `LqCpuEngine` completa, instalação
+no perfil, breakpoints/watchpoints, save/load, criação/mapeamento/destruição
+e as demais etapas. O despachante original e seus avisos foram preservados;
+isso é uma ponte de integração, não uma reescrita da biblioteca GDB.
+Não houve novo aceite composto nem promoção dos EXE/DLL do produto, e o
+aceite integral das cinco velocidades do sistema continua aberto.
+O registro `2026-12-19-tcg-registers-campaign.json` vincula os oito ensaios
+finais ao inventário e ao despachante originais, incluindo os checks de
+falha específicos dos controles negativos e os hashes dos novos objetos.

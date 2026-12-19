@@ -119,3 +119,39 @@ As evidências usam `results/2026-12-19-tcg-debug-memory-*` no diretório de
 integração. O novo código não foi instalado no EXE/DLL do perfil. O backend
 completo da API pública, registradores, breakpoints/watchpoints, estado,
 criação/mapeamento e destruição ainda precisam ser integrados.
+
+## Registradores pela numeração real do GDB
+
+`registers.inc` acrescenta `lq_tcg_gdb_get_le` e `lq_tcg_gdb_set_le` ao
+despachante existente do GDB. A ponte usa seus callbacks registrados, sem
+copiar a estrutura privada da tabela ou fixar o índice inicial da FPU.
+Aceita valores little-endian de 32/64 bits e exige a dona, BQL e CPU entre
+fatias. Leituras recusadas preservam valor/largura; índices inexistentes,
+registradores maiores que 64 bits e overflow de escrita de 32 bits são
+recusados. Uma escrita que o backend não implementa retorna `-ENOTSUP`.
+
+```powershell
+python engine/integration/qemu-static/test_tcg_prepared_run.py <build-qemu> --probe registers --clock legacy --acceptance <aceite.json> --inventory <inventario.json> --output <regs-legado.json>
+python engine/integration/qemu-static/test_tcg_prepared_run.py <build-qemu> --probe registers --clock rational --acceptance <aceite.json> --inventory <inventario.json> --output <regs-racional.json>
+```
+
+O executável de componente troca somente o `main` e o objeto do despachante.
+Esse objeto inclui o fonte original inteiro e a ponte própria. O inventário
+aceito identifica o fonte/objeto e o comando de compilação da variante
+**system**, distinguindo-a da variante user do mesmo arquivo. Os objetos
+originais e os EXE/DLL aceitos não são sobrescritos. O novo objeto e seus
+comandos/hashes ficam registrados nos relatórios.
+
+Passaram 185 verificações por relógio: 16 registradores inteiros, D0–D15,
+FPSCR, leitura de seis registradores M-system, máscaras de SP/PC e proteção
+do campo de exceção do xPSR. Escritas pela ponte conduzem `adds r0,#1` e
+`vmov r0,s0` reais, verificando também a interpretação dos bits da FPU.
+Um registrador sintético de 128 bits, exclusivo da fixture, verifica recusa
+sem chamar seu setter. Os seis controles negativos detectam escrita ignorada,
+truncamento de 64 bits e sucesso falso para escrita não suportada.
+
+O callback M-system do backend atual retorna zero para escrita. A ponte
+reporta essa limitação, conferida com MSP; não implementa silenciosamente
+um setter alternativo. Escritas M-system, backend público completo,
+instalação na composição de produção, estado, criação e destruição continuam
+pendentes. A implementação GDB original e seus avisos permanecem retidos.
