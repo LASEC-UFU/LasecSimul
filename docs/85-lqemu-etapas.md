@@ -5243,3 +5243,46 @@ aceite funcional de I2S STM32 a preservar ou declarar concluído. Implementar
 I2S/DMA e conferir tempo/eventos nas velocidades **1,00×, 1,50×, 2,00×,
 2,50× e 3,00×** continua sendo requisito do motor. Nenhum fonte instalado,
 EXE/DLL/Core ou contagem de notices foi alterado por esta inspeção.
+
+### 19/12/2026 — Exclusão de componente do áudio do hospedeiro
+
+A composição `stage_mcu_profile.py` agora inclui `stage_mcu_host_audio.py`.
+Ela retira os oito fontes de áudio identificados acima e também
+`replay/replay-audio.c`, que dependia das conversões de `mixeng.c`. O arquivo
+próprio `no-host-audio.c` mantém somente a fronteira de inicialização,
+consulta vazia, ajuda e recusas. Não implementa `AUD_read`/`AUD_write` falsos,
+não registra backend, timer, placa, callback ou saída de som. Os modelos
+SPI/I2S/DMA não foram alterados por essa exclusão.
+
+O EXE e a DLL recompilaram. O inventário de componente tem **682 objetos,
+681 fontes e 720 inclusões**, sem inputs mais recentes que os objetos. O
+produtor anterior aceito foi preservado em `dist-cpu-debug-before-host-audio`,
+com EXE/DLL, inventário e os três arquivos Meson afetados, antes da instalação.
+O verificador exige o inventário e hashes desse aceite e reproduz a projeção
+dos arquivos Meson a partir da referência preservada.
+
+`test_host_audio.py` observou o backend `none,id=host_audio_probe` no produtor
+anterior e a lista vazia no novo, repetiu consultas e conferiu que estado CPU
+e nós de bloco não mudaram. Passaram cinco recusas explícitas de inicialização
+(`none`, `wav`, `dsound`, `-audio none` e `-audio none,model=ac97`), sem arquivo
+WAV criado, e dois caminhos de ajuda. O pedido de propriedade na inicialização
+confirma a propriedade ausente da máquina STM32. Pedidos QOM continuam recusados
+pelo gate QOM anterior; eles **não exercitam os helpers internos de propriedade
+de áudio**. As primeiras versões do teste presumiam incorretamente que esses
+pedidos alcançariam o setter; a inspeção do gate corrigiu essa suposição, sem
+alterar o comportamento do QEMU para satisfazer o teste.
+
+`verify_host_audio.py` confirmou os nove fontes ausentes, 13 símbolos privados
+ausentes nos dois binários e 13 símbolos de fronteira presentes, vinculando os
+comandos/respostas ao mesmo produtor. Evidências em
+`results/2026-12-19-host-audio-contracts.json` e
+`results/2026-12-19-host-audio-component.json`, sob
+`engine/integration/qemu-static/`. EXE `a54fd1f0…`, DLL `65242389…`.
+O gate composto exige `--host-audio-contracts`, `--host-audio-reference-dir`
+e `--host-audio-reference-acceptance` para qualquer produtor com essa fronteira.
+
+Esse é um aceite de **componente**. A campanha composta para os novos bytes
+foi iniciada com relatórios próprios `2026-12-19-host-audio-full-*`; nenhum
+resultado antigo de runtime foi promovido para esses bytes. A conclusão da
+campanha, promoção de binários, aprovação de distribuição/licenças e as demais
+etapas do LQEMU não estão incluídas neste aceite de componente.

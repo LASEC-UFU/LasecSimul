@@ -1,0 +1,485 @@
+{
+  "passed": true,
+  "fixtureSha256": "f50b3ecad357463c24c7abecda12cdbead3fa8bfc0249585bdbca0715e090762",
+  "runs": [
+    {
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-cpu-debug-before-host-audio\\qemu-system-arm.exe",
+        "-M",
+        "stm32f405-simul",
+        "-S",
+        "-nodefaults",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-audiodev",
+        "none,id=host_audio_probe"
+      ],
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "query-status",
+          "id": 1
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 2
+        },
+        {
+          "execute": "query-audiodevs",
+          "id": 3
+        },
+        {
+          "execute": "qom-set",
+          "id": 4,
+          "arguments": {
+            "path": "/machine",
+            "property": "audiodev",
+            "value": "missing_host_audio_probe"
+          }
+        },
+        {
+          "execute": "query-audiodevs",
+          "id": 5
+        },
+        {
+          "execute": "qom-set",
+          "id": 6,
+          "arguments": {
+            "path": "/machine",
+            "property": "audiodev",
+            "value": "missing_host_audio_probe"
+          }
+        },
+        {
+          "execute": "query-status",
+          "id": 7
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 8
+        },
+        {
+          "execute": "quit",
+          "id": 9
+        }
+      ],
+      "replies": [
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": {
+            "status": "prelaunch",
+            "running": false
+          },
+          "id": 1
+        },
+        {
+          "return": [],
+          "id": 2
+        },
+        {
+          "return": [
+            {
+              "timer-period": 10000,
+              "driver": "none",
+              "in": {
+                "mixing-engine": true,
+                "voices": 1,
+                "channels": 2,
+                "format": "s16",
+                "fixed-settings": true,
+                "frequency": 44100
+              },
+              "id": "host_audio_probe",
+              "out": {
+                "mixing-engine": true,
+                "voices": 1,
+                "channels": 2,
+                "format": "s16",
+                "fixed-settings": true,
+                "frequency": 44100
+              }
+            }
+          ],
+          "id": 3
+        },
+        {
+          "id": 4,
+          "error": {
+            "class": "GenericError",
+            "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "return": [
+            {
+              "timer-period": 10000,
+              "driver": "none",
+              "in": {
+                "mixing-engine": true,
+                "voices": 1,
+                "channels": 2,
+                "format": "s16",
+                "fixed-settings": true,
+                "frequency": 44100
+              },
+              "id": "host_audio_probe",
+              "out": {
+                "mixing-engine": true,
+                "voices": 1,
+                "channels": 2,
+                "format": "s16",
+                "fixed-settings": true,
+                "frequency": 44100
+              }
+            }
+          ],
+          "id": 5
+        },
+        {
+          "id": 6,
+          "error": {
+            "class": "GenericError",
+            "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "return": {
+            "status": "prelaunch",
+            "running": false
+          },
+          "id": 7
+        },
+        {
+          "return": [],
+          "id": 8
+        },
+        {
+          "return": {},
+          "id": 9
+        }
+      ],
+      "statusBefore": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "statusAfter": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "nodesBefore": [],
+      "nodesAfter": [],
+      "output": "",
+      "producer": "reference",
+      "exeSha256": "af931337c92315348bb283b80087586ae7c38cd9b69661a75f6baa9917e1d07c",
+      "dllSha256": "db7c67596163c4f5487c92c3bca19223db3f8ecbefda233cde01370902183346"
+    },
+    {
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "-M",
+        "stm32f405-simul",
+        "-S",
+        "-nodefaults",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none"
+      ],
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "query-status",
+          "id": 1
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 2
+        },
+        {
+          "execute": "query-audiodevs",
+          "id": 3
+        },
+        {
+          "execute": "qom-set",
+          "id": 4,
+          "arguments": {
+            "path": "/machine",
+            "property": "audiodev",
+            "value": "missing_host_audio_probe"
+          }
+        },
+        {
+          "execute": "query-audiodevs",
+          "id": 5
+        },
+        {
+          "execute": "qom-set",
+          "id": 6,
+          "arguments": {
+            "path": "/machine",
+            "property": "audiodev",
+            "value": "missing_host_audio_probe"
+          }
+        },
+        {
+          "execute": "query-status",
+          "id": 7
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 8
+        },
+        {
+          "execute": "quit",
+          "id": 9
+        }
+      ],
+      "replies": [
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": {
+            "status": "prelaunch",
+            "running": false
+          },
+          "id": 1
+        },
+        {
+          "return": [],
+          "id": 2
+        },
+        {
+          "return": [],
+          "id": 3
+        },
+        {
+          "id": 4,
+          "error": {
+            "class": "GenericError",
+            "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "return": [],
+          "id": 5
+        },
+        {
+          "id": 6,
+          "error": {
+            "class": "GenericError",
+            "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "return": {
+            "status": "prelaunch",
+            "running": false
+          },
+          "id": 7
+        },
+        {
+          "return": [],
+          "id": 8
+        },
+        {
+          "return": {},
+          "id": 9
+        }
+      ],
+      "statusBefore": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "statusAfter": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "nodesBefore": [],
+      "nodesAfter": [],
+      "output": "",
+      "producer": "candidate",
+      "exeSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+      "dllSha256": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6"
+    }
+  ],
+  "startup": [
+    {
+      "case": "none",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "-M",
+        "stm32f405-simul",
+        "-S",
+        "-nodefaults",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-audiodev",
+        "none,id=probe"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -audiodev none,id=probe: Host audio is unavailable in the LQEMU MCU library profile\n",
+      "waveFileExists": false,
+      "expectedDiagnostic": "Host audio is unavailable in the LQEMU MCU library profile"
+    },
+    {
+      "case": "wav",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "-M",
+        "stm32f405-simul",
+        "-S",
+        "-nodefaults",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-audiodev",
+        "wav,id=probe,path=C:/Users/ADMINI~1/AppData/Local/Temp/lqemu-host-audio-hcu1rkq_/must-not-exist.wav"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -audiodev wav,id=probe,path=C:/Users/ADMINI~1/AppData/Local/Temp/lqemu-host-audio-hcu1rkq_/must-not-exist.wav: Host audio is unavailable in the LQEMU MCU library profile\n",
+      "waveFileExists": false,
+      "expectedDiagnostic": "Host audio is unavailable in the LQEMU MCU library profile"
+    },
+    {
+      "case": "dsound",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "-M",
+        "stm32f405-simul",
+        "-S",
+        "-nodefaults",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-audiodev",
+        "dsound,id=probe"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -audiodev dsound,id=probe: Host audio is unavailable in the LQEMU MCU library profile\n",
+      "waveFileExists": false,
+      "expectedDiagnostic": "Host audio is unavailable in the LQEMU MCU library profile"
+    },
+    {
+      "case": "audio-default",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "-M",
+        "stm32f405-simul",
+        "-S",
+        "-nodefaults",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-audio",
+        "none"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -audio none: Host audio is unavailable in the LQEMU MCU library profile\n",
+      "waveFileExists": false,
+      "expectedDiagnostic": "Host audio is unavailable in the LQEMU MCU library profile"
+    },
+    {
+      "case": "audio-model",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "-M",
+        "stm32f405-simul",
+        "-S",
+        "-nodefaults",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-audio",
+        "none,model=ac97"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -audio none,model=ac97: Host audio is unavailable in the LQEMU MCU library profile\n",
+      "waveFileExists": false,
+      "expectedDiagnostic": "Host audio is unavailable in the LQEMU MCU library profile"
+    },
+    {
+      "case": "machine-property",
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "-M",
+        "stm32f405-simul",
+        "-S",
+        "-nodefaults",
+        "-display",
+        "none",
+        "-serial",
+        "null",
+        "-monitor",
+        "none",
+        "-M",
+        "stm32f405-simul,audiodev=probe"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Property 'stm32f405-simul-machine.audiodev' not found\n",
+      "waveFileExists": false,
+      "expectedDiagnostic": "Property 'stm32f405-simul-machine.audiodev' not found"
+    }
+  ],
+  "help": [
+    {
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "-audio",
+        "help"
+      ],
+      "returncode": 0,
+      "stdout": "Host audio is unavailable in the LQEMU MCU library profile\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "-audio",
+        "none,model=help"
+      ],
+      "returncode": 0,
+      "stdout": "Host audio is unavailable in the LQEMU MCU library profile\n",
+      "stderr": ""
+    }
+  ],
+  "scope": "real old none backend; candidate empty QMP list, five host-audio startup refusals, unchanged QOM refusal and absent STM32 machine property, two help paths; internal audio property helpers and MCU I2S/DMA are not exercised"
+}

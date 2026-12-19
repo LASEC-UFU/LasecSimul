@@ -1588,3 +1588,26 @@ avisos reconhecidos nos comentários iniciais. A comparação está em
 `results/2026-12-19-complete-gnu-notice-delta.json`. Os relatórios anteriores
 permanecem preservados. Reconhecer um aviso não é reescrever uma biblioteca,
 resolver compatibilidade de licenças ou aprovar distribuição.
+
+### Exclusão de áudio do hospedeiro
+
+`stage_mcu_host_audio.py` faz parte da composição única. Retira nove fontes
+do áudio/replay de áudio do hospedeiro, mantendo somente a fronteira própria
+de consulta vazia, ajuda, inicialização sem recursos e recusas explícitas.
+Não fornece implementações silenciosas de `AUD_read`/`AUD_write`. Os modelos
+de sinais do MCU e o áudio do Core são requisitos separados; I2S STM32,
+DMA e o aceite integral das cinco velocidades até 3× continuam pendentes.
+
+```sh
+python engine/integration/qemu-static/test_host_audio.py --reference <anterior.exe> --candidate <novo.exe> --output <contratos.json>
+python engine/integration/qemu-static/verify_host_audio.py --source <src> --inventory <inventario> --exe <novo.exe> --dll <nova.dll> --host-audio-contracts <contratos.json> --host-audio-reference-dir <anterior> --host-audio-reference-acceptance <aceite-anterior.json> --output <componente.json>
+```
+
+A referência preserva EXE/DLL, inventário e `audio/meson.build`,
+`hw/audio/meson.build`, `replay/meson.build`. O verificador vincula proveniência,
+projeção de build, símbolos, comandos e respostas reais aos produtores.
+O gate composto exige os três argumentos `--host-audio-*` acima quando essa
+fronteira estiver compilada. `results/2026-12-19-host-audio-component.json`
+é um aceite de componente, separado do aceite composto dos novos bytes.
+O teste não declara executar os helpers internos de propriedades: QOM
+externo já era indisponível e a máquina STM32 não possui `audiodev`.

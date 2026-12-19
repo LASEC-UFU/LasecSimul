@@ -38,6 +38,8 @@ if __name__ == "__main__":
     parser.add_argument("--vm-services-contracts", type=Path)
     parser.add_argument("--vm-services-reference-dir", type=Path)
     parser.add_argument("--vm-services-reference-acceptance", type=Path)
+    for name in ('contracts', 'reference-dir', 'reference-acceptance'):
+        parser.add_argument('--host-audio-' + name, type=Path)
     parser.add_argument("--host-platform-contracts", type=Path)
     parser.add_argument("--host-platform-reference-contracts", type=Path)
     parser.add_argument("--host-platform-reference-dir", type=Path)
@@ -981,6 +983,12 @@ if __name__ == "__main__":
         cpu_evidence.update(verify(args, inventory, identity))
     if args.vm_services_contracts:
         from verify_vm_services import verify
+        cpu_evidence.update(verify(args, inventory, identity))
+    if 'audio/lqemu-no-host-audio.c' in inventory['sources']:
+        if not all((args.host_audio_contracts, args.host_audio_reference_dir,
+                    args.host_audio_reference_acceptance)):
+            raise ValueError('host-audio exclusion requires bound runtime evidence and baseline')
+        from verify_host_audio import verify
         cpu_evidence.update(verify(args, inventory, identity))
     if args.host_platform_contracts:
         from verify_host_platform import verify
