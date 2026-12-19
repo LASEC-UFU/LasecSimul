@@ -1,0 +1,257 @@
+{
+  "passed": true,
+  "rounds": 6,
+  "expected": false,
+  "trace": true,
+  "selftest": false,
+  "checks": [
+    {
+      "label": "reload 0 actual firmware executed",
+      "passed": true
+    },
+    {
+      "label": "reload 0 debugger attached to stopped guest",
+      "passed": true
+    },
+    {
+      "label": "reload 0 real GDB breakpoint and watchpoint installed",
+      "passed": true
+    },
+    {
+      "label": "reload 0 actual debug list ownership observed after stop",
+      "passed": true
+    },
+    {
+      "label": "reload 0 no cleanup without prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 0 Core still responds",
+      "passed": true
+    },
+    {
+      "label": "reload 1 actual firmware executed",
+      "passed": true
+    },
+    {
+      "label": "reload 1 debugger attached to stopped guest",
+      "passed": true
+    },
+    {
+      "label": "reload 1 real GDB breakpoint and watchpoint installed",
+      "passed": true
+    },
+    {
+      "label": "reload 1 guest clock advanced after GDB continue",
+      "passed": true
+    },
+    {
+      "label": "reload 1 actual debug list ownership observed after stop",
+      "passed": true
+    },
+    {
+      "label": "reload 1 no cleanup without prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 1 Core still responds",
+      "passed": true
+    },
+    {
+      "label": "reload 2 actual firmware executed",
+      "passed": true
+    },
+    {
+      "label": "reload 2 debugger attached to stopped guest",
+      "passed": true
+    },
+    {
+      "label": "reload 2 real GDB breakpoint and watchpoint installed",
+      "passed": true
+    },
+    {
+      "label": "reload 2 actual debug list ownership observed after stop",
+      "passed": true
+    },
+    {
+      "label": "reload 2 no cleanup without prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 2 Core still responds",
+      "passed": true
+    },
+    {
+      "label": "reload 3 actual firmware executed",
+      "passed": true
+    },
+    {
+      "label": "reload 3 debugger attached to stopped guest",
+      "passed": true
+    },
+    {
+      "label": "reload 3 real GDB breakpoint and watchpoint installed",
+      "passed": true
+    },
+    {
+      "label": "reload 3 guest clock advanced after GDB continue",
+      "passed": true
+    },
+    {
+      "label": "reload 3 actual debug list ownership observed after stop",
+      "passed": true
+    },
+    {
+      "label": "reload 3 no cleanup without prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 3 Core still responds",
+      "passed": true
+    },
+    {
+      "label": "reload 4 actual firmware executed",
+      "passed": true
+    },
+    {
+      "label": "reload 4 debugger attached to stopped guest",
+      "passed": true
+    },
+    {
+      "label": "reload 4 real GDB breakpoint and watchpoint installed",
+      "passed": true
+    },
+    {
+      "label": "reload 4 actual debug list ownership observed after stop",
+      "passed": true
+    },
+    {
+      "label": "reload 4 no cleanup without prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 4 Core still responds",
+      "passed": true
+    },
+    {
+      "label": "reload 5 actual firmware executed",
+      "passed": true
+    },
+    {
+      "label": "reload 5 debugger attached to stopped guest",
+      "passed": true
+    },
+    {
+      "label": "reload 5 real GDB breakpoint and watchpoint installed",
+      "passed": true
+    },
+    {
+      "label": "reload 5 guest clock advanced after GDB continue",
+      "passed": true
+    },
+    {
+      "label": "reload 5 actual debug list ownership observed after stop",
+      "passed": true
+    },
+    {
+      "label": "reload 5 no cleanup without prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 5 Core still responds",
+      "passed": true
+    }
+  ],
+  "instances": [
+    {
+      "port": 58439,
+      "responses": [
+        "OK",
+        "OK"
+      ],
+      "closed": true,
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] CPU debug storage observed cpus=1 retired=0 freedBreakpoints=0 freedWatchpoints=0 remainingBreakpoints=1 remainingWatchpoints=1 hits=0 clearedAliases=0 remainingAliases=0 unsupported=0\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: coordinated owner/I/O completion required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] vNext transport release refused: coordinated I/O/owner completion required\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "port": 58442,
+      "responses": [
+        "OK",
+        "OK"
+      ],
+      "closed": true,
+      "resumed": {
+        "before": {
+          "mcuVirtualNs": 695600851,
+          "simulatedNs": 2210101702
+        },
+        "after": {
+          "mcuVirtualNs": 877600255,
+          "simulatedNs": 2392035046
+        }
+      },
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] CPU debug storage observed cpus=1 retired=0 freedBreakpoints=0 freedWatchpoints=0 remainingBreakpoints=1 remainingWatchpoints=1 hits=0 clearedAliases=0 remainingAliases=0 unsupported=0\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: coordinated owner/I/O completion required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] vNext transport release refused: coordinated I/O/owner completion required\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "port": 58445,
+      "responses": [
+        "OK",
+        "OK"
+      ],
+      "closed": true,
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] CPU debug storage observed cpus=1 retired=0 freedBreakpoints=0 freedWatchpoints=0 remainingBreakpoints=1 remainingWatchpoints=1 hits=0 clearedAliases=0 remainingAliases=0 unsupported=0\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: coordinated owner/I/O completion required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] vNext transport release refused: coordinated I/O/owner completion required\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "port": 58447,
+      "responses": [
+        "OK",
+        "OK"
+      ],
+      "closed": true,
+      "resumed": {
+        "before": {
+          "mcuVirtualNs": 701225255,
+          "simulatedNs": 8184769496
+        },
+        "after": {
+          "mcuVirtualNs": 848125851,
+          "simulatedNs": 8331669496
+        }
+      },
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] CPU debug storage observed cpus=1 retired=0 freedBreakpoints=0 freedWatchpoints=0 remainingBreakpoints=1 remainingWatchpoints=1 hits=0 clearedAliases=0 remainingAliases=0 unsupported=0\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: coordinated owner/I/O completion required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] vNext transport release refused: coordinated I/O/owner completion required\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "port": 58450,
+      "responses": [
+        "OK",
+        "OK"
+      ],
+      "closed": true,
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] CPU debug storage observed cpus=1 retired=0 freedBreakpoints=0 freedWatchpoints=0 remainingBreakpoints=1 remainingWatchpoints=1 hits=0 clearedAliases=0 remainingAliases=0 unsupported=0\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: coordinated owner/I/O completion required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] vNext transport release refused: coordinated I/O/owner completion required\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "port": 58453,
+      "responses": [
+        "OK",
+        "OK"
+      ],
+      "closed": true,
+      "resumed": {
+        "before": {
+          "mcuVirtualNs": 771600255,
+          "simulatedNs": 14294489078
+        },
+        "after": {
+          "mcuVirtualNs": 952525255,
+          "simulatedNs": 14475414078
+        }
+      },
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] CPU debug storage observed cpus=1 retired=0 freedBreakpoints=0 freedWatchpoints=0 remainingBreakpoints=1 remainingWatchpoints=1 hits=0 clearedAliases=0 remainingAliases=0 unsupported=0\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: coordinated owner/I/O completion required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] vNext transport release refused: coordinated I/O/owner completion required\n[LQEMU] o laço principal terminou (0)\n"
+    }
+  ],
+  "binary": {
+    "exeSha256": "af931337c92315348bb283b80087586ae7c38cd9b69661a75f6baa9917e1d07c",
+    "dllSha256": "db7c67596163c4f5487c92c3bca19223db3f8ecbefda233cde01370902183346"
+  },
+  "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+  "fixtureSha256": "d66ecbb7c039162ba9e71be5b83d821a78787b04338c5801e347fe0e0e32568e"
+}

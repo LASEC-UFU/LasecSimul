@@ -4993,3 +4993,77 @@ referências GDB/QOM/NVIC, dispositivos/RAM, fechamento de todos os produtores
 de trabalho, unload, falhas de inicialização e outros hospedeiros. Este aceite
 também não substitui as etapas de adaptador CPU, descritores, eventos/sinais,
 DMA, segunda MCU ou precisão/velocidade integral de 1× a 3×.
+
+### 19/12/2026 — Retirada experimental das listas de depuração na dona
+
+Adicionada **`LASECSIMUL_LQEMU_CPU_DEBUG_RELEASE=1`**, desligada por padrão.
+A thread dona remove breakpoints/watchpoints pelas APIs originais depois
+da limpeza coordenada de I/O e do drain de trabalho, antes de destacar a
+dona e antes de liberar TLB/TCG. Watchpoints ainda invalidam entradas TLB
+durante a remoção; tentar removê-los depois da liberação dessas tabelas não
+é um caminho admitido. A parada negociada precisa estar estacionada, com
+I/O concluído e dona ainda não destacada.
+
+O preflight admite o caminho M-profile anterior a V8. Antes de liberar os
+nós, limpa os aliases ARM `cpu_breakpoint[]`/`cpu_watchpoint[]` e o ponteiro
+`watchpoint_hit`. Usa remoção por referência em cada nó, inclusive nós sem
+os bits BP_GDB/BP_CPU, em vez de depender de uma máscara que os ignorasse.
+Confere CPU não executando, BQL/dona corretos, cache TCG ainda vivo e fila
+vazia. Não libera CPUState, registros numéricos de debug, GDBState, NVIC,
+dispositivos, RAM ou módulo; não permite reutilizar essa CPU retirada.
+
+[M] `stm32-debug-exit.mjs` fez conexões RSP reais e instalou `Z0` e `Z2`,
+deixando um breakpoint e um watchpoint do GDB presentes até a parada.
+Passaram **seis variantes, seis recargas cada: 36 conexões**. Os modos foram
+liberação com selftest, normal, produtor anterior, opção desligada, protocolo
+desligado e I/O cleanup desligado. O controle sem I/O usa portas distintas,
+pois a retenção do listener é esperada nesse controle.
+As recargas alternam parada pausada e parada após `continue` do GDB, com
+avanço do relógio MCU verificado. Os pontos ficam em endereços não usados
+pelo laço ocioso, para não interrompê-lo durante essa verificação.
+
+No modo normal, as seis recargas liberaram 12 nós instalados pelo GDB e
+observaram listas vazias. O selftest acrescenta três pontos de cada tipo
+pelas APIs originais, incluindo BP_CPU e pontos sem bits de proprietário;
+vincula dois deles aos aliases ARM e cria um `watchpoint_hit` sintético.
+Foram 48 nós removidos nesse modo (incluindo os do GDB) e 12 aliases limpos,
+com repetição da limpeza retornando zero. Não é prova de um watchpoint
+disparado por acesso real do guest. Nos controles da candidata, o inspetor
+observou o breakpoint/watchpoint GDB ainda presentes e nenhuma liberação.
+O produtor anterior foi reexecutado para compatibilidade; não tem o novo
+inspetor, registrado por `historicalDebugPointerStateObserved=false`.
+Uma campanha adicional cobriu quatro estados da dona: retirada inicial sem
+executar firmware, duas recargas e a parada final pausada. O relógio inicial
+permaneceu em zero; cada estado removeu os seis nós do selftest e os dois
+aliases, com repetição segura. Evidência em `2026-12-19-cpu-debug-owner-paths.json`.
+
+O verificador liga os resultados aos hashes de Core/EXE/DLL, às quatro
+unidades/interfaces próprias compiladas e à ordem I/O → drain → debug →
+destacamento → observação → liberação TCG. Confere assertions na unidade
+comum e na ARM e reversão exata das fronteiras alteradas. O cabeçalho privado
+tem quatro consumidores. O fonte ARM anterior foi reconstruído pela reversão
+exata do glue novo e conferido com o hash do inventário já aceito; os demais
+fontes e os binários foram congelados antes da alteração.
+
+EXE/DLL recompilados, composição `--check`, seis variantes GDB, quatro estados
+adicionais da dona e 22 testes
+do motor aprovados. Inventário local `engine/build/audit/p5-cpu-debug-inventory.json`:
+**166 outputs, 73 exclusões; 691 objetos, 690 fontes e 728 inclusões**, sem
+inputs mais recentes que seus objetos. Auditoria: 955 entradas sem atenção
+adicional, 258 revisões, 142 heranças, 57 gerados e seis expressões pendentes.
+Isso não é aprovação jurídica/distributiva.
+
+Evidência em `engine/integration/qemu-static/results/2026-12-19-cpu-debug-component.json`,
+auditoria correspondente e `engine/benchmarks/results/2026-12-19-cpu-debug-*.json`.
+O gate composto aceita `--cpu-debug-contracts`, `--cpu-debug-reference-dir`
+e `--cpu-debug-reference-acceptance`. A projeção do gate MPU reconhece o
+glue novo apenas após conferir seus hashes/consumidores; o controle
+`2026-12-19-cpu-debug-mpu-projection-control.json` aprovou a reversão e
+rejeitou a reutilização dos relatórios MPU do produtor antigo.
+
+**Aceite composto do novo produtor ainda pendente.** Não foram novamente
+declarados os 56 diferenciais nem todos os contratos históricos com esses
+novos bytes. Nenhum binário distribuído foi promovido. CPUState e outras
+alocações, referências globais GDB/QOM/NVIC, dispositivos/RAM, fechamento de
+produtores e unload seguem pendentes, assim como as demais etapas do motor
+e o aceite integral dos fatores de velocidade até 3×.

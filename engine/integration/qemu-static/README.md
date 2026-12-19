@@ -1510,3 +1510,34 @@ de EXE/DLL/Core do aceite composto. O padrão continua sem liberação MPU.
 CPUState, dispositivos/RAM, fechamento de produtores e unload permanecem
 pendentes. Esse aceite experimental não conclui o LQEMU nem autoriza promoção
 de binários ou distribuição sem concluir os demais gates e a revisão de licenças.
+
+### Listas de depuração da CPU (componente experimental)
+
+`LASECSIMUL_LQEMU_CPU_DEBUG_RELEASE=1` remove as listas de break/watchpoints
+na dona depois do I/O negociado e do drain, antes do destacamento e da
+liberação da TLB. Desligado por padrão; só o M-profile anterior a V8 é admitido.
+Limpa também aliases ARM e `watchpoint_hit`. CPUState/GDBState/dispositivos,
+RAM e módulo continuam retidos. Não é fechamento de todos os produtores.
+`LASECSIMUL_LQEMU_CPU_DEBUG_SELFTEST=1` exercita flags de diferentes proprietários,
+dois aliases ARM, hit sintético e repetição; `CPU_DEBUG_TRACE=1`, com o mesmo
+prefixo, observa os nós restantes depois do destacamento.
+
+```sh
+python engine/integration/qemu-static/test_cpu_debug_exit.py --exe <candidata.exe> --reference-exe <MPU-anterior.exe> --output-prefix <prefixo>
+python engine/integration/qemu-static/verify_cpu_debug_exit.py --source <src> --inventory <inventario> --exe <candidata.exe> --core <Core.exe> --reference <diretorio-anterior> --acceptance engine/integration/qemu-static/results/2026-12-19-arm-mpu-full.json --contracts <prefixo>contracts.json --output <componente.json>
+```
+
+O diretório anterior guarda EXE/DLL, inventário e os fontes CPU comum,
+RR, DLL e ARM. As seis variantes aprovadas usam 36 conexões GDB reais
+(`Z0`/`Z2`), incluindo opção desligada e ausência de protocolo/I/O cleanup.
+Alternam parada pausada e após `continue`, conferindo avanço do relógio MCU.
+O normal removeu os 12 nós GDB; o modo selftest removeu 48 nós ao todo e
+12 aliases. A referência histórica não tem o novo inspetor de ponteiros.
+Uma campanha adicional de quatro instâncias cobre também retirada sem
+execução inicial (tempo zero), recargas e parada final pausada.
+
+`results/2026-12-19-cpu-debug-component.json` vincula os resultados às quatro
+units/interfaces próprias, assertions e ordem de retirada. O gate composto
+aceita `--cpu-debug-contracts`, `--cpu-debug-reference-dir` e
+`--cpu-debug-reference-acceptance`. Seu aceite completo ainda está pendente;
+o aceite MPU anterior não pode ser reaproveitado para os binários novos.

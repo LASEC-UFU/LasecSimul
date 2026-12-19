@@ -31,7 +31,16 @@ def verify(source, inventory_path, exe, core, reference, acceptance, contracts):
     for name in ('target/arm/cpu.c', 'cpu-target.c'):
         if sha((source/name).read_bytes()) != inventory['sources'][name]['sha256'] or sha((reference/name).read_bytes()) != old['sources'][name]['sha256']:
             raise ValueError('MPU source identity differs: ' + name)
-    arm = once((source/'target/arm/cpu.c').read_text(),
+    arm = (source/'target/arm/cpu.c').read_text()
+    if 'target/arm/lqemu-cpu-debug-arm.inc' in inventory['includes']:
+        for installed, own, count in [('target/arm/lqemu-cpu-debug-arm.inc', 'cpu-debug-arm.inc', 1),
+                                      ('include/lqemu/cpu-debug-exit.h', 'include/lqemu/cpu-debug-exit.h', 4)]:
+            item = inventory['includes'][installed]
+            if item['object_count'] != count or item['spdx'] != ['GPL-3.0-or-later'] or item['sha256'] != sha((base/own).read_bytes()):
+                raise ValueError('MPU later debug boundary is not the compiled own unit')
+        arm = once(arm, '\n#include "lqemu/cpu-debug-exit.h"', '')
+        arm = once(arm, '\n#include "lqemu-cpu-debug-arm.inc"\n', '')
+    arm = once(arm,
                '#include "qemu/osdep.h"\n#include "lqemu/cpu-lifecycle.h"\n#include "qemu/main-loop.h"', '#include "qemu/osdep.h"')
     arm = once(arm, '\n#include "lqemu-arm-mpu-exit.inc"\n', '')
     if arm != (reference/'target/arm/cpu.c').read_text() or (source/'cpu-target.c').read_text() != (reference/'cpu-target.c').read_text():

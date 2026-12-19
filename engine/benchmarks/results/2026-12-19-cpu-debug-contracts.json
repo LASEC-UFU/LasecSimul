@@ -1,0 +1,168 @@
+{
+  "passed": true,
+  "fixtureSha256": "4cf9b2f30a76ba93d0b2fed025cfaca81b8f86f19211775ef135447e234d5af2",
+  "cases": [
+    {
+      "mode": "released",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_ESP32_TIMING": "exact",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_AS_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_UNREALIZE": "1",
+        "LASECSIMUL_LQEMU_ARM_MPU_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_SELFTEST": "1"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-debug-released.json",
+      "reportSha256": "e4f21086272907b48808a077ab6e6f6567e359f66a6a208f72500b1848ace846"
+    },
+    {
+      "mode": "normal",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_ESP32_TIMING": "exact",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_AS_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_UNREALIZE": "1",
+        "LASECSIMUL_LQEMU_ARM_MPU_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_SELFTEST": "0"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-debug-normal.json",
+      "reportSha256": "f235416fa1ff0474da60c9fe221ef1ba90ea106c47ecc365b320032939b156a7"
+    },
+    {
+      "mode": "reference",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_ESP32_TIMING": "exact",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_AS_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_UNREALIZE": "1",
+        "LASECSIMUL_LQEMU_ARM_MPU_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_SELFTEST": "1"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-debug-reference.json",
+      "reportSha256": "119da98986e273f4be6ee869b822364e39a786a0eed2cb5e7f93d3c96f04a11d"
+    },
+    {
+      "mode": "off",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_ESP32_TIMING": "exact",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_AS_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_UNREALIZE": "1",
+        "LASECSIMUL_LQEMU_ARM_MPU_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_RELEASE": "0",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_SELFTEST": "1"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-debug-off.json",
+      "reportSha256": "60c330906ad50fd81f57128f44f8ee366afb999a5473438ea7d4529ab6f4252c"
+    },
+    {
+      "mode": "no-protocol",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_ESP32_TIMING": "exact",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "0",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_AS_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_UNREALIZE": "1",
+        "LASECSIMUL_LQEMU_ARM_MPU_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_SELFTEST": "1"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-debug-no-protocol.json",
+      "reportSha256": "6639b94483d50651d85aa96f1cc4776c5e83699d5dbb6aab657a380cb3450ee4"
+    },
+    {
+      "mode": "no-io",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_ESP32_TIMING": "exact",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "0",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_AS_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_UNREALIZE": "1",
+        "LASECSIMUL_LQEMU_ARM_MPU_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_DEBUG_SELFTEST": "1"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-debug-no-io.json",
+      "reportSha256": "50a8aa572d6e2f1cad75bfdecc1662cc83555b7a588cd5d50be907ca7b342022"
+    }
+  ],
+  "ownerPaths": {
+    "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-debug-owner-paths.json",
+    "reportSha256": "1750272841657cec5569665e9991484eecf37a8f5051531fed814aa88015aa90",
+    "environment": {
+      "LASECSIMUL_QEMU_INPROC": "fiber",
+      "LASECSIMUL_ESP32_TIMING": "exact",
+      "LASECSIMUL_LQEMU_TRACE": "1",
+      "LASECSIMUL_LQEMU_CPU_DEBUG_TRACE": "1",
+      "LASECSIMUL_LQEMU_RCU_STOP": "1",
+      "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+      "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+      "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+      "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+      "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+      "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+      "LASECSIMUL_LQEMU_CPU_AS_RELEASE": "1",
+      "LASECSIMUL_LQEMU_CPU_UNREALIZE": "1",
+      "LASECSIMUL_LQEMU_ARM_MPU_RELEASE": "1",
+      "LASECSIMUL_LQEMU_CPU_DEBUG_RELEASE": "1",
+      "LASECSIMUL_LQEMU_CPU_DEBUG_SELFTEST": "1",
+      "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+      "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "scope": "new compiled debug glue peeled exactly; old MPU runtime reports rejected for new producer",
+  "expectedRejection": "MPU producer/runtime differs: released",
+  "verifierSha256": "d16c1089d324342250426cf0a7d31a8ed04f6976852b5bed094454ce1f95d2b8"
+}

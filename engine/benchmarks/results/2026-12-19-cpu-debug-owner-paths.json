@@ -1,0 +1,310 @@
+{
+  "passed": true,
+  "rounds": 2,
+  "probes": true,
+  "checks": [
+    {
+      "passed": true,
+      "label": "initial firmware not executed"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown ordered CPU owner parked for I/O cleanup; guest execution stopped"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown ordered I/O cleanup CPU request phase=1 returned=1"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown ordered I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown ordered I/O cleanup CPU request phase=2 returned=1"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown ordered CPU work drained"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown ordered vcpu fiber exited; RCU reader detached"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown ordered I/O cleanup and CPU owner detach synchronized"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown ordered RCU callbacks drained and thread joined; pending=0"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown ordered TCG executable cache released"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown ordered TCG contexts released"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown final observed queue empty"
+    },
+    {
+      "passed": true,
+      "label": "initial shutdown final owner selftest completed"
+    },
+    {
+      "passed": true,
+      "label": "servicing initial CPU work did not advance virtual time"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 ordered CPU owner parked for I/O cleanup; guest execution stopped"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 ordered I/O cleanup CPU request phase=1 returned=1"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 ordered I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 ordered I/O cleanup CPU request phase=2 returned=1"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 ordered CPU work drained"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 ordered vcpu fiber exited; RCU reader detached"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 ordered I/O cleanup and CPU owner detach synchronized"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 ordered RCU callbacks drained and thread joined; pending=0"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 ordered TCG executable cache released"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 ordered TCG contexts released"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 final observed queue empty"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 final owner selftest completed"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 ordered CPU owner parked for I/O cleanup; guest execution stopped"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 ordered I/O cleanup CPU request phase=1 returned=1"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 ordered I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 ordered I/O cleanup CPU request phase=2 returned=1"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 ordered CPU work drained"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 ordered vcpu fiber exited; RCU reader detached"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 ordered I/O cleanup and CPU owner detach synchronized"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 ordered RCU callbacks drained and thread joined; pending=0"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 ordered TCG executable cache released"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 ordered TCG contexts released"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 final observed queue empty"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 final owner selftest completed"
+    },
+    {
+      "passed": true,
+      "label": "final firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop ordered CPU owner parked for I/O cleanup; guest execution stopped"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop ordered I/O cleanup CPU request phase=1 returned=1"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop ordered I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop ordered I/O cleanup CPU request phase=2 returned=1"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop ordered CPU work drained"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop ordered vcpu fiber exited; RCU reader detached"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop ordered I/O cleanup and CPU owner detach synchronized"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop ordered RCU callbacks drained and thread joined; pending=0"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop ordered TCG executable cache released"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop ordered TCG contexts released"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop final observed queue empty"
+    },
+    {
+      "passed": true,
+      "label": "paused session stop final owner selftest completed"
+    },
+    {
+      "passed": true,
+      "label": "every fiber including initial shutdown returned on its own native owner"
+    },
+    {
+      "passed": true,
+      "label": "all native main threads joined"
+    }
+  ],
+  "stoppedLogs": [
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU address spaces retired cpus=1 spaces=1 ownerBarriers=1 pendingBeforeBarrier=1; RCU completion required\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] CPU debug storage retired breakpoints=3 watchpoints=3 aliases=2 hit=0 owner=1 tlbLive=1 pending=0\n[LQEMU] CPU debug repeated cleanup selftest passed\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU debug storage observed cpus=1 retired=1 freedBreakpoints=3 freedWatchpoints=3 remainingBreakpoints=0 remainingWatchpoints=0 hits=0 clearedAliases=2 remainingAliases=0 unsupported=0\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU registrations retired cpus=1 reset=1 vmstate=2 gdbArrays=1 listed=0; RCU completion required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=0 tables=0 knownBytes=37452\n[LQEMU] CPU address spaces released callbacks=1 spaces=1 arrays=1 aliases=0\n[LQEMU] ARM MPU storage released cpus=1 bytes=96 remaining=0; CPU objects retained\n[LQEMU] CPU registrations quiescent cpus=1 listed=0 reset=0 vmstate=0 gdbArrays=0; parent objects retained\n[LQEMU] vNext transport released views=1 handles=3 active=0 references=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU address spaces retired cpus=1 spaces=1 ownerBarriers=1 pendingBeforeBarrier=1; RCU completion required\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] CPU debug storage retired breakpoints=3 watchpoints=3 aliases=2 hit=0 owner=1 tlbLive=1 pending=0\n[LQEMU] CPU debug repeated cleanup selftest passed\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU debug storage observed cpus=1 retired=1 freedBreakpoints=3 freedWatchpoints=3 remainingBreakpoints=0 remainingWatchpoints=0 hits=0 clearedAliases=2 remainingAliases=0 unsupported=0\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU registrations retired cpus=1 reset=1 vmstate=2 gdbArrays=1 listed=0; RCU completion required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] CPU address spaces released callbacks=1 spaces=1 arrays=1 aliases=0\n[LQEMU] ARM MPU storage released cpus=1 bytes=96 remaining=0; CPU objects retained\n[LQEMU] CPU registrations quiescent cpus=1 listed=0 reset=0 vmstate=0 gdbArrays=0; parent objects retained\n[LQEMU] vNext transport released views=1 handles=3 active=0 references=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU address spaces retired cpus=1 spaces=1 ownerBarriers=1 pendingBeforeBarrier=1; RCU completion required\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] CPU debug storage retired breakpoints=3 watchpoints=3 aliases=2 hit=0 owner=1 tlbLive=1 pending=0\n[LQEMU] CPU debug repeated cleanup selftest passed\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU debug storage observed cpus=1 retired=1 freedBreakpoints=3 freedWatchpoints=3 remainingBreakpoints=0 remainingWatchpoints=0 hits=0 clearedAliases=2 remainingAliases=0 unsupported=0\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU registrations retired cpus=1 reset=1 vmstate=2 gdbArrays=1 listed=0; RCU completion required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] CPU address spaces released callbacks=1 spaces=1 arrays=1 aliases=0\n[LQEMU] ARM MPU storage released cpus=1 bytes=96 remaining=0; CPU objects retained\n[LQEMU] CPU registrations quiescent cpus=1 listed=0 reset=0 vmstate=0 gdbArrays=0; parent objects retained\n[LQEMU] vNext transport released views=1 handles=3 active=0 references=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU address spaces retired cpus=1 spaces=1 ownerBarriers=1 pendingBeforeBarrier=1; RCU completion required\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] CPU debug storage retired breakpoints=3 watchpoints=3 aliases=2 hit=0 owner=1 tlbLive=1 pending=0\n[LQEMU] CPU debug repeated cleanup selftest passed\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU debug storage observed cpus=1 retired=1 freedBreakpoints=3 freedWatchpoints=3 remainingBreakpoints=0 remainingWatchpoints=0 hits=0 clearedAliases=2 remainingAliases=0 unsupported=0\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU registrations retired cpus=1 reset=1 vmstate=2 gdbArrays=1 listed=0; RCU completion required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] CPU address spaces released callbacks=1 spaces=1 arrays=1 aliases=0\n[LQEMU] ARM MPU storage released cpus=1 bytes=96 remaining=0; CPU objects retained\n[LQEMU] CPU registrations quiescent cpus=1 listed=0 reset=0 vmstate=0 gdbArrays=0; parent objects retained\n[LQEMU] vNext transport released views=1 handles=3 active=0 references=0\n[LQEMU] o laço principal terminou (0)\n"
+  ],
+  "initialTimesNs": [
+    0,
+    0
+  ],
+  "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+  "fixtureSha256": "2360e914cd5026ec8ac74f12e9d9ba34bf39ee6145c69abc281f8ad4b19a221f",
+  "requested": {
+    "DRAIN_THROUGH_IO": true,
+    "DRAIN_THROUGH_IO_SELFTEST": true,
+    "IO_CLEANUP": true
+  },
+  "binary": {
+    "exeSha256": "af931337c92315348bb283b80087586ae7c38cd9b69661a75f6baa9917e1d07c",
+    "dllSha256": "db7c67596163c4f5487c92c3bca19223db3f8ecbefda233cde01370902183346"
+  },
+  "lifecycle": [
+    "[LQEMU_HOST] start 0000024AF0BB7160 thread=12484",
+    "[LQEMU_HOST] carregou 00007FFFA6D70000 thread=12484",
+    "[LQEMU_HOST] lqemu_main entra 0000024AF125D070 thread=18424",
+    "[LQEMU_HOST] stop 0000024AF0BB7160 thread=11560",
+    "[LQEMU_HOST] fibra criada 0000024AFD248FD0 thread=11560",
+    "[LQEMU_HOST] fibra encerrando 0000024AF0BB7160 thread=11560",
+    "[LQEMU_HOST] fibra finalizada 0000024AF0BB7160 thread=11560",
+    "[LQEMU_HOST] shutdown 0000024AF0BB7160 thread=11560",
+    "[LQEMU_HOST] shutdown pedido 0000024AF0BB7160 thread=11560",
+    "[LQEMU_HOST] lqemu_main voltou 0000024AF125D070 thread=18424",
+    "[LQEMU_HOST] main thread joined 0000024AF0BB7160 thread=11560",
+    "[LQEMU_HOST] release 0000024AF0BB7160 thread=11560",
+    "[LQEMU_HOST] stop 0000024AF0BB7160 thread=12484",
+    "[LQEMU_HOST] release 0000024AF0BB7160 thread=12484",
+    "[LQEMU_HOST] destrutor 0000024AF0BB7160 thread=12484",
+    "[LQEMU_HOST] release 0000024AF0BB7160 thread=12484",
+    "[LQEMU_HOST] start 0000024AF0BB7360 thread=12484",
+    "[LQEMU_HOST] carregou 00007FFFA4340000 thread=12484",
+    "[LQEMU_HOST] lqemu_main entra 0000024AFCA19B90 thread=21612",
+    "[LQEMU_HOST] fibra criada 0000024AFD249FC0 thread=11560",
+    "[LQEMU_HOST] stop 0000024AF0BB7360 thread=11560",
+    "[LQEMU_HOST] fibra encerrando 0000024AF0BB7360 thread=11560",
+    "[LQEMU_HOST] fibra finalizada 0000024AF0BB7360 thread=11560",
+    "[LQEMU_HOST] shutdown 0000024AF0BB7360 thread=11560",
+    "[LQEMU_HOST] shutdown pedido 0000024AF0BB7360 thread=11560",
+    "[LQEMU_HOST] lqemu_main voltou 0000024AFCA19B90 thread=21612",
+    "[LQEMU_HOST] main thread joined 0000024AF0BB7360 thread=11560",
+    "[LQEMU_HOST] release 0000024AF0BB7360 thread=11560",
+    "[LQEMU_HOST] stop 0000024AF0BB7360 thread=12484",
+    "[LQEMU_HOST] release 0000024AF0BB7360 thread=12484",
+    "[LQEMU_HOST] destrutor 0000024AF0BB7360 thread=12484",
+    "[LQEMU_HOST] release 0000024AF0BB7360 thread=12484",
+    "[LQEMU_HOST] start 0000024AF1456B70 thread=12484",
+    "[LQEMU_HOST] carregou 00007FFFA1910000 thread=12484",
+    "[LQEMU_HOST] lqemu_main entra 0000024AFCA19500 thread=25796",
+    "[LQEMU_HOST] fibra criada 0000024AFD24AFB0 thread=11560",
+    "[LQEMU_HOST] stop 0000024AF1456B70 thread=11560",
+    "[LQEMU_HOST] fibra encerrando 0000024AF1456B70 thread=11560",
+    "[LQEMU_HOST] fibra finalizada 0000024AF1456B70 thread=11560",
+    "[LQEMU_HOST] shutdown 0000024AF1456B70 thread=11560",
+    "[LQEMU_HOST] shutdown pedido 0000024AF1456B70 thread=11560",
+    "[LQEMU_HOST] lqemu_main voltou 0000024AFCA19500 thread=25796",
+    "[LQEMU_HOST] main thread joined 0000024AF1456B70 thread=11560",
+    "[LQEMU_HOST] release 0000024AF1456B70 thread=11560",
+    "[LQEMU_HOST] stop 0000024AF1456B70 thread=12484",
+    "[LQEMU_HOST] release 0000024AF1456B70 thread=12484",
+    "[LQEMU_HOST] destrutor 0000024AF1456B70 thread=12484",
+    "[LQEMU_HOST] release 0000024AF1456B70 thread=12484",
+    "[LQEMU_HOST] start 0000024AF1455070 thread=12484",
+    "[LQEMU_HOST] carregou 00007FFF9EEE0000 thread=12484",
+    "[LQEMU_HOST] lqemu_main entra 0000024AFCAEAE40 thread=25304",
+    "[LQEMU_HOST] fibra criada 0000024AFD249FC0 thread=11560",
+    "[LQEMU_HOST] stop 0000024AF1455070 thread=11560",
+    "[LQEMU_HOST] fibra encerrando 0000024AF1455070 thread=11560",
+    "[LQEMU_HOST] fibra finalizada 0000024AF1455070 thread=11560",
+    "[LQEMU_HOST] shutdown 0000024AF1455070 thread=11560",
+    "[LQEMU_HOST] shutdown pedido 0000024AF1455070 thread=11560",
+    "[LQEMU_HOST] lqemu_main voltou 0000024AFCAEAE40 thread=25304",
+    "[LQEMU_HOST] main thread joined 0000024AF1455070 thread=11560",
+    "[LQEMU_HOST] release 0000024AF1455070 thread=11560"
+  ]
+}

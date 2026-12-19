@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "scope": "CPU debug lists/ARM aliases only; full profile acceptance pending",
+  "exeSha256": "af931337c92315348bb283b80087586ae7c38cd9b69661a75f6baa9917e1d07c",
+  "dllSha256": "db7c67596163c4f5487c92c3bca19223db3f8ecbefda233cde01370902183346",
+  "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+  "inventorySha256": "862643e310c2c51dd24f019e04cf8423921d3d708a289e7f8286487182a69364",
+  "contractsSha256": "668fa86d25db3ec573163713f33c3a000b8280fb9440123e9ad23280d7fd9ed4",
+  "gdbInstances": 36,
+  "normalModePointsFreed": 12,
+  "selftestModePointsFreed": 48,
+  "gdbTargetAliasesCleared": 12,
+  "cpuObjectsRetained": true,
+  "ownerPathInstances": 4,
+  "unexecutedInitialCovered": true,
+  "ownerPathsAliasesCleared": 8,
+  "historicalDebugPointerStateObserved": false,
+  "assertionsEnabled": true
+}
