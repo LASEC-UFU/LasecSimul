@@ -4164,3 +4164,21 @@ API, migration/register.h e net/checksum.h. Outros grupos de revisão continuam
 separados, sem aprovação integral da DLL. Integração ao Core, teardown,
 descritores/periféricos e aceite do sistema inteiro em
 **1,00×/1,50×/2,00×/2,50×/3,00×** continuam pendentes.
+
+## Refer?ncia dos contratos de registro e rede ? 19/12/2026
+
+Antes da pr?xima substitui??o de cabe?alhos, `profile-interfaces-test.c` foi
+compilado com os objetos do produtor aceito em `host-platform.json`.
+O resultado preservado em `2026-12-19-profile-interfaces-reference-interfaces.json`
+passou **2.138.451 verifica??es**, com digest **8f59c7697730bd93**:
+17 assinaturas e chamadas de callbacks, registro/prepara??o/pend?ncias/remo??o
+reais de handlers e 8.256 casos de padding Ethernet, incluindo limites,
+alinhamento, bytes de guarda e preserva??o da entrada. O tipo AT24C est?
+registrado, mas nenhuma inst?ncia foi encontrada na ?rvore STM32F405.
+
+O fixture mede o layout privado anterior e identifica por hash seu fonte,
+objeto, execut?vel e EXE/DLL de origem. Ainda n?o substitui `register.h`,
+n?o implementa EEPROM e n?o valida migra??o ativa. Serve como refer?ncia
+congelada para a pr?xima mudan?a; o aceite anterior continua sendo o ?ltimo
+aceite composto do produtor. A integra??o ao Core e o aceite dos cinco fatores
+de velocidade permanecem pendentes.
