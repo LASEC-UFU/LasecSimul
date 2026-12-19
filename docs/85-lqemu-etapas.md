@@ -4815,3 +4815,40 @@ real do MCU ainda admite dilatação de instruções sob carga. Selecionar 3,00�
 não comprova MCU, áudio, DMA e periféricos a 3,00× nem precisão de ciclos.
 Esta entrega não conclui teardown completo, auditoria de licenças, adaptador
 CPU, descritores/periféricos ou a segunda MCU das etapas seguintes.
+
+### 19/12/2026 — Medição integrada dos cinco fatores no Core
+
+Adicionado `engine/benchmarks/lib/stm32-system-speed.mjs`: inicia o Core com
+LQEMU em fiber, exige `LASECSIMUL_ESP32_TIMING=exact`, carrega o firmware
+pausado em tempo zero e troca os cinco fatores na mesma instância em execução.
+Cada fator tem um segundo de aquecimento, cerca de três segundos de medição
+e uma pausa de 300 ms que deve preservar os relógios do circuito e do MCU.
+O JSON conserva todas as amostras, latências IPC, hashes dos cinco artefatos,
+ambiente experimental e log do Core. A medição usa o ponto médio de cada
+pedido IPC no relógio monotônico do Node; o relógio MCU vem da telemetria
+do primeiro MCU, não é inferido do avanço do Scheduler.
+
+Resultados de uma execução por carga (diagnóstico, não mediana comparativa):
+
+| Solicitação | Ocioso: circuito / MCU | IRQ 100 kHz: circuito / MCU |
+|---|---|---|
+| 1,00× | 1,0003 / 0,9997× | 0,9999 / 1,0003× |
+| 1,50× | 1,4996 / 1,4997× | 1,4991 / 1,4986× |
+| 2,00× | 2,0006 / 2,0002× | 1,9598 / 1,9598× |
+| 2,50× | 2,4999 / 2,4991× | 2,0157 / 2,0157× |
+| 3,00× | 2,9998 / 3,0000× | 1,8941 / 1,8941× |
+
+Os invariantes de coleta, monotonicidade, firmware no tempo zero, fiber real
+e pausa passaram nas duas cargas. Com tolerância de 5%, a carga ociosa atingiu
+os cinco fatores; IRQ 100 kHz não atingiu 2,50× e 3,00×. `passed` do relatório
+indica validade da coleta; `measuredFiveFactorsWithinTolerance` registra a
+capacidade separadamente e é **false** para IRQ 100 kHz. Não há justificativa
+para anunciar 3× nessa carga. O modo `exact` evita a dilatação legada, mas ainda
+conta um ciclo por instrução: esta prova não confere ciclos físicos do Cortex-M4.
+
+Evidências: `engine/benchmarks/results/2026-12-19-system-speed-idle.json` e
+`2026-12-19-system-speed-irq100k.json`. Core, QEMU EXE e DLL têm os mesmos
+hashes do aceite CPU-unrealize anterior; não houve nova promoção de binários.
+O aceite integral permanece pendente: comparação de timestamps e ordem dos
+eventos entre fatores, retomada sem salto, placas comunicando, áudio e DMA,
+rodadas repetidas e análise de desempenho insuficiente em cargas maiores.

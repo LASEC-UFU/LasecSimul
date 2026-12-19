@@ -53,6 +53,34 @@ PLATFORMIO_CORE_DIR='P:\pio-core' /p/pio-venv/Scripts/pio.exe run -j 4 -d engine
 
 Os firmwares `vnext_prototype/guest_*` do ESP32 se compilam do mesmo jeito, cada um na sua pasta.
 
+## Velocidade solicitada e medida no Core
+
+`lib/stm32-system-speed.mjs` mede separadamente o avanço dos relógios do
+circuito e do primeiro MCU nos fatores 1, 1.5, 2, 2.5 e 3. Troca os fatores
+na mesma sessão, aquece por um segundo, coleta três segundos por fator e
+verifica pausa/retomada entre eles. Requer o LQEMU experimental em fiber e
+tempo de instrução `exact` (ainda um ciclo por instrução, não precisão de ciclos
+do hardware). No PowerShell:
+
+```powershell
+$env:LASECSIMUL_QEMU_INPROC='fiber'
+$env:LASECSIMUL_ESP32_TIMING='exact'
+$env:LASECSIMUL_LQEMU_TRACE='1'
+node engine/benchmarks/lib/stm32-system-speed.mjs --qemu-arm <qemu-system-arm.exe> --stm32-image engine/benchmarks/firmware/stm32/build/ocioso.elf --saida <resultado.json>
+```
+
+O JSON preserva amostras, latência dos pedidos IPC, hashes de Core/QEMU/DLL,
+adaptador e firmware, ambiente experimental e log do Core. `passed` indica que
+a coleta e os invariantes de pausa/monotonicidade passaram;
+`measuredFiveFactorsWithinTolerance` indica separadamente se ambos os relógios
+atingiram cada solicitação com tolerância de 5%. Uma taxa insuficiente fica
+registrada e não autoriza dilatar instruções. Para reproduzir um resultado,
+aplique também as variáveis do campo `environment` daquele JSON.
+
+Esta coleta isolada é um diagnóstico integrado. Não substitui as rodadas de
+comparação abaixo nem o aceite de timestamps/ordem dos eventos, múltiplas placas,
+áudio e DMA. Resultados iniciais estão em `results/2026-12-19-system-speed-*.json`.
+
 ## Regras para comparar
 
 - Mediana de pelo menos 5 rodadas intercaladas (7 para diferenças menores que 10 %). Uma rodada só varia até 30 % nesta máquina.
