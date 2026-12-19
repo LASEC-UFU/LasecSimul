@@ -5286,3 +5286,62 @@ foi iniciada com relatórios próprios `2026-12-19-host-audio-full-*`; nenhum
 resultado antigo de runtime foi promovido para esses bytes. A conclusão da
 campanha, promoção de binários, aprovação de distribuição/licenças e as demais
 etapas do LQEMU não estão incluídas neste aceite de componente.
+
+### 19/12/2026 — Aceite composto do perfil sem áudio do hospedeiro
+
+Concluídas **18 fases bem-sucedidas** para EXE `a54fd1f0…`, DLL
+`65242389…` e o mesmo Core `d6c82feb…`. O resultado está em
+`engine/integration/qemu-static/results/2026-12-19-host-audio-full.json`,
+com runtime e auditoria correspondentes. O registro
+`engine/benchmarks/results/2026-12-19-host-audio-full-campaign.json`
+preserva comandos, fontes/hashes dos 13 drivers locais, hashes de 105
+relatórios e logs dos testes do motor/Core e das duas placas.
+
+[M] Passaram **56 execuções diferenciais**, sem instabilidade da referência
+imediatamente anterior; seis casos GDB do gate de runtime, seis recargas
+MMIO, duas placas, CPU/FPU, 175.862 verificações de memória/76 snapshots,
+853 da API/170 layouts e 2.138.451 de interfaces, preservando os digests.
+Foram recoletados os contratos MPU e de debug para os novos binários,
+incluindo 36 conexões GDB e quatro estados da dona. Também passaram os
+contratos de CPU-AS/RCU, TCG, trabalho na dona, protocolo/I/O, fechamento
+de sockets, objetos Windows, registros CPU, interoperação e parada nativa.
+Os **23 testes do motor e os dois testes específicos do Core** passaram.
+
+A primeira tentativa do verificador composto recusou a contagem de
+consumidores dos cabeçalhos de memória: a exclusão de `soundhw.c` reduziu
+de 129 para 128 os consumidores das quatro interfaces e de 27 para 26 os
+de `address-spaces.h`. A falha, fonte do verificador anterior e saída estão
+preservadas em `2026-12-19-host-audio-full-verification-failure.json`.
+Não houve falha de runtime declarada nem alteração de produtor ou fixture
+para a retomada. O gate foi reexecutado após ajustar a projeção dessa unidade.
+
+`results/2026-12-19-host-audio-header-projection.json` conserva os registros
+históricos Ninja das unidades excluídas e o registro atual da nova fronteira:
+somente `hw/audio/soundhw.c` consumia os cinco cabeçalhos. Os registros dos
+objetos removidos estão marcados como históricos/stale, não como compilação
+nova. Os hashes dos cabeçalhos e a diferença entre os dois inventários foram
+conferidos. A projeção exige a exclusão completa dos nove fontes; não aceita
+uma redução arbitrária da contagem.
+
+O gate de áudio também exige a diferença exata entre os inventários: nove
+fontes retirados, o trace gerado `@build/trace/trace-audio.c` retirado, uma
+fronteira própria adicionada e oito cabeçalhos privados excluídos. Todos os
+demais fontes/cabeçalhos mantiveram os hashes. Quatro controles negativos
+de evidências de áudio e quatro da projeção de memória foram recusados;
+as evidências intactas passaram, incluindo replay do oráculo de 853 checks.
+Resultados em `2026-12-19-host-audio-gate-controls.json` e
+`2026-12-19-host-audio-memory-gate-controls.json`.
+
+Inventário aceito: **169 outputs, 141 compilados, 82 exclusões declaradas;
+682 objetos, 681 fontes e 720 inclusões**, sem inputs mais recentes que os
+objetos. A auditoria agora cobre **1.401 entradas**, com **1.154 sem atenção
+adicional e 247 pendentes**: 46 revisões, 139 heranças, 56 gerados e seis
+expressões. A diferença frente às 1.418 entradas anteriores vem da exclusão
+de dependências e adição da fronteira, não de novas bibliotecas reescritas
+ou de aprovação de licenças.
+
+Esse é o aceite de regressão do perfil experimental composto. Nenhum
+binário distribuído foi promovido. CPUState/dispositivos/RAM, referências
+globais, fechamento de produtores, unload, adaptador CPU/TCG, descritores,
+fila de eventos, sinais, I2S/DMA, segunda MCU e aceite integral das cinco
+velocidades até 3× continuam pendentes. As etapas originais permanecem abertas.

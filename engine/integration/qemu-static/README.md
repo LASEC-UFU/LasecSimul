@@ -1611,3 +1611,14 @@ fronteira estiver compilada. `results/2026-12-19-host-audio-component.json`
 é um aceite de componente, separado do aceite composto dos novos bytes.
 O teste não declara executar os helpers internos de propriedades: QOM
 externo já era indisponível e a máquina STM32 não possui `audiodev`.
+
+O aceite composto posterior está em `results/2026-12-19-host-audio-full.json`:
+18 fases, 56 diferenciais, memória/API/interfaces, MPU/debug e controles
+históricos de ciclo de vida. A contagem de consumidores das interfaces de
+memória foi projetada pela retirada exata de `soundhw.c`; a primeira recusa
+do gate foi preservada e a verificação foi reexecutada. Os controles negativos
+mantêm a exigência das contagens exatas, hashes e exclusão completa dos fontes.
+O inventário passou a 682 objetos/681 fontes/720 inclusões, 169 outputs,
+141 compilados e 82 exclusões declaradas. A auditoria correspondente cobre
+1.401 entradas: 1.154 sem atenção adicional e 247 pendentes. Nenhum desses
+números é quantidade de bibliotecas reescritas ou conclusão do LQEMU.

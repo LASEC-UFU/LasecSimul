@@ -1,0 +1,78 @@
+{
+  "passed": true,
+  "fixtureSha256": "fb40c8a12f102395ba4792df0ab184340e5ddb7f1e8fd0e0fa23e78a42a65f79",
+  "runs": [
+    {
+      "mode": "old-core",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_RCU_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-host-audio-full-old-core.json",
+      "reportSha256": "a02d011705dd02c79f8f2dd0e0ccc5e409b60ed272c35c2903b25735a76d6f0e"
+    },
+    {
+      "mode": "old-dll",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_RCU_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-host-audio-full-old-dll.json",
+      "reportSha256": "fc3beb06aec766baef07b98fed47609c878102c1de93bea4d652424a4545e052"
+    },
+    {
+      "mode": "missing-cleanup",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_RCU_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "0",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-host-audio-full-missing-cleanup.json",
+      "reportSha256": "ed3d634019a7d235192ccf874ff10b37c1154c0fd5efb3faeb85fb3407b065fa"
+    }
+  ]
+}

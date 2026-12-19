@@ -52,6 +52,17 @@ def verify(source, inventory, manifest, identity, current_path, reference_path,
     excluded_services = [name for name in service_sources if name in manifest['removed_sources'] and name not in inventory['sources']]
     if len(excluded_services) not in (0, 4): raise ValueError('incomplete VM service projection')
     if excluded_services: excluded_consumers.append('backends/cryptodev.c')
+    from verify_host_audio import REMOVED as host_audio_sources
+    excluded_host_audio = [name for name in host_audio_sources
+                           if name in manifest['removed_sources'] and name not in inventory['sources']]
+    if len(excluded_host_audio) not in (0, len(host_audio_sources)):
+        raise ValueError('incomplete host-audio memory-header projection')
+    # The preserved dependency records show soundhw.c as the sole consumer
+    # among these removed roots, for both memory.h and address-spaces.h.
+    # The mandatory host-audio gate separately binds the exact source/header
+    # delta and unchanged retained-input hashes to the accepted baseline.
+    if excluded_host_audio:
+        excluded_consumers.append('hw/audio/soundhw.c')
     if excluded_pci and 'include/hw/pci/msi.h' in inventory['includes']:
         raise ValueError('KVM still includes the excluded MSI device graph')
     for name in ('memory.h','lqemu-memory-types.h','lqemu-memory-api.h','lqemu-memory-inline.h','address-spaces.h'):
@@ -59,7 +70,7 @@ def verify(source, inventory, manifest, identity, current_path, reference_path,
         project = 'engine/integration/qemu-static/'+installed
         expected = file_sha(ROOT/project)
         item = inventory['includes'][installed]
-        expected_objects = 32 - int(excluded_cxl) - len(excluded_pci) if name == 'address-spaces.h' else 137 - len(excluded_consumers)
+        expected_objects = 32 - int(excluded_cxl) - len(excluded_pci) - int(bool(excluded_host_audio)) if name == 'address-spaces.h' else 137 - len(excluded_consumers)
         if (item['sha256'] != expected or file_sha(source/installed) != expected or
             manifest['sources'].get(project) != expected or item['spdx'] != ['GPL-3.0-or-later'] or
             item['historical_contributions_clause'] or item['object_count'] != expected_objects):

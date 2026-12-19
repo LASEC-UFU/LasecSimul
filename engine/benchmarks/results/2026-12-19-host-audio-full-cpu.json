@@ -1,0 +1,1060 @@
+{
+  "passed": true,
+  "scope": "Cortex-M4 scalar FPU/DSP and invalid NEON fault status (UNDEFINSTR/NOCP); incompatible CPU startup rejection, not all ARM instruction semantics",
+  "producers": {
+    "reference": {
+      "exeSha256": "755eea6c21f8f15fd543623455ded50acc477452180418dfadcc782c3130eb93",
+      "dllSha256": "cf69a68e3b8ab5fe909f062cc8ef146985f63364a2521b7d0b75bf46dd1632be"
+    },
+    "candidate": {
+      "exeSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+      "dllSha256": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6"
+    }
+  },
+  "cpuRuns": [
+    {
+      "producer": "reference",
+      "cpu": "cortex-a9",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "replies": [
+        {
+          "QMP": {
+            "version": {
+              "qemu": {
+                "micro": 2,
+                "minor": 2,
+                "major": 9
+              },
+              "package": ""
+            },
+            "capabilities": [
+              "oob"
+            ]
+          }
+        },
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [
+            {
+              "thread-id": 18216,
+              "qom-path": "/machine/unattached/device[0]",
+              "cpu-index": 0,
+              "target": "arm"
+            }
+          ],
+          "id": 1
+        },
+        {
+          "timestamp": {
+            "seconds": 1797714536,
+            "microseconds": 841524
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        },
+        {
+          "return": {},
+          "id": 2
+        }
+      ]
+    },
+    {
+      "producer": "reference",
+      "cpu": "cortex-a9,neon=off,vfp-d32=off",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "replies": [
+        {
+          "QMP": {
+            "version": {
+              "qemu": {
+                "micro": 2,
+                "minor": 2,
+                "major": 9
+              },
+              "package": ""
+            },
+            "capabilities": [
+              "oob"
+            ]
+          }
+        },
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [
+            {
+              "thread-id": 2684,
+              "qom-path": "/machine/unattached/device[0]",
+              "cpu-index": 0,
+              "target": "arm"
+            }
+          ],
+          "id": 1
+        },
+        {
+          "timestamp": {
+            "seconds": 1797714537,
+            "microseconds": 350276
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        },
+        {
+          "return": {},
+          "id": 2
+        }
+      ]
+    },
+    {
+      "producer": "reference",
+      "cpu": "arm926",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": "",
+      "replies": [
+        {
+          "QMP": {
+            "version": {
+              "qemu": {
+                "micro": 2,
+                "minor": 2,
+                "major": 9
+              },
+              "package": ""
+            },
+            "capabilities": [
+              "oob"
+            ]
+          }
+        },
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [
+            {
+              "thread-id": 25956,
+              "qom-path": "/machine/unattached/device[0]",
+              "cpu-index": 0,
+              "target": "arm"
+            }
+          ],
+          "id": 1
+        },
+        {
+          "timestamp": {
+            "seconds": 1797714537,
+            "microseconds": 858459
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        },
+        {
+          "return": {},
+          "id": 2
+        }
+      ]
+    },
+    {
+      "producer": "candidate",
+      "cpu": "cortex-a9",
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Only Cortex-M CPUs without NEON are available in the LQEMU MCU library profile\n",
+      "replies": []
+    },
+    {
+      "producer": "candidate",
+      "cpu": "cortex-a9,neon=off,vfp-d32=off",
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Only Cortex-M CPUs without NEON are available in the LQEMU MCU library profile\n",
+      "replies": []
+    },
+    {
+      "producer": "candidate",
+      "cpu": "arm926",
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Only Cortex-M CPUs without NEON are available in the LQEMU MCU library profile\n",
+      "replies": []
+    }
+  ],
+  "firmwareRuns": [
+    {
+      "producer": "reference",
+      "firmware": "cpu-profile",
+      "round": 0,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 19.461374626461794,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 777
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\"],\"startupNs\":0,\"x\":19.461374626461794,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":777}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "firmware": "cpu-profile",
+      "round": 0,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 3.109286640726269,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 892
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\"],\"startupNs\":0,\"x\":3.109286640726269,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":892}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "firmware": "fp",
+      "round": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 0,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 330
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":0,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":330}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "firmware": "fp",
+      "round": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 0,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 396
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":0,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":396}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "firmware": "cpu-profile",
+      "round": 1,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 26.49208282582315,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 693
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\"],\"startupNs\":0,\"x\":26.49208282582315,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":693}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "firmware": "cpu-profile",
+      "round": 1,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 6.059526026237835,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 673
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\"],\"startupNs\":0,\"x\":6.059526026237835,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":673}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "firmware": "fp",
+      "round": 1,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 0,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 396
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":0,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":396}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "firmware": "fp",
+      "round": 1,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 0,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 462
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":0,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":462}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "firmware": "cpu-profile",
+      "round": 2,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 5.581237575521247,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 724
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\"],\"startupNs\":0,\"x\":5.581237575521247,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":724}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "firmware": "cpu-profile",
+      "round": 2,
+      "result": {
+        "lines": [
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000",
+          "[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000"
+        ],
+        "startupNs": 0,
+        "x": 28.487229862473566,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 1029
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\",\"[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000\"],\"startupNs\":0,\"x\":28.487229862473566,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":1029}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "firmware": "fp",
+      "round": 2,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 12.165105882352384,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 330
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":12.165105882352384,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":330}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "firmware": "fp",
+      "round": 2,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 0,
+        "core": null,
+        "qemu": null,
+        "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+        "cpuUsageMeasured": false,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 363
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "returncode": 0,
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":0,\"core\":null,\"qemu\":null,\"coreSha256\":\"d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0\",\"cpuUsageMeasured\":false,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":363}],\"dropped\":0}}\n",
+      "stderr": ""
+    }
+  ],
+  "fixtureSha256": "1dc29a2f1ae0aec562521162a94fccf238ef69bc8c76d5d048c91f66a6e2e0fd",
+  "firmwareSourceSha256": "dcd23a998f5c27c4408b660b483b9a13c8dd1598d973b2dea10416447dcf5674",
+  "firmwareSha256": "0488bdffff4558eab4d34f5a304f8523c2fae6c6058e842bd9fa153502f9ca51",
+  "fpFirmwareSha256": "853b5700acb3ac9629d44009dd1c67036b784ae24d65c097aee5781deb47e619"
+}

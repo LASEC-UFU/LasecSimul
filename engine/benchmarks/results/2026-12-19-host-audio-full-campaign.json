@@ -1,0 +1,736 @@
+{
+  "passed": true,
+  "phases": [
+    {
+      "label": "runtime",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-host-audio-full-norm-runtime.py"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-runtime.log",
+      "started": 1797714481.0792964,
+      "returncode": 0,
+      "finished": 1797714532.0565083
+    },
+    {
+      "label": "aux",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-host-audio-full-norm-aux.py"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-aux.log",
+      "started": 1797714532.0570507,
+      "returncode": 0,
+      "finished": 1797714580.0680292
+    },
+    {
+      "label": "controls",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-host-audio-full-norm-controls.py"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-controls.log",
+      "started": 1797714580.0685282,
+      "returncode": 0,
+      "finished": 1797714709.964629
+    },
+    {
+      "label": "protocol-positive",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-host-audio-full-lifecycle.py",
+        "positive"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-protocol-positive.log",
+      "started": 1797714709.966076,
+      "returncode": 0,
+      "finished": 1797714723.7189984
+    },
+    {
+      "label": "protocol-normal",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-host-audio-full-lifecycle.py",
+        "normal"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-protocol-normal.log",
+      "started": 1797714723.7195013,
+      "returncode": 0,
+      "finished": 1797714737.1218932
+    },
+    {
+      "label": "sockets",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-host-audio-full-sockets.py"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-sockets.log",
+      "started": 1797714737.1228979,
+      "returncode": 0,
+      "finished": 1797714764.3320537
+    },
+    {
+      "label": "interop",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_stop_protocol_interop.py",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--reference-exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-io-before-stop\\qemu-system-arm.exe",
+        "--reference-core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-io-before-stop\\lasecsimul-core.exe",
+        "--output-prefix",
+        "engine/benchmarks/results/2026-12-19-host-audio-full-"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-interop.log",
+      "started": 1797714764.3332264,
+      "returncode": 0,
+      "finished": 1797714809.7215548
+    },
+    {
+      "label": "native",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_stop_protocol_native.py",
+        "--test",
+        "core/build/Release/qemu_process_manager_test.exe",
+        "--reference-test",
+        "C:\\Temp\\lqemu-stop-reference-build\\Release\\legacy_lifecycle_test.exe",
+        "--reference-source",
+        "C:/Temp/lqemu-stop-reference-source/QemuProcessManager.cpp",
+        "--fake-dll",
+        "C:\\SourceCode\\LasecSimul\\core\\build\\inproc-test\\Release\\lqemu-probe.dll",
+        "--core",
+        "core/build/Release/lasecsimul-core.exe",
+        "--output",
+        "engine/benchmarks/results/2026-12-19-host-audio-full-native.json"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-native.log",
+      "started": 1797714809.7215548,
+      "returncode": 0,
+      "finished": 1797714811.3569043
+    },
+    {
+      "label": "kernel",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_vnext_release.py",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--reference-exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-stop-before-transport\\qemu-system-arm.exe",
+        "--output-prefix",
+        "engine/benchmarks/results/2026-12-19-host-audio-full-kernel-"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-kernel.log",
+      "started": 1797714811.3577087,
+      "returncode": 0,
+      "finished": 1797714904.9854105
+    },
+    {
+      "label": "retirement",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_cpu_address_space_exit.py",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--reference-exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-transport-before-cpu-as-exit\\qemu-system-arm.exe",
+        "--output-prefix",
+        "engine/benchmarks/results/2026-12-19-host-audio-full-retirement-"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-retirement.log",
+      "started": 1797714904.9869242,
+      "returncode": 0,
+      "finished": 1797715021.530233
+    },
+    {
+      "label": "registrations",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_cpu_unrealize.py",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--reference-exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-cpu-as-before-unrealize\\qemu-system-arm.exe",
+        "--output-prefix",
+        "engine/benchmarks/results/2026-12-19-host-audio-full-registrations-"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-registrations.log",
+      "started": 1797715021.531492,
+      "returncode": 0,
+      "finished": 1797715149.8510547
+    },
+    {
+      "label": "differential",
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-library-diff.mjs",
+        "--qemu-a",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-cpu-debug-before-host-audio\\qemu-system-arm.exe",
+        "--qemu-b",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--rodadas",
+        "7",
+        "--saida",
+        "engine/benchmarks/results/2026-12-19-host-audio-full-differential.json"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-differential.log",
+      "started": 1797715149.8522701,
+      "returncode": 0,
+      "finished": 1797715225.0781922
+    },
+    {
+      "label": "mpu",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_arm_mpu_exit.py",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--reference-exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-cpu-unrealize-before-mpu\\qemu-system-arm.exe",
+        "--output-prefix",
+        "engine/benchmarks/results/2026-12-19-host-audio-full-mpu-"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-mpu.log",
+      "started": 1797715225.0781922,
+      "returncode": 0,
+      "finished": 1797715363.7679973
+    },
+    {
+      "label": "host-audio",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_host_audio.py",
+        "--reference",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-cpu-debug-before-host-audio\\qemu-system-arm.exe",
+        "--candidate",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--output",
+        "engine/benchmarks/results/2026-12-19-host-audio-full-audio-contracts.json"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-host-audio.log",
+      "started": 1797715363.7685246,
+      "returncode": 0,
+      "finished": 1797715365.2332842
+    },
+    {
+      "label": "debug",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_cpu_debug_exit.py",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--reference-exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-arm-mpu-before-debug\\qemu-system-arm.exe",
+        "--output-prefix",
+        "engine/benchmarks/results/2026-12-19-host-audio-full-debug-"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-debug.log",
+      "started": 1797715365.2342958,
+      "returncode": 0,
+      "finished": 1797715524.1614277
+    },
+    {
+      "label": "verify",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-host-audio-full-norm-verify.py"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-verify.log",
+      "started": 1797715652.0860875,
+      "returncode": 0,
+      "finished": 1797715696.8866544
+    },
+    {
+      "label": "notices",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/inproc/audit_notices.py",
+        "--inventory",
+        "engine/build/audit/p5-host-audio-inventory.json",
+        "--source",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\src-module",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module",
+        "--acceptance",
+        "engine/integration/qemu-static/results/2026-12-19-host-audio-full.json",
+        "--dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--output",
+        "engine/integration/qemu-static/results/2026-12-19-host-audio-full-notice-audit.json"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-notices.log",
+      "started": 1797715696.8879805,
+      "returncode": 0,
+      "finished": 1797715698.2540572
+    },
+    {
+      "label": "core-tests",
+      "command": [
+        "ctest",
+        "--test-dir",
+        "core/build",
+        "-C",
+        "Release",
+        "-R",
+        "^(qemu_process_manager|mcu_usart_monitor)$",
+        "--output-on-failure"
+      ],
+      "log": "C:\\Temp\\lqemu-host-audio-full-core-tests.log",
+      "started": 1797715698.2554445,
+      "returncode": 0,
+      "finished": 1797715699.2418065
+    }
+  ],
+  "previousFailedAttempts": [
+    {
+      "passed": false,
+      "phases": [
+        {
+          "label": "runtime",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "C:/Temp/lqemu-host-audio-full-norm-runtime.py"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-runtime.log",
+          "started": 1797714481.0792964,
+          "returncode": 0,
+          "finished": 1797714532.0565083
+        },
+        {
+          "label": "aux",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "C:/Temp/lqemu-host-audio-full-norm-aux.py"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-aux.log",
+          "started": 1797714532.0570507,
+          "returncode": 0,
+          "finished": 1797714580.0680292
+        },
+        {
+          "label": "controls",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "C:/Temp/lqemu-host-audio-full-norm-controls.py"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-controls.log",
+          "started": 1797714580.0685282,
+          "returncode": 0,
+          "finished": 1797714709.964629
+        },
+        {
+          "label": "protocol-positive",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "C:/Temp/lqemu-host-audio-full-lifecycle.py",
+            "positive"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-protocol-positive.log",
+          "started": 1797714709.966076,
+          "returncode": 0,
+          "finished": 1797714723.7189984
+        },
+        {
+          "label": "protocol-normal",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "C:/Temp/lqemu-host-audio-full-lifecycle.py",
+            "normal"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-protocol-normal.log",
+          "started": 1797714723.7195013,
+          "returncode": 0,
+          "finished": 1797714737.1218932
+        },
+        {
+          "label": "sockets",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "C:/Temp/lqemu-host-audio-full-sockets.py"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-sockets.log",
+          "started": 1797714737.1228979,
+          "returncode": 0,
+          "finished": 1797714764.3320537
+        },
+        {
+          "label": "interop",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "engine/integration/qemu-static/test_stop_protocol_interop.py",
+            "--exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+            "--reference-exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-io-before-stop\\qemu-system-arm.exe",
+            "--reference-core",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-io-before-stop\\lasecsimul-core.exe",
+            "--output-prefix",
+            "engine/benchmarks/results/2026-12-19-host-audio-full-"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-interop.log",
+          "started": 1797714764.3332264,
+          "returncode": 0,
+          "finished": 1797714809.7215548
+        },
+        {
+          "label": "native",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "engine/integration/qemu-static/test_stop_protocol_native.py",
+            "--test",
+            "core/build/Release/qemu_process_manager_test.exe",
+            "--reference-test",
+            "C:\\Temp\\lqemu-stop-reference-build\\Release\\legacy_lifecycle_test.exe",
+            "--reference-source",
+            "C:/Temp/lqemu-stop-reference-source/QemuProcessManager.cpp",
+            "--fake-dll",
+            "C:\\SourceCode\\LasecSimul\\core\\build\\inproc-test\\Release\\lqemu-probe.dll",
+            "--core",
+            "core/build/Release/lasecsimul-core.exe",
+            "--output",
+            "engine/benchmarks/results/2026-12-19-host-audio-full-native.json"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-native.log",
+          "started": 1797714809.7215548,
+          "returncode": 0,
+          "finished": 1797714811.3569043
+        },
+        {
+          "label": "kernel",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "engine/integration/qemu-static/test_vnext_release.py",
+            "--exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+            "--reference-exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-stop-before-transport\\qemu-system-arm.exe",
+            "--output-prefix",
+            "engine/benchmarks/results/2026-12-19-host-audio-full-kernel-"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-kernel.log",
+          "started": 1797714811.3577087,
+          "returncode": 0,
+          "finished": 1797714904.9854105
+        },
+        {
+          "label": "retirement",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "engine/integration/qemu-static/test_cpu_address_space_exit.py",
+            "--exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+            "--reference-exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-transport-before-cpu-as-exit\\qemu-system-arm.exe",
+            "--output-prefix",
+            "engine/benchmarks/results/2026-12-19-host-audio-full-retirement-"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-retirement.log",
+          "started": 1797714904.9869242,
+          "returncode": 0,
+          "finished": 1797715021.530233
+        },
+        {
+          "label": "registrations",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "engine/integration/qemu-static/test_cpu_unrealize.py",
+            "--exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+            "--reference-exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-cpu-as-before-unrealize\\qemu-system-arm.exe",
+            "--output-prefix",
+            "engine/benchmarks/results/2026-12-19-host-audio-full-registrations-"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-registrations.log",
+          "started": 1797715021.531492,
+          "returncode": 0,
+          "finished": 1797715149.8510547
+        },
+        {
+          "label": "differential",
+          "command": [
+            "node",
+            "engine/benchmarks/lib/stm32-library-diff.mjs",
+            "--qemu-a",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-cpu-debug-before-host-audio\\qemu-system-arm.exe",
+            "--qemu-b",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+            "--rodadas",
+            "7",
+            "--saida",
+            "engine/benchmarks/results/2026-12-19-host-audio-full-differential.json"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-differential.log",
+          "started": 1797715149.8522701,
+          "returncode": 0,
+          "finished": 1797715225.0781922
+        },
+        {
+          "label": "mpu",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "engine/integration/qemu-static/test_arm_mpu_exit.py",
+            "--exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+            "--reference-exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-cpu-unrealize-before-mpu\\qemu-system-arm.exe",
+            "--output-prefix",
+            "engine/benchmarks/results/2026-12-19-host-audio-full-mpu-"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-mpu.log",
+          "started": 1797715225.0781922,
+          "returncode": 0,
+          "finished": 1797715363.7679973
+        },
+        {
+          "label": "host-audio",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "engine/integration/qemu-static/test_host_audio.py",
+            "--reference",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-cpu-debug-before-host-audio\\qemu-system-arm.exe",
+            "--candidate",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+            "--output",
+            "engine/benchmarks/results/2026-12-19-host-audio-full-audio-contracts.json"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-host-audio.log",
+          "started": 1797715363.7685246,
+          "returncode": 0,
+          "finished": 1797715365.2332842
+        },
+        {
+          "label": "debug",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "engine/integration/qemu-static/test_cpu_debug_exit.py",
+            "--exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+            "--reference-exe",
+            "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-arm-mpu-before-debug\\qemu-system-arm.exe",
+            "--output-prefix",
+            "engine/benchmarks/results/2026-12-19-host-audio-full-debug-"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-debug.log",
+          "started": 1797715365.2342958,
+          "returncode": 0,
+          "finished": 1797715524.1614277
+        },
+        {
+          "label": "verify",
+          "command": [
+            "C:\\Program Files\\Python312\\python.exe",
+            "C:/Temp/lqemu-host-audio-full-norm-verify.py"
+          ],
+          "log": "C:\\Temp\\lqemu-host-audio-full-verify.log",
+          "started": 1797715524.1624343,
+          "returncode": 1,
+          "finished": 1797715550.256923,
+          "error": "failed verify; C:\\Temp\\lqemu-host-audio-full-verify.log"
+        }
+      ]
+    }
+  ],
+  "scope": "18 successful phases for the composed experimental host-audio exclusion producer; prior header-count gate failure preserved separately; no full LQEMU, distribution, unload or 3x acceptance",
+  "localDrivers": {
+    "C:\\Temp\\lqemu-host-audio-full-freeze-results.py": {
+      "sha256": "7701e399604f7d7e55dae7d5089986951c113e195c5ae4119cd37bda4f068981",
+      "source": "import hashlib,json\nfrom pathlib import Path\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\nsha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nstate=json.loads(Path('C:/Temp/lqemu-host-audio-full-state.json').read_text())\nassert state['passed'] and len(state['phases'])==18 and all(p['returncode']==0 for p in state['phases'])\naccept=Path('engine/integration/qemu-static/results/2026-12-19-host-audio-full.json')\na=json.loads(accept.read_text())\nassert a['passed'] and a['hostAudioExcluded'] and a['hostAudioGeneratedTraceExcluded']\nfor rel,key in [('out-module/qemu-system-arm.exe','exeSha256'),('out-module/lqemu-arm.dll','dllSha256')]:assert sha(q/rel)==a[key]\nassert sha(Path('core/build/Release/lasecsimul-core.exe'))==a['coreSha256']\nstate['scope']='18 successful phases for the composed experimental host-audio exclusion producer; prior header-count gate failure preserved separately; no full LQEMU, distribution, unload or 3x acceptance'\nstate['localDrivers']={str(p):{'sha256':sha(p),'source':p.read_bytes().decode('utf-8')} for p in sorted(Path('C:/Temp').glob('lqemu-host-audio-full-*.py'))}\nfailure=Path('engine/benchmarks/results/2026-12-19-host-audio-full-verification-failure.json')\nstate['verificationFailureArtifact']={'path':str(failure),'sha256':sha(failure),'cause':'soundhw removal reduced the five memory header consumer counts by exactly one; no runtime producer or fixture changed before resuming'}\nstate['referenceFreeze']=json.loads((q/'dist-cpu-debug-before-host-audio/freeze.json').read_text())\nstate['acceptance']={'path':str(accept),'sha256':sha(accept),'exeSha256':a['exeSha256'],'dllSha256':a['dllSha256'],'coreSha256':a['coreSha256'],'inventorySha256':a['inventorySha256']}\nlogs=[Path('C:/Temp/lqemu-host-audio-full-runtime.log'),Path('C:/Temp/lqemu-host-audio-full-core-tests.log'),Path('engine/build/audit/host-audio-full-two-boards.log')]\nassert '100% tests passed out of 23' in logs[0].read_text()\nassert '100% tests passed out of 2' in logs[1].read_text()\nstate['additionalLogs']={str(p):{'sha256':sha(p),'text':p.read_bytes().decode('utf-8',errors='replace')} for p in logs}\nstate['reportedArtifacts']={str(p):sha(p) for p in sorted(Path('engine/benchmarks/results').glob('2026-12-19-host-audio-full-*.json'))}\nstate['reportedArtifacts'].update({str(p):sha(p) for p in sorted(Path('engine/integration/qemu-static/results').glob('2026-12-19-host-audio-*.json'))})\noutput=Path('engine/benchmarks/results/2026-12-19-host-audio-full-campaign.json')\nassert not output.exists()\noutput.write_text(json.dumps(state,indent=2)+'\\n')\nprint('frozen campaign:',len(state['phases']),'successful phases;',len(state['reportedArtifacts']),'reports;',len(state['localDrivers']),'drivers')\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-gate-controls.py": {
+      "sha256": "c96811cfef90d7ada6c6c82c6f59e4510e984078dc7654e55647d7dedf6da32c",
+      "source": "import argparse,copy,hashlib,json,sys,tempfile\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom verify_host_audio import verify\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\nroot=Path('engine/integration/qemu-static/results')\nreport_path=root/'2026-12-19-host-audio-contracts.json'\nreport=json.loads(report_path.read_text())\ninv=json.loads(Path('engine/build/audit/p5-host-audio-inventory.json').read_text())\nargs=argparse.Namespace(source=q/'src-module',exe=q/'out-module/qemu-system-arm.exe',dll=q/'out-module/lqemu-arm.dll',host_audio_reference_dir=q/'dist-cpu-debug-before-host-audio',host_audio_reference_acceptance=root/'2026-12-19-cpu-debug-full.json')\nsha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()\nidentity={'exeSha256':sha(args.exe),'dllSha256':sha(args.dll)}\nchecks=[]\nwith tempfile.TemporaryDirectory() as temporary:\n    args.host_audio_contracts=Path(temporary)/'contracts.json'\n    for name in ['candidate-backend-present','missing-startup-case','old-producer-identity','unrelated-source-change']:\n        changed=copy.deepcopy(report);inventory=copy.deepcopy(inv)\n        if name=='candidate-backend-present': changed['runs'][1]['replies'][3]['return']=[{'id':'unexpected','driver':'none'}]\n        elif name=='missing-startup-case': changed['startup'].pop()\n        elif name=='old-producer-identity': changed['runs'][1]['exeSha256']=changed['runs'][0]['exeSha256']\n        else: inventory['sources']['system/runstate.c']['sha256']='0'*64\n        args.host_audio_contracts.write_text(json.dumps(changed))\n        try: verify(args,inventory,identity)\n        except ValueError as error: checks.append({'case':name,'rejected':True,'error':str(error)})\n        else: raise AssertionError('invalid gate input accepted: '+name)\n    args.host_audio_contracts.write_text(json.dumps(report))\n    positive=verify(args,inv,identity)\noutput={'passed':True,'scope':'four deliberately altered evidence inputs rejected; unaltered component evidence accepted; no new runtime behavior', 'driverSha256':sha(Path(__file__)),'driverSource':Path(__file__).read_text(),'contractsSha256':sha(report_path),'checks':checks,'positive':positive,**identity}\n(root/'2026-12-19-host-audio-gate-controls.json').write_text(json.dumps(output,indent=2)+'\\n')\nprint(json.dumps(checks,indent=2))\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-header-projection.py": {
+      "sha256": "0ffda78ac533536c119bcb29843bc0f022d109dd8811f4425f76b4a3f20c96d7",
+      "source": "import hashlib,json,subprocess\nfrom pathlib import Path\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\na=json.loads((q/'dist-cpu-debug-before-host-audio/inventory.json').read_text());b=json.loads(Path('engine/build/audit/p5-host-audio-inventory.json').read_text())\nheaders=['include/exec/memory.h','include/exec/lqemu-memory-types.h','include/exec/lqemu-memory-api.h','include/exec/lqemu-memory-inline.h','include/exec/address-spaces.h']\nsources=sorted(a['sources'].keys()-b['sources'].keys())+['audio/lqemu-no-host-audio.c']\nrows=[]\nfor source in sources:\n    item=(b if source in b['sources'] else a)['sources'][source]\n    for obj in item['objects']:\n        result=subprocess.run(['C:/SourceCode/tools/msys64/ucrt64/bin/ninja.exe','-C',str(q/'out-module'),'-t','deps',obj],check=True,capture_output=True,text=True)\n        if '#deps' not in result.stdout: raise AssertionError('no recorded dependency entry: '+obj)\n        found=[name for name in headers if str(q/'src-module'/name).replace('\\\\','/') in result.stdout.replace('\\\\','/')]\n        rows.append({'source':source,'object':obj,'headers':found,'dependencyOutput':result.stdout,'dependencyOutputSha256':hashlib.sha256(result.stdout.encode()).hexdigest(),'historicalRemovedObject':source not in b['sources']})\nfor header in headers:\n    removed=sum(header in row['headers'] for row in rows if row['historicalRemovedObject'])\n    added=sum(header in row['headers'] for row in rows if not row['historicalRemovedObject'])\n    assert a['includes'][header]['object_count']-removed+added==b['includes'][header]['object_count']\n    assert a['includes'][header]['sha256']==b['includes'][header]['sha256']\nassert [row['source'] for row in rows if row['headers']]==['hw/audio/soundhw.c']\noutput={'passed':True,'scope':'historical Ninja dependency records for removed objects and current own frontier; stale removed entries are not fresh compilations; header contents and linked-consumer count delta checked against both inventories','headers':{name:{'before':a['includes'][name]['object_count'],'after':b['includes'][name]['object_count'],'sha256':b['includes'][name]['sha256']} for name in headers},'objects':rows}\nPath('engine/integration/qemu-static/results/2026-12-19-host-audio-header-projection.json').write_text(json.dumps(output,indent=2)+'\\n')\nprint('soundhw is the sole removed consumer of all five memory headers; own frontier does not consume them')\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-lifecycle.py": {
+      "sha256": "6ac16d883cd1aa8dd12765b2843e72e0cf95a379edd30a6880af519482801cd4",
+      "source": "import os, subprocess, sys\r\nfrom pathlib import Path\r\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\r\nenv=dict(os.environ, LASECSIMUL_QEMU_INPROC='fiber', LASECSIMUL_LQEMU_TRACE='1')\r\nfor name in ['RCU_STOP','RCU_SELFTEST','TCG_RELEASE','CPU_TCG_RELEASE','CPU_TCG_SELFTEST','TCG_CONTEXT_RELEASE','TCG_CONTEXT_SELFTEST','CPU_WORK_SELFTEST','IO_CLEANUP','DRAIN_THROUGH_IO','DRAIN_THROUGH_IO_SELFTEST']:\r\n    env['LASECSIMUL_LQEMU_'+name]='1'\r\nfor name in ['MEMORY','STORAGE','TLB','BITBAND']:env['LASECSIMUL_LQEMU_'+name]='owned'\r\nmode=sys.argv[1] if len(sys.argv)>1 else 'smoke'\r\nif mode=='normal':env['LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST']='0'\r\nsubprocess.run(['node','engine/benchmarks/lib/stm32-stop-protocol.mjs','--qemu-arm',str(q/'out-module/qemu-system-arm.exe'),\r\n    '--log','C:/Temp/lqemu-host-audio-full-'+mode+'-core.log','--rodadas','2' if mode=='smoke' else '6',\r\n    '--expect-probes','0' if mode=='normal' else '1','--saida','engine/benchmarks/results/2026-12-19-host-audio-full-'+mode+'.json'],env=env,check=True,timeout=180)\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-memory-gate-controls.py": {
+      "sha256": "07a5a18688fab3aa78f262280d55949fb1c2e933261b09ec7ae03eba377aee60",
+      "source": "import copy,hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom verify_memory_api import verify\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\ninv=json.loads(Path('engine/build/audit/p5-host-audio-inventory.json').read_text())\nmanifest=json.loads((q/'src-module/.lqemu-mcu-profile.json').read_text())\nsha=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()\nidentity={'exeSha256':sha(q/'out-module/qemu-system-arm.exe'),'dllSha256':sha(q/'out-module/lqemu-arm.dll')}\npaths=[Path('engine/benchmarks/results/2026-12-19-host-audio-full-header.json'),Path('engine/benchmarks/results/2026-12-18-memory-api-reference-header.json'),Path('engine/integration/qemu-static/results/2026-12-18-memory-runtime.json'),q/'dist-runtime-before-api']\nchecks=[]\nfor name in ['old-memory-consumer-count','old-address-space-consumer-count','partial-audio-exclusion','changed-owned-header']:\n    changed=copy.deepcopy(inv);profile=copy.deepcopy(manifest)\n    if name=='old-memory-consumer-count': changed['includes']['include/exec/memory.h']['object_count']+=1\n    elif name=='old-address-space-consumer-count': changed['includes']['include/exec/address-spaces.h']['object_count']+=1\n    elif name=='partial-audio-exclusion': profile['removed_sources'].remove('audio/audio.c')\n    else: changed['includes']['include/exec/memory.h']['sha256']='0'*64\n    try: verify(q/'src-module',changed,profile,identity,*paths)\n    except ValueError as error: checks.append({'case':name,'rejected':True,'error':str(error)})\n    else: raise AssertionError('invalid memory projection accepted: '+name)\npositive=verify(q/'src-module',inv,manifest,identity,*paths)\nreport={'passed':True,'scope':'four altered memory-header projection inputs rejected; unaltered report reproduces the 853-check reference oracle', 'driverSha256':sha(Path(__file__)),'driverSource':Path(__file__).read_text(),'checks':checks,'positive':positive,**identity}\nPath('engine/integration/qemu-static/results/2026-12-19-host-audio-memory-gate-controls.json').write_text(json.dumps(report,indent=2)+'\\n')\nprint(json.dumps(checks,indent=2))\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-norm-aux.py": {
+      "sha256": "4068c69c268277d69019a8f21b1b60e0a8c30790a22875d7b09986bcb49e7de5",
+      "source": "import subprocess,sys\r\nfrom pathlib import Path\r\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\r\np='engine/benchmarks/results/2026-12-19-host-audio-full-'\r\nfor name,baseline,suffix in [('test_mcu_platform.py','dist-neon-before-platform','control'),('test_no_pci.py','dist-platform-before-pci','pci'),('test_vm_services.py','dist-pci-before-services','services'),('test_cpu_profile.py','dist-nbd-before-neon','cpu')]:\r\n subprocess.run([sys.executable,'engine/integration/qemu-static/'+name,'--reference',str(q/baseline/'qemu-system-arm.exe'),'--candidate',str(q/'out-module/qemu-system-arm.exe'),'--output',p+suffix+'.json'],check=True)\r\nfor name,flags,suffix in [('test_memory_topology.py',[],'contracts'),('test_memory_topology.py',['--reference'],'reference-contracts'),('test_memory_header.py',[],'header')]:\r\n subprocess.run([sys.executable,'engine/integration/qemu-static/'+name,str(q/'out-module'),*flags,'--output',p+suffix+'.json'],check=True)\r\n\r\nsubprocess.run([sys.executable,'engine/integration/qemu-static/test_profile_interfaces.py',str(q/'out-module'),'--expect-eeprom','0','--output',p+'interfaces.json'],check=True)\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-norm-controls.py": {
+      "sha256": "0dc61b4c57cf54640d48f9c2b750c35391d3494dff3c7b4e9cc5f39ee1624124",
+      "source": "import os, subprocess, sys\r\nfrom pathlib import Path\r\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\r\np='engine/benchmarks/results/2026-12-19-host-audio-full-'\r\nfor mode in ['positive','normal','off','reference','reference-work','reference-context']:\r\n    subprocess.run([sys.executable,'C:/Temp/lqemu-host-audio-full-norm-lifecycle.py',mode],check=True)\r\nfor duplicate, extra, suffix in [(0,[],'cpu-as'), (1,['--reference-physmem',str(q/'dist-context-before-cpu-as/system/physmem.c')],'reference-component-cpu-as')]:\r\n    subprocess.run([sys.executable,'engine/integration/qemu-static/test_cpu_address_space.py',str(q/'out-module'),'--expect-duplicate',str(duplicate),*extra,'--output',p+suffix+'.json'],check=True)\r\nos.environ['LASECSIMUL_LQEMU_CPU_WORK_SELFTEST']='1'\r\nos.environ['LASECSIMUL_LQEMU_IO_CLEANUP']='1'\r\nsubprocess.run([sys.executable,'engine/integration/qemu-static/test_tcg_context_modes.py','--exe',str(q/'out-module/qemu-system-arm.exe'),'--output-prefix',p],check=True)\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-norm-lifecycle.py": {
+      "sha256": "45d9fdc2328e0e928fd52296435d7495a82e72a577653f00999d3f933fdecab0",
+      "source": "import os, subprocess, sys\r\nfrom pathlib import Path\r\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\r\np='engine/benchmarks/results/2026-12-19-host-audio-full-'\r\nenv=dict(os.environ, LASECSIMUL_QEMU_INPROC='fiber', LASECSIMUL_LQEMU_TRACE='1')\r\nfor name in ['RCU_STOP','RCU_SELFTEST','TCG_RELEASE','CPU_TCG_RELEASE','CPU_TCG_SELFTEST','TCG_CONTEXT_RELEASE','TCG_CONTEXT_SELFTEST','CPU_WORK_SELFTEST','IO_CLEANUP']:\r\n    env['LASECSIMUL_LQEMU_'+name]='1'\r\nfor name in ['MEMORY','STORAGE','TLB','BITBAND']:env['LASECSIMUL_LQEMU_'+name]='owned'\r\nmode=sys.argv[1] if len(sys.argv)>1 else 'smoke'\r\nexe=q/'out-module/qemu-system-arm.exe'\r\nflags=['--expect-main-thread-join','1','--expect-context-release','1','--expect-cpu-work-drain','1']\r\nif mode=='reference':exe=q/'dist-work-before-io/qemu-system-arm.exe'\r\nelif mode=='reference-work':exe=q/'dist-cpu-as-before-work/qemu-system-arm.exe';flags=flags[:-2]\r\nelif mode=='reference-context':exe=q/'dist-main-before-context/qemu-system-arm.exe';flags=flags[:2]\r\nelif mode=='off':env['LASECSIMUL_LQEMU_IO_CLEANUP']='0'\r\nelif mode=='normal':env['LASECSIMUL_LQEMU_CPU_WORK_SELFTEST']='0';flags+=['--expect-io-cleanup','1']\r\nelse:flags+=['--expect-io-cleanup','1']\r\nsubprocess.run(['node','engine/benchmarks/lib/stm32-fiber-exit.mjs','--qemu-arm',str(exe),\r\n    '--log','C:/Temp/lqemu-io-'+mode+'-core.log',\r\n    '--rodadas','2' if mode=='smoke' else '6',*flags,'--saida',p+mode+'-lifecycle.json'],env=env,check=True,timeout=180)\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-norm-runtime.py": {
+      "sha256": "226457b7858e95bfc5c6e31d61145ee53d978adcce4d1a94307ef4250d8f0052",
+      "source": "import json, os, subprocess, sys\r\nfrom pathlib import Path\r\nroot = Path('C:/SourceCode/LasecSimul')\r\nos.chdir(root)\r\nq = Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\r\np = 'engine/benchmarks/results/2026-12-19-host-audio-full-'\r\nsys.path.insert(0, str(root/'engine/integration/qemu-static'))\r\nfrom test_no_hmp import test\r\nfor name, options in [\r\n    ('base-control', {}), ('bitmap-control', {'no_dirty_bitmap': True}),\r\n    ('multifd-control', {'no_multifd': True}), ('qom-control', {'no_qom': True}),\r\n    ('display-control', {'no_display': True}),\r\n    ('mcu-control', {'control_firmware': root/'engine/benchmarks/firmware/stm32/build/mmio-dbgmcu.elf'}),\r\n    ('ram-control', {'no_ram_migration': True}), ('colo-control', {'no_colo': True})]:\r\n    result = test(q/'out-module/qemu-system-arm.exe', no_migration=True, no_snapshot=True, **options)\r\n    Path(p+name+'.json').write_text(json.dumps(result, indent=2)+'\\n')\r\n    print(name, result.get('passed'), flush=True)\r\nsubprocess.run([sys.executable, 'engine/integration/qemu-static/test_file_backend.py',\r\n    '--exe', str(q/'out-module/qemu-system-arm.exe'), '--no-replication', '--no-nbd', '--output', p+'file-io.json'], check=True)\r\nfor name, flags in [('state-contracts', []), ('ram-contracts', ['--ram']),\r\n                    ('postcopy-contracts', ['--postcopy']), ('colo-contracts', ['--colo']),\r\n                    ('migration-contracts', ['--replication'])]:\r\n    subprocess.run([sys.executable, 'engine/integration/qemu-static/test_migration_state.py',\r\n        str(q/'out-module'), '--output', p+name+'.json', *flags], check=True)\r\nos.environ.update({\r\n    'LASECSIMUL_QEMU_INPROC':'fiber', 'LASECSIMUL_LQEMU_MEMORY':'owned',\r\n    'LASECSIMUL_LQEMU_STORAGE':'owned', 'LASECSIMUL_LQEMU_TLB':'owned',\r\n    'LASECSIMUL_LQEMU_BITBAND':'owned', 'LASECSIMUL_LQEMU_RCU_STOP':'1',\r\n    'LASECSIMUL_LQEMU_TCG_RELEASE':'1', 'LASECSIMUL_LQEMU_CPU_TCG_RELEASE':'1', 'LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE':'1', 'LASECSIMUL_LQEMU_IO_CLEANUP':'1', 'LASECSIMUL_LQEMU_DRAIN_THROUGH_IO':'1', 'LASECSIMUL_LQEMU_TRANSPORT_RELEASE':'1', 'LASECSIMUL_LQEMU_CPU_AS_RELEASE':'1', 'LASECSIMUL_LQEMU_CPU_UNREALIZE':'1', 'LASECSIMUL_LQEMU_ARM_MPU_RELEASE':'1', 'LASECSIMUL_LQEMU_CPU_DEBUG_RELEASE':'1'})\r\nsubprocess.run(['node', 'engine/benchmarks/lib/stm32-owned-mmio.mjs', '--qemu-arm',\r\n    str(q/'out-module/qemu-system-arm.exe'), '--stm32-image',\r\n    'engine/benchmarks/firmware/stm32/build/mmio-dbgmcu.elf',\r\n    '--expect-descriptor','1','--expect-storage','1','--expect-shared-bus','1',\r\n    '--expect-owned-tlb','1','--expect-bitband','1','--rodadas','6','--saida',p+'mmio.json'], check=True)\r\nwith open('engine/build/audit/host-audio-full-two-boards.log', 'w') as log:\r\n    subprocess.run(['node','scripts/test-mcu-board.mjs','--boards','stm32f405,stm32f405',\r\n        '--qemu-arm',str(q/'out-module/qemu-system-arm.exe'),'--rate','0'], stdout=log, stderr=subprocess.STDOUT, check=True)\r\nsubprocess.run(['ctest','--test-dir','engine/build','-C','Release','--output-on-failure'], check=True)\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-norm-verify.py": {
+      "sha256": "d1817367044fa9d036f079bcfd83814d769b68b86f7a1dbef565b1171d657b57",
+      "source": "import os, subprocess, sys\r\nfrom pathlib import Path\r\nos.chdir('C:/SourceCode/LasecSimul')\r\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\r\np='engine/benchmarks/results/2026-12-19-host-audio-full-'\r\nr='engine/integration/qemu-static/results/2026-12-19-host-audio-full'\r\ncommon=['--source',str(q/'src-module'),'--inventory','engine/build/audit/p5-host-audio-inventory.json',\r\n '--dll',str(q/'out-module/lqemu-arm.dll'),'--exe',str(q/'out-module/qemu-system-arm.exe'),\r\n '--core','core/build/Release/lasecsimul-core.exe']\r\nif '--reuse-runtime' not in sys.argv:\r\n subprocess.run([sys.executable,'engine/integration/qemu-static/verify_no_snapshot.py','--profile',*common,\r\n  '--differential',p+'differential.json','--controls',p+'base-control.json','--lifecycle',p+'mmio.json',\r\n  '--output',r+'-runtime.json'],check=True)\r\nargs=['--acceptance',r+'-runtime.json','--output',r+'.json',\r\n '--control-firmware','engine/benchmarks/firmware/stm32/build/mmio-dbgmcu.elf',\r\n '--no-memory-tree','--memory-tree-reference-dll',str(q/'dist-address-space-before-no-tree/lqemu-arm.dll'),\r\n '--memory-tree-reference','engine/integration/qemu-static/results/2026-12-18-memory-address-space.json']\r\nfor flag,suffix in [\r\n ('dirty-bitmap','bitmap-control'),('multifd','multifd-control'),('qom','qom-control'),\r\n ('display','display-control'),('mcu-control','mcu-control'),('file-io','file-io'),\r\n ('migration-state','state-contracts'),('ram-contracts','ram-contracts'),('ram-control','ram-control'),\r\n ('postcopy-contracts','postcopy-contracts'),('colo-contracts','colo-contracts'),('colo-control','colo-control'),\r\n ('replication-contracts','migration-contracts'),('migration-header','migration-contracts'),\r\n ('topology-contracts','contracts'),('topology-reference','reference-contracts'),\r\n ('view-contracts','contracts'),('lookup-contracts','contracts'),('publication-contracts','contracts'),\r\n ('update-contracts','contracts'),('listener-contracts','contracts'),('query-contracts','contracts'),\r\n ('eventfd-contracts','contracts'),('coalesced-contracts','contracts'),('graph-contracts','contracts'),\r\n ('region-state-contracts','contracts'),('region-init-contracts','contracts'),\r\n ('region-builders-contracts','contracts'),('address-space-contracts','contracts'),\r\n ('access-policy-contracts','contracts'),('dispatch-contracts','contracts'),('dirty-contracts','contracts'),('global-dirty-contracts','contracts'),('ram-services-contracts','contracts'),('iommu-contracts','contracts'),('discard-contracts','contracts'),('support-contracts','contracts'),('runtime-contracts','contracts')]:\r\n args+=['--'+flag,p+suffix+'.json']\r\nargs+=['--memory-api-contracts',p+'header.json','--memory-api-reference','engine/benchmarks/results/2026-12-18-memory-api-reference-header.json',\r\n '--memory-api-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-memory-runtime.json',\r\n '--memory-api-reference-dir',str(q/'dist-runtime-before-api')]\r\nargs+=['--nbd-reference','engine/benchmarks/results/2026-12-18-no-nbd-reference-file-io.json','--nbd-reference-dir',str(q/'dist-api-before-nbd'),'--nbd-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-memory-api.json']\r\nargs+=['--cpu-profile',p+'cpu.json','--cpu-reference-dir',str(q/'dist-nbd-before-neon'),'--cpu-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-no-nbd.json']\r\nargs+=['--platform-contracts',p+'control.json','--platform-reference-dir',str(q/'dist-neon-before-platform'),'--platform-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-no-neon.json']\r\nargs+=['--pci-contracts',p+'pci.json','--pci-reference-dir',str(q/'dist-platform-before-pci'),'--pci-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-mcu-platform.json']\r\nargs+=['--vm-services-contracts',p+'services.json','--vm-services-reference-dir',str(q/'dist-pci-before-services'),'--vm-services-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-no-pci.json']\r\nargs+=['--host-platform-contracts',p+'contracts.json','--host-platform-reference-contracts','engine/benchmarks/results/2026-12-18-no-vm-services-contracts.json','--host-platform-reference-dir',str(q/'dist-services-before-host'),'--host-platform-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-no-vm-services.json']\r\nargs+=['--header-reference','engine/benchmarks/results/2026-12-18-migration-header-reference-contracts.json',\r\n '--header-reference-dll',str(q/'dist-replication-before-migration-header/lqemu-arm.dll'),\r\n '--header-reference-parameters','engine/benchmarks/results/2026-12-18-no-replication-bitmap-control.json']\r\nargs+=['--profile-interface-contracts',p+'interfaces.json','--profile-interface-reference-contracts','engine/benchmarks/results/2026-12-19-profile-interfaces-reference-interfaces.json','--profile-interface-reference-dir',str(q/'dist-host-before-interfaces'),'--profile-interface-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-host-platform.json']\r\nargs+=['--tcg-context-lifecycle',p+'positive-lifecycle.json','--tcg-context-reference-lifecycle',p+'reference-context-lifecycle.json','--tcg-context-reference-dir',str(q/'dist-main-before-context'),'--tcg-context-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-main-join.json']\r\nfor name in ['off','no-rcu','no-code','no-cpu']:args+=['--tcg-context-'+name,p+name+'.json']\r\nargs+=['--cpu-address-space-contracts',p+'cpu-as.json','--cpu-address-space-reference-contracts','engine/benchmarks/results/2026-12-19-cpu-address-space-reference-cpu-as.json','--cpu-address-space-reference-component',p+'reference-component-cpu-as.json','--cpu-address-space-reference-dir',str(q/'dist-context-before-cpu-as'),'--cpu-address-space-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-tcg-context.json']\r\nargs+=['--cpu-work-lifecycle',p+'positive-lifecycle.json','--cpu-work-default',p+'normal-lifecycle.json','--cpu-work-reference',p+'reference-work-lifecycle.json','--cpu-work-reference-dir',str(q/'dist-cpu-as-before-work'),'--cpu-work-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-cpu-address-space.json']\r\nargs+=['--io-cleanup-legacy',p+'legacy-never-started.json','--io-cleanup-sockets',p+'sockets.json','--io-cleanup-reference-sockets',p+'reference-sockets.json','--io-cleanup-off-sockets',p+'off-sockets.json','--io-cleanup-lifecycle',p+'positive-lifecycle.json','--io-cleanup-off',p+'off-lifecycle.json','--io-cleanup-reference',p+'reference-lifecycle.json','--io-cleanup-reference-dir',str(q/'dist-work-before-io'),'--io-cleanup-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-cpu-work.json']\r\nargs+=['--stop-protocol-interop',p+'interop.json','--stop-protocol-legacy',p+'legacy-protocol.json','--stop-protocol-lifecycle',p+'positive.json','--stop-protocol-normal',p+'normal.json','--stop-protocol-native',p+'native.json','--stop-protocol-reference-dir',str(q/'dist-io-before-stop'),'--stop-protocol-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-io-cleanup.json']\r\nargs+=['--vnext-release-objects',p+'kernel-objects.json','--vnext-release-reference-dir',str(q/'dist-stop-before-transport'),'--vnext-release-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-stop-protocol.json']\r\nargs+=['--cpu-as-exit-contracts',p+'retirement-contracts.json','--cpu-as-exit-reference-dir',str(q/'dist-transport-before-cpu-as-exit'),'--cpu-as-exit-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-transport-release.json']\r\nargs+=['--cpu-unrealize-contracts',p+'registrations-contracts.json','--cpu-unrealize-reference-dir',str(q/'dist-cpu-as-before-unrealize'),'--cpu-unrealize-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-cpu-as-exit.json']\r\nargs+=['--arm-mpu-contracts','engine/benchmarks/results/2026-12-19-host-audio-full-mpu-contracts.json','--arm-mpu-reference-dir',str(q/'dist-cpu-unrealize-before-mpu'),'--arm-mpu-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-cpu-unrealize.json']\r\nargs+=['--cpu-debug-contracts','engine/benchmarks/results/2026-12-19-host-audio-full-debug-contracts.json','--cpu-debug-reference-dir',str(q/'dist-arm-mpu-before-debug'),'--cpu-debug-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-arm-mpu-full.json']\r\nargs+=['--io-cleanup-observer-control','engine/benchmarks/results/2026-12-19-socket-close-observer.json']\r\nargs+=['--host-audio-contracts',p+'audio-contracts.json','--host-audio-reference-dir',str(q/'dist-cpu-debug-before-host-audio'),'--host-audio-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-cpu-debug-full.json']\r\nsubprocess.run([sys.executable,'engine/integration/qemu-static/verify_mcu_profile.py',*common,*args],check=True)\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-resume.py": {
+      "sha256": "074c276062217c9b2fbf4d1f2e951013e83829ccf761d36fd080ac2ca5d707df",
+      "source": "import json, os, subprocess, sys, time\r\nfrom pathlib import Path\r\n\r\nroot=Path('C:/SourceCode/LasecSimul')\r\nos.chdir(root)\r\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\r\np='engine/benchmarks/results/2026-12-19-host-audio-full-'\r\nr='engine/integration/qemu-static/results/2026-12-19-host-audio-full'\r\nexe=str(q/'out-module/qemu-system-arm.exe')\r\nnative=json.loads(Path('engine/benchmarks/results/2026-12-19-cpu-unrealize-native.json').read_text())\r\nreference_test=Path(native['runs'][1]['executable'])\r\ncache=(reference_test.parents[1]/'CMakeCache.txt').read_text()\r\nreference_source=next(line.split('=',1)[1] for line in cache.splitlines() if line.startswith('LQEMU_LEGACY_SOURCE:'))\r\ncommands=[]\r\ndef add(label,*args):commands.append((label,list(map(str,args))))\r\nfor name in ['runtime','aux','controls']:\r\n    add(name,sys.executable,'C:/Temp/lqemu-host-audio-full-norm-'+name+'.py')\r\nfor mode in ['positive','normal']:\r\n    add('protocol-'+mode,sys.executable,'C:/Temp/lqemu-host-audio-full-lifecycle.py',mode)\r\nadd('sockets',sys.executable,'C:/Temp/lqemu-host-audio-full-sockets.py')\r\nadd('interop',sys.executable,'engine/integration/qemu-static/test_stop_protocol_interop.py',\r\n    '--exe',exe,'--reference-exe',q/'dist-io-before-stop/qemu-system-arm.exe',\r\n    '--reference-core',q/'dist-io-before-stop/lasecsimul-core.exe','--output-prefix',p)\r\nadd('native',sys.executable,'engine/integration/qemu-static/test_stop_protocol_native.py',\r\n    '--test','core/build/Release/qemu_process_manager_test.exe','--reference-test',reference_test,\r\n    '--reference-source',reference_source,'--fake-dll',native['fakeDll'],\r\n    '--core','core/build/Release/lasecsimul-core.exe','--output',p+'native.json')\r\nadd('kernel',sys.executable,'engine/integration/qemu-static/test_vnext_release.py',\r\n    '--exe',exe,'--reference-exe',q/'dist-stop-before-transport/qemu-system-arm.exe','--output-prefix',p+'kernel-')\r\nadd('retirement',sys.executable,'engine/integration/qemu-static/test_cpu_address_space_exit.py',\r\n    '--exe',exe,'--reference-exe',q/'dist-transport-before-cpu-as-exit/qemu-system-arm.exe','--output-prefix',p+'retirement-')\r\nadd('registrations',sys.executable,'engine/integration/qemu-static/test_cpu_unrealize.py',\r\n    '--exe',exe,'--reference-exe',q/'dist-cpu-as-before-unrealize/qemu-system-arm.exe','--output-prefix',p+'registrations-')\r\nadd('differential','node','engine/benchmarks/lib/stm32-library-diff.mjs',\r\n    '--qemu-a',q/'dist-cpu-debug-before-host-audio/qemu-system-arm.exe',\r\n    '--qemu-b',exe,'--rodadas','7','--saida',p+'differential.json')\r\nadd('mpu',sys.executable,'engine/integration/qemu-static/test_arm_mpu_exit.py','--exe',exe,'--reference-exe',q/'dist-cpu-unrealize-before-mpu/qemu-system-arm.exe','--output-prefix',p+'mpu-')\r\nadd('host-audio',sys.executable,'engine/integration/qemu-static/test_host_audio.py',\r\n    '--reference',q/'dist-cpu-debug-before-host-audio/qemu-system-arm.exe',\r\n    '--candidate',exe,'--output',p+'audio-contracts.json')\r\nadd('debug',sys.executable,'engine/integration/qemu-static/test_cpu_debug_exit.py',\r\n    '--exe',exe,'--reference-exe',q/'dist-arm-mpu-before-debug/qemu-system-arm.exe',\r\n    '--output-prefix',p+'debug-')\r\nadd('verify',sys.executable,'C:/Temp/lqemu-host-audio-full-norm-verify.py')\r\nadd('notices',sys.executable,'engine/integration/inproc/audit_notices.py',\r\n    '--inventory','engine/build/audit/p5-host-audio-inventory.json','--source',q/'src-module',\r\n    '--build',q/'out-module','--acceptance',r+'.json','--dll',q/'out-module/lqemu-arm.dll',\r\n    '--exe',exe,'--output',r+'-notice-audit.json')\r\nadd('core-tests','ctest','--test-dir','core/build','-C','Release','-R','^(qemu_process_manager|mcu_usart_monitor)$','--output-on-failure')\r\nenv=dict(os.environ,LASECSIMUL_ESP32_TIMING='exact')\r\nenv['PATH']='C:/Program Files/Git/cmd;C:/SourceCode/tools/msys64/ucrt64/bin;C:/SourceCode/tools/msys64/usr/bin;'+env['PATH']\r\nprevious=json.loads(Path('C:/Temp/lqemu-host-audio-full-state.json').read_text())\r\nassert previous['phases'][-1]['label']=='verify' and previous['phases'][-1]['returncode']==1\r\ncommands=[(label,command) for label,command in commands if label in ('verify','notices','core-tests')]\r\nstate={'passed':False,'phases':[phase for phase in previous['phases'] if phase.get('returncode')==0],\r\n       'previousFailedAttempts':[previous],\r\n       'scope':'resume verification after the exact soundhw memory-header consumer exclusion was recorded; producers and runtime fixtures unchanged'}\r\nstate_path=Path('C:/Temp/lqemu-host-audio-full-state.json')\r\nfor label,command in commands:\r\n    print('START '+label,flush=True)\r\n    log=Path('C:/Temp/lqemu-host-audio-full-'+label+'.log')\r\n    phase={'label':label,'command':command,'log':str(log),'started':time.time()}\r\n    state['phases'].append(phase)\r\n    state_path.write_text(json.dumps(state,indent=2))\r\n    try:\r\n        with log.open('wb') as stream:\r\n            run=subprocess.run(command,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=2400)\r\n        phase.update(returncode=run.returncode,finished=time.time())\r\n        if run.returncode:raise RuntimeError('failed '+label+'; '+str(log))\r\n    except Exception as error:\r\n        phase['error']=str(error)\r\n        state_path.write_text(json.dumps(state,indent=2))\r\n        raise\r\n    state_path.write_text(json.dumps(state,indent=2))\r\n    print('DONE '+label,flush=True)\r\nstate['passed']=True\r\nstate_path.write_text(json.dumps(state,indent=2))\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-run.py": {
+      "sha256": "c314ad6a8ff39e432e2a310472ba39fd880f4cf6f27cc162d4110f0dd596cd51",
+      "source": "import json, os, subprocess, sys, time\r\nfrom pathlib import Path\r\n\r\nroot=Path('C:/SourceCode/LasecSimul')\r\nos.chdir(root)\r\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\r\np='engine/benchmarks/results/2026-12-19-host-audio-full-'\r\nr='engine/integration/qemu-static/results/2026-12-19-host-audio-full'\r\nexe=str(q/'out-module/qemu-system-arm.exe')\r\nnative=json.loads(Path('engine/benchmarks/results/2026-12-19-cpu-unrealize-native.json').read_text())\r\nreference_test=Path(native['runs'][1]['executable'])\r\ncache=(reference_test.parents[1]/'CMakeCache.txt').read_text()\r\nreference_source=next(line.split('=',1)[1] for line in cache.splitlines() if line.startswith('LQEMU_LEGACY_SOURCE:'))\r\ncommands=[]\r\ndef add(label,*args):commands.append((label,list(map(str,args))))\r\nfor name in ['runtime','aux','controls']:\r\n    add(name,sys.executable,'C:/Temp/lqemu-host-audio-full-norm-'+name+'.py')\r\nfor mode in ['positive','normal']:\r\n    add('protocol-'+mode,sys.executable,'C:/Temp/lqemu-host-audio-full-lifecycle.py',mode)\r\nadd('sockets',sys.executable,'C:/Temp/lqemu-host-audio-full-sockets.py')\r\nadd('interop',sys.executable,'engine/integration/qemu-static/test_stop_protocol_interop.py',\r\n    '--exe',exe,'--reference-exe',q/'dist-io-before-stop/qemu-system-arm.exe',\r\n    '--reference-core',q/'dist-io-before-stop/lasecsimul-core.exe','--output-prefix',p)\r\nadd('native',sys.executable,'engine/integration/qemu-static/test_stop_protocol_native.py',\r\n    '--test','core/build/Release/qemu_process_manager_test.exe','--reference-test',reference_test,\r\n    '--reference-source',reference_source,'--fake-dll',native['fakeDll'],\r\n    '--core','core/build/Release/lasecsimul-core.exe','--output',p+'native.json')\r\nadd('kernel',sys.executable,'engine/integration/qemu-static/test_vnext_release.py',\r\n    '--exe',exe,'--reference-exe',q/'dist-stop-before-transport/qemu-system-arm.exe','--output-prefix',p+'kernel-')\r\nadd('retirement',sys.executable,'engine/integration/qemu-static/test_cpu_address_space_exit.py',\r\n    '--exe',exe,'--reference-exe',q/'dist-transport-before-cpu-as-exit/qemu-system-arm.exe','--output-prefix',p+'retirement-')\r\nadd('registrations',sys.executable,'engine/integration/qemu-static/test_cpu_unrealize.py',\r\n    '--exe',exe,'--reference-exe',q/'dist-cpu-as-before-unrealize/qemu-system-arm.exe','--output-prefix',p+'registrations-')\r\nadd('differential','node','engine/benchmarks/lib/stm32-library-diff.mjs',\r\n    '--qemu-a',q/'dist-cpu-debug-before-host-audio/qemu-system-arm.exe',\r\n    '--qemu-b',exe,'--rodadas','7','--saida',p+'differential.json')\r\nadd('mpu',sys.executable,'engine/integration/qemu-static/test_arm_mpu_exit.py','--exe',exe,'--reference-exe',q/'dist-cpu-unrealize-before-mpu/qemu-system-arm.exe','--output-prefix',p+'mpu-')\r\nadd('host-audio',sys.executable,'engine/integration/qemu-static/test_host_audio.py',\r\n    '--reference',q/'dist-cpu-debug-before-host-audio/qemu-system-arm.exe',\r\n    '--candidate',exe,'--output',p+'audio-contracts.json')\r\nadd('debug',sys.executable,'engine/integration/qemu-static/test_cpu_debug_exit.py',\r\n    '--exe',exe,'--reference-exe',q/'dist-arm-mpu-before-debug/qemu-system-arm.exe',\r\n    '--output-prefix',p+'debug-')\r\nadd('verify',sys.executable,'C:/Temp/lqemu-host-audio-full-norm-verify.py')\r\nadd('notices',sys.executable,'engine/integration/inproc/audit_notices.py',\r\n    '--inventory','engine/build/audit/p5-host-audio-inventory.json','--source',q/'src-module',\r\n    '--build',q/'out-module','--acceptance',r+'.json','--dll',q/'out-module/lqemu-arm.dll',\r\n    '--exe',exe,'--output',r+'-notice-audit.json')\r\nadd('core-tests','ctest','--test-dir','core/build','-C','Release','-R','^(qemu_process_manager|mcu_usart_monitor)$','--output-on-failure')\r\nenv=dict(os.environ,LASECSIMUL_ESP32_TIMING='exact')\r\nenv['PATH']='C:/Program Files/Git/cmd;C:/SourceCode/tools/msys64/ucrt64/bin;C:/SourceCode/tools/msys64/usr/bin;'+env['PATH']\r\nstate={'passed':False,'phases':[]}\r\nstate_path=Path('C:/Temp/lqemu-host-audio-full-state.json')\r\nfor label,command in commands:\r\n    print('START '+label,flush=True)\r\n    log=Path('C:/Temp/lqemu-host-audio-full-'+label+'.log')\r\n    phase={'label':label,'command':command,'log':str(log),'started':time.time()}\r\n    state['phases'].append(phase)\r\n    state_path.write_text(json.dumps(state,indent=2))\r\n    try:\r\n        with log.open('wb') as stream:\r\n            run=subprocess.run(command,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=2400)\r\n        phase.update(returncode=run.returncode,finished=time.time())\r\n        if run.returncode:raise RuntimeError('failed '+label+'; '+str(log))\r\n    except Exception as error:\r\n        phase['error']=str(error)\r\n        state_path.write_text(json.dumps(state,indent=2))\r\n        raise\r\n    state_path.write_text(json.dumps(state,indent=2))\r\n    print('DONE '+label,flush=True)\r\nstate['passed']=True\r\nstate_path.write_text(json.dumps(state,indent=2))\r\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-sockets.py": {
+      "sha256": "cf39cb6ac4114b79a50f287239fbdcc070769e911bbf006747d5d22c3d82e729",
+      "source": "import os, subprocess\r\nfrom pathlib import Path\r\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\r\np='engine/benchmarks/results/2026-12-19-host-audio-full-'\r\nflags={'LASECSIMUL_QEMU_INPROC':'fiber','LASECSIMUL_LQEMU_IO_CLEANUP':'1',\r\n       'LASECSIMUL_LQEMU_DRAIN_THROUGH_IO':'1','LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST':'1'}\r\nfor name, directory, expected, cleanup in [('sockets','out-module','1','1'),('reference-sockets','dist-work-before-io','0','1'),('off-sockets','out-module','0','0')]:\r\n    env=dict(os.environ,**flags);env['LASECSIMUL_LQEMU_IO_CLEANUP']=cleanup\r\n    subprocess.run(['node','engine/benchmarks/lib/stm32-io-cleanup.mjs','--qemu-arm',str(q/directory/'qemu-system-arm.exe'),\r\n        '--expect-closed',expected,'--saida',p+name+'.json'],env=env,check=True,timeout=120)\r\nfor protocol, name in [('0','legacy-never-started'),('1','legacy-protocol')]:\r\n    env=dict(os.environ,**flags,LASECSIMUL_MCU_TRANSPORT='LEGACY');env['LASECSIMUL_LQEMU_DRAIN_THROUGH_IO']=protocol\r\n    subprocess.run(['node','engine/benchmarks/lib/stm32-legacy-cleanup.mjs','--qemu-arm',str(q/'out-module/qemu-system-arm.exe'),\r\n        '--saida',p+name+'.json'],env=env,check=True,timeout=120)\r\n"
+    }
+  },
+  "verificationFailureArtifact": {
+    "path": "engine\\benchmarks\\results\\2026-12-19-host-audio-full-verification-failure.json",
+    "sha256": "ae8e5467d2886effaa97df8ea5971a16648bae24d8f342447cdceedbc3d04187",
+    "cause": "soundhw removal reduced the five memory header consumer counts by exactly one; no runtime producer or fixture changed before resuming"
+  },
+  "referenceFreeze": {
+    "qemu-system-arm.exe": "af931337c92315348bb283b80087586ae7c38cd9b69661a75f6baa9917e1d07c",
+    "lqemu-arm.dll": "db7c67596163c4f5487c92c3bca19223db3f8ecbefda233cde01370902183346",
+    "inventory.json": "862643e310c2c51dd24f019e04cf8423921d3d708a289e7f8286487182a69364",
+    "audio/meson.build": "fc2bbcac2c1006ed5f3732290be9b83da498b925f86944e761c0a7a0fb7d0ee4",
+    "hw/audio/meson.build": "1372bb9136359bb9234bf4a781776c6d2d4448a98075188d6a08e5db7a7f524c",
+    "replay/meson.build": "f7d683080e264cbd677cc03f003a70be3640db40998ddfb820d4c57aed43354d"
+  },
+  "acceptance": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json",
+    "sha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+    "exeSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "dllSha256": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6",
+    "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+    "inventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56"
+  },
+  "additionalLogs": {
+    "C:\\Temp\\lqemu-host-audio-full-runtime.log": {
+      "sha256": "c72707813617b3dff82e83d4bf14a74b2af990256b09178eb4126612b2f47a62",
+      "text": "base-control True\r\nbitmap-control True\r\nmultifd-control True\r\nqom-control True\r\ndisplay-control True\r\nmcu-control True\r\nram-control True\r\ncolo-control True\r\nWindows file I/O: threads/native passed\r\ninactive migration contracts: 151 checks passed\r\nmigration layout: outgoing=552 incoming=328 parameters=168 status=0\r\n\r\ninactive migration contracts: 167 checks passed\r\nmigration layout: outgoing=552 incoming=328 parameters=168 status=0\r\n\r\ninactive migration contracts: 185 checks passed\r\nmigration layout: outgoing=552 incoming=328 parameters=168 status=0\r\n\r\ninactive migration contracts: 197 checks passed\r\nmigration layout: outgoing=552 incoming=328 parameters=168 status=0\r\n\r\ninactive migration contracts: 203 checks passed\r\nmigration layout: outgoing=552 incoming=328 parameters=168 status=0\r\n\r\nowned MMIO: OK; 109 checks\nTest project C:/SourceCode/LasecSimul/engine/build\n      Start  1: cpu_api_test\n 1/23 Test  #1: cpu_api_test .....................   Passed    0.01 sec\n      Start  2: license_notices_test\n 2/23 Test  #2: license_notices_test .............   Passed    0.09 sec\n      Start  3: cpu_profile_diagnostics_test\n 3/23 Test  #3: cpu_profile_diagnostics_test .....   Passed    0.19 sec\n      Start  4: chip_image_test\n 4/23 Test  #4: chip_image_test ..................   Passed    0.01 sec\n      Start  5: chip_image_v1_test\n 5/23 Test  #5: chip_image_v1_test ...............   Passed    0.00 sec\n      Start  6: chip_compiler_test\n 6/23 Test  #6: chip_compiler_test ...............   Passed    0.18 sec\n      Start  7: memory_test\n 7/23 Test  #7: memory_test ......................   Passed    0.01 sec\n      Start  8: dbgmcu_test\n 8/23 Test  #8: dbgmcu_test ......................   Passed    0.00 sec\n      Start  9: register_bank_test\n 9/23 Test  #9: register_bank_test ...............   Passed    0.01 sec\n      Start 10: register_bank_v1_test\n10/23 Test #10: register_bank_v1_test ............   Passed    0.01 sec\n      Start 11: chip_memory_test\n11/23 Test #11: chip_memory_test .................   Passed    0.01 sec\n      Start 12: time_events_test\n12/23 Test #12: time_events_test .................   Passed    0.01 sec\n      Start 13: init_registry_test\n13/23 Test #13: init_registry_test ...............   Passed    0.01 sec\n      Start 14: library_inventory_test\n14/23 Test #14: library_inventory_test ...........   Passed    0.09 sec\n      Start 15: notify_test\n15/23 Test #15: notify_test ......................   Passed    0.01 sec\n      Start 16: integration_acceptance_test\n16/23 Test #16: integration_acceptance_test ......   Passed    0.11 sec\n      Start 17: profile_staging_test\n17/23 Test #17: profile_staging_test .............   Passed    0.13 sec\n      Start 18: bitmap_test\n18/23 Test #18: bitmap_test ......................   Passed    0.06 sec\n      Start 19: iov_test\n19/23 Test #19: iov_test .........................   Passed    0.01 sec\n      Start 20: field_test\n20/23 Test #20: field_test .......................   Passed    0.02 sec\n      Start 21: spi_test\n21/23 Test #21: spi_test .........................   Passed    0.01 sec\n      Start 22: uart_signal_test\n22/23 Test #22: uart_signal_test .................   Passed    0.02 sec\n      Start 23: iov_socket_test\n23/23 Test #23: iov_socket_test ..................   Passed    0.01 sec\n\n100% tests passed out of 23\n\nTotal Test time (real) =   1.00 sec\n"
+    },
+    "C:\\Temp\\lqemu-host-audio-full-core-tests.log": {
+      "sha256": "75b4e72eb93ddb1941c7a956c4f478e10983cc17bdfe452dfa7e84a659bdd0cd",
+      "text": "Test project C:/SourceCode/LasecSimul/core/build\n    Start  94: qemu_process_manager\n1/2 Test  #94: qemu_process_manager .............   Passed    0.79 sec\n    Start 122: mcu_usart_monitor\n2/2 Test #122: mcu_usart_monitor ................   Passed    0.13 sec\n\n100% tests passed out of 2\n\nLabel Time Summary:\nhermetic    =   0.93 sec*proc (2 tests)\n\nTotal Test time (real) =   0.95 sec\n"
+    },
+    "engine\\build\\audit\\host-audio-full-two-boards.log": {
+      "sha256": "170e4ef3483ce2185ce2f5f9dd0eaa444fbc3b2aee3c4d0a3286648137bfcede",
+      "text": "stm32f405 + stm32f405: 4.70 s simulados em 7.03 s\ntudo certo\n"
+    }
+  },
+  "reportedArtifacts": {
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-audio-contracts.json": "ed4853e46a668bbde6583318bcd174b512c5a181c20294896146117492afe10c",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-base-control.json": "2583da351e4d5c981a99bba074aee53d367d0e9bcc1a8c2aebf87019bc302f33",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-bitmap-control.json": "b3414c133b650f15981dfb3f88226432b26e04588e6c84eec2b6dbaafcffbf5a",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-colo-contracts.json": "b947449e8e66e334c72c647c7357ecda013fb446613b15b6cb2237ed8b685636",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-colo-control.json": "ef5265690eb2fb1c99a775c71a5958d98ac02b8cdc18167cecfdcb8bf81c1bd2",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-contracts.json": "55e062cbb0fe16ee0f0ad8c41774576a8f97fad0f5ef2afd3fef1d0586fe8476",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-control.json": "9071a93aee729b8cf25481c001593b6832e76e36e7b1ead4948499db421c8841",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-cpu-as.json": "e061e2c08386d897f07730050965cd30fdd2660ac7b0ec897ace0c187a960e72",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-cpu.json": "a4f5230a0952688d55cdedfab7d309f4b57da517494ccd3d1d43b06daec55c55",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-debug-contracts.json": "28057af59fb1bbeec9cec85a8fcb3eb1b4091718333776bd653d5e417052843a",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-debug-no-io.json": "9023f4e84ab29ecd99850f09e7d6f80318df905ce0656ffab042c0a43da8fb19",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-debug-no-protocol.json": "9a26805148fabf2eb08cde80eb703aabf19a84a6c804e958a57ccae5271608a5",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-debug-normal.json": "333619c42e165da477604c84ca3c176a04ace6eb1f6df76ab84d4148819ceca1",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-debug-off.json": "c57b23161c3ec94c46b6b4ed818389491f7e3e461aebb523b471e1f1114544cd",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-debug-owner-paths.json": "64ca4aaa05524d69a767f36d621045b6f79480b07218208f7a873215a04ca645",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-debug-reference.json": "5142db5fa2f4b5562568bfe4242c3fc5dfe3ff24e98959b296d6e8675857c714",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-debug-released.json": "f7080ae7f78c3847ebb0900e554619f6a715b5d27e8b51c5d4fcb28f030d8001",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-differential.json": "dae9466b42a7a0d8eaec74a2839523318f970fe3ed410ac45f1c650e6d0f4749",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-display-control.json": "793f9b1fe92be7ab111494a2853a3a6285d45c45ba4251b2095f8dff5e630ba8",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-file-io.json": "5acfcae97e45937d953ae02fdac73601785e306aa07ec6a134b35a14b97854f8",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-header.json": "3b0839b7c9df424c2ed70c19bd15a03395bc7a70bc739c34893641641e08e032",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-interfaces.json": "e15ccb6771ade3471b3972b15133ccdcd8ea2333a7fd44f53b880b33bf99c4c6",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-interop.json": "efbef2a59213d065f775338c8d46af775001365f50e19319d7c3e655f02bddc4",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-kernel-no-io.json": "e22bc47b0b239b6a0c5cf3235c8252cfa49fc4af9b8aee95f67c317acc01df4d",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-kernel-no-protocol.json": "80186c98151228fd38d8bff0739f03127a25a02ac2d2b9983f14aa3da5751e64",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-kernel-no-rcu.json": "9159bffd4f202bbe8194f9292359c83059d03ae25c56e8a2baef77a016733328",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-kernel-normal.json": "274fd68b9f4ece92894c05d9b1c01f0b31a1e8e6654c2a62836d024b6db919fc",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-kernel-objects.json": "12fde7c66023388a9d0f8a8ad415f1b7c098dec73189a451594e0d5992ddc579",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-kernel-off.json": "c9c16bf86ba0f2df3ec6b8fe0b9db827f8933c7e1a3273e23afdc83dbcb0a2bc",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-kernel-reference.json": "653add56299f2ceb5238af99f4ce04f6c699c42c0464333a8a3ba04c5f0abcf7",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-kernel-released.json": "068dddbbfce38bc37031e16246da5178759b73fdf83cbb14d823211687caa768",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-legacy-never-started.json": "abe88cf66e8c77672f055a793fa0d7e38da9c433d4fe5464f5d313ef048dcda9",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-legacy-protocol.json": "3356c3e4474e32c39beecb826eced21407b6f34a145b94dcea8cd2a9a11622bf",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mcu-control.json": "a268744e205592cd7abe3717b5131650dec15a47386fa792bcaffd4c17c4dd44",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-migration-contracts.json": "9311a3ba9b34ff71bbb1a70c5bd88d7eeee8ddec3ead5c3ddf0418ce0834402c",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-missing-cleanup.json": "ed3d634019a7d235192ccf874ff10b37c1154c0fd5efb3faeb85fb3407b065fa",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mmio.json": "7f1b3958909bb5ce036b1bc72c60659d26b9aa8627307e432ea8896ed1c48b20",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mpu-contracts.json": "66aba1fdb4bc7173de37e1703b95b52e408affd5e10e0aa3a92a3fe314fb147e",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mpu-no-as.json": "ceff7515b14f420aef5db866039edf54f006590a8e4d8c66fda73418b4d12c17",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mpu-no-code.json": "b517c4c76f6ec34e63bcb487553d44ca109cd2a60e98b040037f27279eb8af8d",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mpu-no-cpu.json": "e9eaef1793599ca8c3dd5c965fa7eff475e84f506c9497058befc089fbc9797d",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mpu-no-io.json": "88467f9644928f695a7ada4408425c2f77fa4c4d131792ebc997d9563245ff53",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mpu-no-protocol.json": "d18834d878aa97733c39806b19450ad0a2217f54f765551c9e601a26a5d7a552",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mpu-no-rcu.json": "46a29f6caf8f5c6744b092c6bf6efcdf60658b1fb2ca08cb256f792b0752df33",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mpu-no-unrealize.json": "01782960959696489afbe0d783bc01b1a2780cbf7901a5b1801059695e8f76a4",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mpu-off.json": "1b3fc771ea80181573e5d06d63cb55d7d4edb0adbfd5eba24f7a54c6868914fb",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mpu-reference.json": "f8cc4470e4006e791bc459b454479c42afe984e76193ebbaff1118d8f97ad1ad",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-mpu-released.json": "b3a8773e9ea6aa71599ab490d3c41f0f1e84e6194a86e992525e1a48d3fa15fc",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-multifd-control.json": "35b8c01bf0893e61d6a804fe42e4042fd59a8970f069be8a85f5c4c2421ffb1e",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-native.json": "445eed1d63b939fbc5b113eac386e00ef764c9b396a471c94373c80bc251e2be",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-no-code.json": "d1b3d1f56edbff717cc4ed58d5d65f1e8e968d29b16467f087ad33e84c926ae7",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-no-cpu.json": "a3d565645151243dd0df1bc5af68c179c86b687f7a90471b815629f36b2e9dec",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-no-rcu.json": "bfb7aa66280cb65327f20bf3dab12fc31ab5690f8144f38984d3aec25094ce0a",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-normal-lifecycle.json": "e385fbaf6cc36c5c3d54dc2179e53da1d02f4f5c0fce4fb406d3bfed82ca7411",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-normal.json": "0bb54564670df1f4a4e4b02406ade6b0464dc2605db99a350dea2ba5e0dd1f2f",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-off-lifecycle.json": "b3ab08ec53126fe8f3fe7ffeb3b5cf3acbda1b95a768b466c409e7a20c6fb0e9",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-off-sockets.json": "4430edfddff4c111ef1f910ef4443ed0e69f7f566d63e877ab2788f421d78dad",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-off.json": "1a05b323766f2ef2cf6cfa6e938f3ab05b6e02c59e2be9b98d1f9634ed59ffa3",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-old-core.json": "a02d011705dd02c79f8f2dd0e0ccc5e409b60ed272c35c2903b25735a76d6f0e",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-old-dll.json": "fc3beb06aec766baef07b98fed47609c878102c1de93bea4d652424a4545e052",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-pci.json": "023942b51087ce65ff323821dd25d161d9861247836074a6eaa821b447e0fa50",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-positive-lifecycle.json": "93bf7351ab8b2f2e223a1491c398ba550c6f110c2d717db474f7bbfe37cbc4ff",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-positive.json": "c2a935daa41490743190c520b33f390aaf09490ab38b8398fc7bfc5bd4da57e6",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-postcopy-contracts.json": "55da1353d6dd0cfb25e6c091bee3487bbb11ea51e1a0ef8bab83e621947692c7",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-qom-control.json": "661aef0bddd93c1cfbb5d9a2c8a3c38eeee0f4f8796e369cda81b79ef9252edb",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-ram-contracts.json": "695514d738f70eb93c36fbb38456d1204b9fc85ae59acf2e555d586491dda4e0",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-ram-control.json": "b470d907cf03aef349c1c75571d2392339377a45950665ccc03a10caa50d0aff",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-reference-component-cpu-as.json": "0578dc2e01399e2901af3c6f67cd5ab502779cf2b32ff5e29c3e03bf4a33a55b",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-reference-context-lifecycle.json": "186f619f94caf8c5a187c99801f46d4022f4c62413c604e8c2f1b4f4ab6b8f79",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-reference-contracts.json": "7957e76f793ec0f4e40a7ccfd1ce6da17854ddf2d11f51741e1e8f4b797b4200",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-reference-lifecycle.json": "ccf44191a9c600b5812cd06f5f4347e670f8d554fdb92af46499bab2be12995b",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-reference-sockets.json": "1da5b845bf05ef316c892ae979701e6319b3e7aed2ae3334d388cab35c829f40",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-reference-work-lifecycle.json": "1e649f98c5de6ea9804c6ff9ebeabd1b68908e1bf5bc87b1e705bfa541bc7e1e",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-registrations-contracts.json": "27387600916eeeb5ae7ecd18345c72a74a75df82c8ab7a2cf5c33aa423b1b908",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-registrations-no-as.json": "6d3981153965bc9a710553d916403822d3d2b56f6ff877042db823194cc7dd11",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-registrations-no-code.json": "cc9a0a40a33cf674e95a2cc77e1bbc7d1de7b83818c680100c27c337a524ccb8",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-registrations-no-cpu.json": "91df1b29972fd353521f622b39154a7b6caf569c945d3d315579652cb4fe6ecc",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-registrations-no-io.json": "a0e4d52fe83f47494d3e3f7c7fb1edbfedd596f26f3dcae00b0666f898726fcd",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-registrations-no-protocol.json": "243a6282c1677b8e84a735bb5b617e1c6f6d2b4d85714513ea5e74906b613415",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-registrations-no-rcu.json": "48742931cbdcc25aec62475eb6c3c8bdc8f619668f54a2218c100c4f964649e0",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-registrations-off.json": "51795e66768b3afb0978b1866a54895e4940b9dc76389ba1586e9436748d9f91",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-registrations-reference.json": "18d14fc7f52b291e937d517a407c882ed326e861fc6840063c376cdfc65eccfd",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-registrations-released.json": "ee0b385530202fafe02ab83ec7a5bb3148eb759ea54f125dc42305f9d66386c3",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-retirement-contracts.json": "64ba6c7e79b69266b30176739fdd3c051bd97324e250b28955ee72393b99ee68",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-retirement-no-code.json": "e5c60ab7c5f0d80bdf0fe40c475ac3137dacd58578aa21ce0ac284cce8d3d8ac",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-retirement-no-cpu.json": "1c232306c3f41ef29e2fa5f832d5223c18e2e406926370747482673765d1bc41",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-retirement-no-io.json": "99fa2aa322d773c3184643c34a3c101cc81bd1408f10447cac45f27a0ce3949a",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-retirement-no-protocol.json": "1a89434ead2473bcb62dfd1fe9d74bd42da53566b04d4fc8e112781db4aa4f07",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-retirement-no-rcu.json": "5f098a682c8d0ea9f3e4db150e5bebbf4c6d6a74748ca41285bdce175a27d4f6",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-retirement-off.json": "b744c146e97368a89372f137aa0a602a8332d178f8c98c0af8d61ed60e32c9b6",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-retirement-reference.json": "b0a667214c082eccd096372c0a4651d331a07625b0159b74a3244b87de5d88f4",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-retirement-released.json": "1c0f4140abb8a3018bb5aea92a65682f0cfb7a8ccda19c34f415f9a0e65c974c",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-services.json": "cbd06d3083d363cf0d48ba6452b5368e98e7565bfef9c51a94f4ea547cfc014e",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-sockets.json": "9a8835cb51b9d188940f7a6a8b4b77b8a4758f0b9262e4afe52351bd3be71bec",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-state-contracts.json": "2e18086016c13d865f72807b5de6e0d72f497e6cda865b4e74de8614cb2e1d7f",
+    "engine\\benchmarks\\results\\2026-12-19-host-audio-full-verification-failure.json": "ae8e5467d2886effaa97df8ea5971a16648bae24d8f342447cdceedbc3d04187",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-component.json": "9990850057514e3726c519b13acfde50fdffc1bb6980e34e477da8f053771f26",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-contracts.json": "7e49d7d0a9e316f1c7aecdaea84542df3409e9f181a6dd3871a398565adbff81",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-dependencies.json": "036b2a45185e534dec1014829a38c62568591cdb24e7a6dab2cda13e93c19134",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full-notice-audit.json": "f522c9c33b2c147636ed252c2369e604f2dca8e89f011a42cad3cc6f6ed1082c",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full-runtime.json": "69c5ca1c6be383fe6d7d401c35c21e9f018035cb74729dfebfbaf681dbb2cd47",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-gate-controls.json": "2f07e9df73d0a02d85505ea00dd271ab4557cd394f40d2cf01cfe403edf794f8",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-header-projection.json": "0a35a0e27595f4e773f794ed54decc50f04b203252103f2bc7d7d15943af8589",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-memory-gate-controls.json": "d389ebcc69bfe3c14b746986e5a87cedaad61544faba7270afcf43a7bec8793a"
+  }
+}

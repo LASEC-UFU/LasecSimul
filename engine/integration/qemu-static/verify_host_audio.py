@@ -36,6 +36,19 @@ def verify(args, inventory, identity):
         raise ValueError('host-audio baseline inventory changed')
     if not REMOVED <= old_inventory['sources'].keys() or REMOVED & inventory['sources'].keys():
         raise ValueError('host-audio source exclusion not proven')
+    removed_sources = old_inventory['sources'].keys() - inventory['sources'].keys()
+    if removed_sources != REMOVED | {'@build/trace/trace-audio.c'} or inventory['sources'].keys() - old_inventory['sources'].keys() != {'audio/lqemu-no-host-audio.c'}:
+        raise ValueError('host-audio source delta contains unrelated changes')
+    removed_headers = {'audio/audio_int.h', 'audio/audio_template.h',
+                       'audio/audio_win_int.h', 'audio/dsound_template.h',
+                       'audio/mixeng.h', 'audio/mixeng_template.h',
+                       'audio/rate_template.h', 'audio/trace.h'}
+    if old_inventory['includes'].keys() - inventory['includes'].keys() != removed_headers or inventory['includes'].keys() - old_inventory['includes'].keys():
+        raise ValueError('host-audio header delta contains unrelated changes')
+    for section in ('sources', 'includes'):
+        for name in old_inventory[section].keys() & inventory[section].keys():
+            if old_inventory[section][name]['sha256'] != inventory[section][name]['sha256']:
+                raise ValueError('host-audio changed an unrelated retained input: ' + name)
     own = inventory['sources']['audio/lqemu-no-host-audio.c']
     if own['sha256'] != sha(Path(__file__).with_name('no-host-audio.c').read_bytes()) or own['spdx'] != ['GPL-3.0-or-later'] or own['historical_contributions_clause'] or len(own['objects']) != 1:
         raise ValueError('host-audio frontier provenance differs')
@@ -117,6 +130,8 @@ def verify(args, inventory, identity):
         if Path(case['command'][0]).resolve() != args.exe.resolve() or case['command'][1:] != extra or case['returncode'] != 0 or MESSAGE not in case['stdout']:
             raise ValueError('host-audio help differs')
     return {'hostAudioExcluded': True, 'hostAudioSourcesExcluded': len(REMOVED),
+            'hostAudioGeneratedTraceExcluded': True, 'hostAudioPrivateHeadersExcluded': 8,
+            'hostAudioRetainedInputHashesUnchanged': True,
             'hostAudioPrivateSymbolsExcluded': len(PRIVATE),
             'hostAudioStartupRefusals': 5, 'hostAudioHelpPaths': 2,
             'hostAudioQmpQueries': 2, 'hostAudioReferenceBackendObserved': True,
