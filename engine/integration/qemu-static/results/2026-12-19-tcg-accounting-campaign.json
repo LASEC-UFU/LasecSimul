@@ -1,0 +1,180 @@
+{
+  "passed": true,
+  "scope": "native instruction counter separated from virtual skip time; 18 positive component runs and four fixture-only counter defects rejected; not full API, hardware retirement or production acceptance",
+  "checks": [
+    {
+      "clock": "legacy",
+      "probe": "accounting",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy.json",
+      "sha256": "69c63c10824a112b47a79f64b18e29b834a4eb92698a9b69f18590a0bd89fbb4"
+    },
+    {
+      "clock": "legacy",
+      "probe": "prepared",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-regression-prepared.json",
+      "sha256": "8baa2b24181c3b1470f80aa2d72c4479b9633288804181d2773440388908da68"
+    },
+    {
+      "clock": "legacy",
+      "probe": "owner",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-regression-owner.json",
+      "sha256": "14d288f0064cd7fd30abbf1435df80086de79fa744af8b82ffc6ed777fedd89e"
+    },
+    {
+      "clock": "legacy",
+      "probe": "debug",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-regression-debug.json",
+      "sha256": "5c2bd11f8b9619b152ab0404adc3cb87167aec2971af78511e81aa0ba5969b53"
+    },
+    {
+      "clock": "legacy",
+      "probe": "registers",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-regression-registers.json",
+      "sha256": "ed505b8d11b29176eb670623e7d359f96ee3f8afc2c0c96cb0ff0462257705f1"
+    },
+    {
+      "clock": "legacy",
+      "probe": "system",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-regression-system.json",
+      "sha256": "beb4d0cb1b4bd7dfb9056d519a0e2012bedf5b6b0f248fbb7d65d5e016fb2c87"
+    },
+    {
+      "clock": "legacy",
+      "probe": "points",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-regression-points.json",
+      "sha256": "1ab3e65b94ec5fb06ac9b21e83cd79b9a14dbf2c12273cb2fa90ff63b2176808"
+    },
+    {
+      "clock": "legacy",
+      "probe": "host-io",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-regression-host-io.json",
+      "sha256": "7a5f948a4b0f20e7035b490d318a26ed3f218e771f3e2f2d5e0872683793899b"
+    },
+    {
+      "clock": "legacy",
+      "probe": "mapping",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-regression-mapping.json",
+      "sha256": "a8ccff1a0a2e6ed49ca2c73f00c83f94139e5f36c6001ff88055894fd63d9976"
+    },
+    {
+      "clock": "legacy",
+      "probe": "accounting",
+      "control": "count-skips",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-count-skips.json",
+      "sha256": "45033a2cf14c090faf8398d64bfa6071aadcb97b47d666431e85831c2c53766f",
+      "rejected": true
+    },
+    {
+      "clock": "legacy",
+      "probe": "accounting",
+      "control": "drop-count",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-drop-count.json",
+      "sha256": "8272c55585ed31f7ea21765d8d492305d90a3eee6be63b303c097bffdfc311d8",
+      "rejected": true
+    },
+    {
+      "clock": "rational",
+      "probe": "accounting",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational.json",
+      "sha256": "be69bb24e8437962ce6ed4fe2e64fb34e6aed0fa7ba66a9eca220d2a8f4de3ce"
+    },
+    {
+      "clock": "rational",
+      "probe": "prepared",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-regression-prepared.json",
+      "sha256": "6cf87faef5056e4f90c3fc1f44fea52c0d87067b81ef0fec206a185b2946a435"
+    },
+    {
+      "clock": "rational",
+      "probe": "owner",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-regression-owner.json",
+      "sha256": "47bd42ef11f72a08f5ee1c46f134d82e7ee480dc3b9cf893c097ce56a422cae3"
+    },
+    {
+      "clock": "rational",
+      "probe": "debug",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-regression-debug.json",
+      "sha256": "5669150ea73b42db9039e3c2b74d34beea697fb1ac724b645315855d38ef2ac2"
+    },
+    {
+      "clock": "rational",
+      "probe": "registers",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-regression-registers.json",
+      "sha256": "c3d73d86263d7a6c49ad173d289427cc66f64cc510f0fa1b3c0ab29925411aea"
+    },
+    {
+      "clock": "rational",
+      "probe": "system",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-regression-system.json",
+      "sha256": "891b83460d489c4f6c89990f78afb00564198385d5b6599e0b759ecbc9352525"
+    },
+    {
+      "clock": "rational",
+      "probe": "points",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-regression-points.json",
+      "sha256": "7de58b225ec1de327a99a15fa12bc845767fe3615877fd80566485cf0ab9f885"
+    },
+    {
+      "clock": "rational",
+      "probe": "host-io",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-regression-host-io.json",
+      "sha256": "a2ca8b03c8281db207844b19ed19b4bb1a6c213a0e61df37995b2547ad8c2b9c"
+    },
+    {
+      "clock": "rational",
+      "probe": "mapping",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-regression-mapping.json",
+      "sha256": "6d8cdff5a83c13e854d5d61348480584b9b8729434738146916f55636b7d8f94"
+    },
+    {
+      "clock": "rational",
+      "probe": "accounting",
+      "control": "count-skips",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-count-skips.json",
+      "sha256": "b9e72fb4a701d63f36f254b20deefc156c10b326ab269f70166f8dd5f5c135e5",
+      "rejected": true
+    },
+    {
+      "clock": "rational",
+      "probe": "accounting",
+      "control": "drop-count",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-drop-count.json",
+      "sha256": "c255aac2c18c16d862b85096bae0950a12046cc915b25476373febba8fe90c0c",
+      "rejected": true
+    }
+  ],
+  "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/out-module')\nroot=Path('engine/integration/qemu-static/results');checks=[];sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nfor clock in ['legacy','rational']:\n    for probe in ['accounting','prepared','owner','debug','registers','system','points','host-io','mapping']:\n        d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe=probe,inventory=Path('engine/build/audit/p5-host-audio-inventory.json'))\n        p=root/('2026-12-19-tcg-accounting-'+clock+('' if probe=='accounting' else '-regression-'+probe)+'.json')\n        p.write_text(json.dumps(d,indent=2)+'\\n')\n        assert d['passed'],(clock,probe)\n        checks.append({'clock':clock,'probe':probe,'control':'normal','report':str(p),'sha256':sha(p)})\n        print('verified',clock,probe,flush=True)\n    for control in ['count-skips','drop-count']:\n        d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe='accounting',accounting_control=control)\n        p=root/('2026-12-19-tcg-accounting-'+clock+'-'+control+'.json');p.write_text(json.dumps(d,indent=2)+'\\n')\n        assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n        assert 'TCG accounting fault:' in d['output'] and 'instructions==(phase==0 ? 3 : 8)' in d['output']\n        checks.append({'clock':clock,'probe':'accounting','control':control,'report':str(p),'sha256':sha(p),'rejected':True})\n        print('verified',clock,control,flush=True)\n(root/'2026-12-19-tcg-accounting-campaign.json').write_text(json.dumps({'passed':True,'scope':'native instruction counter separated from virtual skip time; 18 positive component runs and four fixture-only counter defects rejected; not full API, hardware retirement or production acceptance','checks':checks,'driverSource':Path(__file__).read_text(),'driverSha256':sha(Path(__file__))},indent=2)+'\\n')\n",
+  "driverSha256": "8cb95e1fb33c76c8792a33965253c9298a40f34d35c35ac02a1ad607767e0ed7",
+  "finalCounterValidation": {
+    "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/out-module')\nroot=Path('engine/integration/qemu-static/results');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nsummary_path=root/'2026-12-19-tcg-accounting-campaign.json';summary=json.loads(summary_path.read_text());reruns=[]\nfor clock in ['legacy','rational']:\n    for control in ['normal','count-skips','drop-count']:\n        d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe='accounting',accounting_control=control)\n        p=root/('2026-12-19-tcg-accounting-'+clock+('' if control=='normal' else '-'+control)+'.json');p.write_text(json.dumps(d,indent=2)+'\\n')\n        if control=='normal':assert d['passed'] and d['checks']==31 and 'TCG accounting native total: instructions=12' in d['output']\n        else:\n            assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n            assert 'TCG accounting fault:' in d['output'] and 'instructions==(phase==0 ? 3 : 8)' in d['output']\n        row=next(row for row in summary['checks'] if row['clock']==clock and row['probe']=='accounting' and row['control']==control)\n        row['sha256']=sha(p);reruns.append(str(p));print('verified final native total',clock,control,flush=True)\nsummary['finalCounterValidation']={'driverSource':Path(__file__).read_text(),'driverSha256':sha(Path(__file__)),'reports':reruns,'nativeRawTotal':12,'scope':'final accounting fixture additionally checks native raw total after the complete main loop, including scheduler process_data pairing; other regression fixtures and shared primitive unchanged'}\nfor row in summary['checks']:assert sha(Path(row['report']))==row['sha256']\nsummary_path.write_text(json.dumps(summary,indent=2)+'\\n')\n",
+    "driverSha256": "2ae8993b68b9c91c832f0fb5657563f31eda423d05fddd35811a1af6a2df0130",
+    "reports": [
+      "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy.json",
+      "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-count-skips.json",
+      "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-legacy-drop-count.json",
+      "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational.json",
+      "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-count-skips.json",
+      "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-accounting-rational-drop-count.json"
+    ],
+    "nativeRawTotal": 12,
+    "scope": "final accounting fixture additionally checks native raw total after the complete main loop, including scheduler process_data pairing; other regression fixtures and shared primitive unchanged"
+  }
+}

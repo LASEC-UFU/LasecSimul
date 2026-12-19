@@ -17,8 +17,9 @@ consumidas do decrementador icount, mesmo quando parte da contagem foi
 publicada durante MMIO. O cálculo usa o restante dos contadores, não presume
 que `icount_budget` ficou constante durante a execução. Essas unidades podem
 incluir avanço intencional por otimização de espera; não são automaticamente
-instruções aposentadas nem ciclos físicos. A conversão para os contadores e
-motivos de parada da API pública ainda precisa ser implementada.
+instruções aposentadas nem ciclos físicos. O campo separado `instructions`
+agora mede o delta do contador nativo de instruções; a conversão dos motivos
+de parada e a composição da API pública continuam pendentes.
 
 O teste liga um executável de componente com os objetos do perfil STM32
 existente. Substitui somente o `main`, acrescenta a primitiva e intercepta a
@@ -268,3 +269,29 @@ A integração ao perfil, tabela LqCpuEngine, condução pela thread do Core,
 save/load, criação/destruição completa da CPU e aceite das cinco velocidades
 continuam pendentes. Este mapa reutiliza QOM, RAMBlock, TLB e entrega de
 falhas nativos; não constitui uma reescrita desses mecanismos.
+
+## Contagem de instruções separada do avanço virtual
+
+O resultado preparado agora inclui `instructions`: delta do contador bruto
+nativo, com publicação do que foi executado antes de retornar ao chamador.
+O `icount_process_data` obrigatório continua funcionando: sua atualização
+seguinte não conta as mesmas instruções novamente. Icount preciso serializa
+as vCPUs, portanto esse delta corresponde à fatia da CPU dona. `slots`
+continua medindo todo o decremento, incluindo avanço intencional de espera.
+Não é um modelo de aposentadoria ou ciclos físicos de hardware.
+
+O probe `accounting` executa Thumb real e invoca o caminho nativo de skip
+durante um acesso MMIO controlado pela fixture. O primeiro orçamento de
+oito consome cinco unidades de espera e conta três instruções; o segundo,
+sem skip, conta oito. WFI conta uma, CPU já parada e orçamento zero não
+contam instruções. O contador bruto ao sair do loop principal também deve
+ser 12, conferindo a soma entre fatias e retornos ao agendador. O ensaio
+não testa descoberta automática de esperas.
+Os controles `--accounting-control count-skips` e `drop-count` substituem
+a contagem somente na fixture e devem falhar. Relatórios e regressões dos
+demais probes em `results/2026-12-19-tcg-accounting-*`.
+
+Esta mudança prepara os dois contadores da API, sem registrar ainda a
+tabela LqCpuEngine ou instalar o componente nos EXE/DLL aceitos. Motivos
+de parada, condução pelo Core, estado/reset, ciclo de vida e aceite das
+cinco velocidades do sistema inteiro continuam pendentes.

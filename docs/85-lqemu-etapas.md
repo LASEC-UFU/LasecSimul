@@ -5750,3 +5750,42 @@ entrega de falhas originais; não reclassifica suas licenças. Também não
 conclui o aceite das cinco velocidades do sistema inteiro, áudio/DMA ou
 múltiplas placas. A auditoria de produção permanece em 1.154 arquivos
 sem pendência e 247 pendentes; o inventário aceito não foi alterado.
+
+### Continuação: contagem nativa de instruções separada do tempo de espera
+
+[C] `LqTcgPreparedResult` agora acrescenta `instructions`, separado de
+`slots`. O delta vem do contador bruto nativo, publicado após a execução
+antes de devolver o resultado. Icount preciso serializa as vCPUs, de modo
+que esse delta corresponde à fatia da dona. O caminho `icount_cpu_skip`
+avança o decrementador e tempo virtual sem incrementar esse contador.
+A publicação ajusta o orçamento nativo; o `icount_process_data` obrigatório
+continua aplicável. Isso usa a convenção de contagem de instruções do TCG,
+sem afirmar aposentadoria ou temporização física de hardware.
+
+[M] O probe `accounting` executou código Thumb real: um orçamento de oito
+consumiu cinco unidades por skip nativo controlado durante MMIO e contou
+**três instruções**. Outro orçamento de oito, sem skip, contou **oito**.
+WFI contou uma; a CPU já parada e o orçamento zero não contaram instruções.
+O total medido é **17 unidades de tempo e 12 instruções**. O skip é chamado
+pela fixture no caminho nativo durante acesso real; não é ensaio da
+descoberta automática de esperas. Argumentos inválidos preservaram também
+o novo campo do resultado. O ensaio final também conferiu o contador bruto
+nativo ao sair do loop principal: **12**, confirmando o total entre as
+fatias e os retornos ao agendador, além dos deltas locais. São **31
+verificações** no probe de contagem por relógio.
+
+[M] Foram reexecutados os nove probes nos dois relógios: accounting,
+fatias, saída/IRQ, memória de depuração, registradores, M-system, pontos
+de depuração, callbacks host e mapeamentos. Os **18 ensaios positivos**
+passaram. Quatro controles exclusivos da fixture substituem a contagem
+por slots ou zero, nos dois relógios, e devem falhar na comparação de
+três contra oito instruções. Os relatórios negativos mantêm `passed=false`;
+o resumo separado vincula os ensaios e o driver por hash. Relatórios
+históricos dos componentes anteriores não foram sobrescritos.
+Evidências em `engine/integration/qemu-static/results/2026-12-19-tcg-accounting-*`.
+
+Este incremento prepara os dois contadores necessários à API. Permanecem
+pendentes os motivos de parada, tabela LqCpuEngine, condução pela thread
+do Core, estado/reset, criação/destruição completa e demais etapas.
+Os EXE/DLL aceitos não foram alterados. O aceite do sistema inteiro nas
+cinco velocidades, incluindo áudio/DMA e múltiplas placas, continua aberto.

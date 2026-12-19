@@ -8,6 +8,11 @@
 typedef struct LqTcgPreparedResult {
     uint64_t granted, slots;
     int exception;
+    /* Native instruction-counter delta, excluding icount_cpu_skip time.
+     * Precise icount serializes vCPUs. This is its guest instruction
+     * accounting convention, not a hardware retirement model.
+     */
+    uint64_t instructions;
 } LqTcgPreparedResult;
 
 /* Called on the CPU owner, outside BQL, after icount_prepare_for_run and

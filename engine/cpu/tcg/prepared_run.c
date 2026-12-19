@@ -33,11 +33,19 @@ bool lq_tcg_run_prepared(CPUState *cpu, uint64_t limit,
     cpu->icount_budget = granted;
     cpu->neg.icount_decr.u16.low = low;
     cpu->icount_extra = granted - low;
+    uint64_t before = (uint64_t)icount_get_raw();
     int exception = granted ? execute(cpu) : EXCP_INTERRUPT;
+    /* Flush only what ran, before the caller's matching process_data.
+     * Native idle skips consume the decrementer but do not increment raw
+     * icount. The later native update sees zero additional instructions.
+     */
+    icount_update(cpu);
+    uint64_t instructions = (uint64_t)icount_get_raw() - before;
     assert(cpu->icount_extra >= 0);
     uint64_t remaining = cpu->neg.icount_decr.u16.low +
                          (uint64_t)cpu->icount_extra;
     assert(remaining <= granted);
-    *result = (LqTcgPreparedResult) {granted, granted - remaining, exception};
+    assert(instructions <= granted - remaining);
+    *result = (LqTcgPreparedResult) {granted, granted - remaining, exception, instructions};
     return true;
 }
