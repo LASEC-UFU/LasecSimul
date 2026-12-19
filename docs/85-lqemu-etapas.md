@@ -4641,3 +4641,66 @@ Objetos de CPU, dispositivos, RAM e outros metadados ainda permanecem; também
 faltam o fechamento de todos os produtores, unload, adaptador completo do
 motor, revisão integral de licenças e aceite da velocidade efetiva de
 1,00×, 1,50×, 2,00×, 2,50× e 3,00×.
+
+## Retirada dos espaços de endereço da CPU — 19/12/2026
+
+Com `LASECSIMUL_LQEMU_CPU_AS_RELEASE=1`, o encerramento coordenado agora
+retira os espaços da CPU no perfil STM32F405 validado. Exige protocolo 2,
+IO_CLEANUP, RCU_STOP, TCG_RELEASE e CPU_TCG_RELEASE. A opção permanece
+experimental; não libera o objeto CPU nem a RAM.
+
+O backend físico é mantido com seu aviso original. Uma interface privada de
+hooks é instalada por cpu_address_space_init; o compositor acrescenta
+`cpu-address-space-exit.inc` no mesmo contexto que conhece CPUAddressSpace.
+Isso evita expor o layout privado ao Core ou alterar a API pública de memória.
+Um backend sem esses hooks não pode efetuar a nova retirada. O componente
+físico histórico dos probes continua compilado a partir de seus bytes antigos,
+sem acrescentar implementações fictícias para os hooks.
+
+A sequência precisa considerar que memory_listener_unregister pode chamar
+commit, que enfileira tcg_commit_cpu com um ponteiro para CPUAddressSpace.
+Por isso ela valida primeiro todos os arrays completos e CPUs paradas, remove
+todos os listeners, depois envia uma barreira run_on_cpu para cada dona.
+O callback verifica que os slots ainda vivem, que os listeners estão retirados
+e que os dispatches estão atualizados. Só após essas barreiras são chamados
+cpu_address_space_destroy e a liberação original dos arrays. Slots já
+parcialmente destruídos são recusados antes de qualquer alteração.
+
+A retirada ocorre após qemu_cleanup e o segundo pedido de I/O, mas antes da
+drenagem final/saída da dona e da junção RCU. O helper de armazenamento já
+existente mantém seu nó RCU separado e agora conta as liberações realmente
+executadas nessa retirada. Após a junção, o relatório exige callbacks completos,
+arrays nulos e aliases cpu->as nulos, antes de encerrar MMIO e transporte.
+
+Na sequência principal de oito instâncias, passaram **107 checks**: havia
+trabalho pendente antes de cada uma das oito barreiras, os oito callbacks de
+armazenamento concluíram, oito arrays foram liberados e os aliases ficaram
+nulos. A carga inicial não executou firmware e o tempo do Core permaneceu
+zero. No modo desligado, oito instâncias conservaram seus slots/arrays/aliases,
+também em 107 checks. A DLL anterior passou 107 checks como controle de
+compatibilidade; não é apresentada como reprodução de um defeito de liberação.
+
+Cinco controles retiraram, separadamente, RCU, cache TCG, recursos TCG da CPU,
+protocolo coordenado ou limpeza de I/O: **35 instâncias, 49 checks por caso**.
+O diagnóstico `LASECSIMUL_LQEMU_CPU_AS_TRACE=1` permite observar slots ainda
+vivos quando a retirada não ocorre. Sem RCU, exige-se a mensagem de recusa.
+O fixture de transporte ganhou --expect-log para aguardar essas observações,
+em vez de aceitar ausência de mensagens por atraso do leitor de logs.
+
+Aceites em `engine/integration/qemu-static/results/2026-12-19-cpu-as-exit*`;
+evidências em `engine/benchmarks/results/2026-12-19-cpu-as-exit-*`.
+O gate composto passou com os mesmos binários medidos: 56 comparações de
+firmware, seis recargas/MMIO, seis casos GDB, duas placas, QMP/I/O, contratos
+de memória/API/interfaces, 12 execuções CPU/FP e 22 testes do motor. Foram
+reexecutados os contratos nativos de parada/TLS, o oráculo histórico da dupla
+submissão RCU e seu controle de componente. O Core permaneceu byte idêntico
+ao da etapa anterior. Inventário: **691 objetos, 690 fontes e 717 inclusões;
+153 outputs, 127 compilados e 73 exclusões**. As novas unidades/interface
+são próprias, GPL-3.0-or-later; a auditoria conserva as revisões pendentes.
+
+Esta sequência fecha a publicação dos commits desses listeners no perfil
+validado. Não constitui barreira geral contra todos os produtores nem aceite
+de hot-unplug genérico, arrays parcialmente destruídos ou falhas de startup.
+Objetos CPU, dispositivos, RAM, outros metadados, unload, revisão integral de
+licenças, adaptação completa do motor e velocidade efetiva até 3,00× continuam
+pendentes.

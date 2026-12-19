@@ -201,6 +201,8 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
     project_stop_protocol(current_or_upstream, outputs, inputs)
     from stage_vnext_release import project as project_vnext_release
     project_vnext_release(current_or_upstream, outputs, inputs)
+    from stage_cpu_address_space_exit import project as project_cpu_address_space_exit
+    project_cpu_address_space_exit(current_or_upstream, outputs, inputs)
     # The memory root is now wholly owned, not assembled from upstream bodies.
     # Its explicit include list is also the installation list for its own units.
     runtime_source = Path(__file__).with_name("memory-runtime.c")

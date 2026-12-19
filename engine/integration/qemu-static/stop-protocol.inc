@@ -3,6 +3,25 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 static bool lq_stop_negotiated, lq_stop_parked, lq_stop_io_done, lq_stop_detached;
 static QemuCond lq_stop_cond;
+bool (*lqemu_cpu_as_retire_hook)(void);
+void (*lqemu_cpu_as_report_hook)(void);
+
+static void lq_stop_retire_cpu_address_spaces(void)
+{
+    const char *enabled = getenv("LASECSIMUL_LQEMU_CPU_AS_RELEASE");
+    if (!enabled || strcmp(enabled, "1")) return;
+    const char *flags[] = { "LASECSIMUL_LQEMU_RCU_STOP", "LASECSIMUL_LQEMU_TCG_RELEASE", "LASECSIMUL_LQEMU_CPU_TCG_RELEASE" };
+    for (unsigned i = 0; i < G_N_ELEMENTS(flags); ++i) {
+        const char *value = getenv(flags[i]);
+        if (!value || strcmp(value, "1")) {
+            fprintf(stderr, "[LQEMU] CPU address-space retirement refused: RCU/TCG/CPU prerequisites required\n");
+            return;
+        }
+    }
+    if (!lqemu_cpu_as_retire_hook || !lqemu_cpu_as_retire_hook()) {
+        fprintf(stderr, "[LQEMU] CPU address-space retirement refused: physical backend or complete live slots required\n");
+    }
+}
 
 unsigned lqemu_inproc_negotiate_stop_protocol(void)
 {
@@ -62,6 +81,7 @@ void lqemu_inproc_io_cleanup_done(void)
     assert(bql_locked() && qatomic_read(&lq_stop_parked));
     CPUState *cpu;
     CPU_FOREACH(cpu) lqemu_cpu_io_cleanup_probe(cpu, 2);
+    lq_stop_retire_cpu_address_spaces();
     qatomic_set(&lq_stop_io_done, true);
     while (!qatomic_read(&lq_stop_detached)) qemu_cond_wait_bql(&lq_stop_cond);
     /* The owner broadcast while holding BQL, then released it without any

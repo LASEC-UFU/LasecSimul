@@ -1419,3 +1419,29 @@ objetos realmente compilados, assertions, nomes, hashes e ordem de retirada.
 Resultado em `results/2026-12-19-transport-release.json`: 151 outputs/125
 compilados/73 exclusões, 691 objetos/690 fontes/715 inclusões. Falhas de
 inicialização, Linux, CPU/dispositivos/RAM e unload continuam pendentes.
+
+## Espaços de endereço da CPU no encerramento coordenado
+
+`LASECSIMUL_LQEMU_CPU_AS_RELEASE=1` exige protocolo 2, IO_CLEANUP, RCU_STOP,
+TCG_RELEASE e CPU_TCG_RELEASE. O backend instala hooks privados durante
+cpu_address_space_init. A nova unidade retira todos os listeners, aguarda
+barreiras reais na dona e só depois chama a destruição dos espaços/arrays.
+Isso atende o último tcg_commit_cpu produzido pelo próprio unregister antes
+de liberar seu ponteiro opaque. Arrays parcialmente destruídos são recusados.
+
+Após a junção RCU, são conferidos os callbacks de armazenamento executados,
+arrays e aliases nulos. CPUState e RAM continuam vivos. CPU_AS_TRACE=1 registra
+os slots retidos nos controles. Nenhuma implementação de hook é inserida no
+backend histórico usado pelo controle de componente.
+
+`test_cpu_address_space_exit.py --exe <atual> --reference-exe <anterior>
+--output-prefix <prefixo exclusivo>` cobre oito instâncias principais/107
+checks, oito desligadas/107, compatibilidade anterior/107 e cinco controles
+de pré-requisitos, com sete instâncias/49 checks cada. O fixture de transporte
+aceita --expect-log para aguardar observações de retenção/recusa.
+
+O gate recebe --cpu-as-exit-contracts/reference-dir/reference-acceptance.
+Resultado: `results/2026-12-19-cpu-as-exit.json`, 153 outputs/127 compilados/
+73 exclusões, 691 objetos/690 fontes/717 inclusões. O aceite é do perfil
+STM32F405 normal; fechamento geral de produtores, hot-unplug genérico,
+objetos CPU/dispositivos/RAM e unload permanecem pendentes.

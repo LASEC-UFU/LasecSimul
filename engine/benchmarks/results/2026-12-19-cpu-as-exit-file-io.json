@@ -1,0 +1,840 @@
+{
+  "passed": true,
+  "scope": "Windows file backup read/write/close in threads and native IOCP modes; not all block APIs",
+  "exeSha256": "367ec26d04f46ff81b5f92c282959718e8a2bbb64a8ea145d0ce58c1dfc1f5c9",
+  "fixtureSha256": "9cc3ce6fdb7276607c9ced9a6bd0eea9f2742204626a766c77dd12307d4eea7e",
+  "payloadSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+  "runs": [
+    {
+      "mode": "threads",
+      "bytes": 262144,
+      "sourceSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "targetSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "completed": {
+        "device": "copy",
+        "len": 262144,
+        "offset": 262144,
+        "speed": 0,
+        "type": "backup"
+      },
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 1,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "source",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-62nign0_\\source.raw",
+              "aio": "threads",
+              "cache": {
+                "direct": false,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 2,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "target",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-62nign0_\\target.raw",
+              "aio": "threads",
+              "cache": {
+                "direct": false,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 3
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 4,
+          "arguments": {
+            "driver": "replication",
+            "node-name": "denied-replication",
+            "mode": "primary",
+            "file": "source"
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 5
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 6
+        },
+        {
+          "execute": "query-block-exports",
+          "id": 7
+        },
+        {
+          "execute": "nbd-server-start",
+          "id": 8,
+          "arguments": {
+            "addr": {
+              "type": "inet",
+              "data": {
+                "host": "127.0.0.1",
+                "port": "55393"
+              }
+            }
+          }
+        },
+        {
+          "execute": "nbd-server-start",
+          "id": 9,
+          "arguments": {
+            "addr": {
+              "type": "fd",
+              "data": {
+                "str": "missing-nbd-fd"
+              }
+            },
+            "tls-creds": "missing-tls"
+          }
+        },
+        {
+          "execute": "nbd-server-add",
+          "id": 10,
+          "arguments": {
+            "device": "source",
+            "name": "denied-nbd",
+            "writable": true
+          }
+        },
+        {
+          "execute": "nbd-server-remove",
+          "id": 11,
+          "arguments": {
+            "name": "denied-nbd",
+            "mode": "hard"
+          }
+        },
+        {
+          "execute": "nbd-server-stop",
+          "id": 12
+        },
+        {
+          "execute": "block-export-add",
+          "id": 13,
+          "arguments": {
+            "type": "nbd",
+            "id": "denied-nbd",
+            "node-name": "source",
+            "writable": true
+          }
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 14,
+          "arguments": {
+            "driver": "nbd",
+            "node-name": "denied-nbd",
+            "server": {
+              "type": "inet",
+              "host": "127.0.0.1",
+              "port": "55393"
+            }
+          }
+        },
+        {
+          "execute": "nbd-server-start",
+          "id": 15,
+          "arguments": {
+            "addr": {
+              "type": "inet",
+              "data": {
+                "host": "127.0.0.1",
+                "port": "55393"
+              }
+            }
+          }
+        },
+        {
+          "execute": "nbd-server-stop",
+          "id": 16
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 17
+        },
+        {
+          "execute": "query-block-exports",
+          "id": 18
+        },
+        {
+          "execute": "blockdev-backup",
+          "id": 19,
+          "arguments": {
+            "device": "source",
+            "target": "target",
+            "sync": "full",
+            "job-id": "copy"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 20,
+          "arguments": {
+            "node-name": "target"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 21,
+          "arguments": {
+            "node-name": "source"
+          }
+        },
+        {
+          "execute": "quit",
+          "id": 22
+        }
+      ],
+      "events": [
+        {
+          "timestamp": {
+            "seconds": 1797686646,
+            "microseconds": 973812
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "created",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686646,
+            "microseconds": 973812
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686646,
+            "microseconds": 973812
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "paused",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686646,
+            "microseconds": 973812
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686646,
+            "microseconds": 974501
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "waiting",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686646,
+            "microseconds": 974501
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "pending",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686646,
+            "microseconds": 974501
+          },
+          "event": "BLOCK_JOB_COMPLETED",
+          "data": {
+            "device": "copy",
+            "len": 262144,
+            "offset": 262144,
+            "speed": 0,
+            "type": "backup"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686646,
+            "microseconds": 974501
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "concluded",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686646,
+            "microseconds": 974813
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "null",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686647,
+            "microseconds": 565017
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        }
+      ],
+      "output": "warning: The target block device doesn't provide information about the block size and it doesn't have a backing file. The (default) block size of 65536 bytes is used. If the actual block size of the target exceeds this value, the backup may be unusable\r\n",
+      "passed": true,
+      "replicationRejection": {
+        "class": "GenericError",
+        "desc": "Unknown driver 'replication'"
+      },
+      "nodesBeforeRejection": [
+        "#block091",
+        "#block138",
+        "source",
+        "target"
+      ],
+      "nodesAfterRejection": [
+        "#block091",
+        "#block138",
+        "source",
+        "target"
+      ],
+      "nbdRejections": [
+        {
+          "command": "nbd-server-start",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "nbd-server-start",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "nbd-server-add",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "nbd-server-remove",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "nbd-server-stop",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "block-export-add",
+          "error": {
+            "class": "GenericError",
+            "desc": "No driver found for the requested export type"
+          }
+        },
+        {
+          "command": "blockdev-add",
+          "error": {
+            "class": "GenericError",
+            "desc": "Unknown driver 'nbd'"
+          }
+        },
+        {
+          "command": "nbd-server-start",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "nbd-server-stop",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        }
+      ],
+      "nbdNodesBefore": [
+        "#block091",
+        "#block138",
+        "source",
+        "target"
+      ],
+      "nbdNodesAfter": [
+        "#block091",
+        "#block138",
+        "source",
+        "target"
+      ],
+      "nbdPortReusable": true,
+      "nbdReferenceExports": null
+    },
+    {
+      "mode": "native",
+      "bytes": 262144,
+      "sourceSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "targetSha256": "231868b6e3156e19131a9e6804eb34ec736557e5062f168a90e4eb1eda8d9691",
+      "completed": {
+        "device": "copy",
+        "len": 262144,
+        "offset": 262144,
+        "speed": 0,
+        "type": "backup"
+      },
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 1,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "source",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-zs8x0snu\\source.raw",
+              "aio": "native",
+              "cache": {
+                "direct": true,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 2,
+          "arguments": {
+            "driver": "raw",
+            "node-name": "target",
+            "file": {
+              "driver": "file",
+              "filename": "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lqemu-file-zs8x0snu\\target.raw",
+              "aio": "native",
+              "cache": {
+                "direct": true,
+                "no-flush": false
+              }
+            }
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 3
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 4,
+          "arguments": {
+            "driver": "replication",
+            "node-name": "denied-replication",
+            "mode": "primary",
+            "file": "source"
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 5
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 6
+        },
+        {
+          "execute": "query-block-exports",
+          "id": 7
+        },
+        {
+          "execute": "nbd-server-start",
+          "id": 8,
+          "arguments": {
+            "addr": {
+              "type": "inet",
+              "data": {
+                "host": "127.0.0.1",
+                "port": "55400"
+              }
+            }
+          }
+        },
+        {
+          "execute": "nbd-server-start",
+          "id": 9,
+          "arguments": {
+            "addr": {
+              "type": "fd",
+              "data": {
+                "str": "missing-nbd-fd"
+              }
+            },
+            "tls-creds": "missing-tls"
+          }
+        },
+        {
+          "execute": "nbd-server-add",
+          "id": 10,
+          "arguments": {
+            "device": "source",
+            "name": "denied-nbd",
+            "writable": true
+          }
+        },
+        {
+          "execute": "nbd-server-remove",
+          "id": 11,
+          "arguments": {
+            "name": "denied-nbd",
+            "mode": "hard"
+          }
+        },
+        {
+          "execute": "nbd-server-stop",
+          "id": 12
+        },
+        {
+          "execute": "block-export-add",
+          "id": 13,
+          "arguments": {
+            "type": "nbd",
+            "id": "denied-nbd",
+            "node-name": "source",
+            "writable": true
+          }
+        },
+        {
+          "execute": "blockdev-add",
+          "id": 14,
+          "arguments": {
+            "driver": "nbd",
+            "node-name": "denied-nbd",
+            "server": {
+              "type": "inet",
+              "host": "127.0.0.1",
+              "port": "55400"
+            }
+          }
+        },
+        {
+          "execute": "nbd-server-start",
+          "id": 15,
+          "arguments": {
+            "addr": {
+              "type": "inet",
+              "data": {
+                "host": "127.0.0.1",
+                "port": "55400"
+              }
+            }
+          }
+        },
+        {
+          "execute": "nbd-server-stop",
+          "id": 16
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 17
+        },
+        {
+          "execute": "query-block-exports",
+          "id": 18
+        },
+        {
+          "execute": "blockdev-backup",
+          "id": 19,
+          "arguments": {
+            "device": "source",
+            "target": "target",
+            "sync": "full",
+            "job-id": "copy"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 20,
+          "arguments": {
+            "node-name": "target"
+          }
+        },
+        {
+          "execute": "blockdev-del",
+          "id": 21,
+          "arguments": {
+            "node-name": "source"
+          }
+        },
+        {
+          "execute": "quit",
+          "id": 22
+        }
+      ],
+      "events": [
+        {
+          "timestamp": {
+            "seconds": 1797686648,
+            "microseconds": 486225
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "created",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686648,
+            "microseconds": 486595
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686648,
+            "microseconds": 486595
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "paused",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686648,
+            "microseconds": 486595
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "running",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686648,
+            "microseconds": 501689
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "waiting",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686648,
+            "microseconds": 501689
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "pending",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686648,
+            "microseconds": 501689
+          },
+          "event": "BLOCK_JOB_COMPLETED",
+          "data": {
+            "device": "copy",
+            "len": 262144,
+            "offset": 262144,
+            "speed": 0,
+            "type": "backup"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686648,
+            "microseconds": 501689
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "concluded",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686648,
+            "microseconds": 501689
+          },
+          "event": "JOB_STATUS_CHANGE",
+          "data": {
+            "status": "null",
+            "id": "copy"
+          }
+        },
+        {
+          "timestamp": {
+            "seconds": 1797686648,
+            "microseconds": 508557
+          },
+          "event": "SHUTDOWN",
+          "data": {
+            "guest": false,
+            "reason": "host-qmp-quit"
+          }
+        }
+      ],
+      "output": "warning: The target block device doesn't provide information about the block size and it doesn't have a backing file. The (default) block size of 65536 bytes is used. If the actual block size of the target exceeds this value, the backup may be unusable\r\n",
+      "passed": true,
+      "replicationRejection": {
+        "class": "GenericError",
+        "desc": "Unknown driver 'replication'"
+      },
+      "nodesBeforeRejection": [
+        "#block009",
+        "#block170",
+        "source",
+        "target"
+      ],
+      "nodesAfterRejection": [
+        "#block009",
+        "#block170",
+        "source",
+        "target"
+      ],
+      "nbdRejections": [
+        {
+          "command": "nbd-server-start",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "nbd-server-start",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "nbd-server-add",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "nbd-server-remove",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "nbd-server-stop",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "block-export-add",
+          "error": {
+            "class": "GenericError",
+            "desc": "No driver found for the requested export type"
+          }
+        },
+        {
+          "command": "blockdev-add",
+          "error": {
+            "class": "GenericError",
+            "desc": "Unknown driver 'nbd'"
+          }
+        },
+        {
+          "command": "nbd-server-start",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "command": "nbd-server-stop",
+          "error": {
+            "class": "GenericError",
+            "desc": "NBD is unavailable in the LQEMU MCU library profile"
+          }
+        }
+      ],
+      "nbdNodesBefore": [
+        "#block009",
+        "#block170",
+        "source",
+        "target"
+      ],
+      "nbdNodesAfter": [
+        "#block009",
+        "#block170",
+        "source",
+        "target"
+      ],
+      "nbdPortReusable": true,
+      "nbdReferenceExports": null
+    }
+  ],
+  "noReplication": true,
+  "noNbd": true,
+  "nbdReference": false
+}

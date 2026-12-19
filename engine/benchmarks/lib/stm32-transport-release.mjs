@@ -9,6 +9,7 @@ import { Stm32Board } from "../../../scripts/lib/stm32-board.mjs";
 const sha = p => createHash("sha256").update(readFileSync(p)).digest("hex");
 const exe = resolve(option("qemu-arm")), expected = option("expect-released", "1") === "1";
 const expectedSelftest = option("expect-selftest", "1") === "1";
+const expectedLog = option("expect-log", "");
 const rounds = Number(option("rodadas", "6"));
 if (!Number.isInteger(rounds) || rounds < 2) throw new Error("at least two reloads required");
 const probePath = resolve("engine/integration/qemu-static/probe_windows_transport.py");
@@ -43,12 +44,13 @@ try {
     await c.getSimulationTime(); check(true, `instance ${i} Core still responds after object probe`);
     for (const deadline = Date.now() + 1500;;) {
       logs = String(await c.getMcuLogs(b.mcu));
-      if (!expected || (logs.includes("vNext transport released") &&
-          (!expectedSelftest || logs.includes("vNext transport repeated release"))) || Date.now() > deadline) break;
+      if ((!expectedLog || logs.includes(expectedLog)) && (!expected || (logs.includes("vNext transport released") &&
+          (!expectedSelftest || logs.includes("vNext transport repeated release")))) || Date.now() > deadline) break;
       await sleep(10);
     }
     check(logs.includes("vNext transport released views=1 handles=3 active=0 references=0") === expected,
       `instance ${i} release accounting matches kernel lifetime`);
+    if (expectedLog) check(logs.includes(expectedLog), `instance ${i} requested lifecycle observation completed`);
     if (expected) {
       check(logs.includes("vNext transport repeated release views=0 handles=0") === expectedSelftest,
         `instance ${i} repeated release selftest matches requested mode`);
@@ -63,7 +65,7 @@ try {
   passed = true;
 } catch (error) { checks.push({ passed: false, error: String(error?.message ?? error) }); }
 finally {
-  writeFileSync(option("saida"), JSON.stringify({ passed, rounds, expectedReleased: expected, expectedSelftest, checks, instances,
+  writeFileSync(option("saida"), JSON.stringify({ passed, rounds, expectedReleased: expected, expectedSelftest, expectedLog, checks, instances,
     coreSha256: sha(s.executable), fixtureSha256: sha(new URL(import.meta.url)), probeSha256: sha(probePath),
     requested: Object.fromEntries(["TRANSPORT_RELEASE", "TRANSPORT_RELEASE_SELFTEST", "DRAIN_THROUGH_IO", "IO_CLEANUP", "RCU_STOP"].map(n => [n, process.env["LASECSIMUL_LQEMU_"+n] === "1"])),
     binary: { exeSha256: sha(exe), dllSha256: sha(join(dirname(exe), "lqemu-arm.dll")) } }, null, 2) + "\n");

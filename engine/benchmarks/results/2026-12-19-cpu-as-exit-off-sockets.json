@@ -1,0 +1,49 @@
+{
+  "passed": true,
+  "rounds": 1,
+  "expectedClosed": false,
+  "port": 54126,
+  "ioCleanupRequested": false,
+  "checks": [
+    {
+      "passed": true,
+      "label": "reload 0 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 GDB listener occupied before stop"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 accepted GDB connection retained"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 GDB listener retained"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 cleanup marker matches socket behavior"
+    }
+  ],
+  "instances": [
+    {
+      "before": {
+        "ok": false,
+        "error": "EADDRINUSE"
+      },
+      "after": {
+        "ok": false,
+        "error": "EADDRINUSE"
+      },
+      "connectionClosed": false,
+      "logSha256": "1395350bc3c7c44a13f9ed6b8ba1fffd0be5a9286617d0cb941f20b6966a877f"
+    }
+  ],
+  "binary": {
+    "exeSha256": "367ec26d04f46ff81b5f92c282959718e8a2bbb64a8ea145d0ce58c1dfc1f5c9",
+    "dllSha256": "17aa564aa9b0a06cb0fa2af11311dabf108994aa3ebf0244edbadc28e1112ad9"
+  },
+  "coreSha256": "d82314a370987b7685a9c60478181181208d6ebcfa6a54a8c7efc980794e5c91",
+  "fixtureSha256": "46b3bc859bff4d1404eabcaef1b48e044eca8ddceb92e9c35a10af95a3d348c3"
+}
