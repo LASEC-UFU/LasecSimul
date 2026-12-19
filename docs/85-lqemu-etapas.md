@@ -4098,3 +4098,69 @@ EEPROM AT24C e sua API, migration/register.h, net/checksum.h,
 host_iommu_device.h e xen-mapcache.h. Exceções/alternativas SPDX, herança,
 gerados e avisos sem resolução seguem separados. Ainda não é aprovação
 integral da biblioteca ou conclusão das etapas do LQEMU.
+
+## HostIOMMU opaco e mapcache Xen fora do build MCU — 19/12/2026
+
+As três inclusões de host_iommu_device.h vinham de pci.h, que usa somente o
+ponteiro HostIOMMUDevice em declarações de callbacks e funções. A inclusão do
+layout/classe do dispositivo de host foi substituída por uma declaração opaca.
+Os consumidores continuam compilando com o mesmo contrato de ponteiro; não
+foram criados layouts alternativos ou uma implementação fictícia de HostIOMMU.
+
+physmem.c incluía xen-mapcache.h mesmo no build sem Xen. O próprio xen.h já
+define xen_enabled como zero nesse contexto, mas o compilador ainda precisava
+ler os stubs do cabeçalho restrito à GPL v2 para analisar os ramos mortos.
+O cabeçalho e cinco trechos Xen agora são condicionados por
+CONFIG_XEN_IS_POSSIBLE; a variável local len e sua atribuição, usadas somente
+nesses caminhos, recebem a mesma guarda. Os corpos originais ficam no fonte
+para a configuração Xen, sem reproduzir os stubs. Não houve mudança de política
+da RAM, mapeamento, largura, máscaras ou temporização do perfil sem Xen.
+
+Os avisos originais do backend físico LGPL-2.1-or-later e o preâmbulo do
+cabeçalho PCI são preservados. O compositor adapta esses arquivos; não os
+reetiqueta como implementação própria nem declara o backend físico inteiro
+substituído. Xen ativo não foi executado nem aprovado nesta etapa.
+
+Antes da troca, o EXE/DLL aceitos por no-vm-services.json e o inventário foram
+preservados em dist-services-before-host. Os bytes anteriores de physmem.c e
+pci.h foram arquivados com hashes idênticos aos do inventário aceito. Também
+foi preservado o executável completo do fixture de memória anterior, conferido
+pelo hash já medido em no-vm-services-contracts.json.
+
+`verify_host_platform.py`, chamado por --host-platform-contracts e seus três
+argumentos de referência, exige a identidade desses artefatos e a vinculação
+do relatório anterior ao aceite. Reexecuta o oráculo completo preservado e
+compara com os contratos atuais: **175.862 verificações, 76 snapshots e digest
+b1138635a3d32dad**. Esse oráculo usa o backend físico anterior, enquanto a
+comparação separada com memory.c upstream usa os demais objetos atuais.
+As duas evidências têm escopos distintos e não foram confundidas.
+
+O gate extrai o comando de compilação real de physmem.c e o executa em modo
+somente preprocessador, retirando opções de escrita de objeto/depfile. Confirma
+que xen.h foi processado, CONFIG_XEN_IS_POSSIBLE não está definido e mapcache
+não foi incluído. Guarda hashes do comando e das macros, excluindo macros de
+data/hora desse último hash. Um ensaio negativo forçando CONFIG_XEN em cópia
+temporária dos argumentos foi recusado especificamente pelo gate de Xen.
+Isso verifica a configuração aceita, sem afirmar teste de um hipervisor ativo.
+
+Inventário: **693 objetos, 692 fontes e 706 inclusões**, contra 708 inclusões
+antes. A API própria de memória conserva **129 consumidores**, e as raízes
+físicas, **27**. São **134 outputs, 109 compilados e 71 entradas de exclusão**.
+Não há inputs mais novos que objetos nem objetos extras sem depfile.
+
+Evidências em `engine/benchmarks/results/2026-12-19-host-platform-*`; aceites em
+`engine/integration/qemu-static/results/2026-12-19-host-platform{,-runtime}.json`.
+O gate composto passou **56/56 comparações de firmware**, seis recargas/**109
+verificações**, seis casos GDB, duas placas, controles QMP, I/O threads/IOCP,
+cinco contratos de migração/replicação, memória/API com **853 checks/170 medidas
+de layout**, reexecução dos oráculos anteriores, **12 execuções FPU/DSP/faults**
+e **21/21 testes** do motor. Os digests e as duas diferenças históricas já
+documentadas permanecem explícitos. Não houve promoção de binários nem
+benchmark de velocidade efetiva dessa adaptação.
+
+A auditoria `results/2026-12-19-host-platform-notice-audit.json`, em qemu-static,
+aponta **uma fonte e três cabeçalhos** restritos à GPL v2: EEPROM AT24C e sua
+API, migration/register.h e net/checksum.h. Outros grupos de revisão continuam
+separados, sem aprovação integral da DLL. Integração ao Core, teardown,
+descritores/periféricos e aceite do sistema inteiro em
+**1,00×/1,50×/2,00×/2,50×/3,00×** continuam pendentes.

@@ -185,6 +185,8 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
     pci_removed = project_pci(current_or_upstream, outputs, inputs)
     from stage_mcu_vm_services import project as project_vm_services
     vm_services_removed = project_vm_services(current_or_upstream, outputs, inputs)
+    from stage_mcu_host_platform import project as project_host_platform
+    project_host_platform(current_or_upstream, outputs, inputs)
     # The memory root is now wholly owned, not assembled from upstream bodies.
     # Its explicit include list is also the installation list for its own units.
     runtime_source = Path(__file__).with_name("memory-runtime.c")

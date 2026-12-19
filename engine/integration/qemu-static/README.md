@@ -13,7 +13,7 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Na composição atual, o perfil contém 132 outputs e 71 entradas de exclusão.
+Na composição atual, o perfil contém 134 outputs e 71 entradas de exclusão.
 O conteúdo instalado em `system/memory.c` agora vem integralmente de
 `memory-runtime.c`, com suas 26 inclusões próprias enumeradas nesse fonte.
 O compositor instala esses bytes diretamente; os recortes históricos de
@@ -31,7 +31,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 107 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 109 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -1193,3 +1193,34 @@ delta adicional reconhecido pelo gate de memória é o consumidor cryptodev.c,
 condicionado à exclusão completa dos quatro fontes; os contratos de API e seu
 oráculo anterior permanecem exigidos. Outros avisos, integração ao Core,
 teardown e aceite do sistema inteiro até 3,00× continuam pendentes.
+
+## HostIOMMU opaco e caminhos Xen condicionais
+
+`stage_mcu_host_platform.py` retira a inclusão de host_iommu_device.h de pci.h:
+os consumidores precisam somente do ponteiro HostIOMMUDevice. O tipo passa a
+ser declarado opaco, sem copiar layouts ou fornecer operações de host.
+Em physmem.c, o cabeçalho mapcache e seus cinco trechos de uso ficam sob
+CONFIG_XEN_IS_POSSIBLE, assim como a variável local usada somente por eles.
+O código restante e os avisos de licença originais são preservados.
+
+`verify_mcu_profile.py --host-platform-contracts <contratos-atuais>
+--host-platform-reference-contracts <contratos-anteriores>
+--host-platform-reference-dir <diretório> --host-platform-reference-acceptance <aceite>`
+confere o inventário anterior pelo hash do aceite, bytes anteriores/atuais,
+ausência dos dois cabeçalhos e o tipo opaco. Usa o comando real de compilação
+de physmem.c em modo somente preprocessador, sem escrever objetos/depfiles,
+para exigir Xen e mapcache ausentes nessa configuração. Forçar CONFIG_XEN em
+um ensaio negativo foi recusado pelo gate. Não é teste de execução com Xen ativo.
+
+O diretório anterior contém EXE/DLL, inventory.json, os bytes de physmem.c e
+pci.h anteriores e lqemu-memory-topology-test.exe. Este último é conferido pelo
+hash do relatório anterior, que por sua vez está vinculado ao aceite; o gate
+o reexecuta e compara com os contratos atuais: 175.862 checks, 76 snapshots e
+digest b1138635a3d32dad. O teste de referência somente de memory.c continua
+separado e não substitui esse oráculo do backend físico anterior completo.
+
+Resultado atual: `results/2026-12-19-host-platform.json`; 693 objetos, 692 fontes
+e 706 inclusões, com 134 outputs/109 compilados/71 exclusões. A API de memória
+continua em 129 consumidores e as raízes em 27. A auditoria atual aponta uma
+fonte e três cabeçalhos com aviso restrito à GPL v2; grupos de revisão e as
+demais etapas de integração ao Core continuam pendentes.
