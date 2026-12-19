@@ -1470,3 +1470,35 @@ anterior com uso após free fica preservado por hash e não é reexecutado;
 cpuAddressSpaceFrozenOracleReplayed é explicitamente false. O gate compara
 o fonte congelado em reference/cpu-address-space-before-owner-barrier.c e
 preserva todas as verificações originais de identidade RCU/callbacks.
+
+### Tabelas MPU da CPU retirada (componente experimental)
+
+`LASECSIMUL_LQEMU_ARM_MPU_RELEASE=1` libera os três arrays privados do PMSAv7
+somente depois da retirada de registros CPU e da conclusão RCU. Permanece
+desligado por padrão. Requer os gates de CPU-unrealize/AS/TCG, parada coordenada
+de dona/I/O e RCU. CPUState, dispositivos, RAM e módulo continuam retidos.
+Só Cortex-M4 foi medido; V8 e estados parciais são recusados pelo preflight.
+`ARM_MPU_TRACE=1` e `ARM_MPU_SELFTEST=1`, com o mesmo prefixo
+`LASECSIMUL_LQEMU_`, habilitam observação e repetição da limpeza das tabelas.
+
+O compositor instala `arm-mpu-exit.inc` e `cpu-mpu-exit.inc`, preservando os
+corpos/notices anteriores de CPU. O novo consumidor da interface privada ARM
+é conferido por hash antes de aceitar a contagem de sete consumidores.
+
+```sh
+python engine/integration/qemu-static/test_arm_mpu_exit.py --exe <candidata.exe> --reference-exe <CPU-unrealize-anterior.exe> --output-prefix <prefixo>
+python engine/integration/qemu-static/verify_arm_mpu_exit.py --source <src> --inventory <inventario> --exe <candidata.exe> --core <Core.exe> --reference <diretorio-anterior> --acceptance engine/integration/qemu-static/results/2026-12-19-cpu-unrealize.json --contracts <prefixo>contracts.json --output <componente.json>
+```
+
+O diretório congelado inclui EXE/DLL, inventário, `target/arm/cpu.c`,
+`cpu-target.c`, `lqemu-cpu-unrealize.inc` e `include/lqemu/cpu-lifecycle.h`.
+Dez variantes aprovadas observaram 96 bytes por CPU na candidata, oito
+liberações e controles de pré-requisitos. A referência antiga não contém o
+probe de ponteiros MPU; o relatório não afirma observação desse estado nela.
+
+O gate composto aceita `--arm-mpu-contracts`, `--arm-mpu-reference-dir` e
+`--arm-mpu-reference-acceptance`. O resultado
+`results/2026-12-19-arm-mpu-component.json` é um aceite de componente;
+a campanha composta completa desse produtor ainda está pendente. Fontes,
+hashes, inventário e resultados históricos não autorizam promoção de binários
+ou distribuição sem concluir os demais gates.

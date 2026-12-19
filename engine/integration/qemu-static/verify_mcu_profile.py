@@ -64,6 +64,8 @@ if __name__ == "__main__":
         parser.add_argument('--cpu-as-exit-'+name,type=Path)
     for name in ('contracts','reference-dir','reference-acceptance'):
         parser.add_argument('--cpu-unrealize-'+name,type=Path)
+    for name in ('contracts','reference-dir','reference-acceptance'):
+        parser.add_argument('--arm-mpu-'+name,type=Path)
     parser.add_argument("--migration-state", type=Path, help="inactive migration state contract evidence")
     parser.add_argument("--ram-contracts", type=Path, help="excluded RAM migration/cache/throttle contract evidence")
     parser.add_argument("--ram-control", type=Path, help="actual atomic cache-parameter rejection evidence")
@@ -1005,6 +1007,12 @@ if __name__ == "__main__":
     if args.cpu_as_exit_contracts:
         from verify_cpu_address_space_exit import verify
         cpu_evidence.update(verify(args, inventory, identity))
+    if args.arm_mpu_contracts:
+        from verify_arm_mpu_exit import verify
+        evidence = verify(args.source, args.inventory, args.exe, args.core,
+            args.arm_mpu_reference_dir, args.arm_mpu_reference_acceptance, args.arm_mpu_contracts)
+        cpu_evidence.update({'armMpu'+key[0].upper()+key[1:]:value
+            for key,value in evidence.items() if key not in ('passed','scope','exeSha256','dllSha256','coreSha256','inventorySha256')})
     if args.cpu_unrealize_contracts:
         from verify_cpu_unrealize import verify
         evidence = verify(args.source, args.inventory, args.exe, args.core,

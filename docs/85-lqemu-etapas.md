@@ -4900,3 +4900,53 @@ declarado novamente com esse novo Core.
 Também passaram o teste do seletor compilado, `qemu_process_manager` e
 `mcu_usart_monitor`; este último foi recompilado com o novo controlador antes
 da execução final.
+
+### 19/12/2026 — Liberação experimental das tabelas MPU da CPU retirada
+
+Acrescentada a opção **`LASECSIMUL_LQEMU_ARM_MPU_RELEASE=1`**, desligada por
+padrão. Após retirada dos registros CPU, parada coordenada da dona/I/O e
+conclusão real do RCU, libera `pmsav7.drbar`, `drsr` e `dracr` e limpa seus
+ponteiros. No Cortex-M4 medido são três arrays de oito palavras: **96 bytes
+por instância**. A CPU permanece permanentemente retirada; o recurso não
+implementa hot-unplug nem reutilização da mesma CPU.
+
+[C] O preflight examina todas as candidatas antes de liberar a primeira.
+Recusa perfis fora de M-profile/PMSAv7, V8, número de regiões inválido e
+conjuntos parcialmente presentes. A chamada de liberação exige BQL, CPU
+parada/não realizada, AS e tabelas TCG ausentes e fila de trabalho vazia.
+O chamador exige também a lista de CPUs já retiradas e o resultado positivo
+da conclusão RCU. Não libera CPUState, CP registers, listas de depuração,
+dispositivos, NVIC, RAM ou referências do QOM/GDB. O comportamento de outros
+modelos ARM não foi validado por esta campanha.
+
+[M] `test_arm_mpu_exit.py` aprovou dez variantes e 73 instâncias ao todo:
+liberação ativada, produtor anterior congelado, opção desligada e ausência
+individual de CPU-unrealize/CPU-AS/RCU/code-cache/CPU-TCG/protocolo/I/O.
+Com a opção ligada, oito instâncias liberaram **768 bytes** após RCU,
+incluindo a instância sem execução inicial, seis recargas e a parada final
+pausada. O selftest repetiu a liberação das tabelas já nulas. Os controles da
+candidata observaram as tabelas ainda presentes (96 bytes) e nenhuma liberação.
+O produtor antigo foi reexecutado para compatibilidade; sua instrumentação
+não observa os ponteiros MPU, explicitado por `historicalMpuPointerStateObserved=false`.
+
+O verificador confere hashes de EXE/DLL/Core, fontes e units compiladas,
+reversão exata das alterações de fronteira, assertions habilitadas e ordem
+RCU → liberação MPU → conclusão dos registros CPU. A interface privada passa
+a sete consumidores, somente após conferir a nova unit ARM por hash e contagem.
+Integrado ao gate composto por `--arm-mpu-contracts`, `--arm-mpu-reference-dir`
+e `--arm-mpu-reference-acceptance`.
+
+EXE/DLL recompilados; composição `--check` e os 22 testes do motor aprovados.
+Inventário local `engine/build/audit/p5-arm-mpu-inventory.json`: **691 objetos,
+690 fontes, 724 inclusões; 162 outputs e 73 exclusões**, sem entradas mais novas
+que os objetos. Auditoria de notices: 951 sem atenção adicional, 258 revisões,
+142 heranças, 57 gerados e seis expressões; não é aprovação jurídica/distributiva.
+Evidências do componente em `engine/integration/qemu-static/results/2026-12-19-arm-mpu-component.json`,
+auditoria correspondente e `engine/benchmarks/results/2026-12-19-arm-mpu-*.json`.
+
+**Aceite composto completo ainda pendente para este novo produtor.** Os testes
+do componente não substituem a campanha diferencial completa, GDB/MMIO,
+duas placas, API/memória/interfaces e todos os contratos históricos. Nenhum
+binário distribuído foi promovido. Teardown integral, adaptador CPU, fila de
+eventos integrada e demais etapas, incluindo velocidade integral até 3×,
+continuam abertos.

@@ -10,6 +10,7 @@ typedef struct LqCpuUnrealized {
 } LqCpuUnrealized;
 static GArray *lq_cpu_unrealized;
 static unsigned lq_cpu_reset_removed, lq_cpu_vmstate_removed, lq_cpu_gdb_arrays;
+#include "lqemu-cpu-mpu-exit.inc"
 
 void lqemu_cpu_unrealize_prepare(void)
 {
@@ -59,6 +60,7 @@ void lqemu_cpu_unrealize_prepare(void)
 
 void lqemu_cpu_unrealize_report(bool rcu_joined)
 {
+    lqemu_cpu_mpu_report(rcu_joined);
     if (!lq_cpu_unrealized) {
         const char *trace = getenv("LASECSIMUL_LQEMU_CPU_UNREALIZE_TRACE");
         if (trace && !strcmp(trace, "1")) {

@@ -1,0 +1,473 @@
+{
+  "passed": true,
+  "rounds": 6,
+  "expectedReleased": false,
+  "expectedSelftest": true,
+  "expectedLog": "ARM MPU storage retained cpus=1 knownBytes=96 supported=1",
+  "checks": [
+    {
+      "passed": true,
+      "label": "initial instance not executed"
+    },
+    {
+      "passed": true,
+      "label": "instance 0 actual launch object names recorded"
+    },
+    {
+      "passed": true,
+      "label": "instance 0 all three objects existed before stop"
+    },
+    {
+      "passed": true,
+      "label": "instance 0 Windows objects retained"
+    },
+    {
+      "passed": true,
+      "label": "instance 0 Core still responds after object probe"
+    },
+    {
+      "passed": true,
+      "label": "instance 0 release accounting matches kernel lifetime"
+    },
+    {
+      "passed": true,
+      "label": "instance 0 requested lifecycle observation completed"
+    },
+    {
+      "passed": true,
+      "label": "instance 1 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "instance 1 actual launch object names recorded"
+    },
+    {
+      "passed": true,
+      "label": "instance 1 all three objects existed before stop"
+    },
+    {
+      "passed": true,
+      "label": "instance 1 Windows objects retained"
+    },
+    {
+      "passed": true,
+      "label": "instance 1 Core still responds after object probe"
+    },
+    {
+      "passed": true,
+      "label": "instance 1 release accounting matches kernel lifetime"
+    },
+    {
+      "passed": true,
+      "label": "instance 1 requested lifecycle observation completed"
+    },
+    {
+      "passed": true,
+      "label": "instance 2 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "instance 2 actual launch object names recorded"
+    },
+    {
+      "passed": true,
+      "label": "instance 2 all three objects existed before stop"
+    },
+    {
+      "passed": true,
+      "label": "instance 2 Windows objects retained"
+    },
+    {
+      "passed": true,
+      "label": "instance 2 Core still responds after object probe"
+    },
+    {
+      "passed": true,
+      "label": "instance 2 release accounting matches kernel lifetime"
+    },
+    {
+      "passed": true,
+      "label": "instance 2 requested lifecycle observation completed"
+    },
+    {
+      "passed": true,
+      "label": "instance 3 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "instance 3 actual launch object names recorded"
+    },
+    {
+      "passed": true,
+      "label": "instance 3 all three objects existed before stop"
+    },
+    {
+      "passed": true,
+      "label": "instance 3 Windows objects retained"
+    },
+    {
+      "passed": true,
+      "label": "instance 3 Core still responds after object probe"
+    },
+    {
+      "passed": true,
+      "label": "instance 3 release accounting matches kernel lifetime"
+    },
+    {
+      "passed": true,
+      "label": "instance 3 requested lifecycle observation completed"
+    },
+    {
+      "passed": true,
+      "label": "instance 4 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "instance 4 actual launch object names recorded"
+    },
+    {
+      "passed": true,
+      "label": "instance 4 all three objects existed before stop"
+    },
+    {
+      "passed": true,
+      "label": "instance 4 Windows objects retained"
+    },
+    {
+      "passed": true,
+      "label": "instance 4 Core still responds after object probe"
+    },
+    {
+      "passed": true,
+      "label": "instance 4 release accounting matches kernel lifetime"
+    },
+    {
+      "passed": true,
+      "label": "instance 4 requested lifecycle observation completed"
+    },
+    {
+      "passed": true,
+      "label": "instance 5 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "instance 5 actual launch object names recorded"
+    },
+    {
+      "passed": true,
+      "label": "instance 5 all three objects existed before stop"
+    },
+    {
+      "passed": true,
+      "label": "instance 5 Windows objects retained"
+    },
+    {
+      "passed": true,
+      "label": "instance 5 Core still responds after object probe"
+    },
+    {
+      "passed": true,
+      "label": "instance 5 release accounting matches kernel lifetime"
+    },
+    {
+      "passed": true,
+      "label": "instance 5 requested lifecycle observation completed"
+    },
+    {
+      "passed": true,
+      "label": "instance 6 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "instance 6 actual launch object names recorded"
+    },
+    {
+      "passed": true,
+      "label": "instance 6 all three objects existed before stop"
+    },
+    {
+      "passed": true,
+      "label": "instance 6 Windows objects retained"
+    },
+    {
+      "passed": true,
+      "label": "instance 6 Core still responds after object probe"
+    },
+    {
+      "passed": true,
+      "label": "instance 6 release accounting matches kernel lifetime"
+    },
+    {
+      "passed": true,
+      "label": "instance 6 requested lifecycle observation completed"
+    }
+  ],
+  "instances": [
+    {
+      "names": {
+        "mapping": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-1-mapping",
+        "core": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-1-artifact-to-core",
+        "artifact": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-1-core-to-artifact"
+      },
+      "before": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "after": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU_HOST_OBJECTS] mapping=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-1-mapping core=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-1-artifact-to-core artifact=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-1-core-to-artifact\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: AS/TCG/work/parent/reset prerequisites required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=0 tables=0 knownBytes=37452\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=0 regions=0x00000000\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "names": {
+        "mapping": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-2-mapping",
+        "core": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-2-artifact-to-core",
+        "artifact": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-2-core-to-artifact"
+      },
+      "before": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "after": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU_HOST_OBJECTS] mapping=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-2-mapping core=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-2-artifact-to-core artifact=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-2-core-to-artifact\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: AS/TCG/work/parent/reset prerequisites required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "names": {
+        "mapping": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-3-mapping",
+        "core": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-3-artifact-to-core",
+        "artifact": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-3-core-to-artifact"
+      },
+      "before": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "after": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU_HOST_OBJECTS] mapping=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-3-mapping core=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-3-artifact-to-core artifact=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-3-core-to-artifact\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: AS/TCG/work/parent/reset prerequisites required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "names": {
+        "mapping": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-4-mapping",
+        "core": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-4-artifact-to-core",
+        "artifact": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-4-core-to-artifact"
+      },
+      "before": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "after": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU_HOST_OBJECTS] mapping=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-4-mapping core=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-4-artifact-to-core artifact=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-4-core-to-artifact\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: AS/TCG/work/parent/reset prerequisites required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "names": {
+        "mapping": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-5-mapping",
+        "core": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-5-artifact-to-core",
+        "artifact": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-5-core-to-artifact"
+      },
+      "before": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "after": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU_HOST_OBJECTS] mapping=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-5-mapping core=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-5-artifact-to-core artifact=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-5-core-to-artifact\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: AS/TCG/work/parent/reset prerequisites required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "names": {
+        "mapping": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-6-mapping",
+        "core": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-6-artifact-to-core",
+        "artifact": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-6-core-to-artifact"
+      },
+      "before": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "after": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU_HOST_OBJECTS] mapping=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-6-mapping core=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-6-artifact-to-core artifact=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-6-core-to-artifact\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: AS/TCG/work/parent/reset prerequisites required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n"
+    },
+    {
+      "names": {
+        "mapping": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-7-mapping",
+        "core": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-7-artifact-to-core",
+        "artifact": "LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-7-core-to-artifact"
+      },
+      "before": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "after": {
+        "mapping": {
+          "exists": true,
+          "error": 0
+        },
+        "coreEvent": {
+          "exists": true,
+          "error": 0
+        },
+        "artifactEvent": {
+          "exists": true,
+          "error": 0
+        }
+      },
+      "logs": "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU_HOST_OBJECTS] mapping=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-7-mapping core=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-7-artifact-to-core artifact=LasecSimul-vnextb-lasecsimul-mcu-26220-0-st_stm32f405-2252121794783522638-26220-7-core-to-artifact\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU unrealize refused: AS/TCG/work/parent/reset prerequisites required\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] ARM MPU storage retained cpus=1 knownBytes=96 supported=1; retired CPU/RCU completion required\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n"
+    }
+  ],
+  "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+  "fixtureSha256": "fb1c836147e5dcaa55d682c56780471ae7f2af27ae07caca086c1f55bc8ba167",
+  "probeSha256": "8bfcc8c69d4437088a822f2438e28d96a19080ad5e6b8bb2a3e98176503f5a21",
+  "requested": {
+    "TRANSPORT_RELEASE": false,
+    "TRANSPORT_RELEASE_SELFTEST": true,
+    "DRAIN_THROUGH_IO": true,
+    "IO_CLEANUP": true,
+    "RCU_STOP": true
+  },
+  "binary": {
+    "exeSha256": "c20aa14a765aa1d6ac907ee79cd310a52580e9aa2c846009c4ab8db4233dc6bb",
+    "dllSha256": "8e1a7f7f42436dd291339ff3eb4b210299a5b8a867f7edb84a8054706e5e1761"
+  }
+}

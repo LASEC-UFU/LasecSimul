@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "scope": "PMSAv7 table storage; complete profile/runtime acceptance pending",
+  "exeSha256": "c20aa14a765aa1d6ac907ee79cd310a52580e9aa2c846009c4ab8db4233dc6bb",
+  "dllSha256": "8e1a7f7f42436dd291339ff3eb4b210299a5b8a867f7edb84a8054706e5e1761",
+  "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+  "inventorySha256": "5f51c5cca50e614b3df77a10e31d6b764bf468e3cce057c681452b917c9286ae",
+  "contractsSha256": "6cc2f0e79f7645f0e21c173c435930a10a3d0f276e117110b34eb4d307b748cf",
+  "instancesReleased": 8,
+  "bytesReleased": 768,
+  "cpuObjectsRetained": true,
+  "historicalMpuPointerStateObserved": false,
+  "assertionsEnabled": true,
+  "compileCommandSha256": "86e73d96a13cdf8779253d8676646ac906511b1db6c5aeda357ab25402f21e9c"
+}

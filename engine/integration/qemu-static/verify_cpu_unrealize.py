@@ -23,7 +23,14 @@ def verify(source, inventory_path, exe, core, reference, acceptance, contracts):
         if sha(before)!=old['sources'][name]['sha256'] or sha(current)!=inventory['sources'][name]['sha256']:
             raise ValueError('CPU unrealize source identity differs')
         if before.split(b'#include',1)[0]!=current.split(b'#include',1)[0]:raise ValueError('CPU unrealize original notice differs')
-    for installed,own,count in [('include/lqemu/cpu-lifecycle.h','include/lqemu/cpu-lifecycle.h',6),
+    lifecycle_consumers = 6
+    mpu_unit = inventory['includes'].get('target/arm/lqemu-arm-mpu-exit.inc')
+    if mpu_unit:
+        if (mpu_unit['object_count'] != 1 or mpu_unit['spdx'] != ['GPL-3.0-or-later'] or
+            mpu_unit['sha256'] != sha((ROOT/'engine/integration/qemu-static/arm-mpu-exit.inc').read_bytes())):
+            raise ValueError('ARM MPU lifecycle consumer is not the compiled own unit')
+        lifecycle_consumers += 1
+    for installed,own,count in [('include/lqemu/cpu-lifecycle.h','include/lqemu/cpu-lifecycle.h',lifecycle_consumers),
         ('lqemu-cpu-unrealize.inc','cpu-unrealize.inc',1),
         ('hw/core/lqemu-reset-handler-query.inc','reset-handler-query.inc',1),
         ('hw/arm/lqemu-armv7m-reset-exit.inc','armv7m-reset-exit.inc',1),
