@@ -17,24 +17,29 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def test(build, clock, acceptance=None, probe='prepared', owner_control='normal', debug_control='normal', inventory=None, register_control='normal'):
+def test(build, clock, acceptance=None, probe='prepared', owner_control='normal', debug_control='normal', inventory=None, register_control='normal', system_control='normal'):
     if probe != 'owner' and owner_control != 'normal':
         raise ValueError('owner negative controls require the owner probe')
     if probe != 'debug' and debug_control != 'normal':
         raise ValueError('debug negative controls require the debug probe')
     if probe != 'registers' and register_control != 'normal':
         raise ValueError('register negative controls require the register probe')
+    if probe != 'system' and system_control != 'normal':
+        raise ValueError('system controls require the system probe')
     label = probe if owner_control == 'normal' else probe + '-' + owner_control
     if debug_control != 'normal':
         label += '-' + debug_control
     if register_control != 'normal':
         label += '-' + register_control
+    if system_control != 'normal':
+        label += '-' + system_control
     root = Path(__file__).resolve().parents[3]
     own = root / 'engine/cpu/tcg'
     fixture = Path(__file__).with_name({'owner': 'tcg-owner-controls-test.c',
                                       'prepared': 'tcg-prepared-run-test.c',
                                       'debug': 'tcg-debug-memory-test.c',
-                                      'registers': 'tcg-registers-test.c'}[probe])
+                                      'registers': 'tcg-registers-test.c',
+                                      'system': 'tcg-arm-system-test.c'}[probe])
     identity = {name: sha(build / name) for name in ('qemu-system-arm.exe', 'lqemu-arm.dll')}
     if acceptance:
         accepted = json.loads(acceptance.read_text())
@@ -49,6 +54,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         units.append((own / 'arm_irq.c', 'irq'))
     if probe == 'debug':
         units.append((own / 'debug_memory.c', 'memory'))
+    if probe == 'system':
+        units.extend([(own / 'arm_system.c', 'system'), (own / 'arm_irq.c', 'irq')])
     for source, name in units:
         command = list(entry.get('arguments') or shlex.split(entry['command']))
         command[1:1] = ['-I' + str(own)]
@@ -61,7 +68,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         compile_commands.append(command)
         extras.append(obj)
     replacement = None
-    if probe == 'registers':
+    if probe in ('registers', 'system'):
         if not inventory or not acceptance or sha(inventory) != accepted['inventorySha256']:
             raise ValueError('register bridge requires the accepted base inventory')
         recorded = json.loads(inventory.read_text())['sources']['gdbstub/gdbstub.c']
@@ -83,6 +90,33 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         compile_commands.append(command)
         replacement = {'originalObject': recorded['objects'][0], 'object': obj,
                        'originalSourceSha256': recorded['sha256'], 'componentSourceSha256': sha(component_source)}
+    arm_replacement = None
+    if probe == 'system':
+        recorded = json.loads(inventory.read_text())['sources']['target/arm/gdbstub.c']
+        if len(recorded['objects']) != 1:
+            raise ValueError('ARM GDB object not unique')
+        arm_entry = next(e for e in entries if e.get('output', '').replace('\\', '/') == recorded['objects'][0])
+        original = (Path(arm_entry['directory']) / arm_entry['file']).resolve()
+        if sha(original) != recorded['sha256']:
+            raise ValueError('ARM GDB source differs from accepted inventory')
+        text = original.read_text()
+        stub = 'static int arm_gdb_set_m_systemreg(CPUState *cs, uint8_t *buf, int reg)\n{\n    return 0; /* TODO */\n}'
+        if text.count(stub) != 1:
+            raise ValueError('unimplemented ARM system setter is not unique')
+        if system_control != 'reference':
+            text = text.replace(stub, '#include "' + (own / 'arm_system_gdb.inc').as_posix() + '"')
+        component = build / ('lqemu-tcg-' + label + '-' + clock + '-arm-gdb.c')
+        component.write_text(text)
+        obj = component.with_suffix('.obj')
+        command = list(arm_entry.get('arguments') or shlex.split(arm_entry['command']))
+        command[1:1] = ['-I' + str(own), '-iquote', str(original.parent)]
+        for flag, value in [('-c', str(component)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))]:
+            if flag in command:
+                command[command.index(flag)+1] = value
+        subprocess.run(command, cwd=arm_entry['directory'], check=True)
+        compile_commands.append(command)
+        arm_replacement = {'originalObject': recorded['objects'][0], 'object': obj,
+                           'originalSourceSha256': recorded['sha256'], 'componentSourceSha256': sha(component)}
     objects = shlex.split((build / 'lqemu.rsp').read_text())
     main = [obj for obj in objects if obj.endswith('system_main.c.obj')]
     if len(main) != 1:
@@ -95,6 +129,11 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         if objects.count(old) != 1:
             raise ValueError('GDB dispatcher not unique in linked runtime')
         objects[objects.index(old)] = str(replacement['object'])
+    if arm_replacement:
+        old = arm_replacement['originalObject']
+        if objects.count(old) != 1:
+            raise ValueError('ARM GDB dispatcher not unique in linked runtime')
+        objects[objects.index(old)] = str(arm_replacement['object'])
     rsp = build / ('lqemu-tcg-' + label + '-' + clock + '-test.rsp')
     rsp.write_text(' '.join(shlex.quote(obj) for obj in objects))
     target = re.search(r'^build qemu-system-arm\.exe: [^\n]+\n((?: [^\n]*\n)*)',
@@ -109,6 +148,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         link_command += ['-Wl,--wrap=lq_tcg_arm_debug_memory']
     if probe == 'registers':
         link_command += ['-Wl,--wrap=lq_tcg_gdb_get_le', '-Wl,--wrap=lq_tcg_gdb_set_le']
+    if probe == 'system':
+        link_command += ['-Wl,--wrap=lq_tcg_arm_system_write', '-Wl,--wrap=arm_rebuild_hflags']
     subprocess.run(link_command, cwd=build, check=True)
     command = [str(exe), '-M', 'stm32f405-simul', '-S', '-nodefaults',
                '-display', 'none', '-monitor', 'none', '-serial', 'null',
@@ -119,7 +160,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                              env=dict(os.environ, LASECSIMUL_LQEMU_CLOCK=clock,
                                       LQEMU_TCG_OWNER_CONTROL=owner_control,
                                       LQEMU_TCG_DEBUG_CONTROL=debug_control,
-                                      LQEMU_TCG_REGISTER_CONTROL=register_control))
+                                      LQEMU_TCG_REGISTER_CONTROL=register_control,
+                                      LQEMU_TCG_SYSTEM_CONTROL=system_control))
     except subprocess.TimeoutExpired as error:
         def decoded(value):
             return value.decode(errors='replace') if isinstance(value, bytes) else value or ''
@@ -156,39 +198,51 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     register_marker = re.search(r'TCG registers: checks=(\d+) core=16 dregs=16 system=6 unsupported_write=1 integer_r0=10 fp_r0=1065353216', output)
     if probe == 'registers':
         passed = run.returncode == 0 and bool(register_marker)
+    system_marker = re.search(r'TCG M-system: checks=(\d+) phases=8 handler_control=1 privilege=1 stack_banks=1 irq_masks=3', output)
+    if probe == 'system':
+        passed = run.returncode == 0 and bool(system_marker)
     if any(sha(build / obj) != digest for obj, digest in fingerprint.items()) or any(sha(build / name) != digest for name, digest in identity.items()):
         raise ValueError('accepted runtime changed while executing the component probe')
     return {'passed': passed, 'returncode': run.returncode, 'command': command,
             'probe': probe, 'ownerControl': owner_control, 'timedOut': timed_out,
             'debugControl': debug_control,
             'registerControl': register_control,
+            'systemControl': system_control,
             'builderSha256': sha(Path(__file__)), 'compilerSha256': sha(Path(shutil.which('cc'))),
             'compileCommands': compile_commands, 'linkCommand': link_command,
             'baseAcceptanceSha256': sha(acceptance) if acceptance else None,
             'clock': clock, 'registerOracleMatched': oracle_matches if probe == 'prepared' else passed,
-            'registerOracleKind': 'closed-form Thumb loop' if probe == 'prepared' else 'translated-code patch' if probe == 'debug' else 'registered core/VFP callbacks and real instructions' if probe == 'registers' else 'fixed exit/resume/IRQ register states',
+            'registerOracleKind': 'closed-form Thumb loop' if probe == 'prepared' else 'translated-code patch' if probe == 'debug' else 'registered core/VFP callbacks and real instructions' if probe == 'registers' else 'v7-M stacks, privilege and masked IRQ handlers' if probe == 'system' else 'fixed exit/resume/IRQ register states',
             'maximumGranted': int(refill[1]) if refill else None,
             'maximumSlots': int(refill[2]) if refill else None,
-            'output': output, 'rows': rows, 'checks': int(register_marker[1]) if probe == 'registers' and register_marker else int(debug_marker[1]) if probe == 'debug' and debug_marker else int(owner_marker[1]) if probe == 'owner' and owner_marker else int(marker[3]) if marker else 0,
+            'output': output, 'rows': rows, 'checks': int(system_marker[1]) if probe == 'system' and system_marker else int(register_marker[1]) if probe == 'registers' and register_marker else int(debug_marker[1]) if probe == 'debug' and debug_marker else int(owner_marker[1]) if probe == 'owner' and owner_marker else int(marker[3]) if marker else 0,
             'fixtureSha256': sha(fixture), 'primitiveSha256': sha(own / 'prepared_run.c'),
             'headerSha256': sha(own / 'prepared_run.h'), 'executableSha256': sha(exe),
             'irqSourceSha256': sha(own / 'arm_irq.c') if probe == 'owner' else None,
             'irqHeaderSha256': sha(own / 'arm_irq.h') if probe == 'owner' else None,
             'debugSourceSha256': sha(own / 'debug_memory.c') if probe == 'debug' else None,
             'debugHeaderSha256': sha(own / 'debug_memory.h') if probe == 'debug' else None,
-            'registerSourceSha256': sha(own / 'registers.inc') if probe == 'registers' else None,
-            'registerHeaderSha256': sha(own / 'registers.h') if probe == 'registers' else None,
+            'registerSourceSha256': sha(own / 'registers.inc') if replacement else None,
+            'registerHeaderSha256': sha(own / 'registers.h') if replacement else None,
+            'systemSourceSha256': sha(own / 'arm_system.c') if arm_replacement else None,
+            'systemHeaderSha256': sha(own / 'arm_system.h') if arm_replacement else None,
+            'systemGlueSha256': sha(own / 'arm_system_gdb.inc') if arm_replacement else None,
             'replacedDispatcher': ({'originalObject': replacement['originalObject'],
                                     'originalObjectSha256': fingerprint[replacement['originalObject']],
                                     'originalSourceSha256': replacement['originalSourceSha256'],
                                     'componentSourceSha256': replacement['componentSourceSha256']} if replacement else None),
-            'fixtureObjects': {obj.name: sha(obj) for obj in extras + ([replacement['object']] if replacement else [])},
+            'replacedArmDispatcher': ({'originalObject': arm_replacement['originalObject'],
+                                       'originalObjectSha256': fingerprint[arm_replacement['originalObject']],
+                                       'originalSourceSha256': arm_replacement['originalSourceSha256'],
+                                       'componentSourceSha256': arm_replacement['componentSourceSha256']} if arm_replacement else None),
+            'fixtureObjects': {obj.name: sha(obj) for obj in extras + ([replacement['object']] if replacement else []) + ([arm_replacement['object']] if arm_replacement else [])},
             'runtimeObjectsSha256': hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode()).hexdigest(),
             'exeSha256': sha(build / 'qemu-system-arm.exe'), 'dllSha256': sha(build / 'lqemu-arm.dll'),
             'scope': ('controlled foreign-thread exit during a guest MMIO instruction; owner-thread NVIC pulse, real handler and exception return after WFI; not arbitrary-instruction exit latency, complete API, lifecycle or cycle accuracy'
                       if probe == 'owner' else 'non-v8 Cortex-M debug memory preflight, backing-only accesses and live translated-code patch; not the complete CPU API, MMU/security models or lifecycle'
                       if probe == 'debug' else 'checked little-endian GDB register bridge using real callbacks; composed dispatcher component, not production integration or complete CPU API'
-                      if probe == 'registers' else 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy')}
+                      if probe == 'registers' else 'ARMv7-M Main debug system writes through composed GDB dispatchers; real stack banking, privilege and IRQ masks; not v8/security, production or complete CPU API acceptance'
+                      if probe == 'system' else 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy')}
 
 
 if __name__ == '__main__':
@@ -197,12 +251,13 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--clock', choices=['legacy', 'rational'], default='legacy')
     parser.add_argument('--acceptance', type=Path, help='bind the unchanged linked runtime to a previously accepted producer')
-    parser.add_argument('--probe', choices=['prepared', 'owner', 'debug', 'registers'], default='prepared')
+    parser.add_argument('--probe', choices=['prepared', 'owner', 'debug', 'registers', 'system'], default='prepared')
     parser.add_argument('--inventory', type=Path, help='accepted base inventory required by the composed register dispatcher')
     parser.add_argument('--owner-control', choices=['normal', 'no-exit', 'no-irq'], default='normal')
     parser.add_argument('--debug-control', choices=['normal', 'read-bypass', 'write-bypass', 'no-invalidation'], default='normal')
     parser.add_argument('--register-control', choices=['normal', 'drop-write', 'truncate64', 'pretend-system-write'], default='normal')
+    parser.add_argument('--system-control', choices=['normal', 'reference', 'no-hflags', 'no-stack', 'no-mask'], default='normal')
     args = parser.parse_args()
-    result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control, args.debug_control, args.inventory, args.register_control)
+    result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control, args.debug_control, args.inventory, args.register_control, args.system_control)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
     raise SystemExit(0 if result['passed'] else 1)

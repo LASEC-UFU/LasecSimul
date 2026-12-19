@@ -5577,3 +5577,44 @@ aceite integral das cinco velocidades do sistema continua aberto.
 O registro `2026-12-19-tcg-registers-campaign.json` vincula os oito ensaios
 finais ao inventário e ao despachante originais, incluindo os checks de
 falha específicos dos controles negativos e os hashes dos novos objetos.
+
+### Continuação: escrita M-system ARMv7-M no componente TCG
+
+[M] `arm_system.c/.h` implementam a escrita de MSP, PSP, PRIMASK, BASEPRI,
+FAULTMASK e CONTROL para ARMv7-M Main não seguro, excluindo v8-M.
+O acesso exige CPU/NVIC vivos, thread dona, BQL e CPU entre fatias.
+As pilhas são alinhadas e preservadas ao alternar SPSEL; máscaras recebem
+suas larguras arquiteturais. CONTROL permite ao debugger restaurar
+privilégio, ignora alteração de SPSEL em Handler e reconstrói os hflags.
+
+O probe `system` compõe uma cópia do fonte ARM GDB com a substituição
+única do setter antes vazio por `arm_system_gdb.inc`. Conserva os demais
+callbacks, registro de features e avisos. Fonte, objeto, comando de
+compilação e inventário originais são conferidos; os EXE/DLL aceitos
+permanecem intactos. O probe histórico `registers` continua usando o
+setter original ausente, mantendo válida sua evidência anterior.
+
+[M] Passaram **203 verificações por relógio (legado e racional)**.
+Código Thumb real confirmou restauração de privilégio e máscaras de
+IRQ: PRIMASK, BASEPRI e FAULTMASK retiveram uma IRQ pendente até liberação.
+Uma parada na entrada real do handler verificou MSP ativa, frame na PSP,
+SPSEL ignorado em Handler e restauração da pilha após exception return.
+Os oito controles negativos falharam sem timeout: setter original ausente,
+omissão de reconstrução de hflags, descarte da troca de pilha e largura
+incorreta de PRIMASK, em ambos os relógios. Os relatórios de execução
+negativa mantêm `passed=false`; o resumo separado registra a recusa esperada.
+Evidências: `engine/integration/qemu-static/results/2026-12-19-tcg-system-*`.
+
+Este incremento fecha a lacuna de escrita M-system **no componente**.
+Continuam pendentes a tabela pública LqCpuEngine completa, instalação no
+perfil, save/load, criação/mapeamento/destruição e aceite composto.
+A exigência de velocidade selecionável de 1,00x, 1,50x, 2,00x, 2,50x e
+3,00x permanece transversal: preservar eventos, temporização virtual,
+áudio e DMA, informar velocidade efetivamente atingida e validar o sistema
+completo. Estes ensaios de registradores não constituem esse aceite.
+
+A contagem vigente da auditoria de licenças permanece em **1.401 arquivos:
+1.154 sem pendência e 247 pendentes** (46 revisão, 139 herança, 56 gerados,
+6 expressão). Essa classificação não mede bibliotecas reescritas nem
+percentual de conclusão do LQEMU; este componente não altera o inventário
+de produção aceito.

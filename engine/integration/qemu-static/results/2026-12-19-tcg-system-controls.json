@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "scope": "reference lacks the required setter; three fixture-only defects rejected in each clock; underlying eight control execution reports deliberately have passed=false",
+  "driverSha256": "5ac5355f9a963ac34192492cddd4e9cd869ccecd885590672ba0ab4ce0ca44e9",
+  "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\nroot=Path('engine/integration/qemu-static/results');sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nchecks=[]\nfor clock in ['legacy','rational']:\n    for control in ['normal','reference','no-hflags','no-stack','no-mask']:\n        d=test(q/'out-module',clock,root/'2026-12-19-host-audio-full.json','system','normal','normal',Path('engine/build/audit/p5-host-audio-inventory.json'),'normal',control)\n        suffix=clock if control=='normal' else 'control-'+clock+'-'+control\n        p=root/('2026-12-19-tcg-system-'+suffix+'.json');p.write_text(json.dumps(d,indent=2)+'\\n')\n        if control=='normal':assert d['passed'] and d['checks']>=203\n        else:\n            assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n            marker={'reference':'TCG M-system write refused:','no-hflags':'hflags rebuild omitted','no-stack':'stack bank switch discarded','no-mask':'PRIMASK width mask discarded'}[control]\n            assert marker in d['output']\n            checks.append({'clock':clock,'control':control,'rejected':True,'report':str(p),'reportSha256':sha(p)})\n        print('verified '+clock+' '+control,flush=True)\nsummary={'passed':True,'scope':'reference lacks the required setter; three fixture-only defects rejected in each clock; underlying eight control execution reports deliberately have passed=false','driverSha256':sha(Path(__file__)),'driverSource':Path(__file__).read_text(),'checks':checks}\n(root/'2026-12-19-tcg-system-controls.json').write_text(json.dumps(summary,indent=2)+'\\n')\n",
+  "checks": [
+    {
+      "clock": "legacy",
+      "control": "reference",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-system-control-legacy-reference.json",
+      "reportSha256": "bdfdf21cb53d449b5f1b2fcf00b09e9ffdf151fb1f898db0fe878ac2f87bd0eb"
+    },
+    {
+      "clock": "legacy",
+      "control": "no-hflags",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-system-control-legacy-no-hflags.json",
+      "reportSha256": "a7d836272089c4c70f83361998d97c4996163624d0d97b167104533a9a6b8942"
+    },
+    {
+      "clock": "legacy",
+      "control": "no-stack",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-system-control-legacy-no-stack.json",
+      "reportSha256": "0be255bd68577d56366825b0a8f69406e5a19741d9bae8adde17dcf03b66a681"
+    },
+    {
+      "clock": "legacy",
+      "control": "no-mask",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-system-control-legacy-no-mask.json",
+      "reportSha256": "5fea5311916db094d3c0ebb3f61b27a634dbe99ba89c8b6fe1c3fb2a3159b5d0"
+    },
+    {
+      "clock": "rational",
+      "control": "reference",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-system-control-rational-reference.json",
+      "reportSha256": "a85f4694cc6c04a129f49eb6f135f8dc89f186a84f3875724e4a89553d81bbae"
+    },
+    {
+      "clock": "rational",
+      "control": "no-hflags",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-system-control-rational-no-hflags.json",
+      "reportSha256": "0dc84cb484761d0e52f276986b1eb7e13939ddb01e5450466002b43d06b11a8f"
+    },
+    {
+      "clock": "rational",
+      "control": "no-stack",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-system-control-rational-no-stack.json",
+      "reportSha256": "bb531f14eb41090f5dac3e45bf601f165c2000bdf76eef14ad96724eba56a195"
+    },
+    {
+      "clock": "rational",
+      "control": "no-mask",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-system-control-rational-no-mask.json",
+      "reportSha256": "6512923ebdb6b0b0328ff02fdb69b0e85fe74400ccf587d695af0d093eab91c1"
+    }
+  ]
+}

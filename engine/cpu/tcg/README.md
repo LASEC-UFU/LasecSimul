@@ -155,3 +155,25 @@ reporta essa limitação, conferida com MSP; não implementa silenciosamente
 um setter alternativo. Escritas M-system, backend público completo,
 instalação na composição de produção, estado, criação e destruição continuam
 pendentes. A implementação GDB original e seus avisos permanecem retidos.
+
+## Escrita M-system no componente ARMv7-M
+
+O probe `system` acrescenta `arm_system.c` e substitui somente o setter
+M-system antes vazio em uma cópia composta de `target/arm/gdbstub.c`.
+O probe `registers` acima conserva o backend original como referência.
+MSP/PSP, PRIMASK, BASEPRI, FAULTMASK e CONTROL agora podem ser escritos
+no componente ARMv7-M Main não seguro, excluindo v8-M. O acesso exige
+thread dona, BQL, CPU/NVIC vivos e CPU entre fatias. CONTROL preserva
+os bancos de pilha, ignora SPSEL em Handler e reconstrói os hflags.
+
+Passaram 203 verificações em cada relógio, legado e racional, com código
+Thumb real: restauração de privilégio, troca de pilhas e três máscaras
+retendo IRQ pendente até liberação. Um breakpoint na entrada de exceção
+confere a pilha MSP ativa e o frame na PSP antes do retorno real.
+Oito controles recusam o setter original ausente e três defeitos injetados
+somente na fixture: ausência de hflags, troca de pilha perdida e máscara
+PRIMASK incorreta. Resultados em `results/2026-12-19-tcg-system-*`.
+
+Esta implementação ainda é um componente separado: não instala a tabela
+LqCpuEngine nem altera os EXE/DLL aceitos. O aceite das cinco velocidades,
+save/load, criação/mapeamento e destruição continuam pendentes.
