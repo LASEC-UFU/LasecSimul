@@ -1,0 +1,24 @@
+{
+  "passed": false,
+  "rounds": 6,
+  "expectedClosed": true,
+  "port": 51595,
+  "ioCleanupRequested": true,
+  "checks": [
+    {
+      "passed": false,
+      "label": "reload 0 actual firmware executed"
+    },
+    {
+      "passed": false,
+      "error": "reload 0 actual firmware executed"
+    }
+  ],
+  "instances": [],
+  "binary": {
+    "exeSha256": "67274b962fdfde5582feff2f7baf6e0635d8d2617ba71029560575542b7e39ae",
+    "dllSha256": "b7f0c0ffb960fe18f5440d76d9120cea3fbae28a854e9ab7ef351ae103a4e94c"
+  },
+  "coreSha256": "327aa3c9dcb9618f7b7a99032c38b5ad86cbb6d2bcf960f7bcb00f43a4308a36",
+  "fixtureSha256": "46b3bc859bff4d1404eabcaef1b48e044eca8ddceb92e9c35a10af95a3d348c3"
+}

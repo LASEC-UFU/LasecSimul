@@ -25,9 +25,19 @@ const contextReleaseRequested = process.env.LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE
 const contextSelftest = process.env.LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST === "1";
 const expectCpuWorkDrain = option("expect-cpu-work-drain", "0") === "1";
 const cpuWorkSelftest = process.env.LASECSIMUL_LQEMU_CPU_WORK_SELFTEST === "1";
+const expectIoCleanup = option("expect-io-cleanup", "0") === "1";
+const ioCleanupRequested = process.env.LASECSIMUL_LQEMU_IO_CLEANUP === "1";
 let passed = false;
 const assert = (condition, label) => { checks.push({ label, passed: !!condition }); if (!condition) throw new Error(label); };
 const cpuRetired = (logs, label) => {
+  if (expectIoCleanup) {
+    assert(ioCleanupRequested && logs.includes("I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0"),
+      `${label} I/O cleanup returned before transport retirement`);
+    if (logs.includes("vcpu fiber exited")) assert(logs.indexOf("vcpu fiber exited") < logs.indexOf("I/O services cleaned"),
+      `${label} I/O cleanup follows owner fiber exit`);
+    if (rcuStop) assert(logs.indexOf("I/O services cleaned") < logs.indexOf("RCU callbacks drained"),
+      `${label} I/O cleanup before final RCU join`);
+  }
   if (expectCpuWorkDrain) {
     if (logs.includes("vcpu fiber exited")) {
       assert(/CPU work drained initial=\d+ synchronous=\d+ exclusive=\d+ observedPending=0/.test(logs)
@@ -120,7 +130,7 @@ try {
     binary: { exe, exeSha256: sha(exe), dllSha256: sha(join(dirname(exe), "lqemu-arm.dll")) },
     coreSha256: sha(resolve(option("core", "core/build/Release/lasecsimul-core.exe"))),
     stoppedLogs, expectMainJoin, expectContextRelease, contextReleaseRequested, contextSelftest,
-    expectCpuWorkDrain, cpuWorkSelftest,
+    expectCpuWorkDrain, cpuWorkSelftest, expectIoCleanup, ioCleanupRequested,
     fixtureSha256: sha(new URL(import.meta.url)),
     logSha256: createHash("sha256").update(log).digest("hex"),
     lifecycle: log.split(/\r?\n/).filter((line) => line.includes("[LQEMU_HOST]")) };

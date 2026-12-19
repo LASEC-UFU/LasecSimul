@@ -17,6 +17,12 @@ def once(text, old, new):
     return text.replace(old, new, 1)
 
 
+def project_vnext(source):
+    source = once(source, "static void vnext_consume_c2a(void)", '#include "lqemu-rx-trace.inc"\n\nstatic void vnext_consume_c2a(void)')
+    return once(source, "        if (event->kind == 2 && event->bytes >= 1 && vnext_chip->uart_rx)",
+             "        if (event->kind == 2 && event->bytes >= 1) lq_trace_uart_rx(event->payload[0], event->bytes >= 2 ? event->payload[1] : 0);\n        if (event->kind == 2 && event->bytes >= 1 && vnext_chip->uart_rx)")
+
+
 def stage(target):
     target = target.resolve()
     names = ("accel/tcg/icount-common.c", "include/sysemu/cpu-timers.h", "system/vnext_b.c")
@@ -71,9 +77,7 @@ def stage(target):
     c = once(c, "        ps_per_inst = m_arena->ps_per_inst;", "        if (lq_icount_requested()) icount_set_ps_per_inst(m_arena->ps_per_inst);\n        else ps_per_inst = m_arena->ps_per_inst;")
     h = once(originals[names[1]], '#include "qemu/timer.h"', '#include "qemu/timer.h"\n#include "lqemu/time.h"')
     h = once(h, "    double clock;\n    int64_t left;", "    double clock;\n    LqClock rational_clock;\n    int64_t left;")
-    v = once(originals[names[2]], "static void vnext_consume_c2a(void)", '#include "lqemu-rx-trace.inc"\n\nstatic void vnext_consume_c2a(void)')
-    v = once(v, "        if (event->kind == 2 && event->bytes >= 1 && vnext_chip->uart_rx)",
-             "        if (event->kind == 2 && event->bytes >= 1) lq_trace_uart_rx(event->payload[0], event->bytes >= 2 ? event->payload[1] : 0);\n        if (event->kind == 2 && event->bytes >= 1 && vnext_chip->uart_rx)")
+    v = project_vnext(originals[names[2]])
     sources = [ROOT / "engine/core/src/time.c", ROOT / "engine/core/include/lqemu/time.h", Path(__file__).with_name("icount-rational.inc"), Path(__file__).with_name("rx-trace.inc")]
     payloads = {names[0]: c.encode("utf-8"), names[1]: h.encode("utf-8"), names[2]: v.encode("utf-8"), "include/lqemu/time.h": sources[1].read_bytes(),
                 "system/lqemu-rx-trace.inc": sources[3].read_bytes(),

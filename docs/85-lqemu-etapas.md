@@ -4454,3 +4454,60 @@ Esta etapa não autoriza retirar a CPU ou descarregar a DLL. O objetivo
 continua sendo o LQEMU integrado ao Core, com encerramento completo e o
 controle de velocidade do sistema inteiro em 1,00×, 1,50×, 2,00×, 2,50× e
 3,00×; estes testes de encerramento não comprovam essas velocidades.
+
+## Encerramento dos serviços de I/O antes da RCU — 19/12/2026
+
+O caminho do Core retornava de qemu_main_loop sem executar qemu_cleanup:
+isso ocorria tanto em vnext_b_main como no transporte legado de simuMain.
+`stage_simul_cleanup.py` agora compõe a limpeza normal de QEMU nesses dois
+caminhos, experimentalmente com `LASECSIMUL_LQEMU_IO_CLEANUP=1`. A chamada
+ocorre após a saída da fibra, ainda com o transporte disponível, antes da
+retirada de tabelas TCG e da drenagem/junção final da RCU. Não foi habilitada
+por padrão nesta etapa.
+
+No vNext-B, retira primeiro o callback de mudança de estado, a observação da
+doorbell e os dois timers próprios de heartbeat/lockstep. Timers de periféricos
+emprestados não são liberados por esse código. No legado, remove o timer de
+sincronização e o hook de espera antes da limpeza e do unmap já existente.
+Os avisos originais de simuliface.c são preservados; os dois includes próprios
+são GPL-3.0-or-later. A composição de vnext_b.c reutiliza a transformação
+de rastreamento RX de stage_clock, sem apagar o clock/rastreamento instalado.
+Depois desta composição, não reaplicar stage_clock isoladamente sobre ela.
+
+A primeira tentativa cobria somente o legado, enquanto o Core estava usando
+vNext-B. O teste apontou a ausência do novo marcador. A integração vNext-B
+inicial também expôs um estado válido de inicialização: o I/O pode retomar
+runstate antes de o host executar a fibra, deixando stopped=false. O campo
+created já é true nesse momento e não prova entrada na fibra. Após confirmar
+o predicado de saída/quiescência e !running, a limpeza reconhece a parada
+antes de vm_shutdown. A observação de falha foi preservada em
+`2026-12-19-io-cleanup-initial-observation.json`; não é um aceite positivo.
+
+O lifecycle atual passou **125 checks**, incluindo a instância sem fibra e
+seis recargas; foram 118 sem injeção de trabalho CPU e 102 com a limpeza
+desativada. O produtor anterior preservado passou 102 checks de compatibilidade.
+Um teste externo adicional executou firmware real, conectou ao GDB e verificou
+que a conexão aceita fechou e a porta foi liberada, reutilizando a mesma porta
+nas seis recargas: **30 checks**. No produtor anterior e no modo desativado,
+a conexão e o listener permanecem abertos, em cinco checks de cada controle.
+
+No legado, seis cargas encerradas antes da primeira instrução passaram
+**24 checks**, incluindo alocação/liberação da mesma porta GDB. A tentativa
+de exigir PRONTO com firmware rodando no transporte legado não passou nem
+na candidata nem no produtor anterior; os dois relatórios de observação
+foram retidos. Não há aceite de execução normal de firmware nesse transporte.
+
+Aceites em `engine/integration/qemu-static/results/2026-12-19-io-cleanup*`;
+evidências em `engine/benchmarks/results/2026-12-19-io-cleanup-*`.
+Passaram o gate composto, 56 comparações de firmware, seis recargas/MMIO,
+seis casos GDB do controle funcional, duas placas, QMP/I/O, contratos de
+memória/API/interfaces, 12 execuções CPU/FP e 22 testes do motor.
+Inventário: **691 objetos, 690 fontes e 710 inclusões; 146 outputs,
+120 compilados e 73 exclusões**.
+
+Isso fecha serviços de I/O que podem produzir trabalho para CPU, mas não
+prova o fechamento de todos os produtores. O desenho de encerramento ainda
+precisa manter a CPU disponível para tarefas produzidas pela própria limpeza,
+tratar a fila de uma CPU nunca executada e retirar espaços/objetos/dispositivos,
+RAM e mapeamentos/handles do transporte. Não há autorização de FreeLibrary,
+revisão integral de licenças ou aceite da velocidade efetiva de 1,00× a 3,00×.

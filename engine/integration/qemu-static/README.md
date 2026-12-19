@@ -1346,3 +1346,28 @@ O gate recebe --cpu-work-lifecycle, --cpu-work-default,
 --cpu-work-reference-acceptance. Não considera drenada a CPU sem fibra
 criada. Produtores ainda podem enfileirar trabalho após a drenagem;
 fechamento da fila, retirada da CPU e unload permanecem pendentes.
+
+## Encerramento de I/O no caminho do Core
+
+`LASECSIMUL_LQEMU_IO_CLEANUP=1` habilita qemu_cleanup após a saída da fibra,
+antes da RCU final. `stage_simul_cleanup.py` compõe os caminhos vNext-B e
+legado, preservando avisos e o rastreamento RX da etapa de clock. Não executar
+stage_clock isoladamente sobre esta composição.
+
+O vNext-B retira seus dois timers, callback de estado e observador de doorbell.
+O legado retira o heartbeat e hook antes de seu unmap. O predicado de saída
+é verificado antes de reconhecer CPUs como paradas, inclusive se a fibra nunca
+foi executada. created não distingue essa situação.
+
+`stm32-io-cleanup.mjs` verifica fechamento de conexão GDB e liberação/reuso da
+mesma porta em seis recargas reais. Produtor anterior e opção desativada retêm
+conexão/listener. `stm32-legacy-cleanup.mjs` cobre seis cargas sem entrar na
+fibra; execução normal no legado não passou no produtor anterior nem no atual.
+
+`verify_mcu_profile.py` recebe --io-cleanup-lifecycle/off/reference,
+--io-cleanup-reference-dir/acceptance, --io-cleanup-sockets/reference-sockets/
+off-sockets e --io-cleanup-legacy. Verifica produtores preservados, fontes,
+includes próprios compilados, lifecycle e sockets. Resultado:
+`results/2026-12-19-io-cleanup.json`, 146 outputs/120 compilados/73 exclusões,
+691 objetos/690 fontes/710 inclusões. Mapeamentos/handles vNext-B, timers
+emprestados, fila/retirada integral de CPUs, RAM e unload continuam pendentes.

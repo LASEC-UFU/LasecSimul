@@ -1,0 +1,54 @@
+{
+  "passed": false,
+  "kind": "initial implementation observation, superseded after correction",
+  "lifecycle": {
+    "scope": "experimental translator context/pool/map/argument retirement; CPUs, RAM, other metadata and module remain",
+    "passed": false,
+    "rounds": 6,
+    "rcuStop": true,
+    "rcuSelftest": true,
+    "tcgRelease": true,
+    "tcgReleaseRequested": true,
+    "cpuTcgRelease": true,
+    "cpuTcgReleaseRequested": true,
+    "cpuTcgSelftest": true,
+    "checks": [
+      {
+        "label": "firmware loaded before first virtual step",
+        "passed": true
+      },
+      {
+        "passed": false,
+        "error": "Conex\u00c3\u00a3o com Core encerrada inesperadamente"
+      }
+    ],
+    "binary": {
+      "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "exeSha256": "23f65d329a4f97daeaa6056a929ba9c061c97708ab7f1610c6fa1b0d33da6ddc",
+      "dllSha256": "421c0064fd385bf53d62c59c606b686ff2d40e28680226a900b39cb2c770398f"
+    },
+    "coreSha256": "327aa3c9dcb9618f7b7a99032c38b5ad86cbb6d2bcf960f7bcb00f43a4308a36",
+    "stoppedLogs": [],
+    "expectMainJoin": true,
+    "expectContextRelease": true,
+    "contextReleaseRequested": true,
+    "contextSelftest": true,
+    "expectCpuWorkDrain": true,
+    "cpuWorkSelftest": true,
+    "expectIoCleanup": true,
+    "ioCleanupRequested": true,
+    "fixtureSha256": "5cf5f2127ebe1cbcddc5251bcc055e9744abb89c15a5a3c7c7d870f6efef3c6d",
+    "logSha256": "4b0fb5484589c3ca6129c3af1acfb82472702ce3092f92646e7ffa44d83f64f7",
+    "lifecycle": [
+      "[LQEMU_HOST] start 0000023C6CA25750 thread=25164",
+      "[LQEMU_HOST] carregou 00007FFF760D0000 thread=25164",
+      "[LQEMU_HOST] lqemu_main entra 0000023C6D100A40 thread=12212",
+      "[LQEMU_HOST] stop 0000023C6CA25750 thread=11428",
+      "[LQEMU_HOST] shutdown 0000023C6CA25750 thread=11428",
+      "[LQEMU_HOST] shutdown pedido 0000023C6CA25750 thread=11428"
+    ]
+  },
+  "coreTail": "ourceCode\\LasecSimul\\devices\\simulide-peripherals/lasecplot.lsdevice declara abiVersion 4.1, mas o Core est\u00e1 compilado contra 4.6 -- desatualizado, n\u00e3o bloqueante (o gate real \u00e9 lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/serialport.lsdevice declara abiVersion 4.1, mas o Core est\u00e1 compilado contra 4.6 -- desatualizado, n\u00e3o bloqueante (o gate real \u00e9 lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/sdcard.lsdevice declara abiVersion 4.1, mas o Core est\u00e1 compilado contra 4.6 -- desatualizado, n\u00e3o bloqueante (o gate real \u00e9 lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/esp01.lsdevice declara abiVersion 4.1, mas o Core est\u00e1 compilado contra 4.6 -- desatualizado, n\u00e3o bloqueante (o gate real \u00e9 lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\espressif-esp32/mcu.lsdevice declara abiVersion 3.9, mas o Core est\u00e1 compilado contra 3.13 -- desatualizado, n\u00e3o bloqueante (o gate real \u00e9 lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\espressif-esp32s3/mcu.lsdevice declara abiVersion 3.9, mas o Core est\u00e1 compilado contra 3.13 -- desatualizado, n\u00e3o bloqueante (o gate real \u00e9 lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\st-stm32f405/mcu.lsdevice declara abiVersion 3.9, mas o Core est\u00e1 compilado contra 3.13 -- desatualizado, n\u00e3o bloqueante (o gate real \u00e9 lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\n[LQEMU_HOST] start 0000023C6CA25750 thread=25164\n[LQEMU_HOST] carregou 00007FFF760D0000 thread=25164\n[LQEMU_HOST] lqemu_main entra 0000023C6D100A40 thread=12212\n[LQEMU_HOST] stop 0000023C6CA25750 thread=11428\n[LQEMU_HOST] shutdown 0000023C6CA25750 thread=11428\n[LQEMU_HOST] shutdown pedido 0000023C6CA25750 thread=11428\n**\nERROR:../src-module/system/lqemu-vnext-cleanup.inc:11:lq_vnext_cleanup: assertion failed: (!cpu->running && cpu->stopped)\nBail out! ERROR:../src-module/system/lqemu-vnext-cleanup.inc:11:lq_vnext_cleanup: assertion failed: (!cpu->running && cpu->stopped)\n",
+  "cause": "never-entered fiber can have stopped=false after I/O runstate resume; created=true is set before fiber entry",
+  "correction": "acknowledge stopped after exit predicate confirms quiescence, before vm_shutdown"
+}

@@ -1,0 +1,762 @@
+{
+  "passed": true,
+  "fixtureSha256": "5f7cf8fd21fdd0fd20c1cbd76537b687990e6dffd05e3658bbce8f9ec8bb3410",
+  "runs": [
+    {
+      "producer": "reference",
+      "exeSha256": "40bca5a8f2dfd58366e3d62c0c6a0b07fd7ec8f50a638cf0d750a54ba14c98c3",
+      "dllSha256": "78d431eca471c7503174d3e5d09abe8d8d62630384f04ad8ce1e6cd341f25be9",
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 1
+        },
+        {
+          "execute": "cxl-inject-general-media-event",
+          "id": 2,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "informational",
+            "flags": 0,
+            "dpa": 0,
+            "descriptor": 0,
+            "type": 0,
+            "transaction-type": 0
+          }
+        },
+        {
+          "execute": "cxl-inject-dram-event",
+          "id": 3,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "informational",
+            "flags": 0,
+            "dpa": 0,
+            "descriptor": 0,
+            "type": 0,
+            "transaction-type": 0
+          }
+        },
+        {
+          "execute": "cxl-inject-memory-module-event",
+          "id": 4,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "warning",
+            "flags": 0,
+            "type": 0,
+            "health-status": 0,
+            "media-status": 0,
+            "additional-status": 0,
+            "life-used": 0,
+            "temperature": -32768,
+            "dirty-shutdown-count": 0,
+            "corrected-volatile-error-count": 0,
+            "corrected-persistent-error-count": 0
+          }
+        },
+        {
+          "execute": "cxl-inject-poison",
+          "id": 5,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "start": 0,
+            "length": 4096
+          }
+        },
+        {
+          "execute": "cxl-inject-uncorrectable-errors",
+          "id": 6,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "errors": []
+          }
+        },
+        {
+          "execute": "cxl-inject-correctable-error",
+          "id": 7,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "type": "cache-data-ecc"
+          }
+        },
+        {
+          "execute": "cxl-add-dynamic-capacity",
+          "id": 8,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "host-id": 0,
+            "selection-policy": "free",
+            "region": 0,
+            "extents": []
+          }
+        },
+        {
+          "execute": "cxl-release-dynamic-capacity",
+          "id": 9,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "host-id": 0,
+            "removal-policy": "tag-based",
+            "region": 0,
+            "extents": []
+          }
+        },
+        {
+          "execute": "cxl-inject-general-media-event",
+          "id": 10,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "informational",
+            "flags": 0,
+            "dpa": 0,
+            "descriptor": 0,
+            "type": 0,
+            "transaction-type": 0,
+            "channel": 255,
+            "rank": 255,
+            "device": 4294967295,
+            "component-id": "not-a-component"
+          }
+        },
+        {
+          "execute": "cxl-inject-dram-event",
+          "id": 11,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "informational",
+            "flags": 0,
+            "dpa": 0,
+            "descriptor": 0,
+            "type": 0,
+            "transaction-type": 0,
+            "channel": 255,
+            "rank": 255,
+            "nibble-mask": 4294967295,
+            "bank-group": 255,
+            "bank": 255,
+            "row": 4294967295,
+            "column": 65535,
+            "correction-mask": [
+              0,
+              18446744073709551615
+            ]
+          }
+        },
+        {
+          "execute": "cxl-inject-memory-module-event",
+          "id": 12,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "warning",
+            "flags": 0,
+            "type": 0,
+            "health-status": 0,
+            "media-status": 0,
+            "additional-status": 0,
+            "life-used": 0,
+            "temperature": -32768,
+            "dirty-shutdown-count": 0,
+            "corrected-volatile-error-count": 0,
+            "corrected-persistent-error-count": 0
+          }
+        },
+        {
+          "execute": "cxl-inject-poison",
+          "id": 13,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "start": 0,
+            "length": 4096
+          }
+        },
+        {
+          "execute": "cxl-inject-uncorrectable-errors",
+          "id": 14,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "errors": []
+          }
+        },
+        {
+          "execute": "cxl-inject-correctable-error",
+          "id": 15,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "type": "cache-data-ecc"
+          }
+        },
+        {
+          "execute": "cxl-add-dynamic-capacity",
+          "id": 16,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "host-id": 0,
+            "selection-policy": "free",
+            "region": 0,
+            "extents": [],
+            "tag": "not-a-tag"
+          }
+        },
+        {
+          "execute": "cxl-release-dynamic-capacity",
+          "id": 17,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "host-id": 0,
+            "removal-policy": "tag-based",
+            "region": 0,
+            "extents": [],
+            "tag": "not-a-tag",
+            "forced-removal": true,
+            "sanitize-on-release": true
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 18
+        },
+        {
+          "execute": "cont",
+          "id": 19
+        },
+        {
+          "execute": "stop",
+          "id": 20
+        },
+        {
+          "execute": "query-status",
+          "id": 21
+        },
+        {
+          "execute": "quit",
+          "id": 22
+        }
+      ],
+      "replies": [
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [],
+          "id": 1
+        },
+        {
+          "return": {},
+          "id": 2
+        },
+        {
+          "return": {},
+          "id": 3
+        },
+        {
+          "return": {},
+          "id": 4
+        },
+        {
+          "id": 5,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL Type 3 support is not compiled in"
+          }
+        },
+        {
+          "id": 6,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL Type 3 support is not compiled in"
+          }
+        },
+        {
+          "id": 7,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL Type 3 support is not compiled in"
+          }
+        },
+        {
+          "id": 8,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL Type 3 support is not compiled in"
+          }
+        },
+        {
+          "id": 9,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL Type 3 support is not compiled in"
+          }
+        },
+        {
+          "return": {},
+          "id": 10
+        },
+        {
+          "return": {},
+          "id": 11
+        },
+        {
+          "return": {},
+          "id": 12
+        },
+        {
+          "id": 13,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL Type 3 support is not compiled in"
+          }
+        },
+        {
+          "id": 14,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL Type 3 support is not compiled in"
+          }
+        },
+        {
+          "id": 15,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL Type 3 support is not compiled in"
+          }
+        },
+        {
+          "id": 16,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL Type 3 support is not compiled in"
+          }
+        },
+        {
+          "id": 17,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL Type 3 support is not compiled in"
+          }
+        },
+        {
+          "return": [],
+          "id": 18
+        },
+        {
+          "return": {},
+          "id": 19
+        },
+        {
+          "return": {},
+          "id": 20
+        },
+        {
+          "return": {
+            "status": "paused",
+            "running": false
+          },
+          "id": 21
+        },
+        {
+          "return": {},
+          "id": 22
+        }
+      ],
+      "nodesBefore": [],
+      "nodesAfter": [],
+      "output": "",
+      "smbios": null
+    },
+    {
+      "producer": "candidate",
+      "exeSha256": "67274b962fdfde5582feff2f7baf6e0635d8d2617ba71029560575542b7e39ae",
+      "dllSha256": "b7f0c0ffb960fe18f5440d76d9120cea3fbae28a854e9ab7ef351ae103a4e94c",
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 1
+        },
+        {
+          "execute": "cxl-inject-general-media-event",
+          "id": 2,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "informational",
+            "flags": 0,
+            "dpa": 0,
+            "descriptor": 0,
+            "type": 0,
+            "transaction-type": 0
+          }
+        },
+        {
+          "execute": "cxl-inject-dram-event",
+          "id": 3,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "informational",
+            "flags": 0,
+            "dpa": 0,
+            "descriptor": 0,
+            "type": 0,
+            "transaction-type": 0
+          }
+        },
+        {
+          "execute": "cxl-inject-memory-module-event",
+          "id": 4,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "warning",
+            "flags": 0,
+            "type": 0,
+            "health-status": 0,
+            "media-status": 0,
+            "additional-status": 0,
+            "life-used": 0,
+            "temperature": -32768,
+            "dirty-shutdown-count": 0,
+            "corrected-volatile-error-count": 0,
+            "corrected-persistent-error-count": 0
+          }
+        },
+        {
+          "execute": "cxl-inject-poison",
+          "id": 5,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "start": 0,
+            "length": 4096
+          }
+        },
+        {
+          "execute": "cxl-inject-uncorrectable-errors",
+          "id": 6,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "errors": []
+          }
+        },
+        {
+          "execute": "cxl-inject-correctable-error",
+          "id": 7,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "type": "cache-data-ecc"
+          }
+        },
+        {
+          "execute": "cxl-add-dynamic-capacity",
+          "id": 8,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "host-id": 0,
+            "selection-policy": "free",
+            "region": 0,
+            "extents": []
+          }
+        },
+        {
+          "execute": "cxl-release-dynamic-capacity",
+          "id": 9,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "host-id": 0,
+            "removal-policy": "tag-based",
+            "region": 0,
+            "extents": []
+          }
+        },
+        {
+          "execute": "cxl-inject-general-media-event",
+          "id": 10,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "informational",
+            "flags": 0,
+            "dpa": 0,
+            "descriptor": 0,
+            "type": 0,
+            "transaction-type": 0,
+            "channel": 255,
+            "rank": 255,
+            "device": 4294967295,
+            "component-id": "not-a-component"
+          }
+        },
+        {
+          "execute": "cxl-inject-dram-event",
+          "id": 11,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "informational",
+            "flags": 0,
+            "dpa": 0,
+            "descriptor": 0,
+            "type": 0,
+            "transaction-type": 0,
+            "channel": 255,
+            "rank": 255,
+            "nibble-mask": 4294967295,
+            "bank-group": 255,
+            "bank": 255,
+            "row": 4294967295,
+            "column": 65535,
+            "correction-mask": [
+              0,
+              18446744073709551615
+            ]
+          }
+        },
+        {
+          "execute": "cxl-inject-memory-module-event",
+          "id": 12,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "log": "warning",
+            "flags": 0,
+            "type": 0,
+            "health-status": 0,
+            "media-status": 0,
+            "additional-status": 0,
+            "life-used": 0,
+            "temperature": -32768,
+            "dirty-shutdown-count": 0,
+            "corrected-volatile-error-count": 0,
+            "corrected-persistent-error-count": 0
+          }
+        },
+        {
+          "execute": "cxl-inject-poison",
+          "id": 13,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "start": 0,
+            "length": 4096
+          }
+        },
+        {
+          "execute": "cxl-inject-uncorrectable-errors",
+          "id": 14,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "errors": []
+          }
+        },
+        {
+          "execute": "cxl-inject-correctable-error",
+          "id": 15,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "type": "cache-data-ecc"
+          }
+        },
+        {
+          "execute": "cxl-add-dynamic-capacity",
+          "id": 16,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "host-id": 0,
+            "selection-policy": "free",
+            "region": 0,
+            "extents": [],
+            "tag": "not-a-tag"
+          }
+        },
+        {
+          "execute": "cxl-release-dynamic-capacity",
+          "id": 17,
+          "arguments": {
+            "path": "/machine/no-such-cxl",
+            "host-id": 0,
+            "removal-policy": "tag-based",
+            "region": 0,
+            "extents": [],
+            "tag": "not-a-tag",
+            "forced-removal": true,
+            "sanitize-on-release": true
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 18
+        },
+        {
+          "execute": "cont",
+          "id": 19
+        },
+        {
+          "execute": "stop",
+          "id": 20
+        },
+        {
+          "execute": "query-status",
+          "id": 21
+        },
+        {
+          "execute": "quit",
+          "id": 22
+        }
+      ],
+      "replies": [
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [],
+          "id": 1
+        },
+        {
+          "id": 2,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 3,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 4,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 5,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 6,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 7,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 8,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 9,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 10,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 11,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 12,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 13,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 14,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 15,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 16,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 17,
+          "error": {
+            "class": "GenericError",
+            "desc": "CXL is unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "return": [],
+          "id": 18
+        },
+        {
+          "return": {},
+          "id": 19
+        },
+        {
+          "return": {},
+          "id": 20
+        },
+        {
+          "return": {
+            "status": "paused",
+            "running": false
+          },
+          "id": 21
+        },
+        {
+          "return": {},
+          "id": 22
+        }
+      ],
+      "nodesBefore": [],
+      "nodesAfter": [],
+      "output": "",
+      "smbios": {
+        "returncode": 1,
+        "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -smbios type=0: SMBIOS is unavailable in the LQEMU MCU library profile\n"
+      }
+    }
+  ],
+  "scope": "16 CXL operations per producer, explicit candidate SMBIOS rejection and retained MCU QMP control; not CXL device support"
+}

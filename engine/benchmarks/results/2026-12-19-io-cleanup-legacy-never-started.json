@@ -1,0 +1,116 @@
+{
+  "passed": true,
+  "rounds": 6,
+  "checks": [
+    {
+      "passed": true,
+      "label": "reload 0 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 legacy producer removed before unmap"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 legacy producer removed before unmap"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 legacy producer removed before unmap"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 legacy producer removed before unmap"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 legacy producer removed before unmap"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 legacy producer removed before unmap"
+    }
+  ],
+  "logs": [
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] o laço principal terminou (0)\n"
+  ],
+  "coreSha256": "327aa3c9dcb9618f7b7a99032c38b5ad86cbb6d2bcf960f7bcb00f43a4308a36",
+  "fixtureSha256": "8c84acc009258a633758db08242a65caa974b1c7d15f36f26b44923fff015142",
+  "binary": {
+    "exeSha256": "67274b962fdfde5582feff2f7baf6e0635d8d2617ba71029560575542b7e39ae",
+    "dllSha256": "b7f0c0ffb960fe18f5440d76d9120cea3fbae28a854e9ab7ef351ae103a4e94c"
+  }
+}
