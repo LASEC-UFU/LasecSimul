@@ -177,3 +177,22 @@ PRIMASK incorreta. Resultados em `results/2026-12-19-tcg-system-*`.
 Esta implementação ainda é um componente separado: não instala a tabela
 LqCpuEngine nem altera os EXE/DLL aceitos. O aceite das cinco velocidades,
 save/load, criação/mapeamento e destruição continuam pendentes.
+
+## Controle de breakpoints e watchpoints
+
+`debug_points.c/.h` oferecem inserção e remoção nas listas nativas do
+debugger, na thread dona sob BQL entre fatias. Inserir a mesma tupla é
+idempotente; remover uma tupla inexistente retorna `-ENOENT`. Watchpoints
+aceitam leitura, escrita ou ambas, com parada antes do acesso. Tamanho
+zero, overflow de 32 bits, EXEC e bits desconhecidos são recusados.
+Remover o watchpoint atingido também limpa `watchpoint_hit` antes de
+liberar seu nó, para que a retomada não use uma referência liberada.
+
+O probe `points` executa `movs; str; ldr; b .` em TCG real. Confere PC,
+registradores, RAM e natureza de cada parada; remove o ponto e retoma
+até concluir a leitura. Também verifica duplicação, remoção inexistente,
+combinação de acessos, intervalo entre páginas e último byte de 32 bits.
+Os controles `--points-control drop-breakpoint`, `drop-write` e `drop-read`
+descartam inserções somente na fixture e precisam ser recusados.
+Resultados em `results/2026-12-19-tcg-points-*`; a integração da tabela
+pública e o ciclo de vida completo continuam pendentes.

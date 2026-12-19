@@ -5,7 +5,7 @@ trocar o mecanismo de execução não muda periférico nenhum.
 
 | Mecanismo | Arquiteturas | Situação |
 |---|---|---|
-| `tcg/` | ARM primeiro; Xtensa e RISC-V planejados | fatias, saída, IRQ/WFI, memória e registradores de depuração testados com CPU real; backend completo da API ainda pendente |
+| `tcg/` | ARM primeiro; Xtensa e RISC-V planejados | fatias, saída, IRQ/WFI, memória, registradores e pontos de depuração testados com CPU real; backend completo da API ainda pendente |
 | `avr/` | AVR | interpretador ou TCG, conforme o protótipo P4 |
 
 Regra da interface: nenhuma chamada por instrução. A CPU executa até gastar um orçamento de ciclos, dormir, ou encontrar algo que

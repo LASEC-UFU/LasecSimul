@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "scope": "two positive component runs and six fixture-only insertion defects rejected; negative execution reports retain passed=false",
+  "checks": [
+    {
+      "clock": "legacy",
+      "control": "normal",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-points-legacy.json",
+      "sha256": "a8456a346707878899b7b27b9c4e7b7408e72e8366b542387ac4972b01e9a9cd"
+    },
+    {
+      "clock": "legacy",
+      "control": "drop-breakpoint",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-points-legacy-drop-breakpoint.json",
+      "sha256": "822a9113a9f8dc3228d838117ffbf5c249765d50e97e96b37f65488a697cd1b8"
+    },
+    {
+      "clock": "legacy",
+      "control": "drop-write",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-points-legacy-drop-write.json",
+      "sha256": "e67371d1a695e9da5c977d63a26ecaf83cdf5c5c320a721096c3d7a23ef37dd7"
+    },
+    {
+      "clock": "legacy",
+      "control": "drop-read",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-points-legacy-drop-read.json",
+      "sha256": "ac06c2fd31c533d9e3842641b891e249bd71f401bac5eca2593f4d51aa7ab35a"
+    },
+    {
+      "clock": "rational",
+      "control": "normal",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-points-rational.json",
+      "sha256": "b05107e169b5bf249fe06da109ea758102dafd2ecaf4958f62aa7be36c05b3ea"
+    },
+    {
+      "clock": "rational",
+      "control": "drop-breakpoint",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-points-rational-drop-breakpoint.json",
+      "sha256": "18bdfb0b10135097f1ae7dd2eadc1d90ba5daf94a4002ff358f7ad1b21f37cc7"
+    },
+    {
+      "clock": "rational",
+      "control": "drop-write",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-points-rational-drop-write.json",
+      "sha256": "5661340c767efacc647a9b4e1b6e5ebde830b2f84eabaf511a3bea2f40e6670b"
+    },
+    {
+      "clock": "rational",
+      "control": "drop-read",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-points-rational-drop-read.json",
+      "sha256": "481032a20f5565930acc8036cd77576c3a07520e2c2c9966f874906508002a9e"
+    }
+  ],
+  "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/out-module')\nroot=Path('engine/integration/qemu-static/results');checks=[]\nfor clock in ['legacy','rational']:\n    for control in ['normal','drop-breakpoint','drop-write','drop-read']:\n        d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe='points',points_control=control)\n        p=root/('2026-12-19-tcg-points-'+clock+('' if control=='normal' else '-'+control)+'.json')\n        p.write_text(json.dumps(d,indent=2)+'\\n')\n        if control=='normal':assert d['passed'] and d['checks']>=68\n        else:\n            assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n            assert 'TCG points fault:' in d['output'] and 'TCG points check' in d['output']\n        checks.append({'clock':clock,'control':control,'expectedOutcome':True,'report':str(p),'sha256':hashlib.sha256(p.read_bytes()).hexdigest()})\n        print('verified',clock,control,flush=True)\nsource=Path(__file__).read_text()\n(root/'2026-12-19-tcg-points-campaign.json').write_text(json.dumps({'passed':True,'scope':'two positive component runs and six fixture-only insertion defects rejected; negative execution reports retain passed=false','checks':checks,'driverSource':source,'driverSha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()},indent=2)+'\\n')\n",
+  "driverSha256": "e343c06f5153ca0ca5b617f1bd76a60357402471959384623676101272c58b30"
+}

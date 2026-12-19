@@ -5618,3 +5618,34 @@ A contagem vigente da auditoria de licenças permanece em **1.401 arquivos:
 6 expressão). Essa classificação não mede bibliotecas reescritas nem
 percentual de conclusão do LQEMU; este componente não altera o inventário
 de produção aceito.
+
+### Continuação: pontos de depuração no componente TCG
+
+[M] `engine/cpu/tcg/debug_points.c/.h` acrescentam controle de breakpoints
+e watchpoints sobre as listas nativas do debugger. Exigem CPU viva na
+thread dona, BQL e execução entre fatias. Inserção repetida da mesma
+tupla é idempotente; remoção inexistente retorna `-ENOENT`. Watchpoints
+aceitam leitura, escrita ou ambas, com parada antes do acesso; recusam
+tamanho zero, overflow de 32 bits, EXEC e bits desconhecidos. Ao remover
+o ponto atingido, limpam `watchpoint_hit` antes de liberar seu nó.
+
+[M] O probe `points` passou **68 verificações em cada relógio**, legado
+e racional. O programa Thumb `movs r0,#7; str r0,[r1]; ldr r2,[r1]; b .`
+parou três vezes: antes do MOVS, antes da escrita (RAM ainda zero) e
+antes da leitura (RAM sete, R2 ainda zero). Cada ponto foi removido,
+o programa retomou, e R2 recebeu sete. Foram conferidos PC, natureza
+read/write da parada, listas sem duplicação, remoções inexistentes,
+combinação de acessos, intervalo entre páginas e último byte de 32 bits.
+
+Seis controles, exclusivos da fixture, descartam inserção de breakpoint,
+watchpoint de escrita e watchpoint de leitura nos dois relógios. Devem
+falhar sem timeout; seus relatórios mantêm `passed=false`. Evidências
+em `engine/integration/qemu-static/results/2026-12-19-tcg-points-*`.
+O resumo da campanha vincula os relatórios por hash e conserva o driver.
+
+Este é um adaptador aos mecanismos nativos retidos, não uma reescrita
+da implementação de depuração nem mudança de sua licença. Não modifica
+os EXE/DLL aceitos. A tabela LqCpuEngine completa, instalação no perfil,
+save/load, criação/mapeamento/destruição e aceite das cinco velocidades
+continuam pendentes. As unidades icount destes componentes ainda não
+provam contagem de instruções aposentadas ou ciclos físicos.
