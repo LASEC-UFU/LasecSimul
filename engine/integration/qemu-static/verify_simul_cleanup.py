@@ -7,9 +7,23 @@ from stage_mcu_profile import ROOT, sha
 
 def verify(args, inventory, identity):
     required = ('off', 'reference', 'reference_dir', 'reference_acceptance',
-                'sockets', 'reference_sockets', 'off_sockets', 'legacy')
+                'sockets', 'reference_sockets', 'off_sockets', 'legacy', 'observer_control')
     if not all(getattr(args, 'io_cleanup_'+name) for name in required):
         raise ValueError('I/O cleanup producer coverage incomplete')
+    observer = json.loads(args.io_cleanup_observer_control.read_text())
+    if (not observer['passed'] or
+        observer['fixtureSha256'] != sha((ROOT/'engine/tests/socket_close_observer_test.mjs').read_bytes()) or
+        observer['observerSha256'] != sha((ROOT/'scripts/lib/socket-close-observer.mjs').read_bytes()) or
+        [case['mode'] for case in observer['cases']] != ['legacy-with-data', 'drained-with-data', 'drained-open-peer', 'legacy-empty-eof']):
+        raise ValueError('socket observer control identity/coverage differs')
+    legacy_data, drained, open_peer, empty = observer['cases']
+    if (legacy_data['before'] != {'closed': False, 'readableLength': 7} or
+        legacy_data['afterDrain'] != {'closed': True, 'readableLength': 0} or
+        drained['observation'] != {'closed': True, 'endSeen': True, 'receivedBytes': 7} or
+        open_peer['beforePeerEnd'] != {'closed': False, 'endSeen': False, 'receivedBytes': 7} or
+        open_peer['afterPeerEnd'] != {'closed': True, 'endSeen': True, 'receivedBytes': 7} or
+        empty['observation'] != {'closed': True}):
+        raise ValueError('socket observer must drain EOF without inventing open-peer closure')
     directory = args.io_cleanup_reference_dir
     accepted = json.loads(args.io_cleanup_reference_acceptance.read_text())
     raw = (directory/'inventory.json').read_bytes()
@@ -59,10 +73,13 @@ def verify(args, inventory, identity):
         (args.io_cleanup_reference_sockets, accepted, True, False, 1)]:
         report = read(path, producer, socket_fixture)
         if (report['rounds'] != rounds or len(report['instances']) != rounds or
-            report['expectedClosed'] != expected or report['ioCleanupRequested'] != requested):
+            report['expectedClosed'] != expected or report['ioCleanupRequested'] != requested or
+            report.get('socketObserverSha256') != sha((ROOT/'scripts/lib/socket-close-observer.mjs').read_bytes())):
             raise ValueError('I/O cleanup socket modes incomplete')
         for instance in report['instances']:
             if (instance['before'] != {'ok': False, 'error': 'EADDRINUSE'} or
+                instance['beforeStopObservation']['closed'] or instance['beforeStopObservation']['receivedBytes'] <= 0 or
+                instance['observation']['closed'] != expected or
                 instance['connectionClosed'] != expected or instance['after']['ok'] != expected or
                 (not expected and instance['after'].get('error') != 'EADDRINUSE')):
                 raise ValueError('I/O cleanup GDB socket retirement differs')
@@ -73,6 +90,8 @@ def verify(args, inventory, identity):
             or 'vcpu fiber exited' in log for log in legacy['logs'])):
         raise ValueError('legacy never-started transport cleanup not covered')
     return {'ioCleanupBeforeFinalRcuJoin': True, 'ioCleanupLifecycleInstances': 8,
+        'ioCleanupObserverControlSha256': sha(args.io_cleanup_observer_control.read_bytes()),
+        'ioCleanupSocketObserverDrainsFinalData': True,
         'ioCleanupGdbConnectionsClosed': 6, 'ioCleanupGdbPortReusedAcrossReloads': True,
         'ioCleanupOldProducerAndDisabledModeRetainSockets': True,
         'ioCleanupLegacyNeverStartedInstances': 6,

@@ -54,7 +54,7 @@ if __name__ == "__main__":
     for name in ('lifecycle', 'default', 'reference', 'reference-dir', 'reference-acceptance'):
         parser.add_argument('--cpu-work-'+name, type=Path)
     for name in ('lifecycle', 'off', 'reference', 'reference-dir', 'reference-acceptance',
-                 'sockets', 'reference-sockets', 'off-sockets', 'legacy'):
+                 'sockets', 'reference-sockets', 'off-sockets', 'legacy', 'observer-control'):
         parser.add_argument('--io-cleanup-'+name, type=Path)
     for name in ('lifecycle', 'normal', 'native', 'reference-dir', 'reference-acceptance', 'interop', 'legacy'):
         parser.add_argument('--stop-protocol-'+name, type=Path)

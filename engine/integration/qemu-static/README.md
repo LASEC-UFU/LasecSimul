@@ -1541,3 +1541,22 @@ units/interfaces próprias, assertions e ordem de retirada. O gate composto
 aceita `--cpu-debug-contracts`, `--cpu-debug-reference-dir` e
 `--cpu-debug-reference-acceptance`. Seu aceite completo ainda está pendente;
 o aceite MPU anterior não pode ser reaproveitado para os binários novos.
+
+### Observador de sockets do gate I/O
+
+O cliente do probe drena os pacotes GDB para não esconder EOF atrás de dados
+pendentes no readable do Node. Antes da parada, exige resposta RSP e conexão
+aberta; limpa o texto do firmware a cada recarga para exigir um `[PRONTO]`
+novo. Continua exigindo `close` real em até dois segundos e porta liberada.
+Receber dados não autoriza marcar a conexão como fechada.
+
+```sh
+node engine/tests/socket_close_observer_test.mjs --output <controle.json>
+```
+
+O gate composto de I/O exige `--io-cleanup-observer-control <controle.json>`
+e confere hashes do helper, teste e relatórios. São quatro casos TCP reais,
+incluindo peer que recebe/envia dados e permanece aberto. A observação da
+falha anterior e o probe RSP com 18 bytes pendentes ficam preservados nos
+resultados `2026-12-19-cpu-debug-socket-*.json`; não demonstram uma correção
+no QEMU. A causa específica da falha original não foi comprovada.

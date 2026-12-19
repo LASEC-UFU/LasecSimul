@@ -1,0 +1,130 @@
+{
+  "passed": false,
+  "rounds": 6,
+  "expectedClosed": true,
+  "port": 64962,
+  "ioCleanupRequested": true,
+  "checks": [
+    {
+      "passed": true,
+      "label": "reload 0 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 GDB listener occupied before stop"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 accepted GDB connection closed"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 GDB listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 cleanup marker matches socket behavior"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 GDB listener occupied before stop"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 accepted GDB connection closed"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 GDB listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 cleanup marker matches socket behavior"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 GDB listener occupied before stop"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 accepted GDB connection closed"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 GDB listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 cleanup marker matches socket behavior"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 GDB listener occupied before stop"
+    },
+    {
+      "passed": false,
+      "label": "reload 3 accepted GDB connection closed"
+    },
+    {
+      "passed": false,
+      "error": "reload 3 accepted GDB connection closed"
+    }
+  ],
+  "instances": [
+    {
+      "before": {
+        "ok": false,
+        "error": "EADDRINUSE"
+      },
+      "after": {
+        "ok": true
+      },
+      "connectionClosed": true,
+      "logSha256": "226236bdabb77fab4178a42b90db4f6c4d2c084be05a5b62c1defdfcc62c4024"
+    },
+    {
+      "before": {
+        "ok": false,
+        "error": "EADDRINUSE"
+      },
+      "after": {
+        "ok": true
+      },
+      "connectionClosed": true,
+      "logSha256": "226236bdabb77fab4178a42b90db4f6c4d2c084be05a5b62c1defdfcc62c4024"
+    },
+    {
+      "before": {
+        "ok": false,
+        "error": "EADDRINUSE"
+      },
+      "after": {
+        "ok": true
+      },
+      "connectionClosed": true,
+      "logSha256": "226236bdabb77fab4178a42b90db4f6c4d2c084be05a5b62c1defdfcc62c4024"
+    }
+  ],
+  "binary": {
+    "exeSha256": "af931337c92315348bb283b80087586ae7c38cd9b69661a75f6baa9917e1d07c",
+    "dllSha256": "db7c67596163c4f5487c92c3bca19223db3f8ecbefda233cde01370902183346"
+  },
+  "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+  "fixtureSha256": "46b3bc859bff4d1404eabcaef1b48e044eca8ddceb92e9c35a10af95a3d348c3",
+  "scope": "Preserved failed original socket observer; no acceptance claim",
+  "fixtureSource": "// Real GDB connection and listener retirement while the host process stays up.\n// SPDX-License-Identifier: GPL-3.0-or-later\nimport net from \"node:net\";\nimport { createHash } from \"node:crypto\";\nimport { readFileSync, writeFileSync } from \"node:fs\";\nimport { dirname, join, resolve } from \"node:path\";\nimport { option, sleep, startCore } from \"../../../scripts/lib/board-session.mjs\";\nimport { Stm32Board } from \"../../../scripts/lib/stm32-board.mjs\";\nconst sha = p => createHash(\"sha256\").update(readFileSync(p)).digest(\"hex\");\nconst exe = resolve(option(\"qemu-arm\")), expected = option(\"expect-closed\", \"1\") === \"1\";\nconst rounds = Number(option(\"rodadas\", expected ? \"6\" : \"1\"));\nif (!Number.isInteger(rounds) || rounds < 1 || (!expected && rounds !== 1)) throw new Error(\"invalid reload count\");\nconst checks = [], instances = [];\nconst check = (ok, label) => { checks.push({ passed: !!ok, label }); if (!ok) throw new Error(label); };\nconst bind = () => new Promise(resolve => {\n  const server = net.createServer();\n  server.once(\"error\", error => resolve({ ok: false, error: error.code }));\n  server.listen({ port, host: \"127.0.0.1\", exclusive: true }, () => server.close(() => resolve({ ok: true })));\n});\nconst reserve = net.createServer();\nawait new Promise((resolve, reject) => { reserve.once(\"error\", reject); reserve.listen(0, \"127.0.0.1\", resolve); });\nconst port = reserve.address().port;\nawait new Promise(resolve => reserve.close(resolve));\nconst s = await startCore(), c = s.client;\nlet passed = false, socket;\ntry {\n  const board = new Stm32Board(c, \"stm32f405\", 0); await board.build();\n  await c.run();\n  for (let i = 0; i < rounds; ++i) {\n    await c.loadMcuFirmware(board.mcu, board.firmware(), exe, { gdbPort: port, startPaused: false });\n    check(await board.waitFor(\"[PRONTO]\", 15000), `reload ${i} actual firmware executed`);\n    let closed = false;\n    socket = net.createConnection({ port, host: \"127.0.0.1\" });\n    socket.on(\"error\", () => {});\n    socket.once(\"close\", () => { closed = true; });\n    await new Promise((resolve, reject) => {\n      socket.once(\"connect\", resolve); socket.once(\"error\", reject);\n      socket.setTimeout(2000, () => reject(new Error(\"GDB connection timed out\")));\n    });\n    socket.setTimeout(0);\n    const before = await bind();\n    check(!before.ok && before.error === \"EADDRINUSE\", `reload ${i} GDB listener occupied before stop`);\n    await c.pause();\n    await c.stopMcuFirmware(board.mcu);\n    if (expected) for (const deadline = Date.now() + 2000; !closed && Date.now() < deadline;) await sleep(10);\n    else await sleep(100);\n    const after = await bind();\n    check(closed === expected, `reload ${i} accepted GDB connection ${expected ? \"closed\" : \"retained\"}`);\n    check(after.ok === expected && (expected || after.error === \"EADDRINUSE\"), `reload ${i} GDB listener ${expected ? \"released\" : \"retained\"}`);\n    const logs = String(await c.getMcuLogs(board.mcu));\n    check(logs.includes(\"I/O services cleaned\") === expected, `reload ${i} cleanup marker matches socket behavior`);\n    instances.push({ before, after, connectionClosed: closed, logSha256: createHash(\"sha256\").update(logs).digest(\"hex\") });\n    socket.destroy(); socket = undefined;\n    await c.run();\n  }\n  passed = true;\n} catch (error) {\n  checks.push({ passed: false, error: String(error?.message ?? error) });\n} finally {\n  socket?.destroy();\n  writeFileSync(option(\"saida\"), JSON.stringify({ passed, rounds, expectedClosed: expected, port,\n    ioCleanupRequested: process.env.LASECSIMUL_LQEMU_IO_CLEANUP === \"1\", checks, instances,\n    binary: { exeSha256: sha(exe), dllSha256: sha(join(dirname(exe), \"lqemu-arm.dll\")) },\n    coreSha256: sha(s.executable), fixtureSha256: sha(new URL(import.meta.url)) }, null, 2) + \"\\n\");\n  s.stop();\n  console.log(`I/O cleanup sockets: ${passed ? \"OK\" : \"FAILED\"}, ${checks.length} checks`);\n  process.exitCode = passed ? 0 : 1;\n}\n",
+  "campaignLog": "I/O cleanup sockets: FAILED, 19 checks\nTraceback (most recent call last):\n  File \"C:\\Temp\\lqemu-cpu-debug-full-sockets.py\", line 9, in <module>\n    subprocess.run(['node','engine/benchmarks/lib/stm32-io-cleanup.mjs','--qemu-arm',str(q/directory/'qemu-system-arm.exe'),\n  File \"C:\\Program Files\\Python312\\Lib\\subprocess.py\", line 571, in run\n    raise CalledProcessError(retcode, process.args,\nsubprocess.CalledProcessError: Command '['node', 'engine/benchmarks/lib/stm32-io-cleanup.mjs', '--qemu-arm', 'C:\\\\Users\\\\Administrator\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\s\\\\391208932423\\\\scratchpad\\\\q9\\\\out-module\\\\qemu-system-arm.exe', '--expect-closed', '1', '--saida', 'engine/benchmarks/results/2026-12-19-cpu-debug-full-sockets.json']' returned non-zero exit status 1.\n",
+  "executedFixtureBase64": "Ly8gUmVhbCBHREIgY29ubmVjdGlvbiBhbmQgbGlzdGVuZXIgcmV0aXJlbWVudCB3aGlsZSB0aGUgaG9zdCBwcm9jZXNzIHN0YXlzIHVwLgovLyBTUERYLUxpY2Vuc2UtSWRlbnRpZmllcjogR1BMLTMuMC1vci1sYXRlcgppbXBvcnQgbmV0IGZyb20gIm5vZGU6bmV0IjsKaW1wb3J0IHsgY3JlYXRlSGFzaCB9IGZyb20gIm5vZGU6Y3J5cHRvIjsKaW1wb3J0IHsgcmVhZEZpbGVTeW5jLCB3cml0ZUZpbGVTeW5jIH0gZnJvbSAibm9kZTpmcyI7CmltcG9ydCB7IGRpcm5hbWUsIGpvaW4sIHJlc29sdmUgfSBmcm9tICJub2RlOnBhdGgiOwppbXBvcnQgeyBvcHRpb24sIHNsZWVwLCBzdGFydENvcmUgfSBmcm9tICIuLi8uLi8uLi9zY3JpcHRzL2xpYi9ib2FyZC1zZXNzaW9uLm1qcyI7CmltcG9ydCB7IFN0bTMyQm9hcmQgfSBmcm9tICIuLi8uLi8uLi9zY3JpcHRzL2xpYi9zdG0zMi1ib2FyZC5tanMiOwpjb25zdCBzaGEgPSBwID0+IGNyZWF0ZUhhc2goInNoYTI1NiIpLnVwZGF0ZShyZWFkRmlsZVN5bmMocCkpLmRpZ2VzdCgiaGV4Iik7CmNvbnN0IGV4ZSA9IHJlc29sdmUob3B0aW9uKCJxZW11LWFybSIpKSwgZXhwZWN0ZWQgPSBvcHRpb24oImV4cGVjdC1jbG9zZWQiLCAiMSIpID09PSAiMSI7CmNvbnN0IHJvdW5kcyA9IE51bWJlcihvcHRpb24oInJvZGFkYXMiLCBleHBlY3RlZCA/ICI2IiA6ICIxIikpOwppZiAoIU51bWJlci5pc0ludGVnZXIocm91bmRzKSB8fCByb3VuZHMgPCAxIHx8ICghZXhwZWN0ZWQgJiYgcm91bmRzICE9PSAxKSkgdGhyb3cgbmV3IEVycm9yKCJpbnZhbGlkIHJlbG9hZCBjb3VudCIpOwpjb25zdCBjaGVja3MgPSBbXSwgaW5zdGFuY2VzID0gW107CmNvbnN0IGNoZWNrID0gKG9rLCBsYWJlbCkgPT4geyBjaGVja3MucHVzaCh7IHBhc3NlZDogISFvaywgbGFiZWwgfSk7IGlmICghb2spIHRocm93IG5ldyBFcnJvcihsYWJlbCk7IH07CmNvbnN0IGJpbmQgPSAoKSA9PiBuZXcgUHJvbWlzZShyZXNvbHZlID0+IHsKICBjb25zdCBzZXJ2ZXIgPSBuZXQuY3JlYXRlU2VydmVyKCk7CiAgc2VydmVyLm9uY2UoImVycm9yIiwgZXJyb3IgPT4gcmVzb2x2ZSh7IG9rOiBmYWxzZSwgZXJyb3I6IGVycm9yLmNvZGUgfSkpOwogIHNlcnZlci5saXN0ZW4oeyBwb3J0LCBob3N0OiAiMTI3LjAuMC4xIiwgZXhjbHVzaXZlOiB0cnVlIH0sICgpID0+IHNlcnZlci5jbG9zZSgoKSA9PiByZXNvbHZlKHsgb2s6IHRydWUgfSkpKTsKfSk7CmNvbnN0IHJlc2VydmUgPSBuZXQuY3JlYXRlU2VydmVyKCk7CmF3YWl0IG5ldyBQcm9taXNlKChyZXNvbHZlLCByZWplY3QpID0+IHsgcmVzZXJ2ZS5vbmNlKCJlcnJvciIsIHJlamVjdCk7IHJlc2VydmUubGlzdGVuKDAsICIxMjcuMC4wLjEiLCByZXNvbHZlKTsgfSk7CmNvbnN0IHBvcnQgPSByZXNlcnZlLmFkZHJlc3MoKS5wb3J0Owphd2FpdCBuZXcgUHJvbWlzZShyZXNvbHZlID0+IHJlc2VydmUuY2xvc2UocmVzb2x2ZSkpOwpjb25zdCBzID0gYXdhaXQgc3RhcnRDb3JlKCksIGMgPSBzLmNsaWVudDsKbGV0IHBhc3NlZCA9IGZhbHNlLCBzb2NrZXQ7CnRyeSB7CiAgY29uc3QgYm9hcmQgPSBuZXcgU3RtMzJCb2FyZChjLCAic3RtMzJmNDA1IiwgMCk7IGF3YWl0IGJvYXJkLmJ1aWxkKCk7CiAgYXdhaXQgYy5ydW4oKTsKICBmb3IgKGxldCBpID0gMDsgaSA8IHJvdW5kczsgKytpKSB7CiAgICBhd2FpdCBjLmxvYWRNY3VGaXJtd2FyZShib2FyZC5tY3UsIGJvYXJkLmZpcm13YXJlKCksIGV4ZSwgeyBnZGJQb3J0OiBwb3J0LCBzdGFydFBhdXNlZDogZmFsc2UgfSk7CiAgICBjaGVjayhhd2FpdCBib2FyZC53YWl0Rm9yKCJbUFJPTlRPXSIsIDE1MDAwKSwgYHJlbG9hZCAke2l9IGFjdHVhbCBmaXJtd2FyZSBleGVjdXRlZGApOwogICAgbGV0IGNsb3NlZCA9IGZhbHNlOwogICAgc29ja2V0ID0gbmV0LmNyZWF0ZUNvbm5lY3Rpb24oeyBwb3J0LCBob3N0OiAiMTI3LjAuMC4xIiB9KTsKICAgIHNvY2tldC5vbigiZXJyb3IiLCAoKSA9PiB7fSk7CiAgICBzb2NrZXQub25jZSgiY2xvc2UiLCAoKSA9PiB7IGNsb3NlZCA9IHRydWU7IH0pOwogICAgYXdhaXQgbmV3IFByb21pc2UoKHJlc29sdmUsIHJlamVjdCkgPT4gewogICAgICBzb2NrZXQub25jZSgiY29ubmVjdCIsIHJlc29sdmUpOyBzb2NrZXQub25jZSgiZXJyb3IiLCByZWplY3QpOwogICAgICBzb2NrZXQuc2V0VGltZW91dCgyMDAwLCAoKSA9PiByZWplY3QobmV3IEVycm9yKCJHREIgY29ubmVjdGlvbiB0aW1lZCBvdXQiKSkpOwogICAgfSk7CiAgICBzb2NrZXQuc2V0VGltZW91dCgwKTsKICAgIGNvbnN0IGJlZm9yZSA9IGF3YWl0IGJpbmQoKTsKICAgIGNoZWNrKCFiZWZvcmUub2sgJiYgYmVmb3JlLmVycm9yID09PSAiRUFERFJJTlVTRSIsIGByZWxvYWQgJHtpfSBHREIgbGlzdGVuZXIgb2NjdXBpZWQgYmVmb3JlIHN0b3BgKTsKICAgIGF3YWl0IGMucGF1c2UoKTsKICAgIGF3YWl0IGMuc3RvcE1jdUZpcm13YXJlKGJvYXJkLm1jdSk7CiAgICBpZiAoZXhwZWN0ZWQpIGZvciAoY29uc3QgZGVhZGxpbmUgPSBEYXRlLm5vdygpICsgMjAwMDsgIWNsb3NlZCAmJiBEYXRlLm5vdygpIDwgZGVhZGxpbmU7KSBhd2FpdCBzbGVlcCgxMCk7CiAgICBlbHNlIGF3YWl0IHNsZWVwKDEwMCk7CiAgICBjb25zdCBhZnRlciA9IGF3YWl0IGJpbmQoKTsKICAgIGNoZWNrKGNsb3NlZCA9PT0gZXhwZWN0ZWQsIGByZWxvYWQgJHtpfSBhY2NlcHRlZCBHREIgY29ubmVjdGlvbiAke2V4cGVjdGVkID8gImNsb3NlZCIgOiAicmV0YWluZWQifWApOwogICAgY2hlY2soYWZ0ZXIub2sgPT09IGV4cGVjdGVkICYmIChleHBlY3RlZCB8fCBhZnRlci5lcnJvciA9PT0gIkVBRERSSU5VU0UiKSwgYHJlbG9hZCAke2l9IEdEQiBsaXN0ZW5lciAke2V4cGVjdGVkID8gInJlbGVhc2VkIiA6ICJyZXRhaW5lZCJ9YCk7CiAgICBjb25zdCBsb2dzID0gU3RyaW5nKGF3YWl0IGMuZ2V0TWN1TG9ncyhib2FyZC5tY3UpKTsKICAgIGNoZWNrKGxvZ3MuaW5jbHVkZXMoIkkvTyBzZXJ2aWNlcyBjbGVhbmVkIikgPT09IGV4cGVjdGVkLCBgcmVsb2FkICR7aX0gY2xlYW51cCBtYXJrZXIgbWF0Y2hlcyBzb2NrZXQgYmVoYXZpb3JgKTsKICAgIGluc3RhbmNlcy5wdXNoKHsgYmVmb3JlLCBhZnRlciwgY29ubmVjdGlvbkNsb3NlZDogY2xvc2VkLCBsb2dTaGEyNTY6IGNyZWF0ZUhhc2goInNoYTI1NiIpLnVwZGF0ZShsb2dzKS5kaWdlc3QoImhleCIpIH0pOwogICAgc29ja2V0LmRlc3Ryb3koKTsgc29ja2V0ID0gdW5kZWZpbmVkOwogICAgYXdhaXQgYy5ydW4oKTsKICB9CiAgcGFzc2VkID0gdHJ1ZTsKfSBjYXRjaCAoZXJyb3IpIHsKICBjaGVja3MucHVzaCh7IHBhc3NlZDogZmFsc2UsIGVycm9yOiBTdHJpbmcoZXJyb3I/Lm1lc3NhZ2UgPz8gZXJyb3IpIH0pOwp9IGZpbmFsbHkgewogIHNvY2tldD8uZGVzdHJveSgpOwogIHdyaXRlRmlsZVN5bmMob3B0aW9uKCJzYWlkYSIpLCBKU09OLnN0cmluZ2lmeSh7IHBhc3NlZCwgcm91bmRzLCBleHBlY3RlZENsb3NlZDogZXhwZWN0ZWQsIHBvcnQsCiAgICBpb0NsZWFudXBSZXF1ZXN0ZWQ6IHByb2Nlc3MuZW52LkxBU0VDU0lNVUxfTFFFTVVfSU9fQ0xFQU5VUCA9PT0gIjEiLCBjaGVja3MsIGluc3RhbmNlcywKICAgIGJpbmFyeTogeyBleGVTaGEyNTY6IHNoYShleGUpLCBkbGxTaGEyNTY6IHNoYShqb2luKGRpcm5hbWUoZXhlKSwgImxxZW11LWFybS5kbGwiKSkgfSwKICAgIGNvcmVTaGEyNTY6IHNoYShzLmV4ZWN1dGFibGUpLCBmaXh0dXJlU2hhMjU2OiBzaGEobmV3IFVSTChpbXBvcnQubWV0YS51cmwpKSB9LCBudWxsLCAyKSArICJcbiIpOwogIHMuc3RvcCgpOwogIGNvbnNvbGUubG9nKGBJL08gY2xlYW51cCBzb2NrZXRzOiAke3Bhc3NlZCA/ICJPSyIgOiAiRkFJTEVEIn0sICR7Y2hlY2tzLmxlbmd0aH0gY2hlY2tzYCk7CiAgcHJvY2Vzcy5leGl0Q29kZSA9IHBhc3NlZCA/IDAgOiAxOwp9Cg=="
+}

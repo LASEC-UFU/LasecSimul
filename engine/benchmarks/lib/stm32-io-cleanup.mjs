@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { option, sleep, startCore } from "../../../scripts/lib/board-session.mjs";
 import { Stm32Board } from "../../../scripts/lib/stm32-board.mjs";
+import { observeSocketClosure } from "../../../scripts/lib/socket-close-observer.mjs";
 const sha = p => createHash("sha256").update(readFileSync(p)).digest("hex");
 const exe = resolve(option("qemu-arm")), expected = option("expect-closed", "1") === "1";
 const rounds = Number(option("rodadas", expected ? "6" : "1"));
@@ -27,29 +28,36 @@ try {
   const board = new Stm32Board(c, "stm32f405", 0); await board.build();
   await c.run();
   for (let i = 0; i < rounds; ++i) {
+    board.text = ""; // A prior reload's PRONTO must not satisfy this firmware's readiness.
     await c.loadMcuFirmware(board.mcu, board.firmware(), exe, { gdbPort: port, startPaused: false });
     check(await board.waitFor("[PRONTO]", 15000), `reload ${i} actual firmware executed`);
-    let closed = false;
     socket = net.createConnection({ port, host: "127.0.0.1" });
-    socket.on("error", () => {});
-    socket.once("close", () => { closed = true; });
+    const observation = observeSocketClosure(socket);
     await new Promise((resolve, reject) => {
       socket.once("connect", resolve); socket.once("error", reject);
       socket.setTimeout(2000, () => reject(new Error("GDB connection timed out")));
     });
     socket.setTimeout(0);
+    // A TCP handshake alone does not prove the GDB backend accepted it.
+    // Query stop status and drain its reply (and any final exit packet).
+    socket.write("$?#3f");
+    for (const deadline = Date.now() + 2000; !observation.receivedBytes && Date.now() < deadline;) await sleep(5);
+    check(observation.receivedBytes > 0, `reload ${i} GDB backend replied before stop`);
     const before = await bind();
     check(!before.ok && before.error === "EADDRINUSE", `reload ${i} GDB listener occupied before stop`);
+    check(!observation.closed, `reload ${i} GDB connection open before stop`);
+    const beforeStopObservation = { ...observation };
     await c.pause();
     await c.stopMcuFirmware(board.mcu);
-    if (expected) for (const deadline = Date.now() + 2000; !closed && Date.now() < deadline;) await sleep(10);
+    if (expected) for (const deadline = Date.now() + 2000; !observation.closed && Date.now() < deadline;) await sleep(10);
     else await sleep(100);
     const after = await bind();
-    check(closed === expected, `reload ${i} accepted GDB connection ${expected ? "closed" : "retained"}`);
+    check(observation.closed === expected, `reload ${i} accepted GDB connection ${expected ? "closed" : "retained"}`);
     check(after.ok === expected && (expected || after.error === "EADDRINUSE"), `reload ${i} GDB listener ${expected ? "released" : "retained"}`);
     const logs = String(await c.getMcuLogs(board.mcu));
     check(logs.includes("I/O services cleaned") === expected, `reload ${i} cleanup marker matches socket behavior`);
-    instances.push({ before, after, connectionClosed: closed, logSha256: createHash("sha256").update(logs).digest("hex") });
+    instances.push({ before, after, beforeStopObservation, connectionClosed: observation.closed, observation: { ...observation },
+      logSha256: createHash("sha256").update(logs).digest("hex") });
     socket.destroy(); socket = undefined;
     await c.run();
   }
@@ -61,7 +69,8 @@ try {
   writeFileSync(option("saida"), JSON.stringify({ passed, rounds, expectedClosed: expected, port,
     ioCleanupRequested: process.env.LASECSIMUL_LQEMU_IO_CLEANUP === "1", checks, instances,
     binary: { exeSha256: sha(exe), dllSha256: sha(join(dirname(exe), "lqemu-arm.dll")) },
-    coreSha256: sha(s.executable), fixtureSha256: sha(new URL(import.meta.url)) }, null, 2) + "\n");
+    coreSha256: sha(s.executable), fixtureSha256: sha(new URL(import.meta.url)),
+    socketObserverSha256: sha(new URL("../../../scripts/lib/socket-close-observer.mjs", import.meta.url)) }, null, 2) + "\n");
   s.stop();
   console.log(`I/O cleanup sockets: ${passed ? "OK" : "FAILED"}, ${checks.length} checks`);
   process.exitCode = passed ? 0 : 1;

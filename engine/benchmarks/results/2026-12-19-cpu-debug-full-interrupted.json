@@ -1,0 +1,74 @@
+{
+  "passed": false,
+  "phases": [
+    {
+      "label": "runtime",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-norm-runtime.py"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-runtime.log",
+      "started": 1797699136.1034358,
+      "returncode": 0,
+      "finished": 1797699192.717941
+    },
+    {
+      "label": "aux",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-norm-aux.py"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-aux.log",
+      "started": 1797699192.718635,
+      "returncode": 0,
+      "finished": 1797699256.8512106
+    },
+    {
+      "label": "controls",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-norm-controls.py"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-controls.log",
+      "started": 1797699256.8522162,
+      "returncode": 0,
+      "finished": 1797699391.576081
+    },
+    {
+      "label": "protocol-positive",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-lifecycle.py",
+        "positive"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-protocol-positive.log",
+      "started": 1797699391.576585,
+      "returncode": 0,
+      "finished": 1797699407.8730962
+    },
+    {
+      "label": "protocol-normal",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-lifecycle.py",
+        "normal"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-protocol-normal.log",
+      "started": 1797699407.8741002,
+      "returncode": 0,
+      "finished": 1797699422.617199
+    },
+    {
+      "label": "sockets",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-sockets.py"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-sockets.log",
+      "started": 1797699422.6182308,
+      "returncode": 1,
+      "finished": 1797699429.9790664,
+      "error": "failed sockets; C:\\Temp\\lqemu-cpu-debug-full-sockets.log"
+    }
+  ]
+}

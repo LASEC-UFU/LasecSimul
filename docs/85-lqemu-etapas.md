@@ -5067,3 +5067,50 @@ novos bytes. Nenhum binário distribuído foi promovido. CPUState e outras
 alocações, referências globais GDB/QOM/NVIC, dispositivos/RAM, fechamento de
 produtores e unload seguem pendentes, assim como as demais etapas do motor
 e o aceite integral dos fatores de velocidade até 3×.
+
+### 19/12/2026 — Observação de EOF e prontidão nas recargas GDB
+
+A campanha composta do produtor de debug parou no teste de sockets: o
+cliente não observou `close` na quarta recarga. O relatório original,
+seu hash de fixture e texto fonte foram preservados em
+`engine/benchmarks/results/2026-12-19-cpu-debug-socket-observation.json`;
+o estado da campanha interrompida também foi guardado. Não foi promovido
+um aceite sobre essa falha.
+
+Dois problemas do harness foram corrigidos. O cliente anterior não consumia
+dados do GDB: um pacote final podia manter EOF atrás do buffer legível e
+impedir a emissão de `close`. Um controle TCP independente reproduziu isso;
+num probe RSP com QEMU real, o listener foi liberado com 18 bytes ainda
+pendentes no cliente, e o fechamento apareceu depois da drenagem. Esse
+probe falho do observador anterior está preservado em
+`2026-12-19-cpu-debug-socket-rsp-eof-observation.json`. Dois replays sem a
+consulta adicional (6 e 12 recargas) passaram; a causa específica da falha
+original, sem snapshot do buffer, permanece não comprovada.
+
+Além disso, o harness chamava `loadMcuFirmware` diretamente e conservava
+`board.text`: o `[PRONTO]` anterior podia satisfazer a espera da recarga
+seguinte. Agora limpa o texto a cada carregamento, exige resposta à consulta
+RSP e conexão aberta antes da parada. O observador próprio consome os bytes
+sem destruir o socket nem fabricar EOF. Permanecem as exigências de evento
+real de fechamento em até dois segundos e liberação da mesma porta; os
+controles anterior/sem cleanup precisam continuar retendo a conexão/porta.
+
+`socket_close_observer_test.mjs` aprovou quatro casos TCP reais: observador
+anterior com pacote final, observador drenado com pacote final, peer ainda
+aberto e EOF sem pacote. O controle negativo prova que receber dados não
+vira fechamento artificial. Resultado em `2026-12-19-socket-close-observer.json`.
+O gate I/O agora exige `--io-cleanup-observer-control`, confere os hashes
+desse teste/helper e vincula a observação de cada conexão ao mesmo helper.
+
+O replay reforçado aprovou 42 verificações/6 recargas da candidata, sete
+verificações em cada controle de retenção e os dois grupos legados de 24.
+Nenhum byte de Core/EXE/DLL foi alterado nesta correção. A campanha foi
+retomada do gate de sockets com a falha anterior preservada, mantendo as
+cinco fases bem-sucedidas cujos produtores e fixtures não mudaram. Seu
+aceite final continua pendente até o restante da campanha concluir.
+
+Para interpretar a contagem solicitada pelo usuário: o inventário auditado
+do perfil tem **1.418 entradas de fontes/inclusões**; 955 estão classificadas
+sem atenção adicional e 463 em revisão/herança/geração/expressões. Isso é
+classificação da auditoria, não número de bibliotecas reescritas nem percentual
+de conclusão do LQEMU inteiro.

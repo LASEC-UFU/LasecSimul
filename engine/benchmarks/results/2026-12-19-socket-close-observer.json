@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "mode": "legacy-with-data",
+      "before": {
+        "closed": false,
+        "readableLength": 7
+      },
+      "afterDrain": {
+        "closed": true,
+        "readableLength": 0
+      }
+    },
+    {
+      "mode": "drained-with-data",
+      "observation": {
+        "closed": true,
+        "endSeen": true,
+        "receivedBytes": 7
+      }
+    },
+    {
+      "mode": "drained-open-peer",
+      "beforePeerEnd": {
+        "closed": false,
+        "endSeen": false,
+        "receivedBytes": 7
+      },
+      "afterPeerEnd": {
+        "closed": true,
+        "endSeen": true,
+        "receivedBytes": 7
+      }
+    },
+    {
+      "mode": "legacy-empty-eof",
+      "observation": {
+        "closed": true
+      }
+    }
+  ],
+  "fixtureSha256": "57b819841904dcb3e208f33ec628a942df2eaeddc90527baa25c25c7cecadfe5",
+  "observerSha256": "ccd502a52b11efee9a480047ed0385584e8382e21d2565cf535b755351ab68b8"
+}
