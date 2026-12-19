@@ -5844,3 +5844,58 @@ completa, condução pela thread do Core, instalação no perfil e demais
 etapas continuam pendentes. Os EXE/DLL aceitos e a auditoria de produção
 não mudaram. O aceite das cinco velocidades do sistema inteiro, incluindo
 áudio/DMA e múltiplas placas, continua aberto.
+
+### Continuação: reset isolado do núcleo ARMv7-M
+
+[M] `engine/cpu/tcg/arm_reset.c/.h` aplicam os resets nativos da CPU,
+NVIC, SysTick e DWT, na dona sob BQL entre fatias. Validam modelo ARMv7-M
+Main não v8, vínculos ao container realizado, dispositivos internos e
+ausência de reset em andamento. Exigem icount preciso sem replay e sem
+instruções pendentes de contabilização. Todos esses testes precedem a
+primeira alteração do estado.
+
+O reset nativo zera os decrementadores. O adaptador também cancela o
+orçamento preparado: ele não pode ser interpretado como instruções que
+rodaram no `icount_process_data` posterior. O chamador encerra o pareamento
+e prepara uma nova fatia antes de executar. SYSTEM conserva o contador
+local da API; POWER o zera. Nenhum dos dois rebobina o relógio compartilhado
+ou contador nativo, nem altera frequência, RAM, flash ou periféricos externos.
+O reset completo da placa ainda deve ser coordenado pelo MCU Engine/Core.
+
+Os níveis externos ainda altos são guardados e reaplicados pelo GPIO do
+container após reset do NVIC/CPU. Uma pendência de pulso antigo desaparece;
+uma fonte fisicamente mantida alta volta a pendente com a IRQ inicialmente
+desabilitada. Estado ativo e máscaras internas são reinicializados. Pedidos
+do cliente anteriores à fronteira do reset são descartados; os posteriores
+permanecem. Não se sobrescrevem flags nativas de saída/trabalho. Pontos
+GDB e configuração de passo são mantidos, mas ponteiro e flags do watchpoint
+atingido são limpos. Vida dos objetos e coordenação dos produtores continuam
+sob responsabilidade do chamador, sem nova barreira de admissão neste passo.
+
+[M] Passaram **313 verificações por relógio**, legado e racional, com
+**seis resets: três POWER e três SYSTEM**. O teste cobriu execução normal,
+IRQ ativa, WFI, watchpoint e lockup reais, com retomada do firmware. Conferiu
+SP/PC/Thumb e vetor de boot; máscaras/MPU/D0; SysTick/DWT/NVIC; contadores;
+pontos GDB e passo habilitado; memória e frequência. GPIO/RCC reais da placa
+mantiveram os valores configurados, assim como SRAM e flash. O frame salvo
+na SRAM foi preservado durante POWER dentro do handler. A IRQ alta voltou
+a pendente, foi habilitada e entrou no handler real. Após o reset de um
+watchpoint atingido, o breakpoint no boot foi corretamente identificado.
+
+O contador bruto ao sair do loop principal totalizou **10 instruções**,
+sem cobrança das concessões canceladas. O driver Python também comparou
+os seis estados pós-reset com uma tabela independente de tipo, contador
+local, IRQ, contador nativo e PC. Dez controles exclusivos da fixture
+(cinco por relógio) detectam apagamento indevido do contador em SYSTEM,
+perda da IRQ alta, hit antigo restaurado, saldo de orçamento mantido e
+SysTick não resetado. Os relatórios negativos mantêm `passed=false`, sem
+timeout; o resumo vincula hashes e driver. Evidências em
+`engine/integration/qemu-static/results/2026-12-19-tcg-reset-*`.
+
+Esta é uma integração com o reset nativo retido, não uma reescrita dos
+seus mecanismos ou reclassificação de licenças. A tabela LqCpuEngine,
+save/load, serviços nativos restantes, criação/destruição completa,
+execução na thread do Core, instalação no perfil e demais etapas continuam
+pendentes. Os EXE/DLL aceitos e o inventário de produção não mudaram.
+O aceite das cinco velocidades do sistema inteiro, incluindo áudio/DMA
+e múltiplas placas, continua aberto.

@@ -294,7 +294,7 @@ demais probes em `results/2026-12-19-tcg-accounting-*`.
 
 Esta mudança prepara os dois contadores da API, sem registrar ainda a
 tabela LqCpuEngine ou instalar o componente nos EXE/DLL aceitos. A composição
-de parada está descrita abaixo; condução pelo Core, estado/reset, ciclo de vida e aceite das
+de parada está descrita abaixo; condução pelo Core, estado, ciclo de vida e aceite das
 cinco velocidades do sistema inteiro continuam pendentes.
 
 ## Resultado de execução e motivos de parada ARM
@@ -335,6 +335,47 @@ Evidências em `results/2026-12-19-tcg-run-*`.
 
 Isso ainda é composição de componente na dona nativa; não registra o
 engine público, não cria/destrói a CPU nem conduz o TCG na thread do Core.
-Estado/reset, serviços nativos restantes, integração no perfil e aceite
+Estado, serviços nativos restantes, integração no perfil e aceite
 das cinco velocidades continuam pendentes. Os EXE/DLL aceitos permanecem
 inalterados.
+
+## Reset do núcleo ARMv7-M
+
+`arm_reset.c/.h` aplicam os resets nativos de CPU, NVIC, SysTick e DWT,
+na dona sob BQL entre fatias, com contadores icount balanceados e sem replay.
+Conferem modelo, container, vínculos e dispositivos realizados antes de
+modificar estado. Um reset já em curso é recusado. A concessão preparada
+é cancelada junto aos contadores nativos; o chamador termina o pareamento
+icount e prepara novamente antes de executar. Cancelar uma concessão não
+pode virar execução ou avançar o relógio.
+
+SYSTEM preserva o contador local da API; POWER o zera. Ambos preservam
+o relógio compartilhado, frequência, RAM/flash, mapeamentos e periféricos
+externos. Os níveis externos ainda altos são guardados e reaplicados pelo
+GPIO público do container após reset do NVIC/CPU. Pendências de pulsos e
+estado ativo são descartados; fontes ainda assertadas voltam a pendentes,
+com IRQs inicialmente desabilitadas conforme o reset nativo.
+
+Pedidos do cliente anteriores à fronteira do reset são descartados; os
+publicados depois permanecem. Não se sobrescrevem flags nativas de saída
+ou trabalho pendente. Pontos GDB e configuração de passo são preservados;
+o ponteiro/flags do watchpoint atingido são limpos. A vida dos objetos e
+coordenação dos produtores externos continuam sendo do chamador.
+
+O probe `reset` cobre seis resets: três POWER e três SYSTEM, em execução
+normal, handler ativo, WFI, watchpoint e lockup reais. Verifica vetores de
+boot, SP/PC/Thumb, máscaras, MPU, D0, SysTick/DWT, NVIC, contador local e
+global, pontos de depuração, frequência e preservação de SRAM/flash/GPIO/RCC.
+Uma IRQ mantida alta atravessa SYSTEM e entra de fato no handler quando
+habilitada. O frame da exceção permanece na SRAM após POWER. Um breakpoint
+no boot após reset do watchpoint confirma que a causa antiga foi descartada.
+O contador bruto final deve ser dez, excluindo as concessões canceladas.
+
+Os controles `--reset-control erase-system-counter`, `lose-level`,
+`stale-hit`, `keep-budget` e `skip-systick` precisam falhar nos dois relógios.
+Evidências em `results/2026-12-19-tcg-reset-*`. Este reset pertence à
+fronteira da CPU; o Core ainda precisa coordenar o reset da placa e de seus
+periféricos. Tabela pública, estado/save-load, serviços nativos restantes,
+criação/destruição, execução na thread do Core e aceite das cinco velocidades
+continuam pendentes. A implementação reutiliza o reset nativo retido, sem
+alterar os EXE/DLL aceitos.

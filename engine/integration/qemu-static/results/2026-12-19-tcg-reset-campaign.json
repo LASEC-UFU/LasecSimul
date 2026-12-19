@@ -1,0 +1,92 @@
+{
+  "passed": true,
+  "scope": "two positive native ARM reset component runs and ten fixture-only defects rejected; not whole-board reset, full API, foreign-producer admission, production or lifecycle acceptance",
+  "checks": [
+    {
+      "clock": "legacy",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-legacy.json",
+      "sha256": "c8f75f5a852e77297d9b9afe2f89eace31da1daad48dd42c25dcf01398bb2906",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "legacy",
+      "control": "erase-system-counter",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-legacy-erase-system-counter.json",
+      "sha256": "700efe0f3b2b0ca01c7ce3e3fdd048e71c5aeba84501a4cb91df70314b940403",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "legacy",
+      "control": "lose-level",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-legacy-lose-level.json",
+      "sha256": "f73a38f2f9d77a4705fa3be29d8bd33f2e9ba6600f2ab5551b162d7f22544403",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "legacy",
+      "control": "stale-hit",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-legacy-stale-hit.json",
+      "sha256": "3ecfe392affeffe4ac7d460f8c5786ce6cf19b0b11713f1f94aef5f66217a2fb",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "legacy",
+      "control": "keep-budget",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-legacy-keep-budget.json",
+      "sha256": "7197cb077b302d313b27e11e6b3bb4bb90fa2008d57cd8290dacc0202b68a962",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "legacy",
+      "control": "skip-systick",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-legacy-skip-systick.json",
+      "sha256": "c0d43634ccdb4bdc25738cae563f3a9e7c96d5c85a17897b66988ac6972f51c5",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "rational",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-rational.json",
+      "sha256": "fe2cf16441b36717f5ca5380b807b131c2cb8583ecdeeeb483a015592f2eb299",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "rational",
+      "control": "erase-system-counter",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-rational-erase-system-counter.json",
+      "sha256": "da95ff7519849aae46cee428619db8c90188ebdf01dc0becf9cb027a4a06573f",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "rational",
+      "control": "lose-level",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-rational-lose-level.json",
+      "sha256": "9f5ce875adc824f6d89d40bb93eb7fdd37bd2be63bfd72d29c9c2bb554ed195c",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "rational",
+      "control": "stale-hit",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-rational-stale-hit.json",
+      "sha256": "6c71b5afeded2a385a03e126b12162a9fb036d9d3ae2d1373b7fe93244da0153",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "rational",
+      "control": "keep-budget",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-rational-keep-budget.json",
+      "sha256": "609383500ab3996f84e8907d632b86ba2a42d2de29c068884046fd634eb30035",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "rational",
+      "control": "skip-systick",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-reset-rational-skip-systick.json",
+      "sha256": "fdd3b6a2f47da4cebc915e25015ffd735a104177d48e2d9a60a20cc72b99c563",
+      "expectedOutcome": true
+    }
+  ],
+  "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/out-module')\nroot=Path('engine/integration/qemu-static/results');checks=[];sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nfor clock in ['legacy','rational']:\n    for control in ['normal','erase-system-counter','lose-level','stale-hit','keep-budget','skip-systick']:\n        d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe='reset',reset_control=control)\n        p=root/('2026-12-19-tcg-reset-'+clock+('' if control=='normal' else '-'+control)+'.json');p.write_text(json.dumps(d,indent=2)+'\\n')\n        if control=='normal':assert d['passed'] and d['checks']>=313 and len(d['resetStates'])==6\n        else:\n            assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n            expr={'erase-system-counter':'bridge.cycles==(kind==LQ_RESET_POWER ? 0 : cycles)', 'lose-level':'get(cpu,0xe000e200)==(held_irq ? 2 : 0)', 'stale-hit':'!cpu->watchpoint_hit', 'keep-budget':'!cpu->icount_budget&&!cpu->icount_extra', 'skip-systick':'!(get(cpu,0xe000e010)&3)'}[control]\n            assert 'TCG reset fault injection:' in d['output'] and expr in d['output']\n        checks.append({'clock':clock,'control':control,'report':str(p),'sha256':sha(p),'expectedOutcome':True})\n        print('verified',clock,control,flush=True)\n(root/'2026-12-19-tcg-reset-campaign.json').write_text(json.dumps({'passed':True,'scope':'two positive native ARM reset component runs and ten fixture-only defects rejected; not whole-board reset, full API, foreign-producer admission, production or lifecycle acceptance','checks':checks,'driverSource':Path(__file__).read_text(),'driverSha256':sha(Path(__file__))},indent=2)+'\\n')\n",
+  "driverSha256": "06b4adebe2ad5144ed5daf2324c401ebde65b506f7131435a8e64d6047815d8c"
+}
