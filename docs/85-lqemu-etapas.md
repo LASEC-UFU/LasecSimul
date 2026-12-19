@@ -5345,3 +5345,53 @@ binário distribuído foi promovido. CPUState/dispositivos/RAM, referências
 globais, fechamento de produtores, unload, adaptador CPU/TCG, descritores,
 fila de eventos, sinais, I2S/DMA, segunda MCU e aceite integral das cinco
 velocidades até 3× continuam pendentes. As etapas originais permanecem abertas.
+
+### 19/12/2026 — Primitiva de fatias TCG com Thumb real
+
+Iniciado o adaptador real da etapa 2 em `engine/cpu/tcg/`. A primitiva
+`lq_tcg_run_prepared` aplica um limite explícito à fatia já preparada pelo
+scheduler, sem aumentar esse orçamento. Roda somente na thread dona, fora
+do BQL, com icount preciso e sem replay. Ponteiros inválidos, contexto errado,
+execução já ativa ou contadores inconsistentes são recusados antes de alterar
+CPU/resultado. O par `icount_prepare_for_run`/`icount_process_data` continua
+sendo responsabilidade do chamador. Zero não chama o executor.
+
+`test_tcg_prepared_run.py` compila um executável de componente com os objetos
+do produtor aceito sem áudio. Substitui somente o `main`, acrescenta os dois
+objetos de fixture/primitiva e usa `--wrap=tcg_cpu_exec` para conduzir a chamada
+real do TCG. O código Thumb é carregado na SRAM do Cortex-M4. A execução
+continua no loop/thread real do QEMU; não é a CPU sintética da conformidade
+anterior. O script confere hashes dos objetos e dos EXE/DLL antes/depois e
+vincula o produtor ao aceite fornecido, preservando comandos de compilação,
+link e execução, hashes da ferramenta, fixture e primitiva.
+
+[M] Passaram **94 verificações em cada modo de relógio, legado e racional**,
+com dez orçamentos `0, 1, 2, 3, 7, 31, 255, 65535, 65536, 70001`.
+PC e registrador são conferidos por um oráculo C durante a execução e por
+outro no relatório Python. Uma única chamada concedeu e consumiu 70.001
+unidades, comprovando a passagem real pelo decrementador de 16 bits, não
+somente a soma de várias fatias menores.
+
+Também passaram pedido de saída já pendente sem instrução executada, zero
+sem chamar o TCG, recusas de contexto/argumentos com resultado intacto e
+pedido `UINT64_MAX` limitado a três unidades previamente preparadas. Um
+programa separado faz leitura, incremento e escrita MMIO: ambos os callbacks
+publicam a contagem intermediária, somando quatro unidades publicadas dentro
+da fatia de oito. A primitiva ainda relata oito consumidas, apesar de
+`icount_budget` mudar durante a execução. WFI para após uma unidade diante
+de orçamento 16, preservando o estado `halted` e a exceção real. Total por
+campanha: **201.383 unidades**, incluindo esses controles.
+
+Evidências em `engine/integration/qemu-static/results/2026-12-19-tcg-prepared-slices.json`
+e `2026-12-19-tcg-prepared-slices-rational.json`. A primitiva ainda não foi
+instalada na composição EXE/DLL do perfil; seus hashes aceitos permanecem
+os mesmos. O executável de componente não substitui esse produtor nem
+constitui novo aceite composto do produto.
+
+As unidades do decrementador podem incluir avanço intencional de espera;
+não são automaticamente instruções aposentadas ou ciclos físicos. Não foi
+registrada uma tabela `LqCpuEngine` parcial. Criação/destruição, memória,
+IRQ/wakeup, saída pedida por outra thread durante execução, depuração,
+save/load, contadores públicos e timestamps `LqCpuHost` continuam necessários
+para concluir o adaptador. A etapa 2 e as demais etapas permanecem abertas;
+esse teste não é aceite das cinco velocidades do sistema inteiro.

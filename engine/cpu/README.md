@@ -5,8 +5,12 @@ trocar o mecanismo de execução não muda periférico nenhum.
 
 | Mecanismo | Arquiteturas | Situação |
 |---|---|---|
-| `tcg/` | ARM (Cortex-M), Xtensa (ESP32, S3), RISC-V (C3, C6) | sobre o TCG do QEMU de referência (etapa 2) |
+| `tcg/` | ARM primeiro; Xtensa e RISC-V planejados | primitiva de fatias limitada testada com Thumb real; backend completo da API ainda pendente |
 | `avr/` | AVR | interpretador ou TCG, conforme o protótipo P4 |
 
 Regra da interface: nenhuma chamada por instrução. A CPU executa até gastar um orçamento de ciclos, dormir, ou encontrar algo que
 só o MCU Engine resolve (um acesso de MMIO que precisa de evento, uma interrupção nova).
+
+A primitiva e seus pré-requisitos estão em [tcg/README.md](tcg/README.md).
+Ela ainda não registra um mecanismo `tcg-arm` na tabela pública. Os testes
+atuais de conformidade da API pública continuam usando a CPU sintética.
