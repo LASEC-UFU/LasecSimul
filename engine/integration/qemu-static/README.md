@@ -1371,3 +1371,27 @@ includes próprios compilados, lifecycle e sockets. Resultado:
 `results/2026-12-19-io-cleanup.json`, 146 outputs/120 compilados/73 exclusões,
 691 objetos/690 fontes/710 inclusões. Mapeamentos/handles vNext-B, timers
 emprestados, fila/retirada integral de CPUs, RAM e unload continuam pendentes.
+
+## Atendimento de CPU durante a limpeza de I/O
+
+O Core negocia `lqemu_stop_protocol() == 2` quando
+`LASECSIMUL_LQEMU_DRAIN_THROUGH_IO=1` e IO_CLEANUP=1. A fibra para o firmware,
+mas atende callbacks enquanto o I/O limpa seus serviços. A thread de I/O
+espera a drenagem final e desassociação da dona antes de retornar. O Core
+mantém a instância em timeout e permite nova tentativa na dona. Hosts/DLLs
+anteriores ou o pré-requisito ausente mantêm o protocolo anterior.
+
+`stm32-stop-protocol.mjs` cobre carga sem executar firmware, seis recargas,
+sessão pausada e junções nativas: 107 checks com dois pedidos run_on_cpu
+reais por instância e 99 sem essa injeção de I/O. O teste controlado Windows
+compara o Core anterior, exige callback da dona durante I/O bloqueado e
+timeout seguido de nova tentativa. `test_stop_protocol_interop.py` cobre
+Core/DLL anteriores e ausência de IO_CLEANUP.
+
+O gate recebe --stop-protocol-lifecycle/normal/native/interop/legacy,
+--stop-protocol-reference-dir e --stop-protocol-reference-acceptance.
+Reexecuta os contratos nativos e vincula produtores, fontes, objetos,
+assertions ativas e ordem I/O → drenagem/detach → RCU. Resultado em
+`results/2026-12-19-stop-protocol.json`: 149 outputs/123 compilados/73 exclusões,
+691 objetos/690 fontes/713 inclusões. A barreira contra todos os produtores,
+retirada completa de CPU/dispositivos/RAM, transporte e unload seguem pendentes.

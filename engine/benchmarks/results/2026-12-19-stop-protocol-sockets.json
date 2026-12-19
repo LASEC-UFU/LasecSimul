@@ -1,0 +1,203 @@
+{
+  "passed": true,
+  "rounds": 6,
+  "expectedClosed": true,
+  "port": 60056,
+  "ioCleanupRequested": true,
+  "checks": [
+    {
+      "passed": true,
+      "label": "reload 0 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 GDB listener occupied before stop"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 accepted GDB connection closed"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 GDB listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 cleanup marker matches socket behavior"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 GDB listener occupied before stop"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 accepted GDB connection closed"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 GDB listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 cleanup marker matches socket behavior"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 GDB listener occupied before stop"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 accepted GDB connection closed"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 GDB listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 cleanup marker matches socket behavior"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 GDB listener occupied before stop"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 accepted GDB connection closed"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 GDB listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 cleanup marker matches socket behavior"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 GDB listener occupied before stop"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 accepted GDB connection closed"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 GDB listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 cleanup marker matches socket behavior"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 actual firmware executed"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 GDB listener occupied before stop"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 accepted GDB connection closed"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 GDB listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 cleanup marker matches socket behavior"
+    }
+  ],
+  "instances": [
+    {
+      "before": {
+        "ok": false,
+        "error": "EADDRINUSE"
+      },
+      "after": {
+        "ok": true
+      },
+      "connectionClosed": true,
+      "logSha256": "d04dc972dced8a97ddcd971b768879759c47fbe76245921674b85e3c83dc4f1b"
+    },
+    {
+      "before": {
+        "ok": false,
+        "error": "EADDRINUSE"
+      },
+      "after": {
+        "ok": true
+      },
+      "connectionClosed": true,
+      "logSha256": "d04dc972dced8a97ddcd971b768879759c47fbe76245921674b85e3c83dc4f1b"
+    },
+    {
+      "before": {
+        "ok": false,
+        "error": "EADDRINUSE"
+      },
+      "after": {
+        "ok": true
+      },
+      "connectionClosed": true,
+      "logSha256": "d04dc972dced8a97ddcd971b768879759c47fbe76245921674b85e3c83dc4f1b"
+    },
+    {
+      "before": {
+        "ok": false,
+        "error": "EADDRINUSE"
+      },
+      "after": {
+        "ok": true
+      },
+      "connectionClosed": true,
+      "logSha256": "d04dc972dced8a97ddcd971b768879759c47fbe76245921674b85e3c83dc4f1b"
+    },
+    {
+      "before": {
+        "ok": false,
+        "error": "EADDRINUSE"
+      },
+      "after": {
+        "ok": true
+      },
+      "connectionClosed": true,
+      "logSha256": "d04dc972dced8a97ddcd971b768879759c47fbe76245921674b85e3c83dc4f1b"
+    },
+    {
+      "before": {
+        "ok": false,
+        "error": "EADDRINUSE"
+      },
+      "after": {
+        "ok": true
+      },
+      "connectionClosed": true,
+      "logSha256": "d04dc972dced8a97ddcd971b768879759c47fbe76245921674b85e3c83dc4f1b"
+    }
+  ],
+  "binary": {
+    "exeSha256": "01641f6f695fd4dc7fcf13b3b533ec9663cc7bb7beee9c7dbd4bbfed75d0b6db",
+    "dllSha256": "c7fc04047457686037d60d8216ee1c616e3dd99cc4bce85f6364a2f55d4a5f07"
+  },
+  "coreSha256": "789b984e1f4e079096bf1b0be8d6590944e4eb4eaa1a0c7d7c214e0f6cf00af4",
+  "fixtureSha256": "46b3bc859bff4d1404eabcaef1b48e044eca8ddceb92e9c35a10af95a3d348c3"
+}

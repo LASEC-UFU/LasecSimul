@@ -197,6 +197,8 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
     project_cpu_work(current_or_upstream, outputs, inputs)
     from stage_simul_cleanup import project as project_simul_cleanup
     project_simul_cleanup(current_or_upstream, outputs, inputs)
+    from stage_stop_protocol import project as project_stop_protocol
+    project_stop_protocol(current_or_upstream, outputs, inputs)
     # The memory root is now wholly owned, not assembled from upstream bodies.
     # Its explicit include list is also the installation list for its own units.
     runtime_source = Path(__file__).with_name("memory-runtime.c")

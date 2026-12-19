@@ -185,6 +185,44 @@ void testInprocStopWaitsForNativeThreadCleanup() {
     setEnvironment("LASECSIMUL_INPROC_TEST_EVENTS", "");
     CloseHandle(entered); CloseHandle(release); CloseHandle(completed);
 }
+
+void testInprocStopServicesOwnerThroughIoCleanup() {
+    const std::string prefix = "lasecsimul-inproc-io-test-" + std::to_string(GetCurrentProcessId());
+    HANDLE entered = CreateEventA(nullptr, TRUE, FALSE, (prefix+"-entered").c_str());
+    HANDLE release = CreateEventA(nullptr, TRUE, FALSE, (prefix+"-release").c_str());
+    HANDLE completed = CreateEventA(nullptr, TRUE, FALSE, (prefix+"-completed").c_str());
+    HANDLE ownerWork = CreateEventA(nullptr, TRUE, FALSE, (prefix+"-owner-work").c_str());
+    HANDLE ioRelease = CreateEventA(nullptr, TRUE, FALSE, (prefix+"-io-release").c_str());
+    HANDLE ioRequested = CreateEventA(nullptr, TRUE, FALSE, (prefix+"-io-requested").c_str());
+    assert(entered && release && completed && ownerWork && ioRelease && ioRequested);
+    setEnvironment("LASECSIMUL_QEMU_INPROC", "fiber");
+    setEnvironment("LASECSIMUL_INPROC_TEST_EVENTS", prefix.c_str());
+    setEnvironment("LASECSIMUL_INPROC_TEST_PROTOCOL", "1");
+    QemuProcessManager manager;
+    manager.start(QemuLaunchSpec{std::string(INPROC_LIFECYCLE_FAKE_DIR)+"/qemu-system-probe.exe", {}});
+    // No drive() call: shutdown must create the owner solely to service work.
+    const bool premature = manager.stop(std::chrono::milliseconds(100));
+    const bool requested = WaitForSingleObject(ioRequested, 0) == WAIT_OBJECT_0;
+    const bool serviced = WaitForSingleObject(ownerWork, 0) == WAIT_OBJECT_0;
+    if (premature || !requested || !serviced || !manager.isRunning()) {
+        // Release controlled waits before reporting a negative producer: its
+        // native TLS destructor may otherwise keep Windows' loader lock held.
+        SetEvent(ioRelease); SetEvent(release);
+        std::fprintf(stderr, "FAIL: in-process stop must service owner work while I/O cleanup waits; requested=%d serviced=%d\n", requested, serviced);
+        std::exit(1);
+    }
+    assert(WaitForSingleObject(entered, 0) == WAIT_TIMEOUT);
+    SetEvent(ioRelease); SetEvent(release);
+    assert(manager.stop(std::chrono::seconds(2)));
+    assert(WaitForSingleObject(completed, 0) == WAIT_OBJECT_0);
+    assert(manager.stop(std::chrono::milliseconds(0)));
+    std::printf("OK: I/O request pending=1 owner-serviced=1 timeout=1 retry=1 native-joined=1\n");
+    setEnvironment("LASECSIMUL_QEMU_INPROC", "");
+    setEnvironment("LASECSIMUL_INPROC_TEST_EVENTS", "");
+    setEnvironment("LASECSIMUL_INPROC_TEST_PROTOCOL", "");
+    CloseHandle(entered); CloseHandle(release); CloseHandle(completed);
+    CloseHandle(ownerWork); CloseHandle(ioRelease); CloseHandle(ioRequested);
+}
 #endif
 
 } // namespace
@@ -202,6 +240,7 @@ int main(int argc, char** argv) {
     testFailedCreateDoesNotMutateSpec(argv[0]);
 #ifdef INPROC_LIFECYCLE_FAKE_DIR
     testInprocStopWaitsForNativeThreadCleanup();
+    testInprocStopServicesOwnerThroughIoCleanup();
 #endif
     std::printf("OK: QemuProcessManager fake process lifecycle passed.\n");
     return 0;

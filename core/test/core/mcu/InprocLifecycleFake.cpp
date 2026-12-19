@@ -9,6 +9,10 @@
 
 namespace {
 std::atomic<bool> shutdownRequested{false};
+std::atomic<bool> stopRequested{false}, workRequested{false}, workDone{false}, ioDone{false}, detached{false};
+std::atomic<bool> protocol{false};
+void *hostFiber = nullptr;
+DWORD ownerThread = 0;
 struct ThreadCleanup {
     HANDLE entered, release, completed;
     ThreadCleanup() {
@@ -31,15 +35,54 @@ struct ThreadCleanup {
 
 extern "C" {
 __declspec(dllexport) int lqemu_main(int, char**) {
+    // Both old and new hosts see the same pending I/O request. The test must
+    // not make an old host's request disappear merely because it lacks ABI 2.
+    protocol.store(GetEnvironmentVariableA("LASECSIMUL_INPROC_TEST_PROTOCOL", nullptr, 0) != 0);
     thread_local ThreadCleanup cleanup;
     (void)cleanup;
     while (!shutdownRequested.load()) Sleep(1);
+    if (protocol) {
+        char prefix[128];
+        if (!GetEnvironmentVariableA("LASECSIMUL_INPROC_TEST_EVENTS", prefix, sizeof(prefix))) std::terminate();
+        workRequested.store(true);
+        HANDLE requested = OpenEventA(EVENT_MODIFY_STATE, FALSE, (std::string(prefix)+"-io-requested").c_str());
+        if (!requested) std::terminate();
+        SetEvent(requested); CloseHandle(requested);
+        while (!workDone.load()) Sleep(1);
+        HANDLE release = OpenEventA(SYNCHRONIZE, FALSE, (std::string(prefix)+"-io-release").c_str());
+        if (!release || WaitForSingleObject(release, INFINITE) != WAIT_OBJECT_0) std::terminate();
+        CloseHandle(release);
+        ioDone.store(true);
+        while (!detached.load()) Sleep(1);
+    }
     return 0;
 }
 __declspec(dllexport) void lqemu_shutdown() { shutdownRequested.store(true); }
 __declspec(dllexport) void lqemu_set_fiber(int) {}
 __declspec(dllexport) unsigned lqemu_abi() { return 1; }
-__declspec(dllexport) void lqemu_set_host(void*, void (*)(void*), void*) {}
-__declspec(dllexport) void* lqemu_vcpu_arg() { return nullptr; }
-__declspec(dllexport) void lqemu_vcpu_main(void*) {}
+__declspec(dllexport) unsigned lqemu_stop_protocol() {
+    protocol = GetEnvironmentVariableA("LASECSIMUL_INPROC_TEST_PROTOCOL", nullptr, 0) != 0;
+    return protocol ? 2 : 0;
+}
+__declspec(dllexport) void lqemu_vcpu_prepare_stop() { stopRequested.store(true); }
+__declspec(dllexport) void lqemu_set_host(void *host, void (*)(void*), void*) {
+    hostFiber = host; ownerThread = GetCurrentThreadId();
+}
+__declspec(dllexport) void* lqemu_vcpu_arg() { return protocol ? &stopRequested : nullptr; }
+__declspec(dllexport) void lqemu_vcpu_main(void*) {
+    if (!protocol || GetCurrentThreadId() != ownerThread) std::terminate();
+    while (!ioDone.load()) {
+        if (stopRequested.load() && workRequested.load() && !workDone.load()) {
+            if (GetCurrentThreadId() != ownerThread) std::terminate();
+            char prefix[128];
+            if (!GetEnvironmentVariableA("LASECSIMUL_INPROC_TEST_EVENTS", prefix, sizeof(prefix))) std::terminate();
+            HANDLE event = OpenEventA(EVENT_MODIFY_STATE, FALSE, (std::string(prefix)+"-owner-work").c_str());
+            if (!event) std::terminate();
+            SetEvent(event); CloseHandle(event);
+            workDone.store(true);
+        }
+        SwitchToFiber(hostFiber);
+    }
+    detached.store(true);
+}
 }

@@ -1,0 +1,116 @@
+{
+  "passed": true,
+  "rounds": 6,
+  "checks": [
+    {
+      "passed": true,
+      "label": "reload 0 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 0 legacy producer removed before unmap"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 1 legacy producer removed before unmap"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 2 legacy producer removed before unmap"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 3 legacy producer removed before unmap"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 4 legacy producer removed before unmap"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 fiber never entered"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 listener allocated"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 listener released"
+    },
+    {
+      "passed": true,
+      "label": "reload 5 legacy producer removed before unmap"
+    }
+  ],
+  "logs": [
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=legacy\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=0 synchronous=0 exclusive=0 observedPending=0\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] o laço principal terminou (0)\n"
+  ],
+  "coreSha256": "789b984e1f4e079096bf1b0be8d6590944e4eb4eaa1a0c7d7c214e0f6cf00af4",
+  "fixtureSha256": "8c84acc009258a633758db08242a65caa974b1c7d15f36f26b44923fff015142",
+  "binary": {
+    "exeSha256": "01641f6f695fd4dc7fcf13b3b533ec9663cc7bb7beee9c7dbd4bbfed75d0b6db",
+    "dllSha256": "c7fc04047457686037d60d8216ee1c616e3dd99cc4bce85f6364a2f55d4a5f07"
+  }
+}

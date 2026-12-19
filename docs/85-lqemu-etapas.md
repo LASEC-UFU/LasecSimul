@@ -4511,3 +4511,71 @@ precisa manter a CPU disponível para tarefas produzidas pela própria limpeza,
 tratar a fila de uma CPU nunca executada e retirar espaços/objetos/dispositivos,
 RAM e mapeamentos/handles do transporte. Não há autorização de FreeLibrary,
 revisão integral de licenças ou aceite da velocidade efetiva de 1,00× a 3,00×.
+
+## CPU disponível durante a limpeza de I/O — 19/12/2026
+
+Parar a fibra antes de limpar I/O não permite concluir um pedido síncrono
+produzido pela própria limpeza. O Core agora negocia o protocolo 2 pela função
+opcional `lqemu_stop_protocol`. Ele só é ativado com
+`LASECSIMUL_LQEMU_DRAIN_THROUGH_IO=1` e `LASECSIMUL_LQEMU_IO_CLEANUP=1`, em
+DLL nativa Windows. Sem a função, sem o pré-requisito ou sem negociação pelo
+host, permanece o protocolo anterior. A opção continua experimental.
+
+A fibra para de executar firmware, reconhece a parada e passa a processar
+somente a fila de callbacks da CPU. O Core continua retomando essa fibra na
+mesma thread enquanto o I/O encerra seus serviços. Depois que a limpeza
+retorna, a fibra faz a drenagem final, desassocia RCU/TLS/TCG e sinaliza sua
+conclusão sob BQL. A thread de I/O espera esse sinal antes de retornar e antes
+de o caminho legado desmontar seu mapeamento. A condição usada nessa espera
+é destruída após o waiter recuperar a BQL, sem acesso posterior pela dona.
+
+Uma carga nunca executada também ganha uma fibra somente para atender esses
+callbacks, com o pedido de parada definido antes de sua entrada. O teste
+observou **zero no tempo do Core antes e depois** desse encerramento. Cada
+fibra retorna em sua própria thread nativa; a fibra criada apenas para parar
+pode ter uma dona diferente da worker usada pelas cargas que executam firmware.
+
+O autoteste opcional `LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST=1` envia dois
+pedidos reais de run_on_cpu a partir da thread de I/O: um antes e outro depois
+de qemu_cleanup. Ambos usam estado na pilha do chamador e verificam conclusão
+na CPU dona. Nas oito instâncias do lifecycle, retornaram **16 pedidos**.
+O teste passou **107 checks** e outros **99** com essa injeção de I/O
+desligada. A drenagem final de trabalho e sua injeção própria continuam
+verificadas separadamente; não houve descarte de pedidos síncronos.
+
+O teste Windows controlado bloqueia a limpeza de I/O depois de pedir trabalho
+à dona. stop expira mantendo a instância viva, o callback é atendido e, após
+liberar os eventos, uma nova tentativa conclui a fibra e a junção nativa/TLS.
+O mesmo pedido é produzido com o componente Core anterior preservado:
+ele registra requested=1, serviced=0 e é recusado pelo teste. O harness libera
+os eventos antes de sair no controle negativo, evitando deixar o destrutor
+TLS bloqueado durante o encerramento do processo Windows.
+
+Foram testados Core antigo com DLL nova, DLL antiga com Core novo e o
+pré-requisito de I/O ausente, com seis recargas em cada caso. Nenhum entra
+indevidamente no novo protocolo. Seis recargas com conexão GDB real confirmam
+fechamento e reutilização da mesma porta também no protocolo novo; os
+controles anteriores continuam retendo o socket. No transporte legado,
+seis cargas sem executar firmware passaram 24 checks com o novo protocolo,
+incluindo callbacks antes/depois da limpeza e conclusão antes do unmap.
+
+Aceites em `engine/integration/qemu-static/results/2026-12-19-stop-protocol*`;
+evidências em `engine/benchmarks/results/2026-12-19-stop-protocol-*`.
+Inventário: **691 objetos, 690 fontes e 713 inclusões; 149 outputs,
+123 compilados e 73 exclusões**. As implementações da fila e os avisos
+originais continuam preservados; as novas unidades e a interface são próprias,
+GPL-3.0-or-later.
+
+Ainda não há barreira de admissão para todos os produtores de trabalho.
+A fila vazia observada no fim dos testes não autoriza liberar uma CPU diante
+de produtores externos não encerrados. Retirada dos espaços/objetos de CPU,
+dispositivos, RAM, mapeamentos/handles vNext-B, unload, adaptador completo
+do motor e velocidades efetivas de 1,00× a 3,00× continuam pendentes.
+
+O aceite composto passou com os mesmos EXE/DLL/Core medidos: 56 comparações
+de firmware, seis recargas/MMIO com 109 checks, seis casos GDB funcionais,
+duas placas, QMP/I/O, contratos de memória/API/interfaces, 12 execuções CPU/FP,
+22 testes do motor e os dois testes específicos do Core. A regressão anterior
+de junção nativa/TLS foi reexecutada contra seu componente preservado e passou.
+A auditoria conserva 258 revisões, 142 heranças, 57 gerados e seis expressões
+pendentes. Não há aprovação integral de licenças ou de distribuição.

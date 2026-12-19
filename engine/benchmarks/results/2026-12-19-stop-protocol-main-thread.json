@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "scope": "controlled entry/TLS teardown regression plus real DLL reloads; no module unload or complete QEMU resource cleanup approval",
+  "coreSha256": "789b984e1f4e079096bf1b0be8d6590944e4eb4eaa1a0c7d7c214e0f6cf00af4",
+  "fakeDllSha256": "470ee5fa44203c0aef29889906b2778d44b9e56868f1ed3e989cfdafb2698ca2",
+  "legacySourceCommit": "987a28878e7860a1e86ea9044a8f216e5c258ee5",
+  "legacySourceSha256": "617738e478cfea9b51cb1e52644cf981f4c3a2b36ac62dff19c9fb318c6b013c",
+  "inputs": {
+    "core/src/mcu/qemu/QemuProcessManager.cpp": "f4c47ff5ce771c65973cfa1f415af34fde319965dab3eccc91ac15613e3d8596",
+    "core/test/core/mcu/QemuProcessManagerTest.cpp": "3ea3ac6c0aee88ba7171e3aa6532cbca8986d4e4374cd26c4efab6cd0758aa87",
+    "core/test/core/mcu/InprocLifecycleFake.cpp": "a23ac941f752e40cf5a0206ea871f68aad85772198fa878d867f084a240cee19",
+    "core/CMakeLists.txt": "32b71c23a36ede9773ed5004c09e466b081abddb852153391eed25d3f36fca80",
+    "engine/integration/inproc/thread-test-reference/CMakeLists.txt": "eb8dec7bd73e5e12cc0e1cbd08e203984e6fa9515b0b8ff727d12578906e3d46"
+  },
+  "fixtureSha256": "e8bf7948d3b3010df2d6e2d8f4312a521048a38ed1518464d126a2358950fbb4",
+  "runs": [
+    {
+      "producer": "current",
+      "executable": "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\qemu_process_manager_test.exe",
+      "executableSha256": "b6b4c2e7df395afee2d4040e8683b5e31ec911cbd59fc0514c13aff6a5caf590",
+      "returncode": 0,
+      "stdout": "OK: I/O request pending=1 owner-serviced=1 timeout=1 retry=1 native-joined=1\nOK: QemuProcessManager fake process lifecycle passed.\n",
+      "stderr": ""
+    },
+    {
+      "producer": "legacy-component",
+      "executable": "C:\\Temp\\lqemu-main-join-reference-build\\Release\\legacy_lifecycle_test.exe",
+      "executableSha256": "e0f43b6df57df4a4333b9c6515f7f420c42995107ed8f85f8ed746092119cb34",
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "FAIL: in-process stop must time out until native thread cleanup finishes\n"
+    }
+  ],
+  "nativeMainThreadsJoined": 8,
+  "lifecycleSha256": "e1ea3bc0239ebe388fdb7ab817f428f18c62f5f58bd9f61476cc11644ad5482d",
+  "runtimeAcceptanceSha256": "6e0aedc3ed9260ad32a5637d6ab69e69cec49707f8a0ae200d8db53d9bc30c1f"
+}

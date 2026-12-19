@@ -3,7 +3,7 @@
 static void lq_simul_cleanup(int status)
 {
     const char *enabled = getenv("LASECSIMUL_LQEMU_IO_CLEANUP");
-    if (!enabled || strcmp(enabled, "1") || !lqemu_inproc_vcpu_exited()) return;
+    if (!enabled || strcmp(enabled, "1") || !lqemu_inproc_vcpu_quiescent()) return;
     assert(bql_locked());
     CPUState *cpu;
     CPU_FOREACH(cpu) {
@@ -24,6 +24,8 @@ static void lq_simul_cleanup(int status)
     if (main_loop_idle_wake_hook == simuMainLoopWakeRequested) {
         main_loop_idle_wake_hook = NULL;
     }
+    lqemu_inproc_io_cleanup_begin();
     qemu_cleanup(status);
     fprintf(stderr, "[LQEMU] I/O services cleaned before transport unmap; heartbeat=0 wakeHook=0\n");
+    lqemu_inproc_io_cleanup_done();
 }

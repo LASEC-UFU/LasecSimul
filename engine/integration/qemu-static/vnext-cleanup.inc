@@ -5,7 +5,7 @@ static VMChangeStateEntry *lq_vnext_vm_handler;
 static void lq_vnext_cleanup(int status)
 {
     const char *enabled = getenv("LASECSIMUL_LQEMU_IO_CLEANUP");
-    if (!enabled || strcmp(enabled, "1") || !lqemu_inproc_vcpu_exited()) return;
+    if (!enabled || strcmp(enabled, "1") || !lqemu_inproc_vcpu_quiescent()) return;
     assert(bql_locked());
     CPUState *cpu;
     CPU_FOREACH(cpu) {
@@ -37,6 +37,8 @@ static void lq_vnext_cleanup(int status)
     }
     vnext_transport_ready = false;
     vnext_vm_started = false;
+    lqemu_inproc_io_cleanup_begin();
     qemu_cleanup(status);
     fprintf(stderr, "[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n");
+    lqemu_inproc_io_cleanup_done();
 }

@@ -722,6 +722,7 @@ public:
         const auto logPipe = reinterpret_cast<void* (*)()>(GetProcAddress(m_dll, "lqemu_log_pipe"));
         const auto abi = reinterpret_cast<unsigned (*)()>(GetProcAddress(m_dll, "lqemu_abi"));
         const auto setFiber = reinterpret_cast<void (*)(int)>(GetProcAddress(m_dll, "lqemu_set_fiber"));
+        const auto stopProtocol = reinterpret_cast<unsigned (*)()>(GetProcAddress(m_dll, "lqemu_stop_protocol"));
         if (!m_main || !m_setHost || !m_vcpuArg || !m_vcpuMain || !setFiber) {
             release();
             throw std::runtime_error("LQEMU: " + original + " sem as funções esperadas");
@@ -732,6 +733,7 @@ public:
             s_selfContained = abi && (abi() & 1u) != 0;
         }
         setFiber(1);
+        m_twoPhaseStop = m_prepareVcpuStop && m_shutdown && stopProtocol && stopProtocol() == 2;
         if (logPipe) {
             if (HANDLE pipe = static_cast<HANDLE>(logPipe())) {
                 m_reader = std::thread([shared = m_shared, pipe] {
@@ -764,20 +766,7 @@ public:
     bool drive() {
         std::lock_guard<std::mutex> guard(m_driveMutex); // stop() espera a fibra devolver a vez
         if (m_stopping || !m_shared->running.load(std::memory_order_acquire)) return false;
-        if (!m_vcpuFiber) {
-            void* cpu = m_vcpuArg();
-            if (!cpu) return false;
-            m_owner = GetCurrentThreadId();
-            void* host = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber(nullptr);
-            if (!host) return false;
-            m_hostFiber = host;
-            m_setHost(host, &Inproc::wake, m_shared.get());
-            m_vcpuFiber = CreateFiberEx(64 * 1024, 16 * 1024 * 1024, 0, &Inproc::vcpu, this);
-            m_cpu = cpu;
-            trace("fibra criada", m_vcpuFiber);
-            if (!m_vcpuFiber) return false;
-        }
-        if (GetCurrentThreadId() != m_owner) return false; // o estado por thread do QEMU é o da worker
+        if (!ensureFiber()) return false;
         SwitchToFiber(m_vcpuFiber);
         return true;
     }
@@ -790,7 +779,30 @@ public:
         {
             std::lock_guard<std::mutex> guard(m_driveMutex);
             m_stopping = true;
-            if (m_shared->running.load(std::memory_order_acquire) && m_vcpuFiber && !m_vcpuExited &&
+            if (m_twoPhaseStop && !m_vcpuExited && m_shared->running.load(std::memory_order_acquire)) {
+                // I/O cleanup can itself call run_on_cpu(). Keep servicing the
+                // owner fiber until cleanup releases it; never run guest code.
+                while (!ensureFiber()) {
+                    if ((m_vcpuFiber && GetCurrentThreadId() != m_owner) ||
+                        std::chrono::steady_clock::now() >= deadline) return false;
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
+                if (!m_vcpuExited) {
+                    trace("fibra encerrando", this);
+                    m_prepareVcpuStop();
+                    SwitchToFiber(m_vcpuFiber);
+                    if (!m_shutdownRequested) {
+                        m_shutdown();
+                        m_shutdownRequested = true;
+                    }
+                    while (!m_vcpuExited) {
+                        if (std::chrono::steady_clock::now() >= deadline) return false;
+                        SwitchToFiber(m_vcpuFiber);
+                        if (!m_vcpuExited) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                    }
+                    trace("fibra finalizada", this);
+                }
+            } else if (m_shared->running.load(std::memory_order_acquire) && m_vcpuFiber && !m_vcpuExited &&
                 m_prepareVcpuStop && GetCurrentThreadId() == m_owner) {
                 // Only the owning worker may resume this fiber: QEMU's TLS and
                 // RCU registration belong to that native thread. Stop before
@@ -805,7 +817,10 @@ public:
         if (m_shared->running.load(std::memory_order_acquire)) {
             if (!m_shutdown) return false; // biblioteca antiga: fica até o processo terminar
             trace("shutdown", this);
-            m_shutdown();
+            if (!m_shutdownRequested) {
+                m_shutdown();
+                m_shutdownRequested = true;
+            }
             trace("shutdown pedido", this);
             while (m_shared->running.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < deadline)
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -838,6 +853,21 @@ public:
     }
 
 private:
+    bool ensureFiber() {
+        if (m_vcpuFiber) return GetCurrentThreadId() == m_owner;
+        void* cpu = m_vcpuArg();
+        if (!cpu) return false;
+        void* host = IsThreadAFiber() ? GetCurrentFiber() : ConvertThreadToFiber(nullptr);
+        if (!host) return false;
+        m_owner = GetCurrentThreadId();
+        m_hostFiber = host;
+        m_cpu = cpu;
+        m_setHost(host, &Inproc::wake, m_shared.get());
+        m_vcpuFiber = CreateFiberEx(64 * 1024, 16 * 1024 * 1024, 0, &Inproc::vcpu, this);
+        if (m_vcpuFiber) trace("fibra criada", m_vcpuFiber);
+        return m_vcpuFiber != nullptr;
+    }
+
     // Um módulo novo por partida: a primeira carrega o arquivo; as seguintes, uma cópia dele com outro nome, numa pasta temporária.
     // As DLLs de que ele depende continuam vindo da pasta original.
     static HMODULE load(const std::string& original) {
@@ -947,6 +977,8 @@ private:
     void (*m_vcpuMain)(void*) = nullptr;
     void (*m_shutdown)() = nullptr;
     void (*m_prepareVcpuStop)() = nullptr;
+    bool m_twoPhaseStop = false;
+    bool m_shutdownRequested = false;
     std::thread m_reader;
     std::thread m_mainThread;
     std::mutex m_driveMutex;
