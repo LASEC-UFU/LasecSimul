@@ -30,7 +30,7 @@ final e o tratamento perceptivo do áudio ainda precisam de definição e valida
 resultados, timestamps e ordem dos eventos; medir tempo virtual/tempo real após o aquecimento; cobrir pausa/retomada,
 troca de fator, várias placas comunicando e cargas com áudio/DMA. A precisão temporal deve ser a mesma em todas as velocidades.
 A seleção de 3,00× é funcionalidade requerida; sustentá-la em cada carga depende de benchmark, não de uma suposição.
-Este registro acrescenta um requisito de produto/arquitetura; **não afirma que o seletor ou a aceleração já estejam implementados**.
+Este registro acrescenta um requisito de produto/arquitetura. O seletor e a medição separada de circuito/MCU foram implementados na extensão em 19/12/2026 (registro ao final); o aceite da aceleração do sistema inteiro continua pendente.
 
 Primeira correção de suporte (18/12/2026): o Core já possui `realTimeRate` para o ritmo do Scheduler. Ao mudar essa taxa,
 uma espera em curso podia continuar até o prazo calculado com a taxa anterior. O setter agora publica a mudança sob o
@@ -4787,3 +4787,31 @@ mantém 258 revisões, 142 heranças, 57 gerados e seis expressões pendentes.
 O aceite continua restrito ao perfil experimental; CPUState e suas alocações
 ARM, dispositivos, RAM, unload e velocidades efetivas até 3,00× não estão
 concluídos.
+
+### 19/12/2026 — Seletor de velocidade e medição na extensão
+
+Implementado o comando `lasecsimul.selectSimulationSpeed`, também acessível
+pela barra de status, com **1,00× (padrão), 1,50×, 2,00×, 2,50× e 3,00×**.
+A seleção grava `lasecsimul.simulation.realTimeRate`, configuração já enviada
+ao Core. O valor escolhido persiste no workspace (ou globalmente sem workspace);
+valores personalizados e zero/ilimitado continuam disponíveis nas configurações.
+O fator controla o ritmo solicitado, sem alterar os Hz nominais dos dispositivos.
+
+A barra mostra solicitação, taxa medida do circuito e taxa medida do primeiro
+MCU informado pela telemetria, separadamente. Usa `performance.now()` e uma
+janela superior a um segundo, sem timer ou IPC adicional. Reinício, pausa/parada,
+desconexão e mudança de fator descartam as leituras anteriores. Reinício apenas
+do MCU descarta imediatamente sua taxa sem apagar a do circuito; taxa medida
+zero aparece como 0,00×, nunca como ilimitada.
+
+Validação: compilação TypeScript da extensão, webview e labembed; compilação
+dos testes; 13 casos de `coreLifecycle.test.js`; teste do controlador compilado
+com API VS Code simulada cobrindo os cinco fatores, cancelamento, limpeza e
+exibição de circuito 3,00× com MCU 1,00×. Não foi realizado teste visual em um
+Extension Host nem benchmark do sistema completo nesta alteração.
+
+O aceite da aceleração integral permanece pendente: o modo legado de tempo
+real do MCU ainda admite dilatação de instruções sob carga. Selecionar 3,00×
+não comprova MCU, áudio, DMA e periféricos a 3,00× nem precisão de ciclos.
+Esta entrega não conclui teardown completo, auditoria de licenças, adaptador
+CPU, descritores/periféricos ou a segunda MCU das etapas seguintes.

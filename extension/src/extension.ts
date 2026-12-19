@@ -1,4 +1,5 @@
 import { initializeComponentManager } from "./catalog/componentManager";
+import { registerSimulationSpeed } from "./core/simulationSpeed";
 import { openComponentSettings } from "./ui/panels/ComponentSettingsPanel";
 import { openComponentManagerHelp } from "./ui/panels/ComponentHelpPanel";
 import * as vscode from "vscode";
@@ -2901,6 +2902,7 @@ async function setWireVoltageColors(enabled: boolean): Promise<void> {
 }
 
 export function activate(context: vscode.ExtensionContext): LasecSimulInteropApi {
+  registerSimulationSpeed(context);
   // PNG das fotos vetorizadas (rasterizedImages.ts) fica no armazenamento da extensão, não no temp.
   setRasterCacheDirectory(path.join(context.globalStorageUri.fsPath, "raster-cache"));
   rememberStartupRenderSetting();

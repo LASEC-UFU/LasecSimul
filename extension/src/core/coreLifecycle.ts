@@ -25,6 +25,7 @@ import { logSimulation, noteSimulationStatusChange } from "../diagnostics/simula
 import { canonicalPackagePinId } from "../ui/webview/componentSymbols";
 import { voltageProbesForProject } from "./voltageTelemetry";
 import { RollingRateSampler } from "./rollingRateSampler";
+import { sampleSimulationSpeed, clearSimulationSpeed } from "./simulationSpeed";
 import { buildFpgaPins, FpgaPortSpec } from "../fpga/fpgaPins";
 import { resolveFpgaToolchainConfig } from "../fpga/fpgaToolchain";
 import { readPlcNativeModule } from "../plc/artifact";
@@ -731,6 +732,7 @@ export function isReadableInstrument(typeId: string): boolean {
 }
 
 function clearTelemetrySnapshotsForDisconnect(): void {
+  clearSimulationSpeed();
   postRuntime({ version: 1, type: "componentReadout", readoutsByComponentId: {}, transportStatus: "disconnected" });
   postRuntime({ version: 1, type: "componentVisualState", statesByComponentId: {} });
   postRuntime({ version: 1, type: "boardOverlayReadouts", readoutsByKey: {}, visualStatesByKey: {}, transportStatus: "disconnected" });
@@ -1067,6 +1069,7 @@ async function pollSimulationRate(expectedGeneration?: number): Promise<void> {
     const { simulatedNs, mcuVirtualNs } = await state.coreClient.getSimulationTime();
     const wallMs = Date.now();
     const canPost = expectedGeneration === undefined || expectedGeneration === telemetryGeneration;
+    if (canPost) sampleSimulationSpeed(performance.now(), simulatedNs, mcuVirtualNs);
 
     const simResult = simulationRateSampler.sample(wallMs, simulatedNs);
     if (simResult.report && canPost) {
@@ -1245,6 +1248,7 @@ async function pollTelemetryFrame(expectedGeneration: number): Promise<void> {
 
   const wallMs = Date.now();
   const simResult = simulationRateSampler.sample(wallMs, frame.runtime.simulatedNs);
+  sampleSimulationSpeed(performance.now(), frame.runtime.simulatedNs, frame.runtime.mcuVirtualNs);
   if (simResult.report) postRuntime({ version: 1, type: "simulationRate", rate: simResult.rate });
   const mcuResult = mcuRateSampler.sample(wallMs, frame.runtime.mcuVirtualNs);
   if (mcuResult.report) postRuntime({ version: 1, type: "mcuRealTimeRatio", rate: mcuResult.rate });
@@ -1253,6 +1257,7 @@ async function pollTelemetryFrame(expectedGeneration: number): Promise<void> {
 export function startVoltageReadoutPolling(): void {
   if (state.voltageReadoutTimer) return;
   const generation = ++telemetryGeneration;
+  clearSimulationSpeed();
   lastTelemetryFrameGeneration = 0;
   simulationRateSampler.reset();
   mcuRateSampler.reset();
@@ -1277,6 +1282,7 @@ export function startVoltageReadoutPolling(): void {
 }
 
 export function stopVoltageReadoutPolling(clearVisuals = true): void {
+  clearSimulationSpeed();
   ++telemetryGeneration;
   lastTelemetryFrameGeneration = 0;
   if (state.voltageReadoutTimer) {
