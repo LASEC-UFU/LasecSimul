@@ -5165,3 +5165,47 @@ retirada MPU/debug continuam desligadas por padrão. Teardown completo de
 CPUState/dispositivos/RAM, referências globais e fechamento de produtores,
 unload, adaptador CPU, descritores/eventos/sinais, DMA, segunda MCU e aceite
 integral dos fatores de velocidade de 1× a 3× permanecem pendentes.
+
+### 19/12/2026 — Reconhecimento de avisos GNU completos na auditoria
+
+Corrigido o parser de notices: a cláusula GNU padrão termina em **“any later
+version.”**, e não necessariamente em “License.”. O padrão anterior deixava
+esses avisos completos como `unresolved-notice`. O reconhecimento novo exige
+a cláusula inteira de permissão, família GNU, versão, referência à FSF e
+opção explícita por versões posteriores. Não busca a palavra “later” em
+parágrafos de garantia para completar uma permissão incompleta.
+
+Foram reconhecidos **216 avisos já existentes**, sem reescrever bibliotecas:
+158 LGPL-2.1-or-later, 56 GPL-2.0-or-later e dois LGPL-2.0-or-later.
+O verificador confirmou cada testemunho nos comentários iniciais do mesmo
+arquivo compilado, admitindo os include guards anteriores ao comentário.
+Também confirmou que os bytes, conjunto de inputs, inventário, EXE/DLL e
+aceite associado permanecem idênticos aos da auditoria anterior.
+
+A conferência revelou ainda cinco textos com avisos GNU e permissivos;
+eles foram movidos de `none` para revisão, sem escolher silenciosamente uma
+das famílias: `block/monitor/bitmap-qmp-cmds.c`, `blockdev.c`,
+`block/qapi-sysemu.c`, `hw/block/hd-geometry.c` e `hw/core/loader.c`.
+O caso do loader também impediu que o novo reconhecimento substituísse o
+aviso permissivo já identificado pelo parser anterior.
+
+**Contagem atual da classificação:** 1.166 entradas sem atenção adicional;
+252 pendentes, sendo 47 revisões de texto, 142 heranças, 57 gerados e seis
+expressões. As 1.418 entradas continuam as mesmas. A contagem preliminar
+de 1.171/247 foi corrigida antes do aceite para incluir os cinco avisos
+mistos. Os números antigos de 955/463 ficam preservados nos relatórios
+históricos; isso não representa bibliotecas reescritas ou revisão jurídica
+concluída dos 1.166 casos.
+
+Evidências: `engine/integration/qemu-static/results/2026-12-19-complete-gnu-notice-audit.json`
+e `2026-12-19-complete-gnu-notice-delta.json`. O novo verificador reexecuta a
+auditoria, confere identidades e permite apenas os reconhecimentos explícitos
+e a sinalização mais conservadora de textos mistos. Não resolveu compatibilidade,
+exceções, termos por contribuição nem aprovação de distribuição.
+
+Passaram os 11 testes de notices (com subcasos de versões, alternativas,
+cláusulas incompletas, avisos mistos, exceções, CRLF e contribuições históricas).
+A suíte foi incluída no CTest; os **23 testes do motor** passaram. Core/EXE/DLL
+do produtor aceito continuam sem alteração. As demais etapas do LQEMU,
+incluindo teardown, adaptador, eventos, descritores, DMA e velocidade integral
+até 3×, continuam abertas.

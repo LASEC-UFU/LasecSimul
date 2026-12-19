@@ -1571,3 +1571,20 @@ históricos de ciclo de vida. Inventário: 166 outputs/140 compilados/73 exclus�
 globais, fechamento de produtores e unload continuam pendentes; as opções de
 retirada MPU/debug seguem desligadas por padrão. Não é conclusão do LQEMU nem
 aprovação de distribuição/licenças.
+
+### Reconhecimento de avisos GNU completos
+
+`integration/inproc/license_notices.py` reconhece a cláusula completa GNU
+que termina em “any later version.”, mantendo avisos incompletos e textos
+mistos em revisão. Os testes do parser fazem parte do CTest do motor.
+O relatório `results/2026-12-19-complete-gnu-notice-audit.json` reclassificou
+216 avisos presentes nos mesmos bytes compilados; cinco avisos GNU/permissivos
+passaram a pedir revisão. A contagem atual é 1.166 sem atenção adicional e
+252 pendentes (47 textos, 142 heranças, 57 gerados, seis expressões).
+
+`integration/inproc/verify_notice_reclassification.py` reexecuta a auditoria,
+confere o produtor aceito, preserva o conjunto/hashes dos inputs e exige os
+avisos reconhecidos nos comentários iniciais. A comparação está em
+`results/2026-12-19-complete-gnu-notice-delta.json`. Os relatórios anteriores
+permanecem preservados. Reconhecer um aviso não é reescrever uma biblioteca,
+resolver compatibilidade de licenças ou aprovar distribuição.

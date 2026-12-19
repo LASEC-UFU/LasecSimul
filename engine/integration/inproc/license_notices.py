@@ -25,10 +25,24 @@ def classify(text):
                          r'(?:under|terms of) the GNU (?:Lesser |Library )?General Public License)'
                          r'.*?(?:License\.|license\.|GPL v2\.|GPL,? version [\d.]+\.)', flat, re.I)
     notices = [n for n in notices if re.search(r'general public license|gnu (?:l?gpl)', n, re.I)]
+    # The standard grant ends in "later version.", not "License.". Match
+    # the complete permission clause, without borrowing later warranty prose.
+    notices += re.findall(
+        r'This (?:program|library) is free software; you can redistribute it and or '
+        r'modify it under the terms of the GNU (?:Lesser |Library )?General Public '
+        r'License as published by the Free Software Foundation; either version '
+        r'(?:2\.1|2\.0|3\.0|2|3) of the License, or \(at your option\) any later version\.',
+        flat, re.I)
     # Short notices ending in "version 2 or later" do not end with "License".
     notices += re.findall(r'(?:This work|This code) is licensed.*?\.', flat, re.I)
     notices = sorted(set(notices))
     if notices:
+        permissive = []
+        if re.search(r'permission is hereby granted', flat, re.I): permissive.append('MIT-style-notice')
+        if re.search(r'redistribution and use in source and binary forms', flat, re.I): permissive.append('BSD-style-notice')
+        if permissive:
+            return {'license': 'mixed-GNU-permissive-notices', 'attention': 'review',
+                    'notices': notices, 'permissiveNotices': permissive}
         results = set()
         for notice in notices:
             lesser = bool(re.search(r'lesser|library general|\blgpl\b', notice, re.I))
@@ -37,6 +51,8 @@ def classify(text):
             if not version:
                 results.add('unresolved-GPL-notice'); continue
             number = version[1] if '.' in version[1] else version[1]+'.0'
+            if family == 'GPL' and number == '2.1':
+                results.add('unresolved-GPL-notice'); continue
             if re.search(r'(?:any\s+)?later', notice, re.I):
                 results.add(f'{family}-{number}-or-later')
             elif re.search(r'either version 2.*?version 3', notice, re.I):

@@ -1,0 +1,3553 @@
+{
+  "passed": true,
+  "scope": "explicit notice recognition only; not rewrites, compatibility or distribution approval",
+  "beforeAuditSha256": "e99c02af7c11b94cc089df6f60eb8e65c1029dbb266c7f94a4a2e051c4f13823",
+  "afterAuditSha256": "0e56c574764f79c8f81fb54ac74189cedad5fd00581a00a4a6987a3a65445489",
+  "inventorySha256": "862643e310c2c51dd24f019e04cf8423921d3d708a289e7f8286487182a69364",
+  "acceptanceSha256": "507cc5996aee6f99b57cc15e51065ac33557319ca7754c72c33da14e729d039c",
+  "dllSha256": "db7c67596163c4f5487c92c3bca19223db3f8ecbefda233cde01370902183346",
+  "exeSha256": "af931337c92315348bb283b80087586ae7c38cd9b69661a75f6baa9917e1d07c",
+  "verifierSha256": "c604c62dfd522ad04d856cee0d2fd56f2d48c15fb484e9ef24149399f7a56cec",
+  "inputCount": 1418,
+  "recognizedGrants": 216,
+  "recognizedByLicense": {
+    "LGPL-2.1-or-later": 158,
+    "GPL-2.0-or-later": 56,
+    "LGPL-2.0-or-later": 2
+  },
+  "beforeAttention": {
+    "generated-review": 57,
+    "inheritance-review": 142,
+    "none": 955,
+    "review": 258,
+    "review-expression": 6
+  },
+  "afterAttention": {
+    "generated-review": 57,
+    "inheritance-review": 142,
+    "none": 1166,
+    "review": 47,
+    "review-expression": 6
+  },
+  "evidenceOnlyChanges": [],
+  "newlyFlaggedMixedNotices": [
+    {
+      "section": "sources",
+      "path": "block/monitor/bitmap-qmp-cmds.c",
+      "sha256": "831941aba9a711e658e55e03c4087e67dd66c28fce61da97a2103adac5d736dd",
+      "beforeLicense": "GPL-2.0-or-later",
+      "notices": [
+        "This work is licensed under the terms of the GNU GPL, version 2 or later."
+      ],
+      "permissiveNotices": [
+        "MIT-style-notice"
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "blockdev.c",
+      "sha256": "808e233aaf5261df9e4a429f5c7f392b8a07acd1f74f42278b09dcb6f052f5e4",
+      "beforeLicense": "GPL-2.0-or-later",
+      "notices": [
+        "This work is licensed under the terms of the GNU GPL, version 2 or later."
+      ],
+      "permissiveNotices": [
+        "MIT-style-notice"
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "block/qapi-sysemu.c",
+      "sha256": "2774ecb5b910b1ad2c3bbb4190fc46a3bd57ffcc87852b62c7bc09dec76e95aa",
+      "beforeLicense": "GPL-2.0-or-later",
+      "notices": [
+        "This work is licensed under the terms of the GNU GPL, version 2 or later."
+      ],
+      "permissiveNotices": [
+        "MIT-style-notice"
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/block/hd-geometry.c",
+      "sha256": "ff7a939be6ab471dc4fa385be6a2dc6c3ae19a22f04cf567295d09509fd2cfaa",
+      "beforeLicense": "GPL-2.0-or-later",
+      "notices": [
+        "This work is licensed under the terms of the GNU GPL, version 2 or later."
+      ],
+      "permissiveNotices": [
+        "MIT-style-notice"
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/loader.c",
+      "sha256": "e24842d172d181c6e3b11f6a4e2598d679444efc66ff83cd2ff65ef7fc3fa113",
+      "beforeLicense": "MIT-style-notice",
+      "notices": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ],
+      "permissiveNotices": [
+        "MIT-style-notice"
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "section": "sources",
+      "path": "authz/base.c",
+      "sha256": "12a12469c34f368c69e07e4fbebad304d78f90100b1d80a98e14e02955ee5189",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "authz/list.c",
+      "sha256": "ca3fd47056c3c3fe43d4d06192462401c73e9fd67e5d27ed88b73739929585c4",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "authz/listfile.c",
+      "sha256": "87f205437e3cfce2782c2f5c8657ba25a8449c6b51ddf5083c4053aee36eb006",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "authz/simple.c",
+      "sha256": "3448785580f39ed0d20807b16900cf63447712d15e778047ef43858957affb74",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "block/copy-before-write.c",
+      "sha256": "35fa44c134400499c1cf0a06af54a33417153902855e0c61af63cf5b5360c175",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "block/crypto.c",
+      "sha256": "10be944a8fcd7fdcd3747f66cc228927dc8d8a8dbb87ba6737aafa45cec4f451",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "block/graph-lock.c",
+      "sha256": "1211574810af389a8539e077c162fdf7fe44e52c89a97ddf02da4137bddae55e",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "block/preallocate.c",
+      "sha256": "09ba1513ce7a1131c772715f8b1904cdd2bf055e2351a4135ef3a8cfdebbc202",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "block/snapshot-access.c",
+      "sha256": "65d1a9159e38dae058e5d64215f651530798cb144c48eef22ce86d5c10dde9c2",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "@build/block/block-gen.c",
+      "sha256": "ae0350454ca389490920e45bd04534f7c5c4885be10aa85a3085950462720941",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "scsi/utils.c",
+      "sha256": "b1fe407fccb018a721db231e8bc8e29eeea8b1e03e78cb7682e153ab7dd77805",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "accel/tcg/cpu-exec-common.c",
+      "sha256": "d159bf30fa0094a6663c9a4bc650774166247c6a639f36ee0ae3b1cefcf5dcae",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "cpu-common.c",
+      "sha256": "200181fcf7e64a0af14b24b2b42f1830f6a291273926f2545cc1a3da5ff49648",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/acpi/acpi-stub.c",
+      "sha256": "bceada92e0ed97581626e34dd1bdc9c0e1c861a2c688657c1ae9176dd0079fd6",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/acpi/aml-build-stub.c",
+      "sha256": "d0598a6ad129d12ff344a3475fee3640af8761c396b82399abdeb52234d80207",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/cpu-common.c",
+      "sha256": "ffa63a56a0ffbd834acdb4d3842bc1e985e95bb03de01216225e613aaa35f0e1",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/cpu-sysemu.c",
+      "sha256": "7a878e26d993ad32a8ac3b6368544ebbd72e829395ddd26c4c3e2104bb247f1c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/fw-path-provider.c",
+      "sha256": "c272ab59bcb5b02f62d54c7e4a8b295a7eb5eb3e155edea1ade12dc598e065a9",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/gpio.c",
+      "sha256": "662ccc8e5c7446aac426d0e40215f396eb4c9bdc7fc154b1876794909ded20cc",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/machine-smp.c",
+      "sha256": "6cd5442fbbb7f1c9b2cd0eec360a26cf9ba34cc988aa1933600897f3c589c292",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/nmi.c",
+      "sha256": "3a2e777a57f0a4b7a7d95c9257e0b2f864482d3dc7ad491d507fe2c102f73d71",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/qdev-fw.c",
+      "sha256": "619341ab040cd33815dadd9bb9d860992762cbc1645b7ce6ceaf9ac0e5c47b11",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/sysbus.c",
+      "sha256": "3c0986976cdd10114f91c875c3561c92bdf1227480168467b8a675092b1fa443",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/vm-change-state-handler.c",
+      "sha256": "b8c0201b150b2c960110abda1971c5bb5701836d8275a3899306776d310373d5",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/intc/ioapic-stub.c",
+      "sha256": "b8075722f6771cf537e3c2cf7ab3a420a46cad1984b7a01a6cb44eec7e83131c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/net/rocker/qmp-norocker.c",
+      "sha256": "138c1a37be92a049bec272847943539b781543f604ff0637fc30a77eb3d9d234",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/watchdog/watchdog.c",
+      "sha256": "15f2ee91e1476a0cd100e05336035c4f06bc4999a3e5be970ab2c4773213ce9c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "net/tap-win32.c",
+      "sha256": "475828ee544d2893bb6e6f03e1c6ff4aedd3ff5b1227f40dd838ee7a9e425b29",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "page-vary-common.c",
+      "sha256": "9bf69c7ff91e915af68e586e60f16bb9dfc1b3fba5b56260e308f08480dd0130",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "system/qdev-monitor.c",
+      "sha256": "84bbb95d64918a58ead174cf3a5e8af10ac9bc91d818a66f80e515f7c187ec09",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/afsplit.c",
+      "sha256": "08cf2dd36aa0dedb2795b09b801d552f6c3ba99c718cc47c1610b66274e1fd0e",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/akcipher.c",
+      "sha256": "88fe783965bdfb1e75cc31557511e0c9f7b80d2a6e9e98378f053f801cb7fd7c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/block-luks.c",
+      "sha256": "e5e9a2ecbbeaa5300ab9d93d8796bbf6fd891082e6328250e54e8b649d84fcb4",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/block-qcow.c",
+      "sha256": "c00f4d4d3eef3dd43ee9028a870908bbdbb7fc7f3c2901788f13fb0fe67bb6c5",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/block.c",
+      "sha256": "ea949156adfccaf298867b0aeef9b6345d33433f1e54b21cb9d47e5c8ac94032",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/cipher.c",
+      "sha256": "6ea9779d906a5a20d1b1611491b1e56446e45ecb2dbbdecde7fc4ff0529af674",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/der.c",
+      "sha256": "6885eb0cd8b115d743c85b4fc1723b36b7f4238101dce0c1e5a3b82ae0970f77",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/hash-glib.c",
+      "sha256": "f13634071fea5969c7dd5235f42925d9b4ce24ef54e78688ba514634eb0db089",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/hash.c",
+      "sha256": "58f27ff09e383dbfd8bb3f94762e0cbaa6ca6f4b5b1777d769ecfde3c94333b4",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/ivgen-essiv.c",
+      "sha256": "4a4b0c54bda7317465085c710bf8886d3782da002790e7b6d94b6589c2976019",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/ivgen-plain.c",
+      "sha256": "0e5c1062c9dffdff6a075b428965de9a97dd127320707ef2f52b3d71c5709ebb",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/ivgen-plain64.c",
+      "sha256": "f9767210a6ffb468496f1af41c898a5c0cbf3d23d6fc728fdd72eb6c19fe3f7f",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/ivgen.c",
+      "sha256": "d389b1133394507ea334f8b73f9b3e79b9853ef4e5477cfe85e3a663aef9774e",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/pbkdf-stub.c",
+      "sha256": "3776e53644d2d8d6d3378c5a92a5cf2d203d59d553d5c60160b20687ca87c09c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/pbkdf.c",
+      "sha256": "630d963bbf5ed5ea3fd427e3a806cc3efa3b0c09818ea0fbef5c1e528ad77a77",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/rsakey.c",
+      "sha256": "9eef166faf9d1800c34788cce81fbc3222748604901d40c3863e19715953bab5",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/secret.c",
+      "sha256": "8e9b924c966f13cf549e76c8d69ba85ee609924561493addac296e7f0582aa81",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/secret_common.c",
+      "sha256": "e2dd0839d65901bc210db431723c50b2fd18b1bbd8c7788243b1397d57c3c0b9",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/tlscreds.c",
+      "sha256": "ceb4a44ee4af6bdc242c96d56bb001bc15cb92a8218c44817890bd4d17eb59ab",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/tlscredsanon.c",
+      "sha256": "53a1dccc61ed959f0f8897b133f114ea28dcf5a2d6c53c785a66e7ed07c4f4ee",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/tlscredspsk.c",
+      "sha256": "986117d1889794daba208a3e87e8eebf747d5b29939234c147b38384778bdbb9",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/tlscredsx509.c",
+      "sha256": "4f25a3dc656f0ab6ef9b0cc805f9ad449cf253ca09581b58a0e3ae708a13311a",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/tlssession.c",
+      "sha256": "8349ca42c6e7f8cab95a1e3a84c1b2b50b047cee19ea035476b6ddb46d116f36",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/bus.c",
+      "sha256": "02991793779a07e14e34efc1014efe28bd0b572d288fda150d6c85fb75968015",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "hw/core/qdev.c",
+      "sha256": "1fd147c7d54990204efbb7d25ebcd16fe121c1a513c922e1ff3dee6c67480335",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/channel-buffer.c",
+      "sha256": "88c85c3c3daa761c8e3942a1d787c9ecbec2f1b3051a14d95c60983a9df70453",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/channel-command.c",
+      "sha256": "262cd3f8565416426684c34988d697c76afc7e755c15864f0261e4de383e8857",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/channel-file.c",
+      "sha256": "145e5f829a7ee3075b0773e944b14f208055af9285a275eae1a716d2ee2e21fd",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/channel-null.c",
+      "sha256": "4d4f4b04e26a49385585985427e5d7330187c21bda68f9ab9d783e53bd4844c7",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/channel-socket.c",
+      "sha256": "0b130cd7ade31bb7e2885947e1a53afd55cda7c49d6b2356065c7abc2959cc18",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/channel-tls.c",
+      "sha256": "8ba5a2118096172608bb839b248768b3856d069a5fda27d048e4477052d63f9b",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/channel-util.c",
+      "sha256": "a0722f6a7c01a8e5e57007c4e41adc18132c5fb5de4c7dcae9d9613376111ec2",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/channel-watch.c",
+      "sha256": "4d74f6908b4e078d5ef2f98f2ac8396d798a403ab365aac2d24b210fcd9c6b3a",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/channel-websock.c",
+      "sha256": "2759c67ea23f95c0fb5d1023456d244164b3fc0cff3c710efd1c6b3e264a9199",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/channel.c",
+      "sha256": "b1a9eb0decd1ea6111d104c280ea6caff7c55d2e62dc56f3da9ad3734ed8850a",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/dns-resolver.c",
+      "sha256": "6bf9824b65311918a9e003f7c5ac877bf1c83fc4024291392bce7bd1313160c1",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/net-listener.c",
+      "sha256": "6f8fe6a54cdcaf40b66757e4632889716a5b8aa92f0fdeb0eaf0a29d41baa07a",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "io/task.c",
+      "sha256": "04fe04a31bac175e3c60b34f9815b45d6b428b3ab6f64ed58ac3e37ba216656f",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "accel/tcg/cpu-exec.c",
+      "sha256": "2226d2d7a0bc233e7689402e8705487f52a4d5ad666862eda752d6a10b8eaa0c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "accel/tcg/cputlb.c",
+      "sha256": "ba00c8c294347ba8a8c8aa58fa8ad5d5cd3acfcecf0d2dddae3932e8b4c59148",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "accel/tcg/tb-maint.c",
+      "sha256": "64a497775f3542c1c09c3837b38502454d6a0f5fcc1f6ba61100bcd528cd05e0",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "accel/tcg/tcg-runtime-gvec.c",
+      "sha256": "419927b510bb4791d1ba9dcf8eb6261d34f690015b24398fc90c0b78dfc7608e",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "accel/tcg/translate-all.c",
+      "sha256": "044c6e651a4f7fc0c09f091681cd67a209e77b1775aab5d04f38dd4c2cc6fa88",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "accel/tcg/watchpoint.c",
+      "sha256": "b65f49500ae7a63f76a367d28f9375b05a0ee51a84acc96be19bacd692176f19",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "cpu-target.c",
+      "sha256": "cf5ad23e31ca3864fb65e4dd422dfbeb473f50592bdea31dfd4376c52e8f6601",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "page-vary-target.c",
+      "sha256": "04fecddfe7d9c6f89fb29aaa344330f3527b4c158162720d0c85599f08d39b81",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "semihosting/arm-compat-semi.c",
+      "sha256": "9e20eb206897bff23491dc4be67d04d15d1b45a17289fa2e69675d61ff005962",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "system/physmem.c",
+      "sha256": "e678c8d445a8ae3be9db15830769d2d501d414f1a7816d84a14bff14f1d82b6e",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "system/watchpoint.c",
+      "sha256": "3015dfdea12e7298142d0adeeb31193244d138508aa04a44e26633732696280c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/arch_dump.c",
+      "sha256": "ffb9598b6ef0e0d5b0e461fbe63d70fa74886335ba0325ac272e950cce1625ed",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/cpu.c",
+      "sha256": "36a387a4abf562338495098b3ebc5c3195b800de7bfa0657d1c78276ff8f1cdb",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/gdbstub.c",
+      "sha256": "204dcc20b8d73cfccbd764c9400fcbdcc5df27fc0aed3ff945c288ba5e6ba36c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/tcg/crypto_helper.c",
+      "sha256": "ccde0b5e3b4e81bec97d10073c265078f643ad7fc42d1827b7d25fbb8b42b981",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/tcg/gengvec.c",
+      "sha256": "91da71eba25ab100ee3fe2141182bc362f8eb1c3ea2645b9895904eec3c78627",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/tcg/iwmmxt_helper.c",
+      "sha256": "b76bc316f3930da0f66f33e0f61223baaac787d531133c118d02ca104844b0d5",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/tcg/mve_helper.c",
+      "sha256": "d6f6460a314fbb339e06352d391754b8a5db0e120ca37b9ceb2079292f5a830d",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/tcg/op_helper.c",
+      "sha256": "927d1930004e4f37ed472ae6101032189160f3616c6fde66232b87d98f4279c4",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/tcg/psci.c",
+      "sha256": "56c88ba7de389ca4027185db28543081baab3a3cf830b8d55ce820aadde633b8",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/tcg/translate-m-nocp.c",
+      "sha256": "ab579cfaed366f9e3b0a06655787033221954d4c2835407c82548a71e25b9db6",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/tcg/translate-mve.c",
+      "sha256": "2b51520b6c2fe86dd0b78a54a36dfc23b174dbe7fd8ad5678f962c61d9a7ce2b",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/tcg/translate-vfp.c",
+      "sha256": "9c9f59b71000ab642735121d896146b41a17a50197181f0d0bd5a87b18ee4821",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/tcg/translate.c",
+      "sha256": "90ff76ee8f6e4b49f330dd4ae01776629390e5a0767ca5c8e8ab4276272f1b67",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/tcg/vec_helper.c",
+      "sha256": "8eee823fe808487218d6967f375230823ea3a93da98b9e30c0a1558cb4d23d85",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "target/arm/vfp_helper.c",
+      "sha256": "5cf4a126eadc2bd963c582b5f7ee819f4873620f63d8ea9882a1d80638253696",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/init.c",
+      "sha256": "87d3143d4d13469782babfcdd352f1935a2624fc6eaab0576dfadde3f0517b22",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/random-platform.c",
+      "sha256": "76477ff2cfe38d93ae2ef095f8b17457739539eb91a3e2ee5801b2eaa7c0d669",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "crypto/sm4.c",
+      "sha256": "887f3f25e58c5507b1b76c7ea4144324c6c2a8f72e49a03399c6a0ddca12b66b",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/base64.c",
+      "sha256": "cc6ce5796737557c1cfcf07da75efd3be089569f520c0c41212e98c17ae8e1c2",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/bitops.c",
+      "sha256": "bc2c1b3accb54a48f15d72929b8b28631660e81f5a2328f6ba63d17281fa88e5",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/buffer.c",
+      "sha256": "8a8b2b499c6e7f7073e4f972fa2f9c49be347cddf9f22cf79e028b51bd983c9d",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/crc32c.c",
+      "sha256": "944749150f1449035857ba1ae6c0509f06f7c9d3a25d245109976aa4fce8c44c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/fifo8.c",
+      "sha256": "4859082a5a1ff6852deb54cfe2d7d6ef87d74642da13ed54ea71de43e19bb127",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/filemonitor-stub.c",
+      "sha256": "a828d50366ac53b9104c48d59441f93bbd02b364a40f33281f997177533dc96f",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/guest-random.c",
+      "sha256": "4f0598bfe3d49932c7f2ec561f59831d404be7f6220b46055b0287d2ec0b9e50",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/log.c",
+      "sha256": "b3773bb67f2f3c0fc038ae9b59c10fbefd9a1b618180d20bc4d2ed0442626f88",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/range.c",
+      "sha256": "f0a97d5ec5f1c0f245af42a724b8b0a7c1ae3d84abcc0688ab502c698570fb7e",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/rcu.c",
+      "sha256": "922d58ec515ebfdd981957083db466d5d27ee276dfa9fc1fc1f6ffbf492ac249",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/transactions.c",
+      "sha256": "1d33443011838ed161fb5481f77bb6ab4dd3df3cb04fd304f013da9f1dcbc76f",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "util/uuid.c",
+      "sha256": "da2e09c0bea3439f56e3a0a6826463dd36319bb0cea14aba420ccd40e318c7d2",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "tcg/tcg-op-gvec.c",
+      "sha256": "cae2a70d951e2cbf16d376ce5dd2ee95fef71bd748cf1cf56cf8f5630de4fae4",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "sources",
+      "path": "tcg/tcg-op-vec.c",
+      "sha256": "e33cdffdc1cbb1a8c9015e7fe128e3f9c3a7de838427508e721caded7f4ad187",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "accel/tcg/atomic_template.h",
+      "sha256": "6d226460eb5dba0a3f985576342251a65488eeaa8d7fc4e5dd88d99fd9aa8e08",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "accel/tcg/tb-context.h",
+      "sha256": "5a50a65a16a2e49a262e011214d069f09feb6d0db0868ac3252618f67781fdfe",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "accel/tcg/tb-hash.h",
+      "sha256": "8e586504fe358a8748fbf3cfb07ad7327ec4d0592a953df1ef9c4b1fbd7b7391",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "block/copy-before-write.h",
+      "sha256": "41dd577e91898f65dd21b734e7e4bed6f707ba4f20bab43c1f70bb9389aac1ac",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "block/copy-on-read.h",
+      "sha256": "2992984b0f8a3a61c3a2722479ec56bdaa7582e8339e665b199646fc98cddc1b",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "block/crypto.h",
+      "sha256": "f280989066976de60a7b6da27642e6dbdc02849aa746e6134699643080f38633",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/akcipherpriv.h",
+      "sha256": "87551785dd2c77b6701a04de5908067258201760b8a2255ff280b6de688aca2a",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/block-luks-priv.h",
+      "sha256": "b748cab73ae7c306411f3ff8afe68a0b0cf4c8ee7d5b1bb1b2bf2a6ee26eeb13",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/block-luks.h",
+      "sha256": "9fc01f2650837ac28d9a09e971147d2e5af6ec92e9cab5a4273e9fc2cb77f1ef",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/block-qcow.h",
+      "sha256": "9223d8dd13703d09407c78e02b073589c7a95ce39921b0811bcec50b777d8550",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/blockpriv.h",
+      "sha256": "294a14c6f178d2cd89e33994904e4e305ad755c8e037699350853a3f679e295c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/cipher-builtin.c.inc",
+      "sha256": "a2a776ed23cfe72f57f9167839ec6f5543343c8a208f22408ba628183e5a5f83",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/der.h",
+      "sha256": "bb67bd51a5894c996cd47b1b7ee61c816b60f1951c8a90b82b08f04ab0a5b5b6",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/ivgen-essiv.h",
+      "sha256": "31bb630cf52ee933dcc1ccc1bea4d15a3ed0d62217a30172fe02468b2e48a93c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/ivgen-plain.h",
+      "sha256": "7721b3e0bac942502607cb3f4cca0968ba4ec8fbfda792cac79c5fb9f5491ccf",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/ivgen-plain64.h",
+      "sha256": "8fe7dd6c039ef90d59cd44cc58c72bf33637bba35f8382ecb1c777328c251af6",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/ivgenpriv.h",
+      "sha256": "0a50b1b02f0857beb0d3da5fbdda64ce9334776ef13e7b74dbb8bcd037675b4f",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/rsakey-builtin.c.inc",
+      "sha256": "7c8051b24a2632a8a9273a8ea7dbe054364c248486f53010503424025f0fb507",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/rsakey.h",
+      "sha256": "59e6b53a83c9da807a3a7f569d01f7ec84e07970394693be3019241e4fae4f12",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "crypto/tlscredspriv.h",
+      "sha256": "e62c9073cf8ddf7d755ba44adf1ab7bf55cd090c068cbbcbc158c5080b221627",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/authz/base.h",
+      "sha256": "82c611946d4dc103f63adee156a290d3d11d56371c0ebe6a8ae29eed47810c25",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/authz/list.h",
+      "sha256": "b6f297a631c73d0cbb1df6fbce330dbfbb54df6071b7abb9f1c1f3376a406d50",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/authz/listfile.h",
+      "sha256": "3fe2bd81127143f335d20139381b487c36cf4c95bebac8710665bb6b1239d3f1",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/authz/simple.h",
+      "sha256": "eb4943af64fc88f534fa119bc937dd4bf0d654104feb81e7aeb753a68e59bb14",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/block/graph-lock.h",
+      "sha256": "1ea0e0408322eee739ee6dcdce585afadc72af2caf94b2b84ed98934403202fe",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/afsplit.h",
+      "sha256": "5050022728c23a51fe48f08618b9844acd739652aa52bb00fc6eb7da3bba7bdb",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/akcipher.h",
+      "sha256": "057da5799910954a3e9d2ec220ac62b7df8dc00eb5e50f8389b923fbcda35f8d",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/block.h",
+      "sha256": "0ee9c381b8695684717fac35a71b44f8805f7cf57e8ca5def3f79b520e6bd068",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/cipher.h",
+      "sha256": "02fc4292d6efbdfbe0c6a4b317001e97968a148ec1dc7a7f7bff2061905c4021",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/hash.h",
+      "sha256": "08fb84b5264ef4fa2cecf4b03a9d9c99aef55806968e03767453b06087322f62",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/init.h",
+      "sha256": "bfb1098d039931fc58af25e79c08dc8c42d864b1eca37f4e2b4c886320be7326",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/ivgen.h",
+      "sha256": "d57b73a84ec977eabacbb3f0a4149bfa4bbd606821b134581240bb61e802cac7",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/pbkdf.h",
+      "sha256": "0b26becb66526de4883a09a8f97e3397ddab72a1500576e90f3b99440786c021",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/random.h",
+      "sha256": "dc717d6086171ef07a3d38920ad9677edcbacd1133ddb5f6c8832ee7de269bd3",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/secret.h",
+      "sha256": "b1f8be8b9cfc10ff0a041b345564e08b978b44803aeda3404399147dbc58f85c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/secret_common.h",
+      "sha256": "a7afa6158a962ee2ca40170ba2af482b2cf84f03d45399f88bcd4e0e4a0d0021",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/tlscreds.h",
+      "sha256": "c0ce03c3f5d7f4467b936779167068d836d6186bbad6e51c34250a1a82ea7674",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/tlscredsanon.h",
+      "sha256": "3a2f23163c87ad3ea08a6c2de3ac7c8106945687d5bd3cef4c5916b43d54f058",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/tlscredspsk.h",
+      "sha256": "c15f7d03a63d1d5875af7e5e8b65b1bb9b010768ae5317068d7917ca5bb6ee72",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/tlscredsx509.h",
+      "sha256": "3596e560cdb91284636d30b9bb5e9775d12f75c68f6daa754c03b92f13121163",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/crypto/tlssession.h",
+      "sha256": "a926e9f008cd4e1cac6b930a82d52820ac451fc98fe0c13d0c0ed618257b2e06",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/cpu-all.h",
+      "sha256": "60c4b74d1cf37d2256cc7af624d017a7b2007d4b31c8f5a4bafe155b5e0057b5",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/cpu-defs.h",
+      "sha256": "44e25be63eae4954f6c1f0b6a9c4867d8b7af824340f18ea95531be0a3c16c07",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/cpu_ldst.h",
+      "sha256": "99604a818880e975bde4f79815982776ca62e62566c71ed5603b99cc0f504c00",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/cputlb.h",
+      "sha256": "c7e4fbca46da4469a99342431658472fc194c5f4ca66b786d80aa7c065146903",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/exec-all.h",
+      "sha256": "667208b0fa5a6b8fe694a2e6c7915318020a2e2764444acfcddb34c9c4a9644f",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/ioport.h",
+      "sha256": "ca933f7efa50ef681690d5b3bc66988bffeafa29ae333ab54141b82b4c157574",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/memory_ldst.h.inc",
+      "sha256": "3db1b1ea517a570739844c37bd74809b27e2d104e7727acb4d98c52e325827e2",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/memory_ldst_cached.h.inc",
+      "sha256": "8d0994e77269be8f6f3349557e3d35e139013b96bae03afa1d1cb8415c3aa579",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/memory_ldst_phys.h.inc",
+      "sha256": "58a5b9802d99ca4388e212cb417290f4677ccc995f432906b522c504d153ca96",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/page-vary.h",
+      "sha256": "df0f6bf9e6bd2f72bc16ac192b573bc9d60c6375b1fb85e2ecf7d9a673031ac9",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/tlb-common.h",
+      "sha256": "e04f95d42f0cfd55208a2d8a1bd238220a83739364d9bfc0fd1a5532a843ff5a",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/exec/translate-all.h",
+      "sha256": "4e5201e18b67124a6819c3131ba5f4f2188b8d63835a3102504033e82895b755",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/hw/acpi/acpi-defs.h",
+      "sha256": "483dc067e5a1ac3bad2913012e7be736fa819467a88e1bbe7beb7143c7f485a4",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/hw/acpi/acpi.h",
+      "sha256": "c25278cb7e547c6554d0b35c60e6cd0641bc7cc4fc89655b6494132238723282",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/hw/acpi/ghes.h",
+      "sha256": "c8f93f800cdf7e20cc1d45210ef6b796034044644e5f3a87e46c707a43521c0b",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/hw/acpi/pci.h",
+      "sha256": "d2680c68780267bf54419f5e419d7a703cf3feaa769ae1b32052f07d998fb4be",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/hw/core/cpu.h",
+      "sha256": "cc32b83b90cba35671d7f625a286005875390fe2c3601b3e7ba5ef877d25a264",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/hw/cpu/cluster.h",
+      "sha256": "182f10a400d97cbc44c1faf2bb99975f5b2935ba2de0f34928f1e656c2097177",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/hw/fw-path-provider.h",
+      "sha256": "5308759416426daaf7071cf4d6abc2fd37f368872099a332fe13cddc9919ccec",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/hw/intc/ioapic.h",
+      "sha256": "1cae0c4cd391353df3e02bee0e25d7a736a2449ca5f59229bb5c27438a910a44",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/hw/nmi.h",
+      "sha256": "156a2fab4c2964d320bdc1f87a3ae40e5873cb7c6ed52c272131d76a3d9b9f0e",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/hw/pci/pcie.h",
+      "sha256": "0094c35ba0f39358f9c11f16b84b0d06810e4870e6caeee5dc4598505f535c8a",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/hw/pci/pcie_aer.h",
+      "sha256": "15773e616066f25a9da77c84a7093b1d841d4a1c0cefbc26d66fae1bc1fb42e4",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/channel-buffer.h",
+      "sha256": "40b5670b7101f77219473c8c563e584d2a546a80563bdc710a84a502a0bbb9cb",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/channel-command.h",
+      "sha256": "602366ed0ca796dbd6c57782d7d5d46399f4de4b207055b59e09b187cbba3e58",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/channel-file.h",
+      "sha256": "b0af72267f9dde9ed0fb3f099d11a3a23d0a6006e5ce8dddf3157817cc0c630e",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/channel-null.h",
+      "sha256": "6907e542065ada3b86c14afcd102312a9451d12c357ea424a80cbc75678022d7",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/channel-socket.h",
+      "sha256": "8814aee24976fe91e44930a2e5fd6e46ae5841cb4c93ff1b3863bcf7381bd5c5",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/channel-tls.h",
+      "sha256": "0362e2a194a04ee0e96c9769a049ba1f8e8b91891d906a9eb174497c1a0cdbb0",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/channel-util.h",
+      "sha256": "f567b90cc7a3060e2cdeef42cab353ec219686879d03efa85875bc5a63d59207",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/channel-watch.h",
+      "sha256": "db325f5eecb6c583e40b9dcbc1d859d25f2deeb53946f0d9b50cbb63d666239f",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/channel-websock.h",
+      "sha256": "4f0c7b34164af25ab1fb0329ec0858753cf649c8688d8e58b049ca99d6fceef9",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/channel.h",
+      "sha256": "d39ad53cda35c1ef74421fdf72b2204aaf7a50871c3912b7c39b87c4d1029574",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/dns-resolver.h",
+      "sha256": "161ed7d24ebc1196146db00941d59379929e10ea93c8286ae843ac7313bf9278",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/net-listener.h",
+      "sha256": "51a59dd2745dce7cac35d71ce443ef390c4fede70f437836b1e8caaafb52aaf7",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/io/task.h",
+      "sha256": "c297fb3daff1395e8ecbaf4921889c4d67dc3f496d60d0ea22cfbaf59a46a44b",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/qemu/base64.h",
+      "sha256": "45317b51c5303a0dcf894a728d4d6c2fe38b211f781a47a1b8af601c0b864807",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/qemu/buffer.h",
+      "sha256": "45ee95925cfcd3452922c7ea6d68a130f6b5e676ede417bca08bc93f0cddf81c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/qemu/crc32c.h",
+      "sha256": "d7988bfbe8cf70e9278183aa4958683086e3c1e899751ebf6b4dc19848bce29f",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/qemu/filemonitor.h",
+      "sha256": "847de218287f0cf8efb45c722d11d6085f0c723051933cd8234181bc991f889b",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/qemu/guest-random.h",
+      "sha256": "85586da44922d3595adc614b47127515d0723e42fb14dbaef660fccf3b789ba5",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/qemu/range.h",
+      "sha256": "31a1e2ad295482c536791f423349445880ca643f82fdfe2c38ec4793976400d3",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/qemu/rcu.h",
+      "sha256": "98186c7191ab75165f09e3cf942340201ae890ae9d0cf16eab029f8d1967fd67",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/qemu/rcu_queue.h",
+      "sha256": "1c923e0d09225ec257b40cea8c08a9d21ab6cba48e2baeb19b38ac534630e42c",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/qemu/transactions.h",
+      "sha256": "c567791d5247a006e3a4e8be60f7b28c813ccb5c9d60ddb0b520f7ef0f7786a4",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/qemu/uuid.h",
+      "sha256": "501f807504ac16dd3310e48a6e07f09f01e27a80161b034a836410d37d534b1b",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/semihosting/common-semi.h",
+      "sha256": "2edaae507258ff96fb1957613ae42681b2fa30fc10064cc7f1f786d0caf4be4b",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/semihosting/semihost.h",
+      "sha256": "92d0e9366a466264c87402d68d8ced452159e118cbf2acb78dddb69c39508bfc",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/sysemu/cpu-throttle.h",
+      "sha256": "295c4ff7f91743f078e814e0183e9d8a14c0584880f03c0c8ca44e5872e817be",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/sysemu/watchdog.h",
+      "sha256": "e427b357277d33af915eee533e8c824c542c28fddefe0960e1ccedebda36d7f7",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "include/tcg/tcg-gvec-desc.h",
+      "sha256": "e76d97b06404d0daf06b8ac07cee0b969af6093a642825a740e24fb4a465b80b",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "migration/tls.h",
+      "sha256": "2519166926c7d3b167a1897faf025498c1c7014d82f7727d7096b774e6019ba6",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "system/memory_ldst.c.inc",
+      "sha256": "704bc0158076bab648e454c2ebac15a2d6c370f5ade55f2c02587fa380dee1e7",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "target/arm/cpregs.h",
+      "sha256": "320236eef986cad6412e0715594de41ea0b2eeb0c8d20a98caafc5e039edcde8",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "target/arm/cpu-features.h",
+      "sha256": "1da69b23235da6abd0dfa42efe4ceff4e1737028964ce6e707776ca4c5901afd",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "target/arm/cpu-qom.h",
+      "sha256": "d6407b8ae6b2f6320a100a038e38a4076f9cc9a4fc1805b5c8198f946f4b3d13",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "target/arm/cpu.h",
+      "sha256": "213fc5034fde49753bcd4e212507ec3af3e73509bd22039b2c048e691dcf3e94",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "target/arm/idau.h",
+      "sha256": "6339dd8c571dcba30a262de61f2ce8e6c17fa4d48eb222efa809fbc0dc2c5292",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "target/arm/internals.h",
+      "sha256": "b325c8748a9aef98048b674b3f349d25b1d3399146a54e13a2179df888aff930",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "target/arm/syndrome.h",
+      "sha256": "aec71f5b01acaabf1b38d51f8c6ef7ef756cd7635e005e5998a60745d9efc471",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "GPL-2.0-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This program is free software; you can redistribute it and or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "target/arm/tcg/arm_ldst.h",
+      "sha256": "e73386768a848ce6df89fafdfc1ebb8b1161712fd432ec21703f0c25ceee42ff",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "target/arm/tcg/helper-mve.h",
+      "sha256": "631ac865cd5ecd7e016d518799d375bbf6545261e927dec0e98e4a227a99cf52",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "target/arm/tcg/translate-a32.h",
+      "sha256": "ca5f31203760f1b222a0fe19b66cb5e5fb63ca2c9008cc0594f9a4e47ba51a0a",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    },
+    {
+      "section": "includes",
+      "path": "target/arm/tcg/vec_internal.h",
+      "sha256": "ae860e33efdf6d503356a22f989c1a3b66e1390cec0da5bd9d2c21b0b36b6b7a",
+      "before": {
+        "license": "unresolved-notice",
+        "attention": "review"
+      },
+      "after": {
+        "license": "LGPL-2.1-or-later",
+        "attention": "none"
+      },
+      "leadingCommentWitnesses": [
+        "This library is free software; you can redistribute it and or modify it under the terms of the GNU Lesser General Public License as published by the Free Software Foundation; either version 2.1 of the License, or (at your option) any later version."
+      ]
+    }
+  ]
+}
