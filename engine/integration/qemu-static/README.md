@@ -1271,3 +1271,32 @@ execuções da referência. Uma campanha instrumentada posterior passou 16/16
 com zero descartes. A causa anterior permanece sem explicação; esses dados
 não provam uma correção da corrupção ou determinismo completo.
 O aceite experimental atual está em `results/2026-12-19-main-join.json`.
+
+## Retirada de armazenamento dos contextos TCG
+
+`stage_tcg_context_exit.py` integra `tcg-context-exit.inc` ao compositor MCU.
+`LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE=1` exige RCU_STOP=1, TCG_RELEASE=1 e
+CPU_TCG_RELEASE=1, com o mesmo prefixo. A retirada continua desligada por
+padrão e foi validada em Windows x64 nativo/system, sem plugins/TCI.
+Limpa TLS na dona da fibra e retira contextos, pools, mapas e restrições
+de argumentos após cache/RCU. Uma cadeia grande no inicializador recusa a
+retirada por propriedade não demonstrada.
+
+`stm32-fiber-exit.mjs --expect-context-release 1` exige a retirada real;
+TCG_CONTEXT_SELFTEST=1, com o prefixo acima, cobre compartilhamento e repetição.
+`test_tcg_context_modes.py --exe <executável> --output-prefix <prefixo>` executa
+os quatro controles: opção desligada e cada pré-requisito ausente.
+
+`verify_mcu_profile.py` aceita --tcg-context-lifecycle,
+--tcg-context-reference-lifecycle, --tcg-context-reference-dir,
+--tcg-context-reference-acceptance e os quatro --tcg-context-off/no-rcu/no-code/no-cpu.
+O gate vincula os produtores ao inventário, mede ordem/contabilidade e exige a
+configuração do objeto TCG realmente ligado, usando seu comando preprocessado.
+A variante user não ligada é um controle negativo.
+
+Resultado: `results/2026-12-19-tcg-context.json`; 73 checks de lifecycle,
+50 no produtor anterior e quatro controles com duas recargas cada.
+691 objetos/690 fontes/705 inclusões, 138 outputs/112 compilados/73 exclusões.
+Os 6.524/103.020 bytes conhecidos por instância não incluem todos os gastos
+GLib nem medem a privada do processo. CPUs, RAM, dispositivos, outros metadados
+e descarregamento da DLL continuam pendentes.

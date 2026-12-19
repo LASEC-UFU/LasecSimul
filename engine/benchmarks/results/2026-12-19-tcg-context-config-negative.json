@@ -1,0 +1,6 @@
+{
+  "passed": true,
+  "scope": "preprocessor-only negative on the unlinked user-mode TCG variant; no producer mutation",
+  "rejectedObject": "tcg/libtcg_user.a.p/tcg.c.obj",
+  "error": "context retirement configuration not the tested native Windows MCU library"
+}

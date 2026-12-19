@@ -4300,3 +4300,69 @@ foi recompilado e recebeu uma nova campanha runtime. O inventário mantém
 691 objetos/690 fontes/704 inclusões e a auditoria conserva os grupos de
 revisão já documentados. Não houve promoção de binários ou aceite completo de
 licença, teardown, integração ao Core ou velocidade efetiva de 1,00× a 3,00×.
+
+## Retirada experimental dos contextos de tradução TCG — 19/12/2026
+
+Depois de liberar os caches de código e as tabelas por CPU, ainda permaneciam
+os contextos de tradução, pools temporários, mapas de constantes e o bloco de
+restrições dos argumentos. `tcg-context-exit.inc` acrescenta sua retirada ao
+perfil MCU por meio de `stage_tcg_context_exit.py`, dentro do compositor único.
+Os avisos originais de tcg.c e do laço round-robin são preservados.
+
+A opção **LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE=1** exige também RCU_STOP=1,
+TCG_RELEASE=1 e CPU_TCG_RELEASE=1, todos com o prefixo LASECSIMUL_LQEMU_.
+Continua desligada por padrão. A configuração validada é a biblioteca nativa
+Windows x64 em modo sistema, sem plugins ou interpretador TCG. Os ramos não
+suportados não habilitam essa retirada.
+
+A thread dona limpa seu ponteiro TLS TCG enquanto a fibra encerra. A entrada
+principal só libera os contextos depois da drenagem/junção RCU e de uma
+liberação bem-sucedida do cache executável. Pools, contextos e mapas são
+coletados por identidade antes de qualquer free, incluindo referências
+compartilhadas e sufixos de listas. Os mapas são destruídos antes das áreas
+para as quais suas chaves podem apontar. A tabela de contextos e o bloco de
+restrições são liberados, e suas referências globais são zeradas.
+
+Uma cadeia grande no contexto inicial recusa a retirada: um clone pode ter
+resetado essa cadeia, e sua propriedade não foi demonstrada nesse caso.
+O código não percorre esse possível ponteiro já liberado. Esse caso e outros
+backends não recebem aprovação pela campanha atual.
+
+Com TCG_CONTEXT_SELFTEST=1, um teste sintético dentro da DLL exercita dois
+contextos com pools/mapa compartilhados, sufixo compartilhado e registro
+repetido. A liberação real também é chamada novamente e deve devolver zero.
+O fixture de seis recargas passou **73 verificações**, incluindo a carga sem
+executar, sete instâncias executadas e oito junções nativas. O produtor
+anterior, preservado em `dist-main-before-context` e vinculado ao aceite
+main-join, passou **50 verificações** sem executar a nova retirada.
+
+A contabilidade registra **6.524 bytes conhecidos** para a carga sem executar
+e **103.020 bytes conhecidos** em cada instância executada desta campanha.
+Esses valores somam estruturas, pools, tabela de ponteiros e restrições;
+não incluem a representação interna das tabelas GLib nem representam uma
+medição de redução da memória privada do processo.
+
+`test_tcg_context_modes.py` executou quatro controles reais com duas recargas
+cada: opção desligada e ausência individual de RCU_STOP, TCG_RELEASE ou
+CPU_TCG_RELEASE. Todos passaram, sem retirada nem detachment TLS indevidos.
+`verify_tcg_context_exit.py` exige esses controles, identidade dos produtores,
+o fonte próprio efetivamente compilado, ordem dos logs e a contabilidade de
+cada instância. O banco de compilação contém variantes user/system de tcg.c:
+o gate seleciona o objeto ligado conforme o inventário e preprocessa seu
+comando real. Exige Windows x64/LQEMU_LIBRARY e exclui user/plugins/TCI.
+Um controle com a variante user não ligada foi recusado, sem alterar o build.
+
+Aceites em `engine/integration/qemu-static/results/2026-12-19-tcg-context*`;
+evidências em `engine/benchmarks/results/2026-12-19-tcg-context-*`.
+O gate composto passou 56 comparações de firmware, seis recargas/MMIO com
+109 checks, seis casos GDB, duas placas, I/O, QMP, contratos anteriores de
+memória/API/serialização, 12 execuções CPU/FP com zero descartes observados
+e 22 testes do motor. O Core não mudou nesta etapa; EXE/DLL foram recompilados.
+Inventário: **691 objetos, 690 fontes e 705 inclusões**, com **138 outputs,
+112 compilados e 73 exclusões**. A auditoria conserva as revisões, heranças,
+gerados e expressões/exceções pendentes, sem avisos simples gpl2-only.
+
+CPUs, dispositivos, RAM, outros metadados e o módulo continuam presentes.
+Não há aprovação de FreeLibrary, teardown integral, distribuição ou velocidade
+efetiva de 1,00×/1,50×/2,00×/2,50×/3,00×. A corrupção de captura anterior
+também não foi declarada corrigida por esta mudança de encerramento.

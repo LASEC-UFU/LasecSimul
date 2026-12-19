@@ -20,6 +20,9 @@ const cpuTcgReleaseRequested = process.env.LASECSIMUL_LQEMU_CPU_TCG_RELEASE === 
 const cpuTcgRelease = cpuTcgReleaseRequested && tcgRelease;
 const cpuTcgSelftest = process.env.LASECSIMUL_LQEMU_CPU_TCG_SELFTEST === "1";
 const expectMainJoin = option("expect-main-thread-join", "0") === "1";
+const expectContextRelease = option("expect-context-release", "0") === "1";
+const contextReleaseRequested = process.env.LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE === "1";
+const contextSelftest = process.env.LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST === "1";
 let passed = false;
 const assert = (condition, label) => { checks.push({ label, passed: !!condition }); if (!condition) throw new Error(label); };
 const cpuRetired = (logs, label) => {
@@ -28,6 +31,14 @@ const cpuRetired = (logs, label) => {
       && logs.indexOf("CPU TCG resources retired") < logs.indexOf("RCU callbacks drained and thread joined"), `${label} CPU tables retired before RCU join`);
     if (cpuTcgSelftest) assert(logs.includes("CPU TCG repeated cleanup selftest passed"), `${label} repeated CPU cleanup safe`);
   } else if (cpuTcgReleaseRequested) assert(!logs.includes("CPU TCG resources retired"), `${label} CPU table release requires RCU and code-cache flags`);
+  if (expectContextRelease) {
+    assert(contextReleaseRequested && cpuTcgRelease, `${label} context release has all prerequisites`);
+    assert(/TCG contexts released contexts=\d+ pools=\d+ tables=\d+ knownBytes=[1-9]\d*/.test(logs)
+      && logs.indexOf("TCG executable cache released") < logs.indexOf("TCG contexts released"),
+      `${label} contexts retired after successful code release`);
+    if (contextSelftest) assert(logs.includes("TCG context shared-storage selftest passed")
+      && logs.includes("TCG context repeated cleanup selftest passed"), `${label} shared storage and repeated release safe`);
+  } else assert(!logs.includes("TCG contexts released"), `${label} no unrequested or unsupported context retirement`);
 };
 const readStoppedLogs = async (mcu) => {
   // The DLL closes its log pipe before returning, but the Core's independent
@@ -35,7 +46,7 @@ const readStoppedLogs = async (mcu) => {
   let logs;
   const terminal = (text) => tcgRelease ? /TCG executable cache released bytes=\d+; JIT unregistered(?:\r?\n|$)/.test(text)
     : rcuStop ? text.includes("RCU callbacks drained and thread joined; pending=0")
-    : text.includes("vcpu fiber exited; RCU reader detached");
+    : text.includes("vcpu fiber exited; RCU reader detached") || text.includes("principal terminou");
   for (const deadline = Date.now() + 1500;;) {
     logs = String(await c.getMcuLogs(mcu));
     if (terminal(logs) || Date.now() >= deadline) break;
@@ -50,7 +61,7 @@ try {
   await b.start();
   assert((await c.getSimulationTime()).simulatedNs === 0, "firmware loaded before first virtual step");
   await c.stopMcuFirmware(b.mcu);
-  const neverStartedLogs = rcuStop || tcgRelease ? await readStoppedLogs(b.mcu) : String(await c.getMcuLogs(b.mcu));
+  const neverStartedLogs = await readStoppedLogs(b.mcu);
   assert(!s.log().includes("[LQEMU_HOST] fibra criada"), "unstarted vCPU needs no fiber unwind");
   if (rcuStop) assert(neverStartedLogs.includes("[LQEMU] RCU callbacks drained and thread joined; pending=0"), "never-started vCPU callback thread joined");
   if (tcgRelease) assert(/TCG executable cache released bytes=[1-9]\d*; JIT unregistered/.test(neverStartedLogs), "never-started vCPU executable cache released");
@@ -63,6 +74,7 @@ try {
     await c.stopMcuFirmware(b.mcu);
     const logs = await readStoppedLogs(b.mcu);
     assert(logs.includes("[LQEMU] vcpu fiber exited; RCU reader detached"), `reload ${i} RCU reader detached`);
+    if (expectContextRelease) assert(logs.includes("TCG owner context detached"), `reload ${i} owner TLS detached`);
     if (rcuStop) assert(logs.includes("[LQEMU] RCU callbacks drained and thread joined; pending=0"), `reload ${i} callback thread joined after drain`);
     if (rcuSelftest) assert(logs.includes("[LQEMU] RCU recursive drain selftest callbacks=128"), `reload ${i} recursive callbacks completed`);
     if (tcgRelease) assert(/TCG executable cache released bytes=[1-9]\d*; JIT unregistered/.test(logs), `reload ${i} executable cache released`);
@@ -76,6 +88,7 @@ try {
   if (rcuStop) assert(finalLogs.includes("[LQEMU] RCU callbacks drained and thread joined; pending=0"), "final paused session callback thread joined");
   if (tcgRelease) assert(/TCG executable cache released bytes=[1-9]\d*; JIT unregistered/.test(finalLogs), "final paused session executable cache released");
   cpuRetired(finalLogs, "final paused session");
+  if (expectContextRelease) assert(finalLogs.includes("TCG owner context detached"), "final paused owner TLS detached");
   const log = s.log();
   const created = (log.match(/\[LQEMU_HOST\] fibra criada/g) ?? []).length;
   const finished = (log.match(/\[LQEMU_HOST\] fibra finalizada/g) ?? []).length;
@@ -93,10 +106,11 @@ try {
   checks.push({ passed: false, error: String(error?.message ?? error) });
 } finally {
   const log = s.log();
-  const report = { scope: cpuTcgRelease ? "experimental CPU TCG/TLB retirement plus code-cache release; CPU/context/RAM/module remain" : tcgRelease ? "experimental fiber/RCU exit and executable TCG cache release; module and other resources remain" : rcuStop ? "experimental cooperative fiber/reader exit and callback thread join; module and TCG allocation remain" : "cooperative owner-thread fiber/RCU-reader exit; module, callback RCU thread and TCG allocation remain", passed, rounds, rcuStop, rcuSelftest, tcgRelease, tcgReleaseRequested, cpuTcgRelease, cpuTcgReleaseRequested, cpuTcgSelftest, checks,
+  const report = { scope: expectContextRelease ? "experimental translator context/pool/map/argument retirement; CPUs, RAM, other metadata and module remain" : cpuTcgRelease ? "experimental CPU TCG/TLB retirement plus code-cache release; CPU/context/RAM/module remain" : tcgRelease ? "experimental fiber/RCU exit and executable TCG cache release; module and other resources remain" : rcuStop ? "experimental cooperative fiber/reader exit and callback thread join; module and TCG allocation remain" : "cooperative owner-thread fiber/RCU-reader exit; module, callback RCU thread and TCG allocation remain", passed, rounds, rcuStop, rcuSelftest, tcgRelease, tcgReleaseRequested, cpuTcgRelease, cpuTcgReleaseRequested, cpuTcgSelftest, checks,
     binary: { exe, exeSha256: sha(exe), dllSha256: sha(join(dirname(exe), "lqemu-arm.dll")) },
     coreSha256: sha(resolve(option("core", "core/build/Release/lasecsimul-core.exe"))),
-    stoppedLogs, expectMainJoin, fixtureSha256: sha(new URL(import.meta.url)),
+    stoppedLogs, expectMainJoin, expectContextRelease, contextReleaseRequested, contextSelftest,
+    fixtureSha256: sha(new URL(import.meta.url)),
     logSha256: createHash("sha256").update(log).digest("hex"),
     lifecycle: log.split(/\r?\n/).filter((line) => line.includes("[LQEMU_HOST]")) };
   writeFileSync(option("saida"), JSON.stringify(report, null, 2) + "\n");
