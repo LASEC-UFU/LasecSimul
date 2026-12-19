@@ -13,7 +13,7 @@ não uma garantia de rollback se o sistema de arquivos falhar durante escrita.
 `--check` recompõe e exige que todos os arquivos instalados sejam exatamente
 os esperados, sem gravação ou aceitação de versões intermediárias. O manifesto
 `.lqemu-mcu-profile.json` registra commit, fontes do projeto e outputs.
-Na composição atual, o perfil contém 131 outputs e 67 entradas de exclusão.
+Na composição atual, o perfil contém 132 outputs e 71 entradas de exclusão.
 O conteúdo instalado em `system/memory.c` agora vem integralmente de
 `memory-runtime.c`, com suas 26 inclusões próprias enumeradas nesse fonte.
 O compositor instala esses bytes diretamente; os recortes históricos de
@@ -31,7 +31,7 @@ as três exclusões compartilham com memória/lifecycle.
 
 `profile_staging_test` confere preflight sem escritas em conflito tardio,
 completude do modo check e aceitação de upstream/outputs conhecidos.
-`verify_mcu_profile.py` cruza a recomposição, 106 outputs compilados, exclusões,
+`verify_mcu_profile.py` cruza a recomposição, 107 outputs compilados, exclusões,
 inventário e hashes de DLL/executável/Core. Ele reutiliza a evidência funcional
 anterior apenas para binários idênticos; não anuncia nova campanha de execução.
 `--dirty-bitmap <controle.json>` acrescenta a conferência da rejeição QMP,
@@ -1163,3 +1163,33 @@ GDB, duas placas, controles, I/O, contratos de memória/API/migração, 12 execu
 específicas de CPU e 21 testes do motor. A auditoria de avisos atual está em
 `results/2026-12-18-no-pci-notice-audit.json`: uma fonte e oito cabeçalhos com
 aviso restrito à GPL v2, além dos grupos de revisão ainda não resolvidos.
+
+## Serviços de VM sem consumidores MCU
+
+`stage_mcu_vm_services.py` exclui balloon.c, cryptodev.c, cryptodev-builtin.c e
+stats-qmp-cmds.c. Fora desses quatro objetos, somente os cinco comandos QMP
+referenciavam seus símbolos. `no-vm-services.c`, próprio, mantém esses comandos
+como recusas explícitas, sem backend, handlers de balloon ou registro de providers.
+Essa exclusão é dos dispositivos/serviços de VM, sem retirar primitivas de
+criptografia usadas por outros subsistemas nem modificar métricas do Core.
+
+`test_vm_services.py --reference <exe> --candidate <exe> --output <json>` inicia
+um cryptodev-backend-builtin real no produtor anterior, verifica seu objeto,
+schema e quatro contadores e compara duas passagens por 13 operações QMP.
+A candidata recusa todas as 26, com CPU e nós de bloco preservados, e recusa o
+backend também pelo startup. Balloon inativo na referência é conferido como tal.
+
+`verify_mcu_profile.py --vm-services-contracts <json>
+--vm-services-reference-dir <diretório> --vm-services-reference-acceptance <aceite>`
+cruza identidades, fixture, fonte própria, exclusões, respostas e símbolos reais.
+São 16 símbolos privados presentes na DLL anterior e ausentes nos artefatos
+atuais, com os cinco comandos mantidos. Ensaios negativos com cryptodev.c ou
+stats.h reinseridos falham. Resultado atual: `results/2026-12-18-no-vm-services.json`.
+
+Inventário: 693 objetos, 692 fontes e 708 inclusões. Saíram sete cabeçalhos,
+incluindo os três avisos restritos à GPL v2 de balloon.h, stats.h e virtio.h.
+A API de memória conserva 129 consumidores, e as raízes físicas, 27. O único
+delta adicional reconhecido pelo gate de memória é o consumidor cryptodev.c,
+condicionado à exclusão completa dos quatro fontes; os contratos de API e seu
+oráculo anterior permanecem exigidos. Outros avisos, integração ao Core,
+teardown e aceite do sistema inteiro até 3,00× continuam pendentes.

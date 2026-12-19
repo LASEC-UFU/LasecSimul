@@ -183,6 +183,8 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
     platform_removed = project_platform(current_or_upstream, outputs, inputs)
     from stage_mcu_pci import project as project_pci
     pci_removed = project_pci(current_or_upstream, outputs, inputs)
+    from stage_mcu_vm_services import project as project_vm_services
+    vm_services_removed = project_vm_services(current_or_upstream, outputs, inputs)
     # The memory root is now wholly owned, not assembled from upstream bodies.
     # Its explicit include list is also the installation list for its own units.
     runtime_source = Path(__file__).with_name("memory-runtime.c")
@@ -202,7 +204,7 @@ endif""", "# Replication driver is excluded from the MCU library profile.").enco
         inputs.append(header)
     replication_removed = ["replication.c", "block/replication.c", "net/colo.c", "net/colo-compare.c", "net/colo-stubs.c", "net/filter-rewriter.c"]
     removed = sorted(set(removed + migration_removed + ["migration/channel-block.c", "migration/block-dirty-bitmap.c"] +
-                         ["migration/" + name for name in multifd_removed + ["ram.c", "page_cache.c", "xbzrle.c", "cpu-throttle.c", "postcopy-ram.c", "colo.c", "colo-failover.c", "colo-stubs.c"]] + ["qom/qom-qmp-cmds.c", "ui/ui-qmp-cmds.c", "monitor/qmp-cmds.c", "migration/migration.c"] + replication_removed + nbd_removed + neon_removed + platform_removed + pci_removed))
+                         ["migration/" + name for name in multifd_removed + ["ram.c", "page_cache.c", "xbzrle.c", "cpu-throttle.c", "postcopy-ram.c", "colo.c", "colo-failover.c", "colo-stubs.c"]] + ["qom/qom-qmp-cmds.c", "ui/ui-qmp-cmds.c", "monitor/qmp-cmds.c", "migration/migration.c"] + replication_removed + nbd_removed + neon_removed + platform_removed + pci_removed + vm_services_removed))
     # Capture immutable originals for every tracked output before preflight.
     for name in outputs:
         if name in original: continue

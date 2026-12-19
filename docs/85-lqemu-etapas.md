@@ -4020,3 +4020,81 @@ migration/register.h, net/checksum.h, balloon.h, host_iommu_device.h, stats.h e
 xen-mapcache.h. Expressões SPDX com exceção/alternativa, herança, gerados e
 avisos sem resolução continuam separados. Isso não é aprovação integral da DLL
 nem conclusão de todas as substituições necessárias ao LQEMU dentro do Core.
+
+## Exclusão de serviços de VM sem consumidores MCU — 18/12/2026
+
+Os cabeçalhos restritos à GPL v2 balloon.h, stats.h e virtio.h eram consumidos
+por serviços genéricos de VM, não pelos periféricos STM32. O levantamento de
+símbolos definidos e referências indefinidas em todos os objetos ligados
+mostrou que, fora do grupo balloon/cryptodev/stats, seus únicos consumidores
+eram os cinco marshallers QMP. Não havia dependência desses serviços nas
+métricas de desempenho do Core.
+
+O perfil retira `system/balloon.c`, `backends/cryptodev.c`,
+`backends/cryptodev-builtin.c` e `stats/stats-qmp-cmds.c`. A nova unidade
+`no-vm-services.c`, própria/GPL-3.0-or-later, recusa query-balloon, balloon,
+query-cryptodev, query-stats e query-stats-schemas. Não registra handlers,
+providers ou tipos QOM de backend, não cria filas/instâncias crypto e não
+altera relógios ou propriedades de ritmo do MCU. Primitivas criptográficas
+compatíveis usadas por outros subsistemas continuam retidas; isso não é uma
+reescrita de AES/RSA nem um aceite desses algoritmos.
+
+O produtor anterior em `dist-pci-before-services` corresponde pelos hashes ao
+aceite no-pci.json. `test_vm_services.py` inicia nele um backend builtin real
+com id probe, consulta seu registro, schema e quatro contadores. Balloon é
+confirmado inativo nesse produtor, sem fingir um dispositivo ativo. São duas
+passagens por 13 operações válidas: consultas, três tamanhos de balloon
+(zero, um e INT64_MAX), targets vm/vcpu/cryptodev, filtros de providers/listas
+vazias e schemas com/sem provider.
+
+A candidata recusa as **26 operações QMP** com erro específico do perfil MCU.
+O teste confere que os nós de bloco permanecem iguais e a CPU continua em
+prelaunch, encerra normalmente e confirma recusa do tipo
+cryptodev-backend-builtin pelo startup. Os caminhos QMP continuam registrados
+para recusa explícita; não retornam falsas estatísticas ou uma falsa lista de
+dispositivos ativos.
+
+O gate `verify_vm_services.py`, acionado por `--vm-services-contracts`, exige
+produtores e fixture corretos, objeto/schema/contadores positivos anteriores,
+balloon anteriormente inativo, cobertura das 26 recusas e startup negado.
+Confere a proveniência da unidade própria e os quatro fontes/sete cabeçalhos
+fora do inventário. Os **16 símbolos privados** devem estar presentes na DLL
+anterior e ausentes no EXE/DLL atuais; os cinco comandos próprios precisam
+permanecer. Ensaios negativos com cryptodev.c ou stats.h reinseridos falharam.
+
+Saem `sysemu/{balloon,stats,cryptodev}.h`,
+`hw/virtio/{virtio,virtio-crypto}.h` e
+`standard-headers/linux/{virtio_crypto,virtio_ring}.h`. Apenas três desses avisos
+eram restritos à GPL v2; os outros foram excluídos por serem dependências sem
+uso no perfil MCU, preservando seus avisos originais no fonte externo.
+
+Composição: **132 outputs, 107 compilados e 71 entradas de exclusão**.
+Inventário: **693 objetos, 692 fontes e 708 inclusões**. A API própria de
+memória passa de 130 para **129 consumidores**, pela saída de cryptodev.c;
+address-spaces.h permanece em **27**. O gate só aceita esse delta com a
+exclusão completa dos quatro fontes, preservando hashes, SPDX, contratos e
+oráculo anterior de API. Não há inputs mais novos que objetos ou objetos
+extras sem depfile.
+
+Os dados usam `engine/benchmarks/results/2026-12-18-no-vm-services-*` e os aceites
+`engine/integration/qemu-static/results/2026-12-18-no-vm-services{,-runtime}.json`.
+Esta etapa não promove binários nem conclui revisão das dependências,
+integração completa ao Core, teardown, descritores/periféricos ou o aceite do
+sistema inteiro em **1,00×/1,50×/2,00×/2,50×/3,00×**. As métricas futuras de
+velocidade solicitada/atingida continuam sendo requisito do Core, independente
+dos providers QMP de VM agora excluídos.
+
+O aceite composto passou **56/56 comparações de firmware**, seis recargas/
+**109 verificações**, seis casos GDB, duas placas, controles ampliados, I/O
+threads/IOCP, cinco contratos de migração/replicação, **175.862 verificações de
+memória/76 snapshots**, **853 de API/170 medidas de layout**, reexecução do
+produtor anterior de API, **12 execuções FPU/DSP/faults** e **21/21 testes** do
+motor. O teste específico acrescenta as 26 recusas e a referência positiva de
+backend/schema/contadores; não demonstra desempenho de 3,00×.
+
+A auditoria `results/2026-12-18-no-vm-services-notice-audit.json`, na pasta
+qemu-static, aponta **uma fonte e cinco cabeçalhos** com aviso restrito à GPL v2:
+EEPROM AT24C e sua API, migration/register.h, net/checksum.h,
+host_iommu_device.h e xen-mapcache.h. Exceções/alternativas SPDX, herança,
+gerados e avisos sem resolução seguem separados. Ainda não é aprovação
+integral da biblioteca ou conclusão das etapas do LQEMU.

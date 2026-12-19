@@ -48,6 +48,10 @@ def verify(source, inventory, manifest, identity, current_path, reference_path,
     excluded_pci = [name for name in pci_consumers if name in manifest['removed_sources'] and name not in inventory['sources']]
     if len(excluded_pci) not in (0, 4): raise ValueError('incomplete PCI memory-header projection')
     excluded_consumers.extend(excluded_pci)
+    service_sources = ['system/balloon.c','backends/cryptodev.c','backends/cryptodev-builtin.c','stats/stats-qmp-cmds.c']
+    excluded_services = [name for name in service_sources if name in manifest['removed_sources'] and name not in inventory['sources']]
+    if len(excluded_services) not in (0, 4): raise ValueError('incomplete VM service projection')
+    if excluded_services: excluded_consumers.append('backends/cryptodev.c')
     if excluded_pci and 'include/hw/pci/msi.h' in inventory['includes']:
         raise ValueError('KVM still includes the excluded MSI device graph')
     for name in ('memory.h','lqemu-memory-types.h','lqemu-memory-api.h','lqemu-memory-inline.h','address-spaces.h'):
