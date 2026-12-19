@@ -4165,20 +4165,76 @@ separados, sem aprovação integral da DLL. Integração ao Core, teardown,
 descritores/periféricos e aceite do sistema inteiro em
 **1,00×/1,50×/2,00×/2,50×/3,00×** continuam pendentes.
 
-## Refer?ncia dos contratos de registro e rede ? 19/12/2026
+## Referência dos contratos de registro e rede — 19/12/2026
 
-Antes da pr?xima substitui??o de cabe?alhos, `profile-interfaces-test.c` foi
+Antes da próxima substituição de cabeçalhos, `profile-interfaces-test.c` foi
 compilado com os objetos do produtor aceito em `host-platform.json`.
 O resultado preservado em `2026-12-19-profile-interfaces-reference-interfaces.json`
-passou **2.138.451 verifica??es**, com digest **8f59c7697730bd93**:
-17 assinaturas e chamadas de callbacks, registro/prepara??o/pend?ncias/remo??o
+passou **2.138.451 verificações**, com digest **8f59c7697730bd93**:
+17 assinaturas e chamadas de callbacks, registro/preparação/pendências/remoção
 reais de handlers e 8.256 casos de padding Ethernet, incluindo limites,
-alinhamento, bytes de guarda e preserva??o da entrada. O tipo AT24C est?
-registrado, mas nenhuma inst?ncia foi encontrada na ?rvore STM32F405.
+alinhamento, bytes de guarda e preservação da entrada. O tipo AT24C está
+registrado, mas nenhuma instância foi encontrada na árvore STM32F405.
 
 O fixture mede o layout privado anterior e identifica por hash seu fonte,
-objeto, execut?vel e EXE/DLL de origem. Ainda n?o substitui `register.h`,
-n?o implementa EEPROM e n?o valida migra??o ativa. Serve como refer?ncia
-congelada para a pr?xima mudan?a; o aceite anterior continua sendo o ?ltimo
-aceite composto do produtor. A integra??o ao Core e o aceite dos cinco fatores
+objeto, executável e EXE/DLL de origem. Ainda não substitui `register.h`,
+não implementa EEPROM e não valida migração ativa. Serve como referência
+congelada para a próxima mudança; o aceite anterior continua sendo o último
+aceite composto do produtor. A integração ao Core e o aceite dos cinco fatores
 de velocidade permanecem pendentes.
+
+## Interface privada de serialização e exclusões finais simples — 19/12/2026
+
+`stage_mcu_interfaces.py` instala uma representação privada própria de
+`SaveVMHandlers`, com aliases tipados e campos reorganizados. Não preserva o
+layout binário antigo: os dois consumidores reais, `migration/savevm.c` e
+`net/slirp.c`, foram recompilados. Os nomes e assinaturas necessários às
+chamadas permanecem; a implementação de registro em savevm.c conserva sua
+origem e licença. Não foi implementado um backend de migração ativa.
+
+A EEPROM AT24C não instanciada pelo STM32F405 saiu do perfil. A tentativa de
+`-device at24c-eeprom` é recusada como modelo inexistente. Isso não fornece uma
+EEPROM substituta; I2C/dispositivos externos do motor novo continuam pendentes.
+Também saíram `net/checksum.c` e os dez auxiliares Ethernet sem consumidores
+ligados. A função original `eth_pad_short_frame`, usada por slirp e TAP Windows,
+foi mantida byte a byte, assim como o aviso original de net/eth.c. Essa
+projeção não reetiqueta código retido como implementação própria.
+
+Antes da mudança foram preservados EXE/DLL aceitos, inventário, cabeçalho de
+registro, fonte Ethernet e executável completo do fixture em
+`dist-host-before-interfaces`. O gate confere os hashes e reexecuta esse
+produtor antigo. Antigo e atual passam **2.138.451 verificações**, digest
+**8f59c7697730bd93**, 17 callbacks tipados e **8.256 casos de padding**. O layout
+privado mudou e os resultados dos contratos permaneceram iguais. O gate exige
+exatamente os dois consumidores, ausência dos dois fontes/cabeçalhos excluídos,
+17 símbolos antigos ausentes e os símbolos retidos presentes no EXE e na DLL.
+Ensaios negativos com terceiro consumidor ou checksum.h reinserido foram
+recusados, sem modificar artefatos de produção.
+
+Inventário: **691 objetos, 690 fontes e 704 inclusões**; **137 outputs, 111
+compilados e 73 entradas de exclusão**. Memória conserva 129 consumidores e as
+raízes físicas, 27. O único objeto não resolvido continua sendo version.rc.
+Não há inputs mais novos que objetos nem objetos extras sem depfile.
+
+O aceite composto passou 56 comparações de firmware, seis recargas/109 checks,
+seis casos GDB, duas placas, controles QMP, I/O threads/IOCP, os cinco contratos
+de migração, os contratos de memória de 175.862 checks/76 snapshots, API de
+memória com 853 checks/170 medidas e 21 testes do motor. Os digests e as duas
+diferenças históricas de memória já documentadas permanecem explícitos.
+
+**Ocorrência não resolvida:** a primeira campanha CPU/FP, sobreposta a outras
+campanhas funcionais, falhou na comparação das linhas da última execução FP.
+O runner original não preservou as linhas divergentes. A repetição sequencial
+com captura de cada saída passou as 12 execuções; a observação e as saídas
+ficaram em `2026-12-19-profile-interfaces-validation-observations.json`.
+Não foi identificada a causa nem feita uma correção para essa divergência.
+Esse resultado não aprova determinismo completo ou desempenho sob carga.
+
+Evidências em `engine/benchmarks/results/2026-12-19-profile-interfaces-*` e
+aceites em `engine/integration/qemu-static/results/2026-12-19-profile-interfaces*`.
+A auditoria não aponta mais avisos simples `gpl2-only`/`historical-gpl2` neste
+inventário. Permanecem **258 revisões, 142 heranças, 57 gerados e seis
+expressões/exceções**, incluindo Linux-syscall-note e alternativas libfdt.
+Isso não é aprovação integral de licença/distribuição. Não houve promoção de
+binários. Core, teardown, descritores/periféricos e o aceite do sistema inteiro
+em **1,00×/1,50×/2,00×/2,50×/3,00×** continuam pendentes.

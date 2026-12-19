@@ -1,14 +1,17 @@
 # Caminho para o LQEMU dentro do Core
 
 O destino continua sendo uma biblioteca executada pela thread de simulação do
-Core. A DLL P5 existente mede essa integração, mas continua contendo dependências
-que a auditoria de `docs/85-lqemu-etapas.md` classificou como GPL-2.0-only.
+Core. A DLL P5 existente mede essa integração. A auditoria original de
+`docs/85-lqemu-etapas.md` identificou dependências GPL-2.0-only; o inventário
+experimental de 19/12, após a etapa profile-interfaces, não contém mais esses
+avisos simples. Heranças, exceções e outros avisos continuam em revisão.
 Os números da auditoria são da compilação medida, não um limite fixo para outra
 configuração de build. Remover apenas arquivos `.c` não elimina os cabeçalhos
 incorporados nos demais objetos.
 
 | Grupo | Ação para a biblioteca MCU | Estado verificável |
 |---|---|---|
+| Registro de serialização, EEPROM AT24C e auxiliares de rede | interface privada própria recompilada; excluir EEPROM não instanciada e auxiliares sem consumidores | dois consumidores de register.h recompilados; 2.138.451 checks/17 callbacks/8.256 casos de padding iguais ao executável antigo preservado. Padding e aviso originais retidos; 17 símbolos auxiliares ausentes. 693→691 objetos, 706→704 inclusões. Evidência em `../qemu-static/results/2026-12-19-profile-interfaces.json`. Divergência intermitente FP inicial não explicada, repetição sequencial passou; não conclui determinismo, integração ao Core ou revisão integral de licenças |
 | Layout de HostIOMMU e mapcache Xen | trocar dependência de layout por tipo opaco e condicionar os caminhos Xen à configuração real | dois cabeçalhos restritos à GPL v2 fora do inventário; fonte físico LGPL e cabeçalho PCI retêm seus avisos. Preprocessamento confirma Xen desligado; oráculo completo anterior reexecutado e comparado ao atual em 175.862 checks/76 snapshots. 708→706 inclusões, 693 objetos preservados. Evidência em `../qemu-static/results/2026-12-19-host-platform.json`; Xen ativo e aprovação integral não estão no aceite |
 | Serviços de VM balloon, cryptodev e stats | excluir backends/provedores de VM sem consumidores MCU; manter recusa QMP explícita | quatro fontes e sete cabeçalhos excluídos, incluindo balloon.h/stats.h/virtio.h restritos à GPL v2. Fronteira própria recusa 26 operações; referência com backend crypto real, schema e quatro contadores. 16 símbolos privados ausentes; 696→693 objetos. Evidência em `../qemu-static/results/2026-12-18-no-vm-services.json`; métricas do Core e primitivas de criptografia retidas não foram substituídas |
 | Grafo privado PCI/virtio/UI e cabeçalho RegisterInfo | excluir unidades sem consumidores no perfil MCU; manter query-pci vazio | quatro fontes excluídos; 24 símbolos privados ausentes, consulta PCI própria. RegisterInfo runtime já não era ligado; register.h e nove cabeçalhos de layouts saíram sem reescrita desnecessária. Seis consultas vazias e 30 recusas virtio comparadas; 699→696 objetos. Evidência em `../qemu-static/results/2026-12-18-no-pci.json`; outros cabeçalhos e revisão integral continuam pendentes |

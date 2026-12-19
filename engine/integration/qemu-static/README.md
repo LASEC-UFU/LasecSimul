@@ -1224,3 +1224,31 @@ e 706 inclusões, com 134 outputs/109 compilados/71 exclusões. A API de memóri
 continua em 129 consumidores e as raízes em 27. A auditoria atual aponta uma
 fonte e três cabeçalhos com aviso restrito à GPL v2; grupos de revisão e as
 demais etapas de integração ao Core continuam pendentes.
+
+## Registro privado, EEPROM e auxiliares de rede
+
+`stage_mcu_interfaces.py` instala `include/migration/register.h` próprio e
+recompila savevm.c/slirp.c com um layout privado reorganizado. Exclui AT24C e
+net/checksum.c e projeta net/eth.c para a função de padding original, mantendo
+seu aviso de licença. Não fornece uma EEPROM nova nem migração ativa.
+
+`verify_mcu_profile.py --profile-interface-contracts <atual>
+--profile-interface-reference-contracts <anterior>
+--profile-interface-reference-dir <diretório>
+--profile-interface-reference-acceptance <aceite>` exige os produtores por
+hash, o inventário anterior, os bytes antigos do cabeçalho/fonte e o fixture
+completo preservado. Reexecuta o produtor antigo, compara 2.138.451 checks,
+17 callbacks e 8.256 casos de padding; exige os dois consumidores reais,
+ausência de fontes/cabeçalhos excluídos, projeção de símbolos e recusa AT24C.
+O layout privado anterior não é ABI binária suportada.
+
+Resultado: `results/2026-12-19-profile-interfaces.json`, 691 objetos/690 fontes/
+704 inclusões, 137 outputs/111 compilados/73 exclusões. Memória: 129 consumidores;
+raízes físicas: 27. A auditoria de avisos não lista mais gpl2-only/historical-gpl2
+simples; grupos de revisão, heranças, gerados e expressões continuam pendentes.
+
+A primeira campanha CPU/FP apresentou uma divergência de linhas; a repetição
+sequencial com captura de saídas passou 12 execuções, sem explicar a ocorrência
+inicial. Ver `2026-12-19-profile-interfaces-validation-observations.json` nos
+benchmarks. Os demais gates passaram, mas isso não conclui determinismo,
+licenciamento integral, teardown ou a execução do sistema inteiro até 3,00×.

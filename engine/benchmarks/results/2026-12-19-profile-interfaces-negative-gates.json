@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "scope": "in-memory inventory mutations; production artifacts unchanged",
+  "cases": [
+    {
+      "case": "wrong-consumer-count",
+      "rejected": true,
+      "error": "serializer callbacks not compiled from own private header"
+    },
+    {
+      "case": "checksum-header-reintroduced",
+      "rejected": true,
+      "error": "unused header still compiled: include/net/checksum.h"
+    }
+  ]
+}
