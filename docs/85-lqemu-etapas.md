@@ -4366,3 +4366,52 @@ CPUs, dispositivos, RAM, outros metadados e o módulo continuam presentes.
 Não há aprovação de FreeLibrary, teardown integral, distribuição ou velocidade
 efetiva de 1,00×/1,50×/2,00×/2,50×/3,00×. A corrupção de captura anterior
 também não foi declarada corrigida por esta mudança de encerramento.
+
+## Propriedade dos nós RCU na destruição de espaços da CPU — 19/12/2026
+
+Antes de retirar os espaços das CPUs, foi encontrada uma dupla submissão:
+`cpu_address_space_destroy` chamava address_space_destroy, que já agenda a
+destruição com o nó embutido no AddressSpace, e depois reutilizava esse mesmo
+nó em g_free_rcu. Dois callbacks pendentes não podem compartilhar o mesmo nó.
+
+`cpu-address-space-retire.inc` usa uma pequena alocação com um nó RCU próprio
+para liberar o armazenamento após o callback de destruição. O compositor
+`stage_cpu_address_space.py` adapta somente essa chamada e mantém o aviso
+LGPL original de physmem.c. A API pública e seus layouts permanecem iguais.
+
+O probe chama a API real com a CPU parada e sem executar firmware. Intercepta
+as submissões para verificar a identidade dos nós, retendo o lote inválido
+da referência. Na candidata, entrega o lote seguro à RCU real e exige que a
+destruição termine antes do callback de liberação. Resultado: **duas
+submissões, zero duplicações e ambos os callbacks concluídos**, em nove checks.
+A referência anterior registra duas submissões com uma duplicação, em sete
+checks; isso é evidência do defeito observado, não aprovação de sua fila.
+
+A primeira espera positiva do probe mantinha a BQL presa e falhou ao aguardar
+os callbacks. Ela foi corrigida para drain_call_rcu, que solta a BQL. A falha
+e a correção estão em `cpu-address-space-validation-observations.json`, com
+o prefixo de data abaixo. O executável/fonte originais foram preservados em
+dist-context-before-cpu-as; o fonte congelado também está em
+`qemu-static/reference/cpu-address-space-before-drain.c`. O gate limita a
+diferença entre probes à espera do ramo positivo.
+
+O probe atual também foi ligado a uma recompilação do physmem.c anterior,
+com os demais objetos atuais: esse controle de componente reproduz a
+duplicação. Ele é identificado separadamente e não representa o produtor
+antigo inteiro. O gate reexecuta o oráculo original preservado, a candidata
+e esse controle, conferindo hashes, origem dos fontes e licença retida.
+
+Aceites em `engine/integration/qemu-static/results/2026-12-19-cpu-address-space*`;
+evidências em `engine/benchmarks/results/2026-12-19-cpu-address-space-*`.
+Passaram o gate composto, 56 comparações de firmware, recargas/MMIO, seis
+casos GDB, duas placas, QMP/I/O, contratos de memória/API/serialização,
+12 execuções CPU/FP, 73 checks de lifecycle TCG e seus quatro controles,
+além de 22 testes do motor. Inventário: **691 objetos, 690 fontes e 706
+inclusões**, com **139 outputs, 113 compilados e 73 exclusões**.
+
+Esta correção prepara a retirada dos espaços; não ativa o teardown completo
+das CPUs. Ainda é necessário tratar o trabalho assíncrono pendente por CPU,
+incluindo esperas síncronas que não podem ser descartadas. O probe cancela
+apenas o trabalho de inicialização de sua máquina controlada e não prova
+segurança de retirada com firmware ativo. Dispositivos, RAM, descarregamento,
+revisão integral de licenças e velocidade efetiva até 3,00× continuam pendentes.

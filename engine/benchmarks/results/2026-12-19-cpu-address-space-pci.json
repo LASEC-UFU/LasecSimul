@@ -1,0 +1,555 @@
+{
+  "passed": true,
+  "fixtureSha256": "7cc29059a79f34f018b5d6eccb219d949f4de23c3e22cf958a943932f97f6c2e",
+  "runs": [
+    {
+      "producer": "reference",
+      "exeSha256": "122ab11ea2a4ffe96bd838cef9b61c5ef584b9e36f235b9b4eb02bbe70f8ccbf",
+      "dllSha256": "ed0beb2445e0bcf64a1bbb4502dc24d7b5794dd9f1872d5e58e347a6ec2c4f68",
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "query-pci",
+          "id": 1
+        },
+        {
+          "execute": "x-query-virtio",
+          "id": 2
+        },
+        {
+          "execute": "x-query-virtio-status",
+          "id": 3,
+          "arguments": {
+            "path": "/no-such-device"
+          }
+        },
+        {
+          "execute": "x-query-virtio-vhost-queue-status",
+          "id": 4,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 65535
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-status",
+          "id": 5,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-element",
+          "id": 6,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0,
+            "index": 65535
+          }
+        },
+        {
+          "execute": "query-pci",
+          "id": 7
+        },
+        {
+          "execute": "x-query-virtio",
+          "id": 8
+        },
+        {
+          "execute": "x-query-virtio-status",
+          "id": 9,
+          "arguments": {
+            "path": "/no-such-device"
+          }
+        },
+        {
+          "execute": "x-query-virtio-vhost-queue-status",
+          "id": 10,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 65535
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-status",
+          "id": 11,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-element",
+          "id": 12,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0,
+            "index": 65535
+          }
+        },
+        {
+          "execute": "query-pci",
+          "id": 13
+        },
+        {
+          "execute": "x-query-virtio",
+          "id": 14
+        },
+        {
+          "execute": "x-query-virtio-status",
+          "id": 15,
+          "arguments": {
+            "path": "/no-such-device"
+          }
+        },
+        {
+          "execute": "x-query-virtio-vhost-queue-status",
+          "id": 16,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 65535
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-status",
+          "id": 17,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-element",
+          "id": 18,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0,
+            "index": 65535
+          }
+        },
+        {
+          "execute": "query-status",
+          "id": 19
+        },
+        {
+          "execute": "quit",
+          "id": 20
+        }
+      ],
+      "replies": [
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [],
+          "id": 1
+        },
+        {
+          "id": 2,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 3,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 4,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 5,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 6,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "return": [],
+          "id": 7
+        },
+        {
+          "id": 8,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 9,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 10,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 11,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 12,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "return": [],
+          "id": 13
+        },
+        {
+          "id": 14,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 15,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 16,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 17,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 18,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "return": {
+            "status": "prelaunch",
+            "running": false
+          },
+          "id": 19
+        },
+        {
+          "return": {},
+          "id": 20
+        }
+      ],
+      "output": ""
+    },
+    {
+      "producer": "candidate",
+      "exeSha256": "793adb12ec915b577db117bab2d8e4e5e164de382563b4ae3c1d17212160d664",
+      "dllSha256": "571aad893a8ace134d2b6b720ef3550d3069dfb614619070e5c2951b10493753",
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "query-pci",
+          "id": 1
+        },
+        {
+          "execute": "x-query-virtio",
+          "id": 2
+        },
+        {
+          "execute": "x-query-virtio-status",
+          "id": 3,
+          "arguments": {
+            "path": "/no-such-device"
+          }
+        },
+        {
+          "execute": "x-query-virtio-vhost-queue-status",
+          "id": 4,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 65535
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-status",
+          "id": 5,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-element",
+          "id": 6,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0,
+            "index": 65535
+          }
+        },
+        {
+          "execute": "query-pci",
+          "id": 7
+        },
+        {
+          "execute": "x-query-virtio",
+          "id": 8
+        },
+        {
+          "execute": "x-query-virtio-status",
+          "id": 9,
+          "arguments": {
+            "path": "/no-such-device"
+          }
+        },
+        {
+          "execute": "x-query-virtio-vhost-queue-status",
+          "id": 10,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 65535
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-status",
+          "id": 11,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-element",
+          "id": 12,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0,
+            "index": 65535
+          }
+        },
+        {
+          "execute": "query-pci",
+          "id": 13
+        },
+        {
+          "execute": "x-query-virtio",
+          "id": 14
+        },
+        {
+          "execute": "x-query-virtio-status",
+          "id": 15,
+          "arguments": {
+            "path": "/no-such-device"
+          }
+        },
+        {
+          "execute": "x-query-virtio-vhost-queue-status",
+          "id": 16,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 65535
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-status",
+          "id": 17,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0
+          }
+        },
+        {
+          "execute": "x-query-virtio-queue-element",
+          "id": 18,
+          "arguments": {
+            "path": "/no-such-device",
+            "queue": 0,
+            "index": 65535
+          }
+        },
+        {
+          "execute": "query-status",
+          "id": 19
+        },
+        {
+          "execute": "quit",
+          "id": 20
+        }
+      ],
+      "replies": [
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [],
+          "id": 1
+        },
+        {
+          "id": 2,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 3,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 4,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 5,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 6,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "return": [],
+          "id": 7
+        },
+        {
+          "id": 8,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 9,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 10,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 11,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 12,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "return": [],
+          "id": 13
+        },
+        {
+          "id": 14,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 15,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 16,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 17,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "id": 18,
+          "error": {
+            "class": "GenericError",
+            "desc": "Virtio is disabled"
+          }
+        },
+        {
+          "return": {
+            "status": "prelaunch",
+            "running": false
+          },
+          "id": 19
+        },
+        {
+          "return": {},
+          "id": 20
+        }
+      ],
+      "output": ""
+    }
+  ],
+  "scope": "empty PCI enumeration and 15 virtio QMP refusals in each producer; not PCI/virtio device support"
+}

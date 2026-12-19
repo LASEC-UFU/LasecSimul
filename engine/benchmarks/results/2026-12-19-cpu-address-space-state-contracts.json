@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "checks": 151,
+  "ramExcluded": false,
+  "postcopyExcluded": false,
+  "coloExcluded": false,
+  "replicationExcluded": false,
+  "returncode": 0,
+  "output": "inactive migration contracts: 151 checks passed\nmigration layout: outgoing=552 incoming=328 parameters=168 status=0\n",
+  "scope": "inactive migration ownership/query/rejection contracts in full MCU runtime; not active migration",
+  "fixtureSha256": "1813b82f93173095424f07af774fbdcf10f1b365c13bfbeb5350ba70d5f9a6d4",
+  "executableSha256": "74115fb22a3fc63360fa090cd75db1e67991bc34d00faa932603093176a1b890",
+  "stateObjectSha256": "ec012452374809f75cc47475b04c1307ea0c5ba35d9cc08db52e52c34b13c98e",
+  "dllSha256": "571aad893a8ace134d2b6b720ef3550d3069dfb614619070e5c2951b10493753",
+  "migrationHeaderSha256": "09e158354cb8a8b94ec0d6ef1f0f2c6a41bc950e6e421a169c81f7d0f42fdaa9",
+  "layout": {
+    "outgoingBytes": 552,
+    "incomingBytes": 328,
+    "parametersOffset": 168,
+    "incomingStatusOffset": 0
+  }
+}

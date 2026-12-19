@@ -1,0 +1,12 @@
+{
+  "scope": "probe harness observations; original reference executable/source preserved",
+  "initialPositiveAttempt": {
+    "passed": false,
+    "returncode": 3221226505,
+    "output": "CPU AS check: 79 qatomic_read(&retired) == 1 && qatomic_read(&freed) == 1",
+    "fixtureSha256": "5852092e849cd6b2ccb274a58afb2bcf59a127e14fc47c56eaaf9491ddd8c097",
+    "issue": "the probe waited for callbacks while retaining BQL"
+  },
+  "correction": "the positive branch now uses drain_call_rcu, which releases BQL while waiting",
+  "referenceHandling": "original negative probe replayed unchanged; current probe also linked with the preserved old physical backend as an explicitly reconstructed component, not the old complete producer"
+}

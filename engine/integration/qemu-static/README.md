@@ -1300,3 +1300,29 @@ Resultado: `results/2026-12-19-tcg-context.json`; 73 checks de lifecycle,
 Os 6.524/103.020 bytes conhecidos por instância não incluem todos os gastos
 GLib nem medem a privada do processo. CPUs, RAM, dispositivos, outros metadados
 e descarregamento da DLL continuam pendentes.
+
+## Liberação diferida dos espaços por CPU
+
+`stage_cpu_address_space.py` preserva o aviso de physmem.c e troca a segunda
+submissão do nó RCU embutido no AddressSpace por um nó próprio, cuja callback
+libera a alocação após a destruição. Não muda a API/layout de memória.
+
+`test_cpu_address_space.py <build> --expect-duplicate 0 --output <json>`
+compila um probe ligado aos objetos reais, com interceptação de call_rcu1.
+O lote seguro é entregue à RCU real; exige callbacks de destruição/liberação
+concluídos em ordem. A referência inválida é observada e retida, sem submetê-la
+duas vezes à fila. `--reference-physmem <fonte preservado>` reconstrói somente
+o componente antigo, mantendo os demais objetos atuais. `--fixture` permite
+usar o fonte congelado em `reference/cpu-address-space-before-drain.c`.
+
+`verify_mcu_profile.py` exige --cpu-address-space-contracts,
+--cpu-address-space-reference-contracts, --cpu-address-space-reference-component,
+--cpu-address-space-reference-dir e --cpu-address-space-reference-acceptance.
+Reexecuta os três probes, verifica identidades e limita a mudança do harness
+à espera positiva que agora usa drain_call_rcu para liberar a BQL.
+
+Resultado: `results/2026-12-19-cpu-address-space.json`, nove checks na candidata
+e sete em cada testemunha anterior. São 691 objetos/690 fontes/706 inclusões,
+139 outputs/113 compilados/73 exclusões. O teste usa CPU parada, sem firmware,
+e descarta seu trabalho de inicialização controlado. Não autoriza descarte de
+trabalho síncrono nem ativa retirada completa de CPUs, RAM ou módulo.
