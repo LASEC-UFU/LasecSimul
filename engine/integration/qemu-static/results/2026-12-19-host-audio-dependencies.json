@@ -1,0 +1,170 @@
+{
+  "scope": "static global-symbol dependency inspection; no exclusion or runtime acceptance",
+  "inventorySha256": "862643e310c2c51dd24f019e04cf8423921d3d708a289e7f8286487182a69364",
+  "inspectorSha256": "a3500b16341f533589dff1098ff387cf5ac0c946b10b9436bb3377261066f3c1",
+  "nmSha256": "b365aeaab141eb6fd82d9b0f958e68a4362d0f679783f88027ff84a6c4267f13",
+  "artifacts": {
+    "qemu-system-arm.exe": "af931337c92315348bb283b80087586ae7c38cd9b69661a75f6baa9917e1d07c",
+    "lqemu-arm.dll": "db7c67596163c4f5487c92c3bca19223db3f8ecbefda233cde01370902183346"
+  },
+  "inspectedObjects": 690,
+  "unresolvedInventoryObjects": [
+    "version.rc_version.o"
+  ],
+  "objectHashesSha256": "32ac61b4e1623366810344611e40b36c77c2b64f2448c2783cc905a239abefee",
+  "audioSources": [
+    "audio/audio.c",
+    "audio/audio_win_int.c",
+    "audio/dsoundaudio.c",
+    "audio/mixeng.c",
+    "audio/noaudio.c",
+    "audio/wavaudio.c",
+    "audio/wavcapture.c",
+    "hw/audio/soundhw.c"
+  ],
+  "audioObjects": {
+    "libcommon.a.p/audio_audio.c.obj": "2f8b3f000e9b70a89139da477460bd201a969e0ebe28b3f32a503ce9a31a2645",
+    "libcommon.a.p/audio_audio_win_int.c.obj": "8f076474b970409f3ca117d682b70ec6ae340337fa5e71c07493f6b0202e0606",
+    "libcommon.a.p/audio_dsoundaudio.c.obj": "48267890f06462637d4596203ff41e69d843d34976dcf0b71355a12f2077119a",
+    "libcommon.a.p/audio_mixeng.c.obj": "6cadad88ad34333303f6a82844570c7387d472e3b6e7c0443bad3b640219072d",
+    "libcommon.a.p/audio_noaudio.c.obj": "4e6eca5201621deae9d834ce8383479b38de9eadeef170daf1e3aec22e440e13",
+    "libcommon.a.p/audio_wavaudio.c.obj": "a8d8f60a896aa23e915d1007792bb409c24f7561374af9df8c73bb7423a12577",
+    "libcommon.a.p/audio_wavcapture.c.obj": "6b5a24c0320dd79d1b0d7af611ee3676f48e273821c5d14ca733f89919b6aa41",
+    "libcommon.a.p/hw_audio_soundhw.c.obj": "547b109aaad1ea98392120218ce89b434cf811508e5bd4be18e763a7da9134f1"
+  },
+  "externalCallers": [
+    {
+      "callerSource": "@build/qapi/qapi-commands-audio.c",
+      "callerObject": "libqemuutil.a.p/meson-generated_.._qapi_qapi-commands-audio.c.obj",
+      "symbol": "qmp_query_audiodevs",
+      "providerSources": [
+        "audio/audio.c"
+      ]
+    },
+    {
+      "callerSource": "hw/core/machine.c",
+      "callerObject": "libcommon.a.p/hw_core_machine.c.obj",
+      "symbol": "audio_state_by_name",
+      "providerSources": [
+        "audio/audio.c"
+      ]
+    },
+    {
+      "callerSource": "hw/core/qdev-properties-system.c",
+      "callerObject": "libcommon.a.p/hw_core_qdev-properties-system.c.obj",
+      "symbol": "audio_get_id",
+      "providerSources": [
+        "audio/audio.c"
+      ]
+    },
+    {
+      "callerSource": "hw/core/qdev-properties-system.c",
+      "callerObject": "libcommon.a.p/hw_core_qdev-properties-system.c.obj",
+      "symbol": "audio_state_by_name",
+      "providerSources": [
+        "audio/audio.c"
+      ]
+    },
+    {
+      "callerSource": "replay/replay-audio.c",
+      "callerObject": "libcommon.a.p/replay_replay-audio.c.obj",
+      "symbol": "audio_sample_from_uint64",
+      "providerSources": [
+        "audio/mixeng.c"
+      ]
+    },
+    {
+      "callerSource": "replay/replay-audio.c",
+      "callerObject": "libcommon.a.p/replay_replay-audio.c.obj",
+      "symbol": "audio_sample_to_uint64",
+      "providerSources": [
+        "audio/mixeng.c"
+      ]
+    },
+    {
+      "callerSource": "system/runstate.c",
+      "callerObject": "libcommon.a.p/system_runstate.c.obj",
+      "symbol": "audio_cleanup",
+      "providerSources": [
+        "audio/audio.c"
+      ]
+    },
+    {
+      "callerSource": "system/vl.c",
+      "callerObject": "libcommon.a.p/system_vl.c.obj",
+      "symbol": "audio_create_default_audiodevs",
+      "providerSources": [
+        "audio/audio.c"
+      ]
+    },
+    {
+      "callerSource": "system/vl.c",
+      "callerObject": "libcommon.a.p/system_vl.c.obj",
+      "symbol": "audio_define",
+      "providerSources": [
+        "audio/audio.c"
+      ]
+    },
+    {
+      "callerSource": "system/vl.c",
+      "callerObject": "libcommon.a.p/system_vl.c.obj",
+      "symbol": "audio_define_default",
+      "providerSources": [
+        "audio/audio.c"
+      ]
+    },
+    {
+      "callerSource": "system/vl.c",
+      "callerObject": "libcommon.a.p/system_vl.c.obj",
+      "symbol": "audio_help",
+      "providerSources": [
+        "audio/audio.c"
+      ]
+    },
+    {
+      "callerSource": "system/vl.c",
+      "callerObject": "libcommon.a.p/system_vl.c.obj",
+      "symbol": "audio_init_audiodevs",
+      "providerSources": [
+        "audio/audio.c"
+      ]
+    },
+    {
+      "callerSource": "system/vl.c",
+      "callerObject": "libcommon.a.p/system_vl.c.obj",
+      "symbol": "audio_parse_option",
+      "providerSources": [
+        "audio/audio.c"
+      ]
+    },
+    {
+      "callerSource": "system/vl.c",
+      "callerObject": "libcommon.a.p/system_vl.c.obj",
+      "symbol": "select_soundhw",
+      "providerSources": [
+        "hw/audio/soundhw.c"
+      ]
+    },
+    {
+      "callerSource": "system/vl.c",
+      "callerObject": "libcommon.a.p/system_vl.c.obj",
+      "symbol": "show_valid_soundhw",
+      "providerSources": [
+        "hw/audio/soundhw.c"
+      ]
+    },
+    {
+      "callerSource": "system/vl.c",
+      "callerObject": "libcommon.a.p/system_vl.c.obj",
+      "symbol": "soundhw_init",
+      "providerSources": [
+        "hw/audio/soundhw.c"
+      ]
+    }
+  ],
+  "limitations": [
+    "Undefined references do not prove a runtime path is reachable.",
+    "Local symbols, dynamic lookup and indirect calls are not a complete call graph.",
+    "MCU I2S/DMA, Core audio and 1x-3x timing require separate functional acceptance."
+  ]
+}

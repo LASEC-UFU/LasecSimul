@@ -5209,3 +5209,37 @@ A suíte foi incluída no CTest; os **23 testes do motor** passaram. Core/EXE/DL
 do produtor aceito continuam sem alteração. As demais etapas do LQEMU,
 incluindo teardown, adaptador, eventos, descritores, DMA e velocidade integral
 até 3×, continuam abertas.
+
+### 19/12/2026 — Dependências reais do áudio do hospedeiro
+
+Antes de excluir o áudio do hospedeiro, foi inspecionada a tabela de símbolos
+globais dos **690 objetos com proveniência de fonte** do produtor aceito.
+O objeto de recurso `version.rc_version.o`, sem fonte resolvida no inventário,
+fica explicitamente fora dessa inspeção. O script reproduzível
+`engine/integration/qemu-static/inspect_audio_dependencies.py` registra hashes
+do inventário, ferramenta, inspector, EXE/DLL, dos objetos de áudio e um digest
+do conjunto de hashes de todos os objetos inspecionados. Resultado em
+`engine/integration/qemu-static/results/2026-12-19-host-audio-dependencies.json`.
+
+Há **oito fontes de áudio do hospedeiro** compiladas: `audio/audio.c`,
+`audio/audio_win_int.c`, `audio/dsoundaudio.c`, `audio/mixeng.c`,
+`audio/noaudio.c`, `audio/wavaudio.c`, `audio/wavcapture.c` e
+`hw/audio/soundhw.c`. Foram encontradas **16 referências externas**, oriundas
+de seis fontes: comandos QAPI gerados, máquina, propriedades de dispositivos,
+replay de áudio, runstate e inicialização `vl.c`. Não são oito bibliotecas
+reescritas nem oito exclusões já aceitas.
+
+A dependência adicional do replay impede remover apenas `audio/meson.build`:
+`replay/replay-audio.c` usa as conversões de amostras de `mixeng.c`. A próxima
+implementação deve tratar esse caminho e os comandos/propriedades, rejeitando
+explicitamente solicitações de serviços indisponíveis; precisa conferir o
+link final, opções de inicialização, QMP e regressões STM32 antes de aceitar
+qualquer exclusão. Referências indefinidas não provam execução, e esse mapa
+estático não cobre integralmente chamadas indiretas ou resolução dinâmica.
+
+O áudio do hospedeiro não substitui os sinais temporais de áudio do MCU/Core.
+O próprio `hw/ssi/stm32_spi.c` atual declara I2S não modelado; portanto não há
+aceite funcional de I2S STM32 a preservar ou declarar concluído. Implementar
+I2S/DMA e conferir tempo/eventos nas velocidades **1,00×, 1,50×, 2,00×,
+2,50× e 3,00×** continua sendo requisito do motor. Nenhum fonte instalado,
+EXE/DLL/Core ou contagem de notices foi alterado por esta inspeção.
