@@ -1,0 +1,16 @@
+{
+  "returncode": 3221225477,
+  "output": "",
+  "fixtureSha256": "fbf9bfc06b4d0716f55526fc13c9281c57f59007acee2aeccc29aece02362b8a",
+  "fixtureObjectSha256": "d04556bc6ba056d048cf3c4ff05695e7e96f08d43a20c49757ab634b2ce6856c",
+  "executableSha256": "eb6fdd435163bf912fc2106cabb23b6ea364c1c2849133774751cb44125e19e9",
+  "dllSha256": "c999713d97c72505e01347ebc253a70da8ca8f8d649da50003aabf6c5ad9a934",
+  "exeSha256": "7ac3fc18120194f8a992fdf029031d950c7f6eb966c9752b107702f5aa7e40b6",
+  "expectedDuplicate": false,
+  "producerMode": "current",
+  "scope": "intercepted submission identity probe on the real CPU-AS API; safe batches replayed into live RCU; no firmware execution, unsafe reference batch withheld",
+  "passed": false,
+  "diagnosticScope": "historical CPU-AS probe asynchronous callback lifetime failure, not consolidated acceptance",
+  "debuggerTrace": "[New Thread 19832.0x4d50]\n[New Thread 19832.0xb58]\n[New Thread 19832.0x1850]\n[New Thread 19832.0x221c]\n\nThread 5 received signal SIGSEGV, Segmentation fault.\n[Switching to Thread 19832.0x221c]\naddress_space_to_dispatch (as=0x452a0dd0) at C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/src-module/include/exec/memory-internal.h:33\n33\t    return flatview_to_dispatch(address_space_to_flatview(as));\n#0  address_space_to_dispatch (as=0x452a0dd0) at C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/src-module/include/exec/memory-internal.h:33\n#1  tcg_commit_cpu (cpu=0x42fb1f20, data=...) at ../src-module/system/physmem.c:2664\n#2  0x00007ff678d03edf in process_queued_cpu_work (cpu=0x42fb1f20) at ../src-module/cpu-common.c:376\n#3  0x00007ff678d4ed7f in qemu_wait_io_event (cpu=<optimized out>) at ../src-module/system/cpus.c:473\n#4  0x00007ff678ec331c in mttcg_cpu_thread_fn (arg=0x42fb1f20) at ../src-module/accel/tcg/tcg-accel-ops-mttcg.c:118\n#5  0x00007ff679063927 in win32_start_routine (arg=<optimized out>) at ../src-module/util/qemu-thread-win32.c:411\n#6  0x00007ff833d037b0 in wcsrchr () from C:\\WINDOWS\\System32\\ucrtbase.dll\n#7  0x00007ff836afdd37 in KERNEL32!BaseThreadInitThunk () from C:\\WINDOWS\\System32\\kernel32.dll\n#8  0x00007ff836c3f2bc in ntdll!RtlUserThreadStart () from C:\\WINDOWS\\SYSTEM32\\ntdll.dll\n#9  0x0000000000000000 in ?? ()\n",
+  "debuggerTraceSha256": "141418ed08bed115fc72ed36f072420c077641172307462a37c47f1e9a4a82ab"
+}

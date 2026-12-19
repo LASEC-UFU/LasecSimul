@@ -4738,3 +4738,16 @@ e interfaces, recargas/MMIO, duas placas, 22 testes do motor e os dois testes
 específicos do Core. A recomposição --check confirmou os 160 outputs instalados.
 Ainda falta integrar este verificador ao aceite composto e atualizar a auditoria
 consolidada; este checkpoint não substitui esses passos.
+
+Continuação do aceite composto: o verificador foi integrado, mas o aceite
+permanece pendente. O probe histórico CPU-AS falhou com acesso inválido.
+O backtrace registra tcg_commit_cpu → process_queued_cpu_work na thread
+MTTCG, acessando CPUAddressSpace após sua liberação pelo probe. A fila
+inicial descartada pelo harness não cobre o último commit produzido por
+memory_listener_unregister. A sequência de encerramento coordenado possui
+uma barreira para esse caso; isso não corrige automaticamente o probe isolado.
+A observação e o backtrace estão em
+`engine/benchmarks/results/2026-12-19-cpu-unrealize-cpu-as-observation.json`.
+É necessário corrigir a propriedade/atendimento da fila no harness e validar
+essa mudança com o produtor anterior; não remover a verificação nem tratar
+essa execução como aceite positivo. A auditoria consolidada continua pendente.

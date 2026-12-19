@@ -33,10 +33,18 @@ def verify(source, inventory_path, exe, core, reference, acceptance, contracts):
             raise ValueError('CPU unrealize compiled own source differs')
     driver=json.loads(contracts.read_text())
     modes=('released','reference','off','no-as','no-rcu','no-code','no-cpu','no-protocol','no-io')
+    disabled_by_mode={'released':None,'reference':None,'off':'CPU_UNREALIZE','no-as':'CPU_AS_RELEASE',
+        'no-rcu':'RCU_STOP','no-code':'TCG_RELEASE','no-cpu':'CPU_TCG_RELEASE',
+        'no-protocol':'DRAIN_THROUGH_IO','no-io':'IO_CLEANUP'}
     if not driver['passed'] or len(driver['cases'])!=len(modes) or driver['fixtureSha256']!=sha(Path(__file__).with_name('test_cpu_unrealize.py').read_bytes()):
         raise ValueError('CPU unrealize driver identity differs')
     for case,mode in zip(driver['cases'],modes):
         path=Path(case['report']); report=json.loads(path.read_text()); producer=accepted if mode=='reference' else identity
+        expected_fixture='engine/benchmarks/lib/'+('stm32-stop-protocol.mjs' if mode in modes[:4] else 'stm32-transport-release.mjs')
+        if case['fixture']!=expected_fixture:raise ValueError('CPU unrealize fixture coverage differs')
+        for flag in ('CPU_UNREALIZE','CPU_AS_RELEASE','RCU_STOP','TCG_RELEASE','CPU_TCG_RELEASE','DRAIN_THROUGH_IO','IO_CLEANUP'):
+            if case['environment'].get('LASECSIMUL_LQEMU_'+flag)!=('0' if disabled_by_mode[mode]==flag else '1'):
+                raise ValueError('CPU unrealize prerequisite control differs')
         if (case['mode']!=mode or sha(path.read_bytes())!=case['reportSha256'] or not report['passed'] or
             report['fixtureSha256']!=sha((ROOT/case['fixture']).read_bytes()) or report['coreSha256']!=sha(core.read_bytes()) or
             any(not c.get('passed') for c in report['checks']) or any(report['binary'][k]!=producer[k] for k in identity)):

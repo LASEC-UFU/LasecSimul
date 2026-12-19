@@ -62,6 +62,8 @@ if __name__ == "__main__":
         parser.add_argument('--vnext-release-'+name,type=Path)
     for name in ('contracts','reference-dir','reference-acceptance'):
         parser.add_argument('--cpu-as-exit-'+name,type=Path)
+    for name in ('contracts','reference-dir','reference-acceptance'):
+        parser.add_argument('--cpu-unrealize-'+name,type=Path)
     parser.add_argument("--migration-state", type=Path, help="inactive migration state contract evidence")
     parser.add_argument("--ram-contracts", type=Path, help="excluded RAM migration/cache/throttle contract evidence")
     parser.add_argument("--ram-control", type=Path, help="actual atomic cache-parameter rejection evidence")
@@ -1003,6 +1005,13 @@ if __name__ == "__main__":
     if args.cpu_as_exit_contracts:
         from verify_cpu_address_space_exit import verify
         cpu_evidence.update(verify(args, inventory, identity))
+    if args.cpu_unrealize_contracts:
+        from verify_cpu_unrealize import verify
+        evidence = verify(args.source, args.inventory, args.exe, args.core,
+            args.cpu_unrealize_reference_dir, args.cpu_unrealize_reference_acceptance,
+            args.cpu_unrealize_contracts)
+        cpu_evidence.update({'cpuUnrealize'+key[0].upper()+key[1:]:value
+            for key,value in evidence.items() if key not in ('passed','scope','exeSha256','dllSha256','coreSha256','inventorySha256')})
     result = {"passed": True, **cpu_evidence, "scope": "reproducible composition/preflight of the existing experimental MCU profile; not complete LQEMU or distribution acceptance",
         **identity, **bitmap_evidence, **multifd_evidence, **qom_evidence, **display_evidence, **control_evidence, **file_evidence, **state_evidence, **ram_evidence, **postcopy_evidence, **colo_evidence, **replication_evidence, **header_evidence, **topology_evidence, **view_evidence, **lookup_evidence, **publication_evidence, **update_evidence, **listener_evidence, **query_evidence, **eventfd_evidence, **coalesced_evidence, **graph_evidence, **region_state_evidence, **region_init_evidence, **builders_evidence, **address_space_evidence, **tree_evidence, **policy_evidence, **dispatch_evidence, **dirty_evidence, **global_dirty_evidence, **ram_services_evidence, **iommu_evidence, **discard_evidence, **support_evidence, **runtime_evidence, **memory_api_evidence, "outputs": len(manifest["outputs"]), "compiledOutputs": compiled,
         "excludedSourceEntries": len(manifest["removed_sources"]), "profileManifestSha256": file_sha(args.source / MARKER),

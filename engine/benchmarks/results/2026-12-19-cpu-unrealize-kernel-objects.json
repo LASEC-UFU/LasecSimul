@@ -1,0 +1,167 @@
+{
+  "passed": true,
+  "fixtureSha256": "536f401cfc3d1a50460290927abc69d48c3c4e1f8dec383c2d4e5a8928a79e40",
+  "cases": [
+    {
+      "mode": "released",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRANSPORT_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-unrealize-kernel-released.json",
+      "reportSha256": "67bb1c7adef4962feb4ffc61a2410c54c69395e909d824334886d4a2d9ffc5be"
+    },
+    {
+      "mode": "normal",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRANSPORT_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE_SELFTEST": "0",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-unrealize-kernel-normal.json",
+      "reportSha256": "8e6f39a1e30b0ce23eb85a1002d9955e3ddf2a85c7d04ea262c30305d86cd4fc"
+    },
+    {
+      "mode": "reference",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRANSPORT_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-unrealize-kernel-reference.json",
+      "reportSha256": "c760b0f78a56ee9b5142eeb1197f353523d9ea69c783418c44fd6d7dc816b721"
+    },
+    {
+      "mode": "off",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRANSPORT_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "0",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-unrealize-kernel-off.json",
+      "reportSha256": "0f06e30ea65a8364ff6d1c62cf99ef1e99cc423eaf1d9d881e3afd87ab38a842"
+    },
+    {
+      "mode": "no-rcu",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRANSPORT_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "0",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-unrealize-kernel-no-rcu.json",
+      "reportSha256": "467e4a213a0faac4bd394fc242000731d8d38e57f0f4b0eee842700b45b677a9"
+    },
+    {
+      "mode": "no-protocol",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRANSPORT_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "0",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-unrealize-kernel-no-protocol.json",
+      "reportSha256": "6267f9166de722daa4b2bad86cdcca1f1f53666aaff5c185cd1bcd00bad605e3"
+    },
+    {
+      "mode": "no-io",
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRANSPORT_TRACE": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "0",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TRANSPORT_RELEASE_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned"
+      },
+      "report": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\results\\2026-12-19-cpu-unrealize-kernel-no-io.json",
+      "reportSha256": "cb8e68d2d30050439f4e4125a19d0f2705b0a4ed926147ffb59a89ba825a2933"
+    }
+  ]
+}
