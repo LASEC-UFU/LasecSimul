@@ -1,0 +1,19 @@
+{
+  "returncode": 0,
+  "output": "CPU address-space retirement: checks=12 submissions=2 duplicates=0 retired=1 freed=1\nCPU address-space owner barriers: completed=2 initial=1 unregister=1\n",
+  "fixtureSha256": "4169d2ef58191f7d8088f33f75f0e526a9bf6b76ea2881232dd4a0d1ad115b4c",
+  "fixtureObjectSha256": "7525ba12b767c0febb53914facdebf6a49090b62c36763609d140495085d1426",
+  "executableSha256": "80b8240bb50fcb07d515f0d075aec5fa3cebab51f6795ac787feabac54a1dc75",
+  "dllSha256": "8e1a7f7f42436dd291339ff3eb4b210299a5b8a867f7edb84a8054706e5e1761",
+  "exeSha256": "c20aa14a765aa1d6ac907ee79cd310a52580e9aa2c846009c4ab8db4233dc6bb",
+  "expectedDuplicate": false,
+  "producerMode": "current",
+  "scope": "intercepted submission identity probe on the real CPU-AS API; safe batches replayed into live RCU; no firmware execution, unsafe reference batch withheld",
+  "checks": 12,
+  "submissions": 2,
+  "duplicates": 0,
+  "retired": 1,
+  "freed": 1,
+  "passed": true,
+  "ownerBarriersCompleted": 2
+}

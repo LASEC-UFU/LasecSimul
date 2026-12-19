@@ -1,0 +1,269 @@
+{
+  "passed": true,
+  "scope": "HMP unavailable, QMP capabilities/status/reset/quit retained; GDB tested separately",
+  "exeSha256": "c20aa14a765aa1d6ac907ee79cd310a52580e9aa2c846009c4ab8db4233dc6bb",
+  "noMigration": true,
+  "incomingRejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -incoming tcp:127.0.0.1:1: Migration is unavailable in the LQEMU MCU library profile\n",
+  "noSnapshot": true,
+  "snapshotIds": [
+    19,
+    20,
+    21
+  ],
+  "noDirtyBitmap": false,
+  "dirtyBitmapIds": [],
+  "noMultifd": false,
+  "multifdIds": [],
+  "noQom": true,
+  "qomIds": [
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+  ],
+  "noDisplay": false,
+  "displayIds": [],
+  "controlIds": [],
+  "controlFirmwareSha256": null,
+  "noRamMigration": false,
+  "ramIds": [],
+  "noColo": false,
+  "coloIds": [],
+  "startupCapabilityRejections": {},
+  "snapshotRejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Snapshots are unavailable in the LQEMU MCU library profile\n",
+  "rejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -monitor stdio: HMP is unavailable in the LQEMU MCU library profile\n",
+  "replies": [
+    {
+      "return": {},
+      "id": 0
+    },
+    {
+      "id": 1,
+      "error": {
+        "class": "GenericError",
+        "desc": "HMP is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 2,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 3,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 4,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 5,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 6,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 7,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 8,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 9,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 10,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 11,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 12,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 13,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 14,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": {},
+      "id": 15
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 16
+    },
+    {
+      "return": {},
+      "id": 17
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 18
+    },
+    {
+      "id": 19,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 20,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 21,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": [],
+      "id": 22
+    },
+    {
+      "id": 23,
+      "error": {
+        "class": "GenericError",
+        "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 24,
+      "error": {
+        "class": "GenericError",
+        "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 25,
+      "error": {
+        "class": "GenericError",
+        "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 26,
+      "error": {
+        "class": "GenericError",
+        "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 27,
+      "error": {
+        "class": "GenericError",
+        "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 28,
+      "error": {
+        "class": "GenericError",
+        "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 29,
+      "error": {
+        "class": "GenericError",
+        "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 30,
+      "error": {
+        "class": "GenericError",
+        "desc": "QOM control is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 31
+    },
+    {
+      "return": {},
+      "id": 32
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 33
+    },
+    {
+      "return": {},
+      "id": 34
+    }
+  ],
+  "output": ""
+}

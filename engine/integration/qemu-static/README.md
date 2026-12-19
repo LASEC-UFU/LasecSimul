@@ -1498,7 +1498,15 @@ probe de ponteiros MPU; o relatório não afirma observação desse estado nela.
 
 O gate composto aceita `--arm-mpu-contracts`, `--arm-mpu-reference-dir` e
 `--arm-mpu-reference-acceptance`. O resultado
-`results/2026-12-19-arm-mpu-component.json` é um aceite de componente;
-a campanha composta completa desse produtor ainda está pendente. Fontes,
-hashes, inventário e resultados históricos não autorizam promoção de binários
-ou distribuição sem concluir os demais gates.
+`results/2026-12-19-arm-mpu-component.json` é um aceite de componente.
+A campanha composta posterior passou em `results/2026-12-19-arm-mpu-full.json`,
+com runtime e auditoria correspondentes: 56 execuções diferenciais, seis GDB,
+seis recargas MMIO, duas placas, CPU/FPU, contratos de memória/API/interfaces,
+I/O/Windows e gates históricos de ciclo de vida. Foram conferidos 162 outputs,
+136 compilados, 73 exclusões e 691 objetos/690 fontes/724 inclusões.
+
+As oito liberações de tabelas (768 bytes) foram vinculadas aos mesmos bytes
+de EXE/DLL/Core do aceite composto. O padrão continua sem liberação MPU.
+CPUState, dispositivos/RAM, fechamento de produtores e unload permanecem
+pendentes. Esse aceite experimental não conclui o LQEMU nem autoriza promoção
+de binários ou distribuição sem concluir os demais gates e a revisão de licenças.

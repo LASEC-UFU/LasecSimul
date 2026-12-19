@@ -4944,9 +4944,52 @@ que os objetos. Auditoria de notices: 951 sem atenção adicional, 258 revisões
 Evidências do componente em `engine/integration/qemu-static/results/2026-12-19-arm-mpu-component.json`,
 auditoria correspondente e `engine/benchmarks/results/2026-12-19-arm-mpu-*.json`.
 
-**Aceite composto completo ainda pendente para este novo produtor.** Os testes
-do componente não substituem a campanha diferencial completa, GDB/MMIO,
-duas placas, API/memória/interfaces e todos os contratos históricos. Nenhum
-binário distribuído foi promovido. Teardown integral, adaptador CPU, fila de
-eventos integrada e demais etapas, incluindo velocidade integral até 3×,
-continuam abertos.
+Os testes do componente não substituem a campanha diferencial completa,
+GDB/MMIO, duas placas, API/memória/interfaces e os contratos históricos.
+O aceite composto posterior está registrado a seguir. Nenhum binário
+distribuído foi promovido. Teardown integral, adaptador CPU, fila de eventos
+integrada e demais etapas, incluindo velocidade integral até 3×, continuam abertos.
+
+### 19/12/2026 — Aceite composto do produtor com liberação MPU
+
+Concluídas as 15 fases da campanha, com código de saída zero em todas.
+Resultados finais em `engine/integration/qemu-static/results/2026-12-19-arm-mpu-full.json`,
+`2026-12-19-arm-mpu-full-runtime.json` e auditoria de notices correspondente.
+Os relatórios por caso usam o prefixo `engine/benchmarks/results/2026-12-19-arm-mpu-full-`;
+as evidências das fases anteriores foram preservadas.
+
+[M] O diferencial passou nas **56 execuções** (sete rodadas alternadas dos
+quatro casos, incluindo duas placas), sem instabilidade da referência e com
+igualdade das linhas/timestamps observados. Passaram também seis casos GDB,
+seis recargas MMIO, o autoteste com duas placas, 12 execuções CPU/FPU,
+175.862 verificações de memória/76 snapshots, 853 verificações da API de
+memória e 2.138.451 de interfaces. Mantidos os digests históricos dos contratos.
+
+Foram reexecutados controles de CPU-AS/RCU, TCG, filas da dona, parada
+coordenada com I/O, sockets, transporte Windows, retirada de registros CPU,
+componentes Core/DLL anteriores, timeout/retry e junção nativa/TLS.
+Passaram os 22 testes do motor e os dois testes específicos do Core
+(`qemu_process_manager` e `mcu_usart_monitor`). Os seis casos GDB cobrem
+monitor HMP ausente, MPU, instrução indefinida, DBGMCU, armazenamento e bit-band.
+
+O gate composto inclui `--arm-mpu-contracts` e confirmou oito liberações
+de tabelas, **768 bytes**, assertions habilitadas e CPUState retido.
+Essa evidência de componente foi reutilizada somente após conferir os mesmos
+hashes de EXE/DLL/Core/inventário; as demais campanhas acima foram coletadas
+novamente. EXE `c20aa14a…`, DLL `8e1a7f7f…`, Core `d6c82feb…`.
+O caminho próprio de memória e os gates de CPU/AS/RCU foram habilitados na
+campanha MMIO/duas placas; a opção de liberação MPU permanece desligada por
+padrão no produto.
+
+Inventário: **162 outputs, 136 compilados, 73 exclusões; 691 objetos,
+690 fontes, 724 inclusões**, sem inputs mais recentes que seus objetos.
+A auditoria mantém 258 revisões, 142 heranças, 57 gerados e seis expressões
+pendentes; 951 entradas não pedem atenção adicional pelo classificador.
+O resultado é aceite de regressão do perfil experimental existente, não
+conclusão do LQEMU nem aprovação de distribuição/licenças.
+
+Continuam pendentes CPUState e outras alocações privadas, listas de depuração,
+referências GDB/QOM/NVIC, dispositivos/RAM, fechamento de todos os produtores
+de trabalho, unload, falhas de inicialização e outros hospedeiros. Este aceite
+também não substitui as etapas de adaptador CPU, descritores, eventos/sinais,
+DMA, segunda MCU ou precisão/velocidade integral de 1× a 3×.
