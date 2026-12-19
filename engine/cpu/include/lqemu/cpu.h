@@ -67,7 +67,7 @@ typedef struct LqMmioResult {
 /* O que o MCU Engine oferece à CPU */
 typedef struct LqCpuHost {
     void *opaque;
-    /* cycle: o ciclo do núcleo em que o acesso acontece (exato) */
+    /* cycle: índice desde zero, no último ciclo da instrução que faz o acesso */
     uint32_t (*mmio_read)(void *opaque, uint32_t addr, unsigned size, uint64_t cycle, LqMmioResult *result);
     void (*mmio_write)(void *opaque, uint32_t addr, uint32_t value, unsigned size, uint64_t cycle, LqMmioResult *result);
 } LqCpuHost;

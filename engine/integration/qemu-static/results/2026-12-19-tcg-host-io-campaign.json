@@ -1,0 +1,66 @@
+{
+  "passed": true,
+  "scope": "two positive component runs, six fixture-only defects rejected; negative executions keep passed=false; setup failure preserved",
+  "checks": [
+    {
+      "clock": "legacy",
+      "control": "normal",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-host-io-legacy.json",
+      "sha256": "094e651b6eda1954b191391e20acb357b59006557db9bedebeafcbab31446fd4"
+    },
+    {
+      "clock": "legacy",
+      "control": "cycle-shift",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-host-io-legacy-cycle-shift.json",
+      "sha256": "f313c2e037d50994bc8d838214f0e269d57cab0d6e6c2de500bc82b0a2974270"
+    },
+    {
+      "clock": "legacy",
+      "control": "no-exit",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-host-io-legacy-no-exit.json",
+      "sha256": "14491a24e649d37c87652564c5324347c91314f517a373a9d0cf931c9c5e0bd4"
+    },
+    {
+      "clock": "legacy",
+      "control": "wrong-base",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-host-io-legacy-wrong-base.json",
+      "sha256": "6e3f8f6915e726f47a176cac7bbe985d2d097642cb15e762ebb1a117d38b59ea"
+    },
+    {
+      "clock": "rational",
+      "control": "normal",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-host-io-rational.json",
+      "sha256": "bc7ed5823d254085d05dc77ac68c80e0ec5aa1a7a74ca20674186f69cb98367b"
+    },
+    {
+      "clock": "rational",
+      "control": "cycle-shift",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-host-io-rational-cycle-shift.json",
+      "sha256": "bfc98df3f6cb7b9d3ae3b1080241279bc5182833130411d02fdd71a17250edfe"
+    },
+    {
+      "clock": "rational",
+      "control": "no-exit",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-host-io-rational-no-exit.json",
+      "sha256": "9859cce78f38dbd5c49549c20ad7744da454ce0bce58d3adcc1573c994db8e9c"
+    },
+    {
+      "clock": "rational",
+      "control": "wrong-base",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-host-io-rational-wrong-base.json",
+      "sha256": "9ed9768bbe909808beb88cb5d1d383741882e76c6488ddc314f385601a8f015c"
+    }
+  ],
+  "setupFailure": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-host-io-setup-failure.json",
+  "setupFailureSha256": "6b948e0dc52572f3b8a98402384d38d8e269b208e0bf1291cb422adb34048019",
+  "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/out-module')\nroot=Path('engine/integration/qemu-static/results');checks=[];sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nfor clock in ['legacy','rational']:\n    for control in ['normal','cycle-shift','no-exit','wrong-base']:\n        d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe='host-io',host_io_control=control)\n        p=root/('2026-12-19-tcg-host-io-'+clock+('' if control=='normal' else '-'+control)+'.json')\n        p.write_text(json.dumps(d,indent=2)+'\\n')\n        if control=='normal':assert d['passed'] and d['checks']>=277 and len(d['hostIoEvents'])==28\n        else:\n            assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n            expr={'cycle-shift':'cycle==cycle_origin+ticks[event]', 'no-exit':'(phase==0&&delivered==2&&env->regs[15]==BASE+4&&env->regs[0]==7)', 'wrong-base':'address==IO+(phase%2)*0x1000+offsets[event]&&size==sizes[event]'}[control]\n            assert 'TCG host IO fault:' in d['output'] and expr in d['output']\n        checks.append({'clock':clock,'control':control,'expectedOutcome':True,'report':str(p),'sha256':sha(p)})\n        print('verified',clock,control,flush=True)\nfailure=root/'2026-12-19-tcg-host-io-setup-failure.json'\n(root/'2026-12-19-tcg-host-io-campaign.json').write_text(json.dumps({'passed':True,'scope':'two positive component runs, six fixture-only defects rejected; negative executions keep passed=false; setup failure preserved','checks':checks,'setupFailure':str(failure),'setupFailureSha256':sha(failure),'driverSource':Path(__file__).read_text(),'driverSha256':sha(Path(__file__))},indent=2)+'\\n')\n",
+  "driverSha256": "ad539e09cd0ee0de30e7743cb909550a1fce1cc477ee844024d5d304911a07de"
+}

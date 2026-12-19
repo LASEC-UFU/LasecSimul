@@ -196,3 +196,34 @@ Os controles `--points-control drop-breakpoint`, `drop-write` e `drop-read`
 descartam inserções somente na fixture e precisam ser recusados.
 Resultados em `results/2026-12-19-tcg-points-*`; a integração da tabela
 pública e o ciclo de vida completo continuam pendentes.
+
+## Callbacks públicos de MMIO
+
+`host_io.c/.h` ligam regiões MMIO nativas a `LqCpuHost`, compartilhando
+um contexto e contador local por CPU. O wrapper de execução mantém o
+pareamento nativo de preparação/processamento icount. Cada acesso recebe
+endereço absoluto, tamanho e índice do último ciclo da instrução, desde
+zero, conforme a API e seu teste de conformidade. O cálculo usa o saldo
+do decrementador e a concessão original da fatia; continua correto depois
+de atualizações intermediárias de icount e entre fatias. A soma recusa
+overflow. São unidades do modelo icount, sem exatidão física de ciclos.
+
+Os callbacks de leitura/escrita recebem `LqMmioResult` zerado. Um pedido
+`exit` solicita a saída nativa da CPU e fica registrado na fatia. As dicas
+`holds_until` e `repeatable` são aceitas sem cache ou saltos: o callback
+continua sendo chamado. Acessos fora de uma fatia ativa/contexto de CPU,
+sem permissão ou fora do intervalo retornam erro de transação.
+
+O probe `host-io` verifica acessos de 8/16/32 bits, duas bases de região,
+saída pedida por leitura e escrita, retomada, fatias de uma unidade e
+continuidade após 70.001 unidades em uma fatia com refill do decrementador.
+O driver compara os 28 eventos com uma tabela independente de endereços,
+tamanhos, timestamps e pedidos de saída. Os controles `--host-io-control
+cycle-shift`, `no-exit` e `wrong-base` precisam falhar nos dois relógios.
+
+O contexto e os objetos de região pertencem ao chamador e devem permanecer
+vivos durante seu uso. Este componente não cria CPU nem publica/remove
+mapeamentos; isso continua sendo responsabilidade da integração pendente.
+Os resultados estão em `results/2026-12-19-tcg-host-io-*`. Não instala
+`LqCpuEngine`, não substitui os EXE/DLL aceitos e não conclui o aceite das
+cinco velocidades, instruções aposentadas, save/load ou ciclo de vida.

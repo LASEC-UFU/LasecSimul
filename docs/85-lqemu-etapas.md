@@ -5649,3 +5649,49 @@ os EXE/DLL aceitos. A tabela LqCpuEngine completa, instalação no perfil,
 save/load, criação/mapeamento/destruição e aceite das cinco velocidades
 continuam pendentes. As unidades icount destes componentes ainda não
 provam contagem de instruções aposentadas ou ciclos físicos.
+
+### Continuação: MMIO ligado aos callbacks públicos LqCpuHost
+
+[M] `engine/cpu/tcg/host_io.c/.h` ligam o MMIO nativo aos callbacks
+`LqCpuHost.mmio_read/mmio_write`, com contexto e contador local por CPU.
+O wrapper conserva o pareamento nativo icount prepare/process e fornece
+o endereço absoluto, largura e ciclo desde zero do acesso, no último
+ciclo da instrução. Essa convenção já era exigida pelo teste da API;
+o comentário público foi explicitado. O cálculo usa a concessão original
+e o saldo do decrementador, sem perder atualizações icount intermediárias.
+São unidades icount do modelo, não ciclos físicos comprovados.
+
+Cada callback recebe `LqMmioResult` zerado. `exit` pede saída nativa da
+CPU após a instrução e fica registrado na fatia. As dicas de repetição
+e validade são aceitas sem cache/saltos; os callbacks continuam sendo
+chamados. Acessos fora de fatia/contexto ativo, sem permissão ou fora
+do intervalo retornam erro de transação, sem callback do host. A soma
+do contador recusa overflow, e fatias recusadas preservam o resultado.
+
+[M] Passaram **277 verificações em cada relógio**, legado e racional.
+O driver Python também comparou **28 eventos** com um oráculo independente
+de endereços, tamanhos, ciclos e pedidos de saída. Código Thumb real fez
+leituras/escritas de 8/16/32 bits em duas bases de região; pediu saída
+por escrita e por leitura, retomou e executou fatias de uma unidade.
+Uma fatia com **70.001 unidades** exercitou refill além de 16 bits antes
+da última sequência de MMIO: contador final **70.037**, 16 leituras,
+12 escritas e dois pedidos de saída atendidos nos PCs esperados.
+
+Seis controles exclusivos da fixture deslocam o contador em uma unidade,
+descartam o pedido de saída ou deslocam o endereço absoluto, nos dois
+relógios. Seus relatórios de execução mantêm `passed=false`, sem timeout,
+com falhas nas asserções específicas; o resumo separado vincula os hashes.
+Resultados em `engine/integration/qemu-static/results/2026-12-19-tcg-host-io-*`.
+
+O primeiro ensaio ampliado tentou executar uma fatia positiva imediatamente
+após uma de orçamento zero, sem retornar ao agendador para nova preparação.
+O teste falhou porque a concessão nativa já era zero. O relatório e fonte
+da fixture foram preservados em `tcg-host-io-setup-failure.json`; a fixture
+agora retorna pelo pareamento obrigatório antes de pedir a próxima fatia.
+
+O chamador ainda é responsável pela vida da CPU, contexto, host e regiões,
+e pela publicação/remoção dos mapeamentos. Este componente não instala
+a tabela LqCpuEngine nem altera os EXE/DLL aceitos. Permanecem pendentes
+a integração completa ao Core, save/load, criação/mapeamento/destruição,
+contagem de instruções aposentadas, demais etapas e aceite das cinco
+velocidades do sistema inteiro, incluindo áudio/DMA e múltiplas placas.
