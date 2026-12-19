@@ -4415,3 +4415,42 @@ incluindo esperas síncronas que não podem ser descartadas. O probe cancela
 apenas o trabalho de inicialização de sua máquina controlada e não prova
 segurança de retirada com firmware ativo. Dispositivos, RAM, descarregamento,
 revisão integral de licenças e velocidade efetiva até 3,00× continuam pendentes.
+
+## Drenagem do trabalho na CPU antes da saída da fibra — 19/12/2026
+
+`stage_cpu_work.py` compõe uma chamada a `lqemu_cpu_drain_work` antes de
+desassociar a fibra de sua CPU. A implementação própria em
+`cpu-work-drain.inc` usa o processador de fila existente, preservando os
+avisos e as implementações LGPL originais. Pedidos síncronos usam itens na
+pilha do chamador: descartá-los deixaria o chamador esperando indefinidamente.
+
+O autoteste opcional `LASECSIMUL_LQEMU_CPU_WORK_SELFTEST=1` usa a fila real:
+um callback assíncrono, um exclusivo, um pedido síncrono de outra thread e
+um callback assíncrono enfileirado pelo primeiro. Verifica contexto da CPU,
+BQL, exclusividade, ordem, retorno do chamador e fila observada vazia.
+Nas sete instâncias com fibra criada, concluíram 28 callbacks e retornaram
+sete chamadores síncronos. O gate confere também que as assertions estão
+ativas no comando de compilação do objeto efetivamente ligado.
+
+O lifecycle passou 88 checks com o autoteste e 81 no modo normal. O produtor
+anterior passou 73 checks de compatibilidade com o mesmo harness; ele não
+contém a injeção de tarefas e não reproduz uma falha de espera síncrona.
+A instância que nunca criou uma fibra não é declarada drenada.
+
+Aceites em `engine/integration/qemu-static/results/2026-12-19-cpu-work*`;
+evidências em `engine/benchmarks/results/2026-12-19-cpu-work-*`.
+O gate composto passou: 56 comparações de firmware, seis recargas/MMIO,
+seis casos GDB, duas placas, QMP/I/O, contratos de memória e interfaces,
+12 execuções CPU/FP e 22 testes do motor. Inventário: **691 objetos,
+690 fontes, 708 inclusões; 142 outputs, 116 compilados e 73 exclusões**.
+A auditoria mantém 258 revisões, 142 heranças, 57 gerados e seis expressões
+pendentes; os novos arquivos próprios são GPL-3.0-or-later. Não há aprovação
+integral de licenciamento ou distribuição.
+
+Os produtores de trabalho ainda não estão fechados: controles, listeners e
+outras threads podem enfileirar novas tarefas depois da drenagem. A fila de
+inicialização de uma CPU nunca executada também exige tratamento próprio.
+Esta etapa não autoriza retirar a CPU ou descarregar a DLL. O objetivo
+continua sendo o LQEMU integrado ao Core, com encerramento completo e o
+controle de velocidade do sistema inteiro em 1,00×, 1,50×, 2,00×, 2,50× e
+3,00×; estes testes de encerramento não comprovam essas velocidades.

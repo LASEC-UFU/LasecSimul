@@ -1326,3 +1326,23 @@ e sete em cada testemunha anterior. São 691 objetos/690 fontes/706 inclusões,
 139 outputs/113 compilados/73 exclusões. O teste usa CPU parada, sem firmware,
 e descarta seu trabalho de inicialização controlado. Não autoriza descarte de
 trabalho síncrono nem ativa retirada completa de CPUs, RAM ou módulo.
+
+## Trabalho pendente no encerramento da fibra
+
+`stage_cpu_work.py` inclui `cpu-work-drain.inc` no contexto privado de
+cpu-common.c e chama a drenagem na própria CPU antes de desassociar a fibra.
+Usa process_queued_cpu_work existente, incluindo conclusão de pedidos
+síncronos; conserva as implementações e os avisos LGPL originais.
+
+`LASECSIMUL_LQEMU_CPU_WORK_SELFTEST=1` injeta quatro callbacks reais por
+instância: assíncrono, exclusivo, síncrono de outra thread e assíncrono
+aninhado. `verify_cpu_work.py` vincula os relatórios aos produtores e ao
+harness, exige assertions ativas no objeto ligado e compara o modo normal.
+São 88 checks com autoteste, 81 sem ele e 73 no controle anterior de
+compatibilidade. O controle anterior não reproduz uma falha de fila.
+
+O gate recebe --cpu-work-lifecycle, --cpu-work-default,
+--cpu-work-reference, --cpu-work-reference-dir e
+--cpu-work-reference-acceptance. Não considera drenada a CPU sem fibra
+criada. Produtores ainda podem enfileirar trabalho após a drenagem;
+fechamento da fila, retirada da CPU e unload permanecem pendentes.

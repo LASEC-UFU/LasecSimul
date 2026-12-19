@@ -23,9 +23,19 @@ const expectMainJoin = option("expect-main-thread-join", "0") === "1";
 const expectContextRelease = option("expect-context-release", "0") === "1";
 const contextReleaseRequested = process.env.LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE === "1";
 const contextSelftest = process.env.LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST === "1";
+const expectCpuWorkDrain = option("expect-cpu-work-drain", "0") === "1";
+const cpuWorkSelftest = process.env.LASECSIMUL_LQEMU_CPU_WORK_SELFTEST === "1";
 let passed = false;
 const assert = (condition, label) => { checks.push({ label, passed: !!condition }); if (!condition) throw new Error(label); };
 const cpuRetired = (logs, label) => {
+  if (expectCpuWorkDrain) {
+    if (logs.includes("vcpu fiber exited")) {
+      assert(/CPU work drained initial=\d+ synchronous=\d+ exclusive=\d+ observedPending=0/.test(logs)
+        && logs.indexOf("CPU work drained") < logs.indexOf("vcpu fiber exited"), `${label} CPU work serviced before fiber exit`);
+      if (cpuWorkSelftest) assert(logs.includes("CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0"),
+        `${label} async/exclusive/nested work and synchronous caller completed`);
+    } else assert(!logs.includes("CPU work drained"), `${label} never-started fiber not claimed as drained`);
+  }
   if (cpuTcgRelease) {
     assert(/CPU TCG resources retired bytes=[1-9]\d* cpus=[1-9]\d*/.test(logs)
       && logs.indexOf("CPU TCG resources retired") < logs.indexOf("RCU callbacks drained and thread joined"), `${label} CPU tables retired before RCU join`);
@@ -110,6 +120,7 @@ try {
     binary: { exe, exeSha256: sha(exe), dllSha256: sha(join(dirname(exe), "lqemu-arm.dll")) },
     coreSha256: sha(resolve(option("core", "core/build/Release/lasecsimul-core.exe"))),
     stoppedLogs, expectMainJoin, expectContextRelease, contextReleaseRequested, contextSelftest,
+    expectCpuWorkDrain, cpuWorkSelftest,
     fixtureSha256: sha(new URL(import.meta.url)),
     logSha256: createHash("sha256").update(log).digest("hex"),
     lifecycle: log.split(/\r?\n/).filter((line) => line.includes("[LQEMU_HOST]")) };

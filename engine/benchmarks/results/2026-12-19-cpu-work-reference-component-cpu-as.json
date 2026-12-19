@@ -1,0 +1,21 @@
+{
+  "returncode": 0,
+  "output": "CPU address-space retirement: checks=7 submissions=2 duplicates=1 retired=0 freed=0\n",
+  "fixtureSha256": "fbf9bfc06b4d0716f55526fc13c9281c57f59007acee2aeccc29aece02362b8a",
+  "fixtureObjectSha256": "d04556bc6ba056d048cf3c4ff05695e7e96f08d43a20c49757ab634b2ce6856c",
+  "executableSha256": "a2e8b534909e9db38db743c6abcf9c0b0496f445af8ec785cd06612025931e53",
+  "dllSha256": "5f168307e32d609faa601633256957776a62955f5609ac8860db1c24ceadad04",
+  "exeSha256": "8c98ed77f11247524458f40472a2db82e1d0754af80803f363295b6192312b48",
+  "expectedDuplicate": true,
+  "producerMode": "reference-physmem-component",
+  "scope": "intercepted submission identity probe on the real CPU-AS API; safe batches replayed into live RCU; no firmware execution, unsafe reference batch withheld",
+  "checks": 7,
+  "submissions": 2,
+  "duplicates": 1,
+  "retired": 0,
+  "freed": 0,
+  "referencePhysmemSha256": "b985e370e5f59d666d639f5c033b9fe3da6c1ff659f6d0072b496a703c50d42e",
+  "referencePhysmemObjectSha256": "8789b3b372644539ac3280ccc44d23b13420ab5b888507d3e002e1da8c355f82",
+  "referenceCompileCommandSha256": "2ed5de2e26e8e12bbb49fb58c3f611a54ec5c7194fda28283c6a6d1f768dc70c",
+  "passed": true
+}
