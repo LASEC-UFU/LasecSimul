@@ -18,8 +18,9 @@ publicada durante MMIO. O cálculo usa o restante dos contadores, não presume
 que `icount_budget` ficou constante durante a execução. Essas unidades podem
 incluir avanço intencional por otimização de espera; não são automaticamente
 instruções aposentadas nem ciclos físicos. O campo separado `instructions`
-agora mede o delta do contador nativo de instruções; a conversão dos motivos
-de parada e a composição da API pública continuam pendentes.
+agora mede o delta do contador nativo de instruções. `arm_run.c` compõe
+contadores, PC e motivos de parada; a integração da API completa continua
+pendente.
 
 O teste liga um executável de componente com os objetos do perfil STM32
 existente. Substitui somente o `main`, acrescenta a primitiva e intercepta a
@@ -292,6 +293,48 @@ a contagem somente na fixture e devem falhar. Relatórios e regressões dos
 demais probes em `results/2026-12-19-tcg-accounting-*`.
 
 Esta mudança prepara os dois contadores da API, sem registrar ainda a
-tabela LqCpuEngine ou instalar o componente nos EXE/DLL aceitos. Motivos
-de parada, condução pelo Core, estado/reset, ciclo de vida e aceite das
+tabela LqCpuEngine ou instalar o componente nos EXE/DLL aceitos. A composição
+de parada está descrita abaixo; condução pelo Core, estado/reset, ciclo de vida e aceite das
 cinco velocidades do sistema inteiro continuam pendentes.
+
+## Resultado de execução e motivos de parada ARM
+
+`arm_run.c/.h` compõem `LqRunResult` com contadores separados e PC, sobre
+a ponte de MMIO e a primitiva preparada. Inicialização exige CPU/NVIC
+ARMv7-M Main não v8 vivos, na dona sob BQL entre fatias. Execução mantém
+o pareamento icount externo e retorna fora de BQL. O pedido de saída usa
+uma flag atômica própria junto ao `cpu_exit` nativo; é a única operação
+deste contexto permitida a outra thread. CPU/IO/contexto e produtores
+precisam ter suas vidas coordenadas pelo chamador.
+
+Orçamento completo resulta em BUDGET; saída de MMIO, pedido explícito,
+yield ou prazo nativo menor que o pedido resultam em EXIT. WFI/CPU parada
+resultam em SLEEP. Lockup que desliga o Cortex-M resulta em FAULT. No debug,
+watchpoint atingido tem prioridade; o passo precede breakpoint, conforme
+o código nativo que ignora breakpoints quando o passo está habilitado.
+Um pedido atômico recebido durante classificação é consumido uma vez e
+converte paradas comuns em EXIT, preservando causas de debug/falha.
+
+O resultado também mantém a exceção nativa. Retornos que exigem serviço
+interno, como EXCP_ATOMIC, retornam status separado com `has_stop=false`;
+não se publicam como falha do firmware. O backend completo ainda precisa
+executar e contabilizar esse serviço. Uma recusa de contexto/argumentos
+retorna erro sem executar nem alterar o resultado do chamador.
+
+O probe `run` cobre 14 fases com CPU real: orçamento zero/positivo,
+breakpoint antes da instrução, passo terminando em endereço com breakpoint,
+watchpoint antes da escrita e retomada, saída por MMIO, pedido estrangeiro
+durante acesso MMIO, pedido pendente, prazo menor, WFI e zero durante sono,
+IRQ real com exception return e lockup real provocado por vetor inválido.
+A distinção de serviço usa executor sintético que devolve EXCP_ATOMIC,
+não a execução de um fallback atômico de guest. Os 14 resultados são
+comparados também por um oráculo Python independente de PC/contadores/
+exceção/motivo. Os controles `--run-control step-as-breakpoint`,
+`sleep-as-budget`, `lockup-as-sleep` e `ignore-request` precisam falhar.
+Evidências em `results/2026-12-19-tcg-run-*`.
+
+Isso ainda é composição de componente na dona nativa; não registra o
+engine público, não cria/destrói a CPU nem conduz o TCG na thread do Core.
+Estado/reset, serviços nativos restantes, integração no perfil e aceite
+das cinco velocidades continuam pendentes. Os EXE/DLL aceitos permanecem
+inalterados.

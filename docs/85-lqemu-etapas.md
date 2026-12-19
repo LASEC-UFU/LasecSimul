@@ -5789,3 +5789,58 @@ pendentes os motivos de parada, tabela LqCpuEngine, condução pela thread
 do Core, estado/reset, criação/destruição completa e demais etapas.
 Os EXE/DLL aceitos não foram alterados. O aceite do sistema inteiro nas
 cinco velocidades, incluindo áudio/DMA e múltiplas placas, continua aberto.
+
+### Continuação: composição de LqRunResult e motivos de parada ARM
+
+[M] `engine/cpu/tcg/arm_run.c/.h` compõem PC, tempo consumido, contagem
+nativa de instruções e motivo de parada sobre a ponte de MMIO e a fatia
+preparada. Exigem CPU/NVIC ARMv7-M Main não v8 vivos. Inicialização é feita
+na dona sob BQL, entre fatias; a execução mantém o pareamento icount
+externo e retorna fora de BQL. O pedido de saída é a única operação
+permitida a outra thread: publica uma flag atômica e solicita `cpu_exit`.
+O chamador ainda coordena a vida de CPU/IO/contexto e fecha/drena seus
+produtores antes de liberar ou reinicializar esses objetos.
+
+Orçamento completo produz BUDGET; pedido explícito/MMIO, yield ou prazo
+nativo menor que o pedido produzem EXIT. WFI/CPU parada produzem SLEEP.
+O lockup nativo que desliga o Cortex-M produz FAULT. No debug, watchpoint
+atingido é reconhecido primeiro; passo precede breakpoint, espelhando o
+comportamento nativo. A flag atômica é consumida uma vez na classificação;
+pedidos observados convertem paradas comuns em EXIT e preservam causas
+de debug/falha. Recusas não executam nem modificam o resultado do chamador.
+
+[M] Passaram **105 verificações em cada relógio**, legado e racional,
+em **14 fases** cobrindo os sete motivos. Um oráculo Python independente
+conferiu os 14 pares de PC/contadores/exceção/motivo. Os casos incluíram
+breakpoint antes da instrução; passo terminando num endereço com breakpoint;
+watchpoint antes da escrita, remoção e retomada; saída de MMIO; saída pedida
+por thread estrangeira durante MMIO, antes do ADD seguinte; pedido pendente;
+prazo menor; WFI, orçamento zero durante sono e pedido de saída nesse estado;
+IRQ real com handler/exception return; e lockup real por UDF com vetor de
+HardFault inacessível. O wake usou NVIC/IRQ nativos, sem forçar `halted=0`.
+
+O resultado preserva também a exceção nativa. Retornos que exigem serviço
+interno, como EXCP_ATOMIC, usam status separado e `has_stop=false`, sem
+serem anunciados como falha do firmware. O ensaio desse status usa executor
+sintético devolvendo EXCP_ATOMIC e verifica preservação do pedido pendente;
+**não executa nem aceita o fallback atômico real do guest**. O backend
+completo ainda deve concluir e contabilizar esse serviço antes de publicar
+um resultado da API.
+
+O primeiro ensaio pressupôs prioridade de breakpoint sobre passo e falhou.
+Uma segunda observação mostrou passo concluído; o código nativo confirma
+que o passo ignora breakpoints. A fixture passou a separar a parada por BP
+do passo que termina em endereço com outro BP, e o classificador foi
+ajustado à prioridade nativa. Os dois relatórios e fontes observados foram
+preservados. Oito controles exclusivos da fixture, quatro por relógio,
+detectaram passo rotulado BP, sono rotulado orçamento, lockup rotulado sono
+e pedido de saída descartado; seus relatórios mantêm `passed=false`, sem
+timeout. O resumo vincula hashes, controles, observações e driver.
+Evidências em `engine/integration/qemu-static/results/2026-12-19-tcg-run-*`.
+
+Esta composição permanece na dona nativa e não registra ainda a tabela
+LqCpuEngine. Estado/reset, serviços nativos restantes, criação/destruição
+completa, condução pela thread do Core, instalação no perfil e demais
+etapas continuam pendentes. Os EXE/DLL aceitos e a auditoria de produção
+não mudaram. O aceite das cinco velocidades do sistema inteiro, incluindo
+áudio/DMA e múltiplas placas, continua aberto.

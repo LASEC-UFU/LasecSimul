@@ -1,0 +1,82 @@
+{
+  "passed": true,
+  "scope": "two positive prepared-run composition probes and eight fixture-only defects rejected; native service test uses a synthetic EXCP_ATOMIC return, not completion of a guest atomic fallback; not full API or production",
+  "checks": [
+    {
+      "clock": "legacy",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-legacy.json",
+      "sha256": "524466c3c98221a08965a45d42d185aac64431371df0f227206b8806cd8099f9",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "legacy",
+      "control": "step-as-breakpoint",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-legacy-step-as-breakpoint.json",
+      "sha256": "c2742efc9e4a7e0bd602cc6304277def2edeb07dcd944853b04b187396dddd0b",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "legacy",
+      "control": "sleep-as-budget",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-legacy-sleep-as-budget.json",
+      "sha256": "f2fe6df501872a22e353caccc0d9af908fb5d29dfa357e239f401a17c296b413",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "legacy",
+      "control": "lockup-as-sleep",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-legacy-lockup-as-sleep.json",
+      "sha256": "4e2a3e2127207e487122b0a517d8145501aa49df2a288c4fc0f1ce515f694562",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "legacy",
+      "control": "ignore-request",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-legacy-ignore-request.json",
+      "sha256": "d1f4cbb97c57cc675ee492cb79c5baeadee03551a22141b4d62eb91290eb968c",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "rational",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-rational.json",
+      "sha256": "06e5aa3c5fea3057aaa6c9ae1b217f9071470bebb81c349bb08a30a5cef1b3d9",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "rational",
+      "control": "step-as-breakpoint",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-rational-step-as-breakpoint.json",
+      "sha256": "0fbed17fbaa2e9b27f951f8261a185b43374f045ad10c41548b31c8d69abcec8",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "rational",
+      "control": "sleep-as-budget",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-rational-sleep-as-budget.json",
+      "sha256": "3f1c6233a69284930935fde2065d1970570f039f7b727fc27b3a9b5f98bed1cd",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "rational",
+      "control": "lockup-as-sleep",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-rational-lockup-as-sleep.json",
+      "sha256": "3db4d07a7059f570b4f2a364b7e5b5ecf024127d375eab72d87fa441a6f3952d",
+      "expectedOutcome": true
+    },
+    {
+      "clock": "rational",
+      "control": "ignore-request",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-rational-ignore-request.json",
+      "sha256": "0281f2ddb8df75b5099621b47138ec694227cc5172e4af7a6261627a0c98ebfb",
+      "expectedOutcome": true
+    }
+  ],
+  "observations": {
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-first-observation.json": "033d5a12d789882021e3cb8e111101fa1e382e5d4015cd0dffb72c0dc442bb5a",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-run-step-observation.json": "de42f2fc548cb04cc26f55e17d1ead16474298341e4e47203f62b87591e39d68"
+  },
+  "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/out-module')\nroot=Path('engine/integration/qemu-static/results');checks=[];sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nfor clock in ['legacy','rational']:\n    for control in ['normal','step-as-breakpoint','sleep-as-budget','lockup-as-sleep','ignore-request']:\n        d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe='run',run_control=control)\n        p=root/('2026-12-19-tcg-run-'+clock+('' if control=='normal' else '-'+control)+'.json');p.write_text(json.dumps(d,indent=2)+'\\n')\n        if control=='normal':assert d['passed'] and d['checks']>=105 and len(d['runRows'])==14\n        else:\n            assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n            expr={'step-as-breakpoint':'r->stop==LQ_STOP_STEP', 'sleep-as-budget':'r->stop==LQ_STOP_SLEEP', 'lockup-as-sleep':'phase==13&&r->stop==LQ_STOP_FAULT', 'ignore-request':'r->stop==LQ_STOP_EXIT&&!bridge.mmio_exit&&r->cycles==1'}[control]\n            assert 'TCG run fault injection:' in d['output'] and expr in d['output']\n        checks.append({'clock':clock,'control':control,'report':str(p),'sha256':sha(p),'expectedOutcome':True})\n        print('verified',clock,control,flush=True)\nobservations=[root/'2026-12-19-tcg-run-first-observation.json',root/'2026-12-19-tcg-run-step-observation.json']\n(root/'2026-12-19-tcg-run-campaign.json').write_text(json.dumps({'passed':True,'scope':'two positive prepared-run composition probes and eight fixture-only defects rejected; native service test uses a synthetic EXCP_ATOMIC return, not completion of a guest atomic fallback; not full API or production','checks':checks,'observations':{str(p):sha(p) for p in observations},'driverSource':Path(__file__).read_text(),'driverSha256':sha(Path(__file__))},indent=2)+'\\n')\n",
+  "driverSha256": "8a6a4cd755d4e43fe2dc61e55a24dd77f5fdbcb8362592cc6c8c195404c0dcb2"
+}
