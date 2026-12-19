@@ -5061,9 +5061,9 @@ glue novo apenas após conferir seus hashes/consumidores; o controle
 `2026-12-19-cpu-debug-mpu-projection-control.json` aprovou a reversão e
 rejeitou a reutilização dos relatórios MPU do produtor antigo.
 
-**Aceite composto do novo produtor ainda pendente.** Não foram novamente
-declarados os 56 diferenciais nem todos os contratos históricos com esses
-novos bytes. Nenhum binário distribuído foi promovido. CPUState e outras
+O aceite de componente não declara os 56 diferenciais nem todos os contratos
+históricos para esses novos bytes. O aceite composto posterior está registrado
+ao final deste documento. Nenhum binário distribuído foi promovido. CPUState e outras
 alocações, referências globais GDB/QOM/NVIC, dispositivos/RAM, fechamento de
 produtores e unload seguem pendentes, assim como as demais etapas do motor
 e o aceite integral dos fatores de velocidade até 3×.
@@ -5106,11 +5106,62 @@ O replay reforçado aprovou 42 verificações/6 recargas da candidata, sete
 verificações em cada controle de retenção e os dois grupos legados de 24.
 Nenhum byte de Core/EXE/DLL foi alterado nesta correção. A campanha foi
 retomada do gate de sockets com a falha anterior preservada, mantendo as
-cinco fases bem-sucedidas cujos produtores e fixtures não mudaram. Seu
-aceite final continua pendente até o restante da campanha concluir.
+cinco fases bem-sucedidas cujos produtores e fixtures não mudaram. A conclusão
+composta posterior está registrada a seguir.
 
 Para interpretar a contagem solicitada pelo usuário: o inventário auditado
 do perfil tem **1.418 entradas de fontes/inclusões**; 955 estão classificadas
 sem atenção adicional e 463 em revisão/herança/geração/expressões. Isso é
 classificação da auditoria, não número de bibliotecas reescritas nem percentual
 de conclusão do LQEMU inteiro.
+
+### 19/12/2026 — Aceite composto do produtor com retirada de debug
+
+Concluídas **16 fases bem-sucedidas** da campanha, preservando separadamente
+a tentativa interrompida do observador de sockets. A retomada repetiu o gate
+de sockets com o observador corrigido e manteve as cinco fases anteriores
+somente porque seus produtores e fixtures não mudaram. A causa específica
+da falha inicial continua não comprovada; o aceite não afirma uma correção
+de sockets no QEMU. Os controles de EOF e prontidão acrescentam evidência,
+sem remover a exigência de fechamento real, retenção nos controles negativos
+ou reutilização da porta.
+
+O resultado está em `engine/integration/qemu-static/results/2026-12-19-cpu-debug-full.json`,
+com runtime e auditoria correspondentes. O arquivo
+`engine/benchmarks/results/2026-12-19-cpu-debug-full-campaign.json` guarda
+comandos, fontes/hashes dos drivers locais, as fases concluídas e a tentativa
+falha anterior. Os resultados anteriores permanecem preservados.
+
+[M] Passaram **56 execuções diferenciais**, sem instabilidade da referência,
+seis casos GDB, seis recargas MMIO, duas placas, 12 execuções CPU/FPU,
+175.862 verificações de memória/76 snapshots, 853 da API e 2.138.451 de
+interfaces, com os digests históricos. Também passaram os controles de
+CPU-AS/RCU, TCG, trabalho na dona, protocolo/I/O, sockets, objetos Windows,
+registros CPU, interoperação de versões e timeout/retry/junção nativa/TLS.
+Os 22 testes do motor e os dois testes específicos do Core passaram.
+
+O gate I/O vinculou os quatro controles TCP ao helper de drenagem por hash.
+As seis conexões reais da candidata receberam resposta GDB antes da parada,
+fecharam e liberaram a mesma porta; os controles desligado/anterior mantiveram
+conexão/porta. O gate de debug vinculou **36 conexões GDB e quatro estados da
+dona**, incluindo retirada sem executar firmware, ao mesmo EXE/DLL/Core.
+Foram conferidos os 12 nós GDB removidos no normal, 48 nós no modo selftest,
+os aliases ARM e a ordem antes de liberar a TLB. Essa evidência foi reutilizada
+somente após conferir identidade dos produtores e fixtures.
+
+A campanha MPU de dez variantes foi **recoletada para os novos binários**.
+Passou a projeção estrita do glue ARM de debug, com oito liberações de tabelas
+MPU (768 bytes) e CPUState ainda retido. EXE `af931337…`, DLL `db7c6759…`,
+Core `d6c82feb…`; os hashes completos constam dos relatórios.
+
+Inventário: **166 outputs, 140 compilados, 73 exclusões; 691 objetos,
+690 fontes, 728 inclusões**, sem inputs mais recentes que seus objetos.
+A classificação de notices continua em 955 sem atenção adicional, 258
+revisões, 142 heranças, 57 gerados e seis expressões. Não houve nova aprovação
+de distribuição/licenças nem promoção de binários.
+
+Esse é o aceite de regressão do perfil experimental existente. As opções de
+retirada MPU/debug continuam desligadas por padrão. Teardown completo de
+CPUState/dispositivos/RAM, referências globais e fechamento de produtores,
+unload, adaptador CPU, descritores/eventos/sinais, DMA, segunda MCU e aceite
+integral dos fatores de velocidade de 1× a 3× permanecem pendentes.

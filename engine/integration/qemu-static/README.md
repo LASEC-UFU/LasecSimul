@@ -1539,8 +1539,10 @@ execução inicial (tempo zero), recargas e parada final pausada.
 `results/2026-12-19-cpu-debug-component.json` vincula os resultados às quatro
 units/interfaces próprias, assertions e ordem de retirada. O gate composto
 aceita `--cpu-debug-contracts`, `--cpu-debug-reference-dir` e
-`--cpu-debug-reference-acceptance`. Seu aceite completo ainda está pendente;
-o aceite MPU anterior não pode ser reaproveitado para os binários novos.
+`--cpu-debug-reference-acceptance`. A regressão composta posterior passou em
+`results/2026-12-19-cpu-debug-full.json`, com runtime e auditoria correspondentes.
+A campanha MPU foi recoletada para os novos binários; os relatórios antigos
+não foram tratados como evidência do produtor novo.
 
 ### Observador de sockets do gate I/O
 
@@ -1560,3 +1562,12 @@ incluindo peer que recebe/envia dados e permanece aberto. A observação da
 falha anterior e o probe RSP com 18 bytes pendentes ficam preservados nos
 resultados `2026-12-19-cpu-debug-socket-*.json`; não demonstram uma correção
 no QEMU. A causa específica da falha original não foi comprovada.
+
+O aceite composto de debug concluiu 16 fases, preservando a tentativa falha
+do observador e repetindo o gate corrigido. Inclui 56 diferenciais, seis GDB,
+seis recargas MMIO, duas placas, CPU/FPU, memória/API/interfaces, MPU e contratos
+históricos de ciclo de vida. Inventário: 166 outputs/140 compilados/73 exclusões,
+691 objetos/690 fontes/728 inclusões. CPUState/dispositivos/RAM, referências
+globais, fechamento de produtores e unload continuam pendentes; as opções de
+retirada MPU/debug seguem desligadas por padrão. Não é conclusão do LQEMU nem
+aprovação de distribuição/licenças.

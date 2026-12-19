@@ -1,0 +1,310 @@
+{
+  "passed": true,
+  "phases": [
+    {
+      "label": "runtime",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-norm-runtime.py"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-runtime.log",
+      "started": 1797699136.1034358,
+      "returncode": 0,
+      "finished": 1797699192.717941
+    },
+    {
+      "label": "aux",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-norm-aux.py"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-aux.log",
+      "started": 1797699192.718635,
+      "returncode": 0,
+      "finished": 1797699256.8512106
+    },
+    {
+      "label": "controls",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-norm-controls.py"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-controls.log",
+      "started": 1797699256.8522162,
+      "returncode": 0,
+      "finished": 1797699391.576081
+    },
+    {
+      "label": "protocol-positive",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-lifecycle.py",
+        "positive"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-protocol-positive.log",
+      "started": 1797699391.576585,
+      "returncode": 0,
+      "finished": 1797699407.8730962
+    },
+    {
+      "label": "protocol-normal",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-lifecycle.py",
+        "normal"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-protocol-normal.log",
+      "started": 1797699407.8741002,
+      "returncode": 0,
+      "finished": 1797699422.617199
+    },
+    {
+      "label": "sockets",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-sockets.py"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-sockets.log",
+      "started": 1797700052.2606225,
+      "returncode": 0,
+      "finished": 1797700078.2255921
+    },
+    {
+      "label": "interop",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_stop_protocol_interop.py",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--reference-exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-io-before-stop\\qemu-system-arm.exe",
+        "--reference-core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-io-before-stop\\lasecsimul-core.exe",
+        "--output-prefix",
+        "engine/benchmarks/results/2026-12-19-cpu-debug-full-"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-interop.log",
+      "started": 1797700078.2267504,
+      "returncode": 0,
+      "finished": 1797700125.4477851
+    },
+    {
+      "label": "native",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_stop_protocol_native.py",
+        "--test",
+        "core/build/Release/qemu_process_manager_test.exe",
+        "--reference-test",
+        "C:\\Temp\\lqemu-stop-reference-build\\Release\\legacy_lifecycle_test.exe",
+        "--reference-source",
+        "C:/Temp/lqemu-stop-reference-source/QemuProcessManager.cpp",
+        "--fake-dll",
+        "C:\\SourceCode\\LasecSimul\\core\\build\\inproc-test\\Release\\lqemu-probe.dll",
+        "--core",
+        "core/build/Release/lasecsimul-core.exe",
+        "--output",
+        "engine/benchmarks/results/2026-12-19-cpu-debug-full-native.json"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-native.log",
+      "started": 1797700125.4495058,
+      "returncode": 0,
+      "finished": 1797700127.2269206
+    },
+    {
+      "label": "kernel",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_vnext_release.py",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--reference-exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-stop-before-transport\\qemu-system-arm.exe",
+        "--output-prefix",
+        "engine/benchmarks/results/2026-12-19-cpu-debug-full-kernel-"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-kernel.log",
+      "started": 1797700127.2279255,
+      "returncode": 0,
+      "finished": 1797700238.2538245
+    },
+    {
+      "label": "retirement",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_cpu_address_space_exit.py",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--reference-exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-transport-before-cpu-as-exit\\qemu-system-arm.exe",
+        "--output-prefix",
+        "engine/benchmarks/results/2026-12-19-cpu-debug-full-retirement-"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-retirement.log",
+      "started": 1797700238.2543054,
+      "returncode": 0,
+      "finished": 1797700376.4636576
+    },
+    {
+      "label": "registrations",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_cpu_unrealize.py",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--reference-exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-cpu-as-before-unrealize\\qemu-system-arm.exe",
+        "--output-prefix",
+        "engine/benchmarks/results/2026-12-19-cpu-debug-full-registrations-"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-registrations.log",
+      "started": 1797700376.4657369,
+      "returncode": 0,
+      "finished": 1797700524.4850729
+    },
+    {
+      "label": "differential",
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-library-diff.mjs",
+        "--qemu-a",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-arm-mpu-before-debug\\qemu-system-arm.exe",
+        "--qemu-b",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--rodadas",
+        "7",
+        "--saida",
+        "engine/benchmarks/results/2026-12-19-cpu-debug-full-differential.json"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-differential.log",
+      "started": 1797700524.4860828,
+      "returncode": 0,
+      "finished": 1797700636.110414
+    },
+    {
+      "label": "mpu",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/qemu-static/test_arm_mpu_exit.py",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--reference-exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-cpu-unrealize-before-mpu\\qemu-system-arm.exe",
+        "--output-prefix",
+        "engine/benchmarks/results/2026-12-19-cpu-debug-full-mpu-"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-mpu.log",
+      "started": 1797700636.1117275,
+      "returncode": 0,
+      "finished": 1797700832.2737312
+    },
+    {
+      "label": "verify",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-norm-verify.py"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-verify.log",
+      "started": 1797700832.2757707,
+      "returncode": 0,
+      "finished": 1797700913.849356
+    },
+    {
+      "label": "notices",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "engine/integration/inproc/audit_notices.py",
+        "--inventory",
+        "engine/build/audit/p5-cpu-debug-inventory.json",
+        "--source",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\src-module",
+        "--build",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module",
+        "--acceptance",
+        "engine/integration/qemu-static/results/2026-12-19-cpu-debug-full.json",
+        "--dll",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+        "--exe",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+        "--output",
+        "engine/integration/qemu-static/results/2026-12-19-cpu-debug-full-notice-audit.json"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-notices.log",
+      "started": 1797700913.851527,
+      "returncode": 0,
+      "finished": 1797700915.985396
+    },
+    {
+      "label": "core-tests",
+      "command": [
+        "ctest",
+        "--test-dir",
+        "core/build",
+        "-C",
+        "Release",
+        "-R",
+        "^(qemu_process_manager|mcu_usart_monitor)$",
+        "--output-on-failure"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-core-tests.log",
+      "started": 1797700915.9876578,
+      "returncode": 0,
+      "finished": 1797700917.362911
+    }
+  ],
+  "previousFailedAttempts": [
+    {
+      "label": "sockets",
+      "command": [
+        "C:\\Program Files\\Python312\\python.exe",
+        "C:/Temp/lqemu-cpu-debug-full-sockets.py"
+      ],
+      "log": "C:\\Temp\\lqemu-cpu-debug-full-sockets.log",
+      "started": 1797699422.6182308,
+      "returncode": 1,
+      "finished": 1797699429.9790664,
+      "error": "failed sockets; C:\\Temp\\lqemu-cpu-debug-full-sockets.log"
+    }
+  ],
+  "observerChangedBeforeResume": true,
+  "scope": "Composed experimental producer regression; one failed observer attempt preserved; no complete LQEMU/distribution claim",
+  "originalSocketFailureCauseProven": false,
+  "localDrivers": {
+    "C:\\Temp\\lqemu-cpu-debug-full-lifecycle.py": {
+      "sha256": "1cf56269c762e6aeacf237f96ef1458dd084d1da437a794b195e5f5751585136",
+      "source": "import os, subprocess, sys\nfrom pathlib import Path\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\nenv=dict(os.environ, LASECSIMUL_QEMU_INPROC='fiber', LASECSIMUL_LQEMU_TRACE='1')\nfor name in ['RCU_STOP','RCU_SELFTEST','TCG_RELEASE','CPU_TCG_RELEASE','CPU_TCG_SELFTEST','TCG_CONTEXT_RELEASE','TCG_CONTEXT_SELFTEST','CPU_WORK_SELFTEST','IO_CLEANUP','DRAIN_THROUGH_IO','DRAIN_THROUGH_IO_SELFTEST']:\n    env['LASECSIMUL_LQEMU_'+name]='1'\nfor name in ['MEMORY','STORAGE','TLB','BITBAND']:env['LASECSIMUL_LQEMU_'+name]='owned'\nmode=sys.argv[1] if len(sys.argv)>1 else 'smoke'\nif mode=='normal':env['LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST']='0'\nsubprocess.run(['node','engine/benchmarks/lib/stm32-stop-protocol.mjs','--qemu-arm',str(q/'out-module/qemu-system-arm.exe'),\n    '--log','C:/Temp/lqemu-cpu-debug-full-'+mode+'-core.log','--rodadas','2' if mode=='smoke' else '6',\n    '--expect-probes','0' if mode=='normal' else '1','--saida','engine/benchmarks/results/2026-12-19-cpu-debug-full-'+mode+'.json'],env=env,check=True,timeout=180)\n"
+    },
+    "C:\\Temp\\lqemu-cpu-debug-full-norm-aux.py": {
+      "sha256": "2b7f56249ed564eafe5ed320a158eb9a7cbc92b16cc361c5e40e9544c87891ba",
+      "source": "import subprocess,sys\nfrom pathlib import Path\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\np='engine/benchmarks/results/2026-12-19-cpu-debug-full-'\nfor name,baseline,suffix in [('test_mcu_platform.py','dist-neon-before-platform','control'),('test_no_pci.py','dist-platform-before-pci','pci'),('test_vm_services.py','dist-pci-before-services','services'),('test_cpu_profile.py','dist-nbd-before-neon','cpu')]:\n subprocess.run([sys.executable,'engine/integration/qemu-static/'+name,'--reference',str(q/baseline/'qemu-system-arm.exe'),'--candidate',str(q/'out-module/qemu-system-arm.exe'),'--output',p+suffix+'.json'],check=True)\nfor name,flags,suffix in [('test_memory_topology.py',[],'contracts'),('test_memory_topology.py',['--reference'],'reference-contracts'),('test_memory_header.py',[],'header')]:\n subprocess.run([sys.executable,'engine/integration/qemu-static/'+name,str(q/'out-module'),*flags,'--output',p+suffix+'.json'],check=True)\n\nsubprocess.run([sys.executable,'engine/integration/qemu-static/test_profile_interfaces.py',str(q/'out-module'),'--expect-eeprom','0','--output',p+'interfaces.json'],check=True)\n"
+    },
+    "C:\\Temp\\lqemu-cpu-debug-full-norm-controls.py": {
+      "sha256": "eac3be5f33746987ac5bfab1a41479ce91cb199767053ed6a69611baffa8b34b",
+      "source": "import os, subprocess, sys\nfrom pathlib import Path\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\np='engine/benchmarks/results/2026-12-19-cpu-debug-full-'\nfor mode in ['positive','normal','off','reference','reference-work','reference-context']:\n    subprocess.run([sys.executable,'C:/Temp/lqemu-cpu-debug-full-norm-lifecycle.py',mode],check=True)\nfor duplicate, extra, suffix in [(0,[],'cpu-as'), (1,['--reference-physmem',str(q/'dist-context-before-cpu-as/system/physmem.c')],'reference-component-cpu-as')]:\n    subprocess.run([sys.executable,'engine/integration/qemu-static/test_cpu_address_space.py',str(q/'out-module'),'--expect-duplicate',str(duplicate),*extra,'--output',p+suffix+'.json'],check=True)\nos.environ['LASECSIMUL_LQEMU_CPU_WORK_SELFTEST']='1'\nos.environ['LASECSIMUL_LQEMU_IO_CLEANUP']='1'\nsubprocess.run([sys.executable,'engine/integration/qemu-static/test_tcg_context_modes.py','--exe',str(q/'out-module/qemu-system-arm.exe'),'--output-prefix',p],check=True)\n"
+    },
+    "C:\\Temp\\lqemu-cpu-debug-full-norm-lifecycle.py": {
+      "sha256": "c3ad515634cce6db723fa0714cce9b6847e80c6195ed1ed3e3f6b9685be6142f",
+      "source": "import os, subprocess, sys\nfrom pathlib import Path\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\np='engine/benchmarks/results/2026-12-19-cpu-debug-full-'\nenv=dict(os.environ, LASECSIMUL_QEMU_INPROC='fiber', LASECSIMUL_LQEMU_TRACE='1')\nfor name in ['RCU_STOP','RCU_SELFTEST','TCG_RELEASE','CPU_TCG_RELEASE','CPU_TCG_SELFTEST','TCG_CONTEXT_RELEASE','TCG_CONTEXT_SELFTEST','CPU_WORK_SELFTEST','IO_CLEANUP']:\n    env['LASECSIMUL_LQEMU_'+name]='1'\nfor name in ['MEMORY','STORAGE','TLB','BITBAND']:env['LASECSIMUL_LQEMU_'+name]='owned'\nmode=sys.argv[1] if len(sys.argv)>1 else 'smoke'\nexe=q/'out-module/qemu-system-arm.exe'\nflags=['--expect-main-thread-join','1','--expect-context-release','1','--expect-cpu-work-drain','1']\nif mode=='reference':exe=q/'dist-work-before-io/qemu-system-arm.exe'\nelif mode=='reference-work':exe=q/'dist-cpu-as-before-work/qemu-system-arm.exe';flags=flags[:-2]\nelif mode=='reference-context':exe=q/'dist-main-before-context/qemu-system-arm.exe';flags=flags[:2]\nelif mode=='off':env['LASECSIMUL_LQEMU_IO_CLEANUP']='0'\nelif mode=='normal':env['LASECSIMUL_LQEMU_CPU_WORK_SELFTEST']='0';flags+=['--expect-io-cleanup','1']\nelse:flags+=['--expect-io-cleanup','1']\nsubprocess.run(['node','engine/benchmarks/lib/stm32-fiber-exit.mjs','--qemu-arm',str(exe),\n    '--log','C:/Temp/lqemu-io-'+mode+'-core.log',\n    '--rodadas','2' if mode=='smoke' else '6',*flags,'--saida',p+mode+'-lifecycle.json'],env=env,check=True,timeout=180)\n"
+    },
+    "C:\\Temp\\lqemu-cpu-debug-full-norm-runtime.py": {
+      "sha256": "d461f8149ebf61052ea8148782a821fb4308c2cdd82c9f5837cc6587a2de02fb",
+      "source": "import json, os, subprocess, sys\nfrom pathlib import Path\nroot = Path('C:/SourceCode/LasecSimul')\nos.chdir(root)\nq = Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\np = 'engine/benchmarks/results/2026-12-19-cpu-debug-full-'\nsys.path.insert(0, str(root/'engine/integration/qemu-static'))\nfrom test_no_hmp import test\nfor name, options in [\n    ('base-control', {}), ('bitmap-control', {'no_dirty_bitmap': True}),\n    ('multifd-control', {'no_multifd': True}), ('qom-control', {'no_qom': True}),\n    ('display-control', {'no_display': True}),\n    ('mcu-control', {'control_firmware': root/'engine/benchmarks/firmware/stm32/build/mmio-dbgmcu.elf'}),\n    ('ram-control', {'no_ram_migration': True}), ('colo-control', {'no_colo': True})]:\n    result = test(q/'out-module/qemu-system-arm.exe', no_migration=True, no_snapshot=True, **options)\n    Path(p+name+'.json').write_text(json.dumps(result, indent=2)+'\\n')\n    print(name, result.get('passed'), flush=True)\nsubprocess.run([sys.executable, 'engine/integration/qemu-static/test_file_backend.py',\n    '--exe', str(q/'out-module/qemu-system-arm.exe'), '--no-replication', '--no-nbd', '--output', p+'file-io.json'], check=True)\nfor name, flags in [('state-contracts', []), ('ram-contracts', ['--ram']),\n                    ('postcopy-contracts', ['--postcopy']), ('colo-contracts', ['--colo']),\n                    ('migration-contracts', ['--replication'])]:\n    subprocess.run([sys.executable, 'engine/integration/qemu-static/test_migration_state.py',\n        str(q/'out-module'), '--output', p+name+'.json', *flags], check=True)\nos.environ.update({\n    'LASECSIMUL_QEMU_INPROC':'fiber', 'LASECSIMUL_LQEMU_MEMORY':'owned',\n    'LASECSIMUL_LQEMU_STORAGE':'owned', 'LASECSIMUL_LQEMU_TLB':'owned',\n    'LASECSIMUL_LQEMU_BITBAND':'owned', 'LASECSIMUL_LQEMU_RCU_STOP':'1',\n    'LASECSIMUL_LQEMU_TCG_RELEASE':'1', 'LASECSIMUL_LQEMU_CPU_TCG_RELEASE':'1', 'LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE':'1', 'LASECSIMUL_LQEMU_IO_CLEANUP':'1', 'LASECSIMUL_LQEMU_DRAIN_THROUGH_IO':'1', 'LASECSIMUL_LQEMU_TRANSPORT_RELEASE':'1', 'LASECSIMUL_LQEMU_CPU_AS_RELEASE':'1', 'LASECSIMUL_LQEMU_CPU_UNREALIZE':'1', 'LASECSIMUL_LQEMU_ARM_MPU_RELEASE':'1', 'LASECSIMUL_LQEMU_CPU_DEBUG_RELEASE':'1'})\nsubprocess.run(['node', 'engine/benchmarks/lib/stm32-owned-mmio.mjs', '--qemu-arm',\n    str(q/'out-module/qemu-system-arm.exe'), '--stm32-image',\n    'engine/benchmarks/firmware/stm32/build/mmio-dbgmcu.elf',\n    '--expect-descriptor','1','--expect-storage','1','--expect-shared-bus','1',\n    '--expect-owned-tlb','1','--expect-bitband','1','--rodadas','6','--saida',p+'mmio.json'], check=True)\nwith open('engine/build/audit/cpu-debug-full-two-boards.log', 'w') as log:\n    subprocess.run(['node','scripts/test-mcu-board.mjs','--boards','stm32f405,stm32f405',\n        '--qemu-arm',str(q/'out-module/qemu-system-arm.exe'),'--rate','0'], stdout=log, stderr=subprocess.STDOUT, check=True)\nsubprocess.run(['ctest','--test-dir','engine/build','-C','Release','--output-on-failure'], check=True)\n"
+    },
+    "C:\\Temp\\lqemu-cpu-debug-full-norm-verify.py": {
+      "sha256": "792a107a135f3856243ccd435a545d13e393c5d580635a7333c1dee1c3f14099",
+      "source": "import os, subprocess, sys\nfrom pathlib import Path\nos.chdir('C:/SourceCode/LasecSimul')\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\np='engine/benchmarks/results/2026-12-19-cpu-debug-full-'\nr='engine/integration/qemu-static/results/2026-12-19-cpu-debug-full'\ncommon=['--source',str(q/'src-module'),'--inventory','engine/build/audit/p5-cpu-debug-inventory.json',\n '--dll',str(q/'out-module/lqemu-arm.dll'),'--exe',str(q/'out-module/qemu-system-arm.exe'),\n '--core','core/build/Release/lasecsimul-core.exe']\nif '--reuse-runtime' not in sys.argv:\n subprocess.run([sys.executable,'engine/integration/qemu-static/verify_no_snapshot.py','--profile',*common,\n  '--differential',p+'differential.json','--controls',p+'base-control.json','--lifecycle',p+'mmio.json',\n  '--output',r+'-runtime.json'],check=True)\nargs=['--acceptance',r+'-runtime.json','--output',r+'.json',\n '--control-firmware','engine/benchmarks/firmware/stm32/build/mmio-dbgmcu.elf',\n '--no-memory-tree','--memory-tree-reference-dll',str(q/'dist-address-space-before-no-tree/lqemu-arm.dll'),\n '--memory-tree-reference','engine/integration/qemu-static/results/2026-12-18-memory-address-space.json']\nfor flag,suffix in [\n ('dirty-bitmap','bitmap-control'),('multifd','multifd-control'),('qom','qom-control'),\n ('display','display-control'),('mcu-control','mcu-control'),('file-io','file-io'),\n ('migration-state','state-contracts'),('ram-contracts','ram-contracts'),('ram-control','ram-control'),\n ('postcopy-contracts','postcopy-contracts'),('colo-contracts','colo-contracts'),('colo-control','colo-control'),\n ('replication-contracts','migration-contracts'),('migration-header','migration-contracts'),\n ('topology-contracts','contracts'),('topology-reference','reference-contracts'),\n ('view-contracts','contracts'),('lookup-contracts','contracts'),('publication-contracts','contracts'),\n ('update-contracts','contracts'),('listener-contracts','contracts'),('query-contracts','contracts'),\n ('eventfd-contracts','contracts'),('coalesced-contracts','contracts'),('graph-contracts','contracts'),\n ('region-state-contracts','contracts'),('region-init-contracts','contracts'),\n ('region-builders-contracts','contracts'),('address-space-contracts','contracts'),\n ('access-policy-contracts','contracts'),('dispatch-contracts','contracts'),('dirty-contracts','contracts'),('global-dirty-contracts','contracts'),('ram-services-contracts','contracts'),('iommu-contracts','contracts'),('discard-contracts','contracts'),('support-contracts','contracts'),('runtime-contracts','contracts')]:\n args+=['--'+flag,p+suffix+'.json']\nargs+=['--memory-api-contracts',p+'header.json','--memory-api-reference','engine/benchmarks/results/2026-12-18-memory-api-reference-header.json',\n '--memory-api-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-memory-runtime.json',\n '--memory-api-reference-dir',str(q/'dist-runtime-before-api')]\nargs+=['--nbd-reference','engine/benchmarks/results/2026-12-18-no-nbd-reference-file-io.json','--nbd-reference-dir',str(q/'dist-api-before-nbd'),'--nbd-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-memory-api.json']\nargs+=['--cpu-profile',p+'cpu.json','--cpu-reference-dir',str(q/'dist-nbd-before-neon'),'--cpu-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-no-nbd.json']\nargs+=['--platform-contracts',p+'control.json','--platform-reference-dir',str(q/'dist-neon-before-platform'),'--platform-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-no-neon.json']\nargs+=['--pci-contracts',p+'pci.json','--pci-reference-dir',str(q/'dist-platform-before-pci'),'--pci-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-mcu-platform.json']\nargs+=['--vm-services-contracts',p+'services.json','--vm-services-reference-dir',str(q/'dist-pci-before-services'),'--vm-services-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-no-pci.json']\nargs+=['--host-platform-contracts',p+'contracts.json','--host-platform-reference-contracts','engine/benchmarks/results/2026-12-18-no-vm-services-contracts.json','--host-platform-reference-dir',str(q/'dist-services-before-host'),'--host-platform-reference-acceptance','engine/integration/qemu-static/results/2026-12-18-no-vm-services.json']\nargs+=['--header-reference','engine/benchmarks/results/2026-12-18-migration-header-reference-contracts.json',\n '--header-reference-dll',str(q/'dist-replication-before-migration-header/lqemu-arm.dll'),\n '--header-reference-parameters','engine/benchmarks/results/2026-12-18-no-replication-bitmap-control.json']\nargs+=['--profile-interface-contracts',p+'interfaces.json','--profile-interface-reference-contracts','engine/benchmarks/results/2026-12-19-profile-interfaces-reference-interfaces.json','--profile-interface-reference-dir',str(q/'dist-host-before-interfaces'),'--profile-interface-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-host-platform.json']\nargs+=['--tcg-context-lifecycle',p+'positive-lifecycle.json','--tcg-context-reference-lifecycle',p+'reference-context-lifecycle.json','--tcg-context-reference-dir',str(q/'dist-main-before-context'),'--tcg-context-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-main-join.json']\nfor name in ['off','no-rcu','no-code','no-cpu']:args+=['--tcg-context-'+name,p+name+'.json']\nargs+=['--cpu-address-space-contracts',p+'cpu-as.json','--cpu-address-space-reference-contracts','engine/benchmarks/results/2026-12-19-cpu-address-space-reference-cpu-as.json','--cpu-address-space-reference-component',p+'reference-component-cpu-as.json','--cpu-address-space-reference-dir',str(q/'dist-context-before-cpu-as'),'--cpu-address-space-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-tcg-context.json']\nargs+=['--cpu-work-lifecycle',p+'positive-lifecycle.json','--cpu-work-default',p+'normal-lifecycle.json','--cpu-work-reference',p+'reference-work-lifecycle.json','--cpu-work-reference-dir',str(q/'dist-cpu-as-before-work'),'--cpu-work-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-cpu-address-space.json']\nargs+=['--io-cleanup-legacy',p+'legacy-never-started.json','--io-cleanup-sockets',p+'sockets.json','--io-cleanup-reference-sockets',p+'reference-sockets.json','--io-cleanup-off-sockets',p+'off-sockets.json','--io-cleanup-lifecycle',p+'positive-lifecycle.json','--io-cleanup-off',p+'off-lifecycle.json','--io-cleanup-reference',p+'reference-lifecycle.json','--io-cleanup-reference-dir',str(q/'dist-work-before-io'),'--io-cleanup-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-cpu-work.json']\nargs+=['--stop-protocol-interop',p+'interop.json','--stop-protocol-legacy',p+'legacy-protocol.json','--stop-protocol-lifecycle',p+'positive.json','--stop-protocol-normal',p+'normal.json','--stop-protocol-native',p+'native.json','--stop-protocol-reference-dir',str(q/'dist-io-before-stop'),'--stop-protocol-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-io-cleanup.json']\nargs+=['--vnext-release-objects',p+'kernel-objects.json','--vnext-release-reference-dir',str(q/'dist-stop-before-transport'),'--vnext-release-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-stop-protocol.json']\nargs+=['--cpu-as-exit-contracts',p+'retirement-contracts.json','--cpu-as-exit-reference-dir',str(q/'dist-transport-before-cpu-as-exit'),'--cpu-as-exit-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-transport-release.json']\nargs+=['--cpu-unrealize-contracts',p+'registrations-contracts.json','--cpu-unrealize-reference-dir',str(q/'dist-cpu-as-before-unrealize'),'--cpu-unrealize-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-cpu-as-exit.json']\nargs+=['--arm-mpu-contracts','engine/benchmarks/results/2026-12-19-cpu-debug-full-mpu-contracts.json','--arm-mpu-reference-dir',str(q/'dist-cpu-unrealize-before-mpu'),'--arm-mpu-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-cpu-unrealize.json']\nargs+=['--cpu-debug-contracts','engine/benchmarks/results/2026-12-19-cpu-debug-contracts.json','--cpu-debug-reference-dir',str(q/'dist-arm-mpu-before-debug'),'--cpu-debug-reference-acceptance','engine/integration/qemu-static/results/2026-12-19-arm-mpu-full.json']\nargs+=['--io-cleanup-observer-control','engine/benchmarks/results/2026-12-19-socket-close-observer.json']\nsubprocess.run([sys.executable,'engine/integration/qemu-static/verify_mcu_profile.py',*common,*args],check=True)\n"
+    },
+    "C:\\Temp\\lqemu-cpu-debug-full-resume.py": {
+      "sha256": "440f9ce24c9456eda31e2e62a23c0f87ed90d7278a881b53af16d38b7171f542",
+      "source": "import json, os, subprocess, sys, time\nfrom pathlib import Path\n\nroot=Path('C:/SourceCode/LasecSimul')\nos.chdir(root)\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\np='engine/benchmarks/results/2026-12-19-cpu-debug-full-'\nr='engine/integration/qemu-static/results/2026-12-19-cpu-debug-full'\nexe=str(q/'out-module/qemu-system-arm.exe')\nnative=json.loads(Path('engine/benchmarks/results/2026-12-19-cpu-unrealize-native.json').read_text())\nreference_test=Path(native['runs'][1]['executable'])\ncache=(reference_test.parents[1]/'CMakeCache.txt').read_text()\nreference_source=next(line.split('=',1)[1] for line in cache.splitlines() if line.startswith('LQEMU_LEGACY_SOURCE:'))\ncommands=[]\ndef add(label,*args):commands.append((label,list(map(str,args))))\nfor name in ['runtime','aux','controls']:\n    add(name,sys.executable,'C:/Temp/lqemu-cpu-debug-full-norm-'+name+'.py')\nfor mode in ['positive','normal']:\n    add('protocol-'+mode,sys.executable,'C:/Temp/lqemu-cpu-debug-full-lifecycle.py',mode)\nadd('sockets',sys.executable,'C:/Temp/lqemu-cpu-debug-full-sockets.py')\nadd('interop',sys.executable,'engine/integration/qemu-static/test_stop_protocol_interop.py',\n    '--exe',exe,'--reference-exe',q/'dist-io-before-stop/qemu-system-arm.exe',\n    '--reference-core',q/'dist-io-before-stop/lasecsimul-core.exe','--output-prefix',p)\nadd('native',sys.executable,'engine/integration/qemu-static/test_stop_protocol_native.py',\n    '--test','core/build/Release/qemu_process_manager_test.exe','--reference-test',reference_test,\n    '--reference-source',reference_source,'--fake-dll',native['fakeDll'],\n    '--core','core/build/Release/lasecsimul-core.exe','--output',p+'native.json')\nadd('kernel',sys.executable,'engine/integration/qemu-static/test_vnext_release.py',\n    '--exe',exe,'--reference-exe',q/'dist-stop-before-transport/qemu-system-arm.exe','--output-prefix',p+'kernel-')\nadd('retirement',sys.executable,'engine/integration/qemu-static/test_cpu_address_space_exit.py',\n    '--exe',exe,'--reference-exe',q/'dist-transport-before-cpu-as-exit/qemu-system-arm.exe','--output-prefix',p+'retirement-')\nadd('registrations',sys.executable,'engine/integration/qemu-static/test_cpu_unrealize.py',\n    '--exe',exe,'--reference-exe',q/'dist-cpu-as-before-unrealize/qemu-system-arm.exe','--output-prefix',p+'registrations-')\nadd('differential','node','engine/benchmarks/lib/stm32-library-diff.mjs',\n    '--qemu-a',q/'dist-arm-mpu-before-debug/qemu-system-arm.exe',\n    '--qemu-b',exe,'--rodadas','7','--saida',p+'differential.json')\nadd('mpu',sys.executable,'engine/integration/qemu-static/test_arm_mpu_exit.py','--exe',exe,'--reference-exe',q/'dist-cpu-unrealize-before-mpu/qemu-system-arm.exe','--output-prefix',p+'mpu-')\nadd('verify',sys.executable,'C:/Temp/lqemu-cpu-debug-full-norm-verify.py')\nadd('notices',sys.executable,'engine/integration/inproc/audit_notices.py',\n    '--inventory','engine/build/audit/p5-cpu-debug-inventory.json','--source',q/'src-module',\n    '--build',q/'out-module','--acceptance',r+'.json','--dll',q/'out-module/lqemu-arm.dll',\n    '--exe',exe,'--output',r+'-notice-audit.json')\nadd('core-tests','ctest','--test-dir','core/build','-C','Release','-R','^(qemu_process_manager|mcu_usart_monitor)$','--output-on-failure')\nenv=dict(os.environ,LASECSIMUL_ESP32_TIMING='exact')\nenv['PATH']='C:/Program Files/Git/cmd;C:/SourceCode/tools/msys64/ucrt64/bin;C:/SourceCode/tools/msys64/usr/bin;'+env['PATH']\nprevious=json.loads(Path('engine/benchmarks/results/2026-12-19-cpu-debug-full-interrupted.json').read_text())\nassert len(previous['phases'])==6 and previous['phases'][-1]['label']=='sockets' and previous['phases'][-1]['returncode']==1\nassert all(phase['returncode']==0 for phase in previous['phases'][:5])\ncommands=commands[5:]\nstate={'passed':False,'phases':previous['phases'][:5], 'previousFailedAttempts':[previous['phases'][-1]], 'observerChangedBeforeResume':True}\n\nstate_path=Path('C:/Temp/lqemu-cpu-debug-full-state.json')\nfor label,command in commands:\n    print('START '+label,flush=True)\n    log=Path('C:/Temp/lqemu-cpu-debug-full-'+label+'.log')\n    phase={'label':label,'command':command,'log':str(log),'started':time.time()}\n    state['phases'].append(phase)\n    state_path.write_text(json.dumps(state,indent=2))\n    try:\n        with log.open('wb') as stream:\n            run=subprocess.run(command,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=2400)\n        phase.update(returncode=run.returncode,finished=time.time())\n        if run.returncode:raise RuntimeError('failed '+label+'; '+str(log))\n    except Exception as error:\n        phase['error']=str(error)\n        state_path.write_text(json.dumps(state,indent=2))\n        raise\n    state_path.write_text(json.dumps(state,indent=2))\n    print('DONE '+label,flush=True)\nstate['passed']=True\nstate_path.write_text(json.dumps(state,indent=2))\n"
+    },
+    "C:\\Temp\\lqemu-cpu-debug-full-run.py": {
+      "sha256": "d39c255965f591596e7b257affa879eb7a0418e40c866b91ba16b2350489cd13",
+      "source": "import json, os, subprocess, sys, time\nfrom pathlib import Path\n\nroot=Path('C:/SourceCode/LasecSimul')\nos.chdir(root)\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\np='engine/benchmarks/results/2026-12-19-cpu-debug-full-'\nr='engine/integration/qemu-static/results/2026-12-19-cpu-debug-full'\nexe=str(q/'out-module/qemu-system-arm.exe')\nnative=json.loads(Path('engine/benchmarks/results/2026-12-19-cpu-unrealize-native.json').read_text())\nreference_test=Path(native['runs'][1]['executable'])\ncache=(reference_test.parents[1]/'CMakeCache.txt').read_text()\nreference_source=next(line.split('=',1)[1] for line in cache.splitlines() if line.startswith('LQEMU_LEGACY_SOURCE:'))\ncommands=[]\ndef add(label,*args):commands.append((label,list(map(str,args))))\nfor name in ['runtime','aux','controls']:\n    add(name,sys.executable,'C:/Temp/lqemu-cpu-debug-full-norm-'+name+'.py')\nfor mode in ['positive','normal']:\n    add('protocol-'+mode,sys.executable,'C:/Temp/lqemu-cpu-debug-full-lifecycle.py',mode)\nadd('sockets',sys.executable,'C:/Temp/lqemu-cpu-debug-full-sockets.py')\nadd('interop',sys.executable,'engine/integration/qemu-static/test_stop_protocol_interop.py',\n    '--exe',exe,'--reference-exe',q/'dist-io-before-stop/qemu-system-arm.exe',\n    '--reference-core',q/'dist-io-before-stop/lasecsimul-core.exe','--output-prefix',p)\nadd('native',sys.executable,'engine/integration/qemu-static/test_stop_protocol_native.py',\n    '--test','core/build/Release/qemu_process_manager_test.exe','--reference-test',reference_test,\n    '--reference-source',reference_source,'--fake-dll',native['fakeDll'],\n    '--core','core/build/Release/lasecsimul-core.exe','--output',p+'native.json')\nadd('kernel',sys.executable,'engine/integration/qemu-static/test_vnext_release.py',\n    '--exe',exe,'--reference-exe',q/'dist-stop-before-transport/qemu-system-arm.exe','--output-prefix',p+'kernel-')\nadd('retirement',sys.executable,'engine/integration/qemu-static/test_cpu_address_space_exit.py',\n    '--exe',exe,'--reference-exe',q/'dist-transport-before-cpu-as-exit/qemu-system-arm.exe','--output-prefix',p+'retirement-')\nadd('registrations',sys.executable,'engine/integration/qemu-static/test_cpu_unrealize.py',\n    '--exe',exe,'--reference-exe',q/'dist-cpu-as-before-unrealize/qemu-system-arm.exe','--output-prefix',p+'registrations-')\nadd('differential','node','engine/benchmarks/lib/stm32-library-diff.mjs',\n    '--qemu-a',q/'dist-arm-mpu-before-debug/qemu-system-arm.exe',\n    '--qemu-b',exe,'--rodadas','7','--saida',p+'differential.json')\nadd('mpu',sys.executable,'engine/integration/qemu-static/test_arm_mpu_exit.py','--exe',exe,'--reference-exe',q/'dist-cpu-unrealize-before-mpu/qemu-system-arm.exe','--output-prefix',p+'mpu-')\nadd('verify',sys.executable,'C:/Temp/lqemu-cpu-debug-full-norm-verify.py')\nadd('notices',sys.executable,'engine/integration/inproc/audit_notices.py',\n    '--inventory','engine/build/audit/p5-cpu-debug-inventory.json','--source',q/'src-module',\n    '--build',q/'out-module','--acceptance',r+'.json','--dll',q/'out-module/lqemu-arm.dll',\n    '--exe',exe,'--output',r+'-notice-audit.json')\nadd('core-tests','ctest','--test-dir','core/build','-C','Release','-R','^(qemu_process_manager|mcu_usart_monitor)$','--output-on-failure')\nenv=dict(os.environ,LASECSIMUL_ESP32_TIMING='exact')\nenv['PATH']='C:/Program Files/Git/cmd;C:/SourceCode/tools/msys64/ucrt64/bin;C:/SourceCode/tools/msys64/usr/bin;'+env['PATH']\nstate={'passed':False,'phases':[]}\nstate_path=Path('C:/Temp/lqemu-cpu-debug-full-state.json')\nfor label,command in commands:\n    print('START '+label,flush=True)\n    log=Path('C:/Temp/lqemu-cpu-debug-full-'+label+'.log')\n    phase={'label':label,'command':command,'log':str(log),'started':time.time()}\n    state['phases'].append(phase)\n    state_path.write_text(json.dumps(state,indent=2))\n    try:\n        with log.open('wb') as stream:\n            run=subprocess.run(command,env=env,stdout=stream,stderr=subprocess.STDOUT,timeout=2400)\n        phase.update(returncode=run.returncode,finished=time.time())\n        if run.returncode:raise RuntimeError('failed '+label+'; '+str(log))\n    except Exception as error:\n        phase['error']=str(error)\n        state_path.write_text(json.dumps(state,indent=2))\n        raise\n    state_path.write_text(json.dumps(state,indent=2))\n    print('DONE '+label,flush=True)\nstate['passed']=True\nstate_path.write_text(json.dumps(state,indent=2))\n"
+    },
+    "C:\\Temp\\lqemu-cpu-debug-full-sockets.py": {
+      "sha256": "ebe0a738f9dd127050d11c9521e179991f5a345da501dc125d1a2d1ccb29db23",
+      "source": "import os, subprocess\nfrom pathlib import Path\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\np='engine/benchmarks/results/2026-12-19-cpu-debug-full-'\nflags={'LASECSIMUL_QEMU_INPROC':'fiber','LASECSIMUL_LQEMU_IO_CLEANUP':'1',\n       'LASECSIMUL_LQEMU_DRAIN_THROUGH_IO':'1','LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST':'1'}\nfor name, directory, expected, cleanup in [('sockets','out-module','1','1'),('reference-sockets','dist-work-before-io','0','1'),('off-sockets','out-module','0','0')]:\n    env=dict(os.environ,**flags);env['LASECSIMUL_LQEMU_IO_CLEANUP']=cleanup\n    subprocess.run(['node','engine/benchmarks/lib/stm32-io-cleanup.mjs','--qemu-arm',str(q/directory/'qemu-system-arm.exe'),\n        '--expect-closed',expected,'--saida',p+name+'.json'],env=env,check=True,timeout=120)\nfor protocol, name in [('0','legacy-never-started'),('1','legacy-protocol')]:\n    env=dict(os.environ,**flags,LASECSIMUL_MCU_TRANSPORT='LEGACY');env['LASECSIMUL_LQEMU_DRAIN_THROUGH_IO']=protocol\n    subprocess.run(['node','engine/benchmarks/lib/stm32-legacy-cleanup.mjs','--qemu-arm',str(q/'out-module/qemu-system-arm.exe'),\n        '--saida',p+name+'.json'],env=env,check=True,timeout=120)\n"
+    }
+  }
+}
