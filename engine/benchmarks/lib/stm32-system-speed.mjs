@@ -1,25 +1,29 @@
 // Integrated pacing measurement, not cycle-accuracy or full-system acceptance.
 // --qemu-arm <experimental exe> --stm32-image <elf> --saida <json>
-// LASECSIMUL_QEMU_INPROC=fiber LASECSIMUL_ESP32_TIMING=exact are required.
+// Requires in-process fiber and exact timing (explicit, or --timing default).
 import { option, sleep, startCore, root } from "../../../scripts/lib/board-session.mjs";
 import { Stm32Board } from "../../../scripts/lib/stm32-board.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { hostname, cpus } from "node:os";
+import { fileURLToPath } from "node:url";
 
 const durationMs = Number(option("duration-ms", "3000"));
 const warmupMs = Number(option("warmup-ms", "1000"));
 if (!Number.isFinite(durationMs) || durationMs < 2000 || !Number.isFinite(warmupMs) || warmupMs < 500)
   throw new Error("measurement >= 2000 ms and warmup >= 500 ms required");
-if (process.env.LASECSIMUL_QEMU_INPROC !== "fiber" || process.env.LASECSIMUL_ESP32_TIMING !== "exact")
-  throw new Error("explicit in-process fiber and exact instruction timing required");
+const timing = option("timing", "exact");
+if (process.env.LASECSIMUL_QEMU_INPROC !== "fiber" || !["exact", "default"].includes(timing) ||
+    (timing === "default" ? !!process.env.LASECSIMUL_ESP32_TIMING : process.env.LASECSIMUL_ESP32_TIMING !== "exact"))
+  throw new Error("in-process fiber and exact timing required; --timing default requires an unset timing environment");
 const output = option("saida");
 if (!output) throw new Error("--saida required to preserve raw evidence");
 const sha = path => createHash("sha256").update(readFileSync(path)).digest("hex");
 const qemu = resolve(option("qemu-arm"));
 const report = {
   passed: false, scope: "one STM32; dynamic pacing and pause/resume; no event/cycle/audio/DMA/multiple-board acceptance",
+  startedAt: new Date().toISOString(), fixtureSha256: sha(fileURLToPath(import.meta.url)), instructionTimingRequested: timing,
   host: { name: hostname(), cpu: cpus()[0]?.model, logicalCpus: cpus().length, platform: process.platform, node: process.version },
   requestedFactors: [1, 1.5, 2, 2.5, 3], durationMs, warmupMs, rateToleranceFraction: 0.05,
   environment: Object.fromEntries(Object.entries(process.env).filter(([key]) =>
@@ -46,6 +50,11 @@ try {
   check((await c.getSimulationTime()).simulatedNs === 0, "firmware loaded at paused time zero");
   await c.run();
   check(await b.waitFor("[BENCH]", 30000), "guest reached benchmark marker");
+  if (timing === "default") {
+    const logs = String(await c.getMcuLogs(b.mcu));
+    report.timingDiagnostic = logs.split(/\r?\n/).find(line => line.includes("timing=exact no-instruction-dilation"));
+    check(!!report.timingDiagnostic, "Core default explicitly disables instruction dilation");
+  }
   const sample = async () => {
     const start = performance.now();
     const clocks = await c.getSimulationTime();

@@ -504,7 +504,7 @@ function attachCoreClientNotifications(client: CoreClient): void {
 
 /** O valor "mttcg" de `lasecsimul.mcu.esp32Timing` foi retirado em 2026-10-30: com o relógio do ESP32
  * preso ao do PC, o SPI de hardware, a UART no pino e a duração de um fade saíam errados. Quem o tinha
- * salvo passa ao padrão ("realtime"), e o valor some do settings.json. */
+ * salvo passa ao padrão ("exact"), e o valor some do settings.json. */
 function retireEsp32MttcgTiming(): void {
   const configuration = vscode.workspace.getConfiguration("lasecsimul.mcu");
   const inspected = configuration.inspect<string>("esp32Timing");
@@ -520,7 +520,7 @@ function retireEsp32MttcgTiming(): void {
   }
   if (retired) {
     void vscode.window.showInformationMessage(
-      "LasecSimul: a temporização \"mttcg\" do ESP32 foi retirada. O ESP32 passa a rodar em \"realtime\", em sincronia com o circuito.");
+      "LasecSimul: a temporização \"mttcg\" do ESP32 foi retirada. O ESP32 passa a rodar em \"exact\", em sincronia com o circuito, sem dilatação de instruções.");
   }
 }
 
@@ -537,13 +537,13 @@ function launchCoreProcess(extensionPath: string, pipeName = CoreProcess.default
   // guest nunca passa do instante do circuito nem o circuito do instante do guest. "realtime" ainda
   // estica o tempo de cada instrução quando o PC não executa o guest rápido o bastante para o ritmo
   // real.
-  const esp32Timing = vscode.workspace.getConfiguration("lasecsimul.mcu").get<string>("esp32Timing", "realtime");
+  const esp32Timing = vscode.workspace.getConfiguration("lasecsimul.mcu").get<string>("esp32Timing", "exact");
   const coreEnv: NodeJS.ProcessEnv = {
     // Prevent shared-memory arena collisions between thin-client instances.
     LASECSIMUL_HOST_INSTANCE_ID: String(process.pid),
     // VNEXT-B is the certified event-driven transport for the ESP32 runtime.
     LASECSIMUL_MCU_TRANSPORT: "VNEXT_B",
-    LASECSIMUL_ESP32_TIMING: esp32Timing === "exact" ? "exact" : "realtime",
+    LASECSIMUL_ESP32_TIMING: esp32Timing === "realtime" ? "realtime" : "exact",
     LASECSIMUL_NETWORK_MODE: "enabled",
     LASECSIMUL_GATEWAY_PORT: String(installedGatewayPort()),
     // A lista do WiFi.scanNetworks() (hw/misc/esp32_wifi_transparent.c no QEMU, que herda o ambiente do Core).

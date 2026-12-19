@@ -4852,3 +4852,51 @@ hashes do aceite CPU-unrealize anterior; não houve nova promoção de binários
 O aceite integral permanece pendente: comparação de timestamps e ordem dos
 eventos entre fatores, retomada sem salto, placas comunicando, áudio e DMA,
 rodadas repetidas e análise de desempenho insuficiente em cargas maiores.
+
+### 19/12/2026 — Padrão sem dilatação de instruções
+
+O limite medido em IRQ 100 kHz evidencia por que a velocidade solicitada não
+pode ser implementada esticando instruções. Alterado o padrão do Core VNEXT-B
+e da extensão para `exact`: ausências e valores inválidos desabilitam a
+dilatação; somente `LASECSIMUL_ESP32_TIMING=realtime` ou a seleção explícita
+correspondente nas configurações habilita o comportamento legado. Configurações
+`realtime` já salvas são preservadas, com descrição explícita da limitação.
+O nome histórico `esp32Timing` continua por compatibilidade, mas a configuração
+também alcança STM32 contado por instrução. A migração do antigo `mttcg` agora
+aponta para `exact`. A mudança exige reiniciar o Core.
+
+O diagnóstico de lançamento informa a política selecionada. O setter continua
+publicando `lockstep_realtime=0` antes de ativar o guest no modo padrão;
+`mcu_controller_real_qemu` passa a conferir esse campo na página compartilhada,
+enquanto `mcu_debug_launch` cobre ausência, `exact`, valor inválido e opt-in
+`realtime`. O coletor integrado aceita `--timing default` com a variável ausente,
+exige o diagnóstico sem dilatação e registra seu próprio hash e data de coleta.
+
+O termo `exact` ainda significa um ciclo por instrução; não é precisão física
+de cada instrução do Cortex-M4/ESP32. O modo legado não satisfaz o requisito de
+aceleração sem alterar a temporização. A fila própria permanece sem adaptador
+TCG e sem substituição dos timers antigos: esta alteração corrige a política
+de ritmo, não conclui as etapas 4/6 nem o aceite integral até 3×.
+
+Validação desta política: Core Release e extensão/webview/labembed recompilados;
+`mcu_debug_launch` aprovado; quatro execuções do teste com ESP32/QEMU real
+confirmaram lockstep e o bit de dilatação esperado, inclusive com valor inválido.
+Evidência em `engine/integration/qemu-static/results/2026-12-19-default-timing-policy.json`;
+o coletor `test_timing_policy.py` rejeita skips e exige a observação da página real.
+
+Sem `LASECSIMUL_ESP32_TIMING`, o novo Core também completou os cinco fatores e
+pausas no coletor integrado com STM32/LQEMU em fiber. Na carga ociosa, 3×
+solicitados produziram circuito **3,0012×** e MCU **3,0025×**, dentro da tolerância
+de 5%. Na carga IRQ 100 kHz, as solicitações 2×/2,5×/3× produziram aproximadamente
+**1,7462×/1,9173×/1,7904×**, com ambos os relógios avançando juntos abaixo do
+pedido. Os cinco fatores passaram os invariantes de pausa e monotonicidade nas
+duas cargas; o critério de taxa é false na segunda. São diagnósticos de uma
+execução por carga, não comparação de desempenho entre commits.
+Resultados em `engine/benchmarks/results/2026-12-19-default-speed-idle.json` e
+`2026-12-19-default-speed-irq100k.json`. O hash do Core mudou por esta correção;
+os resultados históricos anteriores permanecem associados ao produtor antigo.
+Nenhum EXE/DLL distribuído foi promovido, nem o aceite composto completo foi
+declarado novamente com esse novo Core.
+Também passaram o teste do seletor compilado, `qemu_process_manager` e
+`mcu_usart_monitor`; este último foi recompilado com o novo controlador antes
+da execução final.

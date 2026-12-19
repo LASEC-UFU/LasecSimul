@@ -27,6 +27,12 @@ namespace lasecsimul::mcu {
 
 namespace {
 
+bool configuredRealtimeTiming() {
+    const char* value = std::getenv("LASECSIMUL_ESP32_TIMING");
+    // Dilation is a legacy opt-in, never the fallback for an absent/invalid mode.
+    return value && std::string_view(value) == "realtime";
+}
+
 uint32_t fnv1a(std::string_view text) {
     uint32_t hash = 2166136261u;
     for (const unsigned char ch : text) {
@@ -317,6 +323,9 @@ QemuLaunchSpec McuController::buildLaunchSpec(const std::filesystem::path& firmw
             }
         }
         spec.diagnostics += "[LasecSimul] execution=deterministic-icount shift=" + shift + "\n";
+        spec.diagnostics += configuredRealtimeTiming()
+            ? "[LasecSimul] timing=realtime legacy-instruction-dilation\n"
+            : "[LasecSimul] timing=exact no-instruction-dilation\n";
     } else {
         // O adaptador ESP32 sempre pede -icount (o MTTCG foi retirado em 2026-10-30). Sem ele o
         // relógio do guest segue o do host e não pode ser segurado: o lançamento roda sem lockstep.
@@ -439,11 +448,10 @@ void McuController::start(const std::filesystem::path& firmwarePath, const std::
         m_vnextB.prepare(std::move(spec), identity.sessionExecutionId, arenaName, m_adapter.chipId(),
                          std::move(notificationWake), [this] { return m_vnextBAttached; });
         m_vnextBAttached = true;
-        // Padrão: tempo real -- quando o host não executa o guest rápido o bastante, o QEMU estica o
-        // tempo de cada instrução em vez de a simulação inteira atrasar. "exact": sempre um ciclo por
-        // instrução, mesmo que a simulação fique mais lenta que o real.
-        const char* timingSetting = std::getenv("LASECSIMUL_ESP32_TIMING");
-        const bool realtime = !(timingSetting && std::string_view(timingSetting) == "exact");
+        // O fator solicitado só controla o ritmo do sistema inteiro no host.
+        // Sob carga, o padrão atrasa o sistema em vez de dilatar instruções.
+        // "exact" ainda conta um ciclo por instrução; não modela ciclos físicos.
+        const bool realtime = configuredRealtimeTiming();
         m_vnextB.setLockstep(lockstep, realtime); // antes de activate(), que libera o guest
         // No lockstep o QEMU consome o C2A ao soltar as vCPUs, depois do eco do Core: a campainha de
         // cada publicação no C2A espera pela do tempo (McuComponent::publishLockstepTime).

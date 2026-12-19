@@ -80,7 +80,8 @@ public:
 
     /** true quando o QEMU VNEXT_B roda com relógio contado por instrução (-icount) em lockstep
      * exato com o Core (ver lasec_at_control_page::lockstep). LASECSIMUL_ESP32_LOCKSTEP=0 desliga;
-     * LASECSIMUL_ESP32_TIMING=exact tira o ajuste ao tempo real (lockstep_realtime). */
+     * Sem dilatação de instruções por padrão; LASECSIMUL_ESP32_TIMING=realtime
+     * habilita explicitamente o ajuste legado (lockstep_realtime). */
     bool lockstep() const noexcept { return m_lockstep.load(std::memory_order_acquire); }
 
 private:

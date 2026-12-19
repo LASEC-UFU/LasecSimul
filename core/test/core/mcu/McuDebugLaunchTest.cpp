@@ -174,5 +174,24 @@ int main() {
     std::puts("OK: execution mode and transport are unambiguous in launch diagnostics "
               "(deterministic-icount, legacy and vnext_b transports).");
 
+    // The host speed factor must not silently change guest instruction timing.
+    for (const char* mode : {"", "exact", "invalid", "realtime"}) {
+#ifdef _WIN32
+        _putenv_s("LASECSIMUL_ESP32_TIMING", mode);
+#else
+        if (*mode) setenv("LASECSIMUL_ESP32_TIMING", mode, 1);
+        else unsetenv("LASECSIMUL_ESP32_TIMING");
+#endif
+        const auto timing = controller.buildLaunchSpec("firmware.bin", "lasecsimul-mcu-1234-7");
+        const bool legacyDilation = std::string_view(mode) == "realtime";
+        assert((timing.diagnostics.find("timing=realtime legacy-instruction-dilation") != std::string::npos) == legacyDilation);
+        assert((timing.diagnostics.find("timing=exact no-instruction-dilation") != std::string::npos) == !legacyDilation);
+    }
+#ifdef _WIN32
+    _putenv_s("LASECSIMUL_ESP32_TIMING", "");
+#else
+    unsetenv("LASECSIMUL_ESP32_TIMING");
+#endif
+    std::puts("OK: default, exact and invalid timing disable dilation; realtime requires explicit opt-in.");
     return 0;
 }

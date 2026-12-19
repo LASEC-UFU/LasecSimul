@@ -372,11 +372,11 @@
             "exact"
           ],
           "enumDescriptions": [
-            "Tempo real (padrão): o ESP32 anda sempre no ritmo do relógio real e em sincronia com o circuito. micros(), PWM, pulseIn, interrupções, I2C e SPI acontecem no instante certo. Quando o PC dá conta, cada instrução custa um ciclo de 240 MHz, como no chip real; quando o código é pesado demais para o PC (ou o servidor está cheio), a CPU do ESP32 fica mais lenta -- como se tivesse ciclos de espera -- em vez de a simulação atrasar.",
-            "Exato: cada instrução custa sempre um ciclo de 240 MHz e anda em sincronia com o circuito. Código que só calcula pode deixar a simulação mais lenta que o tempo real."
+            "Legado com dilatação: permite esticar o tempo das instruções sob carga para tentar manter o ritmo do host. Isso altera a relação entre execução da CPU e tempo virtual; não atende ao requisito de velocidade sem relaxar a temporização.",
+            "Padrão sem dilatação: mantém a contagem de um ciclo por instrução, sincronizada com o circuito. Se faltar desempenho, o sistema inteiro roda abaixo da velocidade solicitada. Ainda não modela o custo físico de cada instrução."
           ],
-          "default": "realtime",
-          "markdownDescription": "Temporização do ESP32 simulado. Vale a partir da próxima vez que o Core iniciar (recarregue a janela)."
+          "default": "exact",
+          "markdownDescription": "Temporização dos MCUs com relógio contado por instrução, incluindo ESP32 e STM32. O padrão evita dilatação de instruções; a velocidade solicitada é configurada separadamente. Vale a partir da próxima vez que o Core iniciar (recarregue a janela)."
         },
         "lasecsimul.simulation.maxNonLinearIterations": {
           "type": "integer",

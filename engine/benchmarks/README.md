@@ -77,6 +77,21 @@ atingiram cada solicitação com tolerância de 5%. Uma taxa insuficiente fica
 registrada e não autoriza dilatar instruções. Para reproduzir um resultado,
 aplique também as variáveis do campo `environment` daquele JSON.
 
+Para conferir o padrão do Core, remova `LASECSIMUL_ESP32_TIMING` e acrescente
+`--timing default`. Esse caminho exige também o diagnóstico do Core confirmando
+`timing=exact no-instruction-dilation`. O relatório guarda o hash do coletor e
+a data da coleta; o teste `mcu_controller_real_qemu` confere o bit de dilatação
+na página compartilhada real, além do diagnóstico.
+
+```powershell
+cmake --build core/build --config Release --target mcu_controller_real_qemu_test
+python engine/integration/qemu-static/test_timing_policy.py --test-exe core/build/Release/mcu_controller_real_qemu_test.exe --output <politica.json>
+```
+
+Esse coletor executa ausência/`exact`/valor inválido/`realtime`, rejeita skips e
+preserva o resultado e o log de cada caso. O teste usa o QEMU ESP32 real do
+repositório; não testa precisão de firmware nem a DLL STM32 experimental.
+
 Esta coleta isolada é um diagnóstico integrado. Não substitui as rodadas de
 comparação abaixo nem o aceite de timestamps/ordem dos eventos, múltiplas placas,
 áudio e DMA. Resultados iniciais estão em `results/2026-12-19-system-speed-*.json`.

@@ -19,6 +19,7 @@
 #include <fstream>
 #include <memory>
 #include <stdexcept>
+#include <string_view>
 #include <thread>
 #include <vector>
 #include "mcu/McuController.hpp"
@@ -173,6 +174,15 @@ int main() {
     const bool usingVnextB = controller.vnextBActive();
     TEST_ASSERT(usingVnextB ? controller.vnextBAttachment().running() : controller.arenaBridge().isOpen(),
                 "arena/anexo de memória compartilhada está aberto do lado do Core");
+    if (usingVnextB) {
+        const char* timing = std::getenv("LASECSIMUL_ESP32_TIMING");
+        const bool requestedDilation = timing && std::string_view(timing) == "realtime";
+        const auto* control = controller.vnextBAttachment().view().control;
+        TEST_ASSERT(control && control->lockstep == 1,
+                    "Core publicou lockstep antes de ativar o QEMU real");
+        TEST_ASSERT(control && control->lockstep_realtime == (requestedDilation ? 1u : 0u),
+                    "pagina compartilhada real permite dilatacao apenas com realtime explicito");
+    }
 
     // A flash apagada nao executa uma aplicacao, mas o QEMU deve permanecer vivo depois de criar
     // a maquina ESP32, a NIC OpenETH e o backend SLIRP.
