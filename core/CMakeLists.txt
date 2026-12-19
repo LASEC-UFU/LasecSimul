@@ -1513,6 +1513,12 @@ add_executable(qemu_process_manager_test
 target_include_directories(qemu_process_manager_test PRIVATE include src)
 if(WIN32)
     target_compile_definitions(qemu_process_manager_test PRIVATE _CRT_SECURE_NO_WARNINGS)
+    add_library(inproc_lifecycle_fake MODULE EXCLUDE_FROM_ALL test/core/mcu/InprocLifecycleFake.cpp)
+    set_target_properties(inproc_lifecycle_fake PROPERTIES PREFIX "" OUTPUT_NAME "lqemu-probe"
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/inproc-test")
+    add_dependencies(qemu_process_manager_test inproc_lifecycle_fake)
+    target_compile_definitions(qemu_process_manager_test PRIVATE
+        INPROC_LIFECYCLE_FAKE_DIR="$<TARGET_FILE_DIR:inproc_lifecycle_fake>")
 endif()
 add_test(NAME qemu_process_manager COMMAND qemu_process_manager_test)
 

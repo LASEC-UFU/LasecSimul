@@ -72,6 +72,11 @@ def verify(args, inventory, identity):
         result = run['result']; lines = result.get('lines',[])
         if not result.get('fiberConfirmed') or result.get('startupNs') != 0 or len(lines) != 3:
             raise ValueError("CPU firmware not executed in deterministic library mode")
+        if (result.get('coreSha256') != identity['coreSha256'] or
+            result.get('cpuUsageMeasured') is not False or result.get('core') is not None or
+            result.get('qemu') is not None or result.get('uartMonitor', {}).get('dropped') != 0 or
+            not result.get('uartMonitor', {}).get('samples')):
+            raise ValueError("CPU functional capture measured blocking CPU usage or lacks loss-free UART evidence")
         if run['firmware'] == 'cpu-profile' and lines != ['[V] errors=0 faults=3 fault_errors=0 fpu=3 dsp=2 status=00010000,00010000,00080000']*3:
             raise ValueError("FPU/DSP/undefined instruction regression")
         references.setdefault(run['firmware'],lines)

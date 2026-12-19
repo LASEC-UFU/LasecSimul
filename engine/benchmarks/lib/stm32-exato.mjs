@@ -1,6 +1,6 @@
 // Teste diferencial do STM32F405 (docs/85): roda um firmware que imprime "[V] ..." com o que o chip viu (os instantes em ciclos)
 // e devolve as N primeiras linhas, para comparar duas versões do simulador linha por linha.
-// node stm32-exato.mjs --stm32-image <elf> --qemu-arm <exe> [--linhas 6] [--rate 0|1] [--fios PA2-PA3,...] [--analisador PA2]
+// node stm32-exato.mjs --stm32-image <elf> --qemu-arm <exe> [--linhas 6] [--rate 0|1] [--usage 0|1] [--fios PA2-PA3,...] [--analisador PA2]
 // Imprime "EXATO {json}": as linhas, o ritmo (x) e o processador do Core e do QEMU (% de um núcleo).
 import { option, sleep, startCore } from "../../../scripts/lib/board-session.mjs";
 import { Stm32Board } from "../../../scripts/lib/stm32-board.mjs";
@@ -37,16 +37,21 @@ try {
   if ((await c.getSimulationTime()).simulatedNs !== startupNs) throw new Error("clock advanced during paused firmware load");
   await c.run();
   if (!await b.waitFor("[BENCH]", 30000)) throw new Error(`sem [BENCH]: ${b.text.slice(-200)}`);
-  const t0 = performance.now(), n0 = (await c.getSimulationTime()).simulatedNs, u0 = usage(s.pid, "qemu-system");
+  // CPU sampling starts a synchronous process on Windows. Functional capture
+  // can disable it so this metadata collection cannot stall UART draining.
+  const measureUsage = option("usage", "1") !== "0";
+  const sampleUsage = () => measureUsage ? usage(s.pid, "qemu-system") : [NaN, NaN];
+  const t0 = performance.now(), n0 = (await c.getSimulationTime()).simulatedNs, u0 = sampleUsage();
   const lines = () => [...b.text.matchAll(/\[V\] [^\r\n]*(?=\r?\n)/g)].map((m) => m[0]);
   for (const deadline = Date.now() + 120000; lines().length < wanted && Date.now() < deadline;) {
     await sleep(100);
     await b.poll();
   }
-  const t1 = performance.now(), n1 = (await c.getSimulationTime()).simulatedNs, u1 = usage(s.pid, "qemu-system");
+  const t1 = performance.now(), n1 = (await c.getSimulationTime()).simulatedNs, u1 = sampleUsage();
   const wall = t1 - t0, pct = (a, z) => Math.round(100 * (z - a) * 1000 / wall);
   out = { lines: lines().slice(0, wanted), startupNs, x: (n1 - n0) / 1e6 / wall, core: pct(u0[0], u1[0]), qemu: pct(u0[1], u1[1]),
-    uartMode: process.env.LASECSIMUL_LQEMU_UART ?? "legacy", observer: probed,
+    coreSha256: createHash("sha256").update(readFileSync(s.executable)).digest("hex"),
+    cpuUsageMeasured: measureUsage, uartMode: process.env.LASECSIMUL_LQEMU_UART ?? "legacy", observer: probed,
     adapterSha256: createHash("sha256").update(readFileSync(`${root}mcu-adapters/st-stm32f405/build/win-x64/adapter.dll`)).digest("hex"),
     fiberConfirmed: process.env.LASECSIMUL_LQEMU_TRACE === "1" ? s.log().includes("[LQEMU_HOST] fibra criada") : null };
   // com LASECSIMUL_LOCKSTEP_TRACE=1: as paradas por segundo e o motivo, do QEMU
@@ -54,8 +59,22 @@ try {
   out.rationalClockConfirmed = process.env.LASECSIMUL_LQEMU_CLOCK === "rational" ? mcuLogs.includes("[LQEMU] clock=rational-ps") : null;
   const holds = mcuLogs.split(/\r?\n/).filter((l) => l.includes("[RT] holds")).slice(-1)[0];
   if (holds) out.holds = holds.replace(/^.*\[RT\] holds in /, "");
+  if (process.env.LASECSIMUL_UART_MONITOR_TRACE === "1") {
+    const readSamples = () => [...s.log().matchAll(/\[UART_MONITOR\] region=(\d+) tx=1 dropped=(\d+) bytes=(\d+)/g)]
+      .map((m) => ({ region: Number(m[1]), dropped: Number(m[2]), bytes: Number(m[3]) }));
+    let samples = readSamples();
+    // IPC and stderr are independent streams. Wait for the trace of the bytes
+    // already consumed rather than accepting an earlier zero-drop sample.
+    const capturedBytes = Buffer.byteLength(b.text, "latin1");
+    for (const deadline = Date.now() + 1000;
+      samples.reduce((sum, s) => sum + s.bytes, 0) < capturedBytes && Date.now() < deadline;) {
+      await sleep(1); samples = readSamples();
+    }
+    out.uartMonitor = { samples, dropped: samples.length ? Math.max(...samples.map((s) => s.dropped)) : null };
+    if (samples.reduce((sum, s) => sum + s.bytes, 0) < capturedBytes) throw new Error("UART monitor trace incomplete");
+  }
 } catch (error) {
-  out = { error: String(error?.message ?? error) };
+  out = { ...out, error: String(error?.message ?? error) };
 } finally {
   console.log(`EXATO ${JSON.stringify(out)}`);
   s.stop();

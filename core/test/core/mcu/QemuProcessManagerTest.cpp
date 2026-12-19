@@ -6,6 +6,11 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
 // assert() é a verificação deste teste. Em Release o CMake define NDEBUG e cada assert() viraria
 // no-op: o baseline noturno (Release) aprovava o teste sem checar nada. <assert.h> redefine
 // assert() conforme NDEBUG a cada inclusão; por isso vem depois dos outros includes.
@@ -152,6 +157,36 @@ void testFailedCreateDoesNotMutateSpec(const char* self) {
            spec.runtimeIdentity.runtimeInstanceId == 7 && spec.runtimeIdentity.launchGeneration == 9);
 }
 
+#ifdef INPROC_LIFECYCLE_FAKE_DIR
+void testInprocStopWaitsForNativeThreadCleanup() {
+    const std::string prefix = "lasecsimul-inproc-thread-test-" + std::to_string(GetCurrentProcessId());
+    HANDLE entered = CreateEventA(nullptr, TRUE, FALSE, (prefix+"-entered").c_str());
+    HANDLE release = CreateEventA(nullptr, TRUE, FALSE, (prefix+"-release").c_str());
+    HANDLE completed = CreateEventA(nullptr, TRUE, FALSE, (prefix+"-completed").c_str());
+    assert(entered && release && completed);
+    setEnvironment("LASECSIMUL_QEMU_INPROC", "fiber");
+    setEnvironment("LASECSIMUL_INPROC_TEST_EVENTS", prefix.c_str());
+    QemuProcessManager manager;
+    manager.start(QemuLaunchSpec{std::string(INPROC_LIFECYCLE_FAKE_DIR)+"/qemu-system-probe.exe", {}});
+    assert(manager.processId() == 0);
+    // The entry returns promptly, but its TLS destructor cannot finish yet.
+    const bool prematurelyStopped = manager.stop(std::chrono::milliseconds(100));
+    assert(WaitForSingleObject(entered, 2000) == WAIT_OBJECT_0);
+    assert(WaitForSingleObject(completed, 0) == WAIT_TIMEOUT);
+    SetEvent(release);
+    const bool stopped = manager.stop(std::chrono::seconds(2));
+    if (prematurelyStopped || !stopped) {
+        std::fprintf(stderr, "FAIL: in-process stop must time out until native thread cleanup finishes\n");
+        std::exit(1);
+    }
+    assert(WaitForSingleObject(completed, 0) == WAIT_OBJECT_0);
+    assert(manager.stop(std::chrono::milliseconds(0)));
+    setEnvironment("LASECSIMUL_QEMU_INPROC", "");
+    setEnvironment("LASECSIMUL_INPROC_TEST_EVENTS", "");
+    CloseHandle(entered); CloseHandle(release); CloseHandle(completed);
+}
+#endif
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -165,6 +200,9 @@ int main(int argc, char** argv) {
     testIdentityEnvironment(argv[0]);
     testIdentityIsolation(argv[0]);
     testFailedCreateDoesNotMutateSpec(argv[0]);
+#ifdef INPROC_LIFECYCLE_FAKE_DIR
+    testInprocStopWaitsForNativeThreadCleanup();
+#endif
     std::printf("OK: QemuProcessManager fake process lifecycle passed.\n");
     return 0;
 }

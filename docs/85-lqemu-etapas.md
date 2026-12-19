@@ -4238,3 +4238,65 @@ expressões/exceções**, incluindo Linux-syscall-note e alternativas libfdt.
 Isso não é aprovação integral de licença/distribuição. Não houve promoção de
 binários. Core, teardown, descritores/periféricos e o aceite do sistema inteiro
 em **1,00×/1,50×/2,00×/2,50×/3,00×** continuam pendentes.
+
+## Junção da thread principal no Core e diagnóstico de captura — 19/12/2026
+
+O Core destacava a thread que chama `lqemu_main`. O indicador `running=false`
+era publicado quando a entrada retornava, antes de o Windows terminar a
+limpeza nativa da thread, incluindo destrutores TLS da DLL. A instância podia
+ser considerada parada e liberar sua vez antes dessa limpeza terminar.
+
+`QemuProcessManager::Inproc` agora guarda a thread. Depois do retorno da
+entrada, espera seu handle nativo com o prazo restante de `stop()` e executa
+`join` antes de liberar a instância. Timeout nessa espera devolve false.
+Se o destrutor também não conseguir encerrar, mantém o módulo e sua reserva
+de instância, destacando a thread ainda viva com seu estado compartilhado.
+Isso não descarrega a DLL nem demonstra encerramento de outros workers,
+callbacks, contextos, CPUs, dispositivos ou RAM do QEMU.
+
+O teste Windows/MSVC usa uma DLL própria cujos destrutores TLS esperam um
+evento controlado pelo teste. Enquanto o evento não é liberado, `stop()` deve
+informar timeout; depois, deve confirmar a parada, com limpeza concluída e
+chamada repetida segura. O mesmo teste foi compilado com o componente Core
+anterior do commit `987a28878` e falhou pela parada prematura. Essa referência
+é um componente recompilado, não uma execução do emulador antigo inteiro.
+O CMake de referência está em `engine/integration/inproc/thread-test-reference`.
+
+`test_main_thread_lifecycle.py` reexecuta ambos os binários e vincula hashes do
+Core, fixture, DLL de teste, fontes e aceite composto aos registros reais de
+recarga. A DLL QEMU atual passou **42 verificações**, incluindo **oito junções**
+da thread principal: carga sem executar, seis recargas e parada final pausada.
+Os dois testes Core selecionados, qemu_process_manager e mcu_usart_monitor,
+passaram. O motor independente passou **22/22**, incluindo o novo teste que
+preserva a saída divergente de uma falha CPU/FP.
+
+Na investigação da ocorrência FP anterior, 16 execuções concorrentes produziram
+14 saídas iguais e duas linhas corrompidas na referência, como
+`[V] 25V] 2597 1421`. Os dados estão em `2026-12-19-fp-diagnostics.json`;
+essa primeira campanha não gravou a identidade do Core. Isso identifica uma
+diferença nos bytes capturados, sem provar uma divergência de cálculo FP nem
+que tenha a mesma causa da ocorrência inicial cujas linhas não foram salvas.
+
+Foi adicionado `LASECSIMUL_UART_MONITOR_TRACE=1`: o Core lê bytes drenados e
+contador de descarte sob o mesmo mutex. `stm32-exato.mjs` aguarda a evidência
+de stderr correspondente aos bytes já consumidos, pois IPC e stderr são
+streams independentes. Uma nova campanha instrumentada de 16 execuções passou
+com zero descartes, sem reproduzir nem explicar a corrupção anterior.
+
+Os testes funcionais CPU/FP agora usam `--usage 0`, evitando as consultas
+síncronas de uso de CPU durante a captura, e não apresentam percentuais de CPU
+como se tivessem sido medidos. O runner salva cada execução antes de validar e
+inclui os valores reais/esperados na falha. O gate exige o hash do Core que
+efetivamente foi iniciado, captura instrumentada sem descarte e coleta de uso
+desligada. A campanha atual passou **12 execuções** com essas condições.
+Essas melhorias de diagnóstico não são uma correção comprovada para a corrupção.
+
+Aceite composto em `results/2026-12-19-main-join.json`, dentro de qemu-static;
+evidências em `engine/benchmarks/results/2026-12-19-main-join-*`. Passaram as
+56 comparações de firmware, recargas/MMIO, seis casos GDB, duas placas,
+controles QMP, I/O e contratos anteriores de memória/API/serialização. O EXE
+e a DLL QEMU permaneceram idênticos aos do aceite profile-interfaces; o Core
+foi recompilado e recebeu uma nova campanha runtime. O inventário mantém
+691 objetos/690 fontes/704 inclusões e a auditoria conserva os grupos de
+revisão já documentados. Não houve promoção de binários ou aceite completo de
+licença, teardown, integração ao Core ou velocidade efetiva de 1,00× a 3,00×.

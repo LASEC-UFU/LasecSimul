@@ -21,6 +21,7 @@ add_test(NAME cpu_api_test COMMAND cpu_api_test)
 
 # Descriptors are compiled once; the runtime reads fixed binary tables only.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_test(NAME cpu_profile_diagnostics_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/cpu_profile_diagnostics_test.py")
 set(chip_sources chips/stm32f405.xml chips/stm32f4.xml chips/stm32.xml chips/cortex-m4f.xml)
 set(chip_image "${CMAKE_CURRENT_BINARY_DIR}/chips/stm32f405.lqchip")
 add_custom_command(OUTPUT "${chip_image}"

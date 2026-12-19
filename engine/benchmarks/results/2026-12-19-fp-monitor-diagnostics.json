@@ -1,0 +1,1121 @@
+{
+  "scope": "concurrent FP diagnostics; no timing/performance acceptance",
+  "coreSha256": "c92b3571d375191b9b20c987dd2cfa2d1aae8747b5b273d8c112fc87ce339be5",
+  "fixtureSha256": "a261efb55d0d08709f510321611a65cce0f7ce211399258d0caafa3b494741bf",
+  "producers": {
+    "reference": {
+      "exeSha256": "71d6ec514174491053cbf04c205192b278c8b68cc5243dae9d693308cf8a781b",
+      "dllSha256": "6c50eb4125445835ecb336a59ceb4698475658b9391fab18864b7a1e16027ba4"
+    },
+    "candidate": {
+      "exeSha256": "c60c8cc745f24cb908d39d7a536e561bc569ae5cb33fd07847c4a95eb52cc02f",
+      "dllSha256": "4cc06de7f8add60349c60b8d1cc9098d698552409c51c98bec48e002593c88ca"
+    }
+  },
+  "runs": [
+    {
+      "producer": "reference",
+      "round": 0,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.899994452729827,
+        "core": 93,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 623
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.899994452729827,\"core\":93,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":623}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "round": 0,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.988447423583555,
+        "core": 84,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 396
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.988447423583555,\"core\":84,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":396}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "round": 1,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.63192361312646,
+        "core": 91,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 363
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.63192361312646,\"core\":91,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":363}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "round": 1,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.802959778899836,
+        "core": 93,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 231
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.802959778899836,\"core\":93,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":231}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "round": 2,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.6605420192192315,
+        "core": 91,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 198
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.6605420192192315,\"core\":91,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":198}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "round": 2,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.649911450230796,
+        "core": 92,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 207
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.649911450230796,\"core\":92,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":207}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "round": 3,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.536830671612828,
+        "core": 87,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 231
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.536830671612828,\"core\":87,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":231}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "round": 3,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.5652068582584158,
+        "core": 92,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 132
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.5652068582584158,\"core\":92,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":132}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "round": 4,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.6440161725067393,
+        "core": 99,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 330
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.6440161725067393,\"core\":99,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":330}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "round": 4,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.834399533961418,
+        "core": 100,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 339
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.834399533961418,\"core\":100,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":339}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "round": 5,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.5008878686717426,
+        "core": 87,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 165
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.5008878686717426,\"core\":87,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":165}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "round": 5,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.672074834087606,
+        "core": 80,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 330
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.672074834087606,\"core\":80,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":330}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "round": 6,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.9106342940848564,
+        "core": 96,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 132
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.9106342940848564,\"core\":96,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":132}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "round": 6,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.5995967484256757,
+        "core": 86,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 198
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.5995967484256757,\"core\":86,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":198}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "reference",
+      "round": 7,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.685073309429918,
+        "core": 102,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 99
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.685073309429918,\"core\":102,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":99}],\"dropped\":0}}\n",
+      "stderr": ""
+    },
+    {
+      "producer": "candidate",
+      "round": 7,
+      "returncode": 0,
+      "result": {
+        "lines": [
+          "[V] 2597 1421",
+          "[V] 2597 1421",
+          "[V] 2597 1421"
+        ],
+        "startupNs": 0,
+        "x": 2.742337925445705,
+        "core": 105,
+        "qemu": 0,
+        "cpuUsageMeasured": true,
+        "uartMode": "legacy",
+        "observer": "",
+        "adapterSha256": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109",
+        "fiberConfirmed": true,
+        "rationalClockConfirmed": null,
+        "uartMonitor": {
+          "samples": [
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073759232,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073760256,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073761280,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073762304,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073812480,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 0
+            },
+            {
+              "region": 1073811456,
+              "dropped": 0,
+              "bytes": 363
+            }
+          ],
+          "dropped": 0
+        }
+      },
+      "stdout": "EXATO {\"lines\":[\"[V] 2597 1421\",\"[V] 2597 1421\",\"[V] 2597 1421\"],\"startupNs\":0,\"x\":2.742337925445705,\"core\":105,\"qemu\":0,\"cpuUsageMeasured\":true,\"uartMode\":\"legacy\",\"observer\":\"\",\"adapterSha256\":\"4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109\",\"fiberConfirmed\":true,\"rationalClockConfirmed\":null,\"uartMonitor\":{\"samples\":[{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073759232,\"dropped\":0,\"bytes\":0},{\"region\":1073760256,\"dropped\":0,\"bytes\":0},{\"region\":1073761280,\"dropped\":0,\"bytes\":0},{\"region\":1073762304,\"dropped\":0,\"bytes\":0},{\"region\":1073812480,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":0},{\"region\":1073811456,\"dropped\":0,\"bytes\":363}],\"dropped\":0}}\n",
+      "stderr": ""
+    }
+  ]
+}

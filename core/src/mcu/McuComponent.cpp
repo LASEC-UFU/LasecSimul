@@ -1427,6 +1427,17 @@ std::string McuComponent::drainUsartMonitorHex(uint64_t regionStart, bool tx) co
         hex.push_back(kHexDigits[byte >> 4]);
         hex.push_back(kHexDigits[byte & 0x0Fu]);
     }
+    static const bool traceMonitor = [] {
+        const char* value = std::getenv("LASECSIMUL_UART_MONITOR_TRACE");
+        return value && std::strcmp(value, "1") == 0;
+    }();
+    if (traceMonitor) {
+        // Sample under the same lock as the drain: this distinguishes missing
+        // capture bytes from a guest/peripheral computation mismatch.
+        std::fprintf(stderr, "[UART_MONITOR] region=%llu tx=%u dropped=%u bytes=%zu\n",
+                     static_cast<unsigned long long>(regionStart), static_cast<unsigned>(tx),
+                     module->monitorDroppedCount(tx), hex.size() / 2);
+    }
     return hex;
 }
 

@@ -58,7 +58,7 @@ export async function startCore() {
   await client.loadDeviceLibrary(path.join(assets, "devices/library.json"));
   await client.loadDeviceLibrary(path.join(assets, "mcu-adapters/library.json"));
   return {
-    client, log: () => log, pid: core.pid,
+    client, log: () => log, pid: core.pid, executable: coreExe,
     stop() {
       core.kill();
       if (option("log")) writeFileSync(option("log"), log);

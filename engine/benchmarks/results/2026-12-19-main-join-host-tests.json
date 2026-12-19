@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "coreSha256": "327aa3c9dcb9618f7b7a99032c38b5ad86cbb6d2bcf960f7bcb00f43a4308a36",
+  "runs": [
+    {
+      "command": [
+        "ctest",
+        "--test-dir",
+        "core/build",
+        "-C",
+        "Release",
+        "-R",
+        "^(qemu_process_manager|mcu_usart_monitor)$",
+        "--output-on-failure"
+      ],
+      "returncode": 0,
+      "stdout": "Test project C:/SourceCode/LasecSimul/core/build\n    Start  94: qemu_process_manager\n1/2 Test  #94: qemu_process_manager .............   Passed    0.63 sec\n    Start 122: mcu_usart_monitor\n2/2 Test #122: mcu_usart_monitor ................   Passed    0.12 sec\n\n100% tests passed out of 2\n\nLabel Time Summary:\nhermetic    =   0.75 sec*proc (2 tests)\n\nTotal Test time (real) =   0.77 sec\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "ctest",
+        "--test-dir",
+        "engine/build",
+        "-C",
+        "Release",
+        "--output-on-failure"
+      ],
+      "returncode": 0,
+      "stdout": "Test project C:/SourceCode/LasecSimul/engine/build\n      Start  1: cpu_api_test\n 1/22 Test  #1: cpu_api_test .....................   Passed    0.01 sec\n      Start  2: cpu_profile_diagnostics_test\n 2/22 Test  #2: cpu_profile_diagnostics_test .....   Passed    0.15 sec\n      Start  3: chip_image_test\n 3/22 Test  #3: chip_image_test ..................   Passed    0.01 sec\n      Start  4: chip_image_v1_test\n 4/22 Test  #4: chip_image_v1_test ...............   Passed    0.01 sec\n      Start  5: chip_compiler_test\n 5/22 Test  #5: chip_compiler_test ...............   Passed    0.19 sec\n      Start  6: memory_test\n 6/22 Test  #6: memory_test ......................   Passed    0.01 sec\n      Start  7: dbgmcu_test\n 7/22 Test  #7: dbgmcu_test ......................   Passed    0.01 sec\n      Start  8: register_bank_test\n 8/22 Test  #8: register_bank_test ...............   Passed    0.01 sec\n      Start  9: register_bank_v1_test\n 9/22 Test  #9: register_bank_v1_test ............   Passed    0.01 sec\n      Start 10: chip_memory_test\n10/22 Test #10: chip_memory_test .................   Passed    0.01 sec\n      Start 11: time_events_test\n11/22 Test #11: time_events_test .................   Passed    0.01 sec\n      Start 12: init_registry_test\n12/22 Test #12: init_registry_test ...............   Passed    0.00 sec\n      Start 13: library_inventory_test\n13/22 Test #13: library_inventory_test ...........   Passed    0.10 sec\n      Start 14: notify_test\n14/22 Test #14: notify_test ......................   Passed    0.01 sec\n      Start 15: integration_acceptance_test\n15/22 Test #15: integration_acceptance_test ......   Passed    0.16 sec\n      Start 16: profile_staging_test\n16/22 Test #16: profile_staging_test .............   Passed    0.12 sec\n      Start 17: bitmap_test\n17/22 Test #17: bitmap_test ......................   Passed    0.06 sec\n      Start 18: iov_test\n18/22 Test #18: iov_test .........................   Passed    0.01 sec\n      Start 19: field_test\n19/22 Test #19: field_test .......................   Passed    0.02 sec\n      Start 20: spi_test\n20/22 Test #20: spi_test .........................   Passed    0.01 sec\n      Start 21: uart_signal_test\n21/22 Test #21: uart_signal_test .................   Passed    0.02 sec\n      Start 22: iov_socket_test\n22/22 Test #22: iov_socket_test ..................   Passed    0.01 sec\n\n100% tests passed out of 22\n\nTotal Test time (real) =   0.94 sec\n",
+      "stderr": ""
+    }
+  ]
+}

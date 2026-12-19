@@ -1252,3 +1252,22 @@ sequencial com captura de saídas passou 12 execuções, sem explicar a ocorrên
 inicial. Ver `2026-12-19-profile-interfaces-validation-observations.json` nos
 benchmarks. Os demais gates passaram, mas isso não conclui determinismo,
 licenciamento integral, teardown ou a execução do sistema inteiro até 3,00×.
+
+## Captura CPU/FP e thread principal
+
+O Core agora aguarda a thread nativa de lqemu_main antes de liberar a instância.
+Ver `../inproc/README.md` e `test_main_thread_lifecycle.py`: o teste controlado
+passa no Core atual e falha no componente anterior; a DLL real passou oito
+junções em 42 verificações de lifecycle. O módulo permanece carregado.
+
+`test_cpu_profile.py` salva resultados parciais antes de validar e usa
+`stm32-exato.mjs --usage 0`, com `LASECSIMUL_UART_MONITOR_TRACE=1`. O gate exige
+identidade do Core realmente iniciado, amostras de captura sem descartes e
+ausência de coleta síncrona de uso de CPU. O teste de falha do runner entrou
+no CTest do motor, agora com 22 testes.
+
+Uma campanha diagnóstica reproduziu caracteres corrompidos em duas das 16
+execuções da referência. Uma campanha instrumentada posterior passou 16/16
+com zero descartes. A causa anterior permanece sem explicação; esses dados
+não provam uma correção da corrupção ou determinismo completo.
+O aceite experimental atual está em `results/2026-12-19-main-join.json`.

@@ -676,8 +676,11 @@ public:
 
     ~Inproc() {
         trace("destrutor", this);
-        if (m_shared->running.load(std::memory_order_acquire)) stop(std::chrono::milliseconds(3000));
-        const bool ended = !m_shared->running.load(std::memory_order_acquire);
+        if (m_shared->running.load(std::memory_order_acquire) || m_mainThread.joinable())
+            stop(std::chrono::milliseconds(3000));
+        const bool ended = !m_shared->running.load(std::memory_order_acquire) && !m_mainThread.joinable();
+        // A timed-out DLL remains loaded and claimed. Its thread retains Shared.
+        if (m_mainThread.joinable()) m_mainThread.detach();
         if (m_reader.joinable()) {
             if (ended) m_reader.join(); else m_reader.detach();
         }
@@ -745,7 +748,7 @@ public:
         m_shared->argv.push_back(nullptr);
         m_shared->running.store(true, std::memory_order_release);
         // A thread e o QEMU guardam o estado compartilhado: se o QEMU não terminar, ele fica vivo com eles
-        std::thread([shared = m_shared, main = m_main] {
+        m_mainThread = std::thread([shared = m_shared, main = m_main] {
             trace("lqemu_main entra", shared.get());
             const int status = main(static_cast<int>(shared->argv.size() - 1), shared->argv.data());
             trace("lqemu_main voltou", shared.get());
@@ -755,7 +758,7 @@ public:
             // split that line between two ReadFile chunks.
             shared->setExitLine(line);
             shared->running.store(false, std::memory_order_release);
-        }).detach();
+        });
     }
 
     bool drive() {
@@ -783,6 +786,7 @@ public:
     // Older DLLs keep the suspended-fiber behavior and the module stays loaded.
     bool stop(std::chrono::milliseconds timeout) {
         trace("stop", this);
+        const auto deadline = std::chrono::steady_clock::now() + timeout;
         {
             std::lock_guard<std::mutex> guard(m_driveMutex);
             m_stopping = true;
@@ -803,10 +807,19 @@ public:
             trace("shutdown", this);
             m_shutdown();
             trace("shutdown pedido", this);
-            const auto deadline = std::chrono::steady_clock::now() + timeout;
             while (m_shared->running.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < deadline)
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
             if (m_shared->running.load(std::memory_order_acquire)) return false;
+        }
+        if (m_mainThread.joinable()) {
+            // running=false means the entry point returned, not that native
+            // thread cleanup (including DLL TLS destructors) has completed.
+            const auto remaining = (std::max)(std::chrono::milliseconds::zero(),
+                std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now()));
+            const DWORD waitMs = static_cast<DWORD>(std::min<int64_t>(remaining.count(), INFINITE - 1u));
+            if (WaitForSingleObject(m_mainThread.native_handle(), waitMs) != WAIT_OBJECT_0) return false;
+            m_mainThread.join();
+            trace("main thread joined", this);
         }
         release();
         return true;
@@ -935,6 +948,7 @@ private:
     void (*m_shutdown)() = nullptr;
     void (*m_prepareVcpuStop)() = nullptr;
     std::thread m_reader;
+    std::thread m_mainThread;
     std::mutex m_driveMutex;
     bool m_stopping = false;
     void* m_vcpuFiber = nullptr;

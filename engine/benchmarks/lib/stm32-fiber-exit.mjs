@@ -19,6 +19,7 @@ const tcgRelease = tcgReleaseRequested && rcuStop;
 const cpuTcgReleaseRequested = process.env.LASECSIMUL_LQEMU_CPU_TCG_RELEASE === "1";
 const cpuTcgRelease = cpuTcgReleaseRequested && tcgRelease;
 const cpuTcgSelftest = process.env.LASECSIMUL_LQEMU_CPU_TCG_SELFTEST === "1";
+const expectMainJoin = option("expect-main-thread-join", "0") === "1";
 let passed = false;
 const assert = (condition, label) => { checks.push({ label, passed: !!condition }); if (!condition) throw new Error(label); };
 const cpuRetired = (logs, label) => {
@@ -81,6 +82,12 @@ try {
   assert(created === rounds + 1 && finished === created, "every created fiber exited, including paused session shutdown");
   const owners = [...log.matchAll(/\[LQEMU_HOST\] (fibra criada|fibra finalizada)[^\r\n]*thread=(\d+)/g)].map((m) => m[2]);
   assert(new Set(owners).size === 1, "creation and exit executed on the same owner thread");
+  if (expectMainJoin) {
+    const returned = (log.match(/\[LQEMU_HOST\] lqemu_main voltou/g) ?? []).length;
+    const joined = (log.match(/\[LQEMU_HOST\] main thread joined/g) ?? []).length;
+    assert(returned === rounds + 2 && joined === returned,
+      "all native main threads joined, including never-started and final paused instances");
+  }
   passed = true;
 } catch (error) {
   checks.push({ passed: false, error: String(error?.message ?? error) });
@@ -89,7 +96,7 @@ try {
   const report = { scope: cpuTcgRelease ? "experimental CPU TCG/TLB retirement plus code-cache release; CPU/context/RAM/module remain" : tcgRelease ? "experimental fiber/RCU exit and executable TCG cache release; module and other resources remain" : rcuStop ? "experimental cooperative fiber/reader exit and callback thread join; module and TCG allocation remain" : "cooperative owner-thread fiber/RCU-reader exit; module, callback RCU thread and TCG allocation remain", passed, rounds, rcuStop, rcuSelftest, tcgRelease, tcgReleaseRequested, cpuTcgRelease, cpuTcgReleaseRequested, cpuTcgSelftest, checks,
     binary: { exe, exeSha256: sha(exe), dllSha256: sha(join(dirname(exe), "lqemu-arm.dll")) },
     coreSha256: sha(resolve(option("core", "core/build/Release/lasecsimul-core.exe"))),
-    stoppedLogs,
+    stoppedLogs, expectMainJoin, fixtureSha256: sha(new URL(import.meta.url)),
     logSha256: createHash("sha256").update(log).digest("hex"),
     lifecycle: log.split(/\r?\n/).filter((line) => line.includes("[LQEMU_HOST]")) };
   writeFileSync(option("saida"), JSON.stringify(report, null, 2) + "\n");

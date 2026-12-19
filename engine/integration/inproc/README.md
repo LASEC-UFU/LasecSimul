@@ -3,9 +3,11 @@
 Protótipo da etapa 4 do LQEMU ([docs/85](../../../docs/85-lqemu-etapas.md)). O QEMU vira uma DLL (`lqemu-<arq>.dll`) carregada no
 processo do Core, e a vCPU roda como uma fibra do Windows na thread de simulação: onde o Core esperaria o QEMU, ele o executa.
 
-**Serve para desenvolvimento e medição, não para distribuição.** A DLL contém 36 fontes e 53 cabeçalhos do QEMU efetivamente
-GPL-2.0-only (a validação está no docs/85), e o Core é GPL-3.0-or-later; carregados juntos, eles formam um só programa. O modo
-também deixa ~143 MB reservados a cada recarga (o QEMU não se descarrega). O processo separado continua o padrão.
+**Serve para desenvolvimento e medição, não para distribuição.** O perfil P5 original tinha 36 fontes e 53 cabeçalhos
+classificados como GPL-2.0-only e retenção de aproximadamente 143 MB por recarga. As substituições/exclusões e os hooks de
+teardown posteriores têm inventários e medições próprios em docs/85. O inventário experimental profile-interfaces de
+19/12 não aponta mais avisos simples gpl2-only/historical-gpl2; revisões, heranças, gerados e expressões/exceções ainda
+precisam de resolução. A DLL continua carregada e o teardown integral não está aprovado. O processo separado continua o padrão.
 
 ## O que tem aqui
 
@@ -145,3 +147,32 @@ Após cinco partidas paradas, a privada ficou em 53,4 MiB contra 92,6 MiB da
 referência que já libera código executável. Ainda há crescimento residual e o
 módulo permanece carregado. Evidência em
 `../qemu-static/results/2026-12-17-cpu-tcg-exit.json`.
+
+## Junção da thread principal no Core
+
+O Core guarda a thread de `lqemu_main` e só libera a instância depois de
+esperar seu handle nativo e fazer join. O indicador de retorno da entrada não
+prova que os destrutores TLS do Windows terminaram. A espera usa o prazo
+restante de stop; timeout mantém a instância reservada. O fallback do destrutor
+conserva o módulo carregado e o estado compartilhado de uma thread ainda viva.
+
+`core/test/core/mcu/InprocLifecycleFake.cpp` bloqueia o destrutor TLS em um
+evento para provar timeout antes da liberação e sucesso depois dela. Ela é
+dependência de qemu_process_manager_test no Windows e fica em
+`core/build/inproc-test/<config>/lqemu-probe.dll`, fora dos binários do produto.
+
+O projeto `thread-test-reference/CMakeLists.txt` permite compilar o teste atual
+com o componente Core anterior: configure LQEMU_LEGACY_SOURCE com o caminho
+absoluto dos bytes extraídos de `987a28878:core/src/mcu/qemu/QemuProcessManager.cpp`
+e LQEMU_FAKE_DLL_DIR com a pasta da DLL de teste. Preserve os bytes do fonte;
+redirecionamento UTF-16 do PowerShell não serve para essa extração.
+`../qemu-static/test_main_thread_lifecycle.py --help` descreve os artefatos
+necessários para reexecutar o teste atual e o negativo e vincular as recargas
+reais ao Core/aceite por hash. A referência negativa falha com a mensagem de
+parada prematura; não é teste de um produtor QEMU antigo completo.
+
+`stm32-fiber-exit.mjs --expect-main-thread-join 1` exige oito junções com seis
+recargas, incluindo carga sem execução e parada final pausada. Resultado em
+`../qemu-static/results/2026-12-19-main-join.json`; contratos adicionais em
+`../../benchmarks/results/2026-12-19-main-join-thread-contracts.json`.
+Não é autorização para FreeLibrary ou comprovação de todos os recursos liberados.
