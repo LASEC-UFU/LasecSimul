@@ -1395,3 +1395,27 @@ assertions ativas e ordem I/O → drenagem/detach → RCU. Resultado em
 `results/2026-12-19-stop-protocol.json`: 149 outputs/123 compilados/73 exclusões,
 691 objetos/690 fontes/713 inclusões. A barreira contra todos os produtores,
 retirada completa de CPU/dispositivos/RAM, transporte e unload seguem pendentes.
+
+## Vista e handles do transporte Windows
+
+`LASECSIMUL_LQEMU_TRANSPORT_RELEASE=1` retira a vista e três handles próprios
+da DLL após sincronização CPU/I/O, junção RCU e shutdown MMIO.
+`stage_vnext_release.py` compõe a retenção explícita do handle de mapping e
+`vnext-release.inc`. O Core mantém sua vista e seus handles independentes até
+VnextBAttachment::stop concluir. A opção permanece experimental.
+
+`test_vnext_release.py --exe <atual> --reference-exe <anterior>
+--output-prefix <prefixo>` executa sete casos com sete instâncias cada.
+O probe Windows usa os nomes efetivos registrados pelo Core com
+LASECSIMUL_LQEMU_TRANSPORT_TRACE=1. Abre e fecha imediatamente os objetos
+antes/depois da parada, sem reter referências durante stop. São 56 checks no
+modo com autoteste de repetição, 56 sem ele e 42 em cada controle anterior,
+desligado, sem RCU, sem protocolo e sem IO_CLEANUP.
+
+Usar um prefixo exclusivo, como `transport-release-kernel-`, para evitar colisão
+com normal/off dos contratos de TCG e lifecycle. O gate recebe
+--vnext-release-objects/reference-dir/reference-acceptance e confere produtor,
+objetos realmente compilados, assertions, nomes, hashes e ordem de retirada.
+Resultado em `results/2026-12-19-transport-release.json`: 151 outputs/125
+compilados/73 exclusões, 691 objetos/690 fontes/715 inclusões. Falhas de
+inicialização, Linux, CPU/dispositivos/RAM e unload continuam pendentes.

@@ -692,6 +692,18 @@ public:
         const std::string original = libraryFor(spec.binary);
         if (!spec.diagnostics.empty()) appendLog(spec.diagnostics.data(), spec.diagnostics.size());
         // _putenv_s, não SetEnvironmentVariable: o getenv() do QEMU lê a cópia do runtime C (o mesmo ucrtbase.dll deste processo)
+        const char* transportTrace = std::getenv("LASECSIMUL_LQEMU_TRANSPORT_TRACE");
+        if (transportTrace && std::strcmp(transportTrace, "1") == 0 && !spec.args.empty() &&
+            spec.args.front().starts_with("LasecSimul-vnextb-")) {
+            std::string coreEvent, artifactEvent;
+            for (const auto& [key, value] : spec.environment) {
+                if (key == "LASECSIMUL_VNEXT_B_CORE_EVENT") coreEvent = value;
+                if (key == "LASECSIMUL_VNEXT_B_ARTIFACT_EVENT") artifactEvent = value;
+            }
+            const std::string line = "[LQEMU_HOST_OBJECTS] mapping=" + spec.args.front() +
+                " core=" + coreEvent + " artifact=" + artifactEvent + "\n";
+            appendLog(line.data(), line.size());
+        }
         const auto put = [](const std::string& key, const std::string& value) {
             _putenv_s(key.c_str(), value.c_str());
             std::lock_guard<std::mutex> guard(g_inprocKeysMutex);

@@ -8,4 +8,5 @@ void lqemu_inproc_io_cleanup_begin(void);
 void lqemu_inproc_io_cleanup_done(void);
 void lqemu_inproc_service_io_cleanup(void);
 void lqemu_inproc_owner_detached(void);
+bool lqemu_inproc_io_cleanup_synchronized(void);
 #endif

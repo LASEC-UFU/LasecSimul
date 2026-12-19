@@ -4579,3 +4579,65 @@ duas placas, QMP/I/O, contratos de memória/API/interfaces, 12 execuções CPU/F
 de junção nativa/TLS foi reexecutada contra seu componente preservado e passou.
 A auditoria conserva 258 revisões, 142 heranças, 57 gerados e seis expressões
 pendentes. Não há aprovação integral de licenças ou de distribuição.
+
+## Retirada dos recursos Windows do transporte vNext-B — 19/12/2026
+
+Além dos timers/serviços, a DLL ainda mantinha uma vista de memória, o handle
+usado em OpenFileMapping e dois handles próprios de eventos. Eles são
+independentes da vista e dos handles que o Core abre para os mesmos objetos.
+`stage_vnext_release.py` passa a guardar explicitamente o handle de mapping;
+`vnext-release.inc` retira a vista e fecha os três handles da DLL.
+
+A opção experimental `LASECSIMUL_LQEMU_TRANSPORT_RELEASE=1` só pode liberar
+esses recursos após a sincronização do protocolo 2 entre dona e I/O,
+a junção efetiva da RCU e o encerramento do bridge MMIO. O chamador na DLL
+exige resultado 1 da parada RCU. A implementação confirma também a conclusão
+coordenada de I/O/CPU, remove referências globais ao mapping e limpa listas
+de callbacks/timers emprestados sem liberar os objetos dos periféricos.
+UnmapViewOfFile e CloseHandle têm seus resultados conferidos. Não há chamada
+de FreeLibrary nesta etapa.
+
+O Core oferece `LASECSIMUL_LQEMU_TRANSPORT_TRACE=1` para registrar os nomes
+efetivos do mapping e dos eventos usados em cada partida, inclusive com a DLL
+anterior. Isso permitiu um teste externo que usa OpenFileMapping/OpenEvent
+do Windows, sem manter handles de observação abertos durante a parada.
+Primeiro exige que os três objetos existam; depois de stopMcuFirmware retornar,
+exige que o Windows responda ERROR_FILE_NOT_FOUND para todos eles. O Core
+continua ativo e responde a IPC após cada consulta.
+
+Foram sete instâncias por caso: carga inicial sem executar firmware e seis
+recargas reais. Com liberação habilitada e no modo sem injeção de repetição,
+passaram **56 checks em cada caso**: ao todo, **14 vistas e 42 handles próprios
+retirados**, com 42 objetos de kernel ausentes após a parada. O autoteste
+`LASECSIMUL_LQEMU_TRANSPORT_RELEASE_SELFTEST=1` repete o helper de retirada e
+observa zero vistas/handles na segunda chamada.
+
+Usando o mesmo Core atual, a DLL anterior preservada conserva os três objetos
+após a parada. Também os conservam os controles com a liberação desligada,
+sem RCU, sem protocolo coordenado e sem limpeza de I/O: **35 instâncias e
+42 checks em cada um dos cinco controles**. Ausência do objeto não é inferida
+apenas de logs; um erro de acesso diferente de ERROR_FILE_NOT_FOUND faz o
+probe falhar.
+
+Os relatórios do kernel usam o prefixo `transport-release-kernel-`, separado
+dos contratos de TCG/lifecycle. Uma colisão inicial de nomes normal/off foi
+identificada, a coleta de objetos foi repetida nesse prefixo e o gate confere
+os hashes e os nomes de todos os relatórios selecionados. A coleta preliminar
+que apontava para arquivos sobrescritos não integra o aceite.
+
+Aceites em `engine/integration/qemu-static/results/2026-12-19-transport-release*`;
+evidências em `engine/benchmarks/results/2026-12-19-transport-release-*`.
+Passaram o gate composto, 56 comparações de firmware, seis recargas/MMIO,
+seis casos GDB, duas placas, contratos anteriores de memória/API/interfaces,
+12 execuções CPU/FP, os contratos de protocolo/I/O e os 22 testes do motor.
+Os dois testes específicos do Core e a regressão de junção nativa/TLS também
+passaram. Inventário: **691 objetos, 690 fontes e 715 inclusões; 151 outputs,
+125 compilados e 73 exclusões**. As novas unidades/interface são próprias,
+GPL-3.0-or-later; os avisos originais foram preservados.
+
+Esta entrega cobre encerramento normal da DLL Windows. Não comprova limpeza
+de todos os caminhos de falha de inicialização ou do transporte Linux.
+Objetos de CPU, dispositivos, RAM e outros metadados ainda permanecem; também
+faltam o fechamento de todos os produtores, unload, adaptador completo do
+motor, revisão integral de licenças e aceite da velocidade efetiva de
+1,00×, 1,50×, 2,00×, 2,50× e 3,00×.

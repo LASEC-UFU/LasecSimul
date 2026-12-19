@@ -77,3 +77,8 @@ void lqemu_inproc_owner_detached(void)
     qatomic_set(&lq_stop_detached, true);
     qemu_cond_broadcast(&lq_stop_cond);
 }
+
+bool lqemu_inproc_io_cleanup_synchronized(void)
+{
+    return lq_stop_negotiated && qatomic_read(&lq_stop_io_done) && qatomic_read(&lq_stop_detached);
+}
