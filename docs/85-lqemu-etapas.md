@@ -5474,3 +5474,55 @@ resultado individual persistido em `2026-12-19-tcg-owner-controls-repeats.json`.
 O registro `2026-12-19-tcg-owner-campaign.json` vincula os relatórios,
 drivers e a referência preservada, distinguindo os testes positivos,
 controles deliberadamente falhos e as observações anteriores sem aceite.
+
+### 19/12/2026 — Memória de depuração do adaptador sem efeitos de MMIO
+
+Implementado `lq_tcg_arm_debug_memory`, ainda como função interna do adaptador.
+Suporta Cortex-M anteriores a v8 com um espaço de endereços, na thread dona,
+sob BQL e entre execuções. Valida limites de 32 bits, buffer e todo o intervalo
+antes da cópia. A consulta usa o mapa estático, sem pedir traduções IOMMU ou
+acessos de dispositivo. RAM comum, ROM e ROMD ativa são elegíveis; MMIO,
+buracos e tipos de RAM com semântica adicional são recusados. Referências das
+seções consultadas são liberadas em todos os caminhos.
+
+As leituras só publicam o buffer depois da transferência completa. As escritas
+de depuração em RAM/ROM usam o backing com invalidação TCG/dirty tracking,
+preservando a capacidade de programar ROM sem comandos MMIO. Não se reutiliza
+cegamente `cpu_memory_rw_debug`: esse caminho pode executar leituras MMIO e
+aceitar escritas que gravam a parte RAM de um intervalo misto.
+
+[M] `tcg-debug-memory-test.c` passou **107 verificações por relógio**, legado
+e racional: leitura/escrita entre dois RAMs, alias, ROM, ROMD ativa, zero,
+argumentos/contextos inválidos e sete grupos de recusas. Abrange RAM seguida
+de MMIO, MMIO direto, buraco, RAM de dispositivo, NVIC privado, overflow de
+endereço e ROMD desativada. As recusas preservam buffer/backing e não chamam
+MMIO. Um programa Thumb já traduzido produz R0=1; o adaptador troca a instrução
+no mesmo endereço e a execução seguinte produz R0=7.
+
+Seis controles negativos (três em cada relógio) preservam `passed=false`:
+leitura nativa sem preflight, escrita nativa sem preflight e alteração direta
+de backing sem invalidar tradução. A leitura em RAM/MMIO chamou o dispositivo
+quatro vezes; a escrita alterou a cauda RAM para `0x9b` e retornou sucesso;
+o patch sem invalidação continuou produzindo R0=1. O resumo dos controles é
+separado dos relatórios deliberadamente falhos. Os desvios existem somente
+na fixture; a função do adaptador não tem essas opções.
+
+A primeira montagem repetia os testes que alternavam ROMD em cada retorno
+sem progresso. Esses testes voltavam a gerar um pedido de saída, e a fixture
+atingiu seu limite de mil chamadas sem completar os estágios de execução.
+O resultado e o fonte foram preservados em
+`2026-12-19-tcg-debug-memory-setup-failure.json`. A montagem agora ocorre uma
+vez. O log final observa `exit_request=1` e uma fatia inicial de zero; o loop
+normal consome o pedido e segue, sem limpar artificialmente flags da CPU.
+
+Resultados em `engine/integration/qemu-static/results/2026-12-19-tcg-debug-memory-*`.
+Os objetos e EXE/DLL aceitos continuam iguais, conferidos antes/depois pelo
+driver; o componente novo tem seus próprios executáveis e objetos. Não foi
+registrada uma tabela `LqCpuEngine` parcial nem instalada a função na composição
+do perfil. API completa, registradores, depuração restante, save/load,
+criação/mapeamento/destruição, eventos, sinais, DMA, segundo MCU e o aceite
+integral das cinco velocidades continuam pendentes.
+O registro `2026-12-19-tcg-debug-memory-campaign.json` vincula os oito
+ensaios finais ao mesmo runtime e preserva separadamente a falha inicial
+de montagem; os hashes de executáveis, objetos, fontes e driver foram
+conferidos antes do commit.

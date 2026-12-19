@@ -1,0 +1,50 @@
+{
+  "passed": true,
+  "scope": "three fixture-only debug defects rejected under both clocks; six underlying runs deliberately have passed=false",
+  "driverSha256": "dbae001b5b061cfa470e3a6bb54f2afc9d21864df1c2bb764ffc4ebd1b239674",
+  "driverSource": "import hashlib,json,re,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\nroot=Path('engine/integration/qemu-static/results')\nsha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nchecks=[]\nfor clock in ['legacy','rational']:\n    for mode in ['normal','read-bypass','write-bypass','no-invalidation']:\n        d=test(q/'out-module',clock,root/'2026-12-19-host-audio-full.json','debug','normal',mode)\n        suffix=clock if mode=='normal' else 'negative-'+clock+'-'+mode\n        p=root/('2026-12-19-tcg-debug-memory-'+suffix+'.json')\n        p.write_text(json.dumps(d,indent=2)+'\\n')\n        if mode=='normal':\n            assert d['passed'] and d['checks']>=107\n        else:\n            assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n            if mode=='read-bypass':\n                m=re.search(r'TCG debug bypass: write=0 result=0 reads=(\\d+) writes=0 tail=34',d['output']);assert m and int(m[1])>0\n            elif mode=='write-bypass':assert 'TCG debug bypass: write=1 result=0 reads=0 writes=0 tail=155' in d['output']\n            else:assert 'TCG debug translated patch: observed_r0=1 pc=536875010' in d['output']\n            checks.append({'clock':clock,'control':mode,'rejected':True,'report':str(p),'reportSha256':sha(p)})\n        print('verified '+clock+' '+mode,flush=True)\nsummary={'passed':True,'scope':'three fixture-only debug defects rejected under both clocks; six underlying runs deliberately have passed=false','driverSha256':sha(Path(__file__)),'driverSource':Path(__file__).read_text(),'checks':checks}\n(root/'2026-12-19-tcg-debug-memory-controls.json').write_text(json.dumps(summary,indent=2)+'\\n')\n",
+  "checks": [
+    {
+      "clock": "legacy",
+      "control": "read-bypass",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-debug-memory-negative-legacy-read-bypass.json",
+      "reportSha256": "0963bb234630c8b62e4f5666c8b7e519d82150639c14e8e7fc3a1629e39cdc5c"
+    },
+    {
+      "clock": "legacy",
+      "control": "write-bypass",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-debug-memory-negative-legacy-write-bypass.json",
+      "reportSha256": "093cdb1a5c21dfca32db2c7ee64dc1ee01b8b2d24d75f85b6601e9b745290fe0"
+    },
+    {
+      "clock": "legacy",
+      "control": "no-invalidation",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-debug-memory-negative-legacy-no-invalidation.json",
+      "reportSha256": "7fd9ebcea808d0df88f824ca0444de335506f0e3828cee9c47c0ca50af916ce6"
+    },
+    {
+      "clock": "rational",
+      "control": "read-bypass",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-debug-memory-negative-rational-read-bypass.json",
+      "reportSha256": "244612d5615f47602d7a21d525edce57ea2cbc8d94ae7dee757ab9edd090c379"
+    },
+    {
+      "clock": "rational",
+      "control": "write-bypass",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-debug-memory-negative-rational-write-bypass.json",
+      "reportSha256": "036ccb0b0fccf20ab8a2f6e8b6f2f953053bd97d6b5992bcc3422ec6bf3d265a"
+    },
+    {
+      "clock": "rational",
+      "control": "no-invalidation",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-debug-memory-negative-rational-no-invalidation.json",
+      "reportSha256": "7ecc1233e38ce79a3f3ea6dce96e8e6c224513da34b648cfbcdbdd9aab48989e"
+    }
+  ]
+}

@@ -86,3 +86,36 @@ marcadores duráveis de WFI, callback e pulso. A causa específica da observaç�
 original continua não comprovada. A fixture final passou em mais dez processos
 por relógio, além dos testes de componente. O driver de regressão persiste
 cada resultado antes de exigir sucesso.
+
+## Memória de depuração sem MMIO
+
+`lq_tcg_arm_debug_memory` atende Cortex-M anteriores a v8, com um espaço
+de endereços, na dona sob BQL entre fatias. Examina o intervalo inteiro pelo
+mapa estático antes de transferir dados. Aceita armazenamento comum de RAM,
+ROM e ROMD ativa; recusa buracos, MMIO, RAM de dispositivo/protegida, regiões
+com descarte/guest-memfd e IOMMU. Uma região elegível no início não autoriza
+o restante do pedido. Intervalos que ultrapassam 32 bits são recusados.
+
+As leituras usam um buffer temporário e só publicam o resultado completo.
+As escritas de depuração podem programar ROM, usando o caminho de gravação
+de backing que invalida traduções e atualiza dirty tracking. Elas não emitem
+comandos de programação de periféricos. Zero bytes não aloca nem transfere;
+argumentos/contexto inválidos continuam sendo recusados.
+
+```powershell
+python engine/integration/qemu-static/test_tcg_prepared_run.py <build-qemu> --probe debug --clock legacy --acceptance <aceite.json> --output <debug-legado.json>
+python engine/integration/qemu-static/test_tcg_prepared_run.py <build-qemu> --probe debug --clock rational --acceptance <aceite.json> --output <debug-racional.json>
+```
+
+Passaram 107 verificações por relógio: fronteira entre dois RAMs, alias,
+ROM/ROMD, sete grupos de recusas com buffer/backing preservados e nenhum
+callback MMIO. Um programa Thumb traduzido produz R0=1; após gravação pelo
+adaptador no mesmo endereço, produz R0=7. Os controles exclusivos da fixture
+`--debug-control read-bypass`, `write-bypass` e `no-invalidation` precisam
+falhar. Eles demonstram os callbacks reais da leitura nativa, a escrita
+parcial nativa e a execução da tradução antiga sem invalidação.
+
+As evidências usam `results/2026-12-19-tcg-debug-memory-*` no diretório de
+integração. O novo código não foi instalado no EXE/DLL do perfil. O backend
+completo da API pública, registradores, breakpoints/watchpoints, estado,
+criação/mapeamento e destruição ainda precisam ser integrados.
