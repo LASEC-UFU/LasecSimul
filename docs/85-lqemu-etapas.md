@@ -5695,3 +5695,58 @@ a tabela LqCpuEngine nem altera os EXE/DLL aceitos. Permanecem pendentes
 a integração completa ao Core, save/load, criação/mapeamento/destruição,
 contagem de instruções aposentadas, demais etapas e aceite das cinco
 velocidades do sistema inteiro, incluindo áudio/DMA e múltiplas placas.
+
+### Continuação: mapas ARMv7-M de RAM/MMIO e permissões de CPU
+
+[M] `engine/cpu/tcg/arm_map.c/.h` implementam o mapeamento de buffers
+emprestados e MMIO da ponte LqCpuHost no espaço nativo da CPU. Exigem
+ARMv7-M Main não v8, um espaço de endereços, thread dona sob BQL e CPU
+entre fatias. Recusam tamanho zero, overflow de 32 bits, flags inválidas,
+MMIO executável e sobreposição com mapas próprios ou regiões da placa.
+Mapas da mesma CPU são registrados na sua thread e retirados na destruição.
+
+As permissões de leitura/escrita/execução dos buffers são aplicadas na
+TLB após a tradução/MPU original, preservando as restrições nativas.
+Páginas uniformes conservam o acesso direto pelo código traduzido;
+limites internos à página exigem reverificação, incluindo o intervalo
+inteiro do acesso. Isso cobre buffers com limites menores que os 32 bytes
+da região mínima da MPU. A ponte `arm_map_fault.inc`, acrescentada em
+uma cópia composta do fonte TLB original, entrega a falha pelo caminho
+ARM existente. O inicializador recusa uso sem o hook de TLB instalado.
+O inventário aceito vincula fonte/objeto/comando exatos; o original e os
+demais objetos, EXE e DLL não são sobrescritos.
+
+Cada região tem proprietário QOM próprio; as referências nativas mantêm
+os metadados vivos após sua retirada do mapa. A remoção tira a região e
+sua política, solicita invalidação de TLB/TBs e solta a referência do mapa.
+O chamador mantém CPU, contexto IO, host e buffers vivos, fecha e drena
+os usuários externos. Este componente não cria uma barreira de admissão
+para DMA/outros produtores, nem prova o teardown completo da CPU/DLL.
+
+[M] Passaram **139 verificações em cada relógio**, legado e racional.
+Trocar o buffer de código no mesmo endereço mudou R0 de **1 para 9**,
+sem reutilizar o código anterior. Uma referência à região antiga continuou
+válida durante essa troca. RAM foi lida/escrita diretamente; MMIO chamou
+o host em dois ciclos esperados e atendeu seu pedido de saída. Foram
+observados quatro **MemManage reais**, com preservação dos registradores
+e backing antes do handler e retorno real da exceção para o ponto seguro:
+escrita em RO, leitura em WO, execução em NX e leitura de dois bytes
+atravessando regiões adjacentes de um byte R/WO. O último caso aqueceu
+a página com leitura permitida antes de tentar a leitura proibida.
+No final, todas as regiões foram retiradas e o contexto reinicializado.
+
+Seis controles, exclusivos da fixture, ampliam indevidamente permissão
+de leitura/execução ou descartam a retirada de uma região, nos dois
+relógios. Para as permissões ampliadas, as checagens de probe correspondentes
+são omitidas somente no controle, para alcançar e detectar a ausência
+da falha durante execução real. Os relatórios negativos preservam
+`passed=false`; o resumo registra a recusa esperada, hashes e driver.
+Evidências em `engine/integration/qemu-static/results/2026-12-19-tcg-mapping-*`.
+
+Permanecem pendentes a instalação no perfil, tabela pública LqCpuEngine,
+condução pela thread do Core, save/load, criação/destruição completa da
+CPU e demais etapas. Esta integração reutiliza QOM/RAMBlock/TLB e a
+entrega de falhas originais; não reclassifica suas licenças. Também não
+conclui o aceite das cinco velocidades do sistema inteiro, áudio/DMA ou
+múltiplas placas. A auditoria de produção permanece em 1.154 arquivos
+sem pendência e 247 pendentes; o inventário aceito não foi alterado.

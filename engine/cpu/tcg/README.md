@@ -227,3 +227,44 @@ mapeamentos; isso continua sendo responsabilidade da integração pendente.
 Os resultados estão em `results/2026-12-19-tcg-host-io-*`. Não instala
 `LqCpuEngine`, não substitui os EXE/DLL aceitos e não conclui o aceite das
 cinco velocidades, instruções aposentadas, save/load ou ciclo de vida.
+
+## Mapeamento ARMv7-M de buffers e MMIO
+
+`arm_map.c/.h` acrescentam mapas por CPU na thread dona, sob BQL entre
+fatias, usando seu espaço nativo. Buffers são emprestados, sem cópia;
+MMIO usa a ponte `LqCpuHost`. Recusa tamanho zero, overflow, flags inválidas,
+MMIO executável e sobreposição com regiões próprias ou preexistentes.
+Os metadados de cada região pertencem a um objeto QOM próprio. Referências
+nativas à região mantêm esse proprietário vivo após a remoção do mapa.
+
+As permissões READ/WRITE/EXEC de RAM são aplicadas no preenchimento da
+TLB, depois da tradução/MPU nativa. Páginas uniformes mantêm o caminho
+direto; páginas com limites internos exigem nova verificação por acesso.
+O intervalo inteiro do acesso é conferido. A ponte `arm_map_fault.inc`,
+acrescentada ao fonte TLB original em uma cópia composta, entrega a falha
+pela implementação ARM nativa. O inicializador exige a ligação desse hook.
+O inventário aceito vincula fonte, objeto e comando exatos; a compilação
+de componente não altera o checkout QEMU nem os EXE/DLL aceitos.
+
+Remover uma região retira sua política e publicação, solicita flush de TLB/TBs e
+libera a referência do mapa ao proprietário. O registro por thread é
+removido na destruição, permitindo reinicialização. Os buffers, CPU,
+contexto IO e host precisam permanecer vivos, e o chamador deve encerrar
+e drenar leitores externos antes da remoção/destruição. Isso não fornece
+uma barreira de admissão para DMA ou outros produtores externos.
+
+O probe `mapping` verifica código traduzido antes/depois de trocar o
+buffer no mesmo endereço (R0=1, depois 9), RAM direta, callbacks MMIO,
+retenção de uma referência à região antiga e quatro MemManage reais:
+escrita em RO, leitura em WO, execução em NX e leitura de dois bytes
+atravessando duas regiões de um byte com permissões diferentes. O teste
+aquece a página com leitura permitida antes da leitura proibida, observa
+o handler, preservação de registradores/backing e retorno de exceção.
+Os controles `--mapping-control widen-read`, `widen-exec` e `no-detach`
+injetam defeitos somente na fixture e devem falhar nos dois relógios.
+Evidências em `results/2026-12-19-tcg-mapping-*`.
+
+A integração ao perfil, tabela LqCpuEngine, condução pela thread do Core,
+save/load, criação/destruição completa da CPU e aceite das cinco velocidades
+continuam pendentes. Este mapa reutiliza QOM, RAMBlock, TLB e entrega de
+falhas nativos; não constitui uma reescrita desses mecanismos.

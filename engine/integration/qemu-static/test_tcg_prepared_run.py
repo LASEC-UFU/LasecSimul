@@ -17,7 +17,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def test(build, clock, acceptance=None, probe='prepared', owner_control='normal', debug_control='normal', inventory=None, register_control='normal', system_control='normal', points_control='normal', host_io_control='normal'):
+def test(build, clock, acceptance=None, probe='prepared', owner_control='normal', debug_control='normal', inventory=None, register_control='normal', system_control='normal', points_control='normal', host_io_control='normal', mapping_control='normal'):
     if probe != 'owner' and owner_control != 'normal':
         raise ValueError('owner negative controls require the owner probe')
     if probe != 'debug' and debug_control != 'normal':
@@ -30,6 +30,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         raise ValueError('point controls require the points probe')
     if probe != 'host-io' and host_io_control != 'normal':
         raise ValueError('host IO controls require the host-io probe')
+    if probe != 'mapping' and mapping_control != 'normal':
+        raise ValueError('mapping controls require the mapping probe')
     label = probe if owner_control == 'normal' else probe + '-' + owner_control
     if debug_control != 'normal':
         label += '-' + debug_control
@@ -41,6 +43,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         label += '-' + points_control
     if host_io_control != 'normal':
         label += '-' + host_io_control
+    if mapping_control != 'normal':
+        label += '-' + mapping_control
     root = Path(__file__).resolve().parents[3]
     own = root / 'engine/cpu/tcg'
     fixture = Path(__file__).with_name({'owner': 'tcg-owner-controls-test.c',
@@ -49,7 +53,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                                       'registers': 'tcg-registers-test.c',
                                       'system': 'tcg-arm-system-test.c',
                                       'points': 'tcg-debug-points-test.c',
-                                      'host-io': 'tcg-host-io-test.c'}[probe])
+                                      'host-io': 'tcg-host-io-test.c',
+                                      'mapping': 'tcg-arm-map-test.c'}[probe])
     identity = {name: sha(build / name) for name in ('qemu-system-arm.exe', 'lqemu-arm.dll')}
     if acceptance:
         accepted = json.loads(acceptance.read_text())
@@ -60,6 +65,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     entry = next(e for e in entries if e['file'].replace('\\', '/').endswith('/target/arm/cpu.c'))
     extras, compile_commands = [], []
     units = [(fixture, 'probe'), (own / 'prepared_run.c', 'slice')]
+    if probe == 'mapping':
+        units.extend([(own / 'arm_map.c', 'mapping'), (own / 'host_io.c', 'host-io')])
     if probe == 'host-io':
         units.append((own / 'host_io.c', 'host-io'))
     if probe == 'points':
@@ -131,6 +138,29 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         compile_commands.append(command)
         arm_replacement = {'originalObject': recorded['objects'][0], 'object': obj,
                            'originalSourceSha256': recorded['sha256'], 'componentSourceSha256': sha(component)}
+    tlb_replacement = None
+    if probe == 'mapping':
+        if not inventory or not acceptance or sha(inventory) != accepted['inventorySha256']:
+            raise ValueError('mapping bridge requires the accepted base inventory')
+        recorded = json.loads(inventory.read_text())['sources']['target/arm/tcg/tlb_helper.c']
+        if len(recorded['objects']) != 1:
+            raise ValueError('ARM TLB object not unique')
+        tlb_entry = next(e for e in entries if e.get('output', '').replace('\\', '/') == recorded['objects'][0])
+        original = (Path(tlb_entry['directory']) / tlb_entry['file']).resolve()
+        if sha(original) != recorded['sha256']:
+            raise ValueError('ARM TLB source differs from accepted inventory')
+        component = build / ('lqemu-tcg-' + label + '-' + clock + '-arm-tlb.c')
+        component.write_text('#include "' + original.as_posix() + '"\n#include "' + (own / 'arm_map_fault.inc').as_posix() + '"\n')
+        obj = component.with_suffix('.obj')
+        command = list(tlb_entry.get('arguments') or shlex.split(tlb_entry['command']))
+        command[1:1] = ['-I' + str(own)]
+        for flag, value in [('-c', str(component)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))]:
+            if flag in command:
+                command[command.index(flag)+1] = value
+        subprocess.run(command, cwd=tlb_entry['directory'], check=True)
+        compile_commands.append(command)
+        tlb_replacement = {'originalObject': recorded['objects'][0], 'object': obj,
+                           'originalSourceSha256': recorded['sha256'], 'componentSourceSha256': sha(component)}
     objects = shlex.split((build / 'lqemu.rsp').read_text())
     main = [obj for obj in objects if obj.endswith('system_main.c.obj')]
     if len(main) != 1:
@@ -148,6 +178,11 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         if objects.count(old) != 1:
             raise ValueError('ARM GDB dispatcher not unique in linked runtime')
         objects[objects.index(old)] = str(arm_replacement['object'])
+    if tlb_replacement:
+        old = tlb_replacement['originalObject']
+        if objects.count(old) != 1:
+            raise ValueError('ARM TLB helper not unique in linked runtime')
+        objects[objects.index(old)] = str(tlb_replacement['object'])
     rsp = build / ('lqemu-tcg-' + label + '-' + clock + '-test.rsp')
     rsp.write_text(' '.join(shlex.quote(obj) for obj in objects))
     target = re.search(r'^build qemu-system-arm\.exe: [^\n]+\n((?: [^\n]*\n)*)',
@@ -168,6 +203,9 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         link_command += ['-Wl,--wrap=lq_tcg_breakpoint', '-Wl,--wrap=lq_tcg_watchpoint']
     if probe == 'host-io':
         link_command += ['-Wl,--wrap=lq_tcg_host_run_prepared', '-Wl,--wrap=lq_tcg_request_exit', '-Wl,--wrap=lq_tcg_host_region_init']
+    if probe == 'mapping':
+        link_command += ['-Wl,--wrap=arm_cpu_tlb_fill_align', '-Wl,--defsym=__wrap_arm_cpu_tlb_fill_align=lq_tcg_arm_map_tlb_fill',
+                         '-Wl,--wrap=lq_tcg_arm_map_add', '-Wl,--wrap=lq_tcg_arm_map_remove']
     subprocess.run(link_command, cwd=build, check=True)
     command = [str(exe), '-M', 'stm32f405-simul', '-S', '-nodefaults',
                '-display', 'none', '-monitor', 'none', '-serial', 'null',
@@ -181,7 +219,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                                       LQEMU_TCG_REGISTER_CONTROL=register_control,
                                       LQEMU_TCG_SYSTEM_CONTROL=system_control,
                                       LQEMU_TCG_POINTS_CONTROL=points_control,
-                                      LQEMU_TCG_HOST_IO_CONTROL=host_io_control))
+                                      LQEMU_TCG_HOST_IO_CONTROL=host_io_control,
+                                      LQEMU_TCG_MAPPING_CONTROL=mapping_control))
     except subprocess.TimeoutExpired as error:
         def decoded(value):
             return value.decode(errors='replace') if isinstance(value, bytes) else value or ''
@@ -233,6 +272,9 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             host_io_expected.append(dict(phase=phase, event=event, address=0x60000000+(phase%2)*4096+offset, size=size, cycle=origin+tick, write=write, exit=int((phase==0 and event==0) or (phase==1 and event==1))))
     if probe == 'host-io':
         passed = run.returncode == 0 and bool(host_io_marker) and host_io_events == host_io_expected
+    mapping_marker = re.search(r'TCG map: checks=(\d+) phases=7 remap_r0=9 direct_ram=1 mmio=2 faults=4 subpage=1 detached=1', output)
+    if probe == 'mapping':
+        passed = run.returncode == 0 and bool(mapping_marker)
     if any(sha(build / obj) != digest for obj, digest in fingerprint.items()) or any(sha(build / name) != digest for name, digest in identity.items()):
         raise ValueError('accepted runtime changed while executing the component probe')
     return {'passed': passed, 'returncode': run.returncode, 'command': command,
@@ -240,18 +282,21 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'debugControl': debug_control,
             'registerControl': register_control,
             'systemControl': system_control, 'pointsControl': points_control,
-            'hostIoControl': host_io_control, 'hostIoEvents': host_io_events if probe == 'host-io' else None,
+            'mappingControl': mapping_control, 'hostIoControl': host_io_control, 'hostIoEvents': host_io_events if probe in ('host-io', 'mapping') else None,
             'builderSha256': sha(Path(__file__)), 'compilerSha256': sha(Path(shutil.which('cc'))),
             'compileCommands': compile_commands, 'linkCommand': link_command,
             'baseAcceptanceSha256': sha(acceptance) if acceptance else None,
             'clock': clock, 'registerOracleMatched': oracle_matches if probe == 'prepared' else passed,
-            'registerOracleKind': 'closed-form Thumb loop' if probe == 'prepared' else 'translated-code patch' if probe == 'debug' else 'registered core/VFP callbacks and real instructions' if probe == 'registers' else 'public host callbacks with fixed Thumb access timestamps and exit positions' if probe == 'host-io' else 'breakpoint and read/write watchpoint before-access stops and removal/resume' if probe == 'points' else 'v7-M stacks, privilege and masked IRQ handlers' if probe == 'system' else 'fixed exit/resume/IRQ register states',
+            'registerOracleKind': 'closed-form Thumb loop' if probe == 'prepared' else 'translated-code patch' if probe == 'debug' else 'registered core/VFP callbacks and real instructions' if probe == 'registers' else 'RAM remap, direct data, host MMIO and native MemManage faults' if probe == 'mapping' else 'public host callbacks with fixed Thumb access timestamps and exit positions' if probe == 'host-io' else 'breakpoint and read/write watchpoint before-access stops and removal/resume' if probe == 'points' else 'v7-M stacks, privilege and masked IRQ handlers' if probe == 'system' else 'fixed exit/resume/IRQ register states',
             'maximumGranted': int(refill[1]) if refill else None,
             'maximumSlots': int(refill[2]) if refill else None,
-            'output': output, 'rows': rows, 'checks': int(host_io_marker[1]) if probe == 'host-io' and host_io_marker else int(points_marker[1]) if probe == 'points' and points_marker else int(system_marker[1]) if probe == 'system' and system_marker else int(register_marker[1]) if probe == 'registers' and register_marker else int(debug_marker[1]) if probe == 'debug' and debug_marker else int(owner_marker[1]) if probe == 'owner' and owner_marker else int(marker[3]) if marker else 0,
-            'hostIoSourceSha256': sha(own / 'host_io.c') if probe == 'host-io' else None,
-            'hostIoHeaderSha256': sha(own / 'host_io.h') if probe == 'host-io' else None,
-            'cpuApiSha256': sha(own.parent / 'include/lqemu/cpu.h') if probe == 'host-io' else None,
+            'output': output, 'rows': rows, 'checks': int(mapping_marker[1]) if probe == 'mapping' and mapping_marker else int(host_io_marker[1]) if probe == 'host-io' and host_io_marker else int(points_marker[1]) if probe == 'points' and points_marker else int(system_marker[1]) if probe == 'system' and system_marker else int(register_marker[1]) if probe == 'registers' and register_marker else int(debug_marker[1]) if probe == 'debug' and debug_marker else int(owner_marker[1]) if probe == 'owner' and owner_marker else int(marker[3]) if marker else 0,
+            'mappingFaultGlueSha256': sha(own / 'arm_map_fault.inc') if tlb_replacement else None,
+            'mappingSourceSha256': sha(own / 'arm_map.c') if probe == 'mapping' else None,
+            'mappingHeaderSha256': sha(own / 'arm_map.h') if probe == 'mapping' else None,
+            'hostIoSourceSha256': sha(own / 'host_io.c') if probe in ('host-io', 'mapping') else None,
+            'hostIoHeaderSha256': sha(own / 'host_io.h') if probe in ('host-io', 'mapping') else None,
+            'cpuApiSha256': sha(own.parent / 'include/lqemu/cpu.h') if probe in ('host-io', 'mapping') else None,
             'pointsSourceSha256': sha(own / 'debug_points.c') if probe == 'points' else None,
             'pointsHeaderSha256': sha(own / 'debug_points.h') if probe == 'points' else None,
             'fixtureSha256': sha(fixture), 'primitiveSha256': sha(own / 'prepared_run.c'),
@@ -273,7 +318,11 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                                        'originalObjectSha256': fingerprint[arm_replacement['originalObject']],
                                        'originalSourceSha256': arm_replacement['originalSourceSha256'],
                                        'componentSourceSha256': arm_replacement['componentSourceSha256']} if arm_replacement else None),
-            'fixtureObjects': {obj.name: sha(obj) for obj in extras + ([replacement['object']] if replacement else []) + ([arm_replacement['object']] if arm_replacement else [])},
+            'replacedTlbHelper': ({'originalObject': tlb_replacement['originalObject'],
+                                  'originalObjectSha256': fingerprint[tlb_replacement['originalObject']],
+                                  'originalSourceSha256': tlb_replacement['originalSourceSha256'],
+                                  'componentSourceSha256': tlb_replacement['componentSourceSha256']} if tlb_replacement else None),
+            'fixtureObjects': {obj.name: sha(obj) for obj in extras + ([replacement['object']] if replacement else []) + ([arm_replacement['object']] if arm_replacement else []) + ([tlb_replacement['object']] if tlb_replacement else [])},
             'runtimeObjectsSha256': hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode()).hexdigest(),
             'exeSha256': sha(build / 'qemu-system-arm.exe'), 'dllSha256': sha(build / 'lqemu-arm.dll'),
             'scope': ('controlled foreign-thread exit during a guest MMIO instruction; owner-thread NVIC pulse, real handler and exception return after WFI; not arbitrary-instruction exit latency, complete API, lifecycle or cycle accuracy'
@@ -282,7 +331,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                       if probe == 'registers' else 'ARMv7-M Main debug system writes through composed GDB dispatchers; real stack banking, privilege and IRQ masks; not v8/security, production or complete CPU API acceptance'
                       if probe == 'system' else 'native debugger points controlled on CPU owner; real stop/remove/resume; component only, not full API or production lifecycle'
                       if probe == 'points' else 'public LqCpuHost MMIO callback bridge with CPU-local icount timestamps and callback exit; component, not complete API, mapping lifetime or physical cycle accuracy'
-                      if probe == 'host-io' else 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy')}
+                      if probe == 'host-io' else 'ARMv7-M mapped borrowed RAM and host MMIO, native TLB policy, remap and detach; component, not full CPU API, external-user quiescence, production or complete lifecycle'
+                      if probe == 'mapping' else 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy')}
 
 
 if __name__ == '__main__':
@@ -291,7 +341,7 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--clock', choices=['legacy', 'rational'], default='legacy')
     parser.add_argument('--acceptance', type=Path, help='bind the unchanged linked runtime to a previously accepted producer')
-    parser.add_argument('--probe', choices=['prepared', 'owner', 'debug', 'registers', 'system', 'points', 'host-io'], default='prepared')
+    parser.add_argument('--probe', choices=['prepared', 'owner', 'debug', 'registers', 'system', 'points', 'host-io', 'mapping'], default='prepared')
     parser.add_argument('--inventory', type=Path, help='accepted base inventory required by the composed register dispatcher')
     parser.add_argument('--owner-control', choices=['normal', 'no-exit', 'no-irq'], default='normal')
     parser.add_argument('--debug-control', choices=['normal', 'read-bypass', 'write-bypass', 'no-invalidation'], default='normal')
@@ -299,7 +349,8 @@ if __name__ == '__main__':
     parser.add_argument('--system-control', choices=['normal', 'reference', 'no-hflags', 'no-stack', 'no-mask'], default='normal')
     parser.add_argument('--points-control', choices=['normal', 'drop-breakpoint', 'drop-write', 'drop-read'], default='normal')
     parser.add_argument('--host-io-control', choices=['normal', 'cycle-shift', 'no-exit', 'wrong-base'], default='normal')
+    parser.add_argument('--mapping-control', choices=['normal', 'widen-read', 'widen-exec', 'no-detach'], default='normal')
     args = parser.parse_args()
-    result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control, args.debug_control, args.inventory, args.register_control, args.system_control, args.points_control, args.host_io_control)
+    result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control, args.debug_control, args.inventory, args.register_control, args.system_control, args.points_control, args.host_io_control, args.mapping_control)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
     raise SystemExit(0 if result['passed'] else 1)

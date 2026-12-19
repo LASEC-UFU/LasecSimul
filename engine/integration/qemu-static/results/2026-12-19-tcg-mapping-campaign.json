@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "scope": "two positive ARM mapping component runs and six fixture-only mapping defects rejected; negatives retain passed=false",
+  "checks": [
+    {
+      "clock": "legacy",
+      "control": "normal",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-mapping-legacy.json",
+      "sha256": "9246ce56af527f917c87c26949b6af52dd986b7d5f478065b9a997b0c4ebf0ce"
+    },
+    {
+      "clock": "legacy",
+      "control": "widen-read",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-mapping-legacy-widen-read.json",
+      "sha256": "04567ae1e9dbe901e056dc6670cdbf4282e4138d54dad33672139f735778bd08"
+    },
+    {
+      "clock": "legacy",
+      "control": "widen-exec",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-mapping-legacy-widen-exec.json",
+      "sha256": "542e64dff458c0b870ac267e2646fe2043dbb5307ff506aceef75cf2fd2d92cc"
+    },
+    {
+      "clock": "legacy",
+      "control": "no-detach",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-mapping-legacy-no-detach.json",
+      "sha256": "653397860815771daeecd99043726eaa98073bb76b51018465131020c9d9ca7b"
+    },
+    {
+      "clock": "rational",
+      "control": "normal",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-mapping-rational.json",
+      "sha256": "2195a1224003fb8b92ddcad213b0e40fc92a3a2f6e1430d8782871bb20abc292"
+    },
+    {
+      "clock": "rational",
+      "control": "widen-read",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-mapping-rational-widen-read.json",
+      "sha256": "83092006ab01a61dc4b1935fc9601c830bae5388cdebaf4114b5d7d0ac58b17c"
+    },
+    {
+      "clock": "rational",
+      "control": "widen-exec",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-mapping-rational-widen-exec.json",
+      "sha256": "0cf04bcc132e15fb3d87e33c0e84642701f813460b80ecfc00fb304963abe600"
+    },
+    {
+      "clock": "rational",
+      "control": "no-detach",
+      "expectedOutcome": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-mapping-rational-no-detach.json",
+      "sha256": "316197bfad031a279a5b468ea52fa2a7fae162c0cff9f5f5c8585e5ad8c6aa09"
+    }
+  ],
+  "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/out-module')\nroot=Path('engine/integration/qemu-static/results');checks=[];sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nfor clock in ['legacy','rational']:\n    for control in ['normal','widen-read','widen-exec','no-detach']:\n        d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe='mapping',inventory=Path('engine/build/audit/p5-host-audio-inventory.json'),mapping_control=control)\n        p=root/('2026-12-19-tcg-mapping-'+clock+('' if control=='normal' else '-'+control)+'.json')\n        p.write_text(json.dumps(d,indent=2)+'\\n')\n        if control=='normal':assert d['passed'] and d['checks']>=139\n        else:\n            assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n            expr='lq_tcg_arm_map_remove(&map,CODE)==-ENOENT' if control=='no-detach' else 'handler_seen&&env->v7m.exception==0&&env->regs[15]==RESUME'\n            assert 'TCG map fault injection:' in d['output'] and expr in d['output']\n            if control!='no-detach':assert 'TCG map fault: phase='+('4' if control=='widen-read' else '5')+' ' not in d['output']\n        checks.append({'clock':clock,'control':control,'expectedOutcome':True,'report':str(p),'sha256':sha(p)})\n        print('verified',clock,control,flush=True)\n(root/'2026-12-19-tcg-mapping-campaign.json').write_text(json.dumps({'passed':True,'scope':'two positive ARM mapping component runs and six fixture-only mapping defects rejected; negatives retain passed=false','checks':checks,'driverSource':Path(__file__).read_text(),'driverSha256':sha(Path(__file__))},indent=2)+'\\n')\n",
+  "driverSha256": "39540de45a722322e853a7694c2552e3d4eea7d0a76f797679d1c62e384c9880"
+}
