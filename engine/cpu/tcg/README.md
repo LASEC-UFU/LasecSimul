@@ -39,3 +39,50 @@ contextos inválidos, limite preparado de três diante de pedido `UINT64_MAX`,
 leitura/escrita MMIO com publicação de contagem no meio da fatia e WFI.
 Não comprova IRQ/wakeup, pedido de outra thread durante a execução, os
 timestamps `LqCpuHost`, precisão física de ciclos ou a API pública completa.
+
+## Saída por outra thread e IRQ do Cortex-M
+
+`lq_tcg_request_exit` usa o pedido atômico de saída do QEMU. Pode ser chamado
+de outra thread enquanto o chamador mantém a CPU viva; não fornece barreira
+de admissão/destruição. `lq_tcg_arm_set_irq` exige a thread dona, BQL e CPU
+entre fatias. Valida a arquitetura M, o índice externo e o vínculo CPU/NVIC
+com um container ARMv7M realizado. Usa as entradas GPIO públicas desse
+container: o QEMU transfere o grupo de entradas do NVIC para ele no realize.
+
+```powershell
+python engine/integration/qemu-static/test_tcg_prepared_run.py <build-qemu> --probe owner --clock legacy --acceptance <aceite.json> --output <controle-legado.json>
+python engine/integration/qemu-static/test_tcg_prepared_run.py <build-qemu> --probe owner --clock rational --acceptance <aceite.json> --output <controle-racional.json>
+```
+
+O teste sincroniza uma segunda thread com uma leitura MMIO real do guest.
+Ela observa `running`, pede saída e libera a leitura: a fatia retorna após
+essa instrução, antes do incremento seguinte. A retomada executa o incremento
+uma vez. Depois, WFI dorme; um callback na dona confirma o estado sem avanço
+do guest. Outro callback pulsa a IRQ externa 0 pelo NVIC. O Cortex-M executa
+o handler em SRAM, faz exception return e retoma o programa interrompido.
+O pulso já está baixo quando o guest retoma; o latch de pendência do NVIC
+permanece arquiteturalmente válido.
+
+Passaram 41 verificações por relógio, além da regressão das 94 anteriores
+com a primitiva atual. Os quatro controles `--owner-control no-exit` e
+`--owner-control no-irq` nos dois relógios são **execuções deliberadamente
+falhas**: wrappers exclusivos da fixture retornam sucesso sem produzir o
+efeito. O teste detecta execução além da fronteira ou ausência de pendência
+no NVIC. As funções do adaptador não contêm essas opções de injeção.
+
+Os resultados anteriores da primitiva foram preservados antes de recompilar
+os executáveis de componente. Os resultados novos usam prefixos
+`2026-12-19-tcg-owner-*`. Os EXE/DLL aceitos do perfil continuam inalterados;
+essa camada ainda não foi instalada no driver de produção. A API pública
+completa, interrupção durante código arbitrário sem a sincronização MMIO,
+latência, teardown e os timestamps `LqCpuHost` continuam pendentes.
+
+Uma repetição racional falhou antes do registro de despertar. O driver
+original não persistiu o resultado retornado antes de sua asserção; o código
+de retorno e o sinalizador de timeout desse caso não foram registrados. A
+observação, fontes e executável foram preservados. Os envios de trabalho da
+fixture agora ocorrem sob o mesmo BQL usado pelo predicado/espera do RR, com
+marcadores duráveis de WFI, callback e pulso. A causa específica da observação
+original continua não comprovada. A fixture final passou em mais dez processos
+por relógio, além dos testes de componente. O driver de regressão persiste
+cada resultado antes de exigir sucesso.

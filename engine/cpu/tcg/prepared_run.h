@@ -19,4 +19,9 @@ typedef struct LqTcgPreparedResult {
  */
 bool lq_tcg_run_prepared(CPUState *cpu, uint64_t limit,
                         int (*execute)(CPUState *), LqTcgPreparedResult *result);
+/* May be called from another thread while the caller keeps CPUState alive.
+ * Requests return from an active slice; it does not inject an interrupt or
+ * promise a sleeping CPU will resume guest code. No lifetime/admission fence.
+ */
+bool lq_tcg_request_exit(CPUState *cpu);
 #endif

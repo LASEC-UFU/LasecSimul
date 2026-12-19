@@ -7,6 +7,15 @@
 #include "qemu/main-loop.h"
 #include "prepared_run.h"
 
+bool lq_tcg_request_exit(CPUState *cpu)
+{
+    if (!cpu) {
+        return false;
+    }
+    cpu_exit(cpu);
+    return true;
+}
+
 bool lq_tcg_run_prepared(CPUState *cpu, uint64_t limit,
                         int (*execute)(CPUState *), LqTcgPreparedResult *result)
 {

@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "scope": "TCG adapter internal exit/IRQ component tests; not the complete public CPU API, production integration, unload or 3x acceptance",
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+  "originalRationalFailureCauseProven": false,
+  "positiveChecksByClock": {
+    "owner": 41,
+    "prepared": 94
+  },
+  "freshProcessRepeats": 20,
+  "negativeControlsRejected": 4,
+  "previousPreparedFreeze": {
+    "lqemu-tcg-prepared-legacy-test.exe": "745c90cf4995687aa3a95d1fba7e7ff5d5db6031a1172d56ffec294f4694d143",
+    "2026-12-19-tcg-prepared-slices.json": "d503fe359a5701bb9c72629c9f7a51d44f97e96bb0d6dcab40e59ac813b05462",
+    "lqemu-tcg-prepared-legacy-probe.obj": "68f5a174b235ea0abc8ac051f4ce2717259bd6bc405829b75fe416ffefe1ba1c",
+    "lqemu-tcg-prepared-legacy-slice.obj": "d679eb468d51d08b4383bb8bc5430dde73bf309409652a316eee8f4e76fe6f22",
+    "lqemu-tcg-prepared-rational-test.exe": "515e5c8e1f3bd6d5e5e5b060258af5b39117bce30a73cb01fb13183466b3d4e8",
+    "2026-12-19-tcg-prepared-slices-rational.json": "bf54bbe5a45d0adba93c6df670f481bfe6c5727cad483beb18fe55a48ab17e37",
+    "lqemu-tcg-prepared-rational-probe.obj": "68f5a174b235ea0abc8ac051f4ce2717259bd6bc405829b75fe416ffefe1ba1c",
+    "lqemu-tcg-prepared-rational-slice.obj": "d679eb468d51d08b4383bb8bc5430dde73bf309409652a316eee8f4e76fe6f22",
+    "prepared_run.c": "b35879abb991f7a22ee5db165616c8a17f98fd753a48e090c09b9411a34f343c",
+    "prepared_run.h": "e6fc36d75e7f6484262b024f2c6511d7bae6663284c22b80ff00f1d6d854fbd8",
+    "tcg-prepared-run-test.c": "7d049fb696463039b34526862f19761321cac8dd63a670c2db79175152584346",
+    "test_tcg_prepared_run.py": "4d6d8aaf901acf1c3314697ea514d4ee63aff14b38eb400b613df1f486805a00"
+  },
+  "reports": {
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-gpio-failure.json": "8bb2324f0f4f05e3ef14be424ff948c705057a24595350454c0f5d4fc5745781",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-legacy.json": "0cfb641e547e01c948050cd82e70ff8f15d285e855fbc5fdfecc47b3570ae49e",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-negative-legacy-no-exit.json": "39ca2f35b3cee196bbd08ec4710f24288fac109d859313af8cd491d503ba1cba",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-negative-legacy-no-irq.json": "e79d7faf9c8a4994ee1ffbfa5dde8519d873a2e729af4fc62a1eeaab2ed56f8f",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-negative-rational-no-exit.json": "a525453354f865f45500fddb42b4f5f51db478058cee6094e4a5717171032bb5",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-negative-rational-no-irq.json": "3fab69aa66fce2e0bd0f197398a4072eeef394db679f4e2d6586bfe325907df9",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-negatives.json": "e9dc790aa5651997abe91c83ac68abe7629d6492422bdc705cfaa7797b59a311",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-rational.json": "0df3a2d6785c2f57622b662df990b142c23c5adfdbf30816b7af9038f6c755ed",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-repeats.json": "2f320562144c94a08332329bdcbe4611486beef503aa52d1dff0eccef5931284",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-setup-failure.json": "e4662b67fb9f69dd5ff604c21f4dd6305ca7c7f10e2481b8126e08d1fa2437b5",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-prepared-legacy.json": "2bc9bd972275f514b87e8bcf7aa2591d08eea1b45c1221c5990577ca5a87ea2d",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-prepared-rational.json": "099a2f2f4a9f22d85e2c33a04669b8272ae789086e0b25bb71c86160efe8cb22",
+    "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-rational-observation.json": "7e7c9e9abd9c88ca5863f98fbd158832cf731900fd80aeee1d10fd5fa4912f9a"
+  },
+  "localDrivers": {
+    "C:\\Temp\\lqemu-tcg-owner-final-regression.py": {
+      "sha256": "f5b789825ad8717f793379f186ae4fa9b8ee01466a2c3210161f7b91e42189a9",
+      "source": "import json,sys\r\nfrom pathlib import Path\r\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\r\nfrom test_tcg_prepared_run import test\r\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\r\nroot=Path('engine/integration/qemu-static/results')\r\nfor probe in ['owner','prepared']:\r\n    for clock in ['legacy','rational']:\r\n        result=test(q/'out-module',clock,root/'2026-12-19-host-audio-full.json',probe)\r\n        name='2026-12-19-tcg-owner-controls-'+clock+'.json' if probe=='owner' else '2026-12-19-tcg-owner-prepared-'+clock+'.json'\r\n        (root/name).write_text(json.dumps(result,indent=2)+'\\n')\r\n        assert result['passed']\r\n        print('PASS '+probe+' '+clock,flush=True)\r\n"
+    },
+    "C:\\Temp\\lqemu-tcg-owner-controls-negatives.py": {
+      "sha256": "2cbb7c8a8813f1d066501909320d3e21061fae96c6767b8f8e1289d45b0c3112",
+      "source": "import hashlib,json,sys\r\nfrom pathlib import Path\r\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\r\nfrom test_tcg_prepared_run import test\r\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\r\nroot=Path('engine/integration/qemu-static/results')\r\nacceptance=root/'2026-12-19-host-audio-full.json'\r\nsha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\r\nrows=[]\r\nfor clock in ['legacy','rational']:\r\n    for mode in ['no-exit','no-irq']:\r\n        report=test(q/'out-module',clock,acceptance,'owner',mode)\r\n        output=root/('2026-12-19-tcg-owner-controls-negative-'+clock+'-'+mode+'.json')\r\n        if output.exists():\r\n            assert json.loads(output.read_text())['ownerControl']==mode and not json.loads(output.read_text())['passed']\r\n        output.write_text(json.dumps(report,indent=2)+'\\n')\r\n        expected='result.slots == 1 && result.exception == EXCP_INTERRUPT && reads == 1' if mode=='no-exit' else 'cpu->interrupt_request & CPU_INTERRUPT_HARD'\r\n        assert not report['passed'] and not report['timedOut'] and report['returncode']!=0 and expected in report['output']\r\n        rows.append({'clock':clock,'control':mode,'rejected':True,'report':str(output),'reportSha256':sha(output),'failureExpression':expected})\r\nresult={'passed':True,'scope':'two fixture-only faulty success-return implementations rejected under both clocks; the four underlying execution reports intentionally have passed=false','driverSha256':sha(Path(__file__)),'driverSource':Path(__file__).read_text(),'checks':rows}\r\n(root/'2026-12-19-tcg-owner-controls-negatives.json').write_text(json.dumps(result,indent=2)+'\\n')\r\nprint('all four deliberately broken owner controls rejected')\r\n"
+    },
+    "C:\\Temp\\lqemu-tcg-owner-repeats.py": {
+      "sha256": "a45eb8d9b7172d4be278f692b73c2f8437fb7c8286f8d2fd9fb88e6a823b8679",
+      "source": "import hashlib,json,os,re,subprocess\nfrom pathlib import Path\nroot=Path('engine/integration/qemu-static/results')\nsha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nresult={'passed':False,'scope':'ten fresh processes per clock with the final BQL-protected enqueue fixture; initial rational failure cause remains unproven','driverSha256':sha(Path(__file__)),'driverSource':Path(__file__).read_text(),'runs':[]}\noutput=root/'2026-12-19-tcg-owner-controls-repeats.json'\nfor clock in ['legacy','rational']:\n    base=root/('2026-12-19-tcg-owner-controls-'+clock+'.json')\n    accepted=json.loads(base.read_text());assert accepted['passed']\n    exe=Path(accepted['command'][0]);assert sha(exe)==accepted['executableSha256']\n    for round in range(10):\n        timed_out=False\n        try:\n            run=subprocess.run(accepted['command'],cwd=exe.parent,env=dict(os.environ,LASECSIMUL_LQEMU_CLOCK=clock,LQEMU_TCG_OWNER_CONTROL='normal'),capture_output=True,text=True,timeout=30)\n            text=run.stdout+run.stderr;code=run.returncode\n        except subprocess.TimeoutExpired as error:\n            decode=lambda x:x.decode(errors='replace') if isinstance(x,bytes) else x or ''\n            text=decode(error.stdout)+decode(error.stderr);code=-1;timed_out=True\n        marker=re.search(r'TCG owner controls: passed=1 checks=(\\d+) foreign_running=1 foreign_irq_rejected=1',text)\n        passed=code==0 and bool(marker) and int(marker[1])>=41 and 'TCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0' in text\n        result['runs'].append({'clock':clock,'round':round,'passed':passed,'returncode':code,'timedOut':timed_out,'output':text,'executableSha256':sha(exe),'baseReportSha256':sha(base)})\n        output.write_text(json.dumps(result,indent=2)+'\\n')\n        assert passed\n        print(clock+' repeat '+str(round+1)+' passed',flush=True)\nresult['passed']=True\noutput.write_text(json.dumps(result,indent=2)+'\\n')\r\n"
+    }
+  }
+}

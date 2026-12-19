@@ -17,10 +17,13 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def test(build, clock, acceptance=None):
+def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'):
+    if probe != 'owner' and owner_control != 'normal':
+        raise ValueError('owner negative controls require the owner probe')
+    label = probe if owner_control == 'normal' else probe + '-' + owner_control
     root = Path(__file__).resolve().parents[3]
     own = root / 'engine/cpu/tcg'
-    fixture = Path(__file__).with_name('tcg-prepared-run-test.c')
+    fixture = Path(__file__).with_name('tcg-owner-controls-test.c' if probe == 'owner' else 'tcg-prepared-run-test.c')
     identity = {name: sha(build / name) for name in ('qemu-system-arm.exe', 'lqemu-arm.dll')}
     if acceptance:
         accepted = json.loads(acceptance.read_text())
@@ -30,10 +33,13 @@ def test(build, clock, acceptance=None):
     entries = json.loads((build / 'compile_commands.json').read_text())
     entry = next(e for e in entries if e['file'].replace('\\', '/').endswith('/target/arm/cpu.c'))
     extras, compile_commands = [], []
-    for source, name in [(fixture, 'probe'), (own / 'prepared_run.c', 'slice')]:
+    units = [(fixture, 'probe'), (own / 'prepared_run.c', 'slice')]
+    if probe == 'owner':
+        units.append((own / 'arm_irq.c', 'irq'))
+    for source, name in units:
         command = list(entry.get('arguments') or shlex.split(entry['command']))
         command[1:1] = ['-I' + str(own)]
-        obj = build / ('lqemu-tcg-prepared-' + clock + '-' + name + '.obj')
+        obj = build / ('lqemu-tcg-' + label + '-' + clock + '-' + name + '.obj')
         for flag, value in [('-c', str(source)), ('-o', str(obj)),
                             ('-MF', str(obj) + '.d'), ('-MQ', str(obj))]:
             if flag in command:
@@ -47,21 +53,31 @@ def test(build, clock, acceptance=None):
         raise ValueError('main object not unique')
     fingerprint = {obj: sha(build / obj) for obj in objects if obj != main[0]}
     objects[objects.index(main[0])] = str(extras[0])
-    objects.append(str(extras[1]))
-    rsp = build / ('lqemu-tcg-prepared-' + clock + '-test.rsp')
+    objects.extend(str(obj) for obj in extras[1:])
+    rsp = build / ('lqemu-tcg-' + label + '-' + clock + '-test.rsp')
     rsp.write_text(' '.join(shlex.quote(obj) for obj in objects))
     target = re.search(r'^build qemu-system-arm\.exe: [^\n]+\n((?: [^\n]*\n)*)',
                        (build / 'build.ninja').read_text(), re.M)
     flags = re.search(r'^ LINK_ARGS = (.+)$', target[1], re.M)[1]
-    exe = build / ('lqemu-tcg-prepared-' + clock + '-test.exe')
+    exe = build / ('lqemu-tcg-' + label + '-' + clock + '-test.exe')
     link_command = ['cc', '-m64', '@' + str(rsp), *shlex.split(flags),
                     '-Wl,--wrap=tcg_cpu_exec', '-o', str(exe)]
+    if probe == 'owner':
+        link_command += ['-Wl,--wrap=lq_tcg_request_exit', '-Wl,--wrap=lq_tcg_arm_set_irq']
     subprocess.run(link_command, cwd=build, check=True)
     command = [str(exe), '-M', 'stm32f405-simul', '-S', '-nodefaults',
                '-display', 'none', '-monitor', 'none', '-serial', 'null',
                '-icount', 'shift=0,align=off,sleep=off']
-    run = subprocess.run(command, cwd=build, capture_output=True, text=True, timeout=30,
-                         env=dict(os.environ, LASECSIMUL_LQEMU_CLOCK=clock))
+    timed_out = False
+    try:
+        run = subprocess.run(command, cwd=build, capture_output=True, text=True, timeout=30,
+                             env=dict(os.environ, LASECSIMUL_LQEMU_CLOCK=clock,
+                                      LQEMU_TCG_OWNER_CONTROL=owner_control))
+    except subprocess.TimeoutExpired as error:
+        def decoded(value):
+            return value.decode(errors='replace') if isinstance(value, bytes) else value or ''
+        run = subprocess.CompletedProcess(command, -1, decoded(error.stdout), decoded(error.stderr))
+        timed_out = True
     output = run.stdout + run.stderr
     print(output)
     rows = [json.loads(row) for row in re.findall(r'^TCG slice row: (.+)$', output, re.M)]
@@ -81,22 +97,33 @@ def test(build, clock, acceptance=None):
               and int(marker[1]) == len(expected) and int(marker[2]) == sum(expected) + 12
               and int(refill[1]) >= 65536 and int(refill[2]) >= 65536
               and 'TCG slice controls: contexts=1 pending=1 clamp=1 mmio=1 sleep=1 zero=1' in output)
+    owner_marker = re.search(r'TCG owner controls: passed=1 checks=(\d+) foreign_running=1 foreign_irq_rejected=1', output)
+    if probe == 'owner':
+        passed = (run.returncode == 0 and bool(owner_marker)
+                  and 'TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5' in output
+                  and 'TCG foreign resume: slots=8 r0=6' in output
+                  and 'TCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0' in output)
     if any(sha(build / obj) != digest for obj, digest in fingerprint.items()) or any(sha(build / name) != digest for name, digest in identity.items()):
         raise ValueError('accepted runtime changed while executing the component probe')
     return {'passed': passed, 'returncode': run.returncode, 'command': command,
+            'probe': probe, 'ownerControl': owner_control, 'timedOut': timed_out,
             'builderSha256': sha(Path(__file__)), 'compilerSha256': sha(Path(shutil.which('cc'))),
             'compileCommands': compile_commands, 'linkCommand': link_command,
             'baseAcceptanceSha256': sha(acceptance) if acceptance else None,
-            'clock': clock, 'registerOracleMatched': oracle_matches,
+            'clock': clock, 'registerOracleMatched': oracle_matches if probe == 'prepared' else passed,
+            'registerOracleKind': 'closed-form Thumb loop' if probe == 'prepared' else 'fixed exit/resume/IRQ register states',
             'maximumGranted': int(refill[1]) if refill else None,
             'maximumSlots': int(refill[2]) if refill else None,
-            'output': output, 'rows': rows, 'checks': int(marker[3]) if marker else 0,
+            'output': output, 'rows': rows, 'checks': int(owner_marker[1]) if probe == 'owner' and owner_marker else int(marker[3]) if marker else 0,
             'fixtureSha256': sha(fixture), 'primitiveSha256': sha(own / 'prepared_run.c'),
             'headerSha256': sha(own / 'prepared_run.h'), 'executableSha256': sha(exe),
+            'irqSourceSha256': sha(own / 'arm_irq.c') if probe == 'owner' else None,
+            'irqHeaderSha256': sha(own / 'arm_irq.h') if probe == 'owner' else None,
             'fixtureObjects': {obj.name: sha(obj) for obj in extras},
             'runtimeObjectsSha256': hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode()).hexdigest(),
             'exeSha256': sha(build / 'qemu-system-arm.exe'), 'dllSha256': sha(build / 'lqemu-arm.dll'),
-            'scope': 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy'}
+            'scope': ('controlled foreign-thread exit during a guest MMIO instruction; owner-thread NVIC pulse, real handler and exception return after WFI; not arbitrary-instruction exit latency, complete API, lifecycle or cycle accuracy'
+                      if probe == 'owner' else 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy')}
 
 
 if __name__ == '__main__':
@@ -105,7 +132,9 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--clock', choices=['legacy', 'rational'], default='legacy')
     parser.add_argument('--acceptance', type=Path, help='bind the unchanged linked runtime to a previously accepted producer')
+    parser.add_argument('--probe', choices=['prepared', 'owner'], default='prepared')
+    parser.add_argument('--owner-control', choices=['normal', 'no-exit', 'no-irq'], default='normal')
     args = parser.parse_args()
-    result = test(args.build.resolve(), args.clock, args.acceptance)
+    result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
     raise SystemExit(0 if result['passed'] else 1)

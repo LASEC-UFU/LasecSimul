@@ -1,0 +1,40 @@
+{
+  "passed": true,
+  "scope": "two fixture-only faulty success-return implementations rejected under both clocks; the four underlying execution reports intentionally have passed=false",
+  "driverSha256": "2cbb7c8a8813f1d066501909320d3e21061fae96c6767b8f8e1289d45b0c3112",
+  "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9')\nroot=Path('engine/integration/qemu-static/results')\nacceptance=root/'2026-12-19-host-audio-full.json'\nsha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nrows=[]\nfor clock in ['legacy','rational']:\n    for mode in ['no-exit','no-irq']:\n        report=test(q/'out-module',clock,acceptance,'owner',mode)\n        output=root/('2026-12-19-tcg-owner-controls-negative-'+clock+'-'+mode+'.json')\n        if output.exists():\n            assert json.loads(output.read_text())['ownerControl']==mode and not json.loads(output.read_text())['passed']\n        output.write_text(json.dumps(report,indent=2)+'\\n')\n        expected='result.slots == 1 && result.exception == EXCP_INTERRUPT && reads == 1' if mode=='no-exit' else 'cpu->interrupt_request & CPU_INTERRUPT_HARD'\n        assert not report['passed'] and not report['timedOut'] and report['returncode']!=0 and expected in report['output']\n        rows.append({'clock':clock,'control':mode,'rejected':True,'report':str(output),'reportSha256':sha(output),'failureExpression':expected})\nresult={'passed':True,'scope':'two fixture-only faulty success-return implementations rejected under both clocks; the four underlying execution reports intentionally have passed=false','driverSha256':sha(Path(__file__)),'driverSource':Path(__file__).read_text(),'checks':rows}\n(root/'2026-12-19-tcg-owner-controls-negatives.json').write_text(json.dumps(result,indent=2)+'\\n')\nprint('all four deliberately broken owner controls rejected')\n",
+  "checks": [
+    {
+      "clock": "legacy",
+      "control": "no-exit",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-negative-legacy-no-exit.json",
+      "reportSha256": "39ca2f35b3cee196bbd08ec4710f24288fac109d859313af8cd491d503ba1cba",
+      "failureExpression": "result.slots == 1 && result.exception == EXCP_INTERRUPT && reads == 1"
+    },
+    {
+      "clock": "legacy",
+      "control": "no-irq",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-negative-legacy-no-irq.json",
+      "reportSha256": "e79d7faf9c8a4994ee1ffbfa5dde8519d873a2e729af4fc62a1eeaab2ed56f8f",
+      "failureExpression": "cpu->interrupt_request & CPU_INTERRUPT_HARD"
+    },
+    {
+      "clock": "rational",
+      "control": "no-exit",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-negative-rational-no-exit.json",
+      "reportSha256": "a525453354f865f45500fddb42b4f5f51db478058cee6094e4a5717171032bb5",
+      "failureExpression": "result.slots == 1 && result.exception == EXCP_INTERRUPT && reads == 1"
+    },
+    {
+      "clock": "rational",
+      "control": "no-irq",
+      "rejected": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-19-tcg-owner-controls-negative-rational-no-irq.json",
+      "reportSha256": "3fab69aa66fce2e0bd0f197398a4072eeef394db679f4e2d6586bfe325907df9",
+      "failureExpression": "cpu->interrupt_request & CPU_INTERRUPT_HARD"
+    }
+  ]
+}

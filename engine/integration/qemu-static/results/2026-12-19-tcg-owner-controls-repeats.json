@@ -1,0 +1,208 @@
+{
+  "passed": true,
+  "scope": "ten fresh processes per clock with the final BQL-protected enqueue fixture; initial rational failure cause remains unproven",
+  "driverSha256": "a45eb8d9b7172d4be278f692b73c2f8437fb7c8286f8d2fd9fb88e6a823b8679",
+  "driverSource": "import hashlib,json,os,re,subprocess\nfrom pathlib import Path\nroot=Path('engine/integration/qemu-static/results')\nsha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nresult={'passed':False,'scope':'ten fresh processes per clock with the final BQL-protected enqueue fixture; initial rational failure cause remains unproven','driverSha256':sha(Path(__file__)),'driverSource':Path(__file__).read_text(),'runs':[]}\noutput=root/'2026-12-19-tcg-owner-controls-repeats.json'\nfor clock in ['legacy','rational']:\n    base=root/('2026-12-19-tcg-owner-controls-'+clock+'.json')\n    accepted=json.loads(base.read_text());assert accepted['passed']\n    exe=Path(accepted['command'][0]);assert sha(exe)==accepted['executableSha256']\n    for round in range(10):\n        timed_out=False\n        try:\n            run=subprocess.run(accepted['command'],cwd=exe.parent,env=dict(os.environ,LASECSIMUL_LQEMU_CLOCK=clock,LQEMU_TCG_OWNER_CONTROL='normal'),capture_output=True,text=True,timeout=30)\n            text=run.stdout+run.stderr;code=run.returncode\n        except subprocess.TimeoutExpired as error:\n            decode=lambda x:x.decode(errors='replace') if isinstance(x,bytes) else x or ''\n            text=decode(error.stdout)+decode(error.stderr);code=-1;timed_out=True\n        marker=re.search(r'TCG owner controls: passed=1 checks=(\\d+) foreign_running=1 foreign_irq_rejected=1',text)\n        passed=code==0 and bool(marker) and int(marker[1])>=41 and 'TCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0' in text\n        result['runs'].append({'clock':clock,'round':round,'passed':passed,'returncode':code,'timedOut':timed_out,'output':text,'executableSha256':sha(exe),'baseReportSha256':sha(base)})\n        output.write_text(json.dumps(result,indent=2)+'\\n')\n        assert passed\n        print(clock+' repeat '+str(round+1)+' passed',flush=True)\nresult['passed']=True\noutput.write_text(json.dumps(result,indent=2)+'\\n')\n",
+  "runs": [
+    {
+      "clock": "legacy",
+      "round": 0,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n",
+      "executableSha256": "44b1b5e719638d929d66943dfe0b9b48ca6dbfd23dbab7c20cc5c755ed28f3a1",
+      "baseReportSha256": "0cfb641e547e01c948050cd82e70ff8f15d285e855fbc5fdfecc47b3570ae49e"
+    },
+    {
+      "clock": "legacy",
+      "round": 1,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n",
+      "executableSha256": "44b1b5e719638d929d66943dfe0b9b48ca6dbfd23dbab7c20cc5c755ed28f3a1",
+      "baseReportSha256": "0cfb641e547e01c948050cd82e70ff8f15d285e855fbc5fdfecc47b3570ae49e"
+    },
+    {
+      "clock": "legacy",
+      "round": 2,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n",
+      "executableSha256": "44b1b5e719638d929d66943dfe0b9b48ca6dbfd23dbab7c20cc5c755ed28f3a1",
+      "baseReportSha256": "0cfb641e547e01c948050cd82e70ff8f15d285e855fbc5fdfecc47b3570ae49e"
+    },
+    {
+      "clock": "legacy",
+      "round": 3,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n",
+      "executableSha256": "44b1b5e719638d929d66943dfe0b9b48ca6dbfd23dbab7c20cc5c755ed28f3a1",
+      "baseReportSha256": "0cfb641e547e01c948050cd82e70ff8f15d285e855fbc5fdfecc47b3570ae49e"
+    },
+    {
+      "clock": "legacy",
+      "round": 4,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n",
+      "executableSha256": "44b1b5e719638d929d66943dfe0b9b48ca6dbfd23dbab7c20cc5c755ed28f3a1",
+      "baseReportSha256": "0cfb641e547e01c948050cd82e70ff8f15d285e855fbc5fdfecc47b3570ae49e"
+    },
+    {
+      "clock": "legacy",
+      "round": 5,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n",
+      "executableSha256": "44b1b5e719638d929d66943dfe0b9b48ca6dbfd23dbab7c20cc5c755ed28f3a1",
+      "baseReportSha256": "0cfb641e547e01c948050cd82e70ff8f15d285e855fbc5fdfecc47b3570ae49e"
+    },
+    {
+      "clock": "legacy",
+      "round": 6,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n",
+      "executableSha256": "44b1b5e719638d929d66943dfe0b9b48ca6dbfd23dbab7c20cc5c755ed28f3a1",
+      "baseReportSha256": "0cfb641e547e01c948050cd82e70ff8f15d285e855fbc5fdfecc47b3570ae49e"
+    },
+    {
+      "clock": "legacy",
+      "round": 7,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\nC:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-tcg-owner-legacy-test.exe: warning: icount sleep disabled and no active timers\n",
+      "executableSha256": "44b1b5e719638d929d66943dfe0b9b48ca6dbfd23dbab7c20cc5c755ed28f3a1",
+      "baseReportSha256": "0cfb641e547e01c948050cd82e70ff8f15d285e855fbc5fdfecc47b3570ae49e"
+    },
+    {
+      "clock": "legacy",
+      "round": 8,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n",
+      "executableSha256": "44b1b5e719638d929d66943dfe0b9b48ca6dbfd23dbab7c20cc5c755ed28f3a1",
+      "baseReportSha256": "0cfb641e547e01c948050cd82e70ff8f15d285e855fbc5fdfecc47b3570ae49e"
+    },
+    {
+      "clock": "legacy",
+      "round": 9,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n",
+      "executableSha256": "44b1b5e719638d929d66943dfe0b9b48ca6dbfd23dbab7c20cc5c755ed28f3a1",
+      "baseReportSha256": "0cfb641e547e01c948050cd82e70ff8f15d285e855fbc5fdfecc47b3570ae49e"
+    },
+    {
+      "clock": "rational",
+      "round": 0,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n[LQEMU] clock=rational-ps\n",
+      "executableSha256": "1220f6782e96ff0599b0e05ceaf2d82b5bae0008874ba6b0e9a7f1b958da0a94",
+      "baseReportSha256": "0df3a2d6785c2f57622b662df990b142c23c5adfdbf30816b7af9038f6c755ed"
+    },
+    {
+      "clock": "rational",
+      "round": 1,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n[LQEMU] clock=rational-ps\n",
+      "executableSha256": "1220f6782e96ff0599b0e05ceaf2d82b5bae0008874ba6b0e9a7f1b958da0a94",
+      "baseReportSha256": "0df3a2d6785c2f57622b662df990b142c23c5adfdbf30816b7af9038f6c755ed"
+    },
+    {
+      "clock": "rational",
+      "round": 2,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n[LQEMU] clock=rational-ps\n",
+      "executableSha256": "1220f6782e96ff0599b0e05ceaf2d82b5bae0008874ba6b0e9a7f1b958da0a94",
+      "baseReportSha256": "0df3a2d6785c2f57622b662df990b142c23c5adfdbf30816b7af9038f6c755ed"
+    },
+    {
+      "clock": "rational",
+      "round": 3,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n[LQEMU] clock=rational-ps\n",
+      "executableSha256": "1220f6782e96ff0599b0e05ceaf2d82b5bae0008874ba6b0e9a7f1b958da0a94",
+      "baseReportSha256": "0df3a2d6785c2f57622b662df990b142c23c5adfdbf30816b7af9038f6c755ed"
+    },
+    {
+      "clock": "rational",
+      "round": 4,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n[LQEMU] clock=rational-ps\n",
+      "executableSha256": "1220f6782e96ff0599b0e05ceaf2d82b5bae0008874ba6b0e9a7f1b958da0a94",
+      "baseReportSha256": "0df3a2d6785c2f57622b662df990b142c23c5adfdbf30816b7af9038f6c755ed"
+    },
+    {
+      "clock": "rational",
+      "round": 5,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n[LQEMU] clock=rational-ps\n",
+      "executableSha256": "1220f6782e96ff0599b0e05ceaf2d82b5bae0008874ba6b0e9a7f1b958da0a94",
+      "baseReportSha256": "0df3a2d6785c2f57622b662df990b142c23c5adfdbf30816b7af9038f6c755ed"
+    },
+    {
+      "clock": "rational",
+      "round": 6,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n[LQEMU] clock=rational-ps\n",
+      "executableSha256": "1220f6782e96ff0599b0e05ceaf2d82b5bae0008874ba6b0e9a7f1b958da0a94",
+      "baseReportSha256": "0df3a2d6785c2f57622b662df990b142c23c5adfdbf30816b7af9038f6c755ed"
+    },
+    {
+      "clock": "rational",
+      "round": 7,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n[LQEMU] clock=rational-ps\nC:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-tcg-owner-rational-test.exe: warning: icount sleep disabled and no active timers\n",
+      "executableSha256": "1220f6782e96ff0599b0e05ceaf2d82b5bae0008874ba6b0e9a7f1b958da0a94",
+      "baseReportSha256": "0df3a2d6785c2f57622b662df990b142c23c5adfdbf30816b7af9038f6c755ed"
+    },
+    {
+      "clock": "rational",
+      "round": 8,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n[LQEMU] clock=rational-ps\n",
+      "executableSha256": "1220f6782e96ff0599b0e05ceaf2d82b5bae0008874ba6b0e9a7f1b958da0a94",
+      "baseReportSha256": "0df3a2d6785c2f57622b662df990b142c23c5adfdbf30816b7af9038f6c755ed"
+    },
+    {
+      "clock": "rational",
+      "round": 9,
+      "passed": true,
+      "returncode": 0,
+      "timedOut": false,
+      "output": "TCG foreign exit: slots=1 reads=1 pc=536875010 r0=5\nTCG foreign resume: slots=8 r0=6\nTCG WFI control: slots=1 halted=1\nTCG sleep probe: owner observed no guest progress\nTCG IRQ pulse: pending after line lowered\nTCG IRQ wake: slots=32 sleep_probes=1 pulses=1 thread_r6=1 handler_r7=1 exception=0\nTCG owner controls: passed=1 checks=41 foreign_running=1 foreign_irq_rejected=1\n[LQEMU] clock=rational-ps\nC:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-tcg-owner-rational-test.exe: warning: icount sleep disabled and no active timers\n",
+      "executableSha256": "1220f6782e96ff0599b0e05ceaf2d82b5bae0008874ba6b0e9a7f1b958da0a94",
+      "baseReportSha256": "0df3a2d6785c2f57622b662df990b142c23c5adfdbf30816b7af9038f6c755ed"
+    }
+  ]
+}

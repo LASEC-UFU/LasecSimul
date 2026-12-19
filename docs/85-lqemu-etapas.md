@@ -5395,3 +5395,82 @@ IRQ/wakeup, saída pedida por outra thread durante execução, depuração,
 save/load, contadores públicos e timestamps `LqCpuHost` continuam necessários
 para concluir o adaptador. A etapa 2 e as demais etapas permanecem abertas;
 esse teste não é aceite das cinco velocidades do sistema inteiro.
+
+### 19/12/2026 — Saída por outra thread e despertar NVIC no adaptador
+
+Acrescentadas duas funções internas ao adaptador em construção:
+`lq_tcg_request_exit` publica o pedido atômico de saída do QEMU a partir de
+outra thread; `lq_tcg_arm_set_irq` aplica o nível de uma entrada externa do
+NVIC na thread dona, sob BQL e entre fatias. A função de IRQ valida CPU M,
+índice e vínculo com o container ARMv7M realizado antes de usar suas GPIOs.
+CPU e NVIC precisam permanecer vivos; não foi criada barreira de admissão
+nem autorização de destruição concorrente.
+
+`tcg-owner-controls-test.c` roda Thumb real com uma segunda thread nativa.
+A leitura MMIO sinaliza que o guest entrou na instrução e aguarda o pedido
+de saída. A segunda thread observa `CPUState.running`, chama a função de
+saída e libera a leitura. A fatia retorna com **uma unidade executada**,
+PC na instrução seguinte e R0=5; o incremento posterior não ocorreu. Na
+retomada, oito unidades deixam R0=6, com somente uma leitura MMIO. O teste
+também recusa a aplicação de IRQ a partir dessa thread estrangeira.
+
+Em seguida, WFI executa uma unidade de orçamento 16 e deixa a CPU parada.
+Um trabalho real enfileirado na dona verifica `halted`, PC e registradores
+sem avanço do guest. Outro trabalho pulsa a IRQ externa 0, previamente
+habilitada no NVIC. A linha sobe e baixa antes da retomada, deixando a
+pendência arquitetural. Em 32 unidades, o handler em SRAM incrementa R7 uma
+vez, faz exception return e o programa interrompido incrementa R6 uma vez.
+O estado final confirma CPU acordada e número de exceção zero.
+
+[M] Passaram **41 verificações em cada relógio, legado e racional**.
+Também foram recoletadas as **94 verificações por relógio** das fatias
+anteriores com a nova primitiva. Os relatórios anteriores e seus executáveis,
+objetos e fontes foram preservados em `dist-tcg-prepared-before-owner-controls`
+antes das recompilações; os novos relatórios usam prefixos próprios
+`2026-12-19-tcg-owner-controls-*` e `2026-12-19-tcg-owner-prepared-*`.
+
+Quatro controles negativos, nos dois relógios, executam wrappers exclusivos
+da fixture que retornam sucesso sem efetivar a saída ou a IRQ. Os casos
+sem saída falham na fronteira de instrução; os sem IRQ falham na exigência
+da pendência real no NVIC. Esses quatro relatórios mantêm `passed=false`,
+com resumo separado do aceite dos controles. Não há esses desvios nas
+funções próprias do adaptador.
+
+As duas falhas de montagem anteriores ao aceite foram preservadas com fonte
+e saída. A configuração inicial tentava acessar os registradores privados
+do NVIC pelo espaço global, corrigido para o espaço da CPU. Depois, a busca
+de GPIO diretamente no objeto NVIC falhou: `qdev_pass_gpios` move o grupo
+para o container ARMv7M. O adaptador agora confere esse vínculo e usa a porta
+real do container. Não foram modificados o NVIC, a CPU ou o QEMU para fabricar
+despertar. Evidências de falha em `2026-12-19-tcg-owner-controls-setup-failure.json`
+e `2026-12-19-tcg-owner-controls-gpio-failure.json`.
+
+Os EXE/DLL do produtor aceito sem áudio e seus objetos permanecem iguais,
+conferidos antes/depois pelo driver. Os testes são executáveis de componente;
+as novas funções ainda não foram instaladas no caminho de produção. A tabela
+`LqCpuEngine` completa continua pendente, assim como criação/mapeamento,
+depuração, save/load, contadores públicos, timestamps `LqCpuHost`, teardown
+e as demais etapas. O ensaio de saída é sincronizado em MMIO; não mede
+latência nem prova interrupção em todos os pontos de código arbitrário.
+O aceite integral das cinco velocidades do sistema continua aberto.
+
+Uma repetição do modo racional parou após a retomada, antes do marcador
+final de despertar. A observação está preservada em
+`2026-12-19-tcg-owner-rational-observation.json`, com fontes e hashes dos
+artefatos guardados em `dist-tcg-owner-rational-observation`. O driver antigo
+exigia sucesso antes de gravar o relatório retornado; portanto não registrou
+o código de saída nem o indicador de timeout desse caso. Não foram inferidos
+esses valores nem uma causa específica a partir da saída incompleta.
+
+A fixture passou a enfileirar os dois callbacks sob o BQL usado pelo RR
+para conferir seu predicado de ociosidade e entrar na espera. Solta o BQL
+antes de aguardar a resposta da dona. Foram acrescentados marcadores de
+WFI, observação da dona e pendência após baixar a linha. O driver agora
+grava o relatório antes de testar sucesso. São correções do protocolo de
+teste; a causa específica da observação anterior permanece não comprovada.
+Com a fixture final, passaram os dois modos de componente, a regressão das
+fatias e **mais dez processos novos por relógio** (20 repetições), com
+resultado individual persistido em `2026-12-19-tcg-owner-controls-repeats.json`.
+O registro `2026-12-19-tcg-owner-campaign.json` vincula os relatórios,
+drivers e a referência preservada, distinguindo os testes positivos,
+controles deliberadamente falhos e as observações anteriores sem aceite.
