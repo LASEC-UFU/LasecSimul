@@ -1,0 +1,482 @@
+{
+  "passed": true,
+  "scope": "HMP unavailable, QMP capabilities/status/reset/quit retained; GDB tested separately",
+  "exeSha256": "7ac3fc18120194f8a992fdf029031d950c7f6eb966c9752b107702f5aa7e40b6",
+  "noMigration": true,
+  "incomingRejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -incoming tcp:127.0.0.1:1: Migration is unavailable in the LQEMU MCU library profile\n",
+  "noSnapshot": true,
+  "snapshotIds": [
+    19,
+    20,
+    21
+  ],
+  "noDirtyBitmap": false,
+  "dirtyBitmapIds": [],
+  "noMultifd": true,
+  "multifdIds": [
+    23,
+    24,
+    25,
+    26,
+    27
+  ],
+  "noQom": false,
+  "qomIds": [],
+  "noDisplay": false,
+  "displayIds": [],
+  "controlIds": [],
+  "controlFirmwareSha256": null,
+  "noRamMigration": false,
+  "ramIds": [],
+  "noColo": false,
+  "coloIds": [],
+  "startupCapabilityRejections": {},
+  "snapshotRejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: Snapshots are unavailable in the LQEMU MCU library profile\n",
+  "rejectedStderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: -monitor stdio: HMP is unavailable in the LQEMU MCU library profile\n",
+  "replies": [
+    {
+      "return": {},
+      "id": 0
+    },
+    {
+      "id": 1,
+      "error": {
+        "class": "GenericError",
+        "desc": "HMP is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 2,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 3,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 4,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 5,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 6,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 7,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 8,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 9,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 10,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 11,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 12,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 13,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 14,
+      "error": {
+        "class": "GenericError",
+        "desc": "Migration is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": {},
+      "id": 15
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 16
+    },
+    {
+      "return": {},
+      "id": 17
+    },
+    {
+      "return": {
+        "status": "prelaunch",
+        "running": false
+      },
+      "id": 18
+    },
+    {
+      "id": 19,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 20,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "id": 21,
+      "error": {
+        "class": "GenericError",
+        "desc": "Snapshots are unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": [],
+      "id": 22
+    },
+    {
+      "return": [
+        {
+          "state": false,
+          "capability": "xbzrle"
+        },
+        {
+          "state": false,
+          "capability": "rdma-pin-all"
+        },
+        {
+          "state": false,
+          "capability": "auto-converge"
+        },
+        {
+          "state": false,
+          "capability": "zero-blocks"
+        },
+        {
+          "state": false,
+          "capability": "events"
+        },
+        {
+          "state": false,
+          "capability": "postcopy-ram"
+        },
+        {
+          "state": false,
+          "capability": "x-colo"
+        },
+        {
+          "state": false,
+          "capability": "release-ram"
+        },
+        {
+          "state": false,
+          "capability": "return-path"
+        },
+        {
+          "state": false,
+          "capability": "pause-before-switchover"
+        },
+        {
+          "state": false,
+          "capability": "multifd"
+        },
+        {
+          "state": false,
+          "capability": "dirty-bitmaps"
+        },
+        {
+          "state": false,
+          "capability": "postcopy-blocktime"
+        },
+        {
+          "state": false,
+          "capability": "late-block-activate"
+        },
+        {
+          "state": false,
+          "capability": "x-ignore-shared"
+        },
+        {
+          "state": false,
+          "capability": "validate-uuid"
+        },
+        {
+          "state": false,
+          "capability": "background-snapshot"
+        },
+        {
+          "state": false,
+          "capability": "zero-copy-send"
+        },
+        {
+          "state": false,
+          "capability": "postcopy-preempt"
+        },
+        {
+          "state": false,
+          "capability": "switchover-ack"
+        },
+        {
+          "state": false,
+          "capability": "dirty-limit"
+        },
+        {
+          "state": false,
+          "capability": "mapped-ram"
+        }
+      ],
+      "id": 23
+    },
+    {
+      "id": 24,
+      "error": {
+        "class": "GenericError",
+        "desc": "Multifd is unavailable in the LQEMU MCU library profile"
+      }
+    },
+    {
+      "return": [
+        {
+          "state": false,
+          "capability": "xbzrle"
+        },
+        {
+          "state": false,
+          "capability": "rdma-pin-all"
+        },
+        {
+          "state": false,
+          "capability": "auto-converge"
+        },
+        {
+          "state": false,
+          "capability": "zero-blocks"
+        },
+        {
+          "state": false,
+          "capability": "events"
+        },
+        {
+          "state": false,
+          "capability": "postcopy-ram"
+        },
+        {
+          "state": false,
+          "capability": "x-colo"
+        },
+        {
+          "state": false,
+          "capability": "release-ram"
+        },
+        {
+          "state": false,
+          "capability": "return-path"
+        },
+        {
+          "state": false,
+          "capability": "pause-before-switchover"
+        },
+        {
+          "state": false,
+          "capability": "multifd"
+        },
+        {
+          "state": false,
+          "capability": "dirty-bitmaps"
+        },
+        {
+          "state": false,
+          "capability": "postcopy-blocktime"
+        },
+        {
+          "state": false,
+          "capability": "late-block-activate"
+        },
+        {
+          "state": false,
+          "capability": "x-ignore-shared"
+        },
+        {
+          "state": false,
+          "capability": "validate-uuid"
+        },
+        {
+          "state": false,
+          "capability": "background-snapshot"
+        },
+        {
+          "state": false,
+          "capability": "zero-copy-send"
+        },
+        {
+          "state": false,
+          "capability": "postcopy-preempt"
+        },
+        {
+          "state": false,
+          "capability": "switchover-ack"
+        },
+        {
+          "state": false,
+          "capability": "dirty-limit"
+        },
+        {
+          "state": false,
+          "capability": "mapped-ram"
+        }
+      ],
+      "id": 25
+    },
+    {
+      "return": {},
+      "id": 26
+    },
+    {
+      "return": [
+        {
+          "state": false,
+          "capability": "xbzrle"
+        },
+        {
+          "state": false,
+          "capability": "rdma-pin-all"
+        },
+        {
+          "state": false,
+          "capability": "auto-converge"
+        },
+        {
+          "state": false,
+          "capability": "zero-blocks"
+        },
+        {
+          "state": false,
+          "capability": "events"
+        },
+        {
+          "state": false,
+          "capability": "postcopy-ram"
+        },
+        {
+          "state": false,
+          "capability": "x-colo"
+        },
+        {
+          "state": false,
+          "capability": "release-ram"
+        },
+        {
+          "state": false,
+          "capability": "return-path"
+        },
+        {
+          "state": false,
+          "capability": "pause-before-switchover"
+        },
+        {
+          "state": false,
+          "capability": "multifd"
+        },
+        {
+          "state": false,
+          "capability": "dirty-bitmaps"
+        },
+        {
+          "state": false,
+          "capability": "postcopy-blocktime"
+        },
+        {
+          "state": false,
+          "capability": "late-block-activate"
+        },
+        {
+          "state": false,
+          "capability": "x-ignore-shared"
+        },
+        {
+          "state": false,
+          "capability": "validate-uuid"
+        },
+        {
+          "state": false,
+          "capability": "background-snapshot"
+        },
+        {
+          "state": false,
+          "capability": "zero-copy-send"
+        },
+        {
+          "state": false,
+          "capability": "postcopy-preempt"
+        },
+        {
+          "state": false,
+          "capability": "switchover-ack"
+        },
+        {
+          "state": false,
+          "capability": "dirty-limit"
+        },
+        {
+          "state": false,
+          "capability": "mapped-ram"
+        }
+      ],
+      "id": 27
+    },
+    {
+      "return": {},
+      "id": 28
+    }
+  ],
+  "output": ""
+}

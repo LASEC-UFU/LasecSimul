@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "scope": "CPU registration retirement only; full composition/runtime acceptance pending",
+  "exeSha256": "7ac3fc18120194f8a992fdf029031d950c7f6eb966c9752b107702f5aa7e40b6",
+  "dllSha256": "c999713d97c72505e01347ebc253a70da8ca8f8d649da50003aabf6c5ad9a934",
+  "coreSha256": "d82314a370987b7685a9c60478181181208d6ebcfa6a54a8c7efc980794e5c91",
+  "inventorySha256": "c7e6d3f5694a237ff17d81b8fc852e715fecd625074b029df067a37bc9c47a3e",
+  "contractsSha256": "8da78ba933d5a3e2787e471b63476f5eabbbaf8ff17c7fefad84ce2fc1e734b5",
+  "cpuObjectsRetained": true,
+  "instancesRetired": 8,
+  "resetHandlersRemoved": 8,
+  "vmstateRegistrationsRemoved": 16,
+  "gdbArraysFreed": 8,
+  "cpuWorkCompileCommandSha256": "34a5466d1159076f921549ba4318f4a0782d5deea6be87e9c43bd1390c4d37fe",
+  "cpuWorkAssertMacroSha256": "30496c53a85ecd43c6515f86a2226ae6fc36e147654da875e9a37384ca55fe86",
+  "cpuWorkAssertionsEnabled": true
+}

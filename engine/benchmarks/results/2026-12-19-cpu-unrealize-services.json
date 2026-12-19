@@ -1,0 +1,1132 @@
+{
+  "passed": true,
+  "fixtureSha256": "e512d69083a979449237d08ce3a0db6ecc56325dc3fd296b469a4e6dcb16a295",
+  "runs": [
+    {
+      "producer": "reference",
+      "exeSha256": "86f8ea7bda0181daa995098c66c6113e446448f147980cbf534ef8050d3f057f",
+      "dllSha256": "462c6c7aec38eb16da7e7c8f09c94863943795086b5101b9c0882fb7244a8cfc",
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 1
+        },
+        {
+          "execute": "query-balloon",
+          "id": 2
+        },
+        {
+          "execute": "balloon",
+          "id": 3,
+          "arguments": {
+            "value": 0
+          }
+        },
+        {
+          "execute": "balloon",
+          "id": 4,
+          "arguments": {
+            "value": 1
+          }
+        },
+        {
+          "execute": "balloon",
+          "id": 5,
+          "arguments": {
+            "value": 9223372036854775807
+          }
+        },
+        {
+          "execute": "query-cryptodev",
+          "id": 6
+        },
+        {
+          "execute": "query-stats",
+          "id": 7,
+          "arguments": {
+            "target": "vm"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 8,
+          "arguments": {
+            "target": "vcpu"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 9,
+          "arguments": {
+            "target": "cryptodev"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 10,
+          "arguments": {
+            "target": "cryptodev",
+            "providers": []
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 11,
+          "arguments": {
+            "target": "cryptodev",
+            "providers": [
+              {
+                "provider": "cryptodev",
+                "names": []
+              }
+            ]
+          }
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 12
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 13,
+          "arguments": {
+            "provider": "cryptodev"
+          }
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 14,
+          "arguments": {
+            "provider": "kvm"
+          }
+        },
+        {
+          "execute": "query-balloon",
+          "id": 15
+        },
+        {
+          "execute": "balloon",
+          "id": 16,
+          "arguments": {
+            "value": 0
+          }
+        },
+        {
+          "execute": "balloon",
+          "id": 17,
+          "arguments": {
+            "value": 1
+          }
+        },
+        {
+          "execute": "balloon",
+          "id": 18,
+          "arguments": {
+            "value": 9223372036854775807
+          }
+        },
+        {
+          "execute": "query-cryptodev",
+          "id": 19
+        },
+        {
+          "execute": "query-stats",
+          "id": 20,
+          "arguments": {
+            "target": "vm"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 21,
+          "arguments": {
+            "target": "vcpu"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 22,
+          "arguments": {
+            "target": "cryptodev"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 23,
+          "arguments": {
+            "target": "cryptodev",
+            "providers": []
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 24,
+          "arguments": {
+            "target": "cryptodev",
+            "providers": [
+              {
+                "provider": "cryptodev",
+                "names": []
+              }
+            ]
+          }
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 25
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 26,
+          "arguments": {
+            "provider": "cryptodev"
+          }
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 27,
+          "arguments": {
+            "provider": "kvm"
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 28
+        },
+        {
+          "execute": "query-status",
+          "id": 29
+        },
+        {
+          "execute": "quit",
+          "id": 30
+        }
+      ],
+      "replies": [
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [],
+          "id": 1
+        },
+        {
+          "id": 2,
+          "error": {
+            "class": "DeviceNotActive",
+            "desc": "No balloon device has been activated"
+          }
+        },
+        {
+          "id": 3,
+          "error": {
+            "class": "DeviceNotActive",
+            "desc": "No balloon device has been activated"
+          }
+        },
+        {
+          "id": 4,
+          "error": {
+            "class": "DeviceNotActive",
+            "desc": "No balloon device has been activated"
+          }
+        },
+        {
+          "id": 5,
+          "error": {
+            "class": "DeviceNotActive",
+            "desc": "No balloon device has been activated"
+          }
+        },
+        {
+          "return": [
+            {
+              "service": [
+                "mac",
+                "hash",
+                "cipher"
+              ],
+              "id": "probe",
+              "client": [
+                {
+                  "queue": 0,
+                  "type": "builtin"
+                }
+              ]
+            }
+          ],
+          "id": 6
+        },
+        {
+          "return": [],
+          "id": 7
+        },
+        {
+          "return": [],
+          "id": 8
+        },
+        {
+          "return": [
+            {
+              "provider": "cryptodev",
+              "stats": [
+                {
+                  "name": "sym-decrypt-bytes",
+                  "value": 0
+                },
+                {
+                  "name": "sym-encrypt-bytes",
+                  "value": 0
+                },
+                {
+                  "name": "sym-decrypt-ops",
+                  "value": 0
+                },
+                {
+                  "name": "sym-encrypt-ops",
+                  "value": 0
+                }
+              ],
+              "qom-path": "/objects/probe"
+            }
+          ],
+          "id": 9
+        },
+        {
+          "return": [],
+          "id": 10
+        },
+        {
+          "return": [],
+          "id": 11
+        },
+        {
+          "return": [
+            {
+              "provider": "cryptodev",
+              "stats": [
+                {
+                  "name": "asym-verify-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-sign-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-decrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-encrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-verify-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-sign-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-decrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-encrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-decrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-encrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-decrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-encrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                }
+              ],
+              "target": "cryptodev"
+            }
+          ],
+          "id": 12
+        },
+        {
+          "return": [
+            {
+              "provider": "cryptodev",
+              "stats": [
+                {
+                  "name": "asym-verify-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-sign-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-decrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-encrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-verify-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-sign-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-decrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-encrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-decrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-encrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-decrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-encrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                }
+              ],
+              "target": "cryptodev"
+            }
+          ],
+          "id": 13
+        },
+        {
+          "return": [],
+          "id": 14
+        },
+        {
+          "id": 15,
+          "error": {
+            "class": "DeviceNotActive",
+            "desc": "No balloon device has been activated"
+          }
+        },
+        {
+          "id": 16,
+          "error": {
+            "class": "DeviceNotActive",
+            "desc": "No balloon device has been activated"
+          }
+        },
+        {
+          "id": 17,
+          "error": {
+            "class": "DeviceNotActive",
+            "desc": "No balloon device has been activated"
+          }
+        },
+        {
+          "id": 18,
+          "error": {
+            "class": "DeviceNotActive",
+            "desc": "No balloon device has been activated"
+          }
+        },
+        {
+          "return": [
+            {
+              "service": [
+                "mac",
+                "hash",
+                "cipher"
+              ],
+              "id": "probe",
+              "client": [
+                {
+                  "queue": 0,
+                  "type": "builtin"
+                }
+              ]
+            }
+          ],
+          "id": 19
+        },
+        {
+          "return": [],
+          "id": 20
+        },
+        {
+          "return": [],
+          "id": 21
+        },
+        {
+          "return": [
+            {
+              "provider": "cryptodev",
+              "stats": [
+                {
+                  "name": "sym-decrypt-bytes",
+                  "value": 0
+                },
+                {
+                  "name": "sym-encrypt-bytes",
+                  "value": 0
+                },
+                {
+                  "name": "sym-decrypt-ops",
+                  "value": 0
+                },
+                {
+                  "name": "sym-encrypt-ops",
+                  "value": 0
+                }
+              ],
+              "qom-path": "/objects/probe"
+            }
+          ],
+          "id": 22
+        },
+        {
+          "return": [],
+          "id": 23
+        },
+        {
+          "return": [],
+          "id": 24
+        },
+        {
+          "return": [
+            {
+              "provider": "cryptodev",
+              "stats": [
+                {
+                  "name": "asym-verify-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-sign-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-decrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-encrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-verify-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-sign-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-decrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-encrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-decrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-encrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-decrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-encrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                }
+              ],
+              "target": "cryptodev"
+            }
+          ],
+          "id": 25
+        },
+        {
+          "return": [
+            {
+              "provider": "cryptodev",
+              "stats": [
+                {
+                  "name": "asym-verify-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-sign-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-decrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-encrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-verify-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-sign-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-decrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "asym-encrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-decrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-encrypt-bytes",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-decrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                },
+                {
+                  "name": "sym-encrypt-ops",
+                  "exponent": 0,
+                  "type": "cumulative"
+                }
+              ],
+              "target": "cryptodev"
+            }
+          ],
+          "id": 26
+        },
+        {
+          "return": [],
+          "id": 27
+        },
+        {
+          "return": [],
+          "id": 28
+        },
+        {
+          "return": {
+            "status": "prelaunch",
+            "running": false
+          },
+          "id": 29
+        },
+        {
+          "return": {},
+          "id": 30
+        }
+      ],
+      "nodesBefore": [],
+      "nodesAfter": [],
+      "output": "",
+      "cryptoStartup": null
+    },
+    {
+      "producer": "candidate",
+      "exeSha256": "7ac3fc18120194f8a992fdf029031d950c7f6eb966c9752b107702f5aa7e40b6",
+      "dllSha256": "c999713d97c72505e01347ebc253a70da8ca8f8d649da50003aabf6c5ad9a934",
+      "requests": [
+        {
+          "execute": "qmp_capabilities",
+          "id": 0
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 1
+        },
+        {
+          "execute": "query-balloon",
+          "id": 2
+        },
+        {
+          "execute": "balloon",
+          "id": 3,
+          "arguments": {
+            "value": 0
+          }
+        },
+        {
+          "execute": "balloon",
+          "id": 4,
+          "arguments": {
+            "value": 1
+          }
+        },
+        {
+          "execute": "balloon",
+          "id": 5,
+          "arguments": {
+            "value": 9223372036854775807
+          }
+        },
+        {
+          "execute": "query-cryptodev",
+          "id": 6
+        },
+        {
+          "execute": "query-stats",
+          "id": 7,
+          "arguments": {
+            "target": "vm"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 8,
+          "arguments": {
+            "target": "vcpu"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 9,
+          "arguments": {
+            "target": "cryptodev"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 10,
+          "arguments": {
+            "target": "cryptodev",
+            "providers": []
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 11,
+          "arguments": {
+            "target": "cryptodev",
+            "providers": [
+              {
+                "provider": "cryptodev",
+                "names": []
+              }
+            ]
+          }
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 12
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 13,
+          "arguments": {
+            "provider": "cryptodev"
+          }
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 14,
+          "arguments": {
+            "provider": "kvm"
+          }
+        },
+        {
+          "execute": "query-balloon",
+          "id": 15
+        },
+        {
+          "execute": "balloon",
+          "id": 16,
+          "arguments": {
+            "value": 0
+          }
+        },
+        {
+          "execute": "balloon",
+          "id": 17,
+          "arguments": {
+            "value": 1
+          }
+        },
+        {
+          "execute": "balloon",
+          "id": 18,
+          "arguments": {
+            "value": 9223372036854775807
+          }
+        },
+        {
+          "execute": "query-cryptodev",
+          "id": 19
+        },
+        {
+          "execute": "query-stats",
+          "id": 20,
+          "arguments": {
+            "target": "vm"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 21,
+          "arguments": {
+            "target": "vcpu"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 22,
+          "arguments": {
+            "target": "cryptodev"
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 23,
+          "arguments": {
+            "target": "cryptodev",
+            "providers": []
+          }
+        },
+        {
+          "execute": "query-stats",
+          "id": 24,
+          "arguments": {
+            "target": "cryptodev",
+            "providers": [
+              {
+                "provider": "cryptodev",
+                "names": []
+              }
+            ]
+          }
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 25
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 26,
+          "arguments": {
+            "provider": "cryptodev"
+          }
+        },
+        {
+          "execute": "query-stats-schemas",
+          "id": 27,
+          "arguments": {
+            "provider": "kvm"
+          }
+        },
+        {
+          "execute": "query-named-block-nodes",
+          "id": 28
+        },
+        {
+          "execute": "query-status",
+          "id": 29
+        },
+        {
+          "execute": "quit",
+          "id": 30
+        }
+      ],
+      "replies": [
+        {
+          "return": {},
+          "id": 0
+        },
+        {
+          "return": [],
+          "id": 1
+        },
+        {
+          "id": 2,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 3,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 4,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 5,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 6,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 7,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 8,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 9,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 10,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 11,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 12,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 13,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 14,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 15,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 16,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 17,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 18,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 19,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 20,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 21,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 22,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 23,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 24,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 25,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 26,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "id": 27,
+          "error": {
+            "class": "GenericError",
+            "desc": "VM balloon/cryptodev/stats services are unavailable in the LQEMU MCU library profile"
+          }
+        },
+        {
+          "return": [],
+          "id": 28
+        },
+        {
+          "return": {
+            "status": "prelaunch",
+            "running": false
+          },
+          "id": 29
+        },
+        {
+          "return": {},
+          "id": 30
+        }
+      ],
+      "nodesBefore": [],
+      "nodesAfter": [],
+      "output": "",
+      "cryptoStartup": {
+        "returncode": 1,
+        "stderr": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe: invalid object type: cryptodev-backend-builtin\n"
+      }
+    }
+  ],
+  "scope": "26 actual QMP refusals; previous real crypto instance/schema, inactive balloon, unchanged block/CPU state and denied crypto startup; not crypto primitive validation"
+}

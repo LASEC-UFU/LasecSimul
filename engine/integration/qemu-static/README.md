@@ -1445,3 +1445,14 @@ Resultado: `results/2026-12-19-cpu-as-exit.json`, 153 outputs/127 compilados/
 73 exclusões, 691 objetos/690 fontes/717 inclusões. O aceite é do perfil
 STM32F405 normal; fechamento geral de produtores, hot-unplug genérico,
 objetos CPU/dispositivos/RAM e unload permanecem pendentes.
+
+## Checkpoint de unrealize da CPU
+
+CPU_UNREALIZE=1 retira reset ARMv7M, VMState, lista global e array GDB após
+retirada AS/TCG e antes da RCU. Mantém o objeto CPU no mesmo pai QOM.
+`test_cpu_unrealize.py` executa nove casos com recargas e pré-requisitos
+desativados; `verify_cpu_unrealize.py` vincula os resultados aos produtores,
+fontes e assertions do objeto ligado. Resultado restrito em
+`results/2026-12-19-cpu-unrealize-registrations.json`. Integração ao gate
+composto e nova auditoria consolidada ainda pendentes. A opção permanece
+experimental e desligada por padrão.

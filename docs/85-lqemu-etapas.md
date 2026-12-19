@@ -4704,3 +4704,37 @@ de hot-unplug genérico, arrays parcialmente destruídos ou falhas de startup.
 Objetos CPU, dispositivos, RAM, outros metadados, unload, revisão integral de
 licenças, adaptação completa do motor e velocidade efetiva até 3,00× continuam
 pendentes.
+
+## Retirada experimental dos registros da CPU — trabalho em validação
+
+`LASECSIMUL_LQEMU_CPU_UNREALIZE=1` acrescenta a retirada dos registros da
+CPU após o flush e a retirada TCG, antes da junção RCU. Exige conclusão
+coordenada de I/O/dona, espaços de endereço já retirados, fila vazia, CPU
+parada e pai/reset ARMv7M presentes. A opção permanece desligada por padrão.
+
+A implementação usa qdev_unrealize para retirar VMState e a entrada na lista
+global de CPUs, remove o reset ARMv7M e libera o array de registros GDB.
+Mantém uma referência temporária até a RCU terminar, conferindo depois o
+estado unrealized, ausência de registros e preservação do mesmo pai QOM.
+O objeto CPU não é liberado: ARMv7M e periféricos ainda guardam referências.
+
+O teste `test_cpu_unrealize.py` confere a ordem TCG → unrealize → RCU →
+relatório final, incluindo a carga que nunca executou firmware e recargas.
+Controles desligam separadamente a opção, retirada AS, RCU, TCG, recursos
+TCG da CPU, protocolo ou I/O. CPU_UNREALIZE_TRACE=1 observa os registros
+retidos diretamente nas listas de reset, VMState e CPU/GDB. O produtor
+anterior é controle de compatibilidade, não reprodução de uma falha.
+
+Esta etapa ainda está em validação; não constitui aceite consolidado nem
+conclusão do encerramento integral. RAM, dispositivos, alocações privadas
+ARM, objeto CPU, unload e velocidade efetiva até 3,00× continuam pendentes.
+
+Checkpoint verificado: `results/2026-12-19-cpu-unrealize-registrations.json`
+em qemu-static vincula os produtores preservados, fontes, avisos, includes
+compilados e assertions ativas aos nove casos reais. O caso principal retira
+oito registros de reset, 16 entradas VMState e oito arrays GDB em oito
+instâncias. Passaram também 56 comparações de firmware, contratos de memória
+e interfaces, recargas/MMIO, duas placas, 22 testes do motor e os dois testes
+específicos do Core. A recomposição --check confirmou os 160 outputs instalados.
+Ainda falta integrar este verificador ao aceite composto e atualizar a auditoria
+consolidada; este checkpoint não substitui esses passos.
