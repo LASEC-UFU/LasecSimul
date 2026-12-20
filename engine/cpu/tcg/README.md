@@ -506,3 +506,26 @@ cancelamento, arredondamento e faixa. A campanha correspondente é
 `test_tcg_clock_restore_campaign.py`, com `build`, `--acceptance`,
 `--inventory` e `--output`. Essa operação isolada ainda não implementa
 o load de CPU/NVIC/SysTick/DWT nem a política de eventos e IRQs da retomada.
+
+## Leitura conjunta e elegibilidade de IRQ
+
+`lq_tcg_arm_snapshot_state`, em `arm_snapshot_state.c/.h`, reúne CPU,
+controladores, relógio salvo e destino calculado em dados próprios. Confere
+vetores fixos/reservados, limites de prioridades e HARD contra a linha
+derivada do NVIC. `arm_snapshot_irq.inc` reutiliza os helpers privados na
+unidade original completa, usando apenas armazenamento temporário, sem
+realizar QOM, chamar load ou publicar IRQs. A composição é vinculada ao
+inventário aceito e restrita ao executável de componente.
+
+Linha de IRQ e possibilidade de atendimento são diferentes: máscaras da
+CPU não desligam a linha. IPSR e bits ativos também podem divergir por
+escritas do firmware em SHCSR; esse caso é diagnosticado e preservado.
+Serviços pendentes e pedidos HALT/DEBUG/RESET são reportados sem executar
+ações. Sucesso dessa leitura não autoriza aplicação do arquivo recebido.
+
+A campanha `test_tcg_snapshot_state_campaign.py` cobre preempção nativa,
+escritas de bits ativos, PRIGROUP 0..7, serviços e casos que passam nos
+leitores isolados mas divergem no conjunto. Recebe `build`, `--acceptance`,
+`--inventory` e `--output`. O oráculo independente é
+`snapshot_state_oracle.py`. Consistência temporal completa, níveis externos
+da placa, política de retomada e aplicação atômica continuam pendentes.

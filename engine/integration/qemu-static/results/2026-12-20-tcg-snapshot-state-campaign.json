@@ -1,0 +1,83 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "file": "2026-12-20-tcg-snapshot-state-legacy.json",
+      "sha256": "ef3be18928e80d70ba6ca8450cdbef82286ca67a5d797b1ab46d804465cd4642",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-state-legacy-irq-line.json",
+      "sha256": "0911b2da77f98b61644ada4737e6e11277782cef5cf3e021ece891fbbbb206f0",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-state-legacy-slot.json",
+      "sha256": "37aa27d9f1b0be133e4cac75c7cf1279246ad3ea581d55fe56422ed25c342022",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-state-legacy-service.json",
+      "sha256": "0c80e0b20eedbb2adc9640685174d6672cd2ecd8827997c4958559473ca51a3a",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-state-legacy-output.json",
+      "sha256": "7cf033d592b971f5b7ce895d0b93cb4e05caf3e078ae9ceaf1e72ecb7c726df8",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-state-clock-restore-legacy.json",
+      "sha256": "cda8523d0ffb5d79607fe4225b2a8cfb1847585848747505f6cb2768c7d59c99",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-state-rational.json",
+      "sha256": "cc426b0f761f8ef45d2f84fc32092c94dd5c455a6d779c586aac70df37ab9b0d",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-state-rational-irq-line.json",
+      "sha256": "a48f1f9147b2355ed3bfa23a89f21327818a572a8d880d079c6eb144fc87d745",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-state-rational-slot.json",
+      "sha256": "53c34aada078fb8de5a192adbe1b0ef2f1916b761b0f5d33a1597dfb2469e0af",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-state-rational-service.json",
+      "sha256": "02e75f06cf3e774f4f15bcea12ef8739040554e2f70ff99ddf30beb1413ebc85",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-state-rational-output.json",
+      "sha256": "e9d0d981c798acce1e5c91e3f3925d5861e3f899be3547adfa8671967cb47858",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-state-clock-restore-rational.json",
+      "sha256": "4e1c0c816bc352c3f3d50fa19109c4ee0d3addf585d922d72ef5f3172ebfd18f",
+      "expectedPass": true,
+      "valid": true
+    }
+  ],
+  "campaignSha256": "00b3d9f022ff45fbefa73a5d1302406df944b99b24652e7e1517efd9300bf9f4",
+  "driverSha256": "93cfe45a38e96c936f471d5b650760a2e346768324cdc6367634eae21c1461c2",
+  "oracleSha256": "c10952670974814f8d88ba4ccc73b5a7672604e59352ea77d38f4e8d406a5452",
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+  "inventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+  "scope": "joined owned CPU/controller/clock decoding with selected native NVIC priority and HARD consistency, nested native exception entry, guest SHCSR active-bit states, all priority groups and nonexecuting service classification; not complete temporal/resume-service policy, aggregate load, production, full API or lifecycle"
+}

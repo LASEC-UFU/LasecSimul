@@ -20,6 +20,7 @@
 #include "arm_reset.h"
 #include "arm_snapshot_controllers.h"
 #include "arm_snapshot_cpu.h"
+#include "arm_snapshot_state.h"
 
 #define BASE 0x20001000u
 #define DATA 0x20002000u
@@ -29,7 +30,7 @@ static LqTcgArmRunner runner;
 static unsigned checks, phase, calls, saved, control;
 static uint64_t delivered, raw_start;
 static bool initialized, ready, done;
-static unsigned envelope_cases, native_saves, native_loads;
+static unsigned envelope_cases, native_saves, native_loads, trusted_roundtrips;
 static uint8_t *past_snapshot;
 static size_t past_length;
 #define CHECK(x) do { if (!(x)) { fprintf(stderr,"TCG snapshot check %d: %s\n",__LINE__,#x); abort(); } ++checks; } while (0)
@@ -108,6 +109,8 @@ static void zero_epoch(uint8_t *buf)
 }
 #include "tcg-snapshot-controllers-test.inc"
 #include "tcg-snapshot-cpu-test.inc"
+static void trusted_roundtrip(CPUState *cpu,const uint8_t *buf,size_t length);
+#include "tcg-snapshot-state-test.inc"
 static void reject_envelope(const void *buf,size_t length,int expected,const char *label)
 {
     LqTcgArmSnapshotView out,before;
@@ -245,6 +248,7 @@ static uint8_t *snapshot(CPUState *cpu,size_t *length,unsigned index)
     check_envelopes(cpu,buf,needed,index);
     check_controllers(cpu,buf,needed,index);
     check_cpu_snapshot(cpu,buf,needed,index);
+    check_joined(cpu,buf,needed,index);
     const char *directory=getenv("LQEMU_TCG_SNAPSHOT_DIR"); CHECK(directory);
     char *path=g_strdup_printf("%s/snapshot-%u.bin",directory,index);
     CHECK(g_file_set_contents(path,(const char *)buf,needed,NULL)); g_free(path);
@@ -276,6 +280,7 @@ static void trusted_roundtrip(CPUState *cpu,const uint8_t *buf,size_t length)
     CHECK(lq_tcg_arm_save(&runner,again,length,&n)==0 && n==length);
     CHECK(!memcmp(again,buf,length)); g_free(again);
     CHECK(raw==(uint64_t)icount_get_raw() && now==qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+    ++trusted_roundtrips;
 }
 int __wrap_tcg_cpu_exec(CPUState *cpu)
 {
@@ -350,7 +355,7 @@ int qemu_default_main(void)
     printf("TCG snapshot controllers: cases=%u later_active=1 muldiv=1 cpu_validation=0\n",controller_cases);
     printf("TCG snapshot CPU: cases=%u async=1 owned=1 aggregate_restore=0\n",cpu_snapshot_cases);
     printf("TCG snapshot envelope: cases=%u later=1 body_validation=0\n",envelope_cases);
-    printf("TCG snapshot save: checks=%u snapshots=4 trusted_roundtrips=2 native_instructions=5\n",checks); return status;
+    printf("TCG snapshot save: checks=%u snapshots=4 trusted_roundtrips=%u native_instructions=5\n",checks,trusted_roundtrips); return status;
 }
 int (*qemu_main)(void)=qemu_default_main;
 int main(int argc,char **argv)

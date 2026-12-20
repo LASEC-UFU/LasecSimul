@@ -6574,3 +6574,81 @@ CPU/NVIC/tempo e timers, política de serviços e IRQs pendentes, tabela
 LqCpuEngine, lifecycle e integração no Core. A translação própria não
 altera resolução/quantização dos timers nativos. O aceite das cinco
 velocidades, áudio/DMA e múltiplas placas continua sendo do sistema inteiro.
+
+### Estado conjunto e consistência da linha de IRQ — 20/12/2026
+
+`arm_snapshot_state.c/.h` reúne as cópias próprias da CPU e dos controladores,
+o relógio salvo e seu destino calculado para a origem global atual. Confere
+vetores fixos/reservados, estados além do número de IRQs, bits de prioridade
+não implementados e a coerência de HARD entre CPU e NVIC. Recusas preservam
+a saída inteira; o resultado não mantém ponteiros para o arquivo recebido.
+O input permanece imutável durante a chamada e não pode sobrepor a saída.
+
+`arm_snapshot_irq.inc` é composto na unidade original completa
+`hw/intc/armv7m_nvic.c`, vinculada ao inventário aceito. Não copia os
+algoritmos privados de prioridade. Usa os helpers nativos em armazenamento
+temporário zero, preenchendo somente os campos que eles leem. Não realiza
+objetos QOM, chama VMState post-load, instala fiação, publica IRQs nem altera
+a CPU viva. A guarda exige a dona/BQL e o perfil sem Security admitido;
+AIRCR interno precisa manter o valor constante desse perfil. O objeto
+original aceito permanece intacto; só o executável de componente usa a
+composição para obter prioridade pendente/ativa/de execução e elegibilidade.
+
+A linha do NVIC ignora BASEPRI/PRIMASK/FAULTMASK; as máscaras afetam se a
+CPU pode atender à pendência. Confundir esses dois valores descartaria uma
+IRQ legitimamente mantida alta enquanto mascarada. IPSR versus bits ativos
+é diagnóstico, sem impor igualdade: SHCSR permite ao firmware marcar uma
+exceção ativa ainda em Thread mode ou desativar a exceção cujo handler está
+executando. O eventual retorno inválido deve conservar a semântica nativa,
+em vez de fazer o leitor recusar estados produzidos por essas escritas.
+
+A elegibilidade calculada é somente a decisão de prioridade do NVIC.
+Não autoriza acordar uma CPU desligada ou sair de lockup; o estado de
+energia e a política de retomada continuam sendo condições separadas.
+
+Serviços pendentes são classificados em arquiteturais, assíncronos,
+semihosting e fallback atômico. HALT/DEBUG/RESET do estado comum são
+registrados separadamente. Isso não executa nem autoriza serviço algum,
+inclusive semihosting. Reconhecimento de bytes válidos não substitui a
+política de retomada necessária para um load público.
+
+A fixture mantém os quatro estados originais e acrescenta variantes
+arquivadas: entrada nativa de IRQ, preempção por IRQ de maior prioridade,
+as duas situações de SHCSR/IPSR, quatro serviços pendentes e os oito
+valores de PRIGROUP com prioridades e máscaras diferentes. As entradas
+de exceção usam o helper real, vetores e pilhas em SRAM controlada, sem
+executar instruções adicionais do guest. A SRAM de teste é reposta. Há
+seis roundtrips diagnósticos confiáveis ao todo, contados explicitamente;
+esses loads da própria fixture não são a implementação pública do load.
+
+`snapshot_state_oracle.py` interpreta os arquivos independentemente,
+compara os resumos de IRQ e usa o oráculo de translação de relógios para
+conferir o destino. Os testes também apresentam um HARD alterado em ambas
+as seções da CPU: os leitores isolados passam, mas a leitura conjunta
+precisa recusar a divergência com o NVIC. Cobrem vetores reservados,
+prioridades, enabled fixos, payloads de CPU/controladores, contextos,
+preservação de saída e independência das cópias retornadas.
+
+[M] `2026-12-20-tcg-snapshot-state-campaign.json` vincula **12 relatórios**:
+quatro positivos e oito controles detectados no ponto esperado, sem timeout.
+Passaram **149.740 verificações por relógio**, incluindo **1.680 casos
+conjuntos**, 21 resumos conferidos pelo oráculo e 16 variantes adicionais
+arquivadas por modo. Os controles cobrem HARD divergente, vetor reservado,
+classificação de semihosting perdida e saída alterada numa recusa. As
+regressões de restauração do relógio próprio passam em **1.962 verificações
+por modo**. As três entradas nativas de exceção e os roundtrips adicionais
+não acrescentam instruções do guest ao contador bruto: o total continua cinco.
+
+`2026-12-20-tcg-snapshot-state-verification.json` vincula relatórios,
+fontes/headers, objetos, executáveis e a origem exata da composição NVIC.
+Confirma que as 681 fontes e os 720 includes do inventário aceito, assim
+como EXE/DLL de produção e Core, permanecem inalterados. Isso não muda
+a classificação das pendências de licença nem significa bibliotecas
+reescritas ou aceite do backend completo.
+
+Ainda faltam coerência temporal completa, resolução/fase dos timers,
+coordenação dos níveis externos com a placa, política de serviços da
+retomada, aplicação agregada e rollback. A função nova não publica o
+relógio calculado nem aplica CPU/NVIC/SysTick/DWT. Tabela LqCpuEngine,
+lifecycle, execução pela thread do Core e aceite das cinco velocidades
+do sistema inteiro continuam pendentes; não há promoção de produção.
