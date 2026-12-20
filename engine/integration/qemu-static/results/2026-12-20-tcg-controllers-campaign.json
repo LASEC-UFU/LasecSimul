@@ -1,0 +1,94 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "file": "2026-12-20-tcg-controllers-legacy.json",
+      "sha256": "bb5c190ee0ad1b1d56d95de15155531e0879d9ab1253a174b09e5e7c46a14dbd",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-legacy-controller-nvic.json",
+      "sha256": "fcf86f4a869f4fb95645c607b0c7113ecfce505efb13a4a66c4457e07fa63582",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-legacy-controller-clock.json",
+      "sha256": "5e4cd62d2a79895763c48b25d9ee125a0dc36c60791557db8d74e5b89f79e815",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-legacy-controller-overflow.json",
+      "sha256": "662f9354a8da50b53b2c94541aacc519f382ad9ec0cc05bbecbef122e8a5a897",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-legacy-controller-unshifted.json",
+      "sha256": "b61fd26bb22ac72205b32e89b1967f33c5721de7dc3bb43704df83fdfda59fe1",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-reset-legacy.json",
+      "sha256": "78f064567805c99b5a5d3f4fed24fb3491264bce7ab8c14253e3797934833cd7",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-atomic-legacy.json",
+      "sha256": "63cbe35ef013f74f16d21e2af6970ed7a40591e352d98777eb5ab55c2b14e595",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-rational.json",
+      "sha256": "5fbe77d2625f5463c577b80c8ea556edf6e7facc4b795aac041e705a790953a0",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-rational-controller-nvic.json",
+      "sha256": "4652da50c72731cfc60305a57c51f8538c1783ed61728bceb358787dc86c9ca4",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-rational-controller-clock.json",
+      "sha256": "586f1ea63012672df2d54e24915c01d177925c02a6f8dec8812b0288de430604",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-rational-controller-overflow.json",
+      "sha256": "3722e5e29b7b92213f5c9db07d76a1d45c16e4a367b234d7d5feeb346a85be1b",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-rational-controller-unshifted.json",
+      "sha256": "84e19a9080f6f8dd05af50deb8d9d498be7d554c92dc8387188a2922fb227491",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-reset-rational.json",
+      "sha256": "eca51c181d7a1bddda53c053c4f41bd2cce36f854417274b6a6b231321aef31b",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-controllers-atomic-rational.json",
+      "sha256": "6d0d0ae405ebd79adbbda3c77637de544d2578c5b9f5f983a6ea78d04675669e",
+      "expectedPass": true,
+      "valid": true
+    }
+  ],
+  "campaignSha256": "720c8d8237f243355448ab589d3ef02cc00af231977a9395c2a128694f0d0c28",
+  "driverSha256": "1373b7c0ff3d8519b2927bb8092c56c553f02901c6d9b15bb1b2946a75119bd9",
+  "oracleSha256": "b3922119dc86efbaba48674e521ef52481b663bb1bbff6f9fb12b1b831f8c176",
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+  "scope": "nonmutating native NVIC/SysTick/DWT payload decoder and timestamp projection; real snapshot states, independent binary oracle and reset/atomic regressions; not CPU payload validation, state application, complete load or production integration"
+}

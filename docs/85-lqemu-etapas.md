@@ -6211,3 +6211,75 @@ O backend público completo, load validado e aplicação com translação de
 SysTick/DWT ainda estão pendentes. Os EXE/DLL aceitos não foram modificados;
 essa camada não substitui o restante das etapas nem o aceite das cinco
 velocidades com áudio/DMA e múltiplas placas.
+
+### Continuação: leitura validada dos payloads de NVIC/SysTick/DWT (20/12/2026)
+
+[M] `lq_tcg_arm_snapshot_controllers`, em
+`engine/cpu/tcg/arm_snapshot_controllers.c/.h`, acrescenta um leitor limitado
+às três seções dos controladores internos, depois da pré-validação externa.
+Produz uma estrutura própria com valores, sem ponteiros emprestados para o
+payload e sem chamar callbacks de migração ou alterar dispositivos. O output
+só é publicado quando todas as três seções terminam com sucesso; recusas
+preservam todos os seus bytes. Sobreposição entre entrada e output é recusada.
+O buffer de entrada precisa permanecer imutável durante a chamada.
+
+O NVIC é lido campo a campo para os 512 vetores do formato v4. São conferidas
+as prioridades fixas de reset/NMI/HardFault, o intervalo das outras prioridades,
+os quatro booleanos, ausência de nível nas exceções internas, PRIGROUP e o
+fim exato da seção. Não há cópia de layout privado de VecInfo nem chamada
+de `nvic_post_load` para validar dados externos.
+
+O leitor de clocks confere período e multiplicador/divisor com o objeto
+atual, incluindo a subseção opcional nativa `clock/muldiv`, versão 1.
+Usa a forma canônica esperada para o clock atual, sem tentar interpretar
+os bytes do campo seguinte como outra subseção. A fixture gera os payloads
+opcionais pelo serializer nativo, usando razões 2/3 e 3/5 em clocks folha,
+e repõe as razões originais. Também testa nomes, versões e valores adulterados.
+Um blob com essas razões deixa de ser aceito depois de repor os defaults.
+
+No SysTick são conferidos bits de controle, modo periódico ou desligado,
+limite/delta de 24 bits, período inteiro/fracionário correspondente ao clock
+selecionado e consistência de habilitação/prazo pendente. O campo legado
+`tick`, sem uso no produtor atual, precisa ser zero e permanece zero.
+Os timestamps last/next e o prazo pendente são projetados pelo deslocamento
+da pré-validação externa; negativos, adição com overflow, ordem inválida
+ou prazo divergente de next são recusados. Timer desligado conserva o
+sentinela de prazo -1. Controle ENABLE com timer já desligado continua
+possível, como na expiração com reload zero do modelo nativo.
+
+No DWT são conferidos bits fixos/escrevíveis de CTRL, máscara de DEMCR,
+consistência de MON_EN com o NVIC e a projeção sem overflow de `since_ns`.
+O contador e o período fracionário não são recalculados. A projeção de um
+snapshot ativo de SysTick/DWT, obtido antes do NOP/WFI, preserva CYCCNT=123
+e desloca os prazos em **62 ns**: last passa de 125 para 187 ns, next/prazo
+de 187 para 249 ns e since de 125 para 187 ns. É uma estrutura de valores
+projetados; os valores ainda não são aplicados aos dispositivos.
+
+[M] O oráculo Python `snapshot_controller_oracle.py` lê independentemente
+os binários nativos e compara seis linhas: quatro snapshots normais, um
+com razões de clock opcionais e a projeção posterior do snapshot ativo.
+Os cinco blobs usados pelo oráculo são preservados nos relatórios. A fixture
+verifica cada vetor contra o NVIC vivo, todos os prefixos dos três payloads
+com envelope ainda válido, prioridades/booleanos/grupo, clocks, campos de
+SysTick/DWT e overflow dos quatro timestamps relevantes. Depois, o save
+reproduz os bytes originais. Os contadores de chamadas nativas verificam
+que a leitura dos payloads não executou save/load nativos.
+
+[M] Passaram **23.145 casos dos controladores e 130.172 verificações por
+relógio**, legado e racional, incluindo a regressão da estrutura externa.
+Oito controles exclusivos da fixture detectam prioridade de reset inválida
+aceita, clock incompatível aceito, overflow ignorado e projeção sem deslocar
+timestamps. Todos falham no ponto específico esperado, sem timeout.
+As regressões passaram com **313 verificações de reset e 93 de operações
+atômicas por relógio**. `2026-12-20-tcg-controllers-campaign.json` vincula
+14 relatórios finais, drivers e oráculo por hash.
+
+**Ainda não é um load completo:** CPU/common e ARM não são validados por
+essa função. A fixture torna isso explícito, apresentando PC Thumb ímpar
+com controladores válidos e conferindo que apenas esta camada aceita os
+controladores, sem chamar o loader. Validação da CPU, coerência temporal
+entre CPU/contadores/timers, aplicação sem efeitos externos e
+rollback/atomicidade da restauração seguem
+pendentes. A tabela LqCpuEngine, lifecycle, thread do Core e integração no
+perfil continuam abertos, assim como o aceite das cinco velocidades com
+áudio/DMA e múltiplas placas. Os EXE/DLL aceitos não foram alterados.
