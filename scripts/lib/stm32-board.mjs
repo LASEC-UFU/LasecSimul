@@ -218,5 +218,8 @@ export class Stm32Board extends Board {
     const bits = tx.slice(1).map((edge, i) => edge.t - tx[i].t).sort((a, b) => a - b);
     const bit = bits[bits.length >> 1];
     check(this.name, "bit da serial no pino", bits.length > 20 && Math.abs(bit - 8678) < 100, `${bits.length} mudancas, mediana de ${bit} ns (8678)`);
+    return { systick: { edges: gaps.length, medianNs: median, outsideTolerance: off.length },
+      uart: { edges: bits.length, medianBitNs: bit },
+      pwm: { edges: main.length, highNs: high, periodNs: high + low, deadTimeNs: gaps2 } };
   }
 }

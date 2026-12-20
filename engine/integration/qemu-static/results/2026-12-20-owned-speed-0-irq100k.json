@@ -1,0 +1,1824 @@
+{
+  "passed": true,
+  "scope": "one STM32; dynamic pacing and pause/resume; no event/cycle/audio/DMA/multiple-board acceptance",
+  "startedAt": "2026-12-20T19:02:51.798Z",
+  "fixtureSha256": "a8a3d280a9f020727fec7f052e5d605a2d3900635b6445df690e13f5837a45b9",
+  "instructionTimingRequested": "exact",
+  "host": {
+    "name": "FEELT-LASEC",
+    "cpu": "AMD Ryzen 9 5950X 16-Core Processor            ",
+    "logicalCpus": 32,
+    "platform": "win32",
+    "node": "v24.19.0"
+  },
+  "requestedFactors": [
+    1,
+    1.5,
+    2,
+    2.5,
+    3
+  ],
+  "durationMs": 3000,
+  "warmupMs": 1000,
+  "rateToleranceFraction": 0.05,
+  "environment": {
+    "LASECSIMUL_ESP32_TIMING": "exact",
+    "LASECSIMUL_LQEMU_BITBAND": "owned",
+    "LASECSIMUL_LQEMU_CLOCK": "rational",
+    "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+    "LASECSIMUL_LQEMU_CPU_TCG_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+    "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+    "LASECSIMUL_LQEMU_MEMORY": "owned",
+    "LASECSIMUL_LQEMU_OWNED_RUNNER": "0",
+    "LASECSIMUL_LQEMU_RCU_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_RCU_STOP": "1",
+    "LASECSIMUL_LQEMU_STORAGE": "owned",
+    "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+    "LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+    "LASECSIMUL_LQEMU_TLB": "owned",
+    "LASECSIMUL_LQEMU_TRACE": "1",
+    "LASECSIMUL_QEMU_INPROC": "fiber"
+  },
+  "checks": [
+    {
+      "label": "firmware loaded at paused time zero",
+      "passed": true
+    },
+    {
+      "label": "guest reached benchmark marker",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "1: clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "1: pause preserves both clocks",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "1.5: clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "1.5: pause preserves both clocks",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "2: clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "2: pause preserves both clocks",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "2.5: clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "2.5: pause preserves both clocks",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "3: clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "both clock sources available",
+      "passed": true
+    },
+    {
+      "label": "3: pause preserves both clocks",
+      "passed": true
+    },
+    {
+      "label": "actual in-process owner fiber observed",
+      "passed": true
+    }
+  ],
+  "runs": [
+    {
+      "factor": 1,
+      "samples": [
+        {
+          "wallMs": 1439.12705,
+          "requestMs": 0.2233000000001084,
+          "mcuVirtualNs": 1010104973,
+          "simulatedNs": 1010104973
+        },
+        {
+          "wallMs": 1539.8065000000001,
+          "requestMs": 0.11820000000011532,
+          "mcuVirtualNs": 1110104973,
+          "simulatedNs": 1110104973
+        },
+        {
+          "wallMs": 1640.5050999999999,
+          "requestMs": 0.15840000000002874,
+          "mcuVirtualNs": 1215104973,
+          "simulatedNs": 1215104973
+        },
+        {
+          "wallMs": 1741.9741,
+          "requestMs": 0.14979999999991378,
+          "mcuVirtualNs": 1315104973,
+          "simulatedNs": 1315104973
+        },
+        {
+          "wallMs": 1844.73865,
+          "requestMs": 0.11430000000018481,
+          "mcuVirtualNs": 1420104973,
+          "simulatedNs": 1418404973
+        },
+        {
+          "wallMs": 1944.7874499999998,
+          "requestMs": 0.14869999999996253,
+          "mcuVirtualNs": 1520104978,
+          "simulatedNs": 1520004978
+        },
+        {
+          "wallMs": 2044.8492,
+          "requestMs": 0.11420000000020991,
+          "mcuVirtualNs": 1620104978,
+          "simulatedNs": 1620104978
+        },
+        {
+          "wallMs": 2147.8382,
+          "requestMs": 0.11500000000023647,
+          "mcuVirtualNs": 1725104978,
+          "simulatedNs": 1723404978
+        },
+        {
+          "wallMs": 2248.5627,
+          "requestMs": 0.15419999999994616,
+          "mcuVirtualNs": 1820104979,
+          "simulatedNs": 1820104979
+        },
+        {
+          "wallMs": 2349.8349,
+          "requestMs": 0.11659999999983484,
+          "mcuVirtualNs": 1925104979,
+          "simulatedNs": 1923804979
+        },
+        {
+          "wallMs": 2451.2181,
+          "requestMs": 0.14840000000003783,
+          "mcuVirtualNs": 2025104979,
+          "simulatedNs": 2025104979
+        },
+        {
+          "wallMs": 2551.56815,
+          "requestMs": 0.14289999999982683,
+          "mcuVirtualNs": 2125104979,
+          "simulatedNs": 2125104979
+        },
+        {
+          "wallMs": 2652.2006,
+          "requestMs": 0.12820000000010623,
+          "mcuVirtualNs": 2225104979,
+          "simulatedNs": 2225104979
+        },
+        {
+          "wallMs": 2754.3985000000002,
+          "requestMs": 0.10640000000012151,
+          "mcuVirtualNs": 2330104979,
+          "simulatedNs": 2329704979
+        },
+        {
+          "wallMs": 2855.6502,
+          "requestMs": 0.13100000000031287,
+          "mcuVirtualNs": 2430104979,
+          "simulatedNs": 2430104979
+        },
+        {
+          "wallMs": 2956.5266,
+          "requestMs": 0.14420000000018263,
+          "mcuVirtualNs": 2530104979,
+          "simulatedNs": 2530104979
+        },
+        {
+          "wallMs": 3057.61855,
+          "requestMs": 0.10829999999987194,
+          "mcuVirtualNs": 2630104984,
+          "simulatedNs": 2630104984
+        },
+        {
+          "wallMs": 3157.87795,
+          "requestMs": 0.10969999999997526,
+          "mcuVirtualNs": 2735104985,
+          "simulatedNs": 2732804985
+        },
+        {
+          "wallMs": 3258.6648999999998,
+          "requestMs": 0.09800000000041109,
+          "mcuVirtualNs": 2835104985,
+          "simulatedNs": 2832904985
+        },
+        {
+          "wallMs": 3359.0164999999997,
+          "requestMs": 0.11180000000013024,
+          "mcuVirtualNs": 2935104985,
+          "simulatedNs": 2932604985
+        },
+        {
+          "wallMs": 3459.6804,
+          "requestMs": 0.15419999999994616,
+          "mcuVirtualNs": 3035104985,
+          "simulatedNs": 3034404985
+        },
+        {
+          "wallMs": 3570.63,
+          "requestMs": 0.1408000000001266,
+          "mcuVirtualNs": 3145104990,
+          "simulatedNs": 3144904990
+        },
+        {
+          "wallMs": 3670.66595,
+          "requestMs": 0.12349999999969441,
+          "mcuVirtualNs": 3245104991,
+          "simulatedNs": 3244704991
+        },
+        {
+          "wallMs": 3771.2724,
+          "requestMs": 0.13259999999991123,
+          "mcuVirtualNs": 3345104991,
+          "simulatedNs": 3345104991
+        },
+        {
+          "wallMs": 3872.1466499999997,
+          "requestMs": 0.18049999999993815,
+          "mcuVirtualNs": 3450104991,
+          "simulatedNs": 3447804991
+        },
+        {
+          "wallMs": 3973.0272,
+          "requestMs": 0.14940000000024156,
+          "mcuVirtualNs": 3550104996,
+          "simulatedNs": 3548504996
+        },
+        {
+          "wallMs": 4073.5640000000003,
+          "requestMs": 0.12419999999974607,
+          "mcuVirtualNs": 3645104996,
+          "simulatedNs": 3645104996
+        },
+        {
+          "wallMs": 4174.4509,
+          "requestMs": 0.12439999999969586,
+          "mcuVirtualNs": 3750104996,
+          "simulatedNs": 3750004996
+        },
+        {
+          "wallMs": 4275.4055,
+          "requestMs": 0.1342000000004191,
+          "mcuVirtualNs": 3850104997,
+          "simulatedNs": 3848304996
+        },
+        {
+          "wallMs": 4376.12715,
+          "requestMs": 0.11610000000018772,
+          "mcuVirtualNs": 3950104997,
+          "simulatedNs": 3950104997
+        },
+        {
+          "wallMs": 4476.7647,
+          "requestMs": 0.4701999999997497,
+          "mcuVirtualNs": 4050104997,
+          "simulatedNs": 4050104997
+        }
+      ],
+      "wallMs": 3037.6376499999997,
+      "circuitRate": 1.000777701053317,
+      "mcuRate": 1.000777701053317,
+      "circuitWithinTolerance": true,
+      "mcuWithinTolerance": true,
+      "pause": {
+        "paused": {
+          "wallMs": 4477.60905,
+          "requestMs": 0.11269999999967695,
+          "mcuVirtualNs": 4050104997,
+          "simulatedNs": 4050104997
+        },
+        "stillPaused": {
+          "wallMs": 4777.99085,
+          "requestMs": 0.20889999999963038,
+          "mcuVirtualNs": 4050104997,
+          "simulatedNs": 4050104997
+        }
+      }
+    },
+    {
+      "factor": 1.5,
+      "samples": [
+        {
+          "wallMs": 5778.137,
+          "requestMs": 0.2824000000000524,
+          "mcuVirtualNs": 5550105003,
+          "simulatedNs": 5550105003
+        },
+        {
+          "wallMs": 5878.91605,
+          "requestMs": 0.14109999999982392,
+          "mcuVirtualNs": 5700105003,
+          "simulatedNs": 5700105003
+        },
+        {
+          "wallMs": 5980.93845,
+          "requestMs": 0.14130000000022847,
+          "mcuVirtualNs": 5840105003,
+          "simulatedNs": 5840105003
+        },
+        {
+          "wallMs": 6082.1659,
+          "requestMs": 0.13400000000001455,
+          "mcuVirtualNs": 5970105003,
+          "simulatedNs": 5970105003
+        },
+        {
+          "wallMs": 6200.6552,
+          "requestMs": 0.12420000000020082,
+          "mcuVirtualNs": 6115105008,
+          "simulatedNs": 6113705008
+        },
+        {
+          "wallMs": 6301.42455,
+          "requestMs": 0.1370999999999185,
+          "mcuVirtualNs": 6280105008,
+          "simulatedNs": 6280105008
+        },
+        {
+          "wallMs": 6401.9818,
+          "requestMs": 0.11660000000028958,
+          "mcuVirtualNs": 6470105008,
+          "simulatedNs": 6470105008
+        },
+        {
+          "wallMs": 6504.5913,
+          "requestMs": 0.13780000000042492,
+          "mcuVirtualNs": 6635105008,
+          "simulatedNs": 6635105008
+        },
+        {
+          "wallMs": 6605.8588,
+          "requestMs": 0.17859999999927823,
+          "mcuVirtualNs": 6790105008,
+          "simulatedNs": 6790105008
+        },
+        {
+          "wallMs": 6708.7431,
+          "requestMs": 0.11439999999947759,
+          "mcuVirtualNs": 6940105008,
+          "simulatedNs": 6940105008
+        },
+        {
+          "wallMs": 6809.60485,
+          "requestMs": 0.14030000000002474,
+          "mcuVirtualNs": 7090105009,
+          "simulatedNs": 7090105009
+        },
+        {
+          "wallMs": 6910.7199,
+          "requestMs": 0.11640000000079453,
+          "mcuVirtualNs": 7245105009,
+          "simulatedNs": 7245105009
+        },
+        {
+          "wallMs": 7010.9594,
+          "requestMs": 0.12039999999979045,
+          "mcuVirtualNs": 7395105009,
+          "simulatedNs": 7395105009
+        },
+        {
+          "wallMs": 7111.717500000001,
+          "requestMs": 0.14879999999993743,
+          "mcuVirtualNs": 7540105009,
+          "simulatedNs": 7540105009
+        },
+        {
+          "wallMs": 7212.394249999999,
+          "requestMs": 0.11229999999977736,
+          "mcuVirtualNs": 7705105009,
+          "simulatedNs": 7704305009
+        },
+        {
+          "wallMs": 7313.61555,
+          "requestMs": 0.11610000000018772,
+          "mcuVirtualNs": 7855105009,
+          "simulatedNs": 7855105009
+        },
+        {
+          "wallMs": 7414.0786499999995,
+          "requestMs": 0.126100000000406,
+          "mcuVirtualNs": 7995105009,
+          "simulatedNs": 7995105009
+        },
+        {
+          "wallMs": 7515.1336,
+          "requestMs": 0.13060000000041327,
+          "mcuVirtualNs": 8155105009,
+          "simulatedNs": 8155105009
+        },
+        {
+          "wallMs": 7615.48055,
+          "requestMs": 0.1734999999998763,
+          "mcuVirtualNs": 8305105014,
+          "simulatedNs": 8305105014
+        },
+        {
+          "wallMs": 7716.79335,
+          "requestMs": 0.12190000000009604,
+          "mcuVirtualNs": 8445105014,
+          "simulatedNs": 8445105014
+        },
+        {
+          "wallMs": 7817.451800000001,
+          "requestMs": 0.13180000000011205,
+          "mcuVirtualNs": 8610105014,
+          "simulatedNs": 8610105014
+        },
+        {
+          "wallMs": 7917.7179,
+          "requestMs": 0.1338000000005195,
+          "mcuVirtualNs": 8760105015,
+          "simulatedNs": 8760105015
+        },
+        {
+          "wallMs": 8018.1487,
+          "requestMs": 0.1158000000004904,
+          "mcuVirtualNs": 8905105015,
+          "simulatedNs": 8905105015
+        },
+        {
+          "wallMs": 8119.363450000001,
+          "requestMs": 0.13590000000021973,
+          "mcuVirtualNs": 9045105020,
+          "simulatedNs": 9045105020
+        },
+        {
+          "wallMs": 8220.77845,
+          "requestMs": 0.27990000000136206,
+          "mcuVirtualNs": 9215105020,
+          "simulatedNs": 9215105020
+        },
+        {
+          "wallMs": 8321.503700000001,
+          "requestMs": 0.0775999999987107,
+          "mcuVirtualNs": 9360105020,
+          "simulatedNs": 9360105020
+        },
+        {
+          "wallMs": 8422.021349999999,
+          "requestMs": 0.11670000000049185,
+          "mcuVirtualNs": 9520105020,
+          "simulatedNs": 9519105020
+        },
+        {
+          "wallMs": 8523.197950000002,
+          "requestMs": 0.12709999999970023,
+          "mcuVirtualNs": 9670105020,
+          "simulatedNs": 9669305020
+        },
+        {
+          "wallMs": 8625.003850000001,
+          "requestMs": 0.14390000000094005,
+          "mcuVirtualNs": 9815105020,
+          "simulatedNs": 9815105020
+        },
+        {
+          "wallMs": 8725.35345,
+          "requestMs": 0.11590000000069267,
+          "mcuVirtualNs": 9960105020,
+          "simulatedNs": 9960105020
+        },
+        {
+          "wallMs": 8826.308850000001,
+          "requestMs": 0.16810000000077707,
+          "mcuVirtualNs": 10120105020,
+          "simulatedNs": 10120105020
+        }
+      ],
+      "wallMs": 3048.1718500000015,
+      "circuitRate": 1.4992593075091871,
+      "mcuRate": 1.4992593075091871,
+      "circuitWithinTolerance": true,
+      "mcuWithinTolerance": true,
+      "pause": {
+        "paused": {
+          "wallMs": 8826.8446,
+          "requestMs": 0.13980000000083237,
+          "mcuVirtualNs": 10120105020,
+          "simulatedNs": 10120105020
+        },
+        "stillPaused": {
+          "wallMs": 9128.74845,
+          "requestMs": 0.2830999999987398,
+          "mcuVirtualNs": 10120105020,
+          "simulatedNs": 10120105020
+        }
+      }
+    },
+    {
+      "factor": 2,
+      "samples": [
+        {
+          "wallMs": 10131.027549999999,
+          "requestMs": 0.4747000000006665,
+          "mcuVirtualNs": 11760105032,
+          "simulatedNs": 11760105032
+        },
+        {
+          "wallMs": 10231.822250000001,
+          "requestMs": 0.15210000000115542,
+          "mcuVirtualNs": 11920105032,
+          "simulatedNs": 11920105032
+        },
+        {
+          "wallMs": 10334.276399999999,
+          "requestMs": 0.12839999999960128,
+          "mcuVirtualNs": 12085105032,
+          "simulatedNs": 12085105032
+        },
+        {
+          "wallMs": 10434.71775,
+          "requestMs": 0.13990000000012515,
+          "mcuVirtualNs": 12250105032,
+          "simulatedNs": 12250105032
+        },
+        {
+          "wallMs": 10544.9915,
+          "requestMs": 0.19099999999889405,
+          "mcuVirtualNs": 12380105032,
+          "simulatedNs": 12380105032
+        },
+        {
+          "wallMs": 10646.967799999999,
+          "requestMs": 0.13400000000001455,
+          "mcuVirtualNs": 12550105038,
+          "simulatedNs": 12550105038
+        },
+        {
+          "wallMs": 10747.78425,
+          "requestMs": 0.10950000000048021,
+          "mcuVirtualNs": 12710105038,
+          "simulatedNs": 12710105038
+        },
+        {
+          "wallMs": 10848.0078,
+          "requestMs": 0.15560000000004948,
+          "mcuVirtualNs": 12875105038,
+          "simulatedNs": 12875105038
+        },
+        {
+          "wallMs": 10948.6907,
+          "requestMs": 0.21060000000034051,
+          "mcuVirtualNs": 13030105038,
+          "simulatedNs": 13030105038
+        },
+        {
+          "wallMs": 11050.014149999999,
+          "requestMs": 0.14629999999851862,
+          "mcuVirtualNs": 13180105038,
+          "simulatedNs": 13180105038
+        },
+        {
+          "wallMs": 11153.1269,
+          "requestMs": 0.1610000000000582,
+          "mcuVirtualNs": 13325105038,
+          "simulatedNs": 13325105038
+        },
+        {
+          "wallMs": 11253.55685,
+          "requestMs": 0.12190000000009604,
+          "mcuVirtualNs": 13465105038,
+          "simulatedNs": 13465105038
+        },
+        {
+          "wallMs": 11354.848450000001,
+          "requestMs": 0.1393000000007305,
+          "mcuVirtualNs": 13680105038,
+          "simulatedNs": 13680105038
+        },
+        {
+          "wallMs": 11457.8002,
+          "requestMs": 0.20420000000012806,
+          "mcuVirtualNs": 13835105038,
+          "simulatedNs": 13835105038
+        },
+        {
+          "wallMs": 11558.5267,
+          "requestMs": 0.24420000000100117,
+          "mcuVirtualNs": 13980105038,
+          "simulatedNs": 13980105038
+        },
+        {
+          "wallMs": 11658.91185,
+          "requestMs": 0.16649999999935972,
+          "mcuVirtualNs": 14160105038,
+          "simulatedNs": 14160105038
+        },
+        {
+          "wallMs": 11759.8564,
+          "requestMs": 0.2003999999997177,
+          "mcuVirtualNs": 14315105038,
+          "simulatedNs": 14315105038
+        },
+        {
+          "wallMs": 11861.32405,
+          "requestMs": 0.12769999999909487,
+          "mcuVirtualNs": 14475105038,
+          "simulatedNs": 14475105038
+        },
+        {
+          "wallMs": 11962.180250000001,
+          "requestMs": 0.14090000000032887,
+          "mcuVirtualNs": 14665105039,
+          "simulatedNs": 14665105039
+        },
+        {
+          "wallMs": 12062.47695,
+          "requestMs": 0.1261000000013155,
+          "mcuVirtualNs": 14860105044,
+          "simulatedNs": 14860105044
+        },
+        {
+          "wallMs": 12163.04315,
+          "requestMs": 0.2543000000005122,
+          "mcuVirtualNs": 15050105044,
+          "simulatedNs": 15050105044
+        },
+        {
+          "wallMs": 12263.83135,
+          "requestMs": 0.15090000000054715,
+          "mcuVirtualNs": 15195105044,
+          "simulatedNs": 15195105044
+        },
+        {
+          "wallMs": 12366.301200000002,
+          "requestMs": 0.14840000000003783,
+          "mcuVirtualNs": 15380105044,
+          "simulatedNs": 15380105044
+        },
+        {
+          "wallMs": 12467.489300000001,
+          "requestMs": 0.1334000000006199,
+          "mcuVirtualNs": 15515105044,
+          "simulatedNs": 15515105044
+        },
+        {
+          "wallMs": 12567.50175,
+          "requestMs": 0.14309999999932188,
+          "mcuVirtualNs": 15690105044,
+          "simulatedNs": 15690105044
+        },
+        {
+          "wallMs": 12668.1426,
+          "requestMs": 0.13800000000082946,
+          "mcuVirtualNs": 15850105044,
+          "simulatedNs": 15850105044
+        },
+        {
+          "wallMs": 12769.12775,
+          "requestMs": 0.12629999999990105,
+          "mcuVirtualNs": 16055105044,
+          "simulatedNs": 16055105044
+        },
+        {
+          "wallMs": 12870.0586,
+          "requestMs": 0.12559999999939464,
+          "mcuVirtualNs": 16215105044,
+          "simulatedNs": 16215105044
+        },
+        {
+          "wallMs": 12971.99415,
+          "requestMs": 0.1150999999990745,
+          "mcuVirtualNs": 16365105045,
+          "simulatedNs": 16365105045
+        },
+        {
+          "wallMs": 13074.180349999999,
+          "requestMs": 0.11830000000009022,
+          "mcuVirtualNs": 16485105045,
+          "simulatedNs": 16485105045
+        },
+        {
+          "wallMs": 13175.886050000001,
+          "requestMs": 0.16269999999894935,
+          "mcuVirtualNs": 16645105045,
+          "simulatedNs": 16645105045
+        }
+      ],
+      "wallMs": 3044.858500000002,
+      "circuitRate": 1.604343851446626,
+      "mcuRate": 1.604343851446626,
+      "circuitWithinTolerance": false,
+      "mcuWithinTolerance": false,
+      "pause": {
+        "paused": {
+          "wallMs": 13176.310300000001,
+          "requestMs": 0.12920000000121945,
+          "mcuVirtualNs": 16645105045,
+          "simulatedNs": 16645105045
+        },
+        "stillPaused": {
+          "wallMs": 13477.11195,
+          "requestMs": 0.2703000000001339,
+          "mcuVirtualNs": 16645105045,
+          "simulatedNs": 16645105045
+        }
+      }
+    },
+    {
+      "factor": 2.5,
+      "samples": [
+        {
+          "wallMs": 14477.71995,
+          "requestMs": 0.19629999999961,
+          "mcuVirtualNs": 18440105104,
+          "simulatedNs": 18440105104
+        },
+        {
+          "wallMs": 14578.32265,
+          "requestMs": 0.27230000000054133,
+          "mcuVirtualNs": 18645105104,
+          "simulatedNs": 18645105104
+        },
+        {
+          "wallMs": 14679.191200000001,
+          "requestMs": 0.1478000000006432,
+          "mcuVirtualNs": 18835105109,
+          "simulatedNs": 18835105109
+        },
+        {
+          "wallMs": 14780.091349999999,
+          "requestMs": 0.12449999999989814,
+          "mcuVirtualNs": 19025105109,
+          "simulatedNs": 19025105109
+        },
+        {
+          "wallMs": 14881.0307,
+          "requestMs": 0.13119999999980791,
+          "mcuVirtualNs": 19205105109,
+          "simulatedNs": 19205105109
+        },
+        {
+          "wallMs": 14982.3373,
+          "requestMs": 0.11480000000119617,
+          "mcuVirtualNs": 19385105110,
+          "simulatedNs": 19385105110
+        },
+        {
+          "wallMs": 15082.89225,
+          "requestMs": 0.13370000000031723,
+          "mcuVirtualNs": 19570105115,
+          "simulatedNs": 19570105115
+        },
+        {
+          "wallMs": 15184.375,
+          "requestMs": 0.11240000000179862,
+          "mcuVirtualNs": 19745105115,
+          "simulatedNs": 19745105115
+        },
+        {
+          "wallMs": 15284.8894,
+          "requestMs": 0.12919999999940046,
+          "mcuVirtualNs": 19930105115,
+          "simulatedNs": 19930105115
+        },
+        {
+          "wallMs": 15385.688849999999,
+          "requestMs": 0.14609999999993306,
+          "mcuVirtualNs": 20100105116,
+          "simulatedNs": 20100105116
+        },
+        {
+          "wallMs": 15486.246,
+          "requestMs": 0.1617999999998574,
+          "mcuVirtualNs": 20255105116,
+          "simulatedNs": 20255105116
+        },
+        {
+          "wallMs": 15586.8102,
+          "requestMs": 0.12380000000121072,
+          "mcuVirtualNs": 20375105116,
+          "simulatedNs": 20375105116
+        },
+        {
+          "wallMs": 15687.77665,
+          "requestMs": 0.14090000000032887,
+          "mcuVirtualNs": 20565105116,
+          "simulatedNs": 20565105116
+        },
+        {
+          "wallMs": 15788.67675,
+          "requestMs": 0.14589999999952852,
+          "mcuVirtualNs": 20730105116,
+          "simulatedNs": 20730105116
+        },
+        {
+          "wallMs": 15889.2574,
+          "requestMs": 0.1481999999996333,
+          "mcuVirtualNs": 20880105116,
+          "simulatedNs": 20880105116
+        },
+        {
+          "wallMs": 15990.03685,
+          "requestMs": 0.1471000000001368,
+          "mcuVirtualNs": 21040105121,
+          "simulatedNs": 21040105121
+        },
+        {
+          "wallMs": 16090.56325,
+          "requestMs": 0.12550000000010186,
+          "mcuVirtualNs": 21195105121,
+          "simulatedNs": 21195105121
+        },
+        {
+          "wallMs": 16202.59445,
+          "requestMs": 0.12769999999909487,
+          "mcuVirtualNs": 21300105121,
+          "simulatedNs": 21300105121
+        },
+        {
+          "wallMs": 16303.3606,
+          "requestMs": 0.12619999999878928,
+          "mcuVirtualNs": 21485105122,
+          "simulatedNs": 21485105122
+        },
+        {
+          "wallMs": 16403.5683,
+          "requestMs": 0.11460000000079162,
+          "mcuVirtualNs": 21655105122,
+          "simulatedNs": 21655105122
+        },
+        {
+          "wallMs": 16504.943,
+          "requestMs": 0.11779999999998836,
+          "mcuVirtualNs": 21825105127,
+          "simulatedNs": 21825105127
+        },
+        {
+          "wallMs": 16606.51715,
+          "requestMs": 0.17289999999775318,
+          "mcuVirtualNs": 22035105127,
+          "simulatedNs": 22035105127
+        },
+        {
+          "wallMs": 16707.083899999998,
+          "requestMs": 0.1231999999981781,
+          "mcuVirtualNs": 22225105127,
+          "simulatedNs": 22225105127
+        },
+        {
+          "wallMs": 16807.7327,
+          "requestMs": 0.1069999999999709,
+          "mcuVirtualNs": 22390105128,
+          "simulatedNs": 22390105128
+        },
+        {
+          "wallMs": 16908.3174,
+          "requestMs": 0.11600000000180444,
+          "mcuVirtualNs": 22540105128,
+          "simulatedNs": 22540105128
+        },
+        {
+          "wallMs": 17008.89575,
+          "requestMs": 0.1393000000025495,
+          "mcuVirtualNs": 22700105128,
+          "simulatedNs": 22700105128
+        },
+        {
+          "wallMs": 17109.44085,
+          "requestMs": 0.11709999999948195,
+          "mcuVirtualNs": 22860105128,
+          "simulatedNs": 22860105128
+        },
+        {
+          "wallMs": 17209.8476,
+          "requestMs": 0.12919999999940046,
+          "mcuVirtualNs": 23040105128,
+          "simulatedNs": 23040105128
+        },
+        {
+          "wallMs": 17310.406199999998,
+          "requestMs": 0.1283999999977823,
+          "mcuVirtualNs": 23220105133,
+          "simulatedNs": 23220105133
+        },
+        {
+          "wallMs": 17411.735099999998,
+          "requestMs": 0.13320000000021537,
+          "mcuVirtualNs": 23405105133,
+          "simulatedNs": 23405105133
+        },
+        {
+          "wallMs": 17512.613449999997,
+          "requestMs": 0.12629999999990105,
+          "mcuVirtualNs": 23550105134,
+          "simulatedNs": 23550105134
+        }
+      ],
+      "wallMs": 3034.8934999999965,
+      "circuitRate": 1.6837493737424414,
+      "mcuRate": 1.6837493737424414,
+      "circuitWithinTolerance": false,
+      "mcuWithinTolerance": false,
+      "pause": {
+        "paused": {
+          "wallMs": 17512.99865,
+          "requestMs": 0.12349999999787542,
+          "mcuVirtualNs": 23555105134,
+          "simulatedNs": 23555105134
+        },
+        "stillPaused": {
+          "wallMs": 17814.48485,
+          "requestMs": 0.21749999999883585,
+          "mcuVirtualNs": 23555105134,
+          "simulatedNs": 23555105134
+        }
+      }
+    },
+    {
+      "factor": 3,
+      "samples": [
+        {
+          "wallMs": 18815.85195,
+          "requestMs": 0.24309999999968568,
+          "mcuVirtualNs": 25325105145,
+          "simulatedNs": 25325105145
+        },
+        {
+          "wallMs": 18916.66505,
+          "requestMs": 0.17809999999735737,
+          "mcuVirtualNs": 25500105145,
+          "simulatedNs": 25500105145
+        },
+        {
+          "wallMs": 19018.0575,
+          "requestMs": 0.10940000000118744,
+          "mcuVirtualNs": 25680105145,
+          "simulatedNs": 25680105145
+        },
+        {
+          "wallMs": 19118.952299999997,
+          "requestMs": 0.12519999999858555,
+          "mcuVirtualNs": 25840105146,
+          "simulatedNs": 25840105146
+        },
+        {
+          "wallMs": 19220.0304,
+          "requestMs": 0.13220000000001164,
+          "mcuVirtualNs": 26015105146,
+          "simulatedNs": 26015105146
+        },
+        {
+          "wallMs": 19320.33555,
+          "requestMs": 0.10970000000088476,
+          "mcuVirtualNs": 26190105146,
+          "simulatedNs": 26190105146
+        },
+        {
+          "wallMs": 19421.27255,
+          "requestMs": 0.13009999999849242,
+          "mcuVirtualNs": 26375105146,
+          "simulatedNs": 26375105146
+        },
+        {
+          "wallMs": 19522.3405,
+          "requestMs": 0.19700000000011642,
+          "mcuVirtualNs": 26525105151,
+          "simulatedNs": 26525105151
+        },
+        {
+          "wallMs": 19622.766349999998,
+          "requestMs": 0.1084999999984575,
+          "mcuVirtualNs": 26695105151,
+          "simulatedNs": 26695105151
+        },
+        {
+          "wallMs": 19724.0618,
+          "requestMs": 0.1088000000017928,
+          "mcuVirtualNs": 26870105151,
+          "simulatedNs": 26870105151
+        },
+        {
+          "wallMs": 19824.737549999998,
+          "requestMs": 0.11650000000008731,
+          "mcuVirtualNs": 27035105151,
+          "simulatedNs": 27035105151
+        },
+        {
+          "wallMs": 19926.12645,
+          "requestMs": 0.12490000000252621,
+          "mcuVirtualNs": 27200105151,
+          "simulatedNs": 27200105151
+        },
+        {
+          "wallMs": 20027.17065,
+          "requestMs": 0.12410000000090804,
+          "mcuVirtualNs": 27370105151,
+          "simulatedNs": 27370105151
+        },
+        {
+          "wallMs": 20128.6492,
+          "requestMs": 0.11260000000038417,
+          "mcuVirtualNs": 27555105152,
+          "simulatedNs": 27555105152
+        },
+        {
+          "wallMs": 20229.1526,
+          "requestMs": 0.12519999999858555,
+          "mcuVirtualNs": 27735105152,
+          "simulatedNs": 27735105152
+        },
+        {
+          "wallMs": 20330.3028,
+          "requestMs": 0.1264000000010128,
+          "mcuVirtualNs": 27905105157,
+          "simulatedNs": 27905105157
+        },
+        {
+          "wallMs": 20431.6235,
+          "requestMs": 0.129400000001624,
+          "mcuVirtualNs": 28075105157,
+          "simulatedNs": 28075105157
+        },
+        {
+          "wallMs": 20542.252650000002,
+          "requestMs": 0.1257000000005064,
+          "mcuVirtualNs": 28205105157,
+          "simulatedNs": 28205105157
+        },
+        {
+          "wallMs": 20642.7575,
+          "requestMs": 0.11920000000100117,
+          "mcuVirtualNs": 28365105157,
+          "simulatedNs": 28365105157
+        },
+        {
+          "wallMs": 20743.28725,
+          "requestMs": 0.13430000000153086,
+          "mcuVirtualNs": 28510105157,
+          "simulatedNs": 28510105157
+        },
+        {
+          "wallMs": 20844.639000000003,
+          "requestMs": 0.1320000000014261,
+          "mcuVirtualNs": 28660105157,
+          "simulatedNs": 28660105157
+        },
+        {
+          "wallMs": 20944.8447,
+          "requestMs": 0.14539999999760767,
+          "mcuVirtualNs": 28810105157,
+          "simulatedNs": 28810105157
+        },
+        {
+          "wallMs": 21047.3302,
+          "requestMs": 0.1437999999980093,
+          "mcuVirtualNs": 28975105157,
+          "simulatedNs": 28975105157
+        },
+        {
+          "wallMs": 21147.96565,
+          "requestMs": 0.13209999999889988,
+          "mcuVirtualNs": 29140105158,
+          "simulatedNs": 29140105158
+        },
+        {
+          "wallMs": 21249.83765,
+          "requestMs": 0.1455000000023574,
+          "mcuVirtualNs": 29215105158,
+          "simulatedNs": 29215105158
+        },
+        {
+          "wallMs": 21350.87855,
+          "requestMs": 0.11769999999887659,
+          "mcuVirtualNs": 29395105163,
+          "simulatedNs": 29395105163
+        },
+        {
+          "wallMs": 21451.43195,
+          "requestMs": 0.1150999999990745,
+          "mcuVirtualNs": 29590105163,
+          "simulatedNs": 29590105163
+        },
+        {
+          "wallMs": 21551.9576,
+          "requestMs": 0.09179999999832944,
+          "mcuVirtualNs": 29735105163,
+          "simulatedNs": 29735105163
+        },
+        {
+          "wallMs": 21652.71485,
+          "requestMs": 0.12529999999969732,
+          "mcuVirtualNs": 29880105163,
+          "simulatedNs": 29880105163
+        },
+        {
+          "wallMs": 21752.6829,
+          "requestMs": 0.14959999999700813,
+          "mcuVirtualNs": 30035105163,
+          "simulatedNs": 30035105163
+        },
+        {
+          "wallMs": 21853.6792,
+          "requestMs": 0.1110000000007858,
+          "mcuVirtualNs": 30225105163,
+          "simulatedNs": 30225105163
+        }
+      ],
+      "wallMs": 3037.8272499999985,
+      "circuitRate": 1.6129949515727078,
+      "mcuRate": 1.6129949515727078,
+      "circuitWithinTolerance": false,
+      "mcuWithinTolerance": false,
+      "pause": {
+        "paused": {
+          "wallMs": 21854.002,
+          "requestMs": 0.09519999999974971,
+          "mcuVirtualNs": 30225105163,
+          "simulatedNs": 30225105163
+        },
+        "stillPaused": {
+          "wallMs": 22154.3679,
+          "requestMs": 0.2407999999995809,
+          "mcuVirtualNs": 30225105163,
+          "simulatedNs": 30225105163
+        }
+      }
+    }
+  ],
+  "hashes": {
+    "core": "9c4439e9b7a968cf6a79a4086ab71b41d3372a3724f633f0121ce0dd2e24ba56",
+    "qemu": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "dll": "de2e6da6c4b7c1e4ef615cb68ed406b269c3ae2cb4cdcc0d8eacffe67c9aae2b",
+    "firmware": "9e7fb7080655313a6dc35e7ae510bb1cb3bae0318c8171f90055cc62888d95f3",
+    "adapter": "4b289af51f4b459c0d50b9446caf41af63b9b61eacaf4e3b29138a2cff00a109"
+  },
+  "firmware": "C:\\SourceCode\\LasecSimul\\engine\\benchmarks\\firmware\\stm32\\build\\irq-100k.elf",
+  "firmwareText": "[BENCH] irq 100 kHz\r\n[V] 167820\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n[V] 167830\r\n",
+  "fiberConfirmed": true,
+  "measuredFiveFactorsWithinTolerance": false,
+  "coreLog": "[Core] IPC escutando em 'lasecsimul-board-28616'\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ssd1306.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/sh1107.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/hd44780.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/aip31068_i2c.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ili9341.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/st7735.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/st7789.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/gc9a01a.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/pcf8833.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/pcd8544.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ks0108.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/max72xx_matrix.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ws2812.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/servo.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/audio_out.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/transformer.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/diac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/scr.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/triac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/bjt.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/mosfet.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/jfet.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/buffer.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/and_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/or_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/xor_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/counter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bin_counter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/full_adder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/magnitude_comp.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/shift_reg.lsdevice declara abiVersion 4.3, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/function.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_d.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_t.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_rs.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_jk.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/latch_d.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/memory.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/dynamic_memory.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/i2c_ram.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/mux.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/demux.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bcd_to_dec.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/dec_to_bcd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bcd_to_7seg.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/i2c_to_parallel.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/adc.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/dac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/seven_segment_bcd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/lm555.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/subtractor.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/multiplier.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/divider.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/shifter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/negator.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/minmax.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/absolute.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bit_adder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/register.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/random.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/decoder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/priority_encoder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bit_selector.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/ldr.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/thermistor.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/rtd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/thermocouple.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/strain.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/sr04.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/dht22.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/ds1621.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/ds18b20.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/ky023.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/ky040.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/touchpad.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/ds1307.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/serialterm.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/lasecplot.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/serialport.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/sdcard.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/esp01.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\espressif-esp32/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\espressif-esp32s3/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\st-stm32f405/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[LQEMU_HOST] start 000001B5C0F70130 thread=29468\r\n[LQEMU_HOST] carregou 00007FFFC4650000 thread=29468\r\n[LQEMU_HOST] lqemu_main entra 000001B5C0F54050 thread=4992\r\n[LQEMU_HOST] fibra criada 000001B5CD0399C0 thread=29484\r\n[LQEMU_HOST] stop 000001B5C0F70130 thread=29484\r\n[LQEMU_HOST] fibra encerrando 000001B5C0F70130 thread=29484\r\n[LQEMU_HOST] fibra finalizada 000001B5C0F70130 thread=29484\r\n[LQEMU_HOST] shutdown 000001B5C0F70130 thread=29484\r\n[LQEMU_HOST] shutdown pedido 000001B5C0F70130 thread=29484\r\n[LQEMU_HOST] lqemu_main voltou 000001B5C0F54050 thread=4992\r\n[LQEMU_HOST] main thread joined 000001B5C0F70130 thread=29484\r\n[LQEMU_HOST] release 000001B5C0F70130 thread=29484\r\n"
+}

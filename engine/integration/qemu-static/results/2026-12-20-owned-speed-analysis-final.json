@@ -1,0 +1,46 @@
+{
+  "signalIntervalsEqual": false,
+  "factorIntervalsStable": true,
+  "signalDifferences": [
+    {
+      "factor": 1,
+      "domain": "systick",
+      "field": "medianNs",
+      "disabled": 999999,
+      "enabled": 1000000
+    },
+    {
+      "factor": 1.5,
+      "domain": "systick",
+      "field": "medianNs",
+      "disabled": 999999,
+      "enabled": 1000000
+    },
+    {
+      "factor": 2,
+      "domain": "systick",
+      "field": "medianNs",
+      "disabled": 999999,
+      "enabled": 1000000
+    },
+    {
+      "factor": 2.5,
+      "domain": "systick",
+      "field": "medianNs",
+      "disabled": 999999,
+      "enabled": 1000000
+    },
+    {
+      "factor": 3,
+      "domain": "systick",
+      "field": "medianNs",
+      "disabled": 999999,
+      "enabled": 1000000
+    }
+  ],
+  "scope": "Read-only analysis of immutable six-case runtime campaign; original exact-equality failure retained. No new runtime claimed.",
+  "campaignSha256": "d6f671d3eef33fa51531eaea71a51310b400854d971c0e4764fe08728ecc712a",
+  "analyzerSha256": "812a23fa04500198ef9f1fc5941159936e2ddcbe8bd345181aa05d8e54f4a285",
+  "functionalCasesPassed": true,
+  "passed": false
+}

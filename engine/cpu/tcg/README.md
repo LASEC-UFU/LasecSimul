@@ -550,3 +550,24 @@ argumentos de build, aceite, inventário e saída. O oráculo independente é
 `snapshot_temporal_oracle.py`; os arquivos `temporal-*.bin` são variantes
 sintéticas explicitamente identificadas. Aplicação completa de timers,
 contagem/fase, política de serviços e load atômico continuam pendentes.
+
+## Runner experimental na fibra do Core
+
+`module_runner.c` liga o runner ARM, a fila própria e o SysTick real à fibra
+proprietária, com `LASECSIMUL_LQEMU_OWNED_RUNNER=1`. O padrão permanece
+desligado. A composição isolada é feita por `build_owned_runner.py`; não
+registra uma tabela pública parcial nem promove os binários de produção.
+Operações de SysTick vindas do I/O são encaminhadas inteiras por `run_on_cpu`,
+preservando BQL, proprietário e a transação. Um sentinela integra os prazos
+da fila própria aos timers nativos. WFI não conta instruções ao avançar tempo.
+
+`test_owned_runner.py` valida a mesma DLL com a opção desligada/ligada,
+recargas, 64 autotestes de firmware por execução e limpeza negociada.
+`test_owned_speed.py` mede os cinco fatores na mesma CPU em execução e
+compara SysTick/UART/PWM nos pinos, além de ritmo ocioso e IRQ100k.
+A primeira campanha de velocidade teve seis casos funcionais aprovados,
+mas falhou na igualdade exata do SysTick (diferença de mediana de 1 ns).
+Também revelou regressão de desempenho em IRQ100k, sem alcançar 3,00x.
+Esses resultados não autorizam promoção ou aceite sistêmico; detalhes e
+relatórios estão no documento 85. Criação/destruição completa, save/load,
+tabela pública, áudio/DMA e múltiplas placas continuam abertos.

@@ -1,0 +1,576 @@
+{
+  "passed": true,
+  "requestedFactors": [
+    1,
+    1.5,
+    2,
+    2.5,
+    3
+  ],
+  "runs": [
+    {
+      "factor": 1,
+      "before": {
+        "mcuVirtualNs": 741599913,
+        "simulatedNs": 741569835
+      },
+      "after": {
+        "mcuVirtualNs": 783624913,
+        "simulatedNs": 783624913
+      },
+      "measured": {
+        "systick": {
+          "edges": 20,
+          "medianNs": 1000000,
+          "outsideTolerance": 0
+        },
+        "uart": {
+          "edges": 79,
+          "medianBitNs": 8678
+        },
+        "pwm": {
+          "edges": 41,
+          "highNs": 24404,
+          "periodNs": 100000,
+          "deadTimeNs": [
+            596,
+            596
+          ]
+        }
+      },
+      "newFailures": 0
+    },
+    {
+      "factor": 1.5,
+      "before": {
+        "mcuVirtualNs": 783899913,
+        "simulatedNs": 783833853
+      },
+      "after": {
+        "mcuVirtualNs": 824199913,
+        "simulatedNs": 824162461
+      },
+      "measured": {
+        "systick": {
+          "edges": 22,
+          "medianNs": 1000000,
+          "outsideTolerance": 0
+        },
+        "uart": {
+          "edges": 79,
+          "medianBitNs": 8678
+        },
+        "pwm": {
+          "edges": 54,
+          "highNs": 24404,
+          "periodNs": 100000,
+          "deadTimeNs": [
+            596,
+            596
+          ]
+        }
+      },
+      "newFailures": 0
+    },
+    {
+      "factor": 2,
+      "before": {
+        "mcuVirtualNs": 824399913,
+        "simulatedNs": 824399913
+      },
+      "after": {
+        "mcuVirtualNs": 866900509,
+        "simulatedNs": 866900509
+      },
+      "measured": {
+        "systick": {
+          "edges": 21,
+          "medianNs": 1000000,
+          "outsideTolerance": 0
+        },
+        "uart": {
+          "edges": 79,
+          "medianBitNs": 8678
+        },
+        "pwm": {
+          "edges": 127,
+          "highNs": 24404,
+          "periodNs": 100000,
+          "deadTimeNs": [
+            596,
+            596
+          ]
+        }
+      },
+      "newFailures": 0
+    },
+    {
+      "factor": 2.5,
+      "before": {
+        "mcuVirtualNs": 867224913,
+        "simulatedNs": 867224913
+      },
+      "after": {
+        "mcuVirtualNs": 903925509,
+        "simulatedNs": 903924913
+      },
+      "measured": {
+        "systick": {
+          "edges": 24,
+          "medianNs": 1000000,
+          "outsideTolerance": 0
+        },
+        "uart": {
+          "edges": 79,
+          "medianBitNs": 8678
+        },
+        "pwm": {
+          "edges": 20,
+          "highNs": 24404,
+          "periodNs": 100000,
+          "deadTimeNs": [
+            596,
+            596
+          ]
+        }
+      },
+      "newFailures": 0
+    },
+    {
+      "factor": 3,
+      "before": {
+        "mcuVirtualNs": 903925509,
+        "simulatedNs": 903924913
+      },
+      "after": {
+        "mcuVirtualNs": 936099913,
+        "simulatedNs": 936099913
+      },
+      "measured": {
+        "systick": {
+          "edges": 17,
+          "medianNs": 1000000,
+          "outsideTolerance": 0
+        },
+        "uart": {
+          "edges": 79,
+          "medianBitNs": 8678
+        },
+        "pwm": {
+          "edges": 32,
+          "highNs": 24404,
+          "periodNs": 100000,
+          "deadTimeNs": [
+            596,
+            596
+          ]
+        }
+      },
+      "newFailures": 0
+    }
+  ],
+  "checks": [
+    {
+      "label": "firmware completed before signal measurements",
+      "passed": true
+    },
+    {
+      "label": "firmware relogio_hsi",
+      "passed": true
+    },
+    {
+      "label": "firmware relogio_pll",
+      "passed": true
+    },
+    {
+      "label": "firmware reinicio",
+      "passed": true
+    },
+    {
+      "label": "firmware gpio",
+      "passed": true
+    },
+    {
+      "label": "firmware dreno_aberto_e_pulls",
+      "passed": true
+    },
+    {
+      "label": "firmware modo_analogico",
+      "passed": true
+    },
+    {
+      "label": "firmware clock_da_porta",
+      "passed": true
+    },
+    {
+      "label": "firmware lckr",
+      "passed": true
+    },
+    {
+      "label": "firmware exti_bordas",
+      "passed": true
+    },
+    {
+      "label": "firmware exti_pendente",
+      "passed": true
+    },
+    {
+      "label": "firmware nvic_prioridade",
+      "passed": true
+    },
+    {
+      "label": "firmware systick",
+      "passed": true
+    },
+    {
+      "label": "firmware wfi",
+      "passed": true
+    },
+    {
+      "label": "firmware fpu",
+      "passed": true
+    },
+    {
+      "label": "firmware falhas",
+      "passed": true
+    },
+    {
+      "label": "firmware hardfault",
+      "passed": true
+    },
+    {
+      "label": "firmware sonda_de_endereco",
+      "passed": true
+    },
+    {
+      "label": "firmware acesso_desalinhado",
+      "passed": true
+    },
+    {
+      "label": "firmware instrucoes",
+      "passed": true
+    },
+    {
+      "label": "firmware mpu",
+      "passed": true
+    },
+    {
+      "label": "firmware fpu_arredondamento",
+      "passed": true
+    },
+    {
+      "label": "firmware fpu_na_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "firmware troca_de_tarefas",
+      "passed": true
+    },
+    {
+      "label": "firmware interrupcoes_aninhadas",
+      "passed": true
+    },
+    {
+      "label": "firmware sono_na_saida",
+      "passed": true
+    },
+    {
+      "label": "firmware uart_115200_8N1",
+      "passed": true
+    },
+    {
+      "label": "firmware uart_921600_8E2",
+      "passed": true
+    },
+    {
+      "label": "firmware uart_9600_7O1",
+      "passed": true
+    },
+    {
+      "label": "firmware uart_57600_9N1",
+      "passed": true
+    },
+    {
+      "label": "firmware uart_overrun",
+      "passed": true
+    },
+    {
+      "label": "firmware espera_contada",
+      "passed": true
+    },
+    {
+      "label": "firmware timer_periodo",
+      "passed": true
+    },
+    {
+      "label": "firmware pwm_medido",
+      "passed": true
+    },
+    {
+      "label": "firmware timer_pulso_unico",
+      "passed": true
+    },
+    {
+      "label": "firmware wfe",
+      "passed": true
+    },
+    {
+      "label": "firmware timer_encoder",
+      "passed": true
+    },
+    {
+      "label": "firmware timer_relogio_externo",
+      "passed": true
+    },
+    {
+      "label": "firmware timer_break",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_modo0",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_modo1",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_modo2",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_modo3",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_16_bits",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_lsb_primeiro",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_so_recebe",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_crc",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_overrun",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_modf",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_dma",
+      "passed": true
+    },
+    {
+      "label": "firmware rcc_reset_de_um",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_memoria_100k",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_memoria_400k",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_sem_resposta",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_dma",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_escravo_recebe",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_escravo_envia",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_scl_seguro",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_dual_e_geral",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_10_bits",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_barramento_ocupado",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_arbitragem",
+      "passed": true
+    },
+    {
+      "label": "firmware adc",
+      "passed": true
+    },
+    {
+      "label": "firmware adc_timer_dma",
+      "passed": true
+    },
+    {
+      "label": "1: virtual SysTick, UART, PWM and dead time within original tolerances",
+      "passed": true
+    },
+    {
+      "label": "1: circuit and MCU clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "1.5: virtual SysTick, UART, PWM and dead time within original tolerances",
+      "passed": true
+    },
+    {
+      "label": "1.5: circuit and MCU clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "2: virtual SysTick, UART, PWM and dead time within original tolerances",
+      "passed": true
+    },
+    {
+      "label": "2: circuit and MCU clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "2.5: virtual SysTick, UART, PWM and dead time within original tolerances",
+      "passed": true
+    },
+    {
+      "label": "2.5: circuit and MCU clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "3: virtual SysTick, UART, PWM and dead time within original tolerances",
+      "passed": true
+    },
+    {
+      "label": "3: circuit and MCU clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "native owner fiber observed",
+      "passed": true
+    }
+  ],
+  "scope": "One connected STM32, same firmware and dynamic pacing: virtual SysTick, UART and complementary PWM pin intervals. No audio/DMA/multiple-board or achieved-rate acceptance.",
+  "fixtureSha256": "0f576698327c1c58b84c227d010f63c7be279fd10c91bdd5640d2ef3adae1f9c",
+  "boardFixtureSha256": "5a7bd2bf13a72cc73d48e17d6f320d3b403a88baf745e09efa4fa8f075b9bf15",
+  "environment": {
+    "LASECSIMUL_ESP32_TIMING": "exact",
+    "LASECSIMUL_LQEMU_BITBAND": "owned",
+    "LASECSIMUL_LQEMU_CLOCK": "rational",
+    "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+    "LASECSIMUL_LQEMU_CPU_TCG_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+    "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+    "LASECSIMUL_LQEMU_MEMORY": "owned",
+    "LASECSIMUL_LQEMU_OWNED_RUNNER": "1",
+    "LASECSIMUL_LQEMU_RCU_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_RCU_STOP": "1",
+    "LASECSIMUL_LQEMU_STORAGE": "owned",
+    "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+    "LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+    "LASECSIMUL_LQEMU_TLB": "owned",
+    "LASECSIMUL_LQEMU_TRACE": "1",
+    "LASECSIMUL_QEMU_INPROC": "fiber"
+  },
+  "hashes": {
+    "core": "9c4439e9b7a968cf6a79a4086ab71b41d3372a3724f633f0121ce0dd2e24ba56",
+    "qemu": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "dll": "de2e6da6c4b7c1e4ef615cb68ed406b269c3ae2cb4cdcc0d8eacffe67c9aae2b",
+    "firmware": "b358a9acef3d3460777f9960237e6f4ef6d63b4ced27f44ce96d1c952416981a"
+  },
+  "firmwareTests": [
+    "[T] relogio_hsi OK 115 bytes em 10 ms a 16 MHz",
+    "[T] relogio_pll OK 168 MHz pelo PLL do HSE",
+    "[T] reinicio OK RCC_CSR=14000000",
+    "[T] gpio OK alto=1 baixo=1 set_ganha=1 bitband=1",
+    "[T] dreno_aberto_e_pulls OK pull_up=1 pull_down=1 dreno=1",
+    "[T] modo_analogico OK analogico=0 entrada=1",
+    "[T] clock_da_porta OK desligado=00000000 ligado=00000000",
+    "[T] lckr OK MODER=0000003f LCKR=00010008",
+    "[T] exti_bordas OK subida=10 descida=10 duas=20 nenhuma=0",
+    "[T] exti_pendente OK mascarada=0 pendente=1 depois=1 swier=1",
+    "[T] nvic_prioridade OK bits=f0 retida=0 depois=1",
+    "[T] systick OK 10 ticks: 1679999 e 13439999 ciclos (esperado 1680000 e 13440000)",
+    "[T] wfi OK 50 despertares em 49036 us (esperado 50000)",
+    "[T] fpu OK fma=65536/2^40 raiz=141421/10^5",
+    "[T] falhas OK indefinida=1 endereco=1 estado=1 barramento=1 divisao=1 sem_trap=1 sem_privilegio=1",
+    "[T] hardfault OK forcado=1 bkpt=1 (HFSR=00000000 DFSR=2) monitor=1",
+    "[T] sonda_de_endereco OK excecao=0 CFSR=00008200",
+    "[T] acesso_desalinhado OK le=1 grava=1 recusa=1f trap=1",
+    "[T] instrucoes OK isb_no_it=1 ldm_de_um=77 strex=0 strex_depois_de_excecao=1",
+    "[T] mpu OK TYPE=800 fechada=1 vizinho=1 so_leitura=1 sem_execucao=1 ldrd=1 desligada=1",
+    "[T] fpu_arredondamento OK fma=4b800001 e 7f7fffff modos=1",
+    "[T] fpu_na_interrupcao OK interrupcoes=1 registradores=iguais",
+    "[T] troca_de_tarefas OK 400 trocas em 138 us, 800 e 800 voltas",
+    "[T] interrupcoes_aninhadas OK ordem=12345 (certa 12345)",
+    "[T] sono_na_saida OK 3 interrupcoes antes de o programa andar (certo 3)",
+    "[T] uart_115200_8N1 OK 200 de 200, 0 errados, 0 com erro (00000000), 17384 us (esperado 17361)",
+    "[T] uart_921600_8E2 OK 200 de 200, 0 errados, 0 com erro (00000000), 2626 us (esperado 2604)",
+    "[T] uart_9600_7O1 OK 40 de 40, 0 errados, 0 com erro (00000000), 41614 us (esperado 41666)",
+    "[T] uart_57600_9N1 OK 40 de 40, 0 errados, 0 com erro (00000000), 7646 us (esperado 7638)",
+    "[T] uart_overrun OK SR=0f8 ficou 'A', depois SR=0c0",
+    "[T] espera_contada OK 5 e 6 ciclos por volta (fora por 1 e 1), passo 7 parou em 100004, marca 4321; TC em 175012 ciclos, 175000 contados (175000)",
+    "[T] timer_periodo OK 20 de 1 ms em 3360006 ciclos (esperado 3360000); 70 de 300 us",
+    "[T] pwm_medido OK periodo 2100 (2100), alto 525 (525) e 1050 (1050), em 0% capturas 0",
+    "[T] timer_pulso_unico OK atraso 100 us, largura 200 us, parou=1, um so'=1",
+    "[T] wfe OK pelo pino em 2000 us (2000), pela pendente em 1500 us (1500)",
+    "[T] timer_encoder OK 160 passos a frente, -40 depois de 200 de volta, DIR 0/1",
+    "[T] timer_relogio_externo OK 25 de 50 pulsos divididos por 2",
+    "[T] timer_break OK antes 1/1, 1 interrupcao, desligou=1, voltou=1",
+    "[T] spi_modo0 OK 0 errados, 16 no escravo, SR=02, 97791 ns (esperado 97523)",
+    "[T] spi_modo1 OK 0 errados, 16 no escravo, SR=02, 97886 ns (esperado 97523)",
+    "[T] spi_modo2 OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+    "[T] spi_modo3 OK 0 errados, 16 no escravo, SR=02, 97928 ns (esperado 97523)",
+    "[T] spi_16_bits OK 0 errados, 16 no escravo, SR=02, 195279 ns (esperado 195047)",
+    "[T] spi_lsb_primeiro OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+    "[T] spi_so_recebe OK 8 recebidos, 0 errados, SR=02",
+    "[T] spi_crc OK 10 no escravo, o ultimo f4, TXCRCR=f4 RXCRCR=00 SR=02",
+    "[T] spi_overrun OK SR=43, ficou c1 (c1), depois 42 e 02",
+    "[T] spi_modf OK SR=22 CR1=0028, depois SR=02 CR1=006c",
+    "[T] spi_dma OK 0 errados em 48803 ns (esperado 48762)",
+    "[T] rcc_reset_de_um OK NSS baixo=1 solto=1 CR1=0 MODER da porta D=0",
+    "[T] i2c_memoria_100k OK 0 errados, escrita em 1635119 ns (esperado 1635000), livre=1",
+    "[T] i2c_memoria_400k OK 0 errados, escrita em 408446 ns (esperado 408750), livre=1",
+    "[T] i2c_sem_resposta OK respondeu=0 em 25916 ns, o seguinte=1",
+    "[T] i2c_interrupcao OK 8 lidos, 0 errados, 13 interrupcoes, erros=0000",
+    "[T] i2c_dma OK ok=1, 0 errados, 65 bytes em 1462494 ns (esperado 1462500)",
+    "[T] i2c_escravo_recebe OK 16 recebidos, 0 errados, STOP=1 SR2=02 erros=0000, 386077 ns",
+    "[T] i2c_escravo_envia OK 0 errados, NACK=1 STOP=1 SR2=06 erros=0000",
+    "[T] i2c_scl_seguro OK 0 e 0 errados, 593488 ns, erros=0000",
+    "[T] i2c_dual_e_geral OK SR2=82 e 12, 4 recebidos, outro endereco=0",
+    "[T] i2c_10_bits OK ADD10=1, 3 recebidos, lido 47, 2 selecoes, erros=0000",
+    "[T] i2c_barramento_ocupado OK livre=1 ocupado=1 esperou=1 depois=1",
+    "[T] i2c_arbitragem OK juntos=1, perdeu SR1=0200 SR2=02, ganhou SR1=0400 SR2=03, limpo=1",
+    "[T] adc OK divisor 2047 (2047), referencia 1502 (1502 de fabrica), conversao em 778 ciclos (768)",
+    "[T] adc_timer_dma OK em 1, 2 e 5 ms: 2590, 3538 e 4064 (2588, 3541 e 4067)"
+  ],
+  "coreLog": "[Core] IPC escutando em 'lasecsimul-board-22564'\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ssd1306.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/sh1107.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/hd44780.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/aip31068_i2c.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ili9341.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/st7735.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/st7789.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/gc9a01a.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/pcf8833.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/pcd8544.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ks0108.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/max72xx_matrix.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ws2812.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/servo.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/audio_out.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/transformer.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/diac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/scr.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/triac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/bjt.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/mosfet.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/jfet.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/buffer.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/and_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/or_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/xor_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/counter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bin_counter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/full_adder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/magnitude_comp.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/shift_reg.lsdevice declara abiVersion 4.3, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/function.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_d.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_t.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_rs.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_jk.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/latch_d.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/memory.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/dynamic_memory.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/i2c_ram.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/mux.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/demux.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bcd_to_dec.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/dec_to_bcd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bcd_to_7seg.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/i2c_to_parallel.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/adc.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/dac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/seven_segment_bcd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/lm555.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/subtractor.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/multiplier.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/divider.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/shifter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/negator.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/minmax.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/absolute.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bit_adder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/register.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/random.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/decoder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/priority_encoder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bit_selector.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/ldr.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/thermistor.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/rtd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/thermocouple.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/strain.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/sr04.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/dht22.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/ds1621.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/ds18b20.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/ky023.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/ky040.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/touchpad.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/ds1307.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/serialterm.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/lasecplot.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/serialport.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/sdcard.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/esp01.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\espressif-esp32/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\espressif-esp32s3/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\st-stm32f405/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[LQEMU_HOST] start 00000270EE7B0700 thread=25464\r\n[LQEMU_HOST] carregou 00007FFFC4650000 thread=25464\r\n[LQEMU_HOST] lqemu_main entra 00000270EEAFB3C0 thread=29620\r\n[LQEMU_HOST] fibra criada 00000270F9D214E0 thread=24292\r\n[LQEMU_OWNED] attached owner=24292 clock=rational SysTick=Core\n[LQEMU_HOST] stop 00000270EE7B0700 thread=24292\r\n[LQEMU_HOST] fibra encerrando 00000270EE7B0700 thread=24292\r\n[LQEMU_OWNED] detached owner=24292 slices=16408 instructions=18307315 events=859 idle=54822821 native=24096 rates=9 forwarded=3 bindings=0\n[LQEMU_HOST] fibra finalizada 00000270EE7B0700 thread=24292\r\n[LQEMU_HOST] shutdown 00000270EE7B0700 thread=24292\r\n[LQEMU_HOST] shutdown pedido 00000270EE7B0700 thread=24292\r\n[LQEMU_HOST] lqemu_main voltou 00000270EEAFB3C0 thread=29620\r\n[LQEMU_HOST] main thread joined 00000270EE7B0700 thread=24292\r\n[LQEMU_HOST] release 00000270EE7B0700 thread=24292\r\n"
+}

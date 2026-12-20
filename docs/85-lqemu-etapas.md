@@ -64,7 +64,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 3 | eliminar processamento ocioso (P1, P2, P3) e o custo de sincronizar o tempo | feita: aceite completo passou, QEMU promovido no ramo |
 | 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: modelo da thread de simulação medido; substituições/exclusões auditadas e controle MCU próprio experimentais; dependências e teardown completos pendentes |
 | 5 | descritores XML (STM32F405, depois F401) | em andamento: XML, compilador e leitor binário; importação de registradores pendente |
-| 6 | motor de tempo e eventos | clocks, fatias da CPU e SysTick ligados experimentalmente à fila própria; thread do Core e aceite pendentes |
+| 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | a fazer |
@@ -7079,3 +7079,62 @@ tempo virtual; estes testes não comprovam seu desempenho nem equivalência
 temporal completa. Os binários de produção não foram promovidos. A auditoria
 permanece em **1.154 arquivos sem pendência e 247 pendentes**, sem representar
 bibliotecas reescritas ou conclusão da migração de licenças.
+
+### Continuação: cinco velocidades e sinais com o runner instalado (20/12/2026)
+
+[C, M] `stm32-speed-signals.mjs` muda os cinco fatores na mesma CPU em
+execução, sem recarregar o firmware entre fatores. Usa o circuito STM32
+completo da fixture de placas e exige seus 64 autotestes antes das medidas.
+`waveTest()` agora devolve as medidas já usadas nas verificações existentes,
+sem mudar seus limites. São intervalos virtuais observados no analisador:
+SysTick no pino, bit UART e PWM complementar, incluindo tempo morto.
+
+`test_owned_speed.py` executou seis casos com a mesma DLL experimental
+`de2e6da6…`: sinais, ocioso e IRQ a 100 kHz, cada um com runner desligado e
+ligado. Os casos de ritmo medem cada fator durante três segundos, após um
+segundo de aquecimento, e conferem pausa/retomada e os dois relógios.
+O driver confirma também attach/detach da fila própria na dona da fibra e
+zero vínculos ao encerrar. A base aceita e o Core de produção foram
+conferidos antes e depois, sem promoção de binários.
+
+Taxas alcançadas circuito/MCU [M], na ordem solicitada
+**1,00 / 1,50 / 2,00 / 2,50 / 3,00**:
+
+| Caminho/carga | Taxas medidas, arredondadas |
+|---|---|
+| anterior, ocioso | 1,001 / 1,500 / 2,001 / 2,500 / 3,001 |
+| próprio, ocioso | 1,000 / 1,499 / 2,001 / 2,500 / 2,998 |
+| anterior, IRQ 100 kHz | 1,001 / 1,499 / 1,604 / 1,684 / 1,613 |
+| próprio, IRQ 100 kHz | 0,982 / 1,112 / 1,094 / 1,133 / 1,112 |
+
+Os dois relógios concordam dentro da resolução das amostras, cujos valores
+separados ficam nos JSON. Ocioso sustentou os cinco fatores na tolerância
+de 5%. **IRQ 100 kHz não sustentou 3,00x em nenhum caminho e o novo runner
+regrediu em desempenho nessa carga.** Não se aprovou capacidade com base
+no fator configurado nem se usou dilatação das instruções para alcançá-lo.
+Faltam perfil de custo e correção dessa regressão, com nova medição.
+
+[M] Todos os seis casos passaram suas verificações funcionais. As medianas
+dos sinais ficaram constantes entre os cinco fatores dentro de cada modo:
+UART **8.678 ns**, PWM **100.000 ns**, trecho alto **24.404 ns** e tempos
+mortos **596/596 ns**. Porém, o SysTick ficou em **999.999 ns no anterior**
+e **1.000.000 ns no próprio**. Isso passa nas tolerâncias originais da placa,
+mas **falha na nova comparação de igualdade exata entre os caminhos**.
+A causa dessa diferença de 1 ns ainda não foi demonstrada; não é legítimo
+atribui-la a arredondamento apenas por sua magnitude. A campanha agregada
+permanece com `passed=false`, preservando esse resultado.
+
+Evidências: `2026-12-20-owned-speed-{0,1}-{signals,idle,irq100k}.json` e
+`2026-12-20-owned-speed-campaign.json`. `2026-12-20-owned-speed-analysis-final.json`
+aplica o analisador atual aos seis relatórios imutáveis, conferindo seus
+hashes, sem declarar nova execução: `factorIntervalsStable=true`,
+`signalIntervalsEqual=false`. A primeira chamada do benchmark apontou um
+nome de firmware inexistente e falhou antes de executar a CPU; seu relatório
+também foi conservado, separado da execução com `ocioso.elf` real.
+
+Esta campanha amplia a evidência do requisito de velocidade, mas não fecha
+seu aceite: compara algumas estatísticas de intervalos, não a sequência
+completa de eventos/entradas em tempo virtual. Áudio, DMA contínuo e várias
+placas ainda precisam de campanhas próprias. A tabela pública, save/load,
+lifecycle e migração das dependências continuam pendentes; a contagem de
+licenças permanece 1.154 sem pendência e 247 pendentes.

@@ -1,0 +1,312 @@
+{
+  "passed": false,
+  "signalIntervalsEqual": false,
+  "runs": [
+    {
+      "enabled": 0,
+      "case": "signals",
+      "passed": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-0-signals.json",
+      "sha256": "f058f98186479fb222161cc55ce7b09fbe6509640f16976740a9d2b3aa1901f8",
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-speed-signals.mjs",
+        "--core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\core-wake-dist\\lasecsimul-core-wake.exe",
+        "--qemu-arm",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-7\\qemu-system-arm.exe",
+        "--saida",
+        "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-0-signals.json"
+      ],
+      "returncode": 0,
+      "stdout": "SPEED_SIGNALS passed=true factors=5\n",
+      "stderr": "",
+      "detached": [],
+      "achievedFiveFactors": null,
+      "rates": null
+    },
+    {
+      "enabled": 0,
+      "case": "idle",
+      "passed": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-0-idle.json",
+      "sha256": "e99f900058cd6a851595b4f9c56705d19118160f047bb8e2277fd83e5daca68e",
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-system-speed.mjs",
+        "--core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\core-wake-dist\\lasecsimul-core-wake.exe",
+        "--qemu-arm",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-7\\qemu-system-arm.exe",
+        "--saida",
+        "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-0-idle.json",
+        "--stm32-image",
+        "engine/benchmarks/firmware/stm32/build/ocioso.elf",
+        "--duration-ms",
+        "3000",
+        "--warmup-ms",
+        "1000"
+      ],
+      "returncode": 0,
+      "stdout": "SPEED {\"factor\":1,\"samples\":31,\"wallMs\":3052.4335,\"circuitRate\":1.0005787185863344,\"mcuRate\":1.0008408045580681,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSPEED {\"factor\":1.5,\"samples\":31,\"wallMs\":3039.7787000000008,\"circuitRate\":1.500240790554917,\"mcuRate\":1.5017540586095952,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSPEED {\"factor\":2,\"samples\":31,\"wallMs\":3034.8619500000004,\"circuitRate\":2.0007499846904073,\"mcuRate\":2.001738497528693,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSPEED {\"factor\":2.5,\"samples\":31,\"wallMs\":3029.0812000000024,\"circuitRate\":2.500329142711656,\"mcuRate\":2.5007583157559443,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSPEED {\"factor\":3,\"samples\":31,\"wallMs\":3027.680550000001,\"circuitRate\":3.0007459010165376,\"mcuRate\":3.0006468152658963,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSYSTEM_SPEED passed=true measuredFiveFactorsWithinTolerance=true\n",
+      "stderr": "",
+      "detached": [],
+      "achievedFiveFactors": true,
+      "rates": [
+        {
+          "factor": 1,
+          "circuit": 1.0005787185863344,
+          "mcu": 1.0008408045580681
+        },
+        {
+          "factor": 1.5,
+          "circuit": 1.500240790554917,
+          "mcu": 1.5017540586095952
+        },
+        {
+          "factor": 2,
+          "circuit": 2.0007499846904073,
+          "mcu": 2.001738497528693
+        },
+        {
+          "factor": 2.5,
+          "circuit": 2.500329142711656,
+          "mcu": 2.5007583157559443
+        },
+        {
+          "factor": 3,
+          "circuit": 3.0007459010165376,
+          "mcu": 3.0006468152658963
+        }
+      ]
+    },
+    {
+      "enabled": 0,
+      "case": "irq100k",
+      "passed": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-0-irq100k.json",
+      "sha256": "9e514d20d911dedf1b01f0806648ea1ec734892477cdcda5cf5f3dd49166c446",
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-system-speed.mjs",
+        "--core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\core-wake-dist\\lasecsimul-core-wake.exe",
+        "--qemu-arm",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-7\\qemu-system-arm.exe",
+        "--saida",
+        "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-0-irq100k.json",
+        "--stm32-image",
+        "engine/benchmarks/firmware/stm32/build/irq-100k.elf",
+        "--duration-ms",
+        "3000",
+        "--warmup-ms",
+        "1000"
+      ],
+      "returncode": 0,
+      "stdout": "SPEED {\"factor\":1,\"samples\":31,\"wallMs\":3037.6376499999997,\"circuitRate\":1.000777701053317,\"mcuRate\":1.000777701053317,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSPEED {\"factor\":1.5,\"samples\":31,\"wallMs\":3048.1718500000015,\"circuitRate\":1.4992593075091871,\"mcuRate\":1.4992593075091871,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSPEED {\"factor\":2,\"samples\":31,\"wallMs\":3044.858500000002,\"circuitRate\":1.604343851446626,\"mcuRate\":1.604343851446626,\"circuitWithinTolerance\":false,\"mcuWithinTolerance\":false}\nSPEED {\"factor\":2.5,\"samples\":31,\"wallMs\":3034.8934999999965,\"circuitRate\":1.6837493737424414,\"mcuRate\":1.6837493737424414,\"circuitWithinTolerance\":false,\"mcuWithinTolerance\":false}\nSPEED {\"factor\":3,\"samples\":31,\"wallMs\":3037.8272499999985,\"circuitRate\":1.6129949515727078,\"mcuRate\":1.6129949515727078,\"circuitWithinTolerance\":false,\"mcuWithinTolerance\":false}\nSYSTEM_SPEED passed=true measuredFiveFactorsWithinTolerance=false\n",
+      "stderr": "",
+      "detached": [],
+      "achievedFiveFactors": false,
+      "rates": [
+        {
+          "factor": 1,
+          "circuit": 1.000777701053317,
+          "mcu": 1.000777701053317
+        },
+        {
+          "factor": 1.5,
+          "circuit": 1.4992593075091871,
+          "mcu": 1.4992593075091871
+        },
+        {
+          "factor": 2,
+          "circuit": 1.604343851446626,
+          "mcu": 1.604343851446626
+        },
+        {
+          "factor": 2.5,
+          "circuit": 1.6837493737424414,
+          "mcu": 1.6837493737424414
+        },
+        {
+          "factor": 3,
+          "circuit": 1.6129949515727078,
+          "mcu": 1.6129949515727078
+        }
+      ]
+    },
+    {
+      "enabled": 1,
+      "case": "signals",
+      "passed": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-1-signals.json",
+      "sha256": "13a161a15d70f5c3ca94697b88ab58c48224feeecde5e2ff387e7694a8efc900",
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-speed-signals.mjs",
+        "--core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\core-wake-dist\\lasecsimul-core-wake.exe",
+        "--qemu-arm",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-7\\qemu-system-arm.exe",
+        "--saida",
+        "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-1-signals.json"
+      ],
+      "returncode": 0,
+      "stdout": "SPEED_SIGNALS passed=true factors=5\n",
+      "stderr": "",
+      "detached": [
+        {
+          "owner": "24292",
+          "slices": "16408",
+          "instructions": "18307315",
+          "events": "859",
+          "idle": "54822821",
+          "native": "24096",
+          "rates": "9",
+          "forwarded": "3",
+          "bindings": "0"
+        }
+      ],
+      "achievedFiveFactors": null,
+      "rates": null
+    },
+    {
+      "enabled": 1,
+      "case": "idle",
+      "passed": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-1-idle.json",
+      "sha256": "892249549585c200f652c6b3b69e633ae41111932a7d77b3fc532feb036bf9ed",
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-system-speed.mjs",
+        "--core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\core-wake-dist\\lasecsimul-core-wake.exe",
+        "--qemu-arm",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-7\\qemu-system-arm.exe",
+        "--saida",
+        "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-1-idle.json",
+        "--stm32-image",
+        "engine/benchmarks/firmware/stm32/build/ocioso.elf",
+        "--duration-ms",
+        "3000",
+        "--warmup-ms",
+        "1000"
+      ],
+      "returncode": 0,
+      "stdout": "SPEED {\"factor\":1,\"samples\":31,\"wallMs\":3097.8280500000005,\"circuitRate\":0.9998941032249997,\"mcuRate\":0.999087086192534,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSPEED {\"factor\":1.5,\"samples\":31,\"wallMs\":3022.3994000000002,\"circuitRate\":1.4993716581600696,\"mcuRate\":1.500463505915201,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSPEED {\"factor\":2,\"samples\":31,\"wallMs\":3052.8507500000014,\"circuitRate\":2.000883927915571,\"mcuRate\":2.0014080282175595,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSPEED {\"factor\":2.5,\"samples\":31,\"wallMs\":3027.4065500000015,\"circuitRate\":2.500126717371341,\"mcuRate\":2.50049006467268,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSPEED {\"factor\":3,\"samples\":31,\"wallMs\":3040.258799999996,\"circuitRate\":2.9980013543583897,\"mcuRate\":2.998100030168488,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSYSTEM_SPEED passed=true measuredFiveFactorsWithinTolerance=true\n",
+      "stderr": "",
+      "detached": [
+        {
+          "owner": "22368",
+          "slices": "40547",
+          "instructions": "405736",
+          "events": "40481",
+          "idle": "6800030602",
+          "native": "48636",
+          "rates": "3",
+          "forwarded": "0",
+          "bindings": "0"
+        }
+      ],
+      "achievedFiveFactors": true,
+      "rates": [
+        {
+          "factor": 1,
+          "circuit": 0.9998941032249997,
+          "mcu": 0.999087086192534
+        },
+        {
+          "factor": 1.5,
+          "circuit": 1.4993716581600696,
+          "mcu": 1.500463505915201
+        },
+        {
+          "factor": 2,
+          "circuit": 2.000883927915571,
+          "mcu": 2.0014080282175595
+        },
+        {
+          "factor": 2.5,
+          "circuit": 2.500126717371341,
+          "mcu": 2.50049006467268
+        },
+        {
+          "factor": 3,
+          "circuit": 2.9980013543583897,
+          "mcu": 2.998100030168488
+        }
+      ]
+    },
+    {
+      "enabled": 1,
+      "case": "irq100k",
+      "passed": true,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-1-irq100k.json",
+      "sha256": "66687d43c23bb20adbb4e96a7f097d8596071da8cb69e99524abef611136c7c2",
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-system-speed.mjs",
+        "--core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\core-wake-dist\\lasecsimul-core-wake.exe",
+        "--qemu-arm",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-7\\qemu-system-arm.exe",
+        "--saida",
+        "engine\\integration\\qemu-static\\results\\2026-12-20-owned-speed-1-irq100k.json",
+        "--stm32-image",
+        "engine/benchmarks/firmware/stm32/build/irq-100k.elf",
+        "--duration-ms",
+        "3000",
+        "--warmup-ms",
+        "1000"
+      ],
+      "returncode": 0,
+      "stdout": "SPEED {\"factor\":1,\"samples\":31,\"wallMs\":3024.6259999999993,\"circuitRate\":0.9819726471967115,\"mcuRate\":0.9819395852578139,\"circuitWithinTolerance\":true,\"mcuWithinTolerance\":true}\nSPEED {\"factor\":1.5,\"samples\":31,\"wallMs\":3030.822299999999,\"circuitRate\":1.1119094643061063,\"mcuRate\":1.1119094643061063,\"circuitWithinTolerance\":false,\"mcuWithinTolerance\":false}\nSPEED {\"factor\":2,\"samples\":31,\"wallMs\":3034.2220000000016,\"circuitRate\":1.094184934391748,\"mcuRate\":1.094184934391748,\"circuitWithinTolerance\":false,\"mcuWithinTolerance\":false}\nSPEED {\"factor\":2.5,\"samples\":31,\"wallMs\":3023.973850000002,\"circuitRate\":1.132615614384363,\"mcuRate\":1.132615614384363,\"circuitWithinTolerance\":false,\"mcuWithinTolerance\":false}\nSPEED {\"factor\":3,\"samples\":31,\"wallMs\":3030.6854999999996,\"circuitRate\":1.111959654012269,\"mcuRate\":1.111959654012269,\"circuitWithinTolerance\":false,\"mcuWithinTolerance\":false}\nSYSTEM_SPEED passed=true measuredFiveFactorsWithinTolerance=false\n",
+      "stderr": "",
+      "detached": [
+        {
+          "owner": "25324",
+          "slices": "4344884",
+          "instructions": "29132975",
+          "events": "21746",
+          "idle": "3548947389",
+          "native": "2206965",
+          "rates": "3",
+          "forwarded": "0",
+          "bindings": "0"
+        }
+      ],
+      "achievedFiveFactors": false,
+      "rates": [
+        {
+          "factor": 1,
+          "circuit": 0.9819726471967115,
+          "mcu": 0.9819395852578139
+        },
+        {
+          "factor": 1.5,
+          "circuit": 1.1119094643061063,
+          "mcu": 1.1119094643061063
+        },
+        {
+          "factor": 2,
+          "circuit": 1.094184934391748,
+          "mcu": 1.094184934391748
+        },
+        {
+          "factor": 2.5,
+          "circuit": 1.132615614384363,
+          "mcu": 1.132615614384363
+        },
+        {
+          "factor": 3,
+          "circuit": 1.111959654012269,
+          "mcu": 1.111959654012269
+        }
+      ]
+    }
+  ],
+  "buildReportSha256": "0275c9983e4fb114f6496d112d0517423178eb2979f8a8b37dc777a389f41b88",
+  "lifecycleCampaignSha256": "a4bcb9918a0554b6c8052db5e89b7db8ccd2ab5de8df40517a4cfe5c508bcbb1",
+  "driverSha256": "629c2b6277baf3a22a80b52285eca07e07dab5fa44ebef34a08414d082f4cb52",
+  "scope": "Same-DLL disabled/enabled controls: five dynamic pacing factors on one MCU, SysTick/UART/PWM virtual pin intervals, idle and IRQ100k achieved rates. Performance shortfall remains explicit, independently of functional pass. No full event-trace equivalence, audio/DMA/multiple-board or production acceptance."
+}
