@@ -1,0 +1,92 @@
+{
+  "runs": [
+    {
+      "mode": 0,
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-speed-signals.mjs",
+        "--core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\core-wake-dist\\lasecsimul-core-wake.exe",
+        "--qemu-arm",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-10\\qemu-system-arm.exe",
+        "--saida",
+        "engine\\integration\\qemu-static\\results\\2026-12-20-owned-steady-0.json"
+      ],
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_CLOCK": "rational",
+        "LASECSIMUL_LQEMU_OWNED_RUNNER": "0",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_RCU_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned",
+        "LASECSIMUL_ESP32_TIMING": "exact",
+        "LASECSIMUL_LQEMU_TIMER_TRACE": "1",
+        "LASECSIMUL_LQEMU_TIMER_TRACE_FROM_NS": "700000000",
+        "LASECSIMUL_LQEMU_OWNED_PROFILE": "0"
+      },
+      "returncode": 0,
+      "stdout": "SPEED_SIGNALS passed=true factors=5\n",
+      "stderr": "",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-owned-steady-0.json",
+      "sha256": "710f7e94d762ee23ec23a1d2782b2bea1baeecf8317681a32d2fb35fcead8be4"
+    },
+    {
+      "mode": 1,
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-speed-signals.mjs",
+        "--core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\core-wake-dist\\lasecsimul-core-wake.exe",
+        "--qemu-arm",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-10\\qemu-system-arm.exe",
+        "--saida",
+        "engine\\integration\\qemu-static\\results\\2026-12-20-owned-steady-1.json"
+      ],
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_CLOCK": "rational",
+        "LASECSIMUL_LQEMU_OWNED_RUNNER": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_RCU_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned",
+        "LASECSIMUL_ESP32_TIMING": "exact",
+        "LASECSIMUL_LQEMU_TIMER_TRACE": "1",
+        "LASECSIMUL_LQEMU_TIMER_TRACE_FROM_NS": "700000000",
+        "LASECSIMUL_LQEMU_OWNED_PROFILE": "0"
+      },
+      "returncode": 0,
+      "stdout": "SPEED_SIGNALS passed=true factors=5\n",
+      "stderr": "",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-owned-steady-1.json",
+      "sha256": "415e74c8c354ca8340fb33b21b4dc0f01fecf1d00c6d7716b4596314a19fdd65"
+    }
+  ],
+  "buildReportSha256": "82d4f01bcfb5e700acdef10ab47c59b69ca2bfc99902639e1080c50d9d592214",
+  "scope": "Opt-in post-WFI timer/clock diagnostics and raw SysTick pin windows; not equivalence acceptance"
+}

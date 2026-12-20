@@ -189,9 +189,10 @@ export class Stm32Board extends Board {
     await interval(1000); // o de fabrica (50 us) anota a borda ate' 50 us depois
     // A memoria do analisador (1024 amostras) guarda poucos ms com o PWM e as outras placas da sessao gravando: quatro
     // gravacoes curtas, cada uma com os intervalos que viu inteiros.
-    const measured = [];
+    const measured = [], tickWindows = [];
     for (let turn = 0; turn < 4; turn++) {
       const led = within(await record(5e6), 0);
+      tickWindows.push(led);
       measured.push(...led.slice(1).map((edge, i) => edge.t - led[i].t));
     }
     const gaps = [...measured].sort((a, b) => a - b);
@@ -218,7 +219,8 @@ export class Stm32Board extends Board {
     const bits = tx.slice(1).map((edge, i) => edge.t - tx[i].t).sort((a, b) => a - b);
     const bit = bits[bits.length >> 1];
     check(this.name, "bit da serial no pino", bits.length > 20 && Math.abs(bit - 8678) < 100, `${bits.length} mudancas, mediana de ${bit} ns (8678)`);
-    return { systick: { edges: gaps.length, medianNs: median, outsideTolerance: off.length },
+    return { systick: { edges: gaps.length, medianNs: median, outsideTolerance: off.length,
+      intervalsNs: measured, windows: tickWindows },
       uart: { edges: bits.length, medianBitNs: bit },
       pwm: { edges: main.length, highNs: high, periodNs: high + low, deadTimeNs: gaps2 } };
   }

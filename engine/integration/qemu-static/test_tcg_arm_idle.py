@@ -156,7 +156,7 @@ def test(build, clock, acceptance, inventory, control='normal'):
                 clockOriginalObject=clock_record['objects'][0],
                 clockOriginalObjectSha256=fingerprint[clock_record['objects'][0]],
                 ownSourceBindings={str(p.relative_to(root)).replace('\\', '/'): sha(p) for p in [
-                    own / name for name in ['arm_events.c', 'arm_events.h', 'arm_run.c', 'arm_run.h',
+                    own / name for name in ['arm_events.c', 'arm_events.h', 'event_budget.h', 'arm_run.c', 'arm_run.h',
                                             'host_io.c', 'host_io.h', 'prepared_run.c', 'prepared_run.h',
                                             'arm_systick.c', 'arm_systick.h', 'ptimer_core.inc', 'ptimer_core.h',
                                             'clock_capture.inc', 'clock_capture.h', 'clock_idle.inc', 'clock_idle.h', 'arm_idle.c', 'arm_idle.h']] + [

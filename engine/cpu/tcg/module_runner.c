@@ -31,6 +31,8 @@ static struct {
     int64_t bias;
     uint64_t slices, instructions, events, idle_cycles, native_dispatches, changes;
     uint64_t forwarded;
+    bool profile;
+    struct { uint64_t run, tcg, idle, dispatch, capture, runs, idles, dispatches, captures; } perf;
     bool ready, stopped;
 } module;
 
@@ -68,6 +70,31 @@ static void fail(const char *where, int status)
     module_log("[LQEMU_OWNED] refused at %s status=%d\n", where, status);
     abort();
 }
+static int64_t profile_begin(void)
+{
+    return module.profile ? g_get_monotonic_time() : 0;
+}
+static void profile_end(uint64_t *total, int64_t before)
+{
+    if (module.profile) *total += g_get_monotonic_time() - before;
+}
+void lq_tcg_module_trace_clock(void)
+{
+    LqTcgClockSample sample = {0};
+    int status = lq_tcg_clock_capture(current_cpu, &sample);
+    module_log("[LQEMU_CLOCK_TRACE] status=%d bias=%" PRId64 " own=%" PRId64
+        " phase=%" PRIu64 " hz=%" PRIu64 " num=%" PRIu64 " global=%" PRId64
+        " globalPhase=%" PRIu64 " halted=%d\n", status, sample.bias_ns, sample.own.now_ps,
+        sample.own.phase, sample.own.hz, sample.own.period_num, sample.global.now_ps,
+        sample.global.phase, current_cpu ? current_cpu->halted : -1);
+}
+static int profiled_execute(CPUState *cpu)
+{
+    int64_t before = profile_begin();
+    int result = tcg_cpu_exec(cpu);
+    profile_end(&module.perf.tcg, before);
+    return result;
+}
 static uint32_t read_host(void *o, uint32_t a, unsigned s, uint64_t c, LqMmioResult *r)
 {
     fail("unmapped host read", -ENOTSUP);return 0;
@@ -79,7 +106,10 @@ static void write_host(void *o, uint32_t a, uint32_t v, unsigned s, uint64_t c, 
 static int refresh(void *opaque, CPUState *cpu, LqClock *out)
 {
     LqTcgClockSample sample;
+    int64_t before = profile_begin();
     int status = lq_tcg_clock_capture(cpu, &sample);
+    profile_end(&module.perf.capture, before);
+    if (module.profile) ++module.perf.captures;
     if (status) return status;
     if (sample.mode != LQ_TCG_CLOCK_RATIONAL || sample.bias_ns != module.bias) return -EXDEV;
     module.publish_completion = lq_clock_compare(&sample.own, &module.clock) > 0;
@@ -170,6 +200,7 @@ void lq_tcg_module_after_timer(bool virtual_clock)
 }
 static LqEventStatus merged_dispatch(void *opaque, LqEvents *q, LqTime edge, size_t limit, size_t *fired)
 {
+    int64_t before = profile_begin();
     int status = 0;
     if (module.publish_completion) {
         status = lq_tcg_clock_publish_completed(module.cpu);module.publish_completion = false;
@@ -183,6 +214,8 @@ static LqEventStatus merged_dispatch(void *opaque, LqEvents *q, LqTime edge, siz
     if (status) fail("dispatch clock", status);
     drain(MIN(edge, sample.global.now_ps));
     *fired = module.dispatched;module.dispatching = false;
+    profile_end(&module.perf.dispatch, before);
+    if (module.profile) ++module.perf.dispatches;
     return vnext_b_lockstep_hold() || module.cpu->stop || module.cpu->stopped ? LQ_EVENT_STOPPED : LQ_EVENT_OK;
 }
 static void changed(void *opaque)
@@ -197,6 +230,8 @@ static void init(CPUState *cpu)
     int status = lq_tcg_clock_capture(cpu, &sample);
     if (status || sample.mode != LQ_TCG_CLOCK_RATIONAL) fail("rational clock required", status ? status : -ENOTSUP);
     module.cpu = cpu;module.bias = sample.bias_ns;module.clock = sample.own;module.owner = qemu_get_thread_id();
+    const char *profiling = getenv("LASECSIMUL_LQEMU_OWNED_PROFILE");
+    module.profile = profiling && !strcmp(profiling, "1");
     LqTime edge;
     if (!lq_clock_edge(&module.clock, 0, &edge) || !lq_events_init(&module.queue, module.slots, 1, edge)) fail("queue", -ERANGE);
     LqCpuHost host = {NULL, read_host, write_host};
@@ -218,6 +253,7 @@ int lq_tcg_module_exec(CPUState *cpu)
     bql_lock();
     if (module.stopped) fail("execution after detach", -EINVAL);
     if (!qatomic_read(&module.ready)) init(cpu);
+    int64_t before = profile_begin();
     if (cpu != module.cpu) fail("CPU identity", -EXDEV);
     sync_clock();
     module.publish_completion = false;
@@ -225,17 +261,19 @@ int lq_tcg_module_exec(CPUState *cpu)
     LqTcgArmEventResult result = {0};
     LqTcgArmEventHooks hooks = {refresh, merged_dispatch, NULL};
     int status = lq_tcg_arm_run_events_hooked(&module.runner, &module.queue, &module.clock,
-        UINT64_MAX, 65536, tcg_cpu_exec, &hooks, &result);
+        UINT64_MAX, 65536, module.profile ? profiled_execute : tcg_cpu_exec, &hooks, &result);
     bool held = result.queue_status == LQ_EVENT_STOPPED && (vnext_b_lockstep_hold() || cpu->stop || cpu->stopped);
     if (status < 0 || result.clock_status || (result.queue_status != LQ_EVENT_OK && !held) ||
         result.time_exhausted || result.counter_exhausted || (!result.ran && !held))
         fail("execution slice", status < 0 ? status : result.clock_status ? result.clock_status : -ERANGE);
     ++module.slices;
+    profile_end(&module.perf.run, before);
+    if (module.profile) ++module.perf.runs;
     if (!result.ran) return EXCP_INTERRUPT;
     module.instructions += result.run.result.instructions;
     return result.run.native.exception;
 }
-bool lq_tcg_module_idle(void)
+static bool module_idle(void)
 {
     if (!qatomic_read(&module.ready)) return false;
     g_assert(bql_locked() && current_cpu == module.cpu && qemu_cpu_is_self(module.cpu));
@@ -279,6 +317,14 @@ bool lq_tcg_module_idle(void)
     size_t count = drain(MAX(current, module.queue.now));
     return fired || count != 0;
 }
+bool lq_tcg_module_idle(void)
+{
+    int64_t before = profile_begin();
+    bool result = module_idle();
+    profile_end(&module.perf.idle, before);
+    if (module.profile) ++module.perf.idles;
+    return result;
+}
 void lq_tcg_module_stop(void)
 {
     if (!qatomic_read(&module.ready)) return;
@@ -290,6 +336,11 @@ void lq_tcg_module_stop(void)
     module_log("[LQEMU_OWNED] detached owner=%d slices=%" PRIu64 " instructions=%" PRIu64
         " events=%" PRIu64 " idle=%" PRIu64 " native=%" PRIu64 " rates=%" PRIu64 " forwarded=%" PRIu64 " bindings=0\n",
         qemu_get_thread_id(), module.slices, module.instructions, module.events, module.idle_cycles, module.native_dispatches, module.changes, module.forwarded);
+    if (module.profile) module_log("[LQEMU_PROFILE] runUs=%" PRIu64 " tcgUs=%" PRIu64
+        " idleUs=%" PRIu64 " dispatchUs=%" PRIu64 " captureUs=%" PRIu64
+        " runs=%" PRIu64 " idles=%" PRIu64 " dispatches=%" PRIu64 " captures=%" PRIu64 "\n",
+        module.perf.run, module.perf.tcg, module.perf.idle, module.perf.dispatch, module.perf.capture,
+        module.perf.runs, module.perf.idles, module.perf.dispatches, module.perf.captures);
 }
 void icount_start_warp_timer(void)
 {

@@ -1,0 +1,52 @@
+{
+  "scope": "Source-isolated bounded-budget comparison; four interleaved runtime observations with overlapping variability. No claimed sustained whole-system gain or 3x capacity.",
+  "beforeBuildSha256": "9476bd6f8e273831d204fe9b8f4a316bbfa36defb0dbd127a1cafa5671676a10",
+  "afterBuildSha256": "ac657d4a77159dda20543d30ed19263dce1afe095220c85913942619cf43b9e3",
+  "runtimeIndexSha256": "d00ae8d2021d644762fd7227d9fe5b20ee0974731a2a229e3f11cb1200d86cfe",
+  "changedInputs": [
+    "engine/cpu/tcg/arm_events.c"
+  ],
+  "addedInputs": [
+    "engine/cpu/tcg/event_budget.h"
+  ],
+  "snapshotsVerified": true,
+  "baseObjectsSha256": "09baea3d345ab17aec36aad751552401760e4200b00959f6f376082e947f1fe4",
+  "measurements": {
+    "8": [
+      [
+        1.0020407581537663,
+        1.1633841156648788,
+        1.3745521653320258,
+        1.167736130657552,
+        1.383132184030778
+      ],
+      [
+        1.0016155120737102,
+        1.172562474401325,
+        1.14128012423031,
+        1.0815344573289483,
+        1.124873439349599
+      ]
+    ],
+    "9": [
+      [
+        1.0069911226787769,
+        1.2337517465298162,
+        1.2388979259609818,
+        1.162684065565783,
+        1.253573084285542
+      ],
+      [
+        1.001369825073392,
+        1.2708361025413581,
+        1.2504671918760932,
+        1.1570022654747145,
+        1.2890129607160563
+      ]
+    ]
+  },
+  "factor3Median": {
+    "8": 1.2540028116901885,
+    "9": 1.271293022500799
+  }
+}

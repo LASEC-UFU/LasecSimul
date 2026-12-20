@@ -3,12 +3,44 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "qemu/main-loop.h"
 #include "ptimer_core.h"
+#include "hw/core/cpu.h"
 
 static LqTcgPtimerCore *core_timers;
 static LqTcgPtimerCore *core_find(ptimer_state *s)
 {
     for (LqTcgPtimerCore *r = core_timers; r; r = r->next) if (r->timer == s) return r;
     return NULL;
+}
+bool lq_tcg_ptimer_core_trace(ptimer_state *s)
+{
+    static int enabled = -1;
+    static unsigned count;
+    static int64_t minimum;
+    if (enabled < 0) {
+        const char *v = getenv("LASECSIMUL_LQEMU_TIMER_TRACE");
+        enabled = v && !strcmp(v, "1");
+        v = getenv("LASECSIMUL_LQEMU_TIMER_TRACE_FROM_NS");
+        if (enabled && v && *v) {
+            char *end;
+            errno = 0;minimum = g_ascii_strtoll(v, &end, 10);
+            g_assert(!errno && !*end && minimum >= 0);
+        }
+    }
+    if (!enabled || s->limit != 167999 || s->period != 5 || count >= 48 || s->last_event < minimum) return false;
+    g_assert(bql_locked());
+    LqTcgPtimerCore *r = core_find(s);
+    char message[512];
+    snprintf(message, sizeof(message), "[LQEMU_TIMER] bound=%d tid=%d cpu=%d now=%" PRId64
+        " last=%" PRId64 " next=%" PRId64 " period=%" PRId64 " frac=%u limit=%" PRIu64
+        " queue=%" PRId64 "\n", !!r, qemu_get_thread_id(), current_cpu ? current_cpu->cpu_index : -1,
+        qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL), s->last_event, s->next_event, s->period,
+        s->period_frac, s->limit, r ? r->host.events->now : -1);
+#ifdef _WIN32
+    DWORD written;
+    WriteFile(GetStdHandle(STD_ERROR_HANDLE), message, (DWORD)strlen(message), &written, NULL);
+#endif
+    fputs(message, stderr);fflush(stderr);++count;
+    return true;
 }
 static void core_owner(LqTcgPtimerCore *r)
 {

@@ -15,6 +15,12 @@ sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 
 def build(args):
     base=args.build.resolve();dist=args.dist.resolve();own=ROOT/'engine/cpu/tcg'
+    own_files=[own/name for name in ['prepared_run.c','prepared_run.h','host_io.c','host_io.h','arm_run.c','arm_run.h',
+        'arm_events.c','arm_events.h','event_budget.h','arm_systick.c','arm_systick.h','module_runner.c','module_runner.h',
+        'ptimer_core.inc','ptimer_core.h','clock_capture.inc','clock_capture.h','clock_idle.inc','clock_idle.h',
+        'systick_owner_prelude.inc','systick_owner.inc']]
+    own_files += [ROOT/'engine/core/src/events.c',ROOT/'engine/core/include/lqemu/events.h',ROOT/'engine/core/include/lqemu/time.h',ROOT/'engine/cpu/include/lqemu/cpu.h']
+    own_inputs={p:p.read_bytes() for p in own_files+[Path(__file__).resolve()]}
     accepted=json.loads(args.acceptance.read_text());inventory=json.loads(args.inventory.read_text())
     identity={name:sha(base/name) for name in ['qemu-system-arm.exe','lqemu-arm.dll']}
     if not accepted['passed'] or sha(args.inventory)!=accepted['inventorySha256'] or any(
@@ -94,6 +100,7 @@ def build(args):
     old,entry,path=native('hw/timer/armv7m_systick.c')
     text=path.read_text()
     systick_edits=[('#include "qemu/osdep.h"','#include "qemu/osdep.h"\n#include "module_runner.h"'),
+        ('    trace_systick_timer_tick();', '    if (lq_tcg_ptimer_core_trace(s->ptimer)) lq_tcg_module_trace_clock();\n    trace_systick_timer_tick();'),
         ('#define SYSTICK_ENABLE', '#include "'+(own/'systick_owner_prelude.inc').as_posix()+'"\n\n#define SYSTICK_ENABLE'),
         ('    SysTickState *s = opaque;\n    uint32_t val;',
          '    SysTickState *s = opaque;\n    LqSystickWork work = {.address=addr, .size=size, .attrs=attrs};\n    if (lq_systick_forward(s, LQ_SYS_READ, &work)) {*data=work.data;return work.result;}\n    uint32_t val;'),
@@ -130,11 +137,11 @@ def build(args):
         shutil.copy2(path,dist/path.name);deps[path.name]=sha(path)
     if any(sha(base/p)!=h for p,h in fingerprint.items()) or any(sha(base/p)!=h for p,h in identity.items()):
         raise ValueError('accepted producer changed during composition')
-    own_files=[own/name for name in ['prepared_run.c','prepared_run.h','host_io.c','host_io.h','arm_run.c','arm_run.h',
-        'arm_events.c','arm_events.h','arm_systick.c','arm_systick.h','module_runner.c','module_runner.h',
-        'ptimer_core.inc','ptimer_core.h','clock_capture.inc','clock_capture.h','clock_idle.inc','clock_idle.h']]
-    own_files += [own/'systick_owner_prelude.inc',own/'systick_owner.inc']
-    own_files += [ROOT/'engine/core/src/events.c',ROOT/'engine/core/include/lqemu/events.h',ROOT/'engine/core/include/lqemu/time.h',ROOT/'engine/cpu/include/lqemu/cpu.h']
+    if any(p.read_bytes()!=data for p,data in own_inputs.items()):
+        raise ValueError('owned source changed during composition')
+    snapshot=dist/'own-source-snapshot'
+    for path,data in own_inputs.items():
+        target=snapshot/path.relative_to(ROOT);target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
     report=dict(passed=True,scope='Isolated opt-in owned ARM runner/SysTick queue in retained library fiber; not production promotion, public CPU table, whole teardown or speed acceptance',
                 build=str(base),dist=str(dist),baseAcceptanceSha256=sha(args.acceptance),inventorySha256=sha(args.inventory),
                 baseIdentity=identity,exeSha256=sha(dist/'qemu-system-arm.exe'),dllSha256=sha(dist/'lqemu-arm.dll'),
@@ -142,6 +149,7 @@ def build(args):
                 overriddenArchiveMember={archive_timer:archive_timer_sha},linkMapSha256=sha(link_map),
                 objects={p.name:sha(p) for p in compiled},commands=commands,linkCommand=command,dependencies=deps,
                 builderSha256=sha(Path(__file__)),compilerSha256=sha(Path(shutil.which('cc'))),
+                ownSourceSnapshot=str(snapshot),
                 baseObjectsSha256=hashlib.sha256(json.dumps(fingerprint,sort_keys=True).encode()).hexdigest(),rrEdits=edits,timerEdits=edits_timer,systickEdits=systick_edits)
     (dist/'owned-runner-build.json').write_text(json.dumps(report,indent=2)+'\n')
     args.output.write_text(json.dumps(report,indent=2)+'\n')

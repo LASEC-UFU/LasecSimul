@@ -46,4 +46,7 @@ int lq_tcg_ptimer_core_bind(LqTcgPtimerCore *, ptimer_state *, const LqTcgPtimer
  * ownership. Does not rearm a native timer. Transparent simulation pause keeps
  * the binding and stops advancing the queue instead. */
 int lq_tcg_ptimer_core_unbind(LqTcgPtimerCore *);
+/* Diagnostic only: opt-in, bounded trace of the 168 MHz/1 ms SysTick.
+ * Called under BQL by the device tick before IRQ publication. */
+bool lq_tcg_ptimer_core_trace(ptimer_state *);
 #endif

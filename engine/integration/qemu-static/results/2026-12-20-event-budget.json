@@ -1,0 +1,29 @@
+{
+  "passed": true,
+  "vectors": 5588,
+  "failures": [],
+  "returncode": 0,
+  "benchmark": "budget benchmark old=0.090000 fast=0.002000 checksum=400000\n",
+  "vectorsSha256": "6467a020cc3057a17104d5e23ec2f0c368d37c5758fd3af6694bac516ca78f37",
+  "executableSha256": "ff04c3cf14440a5c1438acde06bc5601ee65d70eda9ccd53e15492fa2828c84c",
+  "command": [
+    "cc",
+    "-O2",
+    "-std=c11",
+    "-IC:\\SourceCode\\LasecSimul\\engine\\core\\include",
+    "-IC:\\SourceCode\\LasecSimul\\engine\\cpu\\tcg",
+    "C:\\SourceCode\\LasecSimul\\engine\\core\\src\\time.c",
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\event-budget-test.c",
+    "-o",
+    "C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\lq-event-budget-lpnbpo3r\\budget.exe"
+  ],
+  "compilerSha256": "75e87953e9d04e8a5d81225397292e9f8ae599a0ed85f70ed175767577aaa9f6",
+  "sources": {
+    "engine\\core\\src\\time.c": "2f43b719547a1ffcbe449776d590e908ee245fbf5ba1e717f1315a167c9fef0c",
+    "engine\\core\\include\\lqemu\\time.h": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987",
+    "engine\\cpu\\tcg\\event_budget.h": "308c4000cdce10c8791bd2ecd11d4a3b7ef3d58005ecc433eabd047d359fe191",
+    "engine\\integration\\qemu-static\\test_event_budget.py": "fcdc1c61623a75addd70f52d2e548f8b73087583792166b2afbe5eddd158689d",
+    "engine\\integration\\qemu-static\\event-budget-test.c": "4bd08cb59737bae248e9e0a404ecb636fc25ba71983a13abfb847f5a3c759cdf"
+  },
+  "scope": "Exact bounded budget and exhaustion witness, boundary/fraction/zero/wide candidates. Pure clock arithmetic only; microbenchmark is not whole-system speed acceptance."
+}

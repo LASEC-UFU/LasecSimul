@@ -571,3 +571,19 @@ Também revelou regressão de desempenho em IRQ100k, sem alcançar 3,00x.
 Esses resultados não autorizam promoção ou aceite sistêmico; detalhes e
 relatórios estão no documento 85. Criação/destruição completa, save/load,
 tabela pública, áudio/DMA e múltiplas placas continuam abertos.
+
+`event_budget.h` evita calcular o horizonte máximo quando a fatia candidata
+já cabe no relógio, preservando o caminho completo para overflow e a distinção
+entre pedido zero e relógio esgotado. `test_event_budget.py` confere limites
+e fases contra inteiros exatos; eventos/idle e recargas têm regressões reais.
+O ganho isolado do cálculo ainda não comprova ganho sustentado em IRQ100k.
+
+Os diagnósticos opcionais `LASECSIMUL_LQEMU_OWNED_PROFILE=1` e
+`LASECSIMUL_LQEMU_TIMER_TRACE=1` ficam desligados por padrão. O segundo aceita
+`LASECSIMUL_LQEMU_TIMER_TRACE_FROM_NS` para observar WFI após o boot.
+`analyze_owned_wfi.py --index <observações.json> --output <oráculo.json>`
+verifica os prazos e os timestamps de pino com frações exatas. A diferença
+de mediana do SysTick foi localizada: o caminho anterior salta bias durante
+WFI; o próprio preserva a fase e alcança o prazo no primeiro ciclo permitido.
+Isso explica a diferença medida, sem declarar igualdade literal entre traces
+ou aceite completo. O documento 85 conserva a campanha anterior reprovada.

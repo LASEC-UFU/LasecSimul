@@ -5,6 +5,7 @@
 #include "sysemu/cpu-timers.h"
 #include "sysemu/replay.h"
 #include "arm_events.h"
+#include "event_budget.h"
 
 static LqEventStatus dispatch(LqEvents *q, LqTime edge, size_t limit, size_t *fired,
                               const LqTcgArmEventHooks *hooks)
@@ -37,8 +38,7 @@ int lq_tcg_arm_run_events_hooked(LqTcgArmRunner *runner, LqEvents *q, LqClock *c
     uint64_t bounded = MIN(limit, (uint64_t)cpu->icount_budget);
     LqTime next = lq_events_next(q);
     if (next != LQ_TIME_NEVER) bounded = MIN(bounded, lq_clock_cycles_to(clock, next));
-    uint64_t representable = lq_clock_budget(clock, LQ_TIME_NEVER - 1);
-    if (representable && !lq_clock_edge(clock, representable, &edge)) --representable;
+    uint64_t representable = lq_tcg_event_time_budget(clock, bounded);
     bounded = MIN(bounded, representable);
     /* Avoid a fallible overflow after native execution. Native IO also refuses
      * a local counter overflow, but callbacks above have already run. */

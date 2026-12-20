@@ -7138,3 +7138,84 @@ completa de eventos/entradas em tempo virtual. Áudio, DMA contínuo e várias
 placas ainda precisam de campanhas próprias. A tabela pública, save/load,
 lifecycle e migração das dependências continuam pendentes; a contagem de
 licenças permanece 1.154 sem pendência e 247 pendentes.
+
+### Continuação: custo das fatias e fase do WFI identificados (20/12/2026)
+
+[C, M] O diagnóstico optativo `LASECSIMUL_LQEMU_OWNED_PROFILE=1` soma tempos
+do runner, executor TCG, idle, despacho e capturas, usando o relógio monotônico
+do host. São categorias inclusivas/sobrepostas, não parcelas somáveis nem
+medida sem instrumentação. Em IRQ100k, uma observação teve 2.303.827 fatias:
+9,099 s dentro do runner, dos quais 4,672 s dentro do executor TCG; o idle
+somou 1,664 s. O perfil confirmou custo relevante fora do executor, sem
+atribuir todo esse custo a uma única função. Evidência em
+`2026-12-20-owned-diagnostic-1-profile.json`.
+
+[C] Cada fatia calculava seu limite representável usando um prazo próximo
+de INT64_MAX, mesmo com um orçamento curto já preparado. Isso acionava a
+divisão longa do relógio racional. `event_budget.h` agora primeiro verifica
+se a borda do orçamento candidato cabe; se couber, usa essa testemunha.
+Para pedido zero, verifica um ciclo para distinguir orçamento zero de
+relógio esgotado. Se a projeção não couber, conserva o cálculo completo e
+sua correção de borda. Nenhum ciclo/evento é omitido, e não se remove a
+proteção contra overflow nem se muda o relógio.
+
+[M] `test_event_budget.py` compara o caminho anterior, o novo e um oráculo
+Python de inteiros arbitrários em **5.588 vetores**, incluindo fases,
+limites de faixa, orçamento zero e UINT64_MAX. Todos passaram. O pequeno
+benchmark do cálculo isolado mediu **0,090 s → 0,002 s** para 200 mil chamadas;
+isso não mede a aceleração do sistema. As regressões reais de eventos e WFI
+passaram em legado/racional (**191/191 e 168/167**). A composição otimizada
+e a composição diagnóstica final passaram **590 verificações por modo** no
+teste de recarga/firmware/encerramento.
+
+Quatro medições intercaladas de IRQ100k, com diagnóstico desligado e o mesmo
+Core, compararam duas DLLs cuja única entrada própria alterada foi
+`arm_events.c`, com adição de `event_budget.h`. As medianas ao solicitar 3x
+foram aproximadamente **1,254x antes e 1,271x depois**, com variação entre
+rodadas maior que essa diferença. Não se conclui ganho sustentado do sistema
+nem solução da regressão; nenhuma rodada atingiu 3x. Fontes exatas das duas
+composições foram preservadas e conferidas por hash. Os relatórios são
+`2026-12-20-event-budget.json`, `2026-12-20-budget-regression-*.json`,
+`2026-12-20-budget-speed-*.json` e `2026-12-20-owned-budget-comparison.json`.
+
+[C, M] O rastreio optativo `LASECSIMUL_LQEMU_TIMER_TRACE=1` registra até
+48 disparos de SysTick a 168 MHz/1 ms. `LASECSIMUL_LQEMU_TIMER_TRACE_FROM_NS`
+permite começar no trecho de WFI após os autotestes. O dispositivo registra
+o prazo efetivo, o período fixo, a vinculação à fila e a amostra dos relógios
+na dona. A fixture de placas passou a guardar também as janelas e os
+intervalos brutos do pino SysTick. O diagnóstico não é habilitado por padrão.
+
+[M] A causa da diferença de mediana foi demonstrada neste cenário:
+
+- nos dois modos, o ptimer agenda intervalos de **999.999 ns**, decorrentes
+  de seu período nativo fixo de 32 bits fracionários;
+- o caminho anterior salta o deslocamento global (`bias`) durante WFI.
+  Nos 48 pontos observados, esse deslocamento cresce de 90.863.077 para
+  137.848.780 ns;
+- no próprio, bias permanece zero e o tempo próprio avança por ciclos
+  inteiros de **125.000/21 ps**. O despertar ocorre no primeiro desses
+  ciclos que alcança o prazo; a ultrapassagem fica abaixo de um ciclo;
+- os intervalos do pino no próprio foram **999.994, 999.995 ou 1.000.000 ns**.
+  A mediana de 1.000.000 ns não significa que o ptimer passou a agendar
+  outro período. Ela resulta da projeção da grade de ciclos preservada.
+
+`analyze_owned_wfi.py` usa `Fraction`, sem chamar os helpers C, e confirmou
+os **48 primeiros ciclos de retomada** e os **123 timestamps brutos de pino**
+na mesma grade de fase durante os cinco fatores. A perturbação sintética
+de um pino em 2 ns e a alteração de uma unidade de fase são detectadas.
+O oráculo também verifica os prazos, o estado halted e a continuidade de
+ciclos nos dois modos. Evidências em `2026-12-20-owned-steady-*.json` e
+`2026-12-20-owned-wfi-phase-oracle.json`.
+
+Essa prova localiza e explica a diferença no cenário medido. Não transforma
+a comparação literal anterior em igualdade: seu `passed=false` permanece
+histórico, e não se declara equivalência de todos os traces ou precisão
+física de ciclos. A conservação de fase foi verificada no modelo atual de
+um ciclo por instrução, incluindo WFI, não em todos os cenários de retomada.
+
+O builder agora congela as fontes próprias e seu próprio script no diretório
+da composição e recusa alterações desses arquivos durante a compilação.
+As identidades continuam registradas nos relatórios. Produção não foi
+promovida; capacidade em IRQ100k, tabela pública, lifecycle completo,
+save/load, demais eventos, áudio/DMA e múltiplas placas continuam pendentes.
+A auditoria de licenças não foi alterada por estas medidas e otimização.
