@@ -64,7 +64,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 3 | eliminar processamento ocioso (P1, P2, P3) e o custo de sincronizar o tempo | feita: aceite completo passou, QEMU promovido no ramo |
 | 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: modelo da thread de simulação medido; substituições/exclusões auditadas e controle MCU próprio experimentais; dependências e teardown completos pendentes |
 | 5 | descritores XML (STM32F405, depois F401) | em andamento: XML, compilador e leitor binário; importação de registradores pendente |
-| 6 | motor de tempo e eventos | clocks e SysTick ligados experimentalmente à fila própria; condução da CPU/thread do Core e aceite pendentes |
+| 6 | motor de tempo e eventos | clocks, fatias da CPU e SysTick ligados experimentalmente à fila própria; thread do Core e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | a fazer |
@@ -6811,3 +6811,56 @@ invariável ao mudar RVR na apresentação especial de wrap do ptimer, e
 CLKSOURCE suposto sempre 1 no reset. O teste corrigido considera a semântica
 nativa e a presença do refclk; esses registros não contam como aceite.
 As bibliotecas de produção e a contagem da auditoria permanecem inalteradas.
+
+### Continuação: firmware real e horizontes da fila própria (20/12/2026)
+
+[C] `engine/cpu/tcg/arm_events.c/.h` compõem o runner ARM com `LqEvents` e
+um relógio racional do modelo. A operação exige o proprietário da CPU, fora
+de BQL, dentro do par nativo prepare/process. Despacha eventos vencidos sob
+BQL, limita a fatia pela próxima borda e despacha os eventos até o fim do
+trabalho executado. Preserva os timestamps e a ordem da fila. Expirações
+internas a uma unidade do modelo são entregues ao concluir a instrução:
+isso explicita a granularidade atômica do icount, sem afirmar precisão de
+ciclos físicos do Cortex-M4.
+
+[C] A ligação de ptimer recebe uma notificação opcional após agendamento ou
+cancelamento. Quando o guest programa um timer durante a execução, o host
+pode pedir saída da fatia para recalcular seu horizonte. Sem isso, um timer
+criado por MMIO poderia ficar vencido durante uma fatia previamente longa.
+A notificação não pode destruir/reassociar o timer nem executar a fila.
+O processamento de eventos continua entre fatias, na thread proprietária.
+
+[C] A resposta explicita quantidade de callbacks, limite concedido, existência
+de chamada ao runner, estado da fila e esgotamento do tempo/contador. Recusa inicial
+preserva saída e estado. STOPPED/LIMIT podem ocorrer depois de efeitos de
+callbacks e devem ser resolvidos pelo chamador. Serviços nativos desconhecidos
+continuam explícitos, com eventos posteriores pendentes. O chamador mantém
+o relógio e a taxa do modelo consistentes com a CPU nativa e exclui escritores
+concorrentes; o componente não cria um backend completo nem aplica pacing.
+
+[M] `tcg-arm-events-test.c` executa firmware Thumb real que escreve RVR/CVR/CSR
+do SysTick por MMIO, mantém um loop e atende SysTick com entrada/retorno de
+exceção reais do NVIC. A campanha `2026-12-20-tcg-arm-events-campaign.json`
+confere **64 unidades/instruções**, **14 execuções do handler**, **15 voltas
+do loop** e **15 eventos de timer**, nos modos legacy e rational. O firmware
+gera uma notificação de saída ao ativar o timer. A captura independente do
+relógio próprio nativo concorda com o relógio do modelo após cada fatia;
+nenhum wrapper substitui a fonte virtual de tempo nesses ensaios.
+
+[M] O oráculo Python compara cada evento à borda de conclusão correspondente:
+recarga em 437.000 ps entregue em 437.500 ps e primeira IRQ em 624.000 ps
+entregue em 625.000 ps, seguida de intervalos de 250.000 ps. A diferença entre
+timestamp do evento e conclusão fica abaixo de uma unidade de 62.500 ps.
+Os controles negativos retiram a notificação ou acrescentam uma unidade ao
+orçamento; ambos devem ser detectados. Cada modo passa em 191 verificações,
+incluindo recusa com saída preservada, limite de callbacks, parada solicitada,
+esgotamento de contador e de tempo sem executar instruções indevidas.
+As regressões de ptimer e SysTick real também são recompiladas nos dois modos.
+
+O ensaio cobre somente o modelo de uma unidade por instrução, a 16 MHz,
+sem warp de WFI. O ptimer conserva sua quantização nativa em ns; o componente
+não recupera fase perdida nem resolve load, mudança dinâmica de taxa ou
+política completa de serviços pendentes. Permanecem pendentes integração
+na thread do Core, tabela pública TCG, demais timers/periféricos, memória e
+ciclo de vida completos, save/load e aceite do sistema inteiro nos cinco
+fatores de velocidade. Nenhuma biblioteca de produção foi promovida.

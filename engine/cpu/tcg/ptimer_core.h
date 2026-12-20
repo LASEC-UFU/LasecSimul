@@ -12,6 +12,10 @@ typedef struct LqTcgPtimerHost {
     int (*deadline_ps)(void *opaque, int64_t native_ns, LqTime *edge);
     void (*failed)(void *opaque, int status);
     uint32_t priority;
+    /* Optional notification after scheduling/canceling. May request a CPU
+     * slice exit so a guest-programmed earlier deadline bounds the next slice.
+     * Must not destroy/rebind the timer, dispatch the queue or change its time. */
+    void (*changed)(void *opaque);
 } LqTcgPtimerHost;
 
 typedef struct LqTcgPtimerCore {

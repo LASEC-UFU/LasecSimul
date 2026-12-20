@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-events-legacy.json",
+      "sha256": "544aeb577dc5b3f6db1efe4e2abbf14a8404b6cdca02016b6ecf7557fd2d21f7",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-events-legacy-drop-notify.json",
+      "sha256": "6743eac2f3d6d1be0b69c6df9ad329ebb40911c5d3310ad606352ae368abbe03",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-events-legacy-late-budget.json",
+      "sha256": "bddf6ed573a94607b787b7bbcde37b318fb4000db8333c127f6bc61d96a63f3e",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-events-rational.json",
+      "sha256": "98e57cc8aacf7601585b205c54ce4597d81b7c55fe9aa1fc060b9e0779e08fe5",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-events-rational-drop-notify.json",
+      "sha256": "4e3820e7e1c58bc0507d2b6ff85b532d5471e14af122f37aff9b91ec0166ec98",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-events-rational-late-budget.json",
+      "sha256": "ee9826a4ce21bcb89934e679a0dd15eed4edae3f231cfc7d49c1287daf3c3b2e",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-events-ptimer-core-regression-legacy.json",
+      "sha256": "cf14321dbdc1eae15584723cc339fb52c68d5f5df2981a46572d45c53c9611f4",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-events-ptimer-core-regression-rational.json",
+      "sha256": "b21581708e4a639725417529cb09c11e1036629241e15ab5817d4fe14aaa213c",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-events-systick-core-regression-legacy.json",
+      "sha256": "366c5aa812a8589dbbd375e2acdc9e5e7ce240b96e16f290cd3e4a24d47aa21c",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-events-systick-core-regression-rational.json",
+      "sha256": "a37801c2ae9f38ac7854fcdf28d7d1f2e719cb95df48f0f2b9b22733c9144635",
+      "accepted": true
+    }
+  ]
+}

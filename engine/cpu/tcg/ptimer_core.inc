@@ -80,7 +80,7 @@ int lq_tcg_ptimer_core_bind(LqTcgPtimerCore *r, ptimer_state *s, const LqTcgPtim
 static void core_remove(LqTcgPtimerCore *r)
 {
     lq_events_cancel(r->host.events, &r->event);
-    g_assert(lq_events_release(r->host.events, &r->event));
+    if (!lq_events_release(r->host.events, &r->event)) g_error("ptimer Core reservation lost");
     LqTcgPtimerCore **p = &core_timers;
     while (*p != r) {g_assert(*p);p = &(*p)->next;}
     *p = r->next;
@@ -115,13 +115,15 @@ static void lq_ptimer_core_mod(ptimer_state *s, int64_t expires)
     if (status) {core_fail(r, status);return;}
     LqEventStatus scheduled = lq_events_schedule(r->host.events, &r->event, edge, r->host.priority);
     if (scheduled != LQ_EVENT_OK) core_fail(r, core_event_status(scheduled));
+    else if (r->host.changed) r->host.changed(r->host.opaque);
 }
 static void lq_ptimer_core_del(ptimer_state *s)
 {
     LqTcgPtimerCore *r = core_find(s);
     if (!r) {timer_del(s->timer);return;}
     core_owner(r);
-    lq_events_cancel(r->host.events, &r->event);
+    bool canceled = lq_events_cancel(r->host.events, &r->event);
+    if (canceled && r->host.changed) r->host.changed(r->host.opaque);
 }
 static void lq_ptimer_core_free(ptimer_state *s)
 {
