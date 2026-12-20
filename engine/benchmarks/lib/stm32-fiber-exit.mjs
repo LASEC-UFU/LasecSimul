@@ -14,6 +14,7 @@ const checks = [];
 const stoppedLogs = [];
 const firmwareTests = [];
 const expectFirmwareTests = option("expect-firmware-selftests", "0") === "1";
+const expectExitGateProbe = option("expect-exit-gate-probe", "0") === "1";
 const rcuStop = process.env.LASECSIMUL_LQEMU_RCU_STOP === "1";
 const rcuSelftest = process.env.LASECSIMUL_LQEMU_RCU_SELFTEST === "1";
 const tcgReleaseRequested = process.env.LASECSIMUL_LQEMU_TCG_RELEASE === "1";
@@ -139,6 +140,12 @@ try {
     "every created fiber exited, including paused session shutdown and any negotiated cleanup owner");
   const owners = [...log.matchAll(/\[LQEMU_HOST\] (fibra criada|fibra finalizada)[^\r\n]*thread=(\d+)/g)].map((m) => m[2]);
   assert(new Set(owners).size === 1, "creation and exit executed on the same owner thread");
+  if (expectExitGateProbe) {
+    const gate = [...log.matchAll(/\[LQEMU_EXIT_GATE_TEST\] (pending|resumed|drained) owner=(\d+)/g)];
+    assert(gate.length === (rounds + 1) * 3 && gate.every((m, i) =>
+      m[1] === ["pending", "resumed", "drained"][i % 3] && m[2] === owners[0]),
+      "every held exit request drained after owner yielded to Core, on the same owner");
+  }
   if (expectMainJoin) {
     const returned = (log.match(/\[LQEMU_HOST\] lqemu_main voltou/g) ?? []).length;
     const joined = (log.match(/\[LQEMU_HOST\] main thread joined/g) ?? []).length;
@@ -153,12 +160,13 @@ try {
   const report = { scope: expectContextRelease ? "experimental translator context/pool/map/argument retirement; CPUs, RAM, other metadata and module remain" : cpuTcgRelease ? "experimental CPU TCG/TLB retirement plus code-cache release; CPU/context/RAM/module remain" : tcgRelease ? "experimental fiber/RCU exit and executable TCG cache release; module and other resources remain" : rcuStop ? "experimental cooperative fiber/reader exit and callback thread join; module and TCG allocation remain" : "cooperative owner-thread fiber/RCU-reader exit; module, callback RCU thread and TCG allocation remain", passed, rounds, rcuStop, rcuSelftest, tcgRelease, tcgReleaseRequested, cpuTcgRelease, cpuTcgReleaseRequested, cpuTcgSelftest, checks,
     binary: { exe, exeSha256: sha(exe), dllSha256: sha(join(dirname(exe), "lqemu-arm.dll")) },
     coreSha256: sha(resolve(option("core", "core/build/Release/lasecsimul-core.exe"))),
-    stoppedLogs, firmwareTests, expectFirmwareTests, expectMainJoin, expectContextRelease, contextReleaseRequested, contextSelftest, expectOwnerCleanup, ownerCleanupSelftest,
+    stoppedLogs, firmwareTests, expectFirmwareTests, expectExitGateProbe, expectMainJoin, expectContextRelease, contextReleaseRequested, contextSelftest, expectOwnerCleanup, ownerCleanupSelftest,
     expectCpuWorkDrain, cpuWorkSelftest, expectIoCleanup, ioCleanupRequested,
     fixtureSha256: sha(new URL(import.meta.url)),
     logSha256: createHash("sha256").update(log).digest("hex"),
     lifecycle: log.split(/\r?\n/).filter((line) => line.includes("[LQEMU_HOST]")),
-    ownedLifecycle: log.split(/\r?\n/).filter((line) => line.includes("[LQEMU_OWNED]")) };
+    ownedLifecycle: log.split(/\r?\n/).filter((line) => line.includes("[LQEMU_OWNED]")),
+    exitGateLifecycle: log.split(/\r?\n/).filter((line) => line.includes("[LQEMU_EXIT_GATE_TEST]")) };
   writeFileSync(option("saida"), JSON.stringify(report, null, 2) + "\n");
   s.stop();
   console.log(`fiber exit: ${passed ? "OK" : "FAILED"}, ${checks.length} checks`);

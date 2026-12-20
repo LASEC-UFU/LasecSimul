@@ -1,0 +1,50 @@
+{
+  "scope": "Unwrapped normal Core target, one rebuilt object, isolated normal/test-only DLLs and preserved failed pre-quiescence experiment. No production promotion.",
+  "coreSha256": "bc3c4c40234184f395a0ba68b26dada49337e2cfd8844e42303f4f6c792499ec",
+  "productionCoreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+  "changedCoreObjects": [
+    "QemuProcessManager.obj"
+  ],
+  "coreObjectSha256": "28bf556acec947784e31c55657011968d590769df33e02047b1e32099b0c18e5",
+  "normalSetEventImport": true,
+  "testSetEventAbsent": true,
+  "symbolsSha256": "8c389bf0bdf4f081b315e6acf705588351acef7e804b17dd6c37dc031811c0c4",
+  "coreBuildCommand": [
+    "cmake",
+    "--build",
+    "core/build",
+    "--config",
+    "Release",
+    "--target",
+    "lasecsimul-core",
+    "--",
+    "/p:OutDir=C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/core-gate-dist/",
+    "/p:TargetName=lasecsimul-core-gate",
+    "/p:BuildProjectReferences=false"
+  ],
+  "coreSourceSha256": "20983cbd1acc58ae3df0a56a065f0f35c23f6d1c0bf24e8b93a559b315d03671",
+  "dlls": [
+    {
+      "buildReport": "2026-12-20-exit-gate-protocol3-build.json",
+      "sha256": "a110af25c857fb4800b0095fee1d6d29848a2aeeda86af0187b3d02c39c42305",
+      "dllSha256": "9bbe1a6334553541f8aa270e5847676d61963383c918372030f26f911ba15808",
+      "requestExitWrapped": false,
+      "snapshot": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-13\\own-source-snapshot"
+    },
+    {
+      "buildReport": "2026-12-20-exit-gate-protocol3-probe-build.json",
+      "sha256": "c373d94d8d69b863c7c2e5f51663f68d70db448a1bb345d92f0b5ed76482700e",
+      "dllSha256": "e0224fac0c97da0e46b774cf33bd9858df1109bd7a4be7fc33500e5aff2619e8",
+      "requestExitWrapped": true,
+      "snapshot": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-14\\own-source-snapshot"
+    }
+  ],
+  "failedObservation": {
+    "reportSha256": "fe2f11183c55fb995ab0cf972dcef5d34eb678b5e6027377cc9560834983ca53",
+    "logSha256": "a10ecd486cb16a94be72aed9dc0b6c942b48e47ec43869dea10c5a3b402c3d94",
+    "coreSha256": "9c4439e9b7a968cf6a79a4086ab71b41d3372a3724f633f0121ce0dd2e24ba56",
+    "dllSha256": "5689c6d553e81846182e36ed96652c54d6536f898e595e32e9d23c6d79d3dc94",
+    "buildReportSha256": "6fda1d54d062f0b553c2996ceac1c841f020633b6448c51bb0ebabd72e8ef715",
+    "cause": "Core protocol-2 first-yield assumption allowed I/O shutdown before request gate drain/owner park; native stop protocol assertion retained."
+  }
+}

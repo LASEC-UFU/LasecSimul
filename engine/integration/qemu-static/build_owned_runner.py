@@ -18,8 +18,10 @@ def build(args):
     own_files=[own/name for name in ['prepared_run.c','prepared_run.h','host_io.c','host_io.h','arm_run.c','arm_run.h',
         'arm_events.c','arm_events.h','event_budget.h','arm_systick.c','arm_systick.h','module_runner.c','module_runner.h',
         'ptimer_core.inc','ptimer_core.h','clock_capture.inc','clock_capture.h','clock_idle.inc','clock_idle.h',
-        'systick_owner_prelude.inc','systick_owner.inc']]
+        'systick_owner_prelude.inc','systick_owner.inc','exit_gate.c','exit_gate.h']]
     own_files += [ROOT/'engine/core/src/events.c',ROOT/'engine/core/include/lqemu/events.h',ROOT/'engine/core/include/lqemu/time.h',ROOT/'engine/cpu/include/lqemu/cpu.h']
+    own_files.append(Path(__file__).with_name('owned-stop-exports.inc').resolve())
+    if args.gate_probe: own_files.append(Path(__file__).with_name('module-exit-gate-probe.inc').resolve())
     own_inputs={p:p.read_bytes() for p in own_files+[Path(__file__).resolve()]}
     accepted=json.loads(args.acceptance.read_text());inventory=json.loads(args.inventory.read_text())
     identity={name:sha(base/name) for name in ['qemu-system-arm.exe','lqemu-arm.dll']}
@@ -35,8 +37,14 @@ def build(args):
     def native(name,direct=True):
         row=inventory['sources'][name]
         if len(row['objects'])!=1 or objects.count(row['objects'][0])!=(1 if direct else 0):raise ValueError('non-unique native object: '+name)
-        entry=next(e for e in entries if e.get('output','').replace('\\','/')==row['objects'][0])
-        path=(Path(entry['directory'])/entry['file']).resolve()
+        if name=='system/lqemu-dll.c':
+            # The accepted mkdll producer compiles this extra unit with the
+            # system/main.c options; it is not a Ninja compile_commands row.
+            entry=next(e for e in entries if e['file'].replace('\\','/').endswith('/system/main.c'))
+            path=(Path(entry['directory'])/entry['file']).resolve().with_name('lqemu-dll.c')
+        else:
+            entry=next(e for e in entries if e.get('output','').replace('\\','/')==row['objects'][0])
+            path=(Path(entry['directory'])/entry['file']).resolve()
         if sha(path)!=row['sha256']:raise ValueError('native source differs: '+name)
         return row['objects'][0],entry,path
 
@@ -48,6 +56,14 @@ def build(args):
         subprocess.run(command,cwd=entry['directory'],check=True)
         commands.append(command);compiled.append(obj);sources[str(path)]=sha(path)
         return str(obj)
+
+    old,entry,path=native('system/lqemu-dll.c')
+    text=path.read_text()
+    before='LQEMU_EXPORT unsigned lqemu_stop_protocol(void)\n{\n    return lqemu_inproc_negotiate_stop_protocol();\n}'
+    if text.count(before)!=1:raise ValueError('DLL stop protocol anchor not unique')
+    text=text.replace(before,'',1)+'\n#include "'+Path(__file__).with_name('owned-stop-exports.inc').resolve().as_posix()+'"\n'
+    unit=dist/'dll-native.c';unit.write_text(text)
+    objects[objects.index(old)]=compile_file(unit,entry,'dll-native',['-I'+str(path.parent)]);replaced.append(old)
 
     old,entry,path=native('hw/core/ptimer.c')
     headers=['qemu/osdep.h','hw/ptimer.h','migration/vmstate.h','qemu/host-utils.h','exec/replay-core.h',
@@ -75,7 +91,7 @@ def build(args):
            ('        if (qatomic_read(&rr_fiber_exit_requested)) return;\n        rr_stop_kick_timer();',
             '        if (qatomic_read(&rr_fiber_exit_requested)) return;\n        if (lq_tcg_module_idle()) break;\n        rr_stop_kick_timer();'),
            ('fiber_done:\n    assert(lqemu_inproc_fiber_mode());\n    rr_stop_kick_timer();',
-            'fiber_done:\n    assert(lqemu_inproc_fiber_mode());\n    rr_stop_kick_timer();\n    lq_tcg_module_stop();')]
+            'fiber_done:\n    assert(lqemu_inproc_fiber_mode());\n    rr_stop_kick_timer();\n    while (!lq_tcg_module_stop()) rr_fiber_yield();')]
     for before,after in edits:
         if text.count(before)!=1:raise ValueError('RR integration anchor not unique: '+before)
         text=text.replace(before,after,1)
@@ -118,8 +134,13 @@ def build(args):
     text+='\n#include "'+(own/'systick_owner.inc').as_posix()+'"\n'
     unit=dist/'systick-native.c';unit.write_text(text)
     objects[objects.index(old)]=compile_file(unit,entry,'systick-native',['-I'+str(path.parent)]);replaced.append(old)
-    for name in ['prepared_run.c','host_io.c','arm_run.c','arm_events.c','arm_systick.c','module_runner.c']:
-        objects.append(compile_file(own/name,cpu_entry,name[:-2]))
+    for name in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_events.c','arm_systick.c','module_runner.c']:
+        source=own/name
+        if name=='module_runner.c' and args.gate_probe:
+            source=dist/'module-runner-probe.c'
+            source.write_text('#define lq_tcg_module_stop lq_actual_module_stop\n#include "'+(own/name).as_posix()+'"\n'
+                              '#undef lq_tcg_module_stop\n#include "'+Path(__file__).with_name('module-exit-gate-probe.inc').resolve().as_posix()+'"\n')
+        objects.append(compile_file(source,cpu_entry,name[:-2]))
     objects.append(compile_file(ROOT/'engine/core/src/events.c',cpu_entry,'events'))
     rsp=dist/'owned-runner.rsp';rsp.write_text(' '.join(shlex.quote(obj) for obj in objects))
     block=re.search(r'^build qemu-system-arm\.exe: [^\n]+\n((?: [^\n]*\n)*)',(base/'build.ninja').read_text(),re.M)
@@ -127,6 +148,7 @@ def build(args):
     link_map=dist/'owned-runner.map'
     command=['cc','-m64','-shared','@'+str(rsp),*flags,'-Wl,-Map,'+str(link_map),'-Wl,--wrap=icount_set_ps_per_inst',
              '-Wl,--wrap=icount_set_time_dilation','-o',str(dist/'lqemu-arm.dll')]
+    if args.gate_probe: command.append('-Wl,--wrap=lq_tcg_request_exit')
     subprocess.run(command,cwd=base,check=True)
     if Path(archive_timer).name in link_map.read_text(errors='replace'):
         raise ValueError('retained timer archive member was unexpectedly linked alongside override')
@@ -142,7 +164,7 @@ def build(args):
     snapshot=dist/'own-source-snapshot'
     for path,data in own_inputs.items():
         target=snapshot/path.relative_to(ROOT);target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
-    report=dict(passed=True,scope='Isolated opt-in owned ARM runner/SysTick queue in retained library fiber; not production promotion, public CPU table, whole teardown or speed acceptance',
+    report=dict(passed=True,exitGateProbe=args.gate_probe,scope='Isolated opt-in owned ARM runner/SysTick queue in retained library fiber; not production promotion, public CPU table, whole teardown or speed acceptance',
                 build=str(base),dist=str(dist),baseAcceptanceSha256=sha(args.acceptance),inventorySha256=sha(args.inventory),
                 baseIdentity=identity,exeSha256=sha(dist/'qemu-system-arm.exe'),dllSha256=sha(dist/'lqemu-arm.dll'),
                 replacedObjects={p:fingerprint[p] for p in replaced},sources=sources,ownSources={p.relative_to(ROOT).as_posix():sha(p) for p in own_files},
@@ -158,4 +180,5 @@ def build(args):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ['build','dist','acceptance','inventory','output']:p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--gate-probe',action='store_true',help='test-only held request across the native owner-fiber yield')
     build(p.parse_args())

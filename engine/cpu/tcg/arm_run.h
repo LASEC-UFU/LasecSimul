@@ -2,10 +2,12 @@
 #ifndef LQEMU_TCG_ARM_RUN_H
 #define LQEMU_TCG_ARM_RUN_H
 #include "host_io.h"
+#include "exit_gate.h"
 
 typedef struct LqTcgArmRunner {
     LqTcgHostIo *io;
     int exit_requested;
+    LqTcgExitGate exit_gate;
 } LqTcgArmRunner;
 
 typedef struct LqTcgArmRunResult {
@@ -15,9 +17,10 @@ typedef struct LqTcgArmRunResult {
     uint64_t atomic_services;
 } LqTcgArmRunResult;
 
-/* Live non-v8 ARMv7-M Main CPU/NVIC. Init on owner under BQL between
- * slices. Context/IO/CPU lifetimes remain with the caller; stop and drain
- * foreign request producers before freeing or reinitializing them.
+/* Live non-v8 ARMv7-M Main CPU/NVIC. Init fresh unpublished storage on owner
+ * under BQL between slices. request_exit uses exit_gate: close/drain/detach
+ * before releasing CPU/IO; retain the closed runner while producers can
+ * still reference it. Other native producers need their own drain.
  */
 int lq_tcg_arm_runner_init(LqTcgArmRunner *runner, LqTcgHostIo *io);
 bool lq_tcg_arm_runner_request_exit(LqTcgArmRunner *runner);

@@ -61,7 +61,7 @@ def test(build, clock, acceptance, inventory, control='normal'):
     component.write_text(prefix + '#include "' + (own / 'ptimer_core.inc').as_posix() + '"\n')
     cpu_entry = next(e for e in entries if e['file'].replace('\\', '/').endswith('/target/arm/cpu.c'))
     compiled, commands = [], []
-    for source, entry, suffix in [(fixture, cpu_entry, '-probe'), (component, native, '-native'), (root / 'engine/core/src/events.c', cpu_entry, '-events'), (own / 'arm_systick.c', cpu_entry, '-systick'), (own / 'prepared_run.c', cpu_entry, '-prepared'), (own / 'host_io.c', cpu_entry, '-hostio'), (own / 'arm_run.c', cpu_entry, '-run'), (own / 'arm_events.c', cpu_entry, '-arm-events'), (own / 'arm_idle.c', cpu_entry, '-arm-idle')]:
+    for source, entry, suffix in [(fixture, cpu_entry, '-probe'), (component, native, '-native'), (root / 'engine/core/src/events.c', cpu_entry, '-events'), (own / 'arm_systick.c', cpu_entry, '-systick'), (own / 'prepared_run.c', cpu_entry, '-prepared'), (own / 'host_io.c', cpu_entry, '-hostio'), (own / 'exit_gate.c', cpu_entry, '-exit-gate'), (own / 'arm_run.c', cpu_entry, '-run'), (own / 'arm_events.c', cpu_entry, '-arm-events'), (own / 'arm_idle.c', cpu_entry, '-arm-idle')]:
         obj = build / (label + suffix + '.obj')
         command = list(entry.get('arguments') or shlex.split(entry['command']))
         command[1:1] = ['-I' + str(root / 'engine/core/include'), '-I' + str(own)]
@@ -156,7 +156,7 @@ def test(build, clock, acceptance, inventory, control='normal'):
                 clockOriginalObject=clock_record['objects'][0],
                 clockOriginalObjectSha256=fingerprint[clock_record['objects'][0]],
                 ownSourceBindings={str(p.relative_to(root)).replace('\\', '/'): sha(p) for p in [
-                    own / name for name in ['arm_events.c', 'arm_events.h', 'event_budget.h', 'arm_run.c', 'arm_run.h',
+                    own / name for name in ['arm_events.c', 'arm_events.h', 'event_budget.h', 'exit_gate.c', 'exit_gate.h', 'arm_run.c', 'arm_run.h',
                                             'host_io.c', 'host_io.h', 'prepared_run.c', 'prepared_run.h',
                                             'arm_systick.c', 'arm_systick.h', 'ptimer_core.inc', 'ptimer_core.h',
                                             'clock_capture.inc', 'clock_capture.h', 'clock_idle.inc', 'clock_idle.h', 'arm_idle.c', 'arm_idle.h']] + [

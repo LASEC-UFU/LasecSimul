@@ -27,16 +27,14 @@ int lq_tcg_arm_runner_init(LqTcgArmRunner *runner, LqTcgHostIo *io)
         return -ENOTSUP;
     }
     *runner = (LqTcgArmRunner) {.io = io};
+    bool ready = lq_tcg_exit_gate_init(&runner->exit_gate, cpu, &runner->exit_requested);
+    g_assert(ready);
     return 0;
 }
 
 bool lq_tcg_arm_runner_request_exit(LqTcgArmRunner *runner)
 {
-    if (!runner || !runner->io || !runner->io->cpu) {
-        return false;
-    }
-    qatomic_set(&runner->exit_requested, 1);
-    return lq_tcg_request_exit(runner->io->cpu);
+    return runner && lq_tcg_exit_gate_request(&runner->exit_gate);
 }
 
 int lq_tcg_arm_run_prepared(LqTcgArmRunner *runner, uint64_t limit,

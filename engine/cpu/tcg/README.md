@@ -587,3 +587,26 @@ de mediana do SysTick foi localizada: o caminho anterior salta bias durante
 WFI; o próprio preserva a fase e alcança o prazo no primeiro ciclo permitido.
 Isso explica a diferença medida, sem declarar igualdade literal entre traces
 ou aceite completo. O documento 85 conserva a campanha anterior reprovada.
+
+## Admissão de pedidos de saída
+
+`exit_gate.c/.h` protege CPU e flag do runner durante pedidos admitidos de
+`request_exit`. Fechar impede novas admissões; detach exige que as chamadas
+admitidas tenham terminado seus acessos. A dona não bloqueia sob BQL esperando
+um produtor: o módulo pode devolver pendente e ceder a fibra ao Core. O runner
+fechado continua vivo enquanto produtores puderem referenciá-lo. Essa barreira
+não cobre pedidos nativos que a contornem nem libera CPU/DMA/módulo.
+
+O Core negocia protocolo 3 pela entrada estendida da DLL e só inicia I/O após
+a quiescência explícita da dona, respeitando timeout/retry. A suposição anterior
+de que a primeira devolução já era estacionamento falhou no teste com pedido
+retido; o relatório permanece no documento 85. DLLs antigas de protocolo 2
+continuam com o caminho anterior do host.
+
+`test_tcg_exit_gate.py` cobre CPU real, produtor estrangeiro mantido admitido,
+dez mil rejeições tardias, outro runner e controles negativos em dois relógios.
+`build_owned_runner.py --gate-probe` cria uma DLL **somente para teste** que
+força a espera pela solicitação na fibra real. A opção é desligada na composição
+normal. `test_inproc_quiescence.py` reúne timeout/retry controlado, o Core
+anterior como negativo e as duas campanhas de DLL real. O backend público e
+a criação/destruição completas continuam pendentes.

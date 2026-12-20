@@ -11,6 +11,9 @@ namespace {
 std::atomic<bool> shutdownRequested{false};
 std::atomic<bool> stopRequested{false}, workRequested{false}, workDone{false}, ioDone{false}, detached{false};
 std::atomic<bool> protocol{false};
+#ifdef INPROC_QUIESCENT_PROTOCOL_TEST
+std::atomic<bool> quiescent{false};
+#endif
 void *hostFiber = nullptr;
 DWORD ownerThread = 0;
 struct ThreadCleanup {
@@ -64,6 +67,13 @@ __declspec(dllexport) unsigned lqemu_stop_protocol() {
     protocol = GetEnvironmentVariableA("LASECSIMUL_INPROC_TEST_PROTOCOL", nullptr, 0) != 0;
     return protocol ? 2 : 0;
 }
+#ifdef INPROC_QUIESCENT_PROTOCOL_TEST
+__declspec(dllexport) unsigned lqemu_stop_protocol_ex(unsigned supported) {
+    protocol = GetEnvironmentVariableA("LASECSIMUL_INPROC_TEST_PROTOCOL", nullptr, 0) != 0;
+    return protocol && supported >= 3 ? 3 : 0;
+}
+__declspec(dllexport) unsigned lqemu_vcpu_quiescent() { return quiescent.load() ? 1u : 0u; }
+#endif
 __declspec(dllexport) void lqemu_vcpu_prepare_stop() { stopRequested.store(true); }
 __declspec(dllexport) void lqemu_set_host(void *host, void (*wake)(void*), void* opaque) {
     hostFiber = host; ownerThread = GetCurrentThreadId();
@@ -81,6 +91,16 @@ __declspec(dllexport) void lqemu_set_host(void *host, void (*wake)(void*), void*
 __declspec(dllexport) void* lqemu_vcpu_arg() { return protocol ? &stopRequested : nullptr; }
 __declspec(dllexport) void lqemu_vcpu_main(void*) {
     if (!protocol || GetCurrentThreadId() != ownerThread) std::terminate();
+#ifdef INPROC_QUIESCENT_PROTOCOL_TEST
+    char prefix[128];
+    if (!GetEnvironmentVariableA("LASECSIMUL_INPROC_TEST_EVENTS", prefix, sizeof(prefix))) std::terminate();
+    HANDLE pending=OpenEventA(EVENT_MODIFY_STATE,FALSE,(std::string(prefix)+"-owner-pending").c_str());
+    HANDLE release=OpenEventA(SYNCHRONIZE,FALSE,(std::string(prefix)+"-owner-release").c_str());
+    if (!pending || !release) std::terminate();
+    SetEvent(pending);
+    while (WaitForSingleObject(release,0)!=WAIT_OBJECT_0) SwitchToFiber(hostFiber);
+    CloseHandle(pending);CloseHandle(release);quiescent.store(true);
+#endif
     while (!ioDone.load()) {
         if (stopRequested.load() && workRequested.load() && !workDone.load()) {
             if (GetCurrentThreadId() != ownerThread) std::terminate();

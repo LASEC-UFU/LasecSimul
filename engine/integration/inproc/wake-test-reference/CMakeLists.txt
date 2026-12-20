@@ -20,3 +20,7 @@ target_compile_options(legacy_wake_test PRIVATE /EHsc)
 target_compile_definitions(legacy_wake_test PRIVATE _CRT_SECURE_NO_WARNINGS
   LQEMU_PROCESS_MANAGER_SOURCE="${LQEMU_REFERENCE_SOURCE}"
   INPROC_LIFECYCLE_FAKE_DIR="${LQEMU_FAKE_DLL_DIR}")
+if(IS_DIRECTORY "${LQEMU_QUIESCENT_FAKE_DIR}")
+  target_compile_definitions(legacy_wake_test PRIVATE
+    INPROC_QUIESCENT_FAKE_DIR="${LQEMU_QUIESCENT_FAKE_DIR}")
+endif()

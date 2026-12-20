@@ -307,6 +307,47 @@ void testInprocWakeAdmissionAndLateCallbacks() {
 }
 #endif
 
+#ifdef INPROC_QUIESCENT_FAKE_DIR
+void testInprocStopWaitsForOwnerQuiescence() {
+    const std::string prefix="lasecsimul-owner-quiescent-"+std::to_string(GetCurrentProcessId());
+    std::vector<HANDLE> handles;
+    const auto event=[&](const char* suffix,bool ready) {
+        HANDLE h=CreateEventA(nullptr,TRUE,ready,(prefix+suffix).c_str());assert(h);handles.push_back(h);return h;
+    };
+    HANDLE entered=event("-entered",false),completed=event("-completed",false);
+    HANDLE release=event("-release",true),ioRelease=event("-io-release",true);
+    HANDLE requested=event("-io-requested",false),work=event("-owner-work",false);
+    HANDLE pending=event("-owner-pending",false),ownerRelease=event("-owner-release",false);
+    setEnvironment("LASECSIMUL_QEMU_INPROC","fiber");
+    setEnvironment("LASECSIMUL_INPROC_TEST_EVENTS",prefix.c_str());
+    setEnvironment("LASECSIMUL_INPROC_TEST_PROTOCOL","3");
+    QemuProcessManager manager;
+    manager.start(QemuLaunchSpec{std::string(INPROC_QUIESCENT_FAKE_DIR)+"/qemu-system-probe.exe",{}});
+    const auto started=std::chrono::steady_clock::now();
+    const bool premature=manager.stop(std::chrono::milliseconds(100));
+    const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-started).count();
+    const bool ok=!premature && elapsed<750 && manager.isRunning() &&
+        WaitForSingleObject(pending,0)==WAIT_OBJECT_0 &&
+        WaitForSingleObject(requested,0)==WAIT_TIMEOUT &&
+        WaitForSingleObject(entered,0)==WAIT_TIMEOUT;
+    // Release controlled waits even if a regressed host started cleanup early.
+    SetEvent(ownerRelease);SetEvent(release);SetEvent(ioRelease);
+    const bool stopped=manager.stop(std::chrono::seconds(2));
+    if (!ok || !stopped) {
+        std::fprintf(stderr,"FAIL: owner must become quiescent before I/O shutdown; premature=%d elapsed=%lld stopped=%d\n",
+                     premature,static_cast<long long>(elapsed),stopped);
+        std::exit(1);
+    }
+    assert(WaitForSingleObject(requested,0)==WAIT_OBJECT_0);
+    assert(WaitForSingleObject(work,0)==WAIT_OBJECT_0);
+    assert(WaitForSingleObject(completed,0)==WAIT_OBJECT_0);
+    assert(manager.stop(std::chrono::milliseconds(0)));
+    std::printf("OK: owner quiescence timeout=1 retry=1 no-early-io=1 native-joined=1\n");
+    setEnvironment("LASECSIMUL_QEMU_INPROC","");setEnvironment("LASECSIMUL_INPROC_TEST_EVENTS","");
+    setEnvironment("LASECSIMUL_INPROC_TEST_PROTOCOL","");
+    for (HANDLE h:handles) CloseHandle(h);
+}
+#endif
 } // namespace
 
 int main(int argc, char** argv) {
@@ -324,6 +365,9 @@ int main(int argc, char** argv) {
     testInprocStopWaitsForNativeThreadCleanup();
     testInprocStopServicesOwnerThroughIoCleanup();
     testInprocWakeAdmissionAndLateCallbacks();
+#endif
+#ifdef INPROC_QUIESCENT_FAKE_DIR
+    testInprocStopWaitsForOwnerQuiescence();
 #endif
     std::printf("OK: QemuProcessManager fake process lifecycle passed.\n");
     return 0;

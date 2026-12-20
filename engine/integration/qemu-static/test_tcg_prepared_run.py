@@ -114,7 +114,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     entries = json.loads((build / 'compile_commands.json').read_text())
     entry = next(e for e in entries if e['file'].replace('\\', '/').endswith('/target/arm/cpu.c'))
     extras, compile_commands = [], []
-    units = [(fixture, 'probe'), (own / 'prepared_run.c', 'slice')]
+    units = [(fixture, 'probe'), (own / 'prepared_run.c', 'slice'), (own / 'exit_gate.c', 'exit-gate')]
     if probe in ('clock-capture', 'clock-restore'):
         units.extend([(own / 'arm_reset.c', 'reset'), (own / 'arm_run.c', 'run'), (own / 'host_io.c', 'host-io')])
     if probe in ('snapshot', 'clock-capture', 'clock-restore'):
@@ -665,6 +665,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'accountingControl': accounting_control, 'mappingControl': mapping_control, 'hostIoControl': host_io_control, 'hostIoEvents': host_io_events if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot', 'clock-capture', 'clock-restore') else None,
             'builderSha256': sha(Path(__file__)), 'compilerSha256': sha(Path(shutil.which('cc'))),
             'compileCommands': compile_commands, 'linkCommand': link_command,
+            'exitGateSourceSha256': sha(own / 'exit_gate.c'), 'exitGateHeaderSha256': sha(own / 'exit_gate.h'),
             'baseAcceptanceSha256': sha(acceptance) if acceptance else None,
             'clock': clock, 'registerOracleMatched': oracle_matches if probe == 'prepared' else passed,
             'registerOracleKind': 'native CPU/global clocks and mode-specific fractional phases' if probe in ('clock-capture', 'clock-restore') else 'native snapshot sections and fixed Thumb/WFI/lockup states' if probe == 'snapshot' else 'closed-form Thumb loop' if probe == 'prepared' else 'translated-code patch' if probe == 'debug' else 'registered core/VFP callbacks and real instructions' if probe == 'registers' else 'real LDREX/STREX and native EXCP_ATOMIC from conservative parallel code generation on one CPU' if probe == 'atomic' else 'backing patches through RAM and alias, ROM, physical offsets and rejected MMIO spans' if probe == 'invalidate' else 'native core and NVIC reset, local counter policy, retained memory/peripheral and IRQ input levels' if probe == 'reset' else 'seven public stop reasons from native ARM execution; explicit native-service status' if probe == 'run' else 'raw instruction count versus controlled native skip and real Thumb/WFI' if probe == 'accounting' else 'RAM remap, direct data, host MMIO and native MemManage faults' if probe == 'mapping' else 'public host callbacks with fixed Thumb access timestamps and exit positions' if probe == 'host-io' else 'breakpoint and read/write watchpoint before-access stops and removal/resume' if probe == 'points' else 'v7-M stacks, privilege and masked IRQ handlers' if probe == 'system' else 'fixed exit/resume/IRQ register states',

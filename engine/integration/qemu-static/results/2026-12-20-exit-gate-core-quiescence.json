@@ -1,0 +1,78 @@
+{
+  "passed": true,
+  "controlled": [
+    {
+      "label": "current",
+      "sha256": "5343bda4008c59f7782fb9436b988def9d6daffda578f419d078e5da3b7cf5af",
+      "returncode": 0,
+      "stdout": "OK: I/O request pending=1 owner-serviced=1 timeout=1 retry=1 native-joined=1\nOK: wake admission timeout=1 retry=1 rejected=1 late=30000 replacement-isolated=1\nOK: owner quiescence timeout=1 retry=1 no-early-io=1 native-joined=1\nOK: QemuProcessManager fake process lifecycle passed.\n",
+      "stderr": ""
+    },
+    {
+      "label": "before",
+      "sha256": "94f8ff503dcff4be81780707d41722f595ae2dc601f9781a22573919dab91318",
+      "returncode": 1,
+      "stdout": "OK: I/O request pending=1 owner-serviced=1 timeout=1 retry=1 native-joined=1\nOK: wake admission timeout=1 retry=1 rejected=1 late=30000 replacement-isolated=1\n",
+      "stderr": "FAIL: owner must become quiescent before I/O shutdown; premature=0 elapsed=100 stopped=1\n"
+    }
+  ],
+  "referenceCommit": "148063d0e21bbd1e72476be2cc0ef4489caae5d1",
+  "referenceSourceSha256": "6527f2dbe2f1c5a9b58b8f84919e9571e285d644cdc36e67eb294ac8172fb6c0",
+  "nativeCampaigns": [
+    {
+      "label": "unwrapped",
+      "passed": true,
+      "sha256": "87f41de8f82596c0640a5ed182e81a9a5d3ea2783ceeed2e227670c04111ed30",
+      "observations": [
+        {
+          "enabled": 0,
+          "checks": 590,
+          "ownerQuiescent": 8,
+          "heldMarkers": 0,
+          "reportSha256": "6b1069e6bb8c66b0c24070fd69325458314856c81026527872032444d12e89d3"
+        },
+        {
+          "enabled": 1,
+          "checks": 590,
+          "ownerQuiescent": 8,
+          "heldMarkers": 0,
+          "reportSha256": "03e982ea5eff8a8b8adac16ed242f0894afe65e2ab16dc76bd4d585b1071ee4d"
+        }
+      ]
+    },
+    {
+      "label": "held-request-test-only",
+      "passed": true,
+      "sha256": "b1182813084d3677d941432cfe34e234fcf1b70b3caa53e325984f7c098c1edb",
+      "observations": [
+        {
+          "enabled": 0,
+          "checks": 590,
+          "ownerQuiescent": 8,
+          "heldMarkers": 0,
+          "reportSha256": "e760abd146d9912a76ac208db69909e9bc74321ef867504422a03d7064bbab48"
+        },
+        {
+          "enabled": 1,
+          "checks": 591,
+          "ownerQuiescent": 8,
+          "heldMarkers": 21,
+          "reportSha256": "c8030ade4bb52ff50b6925c0dc124fa688aaae00ce3cb9aadd64df5bbc136634"
+        }
+      ]
+    }
+  ],
+  "coreSha256": "bc3c4c40234184f395a0ba68b26dada49337e2cfd8844e42303f4f6c792499ec",
+  "productionCoreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+  "fakeDllSha256": "1dd53856cabf099eed2669cc73cb4736b9d911b948509bc4af815b2561033c7a",
+  "driverSha256": "f925b482b36dd1fc72aa2be28acf9092881bac18e1e1a3ff127d85b6d93f8fd3",
+  "inputs": {
+    "core\\src\\mcu\\qemu\\QemuProcessManager.cpp": "20983cbd1acc58ae3df0a56a065f0f35c23f6d1c0bf24e8b93a559b315d03671",
+    "core\\src\\mcu\\qemu\\InprocWakeTarget.hpp": "d3b2bf6562e3ff9775aa01eeb85d20f6490a91cda1219db5301b912f43881123",
+    "core\\test\\core\\mcu\\QemuProcessManagerTest.cpp": "2ff1d1fa5206f93bbf5a2b0a914b5c4834a7593c36c19239bfc2098c64020f6d",
+    "core\\test\\core\\mcu\\InprocLifecycleFake.cpp": "9d684de36e3f804b4e9b5d34f34bdfc7b05c3269dcdcb77e2678febb9b0d7dc5",
+    "core\\CMakeLists.txt": "6d6c88c4f76bc037c07a4d02aad9e065e478b7a906c6ad8012b23d5c022456b1",
+    "engine\\integration\\inproc\\wake-test-reference\\CMakeLists.txt": "03d104f33f2517eada4a2986c82a67552ede7a39b44cab16bdb639c57a69c14b"
+  },
+  "scope": "Protocol 3 explicitly waits for owner quiescence before I/O shutdown. Controlled timeout/retry and same old-Core negative; full Core runs normal DLL and separate test-only held-request DLL. No CPU factory/deallocation, DMA/all-producer drain, module unload, whole public backend, speed acceptance or production promotion."
+}

@@ -7219,3 +7219,94 @@ As identidades continuam registradas nos relatórios. Produção não foi
 promovida; capacidade em IRQ100k, tabela pública, lifecycle completo,
 save/load, demais eventos, áudio/DMA e múltiplas placas continuam pendentes.
 A auditoria de licenças não foi alterada por estas medidas e otimização.
+
+### Continuação: admissão de request_exit e estacionamento explícito (20/12/2026)
+
+[C] `exit_gate.c/.h` acrescenta uma barreira aos pedidos de saída do runner.
+Uma palavra atômica reúne o fechamento permanente da admissão e a contagem
+de chamadas admitidas. Cada pedido admitido protege a CPU e a flag do runner
+até seu último acesso; pedidos posteriores ao fechamento não acessam esses
+alvos. A dona fecha a admissão e só pode limpar os ponteiros emprestados
+quando a contagem chega a zero. A aquisição no detach observa o término dos
+produtores. O runner fechado precisa continuar vivo enquanto houver quem
+possa referenciá-lo; não se reutiliza esse armazenamento para outra instância.
+
+`lq_tcg_arm_runner_request_exit` passou a usar essa barreira. Os pedidos
+próprios do módulo também passam pelo runner. No encerramento da fibra,
+`lq_tcg_module_stop()` pode devolver pendente: nesse caso a fibra cede a vez
+sem BQL, mantendo CPU, flag e vínculo SysTick vivos, e tenta novamente quando
+o Core a retoma. Somente após a drenagem desvincula os eventos e conclui.
+Isso protege esta família de pedidos, **não todos os cpu_exit/kicks nativos,
+DMA, memória, callbacks ou a descarga do módulo**.
+
+[M] `test_tcg_exit_gate.py` usa uma CPU real que executa duas instruções
+Thumb. Uma thread estrangeira entra na solicitação e é mantida dentro dela
+por uma interposição exclusiva do teste, antes do acesso nativo. A dona
+confere recusa de detach antecipado, fechamento de novas admissões, retorno
+do pedido já admitido, detach posterior, dez mil pedidos tardios rejeitados
+e isolamento de outro runner. Passaram **10.030 verificações por relógio**,
+legado e racional. Dois produtores deliberadamente incorretos — anunciar
+drenagem antes do fim e aceitar pedido após fechar — falham nas verificações
+correspondentes nos dois relógios. Os relatórios finais são
+`2026-12-20-exit-gate-final-{normal,early-close,accept-closed}.json`.
+
+[M] A prova no Core real encontrou uma falha adicional: o host de protocolo 2
+iniciava shutdown após a primeira devolução da fibra, presumindo que ela já
+estivesse estacionada para limpar I/O. A espera por request_exit pode devolver
+a fibra antes desse ponto. Com o pedido mantido em andamento, o ensaio antigo
+abortou na verificação nativa `lqemu_inproc_io_cleanup_done`, sem afrouxá-la.
+O relatório `2026-12-20-exit-gate-held-life-1.json`, seu log e a composição
+correspondente permanecem conservados; `2026-12-20-exit-gate-artifacts.json`
+registra identidades e causa. A primeira invocação do componente também
+conserva uma falha de nome de máquina inexistente, anterior à execução da CPU.
+
+[C] A coordenação corrigida negocia **protocolo 3** pela nova entrada
+`lqemu_stop_protocol_ex(3)` e consulta `lqemu_vcpu_quiescent()` antes de iniciar
+shutdown/I/O. A espera respeita o mesmo prazo de stop e pode retornar pendente
+para nova tentativa. O Core mantém o tratamento de protocolo 2 quando a DLL
+não possui a entrada estendida. A nova DLL não anuncia a promessa de primeira
+devolução já estacionada a um host antigo quando o runner próprio está ligado;
+o recurso avançado deve usar o Core atualizado. A entrada da DLL é composta
+da unidade original inteira vinculada ao inventário, com as novas exportações.
+Essa unidade extra usa as mesmas opções de `system/main.c`, como no produtor
+`mkdll.py` aceito; não se presume uma linha inexistente em compile_commands.
+
+[M] Foram testadas duas DLLs separadas com o Core normal, sem a interposição
+de SetEvent usada no teste controlado. A primeira tem o gate sem interpor
+request_exit; a segunda é uma composição **exclusiva de teste** que mantém
+um produtor admitido durante a primeira passagem de stop. Seu shim exige
+devolução ao host, retomada na mesma dona, liberação do produtor e drenagem
+antes do detach. O shim não integra a DLL normal. As composições e suas fontes
+congeladas são identificadas por `exitGateProbe` e pelos comandos de ligação.
+
+As duas campanhas, com runner desligado/ligado, passaram **590/590 e 590/591
+verificações**, respectivamente: **32 threads principais juntadas, 32 fibras
+finalizadas e sete pedidos deliberadamente mantidos/drenados**. Em cada uma
+das 32 instâncias, o Core observou quiescência antes do shutdown. Os 64
+autotestes do firmware continuaram exigidos em cada execução de guest.
+Relatórios: `2026-12-20-exit-gate-protocol3-{native,held}-life-*.json`.
+
+`QemuProcessManagerTest` ganhou uma DLL controlada de protocolo 3, separada
+da de protocolo 2. Enquanto a dona não libera a quiescência, stop expira sem
+iniciar I/O; após liberar, a nova tentativa completa e junta a thread nativa.
+O mesmo teste com o Core anterior, fonte do commit `148063d0e`, passa pelas
+verificações anteriores de despertar e falha precisamente no início precoce
+de I/O. `test_inproc_quiescence.py` confere essa regressão e as duas campanhas
+reais; evidência em `2026-12-20-exit-gate-core-quiescence.json`.
+
+Regressões complementares passaram: run **105/105**, atomic **93/93**,
+reset **313/313**, eventos **191/191** e WFI **168/167**, em legado/racional.
+O teste de admissão de despertar do host, incluindo 30 mil callbacks tardios,
+permanece aprovado. O Core atualizado com a DLL QEMU aceita anterior passou
+também nos caminhos legado, limpeza negociada e pré-requisito de I/O ausente
+(**26, 135 e 102 verificações**). Nenhum desses ensaios certifica uma fábrica
+ou liberação completa de CPU; os objetos nativos continuam retidos.
+
+O Core experimental `bc3c4c40…` foi ligado pelo alvo normal com diretório/nome
+alternativos. Apenas `QemuProcessManager.obj` mudou contra os objetos da base
+congelada. Seus símbolos referenciam SetEvent real e não o shim do teste.
+As DLLs normais e de prova, os objetos e o relatório da falha anterior estão
+vinculados por hashes em `2026-12-20-exit-gate-artifacts.json`. EXE/DLL/Core
+de produção permanecem iguais. A tabela pública TCG, criação/destruição,
+save/load, demais produtores e o aceite de desempenho/velocidades continuam
+pendentes. Esta barreira não reduz as **247 pendências de licença**.

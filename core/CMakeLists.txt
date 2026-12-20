@@ -1519,6 +1519,13 @@ if(WIN32)
     add_dependencies(qemu_process_manager_test inproc_lifecycle_fake)
     target_compile_definitions(qemu_process_manager_test PRIVATE
         INPROC_LIFECYCLE_FAKE_DIR="$<TARGET_FILE_DIR:inproc_lifecycle_fake>")
+    add_library(inproc_quiescent_fake MODULE EXCLUDE_FROM_ALL test/core/mcu/InprocLifecycleFake.cpp)
+    set_target_properties(inproc_quiescent_fake PROPERTIES PREFIX "" OUTPUT_NAME "lqemu-probe"
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/inproc-quiescent-test")
+    target_compile_definitions(inproc_quiescent_fake PRIVATE INPROC_QUIESCENT_PROTOCOL_TEST)
+    add_dependencies(qemu_process_manager_test inproc_quiescent_fake)
+    target_compile_definitions(qemu_process_manager_test PRIVATE
+        INPROC_QUIESCENT_FAKE_DIR="$<TARGET_FILE_DIR:inproc_quiescent_fake>")
 endif()
 add_test(NAME qemu_process_manager COMMAND qemu_process_manager_test)
 

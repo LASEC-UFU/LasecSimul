@@ -221,7 +221,7 @@ static LqEventStatus merged_dispatch(void *opaque, LqEvents *q, LqTime edge, siz
 static void changed(void *opaque)
 {
     rearm(true);
-    if (qatomic_read(&module.cpu->running)) lq_tcg_request_exit(module.cpu);
+    if (qatomic_read(&module.cpu->running)) lq_tcg_arm_runner_request_exit(&module.runner);
 }
 static void init(CPUState *cpu)
 {
@@ -325,10 +325,12 @@ bool lq_tcg_module_idle(void)
     if (module.profile) ++module.perf.idles;
     return result;
 }
-void lq_tcg_module_stop(void)
+bool lq_tcg_module_stop(void)
 {
-    if (!qatomic_read(&module.ready)) return;
+    if (!qatomic_read(&module.ready)) return true;
     g_assert(bql_locked() && qemu_cpu_is_self(module.cpu));
+    if (!lq_tcg_exit_gate_close(&module.runner.exit_gate)) return false;
+    if (!lq_tcg_exit_gate_detach(&module.runner.exit_gate)) fail("request exit detach", -EBUSY);
     int status = lq_tcg_arm_systick_unbind(&module.systick);
     if (status || module.queue.count || module.queue.reserved) fail("owner detach", status ? status : -EINVAL);
     timer_free(module.sentinel);module.sentinel = NULL;
@@ -341,18 +343,19 @@ void lq_tcg_module_stop(void)
         " runs=%" PRIu64 " idles=%" PRIu64 " dispatches=%" PRIu64 " captures=%" PRIu64 "\n",
         module.perf.run, module.perf.tcg, module.perf.idle, module.perf.dispatch, module.perf.capture,
         module.perf.runs, module.perf.idles, module.perf.dispatches, module.perf.captures);
+    return true;
 }
 void icount_start_warp_timer(void)
 {
     if (!qatomic_read(&module.ready)) {lq_retained_start_warp_timer();return;}
     if (qemu_get_thread_id() != module.owner) lqemu_inproc_kicked();
-    else if (qatomic_read(&module.cpu->running)) lq_tcg_request_exit(module.cpu);
+    else if (qatomic_read(&module.cpu->running)) lq_tcg_arm_runner_request_exit(&module.runner);
 }
 static void rate_changed(void)
 {
     if (!qatomic_read(&module.ready)) return;
     qatomic_inc(&module.changes);
-    if (qemu_get_thread_id() == module.owner && qatomic_read(&module.cpu->running)) lq_tcg_request_exit(module.cpu);
+    if (qemu_get_thread_id() == module.owner && qatomic_read(&module.cpu->running)) lq_tcg_arm_runner_request_exit(&module.runner);
     else lqemu_inproc_kicked();
 }
 void __wrap_icount_set_ps_per_inst(double value) {__real_icount_set_ps_per_inst(value);rate_changed();}

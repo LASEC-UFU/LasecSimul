@@ -733,10 +733,12 @@ public:
         m_vcpuMain = reinterpret_cast<void (*)(void*)>(GetProcAddress(m_dll, "lqemu_vcpu_main"));
         m_shutdown = reinterpret_cast<void (*)()>(GetProcAddress(m_dll, "lqemu_shutdown"));
         m_prepareVcpuStop = reinterpret_cast<void (*)()>(GetProcAddress(m_dll, "lqemu_vcpu_prepare_stop"));
+        const auto quiescent = reinterpret_cast<unsigned (*)()>(GetProcAddress(m_dll, "lqemu_vcpu_quiescent"));
         const auto logPipe = reinterpret_cast<void* (*)()>(GetProcAddress(m_dll, "lqemu_log_pipe"));
         const auto abi = reinterpret_cast<unsigned (*)()>(GetProcAddress(m_dll, "lqemu_abi"));
         const auto setFiber = reinterpret_cast<void (*)(int)>(GetProcAddress(m_dll, "lqemu_set_fiber"));
         const auto stopProtocol = reinterpret_cast<unsigned (*)()>(GetProcAddress(m_dll, "lqemu_stop_protocol"));
+        const auto stopProtocolEx = reinterpret_cast<unsigned (*)(unsigned)>(GetProcAddress(m_dll, "lqemu_stop_protocol_ex"));
         if (!m_main || !m_setHost || !m_vcpuArg || !m_vcpuMain || !setFiber) {
             release(std::chrono::steady_clock::now());
             throw std::runtime_error("LQEMU: " + original + " sem as funções esperadas");
@@ -747,7 +749,14 @@ public:
             s_selfContained = abi && (abi() & 1u) != 0;
         }
         setFiber(1);
-        m_twoPhaseStop = m_prepareVcpuStop && m_shutdown && stopProtocol && stopProtocol() == 2;
+        if (m_prepareVcpuStop && m_shutdown) {
+            if (stopProtocolEx) {
+                m_twoPhaseStop = quiescent && stopProtocolEx(3) == 3;
+                if (m_twoPhaseStop) m_vcpuQuiescent = quiescent;
+            } else {
+                m_twoPhaseStop = stopProtocol && stopProtocol() == 2;
+            }
+        }
         if (logPipe) {
             if (HANDLE pipe = static_cast<HANDLE>(logPipe())) {
                 m_reader = std::thread([shared = m_shared, pipe] {
@@ -805,6 +814,16 @@ public:
                     trace("fibra encerrando", this);
                     m_prepareVcpuStop();
                     SwitchToFiber(m_vcpuFiber);
+                    // Protocol 3 can yield while admitted producers drain.
+                    // I/O cleanup may start only after the owner explicitly
+                    // publishes quiescence, within the same stop deadline.
+                    while (m_vcpuQuiescent && !m_vcpuExited && !m_vcpuQuiescent()) {
+                        if (std::chrono::steady_clock::now() >= deadline) return false;
+                        SwitchToFiber(m_vcpuFiber);
+                        if (!m_vcpuExited && !m_vcpuQuiescent())
+                            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                    }
+                    if (m_vcpuQuiescent) trace("owner quiescent", this);
                     if (!m_shutdownRequested) {
                         m_shutdown();
                         m_shutdownRequested = true;
@@ -992,6 +1011,7 @@ private:
     void (*m_vcpuMain)(void*) = nullptr;
     void (*m_shutdown)() = nullptr;
     void (*m_prepareVcpuStop)() = nullptr;
+    unsigned (*m_vcpuQuiescent)() = nullptr;
     bool m_twoPhaseStop = false;
     bool m_shutdownRequested = false;
     std::thread m_reader;

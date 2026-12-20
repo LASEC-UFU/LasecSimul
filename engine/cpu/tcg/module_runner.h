@@ -6,7 +6,7 @@
 #include <stdint.h>
 int lq_tcg_module_exec(CPUState *);
 bool lq_tcg_module_idle(void);
-void lq_tcg_module_stop(void);
+bool lq_tcg_module_stop(void);
 bool lq_tcg_module_timer_allowed(bool virtual_clock);
 void lq_tcg_module_before_timer(int64_t expires_ns, bool virtual_clock);
 void lq_tcg_module_after_timer(bool virtual_clock);

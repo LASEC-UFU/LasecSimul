@@ -64,6 +64,8 @@ def main():
                    '--expect-cpu-work-drain', '1', '--expect-io-cleanup', '1',
                    '--expect-owner-cleanup', '1', '--log', str(log), '--saida', str(output)]
         command += ['--expect-firmware-selftests', '1']
+        if build.get('exitGateProbe') and enabled:
+            command += ['--expect-exit-gate-probe', '1']
         run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True,
                              text=True, timeout=180)
         report = json.loads(output.read_text())
