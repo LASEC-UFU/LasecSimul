@@ -1,7 +1,7 @@
 import { assert, createTestRunner } from "../ipc/testSupport/MockCoreServer";
 import { CoreReconnectCoordinator } from "./coreReconnectCoordinator";
 import { RollingRateSampler } from "./rollingRateSampler";
-import { formatSpeed, SIMULATION_SPEEDS, SimulationSpeedModel } from "./simulationSpeedModel";
+import { formatSpeed, requestedSpeedLabel, SIMULATION_SPEEDS, SimulationSpeedModel } from "./simulationSpeedModel";
 
 /** Achado 2026-07-22: usuário reporta LED de 500ms via millis() levando ~4s reais mesmo com o
  * indicador de velocidade da simulação em "100%" -- a causa é que esse indicador mede só o solver
@@ -116,9 +116,10 @@ import { formatSpeed, SIMULATION_SPEEDS, SimulationSpeedModel } from "./simulati
     assert(!first && second && attempts === 2, "falha anterior não deve bloquear nova tentativa");
   });
 
-  await test("velocidades solicitadas preservam os cinco fatores exatos", () => {
-    assert(JSON.stringify(SIMULATION_SPEEDS) === "[1,1.5,2,2.5,3]", "fatores incorretos");
+  await test("velocidades solicitadas preservam os cinco fatores exatos e Livre", () => {
+    assert(JSON.stringify(SIMULATION_SPEEDS) === "[1,1.5,2,2.5,3,0]", "fatores incorretos");
     assert(formatSpeed(1) === "1,00×" && formatSpeed(2.5) === "2,50×" && formatSpeed(0) === "0,00×", "rótulos incorretos");
+    assert(requestedSpeedLabel(0) === "Livre" && requestedSpeedLabel(3) === "3,00×", "solicitação Livre confundida com medição zero");
   });
 
   await test("medição distingue circuito e MCU abaixo da taxa solicitada", () => {

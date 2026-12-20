@@ -1,10 +1,14 @@
 import { RollingRateSampler } from "./rollingRateSampler";
 
 // Half-integer factors are represented exactly; host pacing never changes Hz.
-export const SIMULATION_SPEEDS = [1, 1.5, 2, 2.5, 3] as const;
+export const SIMULATION_SPEEDS = [1, 1.5, 2, 2.5, 3, 0] as const;
 
 export function formatSpeed(rate: number): string {
   return `${rate.toFixed(2).replace(".", ",")}×`;
+}
+
+export function requestedSpeedLabel(rate: number): string {
+  return rate === 0 ? "Livre" : formatSpeed(rate);
 }
 
 export class SimulationSpeedModel {

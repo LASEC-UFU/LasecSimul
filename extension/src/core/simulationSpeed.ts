@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { formatSpeed, SIMULATION_SPEEDS, SimulationSpeedModel } from "./simulationSpeedModel";
+import { formatSpeed, requestedSpeedLabel, SIMULATION_SPEEDS, SimulationSpeedModel } from "./simulationSpeedModel";
 
 const model = new SimulationSpeedModel();
 let item: vscode.StatusBarItem | undefined;
@@ -7,7 +7,7 @@ let item: vscode.StatusBarItem | undefined;
 function refresh(): void {
   if (!item) return;
   const requested = vscode.workspace.getConfiguration("lasecsimul.simulation").get<number>("realTimeRate", 1);
-  const requestedLabel = requested === 0 ? "ilimitada" : formatSpeed(requested);
+  const requestedLabel = requestedSpeedLabel(requested);
   const actual = model.circuitRate === undefined ? "sem medição" : `circuito ${formatSpeed(model.circuitRate)}`;
   const mcu = model.mcuRate === undefined ? "" : ` · MCU ${formatSpeed(model.mcuRate)}`;
   item.text = `$(dashboard) sol. ${requestedLabel} · ${actual}${mcu}`;
@@ -34,12 +34,17 @@ export function registerSimulationSpeed(context: vscode.ExtensionContext): void 
       const config = vscode.workspace.getConfiguration("lasecsimul.simulation");
       const current = config.get<number>("realTimeRate", 1);
       const picked = await vscode.window.showQuickPick(SIMULATION_SPEEDS.map(rate => ({
-        label: formatSpeed(rate), rate,
-        description: rate === current ? "Selecionada" : rate === 1 ? "Tempo real" : "",
-        detail: `${formatSpeed(rate)} de tempo simulado por segundo real, conforme a capacidade disponível.`,
+        label: requestedSpeedLabel(rate), rate,
+        description: rate === current ? "Selecionada" : rate === 0 ? "Máximo do computador" : rate === 1 ? "Tempo real" : "",
+        detail: rate === 0 ? "Avança o sistema no máximo possível, preservando os tempos virtuais dos dados e eventos."
+          : `${formatSpeed(rate)} de tempo simulado por segundo real, conforme a capacidade disponível.`,
       })), { title: "Velocidade da simulação", placeHolder: "Escolha o ritmo do sistema simulado" });
-      if (picked) await config.update("realTimeRate", picked.rate,
-        vscode.workspace.workspaceFolders?.length ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global);
+      if (picked) {
+        const target = vscode.workspace.workspaceFolders?.length ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global;
+        if (picked.rate === 0 && config.get<number>("targetStepUs", 0) !== 0)
+          await config.update("targetStepUs", 0, target);
+        await config.update("realTimeRate", picked.rate, target);
+      }
     }));
   refresh(); item.show();
 }

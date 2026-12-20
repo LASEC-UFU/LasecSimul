@@ -14,6 +14,9 @@ const warmupMs = Number(option("warmup-ms", "1000"));
 if (!Number.isFinite(durationMs) || durationMs < 2000 || !Number.isFinite(warmupMs) || warmupMs < 500)
   throw new Error("measurement >= 2000 ms and warmup >= 500 ms required");
 const timing = option("timing", "exact");
+const factors = option("factors", "1,1.5,2,2.5,3").split(",").map(Number);
+if (!factors.length || factors.some(f => ![0, 1, 1.5, 2, 2.5, 3].includes(f)) || new Set(factors).size !== factors.length)
+  throw new Error("--factors must select distinct fixed factors or 0 (Livre)");
 if (process.env.LASECSIMUL_QEMU_INPROC !== "fiber" || !["exact", "default"].includes(timing) ||
     (timing === "default" ? !!process.env.LASECSIMUL_ESP32_TIMING : process.env.LASECSIMUL_ESP32_TIMING !== "exact"))
   throw new Error("in-process fiber and exact timing required; --timing default requires an unset timing environment");
@@ -25,7 +28,7 @@ const report = {
   passed: false, scope: "one STM32; dynamic pacing and pause/resume; no event/cycle/audio/DMA/multiple-board acceptance",
   startedAt: new Date().toISOString(), fixtureSha256: sha(fileURLToPath(import.meta.url)), instructionTimingRequested: timing,
   host: { name: hostname(), cpu: cpus()[0]?.model, logicalCpus: cpus().length, platform: process.platform, node: process.version },
-  requestedFactors: [1, 1.5, 2, 2.5, 3], durationMs, warmupMs, rateToleranceFraction: 0.05,
+  requestedFactors: factors, durationMs, warmupMs, rateToleranceFraction: 0.05,
   environment: Object.fromEntries(Object.entries(process.env).filter(([key]) =>
     key.startsWith("LASECSIMUL_LQEMU_") || ["LASECSIMUL_QEMU_INPROC", "LASECSIMUL_ESP32_TIMING"].includes(key))),
   checks: [], runs: [],
@@ -74,9 +77,9 @@ try {
       s.mcuVirtualNs >= samples[i - 1].mcuVirtualNs)), `${factor}: clocks monotonic`);
     const circuitRate = (last.simulatedNs - first.simulatedNs) / 1e6 / wallMs;
     const mcuRate = (last.mcuVirtualNs - first.mcuVirtualNs) / 1e6 / wallMs;
-    const run = { factor, samples, wallMs, circuitRate, mcuRate,
-      circuitWithinTolerance: Math.abs(circuitRate / factor - 1) <= report.rateToleranceFraction,
-      mcuWithinTolerance: Math.abs(mcuRate / factor - 1) <= report.rateToleranceFraction };
+    const run = { factor, unlimited: factor === 0, samples, wallMs, circuitRate, mcuRate,
+      circuitWithinTolerance: factor === 0 ? null : Math.abs(circuitRate / factor - 1) <= report.rateToleranceFraction,
+      mcuWithinTolerance: factor === 0 ? null : Math.abs(mcuRate / factor - 1) <= report.rateToleranceFraction };
     report.runs.push(run);
     // A performance shortfall is evidence, not permission to weaken timing.
     console.log(`SPEED ${JSON.stringify({ ...run, samples: samples.length })}`);
@@ -90,7 +93,8 @@ try {
   report.firmwareText = b.text;
   report.fiberConfirmed = session.log().includes("[LQEMU_HOST] fibra criada");
   check(report.fiberConfirmed, "actual in-process owner fiber observed");
-  report.measuredFiveFactorsWithinTolerance = report.runs.every(r => r.circuitWithinTolerance && r.mcuWithinTolerance);
+  report.measuredFiveFactorsWithinTolerance = [1, 1.5, 2, 2.5, 3].every(factor =>
+    report.runs.some(r => r.factor === factor && r.circuitWithinTolerance && r.mcuWithinTolerance));
   await c.pause(); await c.stopMcuFirmware(b.mcu);
   await c.stopSimulation(20000);
   report.passed = true;

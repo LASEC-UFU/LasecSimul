@@ -32,6 +32,34 @@ troca de fator, várias placas comunicando e cargas com áudio/DMA. A precisão 
 A seleção de 3,00× é funcionalidade requerida; sustentá-la em cada carga depende de benchmark, não de uma suposição.
 Este registro acrescenta um requisito de produto/arquitetura. O seletor e a medição separada de circuito/MCU foram implementados na extensão em 19/12/2026 (registro ao final); o aceite da aceleração do sistema inteiro continua pendente.
 
+**Ampliação explícita do usuário (20/12/2026):** além dos cinco fatores fixos,
+oferecer **Livre**, no máximo que o computador conseguir sustentar com
+correção. O requisito é de todo o **LasecSimul**, incluindo MCUs/LQEMU,
+ESP32, FPGA, CLP e demais componentes ou motores de execução. Não é uma
+opção exclusiva da emulação de microcontroladores.
+
+Livre remove o limite de ritmo do hospedeiro (`realTimeRate=0`); não altera
+os relógios virtuais, as frequências dos dispositivos, os passos lógicos,
+a ordem dos eventos nem os timestamps das amostras. A taxa efetivamente
+alcançada continua sendo medida e mostrada. Por exemplo, **cinco minutos
+virtuais a 5,00x sustentados consomem um minuto real**. Esse exemplo não é
+promessa de 5,00x no modo Livre: sua taxa depende da carga e do computador.
+
+Os gráficos, analisadores e demais consumidores devem receber os dados no
+instante **virtual** correto, com a mesma amostragem e ordem; o intervalo
+de chegada no tempo real pode ser menor. O eixo de cinco minutos simulados
+continua representando cinco minutos, mesmo que a execução leve um minuto
+real. Repintura da interface e transporte não podem perder dados/eventos
+necessários apenas para anunciar uma taxa maior. Se algum consumidor não
+sustentar o fluxo, deve-se controlar o fluxo e informar a taxa real.
+
+O aceite deve cobrir os fatores fixos e Livre em cada motor, além de cenários
+mistos MCU/FPGA/CLP, gráficos e entradas marcadas no tempo virtual. Deve
+comparar os dados, timestamps e ordem com 1,00x, cobrindo pausa/retomada e
+troca de modo. **Corrigir a regressão de IRQ a 100 kHz do runner próprio é
+uma pendência obrigatória**, não apenas um resultado a registrar. As provas
+anteriores de capacidade insuficiente não aprovam essa regressão.
+
 Primeira correção de suporte (18/12/2026): o Core já possui `realTimeRate` para o ritmo do Scheduler. Ao mudar essa taxa,
 uma espera em curso podia continuar até o prazo calculado com a taxa anterior. O setter agora publica a mudança sob o
 mutex da espera e acorda a worker; o predicado reconhece a mudança e o ciclo seguinte recalcula sua âncora.

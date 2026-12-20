@@ -1077,7 +1077,7 @@ void testCommandDrainDuringNonConvergentSettle() {
 } // namespace
 
 void testSpeedChangeInterruptsOldPacingDeadline() {
-  for (double rate : {1.0, 1.5, 2.0, 2.5, 3.0}) {
+  for (double rate : {1.0, 1.5, 2.0, 2.5, 3.0, 5.0, 0.0}) {
     Scheduler scheduler(2, [] { return false; });
     scheduler.setMaximumTimeStepNs(1'000'000);
     scheduler.setRealTimeRate(0.001);

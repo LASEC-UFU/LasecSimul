@@ -363,7 +363,7 @@
           "type": "number",
           "default": 1,
           "minimum": 0,
-          "markdownDescription": "Velocidade solicitada em relação ao tempo real. O comando **LasecSimul: Selecionar velocidade da simulação** oferece 1,00×, 1,50×, 2,00×, 2,50× e 3,00×. A barra de status mostra a solicitação e as taxas medidas do circuito e do MCU separadamente. `0` = ilimitado; valores personalizados continuam disponíveis aqui."
+          "markdownDescription": "Velocidade solicitada para o sistema simulado em relação ao tempo real. O comando **LasecSimul: Selecionar velocidade da simulação** oferece 1,00×, 1,50×, 2,00×, 2,50×, 3,00× e **Livre**, o máximo que o computador sustentar. Os dados e eventos preservam seus tempos virtuais. A barra de status mostra a solicitação e as taxas medidas do circuito e do MCU separadamente. `0` = Livre; valores personalizados continuam disponíveis aqui."
         },
         "lasecsimul.mcu.esp32Timing": {
           "type": "string",
