@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 typedef struct LqTcgArmCore LqTcgArmCore;
+typedef struct LqTcgArmRunner LqTcgArmRunner;
 typedef struct LqTcgArmCoreConfig {
     const char *model;
     uint64_t clock_hz;
@@ -25,6 +26,18 @@ int lq_tcg_arm_core_realize(LqTcgArmCore *, const LqTcgArmCoreConfig *, Error **
  * rollback remains separate, never implicit.
  */
 int lq_tcg_arm_core_discard_unrealized(LqTcgArmCore *);
+/* Owner under BQL between slices, after stopping all other users/producers.
+ * The runner exit gate must already be closed/drained. Pending native CPU
+ * work causes refusal; service it while the graph is still live and retry.
+ * Cancels the SysTick timer, clears clock callbacks, removes the private
+ * core overlays, IRQ outputs and their VMState/bus/reset registrations,
+ * drains mapping commits,
+ * then invalidates the runner's IO CPU binding. Idempotent for the same
+ * owner/runner while CPU and core storage remain live. No CPU/AS/RCU/TCG
+ * deallocation or partial-realization rollback; the graph stays retained,
+ * with an explicit reference to each of the four unparented devices.
+ */
+int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *, LqTcgArmRunner *);
 MemoryRegion *lq_tcg_arm_core_memory(LqTcgArmCore *);
 CPUState *lq_tcg_arm_core_cpu(LqTcgArmCore *);
 Clock *lq_tcg_arm_core_clock(LqTcgArmCore *);

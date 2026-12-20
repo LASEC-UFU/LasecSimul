@@ -7609,3 +7609,40 @@ nativos; não há exclusão de licença adicional nesta entrega. A construção
 completa com rollback, adaptação à tabela pública, descritor ligando CPU,
 memória e periféricos e aceite no Core. Nenhuma etapa integral foi marcada
 como concluída por este teste isolado.
+
+### 20/12/2026 — desligamento dos produtores do núcleo construído
+
+`lq_tcg_arm_core_quiesce_devices` implementa a primeira fase do encerramento
+do núcleo próprio. A realização nativa ARMv7M não fornece um teardown
+recursivo completo: desfazer o pai não cancela o ptimer do SysTick nem os
+callbacks dos clocks. Além disso, `qdev_unrealize` sozinho mantém os filhos
+no barramento de sistema e, portanto, na árvore de reset.
+
+A nova operação exige a thread dona, BQL, nenhuma execução/MMIO ativa,
+trabalho nativo já atendido e o gate de saída fechado/drenado. Confere todos
+os dispositivos e os seis mapeamentos suportados antes da primeira alteração.
+Então desliga três callbacks de clock, libera o timer do SysTick, desconecta
+duas saídas IRQ, remove os seis overlays e quatro registros VMState.
+Os quatro dispositivos são retirados dos pais QOM/barramento/reset, mantendo
+referências explícitas para não finalizar memória ainda observável por RCU.
+Atende os commits de mapeamento na dona antes de invalidar a ligação CPU do
+runner. A repetição com o mesmo runner é idempotente; outro runner é recusado.
+
+`arm-core-retire-final-normal.json` passou nos relógios legado e racional:
+15 instruções de convidado e quatro acessos MMIO com os mesmos timestamps;
+**127 verificações mais dez mil rejeições tardias** por relógio. O teste arma
+um SysTick futuro, exige seu desaparecimento da fila, confere que sete
+endereços anteriores deixam de ser acessíveis, altera o clock e executa reset
+nativo após retirar os dispositivos. Os registros de CPU e seu espaço de
+endereços continuam vivos, conforme o contrato desta fase.
+
+Os controles `final-keep-timer`, `final-keep-clock`, `final-open-gate` e
+`final-keep-bus` foram detectados na verificação específica em ambos os
+relógios. Recusas sem BQL, de outra thread, durante MMIO e com trabalho
+nativo pendente também são exercitadas. O teste atende o trabalho e repete
+a operação sem descartar a CPU prematuramente.
+
+**Próxima fase ainda necessária:** retirar os listeners/espaços de endereço,
+concluir callbacks RCU, aposentar TCG/CPU e liberar as referências retidas,
+incluindo rollback de realização parcial. Essa entrega não é destroy completo,
+não muda a tabela pública nem remove entradas da auditoria de licenças.

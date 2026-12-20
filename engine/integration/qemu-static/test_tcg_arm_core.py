@@ -17,8 +17,10 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('build','dist','acceptance','inventory','output'):
         parser.add_argument('--'+name,type=Path,required=True)
-    parser.add_argument('--control',choices=['normal','wrong-model','double-clock'],default='normal')
+    parser.add_argument('--control',choices=['normal','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus'],default='normal')
+    parser.add_argument('--retire-devices',action='store_true')
     args=parser.parse_args()
+    retire=args.retire_devices or args.control in ('keep-timer','keep-clock','open-gate','keep-bus')
     base=args.build.resolve();dist=args.dist.resolve();own=ROOT/'engine/cpu/tcg'
     accepted=json.loads(args.acceptance.read_text())
     inventory=json.loads(args.inventory.read_text())
@@ -43,9 +45,14 @@ def main():
     source=own/'arm_core.c'
     if args.control!='normal':
         text=source.read_text()
-        anchor,replacement=(('ARM_CPU_TYPE_NAME("cortex-m4")','ARM_CPU_TYPE_NAME("cortex-m3")')
-                            if args.control=='wrong-model' else
-                            ('1000000000000.0 / cfg->clock_hz','2000000000000.0 / cfg->clock_hz'))
+        anchor,replacement={
+            'wrong-model':('ARM_CPU_TYPE_NAME("cortex-m4")','ARM_CPU_TYPE_NAME("cortex-m3")'),
+            'double-clock':('1000000000000.0 / cfg->clock_hz','2000000000000.0 / cfg->clock_hz'),
+            'keep-timer':('ptimer_free(systick->ptimer);','/* Negative control: leave the live timer queued. */'),
+            'keep-clock':('clock_clear_callback(system->dwt.cpuclk);','/* Negative control: retain the DWT callback. */'),
+            'open-gate':('if (!lq_tcg_exit_gate_detach(&runner->exit_gate)) return -EBUSY;','/* Negative control: allow an open exit gate. */'),
+            'keep-bus':('object_unparent(OBJECT(devices[i]));','/* Negative control: leave default-bus/reset roots. */'),
+        }[args.control]
         if text.count(anchor)!=1:raise ValueError('control anchor not unique')
         source=dist/'core-control.c';source.write_text(text.replace(anchor,replacement,1))
     units=[Path(__file__).with_name('tcg-arm-core-test.c'),source]+[
@@ -78,21 +85,28 @@ def main():
         command=[str(exe),'-M','lqemu-core-probe','-S','-nodefaults','-display','none',
                  '-monitor','none','-serial','null','-accel','tcg,thread=single',
                  '-icount','shift=0,align=off,sleep=off']
-        run=subprocess.run(command,cwd=base,env=dict(os.environ,LASECSIMUL_LQEMU_CLOCK=clock),
+        run=subprocess.run(command,cwd=base,env=dict(os.environ,LASECSIMUL_LQEMU_CLOCK=clock,
+                           LASECSIMUL_LQEMU_CORE_RETIRE=str(int(retire))),
                            capture_output=True,text=True,timeout=30)
         output=run.stdout+run.stderr
         marker=re.search(r'ARM core: checks=(\d+) constructed=1 legacy-board=0 rejected=5 guest=15 mmio=4 irq=1 reset=1 retained=1',output)
-        fault='object_get_typename' if args.control=='wrong-model' else 'now==origin+'
-        ok=(run.returncode==0 and bool(marker) and int(marker[1])>=77) if args.control=='normal' else run.returncode!=0 and fault in output
+        fault={'wrong-model':'object_get_typename','double-clock':'now==origin+',
+               'keep-timer':'qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL)<0',
+               'keep-clock':'!system->dwt.cpuclk->callback',
+               'open-gate':'lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY',
+               'keep-bus':'!qdev_is_realized(devices[i]) && !devices[i]->parent_bus && !OBJECT(devices[i])->parent'}.get(args.control)
+        retired='ARM core devices: registrations=4 retired=4 timer=cancelled clocks=3 irq=2 overlays=6 late=10000 cpu=retained' in output
+        ok=(run.returncode==0 and bool(marker) and int(marker[1])>=77 and
+            retired==retire) if args.control=='normal' else run.returncode!=0 and fault in output
         runs.append(dict(clock=clock,passed=ok,returncode=run.returncode,command=command,output=output,
-                         checks=int(marker[1]) if marker else 0,expectedFault=fault if args.control!='normal' else None))
+                         checks=int(marker[1]) if marker else 0,devicesRetired=retired,expectedFault=fault))
         print(clock,args.control,'passed' if ok else 'FAILED',output[-1800:],flush=True)
     if any(p.read_bytes()!=b for p,b in inputs.items()):raise ValueError('source changed during test')
     for p,data in inputs.items():
         target=dist/'source-snapshot'/p.name;target.parent.mkdir(exist_ok=True);target.write_bytes(data)
     if any(sha(base/p)!=h for p,h in before.items()) or any(sha(base/p)!=h for p,h in identity.items()):
         raise ValueError('accepted producer changed')
-    result=dict(passed=all(r['passed'] for r in runs),control=args.control,runs=runs,commands=commands,
+    result=dict(passed=all(r['passed'] for r in runs),control=args.control,retireDevices=retire,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},
                 originalCoreSourceSha256=sha(own/'arm_core.c'),executableSha256=sha(exe),
                 baseIdentity=identity,acceptanceSha256=sha(args.acceptance),inventorySha256=sha(args.inventory),
@@ -100,7 +114,8 @@ def main():
                 baseObjectsSha256=hashlib.sha256(json.dumps(before,sort_keys=True).encode()).hexdigest(),
                 scope='Bootstrap a private ARMv7M core and address space without instantiating legacy STM32. '
                       'Real Thumb/MMIO timestamps/IRQ/WFI/power reset, invalid configuration preflight and fresh discard. '
-                      'Realized/partially failed graph intentionally retained: no complete destroy/rollback, '
+                      'Optional core-device producer quiescence with pending timer, clock/IRQ/MMIO and registration removal. '
+                      'CPU/address-space/TCG/RCU graph and partially failed realization intentionally retained: no complete destroy/rollback, '
                       'public CPU table, Core integration, descriptor MCU, licensing exclusion or speed acceptance.')
     args.output.write_text(json.dumps(result,indent=2)+'\n')
     return 0 if result['passed'] else 1

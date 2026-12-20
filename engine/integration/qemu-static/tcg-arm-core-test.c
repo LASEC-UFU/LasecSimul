@@ -13,6 +13,9 @@
 #include "sysemu/runstate.h"
 #include "sysemu/sysemu.h"
 #include "sysemu/cpu-timers.h"
+#include "sysemu/cpus.h"
+#include "sysemu/reset.h"
+#include "lqemu/cpu-lifecycle.h"
 #include "arm_core.h"
 #include "arm_irq.h"
 #include "arm_reset.h"
@@ -27,6 +30,8 @@ static unsigned checks, phase, calls, reads, writes;
 static uint64_t delivered, total_guest;
 static bool initialized, done;
 static int64_t origin;
+static bool retire_devices;
+static unsigned queued_probe;
 #define CHECK(x) do { if (!(x)) { fprintf(stderr,"ARM core check %d: %s\n",__LINE__,#x);abort(); } ++checks; } while (0)
 int __real_tcg_cpu_exec(CPUState *);
 int __wrap_tcg_cpu_exec(CPUState *);
@@ -51,7 +56,87 @@ static uint32_t read_host(void *o, uint32_t address, unsigned size, uint64_t cyc
 }
 static void write_host(void *o, uint32_t address, uint32_t value, unsigned size, uint64_t cycle, LqMmioResult *result)
 {
+    if (retire_devices) CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY);
     CHECK(address==0x40000000 && size==4 && value==42);access_time(cycle,true);++writes;
+}
+static void queued_work(CPUState *cpu, run_on_cpu_data data)
+{
+    CHECK(current_cpu==cpu && qemu_cpu_is_self(cpu) && bql_locked());
+    ++queued_probe;
+}
+static void *foreign_quiesce(void *opaque)
+{
+    bql_lock();
+    CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==-EPERM);
+    bql_unlock();
+    return NULL;
+}
+static void check_quiesce(CPUState *cpu)
+{
+    ARMv7MState *system=ARMV7M(OBJECT(ARM_CPU(cpu)->env.nvic)->parent);
+    SysTickState *systick=&system->systick[M_REG_NS];
+    DeviceState *devices[]={DEVICE(systick),DEVICE(&system->dwt),DEVICE(&system->nvic),DEVICE(system)};
+    unsigned cpu_states=lqemu_vmstate_opaque_entries(cpu), device_states=0;
+    for (unsigned i=0;i<G_N_ELEMENTS(devices);++i) {
+        CHECK(qdev_is_realized(devices[i]) && devices[i]->parent_bus);
+        device_states+=lqemu_vmstate_opaque_entries(devices[i]);
+    }
+    CHECK(device_states==4 && cpu_states>0);
+    CHECK(lq_tcg_arm_core_quiesce_devices(NULL,&runner)==-EINVAL);
+    bql_unlock();
+    CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==-EINVAL);
+    QemuThread foreign;
+    qemu_thread_create(&foreign,"core-retire-foreign",foreign_quiesce,NULL,QEMU_THREAD_JOINABLE);
+    qemu_thread_join(&foreign);
+    bql_lock();
+    CHECK(lq_tcg_arm_core_cpu(core)==cpu && io.cpu==cpu);
+    async_run_on_cpu(cpu,queued_work,RUN_ON_CPU_NULL);
+    CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY && !queued_probe);
+    process_queued_cpu_work(cpu);
+    CHECK(queued_probe==1 && cpu_work_list_empty(cpu));
+    /* Arm an actual future native timer and DWT, rather than merely checking
+     * an already-idle device's cleanup fields. */
+    write32(cpu,0xe000edfc,1u<<24);write32(cpu,0xe0001000,1);
+    write32(cpu,0xe000e014,15);write32(cpu,0xe000e010,7);
+    CHECK(qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL)>=0);
+    CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY);
+    CHECK(systick->ptimer && qdev_is_realized(DEVICE(systick)) && io.cpu==cpu);
+    CHECK(lq_tcg_exit_gate_close(&runner.exit_gate));
+    CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==0);
+    CHECK(!lq_tcg_arm_core_cpu(core) && !io.cpu && !systick->ptimer);
+    CHECK(qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL)<0);
+    CHECK(!system->dwt.cpuclk->callback);
+    CHECK(!systick->cpuclk->callback && !systick->refclk->callback);
+    CHECK(!systick->irq && !system->nvic.excpout);
+    CHECK(QTAILQ_EMPTY(&system->container.subregions) && cpu_work_list_empty(cpu));
+    const uint32_t removed[]={0,0x20000000,0x40000000,0xe000e100,0xe000e010,0xe0001000,0xe000edfc};
+    for (unsigned i=0;i<G_N_ELEMENTS(removed);++i) {
+        uint8_t bytes[4];
+        CHECK(address_space_read(cpu_get_address_space(cpu,0),removed[i],MEMTXATTRS_UNSPECIFIED,bytes,4)!=MEMTX_OK);
+    }
+    for (unsigned i=0;i<G_N_ELEMENTS(devices);++i) {
+        CHECK(!qdev_is_realized(devices[i]) && !devices[i]->parent_bus && !OBJECT(devices[i])->parent);
+        CHECK(lqemu_vmstate_opaque_entries(devices[i])==0);
+    }
+    uint32_t count=system->dwt.count;
+    clock_set_hz(lq_tcg_arm_core_clock(core),8000000);
+    clock_propagate(lq_tcg_arm_core_clock(core));
+    CHECK(system->dwt.count==count && !systick->ptimer);
+    qemu_devices_reset(RESET_TYPE_COLD);
+    CHECK(!systick->ptimer && !qdev_is_realized(DEVICE(systick)));
+    CHECK(first_cpu==cpu && qdev_is_realized(DEVICE(cpu)) && cpu->as && cpu->cpu_ases);
+    CHECK(lqemu_vmstate_opaque_entries(cpu)==cpu_states);
+    for (unsigned i=0;i<10000;++i) CHECK(!lq_tcg_arm_runner_request_exit(&runner));
+    CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==0);
+    LqTcgArmRunner other={0};
+    CHECK(lq_tcg_arm_core_quiesce_devices(core,&other)==-EINVAL);
+    bql_unlock();
+    LqTcgArmRunResult result, before;
+    memset(&result,0xa5,sizeof(result));before=result;
+    CHECK(lq_tcg_arm_run_resolved(&runner,1,__real_tcg_cpu_exec,&result)==-EINVAL);
+    CHECK(!memcmp(&result,&before,sizeof(result)));
+    bql_lock();
+    printf("ARM core devices: registrations=%u retired=4 timer=cancelled clocks=3 irq=2 overlays=6 late=10000 cpu=retained\n",device_states);
 }
 static void board_init(MachineState *machine)
 {
@@ -156,7 +241,8 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
         } else {
             CHECK(reads==2 && writes==2);
             CHECK(total_guest==15);
-            CHECK(lq_tcg_exit_gate_close(&runner.exit_gate));CHECK(lq_tcg_exit_gate_detach(&runner.exit_gate));
+            if (retire_devices) check_quiesce(cpu);
+            else {CHECK(lq_tcg_exit_gate_close(&runner.exit_gate));CHECK(lq_tcg_exit_gate_detach(&runner.exit_gate));}
             CHECK(lq_tcg_arm_core_discard_unrealized(core)==-EBUSY);
             done=true;qemu_system_shutdown_request(SHUTDOWN_CAUSE_HOST_QMP_QUIT);
         }
@@ -178,5 +264,7 @@ int qemu_default_main(void)
 int (*qemu_main)(void)=qemu_default_main;
 int main(int argc,char **argv)
 {
+    const char *retire=getenv("LASECSIMUL_LQEMU_CORE_RETIRE");
+    retire_devices=retire && !strcmp(retire,"1");
     qemu_init(argc,argv);CHECK(core && first_cpu);vm_start();return qemu_default_main();
 }

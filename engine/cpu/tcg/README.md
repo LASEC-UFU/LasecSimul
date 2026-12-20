@@ -641,3 +641,20 @@ tentativa de realização. Depois de realizar, inclusive falha parcial,
 retém o grafo e recusa descarte. Não equivale a `LqCpuEngine.create/destroy`:
 rollback, aposentadoria completa, tabela pública e construção do MCU por
 descritor continuam necessários.
+
+`lq_tcg_arm_core_quiesce_devices` é a primeira fase da aposentadoria desse
+grafo. Na dona, sob BQL e entre fatias, exige o gate de saída fechado/drenado
+e a fila de trabalho vazia. Antes de alterar recursos, valida o conjunto de
+dispositivos/mapeamentos suportado. Cancela o timer SysTick mesmo armado,
+limpa três callbacks de clock, desconecta as saídas de IRQ, remove seis
+overlays e quatro registros de VMState, e retira os quatro dispositivos dos
+pais QOM/barramento/reset. Retém referências explícitas até a futura
+liberação da CPU/AS/RCU. Os commits de mapeamento são atendidos na dona antes
+de invalidar a ligação CPU do runner. Repetição com o mesmo runner é segura.
+
+O probe aceita `--retire-devices`. Exercita um SysTick pendente, acessos aos
+endereços retirados, mudança de clock e reset nativo depois da remoção,
+recusas sem BQL/durante MMIO/por outra thread/com trabalho pendente/gate
+aberto e dez mil pedidos tardios. Os controles `keep-timer`, `keep-clock`,
+`open-gate` e `keep-bus` devem ser detectados. Essa fase não libera a CPU,
+seus espaços de endereço, TCG, backing de memória nem callbacks RCU.
