@@ -59,6 +59,9 @@ static void refusal(CPUState *cpu,int expected)
 }
 static void *foreign_sample(void *opaque){refusal(opaque,-EINVAL);return NULL;}
 static uint64_t bits(double value){uint64_t result;memcpy(&result,&value,sizeof(result));return result;}
+#ifdef LQ_TCG_CLOCK_RESTORE_TEST
+#include "tcg-clock-restore-cases.inc"
+#endif
 static void wire_refusal(const void *buf,size_t size,int expected)
 {
     LqTcgClockSample out,before;
@@ -130,6 +133,9 @@ static void sample(CPUState *cpu)
     CHECK(budget==cpu->icount_budget && extra==cpu->icount_extra && low==cpu->neg.icount_decr.u16.low);
     CHECK(pc==ARM_CPU(cpu)->env.regs[15] && halted==cpu->halted);
     check_wire(&out);
+#ifdef LQ_TCG_CLOCK_RESTORE_TEST
+    check_restore(cpu,&out);
+#endif
     printf("TCG clock sample row: phase=%u mode=%u raw=%" PRIu64 " global_ns=%" PRId64 " own_bits=%" PRIu64 " global_bits=%" PRIu64 " period_bits=%" PRIu64 " own_ps=%" PRId64 " own_phase=%" PRIu64 " global_ps=%" PRId64 " global_phase=%" PRIu64 " numerator=%" PRIu64 " denominator=%" PRIu64 " halted=%u\n",
         phase,out.mode,raw,now,bits(out.legacy_own_ns),bits(out.legacy_global_ns),bits(out.legacy_period_ps),out.own.now_ps,out.own.phase,out.global.now_ps,out.global.phase,out.own.period_num,out.own.hz,halted);fflush(stdout);
 }

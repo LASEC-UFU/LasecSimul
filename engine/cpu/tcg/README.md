@@ -476,7 +476,33 @@ com as execuções reais, incluindo fração após mudança de frequência,
 WFI e lockup. Os detalhes do formato e pendências estão em
 `docs/85-lqemu-etapas.md`.
 
-Ainda faltam restauração/rebase exata do relógio próprio, validação agregada
+Ainda faltam integração da restauração do relógio ao conjunto, validação agregada
 de CPU/NVIC/tempo e serviços pendentes, aplicação atômica do load, lifecycle,
 tabela LqCpuEngine e integração no Core. As velocidades de 1,00x a 3,00x
 continuam exigindo aceite do sistema inteiro, incluindo áudio/DMA.
+
+## Restauração do relógio próprio
+
+`clock_translate.c` calcula `global_atual + próprio_salvo - global_salvo`,
+mantendo global, bias e razão atuais. Exige registros válidos, modo/razão
+compatíveis e projeção salva não futura. A fase racional usa empréstimo e
+transporte antes de conferir a faixa do tempo inteiro. No legado, uma soma
+inteira limitada aos valores binary64 dos relógios evita cancelamento e
+arredonda uma única vez para o valor mais próximo, com desempate pela
+mantissa par. Não depende da precisão de `long double` do compilador.
+
+`clock_restore.inc`, composto após a captura na unidade original de icount,
+oferece validação sem publicação e aplicação apenas ao relógio próprio.
+Mantém as mesmas guardas de dona/BQL/contexto e exclusão de escritores dos
+relógios. Não altera global, bias, contador bruto, concessão, registradores
+nem timers dos dispositivos. O espelho legado do relógio racional acompanha
+a publicação própria. O chamador conserva CPU e módulo vivos.
+
+O probe `clock-restore` usa execução real, WFI, mudança de frequência e
+lockup. Aplica e desfaz alterações na mesma fronteira, incluindo relógios
+capturados antes, e compara o estado completo dos relógios. O oráculo
+`clock_restore_oracle.py` usa `Fraction` para os vetores de fronteira,
+cancelamento, arredondamento e faixa. A campanha correspondente é
+`test_tcg_clock_restore_campaign.py`, com `build`, `--acceptance`,
+`--inventory` e `--output`. Essa operação isolada ainda não implementa
+o load de CPU/NVIC/SysTick/DWT nem a política de eventos e IRQs da retomada.

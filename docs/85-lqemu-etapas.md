@@ -6485,3 +6485,92 @@ próprio, coerência temporal e de IRQ agregada, política dos serviços
 pendentes, aplicação sem efeitos externos e atomicidade/rollback. A tabela
 LqCpuEngine, lifecycle, execução pela thread do Core e o aceite das cinco
 velocidades do sistema inteiro continuam pendentes.
+
+### Restauração do relógio próprio na fronteira nativa — 20/12/2026
+
+`clock_restore.h`, `clock_translate.c` e `clock_restore.inc` acrescentam
+translação pura e aplicação isolada do relógio próprio. A origem nova é
+o global atual, preservando o deslocamento próprio menos global salvo.
+O global, bias e razão atuais permanecem iguais. Ambos os registros passam
+pelo validador do codec; modo/razão incompatíveis, projeção salva futura,
+overflow, tempo negativo ou o sentinela NEVER são recusados. A saída do
+planejamento puro permanece intacta em recusas e pode coincidir com uma
+entrada. Isso não valida CPU/NVIC/controladores nem autoriza um load completo.
+
+No racional, fase própria salva mais fase global atual menos fase global
+salva é normalizada antes de conferir o tempo inteiro. Isso permite os
+casos em que o transporte resgata -1 ps ou o empréstimo resgata um valor
+inteiro que seria NEVER. Um resultado realmente negativo ou fora da faixa
+continua recusado. A diferença temporal exata em ps/fase é preservada.
+
+No legado, três valores binary64 podem perder uma fração pequena se somados
+diretamente ou através de um `long double` cuja precisão varie por compilador.
+A implementação nova acumula seus valores exatos em unidades de 2^-1074 ns,
+usando dezoito words de 64 bits, suficientes para o domínio nativo abaixo
+de 2^63 ns. Subtrai a origem antiga e arredonda uma vez para binary64,
+ao mais próximo com empate para mantissa par. Trata subnormais, transporte
+de arredondamento e cancelamento sem depender do modo de arredondamento
+da FPU do host. Não reutiliza um layout privado ou algoritmo de soma nativo.
+
+A aplicação é composta após `clock_capture.inc` na unidade completa de
+icount vinculada ao inventário aceito. Exige a mesma dona/BQL, CPU fora de
+execução, contadores contabilizados, modo preciso e ausência de replay e
+especulação. O chamador exclui escritores de relógios e mantém CPU/módulo
+vivos. Validação isolada não publica; aplicação escreve apenas o relógio
+próprio e seu espelho diagnóstico legado, sob o seqlock nativo. Não muda
+global/bias, contador bruto de instruções, orçamento, registradores ou
+timers dos dispositivos. Não publica uma nova origem global nem acorda CPU.
+
+A fixture de restauração usa as quatro fronteiras reais de execução,
+mudança de frequência, WFI e lockup do probe de captura. Aplica e desfaz
+alterações próprias antes de retomar instruções, confere validação sem
+publicação, contextos recusados e saída do planejamento preservada. Nas
+duas últimas fases também restaura a amostra realmente capturada na
+primeira, transladada ao global atual, e a desfaz. Não é retomada completa
+de um snapshot: os demais estados da CPU/dispositivos não são carregados.
+
+O oráculo independente usa `Fraction` para conferir 139 vetores e os
+registros das aplicações nativas, incluindo subnormais, cancelamento,
+empates binary64, fases e extremos de faixa. O primeiro ensaio falhou
+porque o último vetor usava bias negativo com tempo próprio zero, um
+registro de entrada inválido. Essa observação permanece falsa e congelada
+em `dist-clock-restore-invalid-vector-observation`; a correção modifica
+apenas o vetor para entradas válidas cujo resultado absoluto é negativo.
+
+Um segundo ensaio do controle que omite publicação falhou primeiro numa
+entrada nula, pois o próprio controle também omitia as guardas. A fixture
+foi corrigida para executar a validação nativa e omitir somente a aplicação.
+O relatório falso e seu executável permanecem congelados em
+`dist-clock-restore-drop-guard-observation`. O índice
+`2026-12-20-tcg-clock-restore-observation-index.json` vincula as duas
+observações por hash; nenhuma foi convertida em resultado positivo.
+
+[M] A campanha `2026-12-20-tcg-clock-restore-campaign.json` vincula
+**12 relatórios finais**, com **1.962 verificações por modo**, 139 vetores
+conferidos exatamente, 24 recusas esperadas de faixa e duas restaurações
+de amostras antigas reais. Oito controles detectam omissão de aplicação,
+perda de fase/fração, aceitação de outra thread e alteração da saída numa
+recusa, todos sem timeout. As regressões do snapshot v2 passam com
+**146.019 verificações por modo**.
+
+[M] `2026-12-20-tcg-clock-restore-translate-edges.json` reutiliza os objetos
+puros verificados para testar os quatro modos de arredondamento do host.
+Confere cancelamento subnormal, os dois desempates, transporte da mantissa,
+arredondamento que alcançaria 2^63 ns, tempos salvos futuros nos dois modos
+e recusa de modos diferentes. O teste conserva o modo do host em cada
+chamada e repõe a configuração original ao terminar. Ele não aplica estado
+nativo de CPU/dispositivos.
+
+Passaram **105 verificações adicionais** nesse executável puro.
+`2026-12-20-tcg-clock-restore-verification.json` confere os relatórios,
+fontes/headers, objetos e executáveis, incluindo o vínculo desse ensaio
+ao componente aceito na campanha. As 681 fontes e os 720 includes do
+inventário anterior permanecem iguais, assim como EXE/DLL de produção e
+Core. A composição de componente não promove uma nova build de produção
+nem altera a contagem das pendências da auditoria de licenças.
+
+Permanecem pendentes aplicação agregada e rollback do load, coerência de
+CPU/NVIC/tempo e timers, política de serviços e IRQs pendentes, tabela
+LqCpuEngine, lifecycle e integração no Core. A translação própria não
+altera resolução/quantização dos timers nativos. O aceite das cinco
+velocidades, áudio/DMA e múltiplas placas continua sendo do sistema inteiro.

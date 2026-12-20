@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "campaignSha256": "0cd39335737ed3f8b81402f73d24634b27e7e59cc59e04806eb942a4fa362594",
+  "edgesReportSha256": "c9657dcd5f34558a9e1f5fa2d8b4f5edc9eb563ab1be18a15664af926c0af292",
+  "driverSha256": "7de94b0cbf40d89a2cee5f2d040d0b8487280afb048b8439bf04377895ca380d",
+  "inventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+  "sourceFilesVerified": 681,
+  "includeFilesVerified": 720,
+  "positiveReports": 4,
+  "expectedNegativeReports": 8,
+  "extraHostEdgeReports": 1,
+  "exeSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+  "dllSha256": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6",
+  "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+  "scope": "Report/source/helper/header/component-object/executable identities, pure host-edge report and accepted native sources/includes plus EXE/DLL/Core preservation; not aggregate load, production promotion, lifecycle, full CPU API or whole-system speed acceptance"
+}

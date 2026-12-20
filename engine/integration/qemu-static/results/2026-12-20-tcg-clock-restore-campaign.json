@@ -1,0 +1,93 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "file": "2026-12-20-tcg-clock-restore-legacy.json",
+      "sha256": "7987d6a7666d35d8b95695259dd42a087c2b161755902899cf82be25e945be80",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-legacy-drop-apply.json",
+      "sha256": "6713bd8fb34ebb4797eb562c3ee1f39f3cf62a6cc8bbcb1580f230f761400b2a",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-legacy-drop-phase.json",
+      "sha256": "bfbe4ac2e27437e8af3554fc09f4eb949aaf3937a14a363d63a0bf29727616e7",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-legacy-foreign.json",
+      "sha256": "d38df50588eac4c91435b1981fbb7b1c644abf0cfeb6e78870dc1bd84210d913",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-legacy-output.json",
+      "sha256": "907c27bb471f435f12b97b504595e75bbb3c167b55092cf0a1a12aaa09b959fd",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-snapshot-legacy.json",
+      "sha256": "b288ba90203af31885953cde6784205cf9bf865a7df3af36528c9287d2f0030e",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-rational.json",
+      "sha256": "f12aee4b2fc61eb74474097f77e5084251c5500aa359bc058ca8ca47d8d9f260",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-rational-drop-apply.json",
+      "sha256": "856191a9787e97beb762a9b4b21c1c0294a5e12e8a62836c065a328e2b770f7b",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-rational-drop-phase.json",
+      "sha256": "5e7375e56066512fe40524c747e6b3c77c4dfe786de8c926edf061813d9c0f93",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-rational-foreign.json",
+      "sha256": "50cd6bc69b771c2a75a7ace982e9c4c16e2cd6ed284cdd6eaf9949c66e3cf452",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-rational-output.json",
+      "sha256": "c0646fa820f8292aff978e77ddd2b50a4691eccb9ef2ae158870e2eb64eace71",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-snapshot-rational.json",
+      "sha256": "eef60ef0bc053edbd1921c1d86bf536c7ced93cdcdbc1f03bf7d97577145fcf5",
+      "expectedPass": true,
+      "valid": true
+    }
+  ],
+  "developmentObservations": [
+    {
+      "file": "2026-12-20-tcg-clock-restore-drop-guard-development.json",
+      "sha256": "1adf43e7e4ae68732293ba3feaf0ea4ffb2b0267a39d6d4056fddbb470054ebe"
+    },
+    {
+      "file": "2026-12-20-tcg-clock-restore-legacy-development.json",
+      "sha256": "72eac0f6b366b340340d8de30e3dd675da01b4c9e8d9ce83f1dae7b094cb48a5"
+    }
+  ],
+  "campaignSha256": "1bcee79b6b4d7277784a2daad6fe15597902f8b6fa414243b6f44b239598a5c4",
+  "driverSha256": "7de94b0cbf40d89a2cee5f2d040d0b8487280afb048b8439bf04377895ca380d",
+  "oracleSha256": "fdc1908238e63e5518f3a764089d70ed8d8aa8499feda7e69af2338c00ee9fe4",
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+  "inventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+  "scope": "native owner CPU own-clock restoration preserving global/bias/raw count; exact rational and correctly rounded binary64 translation with Fraction oracle, guards and snapshot regressions; not aggregate CPU/device load or IRQ/temporal/pending-service validation, full API, lifecycle or production"
+}

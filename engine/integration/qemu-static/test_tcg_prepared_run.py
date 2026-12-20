@@ -19,7 +19,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def test(build, clock, acceptance=None, probe='prepared', owner_control='normal', debug_control='normal', inventory=None, register_control='normal', system_control='normal', points_control='normal', host_io_control='normal', mapping_control='normal', accounting_control='normal', run_control='normal', reset_control='normal', invalidate_control='normal', atomic_control='normal', snapshot_control='normal', clock_control='normal'):
+def test(build, clock, acceptance=None, probe='prepared', owner_control='normal', debug_control='normal', inventory=None, register_control='normal', system_control='normal', points_control='normal', host_io_control='normal', mapping_control='normal', accounting_control='normal', run_control='normal', reset_control='normal', invalidate_control='normal', atomic_control='normal', snapshot_control='normal', clock_control='normal', restore_control='normal'):
     if probe != 'owner' and owner_control != 'normal':
         raise ValueError('owner negative controls require the owner probe')
     if probe != 'debug' and debug_control != 'normal':
@@ -48,6 +48,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         raise ValueError('snapshot controls require the snapshot probe')
     if probe != 'clock-capture' and clock_control != 'normal':
         raise ValueError('clock controls require the clock-capture probe')
+    if probe != 'clock-restore' and restore_control != 'normal':
+        raise ValueError('restore controls require the clock-restore probe')
     label = probe if owner_control == 'normal' else probe + '-' + owner_control
     if debug_control != 'normal':
         label += '-' + debug_control
@@ -75,6 +77,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         label += '-' + snapshot_control
     if clock_control != 'normal':
         label += '-' + clock_control
+    if restore_control != 'normal':
+        label += '-' + restore_control
     root = Path(__file__).resolve().parents[3]
     own = root / 'engine/cpu/tcg'
     fixture = Path(__file__).with_name({'owner': 'tcg-owner-controls-test.c',
@@ -90,6 +94,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                                       'reset': 'tcg-arm-reset-test.c',
                                       'invalidate': 'tcg-invalidate-test.c',
                                       'clock-capture': 'tcg-clock-capture-test.c',
+                                      'clock-restore': 'tcg-clock-restore-test.c',
                                       'snapshot': 'tcg-arm-snapshot-save-test.c',
                                       'atomic': 'tcg-atomic-test.c'}[probe])
     identity = {name: sha(build / name) for name in ('qemu-system-arm.exe', 'lqemu-arm.dll')}
@@ -102,10 +107,12 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     entry = next(e for e in entries if e['file'].replace('\\', '/').endswith('/target/arm/cpu.c'))
     extras, compile_commands = [], []
     units = [(fixture, 'probe'), (own / 'prepared_run.c', 'slice')]
-    if probe == 'clock-capture':
+    if probe in ('clock-capture', 'clock-restore'):
         units.extend([(own / 'arm_reset.c', 'reset'), (own / 'arm_run.c', 'run'), (own / 'host_io.c', 'host-io')])
-    if probe in ('snapshot', 'clock-capture'):
+    if probe in ('snapshot', 'clock-capture', 'clock-restore'):
         units.append((own / 'clock_wire.c', 'clock-wire'))
+    if probe == 'clock-restore':
+        units.append((own / 'clock_translate.c', 'clock-translate'))
     if probe == 'snapshot':
         units.extend([(own / 'arm_snapshot.c', 'snapshot'), (own / 'arm_snapshot_envelope.c', 'envelope'), (own / 'arm_snapshot_controllers.c', 'controllers'), (own / 'arm_snapshot_cpu.c', 'cpu-snapshot'), (own / 'arm_reset.c', 'reset'), (own / 'arm_run.c', 'run'), (own / 'host_io.c', 'host-io')])
     if probe == 'atomic':
@@ -211,7 +218,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         tlb_replacement = {'originalObject': recorded['objects'][0], 'object': obj,
                            'originalSourceSha256': recorded['sha256'], 'componentSourceSha256': sha(component)}
     clock_replacement = None
-    if probe in ('clock-capture', 'snapshot'):
+    if probe in ('clock-capture', 'clock-restore', 'snapshot'):
         if not inventory or not acceptance or sha(inventory) != accepted['inventorySha256']:
             raise ValueError('clock capture requires the accepted inventory')
         recorded = json.loads(inventory.read_text())['sources']['accel/tcg/icount-common.c']
@@ -222,7 +229,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         if sha(original) != recorded['sha256']:
             raise ValueError('icount source differs from accepted inventory')
         component = build / ('lqemu-tcg-' + label + '-' + clock + '-clock.c')
-        component.write_text('#include "' + original.as_posix() + '"\n#include "' + (own / 'clock_capture.inc').as_posix() + '"\n')
+        component.write_text('#include "' + original.as_posix() + '"\n#include "' + (own / 'clock_capture.inc').as_posix() + '"\n' + ('#include "' + (own / 'clock_restore.inc').as_posix() + '"\n' if probe == 'clock-restore' else ''))
         obj = component.with_suffix('.obj')
         command = list(clock_entry.get('arguments') or shlex.split(clock_entry['command']))
         command[1:1] = ['-I' + str(own)]
@@ -293,8 +300,10 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         link_command += ['-Wl,--wrap=lq_tcg_arm_invalidate', '-Wl,--wrap=tb_invalidate_phys_range']
     if probe == 'atomic':
         link_command += ['-Wl,--wrap=cpu_exec_step_atomic', '-Wl,--wrap=lq_tcg_arm_runner_request_exit', '-Wl,--wrap=lq_tcg_arm_run_resolved']
-    if probe == 'clock-capture':
+    if probe in ('clock-capture', 'clock-restore'):
         link_command += ['-Wl,--wrap=lq_tcg_clock_capture', '-Wl,--wrap=lq_tcg_clock_decode']
+    if probe == 'clock-restore':
+        link_command += ['-Wl,--wrap=lq_tcg_clock_restore', '-Wl,--wrap=lq_tcg_clock_translate']
     if probe == 'snapshot':
         link_command += ['-Wl,--wrap=lq_tcg_arm_save', '-Wl,--wrap=vmstate_save_state', '-Wl,--wrap=vmstate_load_state', '-Wl,--wrap=lq_tcg_arm_snapshot_envelope', '-Wl,--wrap=lq_tcg_arm_snapshot_controllers', '-Wl,--wrap=lq_tcg_arm_snapshot_cpu']
     subprocess.run(link_command, cwd=build, check=True)
@@ -326,7 +335,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                                       LQEMU_TCG_ATOMIC_CONTROL=atomic_control,
                                       LQEMU_TCG_SNAPSHOT_CONTROL=snapshot_control,
                                       LQEMU_TCG_SNAPSHOT_DIR=str(snapshot_dir),
-                                      LQEMU_TCG_CLOCK_CONTROL=clock_control))
+                                      LQEMU_TCG_CLOCK_CONTROL=clock_control,
+                                      LQEMU_TCG_RESTORE_CONTROL=restore_control))
     except subprocess.TimeoutExpired as error:
         def decoded(value):
             return value.decode(errors='replace') if isinstance(value, bytes) else value or ''
@@ -508,11 +518,19 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             values = [[125,126.00025,188.50025,251.00025][phase], [125,126.00025,126.00025,188.50025][phase], 1000.25 if phase==1 else 62500]
             clock_oracle &= all(abs(a-b)<1e-9 for a,b in zip(doubles, values)) and row[7:13] == [0]*6
     clock_wire_oracle = None
-    if probe == 'clock-capture':
+    if probe in ('clock-capture', 'clock-restore'):
         from snapshot_clock_oracle import check_captures
         wire_rows = re.findall(r'TCG clock wire row: phase=(\d+) hex=([0-9a-f]{256})', output)
         clock_wire_oracle = check_captures(wire_rows, clock_rows)
         passed = run.returncode == 0 and bool(clock_marker) and clock_oracle and clock_wire_oracle['matched']
+    restore_oracle = None
+    if probe == 'clock-restore':
+        from clock_restore_oracle import check as check_restore
+        restore_oracle = check_restore(output)
+        passed = passed and restore_oracle['matched'] and 'TCG clock restore: phases=4 validate_only=1 global_unchanged=1 raw_unchanged=1' in output
+    restore_fault = {'drop-apply': 'TCG clock restore mismatch', 'drop-phase': 'TCG clock restore mismatch',
+                     'foreign': 'TCG clock restore foreign context accepted',
+                     'output': 'TCG clock translate refusal output modified'}.get(restore_control)
     clock_fault = {'global-as-own': 'out.own.now_ps==own[phase]',
                    'drop-fraction': 'out.own.phase==(phase==1 ? 124969000 : 0)',
                    'wire-own': 'TCG clock wire mismatch: phase=2',
@@ -528,9 +546,17 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'debugControl': debug_control,
             'registerControl': register_control,
             'systemControl': system_control, 'pointsControl': points_control,
+            'clockRestoreControl': restore_control, 'clockRestoreOracle': restore_oracle,
+            'clockRestoreExpectedFaultDetected': bool(restore_fault and restore_fault in output),
+            'clockRestoreSourceSha256': sha(own / 'clock_restore.inc') if probe == 'clock-restore' else None,
+            'clockTranslateSourceSha256': sha(own / 'clock_translate.c') if probe == 'clock-restore' else None,
+            'clockRestoreHeaderSha256': sha(own / 'clock_restore.h') if probe == 'clock-restore' else None,
+            'clockRestoreFixtureSha256': sha(Path(__file__).with_name('tcg-clock-restore-cases.inc')) if probe == 'clock-restore' else None,
+            'clockCaptureFixtureSha256': sha(Path(__file__).with_name('tcg-clock-capture-test.c')) if probe == 'clock-restore' else None,
+            'clockRestoreOracleSha256': sha(Path(__file__).with_name('clock_restore_oracle.py')) if probe == 'clock-restore' else None,
             'clockWireOracle': clock_wire_oracle,
-            'clockControl': clock_control, 'clockRows': clock_rows if probe == 'clock-capture' else None,
-            'clockOracleMatched': clock_oracle if probe == 'clock-capture' else None,
+            'clockControl': clock_control, 'clockRows': clock_rows if probe in ('clock-capture', 'clock-restore') else None,
+            'clockOracleMatched': clock_oracle if probe in ('clock-capture', 'clock-restore') else None,
             'clockExpectedFaultDetected': bool(clock_fault and clock_fault in output),
             'clockGlueSha256': sha(own / 'clock_capture.inc') if clock_replacement else None,
             'clockHeaderSha256': sha(own / 'clock_capture.h') if clock_replacement else None,
@@ -538,7 +564,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'snapshotClockOracle': snapshot_clock_oracle,
             'clockWireSourceSha256': sha(own / 'clock_wire.c') if clock_replacement else None,
             'clockWireHeaderSha256': sha(own / 'clock_wire.h') if clock_replacement else None,
-            'snapshotClockOracleSha256': sha(Path(__file__).with_name('snapshot_clock_oracle.py')) if probe in ('snapshot', 'clock-capture') else None,
+            'snapshotClockOracleSha256': sha(Path(__file__).with_name('snapshot_clock_oracle.py')) if probe in ('snapshot', 'clock-capture', 'clock-restore') else None,
             'snapshotControl': snapshot_control, 'snapshotRows': snapshot_rows if probe == 'snapshot' else None,
             'snapshotExecution': snapshot_execution if probe == 'snapshot' else None,
             'snapshotArtifacts': snapshot_artifacts if probe == 'snapshot' else None, 'snapshotErrors': snapshot_errors if probe == 'snapshot' else None,
@@ -565,28 +591,28 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'atomicControl': atomic_control, 'atomicRows': atomic_rows if probe == 'atomic' else None,
             'invalidateControl': invalidate_control, 'invalidateRows': invalidate_rows if probe == 'invalidate' else None,
             'resetControl': reset_control, 'resetStates': reset_states if probe == 'reset' else None,
-            'runControl': run_control, 'runRows': run_rows if probe in ('run', 'reset', 'atomic', 'snapshot', 'clock-capture') else None,
-            'accountingControl': accounting_control, 'mappingControl': mapping_control, 'hostIoControl': host_io_control, 'hostIoEvents': host_io_events if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot', 'clock-capture') else None,
+            'runControl': run_control, 'runRows': run_rows if probe in ('run', 'reset', 'atomic', 'snapshot', 'clock-capture', 'clock-restore') else None,
+            'accountingControl': accounting_control, 'mappingControl': mapping_control, 'hostIoControl': host_io_control, 'hostIoEvents': host_io_events if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot', 'clock-capture', 'clock-restore') else None,
             'builderSha256': sha(Path(__file__)), 'compilerSha256': sha(Path(shutil.which('cc'))),
             'compileCommands': compile_commands, 'linkCommand': link_command,
             'baseAcceptanceSha256': sha(acceptance) if acceptance else None,
             'clock': clock, 'registerOracleMatched': oracle_matches if probe == 'prepared' else passed,
-            'registerOracleKind': 'native CPU/global clocks and mode-specific fractional phases' if probe == 'clock-capture' else 'native snapshot sections and fixed Thumb/WFI/lockup states' if probe == 'snapshot' else 'closed-form Thumb loop' if probe == 'prepared' else 'translated-code patch' if probe == 'debug' else 'registered core/VFP callbacks and real instructions' if probe == 'registers' else 'real LDREX/STREX and native EXCP_ATOMIC from conservative parallel code generation on one CPU' if probe == 'atomic' else 'backing patches through RAM and alias, ROM, physical offsets and rejected MMIO spans' if probe == 'invalidate' else 'native core and NVIC reset, local counter policy, retained memory/peripheral and IRQ input levels' if probe == 'reset' else 'seven public stop reasons from native ARM execution; explicit native-service status' if probe == 'run' else 'raw instruction count versus controlled native skip and real Thumb/WFI' if probe == 'accounting' else 'RAM remap, direct data, host MMIO and native MemManage faults' if probe == 'mapping' else 'public host callbacks with fixed Thumb access timestamps and exit positions' if probe == 'host-io' else 'breakpoint and read/write watchpoint before-access stops and removal/resume' if probe == 'points' else 'v7-M stacks, privilege and masked IRQ handlers' if probe == 'system' else 'fixed exit/resume/IRQ register states',
+            'registerOracleKind': 'native CPU/global clocks and mode-specific fractional phases' if probe in ('clock-capture', 'clock-restore') else 'native snapshot sections and fixed Thumb/WFI/lockup states' if probe == 'snapshot' else 'closed-form Thumb loop' if probe == 'prepared' else 'translated-code patch' if probe == 'debug' else 'registered core/VFP callbacks and real instructions' if probe == 'registers' else 'real LDREX/STREX and native EXCP_ATOMIC from conservative parallel code generation on one CPU' if probe == 'atomic' else 'backing patches through RAM and alias, ROM, physical offsets and rejected MMIO spans' if probe == 'invalidate' else 'native core and NVIC reset, local counter policy, retained memory/peripheral and IRQ input levels' if probe == 'reset' else 'seven public stop reasons from native ARM execution; explicit native-service status' if probe == 'run' else 'raw instruction count versus controlled native skip and real Thumb/WFI' if probe == 'accounting' else 'RAM remap, direct data, host MMIO and native MemManage faults' if probe == 'mapping' else 'public host callbacks with fixed Thumb access timestamps and exit positions' if probe == 'host-io' else 'breakpoint and read/write watchpoint before-access stops and removal/resume' if probe == 'points' else 'v7-M stacks, privilege and masked IRQ handlers' if probe == 'system' else 'fixed exit/resume/IRQ register states',
             'maximumGranted': int(refill[1]) if refill else None,
             'maximumSlots': int(refill[2]) if refill else None,
-            'output': output, 'rows': rows, 'checks': int(clock_marker[1]) if probe == 'clock-capture' and clock_marker else int(snapshot_marker[1]) if probe == 'snapshot' and snapshot_marker else int(atomic_marker[1]) if probe == 'atomic' and atomic_marker else int(invalidate_marker[1]) if probe == 'invalidate' and invalidate_marker else int(reset_marker[1]) if probe == 'reset' and reset_marker else int(run_marker[1]) if probe == 'run' and run_marker else int(accounting_marker[1]) if probe == 'accounting' and accounting_marker else int(mapping_marker[1]) if probe == 'mapping' and mapping_marker else int(host_io_marker[1]) if probe == 'host-io' and host_io_marker else int(points_marker[1]) if probe == 'points' and points_marker else int(system_marker[1]) if probe == 'system' and system_marker else int(register_marker[1]) if probe == 'registers' and register_marker else int(debug_marker[1]) if probe == 'debug' and debug_marker else int(owner_marker[1]) if probe == 'owner' and owner_marker else int(marker[3]) if marker else 0,
-            'resetSourceSha256': sha(own / 'arm_reset.c') if probe in ('reset', 'snapshot', 'clock-capture') else None,
-            'resetHeaderSha256': sha(own / 'arm_reset.h') if probe in ('reset', 'snapshot', 'clock-capture') else None,
+            'output': output, 'rows': rows, 'checks': int(clock_marker[1]) if probe in ('clock-capture', 'clock-restore') and clock_marker else int(snapshot_marker[1]) if probe == 'snapshot' and snapshot_marker else int(atomic_marker[1]) if probe == 'atomic' and atomic_marker else int(invalidate_marker[1]) if probe == 'invalidate' and invalidate_marker else int(reset_marker[1]) if probe == 'reset' and reset_marker else int(run_marker[1]) if probe == 'run' and run_marker else int(accounting_marker[1]) if probe == 'accounting' and accounting_marker else int(mapping_marker[1]) if probe == 'mapping' and mapping_marker else int(host_io_marker[1]) if probe == 'host-io' and host_io_marker else int(points_marker[1]) if probe == 'points' and points_marker else int(system_marker[1]) if probe == 'system' and system_marker else int(register_marker[1]) if probe == 'registers' and register_marker else int(debug_marker[1]) if probe == 'debug' and debug_marker else int(owner_marker[1]) if probe == 'owner' and owner_marker else int(marker[3]) if marker else 0,
+            'resetSourceSha256': sha(own / 'arm_reset.c') if probe in ('reset', 'snapshot', 'clock-capture', 'clock-restore') else None,
+            'resetHeaderSha256': sha(own / 'arm_reset.h') if probe in ('reset', 'snapshot', 'clock-capture', 'clock-restore') else None,
             'resetSystemSourceSha256': sha(own / 'arm_system.c') if probe == 'reset' else None,
             'resetSystemHeaderSha256': sha(own / 'arm_system.h') if probe == 'reset' else None,
-            'runSourceSha256': sha(own / 'arm_run.c') if probe in ('run', 'reset', 'atomic', 'snapshot', 'clock-capture') else None,
-            'runHeaderSha256': sha(own / 'arm_run.h') if probe in ('run', 'reset', 'atomic', 'snapshot', 'clock-capture') else None,
+            'runSourceSha256': sha(own / 'arm_run.c') if probe in ('run', 'reset', 'atomic', 'snapshot', 'clock-capture', 'clock-restore') else None,
+            'runHeaderSha256': sha(own / 'arm_run.h') if probe in ('run', 'reset', 'atomic', 'snapshot', 'clock-capture', 'clock-restore') else None,
             'mappingFaultGlueSha256': sha(own / 'arm_map_fault.inc') if tlb_replacement else None,
             'mappingSourceSha256': sha(own / 'arm_map.c') if probe == 'mapping' else None,
             'mappingHeaderSha256': sha(own / 'arm_map.h') if probe == 'mapping' else None,
-            'hostIoSourceSha256': sha(own / 'host_io.c') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot', 'clock-capture') else None,
-            'hostIoHeaderSha256': sha(own / 'host_io.h') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot', 'clock-capture') else None,
-            'cpuApiSha256': sha(own.parent / 'include/lqemu/cpu.h') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot', 'clock-capture') else None,
+            'hostIoSourceSha256': sha(own / 'host_io.c') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot', 'clock-capture', 'clock-restore') else None,
+            'hostIoHeaderSha256': sha(own / 'host_io.h') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot', 'clock-capture', 'clock-restore') else None,
+            'cpuApiSha256': sha(own.parent / 'include/lqemu/cpu.h') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot', 'clock-capture', 'clock-restore') else None,
             'pointsSourceSha256': sha(own / 'debug_points.c') if probe in ('points', 'run', 'reset') else None,
             'pointsHeaderSha256': sha(own / 'debug_points.h') if probe in ('points', 'run', 'reset') else None,
             'fixtureSha256': sha(fixture), 'primitiveSha256': sha(own / 'prepared_run.c'),
@@ -615,7 +641,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'fixtureObjects': {obj.name: sha(obj) for obj in extras + ([clock_replacement['object']] if clock_replacement else []) + ([replacement['object']] if replacement else []) + ([arm_replacement['object']] if arm_replacement else []) + ([tlb_replacement['object']] if tlb_replacement else [])},
             'runtimeObjectsSha256': hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode()).hexdigest(),
             'exeSha256': sha(build / 'qemu-system-arm.exe'), 'dllSha256': sha(build / 'lqemu-arm.dll'),
-            'scope': ('controlled foreign-thread exit during a guest MMIO instruction; owner-thread NVIC pulse, real handler and exception return after WFI; not arbitrary-instruction exit latency, complete API, lifecycle or cycle accuracy'
+            'scope': ('native own-clock restore preserving saved own/global displacement, current global/bias and raw count; exact rational and correctly rounded binary64 translation; not aggregate CPU/device load, parallel scheduling, full API, lifecycle or production' if probe == 'clock-restore' else 'controlled foreign-thread exit during a guest MMIO instruction; owner-thread NVIC pulse, real handler and exception return after WFI; not arbitrary-instruction exit latency, complete API, lifecycle or cycle accuracy'
                       if probe == 'owner' else 'non-v8 Cortex-M debug memory preflight, backing-only accesses and live translated-code patch; not the complete CPU API, MMU/security models or lifecycle'
                       if probe == 'debug' else 'checked little-endian GDB register bridge using real callbacks; composed dispatcher component, not production integration or complete CPU API'
                       if probe == 'registers' else 'ARMv7-M Main debug system writes through composed GDB dispatchers; real stack banking, privilege and IRQ masks; not v8/security, production or complete CPU API acceptance'
@@ -629,7 +655,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                       if probe == 'invalidate' else 'real native atomic fallback completion in one CPU with conservative CF_PARALLEL code generation; not parallel-vCPU scheduling, full API, production or lifecycle'
                       if probe == 'atomic' else 'native ARMv7-M snapshot-v2 with CPU/common, ARM, NVIC, SysTick, DWT and exact CPU/global clock record; real execution and trusted internal diagnostic roundtrips and nonmutating envelope preflight; controller payload decoding and translated timestamp plan; Cortex-M4 CPU grammar decoding with owned copies; not aggregate restore validation, public load, production, complete CPU API or lifecycle'
                       if probe == 'snapshot' else 'exact native CPU/global clock capture, composed icount component; real rate/fraction and WFI/lockup gaps, clock wire roundtrips; not clock restore, full API or production'
-                      if probe == 'clock-capture' else 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy')}
+                      if probe in ('clock-capture', 'clock-restore') else 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy')}
 
 
 if __name__ == '__main__':
@@ -638,7 +664,7 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--clock', choices=['legacy', 'rational'], default='legacy')
     parser.add_argument('--acceptance', type=Path, help='bind the unchanged linked runtime to a previously accepted producer')
-    parser.add_argument('--probe', choices=['prepared', 'owner', 'debug', 'registers', 'system', 'points', 'host-io', 'mapping', 'accounting', 'run', 'reset', 'invalidate', 'atomic', 'snapshot', 'clock-capture'], default='prepared')
+    parser.add_argument('--probe', choices=['prepared', 'owner', 'debug', 'registers', 'system', 'points', 'host-io', 'mapping', 'accounting', 'run', 'reset', 'invalidate', 'atomic', 'snapshot', 'clock-capture', 'clock-restore'], default='prepared')
     parser.add_argument('--inventory', type=Path, help='accepted base inventory required by the composed register dispatcher')
     parser.add_argument('--owner-control', choices=['normal', 'no-exit', 'no-irq'], default='normal')
     parser.add_argument('--debug-control', choices=['normal', 'read-bypass', 'write-bypass', 'no-invalidation'], default='normal')
@@ -654,7 +680,8 @@ if __name__ == '__main__':
     parser.add_argument('--atomic-control', choices=['normal', 'drop-step', 'ignore-exit', 'drop-accounting', 'outside-exclusive'], default='normal')
     parser.add_argument('--snapshot-control', choices=['normal', 'cycles', 'omit-nvic', 'partial-write', 'envelope-magic', 'envelope-clock', 'envelope-output', 'controller-nvic', 'controller-clock', 'controller-overflow', 'controller-unshifted', 'cpu-pc', 'cpu-rnr', 'cpu-unknown', 'cpu-copy', 'clock-own', 'clock-mode'], default='normal')
     parser.add_argument('--clock-control', choices=['normal', 'global-as-own', 'drop-fraction', 'error-output', 'wire-own', 'wire-fraction', 'wire-output'], default='normal')
+    parser.add_argument('--restore-control', choices=['normal', 'drop-apply', 'drop-phase', 'foreign', 'output'], default='normal')
     args = parser.parse_args()
-    result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control, args.debug_control, args.inventory, args.register_control, args.system_control, args.points_control, args.host_io_control, args.mapping_control, args.accounting_control, args.run_control, args.reset_control, args.invalidate_control, args.atomic_control, args.snapshot_control, args.clock_control)
+    result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control, args.debug_control, args.inventory, args.register_control, args.system_control, args.points_control, args.host_io_control, args.mapping_control, args.accounting_control, args.run_control, args.reset_control, args.invalidate_control, args.atomic_control, args.snapshot_control, args.clock_control, args.restore_control)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
     raise SystemExit(0 if result['passed'] else 1)
