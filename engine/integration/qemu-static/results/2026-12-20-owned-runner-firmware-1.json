@@ -1,0 +1,3030 @@
+{
+  "scope": "experimental translator context/pool/map/argument retirement; CPUs, RAM, other metadata and module remain",
+  "passed": true,
+  "rounds": 6,
+  "rcuStop": true,
+  "rcuSelftest": true,
+  "tcgRelease": true,
+  "tcgReleaseRequested": true,
+  "cpuTcgRelease": true,
+  "cpuTcgReleaseRequested": true,
+  "cpuTcgSelftest": true,
+  "checks": [
+    {
+      "label": "firmware loaded before first virtual step",
+      "passed": true
+    },
+    {
+      "label": "negotiated cleanup creates an owner to service I/O even without guest execution",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU callback thread joined",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU executable cache released",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU I/O cleanup returned before transport retirement",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU negotiated owner parks, services I/O and detaches after cleanup",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU both synchronous I/O owner requests returned",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU I/O cleanup before final RCU join",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU CPU work serviced before fiber exit",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU async/exclusive/nested work and synchronous caller completed",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU repeated CPU cleanup safe",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU context release has all prerequisites",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU contexts retired after successful code release",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU shared storage and repeated release safe",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware relogio_hsi",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware relogio_pll",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware reinicio",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware gpio",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware dreno_aberto_e_pulls",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware modo_analogico",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware clock_da_porta",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware lckr",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware exti_bordas",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware exti_pendente",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware nvic_prioridade",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware systick",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware wfi",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware fpu",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware falhas",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware hardfault",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware sonda_de_endereco",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware acesso_desalinhado",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware instrucoes",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware mpu",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware fpu_arredondamento",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware fpu_na_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware troca_de_tarefas",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware interrupcoes_aninhadas",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware sono_na_saida",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware uart_115200_8N1",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware uart_921600_8E2",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware uart_9600_7O1",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware uart_57600_9N1",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware uart_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware espera_contada",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware timer_periodo",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware pwm_medido",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware timer_pulso_unico",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware wfe",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware timer_encoder",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware timer_relogio_externo",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware timer_break",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware spi_modo0",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware spi_modo1",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware spi_modo2",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware spi_modo3",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware spi_16_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware spi_lsb_primeiro",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware spi_so_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware spi_crc",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware spi_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware spi_modf",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware spi_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware rcc_reset_de_um",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_memoria_100k",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_memoria_400k",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_sem_resposta",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_escravo_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_escravo_envia",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_scl_seguro",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_dual_e_geral",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_10_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_barramento_ocupado",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware i2c_arbitragem",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware adc",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware adc_timer_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 0 firmware has no failed tests",
+      "passed": true
+    },
+    {
+      "label": "reload 0 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 0 owner TLS detached",
+      "passed": true
+    },
+    {
+      "label": "reload 0 callback thread joined after drain",
+      "passed": true
+    },
+    {
+      "label": "reload 0 recursive callbacks completed",
+      "passed": true
+    },
+    {
+      "label": "reload 0 executable cache released",
+      "passed": true
+    },
+    {
+      "label": "reload 0 I/O cleanup returned before transport retirement",
+      "passed": true
+    },
+    {
+      "label": "reload 0 negotiated owner parks, services I/O and detaches after cleanup",
+      "passed": true
+    },
+    {
+      "label": "reload 0 both synchronous I/O owner requests returned",
+      "passed": true
+    },
+    {
+      "label": "reload 0 I/O cleanup before final RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 0 CPU work serviced before fiber exit",
+      "passed": true
+    },
+    {
+      "label": "reload 0 async/exclusive/nested work and synchronous caller completed",
+      "passed": true
+    },
+    {
+      "label": "reload 0 CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 0 repeated CPU cleanup safe",
+      "passed": true
+    },
+    {
+      "label": "reload 0 context release has all prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 0 contexts retired after successful code release",
+      "passed": true
+    },
+    {
+      "label": "reload 0 shared storage and repeated release safe",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware relogio_hsi",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware relogio_pll",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware reinicio",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware gpio",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware dreno_aberto_e_pulls",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware modo_analogico",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware clock_da_porta",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware lckr",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware exti_bordas",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware exti_pendente",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware nvic_prioridade",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware systick",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware wfi",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware fpu",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware falhas",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware hardfault",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware sonda_de_endereco",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware acesso_desalinhado",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware instrucoes",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware mpu",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware fpu_arredondamento",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware fpu_na_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware troca_de_tarefas",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware interrupcoes_aninhadas",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware sono_na_saida",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware uart_115200_8N1",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware uart_921600_8E2",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware uart_9600_7O1",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware uart_57600_9N1",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware uart_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware espera_contada",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware timer_periodo",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware pwm_medido",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware timer_pulso_unico",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware wfe",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware timer_encoder",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware timer_relogio_externo",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware timer_break",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware spi_modo0",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware spi_modo1",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware spi_modo2",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware spi_modo3",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware spi_16_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware spi_lsb_primeiro",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware spi_so_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware spi_crc",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware spi_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware spi_modf",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware spi_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware rcc_reset_de_um",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_memoria_100k",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_memoria_400k",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_sem_resposta",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_escravo_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_escravo_envia",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_scl_seguro",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_dual_e_geral",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_10_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_barramento_ocupado",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware i2c_arbitragem",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware adc",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware adc_timer_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 1 firmware has no failed tests",
+      "passed": true
+    },
+    {
+      "label": "reload 1 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 1 owner TLS detached",
+      "passed": true
+    },
+    {
+      "label": "reload 1 callback thread joined after drain",
+      "passed": true
+    },
+    {
+      "label": "reload 1 recursive callbacks completed",
+      "passed": true
+    },
+    {
+      "label": "reload 1 executable cache released",
+      "passed": true
+    },
+    {
+      "label": "reload 1 I/O cleanup returned before transport retirement",
+      "passed": true
+    },
+    {
+      "label": "reload 1 negotiated owner parks, services I/O and detaches after cleanup",
+      "passed": true
+    },
+    {
+      "label": "reload 1 both synchronous I/O owner requests returned",
+      "passed": true
+    },
+    {
+      "label": "reload 1 I/O cleanup before final RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 1 CPU work serviced before fiber exit",
+      "passed": true
+    },
+    {
+      "label": "reload 1 async/exclusive/nested work and synchronous caller completed",
+      "passed": true
+    },
+    {
+      "label": "reload 1 CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 1 repeated CPU cleanup safe",
+      "passed": true
+    },
+    {
+      "label": "reload 1 context release has all prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 1 contexts retired after successful code release",
+      "passed": true
+    },
+    {
+      "label": "reload 1 shared storage and repeated release safe",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware relogio_hsi",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware relogio_pll",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware reinicio",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware gpio",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware dreno_aberto_e_pulls",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware modo_analogico",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware clock_da_porta",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware lckr",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware exti_bordas",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware exti_pendente",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware nvic_prioridade",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware systick",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware wfi",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware fpu",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware falhas",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware hardfault",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware sonda_de_endereco",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware acesso_desalinhado",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware instrucoes",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware mpu",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware fpu_arredondamento",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware fpu_na_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware troca_de_tarefas",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware interrupcoes_aninhadas",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware sono_na_saida",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware uart_115200_8N1",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware uart_921600_8E2",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware uart_9600_7O1",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware uart_57600_9N1",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware uart_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware espera_contada",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware timer_periodo",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware pwm_medido",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware timer_pulso_unico",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware wfe",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware timer_encoder",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware timer_relogio_externo",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware timer_break",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware spi_modo0",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware spi_modo1",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware spi_modo2",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware spi_modo3",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware spi_16_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware spi_lsb_primeiro",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware spi_so_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware spi_crc",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware spi_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware spi_modf",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware spi_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware rcc_reset_de_um",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_memoria_100k",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_memoria_400k",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_sem_resposta",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_escravo_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_escravo_envia",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_scl_seguro",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_dual_e_geral",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_10_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_barramento_ocupado",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware i2c_arbitragem",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware adc",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware adc_timer_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 2 firmware has no failed tests",
+      "passed": true
+    },
+    {
+      "label": "reload 2 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 2 owner TLS detached",
+      "passed": true
+    },
+    {
+      "label": "reload 2 callback thread joined after drain",
+      "passed": true
+    },
+    {
+      "label": "reload 2 recursive callbacks completed",
+      "passed": true
+    },
+    {
+      "label": "reload 2 executable cache released",
+      "passed": true
+    },
+    {
+      "label": "reload 2 I/O cleanup returned before transport retirement",
+      "passed": true
+    },
+    {
+      "label": "reload 2 negotiated owner parks, services I/O and detaches after cleanup",
+      "passed": true
+    },
+    {
+      "label": "reload 2 both synchronous I/O owner requests returned",
+      "passed": true
+    },
+    {
+      "label": "reload 2 I/O cleanup before final RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 2 CPU work serviced before fiber exit",
+      "passed": true
+    },
+    {
+      "label": "reload 2 async/exclusive/nested work and synchronous caller completed",
+      "passed": true
+    },
+    {
+      "label": "reload 2 CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 2 repeated CPU cleanup safe",
+      "passed": true
+    },
+    {
+      "label": "reload 2 context release has all prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 2 contexts retired after successful code release",
+      "passed": true
+    },
+    {
+      "label": "reload 2 shared storage and repeated release safe",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware relogio_hsi",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware relogio_pll",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware reinicio",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware gpio",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware dreno_aberto_e_pulls",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware modo_analogico",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware clock_da_porta",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware lckr",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware exti_bordas",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware exti_pendente",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware nvic_prioridade",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware systick",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware wfi",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware fpu",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware falhas",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware hardfault",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware sonda_de_endereco",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware acesso_desalinhado",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware instrucoes",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware mpu",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware fpu_arredondamento",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware fpu_na_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware troca_de_tarefas",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware interrupcoes_aninhadas",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware sono_na_saida",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware uart_115200_8N1",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware uart_921600_8E2",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware uart_9600_7O1",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware uart_57600_9N1",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware uart_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware espera_contada",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware timer_periodo",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware pwm_medido",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware timer_pulso_unico",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware wfe",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware timer_encoder",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware timer_relogio_externo",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware timer_break",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware spi_modo0",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware spi_modo1",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware spi_modo2",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware spi_modo3",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware spi_16_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware spi_lsb_primeiro",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware spi_so_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware spi_crc",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware spi_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware spi_modf",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware spi_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware rcc_reset_de_um",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_memoria_100k",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_memoria_400k",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_sem_resposta",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_escravo_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_escravo_envia",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_scl_seguro",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_dual_e_geral",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_10_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_barramento_ocupado",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware i2c_arbitragem",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware adc",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware adc_timer_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 3 firmware has no failed tests",
+      "passed": true
+    },
+    {
+      "label": "reload 3 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 3 owner TLS detached",
+      "passed": true
+    },
+    {
+      "label": "reload 3 callback thread joined after drain",
+      "passed": true
+    },
+    {
+      "label": "reload 3 recursive callbacks completed",
+      "passed": true
+    },
+    {
+      "label": "reload 3 executable cache released",
+      "passed": true
+    },
+    {
+      "label": "reload 3 I/O cleanup returned before transport retirement",
+      "passed": true
+    },
+    {
+      "label": "reload 3 negotiated owner parks, services I/O and detaches after cleanup",
+      "passed": true
+    },
+    {
+      "label": "reload 3 both synchronous I/O owner requests returned",
+      "passed": true
+    },
+    {
+      "label": "reload 3 I/O cleanup before final RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 3 CPU work serviced before fiber exit",
+      "passed": true
+    },
+    {
+      "label": "reload 3 async/exclusive/nested work and synchronous caller completed",
+      "passed": true
+    },
+    {
+      "label": "reload 3 CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 3 repeated CPU cleanup safe",
+      "passed": true
+    },
+    {
+      "label": "reload 3 context release has all prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 3 contexts retired after successful code release",
+      "passed": true
+    },
+    {
+      "label": "reload 3 shared storage and repeated release safe",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware relogio_hsi",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware relogio_pll",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware reinicio",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware gpio",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware dreno_aberto_e_pulls",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware modo_analogico",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware clock_da_porta",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware lckr",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware exti_bordas",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware exti_pendente",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware nvic_prioridade",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware systick",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware wfi",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware fpu",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware falhas",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware hardfault",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware sonda_de_endereco",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware acesso_desalinhado",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware instrucoes",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware mpu",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware fpu_arredondamento",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware fpu_na_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware troca_de_tarefas",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware interrupcoes_aninhadas",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware sono_na_saida",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware uart_115200_8N1",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware uart_921600_8E2",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware uart_9600_7O1",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware uart_57600_9N1",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware uart_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware espera_contada",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware timer_periodo",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware pwm_medido",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware timer_pulso_unico",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware wfe",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware timer_encoder",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware timer_relogio_externo",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware timer_break",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware spi_modo0",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware spi_modo1",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware spi_modo2",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware spi_modo3",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware spi_16_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware spi_lsb_primeiro",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware spi_so_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware spi_crc",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware spi_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware spi_modf",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware spi_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware rcc_reset_de_um",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_memoria_100k",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_memoria_400k",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_sem_resposta",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_escravo_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_escravo_envia",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_scl_seguro",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_dual_e_geral",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_10_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_barramento_ocupado",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware i2c_arbitragem",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware adc",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware adc_timer_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 4 firmware has no failed tests",
+      "passed": true
+    },
+    {
+      "label": "reload 4 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 4 owner TLS detached",
+      "passed": true
+    },
+    {
+      "label": "reload 4 callback thread joined after drain",
+      "passed": true
+    },
+    {
+      "label": "reload 4 recursive callbacks completed",
+      "passed": true
+    },
+    {
+      "label": "reload 4 executable cache released",
+      "passed": true
+    },
+    {
+      "label": "reload 4 I/O cleanup returned before transport retirement",
+      "passed": true
+    },
+    {
+      "label": "reload 4 negotiated owner parks, services I/O and detaches after cleanup",
+      "passed": true
+    },
+    {
+      "label": "reload 4 both synchronous I/O owner requests returned",
+      "passed": true
+    },
+    {
+      "label": "reload 4 I/O cleanup before final RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 4 CPU work serviced before fiber exit",
+      "passed": true
+    },
+    {
+      "label": "reload 4 async/exclusive/nested work and synchronous caller completed",
+      "passed": true
+    },
+    {
+      "label": "reload 4 CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 4 repeated CPU cleanup safe",
+      "passed": true
+    },
+    {
+      "label": "reload 4 context release has all prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 4 contexts retired after successful code release",
+      "passed": true
+    },
+    {
+      "label": "reload 4 shared storage and repeated release safe",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware ready",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware relogio_hsi",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware relogio_pll",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware reinicio",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware gpio",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware dreno_aberto_e_pulls",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware modo_analogico",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware clock_da_porta",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware lckr",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware exti_bordas",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware exti_pendente",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware nvic_prioridade",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware systick",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware wfi",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware fpu",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware falhas",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware hardfault",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware sonda_de_endereco",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware acesso_desalinhado",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware instrucoes",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware mpu",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware fpu_arredondamento",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware fpu_na_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware troca_de_tarefas",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware interrupcoes_aninhadas",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware sono_na_saida",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware uart_115200_8N1",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware uart_921600_8E2",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware uart_9600_7O1",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware uart_57600_9N1",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware uart_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware espera_contada",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware timer_periodo",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware pwm_medido",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware timer_pulso_unico",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware wfe",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware timer_encoder",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware timer_relogio_externo",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware timer_break",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware spi_modo0",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware spi_modo1",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware spi_modo2",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware spi_modo3",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware spi_16_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware spi_lsb_primeiro",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware spi_so_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware spi_crc",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware spi_overrun",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware spi_modf",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware spi_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware rcc_reset_de_um",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_memoria_100k",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_memoria_400k",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_sem_resposta",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_escravo_recebe",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_escravo_envia",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_scl_seguro",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_dual_e_geral",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_10_bits",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_barramento_ocupado",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware i2c_arbitragem",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware adc",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware adc_timer_dma",
+      "passed": true
+    },
+    {
+      "label": "reload 5 firmware has no failed tests",
+      "passed": true
+    },
+    {
+      "label": "reload 5 RCU reader detached",
+      "passed": true
+    },
+    {
+      "label": "reload 5 owner TLS detached",
+      "passed": true
+    },
+    {
+      "label": "reload 5 callback thread joined after drain",
+      "passed": true
+    },
+    {
+      "label": "reload 5 recursive callbacks completed",
+      "passed": true
+    },
+    {
+      "label": "reload 5 executable cache released",
+      "passed": true
+    },
+    {
+      "label": "reload 5 I/O cleanup returned before transport retirement",
+      "passed": true
+    },
+    {
+      "label": "reload 5 negotiated owner parks, services I/O and detaches after cleanup",
+      "passed": true
+    },
+    {
+      "label": "reload 5 both synchronous I/O owner requests returned",
+      "passed": true
+    },
+    {
+      "label": "reload 5 I/O cleanup before final RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 5 CPU work serviced before fiber exit",
+      "passed": true
+    },
+    {
+      "label": "reload 5 async/exclusive/nested work and synchronous caller completed",
+      "passed": true
+    },
+    {
+      "label": "reload 5 CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "reload 5 repeated CPU cleanup safe",
+      "passed": true
+    },
+    {
+      "label": "reload 5 context release has all prerequisites",
+      "passed": true
+    },
+    {
+      "label": "reload 5 contexts retired after successful code release",
+      "passed": true
+    },
+    {
+      "label": "reload 5 shared storage and repeated release safe",
+      "passed": true
+    },
+    {
+      "label": "last firmware ready",
+      "passed": true
+    },
+    {
+      "label": "last firmware relogio_hsi",
+      "passed": true
+    },
+    {
+      "label": "last firmware relogio_pll",
+      "passed": true
+    },
+    {
+      "label": "last firmware reinicio",
+      "passed": true
+    },
+    {
+      "label": "last firmware gpio",
+      "passed": true
+    },
+    {
+      "label": "last firmware dreno_aberto_e_pulls",
+      "passed": true
+    },
+    {
+      "label": "last firmware modo_analogico",
+      "passed": true
+    },
+    {
+      "label": "last firmware clock_da_porta",
+      "passed": true
+    },
+    {
+      "label": "last firmware lckr",
+      "passed": true
+    },
+    {
+      "label": "last firmware exti_bordas",
+      "passed": true
+    },
+    {
+      "label": "last firmware exti_pendente",
+      "passed": true
+    },
+    {
+      "label": "last firmware nvic_prioridade",
+      "passed": true
+    },
+    {
+      "label": "last firmware systick",
+      "passed": true
+    },
+    {
+      "label": "last firmware wfi",
+      "passed": true
+    },
+    {
+      "label": "last firmware fpu",
+      "passed": true
+    },
+    {
+      "label": "last firmware falhas",
+      "passed": true
+    },
+    {
+      "label": "last firmware hardfault",
+      "passed": true
+    },
+    {
+      "label": "last firmware sonda_de_endereco",
+      "passed": true
+    },
+    {
+      "label": "last firmware acesso_desalinhado",
+      "passed": true
+    },
+    {
+      "label": "last firmware instrucoes",
+      "passed": true
+    },
+    {
+      "label": "last firmware mpu",
+      "passed": true
+    },
+    {
+      "label": "last firmware fpu_arredondamento",
+      "passed": true
+    },
+    {
+      "label": "last firmware fpu_na_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "last firmware troca_de_tarefas",
+      "passed": true
+    },
+    {
+      "label": "last firmware interrupcoes_aninhadas",
+      "passed": true
+    },
+    {
+      "label": "last firmware sono_na_saida",
+      "passed": true
+    },
+    {
+      "label": "last firmware uart_115200_8N1",
+      "passed": true
+    },
+    {
+      "label": "last firmware uart_921600_8E2",
+      "passed": true
+    },
+    {
+      "label": "last firmware uart_9600_7O1",
+      "passed": true
+    },
+    {
+      "label": "last firmware uart_57600_9N1",
+      "passed": true
+    },
+    {
+      "label": "last firmware uart_overrun",
+      "passed": true
+    },
+    {
+      "label": "last firmware espera_contada",
+      "passed": true
+    },
+    {
+      "label": "last firmware timer_periodo",
+      "passed": true
+    },
+    {
+      "label": "last firmware pwm_medido",
+      "passed": true
+    },
+    {
+      "label": "last firmware timer_pulso_unico",
+      "passed": true
+    },
+    {
+      "label": "last firmware wfe",
+      "passed": true
+    },
+    {
+      "label": "last firmware timer_encoder",
+      "passed": true
+    },
+    {
+      "label": "last firmware timer_relogio_externo",
+      "passed": true
+    },
+    {
+      "label": "last firmware timer_break",
+      "passed": true
+    },
+    {
+      "label": "last firmware spi_modo0",
+      "passed": true
+    },
+    {
+      "label": "last firmware spi_modo1",
+      "passed": true
+    },
+    {
+      "label": "last firmware spi_modo2",
+      "passed": true
+    },
+    {
+      "label": "last firmware spi_modo3",
+      "passed": true
+    },
+    {
+      "label": "last firmware spi_16_bits",
+      "passed": true
+    },
+    {
+      "label": "last firmware spi_lsb_primeiro",
+      "passed": true
+    },
+    {
+      "label": "last firmware spi_so_recebe",
+      "passed": true
+    },
+    {
+      "label": "last firmware spi_crc",
+      "passed": true
+    },
+    {
+      "label": "last firmware spi_overrun",
+      "passed": true
+    },
+    {
+      "label": "last firmware spi_modf",
+      "passed": true
+    },
+    {
+      "label": "last firmware spi_dma",
+      "passed": true
+    },
+    {
+      "label": "last firmware rcc_reset_de_um",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_memoria_100k",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_memoria_400k",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_sem_resposta",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_dma",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_escravo_recebe",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_escravo_envia",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_scl_seguro",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_dual_e_geral",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_10_bits",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_barramento_ocupado",
+      "passed": true
+    },
+    {
+      "label": "last firmware i2c_arbitragem",
+      "passed": true
+    },
+    {
+      "label": "last firmware adc",
+      "passed": true
+    },
+    {
+      "label": "last firmware adc_timer_dma",
+      "passed": true
+    },
+    {
+      "label": "last firmware has no failed tests",
+      "passed": true
+    },
+    {
+      "label": "final paused session callback thread joined",
+      "passed": true
+    },
+    {
+      "label": "final paused session executable cache released",
+      "passed": true
+    },
+    {
+      "label": "final paused session I/O cleanup returned before transport retirement",
+      "passed": true
+    },
+    {
+      "label": "final paused session negotiated owner parks, services I/O and detaches after cleanup",
+      "passed": true
+    },
+    {
+      "label": "final paused session both synchronous I/O owner requests returned",
+      "passed": true
+    },
+    {
+      "label": "final paused session I/O cleanup before final RCU join",
+      "passed": true
+    },
+    {
+      "label": "final paused session CPU work serviced before fiber exit",
+      "passed": true
+    },
+    {
+      "label": "final paused session async/exclusive/nested work and synchronous caller completed",
+      "passed": true
+    },
+    {
+      "label": "final paused session CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "final paused session repeated CPU cleanup safe",
+      "passed": true
+    },
+    {
+      "label": "final paused session context release has all prerequisites",
+      "passed": true
+    },
+    {
+      "label": "final paused session contexts retired after successful code release",
+      "passed": true
+    },
+    {
+      "label": "final paused session shared storage and repeated release safe",
+      "passed": true
+    },
+    {
+      "label": "final paused owner TLS detached",
+      "passed": true
+    },
+    {
+      "label": "every created fiber exited, including paused session shutdown and any negotiated cleanup owner",
+      "passed": true
+    },
+    {
+      "label": "creation and exit executed on the same owner thread",
+      "passed": true
+    },
+    {
+      "label": "all native main threads joined, including never-started and final paused instances",
+      "passed": true
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-6\\qemu-system-arm.exe",
+    "exeSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "dllSha256": "64caab0b4cb28ed62045b26d8f17d67bd22a050ecb3d33c7ace1034bfd4476d3"
+  },
+  "coreSha256": "9c4439e9b7a968cf6a79a4086ab71b41d3372a3724f633f0121ce0dd2e24ba56",
+  "stoppedLogs": [
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LQEMU] clock=rational-ps\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU TCG repeated cleanup selftest passed\n[LQEMU] RCU recursive drain selftest callbacks=128\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=0 tables=0 knownBytes=37452\n[LQEMU] TCG context shared-storage selftest passed\n[LQEMU] TCG context repeated cleanup selftest passed\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=0 regions=0x00000000\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LQEMU] clock=rational-ps\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core\n[LQEMU_OWNED] detached owner=28364 slices=16097 instructions=18295687 events=633 idle=16921049 native=14762 rates=9 forwarded=3 bindings=0\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU TCG repeated cleanup selftest passed\n[LQEMU] RCU recursive drain selftest callbacks=128\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] TCG context shared-storage selftest passed\n[LQEMU] TCG context repeated cleanup selftest passed\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LQEMU] clock=rational-ps\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core\n[LQEMU_OWNED] detached owner=28364 slices=16185 instructions=18299031 events=721 idle=31718606 native=18375 rates=9 forwarded=3 bindings=0\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU TCG repeated cleanup selftest passed\n[LQEMU] RCU recursive drain selftest callbacks=128\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] TCG context shared-storage selftest passed\n[LQEMU] TCG context repeated cleanup selftest passed\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LQEMU] clock=rational-ps\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core\n[LQEMU_OWNED] detached owner=28364 slices=16109 instructions=18296143 events=645 idle=18898894 native=15245 rates=9 forwarded=3 bindings=0\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU TCG repeated cleanup selftest passed\n[LQEMU] RCU recursive drain selftest callbacks=128\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] TCG context shared-storage selftest passed\n[LQEMU] TCG context repeated cleanup selftest passed\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LQEMU] clock=rational-ps\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core\n[LQEMU_OWNED] detached owner=28364 slices=16106 instructions=18296029 events=642 idle=18294107 native=15097 rates=9 forwarded=3 bindings=0\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU TCG repeated cleanup selftest passed\n[LQEMU] RCU recursive drain selftest callbacks=128\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] TCG context shared-storage selftest passed\n[LQEMU] TCG context repeated cleanup selftest passed\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LQEMU] clock=rational-ps\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core\n[LQEMU_OWNED] detached owner=28364 slices=16099 instructions=18295763 events=635 idle=17269573 native=14846 rates=9 forwarded=3 bindings=0\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU TCG repeated cleanup selftest passed\n[LQEMU] RCU recursive drain selftest callbacks=128\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] TCG context shared-storage selftest passed\n[LQEMU] TCG context repeated cleanup selftest passed\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LQEMU] clock=rational-ps\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core\n[LQEMU_OWNED] detached owner=28364 slices=16094 instructions=18295573 events=630 idle=16278563 native=14605 rates=9 forwarded=3 bindings=0\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU TCG repeated cleanup selftest passed\n[LQEMU] RCU recursive drain selftest callbacks=128\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] TCG context shared-storage selftest passed\n[LQEMU] TCG context repeated cleanup selftest passed\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n",
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LQEMU] clock=rational-ps\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core\n[LQEMU_OWNED] detached owner=28364 slices=16091 instructions=18295459 events=627 idle=15812477 native=14492 rates=9 forwarded=3 bindings=0\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU TCG repeated cleanup selftest passed\n[LQEMU] RCU recursive drain selftest callbacks=128\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=2 tables=2 knownBytes=103020\n[LQEMU] TCG context shared-storage selftest passed\n[LQEMU] TCG context repeated cleanup selftest passed\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=301 regions=0x00000034\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n"
+  ],
+  "firmwareTests": [
+    {
+      "label": "reload 0",
+      "rows": [
+        "[T] relogio_hsi OK 115 bytes em 10 ms a 16 MHz",
+        "[T] relogio_pll OK 168 MHz pelo PLL do HSE",
+        "[T] reinicio OK RCC_CSR=14000000",
+        "[T] gpio OK alto=1 baixo=1 set_ganha=1 bitband=1",
+        "[T] dreno_aberto_e_pulls OK pull_up=1 pull_down=1 dreno=1",
+        "[T] modo_analogico OK analogico=0 entrada=1",
+        "[T] clock_da_porta OK desligado=00000000 ligado=00000000",
+        "[T] lckr OK MODER=0000003f LCKR=00010008",
+        "[T] exti_bordas OK subida=10 descida=10 duas=20 nenhuma=0",
+        "[T] exti_pendente OK mascarada=0 pendente=1 depois=1 swier=1",
+        "[T] nvic_prioridade OK bits=f0 retida=0 depois=1",
+        "[T] systick OK 10 ticks: 1679999 e 13439999 ciclos (esperado 1680000 e 13440000)",
+        "[T] wfi OK 50 despertares em 49036 us (esperado 50000)",
+        "[T] fpu OK fma=65536/2^40 raiz=141421/10^5",
+        "[T] falhas OK indefinida=1 endereco=1 estado=1 barramento=1 divisao=1 sem_trap=1 sem_privilegio=1",
+        "[T] hardfault OK forcado=1 bkpt=1 (HFSR=00000000 DFSR=2) monitor=1",
+        "[T] sonda_de_endereco OK excecao=0 CFSR=00008200",
+        "[T] acesso_desalinhado OK le=1 grava=1 recusa=1f trap=1",
+        "[T] instrucoes OK isb_no_it=1 ldm_de_um=77 strex=0 strex_depois_de_excecao=1",
+        "[T] mpu OK TYPE=800 fechada=1 vizinho=1 so_leitura=1 sem_execucao=1 ldrd=1 desligada=1",
+        "[T] fpu_arredondamento OK fma=4b800001 e 7f7fffff modos=1",
+        "[T] fpu_na_interrupcao OK interrupcoes=1 registradores=iguais",
+        "[T] troca_de_tarefas OK 400 trocas em 138 us, 800 e 800 voltas",
+        "[T] interrupcoes_aninhadas OK ordem=12345 (certa 12345)",
+        "[T] sono_na_saida OK 3 interrupcoes antes de o programa andar (certo 3)",
+        "[T] uart_115200_8N1 OK 200 de 200, 0 errados, 0 com erro (00000000), 17384 us (esperado 17361)",
+        "[T] uart_921600_8E2 OK 200 de 200, 0 errados, 0 com erro (00000000), 2626 us (esperado 2604)",
+        "[T] uart_9600_7O1 OK 40 de 40, 0 errados, 0 com erro (00000000), 41614 us (esperado 41666)",
+        "[T] uart_57600_9N1 OK 40 de 40, 0 errados, 0 com erro (00000000), 7646 us (esperado 7638)",
+        "[T] uart_overrun OK SR=0f8 ficou 'A', depois SR=0c0",
+        "[T] espera_contada OK 5 e 6 ciclos por volta (fora por 1 e 1), passo 7 parou em 100004, marca 4321; TC em 175012 ciclos, 175000 contados (175000)",
+        "[T] timer_periodo OK 20 de 1 ms em 3360006 ciclos (esperado 3360000); 70 de 300 us",
+        "[T] pwm_medido OK periodo 2100 (2100), alto 525 (525) e 1050 (1050), em 0% capturas 0",
+        "[T] timer_pulso_unico OK atraso 100 us, largura 200 us, parou=1, um so'=1",
+        "[T] wfe OK pelo pino em 2000 us (2000), pela pendente em 1500 us (1500)",
+        "[T] timer_encoder OK 160 passos a frente, -40 depois de 200 de volta, DIR 0/1",
+        "[T] timer_relogio_externo OK 25 de 50 pulsos divididos por 2",
+        "[T] timer_break OK antes 1/1, 1 interrupcao, desligou=1, voltou=1",
+        "[T] spi_modo0 OK 0 errados, 16 no escravo, SR=02, 97791 ns (esperado 97523)",
+        "[T] spi_modo1 OK 0 errados, 16 no escravo, SR=02, 97886 ns (esperado 97523)",
+        "[T] spi_modo2 OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_modo3 OK 0 errados, 16 no escravo, SR=02, 97928 ns (esperado 97523)",
+        "[T] spi_16_bits OK 0 errados, 16 no escravo, SR=02, 195279 ns (esperado 195047)",
+        "[T] spi_lsb_primeiro OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_so_recebe OK 8 recebidos, 0 errados, SR=02",
+        "[T] spi_crc OK 10 no escravo, o ultimo f4, TXCRCR=f4 RXCRCR=00 SR=02",
+        "[T] spi_overrun OK SR=43, ficou c1 (c1), depois 42 e 02",
+        "[T] spi_modf OK SR=22 CR1=0028, depois SR=02 CR1=006c",
+        "[T] spi_dma OK 0 errados em 48803 ns (esperado 48762)",
+        "[T] rcc_reset_de_um OK NSS baixo=1 solto=1 CR1=0 MODER da porta D=0",
+        "[T] i2c_memoria_100k OK 0 errados, escrita em 1635119 ns (esperado 1635000), livre=1",
+        "[T] i2c_memoria_400k OK 0 errados, escrita em 408446 ns (esperado 408750), livre=1",
+        "[T] i2c_sem_resposta OK respondeu=0 em 25916 ns, o seguinte=1",
+        "[T] i2c_interrupcao OK 8 lidos, 0 errados, 13 interrupcoes, erros=0000",
+        "[T] i2c_dma OK ok=1, 0 errados, 65 bytes em 1462494 ns (esperado 1462500)",
+        "[T] i2c_escravo_recebe OK 16 recebidos, 0 errados, STOP=1 SR2=02 erros=0000, 386077 ns",
+        "[T] i2c_escravo_envia OK 0 errados, NACK=1 STOP=1 SR2=06 erros=0000",
+        "[T] i2c_scl_seguro OK 0 e 0 errados, 593488 ns, erros=0000",
+        "[T] i2c_dual_e_geral OK SR2=82 e 12, 4 recebidos, outro endereco=0",
+        "[T] i2c_10_bits OK ADD10=1, 3 recebidos, lido 47, 2 selecoes, erros=0000",
+        "[T] i2c_barramento_ocupado OK livre=1 ocupado=1 esperou=1 depois=1",
+        "[T] i2c_arbitragem OK juntos=1, perdeu SR1=0200 SR2=02, ganhou SR1=0400 SR2=03, limpo=1",
+        "[T] adc OK divisor 2047 (2047), referencia 1502 (1502 de fabrica), conversao em 778 ciclos (768)",
+        "[T] adc_timer_dma OK em 1, 2 e 5 ms: 2590, 3538 e 4064 (2588, 3541 e 4067)"
+      ]
+    },
+    {
+      "label": "reload 1",
+      "rows": [
+        "[T] relogio_hsi OK 115 bytes em 10 ms a 16 MHz",
+        "[T] relogio_pll OK 168 MHz pelo PLL do HSE",
+        "[T] reinicio OK RCC_CSR=14000000",
+        "[T] gpio OK alto=1 baixo=1 set_ganha=1 bitband=1",
+        "[T] dreno_aberto_e_pulls OK pull_up=1 pull_down=1 dreno=1",
+        "[T] modo_analogico OK analogico=0 entrada=1",
+        "[T] clock_da_porta OK desligado=00000000 ligado=00000000",
+        "[T] lckr OK MODER=0000003f LCKR=00010008",
+        "[T] exti_bordas OK subida=10 descida=10 duas=20 nenhuma=0",
+        "[T] exti_pendente OK mascarada=0 pendente=1 depois=1 swier=1",
+        "[T] nvic_prioridade OK bits=f0 retida=0 depois=1",
+        "[T] systick OK 10 ticks: 1679999 e 13439999 ciclos (esperado 1680000 e 13440000)",
+        "[T] wfi OK 50 despertares em 49036 us (esperado 50000)",
+        "[T] fpu OK fma=65536/2^40 raiz=141421/10^5",
+        "[T] falhas OK indefinida=1 endereco=1 estado=1 barramento=1 divisao=1 sem_trap=1 sem_privilegio=1",
+        "[T] hardfault OK forcado=1 bkpt=1 (HFSR=00000000 DFSR=2) monitor=1",
+        "[T] sonda_de_endereco OK excecao=0 CFSR=00008200",
+        "[T] acesso_desalinhado OK le=1 grava=1 recusa=1f trap=1",
+        "[T] instrucoes OK isb_no_it=1 ldm_de_um=77 strex=0 strex_depois_de_excecao=1",
+        "[T] mpu OK TYPE=800 fechada=1 vizinho=1 so_leitura=1 sem_execucao=1 ldrd=1 desligada=1",
+        "[T] fpu_arredondamento OK fma=4b800001 e 7f7fffff modos=1",
+        "[T] fpu_na_interrupcao OK interrupcoes=1 registradores=iguais",
+        "[T] troca_de_tarefas OK 400 trocas em 138 us, 800 e 800 voltas",
+        "[T] interrupcoes_aninhadas OK ordem=12345 (certa 12345)",
+        "[T] sono_na_saida OK 3 interrupcoes antes de o programa andar (certo 3)",
+        "[T] uart_115200_8N1 OK 200 de 200, 0 errados, 0 com erro (00000000), 17384 us (esperado 17361)",
+        "[T] uart_921600_8E2 OK 200 de 200, 0 errados, 0 com erro (00000000), 2626 us (esperado 2604)",
+        "[T] uart_9600_7O1 OK 40 de 40, 0 errados, 0 com erro (00000000), 41614 us (esperado 41666)",
+        "[T] uart_57600_9N1 OK 40 de 40, 0 errados, 0 com erro (00000000), 7646 us (esperado 7638)",
+        "[T] uart_overrun OK SR=0f8 ficou 'A', depois SR=0c0",
+        "[T] espera_contada OK 5 e 6 ciclos por volta (fora por 1 e 1), passo 7 parou em 100004, marca 4321; TC em 175012 ciclos, 175000 contados (175000)",
+        "[T] timer_periodo OK 20 de 1 ms em 3360006 ciclos (esperado 3360000); 70 de 300 us",
+        "[T] pwm_medido OK periodo 2100 (2100), alto 525 (525) e 1050 (1050), em 0% capturas 0",
+        "[T] timer_pulso_unico OK atraso 100 us, largura 200 us, parou=1, um so'=1",
+        "[T] wfe OK pelo pino em 2000 us (2000), pela pendente em 1500 us (1500)",
+        "[T] timer_encoder OK 160 passos a frente, -40 depois de 200 de volta, DIR 0/1",
+        "[T] timer_relogio_externo OK 25 de 50 pulsos divididos por 2",
+        "[T] timer_break OK antes 1/1, 1 interrupcao, desligou=1, voltou=1",
+        "[T] spi_modo0 OK 0 errados, 16 no escravo, SR=02, 97791 ns (esperado 97523)",
+        "[T] spi_modo1 OK 0 errados, 16 no escravo, SR=02, 97886 ns (esperado 97523)",
+        "[T] spi_modo2 OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_modo3 OK 0 errados, 16 no escravo, SR=02, 97928 ns (esperado 97523)",
+        "[T] spi_16_bits OK 0 errados, 16 no escravo, SR=02, 195279 ns (esperado 195047)",
+        "[T] spi_lsb_primeiro OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_so_recebe OK 8 recebidos, 0 errados, SR=02",
+        "[T] spi_crc OK 10 no escravo, o ultimo f4, TXCRCR=f4 RXCRCR=00 SR=02",
+        "[T] spi_overrun OK SR=43, ficou c1 (c1), depois 42 e 02",
+        "[T] spi_modf OK SR=22 CR1=0028, depois SR=02 CR1=006c",
+        "[T] spi_dma OK 0 errados em 48803 ns (esperado 48762)",
+        "[T] rcc_reset_de_um OK NSS baixo=1 solto=1 CR1=0 MODER da porta D=0",
+        "[T] i2c_memoria_100k OK 0 errados, escrita em 1635119 ns (esperado 1635000), livre=1",
+        "[T] i2c_memoria_400k OK 0 errados, escrita em 408446 ns (esperado 408750), livre=1",
+        "[T] i2c_sem_resposta OK respondeu=0 em 25916 ns, o seguinte=1",
+        "[T] i2c_interrupcao OK 8 lidos, 0 errados, 13 interrupcoes, erros=0000",
+        "[T] i2c_dma OK ok=1, 0 errados, 65 bytes em 1462494 ns (esperado 1462500)",
+        "[T] i2c_escravo_recebe OK 16 recebidos, 0 errados, STOP=1 SR2=02 erros=0000, 386077 ns",
+        "[T] i2c_escravo_envia OK 0 errados, NACK=1 STOP=1 SR2=06 erros=0000",
+        "[T] i2c_scl_seguro OK 0 e 0 errados, 593488 ns, erros=0000",
+        "[T] i2c_dual_e_geral OK SR2=82 e 12, 4 recebidos, outro endereco=0",
+        "[T] i2c_10_bits OK ADD10=1, 3 recebidos, lido 47, 2 selecoes, erros=0000",
+        "[T] i2c_barramento_ocupado OK livre=1 ocupado=1 esperou=1 depois=1",
+        "[T] i2c_arbitragem OK juntos=1, perdeu SR1=0200 SR2=02, ganhou SR1=0400 SR2=03, limpo=1",
+        "[T] adc OK divisor 2047 (2047), referencia 1502 (1502 de fabrica), conversao em 778 ciclos (768)",
+        "[T] adc_timer_dma OK em 1, 2 e 5 ms: 2590, 3538 e 4064 (2588, 3541 e 4067)"
+      ]
+    },
+    {
+      "label": "reload 2",
+      "rows": [
+        "[T] relogio_hsi OK 115 bytes em 10 ms a 16 MHz",
+        "[T] relogio_pll OK 168 MHz pelo PLL do HSE",
+        "[T] reinicio OK RCC_CSR=14000000",
+        "[T] gpio OK alto=1 baixo=1 set_ganha=1 bitband=1",
+        "[T] dreno_aberto_e_pulls OK pull_up=1 pull_down=1 dreno=1",
+        "[T] modo_analogico OK analogico=0 entrada=1",
+        "[T] clock_da_porta OK desligado=00000000 ligado=00000000",
+        "[T] lckr OK MODER=0000003f LCKR=00010008",
+        "[T] exti_bordas OK subida=10 descida=10 duas=20 nenhuma=0",
+        "[T] exti_pendente OK mascarada=0 pendente=1 depois=1 swier=1",
+        "[T] nvic_prioridade OK bits=f0 retida=0 depois=1",
+        "[T] systick OK 10 ticks: 1679999 e 13439999 ciclos (esperado 1680000 e 13440000)",
+        "[T] wfi OK 50 despertares em 49036 us (esperado 50000)",
+        "[T] fpu OK fma=65536/2^40 raiz=141421/10^5",
+        "[T] falhas OK indefinida=1 endereco=1 estado=1 barramento=1 divisao=1 sem_trap=1 sem_privilegio=1",
+        "[T] hardfault OK forcado=1 bkpt=1 (HFSR=00000000 DFSR=2) monitor=1",
+        "[T] sonda_de_endereco OK excecao=0 CFSR=00008200",
+        "[T] acesso_desalinhado OK le=1 grava=1 recusa=1f trap=1",
+        "[T] instrucoes OK isb_no_it=1 ldm_de_um=77 strex=0 strex_depois_de_excecao=1",
+        "[T] mpu OK TYPE=800 fechada=1 vizinho=1 so_leitura=1 sem_execucao=1 ldrd=1 desligada=1",
+        "[T] fpu_arredondamento OK fma=4b800001 e 7f7fffff modos=1",
+        "[T] fpu_na_interrupcao OK interrupcoes=1 registradores=iguais",
+        "[T] troca_de_tarefas OK 400 trocas em 138 us, 800 e 800 voltas",
+        "[T] interrupcoes_aninhadas OK ordem=12345 (certa 12345)",
+        "[T] sono_na_saida OK 3 interrupcoes antes de o programa andar (certo 3)",
+        "[T] uart_115200_8N1 OK 200 de 200, 0 errados, 0 com erro (00000000), 17384 us (esperado 17361)",
+        "[T] uart_921600_8E2 OK 200 de 200, 0 errados, 0 com erro (00000000), 2626 us (esperado 2604)",
+        "[T] uart_9600_7O1 OK 40 de 40, 0 errados, 0 com erro (00000000), 41614 us (esperado 41666)",
+        "[T] uart_57600_9N1 OK 40 de 40, 0 errados, 0 com erro (00000000), 7646 us (esperado 7638)",
+        "[T] uart_overrun OK SR=0f8 ficou 'A', depois SR=0c0",
+        "[T] espera_contada OK 5 e 6 ciclos por volta (fora por 1 e 1), passo 7 parou em 100004, marca 4321; TC em 175012 ciclos, 175000 contados (175000)",
+        "[T] timer_periodo OK 20 de 1 ms em 3360006 ciclos (esperado 3360000); 70 de 300 us",
+        "[T] pwm_medido OK periodo 2100 (2100), alto 525 (525) e 1050 (1050), em 0% capturas 0",
+        "[T] timer_pulso_unico OK atraso 100 us, largura 200 us, parou=1, um so'=1",
+        "[T] wfe OK pelo pino em 2000 us (2000), pela pendente em 1500 us (1500)",
+        "[T] timer_encoder OK 160 passos a frente, -40 depois de 200 de volta, DIR 0/1",
+        "[T] timer_relogio_externo OK 25 de 50 pulsos divididos por 2",
+        "[T] timer_break OK antes 1/1, 1 interrupcao, desligou=1, voltou=1",
+        "[T] spi_modo0 OK 0 errados, 16 no escravo, SR=02, 97791 ns (esperado 97523)",
+        "[T] spi_modo1 OK 0 errados, 16 no escravo, SR=02, 97886 ns (esperado 97523)",
+        "[T] spi_modo2 OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_modo3 OK 0 errados, 16 no escravo, SR=02, 97928 ns (esperado 97523)",
+        "[T] spi_16_bits OK 0 errados, 16 no escravo, SR=02, 195279 ns (esperado 195047)",
+        "[T] spi_lsb_primeiro OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_so_recebe OK 8 recebidos, 0 errados, SR=02",
+        "[T] spi_crc OK 10 no escravo, o ultimo f4, TXCRCR=f4 RXCRCR=00 SR=02",
+        "[T] spi_overrun OK SR=43, ficou c1 (c1), depois 42 e 02",
+        "[T] spi_modf OK SR=22 CR1=0028, depois SR=02 CR1=006c",
+        "[T] spi_dma OK 0 errados em 48803 ns (esperado 48762)",
+        "[T] rcc_reset_de_um OK NSS baixo=1 solto=1 CR1=0 MODER da porta D=0",
+        "[T] i2c_memoria_100k OK 0 errados, escrita em 1635119 ns (esperado 1635000), livre=1",
+        "[T] i2c_memoria_400k OK 0 errados, escrita em 408446 ns (esperado 408750), livre=1",
+        "[T] i2c_sem_resposta OK respondeu=0 em 25916 ns, o seguinte=1",
+        "[T] i2c_interrupcao OK 8 lidos, 0 errados, 13 interrupcoes, erros=0000",
+        "[T] i2c_dma OK ok=1, 0 errados, 65 bytes em 1462494 ns (esperado 1462500)",
+        "[T] i2c_escravo_recebe OK 16 recebidos, 0 errados, STOP=1 SR2=02 erros=0000, 386077 ns",
+        "[T] i2c_escravo_envia OK 0 errados, NACK=1 STOP=1 SR2=06 erros=0000",
+        "[T] i2c_scl_seguro OK 0 e 0 errados, 593488 ns, erros=0000",
+        "[T] i2c_dual_e_geral OK SR2=82 e 12, 4 recebidos, outro endereco=0",
+        "[T] i2c_10_bits OK ADD10=1, 3 recebidos, lido 47, 2 selecoes, erros=0000",
+        "[T] i2c_barramento_ocupado OK livre=1 ocupado=1 esperou=1 depois=1",
+        "[T] i2c_arbitragem OK juntos=1, perdeu SR1=0200 SR2=02, ganhou SR1=0400 SR2=03, limpo=1",
+        "[T] adc OK divisor 2047 (2047), referencia 1502 (1502 de fabrica), conversao em 778 ciclos (768)",
+        "[T] adc_timer_dma OK em 1, 2 e 5 ms: 2590, 3538 e 4064 (2588, 3541 e 4067)"
+      ]
+    },
+    {
+      "label": "reload 3",
+      "rows": [
+        "[T] relogio_hsi OK 115 bytes em 10 ms a 16 MHz",
+        "[T] relogio_pll OK 168 MHz pelo PLL do HSE",
+        "[T] reinicio OK RCC_CSR=14000000",
+        "[T] gpio OK alto=1 baixo=1 set_ganha=1 bitband=1",
+        "[T] dreno_aberto_e_pulls OK pull_up=1 pull_down=1 dreno=1",
+        "[T] modo_analogico OK analogico=0 entrada=1",
+        "[T] clock_da_porta OK desligado=00000000 ligado=00000000",
+        "[T] lckr OK MODER=0000003f LCKR=00010008",
+        "[T] exti_bordas OK subida=10 descida=10 duas=20 nenhuma=0",
+        "[T] exti_pendente OK mascarada=0 pendente=1 depois=1 swier=1",
+        "[T] nvic_prioridade OK bits=f0 retida=0 depois=1",
+        "[T] systick OK 10 ticks: 1679999 e 13439999 ciclos (esperado 1680000 e 13440000)",
+        "[T] wfi OK 50 despertares em 49036 us (esperado 50000)",
+        "[T] fpu OK fma=65536/2^40 raiz=141421/10^5",
+        "[T] falhas OK indefinida=1 endereco=1 estado=1 barramento=1 divisao=1 sem_trap=1 sem_privilegio=1",
+        "[T] hardfault OK forcado=1 bkpt=1 (HFSR=00000000 DFSR=2) monitor=1",
+        "[T] sonda_de_endereco OK excecao=0 CFSR=00008200",
+        "[T] acesso_desalinhado OK le=1 grava=1 recusa=1f trap=1",
+        "[T] instrucoes OK isb_no_it=1 ldm_de_um=77 strex=0 strex_depois_de_excecao=1",
+        "[T] mpu OK TYPE=800 fechada=1 vizinho=1 so_leitura=1 sem_execucao=1 ldrd=1 desligada=1",
+        "[T] fpu_arredondamento OK fma=4b800001 e 7f7fffff modos=1",
+        "[T] fpu_na_interrupcao OK interrupcoes=1 registradores=iguais",
+        "[T] troca_de_tarefas OK 400 trocas em 138 us, 800 e 800 voltas",
+        "[T] interrupcoes_aninhadas OK ordem=12345 (certa 12345)",
+        "[T] sono_na_saida OK 3 interrupcoes antes de o programa andar (certo 3)",
+        "[T] uart_115200_8N1 OK 200 de 200, 0 errados, 0 com erro (00000000), 17384 us (esperado 17361)",
+        "[T] uart_921600_8E2 OK 200 de 200, 0 errados, 0 com erro (00000000), 2626 us (esperado 2604)",
+        "[T] uart_9600_7O1 OK 40 de 40, 0 errados, 0 com erro (00000000), 41614 us (esperado 41666)",
+        "[T] uart_57600_9N1 OK 40 de 40, 0 errados, 0 com erro (00000000), 7646 us (esperado 7638)",
+        "[T] uart_overrun OK SR=0f8 ficou 'A', depois SR=0c0",
+        "[T] espera_contada OK 5 e 6 ciclos por volta (fora por 1 e 1), passo 7 parou em 100004, marca 4321; TC em 175012 ciclos, 175000 contados (175000)",
+        "[T] timer_periodo OK 20 de 1 ms em 3360006 ciclos (esperado 3360000); 70 de 300 us",
+        "[T] pwm_medido OK periodo 2100 (2100), alto 525 (525) e 1050 (1050), em 0% capturas 0",
+        "[T] timer_pulso_unico OK atraso 100 us, largura 200 us, parou=1, um so'=1",
+        "[T] wfe OK pelo pino em 2000 us (2000), pela pendente em 1500 us (1500)",
+        "[T] timer_encoder OK 160 passos a frente, -40 depois de 200 de volta, DIR 0/1",
+        "[T] timer_relogio_externo OK 25 de 50 pulsos divididos por 2",
+        "[T] timer_break OK antes 1/1, 1 interrupcao, desligou=1, voltou=1",
+        "[T] spi_modo0 OK 0 errados, 16 no escravo, SR=02, 97791 ns (esperado 97523)",
+        "[T] spi_modo1 OK 0 errados, 16 no escravo, SR=02, 97886 ns (esperado 97523)",
+        "[T] spi_modo2 OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_modo3 OK 0 errados, 16 no escravo, SR=02, 97928 ns (esperado 97523)",
+        "[T] spi_16_bits OK 0 errados, 16 no escravo, SR=02, 195279 ns (esperado 195047)",
+        "[T] spi_lsb_primeiro OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_so_recebe OK 8 recebidos, 0 errados, SR=02",
+        "[T] spi_crc OK 10 no escravo, o ultimo f4, TXCRCR=f4 RXCRCR=00 SR=02",
+        "[T] spi_overrun OK SR=43, ficou c1 (c1), depois 42 e 02",
+        "[T] spi_modf OK SR=22 CR1=0028, depois SR=02 CR1=006c",
+        "[T] spi_dma OK 0 errados em 48803 ns (esperado 48762)",
+        "[T] rcc_reset_de_um OK NSS baixo=1 solto=1 CR1=0 MODER da porta D=0",
+        "[T] i2c_memoria_100k OK 0 errados, escrita em 1635119 ns (esperado 1635000), livre=1",
+        "[T] i2c_memoria_400k OK 0 errados, escrita em 408446 ns (esperado 408750), livre=1",
+        "[T] i2c_sem_resposta OK respondeu=0 em 25916 ns, o seguinte=1",
+        "[T] i2c_interrupcao OK 8 lidos, 0 errados, 13 interrupcoes, erros=0000",
+        "[T] i2c_dma OK ok=1, 0 errados, 65 bytes em 1462494 ns (esperado 1462500)",
+        "[T] i2c_escravo_recebe OK 16 recebidos, 0 errados, STOP=1 SR2=02 erros=0000, 386077 ns",
+        "[T] i2c_escravo_envia OK 0 errados, NACK=1 STOP=1 SR2=06 erros=0000",
+        "[T] i2c_scl_seguro OK 0 e 0 errados, 593488 ns, erros=0000",
+        "[T] i2c_dual_e_geral OK SR2=82 e 12, 4 recebidos, outro endereco=0",
+        "[T] i2c_10_bits OK ADD10=1, 3 recebidos, lido 47, 2 selecoes, erros=0000",
+        "[T] i2c_barramento_ocupado OK livre=1 ocupado=1 esperou=1 depois=1",
+        "[T] i2c_arbitragem OK juntos=1, perdeu SR1=0200 SR2=02, ganhou SR1=0400 SR2=03, limpo=1",
+        "[T] adc OK divisor 2047 (2047), referencia 1502 (1502 de fabrica), conversao em 778 ciclos (768)",
+        "[T] adc_timer_dma OK em 1, 2 e 5 ms: 2590, 3538 e 4064 (2588, 3541 e 4067)"
+      ]
+    },
+    {
+      "label": "reload 4",
+      "rows": [
+        "[T] relogio_hsi OK 115 bytes em 10 ms a 16 MHz",
+        "[T] relogio_pll OK 168 MHz pelo PLL do HSE",
+        "[T] reinicio OK RCC_CSR=14000000",
+        "[T] gpio OK alto=1 baixo=1 set_ganha=1 bitband=1",
+        "[T] dreno_aberto_e_pulls OK pull_up=1 pull_down=1 dreno=1",
+        "[T] modo_analogico OK analogico=0 entrada=1",
+        "[T] clock_da_porta OK desligado=00000000 ligado=00000000",
+        "[T] lckr OK MODER=0000003f LCKR=00010008",
+        "[T] exti_bordas OK subida=10 descida=10 duas=20 nenhuma=0",
+        "[T] exti_pendente OK mascarada=0 pendente=1 depois=1 swier=1",
+        "[T] nvic_prioridade OK bits=f0 retida=0 depois=1",
+        "[T] systick OK 10 ticks: 1679999 e 13439999 ciclos (esperado 1680000 e 13440000)",
+        "[T] wfi OK 50 despertares em 49036 us (esperado 50000)",
+        "[T] fpu OK fma=65536/2^40 raiz=141421/10^5",
+        "[T] falhas OK indefinida=1 endereco=1 estado=1 barramento=1 divisao=1 sem_trap=1 sem_privilegio=1",
+        "[T] hardfault OK forcado=1 bkpt=1 (HFSR=00000000 DFSR=2) monitor=1",
+        "[T] sonda_de_endereco OK excecao=0 CFSR=00008200",
+        "[T] acesso_desalinhado OK le=1 grava=1 recusa=1f trap=1",
+        "[T] instrucoes OK isb_no_it=1 ldm_de_um=77 strex=0 strex_depois_de_excecao=1",
+        "[T] mpu OK TYPE=800 fechada=1 vizinho=1 so_leitura=1 sem_execucao=1 ldrd=1 desligada=1",
+        "[T] fpu_arredondamento OK fma=4b800001 e 7f7fffff modos=1",
+        "[T] fpu_na_interrupcao OK interrupcoes=1 registradores=iguais",
+        "[T] troca_de_tarefas OK 400 trocas em 138 us, 800 e 800 voltas",
+        "[T] interrupcoes_aninhadas OK ordem=12345 (certa 12345)",
+        "[T] sono_na_saida OK 3 interrupcoes antes de o programa andar (certo 3)",
+        "[T] uart_115200_8N1 OK 200 de 200, 0 errados, 0 com erro (00000000), 17384 us (esperado 17361)",
+        "[T] uart_921600_8E2 OK 200 de 200, 0 errados, 0 com erro (00000000), 2626 us (esperado 2604)",
+        "[T] uart_9600_7O1 OK 40 de 40, 0 errados, 0 com erro (00000000), 41614 us (esperado 41666)",
+        "[T] uart_57600_9N1 OK 40 de 40, 0 errados, 0 com erro (00000000), 7646 us (esperado 7638)",
+        "[T] uart_overrun OK SR=0f8 ficou 'A', depois SR=0c0",
+        "[T] espera_contada OK 5 e 6 ciclos por volta (fora por 1 e 1), passo 7 parou em 100004, marca 4321; TC em 175012 ciclos, 175000 contados (175000)",
+        "[T] timer_periodo OK 20 de 1 ms em 3360006 ciclos (esperado 3360000); 70 de 300 us",
+        "[T] pwm_medido OK periodo 2100 (2100), alto 525 (525) e 1050 (1050), em 0% capturas 0",
+        "[T] timer_pulso_unico OK atraso 100 us, largura 200 us, parou=1, um so'=1",
+        "[T] wfe OK pelo pino em 2000 us (2000), pela pendente em 1500 us (1500)",
+        "[T] timer_encoder OK 160 passos a frente, -40 depois de 200 de volta, DIR 0/1",
+        "[T] timer_relogio_externo OK 25 de 50 pulsos divididos por 2",
+        "[T] timer_break OK antes 1/1, 1 interrupcao, desligou=1, voltou=1",
+        "[T] spi_modo0 OK 0 errados, 16 no escravo, SR=02, 97791 ns (esperado 97523)",
+        "[T] spi_modo1 OK 0 errados, 16 no escravo, SR=02, 97886 ns (esperado 97523)",
+        "[T] spi_modo2 OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_modo3 OK 0 errados, 16 no escravo, SR=02, 97928 ns (esperado 97523)",
+        "[T] spi_16_bits OK 0 errados, 16 no escravo, SR=02, 195279 ns (esperado 195047)",
+        "[T] spi_lsb_primeiro OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_so_recebe OK 8 recebidos, 0 errados, SR=02",
+        "[T] spi_crc OK 10 no escravo, o ultimo f4, TXCRCR=f4 RXCRCR=00 SR=02",
+        "[T] spi_overrun OK SR=43, ficou c1 (c1), depois 42 e 02",
+        "[T] spi_modf OK SR=22 CR1=0028, depois SR=02 CR1=006c",
+        "[T] spi_dma OK 0 errados em 48803 ns (esperado 48762)",
+        "[T] rcc_reset_de_um OK NSS baixo=1 solto=1 CR1=0 MODER da porta D=0",
+        "[T] i2c_memoria_100k OK 0 errados, escrita em 1635119 ns (esperado 1635000), livre=1",
+        "[T] i2c_memoria_400k OK 0 errados, escrita em 408446 ns (esperado 408750), livre=1",
+        "[T] i2c_sem_resposta OK respondeu=0 em 25916 ns, o seguinte=1",
+        "[T] i2c_interrupcao OK 8 lidos, 0 errados, 13 interrupcoes, erros=0000",
+        "[T] i2c_dma OK ok=1, 0 errados, 65 bytes em 1462494 ns (esperado 1462500)",
+        "[T] i2c_escravo_recebe OK 16 recebidos, 0 errados, STOP=1 SR2=02 erros=0000, 386077 ns",
+        "[T] i2c_escravo_envia OK 0 errados, NACK=1 STOP=1 SR2=06 erros=0000",
+        "[T] i2c_scl_seguro OK 0 e 0 errados, 593488 ns, erros=0000",
+        "[T] i2c_dual_e_geral OK SR2=82 e 12, 4 recebidos, outro endereco=0",
+        "[T] i2c_10_bits OK ADD10=1, 3 recebidos, lido 47, 2 selecoes, erros=0000",
+        "[T] i2c_barramento_ocupado OK livre=1 ocupado=1 esperou=1 depois=1",
+        "[T] i2c_arbitragem OK juntos=1, perdeu SR1=0200 SR2=02, ganhou SR1=0400 SR2=03, limpo=1",
+        "[T] adc OK divisor 2047 (2047), referencia 1502 (1502 de fabrica), conversao em 778 ciclos (768)",
+        "[T] adc_timer_dma OK em 1, 2 e 5 ms: 2590, 3538 e 4064 (2588, 3541 e 4067)"
+      ]
+    },
+    {
+      "label": "reload 5",
+      "rows": [
+        "[T] relogio_hsi OK 115 bytes em 10 ms a 16 MHz",
+        "[T] relogio_pll OK 168 MHz pelo PLL do HSE",
+        "[T] reinicio OK RCC_CSR=14000000",
+        "[T] gpio OK alto=1 baixo=1 set_ganha=1 bitband=1",
+        "[T] dreno_aberto_e_pulls OK pull_up=1 pull_down=1 dreno=1",
+        "[T] modo_analogico OK analogico=0 entrada=1",
+        "[T] clock_da_porta OK desligado=00000000 ligado=00000000",
+        "[T] lckr OK MODER=0000003f LCKR=00010008",
+        "[T] exti_bordas OK subida=10 descida=10 duas=20 nenhuma=0",
+        "[T] exti_pendente OK mascarada=0 pendente=1 depois=1 swier=1",
+        "[T] nvic_prioridade OK bits=f0 retida=0 depois=1",
+        "[T] systick OK 10 ticks: 1679999 e 13439999 ciclos (esperado 1680000 e 13440000)",
+        "[T] wfi OK 50 despertares em 49036 us (esperado 50000)",
+        "[T] fpu OK fma=65536/2^40 raiz=141421/10^5",
+        "[T] falhas OK indefinida=1 endereco=1 estado=1 barramento=1 divisao=1 sem_trap=1 sem_privilegio=1",
+        "[T] hardfault OK forcado=1 bkpt=1 (HFSR=00000000 DFSR=2) monitor=1",
+        "[T] sonda_de_endereco OK excecao=0 CFSR=00008200",
+        "[T] acesso_desalinhado OK le=1 grava=1 recusa=1f trap=1",
+        "[T] instrucoes OK isb_no_it=1 ldm_de_um=77 strex=0 strex_depois_de_excecao=1",
+        "[T] mpu OK TYPE=800 fechada=1 vizinho=1 so_leitura=1 sem_execucao=1 ldrd=1 desligada=1",
+        "[T] fpu_arredondamento OK fma=4b800001 e 7f7fffff modos=1",
+        "[T] fpu_na_interrupcao OK interrupcoes=1 registradores=iguais",
+        "[T] troca_de_tarefas OK 400 trocas em 138 us, 800 e 800 voltas",
+        "[T] interrupcoes_aninhadas OK ordem=12345 (certa 12345)",
+        "[T] sono_na_saida OK 3 interrupcoes antes de o programa andar (certo 3)",
+        "[T] uart_115200_8N1 OK 200 de 200, 0 errados, 0 com erro (00000000), 17384 us (esperado 17361)",
+        "[T] uart_921600_8E2 OK 200 de 200, 0 errados, 0 com erro (00000000), 2626 us (esperado 2604)",
+        "[T] uart_9600_7O1 OK 40 de 40, 0 errados, 0 com erro (00000000), 41614 us (esperado 41666)",
+        "[T] uart_57600_9N1 OK 40 de 40, 0 errados, 0 com erro (00000000), 7646 us (esperado 7638)",
+        "[T] uart_overrun OK SR=0f8 ficou 'A', depois SR=0c0",
+        "[T] espera_contada OK 5 e 6 ciclos por volta (fora por 1 e 1), passo 7 parou em 100004, marca 4321; TC em 175012 ciclos, 175000 contados (175000)",
+        "[T] timer_periodo OK 20 de 1 ms em 3360006 ciclos (esperado 3360000); 70 de 300 us",
+        "[T] pwm_medido OK periodo 2100 (2100), alto 525 (525) e 1050 (1050), em 0% capturas 0",
+        "[T] timer_pulso_unico OK atraso 100 us, largura 200 us, parou=1, um so'=1",
+        "[T] wfe OK pelo pino em 2000 us (2000), pela pendente em 1500 us (1500)",
+        "[T] timer_encoder OK 160 passos a frente, -40 depois de 200 de volta, DIR 0/1",
+        "[T] timer_relogio_externo OK 25 de 50 pulsos divididos por 2",
+        "[T] timer_break OK antes 1/1, 1 interrupcao, desligou=1, voltou=1",
+        "[T] spi_modo0 OK 0 errados, 16 no escravo, SR=02, 97791 ns (esperado 97523)",
+        "[T] spi_modo1 OK 0 errados, 16 no escravo, SR=02, 97886 ns (esperado 97523)",
+        "[T] spi_modo2 OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_modo3 OK 0 errados, 16 no escravo, SR=02, 97928 ns (esperado 97523)",
+        "[T] spi_16_bits OK 0 errados, 16 no escravo, SR=02, 195279 ns (esperado 195047)",
+        "[T] spi_lsb_primeiro OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_so_recebe OK 8 recebidos, 0 errados, SR=02",
+        "[T] spi_crc OK 10 no escravo, o ultimo f4, TXCRCR=f4 RXCRCR=00 SR=02",
+        "[T] spi_overrun OK SR=43, ficou c1 (c1), depois 42 e 02",
+        "[T] spi_modf OK SR=22 CR1=0028, depois SR=02 CR1=006c",
+        "[T] spi_dma OK 0 errados em 48803 ns (esperado 48762)",
+        "[T] rcc_reset_de_um OK NSS baixo=1 solto=1 CR1=0 MODER da porta D=0",
+        "[T] i2c_memoria_100k OK 0 errados, escrita em 1635119 ns (esperado 1635000), livre=1",
+        "[T] i2c_memoria_400k OK 0 errados, escrita em 408446 ns (esperado 408750), livre=1",
+        "[T] i2c_sem_resposta OK respondeu=0 em 25916 ns, o seguinte=1",
+        "[T] i2c_interrupcao OK 8 lidos, 0 errados, 13 interrupcoes, erros=0000",
+        "[T] i2c_dma OK ok=1, 0 errados, 65 bytes em 1462494 ns (esperado 1462500)",
+        "[T] i2c_escravo_recebe OK 16 recebidos, 0 errados, STOP=1 SR2=02 erros=0000, 386077 ns",
+        "[T] i2c_escravo_envia OK 0 errados, NACK=1 STOP=1 SR2=06 erros=0000",
+        "[T] i2c_scl_seguro OK 0 e 0 errados, 593488 ns, erros=0000",
+        "[T] i2c_dual_e_geral OK SR2=82 e 12, 4 recebidos, outro endereco=0",
+        "[T] i2c_10_bits OK ADD10=1, 3 recebidos, lido 47, 2 selecoes, erros=0000",
+        "[T] i2c_barramento_ocupado OK livre=1 ocupado=1 esperou=1 depois=1",
+        "[T] i2c_arbitragem OK juntos=1, perdeu SR1=0200 SR2=02, ganhou SR1=0400 SR2=03, limpo=1",
+        "[T] adc OK divisor 2047 (2047), referencia 1502 (1502 de fabrica), conversao em 778 ciclos (768)",
+        "[T] adc_timer_dma OK em 1, 2 e 5 ms: 2590, 3538 e 4064 (2588, 3541 e 4067)"
+      ]
+    },
+    {
+      "label": "last",
+      "rows": [
+        "[T] relogio_hsi OK 115 bytes em 10 ms a 16 MHz",
+        "[T] relogio_pll OK 168 MHz pelo PLL do HSE",
+        "[T] reinicio OK RCC_CSR=14000000",
+        "[T] gpio OK alto=1 baixo=1 set_ganha=1 bitband=1",
+        "[T] dreno_aberto_e_pulls OK pull_up=1 pull_down=1 dreno=1",
+        "[T] modo_analogico OK analogico=0 entrada=1",
+        "[T] clock_da_porta OK desligado=00000000 ligado=00000000",
+        "[T] lckr OK MODER=0000003f LCKR=00010008",
+        "[T] exti_bordas OK subida=10 descida=10 duas=20 nenhuma=0",
+        "[T] exti_pendente OK mascarada=0 pendente=1 depois=1 swier=1",
+        "[T] nvic_prioridade OK bits=f0 retida=0 depois=1",
+        "[T] systick OK 10 ticks: 1679999 e 13439999 ciclos (esperado 1680000 e 13440000)",
+        "[T] wfi OK 50 despertares em 49036 us (esperado 50000)",
+        "[T] fpu OK fma=65536/2^40 raiz=141421/10^5",
+        "[T] falhas OK indefinida=1 endereco=1 estado=1 barramento=1 divisao=1 sem_trap=1 sem_privilegio=1",
+        "[T] hardfault OK forcado=1 bkpt=1 (HFSR=00000000 DFSR=2) monitor=1",
+        "[T] sonda_de_endereco OK excecao=0 CFSR=00008200",
+        "[T] acesso_desalinhado OK le=1 grava=1 recusa=1f trap=1",
+        "[T] instrucoes OK isb_no_it=1 ldm_de_um=77 strex=0 strex_depois_de_excecao=1",
+        "[T] mpu OK TYPE=800 fechada=1 vizinho=1 so_leitura=1 sem_execucao=1 ldrd=1 desligada=1",
+        "[T] fpu_arredondamento OK fma=4b800001 e 7f7fffff modos=1",
+        "[T] fpu_na_interrupcao OK interrupcoes=1 registradores=iguais",
+        "[T] troca_de_tarefas OK 400 trocas em 138 us, 800 e 800 voltas",
+        "[T] interrupcoes_aninhadas OK ordem=12345 (certa 12345)",
+        "[T] sono_na_saida OK 3 interrupcoes antes de o programa andar (certo 3)",
+        "[T] uart_115200_8N1 OK 200 de 200, 0 errados, 0 com erro (00000000), 17384 us (esperado 17361)",
+        "[T] uart_921600_8E2 OK 200 de 200, 0 errados, 0 com erro (00000000), 2626 us (esperado 2604)",
+        "[T] uart_9600_7O1 OK 40 de 40, 0 errados, 0 com erro (00000000), 41614 us (esperado 41666)",
+        "[T] uart_57600_9N1 OK 40 de 40, 0 errados, 0 com erro (00000000), 7646 us (esperado 7638)",
+        "[T] uart_overrun OK SR=0f8 ficou 'A', depois SR=0c0",
+        "[T] espera_contada OK 5 e 6 ciclos por volta (fora por 1 e 1), passo 7 parou em 100004, marca 4321; TC em 175012 ciclos, 175000 contados (175000)",
+        "[T] timer_periodo OK 20 de 1 ms em 3360006 ciclos (esperado 3360000); 70 de 300 us",
+        "[T] pwm_medido OK periodo 2100 (2100), alto 525 (525) e 1050 (1050), em 0% capturas 0",
+        "[T] timer_pulso_unico OK atraso 100 us, largura 200 us, parou=1, um so'=1",
+        "[T] wfe OK pelo pino em 2000 us (2000), pela pendente em 1500 us (1500)",
+        "[T] timer_encoder OK 160 passos a frente, -40 depois de 200 de volta, DIR 0/1",
+        "[T] timer_relogio_externo OK 25 de 50 pulsos divididos por 2",
+        "[T] timer_break OK antes 1/1, 1 interrupcao, desligou=1, voltou=1",
+        "[T] spi_modo0 OK 0 errados, 16 no escravo, SR=02, 97791 ns (esperado 97523)",
+        "[T] spi_modo1 OK 0 errados, 16 no escravo, SR=02, 97886 ns (esperado 97523)",
+        "[T] spi_modo2 OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_modo3 OK 0 errados, 16 no escravo, SR=02, 97928 ns (esperado 97523)",
+        "[T] spi_16_bits OK 0 errados, 16 no escravo, SR=02, 195279 ns (esperado 195047)",
+        "[T] spi_lsb_primeiro OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+        "[T] spi_so_recebe OK 8 recebidos, 0 errados, SR=02",
+        "[T] spi_crc OK 10 no escravo, o ultimo f4, TXCRCR=f4 RXCRCR=00 SR=02",
+        "[T] spi_overrun OK SR=43, ficou c1 (c1), depois 42 e 02",
+        "[T] spi_modf OK SR=22 CR1=0028, depois SR=02 CR1=006c",
+        "[T] spi_dma OK 0 errados em 48803 ns (esperado 48762)",
+        "[T] rcc_reset_de_um OK NSS baixo=1 solto=1 CR1=0 MODER da porta D=0",
+        "[T] i2c_memoria_100k OK 0 errados, escrita em 1635119 ns (esperado 1635000), livre=1",
+        "[T] i2c_memoria_400k OK 0 errados, escrita em 408446 ns (esperado 408750), livre=1",
+        "[T] i2c_sem_resposta OK respondeu=0 em 25916 ns, o seguinte=1",
+        "[T] i2c_interrupcao OK 8 lidos, 0 errados, 13 interrupcoes, erros=0000",
+        "[T] i2c_dma OK ok=1, 0 errados, 65 bytes em 1462494 ns (esperado 1462500)",
+        "[T] i2c_escravo_recebe OK 16 recebidos, 0 errados, STOP=1 SR2=02 erros=0000, 386077 ns",
+        "[T] i2c_escravo_envia OK 0 errados, NACK=1 STOP=1 SR2=06 erros=0000",
+        "[T] i2c_scl_seguro OK 0 e 0 errados, 593488 ns, erros=0000",
+        "[T] i2c_dual_e_geral OK SR2=82 e 12, 4 recebidos, outro endereco=0",
+        "[T] i2c_10_bits OK ADD10=1, 3 recebidos, lido 47, 2 selecoes, erros=0000",
+        "[T] i2c_barramento_ocupado OK livre=1 ocupado=1 esperou=1 depois=1",
+        "[T] i2c_arbitragem OK juntos=1, perdeu SR1=0200 SR2=02, ganhou SR1=0400 SR2=03, limpo=1",
+        "[T] adc OK divisor 2047 (2047), referencia 1502 (1502 de fabrica), conversao em 778 ciclos (768)",
+        "[T] adc_timer_dma OK em 1, 2 e 5 ms: 2590, 3538 e 4064 (2588, 3541 e 4067)"
+      ]
+    }
+  ],
+  "expectFirmwareTests": true,
+  "expectMainJoin": true,
+  "expectContextRelease": true,
+  "contextReleaseRequested": true,
+  "contextSelftest": true,
+  "expectOwnerCleanup": true,
+  "ownerCleanupSelftest": true,
+  "expectCpuWorkDrain": true,
+  "cpuWorkSelftest": true,
+  "expectIoCleanup": true,
+  "ioCleanupRequested": true,
+  "fixtureSha256": "48bd6302bc44ed128e1db199ee5e93141d42b94a401454a91ee53913b46dce5c",
+  "logSha256": "4ed4a72a10b05137780768dd7205b317e515a65fed4981968d8993e3207ab7c3",
+  "lifecycle": [
+    "[LQEMU_HOST] start 000002B1C2CD9BE0 thread=29256",
+    "[LQEMU_HOST] carregou 00007FFFC4060000 thread=29256",
+    "[LQEMU_HOST] lqemu_main entra 000002B1C2C812E0 thread=28936",
+    "[LQEMU_HOST] stop 000002B1C2CD9BE0 thread=28364",
+    "[LQEMU_HOST] fibra criada 000002B1CD9DC8D0 thread=28364",
+    "[LQEMU_HOST] fibra encerrando 000002B1C2CD9BE0 thread=28364",
+    "[LQEMU_HOST] fibra finalizada 000002B1C2CD9BE0 thread=28364",
+    "[LQEMU_HOST] shutdown 000002B1C2CD9BE0 thread=28364",
+    "[LQEMU_HOST] shutdown pedido 000002B1C2CD9BE0 thread=28364",
+    "[LQEMU_HOST] lqemu_main voltou 000002B1C2C812E0 thread=28936",
+    "[LQEMU_HOST] main thread joined 000002B1C2CD9BE0 thread=28364",
+    "[LQEMU_HOST] release 000002B1C2CD9BE0 thread=28364",
+    "[LQEMU_HOST] stop 000002B1C2CD9BE0 thread=29256",
+    "[LQEMU_HOST] release 000002B1C2CD9BE0 thread=29256",
+    "[LQEMU_HOST] destrutor 000002B1C2CD9BE0 thread=29256",
+    "[LQEMU_HOST] release 000002B1C2CD9BE0 thread=29256",
+    "[LQEMU_HOST] start 000002B1C3037A00 thread=29256",
+    "[LQEMU_HOST] carregou 00007FFFC1640000 thread=29256",
+    "[LQEMU_HOST] lqemu_main entra 000002B1C2C80320 thread=14920",
+    "[LQEMU_HOST] fibra criada 000002B1CD9DBE30 thread=28364",
+    "[LQEMU_HOST] stop 000002B1C3037A00 thread=28364",
+    "[LQEMU_HOST] fibra encerrando 000002B1C3037A00 thread=28364",
+    "[LQEMU_HOST] fibra finalizada 000002B1C3037A00 thread=28364",
+    "[LQEMU_HOST] shutdown 000002B1C3037A00 thread=28364",
+    "[LQEMU_HOST] shutdown pedido 000002B1C3037A00 thread=28364",
+    "[LQEMU_HOST] lqemu_main voltou 000002B1C2C80320 thread=14920",
+    "[LQEMU_HOST] main thread joined 000002B1C3037A00 thread=28364",
+    "[LQEMU_HOST] release 000002B1C3037A00 thread=28364",
+    "[LQEMU_HOST] stop 000002B1C3037A00 thread=29256",
+    "[LQEMU_HOST] release 000002B1C3037A00 thread=29256",
+    "[LQEMU_HOST] destrutor 000002B1C3037A00 thread=29256",
+    "[LQEMU_HOST] release 000002B1C3037A00 thread=29256",
+    "[LQEMU_HOST] start 000002B1CEF0F380 thread=29256",
+    "[LQEMU_HOST] carregou 00007FFFBEC20000 thread=29256",
+    "[LQEMU_HOST] lqemu_main entra 000002B1C2EEB8B0 thread=27108",
+    "[LQEMU_HOST] fibra criada 000002B1CD9D9E50 thread=28364",
+    "[LQEMU_HOST] stop 000002B1CEF0F380 thread=28364",
+    "[LQEMU_HOST] fibra encerrando 000002B1CEF0F380 thread=28364",
+    "[LQEMU_HOST] fibra finalizada 000002B1CEF0F380 thread=28364",
+    "[LQEMU_HOST] shutdown 000002B1CEF0F380 thread=28364",
+    "[LQEMU_HOST] shutdown pedido 000002B1CEF0F380 thread=28364",
+    "[LQEMU_HOST] lqemu_main voltou 000002B1C2EEB8B0 thread=27108",
+    "[LQEMU_HOST] main thread joined 000002B1CEF0F380 thread=28364",
+    "[LQEMU_HOST] release 000002B1CEF0F380 thread=28364",
+    "[LQEMU_HOST] stop 000002B1CEF0F380 thread=29256",
+    "[LQEMU_HOST] release 000002B1CEF0F380 thread=29256",
+    "[LQEMU_HOST] destrutor 000002B1CEF0F380 thread=29256",
+    "[LQEMU_HOST] release 000002B1CEF0F380 thread=29256",
+    "[LQEMU_HOST] start 000002B1CEEF3AE0 thread=29256",
+    "[LQEMU_HOST] carregou 00007FFF9C6C0000 thread=29256",
+    "[LQEMU_HOST] lqemu_main entra 000002B1C2EEA9D0 thread=27712",
+    "[LQEMU_HOST] fibra criada 000002B1CD9DAE40 thread=28364",
+    "[LQEMU_HOST] stop 000002B1CEEF3AE0 thread=28364",
+    "[LQEMU_HOST] fibra encerrando 000002B1CEEF3AE0 thread=28364",
+    "[LQEMU_HOST] fibra finalizada 000002B1CEEF3AE0 thread=28364",
+    "[LQEMU_HOST] shutdown 000002B1CEEF3AE0 thread=28364",
+    "[LQEMU_HOST] shutdown pedido 000002B1CEEF3AE0 thread=28364",
+    "[LQEMU_HOST] lqemu_main voltou 000002B1C2EEA9D0 thread=27712",
+    "[LQEMU_HOST] main thread joined 000002B1CEEF3AE0 thread=28364",
+    "[LQEMU_HOST] release 000002B1CEEF3AE0 thread=28364",
+    "[LQEMU_HOST] stop 000002B1CEEF3AE0 thread=29256",
+    "[LQEMU_HOST] release 000002B1CEEF3AE0 thread=29256",
+    "[LQEMU_HOST] destrutor 000002B1CEEF3AE0 thread=29256",
+    "[LQEMU_HOST] release 000002B1CEEF3AE0 thread=29256",
+    "[LQEMU_HOST] start 000002B1CEF6F1C0 thread=29256",
+    "[LQEMU_HOST] carregou 00007FFF99CA0000 thread=29256",
+    "[LQEMU_HOST] lqemu_main entra 000002B1C2EEB370 thread=27724",
+    "[LQEMU_HOST] fibra criada 000002B1CD9DA3A0 thread=28364",
+    "[LQEMU_HOST] stop 000002B1CEF6F1C0 thread=28364",
+    "[LQEMU_HOST] fibra encerrando 000002B1CEF6F1C0 thread=28364",
+    "[LQEMU_HOST] fibra finalizada 000002B1CEF6F1C0 thread=28364",
+    "[LQEMU_HOST] shutdown 000002B1CEF6F1C0 thread=28364",
+    "[LQEMU_HOST] shutdown pedido 000002B1CEF6F1C0 thread=28364",
+    "[LQEMU_HOST] lqemu_main voltou 000002B1C2EEB370 thread=27724",
+    "[LQEMU_HOST] main thread joined 000002B1CEF6F1C0 thread=28364",
+    "[LQEMU_HOST] release 000002B1CEF6F1C0 thread=28364",
+    "[LQEMU_HOST] stop 000002B1CEF6F1C0 thread=29256",
+    "[LQEMU_HOST] release 000002B1CEF6F1C0 thread=29256",
+    "[LQEMU_HOST] destrutor 000002B1CEF6F1C0 thread=29256",
+    "[LQEMU_HOST] release 000002B1CEF6F1C0 thread=29256",
+    "[LQEMU_HOST] start 000002B1CEEF2AF0 thread=29256",
+    "[LQEMU_HOST] carregou 00007FFF97280000 thread=29256",
+    "[LQEMU_HOST] lqemu_main entra 000002B1D01BBBD0 thread=27436",
+    "[LQEMU_HOST] fibra criada 000002B1CD9D9E50 thread=28364",
+    "[LQEMU_HOST] stop 000002B1CEEF2AF0 thread=28364",
+    "[LQEMU_HOST] fibra encerrando 000002B1CEEF2AF0 thread=28364",
+    "[LQEMU_HOST] fibra finalizada 000002B1CEEF2AF0 thread=28364",
+    "[LQEMU_HOST] shutdown 000002B1CEEF2AF0 thread=28364",
+    "[LQEMU_HOST] shutdown pedido 000002B1CEEF2AF0 thread=28364",
+    "[LQEMU_HOST] lqemu_main voltou 000002B1D01BBBD0 thread=27436",
+    "[LQEMU_HOST] main thread joined 000002B1CEEF2AF0 thread=28364",
+    "[LQEMU_HOST] release 000002B1CEEF2AF0 thread=28364",
+    "[LQEMU_HOST] stop 000002B1CEEF2AF0 thread=29256",
+    "[LQEMU_HOST] release 000002B1CEEF2AF0 thread=29256",
+    "[LQEMU_HOST] destrutor 000002B1CEEF2AF0 thread=29256",
+    "[LQEMU_HOST] release 000002B1CEEF2AF0 thread=29256",
+    "[LQEMU_HOST] start 000002B1D01B06C0 thread=29256",
+    "[LQEMU_HOST] carregou 00007FFF79C10000 thread=29256",
+    "[LQEMU_HOST] lqemu_main entra 000002B1D01BA270 thread=29356",
+    "[LQEMU_HOST] fibra criada 000002B1CD9DB8E0 thread=28364",
+    "[LQEMU_HOST] stop 000002B1D01B06C0 thread=28364",
+    "[LQEMU_HOST] fibra encerrando 000002B1D01B06C0 thread=28364",
+    "[LQEMU_HOST] fibra finalizada 000002B1D01B06C0 thread=28364",
+    "[LQEMU_HOST] shutdown 000002B1D01B06C0 thread=28364",
+    "[LQEMU_HOST] shutdown pedido 000002B1D01B06C0 thread=28364",
+    "[LQEMU_HOST] lqemu_main voltou 000002B1D01BA270 thread=29356",
+    "[LQEMU_HOST] main thread joined 000002B1D01B06C0 thread=28364",
+    "[LQEMU_HOST] release 000002B1D01B06C0 thread=28364",
+    "[LQEMU_HOST] stop 000002B1D01B06C0 thread=29256",
+    "[LQEMU_HOST] release 000002B1D01B06C0 thread=29256",
+    "[LQEMU_HOST] destrutor 000002B1D01B06C0 thread=29256",
+    "[LQEMU_HOST] release 000002B1D01B06C0 thread=29256",
+    "[LQEMU_HOST] start 000002B1CD6005E0 thread=29256",
+    "[LQEMU_HOST] carregou 00007FFF3FEC0000 thread=29256",
+    "[LQEMU_HOST] lqemu_main entra 000002B1D01BAEB0 thread=2300",
+    "[LQEMU_HOST] fibra criada 000002B1CD9DA3A0 thread=28364",
+    "[LQEMU_HOST] stop 000002B1CD6005E0 thread=28364",
+    "[LQEMU_HOST] fibra encerrando 000002B1CD6005E0 thread=28364",
+    "[LQEMU_HOST] fibra finalizada 000002B1CD6005E0 thread=28364",
+    "[LQEMU_HOST] shutdown 000002B1CD6005E0 thread=28364",
+    "[LQEMU_HOST] shutdown pedido 000002B1CD6005E0 thread=28364",
+    "[LQEMU_HOST] lqemu_main voltou 000002B1D01BAEB0 thread=2300",
+    "[LQEMU_HOST] main thread joined 000002B1CD6005E0 thread=28364",
+    "[LQEMU_HOST] release 000002B1CD6005E0 thread=28364"
+  ],
+  "ownedLifecycle": [
+    "[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core",
+    "[LQEMU_OWNED] detached owner=28364 slices=16097 instructions=18295687 events=633 idle=16921049 native=14762 rates=9 forwarded=3 bindings=0",
+    "[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core",
+    "[LQEMU_OWNED] detached owner=28364 slices=16185 instructions=18299031 events=721 idle=31718606 native=18375 rates=9 forwarded=3 bindings=0",
+    "[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core",
+    "[LQEMU_OWNED] detached owner=28364 slices=16109 instructions=18296143 events=645 idle=18898894 native=15245 rates=9 forwarded=3 bindings=0",
+    "[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core",
+    "[LQEMU_OWNED] detached owner=28364 slices=16106 instructions=18296029 events=642 idle=18294107 native=15097 rates=9 forwarded=3 bindings=0",
+    "[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core",
+    "[LQEMU_OWNED] detached owner=28364 slices=16099 instructions=18295763 events=635 idle=17269573 native=14846 rates=9 forwarded=3 bindings=0",
+    "[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core",
+    "[LQEMU_OWNED] detached owner=28364 slices=16094 instructions=18295573 events=630 idle=16278563 native=14605 rates=9 forwarded=3 bindings=0",
+    "[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core",
+    "[LQEMU_OWNED] detached owner=28364 slices=16091 instructions=18295459 events=627 idle=15812477 native=14492 rates=9 forwarded=3 bindings=0"
+  ]
+}

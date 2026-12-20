@@ -19,4 +19,14 @@
  */
 int lq_tcg_clock_idle(CPUState *, const LqClock *expected, const LqClock *after,
                       LqTime global_ps, bool apply);
+/* Same transaction, but global_ps must be exactly the earliest native virtual
+ * timer deadline (whole ns). The owner must immediately service that queue
+ * under the same BQL before yielding. Never permits skipping an earlier timer. */
+int lq_tcg_clock_idle_native(CPUState *, const LqClock *expected, const LqClock *after,
+                             LqTime global_ps, bool apply);
+/* Publish only already completed own time to the global frontier, including
+ * the final WFI instruction. Owner/BQL, rational clock, no new own advancement
+ * or instruction charge. Caller immediately services timers; slower CPUs bound
+ * the frontier. This is not idle warp to an arbitrary future timestamp. */
+int lq_tcg_clock_publish_completed(CPUState *);
 #endif

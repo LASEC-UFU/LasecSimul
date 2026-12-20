@@ -7017,3 +7017,65 @@ essa corrida, nem que todos os produtores foram drenados para FreeLibrary.
 O Core experimental não foi promovido e os EXE/DLL/Core de produção aceitos
 permanecem iguais. A tabela pública TCG, a fila/runner novo na thread do Core,
 teardown completo, save/load e aceite das cinco velocidades continuam abertos.
+
+### Continuação: runner e SysTick na fibra real do Core (20/12/2026)
+
+[C, M] `module_runner.c` instala, por opção explícita
+`LASECSIMUL_LQEMU_OWNED_RUNNER=1`, o runner ARM e uma fila de eventos do
+Core na fibra proprietária da DLL. O caminho exige uma CPU ARMv7-M Main
+não v8, icount preciso e relógio racional. O padrão continua desabilitado.
+O dispositivo SysTick real usa o ptimer ligado à fila própria; um timer
+sentinela integra seu próximo prazo à ordenação dos timers nativos. Os
+demais dispositivos e o protocolo de lockstep continuam retidos.
+
+O despacho combina prazos nativos e próprios, preservando a precedência
+dos eventos anteriores ao callback nativo. WFI avança até o primeiro prazo
+permitido, sem contar instruções inexistentes. O relógio publicado após
+execução vem da amostra racional nativa, inclusive quando o firmware troca
+a frequência durante a fatia. Não se publica como tempo já concluído o
+próximo ciclo especulativo de uma CPU ainda adormecida.
+
+[M] As primeiras tentativas abortavam na verificação de proprietário do
+ptimer: a thread principal de I/O tinha a BQL, mas não era a dona da CPU.
+Os relatórios `2026-12-20-owned-runner-{first,owner,foreign}-observation-index.json`
+preservam as observações e identificam as fontes/binários anteriores. A
+correção encaminha operações completas de leitura, escrita, reset e mudança
+de clock do SysTick por `run_on_cpu`, com retorno síncrono. A transação não
+é dividida e a exigência original de proprietário permanece ativa.
+
+[C, M] `build_owned_runner.py` compõe uma DLL em diretório novo usando os
+objetos do inventário aceito, com quatro unidades substituídas e uma unidade
+de timers que precede o membro correspondente do arquivo estático. O mapa
+de ligação confirma que esse membro antigo não entrou junto. O relatório
+registra fontes, objetos, compilador, comandos, mapa e dependências. Os
+objetos e binários da base são conferidos antes e depois da composição.
+
+`test_owned_runner.py` compara a mesma DLL com a opção desligada e ligada,
+usando o Core experimental sem interposição. São seis recargas e uma última
+execução seguida de parada pausada, além da instância sem execução de guest.
+A fixture confere os 64 autotestes do firmware em cada uma das sete execuções,
+incluindo SysTick, WFI, IRQ, UART, timers, SPI, I2C e ADC/DMA. No modo próprio,
+exige sete pares attach/detach na mesma thread da fibra, trabalho/instruções,
+eventos, idle, callbacks nativos, mudanças de taxa e encaminhamento de I/O
+efetivamente observados. Cada detach exige zero vínculos e ocorre antes da
+finalização da fibra. Os protocolos negociados de limpeza continuam exigidos.
+
+As regressões dos componentes de eventos e idle passaram nos relógios legado
+e racional: **191/191** e **168/167** verificações, respectivamente. As provas
+ficam em `2026-12-20-owned-runner-regression-*.json`. As campanhas intermediárias
+e seus logs permanecem históricos; a campanha final usa
+`2026-12-20-owned-runner-build-final.json` e `2026-12-20-owned-runner-final-*.json`.
+A campanha final passou **590 verificações em cada modo**, com 448 resultados
+de autotestes de firmware por modo (64 × 7), e 16 threads principais/fibras
+encerradas no conjunto. A DLL experimental final tem SHA-256
+`de2e6da6c4b7c1e4ef615cb68ed406b269c3ae2cb4cdcc0d8eacffe67c9aae2b`.
+
+Esta instalação experimental cobre uma parte antes ausente da integração
+runner/fila na thread do Core. Ainda faltam a tabela pública `LqCpuEngine`,
+teardown completo de CPU/memória/produtores, save/load completo, integração
+das demais fontes de eventos e aceite sistêmico. Os fatores **1,00x, 1,50x,
+2,00x, 2,50x e 3,00x** continuam requisitos do produto para toda a linha de
+tempo virtual; estes testes não comprovam seu desempenho nem equivalência
+temporal completa. Os binários de produção não foram promovidos. A auditoria
+permanece em **1.154 arquivos sem pendência e 247 pendentes**, sem representar
+bibliotecas reescritas ou conclusão da migração de licenças.

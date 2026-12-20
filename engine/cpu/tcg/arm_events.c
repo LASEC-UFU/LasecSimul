@@ -6,16 +6,18 @@
 #include "sysemu/replay.h"
 #include "arm_events.h"
 
-static LqEventStatus dispatch(LqEvents *q, LqTime edge, size_t limit, size_t *fired)
+static LqEventStatus dispatch(LqEvents *q, LqTime edge, size_t limit, size_t *fired,
+                              const LqTcgArmEventHooks *hooks)
 {
     bql_lock();
-    LqEventStatus status = lq_events_run(q, edge, limit, fired);
+    LqEventStatus status = hooks && hooks->dispatch ? hooks->dispatch(hooks->opaque, q, edge, limit, fired) :
+                                                    lq_events_run(q, edge, limit, fired);
     bql_unlock();
     return status;
 }
-int lq_tcg_arm_run_events(LqTcgArmRunner *runner, LqEvents *q, LqClock *clock,
+int lq_tcg_arm_run_events_hooked(LqTcgArmRunner *runner, LqEvents *q, LqClock *clock,
                          uint64_t limit, size_t event_limit,
-                         int (*execute)(CPUState *), LqTcgArmEventResult *out)
+                         int (*execute)(CPUState *), const LqTcgArmEventHooks *hooks, LqTcgArmEventResult *out)
 {
     LqTcgHostIo *io = runner ? runner->io : NULL;
     CPUState *cpu = io ? io->cpu : NULL;
@@ -30,7 +32,7 @@ int lq_tcg_arm_run_events(LqTcgArmRunner *runner, LqEvents *q, LqClock *clock,
         !lq_clock_edge(clock, 0, &edge) || q->now < 0 || q->now > edge) return -EINVAL;
 
     LqTcgArmEventResult answer = {0};
-    answer.queue_status = dispatch(q, edge, event_limit, &answer.fired);
+    answer.queue_status = dispatch(q, edge, event_limit, &answer.fired, hooks);
     if (answer.queue_status != LQ_EVENT_OK) {*out = answer;return 0;}
     uint64_t bounded = MIN(limit, (uint64_t)cpu->icount_budget);
     LqTime next = lq_events_next(q);
@@ -51,13 +53,34 @@ int lq_tcg_arm_run_events(LqTcgArmRunner *runner, LqEvents *q, LqClock *clock,
     if (status < 0) g_error("ARM event callback changed the prepared execution context");
     answer.ran = true;
     g_assert(answer.run.result.cycles <= bounded);
-    if (!lq_clock_advance(clock, answer.run.result.cycles) ||
-        !lq_clock_edge(clock, 0, &edge)) g_error("ARM event clock overflow after bounded execution");
+    LqClock after = *clock;
+    if (hooks && hooks->refresh) {
+        bql_lock();answer.clock_status = hooks->refresh(hooks->opaque, cpu, &after);bql_unlock();
+        if (!answer.clock_status && (!lq_clock_edge(&after, 0, &edge) ||
+            lq_clock_compare(&after, clock) < 0 || edge < q->now)) answer.clock_status = -ERANGE;
+        if (answer.clock_status) {*out = answer;return status;}
+    } else if (!lq_clock_advance(&after, answer.run.result.cycles) ||
+               !lq_clock_edge(&after, 0, &edge)) g_error("ARM event clock overflow after bounded execution");
+    *clock = after;
     if (!status) {
         size_t fired = 0;
-        answer.queue_status = dispatch(q, edge, event_limit - answer.fired, &fired);
+        answer.queue_status = dispatch(q, edge, event_limit - answer.fired, &fired, hooks);
         answer.fired += fired;
     }
     *out = answer;
     return status;
+}
+int lq_tcg_arm_run_events_sampled(LqTcgArmRunner *runner, LqEvents *q, LqClock *clock,
+                         uint64_t limit, size_t event_limit, int (*execute)(CPUState *),
+                         LqTcgArmClockRefresh refresh, void *opaque, LqTcgArmEventResult *out)
+{
+    LqTcgArmEventHooks hooks = {refresh, NULL, opaque};
+    return lq_tcg_arm_run_events_hooked(runner, q, clock, limit, event_limit, execute, &hooks, out);
+}
+int lq_tcg_arm_run_events(LqTcgArmRunner *runner, LqEvents *q, LqClock *clock,
+                         uint64_t limit, size_t event_limit,
+                         int (*execute)(CPUState *), LqTcgArmEventResult *out)
+{
+    return lq_tcg_arm_run_events_sampled(runner, q, clock, limit, event_limit,
+                                        execute, NULL, NULL, out);
 }

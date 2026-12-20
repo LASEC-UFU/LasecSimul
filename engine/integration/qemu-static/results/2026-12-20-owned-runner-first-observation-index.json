@@ -1,0 +1,11 @@
+{
+  "passed": false,
+  "observationDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-first-observation",
+  "buildDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-3",
+  "reports": {
+    "2026-12-20-owned-runner-initial-0.json": "fb7370cbc79e37da53fa54f3275ff7c509a0497151c6170de8bce4d9e343719c",
+    "2026-12-20-owned-runner-initial-1.json": "6b7677a7ab7e3791aeda1ffe4b953f7d258fc7ed1b672004168f264e9247f2be"
+  },
+  "buildSha256": "2fbdbe5edca987e6b21333bdf404906785a3747c9553fbecfa4352878bb87467",
+  "reason": "Default-disabled path passed; enabled path closed the Core before firmware ready. The first report lacks a durable module refusal line. Add host-channel diagnostics before assigning a cause."
+}

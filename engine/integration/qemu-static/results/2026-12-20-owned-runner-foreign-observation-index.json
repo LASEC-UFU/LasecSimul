@@ -1,0 +1,9 @@
+{
+  "passed": false,
+  "observationDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-foreign-observation",
+  "buildDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-5",
+  "buildSha256": "1f88fc13edd36e2ac5bfcda8b9257bc0fc851efd0f4464eb5bd0d74d96ff9d37",
+  "report": "engine/integration/qemu-static/results/2026-12-20-owned-runner-diagnostic-3.json",
+  "reportSha256": "0ec15faf2a3fb017c57b0b490ba5e60b5edfcec937f63957b76705a3f7698082",
+  "reason": "Core host diagnostics identify the main I/O thread (BQL held) entering a bound ptimer owned by the simulation fiber. Forward complete SysTick operations through native owner work; do not weaken core_owner or split timer transactions."
+}

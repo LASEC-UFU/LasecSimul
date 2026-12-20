@@ -1,7 +1,7 @@
 // Cooperative fiber lifecycle: created/suspended fibers, paused owner, reload,
 // and complete session stop. No module-unload or memory-reclamation claim.
 import { option, sleep, startCore } from "../../../scripts/lib/board-session.mjs";
-import { Stm32Board } from "../../../scripts/lib/stm32-board.mjs";
+import { Stm32Board, STM32_CHIPS } from "../../../scripts/lib/stm32-board.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -12,6 +12,8 @@ const exe = resolve(option("qemu-arm"));
 const s = await startCore(), c = s.client;
 const checks = [];
 const stoppedLogs = [];
+const firmwareTests = [];
+const expectFirmwareTests = option("expect-firmware-selftests", "0") === "1";
 const rcuStop = process.env.LASECSIMUL_LQEMU_RCU_STOP === "1";
 const rcuSelftest = process.env.LASECSIMUL_LQEMU_RCU_SELFTEST === "1";
 const tcgReleaseRequested = process.env.LASECSIMUL_LQEMU_TCG_RELEASE === "1";
@@ -31,6 +33,14 @@ const expectOwnerCleanup = option("expect-owner-cleanup", "0") === "1";
 const ownerCleanupSelftest = process.env.LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST === "1";
 let passed = false;
 const assert = (condition, label) => { checks.push({ label, passed: !!condition }); if (!condition) throw new Error(label); };
+const verifyFirmware = (board, label) => {
+  if (!expectFirmwareTests) return;
+  const rows = board.text.split(/\r?\n/).filter((line) => line.startsWith("[T] "));
+  firmwareTests.push({ label, rows });
+  for (const name of STM32_CHIPS.stm32f405.tests)
+    assert(rows.some((line) => line.startsWith(`[T] ${name} OK `)), `${label} firmware ${name}`);
+  assert(!rows.some((line) => line.includes(" FALHOU ")), `${label} firmware has no failed tests`);
+};
 const cpuRetired = (logs, label) => {
   if (expectIoCleanup) {
     assert(ioCleanupRequested && logs.includes("I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0"),
@@ -101,6 +111,7 @@ try {
   for (let i = 0; i < rounds; ++i) {
     await b.start();
     assert(await b.waitFor("[PRONTO]", 15000), `reload ${i} firmware ready`);
+    verifyFirmware(b, `reload ${i}`);
     if (i % 2 === 0) await c.pause();
     await c.stopMcuFirmware(b.mcu);
     const logs = await readStoppedLogs(b.mcu);
@@ -114,6 +125,7 @@ try {
     await c.run();
   }
   await b.start(); assert(await b.waitFor("[PRONTO]", 15000), "last firmware ready");
+  verifyFirmware(b, "last");
   await c.pause(); await c.stopSimulation(20000);
   const finalLogs = await readStoppedLogs(b.mcu);
   if (rcuStop) assert(finalLogs.includes("[LQEMU] RCU callbacks drained and thread joined; pending=0"), "final paused session callback thread joined");
@@ -141,11 +153,12 @@ try {
   const report = { scope: expectContextRelease ? "experimental translator context/pool/map/argument retirement; CPUs, RAM, other metadata and module remain" : cpuTcgRelease ? "experimental CPU TCG/TLB retirement plus code-cache release; CPU/context/RAM/module remain" : tcgRelease ? "experimental fiber/RCU exit and executable TCG cache release; module and other resources remain" : rcuStop ? "experimental cooperative fiber/reader exit and callback thread join; module and TCG allocation remain" : "cooperative owner-thread fiber/RCU-reader exit; module, callback RCU thread and TCG allocation remain", passed, rounds, rcuStop, rcuSelftest, tcgRelease, tcgReleaseRequested, cpuTcgRelease, cpuTcgReleaseRequested, cpuTcgSelftest, checks,
     binary: { exe, exeSha256: sha(exe), dllSha256: sha(join(dirname(exe), "lqemu-arm.dll")) },
     coreSha256: sha(resolve(option("core", "core/build/Release/lasecsimul-core.exe"))),
-    stoppedLogs, expectMainJoin, expectContextRelease, contextReleaseRequested, contextSelftest, expectOwnerCleanup, ownerCleanupSelftest,
+    stoppedLogs, firmwareTests, expectFirmwareTests, expectMainJoin, expectContextRelease, contextReleaseRequested, contextSelftest, expectOwnerCleanup, ownerCleanupSelftest,
     expectCpuWorkDrain, cpuWorkSelftest, expectIoCleanup, ioCleanupRequested,
     fixtureSha256: sha(new URL(import.meta.url)),
     logSha256: createHash("sha256").update(log).digest("hex"),
-    lifecycle: log.split(/\r?\n/).filter((line) => line.includes("[LQEMU_HOST]")) };
+    lifecycle: log.split(/\r?\n/).filter((line) => line.includes("[LQEMU_HOST]")),
+    ownedLifecycle: log.split(/\r?\n/).filter((line) => line.includes("[LQEMU_OWNED]")) };
   writeFileSync(option("saida"), JSON.stringify(report, null, 2) + "\n");
   s.stop();
   console.log(`fiber exit: ${passed ? "OK" : "FAILED"}, ${checks.length} checks`);

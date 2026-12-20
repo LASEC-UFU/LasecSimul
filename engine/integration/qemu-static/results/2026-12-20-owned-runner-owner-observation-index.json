@@ -1,0 +1,11 @@
+{
+  "passed": false,
+  "observationDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-owner-observation",
+  "buildDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-4",
+  "buildSha256": "7b57b73e22568fdd72911a6398273c205651942d64329e3f4824689776e99cda",
+  "reports": {
+    "2026-12-20-owned-runner-diagnostic-1.json": "46159abbc7b9a8d65a86c2637f5e5ee158157c439eb6cd7a1cf5eb381781b57a",
+    "2026-12-20-owned-runner-diagnostic-2.json": "e075097bc75a5dbddee1012b29848f7502ed2b29ff915b94bc665c588650c047"
+  },
+  "reason": "The full host log identifies core_owner asserting BQL && owner-thread. Record both components of that predicate before changing the integration; thread versus lock failure is not yet distinguished."
+}

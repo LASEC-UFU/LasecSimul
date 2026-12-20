@@ -1,0 +1,308 @@
+/* One ARMv7-M library instance on the Core's owner fiber. Default disabled.
+ * Retains native board/MMIO and lockstep; not the public LqCpuEngine table.
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+#include "qemu/osdep.h"
+#include "target/arm/cpu.h"
+#include "qemu/main-loop.h"
+#include "qemu/timer.h"
+#include "sysemu/cpu-timers.h"
+#include "sysemu/runstate.h"
+#include "lasecsimul/lqemu_inproc.h"
+#include "lasecsimul/vnext_b.h"
+#include "arm_events.h"
+#include "arm_systick.h"
+#include "clock_idle.h"
+#include "module_runner.h"
+
+static struct {
+    CPUState *cpu;
+    LqTcgHostIo io;
+    LqTcgArmRunner runner;
+    LqTcgArmSystick systick;
+    LqEvents queue;
+    LqEvent *slots[1];
+    LqClock clock;
+    QEMUTimer *sentinel;
+    int owner;
+    unsigned native_depth;
+    size_t dispatch_limit, dispatched;
+    bool dispatching;
+    bool publish_completion;
+    int64_t bias;
+    uint64_t slices, instructions, events, idle_cycles, native_dispatches, changes;
+    uint64_t forwarded;
+    bool ready, stopped;
+} module;
+
+int tcg_cpu_exec(CPUState *cpu);
+void lq_retained_start_warp_timer(void);
+void __real_icount_set_ps_per_inst(double);
+void __wrap_icount_set_ps_per_inst(double);
+void __real_icount_set_time_dilation(double);
+void __wrap_icount_set_time_dilation(double);
+
+static bool wanted(void)
+{
+    static int enabled = -1;
+    int value = qatomic_read(&enabled);
+    if (value < 0) {
+        const char *v = getenv("LASECSIMUL_LQEMU_OWNED_RUNNER");
+        value = v && !strcmp(v, "1");
+        qatomic_cmpxchg(&enabled, -1, value);
+    }
+    return value != 0;
+}
+static void module_log(const char *format, ...) G_GNUC_PRINTF(1, 2);
+static void module_log(const char *format, ...)
+{
+    char message[1024];
+    va_list args;va_start(args, format);vsnprintf(message, sizeof(message), format, args);va_end(args);
+#ifdef _WIN32
+    DWORD written;
+    WriteFile(GetStdHandle(STD_ERROR_HANDLE), message, (DWORD)strlen(message), &written, NULL);
+#endif
+    fputs(message, stderr);fflush(stderr);
+}
+static void fail(const char *where, int status)
+{
+    module_log("[LQEMU_OWNED] refused at %s status=%d\n", where, status);
+    abort();
+}
+static uint32_t read_host(void *o, uint32_t a, unsigned s, uint64_t c, LqMmioResult *r)
+{
+    fail("unmapped host read", -ENOTSUP);return 0;
+}
+static void write_host(void *o, uint32_t a, uint32_t v, unsigned s, uint64_t c, LqMmioResult *r)
+{
+    fail("unmapped host write", -ENOTSUP);
+}
+static int refresh(void *opaque, CPUState *cpu, LqClock *out)
+{
+    LqTcgClockSample sample;
+    int status = lq_tcg_clock_capture(cpu, &sample);
+    if (status) return status;
+    if (sample.mode != LQ_TCG_CLOCK_RATIONAL || sample.bias_ns != module.bias) return -EXDEV;
+    module.publish_completion = lq_clock_compare(&sample.own, &module.clock) > 0;
+    *out = sample.own;
+    return 0;
+}
+static void sync_clock(void)
+{
+    LqClock sample;LqTime edge;
+    int status = refresh(NULL, module.cpu, &sample);
+    if (status || !lq_clock_edge(&sample, 0, &edge) || edge < module.queue.now)
+        fail("clock capture", status ? status : -ERANGE);
+    module.clock = sample;
+}
+static int64_t timer_now(void *opaque)
+{
+    if (module.queue.running) return module.queue.now / 1000 + module.bias;
+    if (module.native_depth || qatomic_read(&module.cpu->running)) return qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    return module.queue.now / 1000 + module.bias;
+}
+static int timer_edge(void *opaque, int64_t expires, LqTime *out)
+{
+    int64_t ns;
+    if (__builtin_sub_overflow(expires, module.bias, &ns) || ns < 0 ||
+        ns >= LQ_TIME_NEVER / 1000) return -ERANGE;
+    *out = MAX(ns * 1000, module.queue.now);
+    return 0;
+}
+static void timer_failed(void *opaque, int status) { fail("SysTick route", status); }
+static void rearm(bool force)
+{
+    LqTime next = lq_events_next(&module.queue);
+    if (next == LQ_TIME_NEVER) {timer_del(module.sentinel);return;}
+    int64_t ns = next / 1000 + (next % 1000 != 0), absolute;
+    if (__builtin_add_overflow(ns, module.bias, &absolute) || absolute < 0) fail("sentinel range", -ERANGE);
+    if (force || !timer_pending(module.sentinel) || timer_expire_time_ns(module.sentinel) != absolute)
+        timer_mod(module.sentinel, absolute);
+}
+static size_t drain(LqTime edge)
+{
+    if (edge < module.queue.now) return 0;
+    size_t fired = 0, limit = module.dispatching ? module.dispatch_limit - module.dispatched : 65536;
+    LqEventStatus status = lq_events_run(&module.queue, edge, limit, &fired);
+    if (status != LQ_EVENT_OK) fail("merged event dispatch", status);
+    module.events += fired;
+    if (module.dispatching) module.dispatched += fired;
+    rearm(false);
+    return fired;
+}
+static void sentinel_tick(void *opaque)
+{
+    LqTcgClockSample sample;
+    int status = lq_tcg_clock_capture(module.cpu, &sample);
+    if (status) fail("sentinel clock", status);
+    LqTime next = lq_events_next(&module.queue);
+    if (next != LQ_TIME_NEVER && next <= sample.global.now_ps) drain(next);
+    else rearm(false);
+}
+bool lq_tcg_module_timer_allowed(bool virtual_clock)
+{
+    if (!virtual_clock || !qatomic_read(&module.ready)) return true;
+    if (qemu_get_thread_id() == module.owner && bql_locked()) return true;
+    lqemu_inproc_kicked();
+    return false;
+}
+CPUState *lq_tcg_module_owner_for_timer(void *timer)
+{
+    if (!qatomic_read(&module.ready) || qemu_get_thread_id() == module.owner) return NULL;
+    g_assert(bql_locked());
+    if (timer != module.systick.route.timer) return NULL;
+    ++module.forwarded;
+    return module.cpu;
+}
+void lq_tcg_module_before_timer(int64_t expires, bool virtual_clock)
+{
+    if (!virtual_clock || !qatomic_read(&module.ready)) return;
+    int64_t raw;
+    if (__builtin_sub_overflow(expires, module.bias, &raw) || raw < 0 || raw >= LQ_TIME_NEVER / 1000)
+        fail("native callback timestamp", -ERANGE);
+    LqTime edge = raw * 1000;
+    if (edge > 0 && lq_events_next(&module.queue) < edge) drain(edge - 1);
+    ++module.native_depth;
+}
+void lq_tcg_module_after_timer(bool virtual_clock)
+{
+    if (!virtual_clock || !qatomic_read(&module.ready)) return;
+    g_assert(module.native_depth);--module.native_depth;
+}
+static LqEventStatus merged_dispatch(void *opaque, LqEvents *q, LqTime edge, size_t limit, size_t *fired)
+{
+    int status = 0;
+    if (module.publish_completion) {
+        status = lq_tcg_clock_publish_completed(module.cpu);module.publish_completion = false;
+        if (status) fail("completed clock", status);
+    }
+    g_assert(!module.dispatching);
+    module.dispatching = true;module.dispatch_limit = limit;module.dispatched = 0;
+    if (qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL)) ++module.native_dispatches;
+    LqTcgClockSample sample;
+    status = lq_tcg_clock_capture(module.cpu, &sample);
+    if (status) fail("dispatch clock", status);
+    drain(MIN(edge, sample.global.now_ps));
+    *fired = module.dispatched;module.dispatching = false;
+    return vnext_b_lockstep_hold() || module.cpu->stop || module.cpu->stopped ? LQ_EVENT_STOPPED : LQ_EVENT_OK;
+}
+static void changed(void *opaque)
+{
+    rearm(true);
+    if (qatomic_read(&module.cpu->running)) lq_tcg_request_exit(module.cpu);
+}
+static void init(CPUState *cpu)
+{
+    if (!lqemu_inproc_fiber_mode() || cpu != first_cpu || CPU_NEXT(cpu)) fail("owner topology", -ENOTSUP);
+    LqTcgClockSample sample;
+    int status = lq_tcg_clock_capture(cpu, &sample);
+    if (status || sample.mode != LQ_TCG_CLOCK_RATIONAL) fail("rational clock required", status ? status : -ENOTSUP);
+    module.cpu = cpu;module.bias = sample.bias_ns;module.clock = sample.own;module.owner = qemu_get_thread_id();
+    LqTime edge;
+    if (!lq_clock_edge(&module.clock, 0, &edge) || !lq_events_init(&module.queue, module.slots, 1, edge)) fail("queue", -ERANGE);
+    LqCpuHost host = {NULL, read_host, write_host};
+    if (!lq_tcg_host_io_init(&module.io, cpu, &host)) fail("host IO", -EINVAL);
+    status = lq_tcg_arm_runner_init(&module.runner, &module.io);
+    if (status) fail("ARM runner", status);
+    lq_tcg_arm_systick_init(&module.systick);
+    module.sentinel = timer_new_ns(QEMU_CLOCK_VIRTUAL, sentinel_tick, NULL);
+    LqTcgPtimerHost timers = {&module.queue, NULL, timer_now, timer_edge, timer_failed, 0, changed};
+    status = lq_tcg_arm_systick_bind(&module.systick, cpu, &timers);
+    if (status) fail("SysTick bind", status);
+    qatomic_store_release(&module.ready, true);
+    rearm(false);
+    module_log("[LQEMU_OWNED] attached owner=%d clock=rational SysTick=Core\n", qemu_get_thread_id());
+}
+int lq_tcg_module_exec(CPUState *cpu)
+{
+    if (!wanted()) return tcg_cpu_exec(cpu);
+    bql_lock();
+    if (module.stopped) fail("execution after detach", -EINVAL);
+    if (!qatomic_read(&module.ready)) init(cpu);
+    if (cpu != module.cpu) fail("CPU identity", -EXDEV);
+    sync_clock();
+    module.publish_completion = false;
+    bql_unlock();
+    LqTcgArmEventResult result = {0};
+    LqTcgArmEventHooks hooks = {refresh, merged_dispatch, NULL};
+    int status = lq_tcg_arm_run_events_hooked(&module.runner, &module.queue, &module.clock,
+        UINT64_MAX, 65536, tcg_cpu_exec, &hooks, &result);
+    bool held = result.queue_status == LQ_EVENT_STOPPED && (vnext_b_lockstep_hold() || cpu->stop || cpu->stopped);
+    if (status < 0 || result.clock_status || (result.queue_status != LQ_EVENT_OK && !held) ||
+        result.time_exhausted || result.counter_exhausted || (!result.ran && !held))
+        fail("execution slice", status < 0 ? status : result.clock_status ? result.clock_status : -ERANGE);
+    ++module.slices;
+    if (!result.ran) return EXCP_INTERRUPT;
+    module.instructions += result.run.result.instructions;
+    return result.run.native.exception;
+}
+bool lq_tcg_module_idle(void)
+{
+    if (!qatomic_read(&module.ready)) return false;
+    g_assert(bql_locked() && current_cpu == module.cpu && qemu_cpu_is_self(module.cpu));
+    if (!runstate_is_running() || module.cpu->stop || module.cpu->stopped ||
+        !module.cpu->halted || cpu_has_work(module.cpu) ||
+        vnext_b_lockstep_hold() || vnext_b_lockstep_sync_pending()) return false;
+    sync_clock();
+    if (qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL)) {++module.native_dispatches;return true;}
+    LqTcgClockSample sample;
+    int status = lq_tcg_clock_capture(module.cpu, &sample);
+    if (status) fail("idle capture", status);
+    int64_t due = qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL, QEMU_TIMER_ATTR_ALL);
+    LqTime native = LQ_TIME_NEVER;
+    if (due >= 0) {
+        int64_t absolute, raw;
+        if (__builtin_add_overflow(sample.reported_global_ns, due, &absolute) ||
+            __builtin_sub_overflow(absolute, module.bias, &raw) || raw < 0 || raw >= LQ_TIME_NEVER / 1000)
+            fail("native deadline", -ERANGE);
+        native = raw * 1000;
+    }
+    LqTime next = MIN(native, lq_events_next(&module.queue));
+    if (next == LQ_TIME_NEVER) return false;
+    LqTime current;
+    if (!lq_clock_edge(&module.clock, 0, &current)) fail("idle edge", -ERANGE);
+    if (next > sample.global.now_ps) {
+        LqClock after = module.clock;
+        uint64_t cycles = lq_clock_cycles_to(&after, next);
+        if (cycles > UINT64_MAX - module.io.cycles || !lq_clock_advance(&after, cycles)) fail("idle range", -ERANGE);
+        status = native <= next ? lq_tcg_clock_idle_native(module.cpu, &module.clock, &after, next, true) :
+                                  lq_tcg_clock_idle(module.cpu, &module.clock, &after, next, true);
+        if (status) fail("idle publication", status);
+        module.clock = after;module.io.cycles += cycles;module.idle_cycles += cycles;
+        current = next;
+    }
+    bool fired = false;
+    if (native <= current) {
+        fired = qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
+        if (!fired && due == 0) fail("non-owner native timer list", -ENOTSUP);
+        if (fired) ++module.native_dispatches;
+    }
+    size_t count = drain(MAX(current, module.queue.now));
+    return fired || count != 0;
+}
+void lq_tcg_module_stop(void)
+{
+    if (!qatomic_read(&module.ready)) return;
+    g_assert(bql_locked() && qemu_cpu_is_self(module.cpu));
+    int status = lq_tcg_arm_systick_unbind(&module.systick);
+    if (status || module.queue.count || module.queue.reserved) fail("owner detach", status ? status : -EINVAL);
+    timer_free(module.sentinel);module.sentinel = NULL;
+    qatomic_store_release(&module.ready, false);module.stopped = true;
+    module_log("[LQEMU_OWNED] detached owner=%d slices=%" PRIu64 " instructions=%" PRIu64
+        " events=%" PRIu64 " idle=%" PRIu64 " native=%" PRIu64 " rates=%" PRIu64 " forwarded=%" PRIu64 " bindings=0\n",
+        qemu_get_thread_id(), module.slices, module.instructions, module.events, module.idle_cycles, module.native_dispatches, module.changes, module.forwarded);
+}
+void icount_start_warp_timer(void)
+{
+    if (!qatomic_read(&module.ready)) {lq_retained_start_warp_timer();return;}
+    if (qemu_get_thread_id() != module.owner) lqemu_inproc_kicked();
+    else if (qatomic_read(&module.cpu->running)) lq_tcg_request_exit(module.cpu);
+}
+static void rate_changed(void)
+{
+    if (!qatomic_read(&module.ready)) return;
+    qatomic_inc(&module.changes);
+    if (qemu_get_thread_id() == module.owner && qatomic_read(&module.cpu->running)) lq_tcg_request_exit(module.cpu);
+    else lqemu_inproc_kicked();
+}
+void __wrap_icount_set_ps_per_inst(double value) {__real_icount_set_ps_per_inst(value);rate_changed();}
+void __wrap_icount_set_time_dilation(double value) {__real_icount_set_time_dilation(value);rate_changed();}

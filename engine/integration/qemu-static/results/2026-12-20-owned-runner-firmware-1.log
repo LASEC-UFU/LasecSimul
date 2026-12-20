@@ -1,0 +1,223 @@
+[Core] IPC escutando em 'lasecsimul-board-24704'
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/ssd1306.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/sh1107.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/hd44780.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/aip31068_i2c.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/ili9341.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/st7735.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/st7789.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/gc9a01a.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/pcf8833.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/pcd8544.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/ks0108.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/max72xx_matrix.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/ws2812.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/servo.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/audio_out.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/transformer.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/diac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/scr.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/triac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/bjt.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/mosfet.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-complex/jfet.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/buffer.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/and_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/or_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/xor_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/counter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/bin_counter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/full_adder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/magnitude_comp.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/shift_reg.lsdevice declara abiVersion 4.3, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/function.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/flipflop_d.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/flipflop_t.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/flipflop_rs.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/flipflop_jk.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/latch_d.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/memory.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/dynamic_memory.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/i2c_ram.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/mux.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/demux.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/bcd_to_dec.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/dec_to_bcd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/bcd_to_7seg.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/i2c_to_parallel.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/adc.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/dac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/seven_segment_bcd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/lm555.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/subtractor.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/multiplier.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/divider.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/shifter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/negator.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/minmax.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/absolute.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/bit_adder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/register.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/random.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/decoder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/priority_encoder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-logic/bit_selector.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-sensors/ldr.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-sensors/thermistor.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-sensors/rtd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-sensors/thermocouple.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-sensors/strain.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-sensors/sr04.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-sensors/dht22.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-sensors/ds1621.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-sensors/ds18b20.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-peripherals/ky023.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-peripherals/ky040.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-peripherals/touchpad.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-peripherals/ds1307.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-peripherals/serialterm.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-peripherals/lasecplot.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-peripherals/serialport.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-peripherals/sdcard.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\devices\simulide-peripherals/esp01.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\mcu-adapters\espressif-esp32/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\mcu-adapters\espressif-esp32s3/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[GlobalPluginCache] C:\SourceCode\LasecSimul\mcu-adapters\st-stm32f405/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+[LQEMU_HOST] start 000002B1C2CD9BE0 thread=29256
+[LQEMU_HOST] carregou 00007FFFC4060000 thread=29256
+[LQEMU_HOST] lqemu_main entra 000002B1C2C812E0 thread=28936
+[LQEMU_HOST] stop 000002B1C2CD9BE0 thread=28364
+[LQEMU_HOST] fibra criada 000002B1CD9DC8D0 thread=28364
+[LQEMU_HOST] fibra encerrando 000002B1C2CD9BE0 thread=28364
+[LQEMU_HOST] fibra finalizada 000002B1C2CD9BE0 thread=28364
+[LQEMU_HOST] shutdown 000002B1C2CD9BE0 thread=28364
+[LQEMU_HOST] shutdown pedido 000002B1C2CD9BE0 thread=28364
+[LQEMU_HOST] lqemu_main voltou 000002B1C2C812E0 thread=28936
+[LQEMU_HOST] main thread joined 000002B1C2CD9BE0 thread=28364
+[LQEMU_HOST] release 000002B1C2CD9BE0 thread=28364
+[LQEMU_HOST] stop 000002B1C2CD9BE0 thread=29256
+[LQEMU_HOST] release 000002B1C2CD9BE0 thread=29256
+[LQEMU_HOST] destrutor 000002B1C2CD9BE0 thread=29256
+[LQEMU_HOST] release 000002B1C2CD9BE0 thread=29256
+[LQEMU_HOST] start 000002B1C3037A00 thread=29256
+[LQEMU_HOST] carregou 00007FFFC1640000 thread=29256
+[LQEMU_HOST] lqemu_main entra 000002B1C2C80320 thread=14920
+[LQEMU_HOST] fibra criada 000002B1CD9DBE30 thread=28364
+[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core
+[LQEMU_HOST] stop 000002B1C3037A00 thread=28364
+[LQEMU_HOST] fibra encerrando 000002B1C3037A00 thread=28364
+[LQEMU_OWNED] detached owner=28364 slices=16097 instructions=18295687 events=633 idle=16921049 native=14762 rates=9 forwarded=3 bindings=0
+[LQEMU_HOST] fibra finalizada 000002B1C3037A00 thread=28364
+[LQEMU_HOST] shutdown 000002B1C3037A00 thread=28364
+[LQEMU_HOST] shutdown pedido 000002B1C3037A00 thread=28364
+[LQEMU_HOST] lqemu_main voltou 000002B1C2C80320 thread=14920
+[LQEMU_HOST] main thread joined 000002B1C3037A00 thread=28364
+[LQEMU_HOST] release 000002B1C3037A00 thread=28364
+[LQEMU_HOST] stop 000002B1C3037A00 thread=29256
+[LQEMU_HOST] release 000002B1C3037A00 thread=29256
+[LQEMU_HOST] destrutor 000002B1C3037A00 thread=29256
+[LQEMU_HOST] release 000002B1C3037A00 thread=29256
+[LQEMU_HOST] start 000002B1CEF0F380 thread=29256
+[LQEMU_HOST] carregou 00007FFFBEC20000 thread=29256
+[LQEMU_HOST] lqemu_main entra 000002B1C2EEB8B0 thread=27108
+[LQEMU_HOST] fibra criada 000002B1CD9D9E50 thread=28364
+[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core
+[LQEMU_HOST] stop 000002B1CEF0F380 thread=28364
+[LQEMU_HOST] fibra encerrando 000002B1CEF0F380 thread=28364
+[LQEMU_OWNED] detached owner=28364 slices=16185 instructions=18299031 events=721 idle=31718606 native=18375 rates=9 forwarded=3 bindings=0
+[LQEMU_HOST] fibra finalizada 000002B1CEF0F380 thread=28364
+[LQEMU_HOST] shutdown 000002B1CEF0F380 thread=28364
+[LQEMU_HOST] shutdown pedido 000002B1CEF0F380 thread=28364
+[LQEMU_HOST] lqemu_main voltou 000002B1C2EEB8B0 thread=27108
+[LQEMU_HOST] main thread joined 000002B1CEF0F380 thread=28364
+[LQEMU_HOST] release 000002B1CEF0F380 thread=28364
+[LQEMU_HOST] stop 000002B1CEF0F380 thread=29256
+[LQEMU_HOST] release 000002B1CEF0F380 thread=29256
+[LQEMU_HOST] destrutor 000002B1CEF0F380 thread=29256
+[LQEMU_HOST] release 000002B1CEF0F380 thread=29256
+[LQEMU_HOST] start 000002B1CEEF3AE0 thread=29256
+[LQEMU_HOST] carregou 00007FFF9C6C0000 thread=29256
+[LQEMU_HOST] lqemu_main entra 000002B1C2EEA9D0 thread=27712
+[LQEMU_HOST] fibra criada 000002B1CD9DAE40 thread=28364
+[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core
+[LQEMU_HOST] stop 000002B1CEEF3AE0 thread=28364
+[LQEMU_HOST] fibra encerrando 000002B1CEEF3AE0 thread=28364
+[LQEMU_OWNED] detached owner=28364 slices=16109 instructions=18296143 events=645 idle=18898894 native=15245 rates=9 forwarded=3 bindings=0
+[LQEMU_HOST] fibra finalizada 000002B1CEEF3AE0 thread=28364
+[LQEMU_HOST] shutdown 000002B1CEEF3AE0 thread=28364
+[LQEMU_HOST] shutdown pedido 000002B1CEEF3AE0 thread=28364
+[LQEMU_HOST] lqemu_main voltou 000002B1C2EEA9D0 thread=27712
+[LQEMU_HOST] main thread joined 000002B1CEEF3AE0 thread=28364
+[LQEMU_HOST] release 000002B1CEEF3AE0 thread=28364
+[LQEMU_HOST] stop 000002B1CEEF3AE0 thread=29256
+[LQEMU_HOST] release 000002B1CEEF3AE0 thread=29256
+[LQEMU_HOST] destrutor 000002B1CEEF3AE0 thread=29256
+[LQEMU_HOST] release 000002B1CEEF3AE0 thread=29256
+[LQEMU_HOST] start 000002B1CEF6F1C0 thread=29256
+[LQEMU_HOST] carregou 00007FFF99CA0000 thread=29256
+[LQEMU_HOST] lqemu_main entra 000002B1C2EEB370 thread=27724
+[LQEMU_HOST] fibra criada 000002B1CD9DA3A0 thread=28364
+[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core
+[LQEMU_HOST] stop 000002B1CEF6F1C0 thread=28364
+[LQEMU_HOST] fibra encerrando 000002B1CEF6F1C0 thread=28364
+[LQEMU_OWNED] detached owner=28364 slices=16106 instructions=18296029 events=642 idle=18294107 native=15097 rates=9 forwarded=3 bindings=0
+[LQEMU_HOST] fibra finalizada 000002B1CEF6F1C0 thread=28364
+[LQEMU_HOST] shutdown 000002B1CEF6F1C0 thread=28364
+[LQEMU_HOST] shutdown pedido 000002B1CEF6F1C0 thread=28364
+[LQEMU_HOST] lqemu_main voltou 000002B1C2EEB370 thread=27724
+[LQEMU_HOST] main thread joined 000002B1CEF6F1C0 thread=28364
+[LQEMU_HOST] release 000002B1CEF6F1C0 thread=28364
+[LQEMU_HOST] stop 000002B1CEF6F1C0 thread=29256
+[LQEMU_HOST] release 000002B1CEF6F1C0 thread=29256
+[LQEMU_HOST] destrutor 000002B1CEF6F1C0 thread=29256
+[LQEMU_HOST] release 000002B1CEF6F1C0 thread=29256
+[LQEMU_HOST] start 000002B1CEEF2AF0 thread=29256
+[LQEMU_HOST] carregou 00007FFF97280000 thread=29256
+[LQEMU_HOST] lqemu_main entra 000002B1D01BBBD0 thread=27436
+[LQEMU_HOST] fibra criada 000002B1CD9D9E50 thread=28364
+[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core
+[LQEMU_HOST] stop 000002B1CEEF2AF0 thread=28364
+[LQEMU_HOST] fibra encerrando 000002B1CEEF2AF0 thread=28364
+[LQEMU_OWNED] detached owner=28364 slices=16099 instructions=18295763 events=635 idle=17269573 native=14846 rates=9 forwarded=3 bindings=0
+[LQEMU_HOST] fibra finalizada 000002B1CEEF2AF0 thread=28364
+[LQEMU_HOST] shutdown 000002B1CEEF2AF0 thread=28364
+[LQEMU_HOST] shutdown pedido 000002B1CEEF2AF0 thread=28364
+[LQEMU_HOST] lqemu_main voltou 000002B1D01BBBD0 thread=27436
+[LQEMU_HOST] main thread joined 000002B1CEEF2AF0 thread=28364
+[LQEMU_HOST] release 000002B1CEEF2AF0 thread=28364
+[LQEMU_HOST] stop 000002B1CEEF2AF0 thread=29256
+[LQEMU_HOST] release 000002B1CEEF2AF0 thread=29256
+[LQEMU_HOST] destrutor 000002B1CEEF2AF0 thread=29256
+[LQEMU_HOST] release 000002B1CEEF2AF0 thread=29256
+[LQEMU_HOST] start 000002B1D01B06C0 thread=29256
+[LQEMU_HOST] carregou 00007FFF79C10000 thread=29256
+[LQEMU_HOST] lqemu_main entra 000002B1D01BA270 thread=29356
+[LQEMU_HOST] fibra criada 000002B1CD9DB8E0 thread=28364
+[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core
+[LQEMU_HOST] stop 000002B1D01B06C0 thread=28364
+[LQEMU_HOST] fibra encerrando 000002B1D01B06C0 thread=28364
+[LQEMU_OWNED] detached owner=28364 slices=16094 instructions=18295573 events=630 idle=16278563 native=14605 rates=9 forwarded=3 bindings=0
+[LQEMU_HOST] fibra finalizada 000002B1D01B06C0 thread=28364
+[LQEMU_HOST] shutdown 000002B1D01B06C0 thread=28364
+[LQEMU_HOST] shutdown pedido 000002B1D01B06C0 thread=28364
+[LQEMU_HOST] lqemu_main voltou 000002B1D01BA270 thread=29356
+[LQEMU_HOST] main thread joined 000002B1D01B06C0 thread=28364
+[LQEMU_HOST] release 000002B1D01B06C0 thread=28364
+[LQEMU_HOST] stop 000002B1D01B06C0 thread=29256
+[LQEMU_HOST] release 000002B1D01B06C0 thread=29256
+[LQEMU_HOST] destrutor 000002B1D01B06C0 thread=29256
+[LQEMU_HOST] release 000002B1D01B06C0 thread=29256
+[LQEMU_HOST] start 000002B1CD6005E0 thread=29256
+[LQEMU_HOST] carregou 00007FFF3FEC0000 thread=29256
+[LQEMU_HOST] lqemu_main entra 000002B1D01BAEB0 thread=2300
+[LQEMU_HOST] fibra criada 000002B1CD9DA3A0 thread=28364
+[LQEMU_OWNED] attached owner=28364 clock=rational SysTick=Core
+[LQEMU_HOST] stop 000002B1CD6005E0 thread=28364
+[LQEMU_HOST] fibra encerrando 000002B1CD6005E0 thread=28364
+[LQEMU_OWNED] detached owner=28364 slices=16091 instructions=18295459 events=627 idle=15812477 native=14492 rates=9 forwarded=3 bindings=0
+[LQEMU_HOST] fibra finalizada 000002B1CD6005E0 thread=28364
+[LQEMU_HOST] shutdown 000002B1CD6005E0 thread=28364
+[LQEMU_HOST] shutdown pedido 000002B1CD6005E0 thread=28364
+[LQEMU_HOST] lqemu_main voltou 000002B1D01BAEB0 thread=2300
+[LQEMU_HOST] main thread joined 000002B1CD6005E0 thread=28364
+[LQEMU_HOST] release 000002B1CD6005E0 thread=28364

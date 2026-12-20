@@ -12,6 +12,14 @@ static LqTcgPtimerCore *core_find(ptimer_state *s)
 }
 static void core_owner(LqTcgPtimerCore *r)
 {
+#ifdef _WIN32
+    if (!bql_locked() || !qemu_thread_is_self(&r->owner)) {
+        char message[192];DWORD written;
+        snprintf(message, sizeof(message), "[LQEMU_OWNED] ptimer owner current=%lu expected=%lu bql=%d\n",
+                 (unsigned long)GetCurrentThreadId(), (unsigned long)r->owner.tid, bql_locked());
+        WriteFile(GetStdHandle(STD_ERROR_HANDLE), message, (DWORD)strlen(message), &written, NULL);
+    }
+#endif
     g_assert(bql_locked() && qemu_thread_is_self(&r->owner));
 }
 static int core_event_status(LqEventStatus status)
