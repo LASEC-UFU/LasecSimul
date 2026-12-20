@@ -6140,3 +6140,74 @@ registro da tabela LqCpuEngine, criação/destruição completa e execução na
 thread do Core. O produtor não foi integrado aos EXE/DLL aceitos nem reduz
 o escopo das demais etapas. O aceite das cinco velocidades do sistema
 inteiro, incluindo áudio/DMA e múltiplas placas, continua aberto.
+
+### Continuação: pré-validação externa do snapshot sem restauração (20/12/2026)
+
+[M] `lq_tcg_arm_snapshot_envelope`, em `arm_snapshot_envelope.c`, confere
+a estrutura externa antes de expor views das cinco seções. Usa a mesma
+guarda de dona/modelo do produtor, agora compartilhada por
+`arm_snapshot_internal.h` e `arm_snapshot.c`. Não aloca canais de migração,
+não invoca hooks VMState e não altera CPU, controladores, memória ou relógio.
+A view só é publicada quando toda a pré-validação termina com sucesso;
+qualquer recusa preserva todos os bytes do output. Entrada/output sobrepostos
+também são recusados. As views tomam emprestado o buffer, que deve continuar
+vivo e imutável durante seu uso.
+
+São conferidos magic, versão própria, tamanhos, quantidade de seções,
+halt reason/booleanos, nome completo do modelo com padding zero, features,
+quantidades de IRQs/bits de prioridade/regiões MPU e períodos atuais dos
+clocks. Timestamp futuro ou fora do intervalo assinado é recusado. O
+deslocamento calculado é o instante compartilhado atual menos o instante
+salvo; ciclos locais continuam sendo apenas metadados do snapshot. Cada
+seção precisa ter tag/ordem e versão nativa exatas, reservado zero, tamanho
+não nulo dentro do buffer e sentinela final zero, sem bytes extras ao fim.
+Os códigos distinguem argumento/contexto inválido, tamanho excessivo,
+formato malformado, versão não suportada, incompatibilidade de modelo/clock
+e timestamp fora do intervalo.
+
+**Sucesso nessa função não autoriza `vmstate_load_state`.** O conteúdo
+nativo das seções ainda não é validado. A fixture torna essa limitação
+explícita: altera a prioridade de reset do NVIC para um valor inválido e
+confere que a estrutura externa ainda passa, sem enviar o payload adulterado
+ao loader. Validação de campos/subseções, compatibilidade completa dos
+clocks, defaults omitidos, aplicação e restauração em outro instante seguem
+pendentes. O load completo precisará copiar/validar os conteúdos antes de
+qualquer mutação, inclusive para impedir que alterações no buffer emprestado
+entre verificação e uso comprometam a restauração.
+
+[M] O ensaio cobre **40.676 recusas por configuração**: todos os prefixos
+dos quatro snapshots, também com tamanho total adulterado para coincidir
+com o prefixo; mutações de cada byte de identidade/modelo/clock, cabeçalhos
+das cinco seções e sentinelas; timestamp futuro, trailing bytes, contexto
+inválido e preservação integral do output. Ao final, o save reproduz os
+bytes originais, e os contadores de chamadas VMState confirmam que a
+pré-validação não chamou save/load nativos. A parte normal do probe mantém
+os dois roundtrips diagnósticos de blobs confiáveis no mesmo instante.
+
+[M] Passaram **81.776 verificações em cada relógio**, legado e racional.
+Seis controles novos detectam aceitação indevida de magic/clock e alteração
+do output ao recusar. Também foram repetidos os seis controles do produtor
+(ciclos adulterados, NVIC omitido e destino curto modificado), todos com
+falha específica e sem timeout. As regressões passaram com **313 checks
+de reset e 93 de operações atômicas por relógio**. O resumo
+`2026-12-20-tcg-envelope-campaign.json` vincula **18 relatórios finais**,
+observações e drivers por hash; os oito payloads dos casos positivos são
+preservados nos próprios relatórios.
+
+O primeiro ensaio assumia que uma instrução WFI bastaria para publicar
+um instante compartilhado posterior. A execução foi recusada pelo assert
+da fixture, não pelo leitor. O rerun de inspeção registrou **saved=125 ns,
+now=125 ns, shift=0**. O clock compartilhado deste perfil não avançou nesse
+limite em que a CPU já estava adormecida. A fixture passou a executar um
+NOP em uma fatia ativa antes de WFI, conservando execução nativa real:
+**saved=125 ns, now=187 ns, shift=62 ns**. O oráculo Python cruza esses
+instantes com os cabeçalhos dos blobs e a telemetria de instruções. O novo
+total é cinco unidades nativas: MOVS/ADD, NOP, WFI e tentativa UDF.
+Os dois relatórios de desenvolvimento mantêm `passed=false`; a primeira
+fixture, fontes, binário, objetos e blobs estão congelados em
+`q9/dist-tcg-envelope-time-observation`, com índice e hashes conferidos.
+
+O backend público completo, load validado e aplicação com translação de
+SysTick/DWT ainda estão pendentes. Os EXE/DLL aceitos não foram modificados;
+essa camada não substitui o restante das etapas nem o aceite das cinco
+velocidades com áudio/DMA e múltiplas placas.

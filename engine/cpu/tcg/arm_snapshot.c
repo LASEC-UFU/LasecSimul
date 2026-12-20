@@ -11,7 +11,7 @@
 #include "migration/vmstate.h"
 #include "migration/qemu-file.h"
 #include "io/channel-buffer.h"
-#include "arm_snapshot.h"
+#include "arm_snapshot_internal.h"
 
 static int save_section(GByteArray *blob, unsigned tag,
                         const VMStateDescription *desc, void *opaque)
@@ -48,11 +48,11 @@ static int save_section(GByteArray *blob, unsigned tag,
     return status ? (status < 0 ? status : -EIO) : closed;
 }
 
-int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *needed)
+int lq_tcg_arm_snapshot_context(LqTcgArmRunner *runner, ARMv7MState **out)
 {
     LqTcgHostIo *io = runner ? runner->io : NULL;
     CPUState *cpu = io ? io->cpu : NULL;
-    if (!needed || !cpu || current_cpu != cpu || !qemu_cpu_is_self(cpu) ||
+    if (!out || !cpu || current_cpu != cpu || !qemu_cpu_is_self(cpu) ||
         !bql_locked() || qatomic_read(&cpu->running) || io->active ||
         icount_enabled() != ICOUNT_PRECISE || replay_mode != REPLAY_MODE_NONE ||
         cpu->icount_budget < 0 || cpu->icount_extra < 0 ||
@@ -90,6 +90,28 @@ int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *need
         resettable_is_in_reset(OBJECT(systick)) || resettable_is_in_reset(OBJECT(dwt))) {
         return -ENOTSUP;
     }
+    *out = system;
+    return 0;
+}
+
+int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *needed)
+{
+    if (!needed) {
+        return -EINVAL;
+    }
+    ARMv7MState *system;
+    int status = lq_tcg_arm_snapshot_context(runner, &system);
+    if (status) {
+        return status;
+    }
+    LqTcgHostIo *io = runner->io;
+    CPUState *cpu = io->cpu;
+    ARMCPU *arm = system->cpu;
+    CPUARMState *env = &arm->env;
+    SysTickState *systick = &system->systick[M_REG_NS];
+    ARMv7MDwtState *dwt = &system->dwt;
+    const char *model = object_get_typename(OBJECT(cpu));
+    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     uint8_t header[LQ_TCG_ARM_SNAPSHOT_HEADER] = {0};
     memcpy(header, "LQARMSS", 7);
     stl_be_p(header + 8, LQ_TCG_ARM_SNAPSHOT_VERSION);
@@ -117,7 +139,6 @@ int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *need
         DEVICE_GET_CLASS(dwt)->vmsd,
     };
     void *objects[] = {cpu, arm, env->nvic, systick, dwt};
-    int status = 0;
     for (unsigned i = 0; i < G_N_ELEMENTS(descs) && !status; ++i) {
         status = save_section(blob, i + 1, descs[i], objects[i]);
     }

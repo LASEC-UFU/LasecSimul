@@ -27,6 +27,9 @@ static LqTcgArmRunner runner;
 static unsigned checks, phase, calls, saved, control;
 static uint64_t delivered, raw_start;
 static bool initialized, ready, done;
+static unsigned envelope_cases, native_saves, native_loads;
+static uint8_t *past_snapshot;
+static size_t past_length;
 #define CHECK(x) do { if (!(x)) { fprintf(stderr,"TCG snapshot check %d: %s\n",__LINE__,#x); abort(); } ++checks; } while (0)
 int __real_tcg_cpu_exec(CPUState *cpu);
 int __wrap_tcg_cpu_exec(CPUState *cpu);
@@ -34,6 +37,10 @@ int __real_lq_tcg_arm_save(LqTcgArmRunner *,void *,size_t,size_t *);
 int __wrap_lq_tcg_arm_save(LqTcgArmRunner *,void *,size_t,size_t *);
 int __real_vmstate_save_state(QEMUFile *,const VMStateDescription *,void *,JSONWriter *);
 int __wrap_vmstate_save_state(QEMUFile *,const VMStateDescription *,void *,JSONWriter *);
+int __real_vmstate_load_state(QEMUFile *,const VMStateDescription *,void *,int);
+int __wrap_vmstate_load_state(QEMUFile *,const VMStateDescription *,void *,int);
+int __real_lq_tcg_arm_snapshot_envelope(LqTcgArmRunner *,const void *,size_t,LqTcgArmSnapshotView *);
+int __wrap_lq_tcg_arm_snapshot_envelope(LqTcgArmRunner *,const void *,size_t,LqTcgArmSnapshotView *);
 int __wrap_lq_tcg_arm_save(LqTcgArmRunner *r,void *buf,size_t size,size_t *needed)
 {
     int status=__real_lq_tcg_arm_save(r,buf,size,needed);
@@ -43,8 +50,23 @@ int __wrap_lq_tcg_arm_save(LqTcgArmRunner *r,void *buf,size_t size,size_t *neede
 }
 int __wrap_vmstate_save_state(QEMUFile *f,const VMStateDescription *desc,void *o,JSONWriter *j)
 {
+    ++native_saves;
     if (control==2 && !strcmp(desc->name,"armv7m_nvic")) return 0;
     return __real_vmstate_save_state(f,desc,o,j);
+}
+int __wrap_vmstate_load_state(QEMUFile *f,const VMStateDescription *desc,void *o,int version)
+{
+    ++native_loads; return __real_vmstate_load_state(f,desc,o,version);
+}
+int __wrap_lq_tcg_arm_snapshot_envelope(LqTcgArmRunner *r,const void *buf,size_t size,LqTcgArmSnapshotView *out)
+{
+    int status=__real_lq_tcg_arm_snapshot_envelope(r,buf,size,out);
+    if (buf && size>=160 && size<=UINT32_MAX && ((const uint8_t *)buf)[0]!='L') {
+        if (control==4) return 0;
+        if (control==6 && status && out) memset(out,0,sizeof(*out));
+    }
+    if (control==5 && status==-EXDEV && buf && size>=160 && ((const uint8_t *)buf)[64]!=((const uint8_t *)past_snapshot)[64]) return 0;
+    return status;
 }
 static uint32_t read_host(void *o,uint32_t a,unsigned s,uint64_t c,LqMmioResult *r){CHECK(false);return 0;}
 static void write_host(void *o,uint32_t a,uint32_t v,unsigned s,uint64_t c,LqMmioResult *r){CHECK(false);}
@@ -63,6 +85,93 @@ static uint32_t get(CPUState *cpu,hwaddr a)
 static void put(CPUState *cpu,hwaddr a,uint32_t value)
 {
     uint8_t bytes[4]; stl_le_p(bytes,value); CHECK(address_space_write(cpu_get_address_space(cpu,0),a,MEMTXATTRS_UNSPECIFIED,bytes,4)==MEMTX_OK);
+}
+static void reject_envelope(const void *buf,size_t length,int expected,const char *label)
+{
+    LqTcgArmSnapshotView out,before;
+    memset(&out,0xa5,sizeof(out)); memcpy(&before,&out,sizeof(out));
+    int status=lq_tcg_arm_snapshot_envelope(&runner,buf,length,&out);
+    if (status!=expected) {
+        printf("TCG envelope refusal: case=%s status=%d expected=%d\n",label,status,expected); fflush(stdout);
+    }
+    if (memcmp(&out,&before,sizeof(out))) {
+        printf("TCG envelope refusal: case=%s output_modified=1\n",label); fflush(stdout);
+    }
+    CHECK(status==expected); CHECK(!memcmp(&out,&before,sizeof(out))); ++envelope_cases;
+}
+static void check_envelopes(CPUState *cpu,const uint8_t *buf,size_t length,unsigned index)
+{
+    unsigned saves=native_saves,loads=native_loads;
+    uint64_t raw=icount_get_raw(),cycles=bridge.cycles;
+    int64_t now=qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    LqTcgArmSnapshotView view;
+    CHECK(lq_tcg_arm_snapshot_envelope(&runner,buf,length,&view)==0);
+    CHECK(view.data==buf && view.size==length && view.saved_ns==ldq_be_p(buf+24));
+    CHECK(view.cycles==cycles && view.shift_ns==0 && view.event_register==ldl_be_p(buf+44));
+    CHECK(view.halt_reason==ldl_be_p(buf+40) && view.crash_occurred==ldl_be_p(buf+48));
+    CHECK(lq_tcg_arm_snapshot_envelope(&runner,buf,length,NULL)==-EINVAL);
+    reject_envelope(NULL,length,-EINVAL,"null");
+    reject_envelope(buf,SIZE_MAX,-E2BIG,"huge");
+    uint8_t *changed=g_malloc(length+1); memcpy(changed,buf,length);
+    for (unsigned i=0;i<8;++i) {
+        changed[i]^=1; reject_envelope(changed,length,-EBADMSG,"magic"); changed[i]^=1;
+    }
+    for (unsigned i=8;i<12;++i) {
+        changed[i]^=1; reject_envelope(changed,length,-EPROTONOSUPPORT,"version"); changed[i]^=1;
+    }
+    for (unsigned i=12;i<24;++i) {
+        changed[i]^=1; reject_envelope(changed,length,-EBADMSG,"header"); changed[i]^=1;
+    }
+    for (unsigned i=52;i<160;++i) {
+        changed[i]^=1; reject_envelope(changed,length,-EXDEV,i>=64 && i<88 ? "clock" : "model"); changed[i]^=1;
+    }
+    for (unsigned offset=40;offset<=48;offset+=4) {
+        stl_be_p(changed+offset,offset==40 ? 4 : 2); reject_envelope(changed,length,-EBADMSG,"state-flags");
+        memcpy(changed+offset,buf+offset,4);
+    }
+    stq_be_p(changed+24,(uint64_t)now+1); reject_envelope(changed,length,-ERANGE,"future");
+    stq_be_p(changed+24,UINT64_MAX); reject_envelope(changed,length,-ERANGE,"signed-overflow");
+    memcpy(changed+24,buf+24,8);
+    for (size_t n=0;n<length;++n) {
+        reject_envelope(buf,n,-EBADMSG,"prefix");
+        if (n>=160) {
+            stl_be_p(changed+12,n); reject_envelope(changed,n,-EBADMSG,"framed-prefix");
+        }
+    }
+    memcpy(changed+12,buf+12,4);
+    size_t at=160;
+    for (unsigned section=0;section<5;++section) {
+        uint32_t n=ldl_be_p(buf+at+8);
+        CHECK(view.sections[section].data==buf+at+16 && view.sections[section].size==n);
+        CHECK(view.sections[section].tag==section+1 && view.sections[section].version==ldl_be_p(buf+at+4));
+        for (unsigned i=0;i<16;++i) {
+            changed[at+i]^=1;
+            reject_envelope(changed,length,i>=4 && i<8 ? -EPROTONOSUPPORT : -EBADMSG,"section-header");
+            changed[at+i]^=1;
+        }
+        changed[at+15+n]=1; reject_envelope(changed,length,-EBADMSG,"sentinel"); changed[at+15+n]=0;
+        at+=16+n;
+    }
+    changed[length]=0; stl_be_p(changed+12,length+1);
+    reject_envelope(changed,length+1,-EBADMSG,"trailing"); memcpy(changed+12,buf+12,4);
+    CHECK(lq_tcg_arm_snapshot_envelope(&runner,changed,length,(LqTcgArmSnapshotView *)changed)==-EINVAL);
+    CHECK(!memcmp(changed,buf,length));
+    bridge.active=true; reject_envelope(buf,length,-EINVAL,"active"); bridge.active=false;
+    bql_unlock(); reject_envelope(buf,length,-EINVAL,"unlocked"); bql_lock();
+    /* A valid envelope says nothing about the native body. Deliberately bad
+     * NVIC reset priority still passes this layer; NEVER decode this payload. */
+    size_t nvic_offset=view.sections[2].data-buf;
+    changed[nvic_offset+6]=changed[nvic_offset+7]=0;
+    CHECK(lq_tcg_arm_snapshot_envelope(&runner,changed,length,&view)==0);
+    if (index==2) {
+        CHECK(past_snapshot && lq_tcg_arm_snapshot_envelope(&runner,past_snapshot,past_length,&view)==0);
+        printf("TCG envelope later: saved=%" PRIu64 " now=%" PRId64 " shift=%" PRId64 " cycles=2\n",view.saved_ns,now,view.shift_ns); fflush(stdout);
+        CHECK(view.shift_ns>0 && view.shift_ns==now-(int64_t)view.saved_ns && view.cycles==2);
+    }
+    CHECK(native_saves==saves && native_loads==loads);
+    CHECK(raw==(uint64_t)icount_get_raw() && cycles==bridge.cycles && now==qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
+    size_t again_size=0; CHECK(lq_tcg_arm_save(&runner,changed,length,&again_size)==0 && again_size==length);
+    CHECK(!memcmp(changed,buf,length)); g_free(changed);
 }
 static uint8_t *snapshot(CPUState *cpu,size_t *length,unsigned index)
 {
@@ -100,6 +209,8 @@ static uint8_t *snapshot(CPUState *cpu,size_t *length,unsigned index)
     CHECK(at==needed && raw==(uint64_t)icount_get_raw() && bridge.cycles==cycles);
     CHECK(qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL)==now && cpu->icount_budget==budget);
     CHECK(get(cpu,DATA)==0x12345678);
+    if (!index) { past_snapshot=g_memdup2(buf,needed); past_length=needed; }
+    check_envelopes(cpu,buf,needed,index);
     const char *directory=getenv("LQEMU_TCG_SNAPSHOT_DIR"); CHECK(directory);
     char *path=g_strdup_printf("%s/snapshot-%u.bin",directory,index);
     CHECK(g_file_set_contents(path,(const char *)buf,needed,NULL)); g_free(path);
@@ -160,6 +271,10 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
            phase,result.result.cycles,result.result.instructions,raw_before,(uint64_t)icount_get_raw()-raw_start); fflush(stdout);
     delivered+=result.result.cycles;
     if (phase==0 && delivered<2) return result.native.exception;
+    if (phase==1 && result.result.stop==LQ_STOP_BUDGET) {
+        CHECK(delivered==1 && result.result.instructions==1);
+        return result.native.exception;
+    }
     bql_lock();
     CHECK(result.result.stop==(phase==0 ? LQ_STOP_BUDGET : phase==1 ? LQ_STOP_SLEEP : LQ_STOP_FAULT));
     size_t length; uint8_t *buf=snapshot(cpu,&length,phase==0 ? 0 : phase+1);
@@ -196,17 +311,20 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
 }
 int qemu_default_main(void)
 {
-    int status=qemu_main_loop(); CHECK(done && saved==4 && (uint64_t)icount_get_raw()-raw_start==4);
-    qemu_cleanup(status); printf("TCG snapshot save: checks=%u snapshots=4 trusted_roundtrips=2 native_instructions=4\n",checks); return status;
+    int status=qemu_main_loop(); CHECK(done && saved==4 && (uint64_t)icount_get_raw()-raw_start==5);
+    g_free(past_snapshot); qemu_cleanup(status);
+    printf("TCG snapshot envelope: cases=%u later=1 body_validation=0\n",envelope_cases);
+    printf("TCG snapshot save: checks=%u snapshots=4 trusted_roundtrips=2 native_instructions=5\n",checks); return status;
 }
 int (*qemu_main)(void)=qemu_default_main;
 int main(int argc,char **argv)
 {
     qemu_init(argc,argv); CHECK(first_cpu && !CPU_NEXT(first_cpu));
     const char *mode=getenv("LQEMU_TCG_SNAPSHOT_CONTROL");
-    control=mode&&!strcmp(mode,"cycles") ? 1 : mode&&!strcmp(mode,"omit-nvic") ? 2 : mode&&!strcmp(mode,"partial-write") ? 3 : 0;
+    control=mode&&!strcmp(mode,"cycles") ? 1 : mode&&!strcmp(mode,"omit-nvic") ? 2 : mode&&!strcmp(mode,"partial-write") ? 3 :
+        mode&&!strcmp(mode,"envelope-magic") ? 4 : mode&&!strcmp(mode,"envelope-clock") ? 5 : mode&&!strcmp(mode,"envelope-output") ? 6 : 0;
     size_t needed=12345; CHECK(lq_tcg_arm_save(&runner,NULL,0,&needed)==-EINVAL && needed==12345);
-    const uint8_t code[]={7,0x20,1,0x30,0xfe,0xe7},wfi[]={0x30,0xbf,0xfe,0xe7},udf[]={0,0xde};
+    const uint8_t code[]={7,0x20,1,0x30,0xfe,0xe7},wfi[]={0,0xbf,0x30,0xbf,0xfe,0xe7},udf[]={0,0xde};
     CHECK(address_space_write(&address_space_memory,BASE,MEMTXATTRS_UNSPECIFIED,code,sizeof(code))==MEMTX_OK);
     CHECK(address_space_write(&address_space_memory,BASE+0x20,MEMTXATTRS_UNSPECIFIED,wfi,sizeof(wfi))==MEMTX_OK);
     CHECK(address_space_write(&address_space_memory,BASE+0x40,MEMTXATTRS_UNSPECIFIED,udf,sizeof(udf))==MEMTX_OK);

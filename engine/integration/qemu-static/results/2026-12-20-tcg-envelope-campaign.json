@@ -1,0 +1,127 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "file": "2026-12-20-tcg-envelope-legacy.json",
+      "sha256": "28a5ea8797b175312723c0068583f6dfe46842010769714462387c255d42f673",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-legacy-cycles.json",
+      "sha256": "860bbe2f2082d3e03478772d37a0e71bfdad48072faa63fed89869bdb9cdcd2d",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-legacy-omit-nvic.json",
+      "sha256": "54e554f99f727c7e0d9550f72127cc9eb9d5ec2366bffb457a6411f2027596c7",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-legacy-partial-write.json",
+      "sha256": "4ecf782c454f5d5a29b82f619337bb4a513929439494524af3b63bb2a19f70e2",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-legacy-envelope-magic.json",
+      "sha256": "5795fd09b9d9aea3e85c72d21cf023b63a31df0a2bedec6a75b9b971d6327fbe",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-legacy-envelope-clock.json",
+      "sha256": "73938665276b50a11248acdcd31b4d5e8100f15c37fe72d923de28f226901e80",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-legacy-envelope-output.json",
+      "sha256": "88d0b710f3eabb2760f626437ee25c6ba19542b8024a4375f723c1699536e42a",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-reset-legacy.json",
+      "sha256": "f4cd216430f58d2ac956ff8aac297ce6ba83947e1e56dfa8abd221e354620d63",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-atomic-legacy.json",
+      "sha256": "59cd8e35f96f9ea1c3fb79544d260692a437b20a0fdcc1054e3a578bfb74b9c1",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-rational.json",
+      "sha256": "2eb5877b1f58c5bb12689648c437b43b3120eedac6a5113e3158e13811eacd71",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-rational-cycles.json",
+      "sha256": "3d9ad53481721d05b3ac3e4e97fb69993a444cc64955ed3313fd8e979b081d81",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-rational-omit-nvic.json",
+      "sha256": "550c53a7d7c0ae5a4ebd23c65ebbd8bfa93faf669b2886090bb1a6cb26cff10a",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-rational-partial-write.json",
+      "sha256": "d047d648c3d51c672fe7f0bb01e55224d6d621aa5975cb216c84d6d7cd392314",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-rational-envelope-magic.json",
+      "sha256": "7d9e92cf6808db7fd3f1f516a4f569681f96138d4fee97295b0bb0ed48f0f2a6",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-rational-envelope-clock.json",
+      "sha256": "a22eca7516a90af268649dde342752e1c6f71ef630686adf801599a778421131",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-rational-envelope-output.json",
+      "sha256": "8d6ea3aee9ee52d0fbb47c7a6170cd0a2a9e165f029059101e2dd2df8b3a374c",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-reset-rational.json",
+      "sha256": "bf27539e0785df22767543e4c87cca591f406f5861cf845d300f556e2c4d174b",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-atomic-rational.json",
+      "sha256": "0930aca8334dd2f34c1f7fa58a3f73f73732d50f69010bc890248a06897b9991",
+      "expectedPass": true,
+      "valid": true
+    }
+  ],
+  "developmentObservations": [
+    {
+      "file": "2026-12-20-tcg-envelope-legacy-development.json",
+      "sha256": "048d8cbf231b33be9d370d85720a8b4b35d84bb2139732bb3627bc819a4f5056"
+    },
+    {
+      "file": "2026-12-20-tcg-envelope-legacy-time-inspection-development.json",
+      "sha256": "0fb4d7ac81007845b8b27214edd32f6b3e5a3e371ade40b7826c5823798945b7"
+    }
+  ],
+  "campaignSha256": "1a24364fe8bd8912e917ba8f9fe02b00189bf4238f23502161eb35a0a2ab5b4f",
+  "driverSha256": "b2239e4b037e80c964b6643143c0941f5ae41e01acf0274a37becc7bd3cc427c",
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+  "scope": "owner snapshot envelope compatibility/bounds/output preservation, producer controls and real Thumb/WFI/lockup/reset/atomic regressions; not native payload validation, public load, later-time restoration, production or complete CPU API"
+}

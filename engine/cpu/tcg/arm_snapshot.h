@@ -13,7 +13,32 @@
  * all other errors preserve both outputs. Success publishes the entire blob.
  * Native VMState sections use big endian and a trailing zero sentinel.
  * This experimental format is producer/model-specific, not a migration ABI.
- * Loading and validating external blobs is not implemented by this component.
+ * Loading native state is not implemented by this component.
  */
 int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *needed);
+
+typedef struct LqTcgArmSnapshotSection {
+    const uint8_t *data;
+    uint32_t size, version, tag;
+} LqTcgArmSnapshotSection;
+
+typedef struct LqTcgArmSnapshotView {
+    const uint8_t *data;
+    size_t size;
+    uint64_t saved_ns, cycles;
+    int64_t shift_ns;
+    uint32_t halt_reason, event_register, crash_occurred;
+    LqTcgArmSnapshotSection sections[LQ_TCG_ARM_SNAPSHOT_SECTIONS];
+} LqTcgArmSnapshotView;
+
+/* Nonmutating envelope preflight under the same owner/model guard as save.
+ * Checks header, current model/topology/clocks, timestamp, section versions,
+ * boundaries/order/reserved fields and trailing sentinels. Refusal preserves
+ * view. Success borrows buf: keep it alive and immutable while using the view.
+ * Overlapping input and output storage is refused.
+ * DOES NOT validate native payload contents or authorize vmstate_load_state.
+ * A complete load must validate/copy those contents before touching live state.
+ */
+int lq_tcg_arm_snapshot_envelope(LqTcgArmRunner *runner, const void *buf,
+                                size_t size, LqTcgArmSnapshotView *view);
 #endif
