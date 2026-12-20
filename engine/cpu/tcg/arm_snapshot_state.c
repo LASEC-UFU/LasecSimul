@@ -63,6 +63,8 @@ int lq_tcg_arm_snapshot_state(LqTcgArmRunner *runner, const void *buf,
     LqTcgClockSample current;
     if (!status) status = lq_tcg_clock_capture(CPU(system->cpu), &current);
     if (!status) status = lq_tcg_clock_translate(&view.clock, &current, &candidate->target_clock);
+    if (!status) status = lq_tcg_arm_snapshot_temporal(&view.clock, &candidate->target_clock,
+                                                     &candidate->controllers, &candidate->temporal);
     if (!status) {
         candidate->saved_clock = view.clock;
         candidate->pending_service = service(candidate->cpu.exception_index);

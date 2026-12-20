@@ -1,0 +1,95 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "file": "2026-12-20-tcg-temporal-legacy.json",
+      "sha256": "c61183c358bc51f8a68ef274dc999bcadc4e7a1cd1099780bc8ab207dadd2bdf",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-legacy-causal.json",
+      "sha256": "840ac169cedca38a7021696860eeb11d91d26d1599b2bfdb3647329b46d36a93",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-legacy-interval.json",
+      "sha256": "de50665cfa63c630d928ca21cf3e75972982d7d0bcfb98db0c09c916d749db86",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-legacy-fraction.json",
+      "sha256": "c0ac2c5aa8fb3e88e445609c5ca7cb51668924ebff78bfc19fcc4e55eb1d0929",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-legacy-output.json",
+      "sha256": "cfb5299d9c313a5b2287dd752f1b2c4415ab66f354749e2a4f8b4e90bb3d1d92",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-state-output-legacy.json",
+      "sha256": "1368225d67a8a07e60ef6b4fa4c7bbc37b383875c8080ba74690d3263fb08341",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-clock-restore-legacy.json",
+      "sha256": "23868e882dc8437fbef45383fbeecdb6a548aa8d8bbdf8b899ae9838993e4962",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-rational.json",
+      "sha256": "f0abf70e537c65bfb75df256eddaff9bd4f1c28dee5f4c3b7de625a557473a92",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-rational-causal.json",
+      "sha256": "7c01525965c923d23178782053c6cccd6395f0cb20cf9e697f4883b077c747b3",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-rational-interval.json",
+      "sha256": "f3f6130ce01e8b7f90b26e6881f400642468c248c2bf11ef30e6603640ce2147",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-rational-fraction.json",
+      "sha256": "9a884edacea3a500274d93c69a88a4d8a9e9010665f87982873430b601a1c15a",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-rational-output.json",
+      "sha256": "a4a6b053877621bd75f89e33820bcf8103d7fa403e97bea9d11ba86ec0ad8ad3",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-state-output-rational.json",
+      "sha256": "e762be863253aed5ed4d3427c8ec2f43296f4813dc4194d56182e1429607d7df",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-temporal-clock-restore-rational.json",
+      "sha256": "b01db0ec2977a318ed67ebf74ce44471ee6e9752082e270e4b5b296351ccb5e0",
+      "expectedPass": true,
+      "valid": true
+    }
+  ],
+  "campaignSha256": "c77fe10b4d476242cee74d8f7b4db576aee72b82dc71ae6d06c26ce67c25383c",
+  "driverSha256": "2538eabc0b02f57f3cb290cc37d89ea3bf021e06bedcdc1f14ea89d1f6a0ff95",
+  "oracleSha256": "5cce317dfcd9f7221cda597857af7be85b611e6b10f92a6091a61babbf0a1bdf",
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+  "inventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+  "scope": "causal SysTick/DWT timestamps, active native interval shapes and ceil Core-ps scheduling deadlines preserving fractional-origin shifts; due events and disabled histories; synthetic variants explicitly labeled; no event enqueue, complete timer load, production, full API or lifecycle"
+}

@@ -14,6 +14,21 @@ int lq_tcg_clock_translate(const LqTcgClockSample *saved,
                            const LqTcgClockSample *current,
                            LqTcgClockSample *out);
 
+typedef struct LqTcgClockDeadline {
+    int64_t edge_ps; /* Core scheduling edge, rounded up, never NEVER */
+    bool due, exact_ns_origin;
+} LqTcgClockDeadline;
+
+/* Rebase a native absolute-ns deadline into the current raw clock's Core-ps
+ * domain. Due events schedule at current time; historical timer fields remain
+ * separate. Requires a nonfuture exact global origin, not just its ns floor.
+ * Binary64 arithmetic is exact before the final ceiling to integer ps.
+ * exact_ns_origin says whether the native integer-ns shift alone preserves
+ * phase. Refusal preserves out. This does not enqueue or execute any event. */
+int lq_tcg_clock_deadline(const LqTcgClockSample *saved,
+                          const LqTcgClockSample *current, int64_t saved_ns,
+                          LqTcgClockDeadline *out);
+
 /* Native owner/BQL boundary, same context and lifetime guards as capture.
  * validate-only does not publish. Apply changes only the CPU's own timeline
  * (and its legacy diagnostic mirror), preserving global/bias/raw icount,

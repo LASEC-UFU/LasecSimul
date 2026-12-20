@@ -6652,3 +6652,76 @@ retomada, aplicação agregada e rollback. A função nova não publica o
 relógio calculado nem aplica CPU/NVIC/SysTick/DWT. Tabela LqCpuEngine,
 lifecycle, execução pela thread do Core e aceite das cinco velocidades
 do sistema inteiro continuam pendentes; não há promoção de produção.
+
+### Causalidade temporal e planejamento de deadlines em ps — 20/12/2026
+
+`arm_snapshot_temporal.c/.h` acrescenta validação temporal à leitura conjunta.
+O limite causal usa o maior entre tempo próprio e global salvos, incluindo
+bias: um acesso MMIO pode registrar DWT à frente do global compartilhado.
+`since_ns` do DWT e `last_event` do SysTick não podem ultrapassar esse limite.
+Os timestamps originais são recuperados antes da translação inteira em ns.
+
+No SysTick ativo, o intervalo precisa corresponder à duração inteira nativa
+de `max(delta, 1)` ou `delta + 1` períodos 32.32-ns. Essas são as formas
+produzidas pela política SysTick em icount preciso, incluindo espera de um
+período antes do reload e o período adicional do wrap. Não se exige
+`delta <= limit`: escrever RVR muda o próximo reload sem reiniciar a
+contagem atual. RVR zero pode coexistir temporariamente com um timer ativo.
+Timers desabilitados podem guardar um intervalo de uma frequência anterior;
+esse intervalo não é validado contra o período atual, pois não está na fila.
+
+`lq_tcg_clock_deadline` calcula a borda de agendamento no domínio bruto
+do relógio atual, em ps do Core. O cálculo usa a origem global completa,
+incluindo frações, antes de arredondar para cima à resolução inteira de ps.
+O caso real de origem 125 ns para 187,5 ns transforma a expiração 187 ns
+em **249500 ps**, e não 249000 ps. A flag `exact_ns_origin` informa se
+o deslocamento inteiro em ns conserva a fase; se for falsa, os campos
+projetados em ns dos controladores não autorizam aplicação direta.
+
+No racional, a translação trata ps e fase, inclusive empréstimo perto do
+limite do domínio. No legado, o acumulador binário exato também recebe a
+parte inteira do deadline. A multiplicação por 1000 usa dígitos de 32 bits,
+preservando subnormais e bits baixos até o teto final. Não depende de soma
+em double ou da precisão de long double. A borda precisa caber abaixo de
+`LQ_TIME_NEVER` do Core; overflow ou teto que alcance o sentinela retorna
+erro, sem alterar a saída.
+
+Uma expiração já vencida é aceita e planejada para a borda atual; o estado
+histórico necessário ao callback continua separado. Não há despacho,
+callback, publicação de relógio ou alteração da fila. O protótipo exige
+origem global não futura também na parte fracionária, além do floor em ns.
+Isso não constitui aceite final de uma política completa de load do sistema.
+
+A fixture adiciona cinco arquivos explicitamente **sintéticos**, derivados
+dos snapshots: DWT à frente do global mas dentro do tempo próprio, delta
+maior que o novo RVR, RVR zero ainda ativo, intervalo antigo de timer
+desabilitado e expiração vencida. Também confere o rebase do snapshot rico
+original na origem posterior real. Casos inválidos passam no leitor isolado
+de controladores e precisam falhar no conjunto, preservando a saída.
+`snapshot_temporal_oracle.py` usa Fraction independentemente para conferir
+causalidade, intervalos e bordas.
+
+[M] `2026-12-20-tcg-temporal-campaign.json` vincula **14 relatórios**:
+quatro positivos e dez controles detectados, sem timeout. Passaram
+**149.812 verificações por modo**, com dez planos temporais conferidos e
+cinco variantes sintéticas arquivadas por relógio. Os controles cobrem
+causalidade, intervalo, perda da origem fracionária e saída modificada.
+A preservação de saída da leitura conjunta também foi repetida, e as
+regressões do relógio próprio passam em **1.962 verificações por modo**.
+
+[M] `2026-12-20-tcg-temporal-deadline-edges.json` registra **213 verificações**
+nos quatro modos de arredondamento do host, incluindo nove casos adicionais
+de deadline em cada modo. Cobrem borda fracionária, evento vencido,
+subnormal que altera o teto em ps, origem futura dentro do mesmo ns,
+limites do Core e empréstimo que resgata uma borda próxima de NEVER.
+`2026-12-20-tcg-temporal-verification.json` confere os vínculos de fontes,
+headers, objetos e executáveis. As 681 fontes, os 720 includes do inventário
+aceito e os EXE/DLL/Core de produção permanecem iguais; não houve promoção
+de produção nem alteração da contagem das pendências de licença.
+
+Continuam pendentes aplicação dos timers com a origem fracionária,
+preservação completa de contagem/fase na retomada, coordenação dos eventos
+externos da placa, serviços pendentes e atomicidade/rollback do load. As
+bibliotecas de produção, tabela pública TCG, lifecycle e integração na
+thread do Core não foram promovidos por esse planejamento. O requisito
+das cinco velocidades de todo o sistema permanece aberto.

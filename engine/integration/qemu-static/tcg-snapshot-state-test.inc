@@ -7,18 +7,20 @@ int __wrap_lq_tcg_arm_snapshot_state(LqTcgArmRunner *,const void *,size_t,LqTcgA
 int __wrap_lq_tcg_arm_snapshot_state(LqTcgArmRunner *r,const void *buf,size_t size,LqTcgArmSnapshotState *out)
 {
     int status=__real_lq_tcg_arm_snapshot_state(r,buf,size,out);
-    if(state_control==1 && status==-EBADMSG) {
+    if((state_control==1 || state_control==4) && status==-EBADMSG) {
         LqTcgArmCpuSnapshot c;LqTcgControllerSnapshot d;LqTcgSnapshotIrq irq;
         if(!__real_lq_tcg_arm_snapshot_cpu(r,buf,size,&c) &&
            !__real_lq_tcg_arm_snapshot_controllers(r,buf,size,&d) &&
-           !lq_tcg_arm_snapshot_irq(r,&c,&d,&irq) && irq.line_asserted!=!!(c.interrupt_request&CPU_INTERRUPT_HARD)) return 0;
+           !lq_tcg_arm_snapshot_irq(r,&c,&d,&irq) && irq.line_asserted!=!!(c.interrupt_request&CPU_INTERRUPT_HARD)) {
+            if(state_control==1) return 0;
+            if(out) memset(out,0,sizeof(*out));
+        }
     }
     if(state_control==2 && status==-EBADMSG) {
         LqTcgArmSnapshotView v;
         if(!__real_lq_tcg_arm_snapshot_envelope(r,buf,size,&v) && v.sections[2].size>6 && v.sections[2].data[2]==1) return 0;
     }
     if(state_control==3 && !status && out->pending_service==LQ_TCG_SERVICE_SEMIHOST) out->pending_service=0;
-    if(state_control==4 && status==-EBADMSG && out) memset(out,0,sizeof(*out));
     return status;
 }
 static void state_reject(const void *buf,size_t size,int expected,const char *label)
@@ -97,6 +99,7 @@ static void native_irq_variants(CPUState *cpu,const uint8_t *original,size_t len
     CHECK(address_space_write(&address_space_memory,SP-sizeof(stack),MEMTXATTRS_UNSPECIFIED,stack,sizeof(stack))==MEMTX_OK);
     CHECK(raw==(uint64_t)icount_get_raw() && now==qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
 }
+#include "tcg-snapshot-temporal-test.inc"
 static void check_joined(CPUState *cpu,const uint8_t *buf,size_t length,unsigned index)
 {
     if(!index){const char *mode=getenv("LQEMU_TCG_STATE_CONTROL");state_control=mode&&!strcmp(mode,"irq-line") ? 1 : mode&&!strcmp(mode,"slot") ? 2 : mode&&!strcmp(mode,"service") ? 3 : mode&&!strcmp(mode,"output") ? 4 : 0;}
@@ -107,6 +110,7 @@ static void check_joined(CPUState *cpu,const uint8_t *buf,size_t length,unsigned
     CHECK(s->irq.active_priority==armv7m_nvic_raw_execution_priority(&system_of(cpu)->nvic));
     CHECK(s->irq.can_take==armv7m_nvic_can_take_pending_exception(&system_of(cpu)->nvic));
     CHECK(!s->pending_service && !s->control_requests);state_row(index,s);
+    check_temporal(cpu,buf,length,index);
     state_reject(NULL,length,-EINVAL,"null");CHECK(lq_tcg_arm_snapshot_state(&runner,buf,length,NULL)==-EINVAL);
     uint8_t *bad=g_malloc(length+sizeof(*s));memcpy(bad,buf,length);
     size_t arm=view.sections[1].data-buf,common=view.sections[0].data-buf,nvic=view.sections[2].data-buf;

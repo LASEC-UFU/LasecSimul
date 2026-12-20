@@ -529,3 +529,24 @@ leitores isolados mas divergem no conjunto. Recebe `build`, `--acceptance`,
 `--inventory` e `--output`. O oráculo independente é
 `snapshot_state_oracle.py`. Consistência temporal completa, níveis externos
 da placa, política de retomada e aplicação atômica continuam pendentes.
+
+## Planejamento temporal para retomada
+
+`arm_snapshot_temporal.c/.h` valida causalidade de DWT/SysTick usando ambos
+os relógios salvos e confere as formas de intervalo de SysTick ativo.
+Preserva os casos de RVR alterado durante a contagem e timestamps antigos
+de um timer desabilitado. A leitura conjunta inclui esse resultado.
+
+`lq_tcg_clock_deadline` calcula uma borda no domínio bruto de ps do Core,
+com translação fracionária antes do teto à resolução de 1 ps. `exact_ns_origin`
+indica se a projeção inteira de timestamps em ns conserva a fase; uma origem
+fracionária precisa de aplicação apropriada, ainda pendente. Eventos vencidos
+são planejados para a borda atual, sem executar callback ou enfileirar evento.
+A saída é preservada em recusas, incluindo origem fracionária futura ou
+deadline que não caiba no domínio finito de `LqTime`.
+
+A campanha é `test_tcg_snapshot_temporal_campaign.py`, com os mesmos
+argumentos de build, aceite, inventário e saída. O oráculo independente é
+`snapshot_temporal_oracle.py`; os arquivos `temporal-*.bin` são variantes
+sintéticas explicitamente identificadas. Aplicação completa de timers,
+contagem/fase, política de serviços e load atômico continuam pendentes.

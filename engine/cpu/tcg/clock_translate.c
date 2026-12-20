@@ -60,16 +60,9 @@ static bool any_below(const uint64_t *words, unsigned bit)
     return offset && (words[at] & ((UINT64_C(1) << offset) - 1));
 }
 
-static int translate_legacy(double own, double old_global, double global,
-                            double *out)
+static int subtract_words(uint64_t *sum, const uint64_t *minus)
 {
-    uint64_t sum[WORDS] = {0}, minus[WORDS] = {0};
-    add_clock(sum, global);
-    add_clock(sum, own);
-    add_clock(minus, old_global);
-    if (compare(sum, minus) < 0) {
-        return -ERANGE;
-    }
+    if (compare(sum, minus) < 0) return -ERANGE;
     bool borrow = false;
     for (unsigned i = 0; i < WORDS; ++i) {
         uint64_t difference = sum[i] - minus[i];
@@ -77,6 +70,18 @@ static int translate_legacy(double own, double old_global, double global,
         sum[i] = difference - borrow;
         borrow = next;
     }
+    return 0;
+}
+
+static int translate_legacy(double own, double old_global, double global,
+                            double *out)
+{
+    uint64_t sum[WORDS] = {0}, minus[WORDS] = {0};
+    add_clock(sum, global);
+    add_clock(sum, own);
+    add_clock(minus, old_global);
+    int status = subtract_words(sum, minus);
+    if (status) return status;
     unsigned top = WORDS;
     while (top && !sum[top - 1]) {
         --top;
@@ -161,4 +166,81 @@ int lq_tcg_clock_translate(const LqTcgClockSample *saved,
         *out = candidate;
     }
     return status;
+}
+
+static double fraction_ns(double value)
+{
+    /* The integer part came from this binary64 value, so conversion back is
+     * exact even above 2^53, where every representable value is an integer. */
+    return value - (double)(int64_t)value;
+}
+
+static int ceil_binary_ps(uint64_t *words, int64_t *out)
+{
+    /* Multiply the exact ns magnitude by 1000 using base-2^32 digits. */
+    uint64_t carry = 0;
+    for (unsigned i = 0; i < WORDS; ++i) {
+        uint64_t low = (uint32_t)words[i] * UINT64_C(1000) + carry;
+        uint64_t high = (words[i] >> 32) * UINT64_C(1000) + (low >> 32);
+        words[i] = (uint32_t)low | (high << 32);
+        carry = high >> 32;
+    }
+    /* Integer ps begin at bit 1074. Reject high bits before extraction. */
+    if (carry || (words[17] >> 50)) return -ERANGE;
+    uint64_t integer = (words[16] >> 50) | (words[17] << 14);
+    bool fraction = any_below(words, 1074);
+    if (integer >= (uint64_t)LQ_TIME_NEVER - fraction) return -ERANGE;
+    *out = integer + fraction;
+    return 0;
+}
+
+int lq_tcg_clock_deadline(const LqTcgClockSample *saved,
+                          const LqTcgClockSample *current, int64_t saved_ns,
+                          LqTcgClockDeadline *out)
+{
+    if (!saved || !current || !out || saved_ns < 0) return -EINVAL;
+    LqTcgClockSample translated;
+    int status = lq_tcg_clock_translate(saved, current, &translated);
+    if (status) return status;
+    bool same, fractional_future;
+    if (saved->mode == LQ_TCG_CLOCK_RATIONAL) {
+        int64_t old_ps = saved->global.now_ps % 1000, now_ps = current->global.now_ps % 1000;
+        same = old_ps == now_ps && saved->global.phase == current->global.phase;
+        fractional_future = old_ps > now_ps ||
+            (old_ps == now_ps && saved->global.phase > current->global.phase);
+    } else {
+        double old = fraction_ns(saved->legacy_global_ns), now = fraction_ns(current->legacy_global_ns);
+        same = old == now;
+        fractional_future = old > now;
+    }
+    if (saved->reported_global_ns == current->reported_global_ns && fractional_future) return -ERANGE;
+    LqTcgClockDeadline result = {.due = saved_ns <= saved->reported_global_ns, .exact_ns_origin = same};
+    uint64_t delta = result.due ? 0 : (uint64_t)(saved_ns - saved->reported_global_ns);
+    if (saved->mode == LQ_TCG_CLOCK_RATIONAL) {
+        uint64_t edge, increment;
+        if (__builtin_mul_overflow(delta, UINT64_C(1000), &increment) ||
+            __builtin_add_overflow((uint64_t)current->global.now_ps, increment, &edge)) return -ERANGE;
+        int64_t phase = current->global.phase;
+        if (!result.due) {
+            phase -= (int64_t)saved->global.phase;
+            uint64_t subtract = saved->global.now_ps % 1000;
+            if (phase < 0) {phase += (int64_t)saved->global.hz;++subtract;}
+            if (edge < subtract) return -ERANGE;
+            edge -= subtract;
+        }
+        if (edge >= (uint64_t)LQ_TIME_NEVER - (phase != 0)) return -ERANGE;
+        result.edge_ps = edge + (phase != 0);
+    } else {
+        uint64_t sum[WORDS] = {0}, minus[WORDS] = {0};
+        add_clock(sum, current->legacy_global_ns);
+        /* An integer ns value has its low bit at 1074 in this accumulator. */
+        add_word(sum, 16, delta << 50);
+        add_word(sum, 17, delta >> 14);
+        if (!result.due) add_clock(minus, fraction_ns(saved->legacy_global_ns));
+        status = subtract_words(sum, minus);
+        if (!status) status = ceil_binary_ps(sum, &result.edge_ps);
+        if (status) return status;
+    }
+    *out = result;
+    return 0;
 }

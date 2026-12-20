@@ -4,6 +4,7 @@
 #include "arm_snapshot_cpu.h"
 #include "arm_snapshot_controllers.h"
 #include "clock_restore.h"
+#include "arm_snapshot_temporal.h"
 
 enum {
     LQ_TCG_SERVICE_NONE, LQ_TCG_SERVICE_ARCHITECTURAL,
@@ -20,6 +21,7 @@ typedef struct LqTcgArmSnapshotState {
     LqTcgControllerSnapshot controllers;
     LqTcgClockSample saved_clock, target_clock;
     LqTcgSnapshotIrq irq;
+    LqTcgSnapshotTemporal temporal;
     uint32_t pending_service, control_requests;
 } LqTcgArmSnapshotState;
 

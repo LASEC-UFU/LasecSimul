@@ -42,13 +42,14 @@ def test(build, component_report):
     subprocess.run(link, cwd=build, check=True)
     run = subprocess.run([str(exe)], cwd=build, capture_output=True, text=True, timeout=10)
     assert identity == {n: sha(build / n) for n in identity}
-    return dict(passed=run.returncode == 0 and 'rounding_modes=4 future_modes=2 carry_limit=1' in run.stdout,
+    return dict(passed=run.returncode == 0 and 'rounding_modes=4 future_modes=2 carry_limit=1 deadline_cases=9' in run.stdout,
                 returncode=run.returncode, output=run.stdout+run.stderr, compileCommand=command, linkCommand=link,
                 driverSha256=sha(Path(__file__)), fixtureSha256=sha(fixture), compilerSha256=component['compilerSha256'],
                 componentReportSha256=sha(component_report), objectSha256=sha(obj), executableSha256=sha(exe),
                 componentObjects={o.name: sha(o) for o in objects}, unchangedRuntime=identity,
-                scope='Pure clock translation under four host rounding modes, future records in both modes, '
-                      'cross-mode refusal and binary64 carry into the native range limit; not native CPU/device load or production')
+                scope='Pure clock translation and ceil Core-ps deadline planning under four host rounding modes; '
+                      'future origins, fractional shifts, subnormal sticky bits, rational phase borrow and finite time limits; '
+                      'not native CPU/device load, event enqueue or production')
 
 
 if __name__ == '__main__':

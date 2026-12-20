@@ -19,7 +19,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def test(build, clock, acceptance=None, probe='prepared', owner_control='normal', debug_control='normal', inventory=None, register_control='normal', system_control='normal', points_control='normal', host_io_control='normal', mapping_control='normal', accounting_control='normal', run_control='normal', reset_control='normal', invalidate_control='normal', atomic_control='normal', snapshot_control='normal', clock_control='normal', restore_control='normal', state_control='normal'):
+def test(build, clock, acceptance=None, probe='prepared', owner_control='normal', debug_control='normal', inventory=None, register_control='normal', system_control='normal', points_control='normal', host_io_control='normal', mapping_control='normal', accounting_control='normal', run_control='normal', reset_control='normal', invalidate_control='normal', atomic_control='normal', snapshot_control='normal', clock_control='normal', restore_control='normal', state_control='normal', temporal_control='normal'):
     if probe != 'owner' and owner_control != 'normal':
         raise ValueError('owner negative controls require the owner probe')
     if probe != 'debug' and debug_control != 'normal':
@@ -52,6 +52,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         raise ValueError('restore controls require the clock-restore probe')
     if probe != 'snapshot' and state_control != 'normal':
         raise ValueError('state controls require the snapshot probe')
+    if probe != 'snapshot' and temporal_control != 'normal':
+        raise ValueError('temporal controls require the snapshot probe')
     label = probe if owner_control == 'normal' else probe + '-' + owner_control
     if debug_control != 'normal':
         label += '-' + debug_control
@@ -83,6 +85,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         label += '-' + restore_control
     if state_control != 'normal':
         label += '-state-' + state_control
+    if temporal_control != 'normal':
+        label += '-temporal-' + temporal_control
     root = Path(__file__).resolve().parents[3]
     own = root / 'engine/cpu/tcg'
     fixture = Path(__file__).with_name({'owner': 'tcg-owner-controls-test.c',
@@ -119,6 +123,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         units.append((own / 'clock_translate.c', 'clock-translate'))
     if probe == 'snapshot':
         units.append((own / 'arm_snapshot_state.c', 'state'))
+        units.append((own / 'arm_snapshot_temporal.c', 'temporal'))
         units.extend([(own / 'arm_snapshot.c', 'snapshot'), (own / 'arm_snapshot_envelope.c', 'envelope'), (own / 'arm_snapshot_controllers.c', 'controllers'), (own / 'arm_snapshot_cpu.c', 'cpu-snapshot'), (own / 'arm_reset.c', 'reset'), (own / 'arm_run.c', 'run'), (own / 'host_io.c', 'host-io')])
     if probe == 'atomic':
         units.extend([(own / 'arm_run.c', 'run'), (own / 'host_io.c', 'host-io')])
@@ -336,7 +341,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     if probe == 'clock-restore':
         link_command += ['-Wl,--wrap=lq_tcg_clock_restore', '-Wl,--wrap=lq_tcg_clock_translate']
     if probe == 'snapshot':
-        link_command += ['-Wl,--wrap=lq_tcg_arm_save', '-Wl,--wrap=vmstate_save_state', '-Wl,--wrap=vmstate_load_state', '-Wl,--wrap=lq_tcg_arm_snapshot_envelope', '-Wl,--wrap=lq_tcg_arm_snapshot_controllers', '-Wl,--wrap=lq_tcg_arm_snapshot_cpu', '-Wl,--wrap=lq_tcg_arm_snapshot_state']
+        link_command += ['-Wl,--wrap=lq_tcg_arm_save', '-Wl,--wrap=vmstate_save_state', '-Wl,--wrap=vmstate_load_state', '-Wl,--wrap=lq_tcg_arm_snapshot_envelope', '-Wl,--wrap=lq_tcg_arm_snapshot_controllers', '-Wl,--wrap=lq_tcg_arm_snapshot_cpu', '-Wl,--wrap=lq_tcg_arm_snapshot_state', '-Wl,--wrap=lq_tcg_arm_snapshot_temporal']
     subprocess.run(link_command, cwd=build, check=True)
     command = [str(exe), '-M', 'stm32f405-simul', '-S', '-nodefaults',
                '-display', 'none', '-monitor', 'none', '-serial', 'null',
@@ -346,6 +351,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         snapshot_dir.mkdir(exist_ok=True)
         (snapshot_dir / 'controller-muldiv.bin').unlink(missing_ok=True)
         (snapshot_dir / 'cpu-async.bin').unlink(missing_ok=True)
+        for old in snapshot_dir.glob('temporal-*.bin'):
+            old.unlink()
         for old in snapshot_dir.glob('joined-*.bin'):
             old.unlink()
         for i in range(4):
@@ -369,7 +376,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                                       LQEMU_TCG_SNAPSHOT_CONTROL=snapshot_control,
                                       LQEMU_TCG_SNAPSHOT_DIR=str(snapshot_dir),
                                       LQEMU_TCG_CLOCK_CONTROL=clock_control,
-                                      LQEMU_TCG_RESTORE_CONTROL=restore_control, LQEMU_TCG_STATE_CONTROL=state_control))
+                                      LQEMU_TCG_RESTORE_CONTROL=restore_control, LQEMU_TCG_STATE_CONTROL=state_control, LQEMU_TCG_TEMPORAL_CONTROL=temporal_control))
     except subprocess.TimeoutExpired as error:
         def decoded(value):
             return value.decode(errors='replace') if isinstance(value, bytes) else value or ''
@@ -482,6 +489,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     controller_oracle = None
     snapshot_artifacts, snapshot_errors = [], []
     state_oracle = None
+    temporal_oracle = None
     if probe == 'snapshot':
         for row in snapshot_rows:
             path = snapshot_dir / ('snapshot-' + str(row[0]) + '.bin')
@@ -525,7 +533,9 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         state_marker = re.search(r'TCG joined checks: cases=(\d+) native_irq_states=4 services=4 groups=8 load=0', output)
         from snapshot_state_oracle import check as check_state
         state_oracle = check_state(snapshot_artifacts, snapshot_dir, output)
-        passed = state_oracle['matched'] and bool(state_marker) and int(state_marker[1]) >= 1600 and bool(snapshot_marker) and int(snapshot_marker[2]) == 6 and snapshot_clock_oracle['matched'] and bool(cpu_marker) and int(cpu_marker[1]) >= 6000 and cpu_oracle['matched'] and bool(controller_marker) and int(controller_marker[1]) >= 20000 and controller_oracle['matched'] and run.returncode == 0 and bool(snapshot_marker) and snapshot_rows == snapshot_expected and not snapshot_errors and len(snapshot_artifacts) == 4 and bool(envelope_marker) and int(envelope_marker[1]) >= 40000 and len(envelope_later) == 1 and envelope_later[0][1] > envelope_later[0][0] and envelope_later[0][2] == envelope_later[0][1] - envelope_later[0][0] and envelope_later[0][0] == snapshot_artifacts[0]['savedNs'] and envelope_later[0][1] == snapshot_artifacts[2]['savedNs'] and snapshot_execution == [[0,2,2,0,2], [1,1,1,2,3], [1,1,1,3,4], [2,1,1,4,5]]
+        from snapshot_temporal_oracle import check as check_temporal
+        temporal_oracle = check_temporal(snapshot_artifacts, snapshot_dir, output)
+        passed = temporal_oracle['matched'] and 'TCG temporal checks:' in output and state_oracle['matched'] and bool(state_marker) and int(state_marker[1]) >= 1600 and bool(snapshot_marker) and int(snapshot_marker[2]) == 6 and snapshot_clock_oracle['matched'] and bool(cpu_marker) and int(cpu_marker[1]) >= 6000 and cpu_oracle['matched'] and bool(controller_marker) and int(controller_marker[1]) >= 20000 and controller_oracle['matched'] and run.returncode == 0 and bool(snapshot_marker) and snapshot_rows == snapshot_expected and not snapshot_errors and len(snapshot_artifacts) == 4 and bool(envelope_marker) and int(envelope_marker[1]) >= 40000 and len(envelope_later) == 1 and envelope_later[0][1] > envelope_later[0][0] and envelope_later[0][2] == envelope_later[0][1] - envelope_later[0][0] and envelope_later[0][0] == snapshot_artifacts[0]['savedNs'] and envelope_later[0][1] == snapshot_artifacts[2]['savedNs'] and snapshot_execution == [[0,2,2,0,2], [1,1,1,2,3], [1,1,1,3,4], [2,1,1,4,5]]
     snapshot_fault = {'cycles': 'ldq_be_p(buf+24)==now && ldq_be_p(buf+32)==cycles',
                       'omit-nvic': 'n>=NVIC_MAX_VECTORS*6+5',
                       'partial-write': 'short_buf[i]==0xa5',
@@ -542,6 +552,10 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                       'clock-own': 'TCG snapshot clock mismatch',
                       'clock-mode': 'TCG envelope refusal: case=clock-mode status=0',
                       'cpu-copy': 'TCG CPU snapshot copy mismatch'}.get(snapshot_control)
+    temporal_fault = {'causal': 'TCG temporal refusal: case=future-dwt status=0',
+                      'interval': 'TCG temporal refusal: case=timer-interval status=0',
+                      'fraction': 'TCG temporal fractional rebase mismatch',
+                      'output': 'TCG temporal refusal output modified'}.get(temporal_control)
     state_fault = {'irq-line': 'TCG joined refusal: case=irq-line status=0',
                    'slot': 'TCG joined refusal: case=unused-vector status=0',
                    'service': 'TCG joined service classification mismatch',
@@ -587,6 +601,12 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'debugControl': debug_control,
             'registerControl': register_control,
             'systemControl': system_control, 'pointsControl': points_control,
+            'snapshotTemporalControl': temporal_control, 'snapshotTemporalOracle': temporal_oracle,
+            'snapshotTemporalExpectedFaultDetected': bool(temporal_fault and temporal_fault in output),
+            'snapshotTemporalSourceSha256': sha(own / 'arm_snapshot_temporal.c') if nvic_replacement else None,
+            'snapshotTemporalHeaderSha256': sha(own / 'arm_snapshot_temporal.h') if nvic_replacement else None,
+            'snapshotTemporalFixtureSha256': sha(Path(__file__).with_name('tcg-snapshot-temporal-test.inc')) if nvic_replacement else None,
+            'snapshotTemporalOracleSha256': sha(Path(__file__).with_name('snapshot_temporal_oracle.py')) if nvic_replacement else None,
             'snapshotTrustedRoundtrips': int(snapshot_marker[2]) if snapshot_marker else None,
             'snapshotStateControl': state_control, 'snapshotStateOracle': state_oracle,
             'snapshotStateExpectedFaultDetected': bool(state_fault and state_fault in output),
@@ -599,8 +619,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'clockRestoreControl': restore_control, 'clockRestoreOracle': restore_oracle,
             'clockRestoreExpectedFaultDetected': bool(restore_fault and restore_fault in output),
             'clockRestoreSourceSha256': sha(own / 'clock_restore.inc') if probe == 'clock-restore' else None,
-            'clockTranslateSourceSha256': sha(own / 'clock_translate.c') if probe == 'clock-restore' else None,
-            'clockRestoreHeaderSha256': sha(own / 'clock_restore.h') if probe == 'clock-restore' else None,
+            'clockTranslateSourceSha256': sha(own / 'clock_translate.c') if probe in ('clock-restore', 'snapshot') else None,
+            'clockRestoreHeaderSha256': sha(own / 'clock_restore.h') if probe in ('clock-restore', 'snapshot') else None,
             'clockRestoreFixtureSha256': sha(Path(__file__).with_name('tcg-clock-restore-cases.inc')) if probe == 'clock-restore' else None,
             'clockCaptureFixtureSha256': sha(Path(__file__).with_name('tcg-clock-capture-test.c')) if probe == 'clock-restore' else None,
             'clockRestoreOracleSha256': sha(Path(__file__).with_name('clock_restore_oracle.py')) if probe == 'clock-restore' else None,
@@ -703,7 +723,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                       if probe == 'run' else 'ARMv7-M owner core/NVIC/SysTick/DWT reset and API-local cycle semantics; component, not whole-board reset, complete CPU API, production, lifecycle or physical timing acceptance'
                       if probe == 'reset' else 'explicit ARM physical code invalidation after caller-owned backing writes; component, not dirty tracking, full API, production or lifecycle'
                       if probe == 'invalidate' else 'real native atomic fallback completion in one CPU with conservative CF_PARALLEL code generation; not parallel-vCPU scheduling, full API, production or lifecycle'
-                      if probe == 'atomic' else 'native ARMv7-M snapshot-v2 with CPU/common, ARM, NVIC, SysTick, DWT and exact CPU/global clock record; real execution and trusted internal diagnostic roundtrips and nonmutating envelope preflight; controller payload decoding and translated timestamp plan; Cortex-M4 CPU grammar decoding with owned copies; joined CPU/controller/clock state and native IRQ consistency; service classification without execution; not complete aggregate temporal or service policy, public load, production, complete CPU API or lifecycle'
+                      if probe == 'atomic' else 'native ARMv7-M snapshot-v2 with CPU/common, ARM, NVIC, SysTick, DWT and exact CPU/global clock record; real execution and trusted internal diagnostic roundtrips and nonmutating envelope preflight; controller payload decoding and translated timestamp plan; Cortex-M4 CPU grammar decoding with owned copies; joined CPU/controller/clock state and native IRQ consistency; service classification without execution; causal timestamps, native interval shapes and fractional Core-ps deadline planning; not complete service policy or timer application, public load, production, complete CPU API or lifecycle'
                       if probe == 'snapshot' else 'exact native CPU/global clock capture, composed icount component; real rate/fraction and WFI/lockup gaps, clock wire roundtrips; not clock restore, full API or production'
                       if probe in ('clock-capture', 'clock-restore') else 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy')}
 
@@ -732,7 +752,8 @@ if __name__ == '__main__':
     parser.add_argument('--clock-control', choices=['normal', 'global-as-own', 'drop-fraction', 'error-output', 'wire-own', 'wire-fraction', 'wire-output'], default='normal')
     parser.add_argument('--restore-control', choices=['normal', 'drop-apply', 'drop-phase', 'foreign', 'output'], default='normal')
     parser.add_argument('--state-control', choices=['normal', 'irq-line', 'slot', 'service', 'output'], default='normal')
+    parser.add_argument('--temporal-control', choices=['normal', 'causal', 'interval', 'fraction', 'output'], default='normal')
     args = parser.parse_args()
-    result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control, args.debug_control, args.inventory, args.register_control, args.system_control, args.points_control, args.host_io_control, args.mapping_control, args.accounting_control, args.run_control, args.reset_control, args.invalidate_control, args.atomic_control, args.snapshot_control, args.clock_control, args.restore_control, args.state_control)
+    result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control, args.debug_control, args.inventory, args.register_control, args.system_control, args.points_control, args.host_io_control, args.mapping_control, args.accounting_control, args.run_control, args.reset_control, args.invalidate_control, args.atomic_control, args.snapshot_control, args.clock_control, args.restore_control, args.state_control, args.temporal_control)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
     raise SystemExit(0 if result['passed'] else 1)
