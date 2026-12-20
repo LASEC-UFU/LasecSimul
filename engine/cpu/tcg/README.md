@@ -379,3 +379,33 @@ periféricos. Tabela pública, estado/save-load, serviços nativos restantes,
 criação/destruição, execução na thread do Core e aceite das cinco velocidades
 continuam pendentes. A implementação reutiliza o reset nativo retido, sem
 alterar os EXE/DLL aceitos.
+
+## Invalidação explícita após alteração do backing
+
+`lq_tcg_arm_invalidate`, em `debug_memory.c/.h`, invalida código traduzido
+depois que o chamador altera diretamente um buffer de RAM/ROM. Mantém a
+mesma política de contexto e de pré-validação integral da memória de
+depuração, incluindo alias e backing ROMD ativo. Zero bytes não invalida
+nada. Overflow, MMIO, buracos e regiões não elegíveis são recusados antes
+de qualquer invalidação ou callback.
+
+Cada trecho é convertido para o offset do RAMBlock, com último byte
+inclusivo, antes de chamar a invalidação nativa. Endereços do guest não
+podem ser usados nesse namespace. Assim, traduções por aliases do mesmo
+backing também são removidas. A função não escreve memória e não assume
+a responsabilidade do chamador pela sincronização/dirty tracking de suas
+alterações.
+
+O probe `invalidate` aquece código pelos endereços original e alias,
+altera o backing sem passar pelo caminho de escrita nativo e confere
+R0=7 nas duas entradas após invalidar (antes R0=1). Faz também patch de
+ROM de R0=3 para 9. Confere os offsets físicos em trecho entre dois RAMs
+e nenhuma invalidação em pedidos que atingem MMIO/buraco/NVIC. Os controles
+`--invalidate-control drop` e `guest-address` precisam continuar executando
+o código antigo e falhar. As regressões da memória de depuração original
+também são repetidas nos dois relógios. Evidências em
+`results/2026-12-20-tcg-invalidate-*`.
+
+O componente não foi instalado nos EXE/DLL aceitos. A tabela pública,
+save/load, serviços nativos restantes, criação/destruição, execução na
+thread do Core e aceite das cinco velocidades continuam pendentes.

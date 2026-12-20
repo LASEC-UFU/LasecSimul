@@ -16,4 +16,10 @@
  */
 int lq_tcg_arm_debug_memory(CPUState *cpu, uint32_t address, void *buffer,
                             size_t length, bool write);
+/* Same owner/context/range policy as debug access. Preflights the entire
+ * range, then invalidates translated code by RAMBlock offsets (including
+ * aliases), never by guest addresses. No memory writes or MMIO callbacks;
+ * caller owns synchronization and dirty tracking for its backing writes.
+ */
+int lq_tcg_arm_invalidate(CPUState *cpu, uint32_t address, size_t length);
 #endif

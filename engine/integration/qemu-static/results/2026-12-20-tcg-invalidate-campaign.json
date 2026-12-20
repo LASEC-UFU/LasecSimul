@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "scope": "two positive explicit-invalidation runs, four fixture-only defects rejected, two original debug-access regressions; not dirty tracking, full API or production acceptance",
+  "checks": [
+    {
+      "clock": "legacy",
+      "probe": "invalidate",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-invalidate-legacy.json",
+      "sha256": "6da48628e0df69f580b96581a89fd7d07b897d1d0c1459fc694328411fa6a3d4"
+    },
+    {
+      "clock": "legacy",
+      "probe": "invalidate",
+      "control": "drop",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-invalidate-legacy-drop.json",
+      "sha256": "2ee43257b934d35824617f3b03571e81f26f6ee488454f148f2e44dd39bd6644"
+    },
+    {
+      "clock": "legacy",
+      "probe": "invalidate",
+      "control": "guest-address",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-invalidate-legacy-guest-address.json",
+      "sha256": "ccd324184c837acae7bc061a9cc05df909bb3ae4f0164c6f2f7951490c90c1e2"
+    },
+    {
+      "clock": "legacy",
+      "probe": "debug",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-invalidate-legacy-regression-debug.json",
+      "sha256": "76e1184e790ab219c3e5a174d151e09c019e641f16d64fde7276da1e611cd0e8"
+    },
+    {
+      "clock": "rational",
+      "probe": "invalidate",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-invalidate-rational.json",
+      "sha256": "c680238181ea54d6332e57b6bd7d02b5919033ad95c562698d3556896030eed6"
+    },
+    {
+      "clock": "rational",
+      "probe": "invalidate",
+      "control": "drop",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-invalidate-rational-drop.json",
+      "sha256": "38b06de21a58d21654bcd983ffc272ddbe24d8581e745d6f14c7d2053e3999e2"
+    },
+    {
+      "clock": "rational",
+      "probe": "invalidate",
+      "control": "guest-address",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-invalidate-rational-guest-address.json",
+      "sha256": "3f162e78c77353f0b7600cbe6f39063209a4b8f0269d0f00714aeefb5b224912"
+    },
+    {
+      "clock": "rational",
+      "probe": "debug",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-invalidate-rational-regression-debug.json",
+      "sha256": "157cd9ed6b9e57d475582b8c38329346359ade09c21b44705cde0525f1919dfd"
+    }
+  ],
+  "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/out-module')\nroot=Path('engine/integration/qemu-static/results');checks=[];sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nfor clock in ['legacy','rational']:\n for control in ['normal','drop','guest-address']:\n  d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe='invalidate',invalidate_control=control)\n  p=root/('2026-12-20-tcg-invalidate-'+clock+('' if control=='normal' else '-'+control)+'.json');p.write_text(json.dumps(d,indent=2)+'\\n')\n  if control=='normal':assert d['passed'] and d['checks']>=54 and len(d['invalidateRows'])==6\n  else:\n   assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n   assert 'TCG invalidate fault:' in d['output'] and 'phase=2 r0=1 expected=7' in d['output'] and 'value==expected&&!callbacks' in d['output']\n  checks.append({'clock':clock,'probe':'invalidate','control':control,'report':str(p),'sha256':sha(p)});print('verified',clock,control,flush=True)\n d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe='debug')\n p=root/('2026-12-20-tcg-invalidate-'+clock+'-regression-debug.json');p.write_text(json.dumps(d,indent=2)+'\\n');assert d['passed'] and d['checks']>=107\n checks.append({'clock':clock,'probe':'debug','control':'normal','report':str(p),'sha256':sha(p)});print('verified',clock,'debug regression',flush=True)\n(root/'2026-12-20-tcg-invalidate-campaign.json').write_text(json.dumps({'passed':True,'scope':'two positive explicit-invalidation runs, four fixture-only defects rejected, two original debug-access regressions; not dirty tracking, full API or production acceptance','checks':checks,'driverSource':Path(__file__).read_text(),'driverSha256':sha(Path(__file__))},indent=2)+'\\n')\n",
+  "driverSha256": "81449551b8ed8a330e2692132fba02a4430df348524277f8a05166dfd1eb357f"
+}

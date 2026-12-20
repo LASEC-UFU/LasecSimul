@@ -5899,3 +5899,42 @@ execução na thread do Core, instalação no perfil e demais etapas continuam
 pendentes. Os EXE/DLL aceitos e o inventário de produção não mudaram.
 O aceite das cinco velocidades do sistema inteiro, incluindo áudio/DMA
 e múltiplas placas, continua aberto.
+
+### Continuação: invalidação explícita de código por backing (20/12/2026)
+
+[M] `lq_tcg_arm_invalidate`, em `engine/cpu/tcg/debug_memory.c/.h`, liga
+a operação explícita de invalidação da CPU aos blocos traduzidos nativos.
+É usada depois de uma alteração direta do backing pelo chamador. Conserva
+a mesma política de contexto e pré-validação integral da memória de
+depuração: dona sob BQL, entre fatias, Cortex-M não v8 com um espaço de
+endereços, RAM/ROM/backing ROMD ativo elegíveis. Intervalos com overflow,
+MMIO, buraco ou armazenamento não elegível são recusados antes de qualquer
+invalidação. Zero bytes não faz trabalho. Não chama callbacks de MMIO.
+
+Cada trecho é convertido para o offset de RAMBlock e último byte inclusivo
+antes da chamada nativa. O namespace não é o endereço do guest. Isso também
+remove traduções de aliases do mesmo backing. O adaptador não escreve
+memória; sincronização e dirty tracking da alteração pertencem ao chamador.
+
+[M] Passaram **54 verificações por relógio**, legado e racional, com seis
+fases de execução Thumb real. Código aquecido pelo endereço original e por
+alias produziu R0=1; após patch direto e invalidação, ambas as entradas
+produziram R0=7. A ROM passou de R0=3 para R0=9. Foram conferidos os offsets
+e últimos bytes de uma faixa atravessando dois RAMs; pedidos recusados
+que alcançavam MMIO/buraco/NVIC não emitiram invalidações parciais.
+Um oráculo Python separado comparou os seis resultados e PCs.
+
+Quatro controles exclusivos da fixture (dois por relógio) descartam a
+invalidação ou usam endereços do guest como offsets de RAM. Em todos eles,
+o programa ainda produziu **R0=1 quando deveria produzir 7**, e o teste
+falhou sem timeout. Os relatórios negativos mantêm `passed=false`.
+As regressões do acesso de depuração original também passaram, com **107
+verificações por relógio**, pois o novo método compartilha essa unidade.
+O resumo vincula oito relatórios e driver por hash. Evidências em
+`engine/integration/qemu-static/results/2026-12-20-tcg-invalidate-*`.
+
+Esta mudança não instala o componente no perfil nem altera os EXE/DLL
+aceitos. Tabela pública LqCpuEngine, save/load, serviços nativos restantes,
+criação/destruição completa, condução pela thread do Core e demais etapas
+continuam pendentes. O aceite das cinco velocidades do sistema inteiro,
+incluindo áudio/DMA e múltiplas placas, continua aberto.
