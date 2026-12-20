@@ -19,6 +19,7 @@
 #include "arm_snapshot.h"
 #include "arm_reset.h"
 #include "arm_snapshot_controllers.h"
+#include "arm_snapshot_cpu.h"
 
 #define BASE 0x20001000u
 #define DATA 0x20002000u
@@ -88,6 +89,7 @@ static void put(CPUState *cpu,hwaddr a,uint32_t value)
     uint8_t bytes[4]; stl_le_p(bytes,value); CHECK(address_space_write(cpu_get_address_space(cpu,0),a,MEMTXATTRS_UNSPECIFIED,bytes,4)==MEMTX_OK);
 }
 #include "tcg-snapshot-controllers-test.inc"
+#include "tcg-snapshot-cpu-test.inc"
 static void reject_envelope(const void *buf,size_t length,int expected,const char *label)
 {
     LqTcgArmSnapshotView out,before;
@@ -214,6 +216,7 @@ static uint8_t *snapshot(CPUState *cpu,size_t *length,unsigned index)
     if (!index) { past_snapshot=g_memdup2(buf,needed); past_length=needed; }
     check_envelopes(cpu,buf,needed,index);
     check_controllers(cpu,buf,needed,index);
+    check_cpu_snapshot(cpu,buf,needed,index);
     const char *directory=getenv("LQEMU_TCG_SNAPSHOT_DIR"); CHECK(directory);
     char *path=g_strdup_printf("%s/snapshot-%u.bin",directory,index);
     CHECK(g_file_set_contents(path,(const char *)buf,needed,NULL)); g_free(path);
@@ -317,6 +320,7 @@ int qemu_default_main(void)
     int status=qemu_main_loop(); CHECK(done && saved==4 && (uint64_t)icount_get_raw()-raw_start==5);
     g_free(past_snapshot); g_free(past_rich); qemu_cleanup(status);
     printf("TCG snapshot controllers: cases=%u later_active=1 muldiv=1 cpu_validation=0\n",controller_cases);
+    printf("TCG snapshot CPU: cases=%u async=1 owned=1 aggregate_restore=0\n",cpu_snapshot_cases);
     printf("TCG snapshot envelope: cases=%u later=1 body_validation=0\n",envelope_cases);
     printf("TCG snapshot save: checks=%u snapshots=4 trusted_roundtrips=2 native_instructions=5\n",checks); return status;
 }
@@ -327,7 +331,8 @@ int main(int argc,char **argv)
     const char *mode=getenv("LQEMU_TCG_SNAPSHOT_CONTROL");
     control=mode&&!strcmp(mode,"cycles") ? 1 : mode&&!strcmp(mode,"omit-nvic") ? 2 : mode&&!strcmp(mode,"partial-write") ? 3 :
         mode&&!strcmp(mode,"envelope-magic") ? 4 : mode&&!strcmp(mode,"envelope-clock") ? 5 : mode&&!strcmp(mode,"envelope-output") ? 6 :
-        mode&&!strcmp(mode,"controller-nvic") ? 7 : mode&&!strcmp(mode,"controller-clock") ? 8 : mode&&!strcmp(mode,"controller-overflow") ? 9 : mode&&!strcmp(mode,"controller-unshifted") ? 10 : 0;
+        mode&&!strcmp(mode,"controller-nvic") ? 7 : mode&&!strcmp(mode,"controller-clock") ? 8 : mode&&!strcmp(mode,"controller-overflow") ? 9 : mode&&!strcmp(mode,"controller-unshifted") ? 10 :
+        mode&&!strcmp(mode,"cpu-pc") ? 11 : mode&&!strcmp(mode,"cpu-rnr") ? 12 : mode&&!strcmp(mode,"cpu-unknown") ? 13 : mode&&!strcmp(mode,"cpu-copy") ? 14 : 0;
     size_t needed=12345; CHECK(lq_tcg_arm_save(&runner,NULL,0,&needed)==-EINVAL && needed==12345);
     const uint8_t code[]={7,0x20,1,0x30,0xfe,0xe7},wfi[]={0,0xbf,0x30,0xbf,0xfe,0xe7},udf[]={0,0xde};
     CHECK(address_space_write(&address_space_memory,BASE,MEMTXATTRS_UNSPECIFIED,code,sizeof(code))==MEMTX_OK);

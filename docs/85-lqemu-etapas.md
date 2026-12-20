@@ -6283,3 +6283,74 @@ rollback/atomicidade da restauração seguem
 pendentes. A tabela LqCpuEngine, lifecycle, thread do Core e integração no
 perfil continuam abertos, assim como o aceite das cinco velocidades com
 áudio/DMA e múltiplas placas. Os EXE/DLL aceitos não foram alterados.
+
+### Continuação: gramática dos payloads CPU/common e ARM do M4 (20/12/2026)
+
+[M] `lq_tcg_arm_snapshot_cpu`, em `engine/cpu/tcg/arm_snapshot_cpu.c/.h`,
+acrescenta um leitor limitado ao perfil Cortex-M4 deste produtor, depois
+da pré-validação externa. Recusa outro modelo QOM, cpregs não vazios e
+configuração MPU fora de 1–16 regiões. Lê CPU/common v1 e ARM v22 sem usar
+loaders ou hooks de migração como validadores. Publica os campos decodificados
+e cópias próprias das duas seções, somente depois de concluir a leitura.
+Recusas preservam todo o output; sobreposição de entrada/output é recusada.
+O buffer de entrada deve permanecer imutável durante a chamada.
+
+A gramática exige nomes, versões, ordem e presença das subseções esperadas
+para o modelo: VFP quando implementado, estado M, faultmask/primask,
+CSSELR conforme a configuração nativa, SCR, segundo SP, estado FP do M
+quando implementado, índice/tabelas PMSAv7 e estado da linha de IRQ.
+Subseções de outros perfis, desconhecidas, duplicadas, deslocadas ou com
+versão diferente não são delegadas a um dispatcher nativo. Os arrays usam
+limites do modelo atual. O contador de cpregs precisa ser zero, antes de
+qualquer interpretação de arrays variáveis. Campos base de A/R/A64 sem
+uso no M4 precisam conservar o zero emitido por esse produtor, e os dois
+timers genéricos não usados precisam estar desarmados.
+
+As verificações selecionadas incluem PC par, SPs alinhados, máscara XPSR,
+endereço do monitor exclusivo de 32 bits ou inválido, bits conhecidos de
+interrupção, índices nativos conhecidos, campos de controle/máscaras do M,
+número da exceção dentro do NVIC, CSSELR, RNR dentro da MPU e máscaras dos
+três arrays MPU. Conferem também bits representáveis de FPSCR, alinhamento
+de FPCAR e consistência entre IRQ HARD comum/linha ARM, power state, halt
+reason e flag halted. Os 64 words VFP do formato nativo e seus registradores
+auxiliares são preservados. Não há cópia da estrutura privada ARMCPU.
+
+Evento e crash são cruzados com o cabeçalho e suas subseções opcionais:
+valor um exige a subseção canônica com booleano um; zero conserva o default
+e não aceita uma subseção extra. O índice de exceção ausente é -1.
+Reconhecer um índice pendente não aprova executar seu serviço: política
+de retomada e consistência agregada continuam pendentes.
+
+[M] A fixture compara os campos com a CPU viva nos estados básico,
+enriquecido, WFI e lockup. Também coloca DEBUG pendente apenas sob BQL,
+serializa pelo produtor nativo, repõe o índice original e confere a
+subseção opcional no leitor, sem executar esse serviço. As cópias das
+seções precisam reproduzir todos os bytes. São testados todos os prefixos
+estritos com envelope reenquadrado, nomes/versões, cpreg count, PC/SP/XPSR,
+controle/índice MPU e exceção desconhecida. Ao final, o save reproduz os
+bytes originais e os contadores de callbacks confirmam que a leitura não
+executou save/load nativos.
+
+O oráculo `snapshot_cpu_oracle.py` lê independentemente os binários e
+compara cinco linhas de registradores/estado, incluindo DEBUG pendente.
+Os quatro snapshots e as variantes assíncrona/de clock ficam preservados
+nos relatórios. Os testes anteriores da estrutura externa e dos três
+controladores continuam no mesmo probe.
+
+[M] Passaram **7.149 casos da CPU e 144.645 verificações por relógio**,
+legado e racional. Oito controles exclusivos da fixture detectam PC ímpar
+aceito, RNR fora da MPU aceito, subseção desconhecida aceita e cópia dos
+bytes corrompida. Todos falham no ponto específico esperado, sem timeout.
+As regressões passam com **313 verificações de reset e 93 de operações
+atômicas por relógio**. `2026-12-20-tcg-cpu-state-campaign.json` vincula
+14 relatórios finais, drivers e os dois oráculos por hash.
+
+**Ainda não é autorização para restaurar o conjunto.** Esse leitor não
+valida os controladores: a fixture apresenta NVIC adulterado com CPU válida
+e confirma que somente a leitura da CPU passa, sem chamar load. Permanecem
+pendentes consistência CPU/NVIC, coerência temporal, política dos serviços
+pendentes, aplicação sem efeitos externos e atomicidade/rollback do load.
+Outros modelos não são aceitos por essa gramática. Tabela LqCpuEngine,
+lifecycle, execução pela thread do Core e integração no perfil continuam
+abertos. Os EXE/DLL aceitos e o escopo das cinco velocidades do sistema
+inteiro, com áudio/DMA e múltiplas placas, não foram alterados.

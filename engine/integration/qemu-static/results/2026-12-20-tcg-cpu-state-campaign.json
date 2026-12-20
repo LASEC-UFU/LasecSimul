@@ -1,0 +1,95 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "file": "2026-12-20-tcg-cpu-state-legacy.json",
+      "sha256": "c3e6b87b9a72961020f2774d964ea350e02f932b382bef6ebfd093427990134a",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-legacy-cpu-pc.json",
+      "sha256": "439eff6f0fe3170bf26b766794dcd47f2d0299517895739b32bd3eb13de51790",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-legacy-cpu-rnr.json",
+      "sha256": "f1880cf4b9c26560111ddec23d3b843285c64564de0a99b3bb1dacdbe7615958",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-legacy-cpu-unknown.json",
+      "sha256": "308a03bd840d6cd7a0522e11e796de54ad57dc1afec16fbc86f1eefc5b75d3d2",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-legacy-cpu-copy.json",
+      "sha256": "0bb62812c098669bbfb726922169adafa7a0e4e56445dddbb6103ea0fb044bc1",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-reset-legacy.json",
+      "sha256": "2dd1ef8d510342f1b7a98de9d27f6bf1f7007f5264c7ec9ced92ff9ebf24a9e1",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-atomic-legacy.json",
+      "sha256": "ea73339d466dc4865d391845e1f2a7270edc993086f8a3828bd6176863eba380",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-rational.json",
+      "sha256": "5c8ede73cd209ae6285121d24d0657c74bd6106e4f4f3ae8248f8efdf8368c00",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-rational-cpu-pc.json",
+      "sha256": "a1d951be8c249c515237fa58009726012f81523545da90f3a2e40cfdb1390d36",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-rational-cpu-rnr.json",
+      "sha256": "7c5aaf2ca9c6c6d483fda6a9704f2089aac0989bc160c4167ec842a79626b4e0",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-rational-cpu-unknown.json",
+      "sha256": "b463e0e810f08c0f8c1b3d162002f414c97e82fb9e72123f8c60c8614626ac1c",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-rational-cpu-copy.json",
+      "sha256": "e676d6145183138148a3ad1fc52fc8efe8bf73ebae3e1ca75a8d2b1325fe6f3c",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-reset-rational.json",
+      "sha256": "d9802a6724e1ffaf55a09d238a998651f46de007b94632a155281acc3535be4e",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-cpu-state-atomic-rational.json",
+      "sha256": "084a41a13715664acc26159ca82142949181b7dfea0475ac4abb3c2c5f73185f",
+      "expectedPass": true,
+      "valid": true
+    }
+  ],
+  "campaignSha256": "05a1a45ff40d4c28154f2cf0f6f372894f65f96baa8a6b68fcb5f84067676d52",
+  "driverSha256": "36c0c521bdac6f749bbb601bfa0d7dc56329fbb678d1d93c0518d88d98cb0a9f",
+  "oracleSha256": "1ba20dcd5cd291015c442826c3402656b882870f0c41059295305b20cd5513cf",
+  "controllerOracleSha256": "b3922119dc86efbaba48674e521ef52481b663bb1bbff6f9fb12b1b831f8c176",
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+  "scope": "Cortex-M4 CPU/common and ARM-v22 grammar and selected register invariants, owned native section copies and independent binary oracle; not aggregate temporal/IRQ or pending-service execution policy, state application, complete load, other CPU models or production integration"
+}

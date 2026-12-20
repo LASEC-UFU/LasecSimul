@@ -98,7 +98,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     extras, compile_commands = [], []
     units = [(fixture, 'probe'), (own / 'prepared_run.c', 'slice')]
     if probe == 'snapshot':
-        units.extend([(own / 'arm_snapshot.c', 'snapshot'), (own / 'arm_snapshot_envelope.c', 'envelope'), (own / 'arm_snapshot_controllers.c', 'controllers'), (own / 'arm_reset.c', 'reset'), (own / 'arm_run.c', 'run'), (own / 'host_io.c', 'host-io')])
+        units.extend([(own / 'arm_snapshot.c', 'snapshot'), (own / 'arm_snapshot_envelope.c', 'envelope'), (own / 'arm_snapshot_controllers.c', 'controllers'), (own / 'arm_snapshot_cpu.c', 'cpu-snapshot'), (own / 'arm_reset.c', 'reset'), (own / 'arm_run.c', 'run'), (own / 'host_io.c', 'host-io')])
     if probe == 'atomic':
         units.extend([(own / 'arm_run.c', 'run'), (own / 'host_io.c', 'host-io')])
     if probe == 'reset':
@@ -257,7 +257,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     if probe == 'atomic':
         link_command += ['-Wl,--wrap=cpu_exec_step_atomic', '-Wl,--wrap=lq_tcg_arm_runner_request_exit', '-Wl,--wrap=lq_tcg_arm_run_resolved']
     if probe == 'snapshot':
-        link_command += ['-Wl,--wrap=lq_tcg_arm_save', '-Wl,--wrap=vmstate_save_state', '-Wl,--wrap=vmstate_load_state', '-Wl,--wrap=lq_tcg_arm_snapshot_envelope', '-Wl,--wrap=lq_tcg_arm_snapshot_controllers']
+        link_command += ['-Wl,--wrap=lq_tcg_arm_save', '-Wl,--wrap=vmstate_save_state', '-Wl,--wrap=vmstate_load_state', '-Wl,--wrap=lq_tcg_arm_snapshot_envelope', '-Wl,--wrap=lq_tcg_arm_snapshot_controllers', '-Wl,--wrap=lq_tcg_arm_snapshot_cpu']
     subprocess.run(link_command, cwd=build, check=True)
     command = [str(exe), '-M', 'stm32f405-simul', '-S', '-nodefaults',
                '-display', 'none', '-monitor', 'none', '-serial', 'null',
@@ -266,6 +266,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     if probe == 'snapshot':
         snapshot_dir.mkdir(exist_ok=True)
         (snapshot_dir / 'controller-muldiv.bin').unlink(missing_ok=True)
+        (snapshot_dir / 'cpu-async.bin').unlink(missing_ok=True)
         for i in range(4):
             (snapshot_dir / ('snapshot-' + str(i) + '.bin')).unlink(missing_ok=True)
     timed_out = False
@@ -390,6 +391,10 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     controller_marker = re.search(r'TCG snapshot controllers: cases=(\d+) later_active=1 muldiv=1 cpu_validation=0', output)
     controller_rows = [list(map(int, row)) for row in re.findall(
         r'TCG controller row: index=(\d+) shift=(\d+) enabled=(\d+) last=(-?\d+) next=(-?\d+) expiry=(-?\d+) since=(-?\d+) count=(\d+) limit=(\d+) period=(\d+) frac=(\d+) group=(\d+) cpu_mul=(\d+) cpu_div=(\d+) dwt_mul=(\d+) dwt_div=(\d+)', output)]
+    cpu_marker = re.search(r'TCG snapshot CPU: cases=(\d+) async=1 owned=1 aggregate_restore=0', output)
+    cpu_rows = [list(map(int, row)) for row in re.findall(
+        r'TCG CPU row: index=(\d+) r0=(\d+) sp=(\d+) pc=(\d+) xpsr=(\d+) exception=(\d+) pending=(-?\d+) irq=(\d+) halted=(\d+) off=(\d+) control=(\d+) primask=(\d+) faultmask=(\d+) basepri=(\d+) other_sp=(\d+) d0=(\d+) fpscr=(\d+) rnr=(\d+) base0=(\d+) event=(\d+) crash=(\d+)', output)]
+    cpu_oracle = None
     controller_oracle = None
     snapshot_artifacts, snapshot_errors = [], []
     if probe == 'snapshot':
@@ -428,7 +433,9 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             snapshot_artifacts.append(artifact)
         from snapshot_controller_oracle import check as check_controllers
         controller_oracle = check_controllers(snapshot_artifacts, snapshot_dir / 'controller-muldiv.bin', controller_rows)
-        passed = bool(controller_marker) and int(controller_marker[1]) >= 20000 and controller_oracle['matched'] and run.returncode == 0 and bool(snapshot_marker) and snapshot_rows == snapshot_expected and not snapshot_errors and len(snapshot_artifacts) == 4 and bool(envelope_marker) and int(envelope_marker[1]) >= 40000 and len(envelope_later) == 1 and envelope_later[0][1] > envelope_later[0][0] and envelope_later[0][2] == envelope_later[0][1] - envelope_later[0][0] and envelope_later[0][0] == snapshot_artifacts[0]['savedNs'] and envelope_later[0][1] == snapshot_artifacts[2]['savedNs'] and snapshot_execution == [[0,2,2,0,2], [1,1,1,2,3], [1,1,1,3,4], [2,1,1,4,5]]
+        from snapshot_cpu_oracle import check as check_cpu
+        cpu_oracle = check_cpu(snapshot_artifacts, snapshot_dir / 'cpu-async.bin', cpu_rows)
+        passed = bool(cpu_marker) and int(cpu_marker[1]) >= 6000 and cpu_oracle['matched'] and bool(controller_marker) and int(controller_marker[1]) >= 20000 and controller_oracle['matched'] and run.returncode == 0 and bool(snapshot_marker) and snapshot_rows == snapshot_expected and not snapshot_errors and len(snapshot_artifacts) == 4 and bool(envelope_marker) and int(envelope_marker[1]) >= 40000 and len(envelope_later) == 1 and envelope_later[0][1] > envelope_later[0][0] and envelope_later[0][2] == envelope_later[0][1] - envelope_later[0][0] and envelope_later[0][0] == snapshot_artifacts[0]['savedNs'] and envelope_later[0][1] == snapshot_artifacts[2]['savedNs'] and snapshot_execution == [[0,2,2,0,2], [1,1,1,2,3], [1,1,1,3,4], [2,1,1,4,5]]
     snapshot_fault = {'cycles': 'ldq_be_p(buf+24)==now && ldq_be_p(buf+32)==cycles',
                       'omit-nvic': 'n>=NVIC_MAX_VECTORS*6+5',
                       'partial-write': 'short_buf[i]==0xa5',
@@ -438,7 +445,11 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                       'controller-nvic': 'TCG controller refusal: case=nvic-reset status=0',
                       'controller-clock': 'TCG controller refusal: case=controller-clock status=0',
                       'controller-overflow': 'TCG controller refusal: case=controller-overflow status=0',
-                      'controller-unshifted': 'TCG controller later phase mismatch'}.get(snapshot_control)
+                      'controller-unshifted': 'TCG controller later phase mismatch',
+                      'cpu-pc': 'TCG CPU refusal: case=cpu-pc status=0',
+                      'cpu-rnr': 'TCG CPU refusal: case=cpu-rnr status=0',
+                      'cpu-unknown': 'TCG CPU refusal: case=cpu-unknown status=0',
+                      'cpu-copy': 'TCG CPU snapshot copy mismatch'}.get(snapshot_control)
     if any(sha(build / obj) != digest for obj, digest in fingerprint.items()) or any(sha(build / name) != digest for name, digest in identity.items()):
         raise ValueError('accepted runtime changed while executing the component probe')
     return {'passed': passed, 'returncode': run.returncode, 'command': command,
@@ -458,6 +469,12 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'snapshotEnvelopeLater': envelope_later if probe == 'snapshot' else None,
             'snapshotControllerCases': int(controller_marker[1]) if probe == 'snapshot' and controller_marker else 0,
             'snapshotControllerOracle': controller_oracle,
+            'snapshotCpuCases': int(cpu_marker[1]) if probe == 'snapshot' and cpu_marker else 0,
+            'snapshotCpuOracle': cpu_oracle,
+            'snapshotCpuSourceSha256': sha(own / 'arm_snapshot_cpu.c') if probe == 'snapshot' else None,
+            'snapshotCpuHeaderSha256': sha(own / 'arm_snapshot_cpu.h') if probe == 'snapshot' else None,
+            'snapshotCpuFixtureSha256': sha(Path(__file__).with_name('tcg-snapshot-cpu-test.inc')) if probe == 'snapshot' else None,
+            'snapshotCpuOracleSha256': sha(Path(__file__).with_name('snapshot_cpu_oracle.py')) if probe == 'snapshot' else None,
             'snapshotControllerSourceSha256': sha(own / 'arm_snapshot_controllers.c') if probe == 'snapshot' else None,
             'snapshotControllerHeaderSha256': sha(own / 'arm_snapshot_controllers.h') if probe == 'snapshot' else None,
             'snapshotControllerFixtureSha256': sha(Path(__file__).with_name('tcg-snapshot-controllers-test.inc')) if probe == 'snapshot' else None,
@@ -527,7 +544,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                       if probe == 'run' else 'ARMv7-M owner core/NVIC/SysTick/DWT reset and API-local cycle semantics; component, not whole-board reset, complete CPU API, production, lifecycle or physical timing acceptance'
                       if probe == 'reset' else 'explicit ARM physical code invalidation after caller-owned backing writes; component, not dirty tracking, full API, production or lifecycle'
                       if probe == 'invalidate' else 'real native atomic fallback completion in one CPU with conservative CF_PARALLEL code generation; not parallel-vCPU scheduling, full API, production or lifecycle'
-                      if probe == 'atomic' else 'native ARMv7-M CPU/common, NVIC, SysTick and DWT snapshot producer; real execution and trusted internal diagnostic roundtrips and nonmutating envelope preflight; controller payload decoding and translated timestamp plan; not CPU payload validation, public load, production, complete CPU API or lifecycle'
+                      if probe == 'atomic' else 'native ARMv7-M CPU/common, NVIC, SysTick and DWT snapshot producer; real execution and trusted internal diagnostic roundtrips and nonmutating envelope preflight; controller payload decoding and translated timestamp plan; Cortex-M4 CPU grammar decoding with owned copies; not aggregate restore validation, public load, production, complete CPU API or lifecycle'
                       if probe == 'snapshot' else 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy')}
 
 
@@ -551,7 +568,7 @@ if __name__ == '__main__':
     parser.add_argument('--reset-control', choices=['normal', 'erase-system-counter', 'lose-level', 'stale-hit', 'keep-budget', 'skip-systick'], default='normal')
     parser.add_argument('--invalidate-control', choices=['normal', 'drop', 'guest-address'], default='normal')
     parser.add_argument('--atomic-control', choices=['normal', 'drop-step', 'ignore-exit', 'drop-accounting', 'outside-exclusive'], default='normal')
-    parser.add_argument('--snapshot-control', choices=['normal', 'cycles', 'omit-nvic', 'partial-write', 'envelope-magic', 'envelope-clock', 'envelope-output', 'controller-nvic', 'controller-clock', 'controller-overflow', 'controller-unshifted'], default='normal')
+    parser.add_argument('--snapshot-control', choices=['normal', 'cycles', 'omit-nvic', 'partial-write', 'envelope-magic', 'envelope-clock', 'envelope-output', 'controller-nvic', 'controller-clock', 'controller-overflow', 'controller-unshifted', 'cpu-pc', 'cpu-rnr', 'cpu-unknown', 'cpu-copy'], default='normal')
     args = parser.parse_args()
     result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control, args.debug_control, args.inventory, args.register_control, args.system_control, args.points_control, args.host_io_control, args.mapping_control, args.accounting_control, args.run_control, args.reset_control, args.invalidate_control, args.atomic_control, args.snapshot_control)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
