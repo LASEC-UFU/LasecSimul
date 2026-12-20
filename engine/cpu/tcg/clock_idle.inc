@@ -116,3 +116,52 @@ int lq_tcg_clock_publish_completed(CPUState *cpu)
     LqTcgClockSample sample;
     return lq_tcg_clock_publish_completed_sample(cpu, &sample);
 }
+int lq_tcg_clock_idle_next(CPUState *cpu, LqTime core_deadline, LqTime queue_now,
+                           int64_t expected_bias, uint64_t max_cycles, LqTcgIdleStep *out)
+{
+    if (!out || core_deadline < 0 || queue_now < 0 || queue_now == LQ_TIME_NEVER) return -EINVAL;
+    LqTcgClockSample current;
+    int status = lq_tcg_clock_capture(cpu, &current);
+    if (status) return status;
+    if (current.mode != LQ_TCG_CLOCK_RATIONAL) return -ENOTSUP;
+    if (current.bias_ns != expected_bias) return -EXDEV;
+    if (!cpu->halted || cpu->stop || cpu->stopped || cpu_has_work(cpu)) return -EAGAIN;
+    LqTcgIdleStep step = {.clock = current.own};
+    if (!lq_clock_edge(&step.clock, 0, &step.edge) || step.edge < queue_now) return -ERANGE;
+    int64_t due = qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL, QEMU_TIMER_ATTR_ALL);
+    LqTime native = LQ_TIME_NEVER;
+    if (due >= 0) {
+        int64_t absolute, raw;
+        if (__builtin_add_overflow(current.reported_global_ns, due, &absolute) ||
+            __builtin_sub_overflow(absolute, current.bias_ns, &raw) || raw < 0 || raw >= LQ_TIME_NEVER / 1000)
+            return -ERANGE;
+        native = raw * 1000;
+    }
+    LqTime next = MIN(native, core_deadline);
+    if (next == LQ_TIME_NEVER) return -ENOENT;
+    if (next > current.global.now_ps) {
+        step.cycles = lq_clock_cycles_to(&step.clock, next);
+        if (step.cycles > max_cycles || !lq_clock_advance(&step.clock, step.cycles)) return -ERANGE;
+        int64_t projected;
+        if (__builtin_add_overflow(step.clock.now_ps / 1000, current.bias_ns, &projected) || projected < 0 ||
+            __builtin_add_overflow(next / 1000, current.bias_ns, &projected) || projected < 0) return -ERANGE;
+        LqClock global = current.global;global.now_ps = next;global.phase = 0;
+        CPUState *other;
+        CPU_FOREACH(other) {
+            if (other == cpu || !icount_cpu_on_timeline(other)) continue;
+            if (other->cpu_index < 0 || other->cpu_index >= ICOUNT_CPU_CLOCKS) return -ENOTSUP;
+            LqClock frontier = lq_clock_read(lq_cpu_clock_storage(other));
+            if (lq_clock_compare(&frontier, &current.global) < 0) frontier = current.global;
+            if (lq_clock_compare(&global, &frontier) > 0) return -EAGAIN;
+        }
+        seqlock_write_lock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
+        lq_cpu_clock_store(cpu, &step.clock);
+        lq_clock_store(&lq_global_clock, &global);
+        icount_global_ns = lq_clock_projection(&global);
+        seqlock_write_unlock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
+        step.edge = next;
+    }
+    step.native = native <= step.edge;step.native_due_now = due == 0;
+    *out = step;
+    return 0;
+}

@@ -1,0 +1,38 @@
+{
+  "functionalPassed": true,
+  "performanceRegressionResolved": false,
+  "productionUnchanged": true,
+  "sourceBindingsMatch": true,
+  "candidateDllSha256": "e072762fdcd81859bc83cf7141508adb7a0afdda23cae1a14e3d982320f9528a",
+  "inputs": {
+    "build": {
+      "path": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-idle-next-build.json",
+      "sha256": "3c7585f7616126cf77862141f81b19a2c360e40e0d0dc58e4b19fa0a84ac0cd6"
+    },
+    "life": {
+      "path": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-idle-next-native-life-campaign.json",
+      "sha256": "16d3070edaad81ed80930e2967ecaa78bf0a1ec0aaa6148ad92e9bc427886463"
+    },
+    "component": {
+      "path": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-idle-next-earliest-verified.json",
+      "sha256": "351c68d202c1d911012d13c2a4d48e8331aca7bb9f4b2b2334e0f6341e9a3f5b"
+    },
+    "own": {
+      "path": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-idle-next-signals-owned-oracle.json",
+      "sha256": "149650bce0118dc8dc18fbb7445d689f516e0898cbc08bb85e194cb3eba8181f"
+    },
+    "retained": {
+      "path": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-idle-next-signals-retained-oracle.json",
+      "sha256": "686ccf69a621967cd38690010e57b943171d8a23cc6a1d2f0931fe1cd384eaee"
+    },
+    "throughput": {
+      "path": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-idle-next-throughput-index.json",
+      "sha256": "b75a9eec0fede48451fb33485401c8daffd5c3ada1212930e399285c0b22f27f"
+    },
+    "outlier": {
+      "path": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-171-analysis.json",
+      "sha256": "274602505b8d47b796a56e32557c08721269084dc4b39de1e1930c9124b4e2a7"
+    }
+  },
+  "scope": "Validated own finish and one-transaction idle. Full IRQ regression, public CPU table, teardown, other backends and whole-system speed acceptance remain pending."
+}

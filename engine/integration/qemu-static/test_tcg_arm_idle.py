@@ -125,7 +125,7 @@ def test(build, clock, acceptance, inventory, control='normal'):
     observed = re.search(r'TCG ARM idle state: guest=(\d+) idle=(\d+) elapsed=(\d+) handlers=(\d+) loops=(\d+) pc=(\d+) exception=(\d+) timers=(\d+) sleeps=(\d+)',output)
     state_ok = bool(observed and list(map(int,observed.groups()))==state)
     fault = ('lq_clock_compare(&sample.own,&clock_model)==0' if clock=='rational' else
-             'sample.legacy_own_ns*1000.0==clock_model.now_ps && !clock_model.phase') if control!='normal' else None
+             'sample.legacy_own_ns*1000.0==clock_model.now_ps && !clock_model.phase') if control not in ('normal', 'next') else None
     if control=='overjump': fault='lq_tcg_arm_idle_events(&runner,&queue,&clock_model,16,&idle)==0'
     if any(sha(build / obj) != digest for obj, digest in fingerprint.items()) or any(
             sha(build / name) != digest for name, digest in identity.items()):
@@ -175,8 +175,9 @@ if __name__ == '__main__':
     parser.add_argument('--inventory', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--clock', choices=['legacy', 'rational'], default='legacy')
-    parser.add_argument('--control', choices=['normal', 'drop-native', 'overjump'], default='normal')
+    parser.add_argument('--control', choices=['normal', 'drop-native', 'overjump', 'next'], default='normal')
     args = parser.parse_args()
+    if args.control == 'next' and args.clock != 'rational':parser.error('next requires --clock rational')
     result = test(args.build.resolve(), args.clock, args.acceptance, args.inventory, args.control)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
     raise SystemExit(0 if result['passed'] else 1)

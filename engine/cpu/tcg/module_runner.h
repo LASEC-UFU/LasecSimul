@@ -5,6 +5,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 int lq_tcg_module_exec(CPUState *);
+/* Consume an already flushed owned slice. False selects the retained finish. */
+bool lq_tcg_module_process_data(CPUState *);
 bool lq_tcg_module_idle(void);
 bool lq_tcg_module_stop(void);
 bool lq_tcg_module_timer_allowed(bool virtual_clock);

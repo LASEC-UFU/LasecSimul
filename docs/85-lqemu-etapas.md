@@ -7395,3 +7395,103 @@ eliminarem a diferença. As observações `irq-completion-*`, `irq-zero-*`,
 e `irq-clock-fast-*` permanecem como evidência das tentativas, não aceites.
 O candidato retido é o de `2026-12-20-irq-coherent-rate-build.json`.
 EXE/DLL/Core de produção e as 247 pendências de licença permanecem iguais.
+
+### 20/12/2026 — finalização própria, espera atômica e investigação de 1,71x
+
+O runner próprio agora encerra o par de execução em
+`lq_tcg_module_process_data`: exige owner, ausência de BQL/execução ativa,
+icount preciso sem replay e orçamento exatamente igual ao decrementador
+restante. Todas as instruções já foram contabilizadas antes de capturar o
+relógio e despachar eventos; não repete a atualização nativa dos relógios.
+Retira a permissão restante e fecha o par uma única vez. O controle
+`LASECSIMUL_LQEMU_RETAINED_FINISH=1` mantém a finalização anterior na mesma
+DLL. O diagnóstico confere uma finalização para cada fatia, inclusive vazias.
+
+`lq_tcg_clock_idle_next` encapsula a espera: captura o relógio uma vez,
+escolhe o primeiro prazo Core/nativo e calcula uma vez o primeiro ciclo que
+o alcança. Mantém limites de contador, bias, outros CPUs e contexto do
+owner; não cobra instruções nem altera o orçamento. O chamador despacha
+os eventos imediatamente sob a mesma BQL. O caminho anterior fica no
+controle `LASECSIMUL_LQEMU_RETAINED_IDLE=1`.
+
+O componente racional passou em **190 verificações**, preservando o oráculo
+independente: **32 instruções, três ciclos de espera, 35 decorridos, sete
+handlers e três timestamps MMIO**. Recusa bias divergente e excesso de
+contador sem efeitos; atende um timer nativo vencido sem cobrar ciclos e
+um futuro anterior ao Core no primeiro ciclo permitido. Duas tentativas de
+teste presumiram incorretamente que `global+1 ns` sempre seria futuro da
+CPU: nesse fixture, o último WFI já completou na CPU, mas ainda não foi
+publicado no global. O cálculo correto retornou zero ciclos adicionais.
+O teste corrigido coloca o prazo após a borda arredondada da CPU; as
+observações falhas foram preservadas, sem alterar a implementação para
+satisfazer aquela suposição.
+
+A DLL normal `e072762f…`, em `2026-12-20-irq-idle-next-build.json`, passou
+em **590/590** verificações de ciclo de vida real. Os sinais passaram nos
+seis modos em referência, novo e controles anteriores. Os dois oráculos
+`irq-idle-next-signals-{owned,retained}-oracle.json` confirmam os mesmos
+48 despertares e a grade dos 152 timestamps de pinos de cada runner próprio.
+O3/LTO ficou opcional no produtor experimental; seus testes funcionais
+passaram, mas não houve eliminação sustentada da regressão e o padrão segue O2.
+
+O novo comparador `benchmark_owned_irq.py` alterna três repetições de cada
+caminho na mesma DLL. Confere identidade dos binários/fontes e que os
+controles foram efetivamente usados. Na rodada O2, as medianas foram
+**1,332x** no novo, **1,264x** nos controles anteriores e **1,588x** no nativo.
+O gate continua **falso**. As amostras de PC do diagnóstico separado
+`--pc-sample` ajudam a localizar custo, mas não são usadas como aceite de taxa.
+
+**Pedido do usuário: investigar a amostra de 1,71x, não descartá-la.**
+`irq-idle-next-throughput-0-owned.json` mediu **1,714x** com os mesmos hashes,
+opções e firmware das amostras de **1,328x/1,332x**. Os blocos de cerca de um
+segundo foram **1,730/1,757/1,764/1,606x**: o ganho foi sustentado.
+As proporções de instruções, fatias, eventos nativos e espera por SysTick
+concordam dentro de 0,1%; o resultado IRQ `[V]` mediano é 167830 em todos.
+A rápida executou mais trabalho no tempo real disponível, com a mesma
+relação temporal virtual. Não foi encontrada opção diferente nessa execução.
+
+O observador externo opcional do benchmark lê contadores da thread dona
+existente, sem alterar Core/DLL. Registrou tempo de CPU, uso por processador,
+page faults e indicadores de energia/estacionamento do Windows. Na mesma
+DLL, uma nova execução sustentou blocos de **1,75x**, enquanto outras ficaram
+perto de 1,3x **no mesmo endereço de carga**. Portanto, a diferença inicial
+de endereço (`…BFFD0000` contra `…C01A0000`) não explica sozinha a variação.
+
+O Windows estava no plano **Equilibrado**, com 28/32 processadores lógicos
+marcados para estacionamento; a carga sem afinidade concentrou-se nos quatro
+primeiros. Em testes alternados de seis segundos, mantendo a DLL original:
+
+| Afinidade da thread do Core filho | Rodada 1 | Rodada 2, com PDH |
+|---|---|---|
+| livre para o Windows | 1,150–1,182x | 1,208–1,298x |
+| processador lógico 2 | 1,316–1,336x | não ensaiado |
+| processador lógico 19 | 1,474–1,482x | 1,474–1,485x |
+| processador lógico 4 | não ensaiado | 1,535–1,541x |
+
+A primeira rodada reproduziu **26,77%** de ganho apenas pela alocação da
+thread. A afinidade foi restaurada em todos os testes; o plano de energia
+não foi modificado. Os indicadores PDH são dados reportados pelo Windows,
+não prova isolada de frequência física ou de qual CPU executou uma thread
+sem afinidade. `QueryThreadCycleTime` não é convertido para GHz.
+
+**Conclusão delimitada:** há capacidade real acima das medições lentas e
+um efeito grande do hospedeiro foi reproduzido. A causa exata da execução
+original de 1,714x não está provada: ela não registrava alocação, frequência
+e contadores do host. Não se atribui retrospectivamente aquela execução a
+um núcleo específico. O analisador `analyze_irq_outlier.py` confere hashes,
+fontes congeladas e dados; a evidência está em `irq-171-analysis.json` e
+nos índices `irq-171-{observe,affinity,frequency}-index.json`.
+
+**Próxima hipótese de código, ainda não implementada/aceita:** o TIM real
+é `hw/timer/stm32_timer.c`. Limpar SR passa por `settle/arm`, rearma o
+QEMUTimer, e o wrapper de `icount_start_warp_timer` pede saída se a CPU está
+executando. Os contadores mostram cerca de duas fatias por IRQ. Investigar
+limitar a permissão restante no último acesso MMIO da TB, em vez de retornar
+ao laço completo. Não basta suprimir a saída: um novo timer pode anteceder
+o orçamento preparado. Uma eventual redução deve excluir a permissão
+retraída dos ciclos decorridos e dos timestamps MMIO, preservar pedidos de
+stop/exit e cobrir atomics, mudanças de taxa e eventos nativos/Core.
+
+Esses resultados não encerram a regressão, a tabela pública TCG, o ciclo de
+vida completo, os demais motores ou o aceite integral de Livre/3x. As 247
+pendências de licença e os binários de produção permanecem iguais.

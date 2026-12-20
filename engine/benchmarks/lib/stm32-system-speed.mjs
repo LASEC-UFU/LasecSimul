@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { hostname, cpus } from "node:os";
 import { fileURLToPath } from "node:url";
+import { startHostOwnerMonitor } from "./host-owner-monitor.mjs";
 
 const durationMs = Number(option("duration-ms", "3000"));
 const warmupMs = Number(option("warmup-ms", "1000"));
@@ -38,6 +39,7 @@ const check = (condition, label) => {
   if (!condition) throw new Error(label);
 };
 let session;
+let hostMonitor;
 try {
   session = await startCore();
   const c = session.client, b = new Stm32Board(c, "stm32f405", 0);
@@ -53,6 +55,12 @@ try {
   check((await c.getSimulationTime()).simulatedNs === 0, "firmware loaded at paused time zero");
   await c.run();
   check(await b.waitFor("[BENCH]", 30000), "guest reached benchmark marker");
+  if (option("host-telemetry", "0") === "1" || option("owner-cpu") !== undefined) {
+    const owner = [...session.log().matchAll(/\[LQEMU_HOST\] fibra criada[^\n]*thread=(\d+)/g)].at(-1)?.[1];
+    check(!!owner, "owner thread identified for optional host observer");
+    hostMonitor = await startHostOwnerMonitor(session.pid, Number(owner), option("owner-cpu"), option("host-frequency", "0") === "1");
+    report.hostObserver = hostMonitor.metadata;
+  }
   if (timing === "default") {
     const logs = String(await c.getMcuLogs(b.mcu));
     report.timingDiagnostic = logs.split(/\r?\n/).find(line => line.includes("timing=exact no-instruction-dilation"));
@@ -63,7 +71,8 @@ try {
     const clocks = await c.getSimulationTime();
     const end = performance.now();
     check(Number.isFinite(clocks.simulatedNs) && Number.isFinite(clocks.mcuVirtualNs), "both clock sources available");
-    return { wallMs: (start + end) / 2, requestMs: end - start, ...clocks };
+    const host = hostMonitor ? await hostMonitor.sample() : undefined;
+    return { wallMs: (start + end) / 2, requestMs: end - start, ...clocks, ...(host ? { host } : {}) };
   };
   for (const factor of report.requestedFactors) {
     // Every transition occurs in the same running MCU; no reload hides resets.
@@ -95,13 +104,16 @@ try {
   check(report.fiberConfirmed, "actual in-process owner fiber observed");
   report.measuredFiveFactorsWithinTolerance = [1, 1.5, 2, 2.5, 3].every(factor =>
     report.runs.some(r => r.factor === factor && r.circuitWithinTolerance && r.mcuWithinTolerance));
-  await c.pause(); await c.stopMcuFirmware(b.mcu);
+  await c.pause();
+  if (hostMonitor) { report.hostObserverCleanup = await hostMonitor.stop(); hostMonitor = undefined; }
+  await c.stopMcuFirmware(b.mcu);
   await c.stopSimulation(20000);
   report.passed = true;
 } catch (error) {
   report.error = String(error?.stack ?? error);
   process.exitCode = 1;
 } finally {
+  if (hostMonitor) { try { report.hostObserverCleanup = await hostMonitor.stop(); } catch (e) { report.hostObserverError = String(e); } }
   if (session) { report.coreLog = session.log(); session.stop(); }
   writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
   console.log(`SYSTEM_SPEED passed=${report.passed} measuredFiveFactorsWithinTolerance=${report.measuredFiveFactorsWithinTolerance}`);

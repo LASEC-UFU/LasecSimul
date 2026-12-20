@@ -1,0 +1,342 @@
+﻿[
+    {
+        "Instance":  "0,0",
+        "Value":  0,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,1",
+        "Value":  0,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,10",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,11",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,12",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,13",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,14",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,15",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,16",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,17",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,18",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,19",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,2",
+        "Value":  0,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,20",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,21",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,22",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,23",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,24",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,25",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,26",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,27",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,28",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,29",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,3",
+        "Value":  0,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,30",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,31",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,4",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,5",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,6",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,7",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,8",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,9",
+        "Value":  1,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,_total",
+        "Value":  0,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "_total",
+        "Value":  0,
+        "Counter":  "parking status"
+    },
+    {
+        "Instance":  "0,0",
+        "Value":  99.240830883416066,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,1",
+        "Value":  99.252809249628527,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,10",
+        "Value":  79.399090909090916,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,11",
+        "Value":  79.75,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,12",
+        "Value":  99.116504854368927,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,13",
+        "Value":  99.271150814503414,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,14",
+        "Value":  98.733870967741936,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,15",
+        "Value":  99.196571428571431,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,16",
+        "Value":  79.972602739726028,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,17",
+        "Value":  79.973581213307241,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,18",
+        "Value":  80.0212150433944,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,19",
+        "Value":  79.483333333333334,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,2",
+        "Value":  99.257652512371152,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,20",
+        "Value":  79.97014925373135,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,21",
+        "Value":  80.333333333333329,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,22",
+        "Value":  100.546875,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,23",
+        "Value":  99.963535911602207,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,24",
+        "Value":  79.573913043478257,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,25",
+        "Value":  79.681159420289859,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,26",
+        "Value":  79.995027349577327,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,27",
+        "Value":  79.858974358974365,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,28",
+        "Value":  79.060240963855421,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,29",
+        "Value":  80.03364485981308,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,3",
+        "Value":  99.2496594089817,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,30",
+        "Value":  79.859649122807014,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,31",
+        "Value":  77.941176470588232,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,4",
+        "Value":  99.313508064516128,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,5",
+        "Value":  99.186206896551724,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,6",
+        "Value":  99.211951447245568,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,7",
+        "Value":  99.216706067769891,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,8",
+        "Value":  99.095588235294116,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,9",
+        "Value":  99.15384615384616,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "0,_total",
+        "Value":  98.543168482816426,
+        "Counter":  "% processor performance"
+    },
+    {
+        "Instance":  "_total",
+        "Value":  98.543671416596808,
+        "Counter":  "% processor performance"
+    }
+]

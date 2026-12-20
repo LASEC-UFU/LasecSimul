@@ -7,6 +7,7 @@
 #include "qemu/timer.h"
 #include "sysemu/cpu-timers.h"
 #include "sysemu/runstate.h"
+#include "sysemu/replay.h"
 #include "lasecsimul/lqemu_inproc.h"
 #include "lasecsimul/vnext_b.h"
 #include "arm_events.h"
@@ -33,6 +34,10 @@ static struct {
     uint64_t slices, instructions, events, idle_cycles, native_dispatches, changes;
     uint64_t forwarded;
     uint64_t zero_runs, zero_halted, pre_stops;
+    uint64_t finished, retained_finishes;
+    bool process_ready, retained_finish;
+    uint64_t owned_idles, retained_idles;
+    bool retained_idle;
     bool profile;
     struct { uint64_t run, tcg, idle, dispatch, capture, budget, runs, idles, dispatches, captures; } perf;
     bool ready, stopped;
@@ -237,6 +242,10 @@ static void init(CPUState *cpu)
     module.cpu = cpu;module.bias = sample.bias_ns;module.clock = sample.own;module.owner = qemu_get_thread_id();
     const char *profiling = getenv("LASECSIMUL_LQEMU_OWNED_PROFILE");
     module.profile = profiling && !strcmp(profiling, "1");
+    const char *retained_finish = getenv("LASECSIMUL_LQEMU_RETAINED_FINISH");
+    module.retained_finish = retained_finish && !strcmp(retained_finish, "1");
+    const char *retained_idle = getenv("LASECSIMUL_LQEMU_RETAINED_IDLE");
+    module.retained_idle = retained_idle && !strcmp(retained_idle, "1");
     LqTime edge;
     if (!lq_clock_edge(&module.clock, 0, &edge) || !lq_events_init(&module.queue, module.slots, 1, edge)) fail("queue", -ERANGE);
     LqCpuHost host = {NULL, read_host, write_host};
@@ -259,6 +268,7 @@ int lq_tcg_module_exec(CPUState *cpu)
     if (!qatomic_read(&module.ready)) {bql_lock();init(cpu);bql_unlock();}
     int64_t before = profile_begin();
     if (cpu != module.cpu) fail("CPU identity", -EXDEV);
+    g_assert(!module.process_ready);
     bool began_halted = cpu->halted;
     LqTcgArmEventResult result = {0};
     LqTcgArmEventHooks hooks = {.refresh = refresh, .dispatch = merged_dispatch,
@@ -274,9 +284,30 @@ int lq_tcg_module_exec(CPUState *cpu)
     else if (!result.run.result.instructions) {++module.zero_runs;if (began_halted) ++module.zero_halted;}
     profile_end(&module.perf.run, before);
     if (module.profile) ++module.perf.runs;
+    module.process_ready = true;
     if (!result.ran) return EXCP_INTERRUPT;
     module.instructions += result.run.result.instructions;
     return result.run.native.exception;
+}
+bool lq_tcg_module_process_data(CPUState *cpu)
+{
+    if (!qatomic_read(&module.ready)) return false;
+    g_assert(cpu == module.cpu && current_cpu == cpu && qemu_cpu_is_self(cpu));
+    g_assert(!bql_locked() && !qatomic_read(&cpu->running) && !module.io.active);
+    g_assert(module.process_ready && icount_enabled() == ICOUNT_PRECISE && replay_mode == REPLAY_MODE_NONE);
+    /* The prepared runner already flushed every executed instruction before
+     * clock capture and event dispatch. There is no second instruction delta
+     * to publish. This pairing is private to the single-CPU owned module. */
+    g_assert(cpu->icount_budget >= 0 && cpu->icount_extra >= 0 &&
+        (uint64_t)cpu->icount_budget == (uint64_t)cpu->neg.icount_decr.u16.low + cpu->icount_extra);
+    module.process_ready = false;
+    if (module.retained_finish) {++module.retained_finishes;return false;}
+    cpu->icount_budget = cpu->icount_extra = 0;
+    cpu->neg.icount_decr.u16.low = 0;
+    replay_account_executed_instructions();
+    replay_mutex_unlock();
+    ++module.finished;
+    return true;
 }
 static bool module_idle(void)
 {
@@ -286,6 +317,24 @@ static bool module_idle(void)
         !module.cpu->halted || cpu_has_work(module.cpu) ||
         vnext_b_lockstep_hold() || vnext_b_lockstep_sync_pending()) return false;
     if (qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL)) {++module.native_dispatches;return true;}
+    if (!module.retained_idle) {
+        LqTcgIdleStep step;
+        int status = lq_tcg_clock_idle_next(module.cpu, lq_events_next(&module.queue), module.queue.now,
+                                           module.bias, UINT64_MAX - module.io.cycles, &step);
+        ++module.owned_idles;
+        if (status == -ENOENT) return false;
+        if (status) fail("next idle transaction", status);
+        module.clock = step.clock;module.io.cycles += step.cycles;module.idle_cycles += step.cycles;
+        bool fired = false;
+        if (step.native) {
+            fired = qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
+            if (!fired && step.native_due_now) fail("non-owner native timer list", -ENOTSUP);
+            if (fired) ++module.native_dispatches;
+        }
+        size_t count = drain(MAX(step.edge, module.queue.now));
+        return fired || count != 0;
+    }
+    ++module.retained_idles;
     LqTcgClockSample sample;
     int status = lq_tcg_clock_capture(module.cpu, &sample);
     if (status) fail("idle capture", status);
@@ -349,6 +398,8 @@ bool lq_tcg_module_stop(void)
         qemu_get_thread_id(), module.slices, module.instructions, module.events, module.idle_cycles, module.native_dispatches, module.changes, module.forwarded);
     module_log("[LQEMU_RUN_COUNTS] zero=%" PRIu64 " zeroHalted=%" PRIu64 " preStopped=%" PRIu64 "\n",
                module.zero_runs, module.zero_halted, module.pre_stops);
+    module_log("[LQEMU_FINISH] owned=%" PRIu64 " retained=%" PRIu64 "\n", module.finished, module.retained_finishes);
+    module_log("[LQEMU_IDLE] owned=%" PRIu64 " retained=%" PRIu64 "\n", module.owned_idles, module.retained_idles);
     if (module.profile) module_log("[LQEMU_BUDGET_PROFILE] us=%" PRIu64 "\n", module.perf.budget);
     if (module.profile) module_log("[LQEMU_PROFILE] runUs=%" PRIu64 " tcgUs=%" PRIu64
         " idleUs=%" PRIu64 " dispatchUs=%" PRIu64 " captureUs=%" PRIu64

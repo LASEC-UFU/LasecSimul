@@ -1,0 +1,54 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "ticks": 48,
+      "pins": 146,
+      "pinIntervals": 122,
+      "cpuPeriodPs": "125000/21",
+      "timerIntervalsNs": [
+        999999
+      ],
+      "measuredPinIntervalsNs": [
+        999998,
+        999999,
+        1000000
+      ],
+      "biasFirstNs": 90863077,
+      "biasLastNs": 137852399,
+      "firstCycleAndPinGridVerified": false
+    },
+    {
+      "ticks": 48,
+      "pins": 139,
+      "pinIntervals": 115,
+      "cpuPeriodPs": "125000/21",
+      "timerIntervalsNs": [
+        999999
+      ],
+      "measuredPinIntervalsNs": [
+        999994,
+        999995,
+        1000000
+      ],
+      "biasFirstNs": 0,
+      "biasLastNs": 0,
+      "firstCycleAndPinGridVerified": true
+    }
+  ],
+  "controls": [
+    {
+      "control": "pin-plus-2ns",
+      "detected": true,
+      "error": "pin phase is not on the conserved CPU cycle grid"
+    },
+    {
+      "control": "clock-plus-one-phase-unit",
+      "detected": true,
+      "error": "clock phase changed outside whole cycles"
+    }
+  ],
+  "indexSha256": "7d04ec98b36944194263ab221b6bc7fcf0f866780772977196d657c8dcd66f14",
+  "analyzerSha256": "09f30fbb35f10450b74433489dcaa5d2cc4ea25c1b7c9fd88d27e89d936264b6",
+  "scope": "Measured difference: native bias warp versus conserved CPU cycle phase during WFI. Fraction oracle validates 48 owned wake boundaries and raw pin phase grid. Does not establish native trace equality, whole-system speed, physical cycle accuracy or production acceptance."
+}

@@ -61,6 +61,7 @@ static int deadline(void *opaque,int64_t ns,LqTime *edge)
 }
 static void failed(void *opaque,int status) { CHECK(false); }
 static void forbidden_timer(void *opaque) { CHECK(false); }
+static void counted_timer(void *opaque) { ++*(unsigned *)opaque; }
 static void changed(void *opaque)
 {
     if (qatomic_read(&io.cpu->running)) {
@@ -183,7 +184,44 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
                 CHECK(retained.reported_global_ns==before.reported_global_ns);
             }
             CHECK(lq_tcg_clock_idle(cpu,&clock_model,&proposed,edge,false)==0);capture(cpu);
-            CHECK(lq_tcg_arm_idle_events(&runner,&queue,&clock_model,16,&idle)==0);
+            const char *control=getenv("LQEMU_TCG_PTIMER_CONTROL");
+            if (control && !strcmp(control,"next")) {
+                LqTcgIdleStep step, preserved;memset(&step,0xa5,sizeof(step));preserved=step;
+                CHECK(lq_tcg_clock_idle_next(cpu,edge,queue.now,1,UINT64_MAX,&step)==-EXDEV);
+                CHECK(!memcmp(&step,&preserved,sizeof(step)));
+                CHECK(lq_tcg_clock_idle_next(cpu,edge,queue.now,0,0,&step)==-ERANGE);
+                CHECK(!memcmp(&step,&preserved,sizeof(step)));
+                CHECK(lq_tcg_clock_idle_next(cpu,LQ_TIME_NEVER,queue.now,0,UINT64_MAX,&step)==-ENOENT);
+                CHECK(!memcmp(&step,&preserved,sizeof(step)));capture(cpu);
+                unsigned native_count=0;
+                LqTcgClockSample at;CHECK(lq_tcg_clock_capture(cpu,&at)==0);
+                QEMUTimer *native=timer_new_ns(QEMU_CLOCK_VIRTUAL,counted_timer,&native_count);
+                timer_reload_ns(native,at.reported_global_ns);
+                CHECK(lq_tcg_clock_idle_next(cpu,edge,queue.now,0,UINT64_MAX,&step)==0);
+                CHECK(step.native && step.native_due_now && !step.cycles && !native_count);
+                CHECK(lq_clock_compare(&step.clock,&clock_model)==0 && (uint64_t)icount_get_raw()==raw);
+                CHECK(qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL) && native_count==1);
+                timer_free(native);capture(cpu);
+                /* A native deadline after the rounded CPU edge must win over the later
+                 * Core event. The 16 MHz CPU joins on its next 62500 ps cycle;
+                 * the IRQ oracle's total idle time remains unchanged. */
+                native_count=0;native=timer_new_ns(QEMU_CLOCK_VIRTUAL,counted_timer,&native_count);
+                int64_t future_native_ns=(clock_model.now_ps+999)/1000+1;
+                timer_reload_ns(native,future_native_ns);
+                CHECK(lq_tcg_clock_idle_next(cpu,edge,queue.now,0,UINT64_MAX-io.cycles,&step)==0);
+                CHECK(step.native && !step.native_due_now && step.cycles==1);
+                CHECK(step.edge==future_native_ns*1000 && step.clock.now_ps==clock_model.now_ps+62500);
+                clock_model=step.clock;io.cycles+=step.cycles;local+=step.cycles;idle_total+=step.cycles;
+                CHECK((uint64_t)icount_get_raw()==raw && (uint64_t)cpu->icount_budget==budget);
+                CHECK(qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL) && native_count==1);
+                timer_free(native);capture(cpu);
+                CHECK(lq_tcg_clock_idle_next(cpu,edge,queue.now,0,UINT64_MAX-io.cycles,&step)==0);
+                CHECK(!step.native && step.edge==edge && step.cycles>0);
+                clock_model=step.clock;io.cycles+=step.cycles;
+                idle=(LqTcgArmIdleResult){.advanced=true,.idle_cycles=step.cycles};
+                idle.queue_status=lq_events_run(&queue,step.edge,16,&idle.fired);
+                idle.wakeup=cpu_has_work(cpu);
+            } else CHECK(lq_tcg_arm_idle_events(&runner,&queue,&clock_model,16,&idle)==0);
             CHECK(idle.queue_status==LQ_EVENT_OK && idle.advanced && idle.fired==1 && !idle.no_event);
             CHECK((uint64_t)icount_get_raw()==raw && (uint64_t)cpu->icount_budget==budget);
             CHECK(io.cycles==local+idle.idle_cycles);idle_total+=idle.idle_cycles;

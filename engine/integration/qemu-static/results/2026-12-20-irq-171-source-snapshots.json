@@ -1,0 +1,45 @@
+{
+  "entries": [
+    {
+      "original": "engine\\benchmarks\\lib\\windows-owner-monitor.py",
+      "snapshot": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-171-monitor-v1.py",
+      "sha256": "55f4c22686f8a8703f672b649340cc7c5765751b47c936e8c89bf1e35520785c"
+    },
+    {
+      "original": "engine\\benchmarks\\lib\\windows-owner-monitor.py",
+      "snapshot": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-171-monitor-v2.py",
+      "sha256": "bb75bdc77d7bf770eaa52ebe54f7f8d9901e907f3ffa70a0642a50ba4ba68806"
+    },
+    {
+      "original": "engine\\benchmarks\\lib\\stm32-system-speed.mjs",
+      "snapshot": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-171-fixture-v1.mjs",
+      "sha256": "0a9aee5f7dca3ac4c1c4befa82e6e84447c4571f93125f4a08c8a86b88d477a7"
+    },
+    {
+      "original": "engine\\benchmarks\\lib\\stm32-system-speed.mjs",
+      "snapshot": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-171-fixture-v2.mjs",
+      "sha256": "3a082060a09b0c3585199212dc43e6c099a51e4add5ad999ee163d3454dfc024"
+    },
+    {
+      "original": "engine\\benchmarks\\lib\\stm32-system-speed.mjs",
+      "snapshot": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-171-fixture-original.mjs",
+      "sha256": "8b6ff0c5149d86c9a526edbfa9a56fd98544d94e13a1beb20108ce8d3f6f5867"
+    },
+    {
+      "original": "engine/integration/qemu-static/build_owned_runner.py",
+      "snapshot": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-171-builder-v1.py",
+      "sha256": "8d6fbed81a55169dc7886bf3c7bb8147ee86b3e0f4318ff512c80f4b889bf51e"
+    },
+    {
+      "original": "engine\\benchmarks\\lib\\host-owner-monitor.mjs",
+      "snapshot": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-171-bridge-v1.mjs",
+      "sha256": "5c382a526e449bef83636660a775e04fbf57b9d92c501c74eb5cb784daecf31e"
+    },
+    {
+      "original": "engine\\benchmarks\\lib\\host-owner-monitor.mjs",
+      "snapshot": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-171-bridge-v2.mjs",
+      "sha256": "dba942b2443588e1390effa36009f8fc304c39ba223d8e18ea17c70d57b806cb"
+    }
+  ],
+  "scope": "Frozen original paths and exact bytes for reproducing the observations; snapshots are not standalone execution entry points."
+}

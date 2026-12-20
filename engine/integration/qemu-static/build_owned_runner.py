@@ -22,6 +22,8 @@ def build(args):
     own_files += [ROOT/'engine/core/src/events.c',ROOT/'engine/core/include/lqemu/events.h',ROOT/'engine/core/include/lqemu/time.h',ROOT/'engine/cpu/include/lqemu/cpu.h']
     own_files.append(Path(__file__).with_name('owned-stop-exports.inc').resolve())
     if args.gate_probe: own_files.append(Path(__file__).with_name('module-exit-gate-probe.inc').resolve())
+    if args.pc_sample: own_files.append(Path(__file__).with_name('module-pc-sampler.inc').resolve())
+    if args.pc_sample and args.gate_probe:raise ValueError('diagnostic compositions must be separate')
     own_inputs={p:p.read_bytes() for p in own_files+[Path(__file__).resolve()]}
     accepted=json.loads(args.acceptance.read_text());inventory=json.loads(args.inventory.read_text())
     identity={name:sha(base/name) for name in ['qemu-system-arm.exe','lqemu-arm.dll']}
@@ -53,6 +55,8 @@ def build(args):
         command[1:1]=['-I'+str(ROOT/'engine/core/include'),'-I'+str(own),*(['-flto'] if args.lto else []),*(extra or [])]
         for flag,value in [('-c',str(path)),('-o',str(obj)),('-MF',str(obj)+'.d'),('-MQ',str(obj))]:
             if flag in command:command[command.index(flag)+1]=value
+        if args.owned_o3 and (path.is_relative_to(own) or path == ROOT/'engine/core/src/events.c' or path.name.startswith('module-runner-')):
+            command += ['-O3', '-fno-semantic-interposition']
         subprocess.run(command,cwd=entry['directory'],check=True)
         commands.append(command);compiled.append(obj);sources[str(path)]=sha(path)
         return str(obj)
@@ -88,6 +92,7 @@ def build(args):
     text=path.read_text()
     edits=[('#include "qemu/osdep.h"','#include "qemu/osdep.h"\n#include "module_runner.h"'),
            ('r = tcg_cpu_exec(cpu);','r = lq_tcg_module_exec(cpu);'),
+           ('icount_process_data(cpu);','if (!lq_tcg_module_process_data(cpu)) icount_process_data(cpu);'),
            ('        if (qatomic_read(&rr_fiber_exit_requested)) return;\n        rr_stop_kick_timer();',
             '        if (qatomic_read(&rr_fiber_exit_requested)) return;\n        if (lq_tcg_module_idle()) break;\n        rr_stop_kick_timer();'),
            ('fiber_done:\n    assert(lqemu_inproc_fiber_mode());\n    rr_stop_kick_timer();',
@@ -136,6 +141,11 @@ def build(args):
     objects[objects.index(old)]=compile_file(unit,entry,'systick-native',['-I'+str(path.parent)]);replaced.append(old)
     for name in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_events.c','arm_systick.c','module_runner.c']:
         source=own/name
+        if name=='module_runner.c' and args.pc_sample:
+            source=dist/'module-runner-sample.c'
+            source.write_text('#define lq_tcg_module_exec lq_sampled_module_exec\n#define lq_tcg_module_stop lq_sampled_module_stop\n'
+                '#include "'+(own/name).as_posix()+'"\n#undef lq_tcg_module_exec\n#undef lq_tcg_module_stop\n'
+                '#include "'+Path(__file__).with_name('module-pc-sampler.inc').resolve().as_posix()+'"\n')
         if name=='module_runner.c' and args.gate_probe:
             source=dist/'module-runner-probe.c'
             source.write_text('#define lq_tcg_module_stop lq_actual_module_stop\n#include "'+(own/name).as_posix()+'"\n'
@@ -150,6 +160,7 @@ def build(args):
              '-Wl,--wrap=icount_set_time_dilation','-o',str(dist/'lqemu-arm.dll')]
     if args.gate_probe: command.append('-Wl,--wrap=lq_tcg_request_exit')
     if args.lto: command.append('-flto')
+    if args.owned_o3 and args.lto: command.append('-O3')
     subprocess.run(command,cwd=base,check=True)
     if Path(archive_timer).name in link_map.read_text(errors='replace'):
         raise ValueError('retained timer archive member was unexpectedly linked alongside override')
@@ -171,7 +182,7 @@ def build(args):
                 replacedObjects={p:fingerprint[p] for p in replaced},sources=sources,ownSources={p.relative_to(ROOT).as_posix():sha(p) for p in own_files},
                 overriddenArchiveMember={archive_timer:archive_timer_sha},linkMapSha256=sha(link_map),
                 objects={p.name:sha(p) for p in compiled},commands=commands,linkCommand=command,dependencies=deps,
-                lto=args.lto,builderSha256=sha(Path(__file__)),compilerSha256=sha(Path(shutil.which('cc'))),
+                lto=args.lto,ownedO3=args.owned_o3,pcSampling=args.pc_sample,builderSha256=sha(Path(__file__)),compilerSha256=sha(Path(shutil.which('cc'))),
                 ownSourceSnapshot=str(snapshot),
                 baseObjectsSha256=hashlib.sha256(json.dumps(fingerprint,sort_keys=True).encode()).hexdigest(),rrEdits=edits,timerEdits=edits_timer,systickEdits=systick_edits)
     (dist/'owned-runner-build.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -183,4 +194,6 @@ if __name__=='__main__':
     for name in ['build','dist','acceptance','inventory','output']:p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--gate-probe',action='store_true',help='test-only held request across the native owner-fiber yield')
     p.add_argument('--lto',action='store_true',help='optimize composed units together without changing the accepted base objects')
+    p.add_argument('--pc-sample',action='store_true',help='test-only Windows x64 PC sampling of the simulation owner thread')
+    p.add_argument('--owned-o3',action='store_true',help='optimize only composed own runtime units at O3, preserving base-object options')
     build(p.parse_args())

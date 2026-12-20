@@ -1622,3 +1622,31 @@ O inventário passou a 682 objetos/681 fontes/720 inclusões, 169 outputs,
 141 compilados e 82 exclusões declaradas. A auditoria correspondente cobre
 1.401 entradas: 1.154 sem atenção adicional e 247 pendentes. Nenhum desses
 números é quantidade de bibliotecas reescritas ou conclusão do LQEMU.
+
+### Comparação de IRQ e observação do hospedeiro
+
+`benchmark_owned_irq.py --build-report <json> --lifecycle-campaign <json>
+--output-prefix <novo>` alterna três repetições de nativo, próprio e controles
+anteriores na mesma DLL. O gate fica falso se o próprio não alcançar 95% da
+mediana nativa; os passes funcionais são registrados separadamente. Não
+compilar nem iniciar outros benchmarks durante a campanha. A afinidade e a
+carga do host também precisam ser registradas para interpretar diferenças.
+
+O fixture `stm32-system-speed.mjs` aceita `--host-telemetry 1` e, opcionalmente,
+`--host-frequency 1`, no Windows. Um processo observador consulta a thread
+existente identificada no log, sem código injetado e sem mudar os binários
+medidos. `--owner-cpu <índice>` testa uma afinidade explícita somente na thread
+do Core filho e a restaura antes do encerramento. É controle de benchmark,
+não política automática do produto. O processador ideal reportado não prova
+em qual CPU uma thread sem afinidade executou. Os ciclos reportados por
+[QueryThreadCycleTime](https://learn.microsoft.com/en-us/windows/win32/api/realtimeapiset/nf-realtimeapiset-querythreadcycletime)
+não são convertidos para tempo ou GHz. PDH fornece indicadores do Windows.
+
+`build_owned_runner.py --pc-sample` cria uma DLL diagnóstica separada, com
+amostragem de PC da thread dona no Windows x64. O diagnóstico suspende
+brevemente a thread e perturba a execução; não serve como medição de taxa.
+`analyze_pc_samples.py` resolve os endereços contra a DLL vinculada por hash.
+Essa composição é incompatível com `--gate-probe` e não entra na DLL normal.
+O controle `test_tcg_arm_idle.py --clock rational --control next` exercita a
+transação própria de espera contra o oráculo Thumb, incluindo prioridade de
+timer nativo, ausência de cobrança de instruções e conservação de fase.

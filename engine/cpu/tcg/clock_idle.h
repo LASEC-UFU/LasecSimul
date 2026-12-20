@@ -32,4 +32,22 @@ int lq_tcg_clock_publish_completed(CPUState *);
 /* Also returns the exact snapshot after publication. Valid for reuse only
  * while the caller retains BQL and no clock writer/callback has run. */
 int lq_tcg_clock_publish_completed_sample(CPUState *, LqTcgClockSample *);
+
+typedef struct LqTcgIdleStep {
+    LqClock clock;
+    LqTime edge;
+    uint64_t cycles;
+    bool native, native_due_now;
+} LqTcgIdleStep;
+/* Rational owner/BQL idle transaction: capture once, select the earliest
+ * Core/native deadline and compute the first CPU cycle reaching it once.
+ * The CPU must be halted without work. Caller excludes clock/timer writers
+ * and immediately dispatches queues under the same BQL. queue_now bounds the
+ * rounded CPU edge; expected_bias forbids a simultaneous native bias warp.
+ * max_cycles protects the caller's local elapsed counter. No guest instruction
+ * charge or allowance mutation. ENOENT means neither queue has a deadline.
+ * Refusal leaves clocks, counters and output unchanged. Other active CPUs
+ * still bound global advancement. This is not a general clock-set operation. */
+int lq_tcg_clock_idle_next(CPUState *, LqTime core_deadline, LqTime queue_now,
+                           int64_t expected_bias, uint64_t max_cycles, LqTcgIdleStep *);
 #endif
