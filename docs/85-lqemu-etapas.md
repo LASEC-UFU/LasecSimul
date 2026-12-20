@@ -6354,3 +6354,59 @@ Outros modelos não são aceitos por essa gramática. Tabela LqCpuEngine,
 lifecycle, execução pela thread do Core e integração no perfil continuam
 abertos. Os EXE/DLL aceitos e o escopo das cinco velocidades do sistema
 inteiro, com áudio/DMA e múltiplas placas, não foram alterados.
+
+### Captura dos relógios nativos antes da restauração — 20/12/2026
+
+O snapshot v1 guarda apenas o tempo compartilhado em nanossegundos inteiros.
+Isso não basta para restaurar o relógio de uma CPU: depois de WFI, seu
+tempo próprio pode estar à frente do global, e os dois modos possuem
+frações que não aparecem nessa projeção. Não se deve reconstruir o tempo
+próprio pelo contador local multiplicado pela frequência atual, pois o
+histórico pode conter mudanças de frequência.
+
+`clock_capture.h` e `clock_capture.inc` acrescentam uma operação somente
+de leitura à unidade completa `accel/tcg/icount-common.c`, vinculada ao
+inventário aceito. A composição substitui esse objeto apenas no executável
+de componente. Não copia a estrutura privada nem modifica EXE/DLL de produção.
+A chamada exige a thread dona, BQL, CPU fora de execução, contadores
+contabilizados, modo preciso e ausência de replay/especulação. Recusas
+preservam a saída. Índice fora dos oito slots nativos é recusado, sem
+substituí-lo pelo relógio global. O chamador mantém CPU/módulo vivos e
+exclui escritores de frequência.
+
+No modo legado, captura doubles próprios/global e período, sem arredondar
+as frações. No racional, captura `now_ps`, fase, denominador e numerador
+da razão efetiva de cada relógio. O getter nativo normaliza mudanças de
+frequência em cópias locais e descarta a fase anterior conforme a política
+existente; a captura não publica essas cópias. Também registra bias e a
+projeção global em ns, com validação de faixa e overflow.
+
+A fixture executa instruções reais, muda o período, entra em WFI, reseta
+e provoca lockup. Na fase WFI, observa 188,50025 ns próprios e
+126,00025 ns globais no legado; no racional, 188500 ps e 126000 ps.
+O reset acorda a CPU e o processamento nativo externo publica o tempo
+próprio anterior: na fase seguinte o global passa a 188 ns inteiros.
+Uma expectativa inicial de 126 ns nessa fase estava incorreta; os dois
+relatórios de desenvolvimento do legado permanecem como falhas.
+
+A expectativa inicial racional também estava incorreta: o setter nativo
+converte 1000,25 ps em frequência arredondada de 999750062 Hz, resultando
+na razão 500000000000/499875031 ps, e não 4001/4 ps. Após uma instrução,
+a fase é 124969000/499875031 ps. O relatório racional de desenvolvimento
+preserva essa falha; a correção é na fixture e no oráculo independente.
+Os controles adulteram tempo próprio, fração e preservação de saída.
+
+[M] Passaram **101 verificações por modo**, com quatro fases e oráculo
+independente dos valores nativos. Os seis controles falham nos pontos
+esperados, sem timeout. As duas regressões dos snapshots passam com
+**144.645 verificações por modo**, sobre o runtime original sem a composição
+do objeto de captura. `2026-12-20-tcg-clock-capture-campaign.json` vincula
+dez relatórios finais, inventário, aceite anterior e drivers por hash.
+`2026-12-20-tcg-clock-capture-observation-index.json` registra os arquivos
+congelados da primeira falha e os três relatórios de desenvolvimento.
+
+Isso ainda não serializa os relógios nem implementa sua restauração.
+Permanecem necessários metadados versionados, coerência CPU/NVIC/tempo,
+política dos serviços pendentes e aplicação atômica do load. As velocidades
+1,00x, 1,50x, 2,00x, 2,50x e 3,00x continuam sendo requisito do sistema
+inteiro; variar o período nesta fixture não demonstra esse aceite.

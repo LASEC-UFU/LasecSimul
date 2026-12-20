@@ -1,0 +1,44 @@
+{
+  "frozenDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-clock-capture-fault-observation",
+  "frozenFiles": {
+    "2026-12-20-tcg-clock-capture-legacy-development.json": "da286206958bf07aac827fd0bdc87e5a6662b354773f05adf3d8535610f8ac7d",
+    "clock_capture.h": "4d34072c39c085c24042eca38af78bdc8c363ee0daae80075969d0b10c088699",
+    "clock_capture.inc": "9a178d7b1fc2a5bced5be5e7589def8e97069629f9b17aa63db2428e5e70fdec",
+    "lqemu-tcg-clock-capture-legacy-clock.c": "dd891de33bacbed5e79fb75c0fa5fa5a541e231205927d74733cb47f0b5b53a1",
+    "lqemu-tcg-clock-capture-legacy-clock.obj": "623459b1432b88ceb87f7a8825a2d54d28ddbffff4625104114a81bbbd135c59",
+    "lqemu-tcg-clock-capture-legacy-clock.obj.d": "c5849dcc23f9191027cb8ea33855bd5a8722cfb76d380d69ba9f9ec663d2bdfd",
+    "lqemu-tcg-clock-capture-legacy-host-io.obj": "555eac0b9b8cfb4229c7842e927694c54a32f9021214fd2f1801e1b3f3e58832",
+    "lqemu-tcg-clock-capture-legacy-host-io.obj.d": "c9f7ef0c78b13c696a342df17cc6cbf216632b3ca3ac6d19b427bf8552e42bf3",
+    "lqemu-tcg-clock-capture-legacy-probe.obj": "8347c0aca8c2f7a098a7410dc4680b379719a1a63a0a39b9543033eb41a8923b",
+    "lqemu-tcg-clock-capture-legacy-probe.obj.d": "e6013f74d5af3e38c3fc021401589cdf9e2ae942be96ec720c697ff18bc5c1b8",
+    "lqemu-tcg-clock-capture-legacy-reset.obj": "0d2abc0741a3ddb03125bd4d4fd83a2f5d43e12b3b0d1c4f459b7f21e81afa85",
+    "lqemu-tcg-clock-capture-legacy-reset.obj.d": "83c801adb5a61e75c287628cfaac593ea4c7e75abe4af70507f547fb79fa86a2",
+    "lqemu-tcg-clock-capture-legacy-run.obj": "53f7ea2f73545bb671a28f3f98de41d0ca59931c2f2dc7daf3c527f78945d5a4",
+    "lqemu-tcg-clock-capture-legacy-run.obj.d": "3c5c41c17f9cb1b98f3f0b8873989ff0d2f22b788befc41966f7b18c8870ea3b",
+    "lqemu-tcg-clock-capture-legacy-slice.obj": "f2eeee2b127c5d921e91afc1ef84a424d89b030c948dd730173561664a794a86",
+    "lqemu-tcg-clock-capture-legacy-slice.obj.d": "47787faa639c959ce48f89827b7e52c70394d6954ed789b1f9438a0aed9cd728",
+    "lqemu-tcg-clock-capture-legacy-test.exe": "a386b96efc083830abb3835890d7d7fb41069a9443d4d83a8ef9cb1de2c10932",
+    "lqemu-tcg-clock-capture-legacy-test.rsp": "edce5e2b5c07efdc79632366ab46d6226e2795101c12e8d2b15a6f44376c3aa1",
+    "tcg-clock-capture-test.c": "c99178d357f73f65059920ea70e56269f8641e0f541543d882f027191f91bfce",
+    "test_tcg_prepared_run.py": "125130ee3cba8c52d46000c6e3b136c8cab7109cb2464c22b39b918eecdaff3c"
+  },
+  "developmentReports": [
+    {
+      "file": "2026-12-20-tcg-clock-capture-legacy-development.json",
+      "sha256": "da286206958bf07aac827fd0bdc87e5a6662b354773f05adf3d8535610f8ac7d",
+      "returncode": 3221226505
+    },
+    {
+      "file": "2026-12-20-tcg-clock-capture-legacy-inspection-development.json",
+      "sha256": "30abacadcf5bc4ad1505b810cdd1ee8413989d244d9f824bc2928bc524af69c9",
+      "returncode": 3221226505
+    },
+    {
+      "file": "2026-12-20-tcg-clock-capture-rational-development.json",
+      "sha256": "222528ed1debff3fa44c88b45588ec9c8730b6175fda1b2a77a8dce8c3823def",
+      "returncode": 3221226505
+    }
+  ],
+  "reason": "Initial legacy fixture assumed reset would leave global time at 126 ns; native processing publishes the awakened CPU previous clock (188 ns). Initial rational fixture assumed an exact 4001/4 ps setter; native rounded-Hz rate is 500000000000/499875031 ps. Fixture/oracle corrections only; development failures remain false.",
+  "scope": "Preserved diagnostic evidence, not accepted behavior or production promotion"
+}
