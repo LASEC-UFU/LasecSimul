@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-idle-legacy.json",
+      "sha256": "a8d1c7d9a69a45b0f7859371040c0d312f128566239dd6c5146f0d7bc80f459f",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-idle-legacy-drop-native.json",
+      "sha256": "0304dd6c2180209d98436318436f47b53b14f7386cc7e3a0ca6307d772add23e",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-idle-legacy-overjump.json",
+      "sha256": "8c7207af7d835439d523dc632056eb5e9eca0fdc09524319da2610428377aed2",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-idle-rational.json",
+      "sha256": "705c3aaf1c6ba422b11c531c69b9addfd6715e7f1c5129b46d5aec085f19886b",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-idle-rational-drop-native.json",
+      "sha256": "91c584aa1ee48ed065d029b0821a6a30e9183c31db902f7622551ce77beda623",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-idle-rational-overjump.json",
+      "sha256": "3ddb876d1b0846e508fe965fc5cd5e4211dd23f362f57124f8a0f102411a6355",
+      "accepted": true
+    }
+  ]
+}

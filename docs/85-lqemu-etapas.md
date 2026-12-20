@@ -6864,3 +6864,69 @@ política completa de serviços pendentes. Permanecem pendentes integração
 na thread do Core, tabela pública TCG, demais timers/periféricos, memória e
 ciclo de vida completos, save/load e aceite do sistema inteiro nos cinco
 fatores de velocidade. Nenhuma biblioteca de produção foi promovida.
+
+### Continuação: WFI, avanço ocioso e timestamps MMIO após retomada (20/12/2026)
+
+[C] `engine/cpu/tcg/arm_idle.c/.h` conduzem uma CPU ARM adormecida até o
+próximo instante da fila própria. A CPU deve estar em PSCI_ON, no proprietário,
+sob BQL e entre fatias. Sem evento futuro não há salto; trabalho nativo já
+pendente pede retomada sem salto. O evento mantém seu timestamp, enquanto o
+relógio próprio da CPU avança à primeira borda do seu ciclo que o alcança.
+Os ciclos locais de `LqTcgHostIo` incluem a espera, preservando a época dos
+acessos MMIO seguintes; o contador bruto de instruções e o orçamento preparado
+nativo não recebem essa espera como trabalho executado.
+
+[C] `clock_idle.h/.inc`, compostos com o arquivo inteiro aceito de icount,
+validam e publicam o novo relógio próprio e o global sob o seqlock nativo.
+Não alteram bias, estado de halt, allowance nem contadores de atividade.
+O relógio global alcança o evento, sem ultrapassar a fronteira de outra CPU
+ativa. Uma expiração ainda pertencente à fila nativa até esse alvo recusa o
+salto com EAGAIN; ela precisa ser atendida/transferida primeiro. O alvo próprio
+deve ser exatamente a primeira borda, impedindo acrescentar ciclos indevidos.
+O modo racional conserva a representação de taxa capturada da CPU. O legado
+recusa instantes não representáveis exatamente em binary64 ns, sem arredondar
+silenciosamente. Validação sem aplicação não publica relógios.
+
+Essas operações pressupõem exclusão de escritores de estado/IRQ, taxa,
+relógios, topologia e timers virtuais nativos durante a transação. BQL e o
+proprietário são necessários; não substituem a barreira de admissão ainda
+pendente para o backend completo. A proteção de fronteira entre CPUs está no
+código, mas esta campanha de placa única não constitui aceite de vários MCUs.
+
+[M] `tcg-arm-idle-test.c` executa firmware real que programa o SysTick, usa
+WFI, atende a exceção e lê uma região MMIO do host após despertar. O oráculo
+independente `arm_idle_oracle.py` simula a sequência discreta de instruções,
+pendências e bordas. Para 32 instruções, o estado esperado tem **35 ciclos
+virtuais, três de espera**, sete incrementos no handler, três voltas do trecho
+de trabalho e oito eventos do timer. O orçamento termina na sétima entrada do
+handler, ainda com IPSR 15; não se exige retorno de uma exceção inacabada.
+
+Os três acessos MMIO têm índices de ciclo 13, 21 e 29, enquanto os contadores
+de instruções são 11, 19 e 27. O relógio nativo durante o acesso concorda com
+o timestamp do ciclo incluindo a espera. A captura independente do relógio
+próprio nativo também concorda com o modelo antes/depois dos saltos e fatias.
+Na espera, o primeiro SysTick pendente em 624.000 ps acorda a CPU na borda de
+625.000 ps sem instruções adicionais; global e fila conservam o instante do
+evento. Quatro passagens por WFI incluem casos com IRQ já pendente na borda.
+
+[M] `2026-12-20-tcg-arm-idle-campaign.json` compara estado, eventos e MMIO nos
+modos legacy e rational. Os controles omitem a publicação nativa ou tentam
+acrescentar um ciclo ao salto. As recusas exercitam alvo atrasado, época
+divergente, global regressivo, borda excedente e timer nativo anterior, com
+saída preservada, além de fila vazia e limite zero sem salto indevido.
+Passaram 168 verificações no legado e 167 no racional, com estado, oito linhas
+de timer e três de MMIO conferidos por modo. Os quatro controles foram
+detectados sem timeout; o alvo excedente é recusado antes da publicação.
+
+`2026-12-20-tcg-arm-idle-observation-index.json` preserva o primeiro ensaio
+negativo do bloqueio por timer nativo: usar timer_mod na preparação acionava
+o próprio warp nativo com sleep=off. A preparação corrigida usa a inserção
+nativa sem notificação para isolar a recusa; o algoritmo sob teste não foi
+substituído por um relógio controlado. O registro negativo não é aceite.
+
+Continuam pendentes integração na thread do Core e tabela pública, barreiras
+de ciclo de vida, todos os demais timers/periféricos, política completa de
+serviços, save/load e troca de taxa, além de múltiplas placas e aceite das
+cinco velocidades. O modelo permanece atômico por instrução e o ptimer mantém
+a quantização em ns. Nenhuma biblioteca de produção foi promovida e nenhuma
+pendência da auditoria de licenças foi baixada por este componente.

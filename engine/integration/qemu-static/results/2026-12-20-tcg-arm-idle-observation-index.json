@@ -1,0 +1,28 @@
+{
+  "passed": false,
+  "report": "engine/integration/qemu-static/results/2026-12-20-tcg-arm-idle-rational-development.json",
+  "reportSha256": "b5b5276ed34d13cf1250bb8e95124b42b8378b7a5e25dc357cb5a3befa279b7e",
+  "observationDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-arm-idle-native-warp-observation",
+  "reason": "The refusal fixture used timer_mod while all CPUs were halted with sleep=off; native timer rearm synchronously starts icount warp and changes reported global time during setup. Use the retained timer_reload_ns no-notification insertion to test the refusal itself without triggering setup warp.",
+  "files": {
+    "lqemu-tcg-arm-idle-normal-rational.exe": "aaabe5f66746e143beadb7b223e2fb9da919fe79e7a14cb97a892bd3b273afb7",
+    "tcg-arm-idle-test.c": "506803f18cf64c6033a3da202a0759576a7258330946e29195139cdf82f3ed9b",
+    "test_tcg_arm_idle.py": "532d0533d38442c098bf574a19d33b4c4859ad90654a61a3a7e6f6e37b67184c",
+    "lqemu-tcg-arm-idle-normal-rational-probe.obj": "6d56619e070cc2b0c0e0126f7d4d14e1c912ec497dda2fb116f2cd71b69b223a",
+    "lqemu-tcg-arm-idle-normal-rational-native.obj": "2b1ef98aa416d906b91813894e21b51f58548796dca9f2ed7499548358d66700",
+    "lqemu-tcg-arm-idle-normal-rational-events.obj": "2c1b5001e61260849951221911695742595f7e92ba3ba4e27cc0d4000194d8f1",
+    "lqemu-tcg-arm-idle-normal-rational-systick.obj": "d89fbb01fca2480bf132effdfad5e68ab49efef6d311e2772330031259c98356",
+    "lqemu-tcg-arm-idle-normal-rational-prepared.obj": "f2eeee2b127c5d921e91afc1ef84a424d89b030c948dd730173561664a794a86",
+    "lqemu-tcg-arm-idle-normal-rational-hostio.obj": "555eac0b9b8cfb4229c7842e927694c54a32f9021214fd2f1801e1b3f3e58832",
+    "lqemu-tcg-arm-idle-normal-rational-run.obj": "53f7ea2f73545bb671a28f3f98de41d0ca59931c2f2dc7daf3c527f78945d5a4",
+    "lqemu-tcg-arm-idle-normal-rational-arm-events.obj": "dfd7c0a15646c118afc5461ea482775f33675dfbb7b77e3c8483417780a1a605",
+    "lqemu-tcg-arm-idle-normal-rational-arm-idle.obj": "b8eacf76b7526a12055135919803c7b6be6aaf160db10d64bfc42067d96b3cbb",
+    "lqemu-tcg-arm-idle-normal-rational-clock.obj": "69f029cf0aa58b7c36e787bf0ab2608f37a92ec48fdcecccfcad65a1c534590a",
+    "lqemu-tcg-arm-idle-normal-rational-native.c": "1548f42109cde8e2d4b72f0d91faaf786d44ade95b57a49f1908f2351775a787",
+    "lqemu-tcg-arm-idle-normal-rational-clock.c": "fad6bcb0468a809dac97d7fa47c712fae408e98349c640cc2dfb93e39f78264c",
+    "clock_idle.h": "680c36befd93adf7c82c2c5fd61c0656ffbbcf5859b2ae5704cb4c64c55cc8c8",
+    "clock_idle.inc": "46739bd778414c6b3997fc5fedac6ea1280b90c5c79a641bce46d48e6e480464",
+    "arm_idle.c": "1184a35498bfce616142b472a3e4b15c6eacd888a6778b854cd3cdc704d9b267",
+    "arm_idle.h": "2c8f7cf94be8bf044d34530034361231672f8959a1eb22716b8449059b64944d"
+  }
+}
