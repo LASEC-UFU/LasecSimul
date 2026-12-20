@@ -107,6 +107,8 @@ def build(args):
     archive_timer=old;archive_timer_sha=sha(base/old)
     text=path.read_text()
     edits_timer=[('#include "qemu/osdep.h"','#include "qemu/osdep.h"\n#include "module_runner.h"'),
+        ('static void timerlist_rearm(QEMUTimerList *timer_list)\n{',
+         'static void timerlist_rearm(QEMUTimerList *timer_list)\n{\n    if (lq_tcg_module_timer_rearm(timer_list == main_loop_tlg.tl[QEMU_CLOCK_VIRTUAL], qatomic_read(&timer_list->running))) return;'),
         ('bool timerlist_run_timers(QEMUTimerList *timer_list)\n{',
          'bool timerlist_run_timers(QEMUTimerList *timer_list)\n{\n    if (!lq_tcg_module_timer_allowed(timer_list->clock->type == QEMU_CLOCK_VIRTUAL)) return false;'),
         ('        ts->expire_time = -1;\n        cb = ts->cb;',

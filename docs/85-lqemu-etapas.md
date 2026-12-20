@@ -7495,3 +7495,66 @@ stop/exit e cobrir atomics, mudanças de taxa e eventos nativos/Core.
 Esses resultados não encerram a regressão, a tabela pública TCG, o ciclo de
 vida completo, os demais motores ou o aceite integral de Livre/3x. As 247
 pendências de licença e os binários de produção permanecem iguais.
+
+### 20/12/2026 — prazo limitado no rearme e remoção do segundo kick
+
+A investigação acima produziu uma correção experimental, ainda opt-in. Limitar
+o orçamento em `icount_start_warp_timer` isoladamente não resolveu: em nove
+execuções na CPU lógica 4, as medianas foram 1,412x próprio, 1,775x nativo e
+1,453x com rearme anterior (`irq-rebudget-pinned-index.json`). O trace de PC
+mostrou a mesma saída depois da escrita em TIM2->SR, mesmo restando orçamento.
+
+Havia um segundo pedido de saída: `timerlist_rearm` chama `timerlist_notify`,
+cujo `qemu_timer_notify_cb` chama `qemu_cpu_kick(current_cpu)`. Agora o código
+próprio consome o rearme somente da fila virtual principal, na thread dona,
+durante MMIO preciso e fora do despacho de callbacks, depois de aplicar o
+novo limite. Outros contextos mantêm o caminho anterior. Pedidos de saída já
+pendentes permanecem preservados. Não há supressão global de notificações.
+
+O orçamento só diminui. A permissão retirada fica separada dos ciclos
+decorridos e dos timestamps MMIO; nunca representa tempo executado. Para
+prazo futuro usa-se o primeiro ciclo que o alcança; prazo vencido permite
+zero instruções adicionais. `LASECSIMUL_LQEMU_RETAINED_REARM_EXIT=1` conserva
+o controle anterior na mesma DLL.
+
+`irq-owner-rearm-pinned-index.json` registra nove execuções intercaladas,
+três por caminho, mesma DLL/Core/firmware, thread dona fixada na CPU lógica 4
+com afinidade restaurada. Medianas:
+
+| caminho | velocidade medida |
+|---|---:|
+| próprio com prazo limitado e notificação consumida | 1,7593x |
+| nativo | 1,7244x |
+| próprio com rearme anterior | 1,4321x |
+
+Ganho de **22,84%** sobre o rearme anterior; próprio/nativo **1,0202**.
+O gate de regressão de IRQ100k passou nesta campanha. Isso substitui o
+resultado negativo para esta revisão experimental, sem apagar as campanhas
+anteriores nem provar a causa histórica exata da amostra original de 1,714x.
+
+Validação adicional em `irq-owner-rearm-validation.json`:
+
+- ciclo de vida real pelo Core, caminhos nativo/próprio, aprovado;
+- componentes prepared, host-io, accounting, run, atomic e reset aprovados;
+- retração mantém os 28 timestamps MMIO e detecta o controle negativo que
+  cobra permissão não executada (`irq-rebudget-*-retract*.json`);
+- firmware `timer_rearm.c`: 64 prazos TIM2 durante CPU ocupada, oito períodos
+  e oito fases; deltas DWT exatamente iguais em próprio/controle/nativo;
+- sinais nas velocidades 1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre aprovados;
+- oráculo racional de WFI aprovado, 48 despertares, fase e pins verificados,
+  incluindo os dois controles negativos de fase/tempo.
+
+Dois erros de premissa dos testes ficaram preservados: ARR=0 bloqueia o
+timer neste modelo e expirou o timeout nos três caminhos; os outros 56
+casos iniciais coincidiram. A rodada final usa períodos ativos. A primeira
+captura de sinais configurou a variável errada de início de trace e incluiu
+startup ativo; o oráculo de WFI a rejeitou. A captura separada `steady-signals`
+usa `LASECSIMUL_LQEMU_TIMER_TRACE_FROM_NS=700000000` e passou sem relaxar o
+oráculo. Os relatórios originais permanecem intactos.
+
+**Limites:** nenhuma promoção para produção; o runner continua opt-in.
+Ainda falta repetir o teste específico com produtor de saída retido nesta
+revisão e concluir o escopo das etapas originais, inclusive ciclo de vida
+completo, API pública, demais produtores e motores. A exigência global de
+velocidade continua incluindo FPGA, CLP, gráficos e timestamps virtuais.
+As 247 pendências da auditoria não são contagem de bibliotecas restantes.

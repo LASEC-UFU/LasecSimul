@@ -322,7 +322,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     if probe == 'points':
         link_command += ['-Wl,--wrap=lq_tcg_breakpoint', '-Wl,--wrap=lq_tcg_watchpoint']
     if probe == 'host-io':
-        link_command += ['-Wl,--wrap=lq_tcg_host_run_prepared', '-Wl,--wrap=lq_tcg_request_exit', '-Wl,--wrap=lq_tcg_host_region_init']
+        link_command += ['-Wl,--wrap=lq_tcg_host_run_prepared', '-Wl,--wrap=lq_tcg_request_exit', '-Wl,--wrap=lq_tcg_host_region_init',
+                         '-Wl,--wrap=lq_tcg_run_prepared_retractable']
     if probe == 'mapping':
         link_command += ['-Wl,--wrap=arm_cpu_tlb_fill_align', '-Wl,--defsym=__wrap_arm_cpu_tlb_fill_align=lq_tcg_arm_map_tlb_fill',
                          '-Wl,--wrap=lq_tcg_arm_map_add', '-Wl,--wrap=lq_tcg_arm_map_remove']
@@ -429,6 +430,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             host_io_expected.append(dict(phase=phase, event=event, address=0x60000000+(phase%2)*4096+offset, size=size, cycle=origin+tick, write=write, exit=int((phase==0 and event==0) or (phase==1 and event==1))))
     if probe == 'host-io':
         passed = run.returncode == 0 and bool(host_io_marker) and host_io_events == host_io_expected
+        if host_io_control.startswith('retract'):
+            passed = passed and bool(re.search(r'TCG host IO retraction: calls=4 slices=3 removed=\d+ large=1',output))
     mapping_marker = re.search(r'TCG map: checks=(\d+) phases=7 remap_r0=9 direct_ram=1 mmio=2 faults=4 subpage=1 detached=1', output)
     if probe == 'mapping':
         passed = run.returncode == 0 and bool(mapping_marker)
@@ -662,7 +665,9 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'invalidateControl': invalidate_control, 'invalidateRows': invalidate_rows if probe == 'invalidate' else None,
             'resetControl': reset_control, 'resetStates': reset_states if probe == 'reset' else None,
             'runControl': run_control, 'runRows': run_rows if probe in ('run', 'reset', 'atomic', 'snapshot', 'clock-capture', 'clock-restore') else None,
-            'accountingControl': accounting_control, 'mappingControl': mapping_control, 'hostIoControl': host_io_control, 'hostIoEvents': host_io_events if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot', 'clock-capture', 'clock-restore') else None,
+            'accountingControl': accounting_control, 'mappingControl': mapping_control, 'hostIoControl': host_io_control,
+            'retractionFaultDetected': host_io_control == 'retract-count-unused' and 'delivered<=target&&result.granted<=budget' in output,
+            'hostIoEvents': host_io_events if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot', 'clock-capture', 'clock-restore') else None,
             'builderSha256': sha(Path(__file__)), 'compilerSha256': sha(Path(shutil.which('cc'))),
             'compileCommands': compile_commands, 'linkCommand': link_command,
             'exitGateSourceSha256': sha(own / 'exit_gate.c'), 'exitGateHeaderSha256': sha(own / 'exit_gate.h'),
@@ -742,7 +747,7 @@ if __name__ == '__main__':
     parser.add_argument('--register-control', choices=['normal', 'drop-write', 'truncate64', 'pretend-system-write'], default='normal')
     parser.add_argument('--system-control', choices=['normal', 'reference', 'no-hflags', 'no-stack', 'no-mask'], default='normal')
     parser.add_argument('--points-control', choices=['normal', 'drop-breakpoint', 'drop-write', 'drop-read'], default='normal')
-    parser.add_argument('--host-io-control', choices=['normal', 'cycle-shift', 'no-exit', 'wrong-base'], default='normal')
+    parser.add_argument('--host-io-control', choices=['normal', 'cycle-shift', 'no-exit', 'wrong-base', 'retract', 'retract-count-unused'], default='normal')
     parser.add_argument('--mapping-control', choices=['normal', 'widen-read', 'widen-exec', 'no-detach'], default='normal')
     parser.add_argument('--accounting-control', choices=['normal', 'count-skips', 'drop-count'], default='normal')
     parser.add_argument('--run-control', choices=['normal', 'step-as-breakpoint', 'sleep-as-budget', 'lockup-as-sleep', 'ignore-request'], default='normal')

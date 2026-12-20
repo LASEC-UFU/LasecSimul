@@ -1,0 +1,16 @@
+{
+  "runs": [
+    {
+      "mode": 0,
+      "returncode": 0,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-signals-0.json",
+      "sha256": "d3f5240694b2b9ed4df54ea2110b8b5dad0e6b42e44b30cd89b5beb10dd03e7a"
+    },
+    {
+      "mode": 1,
+      "returncode": 0,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-signals-1.json",
+      "sha256": "1b7fe6dd26708f05a9899422fa8b8e6f377f0f70afd349d88a3f024e3b5c98ac"
+    }
+  ]
+}

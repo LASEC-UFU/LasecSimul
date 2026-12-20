@@ -3,6 +3,7 @@
 #include "hw/core/cpu.h"
 #include "qemu/main-loop.h"
 #include "sysemu/cpu-timers.h"
+#include "sysemu/replay.h"
 #include "host_io.h"
 
 static bool owner(CPUState *cpu)
@@ -44,18 +45,41 @@ bool lq_tcg_host_run_prepared(LqTcgHostIo *io, uint64_t limit,
         return false;
     }
     bool previous_exit = io->mmio_exit;
+    uint64_t previous_retracted = io->retracted;
     io->granted = granted;
+    io->retracted = 0;
     io->active = true;
     io->mmio_exit = false;
-    bool ok = lq_tcg_run_prepared(io->cpu, limit, execute, result);
+    bool ok = lq_tcg_run_prepared_retractable(io->cpu, limit, execute, &io->retracted, result);
     io->active = false;
     io->granted = 0;
+    io->retracted = ok ? 0 : previous_retracted;
     if (ok) {
         io->cycles += result->slots;
     } else {
         io->mmio_exit = previous_exit;
     }
     return ok;
+}
+bool lq_tcg_host_io_limit_remaining(LqTcgHostIo *io, uint64_t limit)
+{
+    CPUState *cpu = io ? io->cpu : NULL;
+    if (!io || !owner(cpu) || !bql_locked() || !io->active ||
+        !qatomic_read(&cpu->running) || !cpu->neg.can_do_io ||
+        icount_enabled() != ICOUNT_PRECISE || replay_mode != REPLAY_MODE_NONE ||
+        cpu->icount_budget < 0 || cpu->icount_extra < 0 || io->retracted > io->granted) return false;
+    uint64_t remaining = cpu->neg.icount_decr.u16.low + (uint64_t)cpu->icount_extra;
+    uint64_t effective = io->granted - io->retracted;
+    if (remaining > effective || (uint64_t)cpu->icount_budget < remaining ||
+        (uint64_t)cpu->icount_budget > effective) return false;
+    if (limit >= remaining) return true;
+    if ((uint64_t)cpu->icount_budget != remaining) icount_update(cpu);
+    g_assert((uint64_t)cpu->icount_budget == remaining);
+    io->retracted += remaining - limit;
+    cpu->icount_budget = limit;
+    cpu->neg.icount_decr.u16.low = MIN(limit, UINT16_MAX);
+    cpu->icount_extra = limit - cpu->neg.icount_decr.u16.low;
+    return true;
 }
 
 static bool access_cycle(LqTcgHostRegion *region, hwaddr offset, unsigned size,
@@ -71,10 +95,10 @@ static bool access_cycle(LqTcgHostRegion *region, hwaddr offset, unsigned size,
     icount_update(io->cpu);
     uint64_t remaining = io->cpu->neg.icount_decr.u16.low +
                          (uint64_t)io->cpu->icount_extra;
-    if (remaining >= io->granted) {
+    if (io->retracted > io->granted || remaining >= io->granted - io->retracted) {
         return false;
     }
-    *cycle = io->cycles + io->granted - remaining - 1;
+    *cycle = io->cycles + io->granted - io->retracted - remaining - 1;
     return true;
 }
 

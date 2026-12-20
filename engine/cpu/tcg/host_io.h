@@ -8,7 +8,7 @@
 typedef struct LqTcgHostIo {
     CPUState *cpu;
     LqCpuHost host;
-    uint64_t cycles, granted;
+    uint64_t cycles, granted, retracted;
     bool active, mmio_exit;
 } LqTcgHostIo;
 
@@ -36,4 +36,9 @@ extern const MemoryRegionOps lq_tcg_host_region_ops;
  */
 bool lq_tcg_host_run_prepared(LqTcgHostIo *io, uint64_t limit,
                              int (*execute)(CPUState *), LqTcgPreparedResult *result);
+/* Active precise-icount owner, BQL, at an MMIO boundary (can_do_io): only
+ * shorten remaining allowance, preserving exit flags and elapsed/MMIO time.
+ * A precise IO instruction is the last instruction of its TB. Other contexts
+ * refuse without effects; callers must request an ordinary exit instead. */
+bool lq_tcg_host_io_limit_remaining(LqTcgHostIo *, uint64_t limit);
 #endif

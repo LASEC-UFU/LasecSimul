@@ -38,6 +38,13 @@ static struct {
     bool process_ready, retained_finish;
     uint64_t owned_idles, retained_idles;
     bool retained_idle;
+    bool retained_rearm_exit;
+    uint64_t rearm_bounds, rearm_exits, retracted_slots;
+    uint64_t owner_rearms;
+    bool trace_runs;
+    unsigned traced_runs;
+    struct { uint32_t start_pc, end_pc; uint64_t granted, slots, instructions, retracted, rearm;
+             int exception; bool halted; } run_trace[64];
     bool profile;
     struct { uint64_t run, tcg, idle, dispatch, capture, budget, runs, idles, dispatches, captures; } perf;
     bool ready, stopped;
@@ -246,6 +253,10 @@ static void init(CPUState *cpu)
     module.retained_finish = retained_finish && !strcmp(retained_finish, "1");
     const char *retained_idle = getenv("LASECSIMUL_LQEMU_RETAINED_IDLE");
     module.retained_idle = retained_idle && !strcmp(retained_idle, "1");
+    const char *retained_rearm = getenv("LASECSIMUL_LQEMU_RETAINED_REARM_EXIT");
+    module.retained_rearm_exit = retained_rearm && !strcmp(retained_rearm, "1");
+    const char *trace_runs = getenv("LASECSIMUL_LQEMU_RUN_TRACE");
+    module.trace_runs = trace_runs && !strcmp(trace_runs, "1");
     LqTime edge;
     if (!lq_clock_edge(&module.clock, 0, &edge) || !lq_events_init(&module.queue, module.slots, 1, edge)) fail("queue", -ERANGE);
     LqCpuHost host = {NULL, read_host, write_host};
@@ -270,6 +281,10 @@ int lq_tcg_module_exec(CPUState *cpu)
     if (cpu != module.cpu) fail("CPU identity", -EXDEV);
     g_assert(!module.process_ready);
     bool began_halted = cpu->halted;
+    int trace = module.trace_runs && module.traced_runs < G_N_ELEMENTS(module.run_trace) &&
+                module.clock.now_ps >= INT64_C(700000000000) ? (int)module.traced_runs++ : -1;
+    uint64_t rearm_before = trace >= 0 ? module.rearm_bounds + module.rearm_exits : 0;
+    if (trace >= 0) module.run_trace[trace].start_pc = ARM_CPU(cpu)->env.regs[15];
     LqTcgArmEventResult result = {0};
     LqTcgArmEventHooks hooks = {.refresh = refresh, .dispatch = merged_dispatch,
         .budget_profile_us = module.profile ? &module.perf.budget : NULL, .prepare = prepare};
@@ -286,7 +301,18 @@ int lq_tcg_module_exec(CPUState *cpu)
     if (module.profile) ++module.perf.runs;
     module.process_ready = true;
     if (!result.ran) return EXCP_INTERRUPT;
+    if (trace >= 0) {
+        module.run_trace[trace].end_pc = result.run.result.pc;
+        module.run_trace[trace].granted = result.run.native.granted;
+        module.run_trace[trace].slots = result.run.native.slots;
+        module.run_trace[trace].instructions = result.run.native.instructions;
+        module.run_trace[trace].retracted = result.run.native.retracted;
+        module.run_trace[trace].rearm = module.rearm_bounds + module.rearm_exits - rearm_before;
+        module.run_trace[trace].exception = result.run.native.exception;
+        module.run_trace[trace].halted = cpu->halted;
+    }
     module.instructions += result.run.result.instructions;
+    module.retracted_slots += MIN(result.run.native.retracted, UINT64_MAX - module.retracted_slots);
     return result.run.native.exception;
 }
 bool lq_tcg_module_process_data(CPUState *cpu)
@@ -400,6 +426,16 @@ bool lq_tcg_module_stop(void)
                module.zero_runs, module.zero_halted, module.pre_stops);
     module_log("[LQEMU_FINISH] owned=%" PRIu64 " retained=%" PRIu64 "\n", module.finished, module.retained_finishes);
     module_log("[LQEMU_IDLE] owned=%" PRIu64 " retained=%" PRIu64 "\n", module.owned_idles, module.retained_idles);
+    module_log("[LQEMU_REARM] bounded=%" PRIu64 " exits=%" PRIu64 " retracted=%" PRIu64 "\n",
+               module.rearm_bounds, module.rearm_exits, module.retracted_slots);
+    module_log("[LQEMU_OWNER_REARM] consumed=%" PRIu64 "\n", module.owner_rearms);
+    for (unsigned i = 0; i < module.traced_runs; ++i) {
+        module_log("[LQEMU_RUN_TRACE] pc0=%x pc1=%x granted=%" PRIu64 " slots=%" PRIu64
+            " instructions=%" PRIu64 " retracted=%" PRIu64 " rearm=%" PRIu64 " exception=%d halted=%d\n",
+            module.run_trace[i].start_pc, module.run_trace[i].end_pc, module.run_trace[i].granted,
+            module.run_trace[i].slots, module.run_trace[i].instructions, module.run_trace[i].retracted,
+            module.run_trace[i].rearm, module.run_trace[i].exception, module.run_trace[i].halted);
+    }
     if (module.profile) module_log("[LQEMU_BUDGET_PROFILE] us=%" PRIu64 "\n", module.perf.budget);
     if (module.profile) module_log("[LQEMU_PROFILE] runUs=%" PRIu64 " tcgUs=%" PRIu64
         " idleUs=%" PRIu64 " dispatchUs=%" PRIu64 " captureUs=%" PRIu64
@@ -408,11 +444,45 @@ bool lq_tcg_module_stop(void)
         module.perf.runs, module.perf.idles, module.perf.dispatches, module.perf.captures);
     return true;
 }
+static bool bound_native_rearm(void)
+{
+    CPUState *cpu = module.cpu;
+    if (module.retained_rearm_exit || !module.io.active || current_cpu != cpu ||
+        !bql_locked() || !cpu->neg.can_do_io || icount_enabled() != ICOUNT_PRECISE ||
+        replay_mode != REPLAY_MODE_NONE) return false;
+    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    int64_t due = qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL, QEMU_TIMER_ATTR_ALL);
+    int64_t absolute, raw;
+    if (due < 0 || __builtin_add_overflow(now, due, &absolute) ||
+        __builtin_sub_overflow(absolute, module.bias, &raw) || raw < 0 || raw >= LQ_TIME_NEVER / 1000)
+        return false;
+    int64_t before = due ? icount_cpu_insns_until(cpu, absolute) : 0;
+    if (before < 0) return false;
+    /* For a strictly future deadline, ceil(cycles to it) is exactly one more
+     * than the allowance strictly before it. A due-now event permits no new
+     * instruction. The current IO instruction is already accounted. */
+    uint64_t limit = due ? (uint64_t)before + 1 : 0;
+    return lq_tcg_host_io_limit_remaining(&module.io, limit);
+}
+bool lq_tcg_module_timer_rearm(bool main_virtual_list, bool callbacks_running)
+{
+    if (!main_virtual_list || callbacks_running || !qatomic_read(&module.ready) ||
+        qemu_get_thread_id() != module.owner || !qatomic_read(&module.cpu->running)) return false;
+    if (!bound_native_rearm()) return false;
+    /* The owner will stop at the new horizon and dispatch this queue under
+     * BQL. The retained notifier would redundantly kick the same CPU out of
+     * execution. All queue entries and already pending exit/stop flags remain. */
+    ++module.rearm_bounds;++module.owner_rearms;
+    return true;
+}
 void icount_start_warp_timer(void)
 {
     if (!qatomic_read(&module.ready)) {lq_retained_start_warp_timer();return;}
     if (qemu_get_thread_id() != module.owner) lqemu_inproc_kicked();
-    else if (qatomic_read(&module.cpu->running)) lq_tcg_arm_runner_request_exit(&module.runner);
+    else if (qatomic_read(&module.cpu->running)) {
+        if (bound_native_rearm()) ++module.rearm_bounds;
+        else {++module.rearm_exits;lq_tcg_arm_runner_request_exit(&module.runner);}
+    }
 }
 static void rate_changed(void)
 {

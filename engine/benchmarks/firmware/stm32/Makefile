@@ -49,6 +49,10 @@ $(BUILD)/cpu-profile.elf: cpu_profile.c $(BASE) Makefile
 	mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(BASE) cpu_profile.c $(LDFLAGS) -o $@
 
+$(BUILD)/timer-rearm.elf: timer_rearm.c $(BASE) Makefile
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(BASE) timer_rearm.c $(LDFLAGS) -o $@
+
 $(BUILD)/irq-%k.elf: irq.c $(BASE) Makefile
 	mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -DKHZ=$* $(BASE) irq.c $(LDFLAGS) -o $@

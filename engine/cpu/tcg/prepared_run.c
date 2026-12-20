@@ -16,12 +16,13 @@ bool lq_tcg_request_exit(CPUState *cpu)
     return true;
 }
 
-bool lq_tcg_run_prepared(CPUState *cpu, uint64_t limit,
-                        int (*execute)(CPUState *), LqTcgPreparedResult *result)
+bool lq_tcg_run_prepared_retractable(CPUState *cpu, uint64_t limit,
+                        int (*execute)(CPUState *), const uint64_t *retracted, LqTcgPreparedResult *result)
 {
     if (!cpu || !execute || !result || current_cpu != cpu ||
         !qemu_cpu_is_self(cpu) || bql_locked() || cpu->running ||
         icount_enabled() != ICOUNT_PRECISE || replay_mode != REPLAY_MODE_NONE ||
+        (retracted && *retracted) ||
         cpu->icount_budget < 0 || cpu->icount_extra < 0 ||
         (uint64_t)cpu->neg.icount_decr.u16.low + cpu->icount_extra !=
             (uint64_t)cpu->icount_budget) {
@@ -44,8 +45,15 @@ bool lq_tcg_run_prepared(CPUState *cpu, uint64_t limit,
     assert(cpu->icount_extra >= 0);
     uint64_t remaining = cpu->neg.icount_decr.u16.low +
                          (uint64_t)cpu->icount_extra;
-    assert(remaining <= granted);
-    assert(instructions <= granted - remaining);
-    *result = (LqTcgPreparedResult) {granted, granted - remaining, exception, instructions};
+    uint64_t removed = retracted ? *retracted : 0;
+    assert(removed <= granted && remaining <= granted - removed);
+    uint64_t elapsed = granted - removed - remaining;
+    assert(instructions <= elapsed);
+    *result = (LqTcgPreparedResult) {granted, elapsed, exception, instructions, removed};
     return true;
+}
+bool lq_tcg_run_prepared(CPUState *cpu, uint64_t limit,
+                        int (*execute)(CPUState *), LqTcgPreparedResult *result)
+{
+    return lq_tcg_run_prepared_retractable(cpu, limit, execute, NULL, result);
 }
