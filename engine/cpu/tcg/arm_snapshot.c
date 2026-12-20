@@ -1,0 +1,135 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "qemu/osdep.h"
+#include "target/arm/cpu.h"
+#include "target/arm/cpu-features.h"
+#include "hw/arm/armv7m.h"
+#include "hw/resettable.h"
+#include "hw/core/sysemu-cpu-ops.h"
+#include "qemu/main-loop.h"
+#include "sysemu/cpu-timers.h"
+#include "sysemu/replay.h"
+#include "migration/vmstate.h"
+#include "migration/qemu-file.h"
+#include "io/channel-buffer.h"
+#include "arm_snapshot.h"
+
+static int save_section(GByteArray *blob, unsigned tag,
+                        const VMStateDescription *desc, void *opaque)
+{
+    if (!desc) {
+        return -ENOTSUP;
+    }
+    QIOChannelBuffer *channel = qio_channel_buffer_new(4096);
+    QEMUFile *file = qemu_file_new_output(QIO_CHANNEL(channel));
+    int status = vmstate_save_state(file, desc, opaque, NULL);
+    if (!status) {
+        /* A standalone VMState reader peeks for a subsection after fields. */
+        qemu_put_byte(file, 0);
+        status = qemu_fflush(file);
+    }
+    if (!status) {
+        status = qemu_file_get_error(file);
+    }
+    if (!status && (blob->len > UINT32_MAX - 16u ||
+                    channel->usage > UINT32_MAX - 16u - blob->len)) {
+        status = -EOVERFLOW;
+    }
+    if (!status) {
+        uint8_t header[16] = {0};
+        stl_be_p(header, tag);
+        stl_be_p(header + 4, desc->version_id);
+        stl_be_p(header + 8, channel->usage);
+        g_byte_array_append(blob, header, sizeof(header));
+        /* Closing the channel frees its data, even with another reference. */
+        g_byte_array_append(blob, channel->data, channel->usage);
+    }
+    int closed = qemu_fclose(file);
+    object_unref(OBJECT(channel));
+    return status ? (status < 0 ? status : -EIO) : closed;
+}
+
+int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *needed)
+{
+    LqTcgHostIo *io = runner ? runner->io : NULL;
+    CPUState *cpu = io ? io->cpu : NULL;
+    if (!needed || !cpu || current_cpu != cpu || !qemu_cpu_is_self(cpu) ||
+        !bql_locked() || qatomic_read(&cpu->running) || io->active ||
+        icount_enabled() != ICOUNT_PRECISE || replay_mode != REPLAY_MODE_NONE ||
+        cpu->icount_budget < 0 || cpu->icount_extra < 0 ||
+        (uint64_t)cpu->icount_budget !=
+        (uint64_t)cpu->neg.icount_decr.u16.low + cpu->icount_extra) {
+        return -EINVAL;
+    }
+    if (!object_dynamic_cast(OBJECT(cpu), TYPE_ARM_CPU)) {
+        return -ENOTSUP;
+    }
+    ARMCPU *arm = ARM_CPU(cpu);
+    CPUARMState *env = &arm->env;
+    if (!arm_feature(env, ARM_FEATURE_M) || !arm_feature(env, ARM_FEATURE_V7) ||
+        !arm_feature(env, ARM_FEATURE_M_MAIN) || arm_feature(env, ARM_FEATURE_V8) ||
+        !env->nvic || cpu_isar_feature(aa32_ras, arm) ||
+        (arm->power_state != PSCI_ON && arm->power_state != PSCI_OFF)) {
+        return -ENOTSUP;
+    }
+    Object *parent = OBJECT(env->nvic)->parent;
+    if (!parent || !object_dynamic_cast(parent, TYPE_ARMV7M)) {
+        return -ENOTSUP;
+    }
+    ARMv7MState *system = ARMV7M(parent);
+    SysTickState *systick = &system->systick[M_REG_NS];
+    ARMv7MDwtState *dwt = &system->dwt;
+    const char *model = object_get_typename(OBJECT(cpu));
+    int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
+    if (!DEVICE(parent)->realized || system->cpu != arm ||
+        &system->nvic != env->nvic || !DEVICE(env->nvic)->realized ||
+        !DEVICE(systick)->realized || !DEVICE(dwt)->realized ||
+        env->nvic->num_irq < NVIC_INTERNAL_VECTORS ||
+        env->nvic->num_irq > NVIC_MAX_VECTORS || strlen(model) >= 64 || now < 0 ||
+        resettable_is_in_reset(OBJECT(cpu)) ||
+        resettable_is_in_reset(OBJECT(env->nvic)) ||
+        resettable_is_in_reset(OBJECT(systick)) || resettable_is_in_reset(OBJECT(dwt))) {
+        return -ENOTSUP;
+    }
+    uint8_t header[LQ_TCG_ARM_SNAPSHOT_HEADER] = {0};
+    memcpy(header, "LQARMSS", 7);
+    stl_be_p(header + 8, LQ_TCG_ARM_SNAPSHOT_VERSION);
+    stl_be_p(header + 16, sizeof(header));
+    stl_be_p(header + 20, LQ_TCG_ARM_SNAPSHOT_SECTIONS);
+    stq_be_p(header + 24, now);
+    stq_be_p(header + 32, io->cycles);
+    /* These defaults/fields are not all present in native subsections. */
+    stl_be_p(header + 40, env->halt_reason);
+    stl_be_p(header + 44, env->event_register);
+    stl_be_p(header + 48, cpu->crash_occurred);
+    stl_be_p(header + 52, env->nvic->num_irq);
+    stl_be_p(header + 56, env->nvic->num_prio_bits);
+    stl_be_p(header + 60, arm->pmsav7_dregion);
+    stq_be_p(header + 64, clock_get(systick->cpuclk));
+    stq_be_p(header + 72, clock_get(systick->refclk));
+    stq_be_p(header + 80, clock_get(dwt->cpuclk));
+    stq_be_p(header + 88, env->features);
+    memcpy(header + 96, model, strlen(model));
+    GByteArray *blob = g_byte_array_sized_new(8192);
+    g_byte_array_append(blob, header, sizeof(header));
+    const VMStateDescription *descs[] = {
+        &vmstate_cpu_common, CPU_GET_CLASS(cpu)->sysemu_ops->legacy_vmsd,
+        DEVICE_GET_CLASS(env->nvic)->vmsd, DEVICE_GET_CLASS(systick)->vmsd,
+        DEVICE_GET_CLASS(dwt)->vmsd,
+    };
+    void *objects[] = {cpu, arm, env->nvic, systick, dwt};
+    int status = 0;
+    for (unsigned i = 0; i < G_N_ELEMENTS(descs) && !status; ++i) {
+        status = save_section(blob, i + 1, descs[i], objects[i]);
+    }
+    if (!status) {
+        stl_be_p(blob->data + 12, blob->len);
+        *needed = blob->len;
+        if (buf && size < blob->len) {
+            status = -ENOSPC;
+        } else if (buf) {
+            memcpy(buf, blob->data, blob->len);
+        }
+    }
+    g_byte_array_unref(blob);
+    return status;
+}

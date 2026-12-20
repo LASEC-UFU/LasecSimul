@@ -6063,3 +6063,80 @@ Esta mudança prepara a restauração dos temporizadores; não conclui save/load
 registro da tabela LqCpuEngine, lifecycle ou condução pelo Core. Mantém o
 requisito das velocidades 1,00×, 1,50×, 2,00×, 2,50× e 3,00× sobre o sistema
 inteiro, com frequências virtuais e ordenação de eventos preservadas.
+
+### Continuação: produtor do snapshot de CPU e blocos internos (20/12/2026)
+
+[M] `lq_tcg_arm_save`, em `engine/cpu/tcg/arm_snapshot.c/.h`, produz o
+estado nativo de CPU/common, ARM, NVIC, SysTick e DWT. Não inclui RAM/flash,
+periféricos da placa nem configuração dos pontos de depuração do host.
+Requer a dona sob BQL, entre fatias, icount preciso sem replay, Cortex-M
+ARMv7-M Main não v8 e hierarquia realizada de CPU/NVIC/SysTick/DWT fora
+de reset. Contextos em execução, MMIO ativo e concessão icount inconsistente
+são recusados. O formato é experimental, específico do produtor/modelo;
+não constitui uma ABI de migração entre versões do simulador.
+
+O snapshot completo é construído em armazenamento temporário. O destino
+só é copiado depois de todas as seções terminarem com sucesso. `buf=NULL`
+consulta o tamanho necessário; buffer curto retorna `-ENOSPC`, publica o
+tamanho e preserva todos os bytes do destino. Outros erros preservam os
+dois outputs. A serialização não rebobina nem avança o relógio global ou
+os contadores da CPU. Os hooks nativos de pré/pós-save são conservados.
+
+O cabeçalho big endian de **160 bytes** tem magic `LQARMSS` com terminador
+zero, versão própria 1, tamanho total, tamanho de cabeçalho e cinco seções.
+Inclui instante virtual, ciclos locais, halt reason, event register e
+crash flag, além de quantidade de IRQs/bits de prioridade/regiões MPU,
+períodos dos clocks de SysTick/DWT, features e nome QOM do modelo.
+Halt reason não consta no VMState ARM nativo; event/crash têm subseções
+que podem ser omitidas quando zero, por isso seus valores também ficam
+explícitos no cabeçalho. Cada seção tem tag, versão nativa, comprimento,
+campo reservado zero e payload VMState com sentinela final zero.
+As versões medidas são **1/22/4/3/1**, respectivamente.
+
+[M] O probe produz quatro snapshots a partir de execução Thumb real:
+estado básico após MOVS/ADD; estado enriquecido com FPU, máscaras, segundo
+SP, MPU, monitor exclusivo, IRQ pendente/nível alto, SysTick e DWT; WFI;
+e lockup por falha ao ler o vetor de HardFault. Os blobs medem **5.039 ou
+5.087 bytes** neste produtor. Dois roundtrips diagnósticos usam apenas
+os próprios blobs internos, fazem reset dos valores padrão e restauram
+as seções no mesmo instante sob BQL. O novo save reproduz todos os bytes;
+também são conferidos valores de registradores/FPU/MPU/IRQ/SysTick/DWT.
+Esse decodificador existe somente na fixture e não é o load público.
+
+O oráculo Python lê os binários independentemente, verifica cabeçalho,
+limites/ordem/versões/sentinelas de todas as seções, estado de registradores,
+NVIC e quatro linhas de resultados fixos. Os payloads ficam preservados
+em base64 nos relatórios, junto dos hashes. Os testes também verificam
+recusa em outra thread real, contexto sem BQL, MMIO ativo, concessão
+inconsistente e preservação do destino curto e da cauda do buffer completo.
+A medição antes/depois de cada fatia confirma **quatro unidades nativas**:
+duas do trecho Thumb, uma de WFI e uma da tentativa UDF que causa lockup.
+Isso mede o contador nativo deste perfil, não aposentadoria de hardware.
+
+[M] Passaram **331 verificações por relógio**, legado e racional. Seis
+controles exclusivos da fixture adulteram os ciclos do cabeçalho, omitem
+o NVIC ou escrevem indevidamente no destino curto. O gate exige falha
+sem timeout no ponto específico esperado, não apenas retorno não zero.
+As regressões passam com **313 verificações de reset e 93 de operações
+atômicas por relógio**. `2026-12-20-tcg-snapshot-campaign.json` vincula
+12 relatórios finais, observações e drivers por hash. O índice da primeira
+observação confere fontes, executável e blobs congelados contra seu
+relatório, sem promover o timeout a aceite.
+
+As observações `2026-12-20-tcg-snapshot-*-development.json` mantêm
+`passed=false`. Na primeira, os três primeiros snapshots e os dois
+roundtrips já tinham passado, mas a fixture esperava outro dispatch
+da CPU adormecida para preparar o lockup e atingiu timeout. O reset de
+transição passou a ocorrer antes de devolver o controle ao escalonador.
+Fontes, executável, objetos, blobs e relatório dessa observação estão
+congelados em `q9/dist-tcg-snapshot-wfi-observation`. A execução seguinte
+produziu os quatro snapshots, mas ainda exigia total nativo três; a
+telemetria por fatia confirmou a cobrança da tentativa UDF, e o oráculo
+foi corrigido para quatro sem alterar a contabilidade do backend.
+
+Permanecem pendentes o load validado, restauração em um instante posterior
+com translação de SysTick/DWT, política de compatibilidade entre produtores,
+registro da tabela LqCpuEngine, criação/destruição completa e execução na
+thread do Core. O produtor não foi integrado aos EXE/DLL aceitos nem reduz
+o escopo das demais etapas. O aceite das cinco velocidades do sistema
+inteiro, incluindo áudio/DMA e múltiplas placas, continua aberto.

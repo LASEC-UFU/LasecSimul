@@ -1,0 +1,30 @@
+{
+  "passed": false,
+  "timedOut": true,
+  "reason": "fixture awaited another dispatch of a CPU left in WFI before resetting for its next phase",
+  "frozenDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-tcg-snapshot-wfi-observation",
+  "files": {
+    "2026-12-20-tcg-snapshot-legacy-development.json": "8e08b6aaff4cef70c8e1ff9e205b6ffed58095ee2d76317f2aed9b30318254c0",
+    "arm_snapshot.c": "5796a1804c5eb56dfb8053668b5d3c5beea88b6610b2eaddb7d74a32ab73143d",
+    "arm_snapshot.h": "5ee8c02ca40d906e9d9dd100fd5e368e152f5aa4fe95598e07a00111031dd3d6",
+    "lqemu-tcg-snapshot-legacy-host-io.obj": "555eac0b9b8cfb4229c7842e927694c54a32f9021214fd2f1801e1b3f3e58832",
+    "lqemu-tcg-snapshot-legacy-host-io.obj.d": "6060269f76162c67d11ccd4bea8cc923939e1c934c1b667426c403896bbe35a8",
+    "lqemu-tcg-snapshot-legacy-probe.obj": "766496a69b5e2df9fff59f61f859564bc7e6fbb1a597027770464128576cd9e6",
+    "lqemu-tcg-snapshot-legacy-probe.obj.d": "383a48ea3ef17d77795a12dad30809a9d38f0a3d7429a3ea4dac4c8e9d992b64",
+    "lqemu-tcg-snapshot-legacy-reset.obj": "0d2abc0741a3ddb03125bd4d4fd83a2f5d43e12b3b0d1c4f459b7f21e81afa85",
+    "lqemu-tcg-snapshot-legacy-reset.obj.d": "81d36f0d57012f79660bdcfc154d66ff4b6516cfe8f09bcc3a002fd3e2c61b40",
+    "lqemu-tcg-snapshot-legacy-run.obj": "53f7ea2f73545bb671a28f3f98de41d0ca59931c2f2dc7daf3c527f78945d5a4",
+    "lqemu-tcg-snapshot-legacy-run.obj.d": "0eed6ae8098103cba3da5eb7b3315567f936aeec3f1b58433a69cda78de0b183",
+    "lqemu-tcg-snapshot-legacy-slice.obj": "f2eeee2b127c5d921e91afc1ef84a424d89b030c948dd730173561664a794a86",
+    "lqemu-tcg-snapshot-legacy-slice.obj.d": "e4e945be87db0990d6aa35ced0005e00d70bf177e588b3a71a33cf9a5610d4cf",
+    "lqemu-tcg-snapshot-legacy-snapshot.obj": "4c6ddc73f554ff29012a55ff92514b392536143f475b21effe6013767941b060",
+    "lqemu-tcg-snapshot-legacy-snapshot.obj.d": "6b7e09239e46ea0446ce424bf1e17cd500447d7ac6eb40f35d4b71a6edbac6ac",
+    "lqemu-tcg-snapshot-legacy-snapshots\\snapshot-0.bin": "ad04f0cf5480c4db1f5f1b400b00c1f3f17bfb3f3857b8fe1103b5e51a6774fd",
+    "lqemu-tcg-snapshot-legacy-snapshots\\snapshot-1.bin": "47079a0b0ed6c69607e7033f12ac50ecd901059981b54a9807f06bb1a08baf01",
+    "lqemu-tcg-snapshot-legacy-snapshots\\snapshot-2.bin": "5484362f1c62923fef9930507f4bd634666a9eb2b0665908cfe357c9f0ae8ab2",
+    "lqemu-tcg-snapshot-legacy-test.exe": "9e8d0790faaaf4a41fdeb12437d7056309a36d5d78b55809bb67a9a38c134348",
+    "lqemu-tcg-snapshot-legacy-test.rsp": "59a02ecba309da506596dc3c82dd15fcf5c10d84d6a117a9b8606d760a4fc414",
+    "tcg-arm-snapshot-save-test.c": "9e0fa0b535ee098d8b669d0378f7ca73f35038f91bc826eb261135e9fae995f9",
+    "test_tcg_prepared_run.py": "36d42c55375bea3f84eebd9176a9ae7edf8e7be9be2d5f5eabdd61f14e7ca6eb"
+  }
+}

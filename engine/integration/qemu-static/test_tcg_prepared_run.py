@@ -3,6 +3,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 """
 import argparse
+import base64
+import struct
 import hashlib
 import json
 import os
@@ -17,7 +19,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def test(build, clock, acceptance=None, probe='prepared', owner_control='normal', debug_control='normal', inventory=None, register_control='normal', system_control='normal', points_control='normal', host_io_control='normal', mapping_control='normal', accounting_control='normal', run_control='normal', reset_control='normal', invalidate_control='normal', atomic_control='normal'):
+def test(build, clock, acceptance=None, probe='prepared', owner_control='normal', debug_control='normal', inventory=None, register_control='normal', system_control='normal', points_control='normal', host_io_control='normal', mapping_control='normal', accounting_control='normal', run_control='normal', reset_control='normal', invalidate_control='normal', atomic_control='normal', snapshot_control='normal'):
     if probe != 'owner' and owner_control != 'normal':
         raise ValueError('owner negative controls require the owner probe')
     if probe != 'debug' and debug_control != 'normal':
@@ -42,6 +44,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         raise ValueError('invalidate controls require the invalidate probe')
     if probe != 'atomic' and atomic_control != 'normal':
         raise ValueError('atomic controls require the atomic probe')
+    if probe != 'snapshot' and snapshot_control != 'normal':
+        raise ValueError('snapshot controls require the snapshot probe')
     label = probe if owner_control == 'normal' else probe + '-' + owner_control
     if debug_control != 'normal':
         label += '-' + debug_control
@@ -65,6 +69,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         label += '-' + invalidate_control
     if atomic_control != 'normal':
         label += '-' + atomic_control
+    if snapshot_control != 'normal':
+        label += '-' + snapshot_control
     root = Path(__file__).resolve().parents[3]
     own = root / 'engine/cpu/tcg'
     fixture = Path(__file__).with_name({'owner': 'tcg-owner-controls-test.c',
@@ -79,6 +85,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                                       'run': 'tcg-arm-run-test.c',
                                       'reset': 'tcg-arm-reset-test.c',
                                       'invalidate': 'tcg-invalidate-test.c',
+                                      'snapshot': 'tcg-arm-snapshot-save-test.c',
                                       'atomic': 'tcg-atomic-test.c'}[probe])
     identity = {name: sha(build / name) for name in ('qemu-system-arm.exe', 'lqemu-arm.dll')}
     if acceptance:
@@ -90,6 +97,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     entry = next(e for e in entries if e['file'].replace('\\', '/').endswith('/target/arm/cpu.c'))
     extras, compile_commands = [], []
     units = [(fixture, 'probe'), (own / 'prepared_run.c', 'slice')]
+    if probe == 'snapshot':
+        units.extend([(own / 'arm_snapshot.c', 'snapshot'), (own / 'arm_reset.c', 'reset'), (own / 'arm_run.c', 'run'), (own / 'host_io.c', 'host-io')])
     if probe == 'atomic':
         units.extend([(own / 'arm_run.c', 'run'), (own / 'host_io.c', 'host-io')])
     if probe == 'reset':
@@ -247,10 +256,17 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         link_command += ['-Wl,--wrap=lq_tcg_arm_invalidate', '-Wl,--wrap=tb_invalidate_phys_range']
     if probe == 'atomic':
         link_command += ['-Wl,--wrap=cpu_exec_step_atomic', '-Wl,--wrap=lq_tcg_arm_runner_request_exit', '-Wl,--wrap=lq_tcg_arm_run_resolved']
+    if probe == 'snapshot':
+        link_command += ['-Wl,--wrap=lq_tcg_arm_save', '-Wl,--wrap=vmstate_save_state']
     subprocess.run(link_command, cwd=build, check=True)
     command = [str(exe), '-M', 'stm32f405-simul', '-S', '-nodefaults',
                '-display', 'none', '-monitor', 'none', '-serial', 'null',
                '-icount', 'shift=0,align=off,sleep=off']
+    snapshot_dir = build / ('lqemu-tcg-' + label + '-' + clock + '-snapshots')
+    if probe == 'snapshot':
+        snapshot_dir.mkdir(exist_ok=True)
+        for i in range(4):
+            (snapshot_dir / ('snapshot-' + str(i) + '.bin')).unlink(missing_ok=True)
     timed_out = False
     try:
         run = subprocess.run(command, cwd=build, capture_output=True, text=True, timeout=30,
@@ -266,7 +282,9 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                                       LQEMU_TCG_RUN_CONTROL=run_control,
                                       LQEMU_TCG_RESET_CONTROL=reset_control,
                                       LQEMU_TCG_INVALIDATE_CONTROL=invalidate_control,
-                                      LQEMU_TCG_ATOMIC_CONTROL=atomic_control))
+                                      LQEMU_TCG_ATOMIC_CONTROL=atomic_control,
+                                      LQEMU_TCG_SNAPSHOT_CONTROL=snapshot_control,
+                                      LQEMU_TCG_SNAPSHOT_DIR=str(snapshot_dir)))
     except subprocess.TimeoutExpired as error:
         def decoded(value):
             return value.decode(errors='replace') if isinstance(value, bytes) else value or ''
@@ -359,6 +377,51 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         atomic_expected.append(dict(phase=phase, valid=valid, stop=stop, cycles=cycles, instructions=cycles, services=services, cell=cell, writes=writes, pc=0x20001000+offset))
     if probe == 'atomic':
         passed = run.returncode == 0 and bool(atomic_marker) and 'TCG atomic native:' in output and atomic_rows == atomic_expected
+    snapshot_marker = re.search(r'TCG snapshot save: checks=(\d+) snapshots=4 trusted_roundtrips=2 native_instructions=4', output)
+    snapshot_rows = [list(map(int, row)) for row in re.findall(
+        r'TCG snapshot row: index=(\d+) cycles=(\d+) r0=(\d+) pc=(\d+) halted=(\d+) event=(\d+)', output)]
+    snapshot_expected = [[0,2,8,0x20001004,0,0], [1,2,0x12345678,0x20001004,0,1],
+                         [2,3,0,0x20001022,1,0], [3,4,0,0x20001040,1,0]]
+    snapshot_execution = [list(map(int, row)) for row in re.findall(
+        r'TCG snapshot execute: phase=(\d+) cycles=(\d+) instructions=(\d+) raw_before=(\d+) raw_after=(\d+)', output)]
+    snapshot_artifacts, snapshot_errors = [], []
+    if probe == 'snapshot':
+        for row in snapshot_rows:
+            path = snapshot_dir / ('snapshot-' + str(row[0]) + '.bin')
+            data = path.read_bytes()
+            artifact = dict(index=row[0], path=str(path), sha256=sha(path), size=len(data),
+                            contentBase64=base64.b64encode(data).decode())
+            try:
+                def u32(offset): return struct.unpack_from('>I', data, offset)[0]
+                def u64(offset): return struct.unpack_from('>Q', data, offset)[0]
+                assert data[:8] == b'LQARMSS\0' and u32(8) == 1 and u32(12) == len(data)
+                assert u32(16) == 160 and u32(20) == 5 and 160 < len(data) < 65536
+                assert data[96:160].split(b'\0')[0] == b'cortex-m4-arm-cpu'
+                assert u64(32) == row[1] and u32(44) == row[5]
+                assert u32(40) == [0,0,2,1][row[0]]
+                assert u64(64) == u64(80) and u64(64) > 0
+                at, sections = 160, []
+                for tag, version in enumerate([1,22,4,3,1], 1):
+                    assert at + 16 <= len(data) and u32(at) == tag and u32(at+4) == version and u32(at+12) == 0
+                    size = u32(at+8)
+                    assert size > 0 and at + 16 + size <= len(data) and data[at+15+size] == 0
+                    if tag == 1: assert u32(at+16) == row[4]
+                    if tag == 2: assert u32(at+16) == row[2] and u32(at+76) == row[3]
+                    if tag == 3:
+                        assert size >= 512*6+5
+                        assert data[at+16+16*6+3] == (row[0] == 1)
+                        assert data[at+16+16*6+5] == (row[0] == 1)
+                    sections.append(dict(tag=tag, version=version, size=size))
+                    at += 16 + size
+                assert at == len(data)
+                artifact['sections'] = sections
+            except (AssertionError, struct.error) as error:
+                snapshot_errors.append(dict(index=row[0], error=type(error).__name__))
+            snapshot_artifacts.append(artifact)
+        passed = run.returncode == 0 and bool(snapshot_marker) and snapshot_rows == snapshot_expected and not snapshot_errors and len(snapshot_artifacts) == 4 and snapshot_execution == [[0,2,2,0,2], [1,1,1,2,3], [2,1,1,3,4]]
+    snapshot_fault = {'cycles': 'ldq_be_p(buf+24)==now && ldq_be_p(buf+32)==cycles',
+                      'omit-nvic': 'n>=NVIC_MAX_VECTORS*6+5',
+                      'partial-write': 'short_buf[i]==0xa5'}.get(snapshot_control)
     if any(sha(build / obj) != digest for obj, digest in fingerprint.items()) or any(sha(build / name) != digest for name, digest in identity.items()):
         raise ValueError('accepted runtime changed while executing the component probe')
     return {'passed': passed, 'returncode': run.returncode, 'command': command,
@@ -366,31 +429,37 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'debugControl': debug_control,
             'registerControl': register_control,
             'systemControl': system_control, 'pointsControl': points_control,
+            'snapshotControl': snapshot_control, 'snapshotRows': snapshot_rows if probe == 'snapshot' else None,
+            'snapshotExecution': snapshot_execution if probe == 'snapshot' else None,
+            'snapshotArtifacts': snapshot_artifacts if probe == 'snapshot' else None, 'snapshotErrors': snapshot_errors if probe == 'snapshot' else None,
+            'snapshotExpectedFault': snapshot_fault, 'snapshotExpectedFaultDetected': bool(snapshot_fault and snapshot_fault in output),
+            'snapshotSourceSha256': sha(own / 'arm_snapshot.c') if probe == 'snapshot' else None,
+            'snapshotHeaderSha256': sha(own / 'arm_snapshot.h') if probe == 'snapshot' else None,
             'atomicControl': atomic_control, 'atomicRows': atomic_rows if probe == 'atomic' else None,
             'invalidateControl': invalidate_control, 'invalidateRows': invalidate_rows if probe == 'invalidate' else None,
             'resetControl': reset_control, 'resetStates': reset_states if probe == 'reset' else None,
-            'runControl': run_control, 'runRows': run_rows if probe in ('run', 'reset', 'atomic') else None,
-            'accountingControl': accounting_control, 'mappingControl': mapping_control, 'hostIoControl': host_io_control, 'hostIoEvents': host_io_events if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic') else None,
+            'runControl': run_control, 'runRows': run_rows if probe in ('run', 'reset', 'atomic', 'snapshot') else None,
+            'accountingControl': accounting_control, 'mappingControl': mapping_control, 'hostIoControl': host_io_control, 'hostIoEvents': host_io_events if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot') else None,
             'builderSha256': sha(Path(__file__)), 'compilerSha256': sha(Path(shutil.which('cc'))),
             'compileCommands': compile_commands, 'linkCommand': link_command,
             'baseAcceptanceSha256': sha(acceptance) if acceptance else None,
             'clock': clock, 'registerOracleMatched': oracle_matches if probe == 'prepared' else passed,
-            'registerOracleKind': 'closed-form Thumb loop' if probe == 'prepared' else 'translated-code patch' if probe == 'debug' else 'registered core/VFP callbacks and real instructions' if probe == 'registers' else 'real LDREX/STREX and native EXCP_ATOMIC from conservative parallel code generation on one CPU' if probe == 'atomic' else 'backing patches through RAM and alias, ROM, physical offsets and rejected MMIO spans' if probe == 'invalidate' else 'native core and NVIC reset, local counter policy, retained memory/peripheral and IRQ input levels' if probe == 'reset' else 'seven public stop reasons from native ARM execution; explicit native-service status' if probe == 'run' else 'raw instruction count versus controlled native skip and real Thumb/WFI' if probe == 'accounting' else 'RAM remap, direct data, host MMIO and native MemManage faults' if probe == 'mapping' else 'public host callbacks with fixed Thumb access timestamps and exit positions' if probe == 'host-io' else 'breakpoint and read/write watchpoint before-access stops and removal/resume' if probe == 'points' else 'v7-M stacks, privilege and masked IRQ handlers' if probe == 'system' else 'fixed exit/resume/IRQ register states',
+            'registerOracleKind': 'native snapshot sections and fixed Thumb/WFI/lockup states' if probe == 'snapshot' else 'closed-form Thumb loop' if probe == 'prepared' else 'translated-code patch' if probe == 'debug' else 'registered core/VFP callbacks and real instructions' if probe == 'registers' else 'real LDREX/STREX and native EXCP_ATOMIC from conservative parallel code generation on one CPU' if probe == 'atomic' else 'backing patches through RAM and alias, ROM, physical offsets and rejected MMIO spans' if probe == 'invalidate' else 'native core and NVIC reset, local counter policy, retained memory/peripheral and IRQ input levels' if probe == 'reset' else 'seven public stop reasons from native ARM execution; explicit native-service status' if probe == 'run' else 'raw instruction count versus controlled native skip and real Thumb/WFI' if probe == 'accounting' else 'RAM remap, direct data, host MMIO and native MemManage faults' if probe == 'mapping' else 'public host callbacks with fixed Thumb access timestamps and exit positions' if probe == 'host-io' else 'breakpoint and read/write watchpoint before-access stops and removal/resume' if probe == 'points' else 'v7-M stacks, privilege and masked IRQ handlers' if probe == 'system' else 'fixed exit/resume/IRQ register states',
             'maximumGranted': int(refill[1]) if refill else None,
             'maximumSlots': int(refill[2]) if refill else None,
-            'output': output, 'rows': rows, 'checks': int(atomic_marker[1]) if probe == 'atomic' and atomic_marker else int(invalidate_marker[1]) if probe == 'invalidate' and invalidate_marker else int(reset_marker[1]) if probe == 'reset' and reset_marker else int(run_marker[1]) if probe == 'run' and run_marker else int(accounting_marker[1]) if probe == 'accounting' and accounting_marker else int(mapping_marker[1]) if probe == 'mapping' and mapping_marker else int(host_io_marker[1]) if probe == 'host-io' and host_io_marker else int(points_marker[1]) if probe == 'points' and points_marker else int(system_marker[1]) if probe == 'system' and system_marker else int(register_marker[1]) if probe == 'registers' and register_marker else int(debug_marker[1]) if probe == 'debug' and debug_marker else int(owner_marker[1]) if probe == 'owner' and owner_marker else int(marker[3]) if marker else 0,
-            'resetSourceSha256': sha(own / 'arm_reset.c') if probe == 'reset' else None,
-            'resetHeaderSha256': sha(own / 'arm_reset.h') if probe == 'reset' else None,
+            'output': output, 'rows': rows, 'checks': int(snapshot_marker[1]) if probe == 'snapshot' and snapshot_marker else int(atomic_marker[1]) if probe == 'atomic' and atomic_marker else int(invalidate_marker[1]) if probe == 'invalidate' and invalidate_marker else int(reset_marker[1]) if probe == 'reset' and reset_marker else int(run_marker[1]) if probe == 'run' and run_marker else int(accounting_marker[1]) if probe == 'accounting' and accounting_marker else int(mapping_marker[1]) if probe == 'mapping' and mapping_marker else int(host_io_marker[1]) if probe == 'host-io' and host_io_marker else int(points_marker[1]) if probe == 'points' and points_marker else int(system_marker[1]) if probe == 'system' and system_marker else int(register_marker[1]) if probe == 'registers' and register_marker else int(debug_marker[1]) if probe == 'debug' and debug_marker else int(owner_marker[1]) if probe == 'owner' and owner_marker else int(marker[3]) if marker else 0,
+            'resetSourceSha256': sha(own / 'arm_reset.c') if probe in ('reset', 'snapshot') else None,
+            'resetHeaderSha256': sha(own / 'arm_reset.h') if probe in ('reset', 'snapshot') else None,
             'resetSystemSourceSha256': sha(own / 'arm_system.c') if probe == 'reset' else None,
             'resetSystemHeaderSha256': sha(own / 'arm_system.h') if probe == 'reset' else None,
-            'runSourceSha256': sha(own / 'arm_run.c') if probe in ('run', 'reset', 'atomic') else None,
-            'runHeaderSha256': sha(own / 'arm_run.h') if probe in ('run', 'reset', 'atomic') else None,
+            'runSourceSha256': sha(own / 'arm_run.c') if probe in ('run', 'reset', 'atomic', 'snapshot') else None,
+            'runHeaderSha256': sha(own / 'arm_run.h') if probe in ('run', 'reset', 'atomic', 'snapshot') else None,
             'mappingFaultGlueSha256': sha(own / 'arm_map_fault.inc') if tlb_replacement else None,
             'mappingSourceSha256': sha(own / 'arm_map.c') if probe == 'mapping' else None,
             'mappingHeaderSha256': sha(own / 'arm_map.h') if probe == 'mapping' else None,
-            'hostIoSourceSha256': sha(own / 'host_io.c') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic') else None,
-            'hostIoHeaderSha256': sha(own / 'host_io.h') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic') else None,
-            'cpuApiSha256': sha(own.parent / 'include/lqemu/cpu.h') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic') else None,
+            'hostIoSourceSha256': sha(own / 'host_io.c') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot') else None,
+            'hostIoHeaderSha256': sha(own / 'host_io.h') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot') else None,
+            'cpuApiSha256': sha(own.parent / 'include/lqemu/cpu.h') if probe in ('host-io', 'mapping', 'run', 'reset', 'atomic', 'snapshot') else None,
             'pointsSourceSha256': sha(own / 'debug_points.c') if probe in ('points', 'run', 'reset') else None,
             'pointsHeaderSha256': sha(own / 'debug_points.h') if probe in ('points', 'run', 'reset') else None,
             'fixtureSha256': sha(fixture), 'primitiveSha256': sha(own / 'prepared_run.c'),
@@ -431,7 +500,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                       if probe == 'run' else 'ARMv7-M owner core/NVIC/SysTick/DWT reset and API-local cycle semantics; component, not whole-board reset, complete CPU API, production, lifecycle or physical timing acceptance'
                       if probe == 'reset' else 'explicit ARM physical code invalidation after caller-owned backing writes; component, not dirty tracking, full API, production or lifecycle'
                       if probe == 'invalidate' else 'real native atomic fallback completion in one CPU with conservative CF_PARALLEL code generation; not parallel-vCPU scheduling, full API, production or lifecycle'
-                      if probe == 'atomic' else 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy')}
+                      if probe == 'atomic' else 'native ARMv7-M CPU/common, NVIC, SysTick and DWT snapshot producer; real execution and trusted internal diagnostic roundtrips, not public load or untrusted validation, production, complete CPU API or lifecycle'
+                      if probe == 'snapshot' else 'prepared TCG slice primitive with real Thumb register/PC oracle, MMIO mid-slice accounting and WFI; isolated component executable, not the complete LqCpuEngine backend, LqCpuHost MMIO timestamps, lifecycle or physical cycle accuracy')}
 
 
 if __name__ == '__main__':
@@ -440,7 +510,7 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--clock', choices=['legacy', 'rational'], default='legacy')
     parser.add_argument('--acceptance', type=Path, help='bind the unchanged linked runtime to a previously accepted producer')
-    parser.add_argument('--probe', choices=['prepared', 'owner', 'debug', 'registers', 'system', 'points', 'host-io', 'mapping', 'accounting', 'run', 'reset', 'invalidate', 'atomic'], default='prepared')
+    parser.add_argument('--probe', choices=['prepared', 'owner', 'debug', 'registers', 'system', 'points', 'host-io', 'mapping', 'accounting', 'run', 'reset', 'invalidate', 'atomic', 'snapshot'], default='prepared')
     parser.add_argument('--inventory', type=Path, help='accepted base inventory required by the composed register dispatcher')
     parser.add_argument('--owner-control', choices=['normal', 'no-exit', 'no-irq'], default='normal')
     parser.add_argument('--debug-control', choices=['normal', 'read-bypass', 'write-bypass', 'no-invalidation'], default='normal')
@@ -454,7 +524,8 @@ if __name__ == '__main__':
     parser.add_argument('--reset-control', choices=['normal', 'erase-system-counter', 'lose-level', 'stale-hit', 'keep-budget', 'skip-systick'], default='normal')
     parser.add_argument('--invalidate-control', choices=['normal', 'drop', 'guest-address'], default='normal')
     parser.add_argument('--atomic-control', choices=['normal', 'drop-step', 'ignore-exit', 'drop-accounting', 'outside-exclusive'], default='normal')
+    parser.add_argument('--snapshot-control', choices=['normal', 'cycles', 'omit-nvic', 'partial-write'], default='normal')
     args = parser.parse_args()
-    result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control, args.debug_control, args.inventory, args.register_control, args.system_control, args.points_control, args.host_io_control, args.mapping_control, args.accounting_control, args.run_control, args.reset_control, args.invalidate_control, args.atomic_control)
+    result = test(args.build.resolve(), args.clock, args.acceptance, args.probe, args.owner_control, args.debug_control, args.inventory, args.register_control, args.system_control, args.points_control, args.host_io_control, args.mapping_control, args.accounting_control, args.run_control, args.reset_control, args.invalidate_control, args.atomic_control, args.snapshot_control)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
     raise SystemExit(0 if result['passed'] else 1)

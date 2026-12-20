@@ -1,0 +1,91 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "file": "2026-12-20-tcg-snapshot-legacy.json",
+      "sha256": "11ce10e628c470e2b00115a793ea51ff1f878e0a294caf86c03ff9ccf168a38d",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-legacy-cycles.json",
+      "sha256": "17c25cd53f6eeaeca0272b50e59b7d0e617b4772771cc7c5ebadad0492732112",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-legacy-omit-nvic.json",
+      "sha256": "17854f9508d05b8d8b2a81f1bb6c5e05135cc72c300baf6e98f726eed4a28634",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-legacy-partial-write.json",
+      "sha256": "1aa58788b9bbc55bbfd5a725c31f1bb249c375377c177cc3308f764be5ff7f81",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-reset-legacy.json",
+      "sha256": "c50b381e535f317f7f8864a662d06500a88ade64a52a27ebf86ce3a918923aeb",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-atomic-legacy.json",
+      "sha256": "24518fade80987f6c52120f5e0706ece6a3d495870202cdd861cb8fe5a44ab8d",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-rational.json",
+      "sha256": "a7f6434b23c85d049948935646fd3f721e4f2424d71257f13d9ba9568b5f63bf",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-rational-cycles.json",
+      "sha256": "33c05199cd934fc41915951f2d358d1aad1edc2c2a964839f65576305525a6e3",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-rational-omit-nvic.json",
+      "sha256": "8c7fb338df1995c1727192c5211449000f7dba70f801fa77912752f3365d6ae8",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-rational-partial-write.json",
+      "sha256": "e113dfe260008628850ad58b4953bad4a3675330eef4cf99acf6bef50fc371a6",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-reset-rational.json",
+      "sha256": "72f39be3b27b10b5c733a5a73d7897c8a4c6b91b13c4d3495a6828f5038908f4",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-atomic-rational.json",
+      "sha256": "50b78727522936d4c89073e36f9e29acf2938da0c53646bb0e77e51a8db0af0a",
+      "expectedPass": true,
+      "valid": true
+    }
+  ],
+  "developmentObservations": [
+    {
+      "file": "2026-12-20-tcg-snapshot-legacy-development.json",
+      "sha256": "8e08b6aaff4cef70c8e1ff9e205b6ffed58095ee2d76317f2aed9b30318254c0"
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-legacy-transition-development.json",
+      "sha256": "08c2002712eac76a4df0d791703493a205c56b09a3c88caa2633a66fcf5474e6"
+    }
+  ],
+  "campaignSha256": "cb7477b7ad97a0b2343bbc7a0abd489b721e0e5bcdc92e31491d02e245466668",
+  "driverSha256": "0aa8867ccd610ff6c21935d6c2bc7a2042520668723eb9995d4e0a0ca22abfdb",
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+  "scope": "ARMv7-M snapshot producer with native state sections, real Thumb/WFI/lockup, trusted same-time diagnostic roundtrips and reset/atomic regressions; not public load, hostile input validation, later-time restore, production or complete CPU API"
+}
