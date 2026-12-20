@@ -1,0 +1,20 @@
+{
+  "passed": false,
+  "timedOut": true,
+  "reason": "fixture used virtual clock advancement unsupported by this TCG accelerator",
+  "frozenDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-tcg-ptimer-clock-observation",
+  "files": {
+    "2026-12-20-tcg-ptimer-legacy-development.json": "a229ae688f4e4f58bcb6ecd319c74285b07e428cbae4a7771a7ad4959060b256",
+    "lqemu-tcg-ptimer-normal-legacy-native.c": "898f6fe89a05d197b8ddd8e9426755a40e6390887928081d372b421f04385da7",
+    "lqemu-tcg-ptimer-normal-legacy-native.obj": "7ab022c6576f5d868bad57e59bf47a7f48cf785508e2c69f4b8ca17965d67c13",
+    "lqemu-tcg-ptimer-normal-legacy-native.obj.d": "2e68024a5ed5802c8cdbfd60b9087ff5c65b2c1c9da47a723c0249c36a9a8246",
+    "lqemu-tcg-ptimer-normal-legacy-probe.obj": "7c2b2e39a6e4dc8260e1a3812f90e306382fb11480bdba45c90f74c84d0c1802",
+    "lqemu-tcg-ptimer-normal-legacy-probe.obj.d": "6ef4b28952ed19f6da3b09091eccb2ca88e1357cd7cc59b831222f0a27d22284",
+    "lqemu-tcg-ptimer-normal-legacy.exe": "ce7c2f5b3c187c76739abb907ff481291a8ae22ca59eb9079b03692217fb086d",
+    "lqemu-tcg-ptimer-normal-legacy.rsp": "5dd97426b213a8b355ab8c71c68fa544a49b7c596e9258d83a8ed2ee47866f6f",
+    "ptimer_rebase.h": "401892de9162389ee8559eb0ca7602049575a317c68034a9e8140a82e91baaba",
+    "ptimer_rebase.inc": "1de6e2b0e69e56315619f461b84169517812a96ef45e9cfd60b8e064385a83c2",
+    "tcg-ptimer-rebase-test.c": "b68a07a7eec1dd84f7b92f446eafed24582f0c151885c0e2a5acf6c6dcb08b9a",
+    "test_tcg_ptimer_rebase.py": "63d00f6137c142b93565c947830c4aa18e5c8d2b51afcdf10b5afaf9fd7bd195"
+  }
+}

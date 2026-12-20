@@ -5998,3 +5998,68 @@ execução na thread do Core, integração no perfil, suporte a agendamento
 paralelo e demais etapas continuam pendentes. Os EXE/DLL aceitos não
 foram alterados. O aceite das cinco velocidades do sistema inteiro,
 incluindo áudio/DMA e múltiplas placas, continua aberto.
+
+### Continuação: fase do ptimer na restauração isolada da CPU (20/12/2026)
+
+[M] `engine/cpu/tcg/ptimer_rebase.inc/.h` acrescenta a translação dos
+timestamps de um ptimer nativo já restaurado. É um pré-requisito do save/load
+isolado: a CPU pode voltar ao seu estado anterior, mas o relógio compartilhado
+não deve voltar com ela. Os prazos do SysTick precisam acompanhar a diferença
+entre o instante do snapshot e o instante da restauração, conservando o tempo
+restante até o disparo e a fração do período.
+
+O componente usa a estrutura privada original pela composição integral de
+`hw/core/ptimer.c`, vinculada ao fonte, objeto e inventário do produtor aceito.
+Não duplica o layout nem altera o checkout nativo ou os EXE/DLL de produção.
+Desloca `last_event`, `next_event` e o prazo do timer pendente; contador,
+limite, período e parte fracionária não são recalculados. Requer BQL, timer
+vivo e ausência de transação/dispatch concorrente. Deslocamento negativo,
+contexto inválido e overflow são recusados antes de qualquer alteração.
+A opção de validação confere toda a translação sem aplicá-la. Isso não é
+um validador de entradas VMState arbitrárias nem a implementação de load.
+
+O ensaio usa **ptimer, fila de timers e serialização VMState nativos**,
+com fonte de tempo virtual controlada na fixture, sem executar a CPU.
+Abrange periódico integral, frequência de 3 MHz com período fracionário,
+política usada pelo SysTick e disparo único; preserva o payload serializado
+antes/depois de recusas, confere os três caminhos de overflow e verifica
+os instantes de disparo e o período seguinte. O oráculo Python compara
+quatro linhas com valores fixos. Rodar a fixture nas configurações legado
+e racional não equivale a validar o avanço real desses relógios, pois a
+fonte temporal deste ensaio é controlada. A integração com execução real
+da CPU e o snapshot completo de CPU/NVIC/SysTick/DWT seguem pendentes.
+
+[M] Passaram **667 verificações em cada configuração**, legado e racional.
+Quatro controles finais descartam o ajuste ou acrescentam um nanosegundo;
+todos falham sem timeout, especificamente no contador restaurado ou nos
+timestamps serializados. A campanha exige essas evidências de falha, além
+do retorno não zero. As regressões de reset com execução real da CPU passam
+com **313 verificações por relógio**. O resumo vincula oito relatórios
+finais e os drivers por hash, em `2026-12-20-tcg-ptimer-campaign.json`.
+
+Observações de desenvolvimento ficam preservadas nos relatórios
+`2026-12-20-tcg-ptimer-*-development.json`. A primeira tentativa atingiu
+timeout porque `qemu_clock_advance_virtual_time` depende de um setter que
+este acelerador TCG não fornece; o laço não avançou. Os fontes, binário,
+objetos e relatório desse ensaio estão congelados fora do checkout em
+`q9/dist-tcg-ptimer-clock-observation`. Depois, a fixture precisou copiar
+o payload antes de `qemu_fclose`, pois fechar o canal libera seu buffer
+mesmo com outra referência ao objeto. Uma execução posterior terminou
+normalmente, mas o oráculo Python ainda esperava 77 ns no primeiro prazo
+da política SysTick; o código nativo e a linha observada mostram 67 ns:
+o período extra é aplicado na recarga seguinte. O oráculo foi corrigido
+e essa observação mantém `passed=false`.
+
+Na revisão dos controles, a primeira versão do descarte ainda interceptava
+o teste de ponteiro nulo e falhava antes de chegar à translação real.
+Esses relatórios foram separados como `*-drop-guard-development.json`;
+o resumo anterior também foi preservado como observação de desenvolvimento,
+não como aceite final. A injeção passou a atuar apenas sobre timer não nulo
+e deslocamento positivo, e o gate passou a exigir a falha específica de fase.
+O índice `2026-12-20-tcg-ptimer-clock-observation-index.json` vincula por hash
+os artefatos congelados do primeiro timeout, conferidos contra seu relatório.
+
+Esta mudança prepara a restauração dos temporizadores; não conclui save/load,
+registro da tabela LqCpuEngine, lifecycle ou condução pelo Core. Mantém o
+requisito das velocidades 1,00×, 1,50×, 2,00×, 2,50× e 3,00× sobre o sistema
+inteiro, com frequências virtuais e ordenação de eventos preservadas.

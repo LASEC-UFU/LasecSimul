@@ -1,0 +1,73 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "file": "2026-12-20-tcg-ptimer-legacy.json",
+      "sha256": "0e91a760e38e1e206ff2756afd39af070eaa9548600505233a6c21783d0740df",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-ptimer-legacy-drop.json",
+      "sha256": "26eb6c9af32600d77a51a367192988f1e13493390215813b4348e4a608425b04",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-ptimer-legacy-shift-one.json",
+      "sha256": "c456d468ef9ff523e555133756d524ebe273cda32063fdccee195808d5929f7b",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-ptimer-reset-legacy.json",
+      "sha256": "35ff0b56ee1c7c8f2606f15a6df072116efc9d20314757535a3d0c5638a4133b",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-ptimer-rational.json",
+      "sha256": "5c7a09bc9869831b143f4d7aa9d68f44432262cc252a3437745a19a5f6ccad42",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-ptimer-rational-drop.json",
+      "sha256": "5e8a097b804488064b3d5b696ba0c085e7c005c5e82838183ff68d029fa19ce6",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-ptimer-rational-shift-one.json",
+      "sha256": "173b5f179bf8338b05746cbe448724c6bd971aef6f61fe1315efc29a98a3e193",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-ptimer-reset-rational.json",
+      "sha256": "1110a5bf468bfd64dc09490870310f7f2119a68b4930e665376579fdeb6a1853",
+      "expectedPass": true,
+      "valid": true
+    }
+  ],
+  "developmentObservations": [
+    {
+      "file": "2026-12-20-tcg-ptimer-legacy-channel-development.json",
+      "sha256": "de024653fae079f37d39c880bfe183e3d825574beccafd660e4510e14e6d0a41"
+    },
+    {
+      "file": "2026-12-20-tcg-ptimer-legacy-controlled-development.json",
+      "sha256": "d7dcbd32f8cbd5f5311bb0d7005b7c18a2e5f0b89c08172aaa32abd4d5ddfb60"
+    },
+    {
+      "file": "2026-12-20-tcg-ptimer-legacy-development.json",
+      "sha256": "a229ae688f4e4f58bcb6ecd319c74285b07e428cbae4a7771a7ad4959060b256"
+    }
+  ],
+  "campaignSha256": "66e6358ef6871788796f87bc83204129116296390dd8990d6a1d935ad7c082e4",
+  "timerDriverSha256": "70d94e6375b1e37ea3788aa94fa2bb78d24105f475e5b88a4bbbd1c7ae6b7709",
+  "cpuDriverSha256": "17b01df5937032af14f65c1cc80661f9fc1ee40865e61d44b23c69d9d878ec6c",
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+  "inventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+  "scope": "component timer rebase with controlled virtual clock; real CPU reset regressions; not full CPU save/load, scheduler integration or production acceptance"
+}
