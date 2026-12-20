@@ -6973,3 +6973,47 @@ pública. A fonte do Core foi corrigida e compilada no componente; os EXE/DLL
 de produção aceitos não foram promovidos por este ensaio controlado. A
 campanha não é aceite do QEMU real completo nem dos fatores de 1,00x a 3,00x,
 e não altera as pendências da auditoria de licenças.
+
+### Continuação: Core sem interposição com a DLL real (20/12/2026)
+
+[M] O alvo normal `lasecsimul-core` foi compilado com OutDir/TargetName
+alternativos, preservando o executável de produção. Apenas
+`QemuProcessManager.obj` mudou em relação aos objetos anteriores; o Core
+experimental liga os demais objetos existentes. Seus símbolos confirmam
+referência ao SetEvent real e ausência de `LqInprocTestSetEvent`: a corrida
+controlada anterior não substitui a validação deste caminho sem interposição.
+
+[M] `test_inproc_wake_native.py` executa esse Core com a DLL/EXE QEMU aceitos,
+em três configurações: encerramento padrão legado, limpeza negociada completa
+com relógio racional, e recusa da negociação quando falta o pré-requisito de
+I/O. Cada configuração cobre seis recargas, instância ainda sem execução de
+firmware e parada final com a sessão pausada. Passaram **26, 135 e 102
+verificações**, respectivamente, totalizando **24 threads principais juntadas
+e 22 fibras criadas/finalizadas**, com término no mesmo proprietário que as
+criou em cada processo do Core.
+
+A configuração negociada confirma em oito instâncias a ordem proprietário
+estacionado → serviços de I/O limpos → saída da fibra → detach sincronizado,
+além do retorno de pedidos síncronos de I/O nas duas fases. RCU, recursos
+TCG/contexto e seus selftests são conferidos quando solicitados. Sem limpeza
+de I/O habilitada, nenhuma instância entra indevidamente na fase estacionada.
+Os relatórios `2026-12-20-inproc-wake-native-*.json` conservam comandos,
+ambiente, identidades dos binários e os marcadores observados.
+
+[C, M] A fixture de ciclo de vida ganhou a opção explícita
+`--expect-owner-cleanup 1`. Só nessa opção exige uma fibra de proprietário
+mesmo antes de executar o guest, e exige a ordem negociada acima. As regras
+anteriores continuam valendo sem a opção, incluindo saída do proprietário
+antes da limpeza de I/O e ausência de fibra para CPU nunca executada. A
+primeira tentativa negociada falhava por aplicar essas regras antigas ao
+protocolo de duas fases; fontes, binário e relatórios foram preservados em
+`2026-12-20-inproc-wake-native-observation-index.json`. A correção acrescenta
+checagens de negociação, sem aprovar automaticamente um fallback.
+
+Esta campanha confirma compatibilidade real do host corrigido com os três
+caminhos de encerramento. A corrida de callback admitido continua sendo
+forçada no teste controlado separado. Não se afirma que a DLL real provocou
+essa corrida, nem que todos os produtores foram drenados para FreeLibrary.
+O Core experimental não foi promovido e os EXE/DLL/Core de produção aceitos
+permanecem iguais. A tabela pública TCG, a fila/runner novo na thread do Core,
+teardown completo, save/load e aceite das cinco velocidades continuam abertos.

@@ -27,13 +27,22 @@ const expectCpuWorkDrain = option("expect-cpu-work-drain", "0") === "1";
 const cpuWorkSelftest = process.env.LASECSIMUL_LQEMU_CPU_WORK_SELFTEST === "1";
 const expectIoCleanup = option("expect-io-cleanup", "0") === "1";
 const ioCleanupRequested = process.env.LASECSIMUL_LQEMU_IO_CLEANUP === "1";
+const expectOwnerCleanup = option("expect-owner-cleanup", "0") === "1";
+const ownerCleanupSelftest = process.env.LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST === "1";
 let passed = false;
 const assert = (condition, label) => { checks.push({ label, passed: !!condition }); if (!condition) throw new Error(label); };
 const cpuRetired = (logs, label) => {
   if (expectIoCleanup) {
     assert(ioCleanupRequested && logs.includes("I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0"),
       `${label} I/O cleanup returned before transport retirement`);
-    if (logs.includes("vcpu fiber exited")) assert(logs.indexOf("vcpu fiber exited") < logs.indexOf("I/O services cleaned"),
+    if (expectOwnerCleanup) {
+      const parked = logs.indexOf("CPU owner parked for I/O cleanup"), cleaned = logs.indexOf("I/O services cleaned");
+      const exited = logs.indexOf("vcpu fiber exited"), detached = logs.indexOf("I/O cleanup and CPU owner detach synchronized");
+      assert(parked >= 0 && parked < cleaned && cleaned < exited && exited < detached,
+        `${label} negotiated owner parks, services I/O and detaches after cleanup`);
+      if (ownerCleanupSelftest) assert(logs.includes("I/O cleanup CPU request phase=1 returned=1")
+        && logs.includes("I/O cleanup CPU request phase=2 returned=1"), `${label} both synchronous I/O owner requests returned`);
+    } else if (logs.includes("vcpu fiber exited")) assert(logs.indexOf("vcpu fiber exited") < logs.indexOf("I/O services cleaned"),
       `${label} I/O cleanup follows owner fiber exit`);
     if (rcuStop) assert(logs.indexOf("I/O services cleaned") < logs.indexOf("RCU callbacks drained"),
       `${label} I/O cleanup before final RCU join`);
@@ -82,7 +91,9 @@ try {
   assert((await c.getSimulationTime()).simulatedNs === 0, "firmware loaded before first virtual step");
   await c.stopMcuFirmware(b.mcu);
   const neverStartedLogs = await readStoppedLogs(b.mcu);
-  assert(!s.log().includes("[LQEMU_HOST] fibra criada"), "unstarted vCPU needs no fiber unwind");
+  if (expectOwnerCleanup) assert(expectIoCleanup && s.log().includes("[LQEMU_HOST] fibra criada"),
+    "negotiated cleanup creates an owner to service I/O even without guest execution");
+  else assert(!s.log().includes("[LQEMU_HOST] fibra criada"), "unstarted vCPU needs no fiber unwind");
   if (rcuStop) assert(neverStartedLogs.includes("[LQEMU] RCU callbacks drained and thread joined; pending=0"), "never-started vCPU callback thread joined");
   if (tcgRelease) assert(/TCG executable cache released bytes=[1-9]\d*; JIT unregistered/.test(neverStartedLogs), "never-started vCPU executable cache released");
   cpuRetired(neverStartedLogs, "never-started vCPU");
@@ -112,7 +123,8 @@ try {
   const log = s.log();
   const created = (log.match(/\[LQEMU_HOST\] fibra criada/g) ?? []).length;
   const finished = (log.match(/\[LQEMU_HOST\] fibra finalizada/g) ?? []).length;
-  assert(created === rounds + 1 && finished === created, "every created fiber exited, including paused session shutdown");
+  assert(created === rounds + (expectOwnerCleanup ? 2 : 1) && finished === created,
+    "every created fiber exited, including paused session shutdown and any negotiated cleanup owner");
   const owners = [...log.matchAll(/\[LQEMU_HOST\] (fibra criada|fibra finalizada)[^\r\n]*thread=(\d+)/g)].map((m) => m[2]);
   assert(new Set(owners).size === 1, "creation and exit executed on the same owner thread");
   if (expectMainJoin) {
@@ -129,7 +141,7 @@ try {
   const report = { scope: expectContextRelease ? "experimental translator context/pool/map/argument retirement; CPUs, RAM, other metadata and module remain" : cpuTcgRelease ? "experimental CPU TCG/TLB retirement plus code-cache release; CPU/context/RAM/module remain" : tcgRelease ? "experimental fiber/RCU exit and executable TCG cache release; module and other resources remain" : rcuStop ? "experimental cooperative fiber/reader exit and callback thread join; module and TCG allocation remain" : "cooperative owner-thread fiber/RCU-reader exit; module, callback RCU thread and TCG allocation remain", passed, rounds, rcuStop, rcuSelftest, tcgRelease, tcgReleaseRequested, cpuTcgRelease, cpuTcgReleaseRequested, cpuTcgSelftest, checks,
     binary: { exe, exeSha256: sha(exe), dllSha256: sha(join(dirname(exe), "lqemu-arm.dll")) },
     coreSha256: sha(resolve(option("core", "core/build/Release/lasecsimul-core.exe"))),
-    stoppedLogs, expectMainJoin, expectContextRelease, contextReleaseRequested, contextSelftest,
+    stoppedLogs, expectMainJoin, expectContextRelease, contextReleaseRequested, contextSelftest, expectOwnerCleanup, ownerCleanupSelftest,
     expectCpuWorkDrain, cpuWorkSelftest, expectIoCleanup, ioCleanupRequested,
     fixtureSha256: sha(new URL(import.meta.url)),
     logSha256: createHash("sha256").update(log).digest("hex"),

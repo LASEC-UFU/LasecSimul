@@ -1,0 +1,14 @@
+{
+  "passed": false,
+  "observationDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-inproc-wake-negotiation-observation",
+  "reports": {
+    "engine/integration/qemu-static/results/2026-12-20-inproc-wake-native-drained-development.json": "5d9c6c68f957a3b1026735d30da7ce4d59dd01af477ad7ca578ff93479b06401",
+    "engine/integration/qemu-static/results/2026-12-20-inproc-wake-native-campaign-development.json": "7b30c84726c4358ccf802fff2b6578832ef41bd18d1ccd0db32f59fa1361d9d6"
+  },
+  "files": {
+    "lasecsimul-core-wake.exe": "9c4439e9b7a968cf6a79a4086ab71b41d3372a3724f633f0121ce0dd2e24ba56",
+    "stm32-fiber-exit.mjs": "5cf5f2127ebe1cbcddc5251bcc055e9744abb89c15a5a3c7c7d870f6efef3c6d",
+    "test_inproc_wake_native.py": "a8af4fb5460e6297790440bdbdb02505ca3ac956fea26fce65df9fd8df990aa4"
+  },
+  "reason": "The legacy lifecycle fixture requires no owner fiber for a never-executed CPU and owner exit before I/O cleanup. Negotiated protocol 2 instead creates the owner to service I/O requests before detach. Preserve legacy checks for non-negotiated runs and add an explicit negotiated-protocol expectation with stronger phase ordering."
+}
