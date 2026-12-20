@@ -6930,3 +6930,46 @@ serviços, save/load e troca de taxa, além de múltiplas placas e aceite das
 cinco velocidades. O modelo permanece atômico por instrução e o ptimer mantém
 a quantização em ns. Nenhuma biblioteca de produção foi promovida e nenhuma
 pendência da auditoria de licenças foi baixada por este componente.
+
+### Continuação: admissão de callbacks de despertar no host do Core (20/12/2026)
+
+[C] O caminho real de `QemuProcessManager::Inproc` deixa de publicar `Shared*`
+como opaque do callback da DLL. `InprocWakeTarget.hpp` fornece um destino
+separado, sem referência à sessão. Cada sinal admitido protege o HANDLE até
+terminar SetEvent. Fechar a admissão impede novos sinais, aguarda os já
+admitidos até o deadline de stop e só então permite liberar o HANDLE e a
+reserva da instância. Timeout conserva a possibilidade de nova tentativa.
+Se a operação admitida terminar após um timeout, ela pode fechar o próprio
+HANDLE já retirado, sem depender da sobrevivência de Inproc ou Shared.
+
+[C] O módulo legado permanece carregado e pode conservar callback/opaque.
+Por isso um destino publicado permanece válido enquanto esses módulos estão
+retidos, mesmo depois da destruição da sessão. Após fechamento ele apenas
+recusa chamadas: não mantém Shared nem HANDLE aberto, e não sinaliza uma
+instância substituta. Essa pequena retenção por módulo é explícita; liberar
+o destino exige prova futura de drenagem dos produtores/descarregamento.
+Não se acrescentou FreeLibrary nem se aprovou teardown completo.
+
+[M] `test_inproc_wake_lifecycle.py` compara o componente atual ao mesmo
+componente anterior, congelado no commit `ba735e430`, usando a mesma DLL
+controlada e o mesmo teste. Uma interposição exclusiva do teste segura um
+SetEvent real já admitido; o restante do código é o arquivo do Core inteiro.
+O teste exige timeout de stop sem ultrapassar seu prazo, rejeição imediata
+de nova chamada durante a drenagem, nova tentativa bem-sucedida e 30 mil
+callbacks tardios. Inclui chamadas após destruição da sessão e uma nova
+instância cujo evento funciona, mas não recebe o callback antigo.
+
+O componente atual passa. O anterior passa pelos testes de término nativo e
+trabalho do proprietário durante I/O, mas falha especificamente porque stop
+declara sucesso antes de drenar o despertar admitido. O ensaio libera suas
+esperas antes de encerrar o produtor negativo, sem usar HANDLE já fechado.
+Os testes genéricos de processo, ambiente, caminhos e stop/retry continuam
+no mesmo executável. Evidência em `2026-12-20-inproc-wake-lifecycle.json`.
+
+Esta barreira cobre o callback de despertar do host. Ainda faltam as barreiras
+gerais de request_exit, DMA e demais produtores, ciclo de vida completo de
+CPU/fibra/memória, integração do novo runner na thread do Core e a tabela
+pública. A fonte do Core foi corrigida e compilada no componente; os EXE/DLL
+de produção aceitos não foram promovidos por este ensaio controlado. A
+campanha não é aceite do QEMU real completo nem dos fatores de 1,00x a 3,00x,
+e não altera as pendências da auditoria de licenças.

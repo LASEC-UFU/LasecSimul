@@ -1508,7 +1508,7 @@ add_test(NAME mcu_crash_resilience COMMAND mcu_crash_resilience_test)
 # Testes da ponte QEMU generica (Agente 11)
 add_executable(qemu_process_manager_test
     test/core/mcu/QemuProcessManagerTest.cpp
-    src/mcu/qemu/QemuProcessManager.cpp
+    test/core/mcu/QemuProcessManagerInstrumented.cpp
 )
 target_include_directories(qemu_process_manager_test PRIVATE include src)
 if(WIN32)

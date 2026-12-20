@@ -65,8 +65,18 @@ __declspec(dllexport) unsigned lqemu_stop_protocol() {
     return protocol ? 2 : 0;
 }
 __declspec(dllexport) void lqemu_vcpu_prepare_stop() { stopRequested.store(true); }
-__declspec(dllexport) void lqemu_set_host(void *host, void (*)(void*), void*) {
+__declspec(dllexport) void lqemu_set_host(void *host, void (*wake)(void*), void* opaque) {
     hostFiber = host; ownerThread = GetCurrentThreadId();
+    char prefix[128];
+    if (GetEnvironmentVariableA("LASECSIMUL_INPROC_TEST_EVENTS", prefix, sizeof(prefix))) {
+        HANDLE mapping=OpenFileMappingA(FILE_MAP_WRITE,FALSE,(std::string(prefix)+"-callback").c_str());
+        if (mapping) {
+            auto* callback=static_cast<void**>(MapViewOfFile(mapping,FILE_MAP_WRITE,0,0,2*sizeof(void*)));
+            if (!callback) std::terminate();
+            callback[0]=reinterpret_cast<void*>(wake);callback[1]=opaque;
+            UnmapViewOfFile(callback);CloseHandle(mapping);
+        }
+    }
 }
 __declspec(dllexport) void* lqemu_vcpu_arg() { return protocol ? &stopRequested : nullptr; }
 __declspec(dllexport) void lqemu_vcpu_main(void*) {

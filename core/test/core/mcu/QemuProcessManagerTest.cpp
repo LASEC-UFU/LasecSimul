@@ -6,10 +6,29 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <atomic>
+#include <vector>
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#endif
+#ifdef INPROC_LIFECYCLE_FAKE_DIR
+namespace {
+std::atomic<bool> holdWake{false};
+std::atomic<unsigned> heldWakeCalls{0};
+HANDLE wakeEntered=nullptr,wakeRelease=nullptr;
+}
+BOOL WINAPI LqInprocTestSetEvent(HANDLE event) {
+    if (holdWake.load(std::memory_order_acquire)) {
+        heldWakeCalls.fetch_add(1);
+        SetEvent(wakeEntered);
+        if (WaitForSingleObject(wakeRelease,5000)!=WAIT_OBJECT_0) std::terminate();
+        // Avoid touching a handle a negative legacy producer already closed.
+        return TRUE;
+    }
+    return SetEvent(event);
+}
 #endif
 // assert() é a verificação deste teste. Em Release o CMake define NDEBUG e cada assert() viraria
 // no-op: o baseline noturno (Release) aprovava o teste sem checar nada. <assert.h> redefine
@@ -223,6 +242,69 @@ void testInprocStopServicesOwnerThroughIoCleanup() {
     CloseHandle(entered); CloseHandle(release); CloseHandle(completed);
     CloseHandle(ownerWork); CloseHandle(ioRelease); CloseHandle(ioRequested);
 }
+
+void testInprocWakeAdmissionAndLateCallbacks() {
+    const std::string prefix="lasecsimul-inproc-wake-test-"+std::to_string(GetCurrentProcessId());
+    std::vector<HANDLE> handles;
+    const auto event=[&](const char* suffix,bool ready) {
+        HANDLE h=CreateEventA(nullptr,TRUE,ready,(prefix+suffix).c_str());assert(h);handles.push_back(h);return h;
+    };
+    event("-entered",false);event("-release",true);event("-completed",false);
+    event("-io-requested",false);event("-io-release",true);event("-owner-work",false);
+    HANDLE artifact=event("-artifact",false),replacement=event("-replacement",false);
+    wakeEntered=event("-wake-entered",false);wakeRelease=event("-wake-release",false);
+    HANDLE lateDone=event("-late-done",false);
+    HANDLE mapping=CreateFileMappingA(INVALID_HANDLE_VALUE,nullptr,PAGE_READWRITE,0,2*sizeof(void*),(prefix+"-callback").c_str());assert(mapping);
+    auto** published=static_cast<void**>(MapViewOfFile(mapping,FILE_MAP_READ|FILE_MAP_WRITE,0,0,2*sizeof(void*)));assert(published);
+    setEnvironment("LASECSIMUL_QEMU_INPROC","fiber");
+    setEnvironment("LASECSIMUL_INPROC_TEST_EVENTS",prefix.c_str());
+    setEnvironment("LASECSIMUL_INPROC_TEST_PROTOCOL","1");
+    auto spec=[&](const char* suffix) {
+        QemuLaunchSpec launch{std::string(INPROC_LIFECYCLE_FAKE_DIR)+"/qemu-system-probe.exe",{}};
+        launch.environment.emplace_back("LASECSIMUL_VNEXT_B_ARTIFACT_EVENT",prefix+suffix);return launch;
+    };
+    void (*oldWake)(void*)=nullptr;void* oldOpaque=nullptr;
+    {
+        QemuProcessManager manager;manager.start(spec("-artifact"));assert(manager.drive());
+        oldWake=reinterpret_cast<void(*)(void*)>(published[0]);oldOpaque=published[1];assert(oldWake && oldOpaque);
+        oldWake(oldOpaque);assert(WaitForSingleObject(artifact,0)==WAIT_OBJECT_0);ResetEvent(artifact);
+        holdWake.store(true,std::memory_order_release);
+        std::thread admitted([&]{oldWake(oldOpaque);});
+        assert(WaitForSingleObject(wakeEntered,2000)==WAIT_OBJECT_0);
+        auto started=std::chrono::steady_clock::now();
+        bool premature=manager.stop(std::chrono::milliseconds(100));
+        bool bounded=std::chrono::steady_clock::now()-started<std::chrono::seconds(1);
+        if (premature || !bounded) {
+            SetEvent(wakeRelease);admitted.join();holdWake.store(false);
+            std::fprintf(stderr,"FAIL: in-process stop must drain admitted wake callbacks within its deadline\n");std::exit(1);
+        }
+        // Closing admission must reject another callback without waiting for
+        // the previously admitted one, whose SetEvent is still held above.
+        std::thread late([&]{oldWake(oldOpaque);SetEvent(lateDone);});
+        bool rejected=WaitForSingleObject(lateDone,1000)==WAIT_OBJECT_0;
+        SetEvent(wakeRelease);admitted.join();late.join();holdWake.store(false);
+        assert(rejected && heldWakeCalls.load()==1);
+        assert(manager.stop(std::chrono::seconds(2)));
+        for (unsigned i=0;i<10000;++i) oldWake(oldOpaque);
+        assert(WaitForSingleObject(artifact,0)==WAIT_TIMEOUT);
+    }
+    // The loaded legacy DLL still owns this raw opaque value after session
+    // destruction. It must neither touch freed Shared nor wake a new session.
+    for (unsigned i=0;i<10000;++i) oldWake(oldOpaque);
+    {
+        QemuProcessManager manager;manager.start(spec("-replacement"));assert(manager.drive());
+        auto wake=reinterpret_cast<void(*)(void*)>(published[0]);void* opaque=published[1];
+        assert(wake && opaque && opaque!=oldOpaque);wake(opaque);
+        assert(WaitForSingleObject(replacement,0)==WAIT_OBJECT_0);ResetEvent(replacement);
+        for (unsigned i=0;i<10000;++i) oldWake(oldOpaque);
+        assert(WaitForSingleObject(replacement,0)==WAIT_TIMEOUT && WaitForSingleObject(artifact,0)==WAIT_TIMEOUT);
+        assert(manager.stop(std::chrono::seconds(2)));
+    }
+    std::printf("OK: wake admission timeout=1 retry=1 rejected=1 late=30000 replacement-isolated=1\n");
+    setEnvironment("LASECSIMUL_QEMU_INPROC","");setEnvironment("LASECSIMUL_INPROC_TEST_EVENTS","");setEnvironment("LASECSIMUL_INPROC_TEST_PROTOCOL","");
+    UnmapViewOfFile(published);CloseHandle(mapping);
+    for (HANDLE h:handles) CloseHandle(h);
+}
 #endif
 
 } // namespace
@@ -241,6 +323,7 @@ int main(int argc, char** argv) {
 #ifdef INPROC_LIFECYCLE_FAKE_DIR
     testInprocStopWaitsForNativeThreadCleanup();
     testInprocStopServicesOwnerThroughIoCleanup();
+    testInprocWakeAdmissionAndLateCallbacks();
 #endif
     std::printf("OK: QemuProcessManager fake process lifecycle passed.\n");
     return 0;

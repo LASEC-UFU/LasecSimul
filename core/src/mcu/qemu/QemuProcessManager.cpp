@@ -13,6 +13,7 @@
 
 #if defined(_WIN32)
 #include <windows.h>
+#include "InprocWakeTarget.hpp"
 #else
 #include <cerrno>
 #include <csignal>
@@ -684,7 +685,8 @@ public:
         if (m_reader.joinable()) {
             if (ended) m_reader.join(); else m_reader.detach();
         }
-        if (ended) release();
+        if (ended) release(std::chrono::steady_clock::now());
+        m_wake->closeUntil(std::chrono::steady_clock::now());
     }
 
     void start(const QemuLaunchSpec& spec) {
@@ -718,11 +720,11 @@ public:
             put("LASECSIMUL_LAUNCH_GENERATION", std::to_string(spec.runtimeIdentity.launchGeneration));
         }
         for (const auto& [key, value] : spec.environment)
-            if (key == "LASECSIMUL_VNEXT_B_ARTIFACT_EVENT") m_shared->artifactEvent = OpenEventA(EVENT_MODIFY_STATE, FALSE, value.c_str());
+            if (key == "LASECSIMUL_VNEXT_B_ARTIFACT_EVENT") m_wake->setEvent(OpenEventA(EVENT_MODIFY_STATE, FALSE, value.c_str()));
         m_dll = load(original);
         trace(m_dll ? "carregou" : "NAO carregou", m_dll);
         if (!m_dll) {
-            release();
+            release(std::chrono::steady_clock::now());
             throw std::runtime_error("LQEMU: não carregou " + original + " (erro " + std::to_string(GetLastError()) + ")");
         }
         m_main = reinterpret_cast<int (*)(int, char**)>(GetProcAddress(m_dll, "lqemu_main"));
@@ -736,7 +738,7 @@ public:
         const auto setFiber = reinterpret_cast<void (*)(int)>(GetProcAddress(m_dll, "lqemu_set_fiber"));
         const auto stopProtocol = reinterpret_cast<unsigned (*)()>(GetProcAddress(m_dll, "lqemu_stop_protocol"));
         if (!m_main || !m_setHost || !m_vcpuArg || !m_vcpuMain || !setFiber) {
-            release();
+            release(std::chrono::steady_clock::now());
             throw std::runtime_error("LQEMU: " + original + " sem as funções esperadas");
         }
         {
@@ -848,8 +850,7 @@ public:
             m_mainThread.join();
             trace("main thread joined", this);
         }
-        release();
-        return true;
+        return release(deadline);
     }
 
     bool running() const { return m_shared->running.load(std::memory_order_acquire); }
@@ -874,7 +875,11 @@ private:
         m_owner = GetCurrentThreadId();
         m_hostFiber = host;
         m_cpu = cpu;
-        m_setHost(host, &Inproc::wake, m_shared.get());
+        if (!m_wakePublished) {
+            InprocWakeTarget::retainForLoadedModule(m_wake);
+            m_wakePublished = true;
+        }
+        m_setHost(host, &Inproc::wake, m_wake.get());
         m_vcpuFiber = CreateFiberEx(64 * 1024, 16 * 1024 * 1024, 0, &Inproc::vcpu, this);
         if (m_vcpuFiber) trace("fibra criada", m_vcpuFiber);
         return m_vcpuFiber != nullptr;
@@ -921,21 +926,19 @@ private:
 
     // Deixa a vez a uma próxima partida dentro do processo (o módulo fica carregado; ver o comentário da classe). Só com o QEMU
     // terminado: até lá ele pode chamar wake().
-    void release() {
+    bool release(std::chrono::steady_clock::time_point deadline) {
         trace("release", this);
+        if (!m_wake->closeUntil(deadline)) return false;
         if (m_vcpuFiber) {
             DeleteFiber(m_vcpuFiber);
             m_vcpuFiber = nullptr;
-        }
-        if (m_shared->artifactEvent) {
-            CloseHandle(m_shared->artifactEvent);
-            m_shared->artifactEvent = nullptr;
         }
         if (m_claimed) {
             m_claimed = false;
             std::lock_guard<std::mutex> guard(s_mutex);
             s_active = false;
         }
+        return true;
     }
 
     void appendLog(const char* data, size_t len) { m_shared->append(data, len); }
@@ -950,15 +953,13 @@ private:
         std::terminate(); // a finished fiber is deleted, never resumed
     }
     // Outra thread do QEMU chutou a vCPU: a campainha de sempre acorda a worker, que a executa
-    static void wake(void* shared) {
-        auto* p = static_cast<Shared*>(shared);
-        if (p->artifactEvent) SetEvent(p->artifactEvent);
+    static void wake(void* opaque) {
+        static_cast<InprocWakeTarget*>(opaque)->signal();
     }
 
     // O que as threads do QEMU (o laço principal, o leitor do log, os chutes) usam: vive enquanto alguma delas viver
     struct Shared {
         std::atomic<bool> running{false};
-        HANDLE artifactEvent = nullptr;
         std::vector<std::string> args;
         std::vector<char*> argv;
         std::mutex logMutex;
@@ -981,6 +982,8 @@ private:
     static inline bool s_selfContained = false;
 
     std::shared_ptr<Shared> m_shared = std::make_shared<Shared>();
+    std::shared_ptr<InprocWakeTarget> m_wake = std::make_shared<InprocWakeTarget>();
+    bool m_wakePublished = false;
     bool m_claimed = true; // claim() já marcou s_active
     HMODULE m_dll = nullptr;
     int (*m_main)(int, char**) = nullptr;
