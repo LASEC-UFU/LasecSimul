@@ -1,0 +1,17 @@
+{
+  "passed": false,
+  "report": "engine/integration/qemu-static/results/2026-12-20-tcg-systick-core-legacy-rvr-development.json",
+  "reportSha256": "8167b10cdf50358aeb53139286ca9cc91cacf06cc6bf9a4e86acfb333c19ebc7",
+  "observationDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-systick-rvr-observation",
+  "reason": "At the wrap boundary, native get_count tests delta==limit and changing RVR affects its special zero presentation. Do not claim invariant CVR there. Test the nonzero countdown interval and independently preserve the pending event deadline.",
+  "files": {
+    "lqemu-tcg-systick-core-normal-legacy.exe": "8d17d9bdc254eb0317105dbd7314be7d6817b6f7b8c506a3a7bd57f248d3485e",
+    "tcg-systick-core-test.c": "1902212bb7691c4ad901cc4064be13c9fba9b2f70b662335d2fdf641c3bc56a1",
+    "test_tcg_systick_core.py": "71534b17629db1ad9f604ccef1a53f2d57b5694151c40ea6df2ebd612615e0f5",
+    "lqemu-tcg-systick-core-normal-legacy-probe.obj": "3115ce15cc82650c986669d727537310d9d5620117761e01fc226d949c73226c",
+    "lqemu-tcg-systick-core-normal-legacy-native.obj": "21294c404274fadad67f80765905482f33fa1207d20a6678f1cea8261f2861fa",
+    "lqemu-tcg-systick-core-normal-legacy-events.obj": "2c1b5001e61260849951221911695742595f7e92ba3ba4e27cc0d4000194d8f1",
+    "lqemu-tcg-systick-core-normal-legacy-systick.obj": "5004388a21d66f2d5db4a476f2b46ac51d9503e8a29e2cb60f14c60c701be184",
+    "lqemu-tcg-systick-core-normal-legacy-native.c": "1548f42109cde8e2d4b72f0d91faaf786d44ade95b57a49f1908f2351775a787"
+  }
+}

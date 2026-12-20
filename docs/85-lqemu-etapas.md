@@ -64,7 +64,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 3 | eliminar processamento ocioso (P1, P2, P3) e o custo de sincronizar o tempo | feita: aceite completo passou, QEMU promovido no ramo |
 | 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: modelo da thread de simulação medido; substituições/exclusões auditadas e controle MCU próprio experimentais; dependências e teardown completos pendentes |
 | 5 | descritores XML (STM32F405, depois F401) | em andamento: XML, compilador e leitor binário; importação de registradores pendente |
-| 6 | motor de tempo e eventos | clocks ligados experimentalmente ao TCG; fila própria ainda não integrada; aceite pendente |
+| 6 | motor de tempo e eventos | clocks e SysTick ligados experimentalmente à fila própria; condução da CPU/thread do Core e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | a fazer |
@@ -6766,3 +6766,48 @@ pública TCG, completar o ciclo de vida e promover a integração na thread do
 Core. A seleção de 1,00x a 3,00x permanece requisito transversal; esta campanha
 não comprova velocidade efetiva do sistema inteiro nem reduz as 247 pendências
 da auditoria de licenças. As bibliotecas de produção não foram promovidas.
+
+### Continuação: SysTick real e NVIC conduzidos pela fila própria (20/12/2026)
+
+[C] `engine/cpu/tcg/arm_systick.c/.h` ligam o ptimer do SysTick não seguro
+do ARMv7-M Main não-v8 à fila fornecida pelo chamador. Bind/unbind exigem a
+thread proprietária da CPU, BQL, CPU fora de execução, icount preciso e ausência
+de replay. A hierarquia CPU/ARMv7M/NVIC/SysTick deve estar realizada e fora de
+reset. A recusa preserva a ligação e a fila; a associação mantém os objetos e
+seus tempos sob responsabilidade do chamador. Unbind para o timer; não deve
+ser usado para implementar pausa transparente do sistema.
+
+[M] `tcg-systick-core-test.c` exerce o dispositivo real do STM32F405, seus
+registradores MMIO e a ligação real ao NVIC, na thread proprietária. A campanha
+`2026-12-20-tcg-systick-core-campaign.json` cobre cinco cenários nos modos
+legacy e rational: operação periódica, RVR alterado para zero com contagem
+em curso, COUNTFLAG sem TICKINT, escrita de RVR durante contagem não zero e
+reset, e transferência de uma expiração já ativa da fila nativa para a própria.
+Também verifica recusa em thread estrangeira e fora de BQL, limpeza de
+PENDST pelo ICSR, linha HARD, liberação da reserva e ausência de disparo pela
+fila antiga. Passaram 252 verificações por modo. Dois controles por modo
+introduzem deslocamento de 1 ps e retenção indevida da expiração nativa.
+
+[M] Um oráculo de horários independente no driver compara as cinco linhas:
+recarga inicial em 62.000 ps, primeira IRQ em 249.000 ps e próxima borda em
+499.000 ps relativamente à origem, com NEVER quando RVR zero desativa o
+timer. O ensaio confere o clock real de 16 MHz do dispositivo e mantém o
+deslocamento de origem de 500 ps. A primeira borda apenas recarrega CVR;
+COUNTFLAG/IRQ surgem na borda posterior de decremento a zero.
+
+Os horários acima reproduzem a quantização existente do ptimer em ns. A
+ligação não recupera as frações que o algoritmo nativo já descartou; não é
+aceite de precisão física ou de preservação completa de fase no load. O
+relógio do ensaio é controlado e nenhuma instrução de firmware é executada,
+embora os callbacks, os dispositivos e o NVIC sejam reais. Ainda faltam
+conduzir a execução real da CPU e os demais timers/periféricos pela fila,
+instalar a tabela pública, integrar a thread do Core e completar ciclo de
+vida, save/load e aceite das cinco velocidades do sistema inteiro.
+
+Os registros `*-observation-index.json` desta campanha preservam três
+expectativas iniciais incorretas do ensaio, com relatórios negativos e cópias
+dos executáveis/fontes: IRQ suposta na recarga inicial, leitura de CVR suposta
+invariável ao mudar RVR na apresentação especial de wrap do ptimer, e
+CLKSOURCE suposto sempre 1 no reset. O teste corrigido considera a semântica
+nativa e a presença do refclk; esses registros não contam como aceite.
+As bibliotecas de produção e a contagem da auditoria permanecem inalteradas.

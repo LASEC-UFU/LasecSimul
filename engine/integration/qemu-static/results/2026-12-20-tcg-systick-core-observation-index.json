@@ -1,0 +1,17 @@
+{
+  "passed": false,
+  "report": "engine/integration/qemu-static/results/2026-12-20-tcg-systick-core-legacy-development.json",
+  "reportSha256": "63015722f365a62f4bda7493be68a4d4692610dd7cc4227f105f056b0c87a514",
+  "observationDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-systick-reload-observation",
+  "reason": "Fixture expected COUNTFLAG at the initial deferred reload. Native SysTick triggers only on decrement, so the reload event does not pend an IRQ; correction must test the following countdown edge.",
+  "files": {
+    "lqemu-tcg-systick-core-normal-legacy.exe": "093dfb5077a0f67556c253028d6990cd9e611a300ae1409965478a5e48763a0a",
+    "tcg-systick-core-test.c": "f24fd417446a7bd40d4ac6dd899da45f7fd9048ee8a8c93c47fb60251fbd90c4",
+    "test_tcg_systick_core.py": "71534b17629db1ad9f604ccef1a53f2d57b5694151c40ea6df2ebd612615e0f5",
+    "lqemu-tcg-systick-core-normal-legacy-probe.obj": "0a4b420295eb12ad59cabc28f26e2ac95b5518a62bbc3ff61d293772d81ac086",
+    "lqemu-tcg-systick-core-normal-legacy-native.obj": "21294c404274fadad67f80765905482f33fa1207d20a6678f1cea8261f2861fa",
+    "lqemu-tcg-systick-core-normal-legacy-events.obj": "2c1b5001e61260849951221911695742595f7e92ba3ba4e27cc0d4000194d8f1",
+    "lqemu-tcg-systick-core-normal-legacy-systick.obj": "5004388a21d66f2d5db4a476f2b46ac51d9503e8a29e2cb60f14c60c701be184",
+    "lqemu-tcg-systick-core-normal-legacy-native.c": "1548f42109cde8e2d4b72f0d91faaf786d44ade95b57a49f1908f2351775a787"
+  }
+}

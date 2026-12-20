@@ -1,0 +1,17 @@
+{
+  "passed": false,
+  "report": "engine/integration/qemu-static/results/2026-12-20-tcg-systick-core-legacy-reset-development.json",
+  "reportSha256": "9438987cc3aa1d6076227055a1ea97de9f4785f4a917e03540df37d6749dcc60",
+  "observationDirectory": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-systick-reset-observation",
+  "reason": "Fixture assumed CLKSOURCE reset bit always 1. Native reset selects 0 when a reference clock exists; check the actual clock_has_source contract.",
+  "files": {
+    "lqemu-tcg-systick-core-normal-legacy.exe": "7beb6164a718cb267491505ebca47c134df0d5d690b0c1a8de95b2bace268eb7",
+    "tcg-systick-core-test.c": "4d2279280600a452aa0b2ce88e9996578bd4892675f804ef328064401d8b5267",
+    "test_tcg_systick_core.py": "36f19a41f6cbf4fbb4dc0d8a8a71f5c87cd110877487805a9e9ea718e6dedb86",
+    "lqemu-tcg-systick-core-normal-legacy-probe.obj": "4480c55c233070972a0f0a62fa6d483660bd469531bba2b7339ec700d1c23582",
+    "lqemu-tcg-systick-core-normal-legacy-native.obj": "21294c404274fadad67f80765905482f33fa1207d20a6678f1cea8261f2861fa",
+    "lqemu-tcg-systick-core-normal-legacy-events.obj": "2c1b5001e61260849951221911695742595f7e92ba3ba4e27cc0d4000194d8f1",
+    "lqemu-tcg-systick-core-normal-legacy-systick.obj": "5004388a21d66f2d5db4a476f2b46ac51d9503e8a29e2cb60f14c60c701be184",
+    "lqemu-tcg-systick-core-normal-legacy-native.c": "1548f42109cde8e2d4b72f0d91faaf786d44ade95b57a49f1908f2351775a787"
+  }
+}

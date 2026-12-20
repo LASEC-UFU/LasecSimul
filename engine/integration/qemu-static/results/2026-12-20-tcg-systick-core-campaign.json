@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-systick-core-legacy.json",
+      "sha256": "6f13c0e325f97a76d0c1cbd8906cca46a153425f452126a5ab72eee705d57f82",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-systick-core-legacy-phase-one.json",
+      "sha256": "e3dbb86f1cb8325d0d992bc10037376cc78e825735010fe4fbe82d8677802d40",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-systick-core-legacy-duplicate-native.json",
+      "sha256": "0c4aa20c305d49ba7bd09a912024881d85abf3815f0b88d9ce3fe58b936efad9",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-systick-core-rational.json",
+      "sha256": "0aa717846f34594ac37fe203d85f0004cab17cd47e1ae92d8fb015a59c9942d7",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-systick-core-rational-phase-one.json",
+      "sha256": "fd24d3954451267852c49eed60111b330eeeff008bc660e09274c3e7d580671f",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-systick-core-rational-duplicate-native.json",
+      "sha256": "0f5bbfef81c22bc3161e92ef53ca582592250de5562fce487a6c53c55c16f1e9",
+      "accepted": true
+    }
+  ]
+}
