@@ -7558,3 +7558,54 @@ revisão e concluir o escopo das etapas originais, inclusive ciclo de vida
 completo, API pública, demais produtores e motores. A exigência global de
 velocidade continua incluindo FPGA, CLP, gráficos e timestamps virtuais.
 As 247 pendências da auditoria não são contagem de bibliotecas restantes.
+
+### 20/12/2026 — parada retida revalidada e bootstrap ARM sem a placa antiga
+
+**Revalidação do rearme:** a composição `irq-owner-rearm-gate-build.json`
+contém as mesmas entradas próprias da DLL normal, acrescidas somente do
+probe de produtor retido. `irq-owner-rearm-held-life-campaign.json` passou
+com a opção desligada/ligada. No caminho próprio, sete instâncias produziram
+a sequência `pending/resumed/drained`, sempre na mesma thread dona. Assim,
+o Core cedeu a fibra para concluir o pedido admitido antes de desligar I/O.
+`irq-owner-rearm-held-validation.json` reúne essa evidência com desempenho,
+MMIO e sinais. A pendência específica de repetir esse teste foi atendida;
+liberação integral do grafo da CPU permanece separada.
+
+**Construção própria inicial:** `arm_core.c/.h` substitui a necessidade de
+instanciar a máquina STM32 para obter uma CPU. Cria um objeto contêiner com
+ARMv7M, raiz privada de 32 bits e clock próprio. Aceita o perfil interno
+Cortex-M4F, Hz, número de IRQs e bits de prioridade. Confere configuração
+antes de realizar; exige bootstrap TCG/icount preciso, BQL e nenhuma CPU
+anterior. Esse é um componente para o backend futuro, não o backend público.
+
+A relação de referências QOM é explícita: pai e chamador têm referências
+distintas. O caminho canônico do clock é atualizado depois de anexar o
+contêiner ao pai. Descarte só é permitido para objeto novo sem mapeamentos
+nem tentativa de realização; grafo realizado ou parcialmente falho fica
+retido. Não se esconde ausência de rollback atrás de um destroy que vaze.
+
+O teste registra uma máquina própria mínima, mapeia flash/RAM/MMIO e
+executa instruções Thumb reais: cálculo 41+1, escrita MMIO 42, leitura 99,
+WFI, IRQ0, retorno da exceção e reset de energia sem apagar a RAM. Os
+timestamps incluem os meios nanossegundos do clock de 16 MHz, projetados
+para ns. Não carrega periféricos nem código de inicialização do STM32 antigo.
+
+`arm-core-bootstrap-final-normal.json` passou com **77 verificações por
+relógio**, legado e racional. Os controles `final-wrong-model` e
+`final-double-clock` rejeitam respectivamente CPU Cortex-M3 e clock duas
+vezes mais lento na verificação apropriada. O driver vincula inventário
+aceito, fontes nativas CPU/ARMv7M/main, fontes próprias, objetos e link map;
+o main nativo fica ausente do link. A base aceita permanece intacta.
+
+Os quatro relatórios iniciais reprovados foram conservados: referência QOM
+emprestada tratada como própria; suposição de que toda fatia executaria;
+índice MMIO contado a partir de um; e retorno booleano de IRQ comparado com
+zero. São correções de ownership e de premissas do teste, sem relaxar os
+15 ciclos/instruções de convidado e quatro acessos MMIO finais.
+
+**Ainda incompleto:** ARMv7M/NVIC/SysTick e infraestrutura de CPU continuam
+nativos; não há exclusão de licença adicional nesta entrega. A construção
+é de bootstrap único, não create/destroy em runtime. Falta aposentadoria
+completa com rollback, adaptação à tabela pública, descritor ligando CPU,
+memória e periféricos e aceite no Core. Nenhuma etapa integral foi marcada
+como concluída por este teste isolado.

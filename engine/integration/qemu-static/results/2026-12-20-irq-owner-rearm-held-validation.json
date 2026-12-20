@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "medianRates": {
+    "owned": 1.7592992306304744,
+    "native": 1.724418657888496,
+    "retained": 1.432138157890304
+  },
+  "ownedGainVsRetainedPercent": 22.844239638312146,
+  "busyDwtRowsExactlyEqual": 64,
+  "heldProducerDrainCycles": 7,
+  "inputs": {
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-pinned-index.json": "9c7da8f21589c0c09f18b7fc7105ee78aab06a5ce2c4d7576211ec8b4fc693ec",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-native-life-campaign.json": "69fd12d758edbd802f3f5d78be893d2e417fb95daca61f81b8acbe3a78d99c93",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-busy-valid-owned.json": "abe1d4b56a28fea7c89db63ee0287a5ccfe3ed8a8d64b556e308d461f1714fa6",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-busy-valid-retained.json": "11f10ae2db4d59d7ae1f146ce136bc80bd1c20a074cc0e0b8f84d1600903f1bd",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-busy-valid-native.json": "9dd0190d4579bd083c40875fc6977ce00bd7722ca722310da07452a2ede1b557",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-component-prepared.json": "eba517991eedfbfb5df857b02ee8cf1bbbd701b094c0192cd889483fc74ae40a",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-component-host-io.json": "228ddc5886f99fdf91e20b6a62980ff0bc1c50e8002de6e5c688f90298bf57e8",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-component-accounting.json": "e7664618bf8d20bbf470780fb033619f9b0cae436c58a7c7287c7e14283bae61",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-component-run.json": "8519478aa6b5f5accf6df59c1c1d16a8d37f3fdf93cedc3da45f86e5467ab9b2",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-component-atomic.json": "e024d3d40a94ffe02bb09dd78f3172804d1edf8ad5f3b458a2bc268ab610c8e5",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-component-reset.json": "7630847cf4f3c9c4c4850437cbd7da430e9e0801641fc22970dd55fe14fc4737",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-steady-signals-oracle.json": "af7b5d6277c7294386bbeb4c28127fde2ac5120276d932ef0c63ad417617c71b",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-steady-signals-0.json": "b3f5d48275ac11ae8029204e0597643f15dd710029960df4266b3acdfec23641",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-steady-signals-1.json": "92ea029952c752eb8d82584d61e86dad878e96e6599e7186522757e673b85760",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-gate-build.json": "a795cfa303311c309bd274e94a80ad0a2487609ad9933ba00fcb020e92556ca0",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-held-life-campaign.json": "078da8b763199b4663fcd68ddd75e648b3a7e38c4ab9a10d26553fc2a34a4997",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-held-life-1.json": "0d967bd16d9ebdb5d4ccd217686f874bb39a3bb6dd61a4792cd1afdf2c6554d5",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-irq-owner-rearm-build.json": "490952deda758a1d30c37b7d73351b7d1b88528714c1e61bc994141a0fe4bf4e"
+  },
+  "recordedFailedAssumptions": [
+    "Initial ARR=0 cases timed out in all three paths; model disables ARR=0. Other 56 cases matched exactly.",
+    "Initial signal trace used the wrong TRACE_FROM_NS variable and included active startup; halted-WFI oracle rejected it. Separate steady trace uses TIMER_TRACE_FROM_NS=700000000."
+  ],
+  "scope": "Experimental opt-in STM32 IRQ100k regression gate passed on CPU4, three repetitions per path. Busy TIM2, component and six-factor signal checks passed; held-producer revalidation is recorded separately when requested. Not production promotion, all-device timing or global 3x capacity acceptance."
+}

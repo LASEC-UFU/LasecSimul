@@ -610,3 +610,34 @@ força a espera pela solicitação na fibra real. A opção é desligada na comp
 normal. `test_inproc_quiescence.py` reúne timeout/retry controlado, o Core
 anterior como negativo e as duas campanhas de DLL real. O backend público e
 a criação/destruição completas continuam pendentes.
+
+O rearme experimental agora limita a permissão restante sem cobrar os ciclos
+retirados. Na fila virtual principal, durante MMIO da dona, evita também o
+kick redundante do notifier quando o prazo já foi aplicado. As outras rotas
+continuam notificando. A campanha `irq-owner-rearm-pinned-index.json` passou
+o gate IRQ100k (medianas 1,759x próprio / 1,724x nativo / 1,432x controle).
+`analyze_owned_rearm.py --held-producer --output <relatório.json>` também
+confere sete ciclos de parada com produtor externo retido. A DLL desse probe
+é exclusiva de teste. Esses resultados não promovem os binários de produção.
+
+## Construção do núcleo sem a placa STM32 antiga
+
+`arm_core.c/.h` cria um contêiner ARMv7M e um espaço privado de endereços
+durante o bootstrap do runtime TCG. Configura Cortex-M4F, clock e NVIC;
+o chamador adiciona memória e MMIO. Não instancia a máquina/SoC STM32 antiga,
+mas ainda depende dos dispositivos de núcleo ARMv7M nativos.
+
+`test_tcg_arm_core.py --build <base> --dist <diretório novo> --acceptance
+<aceite.json> --inventory <inventário.json> --output <relatório.json>` executa
+Thumb real, timestamps MMIO, WFI/IRQ/retorno e reset de energia. Roda relógios
+legado/racional; `--control wrong-model` e `--control double-clock` devem
+detectar as alterações deliberadas. Inventário/fontes nativas, link map,
+objetos e entradas próprias são vinculados ao relatório.
+
+O contrato é interno e de bootstrap: BQL, TCG/icount preciso e nenhuma CPU
+prévia. Há uma referência do chamador além da referência do pai QOM.
+`discard_unrealized` descarta somente um objeto novo, sem mapeamentos nem
+tentativa de realização. Depois de realizar, inclusive falha parcial,
+retém o grafo e recusa descarte. Não equivale a `LqCpuEngine.create/destroy`:
+rollback, aposentadoria completa, tabela pública e construção do MCU por
+descritor continuam necessários.
