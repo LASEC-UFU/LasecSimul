@@ -658,3 +658,26 @@ recusas sem BQL/durante MMIO/por outra thread/com trabalho pendente/gate
 aberto e dez mil pedidos tardios. Os controles `keep-timer`, `keep-clock`,
 `open-gate` e `keep-bus` devem ser detectados. Essa fase não libera a CPU,
 seus espaços de endereço, TCG, backing de memória nem callbacks RCU.
+
+`lq_tcg_arm_core_retire_address_spaces` executa a fase seguinte, ainda na
+dona sob BQL. `arm_address_space.inc` é composto na unidade physmem original
+vinculada ao inventário; usa a definição nativa de CPUAddressSpace sem
+copiar seu layout. Confere um único espaço privado, retira o listener,
+atende seu último commit enquanto os slots existem, destrói os slots e
+enfileira uma confirmação após os callbacks nativos de aposentadoria e
+liberação do espaço. A confirmação é consultada por
+`lq_tcg_arm_core_address_spaces_reclaimed` enquanto o contêiner estiver vivo.
+
+O probe aceita `--retire-address-spaces`. Mantém um leitor RCU real aberto e
+observa os `g_free` efetivos do array e do espaço: o primeiro é liberado na
+dona após o commit; o segundo aguarda o leitor. A confirmação não pode
+antecipar essa liberação. Controles: `as-keep-listener`, `as-skip-commit` e
+`as-early-completion`. `analyze_arm_core_as.py --prefix <prefixo> --output
+<campanha.json>` verifica a campanha, preserva as fontes exatas e compara os
+timestamps MMIO com frações.
+
+Essa confirmação cobre os callbacks do espaço e de seu armazenamento; não
+equivale a drenar os callbacks aninhados de FlatView ou todo o runtime.
+CPU/TCG, backing, referências dos dispositivos e contêiner seguem retidos.
+O encerramento completo ainda precisa estacionar e retirar a fibra dona
+antes de liberar esses recursos e tratar falhas parciais de construção.

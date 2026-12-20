@@ -17,10 +17,11 @@
 #include "target/arm/cpu.h"
 #include "arm_core.h"
 #include "arm_run.h"
+#include "arm_address_space.h"
 
 #define TYPE_LQ_TCG_ARM_CORE "lqemu-tcg-arm-core"
 OBJECT_DECLARE_SIMPLE_TYPE(LqTcgArmCore, LQ_TCG_ARM_CORE)
-enum { CORE_FRESH, CORE_REALIZED, CORE_FAILED, CORE_DEVICES_QUIESCED };
+enum { CORE_FRESH, CORE_REALIZED, CORE_FAILED, CORE_DEVICES_QUIESCED, CORE_AS_RETIRED };
 struct LqTcgArmCore {
     Object parent;
     ARMv7MState system;
@@ -28,6 +29,7 @@ struct LqTcgArmCore {
     Clock *clock;
     unsigned state;
     LqTcgArmRunner *retired_runner;
+    LqTcgAsRetirement as_retirement;
 };
 
 static void core_init(Object *obj)
@@ -105,11 +107,12 @@ int lq_tcg_arm_core_discard_unrealized(LqTcgArmCore *core)
 int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *core, LqTcgArmRunner *runner)
 {
     if (!core || !runner || !bql_locked()) return -EINVAL;
-    if (core->state != CORE_REALIZED && core->state != CORE_DEVICES_QUIESCED) return -EINVAL;
+    if (core->state != CORE_REALIZED && core->state != CORE_DEVICES_QUIESCED &&
+        core->state != CORE_AS_RETIRED) return -EINVAL;
     ARMv7MState *system = &core->system;
     CPUState *cpu = CPU(system->cpu);
     if (current_cpu != cpu || !qemu_cpu_is_self(cpu)) return -EPERM;
-    if (core->state == CORE_DEVICES_QUIESCED) {
+    if (core->state != CORE_REALIZED) {
         return core->retired_runner == runner ? 0 : -EINVAL;
     }
     LqTcgHostIo *io = runner->io;
@@ -166,6 +169,22 @@ int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *core, LqTcgArmRunner *runner)
     core->retired_runner = runner;
     core->state = CORE_DEVICES_QUIESCED;
     return 0;
+}
+int lq_tcg_arm_core_retire_address_spaces(LqTcgArmCore *core)
+{
+    if (!core || !bql_locked()) return -EINVAL;
+    CPUState *cpu = core->system.cpu ? CPU(core->system.cpu) : NULL;
+    if (!cpu) return -EINVAL;
+    if (current_cpu != cpu || !qemu_cpu_is_self(cpu)) return -EPERM;
+    if (core->state == CORE_AS_RETIRED) return 0;
+    if (core->state != CORE_DEVICES_QUIESCED) return -EBUSY;
+    int status = lq_tcg_as_retire(cpu, &core->system.container, &core->as_retirement);
+    if (!status) core->state = CORE_AS_RETIRED;
+    return status;
+}
+bool lq_tcg_arm_core_address_spaces_reclaimed(const LqTcgArmCore *core)
+{
+    return core && lq_tcg_as_reclaimed(&core->as_retirement);
 }
 MemoryRegion *lq_tcg_arm_core_memory(LqTcgArmCore *core)
 {

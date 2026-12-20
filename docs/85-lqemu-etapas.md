@@ -7646,3 +7646,51 @@ a operação sem descartar a CPU prematuramente.
 concluir callbacks RCU, aposentar TCG/CPU e liberar as referências retidas,
 incluindo rollback de realização parcial. Essa entrega não é destroy completo,
 não muda a tabela pública nem remove entradas da auditoria de licenças.
+
+### 20/12/2026 — espaços privados retirados com confirmação após RCU
+
+A fase seguinte do núcleo construído é
+`lq_tcg_arm_core_retire_address_spaces`. Exige os dispositivos já desligados,
+thread dona/BQL e nenhum trabalho pendente. A composição
+`arm_address_space.inc` usa a definição privada original de CPUAddressSpace
+no fim da unidade physmem completa, conferida contra o inventário aceito.
+Não copia o layout. Restringe-se a uma CPU e um espaço privado com a raiz
+esperada; configurações incompletas ou diferentes são recusadas.
+
+Desligar o listener enfileira um último commit que ainda usa o slot da CPU.
+A nova operação atende esse trabalho antes de destruir o array. O espaço
+de endereço e seu armazenamento são aposentados pelos callbacks nativos;
+uma confirmação própria fica atrás deles na fila RCU. O chamador conserva
+o contêiner e pode consultar a confirmação sem bloquear sob BQL. Repetir a
+operação na dona não repete a destruição.
+
+`arm-core-as-first.json` passou em legado e racional, com **149 verificações
+mais dez mil rejeições tardias** em cada modo. Um leitor estrangeiro real
+mantém uma época RCU aberta antes da retirada. O teste observa as chamadas
+efetivas de `g_free`: o array de slots é liberado depois do commit da dona,
+enquanto o armazenamento do espaço permanece vivo. O leitor ainda consulta
+o nome do espaço retirado. A confirmação só aparece após soltar o leitor,
+executar os callbacks e observar a liberação do espaço. CPU, seus registros
+de VMState e o cache TCG continuam vivos nesse momento.
+
+Os controles `as-keep-listener`, `as-skip-commit` e `as-early-completion`
+foram detectados em ambos os relógios, antes de usar memória inválida. As
+regressões `as-disabled` e `as-devices-only` mantiveram respectivamente as
+77 e 10.127 verificações anteriores. As 15 instruções de convidado e os
+quatro acessos MMIO continuam com **250, 312, 812 e 875 ns**, conferidos
+também por oráculo de frações. Recusas sem BQL, de outra thread, antes da
+quiescência dos dispositivos e com trabalho pendente preservam os recursos.
+
+`arm-core-as-campaign.json` vincula os seis relatórios, fontes congeladas,
+identidade da base e os includes nativos responsáveis pela liberação adiada.
+O driver prova pelo link map que o objeto physmem original foi substituído
+pela composição e que o main nativo está ausente. A base aceita não mudou.
+
+**Limite da confirmação:** os callbacks do espaço e do seu armazenamento
+terminaram. Isso não afirma que todos os callbacks aninhados de FlatView,
+ou todo o runtime, foram drenados. Ainda faltam estacionar/retirar a dona,
+liberar CPU/TCG/backing e referências dos dispositivos/contêiner, tratar
+rollback de realização parcial e conectar o backend público. O teste atual
+mantém a CPU no loop nativo; a liberação final precisa provar que esse loop
+não voltará a usá-la. Sem promoção, fechamento de etapa integral ou mudança
+na contagem da auditoria de licenças nesta entrega.

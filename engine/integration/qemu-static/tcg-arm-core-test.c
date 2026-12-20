@@ -5,6 +5,7 @@
 #include "qemu-main.h"
 #include "qemu/module.h"
 #include "qemu/main-loop.h"
+#include "qemu/rcu.h"
 #include "hw/boards.h"
 #include "hw/clock.h"
 #include "hw/arm/armv7m.h"
@@ -31,10 +32,85 @@ static uint64_t delivered, total_guest;
 static bool initialized, done;
 static int64_t origin;
 static bool retire_devices;
+static bool retire_address_spaces;
 static unsigned queued_probe;
+static uintptr_t watched_free[2];
+static unsigned observed_free[2];
+static QemuSemaphore reader_ready, reader_inspect, reader_checked, reader_release;
+static AddressSpace *reader_space;
 #define CHECK(x) do { if (!(x)) { fprintf(stderr,"ARM core check %d: %s\n",__LINE__,#x);abort(); } ++checks; } while (0)
 int __real_tcg_cpu_exec(CPUState *);
 int __wrap_tcg_cpu_exec(CPUState *);
+void __real_g_free(void *);
+void __wrap_g_free(void *);
+static void queued_work(CPUState *, run_on_cpu_data);
+
+void __wrap_g_free(void *pointer)
+{
+    for (unsigned i=0;i<G_N_ELEMENTS(watched_free);++i) {
+        uintptr_t watched=qatomic_read(&watched_free[i]);
+        if (watched && watched==(uintptr_t)pointer &&
+            qatomic_cmpxchg(&watched_free[i],watched,0)==watched)
+            qatomic_inc(&observed_free[i]);
+    }
+    __real_g_free(pointer);
+}
+
+static void *held_as_reader(void *opaque)
+{
+    rcu_register_thread();
+    rcu_read_lock();
+    const char *name=reader_space->name;
+    size_t bytes=strlen(name);
+    qemu_sem_post(&reader_ready);
+    qemu_sem_wait(&reader_inspect);
+    /* The old AS/name must still exist while this reader holds the epoch. */
+    g_assert(!qatomic_read(&observed_free[1]));
+    g_assert(reader_space->name==name && strlen(name)==bytes);
+    qemu_sem_post(&reader_checked);
+    qemu_sem_wait(&reader_release);
+    rcu_read_unlock();
+    rcu_unregister_thread();
+    return NULL;
+}
+
+static void check_as_retirement(CPUState *cpu)
+{
+    CHECK(!lq_tcg_arm_core_address_spaces_reclaimed(core));
+    CHECK(!lq_tcg_arm_core_address_spaces_reclaimed(NULL));
+    CHECK(lq_tcg_arm_core_retire_address_spaces(NULL)==-EINVAL);
+    qatomic_set(&watched_free[0],(uintptr_t)cpu->cpu_ases);
+    qatomic_set(&watched_free[1],(uintptr_t)cpu->as);
+    reader_space=cpu->as;
+    CHECK(reader_space && cpu->cpu_ases && cpu->cpu_ases_count==1);
+    async_run_on_cpu(cpu,queued_work,RUN_ON_CPU_NULL);
+    CHECK(lq_tcg_arm_core_retire_address_spaces(core)==-EBUSY);
+    CHECK(cpu->as==reader_space && !qatomic_read(&observed_free[0]));
+    process_queued_cpu_work(cpu);
+    CHECK(queued_probe==2 && cpu_work_list_empty(cpu));
+    qemu_sem_init(&reader_ready,0);qemu_sem_init(&reader_inspect,0);
+    qemu_sem_init(&reader_checked,0);qemu_sem_init(&reader_release,0);
+    QemuThread reader;
+    qemu_thread_create(&reader,"core-as-reader",held_as_reader,NULL,QEMU_THREAD_JOINABLE);
+    qemu_sem_wait(&reader_ready);
+    CHECK(lq_tcg_arm_core_retire_address_spaces(core)==0);
+    CHECK(!cpu->as && !cpu->cpu_ases && !cpu->cpu_ases_count);
+    CHECK(cpu_work_list_empty(cpu) && qatomic_read(&observed_free[0])==1);
+    CHECK(!qatomic_read(&observed_free[1]));
+    CHECK(!lq_tcg_arm_core_address_spaces_reclaimed(core));
+    qemu_sem_post(&reader_inspect);qemu_sem_wait(&reader_checked);
+    CHECK(!lq_tcg_arm_core_address_spaces_reclaimed(core));
+    qemu_sem_post(&reader_release);
+    bql_unlock();qemu_thread_join(&reader);drain_call_rcu();bql_lock();
+    CHECK(lq_tcg_arm_core_address_spaces_reclaimed(core));
+    CHECK(qatomic_read(&observed_free[1])==1);
+    CHECK(first_cpu==cpu && qdev_is_realized(DEVICE(cpu)) && cpu->tb_jmp_cache);
+    CHECK(lq_tcg_arm_core_retire_address_spaces(core)==0);
+    CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==0);
+    qemu_sem_destroy(&reader_ready);qemu_sem_destroy(&reader_inspect);
+    qemu_sem_destroy(&reader_checked);qemu_sem_destroy(&reader_release);
+    printf("ARM core AS: spaces=1 slotsFreed=1 storageFreed=1 heldReader=1 reclaimed=1 cpu=retained\n");
+}
 
 static void write32(CPUState *cpu, uint32_t address, uint32_t value)
 {
@@ -68,6 +144,7 @@ static void *foreign_quiesce(void *opaque)
 {
     bql_lock();
     CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==-EPERM);
+    if (retire_address_spaces) CHECK(lq_tcg_arm_core_retire_address_spaces(core)==-EPERM);
     bql_unlock();
     return NULL;
 }
@@ -82,9 +159,11 @@ static void check_quiesce(CPUState *cpu)
         device_states+=lqemu_vmstate_opaque_entries(devices[i]);
     }
     CHECK(device_states==4 && cpu_states>0);
+    if (retire_address_spaces) CHECK(lq_tcg_arm_core_retire_address_spaces(core)==-EBUSY);
     CHECK(lq_tcg_arm_core_quiesce_devices(NULL,&runner)==-EINVAL);
     bql_unlock();
     CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==-EINVAL);
+    if (retire_address_spaces) CHECK(lq_tcg_arm_core_retire_address_spaces(core)==-EINVAL);
     QemuThread foreign;
     qemu_thread_create(&foreign,"core-retire-foreign",foreign_quiesce,NULL,QEMU_THREAD_JOINABLE);
     qemu_thread_join(&foreign);
@@ -136,6 +215,7 @@ static void check_quiesce(CPUState *cpu)
     CHECK(lq_tcg_arm_run_resolved(&runner,1,__real_tcg_cpu_exec,&result)==-EINVAL);
     CHECK(!memcmp(&result,&before,sizeof(result)));
     bql_lock();
+    if (retire_address_spaces) check_as_retirement(cpu);
     printf("ARM core devices: registrations=%u retired=4 timer=cancelled clocks=3 irq=2 overlays=6 late=10000 cpu=retained\n",device_states);
 }
 static void board_init(MachineState *machine)
@@ -266,5 +346,7 @@ int main(int argc,char **argv)
 {
     const char *retire=getenv("LASECSIMUL_LQEMU_CORE_RETIRE");
     retire_devices=retire && !strcmp(retire,"1");
+    const char *retire_as=getenv("LASECSIMUL_LQEMU_CORE_RETIRE_AS");
+    retire_address_spaces=retire_as && !strcmp(retire_as,"1");
     qemu_init(argc,argv);CHECK(core && first_cpu);vm_start();return qemu_default_main();
 }

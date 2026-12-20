@@ -3,6 +3,7 @@
 #define LQEMU_TCG_ARM_CORE_H
 #include "qemu/typedefs.h"
 #include <stdint.h>
+#include <stdbool.h>
 
 typedef struct LqTcgArmCore LqTcgArmCore;
 typedef struct LqTcgArmRunner LqTcgArmRunner;
@@ -38,6 +39,15 @@ int lq_tcg_arm_core_discard_unrealized(LqTcgArmCore *);
  * with an explicit reference to each of the four unparented devices.
  */
 int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *, LqTcgArmRunner *);
+/* Following device quiescence, on owner under BQL. Stops the private AS
+ * listener, services its final queued commit before destroying slot storage,
+ * and schedules native AS/storage reclamation. CPU/TCG/backing/root stay live.
+ * Idempotent. No wait under BQL; receipt can be polled while core stays live.
+ * Reclaimed means AS/storage callbacks finished, not every nested FlatView
+ * callback or the complete graph. Never free the core before completion.
+ */
+int lq_tcg_arm_core_retire_address_spaces(LqTcgArmCore *);
+bool lq_tcg_arm_core_address_spaces_reclaimed(const LqTcgArmCore *);
 MemoryRegion *lq_tcg_arm_core_memory(LqTcgArmCore *);
 CPUState *lq_tcg_arm_core_cpu(LqTcgArmCore *);
 Clock *lq_tcg_arm_core_clock(LqTcgArmCore *);

@@ -17,10 +17,13 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('build','dist','acceptance','inventory','output'):
         parser.add_argument('--'+name,type=Path,required=True)
-    parser.add_argument('--control',choices=['normal','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus'],default='normal')
+    parser.add_argument('--control',choices=['normal','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus',
+                                           'as-keep-listener','as-skip-commit','as-early-completion'],default='normal')
     parser.add_argument('--retire-devices',action='store_true')
+    parser.add_argument('--retire-address-spaces',action='store_true')
     args=parser.parse_args()
-    retire=args.retire_devices or args.control in ('keep-timer','keep-clock','open-gate','keep-bus')
+    retire_as=args.retire_address_spaces or args.control.startswith('as-')
+    retire=retire_as or args.retire_devices or args.control in ('keep-timer','keep-clock','open-gate','keep-bus')
     base=args.build.resolve();dist=args.dist.resolve();own=ROOT/'engine/cpu/tcg'
     accepted=json.loads(args.acceptance.read_text())
     inventory=json.loads(args.inventory.read_text())
@@ -32,7 +35,8 @@ def main():
     entries=json.loads((base/'compile_commands.json').read_text())
     entry=next(e for e in entries if e['file'].replace('\\','/').endswith('/target/arm/cpu.c'))
     native_sources={}
-    for name in ('target/arm/cpu.c','hw/arm/armv7m.c','system/main.c'):
+    native_paths={}
+    for name in ('target/arm/cpu.c','hw/arm/armv7m.c','system/main.c','system/physmem.c'):
         record=inventory['sources'][name]
         if len(record['objects'])!=1 or objects.count(record['objects'][0])!=1:
             raise ValueError('native source must have one linked object: '+name)
@@ -41,9 +45,10 @@ def main():
         if sha(path)!=record['sha256']:
             raise ValueError('native source differs from accepted inventory: '+name)
         native_sources[name]=dict(sha256=sha(path),object=record['objects'][0])
+        native_paths[name]=path
     dist.mkdir(parents=True,exist_ok=False)
     source=own/'arm_core.c'
-    if args.control!='normal':
+    if args.control!='normal' and not args.control.startswith('as-'):
         text=source.read_text()
         anchor,replacement={
             'wrong-model':('ARM_CPU_TYPE_NAME("cortex-m4")','ARM_CPU_TYPE_NAME("cortex-m3")'),
@@ -55,10 +60,24 @@ def main():
         }[args.control]
         if text.count(anchor)!=1:raise ValueError('control anchor not unique')
         source=dist/'core-control.c';source.write_text(text.replace(anchor,replacement,1))
+    as_glue=own/'arm_address_space.inc'
+    if args.control.startswith('as-'):
+        anchor,replacement={
+            'as-keep-listener':('memory_listener_unregister(&slot->tcg_as_listener);','/* Deliberately retain listener. */'),
+            'as-skip-commit':('process_queued_cpu_work(cpu);','/* Deliberately retain queued slot access. */'),
+            'as-early-completion':('call_rcu(receipt, lq_tcg_as_complete, rcu);','lq_tcg_as_complete(receipt);'),
+        }[args.control]
+        text=as_glue.read_text()
+        if text.count(anchor)!=1:raise ValueError('AS control anchor not unique')
+        as_glue=dist/'as-control.inc';as_glue.write_text(text.replace(anchor,replacement,1))
+    native_unit=dist/'physmem-composed.c'
+    native_unit.write_text('#include "'+native_paths['system/physmem.c'].as_posix()+'"\n'
+                           '#include "'+as_glue.as_posix()+'"\n')
     units=[Path(__file__).with_name('tcg-arm-core-test.c'),source]+[
-        own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c']]
+        own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c']]+[native_unit]
     inputs={p:p.read_bytes() for p in units+[own/n for n in [
-        'arm_core.h','prepared_run.h','host_io.h','exit_gate.h','arm_run.h','arm_irq.h','arm_reset.h']]+[Path(__file__)]}
+        'arm_core.h','prepared_run.h','host_io.h','exit_gate.h','arm_run.h','arm_irq.h','arm_reset.h',
+        'arm_address_space.h']]+[Path(__file__),as_glue,*native_paths.values()]}
     compiled=[];commands=[]
     for i,path in enumerate(units):
         obj=dist/f'unit-{i}.obj'
@@ -69,16 +88,19 @@ def main():
         subprocess.run(command,cwd=entry['directory'],check=True);compiled.append(obj);commands.append(command)
     main_obj=[p for p in objects if p.endswith('system_main.c.obj')]
     if len(main_obj)!=1:raise ValueError('main not unique')
-    objects[objects.index(main_obj[0])]=str(compiled[0]);objects += [str(p) for p in compiled[1:]]
+    old_physmem=native_sources['system/physmem.c']['object']
+    objects[objects.index(main_obj[0])]=str(compiled[0])
+    objects[objects.index(old_physmem)]=str(compiled[-1])
+    objects += [str(p) for p in compiled[1:-1]]
     rsp=dist/'core.rsp';rsp.write_text(' '.join(shlex.quote(p) for p in objects))
     block=re.search(r'^build qemu-system-arm\.exe: [^\n]+\n((?: [^\n]*\n)*)',(base/'build.ninja').read_text(),re.M)
     flags=shlex.split(re.search(r'^ LINK_ARGS = (.+)$',block[1],re.M)[1])
     link_map=dist/'core-test.map'
     exe=dist/'core-test.exe';link=['cc','-m64','@'+str(rsp),*flags,'-Wl,--wrap=tcg_cpu_exec',
-                                 '-Wl,-Map,'+str(link_map),'-o',str(exe)]
+                                 '-Wl,--wrap=g_free','-Wl,-Map,'+str(link_map),'-o',str(exe)]
     subprocess.run(link,cwd=base,check=True)
-    if main_obj[0] in link_map.read_text():
-        raise ValueError('native main still linked')
+    if any(obj in link_map.read_text() for obj in (main_obj[0],old_physmem)):
+        raise ValueError('replaced native object still linked')
     for p in base.glob('*.dll'):shutil.copy2(p,dist/p.name)
     runs=[]
     for clock in ('legacy','rational'):
@@ -86,7 +108,8 @@ def main():
                  '-monitor','none','-serial','null','-accel','tcg,thread=single',
                  '-icount','shift=0,align=off,sleep=off']
         run=subprocess.run(command,cwd=base,env=dict(os.environ,LASECSIMUL_LQEMU_CLOCK=clock,
-                           LASECSIMUL_LQEMU_CORE_RETIRE=str(int(retire))),
+                           LASECSIMUL_LQEMU_CORE_RETIRE=str(int(retire)),
+                           LASECSIMUL_LQEMU_CORE_RETIRE_AS=str(int(retire_as))),
                            capture_output=True,text=True,timeout=30)
         output=run.stdout+run.stderr
         marker=re.search(r'ARM core: checks=(\d+) constructed=1 legacy-board=0 rejected=5 guest=15 mmio=4 irq=1 reset=1 retained=1',output)
@@ -94,28 +117,34 @@ def main():
                'keep-timer':'qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL)<0',
                'keep-clock':'!system->dwt.cpuclk->callback',
                'open-gate':'lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY',
-               'keep-bus':'!qdev_is_realized(devices[i]) && !devices[i]->parent_bus && !OBJECT(devices[i])->parent'}.get(args.control)
+               'keep-bus':'!qdev_is_realized(devices[i]) && !devices[i]->parent_bus && !OBJECT(devices[i])->parent',
+               'as-keep-listener':'!slot->tcg_as_listener.address_space',
+               'as-skip-commit':'cpu_work_list_empty(cpu)',
+               'as-early-completion':'!lq_tcg_arm_core_address_spaces_reclaimed(core)'}.get(args.control)
         retired='ARM core devices: registrations=4 retired=4 timer=cancelled clocks=3 irq=2 overlays=6 late=10000 cpu=retained' in output
+        as_retired='ARM core AS: spaces=1 slotsFreed=1 storageFreed=1 heldReader=1 reclaimed=1 cpu=retained' in output
         ok=(run.returncode==0 and bool(marker) and int(marker[1])>=77 and
-            retired==retire) if args.control=='normal' else run.returncode!=0 and fault in output
+            retired==retire and as_retired==retire_as) if args.control=='normal' else run.returncode!=0 and fault in output
         runs.append(dict(clock=clock,passed=ok,returncode=run.returncode,command=command,output=output,
-                         checks=int(marker[1]) if marker else 0,devicesRetired=retired,expectedFault=fault))
+                         checks=int(marker[1]) if marker else 0,devicesRetired=retired,addressSpacesRetired=as_retired,expectedFault=fault))
         print(clock,args.control,'passed' if ok else 'FAILED',output[-1800:],flush=True)
     if any(p.read_bytes()!=b for p,b in inputs.items()):raise ValueError('source changed during test')
     for p,data in inputs.items():
         target=dist/'source-snapshot'/p.name;target.parent.mkdir(exist_ok=True);target.write_bytes(data)
     if any(sha(base/p)!=h for p,h in before.items()) or any(sha(base/p)!=h for p,h in identity.items()):
         raise ValueError('accepted producer changed')
-    result=dict(passed=all(r['passed'] for r in runs),control=args.control,retireDevices=retire,runs=runs,commands=commands,
+    result=dict(passed=all(r['passed'] for r in runs),control=args.control,retireDevices=retire,
+                retireAddressSpaces=retire_as,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},
                 originalCoreSourceSha256=sha(own/'arm_core.c'),executableSha256=sha(exe),
                 baseIdentity=identity,acceptanceSha256=sha(args.acceptance),inventorySha256=sha(args.inventory),
-                nativeSources=native_sources,removedMain=main_obj[0],linkMapSha256=sha(link_map),
+                nativeSources=native_sources,removedMain=main_obj[0],replacedPhysmem=old_physmem,linkMapSha256=sha(link_map),
                 baseObjectsSha256=hashlib.sha256(json.dumps(before,sort_keys=True).encode()).hexdigest(),
                 scope='Bootstrap a private ARMv7M core and address space without instantiating legacy STM32. '
                       'Real Thumb/MMIO timestamps/IRQ/WFI/power reset, invalid configuration preflight and fresh discard. '
                       'Optional core-device producer quiescence with pending timer, clock/IRQ/MMIO and registration removal. '
-                      'CPU/address-space/TCG/RCU graph and partially failed realization intentionally retained: no complete destroy/rollback, '
+                      'Optional private CPU AS retirement and receipt after native AS/storage callbacks; held RCU reader and observed native frees. '
+                      'CPU/TCG/backing and nested FlatView callbacks plus partially failed realization remain outside complete destroy/rollback, '
                       'public CPU table, Core integration, descriptor MCU, licensing exclusion or speed acceptance.')
     args.output.write_text(json.dumps(result,indent=2)+'\n')
     return 0 if result['passed'] else 1
