@@ -316,9 +316,9 @@ Um pedido atômico recebido durante classificação é consumido uma vez e
 converte paradas comuns em EXIT, preservando causas de debug/falha.
 
 O resultado também mantém a exceção nativa. Retornos que exigem serviço
-interno, como EXCP_ATOMIC, retornam status separado com `has_stop=false`;
-não se publicam como falha do firmware. O backend completo ainda precisa
-executar e contabilizar esse serviço. Uma recusa de contexto/argumentos
+interno retornam status separado com `has_stop=false` no método bruto;
+não se publicam como falha do firmware. O método resolvido descrito abaixo
+trata EXCP_ATOMIC; outros serviços continuam explícitos. Uma recusa de contexto/argumentos
 retorna erro sem executar nem alterar o resultado do chamador.
 
 O probe `run` cobre 14 fases com CPU real: orçamento zero/positivo,
@@ -409,3 +409,39 @@ também são repetidas nos dois relógios. Evidências em
 O componente não foi instalado nos EXE/DLL aceitos. A tabela pública,
 save/load, serviços nativos restantes, criação/destruição, execução na
 thread do Core e aceite das cinco velocidades continuam pendentes.
+
+## Conclusão do fallback atômico nativo
+
+`lq_tcg_arm_run_resolved` acrescenta ao método bruto um laço de serviço para
+EXCP_ATOMIC. O passo exclusivo nativo permanece dentro da mesma concessão,
+contexto MMIO e medição de instruções. Pedidos de saída e falta de saldo
+interrompem antes do passo; a instrução pendente pode ser retomada depois.
+Retornos não reconhecidos continuam com `has_stop=false`. O contador
+`atomic_services` mede invocações do serviço, não instruções adicionais.
+Um escopo TLS transitório impede execução aninhada na mesma dona.
+
+O perfil atual gera código serial, no qual compare/exchange usa o caminho
+serial. O probe `atomic` verifica esse caso e solicita conservadoramente
+`CF_PARALLEL` no gerador da única CPU para exercitar a emissão real de
+EXCP_ATOMIC sobre uma célula de memória servida via callback. Isso não
+habilita nem aceita o agendamento paralelo de múltiplas vCPUs. Os bytes
+LDREX/ADD/STREX foram conferidos com o assembler/disassembler Cortex-M4.
+
+O ensaio cobre oito fases: operação serial; fallback real com atualização
+única sob exclusão nativa; orçamento terminando antes de STREX e retomada
+com saldo de uma instrução; pedido de outra thread entre retorno atômico
+e fallback, seguido de retomada; saída de MMIO após conclusão da instrução;
+e retorno desconhecido explícito (este último usa executor sintético).
+Confere timestamps dos callbacks, estado, status de STREX, PC, contadores
+e total nativo de 15 instruções. O driver também compara oito linhas com
+um oráculo separado. Recursão no callback é recusada sem alterar o resultado.
+
+Os controles `--atomic-control drop-step`, `ignore-exit`, `drop-accounting`
+e `outside-exclusive` precisam falhar. Regressões dos métodos brutos de
+parada e reset são repetidas nos dois relógios. Evidências em
+`results/2026-12-20-tcg-atomic-*`.
+
+O componente não instala a tabela LqCpuEngine nem altera os EXE/DLL aceitos.
+Save/load, criação/destruição completa, execução na thread do Core,
+integração no perfil, suporte a agendamento paralelo e aceite das cinco
+velocidades do sistema inteiro continuam pendentes.

@@ -12,6 +12,7 @@ typedef struct LqTcgArmRunResult {
     LqRunResult result;
     LqTcgPreparedResult native;
     bool has_stop;
+    uint64_t atomic_services;
 } LqTcgArmRunResult;
 
 /* Live non-v8 ARMv7-M Main CPU/NVIC. Init on owner under BQL between
@@ -29,5 +30,13 @@ bool lq_tcg_arm_runner_request_exit(LqTcgArmRunner *runner);
  * a public result. This is not the full LqCpuEngine run implementation.
  */
 int lq_tcg_arm_run_prepared(LqTcgArmRunner *runner, uint64_t limit,
+                           int (*execute)(CPUState *), LqTcgArmRunResult *result);
+
+/* Resolves native EXCP_ATOMIC using the exclusive single-instruction path
+ * inside the same allowance and IO/accounting context. Other unknown
+ * services remain explicit. No nested runs on the same owner thread.
+ * This does not establish support for parallel vCPU scheduling/icount.
+ */
+int lq_tcg_arm_run_resolved(LqTcgArmRunner *runner, uint64_t limit,
                            int (*execute)(CPUState *), LqTcgArmRunResult *result);
 #endif

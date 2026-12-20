@@ -5938,3 +5938,63 @@ aceitos. Tabela pública LqCpuEngine, save/load, serviços nativos restantes,
 criação/destruição completa, condução pela thread do Core e demais etapas
 continuam pendentes. O aceite das cinco velocidades do sistema inteiro,
 incluindo áudio/DMA e múltiplas placas, continua aberto.
+
+### Continuação: conclusão do serviço atômico nativo (20/12/2026)
+
+[M] `lq_tcg_arm_run_resolved`, em `engine/cpu/tcg/arm_run.c/.h`, acrescenta
+um laço de serviço sobre o método bruto. EXCP_ATOMIC é concluído pelo passo
+exclusivo nativo dentro da mesma concessão, contexto MMIO e medição de
+instruções. Falta de saldo ou pedido de saída interrompe antes do passo;
+a instrução pendente é retomável. Outros retornos não reconhecidos mantêm
+status separado e `has_stop=false`. O campo `atomic_services` conta chamadas
+do serviço, sem acrescentá-las à contagem de instruções. Um escopo TLS
+transitório recusa execuções aninhadas na mesma dona e é retirado ao retornar.
+O método bruto anterior continua disponível, inclusive seu ensaio sintético.
+
+O perfil normal é serial e usa o caminho serial de compare/exchange.
+O novo probe verifica esse caso, depois solicita conservadoramente geração
+CF_PARALLEL **na única CPU** para provocar o retorno real sobre uma célula
+de memória normal atendida por callbacks. Esse artifício de cobertura
+não aceita agendamento paralelo de múltiplas vCPUs nem transforma o
+icount atual em um backend MTTCG. Os bytes LDREX/ADD/STREX foram montados
+e desmontados pelo toolchain Cortex-M4 disponível.
+
+[M] Passaram **93 verificações por relógio**, legado e racional, em oito
+fases, com oráculo Python independente de validade/motivo/PC/contadores/
+serviços/valor/escritas. A operação serial e o fallback real atualizaram
+a célula de 16 para 17 uma única vez. Quatro escritas de fallback ocorreram
+sob exclusão nativa. Orçamento de duas instruções parou antes de STREX,
+e a retomada com uma instrução a concluiu. Outra thread pediu saída entre
+o retorno atômico e o passo; a célula permaneceu 16, sem escrita, até a
+retomada. A saída de MMIO foi atendida após concluir STREX, sem executar
+o branch seguinte. Os timestamps dos callbacks foram conferidos; o total
+nativo ao sair do loop foi **15 instruções**, sem cobrar a tentativa
+devolvida como EXCP_ATOMIC. A recursão no callback foi recusada sem alterar
+o resultado. O caso de serviço desconhecido continua sintético e explícito.
+
+Oito controles exclusivos da fixture (quatro por relógio) detectam passo
+descartado, pedido de saída ignorado, contagem apagada e execução sem
+exclusão. Seus relatórios finais mantêm `passed=false`, sem timeout.
+As regressões dos métodos brutos passaram nos dois relógios: **105
+verificações de parada e 313 de reset por relógio**. O resumo vincula
+14 relatórios finais, observações e driver por hash.
+
+O controle de execução sem exclusão inicialmente entrou em repetição e
+atingiu timeout. A primeira correção limpou somente flags do próximo TB;
+um segundo timeout mostrou que isso era insuficiente. A inspeção do fonte
+confirmou que `tcg_cpu_init_cflags` usa um setter acumulativo (OR), portanto
+não removia CF_PARALLEL. O controle passou a remover explicitamente esse
+bit e as flags pendentes, permitindo observar a escrita indevida fora da
+exclusão. As duas observações de timeout são preservadas separadamente,
+com resumos compactos no repositório e relatórios completos, executáveis,
+objetos e fontes congelados em `q9/dist-tcg-atomic-timeout*-observation`.
+O driver agora limita a impressão de logs grandes, conservando a saída
+completa no JSON. Esses timeouts pertencem ao controle defeituoso, não
+aos casos normais do adaptador. Evidências em
+`engine/integration/qemu-static/results/2026-12-20-tcg-atomic-*`.
+
+Tabela pública LqCpuEngine, save/load, criação/destruição completa,
+execução na thread do Core, integração no perfil, suporte a agendamento
+paralelo e demais etapas continuam pendentes. Os EXE/DLL aceitos não
+foram alterados. O aceite das cinco velocidades do sistema inteiro,
+incluindo áudio/DMA e múltiplas placas, continua aberto.

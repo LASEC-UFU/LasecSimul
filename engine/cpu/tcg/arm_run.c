@@ -98,3 +98,44 @@ int lq_tcg_arm_run_prepared(LqTcgArmRunner *runner, uint64_t limit,
     *result = answer;
     return answer.has_stop ? 0 : 1;
 }
+
+typedef struct LqAtomicScope {
+    LqTcgArmRunner *runner;
+    int (*execute)(CPUState *);
+    uint64_t services;
+} LqAtomicScope;
+static __thread LqAtomicScope *atomic_scope;
+
+static int execute_resolved(CPUState *cpu)
+{
+    LqAtomicScope *scope = atomic_scope;
+    for (;;) {
+        int exception = scope->execute(cpu);
+        if (exception != EXCP_ATOMIC) {
+            return exception;
+        }
+        uint64_t remaining = cpu->neg.icount_decr.u16.low + (uint64_t)cpu->icount_extra;
+        if (!remaining || qatomic_read(&scope->runner->exit_requested) ||
+            qatomic_read(&cpu->exit_request) || scope->runner->io->mmio_exit) {
+            return EXCP_INTERRUPT;
+        }
+        cpu_exec_step_atomic(cpu);
+        ++scope->services;
+    }
+}
+
+int lq_tcg_arm_run_resolved(LqTcgArmRunner *runner, uint64_t limit,
+                           int (*execute)(CPUState *), LqTcgArmRunResult *result)
+{
+    if (!execute || atomic_scope) {
+        return -EINVAL;
+    }
+    LqAtomicScope scope = {.runner = runner, .execute = execute};
+    atomic_scope = &scope;
+    int status = lq_tcg_arm_run_prepared(runner, limit, execute_resolved, result);
+    atomic_scope = NULL;
+    if (status >= 0) {
+        result->atomic_services = scope.services;
+    }
+    return status;
+}

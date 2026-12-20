@@ -1,0 +1,110 @@
+{
+  "passed": true,
+  "scope": "real native EXCP_ATOMIC and exclusive fallback on one CPU with conservative parallel generation; eight fixture-only defects rejected and original raw-run/reset regressions; not multi-vCPU parallel scheduling, full API or production",
+  "checks": [
+    {
+      "clock": "legacy",
+      "probe": "atomic",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-legacy.json",
+      "sha256": "4d059cefb240e0a27e416629ea2d75c094562380585f60fc819c26a41185413d"
+    },
+    {
+      "clock": "legacy",
+      "probe": "atomic",
+      "control": "drop-step",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-legacy-drop-step.json",
+      "sha256": "b184cb8b5550bdd1c46a2847a09dfda2bdddff959a729095398a3537cc97e8de"
+    },
+    {
+      "clock": "legacy",
+      "probe": "atomic",
+      "control": "ignore-exit",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-legacy-ignore-exit.json",
+      "sha256": "0d3e87dff6729a88f6f7267e567403b1b345b7df6e801d339d14bf7b9b4185a6"
+    },
+    {
+      "clock": "legacy",
+      "probe": "atomic",
+      "control": "drop-accounting",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-legacy-drop-accounting.json",
+      "sha256": "7b61870767a039cef3a809e48ce10940f2b3f5b020409dfb0320fd3e87130ec7"
+    },
+    {
+      "clock": "legacy",
+      "probe": "atomic",
+      "control": "outside-exclusive",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-legacy-outside-exclusive.json",
+      "sha256": "4a5b0c700f0f916e6654a1fc6cf233d73e1df6b5bc11f582e399e7a47721a425"
+    },
+    {
+      "clock": "legacy",
+      "probe": "run",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-legacy-regression-run.json",
+      "sha256": "abbb7565f6b60655635a59715befee81abcdefad0519fe83d82fe1adf7f2338d"
+    },
+    {
+      "clock": "legacy",
+      "probe": "reset",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-legacy-regression-reset.json",
+      "sha256": "9c57735fefc76864cead4212868791fffe07d3adef6327bc990d11ad17dca81d"
+    },
+    {
+      "clock": "rational",
+      "probe": "atomic",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-rational.json",
+      "sha256": "d858eeda925d5d9c78d496e0a47bdd0e2539aa23a80f2dfbce2833ab4fa2f2a7"
+    },
+    {
+      "clock": "rational",
+      "probe": "atomic",
+      "control": "drop-step",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-rational-drop-step.json",
+      "sha256": "d403497177671b45e0c87f94cbe29ae4cf791d250cb03f419159a78c5d44d3b5"
+    },
+    {
+      "clock": "rational",
+      "probe": "atomic",
+      "control": "ignore-exit",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-rational-ignore-exit.json",
+      "sha256": "d86ff4054778052218b438c53b92f4710528dede01a3072b4bebb2542ac9de80"
+    },
+    {
+      "clock": "rational",
+      "probe": "atomic",
+      "control": "drop-accounting",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-rational-drop-accounting.json",
+      "sha256": "56d3f2a9b2d92ca4b496e26197eb9315dc64d4def64e7df6c250283aca25f5c6"
+    },
+    {
+      "clock": "rational",
+      "probe": "atomic",
+      "control": "outside-exclusive",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-rational-outside-exclusive.json",
+      "sha256": "6094cf741853fb086b1f3c95d54a85769174c8da2dc441e79ccd1d4ada8215e6"
+    },
+    {
+      "clock": "rational",
+      "probe": "run",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-rational-regression-run.json",
+      "sha256": "fa8bba521773e8caf7e00f2d5f622cec807cb36d7424d228068f38124f03fe3d"
+    },
+    {
+      "clock": "rational",
+      "probe": "reset",
+      "control": "normal",
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-rational-regression-reset.json",
+      "sha256": "18ebed77a3593463ab0f0b8c8104f2a99ee076ebd0f7b9cb53d0deb13e502443"
+    }
+  ],
+  "observations": {
+    "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-timeout-observation.json": "32358ac7c15322a9e1719a564033386679c3ecb5958774fbcba42e8042df08a8",
+    "engine\\integration\\qemu-static\\results\\2026-12-20-tcg-atomic-timeout2-observation.json": "7bb8f905e572e1c59b47c9fe6cd33ea1a42a498c06a334deba8a6eb474234ba1"
+  },
+  "driverSource": "import hashlib,json,sys\nfrom pathlib import Path\nsys.path.insert(0,str(Path('engine/integration/qemu-static').resolve()))\nfrom test_tcg_prepared_run import test\nq=Path('C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/out-module')\nroot=Path('engine/integration/qemu-static/results');checks=[];sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()\nfor clock in ['legacy','rational']:\n for control in ['normal','drop-step','ignore-exit','drop-accounting','outside-exclusive']:\n  d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe='atomic',atomic_control=control)\n  p=root/('2026-12-20-tcg-atomic-'+clock+('' if control=='normal' else '-'+control)+'.json');p.write_text(json.dumps(d,indent=2)+'\\n')\n  if control=='normal':assert d['passed'] and d['checks']>=93 and len(d['atomicRows'])==8\n  else:\n   assert not d['passed'] and not d['timedOut'] and d['returncode']!=0\n   expr={'drop-step':'answer.atomic_services&&entries>before&&cell==17', 'ignore-exit':'r->stop==LQ_STOP_EXIT&&r->cycles==2&&!answer.atomic_services', 'drop-accounting':'r->cycles==(phase==3||phase==5 ? 1 : 3)', 'outside-exclusive':'cpu_in_exclusive_context(bridge.cpu)'}[control]\n   assert 'TCG atomic fault:' in d['output'] and expr in d['output']\n  checks.append({'clock':clock,'probe':'atomic','control':control,'report':str(p),'sha256':sha(p)});print('verified',clock,control,flush=True)\n for probe in ['run','reset']:\n  d=test(q,clock,root/'2026-12-19-host-audio-full.json',probe=probe)\n  p=root/('2026-12-20-tcg-atomic-'+clock+'-regression-'+probe+'.json');p.write_text(json.dumps(d,indent=2)+'\\n');assert d['passed']\n  checks.append({'clock':clock,'probe':probe,'control':'normal','report':str(p),'sha256':sha(p)});print('verified',clock,probe,'regression',flush=True)\n(root/'2026-12-20-tcg-atomic-campaign.json').write_text(json.dumps({'passed':True,'scope':'real native EXCP_ATOMIC and exclusive fallback on one CPU with conservative parallel generation; eight fixture-only defects rejected and original raw-run/reset regressions; not multi-vCPU parallel scheduling, full API or production','checks':checks,'observations':{str(p):sha(p) for p in [root/'2026-12-20-tcg-atomic-timeout-observation.json',root/'2026-12-20-tcg-atomic-timeout2-observation.json']},'driverSource':Path(__file__).read_text(),'driverSha256':sha(Path(__file__))},indent=2)+'\\n')\n",
+  "driverSha256": "bbe2dcd45082081a20515efed80d86b64d53853e7f3d2b6be9d408441f97f3e8"
+}
