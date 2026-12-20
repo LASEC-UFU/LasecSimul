@@ -18,11 +18,14 @@ def main():
     for name in ('build','dist','acceptance','inventory','output'):
         parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--control',choices=['normal','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus',
-                                           'as-keep-listener','as-skip-commit','as-early-completion'],default='normal')
+                                           'as-keep-listener','as-skip-commit','as-early-completion',
+                                           'fiber-skip-stop'],default='normal')
     parser.add_argument('--retire-devices',action='store_true')
     parser.add_argument('--retire-address-spaces',action='store_true')
+    parser.add_argument('--owner-fiber',action='store_true')
     args=parser.parse_args()
-    retire_as=args.retire_address_spaces or args.control.startswith('as-')
+    args.owner_fiber=args.owner_fiber or args.control.startswith('fiber-')
+    retire_as=args.owner_fiber or args.retire_address_spaces or args.control.startswith('as-')
     retire=retire_as or args.retire_devices or args.control in ('keep-timer','keep-clock','open-gate','keep-bus')
     base=args.build.resolve();dist=args.dist.resolve();own=ROOT/'engine/cpu/tcg'
     accepted=json.loads(args.acceptance.read_text())
@@ -48,7 +51,7 @@ def main():
         native_paths[name]=path
     dist.mkdir(parents=True,exist_ok=False)
     source=own/'arm_core.c'
-    if args.control!='normal' and not args.control.startswith('as-'):
+    if args.control!='normal' and not args.control.startswith(('as-','fiber-')):
         text=source.read_text()
         anchor,replacement={
             'wrong-model':('ARM_CPU_TYPE_NAME("cortex-m4")','ARM_CPU_TYPE_NAME("cortex-m3")'),
@@ -73,7 +76,12 @@ def main():
     native_unit=dist/'physmem-composed.c'
     native_unit.write_text('#include "'+native_paths['system/physmem.c'].as_posix()+'"\n'
                            '#include "'+as_glue.as_posix()+'"\n')
-    units=[Path(__file__).with_name('tcg-arm-core-test.c'),source]+[
+    fixture=Path(__file__).with_name('tcg-arm-core-test.c')
+    if args.control=='fiber-skip-stop':
+        text=fixture.read_text();anchor='lqemu_inproc_vcpu_prepare_stop();'
+        if text.count(anchor)!=1:raise ValueError('fiber stop anchor not unique')
+        fixture=dist/'fixture-control.c';fixture.write_text(text.replace(anchor,'/* Deliberately omit cooperative stop. */',1))
+    units=[fixture,source]+[
         own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c']]+[native_unit]
     inputs={p:p.read_bytes() for p in units+[own/n for n in [
         'arm_core.h','prepared_run.h','host_io.h','exit_gate.h','arm_run.h','arm_irq.h','arm_reset.h',
@@ -97,7 +105,8 @@ def main():
     flags=shlex.split(re.search(r'^ LINK_ARGS = (.+)$',block[1],re.M)[1])
     link_map=dist/'core-test.map'
     exe=dist/'core-test.exe';link=['cc','-m64','@'+str(rsp),*flags,'-Wl,--wrap=tcg_cpu_exec',
-                                 '-Wl,--wrap=g_free','-Wl,-Map,'+str(link_map),'-o',str(exe)]
+                                 '-Wl,--wrap=g_free','-Wl,--wrap=rcu_unregister_thread',
+                                 '-Wl,-Map,'+str(link_map),'-o',str(exe)]
     subprocess.run(link,cwd=base,check=True)
     if any(obj in link_map.read_text() for obj in (main_obj[0],old_physmem)):
         raise ValueError('replaced native object still linked')
@@ -109,7 +118,8 @@ def main():
                  '-icount','shift=0,align=off,sleep=off']
         run=subprocess.run(command,cwd=base,env=dict(os.environ,LASECSIMUL_LQEMU_CLOCK=clock,
                            LASECSIMUL_LQEMU_CORE_RETIRE=str(int(retire)),
-                           LASECSIMUL_LQEMU_CORE_RETIRE_AS=str(int(retire_as))),
+                           LASECSIMUL_LQEMU_CORE_RETIRE_AS=str(int(retire_as)),
+                           LASECSIMUL_LQEMU_CORE_OWNER_FIBER=str(int(args.owner_fiber))),
                            capture_output=True,text=True,timeout=30)
         output=run.stdout+run.stderr
         marker=re.search(r'ARM core: checks=(\d+) constructed=1 legacy-board=0 rejected=5 guest=15 mmio=4 irq=1 reset=1 retained=1',output)
@@ -120,13 +130,16 @@ def main():
                'keep-bus':'!qdev_is_realized(devices[i]) && !devices[i]->parent_bus && !OBJECT(devices[i])->parent',
                'as-keep-listener':'!slot->tcg_as_listener.address_space',
                'as-skip-commit':'cpu_work_list_empty(cpu)',
-               'as-early-completion':'!lq_tcg_arm_core_address_spaces_reclaimed(core)'}.get(args.control)
+               'as-early-completion':'!lq_tcg_arm_core_address_spaces_reclaimed(core)',
+               'fiber-skip-stop':'fiber_returned && lqemu_inproc_vcpu_exited() && !current_cpu && !bql_locked()'}.get(args.control)
         retired='ARM core devices: registrations=4 retired=4 timer=cancelled clocks=3 irq=2 overlays=6 late=10000 cpu=retained' in output
         as_retired='ARM core AS: spaces=1 slotsFreed=1 storageFreed=1 heldReader=1 reclaimed=1 cpu=retained' in output
+        fiber_exited='ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu=retained' in output
         ok=(run.returncode==0 and bool(marker) and int(marker[1])>=77 and
-            retired==retire and as_retired==retire_as) if args.control=='normal' else run.returncode!=0 and fault in output
+            retired==retire and as_retired==retire_as and fiber_exited==args.owner_fiber) if args.control=='normal' else run.returncode!=0 and fault in output
         runs.append(dict(clock=clock,passed=ok,returncode=run.returncode,command=command,output=output,
-                         checks=int(marker[1]) if marker else 0,devicesRetired=retired,addressSpacesRetired=as_retired,expectedFault=fault))
+                         checks=int(marker[1]) if marker else 0,devicesRetired=retired,addressSpacesRetired=as_retired,
+                         ownerFiberExited=fiber_exited,expectedFault=fault))
         print(clock,args.control,'passed' if ok else 'FAILED',output[-1800:],flush=True)
     if any(p.read_bytes()!=b for p,b in inputs.items()):raise ValueError('source changed during test')
     for p,data in inputs.items():
@@ -134,7 +147,7 @@ def main():
     if any(sha(base/p)!=h for p,h in before.items()) or any(sha(base/p)!=h for p,h in identity.items()):
         raise ValueError('accepted producer changed')
     result=dict(passed=all(r['passed'] for r in runs),control=args.control,retireDevices=retire,
-                retireAddressSpaces=retire_as,runs=runs,commands=commands,
+                retireAddressSpaces=retire_as,ownerFiber=args.owner_fiber,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},
                 originalCoreSourceSha256=sha(own/'arm_core.c'),executableSha256=sha(exe),
                 baseIdentity=identity,acceptanceSha256=sha(args.acceptance),inventorySha256=sha(args.inventory),

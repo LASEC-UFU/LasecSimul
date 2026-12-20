@@ -7694,3 +7694,31 @@ rollback de realização parcial e conectar o backend público. O teste atual
 mantém a CPU no loop nativo; a liberação final precisa provar que esse loop
 não voltará a usá-la. Sem promoção, fechamento de etapa integral ou mudança
 na contagem da auditoria de licenças nesta entrega.
+
+### 20/12/2026 — retorno da fibra dona provado no núcleo sem placa antiga
+
+O probe do núcleo agora aceita `--owner-fiber`. A máquina é inicializada
+numa thread de I/O; a CPU executa numa fibra real de outra thread. Usa as
+entradas nativas de preparação de parada e de retorno da dona. Depois de
+executar as mesmas 15 instruções, retirar dispositivos e aposentar o espaço,
+o host pede parada, retoma a fibra até ela retornar, verifica a saída da
+dona, elimina a fibra e só então permite encerrar I/O e juntar a thread.
+
+O teste intercepta a chamada real de `rcu_unregister_thread` e exige uma
+saída na thread física dona. Não infere o desprendimento somente de uma
+mensagem de log. `arm-core-fiber-observed-normal.json` passou nos dois
+relógios, com **159 verificações mais dez mil rejeições tardias** por modo.
+O controle `observed-fiber-skip-stop` omite o pedido cooperativo e é
+detectado ao exigir o retorno da fibra. Os timestamps MMIO continuam iguais.
+
+A primeira versão do contador de desprendimento foi armada na thread de
+I/O, depois da limpeza, e falhou nos dois relógios. O relatório
+`fiber-final-normal.json` foi preservado; a revisão aceita arma o observador
+na thread dona antes da entrada na fibra. A saída nativa já ocorria; o
+erro estava no ponto de ativação do observador, sem relaxamento da guarda.
+
+**Escopo:** máquina mínima sem produtores externos de I/O. A thread de I/O
+aguarda o retorno da dona antes de limpar; isso não substitui o aceite do
+protocolo Core/I/O com periféricos e produtores concorrentes. CPU/TCG,
+backing e contêiner ainda são retidos. Essa prova habilita a implementação
+seguinte de retirada dos registros e liberação da CPU após a dona sair.

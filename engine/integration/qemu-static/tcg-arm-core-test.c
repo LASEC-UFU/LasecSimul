@@ -17,6 +17,8 @@
 #include "sysemu/cpus.h"
 #include "sysemu/reset.h"
 #include "lqemu/cpu-lifecycle.h"
+#include "lqemu/rcu-lifecycle.h"
+#include "lasecsimul/lqemu_inproc.h"
 #include "arm_core.h"
 #include "arm_irq.h"
 #include "arm_reset.h"
@@ -33,6 +35,12 @@ static bool initialized, done;
 static int64_t origin;
 static bool retire_devices;
 static bool retire_address_spaces;
+static bool owner_fiber, fiber_returned;
+static void *host_fiber;
+static QemuSemaphore machine_ready, owner_finished;
+static unsigned io_thread_id;
+static unsigned watched_rcu_thread, owner_rcu_detached;
+typedef struct MainArguments { int argc; char **argv; } MainArguments;
 static unsigned queued_probe;
 static uintptr_t watched_free[2];
 static unsigned observed_free[2];
@@ -43,7 +51,16 @@ int __real_tcg_cpu_exec(CPUState *);
 int __wrap_tcg_cpu_exec(CPUState *);
 void __real_g_free(void *);
 void __wrap_g_free(void *);
+void __real_rcu_unregister_thread(void);
+void __wrap_rcu_unregister_thread(void);
 static void queued_work(CPUState *, run_on_cpu_data);
+
+void __wrap_rcu_unregister_thread(void)
+{
+    __real_rcu_unregister_thread();
+    unsigned watched=qatomic_read(&watched_rcu_thread);
+    if (watched && watched==qemu_get_thread_id()) qatomic_inc(&owner_rcu_detached);
+}
 
 void __wrap_g_free(void *pointer)
 {
@@ -342,11 +359,70 @@ int qemu_default_main(void)
     return status;
 }
 int (*qemu_main)(void)=qemu_default_main;
+static void owner_wake(void *opaque) { }
+static void WINAPI fiber_entry(void *argument)
+{
+    lqemu_inproc_vcpu_main(argument);
+    fiber_returned=true;
+    SwitchToFiber(host_fiber);
+    abort(); /* A returned owner must never be resumed. */
+}
+static void *machine_io(void *opaque)
+{
+    MainArguments *arguments=opaque;
+    lqemu_rcu_attach_main();
+    qemu_init(arguments->argc,arguments->argv);
+    CHECK(core && first_cpu && bql_locked());
+    io_thread_id=qemu_get_thread_id();
+    vm_start();
+    bql_unlock();qemu_sem_post(&machine_ready);
+    /* No external IO producers in this minimal machine. Its core devices
+     * are explicitly quiesced by the owner before the owner exits. */
+    qemu_sem_wait(&owner_finished);bql_lock();
+    CHECK(done && lqemu_inproc_vcpu_exited());
+    qemu_cleanup(0);bql_unlock();
+    lqemu_rcu_detach_current();
+    return NULL;
+}
+static int run_owner_fiber(int argc,char **argv)
+{
+    CHECK(retire_devices && retire_address_spaces);
+    host_fiber=ConvertThreadToFiberEx(NULL,FIBER_FLAG_FLOAT_SWITCH);CHECK(host_fiber);
+    lqemu_rcu_detach_current();
+    qatomic_set(&watched_rcu_thread,qemu_get_thread_id());
+    lqemu_inproc_set_fiber_mode(true);
+    lqemu_inproc_set_host(host_fiber,owner_wake,NULL);
+    qemu_sem_init(&machine_ready,0);qemu_sem_init(&owner_finished,0);
+    MainArguments arguments={argc,argv};QemuThread io_thread;
+    qemu_thread_create(&io_thread,"core-private-io",machine_io,&arguments,QEMU_THREAD_JOINABLE);
+    qemu_sem_wait(&machine_ready);
+    void *argument=lqemu_inproc_vcpu_arg();CHECK(argument==first_cpu);
+    void *fiber=CreateFiberEx(0,0,FIBER_FLAG_FLOAT_SWITCH,fiber_entry,argument);CHECK(fiber);
+    for (unsigned i=0;i<32 && !done;++i) SwitchToFiber(fiber);
+    CHECK(done && !fiber_returned && !bql_locked());
+    CHECK(!lqemu_inproc_vcpu_exited());
+    CHECK(first_cpu->thread_id==qemu_get_thread_id() && first_cpu->thread_id!=io_thread_id);
+    lqemu_inproc_vcpu_prepare_stop();
+    for (unsigned i=0;i<32 && !fiber_returned;++i) SwitchToFiber(fiber);
+    CHECK(fiber_returned && lqemu_inproc_vcpu_exited() && !current_cpu && !bql_locked());
+    CHECK(qatomic_read(&owner_rcu_detached)==1);
+    CHECK(first_cpu->stopped && !first_cpu->running);
+    DeleteFiber(fiber);
+    qemu_sem_post(&owner_finished);qemu_thread_join(&io_thread);
+    qemu_sem_destroy(&machine_ready);qemu_sem_destroy(&owner_finished);
+    printf("ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu=retained\n");
+    printf("ARM core: checks=%u constructed=1 legacy-board=0 rejected=5 guest=15 mmio=4 irq=1 reset=1 retained=1\n",checks);
+    CHECK(ConvertFiberToThread());host_fiber=NULL;
+    return 0;
+}
 int main(int argc,char **argv)
 {
     const char *retire=getenv("LASECSIMUL_LQEMU_CORE_RETIRE");
     retire_devices=retire && !strcmp(retire,"1");
     const char *retire_as=getenv("LASECSIMUL_LQEMU_CORE_RETIRE_AS");
     retire_address_spaces=retire_as && !strcmp(retire_as,"1");
+    const char *fiber=getenv("LASECSIMUL_LQEMU_CORE_OWNER_FIBER");
+    owner_fiber=fiber && !strcmp(fiber,"1");
+    if(owner_fiber) return run_owner_fiber(argc,argv);
     qemu_init(argc,argv);CHECK(core && first_cpu);vm_start();return qemu_default_main();
 }

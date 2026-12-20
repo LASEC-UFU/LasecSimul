@@ -681,3 +681,10 @@ equivale a drenar os callbacks aninhados de FlatView ou todo o runtime.
 CPU/TCG, backing, referências dos dispositivos e contêiner seguem retidos.
 O encerramento completo ainda precisa estacionar e retirar a fibra dona
 antes de liberar esses recursos e tratar falhas parciais de construção.
+
+`--owner-fiber` no probe usa uma fibra Windows real e uma thread distinta de
+I/O. O host pede parada cooperativa, exige retorno da fibra, observa a
+chamada real de saída do leitor RCU, elimina a fibra e junta I/O. O controle
+`fiber-skip-stop` precisa falhar na guarda de retorno. É um teste da máquina
+mínima sem produtores externos; a CPU e o TCG ainda permanecem retidos,
+e o encerramento de I/O não representa aceite completo do protocolo Core.
