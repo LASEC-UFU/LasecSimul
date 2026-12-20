@@ -172,8 +172,62 @@ static void queue_differential(void) {
     }
     lq_events_cancel_all(&q);
 }
+typedef struct ReservedPayload { LqEvent other; unsigned calls; } ReservedPayload;
+static void reserved_tick(LqEvents *q, LqEvent *e, void *opaque) {
+    ReservedPayload *p = opaque;
+    ++p->calls;
+    CHECK(q->reserved == 1 && e->owner == NULL && e->reservation == q);
+    CHECK(lq_events_schedule(q, &p->other, q->now, 0) == LQ_EVENT_FULL);
+    if (p->calls < 3) CHECK(lq_events_schedule(q, e, q->now + 1, 0) == LQ_EVENT_OK);
+}
+static void reservation_cases(void) {
+    LqEvents q, foreign;
+    LqEvent *slots[1], *other_slots[1], event;
+    ReservedPayload p = {0}; Recorder recorder = {0}; Payload other = {&recorder, 9};
+    CHECK(lq_events_init(&q, slots, 1, 0) && lq_events_init(&foreign, other_slots, 1, 0));
+    lq_event_init(&event, reserved_tick, &p); lq_event_init(&p.other, record, &other);
+    CHECK(lq_events_reserve(&q, &event) == LQ_EVENT_OK && q.count == 0 && q.reserved == 1);
+    CHECK(lq_events_next(&q) == LQ_TIME_NEVER);
+    CHECK(lq_events_reserve(&q, &event) == LQ_EVENT_OK && q.reserved == 1);
+    CHECK(lq_events_reserve(&foreign, &event) == LQ_EVENT_ARGUMENT);
+    CHECK(lq_events_schedule(&foreign, &event, 1, 0) == LQ_EVENT_ARGUMENT);
+    CHECK(lq_events_schedule(&q, &p.other, 1, 0) == LQ_EVENT_FULL);
+    CHECK(lq_events_schedule(&q, &event, 1, 0) == LQ_EVENT_OK && q.reserved == 0);
+    size_t fired = 0;
+    CHECK(lq_events_run(&q, 10, 10, &fired) == LQ_EVENT_OK && fired == 3 && p.calls == 3);
+    CHECK(q.count == 0 && q.reserved == 1 && lq_events_next(&q) == LQ_TIME_NEVER);
+    CHECK(!lq_events_release(&foreign, &event) && lq_events_release(&q, &event));
+    CHECK(q.reserved == 0 && !lq_events_release(&q, &event));
+    CHECK(lq_events_schedule(&q, &p.other, 11, 0) == LQ_EVENT_OK);
+    CHECK(lq_events_reserve(&q, &event) == LQ_EVENT_FULL);
+    CHECK(lq_events_reserve(&q, &p.other) == LQ_EVENT_OK && q.reserved == 0);
+    CHECK(lq_events_release(&q, &p.other) && p.other.owner == &q);
+    CHECK(lq_events_cancel(&q, &p.other) && q.reserved == 0);
+    CHECK(lq_events_reserve(&q, &event) == LQ_EVENT_OK);
+    CHECK(lq_events_schedule(&q, &event, 12, 0) == LQ_EVENT_OK);
+    lq_events_cancel_all(&q);
+    CHECK(q.count == 0 && q.reserved == 1 && event.reservation == &q);
+    CHECK(lq_events_release(&q, &event) && q.reserved == 0);
+}
+static void stop_event(LqEvents *q, LqEvent *e, void *opaque) {
+    (void)e; (void)opaque;
+    CHECK(lq_events_stop(q));
+}
+static void stop_cases(void) {
+    LqEvents q; LqEvent *slots[2], a, b; Recorder r = {0}; Payload p = {&r, 7};
+    CHECK(lq_events_init(&q, slots, 2, 0));
+    CHECK(!lq_events_stop(&q) && !lq_events_stop(NULL));
+    lq_event_init(&a, stop_event, NULL); lq_event_init(&b, record, &p);
+    CHECK(lq_events_schedule(&q, &a, 5, 0) == LQ_EVENT_OK);
+    CHECK(lq_events_schedule(&q, &b, 6, 0) == LQ_EVENT_OK);
+    size_t fired = 0;
+    CHECK(lq_events_run(&q, 10, 10, &fired) == LQ_EVENT_STOPPED && fired == 1);
+    CHECK(q.now == 5 && !q.running && b.owner == &q && r.count == 0);
+    CHECK(lq_events_run(&q, 10, 10, &fired) == LQ_EVENT_OK && fired == 1);
+    CHECK(q.now == 10 && r.count == 1 && r.times[0] == 6);
+}
 int main(void) {
-    clocks(); queue_cases(); queue_differential();
+    clocks(); queue_cases(); queue_differential(); reservation_cases(); stop_cases();
     printf("time/events: %d failures\n", failures);
     return failures ? 1 : 0;
 }

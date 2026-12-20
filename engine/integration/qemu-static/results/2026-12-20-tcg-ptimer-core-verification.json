@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "campaignSha256": "db76d4e70bbe093e98aacdc636fa19634c75df4bd85d57dcb4aae441faab4a23",
+  "positiveReports": 2,
+  "expectedNegativeReports": 4,
+  "checksPerMode": 156,
+  "inventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+  "sourceFilesVerified": 681,
+  "includeFilesVerified": 720,
+  "ownSourceBindings": {
+    "engine/core/src/events.c": "e41470a67f958d0676a2cb5cb9702f334568ea6844c00b350f69abb4ecd7f12b",
+    "engine/core/include/lqemu/events.h": "dc3f18e1045acaebdebadf79cdc729e61c946efeeba16d308f7fe860db90e15c",
+    "engine/tests/time_events_test.c": "e020848e15a787a4f75baa94566bd7e712331c4f24e0653ab28f3e293276e676",
+    "engine/cpu/tcg/ptimer_core.h": "82bf9727734b686e7bca7715785c5785b5bdd26f0a3a14db8247849c2ca34681",
+    "engine/cpu/tcg/ptimer_core.inc": "6a14ed9139f1e6eee9c269b7f9608348e28a1542005da4c0b0951ddb973865ff",
+    "engine/integration/qemu-static/tcg-ptimer-core-test.c": "937ae4e220646b7ff93d311e65b031fdc192cfde64284a08d86ef9e58c11ef14",
+    "engine/integration/qemu-static/test_tcg_ptimer_core.py": "a61eba33b839bc88daebd6d552e05ac1c6e8d005094bf6064dc05de5d4116f7a"
+  },
+  "ctestOutput": "Test project C:/SourceCode/LasecSimul/engine/build\n      Start  1: cpu_api_test\n 1/23 Test  #1: cpu_api_test .....................   Passed    0.00 sec\n      Start  2: license_notices_test\n 2/23 Test  #2: license_notices_test .............   Passed    0.09 sec\n      Start  3: cpu_profile_diagnostics_test\n 3/23 Test  #3: cpu_profile_diagnostics_test .....   Passed    0.14 sec\n      Start  4: chip_image_test\n 4/23 Test  #4: chip_image_test ..................   Passed    0.01 sec\n      Start  5: chip_image_v1_test\n 5/23 Test  #5: chip_image_v1_test ...............   Passed    0.00 sec\n      Start  6: chip_compiler_test\n 6/23 Test  #6: chip_compiler_test ...............   Passed    0.19 sec\n      Start  7: memory_test\n 7/23 Test  #7: memory_test ......................   Passed    0.01 sec\n      Start  8: dbgmcu_test\n 8/23 Test  #8: dbgmcu_test ......................   Passed    0.01 sec\n      Start  9: register_bank_test\n 9/23 Test  #9: register_bank_test ...............   Passed    0.01 sec\n      Start 10: register_bank_v1_test\n10/23 Test #10: register_bank_v1_test ............   Passed    0.01 sec\n      Start 11: chip_memory_test\n11/23 Test #11: chip_memory_test .................   Passed    0.01 sec\n      Start 12: time_events_test\n12/23 Test #12: time_events_test .................   Passed    0.01 sec\n      Start 13: init_registry_test\n13/23 Test #13: init_registry_test ...............   Passed    0.01 sec\n      Start 14: library_inventory_test\n14/23 Test #14: library_inventory_test ...........   Passed    0.09 sec\n      Start 15: notify_test\n15/23 Test #15: notify_test ......................   Passed    0.01 sec\n      Start 16: integration_acceptance_test\n16/23 Test #16: integration_acceptance_test ......   Passed    0.12 sec\n      Start 17: profile_staging_test\n17/23 Test #17: profile_staging_test .............   Passed    0.13 sec\n      Start 18: bitmap_test\n18/23 Test #18: bitmap_test ......................   Passed    0.05 sec\n      Start 19: iov_test\n19/23 Test #19: iov_test .........................   Passed    0.01 sec\n      Start 20: field_test\n20/23 Test #20: field_test .......................   Passed    0.02 sec\n      Start 21: spi_test\n21/23 Test #21: spi_test .........................   Passed    0.01 sec\n      Start 22: uart_signal_test\n22/23 Test #22: uart_signal_test .................   Passed    0.02 sec\n      Start 23: iov_socket_test\n23/23 Test #23: iov_socket_test ..................   Passed    0.01 sec\n\n100% tests passed out of 23\n\nTotal Test time (real) =   1.03 sec\n",
+  "exeSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+  "dllSha256": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6",
+  "coreSha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+  "scope": "Experimental native ptimer routing on Core events, controlled clock, unchanged production; not full CPU/Core integration or whole-system speed acceptance"
+}

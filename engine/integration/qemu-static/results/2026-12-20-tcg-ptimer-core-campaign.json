@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-ptimer-core-legacy.json",
+      "sha256": "45a29484b777c81ba6bb145ea89b5c49062b61aa05e555fd405d8a8ae6122903",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-ptimer-core-legacy-phase-one.json",
+      "sha256": "4f9c2456f529c15c8f88d0af32d9fd3afa15dbd619633bb7227455ce42119dff",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-ptimer-core-legacy-duplicate-native.json",
+      "sha256": "aaec7cdcce8755ac29729ba613e1b347ba484120fe4c3077e394c947c42a2336",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-ptimer-core-rational.json",
+      "sha256": "e48f6a3e47c5bb08560088bee4ef031b6d4a4c06bd884111ceee45c584fa6dec",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-ptimer-core-rational-phase-one.json",
+      "sha256": "6a33648dbc7b33c199b55733196e3cf7f6cd7d920871035c055a287f55438e06",
+      "accepted": true
+    },
+    {
+      "path": "engine/integration/qemu-static/results/2026-12-20-tcg-ptimer-core-rational-duplicate-native.json",
+      "sha256": "c7fffbe542c11225fbafbffb0f9f411a7f537ce9409fb43928b65678ead0967a",
+      "accepted": true
+    }
+  ]
+}

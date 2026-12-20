@@ -6725,3 +6725,44 @@ externos da placa, serviços pendentes e atomicidade/rollback do load. As
 bibliotecas de produção, tabela pública TCG, lifecycle e integração na
 thread do Core não foram promovidos por esse planejamento. O requisito
 das cinco velocidades de todo o sistema permanece aberto.
+
+### Continuação: timers nativos conduzidos pela fila própria do Core (20/12/2026)
+
+[C] `engine/cpu/tcg/ptimer_core.h/.inc` acrescentam uma ligação experimental
+entre o ptimer nativo e `LqEvents`. A composição usa o arquivo inteiro
+`hw/core/ptimer.c` conferido com o inventário aceito, sem duplicar seu layout
+privado ou algoritmo de contagem. As operações de relógio, agendamento,
+cancelamento e liberação passam pela ligação enquanto o timer está associado.
+O bind remove a expiração da fila nativa somente depois de reservar capacidade
+e agendar com sucesso na fila própria. Assim existe uma única fonte de disparo.
+
+[C] A fila própria passa a reservar uma posição para fontes persistentes,
+inclusive quando desabilitadas ou temporariamente retiradas durante o callback.
+A reserva não cria eventos nem modifica a próxima borda. Uma falha de conversão
+ou ordenação interrompe o processamento após o callback atual, mantendo o tempo
+nesse instante e os eventos posteriores pendentes. A ligação exige BQL e uma
+única thread proprietária; não acrescenta sincronização entre proprietários.
+
+[C] Enquanto associado, o timer recusa o save/load VMState antigo, cujo formato
+não representa a propriedade nem o mapeamento de tempo. Fora da ligação, os
+campos e o formato de 53 bytes continuam disponíveis. Unbind é uma parada
+explícita via ptimer_stop e libera a reserva; não representa pausa transparente.
+Pausa do sistema deve manter a ligação e suspender o avanço da fila.
+
+[M] A campanha `2026-12-20-tcg-ptimer-core-campaign.json` registra os ensaios
+nativos com fonte virtual controlada. Os modos legacy e rational passam em
+156 verificações cada: periodicidade, frequência fracionária de 3 MHz,
+one-shot, stop/run, liberação de timer ativo, recusas de bind por capacidade,
+estouro da sequência e erro de mapeamento, recusa do VMState associado e
+interrupção da fila sem consumir o próximo evento. A borda de meio nanossegundo
+é preservada em ps. Controles negativos introduzem perda de 1 ps e manutenção
+da expiração na fila nativa, exigindo sua detecção. Os 23 testes CTest do engine
+também passaram, incluindo reservas durante callbacks recorrentes.
+
+Estes testes não executam instruções da CPU: os callbacks são nativos, mas o
+relógio é controlado pelo ensaio. Ainda faltam conectar os timers da placa e a
+execução real da CPU à fila, preservar toda a fase no load, instalar a tabela
+pública TCG, completar o ciclo de vida e promover a integração na thread do
+Core. A seleção de 1,00x a 3,00x permanece requisito transversal; esta campanha
+não comprova velocidade efetiva do sistema inteiro nem reduz as 247 pendências
+da auditoria de licenças. As bibliotecas de produção não foram promovidas.
