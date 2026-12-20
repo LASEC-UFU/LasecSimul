@@ -60,12 +60,31 @@ int lq_tcg_arm_snapshot_envelope(LqTcgArmRunner *runner, const void *buf,
     if (now < 0 || saved_ns > (uint64_t)now) {
         return -ERANGE;
     }
+    LqTcgClockSample saved_clock, current_clock;
+    status = lq_tcg_clock_decode(data + 160, LQ_TCG_CLOCK_WIRE_SIZE, &saved_clock);
+    if (status) {
+        return status;
+    }
+    if ((uint64_t)saved_clock.reported_global_ns != saved_ns) {
+        return -EBADMSG;
+    }
+    status = lq_tcg_clock_capture(cpu, &current_clock);
+    if (status) {
+        return status;
+    }
+    if (saved_clock.mode != current_clock.mode ||
+        saved_clock.legacy_period_ps != current_clock.legacy_period_ps ||
+        saved_clock.own.hz != current_clock.own.hz ||
+        saved_clock.own.period_num != current_clock.own.period_num) {
+        return -EXDEV;
+    }
     LqTcgArmSnapshotView candidate = {
         .data = data, .size = size, .saved_ns = saved_ns,
         .cycles = ldq_be_p(data + 32), .shift_ns = now - (int64_t)saved_ns,
         .halt_reason = ldl_be_p(data + 40),
         .event_register = ldl_be_p(data + 44),
         .crash_occurred = ldl_be_p(data + 48),
+        .clock = saved_clock,
     };
     const VMStateDescription *descs[] = {
         &vmstate_cpu_common, CPU_GET_CLASS(cpu)->sysemu_ops->legacy_vmsd,

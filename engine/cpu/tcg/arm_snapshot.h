@@ -2,9 +2,10 @@
 #ifndef LQEMU_TCG_ARM_SNAPSHOT_H
 #define LQEMU_TCG_ARM_SNAPSHOT_H
 #include "arm_run.h"
+#include "clock_wire.h"
 
-#define LQ_TCG_ARM_SNAPSHOT_VERSION 1u
-#define LQ_TCG_ARM_SNAPSHOT_HEADER 160u
+#define LQ_TCG_ARM_SNAPSHOT_VERSION 2u
+#define LQ_TCG_ARM_SNAPSHOT_HEADER 288u
 #define LQ_TCG_ARM_SNAPSHOT_SECTIONS 5u
 
 /* Save CPU/common, ARM, NVIC, SysTick and DWT; excludes RAM/flash and board
@@ -28,6 +29,7 @@ typedef struct LqTcgArmSnapshotView {
     uint64_t saved_ns, cycles;
     int64_t shift_ns;
     uint32_t halt_reason, event_register, crash_occurred;
+    LqTcgClockSample clock;
     LqTcgArmSnapshotSection sections[LQ_TCG_ARM_SNAPSHOT_SECTIONS];
 } LqTcgArmSnapshotView;
 

@@ -18,7 +18,7 @@ def _clock(data, at):
 
 
 def _row(blob, index, shift):
-    at, sections = 160, []
+    at, sections = 288, []
     for tag, version in enumerate([1, 22, 4, 3, 1], 1):
         actual, v, size, reserved = struct.unpack_from('>IIII', blob, at)
         assert actual == tag and v == version and not reserved

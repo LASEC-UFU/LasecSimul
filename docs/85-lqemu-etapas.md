@@ -6410,3 +6410,78 @@ Permanecem necessários metadados versionados, coerência CPU/NVIC/tempo,
 política dos serviços pendentes e aplicação atômica do load. As velocidades
 1,00x, 1,50x, 2,00x, 2,50x e 3,00x continuam sendo requisito do sistema
 inteiro; variar o período nesta fixture não demonstra esse aceite.
+
+### Snapshot v2: metadados dos relógios próprios e globais — 20/12/2026
+
+O produtor e os leitores experimentais passam a usar versão **2** e
+cabeçalho de **288 bytes**. Os campos anteriores ocupam os mesmos offsets;
+o registro novo ocupa 160..287, antes das cinco seções nativas. Isso é
+uma mudança explícita de formato. O leitor atual recusa v1; não inventa
+tempo próprio nem frações ausentes nos arquivos históricos. Os relatórios
+anteriores continuam documentando o formato que foi testado na ocasião.
+
+`clock_wire.c/h` codificam um registro big endian de 128 bytes sem copiar
+o layout C da amostra. Campos relativos ao início desse registro:
+
+| Offset | Conteúdo |
+| --- | --- |
+| 0 | modo u32; quatro bytes reservados zero |
+| 8 | bias em ns, i64 |
+| 16 | projeção global absoluta em ns, i64 |
+| 24, 32, 40 | bits IEEE binary64 do tempo próprio, global e período legados |
+| 48, 56, 64, 72 | ps próprios, fase, denominador e numerador racionais |
+| 80, 88, 96, 104 | os mesmos quatro campos do relógio global |
+| 112 | dezesseis bytes reservados zero |
+
+No modo legado, os oito campos racionais precisam ser zero. No racional,
+os três words legados precisam ser zero, inclusive seus bits de sinal.
+Fases são menores que seus denominadores; razões efetivas próprias e
+globais precisam coincidir, conforme a normalização do getter nativo.
+Double NaN/infinito, tempos negativos ou fora da faixa, período não
+positivo, overflow do bias, campos reservados e modo desconhecido são
+recusados. A projeção calculada do global precisa reproduzir o valor
+armazenado. Codificador e decodificador preservam a saída nas recusas.
+
+O save captura os relógios e gera o registro antes de serializar seções
+nativas. O envelope decodifica para uma amostra própria em sua view,
+confere a projeção com `saved_ns` e exige modo/razão compatíveis com o
+runtime atual. Não restaura frequência nem publica relógios. O deslocamento
+em ns dos leitores de controladores continua sendo apenas uma projeção
+diagnóstica; não autoriza aplicar o conjunto e ignorar diferenças de fase.
+
+As fixtures mantêm os testes anteriores de CPU, NVIC, SysTick e DWT.
+Os casos de overflow dos dispositivos agora deslocam o epoch com um
+registro de relógio internamente válido, para alcançar a validação do
+dispositivo em vez de falhar antes no cabeçalho. Novos casos cobrem
+reservados, projeções divergentes, bias extremo, fases, valores IEEE,
+campos não usados e modos/razões incompatíveis. A fixture dos relógios
+codifica e decodifica amostras reais nas quatro fases, incluindo a fração
+produzida pela mudança de frequência, e confere todos os prefixos e
+preservação da saída. `snapshot_clock_oracle.py` interpreta os registros
+independentemente e os compara com as linhas nativas e snapshots brutos.
+
+[M] `2026-12-20-tcg-snapshot-v2-campaign.json` vincula **20 relatórios**:
+quatro positivos e dezesseis controles que falham no ponto esperado,
+sem timeout. Em cada modo passaram **146.019 verificações do snapshot**,
+incluindo 41.336 casos de envelope, 23.145 dos controladores e 7.149 da
+CPU, além de **1.357 verificações da captura/serialização dos relógios**.
+O oráculo confirma, após WFI, 250000 ps próprios e 187500 ps globais no
+snapshot racional; na fixture de mudança de frequência, conserva a fase
+124969000/499875031 ps. Os controles cobrem perda de tempo próprio/fração,
+modo desconhecido aceito e saídas alteradas em recusas, com regressões de
+overflow de dispositivos e cópias da CPU.
+
+`2026-12-20-tcg-snapshot-v2-verification.json` confere os hashes dos
+relatórios, fontes alteradas, objetos e executáveis de componente. Também
+confirma **681 fontes e 720 includes do inventário aceito sem mudanças**,
+assim como o EXE/DLL de produção e o Core. Isso não é uma promoção de
+produção nem altera a contagem das pendências da auditoria de licenças.
+
+Os drivers de campanha de snapshots passam a exigir `--inventory` junto
+do aceite para compor o objeto de captura a partir da unidade original
+exata. Essa composição continua restrita aos executáveis de componente.
+O registro não conclui o load: faltam a restauração/rebase exata do relógio
+próprio, coerência temporal e de IRQ agregada, política dos serviços
+pendentes, aplicação sem efeitos externos e atomicidade/rollback. A tabela
+LqCpuEngine, lifecycle, execução pela thread do Core e o aceite das cinco
+velocidades do sistema inteiro continuam pendentes.

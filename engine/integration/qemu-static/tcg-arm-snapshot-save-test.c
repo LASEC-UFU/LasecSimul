@@ -48,6 +48,11 @@ int __wrap_lq_tcg_arm_save(LqTcgArmRunner *r,void *buf,size_t size,size_t *neede
     int status=__real_lq_tcg_arm_save(r,buf,size,needed);
     if (control==1 && !status && buf) stq_be_p((uint8_t *)buf+32,ldq_be_p((uint8_t *)buf+32)+1);
     if (control==3 && status==-ENOSPC && buf && size) *(uint8_t *)buf=0;
+    if (control==15 && !status && buf) {
+        uint8_t *wire=(uint8_t *)buf+160;
+        if (ldl_be_p(wire)==LQ_TCG_CLOCK_LEGACY) memcpy(wire+24,wire+32,8);
+        else memcpy(wire+48,wire+80,32);
+    }
     return status;
 }
 int __wrap_vmstate_save_state(QEMUFile *f,const VMStateDescription *desc,void *o,JSONWriter *j)
@@ -63,11 +68,13 @@ int __wrap_vmstate_load_state(QEMUFile *f,const VMStateDescription *desc,void *o
 int __wrap_lq_tcg_arm_snapshot_envelope(LqTcgArmRunner *r,const void *buf,size_t size,LqTcgArmSnapshotView *out)
 {
     int status=__real_lq_tcg_arm_snapshot_envelope(r,buf,size,out);
-    if (buf && size>=160 && size<=UINT32_MAX && ((const uint8_t *)buf)[0]!='L') {
+    if (control==16 && status==-EPROTONOSUPPORT && buf &&
+        size>=LQ_TCG_ARM_SNAPSHOT_HEADER && ldl_be_p((const uint8_t *)buf+160)==99) return 0;
+    if (buf && size>=LQ_TCG_ARM_SNAPSHOT_HEADER && size<=UINT32_MAX && ((const uint8_t *)buf)[0]!='L') {
         if (control==4) return 0;
         if (control==6 && status && out) memset(out,0,sizeof(*out));
     }
-    if (control==5 && status==-EXDEV && buf && size>=160 && ((const uint8_t *)buf)[64]!=((const uint8_t *)past_snapshot)[64]) return 0;
+    if (control==5 && status==-EXDEV && buf && size>=LQ_TCG_ARM_SNAPSHOT_HEADER && ((const uint8_t *)buf)[64]!=((const uint8_t *)past_snapshot)[64]) return 0;
     return status;
 }
 static uint32_t read_host(void *o,uint32_t a,unsigned s,uint64_t c,LqMmioResult *r){CHECK(false);return 0;}
@@ -88,6 +95,17 @@ static void put(CPUState *cpu,hwaddr a,uint32_t value)
 {
     uint8_t bytes[4]; stl_le_p(bytes,value); CHECK(address_space_write(cpu_get_address_space(cpu,0),a,MEMTXATTRS_UNSPECIFIED,bytes,4)==MEMTX_OK);
 }
+/* Keep clock metadata internally valid when testing device timestamp overflow
+ * against an older epoch; changing only header.saved_ns is now malformed. */
+static void zero_epoch(uint8_t *buf)
+{
+    LqTcgClockSample clock;
+    CHECK(lq_tcg_clock_decode(buf+160,LQ_TCG_CLOCK_WIRE_SIZE,&clock)==0);
+    clock.bias_ns-=clock.reported_global_ns;
+    clock.reported_global_ns=0;
+    CHECK(lq_tcg_clock_encode(&clock,buf+160,LQ_TCG_CLOCK_WIRE_SIZE)==0);
+    stq_be_p(buf+24,0);
+}
 #include "tcg-snapshot-controllers-test.inc"
 #include "tcg-snapshot-cpu-test.inc"
 static void reject_envelope(const void *buf,size_t length,int expected,const char *label)
@@ -103,6 +121,7 @@ static void reject_envelope(const void *buf,size_t length,int expected,const cha
     }
     CHECK(status==expected); CHECK(!memcmp(&out,&before,sizeof(out))); ++envelope_cases;
 }
+#include "tcg-snapshot-clocks-test.inc"
 static void check_envelopes(CPUState *cpu,const uint8_t *buf,size_t length,unsigned index)
 {
     unsigned saves=native_saves,loads=native_loads;
@@ -113,6 +132,7 @@ static void check_envelopes(CPUState *cpu,const uint8_t *buf,size_t length,unsig
     CHECK(view.data==buf && view.size==length && view.saved_ns==ldq_be_p(buf+24));
     CHECK(view.cycles==cycles && view.shift_ns==0 && view.event_register==ldl_be_p(buf+44));
     CHECK(view.halt_reason==ldl_be_p(buf+40) && view.crash_occurred==ldl_be_p(buf+48));
+    check_snapshot_clocks(cpu,buf,length,&view);
     CHECK(lq_tcg_arm_snapshot_envelope(&runner,buf,length,NULL)==-EINVAL);
     reject_envelope(NULL,length,-EINVAL,"null");
     reject_envelope(buf,SIZE_MAX,-E2BIG,"huge");
@@ -138,12 +158,12 @@ static void check_envelopes(CPUState *cpu,const uint8_t *buf,size_t length,unsig
     memcpy(changed+24,buf+24,8);
     for (size_t n=0;n<length;++n) {
         reject_envelope(buf,n,-EBADMSG,"prefix");
-        if (n>=160) {
+        if (n>=LQ_TCG_ARM_SNAPSHOT_HEADER) {
             stl_be_p(changed+12,n); reject_envelope(changed,n,-EBADMSG,"framed-prefix");
         }
     }
     memcpy(changed+12,buf+12,4);
-    size_t at=160;
+    size_t at=LQ_TCG_ARM_SNAPSHOT_HEADER;
     for (unsigned section=0;section<5;++section) {
         uint32_t n=ldl_be_p(buf+at+8);
         CHECK(view.sections[section].data==buf+at+16 && view.sections[section].size==n);
@@ -189,19 +209,27 @@ static uint8_t *snapshot(CPUState *cpu,size_t *length,unsigned index)
     bridge.active=true; CHECK(lq_tcg_arm_save(&runner,NULL,0,&needed)==-EINVAL && needed==12345); bridge.active=false;
     cpu->icount_budget++; CHECK(lq_tcg_arm_save(&runner,NULL,0,&needed)==-EINVAL && needed==12345); cpu->icount_budget=budget;
     bql_unlock(); CHECK(lq_tcg_arm_save(&runner,NULL,0,&needed)==-EINVAL && needed==12345); bql_lock();
-    CHECK(lq_tcg_arm_save(&runner,NULL,SIZE_MAX,&needed)==0 && needed>160 && needed<65536);
+    CHECK(lq_tcg_arm_save(&runner,NULL,SIZE_MAX,&needed)==0 && needed>LQ_TCG_ARM_SNAPSHOT_HEADER && needed<65536);
     CHECK(lq_tcg_arm_save(&runner,short_buf,sizeof(short_buf),&needed)==-ENOSPC);
     for (unsigned i=0;i<sizeof(short_buf);++i) CHECK(short_buf[i]==0xa5);
     uint8_t *buf=g_malloc(needed+16); memset(buf,0xa5,needed+16);
     CHECK(lq_tcg_arm_save(&runner,buf,needed,&needed)==0);
+    LqTcgClockSample clock;
+    uint8_t expected_clock[LQ_TCG_CLOCK_WIRE_SIZE];
+    CHECK(lq_tcg_clock_capture(cpu,&clock)==0);
+    CHECK(lq_tcg_clock_encode(&clock,expected_clock,sizeof(expected_clock))==0);
+    if (memcmp(buf+160,expected_clock,sizeof(expected_clock))) {
+        puts("TCG snapshot clock mismatch"); fflush(stdout);
+    }
+    CHECK(!memcmp(buf+160,expected_clock,sizeof(expected_clock)));
     for (unsigned i=0;i<16;++i) CHECK(buf[needed+i]==0xa5);
-    CHECK(!memcmp(buf,"LQARMSS\0",8) && ldl_be_p(buf+8)==1 && ldl_be_p(buf+12)==needed);
-    CHECK(ldl_be_p(buf+16)==160 && ldl_be_p(buf+20)==5);
+    CHECK(!memcmp(buf,"LQARMSS\0",8) && ldl_be_p(buf+8)==LQ_TCG_ARM_SNAPSHOT_VERSION && ldl_be_p(buf+12)==needed);
+    CHECK(ldl_be_p(buf+16)==LQ_TCG_ARM_SNAPSHOT_HEADER && ldl_be_p(buf+20)==5);
     CHECK(ldq_be_p(buf+24)==now && ldq_be_p(buf+32)==cycles);
     CHECK(ldl_be_p(buf+40)==env->halt_reason && ldl_be_p(buf+44)==env->event_register);
     CHECK(ldl_be_p(buf+48)==cpu->crash_occurred);
     CHECK(!strcmp((char *)buf+96,object_get_typename(OBJECT(cpu))));
-    size_t at=160;
+    size_t at=LQ_TCG_ARM_SNAPSHOT_HEADER;
     static const unsigned versions[]={1,22,4,3,1};
     for (unsigned i=0;i<5;++i) {
         CHECK(at+16<=needed && ldl_be_p(buf+at)==i+1 && ldl_be_p(buf+at+4)==versions[i]);
@@ -232,7 +260,7 @@ static void trusted_roundtrip(CPUState *cpu,const uint8_t *buf,size_t length)
     const VMStateDescription *descs[]={&vmstate_cpu_common,CPU_GET_CLASS(cpu)->sysemu_ops->legacy_vmsd,
         DEVICE_GET_CLASS(&system->nvic)->vmsd,DEVICE_GET_CLASS(&system->systick[M_REG_NS])->vmsd,DEVICE_GET_CLASS(&system->dwt)->vmsd};
     void *objects[]={cpu,arm,&system->nvic,&system->systick[M_REG_NS],&system->dwt};
-    size_t at=160;
+    size_t at=LQ_TCG_ARM_SNAPSHOT_HEADER;
     for (unsigned i=0;i<5;++i) {
         size_t n=ldl_be_p(buf+at+8); QIOChannelBuffer *channel=qio_channel_buffer_new(n);
         memcpy(channel->data,buf+at+16,n); channel->usage=n;
@@ -332,7 +360,8 @@ int main(int argc,char **argv)
     control=mode&&!strcmp(mode,"cycles") ? 1 : mode&&!strcmp(mode,"omit-nvic") ? 2 : mode&&!strcmp(mode,"partial-write") ? 3 :
         mode&&!strcmp(mode,"envelope-magic") ? 4 : mode&&!strcmp(mode,"envelope-clock") ? 5 : mode&&!strcmp(mode,"envelope-output") ? 6 :
         mode&&!strcmp(mode,"controller-nvic") ? 7 : mode&&!strcmp(mode,"controller-clock") ? 8 : mode&&!strcmp(mode,"controller-overflow") ? 9 : mode&&!strcmp(mode,"controller-unshifted") ? 10 :
-        mode&&!strcmp(mode,"cpu-pc") ? 11 : mode&&!strcmp(mode,"cpu-rnr") ? 12 : mode&&!strcmp(mode,"cpu-unknown") ? 13 : mode&&!strcmp(mode,"cpu-copy") ? 14 : 0;
+        mode&&!strcmp(mode,"cpu-pc") ? 11 : mode&&!strcmp(mode,"cpu-rnr") ? 12 : mode&&!strcmp(mode,"cpu-unknown") ? 13 : mode&&!strcmp(mode,"cpu-copy") ? 14 :
+        mode&&!strcmp(mode,"clock-own") ? 15 : mode&&!strcmp(mode,"clock-mode") ? 16 : 0;
     size_t needed=12345; CHECK(lq_tcg_arm_save(&runner,NULL,0,&needed)==-EINVAL && needed==12345);
     const uint8_t code[]={7,0x20,1,0x30,0xfe,0xe7},wfi[]={0,0xbf,0x30,0xbf,0xfe,0xe7},udf[]={0,0xde};
     CHECK(address_space_write(&address_space_memory,BASE,MEMTXATTRS_UNSPECIFIED,code,sizeof(code))==MEMTX_OK);

@@ -81,13 +81,13 @@ static void check_controllers(CPUState *cpu,const uint8_t *buf,size_t length,uns
     }
     changed[systick+28]^=1; controller_reject(changed,length,-EBADMSG,"systick-enabled"); memcpy(changed,buf,length);
     for (unsigned offset=57;offset<=65;offset+=8) {
-        stq_be_p(changed+24,0); stq_be_p(changed+systick+offset,INT64_MAX);
+        zero_epoch(changed); stq_be_p(changed+systick+offset,INT64_MAX);
         controller_reject(changed,length,-ERANGE,"controller-overflow"); memcpy(changed,buf,length);
     }
-    stq_be_p(changed+24,0); stq_be_p(changed+dwt+20,INT64_MAX);
+    zero_epoch(changed); stq_be_p(changed+dwt+20,INT64_MAX);
     controller_reject(changed,length,-ERANGE,"controller-overflow"); memcpy(changed,buf,length);
     if (state.timer_enabled) {
-        stq_be_p(changed+24,0); stq_be_p(changed+systick+57,0); stq_be_p(changed+systick+65,0); stq_be_p(changed+systick+73,INT64_MAX);
+        zero_epoch(changed); stq_be_p(changed+systick+57,0); stq_be_p(changed+systick+65,0); stq_be_p(changed+systick+73,INT64_MAX);
         controller_reject(changed,length,-ERANGE,"controller-overflow"); memcpy(changed,buf,length);
         stq_be_p(changed+systick+73,UINT64_MAX); controller_reject(changed,length,-EBADMSG,"timer-pending"); memcpy(changed,buf,length);
     }

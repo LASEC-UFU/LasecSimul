@@ -29,7 +29,7 @@ def campaign(build, acceptance, inventory, output):
                 break
         if not reports[-1]['valid']:
             break
-        report = test(build, clock, acceptance, probe='snapshot')
+        report = test(build, clock, acceptance, probe='snapshot', inventory=inventory)
         path = output.with_name('2026-12-20-tcg-clock-capture-snapshot-' + clock + '.json')
         path.write_text(json.dumps(report, indent=2) + '\n')
         valid = report['passed'] and report['checks'] >= 144645
@@ -43,8 +43,8 @@ def campaign(build, acceptance, inventory, output):
                   driverSha256=sha(Path(__file__).with_name('test_tcg_prepared_run.py')),
                   baseAcceptanceSha256=sha(acceptance), inventorySha256=sha(inventory),
                   scope='read-only native owner CPU/global clock sample, mode-specific phase and rate; '
-                        'composed icount component plus original-runtime snapshot regressions; '
-                        'not serialization of CPU clocks, clock restoration, complete load, production or full CPU API')
+                        'composed icount component plus snapshot-v2 regressions using the composed clock capture; '
+                        'not clock restoration, complete load, production or full CPU API')
     output.write_text(json.dumps(result, indent=2) + '\n')
     return result
 

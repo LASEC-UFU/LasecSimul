@@ -11,6 +11,7 @@
 #include "sysemu/runstate.h"
 #include "sysemu/sysemu.h"
 #include "clock_capture.h"
+#include "clock_wire.h"
 #include "arm_reset.h"
 
 #define BASE 0x20001000u
@@ -24,6 +25,19 @@ int __real_tcg_cpu_exec(CPUState *);
 int __wrap_tcg_cpu_exec(CPUState *);
 int __real_lq_tcg_clock_capture(CPUState *,LqTcgClockSample *);
 int __wrap_lq_tcg_clock_capture(CPUState *,LqTcgClockSample *);
+int __real_lq_tcg_clock_decode(const void *,size_t,LqTcgClockSample *);
+int __wrap_lq_tcg_clock_decode(const void *,size_t,LqTcgClockSample *);
+int __wrap_lq_tcg_clock_decode(const void *buf,size_t size,LqTcgClockSample *out)
+{
+    int status=__real_lq_tcg_clock_decode(buf,size,out);
+    if (!status && control==4) {out->own=out->global;out->legacy_own_ns=out->legacy_global_ns;}
+    if (!status && control==5) {
+        out->own.phase=out->global.phase=0;
+        out->legacy_own_ns=floor(out->legacy_own_ns);out->legacy_global_ns=floor(out->legacy_global_ns);
+    }
+    if (status && control==6 && out) memset(out,0,sizeof(*out));
+    return status;
+}
 int __wrap_lq_tcg_clock_capture(CPUState *cpu,LqTcgClockSample *out)
 {
     int status=__real_lq_tcg_clock_capture(cpu,out);
@@ -45,6 +59,46 @@ static void refusal(CPUState *cpu,int expected)
 }
 static void *foreign_sample(void *opaque){refusal(opaque,-EINVAL);return NULL;}
 static uint64_t bits(double value){uint64_t result;memcpy(&result,&value,sizeof(result));return result;}
+static void wire_refusal(const void *buf,size_t size,int expected)
+{
+    LqTcgClockSample out,before;
+    memset(&out,0xa5,sizeof(out));memcpy(&before,&out,sizeof(out));
+    CHECK(lq_tcg_clock_decode(buf,size,&out)==expected);
+    if(memcmp(&out,&before,sizeof(out))) {puts("TCG clock wire refusal output modified");fflush(stdout);}
+    CHECK(!memcmp(&out,&before,sizeof(out)));
+}
+static void check_wire(const LqTcgClockSample *sample)
+{
+    uint8_t wire[LQ_TCG_CLOCK_WIRE_SIZE+1],again[LQ_TCG_CLOCK_WIRE_SIZE+1],before[sizeof(again)];
+    memset(wire,0xa5,sizeof(wire));
+    CHECK(lq_tcg_clock_encode(sample,wire,LQ_TCG_CLOCK_WIRE_SIZE)==0);
+    CHECK(wire[LQ_TCG_CLOCK_WIRE_SIZE]==0xa5);
+    for(size_t n=0;n<LQ_TCG_CLOCK_WIRE_SIZE;++n) wire_refusal(wire,n,-EBADMSG);
+    wire_refusal(wire,sizeof(wire),-EBADMSG);wire_refusal(NULL,LQ_TCG_CLOCK_WIRE_SIZE,-EINVAL);
+    CHECK(lq_tcg_clock_decode(wire,LQ_TCG_CLOCK_WIRE_SIZE,NULL)==-EINVAL);
+    for(unsigned i=0;i<LQ_TCG_CLOCK_WIRE_SIZE;++i) {
+        if((i>=4 && i<8) || i>=112) {wire[i]=1;wire_refusal(wire,LQ_TCG_CLOCK_WIRE_SIZE,-EBADMSG);wire[i]=0;}
+    }
+    memset(again,0xa5,sizeof(again));memcpy(before,again,sizeof(before));
+    CHECK(lq_tcg_clock_encode(NULL,again,LQ_TCG_CLOCK_WIRE_SIZE)==-EINVAL);
+    CHECK(lq_tcg_clock_encode(sample,NULL,LQ_TCG_CLOCK_WIRE_SIZE)==-EINVAL);
+    CHECK(lq_tcg_clock_encode(sample,again,LQ_TCG_CLOCK_WIRE_SIZE-1)==-EINVAL);
+    CHECK(lq_tcg_clock_encode(sample,again,LQ_TCG_CLOCK_WIRE_SIZE+1)==-EINVAL);
+    LqTcgClockSample invalid=*sample;invalid.mode=99;
+    CHECK(lq_tcg_clock_encode(&invalid,again,LQ_TCG_CLOCK_WIRE_SIZE)==-EPROTONOSUPPORT);
+    invalid=*sample;invalid.reported_global_ns^=1;
+    CHECK(lq_tcg_clock_encode(&invalid,again,LQ_TCG_CLOCK_WIRE_SIZE)==-EBADMSG);
+    CHECK(!memcmp(again,before,sizeof(again)));
+    LqTcgClockSample out;
+    CHECK(lq_tcg_clock_decode(wire,LQ_TCG_CLOCK_WIRE_SIZE,&out)==0);
+    CHECK(lq_tcg_clock_encode(&out,again,LQ_TCG_CLOCK_WIRE_SIZE)==0);
+    if(memcmp(wire,again,LQ_TCG_CLOCK_WIRE_SIZE)) {printf("TCG clock wire mismatch: phase=%u\n",phase);fflush(stdout);}
+    CHECK(!memcmp(wire,again,LQ_TCG_CLOCK_WIRE_SIZE));
+    CHECK(again[LQ_TCG_CLOCK_WIRE_SIZE]==0xa5);
+    printf("TCG clock wire row: phase=%u hex=",phase);
+    for(unsigned i=0;i<LQ_TCG_CLOCK_WIRE_SIZE;++i) printf("%02x",wire[i]);
+    puts("");fflush(stdout);
+}
 static void sample(CPUState *cpu)
 {
     int64_t budget=cpu->icount_budget,extra=cpu->icount_extra;
@@ -75,6 +129,7 @@ static void sample(CPUState *cpu)
     CHECK(raw==(uint64_t)icount_get_raw() && now==qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL));
     CHECK(budget==cpu->icount_budget && extra==cpu->icount_extra && low==cpu->neg.icount_decr.u16.low);
     CHECK(pc==ARM_CPU(cpu)->env.regs[15] && halted==cpu->halted);
+    check_wire(&out);
     printf("TCG clock sample row: phase=%u mode=%u raw=%" PRIu64 " global_ns=%" PRId64 " own_bits=%" PRIu64 " global_bits=%" PRIu64 " period_bits=%" PRIu64 " own_ps=%" PRId64 " own_phase=%" PRIu64 " global_ps=%" PRId64 " global_phase=%" PRIu64 " numerator=%" PRIu64 " denominator=%" PRIu64 " halted=%u\n",
         phase,out.mode,raw,now,bits(out.legacy_own_ns),bits(out.legacy_global_ns),bits(out.legacy_period_ps),out.own.now_ps,out.own.phase,out.global.now_ps,out.global.phase,out.own.period_num,out.own.hz,halted);fflush(stdout);
 }
@@ -116,7 +171,8 @@ int (*qemu_main)(void)=qemu_default_main;
 int main(int argc,char **argv)
 {
     qemu_init(argc,argv);CHECK(first_cpu&&!CPU_NEXT(first_cpu));
-    const char *mode=getenv("LQEMU_TCG_CLOCK_CONTROL");control=mode&&!strcmp(mode,"global-as-own") ? 1 : mode&&!strcmp(mode,"drop-fraction") ? 2 : mode&&!strcmp(mode,"error-output") ? 3 : 0;
+    const char *mode=getenv("LQEMU_TCG_CLOCK_CONTROL");control=mode&&!strcmp(mode,"global-as-own") ? 1 : mode&&!strcmp(mode,"drop-fraction") ? 2 : mode&&!strcmp(mode,"error-output") ? 3 :
+        mode&&!strcmp(mode,"wire-own") ? 4 : mode&&!strcmp(mode,"wire-fraction") ? 5 : mode&&!strcmp(mode,"wire-output") ? 6 : 0;
     const uint8_t code[]={7,0x20,1,0x30,0xfe,0xe7},wfi[]={0x30,0xbf},fault[]={0,0xde};
     CHECK(address_space_write(&address_space_memory,BASE,MEMTXATTRS_UNSPECIFIED,code,sizeof(code))==MEMTX_OK);
     CHECK(address_space_write(&address_space_memory,BASE+0x20,MEMTXATTRS_UNSPECIFIED,wfi,sizeof(wfi))==MEMTX_OK);

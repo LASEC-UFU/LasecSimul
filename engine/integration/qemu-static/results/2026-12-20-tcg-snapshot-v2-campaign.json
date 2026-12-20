@@ -1,0 +1,131 @@
+{
+  "passed": true,
+  "reports": [
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-legacy.json",
+      "sha256": "0933239fa46504486c1c7f3fb34d050981ed7e58859523627ed89c8eb24d8c84",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-legacy-clock-own.json",
+      "sha256": "e8f72320ab618b3cea419d16d4f8fe54f5c9feff7b5c8b307cf01ea8e4f36414",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-legacy-clock-mode.json",
+      "sha256": "5b6d2079f6b023e1ace425cee281f3f58f22b9f545b047a9ab902a77833193b8",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-legacy-controller-overflow.json",
+      "sha256": "948d2e56de9a589d5f098be9dfa741143d24bc7a06c309bb1f6ab30986a81927",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-legacy-cpu-copy.json",
+      "sha256": "6b695c389f36c04e8221607f9db47064d5528a1828924e0171415b8794e708d6",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-legacy-envelope-output.json",
+      "sha256": "2fd6f49faa9efbcf0b65d5ff6f4ec4544cf17290360d039023d4ad1f2bfd78c1",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-clock-capture-legacy.json",
+      "sha256": "f74112eca2046cf065d58a9b162880cc947c04b5f2fb44c9411af57c2f91cd38",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-clock-capture-legacy-wire-own.json",
+      "sha256": "8e7fb24b00991f948b7a9ef9d36ad2134c4e2db473df32238ad58a184374b517",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-clock-capture-legacy-wire-fraction.json",
+      "sha256": "a8d390bc5574ec43baa901b210abad721c8d1015bb9ef9967bf82d421d511bd5",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-clock-capture-legacy-wire-output.json",
+      "sha256": "3e95767bc75865d2f266d52c59ec51e90c395624fe1f8755ab94214e8aa0d032",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-rational.json",
+      "sha256": "a63eade1f8ccd4600bef22e7234cd2f5e5b9b209e954abca71bbc92200f1eead",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-rational-clock-own.json",
+      "sha256": "47a9e3b7154d46aff944fc70026532f71610c583297dc1332f8beb9f77fb5b31",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-rational-clock-mode.json",
+      "sha256": "2ed5a2eda97542e984a375de3f7499190558655a1d7c3f845c539ed0771ba67f",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-rational-controller-overflow.json",
+      "sha256": "4224ee0c780f0ab70fcab7c2aa7a065d82cac796e99403db8a40027de7c50039",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-rational-cpu-copy.json",
+      "sha256": "d1e793b8a108f33bf11e7d710f618fff1f92ad6c2bc26681cdf1f6b4eaa4029b",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-snapshot-rational-envelope-output.json",
+      "sha256": "de3b353f2067b4e6ad7b6ad9fd5ad3fba8d5016de3f7fdd2ea6f9a497fce4d5b",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-clock-capture-rational.json",
+      "sha256": "38e27e2f96562ef9d4a9a74439e07c8a215e5fc64f51497682a4baf9ab3ca4fa",
+      "expectedPass": true,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-clock-capture-rational-wire-own.json",
+      "sha256": "78ae0b41a1a4ce86c126cb5fa40de1acb572c576efbb6da24c74b2c5cc8d9a91",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-clock-capture-rational-wire-fraction.json",
+      "sha256": "ab012488071a2e49befd75aabcfb1d13966d7438a5f226fb7f5daf4d90cbb811",
+      "expectedPass": false,
+      "valid": true
+    },
+    {
+      "file": "2026-12-20-tcg-snapshot-v2-clock-capture-rational-wire-output.json",
+      "sha256": "c107aa014cb25497b4a892aee97f14d6eea46dcf0306448ae941bbf4f38e290b",
+      "expectedPass": false,
+      "valid": true
+    }
+  ],
+  "campaignSha256": "15b2cd09d985c03cc034f1a985bbcba538c967aae83e0eb767c739b913171caa",
+  "driverSha256": "b6ba684316f7592e3108cb71866c841bcbabfba6e271d99dcf270d0dce400c28",
+  "clockOracleSha256": "6c7913fd384cae76bdfc73d8a69fe096b704f51d1036d1974d7477fe698148e6",
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+  "inventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+  "scope": "snapshot-v2 CPU/global clock serialization and nonmutating validation; native WFI/lockup gaps, fractional rate codec roundtrips and malformed records; CPU/controller/envelope regressions; not clock restoration, aggregate IRQ/temporal/pending-service policy, complete load, full API or production"
+}

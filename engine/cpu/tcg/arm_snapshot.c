@@ -113,6 +113,14 @@ int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *need
     const char *model = object_get_typename(OBJECT(cpu));
     int64_t now = qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
     uint8_t header[LQ_TCG_ARM_SNAPSHOT_HEADER] = {0};
+    LqTcgClockSample clock;
+    status = lq_tcg_clock_capture(cpu, &clock);
+    if (!status) {
+        status = lq_tcg_clock_encode(&clock, header + 160, LQ_TCG_CLOCK_WIRE_SIZE);
+    }
+    if (status) {
+        return status;
+    }
     memcpy(header, "LQARMSS", 7);
     stl_be_p(header + 8, LQ_TCG_ARM_SNAPSHOT_VERSION);
     stl_be_p(header + 16, sizeof(header));

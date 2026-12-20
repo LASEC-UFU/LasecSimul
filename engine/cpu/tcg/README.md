@@ -445,3 +445,38 @@ O componente não instala a tabela LqCpuEngine nem altera os EXE/DLL aceitos.
 Save/load, criação/destruição completa, execução na thread do Core,
 integração no perfil, suporte a agendamento paralelo e aceite das cinco
 velocidades do sistema inteiro continuam pendentes.
+
+## Snapshot experimental e relógios
+
+`arm_snapshot.c` produz CPU/common, ARM, NVIC, SysTick e DWT sem incluir
+RAM/flash nem periféricos da placa. O envelope e os leitores de CPU e
+controladores validam e copiam estado sem chamar o carregador nativo.
+Esses componentes ainda não implementam a aplicação pública de um load.
+
+O formato atual é **v2**, com cabeçalho de **288 bytes** e registro dos
+relógios em 160..287. `clock_capture.inc` é acrescentado à unidade original
+completa de icount, vinculada ao inventário aceito, apenas no executável
+de teste. A captura ocorre na dona sob BQL entre slices, preservando o
+tempo próprio e global, bias e frações. WFI pode deixar o tempo próprio
+à frente do global; a projeção compartilhada em ns não é suficiente para
+restaurar a CPU. Mudanças de razão seguem a normalização nativa existente.
+
+`clock_wire.c/.h` serializam um registro big endian de 128 bytes, conservando
+os bits binary64 legados ou os campos racionais em ps/fase/razão. O envelope
+confere projeção global, campos não usados, reservados e compatibilidade
+do modo/razão atual. O leitor recusa v1, que não contém esses metadados.
+O deslocamento em ns dos controladores continua sendo um plano diagnóstico,
+sem autorização para aplicá-lo e perder diferenças de fase.
+
+A campanha atual é `test_tcg_snapshot_clocks_campaign.py`, em
+`engine/integration/qemu-static`, com argumentos `build`, `--acceptance`,
+`--inventory` e `--output`. Os drivers anteriores de snapshots também
+exigem agora `--inventory`. `snapshot_clock_oracle.py` compara os registros
+com as execuções reais, incluindo fração após mudança de frequência,
+WFI e lockup. Os detalhes do formato e pendências estão em
+`docs/85-lqemu-etapas.md`.
+
+Ainda faltam restauração/rebase exata do relógio próprio, validação agregada
+de CPU/NVIC/tempo e serviços pendentes, aplicação atômica do load, lifecycle,
+tabela LqCpuEngine e integração no Core. As velocidades de 1,00x a 3,00x
+continuam exigindo aceite do sistema inteiro, incluindo áudio/DMA.

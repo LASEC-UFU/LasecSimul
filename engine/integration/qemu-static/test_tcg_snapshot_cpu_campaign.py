@@ -13,11 +13,11 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def campaign(build, acceptance, output):
+def campaign(build, acceptance, output, inventory):
     reports = []
     for clock in ('legacy', 'rational'):
         for control in ('normal', 'cpu-pc', 'cpu-rnr', 'cpu-unknown', 'cpu-copy'):
-            report = test(build, clock, acceptance, probe='snapshot', snapshot_control=control)
+            report = test(build, clock, acceptance, probe='snapshot', snapshot_control=control, inventory=inventory)
             path = output.with_name('2026-12-20-tcg-cpu-state-' + clock +
                                     ('' if control == 'normal' else '-' + control) + '.json')
             path.write_text(json.dumps(report, indent=2) + '\n')
@@ -56,8 +56,9 @@ def campaign(build, acceptance, output):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build', type=Path)
+    parser.add_argument('--inventory', type=Path, required=True)
     parser.add_argument('--acceptance', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    result = campaign(args.build.resolve(), args.acceptance, args.output)
+    result = campaign(args.build.resolve(), args.acceptance, args.output, args.inventory)
     raise SystemExit(0 if result['passed'] else 1)
