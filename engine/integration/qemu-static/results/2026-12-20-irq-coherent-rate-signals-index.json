@@ -1,0 +1,16 @@
+{
+  "runs": [
+    {
+      "mode": 0,
+      "returncode": 0,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-coherent-rate-signals-0.json",
+      "sha256": "aa8fce07a6fedd311ddf8e0a71360fa408e9eb4fdde259307152c775adead7b1"
+    },
+    {
+      "mode": 1,
+      "returncode": 0,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-coherent-rate-signals-1.json",
+      "sha256": "7ad74beee553516d99e92095272e6d139ecb45eeaa1eadb24611cfc0a773e7da"
+    }
+  ]
+}

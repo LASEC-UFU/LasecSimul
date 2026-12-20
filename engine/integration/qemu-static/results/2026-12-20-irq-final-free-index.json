@@ -1,0 +1,47 @@
+{
+  "scope": "Sequential no build concurrency; regression unresolved against native control",
+  "runs": [
+    {
+      "dist": 21,
+      "enabled": 1,
+      "rate": 1.4137311321683652,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-final-free-0-dist21-enabled1.json",
+      "sha256": "c41ee8ea13fdf79bfccc948b501e0314faddb16fcd652316859ad0b8272b7c15"
+    },
+    {
+      "dist": 21,
+      "enabled": 0,
+      "rate": 1.5666490637681727,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-final-free-1-dist21-enabled0.json",
+      "sha256": "61c3e2cbaa359fe3d5b53125c2cd97f14841a7f2a842712c1785cea7d74db0a5"
+    },
+    {
+      "dist": 13,
+      "enabled": 1,
+      "rate": 1.2028148493600133,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-final-free-2-dist13-enabled1.json",
+      "sha256": "ef81a2390e6466574c5aec66e147aa7c9a700d1d2e0a66999ec13228ab87b772"
+    },
+    {
+      "dist": 13,
+      "enabled": 1,
+      "rate": 1.1719099174911674,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-final-free-3-dist13-enabled1.json",
+      "sha256": "f8109d863e51d3f7c29e0de8753cf0cdfc142de54ef804a2c1cc566788801af7"
+    },
+    {
+      "dist": 21,
+      "enabled": 0,
+      "rate": 1.5492010041643685,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-final-free-4-dist21-enabled0.json",
+      "sha256": "86572607ef6bef8029c016c8fb5604c3eb628f077b385bbf6e6b7e5281748e78"
+    },
+    {
+      "dist": 21,
+      "enabled": 1,
+      "rate": 1.2613690800869994,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-final-free-5-dist21-enabled1.json",
+      "sha256": "de16986c0f29a93b64948f92dc5ecaa610e51ce2bc786b0d001c95bbbf3851c1"
+    }
+  ]
+}

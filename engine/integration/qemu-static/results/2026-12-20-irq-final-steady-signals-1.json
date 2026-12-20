@@ -1,0 +1,1373 @@
+{
+  "passed": true,
+  "requestedFactors": [
+    1,
+    1.5,
+    2,
+    2.5,
+    3,
+    0
+  ],
+  "runs": [
+    {
+      "factor": 1,
+      "before": {
+        "mcuVirtualNs": 700999913,
+        "simulatedNs": 700999913
+      },
+      "after": {
+        "mcuVirtualNs": 744099913,
+        "simulatedNs": 744099913
+      },
+      "measured": {
+        "systick": {
+          "edges": 21,
+          "medianNs": 1000000,
+          "outsideTolerance": 0,
+          "intervalsNs": [
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000
+          ],
+          "windows": [
+            [
+              {
+                "t": 702564955,
+                "level": 1
+              },
+              {
+                "t": 703564955,
+                "level": 0
+              },
+              {
+                "t": 704564955,
+                "level": 1
+              },
+              {
+                "t": 705564955,
+                "level": 0
+              },
+              {
+                "t": 706564955,
+                "level": 1
+              },
+              {
+                "t": 707564949,
+                "level": 0
+              }
+            ],
+            [
+              {
+                "t": 711564949,
+                "level": 0
+              },
+              {
+                "t": 712564949,
+                "level": 1
+              },
+              {
+                "t": 713564943,
+                "level": 0
+              },
+              {
+                "t": 714564943,
+                "level": 1
+              },
+              {
+                "t": 715564943,
+                "level": 0
+              },
+              {
+                "t": 716564943,
+                "level": 1
+              }
+            ],
+            [
+              {
+                "t": 720564937,
+                "level": 1
+              },
+              {
+                "t": 721564937,
+                "level": 0
+              },
+              {
+                "t": 722564937,
+                "level": 1
+              },
+              {
+                "t": 723564937,
+                "level": 0
+              },
+              {
+                "t": 724564937,
+                "level": 1
+              },
+              {
+                "t": 725564931,
+                "level": 0
+              },
+              {
+                "t": 726564931,
+                "level": 1
+              }
+            ],
+            [
+              {
+                "t": 727564931,
+                "level": 0
+              },
+              {
+                "t": 728564931,
+                "level": 1
+              },
+              {
+                "t": 729564931,
+                "level": 0
+              },
+              {
+                "t": 730564931,
+                "level": 1
+              },
+              {
+                "t": 731564925,
+                "level": 0
+              },
+              {
+                "t": 732564925,
+                "level": 1
+              }
+            ]
+          ]
+        },
+        "uart": {
+          "edges": 79,
+          "medianBitNs": 8678
+        },
+        "pwm": {
+          "edges": 30,
+          "highNs": 24404,
+          "periodNs": 100000,
+          "deadTimeNs": [
+            596,
+            596
+          ]
+        }
+      },
+      "newFailures": 0
+    },
+    {
+      "factor": 1.5,
+      "before": {
+        "mcuVirtualNs": 744525509,
+        "simulatedNs": 744525509
+      },
+      "after": {
+        "mcuVirtualNs": 780100509,
+        "simulatedNs": 780100509
+      },
+      "measured": {
+        "systick": {
+          "edges": 19,
+          "medianNs": 1000000,
+          "outsideTolerance": 0,
+          "intervalsNs": [
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000
+          ],
+          "windows": [
+            [
+              {
+                "t": 745564913,
+                "level": 0
+              },
+              {
+                "t": 746564913,
+                "level": 1
+              },
+              {
+                "t": 747564913,
+                "level": 0
+              },
+              {
+                "t": 748564913,
+                "level": 1
+              },
+              {
+                "t": 749564907,
+                "level": 0
+              }
+            ],
+            [
+              {
+                "t": 751564907,
+                "level": 0
+              },
+              {
+                "t": 752564907,
+                "level": 1
+              },
+              {
+                "t": 753564907,
+                "level": 0
+              },
+              {
+                "t": 754564907,
+                "level": 1
+              },
+              {
+                "t": 755564901,
+                "level": 0
+              }
+            ],
+            [
+              {
+                "t": 757564901,
+                "level": 0
+              },
+              {
+                "t": 758564901,
+                "level": 1
+              },
+              {
+                "t": 759564901,
+                "level": 0
+              },
+              {
+                "t": 760564901,
+                "level": 1
+              },
+              {
+                "t": 761564895,
+                "level": 0
+              },
+              {
+                "t": 762564895,
+                "level": 1
+              },
+              {
+                "t": 763564895,
+                "level": 0
+              }
+            ],
+            [
+              {
+                "t": 764564895,
+                "level": 1
+              },
+              {
+                "t": 765564895,
+                "level": 0
+              },
+              {
+                "t": 766564895,
+                "level": 1
+              },
+              {
+                "t": 767564889,
+                "level": 0
+              },
+              {
+                "t": 768564889,
+                "level": 1
+              },
+              {
+                "t": 769564889,
+                "level": 0
+              }
+            ]
+          ]
+        },
+        "uart": {
+          "edges": 79,
+          "medianBitNs": 8678
+        },
+        "pwm": {
+          "edges": 40,
+          "highNs": 24404,
+          "periodNs": 100000,
+          "deadTimeNs": [
+            596,
+            596
+          ]
+        }
+      },
+      "newFailures": 0
+    },
+    {
+      "factor": 2,
+      "before": {
+        "mcuVirtualNs": 780525509,
+        "simulatedNs": 780525509
+      },
+      "after": {
+        "mcuVirtualNs": 819825509,
+        "simulatedNs": 819825509
+      },
+      "measured": {
+        "systick": {
+          "edges": 18,
+          "medianNs": 1000000,
+          "outsideTolerance": 0,
+          "intervalsNs": [
+            1000000,
+            1000000,
+            1000000,
+            999995,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000
+          ],
+          "windows": [
+            [
+              {
+                "t": 781564877,
+                "level": 0
+              },
+              {
+                "t": 782564877,
+                "level": 1
+              },
+              {
+                "t": 783564877,
+                "level": 0
+              },
+              {
+                "t": 784564877,
+                "level": 1
+              },
+              {
+                "t": 785564872,
+                "level": 0
+              }
+            ],
+            [
+              {
+                "t": 786564872,
+                "level": 1
+              },
+              {
+                "t": 787564872,
+                "level": 0
+              },
+              {
+                "t": 788564872,
+                "level": 1
+              },
+              {
+                "t": 789564872,
+                "level": 0
+              },
+              {
+                "t": 790564872,
+                "level": 1
+              },
+              {
+                "t": 791564866,
+                "level": 0
+              }
+            ],
+            [
+              {
+                "t": 792564866,
+                "level": 1
+              },
+              {
+                "t": 793564866,
+                "level": 0
+              },
+              {
+                "t": 794564866,
+                "level": 1
+              },
+              {
+                "t": 795564866,
+                "level": 0
+              },
+              {
+                "t": 796564866,
+                "level": 1
+              }
+            ],
+            [
+              {
+                "t": 797564860,
+                "level": 0
+              },
+              {
+                "t": 798564860,
+                "level": 1
+              },
+              {
+                "t": 799564860,
+                "level": 0
+              },
+              {
+                "t": 800564860,
+                "level": 1
+              },
+              {
+                "t": 801564860,
+                "level": 0
+              },
+              {
+                "t": 802564860,
+                "level": 1
+              }
+            ]
+          ]
+        },
+        "uart": {
+          "edges": 78,
+          "medianBitNs": 8678
+        },
+        "pwm": {
+          "edges": 85,
+          "highNs": 24404,
+          "periodNs": 100000,
+          "deadTimeNs": [
+            596,
+            596
+          ]
+        }
+      },
+      "newFailures": 0
+    },
+    {
+      "factor": 2.5,
+      "before": {
+        "mcuVirtualNs": 820124913,
+        "simulatedNs": 820101701
+      },
+      "after": {
+        "mcuVirtualNs": 860499913,
+        "simulatedNs": 860425509
+      },
+      "measured": {
+        "systick": {
+          "edges": 22,
+          "medianNs": 1000000,
+          "outsideTolerance": 0,
+          "intervalsNs": [
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000
+          ],
+          "windows": [
+            [
+              {
+                "t": 820564842,
+                "level": 1
+              },
+              {
+                "t": 821564836,
+                "level": 0
+              },
+              {
+                "t": 822564836,
+                "level": 1
+              },
+              {
+                "t": 823564836,
+                "level": 0
+              },
+              {
+                "t": 824564836,
+                "level": 1
+              },
+              {
+                "t": 825564836,
+                "level": 0
+              }
+            ],
+            [
+              {
+                "t": 827564830,
+                "level": 0
+              },
+              {
+                "t": 828564830,
+                "level": 1
+              },
+              {
+                "t": 829564830,
+                "level": 0
+              },
+              {
+                "t": 830564830,
+                "level": 1
+              },
+              {
+                "t": 831564830,
+                "level": 0
+              },
+              {
+                "t": 832564824,
+                "level": 1
+              }
+            ],
+            [
+              {
+                "t": 833564824,
+                "level": 0
+              },
+              {
+                "t": 834564824,
+                "level": 1
+              },
+              {
+                "t": 835564824,
+                "level": 0
+              },
+              {
+                "t": 836564824,
+                "level": 1
+              },
+              {
+                "t": 837564824,
+                "level": 0
+              },
+              {
+                "t": 838564818,
+                "level": 1
+              }
+            ],
+            [
+              {
+                "t": 840564818,
+                "level": 1
+              },
+              {
+                "t": 841564818,
+                "level": 0
+              },
+              {
+                "t": 842564818,
+                "level": 1
+              },
+              {
+                "t": 843564818,
+                "level": 0
+              },
+              {
+                "t": 844564812,
+                "level": 1
+              },
+              {
+                "t": 845564812,
+                "level": 0
+              },
+              {
+                "t": 846564812,
+                "level": 1
+              },
+              {
+                "t": 847564812,
+                "level": 0
+              }
+            ]
+          ]
+        },
+        "uart": {
+          "edges": 79,
+          "medianBitNs": 8678
+        },
+        "pwm": {
+          "edges": 56,
+          "highNs": 24404,
+          "periodNs": 100000,
+          "deadTimeNs": [
+            596,
+            596
+          ]
+        }
+      },
+      "newFailures": 0
+    },
+    {
+      "factor": 3,
+      "before": {
+        "mcuVirtualNs": 861599913,
+        "simulatedNs": 861564800
+      },
+      "after": {
+        "mcuVirtualNs": 899899913,
+        "simulatedNs": 899899913
+      },
+      "measured": {
+        "systick": {
+          "edges": 18,
+          "medianNs": 1000000,
+          "outsideTolerance": 0,
+          "intervalsNs": [
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            1000000
+          ],
+          "windows": [
+            [
+              {
+                "t": 862564794,
+                "level": 1
+              },
+              {
+                "t": 863564794,
+                "level": 0
+              },
+              {
+                "t": 864564794,
+                "level": 1
+              },
+              {
+                "t": 865564794,
+                "level": 0
+              },
+              {
+                "t": 866564794,
+                "level": 1
+              },
+              {
+                "t": 867564794,
+                "level": 0
+              }
+            ],
+            [
+              {
+                "t": 868564788,
+                "level": 1
+              },
+              {
+                "t": 869564788,
+                "level": 0
+              },
+              {
+                "t": 870564788,
+                "level": 1
+              },
+              {
+                "t": 871564788,
+                "level": 0
+              },
+              {
+                "t": 872564788,
+                "level": 1
+              }
+            ],
+            [
+              {
+                "t": 874564782,
+                "level": 1
+              },
+              {
+                "t": 875564782,
+                "level": 0
+              },
+              {
+                "t": 876564782,
+                "level": 1
+              },
+              {
+                "t": 877564782,
+                "level": 0
+              },
+              {
+                "t": 878564782,
+                "level": 1
+              }
+            ],
+            [
+              {
+                "t": 879564782,
+                "level": 0
+              },
+              {
+                "t": 880564776,
+                "level": 1
+              },
+              {
+                "t": 881564776,
+                "level": 0
+              },
+              {
+                "t": 882564776,
+                "level": 1
+              },
+              {
+                "t": 883564776,
+                "level": 0
+              },
+              {
+                "t": 884564776,
+                "level": 1
+              }
+            ]
+          ]
+        },
+        "uart": {
+          "edges": 79,
+          "medianBitNs": 8678
+        },
+        "pwm": {
+          "edges": 109,
+          "highNs": 24404,
+          "periodNs": 100000,
+          "deadTimeNs": [
+            596,
+            596
+          ]
+        }
+      },
+      "newFailures": 0
+    },
+    {
+      "factor": 0,
+      "before": {
+        "mcuVirtualNs": 900324913,
+        "simulatedNs": 900324913
+      },
+      "after": {
+        "mcuVirtualNs": 935124913,
+        "simulatedNs": 935100509
+      },
+      "measured": {
+        "systick": {
+          "edges": 19,
+          "medianNs": 1000000,
+          "outsideTolerance": 0,
+          "intervalsNs": [
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            999995,
+            1000000,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000,
+            1000000,
+            999994,
+            1000000,
+            1000000
+          ],
+          "windows": [
+            [
+              {
+                "t": 901564758,
+                "level": 0
+              },
+              {
+                "t": 902564758,
+                "level": 1
+              },
+              {
+                "t": 903564758,
+                "level": 0
+              },
+              {
+                "t": 904564752,
+                "level": 1
+              },
+              {
+                "t": 905564752,
+                "level": 0
+              },
+              {
+                "t": 906564752,
+                "level": 1
+              }
+            ],
+            [
+              {
+                "t": 907564752,
+                "level": 0
+              },
+              {
+                "t": 908564752,
+                "level": 1
+              },
+              {
+                "t": 909564752,
+                "level": 0
+              },
+              {
+                "t": 910564747,
+                "level": 1
+              },
+              {
+                "t": 911564747,
+                "level": 0
+              },
+              {
+                "t": 912564747,
+                "level": 1
+              }
+            ],
+            [
+              {
+                "t": 913564747,
+                "level": 0
+              },
+              {
+                "t": 914564747,
+                "level": 1
+              },
+              {
+                "t": 915564747,
+                "level": 0
+              },
+              {
+                "t": 916564741,
+                "level": 1
+              },
+              {
+                "t": 917564741,
+                "level": 0
+              },
+              {
+                "t": 918564741,
+                "level": 1
+              }
+            ],
+            [
+              {
+                "t": 920564741,
+                "level": 1
+              },
+              {
+                "t": 921564741,
+                "level": 0
+              },
+              {
+                "t": 922564735,
+                "level": 1
+              },
+              {
+                "t": 923564735,
+                "level": 0
+              },
+              {
+                "t": 924564735,
+                "level": 1
+              }
+            ]
+          ]
+        },
+        "uart": {
+          "edges": 79,
+          "medianBitNs": 8678
+        },
+        "pwm": {
+          "edges": 25,
+          "highNs": 24404,
+          "periodNs": 100000,
+          "deadTimeNs": [
+            596,
+            596
+          ]
+        }
+      },
+      "newFailures": 0
+    }
+  ],
+  "checks": [
+    {
+      "label": "firmware completed before signal measurements",
+      "passed": true
+    },
+    {
+      "label": "firmware relogio_hsi",
+      "passed": true
+    },
+    {
+      "label": "firmware relogio_pll",
+      "passed": true
+    },
+    {
+      "label": "firmware reinicio",
+      "passed": true
+    },
+    {
+      "label": "firmware gpio",
+      "passed": true
+    },
+    {
+      "label": "firmware dreno_aberto_e_pulls",
+      "passed": true
+    },
+    {
+      "label": "firmware modo_analogico",
+      "passed": true
+    },
+    {
+      "label": "firmware clock_da_porta",
+      "passed": true
+    },
+    {
+      "label": "firmware lckr",
+      "passed": true
+    },
+    {
+      "label": "firmware exti_bordas",
+      "passed": true
+    },
+    {
+      "label": "firmware exti_pendente",
+      "passed": true
+    },
+    {
+      "label": "firmware nvic_prioridade",
+      "passed": true
+    },
+    {
+      "label": "firmware systick",
+      "passed": true
+    },
+    {
+      "label": "firmware wfi",
+      "passed": true
+    },
+    {
+      "label": "firmware fpu",
+      "passed": true
+    },
+    {
+      "label": "firmware falhas",
+      "passed": true
+    },
+    {
+      "label": "firmware hardfault",
+      "passed": true
+    },
+    {
+      "label": "firmware sonda_de_endereco",
+      "passed": true
+    },
+    {
+      "label": "firmware acesso_desalinhado",
+      "passed": true
+    },
+    {
+      "label": "firmware instrucoes",
+      "passed": true
+    },
+    {
+      "label": "firmware mpu",
+      "passed": true
+    },
+    {
+      "label": "firmware fpu_arredondamento",
+      "passed": true
+    },
+    {
+      "label": "firmware fpu_na_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "firmware troca_de_tarefas",
+      "passed": true
+    },
+    {
+      "label": "firmware interrupcoes_aninhadas",
+      "passed": true
+    },
+    {
+      "label": "firmware sono_na_saida",
+      "passed": true
+    },
+    {
+      "label": "firmware uart_115200_8N1",
+      "passed": true
+    },
+    {
+      "label": "firmware uart_921600_8E2",
+      "passed": true
+    },
+    {
+      "label": "firmware uart_9600_7O1",
+      "passed": true
+    },
+    {
+      "label": "firmware uart_57600_9N1",
+      "passed": true
+    },
+    {
+      "label": "firmware uart_overrun",
+      "passed": true
+    },
+    {
+      "label": "firmware espera_contada",
+      "passed": true
+    },
+    {
+      "label": "firmware timer_periodo",
+      "passed": true
+    },
+    {
+      "label": "firmware pwm_medido",
+      "passed": true
+    },
+    {
+      "label": "firmware timer_pulso_unico",
+      "passed": true
+    },
+    {
+      "label": "firmware wfe",
+      "passed": true
+    },
+    {
+      "label": "firmware timer_encoder",
+      "passed": true
+    },
+    {
+      "label": "firmware timer_relogio_externo",
+      "passed": true
+    },
+    {
+      "label": "firmware timer_break",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_modo0",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_modo1",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_modo2",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_modo3",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_16_bits",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_lsb_primeiro",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_so_recebe",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_crc",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_overrun",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_modf",
+      "passed": true
+    },
+    {
+      "label": "firmware spi_dma",
+      "passed": true
+    },
+    {
+      "label": "firmware rcc_reset_de_um",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_memoria_100k",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_memoria_400k",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_sem_resposta",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_interrupcao",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_dma",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_escravo_recebe",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_escravo_envia",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_scl_seguro",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_dual_e_geral",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_10_bits",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_barramento_ocupado",
+      "passed": true
+    },
+    {
+      "label": "firmware i2c_arbitragem",
+      "passed": true
+    },
+    {
+      "label": "firmware adc",
+      "passed": true
+    },
+    {
+      "label": "firmware adc_timer_dma",
+      "passed": true
+    },
+    {
+      "label": "1: virtual SysTick, UART, PWM and dead time within original tolerances",
+      "passed": true
+    },
+    {
+      "label": "1: circuit and MCU clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "1.5: virtual SysTick, UART, PWM and dead time within original tolerances",
+      "passed": true
+    },
+    {
+      "label": "1.5: circuit and MCU clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "2: virtual SysTick, UART, PWM and dead time within original tolerances",
+      "passed": true
+    },
+    {
+      "label": "2: circuit and MCU clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "2.5: virtual SysTick, UART, PWM and dead time within original tolerances",
+      "passed": true
+    },
+    {
+      "label": "2.5: circuit and MCU clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "3: virtual SysTick, UART, PWM and dead time within original tolerances",
+      "passed": true
+    },
+    {
+      "label": "3: circuit and MCU clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "0: virtual SysTick, UART, PWM and dead time within original tolerances",
+      "passed": true
+    },
+    {
+      "label": "0: circuit and MCU clocks monotonic",
+      "passed": true
+    },
+    {
+      "label": "native owner fiber observed",
+      "passed": true
+    }
+  ],
+  "scope": "One connected STM32, same firmware and dynamic pacing: virtual SysTick, UART and complementary PWM pin intervals. No audio/DMA/multiple-board or achieved-rate acceptance.",
+  "fixtureSha256": "788752d4cbac8b160bcc2432480d255820877a0a8935d1920c61d68a01841c25",
+  "boardFixtureSha256": "82bb73abc599cc5822d00a26785e00fbb48015257e879477b6fca65fd21ed5e6",
+  "environment": {
+    "LASECSIMUL_ESP32_TIMING": "exact",
+    "LASECSIMUL_LQEMU_BITBAND": "owned",
+    "LASECSIMUL_LQEMU_CLOCK": "rational",
+    "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+    "LASECSIMUL_LQEMU_CPU_TCG_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+    "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+    "LASECSIMUL_LQEMU_MEMORY": "owned",
+    "LASECSIMUL_LQEMU_OWNED_PROFILE": "0",
+    "LASECSIMUL_LQEMU_OWNED_RUNNER": "1",
+    "LASECSIMUL_LQEMU_RCU_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_RCU_STOP": "1",
+    "LASECSIMUL_LQEMU_STORAGE": "owned",
+    "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+    "LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST": "1",
+    "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+    "LASECSIMUL_LQEMU_TIMER_TRACE": "1",
+    "LASECSIMUL_LQEMU_TIMER_TRACE_FROM_NS": "700000000",
+    "LASECSIMUL_LQEMU_TLB": "owned",
+    "LASECSIMUL_LQEMU_TRACE": "1",
+    "LASECSIMUL_QEMU_INPROC": "fiber"
+  },
+  "hashes": {
+    "core": "bc3c4c40234184f395a0ba68b26dada49337e2cfd8844e42303f4f6c792499ec",
+    "qemu": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "dll": "ca58c53dd15ddd36d30aa55f74f1c35e9dca62f751aaf86de9688398909995cc",
+    "firmware": "b358a9acef3d3460777f9960237e6f4ef6d63b4ced27f44ce96d1c952416981a"
+  },
+  "firmwareTests": [
+    "[T] relogio_hsi OK 115 bytes em 10 ms a 16 MHz",
+    "[T] relogio_pll OK 168 MHz pelo PLL do HSE",
+    "[T] reinicio OK RCC_CSR=14000000",
+    "[T] gpio OK alto=1 baixo=1 set_ganha=1 bitband=1",
+    "[T] dreno_aberto_e_pulls OK pull_up=1 pull_down=1 dreno=1",
+    "[T] modo_analogico OK analogico=0 entrada=1",
+    "[T] clock_da_porta OK desligado=00000000 ligado=00000000",
+    "[T] lckr OK MODER=0000003f LCKR=00010008",
+    "[T] exti_bordas OK subida=10 descida=10 duas=20 nenhuma=0",
+    "[T] exti_pendente OK mascarada=0 pendente=1 depois=1 swier=1",
+    "[T] nvic_prioridade OK bits=f0 retida=0 depois=1",
+    "[T] systick OK 10 ticks: 1679999 e 13439999 ciclos (esperado 1680000 e 13440000)",
+    "[T] wfi OK 50 despertares em 49036 us (esperado 50000)",
+    "[T] fpu OK fma=65536/2^40 raiz=141421/10^5",
+    "[T] falhas OK indefinida=1 endereco=1 estado=1 barramento=1 divisao=1 sem_trap=1 sem_privilegio=1",
+    "[T] hardfault OK forcado=1 bkpt=1 (HFSR=00000000 DFSR=2) monitor=1",
+    "[T] sonda_de_endereco OK excecao=0 CFSR=00008200",
+    "[T] acesso_desalinhado OK le=1 grava=1 recusa=1f trap=1",
+    "[T] instrucoes OK isb_no_it=1 ldm_de_um=77 strex=0 strex_depois_de_excecao=1",
+    "[T] mpu OK TYPE=800 fechada=1 vizinho=1 so_leitura=1 sem_execucao=1 ldrd=1 desligada=1",
+    "[T] fpu_arredondamento OK fma=4b800001 e 7f7fffff modos=1",
+    "[T] fpu_na_interrupcao OK interrupcoes=1 registradores=iguais",
+    "[T] troca_de_tarefas OK 400 trocas em 138 us, 800 e 800 voltas",
+    "[T] interrupcoes_aninhadas OK ordem=12345 (certa 12345)",
+    "[T] sono_na_saida OK 3 interrupcoes antes de o programa andar (certo 3)",
+    "[T] uart_115200_8N1 OK 200 de 200, 0 errados, 0 com erro (00000000), 17384 us (esperado 17361)",
+    "[T] uart_921600_8E2 OK 200 de 200, 0 errados, 0 com erro (00000000), 2626 us (esperado 2604)",
+    "[T] uart_9600_7O1 OK 40 de 40, 0 errados, 0 com erro (00000000), 41614 us (esperado 41666)",
+    "[T] uart_57600_9N1 OK 40 de 40, 0 errados, 0 com erro (00000000), 7646 us (esperado 7638)",
+    "[T] uart_overrun OK SR=0f8 ficou 'A', depois SR=0c0",
+    "[T] espera_contada OK 5 e 6 ciclos por volta (fora por 1 e 1), passo 7 parou em 100004, marca 4321; TC em 175012 ciclos, 175000 contados (175000)",
+    "[T] timer_periodo OK 20 de 1 ms em 3360006 ciclos (esperado 3360000); 70 de 300 us",
+    "[T] pwm_medido OK periodo 2100 (2100), alto 525 (525) e 1050 (1050), em 0% capturas 0",
+    "[T] timer_pulso_unico OK atraso 100 us, largura 200 us, parou=1, um so'=1",
+    "[T] wfe OK pelo pino em 2000 us (2000), pela pendente em 1500 us (1500)",
+    "[T] timer_encoder OK 160 passos a frente, -40 depois de 200 de volta, DIR 0/1",
+    "[T] timer_relogio_externo OK 25 de 50 pulsos divididos por 2",
+    "[T] timer_break OK antes 1/1, 1 interrupcao, desligou=1, voltou=1",
+    "[T] spi_modo0 OK 0 errados, 16 no escravo, SR=02, 97791 ns (esperado 97523)",
+    "[T] spi_modo1 OK 0 errados, 16 no escravo, SR=02, 97886 ns (esperado 97523)",
+    "[T] spi_modo2 OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+    "[T] spi_modo3 OK 0 errados, 16 no escravo, SR=02, 97928 ns (esperado 97523)",
+    "[T] spi_16_bits OK 0 errados, 16 no escravo, SR=02, 195279 ns (esperado 195047)",
+    "[T] spi_lsb_primeiro OK 0 errados, 16 no escravo, SR=02, 97750 ns (esperado 97523)",
+    "[T] spi_so_recebe OK 8 recebidos, 0 errados, SR=02",
+    "[T] spi_crc OK 10 no escravo, o ultimo f4, TXCRCR=f4 RXCRCR=00 SR=02",
+    "[T] spi_overrun OK SR=43, ficou c1 (c1), depois 42 e 02",
+    "[T] spi_modf OK SR=22 CR1=0028, depois SR=02 CR1=006c",
+    "[T] spi_dma OK 0 errados em 48803 ns (esperado 48762)",
+    "[T] rcc_reset_de_um OK NSS baixo=1 solto=1 CR1=0 MODER da porta D=0",
+    "[T] i2c_memoria_100k OK 0 errados, escrita em 1635119 ns (esperado 1635000), livre=1",
+    "[T] i2c_memoria_400k OK 0 errados, escrita em 408446 ns (esperado 408750), livre=1",
+    "[T] i2c_sem_resposta OK respondeu=0 em 25916 ns, o seguinte=1",
+    "[T] i2c_interrupcao OK 8 lidos, 0 errados, 13 interrupcoes, erros=0000",
+    "[T] i2c_dma OK ok=1, 0 errados, 65 bytes em 1462494 ns (esperado 1462500)",
+    "[T] i2c_escravo_recebe OK 16 recebidos, 0 errados, STOP=1 SR2=02 erros=0000, 386077 ns",
+    "[T] i2c_escravo_envia OK 0 errados, NACK=1 STOP=1 SR2=06 erros=0000",
+    "[T] i2c_scl_seguro OK 0 e 0 errados, 593488 ns, erros=0000",
+    "[T] i2c_dual_e_geral OK SR2=82 e 12, 4 recebidos, outro endereco=0",
+    "[T] i2c_10_bits OK ADD10=1, 3 recebidos, lido 47, 2 selecoes, erros=0000",
+    "[T] i2c_barramento_ocupado OK livre=1 ocupado=1 esperou=1 depois=1",
+    "[T] i2c_arbitragem OK juntos=1, perdeu SR1=0200 SR2=02, ganhou SR1=0400 SR2=03, limpo=1",
+    "[T] adc OK divisor 2047 (2047), referencia 1502 (1502 de fabrica), conversao em 778 ciclos (768)",
+    "[T] adc_timer_dma OK em 1, 2 e 5 ms: 2590, 3538 e 4064 (2588, 3541 e 4067)"
+  ],
+  "coreLog": "[Core] IPC escutando em 'lasecsimul-board-11504'\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ssd1306.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/sh1107.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/hd44780.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/aip31068_i2c.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ili9341.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/st7735.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/st7789.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/gc9a01a.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/pcf8833.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/pcd8544.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ks0108.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/max72xx_matrix.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/ws2812.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/servo.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/audio_out.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/transformer.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/diac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/scr.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/triac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/bjt.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/mosfet.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-complex/jfet.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/buffer.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/and_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/or_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/xor_gate.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/counter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bin_counter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/full_adder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/magnitude_comp.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/shift_reg.lsdevice declara abiVersion 4.3, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/function.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_d.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_t.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_rs.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/flipflop_jk.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/latch_d.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/memory.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/dynamic_memory.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/i2c_ram.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/mux.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/demux.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bcd_to_dec.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/dec_to_bcd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bcd_to_7seg.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/i2c_to_parallel.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/adc.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/dac.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/seven_segment_bcd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/lm555.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/subtractor.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/multiplier.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/divider.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/shifter.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/negator.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/minmax.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/absolute.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bit_adder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/register.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/random.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/decoder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/priority_encoder.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-logic/bit_selector.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/ldr.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/thermistor.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/rtd.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/thermocouple.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/strain.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/sr04.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/dht22.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/ds1621.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-sensors/ds18b20.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/ky023.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/ky040.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/touchpad.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/ds1307.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/serialterm.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/lasecplot.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/serialport.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/sdcard.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\devices\\simulide-peripherals/esp01.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\espressif-esp32/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\espressif-esp32s3/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[GlobalPluginCache] C:\\SourceCode\\LasecSimul\\mcu-adapters\\st-stm32f405/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.\r\n[LQEMU_HOST] start 00000225805AA470 thread=30484\r\n[LQEMU_HOST] carregou 00007FFF9C6B0000 thread=30484\r\n[LQEMU_HOST] lqemu_main entra 0000022580983380 thread=30360\r\n[LQEMU_HOST] fibra criada 000002258C39A5A0 thread=30144\r\n[LQEMU_OWNED] attached owner=30144 clock=rational SysTick=Core\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=700564873 last=700564873 next=701564872 period=5 frac=4090445043 limit=167999 queue=700564873000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=700564877975 phase=8 hz=21 num=125000 global=700564873000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=701564872 last=701564872 next=702564871 period=5 frac=4090445043 limit=167999 queue=701564872000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=701564872023 phase=0 hz=21 num=125000 global=701564872000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=702564871 last=702564871 next=703564870 period=5 frac=4090445043 limit=167999 queue=702564871000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=702564872023 phase=0 hz=21 num=125000 global=702564871000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=703564870 last=703564870 next=704564869 period=5 frac=4090445043 limit=167999 queue=703564870000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=703564872023 phase=0 hz=21 num=125000 global=703564870000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=704564869 last=704564869 next=705564868 period=5 frac=4090445043 limit=167999 queue=704564869000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=704564872023 phase=0 hz=21 num=125000 global=704564869000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=705564868 last=705564868 next=706564867 period=5 frac=4090445043 limit=167999 queue=705564868000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=705564872023 phase=0 hz=21 num=125000 global=705564868000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=706564867 last=706564867 next=707564866 period=5 frac=4090445043 limit=167999 queue=706564867000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=706564872023 phase=0 hz=21 num=125000 global=706564867000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=707564866 last=707564866 next=708564865 period=5 frac=4090445043 limit=167999 queue=707564866000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=707564866070 phase=13 hz=21 num=125000 global=707564866000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=708564865 last=708564865 next=709564864 period=5 frac=4090445043 limit=167999 queue=708564865000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=708564866070 phase=13 hz=21 num=125000 global=708564865000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=709564864 last=709564864 next=710564863 period=5 frac=4090445043 limit=167999 queue=709564864000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=709564866070 phase=13 hz=21 num=125000 global=709564864000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=710564863 last=710564863 next=711564862 period=5 frac=4090445043 limit=167999 queue=710564863000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=710564866070 phase=13 hz=21 num=125000 global=710564863000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=711564862 last=711564862 next=712564861 period=5 frac=4090445043 limit=167999 queue=711564862000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=711564866070 phase=13 hz=21 num=125000 global=711564862000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=712564861 last=712564861 next=713564860 period=5 frac=4090445043 limit=167999 queue=712564861000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=712564866070 phase=13 hz=21 num=125000 global=712564861000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=713564860 last=713564860 next=714564859 period=5 frac=4090445043 limit=167999 queue=713564860000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=713564860118 phase=5 hz=21 num=125000 global=713564860000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=714564859 last=714564859 next=715564858 period=5 frac=4090445043 limit=167999 queue=714564859000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=714564860118 phase=5 hz=21 num=125000 global=714564859000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=715564858 last=715564858 next=716564857 period=5 frac=4090445043 limit=167999 queue=715564858000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=715564860118 phase=5 hz=21 num=125000 global=715564858000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=716564857 last=716564857 next=717564856 period=5 frac=4090445043 limit=167999 queue=716564857000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=716564860118 phase=5 hz=21 num=125000 global=716564857000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=717564856 last=717564856 next=718564855 period=5 frac=4090445043 limit=167999 queue=717564856000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=717564860118 phase=5 hz=21 num=125000 global=717564856000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=718564855 last=718564855 next=719564854 period=5 frac=4090445043 limit=167999 queue=718564855000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=718564860118 phase=5 hz=21 num=125000 global=718564855000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=719564854 last=719564854 next=720564853 period=5 frac=4090445043 limit=167999 queue=719564854000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=719564854165 phase=18 hz=21 num=125000 global=719564854000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=720564853 last=720564853 next=721564852 period=5 frac=4090445043 limit=167999 queue=720564853000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=720564854165 phase=18 hz=21 num=125000 global=720564853000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=721564852 last=721564852 next=722564851 period=5 frac=4090445043 limit=167999 queue=721564852000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=721564854165 phase=18 hz=21 num=125000 global=721564852000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=722564851 last=722564851 next=723564850 period=5 frac=4090445043 limit=167999 queue=722564851000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=722564854165 phase=18 hz=21 num=125000 global=722564851000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=723564850 last=723564850 next=724564849 period=5 frac=4090445043 limit=167999 queue=723564850000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=723564854165 phase=18 hz=21 num=125000 global=723564850000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=724564849 last=724564849 next=725564848 period=5 frac=4090445043 limit=167999 queue=724564849000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=724564854165 phase=18 hz=21 num=125000 global=724564849000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=725564848 last=725564848 next=726564847 period=5 frac=4090445043 limit=167999 queue=725564848000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=725564848213 phase=10 hz=21 num=125000 global=725564848000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=726564847 last=726564847 next=727564846 period=5 frac=4090445043 limit=167999 queue=726564847000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=726564848213 phase=10 hz=21 num=125000 global=726564847000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=727564846 last=727564846 next=728564845 period=5 frac=4090445043 limit=167999 queue=727564846000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=727564848213 phase=10 hz=21 num=125000 global=727564846000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=728564845 last=728564845 next=729564844 period=5 frac=4090445043 limit=167999 queue=728564845000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=728564848213 phase=10 hz=21 num=125000 global=728564845000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=729564844 last=729564844 next=730564843 period=5 frac=4090445043 limit=167999 queue=729564844000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=729564848213 phase=10 hz=21 num=125000 global=729564844000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=730564843 last=730564843 next=731564842 period=5 frac=4090445043 limit=167999 queue=730564843000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=730564848213 phase=10 hz=21 num=125000 global=730564843000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=731564842 last=731564842 next=732564841 period=5 frac=4090445043 limit=167999 queue=731564842000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=731564842261 phase=2 hz=21 num=125000 global=731564842000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=732564841 last=732564841 next=733564840 period=5 frac=4090445043 limit=167999 queue=732564841000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=732564842261 phase=2 hz=21 num=125000 global=732564841000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=733564840 last=733564840 next=734564839 period=5 frac=4090445043 limit=167999 queue=733564840000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=733564842261 phase=2 hz=21 num=125000 global=733564840000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=734564839 last=734564839 next=735564838 period=5 frac=4090445043 limit=167999 queue=734564839000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=734564842261 phase=2 hz=21 num=125000 global=734564839000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=735564838 last=735564838 next=736564837 period=5 frac=4090445043 limit=167999 queue=735564838000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=735564842261 phase=2 hz=21 num=125000 global=735564838000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=736564837 last=736564837 next=737564836 period=5 frac=4090445043 limit=167999 queue=736564837000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=736564842261 phase=2 hz=21 num=125000 global=736564837000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=737564836 last=737564836 next=738564835 period=5 frac=4090445043 limit=167999 queue=737564836000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=737564836308 phase=15 hz=21 num=125000 global=737564836000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=738564835 last=738564835 next=739564834 period=5 frac=4090445043 limit=167999 queue=738564835000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=738564836308 phase=15 hz=21 num=125000 global=738564835000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=739564834 last=739564834 next=740564833 period=5 frac=4090445043 limit=167999 queue=739564834000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=739564836308 phase=15 hz=21 num=125000 global=739564834000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=740564833 last=740564833 next=741564832 period=5 frac=4090445043 limit=167999 queue=740564833000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=740564836308 phase=15 hz=21 num=125000 global=740564833000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=741564832 last=741564832 next=742564831 period=5 frac=4090445043 limit=167999 queue=741564832000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=741564836308 phase=15 hz=21 num=125000 global=741564832000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=742564831 last=742564831 next=743564830 period=5 frac=4090445043 limit=167999 queue=742564831000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=742564836308 phase=15 hz=21 num=125000 global=742564831000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=743564830 last=743564830 next=744564829 period=5 frac=4090445043 limit=167999 queue=743564830000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=743564830356 phase=7 hz=21 num=125000 global=743564830000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=744564829 last=744564829 next=745564828 period=5 frac=4090445043 limit=167999 queue=744564829000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=744564830356 phase=7 hz=21 num=125000 global=744564829000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=745564828 last=745564828 next=746564827 period=5 frac=4090445043 limit=167999 queue=745564828000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=745564830356 phase=7 hz=21 num=125000 global=745564828000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=746564827 last=746564827 next=747564826 period=5 frac=4090445043 limit=167999 queue=746564827000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=746564830356 phase=7 hz=21 num=125000 global=746564827000 globalPhase=0 halted=1\n[LQEMU_TIMER] bound=1 tid=30144 cpu=0 now=747564826 last=747564826 next=748564825 period=5 frac=4090445043 limit=167999 queue=747564826000\n[LQEMU_CLOCK_TRACE] status=0 bias=0 own=747564830356 phase=7 hz=21 num=125000 global=747564826000 globalPhase=0 halted=1\n[LQEMU_HOST] stop 00000225805AA470 thread=30144\r\n[LQEMU_HOST] fibra encerrando 00000225805AA470 thread=30144\r\n[LQEMU_OWNED] detached owner=30144 slices=16426 instructions=18307885 events=858 idle=54658451 native=24073 rates=9 forwarded=3 bindings=0\n[LQEMU_RUN_COUNTS] zero=30 zeroHalted=25 preStopped=0\n[LQEMU_HOST] owner quiescent 00000225805AA470 thread=30144\r\n[LQEMU_HOST] fibra finalizada 00000225805AA470 thread=30144\r\n[LQEMU_HOST] shutdown 00000225805AA470 thread=30144\r\n[LQEMU_HOST] shutdown pedido 00000225805AA470 thread=30144\r\n[LQEMU_HOST] lqemu_main voltou 0000022580983380 thread=30360\r\n[LQEMU_HOST] main thread joined 00000225805AA470 thread=30144\r\n[LQEMU_HOST] release 00000225805AA470 thread=30144\r\n"
+}

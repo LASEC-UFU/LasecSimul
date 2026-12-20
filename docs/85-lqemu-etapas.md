@@ -7338,3 +7338,60 @@ vinculados por hashes em `2026-12-20-exit-gate-artifacts.json`. EXE/DLL/Core
 de produção permanecem iguais. A tabela pública TCG, criação/destruição,
 save/load, demais produtores e o aceite de desempenho/velocidades continuam
 pendentes. Esta barreira não reduz as **247 pendências de licença**.
+
+### 20/12/2026 — Livre e redução parcial do custo da IRQ
+
+O seletor oferece **1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre**.
+Livre configura `realTimeRate=0` e remove também o limite legado
+`targetStepUs`, quando existente. A indicação de taxa medida continua
+numérica: `0,00x` medido não significa Livre. Os testes do seletor, os 13
+testes de ciclo de vida da extensão e a suíte do Scheduler passaram;
+o teste de troca de taxa inclui também 5x e Livre. Commit `32fc0b5c6`.
+O escopo transversal MCU/ESP32/FPGA/CLP e a preservação dos timestamps de
+gráficos estão registrados no início deste documento. O aceite completo
+desses motores e dos gráficos continua pendente.
+
+No runner experimental, captura inicial e pré-disparo compartilham uma
+aquisição de BQL; classificação da parada, captura final e pós-disparo
+compartilham outra. O snapshot da publicação do relógio é reaproveitado
+somente sem liberação de BQL e sem callbacks nativos entre as operações.
+Após qualquer callback nativo, há nova captura. Não são retirados limites,
+instruções, eventos ou validações do horizonte da fila. A amostragem inicial
+preserva o contrato anterior de aceitar mudanças nativas de frequência
+entre trechos e exige que a borda arredondada não anteceda a fila.
+
+A primeira tentativa desse agrupamento recusou o boot durante uma mudança
+de frequência: comparava fases de taxas diferentes antes da execução.
+A observação recusada foi preservada em
+`2026-12-20-irq-coherent-native-life-*.json/.log`. A versão corrigida passou
+em **590/590 verificações** de ciclo de vida real, em **201/201** de eventos
+legado/racional, e preservou **168/167** de WFI. Novos controles recusam
+preparação falha, fase inválida e relógio anterior à fila sem executar guest.
+
+Os testes de sinais passaram nos **seis modos**, em referência e candidato:
+SysTick, UART, PWM e dead time mantêm as tolerâncias originais. O oráculo
+de frações verificou 48 despertares e 141 timestamps de pinos do candidato,
+incluindo Livre, na grade conservada `125000/21 ps`. Isso não certifica
+todo o transporte de gráficos, FPGA/CLP ou equivalência de todos os eventos.
+Relatórios: `2026-12-20-irq-final-steady-signals-{0,1,index,oracle}.json`.
+
+**A regressão de IRQ a 100 kHz ainda não está corrigida integralmente.**
+No comparativo final sem compilação concorrente, com duas medições de
+quatro segundos por configuração em ordem alternada/invertida, as medianas
+foram **1,19x** no runner anterior, **1,34x** no candidato e **1,56x** na
+referência nativa. O ganho contra o anterior foi **12,65%**, mas o candidato
+ainda ficou **14,15% abaixo da referência**. A variabilidade do hospedeiro
+e o pequeno número de repetições impedem tratar esses valores como garantia.
+`2026-12-20-irq-regression-status.json` conserva explicitamente
+`passed=false` e `performanceRegressionResolved=false`; passar nos testes
+funcionais não encerra a pendência de desempenho.
+
+Instrumentação descartou entradas sem instruções e cálculo do orçamento
+como causas dominantes. LTO ficou opcional no produtor experimental, sem
+ganho sustentado demonstrado; não é ativado por padrão. Atalhos aritméticos
+também foram experimentados e retirados da implementação final por não
+eliminarem a diferença. As observações `irq-completion-*`, `irq-zero-*`,
+`irq-budget-*`, `irq-lto-*`, `irq-quiet-*`, `irq-coherent-*`, `irq-final-*`
+e `irq-clock-fast-*` permanecem como evidência das tentativas, não aceites.
+O candidato retido é o de `2026-12-20-irq-coherent-rate-build.json`.
+EXE/DLL/Core de produção e as 247 pendências de licença permanecem iguais.

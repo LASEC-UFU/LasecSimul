@@ -11,9 +11,12 @@ if (process.env.LASECSIMUL_QEMU_INPROC !== "fiber" || process.env.LASECSIMUL_ESP
   throw new Error("in-process fiber and explicit exact timing required");
 const output = option("saida");
 if (!output) throw new Error("--saida required");
+const factors = option("factors", "1,1.5,2,2.5,3").split(",").map(Number);
+if (!factors.length || factors.some(f => ![0, 1, 1.5, 2, 2.5, 3].includes(f)) || new Set(factors).size !== factors.length)
+  throw new Error("--factors must select distinct fixed factors or 0 (Livre)");
 const sha = p => createHash("sha256").update(readFileSync(p)).digest("hex");
 const qemu = resolve(option("qemu-arm"));
-const report = { passed: false, requestedFactors: [1, 1.5, 2, 2.5, 3], runs: [], checks: [],
+const report = { passed: false, requestedFactors: factors, runs: [], checks: [],
   scope: "One connected STM32, same firmware and dynamic pacing: virtual SysTick, UART and complementary PWM pin intervals. No audio/DMA/multiple-board or achieved-rate acceptance.",
   fixtureSha256: sha(fileURLToPath(import.meta.url)),
   boardFixtureSha256: sha(join(root, "scripts/lib/stm32-board.mjs")),

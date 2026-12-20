@@ -7,14 +7,40 @@
 #include "arm_events.h"
 #include "event_budget.h"
 
-static LqEventStatus dispatch(LqEvents *q, LqTime edge, size_t limit, size_t *fired,
-                              const LqTcgArmEventHooks *hooks)
+static LqEventStatus dispatch_locked(LqEvents *q, LqTime edge, size_t limit, size_t *fired,
+                                     const LqTcgArmEventHooks *hooks)
 {
-    bql_lock();
-    LqEventStatus status = hooks && hooks->dispatch ? hooks->dispatch(hooks->opaque, q, edge, limit, fired) :
-                                                    lq_events_run(q, edge, limit, fired);
-    bql_unlock();
-    return status;
+    g_assert(bql_locked());
+    return hooks && hooks->dispatch ? hooks->dispatch(hooks->opaque, q, edge, limit, fired) :
+                                    lq_events_run(q, edge, limit, fired);
+}
+typedef struct Completion {
+    LqEvents *queue;
+    LqClock *clock;
+    size_t event_limit;
+    const LqTcgArmEventHooks *hooks;
+    LqTcgArmEventResult *answer;
+} Completion;
+static void completed(void *opaque, CPUState *cpu, const LqRunResult *run, int status)
+{
+    Completion *c = opaque;
+    LqClock after = *c->clock;
+    LqTime edge;
+    g_assert(bql_locked());
+    if (c->hooks && c->hooks->refresh) {
+        c->answer->clock_status = c->hooks->refresh(c->hooks->opaque, cpu, &after);
+        if (!c->answer->clock_status && (!lq_clock_edge(&after, 0, &edge) ||
+            lq_clock_compare(&after, c->clock) < 0 || edge < c->queue->now)) c->answer->clock_status = -ERANGE;
+        if (c->answer->clock_status) return;
+    } else if (!lq_clock_advance(&after, run->cycles) || !lq_clock_edge(&after, 0, &edge)) {
+        g_error("ARM event clock overflow after bounded execution");
+    }
+    *c->clock = after;
+    if (!status) {
+        size_t fired = 0;
+        c->answer->queue_status = dispatch_locked(c->queue, edge, c->event_limit - c->answer->fired, &fired, c->hooks);
+        c->answer->fired += fired;
+    }
 }
 int lq_tcg_arm_run_events_hooked(LqTcgArmRunner *runner, LqEvents *q, LqClock *clock,
                          uint64_t limit, size_t event_limit,
@@ -33,8 +59,19 @@ int lq_tcg_arm_run_events_hooked(LqTcgArmRunner *runner, LqEvents *q, LqClock *c
         !lq_clock_edge(clock, 0, &edge) || q->now < 0 || q->now > edge) return -EINVAL;
 
     LqTcgArmEventResult answer = {0};
-    answer.queue_status = dispatch(q, edge, event_limit, &answer.fired, hooks);
+    bql_lock();
+    if (hooks && hooks->prepare) {
+        LqClock prepared = *clock;
+        answer.clock_status = hooks->prepare(hooks->opaque, cpu, &prepared);
+        if (!answer.clock_status && (!lq_clock_edge(&prepared, 0, &edge) ||
+            edge < q->now)) answer.clock_status = -ERANGE;
+        if (answer.clock_status) {bql_unlock();*out = answer;return 0;}
+        *clock = prepared;
+    }
+    answer.queue_status = dispatch_locked(q, edge, event_limit, &answer.fired, hooks);
+    bql_unlock();
     if (answer.queue_status != LQ_EVENT_OK) {*out = answer;return 0;}
+    int64_t budget_start = hooks && hooks->budget_profile_us ? g_get_monotonic_time() : 0;
     uint64_t bounded = MIN(limit, (uint64_t)cpu->icount_budget);
     LqTime next = lq_events_next(q);
     if (next != LQ_TIME_NEVER) bounded = MIN(bounded, lq_clock_cycles_to(clock, next));
@@ -47,26 +84,14 @@ int lq_tcg_arm_run_events_hooked(LqTcgArmRunner *runner, LqEvents *q, LqClock *c
     answer.time_exhausted = limit && cpu->icount_budget && !representable;
     answer.counter_exhausted = limit && cpu->icount_budget && io->cycles == UINT64_MAX;
     if (answer.time_exhausted || answer.counter_exhausted) {*out = answer;return 0;}
-    int status = lq_tcg_arm_run_resolved(runner, bounded, execute, &answer.run);
+    if (hooks && hooks->budget_profile_us) *hooks->budget_profile_us += g_get_monotonic_time() - budget_start;
+    Completion completion = {q, clock, event_limit, hooks, &answer};
+    int status = lq_tcg_arm_run_resolved_complete(runner, bounded, execute, completed, &completion, &answer.run);
     /* All native context/counter checks were preflighted before dispatch.
      * Event callbacks must preserve that execution context and clock rate. */
     if (status < 0) g_error("ARM event callback changed the prepared execution context");
     answer.ran = true;
     g_assert(answer.run.result.cycles <= bounded);
-    LqClock after = *clock;
-    if (hooks && hooks->refresh) {
-        bql_lock();answer.clock_status = hooks->refresh(hooks->opaque, cpu, &after);bql_unlock();
-        if (!answer.clock_status && (!lq_clock_edge(&after, 0, &edge) ||
-            lq_clock_compare(&after, clock) < 0 || edge < q->now)) answer.clock_status = -ERANGE;
-        if (answer.clock_status) {*out = answer;return status;}
-    } else if (!lq_clock_advance(&after, answer.run.result.cycles) ||
-               !lq_clock_edge(&after, 0, &edge)) g_error("ARM event clock overflow after bounded execution");
-    *clock = after;
-    if (!status) {
-        size_t fired = 0;
-        answer.queue_status = dispatch(q, edge, event_limit - answer.fired, &fired, hooks);
-        answer.fired += fired;
-    }
     *out = answer;
     return status;
 }

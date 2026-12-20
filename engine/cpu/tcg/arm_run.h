@@ -42,4 +42,11 @@ int lq_tcg_arm_run_prepared(LqTcgArmRunner *runner, uint64_t limit,
  */
 int lq_tcg_arm_run_resolved(LqTcgArmRunner *runner, uint64_t limit,
                            int (*execute)(CPUState *), LqTcgArmRunResult *result);
+/* Optional completion under the same BQL acquisition that composes the stop
+ * result. CPU/IO accounting is complete. status is 0 for a known stop or 1 for
+ * a native service; callback must not execute/reenter or destroy the CPU.
+ * This lets event/clock completion remain one owner transaction. */
+typedef void (*LqTcgArmCompletion)(void *, CPUState *, const LqRunResult *, int status);
+int lq_tcg_arm_run_resolved_complete(LqTcgArmRunner *, uint64_t,
+                                    int (*)(CPUState *), LqTcgArmCompletion, void *, LqTcgArmRunResult *);
 #endif

@@ -1,0 +1,2 @@
+# Runtime evidence is hashed as bytes; preserve original line endings.
+2026-12-20-irq-* -text whitespace=cr-at-eol

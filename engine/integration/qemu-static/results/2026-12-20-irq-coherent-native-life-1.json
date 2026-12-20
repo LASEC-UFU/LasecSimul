@@ -1,0 +1,130 @@
+{
+  "scope": "experimental translator context/pool/map/argument retirement; CPUs, RAM, other metadata and module remain",
+  "passed": false,
+  "rounds": 6,
+  "rcuStop": true,
+  "rcuSelftest": true,
+  "tcgRelease": true,
+  "tcgReleaseRequested": true,
+  "cpuTcgRelease": true,
+  "cpuTcgReleaseRequested": true,
+  "cpuTcgSelftest": true,
+  "checks": [
+    {
+      "label": "firmware loaded before first virtual step",
+      "passed": true
+    },
+    {
+      "label": "negotiated cleanup creates an owner to service I/O even without guest execution",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU callback thread joined",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU executable cache released",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU I/O cleanup returned before transport retirement",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU negotiated owner parks, services I/O and detaches after cleanup",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU both synchronous I/O owner requests returned",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU I/O cleanup before final RCU join",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU CPU work serviced before fiber exit",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU async/exclusive/nested work and synchronous caller completed",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU CPU tables retired before RCU join",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU repeated CPU cleanup safe",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU context release has all prerequisites",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU contexts retired after successful code release",
+      "passed": true
+    },
+    {
+      "label": "never-started vCPU shared storage and repeated release safe",
+      "passed": true
+    },
+    {
+      "passed": false,
+      "error": "Conexão com Core encerrada inesperadamente"
+    }
+  ],
+  "binary": {
+    "exe": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\dist-owned-runner-20\\qemu-system-arm.exe",
+    "exeSha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "dllSha256": "b84c7a3eb066dd193b275e605653435111435b4016eeeb01e6786f5b2bc06cdd"
+  },
+  "coreSha256": "bc3c4c40234184f395a0ba68b26dada49337e2cfd8844e42303f4f6c792499ec",
+  "stoppedLogs": [
+    "[LasecSimul] execution=deterministic-icount shift=4\n[LasecSimul] timing=exact no-instruction-dilation\n[LasecSimul] arena=v5 negotiated (default; rollback: LASECSIMUL_QEMU_ARENA_VERSION=3)\n[LasecSimul] transport=vnext_b\n[LasecSimul] network=disabled; no NIC/backend will be created\n[LasecSimul] vNext-B mapping/events attached\n[LQEMU] bitband=owned SRAM aligned words; peripheral/subword legacy\n[LQEMU] tlb=owned physical backing; RAMBlock metadata retained\n[LQEMU] storage alias=boot target=flash\n[LQEMU] storage=owned region=boot base=0x00000000 bytes=1048576\n[LQEMU] storage=owned region=ccm base=0x10000000 bytes=65536\n[LQEMU] storage=owned region=flash base=0x08000000 bytes=1048576\n[LQEMU] storage=owned region=options base=0x1fffc000 bytes=4096\n[LQEMU] storage=owned region=sram base=0x20000000 bytes=131072\n[LQEMU] storage=owned region=system base=0x1fff0000 bytes=32768\n[LQEMU] memory=owned DBGMCU mapped generic=0 descriptor=stm32f405rg descriptor_format=2\n[LQEMU] owned physical bus shared: storage and DBGMCU\n[LQEMU] clock=rational-ps\n[LasecSimul] lockstep=exact (icount clock held at every Core sync)\n[LQEMU] CPU owner parked for I/O cleanup; guest execution stopped\n[LQEMU] I/O cleanup CPU request phase=1 returned=1\n[LQEMU] I/O services cleaned transport=vnext timers=0 doorbellWatch=0 vmHandler=0\n[LQEMU] I/O cleanup CPU request phase=2 returned=1\n[LQEMU] CPU work drained initial=3 synchronous=1 exclusive=1 observedPending=0\n[LQEMU] CPU work drain selftest async=2 exclusive=1 synchronous=1 returned=1 pending=0\n[LQEMU] TCG owner context detached\n[LQEMU] vcpu fiber exited; RCU reader detached\n[LQEMU] I/O cleanup and CPU owner detach synchronized\n[LQEMU] CPU TCG resources retired bytes=7864384 cpus=1; RCU drain required\n[LQEMU] CPU TCG repeated cleanup selftest passed\n[LQEMU] RCU recursive drain selftest callbacks=128\n[LQEMU] RCU callbacks drained and thread joined; pending=0\n[LQEMU] TCG executable cache released bytes=134217728; JIT unregistered\n[LQEMU] TCG contexts released contexts=1 pools=0 tables=0 knownBytes=37452\n[LQEMU] TCG context shared-storage selftest passed\n[LQEMU] TCG context repeated cleanup selftest passed\n[LQEMU] owned storage retained: RAMBlock/device teardown pending\n[LQEMU] owned TLB fills=0 regions=0x00000000\n[LQEMU] owned SRAM bitband reads=0 writes=0\n[LQEMU] owned MMIO released cpu_reads=0 cpu_writes=0 last_cycle=0\n[LQEMU] o laço principal terminou (0)\n"
+  ],
+  "firmwareTests": [],
+  "expectFirmwareTests": true,
+  "expectExitGateProbe": false,
+  "expectMainJoin": true,
+  "expectContextRelease": true,
+  "contextReleaseRequested": true,
+  "contextSelftest": true,
+  "expectOwnerCleanup": true,
+  "ownerCleanupSelftest": true,
+  "expectCpuWorkDrain": true,
+  "cpuWorkSelftest": true,
+  "expectIoCleanup": true,
+  "ioCleanupRequested": true,
+  "fixtureSha256": "67c3f19db637c6445718e0d85af556766d0cc979b16717dea531203a239fcdd5",
+  "logSha256": "36334742521ab78e537698f2c897d22c798aeac2f76f2d30805821dfd24f5342",
+  "lifecycle": [
+    "[LQEMU_HOST] start 000001823B0E5F00 thread=17424",
+    "[LQEMU_HOST] carregou 00007FFF9C6B0000 thread=17424",
+    "[LQEMU_HOST] lqemu_main entra 000001823B30A830 thread=2300",
+    "[LQEMU_HOST] stop 000001823B0E5F00 thread=25724",
+    "[LQEMU_HOST] fibra criada 00000182469803E0 thread=25724",
+    "[LQEMU_HOST] fibra encerrando 000001823B0E5F00 thread=25724",
+    "[LQEMU_HOST] owner quiescent 000001823B0E5F00 thread=25724",
+    "[LQEMU_HOST] fibra finalizada 000001823B0E5F00 thread=25724",
+    "[LQEMU_HOST] shutdown 000001823B0E5F00 thread=25724",
+    "[LQEMU_HOST] shutdown pedido 000001823B0E5F00 thread=25724",
+    "[LQEMU_HOST] lqemu_main voltou 000001823B30A830 thread=2300",
+    "[LQEMU_HOST] main thread joined 000001823B0E5F00 thread=25724",
+    "[LQEMU_HOST] release 000001823B0E5F00 thread=25724",
+    "[LQEMU_HOST] stop 000001823B0E5F00 thread=17424",
+    "[LQEMU_HOST] release 000001823B0E5F00 thread=17424",
+    "[LQEMU_HOST] destrutor 000001823B0E5F00 thread=17424",
+    "[LQEMU_HOST] release 000001823B0E5F00 thread=17424",
+    "[LQEMU_HOST] start 000001823B02B840 thread=17424",
+    "[LQEMU_HOST] carregou 00007FFF99C80000 thread=17424",
+    "[LQEMU_HOST] lqemu_main entra 000001823B30BB70 thread=26684",
+    "[LQEMU_HOST] fibra criada 00000182471E8F80 thread=25724"
+  ],
+  "ownedLifecycle": [
+    "[LQEMU_OWNED] attached owner=25724 clock=rational SysTick=Core",
+    "[LQEMU_OWNED] refused at execution slice status=-34"
+  ],
+  "exitGateLifecycle": []
+}

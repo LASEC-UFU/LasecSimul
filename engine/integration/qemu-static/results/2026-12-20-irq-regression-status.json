@@ -1,0 +1,35 @@
+{
+  "passed": false,
+  "performanceRegressionResolved": false,
+  "functionalChecksPassed": true,
+  "rates": {
+    "candidate": [
+      1.4137311321683652,
+      1.2613690800869994
+    ],
+    "previous": [
+      1.2028148493600133,
+      1.1719099174911674
+    ],
+    "native": [
+      1.5666490637681727,
+      1.5492010041643685
+    ]
+  },
+  "medianRates": {
+    "candidate": 1.3375501061276824,
+    "previous": 1.1873623834255902,
+    "native": 1.5579250339662707
+  },
+  "candidateVsNativeRatio": 0.8585458715702495,
+  "improvementOverPreviousPercent": 12.648853020658635,
+  "allowedNativeShortfallFraction": 0.05,
+  "productionUnchanged": true,
+  "buildReportSha256": "26d7198579a6eb8ce746701ccf0f99815d75cf0cb33978c2ad6fc149abb4ea0d",
+  "lifecycleReportSha256": "1897c6fdff15f6aa8c17e58e7d745c6895f8e4fff44b34a3d50e49e12a8b5cd1",
+  "signalOracleSha256": "1c6fdf329055a0cbccb0097cd7acaaabe1c6b171ade404f86e9a2ca28975275d",
+  "speedIndexSha256": "c5d2a9fb9d3c9c3000284e3a07323ef719cad78310b74d80d25ab3a8c8a6cde9",
+  "candidateDllSha256": "ca58c53dd15ddd36d30aa55f74f1c35e9dca62f751aaf86de9688398909995cc",
+  "candidateCoreSha256": "bc3c4c40234184f395a0ba68b26dada49337e2cfd8844e42303f4f6c792499ec",
+  "scope": "Partial overhead reduction only. IRQ100k regression remains mandatory and unresolved. Opt-in experimental runner, no production promotion or whole-system/FPGA/CLP/chart acceptance."
+}

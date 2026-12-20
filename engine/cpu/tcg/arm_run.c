@@ -37,8 +37,9 @@ bool lq_tcg_arm_runner_request_exit(LqTcgArmRunner *runner)
     return runner && lq_tcg_exit_gate_request(&runner->exit_gate);
 }
 
-int lq_tcg_arm_run_prepared(LqTcgArmRunner *runner, uint64_t limit,
-                           int (*execute)(CPUState *), LqTcgArmRunResult *result)
+static int run_prepared(LqTcgArmRunner *runner, uint64_t limit,
+                       int (*execute)(CPUState *), LqTcgArmCompletion complete, void *opaque,
+                       LqTcgArmRunResult *result)
 {
     if (!runner || !runner->io || !result || !owner(runner->io->cpu) ||
         bql_locked()) {
@@ -92,9 +93,15 @@ int lq_tcg_arm_run_prepared(LqTcgArmRunner *runner, uint64_t limit,
             answer.result.stop = LQ_STOP_EXIT;
         }
     }
+    if (complete) complete(opaque, cpu, &answer.result, answer.has_stop ? 0 : 1);
     bql_unlock();
     *result = answer;
     return answer.has_stop ? 0 : 1;
+}
+int lq_tcg_arm_run_prepared(LqTcgArmRunner *runner, uint64_t limit,
+                           int (*execute)(CPUState *), LqTcgArmRunResult *result)
+{
+    return run_prepared(runner, limit, execute, NULL, NULL, result);
 }
 
 typedef struct LqAtomicScope {
@@ -122,18 +129,24 @@ static int execute_resolved(CPUState *cpu)
     }
 }
 
-int lq_tcg_arm_run_resolved(LqTcgArmRunner *runner, uint64_t limit,
-                           int (*execute)(CPUState *), LqTcgArmRunResult *result)
+int lq_tcg_arm_run_resolved_complete(LqTcgArmRunner *runner, uint64_t limit,
+                                    int (*execute)(CPUState *), LqTcgArmCompletion complete,
+                                    void *opaque, LqTcgArmRunResult *result)
 {
     if (!execute || atomic_scope) {
         return -EINVAL;
     }
     LqAtomicScope scope = {.runner = runner, .execute = execute};
     atomic_scope = &scope;
-    int status = lq_tcg_arm_run_prepared(runner, limit, execute_resolved, result);
+    int status = run_prepared(runner, limit, execute_resolved, complete, opaque, result);
     atomic_scope = NULL;
     if (status >= 0) {
         result->atomic_services = scope.services;
     }
     return status;
+}
+int lq_tcg_arm_run_resolved(LqTcgArmRunner *runner, uint64_t limit,
+                           int (*execute)(CPUState *), LqTcgArmRunResult *result)
+{
+    return lq_tcg_arm_run_resolved_complete(runner, limit, execute, NULL, NULL, result);
 }

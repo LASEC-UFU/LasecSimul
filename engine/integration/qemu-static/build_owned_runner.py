@@ -50,7 +50,7 @@ def build(args):
 
     def compile_file(path,entry,label,extra=None):
         obj=dist/(label+'.obj');command=list(entry.get('arguments') or shlex.split(entry['command']))
-        command[1:1]=['-I'+str(ROOT/'engine/core/include'),'-I'+str(own),*(extra or [])]
+        command[1:1]=['-I'+str(ROOT/'engine/core/include'),'-I'+str(own),*(['-flto'] if args.lto else []),*(extra or [])]
         for flag,value in [('-c',str(path)),('-o',str(obj)),('-MF',str(obj)+'.d'),('-MQ',str(obj))]:
             if flag in command:command[command.index(flag)+1]=value
         subprocess.run(command,cwd=entry['directory'],check=True)
@@ -149,6 +149,7 @@ def build(args):
     command=['cc','-m64','-shared','@'+str(rsp),*flags,'-Wl,-Map,'+str(link_map),'-Wl,--wrap=icount_set_ps_per_inst',
              '-Wl,--wrap=icount_set_time_dilation','-o',str(dist/'lqemu-arm.dll')]
     if args.gate_probe: command.append('-Wl,--wrap=lq_tcg_request_exit')
+    if args.lto: command.append('-flto')
     subprocess.run(command,cwd=base,check=True)
     if Path(archive_timer).name in link_map.read_text(errors='replace'):
         raise ValueError('retained timer archive member was unexpectedly linked alongside override')
@@ -170,7 +171,7 @@ def build(args):
                 replacedObjects={p:fingerprint[p] for p in replaced},sources=sources,ownSources={p.relative_to(ROOT).as_posix():sha(p) for p in own_files},
                 overriddenArchiveMember={archive_timer:archive_timer_sha},linkMapSha256=sha(link_map),
                 objects={p.name:sha(p) for p in compiled},commands=commands,linkCommand=command,dependencies=deps,
-                builderSha256=sha(Path(__file__)),compilerSha256=sha(Path(shutil.which('cc'))),
+                lto=args.lto,builderSha256=sha(Path(__file__)),compilerSha256=sha(Path(shutil.which('cc'))),
                 ownSourceSnapshot=str(snapshot),
                 baseObjectsSha256=hashlib.sha256(json.dumps(fingerprint,sort_keys=True).encode()).hexdigest(),rrEdits=edits,timerEdits=edits_timer,systickEdits=systick_edits)
     (dist/'owned-runner-build.json').write_text(json.dumps(report,indent=2)+'\n')
@@ -181,4 +182,5 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ['build','dist','acceptance','inventory','output']:p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--gate-probe',action='store_true',help='test-only held request across the native owner-fiber yield')
+    p.add_argument('--lto',action='store_true',help='optimize composed units together without changing the accepted base objects')
     build(p.parse_args())

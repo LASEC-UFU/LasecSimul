@@ -43,6 +43,12 @@ typedef struct LqTcgArmEventHooks {
     LqTcgArmClockRefresh refresh;
     LqTcgArmEventDispatch dispatch;
     void *opaque;
+    uint64_t *budget_profile_us; /* optional owner-only host-time diagnostic */
+    /* Optional authoritative owner/BQL sample immediately before pre-dispatch,
+     * including native rate changes between slices. Its rounded edge must not
+     * precede queue time. A failure is
+     * reported in clock_status without running queue callbacks or the CPU. */
+    LqTcgArmClockRefresh prepare;
 } LqTcgArmEventHooks;
 /* Dispatch hooks run under BQL and must preserve event timestamps/order,
  * limits and owner context. They may merge a retained timer queue. */

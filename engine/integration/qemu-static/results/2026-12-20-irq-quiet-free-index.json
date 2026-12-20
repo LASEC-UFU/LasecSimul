@@ -1,0 +1,53 @@
+{
+  "scope": "Sequential no build concurrency",
+  "runs": [
+    {
+      "dist": 19,
+      "enabled": 1,
+      "rate": 1.156330368984278,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-quiet-free-0-dist19-enabled1.json"
+    },
+    {
+      "dist": 19,
+      "enabled": 0,
+      "rate": 1.5304878142994576,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-quiet-free-1-dist19-enabled0.json"
+    },
+    {
+      "dist": 13,
+      "enabled": 1,
+      "rate": 1.1204019002807684,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-quiet-free-2-dist13-enabled1.json"
+    },
+    {
+      "dist": 18,
+      "enabled": 1,
+      "rate": 1.1880586453993185,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-quiet-free-3-dist18-enabled1.json"
+    },
+    {
+      "dist": 13,
+      "enabled": 1,
+      "rate": 1.1122309385787434,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-quiet-free-4-dist13-enabled1.json"
+    },
+    {
+      "dist": 19,
+      "enabled": 0,
+      "rate": 1.495569325143332,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-quiet-free-5-dist19-enabled0.json"
+    },
+    {
+      "dist": 18,
+      "enabled": 1,
+      "rate": 1.102965916199249,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-quiet-free-6-dist18-enabled1.json"
+    },
+    {
+      "dist": 19,
+      "enabled": 1,
+      "rate": 1.1480914064057803,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-quiet-free-7-dist19-enabled1.json"
+    }
+  ]
+}

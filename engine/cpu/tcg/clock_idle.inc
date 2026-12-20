@@ -86,13 +86,14 @@ int lq_tcg_clock_idle_native(CPUState *cpu, const LqClock *expected, const LqClo
 {
     return clock_idle_transaction(cpu, expected, after, global_ps, apply, true);
 }
-int lq_tcg_clock_publish_completed(CPUState *cpu)
+int lq_tcg_clock_publish_completed_sample(CPUState *cpu, LqTcgClockSample *out)
 {
+    if (!out) return -EINVAL;
     LqTcgClockSample sample;
     int status = lq_tcg_clock_capture(cpu, &sample);
     if (status) return status;
     if (sample.mode != LQ_TCG_CLOCK_RATIONAL) return -ENOTSUP;
-    if (lq_clock_compare(&sample.own, &sample.global) <= 0) return 0;
+    if (lq_clock_compare(&sample.own, &sample.global) <= 0) {*out = sample;return 0;}
     CPUState *other;
     CPU_FOREACH(other) {
         if (other == cpu || !icount_cpu_on_timeline(other)) continue;
@@ -105,5 +106,13 @@ int lq_tcg_clock_publish_completed(CPUState *cpu)
     lq_clock_store(&lq_global_clock, &sample.own);
     icount_global_ns = lq_clock_projection(&sample.own);
     seqlock_write_unlock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
+    sample.global = sample.own;
+    sample.reported_global_ns = sample.own.now_ps / 1000 + sample.bias_ns;
+    *out = sample;
     return 0;
+}
+int lq_tcg_clock_publish_completed(CPUState *cpu)
+{
+    LqTcgClockSample sample;
+    return lq_tcg_clock_publish_completed_sample(cpu, &sample);
 }

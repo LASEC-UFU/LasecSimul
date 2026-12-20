@@ -1,0 +1,90 @@
+{
+  "runs": [
+    {
+      "mode": 0,
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-speed-signals.mjs",
+        "--core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\core-gate-dist\\lasecsimul-core-gate.exe",
+        "--qemu-arm",
+        "C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/dist-owned-runner-21/qemu-system-arm.exe",
+        "--factors",
+        "1,1.5,2,2.5,3,0",
+        "--saida",
+        "engine\\integration\\qemu-static\\results\\2026-12-20-irq-final-steady-signals-0.json"
+      ],
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_CLOCK": "rational",
+        "LASECSIMUL_LQEMU_OWNED_RUNNER": "0",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_RCU_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned",
+        "LASECSIMUL_ESP32_TIMING": "exact",
+        "LASECSIMUL_LQEMU_OWNED_PROFILE": "0",
+        "LASECSIMUL_LQEMU_TIMER_TRACE": "1",
+        "LASECSIMUL_LQEMU_TIMER_TRACE_FROM_NS": "700000000"
+      },
+      "returncode": 0,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-final-steady-signals-0.json",
+      "sha256": "0efba8e9b51966e648eaae3e0fb70e3b98f73f45be5dcbd07b4aabbe98535ede"
+    },
+    {
+      "mode": 1,
+      "command": [
+        "node",
+        "engine/benchmarks/lib/stm32-speed-signals.mjs",
+        "--core",
+        "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\core-gate-dist\\lasecsimul-core-gate.exe",
+        "--qemu-arm",
+        "C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/dist-owned-runner-21/qemu-system-arm.exe",
+        "--factors",
+        "1,1.5,2,2.5,3,0",
+        "--saida",
+        "engine\\integration\\qemu-static\\results\\2026-12-20-irq-final-steady-signals-1.json"
+      ],
+      "environment": {
+        "LASECSIMUL_QEMU_INPROC": "fiber",
+        "LASECSIMUL_LQEMU_TRACE": "1",
+        "LASECSIMUL_LQEMU_CLOCK": "rational",
+        "LASECSIMUL_LQEMU_OWNED_RUNNER": "1",
+        "LASECSIMUL_LQEMU_RCU_STOP": "1",
+        "LASECSIMUL_LQEMU_RCU_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_RELEASE": "1",
+        "LASECSIMUL_LQEMU_CPU_TCG_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE": "1",
+        "LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_CPU_WORK_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_IO_CLEANUP": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO": "1",
+        "LASECSIMUL_LQEMU_DRAIN_THROUGH_IO_SELFTEST": "1",
+        "LASECSIMUL_LQEMU_MEMORY": "owned",
+        "LASECSIMUL_LQEMU_STORAGE": "owned",
+        "LASECSIMUL_LQEMU_TLB": "owned",
+        "LASECSIMUL_LQEMU_BITBAND": "owned",
+        "LASECSIMUL_ESP32_TIMING": "exact",
+        "LASECSIMUL_LQEMU_OWNED_PROFILE": "0",
+        "LASECSIMUL_LQEMU_TIMER_TRACE": "1",
+        "LASECSIMUL_LQEMU_TIMER_TRACE_FROM_NS": "700000000"
+      },
+      "returncode": 0,
+      "report": "engine\\integration\\qemu-static\\results\\2026-12-20-irq-final-steady-signals-1.json",
+      "sha256": "184fd92c02371d99b1b7909347d44f48507acf7bbea26e5d30bcfab29912b4b7"
+    }
+  ]
+}

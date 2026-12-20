@@ -69,6 +69,19 @@ static void capture(CPUState *cpu)
     else CHECK(sample.legacy_own_ns*1000.0==clock_model.now_ps && !clock_model.phase);
 }
 static int forbidden_execute(CPUState *cpu) { CHECK(false);return EXCP_INTERRUPT; }
+static int refused_prepare(void *opaque, CPUState *cpu, LqClock *clock)
+{
+    CHECK(bql_locked() && current_cpu == cpu && !cpu->running);
+    return -EAGAIN;
+}
+static int invalid_prepare(void *opaque, CPUState *cpu, LqClock *clock)
+{
+    CHECK(bql_locked());clock->phase = clock->hz;return 0;
+}
+static int rewind_prepare(void *opaque, CPUState *cpu, LqClock *clock)
+{
+    CHECK(bql_locked());clock->now_ps = 0;return 0;
+}
 static void stop_event(LqEvents *q,LqEvent *e,void *opaque) { CHECK(lq_events_stop(q)); }
 static void guards(CPUState *cpu)
 {
@@ -85,6 +98,17 @@ static void guards(CPUState *cpu)
     LqEvents local;LqEvent *slots[1],stop;
     CHECK(lq_events_init(&local,slots,1,0));lq_event_init(&stop,stop_event,NULL);
     CHECK(lq_events_schedule(&local,&stop,0,0)==LQ_EVENT_OK);
+    LqTcgArmEventHooks hooks = {.prepare = refused_prepare};
+    CHECK(lq_tcg_arm_run_events_hooked(&runner,&local,&clock_model,1,1,forbidden_execute,&hooks,&out)==0);
+    CHECK(out.clock_status == -EAGAIN && !out.ran && !out.fired && local.count == 1);
+    hooks.prepare = invalid_prepare;
+    CHECK(lq_tcg_arm_run_events_hooked(&runner,&local,&clock_model,1,1,forbidden_execute,&hooks,&out)==0);
+    CHECK(out.clock_status == -ERANGE && !out.ran && !out.fired && local.count == 1 && !clock_model.now_ps && !clock_model.phase);
+    LqEvents future;LqEvent *future_slots[1];LqClock future_clock = clock_model;
+    future_clock.now_ps = 1000;CHECK(lq_events_init(&future,future_slots,1,1000));
+    hooks.prepare = rewind_prepare;
+    CHECK(lq_tcg_arm_run_events_hooked(&runner,&future,&future_clock,1,1,forbidden_execute,&hooks,&out)==0);
+    CHECK(out.clock_status == -ERANGE && !out.ran && !out.fired && future.now == 1000 && future_clock.now_ps == 1000);
     CHECK(lq_tcg_arm_run_events(&runner,&local,&clock_model,1,0,forbidden_execute,&out)==0);
     CHECK(!out.ran && !out.fired && out.queue_status==LQ_EVENT_LIMIT && local.count==1);
     CHECK(lq_tcg_arm_run_events(&runner,&local,&clock_model,1,1,forbidden_execute,&out)==0);

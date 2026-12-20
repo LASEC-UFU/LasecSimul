@@ -29,4 +29,7 @@ int lq_tcg_clock_idle_native(CPUState *, const LqClock *expected, const LqClock 
  * or instruction charge. Caller immediately services timers; slower CPUs bound
  * the frontier. This is not idle warp to an arbitrary future timestamp. */
 int lq_tcg_clock_publish_completed(CPUState *);
+/* Also returns the exact snapshot after publication. Valid for reuse only
+ * while the caller retains BQL and no clock writer/callback has run. */
+int lq_tcg_clock_publish_completed_sample(CPUState *, LqTcgClockSample *);
 #endif

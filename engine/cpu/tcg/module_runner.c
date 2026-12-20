@@ -27,12 +27,14 @@ static struct {
     unsigned native_depth;
     size_t dispatch_limit, dispatched;
     bool dispatching;
-    bool publish_completion;
+    LqTcgClockSample dispatch_sample;
+    bool dispatch_sample_valid;
     int64_t bias;
     uint64_t slices, instructions, events, idle_cycles, native_dispatches, changes;
     uint64_t forwarded;
+    uint64_t zero_runs, zero_halted, pre_stops;
     bool profile;
-    struct { uint64_t run, tcg, idle, dispatch, capture, runs, idles, dispatches, captures; } perf;
+    struct { uint64_t run, tcg, idle, dispatch, capture, budget, runs, idles, dispatches, captures; } perf;
     bool ready, stopped;
 } module;
 
@@ -103,26 +105,28 @@ static void write_host(void *o, uint32_t a, uint32_t v, unsigned s, uint64_t c, 
 {
     fail("unmapped host write", -ENOTSUP);
 }
-static int refresh(void *opaque, CPUState *cpu, LqClock *out)
+static int sample_clock(CPUState *cpu, LqClock *out, bool publish)
 {
     LqTcgClockSample sample;
     int64_t before = profile_begin();
-    int status = lq_tcg_clock_capture(cpu, &sample);
+    int status = publish ? lq_tcg_clock_publish_completed_sample(cpu, &sample) :
+                           lq_tcg_clock_capture(cpu, &sample);
     profile_end(&module.perf.capture, before);
     if (module.profile) ++module.perf.captures;
     if (status) return status;
     if (sample.mode != LQ_TCG_CLOCK_RATIONAL || sample.bias_ns != module.bias) return -EXDEV;
-    module.publish_completion = lq_clock_compare(&sample.own, &module.clock) > 0;
+    module.dispatch_sample = sample;
+    module.dispatch_sample_valid = true;
     *out = sample.own;
     return 0;
 }
-static void sync_clock(void)
+static int refresh(void *opaque, CPUState *cpu, LqClock *out)
 {
-    LqClock sample;LqTime edge;
-    int status = refresh(NULL, module.cpu, &sample);
-    if (status || !lq_clock_edge(&sample, 0, &edge) || edge < module.queue.now)
-        fail("clock capture", status ? status : -ERANGE);
-    module.clock = sample;
+    return sample_clock(cpu, out, true);
+}
+static int prepare(void *opaque, CPUState *cpu, LqClock *out)
+{
+    return sample_clock(cpu, out, false);
 }
 static int64_t timer_now(void *opaque)
 {
@@ -202,15 +206,16 @@ static LqEventStatus merged_dispatch(void *opaque, LqEvents *q, LqTime edge, siz
 {
     int64_t before = profile_begin();
     int status = 0;
-    if (module.publish_completion) {
-        status = lq_tcg_clock_publish_completed(module.cpu);module.publish_completion = false;
-        if (status) fail("completed clock", status);
-    }
+    g_assert(module.dispatch_sample_valid);
+    LqTcgClockSample sample = module.dispatch_sample;
+    bool sampled = true;
+    module.dispatch_sample_valid = false;
     g_assert(!module.dispatching);
     module.dispatching = true;module.dispatch_limit = limit;module.dispatched = 0;
-    if (qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL)) ++module.native_dispatches;
-    LqTcgClockSample sample;
-    status = lq_tcg_clock_capture(module.cpu, &sample);
+    if (qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL)) {++module.native_dispatches;sampled = false;}
+    /* No callback and no BQL release: publication's snapshot is still current.
+     * Recapture after any native callback, which may reset/change CPU clocks. */
+    status = sampled ? 0 : lq_tcg_clock_capture(module.cpu, &sample);
     if (status) fail("dispatch clock", status);
     drain(MIN(edge, sample.global.now_ps));
     *fired = module.dispatched;module.dispatching = false;
@@ -250,16 +255,14 @@ static void init(CPUState *cpu)
 int lq_tcg_module_exec(CPUState *cpu)
 {
     if (!wanted()) return tcg_cpu_exec(cpu);
-    bql_lock();
     if (module.stopped) fail("execution after detach", -EINVAL);
-    if (!qatomic_read(&module.ready)) init(cpu);
+    if (!qatomic_read(&module.ready)) {bql_lock();init(cpu);bql_unlock();}
     int64_t before = profile_begin();
     if (cpu != module.cpu) fail("CPU identity", -EXDEV);
-    sync_clock();
-    module.publish_completion = false;
-    bql_unlock();
+    bool began_halted = cpu->halted;
     LqTcgArmEventResult result = {0};
-    LqTcgArmEventHooks hooks = {refresh, merged_dispatch, NULL};
+    LqTcgArmEventHooks hooks = {.refresh = refresh, .dispatch = merged_dispatch,
+        .budget_profile_us = module.profile ? &module.perf.budget : NULL, .prepare = prepare};
     int status = lq_tcg_arm_run_events_hooked(&module.runner, &module.queue, &module.clock,
         UINT64_MAX, 65536, module.profile ? profiled_execute : tcg_cpu_exec, &hooks, &result);
     bool held = result.queue_status == LQ_EVENT_STOPPED && (vnext_b_lockstep_hold() || cpu->stop || cpu->stopped);
@@ -267,6 +270,8 @@ int lq_tcg_module_exec(CPUState *cpu)
         result.time_exhausted || result.counter_exhausted || (!result.ran && !held))
         fail("execution slice", status < 0 ? status : result.clock_status ? result.clock_status : -ERANGE);
     ++module.slices;
+    if (!result.ran) ++module.pre_stops;
+    else if (!result.run.result.instructions) {++module.zero_runs;if (began_halted) ++module.zero_halted;}
     profile_end(&module.perf.run, before);
     if (module.profile) ++module.perf.runs;
     if (!result.ran) return EXCP_INTERRUPT;
@@ -280,11 +285,15 @@ static bool module_idle(void)
     if (!runstate_is_running() || module.cpu->stop || module.cpu->stopped ||
         !module.cpu->halted || cpu_has_work(module.cpu) ||
         vnext_b_lockstep_hold() || vnext_b_lockstep_sync_pending()) return false;
-    sync_clock();
     if (qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL)) {++module.native_dispatches;return true;}
     LqTcgClockSample sample;
     int status = lq_tcg_clock_capture(module.cpu, &sample);
     if (status) fail("idle capture", status);
+    LqTime own_edge;
+    if (sample.mode != LQ_TCG_CLOCK_RATIONAL || sample.bias_ns != module.bias ||
+        !lq_clock_edge(&sample.own, 0, &own_edge) || own_edge < module.queue.now)
+        fail("idle clock", -ERANGE);
+    module.clock = sample.own;
     int64_t due = qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL, QEMU_TIMER_ATTR_ALL);
     LqTime native = LQ_TIME_NEVER;
     if (due >= 0) {
@@ -338,6 +347,9 @@ bool lq_tcg_module_stop(void)
     module_log("[LQEMU_OWNED] detached owner=%d slices=%" PRIu64 " instructions=%" PRIu64
         " events=%" PRIu64 " idle=%" PRIu64 " native=%" PRIu64 " rates=%" PRIu64 " forwarded=%" PRIu64 " bindings=0\n",
         qemu_get_thread_id(), module.slices, module.instructions, module.events, module.idle_cycles, module.native_dispatches, module.changes, module.forwarded);
+    module_log("[LQEMU_RUN_COUNTS] zero=%" PRIu64 " zeroHalted=%" PRIu64 " preStopped=%" PRIu64 "\n",
+               module.zero_runs, module.zero_halted, module.pre_stops);
+    if (module.profile) module_log("[LQEMU_BUDGET_PROFILE] us=%" PRIu64 "\n", module.perf.budget);
     if (module.profile) module_log("[LQEMU_PROFILE] runUs=%" PRIu64 " tcgUs=%" PRIu64
         " idleUs=%" PRIu64 " dispatchUs=%" PRIu64 " captureUs=%" PRIu64
         " runs=%" PRIu64 " idles=%" PRIu64 " dispatches=%" PRIu64 " captures=%" PRIu64 "\n",
