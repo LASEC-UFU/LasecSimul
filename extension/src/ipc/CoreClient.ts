@@ -305,7 +305,7 @@ export class CoreClient {
 
   /** Assina portas de sinal para gravação no Core; as linhas chegam pelo frame de telemetria
    * (`TelemetryFrameSubscription.series`). `periodNs` = grade em tempo simulado (0 = a cada mudança). */
-  async subscribeSeries(channels: SeriesChannel[], options: { periodNs?: number; capacityRows?: number } = {}): Promise<number> {
+  async subscribeSeries(channels: SeriesChannel[], options: { periodNs?: number; capacityRows?: number; lossless?: boolean } = {}): Promise<number> {
     const resp = await this.request("subscribeSeries", { channels, ...options }) as { subscriptionId: number };
     return resp.subscriptionId;
   }
@@ -313,6 +313,12 @@ export class CoreClient {
   async unsubscribeSeries(subscriptionId: number): Promise<boolean> {
     const resp = await this.request("unsubscribeSeries", { subscriptionId }) as { removed: boolean };
     return resp.removed;
+  }
+
+  /** Acknowledge only after retaining/processing the delivered chunk. Read alone never frees rows. */
+  async acknowledgeSeries(subscriptionId: number, generation: number, toSeq: number, nextEventSeq: number): Promise<boolean> {
+    const response = await this.request("acknowledgeSeries", { subscriptionId, generation, toSeq, nextEventSeq }) as { acknowledged: boolean };
+    return response.acknowledged;
   }
 
   /** Resolve o `componentIndex` real no Core de um filho interno de subcircuito identificado pelo

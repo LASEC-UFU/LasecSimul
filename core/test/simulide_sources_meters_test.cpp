@@ -16,6 +16,7 @@
 #include "components/meters/Ampmeter.hpp"
 #include "components/meters/LogicAnalyzer.hpp"
 #include "components/meters/Oscope.hpp"
+#include "components/control/SignalConstant.hpp"
 #include "components/connectors/Tunnel.hpp"
 #include "components/other/Ground.hpp"
 #include "components/passive/Resistor.hpp"
@@ -655,6 +656,66 @@ void testLogicAnalyzerRecordsTimestampedHistory() {
     check(published,"LogicAnalyzer: snapshot assíncrono entrega a aquisição sem avançar o tempo");
 }
 
+void testLosslessSeriesHoldGlobalTimeUntilAcknowledged() {
+    for(double rate:{1.0,1.5,2.0,2.5,3.0,0.0}) {
+        GlobalPluginCache cache;SimulationSession session(cache);
+        session.components().registerFactory("test.flow.constant",[](const ComponentParams& p) {
+            return std::make_unique<components::SignalConstant>(p);
+        });
+        const auto source=session.addComponent("test.flow.constant",withProp("value",7.0));
+        const simulation::SeriesSubscriptionRequest request{{{source,"out",0}},1000,8,true};
+        const auto id=session.subscribeSeries(request),slow=session.subscribeSeries(request);
+        auto& scheduler=session.scheduler();scheduler.configureAdaptiveTimeStep(1000,1,false);
+        scheduler.setMaximumTimeStepNs(1000);scheduler.setRealTimeRate(rate);scheduler.start();
+        const auto waitForHold=[&] {
+            const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+            while(!scheduler.flowControlWaiting() && std::chrono::steady_clock::now()<deadline)
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            return scheduler.flowControlWaiting();
+        };
+        check(waitForHold(),"Series: consumidor lento segura o tempo global em todo fator e Livre");
+        const auto held=scheduler.nowNs();
+        auto chunk=session.drainSeries(id,std::nullopt,0,0,2);
+        check(chunk && chunk->timestampsNs.size()==2 && chunk->lost==0,"Series: primeiras linhas entregues sem lacuna");
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        check(scheduler.nowNs()==held,"Series: ler sem confirmar não libera o buffer nem o relógio");
+        scheduler.setRealTimeRate(rate==0?3:0);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        check(scheduler.nowNs()==held,"Series: trocar fator durante retenção preserva o tempo");
+        scheduler.setRealTimeRate(rate);
+        if(!chunk) {session.stopSimulation();continue;}
+        std::vector<uint64_t> times=chunk->timestampsNs;
+        auto generation=chunk->generation,cursor=chunk->toSeq,eventCursor=chunk->nextEventSeq;
+        scheduler.pause();
+        check(session.acknowledgeSeries(id,generation,cursor,eventCursor),"Series: confirmação por geração aceita");
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        check(scheduler.isPaused() && scheduler.nowNs()==held,"Series: confirmação não cancela pausa do usuário");
+        scheduler.resume();std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        check(scheduler.nowNs()==held,"Series: outro assinante lento continua segurando o circuito");
+        check(session.unsubscribeSeries(slow),"Series: fechar consumidor remove somente sua retenção");
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(3);
+        while(cursor<13 && std::chrono::steady_clock::now()<deadline) {
+            auto next=session.drainSeries(id,generation,cursor,eventCursor,static_cast<uint32_t>(std::min<uint64_t>(2,13-cursor)));
+            if(!next) break;
+            check(next->lost==0 && next->fromSeq==cursor,"Series: fluxo mantém todas as sequências em ordem");
+            for(const auto value:next->columns[0]) check(value==7,"Series: valor gravado não muda com o ritmo do consumidor");
+            times.insert(times.end(),next->timestampsNs.begin(),next->timestampsNs.end());
+            cursor=next->toSeq;eventCursor=next->nextEventSeq;
+            check(session.acknowledgeSeries(id,generation,cursor,eventCursor),"Series: confirmação libera o próximo lote");
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        check(times.size()==13,"Series: treze pontos chegam com buffer de oito linhas");
+        for(size_t i=0;i<times.size();++i) check(times[i]==i*1000,"Series: timestamps virtuais preservados sem saltos");
+        session.stopSimulation();scheduler.start();check(waitForHold(),"Series: execução nova reinicia o controle de fluxo");
+        auto restarted=session.drainSeries(id,generation,cursor,eventCursor,2);
+        check(restarted && restarted->generation!=generation && restarted->fromSeq==0,
+              "Series: nova execução não fica retida por confirmações da anterior");
+        check(!session.acknowledgeSeries(id,generation,cursor,eventCursor),"Series: confirmação obsoleta não libera geração nova");
+        session.unsubscribeSeries(id);session.stopSimulation();
+        std::printf("LOSSLESS_SERIES rate=%.2f samples=%zu pause=1 multi=1 restart=1\n",rate,times.size());
+    }
+}
+
 void testLogicAnalyzerAccountsForWrapRestoreAndOldWireBatches() {
     simulation::Scheduler scheduler(1, [] { return false; });
     std::array<Pin,8> pins{};
@@ -832,6 +893,7 @@ int main() {
     testInstrumentChannelUsesNamedTunnelWithPhysicalWirePrecedence();
     testLogicAnalyzerRecordsTimestampedHistory();
     testLogicAnalyzerAccountsForWrapRestoreAndOldWireBatches();
+    testLosslessSeriesHoldGlobalTimeUntilAcknowledged();
     testLogicAnalyzerHysteresisHoldsStateInDeadZone();
 
     if (failures == 0) {

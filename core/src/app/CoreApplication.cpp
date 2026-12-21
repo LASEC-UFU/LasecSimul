@@ -2542,6 +2542,7 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
             simulation::SeriesSubscriptionRequest request;
             request.periodNs = payload.value("periodNs", uint64_t{0});
             request.capacityRows = payload.value("capacityRows", uint32_t{65536});
+            request.lossless = payload.value("lossless",false);
             for (const auto& channel : payload.at("channels")) {
                 simulation::SeriesChannelRequest parsed;
                 parsed.componentIndex = static_cast<uint32_t>(std::stoul(channel.at("instanceId").get<std::string>()));
@@ -2555,6 +2556,18 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
         } catch (const std::exception& e) {
             resp.ok = false;
             resp.error = std::string("subscribeSeries falhou: ") + e.what();
+        }
+        return resp;
+    }
+    if (msg.type == "acknowledgeSeries") {
+        try {
+            const auto payload=nlohmann::json::parse(msg.payloadJson);
+            const bool accepted=session.acknowledgeSeries(payload.at("subscriptionId").get<uint32_t>(),
+                payload.at("generation").get<uint64_t>(),payload.at("toSeq").get<uint64_t>(),
+                payload.at("nextEventSeq").get<uint64_t>());
+            resp.ok=true;resp.payloadJson=nlohmann::json{{"acknowledged",accepted}}.dump();
+        } catch(const std::exception& e) {
+            resp.ok=false;resp.error=std::string("acknowledgeSeries falhou: ")+e.what();
         }
         return resp;
     }

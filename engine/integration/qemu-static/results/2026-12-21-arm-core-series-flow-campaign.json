@@ -1,0 +1,44 @@
+{
+  "passed": true,
+  "buildExit": 0,
+  "testExit": 0,
+  "extensionExit": 0,
+  "sourceUnchanged": true,
+  "sourceCount": 927,
+  "sourceArchive": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\series-flow-final\\sources.zip",
+  "sourceArchiveSha256": "c74be32025b1df8aa39a0daa9679060f71d7f60713bdef3b2bcc6aa9261fc6f8",
+  "binaries": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\series-flow-final\\signal_recorder_test.exe": "ad3580faceecd26187d89ffea5b20a95427b80ffc87628f328e3a905cfb6c55d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\series-flow-final\\scheduler_test.exe": "1e9c96c1179e99598b9a8fc07e4684b036b633e4591791fc03fa9641f263c5a2",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\series-flow-final\\simulide_sources_meters_test.exe": "7a71bd3a79d83dc6409da3be999c137e9dcbc2dc1fc2b67b8566415a3dde8ea3",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\series-flow-final\\core_bootstrap_test.exe": "762b0444ba85eeb23615ee7b92429b9369fc0af55eb4a1b410caafbfc8b0b14e",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\series-flow-final\\ipc\\CoreClient.js": "dee973ad2a4cb5d1bc048f39d519c85a3cc3d8be84eb3224996c4b9107802d6d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\series-flow-final\\ipc\\CoreClient.test.js": "62dfdee048ed556b6110b95f8ade0ebd28f0347819cdc0feecd95026469857a4",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\series-flow-final\\ipc\\protocol.js": "99b65bcc1f7e40aad87ac55ada7e0ecccf865d3fda1201a1673b22e357df9c2b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\series-flow-final\\ipc\\testSupport\\MockCoreServer.js": "6044058d0b189285278029066dd7e81bba099b0b56403e6d22ace38973b0b50b"
+  },
+  "artifacts": {
+    "build.log": "9ae6139ffd43b74950983686314cb5649a3caaa70a5f20f0ed00f06a2712a0d7",
+    "test.log": "8864a254aa9b7d9238ed026b31bc644a68ad878b54d4bc75ee2191996cb43a5a",
+    "extension.log": "60e02c5f2991f95e3043f5f871c6faa9a22596b61b72524dab030e80ddf9e090",
+    "source-manifest.json": "e4fb81d995dbb49a2139c26c5b31dfa97be30d746c941b4c67106ac58a9c4305",
+    "initial-ipc-test.log": "5e14fe9dcffb415558338639204c453945ef7b0d54d797760e7b2fff037db2fc",
+    "initial-ipc-source-manifest.json": "dee0cc994bad4ed5b585a410ceb799834002355ce37a34fa9dd346013ad989c6",
+    "initial-extension-build.log": "30d7efcef7d223d0d6ca9063cc0eb057da4161449d101e3eef6926a4f82f28d5",
+    "configuration-failure.log": "096b45352f4de6759363d44f8e7207561b7a79dc992de32125c457447240a2bf"
+  },
+  "preservedInputs": {
+    "core\\build\\Release\\lasecsimul-core.exe": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6",
+    "engine/integration/qemu-static/results/2026-12-19-host-audio-full.json": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+    "engine/build/audit/p5-host-audio-inventory.json": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56"
+  },
+  "initialIpcAttempt": {
+    "exitCode": 8,
+    "sourceArchive": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\series-flow-third-sources.zip",
+    "sourceArchiveSha256": "7bc8fac8454c05cf31febb94c0b2971c87779c747d449242b003ff42c8507cb5",
+    "explanation": "The first test incorrectly demanded a snapshot on the first running telemetry request. The documented API queues that initial capture; the final test retries only its explicit not-yet-published error with a two-second bound. No telemetry contract was weakened."
+  },
+  "scope": "Optional SignalRecorder lossless retention with explicit generation/sequence acknowledgements, bounded native Scheduler flow, six fixed/free modes plus held rate changes, pause/restart, multiple consumers, synchronous boundaries, native Core IPC and CoreClient mock protocol. Defined recorder sampling and maximum four rows per instant remain. Explicit new execution discards the prior generation. Existing UI subscribers do not opt in yet. No acceptance of lossless LogicAnalyzer/Oscope UI transport, achieved whole-system rates, mixed-engine flow capacity, audio/DMA, public TCG lifecycle or distribution."
+}

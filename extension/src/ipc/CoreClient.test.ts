@@ -298,6 +298,23 @@ const { test, finish } = createTestRunner("CoreClient — testes de IPC");
     await client.stop(); await server.stop();
   });
 
+  await test("série sem perda exige confirmação explícita por sequência e geração", async () => {
+    const name = `lasecsimul-test-lossless-series-${process.pid}`;
+    const received: RequestEnvelope[] = [];
+    const server = new MockCoreServer(name, PROTOCOL_VERSION, (msg) => {
+      received.push(msg);
+      return { id: msg.id, ok: true, payload: msg.type === "subscribeSeries" ? { subscriptionId: 42 } : { acknowledged: true } };
+    });
+    await server.start();const client = new CoreClient(name);await client.start();
+    const id = await client.subscribeSeries([{ instanceId: "4", port: "out" }], { capacityRows: 8, lossless: true });
+    assert(id === 42 && (received.find(m => m.type === "subscribeSeries")?.payload as { lossless?: boolean }).lossless === true,
+      "opção sem perda precisa chegar ao Core");
+    assert(await client.acknowledgeSeries(id, 7, 5, 2), "confirmação deve refletir resposta do Core");
+    const ack = received.find(m => m.type === "acknowledgeSeries")?.payload as { generation: number; toSeq: number; nextEventSeq: number };
+    assert(ack.generation === 7 && ack.toSeq === 5 && ack.nextEventSeq === 2, "cursor não pode ser trocado ou confirmado implicitamente");
+    await client.stop();await server.stop();
+  });
+
   const { failed } = finish();
   process.exitCode = failed > 0 ? 1 : 0;
 })();

@@ -1105,7 +1105,25 @@ void testSpeedChangeInterruptsOldPacingDeadline() {
   }
 }
 
+void testFlowControlStopsAnOpenSynchronousRun() {
+    Scheduler scheduler(1,[]{return false;});
+    scheduler.configureAdaptiveTimeStep(10,1,false);scheduler.setMaximumTimeStepNs(10);
+    uint64_t permitted=30;
+    scheduler.setFlowControlCallback([&]{return scheduler.nowNsUnlocked()<permitted;});
+    bool atHold=false,future=false;
+    scheduler.scheduleAt(30,[&]{atHold=true;});scheduler.scheduleAt(40,[&]{future=true;});
+    scheduler.runUntil(100);
+    assert(scheduler.nowNs()==30 && atHold && !future);
+    scheduler.scheduleAt(30,[&]{atHold=false;});
+    scheduler.runUntil(100);
+    assert(scheduler.nowNs()==30 && !atHold && !future);
+    permitted=1000;scheduler.runUntil(100);
+    assert(scheduler.nowNs()==100 && future);
+    std::puts("FLOW_SYNCHRONOUS current=30 future=40 target=100 held=1 resumed=1");
+}
+
 int main() {
+    testFlowControlStopsAnOpenSynchronousRun();
     testSpeedChangeInterruptsOldPacingDeadline();
     testTimersMoveInPlace();
     testTimerOrderMatchesReference();

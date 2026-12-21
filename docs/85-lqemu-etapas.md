@@ -8570,3 +8570,64 @@ Faltam expor/usar os contadores no caminho gráfico e implementar cursor/ack e
 controle de fluxo, preservando todos os dados necessários quando o consumidor
 atrasa. Aumentar apenas a capacidade não aprova Livre. As etapas e o aceite
 global continuam abertos; as contagens de auditoria de licenças não mudaram.
+
+### 21/12/2026 — retenção e controle de fluxo das séries no Core
+
+O `SignalRecorder` agora aceita `lossless: true` na assinatura, com capacidade
+mínima de cinco linhas. As linhas e os eventos gerados ficam retidos até a
+confirmação explícita do consumidor. `getTelemetryFrame` entrega o lote, mas
+**ler não libera espaço**. O novo IPC `acknowledgeSeries` recebe
+`subscriptionId`, `generation`, `toSeq` e `nextEventSeq`, com limites exclusivos.
+Geração errada, cursor regressivo ou dados ainda não entregues são recusados.
+Confirmações repetidas são idempotentes. A extensão tem o método correspondente.
+
+O Scheduler consulta a capacidade antes de avançar e também dentro de um
+`runUntil` que contenha vários passos. Quando falta espaço, conclui o trabalho
+do instante atual e aguarda sem avançar para eventos futuros. A fila de comandos
+e os pedidos de telemetria continuam atendidos; confirmação e cancelamento de
+assinatura acordam a worker. Cada consumidor tem sua própria retenção: confirmar
+um não libera os demais. O tempo real gasto esperando não entra no tempo virtual
+nem causa uma corrida de compensação ao retomar. A pausa do usuário é independente
+e nunca é cancelada por uma confirmação.
+
+O ring reserva espaço para a política existente de até quatro linhas no mesmo
+instante. Um produtor que ignore a fronteira falha antes de sobrescrever dados
+não confirmados. O journal de 1.024 eventos também é protegido: se estiver cheio,
+uma nova edição de propriedade é rejeitada **antes de alterar o componente**.
+Após confirmar o journal, a edição volta a ser aceita. Uma execução nova inicia
+outra geração; confirmações antigas não podem liberar dados novos. Esse reinício
+explícito descarta a geração anterior, como já ocorria na política de séries.
+No caminho síncrono, `runUntil`/`step` podem retornar antes do alvo quando retidos;
+o chamador deve escoar e confirmar os dados antes de continuar.
+
+`arm-core-series-flow-campaign.json`, conferido por `analyze_series_flow.py`,
+vincula **927 entradas congeladas antes do build**, archive de fontes e oito
+artefatos nativos/JavaScript. Passaram `signal_recorder`, `scheduler`,
+`simulide_sources_meters` e o novo `series_flow_ipc`, além da compilação da
+extensão e dos **13 testes de CoreClient**. As seis execuções da Session cobrem
+1,00x/1,50x/2,00x/2,50x/3,00x/Livre: cada uma entrega treze pontos em ordem com
+buffer de oito linhas, sem lacunas e com timestamps idênticos. Cobrem dois
+consumidores, pausa, troca de fator durante retenção, cancelamento e reinício.
+O teste síncrono segura em t=30 apesar do alvo t=100, atende evento em t=30,
+retém o evento em t=40 e só o executa após liberar o fluxo.
+
+O IPC real confirma a retenção, a pausa e a entrega dos 1.024 eventos; a
+1.025ª edição é rejeitada e o valor anterior permanece intacto. A primeira
+tentativa do teste exigia incorretamente uma captura já no primeiro pedido de
+telemetria em RUN: a API existente agenda essa captura e pode responder
+"ainda nao publicada". O teste final repete somente esse erro transitório, com
+prazo de dois segundos. O log e os fontes dessa tentativa, o erro inicial de
+tipo TypeScript e a classificação CTest inicialmente ausente são preservados.
+Os logs PowerShell mantêm seus bytes originais e BOM UTF-16; o analisador trata
+essa codificação explicitamente. Core e QEMU aceitos, inventário e aceite nativo
+anteriores conservam seus hashes.
+
+**Limites do aceite:** o modo é opcional e os assinantes gráficos existentes
+ainda não o solicitam nem confirmam lotes. O ring de LogicAnalyzer/Oscope não
+foi convertido por esta mudança. Faltam integrar os consumidores finais,
+confirmar após processamento, testar o fluxo em cenários mistos MCU/FPGA/CLP e
+medir taxas efetivamente sustentadas. A política de amostragem e o limite de
+quatro linhas por instante continuam iguais; não se promete registrar todos os
+estados intermediários de um mesmo instante. Áudio/DMA, recriação/unload, TCG
+público, demais etapas e aceite integral de velocidade continuam pendentes.
+As contagens de auditoria de licenças não mudaram.

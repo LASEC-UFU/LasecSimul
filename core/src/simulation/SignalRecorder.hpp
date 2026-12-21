@@ -29,6 +29,8 @@ struct SeriesSubscriptionRequest {
     /** Grade de amostragem em tempo simulado. 0 = uma linha por passo estável em que algum valor mudou. */
     uint64_t periodNs = 0;
     uint32_t capacityRows = 65536;
+    /** Retain generated rows/events until explicitly acknowledged. Scheduler must honor readyToAdvance(). */
+    bool lossless = false;
 };
 
 struct SeriesEvent {
@@ -86,6 +88,8 @@ public:
         if (request.channels.size() > kMaxChannels) throw std::invalid_argument("assinatura de série excede 64 canais");
         if (request.capacityRows < 2 || request.capacityRows > kMaxCapacityRows)
             throw std::invalid_argument("capacidade de série fora de [2, 1048576] linhas");
+        if (request.lossless && request.capacityRows <= kMaxRowsPerInstant)
+            throw std::invalid_argument("serie sem perda requer ao menos 5 linhas");
         if (static_cast<uint64_t>(request.capacityRows) * (request.channels.size() + 1) > kMaxCells)
             throw std::invalid_argument("assinatura de série excede o orçamento de memória");
         Subscription sub;
@@ -101,6 +105,7 @@ public:
         const uint32_t id = ++m_nextId;
         sub.generation = ++m_generationCounter;
         m_subscriptions.emplace(id, std::move(sub));
+        if(m_subscriptions.at(id).request.lossless) m_losslessActive.store(true,std::memory_order_release);
         m_active.store(true, std::memory_order_release);
         return id;
     }
@@ -109,10 +114,61 @@ public:
         std::lock_guard<std::mutex> lock(m_mutex);
         const bool removed = m_subscriptions.erase(id) != 0;
         m_active.store(!m_subscriptions.empty(), std::memory_order_release);
+        m_losslessActive.store(std::any_of(m_subscriptions.begin(),m_subscriptions.end(),
+            [](const auto& item){return item.second.request.lossless;}),std::memory_order_release);
         return removed;
     }
 
     bool hasSubscriptions() const noexcept { return m_active.load(std::memory_order_acquire); }
+    void beginExecution(uint64_t executionId,uint64_t timestampNs) {
+        if(!hasSubscriptions()) return;
+        std::lock_guard<std::mutex> lock(m_mutex);
+        beginExecutionLocked(executionId,timestampNs);
+    }
+
+    bool readyToAdvance() const {
+        if(!m_losslessActive.load(std::memory_order_acquire)) return true;
+        std::lock_guard<std::mutex> lock(m_mutex);
+        for(const auto& [id,sub]:m_subscriptions) {
+            (void)id;
+            // Reserve enough space to finish all defined rows at the current
+            // instant before admitting another virtual step.
+            if(sub.request.lossless && (sub.count-sub.ackRows > sub.request.capacityRows-kMaxRowsPerInstant ||
+                                       sub.eventCount-sub.ackEvents >= kEventCapacity-1)) return false;
+        }
+        return true;
+    }
+
+    void requireParameterCapacity(uint64_t timestampNs) const {
+        if(!m_losslessActive.load(std::memory_order_acquire)) return;
+        std::lock_guard<std::mutex> lock(m_mutex);
+        requireParameterCapacityLocked(timestampNs);
+    }
+
+private:
+    void requireParameterCapacityLocked(uint64_t timestampNs) const {
+        for(const auto& [id,sub]:m_subscriptions) {
+            (void)id;
+            if(!sub.request.lossless) continue;
+            const bool mayAddRow=!sub.count || timestampNs!=sub.lastTimeNs || sub.rowsAtInstant<kMaxRowsPerInstant;
+            if(sub.eventCount-sub.ackEvents>=kEventCapacity ||
+               (mayAddRow && sub.count-sub.ackRows>=sub.request.capacityRows))
+                throw std::runtime_error("serie aguardando confirmacao do consumidor; propriedade nao aplicada");
+        }
+    }
+
+public:
+
+    bool acknowledge(uint32_t id,uint64_t generation,uint64_t rows,uint64_t events) {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        const auto found=m_subscriptions.find(id);
+        if(found==m_subscriptions.end()) return false;
+        auto& sub=found->second;
+        if(!sub.request.lossless || generation!=sub.generation || rows<sub.ackRows || events<sub.ackEvents ||
+           rows>sub.deliveredRows || events>sub.deliveredEvents) return false;
+        sub.ackRows=rows;sub.ackEvents=events;
+        return true;
+    }
 
     size_t subscriptionCount() const {
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -145,9 +201,10 @@ public:
         if (!hasSubscriptions()) return;
         std::lock_guard<std::mutex> lock(m_mutex);
         beginExecutionLocked(executionId, timestampNs);
+        for(auto& [id,sub]:m_subscriptions) { (void)id;prepareLocked(sub,timestampNs,runtime,resolve); }
+        requireParameterCapacityLocked(timestampNs);
         for (auto& [id, sub] : m_subscriptions) {
             (void)id;
-            prepareLocked(sub, timestampNs, runtime, resolve);
             if (!sub.started) startGenerationLocked(sub, timestampNs, false);
             if (sub.count == 0 || timestampNs > sub.lastTimeNs ||
                 (differsFromLast(sub) && sub.rowsAtInstant < kMaxRowsPerInstant))
@@ -167,6 +224,8 @@ public:
         chunk.subscriptionId = id;
         chunk.generation = sub.generation;
         if (generation && *generation != sub.generation) { sinceSeq = 0; sinceEventSeq = 0; }
+        if(sub.request.lossless && (sinceSeq>sub.deliveredRows || sinceEventSeq>sub.deliveredEvents))
+            throw std::invalid_argument("cursor sem entrega anterior na serie sem perda");
         const uint64_t capacity = sub.request.capacityRows;
         const uint64_t oldest = sub.count > capacity ? sub.count - capacity : 0;
         const uint64_t from = std::max(std::min(sinceSeq, sub.count), oldest);
@@ -187,6 +246,10 @@ public:
         for (uint64_t seq = std::max(sinceEventSeq, oldestEvent); seq < sub.eventCount; ++seq)
             chunk.events.push_back(sub.events[static_cast<size_t>(seq % kEventCapacity)]);
         chunk.nextEventSeq = sub.eventCount;
+        if(sub.request.lossless) {
+            sub.deliveredRows=std::max(sub.deliveredRows,to);
+            sub.deliveredEvents=std::max(sub.deliveredEvents,sub.eventCount);
+        }
         chunk.resolved.reserve(sub.handles.size());
         for (const auto& handle : sub.handles) chunk.resolved.push_back(handle ? 1 : 0);
         return chunk;
@@ -198,6 +261,8 @@ private:
         uint64_t generation = 0;
         bool started = false;
         uint64_t count = 0;
+        uint64_t ackRows=0,ackEvents=0;
+        mutable uint64_t deliveredRows=0,deliveredEvents=0;
         uint64_t lastTimeNs = 0;
         uint64_t nextGridNs = 0;
         uint32_t rowsAtInstant = 0;
@@ -225,6 +290,7 @@ private:
         sub.started = true;
         sub.count = 0;
         sub.eventCount = 0;
+        sub.ackRows=sub.ackEvents=sub.deliveredRows=sub.deliveredEvents=0;
         sub.rowsAtInstant = 0;
         sub.lastTimeNs = timestampNs;
         pushEventLocked(sub, {0, timestampNs, "start", std::numeric_limits<uint32_t>::max(), {}, std::numeric_limits<double>::quiet_NaN()});
@@ -265,6 +331,8 @@ private:
     }
 
     void appendRowLocked(Subscription& sub, uint64_t timestampNs) {
+        if(sub.request.lossless && sub.count-sub.ackRows>=sub.request.capacityRows)
+            throw std::logic_error("serie sem perda excedeu a fronteira de fluxo");
         const size_t slot = static_cast<size_t>(sub.count % sub.request.capacityRows);
         sub.times[slot] = timestampNs;
         for (size_t c = 0; c < sub.columns.size(); ++c) sub.columns[c][slot] = sub.scratch[c];
@@ -281,6 +349,8 @@ private:
     }
 
     void pushEventLocked(Subscription& sub, SeriesEvent event) {
+        if(sub.request.lossless && sub.eventCount-sub.ackEvents>=kEventCapacity)
+            throw std::logic_error("eventos da serie sem perda excederam a fronteira de fluxo");
         event.seq = sub.eventCount;
         sub.events[static_cast<size_t>(sub.eventCount % kEventCapacity)] = std::move(event);
         ++sub.eventCount;
@@ -289,6 +359,7 @@ private:
     mutable std::mutex m_mutex;
     std::map<uint32_t, Subscription> m_subscriptions;
     std::atomic<bool> m_active{false};
+    std::atomic<bool> m_losslessActive{false};
     uint32_t m_nextId = 0;
     uint64_t m_generationCounter = 0;
     uint64_t m_executionId = 0;

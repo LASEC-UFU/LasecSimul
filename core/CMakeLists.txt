@@ -1195,6 +1195,8 @@ else()
     target_compile_definitions(core_bootstrap_test PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 add_test(NAME core_bootstrap COMMAND core_bootstrap_test)
+add_test(NAME series_flow_ipc COMMAND core_bootstrap_test --lossless-series)
+set_tests_properties(series_flow_ipc PROPERTIES TIMEOUT 60 LABELS "hermetic")
 
 # Testes do Agente 07: MNA, grupos e cache de stamps
 add_executable(circuit_group_test
@@ -2844,7 +2846,7 @@ set(LASECSIMUL_HERMETIC_TESTS
     logic_components plugin_loader third_party_mcu_abi_compatibility plugin_loader_real_dll plugin_checksum plugin_duplicate_device_id
     plugin_runtime mcu_crash_resilience qemu_process_manager mcu_debug_launch mcu_network_launch qemu_arena_bridge
     firmware_watcher esp32_adapter esp_family_adapter mcu_adapter_components esp32_devkitc_subcircuit bus command_queue_session logic_gate_plugin
-    logic_family_extension mcu_usart_monitor
+    logic_family_extension mcu_usart_monitor series_flow_ipc
     mcu_component_live_poll_thread mcu_coupling mcu_scheduler_pacing_sync pin_change_dispatch plugin_watchdog
     plc_scan_session plc_runtime plc_session_integration industrial_protocols
     control_block_subcircuit dual_domain_tunnel electrical_signal_bridge_live adc_dac_bus python_program_block

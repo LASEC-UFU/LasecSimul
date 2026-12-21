@@ -405,6 +405,10 @@ public:
         m_pacingWake.notify_all();
     }
     double realTimeRate() const { return m_realTimeRate.load(std::memory_order_relaxed); }
+    /** Owning-thread predicate: false holds virtual advancement, independently of user pause.
+     * Commands/readers remain serviceable; call notifyAdvanceLimitChanged after releasing a hold. */
+    void setFlowControlCallback(std::function<bool()> callback) { m_flowControl=std::move(callback); }
+    bool flowControlWaiting() const { return m_flowControlWaiting.load(std::memory_order_acquire); }
     /** Granularidade de espera do host, calibrada uma vez por `start()` (mesma sonda `sleep_for(1ms)`
      * que já mede isto pra pacing de `realTimeRate`) -- só telemetria/teste determinístico. Usada
      * internamente pra derivar a folga permitida acima da posição de `AdvanceLimitFn` (ver seu
@@ -534,6 +538,8 @@ private:
     std::atomic<bool> m_stopRequested{false};
     std::atomic<uint64_t> m_targetStepUs{0};
     std::atomic<double> m_realTimeRate{0.0};
+    std::function<bool()> m_flowControl;
+    std::atomic<bool> m_flowControlWaiting{false};
     std::atomic<uint64_t> m_pacingQuantumNs{1};
     /** Cópia da âncora de pacing da worker para realTimeScheduleNs(); `rate` 0 = sem pacing. */
     struct PacingAnchor {

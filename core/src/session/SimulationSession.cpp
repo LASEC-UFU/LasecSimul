@@ -334,6 +334,7 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
     m_scheduler.setCommandPendingCallback([this] { return m_commandQueue.hasPending(); });
     m_scheduler.setAdvanceLimitCallback([this] { return computeSlowestMcuPositionNs(); });
     m_scheduler.setExactAdvanceLimitCallback([this] { return computeLockstepMcuLimitNs(); });
+    m_scheduler.setFlowControlCallback([this] { return m_signalRecorder.readyToAdvance(); });
     const auto mcuAt = [this](uint32_t i) { return static_cast<mcu::McuComponent*>(m_componentInstances[i].get()); };
     m_scheduler.setArtifactPort({
         [this, mcuAt] { for (uint32_t i : m_mcuComponentIndices) mcuAt(i)->serviceArtifact(); },
@@ -1872,6 +1873,8 @@ std::optional<std::string> SimulationSession::setProperty(uint32_t component, co
     // contínuo. Agora enfileira e espera só o Scheduler aplicar (uma iteração de settle, não o ciclo
     // inteiro) -- mesmo contrato observável (código/mensagem de erro idênticos).
     return runViaCommandQueue([component, propertyName, value, appliedAtNs](SimulationSession& self) {
+        if(self.m_runtimeState.executionActive)
+            self.m_signalRecorder.requireParameterCapacity(self.m_runtimeState.virtualTimeNs);
         std::optional<std::string> error = self.setPropertyUnlocked(component, propertyName, value);
         if (!error) self.notePropertyAppliedUnlocked(component, propertyName, value, appliedAtNs);
         return error;
@@ -3568,6 +3571,8 @@ std::optional<std::string> SimulationSession::setSubcircuitChildProperty(uint32_
             if (!child) return "child_not_found|" + localId + "/" + innerId;
             name = name.substr(dot + 1);
         }
+        if(self.m_runtimeState.executionActive)
+            self.m_signalRecorder.requireParameterCapacity(self.m_runtimeState.virtualTimeNs);
         std::optional<std::string> error = self.setPropertyUnlocked(*child, name, value);
         if (!error) self.notePropertyAppliedUnlocked(*child, name, value, appliedAtNs);
         return error;
@@ -4886,6 +4891,7 @@ void SimulationSession::beginExecutionIfNeeded() {
     if (id == 0) id = 1;
     m_runtimeState.sessionExecutionId = id;
     m_runtimeState.executionActive = true;
+    m_signalRecorder.beginExecution(id,m_scheduler.nowNs());
     for (const uint32_t index : m_plcComponentIndices) {
         if (index < m_componentInstances.size() && m_componentInstances[index])
             static_cast<plc::PlcComponent*>(m_componentInstances[index].get())->setSessionExecutionId(id);

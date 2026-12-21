@@ -322,6 +322,10 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
     // ficava na fila, o Core publicava ao QEMU um instante 1 ns antes dele e os dois esperavam um pelo
     // outro para sempre. Só os eventos até o alvo: os que o guest ainda não alcançou esperam por ele.
     while (m_nowNs > stepStartNs || stepStartNs < targetTimeNs || due(targetTimeNs)) {
+        if(m_flowControl && !m_flowControl()) {
+            targetTimeNs=std::min(targetTimeNs,m_nowNs);
+            if(m_nowNs==stepStartNs && !due(m_nowNs)) break;
+        }
         const bool stopping = interrupted();
         if (stopping && m_nowNs == stepStartNs) break;
 
@@ -506,6 +510,30 @@ void Scheduler::start() {
                 // Paused wall time is deliberately outside the simulation clock.
                 pacingWallOrigin = std::chrono::steady_clock::now();
                 pacingSimOriginNs = nowNs();
+                publishPacingAnchor();
+                continue;
+            }
+
+            // A slow lossless consumer holds time, not the command queue or user pause.
+            const auto flowWork=m_workGeneration.load(std::memory_order_acquire);
+            const auto flowAdvance=m_advanceLimitGeneration.load(std::memory_order_acquire);
+            const bool flowBlocked=m_flowControl && !m_flowControl();
+            m_flowControlWaiting.store(flowBlocked,std::memory_order_release);
+            if(flowBlocked) {
+                runUntil(nowNs()); // finish same-instant work; never drive a future artifact slice.
+                m_workerTimedWait.store(true,std::memory_order_seq_cst);
+                std::unique_lock<std::mutex> lock(m_pacingMutex);
+                m_pacingWake.wait_for(lock,std::chrono::milliseconds(5),[&] {
+                    return !m_running.load(std::memory_order_acquire) || m_paused.load(std::memory_order_acquire) ||
+                        m_workGeneration.load(std::memory_order_acquire)!=flowWork ||
+                        m_advanceLimitGeneration.load(std::memory_order_acquire)!=flowAdvance;
+                });
+                m_workerTimedWait.store(false,std::memory_order_relaxed);
+                lock.unlock();
+                // Consumer backpressure is outside simulated time, just like user pause.
+                // Releasing a hold must not trigger a burst to catch up with that wall time.
+                pacingWallOrigin=std::chrono::steady_clock::now();
+                pacingSimOriginNs=nowNs();
                 publishPacingAnchor();
                 continue;
             }
@@ -816,6 +844,7 @@ void Scheduler::stop() {
     if (m_thread.joinable() && m_thread.get_id() != std::this_thread::get_id()) {
         m_thread.join();
     }
+    m_flowControlWaiting.store(false,std::memory_order_release);
     // Drena qualquer comando enfileirado bem no instante em que `m_running` virou false acima --
     // como esse flip acontece ANTES do wake/join, é teoricamente possível a worker checar o topo do
     // laço externo e sair sem mais nenhuma chance de drenar (ver doc-comment de CommandDrainFn). Só

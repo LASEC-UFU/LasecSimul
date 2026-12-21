@@ -1823,7 +1823,106 @@ static void testGetUartStatusHeadOfLineRemovedOverIpc() {
 
 // ── main ───────────────────────────────────────────────────────────────────────
 
-int main() {
+static void testLosslessSeriesOverIpc() {
+    std::fprintf(stderr,"\n[Series flow] IPC real, consumidor lento e journal cheio\n");
+    const std::string pipeName="lasecsimul-bootstrap-lossless-series";
+    lasecsimul::app::CoreApplication app({pipeName});
+    int serverResult=-1;
+    std::thread serverThread([&]{serverResult=app.run();});
+    auto conn=clientConnect(pipeName);
+#ifdef _WIN32
+    const bool connected=conn!=INVALID_HANDLE_VALUE;
+#else
+    const bool connected=conn>=0;
+#endif
+    TEST_ASSERT(connected,"cliente de séries conectou ao IPC real");
+    if(connected) {
+        unsigned nextId=0;
+        auto send=[&](const std::string& type,const nlohmann::json& payload) {
+            const auto id=std::to_string(++nextId);
+            clientWriteLine(conn,nlohmann::json{{"id",id},{"type",type},{"payload",payload},
+                {"protocolVersion",lasecsimul::ipc::PROTOCOL_VERSION}}.dump());
+            for(;;) {
+                auto response=nlohmann::json::parse(clientReadLine(conn));
+                if(response.value("id",std::string{})==id) return response;
+            }
+        };
+        send("hello",{{"clientVersion","0.1.0"}});
+        const auto source=send("addComponent",{{"typeId","control.constant"},{"properties",{{"value",7.0}}}})
+            .at("payload").at("instanceId").get<std::string>();
+        const auto subscription=send("subscribeSeries",{{"channels",{{{"instanceId",source},{"port","out"}}}},
+            {"periodNs",1000},{"capacityRows",8},{"lossless",true}});
+        TEST_ASSERT(subscription.value("ok",false),"IPC aceita assinatura com retenção sem perda");
+        const auto id=subscription.at("payload").at("subscriptionId").get<uint32_t>();
+        auto& scheduler=app.sessionForTesting().scheduler();
+        scheduler.configureAdaptiveTimeStep(1000,1,false);scheduler.setMaximumTimeStepNs(1000);
+        scheduler.setRealTimeRate(0);
+        TEST_ASSERT(send("start",nlohmann::json::object()).value("ok",false),"start responde pelo IPC");
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+        while(!scheduler.flowControlWaiting() && std::chrono::steady_clock::now()<deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        TEST_ASSERT(scheduler.flowControlWaiting(),"consumidor IPC lento segura o Core");
+        const auto held=scheduler.nowNs();
+        auto read=[&](uint64_t generation,uint64_t rows,uint64_t events) {
+            const nlohmann::json request={{"subscription",{{"items",nlohmann::json::array()},
+                {"probes",nlohmann::json::array()},{"series",{{{"subscriptionId",id},
+                    {"generation",generation},{"sinceSeq",rows},{"sinceEventSeq",events},{"columns",1}}}}}}};
+            auto response=send("getTelemetryFrame",request);
+            // The running telemetry API returns the preceding requested snapshot.
+            // Its first request may queue capture before any snapshot exists.
+            const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+            while(!response.value("ok",false) &&
+                  response.value("error",std::string{}).find("telemetria ainda nao publicada")!=std::string::npos &&
+                  std::chrono::steady_clock::now()<until) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                response=send("getTelemetryFrame",request);
+            }
+            if(!response.value("ok",false)) std::fprintf(stderr,"frame: %s\n",response.dump().c_str());
+            TEST_ASSERT(response.value("ok",false),"getTelemetryFrame responde durante retenção");
+            return response.at("payload").at("groups").at("series").at(0);
+        };
+        const auto first=read(0,0,0);
+        TEST_ASSERT(first.at("lost")==0 && first.at("fromSeq")==0 && first.at("toSeq")==5,
+                    "cinco linhas contíguas via pipe antes da retenção");
+        std::this_thread::sleep_for(std::chrono::milliseconds(15));
+        TEST_ASSERT(scheduler.nowNs()==held,"ler pelo IPC não libera a retenção");
+        auto ack=[&](uint64_t generation,uint64_t rows,uint64_t events) {
+            auto response=send("acknowledgeSeries",{{"subscriptionId",id},{"generation",generation},
+                {"toSeq",rows},{"nextEventSeq",events}});
+            return response.value("ok",false) && response.at("payload").value("acknowledged",false);
+        };
+        const auto generation=first.at("generation").get<uint64_t>();
+        TEST_ASSERT(!ack(generation+1,5,1) && !ack(generation,6,1),"IPC rejeita geração e cursor inválidos");
+        TEST_ASSERT(send("pause",nlohmann::json::object()).value("ok",false),"pausa responde com fluxo retido");
+        TEST_ASSERT(ack(generation,5,1),"IPC confirma somente o lote entregue");
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        TEST_ASSERT(scheduler.isPaused() && scheduler.nowNs()==held,"confirmação via IPC preserva pausa e tempo");
+        for(unsigned i=0;i<lasecsimul::simulation::SignalRecorder::kEventCapacity;++i) {
+            const auto changed=send("setProperty",{{"instanceId",source},{"name","value"},{"value",7.0}});
+            TEST_ASSERT(changed.value("ok",false),"journal aceita propriedade enquanto há capacidade");
+        }
+        TEST_ASSERT(!send("setProperty",{{"instanceId",source},{"name","value"},{"value",99.0}}).value("ok",true),
+                    "journal cheio rejeita propriedade pelo IPC antes de aplicá-la");
+        const auto property=send("getProperty",{{"instanceId",source},{"name","value"}});
+        TEST_ASSERT(property.at("payload").at("value")==7.0,"valor permanece intacto após rejeição");
+        const auto journal=read(generation,5,1);
+        TEST_ASSERT(journal.at("events").size()==lasecsimul::simulation::SignalRecorder::kEventCapacity,
+                    "IPC entrega todos os eventos retidos sem sobrescrita");
+        TEST_ASSERT(ack(generation,journal.at("toSeq"),journal.at("nextEventSeq")),"confirmar journal libera propriedades");
+        TEST_ASSERT(send("setProperty",{{"instanceId",source},{"name","value"},{"value",8.0}}).value("ok",false),
+                    "fila de comandos continua funcional depois de confirmar");
+        TEST_ASSERT(send("unsubscribeSeries",{{"subscriptionId",id}}).at("payload").value("removed",false),
+                    "IPC fecha consumidor e libera a retenção");
+        send("stop",nlohmann::json::object());send("shutdown",nlohmann::json::object());clientClose(conn);
+    }
+    serverThread.join();TEST_ASSERT(serverResult==0,"Core encerra limpo após série sem perda");
+}
+
+int main(int argc,char** argv) {
+    if(argc==2 && std::strcmp(argv[1],"--lossless-series")==0) {
+        testLosslessSeriesOverIpc();
+        return failures==0?0:1;
+    }
     std::fprintf(stderr, "=== CoreBootstrapTest ===\n");
     testSessionCreatesEmpty();
     testCoreApplicationConstructs();

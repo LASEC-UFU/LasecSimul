@@ -540,7 +540,16 @@ public:
      * telemetria (`drainSeries`). Valida componente/porta na fila de comandos; a porta só precisa
      * existir no plano quando a simulação roda (antes disso a coluna sai NaN e `resolved` = 0). */
     uint32_t subscribeSeries(simulation::SeriesSubscriptionRequest request);
-    bool unsubscribeSeries(uint32_t subscriptionId) { return m_signalRecorder.unsubscribe(subscriptionId); }
+    bool unsubscribeSeries(uint32_t subscriptionId) {
+        const bool removed=m_signalRecorder.unsubscribe(subscriptionId);
+        if(removed) m_scheduler.notifyAdvanceLimitChanged();
+        return removed;
+    }
+    bool acknowledgeSeries(uint32_t id,uint64_t generation,uint64_t rows,uint64_t events) {
+        const bool accepted=m_signalRecorder.acknowledge(id,generation,rows,events);
+        if(accepted) m_scheduler.notifyAdvanceLimitChanged();
+        return accepted;
+    }
     std::optional<simulation::SeriesChunk> drainSeries(uint32_t subscriptionId, std::optional<uint64_t> generation,
                                                        uint64_t sinceSeq, uint64_t sinceEventSeq, uint32_t maxRows) const {
         return m_signalRecorder.drain(subscriptionId, generation, sinceSeq, sinceEventSeq, maxRows);

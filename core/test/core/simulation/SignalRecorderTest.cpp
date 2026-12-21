@@ -206,6 +206,48 @@ void rejectsInvalidSubscriptions() {
     try { recorder.subscribe({std::vector<SeriesChannelRequest>(65), 0, 100}); } catch (const std::invalid_argument&) { threw = true; }
     CHECK(threw, "mais de 64 canais é rejeitado");
 }
+
+void losslessAcknowledgementsRetainRowsAndEvents() {
+    SignalGraphDefinition graph;SignalBlockDefinition input;
+    input.id="x";input.kind=SignalBlockKind::ExternalInput;input.realParameters={1};graph.blocks={input};
+    SignalRuntime runtime;runtime.bind(SignalCompiler::compile(graph));runtime.executeUntil(0);
+    SignalRecorder recorder;
+    const auto resolve=[&](const SeriesChannelRequest&){return runtime.output("x");};
+    const uint32_t id=recorder.subscribe({{{0,"out",0}},kMs,8,true});
+    for(unsigned i=0;i<5;++i) {runtime.executeUntil(i*kMs);recorder.record(i*kMs,1,runtime,resolve);}
+    CHECK(!recorder.readyToAdvance(),"lossless reserves room for current-instant discontinuities");
+    auto first=recorder.drain(id,std::nullopt,0,0,2);
+    CHECK(first && first->toSeq==2 && first->lost==0,"lossless delivers contiguous rows");
+    CHECK(!recorder.readyToAdvance(),"read alone never acknowledges retained data");
+    CHECK(!recorder.acknowledge(id,first->generation+1,2,1),"old/wrong generation cannot free a buffer");
+    CHECK(!recorder.acknowledge(id,first->generation,3,1),"undelivered rows cannot be acknowledged");
+    CHECK(recorder.acknowledge(id,first->generation,1,1) && recorder.readyToAdvance(),"partial acknowledgement releases bounded progress");
+    runtime.executeUntil(5*kMs);recorder.record(5*kMs,1,runtime,resolve);
+    for(int value=2;value<=4;++value) {
+        runtime.setExternalReal("x",value);runtime.executeUntil(5*kMs);recorder.record(5*kMs,1,runtime,resolve);
+    }
+    bool rejected=false;
+    try {runtime.executeUntil(6*kMs);recorder.record(6*kMs,1,runtime,resolve);}
+    catch(const std::logic_error&){rejected=true;}
+    CHECK(rejected,"ignoring the flow boundary fails before overwriting any unread row");
+    auto rest=recorder.drain(id,first->generation,1,1,32);
+    CHECK(rest && rest->fromSeq==1 && rest->toSeq==9 && rest->lost==0,"reserved same-time rows remain readable without loss");
+    CHECK(recorder.acknowledge(id,rest->generation,rest->toSeq,rest->nextEventSeq),"delivered rows acknowledge successfully");
+    CHECK(recorder.readyToAdvance(),"acknowledgement clears the hold");
+    recorder.beginExecution(2,0);runtime.executeUntil(0);recorder.record(0,2,runtime,resolve);
+    CHECK(!recorder.acknowledge(id,first->generation,1,1),"restart invalidates acknowledgements from previous execution");
+    auto next=recorder.drain(id,first->generation,9,1,32);
+    CHECK(next && next->fromSeq==0 && next->toSeq==1,"new generation restarts the delivered sequence");
+    CHECK(recorder.acknowledge(id,next->generation,1,next->nextEventSeq),"new-generation acknowledgement accepted");
+    for(unsigned i=0;i<SignalRecorder::kEventCapacity;++i)
+        recorder.noteParameter(0,2,0,"value",1,runtime,resolve);
+    rejected=false;
+    try {recorder.requireParameterCapacity(0);} catch(const std::runtime_error&){rejected=true;}
+    CHECK(rejected && !recorder.readyToAdvance(),"full event journal rejects further properties before application");
+    auto events=recorder.drain(id,next->generation,1,next->nextEventSeq,32);
+    CHECK(events && events->events.size()==SignalRecorder::kEventCapacity,"all parameter events retained until acknowledgement");
+    CHECK(recorder.unsubscribe(id) && recorder.readyToAdvance(),"unsubscribe releases the consumer hold");
+}
 } // namespace
 
 int main() {
@@ -213,6 +255,7 @@ int main() {
     ringOverflowReportsLostRows();
     generationsAndEvents();
     rejectsInvalidSubscriptions();
+    losslessAcknowledgementsRetainRowsAndEvents();
     measureRecordOverhead();
     if (failures == 0) std::puts("SignalRecorderTest: OK");
     return failures == 0 ? 0 : 1;
