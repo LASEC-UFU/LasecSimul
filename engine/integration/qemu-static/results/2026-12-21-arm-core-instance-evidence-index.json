@@ -1,0 +1,84 @@
+{
+  "archive": "2026-12-21-arm-core-instance-evidence.zip",
+  "sha256": "51b94e66ab7cb9085a4b1163282f52cc3373724190985bfb13d296ea5dc86fd7",
+  "size": 177961,
+  "entries": {
+    "arm-instance-analysis/analysis.log": "28a6732866c1233a600923a123307ba3e61f53f449dd18d44b8ca0094cc74de0",
+    "arm-instance-analysis/campaign.json": "62790ee32108a0500c57154cb917b7c676c33bc24c71f2414b74e262a8de354e",
+    "arm-instance-analysis/preserved.json": "7d4ef92d989110cb4c50fd15f6cf32c9aec8d3ac9c7351f182faf3b18fee5de1",
+    "arm-instance-analysis/sources.json": "5c679611d97036f5a602111e725883541daff270cd075486c532fd0e6d4b9ffa",
+    "arm-instance-final/prebuild-source-members.json": "e86043b482d2012ed4780b47a28781887a1230040a99351f48c652810ce5a4ca",
+    "arm-instance-final/prebuild-sources.json": "6a8fb44d17edcf2a2bb13be4085f348097115646cfd58ebf681a7c6a341d497d",
+    "arm-instance-final-driver.log": "cdc86d6e9c289c1b67880f0a075db39cf142651d718b64f1a832c8f71f91238d",
+    "arm-instance-final-negative-cpu/prebuild-source-members.json": "a0ce4e03fb4cafc8580932700ccd6fdcc4477e64b0dc361c82326a668a7753f9",
+    "arm-instance-final-negative-cpu/prebuild-sources.json": "2ab7c078baa3ef5567a1a8875abe95c4bb0793b0d06760f4f2eb4c686efd2ac8",
+    "arm-instance-final-negative-cpu-driver.log": "80288390bb3f3f743064cac8b8548b8c726d959e48d5b65582b55ca6d17272f0",
+    "arm-instance-final-negative-cpu.json": "026302ae83ed11d07623363d053a05d75cd6df9a28d86fb59287b20c3ac4e8cd",
+    "arm-instance-final-negative-map/prebuild-source-members.json": "2d90a964504687ce65014415960eb919096021a7109fc72a878889cea02a2245",
+    "arm-instance-final-negative-map/prebuild-sources.json": "e094da36d5e476e10153c2afb4dd0c2e488650e5e3f682c32f31f9d637ed3f65",
+    "arm-instance-final-negative-map-driver.log": "631a2a7871059f61dc5086faf28d5fcb40a703e49fb9f7b83e237bec32d13fdf",
+    "arm-instance-final-negative-map.json": "2fbeadfa1019b480cc29ed947ad2a6a21360385beabfbd9fe2c68f1e81ac3d77",
+    "arm-instance-final-regression/prebuild-source-members.json": "34bcee0e7c430c49a7b449366c883220cfebe1273944e5c24c4323dd09ed6cad",
+    "arm-instance-final-regression/prebuild-sources.json": "9647843ee097e1ec125303b156f29ffc72359d17db3a002d4c02e46329248c71",
+    "arm-instance-final-regression-driver.log": "dfed7cc79133083b00720fadad1b129a5bbc56b7bea7c8f90e8f8ec02e3466ab",
+    "arm-instance-final-regression.json": "963da94c020308e40c00db65db16fa68f354829716b1e32a6a83947977e390fa",
+    "arm-instance-final.json": "763bd8cd33a8c6455a789a8056cdc5c27692099974d6df540b0c11b8f4e8e7a5",
+    "arm-instance-first/prebuild-source-members.json": "b7386757606b5283c33f6d80f086ed0c277d143b93dc5371fbe7704691839645",
+    "arm-instance-first/prebuild-sources.json": "5eee155df7b5a15e5a0a3a716059e781d6910d77e956a7e8071f4025aa499cf4",
+    "arm-instance-first-driver.log": "e499ab8802f3755e0458b420c022824e87827164f4b32cfd8290e2eb3030823c",
+    "arm-instance-negative-cpu/prebuild-source-members.json": "fa0bf81587506c5c42108821792bc41ed404d850f6fecbbfb2b74c4b53daf14b",
+    "arm-instance-negative-cpu/prebuild-sources.json": "94296bdc6e346922dffe291371c30196ca553bc928497b4d693c452245ee0505",
+    "arm-instance-negative-cpu-driver.log": "6510384faf78adc4e9ad073b0a3b56f88c833c487a76f4b95cf40aa80bd8af24",
+    "arm-instance-negative-cpu.json": "f3bd9d4114d68d74c392d55ce9e2a301d2f6c52f29a9cce50862322706ae0b37",
+    "arm-instance-negative-map/prebuild-source-members.json": "6c993bd5cb38a4c71f574a836b157862564beeb4c66f6fac7b9a51e64e62b094",
+    "arm-instance-negative-map/prebuild-sources.json": "a23bb061713124bd652073fef9999b753606477e86e3ef8d0139366b0153edb1",
+    "arm-instance-negative-map-driver.log": "1f5e8b40de8c25e4220ff4ca72843348f409f874fc7242a1ca6d8846e2a28e2e",
+    "arm-instance-negative-map.json": "962ab14dce06a602ac0e27a0fb2952355a5b64bce141d9f53d07f7d0ec647500",
+    "arm-instance-regression/prebuild-source-members.json": "854d180ac33d7d3bdfb24d84b62dea66b7eefdd2361a752c8b909d514dcd05b9",
+    "arm-instance-regression/prebuild-sources.json": "6f1a8ad09164253b2d88fcab74b0cc9e6aab94beee33671c29a0c3c70e681502",
+    "arm-instance-regression-driver.log": "2ea7d076928431d35d590c1b0b9373c54fce18a8a4159ac6da86dc61c2cf1c43",
+    "arm-instance-regression.json": "ddcbb39703b3a38007821b44d7b9c2ebf3207a7e23ef3606907c9d2735e622df",
+    "arm-instance-second/prebuild-source-members.json": "4b2a70de48435b25eff2d5daeae83ed9a7ac8ae9f8682b9332042816fa157026",
+    "arm-instance-second/prebuild-sources.json": "aa8d6d541d8db2660b56d5b1b9fc437ec36c28f1331513b2b3bba9bc3e73bf22",
+    "arm-instance-second-driver.log": "3fa2d9daabda338753e1aba6c584d4c32bee21bbf922e3b064bc8821432f13f8",
+    "arm-instance-second.json": "4f2b907e776a08c0cbaa112523a4b466b5a796c8913a3fee785c7640b0f73605"
+  },
+  "local_source_archives": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final\\prebuild-sources.zip": {
+      "sha256": "0c3166a6bc5858edf71ede61737a52e9b987e86fcf0d294eaa351ac8771b0818",
+      "size": 290915
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-cpu\\prebuild-sources.zip": {
+      "sha256": "9d22a517594afb9215c2eb28d939ba1bf5a33421af571c55fd37a34de5dafc98",
+      "size": 292696
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-map\\prebuild-sources.zip": {
+      "sha256": "98561db737d8d6fdd26c1475919c3b004eca168cd974516232cf1fb89680fc08",
+      "size": 292716
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-regression\\prebuild-sources.zip": {
+      "sha256": "0c3166a6bc5858edf71ede61737a52e9b987e86fcf0d294eaa351ac8771b0818",
+      "size": 290915
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-first\\prebuild-sources.zip": {
+      "sha256": "07568ac4bbf71c70c1b9c08a933e0dcd31ee67aac49fcd8205fdeaefe7db9e4e",
+      "size": 290676
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-negative-cpu\\prebuild-sources.zip": {
+      "sha256": "0b30c42bde2c71ab7b60099f0b0396ff1382306cf94f29ddcdbf5c017dbe88a4",
+      "size": 292455
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-negative-map\\prebuild-sources.zip": {
+      "sha256": "d5d73127243fd6da87e4cfbdd7408ce8b02f38d8c0a73e3af54db5035c65e92a",
+      "size": 292475
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-regression\\prebuild-sources.zip": {
+      "sha256": "1d07608c61b3328fc2fcb8db12bd80cdf25a0c30b5e4a1bafaf0eda577bfb023",
+      "size": 290674
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-second\\prebuild-sources.zip": {
+      "sha256": "8626b6d9fcc1a8f2fa20a2ce9b89bda0fdb8152eaa1a0dde1b317132dc8e6639",
+      "size": 290674
+    }
+  }
+}

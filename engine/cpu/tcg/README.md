@@ -1016,3 +1016,30 @@ build, os quatro casos positivos, quatro negativos e a retirada completa.
 Isso ainda não registra `tcg-arm` na tabela pública. A transação não fornece
 create/destroy, rollback, recriação do runtime, política completa de serviços,
 publicação de relógio/eventos ou avanço ocioso. Não mede velocidade sustentada.
+
+`arm_instance.c/.h` reúne a posse do grafo, configuração copiada do descritor,
+callbacks, IO, runner, mapa e recibo de retirada. A construção tem duas etapas:
+new valida/copia os dados e possui um core novo; realize tenta a realização
+nativa. Uma recusa anterior à realização mantém FRESH e permite descarte.
+Uma realização nativa parcialmente falha fica FAILED e continua possuída;
+não há rollback desse caso nem registro público `tcg-arm` nesta etapa.
+
+A dona anexa o executor e publica o gate, mapeia os buffers emprestados e
+executa fatias completas. close_owner fecha admissão, drena pedidos, retira
+mapas, aplica trabalho da CPU, desativa dispositivos e inicia a retirada de AS.
+Após a saída permanente da fibra, try_dispose avança recibos, liberação da CPU,
+reclamação dos mapas e descarte do grafo/instância. O chamador espera fora da
+BQL e mantém buffers e todos os usuários do handle sob seu controle. O retorno
+zero limpa o handle; não libera os buffers do chamador nem o runtime global.
+
+`test_tcg_arm_core.py --instance --owned-ptimer` verifica esse caminho nos dois
+relógios. O teste destrói o blob do descritor antes de realizar a CPU, confirma
+as 15 instruções e quatro acessos MMIO, aceita request_exit de uma thread
+externa e recusa chamadas tardias antes/depois da liberação observada da CPU.
+Uma FlatView retida impede concluir a reclamação dos mapas; um pin no core
+impede descartar o grafo. Os frees de CPU, core, instância e dois buffers são
+observados. Os controles instance-skip-map-receipt e instance-early-cpu-release
+detectam omissão de espera e indicação prematura de CPU liberada.
+`analyze_arm_instance.py` verifica duas execuções reais, quatro controles e
+quatro regressões dos caminhos preparado/transacional. A fábrica pública,
+rollback parcial, recriação e integração definitiva no Core continuam abertos.

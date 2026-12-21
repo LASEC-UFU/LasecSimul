@@ -1,0 +1,65 @@
+{
+  "passed": true,
+  "instance_cases": 2,
+  "negative_cases": 4,
+  "regression_cases": 4,
+  "checks": {
+    "legacy": 11329,
+    "rational": 11337
+  },
+  "frozen_sources": 116,
+  "instructions_per_case": 15,
+  "mmio": [
+    [
+      0,
+      1,
+      3,
+      250
+    ],
+    [
+      0,
+      0,
+      4,
+      312
+    ],
+    [
+      2,
+      1,
+      3,
+      812
+    ],
+    [
+      2,
+      0,
+      4,
+      875
+    ]
+  ],
+  "inputs": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final.json": "763bd8cd33a8c6455a789a8056cdc5c27692099974d6df540b0c11b8f4e8e7a5",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final\\prebuild-sources.json": "6a8fb44d17edcf2a2bb13be4085f348097115646cfd58ebf681a7c6a341d497d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final\\prebuild-source-members.json": "e86043b482d2012ed4780b47a28781887a1230040a99351f48c652810ce5a4ca",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final\\prebuild-sources.zip": "0c3166a6bc5858edf71ede61737a52e9b987e86fcf0d294eaa351ac8771b0818",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final\\core-test.exe": "d56d1949d50790c58b803a9df5e85016f06741fea8366ecc50e4765b095e7598",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final\\core-test.map": "2aebd0ccfd06b589a12e66c2781be6486529e0e2f00fa6e2873cef20b9ad291c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-map.json": "2fbeadfa1019b480cc29ed947ad2a6a21360385beabfbd9fe2c68f1e81ac3d77",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-map\\prebuild-sources.json": "e094da36d5e476e10153c2afb4dd0c2e488650e5e3f682c32f31f9d637ed3f65",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-map\\prebuild-source-members.json": "2d90a964504687ce65014415960eb919096021a7109fc72a878889cea02a2245",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-map\\prebuild-sources.zip": "98561db737d8d6fdd26c1475919c3b004eca168cd974516232cf1fb89680fc08",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-map\\core-test.exe": "c25c5a892c85f0a35fe26fc0db30d50f5b080ef0e79dc0a03274dacd3370bdf5",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-map\\core-test.map": "0e4aa64fccf0b36c4664fe8dfb058618ed135f78433cd4125b15f8695e863c86",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-cpu.json": "026302ae83ed11d07623363d053a05d75cd6df9a28d86fb59287b20c3ac4e8cd",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-cpu\\prebuild-sources.json": "2ab7c078baa3ef5567a1a8875abe95c4bb0793b0d06760f4f2eb4c686efd2ac8",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-cpu\\prebuild-source-members.json": "a0ce4e03fb4cafc8580932700ccd6fdcc4477e64b0dc361c82326a668a7753f9",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-cpu\\prebuild-sources.zip": "9d22a517594afb9215c2eb28d939ba1bf5a33421af571c55fd37a34de5dafc98",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-cpu\\core-test.exe": "97dfd79dc3ede7b3fd0ea6498f65c6d2fe5368666dfdadc2e776439f2759797d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-negative-cpu\\core-test.map": "2d77bc32b099c65f33a4b13fb4e2c05da8e45238aac667e4d39bc3dc4ee2324b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-regression.json": "963da94c020308e40c00db65db16fa68f354829716b1e32a6a83947977e390fa",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-regression\\prebuild-sources.json": "9647843ee097e1ec125303b156f29ffc72359d17db3a002d4c02e46329248c71",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-regression\\prebuild-source-members.json": "34bcee0e7c430c49a7b449366c883220cfebe1273944e5c24c4323dd09ed6cad",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-regression\\prebuild-sources.zip": "0c3166a6bc5858edf71ede61737a52e9b987e86fcf0d294eaa351ac8771b0818",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-regression\\core-test.exe": "99bb24a277a07d904424c73e4e2f22130f4d275c5705bb1e334063ae5153253b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-instance-final-regression\\core-test.map": "6f6f48c05f40d88cb7340aa2a8175d420f28bd50d325aa09da9467758cb762e2"
+  },
+  "scope": "Private ARM instance success lifecycle; public factory, partial-realization rollback and runtime recreation remain open"
+}

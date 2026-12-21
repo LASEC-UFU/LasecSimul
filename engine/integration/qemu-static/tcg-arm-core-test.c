@@ -42,6 +42,7 @@ static LqTcgArmCore *core;
 static LqTcgHostIo io;
 static LqTcgArmRunner runner;
 static bool run_transaction;
+static bool instance_mode;
 static unsigned pair_prepares, pair_finishes, owned_slices;
 static unsigned slice_work;
 static LqTcgHostRegion host_region;
@@ -607,11 +608,13 @@ static MemTxResult slice_mmio_write(void *opaque,hwaddr offset,uint64_t value,un
     slice_mmio_context(opaque,offset,size);
     return __real_lq_tcg_host_region_ops.write_with_attrs(opaque,offset,value,size,attrs);
 }
+#include "tcg-arm-instance-test.inc"
 static void board_init(MachineState *machine)
 {
     __wrap_lq_tcg_host_region_ops=__real_lq_tcg_host_region_ops;
     __wrap_lq_tcg_host_region_ops.read_with_attrs=slice_mmio_read;
     __wrap_lq_tcg_host_region_ops.write_with_attrs=slice_mmio_write;
+    if(instance_mode) {instance_board(machine);return;}
     CHECK(!first_cpu && bql_locked());
     LqTcgArmCoreConfig cfg={"cortex-m4f",16000000,96,4};
     if(chip_config) chip_profile_plan(&cfg);
@@ -782,6 +785,11 @@ static int core_exec_test(CPUState *cpu)
 }
 int __wrap_tcg_cpu_exec(CPUState *cpu)
 {
+    if(instance_mode) {
+        icount_process_data(cpu);int result=instance_execute(cpu);
+        CHECK(!cpu->icount_budget && !cpu->icount_extra && !cpu->neg.icount_decr.u16.low);
+        icount_prepare_for_run(cpu,INT64_MAX);return result;
+    }
     if(!run_transaction)return core_exec_test(cpu);
     // The native loop prepared its own pair before entering this probe.
     // Close it, test the independent transaction, then restore the loop's
@@ -912,7 +920,8 @@ static int run_owner_fiber(int argc,char **argv)
     CHECK(qatomic_read(&owner_rcu_detached)==1);
     CHECK(first_cpu->stopped && !first_cpu->running);
     DeleteFiber(fiber);
-    if (retire_cpu) {
+    if(instance_mode)instance_finish_host();
+    else if (retire_cpu) {
         bql_lock();check_cpu_retirement();
         if(dispose_graph) check_graph_disposal();
         bql_unlock();
@@ -923,8 +932,11 @@ static int run_owner_fiber(int argc,char **argv)
     if(release_runtime) { qemu_sem_destroy(&graph_finished);qemu_sem_destroy(&cleanup_ready); }
     qemu_sem_destroy(&machine_ready);qemu_sem_destroy(&owner_finished);
     printf("ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu=%s\n",retire_cpu?"released":"retained");
-    if(run_transaction)printf("ARM owned slices: count=%u balanced=1 guest=%" PRIu64 "\n",owned_slices,total_guest);
-    printf("ARM core: checks=%u constructed=1 legacy-board=0 rejected=5 guest=%u mmio=4 irq=1 reset=1 retained=%u\n",checks,restore_core?16:restore_state?17:15,!retire_cpu);
+    if(instance_mode)printf("ARM instance complete: checks=%u guest=%" PRIu64 " closed=1 buffers=2 runtime=1\n",checks,total_guest);
+    else {
+        if(run_transaction)printf("ARM owned slices: count=%u balanced=1 guest=%" PRIu64 "\n",owned_slices,total_guest);
+        printf("ARM core: checks=%u constructed=1 legacy-board=0 rejected=5 guest=%u mmio=4 irq=1 reset=1 retained=%u\n",checks,restore_core?16:restore_state?17:15,!retire_cpu);
+    }
     CHECK(ConvertFiberToThread());host_fiber=NULL;
     return 0;
 }
@@ -934,6 +946,8 @@ int main(int argc,char **argv)
     const char *retire=getenv("LASECSIMUL_LQEMU_CORE_RETIRE");
     const char *transaction=getenv("LASECSIMUL_LQEMU_CORE_RUN_TRANSACTION");
     run_transaction=transaction && !strcmp(transaction,"1");
+    const char *instance_option=getenv("LASECSIMUL_LQEMU_CORE_INSTANCE");
+    instance_mode=instance_option && !strcmp(instance_option,"1");
     retire_devices=retire && !strcmp(retire,"1");
     const char *retire_as=getenv("LASECSIMUL_LQEMU_CORE_RETIRE_AS");
     retire_address_spaces=retire_as && !strcmp(retire_as,"1");

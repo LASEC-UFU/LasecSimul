@@ -21,6 +21,9 @@ typedef struct LqTcgArmCoreConfig {
  */
 LqTcgArmCore *lq_tcg_arm_core_new(Object *parent, const char *name, Error **errp);
 int lq_tcg_arm_core_realize(LqTcgArmCore *, const LqTcgArmCoreConfig *, Error **errp);
+/* BQL, borrowed live core. Distinguishes preflight refusal from an attempted
+ * native realization, including a partially failed graph. */
+bool lq_tcg_arm_core_realization_started(const LqTcgArmCore *);
 /* Only a never-attempted fresh object can be discarded here. Realized or
  * partially failed realization retains its complete object graph and returns
  * -EBUSY. Remove caller-added memory mappings first. Full CPU retirement/

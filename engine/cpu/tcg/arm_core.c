@@ -114,6 +114,10 @@ int lq_tcg_arm_core_realize(LqTcgArmCore *core, const LqTcgArmCoreConfig *cfg, E
     core->state = CORE_REALIZED;
     return 0;
 }
+bool lq_tcg_arm_core_realization_started(const LqTcgArmCore *core)
+{
+    return core && core->state != CORE_FRESH;
+}
 int lq_tcg_arm_core_discard_unrealized(LqTcgArmCore *core)
 {
     if (!bql_locked() || !core) return -EINVAL;

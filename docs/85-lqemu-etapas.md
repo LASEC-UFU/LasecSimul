@@ -9347,3 +9347,66 @@ A transação é uma dependência do seu `run()`, não a fábrica pública compl
 Ainda faltam create/destroy, rollback/recriação, política de serviços, composição
 do relógio/eventos e avanço ocioso por essa interface, além dos demais requisitos
 das etapas 0–11, taxas sustentadas, periféricos e auditoria de licenças.
+
+### 21/12/2026 — instância ARM com encerramento coordenado entre dona e host
+
+`arm_instance.c/.h` reúne grafo, perfil copiado do descritor, callbacks, IO,
+runner, mapa e recibo de retirada num objeto com fases explícitas. A criação
+prepara um core novo e só depois tenta realizá-lo. Recusas de preflight deixam
+o objeto FRESH, descartável; uma realização nativa parcialmente falha fica
+FAILED e continua possuída. O novo observador do core distingue esses casos.
+O teste de runtime ocupado confirma que uma recusa anterior à realização não
+é confundida com um grafo parcialmente realizado. **O rollback de FAILED ainda
+não está implementado**, e esta interface continua privada.
+
+Depois de anexar o executor, a instância publica o gate e oferece mapeamento,
+execução em transação completa, reset, contador e request_exit. O blob do
+descritor pode ser destruído depois da criação: os metadados necessários foram
+copiados. Os buffers mapeados continuam pertencendo ao chamador.
+
+O encerramento começa na dona sob BQL: fecha admissão, espera pedidos já
+admitidos, retira os mapas com recibo, aplica os commits pendentes da CPU,
+desativa dispositivos e inicia a retirada dos espaços de endereços. Não volta
+a READY depois de começar a fechar. Após a saída permanente da fibra, o host
+avança a retirada/liberação da CPU, espera os callbacks dos mapas e descarta
+grafo e instância. EAGAIN indica trabalho pendente; EBUSY pode indicar referências
+externas. O chamador solta a BQL entre tentativas e exclui todos os usuários do
+handle antes da liberação final. O runtime global e os buffers são encerrados
+separadamente; não se promete que apenas liberar a CPU autorize descarregar a DLL.
+
+**Aceite real limitado, nos dois relógios:** descritor v3 destruído antes de
+realizar a CPU, modelo a 16 MHz/96 IRQs/4 bits, flash/RAM/MMIO mapeados pela
+instância, timer próprio, IRQ, WFI, reset e **15 instruções guest**. Os quatro
+timestamps relativos MMIO permaneceram **250, 312, 812 e 875 ns**. Uma thread
+externa pediu saída; o orçamento zero seguinte retornou EXIT sem instruções.
+Foram recusados **10.000 pedidos tardios** após fechar e **1.000 após observar
+a liberação da CPU**, com o armazenamento da instância ainda vivo.
+
+Uma FlatView mantida pelo teste impediu concluir a reclamação dos mapas e
+manteve instância/buffers vivos mesmo depois de liberar a CPU. Após soltar essa
+referência, um pin explícito no core impediu o descarte do grafo. Só após liberar
+ambos e completar os recibos foram observados os frees do core e da instância;
+os dois buffers foram conferidos e liberados depois. Também passaram o
+encerramento da fibra/I/O, callbacks RCU e liberação terminal de código/contextos.
+
+Os dois controles, cada um nos dois relógios, detectam a omissão do recibo de
+mapas e uma fase que anuncia CPU liberada sem observar seu free. As **quatro
+regressões** preparado/transação, nos dois relógios, passaram novamente com
+os mesmos dados: 10.306 verificações no preparado e 10.356 no transacional.
+O novo fixture teve 11.329/11.337 verificações; a quantidade varia com os polls
+dos recibos e não representa instruções adicionais.
+
+`analyze_arm_instance.py` aprovou **duas execuções de instância, quatro controles
+negativos e quatro regressões**, conferindo **116 entradas pré-build** do caso
+positivo e os snapshots correspondentes. A primeira falha de compilação, por
+falta da declaração do recibo de saída da dona, foi corrigida e preservada.
+A evidência compartilhada é `2026-12-21-arm-core-instance-{campaign,evidence-index}.json`
+e o ZIP da campanha; fontes nativas congeladas permanecem nos snapshots locais.
+Os cinco hashes preservados e as contagens de licença continuam iguais.
+
+Esta é a composição do caminho de sucesso que a fábrica precisará conduzir,
+**não o registro público completo de `tcg-arm`**. Ainda faltam rollback de
+realização parcial, recriação, bridge do runtime e os demais métodos/políticas
+da API pública, relógio/eventos/idle, integração definitiva e os demais itens
+das etapas 0–11. Não houve promoção de binários, novo MCU de produção ou aceite
+de taxa sustentada nesta campanha.
