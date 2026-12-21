@@ -8323,3 +8323,45 @@ os parâmetros ao bootstrap privado; não expõe um create público parcial nem
 declara a etapa 9 concluída. A base aceita e os binários de produção permanecem
 iguais, assim como as **247 pendências de auditoria** e os aceites globais de
 **1,00x a 3,00x/Livre para MCU/FPGA/CLP**.
+
+### 21/12/2026 — contador periódico próprio no Core privado
+
+Acrescentados `engine/cpu/tcg/ptimer_owned.c/.h`, usados somente com
+`test_tcg_arm_core.py --owned-ptimer`. O contador conserva a interface exigida
+pelo SysTick e pelas pontes de snapshot/restore, mas tem estado privado próprio
+e cálculo de duração em 128 bits. O cabeçalho é instalado em um overlay isolado
+do ensaio, evitando sobrepor outros cabeçalhos da base aceita. O objeto nativo
+`hw_core_ptimer.c.obj` é retirado do link experimental.
+
+A primeira implementação passou nos testes básicos depois de corrigir o
+arredondamento, mas divergiu em transações com várias escritas e callbacks.
+O teste adicional revelou que o getter continua observando o prazo antigo
+até o commit; alterar período e contador não deve reancorar esse prazo antes
+da hora. A política de permanência em zero também depende de contador/limite,
+modo periódico e instante do último disparo. Essas diferenças foram corrigidas.
+As observações com falhas permanecem preservadas, com fontes congeladas.
+
+`2026-12-21-arm-core-ptimer-campaign.json`, conferido por
+`analyze_owned_ptimer.py`, registra:
+
+- **576 casos básicos aprovados**, em processos isolados;
+- **144 cenários adicionais**, com **4.311 linhas idênticas** à referência;
+- três controles detectados: perda de fração (48 falhas), arredondamento
+  incorreto (168 falhas) e atualização antecipada do prazo (trace divergente);
+- Core real com construção por descritor, restore v3, IRQ, DWT e encerramento
+  RCU/TCG: **10.502/10.496 verificações**, legado/racional, **16 instruções**.
+
+Os testes básicos reutilizam o contrato upstream e sua fila/relógio mock; o
+trace adicional usa somente a API pública. Houve consulta à documentação,
+testes e implementação de referência para compatibilidade. Não se afirma
+clean room nem conclusão jurídica de licença. O inventário original marca
+os arquivos ptimer para revisão; este experimento não altera esse inventário.
+
+**Pendente antes de substituir na produção:** extremos de período/contador,
+limitação de frequência sem icount/qtest, diferenças de arredondamento em
+intervalos muito grandes, migração nativa geral, estágio/build da biblioteca
+completa e auditoria das dependências restantes. As **247 pendências** não
+diminuíram. A tabela pública TCG, rollback/recriação, demais dispositivos e
+aceite global das velocidades continuam pendentes. Fatores de velocidade
+mudam a relação tempo virtual/tempo real, mantendo timestamps e ordem dos
+gráficos, para MCU/FPGA/CLP; não mudam o clock nominal do chip.

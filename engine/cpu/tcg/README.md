@@ -922,3 +922,25 @@ embute o leitor anterior. As fontes dos dois consumidores não são misturadas
 nem se modifica a base aceita. `analyze_arm_core_profile.py` confere os dois
 perfis, dois relógios, cinco controles e o log standalone C/C++. Ainda não há
 registro `tcg-arm` ou criação/destruição pela API pública.
+
+`ptimer_owned.c/.h` fornece uma implementação própria opt-in do contador
+periódico usado pelo SysTick, com aritmética de 128 bits, transações e interface
+VMState compatível com a ponte privada. `--owned-ptimer` usa um cabeçalho isolado
+no diretório do ensaio e substitui o objeto ptimer no link; não altera a base
+aceita. A implementação foi desenvolvida e conferida com documentação, testes
+e consulta ao comportamento/código de referência; não é uma alegação de clean
+room ou de liberação jurídica das dependências.
+
+`analyze_owned_ptimer.py` verifica 576 casos básicos, 144 cenários adicionais
+com 4.311 linhas idênticas à referência, três controles negativos e a execução
+Core v3 nos dois relógios (10.502/10.496 verificações, 16 instruções guest).
+As observações anteriores com divergências são preservadas. O getter durante
+uma transação mantém o prazo antigo até o commit, inclusive quando o período
+muda; callbacks podem reconfigurar o timer dentro da transação de disparo.
+
+O aceite é restrito ao caminho MCU privado com icount e aos casos observados.
+Continuam pendentes o domínio extremo dos contadores/períodos, equivalência
+da limitação de frequência sem icount/qtest, migração nativa geral e instalação
+na biblioteca completa. A precisão ampla da divisão de 128 bits também não
+implica equivalência a todos os arredondamentos da referência. A base de
+produção e as 247 pendências de auditoria permanecem iguais.

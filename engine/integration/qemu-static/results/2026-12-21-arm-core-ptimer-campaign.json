@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "cases": 576,
+  "traceScenarios": 144,
+  "identicalTraceLines": 4311,
+  "controlsDetected": [
+    "rounding",
+    "fraction",
+    "transaction"
+  ],
+  "reports": {
+    "final-baseline": "38a64f1a8ad50bdcef67de14052611b185ddf5039ec5042539bfce8c84647c35",
+    "final-rounding": "ea018d47c8436adfd473dbc16f0ff8458572a93837169a3f970780edcdea0184",
+    "final-fraction": "8c2826ac38bd830e0502962619578ffaeec49234e0ea3e18d61962099b2d8ffd",
+    "final-transaction": "9ca2409d5ec939643113b674ee2c57a917791309b21f7b84ed60531ef20cdfa6",
+    "final-trace": "bf3cc818f805bda3c252c398a67d0c7397560c70805ba2778c673613019561ca",
+    "final-reference": "abbc73b5391d3c8c9bec465b9a9c1ac34eed26b1c52b6dc300b438b49b3ab13f",
+    "native-third": "f57756f7aa02cd3a8e67b908c88399371130b506179779fe860744b050529056"
+  },
+  "implementationSha256": "00235ca0423b9975bd76108042576b813029a1f9f997036b15d5e7695754b08f",
+  "analyzerSha256": "36a90f661846b20fc7025d27eacf2f7a1fcaa5ae23423c700ae8a261335759e9",
+  "scope": "Private MCU timer, upstream mock contract and observable transaction traces; real Core v3 replay/IRQ/DWT and terminal retirement in two clock modes. Not full timer input-domain equivalence, production replacement, performance acceptance or license clearance."
+}

@@ -38,6 +38,7 @@ def main():
     parser.add_argument('--restore-core',action='store_true')
     parser.add_argument('--chip-config',action='store_true')
     parser.add_argument('--chip-profile',choices=['reference','variant'],default='reference')
+    parser.add_argument('--owned-ptimer',action='store_true')
     args=parser.parse_args()
     if args.control.startswith('profile-'):args.chip_profile='variant'
     args.chip_config=args.chip_config or args.chip_profile=='variant'
@@ -263,6 +264,7 @@ def main():
                         '#define qemu_clock_get_ns(id) lq_tcg_arm_dwt_clock(s,id)\n'
                         '#include "'+native_paths['hw/misc/armv7m_dwt.c'].as_posix()+'"\n')
     ptimer_unit=dist/'ptimer-composed.c'
+    ptimer_input=own/'ptimer_owned.c' if args.owned_ptimer else native_paths['hw/core/ptimer.c']
     includes=['qemu/osdep.h','hw/ptimer.h','migration/vmstate.h','qemu/host-utils.h',
               'exec/replay-core.h','sysemu/cpu-timers.h','sysemu/qtest.h','block/aio.h',
               'hw/clock.h','qemu/main-loop.h','ptimer_core.h']
@@ -275,7 +277,7 @@ def main():
             'timer_del(timer)':'lq_ptimer_core_del(s)','timer_free(timer)':'lq_ptimer_core_free(s)',
             'vmstate_ptimer':'lq_retained_vmstate_ptimer'}
     prefix+=''.join('#define '+k+' '+v+'\n' for k,v in macros.items())
-    prefix+='#include "'+native_paths['hw/core/ptimer.c'].as_posix()+'"\n'
+    prefix+='#include "'+ptimer_input.as_posix()+'"\n'
     prefix+=''.join('#undef '+k.split('(')[0]+'\n' for k in macros)
     ptimer_unit.write_text(prefix+'#include "'+(own/'ptimer_core.inc').as_posix()+'"\n'
                           '#include "'+(own/'ptimer_snapshot.inc').as_posix()+'"\n'
@@ -304,9 +306,14 @@ def main():
     inputs.update({p:p.read_bytes() for p in [*generated_descriptors,own/'arm_core_chip.h',
         ROOT/'engine/chips/include/lqemu/chip.h',ROOT/'engine/chips/include/lqemu/chip_cpu.h',
         Path(__file__).with_name('tcg-arm-chip-config-test.inc')]})
+    if args.owned_ptimer:
+        owned_api=dist/'api/hw/ptimer.h';owned_api.parent.mkdir(parents=True,exist_ok=True)
+        owned_api.write_bytes((own/'ptimer_owned.h').read_bytes())
+        inputs.update({p:p.read_bytes() for p in [ptimer_input,own/'ptimer_owned.h',owned_api]})
     for i,path in enumerate(units):
         obj=dist/f'unit-{i}.obj'
         command=list(entry.get('arguments') or shlex.split(entry['command']))
+        if args.owned_ptimer:command[1:1]=['-iquote',str(dist/'api')]
         if path in (fixture,ROOT/'engine/chips/src/chip.c',ROOT/'engine/chips/src/chip_cpu.c'):
             # The accepted cputlb unit embeds an earlier owned reader. Keep its
             # symbols untouched and bind only the new profile consumer to v3.
@@ -463,7 +470,7 @@ def main():
                 retireAddressSpaces=retire_as,ownerFiber=args.owner_fiber,retireCpu=args.retire_cpu,
                 debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,ownedMappings=args.owned_mappings,restoreCpu=args.restore_cpu,restoreState=args.restore_state,snapshotBound=args.snapshot_bound,restoreCore=args.restore_core,chipConfig=args.chip_config,chipProfile=args.chip_profile,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},
-                profileReaderPrefix='lq_tcg_profile_chip_',originalCoreSourceSha256=sha(own/'arm_core.c'),executableSha256=sha(exe),
+                ownedPtimer=args.owned_ptimer,profileReaderPrefix='lq_tcg_profile_chip_',originalCoreSourceSha256=sha(own/'arm_core.c'),executableSha256=sha(exe),
                 baseIdentity=identity,acceptanceSha256=sha(args.acceptance),inventorySha256=sha(args.inventory),
                 nativeSources=native_sources,removedMain=main_obj[0],replacedPhysmem=old_physmem,
                 replacedTbMaint=old_tb,replacedArmTlb=old_tlb,replacedClock=old_clock,replacedNvic=old_nvic,replacedPtimer=old_ptimer,linkMapSha256=sha(link_map),
