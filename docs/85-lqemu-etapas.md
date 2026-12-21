@@ -8196,3 +8196,66 @@ e a ponte necessária do DWT; não encerra o load público, fila inteira, demais
 serviços, rollback/recriação ou integração por descritor. Permanecem as etapas
 originais, **247 pendências de auditoria** e os aceites globais de velocidades
 para MCU/FPGA/CLP. Não há promoção de binários experimentais para produção.
+
+### 20/12/2026 — aplicação agregada v3 e retomada real com timer Core
+
+`arm_restore_core.c` implementa a transação experimental v3 para
+CPU/NVIC/SysTick/DWT/relógio próprio. Exige uma única CPU privada Cortex-M4F,
+fronteiras own/global concluídas e coincidentes, fila Core sincronizada e o
+binding SysTick existente. O chamador fornece um novo mapeamento lógico afim,
+com opaque vivo enquanto durar o binding. Mantém as recusas de serviços e
+pedidos de controle não suportados e exige níveis externos já compatíveis.
+Não lê callbacks de arquivo nem chama load VMState nativo.
+
+O decoder produz planos próprios antes da escrita. A perna de CPU foi dividida
+em validação do plano e commit sem parsing ou retorno de erro. O agendamento do
+timer reservado é a última operação que admite recusa; só então são aplicados
+CPU, campos SysTick/DWT, relógio próprio e NVIC. A notificação `changed` fica
+suspensa até todas as pernas terminarem. O hold aninhado impede warp síncrono
+durante a transação. Recusas preservam CPU/controladores, route, heap e aviso.
+Global, tempo da fila, icount bruto e RAM não retrocedem. Os timestamps do timer
+e DWT voltam ao domínio lógico salvo, com a origem Core fornecida pelo chamador.
+
+A identidade na mesma época usa o arquivo v3 inteiro como oráculo, após alterar
+CPU, NVIC, timer e DWT. Apenas os oito bytes diagnósticos de sequência do evento
+são normalizados na comparação: rearme recebe uma sequência nova por contrato.
+Não se apagam campos funcionais para obter igualdade. Isso não representa a
+restauração da ordem histórica de todas as fontes de uma placa.
+
+O ensaio `--restore-core --release-runtime` captura a época de **375 ns**,
+com prazo Core de **1.375.000 ps**, e executa uma instrução real da IRQ externa.
+Na fronteira de **437.500 ps**, restaura a época anterior com deslocamento de
+**62.500 ps**. O prazo passa a **1.437.500 ps** e a instrução é efetivamente
+reexecutada. O teste termina com **16 instruções reais**, quatro MMIO em
+**250/312/875/937 ns**, mantendo RAM e icount bruto. Entre slices, o probe publica
+somente tempo concluído, serve a fila e limita o orçamento ao próximo prazo.
+Não depende de avançar a fila artificialmente sem a CPU, como o ensaio de
+representação anterior; esse ensaio continua preservado com seu escopo próprio.
+
+O reset de energia cancela o evento mantendo o binding/reserva. Em WFI, um
+avanço ocioso de um ciclo leva a fronteira a **1.062.500 ps**. Nova restauração
+desloca a origem por **687.500 ps**; após mais 16 ciclos ociosos, a fila dispara
+o callback SysTick real em **2.062.500 ps**. São verificados COUNTFLAG, pendência
+15, HARD, novo prazo em **3.062.500 ps** e leitura nativa de **DWT = 139**.
+O ensaio prova a pendência SysTick; não executa um handler guest de SysTick.
+O binding continua vivo até a quiescência liberar seu timer/evento/reserva,
+seguida de todo o descarte de CPU/grafo/backing/RCU/TCG.
+
+A campanha `arm-core-v3-campaign.json`, verificada por `analyze_arm_core_v3.py`,
+registra **10.476 verificações no legado** e **10.470 no racional**. Há dez
+recusas preservando o estado: entrada v2, arquivo malformado, pedido de reset,
+fase incorreta, falha do mapeamento, fila desalinhada, sequência esgotada,
+nível externo incompatível, falta de BQL e trabalho CPU pendente. Sete controles
+são detectados em ambos os modos: omitir CPU/timer/DWT, notificar cedo, escrever
+CPU antes do preflight, ignorar sincronização e aceitar pedido de controle.
+As regressões de restauração nativa (**10.418/10.416**) e de somente CPU
+(**10.603 por modo**, incluindo as 45 recusas anteriores) também passam.
+As dez observações completas mantêm fontes congeladas e a base aceita intacta.
+
+**Objetivo maior ainda aberto:** a aplicação v3 está aceita somente neste
+perfil privado e nestas regras de fronteira/mapeamento. Fila inteira e fontes
+externas, retomada mais ampla de serviços, múltiplas CPUs/placas, rollback e
+recriação, tabela/backend públicos e integração do MCU por descritor no Core
+continuam necessários. Também permanecem as demais etapas originais, as
+**247 pendências de auditoria** e os aceites globais **1,00x a 3,00x/Livre** para
+MCU/FPGA/CLP. Não há promoção para produção nem declaração de conclusão global.

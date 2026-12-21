@@ -21,10 +21,27 @@ int lq_tcg_arm_restore_cpu(LqTcgArmRunner *runner, const void *buf, size_t size)
     g_autofree LqTcgArmCpuSnapshot *s = g_new0(LqTcgArmCpuSnapshot, 1);
     status = lq_tcg_arm_snapshot_cpu(runner, buf, size, s);
     if (status) return status;
+    status = lq_tcg_arm_restore_cpu_plan_check(runner,s);
+    if (status) return status;
+    lq_tcg_arm_restore_cpu_plan_commit(runner,s);
+    return 0;
+}
+int lq_tcg_arm_restore_cpu_plan_check(LqTcgArmRunner *runner, const LqTcgArmCpuSnapshot *s)
+{
+    if (!s) return -EINVAL;
+    ARMv7MState *system;
+    int status = lq_tcg_arm_snapshot_context(runner,&system);
+    if (status) return status;
+    if (cpu_work_list_empty(CPU(system->cpu)) == false) return -EBUSY;
     unsigned exception = s->m[10];
     if (exception == 7 || (exception >= 8 && exception <= 10) || exception == 13)
         return -EBADMSG;
-    ARMCPU *arm = system->cpu;
+    return 0;
+}
+void lq_tcg_arm_restore_cpu_plan_commit(LqTcgArmRunner *runner, const LqTcgArmCpuSnapshot *s)
+{
+    CPUState *cpu = runner->io->cpu;
+    ARMCPU *arm = ARM_CPU(cpu);
     CPUARMState *env = &arm->env;
     /* The fixed M4 grammar validated all sizes, arrays and model fields.
      * No parsing or failure-returning operation follows this boundary. */
@@ -92,5 +109,4 @@ int lq_tcg_arm_restore_cpu(LqTcgArmRunner *runner, const void *buf, size_t size)
     cpu->neg.icount_decr.u16.low = 0;cpu->icount_extra = cpu->icount_budget = 0;
     arm_rebuild_hflags(env);
     tlb_flush(cpu);tb_flush(cpu);
-    return 0;
 }

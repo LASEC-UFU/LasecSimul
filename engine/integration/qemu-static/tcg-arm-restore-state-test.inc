@@ -104,7 +104,7 @@ static void advance_state_restore(CPUState *cpu)
     CHECK(lq_tcg_arm_snapshot_state(&runner,after,size,&loaded)==0);
     CHECK(loaded.controllers.timer_expiry==1500 && loaded.controllers.timer_last==500 && loaded.controllers.dwt_since==500);
     g_free(after);
-    state_shift_ns=125;state_loaded=true;delivered=0;
+    state_shift_ps=125000;state_loaded=true;delivered=0;
     CHECK(lq_tcg_arm_set_irq(cpu,0,true));CHECK(lq_tcg_arm_set_irq(cpu,0,false));
     puts("ARM core state restore: epochShiftNs=125 timerExpiryNs=1500 dwtSinceNs=500 cycles=6 raw=preserved ram=preserved");
 }

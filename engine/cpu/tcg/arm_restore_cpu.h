@@ -13,4 +13,9 @@
  * has completed. Normal native process/prepare must precede execution.
  */
 int lq_tcg_arm_restore_cpu(LqTcgArmRunner *, const void *, size_t);
+/* Composition-private split for an aggregate transaction. The plan MUST come
+ * from the bounded owned CPU decoder. Check under unchanged owner/BQL and
+ * exclude writers through commit; commit cannot parse or return a failure. */
+int lq_tcg_arm_restore_cpu_plan_check(LqTcgArmRunner *, const LqTcgArmCpuSnapshot *);
+void lq_tcg_arm_restore_cpu_plan_commit(LqTcgArmRunner *, const LqTcgArmCpuSnapshot *);
 #endif

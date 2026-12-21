@@ -21,7 +21,7 @@ def main():
                                            'as-keep-listener','as-skip-commit','as-early-completion',
                                            'fiber-skip-stop','cpu-skip-flush','cpu-keep-registration',
                                            'cpu-early-completion','cpu-skip-mpu','graph-ignore-core-pin',
-                                           'graph-ignore-clock-pin','graph-keep-devices','graph-keep-container','runtime-skip-join','runtime-skip-code','runtime-skip-contexts','map-ignore-binding','map-early-completion','map-no-receipt','restore-skip-regs','restore-skip-fpscr','restore-skip-mpu','restore-early-mutate','state-skip-irq','state-skip-timer','state-skip-dwt','state-allow-bound','state-allow-fraction','state-early-cpu','state-allow-warp','state-ignore-hold','state-leave-irq','bound-wire-reserved','bound-ignore-dwt','bound-allow-native','bound-ignore-phase'],default='normal')
+                                           'graph-ignore-clock-pin','graph-keep-devices','graph-keep-container','runtime-skip-join','runtime-skip-code','runtime-skip-contexts','map-ignore-binding','map-early-completion','map-no-receipt','restore-skip-regs','restore-skip-fpscr','restore-skip-mpu','restore-early-mutate','state-skip-irq','state-skip-timer','state-skip-dwt','state-allow-bound','state-allow-fraction','state-early-cpu','state-allow-warp','state-ignore-hold','state-leave-irq','bound-wire-reserved','bound-ignore-dwt','bound-allow-native','bound-ignore-phase','core-skip-cpu','core-skip-timer','core-skip-dwt','core-early-notify','core-early-cpu','core-ignore-frontier','core-allow-service'],default='normal')
     parser.add_argument('--retire-devices',action='store_true')
     parser.add_argument('--retire-address-spaces',action='store_true')
     parser.add_argument('--owner-fiber',action='store_true')
@@ -33,9 +33,12 @@ def main():
     parser.add_argument('--restore-cpu',action='store_true')
     parser.add_argument('--restore-state',action='store_true')
     parser.add_argument('--snapshot-bound',action='store_true')
+    parser.add_argument('--restore-core',action='store_true')
     args=parser.parse_args()
     args.snapshot_bound=args.snapshot_bound or args.control.startswith('bound-')
-    args.restore_state=args.restore_state or args.snapshot_bound or args.control.startswith('state-')
+    args.restore_core=args.restore_core or args.control.startswith('core-')
+    if args.restore_core and args.snapshot_bound:raise ValueError('select bound archive or bound restore suite')
+    args.restore_state=args.restore_state or args.restore_core or args.snapshot_bound or args.control.startswith('state-')
     if args.restore_state and (args.restore_cpu or args.control.startswith('restore-')):raise ValueError('select one restore suite')
     args.restore_cpu=args.restore_cpu or args.control.startswith('restore-')
     args.owned_mappings=args.owned_mappings or args.restore_state or args.restore_cpu or args.control.startswith('map-')
@@ -70,7 +73,7 @@ def main():
         native_paths[name]=path
     dist.mkdir(parents=True,exist_ok=False)
     source=own/'arm_core.c'
-    if args.control!='normal' and not args.control.startswith(('as-','fiber-','runtime-','restore-','state-','bound-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
+    if args.control!='normal' and not args.control.startswith(('as-','fiber-','runtime-','restore-','state-','bound-','core-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
         text=source.read_text()
         anchor,replacement={
             'map-ignore-binding':(' || lq_tcg_arm_map_bound(io)',''),
@@ -157,6 +160,20 @@ def main():
         if text.count(anchor)!=1:raise ValueError('restore anchor not unique')
         restore=dist/'restore-control.c';restore.write_text(text.replace(anchor,replacement,1))
     aggregate=own/'arm_restore.c'
+    core_aggregate=own/'arm_restore_core.c'
+    if args.control.startswith('core-'):
+        anchor,replacement={
+            'core-skip-cpu':('lq_tcg_arm_restore_cpu_plan_commit(runner,&plan->cpu);','/* deliberately retain changed CPU */'),
+            'core-skip-timer':('status = lq_tcg_ptimer_core_restore(route,&plan->controllers.bound_timer,&deferred,true);','status = 0; /* deliberately retain changed timer */'),
+            'core-skip-dwt':('dwt->count = plan->controllers.dwt_count;','/* deliberately retain changed DWT count */'),
+            'core-early-notify':('deferred.changed = NULL;','deferred.changed = target.changed;'),
+            'core-early-cpu':('status = lq_tcg_arm_snapshot_state(runner,buf,size,plan);','system->cpu->env.regs[0] ^= 1;\n    status = lq_tcg_arm_snapshot_state(runner,buf,size,plan);'),
+            'core-ignore-frontier':('if (!route->host.events || route->host.events->now != frontier.edge_ps) return -EXDEV;','/* deliberately permit unsynchronized queue */'),
+            'core-allow-service':('if (plan->control_requests ||','if (false ||'),
+        }[args.control]
+        text=core_aggregate.read_text()
+        if text.count(anchor)!=1:raise ValueError('core restore control anchor not unique')
+        core_aggregate=dist/'core-restore-control.c';core_aggregate.write_text(text.replace(anchor,replacement,1))
     irq_glue=own/'arm_restore_irq.inc'
     ptimer_glue=own/'arm_restore_ptimer.inc'
     if args.control.startswith('state-') and args.control!='state-allow-warp':
@@ -230,13 +247,13 @@ def main():
                           '#include "'+clock_glue.as_posix()+'"\n'
                           '#include "'+(own/'clock_restore.inc').as_posix()+'"\n'
                           '#include "'+(own/'clock_idle.inc').as_posix()+'"\n')
-    units=[fixture,source,runtime,mapping,restore,aggregate,wire_source,dwt_source,temporal_source,ROOT/'engine/core/src/events.c']+[
+    units=[fixture,source,runtime,mapping,restore,aggregate,core_aggregate,wire_source,dwt_source,temporal_source,ROOT/'engine/core/src/events.c']+[
 
 
         own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c','arm_snapshot.c','arm_snapshot_cpu.c','arm_snapshot_envelope.c','clock_wire.c','arm_snapshot_controllers.c','arm_snapshot_state.c','clock_translate.c']]+[native_unit,tb_unit,tlb_unit,clock_unit,nvic_unit,ptimer_unit,dwt_unit]
     inputs={p:p.read_bytes() for p in units+[own/n for n in [
         'arm_core.h','prepared_run.h','host_io.h','exit_gate.h','arm_run.h','arm_irq.h','arm_reset.h',
-        'arm_address_space.h','arm_retire_tcg.h','runtime_shutdown.h','arm_map.h','arm_restore_cpu.h','arm_snapshot_internal.h','arm_snapshot.h','arm_snapshot_cpu.h','clock_wire.h','clock_capture.h','arm_restore.h','arm_snapshot_state.h','arm_snapshot_controllers.h','arm_snapshot_temporal.h','clock_restore.h','clock_idle.h','ptimer_core.h','ptimer_snapshot.h','arm_dwt_clock.h']]+[Path(__file__),Path(__file__).with_name('tcg-arm-restore-cpu-test.inc'),Path(__file__).with_name('tcg-arm-restore-state-test.inc'),Path(__file__).with_name('tcg-arm-bound-snapshot-test.inc'),irq_glue,ptimer_glue,own/'arm_snapshot_irq.inc',own/'ptimer_core.inc',own/'ptimer_snapshot.inc',own/'clock_restore.inc',own/'clock_idle.inc',ROOT/'engine/core/include/lqemu/events.h',ROOT/'engine/core/include/lqemu/time.h',as_glue,tb_glue,tlb_glue,clock_glue,*native_paths.values()]}
+        'arm_address_space.h','arm_retire_tcg.h','runtime_shutdown.h','arm_map.h','arm_restore_cpu.h','arm_snapshot_internal.h','arm_snapshot.h','arm_snapshot_cpu.h','clock_wire.h','clock_capture.h','arm_restore.h','arm_snapshot_state.h','arm_snapshot_controllers.h','arm_snapshot_temporal.h','clock_restore.h','clock_idle.h','ptimer_core.h','ptimer_snapshot.h','arm_dwt_clock.h']]+[Path(__file__),Path(__file__).with_name('tcg-arm-restore-cpu-test.inc'),Path(__file__).with_name('tcg-arm-restore-state-test.inc'),Path(__file__).with_name('tcg-arm-bound-snapshot-test.inc'),Path(__file__).with_name('tcg-arm-restore-core-test.inc'),irq_glue,ptimer_glue,own/'arm_snapshot_irq.inc',own/'ptimer_core.inc',own/'ptimer_snapshot.inc',own/'clock_restore.inc',own/'clock_idle.inc',ROOT/'engine/core/include/lqemu/events.h',ROOT/'engine/core/include/lqemu/time.h',as_glue,tb_glue,tlb_glue,clock_glue,*native_paths.values()]}
     compiled=[];commands=[]
     for i,path in enumerate(units):
         obj=dist/f'unit-{i}.obj'
@@ -289,6 +306,7 @@ def main():
                            LASECSIMUL_LQEMU_CORE_DISPOSE_TRACE=str(int(args.dispose_graph)),
                            LASECSIMUL_LQEMU_CORE_RETIRE_CPU=str(int(args.retire_cpu)),
                            LASECSIMUL_LQEMU_CORE_SNAPSHOT_BOUND=str(int(args.snapshot_bound)),
+                           LASECSIMUL_LQEMU_CORE_RESTORE_CORE=str(int(args.restore_core)),
                            LASECSIMUL_LQEMU_CORE_RELEASE_RUNTIME=str(int(args.release_runtime)),
                            LASECSIMUL_LQEMU_CORE_OWNED_MAPPINGS=str(int(args.owned_mappings)),
                            LASECSIMUL_LQEMU_CORE_RESTORE_CPU=str(int(args.restore_cpu)),
@@ -346,7 +364,14 @@ def main():
                'bound-wire-reserved':'lq_tcg_arm_snapshot_state(&runner,bad,size,&plan)==-EBADMSG',
                'bound-ignore-phase':'lq_tcg_arm_snapshot_state(&runner,bad,size,&plan)==-EBADMSG',
                'bound-ignore-dwt':'bound_dwt(cpu)==125',
-               'bound-allow-native':'lq_tcg_arm_restore(&runner,blob,size)==-ENOTSUP'}.get(args.control)
+               'bound-allow-native':'lq_tcg_arm_restore(&runner,blob,size)==-ENOTSUP',
+               'core-skip-cpu':'io.cycles==6 && ARM_CPU(cpu)->env.regs[0]==42',
+               'core-skip-timer':'core_route.event.at==core_queue.now+1000000',
+               'core-skip-dwt':'s->dwt.count==123',
+               'core-early-notify':'io.cycles==6 && ARM_CPU(cpu)->env.regs[0]==42',
+               'core-early-cpu':'actual==size && !memcmp(before,after,size)',
+               'core-ignore-frontier':'lq_tcg_arm_restore_core(&runner,core_state,core_state_size,&core_route,&invalid)==-EXDEV',
+               'core-allow-service':'lq_tcg_arm_restore_core(&runner,blob,size,&core_route,host)==expected'}.get(args.control)
         retired='ARM core devices: registrations=4 retired=4 timer=cancelled clocks=3 irq=2 overlays=6 late=10000 cpu=retained' in output
         as_retired='ARM core AS: spaces=1 slotsFreed=1 storageFreed=1 heldReader=1 reclaimed=1 cpu=retained' in output
         fiber_exited=('ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu='+
@@ -359,13 +384,14 @@ def main():
         cpu_restored='ARM core CPU restore suite: states=5 rejected=45 nativeLoads=0 resumed=1' in output
         state_restored='ARM core state restore suite: rejected=8 sameEpoch=1 pastEpoch=1 replayedIrq=1 timerFiredNs=2125 nativeLoads=0' in output
         bound_snapshot='ARM core bound snapshot: version=3 expiryPs=1375000 fractionalPlanPs=1437500 dwt=123,125,123 aggregate=refused nativeLoads=0' in output
+        core_restored='ARM core bound restore suite: rejected=10 sameEpoch=1 fractionalReplay=1 afterReset=1 timerFiredPs=2062500 dwt=139 nativeLoads=0' in output
         ok=(not timed_out and run.returncode==0 and bool(marker) and int(marker[1])>=77 and
             retired==retire and as_retired==retire_as and fiber_exited==args.owner_fiber and
             cpu_freed==args.retire_cpu and graph_freed==args.dispose_graph and backing_freed==args.dispose_graph and
-            bound_snapshot==args.snapshot_bound and state_restored==args.restore_state and cpu_restored==args.restore_cpu and mapping_freed==args.owned_mappings and runtime_freed==args.release_runtime and int(marker[2])==(17 if args.restore_state else 15) and int(marker[3])==int(not args.retire_cpu)) if args.control=='normal' else not timed_out and run.returncode!=0 and bool(fault) and fault in output
+            core_restored==args.restore_core and bound_snapshot==args.snapshot_bound and state_restored==(args.restore_state and not args.restore_core) and cpu_restored==args.restore_cpu and mapping_freed==args.owned_mappings and runtime_freed==args.release_runtime and int(marker[2])==(16 if args.restore_core else 17 if args.restore_state else 15) and int(marker[3])==int(not args.retire_cpu)) if args.control=='normal' else not timed_out and run.returncode!=0 and bool(fault) and fault in output
         runs.append(dict(clock=clock,passed=ok,returncode=run.returncode,command=command,output=output,
                          timedOut=timed_out,checks=int(marker[1]) if marker else 0,boundSnapshot=bound_snapshot,devicesRetired=retired,addressSpacesRetired=as_retired,
-                         ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,mappingsFreed=mapping_freed,cpuRestored=cpu_restored,stateRestored=state_restored,expectedFault=fault))
+                         ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,mappingsFreed=mapping_freed,cpuRestored=cpu_restored,stateRestored=state_restored,coreRestored=core_restored,expectedFault=fault))
         print(clock,args.control,'passed' if ok else 'FAILED',output[-1800:],flush=True)
     if any(p.read_bytes()!=b for p,b in inputs.items()):raise ValueError('source changed during test')
     for p,data in inputs.items():
@@ -374,7 +400,7 @@ def main():
         raise ValueError('accepted producer changed')
     result=dict(passed=all(r['passed'] for r in runs),control=args.control,retireDevices=retire,
                 retireAddressSpaces=retire_as,ownerFiber=args.owner_fiber,retireCpu=args.retire_cpu,
-                debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,ownedMappings=args.owned_mappings,restoreCpu=args.restore_cpu,restoreState=args.restore_state,snapshotBound=args.snapshot_bound,runs=runs,commands=commands,
+                debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,ownedMappings=args.owned_mappings,restoreCpu=args.restore_cpu,restoreState=args.restore_state,snapshotBound=args.snapshot_bound,restoreCore=args.restore_core,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},
                 originalCoreSourceSha256=sha(own/'arm_core.c'),executableSha256=sha(exe),
                 baseIdentity=identity,acceptanceSha256=sha(args.acceptance),inventorySha256=sha(args.inventory),

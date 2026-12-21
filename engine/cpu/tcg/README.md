@@ -866,7 +866,8 @@ numérico big-endian de 112 bytes, sem ponteiros/padding, com reservados zero.
 Envelope/CPU/controladores/plano temporal decodificam o arquivo, mantendo os
 timestamps históricos no domínio lógico e planejando o prazo Core em ps.
 O caminho nativo de restore recusa v3 explicitamente antes de escrever.
-A transação agregada de aplicação v3 continua pendente.
+A transação agregada v3 está em `arm_restore_core.c`, com as restrições de
+fronteira e de propriedade descritas abaixo; não substitui o backend público.
 
 A composição precisa incluir `ptimer_snapshot.inc` após `ptimer_core.inc`,
 ligar `ptimer_snapshot_wire.c` e compor a unidade DWT original com chamadas
@@ -883,3 +884,23 @@ controlado, portanto não prova retomada agregada com binding Core. A campanha
 `analyze_bound_archive.py` verifica os dois relógios, quatro controles e a
 regressão do builder de snapshot anterior. Nenhum aceite de velocidade ou
 redução da auditoria de licenças decorre desses testes.
+
+`lq_tcg_arm_restore_core()` aplica v3 na CPU privada única, em fronteira
+own/global coincidente e fila Core sincronizada. Recebe o binding e um novo
+host lógico persistente. Valida todo o plano e agenda o timer antes do commit
+das demais pernas; `changed` só é chamado depois de CPU/NVIC/SysTick/DWT e
+relógio estarem coerentes. As funções privadas de CPU separam check e commit
+do plano previamente decodificado, evitando um segundo parsing após a escrita.
+O caminho nativo continua recusando v3, e o novo caminho recusa v2.
+
+`--restore-core --release-runtime` executa a IRQ externa e reexecuta uma de
+suas instruções depois de restore +62,5 ns, com binding vivo e MMIO corretos.
+Uma segunda aplicação após reset, em origem +687,5 ns, dispara SysTick pela
+fila Core em 2.062,5 ns e lê DWT=139. São 16 instruções guest, sem cobrar
+avanços ociosos como instruções; a pendência SysTick é verificada sem executar
+seu handler. O binding é retirado na quiescência, antes do descarte RCU/TCG.
+`analyze_arm_core_v3.py` verifica os dois relógios, sete controles e as
+regressões nativa/CPU-only, com fontes exatas congeladas. Oito bytes de ticket
+diagnóstico são normalizados no oráculo v3 de mesma época; nenhum campo
+funcional é ignorado. Fila inteira, demais produtores/serviços, rollback,
+tabela pública e integração por descritor continuam fora deste aceite.
