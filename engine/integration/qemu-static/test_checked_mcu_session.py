@@ -8,7 +8,7 @@ def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('library','descriptor','fractional','build','dist','output','preserved'):p.add_argument('--'+key,type=Path,required=True)
-    p.add_argument('--smoke',action='store_true');p.add_argument('--files',action='store_true');a=p.parse_args()
+    p.add_argument('--smoke',action='store_true');p.add_argument('--files',action='store_true');p.add_argument('--stm32-gpio',action='store_true');a=p.parse_args()
     lib=json.loads(a.library.read_text());dll=Path(lib['dll']);assert lib['passed'] and sha(dll)==lib['dllSha256']
     for name,digest in lib['sourceBindings'].items():assert sha(name)==digest,name
     protected={r['path']:r['sha256'] for r in json.loads(a.preserved.read_text())}
@@ -25,6 +25,10 @@ def main():
     if a.files:
         paths.append(Path(__file__).with_name('checked_firmware_fixtures.py'))
         paths.extend(p for p in (dist/'fixtures').rglob('*') if p.is_file())
+    if a.stm32_gpio:
+        paths.extend([ROOT/'engine/CMakeLists.txt',ROOT/'engine/tests/st_gpio_test.c',ROOT/'engine/tests/fixtures/st_gpio_core.S'])
+        paths.extend(p for folder in (ROOT/'engine/ip/include',ROOT/'engine/ip/src') for p in folder.rglob('*') if p.is_file())
+        compiler=Path(shutil.which('arm-none-eabi-gcc'));paths.append(compiler)
     for folder in (ROOT/'core/src',ROOT/'core/include',ROOT/'core/cmake',ROOT/'core/test/core/mcu',
                    ROOT/'project/schema/block-library',ROOT/'engine/cpu/include',ROOT/'engine/core/include',ROOT/'engine/chips/include',
                    a.build/'_deps/eigen-src/Eigen',a.build/'_deps/nlohmann_json-src/include'):
@@ -38,11 +42,16 @@ def main():
         for i,b in enumerate(data.values()):z.writestr(str(i),b)
     targets=['checked_mcu_session_test','scheduler_test','mcu_component_test','checked_cpu_continuous_test','checked_cpu_driver_test','checked_cpu_scheduler_test']
     if a.files:targets+=['checked_firmware_loader_test','checked_firmware_ipc_test']
+    if a.stm32_gpio:targets+=['checked_st_gpio_ip_test','checked_stm32_gpio_test']
     if a.smoke:targets=['checked_firmware_loader_test',targets[0],'checked_firmware_ipc_test'] if a.files else targets[:1]
+    if a.smoke and a.stm32_gpio:targets=['checked_st_gpio_ip_test','checked_stm32_gpio_test']
     object_roots=[a.build/(target+'.dir')/'Release' for target in ['lasecsimul_test_common','lqemu_checked_host','checked_scheduler_runtime',*targets]]
     before={str(p.resolve()):sha(p) for folder in object_roots for p in folder.rglob('*.obj')}
     (dist/'prebuild-objects.json').write_text(json.dumps(before,indent=2))
     commands=[['cmake','-S',str(ROOT/'core'),'-B',str(a.build)],['cmake','--build',str(a.build),'--config','Release','--parallel','2','--target',*targets]]
+    if a.stm32_gpio:
+        firmware=dist/'gpio.elf'
+        commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_gpio_core.S'),'-o',str(firmware)])
     for i,command in enumerate(commands):
         with (dist/f'build-{i}.log').open('wb') as log:r=subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
         assert not r.returncode,('build',i)
@@ -73,13 +82,20 @@ def main():
         extras.extend(('ipc',clock,'0','bin-unicode',file_cases['unicodeDescriptor'],16000000,0) for clock in ('legacy','rational'))
         cases=extras+cases
     if a.smoke:cases=([cases[0],cases[1],cases[2],next(c for c in cases if c[0]=='ipc' and c[3]=='elf')] if a.files else cases[:1])
+    if a.stm32_gpio:
+        extras=[('gpio-ip','legacy','0','normal',a.descriptor,16000000,0)]
+        extras.extend(('gpio',clock,rate,'normal',a.descriptor,16000000,0) for clock in ('legacy','rational') for rate in ('1','1.5','2','2.5','3','0'))
+        extras.extend(('gpio','rational',rate,'normal',a.fractional,168000000,0) for rate in ('0','3'))
+        cases=extras[:2] if a.smoke else extras+cases
     names=dict(mcu='checked_mcu_session_test',continuous='checked_cpu_continuous_test',driver='checked_cpu_driver_test',session='checked_cpu_scheduler_test',scheduler='scheduler_test',cold='checked_firmware_loader_test',ipc='checked_firmware_ipc_test',**{'legacy-mcu':'mcu_component_test','file-mcu':'checked_mcu_session_test'})
+    names.update({'gpio':'checked_stm32_gpio_test','gpio-ip':'checked_st_gpio_ip_test'})
     runs=[]
     for kind,clock,rate,mode,descriptor,hz,origin in cases:
         command=[executables[names[kind]]['path']]
-        if kind=='cold':command+=[str(file_cases['manifest'])]
+        if kind=='gpio':command+=[str(dll),str(descriptor),str(firmware),rate,str(hz)]
+        elif kind=='cold':command+=[str(file_cases['manifest'])]
         elif kind=='ipc':command+=[str(dll),str(descriptor),str(file_cases['unicodeRaw' if mode=='bin-unicode' else 'raw' if mode=='bin' else 'elf']),rate,str(hz),'bin' if mode=='bin-unicode' else mode]
-        elif kind not in ('scheduler','legacy-mcu'):command+=[str(dll),str(descriptor),rate]
+        elif kind not in ('scheduler','legacy-mcu','gpio-ip'):command+=[str(dll),str(descriptor),rate]
         if kind in ('mcu','file-mcu'):command+=[str(hz),str(origin)]+(['bad-width'] if mode=='bad-width' else [])
         if kind=='file-mcu':command+=[mode+'-file',str(file_cases['raw' if mode=='bin' else 'elf'])]
         elif kind=='driver' or mode=='throw':command+=[mode]
@@ -89,7 +105,7 @@ def main():
             output=r.stdout;code=r.returncode;timed_out=False
         except subprocess.TimeoutExpired as e:output=e.stdout or b'';code=None;timed_out=True
         log=dist/f'case-{len(runs)}.log';log.write_bytes(output)
-        ok=code==0 and (kind in ('scheduler','legacy-mcu','cold') or b'RCU callbacks drained and thread joined; pending=0' in output)
+        ok=code==0 and (kind in ('scheduler','legacy-mcu','cold','gpio-ip') or b'RCU callbacks drained and thread joined; pending=0' in output)
         runs.append(dict(kind=kind,clock=clock,rate=rate,mode=mode,hz=hz,origin=origin,command=command,passed=ok,
                          returncode=code,timedOut=timed_out,output=output.decode(errors='replace'),logSha256=sha(log)))
         print(kind,clock,rate,mode,'passed' if ok else 'FAILED',flush=True)
@@ -103,5 +119,6 @@ def main():
                 fileFixtures={k:str(v) if isinstance(v,Path) else v for k,v in file_cases.items()} if file_cases else None,objects=after,
                 unchangedObjects={p:d for p,d in before.items() if after.get(p)==d},
                 scope='Explicit owned-image API through actual SimulationSession/McuComponent/modules/pins; fixed-frequency M4F, 32-bit module access; no automatic IRQ-register translation, ELF loader, frontend selection or throughput acceptance')
+    if a.stm32_gpio:result['gpioFirmware']=dict(path=str(firmware),sha256=sha(firmware));result['stm32GpioOnly']=True
     a.output.write_text(json.dumps(result,indent=2)+'\n');return 0 if result['passed'] else 1
 if __name__=='__main__':raise SystemExit(main())

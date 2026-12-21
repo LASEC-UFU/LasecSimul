@@ -90,12 +90,12 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 1 | criar a estrutura do LQEMU | feita |
 | 2 | interface de CPU | API v1/conformidade sintética feitas; API v2 e backend ARM experimentais; integração e aceite no Core pendentes |
 | 3 | eliminar processamento ocioso (P1, P2, P3) e o custo de sincronizar o tempo | feita: aceite completo passou, QEMU promovido no ramo |
-| 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: DLL ARM v2 e cliente MSVC verificados experimentalmente; ligação Core/fila própria, dependências e teardown global completos pendentes |
+| 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: DLL ARM v2, cliente MSVC e integração experimental Core/IPC verificados no perfil fixo; fila própria, dependências e teardown global completos pendentes |
 | 5 | descritores XML (STM32F405, depois F401) | em andamento: XML, compilador, leitor binário e construção privada da CPU por metadados v3; importação de registradores pendente |
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | a fazer |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO próprio por descritor ligado ao Core; RCC, demais periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -10168,3 +10168,54 @@ também permanecem abertos. As taxas globais 1/1,5/2/2,5/3/Livre continuam
 usando tempo virtual: acelerar a execução não altera timestamps dos gráficos
 nem a frequência física do chip. A DLL experimental e o Core de produção
 preservados não são promovidos por esta campanha.
+
+### GPIO STM32 próprio ligado ao circuito — 21/12/2026
+
+O adaptador STM32 legado interpreta os valores efetivos enviados pelo QEMU,
+mas depende dele para manter registradores/flags/IRQ e RCC. Selecioná-lo na UI
+como se já implementasse o SoC do LQEMU esconderia essa dependência. O próximo
+passo foi construir a IP própria, sem copiar a implementação GPL-2.0 do QEMU.
+
+`engine/ip/st_gpio` é C11 independente, baseado no capítulo 8 do
+[RM0090 da ST](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405-415-stm32f407-417-stm32f427-437-and-stm32f429-439-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf).
+Modela MODER, OTYPER, OSPEEDR, PUPDR, IDR, ODR, BSRR, LCKR e AFRL/H;
+prioridade de set sobre reset no BSRR; sequência de trava por pino; máscaras
+de configuração travada; acessos byte/halfword/word por lane (LCKR exige word);
+saída push-pull/open-drain, pulls e leitura digital desabilitada em analógico.
+Reset do periférico libera a trava e preserva o nível externo dos pads.
+AFRL/H armazenam a seleção; os produtores de função alternativa são outra IP.
+
+`makeCheckedStm32GpioAdapter()` cria módulos e pinos pelo descritor compilado:
+IP/versão, bases, tamanhos, parâmetros de reset/porta e pinos do encapsulamento.
+Não depende do adaptador legado nem de uma DLL de periféricos. O perfil
+explícito é **somente GPIO**, com clock fornecido pelo descritor da CPU:
+RCC/gating/rebase, EXTI, NRST e produtores de AF ainda não estão ligados.
+Acesso a outro periférico ou fora dos registradores implementados falha;
+este perfil não anuncia compatibilidade com firmware STM32 geral e ainda
+não é oferecido como placa completa no catálogo/UI.
+
+O teste executa firmware ARM real, carregado de ELF, na sessão/circuito do
+Core: PA0 dirige resistor/terra; PA1 recebe 3,3 V; IDR volta à SRAM da CPU.
+Três observações verificam alto, baixo e set/reset simultâneos, mantendo
+os instantes virtuais independentemente da taxa do hospedeiro. Só os bits
+dos dois pinos ligados são comparados no IDR; outros pads conservam os pulls
+de reset do descritor. A primeira campanha retém a comparação excessiva do
+IDR inteiro antes de corrigir essa expectativa do teste.
+
+Passaram **120 casos**: os 105 anteriores, a suíte da IP com **547 checks**
+e 14 execuções do GPIO nativo nas taxas 1/1,5/2/2,5/3/Livre, nos dois modos
+de clock a 16 MHz, mais duas a 168 MHz racional. O teste também recusa seis
+descritores inválidos e verifica cópia dos metadados, ausência de arena e
+liberação das leases. As transições de PA0 são 250/563/688 ns a 16 MHz e
+24/54/66 ns a 168 MHz; os bits 0/1 de IDR voltam como 3. O alvo independente
+`st_gpio_test` do engine passou no CTest. O pacote
+`2026-12-21-arm-core-stm32-gpio-{campaign.json,evidence.zip}` retém a falha
+inicial e os resultados finais, com fontes congeladas e hashes verificados.
+Foram reutilizados **106 objetos** na campanha final. Os cinco artefatos
+preservados e a DLL experimental continuam iguais; não há promoção de binário.
+
+Esta integração avança a etapa 9; ainda falta o teste diferencial contra a
+referência e o aceite do STM32 completo. Não encerra as etapas 0–11 nem as
+pendências de licenças, ciclo de vida ou desempenho. A IP aceita subwords,
+mas a ponte MMIO atual do componente checked continua exigindo 32 bits;
+bit-band de periférico também continua pendente.

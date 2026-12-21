@@ -165,9 +165,11 @@ add_executable(lasecsimul-core ${CORE_SOURCES})
 add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp
     src/mcu/lqemu/CheckedCpuScheduler.cpp src/mcu/lqemu/McuComponentChecked.cpp
     src/mcu/lqemu/SessionChecked.cpp src/mcu/lqemu/CheckedFirmwareLoader.cpp
+    src/mcu/lqemu/CheckedStm32GpioAdapter.cpp ../engine/ip/src/st_gpio.c
     ../engine/core/src/time.c ../engine/core/src/memory.c ../engine/core/src/chip_memory.c
     ../engine/chips/src/chip.c ../engine/chips/src/chip_cpu.c)
 target_include_directories(lqemu_checked_host PUBLIC include src ../engine/cpu/include ../engine/core/include ../engine/chips/include)
+target_include_directories(lqemu_checked_host PRIVATE ../engine/ip/include)
 target_link_libraries(lqemu_checked_host PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_link_libraries(lasecsimul-core PRIVATE lqemu_checked_host)
 # The common IPC dispatcher can select this backend. Common test objects are
@@ -203,6 +205,9 @@ if(WIN32)
     target_link_libraries(checked_cpu_continuous_test PRIVATE lqemu_checked_host checked_scheduler_runtime Eigen3::Eigen)
     add_executable(checked_firmware_loader_test test/core/mcu/CheckedFirmwareLoaderTest.cpp)
     target_link_libraries(checked_firmware_loader_test PRIVATE lqemu_checked_host nlohmann_json::nlohmann_json)
+    add_executable(checked_st_gpio_ip_test ../engine/tests/st_gpio_test.c)
+    target_include_directories(checked_st_gpio_ip_test PRIVATE ../engine/ip/include)
+    target_link_libraries(checked_st_gpio_ip_test PRIVATE lqemu_checked_host)
     # Requires an experimental provider DLL and an owned-machine descriptor;
     # the campaign supplies both, rather than depending on local paths in CTest.
 endif()
@@ -313,6 +318,9 @@ if(WIN32)
     add_executable(checked_firmware_ipc_test test/core/mcu/CheckedFirmwareIpcTest.cpp ${TEST_COMMON_SOURCES})
     target_include_directories(checked_firmware_ipc_test PRIVATE include src)
     target_link_libraries(checked_firmware_ipc_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    add_executable(checked_stm32_gpio_test test/core/mcu/CheckedStm32GpioTest.cpp ${TEST_COMMON_SOURCES})
+    target_include_directories(checked_stm32_gpio_test PRIVATE include src)
+    target_link_libraries(checked_stm32_gpio_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
 endif()
 
 add_executable(resource_queues_test
