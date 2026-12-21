@@ -992,3 +992,27 @@ Cada caso usa um processo novo; não prova recriação do runtime. A coleta
 ocorre 5 ms após cada scan PLC, sem afirmar a fase de todas as bordas nem
 taxa sustentada. Transporte dos gráficos, áudio/DMA e API pública seguem
 pendentes. A evidência não promove a candidata a binário de produção.
+
+`arm_slice.c/.h` compõe uma transação completa de preparação, execução e
+fechamento do contador nativo para um runner ARM já inicializado. A dona entra
+e sai fora da BQL, sem par nativo aberto. Primeiro processa o trabalho admitido
+da CPU sob BQL, incluindo commits do espaço de endereços; depois prepara,
+executa pelo resolvedor existente e fecha o par mesmo quando retorna um serviço
+nativo ainda não resolvido. As recusas de entrada preservam a saída e não abrem
+um par. O gate fechado impede execução; a observação não substitui a posse do
+tempo de vida dos objetos. O chamador exclui mudanças de lifecycle, inclusive
+nos callbacks do trabalho admitido.
+
+`test_tcg_arm_core.py --run-transaction --compare-prepared --chip-config
+--owned-mappings --owned-ptimer --release-runtime` compara os dois caminhos no
+mesmo executável e nos dois relógios, com processos novos. Verifica as mesmas
+15 instruções e quatro timestamps MMIO, sete recusas, orçamento zero acordado
+e em WFI, breakpoint sem executar instrução, recusa de reentrada por MMIO,
+serviço desconhecido explícito e nove pares completos por caso novo. Os controles
+`slice-skip-process` e `slice-skip-work` detectam omissões do fechamento e do
+trabalho pendente. `analyze_arm_slice.py` confere as fontes congeladas antes do
+build, os quatro casos positivos, quatro negativos e a retirada completa.
+
+Isso ainda não registra `tcg-arm` na tabela pública. A transação não fornece
+create/destroy, rollback, recriação do runtime, política completa de serviços,
+publicação de relógio/eventos ou avanço ocioso. Não mede velocidade sustentada.

@@ -11,6 +11,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import zipfile
 import xml.etree.ElementTree as ET
 from test_owned_runner import ROOT, sha
 
@@ -19,7 +20,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('build','dist','acceptance','inventory','output'):
         parser.add_argument('--'+name,type=Path,required=True)
-    parser.add_argument('--control',choices=['normal','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus',
+    parser.add_argument('--control',choices=['normal','slice-skip-process','slice-skip-work','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus',
                                            'as-keep-listener','as-skip-commit','as-early-completion',
                                            'fiber-skip-stop','cpu-skip-flush','cpu-keep-registration',
                                            'cpu-early-completion','cpu-skip-mpu','graph-ignore-core-pin',
@@ -31,6 +32,8 @@ def main():
     parser.add_argument('--no-debug-seed',action='store_true')
     parser.add_argument('--dispose-graph',action='store_true')
     parser.add_argument('--release-runtime',action='store_true')
+    parser.add_argument('--run-transaction',action='store_true')
+    parser.add_argument('--compare-prepared',action='store_true')
     parser.add_argument('--owned-mappings',action='store_true')
     parser.add_argument('--restore-cpu',action='store_true')
     parser.add_argument('--restore-state',action='store_true')
@@ -40,6 +43,9 @@ def main():
     parser.add_argument('--chip-profile',choices=['reference','variant'],default='reference')
     parser.add_argument('--owned-ptimer',action='store_true')
     args=parser.parse_args()
+    args.run_transaction=args.run_transaction or args.control.startswith('slice-')
+    if args.compare_prepared and (not args.run_transaction or args.control!='normal'):
+        raise ValueError('prepared comparison requires normal run-transaction mode')
     if args.control.startswith('profile-'):args.chip_profile='variant'
     args.chip_config=args.chip_config or args.chip_profile=='variant'
     args.snapshot_bound=args.snapshot_bound or args.control.startswith('bound-')
@@ -104,7 +110,7 @@ def main():
         for name,path in [('chip_profile_image',dist/'chip-profile-v3.lqchip'),('chip_profile_legacy',dist/'chip-profile-v2.lqchip')]))
     generated_descriptors.append(profile_header)
     source=own/'arm_core.c'
-    if args.control!='normal' and not args.control.startswith(('as-','fiber-','runtime-','restore-','state-','bound-','core-','profile-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
+    if args.control!='normal' and not args.control.startswith(('slice-','as-','fiber-','runtime-','restore-','state-','bound-','core-','profile-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
         text=source.read_text()
         anchor,replacement={
             'map-ignore-binding':(' || lq_tcg_arm_map_bound(io)',''),
@@ -292,7 +298,12 @@ def main():
                           '#include "'+clock_glue.as_posix()+'"\n'
                           '#include "'+(own/'clock_restore.inc').as_posix()+'"\n'
                           '#include "'+(own/'clock_idle.inc').as_posix()+'"\n')
-    units=[fixture,source,runtime,mapping,restore,aggregate,core_aggregate,profile_source,ROOT/'engine/chips/src/chip.c',ROOT/'engine/chips/src/chip_cpu.c',wire_source,dwt_source,temporal_source,ROOT/'engine/core/src/events.c']+[
+    slice_source=own/'arm_slice.c'
+    if args.control.startswith('slice-'):
+        data=slice_source.read_text();anchor='icount_process_data(cpu);' if args.control=='slice-skip-process' else 'process_queued_cpu_work(cpu);'
+        if data.count(anchor)!=1:raise ValueError('slice finish anchor not unique')
+        slice_source=dist/'slice-control.c';slice_source.write_text(data.replace(anchor,'/* deliberately omit pair completion */'))
+    units=[fixture,source,runtime,mapping,restore,aggregate,core_aggregate,profile_source,ROOT/'engine/chips/src/chip.c',ROOT/'engine/chips/src/chip_cpu.c',wire_source,dwt_source,temporal_source,ROOT/'engine/core/src/events.c',slice_source]+[
 
 
         own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c','arm_snapshot.c','arm_snapshot_cpu.c','arm_snapshot_envelope.c','clock_wire.c','arm_snapshot_controllers.c','arm_snapshot_state.c','clock_translate.c']]+[native_unit,tb_unit,tlb_unit,clock_unit,nvic_unit,ptimer_unit,dwt_unit]
@@ -310,6 +321,15 @@ def main():
         owned_api=dist/'api/hw/ptimer.h';owned_api.parent.mkdir(parents=True,exist_ok=True)
         owned_api.write_bytes((own/'ptimer_owned.h').read_bytes())
         inputs.update({p:p.read_bytes() for p in [ptimer_input,own/'ptimer_owned.h',owned_api]})
+    inputs.update({p:p.read_bytes() for p in (own/'arm_slice.h',own/'arm_slice.c',ROOT/'engine/cpu/include/lqemu/cpu.h')})
+    pair_header=native_paths['accel/tcg/icount-common.c'].with_name('tcg-accel-ops-icount.h')
+    inputs[pair_header]=pair_header.read_bytes()
+    helper=Path(__file__).with_name('test_owned_runner.py');inputs[helper]=helper.read_bytes()
+    frozen={str(p):hashlib.sha256(data).hexdigest() for p,data in inputs.items()}
+    (dist/'prebuild-sources.json').write_text(json.dumps(frozen,indent=2))
+    with zipfile.ZipFile(dist/'prebuild-sources.zip','w',zipfile.ZIP_DEFLATED) as archive:
+        for index,(path,data) in enumerate(inputs.items()):archive.writestr(str(index),data)
+    (dist/'prebuild-source-members.json').write_text(json.dumps({str(p):str(i) for i,p in enumerate(inputs)},indent=2))
     for i,path in enumerate(units):
         obj=dist/f'unit-{i}.obj'
         command=list(entry.get('arguments') or shlex.split(entry['command']))
@@ -343,6 +363,8 @@ def main():
     flags=shlex.split(re.search(r'^ LINK_ARGS = (.+)$',block[1],re.M)[1])
     link_map=dist/'core-test.map'
     exe=dist/'core-test.exe';link=['cc','-m64','@'+str(rsp),*flags,'-Wl,--wrap=tcg_cpu_exec',
+                                 '-Wl,--wrap=icount_prepare_for_run','-Wl,--wrap=icount_process_data',
+                                 '-Wl,--wrap=lq_tcg_host_region_ops',
                                  '-Wl,--wrap=g_free','-Wl,--wrap=qemu_vfree','-Wl,--wrap=rcu_unregister_thread','-Wl,--wrap=qemu_thread_create','-Wl,--wrap=qemu_thread_join','-Wl,--wrap=vmstate_load_state',
                                  '-Wl,--wrap=arm_cpu_tlb_fill_align','-Wl,--defsym=__wrap_arm_cpu_tlb_fill_align=lq_tcg_arm_map_tlb_fill',
                                  '-Wl,-Map,'+str(link_map),'-o',str(exe)]
@@ -351,13 +373,16 @@ def main():
         raise ValueError('replaced native object still linked')
     for p in base.glob('*.dll'):shutil.copy2(p,dist/p.name)
     runs=[]
-    for clock in ('legacy','rational'):
+    cases=[(clock,args.run_transaction) for clock in ('legacy','rational')]
+    if args.compare_prepared:cases=[(clock,mode) for mode in (False,True) for clock in ('legacy','rational')]
+    for clock,transaction in cases:
         command=[str(exe),'-M','lqemu-core-probe','-S','-nodefaults','-display','none',
                  '-monitor','none','-serial','null','-accel','tcg,thread=single',
                  '-icount','shift=0,align=off,sleep=off']
         timed_out=False
         try:
             run=subprocess.run(command,cwd=base,env=dict(os.environ,LASECSIMUL_LQEMU_CLOCK=clock,
+                           LASECSIMUL_LQEMU_CORE_RUN_TRANSACTION=str(int(transaction)),
                            LASECSIMUL_LQEMU_CORE_RETIRE=str(int(retire)),
                            LASECSIMUL_LQEMU_CORE_RETIRE_AS=str(int(retire_as)),
                            LASECSIMUL_LQEMU_CORE_OWNER_FIBER=str(int(args.owner_fiber)),
@@ -387,7 +412,7 @@ def main():
             run=subprocess.CompletedProcess(command,-1,as_text(error.stdout),as_text(error.stderr))
         output=run.stdout+run.stderr
         marker=re.search(r'ARM core: checks=(\d+) constructed=1 legacy-board=0 rejected=5 guest=(\d+) mmio=4 irq=1 reset=1 retained=([01])',output)
-        fault={'wrong-model':'object_get_typename','double-clock':'now==origin+',
+        fault={'slice-skip-process':'pair_prepares==prepared+1 && pair_finishes==finished+1','slice-skip-work':'slice_work==1','wrong-model':'object_get_typename','double-clock':'now==origin+',
                'keep-timer':'qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL)<0',
                'keep-clock':'!system->dwt.cpuclk->callback',
                'open-gate':'lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY',
@@ -457,7 +482,10 @@ def main():
             retired==retire and as_retired==retire_as and fiber_exited==args.owner_fiber and
             cpu_freed==args.retire_cpu and graph_freed==args.dispose_graph and backing_freed==args.dispose_graph and
             (profile_marker in output)==args.chip_config and core_restored==args.restore_core and bound_snapshot==args.snapshot_bound and state_restored==(args.restore_state and not args.restore_core) and cpu_restored==args.restore_cpu and mapping_freed==args.owned_mappings and runtime_freed==args.release_runtime and int(marker[2])==(16 if args.restore_core else 17 if args.restore_state else 15) and int(marker[3])==int(not args.retire_cpu)) if args.control=='normal' else not timed_out and run.returncode!=0 and bool(fault) and fault in output
-        runs.append(dict(clock=clock,passed=ok,returncode=run.returncode,command=command,output=output,
+        if transaction and args.control=='normal':
+            receipt=re.search(r'ARM owned slices: count=(\d+) balanced=1 guest=(\d+)',output)
+            ok=ok and 'ARM slice CPU work: processed=1 beforeExecute=1' in output and 'ARM slice entry: refused=7 zero=1 service=1 balanced=1' in output and 'ARM slice breakpoint: stopped=1 instructions=0' in output and output.count('ARM slice sleeping: zero=1 balanced=1')==2 and bool(receipt) and int(receipt[1])>=8 and int(receipt[2])==int(marker[2])
+        runs.append(dict(clock=clock,runTransaction=transaction,passed=ok,returncode=run.returncode,command=command,output=output,
                          timedOut=timed_out,checks=int(marker[1]) if marker else 0,boundSnapshot=bound_snapshot,devicesRetired=retired,addressSpacesRetired=as_retired,
                          ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,mappingsFreed=mapping_freed,cpuRestored=cpu_restored,stateRestored=state_restored,coreRestored=core_restored,expectedFault=fault))
         print(clock,args.control,'passed' if ok else 'FAILED',output[-1800:],flush=True)
@@ -466,7 +494,7 @@ def main():
         target=dist/'source-snapshot'/p.name;target.parent.mkdir(exist_ok=True);target.write_bytes(data)
     if any(sha(base/p)!=h for p,h in before.items()) or any(sha(base/p)!=h for p,h in identity.items()):
         raise ValueError('accepted producer changed')
-    result=dict(passed=all(r['passed'] for r in runs),control=args.control,retireDevices=retire,
+    result=dict(passed=all(r['passed'] for r in runs),runTransaction=args.run_transaction,comparePrepared=args.compare_prepared,control=args.control,retireDevices=retire,
                 retireAddressSpaces=retire_as,ownerFiber=args.owner_fiber,retireCpu=args.retire_cpu,
                 debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,ownedMappings=args.owned_mappings,restoreCpu=args.restore_cpu,restoreState=args.restore_state,snapshotBound=args.snapshot_bound,restoreCore=args.restore_core,chipConfig=args.chip_config,chipProfile=args.chip_profile,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},

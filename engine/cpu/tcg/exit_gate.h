@@ -17,6 +17,8 @@ typedef struct LqTcgExitGate {
  * copy, reopen or reinitialize a published gate. No module-unload guarantee.
  */
 bool lq_tcg_exit_gate_init(LqTcgExitGate *, CPUState *, int *requested);
+/* Observation only; caller still owns gate storage and CPU lifetime. */
+bool lq_tcg_exit_gate_is_open(const LqTcgExitGate *);
 /* Other threads may request while gate storage remains live. Admission pins
  * the CPU/flag through their last access. A closed gate touches neither. */
 bool lq_tcg_exit_gate_request(LqTcgExitGate *);

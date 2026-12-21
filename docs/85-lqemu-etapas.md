@@ -9290,3 +9290,60 @@ armazenamento durável da Webview, taxas sustentadas, áudio/DMA, integração p
 TCG ou licenças. As contagens da auditoria de licença não mudaram. O objetivo das
 etapas 0–11 continua aberto; a tabela pública de CPU e seu ciclo de vida seguem
 necessários para a integração definitiva no Core.
+
+### 21/12/2026 — transação de execução ARM sem par preparado pelo chamador
+
+`arm_slice.c/.h` acrescenta `lq_tcg_arm_run_slice`: a dona entra entre pares,
+fora da BQL, e a transação prepara, executa pelo resolvedor ARM existente e
+fecha o contador nativo. O fechamento também ocorre quando há um serviço
+nativo ainda não resolvido. Essa situação continua explícita e não é publicada
+como um motivo de parada válido da API. Os contadores e o orçamento restante
+ficam limpos antes do retorno. As recusas de entrada preservam a saída e não
+preparam um par; o gate deve estar aberto e os objetos devem continuar vivos.
+
+A retomada após um breakpoint expôs uma dependência do laço externo: commits
+do espaço de endereços ainda estavam na fila de trabalho da CPU. O primeiro
+ensaio chegava a um BusFault em `0x40000000` antes do callback MMIO. A transação
+agora processa o trabalho admitido sob BQL antes da preparação, como exige o
+protocolo nativo. O chamador exclui alterações de lifecycle, inclusive nesses
+callbacks. O teste verifica a conclusão de um trabalho enfileirado antes de
+executar; o controle que omite esse processamento é detectado nos dois relógios.
+Não se alteraram as permissões do mapa nem os oráculos do firmware para aceitar
+a falha. O diagnóstico de contexto MMIO fica no fixture, sem logging no backend.
+
+**Comparação real, com o mesmo executável:** caminho preparado anterior e nova
+transação, relógios legado e racional, um processo novo por caso. A CPU é criada
+por descritor v3, a 16 MHz, com 96 IRQs/4 bits de prioridade, mapeamentos e timer
+próprios. Os quatro casos passaram com **15 instruções**, quatro acessos MMIO,
+IRQ, WFI e reset de energia. Os timestamps relativos MMIO foram os mesmos:
+**250, 312, 812 e 875 ns**, derivados dos ciclos do programa a 16 MHz.
+
+Cada caso novo verificou **nove transações**, uma preparação e um fechamento
+por transação, sete recusas sem abrir par, serviço desconhecido explícito sem
+instrução, orçamento zero acordado e duas vezes em WFI, breakpoint antes da
+primeira instrução e recusa de reentrada pelo callback MMIO. Passaram também
+as retiradas de dispositivos, AS, CPU, grafo e backing, o encerramento da
+fibra/I/O e a liberação terminal de callbacks/RCU, código e contextos TCG.
+Foram **10.306 verificações** por caso preparado e **10.356** por caso novo.
+São verificações do fixture, não essa quantidade de instruções executadas.
+
+Dois controles em cópias isoladas, cada um nos dois relógios, detectam a omissão
+do fechamento e a omissão do trabalho da CPU. O segundo controle falha na
+verificação do trabalho, antes de tentar continuar com estado de memória antigo.
+`analyze_arm_slice.py` aprovou os **quatro casos positivos e quatro negativos**,
+conferindo **113 entradas** do manifesto positivo pré-build, as cópias dos
+controles e os respectivos arquivos congelados. As fontes nativas compostas continuam nos snapshots locais; a
+evidência compartilhada contém seus hashes, os relatórios e os logs.
+
+Os ensaios intermediários, os avisos de formato/protótipo corrigidos e a falha
+de seleção do primeiro controle no script foram preservados. Essa última
+ocorreu antes da compilação, não é um resultado funcional do backend. Os
+artefatos são `2026-12-21-arm-core-slice-{campaign,evidence-index}.json` e o ZIP
+da campanha. Os cinco hashes preservados e as contagens de licença continuam
+iguais; não houve promoção de executáveis ou bibliotecas de produção.
+
+**Objetivo integral ainda aberto:** a tabela pública continua sem `tcg-arm`.
+A transação é uma dependência do seu `run()`, não a fábrica pública completa.
+Ainda faltam create/destroy, rollback/recriação, política de serviços, composição
+do relógio/eventos e avanço ocioso por essa interface, além dos demais requisitos
+das etapas 0–11, taxas sustentadas, periféricos e auditoria de licenças.

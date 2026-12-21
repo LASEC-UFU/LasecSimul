@@ -38,6 +38,10 @@ bool lq_tcg_exit_gate_request(LqTcgExitGate *gate)
     qatomic_fetch_sub(&gate->state, 1);
     return accepted;
 }
+bool lq_tcg_exit_gate_is_open(const LqTcgExitGate *gate)
+{
+    return gate && !(qatomic_load_acquire(&gate->state) & CLOSED);
+}
 bool lq_tcg_exit_gate_close(LqTcgExitGate *gate)
 {
     if (!owner(gate)) return false;

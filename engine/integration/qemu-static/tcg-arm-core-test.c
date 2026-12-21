@@ -25,6 +25,8 @@
 #include "runtime_shutdown.h"
 #include "lasecsimul/lqemu_inproc.h"
 #include "arm_core.h"
+#include "arm_slice.h"
+#include "accel/tcg/tcg-accel-ops-icount.h"
 #include "arm_irq.h"
 #include "arm_reset.h"
 #include "arm_map.h"
@@ -39,6 +41,9 @@
 static LqTcgArmCore *core;
 static LqTcgHostIo io;
 static LqTcgArmRunner runner;
+static bool run_transaction;
+static unsigned pair_prepares, pair_finishes, owned_slices;
+static unsigned slice_work;
 static LqTcgHostRegion host_region;
 static LqTcgArmMap owned_map;
 static LqTcgArmMapRetirement map_retirement, empty_map_retirement;
@@ -77,7 +82,72 @@ static CPUState *reader_cpu;
 static ARMv7MState *graph_system;
 static FlatView *graph_view;
 #define CHECK(x) do { if (!(x)) { fprintf(stderr,"ARM core check %d: %s\n",__LINE__,#x);abort(); } qatomic_inc(&checks); } while (0)
+
+void __real_icount_prepare_for_run(CPUState *, int64_t);
+void __real_icount_process_data(CPUState *);
+void __wrap_icount_prepare_for_run(CPUState *, int64_t);
+void __wrap_icount_process_data(CPUState *);
 int __real_tcg_cpu_exec(CPUState *);
+void __wrap_icount_prepare_for_run(CPUState *cpu,int64_t budget)
+{
+    ++pair_prepares;__real_icount_prepare_for_run(cpu,budget);
+}
+void __wrap_icount_process_data(CPUState *cpu)
+{
+    ++pair_finishes;__real_icount_process_data(cpu);
+}
+static int slice_never(CPUState *cpu) {abort();}
+static int slice_service(CPUState *cpu) {return 0x6fff;}
+static void slice_work_probe(CPUState *cpu,run_on_cpu_data data)
+{
+    CHECK(current_cpu==cpu && qemu_cpu_is_self(cpu) && bql_locked());++slice_work;
+}
+static int checked_slice(uint64_t limit,int (*execute)(CPUState *),LqTcgArmRunResult *out)
+{
+    unsigned prepared=pair_prepares,finished=pair_finishes;
+    int status=lq_tcg_arm_run_slice(&runner,limit,execute,out);
+    CHECK(pair_prepares==prepared+1 && pair_finishes==finished+1);
+    CHECK(!runner.io->cpu->icount_budget && !runner.io->cpu->icount_extra &&
+          !runner.io->cpu->neg.icount_decr.u16.low && !bql_locked());
+    ++owned_slices;return status;
+}
+static void slice_entry_checks(CPUState *cpu)
+{
+    LqTcgArmRunResult result,before;memset(&result,0xa5,sizeof(result));before=result;
+    unsigned prepared=pair_prepares,finished=pair_finishes;
+    CHECK(lq_tcg_arm_run_slice(NULL,1,slice_never,&result)==-EINVAL);
+    CHECK(lq_tcg_arm_run_slice(&runner,1,NULL,&result)==-EINVAL);
+    CHECK(lq_tcg_arm_run_slice(&runner,1,slice_never,NULL)==-EINVAL);
+    bql_lock();CHECK(lq_tcg_arm_run_slice(&runner,1,slice_never,&result)==-EINVAL);bql_unlock();
+    io.active=true;CHECK(lq_tcg_arm_run_slice(&runner,1,slice_never,&result)==-EINVAL);io.active=false;
+    cpu->icount_budget=1;CHECK(lq_tcg_arm_run_slice(&runner,1,slice_never,&result)==-EBUSY);cpu->icount_budget=0;
+    uint64_t cycles=io.cycles;io.cycles=UINT64_MAX;
+    CHECK(lq_tcg_arm_run_slice(&runner,1,slice_never,&result)==-ERANGE);io.cycles=cycles;
+    CHECK(pair_prepares==prepared && pair_finishes==finished && !memcmp(&result,&before,sizeof(result)));
+    bql_lock();async_run_on_cpu(cpu,slice_work_probe,RUN_ON_CPU_NULL);bql_unlock();
+    CHECK(!slice_work);
+    CHECK(checked_slice(0,slice_never,&result)==0 && result.has_stop &&
+          result.result.stop==(cpu->halted?LQ_STOP_SLEEP:LQ_STOP_BUDGET) && !result.result.cycles && !result.result.instructions);
+    CHECK(slice_work==1);
+    CHECK(checked_slice(1,slice_service,&result)==1 && !result.has_stop &&
+          result.native.exception==0x6fff && !result.result.cycles && !result.result.instructions);
+    CHECK(io.cycles==cycles);
+    bql_lock();
+    uint32_t pc=ARM_CPU(cpu)->env.regs[15];
+    CHECK(cpu_breakpoint_insert(cpu,pc,BP_GDB,NULL)==0);
+    bql_unlock();
+    unsigned attempts=0;
+    do {
+        CHECK(++attempts<=4);
+        CHECK(checked_slice(1,__real_tcg_cpu_exec,&result)==0 && result.has_stop &&
+              !result.result.instructions && !result.result.cycles && result.result.pc==pc);
+    } while(result.result.stop==LQ_STOP_EXIT);
+    CHECK(result.result.stop==LQ_STOP_BREAKPOINT && io.cycles==cycles);
+    bql_lock();CHECK(cpu_breakpoint_remove(cpu,pc,BP_GDB)==0);bql_unlock();
+    puts("ARM slice breakpoint: stopped=1 instructions=0");
+    puts("ARM slice CPU work: processed=1 beforeExecute=1");
+    puts("ARM slice entry: refused=7 zero=1 service=1 balanced=1");
+}
 int __wrap_tcg_cpu_exec(CPUState *);
 void __real_g_free(void *);
 void __wrap_g_free(void *);
@@ -369,6 +439,12 @@ static void access_time(uint64_t cycle, bool write)
 }
 static uint32_t read_host(void *o, uint32_t address, unsigned size, uint64_t cycle, LqMmioResult *result)
 {
+    if(run_transaction) {
+        LqTcgArmRunResult untouched,before;memset(&untouched,0xa5,sizeof(untouched));before=untouched;
+        unsigned prepared=pair_prepares,finished=pair_finishes;
+        CHECK(lq_tcg_arm_run_slice(&runner,1,slice_never,&untouched)==-EINVAL);
+        CHECK(!memcmp(&untouched,&before,sizeof(before)) && pair_prepares==prepared && pair_finishes==finished);
+    }
     CHECK(address==0x40000000 && size==4);access_time(cycle,false);++reads;return 99;
 }
 static void write_host(void *o, uint32_t address, uint32_t value, unsigned size, uint64_t cycle, LqMmioResult *result)
@@ -469,6 +545,7 @@ static void check_quiesce(CPUState *cpu)
         CHECK(lq_tcg_clock_hold_native_warp(cpu,false)==0);
     }
     CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==0);
+    if(run_transaction)CHECK(!lq_tcg_exit_gate_is_open(&runner.exit_gate));
     CHECK(!(cpu->interrupt_request&CPU_INTERRUPT_HARD) && !(ARM_CPU(cpu)->env.irq_line_state&CPU_INTERRUPT_HARD));
     CHECK(!lq_tcg_arm_core_cpu(core) && !io.cpu && !systick->ptimer);
     if(restore_core) CHECK(!core_route.timer && !core_queue.count && !core_queue.reserved);
@@ -509,8 +586,32 @@ static void check_quiesce(CPUState *cpu)
     if (retire_address_spaces) check_as_retirement(cpu);
     printf("ARM core devices: registrations=%u retired=4 timer=cancelled clocks=3 irq=2 overlays=6 late=10000 cpu=retained\n",device_states);
 }
+extern const MemoryRegionOps __real_lq_tcg_host_region_ops;
+MemoryRegionOps __wrap_lq_tcg_host_region_ops;
+static void slice_mmio_context(void *opaque,hwaddr offset,unsigned size)
+{
+    if(!run_transaction)return;
+    LqTcgHostRegion *region=opaque;LqTcgHostIo *host=region->io;CPUState *cpu=host->cpu;
+    fprintf(stderr,"ARM slice MMIO context: offset=%" PRIu64 " size=%u active=%d owner=%d running=%d canIo=%d access=%u cycles=%" PRIu64 " granted=%" PRIu64 " budget=%" PRId64 " low=%u extra=%" PRId64 "\n",
+        (uint64_t)offset,size,host->active,current_cpu==cpu && qemu_cpu_is_self(cpu),
+        cpu->running,cpu->neg.can_do_io,region->access,host->cycles,host->granted,
+        cpu->icount_budget,cpu->neg.icount_decr.u16.low,cpu->icount_extra);
+}
+static MemTxResult slice_mmio_read(void *opaque,hwaddr offset,uint64_t *value,unsigned size,MemTxAttrs attrs)
+{
+    slice_mmio_context(opaque,offset,size);
+    return __real_lq_tcg_host_region_ops.read_with_attrs(opaque,offset,value,size,attrs);
+}
+static MemTxResult slice_mmio_write(void *opaque,hwaddr offset,uint64_t value,unsigned size,MemTxAttrs attrs)
+{
+    slice_mmio_context(opaque,offset,size);
+    return __real_lq_tcg_host_region_ops.write_with_attrs(opaque,offset,value,size,attrs);
+}
 static void board_init(MachineState *machine)
 {
+    __wrap_lq_tcg_host_region_ops=__real_lq_tcg_host_region_ops;
+    __wrap_lq_tcg_host_region_ops.read_with_attrs=slice_mmio_read;
+    __wrap_lq_tcg_host_region_ops.write_with_attrs=slice_mmio_write;
     CHECK(!first_cpu && bql_locked());
     LqTcgArmCoreConfig cfg={"cortex-m4f",16000000,96,4};
     if(chip_config) chip_profile_plan(&cfg);
@@ -584,7 +685,7 @@ static void register_machine(void)
 }
 type_init(register_machine)
 
-int __wrap_tcg_cpu_exec(CPUState *cpu)
+static int core_exec_test(CPUState *cpu)
 {
     if(done)return EXCP_INTERRUPT;
     CHECK(cpu==lq_tcg_arm_core_cpu(core) && ++calls<16);
@@ -620,13 +721,21 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
         }
         origin=qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
         initialized=true;
+        if(run_transaction) {bql_unlock();slice_entry_checks(cpu);bql_lock();}
         if(owned_mappings) {bql_unlock();return EXCP_INTERRUPT;}
     }
     uint64_t run_limit=phase==1?(restore_cpu || restore_state?1:3-delivered):64;
     if(restore_core) run_limit=core_budget(cpu,run_limit);
     bql_unlock();
     LqTcgArmRunResult answer;
-    CHECK(lq_tcg_arm_run_resolved(&runner,run_limit,__real_tcg_cpu_exec,&answer)==0);
+    CHECK((run_transaction?checked_slice(run_limit,__real_tcg_cpu_exec,&answer):
+           lq_tcg_arm_run_resolved(&runner,run_limit,__real_tcg_cpu_exec,&answer))==0);
+    if(run_transaction && answer.result.stop==LQ_STOP_SLEEP) {
+        LqTcgArmRunResult zero;
+        CHECK(checked_slice(0,slice_never,&zero)==0 && zero.has_stop &&
+              zero.result.stop==LQ_STOP_SLEEP && !zero.result.cycles && !zero.result.instructions);
+        puts("ARM slice sleeping: zero=1 balanced=1");
+    }
     bql_lock();
     if(restore_core) sync_core_queue(cpu);
     CPUARMState *env=&ARM_CPU(cpu)->env;
@@ -671,9 +780,22 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
     }
     ++phase;delivered=0;bql_unlock();return EXCP_INTERRUPT;
 }
+int __wrap_tcg_cpu_exec(CPUState *cpu)
+{
+    if(!run_transaction)return core_exec_test(cpu);
+    // The native loop prepared its own pair before entering this probe.
+    // Close it, test the independent transaction, then restore the loop's
+    // expected empty pair. Only the independent pair executes instructions.
+    icount_process_data(cpu);
+    int result=core_exec_test(cpu);
+    CHECK(!cpu->icount_budget && !cpu->icount_extra && !cpu->neg.icount_decr.u16.low);
+    icount_prepare_for_run(cpu,INT64_MAX);
+    return result;
+}
 int qemu_default_main(void)
 {
     int status=qemu_main_loop();CHECK(done);qemu_cleanup(status);
+    if(run_transaction)printf("ARM owned slices: count=%u balanced=1 guest=%" PRIu64 "\n",owned_slices,total_guest);
     printf("ARM core: checks=%u constructed=1 legacy-board=0 rejected=5 guest=%u mmio=4 irq=1 reset=1 retained=%u\n",checks,restore_core?16:restore_state?17:15,!retire_cpu);
     return status;
 }
@@ -801,6 +923,7 @@ static int run_owner_fiber(int argc,char **argv)
     if(release_runtime) { qemu_sem_destroy(&graph_finished);qemu_sem_destroy(&cleanup_ready); }
     qemu_sem_destroy(&machine_ready);qemu_sem_destroy(&owner_finished);
     printf("ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu=%s\n",retire_cpu?"released":"retained");
+    if(run_transaction)printf("ARM owned slices: count=%u balanced=1 guest=%" PRIu64 "\n",owned_slices,total_guest);
     printf("ARM core: checks=%u constructed=1 legacy-board=0 rejected=5 guest=%u mmio=4 irq=1 reset=1 retained=%u\n",checks,restore_core?16:restore_state?17:15,!retire_cpu);
     CHECK(ConvertFiberToThread());host_fiber=NULL;
     return 0;
@@ -809,6 +932,8 @@ int main(int argc,char **argv)
 {
     setvbuf(stdout,NULL,_IONBF,0);
     const char *retire=getenv("LASECSIMUL_LQEMU_CORE_RETIRE");
+    const char *transaction=getenv("LASECSIMUL_LQEMU_CORE_RUN_TRANSACTION");
+    run_transaction=transaction && !strcmp(transaction,"1");
     retire_devices=retire && !strcmp(retire,"1");
     const char *retire_as=getenv("LASECSIMUL_LQEMU_CORE_RETIRE_AS");
     retire_address_spaces=retire_as && !strcmp(retire_as,"1");

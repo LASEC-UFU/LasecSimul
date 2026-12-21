@@ -1,0 +1,105 @@
+{
+  "archive": "2026-12-21-arm-core-slice-evidence.zip",
+  "sha256": "d772ce8367c0a59df42d93919d610b3d357dba8b0c5a908d840f7c83f4446e54",
+  "size": 224350,
+  "entries": {
+    "arm-slice-analysis/analysis.log": "ee2ceec25bce7ff24da8007b468d474b9025159cbcccdc4de033198a0a1af631",
+    "arm-slice-analysis/campaign.json": "cabe60b5da346662301a984a1e5609d9e22a9033a09b95e92b4563bcbfc74a92",
+    "arm-slice-analysis/sources.json": "1ab1117dc597893b4888bb4ad3996f89900a3214c92e874163926591c93752b2",
+    "arm-slice-analysis-final/analysis.log": "ee2ceec25bce7ff24da8007b468d474b9025159cbcccdc4de033198a0a1af631",
+    "arm-slice-analysis-final/campaign.json": "cabe60b5da346662301a984a1e5609d9e22a9033a09b95e92b4563bcbfc74a92",
+    "arm-slice-analysis-final/preserved.json": "7d4ef92d989110cb4c50fd15f6cf32c9aec8d3ac9c7351f182faf3b18fee5de1",
+    "arm-slice-analysis-final/sources.json": "ab2978dd6ab5a058a74ce99cb271923fbd0a5f9ade0df091c89c153d64a41a1b",
+    "arm-slice-fifth/prebuild-source-members.json": "ba221f6e17eb5f9153c9a1e75a4fc55fc12391d4a965e9ee5fa5a2361faaaa02",
+    "arm-slice-fifth/prebuild-sources.json": "f8c092c59cf8503606c4fcb5e822df2db624a7228d9a68866ff0b56c8a9d4ece",
+    "arm-slice-fifth-driver.log": "fd970d137e9e058c80bf8f39742a83ed9db5101d8ecf866239b8f7ad79a3aabe",
+    "arm-slice-fifth.json": "86d76b3056ed755dbbb89d33e5192e468b46d4ebfb2814a3196ce370c0dcaa20",
+    "arm-slice-final/prebuild-source-members.json": "ea6d2af103bebec21ee5d0ded4773343798baf9a7b5817b5306b3c2b1e217c72",
+    "arm-slice-final/prebuild-sources.json": "026575a4a59c1557dc99e11f9dccc4638286ef1e4a7131749234dcb8521ca902",
+    "arm-slice-final-driver.log": "dfed7cc79133083b00720fadad1b129a5bbc56b7bea7c8f90e8f8ec02e3466ab",
+    "arm-slice-final-negative-finish/prebuild-source-members.json": "443919b856d86b2e5cd3f16d4d1f9f884e542407a59522038e18041e236cd43f",
+    "arm-slice-final-negative-finish/prebuild-sources.json": "7d4b92436f0eb547950a8c67b0dcc738b58ea47011ec50cb79b8c86b577512bf",
+    "arm-slice-final-negative-finish-driver.log": "d327c21d2bbfc0a613dcafa9978d3ae8ad425f3cc14d89d0b3431aef64f1722b",
+    "arm-slice-final-negative-finish.json": "5f792379ec3e40fd44dc4c65349c947c6cf8236a9057ec99541577cf0270550f",
+    "arm-slice-final-negative-work/prebuild-source-members.json": "cd6d8c7056e57af7157e1fb192646c19b252baa9ba799fdd656af56140587338",
+    "arm-slice-final-negative-work/prebuild-sources.json": "7a8ed962dea32d2b2e8cb50fa2d591967bbe8e5bc279c91ebe8dcfec5eee9052",
+    "arm-slice-final-negative-work-driver.log": "c224b73b8146544277a22a4b2dc73ae8a37bc7d9e6f315592e3127f66d820bd4",
+    "arm-slice-final-negative-work.json": "f1f028bf8c78c603b78b35e1aa866487aac6877b51c2571c2c6d1aad86f68605",
+    "arm-slice-final.json": "d028d8a9fecb3f8d018b3ab5f4834f8b8106bc7ce8b1a85dae5c1ab1532a3ae6",
+    "arm-slice-first/prebuild-source-members.json": "cc377c1618ceb856a391bc63fb723c532504abfcac33341b3fb5dac4d3be6e24",
+    "arm-slice-first/prebuild-sources.json": "63d44c5a16999556a1aa3636ba8ca775f38e842aca06308cc3a5cd89cf2fef8f",
+    "arm-slice-first-driver.log": "38d3edefa40800b112965f9cafc512d98a542b9f7a25dd80208897337c4191ce",
+    "arm-slice-first.json": "a8d4012510651030777b9992bcd23caf7e98950493657919d2f15b92bc5f0a08",
+    "arm-slice-fourth/prebuild-source-members.json": "5642ad74a436f52858c475422d36f447f79a1292774d747cb539cb7a02e582af",
+    "arm-slice-fourth/prebuild-sources.json": "80667f492c2975b1b2b00cc7865fcf3705ecb1597e329aeb5f742ee7a22b1cf9",
+    "arm-slice-fourth-driver.log": "d803a65016fb416f2c51b48dbb8f8fde2093d555085b84384ac904b89d842ced",
+    "arm-slice-fourth.json": "eeaf86befbbb6abd1abf0e78c3f1b0c3d6c69dbd2f085fe8080db88a8cbba634",
+    "arm-slice-negative-driver.log": "987005853712bad444f4acae827f61336d9b5b703bda31801df900df0a92e42c",
+    "arm-slice-negative-finish/prebuild-source-members.json": "2b2c05f8e0afdb6b01ebcd6dfc61c2f2d6a5ace399032183208834305a0ecd51",
+    "arm-slice-negative-finish/prebuild-sources.json": "517903979e49ded26854178bc8cc8b32e0736ae8a7ebceadb77584e47c9512d7",
+    "arm-slice-negative-finish-driver.log": "9b0dc3b32a651975a09a49d6a59ee387a6c581110b33ccb0818510e3d93eb6d9",
+    "arm-slice-negative-finish.json": "c7f4d16d631b3fcb5bb7b0532b09ad0a0f182ee7a285acd2d5811b894b73ce01",
+    "arm-slice-negative-second/prebuild-source-members.json": "2b62969a9341c2e7b09bc50b094d47fe9861129bed6e1ef5493519a043d89e04",
+    "arm-slice-negative-second/prebuild-sources.json": "a98d095c432dfc458168411520c6bf2cbd95e44dd20a635c5823cc4513f000e7",
+    "arm-slice-negative-second-driver.log": "d666a5182c41f016d2a595f4c43088eb6431aa2905d53c2299738b0e68f3772c",
+    "arm-slice-negative-second.json": "6a54a2e272a578192eafaaafbd86d39bc69386842265975a8636d19a8544f4b0",
+    "arm-slice-negative-work/prebuild-source-members.json": "0ae0dff43495c8597c510aea4a2bf7c7dfff18bf8c71abf5e979482da2fc8fc0",
+    "arm-slice-negative-work/prebuild-sources.json": "8690f672ef8bc2784ad1b2f0ec3f9bce684b1744b2117b82cba42c80cf900687",
+    "arm-slice-negative-work-driver.log": "be87a06f9efc521621c21f9d91c676741d9644e24de0115efcd3583acb536acd",
+    "arm-slice-negative-work.json": "a3b2b5ea4ecfd553fae7c431c1a0ba5ae2a1e79533ffb5154a54e7489cc76427",
+    "arm-slice-second/prebuild-source-members.json": "75c7a24516e757c81f90342b680183c8d9be912bf00af1113d95a3b2f98d1760",
+    "arm-slice-second/prebuild-sources.json": "ebe9087acc310997e6f1cc5f370f297e1d010caa1679d6cd881065288e858507",
+    "arm-slice-second-driver.log": "3ecb7401157337bf631994ce4336079df00bae7a058eed232ac308e2d7290b68",
+    "arm-slice-second.json": "46af5852c1fe6485ee1f1d78df929b67d8c49360178df9606beb14ac8d2dbb18",
+    "arm-slice-third/prebuild-source-members.json": "f104ec0be0e38c80683403e5eb234e0f73b6d007f2484fcee76a39b6d785298c",
+    "arm-slice-third/prebuild-sources.json": "cdab59dc0539d6195191eeb0ae1a095f54293bc03a7302d96115730d90e69567",
+    "arm-slice-third-driver.log": "ea1d15851d55fdffab36fc4f1279f4db9d3af8d43b6009ab8238823108e79300",
+    "arm-slice-third.json": "eef2daea679e8b778bc6e8ebd0c23b019d1ec0974b2f19f73839ce96c54e29b4"
+  },
+  "local_source_archives": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-fifth\\prebuild-sources.zip": {
+      "sha256": "b0062770a4bd5d5f57e544e1597d42a2848390edc7d36f6d63a6bfc47318f5ee",
+      "size": 283842
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final\\prebuild-sources.zip": {
+      "sha256": "d85d45a8ec7edd5246649f67a42f3521730185c03be4c4a9db19014d3d8a0e6b",
+      "size": 283956
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-finish\\prebuild-sources.zip": {
+      "sha256": "6ac5adf88941bcd7ab42c85942b0e8147d69a0aa3aba815d239556bb13e8f676",
+      "size": 284920
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-work\\prebuild-sources.zip": {
+      "sha256": "a3137aebfa7ad7de5c4fabaca42bbfc26154f24f9affd6e1477c60d337671a35",
+      "size": 284913
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-first\\prebuild-sources.zip": {
+      "sha256": "6d368ac25ad6c4d446ca5c54d3b2c9ac2bb630f62bc8663b870a435a39ce5a41",
+      "size": 280123
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-fourth\\prebuild-sources.zip": {
+      "sha256": "2002984aafb8ab908ca8ad132cab89342dabcef434b23cf027fa36aabfdab15b",
+      "size": 283478
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-negative-finish\\prebuild-sources.zip": {
+      "sha256": "3bf34902c1e3701130efd98e7129f3bc9380b4933d3f568fce895f3f2bca325d",
+      "size": 284806
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-negative-second\\prebuild-sources.zip": {
+      "sha256": "54f6cb9e8eb1b59c01a0a2194cbd2d89468cf5c67517ae7e9df0bfe4d9c890c8",
+      "size": 283927
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-negative-work\\prebuild-sources.zip": {
+      "sha256": "cd0321b1eb887970fc38fc3c74601177d616a4204d803a7d07934f9bf79d4abc",
+      "size": 284799
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-second\\prebuild-sources.zip": {
+      "sha256": "5ac7cf8aedb0b50e18e3ee0d292b651162d8461bdf0aa4ac33a3412498b40b71",
+      "size": 282872
+    },
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-third\\prebuild-sources.zip": {
+      "sha256": "18662aeab84e73137afa3acc4f295b9c735947d56f7b33514ab39aa3f2aed779",
+      "size": 283121
+    }
+  }
+}

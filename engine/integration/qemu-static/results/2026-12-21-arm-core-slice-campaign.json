@@ -1,0 +1,57 @@
+{
+  "passed": true,
+  "positive_cases": 4,
+  "negative_cases": 4,
+  "owned_slices": {
+    "legacy": 9,
+    "rational": 9
+  },
+  "instructions_per_case": 15,
+  "mmio": [
+    [
+      0,
+      1,
+      3,
+      250
+    ],
+    [
+      0,
+      0,
+      4,
+      312
+    ],
+    [
+      2,
+      1,
+      3,
+      812
+    ],
+    [
+      2,
+      0,
+      4,
+      875
+    ]
+  ],
+  "inputs": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final.json": "d028d8a9fecb3f8d018b3ab5f4834f8b8106bc7ce8b1a85dae5c1ab1532a3ae6",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final\\prebuild-sources.json": "026575a4a59c1557dc99e11f9dccc4638286ef1e4a7131749234dcb8521ca902",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final\\prebuild-source-members.json": "ea6d2af103bebec21ee5d0ded4773343798baf9a7b5817b5306b3c2b1e217c72",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final\\prebuild-sources.zip": "d85d45a8ec7edd5246649f67a42f3521730185c03be4c4a9db19014d3d8a0e6b",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final\\core-test.exe": "d618d725de4f1571546e27034591a38912a6d4ff5376f9fb6eb0b13ba8d4dc8c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final\\core-test.map": "ac96454d337f6641d7dcbb32dfc4f6f4d63a0f69e7b75e82560dca56dea7d423",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-finish.json": "5f792379ec3e40fd44dc4c65349c947c6cf8236a9057ec99541577cf0270550f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-finish\\prebuild-sources.json": "7d4b92436f0eb547950a8c67b0dcc738b58ea47011ec50cb79b8c86b577512bf",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-finish\\prebuild-source-members.json": "443919b856d86b2e5cd3f16d4d1f9f884e542407a59522038e18041e236cd43f",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-finish\\prebuild-sources.zip": "6ac5adf88941bcd7ab42c85942b0e8147d69a0aa3aba815d239556bb13e8f676",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-finish\\core-test.exe": "54549908d74ba98603e53f44ccc1440f6cb21eefa5dff6c170c4d176b4bef4b3",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-finish\\core-test.map": "9baa0fca1a94bd311b6fe714bdff74798c27eb4188783d943f40f8d548c54236",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-work.json": "f1f028bf8c78c603b78b35e1aa866487aac6877b51c2571c2c6d1aad86f68605",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-work\\prebuild-sources.json": "7a8ed962dea32d2b2e8cb50fa2d591967bbe8e5bc279c91ebe8dcfec5eee9052",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-work\\prebuild-source-members.json": "cd6d8c7056e57af7157e1fb192646c19b252baa9ba799fdd656af56140587338",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-work\\prebuild-sources.zip": "a3137aebfa7ad7de5c4fabaca42bbfc26154f24f9affd6e1477c60d337671a35",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-work\\core-test.exe": "da89c6aa2d90941e48d519a263eaa14af3d52d50cacb42fce57af3fa42bb3022",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-slice-final-negative-work\\core-test.map": "cc16ab589b61c831b251a7a6799a3d2445ccde0627111f0381444209fa3d6d2a"
+  },
+  "scope": "Private ARM transaction, owned mappings and full terminal teardown; public CPU factory and runtime recreation remain open"
+}
