@@ -7945,3 +7945,59 @@ atômica de estado, criação/destruição públicas, rollback, recriação e in
 do MCU por descritor no Core, além das outras etapas originais. As 247
 pendências da auditoria e os aceites globais de 1,00x a 3,00x/Livre para MCU,
 FPGA, CLP e demais motores continuam abertos. Não há promoção dos binários.
+
+### 20/12/2026 — primeira aplicação própria do estado CPU/common/ARM
+
+`engine/cpu/tcg/arm_restore_cpu.c/.h` acrescenta a parte de CPU necessária a
+uma futura operação agregada de load. A função valida contexto de dona/BQL,
+icount preciso e ausência de trabalho nativo pendente. O decoder existente
+produz uma cópia limitada dos dados; exceções reservadas no IPSR também são
+recusadas. Só depois começa a aplicação, sem parsing adicional ou chamada
+que retorne falha depois de modificar os campos. Não há carregamento nativo
+de VMState a partir do arquivo recebido.
+
+A aplicação restaura registradores, flags/xPSR, FPU/FPSCR e seus parâmetros,
+MPU, stack banks, monitores exclusivos, estado de exceção/falha/energia,
+interrupções e ciclos da API. Usa os tipos e setters nativos; não copia o
+layout privado de um loader. Campos não usados pelo M4 nos arquivos de
+registradores A/R/A64 são zerados conforme a gramática validada. Recalcula
+hflags e invalida TLB/TBs. Preserva os pontos de depuração configurados,
+remove hits transitórios e descarta a permissão preparada sem executar ou
+cobrar instruções. O contador bruto e todos os relógios permanecem iguais.
+
+**Fronteira intencional:** isto ainda não é o `load()` público. Não aplica
+NVIC/SysTick/DWT, não traduz uma época passada, nem autoriza executar serviços
+ou reamostrar as linhas externas da placa. O chamador deve excluir produtores,
+coordenar esses estados e fazer process/prepare antes de retomar. A restauração
+agregada terá de concluir essas fases sem executar guest entre elas. Não se
+publicou uma tabela `tcg-arm` parcialmente funcional.
+
+`test_tcg_arm_core.py --restore-cpu --release-runtime` usa a CPU privada com
+flash/RAM/MMIO próprios e passa por cinco fronteiras reais: PC **268** em WFI,
+PC **514** dentro da IRQ externa 0 com IPSR **16**, PC **268** após exception
+return, PC **270** após continuar e PC **268** em WFI depois do reset de energia.
+Os ciclos locais salvos são **6/7/8/9/6**. Em cada ponto, a fixture corrompe
+deliberadamente registradores, flags, FPU, MPU e campos de CPU, aplica a cópia
+e compara o arquivo nativo inteiro byte a byte. Isso também confere que
+controladores e relógios não foram alterados. A repetição é idempotente;
+os pontos GDB ficam configurados, mas seu hit transitório é limpo.
+
+Nos dois relógios, a execução prossegue com a IRQ real e termina nas mesmas
+**15 instruções**, quatro MMIO e timestamps **250/312/812/875 ns**. O fluxo de
+descarte de mapas, CPU, grafo, backing, RCU e contextos continua funcionando.
+São **10.602 verificações por modo** no cenário normal e **10.595** sem a
+semeadura final de pontos de depuração. O observador registra **zero chamadas
+de load nativo**.
+
+Há **45 recusas preservando o estado por relógio**: arquivo malformado ou
+truncado, modelo/clock incompatível, PC inválido, IPSR reservado, falta de BQL,
+outra thread e trabalho nativo pendente. Uma chamada durante MMIO ativo também
+é recusada. Os quatro controles omitem GPRs, FPSCR ou bases MPU, ou escrevem
+antes da validação. As regressões de mapas sem restore e do caminho desativado
+permanecem na campanha `arm-core-restore-campaign.json`, com fontes congeladas.
+
+O aceite continua restrito a esta parte de CPU no perfil Cortex-M4F. Aplicação
+agregada de controladores/relógios, origem fracionária, política de serviços e
+linhas da placa, rollback/recriação, backend público e integração por descritor
+no Core continuam abertos. Não há redução das 247 pendências da auditoria,
+promoção de binários ou aceite global de 1,00x a 3,00x/Livre para MCU/FPGA/CLP.

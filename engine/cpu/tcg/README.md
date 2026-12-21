@@ -792,3 +792,31 @@ Agregador: `analyze_arm_core_map.py --prefix <prefixo> --output <json>`.
 Esse encadeamento de componentes ainda não publica a tabela `tcg-arm`, nem
 resolve rollback/recriação, descritor do MCU, integração completa no Core,
 auditoria de licenças ou aceite global das velocidades.
+
+`arm_restore_cpu.c/.h` implementa a parte de CPU de uma futura restauração
+agregada. Recebe o arquivo, executa o decoder limitado em armazenamento
+próprio e só então escreve CPU/common/ARM. Recusas não alteram a CPU/IO;
+trabalho nativo pendente e IPSR reservado também impedem a aplicação. Não
+chama `vmstate_load_state`. Registradores, xPSR, FPU/FPSCR, MPU, monitores
+exclusivos, estado de falha/exceção/energia e ciclos locais são restaurados
+usando campos e setters nativos. Os campos A/R/A64 não usados pelo M4 voltam
+à forma canônica do arquivo. Mantém as configurações de pontos de depuração,
+limpa hits transitórios, refaz hflags, invalida TLB/TBs e cancela a permissão
+preparada sem cobrar ciclos. Process/prepare deve preceder nova execução.
+
+Este componente não aplica NVIC/SysTick/DWT nem restaura relógios. O chamador
+exclui produtores e escritores, coordena controladores, níveis externos,
+serviços pendentes e relógios antes de retomar. Não é `LqCpuEngine.load()`.
+O arquivo precisa permanecer imutável durante a validação; a aplicação usa
+apenas a cópia decodificada. A fronteira de escrita não contém novas operações
+de parsing ou chamadas que retornem falha após alterar campos.
+
+`--restore-cpu` no probe implica os mapas próprios e testa cinco fronteiras
+reais: WFI, handler IRQ ativo, retorno de exceção, continuação e WFI após reset.
+Muda deliberadamente CPU/FPU/MPU, aplica o estado e exige o arquivo nativo
+inteiro idêntico ao anterior, inclusive relógios e controladores. O firmware
+retoma de verdade. São 45 recusas com estado preservado por relógio, incluindo
+outra thread, ausência de BQL, trabalho pendente, IPSR reservado e entradas
+malformadas. A repetição passa e o observador de load nativo permanece em zero.
+Controles: `restore-skip-regs`, `restore-skip-fpscr`, `restore-skip-mpu`,
+`restore-early-mutate`. Agregador: `analyze_arm_core_restore.py`.
