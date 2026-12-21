@@ -20,6 +20,9 @@
 #include "lqemu/cpu-lifecycle.h"
 #include "lqemu/cpu-debug-exit.h"
 #include "lqemu/rcu-lifecycle.h"
+#include "lqemu/stop-protocol.h"
+#include "tcg/tcg.h"
+#include "runtime_shutdown.h"
 #include "lasecsimul/lqemu_inproc.h"
 #include "arm_core.h"
 #include "arm_irq.h"
@@ -37,21 +40,24 @@ static bool initialized, done;
 static int64_t origin;
 static bool retire_devices;
 static bool retire_address_spaces;
-static bool owner_fiber, fiber_returned, retire_cpu, seed_debug_points, dispose_graph;
+static bool owner_fiber, fiber_returned, retire_cpu, seed_debug_points, dispose_graph, release_runtime;
 static void *host_fiber;
-static QemuSemaphore machine_ready, owner_finished;
+static QemuSemaphore machine_ready, owner_finished, graph_finished, cleanup_ready;
+static void *watched_code;
+static QemuThread *callback_thread;
+static unsigned callback_joins;
 static unsigned io_thread_id;
 static unsigned watched_rcu_thread, owner_rcu_detached;
 typedef struct MainArguments { int argc; char **argv; } MainArguments;
 static unsigned queued_probe;
-static uintptr_t watched_free[13];
-static unsigned observed_free[13];
+static uintptr_t watched_free[16];
+static unsigned observed_free[16];
 static QemuSemaphore reader_ready, reader_inspect, reader_checked, reader_release;
 static AddressSpace *reader_space;
 static CPUState *reader_cpu;
 static ARMv7MState *graph_system;
 static FlatView *graph_view;
-#define CHECK(x) do { if (!(x)) { fprintf(stderr,"ARM core check %d: %s\n",__LINE__,#x);abort(); } ++checks; } while (0)
+#define CHECK(x) do { if (!(x)) { fprintf(stderr,"ARM core check %d: %s\n",__LINE__,#x);abort(); } qatomic_inc(&checks); } while (0)
 int __real_tcg_cpu_exec(CPUState *);
 int __wrap_tcg_cpu_exec(CPUState *);
 void __real_g_free(void *);
@@ -61,6 +67,27 @@ void __wrap_qemu_vfree(void *);
 void __real_rcu_unregister_thread(void);
 void __wrap_rcu_unregister_thread(void);
 static void queued_work(CPUState *, run_on_cpu_data);
+void __real_qemu_thread_create(QemuThread *,const char *,void *(*)(void *),void *,int);
+void __wrap_qemu_thread_create(QemuThread *,const char *,void *(*)(void *),void *,int);
+void *__real_qemu_thread_join(QemuThread *);
+void *__wrap_qemu_thread_join(QemuThread *);
+void __wrap_qemu_thread_create(QemuThread *thread,const char *name,void *(*entry)(void *),void *arg,int mode)
+{
+    if(!strcmp(name,"call_rcu")) callback_thread=thread;
+    __real_qemu_thread_create(thread,name,entry,arg,mode);
+}
+void *__wrap_qemu_thread_join(QemuThread *thread)
+{
+    void *result=__real_qemu_thread_join(thread);
+    if(thread==callback_thread) qatomic_inc(&callback_joins);
+    return result;
+}
+static void *quiescent_runtime_reader(void *opaque)
+{
+    rcu_register_thread();
+    qemu_sem_post(&reader_ready);qemu_sem_wait(&reader_release);
+    rcu_unregister_thread();return NULL;
+}
 
 void __wrap_rcu_unregister_thread(void)
 {
@@ -541,14 +568,56 @@ static void *machine_io(void *opaque)
     lqemu_rcu_attach_main();
     qemu_init(arguments->argc,arguments->argv);
     CHECK(core && first_cpu && bql_locked());
+    if (release_runtime) {
+        CHECK(lqemu_inproc_negotiate_stop_protocol()==2);
+        LqTcgRuntimeShutdown unchanged={0};
+        CHECK(lq_tcg_runtime_shutdown(&unchanged)==-EBUSY);
+        CHECK(!unchanged.callbacks_joined && !unchanged.code_bytes && !unchanged.context_bytes);
+    }
     io_thread_id=qemu_get_thread_id();
     vm_start();
     bql_unlock();qemu_sem_post(&machine_ready);
     /* No external IO producers in this minimal machine. Its core devices
      * are explicitly quiesced by the owner before the owner exits. */
     qemu_sem_wait(&owner_finished);bql_lock();
-    CHECK(done && lqemu_inproc_vcpu_exited());
-    qemu_cleanup(0);bql_unlock();
+    CHECK(done && (release_runtime ? lqemu_inproc_vcpu_quiescent() : lqemu_inproc_vcpu_exited()));
+    if(release_runtime) lqemu_inproc_io_cleanup_begin();
+    qemu_cleanup(0);
+    if(release_runtime) {
+        qemu_sem_post(&cleanup_ready);
+        lqemu_inproc_io_cleanup_done();
+    }
+    bql_unlock();
+    if(release_runtime) {
+        qemu_sem_wait(&graph_finished);bql_lock();
+        CHECK(!core && !first_cpu && !current_cpu && lqemu_inproc_io_cleanup_synchronized());
+        MEMORY_BASIC_INFORMATION before,after;
+        CHECK(VirtualQuery(watched_code,&before,sizeof(before))==sizeof(before));
+        CHECK(before.State==MEM_COMMIT);
+        LqTcgRuntimeShutdown result={0},repeated={0};
+        /* Even a quiescent foreign reader must block the irreversible join. */
+        QemuThread reader;qemu_sem_init(&reader_ready,0);qemu_sem_init(&reader_release,0);
+        qemu_thread_create(&reader,"runtime-reader",quiescent_runtime_reader,NULL,QEMU_THREAD_JOINABLE);
+        qemu_sem_wait(&reader_ready);
+        CHECK(lq_tcg_runtime_shutdown(&result)==-EBUSY && !result.callbacks_joined);
+        qemu_sem_post(&reader_release);bql_unlock();qemu_thread_join(&reader);bql_lock();
+        qemu_sem_destroy(&reader_ready);qemu_sem_destroy(&reader_release);
+        CHECK(lq_tcg_runtime_shutdown(NULL)==-EINVAL);
+        bql_unlock();CHECK(lq_tcg_runtime_shutdown(&result)==-EBUSY);bql_lock();
+        g_setenv("LASECSIMUL_LQEMU_RCU_STOP","0",true);
+        CHECK(lq_tcg_runtime_shutdown(&result)==-ENOTSUP && !result.callbacks_joined);
+        g_setenv("LASECSIMUL_LQEMU_RCU_STOP","1",true);
+        CHECK(lq_tcg_runtime_shutdown(&result)==0);
+        CHECK(qatomic_read(&callback_joins)==1);
+        CHECK(result.callbacks_joined && result.code_bytes && result.context_bytes);
+        CHECK(VirtualQuery(watched_code,&after,sizeof(after))==sizeof(after) && after.State==MEM_FREE);
+        CHECK(!tcg_qemu_tb_exec && !tcg_ctx);
+        CHECK(qatomic_read(&observed_free[13])==1 && qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1);
+        CHECK(lq_tcg_runtime_shutdown(&repeated)==0);
+        CHECK(repeated.code_bytes==result.code_bytes && repeated.context_bytes==result.context_bytes);
+        printf("ARM core runtime: rcuJoined=1 foreignReader=refused codeUnmapped=1 contextsReleased=1 repeated=1 codeBytes=%zu contextBytes=%zu\n",result.code_bytes,result.context_bytes);
+        bql_unlock();
+    }
     lqemu_rcu_detach_current();
     return NULL;
 }
@@ -561,6 +630,7 @@ static int run_owner_fiber(int argc,char **argv)
     lqemu_inproc_set_fiber_mode(true);
     lqemu_inproc_set_host(host_fiber,owner_wake,NULL);
     qemu_sem_init(&machine_ready,0);qemu_sem_init(&owner_finished,0);
+    if(release_runtime) { qemu_sem_init(&graph_finished,0);qemu_sem_init(&cleanup_ready,0); }
     MainArguments arguments={argc,argv};QemuThread io_thread;
     qemu_thread_create(&io_thread,"core-private-io",machine_io,&arguments,QEMU_THREAD_JOINABLE);
     qemu_sem_wait(&machine_ready);
@@ -568,6 +638,13 @@ static int run_owner_fiber(int argc,char **argv)
     void *fiber=CreateFiberEx(0,0,FIBER_FLAG_FLOAT_SWITCH,fiber_entry,argument);CHECK(fiber);
     for (unsigned i=0;i<32 && !done;++i) SwitchToFiber(fiber);
     CHECK(done && !fiber_returned && !bql_locked());
+    if(release_runtime) {
+        watched_code=(void *)tcg_qemu_tb_exec;
+        CHECK(tcg_ctx && tcg_ctx->pool_first && tcg_op_defs[0].args_ct);
+        qatomic_set(&watched_free[13],(uintptr_t)tcg_ctx);
+        qatomic_set(&watched_free[14],(uintptr_t)tcg_ctx->pool_first);
+        qatomic_set(&watched_free[15],(uintptr_t)tcg_op_defs[0].args_ct);
+    }
     CHECK(!lqemu_inproc_vcpu_exited());
     CHECK(first_cpu->thread_id==qemu_get_thread_id() && first_cpu->thread_id!=io_thread_id);
     if (retire_cpu) {
@@ -575,6 +652,15 @@ static int run_owner_fiber(int argc,char **argv)
         CHECK(lq_tcg_arm_core_release_cpu(core)==-EBUSY);bql_unlock();
     }
     lqemu_inproc_vcpu_prepare_stop();
+    if(release_runtime) {
+        for(unsigned i=0;i<32 && !lqemu_inproc_vcpu_quiescent();++i) SwitchToFiber(fiber);
+        CHECK(lqemu_inproc_vcpu_quiescent() && !fiber_returned);
+        qemu_sem_post(&owner_finished);
+        qemu_sem_wait(&cleanup_ready);
+        /* The I/O thread still owns BQL until its detach-condition wait;
+         * acquiring it proves io_done is published before the next resume. */
+        bql_lock();CHECK(!lqemu_inproc_io_cleanup_synchronized());bql_unlock();
+    }
     for (unsigned i=0;i<32 && !fiber_returned;++i) SwitchToFiber(fiber);
     CHECK(fiber_returned && lqemu_inproc_vcpu_exited() && !current_cpu && !bql_locked());
     CHECK(qatomic_read(&owner_rcu_detached)==1);
@@ -585,7 +671,10 @@ static int run_owner_fiber(int argc,char **argv)
         if(dispose_graph) check_graph_disposal();
         bql_unlock();
     }
-    qemu_sem_post(&owner_finished);qemu_thread_join(&io_thread);
+    if(release_runtime) qemu_sem_post(&graph_finished);
+    else qemu_sem_post(&owner_finished);
+    qemu_thread_join(&io_thread);
+    if(release_runtime) { qemu_sem_destroy(&graph_finished);qemu_sem_destroy(&cleanup_ready); }
     qemu_sem_destroy(&machine_ready);qemu_sem_destroy(&owner_finished);
     printf("ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu=%s\n",retire_cpu?"released":"retained");
     printf("ARM core: checks=%u constructed=1 legacy-board=0 rejected=5 guest=15 mmio=4 irq=1 reset=1 retained=%u\n",checks,!retire_cpu);
@@ -606,6 +695,8 @@ int main(int argc,char **argv)
     seed_debug_points=retire_cpu && (!seed || strcmp(seed,"0"));
     const char *graph=getenv("LASECSIMUL_LQEMU_CORE_DISPOSE_GRAPH");
     dispose_graph=graph && !strcmp(graph,"1");
+    const char *runtime=getenv("LASECSIMUL_LQEMU_CORE_RELEASE_RUNTIME");
+    release_runtime=runtime && !strcmp(runtime,"1");
     if(owner_fiber) return run_owner_fiber(argc,argv);
     qemu_init(argc,argv);CHECK(core && first_cpu);vm_start();return qemu_default_main();
 }

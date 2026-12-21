@@ -7843,3 +7843,52 @@ MCU por descritor no Core. Não é aceite de unload arbitrário nem de leitores
 que continuam acessando MMIO durante o encerramento; produtores e usuários
 devem ser interrompidos antes da quiescência. As demais etapas originais,
 velocidades/motores e pendências da auditoria continuam preservadas.
+
+### 20/12/2026 — encerramento terminal de RCU e armazenamento TCG do bootstrap
+
+`runtime_shutdown.c/.h` acrescenta `lq_tcg_runtime_shutdown()`: operação
+interna, com BQL, depois de retirar produtores, CPU, grafo e backing do
+chamador. Exige retorno da dona, nenhuma CPU registrada, barreira de I/O
+concluída e opt-ins RCU/código/contextos. Recusas anteriores ao início não
+alteram a saída. Depois do join, falhas de liberação retornam `-EIO` com
+progresso parcial e permitem repetir as fases restantes. O sucesso repetido
+conserva o recibo sem repetir frees. A recuperação de falha parcial ainda
+não recebeu injeção de falha de allocator nesta campanha.
+
+`test_tcg_arm_core.py --release-runtime` implica o descarte do grafo. Negocia
+o protocolo nativo 2 em duas threads físicas: estaciona a dona sem executar
+guest, realiza `qemu_cleanup` na thread de I/O e conclui a barreira de detach.
+Após o retorno real da fibra, retira CPU/grafo/backing e só então autoriza
+RCU/TCG. Usa as funções nativas existentes para preparar TBs, drenar/join RCU,
+retirar JIT e liberar código/contextos. Os caminhos opcionais alternativos de
+retirada nativa de CPU/MPU/AS são desativados: o componente próprio já os retirou.
+
+`arm-core-runtime-campaign.json` passou nos relógios legado e racional, com
+e sem pontos de depuração semeados: **10.250/10.243 verificações por modo**.
+O observador confirma o join real da thread `call_rcu`, além dos 128 callbacks
+recursivos do selftest e zero pendências. Um leitor externo registrado mas
+fora de seção de leitura causa recusa antes do join. Também há recusas sem
+BQL, antes do retorno da dona e com o opt-in RCU desligado.
+
+`VirtualQuery` confirma `MEM_COMMIT` antes e `MEM_FREE` depois no endereço do
+prólogo. A reserva executável liberada mede **1.073.741.824 bytes**; esse número
+não representa RAM física recuperada. Os contextos reportam **70.236 bytes
+conhecidos**, e wrappers de allocator observam frees reais de contexto, pool
+e restrições. Os ponteiros de execução/contexto são limpos. A repetição e os
+selftests de armazenamento compartilhado passam.
+
+Os três controles negativos omitem join, código ou contextos e são detectados
+nos dois relógios. `graph-only` mantém 10.229 verificações e `disabled`, 77.
+O cenário sem depuração conserva nove TBs até a retirada e termina com zero;
+as 15 instruções e os timestamps MMIO **250/312/812/875 ns** são preservados.
+O primeiro relatório do controle de contextos esperava uma falha posterior,
+mas o contexto ainda vivo já causava aborto antes. A observação permanece;
+`runtime-skip-contexts-v2` corrige apenas a identificação dessa falha. Fontes
+exatas de todas as observações estão congeladas no arquivo da campanha.
+
+**Escopo aberto:** outras raízes globais de QEMU/GLib, recriação, unload
+arbitrário, rollback parcial, backend público e integração do MCU por descritor
+no Core. O protocolo nativo 2 não substitui o aceite do protocolo 3 no Core.
+As demais etapas originais, 247 pendências da auditoria e velocidades globais
+1,00x a 3,00x/Livre para MCU, FPGA, CLP e demais motores continuam abertas.
+Os binários experimentais não foram promovidos para produção.

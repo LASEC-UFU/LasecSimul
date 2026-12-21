@@ -21,15 +21,17 @@ def main():
                                            'as-keep-listener','as-skip-commit','as-early-completion',
                                            'fiber-skip-stop','cpu-skip-flush','cpu-keep-registration',
                                            'cpu-early-completion','cpu-skip-mpu','graph-ignore-core-pin',
-                                           'graph-ignore-clock-pin','graph-keep-devices','graph-keep-container'],default='normal')
+                                           'graph-ignore-clock-pin','graph-keep-devices','graph-keep-container','runtime-skip-join','runtime-skip-code','runtime-skip-contexts'],default='normal')
     parser.add_argument('--retire-devices',action='store_true')
     parser.add_argument('--retire-address-spaces',action='store_true')
     parser.add_argument('--owner-fiber',action='store_true')
     parser.add_argument('--retire-cpu',action='store_true')
     parser.add_argument('--no-debug-seed',action='store_true')
     parser.add_argument('--dispose-graph',action='store_true')
+    parser.add_argument('--release-runtime',action='store_true')
     args=parser.parse_args()
-    args.dispose_graph=args.dispose_graph or args.control.startswith('graph-')
+    args.release_runtime=args.release_runtime or args.control.startswith('runtime-')
+    args.dispose_graph=args.dispose_graph or args.release_runtime or args.control.startswith('graph-')
     args.retire_cpu=args.retire_cpu or args.dispose_graph or args.control.startswith('cpu-')
     if args.no_debug_seed and not args.retire_cpu:raise ValueError('debug seed switch requires CPU retirement')
     args.owner_fiber=args.owner_fiber or args.retire_cpu or args.control.startswith('fiber-')
@@ -59,7 +61,7 @@ def main():
         native_paths[name]=path
     dist.mkdir(parents=True,exist_ok=False)
     source=own/'arm_core.c'
-    if args.control!='normal' and not args.control.startswith(('as-','fiber-')) and args.control!='cpu-skip-flush':
+    if args.control!='normal' and not args.control.startswith(('as-','fiber-','runtime-')) and args.control!='cpu-skip-flush':
         text=source.read_text()
         anchor,replacement={
             'wrong-model':('ARM_CPU_TYPE_NAME("cortex-m4")','ARM_CPU_TYPE_NAME("cortex-m3")'),
@@ -107,11 +109,21 @@ def main():
         text=fixture.read_text();anchor='lqemu_inproc_vcpu_prepare_stop();'
         if text.count(anchor)!=1:raise ValueError('fiber stop anchor not unique')
         fixture=dist/'fixture-control.c';fixture.write_text(text.replace(anchor,'/* Deliberately omit cooperative stop. */',1))
-    units=[fixture,source]+[
+    runtime=own/'runtime_shutdown.c'
+    if args.control.startswith('runtime-'):
+        anchor,replacement={
+            'runtime-skip-join':('int stopped = lqemu_rcu_stop_callbacks_prepared(lqemu_tcg_prepare_release);','int stopped = 1; /* Deliberately skip RCU join. */'),
+            'runtime-skip-code':('progress.code_bytes = lqemu_tcg_release_code();','progress.code_bytes = 1; /* Deliberately retain executable code. */'),
+            'runtime-skip-contexts':('progress.context_bytes = lqemu_tcg_release_contexts();','progress.context_bytes = 1; /* Deliberately retain contexts. */'),
+        }[args.control]
+        text=runtime.read_text()
+        if text.count(anchor)!=1:raise ValueError('runtime anchor not unique')
+        runtime=dist/'runtime-control.c';runtime.write_text(text.replace(anchor,replacement,1))
+    units=[fixture,source,runtime]+[
         own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c']]+[native_unit,tb_unit]
     inputs={p:p.read_bytes() for p in units+[own/n for n in [
         'arm_core.h','prepared_run.h','host_io.h','exit_gate.h','arm_run.h','arm_irq.h','arm_reset.h',
-        'arm_address_space.h','arm_retire_tcg.h']]+[Path(__file__),as_glue,tb_glue,*native_paths.values()]}
+        'arm_address_space.h','arm_retire_tcg.h','runtime_shutdown.h']]+[Path(__file__),as_glue,tb_glue,*native_paths.values()]}
     compiled=[];commands=[]
     for i,path in enumerate(units):
         obj=dist/f'unit-{i}.obj'
@@ -133,7 +145,7 @@ def main():
     flags=shlex.split(re.search(r'^ LINK_ARGS = (.+)$',block[1],re.M)[1])
     link_map=dist/'core-test.map'
     exe=dist/'core-test.exe';link=['cc','-m64','@'+str(rsp),*flags,'-Wl,--wrap=tcg_cpu_exec',
-                                 '-Wl,--wrap=g_free','-Wl,--wrap=qemu_vfree','-Wl,--wrap=rcu_unregister_thread',
+                                 '-Wl,--wrap=g_free','-Wl,--wrap=qemu_vfree','-Wl,--wrap=rcu_unregister_thread','-Wl,--wrap=qemu_thread_create','-Wl,--wrap=qemu_thread_join',
                                  '-Wl,-Map,'+str(link_map),'-o',str(exe)]
     subprocess.run(link,cwd=base,check=True)
     if any(obj in link_map.read_text() for obj in (main_obj[0],old_physmem,old_tb)):
@@ -152,7 +164,15 @@ def main():
                            LASECSIMUL_LQEMU_CORE_CPU_DEBUG_SEED=str(int(args.retire_cpu and not args.no_debug_seed)),
                            LASECSIMUL_LQEMU_CORE_DISPOSE_GRAPH=str(int(args.dispose_graph)),
                            LASECSIMUL_LQEMU_CORE_DISPOSE_TRACE=str(int(args.dispose_graph)),
-                           LASECSIMUL_LQEMU_CORE_RETIRE_CPU=str(int(args.retire_cpu))),
+                           LASECSIMUL_LQEMU_CORE_RETIRE_CPU=str(int(args.retire_cpu)),
+                           LASECSIMUL_LQEMU_CORE_RELEASE_RUNTIME=str(int(args.release_runtime)),
+                           **{name:str(int(args.release_runtime)) for name in (
+                               'LASECSIMUL_LQEMU_DRAIN_THROUGH_IO','LASECSIMUL_LQEMU_IO_CLEANUP',
+                               'LASECSIMUL_LQEMU_RCU_STOP','LASECSIMUL_LQEMU_TCG_RELEASE',
+                               'LASECSIMUL_LQEMU_CPU_TCG_RELEASE','LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE',
+                               'LASECSIMUL_LQEMU_RCU_SELFTEST','LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST')},
+                           **{name:'0' for name in ('LASECSIMUL_LQEMU_CPU_AS_RELEASE',
+                               'LASECSIMUL_LQEMU_CPU_UNREALIZE','LASECSIMUL_LQEMU_ARM_MPU_RELEASE')}),
                            capture_output=True,text=True,timeout=30)
         output=run.stdout+run.stderr
         marker=re.search(r'ARM core: checks=(\d+) constructed=1 legacy-board=0 rejected=5 guest=15 mmio=4 irq=1 reset=1 retained=([01])',output)
@@ -172,7 +192,10 @@ def main():
                'graph-ignore-core-pin':'lq_tcg_arm_core_dispose(&core)==-EBUSY',
                'graph-ignore-clock-pin':'lq_tcg_arm_core_dispose(&core)==-EBUSY',
                'graph-keep-devices':'OBJECT(devices[i])->ref == 0',
-               'graph-keep-container':'!core && qatomic_read(&observed_free[4])==1'}.get(args.control)
+               'graph-keep-container':'!core && qatomic_read(&observed_free[4])==1',
+               'runtime-skip-join':'lq_tcg_runtime_shutdown(&result)==-EBUSY && !result.callbacks_joined',
+               'runtime-skip-code':'!tcg_code_gen_epilogue && !tcg_init_ctx.code_gen_buffer',
+               'runtime-skip-contexts':'!tcg_qemu_tb_exec && !tcg_ctx'}.get(args.control)
         retired='ARM core devices: registrations=4 retired=4 timer=cancelled clocks=3 irq=2 overlays=6 late=10000 cpu=retained' in output
         as_retired='ARM core AS: spaces=1 slotsFreed=1 storageFreed=1 heldReader=1 reclaimed=1 cpu=retained' in output
         fiber_exited=('ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu='+
@@ -180,13 +203,14 @@ def main():
         cpu_freed='ARM core CPU: registered=0 vmstate=0 gdb=0 cacheFreed=1 cpuFreed=1 mpu=96 runtimeRestart=refused graph=retained' in output
         graph_freed='ARM core graph: containerFreed=1 clocksFreed=3 irqFreed=1 retainedView=refused externalPins=refused slot=cleared backing=caller' in output
         backing_freed='ARM core backing: regions=3 ramBlocksFreed=2 hostBuffersFreed=2 preallocatedPreserved=1' in output
+        runtime_freed='ARM core runtime: rcuJoined=1 foreignReader=refused codeUnmapped=1 contextsReleased=1 repeated=1' in output
         ok=(run.returncode==0 and bool(marker) and int(marker[1])>=77 and
             retired==retire and as_retired==retire_as and fiber_exited==args.owner_fiber and
             cpu_freed==args.retire_cpu and graph_freed==args.dispose_graph and backing_freed==args.dispose_graph and
-            int(marker[2])==int(not args.retire_cpu)) if args.control=='normal' else run.returncode!=0 and fault in output
+            runtime_freed==args.release_runtime and int(marker[2])==int(not args.retire_cpu)) if args.control=='normal' else run.returncode!=0 and fault in output
         runs.append(dict(clock=clock,passed=ok,returncode=run.returncode,command=command,output=output,
                          checks=int(marker[1]) if marker else 0,devicesRetired=retired,addressSpacesRetired=as_retired,
-                         ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,expectedFault=fault))
+                         ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,expectedFault=fault))
         print(clock,args.control,'passed' if ok else 'FAILED',output[-1800:],flush=True)
     if any(p.read_bytes()!=b for p,b in inputs.items()):raise ValueError('source changed during test')
     for p,data in inputs.items():
@@ -195,7 +219,7 @@ def main():
         raise ValueError('accepted producer changed')
     result=dict(passed=all(r['passed'] for r in runs),control=args.control,retireDevices=retire,
                 retireAddressSpaces=retire_as,ownerFiber=args.owner_fiber,retireCpu=args.retire_cpu,
-                debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,runs=runs,commands=commands,
+                debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},
                 originalCoreSourceSha256=sha(own/'arm_core.c'),executableSha256=sha(exe),
                 baseIdentity=identity,acceptanceSha256=sha(args.acceptance),inventorySha256=sha(args.inventory),
@@ -209,7 +233,8 @@ def main():
                       'Optional stopped-owner CPU registration/TLB/cache/object release with RCU receipt. '
                       'Optional reference-guarded graph disposal with retained real FlatView and heap-free observation. '
                       'Caller-owned preallocated RAM wrappers/blocks/buffers are also retired after a held RCU reader. '
-                      'Global TCG contexts/JIT and partially failed realization remain outside complete destroy/rollback, '
+                      'Optional terminal RCU/TCG code/context shutdown after coordinated native I/O-owner detach. '
+                      'Other global roots and partially failed realization remain outside complete destroy/rollback, '
                       'public CPU table, Core integration, descriptor MCU, licensing exclusion or speed acceptance.')
     args.output.write_text(json.dumps(result,indent=2)+'\n')
     return 0 if result['passed'] else 1

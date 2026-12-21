@@ -715,8 +715,8 @@ Os controles são `cpu-skip-flush`, `cpu-keep-registration`,
 O bootstrap só pode usar o runtime uma vez, inclusive após falha de realização
 ou liberação da CPU: o RR nativo conserva referências estáticas da thread
 antiga. Uma recriação nesse estado é recusada antes de realizar. Reinício do
-runtime, liberação global de contextos/JIT, dispositivos/contêiner/backing,
-rollback e backend público ainda precisam ser concluídos.
+runtime, demais raízes globais, rollback e backend público continuam abertos.
+O descarte de grafo/backing e a fase terminal TCG estão descritos abaixo.
 
 `lq_tcg_arm_core_dispose(&core)` conclui a liberação do contêiner construído
 com sucesso, depois das fases anteriores. O chamador destaca seus mapeamentos;
@@ -740,5 +740,23 @@ Controles: `graph-ignore-core-pin`, `graph-ignore-clock-pin`,
 `graph-keep-devices` e `graph-keep-container`. O agregador é
 `analyze_arm_core_graph.py --prefix <prefixo> --output <campanha.json>`.
 Essa liberação do grafo realizado não trata falha parcial de realização,
-nem libera o runtime global, contextos/JIT ou implementa recriação/backend
-público. As referências dos consumidores precisam ser encerradas pelo chamador.
+nem libera todo o runtime global ou implementa recriação/backend público.
+A fase terminal de contextos/JIT está descrita abaixo. As referências dos consumidores precisam ser encerradas pelo chamador.
+
+
+`lq_tcg_runtime_shutdown()` em `runtime_shutdown.c/.h` acrescenta a fase
+terminal de RCU/código/contextos após retirar grafo e backing do chamador.
+Exige BQL, nenhuma CPU, retorno da dona, barreira nativa de I/O/detach e
+opt-ins. Recusa leitores RCU externos. Retorna recibo de join e bytes de
+código/contextos; sucesso repetido é idempotente. `-EIO` informa progresso
+parcial e permite repetir fases restantes; essa recuperação ainda não foi
+validada com falha de allocator injetada.
+
+O probe `--release-runtime` negocia protocolo nativo 2 em duas threads físicas,
+comprova retorno da dona, retira CPU/grafo/backing e encerra RCU/TCG. Observa
+join, 128 callbacks recursivos, `MEM_FREE` no prólogo e frees de contexto,
+pool e restrições. Testa leitor externo registrado e quiescente, BQL, flags
+e repetição. Controles: `runtime-skip-join`, `runtime-skip-code` e
+`runtime-skip-contexts`. Agregador: `analyze_arm_core_runtime.py --prefix
+<prefixo> --output <json>`. Outras raízes globais, unload arbitrário, rollback,
+reinício, tabela pública e aceite da integração no Core continuam abertos.
