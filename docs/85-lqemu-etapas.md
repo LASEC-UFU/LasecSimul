@@ -90,7 +90,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 1 | criar a estrutura do LQEMU | feita |
 | 2 | interface de CPU | API v1/conformidade sintética feitas; API v2 e backend ARM experimentais; integração e aceite no Core pendentes |
 | 3 | eliminar processamento ocioso (P1, P2, P3) e o custo de sincronizar o tempo | feita: aceite completo passou, QEMU promovido no ramo |
-| 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: DLL ARM v2, cliente MSVC e integração experimental Core/IPC verificados no perfil fixo; fila própria, dependências e teardown global completos pendentes |
+| 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: DLL ARM v2, extensão racional de frequência, cliente MSVC e integração experimental Core/IPC verificados; fila própria, dependências e teardown global completos pendentes |
 | 5 | descritores XML (STM32F405, depois F401) | em andamento: XML, compilador, leitor binário e construção privada da CPU por metadados v3; importação de registradores pendente |
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
@@ -10321,3 +10321,65 @@ DLL ou fonte nativa QEMU é redistribuída pelo pacote.
 Ainda faltam clock dinâmico, demais periféricos, comparação diferencial,
 ciclo de vida completo, licenças e desempenho sustentado. As etapas 0–11
 permanecem em andamento e os binários preservados não são promovidos.
+
+### Rebase racional nativo e ponte de frequência no Core — 21/12/2026
+
+`cpu_clock.h` acrescenta uma **capacidade opcional versão 1**, obtida por
+`lq_cpu_clock_api()`. A tabela checked v2 e seu layout continuam iguais.
+Get/set operam na owner entre fatias concluídas; o modo legado recusa a
+capacidade temporal com ENOTSUP. A DLL antiga, sem esse símbolo, continua
+aceita pelo Core para o caminho fixo.
+
+A mudança calcula um denominador comum para a nova razão e as frações dos
+três relógios próprios: CPU, fronteira global e contador de instruções.
+Reduz os denominadores das fases antes da combinação, preservando o instante
+exato, sem arredondar a fração de ps nem cobrar ciclos/instruções. Estouro do
+domínio numérico é recusado. A transação exige CPU única, owner, budget
+contabilizado, ausência de dilatação e hold de warp; só então publica a razão
+e propaga `clock_update_hz()` ao SysTick/DWT nativos. As mudanças continuam
+separadas do pacing escolhido pelo usuário.
+
+`CheckedCpuSession` descobre a capacidade pela DLL, e
+`CheckedCpuScheduler::setFrequency()` confere a correspondência dos relógios,
+o contador e a razão retornada. Rebaseia o relógio do Core com a mesma fase,
+mantendo a origem da sessão, e rearma a próxima execução. Exige uma fronteira
+de conclusão já contabilizada no instante aceito do Scheduler. O chamador
+usa a owner fora dos locks de componente/Core e fora dos callbacks nativos.
+
+O teste nativo troca 16 → 168 → 8 → 16 MHz, incluindo fase fracionária não
+zero e WFI com SysTick armado. Confere contagem restante, clock do SysTick,
+despertar, contadores intactos durante a troca, recusas sem alterar saídas,
+owner estrangeira e snapshots: contexto de frequência incompatível é
+recusado sem restaurar registradores; contexto atual com fase fracionária
+salva/carrega corretamente. A primeira ampliação do teste esperava ENOSPC
+na consulta de tamanho com buffer nulo; o contrato retorna sucesso e preenche
+`needed`. Essa falha do teste ficou preservada antes da correção.
+
+Na ponte MSVC/Core, firmware faz três escritas MMIO e cada commit muda a
+frequência após contabilizar a instrução. As três bordas são **188/206/581 ns**,
+conferidas por um oráculo `Fraction` independente; origem de 1000 ns apenas
+soma esse deslocamento. O teste exige fase não zero nas trocas seguintes,
+mantém os contadores e verifica retirada dos buffers. O backend em modo
+legado e a DLL v2 anterior recusam a capacidade sem fallback temporal.
+
+Passaram **164 casos do Core**: as 150 regressões anteriores e 14 casos de
+frequência (12 racionais, cobrindo 1/1,5/2/2,5/3/Livre e duas origens, e duas
+recusas legadas). Passaram também dois casos nativos finais, **nove casos
+do cliente MSVC** e dois casos do Core novo contra a DLL antiga. O pacote
+`2026-12-21-arm-core-frequency-{campaign.json,evidence.zip}` retém **183 casos**,
+incluindo ensaios iniciais e a falha da expectativa de snapshot. Verifica
+fontes congeladas antes dos builds, artefatos, objetos, traces e os cinco
+hashes preservados. Foram reutilizados **111 objetos** na campanha Core final.
+
+A DLL candidata tem hash
+`f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2`
+e 199 exports (três APIs próprias e 196 herdados já inventariados). Fica no
+diretório experimental local, sem promoção do Core de produção ou inclusão
+de DLL/fontes QEMU no Git. A DLL anterior permanece intacta.
+
+**O RCC ainda não usa a capacidade nova.** Seu perfil continua em HSI fixo:
+faltam decodificar PLL/HSE/divisores e publicar a transação de registradores
+e clock fora do lock do módulo, com seus eventos de readiness e periféricos.
+Também seguem pendentes fila própria completa, demais IPs/arquiteturas,
+recriação/unload, licenças e vazão sustentada. Esta entrega remove o pré-requisito
+nativo do rebase, mas não conclui o RCC ou as etapas 0–11.

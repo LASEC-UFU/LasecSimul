@@ -41,6 +41,7 @@ def main():
     parser.add_argument('--failed-matrix',action='store_true')
     parser.add_argument('--runtime-bridge',action='store_true')
     parser.add_argument('--public-engine',action='store_true')
+    parser.add_argument('--public-frequency',action='store_true')
     parser.add_argument('--public-failures',action='store_true')
     parser.add_argument('--public-hz',type=int)
     parser.add_argument('--public-rational',action='store_true')
@@ -59,7 +60,7 @@ def main():
     parser.add_argument('--chip-profile',choices=['reference','variant'],default='reference')
     parser.add_argument('--owned-ptimer',action='store_true')
     args=parser.parse_args()
-    args.public_engine=args.public_engine or args.public_failures or args.public_hz is not None or args.public_rational or args.control.startswith('api-')
+    args.public_engine=args.public_engine or args.public_frequency or args.public_failures or args.public_hz is not None or args.public_rational or args.control.startswith('api-')
     if args.public_hz is not None and not 1<=args.public_hz<=10**12:raise ValueError('public reset frequency out of range')
     args.runtime_operations=args.runtime_operations or args.control.startswith('ops-')
     args.runtime_bridge=args.runtime_operations or args.runtime_bridge or args.runtime_failures or args.runtime_no_assertions or args.control.startswith('bridge-')
@@ -461,6 +462,7 @@ def main():
         'registers.h','registers.inc','debug_memory.h','debug_points.h','arm_system.h','arm_system_gdb.inc','arm_runtime.h','runtime_empty.h','arm_address_space.h','arm_retire_tcg.h','runtime_shutdown.h','arm_map.h','arm_restore_cpu.h','arm_snapshot_internal.h','arm_snapshot.h','arm_snapshot_cpu.h','clock_wire.h','clock_capture.h','arm_restore.h','arm_snapshot_state.h','arm_snapshot_controllers.h','arm_snapshot_temporal.h','clock_restore.h','clock_idle.h','ptimer_core.h','ptimer_snapshot.h','arm_dwt_clock.h']]+[Path(__file__),Path(__file__).with_name('tcg-arm-restore-cpu-test.inc'),Path(__file__).with_name('tcg-arm-restore-state-test.inc'),Path(__file__).with_name('tcg-arm-bound-snapshot-test.inc'),Path(__file__).with_name('tcg-arm-restore-core-test.inc'),irq_glue,ptimer_glue,own/'arm_snapshot_irq.inc',own/'ptimer_core.inc',own/'ptimer_snapshot.inc',own/'clock_restore.inc',own/'clock_idle.inc',ROOT/'engine/core/include/lqemu/events.h',ROOT/'engine/core/include/lqemu/time.h',as_glue,tb_glue,tlb_glue,clock_glue,rr_glue,own/'runtime_empty.inc',Path(__file__).with_name('tcg-arm-empty-runtime-test.inc'),Path(__file__).with_name('tcg-arm-runtime-test.inc'),*native_paths.values()]}
     ops_test=Path(__file__).with_name('tcg-arm-instance-ops-test.inc');inputs[ops_test]=ops_test.read_bytes()
     inputs[ROOT/'engine/cpu/include/lqemu/cpu_checked.h']=(ROOT/'engine/cpu/include/lqemu/cpu_checked.h').read_bytes()
+    for p in (ROOT/'engine/cpu/include/lqemu/cpu_clock.h',own/'clock_frequency.h',own/'clock_frequency.inc',Path(__file__).with_name('tcg-arm-frequency-test.inc')):inputs[p]=p.read_bytes()
     public_test=Path(__file__).with_name('tcg-arm-engine-test.inc');inputs[public_test]=public_test.read_bytes()
     inputs[own/'arm_instance.c']=(own/'arm_instance.c').read_bytes()
     inputs[own/'arm_engine.c']=(own/'arm_engine.c').read_bytes()
@@ -562,6 +564,7 @@ def main():
                            LASECSIMUL_LQEMU_CORE_RUNTIME_BRIDGE=str(int(args.runtime_bridge)),
                            LASECSIMUL_LQEMU_RUNTIME_OPERATIONS=str(int(args.runtime_operations)),
                            LASECSIMUL_LQEMU_PUBLIC_ENGINE=str(int(args.public_engine)),
+                           LASECSIMUL_LQEMU_PUBLIC_FREQUENCY=str(int(args.public_frequency)),
                            LASECSIMUL_LQEMU_PUBLIC_HZ=str(args.public_hz or 16000000),
                            LASECSIMUL_LQEMU_RUNTIME_FAILURE=str(stage if (args.runtime_failures or args.public_failures) else 0),
                            LASECSIMUL_LQEMU_CORE_EMPTY_RUNTIME=str(int(args.empty_runtime)),
@@ -714,6 +717,7 @@ def main():
                 completed=re.search(r'ARM public engine complete: checks=(\d+) api=2 guest=39 mmio=2 service=explicit systick=1 idleInstructions=0 handleFreed=1 graphFreed=1 joined=1 codeFreed=1',output)
                 observed_checks=int(completed[1]) if completed else 0
                 ok=not timed_out and run.returncode==0 and bool(completed)
+                if args.public_frequency:ok=ok and ('ARM public frequency: legacy=refused preserved=1' if clock=='legacy' else 'ARM public frequency: rational=1 exactPhase=1 frequency=1 systick=1 refused=preserved owner=1') in output
         runs.append(dict(clock=clock,failedStage=stage,emptyRetries=empty_retry,instanceClosed=instance_closed,runTransaction=transaction,passed=ok,returncode=run.returncode,command=command,output=output,
                          timedOut=timed_out,checks=observed_checks,boundSnapshot=bound_snapshot,devicesRetired=retired,addressSpacesRetired=as_retired,
                          ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,mappingsFreed=mapping_freed,cpuRestored=cpu_restored,stateRestored=state_restored,coreRestored=core_restored,expectedFault=fault))
@@ -723,7 +727,7 @@ def main():
         target=dist/'source-snapshot'/p.name;target.parent.mkdir(exist_ok=True);target.write_bytes(data)
     if any(sha(base/p)!=h for p,h in before.items()) or any(sha(base/p)!=h for p,h in identity.items()):
         raise ValueError('accepted producer changed')
-    result=dict(publicHz=args.public_hz,publicRational=args.public_rational,publicEngine=args.public_engine,publicFailures=args.public_failures,runtimeOperations=args.runtime_operations,runtimeNoAssertions=args.runtime_no_assertions,passed=all(r['passed'] for r in runs),runtimeFailures=args.runtime_failures,runtimeBridge=args.runtime_bridge,emptyRuntime=args.empty_runtime,emptyMatrix=args.empty_matrix,emptyRejectStarted=args.empty_reject_started,failedOwner=args.failed_owner,failedMatrix=args.failed_matrix,rollbackEmpty=args.rollback_empty,instance=args.instance,runTransaction=args.run_transaction,comparePrepared=args.compare_prepared,control=args.control,retireDevices=retire,
+    result=dict(publicFrequency=args.public_frequency,publicHz=args.public_hz,publicRational=args.public_rational,publicEngine=args.public_engine,publicFailures=args.public_failures,runtimeOperations=args.runtime_operations,runtimeNoAssertions=args.runtime_no_assertions,passed=all(r['passed'] for r in runs),runtimeFailures=args.runtime_failures,runtimeBridge=args.runtime_bridge,emptyRuntime=args.empty_runtime,emptyMatrix=args.empty_matrix,emptyRejectStarted=args.empty_reject_started,failedOwner=args.failed_owner,failedMatrix=args.failed_matrix,rollbackEmpty=args.rollback_empty,instance=args.instance,runTransaction=args.run_transaction,comparePrepared=args.compare_prepared,control=args.control,retireDevices=retire,
                 retireAddressSpaces=retire_as,ownerFiber=args.owner_fiber,retireCpu=args.retire_cpu,
                 debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,ownedMappings=args.owned_mappings,restoreCpu=args.restore_cpu,restoreState=args.restore_state,snapshotBound=args.snapshot_bound,restoreCore=args.restore_core,chipConfig=args.chip_config,chipProfile=args.chip_profile,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},

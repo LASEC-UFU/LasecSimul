@@ -49,6 +49,7 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
     if(m_started)return -EALREADY;
     const uint64_t now=m_scheduler.nowNs();
     if(!prepare || now>maximumNs || !lq_clock_init(&m_clock,static_cast<LqTime>(now*1000),m_hz))return -EINVAL;
+    m_originPs=m_clock.now_ps;
     m_started=true;
     int status=m_cpu.start();if(status)return status;
     status=prepare(m_cpu);if(status)return status;
@@ -70,6 +71,29 @@ int CheckedCpuScheduler::abort()
     m_live->store(false,std::memory_order_release);m_active=false;m_terminal=true;
     m_result.cancelled=true;m_cancel.store(true,std::memory_order_release);
     return m_cpu.closed()?0:m_cpu.close();
+}
+int CheckedCpuScheduler::setFrequency(uint64_t hz)
+{
+    if(!m_scheduler.isCurrentThreadWorker())return -EPERM;
+    if(!m_active || m_terminal)return -EBUSY;
+    if(edgeNs(0)!=m_scheduler.nowNs())return -EAGAIN;
+    LqCpuClockState before{},after{};int status=m_cpu.clock(before);if(status)return status;
+    LqClock native{before.now_ps,before.denominator,before.phase,before.period_num};LqTime edge=0;
+    if(!lq_clock_edge(&native,0,&edge) || native.now_ps>LQ_TIME_NEVER-1-m_originPs)return -EPROTO;
+    LqClock expected=native;expected.now_ps+=m_originPs;
+    if(lq_clock_compare(&expected,&m_clock))return -EPROTO;
+    status=m_cpu.setFrequency(hz,after);if(status)return status;
+    LqClock changed{after.now_ps,after.denominator,after.phase,after.period_num},period=changed,reference{};
+    period.now_ps=0;period.phase=0;
+    uint64_t counter=0;
+    const bool valid=after.frequency_hz==hz && lq_clock_edge(&changed,0,&edge) &&
+        lq_clock_compare(&native,&changed)==0 && lq_clock_init(&reference,0,hz) &&
+        lq_clock_advance(&period,1) && lq_clock_advance(&reference,1) && lq_clock_compare(&period,&reference)==0 &&
+        !m_cpu.cycles(counter) && counter==m_result.cycles;
+    if(!valid){fail(-EPROTO);return -EPROTO;}
+    changed.now_ps+=m_originPs;m_clock=changed;m_hz=hz;
+    m_position.store(edgeNs(0),std::memory_order_release);if(m_progress)m_progress(edgeNs(0));
+    arm(edgeNs(0));return 0;
 }
 uint64_t CheckedCpuScheduler::edgeNs(uint64_t cycles) const
 {

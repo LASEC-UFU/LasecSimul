@@ -53,6 +53,7 @@ static void *public_foreign(void *opaque)
     CHECK(public_api->get_reg(public_cpu,0,&value,&bits)==-EPERM && value==123 && bits==777);
     return (void *)(uintptr_t)public_api->request_exit(public_cpu);
 }
+#include "tcg-arm-frequency-test.inc"
 static int run_public_engine(void)
 {
     bool was_fiber=IsThreadAFiber();
@@ -174,6 +175,7 @@ static int run_public_engine(void)
     public_write32(0xe000e010,0);
     CHECK(public_api->reset(public_cpu,LQ_RESET_POWER)==0 && public_cycles()==0 && ram[0]==0xa5);
     public_to(1,LQ_STOP_BUDGET,1);CHECK(public_guest==39 && public_cycles()==1 && !native->halted);
+    if(atoi(getenv("LASECSIMUL_LQEMU_PUBLIC_FREQUENCY")))public_frequency_test(system,expected_hz);
     void *code_pointer=(void *)tcg_qemu_tb_exec;int status;int64_t deadline=g_get_monotonic_time()+5000000;
     do {status=public_api->close(&public_cpu);CHECK(public_cpu && (status==-EAGAIN || status==-EBUSY));if(status==-EBUSY)break;CHECK(g_get_monotonic_time()<deadline);g_usleep(1000);} while(true);
     CHECK(qatomic_read(&observed_free[0])==1 && !qatomic_read(&observed_free[4]) && !qatomic_read(&observed_free[18]));

@@ -62,7 +62,7 @@ def main():
     dist = args.dist.resolve()
     dist.mkdir(parents=True,exist_ok=False)
     exports = dist/'checked-arm.def'
-    exports.write_text('LIBRARY lqemu-cpu-arm\nEXPORTS\n lq_cpu_engine_checked\n lq_cpu_engine\n')
+    exports.write_text('LIBRARY lqemu-cpu-arm\nEXPORTS\n lq_cpu_engine_checked\n lq_cpu_engine\n lq_cpu_clock_api\n')
     response = dist/'checked-arm.rsp'
     profile = ROOT/'engine/cpu/tcg/arm_library_profile.c'
     profile_object = dist/'library-profile.obj'
@@ -101,7 +101,7 @@ def main():
     (dist/'exports.log').write_bytes(dumped)
     table = dumped.decode(errors='replace').split('[Ordinal/Name Pointer] Table',1)[1].split('\n\n',1)[0]
     names = re.findall(r'^\s*\[\s*\d+\]\s+(?:\+base\[\s*\d+\]\s+\w+\s+)?(\S+)\s*$',table,re.M)
-    required = {'lq_cpu_engine','lq_cpu_engine_checked'}
+    required = {'lq_cpu_engine','lq_cpu_engine_checked','lq_cpu_clock_api'}
     assert required <= set(names)
     # Explicit dllexport directives in retained Pixman/Slirp/registry objects
     # survive --exclude-all-symbols. Record and whitelist that inherited ABI.

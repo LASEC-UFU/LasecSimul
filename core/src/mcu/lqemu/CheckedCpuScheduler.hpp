@@ -54,6 +54,9 @@ public:
     // Owner-thread teardown, including while paused/holding the Core command
     // lock. Cancels queued commits; does not execute Scheduler callbacks.
     int abort();
+    // Owner outside Core/component locks, at an accounted completion edge.
+    // Rebase both clock representations without changing elapsed counters.
+    int setFrequency(uint64_t hz);
     CheckedCpuSession& session() { return m_cpu; } // owner-only debug/IRQ; no active reset/run
     const Result& result() const { return m_result; } // owner or after joining worker
 private:
@@ -64,6 +67,7 @@ private:
     CheckedCpuSession m_cpu;
     std::shared_ptr<simulation::Scheduler::Timer> m_timer;
     LqClock m_clock{};
+    LqTime m_originPs=0;
     uint64_t m_hz=0,m_maximum=0,m_version=0;
     bool m_started=false,m_active=false,m_sleeping=false,m_terminal=false;
     const bool m_continuous;

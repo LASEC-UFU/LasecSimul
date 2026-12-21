@@ -17,6 +17,7 @@
 namespace lasecsimul::mcu::lqemu {
 struct CheckedCpuSession::State {
     const LqCpuEngineChecked* api=nullptr;
+    const LqCpuClockApi* clockApi=nullptr;
     LqCpu* cpu=nullptr;
     void* module=nullptr; // deliberately no FreeLibrary: global roots still exist
     std::filesystem::path library;
@@ -58,6 +59,11 @@ int CheckedCpuSession::start()
        !api->breakpoint || !api->watchpoint || !api->invalidate || !api->save || !api->load || !api->idle)
         throw std::runtime_error("checked CPU library has an incomplete or incompatible v2 table");
     m_state->api=api;
+    using ClockLookup=const LqCpuClockApi*(*)(const char*,uint32_t);
+    const auto clockLookup=reinterpret_cast<ClockLookup>(GetProcAddress(module,"lq_cpu_clock_api"));
+    if(clockLookup){const auto* clockApi=clockLookup("tcg-arm",LQ_CPU_CLOCK_API_VERSION);
+        if(!clockApi || clockApi->api_version!=LQ_CPU_CLOCK_API_VERSION || !clockApi->get || !clockApi->set_hz)throw std::runtime_error("checked CPU library has an incompatible clock capability");
+        m_state->clockApi=clockApi;}
     LqCpuHost host{m_state.get(),readHost,writeHost};
     LqCpuCreateInfo info{LQ_CPU_CHECKED_API_VERSION,m_state->model.c_str(),m_state->descriptor.data(),m_state->descriptor.size()};
     LqCpu* created=nullptr;
@@ -128,6 +134,10 @@ int CheckedCpuSession::run(uint64_t budget,LqCpuCheckedRun& result)
 {if(const int s=ownerStatus())return s;return m_state->api->run(m_state->cpu,budget,&result);}
 int CheckedCpuSession::idle(uint64_t maximum,LqCpuIdleResult& result)
 {if(const int s=ownerStatus())return s;return m_state->api->idle(m_state->cpu,maximum,&result);}
+int CheckedCpuSession::clock(LqCpuClockState& result)
+{if(const int s=ownerStatus())return s;return m_state->clockApi?m_state->clockApi->get(m_state->cpu,&result):-ENOTSUP;}
+int CheckedCpuSession::setFrequency(uint64_t hz,LqCpuClockState& result)
+{if(const int s=ownerStatus())return s;return m_state->clockApi?m_state->clockApi->set_hz(m_state->cpu,hz,&result):-ENOTSUP;}
 int CheckedCpuSession::setIrq(unsigned line,bool level)
 {if(const int s=ownerStatus())return s;return m_state->api->set_irq(m_state->cpu,line,level);}
 int CheckedCpuSession::cycles(uint64_t& value)

@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include "lqemu/cpu_checked.h"
+#include "lqemu/cpu_clock.h"
 
 namespace lasecsimul::mcu::lqemu {
 
@@ -40,6 +41,8 @@ public:
     int reset(LqReset kind);
     int run(uint64_t budget,LqCpuCheckedRun& result);
     int idle(uint64_t maximum,LqCpuIdleResult& result);
+    int clock(LqCpuClockState& result);
+    int setFrequency(uint64_t hz,LqCpuClockState& result);
     int setIrq(unsigned line,bool level);
     int cycles(uint64_t& value);
     int getReg(unsigned reg,uint64_t& value,unsigned& bits);

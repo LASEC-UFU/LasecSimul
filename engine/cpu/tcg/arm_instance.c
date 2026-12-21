@@ -18,6 +18,8 @@
 #include "arm_restore.h"
 #include "clock_idle.h"
 #include "clock_restore.h"
+#include "clock_frequency.h"
+#include "hw/clock.h"
 
 struct LqTcgArmInstance {
     LqTcgArmCore *core;
@@ -228,6 +230,22 @@ int lq_tcg_arm_instance_native_sync(LqTcgArmInstance *instance)
     int status=operation_begin(instance);if(status)return status;
     status=lq_tcg_clock_publish_completed_single(instance->cpu);
     if(!status)qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_frequency(LqTcgArmInstance *instance,uint64_t hz,bool change,LqClock *out,uint64_t *physical)
+{
+    if(!out || !physical)return -EINVAL;
+    int status=operation_begin(instance);if(status)return status;
+    LqTcgClockSample sample;LqClock next;
+    status=lq_tcg_clock_capture(instance->cpu,&sample);
+    if(!status && sample.mode!=LQ_TCG_CLOCK_RATIONAL)status=-ENOTSUP;
+    if(!status && change && lq_clock_compare(&sample.own,&sample.global))status=-EAGAIN;
+    if(!status && change)status=lq_tcg_clock_frequency(instance->cpu,hz,false,&next);
+    if(!status && change){
+        status=lq_tcg_clock_frequency(instance->cpu,hz,true,&next);
+        if(!status){clock_update_hz(lq_tcg_arm_core_clock(instance->core),hz);instance->config.clock_hz=hz;}
+    }
+    if(!status){*out=change?next:sample.own;*physical=instance->config.clock_hz;}
     bql_unlock();return status;
 }
 static int native_idle_locked(LqTcgArmInstance *instance,uint64_t maximum,uint64_t *elapsed,bool *wake)

@@ -3,6 +3,7 @@
 #define LQEMU_TCG_ARM_INSTANCE_H
 #include "arm_core.h"
 #include "arm_run.h"
+#include "lqemu/time.h"
 
 typedef struct LqTcgArmInstance LqTcgArmInstance;
 typedef enum LqTcgArmInstancePhase {
@@ -82,6 +83,7 @@ int lq_tcg_arm_instance_load_core(LqTcgArmInstance *,const void *,size_t,
  * Other boards/clock writers/foreign timer bindings must be excluded. */
 int lq_tcg_arm_instance_native_hold(LqTcgArmInstance *,bool);
 int lq_tcg_arm_instance_native_sync(LqTcgArmInstance *);
+int lq_tcg_arm_instance_frequency(LqTcgArmInstance *,uint64_t hz,bool change,LqClock *out,uint64_t *physical_hz);
 int lq_tcg_arm_instance_native_idle(LqTcgArmInstance *,uint64_t,uint64_t *,bool *);
 
 /* Owner/BQL, no active slice. Caller stops other device, memory and lifecycle

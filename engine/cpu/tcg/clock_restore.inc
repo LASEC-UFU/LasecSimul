@@ -66,3 +66,4 @@ int lq_tcg_clock_restore(CPUState *cpu, const LqTcgClockSample *saved, bool appl
     seqlock_write_unlock(&timers_state.vm_clock_seqlock, &timers_state.vm_clock_lock);
     return 0;
 }
+#include "clock_frequency.inc"

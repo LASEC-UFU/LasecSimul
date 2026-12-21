@@ -3,6 +3,7 @@
 #include "qemu/osdep.h"
 #include "accel/tcg/tcg-accel-ops.h"
 #include "lqemu/cpu_checked.h"
+#include "lqemu/cpu_clock.h"
 #include "arm_runtime.h"
 #include "arm_instance.h"
 #include "arm_core_chip.h"
@@ -13,7 +14,7 @@ struct LqCpu {
     int accepts_exit;
 };
 typedef enum Operation {
-    HOLD,RELEASE,RESET,MAP,RUN,IRQ,CYCLES,GET,SET,DEBUG,BREAK,WATCH,INVALIDATE,SAVE,LOAD,IDLE
+    HOLD,RELEASE,RESET,MAP,RUN,IRQ,CYCLES,GET,SET,DEBUG,BREAK,WATCH,INVALIDATE,SAVE,LOAD,IDLE,CLOCK_GET,CLOCK_SET
 } Operation;
 typedef struct Call {
     Operation op;
@@ -29,6 +30,8 @@ typedef struct Call {
     size_t *needed;
     LqCpuCheckedRun run;
     LqCpuIdleResult idle;
+    LqClock clock;
+    uint64_t physical_hz;
 } Call;
 
 static int dispatch(LqTcgArmInstance *in,void *opaque)
@@ -51,6 +54,7 @@ static int dispatch(LqTcgArmInstance *in,void *opaque)
     case INVALIDATE:return lq_tcg_arm_instance_invalidate(in,c->address,c->length);
     case SAVE:return lq_tcg_arm_instance_save(in,c->buffer,c->length,c->needed);
     case LOAD:return lq_tcg_arm_instance_load(in,c->input,c->length);
+    case CLOCK_GET:case CLOCK_SET:return lq_tcg_arm_instance_frequency(in,c->value,c->op==CLOCK_SET,&c->clock,&c->physical_hz);
     case RUN: {
         int status=lq_tcg_arm_instance_native_sync(in);if(status)return status;
         LqTcgArmRunResult answer;
@@ -151,6 +155,20 @@ static int engine_idle(LqCpu *cpu,uint64_t maximum,LqCpuIdleResult *out)
     return status;
 }
 static const char *const models[]={"cortex-m4f",NULL};
+static int clock_call(LqCpu *cpu,uint64_t hz,bool change,LqCpuClockState *out)
+{
+    if(!out)return -EINVAL;
+    Call c={.op=change?CLOCK_SET:CLOCK_GET,.value=hz};const int status=invoke(cpu,&c);
+    if(!status)*out=(LqCpuClockState){c.clock.now_ps,c.clock.period_num,c.clock.hz,c.clock.phase,c.physical_hz};
+    return status;
+}
+static int clock_get(LqCpu *cpu,LqCpuClockState *out){return clock_call(cpu,0,false,out);}
+static int clock_set(LqCpu *cpu,uint64_t hz,LqCpuClockState *out){return clock_call(cpu,hz,true,out);}
+const LqCpuClockApi *lq_cpu_clock_api(const char *engine,uint32_t version)
+{
+    static const LqCpuClockApi api={LQ_CPU_CLOCK_API_VERSION,clock_get,clock_set};
+    return engine && !strcmp(engine,"tcg-arm") && version==LQ_CPU_CLOCK_API_VERSION?&api:NULL;
+}
 const LqCpuEngineChecked lq_cpu_engine_tcg_arm_checked={
     .api_version=LQ_CPU_CHECKED_API_VERSION,.name="tcg-arm",.models=models,
     .cycles_per_instruction_exact=false,.exclusive_native_runtime=true,
