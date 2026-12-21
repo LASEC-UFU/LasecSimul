@@ -6,6 +6,8 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <future>
+#include <deque>
 #include <limits>
 #include <mutex>
 #include <optional>
@@ -361,6 +363,11 @@ public:
     }
 
     void start();
+    /** Run an owner-affine setup/teardown task outside m_mutex, even paused
+     * or held by consumers. Does not advance virtual time. The task owns its
+     * data synchronization; graph commands still use the command queue.
+     * Stop cancels pending tasks (their futures become broken promises). */
+    std::future<void> submitOwnerTask(std::function<void()> action);
     void setFailNextStartForTesting(bool enabled) { m_failNextStartForTesting.store(enabled); }
     /** Prazo da espera "teto sem espaço para avançar" (5 ms em produção). Um teste que quer provar
      * que a espera termina pela notificação, e não pelo prazo, o alonga até o atraso de um wakeup
@@ -508,6 +515,9 @@ private:
     uint64_t m_nowNs = 0;
     std::atomic<uint64_t> m_nowSnapshotNs{0};
     std::atomic<uint64_t> m_resetGeneration{0};
+    std::mutex m_ownerTaskMutex;
+    std::deque<std::function<void()>> m_ownerTasks;
+    std::atomic<bool> m_ownerTaskPending{false};
     SettleStepFn m_settleStep;
     TimeStepBeginFn m_beginTimeStep;
     TimeStepCommitFn m_commitTimeStep;

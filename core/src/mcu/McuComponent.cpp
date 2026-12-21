@@ -552,11 +552,13 @@ McuComponent::~McuComponent() {
     stopPolling();
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     m_callbackState->owner = nullptr;
+    if(m_checkedRuntime)m_checkedRuntime->stop();
     m_controller.stop();
 }
 
 PluginHealthStatus McuComponent::health() const {
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    if(m_checkedRuntime && m_checkedRuntime->failed())return PluginHealthStatus::Faulted;
     PluginHealthStatus worst = m_adapter->health();
     for (const std::unique_ptr<QemuModule>& module : m_modules) {
         const PluginHealthStatus moduleHealth = module->health();
@@ -2697,6 +2699,7 @@ void McuComponent::loadFirmwareLocked(const std::filesystem::path& firmwarePath,
                                        const std::string& qemuBinaryOverride, McuDebugOptions debug,
                                        std::vector<DeferredSchedulerCall>& deferred,
                                        RuntimeLaunchIdentity identity) {
+    if(m_checkedRuntime)throw std::runtime_error("checked MCU runtime cannot be reloaded or switched in this execution");
     ++m_loadFirmwareCallCount;
     m_lastFirmwarePath = firmwarePath;
     m_lastArenaName = arenaName;
@@ -2816,17 +2819,21 @@ void McuComponent::stopFirmware() {
     // mutex de lifetime. Sinalize primeiro para que ele saia; sÃ³ entÃ£o serialize o teardown.
     stopPolling();
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    if(m_checkedRuntime) {
+        const int status=m_checkedRuntime->stop();
+        if(status)throw std::runtime_error("checked MCU owner teardown failed: "+std::to_string(status));
+    }
     m_controller.stop();
 }
 
 bool McuComponent::firmwareRunning() const {
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
-    return m_controller.isRunning();
+    return (m_checkedRuntime && m_checkedRuntime->running()) || m_controller.isRunning();
 }
 
 std::string McuComponent::qemuLogs() const {
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
-    return m_controller.qemuLogs();
+    return m_checkedRuntime?m_checkedRuntime->logs():m_controller.qemuLogs();
 }
 
 void McuComponent::openSyntheticArenaForTesting(const std::string& arenaName) {

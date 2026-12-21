@@ -163,9 +163,11 @@ set(CORE_SOURCES
 
 add_executable(lasecsimul-core ${CORE_SOURCES})
 add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp
-    src/mcu/lqemu/CheckedCpuScheduler.cpp ../engine/core/src/time.c
+    src/mcu/lqemu/CheckedCpuScheduler.cpp src/mcu/lqemu/McuComponentChecked.cpp
+    src/mcu/lqemu/SessionChecked.cpp ../engine/core/src/time.c
     ../engine/chips/src/chip.c ../engine/chips/src/chip_cpu.c)
-target_include_directories(lqemu_checked_host PUBLIC src ../engine/cpu/include ../engine/core/include ../engine/chips/include)
+target_include_directories(lqemu_checked_host PUBLIC include src ../engine/cpu/include ../engine/core/include ../engine/chips/include)
+target_link_libraries(lqemu_checked_host PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_link_libraries(lasecsimul-core PRIVATE lqemu_checked_host)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(lasecsimul-core PRIVATE src/network/LabGateway.cpp src/network/SoftApNetworks.cpp)
@@ -298,6 +300,11 @@ if(WIN32)
     target_compile_definitions(lasecsimul_test_common PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
 set(TEST_COMMON_SOURCES $<TARGET_OBJECTS:lasecsimul_test_common>)
+if(WIN32)
+    add_executable(checked_mcu_session_test test/core/mcu/CheckedMcuSessionTest.cpp ${TEST_COMMON_SOURCES})
+    target_include_directories(checked_mcu_session_test PRIVATE include src)
+    target_link_libraries(checked_mcu_session_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+endif()
 
 add_executable(resource_queues_test
     test/core/resources/ResourceQueuesTest.cpp

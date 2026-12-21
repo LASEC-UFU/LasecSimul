@@ -10054,3 +10054,67 @@ não há nova promessa de precisão temporal de debug neste perfil. Continuam
 abertos o carregamento/parada pelo Core completo, RCC/rebase, fila própria
 substituindo timers nativos, demais arquiteturas, recriação/descarregamento
 e licenças. As etapas 0–11 seguem em andamento.
+
+### Sessão completa: backend direto no McuComponent — 21/12/2026
+
+O caminho agora chega ao `SimulationSession` e ao `McuComponent` reais.
+`loadCheckedMcuFirmware(index, image)` seleciona explicitamente a biblioteca
+para uma imagem já carregada (`CheckedFirmware`: DLL/modelo/descritor e mapas
+de memória com backing compartilhado). Não cria arena nem processo QEMU.
+Os módulos/pinos continuam vindo do `IMcuAdapter`; MMIO vai aos mesmos
+`QemuModule` usados pelo componente, e suas saídas chegam à matriz elétrica.
+O carregamento legado continua como padrão e a troca/recriação deste runtime
+terminal é recusada explicitamente.
+
+`Scheduler::submitOwnerTask()` permite iniciar na worker fora do mutex do
+Core, mesmo pausada ou aguardando consumidores, sem avançar tempo virtual.
+Futuros propagam exceções; a parada cancela tarefas pendentes. Isso evita
+carregar a DLL na thread de UI e evita tentar tomar o mutex do Scheduler
+dentro de um comando que já o segura. Os testes verificam thread, pausa,
+mutex liberado, exceção e promessa cancelada na parada.
+
+A sessão exige uma worker existente e o chamador externo usa a API de carga;
+callbacks da worker podem usar o método do componente fora do mutex.
+O backend usa entradas contínuas aceitas. Leituras legadas com FIFO ou
+read-to-clear acontecem no instante aceito, sem lookahead, e publicam pinos
+e wakeups pelo commit. Uma IRQ solicitada durante a leitura fica retida até
+o retorno da DLL, antes de atualizar pinos que poderiam criar IRQs mais novas.
+`setCheckedIrq()` recusa thread estrangeira. A posição da CPU é publicada
+atomicamente para `clockNs()`, inclusive quando não há acessos a periféricos.
+
+`stopMcuFirmware()` e `stopSimulation()` fecham o runtime pela worker. Abort
+invalida callbacks pendentes sem adquirir o mutex do Scheduler; o fechamento
+pode ocorrer dentro da fila de comandos. Tokens fracos impedem que commits
+ou timers antigos acessem um driver encerrado. Os buffers ficam retidos até
+a retirada nativa terminar. Falhas de operação aparecem no log e em
+`PluginHealthStatus::Faulted`; acessos de módulo diferentes de 32 bits são
+recusados, sem inventar valores ou uma escrita parcial.
+
+`checked_mcu_session_test` usa sessão, fábrica de componentes, módulos,
+fonte de 3,3 V, resistor, terra e solver reais. Firmware ARM escreve GPIO,
+lê a entrada do circuito e ecoa o valor. Em 16 MHz, os três acessos ocorrem
+em 188/250/313 ns; a 168 MHz racional, 18/24/30 ns. Verifica pinos acima de
+3 V, retorno 1, IRQ durante leitura, relógio publicado, ausência de arena,
+recusa de recarga, fechamento pausado sob o mutex de comandos, liberação dos
+buffers e ausência de callbacks depois de parar. A remoção respeita a regra
+da sessão: primeiro parar completamente, depois remover o componente.
+
+Passaram **76 casos**: 18 da sessão completa (taxas 1/1,5/2/2,5/3/Livre,
+dois relógios, 168 MHz racional, origem de 1000 ns e largura não suportada),
+14 contínuos, 28 do driver, 14 da sessão CPU e as suítes Scheduler/MCU legado.
+O primeiro ensaio usava remoção com a sessão apenas pausada; a recusa e os
+logs ficaram preservados antes de corrigir a sequência do teste. O pacote
+`2026-12-21-arm-core-mcu-session-{campaign.json,evidence.zip}` registra 229
+casos das campanhas e o diagnóstico antecipado. A auditoria verifica fontes,
+objetos/artefatos, traces e cinco hashes preservados; 97 objetos compilados
+permaneceram idênticos no último build. A DLL aceita e o Core de produção
+continuam iguais, sem redistribuição de binários ou fontes nativos QEMU.
+
+Esta entrega une CPU, memória, MMIO/IRQ, pinos, solver, controle e retirada
+pelo Core completo. O acesso ainda é pela API C++ de imagem: frontend/IPC e
+decodificador ELF/bin não foram ligados. Não aceita automaticamente uma placa
+STM32 completa nem traduz os registradores de IRQ dos adaptadores legados.
+Continuam pendentes RCC/rebase, fila própria substituindo timers nativos,
+demais arquiteturas/periféricos, recriação/descarregamento, licenças e aceite
+de vazão sustentada. O modo contínuo ainda avança um ciclo por fronteira;
+as etapas 0–11 não estão concluídas.

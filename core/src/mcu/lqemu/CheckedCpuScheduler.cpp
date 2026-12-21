@@ -11,7 +11,7 @@ using simulation::LockstepSync;
 static constexpr uint64_t maximumNs=static_cast<uint64_t>(LQ_TIME_NEVER-1)/1000;
 CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
     const std::filesystem::path& library,const std::string& model,std::span<const uint8_t> descriptor,
-    Board board,Stopped stopped,uint64_t maximumCycles,Inputs inputs)
+    Board board,Stopped stopped,uint64_t maximumCycles,Inputs inputs,std::function<void(uint64_t)> progress)
     :m_scheduler(scheduler),m_board(std::move(board)),m_stopped(std::move(stopped)),
      m_cpu(library,model,descriptor,{
         [this](uint32_t a,unsigned s,uint64_t cycle,LqMmioResult& out){
@@ -25,21 +25,23 @@ CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
             if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
             commit(ns,[this,a,v,s,ns]{m_board.write(a,v,s,ns);});out.exit=true;
-        }}),m_maximum(maximumCycles),m_continuous(inputs==Inputs::Continuous)
+        }}),m_maximum(maximumCycles),m_continuous(inputs==Inputs::Continuous),m_progress(std::move(progress))
 {
     LqChipCpuConfig config{};
     if(!m_board.read || !m_board.write || !m_stopped || !maximumCycles ||
        !lq_chip_cpu_config(descriptor.data(),descriptor.size(),&config) || model!=config.model || !config.reset_hz)
         throw std::invalid_argument("invalid checked board descriptor/callbacks/quantum");
     m_hz=config.reset_hz;
-    m_timer=m_continuous?simulation::Scheduler::makeSettledTimer([this]{pump();}):
-                         simulation::Scheduler::makeTimer([this]{pump();});
+    const std::weak_ptr<std::atomic<bool>> live=m_live;
+    const auto wake=[this,live]{if(auto state=live.lock();state && state->load(std::memory_order_acquire))pump();};
+    m_timer=m_continuous?simulation::Scheduler::makeSettledTimer(wake):simulation::Scheduler::makeTimer(wake);
 }
 CheckedCpuScheduler::~CheckedCpuScheduler()
 {
-    // The caller joins the worker before destruction. Removing a queued timer
-    // alone cannot protect a callback already executing on another thread.
-    m_scheduler.setTimer(m_timer,simulation::Scheduler::kTimerOff,LockstepSync::Quiet,++m_version);
+    m_live->store(false,std::memory_order_release);
+    // No Scheduler lock here: teardown also runs inside its command lock.
+    // Queued timers/commits retain only an invalidated weak token. Callers
+    // still exclude a callback already executing before destruction.
 }
 int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& prepare)
 {
@@ -52,7 +54,7 @@ int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& pre
     status=prepare(m_cpu);if(status)return status;
     uint64_t cycles=1;status=m_cpu.cycles(cycles);if(status)return status;
     if(cycles)return -EINVAL;
-    m_active=true;arm(now);return 0;
+    m_position.store(now,std::memory_order_release);m_active=true;arm(now);return 0;
 }
 bool CheckedCpuScheduler::requestStop()
 {m_cancel.store(true,std::memory_order_release);return m_cpu.requestExit();}
@@ -61,6 +63,13 @@ int CheckedCpuScheduler::close()
     if(!m_scheduler.isCurrentThreadWorker())return -EPERM;
     if(m_active)return -EBUSY;
     return m_cpu.close();
+}
+int CheckedCpuScheduler::abort()
+{
+    if(!m_cpu.closed() && !m_scheduler.isCurrentThreadWorker())return -EPERM;
+    m_live->store(false,std::memory_order_release);m_active=false;m_terminal=true;
+    m_result.cancelled=true;m_cancel.store(true,std::memory_order_release);
+    return m_cpu.closed()?0:m_cpu.close();
 }
 uint64_t CheckedCpuScheduler::edgeNs(uint64_t cycles) const
 {
@@ -77,7 +86,9 @@ void CheckedCpuScheduler::fail(int status,std::exception_ptr error)
 }
 void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action)
 {
-    m_scheduler.scheduleAt(ns,[this,action=std::move(action)]{
+    const std::weak_ptr<std::atomic<bool>> live=m_live;
+    m_scheduler.scheduleAt(ns,[this,live,action=std::move(action)]{
+        const auto state=live.lock();if(!state || !state->load(std::memory_order_acquire))return;
         try{action();}catch(...){fail(-ECANCELED,std::current_exception());}
     });
 }
@@ -88,6 +99,8 @@ void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_
     LqClock next=m_clock;
     if(!lq_clock_advance(&next,elapsed))throw std::overflow_error("checked CPU clock advance overflow");
     m_clock=next;m_result.cycles+=elapsed;m_result.instructions+=instructions;
+    m_position.store(edgeNs(0),std::memory_order_release);
+    if(m_progress)m_progress(edgeNs(0));
     uint64_t native=0;
     if(m_cpu.cycles(native) || native!=m_result.cycles)throw std::runtime_error("checked CPU counter diverged");
     m_stalls=elapsed?0:m_stalls+1;

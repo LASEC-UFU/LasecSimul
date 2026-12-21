@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "mcu/McuComponent.hpp"
+#include "CheckedCpuScheduler.hpp"
+#include <cerrno>
+#include <chrono>
+#include <thread>
+namespace lasecsimul::mcu {
+class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
+    McuComponent& m_owner;CheckedFirmware m_image;
+    std::atomic<bool> m_running{false};
+    std::atomic<bool> m_failed{false};
+    bool m_reading=false;
+    std::vector<std::pair<unsigned,bool>> m_readIrqs;
+    mutable std::mutex m_logMutex;std::string m_log;
+    lqemu::CheckedCpuScheduler m_driver;
+    void append(std::string message) {std::lock_guard lock(m_logMutex);m_log+=std::move(message)+"\n";}
+    void publishPosition(uint64_t position) {
+        const uint64_t origin=m_owner.m_qemuTimeOriginNs.load(std::memory_order_relaxed);
+        m_owner.m_checkedVirtualTimeNs.store(position-std::min(position,origin),std::memory_order_release);
+    }
+    void afterIo(uint64_t at) {
+        // Read-side IRQ changes precede pin refresh/wakeups, which may create
+        // newer IRQ levels of their own at this same accepted instant.
+        for(const auto& [line,level]:m_readIrqs) {
+            const int status=m_driver.session().setIrq(line,level);
+            if(status)throw std::runtime_error("checked module IRQ failed: "+std::to_string(status));
+        }
+        m_readIrqs.clear();
+        std::vector<DeferredSchedulerCall> deferred;bool changed;
+        {
+            std::lock_guard lock(m_owner.m_callbackState->mutex);
+            changed=m_owner.refreshPinStatesLocked();
+            m_owner.scheduleWakeupsForAllModules(at,false,&deferred);
+            m_owner.forwardUartFramesLocked(&deferred);
+        }
+        for(const auto& action:deferred)action();
+        if(changed)m_owner.m_scheduler.markDirty(m_owner.m_componentIndex);
+    }
+public:
+    CheckedRuntime(McuComponent& owner,CheckedFirmware image)
+        :m_owner(owner),m_image(std::move(image)),
+         m_driver(owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,{
+            [this](uint32_t address,unsigned size,uint64_t at){
+                if(size!=4 || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module reads");
+                uint32_t value;
+                {
+                    std::lock_guard lock(m_owner.m_callbackState->mutex);auto* module=m_owner.findModule(address);
+                    if(!module || !module->owns(static_cast<uint64_t>(address)+3))throw std::runtime_error("checked MCU read has no module");
+                    // FIFO/read-to-clear acts at accepted Core time, with no
+                    // lookahead. Its pin/wakeup publication follows this run.
+                    m_reading=true;
+                    try{value=static_cast<uint32_t>(module->readRegister(address));}
+                    catch(...){m_reading=false;throw;}
+                    m_reading=false;
+                }
+                return lqemu::CheckedCpuScheduler::Read{value,[this,at]{afterIo(at);}};
+            },[this](uint32_t address,uint32_t value,unsigned size,uint64_t at){
+                if(size!=4 || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module writes");
+                {
+                    std::lock_guard lock(m_owner.m_callbackState->mutex);auto* module=m_owner.findModule(address);
+                    if(!module || !module->owns(static_cast<uint64_t>(address)+3))throw std::runtime_error("checked MCU write has no module");
+                    m_owner.advanceWiresLocked(at,WireMoment::Event);
+                    module->writeRegisterAt(address,value,at);m_owner.collectSpiWireLocked(*module);
+                }
+                afterIo(at);
+            }},[this](const lqemu::CheckedCpuScheduler::Result& result){
+                publishPosition(m_driver.positionNs());m_running.store(false,std::memory_order_release);
+                m_failed.store(result.status!=0 || (result.hasStop && result.stop==LQ_STOP_FAULT),std::memory_order_release);
+                append("checked CPU stopped status="+std::to_string(result.status)+" cycles="+std::to_string(result.cycles));
+                if(result.exception){try{std::rethrow_exception(result.exception);}catch(const std::exception& e){append(e.what());}catch(...){append("non-standard callback failure");}}
+                const int status=stop();if(status)append("retirement status="+std::to_string(status));
+            },4096,lqemu::CheckedCpuScheduler::Inputs::Continuous,[this](uint64_t at){publishPosition(at);}) {}
+    int start() {
+        int status;
+        try{status=m_driver.start([this](lqemu::CheckedCpuSession& cpu){
+            for(const auto& map:m_image.memory){const int s=cpu.map(map.base,map.bytes,map.access);if(s)return s;}
+            for(const auto& region:m_owner.m_adapter->memoryRegions()){
+                if(region.end<region.start || region.end>UINT32_MAX || region.end-region.start>=UINT32_MAX)return -EINVAL;
+                const int s=cpu.mapMmio(static_cast<uint32_t>(region.start),static_cast<uint32_t>(region.end-region.start+1),3);if(s)return s;
+            }
+            return cpu.reset(LQ_RESET_POWER);
+        });}catch(...){m_failed.store(true,std::memory_order_release);stop();throw;}
+        m_image.memory.clear();
+        if(status){m_failed.store(true,std::memory_order_release);stop();return status;}
+        m_running.store(true,std::memory_order_release);append("checked CPU started on Scheduler worker");return 0;
+    }
+    bool running() const override {return m_running.load(std::memory_order_acquire);}
+    bool failed() const override {return m_failed.load(std::memory_order_acquire);}
+    uint64_t positionNs() const override {return m_driver.positionNs();}
+    int irq(unsigned line,bool level) override {
+        if(m_reading){m_readIrqs.emplace_back(line,level);return 0;}
+        return m_driver.session().setIrq(line,level);
+    }
+    int stop() override {
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);int status;
+        do{status=m_driver.abort();if(!status){m_image.memory.clear();publishPosition(m_driver.positionNs());m_running.store(false,std::memory_order_release);return 0;}
+            if(status!=-EAGAIN && status!=-EBUSY)return status;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }while(std::chrono::steady_clock::now()<deadline);return status;
+    }
+    std::string logs() const override {std::lock_guard lock(m_logMutex);return m_log;}
+};
+void McuComponent::loadCheckedFirmware(CheckedFirmware image) {
+    if(!m_scheduler.isCurrentThreadWorker())throw std::runtime_error("checked firmware must start on Scheduler worker outside its lock");
+    CheckedRuntime* runtime;
+    {
+        std::lock_guard lock(m_callbackState->mutex);
+        if(m_checkedRuntime || m_controller.isRunning() || m_controller.arenaBridge().isOpen())throw std::runtime_error("MCU already has an execution backend");
+        // Validate/copy metadata before mutating the existing module state.
+        auto created=std::make_unique<CheckedRuntime>(*this,std::move(image));
+        stopPolling();for(const auto& module:m_modules)module->reset();
+        m_feedAllPins=true;m_pinStatesEpoch.reset();m_wakeupsEpoch.reset();
+        m_checkedVirtualTimeNs.store(0,std::memory_order_release);
+        m_latestVirtualTimePs.store(0,std::memory_order_relaxed);m_latestVnextBVirtualTimeNs.store(0,std::memory_order_relaxed);
+        m_qemuTimeOriginNs.store(m_scheduler.nowNs(),std::memory_order_relaxed);
+        runtime=created.get();m_checkedRuntime=std::move(created);
+    }
+    int status;
+    try{status=runtime->start();}catch(...){m_scheduler.markDirty(m_componentIndex);throw;}
+    m_scheduler.markDirty(m_componentIndex);
+    if(status)throw std::runtime_error("checked MCU startup failed: "+std::to_string(status));
+}
+int McuComponent::setCheckedIrq(unsigned line,bool level) {
+    if(!m_scheduler.isCurrentThreadWorker())return -EPERM;
+    std::lock_guard lock(m_callbackState->mutex);return m_checkedRuntime?m_checkedRuntime->irq(line,level):-ENODEV;
+}
+}

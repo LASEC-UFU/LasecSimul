@@ -1124,3 +1124,11 @@ de entradas contínuas. A campanha com Capacitor/CircuitGroup reais e rollback
 passou 14 casos contínuos, 42 regressões nativas e a suíte do Scheduler. Um
 analisador por frações reproduz as amostras RC a 16/168 MHz. A seleção pela
 sessão completa e o aceite de desempenho desse perfil continuam abertos.
+
+`SimulationSession::loadCheckedMcuFirmware` agora seleciona o provedor para
+uma imagem explícita no McuComponent real. A carga roda pela worker mesmo
+pausada, fora do mutex, sem arena/processo; MMIO reutiliza módulos e pinos do
+adaptador. IRQ de leitura espera o retorno nativo; parada/retirada usam a
+fila de comandos, tokens fracos e buffers retidos. A campanha passou 76 casos,
+incluindo 18 na sessão elétrica completa. Frontend/ELF, tradução automática
+de IRQ dos adaptadores, placas completas e aceite sustentado seguem abertos.

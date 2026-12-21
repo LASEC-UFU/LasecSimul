@@ -18,6 +18,7 @@
 #include "lasecsimul/IMcuAdapter.hpp"
 #include "lasecsimul/QemuModule.hpp"
 #include "mcu/McuController.hpp"
+#include "mcu/CheckedFirmware.hpp"
 #include "mcu/McuPinVoltage.hpp"
 #include "mcu/McuI2cWire.hpp"
 #include "mcu/McuSpiWire.hpp"
@@ -43,6 +44,10 @@ namespace lasecsimul::mcu {
  */
 class McuComponent final : public IComponentModel {
 public:
+    // Explicit owned-image path, on the Scheduler worker outside its lock.
+    // Fixed-frequency checked provider; the legacy loader remains the default.
+    void loadCheckedFirmware(CheckedFirmware image);
+    int setCheckedIrq(unsigned line,bool level);
     /** (componentIndex deste MCU, bus I2C, transferência) -> resultado. `componentIndex` vai
      * primeiro (não capturado na lambda de quem registra) porque `SimulationSession::addComponent`
      * monta o handler ANTES de `componentIndex` existir (só é atribuído depois, via
@@ -363,7 +368,7 @@ public:
     uint64_t latestVirtualTimeNs() const {
         const uint64_t legacyNs = m_latestVirtualTimePs.load(std::memory_order_relaxed) / 1000u;
         const uint64_t vnextBNs = m_latestVnextBVirtualTimeNs.load(std::memory_order_relaxed);
-        return legacyNs > vnextBNs ? legacyNs : vnextBNs;
+        return std::max({legacyNs,vnextBNs,m_checkedVirtualTimeNs.load(std::memory_order_acquire)});
     }
     /** Relógio do MCU, para o indicador da tela: `latestVirtualTimeNs()` só anda quando o firmware mexe em
      * um periférico, e um firmware quieto (`delay()`, esperando um botão) aparecia como "MCU 0%". */
@@ -399,6 +404,9 @@ public:
     std::optional<uint64_t> pacingPositionNs() const;
 
 private:
+    std::unique_ptr<CheckedMcuRuntime> m_checkedRuntime;
+    std::atomic<uint64_t> m_checkedVirtualTimeNs{0};
+    class CheckedRuntime;
     /** PERF-12 (docs/33-plano-revisao-arquitetural-core.md, alternativa C): sobrevive à destruição
      * do McuComponent -- mantida viva pela `shared_ptr` que a própria thread de poll dedicada
      * carrega, então `pollThreadRunning`/`mutex` continuam seguros de tocar mesmo depois de `owner`

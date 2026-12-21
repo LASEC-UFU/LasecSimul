@@ -2,6 +2,7 @@
 
 #include "InstrumentHistorySnapshot.hpp"
 #include "InstrumentHistoryCaptures.hpp"
+#include "mcu/CheckedFirmware.hpp"
 
 #include "components/blocks/LibraryBlock.hpp"
 #include "simulation/library/ParamExpr.hpp"
@@ -444,6 +445,9 @@ public:
     RuntimeLaunchIdentity loadMcuFirmware(uint32_t componentIndex, const std::filesystem::path& firmwarePath,
                                           const std::string& arenaName, const std::string& qemuBinaryOverride,
                                           McuDebugOptions debug = {});
+    // Explicit experimental owned-image backend; worker must exist (may be
+    // paused). No UI-thread DLL load, shared arena, or external QEMU process.
+    void loadCheckedMcuFirmware(uint32_t componentIndex,mcu::CheckedFirmware image);
     /** Atualiza sources/top/standard de uma instância `digital.generic_fpga` já criada, pra uso no
      * PRÓXIMO `runFpga`/`restartFpga` (verbo IPC `setFpgaConfig`) -- mesmo papel de
      * `loadMcuFirmware` pra MCU, mas sem (re)compilar/rodar imediatamente (isso é `runFpga`,

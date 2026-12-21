@@ -1856,6 +1856,25 @@ The three native clients share a compiled Scheduler library. Full-session
 MCU selection/lifecycle, stable-input lookahead and throughput acceptance
 remain open; continuous execution currently advances one cycle at a time.
 
+`test_checked_mcu_session.py` exercises the explicit owned-image API through
+the actual SimulationSession/McuComponent, adapter modules, physical pins and
+electrical solver. It takes the same library/descriptor/fractional/build/dist/
+output/preserved arguments; `--smoke` builds/runs only the new session target.
+The full matrix has 76 cases, including 18 complete-session cases, previous
+native regressions and Scheduler/legacy-MCU suites. Owner tasks load while
+paused outside the Core mutex; existing session stop commands retire on the
+worker. Abort invalidates weak callbacks without taking the Scheduler lock.
+Module reads occur at accepted time; read-generated IRQs are deferred until
+the native call returns, before newer pin/wakeup changes. The clock updates
+atomically and failures surface in component health/logs. The source/compiled
+object manifests allow incremental reuse, and builds use two project workers.
+The analyzer preserves the initial test's invalid paused-removal observation
+and verifies final timestamps, artifacts, RC fractions and protected hashes.
+This is a C++ loaded-image API, not a frontend/ELF loader or full STM32-board
+acceptance. It requires compatible 32-bit modules, fixed frequency and the
+terminal native profile; native timers, other architectures, licensing,
+restart/unload and sustained-rate acceptance remain pending.
+
 Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,

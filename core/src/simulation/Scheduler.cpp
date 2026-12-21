@@ -491,6 +491,16 @@ void Scheduler::reset() {
     m_paused.store(false);
 }
 
+std::future<void> Scheduler::submitOwnerTask(std::function<void()> action) {
+    auto task=std::make_shared<std::packaged_task<void()>>(std::move(action));
+    auto future=task->get_future();
+    {
+        std::lock_guard lock(m_ownerTaskMutex);
+        if(!m_running.load(std::memory_order_acquire))throw std::runtime_error("Scheduler owner worker is not running");
+        m_ownerTasks.emplace_back([task]{(*task)();});m_ownerTaskPending.store(true,std::memory_order_release);
+    }
+    signalWorkAvailable();return future;
+}
 void Scheduler::start() {
     if (m_failNextStartForTesting.exchange(false, std::memory_order_acq_rel))
         throw std::runtime_error("Scheduler::start failure injected for test");
@@ -516,6 +526,10 @@ void Scheduler::start() {
         publishPacingAnchor();
 
         while (m_running.load()) {
+            std::deque<std::function<void()>> ownerTasks;
+            {std::lock_guard lock(m_ownerTaskMutex);ownerTasks.swap(m_ownerTasks);m_ownerTaskPending.store(false,std::memory_order_release);}
+            for(auto& task:ownerTasks)if(m_running.load(std::memory_order_acquire) && !m_stopRequested.load(std::memory_order_acquire))task();
+            if(!m_running.load(std::memory_order_acquire))break;
             if (m_paused.load()) {
                 // Leia a geração ANTES de inspecionar o estado. Se trabalho chegar depois desta
                 // leitura, atomic::wait(observed) não bloqueia; se já tinha chegado antes, a
@@ -535,6 +549,7 @@ void Scheduler::start() {
                     }
                     shouldWait = m_running.load(std::memory_order_acquire) &&
                                  m_paused.load(std::memory_order_acquire) &&
+                                 !m_ownerTaskPending.load(std::memory_order_acquire) &&
                                  !(m_commandPending && m_commandPending());
                 }
                 if (shouldWait) m_workGeneration.wait(observedWork, std::memory_order_acquire);
@@ -563,6 +578,7 @@ void Scheduler::start() {
                 std::unique_lock<std::mutex> lock(m_pacingMutex);
                 m_pacingWake.wait_for(lock,std::chrono::milliseconds(5),[&] {
                     return !m_running.load(std::memory_order_acquire) || m_paused.load(std::memory_order_acquire) ||
+                        m_ownerTaskPending.load(std::memory_order_acquire) ||
                         m_workGeneration.load(std::memory_order_acquire)!=flowWork ||
                         m_advanceLimitGeneration.load(std::memory_order_acquire)!=flowAdvance;
                 });
@@ -622,6 +638,7 @@ void Scheduler::start() {
                             if (m_rest) m_rest();
                             const bool shouldWait =
                                 m_running.load(std::memory_order_acquire) &&
+                                !m_ownerTaskPending.load(std::memory_order_acquire) &&
                                 !m_paused.load(std::memory_order_acquire) &&
                                 !(m_commandPending && m_commandPending());
                             const uint64_t idleNowNs = m_nowNs;
@@ -816,8 +833,9 @@ void Scheduler::start() {
                         // do MCU agenda a leitura de GPIO no instante publicado pelo QEMU) para um
                         // instante que este ciclo já passou ficava na fila até o prazo do pacing
                         // (dezenas de ms). Evento futuro continua esperando o pacing normal.
-                        return m_workGeneration.load(std::memory_order_acquire) != cycleWorkGen &&
-                               m_nextEventSnapshotNs.load(std::memory_order_acquire) <= cycleSimEndNs;
+                        return m_ownerTaskPending.load(std::memory_order_acquire) ||
+                               (m_workGeneration.load(std::memory_order_acquire) != cycleWorkGen &&
+                                m_nextEventSnapshotNs.load(std::memory_order_acquire) <= cycleSimEndNs);
                     };
                     m_workerTimedWait.store(true, std::memory_order_seq_cst);
                     const auto sleepStart = std::chrono::steady_clock::now();
@@ -884,6 +902,7 @@ void Scheduler::stop() {
     if (m_thread.joinable() && m_thread.get_id() != std::this_thread::get_id()) {
         m_thread.join();
     }
+    {std::lock_guard lock(m_ownerTaskMutex);m_ownerTasks.clear();m_ownerTaskPending.store(false,std::memory_order_release);}
     m_flowControlWaiting.store(false,std::memory_order_release);
     // Drena qualquer comando enfileirado bem no instante em que `m_running` virou false acima --
     // como esse flip acontece ANTES do wake/join, é teoricamente possível a worker checar o topo do

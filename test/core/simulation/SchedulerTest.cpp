@@ -1218,7 +1218,33 @@ void testSettledTimerDoesNotBlockInputNeededToConverge() {
     scheduler.runUntil(0);assert(called==1);
     std::printf("SETTLED_TIMER convergenceInputBehindTimer=1\n");
 }
+void testOwnerTasksRunPausedUnlockedAndPropagateErrors() {
+    Scheduler scheduler(1,[]{return false;});scheduler.pause();scheduler.start();
+    auto task=scheduler.submitOwnerTask([&]{
+        assert(scheduler.isCurrentThreadWorker());scheduler.synchronized([&]{assert(scheduler.nowNsUnlocked()==0);});
+        scheduler.scheduleAt(10,[]{});
+    });
+    assert(task.wait_for(std::chrono::seconds(2))==std::future_status::ready);task.get();
+    auto failed=scheduler.submitOwnerTask([]{throw std::runtime_error("owner task test");});
+    bool caught=false;try{failed.get();}catch(const std::runtime_error&){caught=true;}
+    assert(caught && scheduler.isPaused() && scheduler.nowNs()==0);scheduler.stop();
+    std::printf("OWNER_TASK paused=1 unlocked=1 worker=1 futureError=1 timeUnchanged=1\n");
+}
+void testStopCancelsPendingOwnerTaskPromises() {
+    Scheduler scheduler(1,[]{return false;});scheduler.pause();scheduler.start();
+    std::promise<void> entered,release;auto gate=release.get_future();
+    auto first=scheduler.submitOwnerTask([&]{entered.set_value();gate.wait();});entered.get_future().wait();
+    auto pending=scheduler.submitOwnerTask([]{assert(false && "cancelled task executed");});
+    std::thread stop([&]{scheduler.stop();});
+    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+    while(scheduler.isRunning()){assert(std::chrono::steady_clock::now()<deadline);std::this_thread::yield();}
+    release.set_value();stop.join();first.get();bool broken=false;
+    try{pending.get();}catch(const std::future_error& e){broken=e.code()==std::make_error_code(std::future_errc::broken_promise);}
+    assert(broken);std::printf("OWNER_TASK stopCancelsPending=1 brokenPromise=1\n");
+}
 int main() {
+    testOwnerTasksRunPausedUnlockedAndPropagateErrors();
+    testStopCancelsPendingOwnerTaskPromises();
     testSettledTimersWaitForAcceptedPublishedState();
     testSettledTimersSurvivePauseAndResetClearsThem();
     testSettledTimerDoesNotBlockInputNeededToConverge();

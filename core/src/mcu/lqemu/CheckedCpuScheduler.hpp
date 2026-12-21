@@ -21,8 +21,9 @@ public:
         std::function<void()> commit; // optional side effect, at the access time
     };
     struct Board {
-        // Sample without changing visible board state. No external input can
-        // occur before the supplied instruction edge under the current grant.
+        // Lookahead/discrete reads sample without visible side effects. A
+        // continuous legacy read may consume state at the current accepted
+        // instant; its commit publishes pin/wakeup changes before resuming CPU.
         std::function<Read(uint32_t,unsigned,uint64_t)> read;
         std::function<void(uint32_t,uint32_t,unsigned,uint64_t)> write;
     };
@@ -38,28 +39,36 @@ public:
     using Stopped=std::function<void(const Result&)>;
     CheckedCpuScheduler(simulation::Scheduler&,const std::filesystem::path& library,
                         const std::string& model,std::span<const uint8_t> descriptor,
-                        Board,Stopped,uint64_t maximumCycles=4096,Inputs inputs=Inputs::Discrete);
+                        Board,Stopped,uint64_t maximumCycles=4096,Inputs inputs=Inputs::Discrete,
+                        std::function<void(uint64_t)> progress={});
     ~CheckedCpuScheduler();
     CheckedCpuScheduler(const CheckedCpuScheduler&)=delete;
     CheckedCpuScheduler& operator=(const CheckedCpuScheduler&)=delete;
     // prepare maps/resets but must execute no guest instructions.
     int start(const std::function<int(CheckedCpuSession&)>& prepare);
     bool requestStop(); // thread-safe; retirement remains on the worker
+    uint64_t positionNs() const { return m_position.load(std::memory_order_acquire); }
     int close(); // only once stopped, on the worker; retryable
+    // Owner-thread teardown, including while paused/holding the Core command
+    // lock. Cancels queued commits; does not execute Scheduler callbacks.
+    int abort();
     CheckedCpuSession& session() { return m_cpu; } // owner-only debug/IRQ; no active reset/run
     const Result& result() const { return m_result; } // owner or after joining worker
 private:
     simulation::Scheduler& m_scheduler;
     Board m_board;
     Stopped m_stopped;
+    std::shared_ptr<std::atomic<bool>> m_live=std::make_shared<std::atomic<bool>>(true);
     CheckedCpuSession m_cpu;
     std::shared_ptr<simulation::Scheduler::Timer> m_timer;
     LqClock m_clock{};
     uint64_t m_hz=0,m_maximum=0,m_version=0;
     bool m_started=false,m_active=false,m_sleeping=false,m_terminal=false;
     const bool m_continuous;
+    std::function<void(uint64_t)> m_progress;
     unsigned m_stalls=0;
     std::atomic<bool> m_cancel{false};
+    std::atomic<uint64_t> m_position{0};
     Result m_result;
     uint64_t edgeNs(uint64_t cycles) const;
     void arm(uint64_t ns);
