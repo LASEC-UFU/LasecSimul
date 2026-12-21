@@ -90,7 +90,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 1 | criar a estrutura do LQEMU | feita |
 | 2 | interface de CPU | API v1/conformidade sintética feitas; API v2 e backend ARM experimentais; integração e aceite no Core pendentes |
 | 3 | eliminar processamento ocioso (P1, P2, P3) e o custo de sincronizar o tempo | feita: aceite completo passou, QEMU promovido no ramo |
-| 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: API v2/fábrica ARM e controle MCU próprio experimentais; integração no Core, dependências e teardown global completos pendentes |
+| 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: DLL ARM v2 e cliente MSVC verificados experimentalmente; ligação Core/fila própria, dependências e teardown global completos pendentes |
 | 5 | descritores XML (STM32F405, depois F401) | em andamento: XML, compilador, leitor binário e construção privada da CPU por metadados v3; importação de registradores pendente |
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
@@ -9851,3 +9851,49 @@ de erro de reentrada e o diagnóstico do kick interno que bloqueava idle.
 Evidências: `2026-12-21-arm-core-public-engine-{campaign,evidence-index}.json`
 e ZIP. São provas do perfil experimental, não de integração ou promoção no
 Core, vazão sustentada, aceite de 3x/Livre ou conclusão das etapas 0–11.
+
+### DLL do provedor e cliente MSVC externo — 21/12/2026
+
+`build_checked_arm_library.py` produz `lqemu-cpu-arm.dll` isolada, a partir
+dos objetos imutáveis da campanha pública aceita. Retira o objeto do ensaio
+e o wrapper DLL legado, restaura o objeto main original e liga os 456 objetos
+reutilizados, mais a configuração própria de biblioteca. Não altera o
+produtor aceito. A única adaptação de execução TLB é a ponte de mapa própria;
+não há wrappers de teste para CPU, free, threads ou VMState no artefato.
+
+A DLL exporta os dois lookups públicos. Também conserva 196 exports
+explícitos herdados de Pixman/Slirp/inventário, todos presentes na referência;
+não exporta `lqemu_main`. Os exports, resposta de ligação, mapa e hashes dos
+objetos ficam registrados. O binário experimental permanece local, sem
+promoção dos binários de produção ou reclassificação de licenças.
+
+O primeiro cliente externo revelou que a negociação de stop ainda dependia
+das variáveis internas usadas pelo ensaio monolítico. `arm_library_profile.c`
+fixa essas portas de ciclo de vida dentro desta DLL: habilita a retirada
+coordenada e impede as retiradas automáticas que duplicariam a posse do
+provedor. Desabilita os selftests internos nessa configuração. Outros
+`getenv`, incluindo a seleção de relógio, continuam usando o UCRT original,
+com resolução de função em cache atômico. O ambiente do host não é alterado.
+Isso não modifica as políticas do executável de referência ou do Core atual.
+
+`cpu_checked_dll_client.c` é compilado pelo MSVC com somente os cabeçalhos
+públicos e Win32/CRT. Não liga objetos, import library ou cabeçalhos QEMU.
+Resolve o lookup dinamicamente e exerce todos os métodos: criação com cópia
+do descritor, thread estrangeira/exit, MMIO/IRQ, registradores, breakpoint,
+watchpoint, invalidação, snapshot, espera limitada e SysTick programado pelo
+firmware. Faz 39 instruções, conserva buffers do CRT do host até fechar e
+confere os tamanhos ABI 32/40/176 e a restauração da condição de fibra.
+
+`analyze_checked_arm_library.py` verificou **nove casos**: seis execuções
+ABI (16 MHz nos dois relógios e 168 MHz racional, com ambiente limpo e flags
+internas conflitantes), duas recusas de descritor e uma recusa de DLL ausente.
+Confere fontes congeladas, reutilização exata dos 456 objetos, exports,
+artefatos e os cinco hashes preservados. Logs observam join RCU, retirada de
+código/contextos; o módulo permanece carregado até terminar o processo,
+porque liberação de todas as raízes QEMU/GLib ainda não foi provada.
+
+Evidências: `2026-12-21-arm-core-checked-library-{campaign,evidence-index}.json`
+e ZIP. Esta entrega cria e testa o artefato de biblioteca através da ABI que
+o Core MSVC consumirá. A seleção/ligação no Core real, sua fila própria,
+múltiplos runtimes/recriação, licenças e aceite completo das etapas 0–11
+continuam pendentes.

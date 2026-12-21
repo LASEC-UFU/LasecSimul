@@ -1,0 +1,401 @@
+{
+  "preserved": [
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json",
+      "sha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json",
+      "sha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "sha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+      "sha256": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe",
+      "sha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+    }
+  ],
+  "archive": {
+    "path": "2026-12-21-arm-core-checked-library-evidence.zip",
+    "sha256": "b033144c9d54df94148cf8eb76dc9bfee1feea68388f80d72b51c1759656b4dd",
+    "bytes": 346244
+  },
+  "entries": [
+    {
+      "member": "analysis/analyzer-driver.log",
+      "sha256": "ed5b3ccf13d68f6590ef3c4439d6ae5248c8c382718308dda18c306b7e531548",
+      "bytes": 373
+    },
+    {
+      "member": "analysis/analyzer.py",
+      "sha256": "8fc7e6ade022f4a98370c3e18fd5c5aa1b5da11ba2537336b42c86f96d4063b9",
+      "bytes": 6110
+    },
+    {
+      "member": "analysis/campaign.json",
+      "sha256": "e6f9f84ef5ed5c0cf20dd254951ff11902221671cd6fac28930aa04a81639448",
+      "bytes": 105759
+    },
+    {
+      "member": "analysis/client.vcxproj",
+      "sha256": "fe6dafa7eab12b09251f8c6bcfad996964805712a37c0cc4691e5c045931b600",
+      "bytes": 36329
+    },
+    {
+      "member": "analysis/pre-analysis.json",
+      "sha256": "188c5070c8e0bca08c0008ad5b82e546744846c3f15e5d4871efad89db51fc13",
+      "bytes": 195
+    },
+    {
+      "member": "analysis/preserved.json",
+      "sha256": "7d4ef92d989110cb4c50fd15f6cf32c9aec8d3ac9c7351f182faf3b18fee5de1",
+      "bytes": 1036
+    },
+    {
+      "member": "arm-checked-dll-client-final-driver.log",
+      "sha256": "df209bad44c11dbb30413628abf98c85630839858c80c7da4ed776e899691e1f",
+      "bytes": 278
+    },
+    {
+      "member": "arm-checked-dll-client-final.json",
+      "sha256": "ce6e41bfd8e163bcf1babd7707281a0db5470ecf69a0b39aa09417d5d3a21860",
+      "bytes": 14003
+    },
+    {
+      "member": "arm-checked-library-final-driver.log",
+      "sha256": "da0de53c0452b1c3e787b05a40d1ece0f0ebfac36138f7505e70b0f17904180a",
+      "bytes": 6255
+    },
+    {
+      "member": "arm-checked-library-first-driver.log",
+      "sha256": "144a67e65fc44328dd56cc87ded63d3d780c29ba1d5fa677330b29740693adc5",
+      "bytes": 450
+    },
+    {
+      "member": "arm-checked-library-profile-driver.log",
+      "sha256": "46976fef94c8807ac4390921eabdb518859ea07e929e39b4d3bc74e31c5e6286",
+      "bytes": 257
+    },
+    {
+      "member": "arm-checked-library-profile.json",
+      "sha256": "dfd2c1608e83742ad0a3eeecac792565438073e88dc45f0074c15e9b8e168319",
+      "bytes": 138886
+    },
+    {
+      "member": "arm-checked-library-ready-driver.log",
+      "sha256": "c1d0a5813c1bbfc358248e9127b202375a461dd01ecf3507057afdd712c7c047",
+      "bytes": 255
+    },
+    {
+      "member": "arm-checked-library-ready.json",
+      "sha256": "c0ef2925d7368ade96159ef1c904d8910a006e55390daa225c3fd42013bf584d",
+      "bytes": 134946
+    },
+    {
+      "member": "arm-checked-library-release-driver.log",
+      "sha256": "1115302e1273f9ff97720297a20a194aabdcc1a1992c4b3fcfc7f3ff12b36394",
+      "bytes": 257
+    },
+    {
+      "member": "arm-checked-library-release.json",
+      "sha256": "ed15c81dae21eacf52ab746caea3d0ab205c7fc05212601263c13147b95a1163",
+      "bytes": 138886
+    },
+    {
+      "member": "arm-checked-library-stable-driver.log",
+      "sha256": "3598c4fad4c713eceb048f3980be15fe15acde725b53837ca4aa1f614144a8d8",
+      "bytes": 423
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/build.log",
+      "sha256": "bc3d224914643b191cbe8d04a4a0635bfbe340cbfd24f562ef91c7300ee0a3dd",
+      "bytes": 521
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/case-0.log",
+      "sha256": "d95d7648369f8f7b9799f20511d9f2592a4b00dcc0c0cc3654cb8f0586611f2f",
+      "bytes": 688
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/case-1.log",
+      "sha256": "1008ab649b52adf6f054f8d6b18347c12a5b28af10dfda20fb3b1b23edbb4d96",
+      "bytes": 688
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/case-2.log",
+      "sha256": "678da51da1f5c596d4084bcfa967c943ea127359761b32e1c5b568561ebd63fa",
+      "bytes": 715
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/case-3.log",
+      "sha256": "5843a1022a363a24a35b3fd3a35e836ba581450b38115fc2dfff61a54149c4bc",
+      "bytes": 715
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/case-4.log",
+      "sha256": "0389fbf0e4bc9a4816a4b0bebf9f1ff4a0db6e57d19ec5ea44c7a2527b1e2b89",
+      "bytes": 715
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/case-5.log",
+      "sha256": "1ee6026eb502cebf1949eca0749ac60fef1bf308a3efb329a3f6b0c53927aaf6",
+      "bytes": 715
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/case-6.log",
+      "sha256": "d7a91cdcb7379b89ebb26199b40336f7a5eab261d9d23a8f2087129247b0617e",
+      "bytes": 54
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/case-7.log",
+      "sha256": "d7a91cdcb7379b89ebb26199b40336f7a5eab261d9d23a8f2087129247b0617e",
+      "bytes": 54
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/case-8.log",
+      "sha256": "09ed5b7cd183ce313b81806776635617cf84adfb74fc10090672bdc1135aa897",
+      "bytes": 22
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/prebuild-source-members.json",
+      "sha256": "1a6adc02df153ced0ac19675bfe71c5c3920a5156582187fae08e3a1c03e3dec",
+      "bytes": 974
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-final/prebuild-sources.json",
+      "sha256": "8186236756344669f62478f9b6bb29221a568b82e20f3213778a51236b0bcfed",
+      "bytes": 1541
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-first/build.log",
+      "sha256": "beb2cfb8b792690d358e7cc0cc18e8c19291f15e3cb393e9cd81a4c441e07677",
+      "bytes": 692
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-first/legacy.log",
+      "sha256": "e211b52d8e28578674525674826418b7d68488ae0c7b5f955afc3b5822418730",
+      "bytes": 70
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-first/prebuild-sources.json",
+      "sha256": "e1255a5102bebbcf5f2788666dd0338db66e5def4b5a925b343742728c31123d",
+      "bytes": 552
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-first/rational.log",
+      "sha256": "9723baa37093463bb92e3c70c801b5cfa4bf91fe26b58886fc70c005e1c8987c",
+      "bytes": 97
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-first/result.json",
+      "sha256": "103e9d5b75d6a0f3f40c7bb026c358458473d8e35f0d5b6a0a94fad1745f2df7",
+      "bytes": 2691
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-profile/legacy.log",
+      "sha256": "a7b8837ad3c4c88afc3c513e95a8ecb47969f4b9f928211b973fe1020a8af430",
+      "bytes": 688
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-profile/rational.log",
+      "sha256": "69dce8293069e1f6e99fea2746201348de3bf39ba2068cf0e1ef6914844bdd58",
+      "bytes": 715
+    },
+    {
+      "member": "artifacts/arm-checked-dll-client-profile/result.json",
+      "sha256": "8226b0bf2a5887238e3add02123e04b053b05f0203aa0e2686b6fb41912f7efd",
+      "bytes": 2951
+    },
+    {
+      "member": "artifacts/arm-checked-library-final/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "member": "artifacts/arm-checked-library-final/prebuild-source-members.json",
+      "sha256": "b3d8be8f22e852ee8cf8217d0973ca1946f03b47b0d2770e5d5196e968f962d1",
+      "bytes": 15447
+    },
+    {
+      "member": "artifacts/arm-checked-library-final/prebuild-sources.json",
+      "sha256": "f40e53a6566f536cc84a5a32d87291b47a011f618fdae4c45e974075283567c1",
+      "bytes": 25317
+    },
+    {
+      "member": "artifacts/arm-checked-library-final/prelink-objects.json",
+      "sha256": "86d09def1eda63b60bc3f35b1577c4c421ffaa1333887ff8ee65c04cb67b8714",
+      "bytes": 98107
+    },
+    {
+      "member": "artifacts/arm-checked-library-first/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "member": "artifacts/arm-checked-library-first/prebuild-source-members.json",
+      "sha256": "b38f21edaddda281baff3f333a5ed8aa25b1caf0e8a5e37e4c1fc82c8c552d91",
+      "bytes": 15447
+    },
+    {
+      "member": "artifacts/arm-checked-library-first/prebuild-sources.json",
+      "sha256": "2916401c85de0233b7e9d65e1724c58b2f6797e0f06d88a8083a9024493079de",
+      "bytes": 25317
+    },
+    {
+      "member": "artifacts/arm-checked-library-first/prelink-objects.json",
+      "sha256": "86d09def1eda63b60bc3f35b1577c4c421ffaa1333887ff8ee65c04cb67b8714",
+      "bytes": 98107
+    },
+    {
+      "member": "artifacts/arm-checked-library-profile/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "member": "artifacts/arm-checked-library-profile/prebuild-source-members.json",
+      "sha256": "eb9dcff97ed92852e8d6d04e5814739203ebf717f89745206409707e3f858a54",
+      "bytes": 15532
+    },
+    {
+      "member": "artifacts/arm-checked-library-profile/prebuild-sources.json",
+      "sha256": "9d0ccdf3660e1a2c00d801e72794021d8fd2770fa5a6062bb89a5accf900d1cd",
+      "bytes": 25463
+    },
+    {
+      "member": "artifacts/arm-checked-library-profile/prelink-objects.json",
+      "sha256": "86d09def1eda63b60bc3f35b1577c4c421ffaa1333887ff8ee65c04cb67b8714",
+      "bytes": 98107
+    },
+    {
+      "member": "artifacts/arm-checked-library-profile/profile-compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "member": "artifacts/arm-checked-library-ready/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "member": "artifacts/arm-checked-library-ready/prebuild-source-members.json",
+      "sha256": "8aa084244edb0558452b38cabf98816cfb90ada48ceb21513eab4b300a546240",
+      "bytes": 15447
+    },
+    {
+      "member": "artifacts/arm-checked-library-ready/prebuild-sources.json",
+      "sha256": "acad35c3f68077cd45c33fd0f76941d1a28885531457cfe9d24b5174ffdfef07",
+      "bytes": 25317
+    },
+    {
+      "member": "artifacts/arm-checked-library-ready/prelink-objects.json",
+      "sha256": "86d09def1eda63b60bc3f35b1577c4c421ffaa1333887ff8ee65c04cb67b8714",
+      "bytes": 98107
+    },
+    {
+      "member": "artifacts/arm-checked-library-release/link.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "member": "artifacts/arm-checked-library-release/prebuild-source-members.json",
+      "sha256": "a25c2e81fb166e3bf73f4095ff9fdfc38b02c8283fba2334b891bfab453ce8bc",
+      "bytes": 15532
+    },
+    {
+      "member": "artifacts/arm-checked-library-release/prebuild-sources.json",
+      "sha256": "1ad5a63d208062da124ca1b29a8c6af429345a6c5a1287add821acbce9bb16a7",
+      "bytes": 25463
+    },
+    {
+      "member": "artifacts/arm-checked-library-release/prelink-objects.json",
+      "sha256": "86d09def1eda63b60bc3f35b1577c4c421ffaa1333887ff8ee65c04cb67b8714",
+      "bytes": 98107
+    },
+    {
+      "member": "artifacts/arm-checked-library-release/profile-compile.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "member": "artifacts/arm-checked-library-stable/prebuild-source-members.json",
+      "sha256": "fe011851f147313b120752abacd322f3c14635adc91116ce47c060f94e0a647c",
+      "bytes": 15530
+    },
+    {
+      "member": "artifacts/arm-checked-library-stable/prebuild-sources.json",
+      "sha256": "7102cb94e514523e0262f047fb9c3c5f19362adb5b798b50d95617bb5e5bb0df",
+      "bytes": 25461
+    },
+    {
+      "member": "artifacts/arm-checked-library-stable/prelink-objects.json",
+      "sha256": "86d09def1eda63b60bc3f35b1577c4c421ffaa1333887ff8ee65c04cb67b8714",
+      "bytes": 98107
+    },
+    {
+      "member": "artifacts/arm-checked-library-stable/profile-compile.log",
+      "sha256": "a80ab398260962e7ec5d14567b84344bb0eb99b72b0118031b8543c5bd05992c",
+      "bytes": 1509
+    }
+  ],
+  "localSourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-checked-library-final\\prebuild-sources.zip",
+      "sha256": "df8d1eb65cfc6cb49bac73f3a92a09f9f6de5214f2a8ac8c9bfe6b38c83a8221",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-checked-library-first\\prebuild-sources.zip",
+      "sha256": "0c66e667e73e95270c58f1b67b70a2aa40f4f1428474df099d19197bca3be7bd",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-checked-library-profile\\prebuild-sources.zip",
+      "sha256": "61aa96f8ebffd5c91c63c8bf633054d805640063a55ee8bd4530d3f2266e2706",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-checked-library-ready\\prebuild-sources.zip",
+      "sha256": "61078fc7dfb185bef6ed388be1b83a02bbab09ea8f79b3f81517b39bd09b2cf3",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-checked-library-release\\prebuild-sources.zip",
+      "sha256": "7d4af3aba7e995d8cac63661aa736b547e71d33826b2ec0d1a44ca5357277951",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-checked-library-stable\\prebuild-sources.zip",
+      "sha256": "4ba70f1948199b11359638fc6fbcc480162f8b5dc8382789c25a563510dc2668",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-checked-dll-client-final\\prebuild-sources.zip",
+      "sha256": "e8f0a5903ff8472ddf507da8a19787e3725d0798525d777ea5ee04bc2bc6ac7a",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-checked-dll-client-first\\prebuild-sources.zip",
+      "sha256": "bf7f715846bae83a4e0697b19abcf8c2ba106c6554f6162b979f6f1a413958ce",
+      "distributed": false
+    }
+  ],
+  "localBinaries": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-checked-library-release\\lqemu-cpu-arm.dll",
+      "sha256": "a3dabbfa6fdcdbfcd35bb468b1db5e709075a201994feec59287682cf3aab9d8",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-checked-dll-client-final\\cpu_checked_dll_client.exe",
+      "sha256": "a947ba835d0160f74486198df90a1c61c2a786b855987efcc9bb317a9d4f7688",
+      "distributed": false
+    }
+  ],
+  "scope": "Experimental provider DLL and MSVC ABI proof with retained development observations; native archives/binaries remain local, no production promotion"
+}

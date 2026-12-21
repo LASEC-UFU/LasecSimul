@@ -1792,6 +1792,27 @@ portable v1 tests and reference hashes. The provider currently owns an
 exclusive native timer queue; production Core linkage, owned Core queue,
 multiple/recreated runtimes and full stage/performance acceptance remain open.
 
+`build_checked_arm_library.py --build <accepted-native-build> --candidate
+<public-normal-report.json> --acceptance <accepted.json> --inventory
+<inventory.json> --dist <new-directory> --output <new-report.json>` builds
+`lqemu-cpu-arm.dll` using the passing public candidate's unchanged objects.
+The fixture and legacy DLL wrapper are absent; original main is restored.
+Only the owned TLB adapter and fixed-library environment policy are wrapped.
+The two public lookups and inherited Pixman/Slirp/static-registry exports
+are recorded. This is an experimental local artifact, not a production update.
+
+`test_checked_arm_library.py --library <library-report.json> --build
+<MSVC-engine-build> --descriptor <16MHz-v3.lqchip> --fractional
+<168MHz-v3.lqchip> --dist <new-client-directory> --output <new-report.json>`
+builds the public-header-only `cpu_checked_dll_client` and runs nine cases.
+It uses dynamic lookup, no QEMU includes/objects/import library, host-CRT
+buffers and foreign thread calls. Clean/contradictory internal environments
+exercise both clocks and rational 168 MHz. Malformed descriptors and missing
+DLLs have explicit refusal checks. `analyze_checked_arm_library.py` verifies
+immutable-source/object provenance and the external ABI results. Library
+unload/global-root retirement and actual Core/owned-queue integration remain
+unfinished; clients keep the module loaded for process lifetime.
+
 Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,

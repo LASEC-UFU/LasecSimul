@@ -1081,3 +1081,19 @@ regressões e um teste portátil v1, incluindo 16 MHz nos dois relógios e
 snapshots anteriores à execução. O artefato de biblioteca para o Core,
 ligação ao Scheduler/fila própria, múltiplos runtimes/recriação, demais
 arquiteturas, licenças e aceite de desempenho permanecem pendentes.
+
+O artefato `lqemu-cpu-arm.dll` agora é ligado por
+`build_checked_arm_library.py` a partir de 456 objetos verificados, sem o
+ensaio monolítico ou wrapper DLL legado. `arm_library_profile.c` fixa os gates
+de ciclo de vida somente nessa biblioteca; outras consultas de ambiente usam
+o UCRT original. O host não precisa configurar as flags internas do ensaio.
+Os dois lookups públicos e os exports herdados de Pixman/Slirp/inventário são
+registrados, e não há export `lqemu_main`.
+
+O cliente MSVC `cpu_checked_dll_client` usa somente Win32/CRT e cabeçalhos
+públicos, resolvendo a tabela dinamicamente. Verificou todos os métodos,
+firmware/SysTick/idle/snapshots e memória do CRT do host. Nove casos cobrem
+16 MHz nos dois relógios, 168 MHz racional, ambiente conflitante e recusas.
+`analyze_checked_arm_library.py` confere esse resultado e a composição por
+hashes. A DLL fica carregada até terminar o processo; sua integração no Core
+e fila própria e a prova de descarregamento global permanecem abertas.

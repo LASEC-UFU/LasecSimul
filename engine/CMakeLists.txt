@@ -19,6 +19,13 @@ add_executable(cpu_api_test tests/cpu_api_test.c)
 target_link_libraries(cpu_api_test PRIVATE lqemu_cpu)
 add_test(NAME cpu_api_test COMMAND cpu_api_test)
 
+if(WIN32)
+  # ABI client has no QEMU headers, objects or import library. It resolves the
+  # checked lookup from an explicitly supplied experimental provider DLL.
+  add_executable(cpu_checked_dll_client tests/cpu_checked_dll_client.c)
+  target_include_directories(cpu_checked_dll_client PRIVATE cpu/include)
+endif()
+
 # Descriptors are compiled once; the runtime reads fixed binary tables only.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_test(NAME license_notices_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/license_notices_test.py")
