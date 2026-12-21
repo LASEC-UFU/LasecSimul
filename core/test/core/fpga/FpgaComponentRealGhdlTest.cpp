@@ -12,6 +12,7 @@
 #include "lasecsimul/Sha256.hpp"
 #include "mcu/McuComponent.hpp"
 #include "NativeInstrumentCapture.hpp"
+#include "NativeAdmissionTest.hpp"
 
 #include <chrono>
 #include <atomic>
@@ -548,6 +549,16 @@ void testMultipleFpgaInstancesOfSameCompilation(const std::string& vpiModulePath
 } // namespace
 
 int main() {
+    if (const char* admission = std::getenv("LASECSIMUL_TEST_CAPTURE_ADMISSION");
+        admission && std::string(admission) == "1") {
+        try {
+            lasecsimul::test::testNativeAdmission();
+            return 0;
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "FALHOU: %s\n", e.what());
+            return 1;
+        }
+    }
     const char* mcuRate = std::getenv("LASECSIMUL_TEST_MIXED_MCU_RATE");
     if (!ghdlAvailable()) {
         std::printf("PULADO: GHDL nao encontrado no PATH -- ver docs/fpga-vhdl.md pra instalar.\n");

@@ -995,6 +995,7 @@ private:
     simulation::SignalRecorder m_signalRecorder;
     InstrumentHistoryCaptures m_instrumentCaptures;
     InstrumentHistorySnapshot instrumentHistorySnapshotUnlocked(uint32_t componentIndex);
+    uint64_t instrumentIssuedUntilNs() const;
     /** Porta de sinal -> slot no plano em execução (montado uma vez; `record()` não aloca). */
     simulation::SignalRecorder::Resolver m_seriesResolver;
     /** Depois de uma propriedade aplicada com sucesso (thread do Scheduler): tempo exato + evento. */

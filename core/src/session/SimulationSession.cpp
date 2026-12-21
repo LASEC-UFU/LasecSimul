@@ -343,7 +343,8 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
     m_scheduler.setExactAdvanceLimitCallback([this] { return computeLockstepMcuLimitNs(); });
     m_scheduler.setFlowControlCallback([this] { return m_signalRecorder.readyToAdvance(); });
     m_scheduler.setConsumerAdvanceLimitCallback([this] {
-        return m_instrumentCaptures.advanceLimit(m_scheduler.nowNsUnlocked(),m_runtimeState.virtualTimeNs);
+        return m_instrumentCaptures.advanceLimit(m_scheduler.nowNsUnlocked(),m_runtimeState.virtualTimeNs,
+            m_instrumentCaptures.hasActive()?instrumentIssuedUntilNs():0);
     });
     const auto mcuAt = [this](uint32_t i) { return static_cast<mcu::McuComponent*>(m_componentInstances[i].get()); };
     m_scheduler.setArtifactPort({
@@ -3761,6 +3762,15 @@ InstrumentHistorySnapshot SimulationSession::getInstrumentHistorySnapshot(uint32
     });
 }
 
+uint64_t SimulationSession::instrumentIssuedUntilNs() const {
+    uint64_t issued=0;
+    for(uint32_t index:m_mcuComponentIndices) {
+        const auto* component=static_cast<const mcu::McuComponent*>(m_componentInstances[index].get());
+        if(const auto frontier=component->lockstepIssuedUntilNs())issued=std::max(issued,*frontier);
+    }
+    return issued;
+}
+
 uint32_t SimulationSession::subscribeInstrumentHistory(uint32_t componentIndex, const std::string& captureKey) {
     return runViaCommandQueue([componentIndex, captureKey](SimulationSession& self) {
         const auto initial = self.instrumentHistorySnapshotUnlocked(componentIndex);
@@ -3773,12 +3783,13 @@ uint32_t SimulationSession::subscribeInstrumentHistory(uint32_t componentIndex, 
             [&self, componentIndex] { return *instrumentHistoryStats(self.m_componentInstances[componentIndex].get()); },
             [&self, componentIndex] { return self.instrumentHistorySnapshotUnlocked(componentIndex); },
             [&self] { return self.m_scheduler.nowNsUnlocked(); },
-            !self.m_runtimeState.executionActive && initial.stats.bufferedSamples > 0, captureKey);
+            !self.m_runtimeState.executionActive && initial.stats.bufferedSamples > 0, captureKey, self.instrumentIssuedUntilNs());
         if (registration.created) {
             if (analog) analog->setHistoryRetentionGuard(registration.guard);
             else digital->setHistoryRetentionGuard(registration.guard);
         }
-        self.m_instrumentCaptures.advanceLimit(self.m_scheduler.nowNsUnlocked(), self.m_runtimeState.virtualTimeNs);
+        self.m_instrumentCaptures.advanceLimit(self.m_scheduler.nowNsUnlocked(), self.m_runtimeState.virtualTimeNs,
+            self.m_instrumentCaptures.hasActive()?self.instrumentIssuedUntilNs():0);
         self.m_scheduler.notifyAdvanceLimitChanged();
         return registration.id;
     });
@@ -3786,7 +3797,8 @@ uint32_t SimulationSession::subscribeInstrumentHistory(uint32_t componentIndex, 
 
 InstrumentCaptureView SimulationSession::getInstrumentCapture(uint32_t subscriptionId) {
     return runViaCommandQueue([subscriptionId](SimulationSession& self) {
-        self.m_instrumentCaptures.advanceLimit(self.m_scheduler.nowNsUnlocked(), self.m_runtimeState.virtualTimeNs);
+        self.m_instrumentCaptures.advanceLimit(self.m_scheduler.nowNsUnlocked(), self.m_runtimeState.virtualTimeNs,
+            self.m_instrumentCaptures.hasActive()?self.instrumentIssuedUntilNs():0);
         return self.m_instrumentCaptures.view(subscriptionId);
     });
 }

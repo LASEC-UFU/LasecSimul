@@ -279,6 +279,16 @@ std::optional<uint64_t> McuComponent::lockstepGrantedUntilNs() const {
     return m_lockstepPublishedHorizonNs>UINT64_MAX-origin ? UINT64_MAX : origin+m_lockstepPublishedHorizonNs;
 }
 
+std::optional<uint64_t> McuComponent::lockstepIssuedUntilNs() const {
+    if(!m_controller.lockstep())return std::nullopt;
+    const uint64_t origin=m_qemuTimeOriginNs.load(std::memory_order_relaxed);
+    const uint64_t proven=lockstepProvenNs();
+    const uint64_t absolute=proven>UINT64_MAX-origin ? UINT64_MAX : origin+proven;
+    const uint64_t issued=m_lockstepIssuedUntilNs.load(std::memory_order_acquire);
+    if(!issued && !absolute)return std::nullopt;
+    return std::max(issued,absolute);
+}
+
 void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uint64_t nextHardEventNs,
                                        uint64_t peersProvenNs, std::optional<uint64_t> scheduleNs,
                                        uint64_t consumerLimitNs) {
@@ -439,6 +449,10 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     const bool signal = waited && (kStrideNs == 0 || !pacing || doneNs >= limitNs || stepped);
     if (signal) m_lockstepSignaledHorizonNs = horizonNs;
     m_controller.vnextBAttachment().publishCoreTime(syncSeq, timeNs, horizonNs, inputHorizonNs, analogHorizonNs, scheduleArtifactNs, signal);
+    const uint64_t absoluteHorizon=horizonNs>UINT64_MAX-originNs ? UINT64_MAX : originNs+horizonNs;
+    uint64_t issued=m_lockstepIssuedUntilNs.load(std::memory_order_relaxed);
+    while(issued<absoluteHorizon && !m_lockstepIssuedUntilNs.compare_exchange_weak(
+        issued,absoluteHorizon,std::memory_order_release,std::memory_order_relaxed)) {}
     if (doneNs >= limitNs) m_lockstepSatisfiedSeq = syncSeq;
 }
 
@@ -2781,6 +2795,7 @@ void McuComponent::loadFirmwareLocked(const std::filesystem::path& firmwarePath,
     m_lockstepPublishedSeq = 0;
     m_lockstepPublishedTimeNs = UINT64_MAX;
     m_lockstepPublishedHorizonNs = UINT64_MAX;
+    m_lockstepIssuedUntilNs.store(0,std::memory_order_release);
     m_lockstepPublishedInputHorizonNs = UINT64_MAX;
     m_lockstepPublishedAnalogHorizonNs = UINT64_MAX;
     m_analogHoldsUntilNs = UINT64_MAX;

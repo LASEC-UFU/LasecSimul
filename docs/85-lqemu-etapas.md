@@ -9225,3 +9225,68 @@ remoção isolada em execução e gravação contínua entre épocas, orçamento
 armazenamento durável da Webview, taxa sustentada, áudio/DMA, TCG público,
 licenças e promoção de produção. Esta campanha corrige a grade e valida a
 retenção no circuito misto; não encerra as etapas 0–11.
+
+### 21/12/2026 — adesão de instrumentos durante permissões já concedidas
+
+O Core agora conserva a maior permissão efetivamente publicada para cada MCU
+em lockstep, incluindo o avanço já provado pelo produtor. Publicar depois um
+horizonte menor não apaga a concessão anterior. A consulta usa campos atômicos,
+sem tomar o mutex de callbacks dentro do mutex do Scheduler.
+
+Uma assinatura aberta durante a execução começa pendente. No passo aceito,
+reserva posições suficientes para cobrir a diferença entre a fronteira já
+emitida e a última amostra: arredonda essa diferença para cima pelo período
+de aquisição. Só ativa a retenção se essa reserva couber mantendo pelo menos
+a linha mais recente. Caso contrário, limita novas permissões e espera o
+Core alcançar uma posição em que a reserva caiba. O cursor inicial identifica
+o histórico efetivamente retido; não promete linhas antigas descartadas.
+O diagnóstico IPC opcional `requiredUntilNs` identifica a fronteira considerada.
+
+A matriz inicial revelou uma borda adicional: com aquisição de **125 ns**,
+o Core ficou em **21.009.875 ns**, mas a MCU havia provado **21.009.877 ns**.
+A CPU termina ciclos inteiros. Agora o Core pode alcançar esse trabalho já
+emitido dentro do intervalo sem nova aquisição; alcançar a próxima amostra
+protegida é rejeitado. Isso não acrescenta posições ao buffer, não fabrica
+timestamps e não altera a cadência. As consultas continuam dispensadas quando
+não há capturas ativas. O teste unitário aceita a recuperação de 2 ns e rejeita
+a passagem pela próxima aquisição. Retirar a recuperação numa cópia isolada
+faz esse teste falhar; retirar a reserva para concessões anteriores também
+é detectado pelos testes de créditos.
+
+**Aceite limitado da adesão:** quatorze processos novos, relógios legado e
+racional, fatores 1/1,5/2/2,5/3/Livre e mudança de velocidade durante execução.
+Uma MCU STM32 real já estava rodando antes da assinatura. A janela digital
+de **127.875 ns** era menor que a permissão anterior de milissegundos, forçando
+a espera com dados já adquiridos. Cada caso verificou dois leitores digitais,
+o leitor lento mantendo a retenção, pausa/retomada, Stop, remoção e a cauda final.
+Cada leitor recebeu **2.047 linhas digitais**, iguais byte a byte, na grade de
+125 ns; o analisador independente verificou também **129.008 linhas analógicas**
+com os níveis elétricos esperados. São 21 ciclos a 168 MHz, não uma prova de
+aquisição subciclo. Os instrumentos são retunados em comandos separados e podem
+ter fases diferentes; cada grade preserva sua própria origem e seus timestamps.
+
+**Regressão do circuito completo:** repetidas as duas matrizes MCU/FPGA/CLP reais,
+quatorze casos sem retenção e quatorze com retenção. As **8.051 linhas de cada
+instrumento** continuaram iguais byte a byte à referência anterior em todos os
+casos. Passaram as **98 paradas por retenção**, os oito marcos por caso e o segundo
+leitor digital. Passaram novamente **doze testes CTest** e **nove execuções IPC**.
+As **treze suítes JavaScript** passaram; após a correção nativa, seus resultados
+foram mantidos mediante igualdade das fontes e dos 1.978 artefatos arquivados do
+frontend. Esse total inclui arquivos auxiliares, não 1.978 módulos exercitados.
+
+`analyze_native_admission.py` verifica a campanha. A evidência compartilhada está
+em `2026-12-21-arm-core-native-admission-{campaign,evidence-index}.json` e no ZIP
+de evidências da mesma campanha. O fechamento reúne **985 entradas de fontes**,
+incluindo 48 dependências inalteradas já congeladas na campanha anterior. Foram
+preservadas as tentativas falhas, os controles negativos, os logs brutos, as
+capturas e os manifestos. O fechamento final do runner também evita tratar uma
+asserção sem mensagem como ausência de erro. Os cinco hashes preservados de
+produção e de aceites anteriores continuam iguais; não houve promoção de binário.
+
+Este aceite cobre GPIO/Native no ARM privado em fibra e VNEXT_B, com a matriz
+mista validada separadamente. Não conclui SPI/I2C futuro, outros transportes,
+cadências subciclo, remoção isolada durante execução, gravação entre épocas,
+armazenamento durável da Webview, taxas sustentadas, áudio/DMA, integração pública
+TCG ou licenças. As contagens da auditoria de licença não mudaram. O objetivo das
+etapas 0–11 continua aberto; a tabela pública de CPU e seu ciclo de vida seguem
+necessários para a integração definitiva no Core.

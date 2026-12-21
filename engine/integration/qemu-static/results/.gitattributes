@@ -14,3 +14,4 @@
 2026-12-21-arm-core-native-retention-*.log -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 2026-12-21-arm-core-panel-retention-*.log -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 2026-12-21-arm-core-mixed-native-capture-*.log -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+2026-12-21-arm-core-native-admission-*.log -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol

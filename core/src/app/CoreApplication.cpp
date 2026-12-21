@@ -2471,7 +2471,7 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
                 lease=session.getInstrumentCapture(payload.at("subscriptionId").get<uint32_t>());
                 if(!lease.ready) {
                     resp.ok=true;resp.payloadJson=nlohmann::json{{"subscriptionId",lease.subscriptionId},
-                        {"ready",false},{"closed",lease.closed}}.dump();
+                        {"ready",false},{"closed",lease.closed},{"requiredUntilNs",lease.requiredUntilNs}}.dump();
                     return resp;
                 }
                 snapshot=*lease.snapshot;
@@ -2518,7 +2518,7 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
                 {"bufferedSamples",s.bufferedSamples},{"sealedOnly",sealedOnly}};
             if(capture) {
                 result["subscriptionId"]=lease.subscriptionId;result["ready"]=true;result["closed"]=lease.closed;
-                result["reset"]=captureReset;
+                result["reset"]=captureReset;result["requiredUntilNs"]=lease.requiredUntilNs;
             }
             auto encoded=result.dump();
             if(encoded.size()>session.resourceGovernor().budget().telemetryQueueBytes)

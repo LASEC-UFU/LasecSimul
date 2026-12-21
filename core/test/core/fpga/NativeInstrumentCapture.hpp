@@ -46,8 +46,8 @@ struct NativeTrace {
         for(uint64_t sequence=cursor;sequence<s.sealedToSeq;++sequence) {
             const size_t index=static_cast<size_t>(sequence-s.fromSeq);
             const uint64_t timestamp=at<uint64_t>(snapshot.state,offset+index*(s.vectorHistory?stride:16));
-            captureCheck(sequence==0 || timestamp>lastNs,"duplicate/backward timestamp");
-            if(sequence==0) firstNs=timestamp;
+            captureCheck(bytes.empty() || timestamp>lastNs,"duplicate/backward timestamp");
+            if(bytes.empty()) firstNs=timestamp;
             lastNs=timestamp;
             if(s.vectorHistory) {
                 captureCheck(offset+(index+1)*stride<=snapshot.state.size(),"truncated digital row");

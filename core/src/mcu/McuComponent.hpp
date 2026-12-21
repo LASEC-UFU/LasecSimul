@@ -325,6 +325,9 @@ public:
     /** Last granted horizon in Core time. A new capture must account for this
      * outstanding permission before imposing a smaller recording window. */
     std::optional<uint64_t> lockstepGrantedUntilNs() const;
+    /** Conservative issued/proven frontier, in Core time. Atomic reads only:
+     * usable by owner-thread credit checks while the Scheduler mutex is held. */
+    std::optional<uint64_t> lockstepIssuedUntilNs() const;
     /** Lockstep, worker do Scheduler (sem o mutex dele): entrega ou agenda o que o QEMU publicou desde a
      * última vez. Só o que muda um pino ligado ao circuito marca o componente: um aviso do QEMU sozinho não
      * refaz a solução do circuito. Barato quando não há nada novo. */
@@ -758,6 +761,7 @@ private:
     uint64_t m_lockstepPublishedSeq = 0;
     uint64_t m_lockstepPublishedTimeNs = UINT64_MAX;
     uint64_t m_lockstepPublishedHorizonNs = UINT64_MAX;
+    std::atomic<uint64_t> m_lockstepIssuedUntilNs{0};
     uint64_t m_lockstepPublishedInputHorizonNs = UINT64_MAX;
     uint64_t m_lockstepPublishedAnalogHorizonNs = UINT64_MAX;
     // As tensões dos pinos entre dois eventos: a maior mudança do passo em curso e até quando as entregues valem.

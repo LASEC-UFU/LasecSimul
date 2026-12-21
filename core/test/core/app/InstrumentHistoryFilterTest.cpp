@@ -92,7 +92,7 @@ static void retentionCredits() {
     CHECK(captures.reservedBytes()==0, "all reservations returned after disposal");
     source.stats={};source.state={};
     const auto pending=subscribe(3);
-    CHECK(!captures.advanceLimit(0,0) && !captures.view(pending.id).ready, "empty instrument cannot deadlock initialization");
+    CHECK(captures.advanceLimit(0,0)==1 && !captures.view(pending.id).ready, "empty instrument progresses one bounded period without deadlocking initialization");
     captures.closeAll();
     CHECK(captures.view(pending.id).ready && captures.view(pending.id).closed, "stop closes even empty pending capture");
     captures.unsubscribe(pending.id);
@@ -105,6 +105,54 @@ static void retentionCredits() {
     CHECK(rejected, "capture key cannot be rebound to a different component");
     CHECK(captures.unsubscribe(std::string("stable-key")) && captures.reservedBytes()==0, "key cancellation works without knowing the returned subscription ID");
     CHECK(!captures.unsubscribe(std::string("stable-key")), "key cancellation retries are idempotent");
+
+    InstrumentHistoryCaptures admission(256);
+    source.state={1};source.stats={};source.stats.generation=12;source.stats.sampleIntervalNs=10;
+    source.stats.fromSeq=100;source.stats.toSeq=104;source.stats.sealedToSeq=103;
+    source.stats.bufferedSamples=4;source.stats.latestNs=100;
+    now=100;
+    const auto limited=[&](uint32_t component,uint64_t through) {
+        return admission.subscribe(component,4,64,[&]{return source.stats;},[&]{return source;},[&]{return now;},false,"",through);
+    };
+    const auto immediate=limited(8,125);
+    CHECK(admission.hasPending(), "registration starts pending before owner admission");
+    CHECK(admission.advanceLimit(100,100,125)==130, "initial free slots cover all prior issued work");
+    const auto admitted=admission.view(immediate.id);
+    CHECK(admitted.ready && admitted.startSeq==103 && admitted.requiredUntilNs==125,
+          "full-ring admission retains newest row and reserves three slots instead of one");
+    CHECK(!admission.hasPending(), "ready subscriptions leave the pending admission set");
+    source.stats.fromSeq=103;source.stats.toSeq=107;source.stats.sealedToSeq=106;
+    source.stats.latestNs=now=130;
+    CHECK(admission.advanceLimit(130,130,132)==132,
+          "whole-cycle completion can catch up inside the interval before the next protected sample");
+    bool crossed=false;
+    try {admission.advanceLimit(130,130,140);} catch(const std::logic_error&) {crossed=true;}
+    CHECK(crossed,"already issued work cannot cross the next protected acquisition");
+    admission.unsubscribe(immediate.id);
+    source.stats.fromSeq=100;source.stats.toSeq=104;source.stats.sealedToSeq=103;
+    source.stats.latestNs=now=100;
+    const auto delayed=limited(8,150);
+    CHECK(admission.advanceLimit(100,100,150)==150 && !admission.view(delayed.id).ready,
+          "capture stays pending when outstanding work exceeds its complete recording window");
+    CHECK(!admission.acknowledge(delayed.id,12,104), "pending admission cannot acknowledge prehistory");
+    source.stats.fromSeq=102;source.stats.toSeq=106;source.stats.sealedToSeq=105;source.stats.latestNs=now=120;
+    CHECK(admission.advanceLimit(120,119,150)==150 && !admission.view(delayed.id).ready,
+          "an open proposal cannot activate retention before its accepted frame");
+    CHECK(admission.advanceLimit(120,120,155)==155 && !admission.view(delayed.id).ready,
+          "a newly proven frontier is included while admission is pending");
+    source.stats.fromSeq=103;source.stats.toSeq=107;source.stats.sealedToSeq=106;source.stats.latestNs=now=130;
+    CHECK(admission.advanceLimit(130,130,155)==160 && admission.view(delayed.id).ready,
+          "admission activates only when reserved capacity covers the complete issued frontier");
+    CHECK(admission.view(delayed.id).startSeq==106, "admission never promises discarded prehistory");
+    admission.unsubscribe(delayed.id);CHECK(!admission.hasPending(), "pending/ready accounting drains on disposal");
+    source.stats={};source.stats.generation=13;source.stats.sampleIntervalNs=10;
+    const auto empty=limited(9,0);
+    CHECK(admission.advanceLimit(0,0)==10 && admission.advanceLimit(10,10)==20,
+          "uninitialized capture can progress while recording each granted period for later admission");
+    source.stats.bufferedSamples=1;source.stats.fromSeq=0;source.stats.toSeq=1;source.stats.sealedToSeq=0;source.stats.latestNs=10;
+    CHECK(admission.advanceLimit(10,10)==40 && admission.view(empty.id).requiredUntilNs==20,
+          "first acquired data accounts for initialization permission already published");
+    admission.unsubscribe(empty.id);CHECK(!admission.hasPending(), "last admitted subscription releases pending bookkeeping");
 
 }
 

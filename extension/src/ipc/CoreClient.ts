@@ -53,10 +53,11 @@ export interface InstrumentHistoryChunk {
   bufferedSamples: number;
   sealedOnly: boolean;
   closed?: boolean;
+  requiredUntilNs?: number;
 }
 
 export type InstrumentCapturePage =
-  | { subscriptionId: number; ready: false; closed: boolean }
+  | { subscriptionId: number; ready: false; closed: boolean; requiredUntilNs?: number }
   | (InstrumentHistoryChunk & { subscriptionId: number; ready: true; closed: boolean });
 
 export interface RegisteredSubcircuitInfo {
@@ -503,10 +504,10 @@ export class CoreClient {
 
   async readInstrumentHistory(subscriptionId: number, cursor: InstrumentHistoryRequest = {}): Promise<InstrumentCapturePage> {
     const response = await this.request("readInstrumentHistory", { subscriptionId, ...cursor }) as
-      { subscriptionId: number; ready: boolean; closed: boolean; stateHex?: string };
+      { subscriptionId: number; ready: boolean; closed: boolean; stateHex?: string; requiredUntilNs?: number };
     if (response.subscriptionId !== subscriptionId || typeof response.ready !== "boolean" || typeof response.closed !== "boolean")
       throw new Error("Resposta de captura inválida");
-    if (!response.ready) return { subscriptionId, ready: false, closed: response.closed };
+    if (!response.ready) return { subscriptionId, ready: false, closed: response.closed, requiredUntilNs: response.requiredUntilNs };
     if (typeof response.stateHex !== "string" || !/^(?:[0-9a-f]{2})*$/i.test(response.stateHex))
       throw new Error("Bytes de captura inválidos");
     const { stateHex, ...metadata } = response;
