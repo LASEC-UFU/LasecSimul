@@ -1382,6 +1382,8 @@ void SimulationSession::publishElectricalSensorsToSignalUnlocked() {
 
 void SimulationSession::onStableStepUnlocked(uint64_t timestampNs) {
     m_runtimeState.virtualTimeNs = timestampNs;
+    for(uint32_t index:m_mcuComponentIndices)
+        static_cast<mcu::McuComponent*>(m_componentInstances[index].get())->acceptCheckedInputs(timestampNs);
     for(uint32_t index:m_oscilloscopeIndices)
         static_cast<components::Oscope*>(m_componentInstances[index].get())->sampleAcceptedAt(timestampNs);
     publishElectricalSensorsToSignalUnlocked();

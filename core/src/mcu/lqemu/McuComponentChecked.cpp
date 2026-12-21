@@ -4,6 +4,7 @@
 #include "CheckedIrqSource.hpp"
 #include "CheckedClockSource.hpp"
 #include "CheckedTimedModule.hpp"
+#include "CheckedAcceptedInputs.hpp"
 #include <cerrno>
 #include <chrono>
 #include <thread>
@@ -15,6 +16,8 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     McuComponent& m_owner;CheckedFirmware m_image;
     lqemu::CheckedIrqSource* m_irqSource;
     lqemu::CheckedClockSource* m_clockSource;
+    lqemu::CheckedAcceptedInputs* m_inputs;
+    std::exception_ptr m_inputFailure;
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_failed{false};
     bool m_reading=false;
@@ -58,7 +61,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
 public:
     CheckedRuntime(McuComponent& owner,CheckedFirmware image)
         :m_owner(owner),m_image(std::move(image)),m_irqSource(dynamic_cast<lqemu::CheckedIrqSource*>(owner.m_adapter.get())),
-         m_clockSource(checkedClockSource(owner.m_adapter.get())),
+         m_clockSource(checkedClockSource(owner.m_adapter.get())),m_inputs(dynamic_cast<lqemu::CheckedAcceptedInputs*>(owner.m_adapter.get())),
          m_driver(owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,{
             [this](uint32_t address,unsigned size,uint64_t at){
                 if(size!=4 || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module reads");
@@ -84,6 +87,7 @@ public:
                 }
                 afterIo(at);
             },[this](uint64_t at){
+                if(m_inputFailure)std::rethrow_exception(m_inputFailure);
                 if(!m_irqSource)return;
                 std::vector<lqemu::CheckedIrqSource::CheckedIrq> changes;
                 {std::lock_guard lock(m_owner.m_callbackState->mutex);changes=m_irqSource->sampleCheckedIrqs(at);}
@@ -93,7 +97,7 @@ public:
             m_clockSource && m_clockSource->requiresCheckedClock()?std::function<bool()>{[this]{std::lock_guard lock(m_owner.m_callbackState->mutex);return m_clockSource->clockBoundaryPending();}}:std::function<bool()>{}
             },[this](const lqemu::CheckedCpuScheduler::Result& result){
                 publishPosition(m_driver.positionNs());m_running.store(false,std::memory_order_release);
-                m_failed.store(result.status!=0 || (result.hasStop && result.stop==LQ_STOP_FAULT),std::memory_order_release);
+                m_failed.store(bool(m_inputFailure) || result.status!=0 || (result.hasStop && result.stop==LQ_STOP_FAULT),std::memory_order_release);
                 append("checked CPU stopped status="+std::to_string(result.status)+" cycles="+std::to_string(result.cycles));
                 if(result.exception){try{std::rethrow_exception(result.exception);}catch(const std::exception& e){append(e.what());}catch(...){append("non-standard callback failure");}}
                 const int status=stop();if(status)append("retirement status="+std::to_string(status));
@@ -122,6 +126,18 @@ public:
         m_running.store(true,std::memory_order_release);append("checked CPU started on Scheduler worker");return 0;
     }
     bool running() const override {return m_running.load(std::memory_order_acquire);}
+    bool usesAcceptedInputs() const override {return m_inputs && m_inputs->usesAcceptedInputs();}
+    void acceptInputs(uint64_t at) override {
+        if(!running() || m_inputFailure)return;
+        try{
+            if(m_inputs->acceptInputs(at))m_owner.scheduleWakeupsForAllModules(at,true);
+        }catch(...){
+            m_inputFailure=std::current_exception();m_failed.store(true,std::memory_order_release);
+            try{std::rethrow_exception(m_inputFailure);}catch(const std::exception& e){append(std::string("checked accepted inputs failed: ")+e.what());}catch(...){append("checked accepted inputs failed");}
+            // The next CPU boundary propagates this failure outside Core and
+            // component locks. No native call is permitted in stable-step.
+        }
+    }
     bool failed() const override {return m_failed.load(std::memory_order_acquire);}
     uint64_t positionNs() const override {return m_driver.positionNs();}
     int irq(unsigned line,bool level) override {
@@ -158,6 +174,7 @@ void McuComponent::loadCheckedFirmware(CheckedFirmware image) {
         m_latestVirtualTimePs.store(0,std::memory_order_relaxed);m_latestVnextBVirtualTimeNs.store(0,std::memory_order_relaxed);
         m_qemuTimeOriginNs.store(m_scheduler.nowNs(),std::memory_order_relaxed);
         runtime=created.get();m_checkedRuntime=std::move(created);
+        m_hasAcceptedCheckedInputs.store(runtime->usesAcceptedInputs(),std::memory_order_release);
     }
     int status;
     try{status=runtime->start();}catch(...){m_scheduler.markDirty(m_componentIndex);throw;}
@@ -167,5 +184,10 @@ void McuComponent::loadCheckedFirmware(CheckedFirmware image) {
 int McuComponent::setCheckedIrq(unsigned line,bool level) {
     if(!m_scheduler.isCurrentThreadWorker())return -EPERM;
     std::lock_guard lock(m_callbackState->mutex);return m_checkedRuntime?m_checkedRuntime->irq(line,level):-ENODEV;
+}
+void McuComponent::acceptCheckedInputs(uint64_t at){
+    if(!m_hasAcceptedCheckedInputs.load(std::memory_order_acquire))return;
+    std::lock_guard lock(m_callbackState->mutex);
+    if(m_checkedRuntime)m_checkedRuntime->acceptInputs(at);
 }
 }

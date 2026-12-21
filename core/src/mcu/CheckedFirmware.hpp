@@ -30,5 +30,7 @@ public:
     virtual int irq(unsigned,bool)=0;
     virtual uint64_t positionNs() const=0;
     virtual std::string logs() const=0;
+    virtual bool usesAcceptedInputs() const {return false;}
+    virtual void acceptInputs(uint64_t) {}
 };
 }

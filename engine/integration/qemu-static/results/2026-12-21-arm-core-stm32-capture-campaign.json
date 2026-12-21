@@ -1,0 +1,202 @@
+{
+  "passed": true,
+  "scope": "experimental nominal input capture via accepted Core electrical state; no full-board or throughput acceptance",
+  "campaigns": [
+    {
+      "name": "arm-core-capture-final",
+      "passed": true,
+      "cases": 298,
+      "sha256": "b35545e6830c4a4e260d69b8cd9aab34724d986af7aebcd6738c19238ab01f63"
+    },
+    {
+      "name": "arm-core-capture-first",
+      "passed": false,
+      "cases": 11,
+      "sha256": "01e06695638d5936cb4ebdbd97a8f6a9844dead298132ebb0d20804b403db43c"
+    },
+    {
+      "name": "arm-core-capture-timestamp",
+      "passed": true,
+      "cases": 11,
+      "sha256": "47e2fe7b9174f93b07fa2578a2846972cf891061ccfca3f2dca4ed55e107d5f0"
+    }
+  ],
+  "models": [
+    {
+      "name": "first",
+      "sha256": "2052c50b0046ca3c87ed5e32da708fc6d9cfd90e2d04cdaf260a724ef266bf24",
+      "passed": true
+    },
+    {
+      "name": "final",
+      "sha256": "fb3d194da9b30fcfc01b1bbe7acc03d13afd9bf03ae8b3b5a8fd0aa5c8fe8679",
+      "passed": true
+    },
+    {
+      "name": "accepted",
+      "sha256": "b55352473f122de8bc93ea61c7cb9d6ee42967d9b62eef4fa99711602e182512",
+      "passed": true
+    }
+  ],
+  "historicalCompatibility": {
+    "passed": true,
+    "cases": 2,
+    "sha256": "b2e74377f506efa65aba19b936b244ef18f1da9023afa39e7f6ac112d0192d3e"
+  },
+  "timingProofs": {
+    "normal": {
+      "captures": [
+        [
+          10062,
+          0,
+          66
+        ],
+        [
+          12063,
+          1,
+          86
+        ],
+        [
+          16063,
+          0,
+          150
+        ],
+        [
+          18063,
+          1,
+          182
+        ],
+        [
+          22063,
+          0,
+          246
+        ],
+        [
+          24063,
+          1,
+          278
+        ]
+      ],
+      "irqPublication": [
+        10063,
+        12063,
+        16063,
+        18063,
+        22063,
+        24063
+      ],
+      "cen": 1938,
+      "phase": "exact Fraction",
+      "sampling": "kernel cycle enumeration"
+    },
+    "filter": {
+      "captures": [
+        [
+          10937,
+          0,
+          73
+        ],
+        [
+          12688,
+          1,
+          89
+        ],
+        [
+          16500,
+          0,
+          150
+        ],
+        [
+          18500,
+          1,
+          182
+        ],
+        [
+          22500,
+          0,
+          246
+        ],
+        [
+          24500,
+          1,
+          278
+        ]
+      ],
+      "irqPublication": [
+        10938,
+        12688,
+        16500,
+        18500,
+        22500,
+        24500
+      ],
+      "cen": 1938,
+      "phase": "exact Fraction",
+      "sampling": "kernel cycle enumeration"
+    },
+    "prescale": {
+      "captures": [
+        [
+          16062,
+          0,
+          114
+        ],
+        [
+          18063,
+          1,
+          134
+        ]
+      ],
+      "irqPublication": [
+        16063,
+        18063
+      ],
+      "cen": 1938,
+      "phase": "exact Fraction",
+      "sampling": "kernel cycle enumeration"
+    },
+    "over": {
+      "captures": [
+        [
+          10062,
+          0,
+          66
+        ],
+        [
+          10187,
+          0,
+          67
+        ]
+      ],
+      "irqPublication": [
+        10063
+      ],
+      "cen": 1938,
+      "phase": "exact Fraction",
+      "sampling": "kernel cycle enumeration"
+    }
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-capture-final\\prebuild-sources.zip",
+      "sha256": "9d2583e7aa4c95fdc3a6290a94a6682ada17f8e8f11071457a526a4bdd2d23ab",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-capture-first\\prebuild-sources.zip",
+      "sha256": "a8659b23c033c8a1f61d0aaa21d77c67b21563abf988fc8475a2296af5f37c54",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-capture-timestamp\\prebuild-sources.zip",
+      "sha256": "d92f96238e9ff61e329472c9125d8bdd6e72993f636664a98dc98aadeeb16cff",
+      "distributed": false
+    }
+  ],
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "evidence": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-21-arm-core-stm32-capture-evidence.zip",
+    "sha256": "64201d323180b7f8ad09e1dd5606e2e48ad95b4c8ee7e73e1e7281b2bc73a06e",
+    "members": 440
+  }
+}

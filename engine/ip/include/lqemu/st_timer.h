@@ -11,11 +11,16 @@ typedef struct LqStTimer {
     uint32_t mask,cr1,dier,sr,cnt,psc,arr,active_psc,active_arr,psc_count;
     uint32_t ccmr[2],ccer,ccr[4],active_ccr[4];
     bool oc_ref[4];
+    uint8_t ti_valid,ti_level;
+    bool filter_valid[4],filter_level[4];
+    uint32_t filter_sub[4],filter_count[4],capture_div[4];
+    uint64_t capture_at_ns[4];
     bool clocked,held_reset;
 } LqStTimer;
 /* Up/down count, PSC/ARR/CCR shadows, UG/URS/UDIS/OPM, four output compares,
  * frozen/active/inactive/toggle/forced/PWM1/PWM2, CCER polarity and IRQ levels.
- * No input capture, center-aligned, external/slave/encoder clock, TRGO or DMA.
+ * Direct/paired input capture, all ICF samplers, ICPSC and overcapture.
+ * No center-aligned, external/slave/encoder clock, TRGO or DMA.
  * Unsupported nonzero controls refuse; failures preserve state/outputs. */
 bool lq_st_timer_init(LqStTimer *,unsigned bits,uint64_t origin_ns,uint64_t num,uint64_t den);
 bool lq_st_timer_advance(LqStTimer *,uint64_t now_ns);
@@ -25,6 +30,11 @@ bool lq_st_timer_clock(LqStTimer *,uint64_t now_ns,uint64_t num,uint64_t den,boo
 bool lq_st_timer_read(LqStTimer *,uint32_t offset,uint64_t now_ns,uint32_t *value);
 bool lq_st_timer_write(LqStTimer *,uint32_t offset,uint32_t value,uint64_t now_ns);
 bool lq_st_timer_irq(const LqStTimer *);
+/* Accepted pad snapshot, four physical TI inputs. No capture from provisional
+ * solver levels. ICF=0 samples at fDTS; qualification is ordered after counter
+ * advancement at a sampling edge. No additional silicon CDC latency model.
+ * Binding a new input primes its current level without inventing an edge. */
+bool lq_st_timer_inputs(LqStTimer *,uint8_t valid,uint8_t levels,uint64_t now_ns);
 typedef struct LqStTimerOutput {bool enabled,high;} LqStTimerOutput;
 LqStTimerOutput lq_st_timer_output(const LqStTimer *,unsigned channel);
 /* Next interrupt/output/shadow boundary, with conservative update wakeups.

@@ -4,6 +4,8 @@
 #include "CheckedStm32ClockAdapter.hpp"
 #include "CheckedStm32TimerAdapter.hpp"
 #include "CheckedStm32PwmAdapter.hpp"
+#include "CheckedStm32CaptureAdapter.hpp"
+#include "CheckedAcceptedInputs.hpp"
 #include "CheckedTimedModule.hpp"
 #include "CheckedClockSource.hpp"
 #include "CheckedIrqSource.hpp"
@@ -24,7 +26,7 @@ struct Port { uint32_t index,base,size;LqStGpioConfig reset; };
 struct Signals {
     std::array<LqStGpio,9> gpio{};LqStExti exti{};LqStRcc rcc{};std::array<bool,7> published{};
     std::array<std::array<LqStTimerOutput,16>,9> af{};
-    bool inputsDirty=true,irqDirty=true,withRcc=false,withAf=false;
+    bool inputsDirty=true,irqDirty=true,captureDirty=true,withRcc=false,withAf=false;
     virtual ~Signals()=default;virtual void refreshAf() {}
 };
 struct TimerConfig {uint32_t base,size,index,bits,gate,irq,owner;};
@@ -57,7 +59,7 @@ class Module final:public QemuModule {
     }
 public:
     Module(const Port& p,std::shared_ptr<Signals> signals):QemuModule(ModuleKind::Gpio,p.index,p.base,uint64_t(p.base)+p.size-1),m_signals(std::move(signals)),m_gpio(m_signals->gpio[p.index]){lq_st_gpio_init(&m_gpio,p.reset);}
-    void reset() override {lq_st_gpio_reset(&m_gpio);m_signals->inputsDirty=true;}
+    void reset() override {lq_st_gpio_reset(&m_gpio);m_signals->inputsDirty=m_signals->captureDirty=true;}
     uint64_t readRegister(uint64_t a) override {
         if(!owns(a) || a%4 || a-memStart()>0x24)throw std::runtime_error("STM32 GPIO read outside implemented registers");
         if(m_signals->withRcc && !lq_st_rcc_gpio_access(&m_signals->rcc,index()))return 0;
@@ -68,12 +70,12 @@ public:
         if(m_signals->withRcc && !lq_st_rcc_gpio_access(&m_signals->rcc,index()))return;
         if(!owns(a) || !lq_st_gpio_write(&m_gpio,static_cast<uint32_t>(a-memStart()),4,static_cast<uint32_t>(v)))throw std::runtime_error("STM32 GPIO write outside implemented registers");
         if(m_signals->withAf)m_signals->refreshAf();
-        m_signals->inputsDirty=true;
+        m_signals->inputsDirty=m_signals->captureDirty=true;
     }
     bool isOutputEnabled(uint32_t bit) const override {return pad(bit).enabled;}
     bool outputLevel(uint32_t bit) const override {return pad(bit).high;}
     PullState pullState(uint32_t bit) const override {const unsigned p=lq_st_gpio_pad(&m_gpio,bit).pull;return p==1?PullState::Up:p==2?PullState::Down:PullState::None;}
-    void setInputLevel(uint32_t bit,bool v) override {const auto old=m_gpio.pads;lq_st_gpio_input(&m_gpio,bit,v);if(old!=m_gpio.pads)m_signals->inputsDirty=true;}
+    void setInputLevel(uint32_t bit,bool v) override {const auto old=m_gpio.pads;lq_st_gpio_input(&m_gpio,bit,v);if(old!=m_gpio.pads)m_signals->inputsDirty=m_signals->captureDirty=true;}
 };
 struct Block {uint32_t base=0,size=0;};
 class ExtiModule final:public QemuModule {
@@ -159,7 +161,7 @@ public:
     void writeRegisterAt(uint64_t a,uint64_t value,uint64_t now) override {
         auto& t=m_signals->timers[m_slot].model;
         if(!owns(a) || !lq_st_timer_write(&t,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),now))throw std::runtime_error("unsupported checked timer control");
-        m_signals->refreshAf();m_signals->irqDirty=true;
+        m_signals->refreshAf();m_signals->irqDirty=m_signals->captureDirty=true;
     }
     uint64_t nextWakeupDelayNs(uint64_t now) const override {
         if(m_signals->stopped)return kNoWakeup;
@@ -172,14 +174,15 @@ public:
         m_signals->refreshAf();m_signals->irqDirty=true;
     }
 };
-class Adapter final:public IMcuAdapter,public CheckedIrqSource,public CheckedClockSource {
+class Adapter final:public IMcuAdapter,public CheckedIrqSource,public CheckedClockSource,public CheckedAcceptedInputs {
     std::string m_name;std::vector<Port> m_ports;std::vector<MemoryRegion> m_regions;std::vector<PinMapping> m_pins;
     bool m_withExti,m_withRcc;Block m_syscfg,m_exti,m_rcc;std::array<uint32_t,7> m_irqs{};mutable std::weak_ptr<Signals> m_signals;
     bool m_dynamic;LqStRccClockConfig m_clockConfig{};uint32_t m_clockIrq=0;mutable std::weak_ptr<ClockSignals> m_clockSignals;
     std::vector<TimerConfig> m_timers;uint32_t m_timerMask=0;
     bool m_withAf;std::vector<AfRoute> m_afRoutes;
+    bool m_withCapture;
 public:
-    explicit Adapter(std::span<const uint8_t> descriptor,bool exti=false,bool rcc=false,bool dynamic=false,bool timers=false,bool af=false):m_withExti(exti),m_withRcc(rcc),m_dynamic(dynamic),m_withAf(af) {
+    explicit Adapter(std::span<const uint8_t> descriptor,bool exti=false,bool rcc=false,bool dynamic=false,bool timers=false,bool af=false,bool capture=false):m_withExti(exti),m_withRcc(rcc),m_dynamic(dynamic),m_withAf(af),m_withCapture(capture) {
         LqChipView view{};if(!lq_chip_open(&view,descriptor.data(),descriptor.size()))throw std::runtime_error("invalid GPIO chip descriptor");
         m_name=lq_chip_name(&view);std::set<unsigned> ports;
         for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){
@@ -360,11 +363,31 @@ public:
             for(unsigned i=0;i<9;++i)if((s->effects.gpio_reset>>i)&1)lq_st_gpio_reset(&s->gpio[i]);
             if(s->effects.syscfg_reset)lq_st_exti_route_reset(&s->exti);
             s->refreshAf();
-            s->inputsDirty=true;s->irqDirty=true;
+            s->inputsDirty=true;s->irqDirty=s->captureDirty=true;
         }
         s->prepared=s->planned=false;
     }
     void stopClock() override {if(auto s=m_clockSignals.lock()){s->stopped=true;s->planned=s->prepared=false;}}
+    bool usesAcceptedInputs() const override {return m_withCapture;}
+    bool acceptInputs(uint64_t at) override {
+        auto s=m_clockSignals.lock();if(!m_withCapture || !s || s->stopped || !s->captureDirty)return false;
+        if(s->planned || s->prepared)throw std::logic_error("accepted inputs during RCC transaction");
+        for(size_t i=0;i<s->timers.size();++i){
+            const auto& current=s->timers[i].model;uint8_t valid=0,levels=0,needed=0;
+            for(unsigned c=0;c<4;++c){const unsigned selection=(current.ccmr[c/2]>>(8*(c%2)))&3;if(selection)needed|=static_cast<uint8_t>(1u<<(selection==2?(c^1):c));}
+            for(const auto& route:s->routes){
+                if(route.timer!=i || !(needed&(1u<<route.channel)))continue;
+                const auto& gpio=s->gpio[route.port];
+                if(((gpio.moder>>(2*route.pin))&3)!=2 || ((gpio.afr[route.pin/8]>>(4*(route.pin%8)))&15)!=route.af)continue;
+                if(valid&(1u<<route.channel))throw std::runtime_error("ambiguous timer TI input pads");
+                valid|=static_cast<uint8_t>(1u<<route.channel);if(gpio.pads&(1u<<route.pin))levels|=static_cast<uint8_t>(1u<<route.channel);
+            }
+            auto& candidate=s->candidateTimers[i];candidate=current;
+            if(!lq_st_timer_inputs(&candidate,valid,levels,at))throw std::overflow_error("timer accepted input domain exceeded");
+        }
+        for(size_t i=0;i<s->timers.size();++i)s->timers[i].model=s->candidateTimers[i];
+        s->captureDirty=false;s->irqDirty=true;s->refreshAf();return true;
+    }
 };
 }
 std::unique_ptr<IMcuAdapter> makeCheckedStm32GpioAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor);}
@@ -373,4 +396,5 @@ std::unique_ptr<IMcuAdapter> makeCheckedStm32RccAdapter(std::span<const uint8_t>
 std::unique_ptr<IMcuAdapter> makeCheckedStm32ClockAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true);}
 std::unique_ptr<IMcuAdapter> makeCheckedStm32TimerAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true);}
 std::unique_ptr<IMcuAdapter> makeCheckedStm32PwmAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true,true);}
+std::unique_ptr<IMcuAdapter> makeCheckedStm32CaptureAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true,true,true);}
 }

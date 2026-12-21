@@ -132,6 +132,9 @@ public:
      * tensões entregues valem (analogHorizonNs). `settled`: nada além da integração mudou neste passo.
      * Sem nada a integrar, `noteAnalogStep(0, 0, true)`: só um evento as muda. */
     void noteAnalogStep(uint64_t previousNs, uint64_t nowNs, bool settled);
+    // Owner, with Core mutex held, after acceptance and final convergence.
+    // Checked capture models only; no native CPU call in this boundary.
+    void acceptCheckedInputs(uint64_t atNs);
 
     /** Agrega a saúde do adaptador (`create`/`build_launch_args`/`get_memory_regions`/
      * `get_pin_map`/`create_modules`, ver `NativeMcuAdapterProxy`) com a de cada módulo concreto
@@ -405,6 +408,7 @@ public:
 
 private:
     std::unique_ptr<CheckedMcuRuntime> m_checkedRuntime;
+    std::atomic<bool> m_hasAcceptedCheckedInputs{false};
     std::atomic<uint64_t> m_checkedVirtualTimeNs{0};
     class CheckedRuntime;
     /** PERF-12 (docs/33-plano-revisao-arquitetural-core.md, alternativa C): sobrevive à destruição

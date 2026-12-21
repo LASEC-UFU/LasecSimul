@@ -22,7 +22,10 @@ def main():
     parser.add_argument('--dist', type=Path, required=True)
     parser.add_argument('--timers', action='store_true')
     parser.add_argument('--pwm', action='store_true')
+    parser.add_argument('--capture', action='store_true')
     args = parser.parse_args()
+    if args.capture:
+        args.pwm = True
     if args.pwm:
         args.timers = True
     root = Path(__file__).resolve().parents[2]
@@ -43,7 +46,7 @@ def main():
         shutil.copyfile(p, target)
         manifest.append({'path': relative, 'sha256': sha(p)})
     (dist / 'inputs.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    report = {'kind': 'own-stm32-pwm' if args.pwm else 'own-stm32-timer' if args.timers else 'own-stm32-rcc-clock', 'sourceBindings': manifest,
+    report = {'kind': 'own-stm32-capture' if args.capture else 'own-stm32-pwm' if args.pwm else 'own-stm32-timer' if args.timers else 'own-stm32-rcc-clock', 'sourceBindings': manifest,
               'commands': [], 'passed': False,
               'limitations': ['model-only campaign; no Core MMIO/CPU clock transaction exercised here',
                               'nominal configurable readiness, no analog startup claim',
@@ -71,7 +74,7 @@ def main():
         oracle = dist/'oracle.txt'
         oracle.write_bytes(('\n'.join(lines)+'\n').encode())
         report['oracle'] = {'path': str(oracle), 'sha256': sha(oracle), 'seed': 402, 'cases': len(lines)}
-        report['timerLimitations'] = ['edge-aligned output/compare; no input capture/center-aligned/slave/TRGO/DMA'] if args.pwm else ['counter-model campaign; output/capture functions not exercised here']
+        report['timerLimitations'] = ['nominal sampled input capture; no silicon CDC latency/center-aligned/slave/TRGO/DMA'] if args.capture else ['edge-aligned output/compare; no input capture/center-aligned/slave/TRGO/DMA'] if args.pwm else ['counter-model campaign; output/capture functions not exercised here']
 
     def command(argv, stdin=None):
         log = dist / f'command-{len(report["commands"]):02d}.log'
@@ -90,9 +93,10 @@ def main():
         command(['cmake', '--build', build, '--parallel', '2', '--target',
                  'st_gpio_test', 'st_exti_test', 'st_rcc_test', 'st_rcc_clock_test',
                  *(['tick_clock_test','st_timer_test'] if args.timers else []),
-                 *(['st_timer_pwm_test'] if args.pwm else [])])
+                 *(['st_timer_pwm_test'] if args.pwm else []),
+                 *(['st_timer_capture_test'] if args.capture else [])])
         command(['ctest', '--test-dir', build, '--output-on-failure',
-                 '-R', '^(st_(gpio|exti|rcc|rcc_clock|timer|timer_pwm)|tick_clock)_test$' if args.timers else '^st_(gpio|exti|rcc|rcc_clock)_test$'])
+                 '-R', '^(st_(gpio|exti|rcc|rcc_clock|timer|timer_pwm|timer_capture)|tick_clock)_test$' if args.timers else '^st_(gpio|exti|rcc|rcc_clock)_test$'])
         command([build / 'st_rcc_clock_test.exe'])
         if oracle:
             command([build/'tick_clock_test.exe','oracle'],stdin=oracle)
@@ -100,6 +104,8 @@ def main():
             assert sha(oracle) == report['oracle']['sha256']
         if args.pwm:
             command([build/'st_timer_pwm_test.exe'])
+        if args.capture:
+            command([build/'st_timer_capture_test.exe'])
         command([sys.executable, source / 'tools/compile_chip.py', source / 'chips/stm32f405-clock.xml',
                  '--format', '3', '--output', dist / 'clock-profile.lqchip', '--summary', dist / 'clock-profile.json'])
         spec = importlib.util.spec_from_file_location('frozen_chip_compiler', source / 'tools/compile_chip.py')
@@ -125,6 +131,8 @@ def main():
             artifacts.extend((build/'tick_clock_test.exe',build/'st_timer_test.exe',oracle))
         if args.pwm:
             artifacts.append(build/'st_timer_pwm_test.exe')
+        if args.capture:
+            artifacts.append(build/'st_timer_capture_test.exe')
         report['artifacts'] = [{'path': str(p), 'sha256': sha(p)} for p in artifacts]
         report['passed'] = True
     except Exception as error:

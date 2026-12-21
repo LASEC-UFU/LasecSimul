@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM e saídas AF ligados experimentalmente ao Core; captura, demais funções/periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM, captura e rotas AF ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -10675,3 +10675,70 @@ seguem pendentes. Também permanecem os critérios globais de fila/lifecycle,
 licenças, equivalência temporal em silício e desempenho sustentado. A passagem
 dos seis fatores é prova funcional em tempo virtual, sem aceite de vazão 3x
 do sistema inteiro. As etapas continuam abertas.
+
+## Captura STM32 a partir do estado elétrico aceito — 21/12/2026
+
+O perfil experimental `stm32f405-capture.xml` acrescenta captura TIM2/TIM3
+às rotas AF usadas por PWM. O modelo próprio `st_timer` implementa TI
+direto/pareado, os 16 filtros, CKD /1, /2 e /4, ICPSC /1, /2, /4 e /8,
+bordas positiva/negativa/ambas e overcapture. CCR é somente leitura em captura;
+sua leitura limpa CCxIF e preserva CCxOF, que é W0C. CCxS fica protegido
+enquanto CCxE estiver habilitado. As referências são o
+[RM0090, captura de entrada](https://www.st.com.cn/resource/en/reference_manual/rm0090-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=610)
+e a [tabela de filtros](https://www.st.com/resource/zh/reference_manual/DM00031020.pdf#page=693).
+ICF=0 usa amostragem em fDTS: um pulso entre amostras não cria captura.
+O modelo usa amostragem nominal, sem atraso adicional de sincronização do silício.
+
+A sessão fornece os pads depois de o passo elétrico ser aceito e a
+convergência final terminar. O hook privado `CheckedAcceptedInputs` atualiza
+modelos e deadlines sob os locks do Core/componente, sem chamar a CPU nativa.
+Valores provisórios que mudam antes dessa confirmação não produzem bordas.
+Falhas são propagadas na próxima fronteira de CPU, fora desses locks.
+A ABI pública de plugins não muda. Duas rotas AF simultâneas para a mesma
+TI são recusadas; não se inventa uma combinação elétrica entre pads.
+
+O firmware usa PA0 como entrada AF1, CC1 direto em subida e CC2 pareado em
+descida. Há variantes com filtro N=8, prescaler /2 e ambas as bordas com
+overcapture. Um pulso de 10 ns precede três pulsos válidos. O clock do timer
+muda de 16 para 8 MHz sem alterar a CPU de 16 MHz; a primeira ISR o retorna
+a 16 MHz, inclusive durante a qualificação do filtro na variante N=8.
+`checked_capture_oracle.py` enumera os instantes de amostragem com `Fraction`
+a partir das transições RCC observadas, conferindo CNT/CCR e IRQ sem usar
+os deadlines calculados pelo IP. A comparação entre fatores de execução usa
+os mesmos timestamps virtuais, conforme a exigência global para MCU, FPGA,
+CLP e instrumentos.
+
+Passaram **298 casos Core**: as **243 regressões anteriores** e **55 novos**
+(um IP, 48 execuções positivas com circuito, duas paradas, duas recusas de
+rotas ambíguas e duas recusas legadas). Os traces normalizados são idênticos
+em **1/1,5/2/2,5/3/Livre**, nas origens **0/1234 ns**. A captura normal
+produz CCR **66/86/150/182/246/278**. Com N=8, a primeira captura é em
+**10937 ns**, com CCR=73; a descida, já retimada durante a qualificação,
+fica em **12688 ns**, com CCR=89. Overcapture substitui CCR=66 por **67**
+em **10187 ns**, preservando CC1OF até a limpeza explícita. A publicação
+observada das IRQs ficou a até **1 ns** dos deadlines nominais neste ensaio.
+
+O teste frio confirma que uma transição provisória não aceita não captura,
+AF incorreta não alimenta TI e a leitura de CCR limpa IF. Parar antes dos
+pulsos retira os buffers e deixa callbacks antigos inertes. Dois casos do
+caminho comum atualizado também passaram contra a DLL histórica sem API
+de clock. A primeira campanha reteve dez falhas do teste frio por leitura
+sem timestamp; foi corrigida somente a chamada do teste para a interface
+temporal exigida, antes das campanhas aprovadas.
+
+As três campanhas C passaram, com **6.377 verificações de captura** por
+execução, além das regressões de contador/PWM e do oráculo de clock.
+O build Core final congelou **894 entradas** e reutilizou **112 objetos**;
+o snapshot C aceito tem **498 entradas**. O pacote
+`2026-12-21-arm-core-stm32-capture-{campaign.json,evidence.zip}` retém
+**322 casos Core**, incluindo a campanha inicial reprovada e os dois casos
+contra o provider antigo, três campanhas C e os oráculos/metadados/logs.
+Os arquivos completos de fontes congeladas permanecem locais. A DLL
+candidata `f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2`,
+suas fontes vinculadas e os cinco hashes protegidos foram preservados.
+
+Continuam pendentes centro alinhado, slave/encoder/clock externo, TRGO/DMA,
+demais periféricos, reset completo, catálogo/UI e segundo chip. Permanecem
+abertos os aceites globais de lifecycle/fila, licenças, equivalência temporal
+em silício e vazão sustentada. Esta integração não encerra a etapa 9 nem
+comprova aceleração sustentada de 3x do sistema inteiro.
