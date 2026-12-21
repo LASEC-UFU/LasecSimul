@@ -15,9 +15,39 @@ struct LqTcgArmMapping {
     LqTcgHostRegion io_region;
     uint32_t base, size;
     unsigned access;
+    LqTcgArmMapRetirement *retirement;
+    void (*release_storage)(void *);
     struct LqTcgArmMapping *next;
 };
 static __thread LqTcgArmMap *owner_maps;
+
+static void map_reclaimed(LqTcgArmMapRetirement *receipt)
+{
+    qatomic_store_release(&receipt->state, 2);
+}
+static void mapping_free(void *object)
+{
+    LqTcgArmMapping *region = (void *)object;
+    LqTcgArmMapRetirement *receipt = region->retirement;
+    void (*release)(void *) = region->release_storage;
+    /* QOM finalized child MRs and queued their RAMBlocks before this hook.
+     * Preserve the actual allocator chosen by QOM, and finish metadata free
+     * before publishing the last-region callback, even on another thread. */
+    release(object);
+    if (receipt && qatomic_fetch_dec(&receipt->pending) == 1)
+        call_rcu(receipt, map_reclaimed, rcu);
+}
+
+bool lq_tcg_arm_map_bound(const LqTcgHostIo *io)
+{
+    for (LqTcgArmMap *at = owner_maps; at; at = at->next)
+        if (at->io == io) return true;
+    return false;
+}
+bool lq_tcg_arm_map_reclaimed(const LqTcgArmMapRetirement *receipt)
+{
+    return receipt && qatomic_load_acquire(&receipt->state) == 2;
+}
 
 static void register_mapping_type(void)
 {
@@ -79,6 +109,8 @@ int lq_tcg_arm_map_add(LqTcgArmMap *map, uint32_t base, uint32_t size,
         return -EEXIST;
     }
     LqTcgArmMapping *region = (void *)object_new(TYPE_LQ_TCG_MAPPING);
+    region->release_storage = OBJECT(region)->free;
+    OBJECT(region)->free = mapping_free;
     region->base = base;
     region->size = size;
     region->access = access;
@@ -136,6 +168,21 @@ int lq_tcg_arm_map_destroy(LqTcgArmMap *map)
     }
     *link = map->next;
     *map = (LqTcgArmMap) {0};
+    return 0;
+}
+
+int lq_tcg_arm_map_destroy_tracked(LqTcgArmMap *map, LqTcgArmMapRetirement *receipt)
+{
+    if (!receipt || !owner(map) || !map->registered) return -EINVAL;
+    if (qatomic_read(&receipt->state)) return -EBUSY;
+    unsigned count = 0;
+    for (LqTcgArmMapping *at = map->regions; at; at = at->next) ++count;
+    receipt->pending = count;
+    qatomic_set(&receipt->state, 1);
+    for (LqTcgArmMapping *at = map->regions; at; at = at->next) at->retirement = receipt;
+    int result = lq_tcg_arm_map_destroy(map);
+    assert(!result);
+    if (!count) call_rcu(receipt, map_reclaimed, rcu);
     return 0;
 }
 

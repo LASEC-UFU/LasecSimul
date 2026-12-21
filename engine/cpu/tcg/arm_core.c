@@ -18,6 +18,7 @@
 #include "target/arm/cpu.h"
 #include "arm_core.h"
 #include "arm_run.h"
+#include "arm_map.h"
 #include "arm_address_space.h"
 #include "arm_retire_tcg.h"
 #include "lqemu/rcu-lifecycle.h"
@@ -131,7 +132,7 @@ int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *core, LqTcgArmRunner *runner)
         return core->retired_runner == runner ? 0 : -EINVAL;
     }
     LqTcgHostIo *io = runner->io;
-    if (!io || io->cpu != cpu || io->active || qatomic_read(&cpu->running) ||
+    if (!io || io->cpu != cpu || io->active || lq_tcg_arm_map_bound(io) || qatomic_read(&cpu->running) ||
         !cpu_work_list_empty(cpu)) return -EBUSY;
     SysTickState *systick = &system->systick[M_REG_NS];
     MemoryRegion *regions[] = {

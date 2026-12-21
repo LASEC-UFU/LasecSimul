@@ -21,7 +21,7 @@ def main():
                                            'as-keep-listener','as-skip-commit','as-early-completion',
                                            'fiber-skip-stop','cpu-skip-flush','cpu-keep-registration',
                                            'cpu-early-completion','cpu-skip-mpu','graph-ignore-core-pin',
-                                           'graph-ignore-clock-pin','graph-keep-devices','graph-keep-container','runtime-skip-join','runtime-skip-code','runtime-skip-contexts'],default='normal')
+                                           'graph-ignore-clock-pin','graph-keep-devices','graph-keep-container','runtime-skip-join','runtime-skip-code','runtime-skip-contexts','map-ignore-binding','map-early-completion','map-no-receipt'],default='normal')
     parser.add_argument('--retire-devices',action='store_true')
     parser.add_argument('--retire-address-spaces',action='store_true')
     parser.add_argument('--owner-fiber',action='store_true')
@@ -29,9 +29,11 @@ def main():
     parser.add_argument('--no-debug-seed',action='store_true')
     parser.add_argument('--dispose-graph',action='store_true')
     parser.add_argument('--release-runtime',action='store_true')
+    parser.add_argument('--owned-mappings',action='store_true')
     args=parser.parse_args()
+    args.owned_mappings=args.owned_mappings or args.control.startswith('map-')
     args.release_runtime=args.release_runtime or args.control.startswith('runtime-')
-    args.dispose_graph=args.dispose_graph or args.release_runtime or args.control.startswith('graph-')
+    args.dispose_graph=args.dispose_graph or args.owned_mappings or args.release_runtime or args.control.startswith('graph-')
     args.retire_cpu=args.retire_cpu or args.dispose_graph or args.control.startswith('cpu-')
     if args.no_debug_seed and not args.retire_cpu:raise ValueError('debug seed switch requires CPU retirement')
     args.owner_fiber=args.owner_fiber or args.retire_cpu or args.control.startswith('fiber-')
@@ -49,7 +51,7 @@ def main():
     entry=next(e for e in entries if e['file'].replace('\\','/').endswith('/target/arm/cpu.c'))
     native_sources={}
     native_paths={}
-    for name in ('target/arm/cpu.c','hw/arm/armv7m.c','system/main.c','system/physmem.c','accel/tcg/tb-maint.c'):
+    for name in ('target/arm/cpu.c','hw/arm/armv7m.c','system/main.c','system/physmem.c','accel/tcg/tb-maint.c','target/arm/tcg/tlb_helper.c'):
         record=inventory['sources'][name]
         if len(record['objects'])!=1 or objects.count(record['objects'][0])!=1:
             raise ValueError('native source must have one linked object: '+name)
@@ -61,9 +63,10 @@ def main():
         native_paths[name]=path
     dist.mkdir(parents=True,exist_ok=False)
     source=own/'arm_core.c'
-    if args.control!='normal' and not args.control.startswith(('as-','fiber-','runtime-')) and args.control!='cpu-skip-flush':
+    if args.control!='normal' and not args.control.startswith(('as-','fiber-','runtime-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
         text=source.read_text()
         anchor,replacement={
+            'map-ignore-binding':(' || lq_tcg_arm_map_bound(io)',''),
             'wrong-model':('ARM_CPU_TYPE_NAME("cortex-m4")','ARM_CPU_TYPE_NAME("cortex-m3")'),
             'double-clock':('1000000000000.0 / cfg->clock_hz','2000000000000.0 / cfg->clock_hz'),
             'keep-timer':('ptimer_free(systick->ptimer);','/* Negative control: leave the live timer queued. */'),
@@ -119,11 +122,27 @@ def main():
         text=runtime.read_text()
         if text.count(anchor)!=1:raise ValueError('runtime anchor not unique')
         runtime=dist/'runtime-control.c';runtime.write_text(text.replace(anchor,replacement,1))
-    units=[fixture,source,runtime]+[
-        own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c']]+[native_unit,tb_unit]
+    mapping=own/'arm_map.c'
+    if args.control in ('map-early-completion','map-no-receipt'):
+        text=mapping.read_text()
+        anchor,replacement={
+            'map-early-completion':('int result = lq_tcg_arm_map_destroy(map);',
+                                     'qatomic_set(&receipt->state, 2); /* Deliberately complete before views retire. */\n    int result = lq_tcg_arm_map_destroy(map);'),
+            'map-no-receipt':('if (receipt && qatomic_fetch_dec(&receipt->pending) == 1)',
+                              'if (false && receipt && qatomic_fetch_dec(&receipt->pending) == 1)'),
+        }[args.control]
+        if text.count(anchor)!=1:raise ValueError('map receipt anchor not unique')
+        mapping=dist/'mapping-control.c';mapping.write_text(text.replace(anchor,replacement,1))
+    tlb_glue=own/'arm_map_fault.inc'
+    tlb_unit=dist/'tlb-composed.c'
+    tlb_unit.write_text('#include "'+native_paths['target/arm/tcg/tlb_helper.c'].as_posix()+'"\n'
+                        '#include "'+tlb_glue.as_posix()+'"\n')
+    units=[fixture,source,runtime,mapping]+[
+
+        own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c']]+[native_unit,tb_unit,tlb_unit]
     inputs={p:p.read_bytes() for p in units+[own/n for n in [
         'arm_core.h','prepared_run.h','host_io.h','exit_gate.h','arm_run.h','arm_irq.h','arm_reset.h',
-        'arm_address_space.h','arm_retire_tcg.h','runtime_shutdown.h']]+[Path(__file__),as_glue,tb_glue,*native_paths.values()]}
+        'arm_address_space.h','arm_retire_tcg.h','runtime_shutdown.h','arm_map.h']]+[Path(__file__),as_glue,tb_glue,tlb_glue,*native_paths.values()]}
     compiled=[];commands=[]
     for i,path in enumerate(units):
         obj=dist/f'unit-{i}.obj'
@@ -137,18 +156,21 @@ def main():
     old_physmem=native_sources['system/physmem.c']['object']
     old_tb=native_sources['accel/tcg/tb-maint.c']['object']
     objects[objects.index(main_obj[0])]=str(compiled[0])
-    objects[objects.index(old_physmem)]=str(compiled[-2])
-    objects[objects.index(old_tb)]=str(compiled[-1])
-    objects += [str(p) for p in compiled[1:-2]]
+    objects[objects.index(old_physmem)]=str(compiled[-3])
+    objects[objects.index(old_tb)]=str(compiled[-2])
+    old_tlb=native_sources['target/arm/tcg/tlb_helper.c']['object']
+    objects[objects.index(old_tlb)]=str(compiled[-1])
+    objects += [str(p) for p in compiled[1:-3]]
     rsp=dist/'core.rsp';rsp.write_text(' '.join(shlex.quote(p) for p in objects))
     block=re.search(r'^build qemu-system-arm\.exe: [^\n]+\n((?: [^\n]*\n)*)',(base/'build.ninja').read_text(),re.M)
     flags=shlex.split(re.search(r'^ LINK_ARGS = (.+)$',block[1],re.M)[1])
     link_map=dist/'core-test.map'
     exe=dist/'core-test.exe';link=['cc','-m64','@'+str(rsp),*flags,'-Wl,--wrap=tcg_cpu_exec',
                                  '-Wl,--wrap=g_free','-Wl,--wrap=qemu_vfree','-Wl,--wrap=rcu_unregister_thread','-Wl,--wrap=qemu_thread_create','-Wl,--wrap=qemu_thread_join',
+                                 '-Wl,--wrap=arm_cpu_tlb_fill_align','-Wl,--defsym=__wrap_arm_cpu_tlb_fill_align=lq_tcg_arm_map_tlb_fill',
                                  '-Wl,-Map,'+str(link_map),'-o',str(exe)]
     subprocess.run(link,cwd=base,check=True)
-    if any(obj in link_map.read_text() for obj in (main_obj[0],old_physmem,old_tb)):
+    if any(obj in link_map.read_text() for obj in (main_obj[0],old_physmem,old_tb,old_tlb)):
         raise ValueError('replaced native object still linked')
     for p in base.glob('*.dll'):shutil.copy2(p,dist/p.name)
     runs=[]
@@ -166,6 +188,7 @@ def main():
                            LASECSIMUL_LQEMU_CORE_DISPOSE_TRACE=str(int(args.dispose_graph)),
                            LASECSIMUL_LQEMU_CORE_RETIRE_CPU=str(int(args.retire_cpu)),
                            LASECSIMUL_LQEMU_CORE_RELEASE_RUNTIME=str(int(args.release_runtime)),
+                           LASECSIMUL_LQEMU_CORE_OWNED_MAPPINGS=str(int(args.owned_mappings)),
                            **{name:str(int(args.release_runtime)) for name in (
                                'LASECSIMUL_LQEMU_DRAIN_THROUGH_IO','LASECSIMUL_LQEMU_IO_CLEANUP',
                                'LASECSIMUL_LQEMU_RCU_STOP','LASECSIMUL_LQEMU_TCG_RELEASE',
@@ -195,7 +218,10 @@ def main():
                'graph-keep-container':'!core && qatomic_read(&observed_free[4])==1',
                'runtime-skip-join':'lq_tcg_runtime_shutdown(&result)==-EBUSY && !result.callbacks_joined',
                'runtime-skip-code':'!tcg_code_gen_epilogue && !tcg_init_ctx.code_gen_buffer',
-               'runtime-skip-contexts':'!tcg_qemu_tb_exec && !tcg_ctx'}.get(args.control)
+               'runtime-skip-contexts':'!tcg_qemu_tb_exec && !tcg_ctx',
+               'map-ignore-binding':'lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY',
+               'map-early-completion':'!lq_tcg_arm_map_reclaimed(&map_retirement)',
+               'map-no-receipt':': lq_tcg_arm_map_reclaimed(&map_retirement)'}.get(args.control)
         retired='ARM core devices: registrations=4 retired=4 timer=cancelled clocks=3 irq=2 overlays=6 late=10000 cpu=retained' in output
         as_retired='ARM core AS: spaces=1 slotsFreed=1 storageFreed=1 heldReader=1 reclaimed=1 cpu=retained' in output
         fiber_exited=('ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu='+
@@ -204,13 +230,14 @@ def main():
         graph_freed='ARM core graph: containerFreed=1 clocksFreed=3 irqFreed=1 retainedView=refused externalPins=refused slot=cleared backing=caller' in output
         backing_freed='ARM core backing: regions=3 ramBlocksFreed=2 hostBuffersFreed=2 preallocatedPreserved=1' in output
         runtime_freed='ARM core runtime: rcuJoined=1 foreignReader=refused codeUnmapped=1 contextsReleased=1 repeated=1' in output
+        mapping_freed='ARM core owned map: regions=3 metadataFreed=3 heldView=1 registryDetached=1 emptyRegistry=refused' in output
         ok=(run.returncode==0 and bool(marker) and int(marker[1])>=77 and
             retired==retire and as_retired==retire_as and fiber_exited==args.owner_fiber and
             cpu_freed==args.retire_cpu and graph_freed==args.dispose_graph and backing_freed==args.dispose_graph and
-            runtime_freed==args.release_runtime and int(marker[2])==int(not args.retire_cpu)) if args.control=='normal' else run.returncode!=0 and fault in output
+            mapping_freed==args.owned_mappings and runtime_freed==args.release_runtime and int(marker[2])==int(not args.retire_cpu)) if args.control=='normal' else run.returncode!=0 and fault in output
         runs.append(dict(clock=clock,passed=ok,returncode=run.returncode,command=command,output=output,
                          checks=int(marker[1]) if marker else 0,devicesRetired=retired,addressSpacesRetired=as_retired,
-                         ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,expectedFault=fault))
+                         ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,mappingsFreed=mapping_freed,expectedFault=fault))
         print(clock,args.control,'passed' if ok else 'FAILED',output[-1800:],flush=True)
     if any(p.read_bytes()!=b for p,b in inputs.items()):raise ValueError('source changed during test')
     for p,data in inputs.items():
@@ -219,12 +246,12 @@ def main():
         raise ValueError('accepted producer changed')
     result=dict(passed=all(r['passed'] for r in runs),control=args.control,retireDevices=retire,
                 retireAddressSpaces=retire_as,ownerFiber=args.owner_fiber,retireCpu=args.retire_cpu,
-                debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,runs=runs,commands=commands,
+                debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,ownedMappings=args.owned_mappings,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},
                 originalCoreSourceSha256=sha(own/'arm_core.c'),executableSha256=sha(exe),
                 baseIdentity=identity,acceptanceSha256=sha(args.acceptance),inventorySha256=sha(args.inventory),
                 nativeSources=native_sources,removedMain=main_obj[0],replacedPhysmem=old_physmem,
-                replacedTbMaint=old_tb,linkMapSha256=sha(link_map),
+                replacedTbMaint=old_tb,replacedArmTlb=old_tlb,linkMapSha256=sha(link_map),
                 baseObjectsSha256=hashlib.sha256(json.dumps(before,sort_keys=True).encode()).hexdigest(),
                 scope='Bootstrap a private ARMv7M core and address space without instantiating legacy STM32. '
                       'Real Thumb/MMIO timestamps/IRQ/WFI/power reset, invalid configuration preflight and fresh discard. '
@@ -234,6 +261,7 @@ def main():
                       'Optional reference-guarded graph disposal with retained real FlatView and heap-free observation. '
                       'Caller-owned preallocated RAM wrappers/blocks/buffers are also retired after a held RCU reader. '
                       'Optional terminal RCU/TCG code/context shutdown after coordinated native I/O-owner detach. '
+                      'Optional owned map integration on the private CPU AS through execution and registered-empty-map retirement. '
                       'Other global roots and partially failed realization remain outside complete destroy/rollback, '
                       'public CPU table, Core integration, descriptor MCU, licensing exclusion or speed acceptance.')
     args.output.write_text(json.dumps(result,indent=2)+'\n')

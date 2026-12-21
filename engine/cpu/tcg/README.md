@@ -760,3 +760,35 @@ e repetição. Controles: `runtime-skip-join`, `runtime-skip-code` e
 `runtime-skip-contexts`. Agregador: `analyze_arm_core_runtime.py --prefix
 <prefixo> --output <json>`. Outras raízes globais, unload arbitrário, rollback,
 reinício, tabela pública e aceite da integração no Core continuam abertos.
+
+O probe `--owned-mappings` instala flash, RAM e MMIO pelo `arm_map.c` no
+espaço privado, após realizar a CPU; o reset seguinte lê os vetores dessas
+regiões. O TLB helper preserva as permissões do mapa e do MPU nativo. A
+composição substitui a unidade TLB por sua fonte aceita mais a ponte de
+fault existente, sem substituir o binário de produção.
+
+`lq_tcg_arm_map_bound(io)` consulta o registro da thread dona, incluindo
+mapas sem regiões. A quiescência do core recusa esse registro: é necessário
+destruí-lo antes de invalidar o vínculo de CPU/IO. Isso evita deixar uma
+entrada TLS apontando para um contexto cujo core foi liberado.
+
+`lq_tcg_arm_map_destroy_tracked(map, receipt)` retira os mapeamentos e esse
+registro, e permite acompanhar a liberação. O recibo separado começa zerado
+e precisa continuar vivo até `lq_tcg_arm_map_reclaimed(receipt)`. Cobre apenas
+as regiões presentes na chamada, não regiões removidas anteriormente. Uma
+FlatView ou referência QOM externa adia o resultado. Os buffers continuam
+emprestados; IO e buffers devem permanecer vivos, com produtores parados.
+
+O hook de armazenamento de cada região preserva o allocator escolhido pelo
+QOM. Depois de finalizar seus filhos MR e liberar os metadados, a última
+região agenda o recibo, atrás dos callbacks de RAMBlock já enfileirados.
+Uma única chamada de `drain_call_rcu` não cobre callbacks recursivos: consulte
+o recibo, sem esperar com BQL retido. O teste conserva uma FlatView e um pin
+externo de RAM, observa os três frees de metadados e dois de RAMBlock, e só
+então libera os buffers do chamador.
+
+Controles: `map-ignore-binding`, `map-early-completion`, `map-no-receipt`.
+Agregador: `analyze_arm_core_map.py --prefix <prefixo> --output <json>`.
+Esse encadeamento de componentes ainda não publica a tabela `tcg-arm`, nem
+resolve rollback/recriação, descritor do MCU, integração completa no Core,
+auditoria de licenças ou aceite global das velocidades.

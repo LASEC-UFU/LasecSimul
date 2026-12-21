@@ -7892,3 +7892,56 @@ no Core. O protocolo nativo 2 não substitui o aceite do protocolo 3 no Core.
 As demais etapas originais, 247 pendências da auditoria e velocidades globais
 1,00x a 3,00x/Livre para MCU, FPGA, CLP e demais motores continuam abertas.
 Os binários experimentais não foram promovidos para produção.
+
+### 20/12/2026 — mapeamento próprio ligado ao bootstrap e recibo de retirada
+
+O probe `--owned-mappings` conecta `arm_map.c` à CPU privada: flash, RAM e
+MMIO deixam de ser instalados manualmente pela fixture. A CPU é realizada
+sem esses mapas; a dona instala as três regiões e executa reset para ler os
+vetores. O guest Thumb, IRQ, WFI e segundo reset usam esse caminho. A unidade
+TLB aceita é composta com a ponte de fault já existente, preservando MPU e
+política de permissões. O linkmap comprova a retirada da unidade TLB original.
+Sobreposição de RAM/flash e tentativa de mapear o NVIC são recusadas.
+
+A integração expôs uma pendência de ciclo de vida: o registro TLS de um mapa
+vazio ainda conserva seu contexto IO/CPU. `lq_tcg_arm_map_bound()` consulta esse
+registro na dona; `quiesce_devices()` retorna `-EBUSY` até ele ser destruído.
+Não é suficiente contar sub-regiões. A consulta não muda o layout do contexto
+IO nem transfere a posse de seus buffers.
+
+Também ficou explícita uma diferença entre destacar e liberar: destruir uma
+FlatView pode finalizar os wrappers de região e só então agendar a retirada
+dos RAMBlocks. `drain_call_rcu()` garante os callbacks anteriores à barreira;
+não garante os que esses callbacks ainda vão gerar. A primeira observação
+preservada falhou ao exigir o free dos RAMBlocks depois de uma só barreira.
+
+`lq_tcg_arm_map_destroy_tracked()` acrescenta um recibo separado, inicialmente
+zerado. Retira regiões e registro, mas só confirma a liberação depois da
+finalização efetiva de todas as regiões que estavam presentes e dos callbacks
+RAMBlock correspondentes. Não cobre regiões removidas antes dessa chamada.
+O hook de armazenamento conserva o allocator nativo, libera os metadados e
+só depois a última região agenda o recibo, atrás dos RAMBlocks. O chamador
+mantém IO, recibo e buffers vivos, encerra produtores e consulta a conclusão
+sem bloquear sob BQL. Reusar um recibo já iniciado é recusado.
+
+O teste mantém uma FlatView real e uma referência QOM adicional à região de
+RAM. Mesmo depois de devolver a visão, esse pin conserva metadados/RAMBlock
+e impede o recibo. Ao devolver o pin sob BQL, a liberação termina; wrappers
+observam três frees de metadados e dois de RAMBlock. Os buffers pré-alocados
+continuam vivos e só então são liberados pelo chamador. A observação inicial
+que devolvia esse pin fora do BQL também permanece registrada; o teste final
+respeita o contrato de finalização dos MemoryRegions.
+
+Os cenários normal e sem depuração preservam 15 instruções e MMIO em
+**250/312/812/875 ns**, com **10.279/10.272 verificações por relógio**. O fluxo
+sem liberação global mantém 10.258 verificações. Os controles ignoram o mapa
+vazio, antecipam o recibo ou deixam de publicá-lo. A campanha mantém também
+as regressões do encerramento global anterior e do caminho desativado, nos
+relógios legado e racional, com fontes exatas congeladas.
+
+**Objetivo preservado:** isto liga componentes que a tabela pública precisará
+usar; não registra `tcg-arm` como backend completo. Ainda faltam aplicação
+atômica de estado, criação/destruição públicas, rollback, recriação e integração
+do MCU por descritor no Core, além das outras etapas originais. As 247
+pendências da auditoria e os aceites globais de 1,00x a 3,00x/Livre para MCU,
+FPGA, CLP e demais motores continuam abertos. Não há promoção dos binários.

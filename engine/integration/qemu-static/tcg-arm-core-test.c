@@ -27,11 +27,16 @@
 #include "arm_core.h"
 #include "arm_irq.h"
 #include "arm_reset.h"
+#include "arm_map.h"
 
 static LqTcgArmCore *core;
 static LqTcgHostIo io;
 static LqTcgArmRunner runner;
 static LqTcgHostRegion host_region;
+static LqTcgArmMap owned_map;
+static LqTcgArmMapRetirement map_retirement, empty_map_retirement;
+static bool owned_mappings;
+static Object *pinned_mapping;
 static MemoryRegion flash, ram, mmio;
 static uint8_t *flash_data, *ram_data;
 static unsigned checks, phase, calls, reads, writes;
@@ -50,8 +55,8 @@ static unsigned io_thread_id;
 static unsigned watched_rcu_thread, owner_rcu_detached;
 typedef struct MainArguments { int argc; char **argv; } MainArguments;
 static unsigned queued_probe;
-static uintptr_t watched_free[16];
-static unsigned observed_free[16];
+static uintptr_t watched_free[19];
+static unsigned observed_free[19];
 static QemuSemaphore reader_ready, reader_inspect, reader_checked, reader_release;
 static AddressSpace *reader_space;
 static CPUState *reader_cpu;
@@ -142,6 +147,18 @@ static void *held_backing_reader(void *opaque)
 }
 static void check_caller_backing(void)
 {
+    if(owned_mappings) {
+        CHECK(!core && bql_locked() && !owned_map.registered && !lq_tcg_arm_map_bound(&io));
+        CHECK(lq_tcg_arm_map_reclaimed(&map_retirement));
+        CHECK(qatomic_read(&observed_free[9])==1 && qatomic_read(&observed_free[10])==1);
+        for(unsigned i=16;i<19;++i) CHECK(qatomic_read(&observed_free[i])==1);
+        CHECK(!qatomic_read(&observed_free[11]) && !qatomic_read(&observed_free[12]));
+        g_free(flash_data);g_free(ram_data);flash_data=ram_data=NULL;
+        CHECK(qatomic_read(&observed_free[11])==1 && qatomic_read(&observed_free[12])==1);
+        puts("ARM core backing: regions=3 ramBlocksFreed=2 hostBuffersFreed=2 preallocatedPreserved=1");
+        puts("ARM core owned map: regions=3 metadataFreed=3 heldView=1 registryDetached=1 emptyRegistry=refused");
+        return;
+    }
     CHECK(!core && bql_locked() && flash.ram_block && ram.ram_block);
     qatomic_set(&watched_free[9],(uintptr_t)flash.ram_block);
     qatomic_set(&watched_free[10],(uintptr_t)ram.ram_block);
@@ -229,13 +246,28 @@ static void check_graph_disposal(void)
     CHECK(lq_tcg_arm_core_dispose(NULL)==-EINVAL);
     bql_unlock();CHECK(lq_tcg_arm_core_dispose(&core)==-EINVAL);bql_lock();
     CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY); /* Caller mappings remain. */
-    memory_region_transaction_begin();
-    memory_region_del_subregion(root,&mmio);memory_region_del_subregion(root,&ram);
-    memory_region_del_subregion(root,&flash);memory_region_transaction_commit();
+    if(!owned_mappings) {
+        memory_region_transaction_begin();
+        memory_region_del_subregion(root,&mmio);memory_region_del_subregion(root,&ram);
+        memory_region_del_subregion(root,&flash);memory_region_transaction_commit();
+    }
     CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY); /* Real retained old FlatView. */
     CHECK(core && graph_system->board_memory==root && !qatomic_read(&observed_free[4]));
     flatview_unref(graph_view);graph_view=NULL;
-    bql_unlock();drain_call_rcu();bql_lock();
+    bql_unlock();drain_call_rcu();
+    if(owned_mappings) {
+        CHECK(!lq_tcg_arm_map_reclaimed(&map_retirement));
+        CHECK(pinned_mapping && !qatomic_read(&observed_free[17]) && !qatomic_read(&observed_free[10]));
+        bql_lock();
+        object_unref(pinned_mapping);pinned_mapping=NULL;
+        bql_unlock();
+        /* One drain fences callbacks queued before it, not RAM retirement
+         * recursively enqueued by a FlatView finalizer. Poll the receipt. */
+        for(unsigned i=0;i<32 && !lq_tcg_arm_map_reclaimed(&map_retirement);++i) drain_call_rcu();
+        CHECK(lq_tcg_arm_map_reclaimed(&map_retirement));
+        CHECK(lq_tcg_arm_map_reclaimed(&empty_map_retirement));
+    }
+    bql_lock();
     object_ref(OBJECT(core));
     CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY);object_unref(OBJECT(core));
     object_ref(OBJECT(&graph_system->systick[M_REG_NS]));
@@ -349,6 +381,15 @@ static void check_quiesce(CPUState *cpu)
     if (dispose_graph) {
         graph_system=system;graph_view=address_space_get_flatview(cpu->as);CHECK(graph_view);
     }
+    if(owned_mappings) {
+        CHECK(owned_map.registered && lq_tcg_arm_map_bound(&io));
+        CHECK(!lq_tcg_arm_map_reclaimed(&map_retirement));
+        CHECK(lq_tcg_arm_map_destroy_tracked(&owned_map,&map_retirement)==0);
+        CHECK(!lq_tcg_arm_map_reclaimed(&map_retirement));
+        CHECK(!owned_map.registered && !lq_tcg_arm_map_bound(&io));
+        CHECK(!qatomic_read(&observed_free[9]) && !qatomic_read(&observed_free[10]));
+        for(unsigned i=16;i<19;++i) CHECK(!qatomic_read(&observed_free[i]));
+    }
     SysTickState *systick=&system->systick[M_REG_NS];
     DeviceState *devices[]={DEVICE(systick),DEVICE(&system->dwt),DEVICE(&system->nvic),DEVICE(system)};
     unsigned cpu_states=lqemu_vmstate_opaque_entries(cpu), device_states=0;
@@ -391,6 +432,16 @@ static void check_quiesce(CPUState *cpu)
     CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY);
     CHECK(systick->ptimer && qdev_is_realized(DEVICE(systick)) && io.cpu==cpu);
     CHECK(lq_tcg_exit_gate_close(&runner.exit_gate));
+    if(owned_mappings) {
+        /* A registered empty map still retains the IO/CPU in owner TLS. */
+        CHECK(lq_tcg_arm_map_init(&owned_map,&io)==0);
+        CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY);
+        CHECK(io.cpu==cpu && systick->ptimer && qdev_is_realized(DEVICE(systick)));
+        CHECK(lq_tcg_arm_map_destroy_tracked(&owned_map,&empty_map_retirement)==0 && !lq_tcg_arm_map_bound(&io));
+        CHECK(lq_tcg_arm_map_init(&owned_map,&io)==0);
+        CHECK(lq_tcg_arm_map_destroy_tracked(&owned_map,&empty_map_retirement)==-EBUSY);
+        CHECK(lq_tcg_arm_map_destroy(&owned_map)==0);
+    }
     CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==0);
     CHECK(!lq_tcg_arm_core_cpu(core) && !io.cpu && !systick->ptimer);
     CHECK(qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL)<0);
@@ -460,19 +511,22 @@ static void board_init(MachineState *machine)
     const uint8_t handler[]={1,0x35,0x70,0x47};
     memcpy(flash_data+0x100,code,sizeof(code));memcpy(flash_data+0x200,handler,sizeof(handler));
     stl_le_p(flash_data+0x118,0x40000000);
-    memory_region_init_ram_ptr(&flash,OBJECT(machine),"core.flash",4096,flash_data);
-    memory_region_set_readonly(&flash,true);
-    memory_region_init_ram_ptr(&ram,OBJECT(machine),"core.ram",128*1024,ram_data);
-    memory_region_add_subregion(lq_tcg_arm_core_memory(core),0,&flash);
-    memory_region_add_subregion(lq_tcg_arm_core_memory(core),0x20000000,&ram);
-    CHECK(lq_tcg_arm_core_discard_unrealized(core)==-EBUSY);
+    if(!owned_mappings) {
+        memory_region_init_ram_ptr(&flash,OBJECT(machine),"core.flash",4096,flash_data);
+        memory_region_set_readonly(&flash,true);
+        memory_region_init_ram_ptr(&ram,OBJECT(machine),"core.ram",128*1024,ram_data);
+        memory_region_add_subregion(lq_tcg_arm_core_memory(core),0,&flash);
+        memory_region_add_subregion(lq_tcg_arm_core_memory(core),0x20000000,&ram);
+        CHECK(lq_tcg_arm_core_discard_unrealized(core)==-EBUSY);
+    }
     CHECK(lq_tcg_arm_core_realize(core,&cfg,&error)==0 && !error);
     CPUState *cpu=lq_tcg_arm_core_cpu(core);
     CHECK(cpu && first_cpu==cpu && !CPU_NEXT(cpu));
     CHECK(!strcmp(object_get_typename(OBJECT(cpu)),ARM_CPU_TYPE_NAME("cortex-m4")));
     CHECK(clock_get_hz(lq_tcg_arm_core_clock(core))==16000000);
     CHECK(ARM_CPU(cpu)->env.nvic->num_irq==112 && ARM_CPU(cpu)->env.nvic->num_prio_bits==4);
-    CHECK(ARM_CPU(cpu)->env.regs[15]==0x100 && ARM_CPU(cpu)->env.regs[13]==0x2001f000);
+    CHECK(ARM_CPU(cpu)->env.regs[15]==(owned_mappings?0:0x100) &&
+          ARM_CPU(cpu)->env.regs[13]==(owned_mappings?0:0x2001f000));
     CHECK(lq_tcg_arm_core_discard_unrealized(core)==-EBUSY);
     CHECK(lq_tcg_arm_core_realize(core,&cfg,&error)==-EBUSY);
     LqTcgArmCore *extra=lq_tcg_arm_core_new(OBJECT(machine),"extra",&error);CHECK(extra && !error);
@@ -503,11 +557,35 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
     if(!initialized) {
         LqCpuHost host={NULL,read_host,write_host};
         CHECK(lq_tcg_host_io_init(&io,cpu,&host));CHECK(lq_tcg_arm_runner_init(&runner,&io)==0);
-        CHECK(lq_tcg_host_region_init(&host_region,&io,0x40000000,4,3));
-        memory_region_init_io(&mmio,OBJECT(current_machine),&lq_tcg_host_region_ops,&host_region,"core.mmio",4);
-        memory_region_add_subregion(lq_tcg_arm_core_memory(core),0x40000000,&mmio);
+        if(owned_mappings) {
+            CHECK(lq_tcg_arm_map_init(&owned_map,&io)==0 && lq_tcg_arm_map_bound(&io));
+            CHECK(lq_tcg_arm_map_add(&owned_map,0,4096,flash_data,5)==0);
+            CHECK(lq_tcg_arm_map_add(&owned_map,0x20000000,128*1024,ram_data,7)==0);
+            CHECK(lq_tcg_arm_map_add(&owned_map,0x40000000,4,NULL,3)==0);
+            CHECK(lq_tcg_arm_map_add(&owned_map,0xe000e100,4,NULL,3)==-EEXIST);
+            CHECK(lq_tcg_arm_map_add(&owned_map,0,4,ram_data,3)==-EEXIST);
+            CHECK(lq_tcg_arm_map_add(&owned_map,0x40001000,4,NULL,7)==-EINVAL);
+            const uint32_t bases[]={0,0x20000000,0x40000000};
+            for(unsigned i=0;i<3;++i) {
+                MemoryRegionSection section=memory_region_find(owned_map.root,bases[i],4);
+                CHECK(section.mr && section.mr->owner);
+                qatomic_set(&watched_free[16+i],(uintptr_t)section.mr->owner);
+                if(i==1) {pinned_mapping=section.mr->owner;object_ref(pinned_mapping);}
+                if(i<2) {CHECK(section.mr->ram_block);qatomic_set(&watched_free[9+i],(uintptr_t)section.mr->ram_block);}
+                memory_region_unref(section.mr);
+            }
+            qatomic_set(&watched_free[11],(uintptr_t)flash_data);
+            qatomic_set(&watched_free[12],(uintptr_t)ram_data);
+            CHECK(lq_tcg_arm_reset(&runner,LQ_RESET_POWER)==0);
+            CHECK(ARM_CPU(cpu)->env.regs[15]==0x100 && ARM_CPU(cpu)->env.regs[13]==0x2001f000);
+        } else {
+            CHECK(lq_tcg_host_region_init(&host_region,&io,0x40000000,4,3));
+            memory_region_init_io(&mmio,OBJECT(current_machine),&lq_tcg_host_region_ops,&host_region,"core.mmio",4);
+            memory_region_add_subregion(lq_tcg_arm_core_memory(core),0x40000000,&mmio);
+        }
         origin=qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);
         initialized=true;
+        if(owned_mappings) {bql_unlock();return EXCP_INTERRUPT;}
     }
     bql_unlock();
     LqTcgArmRunResult answer;
@@ -697,6 +775,8 @@ int main(int argc,char **argv)
     dispose_graph=graph && !strcmp(graph,"1");
     const char *runtime=getenv("LASECSIMUL_LQEMU_CORE_RELEASE_RUNTIME");
     release_runtime=runtime && !strcmp(runtime,"1");
+    const char *mapping=getenv("LASECSIMUL_LQEMU_CORE_OWNED_MAPPINGS");
+    owned_mappings=mapping && !strcmp(mapping,"1");
     if(owner_fiber) return run_owner_fiber(argc,argv);
     qemu_init(argc,argv);CHECK(core && first_cpu);vm_start();return qemu_default_main();
 }

@@ -18,7 +18,8 @@ typedef struct LqTcgHostRegion {
     unsigned access;
 } LqTcgHostRegion;
 
-/* Init/configuration: live CPU owner under BQL, between slices. The caller
+/* Init/configuration: fresh unpublished storage, live CPU owner under BQL,
+ * between slices. Never reinitialize a live/bound context. The caller
  * owns CPU, host opaque, context, region and native mapping lifetimes.
  * All regions of a CPU share one context. No topology changes here.
  */

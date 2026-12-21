@@ -3,8 +3,13 @@
 #define LQEMU_TCG_ARM_MAP_H
 #include "host_io.h"
 #include "target/arm/cpu.h"
+#include "qemu/rcu.h"
 
 typedef struct LqTcgArmMapping LqTcgArmMapping;
+typedef struct LqTcgArmMapRetirement {
+    struct rcu_head rcu;
+    unsigned state, pending;
+} LqTcgArmMapRetirement;
 typedef struct LqTcgArmMap {
     LqTcgHostIo *io;
     MemoryRegion *root;
@@ -25,6 +30,16 @@ int lq_tcg_arm_map_add(LqTcgArmMap *map, uint32_t base, uint32_t size,
                       void *host, unsigned access);
 int lq_tcg_arm_map_remove(LqTcgArmMap *map, uint32_t base);
 int lq_tcg_arm_map_destroy(LqTcgArmMap *map);
+/* Owner under BQL. Includes a registered map with zero regions. */
+bool lq_tcg_arm_map_bound(const LqTcgHostIo *io);
+/* As destroy, with a fresh zeroed receipt retained until completion. Tracks
+ * only regions present at this call, not previously removed mappings. Receipt
+ * follows their actual QOM finalization and native RAMBlock RCU callbacks,
+ * including callbacks queued while destroying a retained FlatView. External
+ * pins delay completion. Keep host buffers/IO/receipt alive and stop MMIO
+ * producers before detaching. No wait under BQL; no ownership of buffers. */
+int lq_tcg_arm_map_destroy_tracked(LqTcgArmMap *, LqTcgArmMapRetirement *);
+bool lq_tcg_arm_map_reclaimed(const LqTcgArmMapRetirement *);
 
 /* Component link: --wrap=arm_cpu_tlb_fill_align and
  * --defsym=__wrap_arm_cpu_tlb_fill_align=lq_tcg_arm_map_tlb_fill.
