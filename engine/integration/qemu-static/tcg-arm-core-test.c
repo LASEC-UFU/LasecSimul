@@ -29,6 +29,9 @@
 #include "arm_reset.h"
 #include "arm_map.h"
 #include "arm_restore_cpu.h"
+#include "arm_restore.h"
+#include "clock_idle.h"
+#include "ptimer_core.h"
 #include "migration/vmstate.h"
 #include "migration/qemu-file.h"
 
@@ -40,6 +43,8 @@ static LqTcgArmMap owned_map;
 static LqTcgArmMapRetirement map_retirement, empty_map_retirement;
 static bool owned_mappings;
 static bool restore_cpu;
+static bool restore_state;
+static int64_t state_shift_ns;
 static Object *pinned_mapping;
 static MemoryRegion flash, ram, mmio;
 static uint8_t *flash_data, *ram_data;
@@ -354,7 +359,7 @@ static void access_time(uint64_t cycle, bool write)
     CHECK(cycle==expected);
     uint64_t absolute = (phase==2 ? 9 : 0) + cycle + 1;
     int64_t now = icount_cpu_time_ns(current_cpu);
-    CHECK(now==origin+(int64_t)(absolute*62500/1000));
+    CHECK(now==origin+(int64_t)(absolute*62500/1000)+(restore_state && phase==2?state_shift_ns:0));
     printf("ARM core MMIO: phase=%u write=%u cycle=%" PRIu64 " ns=%" PRId64 "\n",phase,write,cycle,now-origin);
 }
 static uint32_t read_host(void *o, uint32_t address, unsigned size, uint64_t cycle, LqMmioResult *result)
@@ -373,6 +378,7 @@ static void queued_work(CPUState *cpu, run_on_cpu_data data)
     ++queued_probe;
 }
 #include "tcg-arm-restore-cpu-test.inc"
+#include "tcg-arm-restore-state-test.inc"
 static void *foreign_quiesce(void *opaque)
 {
     bql_lock();
@@ -448,7 +454,13 @@ static void check_quiesce(CPUState *cpu)
         CHECK(lq_tcg_arm_map_destroy_tracked(&owned_map,&empty_map_retirement)==-EBUSY);
         CHECK(lq_tcg_arm_map_destroy(&owned_map)==0);
     }
+    if(restore_state) {
+        CHECK(lq_tcg_clock_hold_native_warp(cpu,true)==0);
+        CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY);
+        CHECK(lq_tcg_clock_hold_native_warp(cpu,false)==0);
+    }
     CHECK(lq_tcg_arm_core_quiesce_devices(core,&runner)==0);
+    CHECK(!(cpu->interrupt_request&CPU_INTERRUPT_HARD) && !(ARM_CPU(cpu)->env.irq_line_state&CPU_INTERRUPT_HARD));
     CHECK(!lq_tcg_arm_core_cpu(core) && !io.cpu && !systick->ptimer);
     CHECK(qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL)<0);
     CHECK(!system->dwt.cpuclk->callback);
@@ -595,7 +607,7 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
     }
     bql_unlock();
     LqTcgArmRunResult answer;
-    CHECK(lq_tcg_arm_run_resolved(&runner,phase==1?(restore_cpu?1:3-delivered):64,__real_tcg_cpu_exec,&answer)==0);
+    CHECK(lq_tcg_arm_run_resolved(&runner,phase==1?(restore_cpu || restore_state?1:3-delivered):64,__real_tcg_cpu_exec,&answer)==0);
     bql_lock();
     CPUARMState *env=&ARM_CPU(cpu)->env;
     delivered+=answer.result.instructions;total_guest+=answer.result.instructions;
@@ -603,9 +615,10 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
             phase,answer.result.stop,answer.result.cycles,answer.result.instructions,delivered,env->regs[15]);
     CHECK(delivered<=(phase==1?3:6));
     if(delivered<(phase==1?3:6)) {
-        CHECK((answer.result.stop==LQ_STOP_EXIT || (restore_cpu && phase==1 && answer.result.stop==LQ_STOP_BUDGET)) && answer.result.cycles==answer.result.instructions);
+        CHECK((answer.result.stop==LQ_STOP_EXIT || ((restore_cpu || restore_state) && phase==1 && answer.result.stop==LQ_STOP_BUDGET)) && answer.result.cycles==answer.result.instructions);
         CHECK(io.cycles==(phase==1?6:0)+delivered);
         if(restore_cpu && answer.result.instructions) check_cpu_restore(cpu);
+        if(restore_state && phase==1 && answer.result.instructions) advance_state_restore(cpu);
         bql_unlock();return answer.native.exception;
     }
     if(restore_cpu) check_cpu_restore(cpu);
@@ -614,11 +627,13 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
         CHECK(env->regs[0]==42 && env->regs[2]==99 && env->regs[4]==0 && env->regs[5]==0);
         CHECK(env->regs[15]==0x10c && cpu->halted);
         if(phase==0) {
+            if(restore_state) prepare_state_restore(cpu);
             write32(cpu,0xe000e100,1);
             CHECK(lq_tcg_arm_set_irq(cpu,0,true));CHECK(lq_tcg_arm_set_irq(cpu,0,false));
         } else {
             CHECK(reads==2 && writes==2);
-            CHECK(total_guest==15);
+            CHECK(total_guest==(restore_state?17:15));
+            if(restore_state) finish_state_restore(cpu);
             if(restore_cpu) {CHECK(restored_states==5 && rejected_restores==45 && !native_load_calls);puts("ARM core CPU restore suite: states=5 rejected=45 nativeLoads=0 resumed=1");}
             if (retire_devices) check_quiesce(cpu);
             else {CHECK(lq_tcg_exit_gate_close(&runner.exit_gate));CHECK(lq_tcg_exit_gate_detach(&runner.exit_gate));}
@@ -637,7 +652,7 @@ int __wrap_tcg_cpu_exec(CPUState *cpu)
 int qemu_default_main(void)
 {
     int status=qemu_main_loop();CHECK(done);qemu_cleanup(status);
-    printf("ARM core: checks=%u constructed=1 legacy-board=0 rejected=5 guest=15 mmio=4 irq=1 reset=1 retained=%u\n",checks,!retire_cpu);
+    printf("ARM core: checks=%u constructed=1 legacy-board=0 rejected=5 guest=%u mmio=4 irq=1 reset=1 retained=%u\n",checks,restore_state?17:15,!retire_cpu);
     return status;
 }
 int (*qemu_main)(void)=qemu_default_main;
@@ -764,12 +779,13 @@ static int run_owner_fiber(int argc,char **argv)
     if(release_runtime) { qemu_sem_destroy(&graph_finished);qemu_sem_destroy(&cleanup_ready); }
     qemu_sem_destroy(&machine_ready);qemu_sem_destroy(&owner_finished);
     printf("ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu=%s\n",retire_cpu?"released":"retained");
-    printf("ARM core: checks=%u constructed=1 legacy-board=0 rejected=5 guest=15 mmio=4 irq=1 reset=1 retained=%u\n",checks,!retire_cpu);
+    printf("ARM core: checks=%u constructed=1 legacy-board=0 rejected=5 guest=%u mmio=4 irq=1 reset=1 retained=%u\n",checks,restore_state?17:15,!retire_cpu);
     CHECK(ConvertFiberToThread());host_fiber=NULL;
     return 0;
 }
 int main(int argc,char **argv)
 {
+    setvbuf(stdout,NULL,_IONBF,0);
     const char *retire=getenv("LASECSIMUL_LQEMU_CORE_RETIRE");
     retire_devices=retire && !strcmp(retire,"1");
     const char *retire_as=getenv("LASECSIMUL_LQEMU_CORE_RETIRE_AS");
@@ -788,6 +804,8 @@ int main(int argc,char **argv)
     owned_mappings=mapping && !strcmp(mapping,"1");
     const char *restore=getenv("LASECSIMUL_LQEMU_CORE_RESTORE_CPU");
     restore_cpu=restore && !strcmp(restore,"1");
+    const char *state=getenv("LASECSIMUL_LQEMU_CORE_RESTORE_STATE");
+    restore_state=state && !strcmp(state,"1");
     if(owner_fiber) return run_owner_fiber(argc,argv);
     qemu_init(argc,argv);CHECK(core && first_cpu);vm_start();return qemu_default_main();
 }

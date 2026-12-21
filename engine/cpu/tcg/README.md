@@ -820,3 +820,42 @@ outra thread, ausência de BQL, trabalho pendente, IPSR reservado e entradas
 malformadas. A repetição passa e o observador de load nativo permanece em zero.
 Controles: `restore-skip-regs`, `restore-skip-fpscr`, `restore-skip-mpu`,
 `restore-early-mutate`. Agregador: `analyze_arm_core_restore.py`.
+
+`arm_restore.c/.h` acrescenta uma transação agregada experimental para CPU,
+NVIC, SysTick nativo sem binding e DWT. Faz preflight completo dos decoders,
+prioridades, tempos, política de serviços, níveis externos e propriedade do
+timer antes de aplicar a CPU. Usa planos próprios e pontes incluídas nas
+unidades nativas de NVIC/ptimer, sem chamar loaders VMState. RAM e relógio
+global/bias/raw icount são preservados; o relógio próprio é traduzido para
+a origem global corrente. O chamador exclui escritores/dispatch, mantém o
+arquivo imutável e coordena a placa antes de retomar por process/prepare.
+
+O caminho aceita serviços de retorno nativos sem ação pendente; recusa outras
+exceções/serviços e pedidos HALT/DEBUG/RESET. Os níveis GPIO externos precisam
+coincidir com o arquivo. SysTick ligado ao Core, inclusive desativado, causa
+recusa. Origens deslocadas por fração de ns continuam explicitamente sem
+suporte neste caminho nativo; sua aplicação correta na fila Core permanece
+pendente. Isto não completa `LqCpuEngine.load()` ou a integração pública.
+
+Notificar/rearmar um timer em WFI pode fazer o QEMU adiantar o relógio de forma
+síncrona. `lq_tcg_clock_hold_native_warp()` protege a transação com escopos
+aninhados, sem eliminar kicks/notificações. A composição precisa instalar a
+consulta do hold na entrada de `icount_start_warp_timer`; o probe faz essa
+alteração na cópia ligada à fonte aceita. Fora do hold, o caminho original
+permanece ativo. `lq_tcg_clock_publish_completed_single()` publica só tempo já concluído,
+nos dois modos e com uma CPU privada, sem avançar own ou cobrar instruções;
+eventos vencidos precisam ser servidos antes de continuar guest.
+
+A quiescência agora recusa holds abertos e baixa a antiga saída NVIC antes de
+desconectá-la. Uma IRQ SysTick já pendente demonstrou que desconectar sozinho
+deixava HARD na CPU e impedia o retorno da fibra. A fila/IRQ nativa é realmente
+exercitada pelo teste, seguida de todo o descarte RCU/TCG.
+
+`--restore-state --release-runtime` testa identidade na mesma época, rejeições,
+uma restauração +125 ns com repetição real de duas instruções e uma nova
+restauração +750 ns após reset. A segunda reage ao cancelamento correto do
+timer pelo reset; SysTick dispara em 2.125 ns e DWT chega a 139 (123+16).
+Há 17 instruções reais, MMIO em 250/312/937/1.000 ns e zero loads nativos.
+O intervalo inicial de 16 ciclos é preparado pela API nativa do ptimer como
+setup de componente; não é uma escrita guest em CVR. A campanha inclui nove
+controles e as regressões de CPU-only/disabled: `analyze_arm_core_state.py`.

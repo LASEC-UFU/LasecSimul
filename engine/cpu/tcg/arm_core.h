@@ -29,6 +29,8 @@ int lq_tcg_arm_core_realize(LqTcgArmCore *, const LqTcgArmCoreConfig *, Error **
 int lq_tcg_arm_core_discard_unrealized(LqTcgArmCore *);
 /* Owner under BQL between slices, after stopping all other users/producers.
  * Destroy the owned map registration first, even if it has no regions.
+ * All native-warp hold scopes must have been left. Lowers the old CPU IRQ
+ * input before disconnecting the retiring NVIC output.
  * The runner exit gate must already be closed/drained. Pending native CPU
  * work causes refusal; service it while the graph is still live and retry.
  * Cancels the SysTick timer, clears clock callbacks, removes the private

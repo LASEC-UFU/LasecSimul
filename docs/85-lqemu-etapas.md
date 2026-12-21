@@ -8001,3 +8001,83 @@ agregada de controladores/relógios, origem fracionária, política de serviços
 linhas da placa, rollback/recriação, backend público e integração por descritor
 no Core continuam abertos. Não há redução das 247 pendências da auditoria,
 promoção de binários ou aceite global de 1,00x a 3,00x/Livre para MCU/FPGA/CLP.
+
+### 20/12/2026 — restauração agregada nativa e saída após IRQ pendente
+
+`arm_restore.c/.h`, `arm_restore_irq.inc` e `arm_restore_ptimer.inc` ligam os
+planos já validados à aplicação de CPU, NVIC, SysTick e DWT. O preflight cobre
+o arquivo inteiro, consistência de HARD/prioridades, intervalos, propriedade
+do timer, níveis externos e política de serviços. A CPU só é escrita depois
+dessas verificações. As pontes usam a unidade original completa do NVIC e do
+ptimer; não copiam layouts privados nem alimentam loaders nativos com o arquivo.
+O próprio relógio é traduzido para a origem atual, preservando global, bias e
+instruções brutas. Memória e estado externo da placa não são restaurados.
+
+É um caminho experimental para o SysTick na fila nativa. Recusa um binding
+Core mesmo quando o timer está parado, mudanças nas linhas externas, serviços
+arquiteturais/semihost/atomic pendentes e pedidos HALT/DEBUG/RESET. Só permite
+os estados de retorno nativos sem ação pendente. Deslocamentos fracionários
+de origem ainda retornam `-ENOTSUP`; aplicação na fila Core e a política mais
+ampla de retomada continuam necessárias para o backend público completo.
+
+**Rearme não pode mover o relógio dentro da transação.** O ensaio mostrou que
+`icount_start_warp_timer` pode adiantar global imediatamente ao rearmar um timer
+com a CPU em WFI. `lq_tcg_clock_hold_native_warp()` acrescenta holds aninhados,
+com CPU viva e entrada/saída na dona sob BQL. A consulta é instalada na entrada
+da função nativa pela composição da unidade aceita; fora do hold, o corpo
+original continua funcionando. Kicks e notificações não são suprimidos. O hold
+não substitui a exclusão de outros escritores. `lq_tcg_clock_publish_completed_single()`
+publica o tempo own já concluído para a única CPU privada, em legado e racional,
+sem cobrar instruções ou adiantar own. Resolve a fronteira estrita anterior
+ao último ciclo concluído e exige tratar os eventos vencidos antes de retomar.
+
+**Regressão de encerramento encontrada e corrigida:** depois de um SysTick
+real gerar pendência, a quiescência retirava a conexão do NVIC sem baixar sua
+antiga linha de CPU. HARD continuava ativo e a fibra não devolvia o controle
+ao host. Agora `quiesce_devices()` baixa essa saída antes de desconectar e
+recusa holds de relógio ainda abertos. O probe exige HARD e irq_line_state
+baixos depois da retirada e exercita o hold com o gate já fechado e mapa
+desregistrado, evitando uma recusa atribuída a outro guard.
+
+O cenário `--restore-state --release-runtime` salva uma época de 375 ns com
+SysTick e DWT ativos. Um intervalo em voo de 16 ciclos é preparado pela API
+nativa do ptimer (setup explícito de componente, não escrita guest em CVR).
+O prazo original é 1.375 ns. A identidade na mesma época passa após alterar
+CPU, NVIC, timer e DWT. São recusados arquivo malformado, pedido de reset,
+prioridade fixa inválida, intervalo inconsistente, DWT inválido, nível GPIO
+diferente, binding Core e deslocamento fracionário; a saída permanece intacta.
+
+Após executar duas instruções da IRQ externa, global é publicado em 500 ns.
+Restaurar a época anterior preserva raw/RAM, volta os ciclos da API a seis,
+traduz o prazo a **1.500 ns** e DWT.since a **500 ns**. A IRQ é pulsada de novo
+e as duas instruções anteriores são realmente reexecutadas. Portanto o teste
+termina com **17 instruções**, e não apresenta as 15 originais como se nenhum
+trabalho tivesse sido repetido. Os MMIO são **250/312/937/1.000 ns**, conforme
+o oráculo de 16 MHz e os dois ciclos adicionais; o relógio global não retrocede.
+
+O reset de energia posterior cancela o timer corretamente. Para testar nova
+aplicação depois desse reset, o ensaio alinha a CPU em WFI ao próximo ciclo
+inteiro de ns (1.125 ns), sem cobrar instrução, e restaura outra vez. O deslocamento
+é **750 ns** e SysTick dispara realmente em **2.125 ns**, publicando pendência
+15/HARD e COUNTFLAG. A leitura nativa de DWT retorna **139 = 123 + 16 ciclos**.
+Só então a quiescência e todo o encerramento CPU/grafo/backing/RCU/TCG prosseguem.
+O observador permanece em zero chamadas de load nativo.
+
+A campanha `arm-core-state-campaign.json` reúne treze casos em ambos os modos:
+normal, sem semeadura final de debug, nove controles e as regressões CPU-only e
+disabled. Os controles retiram NVIC/timer/DWT, permitem binding/fração, escrevem
+cedo, ignoram a suspensão de warp ou o hold na retirada, ou deixam a IRQ antiga
+alta. Os cenários completos têm **10.418/10.416 verificações** em legado/racional;
+sem a semeadura, sete a menos por modo. Os arquivos anteriores permanecem:
+as primeiras observações registram o warp automático e o teste que esquecia
+o cancelamento pelo reset. A sexta preserva o timeout real após a IRQ. A quinta
+só tem metadados do timeout legado, porque o driver antigo não preservou seus
+streams; isso não é evidência de localização nem de binding de fonte. O driver
+agora captura timeouts e seus streams, sem aceitá-los como controle detectado.
+As fontes exatas das observações completas ficam congeladas no arquivo da campanha.
+
+**Objetivo ainda aberto:** timer Core e origem fracionária no load agregado,
+demais serviços/filas externas, backend público, rollback/recriação e integração
+do MCU por descritor no Core. As outras etapas originais, 247 pendências da
+auditoria e aceites globais de 1,00x a 3,00x/Livre para MCU/FPGA/CLP continuam
+preservados. Não há promoção da composição experimental para produção.

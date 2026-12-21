@@ -36,4 +36,17 @@ int lq_tcg_clock_deadline(const LqTcgClockSample *saved,
  * This does not restore CPU/device state or authorize aggregate snapshot load.
  */
 int lq_tcg_clock_restore(CPUState *cpu, const LqTcgClockSample *saved, bool apply);
+/* Enter/leave on owner/BQL with balanced inactive CPU; keep other producers
+ * excluded. A hold may span resumed owned slices. A nested hold keeps
+ * synchronous timer-rearm notifications from automatically warping time;
+ * notifications/kicks themselves are retained. Keep CPU alive through leave.
+ * Composition installs the held() guard in native icount_start_warp_timer.
+ * Only that automatic warp is suspended, not other clock writers. */
+int lq_tcg_clock_hold_native_warp(CPUState *, bool enter);
+bool lq_tcg_clock_warp_held(void);
+/* Private single-CPU owner boundary. Publish already completed own time to
+ * the global frontier in either mode, never rewind or charge instructions.
+ * Caller excludes clock writers and immediately services due native timers
+ * before guest execution can continue. Does not advance own time. */
+int lq_tcg_clock_publish_completed_single(CPUState *);
 #endif

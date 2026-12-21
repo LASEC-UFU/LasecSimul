@@ -21,7 +21,7 @@ def main():
                                            'as-keep-listener','as-skip-commit','as-early-completion',
                                            'fiber-skip-stop','cpu-skip-flush','cpu-keep-registration',
                                            'cpu-early-completion','cpu-skip-mpu','graph-ignore-core-pin',
-                                           'graph-ignore-clock-pin','graph-keep-devices','graph-keep-container','runtime-skip-join','runtime-skip-code','runtime-skip-contexts','map-ignore-binding','map-early-completion','map-no-receipt','restore-skip-regs','restore-skip-fpscr','restore-skip-mpu','restore-early-mutate'],default='normal')
+                                           'graph-ignore-clock-pin','graph-keep-devices','graph-keep-container','runtime-skip-join','runtime-skip-code','runtime-skip-contexts','map-ignore-binding','map-early-completion','map-no-receipt','restore-skip-regs','restore-skip-fpscr','restore-skip-mpu','restore-early-mutate','state-skip-irq','state-skip-timer','state-skip-dwt','state-allow-bound','state-allow-fraction','state-early-cpu','state-allow-warp','state-ignore-hold','state-leave-irq'],default='normal')
     parser.add_argument('--retire-devices',action='store_true')
     parser.add_argument('--retire-address-spaces',action='store_true')
     parser.add_argument('--owner-fiber',action='store_true')
@@ -31,9 +31,12 @@ def main():
     parser.add_argument('--release-runtime',action='store_true')
     parser.add_argument('--owned-mappings',action='store_true')
     parser.add_argument('--restore-cpu',action='store_true')
+    parser.add_argument('--restore-state',action='store_true')
     args=parser.parse_args()
+    args.restore_state=args.restore_state or args.control.startswith('state-')
+    if args.restore_state and (args.restore_cpu or args.control.startswith('restore-')):raise ValueError('select one restore suite')
     args.restore_cpu=args.restore_cpu or args.control.startswith('restore-')
-    args.owned_mappings=args.owned_mappings or args.restore_cpu or args.control.startswith('map-')
+    args.owned_mappings=args.owned_mappings or args.restore_state or args.restore_cpu or args.control.startswith('map-')
     args.release_runtime=args.release_runtime or args.control.startswith('runtime-')
     args.dispose_graph=args.dispose_graph or args.owned_mappings or args.release_runtime or args.control.startswith('graph-')
     args.retire_cpu=args.retire_cpu or args.dispose_graph or args.control.startswith('cpu-')
@@ -53,7 +56,7 @@ def main():
     entry=next(e for e in entries if e['file'].replace('\\','/').endswith('/target/arm/cpu.c'))
     native_sources={}
     native_paths={}
-    for name in ('target/arm/cpu.c','hw/arm/armv7m.c','system/main.c','system/physmem.c','accel/tcg/tb-maint.c','target/arm/tcg/tlb_helper.c','accel/tcg/icount-common.c','target/arm/machine.c'):
+    for name in ('target/arm/cpu.c','hw/arm/armv7m.c','system/main.c','system/physmem.c','accel/tcg/tb-maint.c','target/arm/tcg/tlb_helper.c','accel/tcg/icount-common.c','target/arm/machine.c','hw/intc/armv7m_nvic.c','hw/core/ptimer.c'):
         record=inventory['sources'][name]
         if len(record['objects'])!=1 or objects.count(record['objects'][0])!=1:
             raise ValueError('native source must have one linked object: '+name)
@@ -65,7 +68,7 @@ def main():
         native_paths[name]=path
     dist.mkdir(parents=True,exist_ok=False)
     source=own/'arm_core.c'
-    if args.control!='normal' and not args.control.startswith(('as-','fiber-','runtime-','restore-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
+    if args.control!='normal' and not args.control.startswith(('as-','fiber-','runtime-','restore-','state-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
         text=source.read_text()
         anchor,replacement={
             'map-ignore-binding':(' || lq_tcg_arm_map_bound(io)',''),
@@ -151,22 +154,71 @@ def main():
         text=restore.read_text()
         if text.count(anchor)!=1:raise ValueError('restore anchor not unique')
         restore=dist/'restore-control.c';restore.write_text(text.replace(anchor,replacement,1))
+    aggregate=own/'arm_restore.c'
+    irq_glue=own/'arm_restore_irq.inc'
+    ptimer_glue=own/'arm_restore_ptimer.inc'
+    if args.control.startswith('state-') and args.control!='state-allow-warp':
+        original,anchor,replacement={
+            'state-ignore-hold':(own/'arm_core.c',' || lq_tcg_clock_warp_held()',''),
+            'state-leave-irq':(own/'arm_core.c','qemu_set_irq(system->nvic.excpout, 0);','/* Deliberately retain old CPU HARD input. */'),
+            'state-skip-irq':(irq_glue,'s->vectors[i] = (VecInfo)', 'if (false) s->vectors[i] = (VecInfo)'),
+            'state-skip-timer':(aggregate,'lq_tcg_arm_restore_ptimer_commit(systick->ptimer, &plan->controllers);','/* Deliberately retain the changed native timer. */'),
+            'state-skip-dwt':(aggregate,'dwt->count = plan->controllers.dwt_count;', '/* Deliberately retain changed DWT count. */'),
+            'state-allow-bound':(ptimer_glue,'core_find(s) || ',''),
+            'state-allow-fraction':(aggregate,'!plan->temporal.exact_ns_origin || ',''),
+            'state-early-cpu':(aggregate,'for (unsigned i = NVIC_INTERNAL_VECTORS;', 'system->cpu->env.regs[0] ^= 1; /* Deliberately write before final checks. */\n    for (unsigned i = NVIC_INTERNAL_VECTORS;'),
+        }[args.control]
+        text=original.read_text()
+        if text.count(anchor)!=1:raise ValueError('state control anchor not unique')
+        changed=dist/('state-control'+original.suffix);changed.write_text(text.replace(anchor,replacement,1))
+        if original==own/'arm_core.c':source=changed
+        elif original==aggregate:aggregate=changed
+        elif original==irq_glue:irq_glue=changed
+        else:ptimer_glue=changed
+    nvic_unit=dist/'nvic-composed.c'
+    nvic_unit.write_text('#include "'+native_paths['hw/intc/armv7m_nvic.c'].as_posix()+'"\n'
+                         '#include "'+(own/'arm_snapshot_irq.inc').as_posix()+'"\n'
+                         '#include "'+irq_glue.as_posix()+'"\n')
+    ptimer_unit=dist/'ptimer-composed.c'
+    includes=['qemu/osdep.h','hw/ptimer.h','migration/vmstate.h','qemu/host-utils.h',
+              'exec/replay-core.h','sysemu/cpu-timers.h','sysemu/qtest.h','block/aio.h',
+              'hw/clock.h','qemu/main-loop.h','ptimer_core.h']
+    prefix=''.join('#include "'+h+'"\n' for h in includes)
+    prefix+='static int64_t lq_ptimer_core_clock(ptimer_state *, QEMUClockType);\n'
+    prefix+='static void lq_ptimer_core_mod(ptimer_state *, int64_t);\n'
+    prefix+='static void lq_ptimer_core_del(ptimer_state *);\nstatic void lq_ptimer_core_free(ptimer_state *);\n'
+    macros={'qemu_clock_get_ns(id)':'lq_ptimer_core_clock(s,id)',
+            'timer_mod(timer,expires)':'lq_ptimer_core_mod(s,expires)',
+            'timer_del(timer)':'lq_ptimer_core_del(s)','timer_free(timer)':'lq_ptimer_core_free(s)',
+            'vmstate_ptimer':'lq_retained_vmstate_ptimer'}
+    prefix+=''.join('#define '+k+' '+v+'\n' for k,v in macros.items())
+    prefix+='#include "'+native_paths['hw/core/ptimer.c'].as_posix()+'"\n'
+    prefix+=''.join('#undef '+k.split('(')[0]+'\n' for k in macros)
+    ptimer_unit.write_text(prefix+'#include "'+(own/'ptimer_core.inc').as_posix()+'"\n'
+                          '#include "'+ptimer_glue.as_posix()+'"\n')
     clock_glue=own/'clock_capture.inc'
     clock_unit=dist/'clock-composed.c'
-    clock_unit.write_text('#include "'+native_paths['accel/tcg/icount-common.c'].as_posix()+'"\n'
-                          '#include "'+clock_glue.as_posix()+'"\n')
-    units=[fixture,source,runtime,mapping,restore]+[
+    clock_text=native_paths['accel/tcg/icount-common.c'].read_text()
+    anchor='void icount_start_warp_timer(void)\n{'
+    if clock_text.count(anchor)!=1:raise ValueError('native warp guard anchor not unique')
+    if args.control!='state-allow-warp':clock_text=clock_text.replace(anchor,anchor+'\n    if (lq_tcg_clock_warp_held()) return;',1)
+    clock_unit.write_text('#include "qemu/osdep.h"\n#include "clock_restore.h"\n'+clock_text+'\n'
+                          '#include "'+clock_glue.as_posix()+'"\n'
+                          '#include "'+(own/'clock_restore.inc').as_posix()+'"\n'
+                          '#include "'+(own/'clock_idle.inc').as_posix()+'"\n')
+    units=[fixture,source,runtime,mapping,restore,aggregate,ROOT/'engine/core/src/events.c']+[
 
 
-        own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c','arm_snapshot.c','arm_snapshot_cpu.c','arm_snapshot_envelope.c','clock_wire.c']]+[native_unit,tb_unit,tlb_unit,clock_unit]
+        own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c','arm_snapshot.c','arm_snapshot_cpu.c','arm_snapshot_envelope.c','clock_wire.c','arm_snapshot_controllers.c','arm_snapshot_state.c','arm_snapshot_temporal.c','clock_translate.c']]+[native_unit,tb_unit,tlb_unit,clock_unit,nvic_unit,ptimer_unit]
     inputs={p:p.read_bytes() for p in units+[own/n for n in [
         'arm_core.h','prepared_run.h','host_io.h','exit_gate.h','arm_run.h','arm_irq.h','arm_reset.h',
-        'arm_address_space.h','arm_retire_tcg.h','runtime_shutdown.h','arm_map.h','arm_restore_cpu.h','arm_snapshot_internal.h','arm_snapshot.h','arm_snapshot_cpu.h','clock_wire.h','clock_capture.h']]+[Path(__file__),Path(__file__).with_name('tcg-arm-restore-cpu-test.inc'),as_glue,tb_glue,tlb_glue,clock_glue,*native_paths.values()]}
+        'arm_address_space.h','arm_retire_tcg.h','runtime_shutdown.h','arm_map.h','arm_restore_cpu.h','arm_snapshot_internal.h','arm_snapshot.h','arm_snapshot_cpu.h','clock_wire.h','clock_capture.h','arm_restore.h','arm_snapshot_state.h','arm_snapshot_controllers.h','arm_snapshot_temporal.h','clock_restore.h','clock_idle.h','ptimer_core.h']]+[Path(__file__),Path(__file__).with_name('tcg-arm-restore-cpu-test.inc'),Path(__file__).with_name('tcg-arm-restore-state-test.inc'),irq_glue,ptimer_glue,own/'arm_snapshot_irq.inc',own/'ptimer_core.inc',own/'clock_restore.inc',own/'clock_idle.inc',ROOT/'engine/core/include/lqemu/events.h',ROOT/'engine/core/include/lqemu/time.h',as_glue,tb_glue,tlb_glue,clock_glue,*native_paths.values()]}
     compiled=[];commands=[]
     for i,path in enumerate(units):
         obj=dist/f'unit-{i}.obj'
         command=list(entry.get('arguments') or shlex.split(entry['command']))
-        command[1:1]=['-I'+str(ROOT/'engine/cpu/include'),'-I'+str(own)]
+        if path==clock_unit:command[1:1]=['-iquote',str(native_paths['accel/tcg/icount-common.c'].parent)]
+        command[1:1]=['-I'+str(ROOT/'engine/cpu/include'),'-I'+str(ROOT/'engine/core/include'),'-I'+str(own)]
         for flag,value in [('-c',str(path)),('-o',str(obj)),('-MF',str(obj)+'.d'),('-MQ',str(obj))]:
             if flag in command:command[command.index(flag)+1]=value
         subprocess.run(command,cwd=entry['directory'],check=True);compiled.append(obj);commands.append(command)
@@ -175,13 +227,14 @@ def main():
     old_physmem=native_sources['system/physmem.c']['object']
     old_tb=native_sources['accel/tcg/tb-maint.c']['object']
     objects[objects.index(main_obj[0])]=str(compiled[0])
-    objects[objects.index(old_physmem)]=str(compiled[-4])
-    objects[objects.index(old_tb)]=str(compiled[-3])
     old_tlb=native_sources['target/arm/tcg/tlb_helper.c']['object']
-    objects[objects.index(old_tlb)]=str(compiled[-2])
     old_clock=native_sources['accel/tcg/icount-common.c']['object']
-    objects[objects.index(old_clock)]=str(compiled[-1])
-    objects += [str(p) for p in compiled[1:-4]]
+    old_nvic=native_sources['hw/intc/armv7m_nvic.c']['object']
+    old_ptimer=native_sources['hw/core/ptimer.c']['object']
+    replacements={old_physmem:native_unit,old_tb:tb_unit,old_tlb:tlb_unit,
+                  old_clock:clock_unit,old_nvic:nvic_unit,old_ptimer:ptimer_unit}
+    for old,path in replacements.items():objects[objects.index(old)]=str(compiled[units.index(path)])
+    objects += [str(obj) for path,obj in zip(units[1:],compiled[1:]) if path not in replacements.values()]
     rsp=dist/'core.rsp';rsp.write_text(' '.join(shlex.quote(p) for p in objects))
     block=re.search(r'^build qemu-system-arm\.exe: [^\n]+\n((?: [^\n]*\n)*)',(base/'build.ninja').read_text(),re.M)
     flags=shlex.split(re.search(r'^ LINK_ARGS = (.+)$',block[1],re.M)[1])
@@ -191,7 +244,7 @@ def main():
                                  '-Wl,--wrap=arm_cpu_tlb_fill_align','-Wl,--defsym=__wrap_arm_cpu_tlb_fill_align=lq_tcg_arm_map_tlb_fill',
                                  '-Wl,-Map,'+str(link_map),'-o',str(exe)]
     subprocess.run(link,cwd=base,check=True)
-    if any(obj in link_map.read_text() for obj in (main_obj[0],old_physmem,old_tb,old_tlb,old_clock)):
+    if any(obj in link_map.read_text() for obj in (main_obj[0],*replacements)):
         raise ValueError('replaced native object still linked')
     for p in base.glob('*.dll'):shutil.copy2(p,dist/p.name)
     runs=[]
@@ -199,7 +252,9 @@ def main():
         command=[str(exe),'-M','lqemu-core-probe','-S','-nodefaults','-display','none',
                  '-monitor','none','-serial','null','-accel','tcg,thread=single',
                  '-icount','shift=0,align=off,sleep=off']
-        run=subprocess.run(command,cwd=base,env=dict(os.environ,LASECSIMUL_LQEMU_CLOCK=clock,
+        timed_out=False
+        try:
+            run=subprocess.run(command,cwd=base,env=dict(os.environ,LASECSIMUL_LQEMU_CLOCK=clock,
                            LASECSIMUL_LQEMU_CORE_RETIRE=str(int(retire)),
                            LASECSIMUL_LQEMU_CORE_RETIRE_AS=str(int(retire_as)),
                            LASECSIMUL_LQEMU_CORE_OWNER_FIBER=str(int(args.owner_fiber)),
@@ -211,6 +266,7 @@ def main():
                            LASECSIMUL_LQEMU_CORE_RELEASE_RUNTIME=str(int(args.release_runtime)),
                            LASECSIMUL_LQEMU_CORE_OWNED_MAPPINGS=str(int(args.owned_mappings)),
                            LASECSIMUL_LQEMU_CORE_RESTORE_CPU=str(int(args.restore_cpu)),
+                           LASECSIMUL_LQEMU_CORE_RESTORE_STATE=str(int(args.restore_state)),
                            **{name:str(int(args.release_runtime)) for name in (
                                'LASECSIMUL_LQEMU_DRAIN_THROUGH_IO','LASECSIMUL_LQEMU_IO_CLEANUP',
                                'LASECSIMUL_LQEMU_RCU_STOP','LASECSIMUL_LQEMU_TCG_RELEASE',
@@ -219,8 +275,12 @@ def main():
                            **{name:'0' for name in ('LASECSIMUL_LQEMU_CPU_AS_RELEASE',
                                'LASECSIMUL_LQEMU_CPU_UNREALIZE','LASECSIMUL_LQEMU_ARM_MPU_RELEASE')}),
                            capture_output=True,text=True,timeout=30)
+        except subprocess.TimeoutExpired as error:
+            timed_out=True
+            as_text=lambda value:value.decode(errors='replace') if isinstance(value,bytes) else (value or '')
+            run=subprocess.CompletedProcess(command,-1,as_text(error.stdout),as_text(error.stderr))
         output=run.stdout+run.stderr
-        marker=re.search(r'ARM core: checks=(\d+) constructed=1 legacy-board=0 rejected=5 guest=15 mmio=4 irq=1 reset=1 retained=([01])',output)
+        marker=re.search(r'ARM core: checks=(\d+) constructed=1 legacy-board=0 rejected=5 guest=(\d+) mmio=4 irq=1 reset=1 retained=([01])',output)
         fault={'wrong-model':'object_get_typename','double-clock':'now==origin+',
                'keep-timer':'qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL)<0',
                'keep-clock':'!system->dwt.cpuclk->callback',
@@ -247,7 +307,16 @@ def main():
                'restore-skip-regs':'actual==size && !memcmp(before,after,size)',
                'restore-skip-fpscr':'actual==size && !memcmp(before,after,size)',
                'restore-skip-mpu':'actual==size && !memcmp(before,after,size)',
-               'restore-early-mutate':'actual==size && !memcmp(before,after,size)'}.get(args.control)
+               'restore-early-mutate':'actual==size && !memcmp(before,after,size)',
+               'state-skip-irq':'actual==size && !memcmp(before,after,size)',
+               'state-skip-timer':'actual==size && !memcmp(before,after,size)',
+               'state-skip-dwt':'actual==size && !memcmp(before,after,size)',
+               'state-allow-bound':'lq_tcg_arm_restore(&runner,disabled,disabled_size)==-EBUSY',
+               'state-allow-fraction':'lq_tcg_arm_restore(&runner,blob,size)==expected',
+               'state-early-cpu':'ARM_CPU(cpu)->env.regs[0]==reg',
+               'state-allow-warp':'plan.controllers.timer_enabled==1 && plan.controllers.timer_expiry==1375',
+               'state-ignore-hold':'lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY',
+               'state-leave-irq':'!(cpu->interrupt_request&CPU_INTERRUPT_HARD)'}.get(args.control)
         retired='ARM core devices: registrations=4 retired=4 timer=cancelled clocks=3 irq=2 overlays=6 late=10000 cpu=retained' in output
         as_retired='ARM core AS: spaces=1 slotsFreed=1 storageFreed=1 heldReader=1 reclaimed=1 cpu=retained' in output
         fiber_exited=('ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu='+
@@ -258,13 +327,14 @@ def main():
         runtime_freed='ARM core runtime: rcuJoined=1 foreignReader=refused codeUnmapped=1 contextsReleased=1 repeated=1' in output
         mapping_freed='ARM core owned map: regions=3 metadataFreed=3 heldView=1 registryDetached=1 emptyRegistry=refused' in output
         cpu_restored='ARM core CPU restore suite: states=5 rejected=45 nativeLoads=0 resumed=1' in output
-        ok=(run.returncode==0 and bool(marker) and int(marker[1])>=77 and
+        state_restored='ARM core state restore suite: rejected=8 sameEpoch=1 pastEpoch=1 replayedIrq=1 timerFiredNs=2125 nativeLoads=0' in output
+        ok=(not timed_out and run.returncode==0 and bool(marker) and int(marker[1])>=77 and
             retired==retire and as_retired==retire_as and fiber_exited==args.owner_fiber and
             cpu_freed==args.retire_cpu and graph_freed==args.dispose_graph and backing_freed==args.dispose_graph and
-            cpu_restored==args.restore_cpu and mapping_freed==args.owned_mappings and runtime_freed==args.release_runtime and int(marker[2])==int(not args.retire_cpu)) if args.control=='normal' else run.returncode!=0 and fault in output
+            state_restored==args.restore_state and cpu_restored==args.restore_cpu and mapping_freed==args.owned_mappings and runtime_freed==args.release_runtime and int(marker[2])==(17 if args.restore_state else 15) and int(marker[3])==int(not args.retire_cpu)) if args.control=='normal' else not timed_out and run.returncode!=0 and fault in output
         runs.append(dict(clock=clock,passed=ok,returncode=run.returncode,command=command,output=output,
-                         checks=int(marker[1]) if marker else 0,devicesRetired=retired,addressSpacesRetired=as_retired,
-                         ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,mappingsFreed=mapping_freed,cpuRestored=cpu_restored,expectedFault=fault))
+                         timedOut=timed_out,checks=int(marker[1]) if marker else 0,devicesRetired=retired,addressSpacesRetired=as_retired,
+                         ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,mappingsFreed=mapping_freed,cpuRestored=cpu_restored,stateRestored=state_restored,expectedFault=fault))
         print(clock,args.control,'passed' if ok else 'FAILED',output[-1800:],flush=True)
     if any(p.read_bytes()!=b for p,b in inputs.items()):raise ValueError('source changed during test')
     for p,data in inputs.items():
@@ -273,12 +343,12 @@ def main():
         raise ValueError('accepted producer changed')
     result=dict(passed=all(r['passed'] for r in runs),control=args.control,retireDevices=retire,
                 retireAddressSpaces=retire_as,ownerFiber=args.owner_fiber,retireCpu=args.retire_cpu,
-                debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,ownedMappings=args.owned_mappings,restoreCpu=args.restore_cpu,runs=runs,commands=commands,
+                debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,ownedMappings=args.owned_mappings,restoreCpu=args.restore_cpu,restoreState=args.restore_state,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},
                 originalCoreSourceSha256=sha(own/'arm_core.c'),executableSha256=sha(exe),
                 baseIdentity=identity,acceptanceSha256=sha(args.acceptance),inventorySha256=sha(args.inventory),
                 nativeSources=native_sources,removedMain=main_obj[0],replacedPhysmem=old_physmem,
-                replacedTbMaint=old_tb,replacedArmTlb=old_tlb,replacedClock=old_clock,linkMapSha256=sha(link_map),
+                replacedTbMaint=old_tb,replacedArmTlb=old_tlb,replacedClock=old_clock,replacedNvic=old_nvic,replacedPtimer=old_ptimer,linkMapSha256=sha(link_map),
                 baseObjectsSha256=hashlib.sha256(json.dumps(before,sort_keys=True).encode()).hexdigest(),
                 scope='Bootstrap a private ARMv7M core and address space without instantiating legacy STM32. '
                       'Real Thumb/MMIO timestamps/IRQ/WFI/power reset, invalid configuration preflight and fresh discard. '
@@ -290,6 +360,7 @@ def main():
                       'Optional terminal RCU/TCG code/context shutdown after coordinated native I/O-owner detach. '
                       'Optional owned map integration on the private CPU AS through execution and registered-empty-map retirement. '
                       'Optional CPU-only restore application with native serialization and no native load calls; controllers/clock/aggregate load remain separate. '
+                      'Optional native-timer aggregate CPU/NVIC/SysTick/DWT/own-clock restore with integral-ns origin shifts and explicit service/IRQ/Core-binding refusals. '
                       'Other global roots and partially failed realization remain outside complete destroy/rollback, '
                       'public CPU table, Core integration, descriptor MCU, licensing exclusion or speed acceptance.')
     args.output.write_text(json.dumps(result,indent=2)+'\n')

@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "observationType": "timeout-metadata-only",
+  "clock": "legacy",
+  "timedOut": true,
+  "timeoutSeconds": 30,
+  "executable": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\core-state-05\\core-test.exe",
+  "executableSha256": "8c76e6bc083b80daf9cb238625ea0c50e9d66d256f69515c43461cb174d3f18c",
+  "stdoutAndStderrUnavailable": true,
+  "sourceBindingVerified": false,
+  "note": "The driver raised TimeoutExpired before preserving stdout/stderr or source bindings. subprocess.run terminated the child; a subsequent Win32_Process inventory contained no core-test.exe. Do not infer a failure location from this incomplete observation."
+}
