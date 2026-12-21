@@ -1773,6 +1773,25 @@ Save/load retain their existing phase, producer and external-line policies;
 RAM is excluded. Public factory, descriptor/time configuration and complete
 Core integration still require implementation and acceptance.
 
+`--public-engine --owned-ptimer` links the complete experimental checked v2
+table and its registry, then drives the CPU through `cpu_checked.h`. It checks
+descriptor copy, version/model refusals, competing start refusal, all table
+methods, explicit unknown native service, SysTick programmed by guest stores,
+WFI/idle wakeup, elapsed idle cycles without instruction charge, bounded/zero/
+overflow/host-stop cases and retained-handle terminal cleanup. V1 lookup and
+layout remain separate. `--public-failures` repeats the eleven startup failure
+boundaries through create/start/close. Default portable CPU builds do not link
+the native provider; its registry is conditional on `LQEMU_WITH_TCG_ARM_CHECKED`.
+
+`--public-hz 168000000 --public-rational` exercises fractional-ps completion.
+The `api-ceil`/`api-no-publish` controls break the caller quantum/phase; other
+`api-*` controls break versioning, unknown-service reporting, retained-handle
+close, idle accounting and the distinction between internal TB kicks and host
+exit requests. `analyze_arm_public_engine.py` verifies snapshots, native and
+portable v1 tests and reference hashes. The provider currently owns an
+exclusive native timer queue; production Core linkage, owned Core queue,
+multiple/recreated runtimes and full stage/performance acceptance remain open.
+
 Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,

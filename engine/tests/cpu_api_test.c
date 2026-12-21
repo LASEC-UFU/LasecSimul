@@ -4,6 +4,7 @@
  * sono e despertar, pedidos de saída. SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "lqemu/cpu.h"
+#include "lqemu/cpu_checked.h"
 #include "../cpu/test/lqemu_test_cpu.h"
 
 #include <stdio.h>
@@ -53,6 +54,8 @@ int main(void)
     const LqCpuEngine *e = lq_cpu_engine("test");
     CHECK(e != NULL);
     CHECK(lq_cpu_engine("nenhum") == NULL);
+    CHECK(lq_cpu_engine_checked("tcg-arm",LQ_CPU_CHECKED_API_VERSION) == NULL);
+    CHECK(lq_cpu_engine_checked("test",LQ_CPU_API_VERSION) == NULL);
     if (!e) {
         return 1;
     }

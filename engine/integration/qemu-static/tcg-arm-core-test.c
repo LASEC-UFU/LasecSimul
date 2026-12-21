@@ -25,6 +25,7 @@
 #include "runtime_shutdown.h"
 #include "runtime_empty.h"
 #include "arm_runtime.h"
+#include "lqemu/cpu_checked.h"
 #include "lasecsimul/lqemu_inproc.h"
 #include "arm_core.h"
 #include "arm_slice.h"
@@ -78,6 +79,7 @@ static unsigned watched_rcu_thread, owner_rcu_detached;
 static bool owner_pool_present;
 static bool empty_check_started;
 static bool runtime_bridge_mode;
+static bool public_engine_mode,public_force_service;
 typedef struct MainArguments { int argc; char **argv; } MainArguments;
 static unsigned queued_probe;
 static uintptr_t watched_free[27];
@@ -617,6 +619,7 @@ static MemTxResult slice_mmio_write(void *opaque,hwaddr offset,uint64_t value,un
 #include "tcg-arm-empty-runtime-test.inc"
 #include "tcg-arm-instance-ops-test.inc"
 #include "tcg-arm-runtime-test.inc"
+#include "tcg-arm-engine-test.inc"
 static void board_init(MachineState *machine)
 {
     if(empty_runtime_mode){empty_runtime_board(machine);return;}
@@ -794,6 +797,10 @@ static int core_exec_test(CPUState *cpu)
 }
 int __wrap_tcg_cpu_exec(CPUState *cpu)
 {
+    if(public_engine_mode) {
+        if(public_force_service){public_force_service=false;return 0x6f6f;}
+        return __real_tcg_cpu_exec(cpu);
+    }
     if(instance_mode) {
         icount_process_data(cpu);int result=instance_execute(cpu);
         CHECK(!cpu->icount_budget && !cpu->icount_extra && !cpu->neg.icount_decr.u16.low);
@@ -998,6 +1005,9 @@ int main(int argc,char **argv)
     chip_config=descriptor && !strcmp(descriptor,"1");
     const char *bound=getenv("LASECSIMUL_LQEMU_CORE_SNAPSHOT_BOUND");
     snapshot_bound=bound && !strcmp(bound,"1");
+    const char *public_option=getenv("LASECSIMUL_LQEMU_PUBLIC_ENGINE");
+    public_engine_mode=public_option && !strcmp(public_option,"1");
+    if(public_engine_mode)return run_public_engine();
     if(runtime_bridge_mode)return run_runtime_bridge();
     if(empty_runtime_mode)return run_empty_runtime(argc,argv);
     if(owner_fiber) return run_owner_fiber(argc,argv);

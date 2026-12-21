@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "qemu/osdep.h"
+#include <math.h>
 #include "qapi/error.h"
 #include "qemu/main-loop.h"
 #include "sysemu/cpus.h"
@@ -15,6 +16,8 @@
 #include "debug_points.h"
 #include "arm_snapshot.h"
 #include "arm_restore.h"
+#include "clock_idle.h"
+#include "clock_restore.h"
 
 struct LqTcgArmInstance {
     LqTcgArmCore *core;
@@ -212,6 +215,80 @@ int lq_tcg_arm_instance_load_core(LqTcgArmInstance *instance,const void *buffer,
 {
     int status=operation_begin(instance);if(status)return status;
     status=lq_tcg_arm_restore_core(&instance->runner,buffer,size,timer,host);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_native_hold(LqTcgArmInstance *instance,bool enter)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_clock_hold_native_warp(instance->cpu,enter);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_native_sync(LqTcgArmInstance *instance)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_clock_publish_completed_single(instance->cpu);
+    if(!status)qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
+    bql_unlock();return status;
+}
+static int native_idle_locked(LqTcgArmInstance *instance,uint64_t maximum,uint64_t *elapsed,bool *wake)
+{
+    CPUState *cpu=instance->cpu;
+    if(first_cpu!=cpu || CPU_NEXT(cpu))return -ENOTSUP;
+    if(!cpu->halted || cpu->stop || cpu->stopped || !cpu_work_list_empty(cpu))return -EAGAIN;
+    /* A timer rearm leaves an internal TB-exit kick after WFI. It is not
+     * runnable architectural work or a host stop. The owned request gate
+     * distinguishes an actual host exit request from that stale kick. */
+    if(qatomic_read(&instance->runner.exit_requested))return -EAGAIN;
+    if(cpu_has_work(cpu)){*elapsed=0;*wake=true;return 0;}
+    if(!maximum){*elapsed=0;*wake=false;return 0;}
+    LqTcgClockSample sample;int status=lq_tcg_clock_capture(cpu,&sample);if(status)return status;
+    LqClock before=sample.own;
+    if(sample.mode==LQ_TCG_CLOCK_LEGACY) {
+        double ps=sample.legacy_own_ns*1000.0,period=sample.legacy_period_ps;
+        if(!isfinite(ps) || ps<0 || ps>=(double)LQ_TIME_NEVER ||
+           period<1 || period>1e15 || floor(period)!=period || floor(ps)!=ps ||
+           (double)(int64_t)ps/1000.0!=sample.legacy_own_ns ||
+           !lq_clock_init_ratio(&before,(int64_t)ps,(uint64_t)period,1))return -ENOTSUP;
+    }
+    if(maximum>UINT64_MAX-instance->io.cycles)return -ERANGE;
+    LqClock after=before;
+    if(!lq_clock_advance(&after,maximum))return -ERANGE;
+    /* A caller quantum ends at the exact cycle boundary, including phase.
+     * Its ceiling is AFTER that boundary and could demand another cycle. */
+    LqTime edge=after.now_ps;
+    int64_t delta=qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL);
+    bool native=false;
+    if(delta>=0) {
+        int64_t absolute,raw;
+        if(__builtin_add_overflow(sample.reported_global_ns,delta,&absolute) ||
+           __builtin_sub_overflow(absolute,sample.bias_ns,&raw) || raw<0 || raw>=LQ_TIME_NEVER/1000)return -ERANGE;
+        if(raw*1000<=edge) {
+            edge=raw*1000;after=before;
+            if(!lq_clock_advance(&after,lq_clock_cycles_to(&before,edge)))return -ERANGE;
+            native=true;
+        }
+    }
+    uint64_t cycles=lq_clock_cycles_to(&before,edge);
+    if(cycles>maximum)return -ERANGE;
+    status=native?lq_tcg_clock_idle_native(cpu,&before,&after,edge,true):
+                  lq_tcg_clock_idle(cpu,&before,&after,edge,true);
+    if(status)return status;
+    instance->io.cycles+=cycles;
+    if(!native) {
+        /* No native callback lies in the sub-ps tail. Complete that phase
+         * before publication; the unchanged single-CPU context was checked
+         * under this same BQL before the idle transaction. */
+        int published=lq_tcg_clock_publish_completed_single(cpu);
+        if(published)g_error("ARM native idle completion invariant (%d)",published);
+    }
+    qemu_clock_run_timers(QEMU_CLOCK_VIRTUAL);
+    *elapsed=cycles;*wake=cpu_has_work(cpu);return 0;
+}
+int lq_tcg_arm_instance_native_idle(LqTcgArmInstance *instance,uint64_t maximum,uint64_t *elapsed,bool *wake)
+{
+    if(!elapsed || !wake)return -EINVAL;
+    int status=operation_begin(instance);if(status)return status;
+    status=native_idle_locked(instance,maximum,elapsed,wake);
     bql_unlock();return status;
 }
 int lq_tcg_arm_instance_close_owner(LqTcgArmInstance *instance)

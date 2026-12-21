@@ -1059,4 +1059,25 @@ quatro positivos, oito controles negativos e 30 regressões com fontes
 congeladas. Os controles detectam falta de proteção de thread, ausência de
 watchpoint, código antigo após omitir invalidação e load omitido. A fábrica
 pública ainda precisa receber configuração de descritor/tempo e representar
-os erros que a API v1 não expressa; `engines.c` continua sem `tcg-arm`.
+os erros que a API v1 não expressa; a tabela v1 continua sem `tcg-arm`.
+
+O provedor experimental `arm_engine.c` agora implementa a tabela pública
+adicional v2, `LqCpuEngineChecked`, com lookup próprio e ligação condicional
+`LQEMU_WITH_TCG_ARM_CHECKED`. Mantém o layout/lookup v1. Recebe descritor v3,
+separa create/start/close, conserva handles em recusas e não transforma um
+serviço nativo desconhecido em parada pública. `time_status` preserva a
+contabilidade quando a conclusão temporal falha depois da execução.
+
+Seu perfil é um runtime exclusivo com a fila nativa. Mantém hold de warp,
+publica fronteiras concluídas e despacha timers. Idle respeita o limite do
+chamador/primeiro timer e cobra ciclos ociosos sem instruções. Kick interno
+após WFI é diferente de pedido explícito do gate. Uma fronteira fracionária
+não usa seu teto como tempo já transcorrido; a fase restante é publicada no
+avanço sem evento. O modo legado recusa períodos/instantes não representáveis.
+
+`analyze_arm_public_engine.py` confere 27 positivos, 14 negativos, oito
+regressões e um teste portátil v1, incluindo 16 MHz nos dois relógios e
+168 MHz racional. Os fontes nativos/de teste e a biblioteca portátil têm
+snapshots anteriores à execução. O artefato de biblioteca para o Core,
+ligação ao Scheduler/fila própria, múltiplos runtimes/recriação, demais
+arquiteturas, licenças e aceite de desempenho permanecem pendentes.

@@ -88,9 +88,9 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 |---|---|---|
 | 0 | completar os benchmarks e congelar a referência | feita |
 | 1 | criar a estrutura do LQEMU | feita |
-| 2 | interface de CPU | API e conformidade feitas; o adaptador do TCG vem com a etapa 4 |
+| 2 | interface de CPU | API v1/conformidade sintética feitas; API v2 e backend ARM experimentais; integração e aceite no Core pendentes |
 | 3 | eliminar processamento ocioso (P1, P2, P3) e o custo de sincronizar o tempo | feita: aceite completo passou, QEMU promovido no ramo |
-| 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: modelo da thread de simulação medido; substituições/exclusões auditadas e controle MCU próprio experimentais; dependências e teardown completos pendentes |
+| 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: API v2/fábrica ARM e controle MCU próprio experimentais; integração no Core, dependências e teardown global completos pendentes |
 | 5 | descritores XML (STM32F405, depois F401) | em andamento: XML, compilador, leitor binário e construção privada da CPU por metadados v3; importação de registradores pendente |
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
@@ -9782,3 +9782,72 @@ de inicialização, preparado/transação e restauração Core.
 Evidências: `2026-12-21-arm-core-instance-ops-{campaign,evidence-index}.json`
 e ZIP. Não houve promoção de binários nem mudança nas contagens da auditoria
 de licenças; esta entrega não conclui o backend público nem as etapas 0–11.
+
+### API pública v2 e fábrica ARM experimental — 21/12/2026
+
+`cpu_checked.h` acrescenta uma tabela pública separada, `LqCpuEngineChecked`,
+obtida por `lq_cpu_engine_checked("tcg-arm", 2)` quando o provedor é ligado
+com `LQEMU_WITH_TCG_ARM_CHECKED`. A tabela v1, seu layout e seu lookup não
+mudam. O build portátil continua sem registrar TCG; o executável experimental
+liga a tabela v2 completa a `arm_engine.c`, sem funções nulas ou CPU sintética.
+O perfil atual é Cortex-M4F com runtime nativo exclusivo, sem concorrência
+com outra placa nativa, recriação após fechamento ou descarregamento da DLL.
+
+A criação recebe modelo, descritor v3 e callbacks, copia o que precisa e
+só publica o handle no sucesso. O início separado vincula a proprietária;
+uma falha conserva um handle fechável. O fechamento pode retornar repetição
+ou recusa conservando o handle e os buffers. Todas as operações retornam
+status. Um serviço nativo desconhecido retorna `LQ_CPU_RUN_SERVICE`, com
+contabilidade e diagnóstico preservados, sem motivo público de parada.
+`time_status` relata uma falha de conclusão temporal posterior à execução;
+o chamador deve parar o agendamento antes de continuar nesse caso.
+
+O provedor mantém suspenso o warp automático durante sua vida de execução.
+Publica tempo já concluído e despacha timers virtuais nativos entre fatias.
+`idle` limita o avanço pelo orçamento do chamador e pelo primeiro timer;
+atualiza ciclos decorridos sem cobrar instruções. O rearme deixa um sinal
+interno de saída de TB após WFI: sem trabalho arquitetural ele não impede o
+avanço ocioso. Um pedido explícito do host continua impedindo esse avanço,
+via gate próprio. Não há supressão geral de pedidos de saída da CPU.
+
+O limite ocioso do chamador usa a fronteira exata dos ciclos, incluindo fase.
+Usar seu teto em ps poderia exigir outro ciclo. Sem evento nativo, a fração
+final é publicada antes do retorno; com evento, o callback ocorre no prazo
+nativo e a CPU mantém a primeira fronteira que o alcança. A validação inclui
+168 MHz racional, cuja fase não aparece nos casos inteiros de 16 MHz. O modo
+legado só aceita períodos/instantes representáveis exatamente nessa operação;
+outras combinações retornam erro explícito, sem arredondamento silencioso.
+
+A API v2 não define o fator 1x/1,5x/2x/2,5x/3x/Livre: esse ritmo continua
+pertencendo ao Scheduler do sistema inteiro. O chamador limita run/idle pelos
+prazos de todos os dispositivos externos. A fila usada por este perfil é a
+nativa; ainda faltam ligar o provedor ao Core e à fila própria, construir e
+validar o artefato de biblioteca consumido pelo Core e concluir as licenças,
+as demais arquiteturas e o aceite integral das etapas 0–11. Não houve promoção
+de binários nem mudança nas contagens da auditoria de licenças.
+
+`analyze_arm_public_engine.py` aprovou **27 positivos, 14 controles negativos,
+oito regressões e um teste portátil v1**: 50 cenários no total. Conferiu 149
+fontes congeladas na construção normal, executáveis/mapas e cinco hashes
+preservados. Os positivos incluem os dois relógios de 16 MHz, 168 MHz
+racional, unidade de runtime com asserções suprimidas e 11 falhas de início
+nos dois relógios. O teste MSVC portátil mantém a conformidade v1 e confirma
+a ausência do provedor TCG quando seu flag de ligação não está habilitado.
+
+O cliente v2 usa todas as operações da tabela, programa NVIC/SysTick por
+instruções reais e termina com 39 instruções. Confere dois MMIO nos ciclos
+6/7, reentrada recusada, serviço desconhecido explícito, breakpoint antes de
+executar, watchpoint antes da escrita, código alterado após invalidação e
+snapshot restaurado sem reverter RAM. Esperas zero, limitadas e por SysTick
+não cobram instruções; overflow e pedido explícito de parada preservam as
+saídas. Um pin mantém o grafo vivo depois de liberar a CPU, com handle ainda
+retido; o fechamento final observa os frees e o join RCU/código retirado.
+
+Os controles quebram versão, serviço, retenção do handle, contabilidade
+ociosa, distinção de kick/parada e fronteira/fase fracionária. Regressões
+verificam operações da instância, preparado/transação e restauração Core.
+As observações anteriores foram preservadas, incluindo a expectativa inicial
+de erro de reentrada e o diagnóstico do kick interno que bloqueava idle.
+Evidências: `2026-12-21-arm-core-public-engine-{campaign,evidence-index}.json`
+e ZIP. São provas do perfil experimental, não de integração ou promoção no
+Core, vazão sustentada, aceite de 3x/Livre ou conclusão das etapas 0–11.

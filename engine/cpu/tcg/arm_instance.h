@@ -75,6 +75,14 @@ typedef struct LqTcgPtimerCore LqTcgPtimerCore;
 typedef struct LqTcgPtimerHost LqTcgPtimerHost;
 int lq_tcg_arm_instance_load_core(LqTcgArmInstance *,const void *,size_t,
     LqTcgPtimerCore *,const LqTcgPtimerHost *);
+/* Exclusive native-queue provider profile. Hold automatic warp for its whole
+ * execution lifetime; leave before close. Sync publishes completed own time
+ * and immediately dispatches native virtual timers. Idle is caller bounded,
+ * services the earliest native timer and updates elapsed cycles, not icount.
+ * Other boards/clock writers/foreign timer bindings must be excluded. */
+int lq_tcg_arm_instance_native_hold(LqTcgArmInstance *,bool);
+int lq_tcg_arm_instance_native_sync(LqTcgArmInstance *);
+int lq_tcg_arm_instance_native_idle(LqTcgArmInstance *,uint64_t,uint64_t *,bool *);
 
 /* Owner/BQL, no active slice. Caller stops other device, memory and lifecycle
  * producers and detaches foreign clock/timer bindings. Irreversible: closes
