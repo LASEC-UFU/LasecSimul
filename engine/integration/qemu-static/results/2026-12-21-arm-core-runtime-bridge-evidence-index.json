@@ -1,0 +1,745 @@
+{
+  "preserved": [
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json",
+      "sha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json",
+      "sha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "sha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+      "sha256": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe",
+      "sha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+    }
+  ],
+  "archive": {
+    "path": "2026-12-21-arm-core-runtime-bridge-evidence.zip",
+    "sha256": "5213e30e3f107c3c5e20e9f3a32107844d86000073056eda0b0a541028e41ba4",
+    "bytes": 569704
+  },
+  "entries": [
+    {
+      "member": "analysis/analyzer.py",
+      "sha256": "df1e6580b38f8c7cfd7ddb1b3612d7e2587a5da86ec3704ea483b52fa8b51054",
+      "bytes": 7916
+    },
+    {
+      "member": "analysis/campaign.json",
+      "sha256": "c6851c5d6e20815c8aba320f0931c8eb46b42ebabde86e7b26e4473b2837977d",
+      "bytes": 15758
+    },
+    {
+      "member": "analysis/pre-analysis.json",
+      "sha256": "b8a955006c43a4a0a65ba379994ac834d66223e5304fda7cb9a4ecf599db8878",
+      "bytes": 462
+    },
+    {
+      "member": "analysis/preserved.json",
+      "sha256": "7d4ef92d989110cb4c50fd15f6cf32c9aec8d3ac9c7351f182faf3b18fee5de1",
+      "bytes": 1036
+    },
+    {
+      "member": "arm-runtime-bridge-debug-input.json",
+      "sha256": "9ad95dbcc01c1f54d583185b226ff3bd38526943e297c2e75fcfe894ca0bbff0",
+      "bytes": 1061
+    },
+    {
+      "member": "arm-runtime-bridge-debug.log",
+      "sha256": "443a77f5986acd0bd854cb08179cf970d3f023bf6a7e099488a911bbbe02f2cb",
+      "bytes": 5705
+    },
+    {
+      "member": "arm-runtime-bridge-failures-driver.log",
+      "sha256": "966603cf3c4526abd692a53820dbd781d7992471930628c1ffc23d3a4b896bd3",
+      "bytes": 25203
+    },
+    {
+      "member": "arm-runtime-bridge-failures-first-driver.log",
+      "sha256": "58c8089bea623abfc02cfd50602c673a2186a2af94963511b711af41bea35668",
+      "bytes": 25203
+    },
+    {
+      "member": "arm-runtime-bridge-failures-first.json",
+      "sha256": "acacb0fc27256cabeceebaccacb18ae263a5215a3a402bdd9c45024245b06ed6",
+      "bytes": 229039
+    },
+    {
+      "member": "arm-runtime-bridge-failures.json",
+      "sha256": "c62d92996f0e5414fea416b97142ec13be3ab02c506b0c0c45bca26664baf3ee",
+      "bytes": 227605
+    },
+    {
+      "member": "arm-runtime-bridge-final-driver.log",
+      "sha256": "024094abc68e0f3437dfafd42b5df71f3481b84ef4ff750e65ca20ba71ca374c",
+      "bytes": 2619
+    },
+    {
+      "member": "arm-runtime-bridge-final.json",
+      "sha256": "757b0ba15d62b4887974199b9c1c6603ac34774e80df53f499d4ea3426863ab4",
+      "bytes": 178455
+    },
+    {
+      "member": "arm-runtime-bridge-first-driver.log",
+      "sha256": "f17c4f99664613386073979680674d5806a6c6dca601744e629239207bc18155",
+      "bytes": 10103
+    },
+    {
+      "member": "arm-runtime-bridge-negative-owner-driver.log",
+      "sha256": "88c3900bd5317af5597846f55a24f0468f385f5d014b554b9b65dd2856f0b9f1",
+      "bytes": 731
+    },
+    {
+      "member": "arm-runtime-bridge-second-driver.log",
+      "sha256": "d75aa780038a0242bf90813efcd8ab180dff69de82d6b2056db97d5bf3fe7d8e",
+      "bytes": 75
+    },
+    {
+      "member": "arm-runtime-bridge-second.json",
+      "sha256": "85cc513a0e32ad62246b0f3d3ff16aad52420e93c8f82bc6ca16b9f22f4dc3bb",
+      "bytes": 176118
+    },
+    {
+      "member": "arm-runtime-bridge-third-driver.log",
+      "sha256": "e4f1c0353720e2c356baf8f9d2461e8b956f16dea016ee99622d4aff6ac8b17c",
+      "bytes": 2619
+    },
+    {
+      "member": "arm-runtime-bridge-third.json",
+      "sha256": "d05103f82fd619f4289858a904a677c6f6b9da88644a7102c0c8bf2da67bf226",
+      "bytes": 178426
+    },
+    {
+      "member": "arm-runtime-provider-failures-driver.log",
+      "sha256": "4509be080b4d1a30adfb7bb8b8323d84602a040d106da6becd98bd2120ad0c3b",
+      "bytes": 25203
+    },
+    {
+      "member": "arm-runtime-provider-failures.json",
+      "sha256": "87a441ca9229e74e36be2b839e1c0bff0e8dda3142d8e120206034bcbe89e5a6",
+      "bytes": 227887
+    },
+    {
+      "member": "arm-runtime-provider-final-driver.log",
+      "sha256": "8e5bf04cbd54999f159b4fb2396bf75b46f1a314f9469bbd1c11234058155f18",
+      "bytes": 2619
+    },
+    {
+      "member": "arm-runtime-provider-final.json",
+      "sha256": "762990dac31dc146b9d2103e7b4837ab9a7e53a499f7ffbb1328e8c72549d880",
+      "bytes": 178893
+    },
+    {
+      "member": "arm-runtime-provider-negative-copy-driver.log",
+      "sha256": "b1e4fbca4c1da3f0323be6e8f76321eedce25c3f24d7a110554bc63a4761ff25",
+      "bytes": 194
+    },
+    {
+      "member": "arm-runtime-provider-negative-copy.json",
+      "sha256": "852937c98dfc8ac9fc7a81ce6b0a190cac56e77fd7313eb5c57739b5e447d845",
+      "bytes": 178621
+    },
+    {
+      "member": "arm-runtime-provider-negative-owner-driver.log",
+      "sha256": "008530acc9e172d1a55039c63b166d5aa9ef3ba230e8a6a59d644d98db059c90",
+      "bytes": 217
+    },
+    {
+      "member": "arm-runtime-provider-negative-owner.json",
+      "sha256": "3567508e17a786a88867e719b79c7bfbcabe40ea6bfd2109e76c7aa487109963",
+      "bytes": 178858
+    },
+    {
+      "member": "arm-runtime-provider-negative-reentry-driver.log",
+      "sha256": "c6823e1d7047a2870d62d43b153a0dbae0cd24ea5f342c2483e1623ab70ec006",
+      "bytes": 249
+    },
+    {
+      "member": "arm-runtime-provider-negative-reentry.json",
+      "sha256": "0a756379b2ccc22c609e060bd4e7ef4a1787efe328cbb1900288277e18256906",
+      "bytes": 179358
+    },
+    {
+      "member": "arm-runtime-provider-regression-core-driver.log",
+      "sha256": "557cb1e4a3025902d97a9f9f03a360650f016ed6a4f1b892e66117687391c0ab",
+      "bytes": 7413
+    },
+    {
+      "member": "arm-runtime-provider-regression-core.json",
+      "sha256": "9efdabf8d8cceea573d6b3436dfca46e4d867c308682126aa96e64e27680441d",
+      "bytes": 193079
+    },
+    {
+      "member": "arm-runtime-provider-regression-cpu-driver.log",
+      "sha256": "e1bc8361ac20a3a943ffc62892818ebc032e683bd9f03c003c0d318447e88801",
+      "bytes": 23505
+    },
+    {
+      "member": "arm-runtime-provider-regression-cpu.json",
+      "sha256": "15956f33630bacdec36c70358749306e437c58dd11045b581f0ae5fe07a77a40",
+      "bytes": 215409
+    },
+    {
+      "member": "arm-runtime-provider-regression-empty-driver.log",
+      "sha256": "766693fb14e1126dd3cf05d195056ae5418c9f82229a307472267afbced673d1",
+      "bytes": 5152
+    },
+    {
+      "member": "arm-runtime-provider-regression-empty.json",
+      "sha256": "4c0e012c4afb07c089cdb0849bb545c35c27dde1711072f1a6eeab6fe6e7f301",
+      "bytes": 195958
+    },
+    {
+      "member": "arm-runtime-provider-regression-instance-driver.log",
+      "sha256": "f52966266a11f32eeb21d29f413f26095f082ade5b15eb0d93093c4c19500cb8",
+      "bytes": 3719
+    },
+    {
+      "member": "arm-runtime-provider-regression-instance.json",
+      "sha256": "a6ef76b1ff379f36cc0012acefa2e778da94482398670146215e92b5de44ea93",
+      "bytes": 195886
+    },
+    {
+      "member": "arm-runtime-safe-batch.json",
+      "sha256": "ef4af35bed84764ea47ced0fe02950625f10a9b48226c9d27c140b5e84aafb35",
+      "bytes": 9916
+    },
+    {
+      "member": "arm-runtime-safe-failures-driver.log",
+      "sha256": "9b67f14ab89e3f731e39537975609970934c85c267c193bcfe4ceaedd5d78c48",
+      "bytes": 25203
+    },
+    {
+      "member": "arm-runtime-safe-failures.json",
+      "sha256": "3d8d899466e41680a469cbe96e7b29d009e59666fc52a01595a9b4a336c403cc",
+      "bytes": 226621
+    },
+    {
+      "member": "arm-runtime-safe-final-driver.log",
+      "sha256": "f09effea6c87cae8be10f742a7fdb77e9dea1d52035cd1afc8cfebc0f5f0ef38",
+      "bytes": 2619
+    },
+    {
+      "member": "arm-runtime-safe-final.json",
+      "sha256": "b1eee7295e530442157330de68c04ff1c4bf7e1edc2f57aec7bd3bffe8a91178",
+      "bytes": 178050
+    },
+    {
+      "member": "arm-runtime-safe-negative-copy-driver.log",
+      "sha256": "36287aa4dff1cf622a954e75aa7e7edf7b098c4fc0f1453e71507c41aa2bff38",
+      "bytes": 194
+    },
+    {
+      "member": "arm-runtime-safe-negative-copy.json",
+      "sha256": "8c20adccc408757ca7136f4816a64b1b5771e61a2ec325d929be88269997bbe7",
+      "bytes": 177770
+    },
+    {
+      "member": "arm-runtime-safe-negative-owner-driver.log",
+      "sha256": "e9bbce0410cef7c46e2e00f54ab6f2894ff4efb720b5fe6da416befd5b6e9743",
+      "bytes": 217
+    },
+    {
+      "member": "arm-runtime-safe-negative-owner.json",
+      "sha256": "3e51778f455c541fb5ed4db706a3fe9cb5a42ce4acbc29aaa17dccc047a6faed",
+      "bytes": 178007
+    },
+    {
+      "member": "arm-runtime-safe-negative-reentry-driver.log",
+      "sha256": "c6823e1d7047a2870d62d43b153a0dbae0cd24ea5f342c2483e1623ab70ec006",
+      "bytes": 249
+    },
+    {
+      "member": "arm-runtime-safe-negative-reentry.json",
+      "sha256": "e2eb187ccb296272e269ac5605c312c8c8eb2358b4bcbf12743c262a07bc2d4b",
+      "bytes": 178507
+    },
+    {
+      "member": "arm-runtime-safe-no-assertions-driver.log",
+      "sha256": "a0d04b5390501c4aa473fac9b9ec124d3f5c85174a5f4d7db0f64a4046748fa9",
+      "bytes": 2619
+    },
+    {
+      "member": "arm-runtime-safe-no-assertions-failures-driver.log",
+      "sha256": "7c76e1adbeef68ecdf793ae6983c5f6527c0adae1b2de2afd78a81ab4b305e63",
+      "bytes": 25203
+    },
+    {
+      "member": "arm-runtime-safe-no-assertions-failures.json",
+      "sha256": "38c9ba2f531ba55bf0fbeff0ca20cbe62911019cc29880cca91e8788f47880a0",
+      "bytes": 230486
+    },
+    {
+      "member": "arm-runtime-safe-no-assertions.json",
+      "sha256": "050989a8b504849cb649c3aaecdcda911bcc5432b9c060e869687c4696421863",
+      "bytes": 180107
+    },
+    {
+      "member": "arm-runtime-safe-regression-core-driver.log",
+      "sha256": "d739cd258ac95c39f607a1cc95476dfa066807d958c97430995b461173370357",
+      "bytes": 7413
+    },
+    {
+      "member": "arm-runtime-safe-regression-core.json",
+      "sha256": "f1944907d3c8f4c0062d046e00cc665be0f140592d80bae6565bc230138163e8",
+      "bytes": 192228
+    },
+    {
+      "member": "arm-runtime-safe-regression-cpu-driver.log",
+      "sha256": "7840d41d86be3a6b96d5632b312e3b0001eb0de83a298d096de50c92b9bad621",
+      "bytes": 23505
+    },
+    {
+      "member": "arm-runtime-safe-regression-cpu.json",
+      "sha256": "31c81eb74d5a0d39a9586b527ff8a09cc3ab64529ac70dcff50c8409bda4e0b1",
+      "bytes": 214518
+    },
+    {
+      "member": "arm-runtime-safe-regression-empty-driver.log",
+      "sha256": "766693fb14e1126dd3cf05d195056ae5418c9f82229a307472267afbced673d1",
+      "bytes": 5152
+    },
+    {
+      "member": "arm-runtime-safe-regression-empty.json",
+      "sha256": "efacaa90e34b8d069b5e41866bf4b6d274f934bd37d967258bd01070ce177f6d",
+      "bytes": 194911
+    },
+    {
+      "member": "arm-runtime-safe-regression-instance-driver.log",
+      "sha256": "f52966266a11f32eeb21d29f413f26095f082ade5b15eb0d93093c4c19500cb8",
+      "bytes": 3719
+    },
+    {
+      "member": "arm-runtime-safe-regression-instance.json",
+      "sha256": "a864b563b09bc7f01ac8ba838b90976e93b0c5054b11d2ebae5299463e5cef63",
+      "bytes": 194798
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-failures-first/prebuild-source-members.json",
+      "sha256": "39d1e3143f727404ff150bc3cd085ed938dd42be98c6e004b24cb743de5aa89b",
+      "bytes": 12405
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-failures-first/prebuild-sources.json",
+      "sha256": "c6125609dce21396143ac79f865234fb64714d2d61eaa52ad9ee0f202195174f",
+      "bytes": 20445
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-failures/prebuild-source-members.json",
+      "sha256": "df51c4898992112216bf309aae7702fabf0ce6205bc47188fa9d80279f095e6b",
+      "bytes": 12309
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-failures/prebuild-sources.json",
+      "sha256": "e9a67a285f188e96255aa4c2e74ecacdf4249ef120744f68965884aea418a65b",
+      "bytes": 20349
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-final/prebuild-source-members.json",
+      "sha256": "efb6a58bd30c72e12d6f1cf7327d45c9b720cde650c2a974ff990af40ad61f63",
+      "bytes": 12261
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-final/prebuild-sources.json",
+      "sha256": "ec4d1dccc700d54b7cbd15d8fadafb88bd8892413aa85adc96fee47281e5d430",
+      "bytes": 20301
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-first/prebuild-source-members.json",
+      "sha256": "abc17e95dbc27a1460d2fa859b5e1865aeaa0e59a7fa3fd5dcf00d14e4da2d78",
+      "bytes": 12261
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-first/prebuild-sources.json",
+      "sha256": "f3084f0d715f9daad99bafa5e3d327c238a48466b61f0bb31cd853c93290b0f4",
+      "bytes": 20301
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-second/prebuild-source-members.json",
+      "sha256": "a6aa020564907c6c06ad4cf3eb6cfce7ea57b10b9a1d2043647b62502e65796d",
+      "bytes": 12277
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-second/prebuild-sources.json",
+      "sha256": "639955d447f2082d613aad483837388fa425c11e58839daa7df97c971e24ef5d",
+      "bytes": 20317
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-third/prebuild-source-members.json",
+      "sha256": "c4889596029c981b9b4720bade9c5c7ee7fe355cd99bd9c627e3dd51f09b9ed0",
+      "bytes": 12261
+    },
+    {
+      "member": "source-freezes/arm-runtime-bridge-third/prebuild-sources.json",
+      "sha256": "1d8fca8f94f40d1d09a5476a4c546826731d0b83806d09276676822c587ef226",
+      "bytes": 20301
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-failures/prebuild-source-members.json",
+      "sha256": "d8f958ebc2efec26eaa5dab8fed9878949ac700baa42dfed102e13e890f2d19f",
+      "bytes": 12341
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-failures/prebuild-sources.json",
+      "sha256": "01ebb03694462a32568b77a27fe739adf5007d79ed4a083efb725e64718cf335",
+      "bytes": 20381
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-final/prebuild-source-members.json",
+      "sha256": "b1a6ec2abd0dcf27c2fe5a7a65d0b5011f732a418c48832e1ecaca502c0b81c2",
+      "bytes": 12293
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-final/prebuild-sources.json",
+      "sha256": "b660291266499f28d344a95a43ccda61515ac8f232ed8b931e16a88428c99c87",
+      "bytes": 20333
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-negative-copy/prebuild-source-members.json",
+      "sha256": "56774ab6513e1e2ad2180ec63f9688e9088e6fa3f1a6697047df6e8810dbf98a",
+      "bytes": 12577
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-negative-copy/prebuild-sources.json",
+      "sha256": "b1442b76cd595d4d60605145517de7ce9f62046070708cdd3755f42f8efc1e1a",
+      "bytes": 20678
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-negative-owner/prebuild-source-members.json",
+      "sha256": "684aa55dfd8964a87bb3542d0266ae4be258134fa361504ce3437927a3bbc356",
+      "bytes": 12594
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-negative-owner/prebuild-sources.json",
+      "sha256": "cb78a214bd884313342bccd8609db569e70dd6f1248369404310721e586afa6d",
+      "bytes": 20695
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-negative-reentry/prebuild-source-members.json",
+      "sha256": "9e8d524bd90ff4e251edbca9f10499a595300976d93934ca0036ffae2ee36706",
+      "bytes": 12628
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-negative-reentry/prebuild-sources.json",
+      "sha256": "ee37a318fbff3afc0b2f0d83f6b326917867762f629ffb5c5e2aff5e9c628bd5",
+      "bytes": 20729
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-regression-core/prebuild-source-members.json",
+      "sha256": "94dd13bf29ee573abdfdfddba0b59393123187599be64f15f442dafabe918bc8",
+      "bytes": 12453
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-regression-core/prebuild-sources.json",
+      "sha256": "5f51e4dc16d2366854b582508a8ab1aab5f1a308f96990487f1efe9c5fcdb38f",
+      "bytes": 20493
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-regression-cpu/prebuild-source-members.json",
+      "sha256": "57ddfe6cdb1a8e3eb56183262c8b203d7969e12991099f924df82ff30300a3a8",
+      "bytes": 12437
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-regression-cpu/prebuild-sources.json",
+      "sha256": "163dce82f0edb7a69c188e3b4497e920c8d534a9bd7b541a96ae79f431c4005c",
+      "bytes": 20477
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-regression-empty/prebuild-source-members.json",
+      "sha256": "c2a928cee65e233f81c8e3f6b4f1b783bb142b03949a56057f10102eb8b1a417",
+      "bytes": 12469
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-regression-empty/prebuild-sources.json",
+      "sha256": "5e7d2c05ca8f8f6a8cb50977cdfe3f5f4baf5da39a2c568716b065753a2c387b",
+      "bytes": 20509
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-regression-instance/prebuild-source-members.json",
+      "sha256": "f56ae8cdadbbce4754ac84cbd8c48bac610a06eb5cab3286bc964d5f967eb62d",
+      "bytes": 12517
+    },
+    {
+      "member": "source-freezes/arm-runtime-provider-regression-instance/prebuild-sources.json",
+      "sha256": "78d6fa3e8889446de42ac3b5b84220e91456627206b8155462e40a42ed0c3fcc",
+      "bytes": 20557
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-failures/prebuild-source-members.json",
+      "sha256": "3c7373a7bd1aed6adaf818f59ae179dded845fa77a7b1afe3ac8d2711977080b",
+      "bytes": 12277
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-failures/prebuild-sources.json",
+      "sha256": "cb9db5c0e968cb938cfb31224180669bf899394437108978888b5b4ec357eeab",
+      "bytes": 20317
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-final/prebuild-source-members.json",
+      "sha256": "9ae812b083ecf90272d4937250f8d00a145a53dfd410b5712f5d37263e25aac9",
+      "bytes": 12229
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-final/prebuild-sources.json",
+      "sha256": "bb4ef3de6d3f1b089f8cb4298a45f355470285d9fbe51ceb2d24d2cb33b495d9",
+      "bytes": 20269
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-negative-copy/prebuild-source-members.json",
+      "sha256": "cb4346fd36bf953de142e012415904278e2c5305e654c143d494c9fb409cad91",
+      "bytes": 12509
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-negative-copy/prebuild-sources.json",
+      "sha256": "ead13439e4f83e1beefcbae1a451c682d0d014adeddb3c1dacf2ac513aedf93d",
+      "bytes": 20610
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-negative-owner/prebuild-source-members.json",
+      "sha256": "c4a130910e011303b7c572b5a78395fa64a001d3e43db9961b5653c04984eeaa",
+      "bytes": 12526
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-negative-owner/prebuild-sources.json",
+      "sha256": "90eb0a1cd678184597c5fa4862153b0569c92276c4438fba7e69065cedd4b335",
+      "bytes": 20627
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-negative-reentry/prebuild-source-members.json",
+      "sha256": "7b007df2bd38a706bd638871e38fcb3f1704b807c8a960e65ffac98ba231d095",
+      "bytes": 12560
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-negative-reentry/prebuild-sources.json",
+      "sha256": "f667389013f26c2be9be56820b812237b38a69411bdc1bcf9febe5c6e7f20213",
+      "bytes": 20661
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-no-assertions-failures/prebuild-source-members.json",
+      "sha256": "bb5419c1a97a806e8c99aba033f361426d8b7994d8b1d308907931df6b64e4ee",
+      "bytes": 12668
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-no-assertions-failures/prebuild-sources.json",
+      "sha256": "b1702fe18b5725179c958d90a96c946e538cd4bf8eb2226f111d41c91fe98322",
+      "bytes": 20769
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-no-assertions/prebuild-source-members.json",
+      "sha256": "ae5bf65498b72b63655e96de788d727ec6233cf3b56ff3eefb79582378e7033b",
+      "bytes": 12515
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-no-assertions/prebuild-sources.json",
+      "sha256": "790721fa448d0cf3bee502b7ca79b7bd9f407785a33b774f0d907f7e1defd218",
+      "bytes": 20616
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-regression-core/prebuild-source-members.json",
+      "sha256": "68c4281b0c7e7ae1eb21efdeac75760e11406ee0457409193d5d96247e3595f0",
+      "bytes": 12389
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-regression-core/prebuild-sources.json",
+      "sha256": "7a9e7f34f765c02ec9005af020eac3525dc17f7b8ecb97a414ce75c38774ba06",
+      "bytes": 20429
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-regression-cpu/prebuild-source-members.json",
+      "sha256": "cd2239c66332be8ca85990a47130615a584bd72a05a2a7314b0bcf2f19a6590f",
+      "bytes": 12373
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-regression-cpu/prebuild-sources.json",
+      "sha256": "47f06129a4d95ddcce73d6c45743673a54e9478914fc06384fee8b70b5187aa3",
+      "bytes": 20413
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-regression-empty/prebuild-source-members.json",
+      "sha256": "614105b7352beff1dfed4306a9997383f9d1b7a6303ba6b19b5ba3ca3f2ae788",
+      "bytes": 12405
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-regression-empty/prebuild-sources.json",
+      "sha256": "ee50002ff19ef7180527985d636e3c9bb0eb0ee936cb3b116292f4d773785233",
+      "bytes": 20445
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-regression-instance/prebuild-source-members.json",
+      "sha256": "5b234df666172580915fbbd2c03bc29a19255939040cb6f8aa9e9285fb38d51d",
+      "bytes": 12453
+    },
+    {
+      "member": "source-freezes/arm-runtime-safe-regression-instance/prebuild-sources.json",
+      "sha256": "d0ccb6f3ec0a9c9233a524f195931e786772c9c8255f6e3cd1d71d22723f755d",
+      "bytes": 20493
+    }
+  ],
+  "localSourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-bridge-failures\\prebuild-sources.zip",
+      "sha256": "888d7e4e5f20cd5444912244d685ad8be16b47cc9600e8d11d1e860401e52fa9",
+      "bytes": 323487,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-bridge-failures-first\\prebuild-sources.zip",
+      "sha256": "b58d583da29c112d9ac058b24bc08b583e470c71bb306c4764cb310f4ffa0cab",
+      "bytes": 323107,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-bridge-final\\prebuild-sources.zip",
+      "sha256": "b41152a2c971ce8238933c64cc096e4a3d73443f997b2af9683f72395152743d",
+      "bytes": 323487,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-bridge-first\\prebuild-sources.zip",
+      "sha256": "d531d347d06a9cdbd0040b015b4564b55cc8dca3d706079fc1f341828cdbe96e",
+      "bytes": 322649,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-bridge-second\\prebuild-sources.zip",
+      "sha256": "bbbe0d874d3d105efba1d3c9f9fdf4e0f4b75ca91d946dd99f3016f168f06b9b",
+      "bytes": 322686,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-bridge-third\\prebuild-sources.zip",
+      "sha256": "d4c60e3e4c6b88a6df8e33a2337a680f0ede74c0c68129c64d7df2397372713d",
+      "bytes": 322737,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-provider-failures\\prebuild-sources.zip",
+      "sha256": "def7ea9ad00a25d0ee84f6de3fbdab877af4fac371cc763fd009a4f1e72e89d9",
+      "bytes": 323489,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-provider-final\\prebuild-sources.zip",
+      "sha256": "dca68399d787f1cb2f5d373beb8d214819dfde3459ffb53d34ed2d86306cd822",
+      "bytes": 323489,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-provider-negative-copy\\prebuild-sources.zip",
+      "sha256": "491b2a3bb7c8f730fe52dd274a5111a1e7a2773868ac01b78277adc5bc6d6c1c",
+      "bytes": 326619,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-provider-negative-owner\\prebuild-sources.zip",
+      "sha256": "4dd251baf25393ccb81bce2be2f7ce682e8746e029411977da118ae10e521b03",
+      "bytes": 326640,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-provider-negative-reentry\\prebuild-sources.zip",
+      "sha256": "67ab337280c743e83bbd51180f823c0f7c1d91183098a8a1e864b725f4aa1de7",
+      "bytes": 326619,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-provider-regression-core\\prebuild-sources.zip",
+      "sha256": "d32f8b969083f4af60e86ceb7a055d748a55df3507345f142b086af918569eba",
+      "bytes": 323489,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-provider-regression-cpu\\prebuild-sources.zip",
+      "sha256": "86bf182b220ecde582aa74a925d38368e690f0139b36bbd0aaae44747005ff03",
+      "bytes": 323489,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-provider-regression-empty\\prebuild-sources.zip",
+      "sha256": "8a56e6564e535306fe8609563054d90d62198a3f337e955fd30c2c9ddbf2f02a",
+      "bytes": 323489,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-provider-regression-instance\\prebuild-sources.zip",
+      "sha256": "a8c2ca2aba934b1d3ba2726b73e5e9be32331d56432e3bfffbf66c31b474fee4",
+      "bytes": 323489,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-safe-failures\\prebuild-sources.zip",
+      "sha256": "7574f3a6630efbce2d8b0f37686a34de671119269a160485c7729dcf891e022a",
+      "bytes": 323880,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-safe-final\\prebuild-sources.zip",
+      "sha256": "57954c72fdfcfdc970850eafe13d8b77ac851360f865146b708077595db33c97",
+      "bytes": 323880,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-safe-negative-copy\\prebuild-sources.zip",
+      "sha256": "e93984bd44170855c79d33f96f91d8841e20f2a5b894d3a843f54f47cc9b357d",
+      "bytes": 327171,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-safe-negative-owner\\prebuild-sources.zip",
+      "sha256": "0d3dd55da6b531f7e7f3183cd7077e2c80c8fe36db3700a8f139d03ea4ecf53f",
+      "bytes": 327196,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-safe-negative-reentry\\prebuild-sources.zip",
+      "sha256": "804d165fdca3216ba3b3ace7bdbb208dfce4ae60c361aea515b7608352243d39",
+      "bytes": 327171,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-safe-no-assertions\\prebuild-sources.zip",
+      "sha256": "15508b6cb876de25edff973c2e0b83746eec4fce3c9b396eeb517bc6c946343a",
+      "bytes": 324080,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-safe-no-assertions-failures\\prebuild-sources.zip",
+      "sha256": "15508b6cb876de25edff973c2e0b83746eec4fce3c9b396eeb517bc6c946343a",
+      "bytes": 324080,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-safe-regression-core\\prebuild-sources.zip",
+      "sha256": "fe8cdca2cd172b214e4f8bd5f1ccaa31fd7c9c5f76c035aa0025fbc02a45026a",
+      "bytes": 323880,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-safe-regression-cpu\\prebuild-sources.zip",
+      "sha256": "a1d9274e3c7bf1b0e9c9c658d44a8ab0fbf6007a0071cf3f9441b151f34f74fb",
+      "bytes": 323880,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-safe-regression-empty\\prebuild-sources.zip",
+      "sha256": "bf0d1df78960c26f5d46a1b288d655cb71292b229e5801705d00e2c3cf5eb70a",
+      "bytes": 323880,
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-runtime-safe-regression-instance\\prebuild-sources.zip",
+      "sha256": "5c91c496bb8a8e29937819650f7f2b9baa0ed564523ed2bf4aea36e9e04e269e",
+      "bytes": 323880,
+      "distributed": false
+    }
+  ],
+  "scope": "Final private runtime bridge campaign plus retained development observations; native source archives remain local and production binaries are unchanged"
+}

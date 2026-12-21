@@ -9681,3 +9681,54 @@ Esta retirada é terminal e não autoriza descarregar a DLL: ainda não prova
 liberação de todas as raízes QEMU/GLib. Recriação, fábrica/bridge pública e
 os demais requisitos das etapas 0–11 continuam abertos. Não houve promoção
 de binários nem alteração das contagens da auditoria de licenças.
+
+### Ponte privada com I/O próprio e chamadas da thread proprietária — 21/12/2026
+
+`arm_runtime.c/.h` passa a possuir a inicialização nativa usada pela instância
+ARM privada. A criação valida e copia o descritor v3 e os callbacks MMIO sem
+inicializar QEMU. O início vincula a thread chamadora como proprietária da
+CPU, cria uma thread de I/O e usa uma máquina própria, sem construir a placa
+STM32 antiga. A fibra nativa fica estacionada entre pares de execução; as
+chamadas explícitas da proprietária executam as operações da instância.
+
+A ponte recusa chamadas de outra thread e reentrada. `request_exit` admite
+chamadas externas por uma porta atômica; o fechamento bloqueia admissões e
+aguarda as já aceitas antes de retirar a instância. Todos os usuários do
+handle, inclusive pedidos recusados, devem terminar antes de seu free.
+Callbacks recebem a instância emprestada, não podem destruí-la e devolvem o
+controle fora do BQL. Os buffers mapeados continuam pertencendo ao chamador.
+
+O fechamento coordena quiescência, `qemu_cleanup` na thread de I/O, saída
+permanente da fibra, recibos AS/CPU/mapas, retirada do grafo e encerramento
+RCU/TCG. Recusas e pedidos de repetição preservam o handle; somente sucesso
+o apaga. Uma inicialização falha também conserva um handle para fechamento,
+tanto antes de criar vCPU quanto depois de criar CPU/dispositivos parciais.
+A fibra é alocada antes da inicialização global, permitindo recusar falta de
+memória antes de deixar uma vCPU dependente de uma fibra inexistente.
+
+`analyze_arm_runtime_bridge.py` verificou **48 positivos, seis controles
+negativos e 24 regressões**, com 130 fontes congeladas na construção normal,
+identidade dos executáveis/mapas e os cinco hashes preservados. Os positivos
+cobrem Thumb/MMIO/IRQ/reset, fechamento acordado com pin no grafo e os 11
+pontos de falha de inicialização, nos dois relógios. Repetem esses casos com
+as asserções suprimidas somente na unidade da ponte: as operações essenciais
+de negociação, preparação, attach, limpeza e restauração da thread não são
+efeitos colaterais de `g_assert`. A referência nativa proíbe `G_DISABLE_ASSERT`;
+esse ensaio localizado não altera nem anuncia suporte a essa configuração.
+
+Os controles retiram cópia do descritor, proteção de thread ou proteção de
+reentrada e são detectados no ponto esperado. As regressões cobrem sete
+fronteiras CPU/dispositivos, encerramento vazio, rollbacks da instância e
+execução preparada/transacional. O oráculo dos quatro MMIO mantém os mesmos
+ciclos e timestamps. O estado de fibra/thread do chamador é preservado.
+Evidências: `2026-12-21-arm-core-runtime-bridge-{campaign,evidence-index}.json`
+e ZIP. As observações de desenvolvimento foram mantidas, incluindo a recusa
+de compilação inicial e a falha do teste por callbacks MMIO instrumentados
+não inicializados na máquina nova; a campanha final usa a correção do teste.
+
+Esta ponte é requisito de infraestrutura para a fábrica pública: a API v1
+atual recebe modelo/MMIO, mas não recebe descritor ou configuração do tempo.
+`engines.c` continua sem `tcg-arm`; ainda falta adaptar e verificar a tabela
+completa, sua configuração e a integração real no Core. Esta mudança não
+conclui recriação do runtime, descarregamento da DLL, liberação de todas as
+raízes globais, auditoria de licenças nem o aceite completo das etapas 0–11.

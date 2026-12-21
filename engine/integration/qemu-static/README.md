@@ -1732,3 +1732,32 @@ rejects an existing/past CPU owner even after CPU/graph disposal.
 negative-thread, negative-history and the three regression campaigns.
 This does not authorize DLL unload, prove all QEMU/GLib roots retired or
 provide runtime recreation/public factory integration.
+
+`--runtime-bridge --owned-ptimer` exercises `arm_runtime.c` with its own IO
+thread and native owner fiber. The private `lqemu-owned-arm` machine consumes
+the copied v3 descriptor rather than the historical STM32 board. Owner calls
+execute map/run/IRQ/reset on the caller's stack between native pairs; only
+`request_exit` accepts foreign threads. Close preserves the handle on retries,
+coordinates IO/owner detach, retires CPU/maps/graph and joins terminal RCU/TCG.
+The test holds an actual core reference through CPU retirement, observes CPU,
+core and instance frees, checks executable memory retirement with VirtualQuery
+and retains caller-owned flash/RAM until disposal succeeds.
+
+`--runtime-failures` injects stages 1..11 through this bootstrap, with both
+clocks. A failed start retains a closable handle and never exposes READY or
+executes guest instructions. Controls `bridge-owner`, `bridge-reentry` and
+`bridge-copy` deliberately remove thread ownership, callback reentry or the
+descriptor copy. `analyze_arm_runtime_bridge.py --prefix <campaign-prefix>
+--preserved <five-hash-manifest> --output <new-report.json>` verifies these
+campaigns, frozen source/executable/map identities and CPU/empty/instance/core
+regressions. This remains a private lifecycle prerequisite: the public CPU
+table and actual Core integration, descriptor/time configuration, runtime
+recreation and complete global cleanup are still unfinished.
+
+`--runtime-no-assertions` suppresses assertions only in the runtime unit,
+after the native osdep header. Native QEMU rejects `G_DISABLE_ASSERT`; this
+probe does not enable or advertise that unsupported global configuration.
+The successful/failure matrices also pass this local probe, showing required
+lifecycle calls are independent of assertions. The final analyzer records
+48 positive cases, six negative controls and 24 regressions, with 130 frozen
+sources in the ordinary build, plus unchanged production/reference hashes.
