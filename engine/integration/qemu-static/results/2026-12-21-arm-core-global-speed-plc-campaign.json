@@ -1,0 +1,60 @@
+{
+  "passed": true,
+  "runs": [
+    {
+      "rate": 1.0,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 1.5,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 2.0,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 2.5,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 3.0,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 0.0,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 1.0,
+      "dynamic": true,
+      "samples": 8,
+      "paused": true
+    }
+  ],
+  "frozenSourceCount": 449,
+  "sourceManifestSha256": "c8bb593f00f4658fbbd3c0c8535c6df6db242f33fe4cc6e03cdf04c5bb455acb",
+  "sourceArchive": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\plc-speed-inputs.zip",
+  "sourceArchiveSha256": "c5e7f7ceedcde9fe1b6d83d8f1816fb02125617eb48a0b08b37be14bf65b850c",
+  "sourceUnchanged": true,
+  "buildLogSha256": "832f2a1e373bc13a3644b02d90e1bf9ef1e18db1a04619ececc7a6a0165f25fc",
+  "testLogSha256": "58aaccaccafc3e98d9de011050489bd0d98f99168ab4d09be9caa62ffb31c103",
+  "binaries": {
+    "plc_session_integration_test.exe": "87aad6f2bcd7288be3042259c0d62b227064075313d3c1cf084505c0737c9eaf",
+    "plc_worker_driver_hello.exe": "d322ba0ba4eb0e33a632b324bb6705b8bc839160021550eb92bf7ddec5c70dbc",
+    "plc_misbehaving_worker.exe": "7214e79fb35a863337459f1368faba5bcf27961a7bbe54d2b7f73d823528974d"
+  },
+  "scope": "Real PLC worker, Scheduler and Signal Engine: five factors/Livre, live rate changes, pause/resume, TON and eight exact virtual samples. Not achieved-rate measurement, graphical transport, FPGA/MCU mixed session or global product acceptance."
+}

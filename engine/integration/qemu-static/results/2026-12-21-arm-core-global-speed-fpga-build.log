@@ -1,0 +1,5 @@
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  lasecsimul_test_common.vcxproj -> C:\SourceCode\LasecSimul\core\build\lasecsimul_test_common.dir\Release\lasecsimul_test_common.lib
+  FpgaComponentRealGhdlTest.cpp
+  fpga_component_real_ghdl_test.vcxproj -> C:\SourceCode\LasecSimul\core\build\Release\fpga_component_real_ghdl_test.exe

@@ -9,13 +9,17 @@
 #include "fpga/GhdlBackend.hpp"
 #include "plugins/GlobalPluginCache.hpp"
 #include "session/SimulationSession.hpp"
+#include "lasecsimul/Sha256.hpp"
 
 #include <chrono>
+#include <atomic>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace lasecsimul;
@@ -62,7 +66,43 @@ void registerCommon(registry::ComponentRegistry& reg) {
     });
 }
 
-void testCombinationalAndSequentialAgainstRealScheduler(const std::string& vpiModulePath) {
+struct FpgaPacedSample {
+    uint64_t timestamp;
+    unsigned count;
+    bool combinational;
+    int64_t plcScanTimestamp = -1;
+    bool plcOutput = false;
+    bool plcAcknowledged = false;
+    bool operator==(const FpgaPacedSample&) const = default;
+};
+
+plc::PlcNativeModule pacingPlcModule() {
+    plc::PlcNativeModule module;
+#if defined(_WIN32)
+    module.targetPlatform = "windows";
+#elif defined(__APPLE__)
+    module.targetPlatform = "darwin";
+#else
+    module.targetPlatform = "linux";
+#endif
+#if defined(__aarch64__) || defined(_M_ARM64)
+    module.targetArch = "arm64";
+#elif defined(_WIN64) || defined(__x86_64__)
+    module.targetArch = "x64";
+#else
+    module.targetArch = "unknown";
+#endif
+    module.workerProtocolVersion = 1;
+    module.programName = "hello";
+    module.nativeBinaryRef = LASECSIMUL_TEST_PLC_WORKER_HELLO_BINARY;
+    module.artifactHash = Sha256::hashFile(module.nativeBinaryRef);
+    module.exportedIo = {{"di0", "di0", "input", "BOOL"}, {"do0", "do0", "output", "BOOL"}};
+    return module;
+}
+
+std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
+    const std::string& vpiModulePath, double hostRate = -1, bool changeRate = false, bool mixedPlc = false) {
+    std::vector<FpgaPacedSample> samples;
     const fs::path workDir = fs::temp_directory_path() / ("lasecsimul-fpga-component-" + uniqueSuffix());
     const fs::path cacheDir = workDir / "cache";
     const fs::path vhdlFile = workDir / "component_test.vhd";
@@ -80,6 +120,8 @@ void testCombinationalAndSequentialAgainstRealScheduler(const std::string& vpiMo
                "        clk     : in  std_logic;\n"
                "        sw0     : in  std_logic;\n"
                "        sw1     : in  std_logic;\n"
+               "        plc_ack : in  std_logic;\n"
+               "        ack_echo: out std_logic;\n"
                "        led_and : out std_logic;\n"
                "        count   : out std_logic_vector(3 downto 0)\n"
                "    );\n"
@@ -88,6 +130,7 @@ void testCombinationalAndSequentialAgainstRealScheduler(const std::string& vpiMo
                "    signal counter : unsigned(3 downto 0) := (others => '0');\n"
                "begin\n"
                "    led_and <= sw0 and sw1;\n"
+               "    ack_echo <= plc_ack;\n"
                "    process(clk)\n"
                "    begin\n"
                "        if rising_edge(clk) then\n"
@@ -102,8 +145,9 @@ void testCombinationalAndSequentialAgainstRealScheduler(const std::string& vpiMo
     session::SimulationSession session(cache);
     registerCommon(session.components());
 
-    session.components().registerFactory("sources.clock", [&session](const registry::ComponentParams&) {
-        return std::make_unique<components::Clock>(session.scheduler(), Pin{"out"}, 3.3, 1'000'000.0, true);
+    session.components().registerFactory("sources.clock", [&session, hostRate, mixedPlc](const registry::ComponentParams&) {
+        return std::make_unique<components::Clock>(session.scheduler(), Pin{"out"}, 3.3,
+                                                   hostRate < 0 ? 1'000'000.0 : mixedPlc ? 10.0 : 100.0, true);
     });
 
     // ComponentRegistry::Factory só recebe ComponentParams -- neste teste direto (sem IPC, mesma
@@ -120,6 +164,7 @@ void testCombinationalAndSequentialAgainstRealScheduler(const std::string& vpiMo
             FpgaComponentConfig config;
             config.ports = {
                 PortSpec{"clk", true, 1, true},      PortSpec{"sw0", true, 1, true}, PortSpec{"sw1", true, 1, true},
+                PortSpec{"plc_ack", true, 1, true}, PortSpec{"ack_echo", false, 1, true},
                 PortSpec{"led_and", false, 1, true}, PortSpec{"count", false, 4, true},
             };
             config.sources = {vhdlFile.string()};
@@ -153,6 +198,17 @@ void testCombinationalAndSequentialAgainstRealScheduler(const std::string& vpiMo
     session.connectWire(clock, "out", fpga, "clk");
     session.connectWire(sw0, "out", fpga, "sw0");
     session.connectWire(sw1, "out", fpga, "sw1");
+    std::optional<uint32_t> plcIndex;
+    if (mixedPlc) {
+        plcIndex = session.addComponent("plc.instance", {});
+        session.loadPlcArtifact(*plcIndex, pacingPlcModule());
+        session.setPlcTaskIntervalNs(*plcIndex, 100'000'000);
+        session.connectWire(fpga, "led_and", *plcIndex, "di0");
+        session.connectWire(*plcIndex, "do0", fpga, "plc_ack");
+    } else {
+        const uint32_t low = session.addComponent("sources.rail", {});
+        session.connectWire(low, "out", fpga, "plc_ack");
+    }
     // Sem componente Ground: todo pino aqui (Clock/Rail/FpgaComponent) crava via
     // addConductanceToGround/addCurrentToGround, já referenciado à terra global diretamente --
     // não existe malha de dois terminais precisando de um retorno físico explícito neste circuito
@@ -171,7 +227,75 @@ void testCombinationalAndSequentialAgainstRealScheduler(const std::string& vpiMo
 
         // Caso B: contador avancando por clock REAL do Scheduler (1MHz, half-period=500ns) --
         // roda tempo suficiente pra varias bordas de subida, confere que o contador saiu de zero.
-        session.scheduler().runUntil(5500); // 5.5 periodos -- pelo menos 5 bordas de subida
+        if (hostRate >= 0) {
+            auto& scheduler = session.scheduler();
+            scheduler.configureAdaptiveTimeStep(1'000'000, 1, false);
+            scheduler.setMaximumTimeStepNs(1'000'000);
+            scheduler.setRealTimeRate(hostRate);
+            std::atomic<unsigned> completed{0};
+            // Stop/join before local callback state is destroyed on any failure.
+            struct StopWorker {
+                simulation::Scheduler& scheduler;
+                ~StopWorker() { scheduler.stop(); }
+            } stopWorker{scheduler};
+            static constexpr double rates[] = {1, 1.5, 2, 2.5, 3, 0, 1.5, 1};
+            for (unsigned i = 0; i < 8; ++i) {
+                const uint64_t timestamp = mixedPlc ? (i + 1) * 100'000'000ULL + 1'000'001
+                                                   : i * 10'000'000ULL + 1'000'001;
+                scheduler.scheduleAt(timestamp, [&, i] {
+                    unsigned count = 0;
+                    for (unsigned bit = 0; bit < 4; ++bit) {
+                        if (session.nodeVoltageOfPin(fpga, "count(" + std::to_string(bit) + ")") > 1.65)
+                            count |= 1u << bit;
+                    }
+                    samples.push_back({scheduler.nowNs(), count,
+                                       session.nodeVoltageOfPin(fpga, "led_and") > 1.65});
+                    if (plcIndex) {
+                        samples.back().plcScanTimestamp = session.plcLastAcceptedScanTimeNs(*plcIndex);
+                        samples.back().plcOutput = session.nodeVoltageOfPin(*plcIndex, "do0") > 2.5;
+                        samples.back().plcAcknowledged = session.nodeVoltageOfPin(fpga, "ack_echo") > 1.65;
+                    }
+                    if (changeRate && i < 7) scheduler.setRealTimeRate(rates[i + 1]);
+                    if (i == 3 || i == 7) scheduler.pause();
+                    completed.store(i + 1, std::memory_order_release);
+                });
+            }
+            scheduler.start();
+            const auto waitFor = [&](unsigned count) {
+                const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+                while (completed.load(std::memory_order_acquire) < count &&
+                       std::chrono::steady_clock::now() < deadline)
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                return completed.load(std::memory_order_acquire) >= count;
+            };
+            TEST_CHECK(waitFor(4));
+            const auto paused = scheduler.nowNs();
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            TEST_CHECK(scheduler.isPaused() && scheduler.nowNs() == paused &&
+                       completed.load(std::memory_order_acquire) == 4);
+            scheduler.resume();
+            TEST_CHECK(waitFor(8));
+            scheduler.stop();
+            TEST_CHECK(samples.size() == 8);
+            for (size_t i = 0; i < samples.size(); ++i) {
+                TEST_CHECK(samples[i].timestamp == (mixedPlc ? (i + 1) * 100'000'000ULL + 1'000'001
+                                                            : i * 10'000'000ULL + 1'000'001));
+                TEST_CHECK(samples[i].combinational);
+                if (i) TEST_CHECK(samples[i].count == (samples[i - 1].count + 1) % 16);
+                if (mixedPlc) {
+                    TEST_CHECK(samples[i].plcScanTimestamp == static_cast<int64_t>((i + 1) * 100'000'000ULL));
+                    TEST_CHECK(samples[i].plcOutput == (i >= 5));
+                    TEST_CHECK(samples[i].plcAcknowledged == samples[i].plcOutput);
+                }
+                std::printf("FPGA_SAMPLE rate=%.2f dynamic=%d mixed=%d t=%llu count=%u comb=%d scan=%lld plc=%d ack=%d\n",
+                            hostRate, changeRate, mixedPlc, static_cast<unsigned long long>(samples[i].timestamp),
+                            samples[i].count, samples[i].combinational,
+                            static_cast<long long>(samples[i].plcScanTimestamp),
+                            samples[i].plcOutput, samples[i].plcAcknowledged);
+            }
+            std::printf("%s rate=%.2f dynamic=%d samples=%zu pause=1\n",
+                        mixedPlc ? "FPGA_PLC_PACING" : "FPGA_PACING", hostRate, changeRate, samples.size());
+        } else session.scheduler().runUntil(5500); // 5.5 periods of the original 1MHz fixture.
         for (int i = 0; i < 20 && session.settleStep(); ++i) {
         }
 
@@ -184,6 +308,7 @@ void testCombinationalAndSequentialAgainstRealScheduler(const std::string& vpiMo
         TEST_CHECK(countValue > 0.0);
         std::printf("OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=%.0f)\n", countValue);
     } catch (const std::exception& e) {
+        session.scheduler().stop();
         const std::string logs = fpgaComponent.controller().logs();
         fpgaComponent.stop();
         throw std::runtime_error(std::string(e.what()) + "\n--- logs do processo GHDL ---\n" + logs);
@@ -192,6 +317,18 @@ void testCombinationalAndSequentialAgainstRealScheduler(const std::string& vpiMo
     fpgaComponent.stop();
     std::error_code ec;
     fs::remove_all(workDir, ec);
+    return samples;
+}
+
+void requestedSpeedsPreserveFpgaSamples(const std::string& vpiModulePath) {
+    const auto reference = testCombinationalAndSequentialAgainstRealScheduler(vpiModulePath, 1);
+    for (double rate : {1.5, 2.0, 2.5, 3.0, 0.0})
+        TEST_CHECK(testCombinationalAndSequentialAgainstRealScheduler(vpiModulePath, rate) == reference);
+    TEST_CHECK(testCombinationalAndSequentialAgainstRealScheduler(vpiModulePath, 1, true) == reference);
+    const auto mixed = testCombinationalAndSequentialAgainstRealScheduler(vpiModulePath, 1, false, true);
+    for (double rate : {1.5, 2.0, 2.5, 3.0, 0.0})
+        TEST_CHECK(testCombinationalAndSequentialAgainstRealScheduler(vpiModulePath, rate, false, true) == mixed);
+    TEST_CHECK(testCombinationalAndSequentialAgainstRealScheduler(vpiModulePath, 1, true, true) == mixed);
 }
 
 /** Duas instâncias `digital.generic_fpga` compilando a MESMA entity/fontes/cacheRootDir ao mesmo
@@ -311,6 +448,7 @@ int main() {
     try {
         testCombinationalAndSequentialAgainstRealScheduler(vpiModule.string());
         testMultipleFpgaInstancesOfSameCompilation(vpiModule.string());
+        requestedSpeedsPreserveFpgaSamples(vpiModule.string());
     } catch (const std::exception& e) {
         std::fprintf(stderr, "FALHOU: %s\n", e.what());
         return 1;

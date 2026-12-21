@@ -8449,3 +8449,46 @@ do timer; não representa replay integral dos gates antigos ou aprovação
 jurídica/de distribuição. Tabela pública TCG, migração geral, intervalos
 sub-nanosegundo, rollback/recriação e aceites globais de velocidade seguem
 pendentes, assim como o restante das etapas do LQEMU.
+
+### 21/12/2026 — velocidades globais no CLP, FPGA e circuito misto
+
+Conferido o caminho atual: `realTimeRate` pertence ao Scheduler do circuito,
+não ao LQEMU. A dilatação de instruções MCU continua sendo opt-in legado
+(`LASECSIMUL_ESP32_TIMING=realtime`), sem substituir o ritmo global. O seletor
+já oferece cinco fatores e Livre; faltava ampliar a evidência para os demais
+motores. Esta campanha acrescenta testes reais, sem alterar seus clocks ou
+o código de pacing de produção.
+
+`PlcSessionIntegrationTest.cpp` agora verifica **1,00x, 1,50x, 2,00x, 2,50x,
+3,00x e Livre**, além de uma execução que muda entre todos esses modos, com
+pausa e retomada em cada caso. Usa o worker PLC `hello` como processo real,
+o Scheduler em sua worker assíncrona e o Signal Engine. Registra oito amostras
+após scans de 100 ms; compara timestamp da amostra, timestamp aceito pelo
+worker e saída do TON de 500 ms. As sete sequências são idênticas, sem usar
+`runUntil()` para contornar o pacing durante a medição.
+
+`FpgaComponentRealGhdlTest.cpp` usa GHDL e VPI reais, clock do circuito e
+saídas combinacional/contador. Repete os mesmos seis modos e a troca ao vivo,
+com oito amostras e pausa/retomada. Acrescenta também uma **sessão mista**:
+saída combinacional do FPGA -> entrada física do PLC -> TON -> saída do
+PLC -> entrada de confirmação do FPGA -> saída de eco. O contador FPGA,
+scan PLC, saída TON e eco são amostrados no mesmo Scheduler. Os sinais
+atravessam o circuito; não são resultados inseridos diretamente no teste.
+
+`arm-core-global-speed-mixed-campaign.json`, conferido por
+`analyze_global_speed.py`, vincula **449 fontes congelados**, binários
+arquivados e os logs brutos. Passaram **21 execuções**, sete por domínio
+(CLP, FPGA, misto FPGA/CLP), com **168 amostras registradas**. Cada sequência
+preserva valores, timestamps e ordem em relação a 1,00x. No misto, os scans
+continuam a cada 100 ms virtuais e o TON muda no sexto scan, após os 500 ms
+desde a primeira entrada verdadeira; o eco é conferido 1 ms após cada scan.
+O primeiro fixture misto foi recusado por ordem de portas incompatível com
+a declaração VHDL; o log e seu manifesto são preservados. A ordem foi
+corrigida no fixture, sem mudar o backend para fazer o teste passar.
+
+**Limites deste aceite:** a taxa real alcançada não é medida nesta campanha.
+Amostras são consumidores de teste dentro do Core, não o transporte completo
+dos gráficos/webview. Não cobre MCU junto ao FPGA/CLP na mesma sessão,
+áudio/DMA, sobrecarga de consumidores nem persistência integral dos gráficos.
+Esses critérios continuam obrigatórios para o aceite global; também não
+encerram as etapas do LQEMU nem alteram as contagens de auditoria de licença.

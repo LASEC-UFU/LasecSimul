@@ -1277,6 +1277,10 @@ add_executable(fpga_component_real_ghdl_test
     ${TEST_COMMON_SOURCES}
 )
 target_include_directories(fpga_component_real_ghdl_test PRIVATE include src)
+add_dependencies(fpga_component_real_ghdl_test plc_worker_driver_hello)
+target_compile_definitions(fpga_component_real_ghdl_test PRIVATE
+    LASECSIMUL_TEST_PLC_WORKER_HELLO_BINARY="$<TARGET_FILE:plc_worker_driver_hello>"
+)
 target_link_libraries(fpga_component_real_ghdl_test PRIVATE Eigen3::Eigen nlohmann_json::nlohmann_json)
 if(NOT WIN32)
     target_link_libraries(fpga_component_real_ghdl_test PRIVATE dl)

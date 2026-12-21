@@ -1,0 +1,7 @@
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  lasecsimul_test_common.vcxproj -> C:\SourceCode\LasecSimul\core\build\lasecsimul_test_common.dir\Release\lasecsimul_test_common.lib
+  plc_misbehaving_worker.vcxproj -> C:\SourceCode\LasecSimul\core\build\Release\plc_misbehaving_worker.exe
+  plc_worker_driver_hello.vcxproj -> C:\SourceCode\LasecSimul\core\build\Release\plc_worker_driver_hello.exe
+  PlcSessionIntegrationTest.cpp
+  plc_session_integration_test.vcxproj -> C:\SourceCode\LasecSimul\core\build\Release\plc_session_integration_test.exe

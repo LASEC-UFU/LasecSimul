@@ -1,0 +1,56 @@
+UpdateCTestConfiguration  from :C:/SourceCode/LasecSimul/core/build/DartConfiguration.tcl
+Test project C:/SourceCode/LasecSimul/core/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 24
+    Start 24: plc_session_integration
+
+24: Test command: C:\SourceCode\LasecSimul\core\build\Release\plc_session_integration_test.exe
+24: Working Directory: C:/SourceCode/LasecSimul/core/..
+24: Test timeout computed to be: 60
+24: PLC_PACING rate=1.00 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=1.50 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=2.00 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=2.50 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=3.00 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=0.00 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=1.00 dynamic=1 samples=8 pause=1
+24: PLC <-> SimulationSession/Scheduler integration (F9.5): OK
+1/2 Test #24: plc_session_integration ..........   Passed    6.53 sec
+test 77
+    Start 77: fpga_component_real_ghdl
+
+77: Test command: C:\SourceCode\LasecSimul\core\build\Release\fpga_component_real_ghdl_test.exe
+77: Working Directory: C:/SourceCode/LasecSimul/core/build
+77: Test timeout computed to be: 10000000
+77: FALHOU: check failed: ledVoltage > 1.65 (line 225)
+77: --- logs do processo GHDL ---
+77: loading VPI module 'C:\SourceCode\LasecSimul/fpga/ghdl-vpi/build/win-x64/lasecsimul_vpi.dll'
+77: VPI module loaded!
+77: 
+2/2 Test #77: fpga_component_real_ghdl .........***Failed    0.41 sec
+FALHOU: check failed: ledVoltage > 1.65 (line 225)
+--- logs do processo GHDL ---
+loading VPI module 'C:\SourceCode\LasecSimul/fpga/ghdl-vpi/build/win-x64/lasecsimul_vpi.dll'
+VPI module loaded!
+
+
+
+The following tests passed:
+	plc_session_integration
+
+50% tests passed, 1 tests failed out of 2
+
+Label Time Summary:
+external-ghdl    =   0.41 sec*proc (1 test)
+hermetic         =   6.53 sec*proc (1 test)
+
+Total Test time (real) =   6.98 sec
+
+The following tests FAILED:
+	 77 - fpga_component_real_ghdl (Failed)                 external-ghdl
+Errors while running CTest

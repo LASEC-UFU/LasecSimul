@@ -1,0 +1,43 @@
+{
+  "buildReturncode": 0,
+  "testReturncode": 0,
+  "sourceUnchanged": true,
+  "sourceManifestSha256": "1f57ed967517ea54f01b15acfa51b664b95f106d5fc9c1568dad3bf3de0687cc",
+  "sourceArchive": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\global-speed-mixed-final\\sources.zip",
+  "sourceArchiveSha256": "90581d50f38302a3baf043376a73447b7602fec899a38cfaff1a7f131d39476f",
+  "testLogSha256": "ef04e662bd17a945cef6d6cae15f6ebfccb1a025fde310829ba88496fa44f38f",
+  "buildLogSha256": "38cb307a7767ec85d0f78e73bd015a269af1e5069e0b817d2d5f0fa34aa877c4",
+  "binaries": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\global-speed-mixed-final\\plc_session_integration_test.exe": "11cfdbd50d73b53f37d7e85d8f5ab9012f9f999127010fe95cb60869d0b90d03",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\global-speed-mixed-final\\fpga_component_real_ghdl_test.exe": "2cf653ce68543a24b934f28a80739a011fcca93da198bdc9eaa47dd8239d7eec",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\global-speed-mixed-final\\plc_worker_driver_hello.exe": "d322ba0ba4eb0e33a632b324bb6705b8bc839160021550eb92bf7ddec5c70dbc",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\global-speed-mixed-final\\plc_misbehaving_worker.exe": "7214e79fb35a863337459f1368faba5bcf27961a7bbe54d2b7f73d823528974d",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\global-speed-mixed-final\\lasecsimul_vpi.dll": "042204705161aa22afc51913e7f025075555bf96058f50280185657f5784bc1e",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\global-speed-mixed-final\\ghdl.exe": "10efe17ed4ce2e6a08b07ac3f9013fa968b740b5deeea0b63d3fb6a43cd5f0d4"
+  },
+  "commands": [
+    [
+      "cmake",
+      "--build",
+      "core/build",
+      "--config",
+      "Release",
+      "--target",
+      "fpga_component_real_ghdl_test",
+      "plc_session_integration_test",
+      "-j8"
+    ],
+    [
+      "ctest",
+      "--test-dir",
+      "core/build",
+      "-C",
+      "Release",
+      "-R",
+      "^(fpga_component_real_ghdl|plc_session_integration)$",
+      "--output-on-failure",
+      "-V"
+    ]
+  ],
+  "scope": "Observed two-suite exit status, frozen Core source set, archived binaries and raw logs; semantic checks in analyze_global_speed.py. First failed FPGA fixture used a port order inconsistent with its VHDL declaration; it is not accepted runtime evidence."
+}

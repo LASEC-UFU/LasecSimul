@@ -7,6 +7,7 @@
  */
 #include <cstdio>
 #include <algorithm>
+#include <atomic>
 #include <cstdlib>
 #include <filesystem>
 #include <cmath>
@@ -539,6 +540,87 @@ void timersMatchInRealtimeAndAcceleratedSchedulerModes() {
     CHECK(realtime.second && accelerated.second, "TON PLC produz a mesma saída nos modos realtime e acelerado");
 }
 
+struct PacedPlcSample {
+    uint64_t timestamp;
+    int64_t scanTimestamp;
+    bool output;
+    bool operator==(const PacedPlcSample&) const = default;
+};
+
+std::vector<PacedPlcSample> runPacedPlcTrace(double rate, bool changeRate) {
+    plugins::GlobalPluginCache cache;
+    SimulationSession session(cache);
+    const uint32_t idx = session.addComponent("plc.instance", {});
+    session.loadPlcArtifact(idx, makeHelloModule());
+    session.setPlcIoBindings(idx, standardBindings());
+    session.setPlcTaskIntervalNs(idx, 100'000'000);
+    session.setSignalGraph(makeGraph(true));
+    const auto plan = session.simulationPlan();
+    const auto output = SignalCompiler::output(plan->signal->engine, "plc_do0_target");
+    auto& scheduler = session.scheduler();
+    scheduler.setMaximumTimeStepNs(1'000'000);
+    scheduler.setRealTimeRate(rate);
+    std::vector<PacedPlcSample> samples;
+    std::atomic<unsigned> completed{0};
+    static constexpr double rates[] = {1, 1.5, 2, 2.5, 3, 0, 1.5, 1};
+    for (unsigned i = 1; i <= 8; ++i) {
+        // Read after the scan boundary so the sample includes OutputCommit.
+        // The same timeline is used at every host rate; no runUntil bypasses pacing.
+        scheduler.scheduleAt(i * 100'000'000ULL + 1, [&, i] {
+            samples.push_back({scheduler.nowNs(), session.plcLastAcceptedScanTimeNs(idx),
+                               session.signalRuntime().boolean(output)});
+            if (changeRate && i < 8) scheduler.setRealTimeRate(rates[i]);
+            if (i == 4 || i == 8) scheduler.pause();
+            completed.store(i, std::memory_order_release);
+        });
+    }
+    scheduler.start();
+    const auto waitFor = [&](unsigned count) {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (completed.load(std::memory_order_acquire) < count &&
+               std::chrono::steady_clock::now() < deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        return completed.load(std::memory_order_acquire) >= count;
+    };
+    const bool paused = waitFor(4);
+    CHECK(paused, "paced PLC reaches its virtual pause boundary");
+    if (paused) {
+        const auto before = scheduler.nowNs();
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        CHECK(scheduler.isPaused() && scheduler.nowNs() == before &&
+              completed.load(std::memory_order_acquire) == 4,
+              "pause preserves PLC/sample virtual time at every requested speed");
+        scheduler.resume();
+        CHECK(waitFor(8), "paced PLC resumes through every remaining scan/sample");
+    }
+    scheduler.stop();
+    session.stopSimulation();
+    CHECK(samples.size() == 8, "no PLC samples skipped at fixed speed or Livre");
+    for (size_t i = 0; i < samples.size(); ++i) {
+        CHECK(samples[i].timestamp == (i + 1) * 100'000'000ULL + 1,
+              "PLC consumer samples retain exact virtual timestamps and order");
+        CHECK(samples[i].scanTimestamp == (i + 1) * 100'000'000ULL,
+              "worker scan time is independent of host pacing");
+        CHECK(samples[i].output == (i >= 5),
+              "TON completes 500ms after the initial true scan, at every host speed");
+        std::printf("PLC_SAMPLE rate=%.2f dynamic=%d t=%llu scan=%lld value=%d\n",
+                    rate, changeRate, static_cast<unsigned long long>(samples[i].timestamp),
+                    static_cast<long long>(samples[i].scanTimestamp), samples[i].output);
+    }
+    std::printf("PLC_PACING rate=%.2f dynamic=%d samples=%zu pause=%d\n",
+                rate, changeRate, samples.size(), paused);
+    return samples;
+}
+
+void requestedSpeedsPreservePlcSamplesAndTimerSemantics() {
+    const auto reference = runPacedPlcTrace(1, false);
+    for (double rate : {1.5, 2.0, 2.5, 3.0, 0.0})
+        CHECK(runPacedPlcTrace(rate, false) == reference,
+              "five fixed factors and Livre produce identical PLC sample traces");
+    CHECK(runPacedPlcTrace(1, true) == reference,
+          "live speed changes preserve the same PLC timer/output/sample trace");
+}
+
 void resetWhileSchedulerRunsUsesTheCommandQueue() {
     plugins::GlobalPluginCache cache;
     SimulationSession session(cache);
@@ -574,6 +656,7 @@ int main() {
     desktopAndSharedHostPreservePlcSemantics();
     plcResultsAreStableAcrossOneTwoAndManyWorkers();
     timersMatchInRealtimeAndAcceleratedSchedulerModes();
+    requestedSpeedsPreservePlcSamplesAndTimerSemantics();
     resetWhileSchedulerRunsUsesTheCommandQueue();
     if (failures == 0) std::printf("PLC <-> SimulationSession/Scheduler integration (F9.5): OK\n");
     return failures == 0 ? 0 : 1;

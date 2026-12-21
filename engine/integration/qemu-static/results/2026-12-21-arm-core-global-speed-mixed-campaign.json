@@ -1,0 +1,34 @@
+{
+  "passed": true,
+  "domains": [
+    "plc",
+    "fpga",
+    "fpga-plc"
+  ],
+  "runsPerDomain": 7,
+  "samplesPerRun": 8,
+  "equalSamples": 168,
+  "fixedRates": [
+    1,
+    1.5,
+    2,
+    2.5,
+    3
+  ],
+  "unlimitedRate": 0,
+  "dynamicRates": [
+    1,
+    1.5,
+    2,
+    2.5,
+    3,
+    0,
+    1.5,
+    1
+  ],
+  "pauseResumeEachRun": true,
+  "runSha256": "0f8bdaf9afb0557a2551578b2cad423bbd5494ad20c35b1126821c778695fe6b",
+  "sourceManifestSha256": "1f57ed967517ea54f01b15acfa51b664b95f106d5fc9c1568dad3bf3de0687cc",
+  "analyzerSha256": "0e8a8f43725e472cd086edcde7717176e0aa926365cead1944e0497f3cd2249b",
+  "scope": "Real PLC worker and real GHDL, separately and in a bidirectional FPGA/PLC circuit under one Scheduler. Exact recorded virtual timestamps, values, TON, counter, dynamic speed and pause/resume. No MCU in mixed session, achieved-rate benchmark, full graphical transport, audio/DMA or global product acceptance."
+}

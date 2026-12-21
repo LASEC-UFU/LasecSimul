@@ -1,0 +1,60 @@
+{
+  "passed": true,
+  "runs": [
+    {
+      "rate": 1.0,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 1.5,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 2.0,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 2.5,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 3.0,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 0.0,
+      "dynamic": false,
+      "samples": 8,
+      "paused": true
+    },
+    {
+      "rate": 1.0,
+      "dynamic": true,
+      "samples": 8,
+      "paused": true
+    }
+  ],
+  "frozenSourceCount": 449,
+  "sourceManifestSha256": "a13ddc0cc24d29722af107b360f18fce57a67348928e50ffe8cc4fd475f96eba",
+  "sourceArchive": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\fpga-speed-inputs-first.zip",
+  "sourceArchiveSha256": "c73dcd158e4c08b73886fc188ef1dff430d24c48889e5f06f544a5d7fc708126",
+  "sourceUnchanged": true,
+  "buildLogSha256": "8c9f6c6c1679df9e5eed230df16118adc80b9465892d1ed2e59e2f4664a4e250",
+  "testLogSha256": "a3d0a2d2cd13b76386288bec27517cd703a9bf8598106cc56c4465a9995bf981",
+  "binaries": {
+    "test": "e12ee1e0b3b2cf7bad3e84cbb5fd7dc62ef0764e4c41a860584aff2accab0d4c",
+    "ghdl": "10efe17ed4ce2e6a08b07ac3f9013fa968b740b5deeea0b63d3fb6a43cd5f0d4",
+    "vpi": "042204705161aa22afc51913e7f025075555bf96058f50280185657f5784bc1e"
+  },
+  "scope": "Real GHDL/FPGA, circuit and Scheduler: five factors/Livre, live rate changes, pause/resume, counter/combinational outputs and eight virtual samples. Not achieved rate, UI transport, mixed MCU/PLC or global product acceptance."
+}

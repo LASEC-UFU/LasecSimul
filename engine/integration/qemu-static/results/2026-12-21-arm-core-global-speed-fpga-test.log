@@ -1,0 +1,52 @@
+UpdateCTestConfiguration  from :C:/SourceCode/LasecSimul/core/build/DartConfiguration.tcl
+Test project C:/SourceCode/LasecSimul/core/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 77
+    Start 77: fpga_component_real_ghdl
+
+77: Test command: C:\SourceCode\LasecSimul\core\build\Release\fpga_component_real_ghdl_test.exe
+77: Working Directory: C:/SourceCode/LasecSimul/core/build
+77: Test timeout computed to be: 10000000
+77: OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+77: OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=6)
+77: OK: duas instancias FPGA da MESMA compilacao (cache vNext) rodam de forma independente
+77: OK: stop() de uma instancia nao afeta a outra; Stop global encerra a remanescente
+77: OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+77: FPGA_PACING rate=1.00 dynamic=0 samples=8 pause=1
+77: OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+77: OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+77: FPGA_PACING rate=1.50 dynamic=0 samples=8 pause=1
+77: OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+77: OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+77: FPGA_PACING rate=2.00 dynamic=0 samples=8 pause=1
+77: OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+77: OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+77: FPGA_PACING rate=2.50 dynamic=0 samples=8 pause=1
+77: OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+77: OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+77: FPGA_PACING rate=3.00 dynamic=0 samples=8 pause=1
+77: OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+77: OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+77: FPGA_PACING rate=0.00 dynamic=0 samples=8 pause=1
+77: OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+77: OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real
+77: FPGA_PACING rate=1.00 dynamic=1 samples=8 pause=1
+77: OK: Caso B (sequencial) -- contador avancou via clock real do Scheduler (count=7)
+77: 
+77: OK: FpgaComponent + Scheduler real + GHDL real (Casos A e B) passou.
+1/1 Test #77: fpga_component_real_ghdl .........   Passed    4.70 sec
+
+The following tests passed:
+	fpga_component_real_ghdl
+
+100% tests passed out of 1
+
+Label Time Summary:
+external-ghdl    =   4.70 sec*proc (1 test)
+
+Total Test time (real) =   4.73 sec

@@ -1,0 +1,33 @@
+UpdateCTestConfiguration  from :C:/SourceCode/LasecSimul/core/build/DartConfiguration.tcl
+Test project C:/SourceCode/LasecSimul/core/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 24
+    Start 24: plc_session_integration
+
+24: Test command: C:\SourceCode\LasecSimul\core\build\Release\plc_session_integration_test.exe
+24: Working Directory: C:/SourceCode/LasecSimul/core/..
+24: Test timeout computed to be: 60
+24: PLC_PACING rate=1.00 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=1.50 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=2.00 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=2.50 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=3.00 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=0.00 dynamic=0 samples=8 pause=1
+24: PLC_PACING rate=1.00 dynamic=1 samples=8 pause=1
+24: PLC <-> SimulationSession/Scheduler integration (F9.5): OK
+1/1 Test #24: plc_session_integration ..........   Passed    6.14 sec
+
+The following tests passed:
+	plc_session_integration
+
+100% tests passed out of 1
+
+Label Time Summary:
+hermetic    =   6.14 sec*proc (1 test)
+
+Total Test time (real) =   6.16 sec
