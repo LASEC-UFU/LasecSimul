@@ -1043,3 +1043,20 @@ detectam omissão de espera e indicação prematura de CPU liberada.
 `analyze_arm_instance.py` verifica duas execuções reais, quatro controles e
 quatro regressões dos caminhos preparado/transacional. A fábrica pública,
 rollback parcial, recriação e integração definitiva no Core continuam abertos.
+
+As operações verificadas de `arm_instance` agora encaminham IRQ,
+registradores GDB, memória de depuração, pontos de parada/vigia, invalidação
+e snapshots nativo/Core às primitivas reais. Exigem READY/proprietária/fora
+do BQL e devolvem status explícito. Save com buffer curto informa o tamanho;
+as demais recusas de leitura/save preservam as saídas. A restauração mantém
+as precondições de fase, origem e exclusão de produtores e não inclui RAM.
+O ensaio usa os dispatchers GDB vinculados ao inventário, com o setter
+M-system próprio anterior, sem copiar uma tabela privada de registradores.
+
+`test_tcg_arm_core.py --runtime-operations --owned-ptimer` verifica as
+operações na ponte de I/O/fibra própria. `analyze_arm_instance_ops.py` confere
+quatro positivos, oito controles negativos e 30 regressões com fontes
+congeladas. Os controles detectam falta de proteção de thread, ausência de
+watchpoint, código antigo após omitir invalidação e load omitido. A fábrica
+pública ainda precisa receber configuração de descritor/tempo e representar
+os erros que a API v1 não expressa; `engines.c` continua sem `tcg-arm`.

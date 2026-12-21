@@ -56,6 +56,26 @@ int lq_tcg_arm_instance_reset(LqTcgArmInstance *, LqReset);
 uint64_t lq_tcg_arm_instance_cycles(const LqTcgArmInstance *);
 bool lq_tcg_arm_instance_request_exit(LqTcgArmInstance *);
 
+/* Checked backend operations, serialized on the owner outside BQL between
+ * slices. Status is explicit; refusals preserve read/save outputs except
+ * that save publishes the required size for a short buffer (-ENOSPC).
+ * Debug memory never invokes MMIO. Save excludes mapped backing storage.
+ * Restore retains the native/Core-bound transaction's clock, producer and
+ * external-line preconditions; it never restores the whole board/queue. */
+int lq_tcg_arm_instance_set_irq(LqTcgArmInstance *,unsigned,bool);
+int lq_tcg_arm_instance_get_reg(LqTcgArmInstance *,unsigned,uint64_t *,unsigned *);
+int lq_tcg_arm_instance_set_reg(LqTcgArmInstance *,unsigned,uint64_t);
+int lq_tcg_arm_instance_debug_access(LqTcgArmInstance *,uint32_t,void *,size_t,bool);
+int lq_tcg_arm_instance_breakpoint(LqTcgArmInstance *,uint32_t,bool);
+int lq_tcg_arm_instance_watchpoint(LqTcgArmInstance *,uint32_t,uint32_t,unsigned,bool);
+int lq_tcg_arm_instance_invalidate(LqTcgArmInstance *,uint32_t,size_t);
+int lq_tcg_arm_instance_save(LqTcgArmInstance *,void *,size_t,size_t *);
+int lq_tcg_arm_instance_load(LqTcgArmInstance *,const void *,size_t);
+typedef struct LqTcgPtimerCore LqTcgPtimerCore;
+typedef struct LqTcgPtimerHost LqTcgPtimerHost;
+int lq_tcg_arm_instance_load_core(LqTcgArmInstance *,const void *,size_t,
+    LqTcgPtimerCore *,const LqTcgPtimerHost *);
+
 /* Owner/BQL, no active slice. Caller stops other device, memory and lifecycle
  * producers and detaches foreign clock/timer bindings. Irreversible: closes
  * admission first, then drains the gate, detaches mappings, applies pending

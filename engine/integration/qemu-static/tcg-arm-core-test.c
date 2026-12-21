@@ -615,6 +615,7 @@ static MemTxResult slice_mmio_write(void *opaque,hwaddr offset,uint64_t value,un
 }
 #include "tcg-arm-instance-test.inc"
 #include "tcg-arm-empty-runtime-test.inc"
+#include "tcg-arm-instance-ops-test.inc"
 #include "tcg-arm-runtime-test.inc"
 static void board_init(MachineState *machine)
 {

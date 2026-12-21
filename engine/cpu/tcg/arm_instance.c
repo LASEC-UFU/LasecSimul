@@ -9,6 +9,12 @@
 #include "arm_map.h"
 #include "arm_reset.h"
 #include "arm_slice.h"
+#include "arm_irq.h"
+#include "registers.h"
+#include "debug_memory.h"
+#include "debug_points.h"
+#include "arm_snapshot.h"
+#include "arm_restore.h"
 
 struct LqTcgArmInstance {
     LqTcgArmCore *core;
@@ -139,6 +145,74 @@ bool lq_tcg_arm_instance_request_exit(LqTcgArmInstance *instance)
 {
     return instance && qatomic_load_acquire(&instance->published) &&
            lq_tcg_arm_runner_request_exit(&instance->runner);
+}
+static int operation_begin(LqTcgArmInstance *instance)
+{
+    if(!instance || bql_locked())return -EINVAL;
+    if(!owner(instance))return -EPERM;
+    if(instance->phase!=LQ_ARM_INSTANCE_READY)return -EBUSY;
+    bql_lock();return 0;
+}
+int lq_tcg_arm_instance_set_irq(LqTcgArmInstance *instance,unsigned line,bool level)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_arm_set_irq(instance->cpu,line,level)?0:-EINVAL;
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_get_reg(LqTcgArmInstance *instance,unsigned reg,uint64_t *value,unsigned *bits)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_gdb_get_le(instance->cpu,reg,value,bits);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_set_reg(LqTcgArmInstance *instance,unsigned reg,uint64_t value)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_gdb_set_le(instance->cpu,reg,value);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_debug_access(LqTcgArmInstance *instance,uint32_t address,void *buffer,size_t size,bool write)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_arm_debug_memory(instance->cpu,address,buffer,size,write);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_breakpoint(LqTcgArmInstance *instance,uint32_t address,bool on)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_breakpoint(instance->cpu,address,on);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_watchpoint(LqTcgArmInstance *instance,uint32_t address,uint32_t size,unsigned access,bool on)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_watchpoint(instance->cpu,address,size,access,on);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_invalidate(LqTcgArmInstance *instance,uint32_t address,size_t size)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_arm_invalidate(instance->cpu,address,size);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_save(LqTcgArmInstance *instance,void *buffer,size_t size,size_t *needed)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_arm_save(&instance->runner,buffer,size,needed);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_load(LqTcgArmInstance *instance,const void *buffer,size_t size)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_arm_restore(&instance->runner,buffer,size);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_load_core(LqTcgArmInstance *instance,const void *buffer,size_t size,
+    LqTcgPtimerCore *timer,const LqTcgPtimerHost *host)
+{
+    int status=operation_begin(instance);if(status)return status;
+    status=lq_tcg_arm_restore_core(&instance->runner,buffer,size,timer,host);
+    bql_unlock();return status;
 }
 int lq_tcg_arm_instance_close_owner(LqTcgArmInstance *instance)
 {

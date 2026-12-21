@@ -94,6 +94,8 @@ static int run_runtime_bridge(void)
     qemu_thread_create(&foreign,"runtime-close",runtime_foreign_close,r,QEMU_THREAD_JOINABLE);
     CHECK((intptr_t)qemu_thread_join(&foreign)==-EPERM);
     CHECK(lq_tcg_arm_runtime_call(r,runtime_exercise,r)==0);
+    const char *operations=getenv("LASECSIMUL_LQEMU_RUNTIME_OPERATIONS");
+    if(operations && !strcmp(operations,"1"))CHECK(lq_tcg_arm_runtime_call(r,runtime_operations,NULL)==0);
     CHECK(lq_tcg_arm_runtime_call(r,runtime_return_error,NULL)==-ERANGE);
     void *code=(void *)tcg_qemu_tb_exec;int status;int64_t deadline=g_get_monotonic_time()+5000000;
     do {
@@ -116,6 +118,6 @@ static int run_runtime_bridge(void)
     CHECK(ram_data[0]==0xa5 && flash_data[0x100]==41);g_free(ram_data);g_free(flash_data);ram_data=flash_data=NULL;
     core=NULL;instance=NULL;CHECK(lq_tcg_arm_runtime_close(&r)==0);
     CHECK(IsThreadAFiber()==was_fiber);
-    printf("ARM runtime bridge complete: checks=%u guest=16 cpuFreed=1 graphFreed=1 instanceFreed=1 joined=1 codeFreed=1 buffers=2\n",checks);
+    printf("ARM runtime bridge complete: checks=%u guest=%" PRIu64 " cpuFreed=1 graphFreed=1 instanceFreed=1 joined=1 codeFreed=1 buffers=2\n",checks,total_guest);
     return 0;
 }

@@ -9732,3 +9732,53 @@ atual recebe modelo/MMIO, mas não recebe descritor ou configuração do tempo.
 completa, sua configuração e a integração real no Core. Esta mudança não
 conclui recriação do runtime, descarregamento da DLL, liberação de todas as
 raízes globais, auditoria de licenças nem o aceite completo das etapas 0–11.
+
+### Operações verificadas da instância na ponte proprietária — 21/12/2026
+
+`arm_instance` passa a encaminhar IRQ, registradores GDB, memória de
+depuração, breakpoints/watchpoints, invalidação de código e save/load pelas
+primitivas reais já desenvolvidas. Cada operação exige a proprietária fora
+do BQL, entre fatias e com a instância pronta; adquire e libera o BQL para
+a primitiva. Erros continuam explícitos, incluindo registrador inexistente,
+valor fora da largura, acesso de depuração a MMIO e restauração incompatível.
+Recusas preservam as saídas; um save com buffer curto informa o tamanho
+necessário em `-ENOSPC`. Os buffers mapeados não fazem parte do snapshot.
+
+O ensaio compõe o dispatcher GDB comum e o ARM a partir de suas fontes
+verificadas contra o inventário aceito, usando os comandos de compilação
+originais. Mantém a numeração/lista de registradores nativa e substitui
+somente o setter M-system antes não implementado pelo callback próprio
+anterior. Não reclassifica essas fontes retidas como reescritas ou excluídas.
+
+O encaminhamento de restauração é separado entre a fila nativa (v2) e o
+timer ligado à fila Core (v3). Continuam válidas as precondições de origem,
+fase, produtores excluídos e níveis externos; não se restaura a placa ou
+fila inteira. A integração da fábrica pública ainda precisa resolver como
+receber descritor/configuração de tempo e relatar os erros que a API v1
+atual não representa. O registro público `tcg-arm`, a integração final no
+Core e os demais requisitos das etapas 0–11 continuam abertos.
+
+`analyze_arm_instance_ops.py` aprovou **quatro positivos, oito controles
+negativos e 30 regressões**, verificando 144 fontes congeladas na construção
+normal, executáveis/mapas e os cinco hashes preservados. Os positivos rodam
+os dois relógios, com e sem as asserções da unidade de runtime. Exercitam
+registradores inteiros/FP/PRIMASK, recusas sem alterar saídas, depuração de
+RAM/flash sem callbacks MMIO, breakpoint sem instruções, watchpoint antes da
+escrita e invalidação de um bloco já aquecido. A execução adicional termina
+com 26 instruções totais e os quatro MMIO originais mantêm seus timestamps.
+
+Os snapshots nativo e ligado ao Core restauram o registrador alterado,
+preservando raw icount e RAM. O blob inválido é recusado; o formato Core não
+é aplicado pelo caminho nativo; nenhum `vmstate_load_state` é chamado. A
+ligação Core deste ensaio usa SysTick desativado; a regressão separada de
+restauração Core cobre o timer armado. Não é aceite da fila/placa completa.
+
+Os controles omitem a proteção de thread ou encaminhamento de watchpoint,
+invalidação e load. Os de watchpoint/invalidação são detectados pela escrita
+que prossegue e pelo código antigo em cache, antes das recusas de parâmetros.
+As primeiras observações, que detectavam esses controles por validações
+anteriores, foram mantidas. As regressões cobrem ponte acordada, 11 falhas
+de inicialização, preparado/transação e restauração Core.
+Evidências: `2026-12-21-arm-core-instance-ops-{campaign,evidence-index}.json`
+e ZIP. Não houve promoção de binários nem mudança nas contagens da auditoria
+de licenças; esta entrega não conclui o backend público nem as etapas 0–11.

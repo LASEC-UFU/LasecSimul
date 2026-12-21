@@ -1761,3 +1761,19 @@ The successful/failure matrices also pass this local probe, showing required
 lifecycle calls are independent of assertions. The final analyzer records
 48 positive cases, six negative controls and 24 regressions, with 130 frozen
 sources in the ordinary build, plus unchanged production/reference hashes.
+
+`--runtime-operations --owned-ptimer` exercises the checked instance methods
+through the owned runtime: integer/FP/system GDB registers, debug RAM/flash
+access without MMIO, break/watch stops, warmed code invalidation and native
+v2/Core-bound v3 snapshot application. The composed GDB dispatchers use their
+inventory-bound original compile commands; only the previously unimplemented
+M-system setter is replaced with the existing owned helper. The checked
+methods retain explicit status and enforce owner/READY/outside-BQL entry.
+Save/load retain their existing phase, producer and external-line policies;
+RAM is excluded. Public factory, descriptor/time configuration and complete
+Core integration still require implementation and acceptance.
+
+Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
+`ops-skip-load` omit instance guards/forwarding. The independent
+`analyze_arm_instance_ops.py` audits snapshots and native replacements,
+positive/negative cases and runtime/failure/prepared/restore regressions.
