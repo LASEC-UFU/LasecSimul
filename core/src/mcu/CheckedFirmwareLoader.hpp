@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "CheckedFirmware.hpp"
+#include <optional>
+namespace lasecsimul::mcu {
+struct CheckedFirmwareFile {
+    enum class Format { Auto,Elf,Raw };
+    std::filesystem::path library,descriptor,firmware;
+    Format format=Format::Auto;
+    std::optional<uint32_t> rawBase;
+    size_t maximumFileBytes=64u*1024*1024;
+    uint64_t maximumMemoryBytes=256u*1024*1024;
+};
+// Cold path: validates the complete load plan, physical placement and M4
+// vectors before publishing an image. Never loads/executes the provider DLL.
+CheckedFirmware loadCheckedFirmwareFile(const CheckedFirmwareFile&);
+}

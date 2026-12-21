@@ -73,7 +73,10 @@ public:
     int start() {
         int status;
         try{status=m_driver.start([this](lqemu::CheckedCpuSession& cpu){
-            for(const auto& map:m_image.memory){const int s=cpu.map(map.base,map.bytes,map.access);if(s)return s;}
+            for(const auto& map:m_image.memory){
+                if(map.bytes && (map.owner || map.host || map.size))return -EINVAL;
+                const int s=map.bytes?cpu.map(map.base,map.bytes,map.access):cpu.mapStorage(map.base,map.size,map.host,map.owner,map.access);if(s)return s;
+            }
             for(const auto& region:m_owner.m_adapter->memoryRegions()){
                 if(region.end<region.start || region.end>UINT32_MAX || region.end-region.start>=UINT32_MAX)return -EINVAL;
                 const int s=cpu.mapMmio(static_cast<uint32_t>(region.start),static_cast<uint32_t>(region.end-region.start+1),3);if(s)return s;

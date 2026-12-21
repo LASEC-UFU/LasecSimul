@@ -652,6 +652,28 @@ export class CoreClient {
     return (resp as { logs: string }).logs;
   }
 
+  /** Explicit checked ARM provider. The descriptor and board modules must be
+   * compatible; the caller keeps the simulation worker alive (paused is OK).
+   * Native GDB is not exposed by this transport yet. */
+  async loadCheckedMcuFirmware(instanceId: string, firmwarePath: string, options: {
+    cpuLibrary: string; chipDescriptor: string;
+    firmwareFormat?: "auto" | "elf" | "bin"; rawBase?: number | string;
+  }): Promise<{
+    backend: "lqemu"; debug: false; gdbPort: 0;
+    runtimeIdentity: { sessionExecutionId: string; runtimeInstanceId: string; launchGeneration: string };
+  }> {
+    if (!firmwarePath.trim() || !options.cpuLibrary.trim() || !options.chipDescriptor.trim())
+      throw new Error("LQEMU requer firmware, biblioteca CPU e descritor do chip");
+    return await this.request("loadMcuFirmware", {
+      instanceId, firmwarePath, backend: "lqemu", cpuLibrary: options.cpuLibrary,
+      chipDescriptor: options.chipDescriptor, firmwareFormat: options.firmwareFormat ?? "auto",
+      rawBase: options.rawBase, gdbPort: 0,
+    }, LOAD_MCU_FIRMWARE_TIMEOUT_MS) as {
+      backend: "lqemu"; debug: false; gdbPort: 0;
+      runtimeIdentity: { sessionExecutionId: string; runtimeInstanceId: string; launchGeneration: string };
+    };
+  }
+
   // ── PLC IEC 61131-3 ─────────────────────────────────────────────────────────
 
   // PLC IEC 61131-3. Artifact publication is stopped-only in the Core; watch/force may run while

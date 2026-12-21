@@ -35,6 +35,7 @@ public:
     int close();
     bool requestExit();
     int map(uint32_t base,std::shared_ptr<std::vector<uint8_t>> storage,unsigned access);
+    int mapStorage(uint32_t base,uint32_t size,void* host,std::shared_ptr<void> owner,unsigned access);
     int mapMmio(uint32_t base,uint32_t size,unsigned access);
     int reset(LqReset kind);
     int run(uint64_t budget,LqCpuCheckedRun& result);

@@ -8,15 +8,23 @@ def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('library','descriptor','fractional','build','dist','output','preserved'):p.add_argument('--'+key,type=Path,required=True)
-    p.add_argument('--smoke',action='store_true');a=p.parse_args()
+    p.add_argument('--smoke',action='store_true');p.add_argument('--files',action='store_true');a=p.parse_args()
     lib=json.loads(a.library.read_text());dll=Path(lib['dll']);assert lib['passed'] and sha(dll)==lib['dllSha256']
     for name,digest in lib['sourceBindings'].items():assert sha(name)==digest,name
     protected={r['path']:r['sha256'] for r in json.loads(a.preserved.read_text())}
     for name,digest in protected.items():assert sha(name)==digest,name
     dist=a.dist.resolve();dist.mkdir(parents=True,exist_ok=False)
+    file_cases=None
+    if a.files:
+        from checked_firmware_fixtures import fixtures
+        file_cases=fixtures(dist/'fixtures',a.descriptor)
     paths=[ROOT/'core/CMakeLists.txt',Path(__file__),a.library,a.descriptor,a.fractional,a.preserved,
            ROOT/'test/core/simulation/SchedulerTest.cpp',ROOT/'engine/core/src/time.c',
-           ROOT/'engine/chips/src/chip.c',ROOT/'engine/chips/src/chip_cpu.c',a.build/'generated/BlockLibrarySpecData.cpp']
+           ROOT/'engine/chips/src/chip.c',ROOT/'engine/chips/src/chip_cpu.c',ROOT/'engine/core/src/memory.c',
+           ROOT/'engine/core/src/chip_memory.c',a.build/'generated/BlockLibrarySpecData.cpp']
+    if a.files:
+        paths.append(Path(__file__).with_name('checked_firmware_fixtures.py'))
+        paths.extend(p for p in (dist/'fixtures').rglob('*') if p.is_file())
     for folder in (ROOT/'core/src',ROOT/'core/include',ROOT/'core/cmake',ROOT/'core/test/core/mcu',
                    ROOT/'project/schema/block-library',ROOT/'engine/cpu/include',ROOT/'engine/core/include',ROOT/'engine/chips/include',
                    a.build/'_deps/eigen-src/Eigen',a.build/'_deps/nlohmann_json-src/include'):
@@ -29,7 +37,8 @@ def main():
     with zipfile.ZipFile(dist/'prebuild-sources.zip','w',zipfile.ZIP_DEFLATED) as z:
         for i,b in enumerate(data.values()):z.writestr(str(i),b)
     targets=['checked_mcu_session_test','scheduler_test','mcu_component_test','checked_cpu_continuous_test','checked_cpu_driver_test','checked_cpu_scheduler_test']
-    if a.smoke:targets=targets[:1]
+    if a.files:targets+=['checked_firmware_loader_test','checked_firmware_ipc_test']
+    if a.smoke:targets=['checked_firmware_loader_test',targets[0],'checked_firmware_ipc_test'] if a.files else targets[:1]
     object_roots=[a.build/(target+'.dir')/'Release' for target in ['lasecsimul_test_common','lqemu_checked_host','checked_scheduler_runtime',*targets]]
     before={str(p.resolve()):sha(p) for folder in object_roots for p in folder.rglob('*.obj')}
     (dist/'prebuild-objects.json').write_text(json.dumps(before,indent=2))
@@ -54,13 +63,25 @@ def main():
     cases.extend(('driver','rational',rate,'normal',a.fractional,168000000,0) for rate in ('0','1','3'))
     cases.append(('driver','rational','0','small',a.fractional,168000000,0))
     cases.extend((kind,'legacy','0','normal',a.descriptor,16000000,0) for kind in ('scheduler','legacy-mcu'))
-    if a.smoke:cases=cases[:1]
-    names=dict(mcu='checked_mcu_session_test',continuous='checked_cpu_continuous_test',driver='checked_cpu_driver_test',session='checked_cpu_scheduler_test',scheduler='scheduler_test',**{'legacy-mcu':'mcu_component_test'})
+    if a.files:
+        extras=[('cold','legacy','0','normal',a.descriptor,16000000,0)]
+        extras.extend(('file-mcu',clock,rate,fmt,a.descriptor,16000000,0) for clock in ('legacy','rational') for rate in ('1','3','0') for fmt in ('bin','elf'))
+        extras.extend(('file-mcu','rational','0',fmt,a.fractional,168000000,0) for fmt in ('bin','elf'))
+        extras.extend(('file-mcu','rational','0',fmt,a.descriptor,16000000,1000) for fmt in ('bin','elf'))
+        extras.extend(('ipc',clock,rate,fmt,a.descriptor,16000000,0) for clock in ('legacy','rational') for rate in ('0','3') for fmt in ('bin','elf'))
+        extras.extend(('ipc','rational','0',fmt,a.fractional,168000000,0) for fmt in ('bin','elf'))
+        extras.extend(('ipc',clock,'0','bin-unicode',file_cases['unicodeDescriptor'],16000000,0) for clock in ('legacy','rational'))
+        cases=extras+cases
+    if a.smoke:cases=([cases[0],cases[1],cases[2],next(c for c in cases if c[0]=='ipc' and c[3]=='elf')] if a.files else cases[:1])
+    names=dict(mcu='checked_mcu_session_test',continuous='checked_cpu_continuous_test',driver='checked_cpu_driver_test',session='checked_cpu_scheduler_test',scheduler='scheduler_test',cold='checked_firmware_loader_test',ipc='checked_firmware_ipc_test',**{'legacy-mcu':'mcu_component_test','file-mcu':'checked_mcu_session_test'})
     runs=[]
     for kind,clock,rate,mode,descriptor,hz,origin in cases:
         command=[executables[names[kind]]['path']]
-        if kind not in ('scheduler','legacy-mcu'):command+=[str(dll),str(descriptor),rate]
-        if kind=='mcu':command+=[str(hz),str(origin)]+(['bad-width'] if mode=='bad-width' else [])
+        if kind=='cold':command+=[str(file_cases['manifest'])]
+        elif kind=='ipc':command+=[str(dll),str(descriptor),str(file_cases['unicodeRaw' if mode=='bin-unicode' else 'raw' if mode=='bin' else 'elf']),rate,str(hz),'bin' if mode=='bin-unicode' else mode]
+        elif kind not in ('scheduler','legacy-mcu'):command+=[str(dll),str(descriptor),rate]
+        if kind in ('mcu','file-mcu'):command+=[str(hz),str(origin)]+(['bad-width'] if mode=='bad-width' else [])
+        if kind=='file-mcu':command+=[mode+'-file',str(file_cases['raw' if mode=='bin' else 'elf'])]
         elif kind=='driver' or mode=='throw':command+=[mode]
         env=os.environ.copy();env['LASECSIMUL_LQEMU_CLOCK']=clock
         try:
@@ -68,7 +89,7 @@ def main():
             output=r.stdout;code=r.returncode;timed_out=False
         except subprocess.TimeoutExpired as e:output=e.stdout or b'';code=None;timed_out=True
         log=dist/f'case-{len(runs)}.log';log.write_bytes(output)
-        ok=code==0 and (kind in ('scheduler','legacy-mcu') or b'RCU callbacks drained and thread joined; pending=0' in output)
+        ok=code==0 and (kind in ('scheduler','legacy-mcu','cold') or b'RCU callbacks drained and thread joined; pending=0' in output)
         runs.append(dict(kind=kind,clock=clock,rate=rate,mode=mode,hz=hz,origin=origin,command=command,passed=ok,
                          returncode=code,timedOut=timed_out,output=output.decode(errors='replace'),logSha256=sha(log)))
         print(kind,clock,rate,mode,'passed' if ok else 'FAILED',flush=True)
@@ -78,7 +99,8 @@ def main():
     assert sha(dll)==lib['dllSha256']
     result=dict(passed=all(r['passed'] for r in runs),runs=runs,sourceBindings=manifest,executables=executables,
                 buildCommands=commands,sourceZipSha256=sha(dist/'prebuild-sources.zip'),preserved=protected,
-                dll=str(dll),dllSha256=sha(dll),smoke=a.smoke,objects=after,
+                dll=str(dll),dllSha256=sha(dll),smoke=a.smoke,files=a.files,
+                fileFixtures={k:str(v) if isinstance(v,Path) else v for k,v in file_cases.items()} if file_cases else None,objects=after,
                 unchangedObjects={p:d for p,d in before.items() if after.get(p)==d},
                 scope='Explicit owned-image API through actual SimulationSession/McuComponent/modules/pins; fixed-frequency M4F, 32-bit module access; no automatic IRQ-register translation, ELF loader, frontend selection or throughput acceptance')
     a.output.write_text(json.dumps(result,indent=2)+'\n');return 0 if result['passed'] else 1

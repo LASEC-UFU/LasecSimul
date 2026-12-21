@@ -229,6 +229,30 @@ const { test, finish } = createTestRunner("CoreClient — testes de IPC");
     await server.stop();
   });
 
+  await test("LQEMU envia arquivos e base zero sem ativar GDB e preserva identidade", async () => {
+    const name = `lasecsimul-test-checked-${process.pid}`;
+    const received: RequestEnvelope[] = [];
+    const server = new MockCoreServer(name, PROTOCOL_VERSION, msg => {
+      received.push(msg);
+      return { id: msg.id, ok: true, payload: msg.type === "loadMcuFirmware" ? {
+        backend: "lqemu", debug: false, gdbPort: 0,
+        runtimeIdentity: { sessionExecutionId: "9007199254740999", runtimeInstanceId: "202", launchGeneration: "1" },
+      } : {} };
+    });
+    await server.start(); const client = new CoreClient(name); await client.start();
+    const result = await client.loadCheckedMcuFirmware("7", "blink.bin", {
+      cpuLibrary: "cpu.dll", chipDescriptor: "chip.lqchip", firmwareFormat: "bin", rawBase: 0,
+    });
+    const payload = received.find(m => m.type === "loadMcuFirmware")?.payload as Record<string, unknown>;
+    assert(payload.backend === "lqemu" && payload.cpuLibrary === "cpu.dll" && payload.chipDescriptor === "chip.lqchip", "backend e arquivos devem chegar ao Core");
+    assert(payload.rawBase === 0 && payload.firmwareFormat === "bin" && payload.gdbPort === 0, "base zero deve ser preservada sem GDB");
+    assert(result.runtimeIdentity.sessionExecutionId === "9007199254740999", "identidade nao pode perder precisao");
+    const count = received.length;
+    const refused = await client.loadCheckedMcuFirmware("7", "blink.bin", { cpuLibrary: "", chipDescriptor: "chip" }).then(() => false, () => true);
+    assert(refused && received.length === count, "configuracao incompleta deve falhar antes de enviar");
+    await client.stop(); await server.stop();
+  });
+
   await test("canal UART usa lotes com timestamp/status, nunca uma requisição por byte", async () => {
     const name = `lasecsimul-test-uart-${process.pid}`;
     const received: RequestEnvelope[] = [];

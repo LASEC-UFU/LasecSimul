@@ -10118,3 +10118,53 @@ Continuam pendentes RCC/rebase, fila própria substituindo timers nativos,
 demais arquiteturas/periféricos, recriação/descarregamento, licenças e aceite
 de vazão sustentada. O modo contínuo ainda avança um ciclo por fronteira;
 as etapas 0–11 não estão concluídas.
+
+### Integração de arquivos, IPC e CoreClient — 21/12/2026
+
+O caminho de carga agora aceita arquivos reais: `loadCheckedMcuFirmwareFile()`
+no Core, `loadMcuFirmware` com `backend: "lqemu"` no IPC e
+`CoreClient.loadCheckedMcuFirmware()` na extensão. A chamada informa biblioteca
+CPU, descritor compilado do chip e firmware; recebe a identidade da execução,
+instância e geração como strings, preservando inteiros maiores que 2^53.
+É necessário manter a worker ativa; ela pode estar pausada durante a carga.
+O backend legado continua sendo o padrão. Ainda falta ligar a seleção à UI
+e declarar compatibilidade dos adaptadores/placas completos.
+
+O loader próprio aceita bin e ELF32 ARM little-endian estático, com orçamento
+de arquivo/memória, verificação de segmentos, permissões, sobreposição e
+vetores Cortex-M. Bin usa a flash única ou `rawBase` explícito. ELF respeita
+o endereço físico de carga: `.data` com LMA em flash e VMA em RAM permanece
+na flash para a cópia pelo startup; RAM começa zerada. Segue os campos de
+[program headers ELF](https://gabi.xinuos.com/elf/08-pheader.html) e a distinção
+[LMA/VMA do GNU ld](https://sourceware.org/binutils/docs/ld/Output-Section-LMA.html).
+Os mapas vêm do descritor e compartilham o armazenamento do alias de boot;
+as leases duram até a retirada nativa. Aliases graváveis são recusados até
+validar coerência nativa de código. Não suporta relocação, ELF dinâmico/TLS,
+HEX/UF2 ou outra CPU. O modelo aceito nesta integração é Cortex-M4F.
+
+A matriz cobre carga fria sem DLL, arquivos bin/ELF na sessão física, carga
+pela named pipe real, identidade, GPIO/solver, parada e caminhos Unicode no
+Windows. A consulta de tensão dos testes ocorre na worker, fora do mutex,
+evitando competir com a telemetria não bloqueante do Core. O primeiro build
+falhou por uma macro do helper de teste; uma campanha posterior preserva
+uma recusa transitória de telemetria antes de sincronizar a observação.
+Esses resultados ficam retidos junto à campanha final, sem apagar falhas.
+
+Passaram **105 casos** na campanha final: 76 regressões anteriores, 16 cargas
+de arquivo na sessão, 12 execuções pelo IPC e uma suíte fria com oito imagens
+válidas e 33 recusas. Cada execução IPC também verifica seis pedidos inválidos
+(72 recusas). Passaram os **15 testes do CoreClient**. O pacote
+`2026-12-21-arm-core-firmware-files-{campaign.json,evidence.zip}` verifica fontes
+congeladas antes dos builds, executáveis, logs, objetos reutilizados e os cinco
+hashes preservados. Retém ainda o build inicial, o smoke e a campanha com a
+recusa transitória. Os arquivos completos de entrada ficam locais; o Git recebe
+metadados/logs, sem redistribuir a DLL nem fontes nativos QEMU.
+
+Esta entrega integra várias frentes, mas não encerra as etapas 0–11.
+Continuam pendentes RCC/rebase, fila própria substituindo timers nativos,
+demais arquiteturas/periféricos, recriação/descarregamento e fechamento das
+licenças. A seleção pela UI, GDB pelo IPC e o aceite de vazão sustentada
+também permanecem abertos. As taxas globais 1/1,5/2/2,5/3/Livre continuam
+usando tempo virtual: acelerar a execução não altera timestamps dos gráficos
+nem a frequência física do chip. A DLL experimental e o Core de produção
+preservados não são promovidos por esta campanha.

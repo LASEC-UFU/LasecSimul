@@ -2939,6 +2939,30 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
             if (payload.contains("gdbPort")) debug.gdbPort = payload["gdbPort"].get<uint16_t>();
             debug.startPaused = payload.value("startPaused", true);
             if (firmwarePath.empty()) throw std::runtime_error("caminho do firmware vazio");
+            const std::string backend=payload.value("backend",std::string{"qemu"});
+            if(backend=="lqemu") {
+                if(debug.enabled())throw std::runtime_error("depurador GDB do backend checked ainda nao esta ligado ao IPC");
+                mcu::CheckedFirmwareFile file;
+                file.library=std::filesystem::u8path(payload.value("cpuLibrary",std::string{}));
+                file.descriptor=std::filesystem::u8path(payload.value("chipDescriptor",std::string{}));file.firmware=std::filesystem::u8path(firmwarePath);
+                const std::string format=payload.value("firmwareFormat",std::string{"auto"});
+                if(format=="elf")file.format=mcu::CheckedFirmwareFile::Format::Elf;
+                else if(format=="bin")file.format=mcu::CheckedFirmwareFile::Format::Raw;
+                else if(format!="auto")throw std::runtime_error("formato de firmware checked invalido");
+                if(payload.contains("rawBase")) {
+                    uint64_t base;
+                    if(payload["rawBase"].is_string()) {const auto value=payload["rawBase"].get<std::string>();size_t end=0;
+                        if(value.empty() || value[0]=='-')throw std::runtime_error("rawBase invalido");base=std::stoull(value,&end,0);if(end!=value.size())throw std::runtime_error("rawBase invalido");}
+                    else {if(!payload["rawBase"].is_number_unsigned())throw std::runtime_error("rawBase deve ser inteiro positivo ou string");base=payload["rawBase"].get<uint64_t>();}
+                    if(base>UINT32_MAX)throw std::runtime_error("rawBase excede 32 bits");file.rawBase=static_cast<uint32_t>(base);
+                }
+                const auto identity=session.loadCheckedMcuFirmwareFile(instanceId,file);
+                resp.ok=true;resp.payloadJson=nlohmann::json{{"backend","lqemu"},{"debug",false},{"gdbPort",0},
+                    {"runtimeIdentity",{{"sessionExecutionId",std::to_string(identity.sessionExecutionId)},
+                     {"runtimeInstanceId",std::to_string(identity.runtimeInstanceId)},{"launchGeneration",std::to_string(identity.launchGeneration)}}}}.dump();
+                return resp;
+            }
+            if(backend!="qemu")throw std::runtime_error("backend de MCU desconhecido");
             const char* configuredHostId = std::getenv("LASECSIMUL_HOST_INSTANCE_ID");
 #ifdef _WIN32
             const int coreProcessId = _getpid();

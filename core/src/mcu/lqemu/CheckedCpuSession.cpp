@@ -24,7 +24,7 @@ struct CheckedCpuSession::State {
     std::vector<uint8_t> descriptor;
     Callbacks callbacks;
     std::exception_ptr callbackFailure;
-    std::vector<std::shared_ptr<std::vector<uint8_t>>> mappings;
+    std::vector<std::shared_ptr<void>> mappings;
     std::thread::id owner;
     bool attempted=false;
     mutable std::mutex requests;
@@ -109,8 +109,14 @@ int CheckedCpuSession::map(uint32_t base,std::shared_ptr<std::vector<uint8_t>> s
 {
     if(const int status=ownerStatus())return status;
     if(!storage || storage->empty() || storage->size()>std::numeric_limits<uint32_t>::max())return -EINVAL;
-    try {m_state->mappings.push_back(storage);}catch(const std::bad_alloc&){return -ENOMEM;}
-    const int status=m_state->api->map(m_state->cpu,base,static_cast<uint32_t>(storage->size()),storage->data(),access);
+    return mapStorage(base,static_cast<uint32_t>(storage->size()),storage->data(),storage,access);
+}
+int CheckedCpuSession::mapStorage(uint32_t base,uint32_t size,void* host,std::shared_ptr<void> owner,unsigned access)
+{
+    if(const int status=ownerStatus())return status;
+    if(!host || !owner || !size)return -EINVAL;
+    try {m_state->mappings.push_back(std::move(owner));}catch(const std::bad_alloc&){return -ENOMEM;}
+    const int status=m_state->api->map(m_state->cpu,base,size,host,access);
     if(status)m_state->mappings.pop_back();
     return status;
 }
