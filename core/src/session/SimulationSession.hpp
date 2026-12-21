@@ -196,6 +196,14 @@ struct ComponentTelemetryHistoryStats {
     uint64_t oldestNs = 0;
     uint64_t latestNs = 0;
     uint32_t bufferedSamples = 0;
+    uint64_t generation = 1, fromSeq = 0, toSeq = 0, sealedToSeq = 0;
+    uint32_t channels = 0;
+    bool vectorHistory = false;
+};
+
+struct InstrumentHistorySnapshot {
+    std::vector<uint8_t> state;
+    ComponentTelemetryHistoryStats stats;
 };
 
 class SimulationSession; // ver CommandQueue::Command logo abaixo -- só usado por referência aqui
@@ -427,6 +435,7 @@ public:
      * NativeDeviceProxy.hpp). Lança se a instância já foi removida (ponteiro nulo). */
     std::vector<uint8_t> getComponentState(uint32_t componentIndex) const;
     std::vector<uint8_t> getComponentTelemetryState(uint32_t componentIndex);
+    InstrumentHistorySnapshot getInstrumentHistorySnapshot(uint32_t componentIndex);
     std::vector<std::vector<uint8_t>> getComponentTelemetryStates(
         const std::vector<uint32_t>& componentIndices,
         const std::vector<uint32_t>& historyChannels = {},
@@ -1029,6 +1038,8 @@ private:
     std::vector<uint32_t>& m_plcComponentIndices = m_runtimeState.execution.plcComponents;
     std::vector<uint32_t>& m_signalSubscribers = m_runtimeState.execution.signalSubscribers;
     std::vector<uint32_t>& m_dynamicComponentIndices = m_runtimeState.execution.dynamicComponents;
+    /** Built-in oscilloscope acquisition runs at accepted steps, never at the visual-device tick. */
+    std::vector<uint32_t> m_oscilloscopeIndices;
     /** componentIndex -> ns simulados acumulados desde o último postStep() despachado -- ver
      * `advanceDynamicComponentsUnlocked`. Entrada removida (não zerada) quando o componente sai da
      * lista dinâmica, pra uma instância nova reaproveitando o mesmo índice nunca herdar acumulado

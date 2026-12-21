@@ -315,6 +315,24 @@ const { test, finish } = createTestRunner("CoreClient — testes de IPC");
     await client.stop();await server.stop();
   });
 
+  await test("histórico nativo conserva geração, lacunas e fronteira imutável sem confirmar leitura", async () => {
+    const name = `lasecsimul-test-instrument-history-${process.pid}`;
+    const received: RequestEnvelope[] = [];
+    const server = new MockCoreServer(name, PROTOCOL_VERSION, (msg) => {
+      received.push(msg);
+      return { id: msg.id, ok: true, payload: { stateHex: "0080ff", kind: "vectorHistory", generation: 3,
+        fromSeq: 10, toSeq: 12, sealedToSeq: 12, availableToSeq: 13, lost: 2, reset: false, sealedOnly: true } };
+    });
+    await server.start();const client = new CoreClient(name);await client.start();
+    const data = await client.getInstrumentHistory("4", { generation: 3, sinceSeq: 8, maxRows: 2 });
+    assert(data.state.toString("hex") === "0080ff" && data.sealedToSeq === 12 && data.availableToSeq === 13 && data.lost === 2,
+      "bytes compactados e metadados não podem ser convertidos ou descartados");
+    const request = received.find((msg) => msg.type === "getInstrumentHistory")!.payload as { generation: number; sinceSeq: number; maxRows: number };
+    assert(request.generation === 3 && request.sinceSeq === 8 && request.maxRows === 2, "cursor viaja sem inferência por timestamp");
+    assert(!received.some((msg) => msg.type.startsWith("acknowledge")), "ler histórico não confirma retenção");
+    await client.stop();await server.stop();
+  });
+
   const { failed } = finish();
   process.exitCode = failed > 0 ? 1 : 0;
 })();

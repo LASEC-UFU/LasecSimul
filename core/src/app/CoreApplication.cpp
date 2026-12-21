@@ -2437,6 +2437,49 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
     // connectWire/removeComponent enquanto a simulação está rodando: lido na thread de IPC enquanto
     // o Scheduler pode estar mutando o mesmo IComponentModel na thread dele, sem mutex entre as
     // duas — não introduzido por este handler, ver docs/mvp-limitacoes.md.
+    if (msg.type == "getInstrumentHistory") {
+        try {
+            const auto payload=nlohmann::json::parse(msg.payloadJson);
+            const auto id=static_cast<uint32_t>(std::stoul(payload.at("instanceId").get<std::string>()));
+            const auto snapshot=session.getInstrumentHistorySnapshot(id);
+            const auto& s=snapshot.stats;
+            const bool same=payload.contains("generation") && payload.at("generation").get<uint64_t>()==s.generation;
+            const bool sealedOnly=payload.value("sealedOnly",true);
+            const uint64_t limit=sealedOnly?s.sealedToSeq:s.toSeq;
+            const uint64_t requested=same?payload.value("sinceSeq",s.fromSeq):s.fromSeq;
+            if(requested>limit) throw std::invalid_argument("cursor de historico avanca alem do prefixo disponivel");
+            const uint64_t from=std::max(requested,s.fromSeq);
+            const auto header=app::sliceInstrumentHistory(snapshot.state,s.vectorHistory,s.channels,0,0,s.bufferedSamples);
+            const uint64_t budget=session.resourceGovernor().budget().telemetryQueueBytes;
+            const uint64_t overhead=header.size()*2+2048;
+            if(overhead>budget) throw std::runtime_error("cabecalho de historico excede ResourceBudget");
+            const uint64_t rowBytes=s.bufferedSamples?(snapshot.state.size()-header.size())/s.bufferedSamples:0;
+            const uint64_t budgetRows=rowBytes?(budget-overhead)/(rowBytes*2):16384;
+            if(!budgetRows && limit>from) throw std::runtime_error("amostra de historico excede ResourceBudget");
+            const uint64_t maximum=std::min(budgetRows,std::clamp<uint64_t>(payload.value("maxRows",uint64_t{16384}),1,16384));
+            const uint64_t to=from+std::min(maximum,limit-from);
+            const auto bytes=app::sliceInstrumentHistory(snapshot.state,s.vectorHistory,s.channels,
+                static_cast<uint32_t>(from-s.fromSeq),static_cast<uint32_t>(to-from),s.bufferedSamples);
+            static const char digits[]="0123456789abcdef";
+            std::string hex;hex.reserve(bytes.size()*2);
+            for(uint8_t byte:bytes) {hex.push_back(digits[byte>>4]);hex.push_back(digits[byte&15]);}
+            auto result=nlohmann::json{{"stateHex",std::move(hex)},{"kind",s.vectorHistory?"vectorHistory":"channelHistory"},
+                {"channels",s.channels},{"generation",s.generation},{"fromSeq",from},{"toSeq",to},
+                {"sealedToSeq",s.sealedToSeq},{"availableToSeq",s.toSeq},{"reset",!same},
+                {"lost",same && requested<s.fromSeq?s.fromSeq-requested:0},{"more",to<limit},
+                {"totalRecorded",s.totalRecorded},{"overwritten",s.overwritten},{"cleared",s.cleared},
+                {"clockRewinds",s.clockRewinds},{"explicitResets",s.explicitResets},
+                {"sampleIntervalNs",s.sampleIntervalNs},{"oldestNs",s.oldestNs},{"latestNs",s.latestNs},
+                {"bufferedSamples",s.bufferedSamples},{"sealedOnly",sealedOnly}};
+            auto encoded=result.dump();
+            if(encoded.size()>session.resourceGovernor().budget().telemetryQueueBytes)
+                throw std::runtime_error("historico serializado excede ResourceBudget");
+            resp.ok=true;resp.payloadJson=std::move(encoded);
+        } catch(const std::exception& error) {
+            resp.ok=false;resp.error=std::string("getInstrumentHistory falhou: ")+error.what();
+        }
+        return resp;
+    }
     if (msg.type == "getComponentState") {
         try {
             const nlohmann::json payload =

@@ -1,0 +1,16 @@
+INSTRUMENT_INITIAL analogRows=6 digitalSealedRows=5 liveTail=1 values=1
+[Core] IPC escutando em 'lasecsimul-instrument-history-22208'
+
+IpcError: getInstrumentHistory falhou: historico binario incompativel com metadados
+    at CoreClient._dispatch (C:\SourceCode\LasecSimul\extension\out-test\src\ipc\CoreClient.js:533:52)
+    at CoreClient._onData (C:\SourceCode\LasecSimul\extension\out-test\src\ipc\CoreClient.js:513:22)
+    at Socket.<anonymous> (C:\SourceCode\LasecSimul\extension\out-test\src\ipc\CoreClient.js:485:47)
+    at Socket.emit (node:events:509:28)
+    at addChunk (node:internal/streams/readable:563:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)
+    at Readable.push (node:internal/streams/readable:394:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23) {
+  code: undefined,
+  details: undefined,
+  column: undefined
+}

@@ -60,6 +60,9 @@ public:
         uint64_t oldestNs = 0;
         uint64_t latestNs = 0;
         uint32_t bufferedSamples = 0;
+        uint64_t generation = 1, fromSeq = 0, toSeq = 0, sealedToSeq = 0;
+        uint32_t channels = kChannelCount;
+        bool vectorHistory = false;
     };
 
     explicit Oscope(simulation::Scheduler& scheduler, std::array<Pin, kPinCount> pins)
@@ -121,18 +124,19 @@ public:
      * no intervalo de amostra, limitado ao tamanho do buffer. */
     bool isDynamic() const override { return true; }
     void postStep(uint64_t) override {
+        sampleAcceptedAt(m_scheduler.nowNs());
+    }
+    /** Session acquisition is tied to accepted solver steps, independently of display ticks. */
+    void sampleAcceptedAt(uint64_t now) {
+        observeClock(now);
         if (!m_hasReading) return;
-        const uint64_t now = m_scheduler.nowNs();
-        if (m_count > 0 && now < m_lastSampleNs) {
-            ++m_clockRewinds;
-            clearHistory();
-        }
         holdUntil(now);
     }
 
     /** Como nas bordas de verdade: a leitura antiga vale até o instante de cada uma. */
     bool samplesWires(uint32_t localPin) const override { return !m_differential && localPin < kChannelCount; }
     void onWireLevels(const WireSignals& wires) override {
+        observeClock(m_scheduler.nowNs());
         for (const std::span<const WireTap> taps : {wires.clockTaps, wires.dataTaps, wires.frameTaps})
             for (const WireTap& tap : taps) m_wired[tap.channel % kChannelCount] = !wires.levels.empty();
         for (const WireLevels& level : wires.levels) {
@@ -156,9 +160,12 @@ public:
      * cronológica (mais antiga primeiro). `cap` insuficiente devolve 0 (mesmo contrato de sempre,
      * nunca escreve parcial) -- quem chama (`SimulationSession::getComponentState`) já reserva
      * espaço de sobra pro tamanho típico deste componente. */
+    size_t historyStateSize() const {
+        return sizeof(m_lastVoltages)+sizeof(uint32_t)+kChannelCount*m_count*kSampleBytes;
+    }
     size_t getState(uint8_t* out, size_t cap) const override {
         const uint32_t sampleCount = static_cast<uint32_t>(m_count);
-        const size_t needed = sizeof(m_lastVoltages) + sizeof(uint32_t) + kChannelCount * sampleCount * kSampleBytes;
+        const size_t needed = historyStateSize();
         if (cap < needed) return 0;
 
         size_t offset = 0;
@@ -191,6 +198,8 @@ public:
         stats.explicitResets = m_explicitResets;
         stats.sampleIntervalNs = m_sampleIntervalNs;
         stats.bufferedSamples = static_cast<uint32_t>(m_count);
+        stats.generation=m_historyGeneration;stats.fromSeq=m_totalRecorded-m_count;
+        stats.toSeq=stats.sealedToSeq=m_totalRecorded;
         if (m_count > 0) {
             stats.oldestNs = sampleAt(0, 0).timestampNs;
             stats.latestNs = sampleAt(0, static_cast<uint32_t>(m_count - 1)).timestampNs;
@@ -368,10 +377,16 @@ private:
     }
 
     void clearHistory() {
+        ++m_historyGeneration;
         m_totalCleared += m_count;
         m_count = 0;
         m_writeIndex = 0;
         m_lastSampleNs = 0;
+    }
+
+    void observeClock(uint64_t now) {
+        if(now<m_lastObservedClockNs) {++m_clockRewinds;clearHistory();}
+        m_lastObservedClockNs=now;
     }
 
     void record(uint64_t timestampNs) {
@@ -395,11 +410,13 @@ private:
     size_t m_writeIndex = 0;
     size_t m_count = 0;
     uint64_t m_totalRecorded = 0;
+    uint64_t m_historyGeneration = 1;
     uint64_t m_totalOverwritten = 0;
     uint64_t m_totalCleared = 0;
     uint64_t m_clockRewinds = 0;
     uint64_t m_explicitResets = 0;
     uint64_t m_lastSampleNs = 0;
+    uint64_t m_lastObservedClockNs = 0;
     // 50 µs × 8192 samples ≈ 409.6 ms of retained history per channel.
     uint64_t m_sampleIntervalNs = 50'000;
     double m_filter = 0.0;

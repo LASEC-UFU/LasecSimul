@@ -1,0 +1,24 @@
+[Core] IPC escutando em 'lasecsimul-instrument-history-30516'
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   0,
+-   1000,
+-   2000,
+-   3000,
+-   4000,
+-   5000
+- ]
+
+    at C:\SourceCode\LasecSimul\extension\out-test\src\ipc\instrumentHistory.realCore.test.js:82:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [],
+  expected: [Array],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}

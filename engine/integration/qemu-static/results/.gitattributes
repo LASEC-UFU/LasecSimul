@@ -7,3 +7,4 @@
 2026-12-21-arm-core-instrument-epoch-*.log -text whitespace=-blank-at-eol,cr-at-eol
 2026-12-21-arm-core-series-flow-*.log -text whitespace=-blank-at-eol,cr-at-eol
 2026-12-21-arm-core-scope-flow-*.log -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+2026-12-21-arm-core-instrument-cursor-*.log -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol

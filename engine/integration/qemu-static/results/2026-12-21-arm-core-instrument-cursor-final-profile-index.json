@@ -1,0 +1,18 @@
+[
+  {
+    "profile": "desktop",
+    "exitCode": 0,
+    "command": [
+      "node",
+      "extension/out-test/src/ipc/instrumentHistory.realCore.test.js"
+    ]
+  },
+  {
+    "profile": "shared-host",
+    "exitCode": 0,
+    "command": [
+      "node",
+      "extension/out-test/src/ipc/instrumentHistory.realCore.test.js"
+    ]
+  }
+]

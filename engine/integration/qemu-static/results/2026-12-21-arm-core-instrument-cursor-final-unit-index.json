@@ -1,0 +1,58 @@
+[
+  {
+    "command": [
+      "node",
+      "out-test/src/lab/SeriesDrainRegistry.test.js"
+    ],
+    "exitCode": 0
+  },
+  {
+    "command": [
+      "node",
+      "out-test/src/visual/ScopeSeriesFlow.test.js"
+    ],
+    "exitCode": 0
+  },
+  {
+    "command": [
+      "node",
+      "out-test/src/ui/webview/scope/ScopeSeriesBuffer.test.js"
+    ],
+    "exitCode": 0
+  },
+  {
+    "command": [
+      "node",
+      "out-test/src/ui/webview/scope/scopeWindow.test.js"
+    ],
+    "exitCode": 0
+  },
+  {
+    "command": [
+      "node",
+      "out-test/src/visual/scopePanels.test.js"
+    ],
+    "exitCode": 0
+  },
+  {
+    "command": [
+      "node",
+      "out-test/src/core/coreLifecycle.test.js"
+    ],
+    "exitCode": 0
+  },
+  {
+    "command": [
+      "node",
+      "out-test/src/lab/SeriesStore.test.js"
+    ],
+    "exitCode": 0
+  },
+  {
+    "command": [
+      "node",
+      "out-test/src/ipc/CoreClient.test.js"
+    ],
+    "exitCode": 0
+  }
+]

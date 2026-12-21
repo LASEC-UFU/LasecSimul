@@ -17,6 +17,7 @@
 #include "components/meters/LogicAnalyzer.hpp"
 #include "components/meters/Oscope.hpp"
 #include "components/control/SignalConstant.hpp"
+#include "app/InstrumentHistoryFilter.hpp"
 #include "components/connectors/Tunnel.hpp"
 #include "components/other/Ground.hpp"
 #include "components/passive/Resistor.hpp"
@@ -718,6 +719,71 @@ void testLosslessSeriesHoldGlobalTimeUntilAcknowledged() {
     }
 }
 
+void testOscopeAcquisitionKeepsWireLeadAndDetectsActualRewind() {
+    GlobalPluginCache cache;SimulationSession session(cache);registerCommon(session.components());
+    components::Oscope* instrument=nullptr;
+    session.components().registerFactory("test.history.scope",[&](const ComponentParams&) {
+        auto result=std::make_unique<components::Oscope>(session.scheduler(),
+            std::array<Pin,5>{Pin{"ch0"},Pin{"ch1"},Pin{"ch2"},Pin{"ch3"},Pin{"ref"}});
+        instrument=result.get();return result;
+    });
+    session.components().registerFactory("test.history.rail",[](const ComponentParams&) {
+        return std::make_unique<components::Rail>(Pin{"out"},3.3);
+    });
+    const auto scope=session.addComponent("test.history.scope",{}),rail=session.addComponent("test.history.rail",{});
+    session.connectWire(rail,"out",scope,"ch0");session.scheduler().runUntil(100'000);
+    check(instrument->historyStats().oldestNs==0 && instrument->historyStats().bufferedSamples==3,
+          "Oscope: aquisição começa em t=0 e segue 50 us antes do tick visual de 60 Hz");
+    const IComponentModel::WireTap tap{0,0};const IComponentModel::WireLevels edge{250'000,false,false,false};
+    instrument->onWireLevels({std::span(&edge,1),std::span(&tap,1),{},5,{}});
+    const auto before=instrument->historyStats();session.scheduler().runUntil(125'000);
+    check(before.latestNs>session.scheduler().nowNs() && instrument->historyStats().generation==before.generation &&
+          instrument->historyStats().clockRewinds==before.clockRewinds,
+          "Oscope: lote de fio adiantado não causa falso retorno do relógio");
+    session.scheduler().reset();instrument->sampleAcceptedAt(0);
+    check(instrument->historyStats().generation>before.generation && instrument->historyStats().latestNs==0,
+          "Oscope: retorno real do Core começa época nova em t=0");
+    std::puts("INSTRUMENT_OSCOPE initial=0 interval=50000 visualTickBypassed=1 wireLead=1 rewind=1");
+}
+
+void testLogicAnalyzerSealsRowsBeforeAcknowledgement() {
+    simulation::Scheduler scheduler(1,[]{return false;});
+    std::array<Pin,8> pins{};for(size_t i=0;i<pins.size();++i) pins[i]=Pin{"d"+std::to_string(i)};
+    components::LogicAnalyzer analyzer(scheduler,pins,2.5,1.5);
+    bindPropertyByName(analyzer.properties(),"sampleIntervalNs",1000.0);
+    bindPropertyByName(analyzer.properties(),"signalChannels",std::string{"[{\"id\":\"wide\",\"source\":\"BUS\",\"kind\":\"unsigned\"}]"});
+    ResolvedSignal value;value.descriptor={"wide","BUS","wide",SignalValueKind::Unsigned,64,63,0};
+    value.elements.assign(64,0);value.elements[63]=value.elements[0]=5;
+    analyzer.onResolvedSignalSample(0,std::span(&value,1));
+    const auto state=[&] {std::vector<uint8_t> bytes(4096);bytes.resize(analyzer.getState(bytes.data(),bytes.size()));return bytes;};
+    const auto before=state();const auto initial=analyzer.historyStats();
+    scheduler.runUntil(500);
+    const IComponentModel::WireTap tap{0,0};const IComponentModel::WireLevels falling{500,false,false,false};
+    analyzer.onWireLevels({std::span(&falling,1),std::span(&tap,1),{},5,{}});
+    check(before!=state() && analyzer.historyStats().toSeq==initial.toSeq && initial.sealedToSeq==initial.fromSeq,
+          "LogicAnalyzer: borda altera a última linha sem torná-la confirmável");
+    scheduler.runUntil(1000);analyzer.onResolvedSignalSample(1000,std::span(&value,1));
+    auto stats=analyzer.historyStats();auto sealed=app::sliceInstrumentHistory(state(),true,1,0,1,stats.bufferedSamples);
+    uint64_t exact=0;std::memcpy(&exact,sealed.data()+sealed.size()-8,8);
+    check(stats.sealedToSeq==1 && exact==(uint64_t{1}<<63),"LogicAnalyzer: prefixo fechado conserva o bit 63 sem conversão para double");
+    scheduler.runUntil(1500);const IComponentModel::WireLevels rising{1500,true,false,false};
+    analyzer.onWireLevels({std::span(&rising,1),std::span(&tap,1),{},5,{}});
+    auto again=app::sliceInstrumentHistory(state(),true,1,0,1,stats.bufferedSamples);
+    check(std::memcmp(sealed.data()+sealed.size()-16,again.data()+again.size()-16,16)==0,
+          "LogicAnalyzer: alterar a cauda seguinte não altera a amostra já fechada");
+    scheduler.runUntil(2000);value.descriptor.width=32;value.descriptor.msb=31;value.elements.resize(32);
+    analyzer.onResolvedSignalSample(2000,std::span(&value,1));
+    check(analyzer.historyStats().generation>stats.generation && analyzer.historyStats().bufferedSamples==1 &&
+          analyzer.historyStats().sealedToSeq==analyzer.historyStats().fromSeq,
+          "LogicAnalyzer: mudança de descritor abre época e não reinterpreta prefixo fechado");
+    stats=analyzer.historyStats();
+    const uint32_t restored=0;analyzer.setState(reinterpret_cast<const uint8_t*>(&restored),4);
+    analyzer.setState(reinterpret_cast<const uint8_t*>(&restored),4);
+    check(analyzer.historyStats().generation==stats.generation+2 && analyzer.historyStats().toSeq==stats.toSeq,
+          "LogicAnalyzer: reset vazio também troca geração sem reutilizar sequência");
+    std::puts("INSTRUMENT_SEALED mutableTail=1 sealedStable=1 packed64=1 emptyReset=1 schemaReset=1");
+}
+
 void testLogicAnalyzerAccountsForWrapRestoreAndOldWireBatches() {
     simulation::Scheduler scheduler(1, [] { return false; });
     std::array<Pin,8> pins{};
@@ -734,6 +800,10 @@ void testLogicAnalyzerAccountsForWrapRestoreAndOldWireBatches() {
         analyzer.onResolvedSignalSample(scheduler.nowNs(),std::span(&value,1));
     }
     auto stats=analyzer.historyStats();
+      check(stats.fromSeq==5 && stats.toSeq==components::LogicAnalyzer::kHistoryCapacity+5 &&
+            stats.sealedToSeq+1==stats.toSeq && stats.vectorHistory,
+            "LogicAnalyzer: cursor exclui a cauda mutável e conserva sequência global no wrap");
+      const auto priorGeneration=stats.generation;
     check(stats.overwritten==5 && stats.bufferedSamples==components::LogicAnalyzer::kHistoryCapacity,
           "LogicAnalyzer: sobrescritas do buffer são contadas exatamente");
     check(stats.totalRecorded==stats.bufferedSamples+stats.overwritten+stats.cleared,
@@ -747,6 +817,8 @@ void testLogicAnalyzerAccountsForWrapRestoreAndOldWireBatches() {
     check(analyzer.wantsResolvedSignalSample(0), "LogicAnalyzer: pede amostra imediata na nova época");
     analyzer.onResolvedSignalSample(0,std::span(&value,1));
     stats=analyzer.historyStats();
+      check(stats.generation>priorGeneration && stats.fromSeq==stats.toSeq-1 && stats.sealedToSeq==stats.fromSeq,
+            "LogicAnalyzer: primeira linha da geração nova permanece não confirmável");
     check(stats.clockRewinds==1 && stats.bufferedSamples==1 && stats.latestNs==0,
           "LogicAnalyzer: retorno real do Core limpa a época antiga e grava t=0");
     check(stats.totalRecorded==stats.bufferedSamples+stats.overwritten+stats.cleared,
@@ -895,6 +967,8 @@ int main() {
     testInstrumentChannelUsesNamedTunnelWithPhysicalWirePrecedence();
     testLogicAnalyzerRecordsTimestampedHistory();
     testLogicAnalyzerAccountsForWrapRestoreAndOldWireBatches();
+    testLogicAnalyzerSealsRowsBeforeAcknowledgement();
+    testOscopeAcquisitionKeepsWireLeadAndDetectsActualRewind();
     testLosslessSeriesHoldGlobalTimeUntilAcknowledged();
     testLogicAnalyzerHysteresisHoldsStateInDeadZone();
 

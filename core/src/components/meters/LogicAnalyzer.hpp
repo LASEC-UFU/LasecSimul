@@ -25,6 +25,9 @@ public:
         uint64_t totalRecorded=0, overwritten=0, cleared=0, clockRewinds=0, explicitResets=0;
         uint64_t sampleIntervalNs=0, oldestNs=0, latestNs=0;
         uint32_t bufferedSamples=0;
+        uint64_t generation=1,fromSeq=0,toSeq=0,sealedToSeq=0;
+        uint32_t channels=0;
+        bool vectorHistory=true;
     };
 
     explicit LogicAnalyzer(simulation::Scheduler& scheduler, std::array<Pin, kChannelCount> pins,
@@ -55,6 +58,14 @@ public:
 
     void onResolvedSignalSample(uint64_t timestampNs, std::span<const ResolvedSignal> values) override {
         observeClock(timestampNs);
+        // A descriptor change must never reinterpret already sealed packed samples.
+        const bool layoutChanged=!m_descriptors.empty() && (m_descriptors.size()!=values.size() ||
+            !std::equal(m_descriptors.begin(),m_descriptors.end(),values.begin(),[](const auto& prior,const auto& next) {
+                const auto& d=next.descriptor;
+                return prior.channelId==d.channelId && prior.source==d.source && prior.label==d.label &&
+                    prior.kind==d.kind && prior.width==d.width && prior.msb==d.msb && prior.lsb==d.lsb;
+            }));
+        if(layoutChanged && !values.empty()) clearHistory();
         if (values.empty() || (m_count > 0 &&
             (timestampNs < m_lastSampleNs || timestampNs - m_lastSampleNs < m_sampleIntervalNs))) return;
         if (m_channelStates.size() != values.size()) m_channelStates.assign(values.size(), 0);
@@ -114,14 +125,18 @@ public:
         publishLastLevels();
     }
 
-    /** V2: legacy latest-mask + magic/version + descritores dimensionais + amostras channel-major. */
-    size_t getState(uint8_t* out, size_t cap) const override {
+    size_t historyStateSize() const {
         size_t needed = sizeof(uint32_t) * 2 + sizeof(uint16_t) * 2;
         for (const SignalDescriptor& d : m_descriptors)
             needed += sizeof(uint16_t) * 6 + sizeof(uint8_t) * 2 + d.channelId.size() + d.label.size() + d.source.size();
         size_t packedBytesPerSample = sizeof(uint64_t);
         for (const SignalDescriptor& d : m_descriptors) packedBytesPerSample += std::max<size_t>(1, (d.width + 7) / 8);
         needed += sizeof(uint32_t) + m_count * packedBytesPerSample;
+        return needed;
+    }
+    /** V2: legacy latest-mask + magic/version + descritores dimensionais + amostras row-major. */
+    size_t getState(uint8_t* out, size_t cap) const override {
+        const size_t needed=historyStateSize();
         if (cap < needed) return 0;
         size_t offset = 0;
         auto put = [&](const auto& value) { std::memcpy(out + offset, &value, sizeof(value)); offset += sizeof(value); };
@@ -172,6 +187,10 @@ public:
         stats.totalRecorded=m_totalRecorded;stats.overwritten=m_totalOverwritten;
         stats.cleared=m_totalCleared;stats.clockRewinds=m_clockRewinds;stats.explicitResets=m_explicitResets;
         stats.sampleIntervalNs=m_sampleIntervalNs;stats.bufferedSamples=static_cast<uint32_t>(m_count);
+        stats.generation=m_historyGeneration;stats.fromSeq=m_totalRecorded-m_count;stats.toSeq=m_totalRecorded;
+        // Wire edges inside the interval can still refresh the newest row.
+        // Only the prefix preceding it is immutable and safe to acknowledge.
+        stats.sealedToSeq=m_totalRecorded-(m_count?1:0);stats.channels=static_cast<uint32_t>(m_descriptors.size());
         if(m_count) {stats.oldestNs=sampleAt(0).timestampNs;stats.latestNs=sampleAt(static_cast<uint32_t>(m_count-1)).timestampNs;}
         return stats;
     }
@@ -233,6 +252,7 @@ private:
         for (size_t i=0;i<kChannelCount;++i) m_channels.push_back({"D"+std::to_string(i),"@self."+m_pins[i].id,"D"+std::to_string(i),SignalValueKind::Digital});
     }
     void clearHistory() {
+        ++m_historyGeneration;
         m_totalCleared+=m_count;m_count=0;m_writeIndex=0;m_lastSampleNs=0;
     }
     void observeClock(uint64_t timestampNs) {
@@ -274,6 +294,7 @@ private:
     size_t m_writeIndex=0,m_count=0;
     uint64_t m_lastSampleNs=0,m_sampleIntervalNs=50'000;
     uint64_t m_lastObservedClockNs=0;
+    uint64_t m_historyGeneration=1;
     uint64_t m_totalRecorded=0,m_totalOverwritten=0,m_totalCleared=0,m_clockRewinds=0,m_explicitResets=0;
     std::array<std::string,kChannelCount> m_tunnelNames{};
 };

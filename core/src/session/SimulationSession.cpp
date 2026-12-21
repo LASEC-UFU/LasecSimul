@@ -43,7 +43,8 @@ namespace {
 std::optional<ComponentTelemetryHistoryStats> instrumentHistoryStats(const IComponentModel* component) {
     const auto convert=[](const auto& s) {
         return ComponentTelemetryHistoryStats{s.totalRecorded,s.overwritten,s.cleared,s.clockRewinds,
-            s.explicitResets,s.sampleIntervalNs,s.oldestNs,s.latestNs,s.bufferedSamples};
+            s.explicitResets,s.sampleIntervalNs,s.oldestNs,s.latestNs,s.bufferedSamples,
+            s.generation,s.fromSeq,s.toSeq,s.sealedToSeq,s.channels,s.vectorHistory};
     };
     if(const auto* scope=dynamic_cast<const components::Oscope*>(component)) return convert(scope->historyStats());
     if(const auto* analyzer=dynamic_cast<const components::LogicAnalyzer*>(component)) return convert(analyzer->historyStats());
@@ -484,7 +485,9 @@ simulation::PlanDomain SimulationSession::refreshComponentExecutionLists(uint32_
     if (setMembership(m_signalSubscribers, component && !component->signalSubscriptions().empty())) {
         changed = changed | simulation::PlanDomain::ExecutionIndex | simulation::PlanDomain::Signal;
     }
-    if (setMembership(m_dynamicComponentIndices, component && component->isDynamic())) {
+    const bool isOscilloscope=component && dynamic_cast<components::Oscope*>(component)!=nullptr;
+    setMembership(m_oscilloscopeIndices,isOscilloscope);
+    if (setMembership(m_dynamicComponentIndices, component && component->isDynamic() && !isOscilloscope)) {
         // Sai ou entra na lista: zera o acumulado em vez de deixar (index reciclado por uma
         // instância nova herdaria ns acumulados de quem ocupava este índice antes).
         m_dynamicAccumulatedNs.erase(componentIndex);
@@ -1370,6 +1373,8 @@ void SimulationSession::publishElectricalSensorsToSignalUnlocked() {
 
 void SimulationSession::onStableStepUnlocked(uint64_t timestampNs) {
     m_runtimeState.virtualTimeNs = timestampNs;
+    for(uint32_t index:m_oscilloscopeIndices)
+        static_cast<components::Oscope*>(m_componentInstances[index].get())->sampleAcceptedAt(timestampNs);
     publishElectricalSensorsToSignalUnlocked();
     publishHartOutputsToSignalUnlocked();
     publishElectricalBridgeSensorsToSignalUnlocked();
@@ -3683,6 +3688,26 @@ std::vector<std::vector<uint8_t>> SimulationSession::getComponentTelemetryStates
             (*historyStats)[states.size() - 1] = snapshot->historyStats[componentIndex];
     }
     return states;
+}
+
+InstrumentHistorySnapshot SimulationSession::getInstrumentHistorySnapshot(uint32_t componentIndex) {
+    return runViaCommandQueue([componentIndex](SimulationSession& self) {
+        if(componentIndex>=self.m_componentInstances.size() || !self.m_componentInstances[componentIndex])
+            throw std::invalid_argument("instrumento removido ou inexistente");
+        auto& instance=*self.m_componentInstances[componentIndex];
+        const auto stats=instrumentHistoryStats(&instance);
+        if(!stats) throw std::invalid_argument("historico por sequencia requer instrumento nativo");
+        // Native instruments return zero for an undersized buffer. Their exact size
+        // avoids treating a full ring as empty; no persistent telemetry subscription.
+        const size_t capacity=stats->vectorHistory
+            ? static_cast<components::LogicAnalyzer&>(instance).historyStateSize()
+            : static_cast<components::Oscope&>(instance).historyStateSize();
+        if(capacity>kMaxComponentStateBytes) throw std::runtime_error("historico nativo excede limite de estado");
+        std::vector<uint8_t> state(capacity);
+        if(instance.getState(state.data(),state.size())!=capacity)
+            throw std::runtime_error("tamanho de historico mudou durante captura nativa");
+        return InstrumentHistorySnapshot{std::move(state),*stats};
+    });
 }
 
 TelemetryFrameSnapshot SimulationSession::getTelemetryFrameSnapshot(

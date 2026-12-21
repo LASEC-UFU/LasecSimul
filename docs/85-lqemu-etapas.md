@@ -8703,3 +8703,81 @@ cauda ao parar, testar Scope/consumidor lento junto aos motores acoplados e
 inspecionar a interface real. Fechar/reconstruir a janela encerra explicitamente
 a captura corrente. Estes testes não medem taxa sustentada nem concluem
 áudio/DMA, lifecycle/TCG público, licenças ou o aceite global das etapas.
+
+### 21/12/2026 — aquisição elétrica aceita, épocas e prefixo fechado dos instrumentos
+
+A investigação do transporte elétrico encontrou um defeito anterior ao IPC:
+o **Oscope estava na lista de `postStep` limitada ao tick visual de cerca de
+60 Hz**, usada por dispositivos como OLED/servo. Com intervalo de amostra de
+1.000 ns, os primeiros 5.000 ns podiam continuar sem histórico. O servidor
+anterior arquivado reproduz a falha no circuito real de teste, com fonte de
+3,3 V, referência e entradas explicitamente ligadas. Não foi reduzida a
+exigência de amostras em t=0/1.000/2.000/3.000/4.000/5.000 ns.
+
+O Oscope agora tem aquisição própria **em cada passo estável aceito**, incluindo
+t=0, respeitando `sampleIntervalNs`. Foi retirado do despacho visual limitado;
+os demais dispositivos continuam nesse despacho. A leitura especulativa do
+solver não grava histórico. O relógio observado é o do Core: um lote de fio
+que já inclua instantes adiantados não deve, sozinho, fazer a passagem do Core
+por um instante menor parecer um reinício. O teste cobre esse caso e o retorno
+real do relógio, que continua iniciando outra época.
+
+Os dois instrumentos agora expõem uma geração de captura, a sequência
+cumulativa por instância e o limite exclusivo `sealedToSeq`. Oscope retém linhas
+imutáveis; no **LogicAnalyzer a última linha pode ser atualizada por bordas de
+fio dentro do intervalo de amostra**. Por isso, essa cauda fica fora do prefixo
+fechado até entrar uma linha seguinte. Mudança de descritor/largura também
+abre outra geração, evitando reinterpretar linhas antigas com formato novo.
+Restore/reset vazio troca a geração sem reutilizar sequências. Os testes
+conferem a atualização real da cauda, a estabilidade do prefixo fechado e o
+bit 63 de um valor digital, preservado sem conversão para double.
+
+O novo IPC **`getInstrumentHistory`** e seu método CoreClient recebem
+`instanceId`, `generation`/`sinceSeq` opcionais, `maxRows` e `sealedOnly`
+(verdadeiro por padrão). Devolvem o estado no layout binário original, tipo,
+geração, faixa de sequência, prefixo fechado, limite disponível, `reset`,
+`lost`, `more` e os contadores de aquisição. A geração detecta o reinício
+mesmo quando o relógio já alcançou/superou o valor antigo. `lost` identifica
+lacuna de linhas sobrescritas desde o cursor; não inventa amostras para tapá-la.
+Com `sealedOnly=false`, a cauda é apenas uma prévia mutável. A garantia de
+imutabilidade refere-se às linhas fechadas; o cabeçalho legado de leitura
+imediata continua sendo uma leitura atual.
+
+A captura de bytes e contadores passa pela fila da thread dona, inclusive
+em pausa, sem cadastrar uma assinatura permanente de ring inteiro nos
+snapshots de telemetria. Os componentes fornecem o tamanho exato do estado:
+uma tentativa intermediária com buffer de 65.536 bytes falhava ao lotar o
+ring, pois a ABI retorna zero quando a capacidade é insuficiente. Esse
+servidor também foi arquivado e a falha foi reproduzida sob o teste final.
+A paginação considera o orçamento **antes** de serializar e mantém a checagem
+do tamanho final. No perfil compartilhado, o ring completo demandaria mais
+de 1 MiB em JSON; o novo endpoint entrega a primeira página com **1.046.838
+bytes** e `more=true`, dentro do orçamento original de 1 MiB.
+
+`arm-core-instrument-cursor-final-campaign.json`, conferido por
+`analyze_instrument_cursors.py`, vincula **951 entradas congeladas**, fontes
+arquivados e **31 artefatos nativos/JS**. O relatório intermediário sem a
+guarda de troca de descritor também é preservado; o verificador aceita
+`--prefix` para conferir essa observação histórica. Passaram **dez suítes
+CTest**, oito suítes JS selecionadas (incluindo os 14 testes de CoreClient),
+os dois perfis desktop/compartilhado, **80 capturas coerentes em pausa** e
+retomadas nos seis modos de velocidade em cada perfil. Estas retomadas
+conferem grade virtual, dados e coerência; não medem taxa sustentada.
+
+O caso de reinício lê novamente desde t=0, embora o novo relógio já esteja
+além do último timestamp antigo. O caso de sobrecarga avança deliberadamente
+sem escoar: acusa **1.817 linhas perdidas no Oscope e 8.985 no LogicAnalyzer**,
+com conservação dos contadores. Isso valida a detecção, **não a prevenção da
+perda**. Regressões adicionais passam no Scope com consumidor lento e nos
+**14 casos MCU/FPGA/CLP**, com as 112 amostras esperadas nos relógios legado e
+racional. Os binários aceitos e os artefatos de auditoria anteriores mantêm
+seus hashes; as contagens de licenças não mudaram.
+
+**Próxima integração ainda necessária:** os painéis elétricos continuam no
+caminho legado. O novo endpoint é somente leitura; não confirma retenção nem
+impede sobrescrita. Faltam adesão dos consumidores, registro/ACK, limite de
+avanço e controle de fluxo dos produtores, além do fechamento da última linha
+mutável ao parar. Lotes extensos de fio, áudio/DMA, escoamento final, cenários
+mistos com os instrumentos ativos e velocidades efetivamente sustentadas ainda
+precisam de aceite. Esta é a base para essa integração, sem encerrar as etapas
+do LQEMU nem substituir o requisito de transporte sem perda.

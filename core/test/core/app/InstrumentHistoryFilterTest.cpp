@@ -29,6 +29,31 @@ std::vector<uint8_t> scope(uint32_t count, uint64_t start) {
 } // namespace
 
 int main() {
+    const auto sliced=sliceInstrumentHistory(scope(4,0),false,2,1,2,4);
+    uint32_t slicedCount=0;std::memcpy(&slicedCount,sliced.data()+16,4);
+    double slicedSecond=0;std::memcpy(&slicedSecond,sliced.data()+20+2*16+8,8);
+    CHECK(slicedCount==2 && slicedSecond==101,"sequence slice keeps channel-major analog alignment");
+    const auto zero=sliceInstrumentHistory(scope(4,0),false,2,0,1,4);
+    uint64_t zeroTime=1;std::memcpy(&zeroTime,zero.data()+20,8);
+    CHECK(zeroTime==0,"sequence slicing includes t=0");
+    std::vector<uint8_t> packed;
+    const auto put=[&](const auto& value) {const auto* bytes=reinterpret_cast<const uint8_t*>(&value);packed.insert(packed.end(),bytes,bytes+sizeof(value));};
+    put(uint32_t{1});put(uint32_t{0x3256414c});put(uint16_t{2});put(uint16_t{1});
+    for(uint16_t value:{1,1,1,64,63,0}) put(value);
+    put(uint8_t{1});put(uint8_t{0});packed.insert(packed.end(),{'x','x','x'});put(uint32_t{4});
+    const uint64_t wide=0x8000000000000011ull;
+    for(uint64_t i=0;i<4;++i) {put(i*1000);put(wide+i);}
+    const auto selected=sliceInstrumentHistory(packed,true,1,1,2,4);
+    uint64_t exact=0;std::memcpy(&exact,selected.data()+selected.size()-8,8);
+    CHECK(exact==wide+2 && selected.size()==packed.size()-32,"64-bit packed digital values remain exact through slices");
+    unsigned rejected=0;
+    try {sliceInstrumentHistory(packed,true,2,0,1,4);} catch(const std::invalid_argument&){++rejected;}
+    auto truncated=packed;truncated.pop_back();
+    try {sliceInstrumentHistory(truncated,true,1,0,1,4);} catch(const std::invalid_argument&){++rejected;}
+    try {sliceInstrumentHistory(packed,true,1,3,2,4);} catch(const std::invalid_argument&){++rejected;}
+    try {sliceInstrumentHistory(packed,true,1,0,1,5);} catch(const std::invalid_argument&){++rejected;}
+    CHECK(rejected==4,"malformed shape, length, cursor and frame metadata are rejected");
+    std::puts("INSTRUMENT_SLICE analog=1 zero=1 packed64=1 rejected=4");
     const std::vector<uint8_t> full = scope(512, 1000);
     const auto all = filterChannelHistorySince(full, 2, 0);
     CHECK(all && all->bytes == full && all->latestNs == 1000 + 511 * 10, "since = 0 devolve o histórico inteiro");

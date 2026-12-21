@@ -1,0 +1,63 @@
+TEST lab/SeriesDrainRegistry.test.js
+SeriesDrainRegistry: PASS (pending, in-flight identity and reused subscription IDs)
+TEST visual/ScopeSeriesFlow.test.js
+ScopeSeriesFlow: PASS (processed-only ACK, bounded pending, overlap, stale receipt, retries and disposal)
+TEST ui/webview/scope/ScopeSeriesBuffer.test.js
+ScopeSeriesBuffer: PASS (timestamps, events, retries, generation, user clear/retention and 50001 rows)
+TEST ui/webview/scope/scopeWindow.test.js
+Scope window: PASS (emitted handler, processed receipt, coalesced paint, retry, gap, freeze and clear)
+TEST visual/scopePanels.test.js
+Scope panels: PASS (actual adapter readiness, lossless subscription, receipt, Core replacement and disposal)
+TEST core/coreLifecycle.test.js
+
+coreLifecycle — RollingRateSampler
+
+  ✓ resetOriginEveryTick=true (solver elétrico): primeira amostra nunca relata
+  ✓ resetOriginEveryTick=true: relata só quando a janela mínima passa, e taxa bate com Δvalor/Δparede
+  ✓ resetOriginEveryTick=true: origem SEMPRE avança pro tick atual, mesmo quando a janela não fecha (nunca acumula atraso)
+  ✓ resetOriginEveryTick=false (MCU/QEMU): preserva a origem até a janela fechar, em vez de resample a cada tick
+  ✓ resetOriginEveryTick=false: detecta corretamente uma taxa MAIS LENTA que tempo real (o próprio bug reportado)
+  ✓ valueNs=undefined limpa a amostra e relata undefined SÓ se havia uma amostra anterior (nunca relata repetidamente por uma fonte que nunca existiu)
+  ✓ reset() limpa a amostra (equivalente a começar uma corrida nova, ex.: Run após Stop)
+  ✓ reconexão do Core coalesce chamadas concorrentes
+  ✓ reconexão permite nova tentativa depois de falha
+  ✓ velocidades solicitadas preservam os cinco fatores exatos e Livre
+  ✓ medição distingue circuito e MCU abaixo da taxa solicitada
+  ✓ medição descarta reinício, relógio inválido e MCU removido
+  ✓ reinício independente do MCU descarta imediatamente sua taxa
+
+Resultado: 13 passaram, 0 falharam
+
+TEST lab/SeriesStore.test.js
+
+Laboratório de Cálculo — SeriesStore (Host)
+
+  ✓ anexa linhas, converte para segundos e mantém NaN para canal não resolvido
+  ✓ geração nova descarta a anterior e reinicia do zero
+  ✓ retenção compacta o mais antigo e avisa o painel com um snapshot
+  ✓ leituras sobrepostas (tick + escoamento na pausa) não duplicam linhas nem eventos
+  ✓ linhas perdidas no Core chegam ao painel como lacuna
+
+Resultado: 5 passaram, 0 falharam
+
+TEST ipc/CoreClient.test.js
+
+CoreClient — testes de IPC
+
+  ✓ Extension inicia Core (mock) e conecta
+  ✓ Handshake compatível passa
+  ✓ Handshake incompatível falha com erro de versão
+  ✓ Timeout retorna erro de requisição
+  ✓ loadMcuFirmware espera a partida lenta do QEMU além do prazo comum de IPC
+  ✓ Shutdown limpa socket e rejeita requisições futuras
+  ✓ Core encerrado inesperadamente rejeita requisições pendentes
+  ✓ Caractere UTF-8 multi-byte cortado entre dois chunks de socket é decodificado corretamente (PC-4)
+  ✓ Debug MCU envia porta GDB e comando resume
+  ✓ canal UART usa lotes com timestamp/status, nunca uma requisição por byte
+  ✓ frame de telemetria preserva assinatura, gerações e decodifica blobs em lote
+  ✓ histórico do Oscope por deltas: envia sinceNs no layout channelHistory e devolve filtered/latestNs
+  ✓ série sem perda exige confirmação explícita por sequência e geração
+  ✓ histórico nativo conserva geração, lacunas e fronteira imutável sem confirmar leitura
+
+Resultado: 14 passaram, 0 falharam
+

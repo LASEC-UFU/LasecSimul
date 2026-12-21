@@ -22,6 +22,38 @@ function toPipePath(name: string): string {
 
 type NotificationHandler = (n: NotificationEnvelope) => void;
 
+export interface InstrumentHistoryRequest {
+  generation?: number;
+  sinceSeq?: number;
+  maxRows?: number;
+  /** Default true. False exposes a live tail which must not be acknowledged as immutable data. */
+  sealedOnly?: boolean;
+}
+
+export interface InstrumentHistoryChunk {
+  state: Buffer;
+  kind: "channelHistory" | "vectorHistory";
+  channels: number;
+  generation: number;
+  fromSeq: number;
+  toSeq: number;
+  sealedToSeq: number;
+  availableToSeq: number;
+  reset: boolean;
+  lost: number;
+  more: boolean;
+  totalRecorded: number;
+  overwritten: number;
+  cleared: number;
+  clockRewinds: number;
+  explicitResets: number;
+  sampleIntervalNs: number;
+  oldestNs: number;
+  latestNs: number;
+  bufferedSamples: number;
+  sealedOnly: boolean;
+}
+
 export interface RegisteredSubcircuitInfo {
   status: "registered" | "reloaded";
   replaced: boolean;
@@ -443,6 +475,14 @@ export class CoreClient {
     const resp = await this.request("getComponentState", { instanceId });
     const stateHex = (resp as { stateHex: string }).stateHex;
     return Buffer.from(stateHex, "hex");
+  }
+
+  /** Native history/counters captured atomically. Reads do not acknowledge or prevent ring overwrite.
+   * Sequence/generation distinguishes restarts even after the virtual clock catches its old value. */
+  async getInstrumentHistory(instanceId: string, cursor: InstrumentHistoryRequest = {}): Promise<InstrumentHistoryChunk> {
+    const { stateHex, ...metadata } = await this.request("getInstrumentHistory", { instanceId, ...cursor }) as
+      Omit<InstrumentHistoryChunk, "state"> & { stateHex: string };
+    return { ...metadata, state: Buffer.from(stateHex, "hex") };
   }
 
   /** Histórico `channelHistory` só com as amostras posteriores a `sinceNs` (janela do Oscope por
