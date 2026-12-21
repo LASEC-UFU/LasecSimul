@@ -162,8 +162,10 @@ set(CORE_SOURCES
 )
 
 add_executable(lasecsimul-core ${CORE_SOURCES})
-add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp)
-target_include_directories(lqemu_checked_host PUBLIC src ../engine/cpu/include)
+add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp
+    src/mcu/lqemu/CheckedCpuScheduler.cpp ../engine/core/src/time.c
+    ../engine/chips/src/chip.c ../engine/chips/src/chip_cpu.c)
+target_include_directories(lqemu_checked_host PUBLIC src ../engine/cpu/include ../engine/core/include ../engine/chips/include)
 target_link_libraries(lasecsimul-core PRIVATE lqemu_checked_host)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(lasecsimul-core PRIVATE src/network/LabGateway.cpp src/network/SoftApNetworks.cpp)
@@ -185,6 +187,9 @@ if(WIN32)
         test/core/mcu/CheckedCpuSchedulerTest.cpp src/simulation/Scheduler.cpp)
     target_include_directories(checked_cpu_scheduler_test PRIVATE include src)
     target_link_libraries(checked_cpu_scheduler_test PRIVATE lqemu_checked_host)
+    add_executable(checked_cpu_driver_test test/core/mcu/CheckedCpuDriverTest.cpp src/simulation/Scheduler.cpp)
+    target_include_directories(checked_cpu_driver_test PRIVATE include src)
+    target_link_libraries(checked_cpu_driver_test PRIVATE lqemu_checked_host)
     # Requires an experimental provider DLL and an owned-machine descriptor;
     # the campaign supplies both, rather than depending on local paths in CTest.
 endif()

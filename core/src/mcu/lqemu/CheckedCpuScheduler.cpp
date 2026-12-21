@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "CheckedCpuScheduler.hpp"
+#include "lqemu/chip_cpu.h"
+#include <algorithm>
+#include <cerrno>
+#include <limits>
+#include <stdexcept>
+
+namespace lasecsimul::mcu::lqemu {
+using simulation::LockstepSync;
+static constexpr uint64_t maximumNs=static_cast<uint64_t>(LQ_TIME_NEVER-1)/1000;
+CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
+    const std::filesystem::path& library,const std::string& model,std::span<const uint8_t> descriptor,
+    Board board,Stopped stopped,uint64_t maximumCycles)
+    :m_scheduler(scheduler),m_board(std::move(board)),m_stopped(std::move(stopped)),
+     m_cpu(library,model,descriptor,{
+        [this](uint32_t a,unsigned s,uint64_t cycle,LqMmioResult& out){
+            if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
+            const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
+            auto read=m_board.read(a,s,ns);if(read.commit)commit(ns,std::move(read.commit));
+            out.exit=true;return read.value;
+        },
+        [this](uint32_t a,uint32_t v,unsigned s,uint64_t cycle,LqMmioResult& out){
+            if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
+            const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
+            commit(ns,[this,a,v,s,ns]{m_board.write(a,v,s,ns);});out.exit=true;
+        }}),m_maximum(maximumCycles)
+{
+    LqChipCpuConfig config{};
+    if(!m_board.read || !m_board.write || !m_stopped || !maximumCycles ||
+       !lq_chip_cpu_config(descriptor.data(),descriptor.size(),&config) || model!=config.model || !config.reset_hz)
+        throw std::invalid_argument("invalid checked board descriptor/callbacks/quantum");
+    m_hz=config.reset_hz;
+    m_timer=simulation::Scheduler::makeTimer([this]{pump();});
+}
+CheckedCpuScheduler::~CheckedCpuScheduler()
+{
+    // The caller joins the worker before destruction. Removing a queued timer
+    // alone cannot protect a callback already executing on another thread.
+    m_scheduler.setTimer(m_timer,simulation::Scheduler::kTimerOff,LockstepSync::Quiet,++m_version);
+}
+int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& prepare)
+{
+    if(!m_scheduler.isCurrentThreadWorker())return -EPERM;
+    if(m_started)return -EALREADY;
+    const uint64_t now=m_scheduler.nowNs();
+    if(!prepare || now>maximumNs || !lq_clock_init(&m_clock,static_cast<LqTime>(now*1000),m_hz))return -EINVAL;
+    m_started=true;
+    int status=m_cpu.start();if(status)return status;
+    status=prepare(m_cpu);if(status)return status;
+    uint64_t cycles=1;status=m_cpu.cycles(cycles);if(status)return status;
+    if(cycles)return -EINVAL;
+    m_active=true;arm(now);return 0;
+}
+bool CheckedCpuScheduler::requestStop()
+{m_cancel.store(true,std::memory_order_release);return m_cpu.requestExit();}
+int CheckedCpuScheduler::close()
+{
+    if(!m_scheduler.isCurrentThreadWorker())return -EPERM;
+    if(m_active)return -EBUSY;
+    return m_cpu.close();
+}
+uint64_t CheckedCpuScheduler::edgeNs(uint64_t cycles) const
+{
+    LqTime ps=0;
+    if(!lq_clock_edge(&m_clock,cycles,&ps))throw std::overflow_error("checked CPU clock edge overflow");
+    // Both ceil operations are exact and bounded by the signed ps domain.
+    return static_cast<uint64_t>(ps)/1000+(ps%1000!=0);
+}
+void CheckedCpuScheduler::arm(uint64_t ns)
+{m_scheduler.setTimer(m_timer,std::max(ns,m_scheduler.nowNs()),LockstepSync::Quiet,++m_version);}
+void CheckedCpuScheduler::fail(int status,std::exception_ptr error)
+{
+    m_result.status=status;m_result.exception=error;m_terminal=true;
+}
+void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action)
+{
+    m_scheduler.scheduleAt(ns,[this,action=std::move(action)]{
+        try{action();}catch(...){fail(-ECANCELED,std::current_exception());}
+    });
+}
+void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_t budget)
+{
+    if(elapsed>budget || instructions>elapsed || elapsed>UINT64_MAX-m_result.cycles ||
+       instructions>UINT64_MAX-m_result.instructions)throw std::runtime_error("invalid checked CPU accounting");
+    LqClock next=m_clock;
+    if(!lq_clock_advance(&next,elapsed))throw std::overflow_error("checked CPU clock advance overflow");
+    m_clock=next;m_result.cycles+=elapsed;m_result.instructions+=instructions;
+    uint64_t native=0;
+    if(m_cpu.cycles(native) || native!=m_result.cycles)throw std::runtime_error("checked CPU counter diverged");
+    m_stalls=elapsed?0:m_stalls+1;
+    if(m_stalls>16)throw std::runtime_error("checked CPU made no progress");
+}
+void CheckedCpuScheduler::complete()
+{
+    m_active=false;
+    try{m_stopped(m_result);}catch(...){m_result.status=-ECANCELED;m_result.exception=std::current_exception();m_scheduler.pause();}
+}
+void CheckedCpuScheduler::pump() noexcept
+{
+    try{step();}
+    catch(...){
+        fail(-ECANCELED,std::current_exception());
+        // A checked failure after execution must not retire the board before
+        // already queued MMIO commits reach its accounted completion edge.
+        try{
+            const auto edge=edgeNs(0),now=m_scheduler.nowNs();
+            if(edge>now || m_scheduler.nextLoudEventSnapshotNs()<=now){arm(edge);return;}
+        }catch(...){}
+        complete();
+    }
+}
+void CheckedCpuScheduler::step()
+{
+    if(!m_active)return;
+    if(!m_scheduler.isCurrentThreadWorker())throw std::logic_error("checked CPU pump lost its owner");
+    const uint64_t now=m_scheduler.nowNs();
+    if(edgeNs(0)>now){arm(edgeNs(0));return;}
+    // Drain every same-time input/commit first, even events scheduled after
+    // this quiet timer was queued. The next pump goes behind their FIFO tail.
+    const uint64_t horizon=m_scheduler.nextLoudEventSnapshotNs();
+    if(horizon<=now){arm(now);return;}
+    if(m_cancel.load(std::memory_order_acquire)){m_result.cancelled=true;m_terminal=true;}
+    if(m_terminal){complete();return;}
+    const LqTime deadline=horizon>maximumNs?LQ_TIME_NEVER-1:static_cast<LqTime>(horizon*1000);
+    uint64_t budget=std::min(m_maximum,m_sleeping?lq_clock_budget(&m_clock,deadline):lq_clock_budget_before(&m_clock,deadline));
+    if(!budget){
+        if(horizon>maximumNs)throw std::overflow_error("checked CPU timeline exhausted");
+        arm(horizon);return;
+    }
+    if(m_sleeping){
+        LqCpuIdleResult idle{};const int status=m_cpu.idle(budget,idle);
+        if(!status){account(idle.cycles,0,budget);m_sleeping=!idle.wakeup;arm(edgeNs(0));return;}
+        if(status!=-EAGAIN){fail(status);complete();return;}
+        // An IRQ or a pending host/internal exit can invalidate the idle
+        // precondition. Let run consume it without inventing idle cycles.
+        m_sleeping=false;
+        budget=std::min(m_maximum,lq_clock_budget_before(&m_clock,deadline));
+        if(!budget){arm(horizon);return;}
+    }
+    LqCpuCheckedRun run{};const int status=m_cpu.run(budget,run);
+    if(status<0){fail(status);complete();return;}
+    account(run.result.cycles,run.result.instructions,budget);
+    m_result.hasStop=run.has_stop;m_result.nativeService=run.native_service;
+    if(run.has_stop)m_result.stop=run.result.stop;
+    if(auto error=m_cpu.takeCallbackFailure())fail(-ECANCELED,error);
+    else if(status || !run.has_stop || run.time_status)fail(run.time_status?run.time_status:status?status:-EPROTO);
+    else if(run.result.stop==LQ_STOP_SLEEP)m_sleeping=true;
+    else if(run.result.stop!=LQ_STOP_EXIT && run.result.stop!=LQ_STOP_BUDGET)m_terminal=true;
+    arm(edgeNs(0));
+}
+}

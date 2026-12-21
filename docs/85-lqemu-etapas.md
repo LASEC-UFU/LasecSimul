@@ -9949,3 +9949,62 @@ ligações dos alvos e os cinco artefatos preservados. Evidência:
 `McuComponent`, cálculo geral de grants, substituição da fila nativa de
 timers, recriação/descarregamento, demais arquiteturas, licenças e aceite
 completo das etapas 0–11 continuam pendentes.
+
+### Grants automáticos e transações MMIO na fila do Core — 21/12/2026
+
+`CheckedCpuScheduler` substitui as fatias fixadas pela fixture por limites
+calculados com o relógio racional próprio (`engine/core/src/time.c`) e o
+próximo evento não Quiet do Scheduler. Obtém a frequência física inicial do
+descritor validado, sem multiplicá-la pela velocidade de reprodução. O alvo
+do Core liga os leitores próprios de descritor e relógio, sem incluir QEMU.
+
+Um grant de execução termina estritamente antes da próxima entrada; assim,
+uma leitura que termine exatamente no instante da entrada espera essa
+entrada. Na falta de um ciclo inteiro disponível, o driver agenda seu
+despertar no prazo em vez de inventar ciclos. Eventos Quiet da própria CPU
+não limitam o grant. Todos os eventos de entrada no instante atual são
+drenados antes de continuar, inclusive os criados por outro callback nesse
+mesmo instante. O máximo de ciclos por chamada limita a duração de cada
+retorno ao Core. Idle contabiliza apenas ciclos ociosos e respeita o prazo
+externo e os timers nativos; uma recusa de idle recalcula o limite de run.
+
+MMIO solicita retorno depois da instrução. A escrita é uma transação na fila
+do Core no teto em ns de sua fronteira racional. A leitura separa amostragem
+sem efeitos visíveis e commit opcional no mesmo instante calculado; isso
+permite read-to-clear/FIFO sem publicar seus efeitos antes da hora. O driver
+contabiliza os ciclos/instruções realmente devolvidos e confere o contador
+nativo. Breakpoint/parada/falha de callback são entregues após alcançar a
+fronteira já contabilizada e os commits pendentes. Cancelamento por outra
+thread usa o gate de exit; fechamento continua na worker e é repetível.
+
+O firmware do novo teste habilita IRQ0 com três instruções reais antes de
+entrar no programa. Não há grants ou avanços ociosos fixados pela fixture.
+A escrita em 438 ns cria dinamicamente a entrada em 450 ns; a leitura é
+publicada em 500 ns, a IRQ em 750 ns e o breakpoint em 938 ns, com 12
+instruções e 15 ciclos totais. Um observador Quiet anterior à escrita não
+vê seu efeito. Uma variante coloca a entrada exatamente em 500 ns, outra
+limita cada grant a um ciclo. A IRQ é criada por um callback no instante
+em que outro despertar da CPU já estava na fila.
+
+Passaram **42 casos positivos**: 28 do driver automático e 14 regressões da
+sessão. Cobrem os dois relógios a 16 MHz, taxas 1/1,5/2/2,5/3/Livre, leitura
+na fronteira, grants de um ciclo, cancelamento e exceções de amostragem/commit.
+Quatro casos racionais a 168 MHz preservam a fase: escrita/entrada/leitura/IRQ
+em 42/43/48/72 ns e conclusão em 90 ns, também com 12 instruções/15 ciclos.
+Três controles negativos isolados foram detectados: permitir igualdade no
+grant de run, publicar escrita imediatamente e ignorar entrada pendente no
+instante atual. Nenhum controle altera o repositório ou a DLL aceita.
+
+`test_checked_arm_driver.py` congela os fontes/descritores antes do build;
+`analyze_checked_arm_driver.py` confere a matriz, traces, mutações exatas,
+artefatos MSVC, ZIPs e os cinco hashes preservados. Evidências:
+`2026-12-21-arm-core-driver-campaign.json` e `-evidence.zip`, com 88 observações
+incluindo smoke e campanha intermediária. A DLL continua local e inalterada.
+
+O perfil ainda é de placa discreta com frequência fixa: produtores de
+entrada precisam ser serializados na worker, e eventos Quiet não podem
+alcançar entradas da CPU. Não está ligado à seleção padrão do `McuComponent`
+nem ao horizonte de integração contínua do solver. RCC/rebase durante a
+execução, fila própria substituindo os timers nativos, demais arquiteturas,
+recriação/descarregamento, licenças e aceite sustentado de taxa continuam
+abertos. Esta campanha não conclui as etapas 0–11.

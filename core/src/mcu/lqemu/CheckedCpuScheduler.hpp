@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "CheckedCpuSession.hpp"
+#include "simulation/Scheduler.hpp"
+#include "lqemu/time.h"
+#include <atomic>
+
+namespace lasecsimul::mcu::lqemu {
+/** Experimental fixed-frequency board driver. All external input scheduling
+ * and board mutation must be serialized on the Scheduler worker; external
+ * threads marshal commands there. Quiet events cannot reach CPU inputs.
+ * The board/driver outlive the worker and all queued MMIO commits. Native
+ * timers still belong to the provider. Reset/rate changes while active and
+ * a foreign preloaded native module are unsupported. Wall pacing stays in
+ * Scheduler and never changes the physical clock or virtual timestamps. */
+class CheckedCpuScheduler final {
+public:
+    struct Read {
+        uint32_t value;
+        std::function<void()> commit; // optional side effect, at the access time
+    };
+    struct Board {
+        // Sample without changing visible board state. No external input can
+        // occur before the supplied instruction edge under the current grant.
+        std::function<Read(uint32_t,unsigned,uint64_t)> read;
+        std::function<void(uint32_t,uint32_t,unsigned,uint64_t)> write;
+    };
+    struct Result {
+        int status=0;
+        bool cancelled=false;
+        bool hasStop=false;
+        LqStop stop=LQ_STOP_BUDGET;
+        int nativeService=0;
+        uint64_t cycles=0,instructions=0;
+        std::exception_ptr exception;
+    };
+    using Stopped=std::function<void(const Result&)>;
+    CheckedCpuScheduler(simulation::Scheduler&,const std::filesystem::path& library,
+                        const std::string& model,std::span<const uint8_t> descriptor,
+                        Board,Stopped,uint64_t maximumCycles=4096);
+    ~CheckedCpuScheduler();
+    CheckedCpuScheduler(const CheckedCpuScheduler&)=delete;
+    CheckedCpuScheduler& operator=(const CheckedCpuScheduler&)=delete;
+    // prepare maps/resets but must execute no guest instructions.
+    int start(const std::function<int(CheckedCpuSession&)>& prepare);
+    bool requestStop(); // thread-safe; retirement remains on the worker
+    int close(); // only once stopped, on the worker; retryable
+    CheckedCpuSession& session() { return m_cpu; } // owner-only debug/IRQ; no active reset/run
+    const Result& result() const { return m_result; } // owner or after joining worker
+private:
+    simulation::Scheduler& m_scheduler;
+    Board m_board;
+    Stopped m_stopped;
+    CheckedCpuSession m_cpu;
+    std::shared_ptr<simulation::Scheduler::Timer> m_timer;
+    LqClock m_clock{};
+    uint64_t m_hz=0,m_maximum=0,m_version=0;
+    bool m_started=false,m_active=false,m_sleeping=false,m_terminal=false;
+    unsigned m_stalls=0;
+    std::atomic<bool> m_cancel{false};
+    Result m_result;
+    uint64_t edgeNs(uint64_t cycles) const;
+    void arm(uint64_t ns);
+    void pump() noexcept;
+    void step();
+    void account(uint64_t cycles,uint64_t instructions,uint64_t budget);
+    void complete();
+    void fail(int status,std::exception_ptr error={});
+    void commit(uint64_t ns,std::function<void()> action);
+};
+}

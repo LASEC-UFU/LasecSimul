@@ -1828,6 +1828,20 @@ MSVC project and protected artifacts. This does not select the provider in
 McuComponent, compute general grants, replace native timers or establish
 sustained rate acceptance. The DLL must first load on its owner thread.
 
+`test_checked_arm_driver.py` takes the same library/build/descriptor/preserved
+arguments plus `--fractional <168MHz-descriptor>`. It builds the actual Core
+automatic driver and runs 28 driver cases plus 14 session regressions.
+`--smoke` runs one diagnostic; `--control equal-deadline|eager-write|ignore-due-input`
+builds a frozen mutation in an isolated MSVC project and requires its rejection.
+No mutation touches the repository or accepted DLL. The driver uses exact
+clock budgets, the next loud queue deadline and deferred MMIO transactions;
+it drains same-time inputs and handles idle, breakpoint, cancel and callback
+failures. Read sampling is pure; an optional read commit runs at its virtual
+edge. `analyze_checked_arm_driver.py` checks full traces, provenance and exact
+controls. Producers must serialize discrete inputs on the worker. Continuous
+solver frontiers, McuComponent selection, active RCC changes, native-timer
+replacement and sustained rate acceptance remain unfinished.
+
 Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,

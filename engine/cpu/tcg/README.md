@@ -1107,3 +1107,13 @@ O teste com o Scheduler real passou 14 casos nos dois relógios, nas taxas
 1/1,5/2/2,5/3/Livre e com falha de callback; dados e timestamps permanecem
 iguais. Grants são fixados pela fixture, não calculados para circuitos gerais.
 A seleção padrão dos MCUs, fila própria e aceite sustentado continuam abertos.
+
+`CheckedCpuScheduler` agora calcula grants a partir do próximo evento não
+Quiet e do relógio racional, publica escritas e commits de leitura pela fila
+do Core e aguarda entradas no mesmo instante antes de executar. O ensaio
+automático passou 28 casos do driver e 14 regressões da sessão, incluindo
+168 MHz racional, fronteira de leitura, grants de um ciclo e cancelamento.
+Três mutações isoladas confirmam a detecção de antecipação MMIO e de entradas.
+O perfil ainda exige produtores discretos serializados na worker; horizonte
+contínuo do solver, seleção no McuComponent, RCC, fila nativa e aceite de
+vazão sustentada continuam pendentes.
