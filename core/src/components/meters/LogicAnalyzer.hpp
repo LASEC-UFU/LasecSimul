@@ -1,4 +1,7 @@
 #pragma once
+
+#include <memory>
+#include "HistoryRetentionGuard.hpp"
 #include <algorithm>
 #include <array>
 #include <cstring>
@@ -36,6 +39,14 @@ public:
           m_thresholdFalling(thresholdFalling) { resetLegacyChannels(); }
 
     const char* typeId() const override { return "meters.logic_analyzer"; }
+    void setHistoryRetentionGuard(std::shared_ptr<HistoryRetentionGuard> guard) { m_retention=std::move(guard); }
+    size_t maximumHistoryStateSize() const {
+        size_t header=16;
+        for(const auto& channel:m_channels)
+            header+=14+channel.channelId.size()+channel.source.size()+
+                (channel.label.empty()?channel.source.size():channel.label.size())+32;
+        return header+kHistoryCapacity*(8+m_channels.size()*8);
+    }
     std::span<Pin> pins() override { return m_pins; }
     std::optional<std::string> fallbackTunnelNameForPin(std::string_view pinId) const override {
         for (size_t channel = 0; channel < kChannelCount; ++channel)
@@ -190,6 +201,7 @@ public:
     }
     void setState(const uint8_t* in, size_t len) override {
         if (len < sizeof(m_lastLevels)) return;
+        if(m_retention) m_retention->changingHistory();
         std::memcpy(&m_lastLevels, in, sizeof(m_lastLevels));
         ++m_explicitResets;
         clearHistory();
@@ -222,7 +234,12 @@ public:
         return {
             {rising, [this]{ return PropertyValue{m_thresholdRising}; }, [this,rising](const PropertyValue& v){ if(auto e=validatePropertyValue(rising,v)) return PropertyBindResult{false,*e}; m_thresholdRising=std::get<double>(v); return PropertyBindResult{true,{}}; }},
             {falling, [this]{ return PropertyValue{m_thresholdFalling}; }, [this,falling](const PropertyValue& v){ if(auto e=validatePropertyValue(falling,v)) return PropertyBindResult{false,*e}; m_thresholdFalling=std::get<double>(v); return PropertyBindResult{true,{}}; }},
-            {interval, [this]{ return PropertyValue{static_cast<double>(m_sampleIntervalNs)}; }, [this,interval](const PropertyValue& v){ if(auto e=validatePropertyValue(interval,v)) return PropertyBindResult{false,*e}; m_sampleIntervalNs=static_cast<uint64_t>(std::max(1.0,std::get<double>(v))); return PropertyBindResult{true,{}}; }},
+            {interval, [this]{ return PropertyValue{static_cast<double>(m_sampleIntervalNs)}; }, [this,interval](const PropertyValue& v){
+                if(auto e=validatePropertyValue(interval,v)) return PropertyBindResult{false,*e};
+                const auto next=static_cast<uint64_t>(std::max(1.0,std::get<double>(v)));
+                if(next!=m_sampleIntervalNs && m_retention) m_retention->changingHistory();
+                m_sampleIntervalNs=next;return PropertyBindResult{true,{}};
+            }},
             {tunnels, [this]{ return PropertyValue{instrument_tunnels::serialize(m_tunnelNames)}; }, [this,tunnels](const PropertyValue& v){ if(auto e=validatePropertyValue(tunnels,v)) return PropertyBindResult{false,*e}; m_tunnelNames=instrument_tunnels::parse<kChannelCount>(std::get<std::string>(v)); return PropertyBindResult{true,{}}; }},
             {channels, [this]{ return PropertyValue{serializeChannels()}; }, [this,channels](const PropertyValue& v){ if(auto e=validatePropertyValue(channels,v)) return PropertyBindResult{false,*e}; return parseChannels(std::get<std::string>(v)); }},
         };
@@ -246,6 +263,7 @@ private:
     /** Grava o estado atual dos canais. Escreve no slot mais antigo do anel, que mantém a capacidade do
      * vetor: depois da primeira volta (kHistoryCapacity amostras) nenhuma amostra aloca. */
     void record(uint64_t timestampNs) {
+        if(m_retention) m_retention->beforeRecord(m_historyGeneration,m_totalRecorded,timestampNs);
         Sample& sample = m_history[m_writeIndex];
         sample.timestampNs = timestampNs;
         sample.values.assign(m_channelStates.begin(), m_channelStates.end());
@@ -268,6 +286,7 @@ private:
         for (size_t i=0;i<kChannelCount;++i) m_channels.push_back({"D"+std::to_string(i),"@self."+m_pins[i].id,"D"+std::to_string(i),SignalValueKind::Digital});
     }
     void clearHistory() {
+        if(m_retention) m_retention->changingHistory();
         ++m_historyGeneration;
         m_totalCleared+=m_count;m_count=0;m_writeIndex=0;m_lastSampleNs=0;
     }
@@ -299,6 +318,7 @@ private:
     const Sample& sampleAt(uint32_t index) const { const size_t physical=m_count<kHistoryCapacity?index:(m_writeIndex+index)%kHistoryCapacity; return m_history[physical]; }
     static constexpr double kInputConductance=1e-9;
     simulation::Scheduler& m_scheduler;
+    std::shared_ptr<HistoryRetentionGuard> m_retention;
     std::array<Pin,kChannelCount> m_pins;
     double m_thresholdRising, m_thresholdFalling;
     uint32_t m_lastLevels=0;

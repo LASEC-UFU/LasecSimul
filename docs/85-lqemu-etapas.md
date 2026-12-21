@@ -8958,3 +8958,90 @@ subciclo, outros transportes, áudio/DMA ou captura nativa sem perda. Também
 não renovam aceite de taxa sustentada, integração TCG pública, promoção do
 executável de produção ou licenças. Esta alteração fornece o teto necessário
 para essa integração, mantendo essas exigências em aberto.
+
+### 21/12/2026 — créditos de retenção dos instrumentos nativos no backend
+
+O teto do consumidor agora recebe os créditos de assinaturas nativas do
+Oscope e do analisador lógico. O protocolo acrescenta
+`subscribeInstrumentHistory`, `readInstrumentHistory`,
+`acknowledgeInstrumentHistory` e `unsubscribeInstrumentHistory`.
+`getInstrumentHistory` continua sendo uma leitura sem retenção. A assinatura
+começa pendente; torna-se pronta em um quadro aceito que tenha amostras, com
+sequência inicial explícita. Não promete guardar dados anteriores a esse
+início, nem bloqueia a inicialização de um instrumento ainda vazio. Ao aderir
+a um ring cheio, deixa uma posição livre para aquisição no mesmo instante.
+
+Ler ou reenviar páginas não libera posições. A confirmação precisa pertencer
+à assinatura e à geração e não pode ultrapassar o prefixo efetivamente
+entregue. Confirmações repetidas são aceitas; regressivas, antecipadas ou de
+outra geração são recusadas. Entre vários leitores, o menor cursor confirmado
+determina o teto do produtor. Uma guarda no modelo recusa sobrescrita de
+linha protegida e aquisição com timestamp posterior ao tempo atual do Core.
+O cálculo limita também um `runUntil` grande, usando o teto já implementado.
+
+Cada época reserva o tamanho máximo de seu estado em `scopeHistoryBytes` do
+ResourceBudget; leitores da mesma época compartilham a reserva. Stop, remoção,
+reset e mudança da cadência fecham a captura antes de destruir ou reinterpretar
+seus dados. O snapshot fechado inclui a última linha digital, antes mutável,
+e permanece legível pelo ID da assinatura após remover o componente. A última
+desinscrição devolve a reserva. Uma nova assinatura usa outro ID; capturas
+antigas ainda retidas continuam contando no orçamento. Isso limita a reserva
+desse mecanismo, não estabelece um orçamento agregado de toda a aplicação ou
+do armazenamento crescente da Webview.
+
+A inspeção do roteamento existente mostrou que o SPI só publica seus fios
+ao instrumento em `AcceptedStep`, recortados até o instante aceito. O I2C
+também consome apenas as bordas até esse instante e retém as futuras em sua
+fila. Esta alteração aproveita esse roteamento; não acrescenta uma segunda
+fila nem considera essa inspeção um teste completo de tráfego futuro.
+
+O teste IPC usa o processo Core real nos perfis desktop e compartilhado.
+Dois leitores do analisador lógico retêm o Core em **1.023.000, 2.046.000 e
+3.069.000 ns**. Durante a primeira retenção, os seis modos de velocidade
+continuam sem autorização para avançar; comandos e pausa permanecem acessíveis.
+Depois do Stop e da remoção dos componentes, ambos os leitores completam a
+mesma grade de **3.070 timestamps**, igual à grade analógica correspondente,
+incluindo a cauda final. Em outra captura, o Oscope sozinho retém exatamente
+em **8.191.000 ns** e entrega suas **8.192 linhas**, sem lacuna.
+
+O teste isolado cobre ainda múltiplos leitores, confirmação antes da entrega,
+geração incorreta, repetição, orçamento, substituição de assinatura e fechamento
+de captura vazia. O controle negativo altera somente a escolha do menor cursor
+para o maior: falha nas duas verificações de proteção do leitor mais lento.
+O probe normal retorna zero e o negativo retorna um.
+
+Passaram **doze testes CTest**, **doze suítes JS**, as regressões IPC anteriores
+nos dois perfis e os seis casos do Scope. A regressão conjunta de MCU/DLL em
+fibra, FPGA/GHDL e CLP passou nas matrizes sem teto e com teto explícito:
+**28 casos**, nos dois relógios e seis velocidades, incluindo mudanças de taxa;
+as **112 amostras** coincidem exatamente. Essas duas matrizes não ativam
+assinaturas nativas de retenção e não substituem o aceite misto com instrumentos
+ativos.
+
+`arm-core-native-retention-campaign.json` e
+`analyze_instrument_retention.py` verificam **966 entradas congeladas**, os
+arquivos/fontes próprios das duas matrizes e **997 artefatos arquivados**:
+11 executáveis nativos, 985 módulos JS/HTML e o teste JS corrigido. O número
+de artefatos arquivados não significa que todos esses módulos tenham sido
+exercitados. As duas capturas de fontes do backend diferem apenas no teste TS;
+os bytes nativos de produção permaneceram iguais. Os cinco hashes preservados
+de produção/aceite também permanecem iguais.
+
+A primeira versão do teste IPC drenava até o produtor móvel, permitindo ao
+segundo leitor confirmar mais dados do que a rodada previa. Sua falha foi
+preservada; a correção limita cada drenagem à sequência final da rodada, sem
+alterar o backend. A primeira tentativa do probe não tinha o diretório das
+ferramentas no PATH; a tentativa com PATH explícito passou. O primeiro analisador
+também presumiu que os manifestos nativo e misto tinham exatamente os mesmos
+arquivos auxiliares; os onze arquivos adicionais do fixture/firmware foram
+verificados nos arquivos congelados próprios das matrizes.
+
+**Ainda não concluído:** o painel de produção continua usando o cursor somente
+de leitura. É necessário ligá-lo à assinatura e fazer o ACK nativo somente após
+o recibo de armazenamento da Webview, com repetição, descarte e troca de cliente
+corretos. Permanecem os testes mistos com instrumentos ativos, adesão durante
+permissões já concedidas ao MCU, quantização subciclo, SPI/I2C futuro, outros
+transportes, armazenamento durável e orçamento da Webview, áudio/DMA, taxas
+sustentadas, TCG público, promoção de produção e as pendências de licença. O
+objetivo integral das etapas 0–11 continua aberto; esta campanha valida o
+backend de créditos e seu IPC.

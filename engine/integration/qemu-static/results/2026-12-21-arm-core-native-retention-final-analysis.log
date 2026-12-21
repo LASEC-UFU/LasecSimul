@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "C:\SourceCode\LasecSimul\engine\integration\qemu-static\analyze_instrument_retention.py", line 171, in <module>
+    main()
+  File "C:\SourceCode\LasecSimul\engine\integration\qemu-static\analyze_instrument_retention.py", line 134, in main
+    assert original[name] == digest, name
+           ~~~~~~~~^^^^^^
+KeyError: 'test/core/components/DynamicPinsTest.cpp'

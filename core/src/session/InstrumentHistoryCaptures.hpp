@@ -1,0 +1,174 @@
+#pragma once
+
+#include <algorithm>
+#include <functional>
+#include <map>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+#include <vector>
+#include "InstrumentHistorySnapshot.hpp"
+#include "components/meters/HistoryRetentionGuard.hpp"
+
+namespace lasecsimul::session {
+
+struct InstrumentCaptureView {
+    uint32_t subscriptionId = 0;
+    bool ready = false, closed = false;
+    uint64_t startSeq = 0, acknowledgedToSeq = 0, deliveredToSeq = 0;
+    std::shared_ptr<const InstrumentHistorySnapshot> snapshot;
+};
+
+/** Owner-thread leases. Reading never releases rows; only a delivered-prefix ACK does. */
+class InstrumentHistoryCaptures {
+    struct Epoch;
+    struct Subscription {
+        std::shared_ptr<Epoch> epoch;
+        bool ready = false;
+        uint64_t start = 0, acknowledged = 0, delivered = 0;
+    };
+    struct Epoch {
+        uint32_t component = 0;
+        uint64_t reservedBytes = 0, capacity = 0;
+        std::function<ComponentTelemetryHistoryStats()> stats;
+        std::function<InstrumentHistorySnapshot()> read;
+        std::shared_ptr<components::HistoryRetentionGuard> guard;
+        std::shared_ptr<const InstrumentHistorySnapshot> frozen;
+        std::vector<uint32_t> subscriptions;
+    };
+public:
+    explicit InstrumentHistoryCaptures(uint64_t budgetBytes = 0):m_budget(budgetBytes) {}
+
+    struct Registration { uint32_t id;std::shared_ptr<components::HistoryRetentionGuard> guard; };
+    Registration subscribe(uint32_t component,uint64_t capacity,uint64_t maximumStateBytes,
+        std::function<ComponentTelemetryHistoryStats()> stats,std::function<InstrumentHistorySnapshot()> read,
+        std::function<uint64_t()> clock,bool closed) {
+        if(m_subscriptions.size()>=4096 || m_nextId==UINT32_MAX)
+            throw std::runtime_error("limite de assinaturas de historico nativo atingido");
+        std::shared_ptr<Epoch> epoch;
+        if(const auto found=m_current.find(component);found!=m_current.end()) epoch=found->second;
+        else {
+            if(!capacity || !maximumStateBytes || maximumStateBytes>m_budget-m_reserved)
+                throw std::runtime_error("captura nativa excede scopeHistoryBytes do ResourceBudget");
+            epoch=std::make_shared<Epoch>();epoch->component=component;epoch->capacity=capacity;
+            epoch->reservedBytes=maximumStateBytes;epoch->stats=std::move(stats);epoch->read=std::move(read);
+            epoch->guard=std::make_shared<components::HistoryRetentionGuard>();epoch->guard->capacity=capacity;
+            epoch->guard->clock=std::move(clock);epoch->guard->watching=true;
+            epoch->guard->beforeChange=[this,weak=std::weak_ptr<Epoch>(epoch)] {
+                if(const auto active=weak.lock()) close(active);
+            };
+            m_reserved+=maximumStateBytes;m_current.emplace(component,epoch);
+        }
+        const uint32_t id=++m_nextId;
+        m_subscriptions.emplace(id,Subscription{epoch});epoch->subscriptions.push_back(id);
+        if(closed) close(epoch);
+        return {id,epoch->guard};
+    }
+
+    std::optional<uint64_t> advanceLimit(uint64_t now,uint64_t accepted) {
+        std::optional<uint64_t> deadline;
+        for(const auto& [component,epoch]:m_current) {
+            const auto stats=epoch->stats();
+            if(now==accepted && stats.bufferedSamples && stats.latestNs<=now) {
+                for(uint32_t id:epoch->subscriptions) {
+                    auto& sub=m_subscriptions.at(id);
+                    if(!sub.ready) {
+                        // Keep one slot for a same-instant acquisition after registration.
+                        const uint64_t start=stats.fromSeq+(stats.bufferedSamples==epoch->capacity?1:0);
+                        sub.ready=true;sub.start=sub.acknowledged=sub.delivered=start;
+                    }
+                }
+                updateGuard(epoch,stats.generation);
+            }
+            if(!epoch->guard->retaining) continue;
+            if(stats.generation!=epoch->guard->generation || stats.toSeq<epoch->guard->protectedFromSeq)
+                throw std::logic_error("epoca de captura nativa mudou sem fechamento");
+            const uint64_t used=stats.toSeq-epoch->guard->protectedFromSeq;
+            if(used>epoch->capacity) throw std::logic_error("credito de captura nativa ultrapassado");
+            const uint64_t available=epoch->capacity-used;
+            const uint64_t interval=std::max<uint64_t>(1,stats.sampleIntervalNs);
+            const uint64_t limit=available>(UINT64_MAX-stats.latestNs)/interval ? UINT64_MAX : stats.latestNs+available*interval;
+            deadline=deadline?std::min(*deadline,limit):limit;
+        }
+        return deadline;
+    }
+
+    InstrumentCaptureView view(uint32_t id) {
+        auto& sub=find(id);const auto& epoch=sub.epoch;
+        InstrumentCaptureView result{id,sub.ready,static_cast<bool>(epoch->frozen),sub.start,sub.acknowledged,sub.delivered,{}};
+        if(sub.ready) result.snapshot=epoch->frozen ? epoch->frozen : std::make_shared<InstrumentHistorySnapshot>(epoch->read());
+        return result;
+    }
+
+    void delivered(uint32_t id,uint64_t generation,uint64_t from,uint64_t to) {
+        auto& sub=find(id);const auto& epoch=sub.epoch;
+        const auto stats=epoch->frozen?epoch->frozen->stats:epoch->stats();
+        if(!sub.ready || generation!=stats.generation || from<sub.start || from>sub.delivered ||
+            to<from || to>stats.sealedToSeq)
+            throw std::invalid_argument("faixa entregue nao pertence ao prefixo fechado da captura");
+        sub.delivered=std::max(sub.delivered,to);
+    }
+
+    bool acknowledge(uint32_t id,uint64_t generation,uint64_t to) {
+        const auto found=m_subscriptions.find(id);if(found==m_subscriptions.end()) return false;
+        auto& sub=found->second;const auto& epoch=sub.epoch;
+        const auto stats=epoch->frozen?epoch->frozen->stats:epoch->stats();
+        if(!sub.ready || generation!=stats.generation || to<sub.acknowledged || to>sub.delivered) return false;
+        sub.acknowledged=to;
+        if(!epoch->frozen) updateGuard(epoch,stats.generation);
+        return true;
+    }
+
+    bool unsubscribe(uint32_t id) {
+        const auto found=m_subscriptions.find(id);if(found==m_subscriptions.end()) return false;
+        auto epoch=found->second.epoch;m_subscriptions.erase(found);
+        std::erase(epoch->subscriptions,id);
+        if(epoch->subscriptions.empty()) {
+            epoch->guard->retaining=epoch->guard->watching=false;m_reserved-=epoch->reservedBytes;
+            const auto current=m_current.find(epoch->component);
+            if(current!=m_current.end() && current->second==epoch) m_current.erase(current);
+        } else if(!epoch->frozen) updateGuard(epoch,epoch->stats().generation);
+        return true;
+    }
+
+    void closeComponent(uint32_t component) {
+        const auto found=m_current.find(component);if(found!=m_current.end()) close(found->second);
+    }
+    void closeAll() { while(!m_current.empty()) close(m_current.begin()->second); }
+    uint64_t reservedBytes() const { return m_reserved; }
+
+private:
+    Subscription& find(uint32_t id) {
+        const auto found=m_subscriptions.find(id);
+        if(found==m_subscriptions.end()) throw std::invalid_argument("assinatura de historico nativo ausente");
+        return found->second;
+    }
+    void updateGuard(const std::shared_ptr<Epoch>& epoch,uint64_t generation) {
+        uint64_t minimum=UINT64_MAX;
+        for(uint32_t id:epoch->subscriptions) {
+            const auto& sub=m_subscriptions.at(id);if(sub.ready) minimum=std::min(minimum,sub.acknowledged);
+        }
+        epoch->guard->generation=generation;epoch->guard->protectedFromSeq=minimum;
+        epoch->guard->retaining=minimum!=UINT64_MAX;
+    }
+    void close(std::shared_ptr<Epoch> epoch) {
+        if(epoch->frozen) return;
+        auto frozen=std::make_shared<InstrumentHistorySnapshot>(epoch->read());
+        if(frozen->state.size()>epoch->reservedBytes)
+            throw std::logic_error("snapshot nativo excedeu a reserva da captura");
+        frozen->stats.sealedToSeq=frozen->stats.toSeq;
+        for(uint32_t id:epoch->subscriptions) {
+            auto& sub=m_subscriptions.at(id);
+            if(!sub.ready) {sub.ready=true;sub.start=sub.acknowledged=sub.delivered=frozen->stats.fromSeq;}
+        }
+        epoch->frozen=std::move(frozen);epoch->guard->retaining=epoch->guard->watching=false;
+        const auto current=m_current.find(epoch->component);
+        if(current!=m_current.end() && current->second==epoch) m_current.erase(current);
+    }
+    uint64_t m_budget=0,m_reserved=0;
+    uint32_t m_nextId=0;
+    std::map<uint32_t,std::shared_ptr<Epoch>> m_current;
+    std::map<uint32_t,Subscription> m_subscriptions;
+};
+
+} // namespace lasecsimul::session

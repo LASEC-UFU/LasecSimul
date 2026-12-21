@@ -1,0 +1,7 @@
+{
+  "core/test/core/app/InstrumentHistoryFilterTest.cpp": "091c98ab6218b380b6a0bd476fcdc34fb8584e69f97a14241b9a216fc64b7097",
+  "core/src/app/InstrumentHistoryFilter.hpp": "826f8f284738d449a4dbe801a922a653ae8b1b9e1edb17e9fb64067485e61524",
+  "core/src/session/InstrumentHistoryCaptures.hpp": "54963ad3032bbf5d837e1856d947306c4a37cff1b6d824ab636afe088866dbe3",
+  "core/src/session/InstrumentHistorySnapshot.hpp": "fe6a1398b82a560e4a09b91a79da80f2f096a942333b2e1f6366bb9ffaa87294",
+  "core/src/components/meters/HistoryRetentionGuard.hpp": "93a9cfa3e27e92bd838469b99953c539604d1276b3343ffc5c0fe6597332f507"
+}

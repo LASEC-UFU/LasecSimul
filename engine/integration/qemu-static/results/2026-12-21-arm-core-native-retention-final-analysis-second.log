@@ -1,0 +1,40 @@
+{
+  "passed": true,
+  "sources": 966,
+  "artifacts": 997,
+  "nativeTests": 12,
+  "frontendSuites": 12,
+  "existingIpcRuns": 5,
+  "retentionProfiles": 2,
+  "nativeHolds": [
+    1023000,
+    2046000,
+    3069000,
+    8191000,
+    1023000,
+    2046000,
+    3069000,
+    8191000
+  ],
+  "finalMixedRowsPerProfile": 3070,
+  "fullAnalogRowsPerProfile": 8192,
+  "slowestReaderNegativeConfirmed": true,
+  "mixedRegressionCases": 28,
+  "mixedSamplesExactlyPreserved": 112,
+  "mixedAdditionalSources": [
+    "engine/benchmarks/firmware/stm32/Makefile",
+    "engine/benchmarks/firmware/stm32/mixed_gpio_echo.c",
+    "test/core/components/DynamicPinsTest.cpp",
+    "test/core/components/LogicComponentsTest.cpp",
+    "test/core/components/PassiveComponentsTest.cpp",
+    "test/core/plugins/PluginLoaderRealDllTest.cpp",
+    "vnext_prototype/guest_stm32_selftest/src/board.c",
+    "vnext_prototype/guest_stm32_selftest/src/selftest.h",
+    "vnext_prototype/guest_stm32_selftest/src/startup.c",
+    "vnext_prototype/guest_stm32_selftest/src/stm32f405.h",
+    "vnext_prototype/guest_stm32_selftest/stm32f405rg.ld"
+  ],
+  "analyzerSha256": "1887a61c0efe7e9d3d40c93906579fb6226697ce586e2b0119c6ebe3eda5e539",
+  "initialFailure": "Unbounded test drain followed newly produced pages; corrected fixture drains a fixed sequence head. Native production bytes did not change.",
+  "scope": "Native capture backend and IPC only. Production electrical panel still uses read-only cursors. Mixed regression has no active native retention subscriptions. No old-grant admission, arbitrary subcycle, sustained rate, durable browser storage, public TCG, license or production-promotion acceptance."
+}

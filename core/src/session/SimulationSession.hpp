@@ -1,5 +1,8 @@
 #pragma once
 
+#include "InstrumentHistorySnapshot.hpp"
+#include "InstrumentHistoryCaptures.hpp"
+
 #include "components/blocks/LibraryBlock.hpp"
 #include "simulation/library/ParamExpr.hpp"
 #include <atomic>
@@ -183,27 +186,6 @@ struct TelemetryFrameSnapshot {
     uint64_t timestampNs = 0;
     std::shared_ptr<const NodeVoltageSnapshot> nodeVoltages;
     std::vector<std::vector<uint8_t>> componentStates;
-};
-
-/** Counters captured on the same scheduler frame as a subscribed instrument-history state. */
-struct ComponentTelemetryHistoryStats {
-    uint64_t totalRecorded = 0;
-    uint64_t overwritten = 0;
-    uint64_t cleared = 0;
-    uint64_t clockRewinds = 0;
-    uint64_t explicitResets = 0;
-    uint64_t sampleIntervalNs = 0;
-    uint64_t oldestNs = 0;
-    uint64_t latestNs = 0;
-    uint32_t bufferedSamples = 0;
-    uint64_t generation = 1, fromSeq = 0, toSeq = 0, sealedToSeq = 0;
-    uint32_t channels = 0;
-    bool vectorHistory = false;
-};
-
-struct InstrumentHistorySnapshot {
-    std::vector<uint8_t> state;
-    ComponentTelemetryHistoryStats stats;
 };
 
 class SimulationSession; // ver CommandQueue::Command logo abaixo -- só usado por referência aqui
@@ -436,6 +418,11 @@ public:
     std::vector<uint8_t> getComponentState(uint32_t componentIndex) const;
     std::vector<uint8_t> getComponentTelemetryState(uint32_t componentIndex);
     InstrumentHistorySnapshot getInstrumentHistorySnapshot(uint32_t componentIndex);
+    uint32_t subscribeInstrumentHistory(uint32_t componentIndex);
+    InstrumentCaptureView getInstrumentCapture(uint32_t subscriptionId);
+    void noteInstrumentHistoryDelivered(uint32_t subscriptionId,uint64_t generation,uint64_t from,uint64_t to);
+    bool acknowledgeInstrumentHistory(uint32_t subscriptionId,uint64_t generation,uint64_t to);
+    bool unsubscribeInstrumentHistory(uint32_t subscriptionId);
     std::vector<std::vector<uint8_t>> getComponentTelemetryStates(
         const std::vector<uint32_t>& componentIndices,
         const std::vector<uint32_t>& historyChannels = {},
@@ -1004,6 +991,8 @@ private:
      * Graph -- base de `retuneLibraryBlockUnlocked`. */
     mutable std::unordered_map<uint32_t, components::blocks::BlockResolution> m_libraryResolutions;
     simulation::SignalRecorder m_signalRecorder;
+    InstrumentHistoryCaptures m_instrumentCaptures;
+    InstrumentHistorySnapshot instrumentHistorySnapshotUnlocked(uint32_t componentIndex);
     /** Porta de sinal -> slot no plano em execução (montado uma vez; `record()` não aloca). */
     simulation::SignalRecorder::Resolver m_seriesResolver;
     /** Depois de uma propriedade aplicada com sucesso (thread do Scheduler): tempo exato + evento. */

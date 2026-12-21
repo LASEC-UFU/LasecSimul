@@ -3,12 +3,14 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <memory>
 #include <optional>
 #include <string>
 #include "lasecsimul/IComponentModel.hpp"
 #include "lasecsimul/PropertyDefinition.hpp"
 #include "simulation/Scheduler.hpp"
 #include "InstrumentTunnels.hpp"
+#include "HistoryRetentionGuard.hpp"
 
 namespace lasecsimul::components {
 
@@ -69,6 +71,8 @@ public:
         : m_scheduler(scheduler), m_pins(std::move(pins)) {}
 
     const char* typeId() const override { return "meters.oscope"; }
+    void setHistoryRetentionGuard(std::shared_ptr<HistoryRetentionGuard> guard) { m_retention = std::move(guard); }
+    size_t maximumHistoryStateSize() const { return sizeof(m_lastVoltages)+4+kHistoryCapacity*kChannelCount*kSampleBytes; }
     std::span<Pin> pins() override { return m_pins; }
     std::optional<std::string> fallbackTunnelNameForPin(std::string_view pinId) const override {
         for (size_t channel = 0; channel < kChannelCount; ++channel) {
@@ -208,6 +212,7 @@ public:
     }
     void setState(const uint8_t* in, size_t len) override {
         if (len < sizeof(m_lastVoltages)) return;
+        if(m_retention) m_retention->changingHistory();
         std::memcpy(m_lastVoltages.data(), in, sizeof(m_lastVoltages));
         // Histórico não é restaurado por setState() (snapshot/undo) -- recomeça do zero, mesmo
         // espírito de não reintroduzir estado complexo num caminho pensado pra valores escalares.
@@ -273,7 +278,9 @@ public:
                     if (const std::optional<std::string> error = validatePropertyValue(sampleIntervalSchema, v)) {
                         return {false, *error};
                     }
-                    m_sampleIntervalNs = static_cast<uint64_t>(std::max(1.0, std::get<double>(v)));
+                    const auto interval=static_cast<uint64_t>(std::max(1.0, std::get<double>(v)));
+                    if(interval!=m_sampleIntervalNs && m_retention) m_retention->changingHistory();
+                    m_sampleIntervalNs = interval;
                     return {true, {}};
                 },
             },
@@ -377,6 +384,7 @@ private:
     }
 
     void clearHistory() {
+        if(m_retention) m_retention->changingHistory();
         ++m_historyGeneration;
         m_totalCleared += m_count;
         m_count = 0;
@@ -390,6 +398,7 @@ private:
     }
 
     void record(uint64_t timestampNs) {
+        if(m_retention) m_retention->beforeRecord(m_historyGeneration,m_totalRecorded,timestampNs);
         for (size_t ch = 0; ch < kChannelCount; ++ch) m_history[ch][m_writeIndex] = Sample{timestampNs, m_lastVoltages[ch]};
         ++m_totalRecorded;
         if (m_count == kHistoryCapacity) ++m_totalOverwritten;
@@ -399,6 +408,7 @@ private:
     }
 
     simulation::Scheduler& m_scheduler;
+    std::shared_ptr<HistoryRetentionGuard> m_retention;
     static constexpr size_t kReferencePin = kChannelCount;
     static constexpr size_t kDifferentialChannels = kChannelCount / 2;
     std::array<Pin, kPinCount> m_pins;

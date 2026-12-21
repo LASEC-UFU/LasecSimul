@@ -1,0 +1,18 @@
+NATIVE_RETENTION_HOLD profile=desktop cycle=1 time=1023000 loss=0
+[Core] IPC escutando em 'lasecsimul-retention-24556'
+
+AssertionError [ERR_ASSERTION]: second reader still holds producer
++ actual - expected
+
++ 3069000
+- 2046000
+
+    at C:\SourceCode\LasecSimul\extension\out-test\src\ipc\instrumentRetention.realCore.test.js:130:24
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 3069000,
+  expected: 2046000,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

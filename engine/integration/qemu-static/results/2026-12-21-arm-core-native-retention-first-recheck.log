@@ -1,0 +1,2 @@
+INSTRUMENT_SLICE analog=1 zero=1 packed64=1 rejected=4
+InstrumentHistoryFilterTest: OK; retention credits: OK

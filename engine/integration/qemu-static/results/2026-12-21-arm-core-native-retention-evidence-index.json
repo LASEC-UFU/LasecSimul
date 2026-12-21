@@ -1,0 +1,264 @@
+{
+  "entries": [
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\build.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-build.log",
+      "sha256": "8f13ab06e192e961e2bf5d2a898a5c6854ef7a51d0a784f217119579e375aad3"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\compile-test.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-compile-test.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\compile.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-compile.log",
+      "sha256": "c09696ba47ba6e75a33ddd45fcd6dd4e6fa629333eeb9f9346b0a9e1eeb19a96"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\core-binary.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-core-binary.json",
+      "sha256": "e082479849a589a76f3f8daaa10ae0ab2ca65c3468ca3b53dfeea8861c4dea3c"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\electricalHistoryFlow-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-electricalHistoryFlow-desktop.log",
+      "sha256": "41097522be33d9d30d05a8850d8e6c8f72c7aabfe3e7d88eed994d8d6be606c7"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\electricalHistoryFlow-shared-host.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-electricalHistoryFlow-shared-host.log",
+      "sha256": "2d9742d8e32e81ce65b33a0fe9000a74b13ead9fe0347adfb92499a440131b85"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\existing-ipc-tests.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-existing-ipc-tests.json",
+      "sha256": "d8530a7d86bdc52f19cfea07cb9bbcec3926273103216ac0f0cf17f559a51457"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\frontend-binaries.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-frontend-binaries.json",
+      "sha256": "57a0e24b76b32d4f39fe3a502d13bf2a38c895083b2ed65d2691f9ce166e5504"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\frontend-tests.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-frontend-tests.json",
+      "sha256": "0a8a7fbf7d27797f924ad2260d0282ed311d75a8a7e88689436b30d9d379d806"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\instrumentHistory-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-instrumentHistory-desktop.log",
+      "sha256": "84aef63a8f6095ce534600282a03690128c5896c02899b3b8427c8d989d8ead0"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\instrumentHistory-shared-host.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-instrumentHistory-shared-host.log",
+      "sha256": "bd2f1aa4606e180244192299811b77511d0ea2381478721b14186177b47f1f3d"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-core-coreLifecycle.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-core-coreLifecycle.log",
+      "sha256": "dac162687afa275bc69196965de7472b9ff84f5731e55bd8f966a7bdb66c854a"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-ipc-CoreClient.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-ipc-CoreClient.log",
+      "sha256": "25f2c7229d2fb668ee2d762c4bffc1bc40cfb09a6740bf89d0e5db414f466daa"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-lab-SeriesDrainRegistry.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-lab-SeriesDrainRegistry.log",
+      "sha256": "86bdc8146d7f269fbd264b453f5c9773d99d6c29c941f987cab5c6af027fca68"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-lab-SeriesStore.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-lab-SeriesStore.log",
+      "sha256": "0f8611e8825cb137ce7cbacc5c07690f4cdb19adbf4d1a6a7d3b7161bfdac23e"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-ui-webview-electrical-ElectricalHistoryBuffer.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-ui-webview-electrical-ElectricalHistoryBuffer.log",
+      "sha256": "2e93cf918b8d272f5870bcab09371be2cf26a5204ef50914797028e1f759eaf9"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-ui-webview-electrical-electricalWindow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-ui-webview-electrical-electricalWindow.log",
+      "sha256": "0f139578aa4dd1c1f34f8bd17702caed78a09886f167ffdbf567f4a15e07730d"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-ui-webview-scope-ScopeSeriesBuffer.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-ui-webview-scope-ScopeSeriesBuffer.log",
+      "sha256": "b05147d1ec737385eebdc92b49866bde3a34ecbf8c42629083892b4540cc244a"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-ui-webview-scope-scopeWindow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-ui-webview-scope-scopeWindow.log",
+      "sha256": "50de84ea11239b6c8cb5a498a5e54986ec9ad1d6d4d3beb3c1663072e2281297"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-visual-ElectricalHistoryFlow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-visual-ElectricalHistoryFlow.log",
+      "sha256": "31a8fe7e077ce8999f70aa4850ff51b546d2fc3c24827ef02a75078bd22c89bc"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-visual-electricalPanels.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-visual-electricalPanels.log",
+      "sha256": "da32afe02cba0ba9dad2192af681554ebad37af45f9dd65aba9b47d0a6dff36f"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-visual-scopePanels.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-visual-scopePanels.log",
+      "sha256": "5f30c4aa5302f5c0cfeb797cbe2f8a0712f786a9740855de9fe9207007fbcd7e"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\js-visual-ScopeSeriesFlow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-js-visual-ScopeSeriesFlow.log",
+      "sha256": "fb22b95b58c83478c0c4ca6393654ed989d16b984b872982019dd464d5235f6c"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\native-binaries.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-native-binaries.json",
+      "sha256": "f1e6cb516f6d8e1996a85d8932595549ed4247db34105964b20bad1df7f9c417"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\native-ctest.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-native-ctest.json",
+      "sha256": "db7dc9e9ebd7a38fc331c3af006f2c2afbd05c1cd9ddd9bb53af48eae576cc28"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\native-ctest.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-native-ctest.log",
+      "sha256": "1e240d134d46bec4f029d201728af6dd7e297d85842eed59f1d30e8453025d8c"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\probe-build.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-probe-build.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\probe-second-build.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-probe-second-build.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\probe-second.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-probe-second.log",
+      "sha256": "9b10786963da3d8c664a3df240fb63359596338cfe6263cb01c2f6dfd41c70f9"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\recheck.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-recheck.log",
+      "sha256": "77a68dc615ebf5a0ceee4516f3e36e03d92213e9955d7479cb1b99a582ef4bf4"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\retention-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-retention-desktop.log",
+      "sha256": "90805e2dec0b93e405af74349cf47b0c91c97249b4d7acdca972fa66de54fbea"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\scopeSeries-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-scopeSeries-desktop.log",
+      "sha256": "87e1110074469ab095cc867d5265d5a88dca9c9d759084fd8275e3c6a4c8d545"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\sources.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-first-sources.json",
+      "sha256": "15defa9e580b2066caddaae99069eb3b065585891bb7bde533c99883a7a019c1"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\analysis-second.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-analysis-second.log",
+      "sha256": "75ff5f51a5d20748c4625df4a5f04bc8eeb882ee73d42e2df3f34db96cc54f7d"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\analysis.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-analysis.log",
+      "sha256": "4aeaf46e44411041be81aa3fc9075154c1c5bd0ac78e9958115c9ce8e0bd9c2a"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\campaign.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-campaign.json",
+      "sha256": "ae602c6f28296eb3a0c4b4d1983049cf44cc6f0aa5c9b7420a1342fa94e7cd85"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\compile-test.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-compile-test.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\corrected-binaries.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-corrected-binaries.json",
+      "sha256": "5763545cfad858e39fe05dff6042d4e9c21afb060d83dcf84eaeb8928598ca2c"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\mixed-baseline-driver.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-mixed-baseline-driver.log",
+      "sha256": "74591a3ebae304593833fddcc3d394f8d2947db46bcb04321d228779dc786ce7"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\mixed-fenced-driver.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-mixed-fenced-driver.log",
+      "sha256": "74591a3ebae304593833fddcc3d394f8d2947db46bcb04321d228779dc786ce7"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\probe-recheck.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-probe-recheck.json",
+      "sha256": "c1f3f310f533fe5eb60bf779d88c191a08a52d9d064c3340205a42002b199254"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\retention-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-retention-desktop.log",
+      "sha256": "a06af66a6c2242b3219452ca407f9ac2e6827f714cc3f6057704ef767b7c6804"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\retention-shared-host.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-retention-shared-host.log",
+      "sha256": "92d923f547f2fdf2857680fcfe2e9aa48164bd85f76f1ca2a89eda381d4671ca"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\retention-tests.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-retention-tests.json",
+      "sha256": "aecc01b82b4beba1ac27eef263681058833161b0d9e558315af7c1498ceec85b"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\sources.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-final-sources.json",
+      "sha256": "0fe0618c5951c01c412bfc2d84707acf04ac005f3899217be94b2e31ae209786"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-negative\\build.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-negative-build.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-negative\\recheck.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-negative-recheck.log",
+      "sha256": "5a1162ebc96f6e8b46b4ae94899a86a79f0acc69484a914bef8ff31f277faf73"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-negative\\run.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-negative-run.log",
+      "sha256": "5a1162ebc96f6e8b46b4ae94899a86a79f0acc69484a914bef8ff31f277faf73"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-negative\\sources.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-negative-sources.json",
+      "sha256": "ab1c9f60919ddcc59e389ea379c926d10dce79dd24c6b306d92574201cdbfb8d"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-mixed-baseline.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-mixed-baseline.json",
+      "sha256": "9c9958a0602003c9f9e426e49600933428ef3ec1169c850b9bd15328550885b7"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-mixed-fenced.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-mixed-fenced.json",
+      "sha256": "d8e8f1c0daaec3183de9495945e3bc8e0887ad3dd4154f0c05c0139f456ca0fc"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-second\\campaign.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-native-retention-campaign.json",
+      "sha256": "ae602c6f28296eb3a0c4b4d1983049cf44cc6f0aa5c9b7420a1342fa94e7cd85"
+    }
+  ]
+}

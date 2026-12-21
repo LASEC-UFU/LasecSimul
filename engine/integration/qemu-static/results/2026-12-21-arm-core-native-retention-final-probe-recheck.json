@@ -1,0 +1,18 @@
+[
+  {
+    "program": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\retention-probe-second.exe",
+    "binarySha256": "b78d351ca70e8bcf4618385954d2bcfe43ecf50e739172a001d7caecb3505dd6",
+    "exit": 0,
+    "expected": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-first\\recheck.log",
+    "sha256": "77a68dc615ebf5a0ceee4516f3e36e03d92213e9955d7479cb1b99a582ef4bf4"
+  },
+  {
+    "program": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-negative\\negative.exe",
+    "binarySha256": "d4dc4472fe01b781a34b662fa61af3f9da4e8021e131ff93b35f8662cf3569cc",
+    "exit": 1,
+    "expected": 1,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\native-retention-negative\\recheck.log",
+    "sha256": "5a1162ebc96f6e8b46b4ae94899a86a79f0acc69484a914bef8ff31f277faf73"
+  }
+]

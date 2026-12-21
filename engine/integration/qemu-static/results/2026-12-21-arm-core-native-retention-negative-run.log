@@ -1,0 +1,3 @@
+INSTRUMENT_SLICE analog=1 zero=1 packed64=1 rejected=4
+FALHOU: slowest reader determines producer horizon -- captures.advanceLimit(now,now)==30
+FALHOU: minimum acknowledged cursor controls free rows -- captures.advanceLimit(now,now)==35

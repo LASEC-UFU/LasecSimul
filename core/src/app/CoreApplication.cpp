@@ -2437,11 +2437,54 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
     // connectWire/removeComponent enquanto a simulação está rodando: lido na thread de IPC enquanto
     // o Scheduler pode estar mutando o mesmo IComponentModel na thread dele, sem mutex entre as
     // duas — não introduzido por este handler, ver docs/mvp-limitacoes.md.
-    if (msg.type == "getInstrumentHistory") {
+    if (msg.type == "subscribeInstrumentHistory" || msg.type == "acknowledgeInstrumentHistory" ||
+        msg.type == "unsubscribeInstrumentHistory") {
         try {
             const auto payload=nlohmann::json::parse(msg.payloadJson);
-            const auto id=static_cast<uint32_t>(std::stoul(payload.at("instanceId").get<std::string>()));
-            const auto snapshot=session.getInstrumentHistorySnapshot(id);
+            nlohmann::json result;
+            if (msg.type == "subscribeInstrumentHistory") {
+                const auto id=static_cast<uint32_t>(std::stoul(payload.at("instanceId").get<std::string>()));
+                result={{"subscriptionId",session.subscribeInstrumentHistory(id)}};
+            } else {
+                const auto id=payload.at("subscriptionId").get<uint32_t>();
+                if (msg.type == "unsubscribeInstrumentHistory")
+                    result={{"removed",session.unsubscribeInstrumentHistory(id)}};
+                else result={{"accepted",session.acknowledgeInstrumentHistory(id,
+                    payload.at("generation").get<uint64_t>(),payload.at("toSeq").get<uint64_t>())}};
+            }
+            resp.ok=true;resp.payloadJson=result.dump();
+        } catch(const std::exception& error) {
+            resp.ok=false;resp.error=msg.type+" falhou: "+error.what();
+        }
+        return resp;
+    }
+    if (msg.type == "getInstrumentHistory" || msg.type == "readInstrumentHistory") {
+        try {
+            auto payload=nlohmann::json::parse(msg.payloadJson);
+            const bool capture=msg.type=="readInstrumentHistory";
+            session::InstrumentCaptureView lease;
+            session::InstrumentHistorySnapshot snapshot;
+            bool captureReset=false;
+            if(capture) {
+                lease=session.getInstrumentCapture(payload.at("subscriptionId").get<uint32_t>());
+                if(!lease.ready) {
+                    resp.ok=true;resp.payloadJson=nlohmann::json{{"subscriptionId",lease.subscriptionId},
+                        {"ready",false},{"closed",lease.closed}}.dump();
+                    return resp;
+                }
+                snapshot=*lease.snapshot;
+                captureReset=!payload.contains("generation");
+                if(!captureReset && payload.at("generation").get<uint64_t>()!=snapshot.stats.generation)
+                    throw std::invalid_argument("geracao nao pertence a assinatura de historico");
+                const auto cursor=payload.value("sinceSeq",lease.acknowledgedToSeq);
+                if(cursor<lease.acknowledgedToSeq || cursor<lease.startSeq || cursor>lease.deliveredToSeq)
+                    throw std::invalid_argument("cursor nao pertence ao prefixo entregue da assinatura");
+                payload["generation"]=snapshot.stats.generation;
+                payload["sinceSeq"]=cursor;payload["sealedOnly"]=true;
+            } else {
+                const auto id=static_cast<uint32_t>(std::stoul(payload.at("instanceId").get<std::string>()));
+                snapshot=session.getInstrumentHistorySnapshot(id);
+            }
             const auto& s=snapshot.stats;
             const bool same=payload.contains("generation") && payload.at("generation").get<uint64_t>()==s.generation;
             const bool sealedOnly=payload.value("sealedOnly",true);
@@ -2471,9 +2514,14 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
                 {"clockRewinds",s.clockRewinds},{"explicitResets",s.explicitResets},
                 {"sampleIntervalNs",s.sampleIntervalNs},{"oldestNs",s.oldestNs},{"latestNs",s.latestNs},
                 {"bufferedSamples",s.bufferedSamples},{"sealedOnly",sealedOnly}};
+            if(capture) {
+                result["subscriptionId"]=lease.subscriptionId;result["ready"]=true;result["closed"]=lease.closed;
+                result["reset"]=captureReset;
+            }
             auto encoded=result.dump();
             if(encoded.size()>session.resourceGovernor().budget().telemetryQueueBytes)
                 throw std::runtime_error("historico serializado excede ResourceBudget");
+            if(capture) session.noteInstrumentHistoryDelivered(lease.subscriptionId,s.generation,from,to);
             resp.ok=true;resp.payloadJson=std::move(encoded);
         } catch(const std::exception& error) {
             resp.ok=false;resp.error=std::string("getInstrumentHistory falhou: ")+error.what();

@@ -1,0 +1,11 @@
+
+Laboratório de Cálculo — SeriesStore (Host)
+
+  ✓ anexa linhas, converte para segundos e mantém NaN para canal não resolvido
+  ✓ geração nova descarta a anterior e reinicia do zero
+  ✓ retenção compacta o mais antigo e avisa o painel com um snapshot
+  ✓ leituras sobrepostas (tick + escoamento na pausa) não duplicam linhas nem eventos
+  ✓ linhas perdidas no Core chegam ao painel como lacuna
+
+Resultado: 5 passaram, 0 falharam
+

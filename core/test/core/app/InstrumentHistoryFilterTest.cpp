@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "app/InstrumentHistoryFilter.hpp"
+#include "session/InstrumentHistoryCaptures.hpp"
 
 using namespace lasecsimul::app;
 
@@ -27,6 +28,75 @@ std::vector<uint8_t> scope(uint32_t count, uint64_t start) {
     return bytes;
 }
 } // namespace
+
+static void retentionCredits() {
+    using namespace lasecsimul::session;
+    InstrumentHistorySnapshot source;
+    source.state={1,2,3};
+    source.stats.generation=7;source.stats.bufferedSamples=1;
+    source.stats.toSeq=source.stats.sealedToSeq=1;
+    source.stats.latestNs=10;source.stats.sampleIntervalNs=5;
+    uint64_t now=10;
+    InstrumentHistoryCaptures captures(128);
+    const auto subscribe=[&](uint32_t component) {
+        return captures.subscribe(component,4,64,[&] {return source.stats;},[&] {return source;},[&] {return now;},false);
+    };
+    const auto first=subscribe(1);
+    CHECK(captures.advanceLimit(now,now)==25, "credits bound the producer at the exact last free row");
+    CHECK(!captures.acknowledge(first.id,7,1), "ACK cannot precede delivery");
+    const auto initial=captures.view(first.id);
+    CHECK(initial.ready && !initial.closed && initial.startSeq==0, "accepted frame activates a pending lease");
+    captures.delivered(first.id,7,0,1);
+    source.stats.bufferedSamples=4;source.stats.toSeq=4;source.stats.sealedToSeq=3;source.stats.latestNs=now=25;
+    CHECK(captures.advanceLimit(now,now)==now, "full unacknowledged ring stops at its last row");
+    captures.view(first.id);
+    CHECK(captures.advanceLimit(now,now)==now, "reading never releases capacity");
+    bool rejected=false;
+    try {first.guard->beforeRecord(7,4,now);} catch(const std::logic_error&) {rejected=true;}
+    CHECK(rejected, "overwrite invariant rejects an unacknowledged row");
+    const auto second=subscribe(1);
+    captures.advanceLimit(now,now);
+    CHECK(captures.view(second.id).startSeq==1, "new full-ring capture reserves a same-instant slot");
+    CHECK(captures.reservedBytes()==64, "multiple readers share one bounded epoch reservation");
+    captures.delivered(first.id,7,1,3);
+    CHECK(captures.acknowledge(first.id,7,3), "delivered prefix releases first reader credits");
+    CHECK(captures.advanceLimit(now,now)==30, "slowest reader determines producer horizon");
+    CHECK(!captures.acknowledge(second.id,7,3), "one reader cannot ACK another reader delivery");
+    captures.delivered(second.id,7,1,3);
+    CHECK(captures.acknowledge(second.id,7,2) && captures.acknowledge(second.id,7,2), "ACK retries are idempotent");
+    CHECK(!captures.acknowledge(second.id,6,3) && !captures.acknowledge(second.id,7,1), "stale epoch and backward ACK rejected");
+    CHECK(captures.advanceLimit(now,now)==35, "minimum acknowledged cursor controls free rows");
+    rejected=false;
+    try {first.guard->beforeRecord(7,4,now+1);} catch(const std::logic_error&) {rejected=true;}
+    CHECK(rejected, "guard rejects timestamps beyond accepted Core time");
+    first.guard->changingHistory();
+    source.state={9};source.stats.generation=8;source.stats.toSeq=0;
+    const auto closed=captures.view(first.id);
+    CHECK(closed.closed && closed.snapshot->state==std::vector<uint8_t>({1,2,3}) &&
+        closed.snapshot->stats.sealedToSeq==4 && closed.snapshot->stats.generation==7,
+        "reset freezes the old generation and seals its mutable tail before mutation");
+    CHECK(!captures.advanceLimit(now,now), "closed capture no longer holds producer");
+    captures.delivered(first.id,7,3,4);
+    CHECK(captures.acknowledge(first.id,7,4), "closed tail remains deliverable and acknowledgeable");
+    const auto replacement=subscribe(1);
+    CHECK(replacement.id!=first.id && captures.reservedBytes()==128, "replacement ID is distinct while old capture remains readable");
+    rejected=false;
+    try {subscribe(2);} catch(const std::runtime_error&) {rejected=true;}
+    CHECK(rejected, "retained old epochs count toward ResourceBudget");
+    CHECK(captures.unsubscribe(first.id) && captures.reservedBytes()==128, "one remaining reader retains old epoch");
+    CHECK(captures.unsubscribe(second.id) && captures.reservedBytes()==64, "last unsubscribe releases frozen epoch memory");
+    CHECK(!captures.unsubscribe(first.id), "unsubscribe retry is harmless");
+    captures.closeComponent(1);
+    CHECK(captures.view(replacement.id).closed, "component removal keeps capture readable");
+    captures.unsubscribe(replacement.id);
+    CHECK(captures.reservedBytes()==0, "all reservations returned after disposal");
+    source.stats={};source.state={};
+    const auto pending=subscribe(3);
+    CHECK(!captures.advanceLimit(0,0) && !captures.view(pending.id).ready, "empty instrument cannot deadlock initialization");
+    captures.closeAll();
+    CHECK(captures.view(pending.id).ready && captures.view(pending.id).closed, "stop closes even empty pending capture");
+    captures.unsubscribe(pending.id);
+}
 
 int main() {
     const auto sliced=sliceInstrumentHistory(scope(4,0),false,2,1,2,4);
@@ -95,6 +165,7 @@ int main() {
     CHECK(!filterChannelHistorySince(broken, 2, 0), "layout que não bate devolve nullopt");
     CHECK(!filterChannelHistorySince(full, 3, 0), "contagem de canais errada devolve nullopt");
 
-    if (failures == 0) std::puts("InstrumentHistoryFilterTest: OK");
+    retentionCredits();
+    if (failures == 0) std::puts("InstrumentHistoryFilterTest: OK; retention credits: OK");
     return failures == 0 ? 0 : 1;
 }

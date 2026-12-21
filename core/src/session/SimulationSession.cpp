@@ -243,6 +243,7 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
       m_pluginRuntime(globalCache), m_mnaSolver(m_resourceGovernor),
       m_scheduler(componentCapacity, [this] { return settleStep(); }),
       m_pythonRuntime(m_resourceGovernor.budget()),
+      m_instrumentCaptures(m_resourceGovernor.budget().scopeHistoryBytes),
       m_commandQueue(m_resourceGovernor.budget().commandQueueCapacity) {
     m_scheduler.setBeforeExecutionCallback([this] {
         beginExecutionIfNeeded();
@@ -340,6 +341,9 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
     m_scheduler.setAdvanceLimitCallback([this] { return computeSlowestMcuPositionNs(); });
     m_scheduler.setExactAdvanceLimitCallback([this] { return computeLockstepMcuLimitNs(); });
     m_scheduler.setFlowControlCallback([this] { return m_signalRecorder.readyToAdvance(); });
+    m_scheduler.setConsumerAdvanceLimitCallback([this] {
+        return m_instrumentCaptures.advanceLimit(m_scheduler.nowNsUnlocked(),m_runtimeState.virtualTimeNs);
+    });
     const auto mcuAt = [this](uint32_t i) { return static_cast<mcu::McuComponent*>(m_componentInstances[i].get()); };
     m_scheduler.setArtifactPort({
         [this, mcuAt] { for (uint32_t i : m_mcuComponentIndices) mcuAt(i)->serviceArtifact(); },
@@ -2931,6 +2935,8 @@ void SimulationSession::removeComponentUnlocked(uint32_t componentIndex) {
     IComponentModel* instance = m_componentInstances.at(componentIndex).get();
     if (!instance) return; // já removido, idempotente
 
+    m_instrumentCaptures.closeComponent(componentIndex);
+
     m_netlist.removeComponent(componentIndex);
     m_componentInstances[componentIndex].reset();
     const simulation::PlanDomain executionChanges = refreshComponentExecutionLists(componentIndex);
@@ -3691,23 +3697,77 @@ std::vector<std::vector<uint8_t>> SimulationSession::getComponentTelemetryStates
     return states;
 }
 
+InstrumentHistorySnapshot SimulationSession::instrumentHistorySnapshotUnlocked(uint32_t componentIndex) {
+    if(componentIndex>=m_componentInstances.size() || !m_componentInstances[componentIndex])
+        throw std::invalid_argument("instrumento removido ou inexistente");
+    auto& instance=*m_componentInstances[componentIndex];
+    const auto stats=instrumentHistoryStats(&instance);
+    if(!stats) throw std::invalid_argument("historico por sequencia requer instrumento nativo");
+    // Native instruments return zero for an undersized buffer. Their exact size
+    // avoids treating a full ring as empty; no persistent telemetry subscription.
+    const size_t capacity=stats->vectorHistory
+        ? static_cast<components::LogicAnalyzer&>(instance).historyStateSize()
+        : static_cast<components::Oscope&>(instance).historyStateSize();
+    if(capacity>kMaxComponentStateBytes) throw std::runtime_error("historico nativo excede limite de estado");
+    std::vector<uint8_t> state(capacity);
+    if(instance.getState(state.data(),state.size())!=capacity)
+        throw std::runtime_error("tamanho de historico mudou durante captura nativa");
+    return InstrumentHistorySnapshot{std::move(state),*stats};
+}
+
 InstrumentHistorySnapshot SimulationSession::getInstrumentHistorySnapshot(uint32_t componentIndex) {
     return runViaCommandQueue([componentIndex](SimulationSession& self) {
-        if(componentIndex>=self.m_componentInstances.size() || !self.m_componentInstances[componentIndex])
-            throw std::invalid_argument("instrumento removido ou inexistente");
-        auto& instance=*self.m_componentInstances[componentIndex];
-        const auto stats=instrumentHistoryStats(&instance);
-        if(!stats) throw std::invalid_argument("historico por sequencia requer instrumento nativo");
-        // Native instruments return zero for an undersized buffer. Their exact size
-        // avoids treating a full ring as empty; no persistent telemetry subscription.
-        const size_t capacity=stats->vectorHistory
-            ? static_cast<components::LogicAnalyzer&>(instance).historyStateSize()
-            : static_cast<components::Oscope&>(instance).historyStateSize();
-        if(capacity>kMaxComponentStateBytes) throw std::runtime_error("historico nativo excede limite de estado");
-        std::vector<uint8_t> state(capacity);
-        if(instance.getState(state.data(),state.size())!=capacity)
-            throw std::runtime_error("tamanho de historico mudou durante captura nativa");
-        return InstrumentHistorySnapshot{std::move(state),*stats};
+        return self.instrumentHistorySnapshotUnlocked(componentIndex);
+    });
+}
+
+uint32_t SimulationSession::subscribeInstrumentHistory(uint32_t componentIndex) {
+    return runViaCommandQueue([componentIndex](SimulationSession& self) {
+        const auto initial = self.instrumentHistorySnapshotUnlocked(componentIndex);
+        auto* analog = dynamic_cast<components::Oscope*>(self.m_componentInstances[componentIndex].get());
+        auto* digital = dynamic_cast<components::LogicAnalyzer*>(self.m_componentInstances[componentIndex].get());
+        const uint64_t capacity = analog ? components::Oscope::kHistoryCapacity : components::LogicAnalyzer::kHistoryCapacity;
+        const uint64_t maximum = analog ? analog->maximumHistoryStateSize() : digital->maximumHistoryStateSize();
+        if (maximum > kMaxComponentStateBytes) throw std::runtime_error("captura nativa excede limite de estado");
+        auto registration = self.m_instrumentCaptures.subscribe(componentIndex, capacity, maximum,
+            [&self, componentIndex] { return *instrumentHistoryStats(self.m_componentInstances[componentIndex].get()); },
+            [&self, componentIndex] { return self.instrumentHistorySnapshotUnlocked(componentIndex); },
+            [&self] { return self.m_scheduler.nowNsUnlocked(); },
+            !self.m_runtimeState.executionActive && initial.stats.bufferedSamples > 0);
+        if (analog) analog->setHistoryRetentionGuard(registration.guard);
+        else digital->setHistoryRetentionGuard(registration.guard);
+        self.m_instrumentCaptures.advanceLimit(self.m_scheduler.nowNsUnlocked(), self.m_runtimeState.virtualTimeNs);
+        self.m_scheduler.notifyAdvanceLimitChanged();
+        return registration.id;
+    });
+}
+
+InstrumentCaptureView SimulationSession::getInstrumentCapture(uint32_t subscriptionId) {
+    return runViaCommandQueue([subscriptionId](SimulationSession& self) {
+        self.m_instrumentCaptures.advanceLimit(self.m_scheduler.nowNsUnlocked(), self.m_runtimeState.virtualTimeNs);
+        return self.m_instrumentCaptures.view(subscriptionId);
+    });
+}
+
+void SimulationSession::noteInstrumentHistoryDelivered(uint32_t subscriptionId, uint64_t generation, uint64_t from, uint64_t to) {
+    runViaCommandQueue([=](SimulationSession& self) {
+        self.m_instrumentCaptures.delivered(subscriptionId, generation, from, to);
+    });
+}
+
+bool SimulationSession::acknowledgeInstrumentHistory(uint32_t subscriptionId, uint64_t generation, uint64_t to) {
+    return runViaCommandQueue([=](SimulationSession& self) {
+        const bool accepted = self.m_instrumentCaptures.acknowledge(subscriptionId, generation, to);
+        if (accepted) self.m_scheduler.notifyAdvanceLimitChanged();
+        return accepted;
+    });
+}
+
+bool SimulationSession::unsubscribeInstrumentHistory(uint32_t subscriptionId) {
+    return runViaCommandQueue([subscriptionId](SimulationSession& self) {
+        const bool removed = self.m_instrumentCaptures.unsubscribe(subscriptionId);
+        if (removed) self.m_scheduler.notifyAdvanceLimitChanged();
+        return removed;
     });
 }
 
@@ -3913,6 +3973,7 @@ void SimulationSession::stopSimulation() {
         if (auto* analyzer = dynamic_cast<components::LogicAnalyzer*>(m_componentInstances[index].get()))
             analyzer->closeHistory();
     }
+    m_instrumentCaptures.closeAll();
     // Não segure o mutex de identidade durante join(): a worker pode terminar uma ativação que
     // precise observar/atualizar a identidade antes de encerrar. O Scheduler já está parado, então
     // daqui em diante o estado do ciclo de execução pode ser atualizado sem essa corrida.
