@@ -1660,3 +1660,14 @@ against final, negative-runtime, negative-nodes, negative-pin and regression
 campaigns. It verifies pre-build snapshots, executable/link-map hashes and both
 clocks. Native BusChild references retire through RCU; retries must release BQL.
 CPU-bearing failures, runtime recreation and the public factory remain open.
+
+`--rollback-empty` also covers an allocated CPU before its own realization:
+the third fault refuses the native ARMv7M `vfp` property. The private
+`rollback_unstarted` APIs require no registered CPU or realized CPU resources,
+exclusive QOM ownership and no native `env.nvic` realization marker. Both CPU
+and graph pins defer disposal; the runtime reservation survives until the
+graph is actually freed. A simulated marker tests refusal, not cleanup of a
+CPU whose realization has started. `analyze_arm_unstarted_rollback.py` audits
+the final/negative-pin/negative-marker/regression campaigns and a five-entry
+preserved-hash manifest. The public factory and later failure rollback remain
+unfinished.

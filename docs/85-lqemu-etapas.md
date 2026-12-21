@@ -9438,3 +9438,39 @@ pendentes falhas com CPU parcialmente criada, recriação após uso da CPU,
 encerramento global sem jamais criar CPU, bridge/fábrica pública `tcg-arm`,
 relógios/eventos/idle e os demais requisitos das etapas 0–11. Não houve
 promoção de binários nem alteração das contagens da auditoria de licenças.
+
+### Rollback de CPU alocada, antes de iniciar sua realização — 21/12/2026
+
+`lq_tcg_arm_instance_rollback_unstarted` amplia o caminho anterior para a
+CPU que já existe como objeto QOM, mas cuja realização nativa ainda não
+começou. O ARMv7M nativo atribui `env.nvic` imediatamente antes de chamar
+`qdev_realize` da CPU; a presença desse vínculo exclui este rollback, inclusive
+quando a realização da CPU terminou em erro. Essa interpretação depende da
+sequência do fonte nativo fixado pelos hashes da campanha.
+
+A retirada exige ausência de CPU na lista global, índice não atribuído,
+nenhum address space, trabalho pendente, cache de saltos, entrada VMState ou
+armazenamento MPU. Exige também referência exclusiva do pai e verifica os
+filhos contra pins externos. Remove o vínculo de memória e o objeto da CPU;
+os finalizadores nativos liberam seus recursos de inicialização. Depois segue
+o rollback do grafo, mantendo a reserva até o descarte efetivo.
+
+O terceiro ponto de falha do fixture recusa a propriedade `vfp` no ARMv7M,
+após criar a CPU e antes de atribuir seu NVIC. O teste mantém um pin na CPU,
+confere a recusa e a preservação do objeto, solta o pin e observa seu free
+real. Também testa a recusa com o marcador NVIC preenchido, sem executar
+uma realização parcial real da CPU. Após retirar os três grafos falhos,
+cria uma instância funcional com o mesmo nome no mesmo runtime e executa
+os 15 passos do oráculo de instruções/MMIO/IRQ/reset.
+
+`analyze_arm_unstarted_rollback.py` confere os snapshots pré-build, os
+executáveis/mapas, a execução nos dois relógios, quatro controles negativos,
+quatro regressões e os cinco hashes preservados. Evidências da campanha em
+`2026-12-21-arm-core-unstarted-rollback-{campaign,evidence-index}.json` e ZIP.
+O primeiro controle de pin foi detectado por retirar o campo da CPU enquanto
+o objeto ainda estava referenciado; o recibo esperado foi corrigido para essa
+verificação. A execução inicial e seus logs também foram preservados.
+O marcador de realização é um teste de guarda; não prova rollback depois de
+entrar na realização nativa. Esse caso, a recriação após uso efetivo da CPU,
+o encerramento global sem CPU, a fábrica/bridge pública e os demais itens
+das etapas 0–11 continuam pendentes. Não é uma conclusão geral do LQEMU.

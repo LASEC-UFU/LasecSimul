@@ -20,7 +20,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('build','dist','acceptance','inventory','output'):
         parser.add_argument('--'+name,type=Path,required=True)
-    parser.add_argument('--control',choices=['normal','empty-early-runtime','empty-keep-nodes','instance-skip-map-receipt','instance-early-cpu-release','slice-skip-process','slice-skip-work','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus',
+    parser.add_argument('--control',choices=['normal','unstarted-ignore-cpu-pin','unstarted-ignore-realize-marker','empty-early-runtime','empty-keep-nodes','instance-skip-map-receipt','instance-early-cpu-release','slice-skip-process','slice-skip-work','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus',
                                            'as-keep-listener','as-skip-commit','as-early-completion',
                                            'fiber-skip-stop','cpu-skip-flush','cpu-keep-registration',
                                            'cpu-early-completion','cpu-skip-mpu','graph-ignore-core-pin',
@@ -46,7 +46,7 @@ def main():
     parser.add_argument('--owned-ptimer',action='store_true')
     args=parser.parse_args()
     args.run_transaction=args.run_transaction or args.control.startswith('slice-')
-    args.rollback_empty=args.rollback_empty or args.control.startswith('empty-')
+    args.rollback_empty=args.rollback_empty or args.control.startswith(('empty-','unstarted-'))
     args.instance=args.instance or args.rollback_empty or args.control.startswith('instance-')
     if args.instance:
         if args.compare_prepared or args.chip_profile!='reference' or args.restore_cpu or args.restore_state or args.restore_core or args.snapshot_bound:
@@ -118,15 +118,17 @@ def main():
         for name,path in [('chip_profile_image',dist/'chip-profile-v3.lqchip'),('chip_profile_legacy',dist/'chip-profile-v2.lqchip')]))
     generated_descriptors.append(profile_header)
     source=own/'arm_core.c'
-    if args.control.startswith('empty-'):
+    if args.control.startswith(('empty-','unstarted-')):
         data=source.read_text()
         anchor,replacement={
             'empty-early-runtime':('core->state=CORE_FAILED_EMPTY;','core->state=CORE_FAILED_EMPTY;core_runtime_used=false;'),
             'empty-keep-nodes':('object_unparent(OBJECT(nodes[i]));','/* deliberately retain the bus/QOM roots */'),
+            'unstarted-ignore-cpu-pin':('qatomic_load_acquire(&OBJECT(cpu)->ref)!=1','false'),
+            'unstarted-ignore-realize-marker':('if(arm->env.nvic || core->system.nvic.cpu','if(core->system.nvic.cpu'),
         }[args.control]
         if data.count(anchor)!=1:raise ValueError('empty rollback control anchor not unique')
         source=dist/'empty-core-control.c';source.write_text(data.replace(anchor,replacement))
-    if args.control!='normal' and not args.control.startswith(('empty-','instance-','slice-','as-','fiber-','runtime-','restore-','state-','bound-','core-','profile-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
+    if args.control!='normal' and not args.control.startswith(('empty-','unstarted-','instance-','slice-','as-','fiber-','runtime-','restore-','state-','bound-','core-','profile-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
         text=source.read_text()
         anchor,replacement={
             'map-ignore-binding':(' || lq_tcg_arm_map_bound(io)',''),
@@ -392,7 +394,7 @@ def main():
     exe=dist/'core-test.exe';link=['cc','-m64','@'+str(rsp),*flags,'-Wl,--wrap=tcg_cpu_exec',
                                  '-Wl,--wrap=icount_prepare_for_run','-Wl,--wrap=icount_process_data',
                                  '-Wl,--wrap=lq_tcg_host_region_ops',
-                                 '-Wl,--wrap=sysbus_realize','-Wl,--wrap=qdev_prop_set_string',
+                                 '-Wl,--wrap=sysbus_realize','-Wl,--wrap=qdev_prop_set_string','-Wl,--wrap=object_property_set_bool',
                                  '-Wl,--wrap=g_free','-Wl,--wrap=qemu_vfree','-Wl,--wrap=rcu_unregister_thread','-Wl,--wrap=qemu_thread_create','-Wl,--wrap=qemu_thread_join','-Wl,--wrap=vmstate_load_state',
                                  '-Wl,--wrap=arm_cpu_tlb_fill_align','-Wl,--defsym=__wrap_arm_cpu_tlb_fill_align=lq_tcg_arm_map_tlb_fill',
                                  '-Wl,-Map,'+str(link_map),'-o',str(exe)]
@@ -442,7 +444,7 @@ def main():
             run=subprocess.CompletedProcess(command,-1,as_text(error.stdout),as_text(error.stderr))
         output=run.stdout+run.stderr
         marker=re.search(r'ARM core: checks=(\d+) constructed=1 legacy-board=0 rejected=5 guest=(\d+) mmio=4 irq=1 reset=1 retained=([01])',output)
-        fault={'empty-early-runtime':'lq_tcg_arm_instance_realize(blocked,&error)==-EBUSY','empty-keep-nodes':'!OBJECT(system)->parent && !DEVICE(system)->parent_bus','instance-skip-map-receipt':'lq_tcg_arm_instance_try_dispose(&instance)==-EAGAIN','instance-early-cpu-release':'qatomic_read(&observed_free[0])==1','slice-skip-process':'pair_prepares==prepared+1 && pair_finishes==finished+1','slice-skip-work':'slice_work==1','wrong-model':'object_get_typename','double-clock':'now==origin+',
+        fault={'unstarted-ignore-cpu-pin':'!qatomic_read(&observed_free[7]) && system->cpu==ARM_CPU(allocated)','unstarted-ignore-realize-marker':'lq_tcg_arm_instance_rollback_unstarted(&failed)==-ENOTSUP && failed','empty-early-runtime':'lq_tcg_arm_instance_realize(blocked,&error)==-EBUSY','empty-keep-nodes':'!OBJECT(system)->parent && !DEVICE(system)->parent_bus','instance-skip-map-receipt':'lq_tcg_arm_instance_try_dispose(&instance)==-EAGAIN','instance-early-cpu-release':'qatomic_read(&observed_free[0])==1','slice-skip-process':'pair_prepares==prepared+1 && pair_finishes==finished+1','slice-skip-work':'slice_work==1','wrong-model':'object_get_typename','double-clock':'now==origin+',
                'keep-timer':'qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL)<0',
                'keep-clock':'!system->dwt.cpuclk->callback',
                'open-gate':'lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY',
@@ -525,7 +527,7 @@ def main():
                 'ARM instance exit: foreign=accepted zeroBudget=exit' in output and 'ARM instance exit: afterCpuFree=1000 rejected=1' in output and
                 'ARM instance owner: closed=1 late=10000 guest=15 mmio=4 reset=1' in output)
             if args.rollback_empty:
-                ok=ok and all('ARM empty rollback: stage='+str(stage)+' cpuCreated=0 pin=refused reservedUntilFree=1 coreFreed=1 instanceFreed=1 nameReleased=1' in output for stage in (1,2))
+                ok=ok and all('ARM empty rollback: stage='+str(stage)+' cpuCreated='+str(int(stage==3))+' pin=refused reservedUntilFree=1 coreFreed=1 instanceFreed=1 nameReleased=1' in output for stage in (1,2,3))
         runs.append(dict(clock=clock,instanceClosed=instance_closed,runTransaction=transaction,passed=ok,returncode=run.returncode,command=command,output=output,
                          timedOut=timed_out,checks=observed_checks,boundSnapshot=bound_snapshot,devicesRetired=retired,addressSpacesRetired=as_retired,
                          ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,mappingsFreed=mapping_freed,cpuRestored=cpu_restored,stateRestored=state_restored,coreRestored=core_restored,expectedFault=fault))

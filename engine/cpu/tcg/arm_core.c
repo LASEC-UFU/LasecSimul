@@ -164,6 +164,34 @@ int lq_tcg_arm_core_rollback_empty(LqTcgArmCore **slot)
     if(core->state!=CORE_FAILED_EMPTY)return -EBUSY;
     return lq_tcg_arm_core_dispose(slot);
 }
+int lq_tcg_arm_core_rollback_unstarted(LqTcgArmCore **slot)
+{
+    if (!slot || !bql_locked()) return -EINVAL;
+    LqTcgArmCore *core=*slot;if(!core)return 0;
+    if(core->state==CORE_FAILED_EMPTY)return lq_tcg_arm_core_rollback_empty(slot);
+    if(core->state!=CORE_FAILED || current_cpu || first_cpu)return -EBUSY;
+    ARMCPU *arm=core->system.cpu;
+    if(!arm)return lq_tcg_arm_core_rollback_empty(slot);
+    CPUState *cpu=CPU(arm);
+    /* In the fixed native ARMv7M realization sequence env.nvic is assigned
+     * before qdev_realize(CPU). A non-NULL link therefore excludes this path,
+     * including a CPU realization that returned failure after side effects. */
+    if(arm->env.nvic || core->system.nvic.cpu || qdev_is_realized(DEVICE(cpu)) ||
+       cpu->cpu_index!=UNASSIGNED_CPU_INDEX || cpu->as || cpu->cpu_ases ||
+       cpu->cpu_ases_count || cpu->running || cpu->tb_jmp_cache ||
+       !cpu_work_list_empty(cpu) || lqemu_vmstate_opaque_entries(cpu) ||
+       lqemu_arm_mpu_storage(cpu,false)!=0)return -ENOTSUP;
+    if(OBJECT(cpu)->parent!=OBJECT(&core->system) ||
+       qatomic_load_acquire(&OBJECT(cpu)->ref)!=1)return -EBUSY;
+    int status=object_child_foreach(OBJECT(cpu),core_child_ready,NULL);
+    if(status)return status;
+    /* Only the parent owns this never-published object. Native finalizers
+     * release its GPIOs, debugger array, locks and thread/condition storage. */
+    object_property_set_link(OBJECT(cpu),"memory",NULL,&error_abort);
+    core->system.cpu=NULL;
+    object_unparent(OBJECT(cpu));
+    return lq_tcg_arm_core_rollback_empty(slot);
+}
 int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *core, LqTcgArmRunner *runner)
 {
     if (!core || !runner || !bql_locked()) return -EINVAL;
