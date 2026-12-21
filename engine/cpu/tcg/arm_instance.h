@@ -22,8 +22,9 @@ typedef enum LqTcgArmInstancePhase {
  * remains explicitly owned. Preflight refusal stays FRESH; a partially failed
  * native realization becomes FAILED and is retained, not silently freed.
  * Early failures can roll back before AS/vCPU creation. A realized CPU
- * with partially realized M4 core devices has a separate terminal owner
- * shutdown path. Other CPU shapes/runtime restart remain unimplemented.
+ * with AS/vCPU and partially realized M4 core devices has a separate terminal
+ * shutdown path, including a validated CPU handler failure before qdev success.
+ * Incomplete unsupported CPU shapes/runtime restart remain unimplemented.
  */
 LqTcgArmInstance *lq_tcg_arm_instance_new(Object *parent, const char *name,
     const void *image, size_t size, const LqCpuHost *host, Error **errp);
@@ -62,7 +63,8 @@ bool lq_tcg_arm_instance_request_exit(LqTcgArmInstance *);
  * outside BQL. READY is never restored after closure starts. */
 int lq_tcg_arm_instance_close_owner(LqTcgArmInstance *);
 /* Failed graph prepared by prepare_failed before machine completion, with
- * fully realized CPU and partially realized M4 core devices. Owner/BQL,
+ * validated CPU resources and AS/vCPU, with partially realized M4 devices.
+ * Owner/BQL,
  * between native pairs, users/producers excluded. Initializes only shutdown
  * resources; never publishes READY, never permits guest execution. Then
  * normal permanent owner exit / try_dispose / terminal runtime shutdown.

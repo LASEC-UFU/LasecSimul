@@ -48,7 +48,7 @@ struct LqTcgArmCore {
     LqTcgArmRunner *retired_runner;
     LqTcgAsRetirement as_retirement;
     LqTcgCpuRetirement cpu_retirement;
-    bool failed_cpu_retired;
+    bool failed_cpu_retired, failed_cpu_unrealized;
     bool failed_devices_prepared, failed_dwt;
     MemoryRegion *failed_regions[6];
     unsigned failed_region_count;
@@ -322,10 +322,24 @@ int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *core, LqTcgArmRunner *runner)
     core->state = CORE_DEVICES_QUIESCED;
     return 0;
 }
+static bool core_failed_cpu_ready(LqTcgArmCore *core)
+{
+    CPUState *cpu=core->system.cpu?CPU(core->system.cpu):NULL;
+    if(!cpu)return false;
+    if(qdev_is_realized(DEVICE(cpu)))return true;
+    /* The fixed M4 handler reached AS/vCPU creation but qdev has not marked
+     * success. Earlier CPU failures have separate rollback paths. Never
+     * infer complete resources from the created flag alone. */
+    return cpu->created && first_cpu==cpu && !CPU_NEXT(cpu) && cpu->cc &&
+        cpu->as && cpu->cpu_ases && cpu->cpu_ases_count==1 && cpu->num_ases==1 &&
+        cpu->memory==&core->system.container && cpu->tb_jmp_cache &&
+        ARM_CPU(cpu)->env.nvic==&core->system.nvic && core->system.nvic.cpu==ARM_CPU(cpu) &&
+        lqemu_vmstate_opaque_entries(cpu)==2 && lqemu_arm_mpu_storage(cpu,false)==96;
+}
 CPUState *lq_tcg_arm_core_failed_cpu(LqTcgArmCore *core)
 {
-    return bql_locked() && core && core->state==CORE_FAILED && core->system.cpu &&
-        qdev_is_realized(DEVICE(core->system.cpu)) ? CPU(core->system.cpu) : NULL;
+    return bql_locked() && core && core->state==CORE_FAILED && core_failed_cpu_ready(core)?
+        CPU(core->system.cpu):NULL;
 }
 int lq_tcg_arm_core_prepare_failed(LqTcgArmCore *core)
 {
@@ -334,7 +348,7 @@ int lq_tcg_arm_core_prepare_failed(LqTcgArmCore *core)
     if(core->failed_devices_prepared)return 0;
     ARMv7MState *system=&core->system;
     CPUState *cpu=system->cpu?CPU(system->cpu):NULL;
-    if(!cpu || !qdev_is_realized(DEVICE(cpu)) || !cpu->created || cpu->running ||
+    if(!cpu || !core_failed_cpu_ready(core) || !cpu->created || cpu->running ||
        first_cpu!=cpu || CPU_NEXT(cpu) || system->board_memory!=&core->memory ||
        core->memory.container!=&system->container || !QTAILQ_EMPTY(&core->memory.subregions) ||
        system->enable_bitband || qdev_is_realized(DEVICE(system)))return -ENOTSUP;
@@ -373,6 +387,7 @@ int lq_tcg_arm_core_prepare_failed(LqTcgArmCore *core)
     for(unsigned i=0;i<count;++i)object_unparent(OBJECT(nodes[i]));
     memcpy(core->failed_regions,regions,region_count*sizeof(*regions));
     core->failed_region_count=region_count;core->failed_dwt=dwt;
+    core->failed_cpu_unrealized=!qdev_is_realized(DEVICE(cpu));
     core->failed_devices_prepared=true;
     return 0;
 }
@@ -446,13 +461,14 @@ int lq_tcg_arm_core_retire_cpu(LqTcgArmCore *core)
     CPUState *cpu = CPU(core->system.cpu);
     if (cpu->running || !cpu->stopped || !cpu_work_list_empty(cpu) ||
         cpu->as || cpu->cpu_ases || cpu->cpu_ases_count) return -EBUSY;
-    if (first_cpu != cpu || CPU_NEXT(cpu) || !qdev_is_realized(DEVICE(cpu)) ||
+    if (first_cpu != cpu || CPU_NEXT(cpu) || qdev_is_realized(DEVICE(cpu))==core->failed_cpu_unrealized ||
         lqemu_armv7m_cpu_reset_handlers(cpu, false) || lqemu_vmstate_opaque_entries(cpu) != 2 ||
         !QTAILQ_EMPTY(&cpu->breakpoints) || !QTAILQ_EMPTY(&cpu->watchpoints) || cpu->watchpoint_hit)
         return -ENOTSUP;
     int status = lq_tcg_retired_tb_flush(cpu);
     if (status) return status;
-    qdev_unrealize(DEVICE(cpu));
+    if(core->failed_cpu_unrealized)cpu_exec_unrealizefn(cpu);
+    else qdev_unrealize(DEVICE(cpu));
     g_assert(!first_cpu && !qdev_is_realized(DEVICE(cpu)) && !cpu->tb_jmp_cache);
     g_assert(!lqemu_vmstate_opaque_entries(cpu) && cpu_work_list_empty(cpu));
     /* Native tlb_destroy frees storage but leaves these borrowed fields. */

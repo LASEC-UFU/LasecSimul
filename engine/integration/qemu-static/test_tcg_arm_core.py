@@ -20,7 +20,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('build','dist','acceptance','inventory','output'):
         parser.add_argument('--'+name,type=Path,required=True)
-    parser.add_argument('--control',choices=['normal','failed-owner-keep-ptimer','failed-owner-keep-dwt-clock','failed-owner-keep-dwt-region','failed-owner-keep-memory','failed-owner-keep-clock','failed-owner-keep-prepare','failed-owner-skip-as','registered-keep-normal-timers','registered-early-receipt','registered-skip-unregister','registered-keep-timers','unstarted-ignore-cpu-pin','unstarted-ignore-realize-marker','empty-early-runtime','empty-keep-nodes','instance-skip-map-receipt','instance-early-cpu-release','slice-skip-process','slice-skip-work','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus',
+    parser.add_argument('--control',choices=['normal','failed-cpu-allow-incomplete','failed-cpu-no-unregister','failed-owner-keep-ptimer','failed-owner-keep-dwt-clock','failed-owner-keep-dwt-region','failed-owner-keep-memory','failed-owner-keep-clock','failed-owner-keep-prepare','failed-owner-skip-as','registered-keep-normal-timers','registered-early-receipt','registered-skip-unregister','registered-keep-timers','unstarted-ignore-cpu-pin','unstarted-ignore-realize-marker','empty-early-runtime','empty-keep-nodes','instance-skip-map-receipt','instance-early-cpu-release','slice-skip-process','slice-skip-work','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus',
                                            'as-keep-listener','as-skip-commit','as-early-completion',
                                            'fiber-skip-stop','cpu-skip-flush','cpu-keep-registration',
                                            'cpu-early-completion','cpu-skip-mpu','graph-ignore-core-pin',
@@ -37,7 +37,7 @@ def main():
     parser.add_argument('--instance',action='store_true')
     parser.add_argument('--rollback-empty',action='store_true')
     parser.add_argument('--failed-owner',action='store_true')
-    parser.add_argument('--failed-stage',type=int,choices=range(5,11),default=5)
+    parser.add_argument('--failed-stage',type=int,choices=range(5,12),default=5)
     parser.add_argument('--failed-matrix',action='store_true')
     parser.add_argument('--owned-mappings',action='store_true')
     parser.add_argument('--restore-cpu',action='store_true')
@@ -50,7 +50,7 @@ def main():
     args=parser.parse_args()
     args.run_transaction=args.run_transaction or args.control.startswith('slice-')
     args.rollback_empty=args.rollback_empty or args.control.startswith(('empty-','unstarted-','registered-'))
-    args.failed_owner=args.failed_owner or args.failed_matrix or args.failed_stage!=5 or args.control.startswith('failed-owner-')
+    args.failed_owner=args.failed_owner or args.failed_matrix or args.failed_stage!=5 or args.control.startswith(('failed-owner-','failed-cpu-'))
     if args.failed_matrix and args.control!='normal':raise ValueError('matrix requires normal control')
     if args.failed_owner and args.rollback_empty:raise ValueError('failed-owner and rollback-empty fixtures are distinct')
     args.instance=args.instance or args.failed_owner or args.rollback_empty or args.control.startswith('instance-')
@@ -131,13 +131,21 @@ def main():
             'empty-keep-nodes':('object_unparent(OBJECT(nodes[i]));','/* deliberately retain the bus/QOM roots */'),
             'unstarted-ignore-cpu-pin':('qatomic_load_acquire(&OBJECT(cpu)->ref)!=1','false'),
             'registered-early-receipt':('if(!lq_tcg_arm_core_cpu_reclaimed(core))return -EAGAIN;','/* deliberately skip registered CPU grace period */'),
-            'registered-skip-unregister':('cpu_exec_unrealizefn(cpu);','/* deliberately keep registration and TCG cache */'),
+            'registered-skip-unregister':('\n    cpu_exec_unrealizefn(cpu);','\n    /* deliberately keep registration and TCG cache */'),
             'registered-keep-timers':('core_cpu_timers_close(arm);','/* deliberately retain failed CPU timers */'),
             'registered-keep-normal-timers':('core_cpu_timers_close(system->cpu);','/* deliberately retain normal CPU timers */'),
             'unstarted-ignore-realize-marker':('if(arm->env.nvic || core->system.nvic.cpu','if(core->system.nvic.cpu'),
         }[args.control]
         if data.count(anchor)!=1:raise ValueError('empty rollback control anchor not unique')
         source=dist/'empty-core-control.c';source.write_text(data.replace(anchor,replacement))
+    if args.control.startswith('failed-cpu-'):
+        data=source.read_text()
+        anchor,replacement={
+            'failed-cpu-allow-incomplete':('cpu->cpu_ases_count==1 && cpu->num_ases==1','cpu->num_ases==1'),
+            'failed-cpu-no-unregister':('if(core->failed_cpu_unrealized)cpu_exec_unrealizefn(cpu);','if(core->failed_cpu_unrealized){ /* deliberately retain native CPU registration */ }'),
+        }[args.control]
+        if data.count(anchor)!=1:raise ValueError('failed CPU control anchor not unique')
+        source=dist/'failed-cpu-control.c';source.write_text(data.replace(anchor,replacement))
     if args.control.startswith('failed-owner-') and args.control!='failed-owner-skip-as':
         data=source.read_text()
         signature='int lq_tcg_arm_core_'+('prepare_failed' if args.control=='failed-owner-keep-prepare' else 'quiesce_failed')+'('
@@ -155,7 +163,7 @@ def main():
         source=dist/'failed-owner-core-control.c'
         replacement=('if(core->failed_regions[i]!=&system->dwt.demcr_mem)'+anchor if args.control=='failed-owner-keep-dwt-region' else '(void)0; /* deliberately retain failed owner resource */')
         source.write_text(data[:start]+body.replace(anchor,replacement)+data[end:])
-    if args.control!='normal' and not args.control.startswith(('failed-owner-','empty-','unstarted-','registered-','instance-','slice-','as-','fiber-','runtime-','restore-','state-','bound-','core-','profile-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
+    if args.control!='normal' and not args.control.startswith(('failed-cpu-','failed-owner-','empty-','unstarted-','registered-','instance-','slice-','as-','fiber-','runtime-','restore-','state-','bound-','core-','profile-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
         text=source.read_text()
         anchor,replacement={
             'map-ignore-binding':(' || lq_tcg_arm_map_bound(io)',''),
@@ -433,7 +441,7 @@ def main():
     runs=[]
     cases=[(clock,args.run_transaction,args.failed_stage) for clock in ('legacy','rational')]
     if args.compare_prepared:cases=[(clock,mode,args.failed_stage) for mode in (False,True) for clock in ('legacy','rational')]
-    if args.failed_matrix:cases=[(clock,False,stage) for stage in range(5,11) for clock in ('legacy','rational')]
+    if args.failed_matrix:cases=[(clock,False,stage) for stage in range(5,12) for clock in ('legacy','rational')]
     for clock,transaction,stage in cases:
         command=[str(exe),'-M','lqemu-core-probe','-S','-nodefaults','-display','none',
                  '-monitor','none','-serial','null','-accel','tcg,thread=single',
@@ -475,7 +483,7 @@ def main():
             run=subprocess.CompletedProcess(command,-1,as_text(error.stdout),as_text(error.stderr))
         output=run.stdout+run.stderr
         marker=re.search(r'ARM core: checks=(\d+) constructed=1 legacy-board=0 rejected=5 guest=(\d+) mmio=4 irq=1 reset=1 retained=([01])',output)
-        fault={'failed-owner-keep-ptimer':'!system->systick[M_REG_NS].ptimer && qatomic_read(&observed_free[25])==(failed_ptimer?1:0)','failed-owner-keep-dwt-clock':'!system->dwt.cpuclk->callback','failed-owner-keep-dwt-region':'QTAILQ_EMPTY(&system->container.subregions)','failed-owner-keep-memory':'!lq_tcg_arm_core_memory(core)->container','failed-owner-keep-clock':'!system->systick[M_REG_NS].cpuclk->callback && !system->systick[M_REG_NS].refclk->callback','failed-owner-keep-prepare':'!OBJECT(system)->parent && !DEVICE(system)->parent_bus && !DEVICE(&system->nvic)->parent_bus','failed-owner-skip-as':'!cpu->as && !cpu->cpu_ases && !cpu->cpu_ases_count','registered-keep-normal-timers':'qatomic_read(&observed_free[19+i])==(empty_rollback_mode?2:1)','registered-early-receipt':'lq_tcg_arm_instance_rollback_registered(&failed)==-EAGAIN && failed','registered-skip-unregister':'!first_cpu && !cpu->tb_jmp_cache && !lqemu_vmstate_opaque_entries(cpu)','registered-keep-timers':'!system->cpu->gt_timer[i] && qatomic_read(&observed_free[19+i])==1','unstarted-ignore-cpu-pin':'!qatomic_read(&observed_free[7]) && system->cpu==ARM_CPU(allocated)','unstarted-ignore-realize-marker':'lq_tcg_arm_instance_rollback_unstarted(&failed)==-ENOTSUP && failed','empty-early-runtime':'lq_tcg_arm_instance_realize(blocked,&error)==-EBUSY','empty-keep-nodes':'!OBJECT(system)->parent && !DEVICE(system)->parent_bus','instance-skip-map-receipt':'lq_tcg_arm_instance_try_dispose(&instance)==-EAGAIN','instance-early-cpu-release':'qatomic_read(&observed_free[0])==1','slice-skip-process':'pair_prepares==prepared+1 && pair_finishes==finished+1','slice-skip-work':'slice_work==1','wrong-model':'object_get_typename','double-clock':'now==origin+',
+        fault={'failed-cpu-allow-incomplete':'lq_tcg_arm_instance_prepare_failed(instance)==-ENOTSUP','failed-cpu-no-unregister':'!first_cpu && !qdev_is_realized(DEVICE(cpu)) && !cpu->tb_jmp_cache','failed-owner-keep-ptimer':'!system->systick[M_REG_NS].ptimer && qatomic_read(&observed_free[25])==(failed_ptimer?1:0)','failed-owner-keep-dwt-clock':'!system->dwt.cpuclk->callback','failed-owner-keep-dwt-region':'QTAILQ_EMPTY(&system->container.subregions)','failed-owner-keep-memory':'!lq_tcg_arm_core_memory(core)->container','failed-owner-keep-clock':'!system->systick[M_REG_NS].cpuclk->callback && !system->systick[M_REG_NS].refclk->callback','failed-owner-keep-prepare':'!OBJECT(system)->parent && !DEVICE(system)->parent_bus && !DEVICE(&system->nvic)->parent_bus','failed-owner-skip-as':'!cpu->as && !cpu->cpu_ases && !cpu->cpu_ases_count','registered-keep-normal-timers':'qatomic_read(&observed_free[19+i])==(empty_rollback_mode?2:1)','registered-early-receipt':'lq_tcg_arm_instance_rollback_registered(&failed)==-EAGAIN && failed','registered-skip-unregister':'!first_cpu && !cpu->tb_jmp_cache && !lqemu_vmstate_opaque_entries(cpu)','registered-keep-timers':'!system->cpu->gt_timer[i] && qatomic_read(&observed_free[19+i])==1','unstarted-ignore-cpu-pin':'!qatomic_read(&observed_free[7]) && system->cpu==ARM_CPU(allocated)','unstarted-ignore-realize-marker':'lq_tcg_arm_instance_rollback_unstarted(&failed)==-ENOTSUP && failed','empty-early-runtime':'lq_tcg_arm_instance_realize(blocked,&error)==-EBUSY','empty-keep-nodes':'!OBJECT(system)->parent && !DEVICE(system)->parent_bus','instance-skip-map-receipt':'lq_tcg_arm_instance_try_dispose(&instance)==-EAGAIN','instance-early-cpu-release':'qatomic_read(&observed_free[0])==1','slice-skip-process':'pair_prepares==prepared+1 && pair_finishes==finished+1','slice-skip-work':'slice_work==1','wrong-model':'object_get_typename','double-clock':'now==origin+',
                'keep-timer':'qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL)<0',
                'keep-clock':'!system->dwt.cpuclk->callback',
                'open-gate':'lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY',

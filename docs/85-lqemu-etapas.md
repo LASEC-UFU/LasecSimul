@@ -9602,3 +9602,41 @@ LQEMU. Permanecem pendentes outras formas de falha da própria CPU, outros
 modelos/dispositivos, recriação após uso, encerramento global sem CPU,
 bridge/fábrica pública e os demais requisitos das etapas 0–11. Os binários
 aceitos e as contagens da auditoria de licenças não foram promovidos/alterados.
+
+### Erro do handler CPU após AS/vCPU, antes de qdev realizado — 21/12/2026
+
+O encerramento terminal reconhece agora uma CPU M4 que já criou AS/vCPU,
+cache, dois registros VMState e os 96 bytes de MPU esperados, mas cujo
+handler retornou erro antes de qdev marcar o dispositivo como realizado.
+A validação exige também raiz de memória, NVIC e lista CPU consistentes.
+Não considera o indicador `created` suficiente para liberar recursos.
+
+O fixture acrescenta a fronteira 11: chama o realizador CPU nativo completo
+e injeta um erro no retorno de seu handler, antes da conclusão de qdev.
+Isso é uma injeção de falha, não uma nova recusa natural do Cortex-M4.
+Um AS temporariamente declarado incompleto deve ser recusado antes de
+destacar qualquer dispositivo; depois de restaurar o metadado, o caminho
+normal de preparação/owner/AS/saída permanente continua, sem instruções.
+
+Para essa CPU, `qdev_unrealize` seria inócuo por ela não estar realizada.
+Depois da saída do proprietário e dos recibos AS, a retirada chama a rotina
+nativa de registros CPU/TCG diretamente. CPUs normalmente realizadas mantêm
+o caminho de `qdev_unrealize`. Ambos exigem o estado de realização esperado
+e aguardam RCU antes de liberar o objeto.
+
+O teste mantém um pin na CPU durante a retirada, observa o free real do
+cache, a lista CPU e os registros VMState vazios, enquanto o objeto e seus
+96 bytes MPU permanecem vivos. Só então solta o pin e observa a liberação
+da CPU, seguida de grafo/instância/contextos. O contador nativo permanece
+zero; os pedidos tardios continuam recusados antes e depois do free.
+
+`analyze_arm_cpu_handler.py` confere **14 positivos, seis controles negativos
+e seis regressões**, snapshots pré-build, executáveis/mapas e cinco hashes
+preservados. Os controles retiram a validação AS ou a desativação dos registros;
+também foi reexecutado o controle anterior de CPU registrada antes de AS,
+cuja âncora foi ajustada para distinguir as duas chamadas de retirada.
+Evidências: `2026-12-21-arm-core-cpu-handler-{campaign,evidence-index}.json`
+e ZIP. Outros estados incompletos de CPU continuam recusados; não houve
+promoção de binários nem alteração das contagens da auditoria de licenças.
+A fábrica/bridge pública, recriação, encerramento global sem CPU e os demais
+requisitos das etapas 0–11 permanecem abertos.

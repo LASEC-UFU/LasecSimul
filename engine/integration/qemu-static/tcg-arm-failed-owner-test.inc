@@ -4,6 +4,7 @@
 static bool failed_owner_mode;
 static unsigned failed_stage=5,failed_mapped;
 static bool failed_ptimer,failed_has_dwt;
+static Object *failed_cpu_pin;
 static void failed_owner_board(MachineState *machine,const LqCpuHost *host)
 {
     Error *error=NULL;
@@ -18,16 +19,27 @@ static void failed_owner_board(MachineState *machine,const LqCpuHost *host)
     CHECK(lq_tcg_arm_instance_close_failed_owner(instance)==-EPERM);
     CHECK(lq_tcg_arm_instance_rollback_registered(&instance)==-ENOTSUP && instance);
     CHECK(!lq_tcg_arm_instance_request_exit(instance));
+    CHECK(qdev_is_realized(DEVICE(cpu))==(failed_stage!=11));
+    if(failed_stage==11) {
+        CHECK(lqemu_vmstate_opaque_entries(cpu)==2 && lqemu_arm_mpu_storage(cpu,false)==96);
+        qatomic_set(&watched_free[26],(uintptr_t)cpu->tb_jmp_cache);
+        unsigned slots=cpu->cpu_ases_count;cpu->cpu_ases_count=0;
+        CHECK(lq_tcg_arm_instance_prepare_failed(instance)==-ENOTSUP);
+        CHECK(lq_tcg_arm_core_memory(core)->container && OBJECT(OBJECT(cpu)->parent)->parent);
+        cpu->cpu_ases_count=slots;
+        failed_cpu_pin=OBJECT(cpu);object_ref(failed_cpu_pin);
+        puts("ARM failed CPU: qdevRealized=0 created=1 as=1 vmstate=2 mpuBytes=96 incompleteAs=refused");
+    }
     ARMv7MState *system=ARMV7M(OBJECT(cpu)->parent);
     failed_ptimer=system->systick[M_REG_NS].ptimer!=NULL;
     failed_has_dwt=OBJECT(&system->dwt)->class!=NULL;
-    CHECK(failed_ptimer==(failed_stage>=7) && failed_has_dwt==(failed_stage>=8));
-    CHECK(qdev_is_realized(DEVICE(&system->nvic))==(failed_stage>=6));
-    CHECK(qdev_is_realized(DEVICE(&system->systick[M_REG_NS]))==(failed_stage>=8));
+    CHECK(failed_ptimer==(failed_stage>=7 && failed_stage<=10) && failed_has_dwt==(failed_stage>=8 && failed_stage<=10));
+    CHECK(qdev_is_realized(DEVICE(&system->nvic))==(failed_stage>=6 && failed_stage<=10));
+    CHECK(qdev_is_realized(DEVICE(&system->systick[M_REG_NS]))==(failed_stage>=8 && failed_stage<=10));
     if(failed_has_dwt)CHECK(qdev_is_realized(DEVICE(&system->dwt))==(failed_stage==10));
     MemoryRegion *region;failed_mapped=0;
     QTAILQ_FOREACH(region,&system->container.subregions,subregions_link)++failed_mapped;
-    CHECK(failed_mapped==(failed_stage==5?1:failed_stage<=7?3:failed_stage<=9?4:6));
+    CHECK(failed_mapped==((failed_stage==5 || failed_stage==11)?1:failed_stage<=7?3:failed_stage<=9?4:6));
     if(failed_ptimer) {
         ptimer_state *timer=system->systick[M_REG_NS].ptimer;
         qatomic_set(&watched_free[25],(uintptr_t)timer);
@@ -81,6 +93,20 @@ static void failed_owner_finish_host(void)
 {
     CHECK(instance && !current_cpu && lqemu_inproc_vcpu_exited());
     int status;int64_t deadline=g_get_monotonic_time()+5000000;
+    if(failed_cpu_pin) {
+        do {
+            bql_lock();status=lq_tcg_arm_instance_try_dispose(&instance);bql_unlock();
+            CHECK(instance && (status==-EAGAIN || status==-EBUSY));
+            if(status==-EBUSY && lq_tcg_arm_instance_phase(instance)==LQ_ARM_INSTANCE_CPU_RETIRED)break;
+            CHECK(g_get_monotonic_time()<deadline);g_usleep(1000);
+        } while(true);
+        CPUState *cpu=CPU(failed_cpu_pin);
+        CHECK(!first_cpu && !qdev_is_realized(DEVICE(cpu)) && !cpu->as && !cpu->tb_jmp_cache);
+        CHECK(!lqemu_vmstate_opaque_entries(cpu) && !qatomic_read(&observed_free[0]));
+        CHECK(qatomic_read(&observed_free[26])==1 && lqemu_arm_mpu_storage(cpu,false)==96);
+        bql_lock();object_unref(failed_cpu_pin);failed_cpu_pin=NULL;bql_unlock();
+        puts("ARM failed CPU: vmstate=0 cacheFreed=1 list=0 cpuPin=refused mpuRetained=96");
+    }
     do {
         bql_lock();status=lq_tcg_arm_instance_try_dispose(&instance);bql_unlock();
         CHECK(instance && (status==-EAGAIN || status==-EBUSY));

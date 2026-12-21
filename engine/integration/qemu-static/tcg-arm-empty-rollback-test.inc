@@ -11,6 +11,14 @@ void __wrap_qdev_prop_set_string(DeviceState *,const char *,const char *);
 bool __real_object_property_set_bool(Object *,const char *,bool,Error **);
 bool __wrap_object_property_set_bool(Object *,const char *,bool,Error **);
 static void (*fault_native_realize)(DeviceState *,Error **);
+static void (*fault_cpu_realize)(DeviceState *,Error **);
+static void fault_after_cpu_realize(DeviceState *device,Error **error)
+{
+    Error *local=NULL;void (*original)(DeviceState *,Error **)=fault_cpu_realize;
+    original(device,&local);DEVICE_GET_CLASS(device)->realize=original;fault_cpu_realize=NULL;
+    if(local)error_propagate(error,local);
+    else error_setg(error,"injected CPU realization failure after AS/vCPU creation");
+}
 static void fault_after_native_realize(DeviceState *device,Error **error)
 {
     Error *local=NULL;
@@ -20,6 +28,10 @@ static void fault_after_native_realize(DeviceState *device,Error **error)
 }
 bool __wrap_object_property_set_bool(Object *object,const char *name,bool value,Error **error)
 {
+    if(empty_fault==11 && !strcmp(name,"vfp") && object_dynamic_cast(object,TYPE_ARM_CPU)) {
+        empty_fault=0;DeviceClass *klass=DEVICE_GET_CLASS(object);
+        fault_cpu_realize=klass->realize;klass->realize=fault_after_cpu_realize;
+    }
     if(empty_fault==4 && !strcmp(name,"vfp") && object_dynamic_cast(object,TYPE_ARM_CPU)) {
         empty_fault=0;ARM_CPU(object)->pmsav7_dregion=256;
     }

@@ -1708,3 +1708,15 @@ SysTick timer, disconnects IRQs/clocks and removes every recorded overlay.
 `analyze_arm_partial_devices.py` audits first, seven negative-* cases and the
 two regression campaigns. Unknown regions, other CPU failure shapes and
 runtime recreation remain unsupported; the public factory is still open.
+
+`--failed-stage 11` injects an error after the native CPU handler creates
+AS/vCPU, before qdev marks CPU realization successful. It is included in
+`--failed-matrix`. Shutdown validates the complete fixed M4 resources (AS,
+cache, NVIC, CPU list, two VMState entries and 96 MPU bytes), refuses an
+incomplete AS shape, and explicitly unregisters CPU/TCG after owner exit.
+Generic `qdev_unrealize` would do nothing for that CPU. A CPU pin holds the
+object/MPU after cache/VMState/list retirement until the test releases it.
+`analyze_arm_cpu_handler.py` audits final, negative-shape, negative-unregister,
+regression-registered-control, regression-instance and regression-core cases.
+Unsupported CPU states, empty runtime shutdown, recreation and public factory
+integration remain open.
