@@ -1,0 +1,491 @@
+{
+  "passed": true,
+  "scope": "experimental center-aligned PWM via Core AF circuits, CMS IRQs and nominal dynamic clock; no full-board or throughput acceptance",
+  "campaigns": [
+    {
+      "name": "arm-core-center-final",
+      "passed": true,
+      "cases": 375,
+      "sha256": "a179e4c733f0190a161b32121c1f87abc3bbac00f2f59c150d56073e4f982c9c"
+    },
+    {
+      "name": "arm-core-center-first",
+      "passed": true,
+      "cases": 11,
+      "sha256": "e5638e6006161f6c622e01dd48c40d8056c524bf8dc669dcfd44726de3e09e09"
+    }
+  ],
+  "models": [
+    {
+      "name": "first",
+      "sha256": "e3a4d63cb3c3f8b0265075cf986cb637b187831e165c2223a042aec109875ebc",
+      "passed": true
+    },
+    {
+      "name": "final",
+      "sha256": "fc51b768bc4a4aaaa221f1aee83c47190e863b7a7aab25f88b9b9378c5872c7d",
+      "passed": true
+    }
+  ],
+  "historicalCompatibility": {
+    "passed": true,
+    "cases": 2,
+    "sha256": "40026d947ac1295aa9a83902175118990e61aa7ef02bd09fd9b90859ccb39f0d"
+  },
+  "timingProofs": {
+    "cms1": {
+      "expectedEdges": [
+        [
+          1,
+          2250
+        ],
+        [
+          5,
+          3375
+        ],
+        [
+          4,
+          6875
+        ],
+        [
+          0,
+          7393
+        ],
+        [
+          2,
+          7750
+        ],
+        [
+          0,
+          8512
+        ],
+        [
+          4,
+          8917
+        ],
+        [
+          5,
+          9274
+        ],
+        [
+          1,
+          11482
+        ],
+        [
+          2,
+          12959
+        ],
+        [
+          1,
+          14482
+        ],
+        [
+          5,
+          14530
+        ],
+        [
+          1,
+          17578
+        ],
+        [
+          2,
+          19816
+        ],
+        [
+          6,
+          20625
+        ],
+        [
+          5,
+          21340
+        ]
+      ],
+      "interruptDeadlines": [
+        9274,
+        14482,
+        21340
+      ],
+      "ccr7LoadedAt": 10292,
+      "turns": [
+        [
+          8131,
+          9
+        ],
+        [
+          10292,
+          0
+        ],
+        [
+          13721,
+          9
+        ],
+        [
+          17149,
+          0
+        ],
+        [
+          20578,
+          9
+        ]
+      ],
+      "readChecks": 9,
+      "granularityNs": 1
+    },
+    "cms2": {
+      "expectedEdges": [
+        [
+          1,
+          2250
+        ],
+        [
+          5,
+          3375
+        ],
+        [
+          4,
+          6875
+        ],
+        [
+          0,
+          7672
+        ],
+        [
+          2,
+          8386
+        ],
+        [
+          1,
+          9910
+        ],
+        [
+          5,
+          10720
+        ],
+        [
+          1,
+          13767
+        ],
+        [
+          2,
+          15244
+        ],
+        [
+          1,
+          16767
+        ],
+        [
+          5,
+          16815
+        ],
+        [
+          1,
+          19863
+        ],
+        [
+          2,
+          22101
+        ]
+      ],
+      "interruptDeadlines": [
+        6875,
+        15244,
+        22101
+      ],
+      "ccr7LoadedAt": 9148,
+      "turns": [
+        [
+          9148,
+          9
+        ],
+        [
+          12577,
+          0
+        ],
+        [
+          16006,
+          9
+        ],
+        [
+          19434,
+          0
+        ]
+      ],
+      "readChecks": 9,
+      "granularityNs": 1
+    },
+    "cms3": {
+      "expectedEdges": [
+        [
+          1,
+          2250
+        ],
+        [
+          5,
+          3375
+        ],
+        [
+          4,
+          6875
+        ],
+        [
+          0,
+          7672
+        ],
+        [
+          2,
+          8386
+        ],
+        [
+          1,
+          9910
+        ],
+        [
+          5,
+          10720
+        ],
+        [
+          1,
+          13767
+        ],
+        [
+          2,
+          15244
+        ]
+      ],
+      "interruptDeadlines": [
+        6875,
+        9910,
+        15244
+      ],
+      "ccr7LoadedAt": 9148,
+      "turns": [
+        [
+          9148,
+          9
+        ],
+        [
+          12577,
+          0
+        ]
+      ],
+      "readChecks": 9,
+      "granularityNs": 1
+    },
+    "update1": {
+      "expectedEdges": [
+        [
+          1,
+          2250
+        ],
+        [
+          5,
+          3375
+        ],
+        [
+          4,
+          6875
+        ],
+        [
+          0,
+          7393
+        ],
+        [
+          2,
+          7750
+        ],
+        [
+          0,
+          8768
+        ],
+        [
+          4,
+          9578
+        ],
+        [
+          5,
+          10292
+        ],
+        [
+          1,
+          12625
+        ],
+        [
+          2,
+          14102
+        ]
+      ],
+      "interruptDeadlines": [
+        8131,
+        11435,
+        14864
+      ],
+      "ccr7LoadedAt": 11435,
+      "turns": [
+        [
+          8131,
+          9
+        ],
+        [
+          11435,
+          0
+        ],
+        [
+          14864,
+          9
+        ]
+      ],
+      "readChecks": 9,
+      "granularityNs": 1
+    },
+    "update2": {
+      "expectedEdges": [
+        [
+          1,
+          2250
+        ],
+        [
+          5,
+          3375
+        ],
+        [
+          4,
+          6875
+        ],
+        [
+          0,
+          7393
+        ],
+        [
+          2,
+          7750
+        ],
+        [
+          0,
+          8768
+        ],
+        [
+          4,
+          9578
+        ],
+        [
+          5,
+          10292
+        ],
+        [
+          1,
+          12625
+        ],
+        [
+          2,
+          14102
+        ]
+      ],
+      "interruptDeadlines": [
+        8131,
+        11435,
+        14864
+      ],
+      "ccr7LoadedAt": 11435,
+      "turns": [
+        [
+          8131,
+          9
+        ],
+        [
+          11435,
+          0
+        ],
+        [
+          14864,
+          9
+        ]
+      ],
+      "readChecks": 9,
+      "granularityNs": 1
+    },
+    "update3": {
+      "expectedEdges": [
+        [
+          1,
+          2250
+        ],
+        [
+          5,
+          3375
+        ],
+        [
+          4,
+          6875
+        ],
+        [
+          0,
+          7393
+        ],
+        [
+          2,
+          7750
+        ],
+        [
+          0,
+          8768
+        ],
+        [
+          4,
+          9578
+        ],
+        [
+          5,
+          10292
+        ],
+        [
+          1,
+          12625
+        ],
+        [
+          2,
+          14102
+        ]
+      ],
+      "interruptDeadlines": [
+        8131,
+        11435,
+        14864
+      ],
+      "ccr7LoadedAt": 11435,
+      "turns": [
+        [
+          8131,
+          9
+        ],
+        [
+          11435,
+          0
+        ],
+        [
+          14864,
+          9
+        ]
+      ],
+      "readChecks": 9,
+      "granularityNs": 1
+    }
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-center-final\\prebuild-sources.zip",
+      "sha256": "86ea59bade095d23335af8c8646a8994a79753981954794ab7e1ae75be0d254c",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-center-first\\prebuild-sources.zip",
+      "sha256": "8a2cf98aa779af2569ade3fffe3a3471e67cbdefc9e8fdcf036c43cfdb2c8eea",
+      "distributed": false
+    }
+  ],
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "evidence": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-21-arm-core-stm32-center-evidence.zip",
+    "sha256": "ed1eb447d08edb44897763edce3fc6f828720f9f1bfd6089b0780f81c9a56f3d",
+    "members": 484
+  }
+}

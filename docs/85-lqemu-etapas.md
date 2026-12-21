@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM, captura e rotas AF ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM nas duas formas de alinhamento, captura e rotas AF ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -10742,3 +10742,57 @@ demais periféricos, reset completo, catálogo/UI e segundo chip. Permanecem
 abertos os aceites globais de lifecycle/fila, licenças, equivalência temporal
 em silício e vazão sustentada. Esta integração não encerra a etapa 9 nem
 comprova aceleração sustentada de 3x do sistema inteiro.
+
+## PWM STM32 com centro alinhado e CMS — 21/12/2026
+
+O mesmo modelo `st_timer` e o mesmo adaptador PWM do Core passam a aceitar
+centro alinhado CMS1/2/3. O perfil `stm32f405-center.xml` seleciona as rotas
+existentes, sem criar uma implementação por chip. A referência funcional é
+o [RM0090, contador com centro alinhado](https://www.st.com.cn/resource/en/reference_manual/dm00031020-stm32f405415-stm32f407417-stm32f427437-and-stm32f429439-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=601).
+DIR acompanha a direção do contador e é somente leitura enquanto CMS está
+ativo. Updates nas duas extremidades carregam PSC/ARR/CCR; UDIS mantém os
+shadows e a contagem alternada, enquanto OPM para no próximo update habilitado.
+As flags de comparação de saída respeitam a direção selecionada por CMS;
+captura de entrada e CCxG não são filtrados por essa seleção.
+
+A passagem de borda para centro exige contador desabilitado e preservação
+de DIR durante a seleção de CMS. Escritas CNT=0 ou CNT=ARR atualizam a
+direção sem gerar UIF. Um novo ARR carregado na extremidade superior não
+transporta CNT artificialmente para esse novo valor. Períodos completos sem
+observadores são agrupados, preservando flags e paridade do modo toggle.
+
+O teste C usa uma referência independente por tick de entrada para os três
+CMS, quatro canais, oito modos OC, PSC, CCR nas extremidades e além de ARR,
+subida/descida e avanço agrupado. Inclui sombras nas duas extremidades,
+UDIS/OPM/URS, mudança de frequência com fase parcial e captura nas duas
+direções. O ensaio Core aplica PWM1/PWM2 a PA0/PA1/PA6 por AF e resistores,
+com IRQ de comparação ou update, WFI, alteração do preload CCR e retiming
+de APB sem alterar a CPU. `checked_center_oracle.py` enumera ticks com fase
+racional e confere níveis elétricos, leituras CR1/CNT/SR e deadlines de IRQ.
+
+Passaram **375 casos Core**: **298 regressões** e **77 novos casos** (72
+execuções com circuito, duas paradas, duas recusas legadas e um IP). Os traces
+normalizados coincidem em **1/1,5/2/2,5/3/Livre**, nas origens **0/1234 ns**.
+O oráculo verifica nove leituras CR1/CNT/SR por execução e observa **16/13/9
+transições** nos modos de IRQ CMS1/2/3, respectivamente. Os deadlines são
+**9274/14482/21340 ns**, **6875/15244/22101 ns** e **6875/9910/15244 ns**.
+Usando IRQ de update, os três CMS têm dez transições elétricas iguais e
+deadlines **8131/11435/14864 ns**. O CCR1=7 é carregado na extremidade de
+**10292 ns** em CMS1, **9148 ns** em CMS2/3 e **11435 ns** com IRQ de update.
+A observação elétrica conserva os níveis com diferença máxima de 1 ns.
+
+As duas campanhas C passaram; a final tem **7.476.427 verificações de centro
+alinhado**, além das regressões de captura, PWM de borda, contador e clock.
+O warning novo de indentações do primeiro teste foi corrigido; permanecem
+somente os três anteriores de RCC fixo/EXTI. O build Core final congelou
+**898 entradas** e reutilizou **124 objetos**. O snapshot C final tem **502
+entradas**. O pacote `2026-12-21-arm-core-stm32-center-{campaign.json,evidence.zip}`
+retém **388 casos Core**, duas campanhas C e os oráculos/metadados/logs.
+Inclui dois casos contra a DLL histórica sem capacidade de clock. As fontes
+congeladas completas permanecem locais. A DLL ARM candidata, suas fontes
+vinculadas e os cinco artefatos protegidos mantiveram seus hashes.
+
+Continuam pendentes slave/encoder/clock externo, TRGO/DMA, demais periféricos,
+reset completo, catálogo/UI, segundo chip e os aceites globais de lifecycle,
+licenças, equivalência em silício e desempenho sustentado. A passagem funcional
+nos seis fatores não comprova vazão sustentada de 3x. As etapas seguem abertas.

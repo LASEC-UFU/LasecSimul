@@ -20,7 +20,8 @@ typedef struct LqStTimer {
 /* Up/down count, PSC/ARR/CCR shadows, UG/URS/UDIS/OPM, four output compares,
  * frozen/active/inactive/toggle/forced/PWM1/PWM2, CCER polarity and IRQ levels.
  * Direct/paired input capture, all ICF samplers, ICPSC and overcapture.
- * No center-aligned, external/slave/encoder clock, TRGO or DMA.
+ * Center-aligned CMS1/2/3, hardware DIR, update at both turning points.
+ * No external/slave/encoder clock, TRGO or DMA.
  * Unsupported nonzero controls refuse; failures preserve state/outputs. */
 bool lq_st_timer_init(LqStTimer *,unsigned bits,uint64_t origin_ns,uint64_t num,uint64_t den);
 bool lq_st_timer_advance(LqStTimer *,uint64_t now_ns);

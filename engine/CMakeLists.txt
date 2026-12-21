@@ -196,3 +196,7 @@ if(WIN32)
   add_executable(sync_bench integration/bench/sync_bench.c)
   target_link_libraries(sync_bench PRIVATE winmm synchronization)
 endif()
+
+add_executable(st_timer_center_test tests/st_timer_center_test.c)
+target_link_libraries(st_timer_center_test PRIVATE lqemu_st_timer)
+add_test(NAME st_timer_center_test COMMAND st_timer_center_test)

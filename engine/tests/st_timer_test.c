@@ -56,7 +56,7 @@ int main(void){
     CHECK(lq_st_timer_clock(&t,1,16000000,1,true,false));deadline(&t,251);
     const LqStTimer before=t;value=123;
     CHECK(!lq_st_timer_read(&t,1,2,&value) && value==123 && !memcmp(&t,&before,sizeof(t)));
-    const uint32_t invalid[][2]={{0,0x20},{0,0x300},{4,1},{8,1},{12,0x100},{20,32},{24,3},{32,4},{48,0}};
+    const uint32_t invalid[][2]={{0,0x400},{0,0x300},{4,1},{8,1},{12,0x100},{20,32},{24,3},{32,4},{48,0}};
     for(unsigned i=0;i<sizeof(invalid)/sizeof(*invalid);++i){CHECK(!lq_st_timer_write(&t,invalid[i][0],invalid[i][1],2));CHECK(!memcmp(&t,&before,sizeof(t)));}
     CHECK(!lq_st_timer_clock(&t,2,0,1,true,false) && !memcmp(&t,&before,sizeof(t)));
     CHECK(!lq_st_timer_advance(&t,0) && !memcmp(&t,&before,sizeof(t)));
