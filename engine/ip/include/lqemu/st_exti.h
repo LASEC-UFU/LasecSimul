@@ -13,6 +13,8 @@ typedef struct LqStExti {
 } LqStExti;
 void lq_st_exti_init(LqStExti *);
 void lq_st_exti_reset(LqStExti *);
+/* SYSCFG peripheral reset changes only the mux; EXTI pending/config survive. */
+void lq_st_exti_route_reset(LqStExti *);
 /* Call only for accepted input levels, never tentative solver iterations. */
 void lq_st_exti_sample(LqStExti *,unsigned port,uint16_t levels);
 uint16_t lq_st_exti_irq(const LqStExti *);

@@ -9,6 +9,7 @@ static void edges(LqStExti *e) {
     e->pending|=(uint16_t)((next & ~e->levels & e->rtsr) | (~next & e->levels & e->ftsr));e->levels=next;
 }
 void lq_st_exti_init(LqStExti *e) {if(e)memset(e,0,sizeof(*e));}
+void lq_st_exti_route_reset(LqStExti *e) {if(e){memset(e->route,0,sizeof(e->route));edges(e);}}
 void lq_st_exti_reset(LqStExti *e) {
     if(!e)return;uint16_t ports[9];memcpy(ports,e->ports,sizeof(ports));
     memset(e,0,sizeof(*e));memcpy(e->ports,ports,sizeof(ports));e->levels=mux(e);

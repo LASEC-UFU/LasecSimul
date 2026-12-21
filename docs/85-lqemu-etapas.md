@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI e IRQ por descritor ligados ao Core; RCC, demais periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ e RCC enables/resets em HSI ligados ao Core; PLL/rebase, demais periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -10268,3 +10268,56 @@ demais periféricos, testes diferenciais e aceite completo do STM32. Esta
 integração não aprova evento/WFE, precisão de ciclos de cada instrução,
 vazão sustentada ou encerramento global/recriação do backend. As etapas
 0–11 continuam em andamento.
+
+### RCC: enables e resets reais no perfil HSI — 21/12/2026
+
+`st_rcc` e `makeCheckedStm32RccAdapter()` acrescentam o RCC aos módulos
+GPIO/SYSCFG/EXTI, usando base e versão do descritor. A implementação própria
+segue o capítulo 7 do [RM0090](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405-415-stm32f407-417-stm32f427-437-and-stm32f429-439-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf).
+AHB1ENR/AHB1RSTR controlam os nove GPIOs; APB2ENR/APB2RSTR controlam SYSCFG.
+Desligar o clock bloqueia acessos ao registrador, mas mantém a configuração
+e a saída física latched. Reset aplica os valores de reset ao GPIO e libera
+a trava LCKR; mantê-lo ativo impede escritas. O nível externo dos pads é
+preservado. Reset de SYSCFG altera somente o mux, sem apagar IMR/PR do EXTI.
+
+O perfil exige **HSI nominal de 16 MHz**. A API pública checked v2 ainda não
+oferece mudança de frequência em execução. Por isso o RCC não anuncia um
+PLL/divisor novo enquanto a CPU continuaria no clock antigo: mudanças de
+HSE/PLL/divisores são recusadas, com estado preservado. Firmware que tenta
+ativá-las recebe falha explícita no componente e o runtime é retirado.
+Desabilitar CCM, os demais periféricos e modos de baixo consumo também
+continuam pendentes. O suporte atual cobre enables/resets; **não conclui o
+RCC nem o rebase de clocks**.
+
+O próximo aceite de clocks precisa de uma operação nativa que altere a razão
+temporal da CPU e seu clock de timers internos, seguida pelo mesmo rebase no
+driver do Core, na fronteira do acesso RCC já contabilizado. Deve preservar
+tempo/ordem, reconciliar SysTick e deadlines existentes, validar snapshots
+e testar trocas em WFI e execução. Mudar somente `realTimeRate` não atende:
+essa taxa continua sendo o ritmo do hospedeiro, independente da frequência
+física do chip.
+
+O teste ARM real habilita GPIOA, dirige PA0, desliga seu clock e tenta escrever
+ODR, reabilita, aplica/mantém reset e reprograma a saída. Cinco observações do
+circuito verificam retenção, bloqueio e reset nos instantes virtuais corretos;
+SRAM verifica as leituras bloqueadas e ODR final. O mesmo teste confere
+SYSCFG gated, reset sem apagar PR, IRQ desativada após W1C e recusa de descritor
+com clock de reset incompatível. Outro firmware força PLLON e deve encerrar
+com health faulted e leases retiradas. A interface RCC fica em header privado
+próprio, evitando recompilar os testes GPIO/EXTI por uma declaração nova.
+
+Passaram **150 casos**: as 135 regressões anteriores, a suíte RCC com
+**251 checks**, 12 execuções nas taxas 1/1,5/2/2,5/3/Livre nos dois modos de
+clock e duas recusas nativas de PLLON. Todos os casos RCC usam HSI 16 MHz;
+168 MHz é recusado por este perfil até integrar rebase. As cinco observações
+de PA0 são 563/813/1188/1313/1750 ns, com retenção nas duas primeiras,
+reset nas duas seguintes e saída reprogramada na última. Os três testes
+independentes do engine passaram no CTest. O pacote
+`2026-12-21-arm-core-stm32-rcc-{campaign.json,evidence.zip}` verifica fontes
+congeladas, firmware, artefatos, logs, objetos e hashes preservados, retendo
+também os três casos iniciais. Foram reutilizados **110 objetos**. Nenhuma
+DLL ou fonte nativa QEMU é redistribuída pelo pacote.
+
+Ainda faltam clock dinâmico, demais periféricos, comparação diferencial,
+ciclo de vida completo, licenças e desempenho sustentado. As etapas 0–11
+permanecem em andamento e os binários preservados não são promovidos.

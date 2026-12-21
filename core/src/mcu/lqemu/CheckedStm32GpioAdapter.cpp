@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CheckedStm32GpioAdapter.hpp"
+#include "CheckedStm32RccAdapter.hpp"
 #include "CheckedIrqSource.hpp"
 #include "lqemu/chip.h"
 #include "lqemu/chip_cpu.h"
 #include "lqemu/st_gpio.h"
 #include "lqemu/st_exti.h"
+#include "lqemu/st_rcc.h"
 #include <array>
 #include <map>
 #include <set>
@@ -12,16 +14,20 @@
 namespace lasecsimul::mcu::lqemu {
 namespace {
 struct Port { uint32_t index,base,size;LqStGpioConfig reset; };
-struct Signals {std::array<LqStGpio,9> gpio{};LqStExti exti{};std::array<bool,7> published{};bool inputsDirty=true,irqDirty=true;};
+struct Signals {std::array<LqStGpio,9> gpio{};LqStExti exti{};LqStRcc rcc{};std::array<bool,7> published{};bool inputsDirty=true,irqDirty=true,withRcc=false;};
 class Module final:public QemuModule {
     std::shared_ptr<Signals> m_signals;LqStGpio& m_gpio;
 public:
     Module(const Port& p,std::shared_ptr<Signals> signals):QemuModule(ModuleKind::Gpio,p.index,p.base,uint64_t(p.base)+p.size-1),m_signals(std::move(signals)),m_gpio(m_signals->gpio[p.index]){lq_st_gpio_init(&m_gpio,p.reset);}
     void reset() override {lq_st_gpio_reset(&m_gpio);m_signals->inputsDirty=true;}
     uint64_t readRegister(uint64_t a) override {
+        if(!owns(a) || a%4 || a-memStart()>0x24)throw std::runtime_error("STM32 GPIO read outside implemented registers");
+        if(m_signals->withRcc && !lq_st_rcc_gpio_access(&m_signals->rcc,index()))return 0;
         uint32_t v;if(!owns(a) || !lq_st_gpio_read(&m_gpio,static_cast<uint32_t>(a-memStart()),4,&v))throw std::runtime_error("STM32 GPIO read outside implemented registers");return v;
     }
     void writeRegister(uint64_t a,uint64_t v) override {
+        if(!owns(a) || a%4 || a-memStart()>0x24)throw std::runtime_error("STM32 GPIO write outside implemented registers");
+        if(m_signals->withRcc && !lq_st_rcc_gpio_access(&m_signals->rcc,index()))return;
         if(!owns(a) || !lq_st_gpio_write(&m_gpio,static_cast<uint32_t>(a-memStart()),4,static_cast<uint32_t>(v)))throw std::runtime_error("STM32 GPIO write outside implemented registers");
         m_signals->inputsDirty=true;
     }
@@ -37,20 +43,38 @@ public:
     ExtiModule(Block b,bool route,std::shared_ptr<Signals> signals):QemuModule(ModuleKind::IoMux,route?0:1,b.base,uint64_t(b.base)+b.size-1),m_signals(std::move(signals)),m_route(route){}
     void reset() override {lq_st_exti_reset(&m_signals->exti);m_signals->inputsDirty=true;m_signals->irqDirty=true;}
     uint64_t readRegister(uint64_t address) override {
+        if(m_route && (!owns(address) || address%4 || address-memStart()<8 || address-memStart()>20))throw std::runtime_error("unsupported checked SYSCFG read");
+        if(m_route && m_signals->withRcc && !lq_st_rcc_syscfg_access(&m_signals->rcc))return 0;
         uint32_t value;auto& e=m_signals->exti;
         if(!owns(address) || !(m_route?lq_st_exti_route_read(&e,static_cast<uint32_t>(address-memStart()),&value):lq_st_exti_read(&e,static_cast<uint32_t>(address-memStart()),&value)))throw std::runtime_error("unsupported checked SYSCFG/EXTI read");return value;
     }
     void writeRegister(uint64_t address,uint64_t value) override {
+        if(m_route && (!owns(address) || address%4 || address-memStart()<8 || address-memStart()>20))throw std::runtime_error("unsupported checked SYSCFG write");
+        if(m_route && m_signals->withRcc && !lq_st_rcc_syscfg_access(&m_signals->rcc))return;
         auto& e=m_signals->exti;
         if(!owns(address) || !(m_route?lq_st_exti_route_write(&e,static_cast<uint32_t>(address-memStart()),static_cast<uint32_t>(value)):lq_st_exti_write(&e,static_cast<uint32_t>(address-memStart()),static_cast<uint32_t>(value))))throw std::runtime_error("unsupported checked SYSCFG/EXTI write (GPIO interrupts only)");
         m_signals->irqDirty=true;
     }
 };
+class RccModule final:public QemuModule {
+    std::shared_ptr<Signals> m_signals;
+public:
+    RccModule(Block b,std::shared_ptr<Signals> signals):QemuModule(ModuleKind::Reset,0,b.base,uint64_t(b.base)+b.size-1),m_signals(std::move(signals)){}
+    void reset() override {if(!lq_st_rcc_init(&m_signals->rcc,16000000))throw std::logic_error("RCC reset failed");}
+    uint64_t readRegister(uint64_t a) override {uint32_t value;if(!owns(a) || !lq_st_rcc_read(&m_signals->rcc,static_cast<uint32_t>(a-memStart()),&value))throw std::runtime_error("unsupported checked RCC read");return value;}
+    void writeRegister(uint64_t a,uint64_t value) override {
+        LqStRccEffects effects{};
+        if(!owns(a) || !lq_st_rcc_write(&m_signals->rcc,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),&effects))throw std::runtime_error("unsupported checked RCC clock/peripheral change");
+        for(unsigned i=0;i<9;++i)if((effects.gpio_reset>>i)&1)lq_st_gpio_reset(&m_signals->gpio[i]);
+        if(effects.syscfg_reset)lq_st_exti_route_reset(&m_signals->exti);
+        m_signals->inputsDirty=true;m_signals->irqDirty=true;
+    }
+};
 class Adapter final:public IMcuAdapter,public CheckedIrqSource {
     std::string m_name;std::vector<Port> m_ports;std::vector<MemoryRegion> m_regions;std::vector<PinMapping> m_pins;
-    bool m_withExti;Block m_syscfg,m_exti;std::array<uint32_t,7> m_irqs{};mutable std::weak_ptr<Signals> m_signals;
+    bool m_withExti,m_withRcc;Block m_syscfg,m_exti,m_rcc;std::array<uint32_t,7> m_irqs{};mutable std::weak_ptr<Signals> m_signals;
 public:
-    explicit Adapter(std::span<const uint8_t> descriptor,bool exti=false):m_withExti(exti) {
+    explicit Adapter(std::span<const uint8_t> descriptor,bool exti=false,bool rcc=false):m_withExti(exti),m_withRcc(rcc) {
         LqChipView view{};if(!lq_chip_open(&view,descriptor.data(),descriptor.size()))throw std::runtime_error("invalid GPIO chip descriptor");
         m_name=lq_chip_name(&view);std::set<unsigned> ports;
         for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){
@@ -67,6 +91,16 @@ public:
             m_regions.push_back({port.base,uint64_t(port.base)+port.size-1,ModuleKind::Gpio,port.index});m_ports.push_back(port);
         }
         if(m_ports.empty())throw std::runtime_error("descriptor has no STM32 GPIO v1 ports");
+        if(m_withRcc){
+            LqChipCpuConfig cpu{};if(!lq_chip_cpu_config(descriptor.data(),descriptor.size(),&cpu) || cpu.reset_hz!=16000000)throw std::runtime_error("RCC profile requires nominal HSI 16 MHz until native clock rebase");
+            for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){const auto* r=lq_chip_record(&view,LQ_CHIP_PERIPHERAL,i);
+                if(std::string_view(lq_chip_string(&view,lq_chip_word(r,1)))!="st-rcc")continue;
+                if(m_rcc.size || std::string_view(lq_chip_string(&view,lq_chip_word(r,2)))!="f4")throw std::runtime_error("unsupported or duplicate RCC IP");
+                m_rcc={lq_chip_word(r,3),lq_chip_word(r,4)};if(m_rcc.base%4 || m_rcc.size<0x48)throw std::runtime_error("invalid RCC range");
+            }
+            if(!m_rcc.size)throw std::runtime_error("descriptor needs RCC");
+            m_regions.push_back({m_rcc.base,uint64_t(m_rcc.base)+m_rcc.size-1,ModuleKind::Reset,0});
+        }
         if(m_withExti){
             uint32_t owner=LQ_CHIP_NONE;unsigned found=0;
             for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){const auto* r=lq_chip_record(&view,LQ_CHIP_PERIPHERAL,i);
@@ -109,8 +143,10 @@ public:
     std::vector<std::unique_ptr<QemuModule>> createModules() const override {
         if(m_withExti && !m_signals.expired())throw std::runtime_error("EXTI adapter already has live modules");
         auto signals=std::make_shared<Signals>();m_signals=signals;
+        signals->withRcc=m_withRcc;if(m_withRcc && !lq_st_rcc_init(&signals->rcc,16000000))throw std::logic_error("RCC initialization failed");
         std::vector<std::unique_ptr<QemuModule>> out;for(const auto& p:m_ports)out.push_back(std::make_unique<Module>(p,signals));
-        if(m_withExti){out.push_back(std::make_unique<ExtiModule>(m_syscfg,true,signals));out.push_back(std::make_unique<ExtiModule>(m_exti,false,signals));}return out;
+        if(m_withExti){out.push_back(std::make_unique<ExtiModule>(m_syscfg,true,signals));out.push_back(std::make_unique<ExtiModule>(m_exti,false,signals));}
+        if(m_withRcc)out.push_back(std::make_unique<RccModule>(m_rcc,signals));return out;
     }
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t) override {
         std::vector<CheckedIrq> changes;const auto signals=m_signals.lock();if(!m_withExti || !signals)return changes;
@@ -124,4 +160,5 @@ public:
 }
 std::unique_ptr<IMcuAdapter> makeCheckedStm32GpioAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor);}
 std::unique_ptr<IMcuAdapter> makeCheckedStm32ExtiAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true);}
+std::unique_ptr<IMcuAdapter> makeCheckedStm32RccAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true);}
 }

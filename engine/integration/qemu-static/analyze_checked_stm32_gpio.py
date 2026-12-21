@@ -13,8 +13,10 @@ def main():
     p.add_argument('--final',type=Path,required=True)
     p.add_argument('--engine',type=Path,required=True)
     p.add_argument('--exti',action='store_true')
+    p.add_argument('--rcc',action='store_true')
     p.add_argument('--dump',type=Path)
     p.add_argument('--output-prefix',type=Path,required=True);a=p.parse_args()
+    if a.rcc:a.exti=True
     items={};reports=[];frozen=[];total=0
     for i,path in enumerate([*a.history,a.final]):
         r=json.loads(path.read_text());dist=Path(r['gpioFirmware']['path']).parent
@@ -29,18 +31,24 @@ def main():
             for name,digest in manifest.items():assert hashlib.sha256(z.read(members[name])).hexdigest()==digest,name
         assert sha(dist/'prebuild-sources.zip')==r['sourceZipSha256']
         if path==a.final:
-            assert r['passed'] and len(r['runs'])==(135 if a.exti else 120)
+            assert r['passed'] and len(r['runs'])==(150 if a.rcc else 135 if a.exti else 120)
             for name,digest in manifest.items():assert sha(name)==digest,name
             for name,digest in r['objects'].items():assert sha(name)==digest,name
             counts={'gpio-ip':1,'gpio':14,'cold':1,'file-mcu':16,'ipc':12,'mcu':18,'continuous':14,'driver':28,'session':14,'scheduler':1,'legacy-mcu':1}
             if a.exti:counts.update({'exti-ip':1,'exti':14})
+            if a.rcc:counts.update({'rcc-ip':1,'rcc':14})
             assert Counter(x['kind'] for x in r['runs'])==counts
             wanted={(clock,rate,16000000) for clock in ('legacy','rational') for rate in ('1','1.5','2','2.5','3','0')}
             wanted|={('rational',rate,168000000) for rate in ('0','3')}
             assert {(x['clock'],x['rate'],x['hz']) for x in r['runs'] if x['kind']=='gpio'}==wanted
             if a.exti:assert {(x['clock'],x['rate'],x['hz']) for x in r['runs'] if x['kind']=='exti'}==wanted
+            if a.rcc:
+                rcc_wanted={(clock,rate,'normal',16000000) for clock in ('legacy','rational') for rate in ('1','1.5','2','2.5','3','0')}
+                rcc_wanted|={(clock,'0','bad-clock',16000000) for clock in ('legacy','rational')}
+                assert {(x['clock'],x['rate'],x['mode'],x['hz']) for x in r['runs'] if x['kind']=='rcc'}==rcc_wanted
         artifacts=[*r['executables'].values(),r['gpioFirmware']]
         if a.exti:artifacts.append(r['extiFirmware'])
+        if a.rcc:artifacts.extend([r['rccFirmware'],r['rccFaultFirmware']])
         for artifact in artifacts:assert sha(artifact['path'])==artifact['sha256']
         assert sha(r['dll'])==r['dllSha256']
         for name,digest in r['preserved'].items():assert sha(name)==digest,name
@@ -62,6 +70,14 @@ def main():
                     assert 'RCU callbacks drained and thread joined; pending=0' in run['output']
                 if run['kind']=='exti-ip':
                     m=re.search(r'checks=(\d+) failures=0 pins=16 ports=9 masked=pending swier=w1s pr=w1c remap=1 reset=external-retained unsupported=refused',run['output']);assert m and int(m[1])>3000
+                if run['kind']=='rcc':
+                    if run['mode']=='bad-clock':assert 'unsupportedClock=refused health=faulted leases=retired' in run['output']
+                    else:
+                        edge=lambda n:(n*10**9+run['hz']-1)//run['hz']
+                        assert f"hz={run['hz']} high={edge(9)} gatedWrite={edge(13)} reset={edge(19)} held={edge(21)} restored={edge(28)} syscfg=reset-only exti=pending-preserved gatedRead=0 heldRead=0 odr=1 arena=absent leases=retired" in run['output']
+                    assert 'RCU callbacks drained and thread joined; pending=0' in run['output']
+                if run['kind']=='rcc-ip':
+                    m=re.search(r'checks=(\d+) failures=0 ports=9 gates=1 reset=edge held=blocked syscfg=1 unsupported=preserved hsi=16000000',run['output']);assert m and int(m[1])>200
             items[f'{i}/case-{j}.log']=log.read_bytes()
         for source in dist.glob('*.log'):items[f'{i}/{source.name}']=source.read_bytes()
         for name in ('prebuild-sources.json','prebuild-source-members.json','prebuild-objects.json'):
@@ -77,12 +93,13 @@ def main():
         items[f'engine/run-{i}.log']=log.read_bytes()
     engine_output=(a.engine.parent/'run-2.log').read_text();assert '100% tests passed' in engine_output
     if a.exti:assert 'st_exti_test' in engine_output and 'st_gpio_test' in engine_output
-    engine_exe=a.engine.parent/('build/Release/st_exti_test.exe' if a.exti else 'build/Release/st_gpio_test.exe')
+    if a.rcc:assert 'st_rcc_test' in engine_output
+    engine_exe=a.engine.parent/('build/Release/st_rcc_test.exe' if a.rcc else 'build/Release/st_exti_test.exe' if a.exti else 'build/Release/st_gpio_test.exe')
     items['engine/report.json']=a.engine.read_bytes()
     items['engine/prebuild-sources.json']=(a.engine.parent/'prebuild-sources.json').read_bytes()
     crash=None
-    if a.exti:
-        assert a.dump;data=a.dump.read_bytes();assert data[:4]==b'MDMP'
+    if a.exti and a.dump:
+        data=a.dump.read_bytes();assert data[:4]==b'MDMP'
         word=lambda at:struct.unpack_from('<I',data,at)[0]
         directory=word(12);streams={word(directory+i*12):word(directory+i*12+8) for i in range(word(8))}
         assert word(streams[6]+8)==0xc0000005
@@ -97,12 +114,12 @@ def main():
     archive=a.output_prefix.with_name(a.output_prefix.name+'-evidence.zip')
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
         for name,data in items.items():z.writestr(name,data)
-    result=dict(passed=True,finalCases=135 if a.exti else 120,gpioNativeCases=14,extiNativeCases=14 if a.exti else 0,regressions=105,retainedCases=total,reports=reports,localFrozenInputs=frozen,
+    result=dict(passed=True,finalCases=150 if a.rcc else 135 if a.exti else 120,gpioNativeCases=14,extiNativeCases=14 if a.exti else 0,rccNativeCases=14 if a.rcc else 0,regressions=135 if a.rcc else 105,retainedCases=total,reports=reports,localFrozenInputs=frozen,
                 initialCrash=crash,
                 standaloneEngine=dict(passed=True,path=str(engine_exe),sha256=sha(engine_exe),frozenInputsMatchCore=True),
                 archive=archive.name,archiveSha256=sha(archive),members={n:hashlib.sha256(b).hexdigest() for n,b in items.items()},
                 limitations=['Explicit C++ GPIO/EXTI bring-up profile; no full STM32 SoC/catalog/UI acceptance' if a.exti else 'Explicit C++ GPIO-only bring-up profile; no full STM32 SoC/catalog/UI acceptance',
-                             'Fixed-frequency descriptor clock supplied externally; RCC/gating, AF producers, NRST, internal EXTI lines and event/WFE remain' if a.exti else 'Fixed-frequency descriptor clock supplied externally; RCC/gating, AF producers, EXTI and NRST remain',
+                             'RCC GPIO/SYSCFG gates/resets at fixed HSI 16 MHz; PLL/HSE/divider/native rebase, other peripheral/low-power gates, CCM disable, AF/NRST and event/WFE remain' if a.rcc else 'Fixed-frequency descriptor clock supplied externally; RCC/gating, AF producers, NRST, internal EXTI lines and event/WFE remain' if a.exti else 'Fixed-frequency descriptor clock supplied externally; RCC/gating, AF producers, EXTI and NRST remain',
                              'Core MMIO currently requires 32-bit accesses; native peripheral bit-band remains',
                              'No differential-reference, restart/unload, license or sustained throughput acceptance'])
     a.output_prefix.with_name(a.output_prefix.name+'-campaign.json').write_text(json.dumps(result,indent=2)+'\n')
