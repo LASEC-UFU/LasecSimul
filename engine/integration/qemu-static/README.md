@@ -1682,3 +1682,17 @@ epoch is held; five timer frees are also checked on normal instance closure.
 negative-unregister, negative-timers, negative-normal-timers and regression
 campaigns. Later AS/vCPU/device failure cleanup and the public factory remain
 open. This private path does not promote or change accepted native binaries.
+
+`--failed-owner` tests terminal closure of a fully realized CPU/AS/vCPU after
+a native NVIC IRQ-count refusal. Before native machine completion,
+`prepare_failed` retains and detaches unrealized device roots without changing
+AS/memory. The owner then calls `close_failed_owner`; after permanent owner
+exit, `try_dispose` retires CPU/graph and terminal runtime cleanup follows.
+Both normal and failed owner closure explicitly stop the CPU, including an
+awake CPU. Failed instances never publish READY or run guest code. The probe
+checks the native instruction counter stays zero, five timer frees, late
+requests and a core pin, and accepts a context with no translation pool.
+`analyze_arm_failed_owner.py` audits final, negative-memory, negative-clock,
+negative-prepare, negative-as, regression-instance and regression-core cases.
+Later partial devices, CPU recreation and the public runtime/factory remain
+unfinished.

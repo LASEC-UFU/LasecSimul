@@ -22,6 +22,11 @@ bool __wrap_object_property_set_bool(Object *object,const char *name,bool value,
 }
 bool __wrap_sysbus_realize(SysBusDevice *device,Error **error)
 {
+    if(empty_fault==5 && object_dynamic_cast(OBJECT(device),TYPE_NVIC)) {
+        empty_fault=0;NVICState *nvic=NVIC(device);unsigned saved=nvic->num_irq;
+        nvic->num_irq=NVIC_MAX_VECTORS;
+        bool result=__real_sysbus_realize(device,error);nvic->num_irq=saved;return result;
+    }
     if(empty_fault==1 && object_dynamic_cast(OBJECT(device),TYPE_ARMV7M)) {
         empty_fault=0;error_setg(error,"injected refusal before system realization");return false;
     }

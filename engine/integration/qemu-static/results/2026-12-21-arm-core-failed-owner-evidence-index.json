@@ -1,0 +1,308 @@
+{
+  "preserved": [
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json",
+      "sha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json",
+      "sha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "sha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+      "sha256": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe",
+      "sha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+    }
+  ],
+  "archive": {
+    "path": "2026-12-21-arm-core-failed-owner-evidence.zip",
+    "sha256": "183a206e3fdd7b085a2d03d4e684d3e0700cc98c1c043e7bb1f1fbbdb9d24cea",
+    "bytes": 224913
+  },
+  "entries": [
+    {
+      "member": "arm-failed-owner-final-driver.log",
+      "sha256": "93a0648e3a8b5da58453b38fc4275ad03b5a0937ce5fef017a308e77f341d4a7",
+      "bytes": 3151
+    },
+    {
+      "member": "arm-failed-owner-final.json",
+      "sha256": "07099d23811f8b2430e364aa87e60ca5e31e214c5b940a72b850c47133c88af2",
+      "bytes": 168350
+    },
+    {
+      "member": "arm-failed-owner-first-driver.log",
+      "sha256": "d076f9a502aeaa584a12db7d82d6801a2451a4ee51dbf7ae32b7b54c164a5f23",
+      "bytes": 662
+    },
+    {
+      "member": "arm-failed-owner-first.json",
+      "sha256": "15b2f827280301b18e3efabfe3fb3db4cf5502e16da979885555c7eb184c13cd",
+      "bytes": 165878
+    },
+    {
+      "member": "arm-failed-owner-fourth-driver.log",
+      "sha256": "207501a92d664373bd511271c6c108f72e0e1c5f718badebc6944aae2ab136e2",
+      "bytes": 3151
+    },
+    {
+      "member": "arm-failed-owner-fourth.json",
+      "sha256": "ddccd84bf4c772adc342e529d36d47aa48e037c22dd83e3a992ed318c953c524",
+      "bytes": 168557
+    },
+    {
+      "member": "arm-failed-owner-negative-as-driver.log",
+      "sha256": "95a17b8cf166bd60a36d5b192bf1ead305771547d94f435e55202c9ffbfa1f6a",
+      "bytes": 523
+    },
+    {
+      "member": "arm-failed-owner-negative-as.json",
+      "sha256": "5a9e4b94b806b3898e4aa68a442c5f2c1a878e7b0c93e41c0b708169ea3cb199",
+      "bytes": 167351
+    },
+    {
+      "member": "arm-failed-owner-negative-clock-driver.log",
+      "sha256": "a5de2a23e48f3a92ad9235e086ed2080e828006eaa05fe07b6c2399e7dcef533",
+      "bytes": 609
+    },
+    {
+      "member": "arm-failed-owner-negative-clock.json",
+      "sha256": "9255ff0464eb8e0757644abbb7bab85e4f6359d6fb5ba1274e289088b722bcdc",
+      "bytes": 168163
+    },
+    {
+      "member": "arm-failed-owner-negative-memory-driver.log",
+      "sha256": "09efacfcd445e9c9ff6e43d23af1eb6914b0a2656f1c06833a8be60a9c5fabec",
+      "bytes": 511
+    },
+    {
+      "member": "arm-failed-owner-negative-memory.json",
+      "sha256": "85903b8f498b8426e3ed46beb2d85b7eb0521ccb73ec9620231a6d234e73059d",
+      "bytes": 168173
+    },
+    {
+      "member": "arm-failed-owner-negative-prepare-driver.log",
+      "sha256": "f437f6e75fc55f7681a46d1734fa8989ec8997de24e000eb2de5db48e469e849",
+      "bytes": 312
+    },
+    {
+      "member": "arm-failed-owner-negative-prepare.json",
+      "sha256": "6fedb27db320127ef6bc8f3668ec30749241c86fc25a54038c03c9dc43583adc",
+      "bytes": 168286
+    },
+    {
+      "member": "arm-failed-owner-regression-core-driver.log",
+      "sha256": "dfed7cc79133083b00720fadad1b129a5bbc56b7bea7c8f90e8f8ec02e3466ab",
+      "bytes": 7413
+    },
+    {
+      "member": "arm-failed-owner-regression-core.json",
+      "sha256": "93671ad6c04bfdb129f06f982de498807037ae1a3b9ee6e6708e7c6253617459",
+      "bytes": 182053
+    },
+    {
+      "member": "arm-failed-owner-regression-instance-driver.log",
+      "sha256": "f52966266a11f32eeb21d29f413f26095f082ade5b15eb0d93093c4c19500cb8",
+      "bytes": 3719
+    },
+    {
+      "member": "arm-failed-owner-regression-instance.json",
+      "sha256": "ea083f9bc1a956a56172cbbab4745de5520a823814c1289f35456f763e5148d3",
+      "bytes": 184104
+    },
+    {
+      "member": "arm-failed-owner-second-driver.log",
+      "sha256": "03e3a954de0a12f6f4c52c7f183cee7c7049c76ff3b0d721235ff838feee9310",
+      "bytes": 377
+    },
+    {
+      "member": "arm-failed-owner-second.json",
+      "sha256": "a46bf429d2082b173e767b4c8b4c375d60ca60d9238e784a01687a8179046d98",
+      "bytes": 165782
+    },
+    {
+      "member": "arm-failed-owner-third-driver.log",
+      "sha256": "a8aefbd517e62893e923350929a47c5611315cefeb9ad2d3f13e627a661ed255",
+      "bytes": 533
+    },
+    {
+      "member": "arm-failed-owner-third.json",
+      "sha256": "cd200134efcd6cfb089442b3d4c339bdf547e49893ce52c21ff8b9cc45a38dbb",
+      "bytes": 165749
+    },
+    {
+      "member": "arm-failed-owner-final/prebuild-source-members.json",
+      "sha256": "329c8582f0dd00ed4fff6726381b727ec7ff4db9817edbeb6e347632e2c86852",
+      "bytes": 10846
+    },
+    {
+      "member": "arm-failed-owner-final/prebuild-sources.json",
+      "sha256": "0eadd2be9f076862486032637c5dd32f34facd56b50b89049a41758ccd031600",
+      "bytes": 18154
+    },
+    {
+      "member": "arm-failed-owner-first/prebuild-source-members.json",
+      "sha256": "8456645cd537fcd72f86b04d2a7527b0dacc2c3a844e16a730e0eac7c74b132b",
+      "bytes": 10846
+    },
+    {
+      "member": "arm-failed-owner-first/prebuild-sources.json",
+      "sha256": "06cf2b29ad122e5e311b7fdd8ceb41fcff860376d203d6e3b81281c604d42aff",
+      "bytes": 18154
+    },
+    {
+      "member": "arm-failed-owner-fourth/prebuild-source-members.json",
+      "sha256": "a777680f4951d827ca5b2bcc075027934bfe95f2813fd5da5ba2dffef25dd54d",
+      "bytes": 10861
+    },
+    {
+      "member": "arm-failed-owner-fourth/prebuild-sources.json",
+      "sha256": "8904d80697fd622d2a232d4db4297e45704da5d9d94edd8aa48669c6be8a7418",
+      "bytes": 18169
+    },
+    {
+      "member": "arm-failed-owner-negative-as/prebuild-source-members.json",
+      "sha256": "6a634a1bc938b24fa270a8188a8a3c732f5c6afd5876b12ba5f95f461ed636a6",
+      "bytes": 11087
+    },
+    {
+      "member": "arm-failed-owner-negative-as/prebuild-sources.json",
+      "sha256": "e17bb883ef440843ba666f69b38e5999cd0c078ddba07d3fd0468ffabe3a74a8",
+      "bytes": 18456
+    },
+    {
+      "member": "arm-failed-owner-negative-clock/prebuild-source-members.json",
+      "sha256": "49add18868c4e19b9166aae98feff35d7c5f939a8d746b357a5ca266b919e441",
+      "bytes": 11144
+    },
+    {
+      "member": "arm-failed-owner-negative-clock/prebuild-sources.json",
+      "sha256": "66140223379ea682f7d613656de5db0a8d26b8e65d66b4773c79b9e311e1bd23",
+      "bytes": 18513
+    },
+    {
+      "member": "arm-failed-owner-negative-memory/prebuild-source-members.json",
+      "sha256": "0933ff61ac1c0c3912ee50dfe3e7db955219291508afd04ea362139e215cb59b",
+      "bytes": 11160
+    },
+    {
+      "member": "arm-failed-owner-negative-memory/prebuild-sources.json",
+      "sha256": "ac08de0ae46ea486116c0a14e992df79f33adf1014c38ea3f8e120e7686d46a6",
+      "bytes": 18529
+    },
+    {
+      "member": "arm-failed-owner-negative-prepare/prebuild-source-members.json",
+      "sha256": "14db495f949579f55180d6c6001e5935189ee279d4f5de23412307206306977d",
+      "bytes": 11176
+    },
+    {
+      "member": "arm-failed-owner-negative-prepare/prebuild-sources.json",
+      "sha256": "ab34d0a72659cb3697113f043037858981892cf205357ac9a3a11c7831fa066f",
+      "bytes": 18545
+    },
+    {
+      "member": "arm-failed-owner-regression-core/prebuild-source-members.json",
+      "sha256": "7ce3e2738643bcfd100d74a59114dcb278a36efcf325b12e937bbcf7420c10ca",
+      "bytes": 10996
+    },
+    {
+      "member": "arm-failed-owner-regression-core/prebuild-sources.json",
+      "sha256": "efca7951e86ab9ea5bd8dafaafe802e0ae6c66d2696784d657a103be3e15ef56",
+      "bytes": 18304
+    },
+    {
+      "member": "arm-failed-owner-regression-instance/prebuild-source-members.json",
+      "sha256": "a1f1dca5f9953710e0ac785b29ad8416058620f00da52b2c0a429e09bea9f553",
+      "bytes": 11056
+    },
+    {
+      "member": "arm-failed-owner-regression-instance/prebuild-sources.json",
+      "sha256": "cdb8be0db49ffacfb8371955debe12bf92e109123563b85916c143fa197684a4",
+      "bytes": 18364
+    },
+    {
+      "member": "arm-failed-owner-second/prebuild-source-members.json",
+      "sha256": "3a8af52f6587a2976a64d667a4e547a743ed78c77ab153a2c837f22576c361b0",
+      "bytes": 10861
+    },
+    {
+      "member": "arm-failed-owner-second/prebuild-sources.json",
+      "sha256": "580018d35362ff839cee60a1ac89317a692d8cea0829741759365021ad0bb6ae",
+      "bytes": 18169
+    },
+    {
+      "member": "arm-failed-owner-third/prebuild-source-members.json",
+      "sha256": "01f1073787c076b4bb7b4af59391d79d77a2af50e68cb2c945579213715323ef",
+      "bytes": 10846
+    },
+    {
+      "member": "arm-failed-owner-third/prebuild-sources.json",
+      "sha256": "2be7fc994b56155c27c3a212898c8ba60b1adf4632161fd38d45bf445445447b",
+      "bytes": 18154
+    }
+  ],
+  "localNativeSourceSnapshots": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-owner-final\\prebuild-sources.zip",
+      "sha256": "f72cff2fcce1d47c760751672c6802a78306d0afc176247821bbd03c47b88e33",
+      "bytes": 300062
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-owner-first\\prebuild-sources.zip",
+      "sha256": "f394f6afd39df8da8c20edbf86a1d4e009b57855316e1346056a30d6a3d26b95",
+      "bytes": 298981
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-owner-fourth\\prebuild-sources.zip",
+      "sha256": "328f8e65e2529912ec28c755727ac4095322a39d39c8dc76410570b5045fd59c",
+      "bytes": 300015
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-owner-negative-as\\prebuild-sources.zip",
+      "sha256": "288ac750c9fea82257cc0997ca84bee9584414db70482bd66bd6f96c896deffd",
+      "bytes": 302136
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-owner-negative-clock\\prebuild-sources.zip",
+      "sha256": "ea716acb268515383af473cf0098819973d74b78f9388fb770d923527c66db8b",
+      "bytes": 306687
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-owner-negative-memory\\prebuild-sources.zip",
+      "sha256": "f7426fad5c6ec260fe8cae694664b98a0b67f3dd4a272bd007798893449b9a34",
+      "bytes": 306686
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-owner-negative-prepare\\prebuild-sources.zip",
+      "sha256": "0a3337a8df0582552a840b3095043581e489eb1dbb84f7c96a2139abfad5e020",
+      "bytes": 306687
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-owner-regression-core\\prebuild-sources.zip",
+      "sha256": "7c7ec749a98f2a7fcbe1de3388dc33dcfa5fac5b413e6cbb33330ab852363b67",
+      "bytes": 300062
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-owner-regression-instance\\prebuild-sources.zip",
+      "sha256": "d6497f8c83ddad2326616924e982622cab0d89a5e30fba4bb37342969869d6fa",
+      "bytes": 300062
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-owner-second\\prebuild-sources.zip",
+      "sha256": "4aa6b2875769323c22854dcf3c32020c1529d9fd378e9d2f1127452acaf8a7c3",
+      "bytes": 299359
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-failed-owner-third\\prebuild-sources.zip",
+      "sha256": "c48dbb01c19c4da0cf574bf74278cf55ecb9590efbb577f79bba7bc03da2ae12",
+      "bytes": 299374
+    }
+  ]
+}

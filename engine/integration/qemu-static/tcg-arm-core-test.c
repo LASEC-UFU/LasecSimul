@@ -73,6 +73,7 @@ static QemuThread *callback_thread;
 static unsigned callback_joins;
 static unsigned io_thread_id;
 static unsigned watched_rcu_thread, owner_rcu_detached;
+static bool owner_pool_present;
 typedef struct MainArguments { int argc; char **argv; } MainArguments;
 static unsigned queued_probe;
 static uintptr_t watched_free[25];
@@ -866,7 +867,7 @@ static void *machine_io(void *opaque)
         CHECK(result.callbacks_joined && result.code_bytes && result.context_bytes);
         CHECK(VirtualQuery(watched_code,&after,sizeof(after))==sizeof(after) && after.State==MEM_FREE);
         CHECK(!tcg_qemu_tb_exec && !tcg_ctx);
-        CHECK(qatomic_read(&observed_free[13])==1 && qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1);
+        CHECK(qatomic_read(&observed_free[13])==1 && qatomic_read(&observed_free[14])==(owner_pool_present?1:0) && qatomic_read(&observed_free[15])==1);
         CHECK(lq_tcg_runtime_shutdown(&repeated)==0);
         CHECK(repeated.code_bytes==result.code_bytes && repeated.context_bytes==result.context_bytes);
         printf("ARM core runtime: rcuJoined=1 foreignReader=refused codeUnmapped=1 contextsReleased=1 repeated=1 codeBytes=%zu contextBytes=%zu\n",result.code_bytes,result.context_bytes);
@@ -894,7 +895,8 @@ static int run_owner_fiber(int argc,char **argv)
     CHECK(done && !fiber_returned && !bql_locked());
     if(release_runtime) {
         watched_code=(void *)tcg_qemu_tb_exec;
-        CHECK(tcg_ctx && tcg_ctx->pool_first && tcg_op_defs[0].args_ct);
+        CHECK(tcg_ctx && (failed_owner_mode || tcg_ctx->pool_first) && tcg_op_defs[0].args_ct);
+        owner_pool_present=tcg_ctx->pool_first!=NULL;
         qatomic_set(&watched_free[13],(uintptr_t)tcg_ctx);
         qatomic_set(&watched_free[14],(uintptr_t)tcg_ctx->pool_first);
         qatomic_set(&watched_free[15],(uintptr_t)tcg_op_defs[0].args_ct);
@@ -932,7 +934,8 @@ static int run_owner_fiber(int argc,char **argv)
     if(release_runtime) { qemu_sem_destroy(&graph_finished);qemu_sem_destroy(&cleanup_ready); }
     qemu_sem_destroy(&machine_ready);qemu_sem_destroy(&owner_finished);
     printf("ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu=%s\n",retire_cpu?"released":"retained");
-    if(instance_mode)printf("ARM instance complete: checks=%u guest=%" PRIu64 " closed=1 buffers=2 runtime=1\n",checks,total_guest);
+    if(failed_owner_mode)printf("ARM failed owner complete: checks=%u guest=0 closed=1 runtime=1\n",checks);
+    else if(instance_mode)printf("ARM instance complete: checks=%u guest=%" PRIu64 " closed=1 buffers=2 runtime=1\n",checks,total_guest);
     else {
         if(run_transaction)printf("ARM owned slices: count=%u balanced=1 guest=%" PRIu64 "\n",owned_slices,total_guest);
         printf("ARM core: checks=%u constructed=1 legacy-board=0 rejected=5 guest=%u mmio=4 irq=1 reset=1 retained=%u\n",checks,restore_core?16:restore_state?17:15,!retire_cpu);
@@ -950,6 +953,8 @@ int main(int argc,char **argv)
     instance_mode=instance_option && !strcmp(instance_option,"1");
     const char *empty_option=getenv("LASECSIMUL_LQEMU_CORE_EMPTY_ROLLBACK");
     empty_rollback_mode=empty_option && !strcmp(empty_option,"1");
+    const char *failed_option=getenv("LASECSIMUL_LQEMU_CORE_FAILED_OWNER");
+    failed_owner_mode=failed_option && !strcmp(failed_option,"1");
     retire_devices=retire && !strcmp(retire,"1");
     const char *retire_as=getenv("LASECSIMUL_LQEMU_CORE_RETIRE_AS");
     retire_address_spaces=retire_as && !strcmp(retire_as,"1");

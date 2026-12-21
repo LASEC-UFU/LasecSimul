@@ -22,6 +22,7 @@ struct LqTcgArmInstance {
     LqTcgArmInstancePhase phase;
     int published;
     bool map_detached;
+    bool failed_owner_close;
 };
 
 LqTcgArmInstance *lq_tcg_arm_instance_new(Object *parent, const char *name,
@@ -152,11 +153,40 @@ int lq_tcg_arm_instance_close_owner(LqTcgArmInstance *instance)
         instance->map_detached=true;
     }
     process_queued_cpu_work(instance->cpu);
-    int status=lq_tcg_arm_core_quiesce_devices(instance->core,&instance->runner);
+    int status=instance->failed_owner_close?
+        lq_tcg_arm_core_quiesce_failed(instance->core,&instance->runner):
+        lq_tcg_arm_core_quiesce_devices(instance->core,&instance->runner);
     if (status)return status;
     status=lq_tcg_arm_core_retire_address_spaces(instance->core);
     if (!status)instance->phase=LQ_ARM_INSTANCE_OWNER_CLOSED;
     return status;
+}
+int lq_tcg_arm_instance_close_failed_owner(LqTcgArmInstance *instance)
+{
+    if(!instance || !bql_locked())return -EINVAL;
+    if(instance->phase==LQ_ARM_INSTANCE_FAILED) {
+        CPUState *cpu=lq_tcg_arm_core_failed_cpu(instance->core);
+        if(!cpu || current_cpu!=cpu || !qemu_cpu_is_self(cpu) || cpu->running)return -EPERM;
+        instance->cpu=cpu;
+        if(!lq_tcg_host_io_init(&instance->io,cpu,&instance->host))return -EINVAL;
+        int status=lq_tcg_arm_runner_init(&instance->runner,&instance->io);
+        if(status)return status;
+        status=lq_tcg_arm_map_init(&instance->map,&instance->io);
+        if(status) {
+            g_assert(lq_tcg_exit_gate_close(&instance->runner.exit_gate));
+            g_assert(lq_tcg_exit_gate_detach(&instance->runner.exit_gate));
+            return status;
+        }
+        instance->failed_owner_close=true;instance->phase=LQ_ARM_INSTANCE_CLOSING;
+    }
+    if(!instance->failed_owner_close)return -EBUSY;
+    return lq_tcg_arm_instance_close_owner(instance);
+}
+int lq_tcg_arm_instance_prepare_failed(LqTcgArmInstance *instance)
+{
+    if(!instance || !bql_locked())return -EINVAL;
+    if(instance->phase!=LQ_ARM_INSTANCE_FAILED || qatomic_load_acquire(&instance->published))return -EBUSY;
+    return lq_tcg_arm_core_prepare_failed(instance->core);
 }
 int lq_tcg_arm_instance_try_dispose(LqTcgArmInstance **slot)
 {

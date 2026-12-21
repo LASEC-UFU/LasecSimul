@@ -26,10 +26,12 @@ static void instance_write(void *opaque,uint32_t address,uint32_t value,unsigned
     CHECK(address==0x40000000 && size==4 && value==42);instance_access(cycle,true);++instance_writes;
 }
 #include "tcg-arm-empty-rollback-test.inc"
+#include "tcg-arm-failed-owner-test.inc"
 static void instance_board(MachineState *machine)
 {
     CHECK(bql_locked() && !first_cpu);
     Error *error=NULL;LqCpuHost host={NULL,instance_read,instance_write};
+    if(failed_owner_mode){failed_owner_board(machine,&host);return;}
     if(empty_rollback_mode)instance_empty_rollbacks(machine,&host);
     CHECK(!lq_tcg_arm_instance_new(OBJECT(machine),"invalid",chip_profile_legacy,sizeof(chip_profile_legacy),&host,&error));
     CHECK(error && !object_property_find(OBJECT(machine),"invalid") && !first_cpu);error_free(error);error=NULL;
@@ -86,6 +88,7 @@ static LqTcgArmRunResult instance_run_to(unsigned instructions,LqStop stop)
 }
 static int instance_execute(CPUState *cpu)
 {
+    if(failed_owner_mode)return failed_owner_execute(cpu);
     if(done)return EXCP_INTERRUPT;
     CHECK(instance && cpu==lq_tcg_arm_core_cpu(core));
     bql_lock();CHECK(lq_tcg_arm_instance_attach(instance)==0);bql_unlock();
@@ -128,6 +131,7 @@ static int instance_execute(CPUState *cpu)
 }
 static void instance_finish_host(void)
 {
+    if(failed_owner_mode){failed_owner_finish_host();return;}
     CHECK(instance && !current_cpu && lqemu_inproc_vcpu_exited());
     int status=-EAGAIN;int64_t deadline=g_get_monotonic_time()+5000000;
     do {

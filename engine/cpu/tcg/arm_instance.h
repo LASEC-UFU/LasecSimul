@@ -21,8 +21,9 @@ typedef enum LqTcgArmInstancePhase {
  * new owns a fresh QOM core; realize is separate so failed native realization
  * remains explicitly owned. Preflight refusal stays FRESH; a partially failed
  * native realization becomes FAILED and is retained, not silently freed.
- * Rollback covers early failures before native AS/vCPU creation; later
- * partial-realization rollback/runtime restart remain unimplemented.
+ * Early failures can roll back before AS/vCPU creation. A realized CPU
+ * with failed NVIC has a separate terminal owner-shutdown path; later
+ * partial-device rollback/runtime restart remain unimplemented.
  */
 LqTcgArmInstance *lq_tcg_arm_instance_new(Object *parent, const char *name,
     const void *image, size_t size, const LqCpuHost *host, Error **errp);
@@ -60,6 +61,17 @@ bool lq_tcg_arm_instance_request_exit(LqTcgArmInstance *);
  * CPU work, quiesces devices and schedules AS retirement. Retry EAGAIN/EBUSY
  * outside BQL. READY is never restored after closure starts. */
 int lq_tcg_arm_instance_close_owner(LqTcgArmInstance *);
+/* Failed graph prepared by prepare_failed before machine completion, with
+ * fully realized CPU and NVIC not realized. Owner/BQL,
+ * between native pairs, users/producers excluded. Initializes only shutdown
+ * resources; never publishes READY, never permits guest execution. Then
+ * normal permanent owner exit / try_dispose / terminal runtime shutdown.
+ * No same-runtime CPU recreation after this path. */
+int lq_tcg_arm_instance_close_failed_owner(LqTcgArmInstance *);
+/* I/O/BQL before native machine-complete check and owner start. Retains and
+ * detaches unrealized device roots, preserving CPU/AS/memory for owner close.
+ * All handle users/producers excluded; never publishes a ready instance. */
+int lq_tcg_arm_instance_prepare_failed(LqTcgArmInstance *);
 /* Host/BQL after permanent owner exit. Caller also excludes ALL users of the
  * instance handle, including rejected late request_exit calls, before final
  * success. Advances CPU retirement, receipts, CPU release and tracked-map

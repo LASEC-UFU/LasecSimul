@@ -61,6 +61,15 @@ int lq_tcg_arm_core_discard_unrealized(LqTcgArmCore *);
  * with an explicit reference to each of the four unparented devices.
  */
 int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *, LqTcgArmRunner *);
+/* Failed graph with realized CPU, before NVIC realization. Borrow CPU under
+ * BQL for shutdown only; never execute it or publish a normal-ready engine.
+ * Quiesce runs on its owner/BQL with closed/drained gate and detached map. */
+CPUState *lq_tcg_arm_core_failed_cpu(LqTcgArmCore *);
+/* I/O/BQL before native machine-complete check/owner start, all users and
+ * producers excluded. Detach unrealized bus/QOM roots with retained storage;
+ * do not change the CPU AS/memory until owner quiescence. */
+int lq_tcg_arm_core_prepare_failed(LqTcgArmCore *);
+int lq_tcg_arm_core_quiesce_failed(LqTcgArmCore *, LqTcgArmRunner *);
 /* Following device quiescence, on owner under BQL. Stops the private AS
  * listener, services its final queued commit before destroying slot storage,
  * and schedules native AS/storage reclamation. CPU/TCG/backing/root stay live.

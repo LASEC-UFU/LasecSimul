@@ -9517,3 +9517,48 @@ recriação após executar CPU, encerramento global sem CPU, bridge/fábrica
 pública `tcg-arm` e os demais requisitos das etapas 0–11. A correção dos
 timers pertence ao caminho TCG privado; os binários aceitos de produção e
 as contagens da auditoria de licenças permanecem preservados.
+
+### Encerramento terminal após CPU realizada e recusa do NVIC — 21/12/2026
+
+O coordenador agora retém e encerra uma instância cuja CPU já tem AS/vCPU,
+mas cujo NVIC falhou antes de completar sua realização. O fixture provoca
+uma recusa do realizador nativo por quantidade excessiva de IRQs e confere
+a mensagem do erro. A configuração original é restaurada pelo injetor;
+a instância continua FAILED, sem publicar READY ou executar código convidado.
+
+O encerramento tem três responsabilidades explícitas. Antes da verificação
+de conclusão da máquina, `prepare_failed` destaca os dispositivos não
+realizados dos barramentos e do QOM, mantendo referências aos seus objetos.
+Preserva memória/AS para a thread proprietária processar os commits. Nessa
+thread, `close_failed_owner` cria somente os recursos privados de encerramento,
+fecha o gate não publicado, retira o registro de mapas vazio, limpa clocks,
+timers e vínculos de memória e aposenta os AS. Depois da saída permanente
+da thread, `try_dispose` reutiliza os recibos de AS/CPU/RCU para retirar CPU,
+grafo e instância. O runtime é encerrado terminalmente; não se libera sua
+reserva para recriar uma CPU depois de usar esta vCPU.
+
+O teste começou com a CPU acordada. Isso revelou que os casos anteriores
+devolviam o controle ao host por terminarem em WFI. O encerramento normal e
+o de falha agora pedem explicitamente a parada da CPU, impedindo que o laço
+nativo tente executá-la após retirar seus AS. O fixture confere o contador
+nativo de instruções em zero e nenhum callback MMIO do host, os cinco frees
+de timers, 10.000 recusas de pedido tardio e mais 1.000 depois de liberar a
+CPU. Um pin no core mantém o grafo/instância vivos até a liberação explícita.
+Também passa o encerramento dos contextos sem pool de tradução alocado.
+
+A campanha de `analyze_arm_failed_owner.py` cobre duas execuções completas,
+oito controles negativos e seis regressões nos dois relógios. Os controles
+mantêm indevidamente memória, callback de clock, raízes de dispositivos ou
+AS. As regressões repetem os quatro rollbacks anteriores com leitor RCU e
+realização funcional, além de preparado/transação e seu oráculo MMIO. O
+analisador confere os 118 arquivos dos snapshots pré-build e os cinco hashes
+preservados.
+Evidências: `2026-12-21-arm-core-failed-owner-{campaign,evidence-index}.json`
+e ZIP, incluindo as tentativas que detectaram a exigência do bootstrap,
+a falta de parada da CPU acordada e a suposição de pool sempre alocado.
+
+Este caminho cobre a CPU realizada e o NVIC ainda não realizado. Continuam
+pendentes falhas posteriores com NVIC/SysTick/DWT parcialmente realizados,
+recriação após uso da CPU, encerramento global sem CPU, bridge/fábrica pública
+e os demais requisitos das etapas 0–11. Não houve promoção dos binários
+aceitos nem mudança das contagens da auditoria de licenças.
