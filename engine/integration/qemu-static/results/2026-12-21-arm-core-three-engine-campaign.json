@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "engines": [
+    "MCU real DLL fiber",
+    "GHDL FPGA",
+    "native PLC worker"
+  ],
+  "clockModes": 2,
+  "runs": 14,
+  "identicalSamples": 112,
+  "pauseResume": true,
+  "factors": [
+    1,
+    1.5,
+    2,
+    2.5,
+    3,
+    0
+  ],
+  "dynamicFactors": [
+    1,
+    1.5,
+    2,
+    2.5,
+    3,
+    0,
+    1.5,
+    1
+  ],
+  "rawReportSha256": "5c69a2a571525b16f83b57dcbe2df1f72003d27b55077bb7bd76fc888d7064a6",
+  "regressionSha256": "65a128e3b8b5e9b18a80fc585e80287bf65407addb0eb3fdfd66fbe2c42a71fa",
+  "producerBuildSha256": "4df38ea4f4326d5e2650dfb2620ff173262b6cd159eb4276aee681c8175d0e4f",
+  "analyzerSha256": "3317e6166950f7cde00c1f3d96bb5c709d03ef196e3a5205f1add4d6d4d1d579",
+  "scope": "One coupled FPGA -> PLC -> STM32 firmware -> FPGA circuit: exact sampled values/timestamps, fixed/Livre/dynamic host pacing, pause and actual fiber lifecycle in two MCU clock modes. No achieved-rate benchmark, exact propagation-edge timing, UI/graph transport, audio/DMA, public TCG engine or global product acceptance."
+}

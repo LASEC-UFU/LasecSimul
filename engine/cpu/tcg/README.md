@@ -983,3 +983,12 @@ sem atenção e 245 pendentes, substituindo as duas entradas do timer. A base
 aceita continua com 1.154/247. Isso não é promoção de produção, liberação
 jurídica, replay integral dos gates anteriores ou aceite de velocidade. A
 integração pública TCG, migração geral e casos sub-nanosegundo continuam abertos.
+
+`test_three_engine_speed.py` exercita esse produtor numa sessão real com
+GHDL/FPGA, worker PLC e firmware STM32, ligados em FPGA -> PLC -> MCU -> FPGA.
+`analyze_three_engine_speed.py` confere 14 execuções/112 amostras nos dois
+relógios, cinco fatores/Livre, troca ao vivo, pausa e encerramento da fibra.
+Cada caso usa um processo novo; não prova recriação do runtime. A coleta
+ocorre 5 ms após cada scan PLC, sem afirmar a fase de todas as bordas nem
+taxa sustentada. Transporte dos gráficos, áudio/DMA e API pública seguem
+pendentes. A evidência não promove a candidata a binário de produção.

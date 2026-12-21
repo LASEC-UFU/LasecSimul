@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "returncode": 0,
+  "command": [
+    "ctest",
+    "--test-dir",
+    "core/build",
+    "-C",
+    "Release",
+    "-R",
+    "^(fpga_component_real_ghdl|plc_session_integration)$",
+    "--output-on-failure",
+    "-V"
+  ],
+  "logSha256": "99cd52b38a3c9fb5eb8c36a6d7f1ba11be588115fda3a1c92f60449e473b9d44",
+  "sourceUnchanged": true,
+  "sourceBindingReportSha256": "5c69a2a571525b16f83b57dcbe2df1f72003d27b55077bb7bd76fc888d7064a6"
+}

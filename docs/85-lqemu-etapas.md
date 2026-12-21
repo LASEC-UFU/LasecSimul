@@ -8492,3 +8492,42 @@ dos gráficos/webview. Não cobre MCU junto ao FPGA/CLP na mesma sessão,
 áudio/DMA, sobrecarga de consumidores nem persistência integral dos gráficos.
 Esses critérios continuam obrigatórios para o aceite global; também não
 encerram as etapas do LQEMU nem alteram as contagens de auditoria de licença.
+
+### 21/12/2026 — MCU, FPGA e CLP no mesmo circuito
+
+O cenário anterior foi ampliado com um **STM32F405 real na DLL experimental**:
+FPGA -> entrada física do PLC -> TON -> GPIO de entrada do MCU -> firmware
+`mixed-gpio-echo` -> GPIO de saída -> entrada de confirmação/eco do FPGA.
+O firmware usa SysTick para despertar e copiar PB0 para PB1; os resultados
+não são injetados pelo teste. As três implementações compartilham a mesma
+`SimulationSession`, o mesmo Scheduler e os fios do circuito.
+
+`test_three_engine_speed.py` compila o guest e o teste nativo com os fontes
+congelados, e lança **um processo novo por caso**. Isso evita apresentar
+reutilização da DLL/global runtime como resolvida: o lifecycle de recriação
+continua pendente. Usa `VNEXT_B`, fibra in-process e timing exato, com o
+produtor completo de timer próprio da campanha anterior. A primeira tentativa
+sem selecionar VNEXT_B foi recusada porque o MCU não avançou, mesmo com
+progresso do circuito; essa observação permanece preservada.
+
+`arm-core-three-engine-campaign.json`, conferido por
+`analyze_three_engine_speed.py`, registra **14 execuções**: os seis modos
+**1,00x/1,50x/2,00x/2,50x/3,00x/Livre** e uma troca ao vivo entre esses modos,
+nos relógios **legado e racional**, com confirmação do relógio nos logs MCU.
+São **112 amostras idênticas** à referência: contador FPGA, scan PLC, saída
+TON, GPIO do MCU e eco FPGA, com timestamps e ordem preservados. A pausa
+mantém o instante do Scheduler e a posição de pacing observada do MCU.
+Cada caso confirma criação/finalização da fibra e junção da thread I/O.
+
+Os scans continuam a cada 100 ms virtuais; o TON muda no sexto scan, após
+500 ms desde a primeira entrada verdadeira. A coleta é feita **5 ms após
+cada scan**, para observar o resultado propagado pela cadeia. Isto valida
+os valores nesses instantes, não a fase exata de cada borda intermediária.
+As regressões de CLP, FPGA e FPGA/CLP sem MCU também passam após a ampliação.
+Fontes, firmware, logs e hashes dos binários arquivados vinculam a campanha.
+
+**Continua pendente:** medir taxas sustentadas, testar o transporte completo
+dos gráficos e consumidores sobrecarregados, áudio/DMA, outros MCUs e cargas,
+propagação detalhada das bordas, recriação/unload e registro do backend TCG na
+API pública. O teste usa a integração DLL/fibra existente com o timer próprio;
+não conclui a migração para o novo motor nem o aceite global de velocidade.

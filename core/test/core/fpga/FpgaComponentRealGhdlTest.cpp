@@ -10,10 +10,12 @@
 #include "plugins/GlobalPluginCache.hpp"
 #include "session/SimulationSession.hpp"
 #include "lasecsimul/Sha256.hpp"
+#include "mcu/McuComponent.hpp"
 
 #include <chrono>
 #include <atomic>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <optional>
@@ -73,6 +75,7 @@ struct FpgaPacedSample {
     int64_t plcScanTimestamp = -1;
     bool plcOutput = false;
     bool plcAcknowledged = false;
+    bool mcuOutput = false;
     bool operator==(const FpgaPacedSample&) const = default;
 };
 
@@ -101,7 +104,8 @@ plc::PlcNativeModule pacingPlcModule() {
 }
 
 std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
-    const std::string& vpiModulePath, double hostRate = -1, bool changeRate = false, bool mixedPlc = false) {
+    const std::string& vpiModulePath, double hostRate = -1, bool changeRate = false,
+    bool mixedPlc = false, bool mixedMcu = false) {
     std::vector<FpgaPacedSample> samples;
     const fs::path workDir = fs::temp_directory_path() / ("lasecsimul-fpga-component-" + uniqueSuffix());
     const fs::path cacheDir = workDir / "cache";
@@ -142,6 +146,11 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
     }
 
     plugins::GlobalPluginCache cache;
+    if (mixedMcu) {
+        const char* adapter = std::getenv("LASECSIMUL_TEST_MIXED_MCU_ADAPTER");
+        TEST_CHECK(adapter && fs::exists(adapter));
+        cache.setActiveMcuModule("st.stm32f405", cache.loader().loadMcuPlugin(adapter));
+    }
     session::SimulationSession session(cache);
     registerCommon(session.components());
 
@@ -199,12 +208,25 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
     session.connectWire(sw0, "out", fpga, "sw0");
     session.connectWire(sw1, "out", fpga, "sw1");
     std::optional<uint32_t> plcIndex;
+    std::optional<uint32_t> mcuIndex;
+    mcu::McuComponent* mcuPtr = nullptr;
     if (mixedPlc) {
         plcIndex = session.addComponent("plc.instance", {});
         session.loadPlcArtifact(*plcIndex, pacingPlcModule());
         session.setPlcTaskIntervalNs(*plcIndex, 100'000'000);
         session.connectWire(fpga, "led_and", *plcIndex, "di0");
-        session.connectWire(*plcIndex, "do0", fpga, "plc_ack");
+        if (mixedMcu) {
+            session.registerKnownMcuTypes();
+            session.components().registerFactory("mcu.mixed-stm32", [&](const registry::ComponentParams&) {
+                auto component = std::make_unique<mcu::McuComponent>(
+                    session.mcus().create("st.stm32f405"), session.scheduler());
+                mcuPtr = component.get();
+                return component;
+            });
+            mcuIndex = session.addComponent("mcu.mixed-stm32", {});
+            session.connectWire(*plcIndex, "do0", *mcuIndex, "PB0");
+            session.connectWire(*mcuIndex, "PB1", fpga, "plc_ack");
+        } else session.connectWire(*plcIndex, "do0", fpga, "plc_ack");
     } else {
         const uint32_t low = session.addComponent("sources.rail", {});
         session.connectWire(low, "out", fpga, "plc_ack");
@@ -219,10 +241,10 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         // Caso A: combinacional, sw0=sw1=3.3V (One) -> led_and deveria virar One.
         for (int i = 0; i < 20 && session.settleStep(); ++i) {
         }
-        session.scheduler().runUntil(1); // primeiro avanco real de tempo -- dispara advanceLockstep
+        if (!mixedMcu) session.scheduler().runUntil(1);
 
         const double ledVoltage = session.nodeVoltageOfPin(fpga, "led_and");
-        TEST_CHECK(ledVoltage > 1.65); // > metade de 3.3V -- lido como One
+        if (!mixedMcu) TEST_CHECK(ledVoltage > 1.65);
         std::printf("OK: Caso A (combinacional) -- sw0=sw1=3.3V produz led_and alto via Scheduler real\n");
 
         // Caso B: contador avancando por clock REAL do Scheduler (1MHz, half-period=500ns) --
@@ -235,12 +257,17 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
             std::atomic<unsigned> completed{0};
             // Stop/join before local callback state is destroyed on any failure.
             struct StopWorker {
-                simulation::Scheduler& scheduler;
-                ~StopWorker() { scheduler.stop(); }
-            } stopWorker{scheduler};
+                session::SimulationSession& session;
+                std::optional<uint32_t> mcuIndex;
+                ~StopWorker() {
+                    try { if (mcuIndex) session.stopMcuFirmware(*mcuIndex); } catch (...) {}
+                    session.scheduler().stop();
+                }
+            } stopWorker{session, mcuIndex};
             static constexpr double rates[] = {1, 1.5, 2, 2.5, 3, 0, 1.5, 1};
             for (unsigned i = 0; i < 8; ++i) {
-                const uint64_t timestamp = mixedPlc ? (i + 1) * 100'000'000ULL + 1'000'001
+                const uint64_t offset = mixedMcu ? 5'000'001 : 1'000'001;
+                const uint64_t timestamp = mixedPlc ? (i + 1) * 100'000'000ULL + offset
                                                    : i * 10'000'000ULL + 1'000'001;
                 scheduler.scheduleAt(timestamp, [&, i] {
                     unsigned count = 0;
@@ -254,13 +281,25 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                         samples.back().plcScanTimestamp = session.plcLastAcceptedScanTimeNs(*plcIndex);
                         samples.back().plcOutput = session.nodeVoltageOfPin(*plcIndex, "do0") > 2.5;
                         samples.back().plcAcknowledged = session.nodeVoltageOfPin(fpga, "ack_echo") > 1.65;
+                        if (mcuIndex) samples.back().mcuOutput = session.nodeVoltageOfPin(*mcuIndex, "PB1") > 1.65;
                     }
                     if (changeRate && i < 7) scheduler.setRealTimeRate(rates[i + 1]);
                     if (i == 3 || i == 7) scheduler.pause();
                     completed.store(i + 1, std::memory_order_release);
                 });
             }
-            scheduler.start();
+            if (mixedMcu) {
+                const char* qemu = std::getenv("LASECSIMUL_TEST_MIXED_MCU_QEMU");
+                const char* firmware = std::getenv("LASECSIMUL_TEST_MIXED_MCU_FIRMWARE");
+                TEST_CHECK(qemu && firmware && fs::exists(qemu) && fs::exists(firmware));
+                session.beginExecutionIfNeeded();
+                scheduler.pause();scheduler.start();
+                McuDebugOptions debug;debug.startPaused = false;
+                session.loadMcuFirmware(*mcuIndex, firmware,
+                    "lasecsimul-mixed-mcu-" + uniqueSuffix(), qemu, debug);
+                TEST_CHECK(scheduler.nowNs() == 0);
+                scheduler.resume();
+            } else scheduler.start();
             const auto waitFor = [&](unsigned count) {
                 const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
                 while (completed.load(std::memory_order_acquire) < count &&
@@ -270,15 +309,27 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
             };
             TEST_CHECK(waitFor(4));
             const auto paused = scheduler.nowNs();
+            const auto pausedMcu = mcuPtr ? mcuPtr->pacingPositionNs() : std::nullopt;
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
             TEST_CHECK(scheduler.isPaused() && scheduler.nowNs() == paused &&
                        completed.load(std::memory_order_acquire) == 4);
+            if (mixedMcu) TEST_CHECK(mcuPtr->pacingPositionNs() == pausedMcu);
             scheduler.resume();
             TEST_CHECK(waitFor(8));
+            if (mixedMcu) {
+                TEST_CHECK(mcuPtr && mcuPtr->pacingPositionNs().value_or(0) >= 800'000'000);
+                const auto logs = mcuPtr->qemuLogs();
+                TEST_CHECK(logs.find("timing=exact no-instruction-dilation") != std::string::npos);
+                const bool rational = logs.find("clock=rational-ps") != std::string::npos;
+                const char* clock = std::getenv("LASECSIMUL_LQEMU_CLOCK");
+                TEST_CHECK(clock && rational == (std::string(clock) == "rational"));
+                std::printf("MCU_MIXED_CLOCK requested=%s rational=%d\n", clock, rational);
+                session.stopMcuFirmware(*mcuIndex);
+            }
             scheduler.stop();
             TEST_CHECK(samples.size() == 8);
             for (size_t i = 0; i < samples.size(); ++i) {
-                TEST_CHECK(samples[i].timestamp == (mixedPlc ? (i + 1) * 100'000'000ULL + 1'000'001
+                TEST_CHECK(samples[i].timestamp == (mixedPlc ? (i + 1) * 100'000'000ULL + (mixedMcu ? 5'000'001 : 1'000'001)
                                                             : i * 10'000'000ULL + 1'000'001));
                 TEST_CHECK(samples[i].combinational);
                 if (i) TEST_CHECK(samples[i].count == (samples[i - 1].count + 1) % 16);
@@ -286,15 +337,18 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                     TEST_CHECK(samples[i].plcScanTimestamp == static_cast<int64_t>((i + 1) * 100'000'000ULL));
                     TEST_CHECK(samples[i].plcOutput == (i >= 5));
                     TEST_CHECK(samples[i].plcAcknowledged == samples[i].plcOutput);
+                    if (mixedMcu) TEST_CHECK(samples[i].mcuOutput == samples[i].plcOutput);
                 }
-                std::printf("FPGA_SAMPLE rate=%.2f dynamic=%d mixed=%d t=%llu count=%u comb=%d scan=%lld plc=%d ack=%d\n",
-                            hostRate, changeRate, mixedPlc, static_cast<unsigned long long>(samples[i].timestamp),
+                std::printf("%s rate=%.2f dynamic=%d mixed=%d t=%llu count=%u comb=%d scan=%lld plc=%d ack=%d mcu=%d\n",
+                            mixedMcu ? "MCU_MIXED_SAMPLE" : "FPGA_SAMPLE", hostRate, changeRate, mixedPlc,
+                            static_cast<unsigned long long>(samples[i].timestamp),
                             samples[i].count, samples[i].combinational,
                             static_cast<long long>(samples[i].plcScanTimestamp),
-                            samples[i].plcOutput, samples[i].plcAcknowledged);
+                            samples[i].plcOutput, samples[i].plcAcknowledged, samples[i].mcuOutput);
             }
             std::printf("%s rate=%.2f dynamic=%d samples=%zu pause=1\n",
-                        mixedPlc ? "FPGA_PLC_PACING" : "FPGA_PACING", hostRate, changeRate, samples.size());
+                        mixedMcu ? "MCU_MIXED_PACING" : mixedPlc ? "FPGA_PLC_PACING" : "FPGA_PACING",
+                        hostRate, changeRate, samples.size());
         } else session.scheduler().runUntil(5500); // 5.5 periods of the original 1MHz fixture.
         for (int i = 0; i < 20 && session.settleStep(); ++i) {
         }
@@ -432,6 +486,7 @@ void testMultipleFpgaInstancesOfSameCompilation(const std::string& vpiModulePath
 } // namespace
 
 int main() {
+    const char* mcuRate = std::getenv("LASECSIMUL_TEST_MIXED_MCU_RATE");
     if (!ghdlAvailable()) {
         std::printf("PULADO: GHDL nao encontrado no PATH -- ver docs/fpga-vhdl.md pra instalar.\n");
         return 0;
@@ -446,6 +501,17 @@ int main() {
     }
 
     try {
+        if (mcuRate) {
+            char* end = nullptr;
+            const double rate = std::strtod(mcuRate, &end);
+            TEST_CHECK(end && *end == '\0' && (rate == 0 || rate == 1 || rate == 1.5 ||
+                       rate == 2 || rate == 2.5 || rate == 3));
+            const char* change = std::getenv("LASECSIMUL_TEST_MIXED_MCU_DYNAMIC");
+            testCombinationalAndSequentialAgainstRealScheduler(vpiModule.string(), rate,
+                                                              change && std::string(change) == "1", true, true);
+            std::puts("MCU_MIXED_DONE");
+            return 0;
+        }
         testCombinationalAndSequentialAgainstRealScheduler(vpiModule.string());
         testMultipleFpgaInstancesOfSameCompilation(vpiModule.string());
         requestedSpeedsPreserveFpgaSamples(vpiModule.string());

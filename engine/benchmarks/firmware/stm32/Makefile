@@ -19,12 +19,16 @@ BUILD = build
 SPI = $(foreach m,1 2 3 4 5,$(foreach b,0 1 3,spi-m$(m)-b$(b)-t1))
 ALL = $(SPI) acesso-a1 acesso-a2 acesso-a3 hal-spi-b0 hal-spi-b3 fp irq-10k irq-50k irq-100k ocioso uart-exato-m1 \
       uart-exato-m2 uart-exato-m3 uart-exato-m4 uart-exato-m5 uart-exato-m6 \
-      uart-exato-m7 uart-exato-m8 mmio-dbgmcu uart-paced cpu-profile ptimer-contract
+      uart-exato-m7 uart-exato-m8 mmio-dbgmcu uart-paced cpu-profile ptimer-contract mixed-gpio-echo
 all: $(addprefix $(BUILD)/,$(addsuffix .elf,$(ALL)))
 
 $(BUILD)/ptimer-contract.elf: ptimer_contract.c $(BASE) Makefile
 	mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) $(BASE) ptimer_contract.c $(LDFLAGS) -o $@
+
+$(BUILD)/mixed-gpio-echo.elf: mixed_gpio_echo.c $(BASE) Makefile
+	mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(BASE) mixed_gpio_echo.c $(LDFLAGS) -o $@
 
 define spi_rule
 $(BUILD)/spi-m$(1)-b$(2)-t1.elf: spi.c $(BASE) Makefile
