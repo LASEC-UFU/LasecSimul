@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder e rotas AF ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR e rotas AF ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -10862,3 +10862,74 @@ ETR, conexões ITR/TRGO e sincronização mestre/slave, demais periféricos, DMA
 reset completo, catálogo/UI e segundo chip seguem pendentes. Também continuam
 abertos lifecycle/fila, licenças, equivalência temporal em silício e vazão
 sustentada. Esta campanha não encerra a etapa 9 nem o aceite global de 3x.
+
+## ETR, filtro, clock externo e limpeza de OCREF — 21/12/2026
+
+O perfil experimental `stm32f405-etr.xml` reutiliza o adaptador de captura.
+O modelo próprio acrescenta ETP, ETPS /1, /2, /4 e /8, os 16 filtros ETF,
+clock externo modo 2, ETRF como TRGI no modo 1/reset/gated/trigger e OCxCE.
+ETPS precede ETF, conforme o
+[RM0090, bloco de entrada ETR](https://www.st.com/resource/zh/reference_manual/DM00031020.pdf#page=607).
+O modelo usa um divisor binário por bordas ativas; o MSB produz ETRP, com
+fase zero ao vincular a entrada. **Essa fase inicial é uma convenção nominal,
+sem aceite de equivalência em silício.** A frequência dividida e a amostragem
+são verificadas, mas não substituem essa validação física. Não há latência
+adicional de sincronização modelada. Como o divisor precede o filtro, um
+pulso estreito pode alterar sua fase mesmo quando seria rejeitado em /1.
+
+OCxCE força OCREF a zero e mantém a limpeza após ETRF cair, até um update
+habilitado. ETRF ainda alto mantém a saída limpa nas atualizações seguintes;
+UDIS impede a liberação. Modos OC forçados ignoram a limpeza. ECE e ETPS
+devem estar desabilitados para essa função. As combinações com TI permitem
+gate, reset e trigger usando um clock ETR separado. ECE prevalece sobre o
+clock de modo 1 quando ambos estão habilitados, sem contagem dupla.
+Em bordas qualificadas simultâneas, aplica-se o controle TI antes do pulso
+externo; a captura associada ao reset preserva o contador anterior.
+
+As rotas AF agora incluem ETR como entrada e preservam aliases legítimos de
+CH1/ETR no mesmo pad/AF. ETR não sobrescreve o produtor GPIO. Selecionar dois
+pads para a mesma entrada é recusado antes de publicar o snapshot. O hook
+continua usando somente o estado elétrico aceito, sem chamada nativa sob os
+locks do Core. Perfis sem uso de ETR não agendam amostragens extras dessa entrada.
+
+O firmware usa PA0 para ETR, PA1 para TI2 e PA2 para PWM. Há dezesseis
+variantes: modo 2, três divisões adicionais, filtro, polaridade invertida,
+modo 1 por ETR, reset/gated/trigger, limpeza nos dois alinhamentos, três
+combinações com TI2 e prioridade ECE. O clock APB muda com a CPU mantendo
+16 MHz. `checked_etr_oracle.py` enumera os ticks de amostragem, mantém o
+divisor antes do filtro e confere CR1/CNT/SR, SRAM da ISR, IRQs e níveis
+elétricos. O ensaio termina por SysTick, independente do timer observado.
+
+Passaram **699 casos Core**: **500 regressões** e **199 novos** (192
+execuções positivas, duas paradas, duas recusas de pads ambíguos, duas recusas
+legadas e um IP). Os traces normalizados, incluindo SRAM e leituras, coincidem
+em **1/1,5/2/2,5/3/Livre**, nas origens **0/1234 ns**. Modo 1 e modo 2 em
+/1 terminam em CNT=4, com três IRQs de comparação. O filtro N=8 preserva
+esse resultado. No ensaio nominal, /2, /4 e /8 terminam em CNT=3/4/2.
+Gated por ETR atende 32 IRQs; as combinações de reset/gate/trigger por TI2
+terminam em CNT=3, com o clock vindo de ETR. A limpeza de PWM gera oito
+transições no alinhamento de borda e dezenove no centro. A observação
+elétrica conserva os níveis com diferença máxima de **1 ns**; as IRQs são
+publicadas até o próximo ciclo de CPU.
+
+As três campanhas C completas passaram, chegando a **149.411 verificações
+de ETR** na versão final. Incluem avanço agrupado versus observação por tick
+para todos os modos OC, nos dois alinhamentos, preservando a liberação da
+limpeza e a paridade de toggle. Duas campanhas parciais adicionais passaram
+em diretórios novos. O script agora seleciona no CTest somente os alvos que
+compilou; `--timers` e `--pwm` não tentam executar os testes dos níveis seguintes.
+Permanecem apenas os três warnings anteriores de RCC fixo/EXTI.
+
+O build Core final congelou **906 entradas** e reutilizou **126 objetos**.
+O snapshot C aceito tem **510 entradas**. O pacote
+`2026-12-21-arm-core-stm32-etr-{campaign.json,evidence.zip}` retém **724 casos
+Core**, cinco campanhas C e os oráculos/metadados/logs. Inclui dois casos
+contra a DLL histórica sem capacidade de clock. Os ZIPs completos de fontes
+ficam locais. A DLL ARM candidata, suas fontes vinculadas e os cinco
+artefatos protegidos mantêm os hashes anteriores.
+
+Conexões ITR/TRGO e sincronização mestre/slave, demais periféricos, DMA, reset
+completo, catálogo/UI e segundo chip continuam pendentes. A fase física de
+ETPS e a latência de sincronização ainda precisam de validação; também seguem
+abertos lifecycle/fila, licenças e vazão sustentada. A campanha funcional não
+encerra a etapa 9 nem comprova aceleração sustentada de 3x do sistema inteiro.

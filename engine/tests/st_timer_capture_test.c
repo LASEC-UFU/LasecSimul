@@ -71,7 +71,7 @@ int main(void){
     const LqStTimer before=t;
     CHECK(!lq_st_timer_write(&t,24,3,3) && !memcmp(&t,&before,sizeof(t)));
     CHECK(!lq_st_timer_write(&t,32,9,3) && !memcmp(&t,&before,sizeof(t)));
-    CHECK(!lq_st_timer_inputs(&t,16,0,3) && !memcmp(&t,&before,sizeof(t)));
+    CHECK(!lq_st_timer_inputs(&t,32,0,3) && !memcmp(&t,&before,sizeof(t)));
     printf("STM32 timer capture: checks=%u failures=%u channels=4 selectors=2 filters=16 ckd=3 prescalers=4 polarity=3 overcapture=1 ccr=read-clear retime=phase-preserved\n",checks,failures);
     return failures!=0;
 }

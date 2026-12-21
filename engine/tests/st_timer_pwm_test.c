@@ -53,7 +53,7 @@ int main(void){
     wr(&t,16,0,13000);wr(&t,20,2,13000);CHECK(lq_st_timer_irq(&t));
     /* Every unsupported input/capture/clear/complementary configuration is
      * atomic, even if time would otherwise advance through a match. */
-    const LqStTimer before=t;const uint32_t invalid[][2]={{24,3},{28,0x80},{32,4},{20,32},{12,0x20}};
+    const LqStTimer before=t;const uint32_t invalid[][2]={{24,3},{28,0x10000},{32,4},{20,32},{12,0x20}};
     for(unsigned i=0;i<sizeof(invalid)/sizeof(*invalid);++i){CHECK(!lq_st_timer_write(&t,invalid[i][0],invalid[i][1],14000));CHECK(!memcmp(&t,&before,sizeof(t)));}
     CHECK(!lq_st_timer_output(&t,4).enabled);
     printf("STM32 timer PWM: checks=%u failures=%u channels=4 widths=16,32 directions=2 modes=1,2,3,4,5,6,7 preload=1 compareIrq=1\n",checks,failures);

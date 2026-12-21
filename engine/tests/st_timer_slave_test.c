@@ -72,7 +72,7 @@ int main(void){
         const unsigned count=t.cnt;CHECK(lq_st_timer_advance(&t,now+UINT64_C(1000000000)) && t.cnt==count);
     }
     /* Unsupported ETR/ITR/MSM and reserved combinations are transactional. */
-    begin(&t,0,0,0,0,0,32);const unsigned bad[]={4,0x45,0x74,0x80,0x4000};
+    begin(&t,0,0,0,0,0,32);const unsigned bad[]={4,0x45,0x34,0x80,0x08};
     for(unsigned i=0;i<sizeof(bad)/sizeof(bad[0]);++i){const LqStTimer before=t;CHECK(!lq_st_timer_write(&t,8,bad[i],0));CHECK(memcmp(&t,&before,sizeof(t))==0);}
     wr(&t,8,3,0);const LqStTimer before=t;CHECK(!lq_st_timer_write(&t,32,10,0));CHECK(memcmp(&t,&before,sizeof(t))==0);
     wr(&t,0,0,0);wr(&t,20,64,0);CHECK(!(t.cr1&1) && (t.sr&64) && lq_st_timer_irq(&t));wr(&t,16,~64u,0);CHECK(!lq_st_timer_irq(&t));

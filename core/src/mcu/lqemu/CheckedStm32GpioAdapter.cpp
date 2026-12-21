@@ -41,7 +41,7 @@ struct ClockSignals:Signals {
     void refreshAf() override {
         if(!withAf)return;
         for(auto& port:af)for(auto& pad:port)pad={false,false};
-        for(const auto& r:routes){const auto& g=gpio[r.port];
+        for(const auto& r:routes){if(r.channel>=4)continue;const auto& g=gpio[r.port];
             if(((g.moder>>(2*r.pin))&3)==2 && ((g.afr[r.pin/8]>>(4*(r.pin%8)))&15)==r.af)
                 af[r.port][r.pin]=lq_st_timer_output(&timers[r.timer].model,r.channel);
         }
@@ -285,18 +285,20 @@ public:
         }
         if(m_pins.empty())throw std::runtime_error("descriptor has no GPIO package pins");
         if(m_withAf){
-            std::set<uint32_t> used;
+            std::set<uint32_t> used;std::set<std::array<uint32_t,4>> inputRoutes;
             for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PIN);++i){const auto* row=lq_chip_record(&view,LQ_CHIP_PIN,i);const uint32_t owner=lq_chip_word(row,2);
                 size_t timer=0;while(timer<m_timers.size() && m_timers[timer].owner!=owner)++timer;if(timer==m_timers.size())continue;
                 const std::string_view signal=lq_chip_string(&view,lq_chip_word(row,3));
-                if(signal.size()!=3 || signal.substr(0,2)!="ch" || signal[2]<'1' || signal[2]>'4')continue;
+                const bool etr=signal=="etr";
+                if(!etr && (signal.size()!=3 || signal.substr(0,2)!="ch" || signal[2]<'1' || signal[2]>'4'))continue;
                 const std::string_view name=lq_chip_string(&view,lq_chip_word(row,0));const PinMapping* pin=nullptr;
                 for(const auto& candidate:m_pins)if(candidate.pinId==name){pin=&candidate;break;}
                 const uint32_t function=lq_chip_word(row,1);
                 if(!pin || function>15)throw std::runtime_error("invalid timer AF pin/function");
                 const uint32_t key=pin->moduleIndex*256+pin->bitOrLine*16+function;
-                if(!used.insert(key).second)throw std::runtime_error("ambiguous timer AF producer");
-                m_afRoutes.push_back({pin->moduleIndex,pin->bitOrLine,function,static_cast<uint32_t>(timer),static_cast<uint32_t>(signal[2]-'1')});
+                if(!etr && !used.insert(key).second)throw std::runtime_error("ambiguous timer AF producer");
+                if(etr && !inputRoutes.insert({pin->moduleIndex,pin->bitOrLine,function,static_cast<uint32_t>(timer)}).second)throw std::runtime_error("duplicate timer ETR route");
+                m_afRoutes.push_back({pin->moduleIndex,pin->bitOrLine,function,static_cast<uint32_t>(timer),etr?4u:static_cast<uint32_t>(signal[2]-'1')});
             }
             if(m_afRoutes.empty())throw std::runtime_error("descriptor has no timer AF routes");
         }
@@ -373,7 +375,7 @@ public:
         auto s=m_clockSignals.lock();if(!m_withCapture || !s || s->stopped || !s->captureDirty)return false;
         if(s->planned || s->prepared)throw std::logic_error("accepted inputs during RCC transaction");
         for(size_t i=0;i<s->timers.size();++i){
-            const auto& current=s->timers[i].model;uint8_t valid=0,levels=0,needed=0;
+            const auto& current=s->timers[i].model;uint8_t valid=0,levels=0,needed=lq_st_timer_uses_etr(&current)?16:0;
             for(unsigned c=0;c<4;++c){const unsigned selection=(current.ccmr[c/2]>>(8*(c%2)))&3;if(selection)needed|=static_cast<uint8_t>(1u<<(selection==2?(c^1):c));}
             for(const auto& route:s->routes){
                 if(route.timer!=i || !(needed&(1u<<route.channel)))continue;

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<chip version="1" name="stm32f405-etr-profile" extends="stm32f405-capture.xml"/>
