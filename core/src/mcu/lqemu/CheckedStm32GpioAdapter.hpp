@@ -7,4 +7,6 @@ namespace lasecsimul::mcu::lqemu {
 // by the fixed-frequency CPU descriptor. RCC/AF/EXTI/NRST are not implemented.
 // Unsupported peripheral accesses fault rather than impersonating a full SoC.
 std::unique_ptr<IMcuAdapter> makeCheckedStm32GpioAdapter(std::span<const uint8_t> descriptor);
+// GPIO plus SYSCFG EXTICR and EXTI interrupt lines 0..15. Still no RCC/AF.
+std::unique_ptr<IMcuAdapter> makeCheckedStm32ExtiAdapter(std::span<const uint8_t> descriptor);
 }

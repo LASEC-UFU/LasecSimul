@@ -26,6 +26,8 @@ public:
         // instant; its commit publishes pin/wakeup changes before resuming CPU.
         std::function<Read(uint32_t,unsigned,uint64_t)> read;
         std::function<void(uint32_t,uint32_t,unsigned,uint64_t)> write;
+        // Accepted input publication, outside native callbacks and Core lock.
+        std::function<void(uint64_t)> beforeRun;
     };
     struct Result {
         int status=0;

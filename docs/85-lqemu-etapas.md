@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO próprio por descritor ligado ao Core; RCC, demais periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI e IRQ por descritor ligados ao Core; RCC, demais periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -10219,3 +10219,52 @@ referência e o aceite do STM32 completo. Não encerra as etapas 0–11 nem as
 pendências de licenças, ciclo de vida ou desempenho. A IP aceita subwords,
 mas a ponte MMIO atual do componente checked continua exigindo 32 bits;
 bit-band de periférico também continua pendente.
+
+### GPIO → SYSCFG/EXTI → NVIC no Core — 21/12/2026
+
+`st_exti` implementa o caminho de interrupções dos GPIOs 0–15: seleção de
+porta pelos quatro EXTICR do SYSCFG, bordas de subida/descida, IMR, SWIER e
+PR com limpeza W1C. A referência de registradores é o capítulo 12 do
+[RM0090](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405-415-stm32f407-417-stm32f427-437-and-stm32f429-439-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf).
+Os sete grupos de IRQ usam nomes e números do descritor; duplicatas,
+grupos ausentes, versões desconhecidas e topologia inválida são recusados.
+As linhas internas 16–22 e o caminho de evento/WFE ainda não são modelados:
+EMR não zero e outros acessos não suportados falham explicitamente.
+
+`makeCheckedStm32ExtiAdapter()` acrescenta os dois módulos ao perfil GPIO,
+mantendo os 51 pinos físicos e o relógio fixo fornecido pelo descritor.
+Uma capacidade C++ privada (`CheckedIrqSource`) evita alterar a ABI dos
+plugins e recompilar todo o Core. O runtime consulta as mudanças antes de
+run/idle, fora do mutex do Scheduler e dos callbacks da CPU. Só amostra os
+níveis finais aceitos pelo solver; não transforma iterações tentativas em
+IRQs. Dirty flags evitam percorrer todos os pads a cada instrução quando
+nada mudou. Um grupo permanece ativo até limpar o último PR correspondente.
+
+O teste real usa uma fonte de tensão ligada a PB1. Firmware ARM configura
+EXTICR, EXTI e NVIC, marca prontidão na SRAM e entra em WFI. Uma subida em
+10.000 ns e uma descida em 20.000 ns devem executar dois handlers, com IPSR
+23 (IRQ externa 7), ler PR=2, limpá-lo e retornar ao WFI. O teste também
+verifica agrupamento, amostragem explícita, ausência de arena e retirada.
+
+A primeira campanha passou a suíte da IP, mas revelou uma falha no leitor
+de metadados antes de carregar a DLL: nome e número da IRQ estavam trocados.
+O formato correto é `periférico, número, nome`. O leitor foi corrigido e
+foram acrescentadas seis recusas de descritores inválidos; logs/código de
+saída e hash do dump inicial são retidos, sem redistribuir o dump.
+
+Passaram **135 casos** na campanha final: 120 regressões anteriores, a suíte
+EXTI com **3.042 checks** e 14 execuções nativas nas taxas 1/1,5/2/2,5/3/Livre,
+com os dois modos de clock a 16 MHz e mais dois casos a 168 MHz racional.
+Os dois alvos independentes do engine (`st_gpio_test` e `st_exti_test`)
+passaram no CTest. O pacote
+`2026-12-21-arm-core-stm32-exti-{campaign.json,evidence.zip}` verifica fontes
+congeladas, artefatos, firmware compilado, logs e os cinco hashes preservados.
+Retém também os dois casos iniciais, incluindo a falha do leitor. Na campanha
+final foram reutilizados **105 objetos**, com o conjunto comum do Core intacto.
+A DLL experimental e o executável de produção preservados continuam iguais.
+
+Continuam pendentes RCC/gating/rebase, NRST, produtores de função alternativa,
+demais periféricos, testes diferenciais e aceite completo do STM32. Esta
+integração não aprova evento/WFE, precisão de ciclos de cada instrução,
+vazão sustentada ou encerramento global/recriação do backend. As etapas
+0–11 continuam em andamento.

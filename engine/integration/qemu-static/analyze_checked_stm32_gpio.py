@@ -1,7 +1,7 @@
 """Audit descriptor GPIO/Core bring-up and retained observations.
 SPDX-License-Identifier: GPL-3.0-or-later
 """
-import argparse,hashlib,json,re,zipfile
+import argparse,hashlib,json,re,struct,zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -12,13 +12,16 @@ def main():
     p.add_argument('--history',action='append',type=Path,default=[])
     p.add_argument('--final',type=Path,required=True)
     p.add_argument('--engine',type=Path,required=True)
+    p.add_argument('--exti',action='store_true')
+    p.add_argument('--dump',type=Path)
     p.add_argument('--output-prefix',type=Path,required=True);a=p.parse_args()
     items={};reports=[];frozen=[];total=0
     for i,path in enumerate([*a.history,a.final]):
         r=json.loads(path.read_text());dist=Path(r['gpioFirmware']['path']).parent
         if not r['passed']:
-            assert len(r['runs'])==2 and r['runs'][0]['passed'] and r['runs'][1]['returncode']==1
-            assert 'value==3' in r['runs'][1]['output'] and not r['runs'][1]['timedOut']
+            assert len(r['runs'])==2 and r['runs'][0]['passed'] and not r['runs'][1]['timedOut']
+            if a.exti:assert r['runs'][1]['returncode']==0xc0000005 and not r['runs'][1]['passed']
+            else:assert r['runs'][1]['returncode']==1 and 'value==3' in r['runs'][1]['output']
         manifest=json.loads((dist/'prebuild-sources.json').read_text());assert manifest==r['sourceBindings']
         members=json.loads((dist/'prebuild-source-members.json').read_text())
         with zipfile.ZipFile(dist/'prebuild-sources.zip') as z:
@@ -26,14 +29,19 @@ def main():
             for name,digest in manifest.items():assert hashlib.sha256(z.read(members[name])).hexdigest()==digest,name
         assert sha(dist/'prebuild-sources.zip')==r['sourceZipSha256']
         if path==a.final:
-            assert r['passed'] and len(r['runs'])==120
+            assert r['passed'] and len(r['runs'])==(135 if a.exti else 120)
             for name,digest in manifest.items():assert sha(name)==digest,name
             for name,digest in r['objects'].items():assert sha(name)==digest,name
-            assert Counter(x['kind'] for x in r['runs'])=={'gpio-ip':1,'gpio':14,'cold':1,'file-mcu':16,'ipc':12,'mcu':18,'continuous':14,'driver':28,'session':14,'scheduler':1,'legacy-mcu':1}
+            counts={'gpio-ip':1,'gpio':14,'cold':1,'file-mcu':16,'ipc':12,'mcu':18,'continuous':14,'driver':28,'session':14,'scheduler':1,'legacy-mcu':1}
+            if a.exti:counts.update({'exti-ip':1,'exti':14})
+            assert Counter(x['kind'] for x in r['runs'])==counts
             wanted={(clock,rate,16000000) for clock in ('legacy','rational') for rate in ('1','1.5','2','2.5','3','0')}
             wanted|={('rational',rate,168000000) for rate in ('0','3')}
             assert {(x['clock'],x['rate'],x['hz']) for x in r['runs'] if x['kind']=='gpio'}==wanted
-        for artifact in [*r['executables'].values(),r['gpioFirmware']]:assert sha(artifact['path'])==artifact['sha256']
+            if a.exti:assert {(x['clock'],x['rate'],x['hz']) for x in r['runs'] if x['kind']=='exti'}==wanted
+        artifacts=[*r['executables'].values(),r['gpioFirmware']]
+        if a.exti:artifacts.append(r['extiFirmware'])
+        for artifact in artifacts:assert sha(artifact['path'])==artifact['sha256']
         assert sha(r['dll'])==r['dllSha256']
         for name,digest in r['preserved'].items():assert sha(name)==digest,name
         before=json.loads((dist/'prebuild-objects.json').read_text())
@@ -49,6 +57,11 @@ def main():
                     assert marker in run['output'] and 'RCU callbacks drained and thread joined; pending=0' in run['output']
                 if run['kind']=='gpio-ip':
                     m=re.search(r'checks=(\d+) failures=0 modes=16 bsrr=set-priority lock=sequence lanes=preserved reset=pads-retained',run['output']);assert m and int(m[1])>500
+                if run['kind']=='exti':
+                    assert f"hz={run['hz']} input=PB1 rise=10000 fall=20000 handlers=2 ipsr=23 pr=2 ack=1 wfi=1 provisional=ignored grouped=last-clear invalid=6 arena=absent leases=retired" in run['output']
+                    assert 'RCU callbacks drained and thread joined; pending=0' in run['output']
+                if run['kind']=='exti-ip':
+                    m=re.search(r'checks=(\d+) failures=0 pins=16 ports=9 masked=pending swier=w1s pr=w1c remap=1 reset=external-retained unsupported=refused',run['output']);assert m and int(m[1])>3000
             items[f'{i}/case-{j}.log']=log.read_bytes()
         for source in dist.glob('*.log'):items[f'{i}/{source.name}']=source.read_bytes()
         for name in ('prebuild-sources.json','prebuild-source-members.json','prebuild-objects.json'):
@@ -62,22 +75,37 @@ def main():
     for i,run in enumerate(engine['runs']):
         log=a.engine.parent/f'run-{i}.log';assert run['returncode']==0 and sha(log)==run['logSha256']
         items[f'engine/run-{i}.log']=log.read_bytes()
-    assert '100% tests passed' in (a.engine.parent/'run-2.log').read_text()
-    engine_exe=a.engine.parent/'build/Release/st_gpio_test.exe'
+    engine_output=(a.engine.parent/'run-2.log').read_text();assert '100% tests passed' in engine_output
+    if a.exti:assert 'st_exti_test' in engine_output and 'st_gpio_test' in engine_output
+    engine_exe=a.engine.parent/('build/Release/st_exti_test.exe' if a.exti else 'build/Release/st_gpio_test.exe')
     items['engine/report.json']=a.engine.read_bytes()
     items['engine/prebuild-sources.json']=(a.engine.parent/'prebuild-sources.json').read_bytes()
+    crash=None
+    if a.exti:
+        assert a.dump;data=a.dump.read_bytes();assert data[:4]==b'MDMP'
+        word=lambda at:struct.unpack_from('<I',data,at)[0]
+        directory=word(12);streams={word(directory+i*12):word(directory+i*12+8) for i in range(word(8))}
+        assert word(streams[6]+8)==0xc0000005
+        at=streams[4];modules=[]
+        for i in range(word(at)):
+            name=word(at+4+i*108+20);modules.append(data[name+4:name+4+word(name)].decode('utf-16le'))
+        assert not any(Path(m).name.lower()=='lqemu-cpu-arm.dll' for m in modules)
+        crash=dict(path=str(a.dump),sha256=sha(a.dump),distributed=False,code='0xc0000005',nativeCpuModuleLoaded=False,modules=modules,
+                   correction='IRQ descriptor records are peripheral index, external line, name; reader columns corrected before full campaign')
+        items['initial-crash.json']=(json.dumps(crash,indent=2)+'\n').encode()
     items['analyzer.py']=Path(__file__).read_bytes()
     archive=a.output_prefix.with_name(a.output_prefix.name+'-evidence.zip')
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
         for name,data in items.items():z.writestr(name,data)
-    result=dict(passed=True,finalCases=120,gpioNativeCases=14,regressions=105,retainedCases=total,reports=reports,localFrozenInputs=frozen,
+    result=dict(passed=True,finalCases=135 if a.exti else 120,gpioNativeCases=14,extiNativeCases=14 if a.exti else 0,regressions=105,retainedCases=total,reports=reports,localFrozenInputs=frozen,
+                initialCrash=crash,
                 standaloneEngine=dict(passed=True,path=str(engine_exe),sha256=sha(engine_exe),frozenInputsMatchCore=True),
                 archive=archive.name,archiveSha256=sha(archive),members={n:hashlib.sha256(b).hexdigest() for n,b in items.items()},
-                limitations=['Explicit C++ GPIO-only bring-up profile; no full STM32 SoC/catalog/UI acceptance',
-                             'Fixed-frequency descriptor clock supplied externally; RCC/gating, AF producers, EXTI and NRST remain',
+                limitations=['Explicit C++ GPIO/EXTI bring-up profile; no full STM32 SoC/catalog/UI acceptance' if a.exti else 'Explicit C++ GPIO-only bring-up profile; no full STM32 SoC/catalog/UI acceptance',
+                             'Fixed-frequency descriptor clock supplied externally; RCC/gating, AF producers, NRST, internal EXTI lines and event/WFE remain' if a.exti else 'Fixed-frequency descriptor clock supplied externally; RCC/gating, AF producers, EXTI and NRST remain',
                              'Core MMIO currently requires 32-bit accesses; native peripheral bit-band remains',
                              'No differential-reference, restart/unload, license or sustained throughput acceptance'])
     a.output_prefix.with_name(a.output_prefix.name+'-campaign.json').write_text(json.dumps(result,indent=2)+'\n')
-    print(json.dumps(dict(passed=True,finalCases=120,retainedCases=total,archiveBytes=archive.stat().st_size)))
+    print(json.dumps(dict(passed=True,finalCases=result['finalCases'],retainedCases=total,archiveBytes=archive.stat().st_size)))
 
 if __name__=='__main__':main()

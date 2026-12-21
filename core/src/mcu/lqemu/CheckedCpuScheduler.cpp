@@ -149,6 +149,7 @@ void CheckedCpuScheduler::step()
         if(horizon>maximumNs)throw std::overflow_error("checked CPU timeline exhausted");
         arm(horizon);return;
     }
+    if(m_board.beforeRun)m_board.beforeRun(now);
     if(m_sleeping){
         LqCpuIdleResult idle{};const int status=m_cpu.idle(budget,idle);
         if(!status){account(idle.cycles,0,budget);m_sleeping=!idle.wakeup;arm(edgeNs(0));return;}

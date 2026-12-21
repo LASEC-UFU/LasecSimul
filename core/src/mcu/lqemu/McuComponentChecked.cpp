@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "mcu/McuComponent.hpp"
 #include "CheckedCpuScheduler.hpp"
+#include "CheckedIrqSource.hpp"
 #include <cerrno>
 #include <chrono>
 #include <thread>
 namespace lasecsimul::mcu {
 class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     McuComponent& m_owner;CheckedFirmware m_image;
+    lqemu::CheckedIrqSource* m_irqSource;
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_failed{false};
     bool m_reading=false;
@@ -38,7 +40,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     }
 public:
     CheckedRuntime(McuComponent& owner,CheckedFirmware image)
-        :m_owner(owner),m_image(std::move(image)),
+        :m_owner(owner),m_image(std::move(image)),m_irqSource(dynamic_cast<lqemu::CheckedIrqSource*>(owner.m_adapter.get())),
          m_driver(owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,{
             [this](uint32_t address,unsigned size,uint64_t at){
                 if(size!=4 || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module reads");
@@ -63,6 +65,12 @@ public:
                     module->writeRegisterAt(address,value,at);m_owner.collectSpiWireLocked(*module);
                 }
                 afterIo(at);
+            },[this](uint64_t at){
+                if(!m_irqSource)return;
+                std::vector<lqemu::CheckedIrqSource::CheckedIrq> changes;
+                {std::lock_guard lock(m_owner.m_callbackState->mutex);changes=m_irqSource->sampleCheckedIrqs(at);}
+                for(const auto& irq:changes){const int status=m_driver.session().setIrq(irq.line,irq.level);
+                    if(status)throw std::runtime_error("checked adapter IRQ failed: "+std::to_string(status));}
             }},[this](const lqemu::CheckedCpuScheduler::Result& result){
                 publishPosition(m_driver.positionNs());m_running.store(false,std::memory_order_release);
                 m_failed.store(result.status!=0 || (result.hasStop && result.stop==LQ_STOP_FAULT),std::memory_order_release);
