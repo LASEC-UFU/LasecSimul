@@ -8365,3 +8365,39 @@ diminuíram. A tabela pública TCG, rollback/recriação, demais dispositivos e
 aceite global das velocidades continuam pendentes. Fatores de velocidade
 mudam a relação tempo virtual/tempo real, mantendo timestamps e ordem dos
 gráficos, para MCU/FPGA/CLP; não mudam o clock nominal do chip.
+
+### 21/12/2026 — limitador do timer e contadores grandes
+
+A campanha `arm-core-ptimer-wide-campaign.json`, conferida por
+`analyze_owned_ptimer_ranges.py`, amplia o contador próprio anterior. Foi
+reproduzida uma divergência sem icount/qtest: o contador aplicava o mínimo
+de 10 us ao prazo final. A interface de referência reduz a frequência por
+um período inteiro efetivo, com truncamento, antes de calcular o prazo e
+a leitura. Por exemplo, sete períodos efetivos de 1.428 ns dão 9.996 ns,
+não 10.000 ns. O cálculo e o getter foram corrigidos juntos.
+
+Outra divergência apareceu com contagem fracionária longa: a divisão exata
+de 128 bits podia produzir um contador diferente do arredondamento
+conservador da interface nativa, entrando indevidamente no período zero.
+O getter agora quantiza o divisor para a precisão observável dessa interface,
+mantendo os produtos de duração e a checagem de overflow em largura ampla.
+
+Resultados com fontes congeladas antes do build/execução:
+
+- **144 cenários sem icount/qtest**, **3.385 linhas idênticas** à referência;
+- **240 cenários grandes**, **1.921 linhas idênticas**, incluindo contadores
+  inteiros até 2^52 e frequências fracionárias em faixas representáveis;
+- **576 casos básicos** e os **144 cenários/4.311 linhas** anteriores passam;
+- controles que removem o limitador do getter ou a precisão conservadora
+  produzem divergência e são detectados pela comparação completa;
+- **oito checks da política própria de overflow**: duração/soma de origem
+  fora de int64 não agenda prazo; o wrap acima de uint64 cancela o timer;
+- restore **v2 e v3**, CPU real, dois relógios e encerramento RCU/TCG passam.
+
+A matriz grande evita overflow assinado da multiplicação fracionária da
+referência; os checks de overflow validam o contrato próprio, sem usar
+comportamento indefinido nativo como oráculo. O aceite não cobre todo o
+domínio de entrada. Restam intervalos sub-nanosegundo truncados a zero,
+migração nativa geral, estágio/build da biblioteca completa e auditoria.
+As observações divergentes anteriores são mantidas. Não há alteração nos
+binários de produção, nas **247 pendências** nem no aceite global de velocidade.

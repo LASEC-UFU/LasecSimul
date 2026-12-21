@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "basicCases": 576,
+  "transactionScenarios": 144,
+  "hostLimitedScenarios": 144,
+  "wideScenarios": 240,
+  "ownedOverflowCases": 8,
+  "controlsDetected": [
+    "host-limit",
+    "wide-precision"
+  ],
+  "reports": {
+    "wide-final-baseline": "b974ac961b287c708199b5322e7fdac1b2719d225ce3aab9fc60ff5bcbf26185",
+    "wide-final-trace": "330a7dd72ab6842280ef5bdb9ccd6fb851918002ad39bd696a6d929e77fdf7df",
+    "wide-final-host": "1a3d8bb4d51f6066d4b5a1c4ab752ac8f7266fb9d54a3a6954861e851874cb10",
+    "wide-final-range": "4d00dd392d6ce1eb1982213c41bf81b1c1f4d0667709f37c26324a482cd1f6d4",
+    "wide-final-host-control": "cd4d52a9cc0030d17e1ecfb6a3ad5d186adc358b7c7feb37bcf043c6f40c5f42",
+    "wide-final-range-control": "833c393bb5f95721fb956606a95b4f2ef552315162b113d34bad9cda0dae3d48",
+    "final-reference": "abbc73b5391d3c8c9bec465b9a9c1ac34eed26b1c52b6dc300b438b49b3ab13f",
+    "host-first-reference": "77cd35de8c0bd62c87cec4015b5eddb94da5248f4cc0fac334810aa8ec7e6a23",
+    "range-first-reference": "20bf31be05c50dac8d9d5d06e283069e22f87c03afef34316e67f3593918cdc5",
+    "host-first-owned": "ec003b1adce7d72e493c42d654a33d46a6956d922b10b72f560fb954814d0c5c",
+    "range-first-owned": "898eaaf729c1a002ebe6be8df112aa4daf4c05bbe28ff3647e21e86604df028b",
+    "wide-core": "58441d2438e6de4dd11cafe3855de0ba17ea1430cf6e716fc206360f013a3dec",
+    "wide-state": "5dc54af23bcd1b1042e2480a6cee69ad085a55a1ee0ea783c25a80137758f4d8",
+    "wide-safety": "29452abdd5b00dd6904f822e679154c211f4dc69e45b2142ebf02eb3bd78c536"
+  },
+  "implementationSha256": "cacb912cd439c5190cb35b7a53a02933c8af4ccc1465e6c1c8a9229aa2000877",
+  "analyzerSha256": "5a2cb533f2c6f7e0683fc645488cd114b8d89ce7291048f061bb1e045fa9c74e",
+  "scope": "Private MCU timer: observed host limiter and representable wide integer/fractional domains, two real Core restore paths/two clock modes. Wide matrix deliberately excludes reference signed fractional overflow. No full input-domain proof, general native migration, production replacement, speed acceptance or license clearance."
+}

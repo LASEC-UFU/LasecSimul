@@ -944,3 +944,21 @@ da limitação de frequência sem icount/qtest, migração nativa geral e instal
 na biblioteca completa. A precisão ampla da divisão de 128 bits também não
 implica equivalência a todos os arredondamentos da referência. A base de
 produção e as 247 pendências de auditoria permanecem iguais.
+
+`analyze_owned_ptimer_ranges.py` amplia a campanha: 144 cenários sem
+icount/qtest, 240 cenários com contadores/períodos grandes representáveis e
+oito verificações de segurança de overflow. O limitador de frequência ajusta
+o período inteiro antes de multiplicar pelo contador; aplicar um mínimo ao
+prazo final não conserva a interface. O getter reproduz a precisão conservadora
+da divisão de referência, inclusive ao decidir a permanência em zero. Os dois
+defeitos são detectados por controles com fontes alteradas somente na cópia
+isolada. A regressão de 576 casos e os 144 traces originais passam, assim como
+restore v2 e v3 reais nos dois relógios. Essa campanha substitui a limitação
+anterior para os casos observados, sem alegar prova de todo o domínio.
+
+Os cenários grandes evitam o overflow assinado da multiplicação fracionária
+na referência. A política própria recusa agendamento quando a duração ou a
+soma com a origem não cabem em int64, e cancela o incremento de wrap que não
+cabe em uint64. Esses oito checks não usam comportamento indefinido nativo
+como oráculo. Períodos sub-nanosegundo com intervalo truncado a zero, migração
+nativa geral e build/auditoria da biblioteca completa continuam pendentes.

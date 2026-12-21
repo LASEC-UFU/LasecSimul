@@ -21,9 +21,17 @@ struct ptimer_state {
     bool in_transaction, need_reload;
 };
 
+/* Keep the host-rate limiter in period units, including integer truncation.
+ * Applying a minimum to the final timeout changes both deadline and count. */
+static bool owned_host_limited(ptimer_state *s, uint64_t count)
+{
+    return count && s->enabled==1 && !icount_enabled() && !qtest_enabled() &&
+           (__uint128_t)count*s->period<10000;
+}
 static bool owned_duration(ptimer_state *s, uint64_t count, int64_t *ns)
 {
     __uint128_t duration=(__uint128_t)count*s->period+(((__uint128_t)count*s->period_frac)>>32);
+    if(owned_host_limited(s,count)) duration=(10000/count)*count;
     if(duration>INT64_MAX) return false;
     *ns=duration;return true;
 }
@@ -32,6 +40,19 @@ static void owned_cancel(ptimer_state *s)
     timer_del(s->timer);s->enabled=0;s->need_reload=false;
 }
 static void owned_notify(ptimer_state *s) { s->callback(s->callback_opaque); }
+static __uint128_t owned_read_quotient(uint64_t remaining, __uint128_t period)
+{
+    /* Match the observable conservative 64-bit precision of the interface.
+     * Full 128-bit division can round a large fractional count differently
+     * and incorrectly enter the zero-wrap slot. Round the divisor upward
+     * to the precision available when scaling the remaining integer time. */
+    uint64_t largest=MAX(remaining,(uint64_t)(period>>32));
+    unsigned spare=__builtin_clzll(largest);
+    if(spare>=32) return ((__uint128_t)remaining<<32)/period;
+    uint64_t quantum=UINT64_C(1)<<(32-spare);
+    __uint128_t rounded=(period+quantum-1)/quantum;
+    return ((__uint128_t)remaining<<spare)/rounded;
+}
 static void owned_reload(ptimer_state *s, bool expiration, bool add_wrap)
 {
     unsigned policy=s->policy_mask;
@@ -53,7 +74,6 @@ static void owned_reload(ptimer_state *s, bool expiration, bool add_wrap)
     if(!count) {owned_cancel(s);return;}
     int64_t interval;
     if(!owned_duration(s,count,&interval)) {owned_cancel(s);return;}
-    if(s->enabled==1 && !icount_enabled() && !qtest_enabled() && interval<10000) interval=10000;
     if(s->next_event<0 || interval>INT64_MAX-s->next_event) {owned_cancel(s);return;}
     s->last_event=s->next_event;s->next_event+=interval;
     timer_mod(s->timer,s->next_event);
@@ -80,9 +100,9 @@ uint64_t ptimer_get_count(ptimer_state *s)
     if(now>=s->next_event) return
         !!((s->policy_mask&PTIMER_POLICY_NO_COUNTER_ROUND_DOWN) && now!=s->last_event);
     __uint128_t period=((__uint128_t)s->period<<32)|s->period_frac;
+    if(owned_host_limited(s,s->delta)) period=(__uint128_t)(10000/s->delta)<<32;
     if(!period) return 0;
-    __uint128_t left=(__uint128_t)(s->next_event-now)<<32;
-    __uint128_t count=left/period;
+    __uint128_t count=owned_read_quotient(s->next_event-now,period);
     if((s->policy_mask&PTIMER_POLICY_WRAP_AFTER_ONE_PERIOD) &&
        s->enabled==1 && s->delta==s->limit &&
        count==(__uint128_t)s->limit+(now==s->last_event)) return 0;

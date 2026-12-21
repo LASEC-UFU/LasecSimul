@@ -23,9 +23,16 @@ def main():
     for n in ('build','dist','acceptance','inventory','output'):parser.add_argument('--'+n,type=Path,required=True)
     parser.add_argument('--reference',action='store_true')
     parser.add_argument('--trace',action='store_true')
-    parser.add_argument('--fault',choices=('none','rounding','fraction','transaction'),default='none')
+    parser.add_argument('--host-timer',action='store_true',help='Trace with qtest/icount disabled')
+    parser.add_argument('--range-trace',action='store_true')
+    parser.add_argument('--safety',action='store_true',help='Owned overflow policy, without native oracle')
+    parser.add_argument('--fault',choices=('none','rounding','fraction','transaction','host-limit','wide-precision'),default='none')
     parser.add_argument('--only',default='')
     args=parser.parse_args();base=args.build.resolve();dist=args.dist.resolve()
+    if args.range_trace or args.safety:args.trace=True
+    assert not args.safety or not (args.reference or args.range_trace or args.host_timer)
+    assert not (args.range_trace and args.host_timer)
+    assert not args.host_timer or args.trace
     accepted=json.loads(args.acceptance.read_text());inventory=json.loads(args.inventory.read_text())
     identities={n:sha(base/n) for n in ('qemu-system-arm.exe','lqemu-arm.dll')}
     assert accepted['passed'] and sha(args.inventory)==accepted['inventorySha256']
@@ -38,7 +45,8 @@ def main():
     original=(Path(native['directory'])/native['file']).resolve()
     assert sha(original)==inventory['sources']['hw/core/ptimer.c']['sha256']
     source=original if args.reference else ROOT/'engine/cpu/tcg/ptimer_owned.c'
-    trace=Path(__file__).with_name('ptimer-transaction-trace.c')
+    trace=Path(__file__).with_name('ptimer-range-trace.c' if args.range_trace else 'ptimer-transaction-trace.c')
+    if args.safety:trace=Path(__file__).with_name('ptimer-safety-test.c')
     main_source=trace if args.trace else fixture
     stdio=Path(__file__).with_name('ptimer-contract-stdio.c')
     owned_header=ROOT/'engine/cpu/tcg/ptimer_owned.h'
@@ -51,6 +59,8 @@ def main():
             'rounding':('&& now!=s->last_event) ++count;','&& false) ++count;'),
             'fraction':('s->period=ns;s->period_frac=fraction;','s->period=ns;s->period_frac=0;'),
             'transaction':('if(s->enabled) {s->need_reload=true;}','if(s->enabled) {s->next_event=qemu_clock_get_ns(QEMU_CLOCK_VIRTUAL);s->need_reload=true;}'),
+            'host-limit':('if(owned_host_limited(s,s->delta))','if(false)'),
+            'wide-precision':('owned_read_quotient(s->next_event-now,period)','((__uint128_t)(s->next_event-now)<<32)/period'),
         }
         old,new=edits[args.fault];text=source.read_text();assert old in text
         source=dist/'fault-ptimer.c';source.write_text(text.replace(old,new));frozen[source]=source.read_bytes()
@@ -80,11 +90,15 @@ def main():
     assert cases, 'no contract cases matched'
     def execute(case):
         command=[str(exe)] if args.trace else [str(exe),'-p',case];timed=False
-        try:run=subprocess.run(command,capture_output=True,text=True,timeout=3)
+        environment=os.environ.copy()
+        environment['LQ_PTIMER_HOST_TIMER']='1' if args.host_timer else '0'
+        try:run=subprocess.run(command,capture_output=True,text=True,timeout=3,env=environment)
         except subprocess.TimeoutExpired as error:
             def decoded(v):return v.decode(errors='replace') if isinstance(v,bytes) else v or ''
             run=subprocess.CompletedProcess(command,-1,decoded(error.stdout),decoded(error.stderr));timed=True
-        passed=run.returncode==0 and not timed and (('PTIMER_TRACE_DONE cases=144' in run.stdout) if args.trace else bool(re.search(r'^1\.\.1$',run.stdout,re.M)) and ('ok 1 '+case) in run.stdout)
+        marker=bool(re.search(r'^PTIMER_RANGE_DONE cases=[1-9][0-9]*$',run.stdout,re.M)) if args.range_trace else 'PTIMER_TRACE_DONE cases=144' in run.stdout
+        if args.safety:marker='PTIMER_SAFETY_DONE cases=8' in run.stdout
+        passed=run.returncode==0 and not timed and (marker if args.trace else bool(re.search(r'^1\.\.1$',run.stdout,re.M)) and ('ok 1 '+case) in run.stdout)
         return dict(case=case,passed=passed,returncode=run.returncode,timedOut=timed,stdout=run.stdout,stderr=run.stderr)
     runs=[]
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -98,7 +112,7 @@ def main():
     with zipfile.ZipFile(snapshot,'w',zipfile.ZIP_DEFLATED) as z:
         for i,(p,data) in enumerate(frozen.items()):z.writestr(str(i)+'/'+p.name,data)
     failures=[r for r in runs if not r['passed']]
-    result=dict(passed=not failures,reference=args.reference,fault=args.fault,traceMode=args.trace,traceEquivalenceNotChecked=args.trace,only=args.only,cases=len(cases),failed=len(failures),runs=runs,
+    result=dict(passed=not failures,reference=args.reference,fault=args.fault,hostTimer=args.host_timer,rangeTrace=args.range_trace,safety=args.safety,traceMode=args.trace,traceEquivalenceNotChecked=args.trace and not args.safety,only=args.only,cases=len(cases),failed=len(failures),runs=runs,
                 sourceBindings={str(p):hashlib.sha256(data).hexdigest() for p,data in frozen.items()},
                 sourceSnapshot=str(snapshot),sourceSnapshotSha256=sha(snapshot),baseIdentity=identities,
                 baseUnchanged=True,acceptedInventorySha256=sha(args.inventory),acceptanceSha256=sha(args.acceptance),

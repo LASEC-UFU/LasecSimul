@@ -59,7 +59,8 @@ static void scenario(unsigned policy,unsigned variant)
 }
 int main(void)
 {
-    setvbuf(stdout,NULL,_IONBF,0);qtest_allowed=true;
+    setvbuf(stdout,NULL,_IONBF,0);
+    qtest_allowed=g_strcmp0(g_getenv("LQ_PTIMER_HOST_TIMER"),"1")!=0;
     for(unsigned i=0;i<QEMU_CLOCK_MAX;++i) main_loop_tlg.tl[i]=g_new0(QEMUTimerList,1);
     unsigned cases=0;
     for(unsigned p=0;p<64;++p) {
