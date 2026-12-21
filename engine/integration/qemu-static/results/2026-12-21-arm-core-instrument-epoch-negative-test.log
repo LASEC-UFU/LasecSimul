@@ -1,0 +1,187 @@
+UpdateCTestConfiguration  from :C:/SourceCode/LasecSimul/core/build/DartConfiguration.tcl
+Test project C:/SourceCode/LasecSimul/core/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 60
+    Start 60: simulide_sources_meters
+
+60: Test command: C:\SourceCode\LasecSimul\core\build\Release\simulide_sources_meters_test.exe
+60: Working Directory: C:/SourceCode/LasecSimul/core/build
+60: Test timeout computed to be: 10000000
+60: OK: Battery: divisor 1ohm interno + 9ohm externo da 9V no terminal
+60: OK: Battery: current() = -1A (fornecendo energia pro loop)
+60: OK: Rail: pino forcado em 3.3V sem segundo terminal explicito
+60: OK: Rail: current() = -3.3mA (fornecendo pra carga)
+60: OK: FixedVolt ligado: forca 5V
+60: OK: FixedVolt ligado: current() = -5mA (5V/1k pra carga)
+60: OK: FixedVolt desligado: pino flutua, resolvido em 0V pelo solver
+60: OK: FixedVolt desligado: current() = 0 (sem contribuicao real)
+60: OK: VoltSource: value=7V dentro de [0,10] aplicado ao pino
+60: OK: VoltSource: current() = -7mA (7V/1k pra carga)
+60: OK: CurrSource: 10mA por 1k produz 10V (Ohm)
+60: OK: CurrSource: current() = -10mA (constante, independente da carga)
+60: [info] Csource VCCS: Vs1=2.000000 Vs2=0.000000 (esperado ~2V de diferenca)
+60: OK: Csource (VCCS): 2V de controle * gain 0.01 * 100ohm = 2V na saida
+60: OK: Csource: current() = -20mA (gain*Vcontrol fornecida pra carga)
+60: OK: Ampmeter: 10V/1k produz ~10mA na malha
+60: OK: Ampmeter: outPin reflete a corrente medida como tensao analogica
+60: OK: Ampmeter: current() = +10mA (lPin->rPin, mesmo valor de outPin)
+60: OK: Ampmeter: aceita escala exibida em mA sem alterar a corrente do circuito
+60: OK: Ampmeter: escala exibida nao altera a medida fisica em ampères
+60: OK: Ampmeter: resistor da malha muda para 1M
+60: OK: Ampmeter: 10V/1M = 10uA
+60: OK: Ampmeter: resistor da malha muda para 2M
+60: OK: Ampmeter: leitura acompanha a solução nova (10V/2M = 5uA), sem ficar congelada
+60: OK: Ampmeter: outPin acompanha a leitura nova
+60: [info] Clock: v0=0.000 v1=5.000 apos avancar 600us (half-period=500us)
+60: OK: Clock: alterna de estado apos meio periodo (auto-agendado via Scheduler)
+60: OK: Clock: current() = -5mA no nivel alto (5V/1k pra carga)
+60: OK: WaveGen: setProperty aceita waveType=Square
+60: [info] WaveGen square (1a amostra): V_out=2.500000
+60: OK: WaveGen: onda quadrada na 1a amostra fica no nivel alto (2.5V)
+60: OK: WaveGen: current() = -2.5mA no nivel alto
+60: [info] fontes: settled=13 next=10000 nextHard=18446744073709551615
+60: OK: WaveGen/Clock: Scheduler relata os horizontes no teto do lockstep
+60: OK: WaveGen/Clock: a proxima amostra continua no horizonte de entrada
+60: OK: WaveGen/Clock: amostras e bordas de fonte nao limitam o horizonte rigido do lockstep
+60: OK: Oscope: todas as propriedades declaradas são hidratadas genericamente ao reabrir
+60: OK: Oscope: referência desconectada mantém compatibilidade e mede em relação ao GND
+60: OK: Oscope: getState() devolve pelo menos o cabecalho (4 doubles + contagem)
+60: OK: Oscope: telemetria periodica devolve so as leituras atuais, nunca o historico inteiro
+60: OK: Oscope: canal mede diferencialmente 3.3V - referência 1.3V = 2.0V
+60: OK: Oscope: contagem de amostras satura na capacidade do ring buffer (nunca excede, mesmo apos muitas voltas)
+60: OK: Oscope: telemetria da janela expõe contadores no mesmo snapshot do histórico
+60: OK: Oscope: amostras geradas são contabilizadas no buffer, sobrescritas ou limpas pelo reset
+60: OK: Oscope: telemetria informa tamanho do buffer e intervalo real
+60: OK: Oscope: a execucao com tempo monotono nao registra reset do relogio virtual
+60: OK: Oscope: a execucao sem restauracao nao registra reset explicito do historico
+60: OK: Oscope: timestamps do historico avancam em ordem cronologica (tempo SIMULADO real)
+60: OK: Oscope: timestamp mais recente > timestamp mais antigo ainda no buffer
+60: OK: Oscope: histórico preserva a leitura diferencial de 2.0V
+60: [info] Oscope: 8192 amostras, timestamps [74130000 .. 483680000] ns (passo nominal 60000ns)
+60: OK: Oscope convencional: G sobre o resistor de um laço sem terra mede 4,8 V (antes: grupo singular, 0 V)
+60: OK: Oscope convencional: laço continua com 19,2 mA
+60: OK: Oscope diferencial: a propriedade Entrada é hidratada ao reabrir
+60: OK: Oscope diferencial: CH1 (1+ - 1-) = 4,8 V sobre 250 ohm do laço flutuante
+60: OK: Oscope diferencial: CH2 (2+ - 2-) = 19,2 V sobre 1 kohm, ao mesmo tempo
+60: OK: Oscope diferencial: colunas 3 e 4 ficam em 0
+60: OK: Oscope: em regime DC o histórico continua sendo preenchido com o nível (amostra e retém)
+60: OK: Oscope diferencial: laço continua com 19,2 mA
+60: OK: Oscope: nome digitado no CH1 observa o Tunnel SIGNAL sem fio visual
+60: OK: Oscope: lista deFALHOU: LogicAnalyzer: reinício não entrega timestamps da época anterior como dados atuais
+60: 
+60: 1 teste(s) FALHARAM.
+60:  túneis é propriedade persistente normalizada por canal
+60: OK: Oscope: fio físico no CH1 tem prioridade sobre o nome de túnel
+60: OK: Oscope: remover fio físico reativa automaticamente o túnel digitado
+60: OK: LogicAnalyzer: getState() devolve o cabecalho vetorial V2
+60: OK: LogicAnalyzer: telemetria periodica devolve so o mask atual
+60: OK: LogicAnalyzer: bitmask mais recente marca ch0 em alto (5V > limiar de 2.5V)
+60: OK: LogicAnalyzer: payload declara magic LAV2
+60: OK: LogicAnalyzer: payload declara versao 2 e oito canais escalares legados
+60: OK: LogicAnalyzer: gravou pelo menos uma amostra por rodada de avanco de tempo
+60: OK: LogicAnalyzer: timestamps do historico avancam em tempo simulado real
+60: OK: LogicAnalyzer: primeiro canal empacotado no historico reflete nivel alto
+60: OK: LogicAnalyzer: captura recomeça sem esperar alcançar o tempo da execução anterior
+60: OK: Histerese: 0V (abaixo dos dois limiares) comeca em baixo
+60: OK: Histerese: 3.5V (> limiar de subida 3.0V) vai para alto
+60: OK: Histerese: 2.5V (zona morta entre 2.0V e 3.0V) MANTEM alto, nao cai
+60: OK: Histerese: 1.5V (< limiar de queda 2.0V) vai para baixo
+60: OK: Histerese: 2.5V de novo (zona morta), agora vindo de baixo, MANTEM baixo
+1/1 Test #60: simulide_sources_meters ..........***Failed    0.11 sec
+OK: Battery: divisor 1ohm interno + 9ohm externo da 9V no terminal
+OK: Battery: current() = -1A (fornecendo energia pro loop)
+OK: Rail: pino forcado em 3.3V sem segundo terminal explicito
+OK: Rail: current() = -3.3mA (fornecendo pra carga)
+OK: FixedVolt ligado: forca 5V
+OK: FixedVolt ligado: current() = -5mA (5V/1k pra carga)
+OK: FixedVolt desligado: pino flutua, resolvido em 0V pelo solver
+OK: FixedVolt desligado: current() = 0 (sem contribuicao real)
+OK: VoltSource: value=7V dentro de [0,10] aplicado ao pino
+OK: VoltSource: current() = -7mA (7V/1k pra carga)
+OK: CurrSource: 10mA por 1k produz 10V (Ohm)
+OK: CurrSource: current() = -10mA (constante, independente da carga)
+[info] Csource VCCS: Vs1=2.000000 Vs2=0.000000 (esperado ~2V de diferenca)
+OK: Csource (VCCS): 2V de controle * gain 0.01 * 100ohm = 2V na saida
+OK: Csource: current() = -20mA (gain*Vcontrol fornecida pra carga)
+OK: Ampmeter: 10V/1k produz ~10mA na malha
+OK: Ampmeter: outPin reflete a corrente medida como tensao analogica
+OK: Ampmeter: current() = +10mA (lPin->rPin, mesmo valor de outPin)
+OK: Ampmeter: aceita escala exibida em mA sem alterar a corrente do circuito
+OK: Ampmeter: escala exibida nao altera a medida fisica em ampères
+OK: Ampmeter: resistor da malha muda para 1M
+OK: Ampmeter: 10V/1M = 10uA
+OK: Ampmeter: resistor da malha muda para 2M
+OK: Ampmeter: leitura acompanha a solução nova (10V/2M = 5uA), sem ficar congelada
+OK: Ampmeter: outPin acompanha a leitura nova
+[info] Clock: v0=0.000 v1=5.000 apos avancar 600us (half-period=500us)
+OK: Clock: alterna de estado apos meio periodo (auto-agendado via Scheduler)
+OK: Clock: current() = -5mA no nivel alto (5V/1k pra carga)
+OK: WaveGen: setProperty aceita waveType=Square
+[info] WaveGen square (1a amostra): V_out=2.500000
+OK: WaveGen: onda quadrada na 1a amostra fica no nivel alto (2.5V)
+OK: WaveGen: current() = -2.5mA no nivel alto
+[info] fontes: settled=13 next=10000 nextHard=18446744073709551615
+OK: WaveGen/Clock: Scheduler relata os horizontes no teto do lockstep
+OK: WaveGen/Clock: a proxima amostra continua no horizonte de entrada
+OK: WaveGen/Clock: amostras e bordas de fonte nao limitam o horizonte rigido do lockstep
+OK: Oscope: todas as propriedades declaradas são hidratadas genericamente ao reabrir
+OK: Oscope: referência desconectada mantém compatibilidade e mede em relação ao GND
+OK: Oscope: getState() devolve pelo menos o cabecalho (4 doubles + contagem)
+OK: Oscope: telemetria periodica devolve so as leituras atuais, nunca o historico inteiro
+OK: Oscope: canal mede diferencialmente 3.3V - referência 1.3V = 2.0V
+OK: Oscope: contagem de amostras satura na capacidade do ring buffer (nunca excede, mesmo apos muitas voltas)
+OK: Oscope: telemetria da janela expõe contadores no mesmo snapshot do histórico
+OK: Oscope: amostras geradas são contabilizadas no buffer, sobrescritas ou limpas pelo reset
+OK: Oscope: telemetria informa tamanho do buffer e intervalo real
+OK: Oscope: a execucao com tempo monotono nao registra reset do relogio virtual
+OK: Oscope: a execucao sem restauracao nao registra reset explicito do historico
+OK: Oscope: timestamps do historico avancam em ordem cronologica (tempo SIMULADO real)
+OK: Oscope: timestamp mais recente > timestamp mais antigo ainda no buffer
+OK: Oscope: histórico preserva a leitura diferencial de 2.0V
+[info] Oscope: 8192 amostras, timestamps [74130000 .. 483680000] ns (passo nominal 60000ns)
+OK: Oscope convencional: G sobre o resistor de um laço sem terra mede 4,8 V (antes: grupo singular, 0 V)
+OK: Oscope convencional: laço continua com 19,2 mA
+OK: Oscope diferencial: a propriedade Entrada é hidratada ao reabrir
+OK: Oscope diferencial: CH1 (1+ - 1-) = 4,8 V sobre 250 ohm do laço flutuante
+OK: Oscope diferencial: CH2 (2+ - 2-) = 19,2 V sobre 1 kohm, ao mesmo tempo
+OK: Oscope diferencial: colunas 3 e 4 ficam em 0
+OK: Oscope: em regime DC o histórico continua sendo preenchido com o nível (amostra e retém)
+OK: Oscope diferencial: laço continua com 19,2 mA
+OK: Oscope: nome digitado no CH1 observa o Tunnel SIGNAL sem fio visual
+OK: Oscope: lista deFALHOU: LogicAnalyzer: reinício não entrega timestamps da época anterior como dados atuais
+
+1 teste(s) FALHARAM.
+ túneis é propriedade persistente normalizada por canal
+OK: Oscope: fio físico no CH1 tem prioridade sobre o nome de túnel
+OK: Oscope: remover fio físico reativa automaticamente o túnel digitado
+OK: LogicAnalyzer: getState() devolve o cabecalho vetorial V2
+OK: LogicAnalyzer: telemetria periodica devolve so o mask atual
+OK: LogicAnalyzer: bitmask mais recente marca ch0 em alto (5V > limiar de 2.5V)
+OK: LogicAnalyzer: payload declara magic LAV2
+OK: LogicAnalyzer: payload declara versao 2 e oito canais escalares legados
+OK: LogicAnalyzer: gravou pelo menos uma amostra por rodada de avanco de tempo
+OK: LogicAnalyzer: timestamps do historico avancam em tempo simulado real
+OK: LogicAnalyzer: primeiro canal empacotado no historico reflete nivel alto
+OK: LogicAnalyzer: captura recomeça sem esperar alcançar o tempo da execução anterior
+OK: Histerese: 0V (abaixo dos dois limiares) comeca em baixo
+OK: Histerese: 3.5V (> limiar de subida 3.0V) vai para alto
+OK: Histerese: 2.5V (zona morta entre 2.0V e 3.0V) MANTEM alto, nao cai
+OK: Histerese: 1.5V (< limiar de queda 2.0V) vai para baixo
+OK: Histerese: 2.5V de novo (zona morta), agora vindo de baixo, MANTEM baixo
+
+
+0% tests passed, 1 tests failed out of 1
+
+Label Time Summary:
+hermetic    =   0.11 sec*proc (1 test)
+
+Total Test time (real) =   0.14 sec
+
+The following tests FAILED:
+	 60 - simulide_sources_meters (Failed)                  hermetic
+Errors while running CTest

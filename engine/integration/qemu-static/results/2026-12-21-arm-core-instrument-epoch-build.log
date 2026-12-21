@@ -1,0 +1,11 @@
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  lasecsimul_test_common.vcxproj -> C:\SourceCode\LasecSimul\core\build\lasecsimul_test_common.dir\Release\lasecsimul_test_common.lib
+  simulide_sources_meters_test.cpp
+  simulide_sources_meters_test.vcxproj -> C:\SourceCode\LasecSimul\core\build\Release\simulide_sources_meters_test.exe
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  Scheduler.cpp
+  logic_analyzer_vector_test.cpp
+  Generating Code...
+  logic_analyzer_vector_test.vcxproj -> C:\SourceCode\LasecSimul\core\build\Release\logic_analyzer_vector_test.exe

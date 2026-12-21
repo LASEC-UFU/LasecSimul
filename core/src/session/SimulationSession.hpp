@@ -185,7 +185,7 @@ struct TelemetryFrameSnapshot {
     std::vector<std::vector<uint8_t>> componentStates;
 };
 
-/** Counters captured on the same scheduler frame as a subscribed channel-history state. */
+/** Counters captured on the same scheduler frame as a subscribed instrument-history state. */
 struct ComponentTelemetryHistoryStats {
     uint64_t totalRecorded = 0;
     uint64_t overwritten = 0;

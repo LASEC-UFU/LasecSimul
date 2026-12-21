@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "negativeBuildExit": 0,
+  "negativeTestExit": 8,
+  "buildExit": 0,
+  "testExit": 0,
+  "sourceUnchanged": true,
+  "sourceCount": 449,
+  "sourceArchive": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\instrument-epoch-final\\sources.zip",
+  "sourceArchiveSha256": "e6720ca4e56a038186caca248527a46df152e58f148edfdba7a5db371b11dc89",
+  "binaries": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\instrument-epoch-final\\simulide_sources_meters_test.exe": "4d0e2964b998fe9d72c9a442653077f387715f2f922b0aa3cd38c6072d5a1fc6",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\instrument-epoch-final\\logic_analyzer_vector_test.exe": "c57f5f5333605ec98e51b9ba5e28b5ee91dc4a8226b443d4d249215d13cbf16b"
+  },
+  "artifacts": {
+    "build.log": "30d081421ecf215943fd28ce07ba64589e5cc8e2a3dab3b1f6aa27fadc80665e",
+    "test.log": "87777d946cdd9291150670b839c29ab43f2fb3d3a48eaa42969c52cc243e24c8",
+    "negative-build.log": "60e7bb30d99469d8d4ce3de1fa867ba6283408958a3e9dff696543ede39572a4",
+    "negative-test.log": "3a7a5dbb60e7d67e6551df8691b878398a6ba8956f330525ba16d7a0fc1369d3",
+    "negative-source-manifest.json": "b18638aeb0db887e053ba3ace669b08621c650e4d01134498c30a96cf265fd9f",
+    "source-manifest.json": "88e365e27ed46ac1893c87c2a64b381baa85c65e415588943acc449c34c13d5d"
+  },
+  "scope": "Logic analyzer capture epochs, ring accounting, scalar restore/channel reconfiguration, old wire batches and synchronous/asynchronous native Session telemetry. V2 payload unchanged. Counters do not by themselves provide lossless UI transport, flow control or full speed acceptance."
+}

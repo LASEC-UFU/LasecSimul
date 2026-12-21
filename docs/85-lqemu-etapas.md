@@ -8531,3 +8531,42 @@ dos gráficos e consumidores sobrecarregados, áudio/DMA, outros MCUs e cargas,
 propagação detalhada das bordas, recriação/unload e registro do backend TCG na
 API pública. O teste usa a integração DLL/fibra existente com o timer próprio;
 não conclui a migração para o novo motor nem o aceite global de velocidade.
+
+### 21/12/2026 — aquisição do analisador após retorno do relógio
+
+A revisão do caminho dos gráficos encontrou um defeito reproduzido no
+`LogicAnalyzer`: depois de Stop/reinício com tempo menor, o predicado de
+amostragem recusava pontos até alcançar o timestamp da execução anterior.
+O teste novo falhou antes da correção, devolvendo dados da época antiga como
+se fossem atuais. O log negativo e seu manifesto de fontes são preservados.
+
+O analisador agora observa o relógio do **Core**, limpa o histórico ao detectar
+retorno e aceita a primeira amostra da nova época, inclusive em t=0. Lotes de
+fio podem repetir bordas antigas: isso não basta para declarar um reinício.
+O teste cobre essa distinção, impedindo limpar uma captura válida ao receber
+um lote atrasado. Restore escalar e troca de canais também limpam a captura
+incompatível; o nível legado restaurado mantém a histerese.
+
+Foram acrescentados contadores de amostras geradas, sobrescritas, limpas,
+retornos de relógio e resets explícitos, além dos limites da janela. A soma
+`geradas = retidas + sobrescritas + limpas` é conferida, incluindo cinco
+sobrescritas de um buffer cheio. A API C++ de telemetria da Session entrega
+esses contadores junto ao histórico, tanto parada quanto pelo snapshot da
+worker pausada. O helper é comum a Oscope e LogicAnalyzer. **O payload V2 do
+analisador e sua capacidade de 1.024 amostras não mudaram.**
+
+`arm-core-instrument-epoch-campaign.json`, conferido por
+`analyze_instrument_epochs.py`, vincula **449 fontes congelados**, binários
+arquivados e os testes nativos `simulide_sources_meters` e
+`logic_analyzer_vector`, ambos aprovados. O caso negativo anterior falha no
+reinício; a correção passa com janela nova, counters, restore, troca de
+canais, lote antigo e publicação assíncrona coerente.
+
+**Limite importante para o requisito de velocidade:** com o intervalo padrão
+de 50 us, 1.024 amostras cobrem cerca de **51 ms virtuais**. A 3x sustentados,
+isso é cerca de **17 ms reais**, menos que o intervalo de pedidos de histórico
+do painel. Esta correção não transforma o ring buffer em transporte sem perda.
+Faltam expor/usar os contadores no caminho gráfico e implementar cursor/ack e
+controle de fluxo, preservando todos os dados necessários quando o consumidor
+atrasa. Aumentar apenas a capacidade não aprova Livre. As etapas e o aceite
+global continuam abertos; as contagens de auditoria de licenças não mudaram.

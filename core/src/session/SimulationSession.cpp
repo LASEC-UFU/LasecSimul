@@ -9,6 +9,7 @@
 #include "../python/PythonProgramBlock.hpp"
 #include "../components/blocks/LibraryBlock.hpp"
 #include "../components/meters/Oscope.hpp"
+#include "../components/meters/LogicAnalyzer.hpp"
 #include <array>
 #include <algorithm>
 #include <cmath>
@@ -39,6 +40,15 @@
 namespace lasecsimul::session {
 
 namespace {
+std::optional<ComponentTelemetryHistoryStats> instrumentHistoryStats(const IComponentModel* component) {
+    const auto convert=[](const auto& s) {
+        return ComponentTelemetryHistoryStats{s.totalRecorded,s.overwritten,s.cleared,s.clockRewinds,
+            s.explicitResets,s.sampleIntervalNs,s.oldestNs,s.latestNs,s.bufferedSamples};
+    };
+    if(const auto* scope=dynamic_cast<const components::Oscope*>(component)) return convert(scope->historyStats());
+    if(const auto* analyzer=dynamic_cast<const components::LogicAnalyzer*>(component)) return convert(analyzer->historyStats());
+    return std::nullopt;
+}
 // Abaixo disso, duas tensões são consideradas "a mesma" — evita reativar listeners por ruído de
 // ponto flutuante quando um grupo resolve para um valor numericamente idêntico ao anterior.
 constexpr double kVoltageEpsilon = 1e-9;
@@ -1518,13 +1528,7 @@ void SimulationSession::publishTelemetrySnapshotIfRequested(uint64_t timestampNs
             capturedBytes += captured.front().size();
             snapshot->states[componentIndex] = std::move(captured.front());
             if (historySubscriptions.contains(componentIndex)) {
-                if (const auto* scope = dynamic_cast<const components::Oscope*>(m_componentInstances[componentIndex].get())) {
-                    const auto stats = scope->historyStats();
-                    snapshot->historyStats[componentIndex] = ComponentTelemetryHistoryStats{
-                        stats.totalRecorded, stats.overwritten, stats.cleared, stats.clockRewinds, stats.explicitResets,
-                        stats.sampleIntervalNs,
-                        stats.oldestNs, stats.latestNs, stats.bufferedSamples};
-                }
+                snapshot->historyStats[componentIndex] = instrumentHistoryStats(m_componentInstances[componentIndex].get());
             }
         } catch (const std::exception&) {
             // Um plugin defeituoso nao pode interromper a worker nem impedir os demais estados.
@@ -3638,13 +3642,7 @@ std::vector<std::vector<uint8_t>> SimulationSession::getComponentTelemetryStates
                 if (!requestedHistory.contains(componentIndices[index]) ||
                     componentIndices[index] >= m_componentInstances.size() ||
                     !m_componentInstances[componentIndices[index]]) continue;
-                if (const auto* scope = dynamic_cast<const components::Oscope*>(m_componentInstances[componentIndices[index]].get())) {
-                    const auto stats = scope->historyStats();
-                    (*historyStats)[index] = ComponentTelemetryHistoryStats{
-                        stats.totalRecorded, stats.overwritten, stats.cleared, stats.clockRewinds, stats.explicitResets,
-                        stats.sampleIntervalNs,
-                        stats.oldestNs, stats.latestNs, stats.bufferedSamples};
-                }
+                (*historyStats)[index] = instrumentHistoryStats(m_componentInstances[componentIndices[index]].get());
             }
         }
         return states;

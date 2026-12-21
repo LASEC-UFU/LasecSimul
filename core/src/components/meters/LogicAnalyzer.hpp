@@ -21,6 +21,12 @@ public:
     static constexpr size_t kHistoryCapacity = 1024;
     static constexpr uint32_t kVectorMagic = 0x3256414c; // "LAV2" little-endian
 
+    struct HistoryStats {
+        uint64_t totalRecorded=0, overwritten=0, cleared=0, clockRewinds=0, explicitResets=0;
+        uint64_t sampleIntervalNs=0, oldestNs=0, latestNs=0;
+        uint32_t bufferedSamples=0;
+    };
+
     explicit LogicAnalyzer(simulation::Scheduler& scheduler, std::array<Pin, kChannelCount> pins,
                            double thresholdRising, double thresholdFalling)
         : m_scheduler(scheduler), m_pins(std::move(pins)), m_thresholdRising(thresholdRising),
@@ -43,11 +49,14 @@ public:
 
     std::vector<SignalSubscription> signalSubscriptions() const override { return m_channels; }
     bool wantsResolvedSignalSample(uint64_t timestampNs) const override {
-        return timestampNs >= m_lastSampleNs && timestampNs - m_lastSampleNs >= m_sampleIntervalNs;
+        return m_count == 0 || timestampNs < m_lastObservedClockNs ||
+               (timestampNs >= m_lastSampleNs && timestampNs - m_lastSampleNs >= m_sampleIntervalNs);
     }
 
     void onResolvedSignalSample(uint64_t timestampNs, std::span<const ResolvedSignal> values) override {
-        if (timestampNs - m_lastSampleNs < m_sampleIntervalNs || values.empty()) return;
+        observeClock(timestampNs);
+        if (values.empty() || (m_count > 0 &&
+            (timestampNs < m_lastSampleNs || timestampNs - m_lastSampleNs < m_sampleIntervalNs))) return;
         if (m_channelStates.size() != values.size()) m_channelStates.assign(values.size(), 0);
         for (size_t channel = 0; channel < values.size(); ++channel) {
             const uint64_t wired = channel < m_wired.size() ? m_wired[channel] : 0;
@@ -70,6 +79,9 @@ public:
 
     bool samplesWires(uint32_t) const override { return true; }
     void onWireLevels(const WireSignals& wires) override {
+        // Wire batches may repeat older edges. Only the actual Core clock
+        // identifies an epoch change; an old edge alone must never clear history.
+        observeClock(m_scheduler.nowNs());
         m_wired.resize(m_channels.size(), 0);
         if (m_channelStates.size() != m_channels.size()) m_channelStates.assign(m_channels.size(), 0);
         const auto each = [this](std::span<const WireTap> taps, const auto& apply) {
@@ -93,7 +105,8 @@ public:
             put(wires.frameTaps, level.frame);
             // Sem os descritores da primeira aquisição (ou depois de trocar os canais) não há o que gravar.
             if (m_descriptors.empty()) continue;
-            if (wantsResolvedSignalSample(level.timestampNs)) record(level.timestampNs);
+            if (m_count == 0 || (level.timestampNs >= m_lastSampleNs &&
+                level.timestampNs - m_lastSampleNs >= m_sampleIntervalNs)) record(level.timestampNs);
             // Uma borda a menos de um intervalo da última amostra (que pode ter vindo do nó, no fim do passo) não some:
             // a última amostra fica com o nível novo. Sem isto o pulso inteiro sumia (um BCK do I2S a cada ~200).
             else if (m_count > 0 && level.timestampNs >= m_lastSampleNs) refreshLastSample();
@@ -146,7 +159,21 @@ public:
         return sizeof(m_lastLevels);
     }
     void setState(const uint8_t* in, size_t len) override {
-        if (len >= sizeof(m_lastLevels)) std::memcpy(&m_lastLevels, in, sizeof(m_lastLevels));
+        if (len < sizeof(m_lastLevels)) return;
+        std::memcpy(&m_lastLevels, in, sizeof(m_lastLevels));
+        ++m_explicitResets;
+        clearHistory();
+        m_channelStates.assign(m_channels.size(), 0);
+        for (size_t i=0;i<std::min<size_t>(32,m_channelStates.size());++i)
+            m_channelStates[i]=(m_lastLevels>>i)&1u;
+    }
+    HistoryStats historyStats() const {
+        HistoryStats stats;
+        stats.totalRecorded=m_totalRecorded;stats.overwritten=m_totalOverwritten;
+        stats.cleared=m_totalCleared;stats.clockRewinds=m_clockRewinds;stats.explicitResets=m_explicitResets;
+        stats.sampleIntervalNs=m_sampleIntervalNs;stats.bufferedSamples=static_cast<uint32_t>(m_count);
+        if(m_count) {stats.oldestNs=sampleAt(0).timestampNs;stats.latestNs=sampleAt(static_cast<uint32_t>(m_count-1)).timestampNs;}
+        return stats;
     }
 
     std::vector<PropertyDescriptor> propertyDescriptors() override { return toPropertyDescriptors(properties()); }
@@ -187,6 +214,8 @@ private:
         Sample& sample = m_history[m_writeIndex];
         sample.timestampNs = timestampNs;
         sample.values.assign(m_channelStates.begin(), m_channelStates.end());
+        ++m_totalRecorded;
+        if(m_count==kHistoryCapacity) ++m_totalOverwritten;
         m_lastSampleNs = timestampNs;
         m_writeIndex = (m_writeIndex + 1) % kHistoryCapacity;
         if (m_count < kHistoryCapacity) ++m_count;
@@ -203,13 +232,23 @@ private:
         m_channels.clear();
         for (size_t i=0;i<kChannelCount;++i) m_channels.push_back({"D"+std::to_string(i),"@self."+m_pins[i].id,"D"+std::to_string(i),SignalValueKind::Digital});
     }
+    void clearHistory() {
+        m_totalCleared+=m_count;m_count=0;m_writeIndex=0;m_lastSampleNs=0;
+    }
+    void observeClock(uint64_t timestampNs) {
+        if(timestampNs<m_lastObservedClockNs) {++m_clockRewinds;clearHistory();}
+        m_lastObservedClockNs=timestampNs;
+    }
+    void resetChannelHistory() {
+        ++m_explicitResets;clearHistory();m_descriptors.clear();m_channelStates.clear();m_wired.clear();
+    }
     std::string serializeChannels() const {
         nlohmann::json j=nlohmann::json::array();
         for(const auto& c:m_channels) j.push_back({{"id",c.channelId},{"source",c.source},{"label",c.label},{"kind",c.requestedKind==SignalValueKind::Unsigned?"unsigned":c.requestedKind==SignalValueKind::Analog?"analog":"digital"}});
         return j.dump();
     }
     PropertyBindResult parseChannels(const std::string& raw) {
-        if(raw.empty()){ resetLegacyChannels(); return {true,{}}; }
+        if(raw.empty()){ resetLegacyChannels();resetChannelHistory();return {true,{}}; }
         try {
             const auto j=nlohmann::json::parse(raw); if(!j.is_array()||j.empty()||j.size()>32) return {false,"signalChannels deve ser array JSON com 1..32 canais"};
             std::vector<SignalSubscription> next;
@@ -218,7 +257,7 @@ private:
                 const std::string kind=item.value("kind",std::string{"digital"}); c.requestedKind=kind=="unsigned"?SignalValueKind::Unsigned:kind=="analog"?SignalValueKind::Analog:SignalValueKind::Digital;
                 if(c.channelId.empty()||c.source.empty()) return {false,"cada canal requer id e source"}; next.push_back(std::move(c));
             }
-            m_channels=std::move(next); m_descriptors.clear(); m_count=0; m_writeIndex=0; m_channelStates.clear(); m_wired.clear(); return {true,{}};
+            m_channels=std::move(next);resetChannelHistory();return {true,{}};
         } catch(const std::exception& e){ return {false,std::string("signalChannels JSON inválido: ")+e.what()}; }
     }
     const Sample& sampleAt(uint32_t index) const { const size_t physical=m_count<kHistoryCapacity?index:(m_writeIndex+index)%kHistoryCapacity; return m_history[physical]; }
@@ -234,6 +273,8 @@ private:
     std::array<Sample,kHistoryCapacity> m_history{};
     size_t m_writeIndex=0,m_count=0;
     uint64_t m_lastSampleNs=0,m_sampleIntervalNs=50'000;
+    uint64_t m_lastObservedClockNs=0;
+    uint64_t m_totalRecorded=0,m_totalOverwritten=0,m_totalCleared=0,m_clockRewinds=0,m_explicitResets=0;
     std::array<std::string,kChannelCount> m_tunnelNames{};
 };
 } // namespace lasecsimul::components

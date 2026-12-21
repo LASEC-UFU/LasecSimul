@@ -612,6 +612,95 @@ void testLogicAnalyzerRecordsTimestampedHistory() {
     check(lastTimestamp > firstTimestamp, "LogicAnalyzer: timestamps do historico avancam em tempo simulado real");
     check((state[historyOffset + sizeof(uint64_t)] & 1u) == 1u,
           "LogicAnalyzer: primeiro canal empacotado no historico reflete nivel alto");
+
+    session.stopSimulation();
+    session.scheduler().resume();
+    session.scheduler().runUntil(60'000);
+    session.scheduler().markDirty(analyzer);
+    for (int i = 0; i < 5 && session.settleStep(); ++i) {}
+    const auto restarted = session.getComponentState(analyzer);
+    const uint32_t restartedCount = readU32(restarted, descriptorOffset);
+    check(restartedCount > 0, "LogicAnalyzer: captura recomeça sem esperar alcançar o tempo da execução anterior");
+    if (restartedCount > 0) {
+        const uint64_t restartedLast = readU64(restarted, historyOffset + (restartedCount - 1) * packedBytesPerSample);
+        check(restartedLast <= session.scheduler().nowNs(),
+              "LogicAnalyzer: reinício não entrega timestamps da época anterior como dados atuais");
+    }
+    std::vector<std::optional<ComponentTelemetryHistoryStats>> stats;
+    session.getComponentTelemetryStates({analyzer}, {8}, &stats);
+    check(stats.size()==1 && stats[0].has_value(), "LogicAnalyzer: snapshot expõe contadores junto ao histórico");
+    if (!stats.empty() && stats[0]) {
+        check(stats[0]->clockRewinds==1 && stats[0]->cleared>=sampleCount,
+              "LogicAnalyzer: nova época contabiliza a limpeza dos dados anteriores");
+        check(stats[0]->bufferedSamples==restartedCount && stats[0]->latestNs<=session.scheduler().nowNs(),
+              "LogicAnalyzer: contadores e timestamps pertencem à mesma captura");
+    }
+    session.scheduler().pause();
+    session.scheduler().start();
+    bool published=false;
+    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+    while(!published && std::chrono::steady_clock::now()<deadline) {
+        try {
+            auto frames=session.getComponentTelemetryStates({analyzer},{8},&stats);
+            published=frames.size()==1 && stats.size()==1 && stats[0].has_value();
+            if(published) {
+                check(stats[0]->bufferedSamples==readU32(frames[0],descriptorOffset) &&
+                      stats[0]->clockRewinds==1,
+                      "LogicAnalyzer: worker publica histórico e contadores na mesma época, mesmo pausado");
+            }
+        } catch(const std::exception&) {}
+        if(!published) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    session.scheduler().stop();
+    check(published,"LogicAnalyzer: snapshot assíncrono entrega a aquisição sem avançar o tempo");
+}
+
+void testLogicAnalyzerAccountsForWrapRestoreAndOldWireBatches() {
+    simulation::Scheduler scheduler(1, [] { return false; });
+    std::array<Pin,8> pins{};
+    for(size_t i=0;i<pins.size();++i) pins[i]=Pin{"d"+std::to_string(i)};
+    components::LogicAnalyzer analyzer(scheduler,pins,2.5,1.5);
+    check(bindPropertyByName(analyzer.properties(),"signalChannels",
+          std::string{"[{\"id\":\"x\",\"source\":\"@self.d0\"}]"}).applied,
+          "LogicAnalyzer: configuração de um canal aceita");
+    ResolvedSignal value;
+    value.descriptor={"x","@self.d0","x",SignalValueKind::Digital,1,0,0};
+    value.elements={5};
+    for(uint64_t i=1;i<=components::LogicAnalyzer::kHistoryCapacity+5;++i) {
+        scheduler.runUntil(i*50'000);
+        analyzer.onResolvedSignalSample(scheduler.nowNs(),std::span(&value,1));
+    }
+    auto stats=analyzer.historyStats();
+    check(stats.overwritten==5 && stats.bufferedSamples==components::LogicAnalyzer::kHistoryCapacity,
+          "LogicAnalyzer: sobrescritas do buffer são contadas exatamente");
+    check(stats.totalRecorded==stats.bufferedSamples+stats.overwritten+stats.cleared,
+          "LogicAnalyzer: toda amostra fica retida, sobrescrita ou limpa");
+    const IComponentModel::WireTap tap{0,0};
+    const IComponentModel::WireLevels old{scheduler.nowNs()-50'000,true,false,false};
+    analyzer.onWireLevels({std::span(&old,1),std::span(&tap,1),{},5,{}});
+    check(analyzer.historyStats().clockRewinds==0 && analyzer.historyStats().totalRecorded==stats.totalRecorded,
+          "LogicAnalyzer: lote de fio antigo não é confundido com retorno do relógio");
+    scheduler.reset();
+    check(analyzer.wantsResolvedSignalSample(0), "LogicAnalyzer: pede amostra imediata na nova época");
+    analyzer.onResolvedSignalSample(0,std::span(&value,1));
+    stats=analyzer.historyStats();
+    check(stats.clockRewinds==1 && stats.bufferedSamples==1 && stats.latestNs==0,
+          "LogicAnalyzer: retorno real do Core limpa a época antiga e grava t=0");
+    check(stats.totalRecorded==stats.bufferedSamples+stats.overwritten+stats.cleared,
+          "LogicAnalyzer: conservação das amostras inclui a limpeza por rewind");
+    analyzer.onWireLevels({{},std::span(&tap,1),{},5,{}});
+    const uint32_t restored=1;
+    analyzer.setState(reinterpret_cast<const uint8_t*>(&restored),sizeof(restored));
+    check(analyzer.historyStats().bufferedSamples==0 && analyzer.historyStats().explicitResets==2,
+          "LogicAnalyzer: restore escalar e configuração reiniciam o histórico explicitamente");
+    value.elements={2};
+    analyzer.onResolvedSignalSample(0,std::span(&value,1));
+    std::array<uint8_t,4> latest{};analyzer.getTelemetryState(latest.data(),latest.size());
+    uint32_t mask=0;std::memcpy(&mask,latest.data(),sizeof(mask));
+    check(mask==1,"LogicAnalyzer: restore preserva o nível legado na zona de histerese");
+    check(bindPropertyByName(analyzer.properties(),"signalChannels",std::string{}).applied &&
+          analyzer.signalSubscriptions().size()==8 && analyzer.historyStats().bufferedSamples==0,
+          "LogicAnalyzer: voltar aos canais legados também limpa a captura incompatível");
 }
 
 /** Prova a histerese de 2 limiares (porta de `LaChannel::voltChanged()`'s `thresholdR`/
@@ -742,6 +831,7 @@ int main() {
     testOscopeOnFloatingLoopInBothInputModes();
     testInstrumentChannelUsesNamedTunnelWithPhysicalWirePrecedence();
     testLogicAnalyzerRecordsTimestampedHistory();
+    testLogicAnalyzerAccountsForWrapRestoreAndOldWireBatches();
     testLogicAnalyzerHysteresisHoldsStateInDeadZone();
 
     if (failures == 0) {
