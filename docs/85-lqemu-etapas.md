@@ -8631,3 +8631,75 @@ quatro linhas por instante continuam iguais; não se promete registrar todos os
 estados intermediários de um mesmo instante. Áudio/DMA, recriação/unload, TCG
 público, demais etapas e aceite integral de velocidade continuam pendentes.
 As contagens de auditoria de licenças não mudaram.
+
+### 21/12/2026 — Scope confirma após processamento e corrige a primeira amostra do reinício
+
+O painel do bloco **`sl.scope`** agora solicita a assinatura sem perda. O Host
+mantém somente um lote pendente e só confirma o Core após receber do Webview
+uma resposta com captura, lote, geração e os dois cursores correspondentes.
+O sucesso de `postMessage` não é confirmação de processamento. Enquanto o
+painel processa o lote, não são emitidas novas leituras daquela assinatura.
+Uma resposta perdida provoca reenvio do mesmo lote; o buffer do painel trata
+essa repetição sem duplicar pontos nem eventos. Uma falha de transporte da
+confirmação mantém o lote pendente e permite repetir o ACK idempotente.
+
+A janela grava os dados antes de confirmar, podendo agrupar as repinturas.
+Congelar o desenho continua permitindo aquisição e confirmação. Limpar o
+gráfico é uma ação explícita do usuário e preserva a continuidade dos cursores.
+A compactação oculta de 50.000 linhas no Host foi removida deste caminho:
+o limite nativo de 50.000 é capacidade de transporte, não duração máxima da
+captura. Retenção/decimação só são aplicadas conforme os parâmetros de gravação
+do bloco. Gravação sem limite continua consumindo memória crescente; não há
+promessa de memória finita para um histórico ilimitado.
+
+O registro de consumidores agora associa cada resposta às assinaturas que
+originaram o pedido. Remover um consumidor impede que uma resposta antiga
+atinja outro com o mesmo ID. O Scope guarda também a conexão Core que criou a
+assinatura: fechamento/rebuild cancela o consumidor e libera a assinatura
+naquela conexão, sem cancelar um ID reutilizado no Core novo. Mensagens de
+capturas antigas são ignoradas. A assinatura só começa após a janela ficar
+pronta; o escoamento durante pausa continua por confirmação de cada lote.
+
+**Defeito nativo encontrado no teste integrado:** após Stop/Start, a geração
+era nova, mas o gravador conservava a próxima posição da grade antiga; além
+disso, um plano de sinais retido podia não receber avaliação estável em t=0.
+O servidor anterior, arquivado e executado novamente, reteve em **24.000 ns**
+onde o oráculo exigia **4.000 ns**, após cinco pontos de uma grade de 1.000 ns.
+O teste anterior de geração verificava o novo ID/cursor, sem exigir o primeiro
+timestamp: essa prova era insuficiente para detectar este defeito.
+
+A geração agora reinicia a grade e sempre aceita seu primeiro ponto estável.
+O início da execução agenda a avaliação em t=0 quando há plano de sinais.
+O teste isolado também verifica a primeira leitura em t=1.000 ns, antes do
+prazo de 2.000.000 ns herdado da geração anterior. A Session exige os dois
+primeiros pontos do reinício em t=0 e t=1.000 ns. O teste integrado conserva
+o oráculo original de retenção em t=4.000 ns e passa com a correção.
+
+`arm-core-scope-flow-campaign.json`, conferido por `analyze_scope_flow.py`,
+vincula **950 entradas congeladas**, archives e **31 artefatos nativos/JS**.
+Passaram cinco suítes CTest e oito suítes JS selecionadas. Os testes exercitam
+o adaptador emitido do painel e o handler emitido da janela, com DOM/gráfico
+falsos; verificam os dados entregues ao desenho, sem inspecionar uma janela
+VSCode ao vivo. A integração adicional usa `CoreApplication` nativo real,
+IPC, CoreClient, controle de fluxo Host e buffer do painel. Nos seis modos
+1,00x/1,50x/2,00x/2,50x/3,00x/Livre, entrega **90 pontos** com valores e
+timestamps idênticos, cobre consumidor lento, troca de fator durante retenção,
+pausa, resposta de ACK perdida depois da aplicação no Core, reenvio sem
+duplicação e seis reinícios em t=0. O servidor anterior reproduz o defeito
+sob o mesmo teste, como controle negativo. Logs iniciais de compilação e do
+teste de conversão numérica (corrigido para tolerância de ponto flutuante)
+permanecem preservados.
+
+A alteração de inicialização também passou novamente pela cadeia real
+**FPGA -> CLP -> firmware STM32 -> FPGA**, com **14 execuções e 112 amostras**
+idênticas nos relógios legado/racional, incluindo os fatores fixos, Livre,
+trocas ao vivo e pausa. Esse é um teste de regressão dos motores: o controle
+de fluxo do Scope não foi ativado nesses casos mistos. Core/QEMU aceitos e
+os artefatos de auditoria anteriores conservam os hashes.
+
+**Ainda pendente:** converter o transporte de históricos elétricos de
+LogicAnalyzer/Oscope, integrar outros consumidores, conferir o escoamento da
+cauda ao parar, testar Scope/consumidor lento junto aos motores acoplados e
+inspecionar a interface real. Fechar/reconstruir a janela encerra explicitamente
+a captura corrente. Estes testes não medem taxa sustentada nem concluem
+áudio/DMA, lifecycle/TCG público, licenças ou o aceite global das etapas.

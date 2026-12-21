@@ -7,14 +7,16 @@
  */
 import { XYChart, type ChartGeometry } from "../lab/ui/chart.js";
 import { svg } from "../lab/ui/dom.js";
+import { ScopeSeriesBuffer } from "./ScopeSeriesBuffer.js";
+import type { ScopeSeriesBatch } from "./seriesProtocol.js";
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 
 interface ScopeChannel { id: string; label: string }
 interface ScopeParams { TimeSpan?: string; TimeSpanOverrunAction?: string; TimeUnits?: string; TimeDisplayOffset?: string; TimeAxisLabels?: string; ShowTimeAxisLabel?: boolean; YLimits?: string; AxesScaling?: string; AxesScalingNumUpdates?: string; ShowGrid?: boolean; ShowLegend?: boolean; Title?: string; YLabel?: string; DataLoggingLimitDataPoints?: boolean; DataLoggingMaxPoints?: string; DataLoggingDecimateData?: boolean; DataLoggingDecimation?: string }
 type HostMessage =
-  | { type: "init"; title: string; channels: ScopeChannel[]; params: ScopeParams }
-  | { type: "delta"; reset: boolean; t: number[]; columns: number[][] }
+  | { type: "init"; captureId: string; title: string; channels: ScopeChannel[]; params: ScopeParams }
+  | ScopeSeriesBatch
   | { type: "status"; text: string };
 
 const vscode = acquireVsCodeApi();
@@ -30,7 +32,8 @@ let autoscaleOnce = false;
 let updates = 0;
 let frozenY: [number, number] | undefined;
 let drawPending = false;
-let sampleIndex = 0;
+const capture = new ScopeSeriesBuffer();
+function syncCapture(): void { times = capture.times;values = capture.values;updates = capture.updates; }
 
 const app = document.getElementById("app")!;
 const header = document.createElement("header");
@@ -49,7 +52,7 @@ pauseButton.addEventListener("click", () => { paused = !paused; pauseButton.text
 buttons.append(autoscaleButton, pauseButton);
 const clearButton = document.createElement("button");
 clearButton.textContent = "Limpar";
-clearButton.addEventListener("click", () => { times = []; values = channels.map(() => []); updates = 0; sampleIndex = 0; frozenY = undefined; scheduleDraw(true); });
+clearButton.addEventListener("click", () => { capture.clear();syncCapture();frozenY = undefined;scheduleDraw(true); });
 buttons.append(clearButton);
 header.append(title, buttons, status);
 const legend = document.createElement("div");
@@ -169,28 +172,27 @@ window.addEventListener("message", (event: MessageEvent<HostMessage>) => {
     params = message.params;
     const custom = (params.Title ?? "").trim();
     title.textContent = custom && custom !== "%<SignalLabel>" ? custom : message.title;
-    times = [];
-    values = channels.map(() => []);
-    updates = 0;
-    sampleIndex = 0;
+    capture.begin(message.captureId, channels.length);
+    syncCapture();
     frozenY = undefined;
     renderLegend();
     scheduleDraw();
   } else if (message.type === "delta") {
-    if (message.reset) { times = []; values = channels.map(() => []); updates = 0; sampleIndex = 0; frozenY = undefined; }
-    const requestedDecimation = Math.floor(Number(params.DataLoggingDecimation ?? 2));
-    const decimation = params.DataLoggingDecimateData === true && Number.isFinite(requestedDecimation) ? Math.max(1, requestedDecimation) : 1;
-    const selected = message.t.map((_, i) => i).filter((i) => (sampleIndex + i) % decimation === 0);
-    times.push(...selected.map((i) => message.t[i]!));
-    message.columns.forEach((column, index) => values[index]?.push(...selected.map((i) => column[i] ?? NaN)));
-    sampleIndex += message.t.length;
-    if (params.DataLoggingLimitDataPoints === true) {
+    try {
+      const requestedDecimation = Math.floor(Number(params.DataLoggingDecimation ?? 2));
       const requestedLimit = Math.floor(Number(params.DataLoggingMaxPoints ?? 5000));
-      const limit = Number.isFinite(requestedLimit) ? Math.max(16, requestedLimit) : 5000;
-      if (times.length > limit) { const drop = times.length - limit; times.splice(0, drop); values.forEach((column) => column.splice(0, drop)); }
+      const receipt = capture.ingest(message, {
+        decimation: params.DataLoggingDecimateData === true ? requestedDecimation : 1,
+        limit: params.DataLoggingLimitDataPoints === true ? (Number.isFinite(requestedLimit) ? requestedLimit : 5000) : undefined,
+      });
+      if (!receipt) return;
+      syncCapture();
+      if (updates === 1) frozenY = undefined;
+      scheduleDraw();
+      vscode.postMessage(receipt);
+    } catch (error) {
+      status.textContent = `Captura Scope: ${error instanceof Error ? error.message : String(error)}`;
     }
-    updates++;
-    scheduleDraw();
   } else if (message.type === "status") {
     status.textContent = message.text;
   }

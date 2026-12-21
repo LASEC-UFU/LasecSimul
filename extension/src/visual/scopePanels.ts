@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
-import { addSeriesDrain, onCoreRebuilt, onSimulationStatusChange } from "../core/coreLifecycle";
+import { addSeriesDrain, flushSeries, onCoreRebuilt, onSimulationStatusChange } from "../core/coreLifecycle";
 import { coreInstanceIdByComponentId, state } from "../state";
-import { SeriesStore } from "../lab/SeriesStore";
-import type { SeriesDelta } from "../lab/SeriesStore";
+import { ScopeSeriesFlow } from "./ScopeSeriesFlow";
+import type { CoreClient } from "../ipc/CoreClient";
 import type { ProjectTopologyEndpoint } from "../project/ProjectTypes";
 import type { WebviewComponentModel } from "../ui/webview/model";
 import { cacheBustedUri } from "../ui/panels/schematicBundleHtml";
@@ -15,7 +15,9 @@ interface ScopePanelRecord {
   componentId: string;
   channels: ScopeChannel[];
   subscriptionId?: number;
-  store?: SeriesStore;
+  flow?: ScopeSeriesFlow;
+  client?: CoreClient;
+  ready: boolean;
   removeDrain?: () => void;
   disposed: boolean;
   binding?: Promise<void>;
@@ -25,6 +27,7 @@ interface ScopePanelRecord {
 const TYPE_ID = "sl.scope";
 const panels = new Map<string, ScopePanelRecord>();
 let extensionUri: vscode.Uri | undefined;
+let captureSerial = 0;
 
 export function configureScopePanels(uri: vscode.Uri): vscode.Disposable {
   extensionUri = uri;
@@ -36,6 +39,7 @@ export function configureScopePanels(uri: vscode.Uri): vscode.Disposable {
     else {
       for (const record of panels.values()) if (record.subscriptionId === undefined) void bind(record);
       for (const record of panels.values()) void record.panel.webview.postMessage({ type: "status", text: next === "paused" ? "Simulação pausada" : "Simulação em execução" });
+      if (next === "paused") void flushSeries().catch(() => undefined);
       if (next === "running") for (const component of state.schematicState.components) {
         if (component.typeId === TYPE_ID && component.properties.OpenAtSimulationStart === true) void openScope(component.id);
       }
@@ -61,7 +65,7 @@ export async function openScope(componentId: string): Promise<void> {
     vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true,
       localResourceRoots: [vscode.Uri.joinPath(extensionUri, "out-webview")] });
   void showInAuxiliaryWindow(panel);
-  const record: ScopePanelRecord = { panel, componentId, channels: resolveChannels(component), disposed: false, bindEpoch: 0 };
+  const record: ScopePanelRecord = { panel, componentId, channels: resolveChannels(component), disposed: false, ready: false, bindEpoch: 0 };
   panels.set(componentId, record);
   panel.onDidDispose(() => { record.disposed = true; panels.delete(componentId); void unbind(record); });
   const script = vscode.Uri.joinPath(extensionUri, "out-webview", "scope", "main.js");
@@ -72,14 +76,14 @@ export async function openScope(componentId: string): Promise<void> {
     :root{color-scheme:light dark;font:13px var(--vscode-font-family);color:var(--vscode-foreground);background:var(--vscode-editor-background)}body{margin:0}header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px;background:var(--vscode-sideBar-background);border-bottom:1px solid var(--vscode-panel-border)}h1{font-size:16px;margin:0;flex:1}.actions{display:flex;gap:6px}button{font:inherit;color:var(--vscode-button-foreground);background:var(--vscode-button-background);border:0;padding:5px 10px;cursor:pointer}button:hover{background:var(--vscode-button-hoverBackground)}.status{color:var(--vscode-descriptionForeground)}.legend{display:flex;gap:12px;flex-wrap:wrap;padding:8px 14px}.item{display:inline-flex;align-items:center;gap:5px}.item i{width:12px;height:3px;display:inline-block}.plot{display:block;width:100%;height:calc(100vh - 90px);min-height:260px;background:var(--vscode-editor-background)}
     </style></head><body><main id="app"></main><script nonce="${nonce}" type="module" src="${src}"></script></body></html>`;
   panel.webview.onDidReceiveMessage((message: { type?: string }) => {
+    if (record.disposed) return;
     if (message?.type === "ready") {
-      const current = state.schematicState.components.find((item) => item.id === componentId);
-      if (!current) return;
-      void panel.webview.postMessage({ type: "init", title: current.label ?? current.id, channels: record.channels.map(({ id, label }) => ({ id, label })), params: current.properties });
-      void bind(record);
+      record.ready = true;
+      void refreshBinding(record);
+    } else if (message?.type === "seriesProcessed") {
+      void record.flow?.acknowledge(message);
     }
   });
-  if (state.simulationStatus === "paused" || state.simulationStatus === "running") void bind(record);
 }
 
 function endpointKey(endpoint: ProjectTopologyEndpoint): string {
@@ -147,35 +151,37 @@ async function bindInner(record: ScopePanelRecord): Promise<void> {
   const epoch = ++record.bindEpoch;
   await unbind(record);
   const component = state.schematicState.components.find((item) => item.id === record.componentId);
-  if (record.disposed || panels.get(record.componentId) !== record || state.simulationStatus === "stopped" || !component) return;
+  if (!record.ready || record.disposed || panels.get(record.componentId) !== record || !component) return;
   record.channels = resolveChannels(component);
-  void record.panel.webview.postMessage({ type: "init", title: component.label ?? component.id,
+  const captureId = `${record.componentId}:${++captureSerial}`;
+  void record.panel.webview.postMessage({ type: "init", captureId, title: component.label ?? component.id,
     channels: record.channels.map(({ id, label }) => ({ id, label })), params: component.properties });
+  if (state.simulationStatus === "stopped") return;
   if (!record.channels.length || !state.coreClient) {
     void record.panel.webview.postMessage({ type: "status", text: record.channels.length ? "Core indisponível" : "Conecte as entradas do Scope às saídas de blocos." });
     return;
   }
+  const client = state.coreClient;
   try {
-    const subscriptionId = await state.coreClient.subscribeSeries(record.channels.map((channel) => ({ instanceId: channel.instanceId, port: channel.port })), { periodNs: 10_000_000, capacityRows: 50_000 });
-    if (record.disposed || record.bindEpoch !== epoch || panels.get(record.componentId) !== record || String(state.simulationStatus) === "stopped") { await state.coreClient.unsubscribeSeries(subscriptionId); return; }
-    const store = new SeriesStore(subscriptionId, record.channels.map((channel) => channel.id), 50_000);
-    record.subscriptionId = subscriptionId; record.store = store;
-    record.removeDrain = addSeriesDrain({ subscriptionId, request: () => store.request(), deliver: (chunk) => {
-      const delta = store.ingest(chunk); if (delta) postDelta(record, delta);
-    } });
-    postDelta(record, store.snapshot());
+    const subscriptionId = await client.subscribeSeries(record.channels.map((channel) => ({ instanceId: channel.instanceId, port: channel.port })), { periodNs: 10_000_000, capacityRows: 50_000, lossless: true });
+    if (record.disposed || record.bindEpoch !== epoch || panels.get(record.componentId) !== record || state.coreClient !== client || String(state.simulationStatus) === "stopped") { await client.unsubscribeSeries(subscriptionId); return; }
+    const flow = new ScopeSeriesFlow(captureId, subscriptionId, record.channels.length, {
+      post: (batch) => record.panel.webview.postMessage(batch),
+      acknowledge: (generation, rows, events) => client.acknowledgeSeries(subscriptionId, generation, rows, events),
+      error: (error) => { if (!record.disposed) void record.panel.webview.postMessage({ type: "status", text: `Captura Scope: ${error instanceof Error ? error.message : String(error)}` }); },
+      ready: () => { if (!record.disposed && state.coreClient === client && state.simulationStatus === "paused") void flushSeries().catch(() => undefined); },
+    });
+    record.subscriptionId = subscriptionId; record.flow = flow;record.client = client;
+    record.removeDrain = addSeriesDrain(flow);
+    if (state.simulationStatus === "paused") void flushSeries().catch(() => undefined);
   } catch (error) {
     void record.panel.webview.postMessage({ type: "status", text: `Falha ao capturar sinais: ${error instanceof Error ? error.message : String(error)}` });
   }
 }
 
-function postDelta(record: ScopePanelRecord, delta: SeriesDelta): void {
-  if (record.disposed) return;
-  void record.panel.webview.postMessage({ type: "delta", reset: delta.reset, t: delta.t, columns: delta.columns });
-}
-
 async function unbind(record: ScopePanelRecord): Promise<void> {
   record.removeDrain?.(); record.removeDrain = undefined;
-  const id = record.subscriptionId; record.subscriptionId = undefined; record.store = undefined;
-  if (id !== undefined && state.coreClient) await state.coreClient.unsubscribeSeries(id).catch(() => false);
+  record.flow?.dispose();record.flow = undefined;
+  const id = record.subscriptionId, client = record.client; record.subscriptionId = undefined; record.client = undefined;
+  if (id !== undefined && client) await client.unsubscribeSeries(id).catch(() => false);
 }

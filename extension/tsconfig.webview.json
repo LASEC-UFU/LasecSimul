@@ -42,6 +42,7 @@
     "src/ui/webview/ident/**/*.ts"
   ],
   "exclude": [
+    "src/ui/webview/scope/**/*.test.ts",
     "src/ui/webview/lab/**/*.test.ts",
     "src/ui/webview/controlDesigner/**/*.test.ts",
     "src/ui/webview/blockLibrary/**/*.test.ts"

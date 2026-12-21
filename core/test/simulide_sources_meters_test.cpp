@@ -710,6 +710,8 @@ void testLosslessSeriesHoldGlobalTimeUntilAcknowledged() {
         auto restarted=session.drainSeries(id,generation,cursor,eventCursor,2);
         check(restarted && restarted->generation!=generation && restarted->fromSeq==0,
               "Series: nova execução não fica retida por confirmações da anterior");
+        check(restarted && restarted->timestampsNs==std::vector<uint64_t>{0,1000},
+              "Series: reinício grava t=0 sem herdar a grade da execução anterior");
         check(!session.acknowledgeSeries(id,generation,cursor,eventCursor),"Series: confirmação obsoleta não libera geração nova");
         session.unsubscribeSeries(id);session.stopSimulation();
         std::printf("LOSSLESS_SERIES rate=%.2f samples=%zu pause=1 multi=1 restart=1\n",rate,times.size());

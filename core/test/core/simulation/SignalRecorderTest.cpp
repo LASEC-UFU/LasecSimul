@@ -250,7 +250,22 @@ void losslessAcknowledgementsRetainRowsAndEvents() {
 }
 } // namespace
 
+void firstLineAfterRestartDoesNotWaitForOldGrid() {
+    SignalGraphDefinition graph;SignalBlockDefinition input;
+    input.id="x";input.kind=SignalBlockKind::ExternalInput;input.realParameters={1};graph.blocks={input};
+    SignalRuntime runtime;runtime.bind(SignalCompiler::compile(graph));runtime.executeUntil(0);
+    SignalRecorder recorder;const auto resolve=[&](const SeriesChannelRequest&){return runtime.output("x");};
+    const auto id=recorder.subscribe({{{0,"out",0}},1000000,8,true});
+    recorder.record(0,1,runtime,resolve);recorder.record(1000000,1,runtime,resolve);
+    const auto old=recorder.drain(id,std::nullopt,0,0,8);
+    recorder.beginExecution(2,0);runtime.reset();runtime.executeUntil(1000);recorder.record(1000,2,runtime,resolve);
+    const auto fresh=recorder.drain(id,old->generation,old->toSeq,old->nextEventSeq,8);
+    CHECK(fresh && fresh->timestampsNs==std::vector<uint64_t>{1000},"new generation records first stable point before prior execution grid");
+    std::puts("SERIES_RESTART first=1000 priorGrid=2000000 retained=1");
+}
+
 int main() {
+    firstLineAfterRestartDoesNotWaitForOldGrid();
     gridAtBlockPeriodIsIndependentOfDrainRate();
     ringOverflowReportsLostRows();
     generationsAndEvents();

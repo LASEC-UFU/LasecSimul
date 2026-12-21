@@ -1,0 +1,7 @@
+{
+  "binary": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\scope-flow-negative\\core_bootstrap_test.exe",
+  "sha256": "633296fb26343214e346d2bb2810d047233803f5c4718a487f2c5cd95a01c121",
+  "sourceArchive": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\scope-flow-third-sources.zip",
+  "sourceArchiveSha256": "1d1421dfea5968fc92e44e7d5c4f108a62878ee7eca457775054eb56d6151945",
+  "observation": "Copied the preceding test server while new common objects were still compiling, before any new bootstrap link. First build and initial real-Core failure logs preserved."
+}

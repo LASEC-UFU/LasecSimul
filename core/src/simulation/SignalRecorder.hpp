@@ -184,6 +184,7 @@ public:
             (void)id;
             prepareLocked(sub, timestampNs, runtime, resolve);
             if (!sub.started) { startGenerationLocked(sub, timestampNs, false); appendRowLocked(sub, timestampNs); continue; }
+            if (sub.count == 0) { appendRowLocked(sub, timestampNs); continue; }
             const bool changed = differsFromLast(sub);
             if (timestampNs == sub.lastTimeNs) {
                 if (changed && sub.rowsAtInstant < kMaxRowsPerInstant) appendRowLocked(sub, timestampNs);
@@ -293,6 +294,7 @@ private:
         sub.ackRows=sub.ackEvents=sub.deliveredRows=sub.deliveredEvents=0;
         sub.rowsAtInstant = 0;
         sub.lastTimeNs = timestampNs;
+        sub.nextGridNs = timestampNs;
         pushEventLocked(sub, {0, timestampNs, "start", std::numeric_limits<uint32_t>::max(), {}, std::numeric_limits<double>::quiet_NaN()});
     }
 

@@ -1919,6 +1919,11 @@ static void testLosslessSeriesOverIpc() {
 }
 
 int main(int argc,char** argv) {
+    if(argc==3 && std::strcmp(argv[1],"--serve-core")==0) {
+        // Real Core IPC for cross-language integration tests; production executable is untouched.
+        lasecsimul::app::CoreApplication app({argv[2]});
+        return app.run();
+    }
     if(argc==2 && std::strcmp(argv[1],"--lossless-series")==0) {
         testLosslessSeriesOverIpc();
         return failures==0?0:1;

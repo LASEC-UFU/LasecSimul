@@ -7,7 +7,9 @@ import { currentDocumentDir, registerExternalSystemFile, registerSubsystemsInCor
 import { childPropertyOverrides, parseChildPropertyKey, withoutChildPropertyOverrides } from "../ui/webview/childPropertyOverrides";
 import * as path from "path";
 import { IpcError } from "../ipc/protocol";
-import type { SeriesChunkDto, SeriesDrainRequest } from "../ipc/CoreClient";
+import type { CoreClient } from "../ipc/CoreClient";
+import { SeriesDrainRegistry, type SeriesDrain } from "../lab/SeriesDrainRegistry";
+export type { SeriesDrain } from "../lab/SeriesDrainRegistry";
 import { ComponentReadoutValue, InstrumentHistoryPayload, InternalComponentSnapshot, SimulationStatus } from "../ui/webview/messages";
 import { gatherInternalComponentSnapshots } from "../catalog/subcircuitInternals";
 import { getScreen, listScreens, onScreenChanged } from "../visual/screenStore";
@@ -1089,28 +1091,22 @@ let lastTelemetryFrameGeneration = 0;
 
 /** Consumidor de séries gravadas no Core (ADR 0012; hoje o Laboratório de Cálculo): o pedido viaja
  * no MESMO frame do tick de telemetria -- nenhum timer ou canal novo. */
-export interface SeriesDrain {
-  readonly subscriptionId: number;
-  request(): SeriesDrainRequest;
-  deliver(chunk: SeriesChunkDto): void;
-}
-const seriesDrains = new Set<SeriesDrain>();
+const seriesDrains = new SeriesDrainRegistry();
 
 export function addSeriesDrain(drain: SeriesDrain): () => void {
-  seriesDrains.add(drain);
-  return () => { seriesDrains.delete(drain); };
-}
-
-function deliverSeries(chunks: SeriesChunkDto[]): void {
-  for (const chunk of chunks) for (const drain of seriesDrains) if (drain.subscriptionId === chunk.subscriptionId) drain.deliver(chunk);
+  return seriesDrains.add(drain);
 }
 
 /** Escoa o que restou no Core (pausa/parada: o tick não roda mais). */
 export async function flushSeries(): Promise<void> {
   if (!state.coreClient || seriesDrains.size === 0) return;
   for (let round = 0; round < 50; round++) {
-    const frame = await state.coreClient.getTelemetryFrame({ items: [], probes: [], series: [...seriesDrains].map((drain) => drain.request()) });
-    deliverSeries(frame.series);
+    const client: CoreClient | undefined = state.coreClient;
+    const batch = seriesDrains.snapshot();
+    if (!client || batch.requests.length === 0) return;
+    const frame = await client.getTelemetryFrame({ items: [], probes: [], series: batch.requests });
+    if (state.coreClient !== client) return;
+    batch.deliver(frame.series);
     if (!frame.series.some((chunk) => chunk.more)) return;
   }
 }
@@ -1198,9 +1194,11 @@ async function pollTelemetryFrame(expectedGeneration: number): Promise<void> {
   }
 
   let frame: Awaited<ReturnType<NonNullable<typeof state.coreClient>["getTelemetryFrame"]>>;
+  const client: CoreClient = state.coreClient;
+  const seriesBatch = seriesDrains.snapshot();
   try {
-    frame = await state.coreClient.getTelemetryFrame(
-      { items: [...requestItems.values()], probes, series: [...seriesDrains].map((drain) => drain.request()) },
+    frame = await client.getTelemetryFrame(
+      { items: [...requestItems.values()], probes, series: seriesBatch.requests },
       lastTelemetryFrameGeneration
     );
   } catch {
@@ -1208,8 +1206,8 @@ async function pollTelemetryFrame(expectedGeneration: number): Promise<void> {
     return;
   }
   // Séries não dependem da coalescência por geração: cada fatia continua de onde a anterior parou.
-  deliverSeries(frame.series);
-  if (expectedGeneration !== telemetryGeneration) return;
+  if (expectedGeneration !== telemetryGeneration || state.coreClient !== client) return;
+  seriesBatch.deliver(frame.series);
   if (frame.telemetryGeneration <= lastTelemetryFrameGeneration) return;
   lastTelemetryFrameGeneration = frame.telemetryGeneration;
 

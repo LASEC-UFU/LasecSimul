@@ -252,6 +252,10 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
         // continuar válido. Rearmar aqui garante que um novo start agenda novamente as tasks PLC.
         schedulePlcScansUnlocked(m_runtimeState.virtualTimeNs);
         schedulePythonScansUnlocked(m_runtimeState.virtualTimeNs);
+        // A retained signal plan survives Stop, but its runtime was reset. With no
+        // electrical dirty work, the first accepted step otherwise skips t=0.
+        if (m_runtimeState.virtualTimeNs == 0 && m_runtimeState.signals.graph())
+            m_scheduler.scheduleAt(0, [] {}, simulation::LockstepSync::Hard);
     });
     m_scheduler.setTimeStepCallbacks(
         [this](uint64_t previous, uint64_t current) {
