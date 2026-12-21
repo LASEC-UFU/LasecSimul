@@ -48,6 +48,21 @@ int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *, LqTcgArmRunner *);
  */
 int lq_tcg_arm_core_retire_address_spaces(LqTcgArmCore *);
 bool lq_tcg_arm_core_address_spaces_reclaimed(const LqTcgArmCore *);
+/* Host, after the owner fiber has returned permanently, all other users
+ * stopped and AS reclamation complete. Under BQL, without current_cpu.
+ * Flushes TB/code-region state, unregisters CPU/VMState/GDB and retires
+ * CPU TLB/jump-cache storage; completion follows its RCU callbacks. Keeps
+ * the CPU object and container alive. Does not retire global TCG storage.
+ */
+int lq_tcg_arm_core_retire_cpu(LqTcgArmCore *);
+bool lq_tcg_arm_core_cpu_reclaimed(const LqTcgArmCore *);
+/* After CPU completion, BQL held: releases private MPU storage and the CPU
+ * object iff its only reference is the owned graph's parent. Idempotent.
+ * Container/devices/backing stay live; the native runtime cannot be reused
+ * to create another CPU after this bootstrap graph, even when first_cpu is
+ * empty. A fresh DLL/runtime is still required until restart is implemented.
+ */
+int lq_tcg_arm_core_release_cpu(LqTcgArmCore *);
 MemoryRegion *lq_tcg_arm_core_memory(LqTcgArmCore *);
 CPUState *lq_tcg_arm_core_cpu(LqTcgArmCore *);
 Clock *lq_tcg_arm_core_clock(LqTcgArmCore *);

@@ -18,10 +18,22 @@
 #include "arm_core.h"
 #include "arm_run.h"
 #include "arm_address_space.h"
+#include "arm_retire_tcg.h"
+#include "lqemu/rcu-lifecycle.h"
+#include "lqemu/cpu-lifecycle.h"
+#include "lqemu/cpu-debug-exit.h"
+#include "exec/gdbstub.h"
+#include "exec/breakpoint.h"
 
 #define TYPE_LQ_TCG_ARM_CORE "lqemu-tcg-arm-core"
 OBJECT_DECLARE_SIMPLE_TYPE(LqTcgArmCore, LQ_TCG_ARM_CORE)
-enum { CORE_FRESH, CORE_REALIZED, CORE_FAILED, CORE_DEVICES_QUIESCED, CORE_AS_RETIRED };
+enum { CORE_FRESH, CORE_REALIZED, CORE_FAILED, CORE_DEVICES_QUIESCED,
+       CORE_AS_RETIRED, CORE_CPU_RETIRED, CORE_CPU_RELEASED };
+static bool core_runtime_used;
+typedef struct LqTcgCpuRetirement {
+    struct rcu_head rcu;
+    unsigned complete;
+} LqTcgCpuRetirement;
 struct LqTcgArmCore {
     Object parent;
     ARMv7MState system;
@@ -30,6 +42,7 @@ struct LqTcgArmCore {
     unsigned state;
     LqTcgArmRunner *retired_runner;
     LqTcgAsRetirement as_retirement;
+    LqTcgCpuRetirement cpu_retirement;
 };
 
 static void core_init(Object *obj)
@@ -79,8 +92,8 @@ int lq_tcg_arm_core_realize(LqTcgArmCore *core, const LqTcgArmCoreConfig *cfg, E
         cfg->priority_bits < 3 || cfg->priority_bits > 8) {
         error_setg(errp, "invalid ARM core clock/IRQ/priority configuration");return -EINVAL;
     }
-    if (!tcg_enabled() || icount_enabled() != ICOUNT_PRECISE || first_cpu) {
-        error_setg(errp, "ARM core bootstrap requires precise TCG and no existing CPU");return -EBUSY;
+    if (!tcg_enabled() || icount_enabled() != ICOUNT_PRECISE || first_cpu || core_runtime_used) {
+        error_setg(errp, "ARM core bootstrap requires precise TCG, unused runtime and no existing CPU");return -EBUSY;
     }
     DeviceState *dev = DEVICE(&core->system);
     qdev_prop_set_string(dev, "cpu-type", ARM_CPU_TYPE_NAME("cortex-m4"));
@@ -92,6 +105,7 @@ int lq_tcg_arm_core_realize(LqTcgArmCore *core, const LqTcgArmCoreConfig *cfg, E
     /* Mark before native realization: failure can leave a created CPU or
      * device callbacks. Never unref that graph as if it were still fresh. */
     core->state = CORE_FAILED;
+    core_runtime_used = true;
     if (!sysbus_realize(SYS_BUS_DEVICE(dev), errp)) return -EIO;
     icount_set_ps_per_inst(1000000000000.0 / cfg->clock_hz);
     core->state = CORE_REALIZED;
@@ -139,9 +153,16 @@ int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *core, LqTcgArmRunner *runner)
         if (!qdev_is_realized(devices[i]) || resettable_is_in_reset(OBJECT(devices[i])))
             return -EBUSY;
     }
+    if (lqemu_cpu_debug_target_aliases(cpu, false) < 0) return -ENOTSUP;
     /* No mutation before the complete preflight. Detach refuses an open gate
      * or an admitted request that still retains the CPU/runner flag. */
     if (!lq_tcg_exit_gate_detach(&runner->exit_gate)) return -EBUSY;
+    lqemu_cpu_debug_target_aliases(cpu, true);
+    cpu->watchpoint_hit = NULL;
+    CPUBreakpoint *bp;
+    CPUWatchpoint *wp;
+    while ((bp = QTAILQ_FIRST(&cpu->breakpoints))) cpu_breakpoint_remove_by_ref(cpu, bp);
+    while ((wp = QTAILQ_FIRST(&cpu->watchpoints))) cpu_watchpoint_remove_by_ref(cpu, wp);
     clock_clear_callback(systick->cpuclk);
     clock_clear_callback(systick->refclk);
     clock_clear_callback(system->dwt.cpuclk);
@@ -185,6 +206,64 @@ int lq_tcg_arm_core_retire_address_spaces(LqTcgArmCore *core)
 bool lq_tcg_arm_core_address_spaces_reclaimed(const LqTcgArmCore *core)
 {
     return core && lq_tcg_as_reclaimed(&core->as_retirement);
+}
+static void core_cpu_rcu_done(LqTcgCpuRetirement *receipt)
+{
+    qatomic_store_release(&receipt->complete, 1);
+}
+bool lq_tcg_arm_core_cpu_reclaimed(const LqTcgArmCore *core)
+{
+    return core && qatomic_load_acquire(&core->cpu_retirement.complete);
+}
+int lq_tcg_arm_core_retire_cpu(LqTcgArmCore *core)
+{
+    if (!core || !bql_locked()) return -EINVAL;
+    if (!lqemu_inproc_vcpu_exited() || current_cpu) return -EBUSY;
+    if (core->state == CORE_CPU_RETIRED || core->state == CORE_CPU_RELEASED) return 0;
+    if (core->state != CORE_AS_RETIRED || !lq_tcg_as_reclaimed(&core->as_retirement)) return -EBUSY;
+    CPUState *cpu = CPU(core->system.cpu);
+    if (cpu->running || !cpu->stopped || !cpu_work_list_empty(cpu) ||
+        cpu->as || cpu->cpu_ases || cpu->cpu_ases_count) return -EBUSY;
+    if (first_cpu != cpu || CPU_NEXT(cpu) || !qdev_is_realized(DEVICE(cpu)) ||
+        lqemu_armv7m_cpu_reset_handlers(cpu, false) || lqemu_vmstate_opaque_entries(cpu) != 2 ||
+        !QTAILQ_EMPTY(&cpu->breakpoints) || !QTAILQ_EMPTY(&cpu->watchpoints) || cpu->watchpoint_hit)
+        return -ENOTSUP;
+    int status = lq_tcg_retired_tb_flush(cpu);
+    if (status) return status;
+    qdev_unrealize(DEVICE(cpu));
+    g_assert(!first_cpu && !qdev_is_realized(DEVICE(cpu)) && !cpu->tb_jmp_cache);
+    g_assert(!lqemu_vmstate_opaque_entries(cpu) && cpu_work_list_empty(cpu));
+    /* Native tlb_destroy frees storage but leaves these borrowed fields. */
+    for (unsigned i = 0; i < NB_MMU_MODES; ++i) {
+        cpu->neg.tlb.f[i].table = NULL;
+        cpu->neg.tlb.f[i].mask = 0;
+        cpu->neg.tlb.d[i].fulltlb = NULL;
+    }
+    if (cpu->gdb_regs) gdb_unregister_coprocessor_all(cpu);
+    g_assert(!cpu->gdb_regs && !cpu->gdb_num_regs && !cpu->gdb_num_g_regs);
+    core->state = CORE_CPU_RETIRED;
+    call_rcu(&core->cpu_retirement, core_cpu_rcu_done, rcu);
+    return 0;
+}
+int lq_tcg_arm_core_release_cpu(LqTcgArmCore *core)
+{
+    if (!core || !bql_locked()) return -EINVAL;
+    if (core->state == CORE_CPU_RELEASED) return 0;
+    if (core->state != CORE_CPU_RETIRED || !lq_tcg_arm_core_cpu_reclaimed(core)) return -EBUSY;
+    CPUState *cpu = CPU(core->system.cpu);
+    if (!lqemu_inproc_vcpu_exited() || current_cpu || cpu->running || !cpu->stopped ||
+        qdev_is_realized(DEVICE(cpu)) || cpu->as || cpu->cpu_ases || cpu->cpu_ases_count ||
+        cpu->tb_jmp_cache || !cpu_work_list_empty(cpu) || cpu->gdb_regs ||
+        lqemu_vmstate_opaque_entries(cpu) || OBJECT(cpu)->parent != OBJECT(&core->system) ||
+        OBJECT(cpu)->ref != 1) return -EBUSY;
+    if (lqemu_arm_mpu_storage(cpu, false) == SIZE_MAX) return -ENOTSUP;
+    lqemu_arm_mpu_storage(cpu, true);
+    g_assert(lqemu_arm_mpu_storage(cpu, false) == 0);
+    core->system.cpu = NULL;
+    core->system.nvic.cpu = NULL;
+    core->state = CORE_CPU_RELEASED;
+    object_unparent(OBJECT(cpu));
+    return 0;
 }
 MemoryRegion *lq_tcg_arm_core_memory(LqTcgArmCore *core)
 {

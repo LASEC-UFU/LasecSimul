@@ -7722,3 +7722,67 @@ aguarda o retorno da dona antes de limpar; isso não substitui o aceite do
 protocolo Core/I/O com periféricos e produtores concorrentes. CPU/TCG,
 backing e contêiner ainda são retidos. Essa prova habilita a implementação
 seguinte de retirada dos registros e liberação da CPU após a dona sair.
+
+### 20/12/2026 — retirada dos registros e liberação efetiva da CPU
+
+A rota experimental agora libera o objeto CPU, em vez de apenas retê-lo
+depois da parada. `lq_tcg_arm_core_retire_cpu` só aceita a dona definitivamente
+encerrada, espaços de endereço já reclamados, BQL e ausência de execução ou
+trabalho pendente. Exige a CPU privada única e o conjunto conhecido de
+registros; a fase anterior elimina breakpoints/watchpoints/hit e aliases
+de hardware enquanto a dona e o TLB ainda estão disponíveis.
+
+`arm_retire_tcg.inc` é composto na unidade tb-maint completa vinculada ao
+inventário. Limpa TBs, ligações de páginas e estado de regiões de código sem
+pedir trabalho à dona que já saiu. Em seguida, a operação desfaz a realização
+da CPU, retirando sua lista/VMState e aposentando TLB/cache; limpa GDB e os
+ponteiros nativos cujo armazenamento foi liberado. Uma confirmação RCU
+própria fica depois dos callbacks de retirada. O recibo possui `rcu_head` no
+início, como exige o RCU nativo, sem alterar o primeiro campo Object do QOM.
+
+Depois da confirmação, `lq_tcg_arm_core_release_cpu` recusa referências
+externas restantes, libera os 96 bytes de MPU privado, desfaz os vínculos do
+grafo à CPU e libera o objeto. Repetir as operações no contêiner vivo é seguro.
+Isso ainda não libera os dispositivos/contêiner, backing ou contextos/JIT
+globais do tradutor.
+
+`arm-core-cpu-after-free-seeded.json` passou nos relógios legado/racional,
+com **195 verificações e dez mil rejeições tardias por modo**. O teste semeia
+três breakpoints e três watchpoints, incluindo flags de GDB, CPU e zero,
+aliases de hardware e um hit. Confere limpeza, ausência de registros GDB e
+VMState, liberação real do cache e do objeto CPU por `g_free`/`qemu_vfree`.
+Um leitor RCU real segura CPU/cache durante a retirada; a confirmação e a
+liberação não podem antecipá-lo. Uma referência externa adicional também
+bloqueia a liberação até ser devolvida. Depois da liberação efetiva, pedidos
+de exit são recusados e run retorna erro preservando sua saída.
+
+A limpeza dos pontos de depuração já esvaziava a tabela de TBs nesse caso.
+Para não confundir contador de flush com remoção real de código, o cenário
+`after-free-translated`, com `--no-debug-seed`, manteve **nove TBs antes e zero
+depois**, em ambos os relógios. Passou com 188 verificações mais dez mil
+rejeições por modo. Os dois cenários preservam as 15 instruções de convidado
+e os quatro acessos MMIO em **250, 312, 812 e 875 ns**.
+
+Os quatro controles `final-cpu-skip-flush`, `final-cpu-keep-registration`,
+`final-cpu-early-completion` e `final-cpu-skip-mpu` foram detectados nas
+guardas correspondentes nos dois relógios. Os caminhos anteriores
+`final-owner-retained` e `final-disabled` mantiveram respectivamente 10.159
+e 77 verificações. `arm-core-cpu-campaign.json` vincula esses oito casos,
+fontes exatas, identidade da base e oráculo de timestamps; os relatórios
+de desenvolvimento anteriores também foram preservados no arquivo de fontes.
+O link map exclui os objetos originais physmem/tb-maint substituídos pelas
+composições e o main nativo. Nenhum binário da base aceita foi alterado.
+
+**Recriação ainda pendente:** remover a última CPU não zera as referências
+estáticas do RR nativo à thread/condição antigas. O bootstrap agora registra
+que o runtime já foi usado, inclusive numa tentativa de realização, e recusa
+outra CPU mesmo quando `first_cpu` está vazio. O teste confirma essa recusa
+sem criar um objeto CPU novo; o descarte do contêiner novo não realizado
+continua válido. Isso impede reutilização de armazenamento liberado, mas
+não implementa create/destroy repetido no mesmo runtime.
+
+**Continuidade do escopo:** ainda faltam liberar os dispositivos/contêiner e
+backing, tratar as referências restantes/FlatViews e a realização parcial,
+concluir contextos/JIT globais, reinício e backend público e integrar o MCU
+por descritor no Core. A retirada desta CPU não conclui a etapa 4, não promove
+binários e não reduz a contagem de pendências da auditoria de licenças.

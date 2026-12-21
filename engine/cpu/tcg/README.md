@@ -688,3 +688,32 @@ chamada real de saída do leitor RCU, elimina a fibra e junta I/O. O controle
 `fiber-skip-stop` precisa falhar na guarda de retorno. É um teste da máquina
 mínima sem produtores externos; a CPU e o TCG ainda permanecem retidos,
 e o encerramento de I/O não representa aceite completo do protocolo Core.
+
+`lq_tcg_arm_core_retire_cpu` exige o retorno definitivo da dona e a confirmação
+dos espaços de endereço. Sob BQL e sem `current_cpu`, chama a composição
+`arm_retire_tcg.inc` na unidade tb-maint original para limpar TBs/páginas/regiões
+de código sem enfileirar trabalho para a dona encerrada. Retira a CPU da lista
+e do VMState, limpa GDB e aposenta TLB/cache. A confirmação
+`lq_tcg_arm_core_cpu_reclaimed` fica depois dos callbacks RCU dessa retirada.
+
+`lq_tcg_arm_core_release_cpu` exige essa confirmação e nenhuma referência
+externa ao objeto CPU. Libera o MPU privado e o objeto CPU. A quiescência dos
+dispositivos agora remove também breakpoints, watchpoints, hit e aliases
+de hardware enquanto a dona e o TLB ainda estão disponíveis. As referências
+do contêiner/dispositivos e o backing permanecem para a fase seguinte.
+
+O probe aceita `--retire-cpu`, que implica a fibra dona e as fases anteriores.
+Observa `g_free`/`qemu_vfree`, segura um leitor RCU da CPU/cache, verifica
+recusa por referência externa e testa run/exit depois da liberação efetiva.
+`--no-debug-seed` conserva TBs até a retirada: a campanha mediu nove entradas
+antes e zero depois em ambos os relógios. Com os pontos de depuração semeados,
+a tabela já estava vazia pela limpeza anterior; os dois cenários são distintos.
+Os controles são `cpu-skip-flush`, `cpu-keep-registration`,
+`cpu-early-completion` e `cpu-skip-mpu`. O agregador é
+`analyze_arm_core_cpu.py --prefix <prefixo> --output <campanha.json>`.
+
+O bootstrap só pode usar o runtime uma vez, inclusive após falha de realização
+ou liberação da CPU: o RR nativo conserva referências estáticas da thread
+antiga. Uma recriação nesse estado é recusada antes de realizar. Reinício do
+runtime, liberação global de contextos/JIT, dispositivos/contêiner/backing,
+rollback e backend público ainda precisam ser concluídos.
