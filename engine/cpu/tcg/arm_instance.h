@@ -21,8 +21,8 @@ typedef enum LqTcgArmInstancePhase {
  * new owns a fresh QOM core; realize is separate so failed native realization
  * remains explicitly owned. Preflight refusal stays FRESH; a partially failed
  * native realization becomes FAILED and is retained, not silently freed.
- * Rollback is limited to failures before native CPU realization starts;
- * later partial-realization rollback/runtime restart remain unimplemented.
+ * Rollback covers early failures before native AS/vCPU creation; later
+ * partial-realization rollback/runtime restart remain unimplemented.
  */
 LqTcgArmInstance *lq_tcg_arm_instance_new(Object *parent, const char *name,
     const void *image, size_t size, const LqCpuHost *host, Error **errp);
@@ -36,6 +36,9 @@ int lq_tcg_arm_instance_rollback_empty(LqTcgArmInstance **);
 /* Includes an allocated CPU only when native CPU realization never started.
  * Requires BQL and exclusion of all instance users; retry Busy outside BQL. */
 int lq_tcg_arm_instance_rollback_unstarted(LqTcgArmInstance **);
+/* Includes failed registered CPU before AS/vCPU creation. EAGAIN retains
+ * the CPU until an RCU grace period; retry outside BQL, all users excluded. */
+int lq_tcg_arm_instance_rollback_registered(LqTcgArmInstance **);
 
 /* CPU owner under BQL, between pairs. Publishes the request gate only after
  * IO/runner/map initialization succeeds. No external mappings yet. */

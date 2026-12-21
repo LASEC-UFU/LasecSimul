@@ -1,6 +1,7 @@
 /* Failed native realization before CPU realization, then same-runtime retry.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "hw/qdev-properties.h"
+#include "accel/tcg/tb-jmp-cache.h"
 static unsigned empty_fault;
 static bool empty_rollback_mode;
 bool __real_sysbus_realize(SysBusDevice *,Error **);
@@ -11,6 +12,9 @@ bool __real_object_property_set_bool(Object *,const char *,bool,Error **);
 bool __wrap_object_property_set_bool(Object *,const char *,bool,Error **);
 bool __wrap_object_property_set_bool(Object *object,const char *name,bool value,Error **error)
 {
+    if(empty_fault==4 && !strcmp(name,"vfp") && object_dynamic_cast(object,TYPE_ARM_CPU)) {
+        empty_fault=0;ARM_CPU(object)->pmsav7_dregion=256;
+    }
     if(empty_fault==3 && !strcmp(name,"vfp") && object_dynamic_cast(object,TYPE_ARM_CPU)) {
         empty_fault=0;error_setg(error,"injected CPU property refusal before CPU realization");return false;
     }
@@ -30,22 +34,76 @@ void __wrap_qdev_prop_set_string(DeviceState *device,const char *name,const char
     }
     __real_qdev_prop_set_string(device,name,value);
 }
+static void *registered_held_reader(void *opaque)
+{
+    rcu_register_thread();rcu_read_lock();
+    CPUState *cpu=first_cpu;g_assert(cpu && cpu->tb_jmp_cache);
+    CPUJumpCache *cache=cpu->tb_jmp_cache;
+    qemu_sem_post(&reader_ready);qemu_sem_wait(&reader_inspect);
+    g_assert(qatomic_read(&observed_free[7])==1 && !qatomic_read(&observed_free[24]));
+    g_assert(!strcmp(object_get_typename(OBJECT(cpu)),ARM_CPU_TYPE_NAME("cortex-m4")));
+    /* call_rcu writes cache->rcu; inspect guest-cache payload, not its header. */
+    g_assert(!cache->array[0].tb && !cache->array[0].code && !cache->array[TB_JMP_CACHE_SIZE-1].tb);
+    qemu_sem_post(&reader_checked);qemu_sem_wait(&reader_release);
+    rcu_read_unlock();rcu_unregister_thread();return NULL;
+}
 static void instance_empty_rollbacks(MachineState *machine,const LqCpuHost *host)
 {
     CHECK(bql_locked() && !first_cpu && !current_cpu);
     Error *error=NULL;
-    for(unsigned stage=1;stage<=3;++stage) {
+    for(unsigned stage=1;stage<=4;++stage) {
         LqTcgArmInstance *failed=lq_tcg_arm_instance_new(OBJECT(machine),"core",chip_profile_image,sizeof(chip_profile_image),host,&error);
         CHECK(failed && !error);LqTcgArmCore *failed_core=lq_tcg_arm_instance_core(failed);
         qatomic_set(&watched_free[5],(uintptr_t)failed_core);qatomic_set(&watched_free[6],(uintptr_t)failed);
         empty_fault=stage;
         CHECK(lq_tcg_arm_instance_realize(failed,&error)==-EIO && error && !empty_fault);
         error_free(error);error=NULL;
-        CHECK(!first_cpu && lq_tcg_arm_instance_phase(failed)==LQ_ARM_INSTANCE_FAILED);
+        CHECK((first_cpu!=NULL)==(stage==4) && lq_tcg_arm_instance_phase(failed)==LQ_ARM_INSTANCE_FAILED);
         ARMv7MState *system=ARMV7M(object_resolve_path_component(OBJECT(failed_core),"system"));
-        CHECK((system->cpu!=NULL)==(stage==3) && !system->nvic.cpu && !qdev_is_realized(DEVICE(system)));
+        CHECK((system->cpu!=NULL)==(stage>=3) && (system->nvic.cpu!=NULL)==(stage==4) && !qdev_is_realized(DEVICE(system)));
         CHECK(lq_tcg_arm_core_memory(failed_core)->container==(stage>=2?&system->container:NULL));
         CHECK(lq_tcg_arm_instance_discard_fresh(&failed)==-EBUSY && failed);
+        object_ref(OBJECT(failed_core));
+        if(stage==4) {
+            CPUState *registered=CPU(system->cpu);
+            CHECK(first_cpu==registered && !registered->created && registered->tb_jmp_cache);
+            CHECK(!registered->as && !registered->cpu_ases && lqemu_vmstate_opaque_entries(registered)==2);
+            qatomic_set(&watched_free[7],(uintptr_t)registered);
+            qatomic_set(&watched_free[24],(uintptr_t)registered->tb_jmp_cache);
+            for(unsigned i=0;i<NUM_GTIMERS;++i) {
+                CHECK(system->cpu->gt_timer[i]);
+                qatomic_set(&watched_free[19+i],(uintptr_t)system->cpu->gt_timer[i]);
+            }
+            object_ref(OBJECT(registered));
+            CHECK(lq_tcg_arm_instance_rollback_registered(&failed)==-EBUSY && first_cpu==registered);
+            CHECK(qatomic_read(&observed_free[7])==1);
+            object_unref(OBJECT(registered));
+            QemuThread reader;
+            qemu_sem_init(&reader_ready,0);qemu_sem_init(&reader_inspect,0);
+            qemu_sem_init(&reader_checked,0);qemu_sem_init(&reader_release,0);
+            qemu_thread_create(&reader,"registered-reader",registered_held_reader,NULL,QEMU_THREAD_JOINABLE);
+            qemu_sem_wait(&reader_ready);
+            CHECK(lq_tcg_arm_instance_rollback_registered(&failed)==-EAGAIN && failed);
+            CHECK(!first_cpu && qatomic_read(&observed_free[7])==1);
+            CHECK(!lqemu_vmstate_opaque_entries(registered) && !registered->tb_jmp_cache);
+            for(unsigned i=0;i<NUM_GTIMERS;++i)CHECK(!system->cpu->gt_timer[i] && qatomic_read(&observed_free[19+i])==1);
+            printf("ARM registered rollback: retired=1 vmstate=0 cache=0 timersFreed=5 cpuRetained=1\n");
+            CHECK(lq_tcg_arm_instance_rollback_registered(&failed)==-EAGAIN && failed);
+            qemu_sem_post(&reader_inspect);qemu_sem_wait(&reader_checked);
+            CHECK(!qatomic_read(&observed_free[24]));
+            qemu_sem_post(&reader_release);bql_unlock();qemu_thread_join(&reader);bql_lock();
+            qemu_sem_destroy(&reader_ready);qemu_sem_destroy(&reader_inspect);
+            qemu_sem_destroy(&reader_checked);qemu_sem_destroy(&reader_release);
+            int status;int64_t deadline=g_get_monotonic_time()+5000000;
+            do {
+                status=lq_tcg_arm_instance_rollback_registered(&failed);
+                if(status!=-EAGAIN)break;
+                CHECK(failed && qatomic_read(&observed_free[7])==1);
+                CHECK(g_get_monotonic_time()<deadline);bql_unlock();g_usleep(1000);bql_lock();
+            } while(true);
+            /* Keep the graph alive for the shared pin/reservation checks. */
+            CHECK(status==-EBUSY && failed);
+        }
         if(stage==3) {
             CPUState *allocated=CPU(system->cpu);
             qatomic_set(&watched_free[7],(uintptr_t)allocated);
@@ -61,7 +119,6 @@ static void instance_empty_rollbacks(MachineState *machine,const LqCpuHost *host
             CHECK(!qatomic_read(&observed_free[7]) && system->cpu==ARM_CPU(allocated));
             object_unref(OBJECT(allocated));
         }
-        object_ref(OBJECT(failed_core));
         CHECK(lq_tcg_arm_instance_rollback_unstarted(&failed)==-EBUSY && failed);
         if(stage==3)CHECK(qatomic_read(&observed_free[7])==1 && !system->cpu);
         CHECK(!OBJECT(system)->parent && !DEVICE(system)->parent_bus);
@@ -84,7 +141,11 @@ static void instance_empty_rollbacks(MachineState *machine,const LqCpuHost *host
         CHECK(qatomic_read(&observed_free[5])==stage && qatomic_read(&observed_free[6])==stage);
         CHECK(!first_cpu && !object_property_find(OBJECT(machine),"core"));
         CHECK(lq_tcg_arm_instance_rollback_empty(&failed)==0);
-        printf("ARM empty rollback: stage=%u cpuCreated=%u pin=refused reservedUntilFree=1 coreFreed=1 instanceFreed=1 nameReleased=1\n",stage,stage==3);
+        printf("ARM empty rollback: stage=%u cpuCreated=%u pin=refused reservedUntilFree=1 coreFreed=1 instanceFreed=1 nameReleased=1\n",stage,stage>=3);
         if(stage==3)printf("ARM unstarted rollback: cpuFreed=1 cpuPin=refused realizationMarker=refused sameRuntimeRetry=next\n");
+        if(stage==4) {
+            CHECK(qatomic_read(&observed_free[7])==2 && qatomic_read(&observed_free[24])==1);
+            printf("ARM registered rollback: cpuFreed=1 cacheFreed=1 heldReader=1 grace=waited reservation=held sameRuntimeRetry=next\n");
+        }
     }
 }

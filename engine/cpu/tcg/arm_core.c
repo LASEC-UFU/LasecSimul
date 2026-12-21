@@ -38,6 +38,7 @@ typedef struct LqTcgCpuRetirement {
     struct rcu_head rcu;
     unsigned complete;
 } LqTcgCpuRetirement;
+static void core_cpu_rcu_done(LqTcgCpuRetirement *);
 struct LqTcgArmCore {
     Object parent;
     ARMv7MState system;
@@ -47,7 +48,15 @@ struct LqTcgArmCore {
     LqTcgArmRunner *retired_runner;
     LqTcgAsRetirement as_retirement;
     LqTcgCpuRetirement cpu_retirement;
+    bool failed_cpu_retired;
 };
+static void core_cpu_timers_close(ARMCPU *cpu)
+{
+    for(unsigned i=0;i<NUM_GTIMERS;++i) {
+        if(cpu->gt_timer[i])timer_free(cpu->gt_timer[i]);
+        cpu->gt_timer[i]=NULL;
+    }
+}
 
 static void core_init(Object *obj)
 {
@@ -180,7 +189,7 @@ int lq_tcg_arm_core_rollback_unstarted(LqTcgArmCore **slot)
        cpu->cpu_index!=UNASSIGNED_CPU_INDEX || cpu->as || cpu->cpu_ases ||
        cpu->cpu_ases_count || cpu->running || cpu->tb_jmp_cache ||
        !cpu_work_list_empty(cpu) || lqemu_vmstate_opaque_entries(cpu) ||
-       lqemu_arm_mpu_storage(cpu,false)!=0)return -ENOTSUP;
+       arm->env.pmsav7.drbar || arm->env.pmsav7.drsr || arm->env.pmsav7.dracr)return -ENOTSUP;
     if(OBJECT(cpu)->parent!=OBJECT(&core->system) ||
        qatomic_load_acquire(&OBJECT(cpu)->ref)!=1)return -EBUSY;
     int status=object_child_foreach(OBJECT(cpu),core_child_ready,NULL);
@@ -191,6 +200,46 @@ int lq_tcg_arm_core_rollback_unstarted(LqTcgArmCore **slot)
     core->system.cpu=NULL;
     object_unparent(OBJECT(cpu));
     return lq_tcg_arm_core_rollback_empty(slot);
+}
+int lq_tcg_arm_core_rollback_registered(LqTcgArmCore **slot)
+{
+    if(!slot || !bql_locked())return -EINVAL;
+    LqTcgArmCore *core=*slot;if(!core)return 0;
+    if(core->state==CORE_FAILED_EMPTY)return lq_tcg_arm_core_rollback_empty(slot);
+    if(core->state!=CORE_FAILED || current_cpu)return -EBUSY;
+    ARMCPU *arm=core->system.cpu;
+    if(!arm)return lq_tcg_arm_core_rollback_empty(slot);
+    CPUState *cpu=CPU(arm);
+    if(core->failed_cpu_retired) {
+        if(!lq_tcg_arm_core_cpu_reclaimed(core))return -EAGAIN;
+        arm->env.nvic=NULL;core->system.nvic.cpu=NULL;
+        return lq_tcg_arm_core_rollback_unstarted(slot);
+    }
+    /* Only the pre-address-space/pre-vCPU failure boundary is supported.
+     * Later failures retain ownership for the owner/AS teardown protocol. */
+    if(!first_cpu)return lq_tcg_arm_core_rollback_unstarted(slot);
+    if(first_cpu!=cpu || CPU_NEXT(cpu) || cpu->created || cpu->running ||
+       qdev_is_realized(DEVICE(cpu)) || cpu->as || cpu->cpu_ases || cpu->cpu_ases_count ||
+       !cpu_work_list_empty(cpu) || !cpu->tb_jmp_cache ||
+       arm->env.nvic!=&core->system.nvic || core->system.nvic.cpu!=arm ||
+       lqemu_vmstate_opaque_entries(cpu)!=2 || arm->env.pmsav7.drbar ||
+       arm->env.pmsav7.drsr || arm->env.pmsav7.dracr ||
+       arm->cpreg_indexes || arm->cpreg_values || arm->cpreg_vmstate_indexes || arm->cpreg_vmstate_values)
+        return -ENOTSUP;
+    if(OBJECT(cpu)->parent!=OBJECT(&core->system) ||
+       qatomic_load_acquire(&OBJECT(cpu)->ref)!=1)return -EBUSY;
+    int status=object_child_foreach(OBJECT(cpu),core_child_ready,NULL);
+    if(status)return status;
+    core_cpu_timers_close(arm);
+    cpu_exec_unrealizefn(cpu);
+    g_assert(!first_cpu && !cpu->tb_jmp_cache && !lqemu_vmstate_opaque_entries(cpu));
+    for(unsigned i=0;i<NB_MMU_MODES;++i) {
+        cpu->neg.tlb.f[i].table=NULL;cpu->neg.tlb.f[i].mask=0;
+        cpu->neg.tlb.d[i].fulltlb=NULL;
+    }
+    core->failed_cpu_retired=true;
+    call_rcu(&core->cpu_retirement,core_cpu_rcu_done,rcu);
+    return -EAGAIN;
 }
 int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *core, LqTcgArmRunner *runner)
 {
@@ -263,6 +312,7 @@ int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *core, LqTcgArmRunner *runner)
      * retirement and an RCU grace period belong to the following phase. */
     process_queued_cpu_work(cpu);
     g_assert(cpu_work_list_empty(cpu));
+    core_cpu_timers_close(system->cpu);
     io->cpu = NULL;
     core->retired_runner = runner;
     core->state = CORE_DEVICES_QUIESCED;

@@ -9474,3 +9474,46 @@ O marcador de realização é um teste de guarda; não prova rollback depois de
 entrar na realização nativa. Esse caso, a recriação após uso efetivo da CPU,
 o encerramento global sem CPU, a fábrica/bridge pública e os demais itens
 das etapas 0–11 continuam pendentes. Não é uma conclusão geral do LQEMU.
+
+### CPU registrada com falha antes de AS/vCPU — 21/12/2026
+
+`lq_tcg_arm_instance_rollback_registered` cobre a falha depois de registrar
+a CPU TCG e antes de criar address spaces ou a vCPU. O fixture define 256
+regiões MPU, configuração recusada pelo próprio realizador ARM após alocar
+os timers e registrar CPU/cache/TLB/VMState. Não transforma uma realização
+bem-sucedida em erro artificial depois de retornar.
+
+A rotina exige essa fronteira: CPU ainda não realizada, sem vCPU, AS,
+trabalho pendente, arrays MPU ou arrays de registradores alocados. Mantém
+a proteção dos pins de CPU e filhos. Cancela/libera os cinco timers genéricos
+da CPU, usa o encerramento nativo dos registros CPU/VMState e cache/TLB e
+retém o objeto até completar um recibo RCU. Só depois retira os vínculos NVIC
+e delega a retirada do objeto e do grafo aos passos anteriores. A reserva do
+runtime permanece ocupada até liberar o grafo inteiro.
+
+O teste mantém um leitor RCU real que encontrou a CPU na lista e conserva
+o endereço do cache. Após retirar os registros, ele confere que CPU e cache
+ainda existem e lê ambos antes de soltar a época. O rollback retorna EAGAIN
+nesse intervalo. Depois são observados os frees reais da CPU e do cache.
+Os cinco timers também têm seus frees observados. Esse encerramento foi
+adicionado ao caminho normal da instância privada: o finalizador ARM nativo
+não retirava esses cinco timers. O fixture confere os cinco frees novamente
+ao encerrar a CPU que executou o programa, antes de liberar o runtime.
+
+A campanha final usa os dois relógios, quatro pontos de falha seguidos de
+uma realização funcional com o mesmo nome/runtime e os mesmos 15 passos do
+oráculo de instruções/MMIO/IRQ/reset. Os controles omitem, separadamente,
+a espera RCU, a retirada dos registros, os timers da CPU falha e os timers
+da CPU normal. `analyze_arm_registered_rollback.py` confere duas execuções
+positivas, oito controles negativos e quatro regressões, além dos snapshots
+pré-build, executáveis/mapas e cinco hashes preservados. Evidências:
+`2026-12-21-arm-core-registered-rollback-{campaign,evidence-index}.json` e ZIP.
+O primeiro oráculo do leitor supunha zero no primeiro byte do cache; esse
+campo pertence ao cabeçalho alterado por `call_rcu`. Foi corrigido para ler
+entradas do cache fora do cabeçalho. A falha e seus logs foram preservados.
+
+Ainda faltam falhas com AS/vCPU ou dispositivos parcialmente realizados,
+recriação após executar CPU, encerramento global sem CPU, bridge/fábrica
+pública `tcg-arm` e os demais requisitos das etapas 0–11. A correção dos
+timers pertence ao caminho TCG privado; os binários aceitos de produção e
+as contagens da auditoria de licenças permanecem preservados.

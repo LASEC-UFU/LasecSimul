@@ -28,13 +28,18 @@ bool lq_tcg_arm_core_realization_started(const LqTcgArmCore *);
  * users/producers excluded. Detaches the empty graph, retains its devices
  * across reference-pin/callback refusals and clears *slot only after actual
  * disposal. Retry outside BQL, including deferred default-bus references.
- * Only this never-created-CPU path releases the unused-runtime reservation.
+ * This empty-graph path releases the unused-runtime reservation; rollback
+ * wrappers may reach it after retiring a CPU that never started execution.
  * A failure with a CPU object is refused; it needs a later rollback phase. */
 int lq_tcg_arm_core_rollback_empty(LqTcgArmCore **);
 /* Failed ARMv7M realization with an allocated CPU whose own realization has
  * never started. Same exclusion/BQL/retry contract as rollback_empty. Refuses
  * any CPU for which native realization was entered, even if it failed. */
 int lq_tcg_arm_core_rollback_unstarted(LqTcgArmCore **);
+/* Also handles registered TCG CPU failures before AS/vCPU creation. BQL and
+ * exclusion of all users/producers required. EAGAIN retains the CPU through
+ * an RCU grace period; retry outside BQL. Later failures remain owned. */
+int lq_tcg_arm_core_rollback_registered(LqTcgArmCore **);
 /* Only a never-attempted fresh object can be discarded here. Realized or
  * partially failed realization retains its complete object graph and returns
  * -EBUSY. Remove caller-added memory mappings first. Full CPU retirement/

@@ -48,6 +48,10 @@ static void instance_board(MachineState *machine)
     CHECK(lq_tcg_arm_instance_realize(instance,&error)==0 && !error);
     core=lq_tcg_arm_instance_core(instance);CPUState *cpu=lq_tcg_arm_core_cpu(core);
     CHECK(cpu && first_cpu==cpu && clock_get_hz(lq_tcg_arm_core_clock(core))==16000000);
+    for(unsigned i=0;i<NUM_GTIMERS;++i) {
+        CHECK(ARM_CPU(cpu)->gt_timer[i]);
+        qatomic_set(&watched_free[19+i],(uintptr_t)ARM_CPU(cpu)->gt_timer[i]);
+    }
     CHECK(!strcmp(object_get_typename(OBJECT(cpu)),ARM_CPU_TYPE_NAME("cortex-m4")));
     CHECK(ARM_CPU(cpu)->env.nvic->num_irq==112 && ARM_CPU(cpu)->env.nvic->num_prio_bits==4);
     CHECK(lq_tcg_arm_instance_discard_fresh(&instance)==-EBUSY && instance);
@@ -133,6 +137,8 @@ static void instance_finish_host(void)
         CHECK(g_get_monotonic_time()<deadline);g_usleep(1000);
     } while(true);
     CHECK(qatomic_read(&observed_free[0])==1 && !qatomic_read(&observed_free[18]));
+    for(unsigned i=0;i<NUM_GTIMERS;++i)CHECK(qatomic_read(&observed_free[19+i])==(empty_rollback_mode?2:1));
+    printf("ARM instance CPU timers: freed=5 callbacksDetached=1\n");
     for(unsigned i=0;i<1000;++i)CHECK(!lq_tcg_arm_instance_request_exit(instance));
     puts("ARM instance exit: afterCpuFree=1000 rejected=1");
     CHECK(!qatomic_read(&observed_free[4]) && !qatomic_read(&observed_free[11]) && !qatomic_read(&observed_free[12]));

@@ -1671,3 +1671,14 @@ CPU whose realization has started. `analyze_arm_unstarted_rollback.py` audits
 the final/negative-pin/negative-marker/regression campaigns and a five-entry
 preserved-hash manifest. The public factory and later failure rollback remain
 unfinished.
+
+The fourth `--rollback-empty` fault requests 256 PMSAv7 MPU regions. Native
+CPU realization rejects it after TCG CPU/list/VMState/cache initialization,
+before AS/vCPU creation. `rollback_registered` retires these registrations
+and five generic CPU timers, retaining the CPU through an RCU receipt before
+delegating graph disposal. A real reader checks the old CPU/cache while the
+epoch is held; five timer frees are also checked on normal instance closure.
+`analyze_arm_registered_rollback.py` audits final, negative-grace,
+negative-unregister, negative-timers, negative-normal-timers and regression
+campaigns. Later AS/vCPU/device failure cleanup and the public factory remain
+open. This private path does not promote or change accepted native binaries.
