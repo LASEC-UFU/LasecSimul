@@ -8081,3 +8081,61 @@ demais serviços/filas externas, backend público, rollback/recriação e integr
 do MCU por descritor no Core. As outras etapas originais, 247 pendências da
 auditoria e aceites globais de 1,00x a 3,00x/Livre para MCU/FPGA/CLP continuam
 preservados. Não há promoção da composição experimental para produção.
+
+### 20/12/2026 — estado próprio do ptimer ligado à fila Core
+
+`ptimer_snapshot.h/.inc` acrescentam captura e aplicação de um registro numérico
+próprio para o ptimer já ligado à fila Core. A implementação é composta depois
+da unidade original completa do ptimer e de `ptimer_core.inc`; não duplica seu
+layout privado nem usa o loader nativo. O registro inclui contador, período,
+política, intervalo em voo, prazo Core e testemunhas da transformação de relógio.
+As testemunhas preservam a fase mesmo com origem fracionária de nanossegundo.
+O guard antigo de VMState continua recusando save/load enquanto houver binding.
+
+A aplicação exige a mesma fila, dona/BQL, ausência de transação ou despacho,
+um binding íntegro e um novo mapeamento fornecido pelo chamador. O tempo da fila
+não retrocede: somente o domínio lógico do timer volta à época capturada.
+Validação sem aplicação e recusas preservam timer, route, heap e notificações.
+A reserva garante capacidade; o agendamento é a última operação falível antes
+de publicar os campos e o host. A notificação `changed` ocorre uma vez depois.
+Rotas em falha e intervalos sem progresso ou com overflow são recusados.
+
+O evento restaurado recebe uma sequência nova, como qualquer rearme. Outros
+eventos empatados preservam sua ordem relativa; a sequência antiga é apenas
+diagnóstica. Isso não restaura a posição histórica do timer numa fila inteira.
+Uma restauração agregada de todas as fontes ainda precisa tratar essa política.
+O host/mapeamento fornecido deve continuar vivo e suas funções devem ser puras
+e afins no domínio validado; a API não aceita callbacks arbitrários de arquivo.
+
+`test_tcg_ptimer_snapshot.py` usa um diretório novo por observação e substitui
+somente o objeto original de ptimer, mantendo os demais objetos aceitos. Confere
+inventário, EXE/DLL, objetos antes/depois, mapa de link e fontes congeladas desde
+antes da compilação. O executável usa `-M none`, não instancia STM32 nem executa
+instruções guest. São callbacks reais do ptimer e a fila real do Core, com um
+relógio lógico controlado; legado/racional são configurações do ensaio, não
+prova de retomada de CPU nesses modos.
+
+O teste captura em **10.875 ps**, com origem de **500 ps** e fase de **375 ps**.
+Depois de avançar a fila a **31.250 ps**, traduz a origem por **20.375 ps** e
+restaura o prazo de **70.500 ps** para **90.875 ps**, preservando os **59.625 ps**
+restantes. Dois eventos na fila precedem o restore e outro é inserido depois:
+a ordem observada é **A, B, timer, C**. Os períodos seguintes são conferidos
+numericamente, incluindo a política SysTick e período fracionário de 3 MHz.
+Timer parado também é restaurado com sequência esgotada, mantendo sua reserva,
+e depois dispara uma única vez ao ser iniciado em modo one-shot.
+
+A campanha `arm-core-bound-campaign.json`, verificada por
+`analyze_ptimer_snapshot.py`, registra **626 verificações por configuração**,
+quatro cenários e quatro controles detectados em ambas: omissão de campo,
+escrita antes da validação, fase ignorada e notificação omitida. A análise
+congela também as fontes exatas das observações anteriores. Recusas incluem
+versão/política/intervalo inválidos, origem/fase/fila/prioridade incompatíveis,
+overflow da sequência, outra thread, falta de BQL e transação/despacho ativos.
+
+**Próxima integração ainda aberta:** este registro de componente precisa entrar
+no formato e no preflight/aplicação agregados de CPU/NVIC/SysTick/DWT/relógio.
+O load agregado anterior continua recusando binding Core e origem fracionária;
+não se declara essa etapa encerrada pelo teste isolado. Fila inteira, serviços
+externos, rollback/recriação, backend público, integração por descritor e as
+demais etapas originais permanecem pendentes. As **247 pendências de auditoria**
+e os aceites globais de **1,00x a 3,00x/Livre para MCU, FPGA e CLP** não mudam.
