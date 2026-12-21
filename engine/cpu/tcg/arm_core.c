@@ -11,6 +11,7 @@
 #include "hw/sysbus.h"
 #include "hw/ptimer.h"
 #include "hw/resettable.h"
+#include "hw/irq.h"
 #include "sysemu/cpu-timers.h"
 #include "sysemu/cpus.h"
 #include "sysemu/tcg.h"
@@ -263,6 +264,73 @@ int lq_tcg_arm_core_release_cpu(LqTcgArmCore *core)
     core->system.nvic.cpu = NULL;
     core->state = CORE_CPU_RELEASED;
     object_unparent(OBJECT(cpu));
+    return 0;
+}
+static bool core_ref_ready(Object *object, unsigned expected)
+{
+    if (object->ref == expected) return true;
+    const char *trace = getenv("LASECSIMUL_LQEMU_CORE_DISPOSE_TRACE");
+    if (trace && !strcmp(trace, "1")) fprintf(stderr,
+        "[LQEMU_CORE_GRAPH] type=%s ref=%u expected=%u\n",
+        object_get_typename(object), object->ref, expected);
+    return false;
+}
+static int core_child_ready(Object *object, void *opaque)
+{
+    if (object_dynamic_cast(object, TYPE_MEMORY_REGION)) {
+        MemoryRegion *region = MEMORY_REGION(object);
+        if (region->container || !QTAILQ_EMPTY(&region->subregions)) return -EBUSY;
+        return core_ref_ready(object, 1) ? 0 : -EBUSY;
+    }
+    if (object_dynamic_cast(object, TYPE_CLOCK)) {
+        if (CLOCK(object)->callback) return -EBUSY;
+        return core_ref_ready(object, 2) ? 0 : -EBUSY; /* parent + input-clock list */
+    }
+    if (object_dynamic_cast(object, TYPE_IRQ))
+        return core_ref_ready(object, 2) ? 0 : -EBUSY; /* parent + GPIO array */
+    return -ENOTSUP;
+}
+int lq_tcg_arm_core_dispose(LqTcgArmCore **slot)
+{
+    if (!slot || !bql_locked()) return -EINVAL;
+    LqTcgArmCore *core = *slot;
+    if (!core) return 0;
+    if ((uintptr_t)slot >= (uintptr_t)core && (uintptr_t)slot - (uintptr_t)core < sizeof(*core))
+        return -EINVAL;
+    if (core->state != CORE_CPU_RELEASED || !lqemu_inproc_vcpu_exited() ||
+        current_cpu || first_cpu || !lq_tcg_arm_core_cpu_reclaimed(core) ||
+        !lq_tcg_arm_core_address_spaces_reclaimed(core)) return -EBUSY;
+    ARMv7MState *system = &core->system;
+    if (system->cpu || system->nvic.cpu || system->systick[M_REG_NS].ptimer ||
+        core->memory.container || !QTAILQ_EMPTY(&core->memory.subregions) ||
+        system->board_memory != &core->memory || core->clock->callback) return -EBUSY;
+    unsigned references = OBJECT(core)->parent ? 2 : 1; /* caller + optional parent */
+    if (!core_ref_ready(OBJECT(core), references) || !core_ref_ready(OBJECT(core->clock), 1))
+        return -EBUSY;
+    DeviceState *devices[] = {DEVICE(&system->systick[M_REG_NS]), DEVICE(&system->dwt),
+                             DEVICE(&system->nvic), DEVICE(system)};
+    for (unsigned i = 0; i < G_N_ELEMENTS(devices); ++i) {
+        if (qdev_is_realized(devices[i]) || devices[i]->parent_bus || OBJECT(devices[i])->parent ||
+            !core_ref_ready(OBJECT(devices[i]), 1)) return -EBUSY;
+        if (lqemu_vmstate_opaque_entries(devices[i])) return -EBUSY;
+        int status = object_child_foreach(OBJECT(devices[i]), core_child_ready, NULL);
+        if (status) return status;
+    }
+    /* The internal property may hold a strong MR reference. Temporarily
+     * remove/restore it to distinguish that reference from an external pin.
+     * The MR's own parent reference keeps it live throughout this preflight. */
+    object_property_set_link(OBJECT(system), "memory", NULL, &error_abort);
+    bool memory_ready = core_ref_ready(OBJECT(&core->memory), 1);
+    object_property_set_link(OBJECT(system), "memory", OBJECT(&core->memory), &error_abort);
+    if (!memory_ready) return -EBUSY;
+    object_property_set_link(OBJECT(system), "memory", NULL, &error_abort);
+    for (unsigned i = 0; i < G_N_ELEMENTS(devices); ++i) {
+        object_unref(OBJECT(devices[i]));
+        g_assert(OBJECT(devices[i])->ref == 0);
+    }
+    object_unparent(OBJECT(core));
+    *slot = NULL;
+    object_unref(OBJECT(core));
     return 0;
 }
 MemoryRegion *lq_tcg_arm_core_memory(LqTcgArmCore *core)

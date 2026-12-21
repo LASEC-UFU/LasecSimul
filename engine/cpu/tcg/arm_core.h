@@ -63,6 +63,20 @@ bool lq_tcg_arm_core_cpu_reclaimed(const LqTcgArmCore *);
  * empty. A fresh DLL/runtime is still required until restart is implemented.
  */
 int lq_tcg_arm_core_release_cpu(LqTcgArmCore *);
+/* After CPU release, all other users/producers stopped, BQL held. Caller
+ * first detaches its memory mappings. Caller-owned region wrappers/buffers
+ * are reclaimed separately after their readers and callbacks finish.
+ * Refuses external pins
+ * on the container, devices, regions, input clocks and IRQs, including old
+ * FlatViews whose RCU callbacks have not released device owners. The internal
+ * memory link is temporarily removed/restored during preflight. No force-free
+ * or wait under BQL. On success drops retained device references and caller/
+ * parent container references, frees the container and clears *slot before
+ * returning. slot must be external storage; do not use old borrowed pointers.
+ * An already-NULL slot is idempotent. Global TCG/JIT, application backing,
+ * restart and partially failed realization remain separate.
+ */
+int lq_tcg_arm_core_dispose(LqTcgArmCore **slot);
 MemoryRegion *lq_tcg_arm_core_memory(LqTcgArmCore *);
 CPUState *lq_tcg_arm_core_cpu(LqTcgArmCore *);
 Clock *lq_tcg_arm_core_clock(LqTcgArmCore *);

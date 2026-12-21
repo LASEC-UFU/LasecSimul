@@ -11,6 +11,7 @@
 #include "hw/arm/armv7m.h"
 #include "target/arm/cpu.h"
 #include "exec/address-spaces.h"
+#include "exec/memory-internal.h"
 #include "sysemu/runstate.h"
 #include "sysemu/sysemu.h"
 #include "sysemu/cpu-timers.h"
@@ -36,18 +37,20 @@ static bool initialized, done;
 static int64_t origin;
 static bool retire_devices;
 static bool retire_address_spaces;
-static bool owner_fiber, fiber_returned, retire_cpu, seed_debug_points;
+static bool owner_fiber, fiber_returned, retire_cpu, seed_debug_points, dispose_graph;
 static void *host_fiber;
 static QemuSemaphore machine_ready, owner_finished;
 static unsigned io_thread_id;
 static unsigned watched_rcu_thread, owner_rcu_detached;
 typedef struct MainArguments { int argc; char **argv; } MainArguments;
 static unsigned queued_probe;
-static uintptr_t watched_free[4];
-static unsigned observed_free[4];
+static uintptr_t watched_free[13];
+static unsigned observed_free[13];
 static QemuSemaphore reader_ready, reader_inspect, reader_checked, reader_release;
 static AddressSpace *reader_space;
 static CPUState *reader_cpu;
+static ARMv7MState *graph_system;
+static FlatView *graph_view;
 #define CHECK(x) do { if (!(x)) { fprintf(stderr,"ARM core check %d: %s\n",__LINE__,#x);abort(); } ++checks; } while (0)
 int __real_tcg_cpu_exec(CPUState *);
 int __wrap_tcg_cpu_exec(CPUState *);
@@ -104,6 +107,36 @@ static void *held_cpu_reader(void *opaque)
     qemu_sem_post(&reader_checked);qemu_sem_wait(&reader_release);
     rcu_read_unlock();rcu_unregister_thread();return NULL;
 }
+static void *held_backing_reader(void *opaque)
+{
+    rcu_register_thread();rcu_read_lock();
+    qemu_sem_post(&reader_ready);qemu_sem_wait(&reader_release);
+    rcu_read_unlock();rcu_unregister_thread();return NULL;
+}
+static void check_caller_backing(void)
+{
+    CHECK(!core && bql_locked() && flash.ram_block && ram.ram_block);
+    qatomic_set(&watched_free[9],(uintptr_t)flash.ram_block);
+    qatomic_set(&watched_free[10],(uintptr_t)ram.ram_block);
+    qatomic_set(&watched_free[11],(uintptr_t)flash_data);
+    qatomic_set(&watched_free[12],(uintptr_t)ram_data);
+    qemu_sem_init(&reader_ready,0);qemu_sem_init(&reader_release,0);
+    QemuThread reader;
+    qemu_thread_create(&reader,"core-backing-reader",held_backing_reader,NULL,QEMU_THREAD_JOINABLE);
+    qemu_sem_wait(&reader_ready);
+    object_unparent(OBJECT(&mmio));object_unparent(OBJECT(&flash));object_unparent(OBJECT(&ram));
+    CHECK(OBJECT(&mmio)->ref==0 && OBJECT(&flash)->ref==0 && OBJECT(&ram)->ref==0);
+    CHECK(!qatomic_read(&observed_free[9]) && !qatomic_read(&observed_free[10]));
+    CHECK(!qatomic_read(&observed_free[11]) && !qatomic_read(&observed_free[12]));
+    qemu_sem_post(&reader_release);bql_unlock();
+    qemu_thread_join(&reader);drain_call_rcu();bql_lock();
+    CHECK(qatomic_read(&observed_free[9])==1 && qatomic_read(&observed_free[10])==1);
+    CHECK(!qatomic_read(&observed_free[11]) && !qatomic_read(&observed_free[12]));
+    g_free(flash_data);g_free(ram_data);flash_data=ram_data=NULL;
+    CHECK(qatomic_read(&observed_free[11])==1 && qatomic_read(&observed_free[12])==1);
+    qemu_sem_destroy(&reader_ready);qemu_sem_destroy(&reader_release);
+    printf("ARM core backing: regions=3 ramBlocksFreed=2 hostBuffersFreed=2 preallocatedPreserved=1\n");
+}
 static void check_cpu_retirement(void)
 {
     CPUState *cpu=first_cpu;CHECK(cpu && bql_locked());
@@ -152,6 +185,61 @@ static void check_cpu_retirement(void)
     qemu_sem_destroy(&reader_ready);qemu_sem_destroy(&reader_inspect);
     qemu_sem_destroy(&reader_checked);qemu_sem_destroy(&reader_release);
     printf("ARM core CPU: registered=0 vmstate=0 gdb=0 cacheFreed=1 cpuFreed=1 mpu=96 runtimeRestart=refused graph=retained\n");
+}
+static void check_graph_disposal(void)
+{
+    CHECK(core && graph_system && graph_view && bql_locked());
+    MemoryRegion *root=lq_tcg_arm_core_memory(core);
+    Clock *root_clock=lq_tcg_arm_core_clock(core);
+    Clock *tick_clock=graph_system->systick[M_REG_NS].cpuclk;
+    Clock *dwt_clock=graph_system->dwt.cpuclk;
+    qemu_irq irq=qdev_get_gpio_in(DEVICE(graph_system),0);
+    qatomic_set(&watched_free[4],(uintptr_t)core);
+    qatomic_set(&watched_free[5],(uintptr_t)root_clock);
+    qatomic_set(&watched_free[6],(uintptr_t)tick_clock);
+    qatomic_set(&watched_free[7],(uintptr_t)irq);
+    qatomic_set(&watched_free[8],(uintptr_t)dwt_clock);
+    CHECK(lq_tcg_arm_core_dispose(NULL)==-EINVAL);
+    bql_unlock();CHECK(lq_tcg_arm_core_dispose(&core)==-EINVAL);bql_lock();
+    CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY); /* Caller mappings remain. */
+    memory_region_transaction_begin();
+    memory_region_del_subregion(root,&mmio);memory_region_del_subregion(root,&ram);
+    memory_region_del_subregion(root,&flash);memory_region_transaction_commit();
+    CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY); /* Real retained old FlatView. */
+    CHECK(core && graph_system->board_memory==root && !qatomic_read(&observed_free[4]));
+    flatview_unref(graph_view);graph_view=NULL;
+    bql_unlock();drain_call_rcu();bql_lock();
+    object_ref(OBJECT(core));
+    CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY);object_unref(OBJECT(core));
+    object_ref(OBJECT(&graph_system->systick[M_REG_NS]));
+    CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY);object_unref(OBJECT(&graph_system->systick[M_REG_NS]));
+    object_ref(OBJECT(root_clock));
+    CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY);object_unref(OBJECT(root_clock));
+    object_ref(OBJECT(tick_clock));
+    CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY);object_unref(OBJECT(tick_clock));
+    object_ref(OBJECT(&graph_system->container));
+    CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY);object_unref(OBJECT(&graph_system->container));
+    object_ref(OBJECT(root));
+    CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY);object_unref(OBJECT(root));
+    object_ref(OBJECT(irq));
+    CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY);object_unref(OBJECT(irq));
+    memory_region_ref(&graph_system->dwt.iomem);
+    CHECK(lq_tcg_arm_core_dispose(&core)==-EBUSY);memory_region_unref(&graph_system->dwt.iomem);
+    CHECK(core && graph_system->board_memory==root && !qatomic_read(&observed_free[4]));
+    CHECK(lq_tcg_arm_core_dispose(&core)==0);
+    CHECK(!core && qatomic_read(&observed_free[4])==1);
+    CHECK(!object_property_find(OBJECT(current_machine),"core"));
+    for(unsigned i=5;i<9;++i) CHECK(qatomic_read(&observed_free[i])==1);
+    CHECK(lq_tcg_arm_core_dispose(&core)==0);
+    CHECK(!lq_tcg_arm_runner_request_exit(&runner));
+    bql_unlock();
+    LqTcgArmRunResult result, before;
+    memset(&result,0xa5,sizeof(result));before=result;
+    CHECK(lq_tcg_arm_run_resolved(&runner,1,__real_tcg_cpu_exec,&result)==-EINVAL);
+    CHECK(!memcmp(&result,&before,sizeof(result)));bql_lock();
+    graph_system=NULL;
+    printf("ARM core graph: containerFreed=1 clocksFreed=3 irqFreed=1 retainedView=refused externalPins=refused slot=cleared backing=caller\n");
+    check_caller_backing();
 }
 
 static void check_as_retirement(CPUState *cpu)
@@ -231,6 +319,9 @@ static void *foreign_quiesce(void *opaque)
 static void check_quiesce(CPUState *cpu)
 {
     ARMv7MState *system=ARMV7M(OBJECT(ARM_CPU(cpu)->env.nvic)->parent);
+    if (dispose_graph) {
+        graph_system=system;graph_view=address_space_get_flatview(cpu->as);CHECK(graph_view);
+    }
     SysTickState *systick=&system->systick[M_REG_NS];
     DeviceState *devices[]={DEVICE(systick),DEVICE(&system->dwt),DEVICE(&system->nvic),DEVICE(system)};
     unsigned cpu_states=lqemu_vmstate_opaque_entries(cpu), device_states=0;
@@ -489,7 +580,11 @@ static int run_owner_fiber(int argc,char **argv)
     CHECK(qatomic_read(&owner_rcu_detached)==1);
     CHECK(first_cpu->stopped && !first_cpu->running);
     DeleteFiber(fiber);
-    if (retire_cpu) {bql_lock();check_cpu_retirement();bql_unlock();}
+    if (retire_cpu) {
+        bql_lock();check_cpu_retirement();
+        if(dispose_graph) check_graph_disposal();
+        bql_unlock();
+    }
     qemu_sem_post(&owner_finished);qemu_thread_join(&io_thread);
     qemu_sem_destroy(&machine_ready);qemu_sem_destroy(&owner_finished);
     printf("ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu=%s\n",retire_cpu?"released":"retained");
@@ -509,6 +604,8 @@ int main(int argc,char **argv)
     retire_cpu=cpu && !strcmp(cpu,"1");
     const char *seed=getenv("LASECSIMUL_LQEMU_CORE_CPU_DEBUG_SEED");
     seed_debug_points=retire_cpu && (!seed || strcmp(seed,"0"));
+    const char *graph=getenv("LASECSIMUL_LQEMU_CORE_DISPOSE_GRAPH");
+    dispose_graph=graph && !strcmp(graph,"1");
     if(owner_fiber) return run_owner_fiber(argc,argv);
     qemu_init(argc,argv);CHECK(core && first_cpu);vm_start();return qemu_default_main();
 }

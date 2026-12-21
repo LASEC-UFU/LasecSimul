@@ -717,3 +717,28 @@ ou liberação da CPU: o RR nativo conserva referências estáticas da thread
 antiga. Uma recriação nesse estado é recusada antes de realizar. Reinício do
 runtime, liberação global de contextos/JIT, dispositivos/contêiner/backing,
 rollback e backend público ainda precisam ser concluídos.
+
+`lq_tcg_arm_core_dispose(&core)` conclui a liberação do contêiner construído
+com sucesso, depois das fases anteriores. O chamador destaca seus mapeamentos;
+a operação exige BQL, dona encerrada e ausência de referências externas em
+dispositivos, regiões, clocks de entrada e IRQs. Uma FlatView antiga mantém
+os owners vivos e causa recusa até ser devolvida e seu callback concluir.
+O link interno de memória é removido/restaurado na verificação, distinguindo
+uma referência própria de um pin externo. Depois da validação, as quatro
+referências retidas de dispositivos são liberadas, seguidas das referências
+do pai/chamador do contêiner. O ponteiro do chamador fica NULL; repetir com
+NULL é seguro. Não se deve usar os ponteiros emprestados após sucesso.
+
+`--dispose-graph` no probe implica as fases anteriores. Observa frees reais
+do contêiner, três clocks e uma IRQ, testa uma FlatView real retida e pins
+de contêiner/dispositivo/clock/região/IRQ, e recusa run/exit após a liberação.
+O fluxo do chamador também retira três wrappers de região, espera a liberação
+RCU de dois RAMBlocks e só então libera os dois buffers pré-alocados, que o
+backend não possui. A posse dos buffers permanece com a aplicação.
+
+Controles: `graph-ignore-core-pin`, `graph-ignore-clock-pin`,
+`graph-keep-devices` e `graph-keep-container`. O agregador é
+`analyze_arm_core_graph.py --prefix <prefixo> --output <campanha.json>`.
+Essa liberação do grafo realizado não trata falha parcial de realização,
+nem libera o runtime global, contextos/JIT ou implementa recriação/backend
+público. As referências dos consumidores precisam ser encerradas pelo chamador.

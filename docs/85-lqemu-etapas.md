@@ -7786,3 +7786,60 @@ backing, tratar as referências restantes/FlatViews e a realização parcial,
 concluir contextos/JIT globais, reinício e backend público e integrar o MCU
 por descritor no Core. A retirada desta CPU não conclui a etapa 4, não promove
 binários e não reduz a contagem de pendências da auditoria de licenças.
+
+### 20/12/2026 — liberação do grafo realizado e memória do chamador
+
+`lq_tcg_arm_core_dispose(&core)` completa o descarte do contêiner que foi
+realizado com sucesso, depois das confirmações de espaços de endereço/CPU e
+da liberação da CPU. Exige BQL, dona encerrada, nenhum mapeamento do chamador
+restante e os dispositivos já desligados. Verifica as referências retidas
+dos quatro dispositivos e de seus filhos QOM: regiões, clocks de entrada e
+IRQs. Recusa owners ainda retidos por visões antigas de memória ou clientes.
+
+O vínculo interno ARMv7M->memory pode possuir uma referência da região;
+é removido/restaurado durante a verificação para distinguir essa referência
+de um pin externo, preservando o vínculo numa recusa. Só depois da validação
+completa libera os quatro dispositivos, exige suas contagens em zero, retira
+o contêiner do pai e devolve a referência do chamador. O ponteiro externo é
+zerado antes de retornar; uma chamada com ponteiro já NULL é idempotente.
+Ponteiros emprestados do grafo deixam de ser utilizáveis após sucesso.
+
+`arm-core-graph-final-normal.json` passou em legado e racional com **229
+verificações mais dez mil rejeições tardias por modo**. O teste mantém uma
+FlatView real de antes da quiescência: ela conservava, entre outras, cinco
+referências ao DWT, diante da referência própria esperada de um. O descarte
+é recusado; depois de devolver a visão e concluir seu callback RCU, pode
+prosseguir. Também testa pins adicionais de contêiner, dispositivo, clock
+raiz, clock de entrada, região interna, região raiz, IRQ e owner de MMIO.
+As recusas não apagam o vínculo de memória nem liberam o contêiner.
+
+As chamadas efetivas de `g_free`/`qemu_vfree` confirmam a liberação do contêiner,
+de três clocks e de uma IRQ monitorados. O vínculo QOM do contêiner no pai
+desaparece. Run é recusado preservando a saída e exit continua recusado após
+a liberação do grafo. O cenário `final-translated` passou com 222 verificações
+mais dez mil rejeições, conservando **nove TBs antes e zero depois** da retirada.
+Ambos preservam as 15 instruções e os timestamps MMIO **250/312/812/875 ns**.
+
+**Memória pertencente ao chamador:** o probe destaca os mapeamentos e, depois
+de liberar o grafo, retira seus três wrappers de região. Um leitor RCU real
+impede a liberação antecipada dos dois RAMBlocks. Ao concluir essa fase,
+os dois buffers pré-alocados continuam vivos, conforme seu contrato de posse;
+o chamador então os libera explicitamente. O teste observa os dois frees
+de RAMBlock e os dois frees de buffer, evitando confundir retirar mapeamento
+com liberar armazenamento. A API do contêiner não assume a posse desses buffers.
+
+Os controles `final-graph-ignore-core-pin`, `final-graph-ignore-clock-pin`,
+`final-graph-keep-devices` e `final-graph-keep-container` são detectados nos
+dois relógios. As regressões `final-cpu-only` e `final-disabled` mantêm os
+fluxos anteriores. `arm-core-graph-campaign.json` reúne os oito casos,
+oráculo de timestamps, identidades da base e fontes exatas congeladas.
+As observações iniciais sem o cleanup dos buffers também são preservadas,
+sem equivalerem ao aceite final da sequência completa do chamador.
+
+**Escopo ainda aberto:** esse descarte vale para o grafo de bootstrap privado
+realizado com sucesso. Ainda faltam rollback de realização parcial, encerramento
+global do runtime/contextos/JIT, recriação, backend público e integração do
+MCU por descritor no Core. Não é aceite de unload arbitrário nem de leitores
+que continuam acessando MMIO durante o encerramento; produtores e usuários
+devem ser interrompidos antes da quiescência. As demais etapas originais,
+velocidades/motores e pendências da auditoria continuam preservadas.
