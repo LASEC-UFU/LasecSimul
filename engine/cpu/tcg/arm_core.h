@@ -24,6 +24,13 @@ int lq_tcg_arm_core_realize(LqTcgArmCore *, const LqTcgArmCoreConfig *, Error **
 /* BQL, borrowed live core. Distinguishes preflight refusal from an attempted
  * native realization, including a partially failed graph. */
 bool lq_tcg_arm_core_realization_started(const LqTcgArmCore *);
+/* Failed native realization with no CPU object/list entry. BQL, all other
+ * users/producers excluded. Detaches the empty graph, retains its devices
+ * across reference-pin/callback refusals and clears *slot only after actual
+ * disposal. Retry outside BQL, including deferred default-bus references.
+ * Only this never-created-CPU path releases the unused-runtime reservation.
+ * A failure with a CPU object is refused; it needs a later rollback phase. */
+int lq_tcg_arm_core_rollback_empty(LqTcgArmCore **);
 /* Only a never-attempted fresh object can be discarded here. Realized or
  * partially failed realization retains its complete object graph and returns
  * -EBUSY. Remove caller-added memory mappings first. Full CPU retirement/

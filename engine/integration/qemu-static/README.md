@@ -1650,3 +1650,13 @@ Essa composição é incompatível com `--gate-probe` e não entra na DLL normal
 O controle `test_tcg_arm_idle.py --clock rational --control next` exercita a
 transação própria de espera contra o oráculo Thumb, incluindo prioridade de
 timer nativo, ausência de cobrança de instruções e conservação de fase.
+### Early ARM realization rollback
+
+`test_tcg_arm_core.py --rollback-empty --owned-ptimer` injects failures before
+CPU allocation, retains graph pins and the runtime reservation until actual
+disposal, then realizes the same name and executes the normal instance oracle.
+Run `analyze_arm_empty_rollback.py --prefix <campaign-prefix> --output <new-json>`
+against final, negative-runtime, negative-nodes, negative-pin and regression
+campaigns. It verifies pre-build snapshots, executable/link-map hashes and both
+clocks. Native BusChild references retire through RCU; retries must release BQL.
+CPU-bearing failures, runtime recreation and the public factory remain open.

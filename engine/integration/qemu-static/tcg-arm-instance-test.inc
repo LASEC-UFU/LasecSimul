@@ -25,10 +25,12 @@ static void instance_write(void *opaque,uint32_t address,uint32_t value,unsigned
 {
     CHECK(address==0x40000000 && size==4 && value==42);instance_access(cycle,true);++instance_writes;
 }
+#include "tcg-arm-empty-rollback-test.inc"
 static void instance_board(MachineState *machine)
 {
     CHECK(bql_locked() && !first_cpu);
     Error *error=NULL;LqCpuHost host={NULL,instance_read,instance_write};
+    if(empty_rollback_mode)instance_empty_rollbacks(machine,&host);
     CHECK(!lq_tcg_arm_instance_new(OBJECT(machine),"invalid",chip_profile_legacy,sizeof(chip_profile_legacy),&host,&error));
     CHECK(error && !object_property_find(OBJECT(machine),"invalid") && !first_cpu);error_free(error);error=NULL;
     LqCpuHost invalid=host;invalid.mmio_write=NULL;

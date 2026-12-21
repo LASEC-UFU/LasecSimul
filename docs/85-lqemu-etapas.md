@@ -9410,3 +9410,31 @@ realização parcial, recriação, bridge do runtime e os demais métodos/polít
 da API pública, relógio/eventos/idle, integração definitiva e os demais itens
 das etapas 0–11. Não houve promoção de binários, novo MCU de produção ou aceite
 de taxa sustentada nesta campanha.
+### Rollback ARM antes da criação da CPU — 21/12/2026
+
+`lq_tcg_arm_instance_rollback_empty` permite retirar uma realização falha
+somente quando nenhuma CPU foi criada. A reserva do runtime permanece ocupada
+até liberar efetivamente o grafo e a instância. Pins externos retornam ocupado;
+referências do barramento retiradas via RCU exigem nova tentativa fora da BQL.
+Não se força a liberação de objetos ainda referenciados.
+
+O fixture injeta duas falhas: antes de realizar o ARMv7M e na procura nativa
+de um tipo de CPU inexistente, após conectar a memória da placa. Em ambos,
+verifica ausência de CPU, mantém um pin, recusa outra realização enquanto a
+reserva está viva e observa os frees reais. Depois das duas retiradas, cria
+uma instância com o mesmo nome no mesmo runtime, executa 15 instruções,
+confere quatro acessos MMIO, IRQ/reset e encerra CPU, mapas, grafo e runtime.
+
+O analisador `analyze_arm_empty_rollback.py` aprovou duas execuções positivas,
+seis controles negativos e quatro regressões nos relógios legacy/rational.
+Conferiu 117 fontes congelados antes do build, os bytes dos snapshots,
+executáveis e mapas de link. A primeira falha, causada por uma referência do
+barramento ainda aguardando RCU, foi preservada com os demais logs.
+Evidências: `2026-12-21-arm-core-empty-rollback-{campaign,evidence-index}.json`
+e o ZIP correspondente em `engine/integration/qemu-static/results`.
+
+Este avanço cobre apenas falhas anteriores à criação da CPU. Continuam
+pendentes falhas com CPU parcialmente criada, recriação após uso da CPU,
+encerramento global sem jamais criar CPU, bridge/fábrica pública `tcg-arm`,
+relógios/eventos/idle e os demais requisitos das etapas 0–11. Não houve
+promoção de binários nem alteração das contagens da auditoria de licenças.

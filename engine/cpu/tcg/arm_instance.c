@@ -61,6 +61,15 @@ int lq_tcg_arm_instance_discard_fresh(LqTcgArmInstance **slot)
     if (!status) {g_free(instance);*slot=NULL;}
     return status;
 }
+int lq_tcg_arm_instance_rollback_empty(LqTcgArmInstance **slot)
+{
+    if(!slot || !bql_locked())return -EINVAL;
+    LqTcgArmInstance *instance=*slot;if(!instance)return 0;
+    if(instance->phase!=LQ_ARM_INSTANCE_FAILED || qatomic_load_acquire(&instance->published))return -EBUSY;
+    int status=lq_tcg_arm_core_rollback_empty(&instance->core);
+    if(!status){g_free(instance);*slot=NULL;}
+    return status;
+}
 static bool owner(LqTcgArmInstance *instance)
 {
     return instance && instance->cpu && current_cpu==instance->cpu &&

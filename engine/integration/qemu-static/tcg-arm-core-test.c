@@ -948,6 +948,8 @@ int main(int argc,char **argv)
     run_transaction=transaction && !strcmp(transaction,"1");
     const char *instance_option=getenv("LASECSIMUL_LQEMU_CORE_INSTANCE");
     instance_mode=instance_option && !strcmp(instance_option,"1");
+    const char *empty_option=getenv("LASECSIMUL_LQEMU_CORE_EMPTY_ROLLBACK");
+    empty_rollback_mode=empty_option && !strcmp(empty_option,"1");
     retire_devices=retire && !strcmp(retire,"1");
     const char *retire_as=getenv("LASECSIMUL_LQEMU_CORE_RETIRE_AS");
     retire_address_spaces=retire_as && !strcmp(retire_as,"1");

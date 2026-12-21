@@ -31,8 +31,9 @@
 #define TYPE_LQ_TCG_ARM_CORE "lqemu-tcg-arm-core"
 OBJECT_DECLARE_SIMPLE_TYPE(LqTcgArmCore, LQ_TCG_ARM_CORE)
 enum { CORE_FRESH, CORE_REALIZED, CORE_FAILED, CORE_DEVICES_QUIESCED,
-       CORE_AS_RETIRED, CORE_CPU_RETIRED, CORE_CPU_RELEASED };
+       CORE_AS_RETIRED, CORE_CPU_RETIRED, CORE_CPU_RELEASED, CORE_FAILED_EMPTY };
 static bool core_runtime_used;
+static int core_child_ready(Object *, void *);
 typedef struct LqTcgCpuRetirement {
     struct rcu_head rcu;
     unsigned complete;
@@ -124,6 +125,44 @@ int lq_tcg_arm_core_discard_unrealized(LqTcgArmCore *core)
     if (core->state != CORE_FRESH || core->system.cpu ||
         memory_region_is_mapped(&core->memory) || !QTAILQ_EMPTY(&core->memory.subregions)) return -EBUSY;
     object_unparent(OBJECT(core));object_unref(OBJECT(core));return 0;
+}
+int lq_tcg_arm_core_rollback_empty(LqTcgArmCore **slot)
+{
+    if (!slot || !bql_locked()) return -EINVAL;
+    LqTcgArmCore *core=*slot;if (!core)return 0;
+    if (current_cpu || first_cpu || core->system.cpu || core->system.nvic.cpu) return -EBUSY;
+    ARMv7MState *system=&core->system;
+    if (core->state==CORE_FAILED) {
+        if (system->enable_bitband || OBJECT(&system->dwt)->class ||
+            system->systick[M_REG_NS].ptimer || system->board_memory!=&core->memory ||
+            !QTAILQ_EMPTY(&core->memory.subregions)) return -ENOTSUP;
+        DeviceState *nodes[]={DEVICE(&system->systick[M_REG_NS]),DEVICE(&system->nvic),DEVICE(system)};
+        for(unsigned i=0;i<G_N_ELEMENTS(nodes);++i)
+            if(qdev_is_realized(nodes[i]) || lqemu_vmstate_opaque_entries(nodes[i]))return -EBUSY;
+        MemoryRegion *region;
+        QTAILQ_FOREACH(region,&system->container.subregions,subregions_link)
+            if(region!=&core->memory)return -ENOTSUP;
+        for(unsigned i=0;i<G_N_ELEMENTS(system->bitband);++i) {
+            if(qdev_is_realized(DEVICE(&system->bitband[i])) ||
+                qatomic_load_acquire(&OBJECT(&system->bitband[i])->ref)!=1)return -EBUSY;
+            int status=object_child_foreach(OBJECT(&system->bitband[i]),core_child_ready,NULL);
+            if(status)return status;
+        }
+        /* The failed device may still own a default-bus reference. Keep the
+         * embedded objects alive while detaching their bus/QOM roots. */
+        clock_clear_callback(system->systick[M_REG_NS].cpuclk);
+        clock_clear_callback(system->systick[M_REG_NS].refclk);
+        if(core->memory.container) {
+            if(core->memory.container!=&system->container)return -ENOTSUP;
+            memory_region_del_subregion(&system->container,&core->memory);
+        }
+        for(unsigned i=0;i<G_N_ELEMENTS(nodes);++i)object_ref(OBJECT(nodes[i]));
+        for(unsigned i=0;i<G_N_ELEMENTS(system->bitband);++i)object_unparent(OBJECT(&system->bitband[i]));
+        for(unsigned i=0;i<G_N_ELEMENTS(nodes);++i)object_unparent(OBJECT(nodes[i]));
+        core->state=CORE_FAILED_EMPTY;
+    }
+    if(core->state!=CORE_FAILED_EMPTY)return -EBUSY;
+    return lq_tcg_arm_core_dispose(slot);
 }
 int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *core, LqTcgArmRunner *runner)
 {
@@ -277,11 +316,12 @@ int lq_tcg_arm_core_release_cpu(LqTcgArmCore *core)
 }
 static bool core_ref_ready(Object *object, unsigned expected)
 {
-    if (object->ref == expected) return true;
+    unsigned refs=qatomic_load_acquire(&object->ref);
+    if (refs == expected) return true;
     const char *trace = getenv("LASECSIMUL_LQEMU_CORE_DISPOSE_TRACE");
     if (trace && !strcmp(trace, "1")) fprintf(stderr,
         "[LQEMU_CORE_GRAPH] type=%s ref=%u expected=%u\n",
-        object_get_typename(object), object->ref, expected);
+        object_get_typename(object), refs, expected);
     return false;
 }
 static int core_child_ready(Object *object, void *opaque)
@@ -306,9 +346,10 @@ int lq_tcg_arm_core_dispose(LqTcgArmCore **slot)
     if (!core) return 0;
     if ((uintptr_t)slot >= (uintptr_t)core && (uintptr_t)slot - (uintptr_t)core < sizeof(*core))
         return -EINVAL;
-    if (core->state != CORE_CPU_RELEASED || !lqemu_inproc_vcpu_exited() ||
-        current_cpu || first_cpu || !lq_tcg_arm_core_cpu_reclaimed(core) ||
-        !lq_tcg_arm_core_address_spaces_reclaimed(core)) return -EBUSY;
+    bool empty_failure=core->state==CORE_FAILED_EMPTY;
+    if (current_cpu || first_cpu) return -EBUSY;
+    if (!empty_failure && (core->state != CORE_CPU_RELEASED || !lqemu_inproc_vcpu_exited() ||
+        !lq_tcg_arm_core_cpu_reclaimed(core) || !lq_tcg_arm_core_address_spaces_reclaimed(core))) return -EBUSY;
     ARMv7MState *system = &core->system;
     if (system->cpu || system->nvic.cpu || system->systick[M_REG_NS].ptimer ||
         core->memory.container || !QTAILQ_EMPTY(&core->memory.subregions) ||
@@ -316,9 +357,11 @@ int lq_tcg_arm_core_dispose(LqTcgArmCore **slot)
     unsigned references = OBJECT(core)->parent ? 2 : 1; /* caller + optional parent */
     if (!core_ref_ready(OBJECT(core), references) || !core_ref_ready(OBJECT(core->clock), 1))
         return -EBUSY;
-    DeviceState *devices[] = {DEVICE(&system->systick[M_REG_NS]), DEVICE(&system->dwt),
-                             DEVICE(&system->nvic), DEVICE(system)};
-    for (unsigned i = 0; i < G_N_ELEMENTS(devices); ++i) {
+    DeviceState *devices[4];unsigned count=0;
+    devices[count++]=DEVICE(&system->systick[M_REG_NS]);
+    if(!empty_failure)devices[count++]=DEVICE(&system->dwt);
+    devices[count++]=DEVICE(&system->nvic);devices[count++]=DEVICE(system);
+    for (unsigned i = 0; i < count; ++i) {
         if (qdev_is_realized(devices[i]) || devices[i]->parent_bus || OBJECT(devices[i])->parent ||
             !core_ref_ready(OBJECT(devices[i]), 1)) return -EBUSY;
         if (lqemu_vmstate_opaque_entries(devices[i])) return -EBUSY;
@@ -333,13 +376,14 @@ int lq_tcg_arm_core_dispose(LqTcgArmCore **slot)
     object_property_set_link(OBJECT(system), "memory", OBJECT(&core->memory), &error_abort);
     if (!memory_ready) return -EBUSY;
     object_property_set_link(OBJECT(system), "memory", NULL, &error_abort);
-    for (unsigned i = 0; i < G_N_ELEMENTS(devices); ++i) {
+    for (unsigned i = 0; i < count; ++i) {
         object_unref(OBJECT(devices[i]));
         g_assert(OBJECT(devices[i])->ref == 0);
     }
     object_unparent(OBJECT(core));
     *slot = NULL;
     object_unref(OBJECT(core));
+    if(empty_failure)core_runtime_used=false;
     return 0;
 }
 MemoryRegion *lq_tcg_arm_core_memory(LqTcgArmCore *core)

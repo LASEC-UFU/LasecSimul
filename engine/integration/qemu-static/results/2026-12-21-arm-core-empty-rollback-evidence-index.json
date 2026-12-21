@@ -1,0 +1,208 @@
+{
+  "preserved": [
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json",
+      "sha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json",
+      "sha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "sha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+      "sha256": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe",
+      "sha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+    }
+  ],
+  "archive": {
+    "path": "2026-12-21-arm-core-empty-rollback-evidence.zip",
+    "sha256": "5a2a7fa591e9fbbc94aa48c797fb6967824eeb8a32673b843c0cfe3dc5c0a689",
+    "bytes": 143209
+  },
+  "entries": [
+    {
+      "member": "arm-empty-final-driver.log",
+      "sha256": "f52966266a11f32eeb21d29f413f26095f082ade5b15eb0d93093c4c19500cb8",
+      "bytes": 3719
+    },
+    {
+      "member": "arm-empty-final.json",
+      "sha256": "2c52f759b31011638bbb9e0f8ff417a4ace9ed7af911f45ef2799fb7ca421cc8",
+      "bytes": 170881
+    },
+    {
+      "member": "arm-empty-first-driver.log",
+      "sha256": "f113e7b6e38fc24fc4b36f5787f0573cb5d097e859bd49aa365ad32b569fcdc3",
+      "bytes": 780
+    },
+    {
+      "member": "arm-empty-first.json",
+      "sha256": "22f2416a75f4e796674d40551124917ed15f6182f0240fd2029eefc067618b80",
+      "bytes": 164310
+    },
+    {
+      "member": "arm-empty-negative-nodes-driver.log",
+      "sha256": "46909866feb753794ba8145e5dcfd0022e072807f34ab56227bf219120c3354d",
+      "bytes": 340
+    },
+    {
+      "member": "arm-empty-negative-nodes.json",
+      "sha256": "a13be1cead7848f53d980029a0d498a262c82fac3bdb459564df8c6c932e18df",
+      "bytes": 166115
+    },
+    {
+      "member": "arm-empty-negative-pin-driver.log",
+      "sha256": "c2f028c9124484b8f9246b6effd2ee36324cc9447ff1ff11469813e0bd5b8f3e",
+      "bytes": 2663
+    },
+    {
+      "member": "arm-empty-negative-pin.json",
+      "sha256": "7527efbc97f9fb11966f579344acc11a477476c8ad040747874f4cbb6565858b",
+      "bytes": 167967
+    },
+    {
+      "member": "arm-empty-negative-runtime-driver.log",
+      "sha256": "8f3133cd0c001edd05158e74894a26d31501c2a6de29acad9bd1a5b011fcfb6b",
+      "bytes": 413
+    },
+    {
+      "member": "arm-empty-negative-runtime.json",
+      "sha256": "fb733adac9a3872efb6ce3cbc301d5b7eee4570105f6bd6c894d5bee7bd83705",
+      "bytes": 166597
+    },
+    {
+      "member": "arm-empty-regression-driver.log",
+      "sha256": "dfed7cc79133083b00720fadad1b129a5bbc56b7bea7c8f90e8f8ec02e3466ab",
+      "bytes": 7413
+    },
+    {
+      "member": "arm-empty-regression.json",
+      "sha256": "e851d01a4fe07469ccfc0128abdabc5d27f70dfbc77892fd5bdffbe552a94733",
+      "bytes": 179308
+    },
+    {
+      "member": "arm-empty-second-driver.log",
+      "sha256": "f52966266a11f32eeb21d29f413f26095f082ade5b15eb0d93093c4c19500cb8",
+      "bytes": 3719
+    },
+    {
+      "member": "arm-empty-second.json",
+      "sha256": "0c2217985bf3a458b948ead8207a4baa4989963e9559b2c27b908ebcdc48a58c",
+      "bytes": 171284
+    },
+    {
+      "member": "arm-empty-final/prebuild-source-members.json",
+      "sha256": "a798ffe63ad65fea062b55c0d3afb3adad9cb13e13e927afc8b86058a2862371",
+      "bytes": 10636
+    },
+    {
+      "member": "arm-empty-final/prebuild-sources.json",
+      "sha256": "cbf5f391046c125bfbcca3d6d2ea26c172ed10f1f7e687c5875f16b42bb2821c",
+      "bytes": 17883
+    },
+    {
+      "member": "arm-empty-first/prebuild-source-members.json",
+      "sha256": "720295bdffabd0c7983e2efff49038e3d8f72e0874c80a7d6e60d1bbf9490cc8",
+      "bytes": 10636
+    },
+    {
+      "member": "arm-empty-first/prebuild-sources.json",
+      "sha256": "cb3d3ecd1d3e8085aeea5c28db693ca2cdfdbd8bde11c894800524a07baf9381",
+      "bytes": 17883
+    },
+    {
+      "member": "arm-empty-negative-nodes/prebuild-source-members.json",
+      "sha256": "be4fd7f0906222a9220be5fc50bf511f2b472f433e1d5f116d971d12d42b3cbc",
+      "bytes": 10920
+    },
+    {
+      "member": "arm-empty-negative-nodes/prebuild-sources.json",
+      "sha256": "ce57a41c844e1d2a158c2e99218a4bb3ca90b3a4f3a5ac5fd5a394db19d84f32",
+      "bytes": 18228
+    },
+    {
+      "member": "arm-empty-negative-pin/prebuild-source-members.json",
+      "sha256": "be33a6313ffec0e7ee10466ea69a44f2e514f2fa95d933662fbbbe0eeb8b08b3",
+      "bytes": 10882
+    },
+    {
+      "member": "arm-empty-negative-pin/prebuild-sources.json",
+      "sha256": "dfd96632cc4e1ade403a024e802bdced73e4ed6280e8989f02106afcfc9734ca",
+      "bytes": 18190
+    },
+    {
+      "member": "arm-empty-negative-runtime/prebuild-source-members.json",
+      "sha256": "866355a9e9c27abb7b6c252fdf2b0ff7f378cd647051ba6811cd57ddb88232dc",
+      "bytes": 10952
+    },
+    {
+      "member": "arm-empty-negative-runtime/prebuild-sources.json",
+      "sha256": "cf30aac3029e922df7d122d05ef1706bcd3b3facbee12fff99a3ae2c8eec2371",
+      "bytes": 18260
+    },
+    {
+      "member": "arm-empty-regression/prebuild-source-members.json",
+      "sha256": "4e301e54979175ad61695ddfe23ece98dca5928b74f41b158c3dfda6b178871f",
+      "bytes": 10711
+    },
+    {
+      "member": "arm-empty-regression/prebuild-sources.json",
+      "sha256": "d72bc76d28807ef43c1a92a154e2fde6fd882478a8440ab81ae5d1259b25dd2c",
+      "bytes": 17958
+    },
+    {
+      "member": "arm-empty-second/prebuild-source-members.json",
+      "sha256": "7968406295489cff2f90b5c9183b1f3b4b94f6c868fa7a1e784fd9b16830d02d",
+      "bytes": 10651
+    },
+    {
+      "member": "arm-empty-second/prebuild-sources.json",
+      "sha256": "85746e006f49546cccade0910fb18e650da32657d6366ea4800df9433c9fea0a",
+      "bytes": 17898
+    }
+  ],
+  "localNativeSourceSnapshots": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-empty-final\\prebuild-sources.zip",
+      "sha256": "df5f87b7542ab1a41e817b9881f99747a87af58dabd4cbdf0f5ff7e1017887c1",
+      "bytes": 293553
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-empty-first\\prebuild-sources.zip",
+      "sha256": "07f8a7a056e629de16b696f762648ac0e21fa056c8650078b8c4d07b0460684e",
+      "bytes": 293360
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-empty-negative-nodes\\prebuild-sources.zip",
+      "sha256": "4f13c3e12a38d54a02b603bc31a65f29398007f1302549bd44b61a2da2d61660",
+      "bytes": 298899
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-empty-negative-pin\\prebuild-sources.zip",
+      "sha256": "8dfb9d0c6bfa7daa05b3c0b994586ddea70f83d6b6ababa7b690e042d3859fac",
+      "bytes": 298887
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-empty-negative-runtime\\prebuild-sources.zip",
+      "sha256": "763b7f56f44b0fd06c9613ed30c5b3cc741bb5d101c78bcabd2dc8b715870455",
+      "bytes": 298888
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-empty-regression\\prebuild-sources.zip",
+      "sha256": "df5f87b7542ab1a41e817b9881f99747a87af58dabd4cbdf0f5ff7e1017887c1",
+      "bytes": 293553
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-empty-second\\prebuild-sources.zip",
+      "sha256": "70aea7b37810a89515d5a02561923ce021c927afff4e7c41149906ac067df0ba",
+      "bytes": 293553
+    }
+  ]
+}

@@ -27,6 +27,11 @@ LqTcgArmInstance *lq_tcg_arm_instance_new(Object *parent, const char *name,
     const void *image, size_t size, const LqCpuHost *host, Error **errp);
 int lq_tcg_arm_instance_realize(LqTcgArmInstance *, Error **);
 int lq_tcg_arm_instance_discard_fresh(LqTcgArmInstance **);
+/* BQL, excludes all handle users. For FAILED realization before any CPU
+ * object was created. Can detach once and return EBUSY for external graph
+ * pins. Success frees instance/core, clears the handle and releases the
+ * unused runtime reservation. Failures with a CPU remain owned/refused. */
+int lq_tcg_arm_instance_rollback_empty(LqTcgArmInstance **);
 
 /* CPU owner under BQL, between pairs. Publishes the request gate only after
  * IO/runner/map initialization succeeds. No external mappings yet. */
