@@ -8781,3 +8781,43 @@ mutável ao parar. Lotes extensos de fio, áudio/DMA, escoamento final, cenário
 mistos com os instrumentos ativos e velocidades efetivamente sustentadas ainda
 precisam de aceite. Esta é a base para essa integração, sem encerrar as etapas
 do LQEMU nem substituir o requisito de transporte sem perda.
+
+### 21/12/2026 — fechamento da última linha digital ao parar
+
+O LogicAnalyzer agora fecha a última linha adquirida quando a worker do
+Scheduler termina. `sealedToSeq` alcança `toSeq` sem gravar outra linha,
+alterar seu timestamp, trocar a geração ou duplicar dados. O consumidor que
+já leu o prefixo fechado pode buscar a cauda com o mesmo cursor depois de
+`stopSimulation`. Repetir Stop conserva a captura. Pause mantém a cauda
+aberta para permitir Resume; não equivale a encerrar a aquisição.
+
+Enquanto a captura está fechada, callbacks de aquisição e de fio não mudam
+suas linhas. No início da execução seguinte, a sessão abre uma geração nova
+explicitamente, inclusive quando a anterior terminou em t=0. A propriedade
+dos bits recebidos por fio é liberada para não mascarar a solução da nova
+execução. Essa transição contabiliza os dados limpos, sem inventar um
+`clockRewinds`: o teste de retorno real do relógio continua separado.
+
+O controle negativo executa o teste IPC novo com o Core anterior: havia
+seis linhas adquiridas, mas somente cinco continuavam confirmáveis após
+Stop (`5 !== 6`). A campanha `arm-core-instrument-stop-campaign.json` e
+`analyze_instrument_stop.py` vinculam fontes congeladas, binários arquivados
+e logs brutos. A observação intermediária preserva duas expectativas antigas
+que falharam por exigir `clockRewinds=1` no reinício explícito; a versão final
+exige a geração nova, a conservação dos contadores e a coerência do snapshot.
+
+A revisão final passou **nove testes CTest**, oito suítes JS (incluindo os
+14 testes de CoreClient), IPC real nos perfis desktop e compartilhado,
+80 leituras coerentes em pausa e retomadas nos seis modos em cada perfil.
+O Scope manteve os seis casos de regressão. O relatório confere **951
+entradas congeladas e 29 artefatos nativos/JS arquivados**; os cinco hashes
+de produção/aceite preservados permanecem iguais. Esses testes conferem dados
+e ciclo de vida, sem medir velocidade sustentada.
+
+Este fechamento permite ler a cauda nativa após Stop; **não implementa o
+escoamento confirmado até a Webview**. O painel elétrico ainda precisa
+adotar o protocolo, confirmar os dados processados e participar da retenção.
+Continuam pendentes o limite de avanço antes da sobrescrita, a adesão durante
+uma execução com orçamento de MCU já concedido, lotes extensos de fio e os
+cenários mistos com os instrumentos ativos. Não há novo aceite de taxa
+sustentada, áudio/DMA, integração pública TCG ou licenciamento nesta alteração.

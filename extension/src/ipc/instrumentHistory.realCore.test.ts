@@ -71,7 +71,20 @@ void (async () => {
     }
     console.log("INSTRUMENT_INITIAL analogRows=6 digitalSealedRows=5 liveTail=1 values=1");
     await assert.rejects(client.getInstrumentHistory(nonInstrument.instanceId), /instrumento nativo/);
-    await client.stopSimulation();await client.step(10_000);
+    const finalBeforeStop = await client.getInstrumentHistory(logic.instanceId, { sealedOnly: false });
+    await client.stopSimulation();
+    const finalAfterStop = await client.getInstrumentHistory(logic.instanceId);
+    assert.equal(finalAfterStop.generation, finalBeforeStop.generation);
+    assert.equal(finalAfterStop.sealedToSeq, finalBeforeStop.availableToSeq);
+    assert.deepEqual(timestamps(finalAfterStop), [0,1000,2000,3000,4000,5000]);
+    assert.deepEqual(finalAfterStop.state, finalBeforeStop.state, "stop seals acquired bytes without an extra sample");
+    const finalTail = await client.getInstrumentHistory(logic.instanceId, cursors.get(logic.instanceId)!);
+    assert.deepEqual(timestamps(finalTail), [5000], "the open cursor receives the previously mutable tail");
+    await client.stopSimulation();
+    const stoppedAgain = await client.getInstrumentHistory(logic.instanceId);
+    assert.deepEqual(stoppedAgain, finalAfterStop, "repeated stop does not reopen or discard history");
+    console.log("INSTRUMENT_STOP finalTail=1 bytesStable=1 duplicateStop=1 cursorDrain=1");
+    await client.step(10_000);
     for (const item of [scope, logic]) {
       const old = cursors.get(item.instanceId)!;
       const fresh = await client.getInstrumentHistory(item.instanceId, { ...old, maxRows: 2 });
@@ -122,6 +135,15 @@ void (async () => {
       }
       console.log(`INSTRUMENT_LIVE profile=${profile} rate=${rate} coherent=1 grid=1000 pause=1`);
     }
+    const paused = await client.getInstrumentHistory(logic.instanceId, { sealedOnly: false });
+    assert.equal(paused.availableToSeq - paused.sealedToSeq, 1, "pause keeps acquisition open for resume");
+    await client.stopSimulation();
+    const stopped = await client.getInstrumentHistory(logic.instanceId);
+    assert.equal(stopped.generation, paused.generation);
+    assert.equal(stopped.sealedToSeq, paused.availableToSeq);
+    assert.deepEqual(stopped.state, paused.state);
+    timestamps(stopped);
+    console.log(`INSTRUMENT_WORKER_STOP profile=${profile} pausedOpen=1 finalTail=1 bytesStable=1`);
   } catch (error) { console.error(output);throw error; }
   finally {
     await client.stop();const code = await Promise.race([exited, delay(3000).then(() => "timeout" as const)]);

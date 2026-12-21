@@ -52,11 +52,25 @@ public:
 
     std::vector<SignalSubscription> signalSubscriptions() const override { return m_channels; }
     bool wantsResolvedSignalSample(uint64_t timestampNs) const override {
-        return m_count == 0 || timestampNs < m_lastObservedClockNs ||
-               (timestampNs >= m_lastSampleNs && timestampNs - m_lastSampleNs >= m_sampleIntervalNs);
+        return !m_historyClosed && (m_count == 0 || timestampNs < m_lastObservedClockNs ||
+               (timestampNs >= m_lastSampleNs && timestampNs - m_lastSampleNs >= m_sampleIntervalNs));
+    }
+
+    // Called only after the Scheduler worker has joined. No synthetic row is
+    // needed: the last acquired row becomes immutable when acquisition ends.
+    void closeHistory() { m_historyClosed = true; }
+    void beginHistory() {
+        if (!m_historyClosed) return;
+        clearHistory();
+        m_lastObservedClockNs = 0;
+        // A stopped producer's pin cleanup was excluded from the closed
+        // capture. Its previous wire ownership must not mask the new solver.
+        m_wired.clear();
+        m_historyClosed = false;
     }
 
     void onResolvedSignalSample(uint64_t timestampNs, std::span<const ResolvedSignal> values) override {
+        if (m_historyClosed) return;
         observeClock(timestampNs);
         // A descriptor change must never reinterpret already sealed packed samples.
         const bool layoutChanged=!m_descriptors.empty() && (m_descriptors.size()!=values.size() ||
@@ -90,6 +104,7 @@ public:
 
     bool samplesWires(uint32_t) const override { return true; }
     void onWireLevels(const WireSignals& wires) override {
+        if (m_historyClosed) return;
         // Wire batches may repeat older edges. Only the actual Core clock
         // identifies an epoch change; an old edge alone must never clear history.
         observeClock(m_scheduler.nowNs());
@@ -189,8 +204,9 @@ public:
         stats.sampleIntervalNs=m_sampleIntervalNs;stats.bufferedSamples=static_cast<uint32_t>(m_count);
         stats.generation=m_historyGeneration;stats.fromSeq=m_totalRecorded-m_count;stats.toSeq=m_totalRecorded;
         // Wire edges inside the interval can still refresh the newest row.
-        // Only the prefix preceding it is immutable and safe to acknowledge.
-        stats.sealedToSeq=m_totalRecorded-(m_count?1:0);stats.channels=static_cast<uint32_t>(m_descriptors.size());
+        // While open only its preceding prefix is immutable; stopping seals
+        // the tail as well, without inventing another acquisition timestamp.
+        stats.sealedToSeq=m_totalRecorded-(!m_historyClosed && m_count?1:0);stats.channels=static_cast<uint32_t>(m_descriptors.size());
         if(m_count) {stats.oldestNs=sampleAt(0).timestampNs;stats.latestNs=sampleAt(static_cast<uint32_t>(m_count-1)).timestampNs;}
         return stats;
     }
@@ -295,6 +311,7 @@ private:
     uint64_t m_lastSampleNs=0,m_sampleIntervalNs=50'000;
     uint64_t m_lastObservedClockNs=0;
     uint64_t m_historyGeneration=1;
+    bool m_historyClosed=false;
     uint64_t m_totalRecorded=0,m_totalOverwritten=0,m_totalCleared=0,m_clockRewinds=0,m_explicitResets=0;
     std::array<std::string,kChannelCount> m_tunnelNames{};
 };

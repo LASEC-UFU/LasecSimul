@@ -3906,6 +3906,12 @@ void SimulationSession::stopSimulation() {
     // Primeiro interrompe a worker: nenhum componente pode voltar a agendar trabalho enquanto as
     // MCUs são encerradas. reset() também limpa dirty/events, volta o relógio a zero e despausa.
     m_scheduler.stop();
+    // Producers can no longer acquire samples. Seal the digital tail before
+    // device teardown/reset can report pin cleanup as if it were guest work.
+    for (uint32_t index : m_activeComponentIndices) {
+        if (auto* analyzer = dynamic_cast<components::LogicAnalyzer*>(m_componentInstances[index].get()))
+            analyzer->closeHistory();
+    }
     // Não segure o mutex de identidade durante join(): a worker pode terminar uma ativação que
     // precise observar/atualizar a identidade antes de encerrar. O Scheduler já está parado, então
     // daqui em diante o estado do ciclo de execução pode ser atualizado sem essa corrida.
@@ -4921,6 +4927,10 @@ void SimulationSession::beginExecutionIfNeeded() {
     m_runtimeState.sessionExecutionId = id;
     m_runtimeState.executionActive = true;
     m_signalRecorder.beginExecution(id,m_scheduler.nowNs());
+    for (uint32_t index : m_activeComponentIndices) {
+        if (auto* analyzer = dynamic_cast<components::LogicAnalyzer*>(m_componentInstances[index].get()))
+            analyzer->beginHistory();
+    }
     for (const uint32_t index : m_plcComponentIndices) {
         if (index < m_componentInstances.size() && m_componentInstances[index])
             static_cast<plc::PlcComponent*>(m_componentInstances[index].get())->setSessionExecutionId(id);

@@ -70,6 +70,43 @@ int main() {
             if (value != (channel == 5 ? uint64_t{1} << 3 : 0)) ++failures;
         }
     } else ++failures;
+    const auto open = analyzer.historyStats();
+    if (open.sealedToSeq + 1 != open.toSeq) ++failures;
+    const std::vector<uint8_t> beforeClose(state.begin(), state.begin() + loadedSize);
+    analyzer.closeHistory();
+    analyzer.closeHistory();
+    const auto closed = analyzer.historyStats();
+    if (closed.sealedToSeq != open.toSeq || closed.generation != open.generation ||
+        closed.totalRecorded != open.totalRecorded || analyzer.wantsResolvedSignalSample(lastNs + 50'000)) ++failures;
+    wide[5].elements[3] = 0;
+    analyzer.onResolvedSignalSample(lastNs + 50'000, wide);
+    const std::array<IComponentModel::WireTap,1> taps{{{0,0}}};
+    const std::array<IComponentModel::WireLevels,1> levels{{{lastNs + 100'000,true,false,false}}};
+    IComponentModel::WireSignals wires; wires.clockTaps=taps;wires.levels=levels;wires.highVolts=5;
+    analyzer.onWireLevels(wires);
+    if (analyzer.getState(state.data(),state.size()) != loadedSize ||
+        !std::equal(beforeClose.begin(),beforeClose.end(),state.begin())) ++failures;
+    analyzer.beginHistory();
+    analyzer.onResolvedSignalSample(0,wide);
+    const auto restarted = analyzer.historyStats();
+    if (restarted.generation != closed.generation + 1 || restarted.bufferedSamples != 1 ||
+        restarted.latestNs != 0 || restarted.sealedToSeq + 1 != restarted.toSeq ||
+        restarted.clockRewinds != closed.clockRewinds) ++failures;
+    analyzer.closeHistory();analyzer.beginHistory();
+    analyzer.onResolvedSignalSample(0,wide);
+    if (analyzer.historyStats().generation != restarted.generation + 1 ||
+        analyzer.historyStats().bufferedSamples != 1) ++failures;
+    const IComponentModel::WireLevels highAtZero{0,true,false,false};
+    wires.levels=std::span(&highAtZero,1);
+    analyzer.onWireLevels(wires);
+    uint32_t latest=0;
+    analyzer.getTelemetryState(reinterpret_cast<uint8_t*>(&latest),sizeof(latest));
+    if (!(latest & 1)) ++failures;
+    analyzer.closeHistory();analyzer.beginHistory();
+    analyzer.onResolvedSignalSample(0,wide);
+    analyzer.getTelemetryState(reinterpret_cast<uint8_t*>(&latest),sizeof(latest));
+    if (latest & 1) ++failures;
+    std::printf("INSTRUMENT_CLOSE immutable=1 finalTail=1 duplicateStop=1 restartAtZero=1 wireOwnershipReset=1 failures=%d\n",failures);
     std::printf("Analyzer vector: %s, state=%zu bytes, acquire=%lld us\n", failures == 0 ? "OK" : "FALHOU", loadedSize, static_cast<long long>(elapsedUs));
     return failures == 0 ? 0 : 1;
 }

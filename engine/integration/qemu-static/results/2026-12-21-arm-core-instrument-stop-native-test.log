@@ -1,0 +1,1773 @@
+UpdateCTestConfiguration  from :C:/SourceCode/LasecSimul/core/build/DartConfiguration.tcl
+Test project C:/SourceCode/LasecSimul/core/build
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 2
+    Start   2: logic_analyzer_vector
+
+2: Test command: C:\SourceCode\LasecSimul\core\build\Release\logic_analyzer_vector_test.exe
+2: Working Directory: C:/SourceCode/LasecSimul/core/build
+2: Test timeout computed to be: 90
+2: INSTRUMENT_CLOSE immutable=1 finalTail=1 duplicateStop=1 restartAtZero=1 wireOwnershipReset=1 failures=0
+2: Analyzer vector: OK, state=271078 bytes, acquire=3997 us
+1/9 Test   #2: logic_analyzer_vector ............   Passed    0.02 sec
+test 12
+    Start  12: signal_recorder
+
+12: Test command: C:\SourceCode\LasecSimul\core\build\Release\signal_recorder_test.exe
+12: Working Directory: C:/SourceCode/LasecSimul/core/build
+12: Test timeout computed to be: 90
+12: SERIES_RESTART first=1000 priorGrid=2000000 retained=1
+12:   gravador: 4.5 ns/passo sem assinatura, 92.2 ns/passo com 13 canais (grade de 10 ms, passos de 100 us)
+12: SignalRecorderTest: OK
+2/9 Test  #12: signal_recorder ..................   Passed    0.11 sec
+test 13
+    Start  13: instrument_history_filter
+
+13: Test command: C:\SourceCode\LasecSimul\core\build\Release\instrument_history_filter_test.exe
+13: Working Directory: C:/SourceCode/LasecSimul/core/build
+13: Test timeout computed to be: 90
+13: INSTRUMENT_SLICE analog=1 zero=1 packed64=1 rejected=4
+13: InstrumentHistoryFilterTest: OK
+3/9 Test  #13: instrument_history_filter ........   Passed    0.01 sec
+test 33
+    Start  33: simulation_plan_session
+
+33: Test command: C:\SourceCode\LasecSimul\core\build\Release\simulation_plan_session_test.exe
+33: Working Directory: C:/SourceCode/LasecSimul/core/build
+33: Test timeout computed to be: 90
+33: SimulationPlan session publication: OK
+4/9 Test  #33: simulation_plan_session ..........   Passed    0.07 sec
+test 60
+    Start  60: simulide_sources_meters
+
+60: Test command: C:\SourceCode\LasecSimul\core\build\Release\simulide_sources_meters_test.exe
+60: Working Directory: C:/SourceCode/LasecSimul/core/build
+60: Test timeout computed to be: 90
+60: OK: Battery: divisor 1ohm interno + 9ohm externo da 9V no terminal
+60: OK: Battery: current() = -1A (fornecendo energia pro loop)
+60: OK: Rail: pino forcado em 3.3V sem segundo terminal explicito
+60: OK: Rail: current() = -3.3mA (fornecendo pra carga)
+60: OK: FixedVolt ligado: forca 5V
+60: OK: FixedVolt ligado: current() = -5mA (5V/1k pra carga)
+60: OK: FixedVolt desligado: pino flutua, resolvido em 0V pelo solver
+60: OK: FixedVolt desligado: current() = 0 (sem contribuicao real)
+60: OK: VoltSource: value=7V dentro de [0,10] aplicado ao pino
+60: OK: VoltSource: current() = -7mA (7V/1k pra carga)
+60: OK: CurrSource: 10mA por 1k produz 10V (Ohm)
+60: OK: CurrSource: current() = -10mA (constante, independente da carga)
+60: [info] Csource VCCS: Vs1=2.000000 Vs2=0.000000 (esperado ~2V de diferenca)
+60: OK: Csource (VCCS): 2V de controle * gain 0.01 * 100ohm = 2V na saida
+60: OK: Csource: current() = -20mA (gain*Vcontrol fornecida pra carga)
+60: OK: Ampmeter: 10V/1k produz ~10mA na malha
+60: OK: Ampmeter: outPin reflete a corrente medida como tensao analogica
+60: OK: Ampmeter: current() = +10mA (lPin->rPin, mesmo valor de outPin)
+60: OK: Ampmeter: aceita escala exibida em mA sem alterar a corrente do circuito
+60: OK: Ampmeter: escala exibida nao altera a medida fisica em ampères
+60: OK: Ampmeter: resistor da malha muda para 1M
+60: OK: Ampmeter: 10V/1M = 10uA
+60: OK: Ampmeter: resistor da malha muda para 2M
+60: OK: Ampmeter: leitura acompanha a solução nova (10V/2M = 5uA), sem ficar congelada
+60: OK: Ampmeter: outPin acompanha a leitura nova
+60: [info] Clock: v0=0.000 v1=5.000 apos avancar 600us (half-period=500us)
+60: OK: Clock: alterna de estado apos meio periodo (auto-agendado via Scheduler)
+60: OK: Clock: current() = -5mA no nivel alto (5V/1k pra carga)
+60: OK: WaveGen: setProperty aceita waveType=Square
+60: [info] WaveGen square (1a amostra): V_out=2.500000
+60: OK: WaveGen: onda quadrada na 1a amostra fica no nivel alto (2.5V)
+60: OK: WaveGen: current() = -2.5mA no nivel alto
+60: [info] fontes: settled=13 next=10000 nextHard=18446744073709551615
+60: OK: WaveGen/Clock: Scheduler relata os horizontes no teto do lockstep
+60: OK: WaveGen/Clock: a proxima amostra continua no horizonte de entrada
+60: OK: WaveGen/Clock: amostras e bordas de fonte nao limitam o horizonte rigido do lockstep
+60: OK: Oscope: todas as propriedades declaradas são hidratadas genericamente ao reabrir
+60: OK: Oscope: referência desconectada mantém compatibilidade e mede em relação ao GND
+60: OK: Oscope: getState() devolve pelo menos o cabecalho (4 doubles + contagem)
+60: OK: Oscope: telemetria periodica devolve so as leituras atuais, nunca o historico inteiro
+60: OK: Oscope: canal mede diferencialmente 3.3V - referência 1.3V = 2.0V
+60: OK: Oscope: contagem de amostras satura na capacidade do ring buffer (nunca excede, mesmo apos muitas voltas)
+60: OK: Oscope: telemetria da janela expõe contadores no mesmo snapshot do histórico
+60: OK: Oscope: amostras geradas são contabilizadas no buffer, sobrescritas ou limpas pelo reset
+60: OK: Oscope: telemetria informa tamanho do buffer e intervalo real
+60: OK: Oscope: a execucao com tempo monotono nao registra reset do relogio virtual
+60: OK: Oscope: a execucao sem restauracao nao registra reset explicito do historico
+60: OK: Oscope: timestamps do historico avancam em ordem cronologica (tempo SIMULADO real)
+60: OK: Oscope: timestamp mais recente > timestamp mais antigo ainda no buffer
+60: OK: Oscope: histórico preserva a leitura diferencial de 2.0V
+60: [info] Oscope: 8192 amostras, timestamps [84950000 .. 494500000] ns (passo nominal 60000ns)
+60: OK: Oscope convencional: G sobre o resistor de um laço sem terra mede 4,8 V (antes: grupo singular, 0 V)
+60: OK: Oscope convencional: laço continua com 19,2 mA
+60: OK: Oscope diferencial: a propriedade Entrada é hidratada ao reabrir
+60: OK: Oscope diferencial: CH1 (1+ - 1-) = 4,8 V sobre 250 ohm do laço flutuante
+60: OK: Oscope diferencial: CH2 (2+ - 2-) = 19,2 V sobre 1 kohm, ao mesmo tempo
+60: OK: Oscope diferencial: colunas 3 e 4 ficam em 0
+60: OK: Oscope: em regime DC o histórico continua sendo preenchido com o nível (amostra e retém)
+60: OK: Oscope diferencial: laço continua com 19,2 mA
+60: OK: Oscope: nome digitado no CH1 observa o Tunnel SIGNAL sem fio visual
+60: OK: Oscope: lista de túneis é propriedade persistente normalizada por canal
+60: OK: Oscope: fio físico no CH1 tem prioridade sobre o nome de túnel
+60: OK: Oscope: remover fio físico reativa automaticamente o túnel digitado
+60: OK: LogicAnalyzer: getState() devolve o cabecalho vetorial V2
+60: OK: LogicAnalyzer: telemetria periodica devolve so o mask atual
+60: OK: LogicAnalyzer: bitmask mais recente marca ch0 em alto (5V > limiar de 2.5V)
+60: OK: LogicAnalyzer: payload declara magic LAV2
+60: OK: LogicAnalyzer: payload declara versao 2 e oito canais escalares legados
+60: OK: LogicAnalyzer: gravou pelo menos uma amostra por rodada de avanco de tempo
+60: OK: LogicAnalyzer: timestamps do historico avancam em tempo simulado real
+60: OK: LogicAnalyzer: primeiro canal empacotado no historico reflete nivel alto
+60: OK: LogicAnalyzer: parada fecha a cauda sem gerar amostra nem trocar época
+60: OK: LogicAnalyzer: captura recomeça sem esperar alcançar o tempo da execução anterior
+60: OK: LogicAnalyzer: reinício não entrega timestamps da época anterior como dados atuais
+60: OK: LogicAnalyzer: snapshot expõe contadores junto ao histórico
+60: OK: LogicAnalyzer: reinício explícito troca época e contabiliza limpeza sem falso rewind
+60: OK: LogicAnalyzer: contadores e timestamps pertencem à mesma captura
+60: OK: LogicAnalyzer: worker publica histórico e contadores na mesma época, mesmo pausado
+60: OK: LogicAnalyzer: snapshot assíncrono entrega a aquisição sem avançar o tempo
+60: OK: LogicAnalyzer: configuração de um canal aceita
+60: OK: LogicAnalyzer: cursor exclui a cauda mutável e conserva sequência global no wrap
+60: OK: LogicAnalyzer: sobrescritas do buffer são contadas exatamente
+60: OK: LogicAnalyzer: toda amostra fica retida, sobrescrita ou limpa
+60: OK: LogicAnalyzer: lote de fio antigo não é confundido com retorno do relógio
+60: OK: LogicAnalyzer: pede amostra imediata na nova época
+60: OK: LogicAnalyzer: primeira linha da geração nova permanece não confirmável
+60: OK: LogicAnalyzer: retorno real do Core limpa a época antiga e grava t=0
+60: OK: LogicAnalyzer: conservação das amostras inclui a limpeza por rewind
+60: OK: LogicAnalyzer: restore escalar e configuração reiniciam o histórico explicitamente
+60: OK: LogicAnalyzer: restore preserva o nível legado na zona de histerese
+60: OK: LogicAnalyzer: voltar aos canais legados também limpa a captura incompatível
+60: OK: LogicAnalyzer: borda altera a última linha sem torná-la confirmável
+60: OK: LogicAnalyzer: prefixo fechado conserva o bit 63 sem conversão para double
+60: OK: LogicAnalyzer: alterar a cauda seguinte não altera a amostra já fechada
+60: OK: LogicAnalyzer: mudança de descritor abre época e não reinterpreta prefixo fechado
+60: OK: LogicAnalyzer: reset vazio também troca geração sem reutilizar sequência
+60: INSTRUMENT_SEALED mutableTail=1 sealedStable=1 packed64=1 emptyReset=1 schemaReset=1
+60: OK: Oscope: aquisição começa em t=0 e segue 50 us antes do tick visual de 60 Hz
+60: OK: Oscope: lote de fio adiantado não causa falso retorno do relógio
+60: OK: Oscope: retorno real do Core começa época nova em t=0
+60: INSTRUMENT_OSCOPE initial=0 interval=50000 visualTickBypassed=1 wireLead=1 rewind=1
+60: OK: Series: consumidor lento segura o tempo global em todo fator e Livre
+60: OK: Series: primeiras linhas entregues sem lacuna
+60: OK: Series: ler sem confirmar não libera o buffer nem o relógio
+60: OK: Series: trocar fator durante retenção preserva o tempo
+60: OK: Series: confirmação por geração aceita
+60: OK: Series: confirmação não cancela pausa do usuário
+60: OK: Series: outro assinante lento continua segurando o circuito
+60: OK: Series: fechar consumidor remove somente sua retenção
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: treze pontos chegam com buffer de oito linhas
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: execução nova reinicia o controle de fluxo
+60: OK: Series: nova execução não fica retida por confirmações da anterior
+60: OK: Series: reinício grava t=0 sem herdar a grade da execução anterior
+60: OK: Series: confirmação obsoleta não libera geração nova
+60: LOSSLESS_SERIES rate=1.00 samples=13 pause=1 multi=1 restart=1
+60: OK: Series: consumidor lento segura o tempo global em todo fator e Livre
+60: OK: Series: primeiras linhas entregues sem lacuna
+60: OK: Series: ler sem confirmar não libera o buffer nem o relógio
+60: OK: Series: trocar fator durante retenção preserva o tempo
+60: OK: Series: confirmação por geração aceita
+60: OK: Series: confirmação não cancela pausa do usuário
+60: OK: Series: outro assinante lento continua segurando o circuito
+60: OK: Series: fechar consumidor remove somente sua retenção
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: treze pontos chegam com buffer de oito linhas
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: execução nova reinicia o controle de fluxo
+60: OK: Series: nova execução não fica retida por confirmações da anterior
+60: OK: Series: reinício grava t=0 sem herdar a grade da execução anterior
+60: OK: Series: confirmação obsoleta não libera geração nova
+60: LOSSLESS_SERIES rate=1.50 samples=13 pause=1 multi=1 restart=1
+60: OK: Series: consumidor lento segura o tempo global em todo fator e Livre
+60: OK: Series: primeiras linhas entregues sem lacuna
+60: OK: Series: ler sem confirmar não libera o buffer nem o relógio
+60: OK: Series: trocar fator durante retenção preserva o tempo
+60: OK: Series: confirmação por geração aceita
+60: OK: Series: confirmação não cancela pausa do usuário
+60: OK: Series: outro assinante lento continua segurando o circuito
+60: OK: Series: fechar consumidor remove somente sua retenção
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: treze pontos chegam com buffer de oito linhas
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: execução nova reinicia o controle de fluxo
+60: OK: Series: nova execução não fica retida por confirmações da anterior
+60: OK: Series: reinício grava t=0 sem herdar a grade da execução anterior
+60: OK: Series: confirmação obsoleta não libera geração nova
+60: LOSSLESS_SERIES rate=2.00 samples=13 pause=1 multi=1 restart=1
+60: OK: Series: consumidor lento segura o tempo global em todo fator e Livre
+60: OK: Series: primeiras linhas entregues sem lacuna
+60: OK: Series: ler sem confirmar não libera o buffer nem o relógio
+60: OK: Series: trocar fator durante retenção preserva o tempo
+60: OK: Series: confirmação por geração aceita
+60: OK: Series: confirmação não cancela pausa do usuário
+60: OK: Series: outro assinante lento continua segurando o circuito
+60: OK: Series: fechar consumidor remove somente sua retenção
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: treze pontos chegam com buffer de oito linhas
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: execução nova reinicia o controle de fluxo
+60: OK: Series: nova execução não fica retida por confirmações da anterior
+60: OK: Series: reinício grava t=0 sem herdar a grade da execução anterior
+60: OK: Series: confirmação obsoleta não libera geração nova
+60: LOSSLESS_SERIES rate=2.50 samples=13 pause=1 multi=1 restart=1
+60: OK: Series: consumidor lento segura o tempo global em todo fator e Livre
+60: OK: Series: primeiras linhas entregues sem lacuna
+60: OK: Series: ler sem confirmar não libera o buffer nem o relógio
+60: OK: Series: trocar fator durante retenção preserva o tempo
+60: OK: Series: confirmação por geração aceita
+60: OK: Series: confirmação não cancela pausa do usuário
+60: OK: Series: outro assinante lento continua segurando o circuito
+60: OK: Series: fechar consumidor remove somente sua retenção
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: treze pontos chegam com buffer de oito linhas
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: execução nova reinicia o controle de fluxo
+60: OK: Series: nova execução não fica retida por confirmações da anterior
+60: OK: Series: reinício grava t=0 sem herdar a grade da execução anterior
+60: OK: Series: confirmação obsoleta não libera geração nova
+60: LOSSLESS_SERIES rate=3.00 samples=13 pause=1 multi=1 restart=1
+60: OK: Series: consumidor lento segura o tempo global em todo fator e Livre
+60: OK: Series: primeiras linhas entregues sem lacuna
+60: OK: Series: ler sem confirmar não libera o buffer nem o relógio
+60: OK: Series: trocar fator durante retenção preserva o tempo
+60: OK: Series: confirmação por geração aceita
+60: OK: Series: confirmação não cancela pausa do usuário
+60: OK: Series: outro assinante lento continua segurando o circuito
+60: OK: Series: fechar consumidor remove somente sua retenção
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: fluxo mantém todas as sequências em ordem
+60: OK: Series: valor gravado não muda com o ritmo do consumidor
+60: OK: Series: confirmação libera o próximo lote
+60: OK: Series: treze pontos chegam com buffer de oito linhas
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: timestamps virtuais preservados sem saltos
+60: OK: Series: execução nova reinicia o controle de fluxo
+60: OK: Series: nova execução não fica retida por confirmações da anterior
+60: OK: Series: reinício grava t=0 sem herdar a grade da execução anterior
+60: OK: Series: confirmação obsoleta não libera geração nova
+60: LOSSLESS_SERIES rate=0.00 samples=13 pause=1 multi=1 restart=1
+60: OK: Histerese: 0V (abaixo dos dois limiares) comeca em baixo
+60: OK: Histerese: 3.5V (> limiar de subida 3.0V) vai para alto
+60: OK: Histerese: 2.5V (zona morta entre 2.0V e 3.0V) MANTEM alto, nao cai
+60: OK: Histerese: 1.5V (< limiar de queda 2.0V) vai para baixo
+60: OK: Histerese: 2.5V de novo (zona morta), agora vindo de baixo, MANTEM baixo
+60: 
+60: Todos os testes de Fontes/Medidores SimulIDE passaram.
+5/9 Test  #60: simulide_sources_meters ..........   Passed    0.51 sec
+test 65
+    Start  65: scheduler
+
+65: Test command: C:\SourceCode\LasecSimul\core\build\Release\scheduler_test.exe
+65: Working Directory: C:/SourceCode/LasecSimul/core/build
+65: Test timeout computed to be: 90
+65: FLOW_SYNCHRONOUS current=30 future=40 target=100 held=1 resumed=1
+65: [info] guest lento: cronograma 1.00x do relogio, Core 0.25x, atraso 237 ms
+65:   [info] teto publicado no meio do ciclo: avanço retomado em 0.002 ms
+65:   [info] evento atrasado durante o pacing: executado em 0.016 ms (prazo do pacing 777.7 ms), relógio 800000000 -> 800000000
+65: OK: Scheduler ordered events, deterministic tie-break, dirty, reset, stop, command queue drain (idle/paused/non-convergent).
+6/9 Test  #65: scheduler ........................   Passed    5.78 sec
+test 67
+    Start  67: core_bootstrap
+
+67: Test command: C:\SourceCode\LasecSimul\core\build\Release\core_bootstrap_test.exe
+67: Working Directory: C:/SourceCode/LasecSimul/core/build
+67: Test timeout computed to be: 90
+67: === CoreBootstrapTest ===
+67: 
+67: [T1] Sessão vazia é criada sem erros
+67:   OK: SimulationSession criada sem exceção
+67: 
+67: [T2] CoreApplication constrói sem VSCode
+67:   OK: CoreApplication construída sem exceção
+67: 
+67: [T3] Core aceita 'hello' e retorna protocolVersion
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-hello'
+67:   OK: cliente conectou ao pipe
+67:   OK: resposta hello ok == true
+67:   OK: resposta hello contém payload
+67:   OK: protocolVersion correto na resposta hello
+67:   OK: hello informa a versão de build do Core
+67:   OK: servidor encerrou com código 0 (shutdown limpo)
+67: 
+67: [T4b] 'getComponentState' via IPC devolve o estado opaco de uma instância real
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-state'
+67:   OK: cliente conectou
+67:   OK: getComponentState responde ok para instância válida
+67:   OK: stateHex tem 16 hex chars (8 bytes de double)
+67:   OK: estado decodificado do capacitor recém-criado é 0.0V
+67:   OK: getComponentState com instanceId inválido reporta erro, não trava o Core
+67:   OK: getComponentState de instância removida reporta erro, não trava o Core
+67:   OK: servidor encerrou com codigo 0 apos shutdown
+67: 
+67: [T4b2] 'getNodeVoltage' via IPC resolve divisor resistivo (10V/1k/1k)
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-nodevoltage'
+67:   OK: cliente conectou
+67:   OK: tensao no ponto medio do divisor converge para 5V via getNodeVoltage
+67:   [info] ultima tensao lida: 5.000000
+67:   OK: getNodeVoltage com pino invalido reporta erro, nao trava o Core
+67:   OK: servidor encerrou com codigo 0 apos shutdown
+67: 
+67: [T4b3] 'getComponentCurrent' via IPC mede a corrente de um resistor (10V/1k/1k)
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-current'
+67:   OK: cliente conectou
+67:   OK: corrente do resistor r1 converge para 5mA (10V/2k) via getComponentCurrent
+67:   [info] ultima corrente lida: 0.005000
+67:   OK: thread auxiliar segurou Scheduler::m_mutex
+67:   OK: getComponentCurrent devolve a corrente publicada mesmo com o mutex do Scheduler ocupado
+67:   OK: Ground nao implementa current() -- hasCurrent=false, nunca erro
+67:   OK: instanceId invalido devolve hasCurrent=false, nao trava o Core
+67:   OK: servidor encerrou com codigo 0 apos shutdown
+67: 
+67: [T4b4] 'registerAdhocSubcircuit' via IPC registra .lssubcircuit avulso e expande via addComponent
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-adhoc-subcircuit'
+67:   OK: cliente conectou
+67:   OK: registerAdhocSubcircuit com caminho inexistente reporta erro, nao trava o Core
+67:   OK: registerAdhocSubcircuit rejeita schemaVersion invalido
+67:   OK: registerAdhocSubcircuit aceita o .lssubcircuit avulso
+67:   OK: typeId devolvido bate com o declarado no manifesto
+67:   OK: payload informa status registered no primeiro carregamento
+67:   OK: payload informa pinCount derivado da interface
+67:   OK: payload inclui interface completa
+67:   OK: payload inclui symbol visual
+67:   OK: recarregar o mesmo arquivo sem replace e permitido
+67:   OK: payload informa status reloaded no mesmo sourcePath
+67:   OK: typeId duplicado em outro arquivo e rejeitado por padrao
+67:   OK: typeId duplicado em outro arquivo so substitui com replace explicito
+67:   OK: addComponent com o typeId avulso expande a instância
+67:   OK: 3 pinos expostos (VIN/VOUT/GND)
+67:   OK: pino do tunnel exposto é 'pin' (Tunnel real interno)
+67:   OK: subcircuito avulso expandido resolve eletricamente (VOUT converge para 5V)
+67:   [info] ultima tensao lida: 5.000000
+67:   OK: servidor encerrou com codigo 0 apos shutdown
+67: 
+67: [T4b5] .lssubcircuit com subsistemas internos registra definicoes no espaco do arquivo
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-internal-subsystems'
+67:   OK: cliente conectou
+67:   OK: registerAdhocSubcircuit aceita manifesto com subsistemas internos
+67:   OK: interface do principal (in/out) preservada
+67:   OK: recarregar o mesmo arquivo re-registra as definicoes internas
+67:   OK: addComponent expande principal -> quadruplo -> dobro (tres niveis)
+67:   OK: subsystem.dobro sem o espaco do arquivo nao e registrado globalmente
+67:   OK: definicao interna registrada como subsystem.dobro@<typeId do arquivo>
+67:   OK: servidor encerrou com codigo 0 apos shutdown
+67: 
+67: [T4c.2] componente complexo SimulIDE via ABI interpreta pinos bit a bit
+67:   [info] biblioteca ABI complexa nao encontrada -- pulando teste.
+67:   OK: teste pulado sem DLL simulide-complex compilado
+67: 
+67: [T4d] 'getPropertySchemas' via IPC devolve schema de built-in e de plugin
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-propschemas'
+67:   OK: cliente conectou
+67:   OK: getPropertySchemas responde ok
+67:   OK: schema do resistor built-in já existe sem nenhum loadDeviceLibrary
+67:   OK: example.blinker (plugin) ainda não aparece antes de carregar a library
+67:   OK: resistor: grupo == Elétrica
+67:   OK: resistor: editor == number
+67:   OK: resistor: unidade == Ω
+67:   OK: resistor: min presente
+67:   OK: resistor não declara readoutFormat
+67:   OK: resistor não declara interactionKind
+67:   OK: oscope: readout.kind == channelHistory
+67:   OK: oscope: readout.channels == 4
+67:   OK: logic_analyzer: readout.kind == vectorHistory
+67:   OK: logic_analyzer: readout.channels == 8
+67:   OK: ampmeter: readout.kind == scalar
+67:   OK: ampmeter: readout.unit == A
+67:   OK: freqmeter: readout.unit == Hz
+67:   OK: probe: readout.unit == V
+67:   OK: push: interaction == momentary
+67:   OK: switch: interaction == toggle
+67:   OK: switch_dip: interaction == toggle
+67: [GlobalPluginCache] C:/SourceCode/LasecSimul/core/test/fixtures\../../../devices/example-blinker/device.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+67:   OK: example.blinker (plugin) aparece depois de loadDeviceLibrary
+67:   OK: resistor (built-in) continua presente depois do loadDeviceLibrary
+67:   OK: resistor: language=en resolve group traduzido
+67:   OK: servidor encerrou com codigo 0 apos shutdown
+67: 
+67: [T4f] 'setProperty' via IPC valida tipo/faixa/nome e retorna errorCode estavel
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-setproperty'
+67:   OK: cliente conectou
+67:   OK: setProperty aceita valor valido no resistor built-in
+67:   OK: setProperty rejeita tipo invalido
+67:   OK: errorCode=type_mismatch para tipo invalido
+67:   OK: setProperty rejeita valor fora da faixa
+67:   OK: errorCode=out_of_range para valor fora da faixa
+67:   OK: setProperty rejeita propriedade desconhecida
+67:   OK: errorCode=unknown_property para nome inexistente
+67: [GlobalPluginCache] C:/SourceCode/LasecSimul/core/test/fixtures\../../../devices/example-blinker/device.lsdevice declara abiVersion 4.1, mas o Core está compilado contra 4.6 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+67:   [info] artefato real do example-blinker nao existe -- pulando requiresRestart.
+67:   OK: servidor encerrou com codigo 0 apos shutdown
+67: 
+67: [T4h] loadMcuFirmware/drainUart/writeUart/getMcuLogs/stopMcuFirmware/getComponentStates via IPC
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-uart-mcu-verbs'
+67:   OK: cliente conectou
+67:   OK: loadMcuFirmware com firmwarePath vazio falha, não trava o Core
+67:   OK: loadMcuFirmware num componente não-MCU falha, não trava o Core
+67:   OK: stopMcuFirmware num componente não-MCU falha, não trava o Core
+67:   OK: stopMcuFirmware com instanceId fora do intervalo falha, não trava o Core
+67:   OK: getMcuLogs num componente não-MCU falha, não trava o Core
+67:   OK: writeUart com dataHex de comprimento ímpar falha, não trava o Core
+67:   OK: writeUart num componente sem uart_tx_hex falha, não trava o Core
+67:   OK: drainUart num componente sem UART devolve JSON válido, não trava o Core
+67:   OK: getComponentStates com duas instâncias reais responde ok
+67:   OK: getComponentStates devolve as duas chaves pedidas
+67:   OK: getComponentStates devolve 16 hex chars (8 bytes) por instância de capacitor
+67:   OK: getTelemetryFrame agrega um tick visual em um request
+67:   OK: frame publica geração monotônica explícita
+67:   OK: frame inclui geração do plano e timestamp
+67:   OK: frame transporta estados, tensões e runtime em grupos batelados
+67:   OK: getComponentStates com uma instância inválida na batelada falha por inteiro (sem sucesso parcial)
+67:   OK: servidor encerrou com codigo 0 apos shutdown
+67: 
+67: [T4i] duas cargas ESP32/QEMU simultaneas via IPC real
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-multi-mcu-ipc'
+67:   OK: cliente conectou ao Core para teste multi-MCU
+67: [GlobalPluginCache] C:/SourceCode/LasecSimul/core/../mcu-adapters\espressif-esp32/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+67: [GlobalPluginCache] C:/SourceCode/LasecSimul/core/../mcu-adapters\espressif-esp32s3/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+67: [GlobalPluginCache] C:/SourceCode/LasecSimul/core/../mcu-adapters\st-stm32f405/mcu.lsdevice declara abiVersion 3.9, mas o Core está compilado contra 3.13 -- desatualizado, não bloqueante (o gate real é lsdn_get_vtable em tempo de carregamento); atualize o manifesto.
+67:   OK: Core registra a biblioteca MCU de producao pelo IPC
+67:   OK: duas instancias ESP32 distintas foram criadas via IPC
+67:   OK: Core inicia a sessao antes das cargas QEMU
+67:   OK: duas cargas QEMU reais aceitas sequencialmente pelo dispatch IPC
+67:   OK: logs IPC confirm que os dois QEMUs mapearam arenas distintas e iniciaram juntos
+67:   OK: parar a instancia A preserva acesso a B, e ambas podem ser paradas separadamente via IPC
+67:   OK: Core encerrou apos teste multi-MCU IPC
+67: 
+67: [T4g] condicao de pausa dispara notificacao IPC no passo do Core
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-pause-condition'
+67:   OK: cliente conectou para teste de pausa
+67:   OK: Core aceita e compila a condicao pelo IPC
+67:   OK: Core envia pauseConditionTriggered sem polling da UI
+67:   OK: evento preserva ownerId
+67:   OK: evento informa instante simulado exato
+67:   OK: servidor encerrou apos teste de pausa
+67: 
+67: [T4h] 'getProperty' distingue SUCCESS / unknown_property / busy
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-getproperty-contract'
+67:   OK: cliente conectou
+67:   OK: getProperty de propriedade existente responde ok=true
+67:   OK: getProperty devolve o valor correto
+67:   OK: resposta de sucesso nao contem errorCode
+67:   OK: getProperty de propriedade inexistente responde ok=false
+67:   OK: errorCode == unknown_property para propriedade inexistente
+67:   OK: thread auxiliar conseguiu tomar Scheduler::m_mutex
+67:   OK: getProperty com Scheduler::m_mutex ocupado responde ok=false
+67:   OK: errorCode == busy quando o Scheduler esta ocupado -- distinto de unknown_property
+67:   OK: servidor encerrou com codigo 0 apos shutdown
+67: 
+67: [T4i] contencao de Scheduler::m_mutex nao bloqueia mais o dispatch serial de IPC
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-getproperty-hol'
+67:   OK: cliente conectou
+67:   OK: thread auxiliar conseguiu tomar Scheduler::m_mutex
+67:   OK: getProperty responde BUSY (nao trava) com o mutex ocupado
+67:   OK: getProperty (BUSY) responde dentro do bound generoso
+67:   OK: getSimulationTime enviado logo apos o BUSY responde ok=true
+67:   OK: getSimulationTime responde prontamente -- NAO fica preso atras do getProperty ocupado
+67:   OK: stop enviado logo apos responde ok=true (eventualmente)
+67:   OK: stop completa em tempo compativel com sincronizar com o hold do mutex -- sem atraso adicional inexplicado (nao e' um bound 'prompt': stop() genuinamente espera o mutex)
+67:   [info] getProperty(BUSY)=0ms getSimulationTime=0ms stop=3997ms hold=4000ms
+67:   OK: servidor encerrou com codigo 0 apos shutdown
+67: 
+67: [T4j] contencao de Scheduler::m_mutex nao bloqueia mais getUartStatus
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-getuartstatus-hol'
+67:   OK: cliente conectou
+67:   OK: thread auxiliar conseguiu tomar Scheduler::m_mutex
+67:   OK: getUartStatus responde BUSY (nao trava) com o mutex ocupado
+67:   OK: resposta BUSY nao inclui pending=0 fabricado -- ausente, nao substituido
+67:   OK: getUartStatus (BUSY) responde dentro do bound generoso
+67:   OK: getSimulationTime enviado logo apos o BUSY responde ok=true
+67:   OK: getSimulationTime responde prontamente -- NAO fica preso atras do getUartStatus ocupado
+67:   [info] getUartStatus(BUSY)=0ms getSimulationTime=0ms hold=4000ms
+67:   OK: servidor encerrou com codigo 0 apos shutdown
+67: 
+67: [T4] Core encerra com mensagem 'shutdown'
+67: [Core] IPC escutando em 'lasecsimul-bootstrap-test-shutdown'
+67:   OK: cliente conectou
+67:   OK: resposta shutdown ok == true
+67:   OK: shutdown encerrou servidor com código 0
+67: 
+67: Todos os testes passaram.
+7/9 Test  #67: core_bootstrap ...................   Passed   13.04 sec
+test 68
+    Start  68: series_flow_ipc
+
+68: Test command: C:\SourceCode\LasecSimul\core\build\Release\core_bootstrap_test.exe "--lossless-series"
+68: Working Directory: C:/SourceCode/LasecSimul/core/build
+68: Test timeout computed to be: 60
+68: 
+68: [Series flow] IPC real, consumidor lento e journal cheio
+68: [Core] IPC escutando em 'lasecsimul-bootstrap-lossless-series'
+68:   OK: cliente de séries conectou ao IPC real
+68:   OK: IPC aceita assinatura com retenção sem perda
+68:   OK: start responde pelo IPC
+68:   OK: consumidor IPC lento segura o Core
+68:   OK: getTelemetryFrame responde durante retenção
+68:   OK: cinco linhas contíguas via pipe antes da retenção
+68:   OK: ler pelo IPC não libera a retenção
+68:   OK: IPC rejeita geração e cursor inválidos
+68:   OK: pausa responde com fluxo retido
+68:   OK: IPC confirma somente o lote entregue
+68:   OK: confirmação via IPC preserva pausa e tempo
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal aceita propriedade enquanto há capacidade
+68:   OK: journal cheio rejeita propriedade pelo IPC antes de aplicá-la
+68:   OK: valor permanece intacto após rejeição
+68:   OK: getTelemetryFrame responde durante retenção
+68:   OK: IPC entrega todos os eventos retidos sem sobrescrita
+68:   OK: confirmar journal libera propriedades
+68:   OK: fila de comandos continua funcional depois de confirmar
+68:   OK: IPC fecha consumidor e libera a retenção
+68:   OK: Core encerra limpo após série sem perda
+8/9 Test  #68: series_flow_ipc ..................   Passed    0.52 sec
+test 105
+    Start 105: command_queue_session
+
+105: Test command: C:\SourceCode\LasecSimul\core\build\Release\command_queue_session_test.exe
+105: Working Directory: C:/SourceCode/LasecSimul/core/build
+105: Test timeout computed to be: 90
+105: CommandQueue via SimulationSession: OK
+9/9 Test #105: command_queue_session ............   Passed    0.03 sec
+
+The following tests passed:
+	logic_analyzer_vector
+	signal_recorder
+	instrument_history_filter
+	simulation_plan_session
+	simulide_sources_meters
+	scheduler
+	core_bootstrap
+	series_flow_ipc
+	command_queue_session
+
+100% tests passed out of 9
+
+Label Time Summary:
+external-qemu    =  13.04 sec*proc (1 test)
+hermetic         =   7.04 sec*proc (8 tests)
+
+Total Test time (real) =  20.12 sec

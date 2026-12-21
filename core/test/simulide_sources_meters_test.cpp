@@ -615,7 +615,12 @@ void testLogicAnalyzerRecordsTimestampedHistory() {
     check((state[historyOffset + sizeof(uint64_t)] & 1u) == 1u,
           "LogicAnalyzer: primeiro canal empacotado no historico reflete nivel alto");
 
+    const auto beforeStopStats=session.getInstrumentHistorySnapshot(analyzer).stats;
     session.stopSimulation();
+    const auto closedStats=session.getInstrumentHistorySnapshot(analyzer).stats;
+    check(closedStats.generation==beforeStopStats.generation && closedStats.toSeq==beforeStopStats.toSeq &&
+          closedStats.sealedToSeq==closedStats.toSeq,
+          "LogicAnalyzer: parada fecha a cauda sem gerar amostra nem trocar época");
     session.scheduler().resume();
     session.scheduler().runUntil(60'000);
     session.scheduler().markDirty(analyzer);
@@ -632,8 +637,9 @@ void testLogicAnalyzerRecordsTimestampedHistory() {
     session.getComponentTelemetryStates({analyzer}, {8}, &stats);
     check(stats.size()==1 && stats[0].has_value(), "LogicAnalyzer: snapshot expõe contadores junto ao histórico");
     if (!stats.empty() && stats[0]) {
-        check(stats[0]->clockRewinds==1 && stats[0]->cleared>=sampleCount,
-              "LogicAnalyzer: nova época contabiliza a limpeza dos dados anteriores");
+        check(stats[0]->clockRewinds==beforeStopStats.clockRewinds && stats[0]->cleared>=sampleCount &&
+              stats[0]->generation==beforeStopStats.generation+1,
+              "LogicAnalyzer: reinício explícito troca época e contabiliza limpeza sem falso rewind");
         check(stats[0]->bufferedSamples==restartedCount && stats[0]->latestNs<=session.scheduler().nowNs(),
               "LogicAnalyzer: contadores e timestamps pertencem à mesma captura");
     }
@@ -647,7 +653,8 @@ void testLogicAnalyzerRecordsTimestampedHistory() {
             published=frames.size()==1 && stats.size()==1 && stats[0].has_value();
             if(published) {
                 check(stats[0]->bufferedSamples==readU32(frames[0],descriptorOffset) &&
-                      stats[0]->clockRewinds==1,
+                      stats[0]->clockRewinds==beforeStopStats.clockRewinds &&
+                      stats[0]->generation==beforeStopStats.generation+1,
                       "LogicAnalyzer: worker publica histórico e contadores na mesma época, mesmo pausado");
             }
         } catch(const std::exception&) {}
