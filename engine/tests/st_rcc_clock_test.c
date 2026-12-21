@@ -142,6 +142,11 @@ int main(void){
     CHECK(memcmp(&r,&overflow,sizeof(r))==0);
     CHECK(!lq_st_rcc_clock_init(NULL,config) && !lq_st_rcc_clock_rates(NULL,&rates));
     CHECK(!lq_st_rcc_clock_read(&r,0,NULL) && !lq_st_rcc_clock_switch(&r,NULL));
+    CHECK(lq_st_rcc_clock_init_apb1(&r,config,3));
+    write32(&r,0x40,3,0);CHECK(r.apb1enr==3 && lq_st_rcc_clock_read(&r,0x40,&v) && v==3);
+    write32(&r,0x20,2,0);CHECK(r.apb1rstr==2 && lq_st_rcc_clock_read(&r,0x20,&v) && v==2);
+    refused(&r,0x40,4,0);refused(&r,0x20,4,0);
+    const LqStRccClock old_apb=r;CHECK(!lq_st_rcc_clock_init_apb1(&r,config,16) && !memcmp(&r,&old_apb,sizeof(r)));
     printf("STM32 RCC clock IP: checks=%u failures=%u divider_combinations=1024 plans=atomic readiness=ordered rational=exact\n",checks,failures);
     return failures!=0;
 }

@@ -4,11 +4,13 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import random
 import shutil
 import subprocess
 import struct
 import sys
 from pathlib import Path
+from fractions import Fraction
 
 
 def sha(path):
@@ -18,13 +20,14 @@ def sha(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dist', type=Path, required=True)
+    parser.add_argument('--timers', action='store_true')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     engine = root / 'engine'
     dist = args.dist.resolve()
     dist.mkdir(parents=True, exist_ok=False)
     paths = [engine / 'CMakeLists.txt']
-    for directory in ('cpu', 'core', 'memory', 'ip', 'chips', 'tests', 'tools', 'signal', 'integration'):
+    for directory in ('cpu', 'core', 'memory', 'ip', 'chips', 'tests', 'tools', 'signal', 'integration', 'periph'):
         paths.extend(p for p in (engine / directory).rglob('*')
                      if p.is_file() and p.suffix in ('.c', '.h', '.cpp', '.py', '.xml')
                      and 'results' not in p.parts and 'vendor' not in p.parts)
@@ -37,16 +40,40 @@ def main():
         shutil.copyfile(p, target)
         manifest.append({'path': relative, 'sha256': sha(p)})
     (dist / 'inputs.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    report = {'kind': 'own-stm32-rcc-clock', 'sourceBindings': manifest,
+    report = {'kind': 'own-stm32-timer' if args.timers else 'own-stm32-rcc-clock', 'sourceBindings': manifest,
               'commands': [], 'passed': False,
-              'limitations': ['model only: not connected to Core MMIO/CPU clock transaction',
+              'limitations': ['model-only campaign; no Core MMIO/CPU clock transaction exercised here',
                               'nominal configurable readiness, no analog startup claim',
                               'no FLASH/VOS/CSS/RTC/PLLI2S/low-power model']}
+    oracle = None
+    if args.timers:
+        # Independent arithmetic: accumulate exact input-cycle fractions and
+        # derive deadlines, including wide products and nonintegral Hz.
+        rng = random.Random(402)
+        now, rate, phase = 1234, Fraction(16000000), Fraction(0)
+        lines = []
+        for i in range(1000):
+            target = now + rng.randrange(10**12)
+            ticks = phase + (target-now)*rate/10**9
+            whole = ticks.numerator//ticks.denominator
+            phase = ticks-whole
+            op = 'R' if i%3 else 'A'
+            if op == 'R':
+                rate = Fraction(rng.choice((16000000,168000000,84000000,8000000,125000000,8000001,39999999,391,15625)),rng.choice((1,2,4,8,16)))
+            cycles = rng.randrange(1,2**20)
+            when = target+(cycles-phase)*10**9/rate
+            deadline = -(-when.numerator//when.denominator)
+            lines.append(f'{op} {target} {rate.numerator} {rate.denominator} {whole} {phase.numerator} {phase.denominator} {cycles} {deadline}')
+            now = target
+        oracle = dist/'oracle.txt'
+        oracle.write_bytes(('\n'.join(lines)+'\n').encode())
+        report['oracle'] = {'path': str(oracle), 'sha256': sha(oracle), 'seed': 402, 'cases': len(lines)}
+        report['timerLimitations'] = ['update/counter subset only; no capture/compare/PWM/slave/TRGO/DMA']
 
-    def command(argv):
+    def command(argv, stdin=None):
         log = dist / f'command-{len(report["commands"]):02d}.log'
         with log.open('wb') as output:
-            proc = subprocess.run([str(x) for x in argv], stdout=output, stderr=subprocess.STDOUT)
+            proc = subprocess.run([str(x) for x in argv], input=stdin.read_bytes() if stdin else None, stdout=output, stderr=subprocess.STDOUT)
         report['commands'].append({'argv': [str(x) for x in argv], 'returncode': proc.returncode,
                                    'log': log.name, 'sha256': sha(log)})
         if proc.returncode:
@@ -58,10 +85,15 @@ def main():
         build = dist / 'build'
         command(['cmake', '-S', source, '-B', build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release'])
         command(['cmake', '--build', build, '--parallel', '2', '--target',
-                 'st_gpio_test', 'st_exti_test', 'st_rcc_test', 'st_rcc_clock_test'])
+                 'st_gpio_test', 'st_exti_test', 'st_rcc_test', 'st_rcc_clock_test',
+                 *(['tick_clock_test','st_timer_test'] if args.timers else [])])
         command(['ctest', '--test-dir', build, '--output-on-failure',
-                 '-R', '^st_(gpio|exti|rcc|rcc_clock)_test$'])
+                 '-R', '^(st_(gpio|exti|rcc|rcc_clock|timer)|tick_clock)_test$' if args.timers else '^st_(gpio|exti|rcc|rcc_clock)_test$'])
         command([build / 'st_rcc_clock_test.exe'])
+        if oracle:
+            command([build/'tick_clock_test.exe','oracle'],stdin=oracle)
+            command([build/'st_timer_test.exe'])
+            assert sha(oracle) == report['oracle']['sha256']
         command([sys.executable, source / 'tools/compile_chip.py', source / 'chips/stm32f405-clock.xml',
                  '--format', '3', '--output', dist / 'clock-profile.lqchip', '--summary', dist / 'clock-profile.json'])
         spec = importlib.util.spec_from_file_location('frozen_chip_compiler', source / 'tools/compile_chip.py')
@@ -82,8 +114,10 @@ def main():
         assert params == {'hsi-start-ns': 500, 'hse-start-ns': 1000, 'pll-lock-ns': 2000}, params
         assert [(row[1], string(row[2])) for row in rows['irq'] if row[0] == owner] == [(5, 'ready')]
         report['descriptorVerified'] = {'clocks': clocks, 'rccParameters': params, 'readyIrq': 5}
-        report['artifacts'] = [{'path': str(p), 'sha256': sha(p)} for p in
-                               (build / 'st_rcc_clock_test.exe', dist / 'clock-profile.lqchip')]
+        artifacts = [build/'st_rcc_clock_test.exe',dist/'clock-profile.lqchip']
+        if args.timers:
+            artifacts.extend((build/'tick_clock_test.exe',build/'st_timer_test.exe',oracle))
+        report['artifacts'] = [{'path': str(p), 'sha256': sha(p)} for p in artifacts]
         report['passed'] = True
     except Exception as error:
         report['error'] = str(error)

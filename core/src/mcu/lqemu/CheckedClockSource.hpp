@@ -11,6 +11,7 @@ public:
     struct Request {uint64_t token,hz;bool nativeChange;};
     virtual ~CheckedClockSource()=default;
     virtual bool requiresCheckedClock() const=0;
+    virtual void startClock(uint64_t /*originNs*/) {}
     virtual bool clockBoundaryPending() const=0;
     virtual std::optional<Request> prepareClock(uint64_t at)=0;
     virtual void finishClock(uint64_t token,bool success)=0;

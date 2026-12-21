@@ -3,6 +3,7 @@
 #include "CheckedCpuScheduler.hpp"
 #include "CheckedIrqSource.hpp"
 #include "CheckedClockSource.hpp"
+#include "CheckedTimedModule.hpp"
 #include <cerrno>
 #include <chrono>
 #include <thread>
@@ -68,7 +69,7 @@ public:
                     // FIFO/read-to-clear acts at accepted Core time, with no
                     // lookahead. Its pin/wakeup publication follows this run.
                     m_reading=true;
-                    try{value=static_cast<uint32_t>(module->readRegister(address));}
+                    try{auto* timed=dynamic_cast<lqemu::CheckedTimedModule*>(module);value=static_cast<uint32_t>(timed?timed->readCheckedAt(address,at):module->readRegister(address));}
                     catch(...){m_reading=false;throw;}
                     m_reading=false;
                 }
@@ -99,7 +100,9 @@ public:
             },4096,lqemu::CheckedCpuScheduler::Inputs::Continuous,[this](uint64_t at){publishPosition(at);}) {}
     int start() {
         int status;
-        try{status=m_driver.start([this](lqemu::CheckedCpuSession& cpu){
+        try{
+            if(m_clockSource){std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->startClock(m_owner.m_scheduler.nowNs());}
+            status=m_driver.start([this](lqemu::CheckedCpuSession& cpu){
             if(m_clockSource && m_clockSource->requiresCheckedClock()){
                 LqCpuClockState clock{};const int s=cpu.clock(clock);if(s)return s;
                 if(clock.frequency_hz!=16000000)return -EINVAL;

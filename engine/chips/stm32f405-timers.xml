@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Explicit internal-clock update/counter profile; no PWM/capture/DMA. -->
+<chip version="1" name="stm32f405-timers-profile" extends="stm32f405-clock.xml">
+  <peripherals>
+    <peripheral name="TIM2" ip="st-timer" version="v1" base="0x40000000" size="0x400" clock="APB1">
+      <parameter name="checked-counter" value="1"/>
+      <parameter name="counter-bits" value="32"/>
+      <parameter name="timer-index" value="2"/>
+      <parameter name="rcc-apb1-bit" value="0"/>
+      <irq name="update" line="28"/>
+    </peripheral>
+    <peripheral name="TIM3" ip="st-timer" version="v1" base="0x40000400" size="0x400" clock="APB1">
+      <parameter name="checked-counter" value="1"/>
+      <parameter name="counter-bits" value="16"/>
+      <parameter name="timer-index" value="3"/>
+      <parameter name="rcc-apb1-bit" value="1"/>
+      <irq name="update" line="29"/>
+    </peripheral>
+  </peripherals>
+</chip>

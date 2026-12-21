@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ e RCC enables/resets ligados ao Core; HSE/PLL/divisores e rebase racional integrados em perfil nominal experimental; demais periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e contadores/update IRQ de TIM2/TIM3 ligados experimentalmente ao Core; demais funções dos timers, periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -10513,3 +10513,88 @@ consumo, demais periféricos e clocks consumidores, reset completo do chip,
 integração final de catálogo, lifecycle global/recriação/unload, licenças,
 demais arquiteturas e aceite sustentado do sistema inteiro. A integração
 nominal do RCC avança as etapas 4/6/9; não conclui as etapas 0–11.
+
+### TIM2/TIM3 próprios: contador, APB, IRQ e WFI no Core — 21/12/2026
+
+O novo perfil `stm32f405-timers.xml` seleciona TIM2 de **32 bits** e TIM3 de
+**16 bits**, ambos pelo mesmo modelo C de contador/update. A seleção é
+explícita pelo parâmetro `checked-counter`: o descritor-base já lista outros
+timers, cujas funções ainda não foram implementadas neste perfil. Endereço,
+largura, índice, gate/reset e IRQ vêm dos metadados. A fábrica recusa largura
+inválida, IRQ sobreposto e região que colida com outro módulo.
+
+`engine/periph/.../tick_clock` acumula ciclos de entrada racionais em fronteiras
+de ns do Core. A fração de **ciclo** é preservada ao mudar o clock; o cálculo
+usa divisão inteira portátil e confere estouros, sem depender de ponto
+flutuante ou tipos de 128 bits. O modelo consegue materializar intervalos
+longos sem processar cada pulso. Reconfigurar RCC prepara também uma cópia
+dos consumidores TIM; só depois da aceitação da CPU confirma clocks, gates,
+resets e contadores. Uma recusa mantém os estados publicados anteriores.
+
+`st_timer` implementa contagem ascendente/descendente, PSC buffered, ARR com
+preload, UG, URS, UDIS, OPM, UIF W0C e IRQ de atualização por nível. ARR zero
+bloqueia a contagem. O modelo mantém o clock de entrada em andamento e pausa
+CNT/prescaler conforme CEN/gate; reset de periférico limpa os registradores
+e conserva a fase da fonte. As escritas/leitura com gate desligado ou reset
+mantido seguem o bloqueio já usado pelos demais IPs. Os limites do subconjunto
+estão no header: captura/comparação, PWM, clock externo/slave/encoder, TRGO e
+DMA seguem pendentes. Os registradores de controle dessas funções recusam
+valores não suportados. Referência de comportamento: [RM0090 da ST, timers
+gerais](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405-415-stm32f407-417-stm32f427-437-and-stm32f429-439-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf).
+
+O RCC habilita apenas os bits APB1 dos timers selecionados. O consumidor usa
+o **kernel do timer APB1**, incluindo a regra de duplicação para PPRE diferente
+de 1. O firmware inicia ambos, pede HSE/PLL e dorme em WFI. A sequência de
+kernel é **16 → 8 → 84 → 42 MHz**. A última troca altera apenas PPRE: HCLK/CPU
+permanece em **168 MHz**, enquanto os dois contadores passam a consumir 42 MHz.
+Cada timer produz três IRQs, tratadas como exceções **44/45** (linhas 28/29),
+limpa UIF e desliga CEN após a terceira. O firmware completa sem arena externa.
+
+Um oráculo independente integra o clock de entrada com `Fraction`, a partir
+dos instantes de CEN e das escritas RCC observadas. Ele calcula os seis prazos
+de atualização e confere a publicação das IRQs na fronteira da CPU. Os prazos
+relativos são **TIM2: 6742/10474/14283 ns; TIM3: 6926/10736/14545 ns**. Os traces
+normalizados são idênticos em **1/1,5/2/2,5/3/Livre** e nas origens **0/1234 ns**.
+A origem deslocada também confere a inicialização da fase comum dos timers.
+Esses resultados seguem a granularidade de ns do Core e o custo experimental
+de uma instrução por ciclo; a equivalência temporal em silício permanece como
+critério de aceite pendente.
+
+O Scheduler pode conservar um despertar conservador anterior quando um clock
+fica mais lento. O primeiro teste supunha UIF em toda chamada de wakeup e
+abortou com essa expectativa. A correção do observador separa os despertares
+sem flag das atualizações reais: foram **TIM3 em 6873 ns** e **TIM2 em 8647 ns**,
+seguidos do reagendamento e dos prazos corretos acima. A falha ficou retida,
+com hash/metadados do dump local. Também ficaram retidos um erro de compilação
+do teste por colisão com a macro Windows `small` e a recusa inicial que tentou
+selecionar TIM1/APB2 do descritor-base, antes da seleção explícita do perfil.
+
+O caminho de leitura usa `CheckedTimedModule`, capacidade privada que recebe
+o instante aceito do Core; preserva a ABI pública de `QemuModule`/plugins.
+Gates, resets mantidos, descarte da transação de frequência e três metadados
+inválidos são conferidos antes da CPU. A parada em 3000 ns continua a simulação
+além dos deadlines e exige callbacks antigos inertes, sem IRQ e com os buffers
+retirados. O backend legado recusa o perfil dinâmico. O caminho comum atualizado
+também passou duas recusas limpas contra a DLL antiga sem a API de clock.
+
+Passaram **214 casos Core**: **195 regressões** e **19 novos casos** (três
+execuções dos modelos/oráculo, 12 execuções positivas com dois timers,
+duas paradas antecipadas e duas recusas legadas). O build final congelou
+**883 entradas** e reutilizou **120 objetos**. Os modelos C passaram no GCC
+e no MSVC; o clock de entrada passou **1.000 casos independentes** (4.016
+verificações), e o timer passou **193 verificações**, além das regressões de
+GPIO/EXTI/RCC. O RCC dinâmico ampliado passou **4.170 verificações**.
+
+`2026-12-21-arm-core-stm32-timer-{campaign.json,evidence.zip}` conserva **234 casos
+Core**, três campanhas dos modelos C, fontes congeladas por hash, logs,
+artefatos, oráculo e dados da falha de build. Os ZIPs com bytes de fontes e o
+dump ficam no diretório experimental local; o Git recebe metadados/logs.
+Os cinco hashes protegidos e as fontes vinculadas do provider ARM continuam
+intactos. Foi reutilizada a DLL candidata de hash
+`f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2`.
+
+O avanço liga um consumidor APB real ao RCC e à fila do Core. As etapas seguem
+abertas para demais funções dos timers, UART/SPI/I2C/ADC/DMA, reset completo,
+catálogo/UI, segundo chip por descritor, fila e lifecycle global, licenças e
+desempenho sustentado de todo o sistema. A passagem dos fatores configurados
+é validação funcional; o aceite de vazão 3x/Livre requer benchmark próprio.

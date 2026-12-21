@@ -44,6 +44,11 @@ bool lq_st_rcc_clock_init(LqStRccClock *r,LqStRccClockConfig c){
     LqStRccClock value={0};value.config=c;value.cr=0x83;value.pllcfgr=0x24003010;
     value.hsi_due=value.hse_due=value.pll_due=UINT64_MAX;if(!lq_st_rcc_init(&value.gates,c.hsi_hz))return false;*r=value;return true;
 }
+bool lq_st_rcc_clock_init_apb1(LqStRccClock *r,LqStRccClockConfig c,uint32_t mask){
+    if(!r || (mask&~15u))return false;
+    LqStRccClock next;if(!lq_st_rcc_clock_init(&next,c))return false;
+    next.apb1_supported=mask;*r=next;return true;
+}
 static bool due(uint64_t now,uint32_t delay,uint64_t *out){if(now>=UINT64_MAX-delay)return false;*out=now+delay;return true;}
 static bool advance(LqStRccClock *r,uint64_t now){
     if(now<r->now)return false;
@@ -74,7 +79,10 @@ bool lq_st_rcc_clock_switch(const LqStRccClock *r,LqStRccClock *out){
 bool lq_st_rcc_clock_irq(const LqStRccClock *r){return r && (r->cir & (r->cir>>8) & 0x1c)!=0;}
 bool lq_st_rcc_clock_read(const LqStRccClock *r,uint32_t at,uint32_t *v){
     if(!r || !v)return false;
-    switch(at){case 0:*v=r->cr;return true;case 4:*v=r->pllcfgr;return true;case 8:*v=r->cfgr;return true;case 12:*v=r->cir;return true;default:return lq_st_rcc_read(&r->gates,at,v);}
+    switch(at){case 0:*v=r->cr;return true;case 4:*v=r->pllcfgr;return true;case 8:*v=r->cfgr;return true;case 12:*v=r->cir;return true;
+    case 0x20:if(!r->apb1_supported)return false;*v=r->apb1rstr;return true;
+    case 0x40:if(!r->apb1_supported)return false;*v=r->apb1enr;return true;
+    default:return lq_st_rcc_read(&r->gates,at,v);}
 }
 bool lq_st_rcc_clock_write(const LqStRccClock *r,uint32_t at,uint32_t v,uint64_t now,LqStRccClock *out,LqStRccEffects *effects){
     if(!r || !out || !effects || now<r->now)return false;
@@ -102,6 +110,9 @@ bool lq_st_rcc_clock_write(const LqStRccClock *r,uint32_t at,uint32_t v,uint64_t
     case 4:if(!(r->cr&PLL_ON))next.pllcfgr=(r->pllcfgr&~PLL_MASK)|(v&PLL_MASK);break;
     case 8:if((v&~0xfcffu) || (v&3)==3)return false;next.cfgr=(r->cfgr&12u)|(v&0xfcf3u);break;
     case 12:if(v&~0x001c1c1cu)return false;next.cir=(r->cir&~0x1c00u)|(v&0x1c00u);next.cir&=~((v>>16)&0x1c);break;
+    case 0x20:case 0x40:
+        if(!r->apb1_supported || (v&~r->apb1_supported))return false;
+        if(at==0x20)next.apb1rstr=v;else next.apb1enr=v;break;
     default:if(!lq_st_rcc_write(&next.gates,at,v,&e))return false;break;
     }
     if(!lq_st_rcc_clock_switch(&next,&next))return false;

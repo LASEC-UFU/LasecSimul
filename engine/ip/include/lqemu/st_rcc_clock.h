@@ -12,9 +12,13 @@ typedef struct LqStRccClockConfig {uint32_t hsi_hz,hse_hz,hsi_start_ns,hse_start
 typedef struct LqStRccClock {
     LqStRcc gates;LqStRccClockConfig config;
     uint32_t cr,pllcfgr,cfgr,cir;
+    uint32_t apb1_supported,apb1enr,apb1rstr;
     uint64_t now,hsi_due,hse_due,pll_due;
 } LqStRccClock;
 bool lq_st_rcc_clock_init(LqStRccClock *,LqStRccClockConfig);
+/* Explicit descriptor-backed TIM2..5 APB1 gate/reset mask (bits 0..3).
+ * The fixed profiles keep mask zero and refuse this register subset. */
+bool lq_st_rcc_clock_init_apb1(LqStRccClock *,LqStRccClockConfig,uint32_t timer_mask);
 bool lq_st_rcc_clock_rates(const LqStRccClock *,LqStRccRates *);
 bool lq_st_rcc_clock_read(const LqStRccClock *,uint32_t offset,uint32_t *);
 /* Pure plan: no input mutation. Caller publishes candidate/effects only after

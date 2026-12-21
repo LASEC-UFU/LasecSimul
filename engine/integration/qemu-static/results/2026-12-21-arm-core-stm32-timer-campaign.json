@@ -1,0 +1,708 @@
+{
+  "passed": true,
+  "finalCoreCases": 214,
+  "newTimerCases": 19,
+  "regressions": 195,
+  "retainedCoreCases": 234,
+  "reports": [
+    {
+      "label": "arm-core-timer-early",
+      "passed": true,
+      "cases": 6,
+      "sha256": "b42093e45234e2ddefad49b3761c9c1a7db09a9d11050bbbf8773e730a745bfa"
+    },
+    {
+      "label": "arm-core-timer-final",
+      "passed": true,
+      "cases": 214,
+      "sha256": "87a5bead6c64ff43211bf80983b7c18d21eccdbd1ddb6dfb4477a570452f9b03"
+    },
+    {
+      "label": "arm-core-timer-retry",
+      "passed": false,
+      "cases": 6,
+      "sha256": "e64c96bfdfa155a534add3e404ddeed8b4c6a772ac5847c327d914af468f7e85"
+    },
+    {
+      "label": "arm-core-timer-selected",
+      "passed": false,
+      "cases": 6,
+      "sha256": "50d749126ed2259e4efbf60d6026920476eec87c3f8467f100fc1fdf8f7484f4"
+    }
+  ],
+  "modelReports": [
+    {
+      "label": "arm-timer-model-apb",
+      "passed": true,
+      "sha256": "a6ff6e3be194db98baf42866631484f6e5db4cd3965fec39d4851908b3dd5c14"
+    },
+    {
+      "label": "arm-timer-model-final",
+      "passed": true,
+      "sha256": "400ea2fd85b45de73bf950ffdc235a35aed534b6a9fea6b84516eb27cdecfcc8"
+    },
+    {
+      "label": "arm-timer-model-first",
+      "passed": true,
+      "sha256": "dad8d626d249dba9ef61bcaa78852a17ea54d32a71becc4acee5d6785dbfe1c1"
+    }
+  ],
+  "oldProviderCases": 2,
+  "unchangedObjects": 120,
+  "localFrozenInputs": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-timer-first\\prebuild-sources.zip",
+      "sha256": "85a0219ede103d68e63fd8008ca820a2c8c85dc2c9322ef347ccaae295cc4486",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-timer-early\\prebuild-sources.zip",
+      "sha256": "e79c19f78dcd61c75fd785f8d6d0225cfbff10295b2c3bc0ecfe57df4e71a989",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-timer-final\\prebuild-sources.zip",
+      "sha256": "5239b34fc32efe8c4c1c717625aaffef1932379d31752fda73d5a0c7c63def24",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-timer-retry\\prebuild-sources.zip",
+      "sha256": "b56860d0aa3abae488f4d9454eb8b33fbb8ecc2951f5430e0197ed151cea9937",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-timer-selected\\prebuild-sources.zip",
+      "sha256": "cb7a8acaf8d5a5e2359d3a6f06d73ab0b6be7cc56cc960d10a94fb379331e9c1",
+      "distributed": false
+    }
+  ],
+  "independentNormalizedTrace": {
+    "writes": [
+      [
+        2,
+        40,
+        15,
+        688
+      ],
+      [
+        2,
+        44,
+        9,
+        813
+      ],
+      [
+        2,
+        20,
+        1,
+        938
+      ],
+      [
+        2,
+        16,
+        0,
+        1063
+      ],
+      [
+        2,
+        12,
+        1,
+        1188
+      ],
+      [
+        2,
+        0,
+        1,
+        1250
+      ],
+      [
+        3,
+        40,
+        31,
+        1375
+      ],
+      [
+        3,
+        44,
+        4,
+        1500
+      ],
+      [
+        3,
+        20,
+        1,
+        1625
+      ],
+      [
+        3,
+        16,
+        0,
+        1750
+      ],
+      [
+        3,
+        12,
+        1,
+        1875
+      ],
+      [
+        3,
+        0,
+        1,
+        1938
+      ],
+      [
+        2,
+        16,
+        0,
+        6789
+      ],
+      [
+        3,
+        16,
+        0,
+        6974
+      ],
+      [
+        2,
+        16,
+        0,
+        10521
+      ],
+      [
+        3,
+        16,
+        0,
+        10783
+      ],
+      [
+        2,
+        16,
+        0,
+        14331
+      ],
+      [
+        2,
+        0,
+        0,
+        14373
+      ],
+      [
+        3,
+        16,
+        0,
+        14593
+      ],
+      [
+        3,
+        0,
+        0,
+        14611
+      ]
+    ],
+    "clocks": [
+      [
+        16000000,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        16000000,
+        0,
+        3,
+        0,
+        563
+      ],
+      [
+        16000000,
+        37888,
+        3,
+        0,
+        2188
+      ],
+      [
+        16000000,
+        37890,
+        3,
+        0,
+        2438
+      ],
+      [
+        168000000,
+        37898,
+        3,
+        0,
+        5313
+      ],
+      [
+        168000000,
+        38922,
+        3,
+        0,
+        6819
+      ]
+    ],
+    "wakes": [
+      [
+        2,
+        6742
+      ],
+      [
+        3,
+        6926
+      ],
+      [
+        2,
+        10474
+      ],
+      [
+        3,
+        10736
+      ],
+      [
+        2,
+        14283
+      ],
+      [
+        3,
+        14545
+      ]
+    ],
+    "early": [
+      [
+        3,
+        6873
+      ],
+      [
+        2,
+        8647
+      ]
+    ],
+    "irqs": [
+      [
+        28,
+        1,
+        6742
+      ],
+      [
+        28,
+        0,
+        6795
+      ],
+      [
+        29,
+        1,
+        6926
+      ],
+      [
+        29,
+        0,
+        6980
+      ],
+      [
+        28,
+        1,
+        10474
+      ],
+      [
+        28,
+        0,
+        10527
+      ],
+      [
+        29,
+        1,
+        10736
+      ],
+      [
+        29,
+        0,
+        10789
+      ],
+      [
+        28,
+        1,
+        14283
+      ],
+      [
+        28,
+        0,
+        14337
+      ],
+      [
+        29,
+        1,
+        14545
+      ],
+      [
+        29,
+        0,
+        14599
+      ]
+    ]
+  },
+  "dllSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "archive": "2026-12-21-arm-core-stm32-timer-evidence.zip",
+  "archiveSha256": "995d3df4c60a134b9a316b8fa9eb933e6915d584246f97b3b7f515a9aa2f57f8",
+  "members": {
+    "arm-core-timer-first/prebuild-sources.json": "489bfc20ac3816256e3de0a9841dd14c8ee8ad11bd36a492e35a947266880351",
+    "arm-core-timer-first/prebuild-source-members.json": "af8b64a86d1c156b2cff4c1594807611c0b949e08c2de68d32e8fcef996a10d0",
+    "arm-core-timer-first/prebuild-objects.json": "6a0fe6397d90c0d9d69185416a1738a6707949cec44df65b26243e07bc6ac6f8",
+    "arm-core-timer-first/report.json": "1725da6ac184e24c7a7c9b43d8fc27f5839be72448c936da6fe7cf009e3eed6e",
+    "arm-core-timer-first/build-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-first/build-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-first/build-10.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-first/build-11.log": "6d32ef6a94f4778cb2ef5d59a8b052f9fff1613a3c998c95719c3b86ae7ebfa8",
+    "arm-core-timer-first/build-12.log": "4260b88600cbc93151e8041b407f031ab8d159b8924c23884952e1e00bb2704c",
+    "arm-core-timer-first/build-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-first/build-3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-first/build-4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-first/build-5.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-first/build-6.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-first/build-7.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-first/build-8.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-first/build-9.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/prebuild-sources.json": "14c2576986205a57f6a3289e23affb684bbb64c32d67a46d45ddf48a85ecfcf0",
+    "arm-core-timer-early/prebuild-source-members.json": "8dc86333dc47bc0b175a6651d0c37a71634b5d15940518aa352d26ed533fff14",
+    "arm-core-timer-early/prebuild-objects.json": "363ed5b7636296b3935d64ba48e3ef13b20e3f65dc5f66a38c59e99f3f51a0d0",
+    "arm-core-timer-early/report.json": "b42093e45234e2ddefad49b3761c9c1a7db09a9d11050bbbf8773e730a745bfa",
+    "arm-core-timer-early/build-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/build-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/build-10.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/build-11.log": "851c6566e5c7e5bad81465accf34da1e2546ce2f39f15d9297540c127acc6f8c",
+    "arm-core-timer-early/build-12.log": "e8235c0bc71c03a1719e4b4f5181dce1f89498ae246a850dc7d0ec1faa489eaa",
+    "arm-core-timer-early/build-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/build-3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/build-4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/build-5.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/build-6.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/build-7.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/build-8.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/build-9.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-early/case-0.log": "cceb107e57521020c7f5ddc76187c7133fae17c05b643c991fc08efc9f721a99",
+    "arm-core-timer-early/case-1.log": "b981b5b8dd8cd1911b7f72cc71e9f0ac16e24e1fb5178c2f36b93d3f66cc3546",
+    "arm-core-timer-early/case-2.log": "fd73ee8974a8cc3b6549d898ce74c3b013d5218c4e43ab7308f374ed11641c11",
+    "arm-core-timer-early/case-3.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "arm-core-timer-early/case-4.log": "bbe6504c848256ba3f5d047999d31a10b0e58157c5622b80d02610d8510ecd10",
+    "arm-core-timer-early/case-5.log": "fc8d694d51d670b2c2ca4cffc92901415c991a534f3fa4dbeb559857b63cbe35",
+    "arm-core-timer-final/prebuild-sources.json": "9ec02f8756b82bde266aed6e405bff10d59dce0c4e3269723774bc128b9420a5",
+    "arm-core-timer-final/prebuild-source-members.json": "92a90206c286ab6b77492493dad035acc3ab593f834ba1771c460d9e785d2023",
+    "arm-core-timer-final/prebuild-objects.json": "a27ffd6bffb36e5dae2240f53cdd9f268ee4bb91c1af32eea14e84ba0f9e6d50",
+    "arm-core-timer-final/report.json": "87a5bead6c64ff43211bf80983b7c18d21eccdbd1ddb6dfb4477a570452f9b03",
+    "arm-core-timer-final/build-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-final/build-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-final/build-10.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-final/build-11.log": "ff76ff6996829fa3dbbfd2e7ed89977d6809b5423f1bb4032c1c501aeb2d04c7",
+    "arm-core-timer-final/build-12.log": "b9929757577dbcb5cb53d03534707cf69f5104afaa09f43064355333532023ac",
+    "arm-core-timer-final/build-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-final/build-3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-final/build-4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-final/build-5.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-final/build-6.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-final/build-7.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-final/build-8.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-final/build-9.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-final/case-0.log": "cceb107e57521020c7f5ddc76187c7133fae17c05b643c991fc08efc9f721a99",
+    "arm-core-timer-final/case-1.log": "b981b5b8dd8cd1911b7f72cc71e9f0ac16e24e1fb5178c2f36b93d3f66cc3546",
+    "arm-core-timer-final/case-10.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "arm-core-timer-final/case-100.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "arm-core-timer-final/case-101.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "arm-core-timer-final/case-102.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "arm-core-timer-final/case-103.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "arm-core-timer-final/case-104.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "arm-core-timer-final/case-105.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "arm-core-timer-final/case-106.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "arm-core-timer-final/case-107.log": "cf422c7d421bb10becd18fd4004fdd74657cb05c53e77a8e786eb626e2254dfe",
+    "arm-core-timer-final/case-108.log": "cf422c7d421bb10becd18fd4004fdd74657cb05c53e77a8e786eb626e2254dfe",
+    "arm-core-timer-final/case-109.log": "08d3ce9409525dba8abc7062c1dc77120619a9fb9dc625863693b22e10d9420d",
+    "arm-core-timer-final/case-11.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "arm-core-timer-final/case-110.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-111.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-112.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-113.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-114.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-115.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-116.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-117.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-118.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-119.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-12.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "arm-core-timer-final/case-120.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-121.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-122.log": "57a039ba557b5be9fe05b06862472d11e78828d49d2b092f97acd09fc782a8ed",
+    "arm-core-timer-final/case-123.log": "57a039ba557b5be9fe05b06862472d11e78828d49d2b092f97acd09fc782a8ed",
+    "arm-core-timer-final/case-124.log": "4663273b5cd4b27adc01a509ee25e823d3aca1aca355888d582c8d4a34608e1d",
+    "arm-core-timer-final/case-125.log": "4663273b5cd4b27adc01a509ee25e823d3aca1aca355888d582c8d4a34608e1d",
+    "arm-core-timer-final/case-126.log": "4a438634ebb3f06cad3eae7559f5135d4fad9b78d62b7be8e9acbdbb805261f0",
+    "arm-core-timer-final/case-127.log": "e20a0c91e6d68b05939e9a0bba67907d3cbb399587769835cd4c48d1035f9980",
+    "arm-core-timer-final/case-128.log": "309b58bf84a02a4d1b958d595ed5a6ab697f4d84483f3fbf9051d7474cd513e1",
+    "arm-core-timer-final/case-129.log": "24b9ee96c8bbdf3c01c6eea6ab50c341c0d88af67a57dbc692264aea1d4f5ed3",
+    "arm-core-timer-final/case-13.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "arm-core-timer-final/case-130.log": "797023a14510ea03f2190c7fb84cc98d51a35d38f3335a93b8a4fd7dbc43a8ed",
+    "arm-core-timer-final/case-131.log": "5a186a6eab944ee08920772b3c054aee7d6f55d48b21bab2ba0178f1103821d0",
+    "arm-core-timer-final/case-132.log": "27a5635ec6827a2238d2a3e13932540233c1b2df299c40fa2db9e5b2649de175",
+    "arm-core-timer-final/case-133.log": "7e887121186ce9ae397473e18398c6422f0db82903d5897f210bce2fd351f32c",
+    "arm-core-timer-final/case-134.log": "48881ff49db3f4795039f7f71f3ccf34d4b86e9929f423171c4b535b5b9e0f78",
+    "arm-core-timer-final/case-135.log": "69a483b37dd7ef2ef1ea6dc9a44892505e731d67d39053fe62e958d6cf7e63be",
+    "arm-core-timer-final/case-136.log": "f546219ed8b7f01f78aa089c12613d1726b110e5ccae2301b07981f9cf6735bc",
+    "arm-core-timer-final/case-137.log": "083e62e16aef6f921d50564991ca7b8b0949caafce2ac4fe7e4249de72ad7d5d",
+    "arm-core-timer-final/case-138.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-139.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-14.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "arm-core-timer-final/case-140.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-141.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-142.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-143.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "arm-core-timer-final/case-144.log": "0711fa70036c545670436089dd56a33da0c2bd92ec99a2bcc481eeca6a9697aa",
+    "arm-core-timer-final/case-145.log": "2b485f3b56b27779241b4c34c8c67646f469c9f2069a027c8e34de2a61d1fb86",
+    "arm-core-timer-final/case-146.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-147.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-148.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-149.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-15.log": "bbe6504c848256ba3f5d047999d31a10b0e58157c5622b80d02610d8510ecd10",
+    "arm-core-timer-final/case-150.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-151.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "arm-core-timer-final/case-152.log": "4663273b5cd4b27adc01a509ee25e823d3aca1aca355888d582c8d4a34608e1d",
+    "arm-core-timer-final/case-153.log": "e18ccce4dec40ca1cf090e121a1e716323b6094c04ef4cbc92ae4b6380275ed0",
+    "arm-core-timer-final/case-154.log": "57a039ba557b5be9fe05b06862472d11e78828d49d2b092f97acd09fc782a8ed",
+    "arm-core-timer-final/case-155.log": "57a039ba557b5be9fe05b06862472d11e78828d49d2b092f97acd09fc782a8ed",
+    "arm-core-timer-final/case-156.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "arm-core-timer-final/case-157.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "arm-core-timer-final/case-158.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "arm-core-timer-final/case-159.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "arm-core-timer-final/case-16.log": "bbe6504c848256ba3f5d047999d31a10b0e58157c5622b80d02610d8510ecd10",
+    "arm-core-timer-final/case-160.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "arm-core-timer-final/case-161.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "arm-core-timer-final/case-162.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "arm-core-timer-final/case-163.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "arm-core-timer-final/case-164.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "arm-core-timer-final/case-165.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "arm-core-timer-final/case-166.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "arm-core-timer-final/case-167.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "arm-core-timer-final/case-168.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "arm-core-timer-final/case-169.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "arm-core-timer-final/case-17.log": "fc8d694d51d670b2c2ca4cffc92901415c991a534f3fa4dbeb559857b63cbe35",
+    "arm-core-timer-final/case-170.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "arm-core-timer-final/case-171.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "arm-core-timer-final/case-172.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "arm-core-timer-final/case-173.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "arm-core-timer-final/case-174.log": "79df8c5c9134c2948db92cbb41672d0d43d264d372af590647148c5193895d34",
+    "arm-core-timer-final/case-175.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "arm-core-timer-final/case-176.log": "dceab37bbe1cfd813c278e263d0f026b2168c1229045efdd80b043fadf2fd209",
+    "arm-core-timer-final/case-177.log": "d2620deeaae24e41b1928b0e0778d699d2acfa00ba07be62ed0a2655ba42a1ba",
+    "arm-core-timer-final/case-178.log": "dceab37bbe1cfd813c278e263d0f026b2168c1229045efdd80b043fadf2fd209",
+    "arm-core-timer-final/case-179.log": "36c5a3301dfbb1e3662801a5981607b833f612347e27321272121ad607b018d0",
+    "arm-core-timer-final/case-18.log": "fc8d694d51d670b2c2ca4cffc92901415c991a534f3fa4dbeb559857b63cbe35",
+    "arm-core-timer-final/case-180.log": "864459bcaeb59a68b5d260f0497334277c4de64697695b458fdf90776664e03b",
+    "arm-core-timer-final/case-181.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "arm-core-timer-final/case-182.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "arm-core-timer-final/case-183.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "arm-core-timer-final/case-184.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "arm-core-timer-final/case-185.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "arm-core-timer-final/case-186.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "arm-core-timer-final/case-187.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "arm-core-timer-final/case-188.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "arm-core-timer-final/case-189.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "arm-core-timer-final/case-19.log": "b0ff72afc5407d82124c204b042e7f04c281455bd8e4132ad99868cce1ada80a",
+    "arm-core-timer-final/case-190.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "arm-core-timer-final/case-191.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "arm-core-timer-final/case-192.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "arm-core-timer-final/case-193.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "arm-core-timer-final/case-194.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "arm-core-timer-final/case-195.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "arm-core-timer-final/case-196.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "arm-core-timer-final/case-197.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "arm-core-timer-final/case-198.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "arm-core-timer-final/case-199.log": "f0b6a7d36bbef72c2b8bf5f7b44f5e8c307bbfa85977c29ec4cfac0a52c85bbb",
+    "arm-core-timer-final/case-2.log": "fd73ee8974a8cc3b6549d898ce74c3b013d5218c4e43ab7308f374ed11641c11",
+    "arm-core-timer-final/case-20.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "arm-core-timer-final/case-200.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "arm-core-timer-final/case-201.log": "63caa9bcf08da91de8d0e423beeec0576b6702fb7fa419375190a3808e92f650",
+    "arm-core-timer-final/case-202.log": "65e05a349844acab23982bf3117d1d5805e5bbc440dcbf4879d2b556216a1beb",
+    "arm-core-timer-final/case-203.log": "63caa9bcf08da91de8d0e423beeec0576b6702fb7fa419375190a3808e92f650",
+    "arm-core-timer-final/case-204.log": "206157a8f8c8d46f792a95f868e49305619b968cc15d475067ab23e3fb3643c3",
+    "arm-core-timer-final/case-205.log": "c086ea8d3f1561b2094be28d8ae7005957d5a608a5d66b4a8b9f9bf670f95bff",
+    "arm-core-timer-final/case-206.log": "76bd2156a5e679deedf1100d2676cd148032cde345966fbc501ffbc2c032a5a1",
+    "arm-core-timer-final/case-207.log": "76bd2156a5e679deedf1100d2676cd148032cde345966fbc501ffbc2c032a5a1",
+    "arm-core-timer-final/case-208.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "arm-core-timer-final/case-209.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "arm-core-timer-final/case-21.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "arm-core-timer-final/case-210.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "arm-core-timer-final/case-211.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "arm-core-timer-final/case-212.log": "5efd9b9b18192fea85cc9e713fa5ce7209b1925caf332570799ac10670df80f6",
+    "arm-core-timer-final/case-213.log": "e49e6fe096599c24338f5689562b6c310ea49a1ff4313ace1eefc84252e88968",
+    "arm-core-timer-final/case-22.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "arm-core-timer-final/case-23.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "arm-core-timer-final/case-24.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "arm-core-timer-final/case-25.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "arm-core-timer-final/case-26.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "arm-core-timer-final/case-27.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "arm-core-timer-final/case-28.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "arm-core-timer-final/case-29.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "arm-core-timer-final/case-3.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "arm-core-timer-final/case-30.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "arm-core-timer-final/case-31.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "arm-core-timer-final/case-32.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "arm-core-timer-final/case-33.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "arm-core-timer-final/case-34.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "arm-core-timer-final/case-35.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "arm-core-timer-final/case-36.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "arm-core-timer-final/case-37.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "arm-core-timer-final/case-38.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "arm-core-timer-final/case-39.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "arm-core-timer-final/case-4.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "arm-core-timer-final/case-40.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "arm-core-timer-final/case-41.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "arm-core-timer-final/case-42.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "arm-core-timer-final/case-43.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "arm-core-timer-final/case-44.log": "be8c09e128328afd33b89aa337b05ff8eb8c4f175d64b38c93f5a699e63482d0",
+    "arm-core-timer-final/case-45.log": "be8c09e128328afd33b89aa337b05ff8eb8c4f175d64b38c93f5a699e63482d0",
+    "arm-core-timer-final/case-46.log": "2068b42a1d76f84b97d256bcd4b60a39c9ddbe3b8101b7f2cb6d8f4319f7e2e7",
+    "arm-core-timer-final/case-47.log": "2068b42a1d76f84b97d256bcd4b60a39c9ddbe3b8101b7f2cb6d8f4319f7e2e7",
+    "arm-core-timer-final/case-48.log": "48a2b685ca9e3bf7e2aa94dd6a52a1c63d0a1c34cfe6ddf17318ef3478f1fa53",
+    "arm-core-timer-final/case-49.log": "48a2b685ca9e3bf7e2aa94dd6a52a1c63d0a1c34cfe6ddf17318ef3478f1fa53",
+    "arm-core-timer-final/case-5.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "arm-core-timer-final/case-50.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "arm-core-timer-final/case-51.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "arm-core-timer-final/case-52.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "arm-core-timer-final/case-53.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "arm-core-timer-final/case-54.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "arm-core-timer-final/case-55.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "arm-core-timer-final/case-56.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "arm-core-timer-final/case-57.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "arm-core-timer-final/case-58.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "arm-core-timer-final/case-59.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "arm-core-timer-final/case-6.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "arm-core-timer-final/case-60.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "arm-core-timer-final/case-61.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "arm-core-timer-final/case-62.log": "a5a3707d762952b656ba06f7db551199789fd4ada211e3798f130f40da4d55b4",
+    "arm-core-timer-final/case-63.log": "ddb1d0918f816d401fbd00b29a342dd2e0e3d8b28d14f68791bcc0e0abd9820b",
+    "arm-core-timer-final/case-64.log": "cb49947899582809ebbfd84f08d3526c2d4fcb2a5d409c01f87508d201c4b08f",
+    "arm-core-timer-final/case-65.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "arm-core-timer-final/case-66.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "arm-core-timer-final/case-67.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "arm-core-timer-final/case-68.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "arm-core-timer-final/case-69.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "arm-core-timer-final/case-7.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "arm-core-timer-final/case-70.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "arm-core-timer-final/case-71.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "arm-core-timer-final/case-72.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "arm-core-timer-final/case-73.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "arm-core-timer-final/case-74.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "arm-core-timer-final/case-75.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "arm-core-timer-final/case-76.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "arm-core-timer-final/case-77.log": "f217d2f0b876a893ab0766e4bb304005393f27e6fd7514a58fb1c46c09699a6c",
+    "arm-core-timer-final/case-78.log": "43b9fbea716e44e07a78981e9d0516b4a4590b8f02bb6e8a2ed5007d00f661ce",
+    "arm-core-timer-final/case-79.log": "57765eb05247c7f27106dfb371f5ddb052ded45695af33f2128a31ed21218432",
+    "arm-core-timer-final/case-8.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "arm-core-timer-final/case-80.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "arm-core-timer-final/case-81.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "arm-core-timer-final/case-82.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "arm-core-timer-final/case-83.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "arm-core-timer-final/case-84.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "arm-core-timer-final/case-85.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "arm-core-timer-final/case-86.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "arm-core-timer-final/case-87.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "arm-core-timer-final/case-88.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "arm-core-timer-final/case-89.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "arm-core-timer-final/case-9.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "arm-core-timer-final/case-90.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "arm-core-timer-final/case-91.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "arm-core-timer-final/case-92.log": "9a61de0701c8b696e48e055321c8800164f9d646733d3a3bead525079d13c225",
+    "arm-core-timer-final/case-93.log": "9a61de0701c8b696e48e055321c8800164f9d646733d3a3bead525079d13c225",
+    "arm-core-timer-final/case-94.log": "4bbcefcbecf12d0c3839a52261eb9840cb125456066756b44fa5b21882e175fb",
+    "arm-core-timer-final/case-95.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "arm-core-timer-final/case-96.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "arm-core-timer-final/case-97.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "arm-core-timer-final/case-98.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "arm-core-timer-final/case-99.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "arm-core-timer-retry/prebuild-sources.json": "37ecc9cc5baf050539cb857aeaa6fc8f9814a449d0382b6c9766008c4c8da5b4",
+    "arm-core-timer-retry/prebuild-source-members.json": "cf87e64eafb19028b0e650d9495b848fb28c6017f188d4d03a66467e7f6d4be5",
+    "arm-core-timer-retry/prebuild-objects.json": "72779a7d109d30b8d9424bac440ef1f8fbef9db8b4ab8fceba4f9d63f6264368",
+    "arm-core-timer-retry/report.json": "e64c96bfdfa155a534add3e404ddeed8b4c6a772ac5847c327d914af468f7e85",
+    "arm-core-timer-retry/build-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-retry/build-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-retry/build-10.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-retry/build-11.log": "716e4db68086f5ad80137e724605b78a83cde7c31fb910f9e018e76f786598c9",
+    "arm-core-timer-retry/build-12.log": "2f6e9d8af276808659c2f396b5f8e5e6718e8fd620ab5b2fd7f39c4cf610f864",
+    "arm-core-timer-retry/build-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-retry/build-3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-retry/build-4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-retry/build-5.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-retry/build-6.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-retry/build-7.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-retry/build-8.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-retry/build-9.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-retry/case-0.log": "cceb107e57521020c7f5ddc76187c7133fae17c05b643c991fc08efc9f721a99",
+    "arm-core-timer-retry/case-1.log": "b981b5b8dd8cd1911b7f72cc71e9f0ac16e24e1fb5178c2f36b93d3f66cc3546",
+    "arm-core-timer-retry/case-2.log": "fd73ee8974a8cc3b6549d898ce74c3b013d5218c4e43ab7308f374ed11641c11",
+    "arm-core-timer-retry/case-3.log": "7d3eb16d3f561c12d43f69d70e35f704ac48270989fb208f4a991f34ad5dfffa",
+    "arm-core-timer-retry/case-4.log": "7d3eb16d3f561c12d43f69d70e35f704ac48270989fb208f4a991f34ad5dfffa",
+    "arm-core-timer-retry/case-5.log": "7d3eb16d3f561c12d43f69d70e35f704ac48270989fb208f4a991f34ad5dfffa",
+    "arm-core-timer-selected/prebuild-sources.json": "bd0e6647aa4aa60e4c3f8537ced2066b826edbf3a4c771eab35feb98d235af51",
+    "arm-core-timer-selected/prebuild-source-members.json": "191ea6319cee2208c8c3f7913a3d8cfca7f869788c5f20a0c0a3466262d9c4b0",
+    "arm-core-timer-selected/prebuild-objects.json": "e0e7812fa73bfc39a1777882ca97dab0067712c466b4650fd2a144a869042be9",
+    "arm-core-timer-selected/report.json": "50d749126ed2259e4efbf60d6026920476eec87c3f8467f100fc1fdf8f7484f4",
+    "arm-core-timer-selected/build-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-selected/build-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-selected/build-10.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-selected/build-11.log": "3975baff823afd18789cfb68077b69399d2d955f54ac06ce593fdf5354ccb835",
+    "arm-core-timer-selected/build-12.log": "65cfe47bf1493182f76feb5fb84f31bfc72cd025ea4412aba00811195700957e",
+    "arm-core-timer-selected/build-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-selected/build-3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-selected/build-4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-selected/build-5.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-selected/build-6.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-selected/build-7.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-selected/build-8.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-selected/build-9.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-core-timer-selected/case-0.log": "cceb107e57521020c7f5ddc76187c7133fae17c05b643c991fc08efc9f721a99",
+    "arm-core-timer-selected/case-1.log": "b981b5b8dd8cd1911b7f72cc71e9f0ac16e24e1fb5178c2f36b93d3f66cc3546",
+    "arm-core-timer-selected/case-2.log": "fd73ee8974a8cc3b6549d898ce74c3b013d5218c4e43ab7308f374ed11641c11",
+    "arm-core-timer-selected/case-3.log": "7d188bbb223153975417cde341aa4842d64e2e25643af0f65a48b95f81d36526",
+    "arm-core-timer-selected/case-4.log": "bbe6504c848256ba3f5d047999d31a10b0e58157c5622b80d02610d8510ecd10",
+    "arm-core-timer-selected/case-5.log": "fc8d694d51d670b2c2ca4cffc92901415c991a534f3fa4dbeb559857b63cbe35",
+    "arm-timer-model-apb/report.json": "a6ff6e3be194db98baf42866631484f6e5db4cd3965fec39d4851908b3dd5c14",
+    "arm-timer-model-apb/inputs.json": "651997025109a07042955d81b2ea44891407b5cf437b7af4f7a10efee2115409",
+    "arm-timer-model-apb/oracle.txt": "4c63337f68395fd2268b9610b6fc1029c1182605571d655aa04bcde978f5e719",
+    "arm-timer-model-apb/command-00.log": "6e856f345e4d6daaf42a5cee708dcac676044009f5618b8f0594ed61d969128f",
+    "arm-timer-model-apb/command-01.log": "459d8994c1da2b8affcda737f283addfc086d70e783adb21dd62a9dab05e4d45",
+    "arm-timer-model-apb/command-02.log": "5a8812d273a37766ae6e342fb7c5b41959d68802739ecb9b3f933595a0c89282",
+    "arm-timer-model-apb/command-03.log": "b0ff72afc5407d82124c204b042e7f04c281455bd8e4132ad99868cce1ada80a",
+    "arm-timer-model-apb/command-04.log": "b981b5b8dd8cd1911b7f72cc71e9f0ac16e24e1fb5178c2f36b93d3f66cc3546",
+    "arm-timer-model-apb/command-05.log": "fd73ee8974a8cc3b6549d898ce74c3b013d5218c4e43ab7308f374ed11641c11",
+    "arm-timer-model-apb/command-06.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-timer-model-final/report.json": "400ea2fd85b45de73bf950ffdc235a35aed534b6a9fea6b84516eb27cdecfcc8",
+    "arm-timer-model-final/inputs.json": "d51bc03f1cb5cc69f453e54e3d0f0080a170dac56ace4f1c23e03c37dd6ddde9",
+    "arm-timer-model-final/oracle.txt": "4c63337f68395fd2268b9610b6fc1029c1182605571d655aa04bcde978f5e719",
+    "arm-timer-model-final/command-00.log": "7b552df477ff2ba1ccd002673637f2c777e1935680fd9254b7f3ec7311b6a656",
+    "arm-timer-model-final/command-01.log": "59c02ca2f42587e1c3f4d1348c92f3df9b6d0dc2e94a5ec11bef9ba787ac30d6",
+    "arm-timer-model-final/command-02.log": "6729704140c25e551ed3c3e52fb0763b2046d1a48aa11e0c86322cc6f6762bdb",
+    "arm-timer-model-final/command-03.log": "b0ff72afc5407d82124c204b042e7f04c281455bd8e4132ad99868cce1ada80a",
+    "arm-timer-model-final/command-04.log": "b981b5b8dd8cd1911b7f72cc71e9f0ac16e24e1fb5178c2f36b93d3f66cc3546",
+    "arm-timer-model-final/command-05.log": "fd73ee8974a8cc3b6549d898ce74c3b013d5218c4e43ab7308f374ed11641c11",
+    "arm-timer-model-final/command-06.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "arm-timer-model-first/report.json": "dad8d626d249dba9ef61bcaa78852a17ea54d32a71becc4acee5d6785dbfe1c1",
+    "arm-timer-model-first/inputs.json": "0de348a34e265b16afea1af6952ff380e296ce2a0d1757174fe5c48513944130",
+    "arm-timer-model-first/oracle.txt": "4c63337f68395fd2268b9610b6fc1029c1182605571d655aa04bcde978f5e719",
+    "arm-timer-model-first/command-00.log": "97341acee0b550b7cc114fc3e1dc4aefea924c5a85c64c15923714a6913ebaf4",
+    "arm-timer-model-first/command-01.log": "46a9f4c02e29fa1fde671e6a3630b629373ea53c8e534fd23120797cbe48ed5b",
+    "arm-timer-model-first/command-02.log": "08205f6bb08f273247835c52969408f8e53ba2277c923cf8523d3a241d46b66e",
+    "arm-timer-model-first/command-03.log": "8a92eb2a59345c466bdc2c1a1ca56ef1dfce36c3638c4ed90b2f9fdca9c60ab8",
+    "arm-timer-model-first/command-04.log": "b981b5b8dd8cd1911b7f72cc71e9f0ac16e24e1fb5178c2f36b93d3f66cc3546",
+    "arm-timer-model-first/command-05.log": "fd73ee8974a8cc3b6549d898ce74c3b013d5218c4e43ab7308f374ed11641c11",
+    "arm-timer-model-first/command-06.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "provider/report.json": "3895a536e9d1478fa2a4afb7c11d1abfcdcb35b9df9b6bc9aa1c3fff537e911a",
+    "crash-metadata.json": "96f80f0aaf516c564c55599be7a184358e02fa181fe2ad3a29e03b0b291c9733",
+    "old-provider/case-0.log": "0e27ad06d52e4dcc82ff4a8fc974c94ed7ddaf953afdf8d4bc4e908540431184",
+    "old-provider/case-1.log": "0e27ad06d52e4dcc82ff4a8fc974c94ed7ddaf953afdf8d4bc4e908540431184",
+    "old-provider/report.json": "cc181f442f791b4242c0627a9da12cf012767b29877bcb0ac2ccaa370291188e",
+    "analyzer.py": "ce4c9b9075cecb56c1e0cecfa0ae164ba26fb659a8fec3af57ccba2af87fcad3"
+  },
+  "limitations": [
+    "Internal-clock update/counter subset; no capture/compare/PWM/external/slave/TRGO/DMA",
+    "Core nanosecond boundaries and one-instruction-per-cycle experimental CPU cost; no silicon timing equivalence",
+    "No complete chip/reset/catalog/lifecycle/unload/license or sustained throughput acceptance"
+  ]
+}
