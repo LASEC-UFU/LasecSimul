@@ -8,20 +8,23 @@ extern "C" {
 #endif
 typedef struct LqStTimer {
     LqTickClock clock;
-    uint32_t mask,cr1,dier,sr,cnt,psc,arr,active_psc,active_arr,psc_count;
+    uint32_t mask,cr1,smcr,dier,sr,cnt,psc,arr,active_psc,active_arr,psc_count;
     uint32_t ccmr[2],ccer,ccr[4],active_ccr[4];
     bool oc_ref[4];
     uint8_t ti_valid,ti_level;
     bool filter_valid[4],filter_level[4];
     uint32_t filter_sub[4],filter_count[4],capture_div[4];
     uint64_t capture_at_ns[4];
+    uint64_t encoder_ambiguous;
     bool clocked,held_reset;
 } LqStTimer;
 /* Up/down count, PSC/ARR/CCR shadows, UG/URS/UDIS/OPM, four output compares,
  * frozen/active/inactive/toggle/forced/PWM1/PWM2, CCER polarity and IRQ levels.
  * Direct/paired input capture, all ICF samplers, ICPSC and overcapture.
  * Center-aligned CMS1/2/3, hardware DIR, update at both turning points.
- * No external/slave/encoder clock, TRGO or DMA.
+ * TI1/TI2 external clock, reset/gated/trigger, encoder SMS1/2/3.
+ * No ETR/ITR/TRGO routing or DMA. Simultaneous encoder transitions retain
+ * CNT/DIR and increment encoder_ambiguous; no invented ordering.
  * Unsupported nonzero controls refuse; failures preserve state/outputs. */
 bool lq_st_timer_init(LqStTimer *,unsigned bits,uint64_t origin_ns,uint64_t num,uint64_t den);
 bool lq_st_timer_advance(LqStTimer *,uint64_t now_ns);

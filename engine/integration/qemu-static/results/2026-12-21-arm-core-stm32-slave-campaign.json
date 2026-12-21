@@ -1,0 +1,976 @@
+{
+  "passed": true,
+  "scope": "experimental TI slave and encoder through accepted Core inputs, physical PWM, IRQ and nominal dynamic clock; no full-board or throughput acceptance",
+  "campaigns": [
+    {
+      "name": "arm-core-slave-final",
+      "passed": true,
+      "cases": 500,
+      "sha256": "baa26a9f6d6e6e46158019759f173074fc9afe0bc58a21c9ccd9c8da40b4e31a"
+    },
+    {
+      "name": "arm-core-slave-first",
+      "passed": true,
+      "cases": 15,
+      "sha256": "249637df6a50f8f3e27f6f32d96a43a08ccdd6e4c04793b54ab7d5f14a8bc359"
+    }
+  ],
+  "models": [
+    {
+      "name": "first",
+      "sha256": "506b89c9e65c0b015ac24576b11e4a1fa0e9c35ae24644aea3288fa8d8852dd8",
+      "passed": true
+    },
+    {
+      "name": "final",
+      "sha256": "e7f2dfe58b4afe873ae2de17951479959b1673b160ab6b1c899e262dc2877346",
+      "passed": true
+    }
+  ],
+  "historicalCompatibility": {
+    "passed": true,
+    "cases": 2,
+    "sha256": "361b030bab86db09e0fc4d470018c305cdf896582c680e52ccf83dd5db6a513c"
+  },
+  "timingProofs": {
+    "enc1": {
+      "expectedEdges": [
+        [
+          1,
+          1750
+        ],
+        [
+          0,
+          12062
+        ],
+        [
+          1,
+          30063
+        ]
+      ],
+      "interruptDeadlines": [
+        12062,
+        30063
+      ],
+      "encoderEvents": [
+        [
+          8062,
+          1,
+          1,
+          0
+        ],
+        [
+          10062,
+          2,
+          1,
+          0
+        ],
+        [
+          12062,
+          1,
+          2,
+          0
+        ],
+        [
+          14063,
+          2,
+          2,
+          0
+        ],
+        [
+          16063,
+          1,
+          3,
+          0
+        ],
+        [
+          18063,
+          2,
+          3,
+          0
+        ],
+        [
+          20063,
+          1,
+          4,
+          0
+        ],
+        [
+          22063,
+          2,
+          4,
+          0
+        ],
+        [
+          24063,
+          2,
+          4,
+          1
+        ],
+        [
+          26063,
+          1,
+          3,
+          1
+        ],
+        [
+          28063,
+          2,
+          3,
+          1
+        ],
+        [
+          30063,
+          1,
+          2,
+          1
+        ]
+      ],
+      "triggerEvents": [],
+      "finalCounter": 2,
+      "readChecks": 8,
+      "granularityNs": 1
+    },
+    "enc2": {
+      "expectedEdges": [
+        [
+          1,
+          1750
+        ],
+        [
+          0,
+          14062
+        ],
+        [
+          1,
+          28063
+        ]
+      ],
+      "interruptDeadlines": [
+        14062,
+        28063
+      ],
+      "encoderEvents": [
+        [
+          8062,
+          1,
+          0,
+          0
+        ],
+        [
+          10062,
+          2,
+          1,
+          0
+        ],
+        [
+          12062,
+          1,
+          1,
+          0
+        ],
+        [
+          14062,
+          2,
+          2,
+          0
+        ],
+        [
+          16063,
+          1,
+          2,
+          0
+        ],
+        [
+          18063,
+          2,
+          3,
+          0
+        ],
+        [
+          20063,
+          1,
+          3,
+          0
+        ],
+        [
+          22063,
+          2,
+          4,
+          0
+        ],
+        [
+          24063,
+          2,
+          3,
+          1
+        ],
+        [
+          26063,
+          1,
+          3,
+          1
+        ],
+        [
+          28063,
+          2,
+          2,
+          1
+        ],
+        [
+          30063,
+          1,
+          2,
+          1
+        ]
+      ],
+      "triggerEvents": [],
+      "finalCounter": 2,
+      "readChecks": 8,
+      "granularityNs": 1
+    },
+    "enc3": {
+      "expectedEdges": [
+        [
+          1,
+          1750
+        ],
+        [
+          0,
+          10062
+        ],
+        [
+          1,
+          18063
+        ],
+        [
+          0,
+          22063
+        ],
+        [
+          1,
+          24063
+        ],
+        [
+          0,
+          28063
+        ]
+      ],
+      "interruptDeadlines": [
+        10062,
+        18063,
+        22063,
+        28063
+      ],
+      "encoderEvents": [
+        [
+          8062,
+          1,
+          1,
+          0
+        ],
+        [
+          10062,
+          2,
+          2,
+          0
+        ],
+        [
+          12063,
+          1,
+          3,
+          0
+        ],
+        [
+          14063,
+          2,
+          4,
+          0
+        ],
+        [
+          16063,
+          1,
+          5,
+          0
+        ],
+        [
+          18063,
+          2,
+          0,
+          0
+        ],
+        [
+          20063,
+          1,
+          1,
+          0
+        ],
+        [
+          22063,
+          2,
+          2,
+          0
+        ],
+        [
+          24063,
+          2,
+          1,
+          1
+        ],
+        [
+          26063,
+          1,
+          0,
+          1
+        ],
+        [
+          28063,
+          2,
+          5,
+          1
+        ],
+        [
+          30063,
+          1,
+          4,
+          1
+        ]
+      ],
+      "triggerEvents": [],
+      "finalCounter": 4,
+      "readChecks": 14,
+      "granularityNs": 1
+    },
+    "enc3-filter": {
+      "expectedEdges": [
+        [
+          1,
+          1750
+        ],
+        [
+          0,
+          10937
+        ],
+        [
+          1,
+          18500
+        ],
+        [
+          0,
+          22500
+        ],
+        [
+          1,
+          24500
+        ],
+        [
+          0,
+          28500
+        ]
+      ],
+      "interruptDeadlines": [
+        10937,
+        18500,
+        22500,
+        28500
+      ],
+      "encoderEvents": [
+        [
+          8937,
+          1,
+          1,
+          0
+        ],
+        [
+          10937,
+          2,
+          2,
+          0
+        ],
+        [
+          12688,
+          1,
+          3,
+          0
+        ],
+        [
+          14500,
+          2,
+          4,
+          0
+        ],
+        [
+          16500,
+          1,
+          5,
+          0
+        ],
+        [
+          18500,
+          2,
+          0,
+          0
+        ],
+        [
+          20500,
+          1,
+          1,
+          0
+        ],
+        [
+          22500,
+          2,
+          2,
+          0
+        ],
+        [
+          24500,
+          2,
+          1,
+          1
+        ],
+        [
+          26500,
+          1,
+          0,
+          1
+        ],
+        [
+          28500,
+          2,
+          5,
+          1
+        ],
+        [
+          30500,
+          1,
+          4,
+          1
+        ]
+      ],
+      "triggerEvents": [],
+      "finalCounter": 4,
+      "readChecks": 14,
+      "granularityNs": 1
+    },
+    "enc3-inverted": {
+      "expectedEdges": [
+        [
+          1,
+          1750
+        ],
+        [
+          0,
+          8062
+        ],
+        [
+          1,
+          14063
+        ],
+        [
+          0,
+          20063
+        ],
+        [
+          1,
+          26063
+        ],
+        [
+          0,
+          30063
+        ]
+      ],
+      "interruptDeadlines": [
+        8062,
+        14063,
+        20063,
+        26063,
+        30063
+      ],
+      "encoderEvents": [
+        [
+          8062,
+          1,
+          5,
+          1
+        ],
+        [
+          10063,
+          2,
+          4,
+          1
+        ],
+        [
+          12063,
+          1,
+          3,
+          1
+        ],
+        [
+          14063,
+          2,
+          2,
+          1
+        ],
+        [
+          16063,
+          1,
+          1,
+          1
+        ],
+        [
+          18063,
+          2,
+          0,
+          1
+        ],
+        [
+          20063,
+          1,
+          5,
+          1
+        ],
+        [
+          22063,
+          2,
+          4,
+          1
+        ],
+        [
+          24063,
+          2,
+          5,
+          0
+        ],
+        [
+          26063,
+          1,
+          0,
+          0
+        ],
+        [
+          28063,
+          2,
+          1,
+          0
+        ],
+        [
+          30063,
+          1,
+          2,
+          0
+        ]
+      ],
+      "triggerEvents": [],
+      "finalCounter": 2,
+      "readChecks": 17,
+      "granularityNs": 1
+    },
+    "reset": {
+      "expectedEdges": [
+        [
+          1,
+          1750
+        ],
+        [
+          0,
+          4187
+        ],
+        [
+          1,
+          8062
+        ],
+        [
+          0,
+          9813
+        ],
+        [
+          1,
+          11813
+        ],
+        [
+          0,
+          12813
+        ],
+        [
+          1,
+          14813
+        ],
+        [
+          0,
+          15813
+        ],
+        [
+          1,
+          16063
+        ],
+        [
+          0,
+          17063
+        ],
+        [
+          1,
+          19063
+        ],
+        [
+          0,
+          20063
+        ],
+        [
+          1,
+          22063
+        ],
+        [
+          0,
+          23063
+        ],
+        [
+          1,
+          25063
+        ],
+        [
+          0,
+          27063
+        ],
+        [
+          1,
+          29063
+        ],
+        [
+          0,
+          30063
+        ],
+        [
+          1,
+          32063
+        ],
+        [
+          0,
+          33063
+        ]
+      ],
+      "interruptDeadlines": [
+        8062,
+        16063,
+        26063
+      ],
+      "encoderEvents": [],
+      "triggerEvents": [
+        [
+          8062,
+          1,
+          0
+        ],
+        [
+          16063,
+          1,
+          0
+        ],
+        [
+          26063,
+          1,
+          0
+        ]
+      ],
+      "finalCounter": 3,
+      "readChecks": 11,
+      "granularityNs": 1
+    },
+    "gated": {
+      "expectedEdges": [
+        [
+          1,
+          1750
+        ],
+        [
+          0,
+          9813
+        ],
+        [
+          1,
+          11813
+        ],
+        [
+          0,
+          16813
+        ],
+        [
+          1,
+          18813
+        ],
+        [
+          0,
+          19813
+        ],
+        [
+          1,
+          27813
+        ],
+        [
+          0,
+          28813
+        ]
+      ],
+      "interruptDeadlines": [
+        8062,
+        12063,
+        16063,
+        20063,
+        26063,
+        30063
+      ],
+      "encoderEvents": [],
+      "triggerEvents": [
+        [
+          8062,
+          1,
+          0
+        ],
+        [
+          12063,
+          0,
+          0
+        ],
+        [
+          16063,
+          1,
+          0
+        ],
+        [
+          20063,
+          0,
+          2
+        ],
+        [
+          26063,
+          1,
+          2
+        ],
+        [
+          30063,
+          0,
+          4
+        ]
+      ],
+      "finalCounter": 4,
+      "readChecks": 20,
+      "granularityNs": 1
+    },
+    "trigger": {
+      "expectedEdges": [
+        [
+          1,
+          1750
+        ],
+        [
+          0,
+          9813
+        ],
+        [
+          1,
+          11813
+        ],
+        [
+          0,
+          12813
+        ],
+        [
+          1,
+          14813
+        ],
+        [
+          0,
+          15813
+        ],
+        [
+          1,
+          17813
+        ],
+        [
+          0,
+          18813
+        ],
+        [
+          1,
+          20813
+        ],
+        [
+          0,
+          21813
+        ],
+        [
+          1,
+          23813
+        ],
+        [
+          0,
+          24813
+        ],
+        [
+          1,
+          26813
+        ],
+        [
+          0,
+          27813
+        ],
+        [
+          1,
+          29813
+        ],
+        [
+          0,
+          30813
+        ],
+        [
+          1,
+          32813
+        ],
+        [
+          0,
+          33813
+        ]
+      ],
+      "interruptDeadlines": [
+        8062,
+        16063,
+        26063
+      ],
+      "encoderEvents": [],
+      "triggerEvents": [
+        [
+          8062,
+          1,
+          0
+        ],
+        [
+          16063,
+          1,
+          2
+        ],
+        [
+          26063,
+          1,
+          4
+        ]
+      ],
+      "finalCounter": 2,
+      "readChecks": 11,
+      "granularityNs": 1
+    },
+    "external": {
+      "expectedEdges": [
+        [
+          1,
+          1750
+        ],
+        [
+          0,
+          16063
+        ]
+      ],
+      "interruptDeadlines": [
+        8062,
+        16063,
+        26063
+      ],
+      "encoderEvents": [],
+      "triggerEvents": [
+        [
+          8062,
+          1,
+          1
+        ],
+        [
+          16063,
+          1,
+          2
+        ],
+        [
+          26063,
+          1,
+          3
+        ]
+      ],
+      "finalCounter": 3,
+      "readChecks": 11,
+      "granularityNs": 1
+    },
+    "onepulse": {
+      "expectedEdges": [
+        [
+          1,
+          1750
+        ],
+        [
+          0,
+          9813
+        ],
+        [
+          1,
+          11813
+        ],
+        [
+          0,
+          17063
+        ],
+        [
+          1,
+          19063
+        ],
+        [
+          0,
+          27063
+        ],
+        [
+          1,
+          29063
+        ]
+      ],
+      "interruptDeadlines": [
+        8062,
+        16063,
+        26063
+      ],
+      "encoderEvents": [],
+      "triggerEvents": [
+        [
+          8062,
+          1,
+          0
+        ],
+        [
+          16063,
+          1,
+          0
+        ],
+        [
+          26063,
+          1,
+          0
+        ]
+      ],
+      "finalCounter": 0,
+      "readChecks": 11,
+      "granularityNs": 1
+    }
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-slave-final\\prebuild-sources.zip",
+      "sha256": "e86871850ebad8dfb469c382385711406e267421e8bd683c5eaf89ffdec37743",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-slave-first\\prebuild-sources.zip",
+      "sha256": "5d19692f72506bb24bb51f37a2e876e40e3e36819b31ca303ec153b2f514370e",
+      "distributed": false
+    }
+  ],
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "evidence": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-21-arm-core-stm32-slave-evidence.zip",
+    "sha256": "3f5f2600daf34e7682dc4a6aa90bbd58db02463390ae76b20b0fa153741298b7",
+    "members": 637
+  }
+}

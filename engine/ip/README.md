@@ -9,9 +9,11 @@ contador/compare/PWM/captura dos timers STM32. `st_timer` cobre 16/32 bits, PSC/
 UG/URS/UDIS/OPM, quatro canais de saída, gates/resets e IRQ por nível. A captura
 nominal inclui TI direto/pareado, 16 filtros, CKD, prescalers, polaridades,
 CCxOF e CCR com leitura que limpa IF. O centro alinhado implementa CMS1/2/3,
-DIR controlado pelo contador e update nas duas extremidades. Clocks externos,
-slave/encoder, TRGO e DMA continuam pendentes. Os perfis
+DIR controlado pelo contador e update nas duas extremidades. Entradas TI
+alimentam clock externo modo 1, reset/gated/trigger e encoder SMS1/2/3.
+ETR, conexões ITR/TRGO e DMA continuam pendentes. Os perfis
 experimentais `stm32f405-timers.xml`, `stm32f405-pwm.xml` e
-`stm32f405-capture.xml` e `stm32f405-center.xml` selecionam TIM2/TIM3,
+`stm32f405-capture.xml`, `stm32f405-center.xml` e `stm32f405-slave.xml`
+selecionam TIM2/TIM3,
 derivam o clock de APB pelo RCC e permitem produtores GPIO pelas rotas AF.
 O registro de integração e evidências está em `docs/85-lqemu-etapas.md` na raiz.

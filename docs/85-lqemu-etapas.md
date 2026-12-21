@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM nas duas formas de alinhamento, captura e rotas AF ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder e rotas AF ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -10796,3 +10796,69 @@ Continuam pendentes slave/encoder/clock externo, TRGO/DMA, demais periféricos,
 reset completo, catálogo/UI, segundo chip e os aceites globais de lifecycle,
 licenças, equivalência em silício e desempenho sustentado. A passagem funcional
 nos seis fatores não comprova vazão sustentada de 3x. As etapas seguem abertas.
+
+## Entradas TI, slave e encoder STM32 no Core — 21/12/2026
+
+O modelo próprio `st_timer` acrescenta SMCR, TIF/TIE/TG, clock externo modo 1
+por TI1/TI2 ou detector de bordas TI1, reset, gated, trigger e encoder SMS1/2/3.
+As entradas usam os filtros existentes e a amostragem do estado elétrico aceito.
+ICPSC e CCxE afetam a captura, sem dividir ou bloquear o clock slave/encoder.
+DIR é controlado pelo decoder em encoder. O prescaler PSC continua ativo,
+incluindo seu resíduo durante pausas por gate. One-pulse pode ser rearmado por
+novo disparo externo. A troca de TS com um modo slave ativo exige desabilitá-lo
+antes; gated com TI1 edge detector e bits ainda não implementados são recusados.
+
+A referência é o [RM0090, TIM2 a TIM5](https://www.st.com/resource/zh/reference_manual/DM00031020.pdf#page=634).
+Para a seleção do encoder, usa-se também a
+[correção confirmada pela ST](https://community.st.com/stm32-mcus-products-25/has-there-been-any-changes-to-timx-smcr-in-stm32f407-series-mcus-122444):
+SMS=1 conta nas bordas de TI1, SMS=2 nas de TI2 e SMS=3 nas duas, resolvendo
+a inconsistência entre trechos antigos do manual. A direção é avaliada também
+nas transições do canal que não gera contagem. Duas transições qualificadas
+no mesmo instante não recebem uma ordem fictícia: CNT/DIR são preservados e
+o diagnóstico `encoder_ambiguous` é incrementado. Esse caso não tem aceite de
+equivalência com a resposta física do silício a entradas ambíguas.
+
+O reset captura o contador anterior antes de reinicializá-lo, para medição de
+período. Em clock externo/encoder, a captura segue a contagem do pulso na
+convenção nominal do modelo. O gate abre depois da amostragem de sua entrada;
+na borda de fechamento, o tick que já estava habilitado é materializado.
+Não há modelo adicional de latência de sincronização do silício.
+
+O perfil `stm32f405-slave.xml` reutiliza o adaptador de captura e os mesmos
+modelos, sem acrescentar API pública. O firmware recebe quadratura elétrica
+em PA0/PA1, dirige PWM em PA2, atende IRQ28 e termina o ensaio pelo SysTick.
+Os casos incluem encoder nos três modos, filtro N=8, inversão de TI1, reset,
+gate, trigger, clock externo e one-pulse. O clock do timer passa de 16 para
+8 MHz e retorna a 16 MHz na primeira ISR, mantendo a CPU em 16 MHz.
+`checked_slave_oracle.py` usa amostragem por tick com fase `Fraction` e uma
+tabela de posição em quadratura independente, conferindo leituras CR1/CNT/SR,
+registros da ISR na SRAM, IRQs e níveis elétricos de PWM.
+
+Passaram **500 casos Core**: **375 regressões** e **125 novos** (120
+execuções positivas com circuito, duas paradas, duas recusas legadas e um IP).
+Os traces completos normalizados, incluindo SRAM e leituras, coincidem em
+**1/1,5/2/2,5/3/Livre**, nas origens **0/1234 ns**. Na sequência de duas voltas
+para frente e uma para trás, os modos encoder 1/2 terminam em **CNT=2** e
+encoder 3 em **CNT=4**. O filtro N=8 mantém o mesmo resultado; inverter TI1
+inverte o sentido, com **CNT=2** após os wraps em ARR=5. O clock externo
+conta três pulsos válidos e rejeita o pulso de 10 ns entre amostras.
+O one-pulse atende três disparos, gera sete transições elétricas no ensaio
+e termina parado em **CNT=0**. O erro máximo da observação elétrica é **1 ns**;
+a publicação das IRQs ocorre até o próximo ciclo da CPU de 16 MHz.
+
+As duas campanhas C passaram; a final inclui **99.987 verificações de slave/
+encoder**, além das regressões anteriores. Foram conferidos 16 filtros,
+polaridades, ambos os TIs, PSC/ICPSC, fase de gate, URS, TIF/TG, rearmamento
+de OPM, mudança controlada de TS e transição simultânea sem ordenação inventada.
+O build Core final congelou **902 entradas** e reutilizou **124 objetos**;
+o snapshot C final tem **506 entradas**, sem warnings novos. O pacote
+`2026-12-21-arm-core-stm32-slave-{campaign.json,evidence.zip}` retém **517 casos
+Core**, duas campanhas C e os oráculos/metadados/logs. Inclui dois casos contra
+a DLL histórica sem API de clock. Os ZIPs completos de fontes ficam locais.
+A DLL ARM candidata, suas fontes vinculadas e os cinco artefatos protegidos
+mantêm os hashes anteriores.
+
+ETR, conexões ITR/TRGO e sincronização mestre/slave, demais periféricos, DMA,
+reset completo, catálogo/UI e segundo chip seguem pendentes. Também continuam
+abertos lifecycle/fila, licenças, equivalência temporal em silício e vazão
+sustentada. Esta campanha não encerra a etapa 9 nem o aceite global de 3x.

@@ -8,7 +8,8 @@ def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('library','descriptor','fractional','build','dist','output','preserved'):p.add_argument('--'+key,type=Path,required=True)
-    p.add_argument('--smoke',action='store_true');p.add_argument('--files',action='store_true');p.add_argument('--stm32-gpio',action='store_true');p.add_argument('--stm32-exti',action='store_true');p.add_argument('--stm32-rcc',action='store_true');p.add_argument('--cpu-frequency',action='store_true');p.add_argument('--stm32-clock',action='store_true');p.add_argument('--stm32-timer',action='store_true');p.add_argument('--stm32-pwm',action='store_true');p.add_argument('--stm32-capture',action='store_true');p.add_argument('--stm32-center',action='store_true');p.add_argument('--tick-oracle',type=Path);a=p.parse_args()
+    p.add_argument('--smoke',action='store_true');p.add_argument('--files',action='store_true');p.add_argument('--stm32-gpio',action='store_true');p.add_argument('--stm32-exti',action='store_true');p.add_argument('--stm32-rcc',action='store_true');p.add_argument('--cpu-frequency',action='store_true');p.add_argument('--stm32-clock',action='store_true');p.add_argument('--stm32-timer',action='store_true');p.add_argument('--stm32-pwm',action='store_true');p.add_argument('--stm32-capture',action='store_true');p.add_argument('--stm32-center',action='store_true');p.add_argument('--stm32-slave',action='store_true');p.add_argument('--tick-oracle',type=Path);a=p.parse_args()
+    if a.stm32_slave:a.stm32_center=True
     if a.stm32_center:a.stm32_capture=True
     if a.stm32_capture:a.stm32_pwm=True
     if a.stm32_pwm:a.stm32_timer=True
@@ -49,6 +50,7 @@ def main():
     if a.stm32_pwm:paths.extend([ROOT/'engine/tests/st_timer_pwm_test.c',ROOT/'engine/tests/fixtures/st_pwm_core.S'])
     if a.stm32_capture:paths.extend([ROOT/'engine/tests/st_timer_capture_test.c',ROOT/'engine/tests/fixtures/st_capture_core.S'])
     if a.stm32_center:paths.extend([ROOT/'engine/tests/st_timer_center_test.c',ROOT/'engine/tests/fixtures/st_center_core.S'])
+    if a.stm32_slave:paths.extend([ROOT/'engine/tests/st_timer_slave_test.c',ROOT/'engine/tests/fixtures/st_slave_core.S'])
     for folder in (ROOT/'core/src',ROOT/'core/include',ROOT/'core/cmake',ROOT/'core/test/core/mcu',
                    ROOT/'project/schema/block-library',ROOT/'engine/cpu/include',ROOT/'engine/core/include',ROOT/'engine/chips/include',
                    a.build/'_deps/eigen-src/Eigen',a.build/'_deps/nlohmann_json-src/include'):
@@ -71,6 +73,7 @@ def main():
     if a.stm32_pwm:targets+=['checked_st_timer_pwm_ip_test','checked_stm32_pwm_test']
     if a.stm32_capture:targets+=['checked_st_timer_capture_ip_test','checked_stm32_capture_test']
     if a.stm32_center:targets+=['checked_st_timer_center_ip_test','checked_stm32_center_test']
+    if a.stm32_slave:targets+=['checked_st_timer_slave_ip_test','checked_stm32_slave_test']
     if a.smoke:targets=['checked_firmware_loader_test',targets[0],'checked_firmware_ipc_test'] if a.files else targets[:1]
     if a.smoke and a.stm32_gpio:targets=['checked_st_gpio_ip_test','checked_stm32_gpio_test']
     if a.smoke and a.stm32_exti:targets=['checked_st_exti_ip_test','checked_stm32_exti_test']
@@ -81,6 +84,7 @@ def main():
     if a.smoke and a.stm32_pwm:targets=['checked_st_timer_pwm_ip_test','checked_stm32_pwm_test']
     if a.smoke and a.stm32_capture:targets=['checked_st_timer_capture_ip_test','checked_stm32_capture_test']
     if a.smoke and a.stm32_center:targets=['checked_st_timer_center_ip_test','checked_stm32_center_test']
+    if a.smoke and a.stm32_slave:targets=['checked_st_timer_slave_ip_test','checked_stm32_slave_test']
     object_roots=[a.build/(target+'.dir')/'Release' for target in ['lasecsimul_test_common','lqemu_checked_host','checked_scheduler_runtime',*targets]]
     before={str(p.resolve()):sha(p) for folder in object_roots for p in folder.rglob('*.obj')}
     (dist/'prebuild-objects.json').write_text(json.dumps(before,indent=2))
@@ -125,6 +129,12 @@ def main():
             for compare in (False,True):
                 mode=('cms' if compare else 'update')+str(cms);center_firmware[mode]=dist/('center-'+mode+'.elf')
                 commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-DCENTER_CMS='+str(cms),*(['-DCOMPARE_IRQ=1'] if compare else []),'-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_center_core.S'),'-o',str(center_firmware[mode])])
+    if a.stm32_slave:
+        slave_descriptor=dist/'slave-profile.lqchip';slave_firmware={}
+        commands.insert(0,[str(Path(os.sys.executable)),str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/'engine/chips/stm32f405-slave.xml'),'--format','3','--output',str(slave_descriptor)])
+        for mode,sms,extra in (('enc1',1,[]),('enc2',2,[]),('enc3',3,[]),('enc3-filter',3,['-DIC_FILTER=1']),('enc3-inverted',3,['-DINVERT_ENCODER=1']),('reset',4,[]),('gated',5,[]),('trigger',6,[]),('external',7,[]),('onepulse',6,['-DONE_PULSE=1'])):
+            slave_firmware[mode]=dist/('slave-'+mode+'.elf')
+            commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-DSLAVE_MODE='+str(sms),*extra,'-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_slave_core.S'),'-o',str(slave_firmware[mode])])
     for i,command in enumerate(commands):
         with (dist/f'build-{i}.log').open('wb') as log:r=subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
         assert not r.returncode,('build',i)
@@ -205,6 +215,12 @@ def main():
         extras.extend(('center','rational','0','stop',center_descriptor,16000000,origin) for origin in (0,1234))
         extras.extend(('center','legacy','0','cms1',center_descriptor,16000000,origin) for origin in (0,1234))
         cases=[extras[0],*extras[1:7],*extras[-4:]] if a.smoke else extras+cases
+    if a.stm32_slave:
+        extras=[('slave-ip','legacy','0','normal',slave_descriptor,16000000,0)]
+        extras.extend(('slave','rational',rate,mode,slave_descriptor,16000000,origin) for origin in (0,1234) for rate in ('1','1.5','2','2.5','3','0') for mode in slave_firmware)
+        extras.extend(('slave','rational','0','stop',slave_descriptor,16000000,origin) for origin in (0,1234))
+        extras.extend(('slave','legacy','0','enc3',slave_descriptor,16000000,origin) for origin in (0,1234))
+        cases=[extras[0],*extras[1:11],*extras[-4:]] if a.smoke else extras+cases
     names=dict(mcu='checked_mcu_session_test',continuous='checked_cpu_continuous_test',driver='checked_cpu_driver_test',session='checked_cpu_scheduler_test',scheduler='scheduler_test',cold='checked_firmware_loader_test',ipc='checked_firmware_ipc_test',**{'legacy-mcu':'mcu_component_test','file-mcu':'checked_mcu_session_test'})
     names.update({'gpio':'checked_stm32_gpio_test','gpio-ip':'checked_st_gpio_ip_test'})
     names.update({'exti':'checked_stm32_exti_test','exti-ip':'checked_st_exti_ip_test'})
@@ -215,10 +231,12 @@ def main():
     names.update({'pwm':'checked_stm32_pwm_test','pwm-ip':'checked_st_timer_pwm_ip_test'})
     names.update({'capture':'checked_stm32_capture_test','capture-ip':'checked_st_timer_capture_ip_test'})
     names.update({'center':'checked_stm32_center_test','center-ip':'checked_st_timer_center_ip_test'})
+    names.update({'slave':'checked_stm32_slave_test','slave-ip':'checked_st_timer_slave_ip_test'})
     runs=[]
     for kind,clock,rate,mode,descriptor,hz,origin in cases:
         command=[executables[names[kind]]['path']]
-        if kind=='center':command+=[str(dll),str(descriptor),str(center_firmware.get(mode,center_firmware['cms1'])),rate,str(origin),mode]
+        if kind=='slave':command+=[str(dll),str(descriptor),str(slave_firmware.get(mode,slave_firmware['enc3'])),rate,str(origin),mode]
+        elif kind=='center':command+=[str(dll),str(descriptor),str(center_firmware.get(mode,center_firmware['cms1'])),rate,str(origin),mode]
         elif kind=='capture':command+=[str(dll),str(descriptor),str(capture_firmware.get(mode,capture_firmware['normal'])),rate,str(origin),mode]
         elif kind=='pwm':command+=[str(dll),str(descriptor),str(pwm_compare if mode=='compare' else pwm_firmware),rate,str(origin)]+([mode] if mode in ('compare','stop') else [])
         elif kind=='timer':command+=[str(dll),str(descriptor),str(timer_firmware),rate,str(origin)]+(['stop'] if mode=='stop' else [])
@@ -229,7 +247,7 @@ def main():
         elif kind=='rcc':command+=[str(dll),str(descriptor),str(rcc_fault if mode=='bad-clock' else rcc_firmware),rate,str(hz)]+(['bad-clock'] if mode=='bad-clock' else [])
         elif kind=='cold':command+=[str(file_cases['manifest'])]
         elif kind=='ipc':command+=[str(dll),str(descriptor),str(file_cases['unicodeRaw' if mode=='bin-unicode' else 'raw' if mode=='bin' else 'elf']),rate,str(hz),'bin' if mode=='bin-unicode' else mode]
-        elif kind not in ('scheduler','legacy-mcu','gpio-ip','exti-ip','rcc-ip','clock-ip','timer-ip','tick','pwm-ip','capture-ip','center-ip'):command+=[str(dll),str(descriptor),rate]
+        elif kind not in ('scheduler','legacy-mcu','gpio-ip','exti-ip','rcc-ip','clock-ip','timer-ip','tick','pwm-ip','capture-ip','center-ip','slave-ip'):command+=[str(dll),str(descriptor),rate]
         if kind in ('mcu','file-mcu'):command+=[str(hz),str(origin)]+(['bad-width'] if mode=='bad-width' else [])
         if kind=='file-mcu':command+=[mode+'-file',str(file_cases['raw' if mode=='bin' else 'elf'])]
         elif kind=='driver' or mode=='throw':command+=[mode]
@@ -239,7 +257,7 @@ def main():
             output=r.stdout;code=r.returncode;timed_out=False
         except subprocess.TimeoutExpired as e:output=e.stdout or b'';code=None;timed_out=True
         log=dist/f'case-{len(runs)}.log';log.write_bytes(output)
-        ok=code==0 and (kind in ('scheduler','legacy-mcu','cold','gpio-ip','exti-ip','rcc-ip','clock-ip','timer-ip','tick','tick-oracle','pwm-ip','capture-ip','center-ip') or b'RCU callbacks drained and thread joined; pending=0' in output)
+        ok=code==0 and (kind in ('scheduler','legacy-mcu','cold','gpio-ip','exti-ip','rcc-ip','clock-ip','timer-ip','tick','tick-oracle','pwm-ip','capture-ip','center-ip','slave-ip') or b'RCU callbacks drained and thread joined; pending=0' in output)
         runs.append(dict(kind=kind,clock=clock,rate=rate,mode=mode,hz=hz,origin=origin,command=command,passed=ok,
                          returncode=code,timedOut=timed_out,output=output.decode(errors='replace'),logSha256=sha(log)))
         print(kind,clock,rate,mode,'passed' if ok else 'FAILED',flush=True)
@@ -269,5 +287,7 @@ def main():
         result['stm32Capture']=True;result['captureInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',capture_descriptor),*capture_firmware.items()]}
     if a.stm32_center:
         result['stm32Center']=True;result['centerInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',center_descriptor),*center_firmware.items()]}
+    if a.stm32_slave:
+        result['stm32Slave']=True;result['slaveInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',slave_descriptor),*slave_firmware.items()]}
     a.output.write_text(json.dumps(result,indent=2)+'\n');return 0 if result['passed'] else 1
 if __name__=='__main__':raise SystemExit(main())
