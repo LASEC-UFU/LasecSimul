@@ -61,7 +61,7 @@ int lq_tcg_arm_core_discard_unrealized(LqTcgArmCore *);
  * with an explicit reference to each of the four unparented devices.
  */
 int lq_tcg_arm_core_quiesce_devices(LqTcgArmCore *, LqTcgArmRunner *);
-/* Failed graph with realized CPU, before NVIC realization. Borrow CPU under
+/* Failed M4 graph with realized CPU and partially realized core devices. Borrow CPU under
  * BQL for shutdown only; never execute it or publish a normal-ready engine.
  * Quiesce runs on its owner/BQL with closed/drained gate and detached map. */
 CPUState *lq_tcg_arm_core_failed_cpu(LqTcgArmCore *);

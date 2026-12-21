@@ -9562,3 +9562,43 @@ pendentes falhas posteriores com NVIC/SysTick/DWT parcialmente realizados,
 recriação após uso da CPU, encerramento global sem CPU, bridge/fábrica pública
 e os demais requisitos das etapas 0–11. Não houve promoção dos binários
 aceitos nem mudança das contagens da auditoria de licenças.
+
+### Dispositivos M4 parcialmente realizados e seis sobreposições — 21/12/2026
+
+`prepare_failed` passou a reconhecer os dispositivos realmente inicializados
+e as regiões pertencentes ao core M4. Retém SysTick, NVIC, sistema e DWT
+quando este já existe; retira os registros VMState/reset/barramento dos
+dispositivos realizados ao destacá-los. A memória permanece mapeada até
+o proprietário fechar callbacks, timers e IRQs e retirar, numa transação,
+as regiões registradas. Regiões desconhecidas continuam recusadas, sem
+descartar o grafo. O DWT inicializado também participa do descarte final.
+
+A matriz usa o mesmo executável congelado para seis fronteiras, nos dois
+relógios: recusa nativa do NVIC; recusa antes do SysTick; erro injetado dentro
+do realizador SysTick após alocar seu ptimer; recusa antes do DWT; erro no
+realizador DWT após sua inicialização; erro no realizador do sistema após
+todos os filhos completarem a realização. Os últimos cinco são injeções de
+falha do fixture, não novas recusas naturais do dispositivo. As regiões
+encontradas em cada ponto são, respectivamente, **1, 3, 3, 4, 4 e 6**.
+O último caso também exige aceitar os bitbands que o próprio realizador
+nativo já destacou/finalizou, sem tentar usar ou liberar esses objetos outra vez.
+
+Quando o ptimer existe, o teste o arma antes da preparação, observa seu free
+real e exige ausência do ponteiro após fechar o proprietário. Também exige
+fechar o callback do DWT quando existente e esvaziar toda a lista física de
+sub-regiões, além do contador nativo de instruções zero e dos recibos de
+CPU/AS/contextos. Os controles negativos deixam, separadamente, memória,
+clocks, raízes, AS, ptimer, clock DWT ou apenas a região DEMCR mapeada.
+
+`analyze_arm_partial_devices.py` confere **12 casos positivos, 14 controles
+negativos e seis regressões**, os snapshots pré-build, executáveis/mapas e
+cinco hashes preservados. A primeira matriz positiva não foi recompilada:
+seus arquivos de entrada e executável foram preservados e conferidos novamente.
+Os controles usam cópias modificadas isoladas e snapshots próprios. Evidências:
+`2026-12-21-arm-core-partial-devices-{campaign,evidence-index}.json` e ZIP.
+
+Isto amplia o encerramento terminal do core M4 privado, sem concluir o
+LQEMU. Permanecem pendentes outras formas de falha da própria CPU, outros
+modelos/dispositivos, recriação após uso, encerramento global sem CPU,
+bridge/fábrica pública e os demais requisitos das etapas 0–11. Os binários
+aceitos e as contagens da auditoria de licenças não foram promovidos/alterados.

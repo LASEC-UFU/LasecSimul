@@ -49,7 +49,9 @@ struct LqTcgArmCore {
     LqTcgAsRetirement as_retirement;
     LqTcgCpuRetirement cpu_retirement;
     bool failed_cpu_retired;
-    bool failed_devices_empty;
+    bool failed_devices_prepared, failed_dwt;
+    MemoryRegion *failed_regions[6];
+    unsigned failed_region_count;
 };
 static void core_cpu_timers_close(ARMCPU *cpu)
 {
@@ -329,32 +331,49 @@ int lq_tcg_arm_core_prepare_failed(LqTcgArmCore *core)
 {
     if(!core || !bql_locked())return -EINVAL;
     if(current_cpu || core->state!=CORE_FAILED)return -EBUSY;
-    if(core->failed_devices_empty)return 0;
+    if(core->failed_devices_prepared)return 0;
     ARMv7MState *system=&core->system;
     CPUState *cpu=system->cpu?CPU(system->cpu):NULL;
     if(!cpu || !qdev_is_realized(DEVICE(cpu)) || !cpu->created || cpu->running ||
        first_cpu!=cpu || CPU_NEXT(cpu) || system->board_memory!=&core->memory ||
        core->memory.container!=&system->container || !QTAILQ_EMPTY(&core->memory.subregions) ||
-       system->enable_bitband || OBJECT(&system->dwt)->class || system->systick[M_REG_NS].ptimer)return -ENOTSUP;
-    DeviceState *nodes[]={DEVICE(&system->systick[M_REG_NS]),DEVICE(&system->nvic),DEVICE(system)};
-    for(unsigned i=0;i<G_N_ELEMENTS(nodes);++i)
-        if(qdev_is_realized(nodes[i]) || lqemu_vmstate_opaque_entries(nodes[i]))return -ENOTSUP;
-    MemoryRegion *region;
-    QTAILQ_FOREACH(region,&system->container.subregions,subregions_link)
-        if(region!=&core->memory)return -ENOTSUP;
+       system->enable_bitband || qdev_is_realized(DEVICE(system)))return -ENOTSUP;
+    bool dwt=OBJECT(&system->dwt)->class!=NULL;
+    DeviceState *nodes[4];unsigned count=0;
+    nodes[count++]=DEVICE(&system->systick[M_REG_NS]);
+    if(dwt)nodes[count++]=DEVICE(&system->dwt);
+    nodes[count++]=DEVICE(&system->nvic);nodes[count++]=DEVICE(system);
+    for(unsigned i=0;i<count;++i)
+        if(lqemu_vmstate_opaque_entries(nodes[i])!=(qdev_is_realized(nodes[i])?1:0))return -ENOTSUP;
+    MemoryRegion *allowed[]={&core->memory,&system->defaultmem,&system->nvic.sysregmem,
+        &system->systickmem,&system->dwt.iomem,&system->dwt.demcr_mem};
+    MemoryRegion *regions[6],*region;unsigned region_count=0;
+    QTAILQ_FOREACH(region,&system->container.subregions,subregions_link) {
+        bool known=false;
+        for(unsigned i=0;i<G_N_ELEMENTS(allowed);++i)if(region==allowed[i])known=true;
+        if(!known || region_count==G_N_ELEMENTS(regions))return -ENOTSUP;
+        regions[region_count++]=region;
+    }
+    bool bitband_live[2];
     for(unsigned i=0;i<G_N_ELEMENTS(system->bitband);++i) {
-        if(qdev_is_realized(DEVICE(&system->bitband[i])) ||
-           qatomic_load_acquire(&OBJECT(&system->bitband[i])->ref)!=1)return -EBUSY;
-        int status=object_child_foreach(OBJECT(&system->bitband[i]),core_child_ready,NULL);
+        Object *object=OBJECT(&system->bitband[i]);
+        unsigned refs=qatomic_load_acquire(&object->ref);
+        bitband_live[i]=refs!=0;
+        if(!refs && !object->parent)continue; /* native successful tail already retired it */
+        if(refs!=1 || object->parent!=OBJECT(system) || qdev_is_realized(DEVICE(object)))return -EBUSY;
+        int status=object_child_foreach(object,core_child_ready,NULL);
         if(status)return status;
     }
-    /* The native machine-complete check rejects unrealized devices on its
-     * bus/tree. Retain all embedded storage before detaching those roots;
-     * AS/root memory stay unchanged until the CPU owner services commits. */
-    for(unsigned i=0;i<G_N_ELEMENTS(nodes);++i)object_ref(OBJECT(nodes[i]));
-    for(unsigned i=0;i<G_N_ELEMENTS(system->bitband);++i)object_unparent(OBJECT(&system->bitband[i]));
-    for(unsigned i=0;i<G_N_ELEMENTS(nodes);++i)object_unparent(OBJECT(nodes[i]));
-    core->failed_devices_empty=true;
+    /* Keep initialized device storage and mapped IO alive. Unparent retires
+     * their bus/reset/VMState roots before the machine-complete check, while
+     * the owner later removes the exact supported overlays and callbacks. */
+    for(unsigned i=0;i<count;++i)object_ref(OBJECT(nodes[i]));
+    for(unsigned i=0;i<G_N_ELEMENTS(system->bitband);++i)
+        if(bitband_live[i])object_unparent(OBJECT(&system->bitband[i]));
+    for(unsigned i=0;i<count;++i)object_unparent(OBJECT(nodes[i]));
+    memcpy(core->failed_regions,regions,region_count*sizeof(*regions));
+    core->failed_region_count=region_count;core->failed_dwt=dwt;
+    core->failed_devices_prepared=true;
     return 0;
 }
 int lq_tcg_arm_core_quiesce_failed(LqTcgArmCore *core,LqTcgArmRunner *runner)
@@ -362,9 +381,9 @@ int lq_tcg_arm_core_quiesce_failed(LqTcgArmCore *core,LqTcgArmRunner *runner)
     if(!core || !runner || !bql_locked())return -EINVAL;
     CPUState *cpu=core->system.cpu?CPU(core->system.cpu):NULL;
     if(!cpu || current_cpu!=cpu || !qemu_cpu_is_self(cpu))return -EPERM;
-    if(core->failed_devices_empty && (core->state==CORE_DEVICES_QUIESCED || core->state==CORE_AS_RETIRED))
+    if(core->failed_devices_prepared && (core->state==CORE_DEVICES_QUIESCED || core->state==CORE_AS_RETIRED))
         return core->retired_runner==runner?0:-EINVAL;
-    if(core->state!=CORE_FAILED || !core->failed_devices_empty)return -EBUSY;
+    if(core->state!=CORE_FAILED || !core->failed_devices_prepared)return -EBUSY;
     ARMv7MState *system=&core->system;
     LqTcgHostIo *io=runner->io;
     if(!io || io->cpu!=cpu || io->active || cpu->running || !cpu_work_list_empty(cpu) ||
@@ -377,9 +396,18 @@ int lq_tcg_arm_core_quiesce_failed(LqTcgArmCore *core,LqTcgArmRunner *runner)
     while((wp=QTAILQ_FIRST(&cpu->watchpoints)))cpu_watchpoint_remove_by_ref(cpu,wp);
     clock_clear_callback(system->systick[M_REG_NS].cpuclk);
     clock_clear_callback(system->systick[M_REG_NS].refclk);
+    if(core->failed_dwt)clock_clear_callback(system->dwt.cpuclk);
+    SysTickState *systick=&system->systick[M_REG_NS];
+    if(systick->ptimer){ptimer_free(systick->ptimer);systick->ptimer=NULL;}
+    qemu_set_irq(system->nvic.excpout,0);
+    sysbus_connect_irq(SYS_BUS_DEVICE(systick),0,NULL);
+    sysbus_connect_irq(SYS_BUS_DEVICE(&system->nvic),0,NULL);
     core_cpu_timers_close(ARM_CPU(cpu));
     cpu->stop=true;cpu_exit(cpu);
-    memory_region_del_subregion(&system->container,&core->memory);
+    memory_region_transaction_begin();
+    for(unsigned i=0;i<core->failed_region_count;++i)
+        memory_region_del_subregion(&system->container,core->failed_regions[i]);
+    memory_region_transaction_commit();core->failed_region_count=0;
     process_queued_cpu_work(cpu);g_assert(cpu_work_list_empty(cpu));
     io->cpu=NULL;core->retired_runner=runner;
     core->state=CORE_DEVICES_QUIESCED;
@@ -504,7 +532,7 @@ int lq_tcg_arm_core_dispose(LqTcgArmCore **slot)
         return -EBUSY;
     DeviceState *devices[4];unsigned count=0;
     devices[count++]=DEVICE(&system->systick[M_REG_NS]);
-    if(!empty_failure && !core->failed_devices_empty)devices[count++]=DEVICE(&system->dwt);
+    if(!empty_failure && (!core->failed_devices_prepared || core->failed_dwt))devices[count++]=DEVICE(&system->dwt);
     devices[count++]=DEVICE(&system->nvic);devices[count++]=DEVICE(system);
     for (unsigned i = 0; i < count; ++i) {
         if (qdev_is_realized(devices[i]) || devices[i]->parent_bus || OBJECT(devices[i])->parent ||

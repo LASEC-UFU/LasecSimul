@@ -1,0 +1,283 @@
+{
+  "preserved": [
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json",
+      "sha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json",
+      "sha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "sha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+      "sha256": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe",
+      "sha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+    }
+  ],
+  "archive": {
+    "path": "2026-12-21-arm-core-partial-devices-evidence.zip",
+    "sha256": "e0f1c54958e4e815a69123487a220353f15af9dceb5b629bd0dd82016155e979",
+    "bytes": 206837
+  },
+  "entries": [
+    {
+      "member": "arm-partial-devices-first-driver.log",
+      "sha256": "3de5d290968ba0512bd1771bda0628dbb220def37bb55c783127aa3683daa66d",
+      "bytes": 19880
+    },
+    {
+      "member": "arm-partial-devices-first.json",
+      "sha256": "c9e1a64004884f93c58c9772a8cc0e6d20746f0580f92e8f3e1988c50c17f65c",
+      "bytes": 196757
+    },
+    {
+      "member": "arm-partial-devices-negative-as-driver.log",
+      "sha256": "9e3397282bf7a199c0d6d7fefe69be6ba1267252ea684e67cefa66dd544e9e9f",
+      "bytes": 503
+    },
+    {
+      "member": "arm-partial-devices-negative-as.json",
+      "sha256": "5385ca583113ead54000eef0d56d5f4f0607010ccb73ddb732cce6d005cf90f5",
+      "bytes": 168036
+    },
+    {
+      "member": "arm-partial-devices-negative-clock-driver.log",
+      "sha256": "fc9e21c34a633c90118f655e246bea2494657a9d9a97c290cdae0f627e8b7441",
+      "bytes": 589
+    },
+    {
+      "member": "arm-partial-devices-negative-clock.json",
+      "sha256": "25a0f4bdec540157d231f0ff80a7194b60940e163c8f936db7bf408b3dfef77f",
+      "bytes": 168848
+    },
+    {
+      "member": "arm-partial-devices-negative-dwt-clock-driver.log",
+      "sha256": "9463d7f2c5a43fde94772282b0c3fb17680606bfb502424b0815833725063a5b",
+      "bytes": 475
+    },
+    {
+      "member": "arm-partial-devices-negative-dwt-clock.json",
+      "sha256": "5b0c7be65a4231a590504b36e284757a3ca7841204bbe5893a5dc473be93fa7a",
+      "bytes": 169444
+    },
+    {
+      "member": "arm-partial-devices-negative-dwt-region-driver.log",
+      "sha256": "39abbb1ba85a8b429908eaf4e103b2a99cfd81457c39ee99d2d9f59bcd44a879",
+      "bytes": 505
+    },
+    {
+      "member": "arm-partial-devices-negative-dwt-region.json",
+      "sha256": "2cfa317b039ee0d85d9191b4ca067dde45e4b5299ecb1235fb1570d74c46d2eb",
+      "bytes": 169710
+    },
+    {
+      "member": "arm-partial-devices-negative-memory-driver.log",
+      "sha256": "3e2842e6abc4092a64d6eeba726eb1f72210b40ff617161550aa44c1875761fd",
+      "bytes": 491
+    },
+    {
+      "member": "arm-partial-devices-negative-memory.json",
+      "sha256": "a7a185f6370ffc9693a5cd70a700667ce63f058aad4c633799102654e4a4349a",
+      "bytes": 168858
+    },
+    {
+      "member": "arm-partial-devices-negative-prepare-driver.log",
+      "sha256": "223bdb5defe0ef551f4b0dd50d0bbcbd88bcf36a8f30369865f40179e07de367",
+      "bytes": 339
+    },
+    {
+      "member": "arm-partial-devices-negative-prepare.json",
+      "sha256": "efb8e4d6ebe756fb0f06b88a6c889e6bb92c423ad5014d60c70e4bfb3eab2b66",
+      "bytes": 169018
+    },
+    {
+      "member": "arm-partial-devices-negative-ptimer-driver.log",
+      "sha256": "036926dfecafd71b6d8a6a1245813dec7f29492614f02480007536bd1dbcbb71",
+      "bytes": 591
+    },
+    {
+      "member": "arm-partial-devices-negative-ptimer.json",
+      "sha256": "525e9afa82a59645c685391fb11b1be0c200edbfbd4e857314d52b4e78a37776",
+      "bytes": 169058
+    },
+    {
+      "member": "arm-partial-devices-regression-core-driver.log",
+      "sha256": "dfed7cc79133083b00720fadad1b129a5bbc56b7bea7c8f90e8f8ec02e3466ab",
+      "bytes": 7413
+    },
+    {
+      "member": "arm-partial-devices-regression-core.json",
+      "sha256": "4d5e9151b0e08c0af7eee5bfcf66571c83dad8567f4c88ba207e57780fb7ce74",
+      "bytes": 182806
+    },
+    {
+      "member": "arm-partial-devices-regression-instance-driver.log",
+      "sha256": "f52966266a11f32eeb21d29f413f26095f082ade5b15eb0d93093c4c19500cb8",
+      "bytes": 3719
+    },
+    {
+      "member": "arm-partial-devices-regression-instance.json",
+      "sha256": "cf9d5a3b03740bc05cc32ec470a40b5e7640e78af4fd6f831c9806b342dca43b",
+      "bytes": 184997
+    },
+    {
+      "member": "arm-partial-devices-first/prebuild-source-members.json",
+      "sha256": "113c686e76a211c9c3b9ebad78c1599a2431b775f5ea0f8c9490030a8bcb48ba",
+      "bytes": 10891
+    },
+    {
+      "member": "arm-partial-devices-first/prebuild-sources.json",
+      "sha256": "6e2d8821e176635da858798c0a1ce3b43f6797a3b6e5e01c6e2ab5c4ea04afbd",
+      "bytes": 18199
+    },
+    {
+      "member": "arm-partial-devices-negative-as/prebuild-source-members.json",
+      "sha256": "6f0a72375191bb3c0fe52e4e8b1d0efabb491ce362f2ca0f5b71482665309d8b",
+      "bytes": 11135
+    },
+    {
+      "member": "arm-partial-devices-negative-as/prebuild-sources.json",
+      "sha256": "4c38e4b0f8da5f117be8aba7f3fcbb681f9c217de80426d91e7c897e3e1bed25",
+      "bytes": 18504
+    },
+    {
+      "member": "arm-partial-devices-negative-clock/prebuild-source-members.json",
+      "sha256": "7705b2822f5e0710c51047d63d415712806ee8dc1a09a8ddcd0a3db75312ec88",
+      "bytes": 11192
+    },
+    {
+      "member": "arm-partial-devices-negative-clock/prebuild-sources.json",
+      "sha256": "5c1f0dc8ea99152f6f39e6066517b670d95a5e37650083df002f8443034b1a26",
+      "bytes": 18561
+    },
+    {
+      "member": "arm-partial-devices-negative-dwt-clock/prebuild-source-members.json",
+      "sha256": "c3b7f7943e26efeeb63273b0afd692da39baf0c9e615f5663dc67e3496c1eb84",
+      "bytes": 11256
+    },
+    {
+      "member": "arm-partial-devices-negative-dwt-clock/prebuild-sources.json",
+      "sha256": "128568df01e717c79f595e8a85ad91b92a260f7433ad0b03d818e0f5c4beafb1",
+      "bytes": 18625
+    },
+    {
+      "member": "arm-partial-devices-negative-dwt-region/prebuild-source-members.json",
+      "sha256": "dbc4f8ca4333b9c990a1473a937e7b4515f7600623a8f4377ea0e47297533ca9",
+      "bytes": 11272
+    },
+    {
+      "member": "arm-partial-devices-negative-dwt-region/prebuild-sources.json",
+      "sha256": "2fd3da785d494b0d98fcf88a0f792a4adc6a24beaf15ebb46c3544d76ea0d80f",
+      "bytes": 18641
+    },
+    {
+      "member": "arm-partial-devices-negative-memory/prebuild-source-members.json",
+      "sha256": "7716d107fa7db15671ddd04abbce134c7305bf556ae8aa0e91bed2f9fbb92638",
+      "bytes": 11208
+    },
+    {
+      "member": "arm-partial-devices-negative-memory/prebuild-sources.json",
+      "sha256": "421da637436ab6371e238c93771bbe61856413cdbecf47c3cce8351bd9afc2fc",
+      "bytes": 18577
+    },
+    {
+      "member": "arm-partial-devices-negative-prepare/prebuild-source-members.json",
+      "sha256": "57767f2f50c83d67cbe3ec57f2919e17c00f773a997b59b8e23f77f4a33e5a49",
+      "bytes": 11224
+    },
+    {
+      "member": "arm-partial-devices-negative-prepare/prebuild-sources.json",
+      "sha256": "a9817da13194d3e9129bc9561eaef1863b4ff8ec8b862b50077102e13c4a40e7",
+      "bytes": 18593
+    },
+    {
+      "member": "arm-partial-devices-negative-ptimer/prebuild-source-members.json",
+      "sha256": "e87d4a4196221c63696b13bb4d855057518499271d6ca1b823520c9b4ef2be20",
+      "bytes": 11208
+    },
+    {
+      "member": "arm-partial-devices-negative-ptimer/prebuild-sources.json",
+      "sha256": "1b31680c2192e44848b8c30f9f80b8fc4fff60dd8b6ce9bac48997ad8975f2d2",
+      "bytes": 18577
+    },
+    {
+      "member": "arm-partial-devices-regression-core/prebuild-source-members.json",
+      "sha256": "417f67d5d9dfab4a60d5a3d0269253b0c1efa0d1e5341aec1f2786c1cebd5c52",
+      "bytes": 11041
+    },
+    {
+      "member": "arm-partial-devices-regression-core/prebuild-sources.json",
+      "sha256": "e55edcfc76a5970237be5f10791a5c43195827975b7e9f441c3dba742b00493d",
+      "bytes": 18349
+    },
+    {
+      "member": "arm-partial-devices-regression-instance/prebuild-source-members.json",
+      "sha256": "4dc9978441e27a4ab9d9d59393640ff2e7b288523a23deebf985e923b06418b3",
+      "bytes": 11101
+    },
+    {
+      "member": "arm-partial-devices-regression-instance/prebuild-sources.json",
+      "sha256": "622bb3601661c4c197725ac32dc4a7311870c13a8a4b47992e1dc55bbaa42e6d",
+      "bytes": 18409
+    }
+  ],
+  "localNativeSourceSnapshots": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-partial-devices-first\\prebuild-sources.zip",
+      "sha256": "8b3df6caf8af5b1f1cb5f58c04c05f54693fe9bd59a8bfefbc0adfb959a2b105",
+      "bytes": 301552
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-partial-devices-negative-as\\prebuild-sources.zip",
+      "sha256": "34fff727bd768f0ff67f2197fac7bcf3324fc310ba98c1b49a7423cc436ee258",
+      "bytes": 303626
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-partial-devices-negative-clock\\prebuild-sources.zip",
+      "sha256": "2e31d0e0405628d162ecf619df51b08096e920cb2da9bf96ec4c3613cc1810f6",
+      "bytes": 308568
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-partial-devices-negative-dwt-clock\\prebuild-sources.zip",
+      "sha256": "2d343597d98cdc17a969c516bc809253faa1af14070400421d92feddab1bef9b",
+      "bytes": 308564
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-partial-devices-negative-dwt-region\\prebuild-sources.zip",
+      "sha256": "8553e104e8304d743f0cf5e14676661791ac2e763b95ad96ae0e4e384598c654",
+      "bytes": 308554
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-partial-devices-negative-memory\\prebuild-sources.zip",
+      "sha256": "662b539d78ee5add594019bcfdb305ac62e14d683a927e7795913ecf5802c5fb",
+      "bytes": 308567
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-partial-devices-negative-prepare\\prebuild-sources.zip",
+      "sha256": "302de0a94667f68b3eba6a639a97c505c963cd765ae375413c29acd610a84c30",
+      "bytes": 308566
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-partial-devices-negative-ptimer\\prebuild-sources.zip",
+      "sha256": "38f6b68f96125a9e9739276d63d01d77a50ec4dcf9871be9fb11cc79157b0fa6",
+      "bytes": 308555
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-partial-devices-regression-core\\prebuild-sources.zip",
+      "sha256": "b39628f32feda7acf18ff15978517bfca51550747ce50d025a1b0308ec99dbbf",
+      "bytes": 301552
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-partial-devices-regression-instance\\prebuild-sources.zip",
+      "sha256": "531376e493ebf990672b0f6df5f96045468d5e2f781b52c822d4ea9477402c4d",
+      "bytes": 301552
+    }
+  ]
+}

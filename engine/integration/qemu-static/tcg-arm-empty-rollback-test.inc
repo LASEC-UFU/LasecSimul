@@ -10,6 +10,14 @@ void __real_qdev_prop_set_string(DeviceState *,const char *,const char *);
 void __wrap_qdev_prop_set_string(DeviceState *,const char *,const char *);
 bool __real_object_property_set_bool(Object *,const char *,bool,Error **);
 bool __wrap_object_property_set_bool(Object *,const char *,bool,Error **);
+static void (*fault_native_realize)(DeviceState *,Error **);
+static void fault_after_native_realize(DeviceState *device,Error **error)
+{
+    Error *local=NULL;
+    if(fault_native_realize)fault_native_realize(device,&local);
+    if(local)error_propagate(error,local);
+    else error_setg(error,"injected partial device realization failure");
+}
 bool __wrap_object_property_set_bool(Object *object,const char *name,bool value,Error **error)
 {
     if(empty_fault==4 && !strcmp(name,"vfp") && object_dynamic_cast(object,TYPE_ARM_CPU)) {
@@ -22,6 +30,18 @@ bool __wrap_object_property_set_bool(Object *object,const char *name,bool value,
 }
 bool __wrap_sysbus_realize(SysBusDevice *device,Error **error)
 {
+    bool systick=object_dynamic_cast(OBJECT(device),TYPE_SYSTICK)!=NULL;
+    bool dwt=object_dynamic_cast(OBJECT(device),TYPE_ARMV7M_DWT)!=NULL;
+    bool system=object_dynamic_cast(OBJECT(device),TYPE_ARMV7M)!=NULL;
+    if((empty_fault==6 && systick) || (empty_fault==8 && dwt)) {
+        empty_fault=0;error_setg(error,"injected refusal before later device realization");return false;
+    }
+    if((empty_fault==7 && systick) || (empty_fault==9 && dwt) || (empty_fault==10 && system)) {
+        empty_fault=0;DeviceClass *klass=DEVICE_GET_CLASS(device);
+        fault_native_realize=klass->realize;klass->realize=fault_after_native_realize;
+        bool result=__real_sysbus_realize(device,error);
+        klass->realize=fault_native_realize;fault_native_realize=NULL;return result;
+    }
     if(empty_fault==5 && object_dynamic_cast(OBJECT(device),TYPE_NVIC)) {
         empty_fault=0;NVICState *nvic=NVIC(device);unsigned saved=nvic->num_irq;
         nvic->num_irq=NVIC_MAX_VECTORS;

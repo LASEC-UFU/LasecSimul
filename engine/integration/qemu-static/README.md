@@ -1696,3 +1696,15 @@ requests and a core pin, and accepts a context with no translation pool.
 negative-prepare, negative-as, regression-instance and regression-core cases.
 Later partial devices, CPU recreation and the public runtime/factory remain
 unfinished.
+
+`--failed-matrix --owned-ptimer` now exercises six partial M4 shapes with one
+frozen executable, two clocks per shape. `--failed-stage 5..10` selects one:
+NVIC refusal, before/inside SysTick, before/inside DWT, or after all native
+children finish. Only the NVIC error is a natural configuration refusal;
+later points inject handler errors. Preparation tracks initialized devices
+and the exact supported mapped regions (1/3/3/4/4/6), including already retired
+bitbands at the native tail. Owner closure cancels/frees a deliberately armed
+SysTick timer, disconnects IRQs/clocks and removes every recorded overlay.
+`analyze_arm_partial_devices.py` audits first, seven negative-* cases and the
+two regression campaigns. Unknown regions, other CPU failure shapes and
+runtime recreation remain unsupported; the public factory is still open.
