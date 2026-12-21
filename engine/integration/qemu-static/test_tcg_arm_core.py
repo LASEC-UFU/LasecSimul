@@ -10,6 +10,8 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
+import xml.etree.ElementTree as ET
 from test_owned_runner import ROOT, sha
 
 
@@ -21,7 +23,7 @@ def main():
                                            'as-keep-listener','as-skip-commit','as-early-completion',
                                            'fiber-skip-stop','cpu-skip-flush','cpu-keep-registration',
                                            'cpu-early-completion','cpu-skip-mpu','graph-ignore-core-pin',
-                                           'graph-ignore-clock-pin','graph-keep-devices','graph-keep-container','runtime-skip-join','runtime-skip-code','runtime-skip-contexts','map-ignore-binding','map-early-completion','map-no-receipt','restore-skip-regs','restore-skip-fpscr','restore-skip-mpu','restore-early-mutate','state-skip-irq','state-skip-timer','state-skip-dwt','state-allow-bound','state-allow-fraction','state-early-cpu','state-allow-warp','state-ignore-hold','state-leave-irq','bound-wire-reserved','bound-ignore-dwt','bound-allow-native','bound-ignore-phase','core-skip-cpu','core-skip-timer','core-skip-dwt','core-early-notify','core-early-cpu','core-ignore-frontier','core-allow-service'],default='normal')
+                                           'graph-ignore-clock-pin','graph-keep-devices','graph-keep-container','runtime-skip-join','runtime-skip-code','runtime-skip-contexts','map-ignore-binding','map-early-completion','map-no-receipt','restore-skip-regs','restore-skip-fpscr','restore-skip-mpu','restore-early-mutate','state-skip-irq','state-skip-timer','state-skip-dwt','state-allow-bound','state-allow-fraction','state-early-cpu','state-allow-warp','state-ignore-hold','state-leave-irq','bound-wire-reserved','bound-ignore-dwt','bound-allow-native','bound-ignore-phase','core-skip-cpu','core-skip-timer','core-skip-dwt','core-early-notify','core-early-cpu','core-ignore-frontier','core-allow-service','profile-clock','profile-irqs','profile-priority','profile-old','profile-early-graph'],default='normal')
     parser.add_argument('--retire-devices',action='store_true')
     parser.add_argument('--retire-address-spaces',action='store_true')
     parser.add_argument('--owner-fiber',action='store_true')
@@ -34,14 +36,19 @@ def main():
     parser.add_argument('--restore-state',action='store_true')
     parser.add_argument('--snapshot-bound',action='store_true')
     parser.add_argument('--restore-core',action='store_true')
+    parser.add_argument('--chip-config',action='store_true')
+    parser.add_argument('--chip-profile',choices=['reference','variant'],default='reference')
     args=parser.parse_args()
+    if args.control.startswith('profile-'):args.chip_profile='variant'
+    args.chip_config=args.chip_config or args.chip_profile=='variant'
     args.snapshot_bound=args.snapshot_bound or args.control.startswith('bound-')
     args.restore_core=args.restore_core or args.control.startswith('core-')
     if args.restore_core and args.snapshot_bound:raise ValueError('select bound archive or bound restore suite')
     args.restore_state=args.restore_state or args.restore_core or args.snapshot_bound or args.control.startswith('state-')
+    if args.chip_profile=='variant' and (args.restore_state or args.restore_cpu):raise ValueError('restore fixtures require reference frequency/topology')
     if args.restore_state and (args.restore_cpu or args.control.startswith('restore-')):raise ValueError('select one restore suite')
     args.restore_cpu=args.restore_cpu or args.control.startswith('restore-')
-    args.owned_mappings=args.owned_mappings or args.restore_state or args.restore_cpu or args.control.startswith('map-')
+    args.owned_mappings=args.owned_mappings or args.chip_config or args.restore_state or args.restore_cpu or args.control.startswith('map-')
     args.release_runtime=args.release_runtime or args.control.startswith('runtime-')
     args.dispose_graph=args.dispose_graph or args.owned_mappings or args.release_runtime or args.control.startswith('graph-')
     args.retire_cpu=args.retire_cpu or args.dispose_graph or args.control.startswith('cpu-')
@@ -72,8 +79,31 @@ def main():
         native_sources[name]=dict(sha256=sha(path),object=record['objects'][0])
         native_paths[name]=path
     dist.mkdir(parents=True,exist_ok=False)
+    descriptor_inputs={p:p.read_bytes() for p in [ROOT/'engine/tools/compile_chip.py',*[
+        ROOT/'engine/chips'/n for n in ('cortex-m4f.xml','stm32.xml','stm32f4.xml','stm32f405.xml')]]}
+    generated_descriptors=[]
+    for original in list(descriptor_inputs)[1:]:
+        tree=ET.fromstring(descriptor_inputs[original])
+        if tree.get('extends'):tree.set('extends','descriptor-'+tree.get('extends'))
+        if args.chip_profile=='variant':
+            if original.name=='cortex-m4f.xml':
+                cpu=tree.find('cpu');cpu.set('reset-hz','8000000');cpu.set('irq-lines','128');cpu.set('priority-bits','5')
+            if original.name=='stm32.xml':
+                for clock in tree.findall('./clocks/clock'):clock.set('reset-hz','8000000')
+            if original.name=='stm32f405.xml':tree.set('name','construction-profile-variant')
+        target=dist/('descriptor-'+original.name);ET.ElementTree(tree).write(target,encoding='utf8',xml_declaration=True)
+        generated_descriptors.append(target)
+    for version in (2,3):
+        image=dist/f'chip-profile-v{version}.lqchip'
+        subprocess.run([sys.executable,str(ROOT/'engine/tools/compile_chip.py'),str(dist/'descriptor-stm32f405.xml'),
+                        '--format',str(version),'--output',str(image)],check=True)
+        generated_descriptors.append(image)
+    profile_header=dist/'chip-profile.h'
+    profile_header.write_text(''.join('static const uint8_t '+name+'[]={'+','.join(str(b) for b in path.read_bytes())+'};\n'
+        for name,path in [('chip_profile_image',dist/'chip-profile-v3.lqchip'),('chip_profile_legacy',dist/'chip-profile-v2.lqchip')]))
+    generated_descriptors.append(profile_header)
     source=own/'arm_core.c'
-    if args.control!='normal' and not args.control.startswith(('as-','fiber-','runtime-','restore-','state-','bound-','core-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
+    if args.control!='normal' and not args.control.startswith(('as-','fiber-','runtime-','restore-','state-','bound-','core-','profile-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
         text=source.read_text()
         anchor,replacement={
             'map-ignore-binding':(' || lq_tcg_arm_map_bound(io)',''),
@@ -161,6 +191,19 @@ def main():
         restore=dist/'restore-control.c';restore.write_text(text.replace(anchor,replacement,1))
     aggregate=own/'arm_restore.c'
     core_aggregate=own/'arm_restore_core.c'
+    profile_source=own/'arm_core_chip.c'
+    if args.control.startswith('profile-'):
+        anchor,replacement={
+            'profile-clock':('config.reset_hz,config.external_irqs,config.priority_bits','16000000,config.external_irqs,config.priority_bits'),
+            'profile-irqs':('config.reset_hz,config.external_irqs,config.priority_bits','config.reset_hz,96,config.priority_bits'),
+            'profile-priority':('config.reset_hz,config.external_irqs,config.priority_bits','config.reset_hz,config.external_irqs,4'),
+            'profile-old':('if (config.format<3) return -EPROTONOSUPPORT;','/* deliberately permit incomplete old metadata */'),
+            'profile-early-graph':('int status=lq_tcg_arm_core_config_image(image,size,&config);',
+                'LqTcgArmCoreConfig premature={"cortex-m4f",16000000,96,4};\n    lq_tcg_arm_core_realize(core,&premature,NULL);\n    int status=lq_tcg_arm_core_config_image(image,size,&config);'),
+        }[args.control]
+        text=profile_source.read_text()
+        if text.count(anchor)!=1:raise ValueError('profile control anchor not unique')
+        profile_source=dist/'profile-control.c';profile_source.write_text(text.replace(anchor,replacement,1))
     if args.control.startswith('core-'):
         anchor,replacement={
             'core-skip-cpu':('lq_tcg_arm_restore_cpu_plan_commit(runner,&plan->cpu);','/* deliberately retain changed CPU */'),
@@ -247,7 +290,7 @@ def main():
                           '#include "'+clock_glue.as_posix()+'"\n'
                           '#include "'+(own/'clock_restore.inc').as_posix()+'"\n'
                           '#include "'+(own/'clock_idle.inc').as_posix()+'"\n')
-    units=[fixture,source,runtime,mapping,restore,aggregate,core_aggregate,wire_source,dwt_source,temporal_source,ROOT/'engine/core/src/events.c']+[
+    units=[fixture,source,runtime,mapping,restore,aggregate,core_aggregate,profile_source,ROOT/'engine/chips/src/chip.c',ROOT/'engine/chips/src/chip_cpu.c',wire_source,dwt_source,temporal_source,ROOT/'engine/core/src/events.c']+[
 
 
         own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c','arm_snapshot.c','arm_snapshot_cpu.c','arm_snapshot_envelope.c','clock_wire.c','arm_snapshot_controllers.c','arm_snapshot_state.c','clock_translate.c']]+[native_unit,tb_unit,tlb_unit,clock_unit,nvic_unit,ptimer_unit,dwt_unit]
@@ -255,11 +298,22 @@ def main():
         'arm_core.h','prepared_run.h','host_io.h','exit_gate.h','arm_run.h','arm_irq.h','arm_reset.h',
         'arm_address_space.h','arm_retire_tcg.h','runtime_shutdown.h','arm_map.h','arm_restore_cpu.h','arm_snapshot_internal.h','arm_snapshot.h','arm_snapshot_cpu.h','clock_wire.h','clock_capture.h','arm_restore.h','arm_snapshot_state.h','arm_snapshot_controllers.h','arm_snapshot_temporal.h','clock_restore.h','clock_idle.h','ptimer_core.h','ptimer_snapshot.h','arm_dwt_clock.h']]+[Path(__file__),Path(__file__).with_name('tcg-arm-restore-cpu-test.inc'),Path(__file__).with_name('tcg-arm-restore-state-test.inc'),Path(__file__).with_name('tcg-arm-bound-snapshot-test.inc'),Path(__file__).with_name('tcg-arm-restore-core-test.inc'),irq_glue,ptimer_glue,own/'arm_snapshot_irq.inc',own/'ptimer_core.inc',own/'ptimer_snapshot.inc',own/'clock_restore.inc',own/'clock_idle.inc',ROOT/'engine/core/include/lqemu/events.h',ROOT/'engine/core/include/lqemu/time.h',as_glue,tb_glue,tlb_glue,clock_glue,*native_paths.values()]}
     compiled=[];commands=[]
+    for p,data in descriptor_inputs.items():
+        if p.read_bytes()!=data:raise ValueError('descriptor input changed during generation')
+    inputs.update(descriptor_inputs)
+    inputs.update({p:p.read_bytes() for p in [*generated_descriptors,own/'arm_core_chip.h',
+        ROOT/'engine/chips/include/lqemu/chip.h',ROOT/'engine/chips/include/lqemu/chip_cpu.h',
+        Path(__file__).with_name('tcg-arm-chip-config-test.inc')]})
     for i,path in enumerate(units):
         obj=dist/f'unit-{i}.obj'
         command=list(entry.get('arguments') or shlex.split(entry['command']))
+        if path in (fixture,ROOT/'engine/chips/src/chip.c',ROOT/'engine/chips/src/chip_cpu.c'):
+            # The accepted cputlb unit embeds an earlier owned reader. Keep its
+            # symbols untouched and bind only the new profile consumer to v3.
+            command[1:1]=['-Dlq_chip_'+name+'=lq_tcg_profile_chip_'+name for name in
+                           ('word','count','record','string','name','open')]
         if path==clock_unit:command[1:1]=['-iquote',str(native_paths['accel/tcg/icount-common.c'].parent)]
-        command[1:1]=['-I'+str(ROOT/'engine/cpu/include'),'-I'+str(ROOT/'engine/core/include'),'-I'+str(own)]
+        command[1:1]=['-I'+str(ROOT/'engine/cpu/include'),'-I'+str(ROOT/'engine/core/include'),'-I'+str(ROOT/'engine/chips/include'),'-I'+str(own),'-I'+str(dist)]
         for flag,value in [('-c',str(path)),('-o',str(obj)),('-MF',str(obj)+'.d'),('-MQ',str(obj))]:
             if flag in command:command[command.index(flag)+1]=value
         subprocess.run(command,cwd=entry['directory'],check=True);compiled.append(obj);commands.append(command)
@@ -307,6 +361,7 @@ def main():
                            LASECSIMUL_LQEMU_CORE_RETIRE_CPU=str(int(args.retire_cpu)),
                            LASECSIMUL_LQEMU_CORE_SNAPSHOT_BOUND=str(int(args.snapshot_bound)),
                            LASECSIMUL_LQEMU_CORE_RESTORE_CORE=str(int(args.restore_core)),
+                           LASECSIMUL_LQEMU_CORE_CHIP_CONFIG=str(int(args.chip_config)),
                            LASECSIMUL_LQEMU_CORE_RELEASE_RUNTIME=str(int(args.release_runtime)),
                            LASECSIMUL_LQEMU_CORE_OWNED_MAPPINGS=str(int(args.owned_mappings)),
                            LASECSIMUL_LQEMU_CORE_RESTORE_CPU=str(int(args.restore_cpu)),
@@ -371,7 +426,12 @@ def main():
                'core-early-notify':'io.cycles==6 && ARM_CPU(cpu)->env.regs[0]==42',
                'core-early-cpu':'actual==size && !memcmp(before,after,size)',
                'core-ignore-frontier':'lq_tcg_arm_restore_core(&runner,core_state,core_state_size,&core_route,&invalid)==-EXDEV',
-               'core-allow-service':'lq_tcg_arm_restore_core(&runner,blob,size,&core_route,host)==expected'}.get(args.control)
+               'core-allow-service':'lq_tcg_arm_restore_core(&runner,blob,size,&core_route,host)==expected',
+               'profile-clock':'clock_get_hz(lq_tcg_arm_core_clock(core))==expected_hz',
+               'profile-irqs':'ARM_CPU(cpu)->env.nvic->num_irq==expected_irqs+16',
+               'profile-priority':'ARM_CPU(cpu)->env.nvic->num_irq==expected_irqs+16',
+               'profile-old':'lq_tcg_arm_core_config_image(chip_profile_legacy,sizeof(chip_profile_legacy),&out)==-EPROTONOSUPPORT',
+               'profile-early-graph':'!first_cpu && !lq_tcg_arm_core_cpu(fresh)'}.get(args.control)
         retired='ARM core devices: registrations=4 retired=4 timer=cancelled clocks=3 irq=2 overlays=6 late=10000 cpu=retained' in output
         as_retired='ARM core AS: spaces=1 slotsFreed=1 storageFreed=1 heldReader=1 reclaimed=1 cpu=retained' in output
         fiber_exited=('ARM core owner: fiberReturned=1 rcuDetached=1 separateIo=1 ioJoined=1 cpu='+
@@ -385,10 +445,11 @@ def main():
         state_restored='ARM core state restore suite: rejected=8 sameEpoch=1 pastEpoch=1 replayedIrq=1 timerFiredNs=2125 nativeLoads=0' in output
         bound_snapshot='ARM core bound snapshot: version=3 expiryPs=1375000 fractionalPlanPs=1437500 dwt=123,125,123 aggregate=refused nativeLoads=0' in output
         core_restored='ARM core bound restore suite: rejected=10 sameEpoch=1 fractionalReplay=1 afterReset=1 timerFiredPs=2062500 dwt=139 nativeLoads=0' in output
+        profile_marker='ARM core chip profile: format=3 hz='+('8000000 irqs=128 priority=5' if args.chip_profile=='variant' else '16000000 irqs=96 priority=4')+' board=0'
         ok=(not timed_out and run.returncode==0 and bool(marker) and int(marker[1])>=77 and
             retired==retire and as_retired==retire_as and fiber_exited==args.owner_fiber and
             cpu_freed==args.retire_cpu and graph_freed==args.dispose_graph and backing_freed==args.dispose_graph and
-            core_restored==args.restore_core and bound_snapshot==args.snapshot_bound and state_restored==(args.restore_state and not args.restore_core) and cpu_restored==args.restore_cpu and mapping_freed==args.owned_mappings and runtime_freed==args.release_runtime and int(marker[2])==(16 if args.restore_core else 17 if args.restore_state else 15) and int(marker[3])==int(not args.retire_cpu)) if args.control=='normal' else not timed_out and run.returncode!=0 and bool(fault) and fault in output
+            (profile_marker in output)==args.chip_config and core_restored==args.restore_core and bound_snapshot==args.snapshot_bound and state_restored==(args.restore_state and not args.restore_core) and cpu_restored==args.restore_cpu and mapping_freed==args.owned_mappings and runtime_freed==args.release_runtime and int(marker[2])==(16 if args.restore_core else 17 if args.restore_state else 15) and int(marker[3])==int(not args.retire_cpu)) if args.control=='normal' else not timed_out and run.returncode!=0 and bool(fault) and fault in output
         runs.append(dict(clock=clock,passed=ok,returncode=run.returncode,command=command,output=output,
                          timedOut=timed_out,checks=int(marker[1]) if marker else 0,boundSnapshot=bound_snapshot,devicesRetired=retired,addressSpacesRetired=as_retired,
                          ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,mappingsFreed=mapping_freed,cpuRestored=cpu_restored,stateRestored=state_restored,coreRestored=core_restored,expectedFault=fault))
@@ -400,9 +461,9 @@ def main():
         raise ValueError('accepted producer changed')
     result=dict(passed=all(r['passed'] for r in runs),control=args.control,retireDevices=retire,
                 retireAddressSpaces=retire_as,ownerFiber=args.owner_fiber,retireCpu=args.retire_cpu,
-                debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,ownedMappings=args.owned_mappings,restoreCpu=args.restore_cpu,restoreState=args.restore_state,snapshotBound=args.snapshot_bound,restoreCore=args.restore_core,runs=runs,commands=commands,
+                debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,ownedMappings=args.owned_mappings,restoreCpu=args.restore_cpu,restoreState=args.restore_state,snapshotBound=args.snapshot_bound,restoreCore=args.restore_core,chipConfig=args.chip_config,chipProfile=args.chip_profile,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},
-                originalCoreSourceSha256=sha(own/'arm_core.c'),executableSha256=sha(exe),
+                profileReaderPrefix='lq_tcg_profile_chip_',originalCoreSourceSha256=sha(own/'arm_core.c'),executableSha256=sha(exe),
                 baseIdentity=identity,acceptanceSha256=sha(args.acceptance),inventorySha256=sha(args.inventory),
                 nativeSources=native_sources,removedMain=main_obj[0],replacedPhysmem=old_physmem,
                 replacedTbMaint=old_tb,replacedArmTlb=old_tlb,replacedClock=old_clock,replacedNvic=old_nvic,replacedPtimer=old_ptimer,linkMapSha256=sha(link_map),

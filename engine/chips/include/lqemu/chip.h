@@ -1,4 +1,4 @@
-/* Compiled chip descriptors, formats 1/2. SPDX-License-Identifier: GPL-3.0-or-later */
+/* Compiled chip descriptors, formats 1/2/3. SPDX-License-Identifier: GPL-3.0-or-later */
 #ifndef LQEMU_CHIP_H
 #define LQEMU_CHIP_H
 #include <stdbool.h>

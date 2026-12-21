@@ -54,6 +54,19 @@ class DescriptorTest(unittest.TestCase):
             self.skipTest("prepared QEMU source not present")
         self.assertEqual(snapshot(qemu), (ROOT / "chips/stm32f405.xml").read_bytes())
 
+    def test_cpu_priority_format3_and_old_layouts(self):
+        text=BASE.replace('irq-lines="16"','irq-lines="16" priority-bits="4"')
+        self.path.write_text(text,encoding='utf8')
+        for version in (1,2,3):
+            image,rows=compile_descriptor(self.path,version)
+            self.assertEqual(image[:8],f'LQCHIP{version}\0'.encode())
+            self.assertEqual(struct.unpack_from('<I',image,36)[0],20 if version==3 else 16)
+            cpu=struct.unpack_from('<I',image,40)[0]
+            if version==3:self.assertEqual(struct.unpack_from('<I',image,cpu+16)[0],4)
+            self.assertEqual(rows['cpu'][0][4],4)
+        for value in ('-1','9','wrong'):
+            self.rejects(text.replace('priority-bits="4"',f'priority-bits="{value}"'))
+
     def test_unknown_and_missing_fields(self):
         self.rejects(BASE.replace('clock="SYS"', 'clock="SYS" typo="x"'))
         self.rejects(BASE.replace('reset-hz="1000000" irq-lines="16"', 'irq-lines="16"'))

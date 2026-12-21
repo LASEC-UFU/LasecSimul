@@ -9,7 +9,10 @@ Primeiro o STM32F405 (o mesmo chip do QEMU de referência), depois o STM32F401 s
 
 Já existem os quatro XMLs dessa hierarquia, o esquema `schema/chip.xsd`, o
 compilador `../tools/compile_chip.py` e o leitor C em `include/lqemu/chip.h`.
-A imagem usa o [formato binário 1](FORMAT.md). `snapshot_stm32f405.py` recupera
+A imagem usa os [formatos binários 1/2/3](FORMAT.md), com v2 ainda padrão para
+integrações existentes e v3 explícito para topologia de prioridade da CPU.
+`lqemu/chip_cpu.h` copia metadados de construção para armazenamento próprio;
+não retém XML nem ponteiros da imagem. `snapshot_stm32f405.py` recupera
 as ligações da máquina de referência e do adaptador, com teste de reprodução.
 O inventário de registradores e a importação de SVD ainda faltam; a geração
 de metadados não instancia o chip nem substitui a infraestrutura do QEMU.

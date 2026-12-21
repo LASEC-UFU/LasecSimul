@@ -40,7 +40,7 @@ int main(int argc, char **argv)
     records[4 * 4] = 0x13;
     records[stride + 6 * 4] = 0xe7;
     CHECK(lq_chip_open(&view, image, (size_t)length));
-    if (view.version == 2) {
+    if (view.version >= 2) {
         uint8_t *status = records + stride * 2;
         store_word(status, 4, 0x8003);
         store_word(status, 7, 3);

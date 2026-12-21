@@ -35,7 +35,7 @@ int main(int argc, char **argv) {
     put(bad + registers + view.sections[LQ_CHIP_REGISTER - 1].stride, 2, 0);
     LqChipView overlap;
     CHECK(!lq_chip_open(&overlap, bad, size));
-    if (view.version == 2) {
+    if (view.version >= 2) {
         memcpy(bad, image, size);
         put(bad + registers, 7, 1); /* IDCODE has no writable bits */
         CHECK(!lq_chip_open(&overlap, bad, size));

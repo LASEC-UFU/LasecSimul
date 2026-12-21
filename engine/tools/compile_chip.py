@@ -110,7 +110,7 @@ def resolve_xml(path: Path, root: Path | None = None, stack=()):
 
 
 def compile_descriptor(path: Path, format_version=VERSION):
-    require(format_version in (1, 2), "unsupported binary format")
+    require(format_version in (1, 2, 3), "unsupported binary format")
     chip = resolve_xml(path)
     strings = bytearray(b"\0")
     string_ids = {"": 0}
@@ -124,11 +124,12 @@ def compile_descriptor(path: Path, format_version=VERSION):
     rows = {name: [] for name in TABLES}
     cpu = chip.find("cpu")
     require(cpu is not None, "missing CPU")
-    attributes(cpu, ("model", "architecture", "reset-hz", "irq-lines"))
+    attributes(cpu, ("model", "architecture", "reset-hz", "irq-lines"), ("priority-bits",))
     require(not len(cpu), "cpu cannot contain children")
     irqs = number(cpu.get("irq-lines"), "irq-lines", 1, 65536)
     rows["cpu"].append((string(cpu.get("model")), string(cpu.get("architecture")),
-                        number(cpu.get("reset-hz"), "CPU frequency", 1), irqs))
+                        number(cpu.get("reset-hz"), "CPU frequency", 1), irqs,
+                        number(cpu.get("priority-bits", "0"), "priority bits", 0, 8)))
 
     def items(group):
         found = chip.find(group)
@@ -239,12 +240,13 @@ def compile_descriptor(path: Path, format_version=VERSION):
     offset = 32 + len(TABLES) * 16
     directory, payload = bytearray(), bytearray()
     for name, (kind, words) in TABLES.items():
+        if name == "cpu" and format_version == 3: words = 5
         if name == "register" and format_version == 1: words = 7
         directory.extend(struct.pack("<4I", kind, words * 4, offset, len(rows[name])))
         data = b"".join(struct.pack(f"<{words}I", *row[:words]) for row in rows[name])
         payload.extend(data)
         offset += len(data)
-    header = struct.pack("<8s6I", b"LQCHIP1\0" if format_version == 1 else MAGIC, format_version, offset + len(strings), len(TABLES), offset, len(strings), chip_name)
+    header = struct.pack("<8s6I", f"LQCHIP{format_version}\0".encode(), format_version, offset + len(strings), len(TABLES), offset, len(strings), chip_name)
     return bytes(header + directory + payload + strings), rows
 
 
@@ -253,7 +255,7 @@ def main():
     parser.add_argument("descriptor", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--summary", type=Path)
-    parser.add_argument("--format", type=int, choices=(1, 2), default=VERSION)
+    parser.add_argument("--format", type=int, choices=(1, 2, 3), default=VERSION)
     args = parser.parse_args()
     try:
         image, rows = compile_descriptor(args.descriptor, args.format)

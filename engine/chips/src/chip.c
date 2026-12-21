@@ -38,7 +38,8 @@ bool lq_chip_open(LqChipView *out, const void *image, size_t size) {
     if (!image || size < 32 + LQ_CHIP_SECTIONS * 16 || size > UINT32_MAX) return false;
     const uint8_t *p = image;
     uint32_t version = lq_chip_word(p, 2);
-    if ((version != 1 && version != 2) || memcmp(p, version == 1 ? "LQCHIP1\0" : "LQCHIP2\0", 8) || lq_chip_word(p, 3) != size ||
+    const char *magic = version == 1 ? "LQCHIP1\0" : version == 2 ? "LQCHIP2\0" : "LQCHIP3\0";
+    if ((version < 1 || version > 3) || memcmp(p, magic, 8) || lq_chip_word(p, 3) != size ||
         lq_chip_word(p, 4) != LQ_CHIP_SECTIONS) return false;
     v.image = p;
     v.size = size;
@@ -53,7 +54,8 @@ bool lq_chip_open(LqChipView *out, const void *image, size_t size) {
         const uint8_t *d = p + 32 + s * 16;
         uint32_t kind = lq_chip_word(d, 0), stride = lq_chip_word(d, 1), off = lq_chip_word(d, 2), count = lq_chip_word(d, 3);
         /* Canonical layout rejects aliases/overlaps and multiplication overflow. */
-        unsigned expected_words = s == LQ_CHIP_REGISTER - 1 && version == 2 ? 10 : words[s];
+        unsigned expected_words = s == LQ_CHIP_REGISTER - 1 && version >= 2 ? 10 :
+                                  s == LQ_CHIP_CPU - 1 && version == 3 ? 5 : words[s];
         if (kind != s + 1 || stride != expected_words * 4 || off != end) return false;
         end += (uint64_t)count * stride;
         if (end > v.strings) return false;
@@ -66,6 +68,7 @@ bool lq_chip_open(LqChipView *out, const void *image, size_t size) {
     const uint8_t *cpu = lq_chip_record(&v, LQ_CHIP_CPU, 0);
     uint32_t irq_lines = lq_chip_word(cpu, 3);
     if (!str(&v, cpu, 0) || !str(&v, cpu, 1) || !lq_chip_word(cpu, 2) || !irq_lines || irq_lines > 65536) return false;
+    if (version == 3 && lq_chip_word(cpu, 4) > 8) return false;
     for (uint32_t i = 0; i < lq_chip_count(&v, LQ_CHIP_CLOCK); ++i) {
         const uint8_t *r = lq_chip_record(&v, LQ_CHIP_CLOCK, i);
         if (!str(&v, r, 0) || !lq_chip_word(r, 2) || !lq_chip_word(r, 3) || !lq_chip_word(r, 4)) return false;

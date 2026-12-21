@@ -1,0 +1,163 @@
+Start testing: Dec 21 00:13 E. South America Standard Time
+----------------------------------------------------------
+4/27 Testing: chip_image_test
+4/27 Test: chip_image_test
+Command: "C:/SourceCode/LasecSimul/engine/build/Release/chip_image_test.exe" "C:/SourceCode/LasecSimul/engine/build/chips/stm32f405.lqchip"
+Directory: C:/SourceCode/LasecSimul/engine/build
+"chip_image_test" start time: Dec 21 00:13 E. South America Standard Time
+Output:
+----------------------------------------------------------
+chip image: 0 failures
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"chip_image_test" end time: Dec 21 00:13 E. South America Standard Time
+"chip_image_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/27 Testing: chip_image_v1_test
+5/27 Test: chip_image_v1_test
+Command: "C:/SourceCode/LasecSimul/engine/build/Release/chip_image_test.exe" "C:/SourceCode/LasecSimul/engine/build/chips/stm32f405-v1.lqchip"
+Directory: C:/SourceCode/LasecSimul/engine/build
+"chip_image_v1_test" start time: Dec 21 00:13 E. South America Standard Time
+Output:
+----------------------------------------------------------
+chip image: 0 failures
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"chip_image_v1_test" end time: Dec 21 00:13 E. South America Standard Time
+"chip_image_v1_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/27 Testing: chip_image_v3_test
+6/27 Test: chip_image_v3_test
+Command: "C:/SourceCode/LasecSimul/engine/build/Release/chip_image_test.exe" "C:/SourceCode/LasecSimul/engine/build/chips/stm32f405-v3.lqchip"
+Directory: C:/SourceCode/LasecSimul/engine/build
+"chip_image_v3_test" start time: Dec 21 00:13 E. South America Standard Time
+Output:
+----------------------------------------------------------
+chip image: 0 failures
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"chip_image_v3_test" end time: Dec 21 00:13 E. South America Standard Time
+"chip_image_v3_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/27 Testing: chip_cpu_test
+7/27 Test: chip_cpu_test
+Command: "C:/SourceCode/LasecSimul/engine/build/Release/chip_cpu_test.exe" "C:/SourceCode/LasecSimul/engine/build/chips/stm32f405-v1.lqchip" "C:/SourceCode/LasecSimul/engine/build/chips/stm32f405.lqchip" "C:/SourceCode/LasecSimul/engine/build/chips/stm32f405-v3.lqchip"
+Directory: C:/SourceCode/LasecSimul/engine/build
+"chip_cpu_test" start time: Dec 21 00:13 E. South America Standard Time
+Output:
+----------------------------------------------------------
+chip CPU: checks=30520 formats=3 owned=1
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"chip_cpu_test" end time: Dec 21 00:13 E. South America Standard Time
+"chip_cpu_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/27 Testing: chip_cpu_cpp_test
+8/27 Test: chip_cpu_cpp_test
+Command: "C:/SourceCode/LasecSimul/engine/build/Release/chip_cpu_cpp_test.exe" "C:/SourceCode/LasecSimul/engine/build/chips/stm32f405-v3.lqchip"
+Directory: C:/SourceCode/LasecSimul/engine/build
+"chip_cpu_cpp_test" start time: Dec 21 00:13 E. South America Standard Time
+Output:
+----------------------------------------------------------
+chip CPU C++: C linkage and v3 metadata passed
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"chip_cpu_cpp_test" end time: Dec 21 00:13 E. South America Standard Time
+"chip_cpu_cpp_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/27 Testing: chip_compiler_test
+9/27 Test: chip_compiler_test
+Command: "C:/Program Files/Python312/python.exe" "C:/SourceCode/LasecSimul/engine/tests/chip_compiler_test.py"
+Directory: C:/SourceCode/LasecSimul/engine/build
+"chip_compiler_test" start time: Dec 21 00:13 E. South America Standard Time
+Output:
+----------------------------------------------------------
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.094s
+
+OK
+<end of output>
+Test time =   0.21 sec
+----------------------------------------------------------
+Test Passed.
+"chip_compiler_test" end time: Dec 21 00:13 E. South America Standard Time
+"chip_compiler_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/27 Testing: register_bank_test
+12/27 Test: register_bank_test
+Command: "C:/SourceCode/LasecSimul/engine/build/Release/register_bank_test.exe" "C:/SourceCode/LasecSimul/engine/build/chips/stm32f405.lqchip"
+Directory: C:/SourceCode/LasecSimul/engine/build
+"register_bank_test" start time: Dec 21 00:13 E. South America Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"register_bank_test" end time: Dec 21 00:13 E. South America Standard Time
+"register_bank_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/27 Testing: register_bank_v1_test
+13/27 Test: register_bank_v1_test
+Command: "C:/SourceCode/LasecSimul/engine/build/Release/register_bank_test.exe" "C:/SourceCode/LasecSimul/engine/build/chips/stm32f405-v1.lqchip"
+Directory: C:/SourceCode/LasecSimul/engine/build
+"register_bank_v1_test" start time: Dec 21 00:13 E. South America Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"register_bank_v1_test" end time: Dec 21 00:13 E. South America Standard Time
+"register_bank_v1_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/27 Testing: register_bank_v3_test
+14/27 Test: register_bank_v3_test
+Command: "C:/SourceCode/LasecSimul/engine/build/Release/register_bank_test.exe" "C:/SourceCode/LasecSimul/engine/build/chips/stm32f405-v3.lqchip"
+Directory: C:/SourceCode/LasecSimul/engine/build
+"register_bank_v3_test" start time: Dec 21 00:13 E. South America Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"register_bank_v3_test" end time: Dec 21 00:13 E. South America Standard Time
+"register_bank_v3_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/27 Testing: chip_memory_test
+15/27 Test: chip_memory_test
+Command: "C:/SourceCode/LasecSimul/engine/build/Release/chip_memory_test.exe" "C:/SourceCode/LasecSimul/engine/build/chips/stm32f405.lqchip"
+Directory: C:/SourceCode/LasecSimul/engine/build
+"chip_memory_test" start time: Dec 21 00:13 E. South America Standard Time
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"chip_memory_test" end time: Dec 21 00:13 E. South America Standard Time
+"chip_memory_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 21 00:13 E. South America Standard Time

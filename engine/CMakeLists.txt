@@ -30,7 +30,7 @@ add_custom_command(OUTPUT "${chip_image}"
           "${CMAKE_CURRENT_SOURCE_DIR}/chips/stm32f405.xml" --output "${chip_image}"
   DEPENDS ${chip_sources} tools/compile_chip.py VERBATIM)
 add_custom_target(chip_descriptors ALL DEPENDS "${chip_image}")
-add_library(lqemu_chip STATIC chips/src/chip.c)
+add_library(lqemu_chip STATIC chips/src/chip.c chips/src/chip_cpu.c)
 target_include_directories(lqemu_chip PUBLIC chips/include)
 add_executable(chip_image_test tests/chip_image_test.c)
 target_link_libraries(chip_image_test PRIVATE lqemu_chip)
@@ -44,6 +44,29 @@ add_custom_command(OUTPUT "${chip_image_v1}"
 add_custom_target(chip_descriptors_v1 ALL DEPENDS "${chip_image_v1}")
 add_dependencies(chip_image_test chip_descriptors_v1)
 add_test(NAME chip_image_v1_test COMMAND chip_image_test "${chip_image_v1}")
+set(chip_image_v3 "${CMAKE_CURRENT_BINARY_DIR}/chips/stm32f405-v3.lqchip")
+add_custom_command(OUTPUT "${chip_image_v3}"
+  COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/compile_chip.py"
+          "${CMAKE_CURRENT_SOURCE_DIR}/chips/stm32f405.xml" --format 3 --output "${chip_image_v3}"
+  DEPENDS ${chip_sources} tools/compile_chip.py VERBATIM)
+add_custom_target(chip_descriptors_v3 ALL DEPENDS "${chip_image_v3}")
+add_dependencies(chip_image_test chip_descriptors_v3)
+add_test(NAME chip_image_v3_test COMMAND chip_image_test "${chip_image_v3}")
+add_executable(chip_cpu_test tests/chip_cpu_test.c)
+target_link_libraries(chip_cpu_test PRIVATE lqemu_chip)
+add_dependencies(chip_cpu_test chip_descriptors chip_descriptors_v1 chip_descriptors_v3)
+add_test(NAME chip_cpu_test COMMAND chip_cpu_test "${chip_image_v1}" "${chip_image}" "${chip_image_v3}")
+# The library remains C11; exercise a Core-style caller when C++ is available.
+include(CheckLanguage)
+check_language(CXX)
+if(CMAKE_CXX_COMPILER)
+  enable_language(CXX)
+  add_executable(chip_cpu_cpp_test tests/chip_cpu_cpp_test.cpp)
+  set_property(TARGET chip_cpu_cpp_test PROPERTY CXX_STANDARD 11)
+  target_link_libraries(chip_cpu_cpp_test PRIVATE lqemu_chip)
+  add_dependencies(chip_cpu_cpp_test chip_descriptors_v3)
+  add_test(NAME chip_cpu_cpp_test COMMAND chip_cpu_cpp_test "${chip_image_v3}")
+endif()
 add_test(NAME chip_compiler_test COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/chip_compiler_test.py")
 
 # New MCU infrastructure: independent implementation, no QEMU headers/objects.
@@ -66,6 +89,8 @@ add_dependencies(register_bank_test chip_descriptors)
 add_test(NAME register_bank_test COMMAND register_bank_test "${chip_image}")
 add_dependencies(register_bank_test chip_descriptors_v1)
 add_test(NAME register_bank_v1_test COMMAND register_bank_test "${chip_image_v1}")
+add_dependencies(register_bank_test chip_descriptors_v3)
+add_test(NAME register_bank_v3_test COMMAND register_bank_test "${chip_image_v3}")
 add_library(lqemu_chip_memory STATIC core/src/chip_memory.c)
 target_link_libraries(lqemu_chip_memory PUBLIC lqemu_memory lqemu_chip)
 add_executable(chip_memory_test tests/chip_memory_test.c)

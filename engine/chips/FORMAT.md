@@ -1,14 +1,16 @@
-# Compiled chip images, versions 1 and 2
+# Compiled chip images, versions 1, 2 and 3
 
 `compile_chip.py` resolves XML inheritance and validates the complete device.
 The runtime C reader needs only an immutable binary image. All words are unsigned
 32-bit little-endian values; no native C structs or host pointers are serialized.
 
-The compiler emits version 2 by default; `--format 1` emits the earlier layout
-only when all register side-effect masks are zero. The reader accepts both.
-XML schema version remains 1: the new register attributes are optional.
+The compiler retains version 2 by default for existing integrations. `--format 1`
+emits the earlier layout only when all register side-effect masks are zero.
+`--format 3` adds explicit CPU interrupt-priority metadata; the reader accepts
+all three. XML schema version remains 1: the extra attributes are optional.
 
-The 32-byte header contains an eight-byte magic `LQCHIP1\0` or `LQCHIP2\0`, matching version 1 or 2, then version, total
+The 32-byte header contains an eight-byte magic `LQCHIP1\0`, `LQCHIP2\0` or
+`LQCHIP3\0`, matching its version, then version, total
 byte length, section count (10), string-table offset, string-table byte length,
 and the chip name's string offset. The directory has ten 16-byte records:
 section number, stride, byte offset, record count. Sections are contiguous in
@@ -18,7 +20,8 @@ are zero-based row indices; `0xffffffff` means absent.
 
 | Section | Fields in each record |
 |---|---|
-| 1 CPU | model string, architecture string, reset Hz, external IRQ count |
+| 1 CPU (v1/v2: 4 words) | model string, architecture string, reset Hz, external IRQ count |
+| 1 CPU (v3: 5 words) | the same four words, then implemented interrupt-priority bits |
 | 2 memory | name string, base, size, permissions, kind, alias target |
 | 3 clock | name string, parent clock, reset Hz, multiplier, divisor |
 | 4 peripheral | name string, IP string, version string, base, size, clock |
@@ -26,7 +29,7 @@ are zero-based row indices; `0xffffffff` means absent.
 | 6 DMA | peripheral, request string, controller peripheral, stream, channel |
 | 7 pin | pad name string, AF, peripheral, signal string |
 | 8 register (v1: 7 words) | peripheral, name string, offset, width in bits, reset, permissions, writable mask |
-| 8 register (v2: 10 words) | the same seven words, then W1C mask, W1S mask, read-clear mask |
+| 8 register (v2/v3: 10 words) | the same seven words, then W1C mask, W1S mask, read-clear mask |
 | 9 parameter | peripheral, name string, integer value |
 | 10 source | path string, license note string, SHA256 string |
 
@@ -42,6 +45,20 @@ width. The binary reader rechecks these rules independently of the compiler.
 The register bank passes these masks to the MCU memory engine: byte/halfword
 accesses affect only their selected bit lanes. Format-1 banks use zero side-effect
 masks. Reset restores the declared reset value without applying write semantics.
+
+CPU XML `priority-bits` is optional, in 0..8. Zero means unspecified, not a
+hardware default. Formats 1/2 cannot encode it and retain their four-word CPU
+record; consumers needing explicit topology must request v3 and reject missing
+metadata. `lq_chip_cpu_config()` validates the complete image, copies bounded
+model/architecture strings and numeric values into owned storage, and preserves
+output on refusal. It reports zero priority bits for older formats.
+
+The Cortex-M4F descriptor uses the owned CPU API model name `cortex-m4f`, not a
+QOM type. The experimental ARM bootstrap maps only that supported profile plus
+`armv7em` to its native implementation and validates native limits before any
+graph mutation. Other profiles cannot name arbitrary native classes. This
+constructs the CPU/core-device graph; it does not implement described MCU
+peripherals, public engine lifecycle or a complete chip by itself.
 
 An override replaces an entire named inherited item. `remove="true"` removes an
 inherited item; dangling references fail validation. Peripheral children describe

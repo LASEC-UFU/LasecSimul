@@ -904,3 +904,21 @@ regressões nativa/CPU-only, com fontes exatas congeladas. Oito bytes de ticket
 diagnóstico são normalizados no oráculo v3 de mesma época; nenhum campo
 funcional é ignorado. Fila inteira, demais produtores/serviços, rollback,
 tabela pública e integração por descritor continuam fora deste aceite.
+
+`arm_core_chip.c/.h` acrescenta a configuração do bootstrap por imagem de chip
+v3: modelo próprio `cortex-m4f`, arquitetura `armv7em`, frequência de reset,
+IRQs externas e prioridade explícita. A cópia genérica em `lqemu/chip_cpu.h`
+não retém ponteiros do descritor. A ponte só publica um plano aceito; entradas
+malformadas, modelo não suportado, topologia ausente ou limites nativos
+incompatíveis não alteram o grafo. v1/v2 não carregam prioridade e são recusados
+por esta construção, embora o leitor genérico continue aceitando-os.
+
+`--chip-config --restore-core --release-runtime` usa o descritor de referência
+na CPU real. `--chip-profile variant --release-runtime` gera uma variante
+sintética de 8 MHz/128 IRQs/5 bits e verifica objetos nativos, instruções e
+MMIO no período correspondente. Ela não representa um novo MCU de produção.
+O builder isola o leitor novo com prefixo de símbolos, pois o TLB retido já
+embute o leitor anterior. As fontes dos dois consumidores não são misturadas
+nem se modifica a base aceita. `analyze_arm_core_profile.py` confere os dois
+perfis, dois relógios, cinco controles e o log standalone C/C++. Ainda não há
+registro `tcg-arm` ou criação/destruição pela API pública.

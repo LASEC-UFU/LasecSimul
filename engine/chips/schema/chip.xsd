@@ -6,6 +6,7 @@
   <xs:complexType name="cpu">
     <xs:attribute name="model" type="text" use="required"/><xs:attribute name="architecture" type="text" use="required"/>
     <xs:attribute name="reset-hz" type="text" use="required"/><xs:attribute name="irq-lines" type="text" use="required"/>
+    <xs:attribute name="priority-bits" type="text"/>
   </xs:complexType>
   <xs:complexType name="clock">
     <xs:attribute name="name" type="text" use="required"/><xs:attribute name="reset-hz" type="text"/>

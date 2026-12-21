@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "tests": 10,
+  "ownedCpuChecks": 30520,
+  "cppLinkPassed": true,
+  "log": "engine\\integration\\qemu-static\\results\\2026-12-21-arm-core-profile-standalone.log",
+  "logSha256": "4b29126d7a5cde4c639e1bc02bcc9734e17daed2bfacb5d11856161717b0ff6b",
+  "sourcesObservedAfterRun": {
+    "engine\\CMakeLists.txt": "a06e2bbbbef1bbe9d9b96c92fade73b3e7cf82aecfc9d3c13359a41d524567b1",
+    "engine\\chips\\schema\\chip.xsd": "2fd75ecef9994b66bffadb19eb108383b98cf489b16b365dfb25846decca2d4d",
+    "engine\\tests\\chip_cpu_test.c": "04b3cb04198ff803533aad54c29efb0e82c919b8e0274bc0b9744c8d89ceaf81",
+    "engine\\tests\\chip_cpu_cpp_test.cpp": "becb220b2131aa95ca0dc60e992d7239689977d000282c96e63ee09bf8514fb7",
+    "engine\\tests\\chip_image_test.c": "cb19b56e67cc8da66e87b8a1e1d0efd1c860145e6e363f37ddc074aaf6c0c8c4",
+    "engine\\tests\\chip_compiler_test.py": "ddf701c3c3a37f405baccdb591a2b3327f26cbcbea2caf2b34c736259fe66669",
+    "engine\\tests\\register_bank_test.c": "f8e1ea86941eceedc2d05f86303bf737175e58f449c59a36016128046a33ae17"
+  },
+  "binaries": {
+    "engine\\build\\Release\\chip_cpu_test.exe": "afe3420bd563e36a9c9f1a77e99f22376cf5d3e821c4e1bba96a230c01e6d75d",
+    "engine\\build\\Release\\chip_cpu_cpp_test.exe": "5efdbcb2b4cae9b59b274293de5a933e9b0ce94c34f79af9529d964726fa1453",
+    "engine\\build\\Release\\chip_image_test.exe": "e1bccb224f1a3cb8eb5a7e7dbd53a6b44fd471b4cd3cbfc14f9548c392cd2ec1",
+    "engine\\build\\Release\\register_bank_test.exe": "3e2da5823e632a6439c4054cc9f59f246e407b128093f29434939f710d151df7",
+    "engine\\build\\Release\\chip_memory_test.exe": "c385874a07e700bdd82afb1ab6e04a2c827d0df8f34efa59d3f7a9f087d1783a"
+  },
+  "command": [
+    "ctest",
+    "--test-dir",
+    "engine/build",
+    "-C",
+    "Release",
+    "--output-on-failure",
+    "-R",
+    "chip_|register_bank"
+  ],
+  "scope": "Observed CTest log and executable/source hashes after the MSVC standalone run; not a before-build source freeze. Native campaign separately freezes shared C/descriptor sources before compilation."
+}

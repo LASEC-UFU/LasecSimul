@@ -46,6 +46,8 @@ static bool owned_mappings;
 static bool restore_cpu;
 static bool restore_state;
 static bool restore_core;
+static bool chip_config;
+static uint64_t model_period_ps=62500;
 static bool snapshot_bound;
 static int64_t state_shift_ps;
 static Object *pinned_mapping;
@@ -362,7 +364,7 @@ static void access_time(uint64_t cycle, bool write)
     CHECK(cycle==expected);
     uint64_t absolute = (phase==2 ? 9 : 0) + cycle + 1;
     int64_t now = icount_cpu_time_ns(current_cpu);
-    CHECK(now==origin+(int64_t)((absolute*62500+(restore_state && phase==2?state_shift_ps:0))/1000));
+    CHECK(now==origin+(int64_t)((absolute*model_period_ps+(restore_state && phase==2?state_shift_ps:0))/1000));
     printf("ARM core MMIO: phase=%u write=%u cycle=%" PRIu64 " ns=%" PRId64 "\n",phase,write,cycle,now-origin);
 }
 static uint32_t read_host(void *o, uint32_t address, unsigned size, uint64_t cycle, LqMmioResult *result)
@@ -384,6 +386,7 @@ static void queued_work(CPUState *cpu, run_on_cpu_data data)
 #include "tcg-arm-bound-snapshot-test.inc"
 #include "tcg-arm-restore-state-test.inc"
 #include "tcg-arm-restore-core-test.inc"
+#include "tcg-arm-chip-config-test.inc"
 static void *foreign_quiesce(void *opaque)
 {
     bql_lock();
@@ -510,11 +513,13 @@ static void board_init(MachineState *machine)
 {
     CHECK(!first_cpu && bql_locked());
     LqTcgArmCoreConfig cfg={"cortex-m4f",16000000,96,4};
+    if(chip_config) chip_profile_plan(&cfg);
     Error *error=NULL;
     LqTcgArmCore *fresh=lq_tcg_arm_core_new(OBJECT(machine),"rejected",&error);
     CHECK(fresh && !error && !lq_tcg_arm_core_cpu(fresh));
     CHECK(!lq_tcg_arm_core_new(OBJECT(machine),"rejected",&error) && error);
     error_free(error);error=NULL;
+    if(chip_config) chip_profile_refusals(fresh);
     for (unsigned i=0;i<5;++i) {
         LqTcgArmCoreConfig invalid=cfg;
         if(i==0) invalid.model="unknown";
@@ -544,12 +549,17 @@ static void board_init(MachineState *machine)
         memory_region_add_subregion(lq_tcg_arm_core_memory(core),0x20000000,&ram);
         CHECK(lq_tcg_arm_core_discard_unrealized(core)==-EBUSY);
     }
-    CHECK(lq_tcg_arm_core_realize(core,&cfg,&error)==0 && !error);
+    if(chip_config) CHECK(lq_tcg_arm_core_realize_image(core,chip_profile_image,sizeof(chip_profile_image),&error)==0 && !error);
+    else CHECK(lq_tcg_arm_core_realize(core,&cfg,&error)==0 && !error);
     CPUState *cpu=lq_tcg_arm_core_cpu(core);
     CHECK(cpu && first_cpu==cpu && !CPU_NEXT(cpu));
     CHECK(!strcmp(object_get_typename(OBJECT(cpu)),ARM_CPU_TYPE_NAME("cortex-m4")));
-    CHECK(clock_get_hz(lq_tcg_arm_core_clock(core))==16000000);
-    CHECK(ARM_CPU(cpu)->env.nvic->num_irq==112 && ARM_CPU(cpu)->env.nvic->num_prio_bits==4);
+    uint64_t expected_hz=chip_config ? chip_expected.reset_hz : cfg.clock_hz;
+    unsigned expected_irqs=chip_config ? chip_expected.external_irqs : cfg.external_irqs;
+    unsigned expected_priority=chip_config ? chip_expected.priority_bits : cfg.priority_bits;
+    CHECK(clock_get_hz(lq_tcg_arm_core_clock(core))==expected_hz);
+    CHECK(ARM_CPU(cpu)->env.nvic->num_irq==expected_irqs+16 && ARM_CPU(cpu)->env.nvic->num_prio_bits==expected_priority);
+    if(chip_config) printf("ARM core chip profile: format=3 hz=%" PRIu64 " irqs=%u priority=%u board=0\n",expected_hz,expected_irqs,expected_priority);
     CHECK(ARM_CPU(cpu)->env.regs[15]==(owned_mappings?0:0x100) &&
           ARM_CPU(cpu)->env.regs[13]==(owned_mappings?0:0x2001f000));
     CHECK(lq_tcg_arm_core_discard_unrealized(core)==-EBUSY);
@@ -820,6 +830,8 @@ int main(int argc,char **argv)
     restore_state=state && !strcmp(state,"1");
     const char *core_restore=getenv("LASECSIMUL_LQEMU_CORE_RESTORE_CORE");
     restore_core=core_restore && !strcmp(core_restore,"1");
+    const char *descriptor=getenv("LASECSIMUL_LQEMU_CORE_CHIP_CONFIG");
+    chip_config=descriptor && !strcmp(descriptor,"1");
     const char *bound=getenv("LASECSIMUL_LQEMU_CORE_SNAPSHOT_BOUND");
     snapshot_bound=bound && !strcmp(bound,"1");
     if(owner_fiber) return run_owner_fiber(argc,argv);

@@ -91,7 +91,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 2 | interface de CPU | API e conformidade feitas; o adaptador do TCG vem com a etapa 4 |
 | 3 | eliminar processamento ocioso (P1, P2, P3) e o custo de sincronizar o tempo | feita: aceite completo passou, QEMU promovido no ramo |
 | 4 | integração como biblioteca (P5, quatro modelos de execução) | em andamento: modelo da thread de simulação medido; substituições/exclusões auditadas e controle MCU próprio experimentais; dependências e teardown completos pendentes |
-| 5 | descritores XML (STM32F405, depois F401) | em andamento: XML, compilador e leitor binário; importação de registradores pendente |
+| 5 | descritores XML (STM32F405, depois F401) | em andamento: XML, compilador, leitor binário e construção privada da CPU por metadados v3; importação de registradores pendente |
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
@@ -8259,3 +8259,67 @@ recriação, tabela/backend públicos e integração do MCU por descritor no Cor
 continuam necessários. Também permanecem as demais etapas originais, as
 **247 pendências de auditoria** e os aceites globais **1,00x a 3,00x/Livre** para
 MCU/FPGA/CLP. Não há promoção para produção nem declaração de conclusão global.
+
+### 21/12/2026 — parâmetros da CPU por descritor, antes da criação pública
+
+A construção privada ainda recebia modelo, frequência, quantidade de IRQs e
+bits de prioridade fixados pelo chamador de teste. `arm_core_chip.c/.h` agora
+validam esses dados de uma imagem compilada e os aplicam à CPU/core devices
+reais. O arquivo não fornece um nome QOM arbitrário: somente o perfil próprio
+`cortex-m4f` com arquitetura `armv7em` é mapeado à implementação suportada.
+O descritor `cortex-m4f.xml` usa esse nome da API própria e declara quatro
+bits de prioridade, em vez de depender de uma constante oculta no bootstrap.
+
+O **formato de chip v3** acrescenta um quinto word ao registro CPU, com
+`priority-bits`. O leitor C aceita v1/v2/v3; registradores v3 mantêm o layout
+de dez words do v2. O compilador conserva **v2 como padrão** para integrações
+anteriores e oferece `--format 3` explicitamente. v1/v2 continuam com quatro
+words CPU e não transportam a prioridade. Zero significa metadado ausente,
+nunca um valor de hardware presumido. A construção nativa nova recusa essas
+imagens antigas e perfis incompletos; os outros consumidores anteriores
+continuam podendo lê-las.
+
+`lq_chip_cpu_config()` valida a imagem inteira e copia strings limitadas e
+números para armazenamento próprio, sem alocação, XML ou ponteiros retidos.
+A ponte nativa verifica modelo/arquitetura e limites do NVIC antes de alterar
+o grafo. Recusas preservam a saída e deixam o objeto fresh descartável.
+O esquema XSD permite o atributo opcional; o compilador/leitor revalidam seus
+limites numéricos. Os quatro XMLs da hierarquia passaram também pela validação
+de esquema do .NET. A API do leitor tem linkage C para consumidores C++.
+
+A primeira tentativa de link revelou que o objeto TLB da base aceita já
+embute uma cópia anterior do leitor próprio v2. O novo consumidor de perfil
+é compilado com prefixo de símbolos `lq_tcg_profile_chip_`; o leitor antigo
+permanece intacto. Não se permite definição duplicada nem se substitui o TLB
+para contornar o conflito. O mapa de link confere a presença separada dos
+dois leitores. As tentativas de link falharam antes de executar o ensaio;
+não são apresentadas como observações de runtime com fontes congeladas.
+
+O perfil de referência cria a CPU com **16 MHz, 96 IRQs externas e 4 bits** e
+passa a restauração v3 com binding Core e o encerramento completo anteriores.
+Uma **variante sintética**, criada apenas para testar os parâmetros, usa
+**8 MHz, 128 IRQs e 5 bits**, sem código nativo novo. A frequência e os campos
+do NVIC são conferidos nos objetos reais. A execução das mesmas 15 instruções
+sem replay passa com MMIO em **500/625/1.625/1.750 ns**, conforme os ciclos a
+8 MHz. Ela não é um segundo STM32 ou um modelo de chip validado. Alterar esse
+clock nominal de teste também não implementa os fatores de velocidade do
+produto: estes continuam separados do tempo virtual dos dispositivos.
+
+`arm-core-profile-campaign.json`, conferido por `analyze_arm_core_profile.py`,
+registra **10.502/10.496 verificações** no perfil de referência em legado/racional
+e **10.306 por modo** na variante. Cinco controles são detectados nos dois
+relógios: fixar clock, IRQs ou prioridade, aceitar formato sem topologia e
+alterar o grafo antes da validação. Os dez testes standalone passam, incluindo
+**30.520 verificações** de cópia/truncamento dos três formatos e uma chamada
+C++ ligada à biblioteca C real. O log CTest é preservado com hashes observados
+após o ensaio; não é anunciado como congelamento pré-compilação. A campanha
+nativa congela fontes, XMLs originais/gerados e imagens antes de compilar, e
+preserva separadamente as observações anteriores ao guard de linkage C++.
+
+**Continua pendente:** registrar o backend TCG completo na tabela pública,
+conduzir seu create/destroy pelo runtime, rollback/recriação, construção do
+MCU e periféricos por descritor, SVD e o segundo chip real. Este passo fornece
+os parâmetros ao bootstrap privado; não expõe um create público parcial nem
+declara a etapa 9 concluída. A base aceita e os binários de produção permanecem
+iguais, assim como as **247 pendências de auditoria** e os aceites globais de
+**1,00x a 3,00x/Livre para MCU/FPGA/CLP**.
