@@ -38,11 +38,13 @@
     "src/ui/webview/blockLibrary/**/*.ts",
     "src/ui/webview/lab/**/*.ts",
     "src/ui/webview/scope/**/*.ts",
+    "src/ui/webview/electrical/**/*.ts",
     "src/ui/webview/controlDesigner/**/*.ts",
     "src/ui/webview/ident/**/*.ts"
   ],
   "exclude": [
     "src/ui/webview/scope/**/*.test.ts",
+    "src/ui/webview/electrical/**/*.test.ts",
     "src/ui/webview/lab/**/*.test.ts",
     "src/ui/webview/controlDesigner/**/*.test.ts",
     "src/ui/webview/blockLibrary/**/*.test.ts"

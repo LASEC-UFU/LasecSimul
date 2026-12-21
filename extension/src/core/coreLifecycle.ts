@@ -1,3 +1,5 @@
+import { decodeInstrumentHistory as decodeHistory } from "./instrumentHistoryDecoder";
+export { legacyMasksToVectorHistory } from "./instrumentHistoryDecoder";
 import { workspaceForCore } from "../project/modelWorkspace";
 import * as vscode from "vscode";
 import { PidTuningPanel } from "../ui/panels/PidTuningPanel";
@@ -526,140 +528,7 @@ export function decodeComponentReadout(typeId: string, state: Buffer): Component
  * um lado sem o outro quebra silenciosamente (offsets batem por construção, não por validação em
  * runtime). Fallback legado preserva o comportamento de sempre pra typeId sem readoutFormat. */
 export function decodeInstrumentHistory(typeId: string, state: Buffer): InstrumentHistoryPayload["oscope"] | InstrumentHistoryPayload["logic"] | undefined {
-  const readoutFormat = findCatalogEntry(typeId)?.readoutFormat;
-  if (readoutFormat?.kind === "channelHistory") {
-    const headerBytes = readoutFormat.channels * 8;
-    if (state.length < headerBytes + 4) return undefined;
-    const sampleCount = state.readUInt32LE(headerBytes);
-    const channels: Array<{ timestampsNs: number[]; values: number[] }> = [];
-    let offset = headerBytes + 4;
-    for (let channel = 0; channel < readoutFormat.channels; channel++) {
-      const timestampsNs: number[] = [];
-      const values: number[] = [];
-      for (let i = 0; i < sampleCount; i++) {
-        timestampsNs.push(Number(state.readBigUInt64LE(offset)));
-        values.push(state.readDoubleLE(offset + 8));
-        offset += 16;
-      }
-      channels.push({ timestampsNs, values });
-    }
-    return { channels };
-  }
-  if (readoutFormat?.kind === "bitmaskHistory") {
-    if (state.length < 8) return undefined;
-    const sampleCount = state.readUInt32LE(4);
-    const timestampsNs: number[] = [];
-    const masks: number[] = [];
-    let offset = 8;
-    for (let i = 0; i < sampleCount; i++) {
-      timestampsNs.push(Number(state.readBigUInt64LE(offset)));
-      masks.push(state.readUInt32LE(offset + 8));
-      offset += 12;
-    }
-    return legacyMasksToVectorHistory(timestampsNs, masks, readoutFormat.channels);
-  }
-  if (readoutFormat?.kind === "vectorHistory") {
-    // LA V2: latest legacy mask, magic/version/count, descritores variáveis e amostras uint64.
-    // Todos os acessos são precedidos por bounds checks: estado vindo de plugin/Core incompatível
-    // falha fechado em vez de deslocar offsets e fabricar canais.
-    const magic = 0x3256414c;
-    if (state.length < 12 || state.readUInt32LE(4) !== magic || state.readUInt16LE(8) !== 2) return undefined;
-    const channelCount = state.readUInt16LE(10);
-    if (channelCount > 32) return undefined;
-    let offset = 12;
-    const channels: NonNullable<InstrumentHistoryPayload["logic"]>["channels"] = [];
-    const readU16 = (): number | undefined => {
-      if (offset + 2 > state.length) return undefined;
-      const value = state.readUInt16LE(offset); offset += 2; return value;
-    };
-    for (let channel = 0; channel < channelCount; channel++) {
-      const idLength = readU16();
-      const labelLength = readU16();
-      const sourceLength = readU16();
-      const width = readU16();
-      const msb = readU16();
-      const lsb = readU16();
-      if ([idLength, labelLength, sourceLength, width, msb, lsb].some((v) => v === undefined) || offset + 2 > state.length) return undefined;
-      const kindByte = state.readUInt8(offset); offset += 2; // kind + reserved
-      const textBytes = idLength! + labelLength! + sourceLength!;
-      if (offset + textBytes > state.length || width! < 1 || width! > 64) return undefined;
-      const channelId = state.toString("utf8", offset, offset + idLength!); offset += idLength!;
-      const label = state.toString("utf8", offset, offset + labelLength!); offset += labelLength!;
-      const source = state.toString("utf8", offset, offset + sourceLength!); offset += sourceLength!;
-      channels.push({
-        channelId, label, source, width: width!, msb: msb!, lsb: lsb!,
-        kind: kindByte === 0 ? "analog" : kindByte === 1 ? "digital" : "unsigned",
-      });
-    }
-    if (offset + 4 > state.length) return undefined;
-    const sampleCount = state.readUInt32LE(offset); offset += 4;
-    const packedWidths = channels.map((channel) => Math.max(1, Math.ceil(channel.width / 8)));
-    const bytesPerSample = 8 + packedWidths.reduce((sum, width) => sum + width, 0);
-    if (sampleCount > 1_000_000 || offset + sampleCount * bytesPerSample > state.length) return undefined;
-    const timestampsNs: number[] = [];
-    const values: string[][] = [];
-    for (let sample = 0; sample < sampleCount; sample++) {
-      timestampsNs.push(Number(state.readBigUInt64LE(offset))); offset += 8;
-      const row: string[] = [];
-      for (let channel = 0; channel < channelCount; channel++) {
-        let value = 0n;
-        for (let byte = 0; byte < packedWidths[channel]!; byte++) value |= BigInt(state.readUInt8(offset++)) << BigInt(byte * 8);
-        row.push(value.toString(10));
-      }
-      values.push(row);
-    }
-    return { formatVersion: 2, channels, timestampsNs, values };
-  }
-  // Fallback legado -- typeId sem readoutFormat no catálogo ainda.
-  if (typeId === "meters.oscope") {
-    if (state.length < 36) return undefined;
-    const sampleCount = state.readUInt32LE(32);
-    const channels: Array<{ timestampsNs: number[]; values: number[] }> = [];
-    let offset = 36;
-    for (let channel = 0; channel < 4; channel++) {
-      const timestampsNs: number[] = [];
-      const values: number[] = [];
-      for (let i = 0; i < sampleCount; i++) {
-        timestampsNs.push(Number(state.readBigUInt64LE(offset)));
-        values.push(state.readDoubleLE(offset + 8));
-        offset += 16;
-      }
-      channels.push({ timestampsNs, values });
-    }
-    return { channels };
-  }
-  if (typeId === "meters.logic_analyzer") {
-    if (state.length < 8) return undefined;
-    const sampleCount = state.readUInt32LE(4);
-    const timestampsNs: number[] = [];
-    const masks: number[] = [];
-    let offset = 8;
-    for (let i = 0; i < sampleCount; i++) {
-      timestampsNs.push(Number(state.readBigUInt64LE(offset)));
-      masks.push(state.readUInt32LE(offset + 8));
-      offset += 12;
-    }
-    return legacyMasksToVectorHistory(timestampsNs, masks, 8);
-  }
-  return undefined;
-}
-
-export function legacyMasksToVectorHistory(timestampsNs: number[], masks: number[], width = 8): NonNullable<InstrumentHistoryPayload["logic"]> {
-  const safeWidth = Math.max(1, Math.min(32, Math.trunc(width)));
-  return {
-    formatVersion: 2,
-    channels: Array.from({ length: safeWidth }, (_, index) => ({
-      channelId: `D${index}`,
-      label: `D${index}`,
-      source: `@self.${index + 1}`,
-      kind: "digital" as const,
-      width: 1,
-      msb: 0,
-      lsb: 0,
-    })),
-    timestampsNs: [...timestampsNs],
-    values: masks.map((mask) => Array.from({ length: safeWidth }, (_, bit) => String((mask >>> bit) & 1))),
-  };
+  return decodeHistory(typeId, state, findCatalogEntry(typeId)?.readoutFormat);
 }
 
 const instrumentHistoryRequestsInFlight = new Set<string>();
@@ -669,11 +538,9 @@ function deliverInstrumentHistory(payload: InstrumentHistoryPayload): void {
   state.schematicPanel?.postMessage({ version: 1, type: "instrumentHistory", ...payload });
 }
 
-/** Histórico real de um instrumento, para a tela pequena no canvas (`origin: "webview"`) e para a
- * janela "Expande" (`origin: "panel"`). Igual ao SimulIDE, as duas telas mostram o mesmo buffer:
- * com a janela aberta só ela pede (no ritmo dela, e a pausa dela congela as duas) e cada lote vai para
- * as duas; fechada, a tela pequena pede o seu. Os dois lados juntam lotes sem repetir amostra
- * (`mergeScopeHistory`), então pedidos cruzados nunca duplicam pontos. */
+/** Native floating instruments use sealed sequence pages and processed receipts;
+ * their canvas preview receives each processed page. Drawing pause does not pause
+ * acquisition. The compact canvas and plugin instruments retain the legacy read path. */
 export async function sendInstrumentHistory(componentId: string, sinceNs?: number, origin: "webview" | "panel" = "webview"): Promise<void> {
   if (!state.coreClient || !state.schematicPanel) return;
   if (origin === "webview" && ElectricalInstrumentPanel.has(componentId)) return;
@@ -687,6 +554,18 @@ export async function sendInstrumentHistory(componentId: string, sinceNs?: numbe
   if (!coreId) return;
   instrumentHistoryRequestsInFlight.add(componentId);
   try {
+    const client = state.coreClient;
+    if (origin === "panel" && (component.typeId === "meters.oscope" || component.typeId === "meters.logic_analyzer")) {
+      await ElectricalInstrumentPanel.readNativeHistory(componentId, client, coreId, (chunk) => {
+        const decoded = decodeInstrumentHistory(component.typeId, chunk.state);
+        if (!decoded) return undefined;
+        return chunk.kind === "channelHistory" ? { componentId, oscope: decoded as InstrumentHistoryPayload["oscope"] } :
+          { componentId, logic: decoded as InstrumentHistoryPayload["logic"] };
+      }, () => state.coreClient === client && coreInstanceIdByComponentId.get(componentId) === coreId,
+      (batch) => state.schematicPanel?.postMessage({ version: 1, type: "instrumentHistory", ...batch.payload, append: !batch.reset }),
+      state.simulationStatus !== "stopped" && !stopOperationPending);
+      return;
+    }
     const readoutFormat = findCatalogEntry(component.typeId)?.readoutFormat;
     // Janela do Oscope por deltas: com o último instante que a Webview já tem, o Core manda só o que é
     // novo (antes: até 4 × 512 amostras em hex a cada quadro). Relógio que voltou = histórico inteiro.
@@ -1689,6 +1568,9 @@ async function rebuildCoreFromSchematicStateNow(options: { alreadyStopped?: bool
     absoluteTolerance: simulation.get("absoluteTolerance", 1e-9),
   });
 
+  // Native rings disappear with their component instances. Retain their final
+  // pages first; a slow/hidden browser must not hold up Stop or lose its tail.
+  await ElectricalInstrumentPanel.freezeNativeHistories(state.coreClient);
   const existingInstanceIds = [...coreInstanceIdByComponentId.values()];
   for (const instanceId of existingInstanceIds) {
     try {

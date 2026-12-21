@@ -1,0 +1,22 @@
+[
+  {
+    "profile": "desktop",
+    "test": "electrical",
+    "exitCode": 0
+  },
+  {
+    "profile": "desktop",
+    "test": "cursor",
+    "exitCode": 0
+  },
+  {
+    "profile": "shared-host",
+    "test": "electrical",
+    "exitCode": 0
+  },
+  {
+    "profile": "shared-host",
+    "test": "cursor",
+    "exitCode": 0
+  }
+]

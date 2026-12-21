@@ -8821,3 +8821,73 @@ Continuam pendentes o limite de avanço antes da sobrescrita, a adesão durante
 uma execução com orçamento de MCU já concedido, lotes extensos de fio e os
 cenários mistos com os instrumentos ativos. Não há novo aceite de taxa
 sustentada, áudio/DMA, integração pública TCG ou licenciamento nesta alteração.
+
+### 21/12/2026 — painel elétrico com cursor confirmado e retenção após Stop
+
+As janelas flutuantes dos instrumentos nativos agora usam
+`getInstrumentHistory`, com páginas de até 1.024 linhas fechadas. Cada captura
+tem UUID próprio e cada lote tem geração, faixa de sequência e identificador.
+O host mantém um lote pendente: sucesso em `postMessage` não avança o cursor.
+Somente `historyProcessed`, emitido depois de a Webview validar e armazenar
+as linhas, libera a próxima página. Reenvios usam o mesmo lote; recibos
+antigos, de outra captura ou com outro limite não consomem dados novos.
+
+O buffer do painel conserva as linhas da captura sem o corte silencioso de
+4.096 amostras do caminho anterior. Congelar o gráfico suspende o desenho,
+mantendo aquisição e confirmações. A renderização pode juntar atualizações
+em um frame; os dados armazenados não são reduzidos por isso. A prévia do
+canvas recebe cada página processada. Plugins e o canvas sem janela
+flutuante continuam no caminho legado.
+
+No LogicAnalyzer, os valores continuam decimais textuais até a exportação.
+O desenho do barramento e do bit baixo também usam o valor inteiro, sem
+passar por double para extrair bits. O teste da janela confere o valor
+`0x8000000000000001`, os bits 63 e 0 no VCD, nomes de canais e separadores
+de linhas reais no CSV/VCD. Antes da primeira solução, o analisador ainda
+não tem descritores; o fluxo espera essa aquisição em vez de confirmar um
+layout vazio como se fosse definitivo. O decoder reconhece LAV2 pelo
+cabeçalho quando o catálogo ainda não chegou, além de validar limites de
+leitura. A observação negativa arquivada falhava nos dois perfis justamente
+nesse caso, tentando ler o formato antigo além do buffer.
+
+**Stop também reconstruía as instâncias do Core.** Por isso, fechar a cauda
+nativa não bastava: a reconstrução podia apagá-la antes da próxima consulta.
+Agora, antes de remover componentes, o host copia as páginas finais dos
+consumidores ativos. Essa cópia é limitada pelo ring nativo, preserva o lote
+que já estava pendente e espera apenas leituras IPC, sem esperar o recibo
+da janela. O fluxo continua servindo a cópia após a remoção da instância.
+Enquanto Stop está pendente ou a simulação permanece parada, o painel não
+se liga prematuramente à instância reconstruída. Um novo Run abre outra
+captura, inclusive se o identificador nativo for reutilizado. Fechar/reabrir
+ou recarregar a janela também inicia outra captura.
+
+`arm-core-electrical-panel-final-campaign.json` e `analyze_electrical_panel.py`
+vinculam fontes congeladas, módulos emitidos, HTML e o servidor Core nativo
+arquivado. Os testes incluem o adaptador real do painel e o script HTML em
+VM com DOM simulado, além de IPC com processo Core real; não equivalem a
+um aceite visual manual no VS Code. O teste do buffer retém 9.216 linhas e
+confere rejeição sem alterar os dados anteriores. O teste nativo atravessa
+decoder, fluxo e buffer, reenvia lotes, lê a cauda final, reinicia em t=0 e
+remove os componentes antes da última confirmação.
+
+A revisão final passou **doze suítes JS**, os testes de fluxo elétrico e
+cursor nativo nos dois perfis de recursos e os seis casos do Scope. A
+regressão de cursor também manteve 80 leituras coerentes em pausa e os seis
+modos de velocidade por perfil. O relatório confere **961 entradas
+congeladas e 37 artefatos arquivados**, incluindo HTML e o servidor nativo
+reutilizado da campanha anterior. As **491 entradas nativas/fixtures**
+permanecem iguais às desse servidor, assim como os cinco hashes preservados
+de produção/aceite. Não houve recompilação nem alteração do backend nativo
+nesta campanha.
+
+O caminho novo requer um Core compilado com `getInstrumentHistory`; o aceite
+e a promoção do executável de produção continuam pendentes.
+
+**Ainda falta impedir a sobrescrita na origem.** O recibo desta alteração
+avança o cursor de leitura do painel; não é ACK de retenção do Core. Uma
+lacuna interrompe o fluxo e fica visível, sem fabricar linhas nem avançar
+silenciosamente. O armazenamento contínuo da Webview ainda cresce em memória;
+faltam orçamento/armazenamento durável e política explícita de gravação.
+O limite de avanço e os produtores, adesão durante orçamento MCU já concedido,
+cenários mistos com instrumentos ativos, escoamento entre capturas e os
+aceites de taxa sustentada, áudio/DMA, TCG público e licenças continuam abertos.

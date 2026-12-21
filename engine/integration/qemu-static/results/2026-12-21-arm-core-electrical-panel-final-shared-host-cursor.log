@@ -1,0 +1,14 @@
+INSTRUMENT_INITIAL analogRows=6 digitalSealedRows=5 liveTail=1 values=1
+INSTRUMENT_STOP finalTail=1 bytesStable=1 duplicateStop=1 cursorDrain=1
+INSTRUMENT_CURSOR kind=channelHistory zero=1 sealed=1 caughtUpReset=1 lost=1817 accounted=1
+INSTRUMENT_CURSOR kind=vectorHistory zero=1 sealed=1 caughtUpReset=1 lost=8985 accounted=1
+INSTRUMENT_BUDGET profile=shared-host bytes=1046838 paged=1 ownerSnapshot=1
+INSTRUMENT_ASYNC frames=40 coherent=1 paused=1
+INSTRUMENT_LIVE profile=shared-host rate=1 coherent=1 grid=1000 pause=1
+INSTRUMENT_LIVE profile=shared-host rate=1.5 coherent=1 grid=1000 pause=1
+INSTRUMENT_LIVE profile=shared-host rate=2 coherent=1 grid=1000 pause=1
+INSTRUMENT_LIVE profile=shared-host rate=2.5 coherent=1 grid=1000 pause=1
+INSTRUMENT_LIVE profile=shared-host rate=3 coherent=1 grid=1000 pause=1
+INSTRUMENT_LIVE profile=shared-host rate=0 coherent=1 grid=1000 pause=1
+INSTRUMENT_WORKER_STOP profile=shared-host pausedOpen=1 finalTail=1 bytesStable=1
+Instrument history real Core: PASS profile=shared-host (sealed cursors, epochs, explicit gaps and coherent snapshots)

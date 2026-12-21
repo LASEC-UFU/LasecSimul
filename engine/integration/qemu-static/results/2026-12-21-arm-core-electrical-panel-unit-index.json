@@ -1,0 +1,50 @@
+[
+  {
+    "test": "visual/ElectricalHistoryFlow",
+    "exitCode": 0
+  },
+  {
+    "test": "ui/webview/electrical/ElectricalHistoryBuffer",
+    "exitCode": 0
+  },
+  {
+    "test": "ui/webview/electrical/electricalWindow",
+    "exitCode": 0
+  },
+  {
+    "test": "visual/electricalPanels",
+    "exitCode": 0
+  },
+  {
+    "test": "lab/SeriesDrainRegistry",
+    "exitCode": 0
+  },
+  {
+    "test": "visual/ScopeSeriesFlow",
+    "exitCode": 0
+  },
+  {
+    "test": "ui/webview/scope/ScopeSeriesBuffer",
+    "exitCode": 0
+  },
+  {
+    "test": "ui/webview/scope/scopeWindow",
+    "exitCode": 0
+  },
+  {
+    "test": "visual/scopePanels",
+    "exitCode": 0
+  },
+  {
+    "test": "core/coreLifecycle",
+    "exitCode": 0
+  },
+  {
+    "test": "lab/SeriesStore",
+    "exitCode": 0
+  },
+  {
+    "test": "ipc/CoreClient",
+    "exitCode": 0
+  }
+]

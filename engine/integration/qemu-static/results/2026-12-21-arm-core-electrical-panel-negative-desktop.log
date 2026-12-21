@@ -1,0 +1,7 @@
+[Core] IPC escutando em 'lasecsimul-electrical-flow-22484'
+
+Error: The value of "offset" is out of range. It must be >= 0 and <= 300. Received 304
+    at Object.error (C:\SourceCode\LasecSimul\extension\out-test\src\ipc\electricalHistoryFlow.realCore.test.js:44:106)
+    at ElectricalHistoryFlow.pollOnce (C:\SourceCode\LasecSimul\extension\out-test\src\visual\ElectricalHistoryFlow.js:68:31)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async C:\SourceCode\LasecSimul\extension\out-test\src\ipc\electricalHistoryFlow.realCore.test.js:51:9

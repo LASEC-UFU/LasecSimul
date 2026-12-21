@@ -1,0 +1,7 @@
+SCOPE_FLOW rate=1 samples=15 held=1 pause=1 retry=1 restart=1 events=1
+SCOPE_FLOW rate=1.5 samples=15 held=1 pause=1 retry=1 restart=1 events=1
+SCOPE_FLOW rate=2 samples=15 held=1 pause=1 retry=1 restart=1 events=1
+SCOPE_FLOW rate=2.5 samples=15 held=1 pause=1 retry=1 restart=1 events=1
+SCOPE_FLOW rate=3 samples=15 held=1 pause=1 retry=1 restart=1 events=1
+SCOPE_FLOW rate=0 samples=15 held=1 pause=1 retry=1 restart=1 events=1
+Scope real Core: PASS (six rates, native IPC, host flow and panel buffer)

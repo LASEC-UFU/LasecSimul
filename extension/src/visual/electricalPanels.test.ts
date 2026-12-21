@@ -1,0 +1,83 @@
+import { strict as assert } from "assert";
+import * as fs from "fs";
+import * as path from "path";
+import * as vm from "vm";
+import { ElectricalHistoryFlow } from "./ElectricalHistoryFlow";
+import { decodeInstrumentHistory } from "../core/instrumentHistoryDecoder";
+import { electricalHistoryReceipt, type ElectricalHistoryBatch } from "../ui/webview/electrical/historyProtocol";
+import type { CoreClient, InstrumentHistoryRequest } from "../ipc/CoreClient";
+
+const root = path.resolve(__dirname,"../../..");
+const settle = async (): Promise<void> => { for (let i = 0; i < 4; ++i) await new Promise<void>((resolve) => setImmediate(resolve)); };
+const panels: FakePanel[] = [];
+class FakePanel {
+  posted: Array<Record<string, unknown>> = [];receive?: (message: unknown) => void;close?: () => void;
+  webview = { html: "",cspSource: "test",asWebviewUri: (uri: unknown) => String(uri),
+    postMessage: async (message: Record<string, unknown>) => { this.posted.push(message);return true; },
+    onDidReceiveMessage: (callback: (message: unknown) => void) => { this.receive = callback; } };
+  constructor() { panels.push(this); }
+  reveal(): void {} onDidDispose(callback: () => void): void { this.close = callback; }
+}
+const exported: Record<string, unknown> = {};
+vm.runInNewContext(fs.readFileSync(path.join(root,"out/ui/panels/ElectricalInstrumentPanel.js"),"utf8"),{
+  exports: exported,module: { exports: exported },console,
+  require: (name: string) => {
+    if (name === "vscode") return { window: { createWebviewPanel: () => new FakePanel() },ViewColumn: { Active: 1 },Uri: { file: (value: string) => value } };
+    if (name === "fs") return fs;if (name === "path") return path;
+    if (name === "crypto") return require("crypto");
+    if (name.endsWith("ElectricalHistoryFlow")) return { ElectricalHistoryFlow };
+    if (name.endsWith("extensionRoot")) return { extensionRoot: () => root };
+    if (name.endsWith("standaloneWebview")) return { showInAuxiliaryWindow: async () => {} };
+    if (name.endsWith("scopeMirror")) return { mergeScopeHistory: () => { throw new Error("native history must not use timestamp merging"); } };
+    throw new Error(`unexpected require ${name}`);
+  },
+},{ filename: "ElectricalInstrumentPanel.js" });
+const Panel = exported.ElectricalInstrumentPanel as typeof import("../ui/panels/ElectricalInstrumentPanel").ElectricalInstrumentPanel;
+function makeClient() {
+  const requests: InstrumentHistoryRequest[] = [];
+  return { requests,getInstrumentHistory: async (_id: string,request: InstrumentHistoryRequest) => {
+    requests.push(request);const from = request.sinceSeq ?? 0,count = 2 - from,state = Buffer.alloc(36 + count * 64);
+    state.writeUInt32LE(count,32);
+    for (let channel = 0; channel < 4; ++channel) for (let row = 0; row < count; ++row) {
+      const offset = 36 + (channel * count + row) * 16;state.writeBigUInt64LE(BigInt((from + row) * 1000),offset);state.writeDoubleLE(3.3,offset + 8);
+    }
+    return { state,kind: "channelHistory" as const,channels: 4,generation: 1,fromSeq: from,toSeq: 2,sealedToSeq: 2,
+      availableToSeq: 2,reset: request.generation === undefined,lost: 0,more: false,totalRecorded: 2,overwritten: 0,
+      cleared: 0,clockRewinds: 0,explicitResets: 0,sampleIntervalNs: 1000,oldestNs: 0,latestNs: 1000,bufferedSamples: 2,sealedOnly: true };
+  } };
+}
+void (async () => {
+  let client = makeClient(),executionActive = true;const firstClient = client, mirrored: ElectricalHistoryBatch[] = [];
+  const request = (): void => {
+    const bound = client;
+    void Panel.readNativeHistory("scope",bound as unknown as CoreClient,"1",(chunk) => ({ componentId: "scope",
+      oscope: decodeInstrumentHistory("meters.oscope",chunk.state) as { channels: Array<{ timestampsNs: number[];values: number[] }> } }),
+    () => client === bound,(batch) => mirrored.push(batch),executionActive);
+  };
+  Panel.open("scope","Scope","scope",request,() => {},() => {});
+  const panel = panels[0]!;assert.equal(firstClient.requests.length,0,"do not acquire before panel readiness");
+  assert.ok(panel.webview.html.includes('type="module"') && panel.webview.html.includes("out-webview") && !panel.webview.html.includes("{{HISTORY_MODULE}}"));
+  panel.receive!({ type: "ready" });await settle();
+  const first = panel.posted.find((message) => message.type === "historyBatch") as unknown as ElectricalHistoryBatch;
+  assert.ok(first);assert.equal(mirrored.length,0,"successful post is not processed");
+  panel.receive!({ type: "historyRequest" });await settle();assert.equal(firstClient.requests.length,1);
+  panel.receive!(electricalHistoryReceipt(first));await settle();assert.equal(mirrored.length,1);
+  panel.receive!(electricalHistoryReceipt(first));assert.equal(mirrored.length,1,"duplicate receipt never replays the mirror");
+  client = makeClient();request();await settle();
+  const fresh = panel.posted.filter((message) => message.type === "historyBatch").at(-1) as unknown as ElectricalHistoryBatch;
+  assert.notEqual(fresh.captureId,first.captureId);
+  panel.receive!(electricalHistoryReceipt(first));assert.equal(mirrored.length,1);
+  panel.receive!(electricalHistoryReceipt(fresh));assert.equal(mirrored.length,2);
+  panel.receive!({ type: "ready" });await settle();
+  const reloaded = panel.posted.filter((message) => message.type === "historyBatch").at(-1) as unknown as ElectricalHistoryBatch;
+  assert.notEqual(reloaded.captureId,fresh.captureId,"a reloaded browser needs a new capture binding");
+  await Panel.freezeNativeHistories(client as unknown as CoreClient);executionActive = false;
+  const frozenReads = client.requests.length;request();await settle();assert.equal(client.requests.length,frozenReads);
+  panel.receive!(electricalHistoryReceipt(reloaded));assert.equal(mirrored.length,3,"stopped capture drains without rebinding to the recreated component");
+  executionActive = true;request();await settle();
+  const resumed = panel.posted.filter((message) => message.type === "historyBatch").at(-1) as unknown as ElectricalHistoryBatch;
+  assert.notEqual(resumed.captureId,reloaded.captureId,"new Run rebinds even when native instance ID is reused");
+  panel.close!();assert.equal(Panel.has("scope"),false);
+  panel.receive!(electricalHistoryReceipt(resumed));assert.equal(mirrored.length,3);
+  console.log("Electrical panels: PASS (actual adapter, ready, processed mirror, Core replacement, reload, stopped drain, Run rebind and disposal)");
+})().catch((error: unknown) => { console.error(error);process.exitCode = 1; });

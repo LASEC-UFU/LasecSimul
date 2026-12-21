@@ -1,10 +1,14 @@
 ﻿import * as vscode from "vscode";
 import * as fs from "fs";
 import * as path from "path";
+import { randomUUID } from "crypto";
 import type { InstrumentHistoryPayload } from "../webview/messages";
 import { mergeScopeHistory } from "../webview/scopeMirror";
 import { extensionRoot } from "../../extensionRoot";
 import { showInAuxiliaryWindow } from "./standaloneWebview";
+import type { CoreClient, InstrumentHistoryChunk } from "../../ipc/CoreClient";
+import { ElectricalHistoryFlow } from "../../visual/ElectricalHistoryFlow";
+import type { ElectricalHistoryBatch } from "../webview/electrical/historyProtocol";
 
 type InstrumentRecord = {
   panel: vscode.WebviewPanel;
@@ -14,6 +18,7 @@ type InstrumentRecord = {
   updateProperty: (name: string, value: string | number | boolean) => void;
   saveSettings: (value: string) => void;
   setPauseCondition: (expression: string) => Promise<string | undefined>;
+  native?: { client: CoreClient; instanceId: string; flow: ElectricalHistoryFlow; stopped: boolean };
 };
 const panels = new Map<string, InstrumentRecord>();
 
@@ -31,11 +36,14 @@ export class ElectricalInstrumentPanel {
       { enableScripts: true, retainContextWhenHidden: true });
     const record: InstrumentRecord = { panel, request, exportData, updateProperty, saveSettings, setPauseCondition };
     panels.set(componentId, record);
-    panel.onDidDispose(() => { if (panels.get(componentId) === record) panels.delete(componentId); });
+    panel.onDidDispose(() => { record.native?.flow.dispose();if (panels.get(componentId) === record) panels.delete(componentId); });
     panel.webview.onDidReceiveMessage((message: { type?: string; sinceNs?: number; name?: string; content?: string; property?: string; value?: unknown; settings?: string; expression?: string }) => {
-      if (message?.type === "ready" || message?.type === "historyRequest") {
+      if (message?.type === "historyProcessed") {
+        record.native?.flow.processed(message);
+      } else if (message?.type === "ready" || message?.type === "historyRequest") {
+        if (message.type === "ready") { record.native?.flow.dispose();record.native = undefined; }
         record.request(message.type === "historyRequest" ? message.sinceNs : undefined);
-        if (record.latest) void panel.webview.postMessage({ type: "history", payload: record.latest });
+        if (!record.native && record.latest) void panel.webview.postMessage({ type: "history", payload: record.latest });
       } else if (message?.type === "export" && typeof message.name === "string" && typeof message.content === "string") {
         record.exportData(message.name, message.content);
       } else if (message?.type === "property" && typeof message.property === "string" && (typeof message.value === "boolean" || typeof message.value === "number" || typeof message.value === "string")) {
@@ -52,12 +60,45 @@ export class ElectricalInstrumentPanel {
 
   static update(payload: InstrumentHistoryPayload): void {
     const record = panels.get(payload.componentId);
-    if (!record) return;
+    if (!record || record.native) return;
     if (payload.append && payload.oscope && record.latest?.oscope) {
       const channels = mergeScopeHistory(record.latest.oscope.channels, payload.oscope.channels, true);
       record.latest = { componentId: payload.componentId, oscope: { channels } };
     } else record.latest = payload;
     void record.panel.webview.postMessage({ type: "history", payload });
+  }
+
+  static async readNativeHistory(componentId: string, client: CoreClient, instanceId: string,
+    decode: (chunk: InstrumentHistoryChunk) => InstrumentHistoryPayload | undefined, current: () => boolean,
+    processed: (batch: ElectricalHistoryBatch) => void, executionActive = true): Promise<void> {
+    const record = panels.get(componentId);
+    if (!record) return;
+    if (record.native?.stopped && !executionActive) { await record.native.flow.poll();return; }
+    if (record.native?.client !== client || record.native.instanceId !== instanceId || record.native.stopped) {
+      record.native?.flow.dispose();record.latest = undefined;
+      const captureId = `electrical-${randomUUID()}`;
+      const flow = new ElectricalHistoryFlow(captureId, {
+        read: (request) => client.getInstrumentHistory(instanceId, request), decode,
+        post: (batch) => record.panel.webview.postMessage(batch),
+        error: (message) => { void record.panel.webview.postMessage({ type: "historyError", message, fatal: message.startsWith("Captura interrompida") }); },
+        current: () => panels.get(componentId) === record && current(),
+        processed,
+      });
+      record.native = { client, instanceId, flow, stopped: false };
+      void record.panel.webview.postMessage({ type: "historyInit", captureId });
+    }
+    await record.native.flow.poll();
+  }
+
+  static async freezeNativeHistories(client: CoreClient): Promise<void> {
+    for (const record of panels.values()) {
+      for (;;) {
+        const binding = record.native;
+        if (!binding || binding.client !== client || binding.stopped) break;
+        await binding.flow.freeze();
+        if (record.native === binding) { binding.stopped = true;break; }
+      }
+    }
   }
 }
 
@@ -66,6 +107,7 @@ function instrumentHtml(webview: vscode.Webview, title: string, kind: "scope" | 
   const safeTitle = title.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
   const raw = fs.readFileSync(path.join(extensionRoot(), "media", "electrical-instrument.html"), "utf8");
   return raw.replaceAll("{{CSP}}", webview.cspSource).replaceAll("{{NONCE}}", nonce)
+    .replaceAll("{{HISTORY_MODULE}}", webview.asWebviewUri(vscode.Uri.file(path.join(extensionRoot(), "out-webview", "electrical", "ElectricalHistoryBuffer.js"))).toString())
     .replaceAll("{{TITLE}}", safeTitle).replaceAll("{{TITLE_JSON}}", JSON.stringify(title).replace(/</g, "\\u003c"))
     .replaceAll("{{KIND}}", kind).replaceAll("{{SETTINGS}}", JSON.stringify(settingsJson || "{}").replace(/</g, "\\u003c"));
 }
