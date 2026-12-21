@@ -1,0 +1,1171 @@
+{
+  "passed": true,
+  "finalCoreCases": 243,
+  "newPwmCases": 29,
+  "regressions": 214,
+  "retainedCoreCases": 250,
+  "reports": [
+    {
+      "label": "first",
+      "passed": true,
+      "cases": 5,
+      "sha256": "2e257e7a53d92706cca92d2a72b78da28d2eae8c3a9e73f034dfc8acb1689a92"
+    },
+    {
+      "label": "final",
+      "passed": true,
+      "cases": 243,
+      "sha256": "7345d8fcbf91766a010f3433f715faa483c51c96450f206946c7cd171ba4c5a6"
+    }
+  ],
+  "models": [
+    {
+      "label": "first",
+      "passed": true,
+      "sha256": "de5a94b986e1adcc89d42a29bd0337fa5fc34c39e517dfb7343d88dbeb71eba4"
+    },
+    {
+      "label": "final",
+      "passed": true,
+      "sha256": "184da35e36efe0d18ffb3e3a21e274d23a1678374dc1d4a9db7a70dcdcfaacf5"
+    }
+  ],
+  "oldProviderCases": 2,
+  "unchangedObjects": 122,
+  "independentWaveforms": {
+    "normal": {
+      "expectedEdges": [
+        [
+          1,
+          2125
+        ],
+        [
+          5,
+          3125
+        ],
+        [
+          4,
+          6712
+        ],
+        [
+          0,
+          7081
+        ],
+        [
+          2,
+          7474
+        ],
+        [
+          1,
+          8046
+        ],
+        [
+          5,
+          8296
+        ],
+        [
+          4,
+          9081
+        ],
+        [
+          0,
+          9820
+        ],
+        [
+          2,
+          10605
+        ],
+        [
+          1,
+          11748
+        ],
+        [
+          5,
+          12105
+        ],
+        [
+          1,
+          13629
+        ],
+        [
+          2,
+          14415
+        ],
+        [
+          1,
+          15558
+        ]
+      ],
+      "interruptDeadlines": [
+        8046,
+        11748,
+        15558
+      ],
+      "firstPulseBeforeCen": [
+        [
+          2125,
+          2250
+        ],
+        [
+          3125,
+          3188
+        ]
+      ],
+      "granularityNs": 1
+    },
+    "compare": {
+      "expectedEdges": [
+        [
+          1,
+          2125
+        ],
+        [
+          5,
+          3125
+        ],
+        [
+          4,
+          6712
+        ],
+        [
+          0,
+          7349
+        ],
+        [
+          2,
+          8135
+        ],
+        [
+          1,
+          9278
+        ],
+        [
+          5,
+          9635
+        ],
+        [
+          1,
+          11159
+        ],
+        [
+          2,
+          11944
+        ],
+        [
+          1,
+          13087
+        ],
+        [
+          5,
+          13444
+        ],
+        [
+          1,
+          14968
+        ],
+        [
+          2,
+          15754
+        ]
+      ],
+      "interruptDeadlines": [
+        6712,
+        11944,
+        15754
+      ],
+      "firstPulseBeforeCen": [
+        [
+          2125,
+          2250
+        ],
+        [
+          3125,
+          3188
+        ]
+      ],
+      "granularityNs": 1
+    }
+  },
+  "normalizedTraces": {
+    "normal": {
+      "writes": [
+        [
+          0,
+          0,
+          32,
+          33554449,
+          688
+        ],
+        [
+          0,
+          0,
+          0,
+          8202,
+          813
+        ],
+        [
+          1,
+          2,
+          40,
+          15,
+          1125
+        ],
+        [
+          1,
+          2,
+          44,
+          9,
+          1250
+        ],
+        [
+          1,
+          2,
+          24,
+          30824,
+          1375
+        ],
+        [
+          1,
+          2,
+          52,
+          3,
+          1500
+        ],
+        [
+          1,
+          2,
+          56,
+          7,
+          1625
+        ],
+        [
+          1,
+          2,
+          20,
+          1,
+          1750
+        ],
+        [
+          1,
+          2,
+          16,
+          0,
+          1875
+        ],
+        [
+          1,
+          2,
+          12,
+          1,
+          2000
+        ],
+        [
+          1,
+          2,
+          32,
+          17,
+          2125
+        ],
+        [
+          1,
+          2,
+          0,
+          1,
+          2250
+        ],
+        [
+          1,
+          3,
+          40,
+          31,
+          2375
+        ],
+        [
+          1,
+          3,
+          44,
+          4,
+          2500
+        ],
+        [
+          1,
+          3,
+          24,
+          104,
+          2625
+        ],
+        [
+          1,
+          3,
+          52,
+          2,
+          2750
+        ],
+        [
+          1,
+          3,
+          20,
+          1,
+          2875
+        ],
+        [
+          1,
+          3,
+          16,
+          0,
+          3000
+        ],
+        [
+          1,
+          3,
+          32,
+          1,
+          3125
+        ],
+        [
+          1,
+          3,
+          0,
+          1,
+          3188
+        ],
+        [
+          0,
+          0,
+          20,
+          0,
+          3313
+        ],
+        [
+          1,
+          2,
+          16,
+          0,
+          8111
+        ],
+        [
+          1,
+          2,
+          52,
+          7,
+          8134
+        ],
+        [
+          1,
+          2,
+          16,
+          0,
+          11807
+        ],
+        [
+          1,
+          2,
+          16,
+          0,
+          15623
+        ],
+        [
+          1,
+          2,
+          0,
+          0,
+          15664
+        ],
+        [
+          1,
+          3,
+          0,
+          0,
+          15700
+        ]
+      ],
+      "clocks": [
+        [
+          16000000,
+          0,
+          0,
+          0
+        ],
+        [
+          16000000,
+          0,
+          3,
+          500
+        ],
+        [
+          16000000,
+          37888,
+          3,
+          3563
+        ],
+        [
+          16000000,
+          37890,
+          3,
+          3813
+        ],
+        [
+          168000000,
+          37898,
+          3,
+          6688
+        ],
+        [
+          168000000,
+          38922,
+          3,
+          8152
+        ]
+      ],
+      "edges": [
+        [
+          1,
+          2125
+        ],
+        [
+          5,
+          3125
+        ],
+        [
+          4,
+          6712
+        ],
+        [
+          0,
+          7081
+        ],
+        [
+          2,
+          7474
+        ],
+        [
+          1,
+          8046
+        ],
+        [
+          5,
+          8296
+        ],
+        [
+          4,
+          9081
+        ],
+        [
+          0,
+          9820
+        ],
+        [
+          2,
+          10605
+        ],
+        [
+          1,
+          11748
+        ],
+        [
+          5,
+          12105
+        ],
+        [
+          1,
+          13629
+        ],
+        [
+          2,
+          14415
+        ],
+        [
+          1,
+          15558
+        ]
+      ],
+      "irqs": [
+        [
+          28,
+          1,
+          8051
+        ],
+        [
+          28,
+          0,
+          8117
+        ],
+        [
+          28,
+          1,
+          11748
+        ],
+        [
+          28,
+          0,
+          11813
+        ],
+        [
+          28,
+          1,
+          15563
+        ],
+        [
+          28,
+          0,
+          15628
+        ]
+      ]
+    },
+    "compare": {
+      "writes": [
+        [
+          0,
+          0,
+          32,
+          33554449,
+          688
+        ],
+        [
+          0,
+          0,
+          0,
+          8202,
+          813
+        ],
+        [
+          1,
+          2,
+          40,
+          15,
+          1125
+        ],
+        [
+          1,
+          2,
+          44,
+          9,
+          1250
+        ],
+        [
+          1,
+          2,
+          24,
+          30824,
+          1375
+        ],
+        [
+          1,
+          2,
+          52,
+          3,
+          1500
+        ],
+        [
+          1,
+          2,
+          56,
+          7,
+          1625
+        ],
+        [
+          1,
+          2,
+          20,
+          1,
+          1750
+        ],
+        [
+          1,
+          2,
+          16,
+          0,
+          1875
+        ],
+        [
+          1,
+          2,
+          12,
+          2,
+          2000
+        ],
+        [
+          1,
+          2,
+          32,
+          17,
+          2125
+        ],
+        [
+          1,
+          2,
+          0,
+          1,
+          2250
+        ],
+        [
+          1,
+          3,
+          40,
+          31,
+          2375
+        ],
+        [
+          1,
+          3,
+          44,
+          4,
+          2500
+        ],
+        [
+          1,
+          3,
+          24,
+          104,
+          2625
+        ],
+        [
+          1,
+          3,
+          52,
+          2,
+          2750
+        ],
+        [
+          1,
+          3,
+          20,
+          1,
+          2875
+        ],
+        [
+          1,
+          3,
+          16,
+          0,
+          3000
+        ],
+        [
+          1,
+          3,
+          32,
+          1,
+          3125
+        ],
+        [
+          1,
+          3,
+          0,
+          1,
+          3188
+        ],
+        [
+          0,
+          0,
+          20,
+          0,
+          3313
+        ],
+        [
+          1,
+          2,
+          16,
+          0,
+          6771
+        ],
+        [
+          1,
+          2,
+          52,
+          7,
+          6795
+        ],
+        [
+          1,
+          2,
+          16,
+          0,
+          12003
+        ],
+        [
+          1,
+          2,
+          16,
+          0,
+          15819
+        ],
+        [
+          1,
+          2,
+          0,
+          0,
+          15861
+        ],
+        [
+          1,
+          3,
+          0,
+          0,
+          15896
+        ]
+      ],
+      "clocks": [
+        [
+          16000000,
+          0,
+          0,
+          0
+        ],
+        [
+          16000000,
+          0,
+          3,
+          500
+        ],
+        [
+          16000000,
+          37888,
+          3,
+          3563
+        ],
+        [
+          16000000,
+          37890,
+          3,
+          3813
+        ],
+        [
+          168000000,
+          37898,
+          3,
+          6688
+        ],
+        [
+          168000000,
+          38922,
+          3,
+          6813
+        ]
+      ],
+      "edges": [
+        [
+          1,
+          2125
+        ],
+        [
+          5,
+          3125
+        ],
+        [
+          4,
+          6712
+        ],
+        [
+          0,
+          7349
+        ],
+        [
+          2,
+          8135
+        ],
+        [
+          1,
+          9278
+        ],
+        [
+          5,
+          9635
+        ],
+        [
+          1,
+          11159
+        ],
+        [
+          2,
+          11944
+        ],
+        [
+          1,
+          13087
+        ],
+        [
+          5,
+          13444
+        ],
+        [
+          1,
+          14968
+        ],
+        [
+          2,
+          15754
+        ]
+      ],
+      "irqs": [
+        [
+          28,
+          1,
+          6712
+        ],
+        [
+          28,
+          0,
+          6777
+        ],
+        [
+          28,
+          1,
+          11944
+        ],
+        [
+          28,
+          0,
+          12009
+        ],
+        [
+          28,
+          1,
+          15759
+        ],
+        [
+          28,
+          0,
+          15825
+        ]
+      ]
+    }
+  },
+  "localFrozenInputs": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-pwm-first\\prebuild-sources.zip",
+      "sha256": "3bc0c1e4f75c1d613ba46fe01b3be9524653145e2415f377ca2ad897e4661e2a",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-pwm-final\\prebuild-sources.zip",
+      "sha256": "b934196fae800afcb6fbbb13f493199ac3968ac0a8437dd5f331f0d2aea8ae3c",
+      "distributed": false
+    }
+  ],
+  "dllSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "archive": "2026-12-21-arm-core-stm32-pwm-evidence.zip",
+  "archiveSha256": "b38a7b8d0e2470430b0424772a6c1503f1b076be511b7853c4c5d983d995978e",
+  "members": {
+    "first/prebuild-sources.json": "ee34a422de91836aba00b62ac667701f21b99938a1c8fa7f62f5a2ffdda75416",
+    "first/prebuild-source-members.json": "280c7d7090f65d920b42f64af702ed446001cad64223704b07b2305204cf3b1d",
+    "first/prebuild-objects.json": "bdb1e4ade2b4de17bc034dbd5bf072754493ab7e3806481ab69dd15828143459",
+    "first/report.json": "2e257e7a53d92706cca92d2a72b78da28d2eae8c3a9e73f034dfc8acb1689a92",
+    "first/build-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-10.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-11.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-12.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-13.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-14.log": "255376f8751178bcb8e2653023b00bd343013a54405403d177a5f9fc78a428dd",
+    "first/build-15.log": "9efd970931881b9ee55a5310bb52860b74d121870cd7eeabedbf0db3112ad2b0",
+    "first/build-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-5.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-6.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-7.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-8.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/build-9.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first/case-0.log": "53513c97a44ae00c2cbcf647691ee717a8798a0055d661b52e12bddc4297260c",
+    "first/case-1.log": "f8617ca629f30dd1c590ec80be7d729cf7f41a087645348d17047290ef379f63",
+    "first/case-2.log": "8d1a9911a2be3c69947e356ec1bfca95381ab9b21cfda52f772195b1f4fe7742",
+    "first/case-3.log": "d1919a89ad5190ea8630624065326fff9f00eb5ba5895d40448b0073c8c86b5a",
+    "first/case-4.log": "880eca9dc766b0fcef45303f3accd799853f7cce84a3f0b9c6b9cef29d1f8b77",
+    "final/prebuild-sources.json": "347172f2338ef8af0718de6df0fbb2177bb42096c846af73950fd438e5752510",
+    "final/prebuild-source-members.json": "63d2d2e6d28a032bfb3087730e5b3681eb68fa4506e985824e97a1f4ad38e2f8",
+    "final/prebuild-objects.json": "2a339f43f4adf55e206d81df9bef5d1bb126facf16ee8b54d17fada072b264cf",
+    "final/report.json": "7345d8fcbf91766a010f3433f715faa483c51c96450f206946c7cd171ba4c5a6",
+    "final/build-0.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-10.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-11.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-12.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-13.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-14.log": "150da0b18db578454ca21597b0baed793f73250114ba9da73204c9e633ac5432",
+    "final/build-15.log": "52918b7e8e215d1a97c8ca4ceea557bc3dd8570fb59e1b58280bf353743acdf0",
+    "final/build-2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-4.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-5.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-6.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-7.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-8.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/build-9.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final/case-0.log": "53513c97a44ae00c2cbcf647691ee717a8798a0055d661b52e12bddc4297260c",
+    "final/case-1.log": "f8617ca629f30dd1c590ec80be7d729cf7f41a087645348d17047290ef379f63",
+    "final/case-10.log": "8d1a9911a2be3c69947e356ec1bfca95381ab9b21cfda52f772195b1f4fe7742",
+    "final/case-100.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "final/case-101.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "final/case-102.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "final/case-103.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "final/case-104.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "final/case-105.log": "38dc72a09bce066bb8805af7adf21739f1c7f3d75d558a372876ceb32d96b662",
+    "final/case-106.log": "f217d2f0b876a893ab0766e4bb304005393f27e6fd7514a58fb1c46c09699a6c",
+    "final/case-107.log": "43b9fbea716e44e07a78981e9d0516b4a4590b8f02bb6e8a2ed5007d00f661ce",
+    "final/case-108.log": "57765eb05247c7f27106dfb371f5ddb052ded45695af33f2128a31ed21218432",
+    "final/case-109.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "final/case-11.log": "f8617ca629f30dd1c590ec80be7d729cf7f41a087645348d17047290ef379f63",
+    "final/case-110.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "final/case-111.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "final/case-112.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "final/case-113.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "final/case-114.log": "97b211163a3b5263600d02bca580e4ab120c2dd843376bb550575da71151a5e1",
+    "final/case-115.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "final/case-116.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "final/case-117.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "final/case-118.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "final/case-119.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "final/case-12.log": "8d1a9911a2be3c69947e356ec1bfca95381ab9b21cfda52f772195b1f4fe7742",
+    "final/case-120.log": "c96a764759aacf095455bdb9f2f9a18d862bc3750f4e8832861a9c0008c5f112",
+    "final/case-121.log": "9a61de0701c8b696e48e055321c8800164f9d646733d3a3bead525079d13c225",
+    "final/case-122.log": "9a61de0701c8b696e48e055321c8800164f9d646733d3a3bead525079d13c225",
+    "final/case-123.log": "4bbcefcbecf12d0c3839a52261eb9840cb125456066756b44fa5b21882e175fb",
+    "final/case-124.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "final/case-125.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "final/case-126.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "final/case-127.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "final/case-128.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "final/case-129.log": "da2f9ca4840578aab969d0f4bd53944acbb5b2e177d9f0c0b118850116261368",
+    "final/case-13.log": "cd6c0046f485d6d095e856e090f578be7abfedc71e6c5897cd260bfac2a7f372",
+    "final/case-130.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "final/case-131.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "final/case-132.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "final/case-133.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "final/case-134.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "final/case-135.log": "e5a4ae087e41390a84f31ea7f81e34856c8704474d872b4777937c326744dae5",
+    "final/case-136.log": "cf422c7d421bb10becd18fd4004fdd74657cb05c53e77a8e786eb626e2254dfe",
+    "final/case-137.log": "cf422c7d421bb10becd18fd4004fdd74657cb05c53e77a8e786eb626e2254dfe",
+    "final/case-138.log": "08d3ce9409525dba8abc7062c1dc77120619a9fb9dc625863693b22e10d9420d",
+    "final/case-139.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-14.log": "51a1db51beedf0438a1766c7dbcc0e26637677d0ee1a875edb521300eecc83d1",
+    "final/case-140.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-141.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-142.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-143.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-144.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-145.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-146.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-147.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-148.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-149.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-15.log": "cd6c0046f485d6d095e856e090f578be7abfedc71e6c5897cd260bfac2a7f372",
+    "final/case-150.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-151.log": "57a039ba557b5be9fe05b06862472d11e78828d49d2b092f97acd09fc782a8ed",
+    "final/case-152.log": "57a039ba557b5be9fe05b06862472d11e78828d49d2b092f97acd09fc782a8ed",
+    "final/case-153.log": "4663273b5cd4b27adc01a509ee25e823d3aca1aca355888d582c8d4a34608e1d",
+    "final/case-154.log": "4663273b5cd4b27adc01a509ee25e823d3aca1aca355888d582c8d4a34608e1d",
+    "final/case-155.log": "3f4140d7175848f7a78c43f7527039c449124c59f181132d73d3358c2b535573",
+    "final/case-156.log": "329f2c83218815859e8ef6652e644274b79ddafe0994ec5bba1bece012df3060",
+    "final/case-157.log": "1906f9de1f5d1407f7f202dcc3c0c3efdebd7754d7670cf4c504dc5b6aaec35d",
+    "final/case-158.log": "03a532fa31280ad9607b3a6c4d74452046151985474d26a6a0c0157930ec2e8c",
+    "final/case-159.log": "a277ed9d6321b7637322f8c61f5cd36d4c741321276eb19f290c3470eb92503b",
+    "final/case-16.log": "51a1db51beedf0438a1766c7dbcc0e26637677d0ee1a875edb521300eecc83d1",
+    "final/case-160.log": "ee3fe6fed42fb68fb0918e2dbab993a512faa02b3c6aff6e1089c994ab531ee3",
+    "final/case-161.log": "91175077d82f1148282aa9889fcbd9d5881559e678767c15bf76466f59704a25",
+    "final/case-162.log": "4a4e61ec33f913d75dc38aad96078602c35d81ca50083b40d7c3549e3dbb52c3",
+    "final/case-163.log": "6676d552f89bdd24f8a9b46de036c48a6ddc8d80718cd585141e60c0f753a93f",
+    "final/case-164.log": "8e028e3e0501b3caf46ad542ace2945286a3040c0ad39c1009d3e513204b8f57",
+    "final/case-165.log": "3e5e2f870c3c9716fe86eaa4d850343a95b9ab16090a94b3cf30b142c1805054",
+    "final/case-166.log": "e92ee833540451f46949f9b15e4df7b3b638c95c450acebd153772f659633d20",
+    "final/case-167.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-168.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-169.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-17.log": "cd6c0046f485d6d095e856e090f578be7abfedc71e6c5897cd260bfac2a7f372",
+    "final/case-170.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-171.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-172.log": "0d36d1a40650838b26d4bb71938167bfb52a58bff22ed9a41542fbf5ae270d0a",
+    "final/case-173.log": "0711fa70036c545670436089dd56a33da0c2bd92ec99a2bcc481eeca6a9697aa",
+    "final/case-174.log": "2b485f3b56b27779241b4c34c8c67646f469c9f2069a027c8e34de2a61d1fb86",
+    "final/case-175.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-176.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-177.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-178.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-179.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-18.log": "51a1db51beedf0438a1766c7dbcc0e26637677d0ee1a875edb521300eecc83d1",
+    "final/case-180.log": "180f55a91f6de9c6f345358fad0bda825df2a6afda20a667b3c7d2704a2d574b",
+    "final/case-181.log": "4663273b5cd4b27adc01a509ee25e823d3aca1aca355888d582c8d4a34608e1d",
+    "final/case-182.log": "e18ccce4dec40ca1cf090e121a1e716323b6094c04ef4cbc92ae4b6380275ed0",
+    "final/case-183.log": "57a039ba557b5be9fe05b06862472d11e78828d49d2b092f97acd09fc782a8ed",
+    "final/case-184.log": "57a039ba557b5be9fe05b06862472d11e78828d49d2b092f97acd09fc782a8ed",
+    "final/case-185.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "final/case-186.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "final/case-187.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "final/case-188.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "final/case-189.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "final/case-19.log": "cd6c0046f485d6d095e856e090f578be7abfedc71e6c5897cd260bfac2a7f372",
+    "final/case-190.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "final/case-191.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "final/case-192.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "final/case-193.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "final/case-194.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "final/case-195.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "final/case-196.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "final/case-197.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "final/case-198.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "final/case-199.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "final/case-2.log": "8d1a9911a2be3c69947e356ec1bfca95381ab9b21cfda52f772195b1f4fe7742",
+    "final/case-20.log": "51a1db51beedf0438a1766c7dbcc0e26637677d0ee1a875edb521300eecc83d1",
+    "final/case-200.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "final/case-201.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "final/case-202.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "final/case-203.log": "79df8c5c9134c2948db92cbb41672d0d43d264d372af590647148c5193895d34",
+    "final/case-204.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "final/case-205.log": "dceab37bbe1cfd813c278e263d0f026b2168c1229045efdd80b043fadf2fd209",
+    "final/case-206.log": "d2620deeaae24e41b1928b0e0778d699d2acfa00ba07be62ed0a2655ba42a1ba",
+    "final/case-207.log": "dceab37bbe1cfd813c278e263d0f026b2168c1229045efdd80b043fadf2fd209",
+    "final/case-208.log": "36c5a3301dfbb1e3662801a5981607b833f612347e27321272121ad607b018d0",
+    "final/case-209.log": "864459bcaeb59a68b5d260f0497334277c4de64697695b458fdf90776664e03b",
+    "final/case-21.log": "cd6c0046f485d6d095e856e090f578be7abfedc71e6c5897cd260bfac2a7f372",
+    "final/case-210.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "final/case-211.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "final/case-212.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "final/case-213.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "final/case-214.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "final/case-215.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "final/case-216.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "final/case-217.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "final/case-218.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "final/case-219.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "final/case-22.log": "51a1db51beedf0438a1766c7dbcc0e26637677d0ee1a875edb521300eecc83d1",
+    "final/case-220.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "final/case-221.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "final/case-222.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "final/case-223.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "final/case-224.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "final/case-225.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "final/case-226.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "final/case-227.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "final/case-228.log": "f0b6a7d36bbef72c2b8bf5f7b44f5e8c307bbfa85977c29ec4cfac0a52c85bbb",
+    "final/case-229.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "final/case-23.log": "cd6c0046f485d6d095e856e090f578be7abfedc71e6c5897cd260bfac2a7f372",
+    "final/case-230.log": "63caa9bcf08da91de8d0e423beeec0576b6702fb7fa419375190a3808e92f650",
+    "final/case-231.log": "65e05a349844acab23982bf3117d1d5805e5bbc440dcbf4879d2b556216a1beb",
+    "final/case-232.log": "63caa9bcf08da91de8d0e423beeec0576b6702fb7fa419375190a3808e92f650",
+    "final/case-233.log": "206157a8f8c8d46f792a95f868e49305619b968cc15d475067ab23e3fb3643c3",
+    "final/case-234.log": "c086ea8d3f1561b2094be28d8ae7005957d5a608a5d66b4a8b9f9bf670f95bff",
+    "final/case-235.log": "76bd2156a5e679deedf1100d2676cd148032cde345966fbc501ffbc2c032a5a1",
+    "final/case-236.log": "76bd2156a5e679deedf1100d2676cd148032cde345966fbc501ffbc2c032a5a1",
+    "final/case-237.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "final/case-238.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "final/case-239.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "final/case-24.log": "51a1db51beedf0438a1766c7dbcc0e26637677d0ee1a875edb521300eecc83d1",
+    "final/case-240.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "final/case-241.log": "b0140a8beff5ca82782c13390f6f19c907420e652f99195d7b138f1d2b10f027",
+    "final/case-242.log": "e49e6fe096599c24338f5689562b6c310ea49a1ff4313ace1eefc84252e88968",
+    "final/case-25.log": "d1919a89ad5190ea8630624065326fff9f00eb5ba5895d40448b0073c8c86b5a",
+    "final/case-26.log": "d1919a89ad5190ea8630624065326fff9f00eb5ba5895d40448b0073c8c86b5a",
+    "final/case-27.log": "880eca9dc766b0fcef45303f3accd799853f7cce84a3f0b9c6b9cef29d1f8b77",
+    "final/case-28.log": "880eca9dc766b0fcef45303f3accd799853f7cce84a3f0b9c6b9cef29d1f8b77",
+    "final/case-29.log": "cceb107e57521020c7f5ddc76187c7133fae17c05b643c991fc08efc9f721a99",
+    "final/case-3.log": "f8617ca629f30dd1c590ec80be7d729cf7f41a087645348d17047290ef379f63",
+    "final/case-30.log": "b981b5b8dd8cd1911b7f72cc71e9f0ac16e24e1fb5178c2f36b93d3f66cc3546",
+    "final/case-31.log": "fd73ee8974a8cc3b6549d898ce74c3b013d5218c4e43ab7308f374ed11641c11",
+    "final/case-32.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "final/case-33.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "final/case-34.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "final/case-35.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "final/case-36.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "final/case-37.log": "c8fbbced229466b0203dc882f55b5be30a1624bb4a11f80a925d72cea6ae22f0",
+    "final/case-38.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "final/case-39.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "final/case-4.log": "8d1a9911a2be3c69947e356ec1bfca95381ab9b21cfda52f772195b1f4fe7742",
+    "final/case-40.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "final/case-41.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "final/case-42.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "final/case-43.log": "5f6e3cafa104b3b0d69f212ccc86c9f1e527e161a880275ad4a8c6d50534535c",
+    "final/case-44.log": "bbe6504c848256ba3f5d047999d31a10b0e58157c5622b80d02610d8510ecd10",
+    "final/case-45.log": "bbe6504c848256ba3f5d047999d31a10b0e58157c5622b80d02610d8510ecd10",
+    "final/case-46.log": "fc8d694d51d670b2c2ca4cffc92901415c991a534f3fa4dbeb559857b63cbe35",
+    "final/case-47.log": "fc8d694d51d670b2c2ca4cffc92901415c991a534f3fa4dbeb559857b63cbe35",
+    "final/case-48.log": "b0ff72afc5407d82124c204b042e7f04c281455bd8e4132ad99868cce1ada80a",
+    "final/case-49.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "final/case-5.log": "f8617ca629f30dd1c590ec80be7d729cf7f41a087645348d17047290ef379f63",
+    "final/case-50.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "final/case-51.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "final/case-52.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "final/case-53.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "final/case-54.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "final/case-55.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "final/case-56.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "final/case-57.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "final/case-58.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "final/case-59.log": "a30e478ac73b513f82759ea1b0a34fd136305a36b67b3c309b771f0e2a95f421",
+    "final/case-6.log": "8d1a9911a2be3c69947e356ec1bfca95381ab9b21cfda52f772195b1f4fe7742",
+    "final/case-60.log": "04048e8f683f1401bf9b219012d937e51720088bd3783afab343643470c421a9",
+    "final/case-61.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "final/case-62.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "final/case-63.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "final/case-64.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "final/case-65.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "final/case-66.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "final/case-67.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "final/case-68.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "final/case-69.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "final/case-7.log": "f8617ca629f30dd1c590ec80be7d729cf7f41a087645348d17047290ef379f63",
+    "final/case-70.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "final/case-71.log": "1d6f2e23b41c1558a99d551612588d2127454f259f0139395e6292931f9943de",
+    "final/case-72.log": "d833de08b1af89c3c32ef5f1cfa122b94c47d03a4eb28dd7d712273631599980",
+    "final/case-73.log": "be8c09e128328afd33b89aa337b05ff8eb8c4f175d64b38c93f5a699e63482d0",
+    "final/case-74.log": "be8c09e128328afd33b89aa337b05ff8eb8c4f175d64b38c93f5a699e63482d0",
+    "final/case-75.log": "2068b42a1d76f84b97d256bcd4b60a39c9ddbe3b8101b7f2cb6d8f4319f7e2e7",
+    "final/case-76.log": "2068b42a1d76f84b97d256bcd4b60a39c9ddbe3b8101b7f2cb6d8f4319f7e2e7",
+    "final/case-77.log": "48a2b685ca9e3bf7e2aa94dd6a52a1c63d0a1c34cfe6ddf17318ef3478f1fa53",
+    "final/case-78.log": "48a2b685ca9e3bf7e2aa94dd6a52a1c63d0a1c34cfe6ddf17318ef3478f1fa53",
+    "final/case-79.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "final/case-8.log": "8d1a9911a2be3c69947e356ec1bfca95381ab9b21cfda52f772195b1f4fe7742",
+    "final/case-80.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "final/case-81.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "final/case-82.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "final/case-83.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "final/case-84.log": "14ca1a17e43f036528766d5f44c57ce28f754622a2374d487d9123aa4675dd27",
+    "final/case-85.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "final/case-86.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "final/case-87.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "final/case-88.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "final/case-89.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "final/case-9.log": "f8617ca629f30dd1c590ec80be7d729cf7f41a087645348d17047290ef379f63",
+    "final/case-90.log": "57fddd4a0cb3258dc94860e868315471c4e177b6d4120712ef165ee77c799dcb",
+    "final/case-91.log": "a5a3707d762952b656ba06f7db551199789fd4ada211e3798f130f40da4d55b4",
+    "final/case-92.log": "ddb1d0918f816d401fbd00b29a342dd2e0e3d8b28d14f68791bcc0e0abd9820b",
+    "final/case-93.log": "cb49947899582809ebbfd84f08d3526c2d4fcb2a5d409c01f87508d201c4b08f",
+    "final/case-94.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "final/case-95.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "final/case-96.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "final/case-97.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "final/case-98.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "final/case-99.log": "779edc94f8c058a173c44a390e36e4887ff08a55b515a4770d7ca8d88a7cdbec",
+    "model-first/command-00.log": "442eff6a735eec1e2efcf60c1977d3b6912413bfc58fce6dcbb73770c5d4420a",
+    "model-first/command-01.log": "a1b2207725801a24577fa872f93a6e229e34e41f789b27c645f267db21c1f344",
+    "model-first/command-02.log": "b6f32ee12c7c369e2696baf3d1f54e50844c7e5fb515cf43a81b061fd4a86dd9",
+    "model-first/command-03.log": "b0ff72afc5407d82124c204b042e7f04c281455bd8e4132ad99868cce1ada80a",
+    "model-first/command-04.log": "b981b5b8dd8cd1911b7f72cc71e9f0ac16e24e1fb5178c2f36b93d3f66cc3546",
+    "model-first/command-05.log": "fd73ee8974a8cc3b6549d898ce74c3b013d5218c4e43ab7308f374ed11641c11",
+    "model-first/command-06.log": "53513c97a44ae00c2cbcf647691ee717a8798a0055d661b52e12bddc4297260c",
+    "model-first/command-07.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "model-first/report.json": "de5a94b986e1adcc89d42a29bd0337fa5fc34c39e517dfb7343d88dbeb71eba4",
+    "model-first/inputs.json": "e33f7328f5fee9608f8656eece72a164b07a4220ed7ea13bc3272e9cd560bda7",
+    "model-first/oracle.txt": "4c63337f68395fd2268b9610b6fc1029c1182605571d655aa04bcde978f5e719",
+    "model-final/command-00.log": "766c3b8d8e7941d4e3dbe1ffe02e33d52237f00ee5a2bc978343f40b4bd5cc2a",
+    "model-final/command-01.log": "6c705d0921da72424814c81961d83143f8ca836af426aeca6f786bce13ba7768",
+    "model-final/command-02.log": "35063505bf9a6b09d8645180b7ecd51760eb3b90c3c24aec292a6a95354c0864",
+    "model-final/command-03.log": "b0ff72afc5407d82124c204b042e7f04c281455bd8e4132ad99868cce1ada80a",
+    "model-final/command-04.log": "b981b5b8dd8cd1911b7f72cc71e9f0ac16e24e1fb5178c2f36b93d3f66cc3546",
+    "model-final/command-05.log": "fd73ee8974a8cc3b6549d898ce74c3b013d5218c4e43ab7308f374ed11641c11",
+    "model-final/command-06.log": "53513c97a44ae00c2cbcf647691ee717a8798a0055d661b52e12bddc4297260c",
+    "model-final/command-07.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "model-final/report.json": "184da35e36efe0d18ffb3e3a21e274d23a1678374dc1d4a9db7a70dcdcfaacf5",
+    "model-final/inputs.json": "39078162baf855af68bab6203a76a3d50d45e77af6dec7226e012ae5e4e86fb4",
+    "model-final/oracle.txt": "4c63337f68395fd2268b9610b6fc1029c1182605571d655aa04bcde978f5e719",
+    "provider/report.json": "3895a536e9d1478fa2a4afb7c11d1abfcdcb35b9df9b6bc9aa1c3fff537e911a",
+    "old-provider/case-0.log": "0e27ad06d52e4dcc82ff4a8fc974c94ed7ddaf953afdf8d4bc4e908540431184",
+    "old-provider/case-1.log": "0e27ad06d52e4dcc82ff4a8fc974c94ed7ddaf953afdf8d4bc4e908540431184",
+    "old-provider/report.json": "e6cfdee662fb9dfc5277be1651e0f0e7f1150b5cc9c012fa1c0ef32060ce26ea",
+    "analyzer.py": "2f792291904df7142fc7c0053a537188ebe4e7c7b5fec06f46bfb5939da53880",
+    "oracle.py": "3c1406f1118421c2cd42bf86763f5731c9781be74efef1e09d827f82b3a59695"
+  },
+  "limitations": [
+    "Edge-aligned output modes only; input capture, center-aligned, slave/external/encoder/TRGO/DMA remain pending",
+    "Core ns boundaries and experimental one-instruction-per-cycle CPU cost; no silicon timing equivalence",
+    "No complete chip/reset/catalog/global lifecycle/unload/license or sustained throughput acceptance"
+  ]
+}

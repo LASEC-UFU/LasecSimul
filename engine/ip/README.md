@@ -5,8 +5,9 @@ Cada um traduz os registradores do fabricante (W1C, RC, campos reservados, largu
 O que vale entre chips é a versão da IP, não o fabricante: um chip novo com IPs conhecidas não pede código novo.
 
 Os modelos próprios atuais incluem GPIO, SYSCFG/EXTI, RCC e o subconjunto
-contador/update dos timers STM32. `st_timer` cobre 16/32 bits, PSC/ARR,
-UG/URS/UDIS/OPM, gates/resets e IRQ por nível; captura/comparação/PWM, clocks
-externos, TRGO e DMA continuam pendentes. O perfil experimental
-`stm32f405-timers.xml` seleciona TIM2/TIM3 e deriva o clock de APB pelo RCC.
+contador/compare/PWM dos timers STM32. `st_timer` cobre 16/32 bits, PSC/ARR/CCR,
+UG/URS/UDIS/OPM, quatro canais de saída, gates/resets e IRQ por nível; captura,
+centro alinhado, clocks externos, TRGO e DMA continuam pendentes. Os perfis
+experimentais `stm32f405-timers.xml` e `stm32f405-pwm.xml` selecionam TIM2/TIM3,
+derivam o clock de APB pelo RCC e permitem produtores GPIO pelas rotas AF.
 O registro de integração e evidências está em `docs/85-lqemu-etapas.md` na raiz.

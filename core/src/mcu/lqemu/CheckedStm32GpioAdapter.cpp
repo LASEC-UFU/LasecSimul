@@ -3,6 +3,7 @@
 #include "CheckedStm32RccAdapter.hpp"
 #include "CheckedStm32ClockAdapter.hpp"
 #include "CheckedStm32TimerAdapter.hpp"
+#include "CheckedStm32PwmAdapter.hpp"
 #include "CheckedTimedModule.hpp"
 #include "CheckedClockSource.hpp"
 #include "CheckedIrqSource.hpp"
@@ -20,17 +21,40 @@
 namespace lasecsimul::mcu::lqemu {
 namespace {
 struct Port { uint32_t index,base,size;LqStGpioConfig reset; };
-struct Signals {std::array<LqStGpio,9> gpio{};LqStExti exti{};LqStRcc rcc{};std::array<bool,7> published{};bool inputsDirty=true,irqDirty=true,withRcc=false;};
-struct TimerConfig {uint32_t base,size,index,bits,gate,irq;};
+struct Signals {
+    std::array<LqStGpio,9> gpio{};LqStExti exti{};LqStRcc rcc{};std::array<bool,7> published{};
+    std::array<std::array<LqStTimerOutput,16>,9> af{};
+    bool inputsDirty=true,irqDirty=true,withRcc=false,withAf=false;
+    virtual ~Signals()=default;virtual void refreshAf() {}
+};
+struct TimerConfig {uint32_t base,size,index,bits,gate,irq,owner;};
+struct AfRoute {uint32_t port,pin,af,timer,channel;};
 struct TimerState {LqStTimer model{};TimerConfig config;bool published=false;};
 struct ClockSignals:Signals {
     LqStRccClock clock{},candidate{};LqStRccEffects effects{};
     std::vector<TimerState> timers;std::vector<LqStTimer> candidateTimers;
+    std::vector<AfRoute> routes;
     bool planned=false,prepared=false,irqPublished=false,stopped=false;uint64_t token=0;
     explicit ClockSignals(LqStRccClockConfig config,uint32_t mask=0){if(!lq_st_rcc_clock_init_apb1(&clock,config,mask))throw std::runtime_error("invalid RCC clock configuration");rcc=clock.gates;}
+    void refreshAf() override {
+        if(!withAf)return;
+        for(auto& port:af)for(auto& pad:port)pad={false,false};
+        for(const auto& r:routes){const auto& g=gpio[r.port];
+            if(((g.moder>>(2*r.pin))&3)==2 && ((g.afr[r.pin/8]>>(4*(r.pin%8)))&15)==r.af)
+                af[r.port][r.pin]=lq_st_timer_output(&timers[r.timer].model,r.channel);
+        }
+    }
 };
 class Module final:public QemuModule {
     std::shared_ptr<Signals> m_signals;LqStGpio& m_gpio;
+    LqStGpioPad pad(uint32_t bit) const {
+        auto p=lq_st_gpio_pad(&m_gpio,bit);
+        if(bit<16 && m_signals->withAf && ((m_gpio.moder>>(2*bit))&3)==2){
+            const auto source=m_signals->af[index()][bit];p.high=source.high;
+            p.enabled=source.enabled && !(((m_gpio.otyper>>bit)&1) && p.high);
+        }
+        return p;
+    }
 public:
     Module(const Port& p,std::shared_ptr<Signals> signals):QemuModule(ModuleKind::Gpio,p.index,p.base,uint64_t(p.base)+p.size-1),m_signals(std::move(signals)),m_gpio(m_signals->gpio[p.index]){lq_st_gpio_init(&m_gpio,p.reset);}
     void reset() override {lq_st_gpio_reset(&m_gpio);m_signals->inputsDirty=true;}
@@ -43,10 +67,11 @@ public:
         if(!owns(a) || a%4 || a-memStart()>0x24)throw std::runtime_error("STM32 GPIO write outside implemented registers");
         if(m_signals->withRcc && !lq_st_rcc_gpio_access(&m_signals->rcc,index()))return;
         if(!owns(a) || !lq_st_gpio_write(&m_gpio,static_cast<uint32_t>(a-memStart()),4,static_cast<uint32_t>(v)))throw std::runtime_error("STM32 GPIO write outside implemented registers");
+        if(m_signals->withAf)m_signals->refreshAf();
         m_signals->inputsDirty=true;
     }
-    bool isOutputEnabled(uint32_t bit) const override {return lq_st_gpio_pad(&m_gpio,bit).enabled;}
-    bool outputLevel(uint32_t bit) const override {return lq_st_gpio_pad(&m_gpio,bit).high;}
+    bool isOutputEnabled(uint32_t bit) const override {return pad(bit).enabled;}
+    bool outputLevel(uint32_t bit) const override {return pad(bit).high;}
     PullState pullState(uint32_t bit) const override {const unsigned p=lq_st_gpio_pad(&m_gpio,bit).pull;return p==1?PullState::Up:p==2?PullState::Down:PullState::None;}
     void setInputLevel(uint32_t bit,bool v) override {const auto old=m_gpio.pads;lq_st_gpio_input(&m_gpio,bit,v);if(old!=m_gpio.pads)m_signals->inputsDirty=true;}
 };
@@ -128,13 +153,13 @@ public:
     uint64_t readCheckedAt(uint64_t a,uint64_t now) override {
         uint32_t value;auto& t=m_signals->timers[m_slot].model;
         if(!owns(a) || !lq_st_timer_read(&t,static_cast<uint32_t>(a-memStart()),now,&value))throw std::runtime_error("unsupported checked timer read");
-        m_signals->irqDirty=true;return value;
+        m_signals->refreshAf();m_signals->irqDirty=true;return value;
     }
     void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("timer write requires accepted timestamp");}
     void writeRegisterAt(uint64_t a,uint64_t value,uint64_t now) override {
         auto& t=m_signals->timers[m_slot].model;
         if(!owns(a) || !lq_st_timer_write(&t,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),now))throw std::runtime_error("unsupported checked timer control");
-        m_signals->irqDirty=true;
+        m_signals->refreshAf();m_signals->irqDirty=true;
     }
     uint64_t nextWakeupDelayNs(uint64_t now) const override {
         if(m_signals->stopped)return kNoWakeup;
@@ -144,7 +169,7 @@ public:
     void onWakeup(uint64_t now) override {
         if(m_signals->stopped)return;
         if(!lq_st_timer_advance(&m_signals->timers[m_slot].model,now))throw std::overflow_error("timer advance overflow");
-        m_signals->irqDirty=true;
+        m_signals->refreshAf();m_signals->irqDirty=true;
     }
 };
 class Adapter final:public IMcuAdapter,public CheckedIrqSource,public CheckedClockSource {
@@ -152,8 +177,9 @@ class Adapter final:public IMcuAdapter,public CheckedIrqSource,public CheckedClo
     bool m_withExti,m_withRcc;Block m_syscfg,m_exti,m_rcc;std::array<uint32_t,7> m_irqs{};mutable std::weak_ptr<Signals> m_signals;
     bool m_dynamic;LqStRccClockConfig m_clockConfig{};uint32_t m_clockIrq=0;mutable std::weak_ptr<ClockSignals> m_clockSignals;
     std::vector<TimerConfig> m_timers;uint32_t m_timerMask=0;
+    bool m_withAf;std::vector<AfRoute> m_afRoutes;
 public:
-    explicit Adapter(std::span<const uint8_t> descriptor,bool exti=false,bool rcc=false,bool dynamic=false,bool timers=false):m_withExti(exti),m_withRcc(rcc),m_dynamic(dynamic) {
+    explicit Adapter(std::span<const uint8_t> descriptor,bool exti=false,bool rcc=false,bool dynamic=false,bool timers=false,bool af=false):m_withExti(exti),m_withRcc(rcc),m_dynamic(dynamic),m_withAf(af) {
         LqChipView view{};if(!lq_chip_open(&view,descriptor.data(),descriptor.size()))throw std::runtime_error("invalid GPIO chip descriptor");
         m_name=lq_chip_name(&view);std::set<unsigned> ports;
         for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){
@@ -234,7 +260,7 @@ public:
                 const auto* clock=lq_chip_record(&view,LQ_CHIP_CLOCK,lq_chip_word(row,5));
                 if(!clock || std::string_view(lq_chip_string(&view,lq_chip_word(clock,0)))!="APB1")throw std::runtime_error("timer requires APB1 kernel clock");
                 if(params.size()!=4 || !params.contains("counter-bits") || !params.contains("timer-index") || !params.contains("rcc-apb1-bit"))throw std::runtime_error("missing timer parameters");
-                TimerConfig c{lq_chip_word(row,3),lq_chip_word(row,4),params.at("timer-index"),params.at("counter-bits"),params.at("rcc-apb1-bit"),0};
+                TimerConfig c{lq_chip_word(row,3),lq_chip_word(row,4),params.at("timer-index"),params.at("counter-bits"),params.at("rcc-apb1-bit"),0,i};
                 if(c.base%4 || c.size<0x54 || uint64_t(c.base)+c.size>uint64_t(UINT32_MAX)+1 || (c.bits!=16 && c.bits!=32) || c.gate>3 || c.index<2 || c.index>5 || !indices.insert(c.index).second || (m_timerMask&(1u<<c.gate)))throw std::runtime_error("invalid timer counter/range/gate");
                 for(const auto& region:m_regions)if(c.base<=region.end && region.start<uint64_t(c.base)+c.size)throw std::runtime_error("timer register range overlaps another module");
                 unsigned count=0;for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_IRQ);++j){const auto* irq=lq_chip_record(&view,LQ_CHIP_IRQ,j);if(lq_chip_word(irq,0)!=i)continue;
@@ -255,6 +281,22 @@ public:
             m_pins.push_back({name,ModuleKind::Gpio,port,bit});
         }
         if(m_pins.empty())throw std::runtime_error("descriptor has no GPIO package pins");
+        if(m_withAf){
+            std::set<uint32_t> used;
+            for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PIN);++i){const auto* row=lq_chip_record(&view,LQ_CHIP_PIN,i);const uint32_t owner=lq_chip_word(row,2);
+                size_t timer=0;while(timer<m_timers.size() && m_timers[timer].owner!=owner)++timer;if(timer==m_timers.size())continue;
+                const std::string_view signal=lq_chip_string(&view,lq_chip_word(row,3));
+                if(signal.size()!=3 || signal.substr(0,2)!="ch" || signal[2]<'1' || signal[2]>'4')continue;
+                const std::string_view name=lq_chip_string(&view,lq_chip_word(row,0));const PinMapping* pin=nullptr;
+                for(const auto& candidate:m_pins)if(candidate.pinId==name){pin=&candidate;break;}
+                const uint32_t function=lq_chip_word(row,1);
+                if(!pin || function>15)throw std::runtime_error("invalid timer AF pin/function");
+                const uint32_t key=pin->moduleIndex*256+pin->bitOrLine*16+function;
+                if(!used.insert(key).second)throw std::runtime_error("ambiguous timer AF producer");
+                m_afRoutes.push_back({pin->moduleIndex,pin->bitOrLine,function,static_cast<uint32_t>(timer),static_cast<uint32_t>(signal[2]-'1')});
+            }
+            if(m_afRoutes.empty())throw std::runtime_error("descriptor has no timer AF routes");
+        }
     }
     const char* chipId() const override {return m_name.c_str();}
     QemuLaunchSpec buildLaunchArgs(std::string_view) const override {throw std::runtime_error("checked GPIO profile requires in-process LQEMU");}
@@ -265,7 +307,7 @@ public:
         std::shared_ptr<Signals> signals;
         if(m_dynamic){auto clock=std::make_shared<ClockSignals>(m_clockConfig,m_timerMask);
             for(const auto& c:m_timers)clock->timers.push_back(TimerState{{},c,false});
-            clock->candidateTimers.resize(m_timers.size());m_clockSignals=clock;signals=std::move(clock);}
+            clock->candidateTimers.resize(m_timers.size());clock->withAf=m_withAf;clock->routes=m_afRoutes;m_clockSignals=clock;signals=std::move(clock);}
         else signals=std::make_shared<Signals>();m_signals=signals;
         signals->withRcc=m_withRcc;if(m_withRcc && !lq_st_rcc_init(&signals->rcc,16000000))throw std::logic_error("RCC initialization failed");
         std::vector<std::unique_ptr<QemuModule>> out;for(const auto& p:m_ports)out.push_back(std::make_unique<Module>(p,signals));
@@ -317,6 +359,7 @@ public:
             for(size_t i=0;i<s->timers.size();++i)s->timers[i].model=s->candidateTimers[i];
             for(unsigned i=0;i<9;++i)if((s->effects.gpio_reset>>i)&1)lq_st_gpio_reset(&s->gpio[i]);
             if(s->effects.syscfg_reset)lq_st_exti_route_reset(&s->exti);
+            s->refreshAf();
             s->inputsDirty=true;s->irqDirty=true;
         }
         s->prepared=s->planned=false;
@@ -329,4 +372,5 @@ std::unique_ptr<IMcuAdapter> makeCheckedStm32ExtiAdapter(std::span<const uint8_t
 std::unique_ptr<IMcuAdapter> makeCheckedStm32RccAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true);}
 std::unique_ptr<IMcuAdapter> makeCheckedStm32ClockAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true);}
 std::unique_ptr<IMcuAdapter> makeCheckedStm32TimerAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true);}
+std::unique_ptr<IMcuAdapter> makeCheckedStm32PwmAdapter(std::span<const uint8_t> descriptor){return std::make_unique<Adapter>(descriptor,true,true,true,true,true);}
 }

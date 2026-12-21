@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e contadores/update IRQ de TIM2/TIM3 ligados experimentalmente ao Core; demais funções dos timers, periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM e saídas AF ligados experimentalmente ao Core; captura, demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -10598,3 +10598,80 @@ abertas para demais funções dos timers, UART/SPI/I2C/ADC/DMA, reset completo,
 catálogo/UI, segundo chip por descritor, fila e lifecycle global, licenças e
 desempenho sustentado de todo o sistema. A passagem dos fatores configurados
 é validação funcional; o aceite de vazão 3x/Livre requer benchmark próprio.
+
+### Comparação/PWM e produtores AF: três pinos no circuito real — 21/12/2026
+
+`st_timer` ganhou os quatro canais de saída: frozen, ativo/inativo no match,
+toggle, níveis forçados e PWM1/PWM2, com polaridade CCER e CCR buffered. O
+modelo cobre contagem ascendente/descendente, compare IRQ e geração CCxG;
+o próximo despertar combina comparação e update, mantendo a materialização
+em lote dos pulsos silenciosos. O default CCR=0 agora também produz os flags
+CCxIF no wrap, conforme o comportamento de comparação. Os testes antigos
+de contador passaram a conferir UIF por máscara e continuam recusando os
+controles de funções ainda não suportadas.
+
+No modelo próprio, PWM1 ascendente usa CNT < CCR; descendente usa CNT <= CCR.
+Isso conserva o pulso de um tick com CCR=0 na direção descendente. Habilitar
+CCER pode dirigir a saída antes de CEN, mantendo o primeiro pulso mais longo
+quando há instruções entre os dois writes. Esses casos, saturação, polaridade,
+preload, quatro canais, larguras 16/32, flags e IRQs passaram **90.711
+verificações C**. Referência: [RM0090 da ST, PWM edge-aligned e
+capture/compare](https://www.st.com/resource/en/reference_manual/rm0090-stm32f407-advanced-armbased-32bit-mcus-stmicroelectronics.pdf).
+
+`makeCheckedStm32PwmAdapter()` constrói os produtores a partir das rotas AF do
+descritor binário. O perfil `stm32f405-pwm.xml` herda os timers selecionados e
+as rotas já existentes do pacote. MODER/AFR escolhem o produtor; OTYPER/pulls
+continuam no GPIO. ODR não substitui a saída AF. AF sem produtor selecionado
+fica sem drive; metadados ambíguos/inválidos são recusados. O cache de saída
+é atualizado no write, no despertar do timer e na confirmação RCC, antes da
+atualização elétrica do `McuComponent`. A ABI pública de módulos/plugins
+permanece igual. Os perfis anteriores continuam disponíveis.
+
+O firmware real produz PWM1 em **PA0/TIM2_CH1** e **PA6/TIM3_CH1**, e PWM2 em
+**PA1/TIM2_CH2**. Cada pino está ligado a um resistor e terra no circuito do
+Core. Um observador settled lê as tensões em passos de 1 ns e conserva todas
+as transições; o firmware também lê os níveis físicos pelo IDR. O teste frio
+confere AF incorreto, ODR independente, open-drain, pull-up, retenção com gate
+desligado e liberação da saída por reset mantido.
+
+Há duas variantes de firmware: IRQ de update e IRQ de comparação, ambas na
+linha 28/exceção 44, com WFI e três atendimentos. No primeiro atendimento, o
+firmware escreve CCR1=7 com preload e muda apenas PPRE, conservando a CPU em
+168 MHz e passando o kernel dos timers de 84 a 42 MHz. A confirmação de CCR
+ocorre no update seguinte: na variante compare isso acontece antes do primeiro
+UEV; na variante update, a escrita ocorre depois do primeiro UEV e só vale no
+segundo. O teste também escreve ODR=0 enquanto os produtores AF estão ativos.
+
+`checked_pwm_oracle.py` integra as razões do clock de entrada com `Fraction`
+e calcula CNT, updates e a carga dos CCR a partir das escritas observadas.
+Deriva as formas de onda sem reproduzir o algoritmo de eventos do IP.
+Confere **15 transições** no modo update e **13** no modo compare, com os
+mesmos níveis e diferença máxima de 1 ns na observação elétrica. Os deadlines
+de IRQ são **8046/11748/15558 ns** (update) e **6712/11944/15754 ns** (compare),
+com publicação antes do próximo ciclo da CPU. Os pulsos iniciais aparecem
+em **2125 ns**, antes de CEN em **2250 ns**, e **3125 ns**, antes de CEN em
+**3188 ns**. Os traces normalizados são iguais em **1/1,5/2/2,5/3/Livre** e
+nas origens **0/1234 ns**.
+
+Parar em 3000 ns mantém a saída latched, retira os buffers e deixa callbacks
+antigos inertes. Passaram também as recusas do perfil dinâmico no backend
+legado e dois casos do caminho comum atualizado contra a DLL antiga sem a
+capacidade de clock. O ensaio C final compilou sem os dois warnings novos
+de indentação; os três warnings anteriores de RCC fixo/EXTI continuam retidos.
+
+Passaram **243 casos Core**: **214 regressões** e **29 novos casos** (um IP,
+24 execuções positivas com circuito, duas paradas e duas recusas legadas).
+O build final congelou **888 entradas** e reutilizou **122 objetos**. Os
+modelos passaram no GCC e no MSVC. O pacote
+`2026-12-21-arm-core-stm32-pwm-{campaign.json,evidence.zip}` retém **250 casos
+Core**, duas campanhas C, os oráculos e metadados/logs. Os bytes completos
+das fontes congeladas ficam localmente. Os cinco hashes protegidos e as
+fontes do provider continuam intactos; foi reutilizada a DLL ARM candidata
+de hash `f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2`.
+
+Captura de entrada, filtros, centro alinhado, modos slave/encoder/externo,
+TRGO, DMA, demais periféricos, reset completo, catálogo/UI e segundo chip
+seguem pendentes. Também permanecem os critérios globais de fila/lifecycle,
+licenças, equivalência temporal em silício e desempenho sustentado. A passagem
+dos seis fatores é prova funcional em tempo virtual, sem aceite de vazão 3x
+do sistema inteiro. As etapas continuam abertas.

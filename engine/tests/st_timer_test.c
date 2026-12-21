@@ -20,7 +20,7 @@ int main(void){
     wr(&t,16,~1u,100001);CHECK(!lq_st_timer_irq(&t));deadline(&t,200000);
     base(&t,32,15,99);CHECK(lq_st_timer_clock(&t,50001,8000000,1,true,false));
     CHECK(t.cnt==50 && t.clock.phase_num==2 && t.clock.phase_den==125);deadline(&t,149999);
-    CHECK(rd(&t,16,149998)==0);CHECK(rd(&t,16,149999)==1);
+    CHECK((rd(&t,16,149998)&1)==0);CHECK((rd(&t,16,149999)&1)==1);
     /* Clock gate freezes counter/PSC, while the source oscillator keeps phase. */
     base(&t,16,0,99);CHECK(lq_st_timer_clock(&t,101,16000000,1,false,false));const uint32_t cnt=t.cnt;
     CHECK(rd(&t,36,10001)==0 && t.cnt==cnt);CHECK(lq_st_timer_clock(&t,10001,16000000,1,true,false));
@@ -46,17 +46,17 @@ int main(void){
     CHECK(t.cnt==3);deadline(&t,250);CHECK(rd(&t,36,63)==2);CHECK(rd(&t,36,250)==3 && lq_st_timer_irq(&t));
     /* ARR=0 blocks counting. Silent late materialization retains state. */
     base(&t,16,0,0);CHECK(rd(&t,36,1000000)==0 && !t.sr);deadline(&t,UINT64_MAX);
-    base(&t,16,0,9);CHECK(rd(&t,36,UINT64_C(1000000000000))==0 && t.sr==1);
+    base(&t,16,0,9);CHECK(rd(&t,36,UINT64_C(1000000000000))==0 && (t.sr&1)==1);
     /* Immediate ARR below CNT misses the compare until physical wrap and
      * the next ARR match. Physical wrap alone does not create UEV here. */
     base(&t,16,0,99);CHECK(rd(&t,36,3125)==50);wr(&t,44,9,3125);deadline(&t,4096625);
-    CHECK(rd(&t,16,4096000)==0 && t.cnt==0);CHECK(rd(&t,16,4096625)==1 && t.cnt==0);
+    CHECK((rd(&t,16,4096000)&1)==0 && t.cnt==0);CHECK((rd(&t,16,4096625)&1)==1 && t.cnt==0);
     /* Rational APB rates are consumed exactly, including after retiming. */
     base(&t,16,0,3);CHECK(lq_st_timer_clock(&t,0,15625,2,true,false));deadline(&t,512000);
     CHECK(lq_st_timer_clock(&t,1,16000000,1,true,false));deadline(&t,251);
     const LqStTimer before=t;value=123;
     CHECK(!lq_st_timer_read(&t,1,2,&value) && value==123 && !memcmp(&t,&before,sizeof(t)));
-    const uint32_t invalid[][2]={{0,0x20},{0,0x300},{4,1},{8,1},{12,0x100},{20,2},{24,1},{52,1},{48,0}};
+    const uint32_t invalid[][2]={{0,0x20},{0,0x300},{4,1},{8,1},{12,0x100},{20,32},{24,1},{32,4},{48,0}};
     for(unsigned i=0;i<sizeof(invalid)/sizeof(*invalid);++i){CHECK(!lq_st_timer_write(&t,invalid[i][0],invalid[i][1],2));CHECK(!memcmp(&t,&before,sizeof(t)));}
     CHECK(!lq_st_timer_clock(&t,2,0,1,true,false) && !memcmp(&t,&before,sizeof(t)));
     CHECK(!lq_st_timer_advance(&t,0) && !memcmp(&t,&before,sizeof(t)));

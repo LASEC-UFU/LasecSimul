@@ -9,10 +9,13 @@ extern "C" {
 typedef struct LqStTimer {
     LqTickClock clock;
     uint32_t mask,cr1,dier,sr,cnt,psc,arr,active_psc,active_arr,psc_count;
+    uint32_t ccmr[2],ccer,ccr[4],active_ccr[4];
+    bool oc_ref[4];
     bool clocked,held_reset;
 } LqStTimer;
-/* Up/down count, PSC shadow, ARR preload, UG/URS/UDIS/OPM and update IRQ.
- * No capture/compare/PWM, external/slave/encoder clock, TRGO or DMA yet.
+/* Up/down count, PSC/ARR/CCR shadows, UG/URS/UDIS/OPM, four output compares,
+ * frozen/active/inactive/toggle/forced/PWM1/PWM2, CCER polarity and IRQ levels.
+ * No input capture, center-aligned, external/slave/encoder clock, TRGO or DMA.
  * Unsupported nonzero controls refuse; failures preserve state/outputs. */
 bool lq_st_timer_init(LqStTimer *,unsigned bits,uint64_t origin_ns,uint64_t num,uint64_t den);
 bool lq_st_timer_advance(LqStTimer *,uint64_t now_ns);
@@ -22,8 +25,10 @@ bool lq_st_timer_clock(LqStTimer *,uint64_t now_ns,uint64_t num,uint64_t den,boo
 bool lq_st_timer_read(LqStTimer *,uint32_t offset,uint64_t now_ns,uint32_t *value);
 bool lq_st_timer_write(LqStTimer *,uint32_t offset,uint32_t value,uint64_t now_ns);
 bool lq_st_timer_irq(const LqStTimer *);
-/* Optimizes away silent wraps: schedule only a not-yet-asserted update IRQ.
- * Lazy advancement retains all counter/shadow/OPM effects without tick events. */
+typedef struct LqStTimerOutput {bool enabled,high;} LqStTimerOutput;
+LqStTimerOutput lq_st_timer_output(const LqStTimer *,unsigned channel);
+/* Next interrupt/output/shadow boundary, with conservative update wakeups.
+ * Silent counter ticks and multiple unobserved wraps are materialized lazily. */
 bool lq_st_timer_deadline(const LqStTimer *,uint64_t *at_ns);
 #ifdef __cplusplus
 }
