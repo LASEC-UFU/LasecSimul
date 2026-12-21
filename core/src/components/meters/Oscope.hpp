@@ -71,6 +71,12 @@ public:
         : m_scheduler(scheduler), m_pins(std::move(pins)) {}
 
     const char* typeId() const override { return "meters.oscope"; }
+    void closeHistory() { m_historyClosed=true; }
+    bool historyClosed() const { return m_historyClosed; }
+    void beginHistory() {
+        if(!m_historyClosed)return;
+        clearHistory();m_lastObservedClockNs=0;m_wired.fill(false);m_historyClosed=false;
+    }
     void setHistoryRetentionGuard(std::shared_ptr<HistoryRetentionGuard> guard) { m_retention = std::move(guard); }
     size_t maximumHistoryStateSize() const { return sizeof(m_lastVoltages)+4+kHistoryCapacity*kChannelCount*kSampleBytes; }
     std::span<Pin> pins() override { return m_pins; }
@@ -102,6 +108,7 @@ public:
      * confirmar o passo adaptativo. */
     bool observesSolution() const override { return true; }
     bool observeSolution(const MnaMatrixView& matrix) override {
+        if(m_historyClosed)return false;
         if (m_differential) {
             for (size_t ch = 0; ch < kChannelCount; ++ch) {
                 m_lastVoltages[ch] = ch < kDifferentialChannels
@@ -132,6 +139,7 @@ public:
     }
     /** Session acquisition is tied to accepted solver steps, independently of display ticks. */
     void sampleAcceptedAt(uint64_t now) {
+        if(m_historyClosed)return;
         observeClock(now);
         if (!m_hasReading) return;
         holdUntil(now);
@@ -140,6 +148,7 @@ public:
     /** Como nas bordas de verdade: a leitura antiga vale até o instante de cada uma. */
     bool samplesWires(uint32_t localPin) const override { return !m_differential && localPin < kChannelCount; }
     void onWireLevels(const WireSignals& wires) override {
+        if(m_historyClosed)return;
         observeClock(m_scheduler.nowNs());
         for (const std::span<const WireTap> taps : {wires.clockTaps, wires.dataTaps, wires.frameTaps})
             for (const WireTap& tap : taps) m_wired[tap.channel % kChannelCount] = !wires.levels.empty();
@@ -409,6 +418,7 @@ private:
 
     simulation::Scheduler& m_scheduler;
     std::shared_ptr<HistoryRetentionGuard> m_retention;
+    bool m_historyClosed=false;
     static constexpr size_t kReferencePin = kChannelCount;
     static constexpr size_t kDifferentialChannels = kChannelCount / 2;
     std::array<Pin, kPinCount> m_pins;

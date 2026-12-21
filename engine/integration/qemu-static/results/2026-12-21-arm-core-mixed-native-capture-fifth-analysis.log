@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "sources": 981,
+  "cases": 28,
+  "holds": 98,
+  "rowsPerInstrument": 8051,
+  "exactInstrumentRowsCompared": 450856,
+  "duplicateReaderRows": 112714,
+  "allClocksRatesAndRetentionByteIdentical": true,
+  "independentClockCounterPlcEchoOracle": true,
+  "priorLogicRows": [
+    7399,
+    7405
+  ],
+  "coarsePriorCoreNegativeConfirmed": true,
+  "stopReferenceReadBeforeFinalPublicationConfirmed": true,
+  "nativeTests": 12,
+  "ipcRuns": 9,
+  "unchangedFrontendSuitesReused": 13,
+  "currentArtifacts": 1002,
+  "analyzerSha256": "ecda4315c81585cfa36360297e039f0359c29d8372381025b3f1ca1827d482cb",
+  "helperSha256": "1887a61c0efe7e9d3d40c93906579fb6226697ce586e2b0119c6ebe3eda5e539",
+  "scope": "Real private ARM MCU/DLL fiber, FPGA/GHDL, PLC and native analog/digital history retention; direct C++ consumers. Panel/Webview IPC checked separately. Initial subscriptions precede execution; 100 us cadence, VNEXT_B transport. No general late MCU-grant admission, future SPI/I2C capture, subcycle/all-device, sustained-rate, durable browser storage, multi-epoch/hot-removal, audio/DMA, public TCG, production promotion or licensing acceptance."
+}

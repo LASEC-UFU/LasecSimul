@@ -750,6 +750,16 @@ void testOscopeAcquisitionKeepsWireLeadAndDetectsActualRewind() {
     session.scheduler().reset();instrument->sampleAcceptedAt(0);
     check(instrument->historyStats().generation>before.generation && instrument->historyStats().latestNs==0,
           "Oscope: retorno real do Core começa época nova em t=0");
+    const auto closedGeneration=instrument->historyStats().generation;
+    std::vector<uint8_t> closed(instrument->historyStateSize());instrument->getState(closed.data(),closed.size());
+    instrument->closeHistory();instrument->onWireLevels({std::span(&edge,1),std::span(&tap,1),{},5,{}});
+    instrument->sampleAcceptedAt(500'000);
+    std::vector<uint8_t> afterClosed(closed.size());
+    check(instrument->getState(afterClosed.data(),afterClosed.size())==closed.size() && afterClosed==closed,
+          "Oscope: closed capture ignores late wire and sampling callbacks");
+    instrument->beginHistory();instrument->sampleAcceptedAt(0);
+    check(instrument->historyStats().generation==closedGeneration+1 && instrument->historyStats().bufferedSamples==1 &&
+          instrument->historyStats().latestNs==0,"Oscope: restart opens a new epoch even when both runs end at zero");
     std::puts("INSTRUMENT_OSCOPE initial=0 interval=50000 visualTickBypassed=1 wireLead=1 rewind=1");
 }
 

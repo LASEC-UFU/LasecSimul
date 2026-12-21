@@ -1,0 +1,12 @@
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  lasecsimul_test_common.vcxproj -> C:\SourceCode\LasecSimul\core\build\lasecsimul_test_common.dir\Release\lasecsimul_test_common.lib
+  plc_worker_driver_hello.vcxproj -> C:\SourceCode\LasecSimul\core\build\Release\plc_worker_driver_hello.exe
+  FpgaComponentRealGhdlTest.cpp
+C:\SourceCode\LasecSimul\core\test\core\fpga\NativeInstrumentCapture.hpp(139,23): error C2248: 'lasecsimul::session::SimulationSession::enqueueCommand': cannot access private member declared in class 'lasecsimul::session::SimulationSession' [C:\SourceCode\LasecSimul\core\build\fpga_component_real_ghdl_test.vcxproj]
+  (compiling source file '../test/core/fpga/FpgaComponentRealGhdlTest.cpp')
+      C:\SourceCode\LasecSimul\core\src\session\SimulationSession.hpp(927,10):
+      see declaration of 'lasecsimul::session::SimulationSession::enqueueCommand'
+      C:\SourceCode\LasecSimul\core\src\session\SimulationSession.hpp(273,7):
+      see declaration of 'lasecsimul::session::SimulationSession'
+  

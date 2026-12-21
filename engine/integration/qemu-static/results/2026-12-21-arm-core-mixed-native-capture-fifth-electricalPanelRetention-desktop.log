@@ -1,0 +1,6 @@
+PANEL_NATIVE_HOLD profile=desktop cycle=1 time=1023000 processedOnly=1
+PANEL_NATIVE_HOLD profile=desktop cycle=2 time=2046000 processedOnly=1
+PANEL_NATIVE_HOLD profile=desktop cycle=3 time=3069000 processedOnly=1
+PANEL_NATIVE_STOP profile=desktop rows=3070 values=1 loss=0 cachedAfterRemove=1 lostRegistration=1 lostAck=1
+PANEL_NATIVE_FIRST_RUN profile=desktop inactiveRebound=1 acquired=1
+Electrical panel retention real Core: PASS profile=desktop

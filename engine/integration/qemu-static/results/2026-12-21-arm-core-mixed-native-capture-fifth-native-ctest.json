@@ -1,0 +1,18 @@
+{
+  "command": [
+    "ctest",
+    "--test-dir",
+    "core/build",
+    "-C",
+    "Release",
+    "-V",
+    "--output-on-failure",
+    "--timeout",
+    "90",
+    "-R",
+    "^(scheduler|signal_recorder|logic_analyzer_vector|simulide_sources_meters|core_bootstrap|series_flow_ipc|simulation_plan_session|command_queue_session|instrument_history_filter|mcu_scheduler_pacing_sync|simulation_plan|dense_hot_path)$"
+  ],
+  "exit": 0,
+  "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\mixed-native-fifth\\native-ctest.log",
+  "sha256": "ca6cefc47368308bca9f3eedad64bc8b05e19ba227be70a11c120fd4736117aa"
+}

@@ -70,6 +70,7 @@ public:
     // Called only after the Scheduler worker has joined. No synthetic row is
     // needed: the last acquired row becomes immutable when acquisition ends.
     void closeHistory() { m_historyClosed = true; }
+    bool historyClosed() const { return m_historyClosed; }
     void beginHistory() {
         if (!m_historyClosed) return;
         clearHistory();

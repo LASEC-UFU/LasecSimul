@@ -254,6 +254,7 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
         // continuar válido. Rearmar aqui garante que um novo start agenda novamente as tasks PLC.
         schedulePlcScansUnlocked(m_runtimeState.virtualTimeNs);
         schedulePythonScansUnlocked(m_runtimeState.virtualTimeNs);
+        scheduleNativeSamplingUnlocked(true);
         // A retained signal plan survives Stop, but its runtime was reset. With no
         // electrical dirty work, the first accepted step otherwise skips t=0.
         if (m_runtimeState.virtualTimeNs == 0 && m_runtimeState.signals.graph())
@@ -492,12 +493,14 @@ simulation::PlanDomain SimulationSession::refreshComponentExecutionLists(uint32_
     }
     const bool isOscilloscope=component && dynamic_cast<components::Oscope*>(component)!=nullptr;
     setMembership(m_oscilloscopeIndices,isOscilloscope);
+    setMembership(m_logicAnalyzerIndices,component && dynamic_cast<components::LogicAnalyzer*>(component)!=nullptr);
     if (setMembership(m_dynamicComponentIndices, component && component->isDynamic() && !isOscilloscope)) {
         // Sai ou entra na lista: zera o acumulado em vez de deixar (index reciclado por uma
         // instância nova herdaria ns acumulados de quem ocupava este índice antes).
         m_dynamicAccumulatedNs.erase(componentIndex);
         changed = changed | simulation::PlanDomain::ExecutionIndex;
     }
+    scheduleNativeSamplingUnlocked();
     return changed;
 }
 
@@ -1431,6 +1434,7 @@ void SimulationSession::onStableStepUnlocked(uint64_t timestampNs) {
     if (m_telemetryRequestPending.load(std::memory_order_acquire)) publishTelemetrySnapshotIfRequested(timestampNs);
     else publishSnapshotWhenDue();
     acquireSubscribedSignalsUnlocked(timestampNs);
+    scheduleNativeSamplingUnlocked();
     for (auto& [ownerId, condition] : m_pauseConditions) try {
         PauseEvaluation evaluation = condition.expression.evaluate([this, &condition](PauseSignalMode mode, const std::string& reference) -> PauseScalar {
             if (mode == PauseSignalMode::Current) {
@@ -2963,6 +2967,42 @@ void SimulationSession::removeComponentUnlocked(uint32_t componentIndex) {
     invalidatePlan(simulation::PlanDomain::Electrical | executionChanges | signalChanges);
 }
 
+void SimulationSession::scheduleNativeSamplingUnlocked(bool prime) {
+    if(!m_runtimeState.executionActive)return;
+    const uint64_t now=m_scheduler.nowNsUnlocked();
+    std::optional<uint64_t> next;
+    const auto include=[&](const auto& model) {
+        if(model.historyClosed())return;
+        const auto stats=model.historyStats();
+        const uint64_t interval=std::max<uint64_t>(1,stats.sampleIntervalNs);
+        uint64_t candidate=0;
+        if(prime && !m_nativeSamplingScheduledNs)candidate=now;
+        else if(!stats.bufferedSamples) {
+            if(interval>UINT64_MAX-now)return;
+            candidate=now+interval;
+        } else {
+            if(interval>UINT64_MAX-stats.latestNs)return;
+            candidate=stats.latestNs+interval;
+            if(candidate<=now) {if(now==UINT64_MAX)return;candidate=now+1;}
+        }
+        if(!next || candidate<*next)next=candidate;
+    };
+    for(uint32_t index:m_oscilloscopeIndices)
+        include(*static_cast<components::Oscope*>(m_componentInstances[index].get()));
+    for(uint32_t index:m_logicAnalyzerIndices)
+        include(*static_cast<components::LogicAnalyzer*>(m_componentInstances[index].get()));
+    if(next==m_nativeSamplingScheduledNs)return;
+    if(!m_nativeSamplingTimer) {
+        if(!next)return;
+        m_nativeSamplingTimer=simulation::Scheduler::makeTimer([this] {m_nativeSamplingScheduledNs.reset();});
+    }
+    m_nativeSamplingScheduledNs=next;
+    // A real accepted-step boundary, independent of host pacing and retention
+    // grants. This passive observation does not impose a new hard MCU input.
+    m_scheduler.setTimerUnlocked(m_nativeSamplingTimer,next.value_or(simulation::Scheduler::kTimerOff),
+        simulation::LockstepSync::Soft,++m_nativeSamplingVersion);
+}
+
 void SimulationSession::scheduleNextSignalBoundaryUnlocked(uint64_t timestampNs) {
     const std::optional<uint64_t> next = m_runtimeState.signals.nextEventNs();
     if (!next || *next <= timestampNs) return;
@@ -3982,6 +4022,8 @@ void SimulationSession::stopSimulation() {
     for (uint32_t index : m_activeComponentIndices) {
         if (auto* analyzer = dynamic_cast<components::LogicAnalyzer*>(m_componentInstances[index].get()))
             analyzer->closeHistory();
+        if (auto* scope = dynamic_cast<components::Oscope*>(m_componentInstances[index].get()))
+            scope->closeHistory();
     }
     m_instrumentCaptures.closeAll();
     // Não segure o mutex de identidade durante join(): a worker pode terminar uma ativação que
@@ -4000,6 +4042,7 @@ void SimulationSession::stopSimulation() {
     }
     m_pythonRuntime.shutdown();
     m_scheduler.reset();
+    m_nativeSamplingScheduledNs.reset();
     m_runtimeState.executionActive = false;
     m_runtimeState.virtualTimeNs = 0;
     m_runtimeState.signals.reset();
@@ -5002,6 +5045,8 @@ void SimulationSession::beginExecutionIfNeeded() {
     for (uint32_t index : m_activeComponentIndices) {
         if (auto* analyzer = dynamic_cast<components::LogicAnalyzer*>(m_componentInstances[index].get()))
             analyzer->beginHistory();
+        if (auto* scope = dynamic_cast<components::Oscope*>(m_componentInstances[index].get()))
+            scope->beginHistory();
     }
     for (const uint32_t index : m_plcComponentIndices) {
         if (index < m_componentInstances.size() && m_componentInstances[index])

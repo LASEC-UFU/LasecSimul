@@ -1,0 +1,17 @@
+MSBuild version 17.14.40+3e7442088 for .NET Framework
+
+  lasecsimul_test_common.vcxproj -> C:\SourceCode\LasecSimul\core\build\lasecsimul_test_common.dir\Release\lasecsimul_test_common.lib
+  plc_worker_driver_hello.vcxproj -> C:\SourceCode\LasecSimul\core\build\Release\plc_worker_driver_hello.exe
+  FpgaComponentRealGhdlTest.cpp
+C:\SourceCode\LasecSimul\core\test\core\fpga\NativeInstrumentCapture.hpp(127,91): error C2440: 'static_cast': cannot convert from 'const std::optional<uint64_t>' to 'unsigned __int64' [C:\SourceCode\LasecSimul\core\build\fpga_component_real_ghdl_test.vcxproj]
+  (compiling source file '../test/core/fpga/FpgaComponentRealGhdlTest.cpp')
+      C:\SourceCode\LasecSimul\core\test\core\fpga\NativeInstrumentCapture.hpp(127,91):
+      No user-defined-conversion operator available that can perform this conversion, or the operator cannot be called
+  
+C:\SourceCode\LasecSimul\core\test\core\fpga\NativeInstrumentCapture.hpp(126,21): warning C4473: 'printf' : not enough arguments passed for format string [C:\SourceCode\LasecSimul\core\build\fpga_component_real_ghdl_test.vcxproj]
+  (compiling source file '../test/core/fpga/FpgaComponentRealGhdlTest.cpp')
+      C:\SourceCode\LasecSimul\core\test\core\fpga\NativeInstrumentCapture.hpp(126,21):
+      placeholders and their parameters expect 5 variadic arguments, but 4 were provided
+      C:\SourceCode\LasecSimul\core\test\core\fpga\NativeInstrumentCapture.hpp(126,21):
+      the missing variadic argument 5 is required by format string '%llu'
+  

@@ -1,0 +1,13 @@
+{
+  "beforeRows": 8050,
+  "afterRows": 8051,
+  "existingAnalogRowsByteIdentical": true,
+  "appendedTimestamp": 805000000,
+  "logicStateByteIdentical": true,
+  "inputs": {
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\mixed-native-dev-baseline-second\\captures\\rational-1-0\\analog-after-stop.state": "0a20567bc2d1cf8b41ad5bad83cb223f6314d806a3d231c2c075e71437fde16a",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\mixed-native-dev-baseline-second\\captures\\rational-1-0\\analog-before-stop.state": "23619a52a37c73ea0092f8988f316122419893604cd05313c78da511234c8be9",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\mixed-native-dev-baseline-second\\captures\\rational-1-0\\logic-after-stop.state": "bb5cff5c3cdc8dfa03e3d2e6d261d1e9f48c92992a86703c0ea22755a001ed3c",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\mixed-native-dev-baseline-second\\captures\\rational-1-0\\logic-before-stop.state": "bb5cff5c3cdc8dfa03e3d2e6d261d1e9f48c92992a86703c0ea22755a001ed3c"
+  }
+}

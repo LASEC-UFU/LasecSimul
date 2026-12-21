@@ -9135,3 +9135,93 @@ execução e gravação entre épocas; orçamento e armazenamento durável da
 Webview; verificação visual, áudio/DMA, taxa sustentada, TCG público,
 licenças e promoção de produção. A ligação painel–ACK avançou, mas as etapas
 0–11 completas continuam abertas.
+
+### 21/12/2026 — grade de aquisição e retenção no circuito MCU/FPGA/CLP
+
+A primeira comparação de históricos completos encontrou uma diferença que os
+oito marcos do circuito não mostravam. Com o mesmo produtor, firmware e fontes,
+a referência digital tinha **7.399 linhas** e a execução com leitores atrasados
+tinha **7.405**. O analógico era idêntico. Nos timestamps digitais compartilhados,
+os valores também coincidiam; a diferença estava nos instantes de aquisição.
+O analisador lógico só verificava se já tinham decorrido 100 µs no próximo
+passo aceito. Um corte que alterasse esse passo por 1 ns podia adiar uma
+amostra inteira e mudar a fase das seguintes.
+
+O Core agora agenda a próxima aquisição nativa com um temporizador substituível
+compartilhado entre Oscope e analisadores lógicos. Ele cria uma fronteira real
+de passo aceito na cadência do instrumento; não arredonda nem inventa um
+timestamp depois de adquirir o dado. O próximo prazo considera a última
+amostra e o intervalo de cada instrumento. Alterações de propriedades ou de
+participação atualizam o agendamento. O evento é Soft, sem introduzir uma nova
+entrada Hard do MCU. Sem instrumentos nativos, o temporizador não é criado.
+
+O início força a aquisição em t=0 quando necessário e o Stop limpa o
+agendamento. O Oscope também passou a ter fechamento e reabertura explícitos,
+como o analisador lógico: callbacks tardios de fio/amostragem não mudam a
+captura fechada; um novo Run abre outra geração mesmo quando o anterior
+terminou em t=0. O teste nativo cobre esse ciclo.
+
+`NativeInstrumentCapture.hpp` acrescenta instrumentos reais ao circuito já
+acoplado: contador FPGA de quatro bits, clock de 10 Hz, saída do CLP, GPIO de
+resposta do STM32 e ACK combinacional do FPGA. Quatro canais analógicos e oito
+digitais são exportados com seus timestamps. A referência copia os prefixos
+fechados a cada 100 ms virtuais, antes da volta do ring. No modo com retenção,
+duas assinaturas digitais independentes esperam o esgotamento dos créditos;
+a assinatura analógica permanece ativa e sua grade é comparada integralmente.
+
+Passaram **28 casos**, quatorze por modo, nos relógios legacy/rational, em
+1,00x, 1,50x, 2,00x, 2,50x, 3,00x e Livre, incluindo mudanças de taxa. Todos
+produziram os mesmos bytes de histórico: **8.051 amostras por instrumento**,
+de **0 a 805 ms**, em passos de **100 µs**. São **450.856 linhas de instrumentos
+comparadas**, além das **112.714 linhas** da segunda cópia digital. A igualdade
+inclui timestamps e valores, não apenas contagem ou saída UART.
+
+Os leitores atrasados provocaram **98 retenções**, sete por caso, em
+**102,3; 204,6; 306,9; 409,2; 511,5; 613,8 e 716,1 ms**. Em cada retenção,
+Core, posição do guest e horizonte anunciado respeitam o limite. Confirmar o
+leitor rápido não libera o lento; uma propriedade é atendida durante a espera;
+liberar ambos durante pausa não avança o circuito. Depois do Stop, os dados
+finais continuam legíveis após remover os instrumentos.
+
+Além da comparação entre modos, o analisador confere um oráculo independente:
+o clock de 10 Hz, o contador VHDL em suas bordas de subida, a saída do sexto
+scan de 100 ms do CLP, a resposta do MCU e seu ACK no FPGA. As tensões analógicas
+correspondem aos níveis digitais, respeitando a tolerância elétrica de 1 µV.
+Os **112 marcos** de cada matriz também coincidem.
+
+Um controle com o executável Core anterior falhou como esperado: com passo
+máximo de 5 µs e aquisição configurada para 1 µs, entregava apenas a linha
+digital de t=0 no lugar das cinco linhas fechadas até 4 µs. O Core corrigido
+passou esse mesmo teste nos dois perfis de recursos. Passaram novamente
+**doze testes CTest** e **nove execuções IPC**, incluindo painel, cursor,
+créditos e os seis casos do Scope. As **treze suítes JS** anteriores foram
+reutilizadas após conferir que seus módulos emitidos não mudaram; o único
+módulo JS alterado foi o fixture IPC desse controle de passo grosso.
+
+A investigação inicial do Stop também ficou preservada. A referência tinha
+sido lida enquanto o evento de pausa ainda estava terminando seu passo:
+as **8.050 linhas analógicas existentes** ficaram byte a byte iguais e a linha
+de **805 ms** foi acrescentada depois. A leitura de referência agora espera,
+pelo mutex do Scheduler, que o tempo do último passo aceito corresponda ao
+relógio atual. Com essa barreira, os estados antes/depois do Stop são idênticos.
+Não se alterou o backend para esconder aquela linha final válida. Duas falhas
+de compilação do novo fixture — horizonte opcional tratado como inteiro e uso
+de uma fila privada — foram corrigidas e tiveram fontes/logs preservados.
+
+`arm-core-mixed-native-capture-campaign.json` e
+`analyze_mixed_native_capture.py` verificam **981 entradas congeladas**, cinco
+revisões de fontes, os artefatos próprios das duas matrizes, os controles e
+**1.002 artefatos correntes** arquivados. Os dados canônicos analógico/digital
+também acompanham a evidência. O número de módulos arquivados não significa
+que todos tenham sido exercitados. Os cinco hashes preservados de produção e
+aceite anteriores continuam iguais.
+
+**Limites do aceite:** STM32/ARM privado em fibra, FPGA/GHDL e worker CLP reais,
+transporte VNEXT_B, assinaturas criadas antes da execução e cadência de 100 µs.
+Os consumidores desta matriz são C++; o painel/Webview é verificado
+separadamente pelos testes IPC. Ainda faltam adesão durante permissões já
+concedidas ao MCU, SPI/I2C futuro, cadências subciclo e outros transportes,
+remoção isolada em execução e gravação contínua entre épocas, orçamento e
+armazenamento durável da Webview, taxa sustentada, áudio/DMA, TCG público,
+licenças e promoção de produção. Esta campanha corrige a grade e valida a
+retenção no circuito misto; não encerra as etapas 0–11.

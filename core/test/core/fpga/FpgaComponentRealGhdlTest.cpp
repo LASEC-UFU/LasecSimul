@@ -11,6 +11,7 @@
 #include "session/SimulationSession.hpp"
 #include "lasecsimul/Sha256.hpp"
 #include "mcu/McuComponent.hpp"
+#include "NativeInstrumentCapture.hpp"
 
 #include <chrono>
 #include <atomic>
@@ -232,6 +233,14 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         const uint32_t low = session.addComponent("sources.rail", {});
         session.connectWire(low, "out", fpga, "plc_ack");
     }
+    std::unique_ptr<test::NativeInstrumentCapture> nativeCapture;
+    const char* nativeMode=std::getenv("LASECSIMUL_TEST_NATIVE_CAPTURE");
+    if(nativeMode && std::string(nativeMode)!="none") {
+        TEST_CHECK(mixedMcu && mixedPlc && (std::string(nativeMode)=="baseline" || std::string(nativeMode)=="retained"));
+        const char* output=std::getenv("LASECSIMUL_TEST_NATIVE_CAPTURE_DIR");TEST_CHECK(output);
+        nativeCapture=std::make_unique<test::NativeInstrumentCapture>(session,*mcuIndex,*plcIndex,fpga,clock,
+            std::string(nativeMode)=="retained",output);
+    }
     // Sem componente Ground: todo pino aqui (Clock/Rail/FpgaComponent) crava via
     // addConductanceToGround/addCurrentToGround, já referenciado à terra global diretamente --
     // não existe malha de dois terminais precisando de um retorno físico explícito neste circuito
@@ -252,11 +261,12 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
         // roda tempo suficiente pra varias bordas de subida, confere que o contador saiu de zero.
         if (hostRate >= 0) {
             auto& scheduler = session.scheduler();
-            scheduler.configureAdaptiveTimeStep(1'000'000, 1, false);
-            scheduler.setMaximumTimeStepNs(1'000'000);
+            scheduler.configureAdaptiveTimeStep(nativeCapture?100'000:1'000'000, 1, false);
+            scheduler.setMaximumTimeStepNs(nativeCapture?100'000:1'000'000);
             scheduler.setRealTimeRate(hostRate);
             const bool consumerFence=mixedMcu && std::getenv("LASECSIMUL_TEST_CONSUMER_FENCE") &&
                 std::string(std::getenv("LASECSIMUL_TEST_CONSUMER_FENCE"))=="1";
+            TEST_CHECK(!nativeCapture || !consumerFence);
             const auto consumerLimit=std::make_shared<std::atomic<uint64_t>>(50'000'000);
             if(consumerFence) scheduler.setConsumerAdvanceLimitCallback([consumerLimit] {
                 const uint64_t value=consumerLimit->load(std::memory_order_acquire);
@@ -312,7 +322,10 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                 const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
                 while (completed.load(std::memory_order_acquire) < count &&
                        std::chrono::steady_clock::now() < deadline)
+                {
+                    if(nativeCapture) nativeCapture->pump(*mcuPtr,sw0);
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
                 return completed.load(std::memory_order_acquire) >= count;
             };
             if(consumerFence) {
@@ -357,7 +370,8 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                 const char* clock = std::getenv("LASECSIMUL_LQEMU_CLOCK");
                 TEST_CHECK(clock && rational == (std::string(clock) == "rational"));
                 std::printf("MCU_MIXED_CLOCK requested=%s rational=%d\n", clock, rational);
-                if(consumerFence) {
+                if(nativeCapture) nativeCapture->finish();
+                else if(consumerFence) {
                     const uint64_t held=scheduler.nowNs();
                     consumerLimit->store(held,std::memory_order_release);
                     scheduler.notifyAdvanceLimitChanged();scheduler.resume();
@@ -398,7 +412,7 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                         mixedMcu ? "MCU_MIXED_PACING" : mixedPlc ? "FPGA_PLC_PACING" : "FPGA_PACING",
                         hostRate, changeRate, samples.size());
         } else session.scheduler().runUntil(5500); // 5.5 periods of the original 1MHz fixture.
-        for (int i = 0; i < 20 && session.settleStep(); ++i) {
+        if(!nativeCapture) for (int i = 0; i < 20 && session.settleStep(); ++i) {
         }
 
         double countValue = 0.0;

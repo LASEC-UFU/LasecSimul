@@ -1,0 +1,11 @@
+{
+  "command": [
+    "node",
+    "extension/out-test/src/ipc/instrumentHistory.realCore.test.js"
+  ],
+  "core": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\binaries\\core_bootstrap_test.exe",
+  "coreSha256": "21f74de097f2187ff74bc010e73d98f45a7aad1152c5381d9033add7cad73cf0",
+  "exit": 1,
+  "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\mixed-native-fifth\\coarse-prior-core-negative.log",
+  "sha256": "18df3f93d195580281b7cebd168bb579e5043e666dfdd25b0bc5657675d25e78"
+}

@@ -737,6 +737,7 @@ private:
     void publishElectricalBridgeSensorsToSignalUnlocked();
     void onStableStepUnlocked(uint64_t timestampNs);
     void scheduleNextSignalBoundaryUnlocked(uint64_t timestampNs);
+    void scheduleNativeSamplingUnlocked(bool prime = false);
     /** F9.5: agenda o PRIMEIRO scan de qualquer instância de PLC com artefato que ainda não tenha
      * um scan pendente (`m_plcScanScheduledNs`) -- chamado depois de publicar um plano novo, mesmo
      * espírito de `scheduleNextSignalBoundaryUnlocked`. Cada scan subsequente se reagenda sozinho
@@ -1030,6 +1031,10 @@ private:
     std::vector<uint32_t>& m_dynamicComponentIndices = m_runtimeState.execution.dynamicComponents;
     /** Built-in oscilloscope acquisition runs at accepted steps, never at the visual-device tick. */
     std::vector<uint32_t> m_oscilloscopeIndices;
+    std::vector<uint32_t> m_logicAnalyzerIndices;
+    std::shared_ptr<simulation::Scheduler::Timer> m_nativeSamplingTimer;
+    std::optional<uint64_t> m_nativeSamplingScheduledNs;
+    uint64_t m_nativeSamplingVersion=0;
     /** componentIndex -> ns simulados acumulados desde o último postStep() despachado -- ver
      * `advanceDynamicComponentsUnlocked`. Entrada removida (não zerada) quando o componente sai da
      * lista dinâmica, pra uma instância nova reaproveitando o mesmo índice nunca herdar acumulado

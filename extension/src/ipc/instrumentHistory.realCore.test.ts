@@ -40,7 +40,7 @@ void (async () => {
   const exited = new Promise<number | null>((resolve, reject) => { server.once("exit", resolve);server.once("error", reject); });
   const client = new CoreClient(pipe, { connectTimeoutMs: 10_000 });
   try {
-    await client.start();await client.setSimulationConfig({ maximumStepNs: 1000, initialStepNs: 1000, adaptiveTimeStep: false, realTimeRate: 0 });
+    await client.start();await client.setSimulationConfig({ maximumStepNs: 5000, initialStepNs: 5000, adaptiveTimeStep: false, realTimeRate: 0 });
     const pins = (names: string[]) => names.map((id) => ({ id, x: 0, y: 0 }));
     const scope = await client.addComponent("meters.oscope", {}, pins(["ch1","ch2","ch3","ch4","G"]));
     const logic = await client.addComponent("meters.logic_analyzer", {}, pins(Array.from({ length: 8 }, (_, i) => `d${i}`)));
