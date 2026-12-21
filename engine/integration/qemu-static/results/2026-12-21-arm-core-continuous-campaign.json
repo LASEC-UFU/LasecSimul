@@ -1,0 +1,145 @@
+{
+  "passed": true,
+  "continuousCases": 14,
+  "driverRegressions": 28,
+  "sessionRegressions": 14,
+  "schedulerSuite": 1,
+  "reports": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-continuous-first.json",
+      "sha256": "24b108361cf354ac25630f473517ccf00bc8b0ece5e4a0e425e8d7a7d121642e",
+      "runs": 1
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-continuous-final.json",
+      "sha256": "b4619e1673fda322b22e5f1d8697e8780095430dacb1a8948844c963f364317c",
+      "runs": 57
+    }
+  ],
+  "independentRationalSamples": {
+    "16000000": {
+      "sample": 677369,
+      "readNs": 125,
+      "writeNs": 188,
+      "accepted": [
+        1,
+        3,
+        7,
+        15,
+        31,
+        47,
+        63,
+        94,
+        125,
+        141,
+        188
+      ]
+    },
+    "168000000": {
+      "sample": 110931,
+      "readNs": 12,
+      "writeNs": 18,
+      "accepted": [
+        1,
+        3,
+        6,
+        12,
+        18
+      ]
+    }
+  },
+  "localFrozenInputs": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-continuous-first\\prebuild-sources.zip",
+      "sha256": "6b7a4223de507efc1126440d4412fa0e22a49ffa1d7b1f7a7792c529e9adc9a7",
+      "distributed": false,
+      "reason": "Complete frozen input bytes, including established Eigen headers, retained locally"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-continuous-final\\prebuild-sources.zip",
+      "sha256": "da9685b0d6062f68ad44826a51b49a239cfd8faad311168f5d916f48a4b2f344",
+      "distributed": false,
+      "reason": "Complete frozen input bytes, including established Eigen headers, retained locally"
+    }
+  ],
+  "dllSha256": "a3dabbfa6fdcdbfcd35bb468b1db5e709075a201994feec59287682cf3aab9d8",
+  "archive": "2026-12-21-arm-core-continuous-evidence.zip",
+  "archiveSha256": "da7ac461133ee74a991f1b36246107e69d5ea47cf714f06696c62996aa78e1fa",
+  "analyzerSha256": "ab5c6343024c82e55abce33d17abf797b42a371a43c514a2e1677b31d7e57951",
+  "members": {
+    "0/case-0.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "0/report.json": "24b108361cf354ac25630f473517ccf00bc8b0ece5e4a0e425e8d7a7d121642e",
+    "0/prebuild-sources.json": "9b489dbade17641bf1ecc061356383bba4599b88136a67dd7b548ae829a7a4c8",
+    "0/prebuild-source-members.json": "2537f27ca3e8bffc815861795f0f27d6e54dbf98799edfe3b973be0376a21e74",
+    "0/build-0.log": "56c9f57ee936fcda422f3c4a6c7c7d9479c99a81b7043d39bd7a535a11b997b4",
+    "0/build-1.log": "fc383dc79fcdf8f7e1a1bcbe41be075fb965bb5d04b1e06899716bfdcfe77563",
+    "1/case-0.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "1/case-1.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "1/case-2.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "1/case-3.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "1/case-4.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "1/case-5.log": "d12534e692d38c9c79026433024b44dabff5973c5d0a39dbed6b25575d3ff046",
+    "1/case-6.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "1/case-7.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "1/case-8.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "1/case-9.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "1/case-10.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "1/case-11.log": "a11b569ddc6eedd5d631ee95c1bd95fe07afe997eb28c3a9307f0feb9b0c25ed",
+    "1/case-12.log": "76bd2156a5e679deedf1100d2676cd148032cde345966fbc501ffbc2c032a5a1",
+    "1/case-13.log": "76bd2156a5e679deedf1100d2676cd148032cde345966fbc501ffbc2c032a5a1",
+    "1/case-14.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "1/case-15.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "1/case-16.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "1/case-17.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "1/case-18.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "1/case-19.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "1/case-20.log": "79df8c5c9134c2948db92cbb41672d0d43d264d372af590647148c5193895d34",
+    "1/case-21.log": "0305c719140a2c3ea99f01c18cfdf388470ab753685aa79b9f370dffd1707dd1",
+    "1/case-22.log": "dceab37bbe1cfd813c278e263d0f026b2168c1229045efdd80b043fadf2fd209",
+    "1/case-23.log": "d2620deeaae24e41b1928b0e0778d699d2acfa00ba07be62ed0a2655ba42a1ba",
+    "1/case-24.log": "dceab37bbe1cfd813c278e263d0f026b2168c1229045efdd80b043fadf2fd209",
+    "1/case-25.log": "36c5a3301dfbb1e3662801a5981607b833f612347e27321272121ad607b018d0",
+    "1/case-26.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "1/case-27.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "1/case-28.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "1/case-29.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "1/case-30.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "1/case-31.log": "388e1436452a9ea2f5665b1702dd5f0d4af4bb52f0352e3c6c9263c1e3b6caff",
+    "1/case-32.log": "864459bcaeb59a68b5d260f0497334277c4de64697695b458fdf90776664e03b",
+    "1/case-33.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "1/case-34.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "1/case-35.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "1/case-36.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "1/case-37.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "1/case-38.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "1/case-39.log": "f0b6a7d36bbef72c2b8bf5f7b44f5e8c307bbfa85977c29ec4cfac0a52c85bbb",
+    "1/case-40.log": "7b2b7f388f3ec963d0f83777d93318f7af4b18225a88c2416d92313f637d523c",
+    "1/case-41.log": "63caa9bcf08da91de8d0e423beeec0576b6702fb7fa419375190a3808e92f650",
+    "1/case-42.log": "65e05a349844acab23982bf3117d1d5805e5bbc440dcbf4879d2b556216a1beb",
+    "1/case-43.log": "63caa9bcf08da91de8d0e423beeec0576b6702fb7fa419375190a3808e92f650",
+    "1/case-44.log": "206157a8f8c8d46f792a95f868e49305619b968cc15d475067ab23e3fb3643c3",
+    "1/case-45.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "1/case-46.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "1/case-47.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "1/case-48.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "1/case-49.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "1/case-50.log": "5066c6f63695addf1ce77c9f853d11a8636722267c97016dff18219c4cf0d9b1",
+    "1/case-51.log": "c086ea8d3f1561b2094be28d8ae7005957d5a608a5d66b4a8b9f9bf670f95bff",
+    "1/case-52.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "1/case-53.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "1/case-54.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "1/case-55.log": "c4129f463c9b0a8d61da52622d322657b007376acd0bfd2fa2e9f5fb06d479cf",
+    "1/case-56.log": "0bedfe98525347d9cf2c8bc75624313774677c382f7d751d2dbb63f5b468b984",
+    "1/report.json": "b4619e1673fda322b22e5f1d8697e8780095430dacb1a8948844c963f364317c",
+    "1/prebuild-sources.json": "423db3a1c2cbc640188f7bacedc678e80c8f0eae55b9a96abfc7f9ce2e5fcc37",
+    "1/prebuild-source-members.json": "2537f27ca3e8bffc815861795f0f27d6e54dbf98799edfe3b973be0376a21e74",
+    "1/build-0.log": "75ea669e4ccb44bd8709fb4eb7a358ca5af6e052c66128de4dcd024310d50fb2",
+    "1/build-1.log": "f48ca24ef5d5fe206bb3b300d9e9213118af29e173783ba3c631b6cc029f9e03",
+    "analyzer.py": "ab5c6343024c82e55abce33d17abf797b42a371a43c514a2e1677b31d7e57951"
+  },
+  "limitations": [
+    "Production Capacitor/CircuitGroup and actual Scheduler; not full SimulationSession/McuComponent selection",
+    "Continuous mode advances one instruction/idle cycle per accepted frontier; sustained rate not accepted",
+    "Native timers retained; fixed frequency; no restart/unload, license or production binary promotion"
+  ]
+}

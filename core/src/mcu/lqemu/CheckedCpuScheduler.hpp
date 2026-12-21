@@ -15,6 +15,7 @@ namespace lasecsimul::mcu::lqemu {
  * Scheduler and never changes the physical clock or virtual timestamps. */
 class CheckedCpuScheduler final {
 public:
+    enum class Inputs { Discrete,Continuous };
     struct Read {
         uint32_t value;
         std::function<void()> commit; // optional side effect, at the access time
@@ -37,7 +38,7 @@ public:
     using Stopped=std::function<void(const Result&)>;
     CheckedCpuScheduler(simulation::Scheduler&,const std::filesystem::path& library,
                         const std::string& model,std::span<const uint8_t> descriptor,
-                        Board,Stopped,uint64_t maximumCycles=4096);
+                        Board,Stopped,uint64_t maximumCycles=4096,Inputs inputs=Inputs::Discrete);
     ~CheckedCpuScheduler();
     CheckedCpuScheduler(const CheckedCpuScheduler&)=delete;
     CheckedCpuScheduler& operator=(const CheckedCpuScheduler&)=delete;
@@ -56,6 +57,7 @@ private:
     LqClock m_clock{};
     uint64_t m_hz=0,m_maximum=0,m_version=0;
     bool m_started=false,m_active=false,m_sleeping=false,m_terminal=false;
+    const bool m_continuous;
     unsigned m_stalls=0;
     std::atomic<bool> m_cancel{false};
     Result m_result;

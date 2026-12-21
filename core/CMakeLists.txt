@@ -183,13 +183,18 @@ endif()
 enable_testing()
 
 if(WIN32)
+    add_library(checked_scheduler_runtime STATIC src/simulation/Scheduler.cpp)
+    target_include_directories(checked_scheduler_runtime PUBLIC include src)
     add_executable(checked_cpu_scheduler_test
-        test/core/mcu/CheckedCpuSchedulerTest.cpp src/simulation/Scheduler.cpp)
+        test/core/mcu/CheckedCpuSchedulerTest.cpp)
     target_include_directories(checked_cpu_scheduler_test PRIVATE include src)
-    target_link_libraries(checked_cpu_scheduler_test PRIVATE lqemu_checked_host)
-    add_executable(checked_cpu_driver_test test/core/mcu/CheckedCpuDriverTest.cpp src/simulation/Scheduler.cpp)
+    target_link_libraries(checked_cpu_scheduler_test PRIVATE lqemu_checked_host checked_scheduler_runtime)
+    add_executable(checked_cpu_driver_test test/core/mcu/CheckedCpuDriverTest.cpp)
     target_include_directories(checked_cpu_driver_test PRIVATE include src)
-    target_link_libraries(checked_cpu_driver_test PRIVATE lqemu_checked_host)
+    target_link_libraries(checked_cpu_driver_test PRIVATE lqemu_checked_host checked_scheduler_runtime)
+    add_executable(checked_cpu_continuous_test test/core/mcu/CheckedCpuContinuousTest.cpp)
+    target_include_directories(checked_cpu_continuous_test PRIVATE include src)
+    target_link_libraries(checked_cpu_continuous_test PRIVATE lqemu_checked_host checked_scheduler_runtime Eigen3::Eigen)
     # Requires an experimental provider DLL and an owned-machine descriptor;
     # the campaign supplies both, rather than depending on local paths in CTest.
 endif()

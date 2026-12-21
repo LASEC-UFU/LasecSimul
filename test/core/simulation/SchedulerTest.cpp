@@ -1175,7 +1175,53 @@ void testConsumerDeadlineHoldsArtifactsAndServesCommands() {
     }
 }
 
+void testSettledTimersWaitForAcceptedPublishedState() {
+    Scheduler* self=nullptr;int board=0,publishedBoard=-1;uint64_t committed=0,published=0;
+    unsigned rejected=0,called=0;
+    Scheduler scheduler(1,[&]{self->dirtySet().clear();return false;});self=&scheduler;
+    scheduler.setMaximumTimeStepNs(10);scheduler.configureAdaptiveTimeStep(10,1,true);
+    scheduler.setTimeStepCallbacks([](uint64_t,uint64_t){},[&](uint64_t,uint64_t to,bool boundary){
+        if(!boundary && !rejected){++rejected;return Scheduler::TimeStepDecision{false,4,true};}
+        committed=to;return Scheduler::TimeStepDecision{true,0,true};
+    });
+    scheduler.setStableStepCallback([&](uint64_t at){published=at;publishedBoard=board;});
+    auto first=Scheduler::makeSettledTimer([&]{
+        assert(rejected==1 && committed==25 && published==25 && publishedBoard==1 && called++==0);
+        board=2;scheduler.markDirty(0);
+        scheduler.scheduleAt(25,[&]{board=3;scheduler.markDirty(0);});
+    });
+    auto second=Scheduler::makeSettledTimer([&]{assert(published==25 && publishedBoard==3 && called++==1);});
+    scheduler.setTimer(first,25,LockstepSync::Quiet,1);scheduler.setTimer(second,25,LockstepSync::Quiet,1);
+    // Queued after the settled timers, but it must settle before either reads.
+    scheduler.scheduleAt(25,[&]{board=1;scheduler.markDirty(0);});
+    scheduler.runUntil(25);assert(called==2);
+    std::printf("SETTLED_TIMER accepted=1 rollback=1 inputsFirst=1 fifo=1 intermediateSettle=1 unlocked=1\n");
+}
+void testSettledTimersSurvivePauseAndResetClearsThem() {
+    unsigned called=0;bool pauseOnce=true;
+    Scheduler scheduler(1,[]{return false;});
+    scheduler.setStableStepCallback([&](uint64_t at){if(at==10 && pauseOnce){pauseOnce=false;scheduler.pause();}});
+    auto timer=Scheduler::makeSettledTimer([&]{++called;assert(scheduler.nowNs()==10);});
+    scheduler.setTimer(timer,10,LockstepSync::Quiet,1);scheduler.runUntil(10);
+    assert(called==0 && scheduler.isPaused() && scheduler.pendingEventCount()==1);
+    scheduler.resume();scheduler.runUntil(10);assert(called==1);
+    scheduler.setTimer(timer,50,LockstepSync::Quiet,2);scheduler.reset();scheduler.runUntil(50);
+    assert(called==1 && scheduler.pendingEventCount()==0);
+    std::printf("SETTLED_TIMER pause=retained resume=1 reset=cleared\n");
+}
+void testSettledTimerDoesNotBlockInputNeededToConverge() {
+    bool stable=false;unsigned called=0;Scheduler* self=nullptr;
+    Scheduler scheduler(1,[&]{assert(stable);self->dirtySet().clear();return false;});self=&scheduler;
+    auto timer=Scheduler::makeSettledTimer([&]{assert(stable);++called;});
+    scheduler.setTimer(timer,0,LockstepSync::Quiet,1);
+    scheduler.scheduleAt(0,[&]{stable=true;scheduler.markDirty(0);});
+    scheduler.runUntil(0);assert(called==1);
+    std::printf("SETTLED_TIMER convergenceInputBehindTimer=1\n");
+}
 int main() {
+    testSettledTimersWaitForAcceptedPublishedState();
+    testSettledTimersSurvivePauseAndResetClearsThem();
+    testSettledTimerDoesNotBlockInputNeededToConverge();
     testConsumerDeadlineCapsLargeSynchronousSteps();
     testConsumerDeadlineHoldsArtifactsAndServesCommands();
     testFlowControlStopsAnOpenSynchronousRun();

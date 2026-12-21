@@ -1842,6 +1842,20 @@ controls. Producers must serialize discrete inputs on the worker. Continuous
 solver frontiers, McuComponent selection, active RCC changes, native-timer
 replacement and sustained rate acceptance remain unfinished.
 
+`test_checked_arm_continuous.py` accepts the same library/descriptor/fractional/
+build/dist/output/preserved arguments. It freezes the RC component, matrix,
+Scheduler and Eigen dependency before building. Fourteen continuous-input
+cases plus 42 native regressions and the Scheduler suite passed. The driver
+uses `Inputs::Continuous` and `makeSettledTimer`: execution/idle stay within
+accepted, converged, published solver time. Ordinary same-time work runs
+before settled timers; pause retains them and reset clears them. The real
+Capacitor/CircuitGroup RC fixture rolls back a step, then executes firmware
+MMIO sampling; the analyzer recomputes its voltage with exact fractions.
+Full input ZIPs remain local; review evidence contains manifests and logs.
+The three native clients share a compiled Scheduler library. Full-session
+MCU selection/lifecycle, stable-input lookahead and throughput acceptance
+remain open; continuous execution currently advances one cycle at a time.
+
 Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,

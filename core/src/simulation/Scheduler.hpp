@@ -147,6 +147,14 @@ public:
     using Timer = EventQueue::Timer;
     static constexpr uint64_t kTimerOff = std::numeric_limits<uint64_t>::max();
     static std::shared_ptr<Timer> makeTimer(EventCallback callback) { return std::make_shared<Timer>(std::move(callback)); }
+    /** Kept in the normal FIFO queue until the current transient step is
+     * accepted, converged and its stable callback has published sensors.
+     * Same-time ordinary inputs run first; settled timers retain their mutual
+     * FIFO order. Runs without m_mutex, at most one per accepted pass. Timers
+     * survive pause and are removed by reset like ordinary timers. */
+    static std::shared_ptr<Timer> makeSettledTimer(EventCallback callback) {
+        return std::make_shared<Timer>(std::move(callback),true);
+    }
     /** Arma no instante `timeNs` (kTimerOff desarma). Quem decide o prazo sob o próprio mutex e só depois chama
      * aqui numera as decisões em `version`: uma mais velha que chegue atrasada não desfaz a mais nova. O callback
      * já retirado da fila por outra thread ainda roda: o dono confere o prazo dele. */

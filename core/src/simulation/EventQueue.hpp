@@ -21,12 +21,14 @@ public:
      * vez na fila. Quem o armou por ultimo e' quem tem a maior `version` (ver Scheduler::setTimer). */
     class Timer {
     public:
-        explicit Timer(Callback callback) : m_callback(std::move(callback)) {}
+        explicit Timer(Callback callback,bool afterSettled=false)
+            : m_callback(std::move(callback)),m_afterSettled(afterSettled) {}
 
     private:
         friend class EventQueue;
         friend class Scheduler;
         const Callback m_callback;
+        const bool m_afterSettled;
         uint64_t m_version = 0;
         uint32_t m_slot = kNone;
     };
@@ -48,6 +50,10 @@ public:
     uint64_t nextLoudTimeNs() const { return m_loud.keys.empty() ? UINT64_MAX : m_loud.keys.front().timeNs; }
     uint32_t nextComponentIndex() const { return m_slots[m_all.keys.front().slot].event.componentIndex; }
     bool nextIsTimer() const { return !m_all.keys.empty() && m_slots[m_all.keys.front().slot].event.timer != nullptr; }
+    bool nextAfterSettled() const {
+        return nextIsTimer() && m_slots[m_all.keys.front().slot].event.timer->m_afterSettled;
+    }
+    std::shared_ptr<Timer> nextTimer() const { return m_slots[m_all.keys.front().slot].event.timer; }
 
     void push(uint64_t timeNs, uint32_t componentIndex, Callback callback, bool hard, bool quiet = false) {
         insert(Event{timeNs, componentIndex, hard, quiet && !hard, std::move(callback), nullptr});

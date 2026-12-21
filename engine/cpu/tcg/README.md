@@ -1117,3 +1117,10 @@ Três mutações isoladas confirmam a detecção de antecipação MMIO e de entr
 O perfil ainda exige produtores discretos serializados na worker; horizonte
 contínuo do solver, seleção no McuComponent, RCC, fila nativa e aceite de
 vazão sustentada continuam pendentes.
+
+O perfil `Inputs::Continuous` do driver usa timers após aceitação e publicação
+do passo do solver. Uma instrução/ciclo por fronteira evita antecipar leituras
+de entradas contínuas. A campanha com Capacitor/CircuitGroup reais e rollback
+passou 14 casos contínuos, 42 regressões nativas e a suíte do Scheduler. Um
+analisador por frações reproduz as amostras RC a 16/168 MHz. A seleção pela
+sessão completa e o aceite de desempenho desse perfil continuam abertos.

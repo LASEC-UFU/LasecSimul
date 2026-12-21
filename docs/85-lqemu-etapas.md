@@ -10008,3 +10008,49 @@ nem ao horizonte de integração contínua do solver. RCC/rebase durante a
 execução, fila própria substituindo os timers nativos, demais arquiteturas,
 recriação/descarregamento, licenças e aceite sustentado de taxa continuam
 abertos. Esta campanha não conclui as etapas 0–11.
+
+### Integração com passos aceitos do solver e entradas contínuas — 21/12/2026
+
+`Scheduler::makeSettledTimer()` conserva o despertar na fila até o passo
+transiente ser aceito, convergir e publicar o estado estável/sensores. Os
+eventos ordinários do mesmo instante são processados antes; os timers desse
+tipo conservam sua ordem entre si. Apenas um roda por passagem aceita, fora
+do mutex, permitindo assentar o trabalho que ele cria antes do próximo.
+Pausa mantém o timer pendente; reset o retira. Os timers comuns conservam
+seu caminho anterior. Testes cobrem rollback, publicação, entrada atrás do
+timer, FIFO, novo trabalho no mesmo instante, pausa/resume e reset.
+
+`CheckedCpuScheduler::Inputs::Continuous` usa esse timer e limita execução
+e idle à fronteira que o Core já aceitou. A CPU avança uma instrução/ciclo
+por vez nesse perfil; a leitura não pode observar uma fronteira ainda não
+publicada. O modo discreto conserva os grants em blocos. Esta integração
+une a posse da CPU, o relógio e as transações MMIO à aceitação do solver,
+sem multiplicar a frequência física pelas taxas de reprodução.
+
+O teste usa `Capacitor`, `ComponentMatrixView` e `CircuitGroup` reais do Core
+para resolver RC de 1 kohm/100 pF com fonte de 1 V e condição inicial zero.
+Força uma rejeição adaptativa e executa firmware real que lê o sensor por
+MMIO e escreve o resultado de volta. Em 16 MHz, lê em 125 ns e publica em
+188 ns; em 168 MHz racional, 12/18 ns. São três instruções/três ciclos e
+fechamento na worker. O analisador recompõe os passos aceitos com frações
+exatas, independentemente do solve C++: amostras 677369 e 110931, na escala
+de um milhão. Todas as taxas conservam amostras e instantes.
+
+Passaram **57 casos**: 14 contínuos, 28 regressões do driver discreto,
+14 da sessão e a suíte completa do Scheduler, incluindo os novos contratos.
+O build compartilha o objeto do Scheduler entre os três clientes nativos,
+reduzindo recompilações. Fontes, descritores e cabeçalhos Eigen foram
+congelados antes de compilar; seus ZIPs completos permanecem locais. Logs,
+inventários e verificação racional estão em
+`2026-12-21-arm-core-continuous-{campaign.json,evidence.zip}`. Os cinco hashes
+protegidos e a DLL aceita permanecem iguais; não houve promoção de binários.
+
+Este é o caminho real dos componentes/matriz e callbacks transientes do
+Scheduler, ainda sem selecionar o provedor pelo `McuComponent` da sessão
+completa. O modo contínuo prioriza correção sem lookahead; vazão sustentada
+e antecipação baseada em garantias de estabilidade ainda precisam de aceite.
+Paradas de debug são detectadas quando ocorre a próxima chamada checked,
+não há nova promessa de precisão temporal de debug neste perfil. Continuam
+abertos o carregamento/parada pelo Core completo, RCC/rebase, fila própria
+substituindo timers nativos, demais arquiteturas, recriação/descarregamento
+e licenças. As etapas 0–11 seguem em andamento.

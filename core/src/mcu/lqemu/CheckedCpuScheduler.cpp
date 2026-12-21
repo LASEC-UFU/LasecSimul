@@ -11,12 +11,13 @@ using simulation::LockstepSync;
 static constexpr uint64_t maximumNs=static_cast<uint64_t>(LQ_TIME_NEVER-1)/1000;
 CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
     const std::filesystem::path& library,const std::string& model,std::span<const uint8_t> descriptor,
-    Board board,Stopped stopped,uint64_t maximumCycles)
+    Board board,Stopped stopped,uint64_t maximumCycles,Inputs inputs)
     :m_scheduler(scheduler),m_board(std::move(board)),m_stopped(std::move(stopped)),
      m_cpu(library,model,descriptor,{
         [this](uint32_t a,unsigned s,uint64_t cycle,LqMmioResult& out){
             if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
+            if(m_continuous && ns>m_scheduler.nowNs())throw std::logic_error("unsettled continuous MMIO read");
             auto read=m_board.read(a,s,ns);if(read.commit)commit(ns,std::move(read.commit));
             out.exit=true;return read.value;
         },
@@ -24,14 +25,15 @@ CheckedCpuScheduler::CheckedCpuScheduler(simulation::Scheduler& scheduler,
             if(cycle<m_result.cycles)throw std::runtime_error("MMIO cycle precedes its grant");
             const uint64_t ns=edgeNs(cycle-m_result.cycles+1);
             commit(ns,[this,a,v,s,ns]{m_board.write(a,v,s,ns);});out.exit=true;
-        }}),m_maximum(maximumCycles)
+        }}),m_maximum(maximumCycles),m_continuous(inputs==Inputs::Continuous)
 {
     LqChipCpuConfig config{};
     if(!m_board.read || !m_board.write || !m_stopped || !maximumCycles ||
        !lq_chip_cpu_config(descriptor.data(),descriptor.size(),&config) || model!=config.model || !config.reset_hz)
         throw std::invalid_argument("invalid checked board descriptor/callbacks/quantum");
     m_hz=config.reset_hz;
-    m_timer=simulation::Scheduler::makeTimer([this]{pump();});
+    m_timer=m_continuous?simulation::Scheduler::makeSettledTimer([this]{pump();}):
+                         simulation::Scheduler::makeTimer([this]{pump();});
 }
 CheckedCpuScheduler::~CheckedCpuScheduler()
 {
@@ -123,8 +125,14 @@ void CheckedCpuScheduler::step()
     if(m_cancel.load(std::memory_order_acquire)){m_result.cancelled=true;m_terminal=true;}
     if(m_terminal){complete();return;}
     const LqTime deadline=horizon>maximumNs?LQ_TIME_NEVER-1:static_cast<LqTime>(horizon*1000);
-    uint64_t budget=std::min(m_maximum,m_sleeping?lq_clock_budget(&m_clock,deadline):lq_clock_budget_before(&m_clock,deadline));
+    if(m_continuous && now>maximumNs)throw std::overflow_error("checked CPU timeline exhausted");
+    // Continuous sources may change at every accepted solver step. Execute
+    // at most one instruction after its completion edge has been published;
+    // idle likewise never dispatches native time beyond accepted Core time.
+    uint64_t budget=m_continuous?std::min<uint64_t>(1,lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000))):
+        std::min(m_maximum,m_sleeping?lq_clock_budget(&m_clock,deadline):lq_clock_budget_before(&m_clock,deadline));
     if(!budget){
+        if(m_continuous){arm(std::min(horizon,edgeNs(1)));return;}
         if(horizon>maximumNs)throw std::overflow_error("checked CPU timeline exhausted");
         arm(horizon);return;
     }
@@ -135,7 +143,8 @@ void CheckedCpuScheduler::step()
         // An IRQ or a pending host/internal exit can invalidate the idle
         // precondition. Let run consume it without inventing idle cycles.
         m_sleeping=false;
-        budget=std::min(m_maximum,lq_clock_budget_before(&m_clock,deadline));
+        budget=m_continuous?std::min<uint64_t>(1,lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000))):
+            std::min(m_maximum,lq_clock_budget_before(&m_clock,deadline));
         if(!budget){arm(horizon);return;}
     }
     LqCpuCheckedRun run{};const int status=m_cpu.run(budget,run);

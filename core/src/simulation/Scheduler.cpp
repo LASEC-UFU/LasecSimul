@@ -364,7 +364,7 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
 
         m_stepDisturbed = false;
         bool eventBoundary = !m_events.empty() && m_events.nextTimeNs() == nextTime;
-        if (!stopping && due(dueNs) && m_events.nextIsTimer()) {
+        if (!stopping && due(dueNs) && m_events.nextIsTimer() && !m_events.nextAfterSettled()) {
             if (!processNextEventLocked(lock) && m_dirty.empty()) continue;
             m_stepDisturbed = eventBoundary = true;
         }
@@ -404,8 +404,21 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
         setNowLocked(nextTime);
         if (m_beginTimeStep && nextTime > previousTime) m_beginTimeStep(previousTime, nextTime);
 
-        while (due(dueNs) && !interrupted())
+        // Move settled timers behind all ordinary work at this instant. This
+        // cannot block an input queued behind a sampler that is needed for
+        // convergence. A complete rotation preserves sampler FIFO order.
+        std::shared_ptr<Timer> firstSettled;
+        while (due(dueNs) && !interrupted()) {
+            if(m_events.nextAfterSettled()) {
+                if(m_events.nextTimer()==firstSettled)break;
+                if(!firstSettled)firstSettled=m_events.nextTimer();
+                auto event=m_events.popNext();
+                m_events.set(event.timer,event.timeNs,event.hard,event.quiet);publishQueueLocked();
+                continue;
+            }
+            firstSettled.reset();
             m_stepDisturbed = processNextEventLocked(lock) || m_stepDisturbed;
+        }
         tracedSettle(settleDurationAccumNs);
         bool accepted = true;
         if (m_commitTimeStep && nextTime > previousTime) {
@@ -440,6 +453,11 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
         // quando o commit não marcou nada dirty, o caminho custa apenas a checagem da fila vazia.
         if (accepted) tracedSettle(settleDurationAccumNs);
         if (accepted && m_lastSettleConverged && m_stableStep) m_stableStep(m_nowNs);
+        // A CPU/sample timer may inspect only the accepted, published state.
+        // Do not remove it on rejection/nonconvergence/pause. One callback
+        // per pass lets any same-time work it adds settle before the next.
+        if (accepted && m_lastSettleConverged && !interrupted() && due(dueNs) && m_events.nextAfterSettled())
+            processNextEventLocked(lock);
         if (accepted && m_profilingEnabled.load(std::memory_order_relaxed))
             m_timeSteps.fetch_add(1, std::memory_order_relaxed);
         stepStartNs = m_nowNs;
