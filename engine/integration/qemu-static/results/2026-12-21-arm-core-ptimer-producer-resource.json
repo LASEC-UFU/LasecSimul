@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "object": "version.rc_version.o",
+  "source": "version.rc",
+  "observedDependencies": [
+    "../src-ptimer-candidate/version.rc",
+    "C:/SourceCode/tools/msys64/ucrt64/include/winver.h",
+    "C:/SourceCode/tools/msys64/ucrt64/include/_mingw.h",
+    "C:/SourceCode/tools/msys64/ucrt64/include/_mingw_mac.h",
+    "C:/SourceCode/tools/msys64/ucrt64/include/_mingw_secapi.h",
+    "C:/SourceCode/tools/msys64/ucrt64/include/vadefs.h",
+    "C:/SourceCode/tools/msys64/ucrt64/include/_mingw_unicode.h",
+    "C:/Users/Administrator/AppData/Local/Temp/claude/s/391208932423/scratchpad/q9/out-ptimer-candidate-second/config-host.h"
+  ],
+  "ninjaDepsSha256": "4fdaa7070d1e4f04ca0bcb56c0b53240461dcddff28213e90ccc61150da80ac2",
+  "serializedDepfileSha256": "e676f8d0687ee68b69f11a7a3ddf0acef67be0b0b3fc08b048d3697bc3dd7639",
+  "scope": "Observed Ninja dependency record serialized as a Make rule for inventory; not a compiler-emitted depfile"
+}

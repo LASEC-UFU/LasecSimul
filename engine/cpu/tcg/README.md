@@ -962,3 +962,24 @@ soma com a origem não cabem em int64, e cancela o incremento de wrap que não
 cabe em uint64. Esses oito checks não usam comportamento indefinido nativo
 como oráculo. Períodos sub-nanosegundo com intervalo truncado a zero, migração
 nativa geral e build/auditoria da biblioteca completa continuam pendentes.
+
+`stage_mcu_ptimer.py` instala o contador e seu cabeçalho em uma cópia do perfil
+MCU, validando todos os destinos antes de escrever. Também normaliza caminhos
+Windows nos nomes de grupos e nas diretivas `#line` do gerador de trace. Essas
+duas adaptações corrigem o build novo; não substituem o gerador nem alteram a
+licença dos arquivos retidos. `build_ptimer_candidate.py` recompila o produtor
+completo e compõe a DLL com `system/main.c` e a unidade de exports, preservando
+os binários aceitos e os logs de tentativas anteriores.
+
+`analyze_ptimer_producer.py` confere 11.236 arquivos congelados, o inventário
+de 682 objetos sem origem pendente e o firmware `ptimer-contract`: oito casos
+de 32 IRQs SysTick por relógio, com recarga e seleção CPU/ref, pelo Core em
+fibra. As linhas DWT são idênticas à referência nos modos legado/racional.
+O recurso Windows de versão é associado ao fonte e às dependências observadas
+pelo Ninja, serializadas explicitamente para o inventário.
+
+A auditoria de avisos da candidata experimental mede 1.401 entradas: 1.156
+sem atenção e 245 pendentes, substituindo as duas entradas do timer. A base
+aceita continua com 1.154/247. Isso não é promoção de produção, liberação
+jurídica, replay integral dos gates anteriores ou aceite de velocidade. A
+integração pública TCG, migração geral e casos sub-nanosegundo continuam abertos.

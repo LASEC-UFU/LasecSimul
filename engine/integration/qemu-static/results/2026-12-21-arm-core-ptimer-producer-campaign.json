@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "fullProducerBuilt": true,
+  "realSysTickCasesPerClock": 8,
+  "clockModes": 2,
+  "sourceFiles": 11236,
+  "inventoryObjects": 682,
+  "reports": {
+    "sixth": "4df38ea4f4326d5e2650dfb2620ff173262b6cd159eb4276aee681c8175d0e4f",
+    "runtime-third": "abce561ab84658cd00ea6a65290bc9f2b1ccd23b7932a124f93b38b3d4762250",
+    "third-stage": "110b4a5a7f0962d88fe927226026e95a1b66c121d2e8138708884af1a69a5586",
+    "third-source": "f9b8e3b8121db726db8fbf00461ccb46a425154b95e6c7249a39d55b7f221c61",
+    "inventory-second": "0986ccabb8d68f0d4fe09b0b3046dd458b28ba13844a03f51695e97d98ad3547",
+    "resource": "6361cb8ad3f12376e6d37af4200c66ce2e76045bceb0dded0e036ac0fc66afc7"
+  },
+  "analyzerSha256": "f665ddb693cbdfe794ddba493d256276e25019f21bbeaacbcf3f6ff4b6019376",
+  "scope": "Experimental complete ARM MCU producer with owned timer and Windows trace path adapters; exact real SysTick/DWT firmware comparison in Core fiber mode. Not production promotion, all-device equivalence, general migration, speed acceptance or license clearance."
+}

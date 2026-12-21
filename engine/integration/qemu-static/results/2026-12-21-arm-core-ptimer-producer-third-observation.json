@@ -1,0 +1,9 @@
+{
+  "passed": false,
+  "exeBuilt": true,
+  "dllBuilt": false,
+  "reason": "Build succeeded; DLL composer did not recognize Meson c_LINKER_RSP rule",
+  "exeSha256": "3f4e42be9a11b96f2dd6cebee68c62c76f700ca2e3c1f669e60a950ca40fd552",
+  "buildLogSha256": "0a79de8699c1189c5f676de51cfce517f19ff4924002a148a7a5d3d68d59c685",
+  "sourceManifestSha256": "f9b8e3b8121db726db8fbf00461ccb46a425154b95e6c7249a39d55b7f221c61"
+}

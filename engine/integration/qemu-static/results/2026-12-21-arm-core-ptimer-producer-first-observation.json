@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "buildFailed": true,
+  "sourceInputsUnchanged": true,
+  "additionalFilesArePythonCaches": true,
+  "reason": "Generated QAPI trace names contain the Windows absolute path; compile failed before timer consumers",
+  "logs": {
+    "configure.output.log": "b2aacf656254a8f9a2dd6b997de5b819dbaaa9ff7bb77ae16d93b87af2a12a58",
+    "build.output.log": "08b05681500394672a9811dc5b06b9143f2a47e4cdbf44864b42193079027192"
+  },
+  "sourceManifestSha256": "2824cd960220c3c413b0ef963268b709d6e44124238a1a48391755ea4e94b10c"
+}

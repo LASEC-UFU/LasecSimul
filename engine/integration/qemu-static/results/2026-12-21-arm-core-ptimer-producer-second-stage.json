@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "unknownHeaderRefused": "unrecorded changes in include/hw/ptimer.h",
+  "wholePlanUnchangedOnRefusal": true,
+  "idempotent": true,
+  "checkPassed": true,
+  "stageScriptSha256": "89ea68f98bf61b60c09f604e4772297f8926becc41bdee5b593bdbf63c577ed7",
+  "marker": {
+    "scope": "Owned timer and Windows trace-generator path normalization; experimental MCU profile, not production or license approval",
+    "inventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+    "sources": {
+      "engine/cpu/tcg/ptimer_owned.c": "cacb912cd439c5190cb35b7a53a02933c8af4ccc1465e6c1c8a9229aa2000877",
+      "engine/cpu/tcg/ptimer_owned.h": "e5acc853d6356d80be191993e733fa20bdc5948a1532574ed0607e209383e9db",
+      "engine/integration/qemu-static/stage_mcu_ptimer.py": "89ea68f98bf61b60c09f604e4772297f8926becc41bdee5b593bdbf63c577ed7"
+    },
+    "originals": {
+      "hw/core/ptimer.c": "af95a59483a9b0365e7f9a2511613cf847c24544073e29ad4e97af1a4495708b",
+      "include/hw/ptimer.h": "da9d9bb2dd9d660ea8f9a871b08479e570580f8e5bb533f310cd49ecf4fd4292",
+      "trace/meson.build": "a69344b98943bf1db41d82f920ce0226ebab355070e5e8e42ef74e141a8312b6"
+    },
+    "outputs": {
+      "hw/core/ptimer.c": "cacb912cd439c5190cb35b7a53a02933c8af4ccc1465e6c1c8a9229aa2000877",
+      "include/hw/ptimer.h": "e5acc853d6356d80be191993e733fa20bdc5948a1532574ed0607e209383e9db",
+      "trace/meson.build": "75d60a32118da746cfaabcb437555ad2d7647bcdcfd805087c5cce05fbe22177"
+    }
+  },
+  "scope": "Three-file stage preflight, idempotence and read-only check; runtime/build acceptance separate"
+}

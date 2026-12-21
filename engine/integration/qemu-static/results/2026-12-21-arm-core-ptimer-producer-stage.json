@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "unknownChangeRefused": "unrecorded changes in include/hw/ptimer.h",
+  "preflightControlUnchanged": true,
+  "sourceManifestSha256": "2824cd960220c3c413b0ef963268b709d6e44124238a1a48391755ea4e94b10c",
+  "sourceFiles": 11215,
+  "stageScriptSha256": "f8f11d3be295cdd06c488b111de116722024944112c76648bd3d2a411d23e6f3",
+  "inventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+  "marker": {
+    "scope": "Owned timer only; experimental MCU profile, not production or license approval",
+    "inventorySha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+    "sources": {
+      "engine/cpu/tcg/ptimer_owned.c": "cacb912cd439c5190cb35b7a53a02933c8af4ccc1465e6c1c8a9229aa2000877",
+      "engine/cpu/tcg/ptimer_owned.h": "e5acc853d6356d80be191993e733fa20bdc5948a1532574ed0607e209383e9db",
+      "engine/integration/qemu-static/stage_mcu_ptimer.py": "f8f11d3be295cdd06c488b111de116722024944112c76648bd3d2a411d23e6f3"
+    },
+    "originals": {
+      "hw/core/ptimer.c": "af95a59483a9b0365e7f9a2511613cf847c24544073e29ad4e97af1a4495708b",
+      "include/hw/ptimer.h": "da9d9bb2dd9d660ea8f9a871b08479e570580f8e5bb533f310cd49ecf4fd4292"
+    },
+    "outputs": {
+      "hw/core/ptimer.c": "cacb912cd439c5190cb35b7a53a02933c8af4ccc1465e6c1c8a9229aa2000877",
+      "include/hw/ptimer.h": "e5acc853d6356d80be191993e733fa20bdc5948a1532574ed0607e209383e9db"
+    }
+  },
+  "scope": "Stage/check and whole-plan preflight refusal; independent candidate only, not build/runtime/license approval"
+}

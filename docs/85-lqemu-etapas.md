@@ -8401,3 +8401,51 @@ domínio de entrada. Restam intervalos sub-nanosegundo truncados a zero,
 migração nativa geral, estágio/build da biblioteca completa e auditoria.
 As observações divergentes anteriores são mantidas. Não há alteração nos
 binários de produção, nas **247 pendências** nem no aceite global de velocidade.
+
+### 21/12/2026 — timer próprio no produtor completo experimental
+
+O contador próprio deixou de ser apenas uma composição isolada do ensaio de
+CPU: `stage_mcu_ptimer.py` instala C/cabeçalho em uma **cópia independente** do
+perfil MCU. O estágio valida todo o plano antes de escrever, recusa mudanças
+desconhecidas, passa a reaplicação idempotente e oferece `--check` sem escrita.
+A árvore aceita e seus binários não foram alterados.
+
+O build novo revelou dois problemas de caminhos Windows nos geradores de
+trace: nomes de grupo com o caminho absoluto e barras invertidas nas diretivas
+`#line`. O estágio normaliza separadores em `trace/meson.build` e
+`scripts/tracetool/backend/log.py`, conservando seus avisos existentes. Esses
+arquivos não são anunciados como reimplementados. Os quatro destinos são
+conferidos antes de qualquer gravação.
+
+`build_ptimer_candidate.py` preserva manifestos e logs separados. O executável
+completo passou as 1.026 tarefas da rodada de compilação. A composição DLL
+precisou reconhecer `c_LINKER_RSP`, compilar `system/lqemu-dll.c` e conservar
+`system/main.c`, que define `qemu_main/qemu_default_main`. A primeira DLL sem
+exports foi recusada pelo Core; a tentativa seguinte sem main falhou no link.
+Essas observações são mantidas, sem apresentá-las como aceite de runtime.
+O produtor final está em outro diretório, com EXE/DLL e mapa próprios.
+
+`arm-core-ptimer-producer-campaign.json`, conferido por
+`analyze_ptimer_producer.py`, vincula **11.236 arquivos congelados**, binários,
+logs e inventário. Os **682 objetos** têm fonte resolvido, sem entradas mais
+novas que o objeto nem unidades extras sem dependências medidas. O objeto
+Windows `version.rc_version.o`, antes sem origem no inventário, foi associado
+a `version.rc` e às dependências observadas pelo Ninja; a serialização Make
+usada pela ferramenta é explicitamente identificada como observação, não
+como depfile emitido pelo compilador.
+
+O firmware `ptimer-contract` verifica **oito casos de 32 IRQs SysTick por modo**:
+duas rodadas, quatro recargas/fontes de clock, com DWT e reset do contador.
+Pelo **Core real em fibra**, os modos legado e racional produzem linhas
+**idênticas à referência**, e os períodos medidos ficam dentro de 128 ciclos
+do período esperado. Esse teste passa pelo produtor completo, não pelo mock.
+
+A auditoria de avisos da **candidata experimental** mede **1.401 entradas**:
+**1.156 sem atenção e 245 pendentes** — 44 review, 139 inheritance-review,
+56 generated-review e 6 review-expression. As duas entradas do timer passaram
+a declarar GPL-3.0-or-later. A base aceita continua com **1.154/247**: não foi
+promovida nem substituída. A aceitação experimental está limitada à campanha
+do timer; não representa replay integral dos gates antigos ou aprovação
+jurídica/de distribuição. Tabela pública TCG, migração geral, intervalos
+sub-nanosegundo, rollback/recriação e aceites globais de velocidade seguem
+pendentes, assim como o restante das etapas do LQEMU.

@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "scope": "Experimental timer-specific full producer build/runtime campaign only; not production promotion, full legacy gate replay, global speed acceptance or legal approval",
+  "inventorySha256": "0986ccabb8d68f0d4fe09b0b3046dd458b28ba13844a03f51695e97d98ad3547",
+  "exeSha256": "3f4e42be9a11b96f2dd6cebee68c62c76f700ca2e3c1f669e60a950ca40fd552",
+  "dllSha256": "9959c2d2baecc84067fdb98ba870b7f2f29af7baa4403becd5e7b678aa946c57",
+  "campaignSha256": "5e64e47c0aea0f5340c8b9c9161ca24ac50cb7826f51047e93ba29fcc798f1de",
+  "baseAcceptanceSha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a"
+}
