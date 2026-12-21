@@ -9897,3 +9897,55 @@ e ZIP. Esta entrega cria e testa o artefato de biblioteca através da ABI que
 o Core MSVC consumirá. A seleção/ligação no Core real, sua fila própria,
 múltiplos runtimes/recriação, licenças e aceite completo das etapas 0–11
 continuam pendentes.
+
+### Sessão C++ do Core na worker real do Scheduler — 21/12/2026
+
+`core/src/mcu/lqemu/CheckedCpuSession` consome a tabela pública v2 sem
+cabeçalhos ou objetos QEMU. O alvo `lqemu_checked_host` integra a sessão ao
+projeto do Core; o executável de produção preservado não foi recompilado.
+A construção copia caminho, modelo, descritor e callbacks. `start()` carrega
+a DLL, cria a CPU e inicia o runtime na thread da simulação. As demais
+operações exigem essa thread, exceto `requestExit()`. A publicação do handle
+usa o mesmo mutex da solicitação de saída, inclusive durante o bootstrap.
+
+O primeiro ensaio expôs uma diferença importante em relação ao cliente C:
+carregar a DLL na thread principal e iniciar na worker deixava o leitor RCU
+do carregamento fora do encerramento. Os 14 casos falharam no fechamento e
+foram preservados. Transferir carregamento/criação para `start()` na worker
+resolveu os 14 casos seguintes. A revisão final também exerce solicitações
+concorrentes de saída antes/durante a inicialização: outros **14 casos passaram**.
+Uma DLL previamente carregada por outra thread continua fora deste perfil;
+não se tenta remover leitores RCU de terceiros.
+
+A sessão retém os buffers compartilhados até o fechamento confirmado; o
+chamador não pode redimensioná-los enquanto mapeados. Callbacks capturam
+exceções C++, pedem retorno da CPU e permitem recuperar a exceção após
+contabilizar a execução. Falha de limpeza preserva recursos em quarentena;
+o caminho normal fecha explicitamente na worker antes de pará-la. A DLL
+permanece carregada durante a vida do processo.
+
+`checked_cpu_scheduler_test` usa a worker e a fila reais do Scheduler, com
+um firmware Cortex-M4F de 16 MHz. Confere escrita publicada em **438 ns**,
+entrada externa em **450 ns**, leitura publicada em **500 ns** e IRQ em
+**750 ns**. Os grants da fixture respeitam o próximo prazo de entrada;
+12 instruções e três ciclos ociosos totalizam 15 ciclos. A escrita não fica
+visível antes de seu evento. Os buffers sobrevivem à liberação das cópias
+do chamador e são retirados depois do fechamento. Thread estrangeira é
+recusada sem modificar saídas, mas pode solicitar exit. Um callback que
+lança exceção termina com sete instruções contabilizadas e fechamento válido.
+
+A matriz final cobre 1,00x/1,50x/2,00x/2,50x/3,00x/Livre nos dois relógios,
+mais exceção de callback em cada relógio: **14 casos**. Todos preservam os
+mesmos dados e timestamps virtuais. É uma prova curta de ordenação e posse,
+não uma medição sustentada de taxa. O requisito global continua valendo para
+MCU, FPGA, CLP e demais participantes: acelerar o tempo de parede sem mudar
+os instantes virtuais ou perder amostras dos gráficos.
+
+`test_checked_arm_scheduler.py` congela os fontes antes de compilar/executar;
+`analyze_checked_arm_scheduler.py` confere ZIPs, hashes, logs, projeto MSVC,
+ligações dos alvos e os cinco artefatos preservados. Evidência:
+`2026-12-21-arm-core-scheduler-campaign.json` e `-evidence.zip`, incluindo as
+42 observações. Não distribui a DLL nem fontes nativos QEMU. Seleção pelo
+`McuComponent`, cálculo geral de grants, substituição da fila nativa de
+timers, recriação/descarregamento, demais arquiteturas, licenças e aceite
+completo das etapas 0–11 continuam pendentes.

@@ -1097,3 +1097,13 @@ firmware/SysTick/idle/snapshots e memória do CRT do host. Nove casos cobrem
 `analyze_checked_arm_library.py` confere esse resultado e a composição por
 hashes. A DLL fica carregada até terminar o processo; sua integração no Core
 e fila própria e a prova de descarregamento global permanecem abertas.
+
+O Core agora possui `CheckedCpuSession`, ligado pelo alvo
+`lqemu_checked_host`. Copia metadados na construção e carrega/cria/inicia
+somente em `start()` na worker: carregar na thread principal deixava seu
+leitor RCU fora do fechamento. Preserva buffers mapeados e captura exceções
+dos callbacks. A publicação do handle e exit concorrente são sincronizados.
+O teste com o Scheduler real passou 14 casos nos dois relógios, nas taxas
+1/1,5/2/2,5/3/Livre e com falha de callback; dados e timestamps permanecem
+iguais. Grants são fixados pela fixture, não calculados para circuitos gerais.
+A seleção padrão dos MCUs, fila própria e aceite sustentado continuam abertos.

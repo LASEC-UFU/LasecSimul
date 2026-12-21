@@ -1813,6 +1813,21 @@ immutable-source/object provenance and the external ABI results. Library
 unload/global-root retirement and actual Core/owned-queue integration remain
 unfinished; clients keep the module loaded for process lifetime.
 
+`test_checked_arm_scheduler.py --library <library-report.json> --descriptor
+<16MHz-v3.lqchip> --build <MSVC-Core-build> --dist <new-directory> --output
+<new-report.json> --preserved <five-baseline-artifacts.json>` freezes and
+builds the Core `checked_cpu_scheduler_test`. It uses `CheckedCpuSession`
+and the actual Scheduler worker. Loading/creating occurs on that worker,
+not the constructing UI thread; otherwise the loader's RCU registration
+prevents full close. Mapped storage is retained and MMIO exceptions are
+captured at the C boundary. Concurrent exit during startup is exercised.
+Fourteen cases preserve exact virtual timestamps across 1/1.5/2/2.5/3/free
+and both clocks, including callback failures. The analyzer retains the
+failed cross-thread-loading campaign and verifies the final source snapshots,
+MSVC project and protected artifacts. This does not select the provider in
+McuComponent, compute general grants, replace native timers or establish
+sustained rate acceptance. The DLL must first load on its owner thread.
+
 Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,

@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "CheckedCpuSession.hpp"
+#include <chrono>
+#include <cerrno>
+#include <cstdio>
+#include <limits>
+#include <mutex>
+#include <stdexcept>
+#include <thread>
+#include <utility>
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+
+namespace lasecsimul::mcu::lqemu {
+struct CheckedCpuSession::State {
+    const LqCpuEngineChecked* api=nullptr;
+    LqCpu* cpu=nullptr;
+    void* module=nullptr; // deliberately no FreeLibrary: global roots still exist
+    std::filesystem::path library;
+    std::string model;
+    std::vector<uint8_t> descriptor;
+    Callbacks callbacks;
+    std::exception_ptr callbackFailure;
+    std::vector<std::shared_ptr<std::vector<uint8_t>>> mappings;
+    std::thread::id owner;
+    bool attempted=false;
+    mutable std::mutex requests;
+};
+CheckedCpuSession::CheckedCpuSession(const std::filesystem::path& library,const std::string& model,
+                                   std::span<const uint8_t> descriptor,Callbacks callbacks)
+    :m_state(std::make_shared<State>())
+{
+    if(!callbacks.read || !callbacks.write)throw std::invalid_argument("checked CPU requires read/write callbacks");
+    m_state->callbacks=std::move(callbacks);
+    m_state->library=std::filesystem::absolute(library);
+    m_state->model=model;
+    m_state->descriptor.assign(descriptor.begin(),descriptor.end());
+}
+int CheckedCpuSession::start()
+{
+    if(m_state->attempted)return m_state->owner==std::this_thread::get_id()?-EALREADY:-EPERM;
+    m_state->owner=std::this_thread::get_id();m_state->attempted=true;
+#ifdef _WIN32
+    // QEMU's module constructors attach an RCU reader to the loading thread.
+    // Bootstrap detaches that same thread before creating the IO/CPU owners.
+    const auto module=LoadLibraryExW(m_state->library.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    if(!module)throw std::runtime_error("checked CPU library load failed: "+std::to_string(GetLastError()));
+    m_state->module=module;
+    using Lookup=const LqCpuEngineChecked*(*)(const char*,uint32_t);
+    const auto lookup=reinterpret_cast<Lookup>(GetProcAddress(module,"lq_cpu_engine_checked"));
+    const auto* api=lookup?lookup("tcg-arm",LQ_CPU_CHECKED_API_VERSION):nullptr;
+    if(!api || api->api_version!=LQ_CPU_CHECKED_API_VERSION || !api->models ||
+       !api->create || !api->start || !api->close || !api->reset || !api->map || !api->run || !api->request_exit ||
+       !api->set_irq || !api->cycles || !api->get_reg || !api->set_reg || !api->debug_access ||
+       !api->breakpoint || !api->watchpoint || !api->invalidate || !api->save || !api->load || !api->idle)
+        throw std::runtime_error("checked CPU library has an incomplete or incompatible v2 table");
+    m_state->api=api;
+    LqCpuHost host{m_state.get(),readHost,writeHost};
+    LqCpuCreateInfo info{LQ_CPU_CHECKED_API_VERSION,m_state->model.c_str(),m_state->descriptor.data(),m_state->descriptor.size()};
+    LqCpu* created=nullptr;
+    const int status=api->create(&info,&host,&created);
+    if(status)return status;
+    {std::lock_guard lock(m_state->requests);m_state->cpu=created;}
+    return api->start(created);
+#else
+    throw std::runtime_error("checked CPU native library is currently Windows-only");
+#endif
+}
+CheckedCpuSession::~CheckedCpuSession()
+{
+    if(closed())return;
+    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+    int status;
+    do {
+        status=close();if(!status)return;
+        if(status!=-EAGAIN && status!=-EBUSY)break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    } while(std::chrono::steady_clock::now()<deadline);
+    // Keep callback captures, native handle and borrowed backing together.
+    // Failure is visible; wrong-thread destruction never frees live storage.
+    std::fprintf(stderr,"checked CPU cleanup quarantined: status=%d\n",status);
+    static auto* mutex=new std::mutex;
+    static auto* retained=new std::vector<std::shared_ptr<State>>;
+    std::lock_guard lock(*mutex);retained->push_back(std::move(m_state));
+}
+int CheckedCpuSession::ownerStatus() const
+{
+    if(m_state->attempted && m_state->owner!=std::this_thread::get_id())return -EPERM;
+    if(!m_state->api || !m_state->cpu)return -EBUSY;
+    return 0;
+}
+int CheckedCpuSession::close()
+{
+    if(m_state->attempted && m_state->owner!=std::this_thread::get_id())return -EPERM;
+    std::lock_guard lock(m_state->requests);
+    if(!m_state->cpu)return 0;
+    const int status=m_state->api->close(&m_state->cpu);
+    if(!status)m_state->mappings.clear();
+    return status;
+}
+bool CheckedCpuSession::closed() const
+{std::lock_guard lock(m_state->requests);return !m_state->cpu;}
+bool CheckedCpuSession::requestExit()
+{std::lock_guard lock(m_state->requests);return m_state->cpu && m_state->api->request_exit(m_state->cpu);}
+int CheckedCpuSession::map(uint32_t base,std::shared_ptr<std::vector<uint8_t>> storage,unsigned access)
+{
+    if(const int status=ownerStatus())return status;
+    if(!storage || storage->empty() || storage->size()>std::numeric_limits<uint32_t>::max())return -EINVAL;
+    try {m_state->mappings.push_back(storage);}catch(const std::bad_alloc&){return -ENOMEM;}
+    const int status=m_state->api->map(m_state->cpu,base,static_cast<uint32_t>(storage->size()),storage->data(),access);
+    if(status)m_state->mappings.pop_back();
+    return status;
+}
+int CheckedCpuSession::mapMmio(uint32_t base,uint32_t size,unsigned access)
+{if(const int s=ownerStatus())return s;return m_state->api->map(m_state->cpu,base,size,nullptr,access);}
+int CheckedCpuSession::reset(LqReset kind)
+{if(const int s=ownerStatus())return s;return m_state->api->reset(m_state->cpu,kind);}
+int CheckedCpuSession::run(uint64_t budget,LqCpuCheckedRun& result)
+{if(const int s=ownerStatus())return s;return m_state->api->run(m_state->cpu,budget,&result);}
+int CheckedCpuSession::idle(uint64_t maximum,LqCpuIdleResult& result)
+{if(const int s=ownerStatus())return s;return m_state->api->idle(m_state->cpu,maximum,&result);}
+int CheckedCpuSession::setIrq(unsigned line,bool level)
+{if(const int s=ownerStatus())return s;return m_state->api->set_irq(m_state->cpu,line,level);}
+int CheckedCpuSession::cycles(uint64_t& value)
+{if(const int s=ownerStatus())return s;return m_state->api->cycles(m_state->cpu,&value);}
+int CheckedCpuSession::getReg(unsigned reg,uint64_t& value,unsigned& bits)
+{if(const int s=ownerStatus())return s;return m_state->api->get_reg(m_state->cpu,reg,&value,&bits);}
+int CheckedCpuSession::setReg(unsigned reg,uint64_t value)
+{if(const int s=ownerStatus())return s;return m_state->api->set_reg(m_state->cpu,reg,value);}
+int CheckedCpuSession::debugAccess(uint32_t address,void* buffer,size_t length,bool write)
+{if(const int s=ownerStatus())return s;return m_state->api->debug_access(m_state->cpu,address,buffer,length,write);}
+int CheckedCpuSession::breakpoint(uint32_t address,bool on)
+{if(const int s=ownerStatus())return s;return m_state->api->breakpoint(m_state->cpu,address,on);}
+int CheckedCpuSession::watchpoint(uint32_t address,uint32_t size,unsigned access,bool on)
+{if(const int s=ownerStatus())return s;return m_state->api->watchpoint(m_state->cpu,address,size,access,on);}
+int CheckedCpuSession::invalidate(uint32_t address,size_t length)
+{if(const int s=ownerStatus())return s;return m_state->api->invalidate(m_state->cpu,address,length);}
+int CheckedCpuSession::save(void* buffer,size_t length,size_t& needed)
+{if(const int s=ownerStatus())return s;return m_state->api->save(m_state->cpu,buffer,length,&needed);}
+int CheckedCpuSession::load(const void* buffer,size_t length)
+{if(const int s=ownerStatus())return s;return m_state->api->load(m_state->cpu,buffer,length);}
+std::exception_ptr CheckedCpuSession::takeCallbackFailure()
+{
+    if(ownerStatus())throw std::logic_error("checked CPU callback failure must be read on its owner");
+    return std::exchange(m_state->callbackFailure,{});
+}
+uint32_t CheckedCpuSession::readHost(void* opaque,uint32_t address,unsigned size,uint64_t cycle,LqMmioResult* result) noexcept
+{
+    auto& state=*static_cast<State*>(opaque);
+    if(state.callbackFailure){result->exit=true;return 0;}
+    try {return state.callbacks.read(address,size,cycle,*result);}
+    catch(...){state.callbackFailure=std::current_exception();result->exit=true;return 0;}
+}
+void CheckedCpuSession::writeHost(void* opaque,uint32_t address,uint32_t value,unsigned size,uint64_t cycle,LqMmioResult* result) noexcept
+{
+    auto& state=*static_cast<State*>(opaque);
+    if(state.callbackFailure){result->exit=true;return;}
+    try {state.callbacks.write(address,value,size,cycle,*result);}
+    catch(...){state.callbackFailure=std::current_exception();result->exit=true;}
+}
+}
