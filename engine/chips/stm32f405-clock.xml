@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Explicit nominal readiness model for Core bring-up, not analog tolerances. -->
+<chip version="1" name="stm32f405-clock-profile" extends="stm32f405.xml">
+  <clocks><clock name="HSE" reset-hz="8000000"/></clocks>
+  <peripherals>
+    <peripheral name="RCC" ip="st-rcc" version="f4" base="0x40023800" size="0x400" clock="AHB">
+      <parameter name="hsi-start-ns" value="500"/>
+      <parameter name="hse-start-ns" value="1000"/>
+      <parameter name="pll-lock-ns" value="2000"/>
+      <irq name="ready" line="5"/>
+    </peripheral>
+  </peripherals>
+</chip>

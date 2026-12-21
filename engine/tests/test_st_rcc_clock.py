@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Freeze and validate the own RCC clock model; never builds/promotes QEMU/Core."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import shutil
+import subprocess
+import struct
+import sys
+from pathlib import Path
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--dist', type=Path, required=True)
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[2]
+    engine = root / 'engine'
+    dist = args.dist.resolve()
+    dist.mkdir(parents=True, exist_ok=False)
+    paths = [engine / 'CMakeLists.txt']
+    for directory in ('cpu', 'core', 'memory', 'ip', 'chips', 'tests', 'tools', 'signal', 'integration'):
+        paths.extend(p for p in (engine / directory).rglob('*')
+                     if p.is_file() and p.suffix in ('.c', '.h', '.cpp', '.py', '.xml')
+                     and 'results' not in p.parts and 'vendor' not in p.parts)
+    paths = sorted(set(paths))
+    manifest = []
+    for p in paths:
+        relative = p.relative_to(root).as_posix()
+        target = dist / 'inputs' / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(p, target)
+        manifest.append({'path': relative, 'sha256': sha(p)})
+    (dist / 'inputs.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    report = {'kind': 'own-stm32-rcc-clock', 'sourceBindings': manifest,
+              'commands': [], 'passed': False,
+              'limitations': ['model only: not connected to Core MMIO/CPU clock transaction',
+                              'nominal configurable readiness, no analog startup claim',
+                              'no FLASH/VOS/CSS/RTC/PLLI2S/low-power model']}
+
+    def command(argv):
+        log = dist / f'command-{len(report["commands"]):02d}.log'
+        with log.open('wb') as output:
+            proc = subprocess.run([str(x) for x in argv], stdout=output, stderr=subprocess.STDOUT)
+        report['commands'].append({'argv': [str(x) for x in argv], 'returncode': proc.returncode,
+                                   'log': log.name, 'sha256': sha(log)})
+        if proc.returncode:
+            raise RuntimeError(log.read_text(encoding='utf-8', errors='replace'))
+
+    try:
+        # Build the frozen copy, so a concurrent workspace edit cannot change inputs.
+        source = dist / 'inputs' / 'engine'
+        build = dist / 'build'
+        command(['cmake', '-S', source, '-B', build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release'])
+        command(['cmake', '--build', build, '--parallel', '2', '--target',
+                 'st_gpio_test', 'st_exti_test', 'st_rcc_test', 'st_rcc_clock_test'])
+        command(['ctest', '--test-dir', build, '--output-on-failure',
+                 '-R', '^st_(gpio|exti|rcc|rcc_clock)_test$'])
+        command([build / 'st_rcc_clock_test.exe'])
+        command([sys.executable, source / 'tools/compile_chip.py', source / 'chips/stm32f405-clock.xml',
+                 '--format', '3', '--output', dist / 'clock-profile.lqchip', '--summary', dist / 'clock-profile.json'])
+        spec = importlib.util.spec_from_file_location('frozen_chip_compiler', source / 'tools/compile_chip.py')
+        compiler = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(compiler)
+        image, rows = compiler.compile_descriptor(source / 'chips/stm32f405-clock.xml', 3)
+        assert image == (dist / 'clock-profile.lqchip').read_bytes()
+        strings = struct.unpack_from('<8s6I', image)[4]
+
+        def string(offset):
+            start = strings + offset
+            return image[start:image.index(b'\0', start)].decode('utf-8')
+
+        clocks = {string(row[0]): row[2] for row in rows['clock']}
+        assert clocks['HSI'] == 16000000 and clocks['HSE'] == 8000000, clocks
+        owner = next(i for i, row in enumerate(rows['peripheral']) if string(row[0]) == 'RCC')
+        params = {string(row[1]): row[2] for row in rows['parameter'] if row[0] == owner}
+        assert params == {'hsi-start-ns': 500, 'hse-start-ns': 1000, 'pll-lock-ns': 2000}, params
+        assert [(row[1], string(row[2])) for row in rows['irq'] if row[0] == owner] == [(5, 'ready')]
+        report['descriptorVerified'] = {'clocks': clocks, 'rccParameters': params, 'readyIrq': 5}
+        report['artifacts'] = [{'path': str(p), 'sha256': sha(p)} for p in
+                               (build / 'st_rcc_clock_test.exe', dist / 'clock-profile.lqchip')]
+        report['passed'] = True
+    except Exception as error:
+        report['error'] = str(error)
+    finally:
+        report['workspaceStillMatches'] = all(sha(root / row['path']) == row['sha256'] for row in manifest)
+        report['passed'] &= report['workspaceStillMatches']
+        (dist / 'report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    print(json.dumps({'passed': report['passed'], 'report': str(dist / 'report.json'),
+                      'commands': len(report['commands']), 'inputs': len(manifest)}))
+    return 0 if report['passed'] else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

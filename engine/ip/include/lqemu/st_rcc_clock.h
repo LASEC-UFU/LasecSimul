@@ -1,0 +1,35 @@
+/* STM32F405 nominal clock tree, independently implemented from RM0090.
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+#ifndef LQEMU_ST_RCC_CLOCK_H
+#define LQEMU_ST_RCC_CLOCK_H
+#include "st_rcc.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
+typedef struct LqStRccRate {uint64_t num,den;} LqStRccRate;
+typedef struct LqStRccRates {LqStRccRate sysclk,hclk,pclk1,pclk2,apb1_timer,apb2_timer,pll48;} LqStRccRates;
+typedef struct LqStRccClockConfig {uint32_t hsi_hz,hse_hz,hsi_start_ns,hse_start_ns,pll_lock_ns;} LqStRccClockConfig;
+typedef struct LqStRccClock {
+    LqStRcc gates;LqStRccClockConfig config;
+    uint32_t cr,pllcfgr,cfgr,cir;
+    uint64_t now,hsi_due,hse_due,pll_due;
+} LqStRccClock;
+bool lq_st_rcc_clock_init(LqStRccClock *,LqStRccClockConfig);
+bool lq_st_rcc_clock_rates(const LqStRccClock *,LqStRccRates *);
+bool lq_st_rcc_clock_read(const LqStRccClock *,uint32_t offset,uint32_t *);
+/* Pure plan: no input mutation. Caller publishes candidate/effects only after
+ * the CPU clock transaction succeeds. Incompatible/unsupported writes refuse.
+ * No FLASH wait-state/VOS model, MCO, CSS, RTC, PLLI2S or low-power controller. */
+bool lq_st_rcc_clock_write(const LqStRccClock *,uint32_t offset,uint32_t value,uint64_t now,LqStRccClock *candidate,LqStRccEffects *);
+/* Readiness transitions only: SWS switches separately on an accounted CPU
+ * boundary through switch(). Configured delays are nominal model parameters,
+ * not an analog startup guarantee. No event is charged as a CPU instruction. */
+bool lq_st_rcc_clock_advance(LqStRccClock *,uint64_t now);
+uint64_t lq_st_rcc_clock_next(const LqStRccClock *);
+bool lq_st_rcc_clock_pending(const LqStRccClock *);
+bool lq_st_rcc_clock_switch(const LqStRccClock *,LqStRccClock *candidate);
+bool lq_st_rcc_clock_irq(const LqStRccClock *);
+#ifdef __cplusplus
+}
+#endif
+#endif

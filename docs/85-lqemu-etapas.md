@@ -10383,3 +10383,51 @@ e clock fora do lock do módulo, com seus eventos de readiness e periféricos.
 Também seguem pendentes fila própria completa, demais IPs/arquiteturas,
 recriação/unload, licenças e vazão sustentada. Esta entrega remove o pré-requisito
 nativo do rebase, mas não conclui o RCC ou as etapas 0–11.
+
+### Modelo próprio de RCC dinâmico validado — 21/12/2026
+
+`lqemu_st_rcc_clock` foi integrado ao build do engine como biblioteca C11,
+reutilizando os gates e resets de GPIO/SYSCFG. O modelo representa HSI/HSE,
+PLL M/N/P/Q, seleção SW/SWS e divisores AHB/APB. SYSCLK, HCLK, PCLK1/PCLK2,
+clocks de timers APB e PLL48 são razões inteiras reduzidas, sem arredondar Hz.
+Os limites de SYSCLK/HCLK e barramentos são conferidos antes da publicação.
+Esse clock físico continua separado da velocidade global 1,00x–3,00x/Livre.
+
+As escritas produzem um candidato e efeitos de reset sem alterar o estado
+publicado. O adaptador deverá primeiro aplicar a frequência na CPU e apenas
+depois publicar o candidato e seus efeitos; uma recusa não pode deixar o RCC
+anunciando uma frequência que a CPU não aceitou. A biblioteca já testa essa
+separação; **a conexão transacional com o adaptador/Core ainda falta**.
+
+Readiness usa prazos virtuais configuráveis, flags e interrupção RCC no CIR,
+com limpeza W1C. HSE e PLL são processados na ordem de seus prazos, mesmo se
+uma atualização atravessar ambos. Desligamento cancela o prazo. SWS fica
+separado do evento de readiness para permitir a confirmação numa fronteira
+de CPU contabilizada. Overflow de prazo e acessos recusados preservam estado,
+candidato e efeitos. HSITRIM permanece apenas armazenado no modelo nominal.
+
+O overlay experimental `engine/chips/stm32f405-clock.xml` conserva o perfil
+base e acrescenta HSE de 8 MHz, IRQ RCC 5 e atrasos nominais de 500/1000/2000 ns
+para HSI/HSE/PLL. Esses valores são parâmetros do modelo, sem alegação de
+tolerância ou partida analógica. O compilador gera formato v3; o ensaio
+verifica os clocks herdados, os três parâmetros e a associação IRQ/nome.
+Os descritores existentes e o provider ARM aceito não foram alterados.
+
+Passaram os quatro testes C de GPIO, EXTI, RCC fixo e RCC dinâmico. O novo
+teste passou **4.154 verificações**, cobrindo as **1.024 combinações** dos
+seletores AHB/APB, 168/42/84 MHz, duplicação dos clocks de timers, HCLK
+fracionário, configurações PLL inválidas, cancelamentos, HSI reiniciado,
+readiness atrasado e overflow atômico. O runner congela bytes e hashes antes
+de configurar e compila a cópia congelada; a campanha final tem 481 entradas.
+A primeira configuração falhou por entradas ausentes no congelamento do
+runner; ficou retida antes da correção. O código novo compila sem warnings;
+permanecem três warnings anteriores em RCC fixo/EXTI.
+
+Evidências: `2026-12-21-arm-rcc-clock-model-{campaign.json,evidence.zip}`.
+Não foi recompilada ou promovida DLL/Core de produção, nem foi repetida a
+campanha anterior de 164 casos Core: esta validação é do modelo próprio.
+Além da conexão ao Core, faltam os eventos de readiness no Scheduler,
+propagação IRQ/SysTick pela integração, aceitação/recusa de HCLK fracionário
+na capacidade nativa de Hz inteiros, FLASH/VOS/CSS/RTC/PLLI2S/baixo consumo,
+demais IPs, lifecycle, licenças e desempenho sustentado. As etapas 0–11
+continuam em andamento.

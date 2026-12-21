@@ -1,0 +1,1990 @@
+{
+  "kind": "own-stm32-rcc-clock",
+  "passed": true,
+  "scope": "own C model and descriptor; no Core dynamic RCC integration or throughput claim",
+  "campaigns": [
+    {
+      "name": "arm-rcc-clock-model-first",
+      "passed": false,
+      "reportSha256": "4b3667aca7af9fa36f0f8f1291ea47f3b4c5974d354be8ef6fd540a0ddab2c94",
+      "commands": 1
+    },
+    {
+      "name": "arm-rcc-clock-model-second",
+      "passed": true,
+      "reportSha256": "5ff1604b6c4225f9d976a4a65757413da00d04a63fd3a90a90beb6ff1ff6742f",
+      "commands": 5
+    },
+    {
+      "name": "arm-rcc-clock-model-final",
+      "passed": true,
+      "reportSha256": "51bfb9ce7c2a3baefb252232a570c4b54ae38358ccda620164437759d0ecec67",
+      "commands": 5
+    },
+    {
+      "name": "arm-rcc-clock-model-descriptor",
+      "passed": true,
+      "reportSha256": "65ad3e2c79ade5cba3de3427915b029e18839687e669eccd1125b55854a1866f",
+      "commands": 5
+    }
+  ],
+  "finalChecks": 4154,
+  "dividerCombinations": 1024,
+  "regressionTests": 4,
+  "sourceInputs": 481,
+  "finalSourceBindings": [
+    {
+      "path": "engine/chips/cortex-m4f.xml",
+      "sha256": "5f1d0bd504273e89cd4f0e42eebc52a16f467bcd3da01d997d61de9a805a3c53"
+    },
+    {
+      "path": "engine/chips/include/lqemu/chip.h",
+      "sha256": "8fbfaa34c207abe1b049cdc6bcbc81236c6581d795e639b41542501b808f30ed"
+    },
+    {
+      "path": "engine/chips/include/lqemu/chip_cpu.h",
+      "sha256": "e104cd0a54e5aaab69d2516fb2a5fcd1c708c9b44667d540f35e70e2fa0f22e0"
+    },
+    {
+      "path": "engine/chips/src/chip.c",
+      "sha256": "e3f639ee6f0c04ac596e57723fb19664bc1cc54144762c2c5782447f7af46fbc"
+    },
+    {
+      "path": "engine/chips/src/chip_cpu.c",
+      "sha256": "392fdf2f87769ad15e530c41c88718d4d2671eb5b30c1700307427ebe18aaee9"
+    },
+    {
+      "path": "engine/chips/stm32.xml",
+      "sha256": "0a9d7c6ae2baa335bb88402a067dd6f4d5eae6f1ff39a41e6ea01e400ede5bb6"
+    },
+    {
+      "path": "engine/chips/stm32f4.xml",
+      "sha256": "ca217fd816fedeadc101c2a7193a868f57906ed0f9af94461b81c93983c2d167"
+    },
+    {
+      "path": "engine/chips/stm32f405-clock.xml",
+      "sha256": "80aef33e31a7da0b0c95789818511d40bda1c4f1f74027b389af94030164b419"
+    },
+    {
+      "path": "engine/chips/stm32f405.xml",
+      "sha256": "864f8ce5bea4cb49b2135bae09f1daf8966e321ee1cb210407f557047f3e533e"
+    },
+    {
+      "path": "engine/CMakeLists.txt",
+      "sha256": "23c13d9e7753b67cf75ca66bba68d75f8cdea5fffbfb6f008b97df5cd7d10e98"
+    },
+    {
+      "path": "engine/core/include/lqemu/bitmap.h",
+      "sha256": "bae32086daf1056a1836291882098c539d0ff2843ac1e31f006da372ba6fcb0c"
+    },
+    {
+      "path": "engine/core/include/lqemu/chip_memory.h",
+      "sha256": "aa2897b473f18c884e761c07fe911ad5c39840a54d1d4b0a476db7c6af5ec8d1"
+    },
+    {
+      "path": "engine/core/include/lqemu/events.h",
+      "sha256": "dc3f18e1045acaebdebadf79cdc729e61c946efeeba16d308f7fe860db90e15c"
+    },
+    {
+      "path": "engine/core/include/lqemu/field.h",
+      "sha256": "925d28ab25d6372420b6a9208c4f43a6e9ea2e8a8159e5c150133bfa18570609"
+    },
+    {
+      "path": "engine/core/include/lqemu/init_registry.h",
+      "sha256": "7f2c6dc662d08192f7f699c7688cb793ffe55bd2ca0cb023ba944b07cd5babcf"
+    },
+    {
+      "path": "engine/core/include/lqemu/memory.h",
+      "sha256": "dbbffee238bdbb3588b8b6daebac82ac39d60d5da4085ff1866f372ed6ab156f"
+    },
+    {
+      "path": "engine/core/include/lqemu/register_bank.h",
+      "sha256": "a6b6d3c31f3aeab3034145ec255f7529b2601836a30d9924e2182869f16318f0"
+    },
+    {
+      "path": "engine/core/include/lqemu/time.h",
+      "sha256": "51ff8ee5e41a1f89be38fdbbc3131bdcc083ef6ad626c0dd6763a58217ae9987"
+    },
+    {
+      "path": "engine/core/src/bitmap.c",
+      "sha256": "d5bdf8ddb4def177da689f6154e96d1d9bf1d462aca7c178274cfb55c849ba50"
+    },
+    {
+      "path": "engine/core/src/chip_memory.c",
+      "sha256": "4f5fe03a644c231c5ccb8a05d58c66e41b9331d15f4e4175dbbbf79181f2f6c7"
+    },
+    {
+      "path": "engine/core/src/events.c",
+      "sha256": "e41470a67f958d0676a2cb5cb9702f334568ea6844c00b350f69abb4ecd7f12b"
+    },
+    {
+      "path": "engine/core/src/init_registry.c",
+      "sha256": "0a787c9582036f3a33e674d502dc1888b7612fc674cb6a949dd538f6e5d31d5c"
+    },
+    {
+      "path": "engine/core/src/memory.c",
+      "sha256": "46bc1db726ad7fe68411de5ee313b80e15275621483b18e7ccfcc38798cd67e7"
+    },
+    {
+      "path": "engine/core/src/register_bank.c",
+      "sha256": "e1098ed9026d9ff592551e14a8679866e15de47473e091a9d65b400ea48109c6"
+    },
+    {
+      "path": "engine/core/src/time.c",
+      "sha256": "2f43b719547a1ffcbe449776d590e908ee245fbf5ba1e717f1315a167c9fef0c"
+    },
+    {
+      "path": "engine/cpu/include/lqemu/cpu.h",
+      "sha256": "05b276fc579315fa40269e7fb1e22f63a2d55b20abd81035f2d5b097d22cf69c"
+    },
+    {
+      "path": "engine/cpu/include/lqemu/cpu_checked.h",
+      "sha256": "eb59a535c3a6e07a0b7f9ccf1f0d03ec2262c05ea736144e67912c50aad44cda"
+    },
+    {
+      "path": "engine/cpu/include/lqemu/cpu_clock.h",
+      "sha256": "3d1867dac23e1cdcd2493f378994888dd35d8d2f2b85c880be757d10ea75de23"
+    },
+    {
+      "path": "engine/cpu/src/engines.c",
+      "sha256": "0555db1c7b0871727206b8757bf758e8a471675d30241dea7047431a177ec518"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_address_space.h",
+      "sha256": "a7e47ffe6d785fbce2f36c253fe1cafc8d83be3a0aa911f17a81bd0ec6756864"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_core.c",
+      "sha256": "52f002f07fd4c9b2d1878e69d8e88517bd4401488d2a4c4ec2815d92ad7101d3"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_core.h",
+      "sha256": "7eae909221303c2ed1ba284f36c8ed91cc3e35b6cbe982c75b855ef59341cc1c"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_core_chip.c",
+      "sha256": "3c66337c935a99d880eef7067df2827aa7bacbc2c17b297db3930f17aebaa539"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_core_chip.h",
+      "sha256": "3c23655303bd130bca39daa76b684f724c0996a341184f6fe0677afff4d92a17"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_dwt_clock.c",
+      "sha256": "04e771436436825c5dce3905082bc861ddff36958fc25a1b66a5fb147f76d760"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_dwt_clock.h",
+      "sha256": "a0b72b1fde3bbf40410ac3a2742d25995aeeb813a33810e1558e17cf63d87319"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_engine.c",
+      "sha256": "2232ebd305429b85709392b645410efe2da472e7037ac4271077eeb8708408b1"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_events.c",
+      "sha256": "4db9dbe0eb05ad86c7575024fa6a245f57d00d3f9dadffe8ab91a5133cb74e69"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_events.h",
+      "sha256": "0006bd854e72cd2e7b7d8b587ce1c6e112b63ab8a188dcc1f0cea633da193e2e"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_idle.c",
+      "sha256": "1184a35498bfce616142b472a3e4b15c6eacd888a6778b854cd3cdc704d9b267"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_idle.h",
+      "sha256": "2c8f7cf94be8bf044d34530034361231672f8959a1eb22716b8449059b64944d"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_instance.c",
+      "sha256": "ad0d3722a7991ef1eb76806c4123c6bad064fc46e9452611073875e164fa1f0d"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_instance.h",
+      "sha256": "c0b40ae0576570b68776ce51a4c6c1df2fd4324bb0bafb5b94a87a3a34a77455"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_irq.c",
+      "sha256": "2534705b4bd9c1385ade26e742839f01a9d4544745a408dd195616ebf0f09970"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_irq.h",
+      "sha256": "9530eb1164ce3ada5592cd2e75dc57baf883fb48fad9a97159f41a5c399e1962"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_library_profile.c",
+      "sha256": "24acc923e0ab2b41814f89fd681ef16f9d488ed8c34b6b684074c5334aaccaf8"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_map.c",
+      "sha256": "8e6f73d15ddd28f01dde1ef4c0a3f66a7ed617f825b5ec7d0dddf21fa9af237d"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_map.h",
+      "sha256": "26394a1aa12021451fb744a61955d579a526b00352c54e9621df4ea660e555e0"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_reset.c",
+      "sha256": "df80f2f092ef7483b944ed5c7331d4b32147972416f2f184af6063b1da4fe701"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_reset.h",
+      "sha256": "0bd6a882cf539cab2cc35585ded67c1e9167f54ec7436447f11b58d49f031fc5"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_restore.c",
+      "sha256": "3c20dd4787244efef4f628627d785a43a91f40212389020390ee14c202b2d1cf"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_restore.h",
+      "sha256": "2ef0fc53dbe19b135d32f6bcdfc8c49ab9c1a11637a5466f60d1270a1183e7cf"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_restore_core.c",
+      "sha256": "a3d11bd910ee0c52b503c7c4adf2d8bd3889cdd8bccbbf8fcde35fc8ee21525b"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_restore_cpu.c",
+      "sha256": "77cd7ffedbb20048e192bebd7773f5ac27a5d6ccef4060567397971444020dcf"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_restore_cpu.h",
+      "sha256": "bf9b593be51b74b4253ad5da983d16857e1f418eb52039ae005326b493b8347f"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_retire_tcg.h",
+      "sha256": "75b3440200b18e35ce40f9c21db6dc43eb6fba769ef1d6b03824b87144054727"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_run.c",
+      "sha256": "b8c9be41e9381d6be7ad2a03816da3c7cdb9170675c4d88a204cf24016a7823d"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_run.h",
+      "sha256": "845f2902f942c49a95feb8b72b6f411c539ce585363603416fdad5bb998000f4"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_runtime.c",
+      "sha256": "2dae92bd8f638f2394a0cee289ba4784328b7fe64be6ef60d439a245dbb95fcc"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_runtime.h",
+      "sha256": "5e57c83e0e1a774f328cb8c8e55d21ae31ea2b678fbcce9c6215d209280fd0d4"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_slice.c",
+      "sha256": "040215366d89d8fb60cbed672f5a81df9ab5527887757da253dbc083230c3a21"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_slice.h",
+      "sha256": "bdf8f538ba6444931999dd65fc86707b9a5d4ebeef555b1a39369b353de8ceea"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot.c",
+      "sha256": "672f830bba953b2641acc6b298b1918c855cbf35982c159141167a168f3f5df1"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot.h",
+      "sha256": "63728868ee44ddeb2129eeb5340e641865fdc542f7f20e5eebf139e8d2c09f33"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot_controllers.c",
+      "sha256": "4bd07304ce97693ddb63fdbbd28e76b4b43446c3a687a3c13bf38a5b156de76f"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot_controllers.h",
+      "sha256": "7613097722e244e1ea47bc2eb8b5573571e75110ae484a7cec3951421ad8af61"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot_cpu.c",
+      "sha256": "80f0284003ade16319d17dd03b8d79c5b2e3e83f65441c4d44cb6a6d608a5468"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot_cpu.h",
+      "sha256": "a274c3c31a20eb63dcc441cf8dec7af236cf893a782ab0e186bd2167754d6d73"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot_envelope.c",
+      "sha256": "87f5c27a557d42672e2d9a34e85eb00f3b5e71f69ad1f4075f9785985871475c"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot_internal.h",
+      "sha256": "083af6bf9cd2bd23bc895d46f0d1b1b832cad43472134aa27d67c50754c641ab"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot_state.c",
+      "sha256": "79e06308f9e042edd2a6615c8dd778d17c7d332ac24c50b61692f129a84d8ef2"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot_state.h",
+      "sha256": "f780ef41dca05dd532e9d4bb82393af9505a40f2ab6ce266bf955f888be23aaf"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot_temporal.c",
+      "sha256": "2001c5f531a6c5e4023be29e9c69ec56a8292b0936d07e7898fd5578d0b552fb"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_snapshot_temporal.h",
+      "sha256": "116612a4f92e02430b1ee19ea262b7911a1907bf568193ce2decb4de3e76a09c"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_system.c",
+      "sha256": "6c4679bf943d6fb5a6745f2123e3d609cf76aad4d56aba054002d8a0cf41399c"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_system.h",
+      "sha256": "663f3bc710f5c4460422fabd4123f5bd937ddb1e3beaad9b3b6a1bde686b4b38"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_systick.c",
+      "sha256": "77f26effb5c80908855ec06f4909b89a0bbcfdff8f75ce02bba881b569e0302d"
+    },
+    {
+      "path": "engine/cpu/tcg/arm_systick.h",
+      "sha256": "e048251faa131c5db8af598d7a44f16fbd8fae1ba7f4e4d6487f666a8d4d0d6f"
+    },
+    {
+      "path": "engine/cpu/tcg/clock_capture.h",
+      "sha256": "4d34072c39c085c24042eca38af78bdc8c363ee0daae80075969d0b10c088699"
+    },
+    {
+      "path": "engine/cpu/tcg/clock_frequency.h",
+      "sha256": "7fee0d9882e801d8c7713ac232cd644eec543bc4f539bde3d8a24ab0bbf7e4b8"
+    },
+    {
+      "path": "engine/cpu/tcg/clock_idle.h",
+      "sha256": "e21f1d48d51de1debd8af838a715e1d9ef84d1769fd3ba8691060f74a8a3e112"
+    },
+    {
+      "path": "engine/cpu/tcg/clock_restore.h",
+      "sha256": "160ebab63adc0e0d3aa49e1757a49b6029505c34438f894c1a7660a6e6ea2f23"
+    },
+    {
+      "path": "engine/cpu/tcg/clock_translate.c",
+      "sha256": "492ce49eafbda362de9dbf11ca9927d3b7c7b44bf8a42b3be45f67395e08523d"
+    },
+    {
+      "path": "engine/cpu/tcg/clock_wire.c",
+      "sha256": "96873856dd810cffb1d6db3cdbafab2c4a88649f53e47ab52f2e436a8b1e2e6e"
+    },
+    {
+      "path": "engine/cpu/tcg/clock_wire.h",
+      "sha256": "5f5e5236e798bb3905636b971a4311f760e054c8cf53b1b2054b823320a985be"
+    },
+    {
+      "path": "engine/cpu/tcg/debug_memory.c",
+      "sha256": "373022d4c4419acdc9947be1b308cfae49d22060890fb5479721373dc70e46f0"
+    },
+    {
+      "path": "engine/cpu/tcg/debug_memory.h",
+      "sha256": "3fc8b4d65fa9f9f5c8a3528760827cffd5e3586e7076f37dca00e8baa27efd96"
+    },
+    {
+      "path": "engine/cpu/tcg/debug_points.c",
+      "sha256": "4a4f5100f352b906d96775ff053cc2729917a017181c4552f0fda2409e034c66"
+    },
+    {
+      "path": "engine/cpu/tcg/debug_points.h",
+      "sha256": "f55174acbd69f0de2dae02516fec2bd398f1f2d54ecd4202e374134588deff81"
+    },
+    {
+      "path": "engine/cpu/tcg/event_budget.h",
+      "sha256": "308c4000cdce10c8791bd2ecd11d4a3b7ef3d58005ecc433eabd047d359fe191"
+    },
+    {
+      "path": "engine/cpu/tcg/exit_gate.c",
+      "sha256": "1af2b937a729cd07eb6925234dffbd999ab276ecab63be7d4f03f457b937bfd9"
+    },
+    {
+      "path": "engine/cpu/tcg/exit_gate.h",
+      "sha256": "81eca947d71f40feb9288c560fdcd7bc15517cea8514fc1ef774a2f38893e360"
+    },
+    {
+      "path": "engine/cpu/tcg/host_io.c",
+      "sha256": "c1485c6011973880fc49845358dce5ded90a1424718f48ef679f82f96cf9f45b"
+    },
+    {
+      "path": "engine/cpu/tcg/host_io.h",
+      "sha256": "18490843ea746b20ae8b622f7047f35c1972c28f4340a424f1afe22af7cddb1e"
+    },
+    {
+      "path": "engine/cpu/tcg/module_runner.c",
+      "sha256": "1da7c8f7c10b9bacf9d9118d6a62466cfa263dae85e4b04f96c6e878ef28551c"
+    },
+    {
+      "path": "engine/cpu/tcg/module_runner.h",
+      "sha256": "ccbb10acc7f74d2462ff5911220eb268dd13bebb7b91b063e993c8c19ab6459b"
+    },
+    {
+      "path": "engine/cpu/tcg/prepared_run.c",
+      "sha256": "ad63737c82febe052ef0b719ea7b284d78efd20f8e74820044deb596aa4ade09"
+    },
+    {
+      "path": "engine/cpu/tcg/prepared_run.h",
+      "sha256": "fa33596f6c9122ef79370978bea6d7936000a5eef6a2add9d425aecc5309c499"
+    },
+    {
+      "path": "engine/cpu/tcg/ptimer_core.h",
+      "sha256": "61d877dfbbddddc8a7ba646c1a7817013ffc973cb097b9e2a53ce4cdcddc6117"
+    },
+    {
+      "path": "engine/cpu/tcg/ptimer_owned.c",
+      "sha256": "cacb912cd439c5190cb35b7a53a02933c8af4ccc1465e6c1c8a9229aa2000877"
+    },
+    {
+      "path": "engine/cpu/tcg/ptimer_owned.h",
+      "sha256": "e5acc853d6356d80be191993e733fa20bdc5948a1532574ed0607e209383e9db"
+    },
+    {
+      "path": "engine/cpu/tcg/ptimer_rebase.h",
+      "sha256": "401892de9162389ee8559eb0ca7602049575a317c68034a9e8140a82e91baaba"
+    },
+    {
+      "path": "engine/cpu/tcg/ptimer_snapshot.h",
+      "sha256": "561f1772bd99ef9af575a3683ba7b9e44c66de52f9d0a6badc962f0646afdb3e"
+    },
+    {
+      "path": "engine/cpu/tcg/ptimer_snapshot_wire.c",
+      "sha256": "0aa07956547bb42e1781624f03e2ecff9932cc865a5503c9755f669c19a9734e"
+    },
+    {
+      "path": "engine/cpu/tcg/registers.h",
+      "sha256": "9e5a994171e71163249c63afa3453cc754d1bdad2e8efe8090bdb07099bb67e0"
+    },
+    {
+      "path": "engine/cpu/tcg/runtime_empty.h",
+      "sha256": "4a37f780fbaccd925a69321c17bc79a7d9ccbc748ec12bd72d4f8006a82bbbb4"
+    },
+    {
+      "path": "engine/cpu/tcg/runtime_shutdown.c",
+      "sha256": "6aace7a82dc8d74f6e63c81583e2a80bd7c69089cf3f5768c33791e1297d6241"
+    },
+    {
+      "path": "engine/cpu/tcg/runtime_shutdown.h",
+      "sha256": "cf1f9c59149fb4aee8b7fd4e904391ec326d4327aebe482face64008fd6b1c02"
+    },
+    {
+      "path": "engine/cpu/test/lqemu_test_cpu.c",
+      "sha256": "1c7ebc4cbe72fe00fb81e107ea5ddad894d387646fd948e6f9b0c011ecf812a7"
+    },
+    {
+      "path": "engine/cpu/test/lqemu_test_cpu.h",
+      "sha256": "d7af270f82ca985339db82cd0a790f99e45b0681fac37312a0a9499db35edb3f"
+    },
+    {
+      "path": "engine/integration/bench/sync_bench.c",
+      "sha256": "ce43804b0dd829e4ad54e8cc095db6e43188e5263c6c3316f31a6d457612206d"
+    },
+    {
+      "path": "engine/integration/inproc/audit_notices.py",
+      "sha256": "cc25fc0c34de8edb143ff976d1543c3c207df9d0bdf54c8c19be0f7df49cfb02"
+    },
+    {
+      "path": "engine/integration/inproc/cabecalhos.py",
+      "sha256": "ed0c096552742a039c6118091aee7bed36e2e000615e2a710ea2842bc5e4d8c2"
+    },
+    {
+      "path": "engine/integration/inproc/host_test.c",
+      "sha256": "ecc5a612c2d4384e15b8b109d12a57a12506b199c0a6ba442b7fb28fca7e5330"
+    },
+    {
+      "path": "engine/integration/inproc/library_inventory.py",
+      "sha256": "d44456b32f9dafcbcb3aa16b0de5d9248f9e1da33a137490239a34ecb41e9143"
+    },
+    {
+      "path": "engine/integration/inproc/licencas2.py",
+      "sha256": "97587d99a5f699b1b0f401bc9c8b2ccc10a417746daacc5827907d2080c3ffb0"
+    },
+    {
+      "path": "engine/integration/inproc/license_notices.py",
+      "sha256": "b955a4bc14bdc3cd57035801f4ab0a03b3e23a9dbe577992d4c7dea53d5092a3"
+    },
+    {
+      "path": "engine/integration/inproc/mkdll.py",
+      "sha256": "a049a22876b949b9c2b82c616173e7ab2d7e851720e32387ffc99e18dceef769"
+    },
+    {
+      "path": "engine/integration/inproc/verify_notice_reclassification.py",
+      "sha256": "c604c62dfd522ad04d856cee0d2fd56f2d48c15fb484e9ef24149399f7a56cec"
+    },
+    {
+      "path": "engine/integration/qemu-static/aio-socket-test.c",
+      "sha256": "350d1ed9adb31d25d6baed18b9639540c1bce742e680ab083ff11b03e01f9ecf"
+    },
+    {
+      "path": "engine/integration/qemu-static/aio-win32.c",
+      "sha256": "682c3eb73affe04f9761aba8649bb9c3ad98cb7859bd042bcf23e515767a673b"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_core_as.py",
+      "sha256": "ebe69ba80d77877f50d99eeb5758864a98afd5bff23235b1769b2685b862e735"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_core_cpu.py",
+      "sha256": "d455e1d363835ca20073906df6b09a6436b541d97b1c8ebfbf6f4ffad427625f"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_core_graph.py",
+      "sha256": "7e913e131714a548fff178dbc1fd6fd717afdf9822bde4cfc4f86d11b42763a0"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_core_map.py",
+      "sha256": "90e0dd941659733c0dcd05e7ff6ffb8ab6c0395076aa24923d6a4b95ef42b4bd"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_core_profile.py",
+      "sha256": "c2d36906e6820c1f60a41162b4977c04131fbe994a7c6b81c170cfba331597f7"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_core_restore.py",
+      "sha256": "06a31276a503cbdc62521babc397702c8e87a6f3201d6e4ef15276ee75f804c7"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_core_retirement.py",
+      "sha256": "fb0e440debfa2a097de7b1f8333208625d5c0967f9b597cf1c1b5896ce8340d3"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_core_runtime.py",
+      "sha256": "d07d63d0a760ca89f74f7b80ac9ba4952fe3c34dc638979997902cd8ee3cab4c"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_core_state.py",
+      "sha256": "327d28b41a5c69b6aa6ca2a09571f0fe4671c45e6e46317a3a44fe098bed8997"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_core_v3.py",
+      "sha256": "5017ccd7a6f56b38dcca51e5a362d30579ad0302cd7e7334c0ce6ea2034c6c49"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_cpu_handler.py",
+      "sha256": "7b3dc497b2c99b0937e662554abb8f7592303bc1533811e6e143bce0d18dc629"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_empty_rollback.py",
+      "sha256": "d433b235f5489fd0cdc6e49725c66b9060152b60379f97d4cff06a546b5cd4ea"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_empty_runtime.py",
+      "sha256": "7fc7de2809f1a3ceed5f931c604d2f09a0aa016c11af7493773f24d54f949b1f"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_failed_owner.py",
+      "sha256": "513b280d9ce4f061c58a7ef4f9ec5e86428d7661ecef2add0173b1223f1c8b81"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_instance.py",
+      "sha256": "69aaf66aed501bafcb14071a015f553efe8f26d422c46b803bd611a23519fb38"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_instance_ops.py",
+      "sha256": "03b153ec8f4e63311cc8423d527ea74f16fca08ec5cd47433922ad86c65ffe07"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_partial_devices.py",
+      "sha256": "80efe3a69bde1738bd332a9f003ee5c7faef412d40b962f7a26af8ad95c04932"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_public_engine.py",
+      "sha256": "1fe1719fe354ba8475b1fddfcdfcf6522ed6b341e5efc42159065c1d8b632557"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_registered_rollback.py",
+      "sha256": "c2fea46df633729592d106a28454235cc7b5e36dd6f7988189c6190350f5732f"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_runtime_bridge.py",
+      "sha256": "df1e6580b38f8c7cfd7ddb1b3612d7e2587a5da86ec3704ea483b52fa8b51054"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_slice.py",
+      "sha256": "fc3b0fe650e118927e1744cbb4449784bb7ddb99910a4900d86897af6d12d736"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_arm_unstarted_rollback.py",
+      "sha256": "77de369f9c668f8b5a953f47931ac81e289ee10fc7786bbe94a42de92a08fe9b"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_bound_archive.py",
+      "sha256": "56fa1f0a5e96cc5b84ba9b82f3c1da7653cd4a41b929dcbac82fd483bbe6a671"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_checked_arm_continuous.py",
+      "sha256": "ab5c6343024c82e55abce33d17abf797b42a371a43c514a2e1677b31d7e57951"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_checked_arm_driver.py",
+      "sha256": "624887106d8f19f87f70bba269e517b8b83c8da9d2a351ad8dc905c9e50f0d36"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_checked_arm_library.py",
+      "sha256": "8fc7e6ade022f4a98370c3e18fd5c5aa1b5da11ba2537336b42c86f96d4063b9"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_checked_arm_scheduler.py",
+      "sha256": "d44a730127c63bea022afff84ffcfa82c2b21c27e2c4f77b0fd3d29afe181e41"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_checked_firmware_files.py",
+      "sha256": "c7af82c1e500c4e70c93a409877781952858d9d065bbb7c59567f04359eda7c6"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_checked_frequency.py",
+      "sha256": "2fcfe2aff7101b333bb03022262c1b36713b10ecc23702c2da655181331f8df3"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_checked_mcu_session.py",
+      "sha256": "e766865118a354b82826ec44b31ac607c09dcf3b5dd12c7ffa22261e94946bbe"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_checked_stm32_gpio.py",
+      "sha256": "e4d48560b101b9551c2d7433a1512964d106c27dc8d8ca3f08931a7de249b8a8"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_consumer_horizon.py",
+      "sha256": "baeeb7ea139eefa88ab8b984ad75a0f43c65efe8c44976f9d2574f1d2fbcd26d"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_electrical_panel.py",
+      "sha256": "a9a5ac908dc800fe27b801a885737e1da92e8d2d8346ffc8143502bd5dc3259a"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_global_speed.py",
+      "sha256": "0e8a8f43725e472cd086edcde7717176e0aa926365cead1944e0497f3cd2249b"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_instrument_cursors.py",
+      "sha256": "e3247b02f430dd5f61f673716cd63cf5659eccde4d832df67372568aea24fb23"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_instrument_epochs.py",
+      "sha256": "9c7368c301772f8b8bfc6158aef19386e67eefcc01fd606e3dadadf96e2ba706"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_instrument_retention.py",
+      "sha256": "1887a61c0efe7e9d3d40c93906579fb6226697ce586e2b0119c6ebe3eda5e539"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_instrument_stop.py",
+      "sha256": "58b7210200dd3fad38aa71cd4506273d8154df01ec078cdbce3bff106eeb81bd"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_irq_outlier.py",
+      "sha256": "9d114ed89f8e35b6f41e62498fc08e6aa06e7368e0308e90766e22080f06ee62"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_mixed_native_capture.py",
+      "sha256": "ecda4315c81585cfa36360297e039f0359c29d8372381025b3f1ca1827d482cb"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_native_admission.py",
+      "sha256": "82e43e9691d80ee7488b34cc79540e021f8eab290b2d11ad54ffdb3b6c70bbb9"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_owned_ptimer.py",
+      "sha256": "36a90f661846b20fc7025d27eacf2f7a1fcaa5ae23423c700ae8a261335759e9"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_owned_ptimer_ranges.py",
+      "sha256": "5a2cb533f2c6f7e0683fc645488cd114b8d89ce7291048f061bb1e045fa9c74e"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_owned_rearm.py",
+      "sha256": "aac31e25bd2d73f9e22555ccdd947738a651d15a69844669181cbcd20e4242cc"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_owned_wfi.py",
+      "sha256": "09f30fbb35f10450b74433489dcaa5d2cc4ea25c1b7c9fd88d27e89d936264b6"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_panel_retention.py",
+      "sha256": "d744dae4ec9aed72f7034dbaaf4be6ccfd3bf783a56b323039e13a455323c4eb"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_pc_samples.py",
+      "sha256": "d0f5b5bdbb6d2d5edbf33efbecdfbc0b0b2f4c9c393b594d66637cef56464bf6"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_ptimer_producer.py",
+      "sha256": "f665ddb693cbdfe794ddba493d256276e25019f21bbeaacbcf3f6ff4b6019376"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_ptimer_snapshot.py",
+      "sha256": "79d920a9ee857d4ef97fb4253ff5cdb119fff4529f4e7b96098ef8965c9712d4"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_scope_flow.py",
+      "sha256": "da104b435079a47b2230643f6effb8bf4d995d359b49ce375431c7dd77a3f922"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_series_flow.py",
+      "sha256": "c5b8d4557c13c7ddfc15007ed808790b6f445cc2c9bd4582c0a9f42f4e7c542e"
+    },
+    {
+      "path": "engine/integration/qemu-static/analyze_three_engine_speed.py",
+      "sha256": "3317e6166950f7cde00c1f3d96bb5c709d03ef196e3a5205f1add4d6d4d1d579"
+    },
+    {
+      "path": "engine/integration/qemu-static/arm_idle_oracle.py",
+      "sha256": "3e17a25c80cd7b6453abf7e6dd07f05f3521db184fdbd71962b81f2f8277839e"
+    },
+    {
+      "path": "engine/integration/qemu-static/bench_aio_idle.py",
+      "sha256": "b77734285d9e4d9ad9ee75707b23f69655d7db82ca4bde10ab33af49654e3ad0"
+    },
+    {
+      "path": "engine/integration/qemu-static/benchmark_owned_irq.py",
+      "sha256": "8928a1ed1c07d97ee4b199d982c618fd4072aaf91353a01c22639ec28a68d0c6"
+    },
+    {
+      "path": "engine/integration/qemu-static/bitmap.c",
+      "sha256": "175388058386b131e67550a7ffa9573308bf0bf4cadf49fd350afd97965ad2bc"
+    },
+    {
+      "path": "engine/integration/qemu-static/build_checked_arm_library.py",
+      "sha256": "39b1a56af32b281406de70461e2fede86f98c0d1db2eb29b7e2c5b0818687191"
+    },
+    {
+      "path": "engine/integration/qemu-static/build_owned_runner.py",
+      "sha256": "52d544fc4ce72e12073e7d8b5ab11f11bf42124157cba11990d26cca04d45809"
+    },
+    {
+      "path": "engine/integration/qemu-static/build_ptimer_candidate.py",
+      "sha256": "e68da6ce557726310fe967ef9872501b43df516672d72217c6be6ac536449a7e"
+    },
+    {
+      "path": "engine/integration/qemu-static/checked_firmware_fixtures.py",
+      "sha256": "86c507246f7b50e5fbe095f37d02a5d7e786993f161d457381062e3ade503a01"
+    },
+    {
+      "path": "engine/integration/qemu-static/clock-translate-edges-test.c",
+      "sha256": "7917c0b56ece8fbb58bf660b1def07ebc1eff30f81399ef3fa564574b2ea2b90"
+    },
+    {
+      "path": "engine/integration/qemu-static/clock_restore_oracle.py",
+      "sha256": "fdc1908238e63e5518f3a764089d70ed8d8aa8499feda7e69af2338c00ee9fe4"
+    },
+    {
+      "path": "engine/integration/qemu-static/cpu-address-space-test.c",
+      "sha256": "4169d2ef58191f7d8088f33f75f0e526a9bf6b76ea2881232dd4a0d1ad115b4c"
+    },
+    {
+      "path": "engine/integration/qemu-static/event-budget-test.c",
+      "sha256": "4bd08cb59737bae248e9e0a404ecb636fc25ba71983a13abfb847f5a3c759cdf"
+    },
+    {
+      "path": "engine/integration/qemu-static/hexdump-test.c",
+      "sha256": "c750fd52548a22152eaa0ec2fad35a858ec09d2c9e81ff985a90fd5bb96c774c"
+    },
+    {
+      "path": "engine/integration/qemu-static/hexdump.c",
+      "sha256": "dd2a77eb830d0731cf0b615c1cabb55ba5e81578335d552a2a8cad35f1645c26"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/block/aio.h",
+      "sha256": "8928f4cf618fe63dd4f13cfccfd554d16cfde6fa6a24f7b26194253483ba2e01"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/block/mcu-file-aio.h",
+      "sha256": "2bd71d2ff3af7f534123b075939468abbe59d37292b5cb034d203be820e5daa9"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/block/thread-pool.h",
+      "sha256": "f9c6c902079c8a029291d10628b0e6e342fbc0301b6ee61631d722f07c27b617"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/exec/address-spaces.h",
+      "sha256": "fb54ec6ec63876625227de81318cb31f1b92fb79a08bccc7bbeed9ecdc3cdd93"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/exec/lqemu-memory-api.h",
+      "sha256": "e8b0044996917b42856ec8ea891b95df70cea084ce8dac3913cc1c4204761f8b"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/exec/lqemu-memory-inline.h",
+      "sha256": "f56ed9c733d15886dabe872659f27c784a5bfdf3aa218af60e22fafd8f45d21a"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/exec/lqemu-memory-types.h",
+      "sha256": "bd72cc70f20816bd28b0fe0f869ec6920899d13656c8d67e98df26d62a494c9b"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/exec/memory.h",
+      "sha256": "37ce4b1e93c6fc1c1c9e96cf50d26496d6286a583b2828c2bf7dcfb99e6a7c79"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/hw/registerfields.h",
+      "sha256": "7a12eedee408cbe69193c032fc3910647761330536d8887e2b9bc3f0b6ade6ca"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/lqemu/cpu-address-space-exit.h",
+      "sha256": "28d6103c6df4a6e68919f1db1a6864aa7778c409365f979cdcfbeb9ccc80ebcc"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/lqemu/cpu-debug-exit.h",
+      "sha256": "8babe0d45358f153bd32ca4a336c49a67f1efd76648483ebc9b1979926c3aa2e"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/lqemu/cpu-lifecycle.h",
+      "sha256": "4f567f6f31439f4a3dd3cde818e505452638d3f90672f8e5069f7e27cd9576aa"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/lqemu/cpu-work.h",
+      "sha256": "4d06b012b0d04fcedc1852cd33b1923b71db84b351b70b881297162f62981dc6"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/lqemu/rcu-lifecycle.h",
+      "sha256": "3b71eae46d71dcab3a07c6706e8e684de23239b53f9d37d64fee34366c929395"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/lqemu/stop-protocol.h",
+      "sha256": "a73ec47f7ca83f297e2c851bf7c17b832b1a49d344eb4fe81f6cda6c092ed5cf"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/lqemu/tcg-lifecycle.h",
+      "sha256": "7054c63893085d7ba9aa049a7d7ca317309a74a2cf25d28045dc55f84f79c412"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/lqemu/vnext-lifecycle.h",
+      "sha256": "c52d9e99c4743e1faa88229429357bfa4ba1bb750142c349076da8ca77c1d813"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/migration/blocker.h",
+      "sha256": "6bc9c73ca6ed4306f71c3dd347e61c29394ac2c50403eb273628dfba4ced5154"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/migration/migration.h",
+      "sha256": "09e158354cb8a8b94ec0d6ef1f0f2c6a41bc950e6e421a169c81f7d0f42fdaa9"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/migration/misc.h",
+      "sha256": "f8e46c7ec7e9aa8ef8949e6431a691d94f9dbeec866dab56edf8edb42b16d374"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/migration/register.h",
+      "sha256": "f2a70b16dfb805f91af4d82a8d7c21a35940636cc99b396fadf27f6de5883d65"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/monitor/hmp.h",
+      "sha256": "48ecebbe7eee2759fed6072c73a9f64ff41b0e382687131c6229fbb19c4178f4"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/monitor/qmp-helpers.h",
+      "sha256": "a3c4d6634c2507ac73f40e6c0502d8f68fc3802a68f45dc340ea532d70f7e2d1"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/net/colo-compare.h",
+      "sha256": "3894a7d73abc7b28a1441581d7f0fa089f283b84f846f82ad35836a3e47c6a10"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/qemu/iov.h",
+      "sha256": "c808b26ffdc7aba7c5a36d7144aa1e2e52a079600cc539a74b473c0ba0a09184"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/qemu/module.h",
+      "sha256": "1e910f1a77debdcea4c9f751f7834cd4bd037eb8e661da84e3cf87d368a5a2b1"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/qemu/notify.h",
+      "sha256": "ee7146345902d01cc2c4165067fa1b5bd2118b03af2ae122da1d5fd1e393a385"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/qemu/processor.h",
+      "sha256": "d0084890c8b60de7cd4c8972515ac4ab0146c038bf61fd0fe600a0358510db98"
+    },
+    {
+      "path": "engine/integration/qemu-static/include/sysemu/runstate-action.h",
+      "sha256": "ac762ce8a304714f72fde980d7b47211e67be30c866e94b893d1396afeb7b74c"
+    },
+    {
+      "path": "engine/integration/qemu-static/inspect_audio_dependencies.py",
+      "sha256": "a3500b16341f533589dff1098ff387cf5ac0c946b10b9436bb3377261066f3c1"
+    },
+    {
+      "path": "engine/integration/qemu-static/iov.c",
+      "sha256": "81d1cc82b21cb5fd8ccb35aa298104ef2c2546c4c33025b50d0435aa2e8981e3"
+    },
+    {
+      "path": "engine/integration/qemu-static/mcu-control.c",
+      "sha256": "7b56acd4af392bef199a2ae765b5e40a5fbb335449ad538246b028a4221fe72d"
+    },
+    {
+      "path": "engine/integration/qemu-static/memory-header-test.c",
+      "sha256": "d5948863ddae9bd822d48411ddbb94ff8d1a588619c40cb7beb6e8002527aee4"
+    },
+    {
+      "path": "engine/integration/qemu-static/memory-runtime.c",
+      "sha256": "1dc19a53ae091545c937e34b1a240d36f40331f227211f2d538d711d8b17e732"
+    },
+    {
+      "path": "engine/integration/qemu-static/memory-topology-test.c",
+      "sha256": "2e36781d9858702c16dcf12ec90506592e67c35d02c4efc361db73c62e2f6bac"
+    },
+    {
+      "path": "engine/integration/qemu-static/migration-state-test.c",
+      "sha256": "1813b82f93173095424f07af774fbdcf10f1b365c13bfbeb5350ba70d5f9a6d4"
+    },
+    {
+      "path": "engine/integration/qemu-static/mmio-bridge.h",
+      "sha256": "043d1fac2ad209427c88bb542a402eba83005009a17a79ea3001c30448b0b9c1"
+    },
+    {
+      "path": "engine/integration/qemu-static/module.c",
+      "sha256": "7a443b98a5fc7112a3a1e0fe4faf3ca1a6fd75d28177368ffeb9da21b8b8e494"
+    },
+    {
+      "path": "engine/integration/qemu-static/monitor-cpu.c",
+      "sha256": "085eaa573d6cd67bfd64bcfb0fe6a193ef3e0cf0a03e10cd0c2d2c7e54f592b6"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-colo.c",
+      "sha256": "d72eed01223a49d92d602533c1ac6ab9020d8a20f44e30a4f1251d2c7695d571"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-cxl.c",
+      "sha256": "c27f14efbe9a3a5ffb927f4ae86ed7414daa21b1a23127e1ae14b6db6b8059f5"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-dirty-bitmap.c",
+      "sha256": "7cccd68a19a95abca2a7689aef307b6ef9a5c3598a1c2f957ae1f3313cc97cd5"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-display-control.c",
+      "sha256": "8c4f49378f10829623e5b7760a98f4cdd69d8c83997ebfa3e41e3b09b5ee479c"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-hmp.c",
+      "sha256": "82503fd51474286f39c100b09582420f6afea31afed1d8afb9b23e3bb26e3869"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-host-audio.c",
+      "sha256": "0e1630b24c498cb36d71afdf1cdb2b3114668dd84c15186de00b3a1aa748dae6"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-migration-ram.c",
+      "sha256": "1361b91c70dfd5d62f2e9971194de12c12af949d2e795356fc897c09b23d3ad6"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-migration-state.c",
+      "sha256": "598f1cbcb3ac505288280b58d2cc9eab8eafac68d74fe9677a5e151dc0280fb1"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-migration-transport.c",
+      "sha256": "91ea9c9104708584ecccd7e955872c4936dc78b60c7acd588758aeadf3fbc377"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-multifd.c",
+      "sha256": "1347c850bbea579fc36609b770794afbd3c5d47ef506a55d60efcf5d09f08631"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-nbd.c",
+      "sha256": "80e714daae8cb97a60b0d3cf096f1dcf5bcb0b1aedc5747c642944a2498092df"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-pci.c",
+      "sha256": "eae0d5da2adad13eb71c5dfddc5c2d18067b087dbc660391bd05112d3e32b65a"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-postcopy.c",
+      "sha256": "8b74843e2b35fe9c2b6c4a30356c3ce1864a184d69ec3e24af930fca4dfe7582"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-qom-control.c",
+      "sha256": "67c27ef25467bfca6349059f5374b242839426feeff15792cc8963f3cfc583f7"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-snapshot.c",
+      "sha256": "66743bb586711a543d6648567237670a4537baeb84fd1dd13fda7a6aeac5a72c"
+    },
+    {
+      "path": "engine/integration/qemu-static/no-vm-services.c",
+      "sha256": "260ef70663343947dfb8cfe901edfbd839e3349156b68881bb1983679aca1f51"
+    },
+    {
+      "path": "engine/integration/qemu-static/notify.c",
+      "sha256": "3612c3442686ddf2b4f58f25673f6af96a9a981ec616657cf778896076227284"
+    },
+    {
+      "path": "engine/integration/qemu-static/probe_windows_transport.py",
+      "sha256": "8bfcc8c69d4437088a822f2438e28d96a19080ad5e6b8bb2a3e98176503f5a21"
+    },
+    {
+      "path": "engine/integration/qemu-static/profile-interfaces-test.c",
+      "sha256": "dbcaf523021e0125560f1fa4652a3043425f7dea079696aeaa1aa81627d05460"
+    },
+    {
+      "path": "engine/integration/qemu-static/ptimer-contract-stdio.c",
+      "sha256": "ebd357c700e67b002574a2914ce48c5c6ada178e485b82b61a292916a25fe392"
+    },
+    {
+      "path": "engine/integration/qemu-static/ptimer-range-trace.c",
+      "sha256": "9f40bd1fa14f65e904f16c55a1761c8f04f5a94b1b6db270664d3798acc6dfa0"
+    },
+    {
+      "path": "engine/integration/qemu-static/ptimer-safety-test.c",
+      "sha256": "f178f224c25c02331937d6cd6c9e2f0fbcfabb5f236310a11396f3359bf462c4"
+    },
+    {
+      "path": "engine/integration/qemu-static/ptimer-transaction-trace.c",
+      "sha256": "a14f190ae2466decdaecc3e08e0853cf9043db8ea0c1674b3559444865297b0c"
+    },
+    {
+      "path": "engine/integration/qemu-static/reference/cpu-address-space-before-drain.c",
+      "sha256": "5852092e849cd6b2ccb274a58afb2bcf59a127e14fc47c56eaaf9491ddd8c097"
+    },
+    {
+      "path": "engine/integration/qemu-static/reference/cpu-address-space-before-owner-barrier.c",
+      "sha256": "fbf9bfc06b4d0716f55526fc13c9281c57f59007acee2aeccc29aece02362b8a"
+    },
+    {
+      "path": "engine/integration/qemu-static/runstate-action.c",
+      "sha256": "9031167acd20ce441557b1b86993c85820adb97080a35373c6689207fa4511fc"
+    },
+    {
+      "path": "engine/integration/qemu-static/snapshot_clock_oracle.py",
+      "sha256": "6c7913fd384cae76bdfc73d8a69fe096b704f51d1036d1974d7477fe698148e6"
+    },
+    {
+      "path": "engine/integration/qemu-static/snapshot_controller_oracle.py",
+      "sha256": "2fdab61b5ae057263122c4b9e333e1061002afac23da44035dbb46c27dc26803"
+    },
+    {
+      "path": "engine/integration/qemu-static/snapshot_cpu_oracle.py",
+      "sha256": "21191438cef14a9f9a80ca629386e67bd4227c3e1023cec5f440b61a4d0b5e2f"
+    },
+    {
+      "path": "engine/integration/qemu-static/snapshot_state_oracle.py",
+      "sha256": "c10952670974814f8d88ba4ccc73b5a7672604e59352ea77d38f4e8d406a5452"
+    },
+    {
+      "path": "engine/integration/qemu-static/snapshot_temporal_oracle.py",
+      "sha256": "5cce317dfcd9f7221cda597857af7be85b611e6b10f92a6091a61babbf0a1bdf"
+    },
+    {
+      "path": "engine/integration/qemu-static/sockets-test.c",
+      "sha256": "8600a91da8e9e7080c7b22c8da550e67cff73f0ac816f60eb9823d69498c69c0"
+    },
+    {
+      "path": "engine/integration/qemu-static/sockets.c",
+      "sha256": "e78c2dedc8d24a0502f2aaff77d89b0606828fb50542d72558d5da630cd43bdc"
+    },
+    {
+      "path": "engine/integration/qemu-static/ssi.c",
+      "sha256": "d01dcabc510b41696facc82cc47363430523f7d9a108a80bbef72f7023fcb385"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage.py",
+      "sha256": "e8c59b8cc967139c46292feab3a7c0192b507b2686c327c3de052e8290780ffb"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_actions.py",
+      "sha256": "3dde663d2dcb43aa0ef79b92d1e9f17a781b293b9ef48456cfefdf489239d895"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_aio.py",
+      "sha256": "5e33ffbc915cb6313dd4e4e7752ba35e0f5725d7cfb91cf21069b914925878e9"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_arm_mpu_exit.py",
+      "sha256": "7b46f4160469ab49129135fd5e0f7056b601f80d04db3200ad0adca3fc60b4d3"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_bitmap.py",
+      "sha256": "a8077d44f5346658430779d1e8f4d9ce97589c95256930a4c010cd080bd43adb"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_clock.py",
+      "sha256": "799ea939b20951e46571dbdeebefabaf7131a2cecbf72e3aeceb98640412a0f1"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_cpu_address_space.py",
+      "sha256": "89cbe6774388a2b0c96ee18cce7a8036c8c152708e6141e8b6ff81e23dfc4c88"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_cpu_address_space_exit.py",
+      "sha256": "50dbf8d0d4d08d2903c1a55c60799502d4555ac1492bbabe3bb5d46f21a5207a"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_cpu_debug_exit.py",
+      "sha256": "e2b133895678d7253d2d04a216e2647ad8c751b4c6f46481af595be109dd66e7"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_cpu_tcg_exit.py",
+      "sha256": "3036dd93e0bb1ee072bc2f38d726984fa2bbe82e43da61807f065b3943203fb2"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_cpu_unrealize.py",
+      "sha256": "1acaddb53788d23045c976f6ca898244d7b695e475b69b1464fee96da5522b41"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_cpu_work.py",
+      "sha256": "26463e41eaaac88a29f05c1e1d76a3771972c53d950ef8d74a3a6b8fd3dc66c9"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_fiber_exit.py",
+      "sha256": "5ef3d7413ad5e6ea53c0c2579cfe06db6bad37dd83394c21a02119dd5320ba9a"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_fields.py",
+      "sha256": "2f91b0c063bc819be418014cb4b1fd0af8cc5e5994e2eabbe71ca9aeb47e07e1"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_hexdump.py",
+      "sha256": "41fb891760309974a0437446fe3dec939676b3f723fbc6e712f90853996e52b6"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_iov.py",
+      "sha256": "9e8dee9bb62af3aebaa961a4d540db19b1ba679a05b0458caab4aad272583d0f"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_mcu_host_audio.py",
+      "sha256": "7c6932804e6b3d057af9aa155b1dfa6aa51bece54d32d9cdcf9cf92903b6f67c"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_mcu_host_platform.py",
+      "sha256": "08b322168ef602555fa94dccf4e541240e1d07d070de9a06358720521f1e9445"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_mcu_interfaces.py",
+      "sha256": "bb636da85f20252dc667f23f441bf75afb42220638b2e02d2157025c43aad606"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_mcu_neon.py",
+      "sha256": "9f6414dab3f60bb42179a949cba0e8f8ed11fade1a7f06f3f71d566f5c3ad53b"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_mcu_pci.py",
+      "sha256": "158d02a88cc515583bb1af170f3273afb1296cf9e01b1a087cddd83823c9deb6"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_mcu_platform.py",
+      "sha256": "9c207417e4da2f9cc6a2fd9657d79f13a916617094a6ab50dd1c50e46b9fe5f9"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_mcu_profile.py",
+      "sha256": "3466552f86e1d91f5127145fb1da387232bc06a089b37d7c8c8cc2c43cd4da2b"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_mcu_ptimer.py",
+      "sha256": "d8d5f9e4bcd32a4bafe69a6a9d4fdedd5af586a7cc7dc7a55e0b2f2ff9788b56"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_mcu_vm_services.py",
+      "sha256": "9288e51ec5eb7b9fcc3051a88b3dbb982a65381ea32975989615d46c181d5577"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_mmio.py",
+      "sha256": "a73481b93e6fb4f2f0c658562d9dcfc18500d66d32448546db4b382708ee24a7"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_no_hmp.py",
+      "sha256": "b66117c0a95742ca62068a63dbdbe4e48ed206d554a5005af87488f7e4c5f8fe"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_no_migration_transport.py",
+      "sha256": "0f7b6516812f0787f1a5d7d0c19d53d598a87b5c4493928045eaacfb01ef9854"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_no_snapshot.py",
+      "sha256": "f09c1fc16250ef2575633a82613fad5e16d52f212da10a5240e4b0dd6c4b1ed6"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_notify.py",
+      "sha256": "a0a706c07c94b6500844e0c7c727aba12b151a9ceb9223df155b45a4ea3b00fb"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_rcu_exit.py",
+      "sha256": "61513a393380247e03addf6993dd48cecf6e2663b7d43d1f3e36a0b7769622c5"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_simul_cleanup.py",
+      "sha256": "f39ad83620ba09a573e236c8baf21acc037b4d1a944149a9b9edaccc06f081a3"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_sockets.py",
+      "sha256": "fb1b21b1601b7243f3739feaec26057d6d7091b3a737afb83a16256e9e456a38"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_ssi.py",
+      "sha256": "4d21fd8802d844c088919e3e206fc1a438bad79e433df6649cf5ba84a2bfc427"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_stop_protocol.py",
+      "sha256": "de04ff923e27a855a6c201a4efe232e6ef91c917f3d18d5b2ca5741fc37f9e3b"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_tcg_context_exit.py",
+      "sha256": "469e01b3bccec4dbc735bf079198c07bed51e7d3068720160de959383c7464e4"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_tcg_exit.py",
+      "sha256": "80ec6888d32255c6a93ab4cd25f135ed84808b518d6b53b71fc457e9a4617432"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_thread_pool.py",
+      "sha256": "18b2f8fbc7a62d2893c40d0ec7effa888ee8761b81685d7962fee97b4bcc1200"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_uart.py",
+      "sha256": "3766b696cc23ce731fe28fe32c6eab5c6c677ef7c4927862cabe10d0aae4d6e9"
+    },
+    {
+      "path": "engine/integration/qemu-static/stage_vnext_release.py",
+      "sha256": "849e0bbcadfd090c46423ac454bfb0ee0fbb65f77258403b7528826d0d9cabf6"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-accounting-test.c",
+      "sha256": "26c62b9b5f528f4b263a2a5c1920bec21750287944c2edf139517b08af2816b1"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-arm-core-test.c",
+      "sha256": "2d9f98d256f1851fbf8ebbbb325038d07dbffba28f232f31bcb6b7f0d5f58d16"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-arm-events-test.c",
+      "sha256": "9ec1b5f9932d181c44735121a66624019c1a12d9b1aa35d5101ffefb360cccd4"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-arm-idle-test.c",
+      "sha256": "b8debead6e8fd87d8b26f288d9b3bbc13d8756ded3dfa771c9a864644089b4c7"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-arm-map-test.c",
+      "sha256": "8b8c458a6e06beb22f501f8db5217d961c5c57cf212b0c05a377e7b43037e8a9"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-arm-reset-test.c",
+      "sha256": "794a895768fb41b136b3ead816d868f705a8cc1c1c5d944cf2d68061005580c9"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-arm-run-test.c",
+      "sha256": "523b44874c6451f98236ca951d7b2dbbf36de985cc1e1d02fdd4c755ea9baa66"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-arm-snapshot-save-test.c",
+      "sha256": "ffe26fbda86566762a51f1212779ab3e710701fd8b60d75aa394604aa2d6628e"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-arm-system-test.c",
+      "sha256": "2808486fcaecbc3815c9d0ebc5cae68a5306e8bbbf8de2f1849c3792ffa0acb1"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-atomic-test.c",
+      "sha256": "7f9dbf75175cba6fc03bb0cfabbf4401338fbe97c73282196a91b84d94891f65"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-clock-capture-test.c",
+      "sha256": "ff6a47e4138f6b0b79ff663c1d0dec4172c7cb0485a933970db8bfbd75ce7de8"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-clock-restore-test.c",
+      "sha256": "7c57a15fe3d8b7eee3703adba6bd2badcc41b710cbe776c69cdd8fb3f751bbb0"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-debug-memory-test.c",
+      "sha256": "83427e84eb4f689ecffc89f63538c2b65c36b2dd732deebc507b929c00afe438"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-debug-points-test.c",
+      "sha256": "75ca50722dcbe4d25caf6670a0af82982919cd2393e20b24416f31a8f8149e1c"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-exit-gate-test.c",
+      "sha256": "d263e4a5c0956a583df4fff54f79a433d06dfcd79b80b31832aed05cc0974a8d"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-host-io-test.c",
+      "sha256": "8bf0ce5aa21366d7258db5d4474aca03fae53e9b9a0409e19783cf278a4e9773"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-invalidate-test.c",
+      "sha256": "c661694d3d0f0b7788d14220f243b0120e8351159c10231170b503a9128a788c"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-owner-controls-test.c",
+      "sha256": "4fbfb96713f3e5322f360ce2fa38d34f0ec48ca3d0b1f8da2a06d228ae43b229"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-prepared-run-test.c",
+      "sha256": "7d049fb696463039b34526862f19761321cac8dd63a670c2db79175152584346"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-ptimer-core-test.c",
+      "sha256": "937ae4e220646b7ff93d311e65b031fdc192cfde64284a08d86ef9e58c11ef14"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-ptimer-rebase-test.c",
+      "sha256": "ef849880e76df2e76aba1311d14303cffd7e1c0cc3645fbcf97763f677283d91"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-ptimer-snapshot-test.c",
+      "sha256": "5c4979caa82c4d67b9cc4d33a50703f58cef01de02a66e34909a7ea05335b6bc"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-registers-test.c",
+      "sha256": "102fcfc4fda491f9b33147f73d81eeba57eada49a63c5bcefefd0b10d357cf9c"
+    },
+    {
+      "path": "engine/integration/qemu-static/tcg-systick-core-test.c",
+      "sha256": "076fa52f62cdf0da92feb17b8c3f5685c32a4c45c93fe7c3dbd321a17f4faccc"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_actions_contracts.py",
+      "sha256": "d6ae7d83ca5409cf192c77b1c76460c5430e6e3ac496af24ee3cc62fc961c3d8"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_actions_qmp.py",
+      "sha256": "8266bde2a3fbfec2bb88144c48b41fe4fb3675ab06a7024f061607acdf8fb0bc"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_aio.py",
+      "sha256": "70c59ea4eb4b911df09ff70e124bfaed32526581b5a06a453ed3268360c1232b"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_aio_sockets.py",
+      "sha256": "7f0de3cc0888171d832a3157cbfb19735ef065bdae1acfdcad954f5cf0534c9b"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_arm_mpu_exit.py",
+      "sha256": "559f26e394cbe5c2cbcbd76f32ba01dfc809143e9b525f99eb87be66cc10bd5c"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_bitmap_reference.py",
+      "sha256": "512b57342a8da2ccf5da347edacf2dad83fc1d78d6cfb96e1f29874187e28725"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_checked_arm_continuous.py",
+      "sha256": "eec2baf29134fb4afd7e3b67c052ae115af4436981db278565006a8f0c10dfbe"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_checked_arm_driver.py",
+      "sha256": "57197dc5b98fc7314a019bc8e0735a85e58e1f0d5e6ecd6c97ffa328685cdce1"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_checked_arm_library.py",
+      "sha256": "b28c28c09ee838e605101029bd5d7195997625ed2212dae230655f05b7612872"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_checked_arm_scheduler.py",
+      "sha256": "66da6f4ef6c32493643c33c971f6e7117a1d29ce46ac58fb6ff2304d263ccd6d"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_checked_mcu_session.py",
+      "sha256": "2da34ae5c05623c535d9274746df2ec5ee2aa1ef4649c9aea05dc7538ae6e616"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_cpu_address_space.py",
+      "sha256": "b7bc9430d44ded74514cf8295ec40d0a8b861a0f3442250f1c7d2441ce58dc4e"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_cpu_address_space_exit.py",
+      "sha256": "bb068257c5cceb00beb46a9cce2ae08c3063ba9acc8b00442fe18120edada6aa"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_cpu_debug_exit.py",
+      "sha256": "4cf9b2f30a76ba93d0b2fed025cfaca81b8f86f19211775ef135447e234d5af2"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_cpu_profile.py",
+      "sha256": "1dc29a2f1ae0aec562521162a94fccf238ef69bc8c76d5d048c91f66a6e2e0fd"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_cpu_unrealize.py",
+      "sha256": "b6e1c5a173dcf47034db24ed48fcea05b0210a243df024820aa55dadbe7f6ee3"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_event_budget.py",
+      "sha256": "fcdc1c61623a75addd70f52d2e548f8b73087583792166b2afbe5eddd158689d"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_fields_reference.py",
+      "sha256": "7506ba1c9b89910593e6e3e90fce971ee7fab4aa4c21198df0cebfce1138cb21"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_file_backend.py",
+      "sha256": "9cc3ce6fdb7276607c9ced9a6bd0eea9f2742204626a766c77dd12307d4eea7e"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_hexdump.py",
+      "sha256": "6d8f3f14a7806973ee00ee70cedd1d3131e360c93e8b568284817ad4653c244d"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_host_audio.py",
+      "sha256": "f50b3ecad357463c24c7abecda12cdbead3fa8bfc0249585bdbca0715e090762"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_inproc_quiescence.py",
+      "sha256": "f925b482b36dd1fc72aa2be28acf9092881bac18e1e1a3ff127d85b6d93f8fd3"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_inproc_wake_lifecycle.py",
+      "sha256": "7d5a1908b0306c516732d7c56fdc3a0843f2d989e3ca9a7f66efdf74ff4f14f3"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_inproc_wake_native.py",
+      "sha256": "65c0116913ba2c979bb6242d90416c5267a9c8cfd73146a3e0caee979ce32416"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_iov_reference.py",
+      "sha256": "7f01ba997e8275e4379d9e99ba6c241a618f1ede056201a34b9e88d609b92924"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_main_thread_lifecycle.py",
+      "sha256": "e8bf7948d3b3010df2d6e2d8f4312a521048a38ed1518464d126a2358950fbb4"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_mcu_platform.py",
+      "sha256": "5f7cf8fd21fdd0fd20c1cbd76537b687990e6dffd05e3658bbce8f9ec8bb3410"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_memory_header.py",
+      "sha256": "f812afded5693a89e4c725a4087f943379118a78a716c906bae07c90a05efff1"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_memory_topology.py",
+      "sha256": "19651dbc35f2f871c25a31a4ce2bb20ce2525065803355ce3c2e89079b5c3784"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_migration_state.py",
+      "sha256": "8254383611cce7026a08b992ae109d53b8eb0538da8808c9a9fa59768e436a71"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_native_admission.py",
+      "sha256": "db6035d4ee07fded5847bd36de90c2b0f9966946e340cb058be2ba8a352789a0"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_no_hmp.py",
+      "sha256": "32c3d086d4d7a27c72b17ef7c38a67a76af5ae62dce19c9d403557c36d432096"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_no_pci.py",
+      "sha256": "7cc29059a79f34f018b5d6eccb219d949f4de23c3e22cf958a943932f97f6c2e"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_owned_ptimer.py",
+      "sha256": "90eebfb2675bad17fcd665e6d5295898163f9bc0534724c6b6e71080b997fe92"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_owned_runner.py",
+      "sha256": "441278e248de832742c6354b399298bd197970b3595f9680ce97e6379c68ab6e"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_owned_speed.py",
+      "sha256": "812a23fa04500198ef9f1fc5941159936e2ddcbe8bd345181aa05d8e54f4a285"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_profile_interfaces.py",
+      "sha256": "60734f8c6d0ca8a801b6d24f3c8fca0ac3e5b797f112805fcdf8544dffb36ecc"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_ptimer_producer.py",
+      "sha256": "fb11ae6fbc0927c855aa865bbed62372ff52acfcb726ece91d3dd42e887ba25c"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_sockets.py",
+      "sha256": "bea057bf5203c60df777b8fb82e211daf70137e15e5c6e5630219c6be8a3c3fe"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_ssi_contracts.py",
+      "sha256": "c8f500f60c4c58704ad9c63f9140be3aeec28c8802b6ff27574b97b3cad6f41f"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_stop_protocol_interop.py",
+      "sha256": "fb40c8a12f102395ba4792df0ab184340e5ddb7f1e8fd0e0fa23e78a42a65f79"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_stop_protocol_native.py",
+      "sha256": "f5315b91a6974afda323eb622c37bfe47ba472c29650b86a5ea6cde748360510"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_arm_core.py",
+      "sha256": "5ff62815fcf35100496761a03935a2607f0740e918c7340d4b112057bfc63697"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_arm_events.py",
+      "sha256": "8c94c1f5f028f76b7a213a9e17ed1864ee6f9f48d82b8dd0feacf07552b90c1e"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_arm_idle.py",
+      "sha256": "62efa4d1ac3e4040d04eee5c58c549051873a086956b921367684a3a6ee38887"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_clock_capture_campaign.py",
+      "sha256": "9beb0ad2b4dfbfdd9e601fc74546b10cc9f00579bc7570ed574ddf9ec4566168"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_clock_restore_campaign.py",
+      "sha256": "1bcee79b6b4d7277784a2daad6fe15597902f8b6fa414243b6f44b239598a5c4"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_clock_translate_edges.py",
+      "sha256": "cfd6b6212e1e8379136edcb759e52796e39ee8c1e69f4842cb5e6e5bd1be07b6"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_context_modes.py",
+      "sha256": "777aac1536c3b5e62b440ea19e889fa62f23f65671729a186f8c113bc1538839"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_exit_gate.py",
+      "sha256": "8dfa37d10ec33a24c77aa83bc702e7351417485851f5832c2f17956f480afc33"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_prepared_run.py",
+      "sha256": "751aee93bb2fa89c83b7dc8ce4d979192d06735988bdf32403b3d9194f33ec72"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_ptimer_campaign.py",
+      "sha256": "eac6f59a7efd30d05910792152aec64db8478ab331c5898a472f4a8a9ca58ffa"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_ptimer_core.py",
+      "sha256": "a61eba33b839bc88daebd6d552e05ac1c6e8d005094bf6064dc05de5d4116f7a"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_ptimer_rebase.py",
+      "sha256": "c4df8bef768f8c360f2c1ebbcd1f10dd5076b949778a0f2f0da27803db6f6404"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_ptimer_snapshot.py",
+      "sha256": "5c78ae2b604ba8cd170a121f53527d9a47c96e9e2f1e0ffdbd0b50c0f7e07ebe"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_snapshot_campaign.py",
+      "sha256": "b10566319675f292a0d4696cf2ace49f6c48507773dd97ffe2b015faa7f9480d"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_snapshot_clocks_campaign.py",
+      "sha256": "15b2cd09d985c03cc034f1a985bbcba538c967aae83e0eb767c739b913171caa"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_snapshot_controllers_campaign.py",
+      "sha256": "2ff6fd300f9e8dd4405641c4a747c6f9eb03ea42455775642a6bf8d6f633a238"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_snapshot_cpu_campaign.py",
+      "sha256": "bfcb44b46c97e51f641eacce1e2976bdf558cdd8ee9b55a533840856e59ddd2a"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_snapshot_envelope_campaign.py",
+      "sha256": "9b941cc23253638bbc831a047bc09ea72a7061171ad01b7cc8e16ee427b9f725"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_snapshot_state_campaign.py",
+      "sha256": "00b3d9f022ff45fbefa73a5d1302406df944b99b24652e7e1517efd9300bf9f4"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_snapshot_temporal_campaign.py",
+      "sha256": "c77fe10b4d476242cee74d8f7b4db576aee72b82dc71ae6d06c26ce67c25383c"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_tcg_systick_core.py",
+      "sha256": "d5ef31d0d1f7c7b9468d7fa582df84f2007957a67bcecde8f05c83b9e9c025eb"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_thread_pool.py",
+      "sha256": "e799331c4c7775164d470b55abc73124f875d8fbe1e407b49b98a7538c2e7239"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_thread_pool_lifecycle.py",
+      "sha256": "7b7a2e53fdf39559c597061b28dd5c9c738f595cb8bbf4ab275be72141ea1c3d"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_three_engine_speed.py",
+      "sha256": "480180efbdeaf3a0c6453ddfb1a474a85b58f031501ae0ac4c73050970965721"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_timing_policy.py",
+      "sha256": "502a48d4859f4c51d57c907c4fa6fc7b4403ee3a0b4a31e347ff63ca3c704d1c"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_vm_services.py",
+      "sha256": "e512d69083a979449237d08ce3a0db6ecc56325dc3fd296b469a4e6dcb16a295"
+    },
+    {
+      "path": "engine/integration/qemu-static/test_vnext_release.py",
+      "sha256": "536f401cfc3d1a50460290927abc69d48c3c4e1f8dec383c2d4e5a8928a79e40"
+    },
+    {
+      "path": "engine/integration/qemu-static/thread-pool-lifecycle-test.c",
+      "sha256": "dddb3ddd5c7e0197f1a63d8cc91077c866b1c5d76aba30cf4da3da06e40f3faf"
+    },
+    {
+      "path": "engine/integration/qemu-static/thread-pool.c",
+      "sha256": "63c1e4ae3bb5737fc3ae72800a0bc8a102d8637272767c2986453e328ca05fc6"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_actions.py",
+      "sha256": "01dd7b0030c6118fc891bd80dbbf05c7d6c10e08c2a40c6759efa574e95cfa3d"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_aio.py",
+      "sha256": "a33913c72e3624df9df34a5578f306aa081b8aa3b509cfa5875e744fff0d3384"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_arm_mpu_exit.py",
+      "sha256": "d16c1089d324342250426cf0a7d31a8ed04f6976852b5bed094454ce1f95d2b8"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_bitmap.py",
+      "sha256": "799e811304d4b3b58e50ef044057bb5192daae8823bf82143dd5dd56de2bfc72"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_cpu_address_space.py",
+      "sha256": "c765895f26a7ac8a695133f33d1522bd0857fb06532bd4869ecd0bc985841fe6"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_cpu_address_space_exit.py",
+      "sha256": "2e4492f5b828a9f2ae8583be0e6f47c47202a3590754d8990ad272c70882cffa"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_cpu_debug_exit.py",
+      "sha256": "bdb4258b8a63976930b8a8e4150321d8c86bcb3edceec2ae47235d62bef1d2ec"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_cpu_profile.py",
+      "sha256": "0e6d68653014f1fc54163be35688bb6a1ab13ffc57da2b3e171c9681f78065ca"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_cpu_tcg_exit.py",
+      "sha256": "8e0c0074390ffe23865d52e3a458ab4acb501cd5621e9f731441f0e625fbc32b"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_cpu_unrealize.py",
+      "sha256": "5167b3de47ada598aea03a2a846fd4a421933175dda81d3701b6cdd53648e9e6"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_cpu_work.py",
+      "sha256": "20071ec3d12aa43f084412c1ee457b42d471dbebe414fe11e94beeb83f5af5a9"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_fiber_exit.py",
+      "sha256": "2cca2038cae1816538f47bf5927cc80c6b03e3d7e9b9ced613e42a3a477e88c7"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_fields.py",
+      "sha256": "31c8eaecbe0a8488767355ae674d4a2ed721458cd5e80389c1ed1858e0270103"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_hexdump.py",
+      "sha256": "6eb11953789f7966ba3fb133e7d57fb67f6731bb015ab711d4fe08af6eccbd00"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_host_audio.py",
+      "sha256": "b2f63b9c7f6617665fc525d3bfcc25a09a6a334582e6cf0982bb41918f904a70"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_host_platform.py",
+      "sha256": "23d5970fc236fefb639d9e860d368f44f03e03ed16a9f88c0860d6eefc8b3e48"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_iov.py",
+      "sha256": "436a14463a81bcd719c7e22960451b2a0e26fa719a4d775f3a7695c851e68ed5"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_mcu_platform.py",
+      "sha256": "34bb57663a75d9a17add3885e9dc379f882f93cab8ef10a1f344d3af1bda5a32"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_mcu_profile.py",
+      "sha256": "19094d0a446048056a59920577331b1e86acd6b4c58949c20d8fab07ec39ce9a"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_memory_api.py",
+      "sha256": "946c3f6623b952e0f55c1cf4625cb6fc35ee52b398a41b45a02f474b91349caf"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_mmio.py",
+      "sha256": "c31bfab4bc6c9462aac227a7774b4303456cea411fbb9c4c15bfe1e813c6e715"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_no_hmp.py",
+      "sha256": "05b8cfe32bf8cab57749e23c883445fd3ff951e16fc9433f0f39623ed8a948ff"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_no_migration_transport.py",
+      "sha256": "902924ad548e5ba50368b12156017bbbc253e802841a83d8b2a4f877a17caade"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_no_nbd.py",
+      "sha256": "5691bf39bfc35df07310ecee4b39c0e7d6967a64a05653a3d05382d64befaeb4"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_no_pci.py",
+      "sha256": "6654ddf8e4edbb8277c4bea3b8ecf87323a334e6e214389f5d2260edcddbd0c7"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_no_snapshot.py",
+      "sha256": "498a24f95c985f7412d86d7828fe04b4673cfecf5a256eb9e579fd26f22824a2"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_notify.py",
+      "sha256": "dd41ce6a7352a0f02ee11c0cad685b6380d8f624709e555f427e44025369da5a"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_profile_interfaces.py",
+      "sha256": "33d87d926ad4850c6605e344c840748089ce2b72535792853ab483b16c32bebc"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_rcu_exit.py",
+      "sha256": "24eb27413a1abe3261147fd8133b4dbb5b58b5f15ad73c55ba4f11f72ce24a22"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_registry.py",
+      "sha256": "e63d42bb4288149dd0ca560b13924dbafe99d34254993c0eca6673cdd1865f0a"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_simul_cleanup.py",
+      "sha256": "60414a5251e148b29ab83e9332082447569575407642e4d0564ef3047be6ef9a"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_sockets.py",
+      "sha256": "3f7e30fc22f01e05287661382a53ccccd73c57b27602b0f2cff4d85b6e042b61"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_ssi.py",
+      "sha256": "8945d8dee408d972440cc4e54c10400c2efbd4afbb815f9b7cba655f25edf5fc"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_stop_protocol.py",
+      "sha256": "105cf2a120e8a086ce6a362e78976ec6ee9e9b9b4d43eef1297781caa420b546"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_tcg_context_exit.py",
+      "sha256": "8b28afde4d67c8f9d2559bd3d5be768eb4ca022ef7fc269901102be53c17a2d4"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_tcg_exit.py",
+      "sha256": "045cd2575d89abafd94395a7940805794c13b0c11b0e726e21dd5a40c28feab4"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_thread_pool.py",
+      "sha256": "7081fff3ec47edfe7ee60a96daf9940a4eacc80f44bee80a31460aa7a5165b96"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_uart.py",
+      "sha256": "e3b2c696ff2c3fcc51ebf17586f9227c00cdc2801e211e3952d287878e981757"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_vm_services.py",
+      "sha256": "60dfa467dd4c26778753aa24484f062fd76a06b2d976a54cbcdb9db3a7d8a3d5"
+    },
+    {
+      "path": "engine/integration/qemu-static/verify_vnext_release.py",
+      "sha256": "3d2609bc315a08e83db22e411d6120b8dc35ebaf01fc5afb4f83948913ddaa98"
+    },
+    {
+      "path": "engine/ip/include/lqemu/dbgmcu.h",
+      "sha256": "ed4fe3b8b5ac4c381883ad8ce1673442ee942396e02b03d9e26ca05e78f76e82"
+    },
+    {
+      "path": "engine/ip/include/lqemu/st_exti.h",
+      "sha256": "d7f8061ed706eb70763363ace8b50d0cda32fcf859224ab8a38ef5267f8385b2"
+    },
+    {
+      "path": "engine/ip/include/lqemu/st_gpio.h",
+      "sha256": "648fd5a59fbaad8cdc4223dca333de662378ff8d2dc1cca5827465689835a37a"
+    },
+    {
+      "path": "engine/ip/include/lqemu/st_rcc.h",
+      "sha256": "3ee19258c5f73df2faa67279ae2d8d9b30658d116444da994846aca1f010b884"
+    },
+    {
+      "path": "engine/ip/include/lqemu/st_rcc_clock.h",
+      "sha256": "db77cfe625afda33a368e01589c815678f303f6b79f14331216aa4da1c689404"
+    },
+    {
+      "path": "engine/ip/src/dbgmcu.c",
+      "sha256": "7114e797d4bf448fb1d78bbfd870784e5648020558add398918df594dd01bcc7"
+    },
+    {
+      "path": "engine/ip/src/st_exti.c",
+      "sha256": "916bd813c4b056840c841f1bb0b1e21c34c3fd2f955ae8469fbafc2366c9ac23"
+    },
+    {
+      "path": "engine/ip/src/st_gpio.c",
+      "sha256": "d9f5b75055bb70612ce421b2118e9cb7330a9fac56fd3d7582df6c70e7f3e279"
+    },
+    {
+      "path": "engine/ip/src/st_rcc.c",
+      "sha256": "84294c8ce929412b34c5eeada6124669159863d630e723233a2a985ba1623dc8"
+    },
+    {
+      "path": "engine/ip/src/st_rcc_clock.c",
+      "sha256": "8a4341c767c1f6675f9c00f189ed4e27a0dd14b1b0ae41cb943ce2e6dc620e18"
+    },
+    {
+      "path": "engine/signal/include/lqemu/spi.h",
+      "sha256": "2f2e071076191453727d2542b2b9781316d534abbfff4ecde04df531e10eafc1"
+    },
+    {
+      "path": "engine/signal/include/lqemu/uart.h",
+      "sha256": "ff868bb4095c6bde2dac13dedac125932964607217c669a31534618981f99fc0"
+    },
+    {
+      "path": "engine/signal/src/spi.c",
+      "sha256": "1f2ad2807880032a98c7e0f0e65704ae58d8efbbda637a7cafbb158dbec4b981"
+    },
+    {
+      "path": "engine/signal/src/uart.c",
+      "sha256": "59e08adb53b0b46070050979b782f018ad26bd5fef95c31b4b35f723221842e5"
+    },
+    {
+      "path": "engine/tests/actions_test.c",
+      "sha256": "10a9099b03c72f7203fd3c80b9c6c6ff31de4696d2502ab2bf007af3a6cfd5dd"
+    },
+    {
+      "path": "engine/tests/bitmap_test.c",
+      "sha256": "04812d3832ce1ea89aef2a7ba0d0af5bb9b09c11874ae440c0373f909ad2d6a6"
+    },
+    {
+      "path": "engine/tests/chip_compiler_test.py",
+      "sha256": "ddf701c3c3a37f405baccdb591a2b3327f26cbcbea2caf2b34c736259fe66669"
+    },
+    {
+      "path": "engine/tests/chip_cpu_cpp_test.cpp",
+      "sha256": "becb220b2131aa95ca0dc60e992d7239689977d000282c96e63ee09bf8514fb7"
+    },
+    {
+      "path": "engine/tests/chip_cpu_test.c",
+      "sha256": "04b3cb04198ff803533aad54c29efb0e82c919b8e0274bc0b9744c8d89ceaf81"
+    },
+    {
+      "path": "engine/tests/chip_image_test.c",
+      "sha256": "cb19b56e67cc8da66e87b8a1e1d0efd1c860145e6e363f37ddc074aaf6c0c8c4"
+    },
+    {
+      "path": "engine/tests/chip_memory_test.c",
+      "sha256": "8621cff5a0bb392d5fcd2f3432f88236a2ca7be08b49b99537054198f8300caf"
+    },
+    {
+      "path": "engine/tests/cpu_api_test.c",
+      "sha256": "987128e844a188cc2adb4b5e295edddf363031da038ce7c6e02999154c17948f"
+    },
+    {
+      "path": "engine/tests/cpu_checked_dll_client.c",
+      "sha256": "b03316706b0e12e99a27ff5df532c25c0f92e90b1da320055144b7a96f64a17f"
+    },
+    {
+      "path": "engine/tests/cpu_profile_diagnostics_test.py",
+      "sha256": "cd2d5daff0bdaaf481c7e2228572cb0cbb0b208114da54b654c528aab11b00a2"
+    },
+    {
+      "path": "engine/tests/dbgmcu_test.c",
+      "sha256": "f4ad86198dd9423feed312699cca801684e07a93536450638758fcfb09924fef"
+    },
+    {
+      "path": "engine/tests/field_test.c",
+      "sha256": "77895cb6a7b809ca2cafe82f57fbbd80599920f740198313ed83132188fa24b5"
+    },
+    {
+      "path": "engine/tests/init_registry_test.c",
+      "sha256": "03042174772a9827b19a2bd3b4051c7b2d1a374dc78ec8bfcf819a28a181397f"
+    },
+    {
+      "path": "engine/tests/integration_acceptance_test.py",
+      "sha256": "a28ac29d5250c845f8bdfc9337865468c88adf3cc38dca149b0627f529cd2ecd"
+    },
+    {
+      "path": "engine/tests/iov_socket_test.c",
+      "sha256": "62a5bdcbae33a8c9a7fe038262c3fbe2eda8aab516bb04d272899d280270682d"
+    },
+    {
+      "path": "engine/tests/iov_test.c",
+      "sha256": "ddc91e9f8fe5d924a47917d7627aeb8b6ffa17461130d158a3519c4de4e7c18c"
+    },
+    {
+      "path": "engine/tests/library_inventory_test.py",
+      "sha256": "be5096d32868d38cca5f2ffba6da70a2069d80c170d0d3f4499dbf41804d2968"
+    },
+    {
+      "path": "engine/tests/license_notices_test.py",
+      "sha256": "fc3755ee40f3f21abc4b3767446ddd0d7560531ce0579abbddaf1aeae582ec2d"
+    },
+    {
+      "path": "engine/tests/memory_test.c",
+      "sha256": "8fcded821fcc1ac8736c7c045687acf778291f7e6c08313f92b4dd7306567513"
+    },
+    {
+      "path": "engine/tests/notify_test.c",
+      "sha256": "6e976ea35001794ffae0d3bea3617e27733046fdf88804666642decb8b57267f"
+    },
+    {
+      "path": "engine/tests/profile_staging_test.py",
+      "sha256": "3678680b65e1ce74db6de9c6f2a77d3554459dbc07efe4004eeb25cb26a7c242"
+    },
+    {
+      "path": "engine/tests/register_bank_test.c",
+      "sha256": "f8e1ea86941eceedc2d05f86303bf737175e58f449c59a36016128046a33ae17"
+    },
+    {
+      "path": "engine/tests/spi_test.c",
+      "sha256": "8486086c6708965e4683a77ba56c097615f59249895a1d10da23380b543b8577"
+    },
+    {
+      "path": "engine/tests/st_exti_test.c",
+      "sha256": "ecedced20f1588287968ee37c0d23515f0c5e6c835eba481a7382b6ee9d972e7"
+    },
+    {
+      "path": "engine/tests/st_gpio_test.c",
+      "sha256": "5f8563173867d65f6ed39b8f53a2d24023dd1da149791336d62312d370b578a2"
+    },
+    {
+      "path": "engine/tests/st_rcc_clock_test.c",
+      "sha256": "bc9dff443b64eda35233c49dd1455f6893ce9a43e7004bbfdac246e954442d03"
+    },
+    {
+      "path": "engine/tests/st_rcc_test.c",
+      "sha256": "09051776091dbd0350ce764b25b307363f70e31042bb3ddfc2533fae9b31ad72"
+    },
+    {
+      "path": "engine/tests/test_st_rcc_clock.py",
+      "sha256": "03c333a742127e3363661c2a1cad2f128cd44ebcf718c3b42ce1cec10e34c256"
+    },
+    {
+      "path": "engine/tests/time_events_test.c",
+      "sha256": "e020848e15a787a4f75baa94566bd7e712331c4f24e0653ab28f3e293276e676"
+    },
+    {
+      "path": "engine/tests/uart_signal_test.c",
+      "sha256": "8aed123e643e1033be0f4646d601d9e4f094c3c467d823fe1f5c191b23567392"
+    },
+    {
+      "path": "engine/tools/compile_chip.py",
+      "sha256": "70e8bf582db6f307f5e05968c5b4dca0dac09b70c3d2c7dfdfff3abe27f82ae4"
+    },
+    {
+      "path": "engine/tools/snapshot_stm32f405.py",
+      "sha256": "c8910bb038a95ba774fe8b1d9974c4ad3ef70ba3d668c627d8eb78ae7ba684cc"
+    }
+  ],
+  "protected": [
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json",
+      "sha256": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json",
+      "sha256": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe",
+      "sha256": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58"
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll",
+      "sha256": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6"
+    },
+    {
+      "path": "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe",
+      "sha256": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+    }
+  ],
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "providerSourcesStillMatch": true,
+  "evidence": {
+    "path": "engine/integration/qemu-static/results/2026-12-21-arm-rcc-clock-model-evidence.zip",
+    "sha256": "60c933366050478a2867e5f14807a2d482a33e4b3353544027d194d7a9533ab0",
+    "bytes": 207604
+  }
+}
