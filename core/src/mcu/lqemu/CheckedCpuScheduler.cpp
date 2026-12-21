@@ -82,7 +82,22 @@ int CheckedCpuScheduler::setFrequency(uint64_t hz)
     if(!lq_clock_edge(&native,0,&edge) || native.now_ps>LQ_TIME_NEVER-1-m_originPs)return -EPROTO;
     LqClock expected=native;expected.now_ps+=m_originPs;
     if(lq_clock_compare(&expected,&m_clock))return -EPROTO;
-    status=m_cpu.setFrequency(hz,after);if(status)return status;
+    status=m_cpu.setFrequency(hz,after);
+    if(status==-EAGAIN){
+        // idle() may leave the native global clock short of the completed
+        // CPU's fractional tail. A zero grant publishes that already elapsed
+        // instant without executing or inventing another CPU cycle.
+        LqCpuCheckedRun sync{};const int service=m_cpu.run(0,sync);
+        if(auto error=m_cpu.takeCallbackFailure()){fail(-ECANCELED,error);return -ECANCELED;}
+        if(service || !sync.has_stop || sync.time_status || sync.result.cycles || sync.result.instructions ||
+           (sync.result.stop!=LQ_STOP_BUDGET && sync.result.stop!=LQ_STOP_EXIT && sync.result.stop!=LQ_STOP_SLEEP)){
+            m_result.hasStop=sync.has_stop;m_result.nativeService=sync.native_service;
+            if(sync.has_stop)m_result.stop=sync.result.stop;
+            const int error=service?service:sync.time_status?sync.time_status:-EPROTO;fail(error);return error;
+        }
+        status=m_cpu.setFrequency(hz,after);
+    }
+    if(status)return status;
     LqClock changed{after.now_ps,after.denominator,after.phase,after.period_num},period=changed,reference{};
     period.now_ps=0;period.phase=0;
     uint64_t counter=0;
@@ -129,6 +144,9 @@ void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_
     if(m_cpu.cycles(native) || native!=m_result.cycles)throw std::runtime_error("checked CPU counter diverged");
     m_stalls=elapsed?0:m_stalls+1;
     if(m_stalls>16)throw std::runtime_error("checked CPU made no progress");
+    if(elapsed && edgeNs(0)>=m_scheduler.nowNs() && m_board.afterAdvance && (!m_board.boundaryPending || m_board.boundaryPending())){
+        const auto at=edgeNs(0);commit(at,[this,at]{m_board.afterAdvance(at);});
+    }
 }
 void CheckedCpuScheduler::complete()
 {
@@ -161,6 +179,8 @@ void CheckedCpuScheduler::step()
     if(horizon<=now){arm(now);return;}
     if(m_cancel.load(std::memory_order_acquire)){m_result.cancelled=true;m_terminal=true;}
     if(m_terminal){complete();return;}
+    if(m_board.afterAdvance && m_board.boundaryPending && m_board.boundaryPending() && edgeNs(0)==now)
+        m_board.afterAdvance(now);
     const LqTime deadline=horizon>maximumNs?LQ_TIME_NEVER-1:static_cast<LqTime>(horizon*1000);
     if(m_continuous && now>maximumNs)throw std::overflow_error("checked CPU timeline exhausted");
     // Continuous sources may change at every accepted solver step. Execute

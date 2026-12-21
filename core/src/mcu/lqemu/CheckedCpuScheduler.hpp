@@ -6,11 +6,11 @@
 #include <atomic>
 
 namespace lasecsimul::mcu::lqemu {
-/** Experimental fixed-frequency board driver. All external input scheduling
+/** Experimental board driver. All external input scheduling
  * and board mutation must be serialized on the Scheduler worker; external
  * threads marshal commands there. Quiet events cannot reach CPU inputs.
  * The board/driver outlive the worker and all queued MMIO commits. Native
- * timers still belong to the provider. Reset/rate changes while active and
+ * timers still belong to the provider. Reset while active and
  * a foreign preloaded native module are unsupported. Wall pacing stays in
  * Scheduler and never changes the physical clock or virtual timestamps. */
 class CheckedCpuScheduler final {
@@ -28,6 +28,10 @@ public:
         std::function<void(uint32_t,uint32_t,unsigned,uint64_t)> write;
         // Accepted input publication, outside native callbacks and Core lock.
         std::function<void(uint64_t)> beforeRun;
+        // Optional clock transaction at an accounted completion boundary.
+        // Deferred after MMIO commits, outside native callbacks/Core locks.
+        std::function<void(uint64_t)> afterAdvance;
+        std::function<bool()> boundaryPending;
     };
     struct Result {
         int status=0;

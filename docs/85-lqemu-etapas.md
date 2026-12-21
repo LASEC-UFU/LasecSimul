@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ e RCC enables/resets em HSI ligados ao Core; PLL/rebase, demais periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ e RCC enables/resets ligados ao Core; HSE/PLL/divisores e rebase racional integrados em perfil nominal experimental; demais periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -10431,3 +10431,85 @@ propagação IRQ/SysTick pela integração, aceitação/recusa de HCLK fracioná
 na capacidade nativa de Hz inteiros, FLASH/VOS/CSS/RTC/PLLI2S/baixo consumo,
 demais IPs, lifecycle, licenças e desempenho sustentado. As etapas 0–11
 continuam em andamento.
+
+### RCC dinâmico ligado ao Core, firmware, GPIO e interrupções — 21/12/2026
+
+`makeCheckedStm32ClockAdapter()` conecta o modelo próprio do registro anterior
+ao `McuComponent` real. É uma fábrica experimental explícita: não instala um
+perfil automaticamente no catálogo/UI. Os perfis fixos anteriores continuam
+disponíveis, inclusive com o provider legado. O novo perfil exige HSI inicial
+de 16 MHz, HSE e os três parâmetros de readiness no descritor, IRQ RCC válido
+sem sobreposição com EXTI e a capacidade racional de frequência do provider.
+
+A interface privada `CheckedClockSource` preserva a ABI dos plugins. Uma
+escrita MMIO prepara o candidato sob o lock do componente; `afterIo()` libera
+esse lock, aplica a frequência na owner e só então confirma registradores,
+gates e efeitos de reset. Recusa descarta o candidato e encerra com falha
+explícita, sem anunciar SWS ou resetar GPIO antes da aceitação da CPU.
+Os ensaios frios verificam também descarte de mudança de HCLK, reset de GPIO
+sem efeito em caso de recusa, token inválido, metadados inválidos e recusa
+de HCLK fracionário com SWS preservado. A capacidade nativa atual recebe Hz
+inteiros; o modelo C mantém as razões fracionárias sem fingir suporte nativo.
+
+Readiness agora usa os wakeups normais de módulo do Scheduler. Os eventos
+atualizam RDY/CIR e solicitam a troca pendente; a confirmação de SWS/HCLK
+ocorre numa fronteira de CPU contabilizada, fora de callbacks nativos/locks
+do Core. O driver agenda esse trabalho depois dos commits MMIO. Um hook
+privado evita cobrar eventos adicionais aos perfis fixos. Há serviço nativo
+com grant zero e uma única retentativa se a publicação de tempo concluído
+for necessária; exige zero ciclos/instruções e resultado classificado.
+
+O primeiro ensaio com IRQ expôs uma falha da integração: `idle()` podia
+retornar zero ciclos após receber uma interrupção. O novo hook tentava
+confirmar o clock na borda antiga, anterior ao instante aceito do Core,
+e recebia EAGAIN (-11). A correção só agenda a confirmação após avanço
+positivo numa borda já alcançada, ou diretamente numa borda atual igual
+ao instante aceito. A execução seguinte contabiliza a fronteira correta;
+não inventa ciclos para satisfazer a troca. A falha original ficou retida.
+
+O firmware principal faz **16 → 168 → 84 → 8 → 16 MHz**, incluindo pedido de
+PLL antes de RDY e redução de HCLK por HPRE. As quatro trocas ocorrem em
+**3813/3956/4027/4777 ns**. Um oráculo independente com `Fraction` confirma os
+instantes; quatro bordas PA0, medidas pelo circuito com resistor/terra,
+confirmam a evolução da CPU sob os novos clocks. Os readbacks em SRAM
+confirmam SWS e divisores. A origem de 1000 ns apenas desloca os resultados.
+Mantém-se o custo experimental de uma instrução por ciclo, com
+`cycles_per_instruction_exact=false`; não é aceite de latência real M4.
+
+A segunda variante dorme em WFI com SysTick ativo. HSE e PLL produzem IRQ RCC
+5, entregue como exceção 21 e limpa por CIR W1C, em **2250/4250 ns**. A troca
+para 168 MHz em 4250 ns mantém o SysTick funcional; a exceção 15 é observada
+e o firmware completa. Os traces repetem-se em **1/1,5/2/2,5/3/Livre**, com
+origens 0 e 1000 ns. É precisão funcional sob os fatores solicitados, sem
+alegação de velocidade sustentada no hospedeiro.
+
+Parar antes de HSERDY agora desativa a fonte de clock e esquece os wakeups
+do módulo. O teste continua a simulação até depois de todos os prazos e
+confere que callbacks obsoletos ficam inertes e não rearmam readiness ou
+trocas após a retirada da CPU. PLL inválido não publica CR/clock e resulta
+em health Faulted com buffers retirados. O modo legado e o provider anterior
+sem `lq_cpu_clock_api` recusam a inicialização do perfil dinâmico; os perfis
+fixos continuam funcionando. O primeiro teste contra a DLL antiga presumiu
+que modo racional implicava capacidade presente; essa expectativa falhou e
+foi retida. O teste corrigido declara explicitamente a ausência da API e
+verifica a recusa limpa nas duas origens, ainda em modo racional.
+
+Passaram **195 casos Core**: **164 regressões** e **31 novos casos** (modelo
+C, 24 execuções positivas com clocks/IRQ, duas recusas legadas, duas paradas
+antecipadas e dois PLLs inválidos). A campanha final congelou **871 entradas**
+antes do build, reutilizou **116 objetos** e passou novamente após a correção
+da expectativa do teste. Passaram também os dois casos contra a DLL antiga.
+`2026-12-21-arm-core-stm32-clock-{campaign.json,evidence.zip}` retém **403 casos**,
+incluindo ensaios iniciais, duas campanhas completas e falhas. O analisador
+confere fontes congeladas, traces, artefatos, objetos e os cinco hashes
+protegidos. Os ZIPs com bytes de fontes ficam no diretório experimental local;
+o Git recebe metadados/logs, sem DLL ou fontes QEMU.
+
+Foi reutilizado o provider de hash
+`f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2`,
+sem alteração de suas fontes vinculadas ou dos descritores-base. Core/DLL
+de produção permanecem intactos. Ainda faltam FLASH/VOS/CSS/RTC/PLLI2S/baixo
+consumo, demais periféricos e clocks consumidores, reset completo do chip,
+integração final de catálogo, lifecycle global/recriação/unload, licenças,
+demais arquiteturas e aceite sustentado do sistema inteiro. A integração
+nominal do RCC avança as etapas 4/6/9; não conclui as etapas 0–11.

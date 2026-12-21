@@ -2,13 +2,18 @@
 #include "mcu/McuComponent.hpp"
 #include "CheckedCpuScheduler.hpp"
 #include "CheckedIrqSource.hpp"
+#include "CheckedClockSource.hpp"
 #include <cerrno>
 #include <chrono>
 #include <thread>
 namespace lasecsimul::mcu {
+static lqemu::CheckedClockSource* checkedClockSource(IMcuAdapter* adapter){
+    auto* source=dynamic_cast<lqemu::CheckedClockSource*>(adapter);return source && source->requiresCheckedClock()?source:nullptr;
+}
 class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     McuComponent& m_owner;CheckedFirmware m_image;
     lqemu::CheckedIrqSource* m_irqSource;
+    lqemu::CheckedClockSource* m_clockSource;
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_failed{false};
     bool m_reading=false;
@@ -21,6 +26,17 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
         m_owner.m_checkedVirtualTimeNs.store(position-std::min(position,origin),std::memory_order_release);
     }
     void afterIo(uint64_t at) {
+        if(m_clockSource){
+            std::optional<lqemu::CheckedClockSource::Request> request;
+            {std::lock_guard lock(m_owner.m_callbackState->mutex);request=m_clockSource->prepareClock(at);}
+            if(request){
+                int status=0;
+                try{if(request->nativeChange)status=m_driver.setFrequency(request->hz);}
+                catch(...){std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->finishClock(request->token,false);throw;}
+                {std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->finishClock(request->token,status==0);}
+                if(status)throw std::runtime_error("checked RCC clock transaction refused: "+std::to_string(status));
+            }
+        }
         // Read-side IRQ changes precede pin refresh/wakeups, which may create
         // newer IRQ levels of their own at this same accepted instant.
         for(const auto& [line,level]:m_readIrqs) {
@@ -41,6 +57,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
 public:
     CheckedRuntime(McuComponent& owner,CheckedFirmware image)
         :m_owner(owner),m_image(std::move(image)),m_irqSource(dynamic_cast<lqemu::CheckedIrqSource*>(owner.m_adapter.get())),
+         m_clockSource(checkedClockSource(owner.m_adapter.get())),
          m_driver(owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,{
             [this](uint32_t address,unsigned size,uint64_t at){
                 if(size!=4 || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module reads");
@@ -71,7 +88,9 @@ public:
                 {std::lock_guard lock(m_owner.m_callbackState->mutex);changes=m_irqSource->sampleCheckedIrqs(at);}
                 for(const auto& irq:changes){const int status=m_driver.session().setIrq(irq.line,irq.level);
                     if(status)throw std::runtime_error("checked adapter IRQ failed: "+std::to_string(status));}
-            }},[this](const lqemu::CheckedCpuScheduler::Result& result){
+            },m_clockSource && m_clockSource->requiresCheckedClock()?std::function<void(uint64_t)>{[this](uint64_t at){afterIo(at);}}:std::function<void(uint64_t)>{},
+            m_clockSource && m_clockSource->requiresCheckedClock()?std::function<bool()>{[this]{std::lock_guard lock(m_owner.m_callbackState->mutex);return m_clockSource->clockBoundaryPending();}}:std::function<bool()>{}
+            },[this](const lqemu::CheckedCpuScheduler::Result& result){
                 publishPosition(m_driver.positionNs());m_running.store(false,std::memory_order_release);
                 m_failed.store(result.status!=0 || (result.hasStop && result.stop==LQ_STOP_FAULT),std::memory_order_release);
                 append("checked CPU stopped status="+std::to_string(result.status)+" cycles="+std::to_string(result.cycles));
@@ -81,6 +100,10 @@ public:
     int start() {
         int status;
         try{status=m_driver.start([this](lqemu::CheckedCpuSession& cpu){
+            if(m_clockSource && m_clockSource->requiresCheckedClock()){
+                LqCpuClockState clock{};const int s=cpu.clock(clock);if(s)return s;
+                if(clock.frequency_hz!=16000000)return -EINVAL;
+            }
             for(const auto& map:m_image.memory){
                 if(map.bytes && (map.owner || map.host || map.size))return -EINVAL;
                 const int s=map.bytes?cpu.map(map.base,map.bytes,map.access):cpu.mapStorage(map.base,map.size,map.host,map.owner,map.access);if(s)return s;
@@ -104,7 +127,14 @@ public:
     }
     int stop() override {
         const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);int status;
-        do{status=m_driver.abort();if(!status){m_image.memory.clear();publishPosition(m_driver.positionNs());m_running.store(false,std::memory_order_release);return 0;}
+        do{status=m_driver.abort();if(!status){
+            if(m_clockSource && m_clockSource->requiresCheckedClock()){
+                std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->stopClock();
+                for(auto& wakeup:m_owner.m_moduleWakeups)wakeup.forget();
+                for(auto& wakeup:m_owner.m_moduleHardWakeups)wakeup.forget();
+                m_owner.m_wakeupsEpoch.reset();
+            }
+            m_image.memory.clear();publishPosition(m_driver.positionNs());m_running.store(false,std::memory_order_release);return 0;}
             if(status!=-EAGAIN && status!=-EBUSY)return status;
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }while(std::chrono::steady_clock::now()<deadline);return status;

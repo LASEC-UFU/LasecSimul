@@ -8,7 +8,8 @@ def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for key in ('library','descriptor','fractional','build','dist','output','preserved'):p.add_argument('--'+key,type=Path,required=True)
-    p.add_argument('--smoke',action='store_true');p.add_argument('--files',action='store_true');p.add_argument('--stm32-gpio',action='store_true');p.add_argument('--stm32-exti',action='store_true');p.add_argument('--stm32-rcc',action='store_true');p.add_argument('--cpu-frequency',action='store_true');a=p.parse_args()
+    p.add_argument('--smoke',action='store_true');p.add_argument('--files',action='store_true');p.add_argument('--stm32-gpio',action='store_true');p.add_argument('--stm32-exti',action='store_true');p.add_argument('--stm32-rcc',action='store_true');p.add_argument('--cpu-frequency',action='store_true');p.add_argument('--stm32-clock',action='store_true');a=p.parse_args()
+    if a.stm32_clock:a.cpu_frequency=True
     if a.cpu_frequency:a.stm32_rcc=True
     if a.stm32_rcc:a.stm32_exti=True
     if a.stm32_exti:a.stm32_gpio=True;a.files=True
@@ -35,6 +36,9 @@ def main():
     if a.stm32_exti:paths.extend([ROOT/'engine/tests/st_exti_test.c',ROOT/'engine/tests/fixtures/st_exti_core.S'])
     if a.stm32_rcc:paths.extend([ROOT/'engine/tests/st_rcc_test.c',ROOT/'engine/tests/fixtures/st_rcc_core.S'])
     if a.cpu_frequency:paths.append(ROOT/'engine/tests/fixtures/checked_cpu_frequency.S')
+    if a.stm32_clock:
+        paths.extend([ROOT/'engine/tests/fixtures/st_clock_core.S',ROOT/'engine/tests/st_rcc_clock_test.c',ROOT/'engine/tools/compile_chip.py'])
+        paths.extend((ROOT/'engine/chips').glob('*.xml'))
     for folder in (ROOT/'core/src',ROOT/'core/include',ROOT/'core/cmake',ROOT/'core/test/core/mcu',
                    ROOT/'project/schema/block-library',ROOT/'engine/cpu/include',ROOT/'engine/core/include',ROOT/'engine/chips/include',
                    a.build/'_deps/eigen-src/Eigen',a.build/'_deps/nlohmann_json-src/include'):
@@ -52,11 +56,13 @@ def main():
     if a.stm32_exti:targets+=['checked_st_exti_ip_test','checked_stm32_exti_test']
     if a.stm32_rcc:targets+=['checked_st_rcc_ip_test','checked_stm32_rcc_test']
     if a.cpu_frequency:targets+=['checked_cpu_frequency_test']
+    if a.stm32_clock:targets+=['checked_st_rcc_clock_ip_test','checked_stm32_clock_test']
     if a.smoke:targets=['checked_firmware_loader_test',targets[0],'checked_firmware_ipc_test'] if a.files else targets[:1]
     if a.smoke and a.stm32_gpio:targets=['checked_st_gpio_ip_test','checked_stm32_gpio_test']
     if a.smoke and a.stm32_exti:targets=['checked_st_exti_ip_test','checked_stm32_exti_test']
     if a.smoke and a.stm32_rcc:targets=['checked_st_rcc_ip_test','checked_stm32_rcc_test']
     if a.smoke and a.cpu_frequency:targets=['checked_cpu_frequency_test']
+    if a.smoke and a.stm32_clock:targets=['checked_st_rcc_clock_ip_test','checked_stm32_clock_test']
     object_roots=[a.build/(target+'.dir')/'Release' for target in ['lasecsimul_test_common','lqemu_checked_host','checked_scheduler_runtime',*targets]]
     before={str(p.resolve()):sha(p) for folder in object_roots for p in folder.rglob('*.obj')}
     (dist/'prebuild-objects.json').write_text(json.dumps(before,indent=2))
@@ -74,6 +80,11 @@ def main():
     if a.cpu_frequency:
         frequency_firmware=dist/'frequency.elf'
         commands.insert(4,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/checked_cpu_frequency.S'),'-o',str(frequency_firmware)])
+    if a.stm32_clock:
+        clock_descriptor=dist/'clock-profile.lqchip';clock_firmware=dist/'clock.elf';clock_irq=dist/'clock-irq.elf';clock_bad=dist/'clock-bad.elf'
+        commands.insert(0,[str(Path(os.sys.executable)),str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/'engine/chips/stm32f405-clock.xml'),'--format','3','--output',str(clock_descriptor)])
+        for output,extra in ((clock_firmware,[]),(clock_irq,['-DRCC_IRQ=1']),(clock_bad,['-DBAD_PLL=1'])):
+            commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib',*extra,'-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_clock_core.S'),'-o',str(output)])
     for i,command in enumerate(commands):
         with (dist/f'build-{i}.log').open('wb') as log:r=subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
         assert not r.returncode,('build',i)
@@ -123,20 +134,29 @@ def main():
         extras=[('frequency','rational',rate,'normal',a.descriptor,16000000,origin) for origin in (0,1000) for rate in ('1','1.5','2','2.5','3','0')]
         extras.extend(('frequency','legacy','0','unsupported',a.descriptor,16000000,origin) for origin in (0,1000))
         cases=[extras[0],extras[-1]] if a.smoke else extras+cases
+    if a.stm32_clock:
+        extras=[('clock-ip','legacy','0','normal',clock_descriptor,16000000,0)]
+        extras.extend(('clock','rational',rate,mode,clock_descriptor,16000000,origin) for origin in (0,1000) for rate in ('1','1.5','2','2.5','3','0') for mode in ('normal','irq'))
+        extras.extend(('clock','legacy','0','normal',clock_descriptor,16000000,origin) for origin in (0,1000))
+        extras.extend(('clock','rational','0','stop',clock_descriptor,16000000,origin) for origin in (0,1000))
+        extras.extend(('clock','rational','0','bad-pll',clock_descriptor,16000000,origin) for origin in (0,1000))
+        cases=[extras[0],extras[1],extras[2],extras[-5],extras[-3],extras[-1]] if a.smoke else extras+cases
     names=dict(mcu='checked_mcu_session_test',continuous='checked_cpu_continuous_test',driver='checked_cpu_driver_test',session='checked_cpu_scheduler_test',scheduler='scheduler_test',cold='checked_firmware_loader_test',ipc='checked_firmware_ipc_test',**{'legacy-mcu':'mcu_component_test','file-mcu':'checked_mcu_session_test'})
     names.update({'gpio':'checked_stm32_gpio_test','gpio-ip':'checked_st_gpio_ip_test'})
     names.update({'exti':'checked_stm32_exti_test','exti-ip':'checked_st_exti_ip_test'})
     names.update({'rcc':'checked_stm32_rcc_test','rcc-ip':'checked_st_rcc_ip_test'})
     names.update({'frequency':'checked_cpu_frequency_test'})
+    names.update({'clock':'checked_stm32_clock_test','clock-ip':'checked_st_rcc_clock_ip_test'})
     runs=[]
     for kind,clock,rate,mode,descriptor,hz,origin in cases:
         command=[executables[names[kind]]['path']]
-        if kind=='frequency':command+=[str(dll),str(descriptor),str(frequency_firmware),rate,str(origin)]+(['unsupported'] if mode=='unsupported' else [])
+        if kind=='clock':command+=[str(dll),str(descriptor),str(clock_irq if mode=='irq' else clock_bad if mode=='bad-pll' else clock_firmware),rate,str(origin)]+([mode] if mode in ('irq','stop','bad-pll') else [])
+        elif kind=='frequency':command+=[str(dll),str(descriptor),str(frequency_firmware),rate,str(origin)]+(['unsupported'] if mode=='unsupported' else [])
         elif kind in ('gpio','exti'):command+=[str(dll),str(descriptor),str(exti_firmware if kind=='exti' else firmware),rate,str(hz)]
         elif kind=='rcc':command+=[str(dll),str(descriptor),str(rcc_fault if mode=='bad-clock' else rcc_firmware),rate,str(hz)]+(['bad-clock'] if mode=='bad-clock' else [])
         elif kind=='cold':command+=[str(file_cases['manifest'])]
         elif kind=='ipc':command+=[str(dll),str(descriptor),str(file_cases['unicodeRaw' if mode=='bin-unicode' else 'raw' if mode=='bin' else 'elf']),rate,str(hz),'bin' if mode=='bin-unicode' else mode]
-        elif kind not in ('scheduler','legacy-mcu','gpio-ip','exti-ip','rcc-ip'):command+=[str(dll),str(descriptor),rate]
+        elif kind not in ('scheduler','legacy-mcu','gpio-ip','exti-ip','rcc-ip','clock-ip'):command+=[str(dll),str(descriptor),rate]
         if kind in ('mcu','file-mcu'):command+=[str(hz),str(origin)]+(['bad-width'] if mode=='bad-width' else [])
         if kind=='file-mcu':command+=[mode+'-file',str(file_cases['raw' if mode=='bin' else 'elf'])]
         elif kind=='driver' or mode=='throw':command+=[mode]
@@ -146,7 +166,7 @@ def main():
             output=r.stdout;code=r.returncode;timed_out=False
         except subprocess.TimeoutExpired as e:output=e.stdout or b'';code=None;timed_out=True
         log=dist/f'case-{len(runs)}.log';log.write_bytes(output)
-        ok=code==0 and (kind in ('scheduler','legacy-mcu','cold','gpio-ip','exti-ip','rcc-ip') or b'RCU callbacks drained and thread joined; pending=0' in output)
+        ok=code==0 and (kind in ('scheduler','legacy-mcu','cold','gpio-ip','exti-ip','rcc-ip','clock-ip') or b'RCU callbacks drained and thread joined; pending=0' in output)
         runs.append(dict(kind=kind,clock=clock,rate=rate,mode=mode,hz=hz,origin=origin,command=command,passed=ok,
                          returncode=code,timedOut=timed_out,output=output.decode(errors='replace'),logSha256=sha(log)))
         print(kind,clock,rate,mode,'passed' if ok else 'FAILED',flush=True)
@@ -159,11 +179,14 @@ def main():
                 dll=str(dll),dllSha256=sha(dll),smoke=a.smoke,files=a.files,
                 fileFixtures={k:str(v) if isinstance(v,Path) else v for k,v in file_cases.items()} if file_cases else None,objects=after,
                 unchangedObjects={p:d for p,d in before.items() if after.get(p)==d},
-                scope='Explicit owned-image API through actual SimulationSession/McuComponent/modules/pins; fixed-frequency M4F, 32-bit module access; file/IPC and GPIO/EXTI support are selected by campaign flags; no full-board, UI or throughput acceptance')
+                scope='Explicit owned-image API through actual SimulationSession/McuComponent/modules/pins; M4F, 32-bit module access; file/IPC and GPIO/EXTI/fixed or nominal dynamic RCC support selected by campaign flags; no full-board, UI or throughput acceptance')
     if a.stm32_gpio:result['gpioFirmware']=dict(path=str(firmware),sha256=sha(firmware));result['stm32GpioOnly']=True
     if a.stm32_exti:result['extiFirmware']=dict(path=str(exti_firmware),sha256=sha(exti_firmware));result['stm32Exti']=True;result['stm32GpioOnly']=False
     if a.stm32_rcc:
         result['rccFirmware']=dict(path=str(rcc_firmware),sha256=sha(rcc_firmware));result['rccFaultFirmware']=dict(path=str(rcc_fault),sha256=sha(rcc_fault));result['stm32RccFixedHsi']=True
     if a.cpu_frequency:result['frequencyFirmware']=dict(path=str(frequency_firmware),sha256=sha(frequency_firmware));result['cpuFrequency']=True
+    if a.stm32_clock:
+        result['stm32Clock']=True
+        result['clockInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in (('descriptor',clock_descriptor),('firmware',clock_firmware),('irqFirmware',clock_irq),('badPllFirmware',clock_bad))}
     a.output.write_text(json.dumps(result,indent=2)+'\n');return 0 if result['passed'] else 1
 if __name__=='__main__':raise SystemExit(main())
