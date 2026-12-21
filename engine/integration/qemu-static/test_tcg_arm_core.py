@@ -20,7 +20,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('build','dist','acceptance','inventory','output'):
         parser.add_argument('--'+name,type=Path,required=True)
-    parser.add_argument('--control',choices=['normal','failed-cpu-allow-incomplete','failed-cpu-no-unregister','failed-owner-keep-ptimer','failed-owner-keep-dwt-clock','failed-owner-keep-dwt-region','failed-owner-keep-memory','failed-owner-keep-clock','failed-owner-keep-prepare','failed-owner-skip-as','registered-keep-normal-timers','registered-early-receipt','registered-skip-unregister','registered-keep-timers','unstarted-ignore-cpu-pin','unstarted-ignore-realize-marker','empty-early-runtime','empty-keep-nodes','instance-skip-map-receipt','instance-early-cpu-release','slice-skip-process','slice-skip-work','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus',
+    parser.add_argument('--control',choices=['normal','no-owner-graph','no-owner-thread','no-owner-history','failed-cpu-allow-incomplete','failed-cpu-no-unregister','failed-owner-keep-ptimer','failed-owner-keep-dwt-clock','failed-owner-keep-dwt-region','failed-owner-keep-memory','failed-owner-keep-clock','failed-owner-keep-prepare','failed-owner-skip-as','registered-keep-normal-timers','registered-early-receipt','registered-skip-unregister','registered-keep-timers','unstarted-ignore-cpu-pin','unstarted-ignore-realize-marker','empty-early-runtime','empty-keep-nodes','instance-skip-map-receipt','instance-early-cpu-release','slice-skip-process','slice-skip-work','wrong-model','double-clock','keep-timer','keep-clock','open-gate','keep-bus',
                                            'as-keep-listener','as-skip-commit','as-early-completion',
                                            'fiber-skip-stop','cpu-skip-flush','cpu-keep-registration',
                                            'cpu-early-completion','cpu-skip-mpu','graph-ignore-core-pin',
@@ -39,6 +39,9 @@ def main():
     parser.add_argument('--failed-owner',action='store_true')
     parser.add_argument('--failed-stage',type=int,choices=range(5,12),default=5)
     parser.add_argument('--failed-matrix',action='store_true')
+    parser.add_argument('--empty-runtime',action='store_true')
+    parser.add_argument('--empty-matrix',action='store_true')
+    parser.add_argument('--empty-reject-started',action='store_true')
     parser.add_argument('--owned-mappings',action='store_true')
     parser.add_argument('--restore-cpu',action='store_true')
     parser.add_argument('--restore-state',action='store_true')
@@ -50,10 +53,13 @@ def main():
     args=parser.parse_args()
     args.run_transaction=args.run_transaction or args.control.startswith('slice-')
     args.rollback_empty=args.rollback_empty or args.control.startswith(('empty-','unstarted-','registered-'))
-    args.failed_owner=args.failed_owner or args.failed_matrix or args.failed_stage!=5 or args.control.startswith(('failed-owner-','failed-cpu-'))
+    args.empty_runtime=args.empty_runtime or args.empty_matrix or args.control in ('no-owner-graph','no-owner-thread')
+    args.empty_reject_started=args.empty_reject_started or args.control=='no-owner-history'
+    args.failed_owner=args.failed_owner or args.empty_reject_started or args.failed_matrix or args.failed_stage!=5 or args.control.startswith(('failed-owner-','failed-cpu-'))
     if args.failed_matrix and args.control!='normal':raise ValueError('matrix requires normal control')
     if args.failed_owner and args.rollback_empty:raise ValueError('failed-owner and rollback-empty fixtures are distinct')
-    args.instance=args.instance or args.failed_owner or args.rollback_empty or args.control.startswith('instance-')
+    if args.empty_runtime and (args.failed_owner or args.rollback_empty):raise ValueError('empty runtime is a separate fixture')
+    args.instance=args.instance or args.empty_runtime or args.failed_owner or args.rollback_empty or args.control.startswith('instance-')
     if args.instance:
         if args.compare_prepared or args.chip_profile!='reference' or args.restore_cpu or args.restore_state or args.restore_core or args.snapshot_bound:
             raise ValueError('instance fixture requires the reference profile without restore/comparison modes')
@@ -89,7 +95,7 @@ def main():
     entry=next(e for e in entries if e['file'].replace('\\','/').endswith('/target/arm/cpu.c'))
     native_sources={}
     native_paths={}
-    for name in ('target/arm/cpu.c','hw/arm/armv7m.c','system/main.c','system/physmem.c','accel/tcg/tb-maint.c','target/arm/tcg/tlb_helper.c','accel/tcg/icount-common.c','target/arm/machine.c','hw/intc/armv7m_nvic.c','hw/core/ptimer.c','hw/misc/armv7m_dwt.c'):
+    for name in ('target/arm/cpu.c','hw/arm/armv7m.c','system/main.c','system/physmem.c','accel/tcg/tb-maint.c','target/arm/tcg/tlb_helper.c','accel/tcg/icount-common.c','target/arm/machine.c','hw/intc/armv7m_nvic.c','hw/core/ptimer.c','hw/misc/armv7m_dwt.c','accel/tcg/tcg-accel-ops-rr.c'):
         record=inventory['sources'][name]
         if len(record['objects'])!=1 or objects.count(record['objects'][0])!=1:
             raise ValueError('native source must have one linked object: '+name)
@@ -163,7 +169,7 @@ def main():
         source=dist/'failed-owner-core-control.c'
         replacement=('if(core->failed_regions[i]!=&system->dwt.demcr_mem)'+anchor if args.control=='failed-owner-keep-dwt-region' else '(void)0; /* deliberately retain failed owner resource */')
         source.write_text(data[:start]+body.replace(anchor,replacement)+data[end:])
-    if args.control!='normal' and not args.control.startswith(('failed-cpu-','failed-owner-','empty-','unstarted-','registered-','instance-','slice-','as-','fiber-','runtime-','restore-','state-','bound-','core-','profile-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
+    if args.control!='normal' and not args.control.startswith(('no-owner-','failed-cpu-','failed-owner-','empty-','unstarted-','registered-','instance-','slice-','as-','fiber-','runtime-','restore-','state-','bound-','core-','profile-')) and args.control not in ('cpu-skip-flush','map-early-completion','map-no-receipt'):
         text=source.read_text()
         anchor,replacement={
             'map-ignore-binding':(' || lq_tcg_arm_map_bound(io)',''),
@@ -366,13 +372,28 @@ def main():
         }[args.control]
         if data.count(anchor)!=1:raise ValueError('instance control anchor not unique')
         instance_source=dist/'instance-control.c';instance_source.write_text(data.replace(anchor,replacement))
+    rr_glue=own/'runtime_empty.inc'
+    if args.control.startswith('no-owner-'):
+        data=rr_glue.read_text()
+        name='done' if args.control=='no-owner-thread' else 'begin'
+        start=data.index('int lq_tcg_empty_io_cleanup_'+name+'(');end=data.index('\n}\n',start)+3
+        body=data[start:end]
+        anchor,replacement={
+            'no-owner-graph':('lq_tcg_runtime_live_graphs()','false'),
+            'no-owner-thread':('if(empty_io_thread!=qemu_get_thread_id())return -EPERM;','/* deliberately accept another IO thread */'),
+            'no-owner-history':('qatomic_read(&lq_rcu_fiber_started) || rr_kick_vcpu_timer ||','/* deliberately ignore previous owner */'),
+        }[args.control]
+        if body.count(anchor)!=1:raise ValueError('empty IO control anchor not unique')
+        rr_glue=dist/'empty-io-control.inc';rr_glue.write_text(data[:start]+body.replace(anchor,replacement)+data[end:])
+    rr_unit=dist/'rr-empty-composed.c'
+    rr_unit.write_text('#include "'+native_paths['accel/tcg/tcg-accel-ops-rr.c'].as_posix()+'"\n#include "'+rr_glue.as_posix()+'"\n')
     units=[fixture,source,runtime,mapping,restore,aggregate,core_aggregate,profile_source,ROOT/'engine/chips/src/chip.c',ROOT/'engine/chips/src/chip_cpu.c',wire_source,dwt_source,temporal_source,ROOT/'engine/core/src/events.c',slice_source,instance_source]+[
 
 
-        own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c','arm_snapshot.c','arm_snapshot_cpu.c','arm_snapshot_envelope.c','clock_wire.c','arm_snapshot_controllers.c','arm_snapshot_state.c','clock_translate.c']]+[native_unit,tb_unit,tlb_unit,clock_unit,nvic_unit,ptimer_unit,dwt_unit]
+        own/n for n in ['prepared_run.c','host_io.c','exit_gate.c','arm_run.c','arm_irq.c','arm_reset.c','arm_snapshot.c','arm_snapshot_cpu.c','arm_snapshot_envelope.c','clock_wire.c','arm_snapshot_controllers.c','arm_snapshot_state.c','clock_translate.c']]+[native_unit,tb_unit,tlb_unit,clock_unit,nvic_unit,ptimer_unit,dwt_unit,rr_unit]
     inputs={p:p.read_bytes() for p in units+[own/n for n in [
         'arm_core.h','prepared_run.h','host_io.h','exit_gate.h','arm_run.h','arm_irq.h','arm_reset.h',
-        'arm_address_space.h','arm_retire_tcg.h','runtime_shutdown.h','arm_map.h','arm_restore_cpu.h','arm_snapshot_internal.h','arm_snapshot.h','arm_snapshot_cpu.h','clock_wire.h','clock_capture.h','arm_restore.h','arm_snapshot_state.h','arm_snapshot_controllers.h','arm_snapshot_temporal.h','clock_restore.h','clock_idle.h','ptimer_core.h','ptimer_snapshot.h','arm_dwt_clock.h']]+[Path(__file__),Path(__file__).with_name('tcg-arm-restore-cpu-test.inc'),Path(__file__).with_name('tcg-arm-restore-state-test.inc'),Path(__file__).with_name('tcg-arm-bound-snapshot-test.inc'),Path(__file__).with_name('tcg-arm-restore-core-test.inc'),irq_glue,ptimer_glue,own/'arm_snapshot_irq.inc',own/'ptimer_core.inc',own/'ptimer_snapshot.inc',own/'clock_restore.inc',own/'clock_idle.inc',ROOT/'engine/core/include/lqemu/events.h',ROOT/'engine/core/include/lqemu/time.h',as_glue,tb_glue,tlb_glue,clock_glue,*native_paths.values()]}
+        'runtime_empty.h','arm_address_space.h','arm_retire_tcg.h','runtime_shutdown.h','arm_map.h','arm_restore_cpu.h','arm_snapshot_internal.h','arm_snapshot.h','arm_snapshot_cpu.h','clock_wire.h','clock_capture.h','arm_restore.h','arm_snapshot_state.h','arm_snapshot_controllers.h','arm_snapshot_temporal.h','clock_restore.h','clock_idle.h','ptimer_core.h','ptimer_snapshot.h','arm_dwt_clock.h']]+[Path(__file__),Path(__file__).with_name('tcg-arm-restore-cpu-test.inc'),Path(__file__).with_name('tcg-arm-restore-state-test.inc'),Path(__file__).with_name('tcg-arm-bound-snapshot-test.inc'),Path(__file__).with_name('tcg-arm-restore-core-test.inc'),irq_glue,ptimer_glue,own/'arm_snapshot_irq.inc',own/'ptimer_core.inc',own/'ptimer_snapshot.inc',own/'clock_restore.inc',own/'clock_idle.inc',ROOT/'engine/core/include/lqemu/events.h',ROOT/'engine/core/include/lqemu/time.h',as_glue,tb_glue,tlb_glue,clock_glue,rr_glue,own/'runtime_empty.inc',Path(__file__).with_name('tcg-arm-empty-runtime-test.inc'),*native_paths.values()]}
     compiled=[];commands=[]
     for p,data in descriptor_inputs.items():
         if p.read_bytes()!=data:raise ValueError('descriptor input changed during generation')
@@ -387,6 +408,8 @@ def main():
     inputs.update({p:p.read_bytes() for p in (own/'arm_slice.h',own/'arm_slice.c',ROOT/'engine/cpu/include/lqemu/cpu.h')})
     inputs.update({p:p.read_bytes() for p in (own/'arm_instance.h',own/'arm_instance.c',Path(__file__).with_name('tcg-arm-instance-test.inc'))})
     inputs.update({p:p.read_bytes() for p in (own/'arm_core.c',Path(__file__).with_name('tcg-arm-empty-rollback-test.inc'),Path(__file__).with_name('tcg-arm-failed-owner-test.inc'))})
+    for name in ('lqemu-stop-protocol.inc','lqemu-cpu-debug-stop.inc','tcg-accel-ops.h','tcg-accel-ops-rr.h'):
+        path=native_paths['accel/tcg/tcg-accel-ops-rr.c'].with_name(name);inputs[path]=path.read_bytes()
     pair_header=native_paths['accel/tcg/icount-common.c'].with_name('tcg-accel-ops-icount.h')
     inputs[pair_header]=pair_header.read_bytes()
     helper=Path(__file__).with_name('test_owned_runner.py');inputs[helper]=helper.read_bytes()
@@ -397,7 +420,8 @@ def main():
     (dist/'prebuild-source-members.json').write_text(json.dumps({str(p):str(i) for i,p in enumerate(inputs)},indent=2))
     for i,path in enumerate(units):
         obj=dist/f'unit-{i}.obj'
-        command=list(entry.get('arguments') or shlex.split(entry['command']))
+        unit_entry=next(e for e in entries if e.get('output','').replace('\\','/')==native_sources['accel/tcg/tcg-accel-ops-rr.c']['object']) if path==rr_unit else entry
+        command=list(unit_entry.get('arguments') or shlex.split(unit_entry['command']))
         if args.owned_ptimer:command[1:1]=['-iquote',str(dist/'api')]
         if path in (fixture,ROOT/'engine/chips/src/chip.c',ROOT/'engine/chips/src/chip_cpu.c'):
             # The accepted cputlb unit embeds an earlier owned reader. Keep its
@@ -420,7 +444,7 @@ def main():
     old_ptimer=native_sources['hw/core/ptimer.c']['object']
     replacements={old_physmem:native_unit,old_tb:tb_unit,old_tlb:tlb_unit,
                   old_clock:clock_unit,old_nvic:nvic_unit,old_ptimer:ptimer_unit,
-                  native_sources['hw/misc/armv7m_dwt.c']['object']:dwt_unit}
+                  native_sources['hw/misc/armv7m_dwt.c']['object']:dwt_unit,native_sources['accel/tcg/tcg-accel-ops-rr.c']['object']:rr_unit}
     for old,path in replacements.items():objects[objects.index(old)]=str(compiled[units.index(path)])
     objects += [str(obj) for path,obj in zip(units[1:],compiled[1:]) if path not in replacements.values()]
     rsp=dist/'core.rsp';rsp.write_text(' '.join(shlex.quote(p) for p in objects))
@@ -442,7 +466,9 @@ def main():
     cases=[(clock,args.run_transaction,args.failed_stage) for clock in ('legacy','rational')]
     if args.compare_prepared:cases=[(clock,mode,args.failed_stage) for mode in (False,True) for clock in ('legacy','rational')]
     if args.failed_matrix:cases=[(clock,False,stage) for stage in range(5,12) for clock in ('legacy','rational')]
-    for clock,transaction,stage in cases:
+    cases=[(*case,False) for case in cases]
+    if args.empty_matrix:cases=[(clock,False,5,retry) for retry in (False,True) for clock in ('legacy','rational')]
+    for clock,transaction,stage,empty_retry in cases:
         command=[str(exe),'-M','lqemu-core-probe','-S','-nodefaults','-display','none',
                  '-monitor','none','-serial','null','-accel','tcg,thread=single',
                  '-icount','shift=0,align=off,sleep=off']
@@ -454,6 +480,9 @@ def main():
                            LASECSIMUL_LQEMU_CORE_EMPTY_ROLLBACK=str(int(args.rollback_empty)),
                            LASECSIMUL_LQEMU_CORE_FAILED_OWNER=str(int(args.failed_owner)),
                            LASECSIMUL_LQEMU_CORE_FAILED_STAGE=str(stage),
+                           LASECSIMUL_LQEMU_CORE_EMPTY_RUNTIME=str(int(args.empty_runtime)),
+                           LASECSIMUL_LQEMU_CORE_EMPTY_RETRIES=str(int(empty_retry)),
+                           LASECSIMUL_LQEMU_CORE_EMPTY_STARTED=str(int(args.empty_reject_started)),
                            LASECSIMUL_LQEMU_CORE_RETIRE=str(int(retire)),
                            LASECSIMUL_LQEMU_CORE_RETIRE_AS=str(int(retire_as)),
                            LASECSIMUL_LQEMU_CORE_OWNER_FIBER=str(int(args.owner_fiber)),
@@ -483,7 +512,7 @@ def main():
             run=subprocess.CompletedProcess(command,-1,as_text(error.stdout),as_text(error.stderr))
         output=run.stdout+run.stderr
         marker=re.search(r'ARM core: checks=(\d+) constructed=1 legacy-board=0 rejected=5 guest=(\d+) mmio=4 irq=1 reset=1 retained=([01])',output)
-        fault={'failed-cpu-allow-incomplete':'lq_tcg_arm_instance_prepare_failed(instance)==-ENOTSUP','failed-cpu-no-unregister':'!first_cpu && !qdev_is_realized(DEVICE(cpu)) && !cpu->tb_jmp_cache','failed-owner-keep-ptimer':'!system->systick[M_REG_NS].ptimer && qatomic_read(&observed_free[25])==(failed_ptimer?1:0)','failed-owner-keep-dwt-clock':'!system->dwt.cpuclk->callback','failed-owner-keep-dwt-region':'QTAILQ_EMPTY(&system->container.subregions)','failed-owner-keep-memory':'!lq_tcg_arm_core_memory(core)->container','failed-owner-keep-clock':'!system->systick[M_REG_NS].cpuclk->callback && !system->systick[M_REG_NS].refclk->callback','failed-owner-keep-prepare':'!OBJECT(system)->parent && !DEVICE(system)->parent_bus && !DEVICE(&system->nvic)->parent_bus','failed-owner-skip-as':'!cpu->as && !cpu->cpu_ases && !cpu->cpu_ases_count','registered-keep-normal-timers':'qatomic_read(&observed_free[19+i])==(empty_rollback_mode?2:1)','registered-early-receipt':'lq_tcg_arm_instance_rollback_registered(&failed)==-EAGAIN && failed','registered-skip-unregister':'!first_cpu && !cpu->tb_jmp_cache && !lqemu_vmstate_opaque_entries(cpu)','registered-keep-timers':'!system->cpu->gt_timer[i] && qatomic_read(&observed_free[19+i])==1','unstarted-ignore-cpu-pin':'!qatomic_read(&observed_free[7]) && system->cpu==ARM_CPU(allocated)','unstarted-ignore-realize-marker':'lq_tcg_arm_instance_rollback_unstarted(&failed)==-ENOTSUP && failed','empty-early-runtime':'lq_tcg_arm_instance_realize(blocked,&error)==-EBUSY','empty-keep-nodes':'!OBJECT(system)->parent && !DEVICE(system)->parent_bus','instance-skip-map-receipt':'lq_tcg_arm_instance_try_dispose(&instance)==-EAGAIN','instance-early-cpu-release':'qatomic_read(&observed_free[0])==1','slice-skip-process':'pair_prepares==prepared+1 && pair_finishes==finished+1','slice-skip-work':'slice_work==1','wrong-model':'object_get_typename','double-clock':'now==origin+',
+        fault={'no-owner-graph':'lq_tcg_empty_io_cleanup_begin()==-EBUSY && !lq_tcg_runtime_closing()','no-owner-thread':'(intptr_t)foreign_result==-EPERM && !lqemu_inproc_io_cleanup_synchronized()','no-owner-history':'lq_tcg_empty_io_cleanup_begin()==-EBUSY','failed-cpu-allow-incomplete':'lq_tcg_arm_instance_prepare_failed(instance)==-ENOTSUP','failed-cpu-no-unregister':'!first_cpu && !qdev_is_realized(DEVICE(cpu)) && !cpu->tb_jmp_cache','failed-owner-keep-ptimer':'!system->systick[M_REG_NS].ptimer && qatomic_read(&observed_free[25])==(failed_ptimer?1:0)','failed-owner-keep-dwt-clock':'!system->dwt.cpuclk->callback','failed-owner-keep-dwt-region':'QTAILQ_EMPTY(&system->container.subregions)','failed-owner-keep-memory':'!lq_tcg_arm_core_memory(core)->container','failed-owner-keep-clock':'!system->systick[M_REG_NS].cpuclk->callback && !system->systick[M_REG_NS].refclk->callback','failed-owner-keep-prepare':'!OBJECT(system)->parent && !DEVICE(system)->parent_bus && !DEVICE(&system->nvic)->parent_bus','failed-owner-skip-as':'!cpu->as && !cpu->cpu_ases && !cpu->cpu_ases_count','registered-keep-normal-timers':'qatomic_read(&observed_free[19+i])==(empty_rollback_mode?2:1)','registered-early-receipt':'lq_tcg_arm_instance_rollback_registered(&failed)==-EAGAIN && failed','registered-skip-unregister':'!first_cpu && !cpu->tb_jmp_cache && !lqemu_vmstate_opaque_entries(cpu)','registered-keep-timers':'!system->cpu->gt_timer[i] && qatomic_read(&observed_free[19+i])==1','unstarted-ignore-cpu-pin':'!qatomic_read(&observed_free[7]) && system->cpu==ARM_CPU(allocated)','unstarted-ignore-realize-marker':'lq_tcg_arm_instance_rollback_unstarted(&failed)==-ENOTSUP && failed','empty-early-runtime':'lq_tcg_arm_instance_realize(blocked,&error)==-EBUSY','empty-keep-nodes':'!OBJECT(system)->parent && !DEVICE(system)->parent_bus','instance-skip-map-receipt':'lq_tcg_arm_instance_try_dispose(&instance)==-EAGAIN','instance-early-cpu-release':'qatomic_read(&observed_free[0])==1','slice-skip-process':'pair_prepares==prepared+1 && pair_finishes==finished+1','slice-skip-work':'slice_work==1','wrong-model':'object_get_typename','double-clock':'now==origin+',
                'keep-timer':'qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL)<0',
                'keep-clock':'!system->dwt.cpuclk->callback',
                'open-gate':'lq_tcg_arm_core_quiesce_devices(core,&runner)==-EBUSY',
@@ -575,7 +604,13 @@ def main():
                 ('ARM partial devices: stage='+str(stage)+' ') in output and
                 'ARM failed owner: closed=1 asDetached=1 timersFreed=5 guest=0 late=10000' in output and
                 'ARM failed owner: cpuFreed=1 graphFreed=1 instanceFreed=1 corePin=refused' in output)
-        runs.append(dict(clock=clock,failedStage=stage,instanceClosed=instance_closed,runTransaction=transaction,passed=ok,returncode=run.returncode,command=command,output=output,
+        if args.empty_runtime and args.control=='normal':
+            completed=re.search(r'ARM empty runtime complete: checks=(\d+) retries=([01]) io=1 foreign=refused joined=1 codeFreed=1 contextsFreed=1 repeat=1 newCore=refused guest=0',output)
+            observed_checks=int(completed[1]) if completed else 0
+            ok=not timed_out and run.returncode==0 and bool(completed) and int(completed[2])==int(empty_retry)
+        if args.empty_reject_started and args.control=='normal':
+            ok=ok and 'ARM empty runtime history: pendingCpu=refused startedOwner=refused graphs=0 cpu=0' in output
+        runs.append(dict(clock=clock,failedStage=stage,emptyRetries=empty_retry,instanceClosed=instance_closed,runTransaction=transaction,passed=ok,returncode=run.returncode,command=command,output=output,
                          timedOut=timed_out,checks=observed_checks,boundSnapshot=bound_snapshot,devicesRetired=retired,addressSpacesRetired=as_retired,
                          ownerFiberExited=fiber_exited,cpuFreed=cpu_freed,graphFreed=graph_freed,backingFreed=backing_freed,runtimeFreed=runtime_freed,mappingsFreed=mapping_freed,cpuRestored=cpu_restored,stateRestored=state_restored,coreRestored=core_restored,expectedFault=fault))
         print(clock,args.control,'passed' if ok else 'FAILED',output[-1800:],flush=True)
@@ -584,7 +619,7 @@ def main():
         target=dist/'source-snapshot'/p.name;target.parent.mkdir(exist_ok=True);target.write_bytes(data)
     if any(sha(base/p)!=h for p,h in before.items()) or any(sha(base/p)!=h for p,h in identity.items()):
         raise ValueError('accepted producer changed')
-    result=dict(passed=all(r['passed'] for r in runs),failedOwner=args.failed_owner,failedMatrix=args.failed_matrix,rollbackEmpty=args.rollback_empty,instance=args.instance,runTransaction=args.run_transaction,comparePrepared=args.compare_prepared,control=args.control,retireDevices=retire,
+    result=dict(passed=all(r['passed'] for r in runs),emptyRuntime=args.empty_runtime,emptyMatrix=args.empty_matrix,emptyRejectStarted=args.empty_reject_started,failedOwner=args.failed_owner,failedMatrix=args.failed_matrix,rollbackEmpty=args.rollback_empty,instance=args.instance,runTransaction=args.run_transaction,comparePrepared=args.compare_prepared,control=args.control,retireDevices=retire,
                 retireAddressSpaces=retire_as,ownerFiber=args.owner_fiber,retireCpu=args.retire_cpu,
                 debugPointsSeeded=args.retire_cpu and not args.no_debug_seed,disposeGraph=args.dispose_graph,releaseRuntime=args.release_runtime,ownedMappings=args.owned_mappings,restoreCpu=args.restore_cpu,restoreState=args.restore_state,snapshotBound=args.snapshot_bound,restoreCore=args.restore_core,chipConfig=args.chip_config,chipProfile=args.chip_profile,runs=runs,commands=commands,
                 linkCommand=link,sourceBindings={str(p):sha(p) for p in inputs},

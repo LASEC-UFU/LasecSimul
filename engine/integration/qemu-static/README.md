@@ -1720,3 +1720,15 @@ object/MPU after cache/VMState/list retirement until the test releases it.
 regression-registered-control, regression-instance and regression-core cases.
 Unsupported CPU states, empty runtime shutdown, recreation and public factory
 integration remain open.
+
+`--empty-matrix` tests no CPU and four early rollbacks with no vCPU owner,
+both clocks. The inventory-bound RR `runtime_empty.inc` provides begin/done
+around actual `qemu_cleanup` on the same IO thread, with no fiber switch.
+Live graph counts and a terminal closing gate protect fresh/failed objects
+and reject subsequent core construction. Done then permits common RCU/TCG
+retirement. `--empty-reject-started --failed-stage 11` verifies the empty path
+rejects an existing/past CPU owner even after CPU/graph disposal.
+`analyze_arm_empty_runtime.py` audits final, started-owner, negative-graph,
+negative-thread, negative-history and the three regression campaigns.
+This does not authorize DLL unload, prove all QEMU/GLib roots retired or
+provide runtime recreation/public factory integration.

@@ -9640,3 +9640,44 @@ e ZIP. Outros estados incompletos de CPU continuam recusados; não houve
 promoção de binários nem alteração das contagens da auditoria de licenças.
 A fábrica/bridge pública, recriação, encerramento global sem CPU e os demais
 requisitos das etapas 0–11 permanecem abertos.
+
+### Encerramento sem proprietário de CPU — 21/12/2026
+
+`runtime_empty.inc`, composto sobre o RR nativo fixado pelo inventário,
+adiciona uma preparação/conclusão de I/O para o caso sem CPU pendente ou
+fibra jamais iniciada. Não fabrica uma saída de thread: o próprio protocolo
+nativo já considera uma fibra nunca iniciada quiescente. A nova sequência
+retira I/O na thread que a iniciou e só então publica sua conclusão, sem
+troca para uma fibra inexistente. Depois usa o encerramento RCU/TCG comum.
+
+Um contador acompanha os grafos próprios até sua finalização, incluindo
+objetos frescos e falhos. Tanto a preparação sem proprietário quanto o
+encerramento global recusam grafos vivos. Ao começar a retirada terminal,
+construção e realização de novos cores são bloqueadas; o caminho sem CPU
+não depende da reserva histórica de uma CPU para impedir reutilização.
+
+A matriz cobre os dois relógios sem criar CPU e após repetir os quatro
+rollbacks anteriores, que retiram objetos CPU antes de criar AS/vCPU. Nos
+dois casos não há argumento/proprietário de vCPU. Ela executa `qemu_cleanup`,
+recusa conclusão por outra thread, recusa o join com leitor RCU estrangeiro,
+observa um único join, 128 callbacks recursivos, código executável liberado
+via VirtualQuery e retirada dos contextos com zero contextos de execução.
+Também confere repetição idempotente do encerramento e recusa de novo core.
+
+Os controles negativos permitem grafo vivo, conclusão por outra thread ou
+entrada pelo caminho vazio após uma fibra já ter iniciado. Este último é
+testado depois de liberar CPU e grafos: ausência atual de CPU não basta.
+O objeto RR recompilado usa seu comando original de compilação e substitui
+somente o objeto correspondente; fontes/includes e glue têm snapshot próprio.
+
+`analyze_arm_empty_runtime.py` confere **seis positivos, seis negativos e
+20 regressões**: matriz vazia e recusa de histórico de proprietário, controles,
+sete fronteiras de falha CPU/dispositivos, quatro rollbacks com realização
+funcional e preparado/transação. Confere snapshots pré-build, executáveis,
+mapas e cinco hashes preservados. Evidências:
+`2026-12-21-arm-core-empty-runtime-{campaign,evidence-index}.json` e ZIP.
+
+Esta retirada é terminal e não autoriza descarregar a DLL: ainda não prova
+liberação de todas as raízes QEMU/GLib. Recriação, fábrica/bridge pública e
+os demais requisitos das etapas 0–11 continuam abertos. Não houve promoção
+de binários nem alteração das contagens da auditoria de licenças.

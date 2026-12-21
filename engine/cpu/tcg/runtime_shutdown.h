@@ -14,4 +14,12 @@ typedef struct LqTcgRuntimeShutdown {
  * Rejected preflight leaves output unchanged. An allocation-release failure
  * returns -EIO with partial progress, which a repeated call can resume. */
 int lq_tcg_runtime_shutdown(LqTcgRuntimeShutdown *);
+/* Internal graph lifetime accounting, including fresh/failed objects. Acquire
+ * under serialized construction; release exactly once at actual finalization.
+ * Closing is terminal and prevents new private core construction/realization. */
+void lq_tcg_runtime_graph_acquire(void);
+void lq_tcg_runtime_graph_release(void);
+unsigned lq_tcg_runtime_live_graphs(void);
+bool lq_tcg_runtime_closing(void);
+void lq_tcg_runtime_begin_closing(void);
 #endif

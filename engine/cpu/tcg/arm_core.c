@@ -17,6 +17,7 @@
 #include "sysemu/tcg.h"
 #include "target/arm/cpu.h"
 #include "arm_core.h"
+#include "runtime_shutdown.h"
 #include "arm_run.h"
 #include "arm_map.h"
 #include "clock_restore.h"
@@ -63,16 +64,19 @@ static void core_cpu_timers_close(ARMCPU *cpu)
 
 static void core_init(Object *obj)
 {
+    lq_tcg_runtime_graph_acquire();
     LqTcgArmCore *core = LQ_TCG_ARM_CORE(obj);
     memory_region_init(&core->memory, obj, "memory", UINT64_C(1) << 32);
     object_initialize_child(obj, "system", &core->system, TYPE_ARMV7M);
     core->clock = clock_new(obj, "cpu-clock");
 }
+static void core_finalize(Object *obj){lq_tcg_runtime_graph_release();}
 static void register_core(void)
 {
     static const TypeInfo info = {
         .name = TYPE_LQ_TCG_ARM_CORE, .parent = TYPE_OBJECT,
         .instance_size = sizeof(LqTcgArmCore), .instance_init = core_init,
+        .instance_finalize = core_finalize,
     };
     type_register_static(&info);
 }
@@ -84,6 +88,7 @@ LqTcgArmCore *lq_tcg_arm_core_new(Object *parent, const char *name, Error **errp
         error_setg(errp, "ARM core construction requires BQL, parent and name");
         return NULL;
     }
+    if(lq_tcg_runtime_closing()){error_setg(errp,"ARM runtime is closing");return NULL;}
     if (object_property_find(parent, name)) {
         error_setg(errp, "ARM core child already exists: %s", name);return NULL;
     }
@@ -108,7 +113,7 @@ int lq_tcg_arm_core_realize(LqTcgArmCore *core, const LqTcgArmCoreConfig *cfg, E
         cfg->priority_bits < 3 || cfg->priority_bits > 8) {
         error_setg(errp, "invalid ARM core clock/IRQ/priority configuration");return -EINVAL;
     }
-    if (!tcg_enabled() || icount_enabled() != ICOUNT_PRECISE || first_cpu || core_runtime_used) {
+    if (!tcg_enabled() || icount_enabled() != ICOUNT_PRECISE || first_cpu || core_runtime_used || lq_tcg_runtime_closing()) {
         error_setg(errp, "ARM core bootstrap requires precise TCG, unused runtime and no existing CPU");return -EBUSY;
     }
     DeviceState *dev = DEVICE(&core->system);

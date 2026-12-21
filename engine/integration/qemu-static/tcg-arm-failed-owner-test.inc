@@ -19,6 +19,7 @@ static void failed_owner_board(MachineState *machine,const LqCpuHost *host)
     CHECK(lq_tcg_arm_instance_close_failed_owner(instance)==-EPERM);
     CHECK(lq_tcg_arm_instance_rollback_registered(&instance)==-ENOTSUP && instance);
     CHECK(!lq_tcg_arm_instance_request_exit(instance));
+    if(empty_check_started)CHECK(lq_tcg_empty_io_cleanup_begin()==-EBUSY);
     CHECK(qdev_is_realized(DEVICE(cpu))==(failed_stage!=11));
     if(failed_stage==11) {
         CHECK(lqemu_vmstate_opaque_entries(cpu)==2 && lqemu_arm_mpu_storage(cpu,false)==96);
@@ -129,6 +130,10 @@ static void failed_owner_finish_host(void)
     CHECK(!instance && !first_cpu && qatomic_read(&observed_free[4])==1 && qatomic_read(&observed_free[18])==1);
     CHECK(!icount_get_raw());
     core=NULL;
+    if(empty_check_started) {
+        bql_lock();CHECK(lq_tcg_empty_io_cleanup_begin()==-EBUSY);bql_unlock();
+        puts("ARM empty runtime history: pendingCpu=refused startedOwner=refused graphs=0 cpu=0");
+    }
     puts("ARM failed owner: cpuFreed=1 graphFreed=1 instanceFreed=1 corePin=refused");
     puts("ARM failed owner: afterCpuFree=1000 rejected=1 nativeInstructions=0");
 }
