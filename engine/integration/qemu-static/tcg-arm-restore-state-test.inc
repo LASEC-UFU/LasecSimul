@@ -40,6 +40,7 @@ static void prepare_state_restore(CPUState *cpu)
     CHECK(ARM_CPU(cpu)->env.regs[0]==reg && io.cycles==cycles && (uint64_t)icount_get_raw()==raw);
     CHECK(lq_tcg_ptimer_core_unbind(&route)==0);archive_unchanged(disabled,disabled_size);g_free(disabled);
     ++state_refusals;
+    if(snapshot_bound) probe_bound_snapshot(cpu);
     write32(cpu,0xe000e014,15);write32(cpu,0xe000e010,7);
     /* Prime a native 16-cycle in-flight interval. Current count can exceed a
      * newly reduced reload; this is a component setup, not a CVR MMIO write. */

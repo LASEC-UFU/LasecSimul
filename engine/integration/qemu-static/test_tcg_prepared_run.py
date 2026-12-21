@@ -122,6 +122,8 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     if probe in ('clock-restore', 'snapshot'):
         units.append((own / 'clock_translate.c', 'clock-translate'))
     if probe == 'snapshot':
+        units.extend([(own / 'ptimer_snapshot_wire.c', 'ptimer-wire'),
+                      (own / 'arm_dwt_clock.c', 'dwt-clock'), (root / 'engine/core/src/events.c', 'events')])
         units.append((own / 'arm_snapshot_state.c', 'state'))
         units.append((own / 'arm_snapshot_temporal.c', 'temporal'))
         units.extend([(own / 'arm_snapshot.c', 'snapshot'), (own / 'arm_snapshot_envelope.c', 'envelope'), (own / 'arm_snapshot_controllers.c', 'controllers'), (own / 'arm_snapshot_cpu.c', 'cpu-snapshot'), (own / 'arm_reset.c', 'reset'), (own / 'arm_run.c', 'run'), (own / 'host_io.c', 'host-io')])
@@ -145,7 +147,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         units.extend([(own / 'arm_system.c', 'system'), (own / 'arm_irq.c', 'irq')])
     for source, name in units:
         command = list(entry.get('arguments') or shlex.split(entry['command']))
-        command[1:1] = ['-I' + str(own)]
+        command[1:1] = ['-I' + str(own), '-I' + str(root / 'engine/core/include')]
         obj = build / ('lqemu-tcg-' + label + '-' + clock + '-' + name + '.obj')
         for flag, value in [('-c', str(source)), ('-o', str(obj)),
                             ('-MF', str(obj) + '.d'), ('-MQ', str(obj))]:
@@ -169,7 +171,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         component_source.write_text('#include "' + original_source.as_posix() + '"\n#include "' + (own / 'registers.inc').as_posix() + '"\n')
         obj = build / ('lqemu-tcg-' + label + '-' + clock + '-gdb.obj')
         command = list(gdb_entry.get('arguments') or shlex.split(gdb_entry['command']))
-        command[1:1] = ['-I' + str(own)]
+        command[1:1] = ['-I' + str(own), '-I' + str(root / 'engine/core/include')]
         for flag, value in [('-c', str(component_source)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))]:
             if flag in command:
                 command[command.index(flag)+1] = value
@@ -219,7 +221,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         component.write_text('#include "' + original.as_posix() + '"\n#include "' + (own / 'arm_map_fault.inc').as_posix() + '"\n')
         obj = component.with_suffix('.obj')
         command = list(tlb_entry.get('arguments') or shlex.split(tlb_entry['command']))
-        command[1:1] = ['-I' + str(own)]
+        command[1:1] = ['-I' + str(own), '-I' + str(root / 'engine/core/include')]
         for flag, value in [('-c', str(component)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))]:
             if flag in command:
                 command[command.index(flag)+1] = value
@@ -242,7 +244,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         component.write_text('#include "' + original.as_posix() + '"\n#include "' + (own / 'clock_capture.inc').as_posix() + '"\n' + ('#include "' + (own / 'clock_restore.inc').as_posix() + '"\n' if probe == 'clock-restore' else ''))
         obj = component.with_suffix('.obj')
         command = list(clock_entry.get('arguments') or shlex.split(clock_entry['command']))
-        command[1:1] = ['-I' + str(own)]
+        command[1:1] = ['-I' + str(own), '-I' + str(root / 'engine/core/include')]
         for flag, value in [('-c', str(component)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))]:
             if flag in command:
                 command[command.index(flag)+1] = value
@@ -263,7 +265,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         component.write_text('#include "' + original.as_posix() + '"\n#include "' + (own / 'arm_snapshot_irq.inc').as_posix() + '"\n')
         obj = component.with_suffix('.obj')
         command = list(nvic_entry.get('arguments') or shlex.split(nvic_entry['command']))
-        command[1:1] = ['-I' + str(own)]
+        command[1:1] = ['-I' + str(own), '-I' + str(root / 'engine/core/include')]
         for flag, value in [('-c', str(component)), ('-o', str(obj)), ('-MF', str(obj)+'.d'), ('-MQ', str(obj))]:
             if flag in command:
                 command[command.index(flag)+1] = value
@@ -271,6 +273,39 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
         compile_commands.append(command)
         nvic_replacement = dict(originalObject=recorded['objects'][0], object=obj,
                                 originalSourceSha256=recorded['sha256'], componentSourceSha256=sha(component))
+    snapshot_replacements = []
+    if probe == 'snapshot':
+        for source_name,kind in [('hw/core/ptimer.c','ptimer'),('hw/misc/armv7m_dwt.c','dwt')]:
+            recorded=json.loads(inventory.read_text())['sources'][source_name]
+            if len(recorded['objects'])!=1:raise ValueError('snapshot source object not unique')
+            native=next(e for e in entries if e.get('output','').replace('\\','/')==recorded['objects'][0])
+            original=(Path(native['directory'])/native['file']).resolve()
+            if sha(original)!=recorded['sha256']:raise ValueError('snapshot native source differs')
+            if kind=='ptimer':
+                includes=['qemu/osdep.h','hw/ptimer.h','migration/vmstate.h','qemu/host-utils.h',
+                          'exec/replay-core.h','sysemu/cpu-timers.h','sysemu/qtest.h','block/aio.h','hw/clock.h','qemu/main-loop.h','ptimer_core.h']
+                text=''.join('#include "'+h+'"\n' for h in includes)
+                text+='static int64_t lq_ptimer_core_clock(ptimer_state *, QEMUClockType);\n'
+                text+='static void lq_ptimer_core_mod(ptimer_state *, int64_t);\n'
+                text+='static void lq_ptimer_core_del(ptimer_state *);\nstatic void lq_ptimer_core_free(ptimer_state *);\n'
+                macros={'qemu_clock_get_ns(id)':'lq_ptimer_core_clock(s,id)',
+                        'timer_mod(timer,expires)':'lq_ptimer_core_mod(s,expires)','timer_del(timer)':'lq_ptimer_core_del(s)',
+                        'timer_free(timer)':'lq_ptimer_core_free(s)','vmstate_ptimer':'lq_retained_vmstate_ptimer'}
+                text+=''.join('#define '+k+' '+v+'\n' for k,v in macros.items())
+                text+='#include "'+original.as_posix()+'"\n'
+                text+=''.join('#undef '+k.split('(')[0]+'\n' for k in macros)
+                text+='#include "'+(own/'ptimer_core.inc').as_posix()+'"\n#include "'+(own/'ptimer_snapshot.inc').as_posix()+'"\n'
+            else:
+                text='#include "qemu/osdep.h"\n#include "arm_dwt_clock.h"\n#define qemu_clock_get_ns(id) lq_tcg_arm_dwt_clock(s,id)\n'
+                text+='#include "'+original.as_posix()+'"\n'
+            component=build/('lqemu-tcg-'+label+'-'+clock+'-'+kind+'.c');component.write_text(text)
+            obj=component.with_suffix('.obj');command=list(native.get('arguments') or shlex.split(native['command']))
+            command[1:1]=['-I'+str(own),'-I'+str(root/'engine/core/include')]
+            for flag,value in [('-c',str(component)),('-o',str(obj)),('-MF',str(obj)+'.d'),('-MQ',str(obj))]:
+                if flag in command:command[command.index(flag)+1]=value
+            subprocess.run(command,cwd=native['directory'],check=True);compile_commands.append(command)
+            snapshot_replacements.append(dict(originalObject=recorded['objects'][0],object=obj,
+                originalSourceSha256=recorded['sha256'],componentSourceSha256=sha(component)))
     objects = shlex.split((build / 'lqemu.rsp').read_text())
     main = [obj for obj in objects if obj.endswith('system_main.c.obj')]
     if len(main) != 1:
@@ -278,6 +313,10 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
     fingerprint = {obj: sha(build / obj) for obj in objects if obj != main[0]}
     objects[objects.index(main[0])] = str(extras[0])
     objects.extend(str(obj) for obj in extras[1:])
+    for item in snapshot_replacements:
+        old=item['originalObject']
+        if objects.count(old)!=1:raise ValueError('snapshot replacement not unique')
+        objects[objects.index(old)]=str(item['object'])
     if replacement:
         old = replacement['originalObject']
         if objects.count(old) != 1:
@@ -643,6 +682,10 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
             'snapshotArtifacts': snapshot_artifacts if probe == 'snapshot' else None, 'snapshotErrors': snapshot_errors if probe == 'snapshot' else None,
             'snapshotExpectedFault': snapshot_fault, 'snapshotExpectedFaultDetected': bool(snapshot_fault and snapshot_fault in output),
             'snapshotSourceSha256': sha(own / 'arm_snapshot.c') if probe == 'snapshot' else None,
+            'snapshotTimerClockReplacements': [{k:str(v) for k,v in item.items()} for item in snapshot_replacements],
+            'snapshotSupportSha256': {str(own/name):sha(own/name) for name in
+                ('ptimer_core.h','ptimer_core.inc','ptimer_snapshot.h','ptimer_snapshot.inc',
+                 'ptimer_snapshot_wire.c','arm_dwt_clock.h','arm_dwt_clock.c')} if probe=='snapshot' else {},
             'snapshotHeaderSha256': sha(own / 'arm_snapshot.h') if probe == 'snapshot' else None,
             'snapshotContextHeaderSha256': sha(own / 'arm_snapshot_internal.h') if probe == 'snapshot' else None,
             'snapshotEnvelopeSourceSha256': sha(own / 'arm_snapshot_envelope.c') if probe == 'snapshot' else None,
@@ -714,7 +757,7 @@ def test(build, clock, acceptance=None, probe='prepared', owner_control='normal'
                                   'originalObjectSha256': fingerprint[tlb_replacement['originalObject']],
                                   'originalSourceSha256': tlb_replacement['originalSourceSha256'],
                                   'componentSourceSha256': tlb_replacement['componentSourceSha256']} if tlb_replacement else None),
-            'fixtureObjects': {obj.name: sha(obj) for obj in extras + ([nvic_replacement['object']] if nvic_replacement else []) + ([clock_replacement['object']] if clock_replacement else []) + ([replacement['object']] if replacement else []) + ([arm_replacement['object']] if arm_replacement else []) + ([tlb_replacement['object']] if tlb_replacement else [])},
+            'fixtureObjects': {obj.name: sha(obj) for obj in extras + [r['object'] for r in snapshot_replacements] + ([nvic_replacement['object']] if nvic_replacement else []) + ([clock_replacement['object']] if clock_replacement else []) + ([replacement['object']] if replacement else []) + ([arm_replacement['object']] if arm_replacement else []) + ([tlb_replacement['object']] if tlb_replacement else [])},
             'runtimeObjectsSha256': hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode()).hexdigest(),
             'exeSha256': sha(build / 'qemu-system-arm.exe'), 'dllSha256': sha(build / 'lqemu-arm.dll'),
             'scope': ('native own-clock restore preserving saved own/global displacement, current global/bias and raw count; exact rational and correctly rounded binary64 translation; not aggregate CPU/device load, parallel scheduling, full API, lifecycle or production' if probe == 'clock-restore' else 'controlled foreign-thread exit during a guest MMIO instruction; owner-thread NVIC pulse, real handler and exception return after WFI; not arbitrary-instruction exit latency, complete API, lifecycle or cycle accuracy'

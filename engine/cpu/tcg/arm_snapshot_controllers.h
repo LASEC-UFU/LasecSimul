@@ -2,6 +2,7 @@
 #ifndef LQEMU_TCG_ARM_SNAPSHOT_CONTROLLERS_H
 #define LQEMU_TCG_ARM_SNAPSHOT_CONTROLLERS_H
 #include "arm_snapshot.h"
+#include "ptimer_snapshot.h"
 
 typedef struct LqTcgSnapshotVector {
     int16_t priority;
@@ -27,6 +28,8 @@ typedef struct LqTcgControllerSnapshot {
     int64_t timer_period, timer_last, timer_next, timer_expiry;
     uint32_t dwt_control, demcr, dwt_count;
     int64_t dwt_since;
+    bool core_timer;
+    LqTcgPtimerSnapshot bound_timer;
 } LqTcgControllerSnapshot;
 
 /* Decode NVIC/SysTick/DWT after envelope preflight, without native migration

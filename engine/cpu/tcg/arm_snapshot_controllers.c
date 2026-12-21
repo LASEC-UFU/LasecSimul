@@ -183,8 +183,36 @@ static int read_dwt(Reader *r, ARMv7MDwtState *live,
         state->vectors[ARMV7M_EXCP_DEBUG].enabled != !!(state->demcr & (1u << 16))) {
         return -EBADMSG;
     }
-    status = timestamp(r, state->shift_ns, &state->dwt_since);
+    status = timestamp(r, state->core_timer ? 0 : state->shift_ns, &state->dwt_since);
     return status ? status : finish(r);
+}
+
+static int read_core_systick(Reader *r, SysTickState *live, LqTcgControllerSnapshot *s)
+{
+    if (live->cpuclk->multiplier != 1 || live->cpuclk->divider != 1 ||
+        live->refclk->multiplier != 1 || live->refclk->divider != 1) return -ENOTSUP;
+    s->cpu_clock = (LqTcgSnapshotClock){clock_get(live->cpuclk),1,1};
+    s->ref_clock = (LqTcgSnapshotClock){clock_get(live->refclk),1,1};
+    s->systick_control = number(r,4);
+    uint64_t legacy = number(r,8);
+    const uint8_t *wire = take(r,LQ_TCG_PTIMER_WIRE_SIZE);
+    if (!wire) return -EBADMSG;
+    int status = lq_tcg_ptimer_decode(wire,LQ_TCG_PTIMER_WIRE_SIZE,&s->bound_timer);
+    if (status) return status;
+    LqTcgPtimerSnapshot *t = &s->bound_timer;
+    unsigned policy = PTIMER_POLICY_WRAP_AFTER_ONE_PERIOD | PTIMER_POLICY_NO_COUNTER_ROUND_DOWN |
+                      PTIMER_POLICY_NO_IMMEDIATE_RELOAD | PTIMER_POLICY_TRIGGER_ONLY_ON_DECREMENT;
+    uint64_t selected = s->systick_control & 4 ? s->cpu_clock.period : s->ref_clock.period;
+    if ((s->systick_control & ~UINT32_C(0x10007)) || legacy || t->policy != policy ||
+        t->enabled > 1 || t->limit > 0xffffff || t->delta > 0xffffff ||
+        t->period != selected >> 32 || t->period_frac != (uint32_t)selected ||
+        (!clock_has_source(live->refclk) && !(s->systick_control & 4)) ||
+        (t->enabled && (!(s->systick_control & 1) || !selected))) return -EBADMSG;
+    s->timer_enabled = t->enabled;s->timer_limit = t->limit;s->timer_delta = t->delta;
+    s->timer_period = t->period;s->timer_period_frac = t->period_frac;
+    s->timer_last = t->last_event;s->timer_next = t->next_event;
+    s->timer_expiry = t->enabled ? t->next_event : -1;
+    return finish(r);
 }
 
 int lq_tcg_arm_snapshot_controllers(LqTcgArmRunner *runner, const void *buf,
@@ -211,11 +239,13 @@ int lq_tcg_arm_snapshot_controllers(LqTcgArmRunner *runner, const void *buf,
     LqTcgControllerSnapshot state = {
         .saved_ns = view.saved_ns, .shift_ns = view.shift_ns,
         .num_irq = system->nvic.num_irq,
+        .core_timer = view.core_timer,
     };
     for (unsigned i = 2; i < LQ_TCG_ARM_SNAPSHOT_SECTIONS && !status; ++i) {
         Reader r = {view.sections[i].data, view.sections[i].size, 0};
         status = i == 2 ? read_nvic(&r, &state) :
-                 i == 3 ? read_systick(&r, &system->systick[M_REG_NS], &state) :
+                 i == 3 ? (view.core_timer ? read_core_systick(&r, &system->systick[M_REG_NS], &state) :
+                                            read_systick(&r, &system->systick[M_REG_NS], &state)) :
                           read_dwt(&r, &system->dwt, &state);
     }
     if (!status) {

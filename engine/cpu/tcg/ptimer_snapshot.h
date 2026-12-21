@@ -3,6 +3,7 @@
 #define LQEMU_TCG_PTIMER_SNAPSHOT_H
 #include "ptimer_core.h"
 #define LQ_TCG_PTIMER_SNAPSHOT_VERSION 1u
+#define LQ_TCG_PTIMER_WIRE_SIZE 112u
 /* Owned numeric component record, not a wire ABI or entire queue snapshot.
  * Mapping witnesses retain fractional-ns phase. No native pointers/layouts. */
 typedef struct LqTcgPtimerSnapshot {
@@ -26,4 +27,14 @@ int lq_tcg_ptimer_core_capture(LqTcgPtimerCore *, LqTcgPtimerSnapshot *);
  * This component is not aggregate CPU/controller/clock snapshot application. */
 int lq_tcg_ptimer_core_restore(LqTcgPtimerCore *, const LqTcgPtimerSnapshot *,
                                const LqTcgPtimerHost *, bool apply);
+/* Composition bridges under BQL. Borrowed binding, never retain past unbind.
+ * Reading logical time also requires the binding owner and uses its existing
+ * monotonic/fail-stop clock path. No independent clock origin is introduced. */
+LqTcgPtimerCore *lq_tcg_ptimer_core_find(ptimer_state *);
+int64_t lq_tcg_ptimer_core_now(ptimer_state *);
+/* Fixed big-endian numeric record; reserved bytes must be zero. Decode owns
+ * its output and preserves it on refusal. This checks representation only;
+ * interval, live ownership and mapping validation still precede application. */
+int lq_tcg_ptimer_encode(const LqTcgPtimerSnapshot *, void *, size_t);
+int lq_tcg_ptimer_decode(const void *, size_t, LqTcgPtimerSnapshot *);
 #endif

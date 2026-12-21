@@ -8139,3 +8139,60 @@ não se declara essa etapa encerrada pelo teste isolado. Fila inteira, serviços
 externos, rollback/recriação, backend público, integração por descritor e as
 demais etapas originais permanecem pendentes. As **247 pendências de auditoria**
 e os aceites globais de **1,00x a 3,00x/Livre para MCU, FPGA e CLP** não mudam.
+
+### 20/12/2026 — arquivo agregado com timer Core e domínio lógico do DWT
+
+O save agora produz **v3 quando SysTick está ligado ao Core**, mantendo o
+formato **v2 para a fila nativa**. A seção própria de SysTick contém controle,
+campo legado e o registro numérico do timer, com **112 bytes big-endian**,
+versão e quatro bytes reservados. Não inclui ponteiros nem padding de structs.
+O envelope, os decoders de CPU/controladores e o plano temporal reconhecem os
+dois formatos; não usam load nativo. As frequências/modelo continuam validadas
+no envelope. Clocks com mul/div não padrão são explicitamente recusados no v3.
+No v3, timestamps do timer e DWT permanecem no domínio lógico salvo; o prazo
+de despacho é planejado separadamente em ps. Não se aplica o deslocamento
+inteiro de ns aos campos históricos como no caminho nativo.
+
+`arm_dwt_clock.c/.h` liga as leituras de tempo da unidade original completa do
+DWT ao mesmo binding lógico do SysTick. Sem binding, usa o relógio nativo.
+Isso é necessário porque restaurar somente o timer deixaria DWT contando desde
+a antiga origem global, gerando ciclos indevidos. A ponte usa a dona/BQL e o
+mesmo caminho monotônico/fail-stop do ptimer. Binding e unbinding exigem que o
+chamador mantenha uma época comum; esta ponte não oferece por si só uma troca
+automática de domínio de todos os dispositivos.
+
+O save recusa fila Core desalinhada da fronteira global e um DWT originado no
+futuro lógico. O decoder verifica relógios/política SysTick, limites de 24 bits,
+causalidade, testemunhas afins de 1 ns = 1.000 ps, intervalo e prazo pendente.
+Os bytes reservados e tamanhos truncados são recusados preservando a saída.
+O `lq_tcg_arm_restore()` nativo **recusa v3 antes de escrever**, inclusive se o
+timer já estiver desligado da fila Core. Assim ele não trata timestamps lógicos
+como timestamps nativos enquanto a transação agregada específica ainda falta.
+
+`--snapshot-bound --release-runtime` exercita save/decode na CPU privada real,
+com prazo de **1.375.000 ps**. Uma amostra futura **sintética**, deslocada por
+**62.500 ps**, produz o plano de **1.437.500 ps**, sem arredondar a origem a ns.
+Uma etapa controlada avança a fila de 375.000 a 500.000 ps e restaura o domínio
+do timer; as leituras reais de DWT são **123, 125 e 123**. Essa etapa não executa
+CPU e deliberadamente deixa a fila fora da fronteira da CPU para conferir a
+recusa de novo save. Não é apresentada como retomada agregada com timer Core.
+Depois do unbind, a campanha anterior de restore **nativo** reexecuta a IRQ,
+termina com 17 instruções/MMIO corretos e completa CPU/grafo/backing/RCU/TCG.
+
+`arm-core-bound-archive-campaign.json`, verificado por `analyze_bound_archive.py`,
+registra **10.571 verificações por relógio**. Quatro controles são detectados
+nos dois modos: reservado ignorado, DWT fora do domínio, transação nativa
+indevidamente permitida e fase ignorada. O builder anterior de snapshot também
+recebe as composições de ptimer/DWT e passa **149.812 verificações por modo**,
+incluindo os oráculos e formatos nativos anteriores. O ensaio usa diretório
+separado com os membros dos arquivos thin preservados; a base aceita não muda.
+As fontes exatas das cinco observações privadas e os suportes do ensaio anterior
+ficam congelados no arquivo da campanha.
+
+**Ainda pendente:** aplicar v3 numa transação única de CPU/NVIC/SysTick/DWT e
+relógio, sincronizar a fila Core à CPU durante a retomada e verificar o disparo
+real depois de restore fracionário. Este avanço conclui representação/decoding
+e a ponte necessária do DWT; não encerra o load público, fila inteira, demais
+serviços, rollback/recriação ou integração por descritor. Permanecem as etapas
+originais, **247 pendências de auditoria** e os aceites globais de velocidades
+para MCU/FPGA/CLP. Não há promoção de binários experimentais para produção.

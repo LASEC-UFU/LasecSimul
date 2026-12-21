@@ -36,7 +36,8 @@ int lq_tcg_arm_snapshot_envelope(LqTcgArmRunner *runner, const void *buf,
         ldl_be_p(data + 48) > 1) {
         return -EBADMSG;
     }
-    if (ldl_be_p(data + 8) != LQ_TCG_ARM_SNAPSHOT_VERSION) {
+    unsigned version = ldl_be_p(data + 8);
+    if (version != LQ_TCG_ARM_SNAPSHOT_VERSION && version != LQ_TCG_ARM_SNAPSHOT_CORE_VERSION) {
         return -EPROTONOSUPPORT;
     }
     ARMCPU *arm = system->cpu;
@@ -84,6 +85,7 @@ int lq_tcg_arm_snapshot_envelope(LqTcgArmRunner *runner, const void *buf,
         .halt_reason = ldl_be_p(data + 40),
         .event_register = ldl_be_p(data + 44),
         .crash_occurred = ldl_be_p(data + 48),
+        .core_timer = version == LQ_TCG_ARM_SNAPSHOT_CORE_VERSION,
         .clock = saved_clock,
     };
     const VMStateDescription *descs[] = {
@@ -97,7 +99,9 @@ int lq_tcg_arm_snapshot_envelope(LqTcgArmRunner *runner, const void *buf,
             ldl_be_p(data + at + 12)) {
             return -EBADMSG;
         }
-        if (!descs[i] || ldl_be_p(data + at + 4) != descs[i]->version_id) {
+        uint32_t section_version = i == 3 && candidate.core_timer ?
+                                  LQ_TCG_ARM_SYSTICK_CORE_VERSION : descs[i] ? descs[i]->version_id : 0;
+        if (!section_version || ldl_be_p(data + at + 4) != section_version) {
             return -EPROTONOSUPPORT;
         }
         uint32_t length = ldl_be_p(data + at + 8);

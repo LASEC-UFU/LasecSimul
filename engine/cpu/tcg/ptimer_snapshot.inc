@@ -2,6 +2,15 @@
  * layout stays in its original unit. SPDX-License-Identifier: GPL-3.0-or-later */
 #include "ptimer_snapshot.h"
 
+LqTcgPtimerCore *lq_tcg_ptimer_core_find(ptimer_state *s)
+{
+    g_assert(bql_locked());return core_find(s);
+}
+int64_t lq_tcg_ptimer_core_now(ptimer_state *s)
+{
+    g_assert(core_find(s));return lq_ptimer_core_clock(s, QEMU_CLOCK_VIRTUAL);
+}
+
 static int snapshot_context(LqTcgPtimerCore *r)
 {
     if (!bql_locked() || !r || !r->timer || !qemu_thread_is_self(&r->owner)) return -EINVAL;

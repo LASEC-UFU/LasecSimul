@@ -5,6 +5,8 @@
 #include "clock_wire.h"
 
 #define LQ_TCG_ARM_SNAPSHOT_VERSION 2u
+#define LQ_TCG_ARM_SNAPSHOT_CORE_VERSION 3u
+#define LQ_TCG_ARM_SYSTICK_CORE_VERSION 1u
 #define LQ_TCG_ARM_SNAPSHOT_HEADER 288u
 #define LQ_TCG_ARM_SNAPSHOT_SECTIONS 5u
 
@@ -14,7 +16,9 @@
  * all other errors preserve both outputs. Success publishes the entire blob.
  * Native VMState sections use big endian and a trailing zero sentinel.
  * This experimental format is producer/model-specific, not a migration ABI.
- * Loading native state is not implemented by this component.
+ * Unbound timers retain format v2. Core-bound SysTick uses v3 with an owned
+ * numeric section instead of native ptimer VMState. DWT must use its composed
+ * logical-clock bridge. Both formats exclude memory and board event sources.
  */
 int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *needed);
 
@@ -29,6 +33,7 @@ typedef struct LqTcgArmSnapshotView {
     uint64_t saved_ns, cycles;
     int64_t shift_ns;
     uint32_t halt_reason, event_register, crash_occurred;
+    bool core_timer;
     LqTcgClockSample clock;
     LqTcgArmSnapshotSection sections[LQ_TCG_ARM_SNAPSHOT_SECTIONS];
 } LqTcgArmSnapshotView;

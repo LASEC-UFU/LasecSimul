@@ -32,6 +32,7 @@
 #include "arm_restore.h"
 #include "clock_idle.h"
 #include "ptimer_core.h"
+#include "ptimer_snapshot.h"
 #include "migration/vmstate.h"
 #include "migration/qemu-file.h"
 
@@ -44,6 +45,7 @@ static LqTcgArmMapRetirement map_retirement, empty_map_retirement;
 static bool owned_mappings;
 static bool restore_cpu;
 static bool restore_state;
+static bool snapshot_bound;
 static int64_t state_shift_ns;
 static Object *pinned_mapping;
 static MemoryRegion flash, ram, mmio;
@@ -378,6 +380,7 @@ static void queued_work(CPUState *cpu, run_on_cpu_data data)
     ++queued_probe;
 }
 #include "tcg-arm-restore-cpu-test.inc"
+#include "tcg-arm-bound-snapshot-test.inc"
 #include "tcg-arm-restore-state-test.inc"
 static void *foreign_quiesce(void *opaque)
 {
@@ -806,6 +809,8 @@ int main(int argc,char **argv)
     restore_cpu=restore && !strcmp(restore,"1");
     const char *state=getenv("LASECSIMUL_LQEMU_CORE_RESTORE_STATE");
     restore_state=state && !strcmp(state,"1");
+    const char *bound=getenv("LASECSIMUL_LQEMU_CORE_SNAPSHOT_BOUND");
+    snapshot_bound=bound && !strcmp(bound,"1");
     if(owner_fiber) return run_owner_fiber(argc,argv);
     qemu_init(argc,argv);CHECK(core && first_cpu);vm_start();return qemu_default_main();
 }

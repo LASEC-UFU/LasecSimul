@@ -12,6 +12,23 @@
 #include "migration/qemu-file.h"
 #include "io/channel-buffer.h"
 #include "arm_snapshot_internal.h"
+#include "ptimer_snapshot.h"
+#include "clock_restore.h"
+
+static int save_core_systick(GByteArray *blob, SysTickState *s, const LqTcgPtimerSnapshot *timer)
+{
+    /* Private-core clocks have no native mul/div subsections. Keep this
+     * restriction explicit instead of inventing an ambiguous payload shape. */
+    if (s->cpuclk->multiplier != 1 || s->cpuclk->divider != 1 ||
+        s->refclk->multiplier != 1 || s->refclk->divider != 1) return -ENOTSUP;
+    uint8_t section[16 + 12 + LQ_TCG_PTIMER_WIRE_SIZE + 1] = {0};
+    stl_be_p(section,4);stl_be_p(section+4,LQ_TCG_ARM_SYSTICK_CORE_VERSION);
+    stl_be_p(section+8,sizeof(section)-16);
+    stl_be_p(section+16,s->control);stq_be_p(section+20,s->tick);
+    int status = lq_tcg_ptimer_encode(timer,section+28,LQ_TCG_PTIMER_WIRE_SIZE);
+    if (!status) g_byte_array_append(blob,section,sizeof(section));
+    return status;
+}
 
 static int save_section(GByteArray *blob, unsigned tag,
                         const VMStateDescription *desc, void *opaque)
@@ -121,8 +138,18 @@ int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *need
     if (status) {
         return status;
     }
+    LqTcgPtimerCore *route = lq_tcg_ptimer_core_find(systick->ptimer);
+    LqTcgPtimerSnapshot timer;
+    if (route) {
+        status = lq_tcg_ptimer_core_capture(route,&timer);
+        LqTcgClockDeadline frontier;
+        if (!status) status = lq_tcg_clock_deadline(&clock,&clock,clock.reported_global_ns,&frontier);
+        if (!status && (timer.core_now_ps != frontier.edge_ps || dwt->since_ns < 0 ||
+                        dwt->since_ns > timer.native_now_ns)) status = -EXDEV;
+        if (status) return status;
+    }
     memcpy(header, "LQARMSS", 7);
-    stl_be_p(header + 8, LQ_TCG_ARM_SNAPSHOT_VERSION);
+    stl_be_p(header + 8, route ? LQ_TCG_ARM_SNAPSHOT_CORE_VERSION : LQ_TCG_ARM_SNAPSHOT_VERSION);
     stl_be_p(header + 16, sizeof(header));
     stl_be_p(header + 20, LQ_TCG_ARM_SNAPSHOT_SECTIONS);
     stq_be_p(header + 24, now);
@@ -148,7 +175,8 @@ int lq_tcg_arm_save(LqTcgArmRunner *runner, void *buf, size_t size, size_t *need
     };
     void *objects[] = {cpu, arm, env->nvic, systick, dwt};
     for (unsigned i = 0; i < G_N_ELEMENTS(descs) && !status; ++i) {
-        status = save_section(blob, i + 1, descs[i], objects[i]);
+        status = i == 3 && route ? save_core_systick(blob,systick,&timer) :
+                                 save_section(blob, i + 1, descs[i], objects[i]);
     }
     if (!status) {
         stl_be_p(blob->data + 12, blob->len);

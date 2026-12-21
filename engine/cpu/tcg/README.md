@@ -859,3 +859,27 @@ Há 17 instruções reais, MMIO em 250/312/937/1.000 ns e zero loads nativos.
 O intervalo inicial de 16 ciclos é preparado pela API nativa do ptimer como
 setup de componente; não é uma escrita guest em CVR. A campanha inclui nove
 controles e as regressões de CPU-only/disabled: `analyze_arm_core_state.py`.
+
+O save distingue agora o formato v2 nativo do v3 com SysTick ligado ao Core.
+No v3, a seção própria de SysTick inclui `ptimer_snapshot_wire.c`: registro
+numérico big-endian de 112 bytes, sem ponteiros/padding, com reservados zero.
+Envelope/CPU/controladores/plano temporal decodificam o arquivo, mantendo os
+timestamps históricos no domínio lógico e planejando o prazo Core em ps.
+O caminho nativo de restore recusa v3 explicitamente antes de escrever.
+A transação agregada de aplicação v3 continua pendente.
+
+A composição precisa incluir `ptimer_snapshot.inc` após `ptimer_core.inc`,
+ligar `ptimer_snapshot_wire.c` e compor a unidade DWT original com chamadas
+de relógio redirecionadas para `arm_dwt_clock.c`. Com binding, o DWT usa a
+mesma origem lógica do timer; sem binding, usa o caminho nativo. São dona/BQL
+e época comum ao fazer bind/unbind. O save exige fila sincronizada à fronteira
+global; não é suficiente que seus ns arredondados coincidam.
+
+`--snapshot-bound --release-runtime` prova save/decode v3, plano sintético
+fracionário, leituras reais de DWT durante avanço/rebase controlados da fila
+e recusa de aplicação pela transação nativa. Depois, executa a restauração
+nativa anterior e todo o descarte. Não executa CPU durante aquele avanço
+controlado, portanto não prova retomada agregada com binding Core. A campanha
+`analyze_bound_archive.py` verifica os dois relógios, quatro controles e a
+regressão do builder de snapshot anterior. Nenhum aceite de velocidade ou
+redução da auditoria de licenças decorre desses testes.

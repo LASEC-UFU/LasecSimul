@@ -17,6 +17,9 @@ int lq_tcg_arm_restore(LqTcgArmRunner *runner, const void *buf, size_t size)
     g_autofree LqTcgArmSnapshotState *plan = g_new0(LqTcgArmSnapshotState, 1);
     status = lq_tcg_arm_snapshot_state(runner, buf, size, plan);
     if (status) return status;
+    /* v3 is decoded for planning; its logical DWT/timer domain must never be
+     * accidentally applied by this native-queue-only transaction. */
+    if (plan->controllers.core_timer) return -ENOTSUP;
     if (!plan->temporal.exact_ns_origin || plan->control_requests ||
         (plan->cpu.exception_index != -1 && plan->cpu.exception_index != EXCP_INTERRUPT &&
          plan->cpu.exception_index != EXCP_HLT && plan->cpu.exception_index != EXCP_HALTED))
