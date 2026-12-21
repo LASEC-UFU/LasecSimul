@@ -3,6 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vm from "vm";
 import { ElectricalHistoryFlow } from "./ElectricalHistoryFlow";
+import { ElectricalHistorySubscription } from "./ElectricalHistorySubscription";
 import { decodeInstrumentHistory } from "../core/instrumentHistoryDecoder";
 import { electricalHistoryReceipt, type ElectricalHistoryBatch } from "../ui/webview/electrical/historyProtocol";
 import type { CoreClient, InstrumentHistoryRequest } from "../ipc/CoreClient";
@@ -26,6 +27,7 @@ vm.runInNewContext(fs.readFileSync(path.join(root,"out/ui/panels/ElectricalInstr
     if (name === "fs") return fs;if (name === "path") return path;
     if (name === "crypto") return require("crypto");
     if (name.endsWith("ElectricalHistoryFlow")) return { ElectricalHistoryFlow };
+    if (name.endsWith("ElectricalHistorySubscription")) return { ElectricalHistorySubscription };
     if (name.endsWith("extensionRoot")) return { extensionRoot: () => root };
     if (name.endsWith("standaloneWebview")) return { showInAuxiliaryWindow: async () => {} };
     if (name.endsWith("scopeMirror")) return { mergeScopeHistory: () => { throw new Error("native history must not use timestamp merging"); } };
@@ -35,13 +37,18 @@ vm.runInNewContext(fs.readFileSync(path.join(root,"out/ui/panels/ElectricalInstr
 const Panel = exported.ElectricalInstrumentPanel as typeof import("../ui/panels/ElectricalInstrumentPanel").ElectricalInstrumentPanel;
 function makeClient() {
   const requests: InstrumentHistoryRequest[] = [];
-  return { requests,getInstrumentHistory: async (_id: string,request: InstrumentHistoryRequest) => {
+  const acknowledgements: number[] = [],released: string[] = [],keys: string[] = [];
+  return { requests,acknowledgements,released,keys,connected: true,
+    subscribeInstrumentHistory: async (_id: string,key: string) => { keys.push(key);return 1; },
+    acknowledgeInstrumentHistory: async (_id: number,_generation: number,toSeq: number) => { acknowledgements.push(toSeq);return true; },
+    unsubscribeInstrumentHistory: async (key: string) => { released.push(key); },
+    readInstrumentHistory: async (_id: number,request: InstrumentHistoryRequest) => {
     requests.push(request);const from = request.sinceSeq ?? 0,count = 2 - from,state = Buffer.alloc(36 + count * 64);
     state.writeUInt32LE(count,32);
     for (let channel = 0; channel < 4; ++channel) for (let row = 0; row < count; ++row) {
       const offset = 36 + (channel * count + row) * 16;state.writeBigUInt64LE(BigInt((from + row) * 1000),offset);state.writeDoubleLE(3.3,offset + 8);
     }
-    return { state,kind: "channelHistory" as const,channels: 4,generation: 1,fromSeq: from,toSeq: 2,sealedToSeq: 2,
+    return { subscriptionId: 1,ready: true as const,closed: false,state,kind: "channelHistory" as const,channels: 4,generation: 1,fromSeq: from,toSeq: 2,sealedToSeq: 2,
       availableToSeq: 2,reset: request.generation === undefined,lost: 0,more: false,totalRecorded: 2,overwritten: 0,
       cleared: 0,clockRewinds: 0,explicitResets: 0,sampleIntervalNs: 1000,oldestNs: 0,latestNs: 1000,bufferedSamples: 2,sealedOnly: true };
   } };
@@ -60,18 +67,23 @@ void (async () => {
   panel.receive!({ type: "ready" });await settle();
   const first = panel.posted.find((message) => message.type === "historyBatch") as unknown as ElectricalHistoryBatch;
   assert.ok(first);assert.equal(mirrored.length,0,"successful post is not processed");
+  assert.equal(firstClient.acknowledgements.length,0,"posting never acknowledges native retention");
   panel.receive!({ type: "historyRequest" });await settle();assert.equal(firstClient.requests.length,1);
   panel.receive!(electricalHistoryReceipt(first));await settle();assert.equal(mirrored.length,1);
+  assert.deepEqual(firstClient.acknowledgements,[2]);
   panel.receive!(electricalHistoryReceipt(first));assert.equal(mirrored.length,1,"duplicate receipt never replays the mirror");
   client = makeClient();request();await settle();
+  assert.deepEqual(firstClient.released,firstClient.keys,"replacement releases on the original client");
   const fresh = panel.posted.filter((message) => message.type === "historyBatch").at(-1) as unknown as ElectricalHistoryBatch;
   assert.notEqual(fresh.captureId,first.captureId);
   panel.receive!(electricalHistoryReceipt(first));assert.equal(mirrored.length,1);
   panel.receive!(electricalHistoryReceipt(fresh));assert.equal(mirrored.length,2);
   panel.receive!({ type: "ready" });await settle();
+  assert.ok(client.released.includes(client.keys[0]!),"reload cancels its previous native lease");
   const reloaded = panel.posted.filter((message) => message.type === "historyBatch").at(-1) as unknown as ElectricalHistoryBatch;
   assert.notEqual(reloaded.captureId,fresh.captureId,"a reloaded browser needs a new capture binding");
   await Panel.freezeNativeHistories(client as unknown as CoreClient);executionActive = false;
+  assert.ok(client.released.includes(client.keys[1]!),"freeze transfers the finite native tail before cancelling its lease");
   const frozenReads = client.requests.length;request();await settle();assert.equal(client.requests.length,frozenReads);
   panel.receive!(electricalHistoryReceipt(reloaded));assert.equal(mirrored.length,3,"stopped capture drains without rebinding to the recreated component");
   executionActive = true;request();await settle();
@@ -79,5 +91,13 @@ void (async () => {
   assert.notEqual(resumed.captureId,reloaded.captureId,"new Run rebinds even when native instance ID is reused");
   panel.close!();assert.equal(Panel.has("scope"),false);
   panel.receive!(electricalHistoryReceipt(resumed));assert.equal(mirrored.length,3);
+  executionActive=false;
+  Panel.open("scope","Scope","scope",request,()=>{},()=>{});
+  const inactivePanel=panels.at(-1)!;inactivePanel.receive!({type:"ready"});await settle();
+  const inactive=inactivePanel.posted.find(message=>message.type==="historyInit")!;
+  executionActive=true;request();await settle();
+  const activated=inactivePanel.posted.filter(message=>message.type==="historyInit").at(-1)!;
+  assert.notEqual(activated.captureId,inactive.captureId,"opening while stopped must not bind the next Run to an old closed lease");
+  inactivePanel.close!();
   console.log("Electrical panels: PASS (actual adapter, ready, processed mirror, Core replacement, reload, stopped drain, Run rebind and disposal)");
 })().catch((error: unknown) => { console.error(error);process.exitCode = 1; });

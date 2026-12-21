@@ -1,0 +1,51 @@
+[
+  {
+    "test": "instrumentHistory",
+    "profile": "desktop",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\instrumentHistory-desktop.log",
+    "sha256": "84aef63a8f6095ce534600282a03690128c5896c02899b3b8427c8d989d8ead0"
+  },
+  {
+    "test": "electricalHistoryFlow",
+    "profile": "desktop",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\electricalHistoryFlow-desktop.log",
+    "sha256": "41097522be33d9d30d05a8850d8e6c8f72c7aabfe3e7d88eed994d8d6be606c7"
+  },
+  {
+    "test": "instrumentRetention",
+    "profile": "desktop",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\instrumentRetention-desktop.log",
+    "sha256": "a06af66a6c2242b3219452ca407f9ac2e6827f714cc3f6057704ef767b7c6804"
+  },
+  {
+    "test": "instrumentHistory",
+    "profile": "shared-host",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\instrumentHistory-shared-host.log",
+    "sha256": "bd2f1aa4606e180244192299811b77511d0ea2381478721b14186177b47f1f3d"
+  },
+  {
+    "test": "electricalHistoryFlow",
+    "profile": "shared-host",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\electricalHistoryFlow-shared-host.log",
+    "sha256": "2d9742d8e32e81ce65b33a0fe9000a74b13ead9fe0347adfb92499a440131b85"
+  },
+  {
+    "test": "instrumentRetention",
+    "profile": "shared-host",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\instrumentRetention-shared-host.log",
+    "sha256": "92d923f547f2fdf2857680fcfe2e9aa48164bd85f76f1ca2a89eda381d4671ca"
+  },
+  {
+    "test": "scopeSeries",
+    "profile": "desktop",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\scopeSeries-desktop.log",
+    "sha256": "87e1110074469ab095cc867d5265d5a88dca9c9d759084fd8275e3c6a4c8d545"
+  }
+]

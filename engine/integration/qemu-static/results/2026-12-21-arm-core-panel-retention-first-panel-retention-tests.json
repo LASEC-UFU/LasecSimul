@@ -1,0 +1,14 @@
+[
+  {
+    "profile": "desktop",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\panel-retention-desktop.log",
+    "sha256": "6f87fda84732172da6f3b114c5d0f4a709279a343cf19c4ea497ca9330b14812"
+  },
+  {
+    "profile": "shared-host",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\panel-retention-shared-host.log",
+    "sha256": "dec9744a0bae0a91f0ca65b77a2d8f4544b924367e1361f8ac490b7280c24e9f"
+  }
+]

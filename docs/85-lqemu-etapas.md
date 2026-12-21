@@ -9045,3 +9045,93 @@ transportes, armazenamento durável e orçamento da Webview, áudio/DMA, taxas
 sustentadas, TCG público, promoção de produção e as pendências de licença. O
 objetivo integral das etapas 0–11 continua aberto; esta campanha valida o
 backend de créditos e seu IPC.
+
+### 21/12/2026 — confirmação nativa após armazenamento no painel elétrico
+
+O painel elétrico de produção agora usa a assinatura de retenção, por meio de
+`ElectricalHistorySubscription`; deixou de usar `getInstrumentHistory` como
+fonte de sua aquisição nativa. `CoreClient` expõe inscrição, leitura, ACK e
+cancelamento. O painel exige um Core que tenha esses novos verbos; os testes
+usam `core_bootstrap_test --serve-core`, com o `CoreApplication` real. Não foi
+promovido o executável de produção preservado.
+
+A inscrição recebe uma chave de captura de até 128 bytes. Enquanto a assinatura
+permanece registrada, repetir a chave para o mesmo instrumento devolve o mesmo
+ID, sem criar outro leitor; usá-la em outro instrumento é recusado. O
+cancelamento também aceita a chave, permitindo limpar uma inscrição cuja
+resposta se perdeu. O SDK exige uma chave não vazia. A repetição de uma
+inscrição existente não reinstala sua guarda em um componente novo que venha
+a reutilizar o índice anterior.
+
+O adaptador fica preso ao cliente Core e à chave originais. Uma inscrição que
+termine depois do descarte do painel é cancelada nesse cliente. O cancelamento
+aguarda a tentativa de inscrição e usa a ordem dos pedidos na mesma conexão
+IPC; falhas temporárias são repetidas enquanto ela estiver conectada. Essa
+ordenação está no processamento síncrono de pedidos de `IpcServer`, não numa
+suposição de que um timeout desfaça uma inscrição já aplicada.
+
+O fluxo só envia ACK nativo depois do recibo `historyProcessed`, emitido após
+validação e armazenamento do lote na Webview. Uma falha de ACK conserva o lote
+pendente e seu cursor; a repetição confirma a mesma faixa, sem precisar de
+outro recibo do navegador e sem repetir o espelhamento. Post bem-sucedido,
+leitura nativa e recibo antigo não liberam posições. A assinatura ainda
+pendente de seu primeiro quadro aceito não é confundida com um esquema vazio.
+
+No Stop, `freeze` copia as páginas finais para o cache finito da extensão,
+incluindo o lote que ainda espera recibo. Só depois cancela a assinatura
+nativa. O navegador pode terminar de armazenar esse cache após a remoção dos
+componentes, sem outra leitura nem ACK ao Core. Isso transfere os bytes finais
+para a extensão; não fabrica um ACK antes de o navegador processá-los. O teste
+de reabertura cobre troca de cliente, reload e reutilização do ID no novo Run.
+Uma ligação criada com a execução parada é substituída no primeiro Run, mesmo
+que não tenha passado por `freeze`.
+
+Uma captura nativa fechada por mudança de cadência/esquema é apresentada como
+encerrada, inclusive se ainda não tinha descritores digitais. O usuário pode
+reabrir o instrumento. Isso preserva a captura anterior; ainda não implementa
+uma gravação contínua que una várias épocas automaticamente.
+
+O novo teste atravessa o adaptador de painel emitido, em VM, o fluxo, o decoder,
+o buffer de armazenamento e um processo Core real. Nos perfis desktop e
+compartilhado, retém o produtor em **1.023.000, 2.046.000 e 3.069.000 ns**.
+Sem recibo do navegador, repete o mesmo lote e continua retido nos seis modos
+de velocidade. Injeta perda de resposta depois de a inscrição e o ACK terem
+sido aplicados pelo Core e confere suas repetições. Os dois instrumentos
+armazenam **3.070 timestamps**, com valores analógicos de 3,3 V e digitais de
+um, incluindo a cauda recebida depois do Stop e da remoção nativa. Também
+abre um instrumento vazio com o Core parado e comprova que o próximo Run usa
+outra ligação e recebe seus próprios dados.
+
+O controle negativo altera somente o JS do fluxo para confirmar a faixa ao
+preparar o post. O mesmo teste observa **dois ACKs antes do armazenamento** e
+falha na exigência de zero; o código normal passa. Os arquivos negativos,
+binários e logs originais ficaram preservados.
+
+Passaram **doze testes CTest**, **treze suítes JS** e **nove execuções IPC** na
+revisão final: painel, cursor, fluxo elétrico e créditos nos dois perfis, mais
+os seis casos do Scope. A regressão conjunta de MCU/DLL, FPGA/GHDL e CLP passou
+novamente em **14 casos**, nos dois relógios e seis velocidades, incluindo
+mudanças de taxa; as **112 amostras** são exatamente iguais às da campanha
+anterior. Essa matriz continua sem assinaturas nativas de instrumentos ativas.
+O adaptador do painel usa VM; o HTML é exercitado separadamente com DOM
+simulado. Não é aceite visual manual no VS Code.
+
+`arm-core-panel-retention-campaign.json` e `analyze_panel_retention.py`
+verificam **969 entradas de fontes congeladas**, **1.002 artefatos da revisão
+final** e os arquivos próprios da matriz e do controle negativo. As duas
+revisões de frontend somam **1.993 artefatos arquivados**. Esses números
+incluem módulos compilados que não foram todos exercitados pelas suítes.
+Os sete arquivos alterados na revisão final são somente TS/fixtures da
+extensão; o backend nativo e os onze executáveis arquivados permaneceram
+iguais aos testados pelo CTest. O primeiro comando de recompilação final foi
+executado na pasta raiz e falhou por caminho; o comando na pasta `extension`
+passou. O log dessa tentativa foi preservado. Os cinco hashes de produção e
+aceite anteriores continuam iguais.
+
+**Próximos aceites:** instrumentos com retenção ativa no circuito misto de
+MCU/FPGA/CLP, adesão durante trabalho já permitido ao MCU, tráfego SPI/I2C
+futuro, quantização subciclo e outros transportes; remoção isolada durante
+execução e gravação entre épocas; orçamento e armazenamento durável da
+Webview; verificação visual, áudio/DMA, taxa sustentada, TCG público,
+licenças e promoção de produção. A ligação painel–ACK avançou, mas as etapas
+0–11 completas continuam abertas.

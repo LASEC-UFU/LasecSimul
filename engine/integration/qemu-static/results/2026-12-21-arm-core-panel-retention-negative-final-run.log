@@ -1,0 +1,14 @@
+[Core] IPC escutando em 'lasecsimul-panel-retention-29104'
+
+AssertionError [ERR_ASSERTION]: neither native read nor successful post releases credits
+
+2 !== 0
+
+    at C:\Users\Administrator\AppData\Local\Temp\claude\s\391208932423\scratchpad\q9\panel-retention-negative-final\extension\out-test\src\ipc\electricalPanelRetention.realCore.test.js:177:25 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

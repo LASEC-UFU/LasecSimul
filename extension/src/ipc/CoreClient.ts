@@ -52,7 +52,12 @@ export interface InstrumentHistoryChunk {
   latestNs: number;
   bufferedSamples: number;
   sealedOnly: boolean;
+  closed?: boolean;
 }
+
+export type InstrumentCapturePage =
+  | { subscriptionId: number; ready: false; closed: boolean }
+  | (InstrumentHistoryChunk & { subscriptionId: number; ready: true; closed: boolean });
 
 export interface RegisteredSubcircuitInfo {
   status: "registered" | "reloaded";
@@ -220,6 +225,8 @@ export class CoreClient {
       this.socket!.write(JSON.stringify(envelope) + "\n");
     });
   }
+
+  get connected(): boolean { return !!this.socket && !this.socket.destroyed; }
 
   /** Registra um handler para notificações assíncronas enviadas pelo Core. */
   onNotification(handler: NotificationHandler): void {
@@ -483,6 +490,36 @@ export class CoreClient {
     const { stateHex, ...metadata } = await this.request("getInstrumentHistory", { instanceId, ...cursor }) as
       Omit<InstrumentHistoryChunk, "state"> & { stateHex: string };
     return { ...metadata, state: Buffer.from(stateHex, "hex") };
+  }
+
+  async subscribeInstrumentHistory(instanceId: string, captureKey: string): Promise<number> {
+    if (!captureKey || Buffer.byteLength(captureKey,"utf8") > 128)
+      throw new Error("Chave de captura deve conter entre 1 e 128 bytes");
+    const response = await this.request("subscribeInstrumentHistory", { instanceId, captureKey }) as { subscriptionId: number };
+    if (!Number.isSafeInteger(response.subscriptionId) || response.subscriptionId < 1)
+      throw new Error("Assinatura de instrumento inválida");
+    return response.subscriptionId;
+  }
+
+  async readInstrumentHistory(subscriptionId: number, cursor: InstrumentHistoryRequest = {}): Promise<InstrumentCapturePage> {
+    const response = await this.request("readInstrumentHistory", { subscriptionId, ...cursor }) as
+      { subscriptionId: number; ready: boolean; closed: boolean; stateHex?: string };
+    if (response.subscriptionId !== subscriptionId || typeof response.ready !== "boolean" || typeof response.closed !== "boolean")
+      throw new Error("Resposta de captura inválida");
+    if (!response.ready) return { subscriptionId, ready: false, closed: response.closed };
+    if (typeof response.stateHex !== "string" || !/^(?:[0-9a-f]{2})*$/i.test(response.stateHex))
+      throw new Error("Bytes de captura inválidos");
+    const { stateHex, ...metadata } = response;
+    return { ...metadata, state: Buffer.from(stateHex, "hex") } as InstrumentCapturePage;
+  }
+
+  async acknowledgeInstrumentHistory(subscriptionId: number, generation: number, toSeq: number): Promise<boolean> {
+    const response = await this.request("acknowledgeInstrumentHistory", { subscriptionId, generation, toSeq }) as { accepted: boolean };
+    return response.accepted === true;
+  }
+
+  async unsubscribeInstrumentHistory(captureKey: string): Promise<void> {
+    await this.request("unsubscribeInstrumentHistory", { captureKey });
   }
 
   /** Histórico `channelHistory` só com as amostras posteriores a `sinceNs` (janela do Oscope por

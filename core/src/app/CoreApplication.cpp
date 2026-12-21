@@ -2444,7 +2444,9 @@ OutgoingResponse handleMessage(const IncomingMessage& msg, SimulationSession& se
             nlohmann::json result;
             if (msg.type == "subscribeInstrumentHistory") {
                 const auto id=static_cast<uint32_t>(std::stoul(payload.at("instanceId").get<std::string>()));
-                result={{"subscriptionId",session.subscribeInstrumentHistory(id)}};
+                result={{"subscriptionId",session.subscribeInstrumentHistory(id,payload.value("captureKey",std::string{}))}};
+            } else if (msg.type == "unsubscribeInstrumentHistory" && payload.contains("captureKey")) {
+                result={{"removed",session.unsubscribeInstrumentHistory(payload.at("captureKey").get<std::string>())}};
             } else {
                 const auto id=payload.at("subscriptionId").get<uint32_t>();
                 if (msg.type == "unsubscribeInstrumentHistory")

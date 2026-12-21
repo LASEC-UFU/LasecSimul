@@ -330,6 +330,11 @@ const { test, finish } = createTestRunner("CoreClient — testes de IPC");
     const request = received.find((msg) => msg.type === "getInstrumentHistory")!.payload as { generation: number; sinceSeq: number; maxRows: number };
     assert(request.generation === 3 && request.sinceSeq === 8 && request.maxRows === 2, "cursor viaja sem inferência por timestamp");
     assert(!received.some((msg) => msg.type.startsWith("acknowledge")), "ler histórico não confirma retenção");
+    for(const key of ["","x".repeat(129)]) {
+      let rejected=false;try {await client.subscribeInstrumentHistory("4",key);} catch {rejected=true;}
+      assert(rejected,"invalid capture key must fail before creating an uncancellable lease");
+    }
+    assert(!received.some(msg=>msg.type==="subscribeInstrumentHistory"),"invalid keys never reach the Core");
     await client.stop();await server.stop();
   });
 

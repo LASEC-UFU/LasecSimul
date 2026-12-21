@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-negative-final\\extension\\out-test\\src\\ipc\\electricalPanelRetention.realCore.test.js"
+  ],
+  "exit": 1,
+  "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-negative-final\\run.log",
+  "sha256": "5b6a5d98ceda129b3339c7dab5a62d4ef2d58f2658d5f77b2e649bfa997ca641",
+  "artifacts": 991
+}

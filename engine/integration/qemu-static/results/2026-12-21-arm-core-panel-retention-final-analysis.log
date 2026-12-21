@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "sources": 969,
+  "frontendOnlyFinalChanges": [
+    "extension/src/ipc/CoreClient.test.ts",
+    "extension/src/ipc/CoreClient.ts",
+    "extension/src/ipc/electricalPanelRetention.realCore.test.ts",
+    "extension/src/ui/panels/ElectricalInstrumentPanel.ts",
+    "extension/src/visual/ElectricalHistoryFlow.test.ts",
+    "extension/src/visual/ElectricalHistoryFlow.ts",
+    "extension/src/visual/electricalPanels.test.ts"
+  ],
+  "currentArtifacts": 1002,
+  "allInitialAndFinalArtifacts": 1993,
+  "nativeTests": 12,
+  "frontendSuites": 13,
+  "ipcRuns": 9,
+  "panelProfiles": 2,
+  "panelHolds": [
+    1023000,
+    2046000,
+    3069000,
+    1023000,
+    2046000,
+    3069000
+  ],
+  "rowsPerPanel": 3070,
+  "valuesAndFinalTailConfirmed": true,
+  "inactiveFirstRunConfirmed": true,
+  "prematureAckNegativeConfirmed": true,
+  "stableRegistrationAndAckRetryConfirmed": true,
+  "mixedRegressionCases": 14,
+  "mixedSamplesExactlyPreserved": 112,
+  "analyzerSha256": "d744dae4ec9aed72f7034dbaaf4be6ccfd3bf783a56b323039e13a455323c4eb",
+  "helperSha256": "1887a61c0efe7e9d3d40c93906579fb6226697ce586e2b0119c6ebe3eda5e539",
+  "scope": "Actual emitted panel adapter in VM, production flow/decoder/buffer and real Core IPC. No manual VS Code visual acceptance. Mixed MCU/FPGA/PLC regression has no active native retention subscription. Cadence/schema closure remains explicit; continuous multi-epoch recording, durable browser storage/budget, old MCU grant admission, future SPI/I2C traffic, subcycle/all-transport, sustained-rate, audio/DMA, public TCG, production promotion and licensing acceptance remain open."
+}

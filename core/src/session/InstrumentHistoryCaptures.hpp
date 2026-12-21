@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <vector>
 #include "InstrumentHistorySnapshot.hpp"
 #include "components/meters/HistoryRetentionGuard.hpp"
@@ -26,6 +27,7 @@ class InstrumentHistoryCaptures {
         std::shared_ptr<Epoch> epoch;
         bool ready = false;
         uint64_t start = 0, acknowledged = 0, delivered = 0;
+        std::string key;
     };
     struct Epoch {
         uint32_t component = 0;
@@ -39,10 +41,18 @@ class InstrumentHistoryCaptures {
 public:
     explicit InstrumentHistoryCaptures(uint64_t budgetBytes = 0):m_budget(budgetBytes) {}
 
-    struct Registration { uint32_t id;std::shared_ptr<components::HistoryRetentionGuard> guard; };
+    struct Registration { uint32_t id;std::shared_ptr<components::HistoryRetentionGuard> guard;bool created=false; };
     Registration subscribe(uint32_t component,uint64_t capacity,uint64_t maximumStateBytes,
         std::function<ComponentTelemetryHistoryStats()> stats,std::function<InstrumentHistorySnapshot()> read,
-        std::function<uint64_t()> clock,bool closed) {
+        std::function<uint64_t()> clock,bool closed,const std::string& key = {}) {
+        if(key.size()>128) throw std::invalid_argument("chave de captura excede 128 bytes");
+        if(!key.empty()) {
+            if(const auto found=m_keys.find(key);found!=m_keys.end()) {
+                const auto& sub=find(found->second);
+                if(sub.epoch->component!=component) throw std::invalid_argument("chave pertence a outro instrumento");
+                return {found->second,sub.epoch->guard};
+            }
+        }
         if(m_subscriptions.size()>=4096 || m_nextId==UINT32_MAX)
             throw std::runtime_error("limite de assinaturas de historico nativo atingido");
         std::shared_ptr<Epoch> epoch;
@@ -60,9 +70,10 @@ public:
             m_reserved+=maximumStateBytes;m_current.emplace(component,epoch);
         }
         const uint32_t id=++m_nextId;
-        m_subscriptions.emplace(id,Subscription{epoch});epoch->subscriptions.push_back(id);
+        m_subscriptions.emplace(id,Subscription{epoch,false,0,0,0,key});epoch->subscriptions.push_back(id);
+        if(!key.empty()) m_keys.emplace(key,id);
         if(closed) close(epoch);
-        return {id,epoch->guard};
+        return {id,epoch->guard,true};
     }
 
     std::optional<uint64_t> advanceLimit(uint64_t now,uint64_t accepted) {
@@ -121,7 +132,9 @@ public:
 
     bool unsubscribe(uint32_t id) {
         const auto found=m_subscriptions.find(id);if(found==m_subscriptions.end()) return false;
-        auto epoch=found->second.epoch;m_subscriptions.erase(found);
+        auto epoch=found->second.epoch;
+        if(!found->second.key.empty()) m_keys.erase(found->second.key);
+        m_subscriptions.erase(found);
         std::erase(epoch->subscriptions,id);
         if(epoch->subscriptions.empty()) {
             epoch->guard->retaining=epoch->guard->watching=false;m_reserved-=epoch->reservedBytes;
@@ -129,6 +142,11 @@ public:
             if(current!=m_current.end() && current->second==epoch) m_current.erase(current);
         } else if(!epoch->frozen) updateGuard(epoch,epoch->stats().generation);
         return true;
+    }
+
+    bool unsubscribe(const std::string& key) {
+        const auto found=m_keys.find(key);
+        return found!=m_keys.end() && unsubscribe(found->second);
     }
 
     void closeComponent(uint32_t component) {
@@ -169,6 +187,7 @@ private:
     uint32_t m_nextId=0;
     std::map<uint32_t,std::shared_ptr<Epoch>> m_current;
     std::map<uint32_t,Subscription> m_subscriptions;
+    std::map<std::string,uint32_t> m_keys;
 };
 
 } // namespace lasecsimul::session

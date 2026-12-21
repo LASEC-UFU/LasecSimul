@@ -1,0 +1,65 @@
+[
+  {
+    "test": "electricalPanelRetention",
+    "profile": "desktop",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\electricalPanelRetention-desktop.log",
+    "sha256": "8a497536d4b1f1886ff2fa79bc69927e4d76733117c89f98fc7c1fa6f6dbf5e0"
+  },
+  {
+    "test": "instrumentHistory",
+    "profile": "desktop",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\instrumentHistory-desktop.log",
+    "sha256": "84aef63a8f6095ce534600282a03690128c5896c02899b3b8427c8d989d8ead0"
+  },
+  {
+    "test": "electricalHistoryFlow",
+    "profile": "desktop",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\electricalHistoryFlow-desktop.log",
+    "sha256": "41097522be33d9d30d05a8850d8e6c8f72c7aabfe3e7d88eed994d8d6be606c7"
+  },
+  {
+    "test": "instrumentRetention",
+    "profile": "desktop",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\instrumentRetention-desktop.log",
+    "sha256": "a06af66a6c2242b3219452ca407f9ac2e6827f714cc3f6057704ef767b7c6804"
+  },
+  {
+    "test": "electricalPanelRetention",
+    "profile": "shared-host",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\electricalPanelRetention-shared-host.log",
+    "sha256": "f0bfce523891e57559a01708205ead6663f44d3e068bb252750a7a39b500e25e"
+  },
+  {
+    "test": "instrumentHistory",
+    "profile": "shared-host",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\instrumentHistory-shared-host.log",
+    "sha256": "bd2f1aa4606e180244192299811b77511d0ea2381478721b14186177b47f1f3d"
+  },
+  {
+    "test": "electricalHistoryFlow",
+    "profile": "shared-host",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\electricalHistoryFlow-shared-host.log",
+    "sha256": "2d9742d8e32e81ce65b33a0fe9000a74b13ead9fe0347adfb92499a440131b85"
+  },
+  {
+    "test": "instrumentRetention",
+    "profile": "shared-host",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\instrumentRetention-shared-host.log",
+    "sha256": "92d923f547f2fdf2857680fcfe2e9aa48164bd85f76f1ca2a89eda381d4671ca"
+  },
+  {
+    "test": "scopeSeries",
+    "profile": "desktop",
+    "exit": 0,
+    "log": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\scopeSeries-desktop.log",
+    "sha256": "87e1110074469ab095cc867d5265d5a88dca9c9d759084fd8275e3c6a4c8d545"
+  }
+]

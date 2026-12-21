@@ -54,6 +54,12 @@ void (async () => {
     error: () => { throw new Error("empty schema is not an acquisition error"); },current: () => true,
   });
   await waiting.poll();await waiting.poll();assert.equal(emptyReads,2);assert.equal(decoded,0);waiting.dispose();
+  let closedErrors=0;
+  const closedEmpty=new ElectricalHistoryFlow("closed-empty",{
+    read:async()=>({...chunk(0,0),kind:"vectorHistory",channels:0,closed:true}),
+    decode:()=>undefined,post:async()=>true,current:()=>true,error:message=>{assert.ok(message.includes("encerrada"));++closedErrors;},
+  });
+  await closedEmpty.poll();await closedEmpty.poll();assert.equal(closedErrors,1,"closed empty capture is visible rather than waiting for a schema forever");closedEmpty.dispose();
   const finalChunks = [chunk(0,2),chunk(2,4,true),chunk(4,5)];let nativeReads = 0, nativeCurrent = true;
   const finalPosts: ElectricalHistoryBatch[] = [],finalBuffer = new ElectricalHistoryBuffer();finalBuffer.bind("final");
   const final = new ElectricalHistoryFlow("final",{
@@ -67,5 +73,29 @@ void (async () => {
   for (let i = 0; i < 3; ++i) { assert.equal(final.processed(finalBuffer.ingest(finalPosts.at(-1)!)),true);await settle(); }
   await final.poll();assert.equal(nativeReads,3);assert.deepEqual(finalBuffer.payload!.oscope!.channels[0]!.timestampsNs,[0,1000,2000,3000,4000]);
   final.dispose();
+  let readsAck=0,ackAttempts=0,mirrorCount=0,releases=0;
+  let accept!:()=>void;
+  const ackPosts:ElectricalHistoryBatch[]=[],ackErrors:string[]=[];
+  const ackBuffer=new ElectricalHistoryBuffer();ackBuffer.bind("ack");
+  const ackFlow=new ElectricalHistoryFlow("ack",{
+    read:async()=>++readsAck===1?chunk(0,1,true):chunk(1,2),
+    decode:data=>({componentId:"scope",oscope:{channels:[{timestampsNs:[data.fromSeq*1000],values:[3.3]}]}}),
+    post:async batch=>{ackPosts.push(batch);return true;},current:()=>true,error:message=>{ackErrors.push(message);},
+    processed:()=>{++mirrorCount;},release:async()=>{++releases;},
+    acknowledge:async()=>{if(++ackAttempts===1)throw new Error("lost ACK response");await new Promise<void>(resolve=>{accept=resolve;});},
+  },60000);
+  await ackFlow.poll();await settle();
+  const receipt=ackBuffer.ingest(ackPosts[0]!);assert.equal(ackAttempts,0);
+  assert.equal(ackFlow.processed(receipt),true);await settle();
+  assert.equal(readsAck,1,"failed native ACK never advances the read cursor");
+  assert.equal(mirrorCount,1);assert.equal(ackAttempts,1);assert.equal(ackErrors.length,1);
+  ackFlow.resend();await settle();assert.equal(ackAttempts,2);assert.equal(ackPosts.length,1,"ACK retry does not need another browser receipt");
+  assert.equal(ackFlow.processed(receipt),false);assert.equal(mirrorCount,1);
+  await ackFlow.poll();assert.equal(readsAck,1,"in-flight ACK still owns the pending batch");
+  accept();await settle();assert.equal(readsAck,2);assert.equal(ackPosts.length,2);
+  ackFlow.dispose();ackFlow.dispose();await settle();assert.equal(releases,1);
+  const emptyFrozen=new ElectricalHistoryFlow("empty",{read:async()=>undefined,decode:()=>undefined,post:async()=>true,
+    error:()=>{},current:()=>true,release:async()=>{++releases;}});
+  await emptyFrozen.freeze();await emptyFrozen.poll();emptyFrozen.dispose();
   console.log("Electrical history flow: PASS (processed cursor, bounded pending batch, retry, gap failure and stale Core)");
 })().catch((error: unknown) => { console.error(error);process.exitCode = 1; });

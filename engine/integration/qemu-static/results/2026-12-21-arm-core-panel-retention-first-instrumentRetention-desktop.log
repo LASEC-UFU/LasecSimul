@@ -1,0 +1,6 @@
+NATIVE_RETENTION_HOLD profile=desktop cycle=1 time=1023000 loss=0
+NATIVE_RETENTION_HOLD profile=desktop cycle=2 time=2046000 loss=0
+NATIVE_RETENTION_HOLD profile=desktop cycle=3 time=3069000 loss=0
+NATIVE_RETENTION_STOP profile=desktop rows=3070 sameAnalogDigital=1 removedReadable=1 finalTail=1
+NATIVE_RETENTION_ANALOG profile=desktop horizon=8191000 rows=8192 loss=0
+Native instrument retention real Core: PASS profile=desktop

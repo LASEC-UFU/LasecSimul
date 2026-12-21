@@ -3721,8 +3721,8 @@ InstrumentHistorySnapshot SimulationSession::getInstrumentHistorySnapshot(uint32
     });
 }
 
-uint32_t SimulationSession::subscribeInstrumentHistory(uint32_t componentIndex) {
-    return runViaCommandQueue([componentIndex](SimulationSession& self) {
+uint32_t SimulationSession::subscribeInstrumentHistory(uint32_t componentIndex, const std::string& captureKey) {
+    return runViaCommandQueue([componentIndex, captureKey](SimulationSession& self) {
         const auto initial = self.instrumentHistorySnapshotUnlocked(componentIndex);
         auto* analog = dynamic_cast<components::Oscope*>(self.m_componentInstances[componentIndex].get());
         auto* digital = dynamic_cast<components::LogicAnalyzer*>(self.m_componentInstances[componentIndex].get());
@@ -3733,9 +3733,11 @@ uint32_t SimulationSession::subscribeInstrumentHistory(uint32_t componentIndex) 
             [&self, componentIndex] { return *instrumentHistoryStats(self.m_componentInstances[componentIndex].get()); },
             [&self, componentIndex] { return self.instrumentHistorySnapshotUnlocked(componentIndex); },
             [&self] { return self.m_scheduler.nowNsUnlocked(); },
-            !self.m_runtimeState.executionActive && initial.stats.bufferedSamples > 0);
-        if (analog) analog->setHistoryRetentionGuard(registration.guard);
-        else digital->setHistoryRetentionGuard(registration.guard);
+            !self.m_runtimeState.executionActive && initial.stats.bufferedSamples > 0, captureKey);
+        if (registration.created) {
+            if (analog) analog->setHistoryRetentionGuard(registration.guard);
+            else digital->setHistoryRetentionGuard(registration.guard);
+        }
         self.m_instrumentCaptures.advanceLimit(self.m_scheduler.nowNsUnlocked(), self.m_runtimeState.virtualTimeNs);
         self.m_scheduler.notifyAdvanceLimitChanged();
         return registration.id;
@@ -3766,6 +3768,14 @@ bool SimulationSession::acknowledgeInstrumentHistory(uint32_t subscriptionId, ui
 bool SimulationSession::unsubscribeInstrumentHistory(uint32_t subscriptionId) {
     return runViaCommandQueue([subscriptionId](SimulationSession& self) {
         const bool removed = self.m_instrumentCaptures.unsubscribe(subscriptionId);
+        if (removed) self.m_scheduler.notifyAdvanceLimitChanged();
+        return removed;
+    });
+}
+
+bool SimulationSession::unsubscribeInstrumentHistory(const std::string& captureKey) {
+    return runViaCommandQueue([captureKey](SimulationSession& self) {
+        const bool removed = self.m_instrumentCaptures.unsubscribe(captureKey);
         if (removed) self.m_scheduler.notifyAdvanceLimitChanged();
         return removed;
     });

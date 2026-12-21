@@ -8,6 +8,7 @@ import { extensionRoot } from "../../extensionRoot";
 import { showInAuxiliaryWindow } from "./standaloneWebview";
 import type { CoreClient, InstrumentHistoryChunk } from "../../ipc/CoreClient";
 import { ElectricalHistoryFlow } from "../../visual/ElectricalHistoryFlow";
+import { ElectricalHistorySubscription } from "../../visual/ElectricalHistorySubscription";
 import type { ElectricalHistoryBatch } from "../webview/electrical/historyProtocol";
 
 type InstrumentRecord = {
@@ -18,7 +19,7 @@ type InstrumentRecord = {
   updateProperty: (name: string, value: string | number | boolean) => void;
   saveSettings: (value: string) => void;
   setPauseCondition: (expression: string) => Promise<string | undefined>;
-  native?: { client: CoreClient; instanceId: string; flow: ElectricalHistoryFlow; stopped: boolean };
+  native?: { client: CoreClient; instanceId: string; flow: ElectricalHistoryFlow; stopped: boolean; inactive: boolean };
 };
 const panels = new Map<string, InstrumentRecord>();
 
@@ -74,17 +75,24 @@ export class ElectricalInstrumentPanel {
     const record = panels.get(componentId);
     if (!record) return;
     if (record.native?.stopped && !executionActive) { await record.native.flow.poll();return; }
-    if (record.native?.client !== client || record.native.instanceId !== instanceId || record.native.stopped) {
+    if (record.native?.client !== client || record.native.instanceId !== instanceId || record.native.stopped ||
+        (record.native.inactive && executionActive)) {
       record.native?.flow.dispose();record.latest = undefined;
       const captureId = `electrical-${randomUUID()}`;
+      const subscription = new ElectricalHistorySubscription(client,instanceId,captureId,(message) => {
+        if (record.native?.flow.captureId === captureId)
+          void record.panel.webview.postMessage({ type: "historyError", message });
+      });
       const flow = new ElectricalHistoryFlow(captureId, {
-        read: (request) => client.getInstrumentHistory(instanceId, request), decode,
+        read: (request) => subscription.read(request), decode,
+        acknowledge: (generation,toSeq) => subscription.acknowledge(generation,toSeq),
+        release: () => subscription.release(),
         post: (batch) => record.panel.webview.postMessage(batch),
         error: (message) => { void record.panel.webview.postMessage({ type: "historyError", message, fatal: message.startsWith("Captura interrompida") }); },
         current: () => panels.get(componentId) === record && current(),
         processed,
       });
-      record.native = { client, instanceId, flow, stopped: false };
+      record.native = { client, instanceId, flow, stopped: false, inactive: !executionActive };
       void record.panel.webview.postMessage({ type: "historyInit", captureId });
     }
     await record.native.flow.poll();

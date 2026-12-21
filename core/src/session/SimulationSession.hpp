@@ -418,11 +418,12 @@ public:
     std::vector<uint8_t> getComponentState(uint32_t componentIndex) const;
     std::vector<uint8_t> getComponentTelemetryState(uint32_t componentIndex);
     InstrumentHistorySnapshot getInstrumentHistorySnapshot(uint32_t componentIndex);
-    uint32_t subscribeInstrumentHistory(uint32_t componentIndex);
+    uint32_t subscribeInstrumentHistory(uint32_t componentIndex, const std::string& captureKey = {});
     InstrumentCaptureView getInstrumentCapture(uint32_t subscriptionId);
     void noteInstrumentHistoryDelivered(uint32_t subscriptionId,uint64_t generation,uint64_t from,uint64_t to);
     bool acknowledgeInstrumentHistory(uint32_t subscriptionId,uint64_t generation,uint64_t to);
     bool unsubscribeInstrumentHistory(uint32_t subscriptionId);
+    bool unsubscribeInstrumentHistory(const std::string& captureKey);
     std::vector<std::vector<uint8_t>> getComponentTelemetryStates(
         const std::vector<uint32_t>& componentIndices,
         const std::vector<uint32_t>& historyChannels = {},

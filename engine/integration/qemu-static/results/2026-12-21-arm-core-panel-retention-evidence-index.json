@@ -1,0 +1,384 @@
+{
+  "entries": [
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\build.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-build.log",
+      "sha256": "dd6b410b495385e97e60b33fce9b2fde494f6150b689ab558aeef7b40011c825"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\compile-test.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-compile-test.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\compile.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-compile.log",
+      "sha256": "c09696ba47ba6e75a33ddd45fcd6dd4e6fa629333eeb9f9346b0a9e1eeb19a96"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\core-binary.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-core-binary.json",
+      "sha256": "76ee72b0c09951fb6d00c66f0d5c41c1d8b93fbf8fd2c9b5da9f227ad77e3b34"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\electricalHistoryFlow-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-electricalHistoryFlow-desktop.log",
+      "sha256": "41097522be33d9d30d05a8850d8e6c8f72c7aabfe3e7d88eed994d8d6be606c7"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\electricalHistoryFlow-shared-host.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-electricalHistoryFlow-shared-host.log",
+      "sha256": "2d9742d8e32e81ce65b33a0fe9000a74b13ead9fe0347adfb92499a440131b85"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\existing-ipc-tests.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-existing-ipc-tests.json",
+      "sha256": "0068cb38b12df4af3e6e88a99cf7de7767b0cfa097e924d0d853702b1657b0f9"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\frontend-binaries.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-frontend-binaries.json",
+      "sha256": "b0a01a48fcc61e8e8118c3e83272089fb3ee45806041d8c3089b8f84ea8a94ae"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\frontend-tests.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-frontend-tests.json",
+      "sha256": "0c42b35cac21e2167cc679ffbc36c6f163da12a8fc303819759a5aaee90f0b7c"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\instrumentHistory-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-instrumentHistory-desktop.log",
+      "sha256": "84aef63a8f6095ce534600282a03690128c5896c02899b3b8427c8d989d8ead0"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\instrumentHistory-shared-host.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-instrumentHistory-shared-host.log",
+      "sha256": "bd2f1aa4606e180244192299811b77511d0ea2381478721b14186177b47f1f3d"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\instrumentRetention-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-instrumentRetention-desktop.log",
+      "sha256": "a06af66a6c2242b3219452ca407f9ac2e6827f714cc3f6057704ef767b7c6804"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\instrumentRetention-shared-host.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-instrumentRetention-shared-host.log",
+      "sha256": "92d923f547f2fdf2857680fcfe2e9aa48164bd85f76f1ca2a89eda381d4671ca"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-core-coreLifecycle.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-core-coreLifecycle.log",
+      "sha256": "dac162687afa275bc69196965de7472b9ff84f5731e55bd8f966a7bdb66c854a"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-ipc-CoreClient.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-ipc-CoreClient.log",
+      "sha256": "25f2c7229d2fb668ee2d762c4bffc1bc40cfb09a6740bf89d0e5db414f466daa"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-lab-SeriesDrainRegistry.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-lab-SeriesDrainRegistry.log",
+      "sha256": "86bdc8146d7f269fbd264b453f5c9773d99d6c29c941f987cab5c6af027fca68"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-lab-SeriesStore.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-lab-SeriesStore.log",
+      "sha256": "0f8611e8825cb137ce7cbacc5c07690f4cdb19adbf4d1a6a7d3b7161bfdac23e"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-ui-webview-electrical-ElectricalHistoryBuffer.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-ui-webview-electrical-ElectricalHistoryBuffer.log",
+      "sha256": "2e93cf918b8d272f5870bcab09371be2cf26a5204ef50914797028e1f759eaf9"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-ui-webview-electrical-electricalWindow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-ui-webview-electrical-electricalWindow.log",
+      "sha256": "0f139578aa4dd1c1f34f8bd17702caed78a09886f167ffdbf567f4a15e07730d"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-ui-webview-scope-ScopeSeriesBuffer.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-ui-webview-scope-ScopeSeriesBuffer.log",
+      "sha256": "b05147d1ec737385eebdc92b49866bde3a34ecbf8c42629083892b4540cc244a"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-ui-webview-scope-scopeWindow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-ui-webview-scope-scopeWindow.log",
+      "sha256": "50de84ea11239b6c8cb5a498a5e54986ec9ad1d6d4d3beb3c1663072e2281297"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-visual-ElectricalHistoryFlow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-visual-ElectricalHistoryFlow.log",
+      "sha256": "31a8fe7e077ce8999f70aa4850ff51b546d2fc3c24827ef02a75078bd22c89bc"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-visual-ElectricalHistorySubscription.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-visual-ElectricalHistorySubscription.log",
+      "sha256": "706c876dffe945ec23b1b7cc39fc6d82c55a5317f25e581b93694ba1726b4705"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-visual-electricalPanels.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-visual-electricalPanels.log",
+      "sha256": "da32afe02cba0ba9dad2192af681554ebad37af45f9dd65aba9b47d0a6dff36f"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-visual-scopePanels.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-visual-scopePanels.log",
+      "sha256": "5f30c4aa5302f5c0cfeb797cbe2f8a0712f786a9740855de9fe9207007fbcd7e"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\js-visual-ScopeSeriesFlow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-js-visual-ScopeSeriesFlow.log",
+      "sha256": "fb22b95b58c83478c0c4ca6393654ed989d16b984b872982019dd464d5235f6c"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\native-binaries.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-native-binaries.json",
+      "sha256": "4a8477d4c0aa6e60993e0b6ccb7a6b626ee67c4da7440723e5e26e201dcfa603"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\native-ctest.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-native-ctest.json",
+      "sha256": "aa7de65eb909fccdfa356e06b73f458357357bf6f5db7e0e83cad2973821f94a"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\native-ctest.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-native-ctest.log",
+      "sha256": "c5fecf56b8800700583b4906bed5d31aafaf8203ffac897e9c20f3e9bd42c553"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\panel-retention-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-panel-retention-desktop.log",
+      "sha256": "6f87fda84732172da6f3b114c5d0f4a709279a343cf19c4ea497ca9330b14812"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\panel-retention-shared-host.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-panel-retention-shared-host.log",
+      "sha256": "dec9744a0bae0a91f0ca65b77a2d8f4544b924367e1361f8ac490b7280c24e9f"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\panel-retention-tests.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-panel-retention-tests.json",
+      "sha256": "6a030915ea1e6ec53dd33b371038efb887a24223122f775ba21db1a622b9e385"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\probe-build.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-probe-build.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\probe.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-probe.log",
+      "sha256": "9b10786963da3d8c664a3df240fb63359596338cfe6263cb01c2f6dfd41c70f9"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\scopeSeries-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-scopeSeries-desktop.log",
+      "sha256": "87e1110074469ab095cc867d5265d5a88dca9c9d759084fd8275e3c6a4c8d545"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-first\\sources.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-first-sources.json",
+      "sha256": "8d34d3cd1b1df7bf287944398bc673c6cb3a770f6606397d52dfecdc4749d91a"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\analysis.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-analysis.log",
+      "sha256": "77f1ff7e3c3cfd3265e1fa92a35ed9557926a9f30ea3e26844d81e9210d93ecf"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\campaign.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-campaign.json",
+      "sha256": "68cfb61462c56139317aeb0e692238bea11640000fc629ed5d3bdbaecb4268c8"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\compile-second.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-compile-second.log",
+      "sha256": "c09696ba47ba6e75a33ddd45fcd6dd4e6fa629333eeb9f9346b0a9e1eeb19a96"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\compile-test-second.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-compile-test-second.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\compile.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-compile.log",
+      "sha256": "b88aeb204402864a1c1cd3706c11958f5ad388c37a05f48c6390ac99ccaac748"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\electricalHistoryFlow-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-electricalHistoryFlow-desktop.log",
+      "sha256": "41097522be33d9d30d05a8850d8e6c8f72c7aabfe3e7d88eed994d8d6be606c7"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\electricalHistoryFlow-shared-host.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-electricalHistoryFlow-shared-host.log",
+      "sha256": "2d9742d8e32e81ce65b33a0fe9000a74b13ead9fe0347adfb92499a440131b85"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\electricalPanelRetention-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-electricalPanelRetention-desktop.log",
+      "sha256": "8a497536d4b1f1886ff2fa79bc69927e4d76733117c89f98fc7c1fa6f6dbf5e0"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\electricalPanelRetention-shared-host.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-electricalPanelRetention-shared-host.log",
+      "sha256": "f0bfce523891e57559a01708205ead6663f44d3e068bb252750a7a39b500e25e"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\frontend-binaries.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-frontend-binaries.json",
+      "sha256": "0da96b4e467d1149d19431f46eeb18fc3d97b7b5c99b7430f3006bbf41dcc5ee"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\frontend-tests.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-frontend-tests.json",
+      "sha256": "b48310303d074906958ca7c0632675232b1fabe9b46ffacecee7c125e9687fb2"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\instrumentHistory-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-instrumentHistory-desktop.log",
+      "sha256": "84aef63a8f6095ce534600282a03690128c5896c02899b3b8427c8d989d8ead0"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\instrumentHistory-shared-host.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-instrumentHistory-shared-host.log",
+      "sha256": "bd2f1aa4606e180244192299811b77511d0ea2381478721b14186177b47f1f3d"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\instrumentRetention-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-instrumentRetention-desktop.log",
+      "sha256": "a06af66a6c2242b3219452ca407f9ac2e6827f714cc3f6057704ef767b7c6804"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\instrumentRetention-shared-host.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-instrumentRetention-shared-host.log",
+      "sha256": "92d923f547f2fdf2857680fcfe2e9aa48164bd85f76f1ca2a89eda381d4671ca"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\ipc-tests.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-ipc-tests.json",
+      "sha256": "826095206ba23432104f0401a1325bd127c389cd1d9ec5d1d3eb882acebe7680"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-core-coreLifecycle.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-core-coreLifecycle.log",
+      "sha256": "dac162687afa275bc69196965de7472b9ff84f5731e55bd8f966a7bdb66c854a"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-ipc-CoreClient.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-ipc-CoreClient.log",
+      "sha256": "25f2c7229d2fb668ee2d762c4bffc1bc40cfb09a6740bf89d0e5db414f466daa"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-lab-SeriesDrainRegistry.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-lab-SeriesDrainRegistry.log",
+      "sha256": "86bdc8146d7f269fbd264b453f5c9773d99d6c29c941f987cab5c6af027fca68"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-lab-SeriesStore.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-lab-SeriesStore.log",
+      "sha256": "0f8611e8825cb137ce7cbacc5c07690f4cdb19adbf4d1a6a7d3b7161bfdac23e"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-ui-webview-electrical-ElectricalHistoryBuffer.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-ui-webview-electrical-ElectricalHistoryBuffer.log",
+      "sha256": "2e93cf918b8d272f5870bcab09371be2cf26a5204ef50914797028e1f759eaf9"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-ui-webview-electrical-electricalWindow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-ui-webview-electrical-electricalWindow.log",
+      "sha256": "0f139578aa4dd1c1f34f8bd17702caed78a09886f167ffdbf567f4a15e07730d"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-ui-webview-scope-ScopeSeriesBuffer.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-ui-webview-scope-ScopeSeriesBuffer.log",
+      "sha256": "b05147d1ec737385eebdc92b49866bde3a34ecbf8c42629083892b4540cc244a"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-ui-webview-scope-scopeWindow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-ui-webview-scope-scopeWindow.log",
+      "sha256": "50de84ea11239b6c8cb5a498a5e54986ec9ad1d6d4d3beb3c1663072e2281297"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-visual-ElectricalHistoryFlow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-visual-ElectricalHistoryFlow.log",
+      "sha256": "31a8fe7e077ce8999f70aa4850ff51b546d2fc3c24827ef02a75078bd22c89bc"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-visual-ElectricalHistorySubscription.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-visual-ElectricalHistorySubscription.log",
+      "sha256": "706c876dffe945ec23b1b7cc39fc6d82c55a5317f25e581b93694ba1726b4705"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-visual-electricalPanels.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-visual-electricalPanels.log",
+      "sha256": "da32afe02cba0ba9dad2192af681554ebad37af45f9dd65aba9b47d0a6dff36f"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-visual-scopePanels.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-visual-scopePanels.log",
+      "sha256": "5f30c4aa5302f5c0cfeb797cbe2f8a0712f786a9740855de9fe9207007fbcd7e"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\js-visual-ScopeSeriesFlow.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-js-visual-ScopeSeriesFlow.log",
+      "sha256": "fb22b95b58c83478c0c4ca6393654ed989d16b984b872982019dd464d5235f6c"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\mixed-driver.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-mixed-driver.log",
+      "sha256": "74591a3ebae304593833fddcc3d394f8d2947db46bcb04321d228779dc786ce7"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\scopeSeries-desktop.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-scopeSeries-desktop.log",
+      "sha256": "87e1110074469ab095cc867d5265d5a88dca9c9d759084fd8275e3c6a4c8d545"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\sources.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-final-sources.json",
+      "sha256": "38328d8a9b09a1ecd9f1111e59b540d33c79cf8127c50af07eeac22193c58fa9"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-negative\\artifacts.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-negative-initial-artifacts.json",
+      "sha256": "4154ac077d60ad2fb4e2459fa74a436053a312f44199cf2caef99baa32052450"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-negative\\run.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-negative-initial-run.json",
+      "sha256": "21ae5a2267117fd292813063c64014813cbc4c86a3e4f588feff19532e2bfc3b"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-negative\\run.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-negative-initial-run.log",
+      "sha256": "19aa6a031b821a0b4776548a0a6aba61b25ff7cdfbe20a884cafa58940cb7723"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-negative-final\\artifacts.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-negative-final-artifacts.json",
+      "sha256": "7c26ecc8177f32c9d5a4ca4c640289517047e6f8470318358f4724e7c9476acc"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-negative-final\\run.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-negative-final-run.json",
+      "sha256": "f2d3a980f0e73ec38a0e1f66f9ae2f433e915cabb1a4625b18e1d281810b4585"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-negative-final\\run.log",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-negative-final-run.log",
+      "sha256": "5b6a5d98ceda129b3339c7dab5a62d4ef2d58f2658d5f77b2e649bfa997ca641"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-mixed.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-mixed.json",
+      "sha256": "153f3e2cad351b59f26da1fd5a2b8ae7afb0c86f9549632a69c57c6a3b76970d"
+    },
+    {
+      "origin": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\panel-retention-final\\campaign.json",
+      "file": "engine/integration/qemu-static/results/2026-12-21-arm-core-panel-retention-campaign.json",
+      "sha256": "68cfb61462c56139317aeb0e692238bea11640000fc629ed5d3bdbaecb4268c8"
+    }
+  ]
+}

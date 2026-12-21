@@ -3,15 +3,17 @@ import type { InstrumentHistoryPayload } from "../ui/webview/messages";
 import type { ElectricalHistoryBatch, ElectricalHistoryReceipt } from "../ui/webview/electrical/historyProtocol";
 
 interface Consumer {
-  read(request: InstrumentHistoryRequest): Promise<InstrumentHistoryChunk>;
+  read(request: InstrumentHistoryRequest): Promise<InstrumentHistoryChunk | undefined>;
   decode(chunk: InstrumentHistoryChunk): InstrumentHistoryPayload | undefined;
   post(batch: ElectricalHistoryBatch): PromiseLike<boolean>;
   error(message: string): void;
   current(): boolean;
   processed?(batch: ElectricalHistoryBatch): void;
+  acknowledge?(generation: number, toSeq: number): Promise<void>;
+  release?(): Promise<void>;
 }
 
-/** A processed Webview receipt advances the read cursor. This is not a native retention ACK. */
+/** Release native credits only after the Webview has stored a validated batch. */
 export class ElectricalHistoryFlow {
   private generation?: number;
   private nextSeq?: number;
@@ -19,13 +21,14 @@ export class ElectricalHistoryFlow {
   private reading = false;
   private disposed = false;
   private failed = false;
-  private pending?: { batch: ElectricalHistoryBatch; more: boolean; posting: boolean };
+  private pending?: { batch: ElectricalHistoryBatch; more: boolean; posting: boolean; confirmed: boolean; acknowledging: boolean };
   private retry?: ReturnType<typeof setTimeout>;
   private readTask?: Promise<void>;
   private freezing = false;
   private frozen?: InstrumentHistoryChunk[];
   private frozenLast?: InstrumentHistoryChunk;
   private freezeTask?: Promise<void>;
+  private closedReported = false;
 
   constructor(readonly captureId: string, private readonly consumer: Consumer, private readonly retryMs = 1000) {}
 
@@ -41,7 +44,7 @@ export class ElectricalHistoryFlow {
     try {
       const request = { generation: this.generation, sinceSeq: this.nextSeq, maxRows: 1024, sealedOnly: true };
       const chunk = this.frozen !== undefined ? this.readFrozen() : await this.consumer.read(request);
-      if (!this.current()) return;
+      if (!this.current() || !chunk) return;
       const same = chunk.generation === this.generation;
       if (chunk.lost !== 0 || !chunk.sealedOnly || !Number.isSafeInteger(chunk.generation) || chunk.generation < 1 ||
           !Number.isSafeInteger(chunk.sealedToSeq) || chunk.sealedToSeq < 0 ||
@@ -54,13 +57,19 @@ export class ElectricalHistoryFlow {
       }
       // Before its first solve the native analyzer has no descriptors. Do not
       // commit that placeholder as a schema for the forthcoming acquisition.
-      if (chunk.kind === "vectorHistory" && chunk.channels === 0 && chunk.fromSeq === chunk.toSeq) return;
-      if (same && chunk.toSeq === this.nextSeq) return;
+      if (chunk.kind === "vectorHistory" && chunk.channels === 0 && chunk.fromSeq === chunk.toSeq) {
+        if (chunk.closed && this.frozen === undefined) this.reportClosed();
+        return;
+      }
+      if (same && chunk.toSeq === this.nextSeq) {
+        if (chunk.closed && this.frozen === undefined) this.reportClosed();
+        return;
+      }
       const payload = this.consumer.decode(chunk);
       if (!payload) throw new Error("Formato de histórico elétrico incompatível");
       const batch: ElectricalHistoryBatch = { type: "historyBatch", captureId: this.captureId, batchId: ++this.batchId,
         generation: chunk.generation, fromSeq: chunk.fromSeq, toSeq: chunk.toSeq, reset: !same, payload };
-      this.pending = { batch, more: chunk.more, posting: false };
+      this.pending = { batch, more: chunk.more, posting: false, confirmed: false, acknowledging: false };
       this.resend();
     } catch (error) {
       if (this.current()) this.consumer.error(error instanceof Error ? error.message : String(error));
@@ -73,10 +82,40 @@ export class ElectricalHistoryFlow {
     const receipt = message as Partial<ElectricalHistoryReceipt>, batch = pending.batch;
     if (receipt.type !== "historyProcessed" || receipt.captureId !== this.captureId || receipt.batchId !== batch.batchId ||
         receipt.generation !== batch.generation || receipt.toSeq !== batch.toSeq) return false;
-    this.cancelRetry();this.generation = batch.generation;this.nextSeq = batch.toSeq;this.pending = undefined;
+    if (pending.confirmed) return false;
+    this.cancelRetry();pending.confirmed = true;
     this.consumer.processed?.(batch);
-    if (pending.more || this.frozen?.length) queueMicrotask(() => { void this.poll(); });
+    if (this.consumer.acknowledge) this.confirm();
+    else this.complete();
     return true;
+  }
+
+  private complete(): void {
+    const pending = this.pending;
+    if (!pending || !this.current()) return;
+    this.generation = pending.batch.generation;this.nextSeq = pending.batch.toSeq;this.pending = undefined;
+    this.cancelRetry();
+    if (pending.more || this.frozen?.length) queueMicrotask(() => { void this.poll(); });
+  }
+
+  private reportClosed(): void {
+    if (this.closedReported) return;
+    this.closedReported = true;
+    this.consumer.error("Captura encerrada. Reabra o instrumento para iniciar outra captura.");
+  }
+
+  private confirm(): void {
+    const pending = this.pending;
+    if (!this.current() || !pending?.confirmed || pending.acknowledging) return;
+    this.cancelRetry();pending.acknowledging = true;
+    Promise.resolve().then(() => this.current() && this.pending === pending
+      ? this.consumer.acknowledge!(pending.batch.generation,pending.batch.toSeq) : undefined)
+      .then(() => { if (this.current() && this.pending === pending) this.complete(); })
+      .catch((error: unknown) => { if (this.current() && this.pending === pending) this.consumer.error(String(error)); })
+      .finally(() => {
+        pending.acknowledging = false;
+        if (this.current() && this.pending === pending) this.scheduleRetry();
+      });
   }
 
   /** Core is stopped. Retain at most its final native ring before component removal.
@@ -100,6 +139,7 @@ export class ElectricalHistoryFlow {
       for (;;) {
         const chunk = await this.consumer.read({ generation, sinceSeq, maxRows: 1024, sealedOnly: true });
         if (!this.current()) return;
+        if (!chunk) { this.frozen = [];break; }
         if (chunk.lost || (generation === chunk.generation && chunk.fromSeq !== sinceSeq)) {
           this.frozen = [];this.frozenLast = chunk;
           this.failed = true;this.consumer.error(`Captura interrompida ao parar: lacuna de ${chunk.lost} amostra(s).`);
@@ -116,34 +156,42 @@ export class ElectricalHistoryFlow {
         }
         generation = chunk.generation;sinceSeq = chunk.toSeq;
       }
+      if (this.frozen !== undefined) await this.consumer.release?.();
     } finally {
       this.freezing = false;
       if (!this.disposed && !this.pending && this.frozen !== undefined) queueMicrotask(() => { void this.poll(); });
     }
   }
 
-  private readFrozen(): InstrumentHistoryChunk {
+  private readFrozen(): InstrumentHistoryChunk | undefined {
     const chunk = this.frozen!.shift();
     if (chunk) return chunk;
-    const last = this.frozenLast!;
+    const last = this.frozenLast;
+    if (!last) return undefined;
     // pollOnce recognizes this unchanged cursor before attempting binary decode.
     return { ...last, fromSeq: last.toSeq, more: false, lost: 0 };
   }
 
   resend(): void {
     const pending = this.pending;
-    if (!this.current() || !pending || pending.posting) return;
+    if (!this.current() || !pending) return;
+    if (pending.confirmed) { this.confirm();return; }
+    if (pending.posting) return;
     this.cancelRetry();pending.posting = true;
     Promise.resolve().then(() => this.current() && this.pending === pending ? this.consumer.post(pending.batch) : false)
       .catch((error: unknown) => { if (this.current()) this.consumer.error(String(error)); })
       .finally(() => {
         pending.posting = false;
-        if (this.current() && this.pending === pending)
-          this.retry = setTimeout(() => { this.retry = undefined;this.resend(); }, this.retryMs);
+        if (this.current() && this.pending === pending && !pending.acknowledging) this.scheduleRetry();
       });
   }
 
-  dispose(): void { this.disposed = true;this.cancelRetry();this.pending = undefined;this.frozen = undefined;this.frozenLast = undefined; }
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;this.cancelRetry();this.pending = undefined;this.frozen = undefined;this.frozenLast = undefined;
+    void this.consumer.release?.();
+  }
   private current(): boolean { return !this.disposed && (this.frozen !== undefined || this.consumer.current()); }
   private cancelRetry(): void { if (this.retry) clearTimeout(this.retry);this.retry = undefined; }
+  private scheduleRetry(): void { this.cancelRetry();this.retry = setTimeout(() => { this.retry = undefined;this.resend(); },this.retryMs); }
 }

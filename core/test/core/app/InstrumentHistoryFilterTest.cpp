@@ -96,6 +96,16 @@ static void retentionCredits() {
     captures.closeAll();
     CHECK(captures.view(pending.id).ready && captures.view(pending.id).closed, "stop closes even empty pending capture");
     captures.unsubscribe(pending.id);
+    const auto keyed=captures.subscribe(4,4,64,[&]{return source.stats;},[&]{return source;},[&]{return now;},false,"stable-key");
+    const auto retry=captures.subscribe(4,4,64,[&]{return source.stats;},[&]{return source;},[&]{return now;},false,"stable-key");
+    CHECK(keyed.id==retry.id && !retry.created && captures.reservedBytes()==64, "lost registration response can be retried by key without a second lease");
+    rejected=false;
+    try {captures.subscribe(5,4,64,[&]{return source.stats;},[&]{return source;},[&]{return now;},false,"stable-key");}
+    catch(const std::invalid_argument&) {rejected=true;}
+    CHECK(rejected, "capture key cannot be rebound to a different component");
+    CHECK(captures.unsubscribe(std::string("stable-key")) && captures.reservedBytes()==0, "key cancellation works without knowing the returned subscription ID");
+    CHECK(!captures.unsubscribe(std::string("stable-key")), "key cancellation retries are idempotent");
+
 }
 
 int main() {

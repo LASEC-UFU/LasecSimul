@@ -1,0 +1,20 @@
+
+CoreClient — testes de IPC
+
+  ✓ Extension inicia Core (mock) e conecta
+  ✓ Handshake compatível passa
+  ✓ Handshake incompatível falha com erro de versão
+  ✓ Timeout retorna erro de requisição
+  ✓ loadMcuFirmware espera a partida lenta do QEMU além do prazo comum de IPC
+  ✓ Shutdown limpa socket e rejeita requisições futuras
+  ✓ Core encerrado inesperadamente rejeita requisições pendentes
+  ✓ Caractere UTF-8 multi-byte cortado entre dois chunks de socket é decodificado corretamente (PC-4)
+  ✓ Debug MCU envia porta GDB e comando resume
+  ✓ canal UART usa lotes com timestamp/status, nunca uma requisição por byte
+  ✓ frame de telemetria preserva assinatura, gerações e decodifica blobs em lote
+  ✓ histórico do Oscope por deltas: envia sinceNs no layout channelHistory e devolve filtered/latestNs
+  ✓ série sem perda exige confirmação explícita por sequência e geração
+  ✓ histórico nativo conserva geração, lacunas e fronteira imutável sem confirmar leitura
+
+Resultado: 14 passaram, 0 falharam
+

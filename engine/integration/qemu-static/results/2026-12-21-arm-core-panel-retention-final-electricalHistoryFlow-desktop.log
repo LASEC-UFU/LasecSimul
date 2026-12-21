@@ -1,0 +1,2 @@
+ELECTRICAL_NATIVE profile=desktop analog=9 digital=9 processedOnly=1 retry=1 finalTail=1 restart=1 values=1 uninitialized=1 retainedAfterRemove=1
+Electrical flow real Core: PASS profile=desktop

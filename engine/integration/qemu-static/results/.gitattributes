@@ -12,3 +12,4 @@
 2026-12-21-arm-core-electrical-panel-*.log -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 2026-12-21-arm-core-consumer-horizon-*.log -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
 2026-12-21-arm-core-native-retention-*.log -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
+2026-12-21-arm-core-panel-retention-*.log -text whitespace=-blank-at-eol,-blank-at-eof,cr-at-eol
