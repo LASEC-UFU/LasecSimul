@@ -21,6 +21,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('qemu','dist','output'):parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--only-one',action='store_true',help='Development baseline only, not full matrix')
+    parser.add_argument('--consumer-fence',action='store_true',help='Hold Core/MCU/FPGA/PLC at two consumer deadlines')
     args=parser.parse_args();dist=args.dist.resolve();dist.mkdir(parents=True,exist_ok=False)
     source_paths=[p for folder in ('core/src','core/include','core/test','test/core')
                   for p in (ROOT/folder).rglob('*') if p.is_file() and p.suffix in ('.cpp','.hpp','.h')]
@@ -58,6 +59,7 @@ def main():
                     LASECSIMUL_MCU_TRANSPORT='VNEXT_B',LASECSIMUL_NETWORK_MODE='disabled',
                     LASECSIMUL_LQEMU_CLOCK=clock,LASECSIMUL_LQEMU_TRACE='1',
                     LASECSIMUL_TEST_MIXED_MCU_RATE=str(factor),LASECSIMUL_TEST_MIXED_MCU_DYNAMIC=str(int(dynamic)),
+                    LASECSIMUL_TEST_CONSUMER_FENCE=str(int(args.consumer_fence)),
                     LASECSIMUL_TEST_MIXED_MCU_ADAPTER=str(adapter),LASECSIMUL_TEST_MIXED_MCU_QEMU=str(qemu),
                     LASECSIMUL_TEST_MIXED_MCU_FIRMWARE=str(elf))
                 run=subprocess.run([str(test)],cwd=ROOT,env=environment,capture_output=True,text=True,timeout=90)
@@ -68,10 +70,18 @@ def main():
                 fiber=(text.count('fibra criada')==text.count('fibra finalizada')==text.count('main thread joined')==1)
                 clock_receipt=f'MCU_MIXED_CLOCK requested={clock} rational={int(clock=="rational")}' in text
                 labels=all(float(rate)==factor and int(change)==int(dynamic) for rate,change,*_ in rows)
+                fences=[dict(zip(('limit','core','guest','grant','commands'),map(int,row))) for row in re.findall(
+                    r'MCU_CONSUMER_FENCE limit=(\d+) core=(\d+) guest=(\d+) grant=(\d+) commands=(\d+) paused=1',text)]
+                fence_ok=(len(fences)==2 and [row['limit'] for row in fences]==[50_000_000,250_000_000] and
+                    all(row['core']==row['limit'] and row['guest']<=row['limit'] and row['grant']<=row['limit'] and
+                        row['commands']==1 for row in fences)) if args.consumer_fence else not fences
+                stops=[dict(t=int(t),now=int(now)) for t,now in re.findall(r'MCU_CONSUMER_STOP t=(\d+) now=(\d+) stopped=1',text)]
+                stop_ok=(stops==[dict(t=805_000_001,now=805_000_001)]) if args.consumer_fence else not stops
                 passed=(run.returncode==0 and 'MCU_MIXED_DONE' in text and len(samples)==8 and
-                        'PULADO:' not in text and fiber and clock_receipt and labels)
+                        'PULADO:' not in text and fiber and clock_receipt and labels and fence_ok and stop_ok)
                 runs.append(dict(clock=clock,factor=factor,dynamic=dynamic,passed=passed,returncode=run.returncode,
-                    fiberLifecycleConfirmed=fiber,clockConfirmed=clock_receipt,samples=samples,stdout=run.stdout,stderr=run.stderr))
+                    fiberLifecycleConfirmed=fiber,clockConfirmed=clock_receipt,consumerFences=fences,consumerStops=stops,
+                    samples=samples,stdout=run.stdout,stderr=run.stderr))
                 print(clock,factor,'dynamic='+str(dynamic),'passed='+str(passed),flush=True)
                 assert passed,text[-6000:]
     except (AssertionError,subprocess.CalledProcessError,subprocess.TimeoutExpired) as error:
@@ -84,7 +94,7 @@ def main():
         archived[str(copy)]=digest
     with zipfile.ZipFile(dist/'sources.zip','w',zipfile.ZIP_DEFLATED) as z:
         for p,data in frozen.items():z.writestr(p.relative_to(ROOT).as_posix(),data)
-    result=dict(passed=failure is None,failure=failure,onlyOne=args.only_one,runs=runs,commands=commands,
+    result=dict(passed=failure is None,failure=failure,onlyOne=args.only_one,consumerFence=args.consumer_fence,runs=runs,commands=commands,
         sourceBindings={p.relative_to(ROOT).as_posix():hashlib.sha256(data).hexdigest() for p,data in frozen.items()},
         sourceArchive=str(dist/'sources.zip'),sourceArchiveSha256=sha(dist/'sources.zip'),
         binaries=archived,binaryOrigins={str(p):digest for p,digest in fixed.items()},firmware=str(elf),firmwareSha256=sha(elf),

@@ -388,7 +388,8 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
                 if (j != k && m_lockstepLimitScratch[j] && groupOf(m_mcuComponentIndices[j]) == group)
                     peersNs = std::min(peersNs, *m_lockstepLimitScratch[j]);
             static_cast<mcu::McuComponent*>(m_componentInstances[m_mcuComponentIndices[k]].get())
-                ->publishLockstepTime(nowNs, nextEventNs, nextHardEventNs, peersNs, scheduleNs);
+                ->publishLockstepTime(nowNs, nextEventNs, nextHardEventNs, peersNs, scheduleNs,
+                                      m_scheduler.consumerAdvanceLimitNs());
         }
         // Um guest parado esperando o Core num instante que o Core ainda não alcança (outro MCU não o provou): os
         // que estão atrás avisam ao passar dele, sem parar. Antes cada um dizia onde estava só nas próprias

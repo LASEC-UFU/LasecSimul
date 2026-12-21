@@ -320,7 +320,11 @@ public:
      * Scheduler::realTimeScheduleNs(), para o QEMU acompanhar o tempo real. */
     void publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uint64_t nextHardEventNs,
                              uint64_t peersProvenNs = UINT64_MAX,
-                             std::optional<uint64_t> scheduleNs = std::nullopt);
+                             std::optional<uint64_t> scheduleNs = std::nullopt,
+                             uint64_t consumerLimitNs = UINT64_MAX);
+    /** Last granted horizon in Core time. A new capture must account for this
+     * outstanding permission before imposing a smaller recording window. */
+    std::optional<uint64_t> lockstepGrantedUntilNs() const;
     /** Lockstep, worker do Scheduler (sem o mutex dele): entrega ou agenda o que o QEMU publicou desde a
      * última vez. Só o que muda um pino ligado ao circuito marca o componente: um aviso do QEMU sozinho não
      * refaz a solução do circuito. Barato quando não há nada novo. */

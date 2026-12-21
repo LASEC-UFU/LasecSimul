@@ -1122,7 +1122,62 @@ void testFlowControlStopsAnOpenSynchronousRun() {
     std::puts("FLOW_SYNCHRONOUS current=30 future=40 target=100 held=1 resumed=1");
 }
 
+void testConsumerDeadlineCapsLargeSynchronousSteps() {
+    Scheduler scheduler(1,[]{return false;});
+    scheduler.configureAdaptiveTimeStep(1000,1,false);scheduler.setMaximumTimeStepNs(1000);
+    uint64_t limit=37;
+    scheduler.setConsumerAdvanceLimitCallback([&]() -> std::optional<uint64_t> {
+        return limit==UINT64_MAX ? std::nullopt : std::optional<uint64_t>(limit);
+    });
+    std::vector<uint64_t> events;
+    for(uint64_t time:{37,38,61,62}) scheduler.scheduleAt(time,[&,time]{events.push_back(scheduler.nowNs());assert(events.back()==time);});
+    scheduler.runUntil(1000);assert(scheduler.nowNs()==37 && (events==std::vector<uint64_t>{37}));
+    scheduler.scheduleAt(37,[&]{events.push_back(37);});
+    scheduler.runUntil(1000);assert(scheduler.nowNs()==37 && events.size()==2);
+    limit=61;scheduler.runUntil(1000);assert(scheduler.nowNs()==61 && events.back()==61);
+    limit=20;scheduler.runUntil(1000);assert(scheduler.nowNs()==61 && events.size()==4);
+    limit=UINT64_MAX;scheduler.runUntil(100);assert(scheduler.nowNs()==100 && events.back()==62);
+    assert(scheduler.consumerAdvanceLimitNs()==UINT64_MAX);
+    std::puts("CONSUMER_SYNC largeStep=1000 first=37 second=61 noRewind=1 sameInstant=1 unbounded=1");
+}
+
+void testConsumerDeadlineHoldsArtifactsAndServesCommands() {
+    for(double rate:{1.0,1.5,2.0,2.5,3.0,0.0}) {
+        std::atomic<uint64_t> limit{0},artifactTime{0};std::atomic<unsigned> drives{0},applied{0},events{0};
+        std::atomic<bool> pending{false};
+        Scheduler scheduler(1,[]{return false;});scheduler.setMaximumTimeStepNs(0);scheduler.setRealTimeRate(rate);
+        scheduler.setConsumerAdvanceLimitCallback([&]{return std::optional<uint64_t>(limit.load());});
+        scheduler.setExactAdvanceLimitCallback([&]{return std::optional<uint64_t>(artifactTime.load());});
+        scheduler.setCommandPendingCallback([&]{return pending.load();});
+        scheduler.setCommandDrainCallback([&]{if(pending.exchange(false)) ++applied;});
+        scheduler.setArtifactPort({[]{},[]{return false;},[](bool){},[]{return false;},[&]{
+            ++drives;artifactTime.store(scheduler.consumerAdvanceLimitNs());scheduler.notifyAdvanceLimitChanged();return true;
+        }});
+        scheduler.scheduleAt(3'000'000,[&]{++events;});scheduler.scheduleAt(6'000'000,[&]{++events;});
+        const auto wait=[&](const auto& ready) {
+            const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+            while(!ready() && std::chrono::steady_clock::now()<until) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            assert(ready());
+        };
+        scheduler.start();wait([&]{return scheduler.flowControlWaiting();});
+        assert(scheduler.nowNs()==0 && drives.load()==0);
+        pending.store(true);scheduler.notifyCommandPending();wait([&]{return applied.load()==1;});
+        limit.store(3'000'000);scheduler.notifyAdvanceLimitChanged();
+        wait([&]{return scheduler.nowNs()==3'000'000 && scheduler.flowControlWaiting();});
+        assert(drives.load()==1 && events.load()==1);
+        scheduler.pause();limit.store(6'000'000);scheduler.notifyAdvanceLimitChanged();
+        pending.store(true);scheduler.notifyCommandPending();wait([&]{return applied.load()==2;});
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        assert(scheduler.nowNs()==3'000'000 && drives.load()==1 && scheduler.isPaused());
+        scheduler.resume();wait([&]{return scheduler.nowNs()==6'000'000 && scheduler.flowControlWaiting();});
+        assert(drives.load()==2 && events.load()==2);scheduler.stop();
+        std::printf("CONSUMER_WORKER rate=%.2f zeroHold=1 grants=2 commands=2 pause=1 stop=1\n",rate);
+    }
+}
+
 int main() {
+    testConsumerDeadlineCapsLargeSynchronousSteps();
+    testConsumerDeadlineHoldsArtifactsAndServesCommands();
     testFlowControlStopsAnOpenSynchronousRun();
     testSpeedChangeInterruptsOldPacingDeadline();
     testTimersMoveInPlace();

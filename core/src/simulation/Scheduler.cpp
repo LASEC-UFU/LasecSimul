@@ -278,6 +278,14 @@ bool Scheduler::artifactAnsweredSoon(uint64_t observedWork, uint64_t observedAdv
     return arrived();
 }
 
+uint64_t Scheduler::refreshConsumerAdvanceLimit() {
+    if(!m_consumerAdvanceLimit) return UINT64_MAX;
+    const auto limit=m_consumerAdvanceLimit();
+    const uint64_t value=limit.value_or(UINT64_MAX);
+    m_consumerAdvanceSnapshotNs.store(value,std::memory_order_release);
+    return value;
+}
+
 void Scheduler::runUntil(uint64_t targetTimeNs) {
     // O callback só roda no caminho síncrono. A worker de start() já o executou antes de publicar
     // m_running=true, garantindo que um novo plano nunca seja publicado durante RUN.
@@ -322,6 +330,11 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
     // ficava na fila, o Core publicava ao QEMU um instante 1 ns antes dele e os dois esperavam um pelo
     // outro para sempre. Só os eventos até o alvo: os que o guest ainda não alcançou esperam por ele.
     while (m_nowNs > stepStartNs || stepStartNs < targetTimeNs || due(targetTimeNs)) {
+        if(m_consumerAdvanceLimit) {
+            const uint64_t limit=refreshConsumerAdvanceLimit();
+            if(limit<targetTimeNs) targetTimeNs=std::max(limit,m_nowNs);
+            if(m_nowNs==stepStartNs && targetTimeNs<=m_nowNs && !due(m_nowNs)) break;
+        }
         if(m_flowControl && !m_flowControl()) {
             targetTimeNs=std::min(targetTimeNs,m_nowNs);
             if(m_nowNs==stepStartNs && !due(m_nowNs)) break;
@@ -517,10 +530,17 @@ void Scheduler::start() {
             // A slow lossless consumer holds time, not the command queue or user pause.
             const auto flowWork=m_workGeneration.load(std::memory_order_acquire);
             const auto flowAdvance=m_advanceLimitGeneration.load(std::memory_order_acquire);
-            const bool flowBlocked=m_flowControl && !m_flowControl();
+            const uint64_t consumerLimit=refreshConsumerAdvanceLimit();
+            const bool consumerBlocked=consumerLimit!=UINT64_MAX && consumerLimit<=nowNs();
+            const bool flowBlocked=consumerBlocked || (m_flowControl && !m_flowControl());
             m_flowControlWaiting.store(flowBlocked,std::memory_order_release);
             if(flowBlocked) {
                 runUntil(nowNs()); // finish same-instant work; never drive a future artifact slice.
+                if(consumerBlocked && m_timeSettled) {
+                    refreshConsumerAdvanceLimit();
+                    m_timeSettled(nowNs(),m_nextEventSnapshotNs.load(std::memory_order_acquire),
+                                  m_nextHardEventSnapshotNs.load(std::memory_order_acquire));
+                }
                 m_workerTimedWait.store(true,std::memory_order_seq_cst);
                 std::unique_lock<std::mutex> lock(m_pacingMutex);
                 m_pacingWake.wait_for(lock,std::chrono::milliseconds(5),[&] {
@@ -588,6 +608,7 @@ void Scheduler::start() {
                                 !(m_commandPending && m_commandPending());
                             const uint64_t idleNowNs = m_nowNs;
                             lock.unlock();
+                            refreshConsumerAdvanceLimit();
                             if (m_timeSettled)
                                 m_timeSettled(idleNowNs, m_nextEventSnapshotNs.load(std::memory_order_acquire),
                                               m_nextHardEventSnapshotNs.load(std::memory_order_acquire));
@@ -664,6 +685,7 @@ void Scheduler::start() {
             // -- nunca pulado -- preserva o comportamento pré-existente do ramo configuredStepNs==0
             // (drena dirty/eventos pendentes mesmo sem avançar o tempo).
             runUntil(targetTimeNs);
+            refreshConsumerAdvanceLimit();
             if (m_timeSettled)
                 m_timeSettled(nowNs(), m_nextEventSnapshotNs.load(std::memory_order_acquire),
                               m_nextHardEventSnapshotNs.load(std::memory_order_acquire));

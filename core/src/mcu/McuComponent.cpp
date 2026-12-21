@@ -271,8 +271,17 @@ double McuComponent::lockstepCpuDilation() const {
     return m_controller.lockstep() ? m_controller.vnextBAttachment().artifactCpuDilation() : 1.0;
 }
 
+std::optional<uint64_t> McuComponent::lockstepGrantedUntilNs() const {
+    std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
+    if(!m_controller.lockstep() || !m_controller.vnextBActive() || m_lockstepPublishedHorizonNs==UINT64_MAX)
+        return std::nullopt;
+    const uint64_t origin=m_qemuTimeOriginNs.load(std::memory_order_relaxed);
+    return m_lockstepPublishedHorizonNs>UINT64_MAX-origin ? UINT64_MAX : origin+m_lockstepPublishedHorizonNs;
+}
+
 void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uint64_t nextHardEventNs,
-                                       uint64_t peersProvenNs, std::optional<uint64_t> scheduleNs) {
+                                       uint64_t peersProvenNs, std::optional<uint64_t> scheduleNs,
+                                       uint64_t consumerLimitNs) {
     if (!m_controller.lockstep()) return;
     std::lock_guard<std::recursive_mutex> lock(m_callbackState->mutex);
     if (!m_controller.vnextBActive() || !m_controller.lockstep()) return;
@@ -331,16 +340,20 @@ void McuComponent::publishLockstepTime(uint64_t nowNs, uint64_t nextEventNs, uin
     const auto toArtifact = [&](uint64_t coreNs) {
         return coreNs == UINT64_MAX ? capNs : std::min(coreNs - originNs, capNs);
     };
-    const uint64_t inputHorizonNs = toArtifact(nextEventNs);
+    // A consumer deadline is a resource bound, independently of IRQs and the
+    // soft-event optimization. It cannot retract time already processed.
+    const uint64_t consumerHorizonNs=consumerLimitNs==UINT64_MAX ? UINT64_MAX :
+        std::max(timeNs,consumerLimitNs>originNs ? consumerLimitNs-originNs : uint64_t{0});
+    const uint64_t inputHorizonNs = std::min(toArtifact(nextEventNs),consumerHorizonNs);
     const uint64_t analogHorizonNs = m_analogHoldsUntilNs == UINT64_MAX ? UINT64_MAX : m_analogHoldsUntilNs - std::min(m_analogHoldsUntilNs, originNs);
     // Sem interrupção armada o guest só para no próximo despertar rígido DELE: antes era o de qualquer MCU da sessão, e
     // cada byte de I2C de uma placa segurava as outras.
     (void)nextHardEventNs;
     // Com uma interrupcao armada, todo evento que pode chegar a uma entrada de MCU; os quietos (ABI 3.12), nao.
     const uint64_t loudNs = std::max(nextEventNs, m_scheduler.nextLoudEventSnapshotNs());
-    const uint64_t horizonNs = toArtifact(!lockstepSoftEventsEnabled() ? nextEventNs
+    const uint64_t horizonNs = std::min(consumerHorizonNs,toArtifact(!lockstepSoftEventsEnabled() ? nextEventNs
                                           : (m_guestInputFlags & LSDN_GUEST_INTERRUPT_ARMED) != 0 ? loudNs
-                                                                                                  : std::max(ownNextHardEventNs(), nextEventNs));
+                                                                                                  : std::max(ownNextHardEventNs(), nextEventNs)));
     if (lockstepTraceEnabled()) ++g_lockstepTrace.cycles;
     if (syncSeq == m_lockstepPublishedSeq && timeNs == m_lockstepPublishedTimeNs &&
         horizonNs == m_lockstepPublishedHorizonNs && inputHorizonNs == m_lockstepPublishedInputHorizonNs &&

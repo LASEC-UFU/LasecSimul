@@ -8891,3 +8891,70 @@ faltam orçamento/armazenamento durável e política explícita de gravação.
 O limite de avanço e os produtores, adesão durante orçamento MCU já concedido,
 cenários mistos com instrumentos ativos, escoamento entre capturas e os
 aceites de taxa sustentada, áudio/DMA, TCG público e licenças continuam abertos.
+
+### 21/12/2026 — teto explícito do consumidor no Core e no MCU
+
+O Scheduler ganhou `setConsumerAdvanceLimitCallback`, separado do limite de
+posição do guest e do pacing. O callback devolve um instante absoluto do Core,
+sem folga de tempo real; `nullopt` deixa o caminho sem esse teto. A checagem
+ocorre também dentro de `runUntil`, antes de escolher o próximo avanço. Um
+passo grande não atravessa o prazo, os eventos do próprio instante continuam
+acessíveis e um limite menor que o tempo já concluído não recua o relógio.
+Em Livre, a restrição continua valendo. Mudanças de crédito acordam a worker
+por `notifyAdvanceLimitChanged`; a espera mantém comandos e pausa acessíveis
+e não tenta recuperar como atraso o tempo de parede gasto retida.
+
+O callback deve ser instalado antes de iniciar a worker. É consultado na
+thread dona, inclusive com o mutex do Scheduler adquirido: deve ler estado
+do consumidor sem bloquear nem reentrar em métodos que tomem esse mutex.
+`consumerAdvanceLimitNs` expõe o último valor consultado para a publicação
+ao artefato. Sem callback instalado, o caminho permanece sem esse limite.
+
+O limite anterior do Core não bastava para restringir a permissão dada ao
+MCU. Além disso, os eventos suaves são deliberadamente excluídos de parte
+do horizonte do guest para evitar sincronização desnecessária. Agora
+`publishLockstepTime` recebe o teto do consumidor separadamente e limita os
+horizontes de execução/entrada publicados, independentemente dessa otimização.
+A conversão usa a origem de tempo do artefato e não retrocede o instante já
+processado. `lockstepGrantedUntilNs` expõe o último horizonte anunciado em
+tempo do Core; **isso não revoga permissões anteriormente concedidas**.
+
+O teste síncrono solicita 1.000 ns e para em 37 ns; outro limite permite
+61 ns, sem executar os eventos posteriores, e o caso de limite passado não
+recua. O controle negativo arquivado remove somente a checagem interna do
+passo: com o mesmo probe, chega a 1.000 ns e retorna falha. A versão normal
+para em 37 ns. Os testes de worker cobrem os seis modos, retenção inicial
+em t=0, dois avanços autorizados, comandos atendidos durante a espera,
+liberação durante pausa sem executar o artefato e Stop sem travamento.
+
+O novo `--consumer-fence` do teste misto mantém MCU/DLL em fibra, FPGA/GHDL e
+CLP reais nos instantes **50 ms e 250 ms**. Em cada ponto confere Core, guest
+e horizonte anunciado, atende uma alteração de propriedade e verifica pausa
+antes de liberar o próximo trecho. Ao final, o firmware é encerrado enquanto
+o Core está retido em **805.000.001 ns**, com limite de dois segundos reais
+para a operação e sem avançar o relógio. Passaram os **14 casos** nos dois
+relógios, seis velocidades e mudanças de taxa, somando **28 retenções e 14
+encerramentos durante retenção**. As **112 amostras** são exatamente iguais
+às da matriz de 14 casos sem teto, executada separadamente.
+
+`arm-core-consumer-horizon-campaign.json` e `analyze_consumer_horizon.py`
+vinculam **962 entradas congeladas**, fontes/artefatos dos controles e
+**47 binários/módulos/HTML arquivados**, além dos artefatos próprios das duas
+matrizes reais. Passaram doze testes CTest e as regressões IPC dos instrumentos
+nos perfis desktop/compartilhado, com os seis casos do Scope. As fontes JS
+permaneceram iguais à campanha anterior; os dois arquivos alterados depois
+do build/teste nativo inicial são somente o fixture misto e seu executor,
+para acrescentar a checagem de encerramento retido. O código de produção
+testado pelo conjunto CTest não mudou entre essas observações. Os cinco
+hashes preservados de produção/aceite continuam iguais.
+
+**Integração ainda necessária:** o teto ainda não está ligado a uma assinatura
+de retenção dos instrumentos nativos; o painel continua confirmando apenas
+seu cursor de leitura. Faltam registro/ACK de créditos, a barreira de adesão
+que considere trabalho já permitido ao MCU, geração/reset dos consumidores
+e tratamento dos lotes de fio que tragam instantes futuros. Os testes do MCU
+usam os prazos alinhados de 50/250 ms; não são aceite geral de quantização
+subciclo, outros transportes, áudio/DMA ou captura nativa sem perda. Também
+não renovam aceite de taxa sustentada, integração TCG pública, promoção do
+executável de produção ou licenças. Esta alteração fornece o teto necessário
+para essa integração, mantendo essas exigências em aberto.

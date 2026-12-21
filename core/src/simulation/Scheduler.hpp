@@ -183,6 +183,15 @@ public:
     void setAdvanceLimitCallback(AdvanceLimitFn callback) { m_advanceLimit = std::move(callback); }
     void setBeforeExecutionCallback(BeforeExecutionFn callback) { m_beforeExecution = std::move(callback); }
     void setExactAdvanceLimitCallback(ExactAdvanceLimitFn callback) { m_exactAdvanceLimit = std::move(callback); }
+    /** Owner-thread consumer deadline, with no pacing lead. Install before start;
+     * changed credits wake the worker through notifyAdvanceLimitChanged(). A
+     * smaller deadline never rewinds completed work or revokes an artifact grant. */
+    void setConsumerAdvanceLimitCallback(ExactAdvanceLimitFn callback) {
+        m_consumerAdvanceLimit = std::move(callback);
+        m_consumerAdvanceSnapshotNs.store(UINT64_MAX,std::memory_order_release);
+        if(m_consumerAdvanceLimit) refreshConsumerAdvanceLimit();
+    }
+    uint64_t consumerAdvanceLimitNs() const { return m_consumerAdvanceSnapshotNs.load(std::memory_order_acquire); }
     void setTimeSettledCallback(TimeSettledFn callback) { m_timeSettled = std::move(callback); }
     /** O QEMU em lockstep, visto pela worker (sem m_mutex). `service` entrega ou agenda o que ele publicou;
      * `news` diz se há algo que service() ainda não viu; `watch(true)` avisa que a worker olha news() antes de
@@ -500,6 +509,9 @@ private:
     CommandPendingFn m_commandPending;
     AdvanceLimitFn m_advanceLimit;
     ExactAdvanceLimitFn m_exactAdvanceLimit;
+    ExactAdvanceLimitFn m_consumerAdvanceLimit;
+    uint64_t refreshConsumerAdvanceLimit();
+    std::atomic<uint64_t> m_consumerAdvanceSnapshotNs{UINT64_MAX};
     TimeSettledFn m_timeSettled;
     ArtifactPort m_artifact;
     // artifactAnsweredSoon(): só a worker mexe.

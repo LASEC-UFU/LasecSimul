@@ -18,6 +18,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -254,6 +255,13 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
             scheduler.configureAdaptiveTimeStep(1'000'000, 1, false);
             scheduler.setMaximumTimeStepNs(1'000'000);
             scheduler.setRealTimeRate(hostRate);
+            const bool consumerFence=mixedMcu && std::getenv("LASECSIMUL_TEST_CONSUMER_FENCE") &&
+                std::string(std::getenv("LASECSIMUL_TEST_CONSUMER_FENCE"))=="1";
+            const auto consumerLimit=std::make_shared<std::atomic<uint64_t>>(50'000'000);
+            if(consumerFence) scheduler.setConsumerAdvanceLimitCallback([consumerLimit] {
+                const uint64_t value=consumerLimit->load(std::memory_order_acquire);
+                return value==UINT64_MAX ? std::optional<uint64_t>{} : std::optional<uint64_t>{value};
+            });
             std::atomic<unsigned> completed{0};
             // Stop/join before local callback state is destroyed on any failure.
             struct StopWorker {
@@ -307,6 +315,31 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 return completed.load(std::memory_order_acquire) >= count;
             };
+            if(consumerFence) {
+                for(const uint64_t limit:{50'000'000ULL,250'000'000ULL}) {
+                    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(20);
+                    while(!(scheduler.flowControlWaiting() && scheduler.nowNs()==limit) &&
+                          std::chrono::steady_clock::now()<deadline)
+                        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                    TEST_CHECK(scheduler.flowControlWaiting() && scheduler.nowNs()==limit);
+                    TEST_CHECK(mcuPtr && mcuPtr->pacingPositionNs().has_value() && mcuPtr->lockstepGrantedUntilNs().has_value());
+                    const uint64_t guest=mcuPtr->pacingPositionNs().value();
+                    const uint64_t grant=mcuPtr->lockstepGrantedUntilNs().value();
+                    TEST_CHECK(guest<=limit && grant<=limit);
+                    const auto commandStart=std::chrono::steady_clock::now();
+                    session.setProperty(sw0,"voltage",PropertyValue{3.3});
+                    TEST_CHECK(std::chrono::steady_clock::now()-commandStart<std::chrono::seconds(2));
+                    scheduler.pause();
+                    consumerLimit->store(limit==50'000'000 ? 250'000'000 : UINT64_MAX,std::memory_order_release);
+                    scheduler.notifyAdvanceLimitChanged();
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                    TEST_CHECK(scheduler.nowNs()==limit && scheduler.isPaused() && mcuPtr->pacingPositionNs().value()<=limit);
+                    std::printf("MCU_CONSUMER_FENCE limit=%llu core=%llu guest=%llu grant=%llu commands=1 paused=1\n",
+                        static_cast<unsigned long long>(limit),static_cast<unsigned long long>(scheduler.nowNs()),
+                        static_cast<unsigned long long>(guest),static_cast<unsigned long long>(grant));
+                    scheduler.resume();
+                }
+            }
             TEST_CHECK(waitFor(4));
             const auto paused = scheduler.nowNs();
             const auto pausedMcu = mcuPtr ? mcuPtr->pacingPositionNs() : std::nullopt;
@@ -324,6 +357,21 @@ std::vector<FpgaPacedSample> testCombinationalAndSequentialAgainstRealScheduler(
                 const char* clock = std::getenv("LASECSIMUL_LQEMU_CLOCK");
                 TEST_CHECK(clock && rational == (std::string(clock) == "rational"));
                 std::printf("MCU_MIXED_CLOCK requested=%s rational=%d\n", clock, rational);
+                if(consumerFence) {
+                    const uint64_t held=scheduler.nowNs();
+                    consumerLimit->store(held,std::memory_order_release);
+                    scheduler.notifyAdvanceLimitChanged();scheduler.resume();
+                    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(2);
+                    while(!scheduler.flowControlWaiting() && std::chrono::steady_clock::now()<deadline)
+                        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                    TEST_CHECK(scheduler.flowControlWaiting() && scheduler.nowNs()==held && mcuPtr->firmwareRunning());
+                    const auto stopStart=std::chrono::steady_clock::now();
+                    session.stopMcuFirmware(*mcuIndex);
+                    TEST_CHECK(std::chrono::steady_clock::now()-stopStart<std::chrono::seconds(2));
+                    TEST_CHECK(!mcuPtr->firmwareRunning() && scheduler.nowNs()==held);
+                    std::printf("MCU_CONSUMER_STOP t=%llu now=%llu stopped=1\n",
+                        static_cast<unsigned long long>(held),static_cast<unsigned long long>(scheduler.nowNs()));
+                } else
                 session.stopMcuFirmware(*mcuIndex);
             }
             scheduler.stop();
