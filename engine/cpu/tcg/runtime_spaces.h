@@ -22,4 +22,7 @@ typedef struct LqTcgMemoryViewStats {
 /* BQL-held diagnostic snapshot of all views, including historical snapshots.
  * The registry hooks must cover every create/destroy in this memory unit. */
 int lq_tcg_memory_view_stats(LqTcgMemoryViewStats *);
+/* Terminal global-region storage release, only after all views are closed.
+ * BQL/original owner required; initial refusal leaves output unchanged. */
+int lq_tcg_retire_global_regions(unsigned *);
 #endif

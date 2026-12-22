@@ -5,3 +5,5 @@ test_tcg_arm_machine.py text eol=lf
 analyze_tcg_arm_machine.py text eol=lf
 memory-live-views.inc text eol=lf
 analyze_tcg_historical_views.py text eol=lf
+physmem-global-regions-retire.inc text eol=lf
+analyze_tcg_global_regions.py text eol=lf

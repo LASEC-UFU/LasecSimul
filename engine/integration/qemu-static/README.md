@@ -1,5 +1,15 @@
 # Perfil estático: substituir a infraestrutura dentro do QEMU
 
+O probe privado `test_tcg_arm_machine.py --retire-regions` inclui a retirada
+dos espaços/vistas e, após parar o runtime, finaliza as regiões globais de
+memória e I/O. `physmem-global-regions-retire.inc` confere os dois objetos
+antes de modificá-los, exige a thread original/BQL, recusa pins QOM e limpa
+os ponteiros globais antes dos dois frees. A composição preserva o physmem
+aceito e congela fontes, dependências e objetos efetivamente ligados.
+`analyze_tcg_global_regions.py` audita a matriz nativa e seus controles
+negativos. Isso ainda não libera máquina, barramento, acelerador ou tipos
+QOM, nem autoriza recriação/unload ou adoção pela DLL pública.
+
 ## Entrada composta para os arquivos sobrepostos
 
 Use `stage_mcu_profile.py <worktree>` para montar, em uma única operação,

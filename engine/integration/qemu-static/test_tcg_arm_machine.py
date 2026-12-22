@@ -9,8 +9,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('library','candidate','build','inventory','preserved','dist','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--retire-spaces',action='store_true')
-    p.add_argument('--control',choices=('normal','ignore-pin','skip-grace','keep-empty','ignore-history','ignore-late-history'),default='normal')
-    a=p.parse_args();assert a.retire_spaces or a.control=='normal'
+    p.add_argument('--retire-regions',action='store_true')
+    p.add_argument('--control',choices=('normal','ignore-pin','skip-grace','keep-empty','ignore-history','ignore-late-history','region-ignore-pin','region-keep-storage'),default='normal')
+    a=p.parse_args();assert not a.control.startswith('region-') or a.retire_regions;a.retire_spaces=a.retire_spaces or a.retire_regions;assert a.retire_spaces or a.control=='normal'
     lib=json.loads(a.library.read_text());candidate=json.loads(a.candidate.read_text());assert lib['passed'] and candidate['passed']
     assert sha(a.candidate)==lib['sourceCandidateSha256'] and sha(lib['dll'])==lib['dllSha256']
     for path,digest in lib['sourceBindings'].items():assert sha(path)==digest,path
@@ -22,7 +23,7 @@ def main():
     fixture=Path(__file__).with_name('tcg-arm-machine-test.c');obj=dist/'machine-test.obj'
     command=list(candidate['commands'][0])
     for flag,value in (('-c',str(fixture.resolve())),('-o',str(obj)),('-MF',str(obj)+'.d'),('-MQ',str(obj))):command[command.index(flag)+1]=value
-    command[1:1]=['-I'+str(Path(__file__).parent.resolve()),'-DLQ_SPACE_RETIRE='+str(int(a.retire_spaces))]
+    command[1:1]=['-I'+str(Path(__file__).parent.resolve()),'-DLQ_SPACE_RETIRE='+str(int(a.retire_spaces)),'-DLQ_REGION_RETIRE='+str(int(a.retire_regions))]
     old_fixture=candidate['commands'][0][candidate['commands'][0].index('-o')+1]
     rsp=Path(next(s[1:] for s in candidate['linkCommand'] if s.startswith('@')))
     objects=shlex.split(rsp.read_text());assert objects.count(old_fixture)==1;objects[objects.index(old_fixture)]=str(obj)
@@ -34,7 +35,7 @@ def main():
     if a.retire_spaces:
         own=ROOT/'engine/cpu/tcg';glue=Path(__file__).with_name('memory-global-space-retire.inc');header=own/'runtime_spaces.h'
         original_glue=glue
-        if a.control!='normal':
+        if a.control not in ('normal','region-ignore-pin','region-keep-storage'):
             text=glue.read_text();before,after={
                 'ignore-pin':('qatomic_load_acquire(&io->ref)==2','true /* deliberately ignore external pin */'),
                 'skip-grace':('if(!qatomic_load_acquire(&state->spaces_done))','if(false /* deliberately skip AS/view grace */)'),
@@ -80,6 +81,18 @@ def main():
         assert objects.count(runtime_old)==1;objects[objects.index(runtime_old)]=str(runtime_obj)
         extra_commands=[memory_command,runtime_command]
         extra_paths=[tracker,view_source,view_copy,original_glue,glue,header,old_core,old_test,test_copy,core_copy,fixture_copy,memory_source,memory_copy,runtime_source,runtime_copy]
+    if a.retire_regions:
+        region_glue=Path(__file__).with_name('physmem-global-regions-retire.inc');region_original=region_glue
+        if a.control.startswith('region-'):
+            before,after={'region-ignore-pin':('qatomic_load_acquire(&OBJECT(region)->ref)==1','true /* deliberately ignore QOM pin */'),'region-keep-storage':('g_free(memory);g_free(io);','/* deliberately leak both caller-owned buffers */')}[a.control]
+            text=region_glue.read_text();assert text.count(before)==1;region_glue=dist/'region-control.inc';region_glue.write_text(text.replace(before,after))
+        phys_command=list(next(c for c in candidate['commands'] if c[c.index('-c')+1].endswith('physmem-composed.c')))
+        phys_original=Path(phys_command[phys_command.index('-c')+1]);phys_old=phys_command[phys_command.index('-o')+1]
+        phys_copy=dist/'physmem-regions.c';phys_obj=dist/'physmem-regions.obj'
+        phys_copy.write_text(phys_original.read_text()+'\n#include "'+region_glue.resolve().as_posix()+'"\n')
+        for flag,value in (('-c',str(phys_copy)),('-o',str(phys_obj)),('-MF',str(phys_obj)+'.d'),('-MQ',str(phys_obj))):phys_command[phys_command.index(flag)+1]=value
+        assert objects.count(phys_old)==1;objects[objects.index(phys_old)]=str(phys_obj)
+        extra_commands.append(phys_command);extra_paths.extend([region_original,region_glue,phys_original,phys_copy])
     new_rsp=dist/'machine.rsp';new_rsp.write_text('\n'.join(shlex.quote(path) for path in objects)+'\n')
     exe=dist/'machine-test.exe';link=list(candidate['linkCommand']);link[link.index('@'+str(rsp))]='@'+str(new_rsp);link[link.index('-o')+1]=str(exe)
     link=[('-Wl,-Map,'+str(dist/'machine-test.map')) if arg.startswith('-Wl,-Map,') else arg for arg in link]
@@ -123,14 +136,14 @@ def main():
         env['LASECSIMUL_LQEMU_CLOCK']=clock;cmd=[str(exe),*candidate['runs'][0]['command'][1:]]
         try:r=subprocess.run(cmd,cwd=a.build,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60);code=r.returncode;out=r.stdout;timed_out=False
         except subprocess.TimeoutExpired as e:code=None;out=e.stdout or b'';timed_out=True
-        expected={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'!value->cache_released || !spaces_history_released','ignore-history':'history_status==-EBUSY','ignore-late-history':'!value->cache_released'}.get(a.control)
+        expected={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'!value->cache_released || !spaces_history_released','ignore-history':'history_status==-EBUSY','ignore-late-history':'!value->cache_released','region-ignore-pin':'lq_tcg_retire_global_regions(&count)==-EBUSY && count==77','region-keep-storage':'qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1'}.get(a.control)
         log=dist/(clock+'.log');log.write_bytes(out)
-        ok=(not timed_out and code!=0 and expected.encode() in out) if expected else code==0 and (b'ARM global spaces: spaces=2' if a.retire_spaces else b'ARM machine roots: observed=1') in out
+        ok=(not timed_out and code!=0 and expected.encode() in out) if expected else code==0 and (b'ARM global regions: freed=2' if a.retire_regions else b'ARM global spaces: spaces=2' if a.retire_spaces else b'ARM machine roots: observed=1') in out
         runs.append(dict(clock=clock,control=a.control,expectedFault=expected,passed=ok,command=cmd,returncode=code,timedOut=timed_out,output=out.decode(errors='replace'),logSha256=sha(log)))
         print(clock,'negative detected' if ok and expected else 'passed' if ok else 'FAILED',flush=True)
     for path,raw in data.items():assert path.read_bytes()==raw,path
     for path,digest in baseline.items():assert sha(path)==digest,path
     for path,digest in protected.items():assert sha(path)==digest,path
-    report=dict(passed=all(r['passed'] for r in runs),control=a.control,dependencyCommands=dependency_commands,headerBindings={str(path):digest for path,digest in dependencies.items()},inventoryInputsVerified=native_verified,runs=runs,commands=commands,sourceBindings=bindings,sourceZipSha256=sha(dist/'prebuild-sources.zip'),objects=baseline,linkedObjects={str((a.build/path).resolve() if not Path(path).is_absolute() else Path(path)):sha(a.build/path if not Path(path).is_absolute() else path) for path in objects},executableSha256=sha(exe),preserved=protected,providerSha256=lib['dllSha256'],retireSpaces=a.retire_spaces,scope='Observe roots and optionally retire global spaces/cache before RCU shutdown; no machine/QOM/type retirement, restart or unload acceptance')
+    report=dict(passed=all(r['passed'] for r in runs),control=a.control,dependencyCommands=dependency_commands,headerBindings={str(path):digest for path,digest in dependencies.items()},inventoryInputsVerified=native_verified,runs=runs,commands=commands,sourceBindings=bindings,sourceZipSha256=sha(dist/'prebuild-sources.zip'),objects=baseline,linkedObjects={str((a.build/path).resolve() if not Path(path).is_absolute() else Path(path)):sha(a.build/path if not Path(path).is_absolute() else path) for path in objects},executableSha256=sha(exe),preserved=protected,providerSha256=lib['dllSha256'],retireSpaces=a.retire_spaces,retireRegions=a.retire_regions,scope='Private global-space retirement before RCU stop and optional global-region disposal after runtime stop; no machine/bus/type retirement, restart or unload acceptance')
     a.output.write_text(json.dumps(report,indent=2)+'\n');return 0 if report['passed'] else 1
 if __name__=='__main__':raise SystemExit(main())

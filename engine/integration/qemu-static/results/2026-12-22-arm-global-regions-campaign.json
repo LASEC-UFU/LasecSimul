@@ -1,0 +1,519 @@
+{
+  "passed": true,
+  "cases": 20,
+  "positiveRetirementCases": 4,
+  "observationCases": 2,
+  "negativeDetections": 14,
+  "scope": "Private native ARM global regions finalized and storage freed after runtime stop and complete global-space/view retirement; machine, bus, accelerator, QOM types, public provider adoption, partial bootstrap, restart/unload and licensing remain open",
+  "campaigns": [
+    {
+      "name": "arm-global-regions-final-observe",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "sourceInputs": 682,
+      "headers": 562,
+      "nativeInventoryChecks": 148,
+      "objects": 457,
+      "sha256": "ccc853ecb7916a6d9144d5dbf4476203db49d63593de7a1c0b90a00ce5784e06",
+      "executableSha256": "63d599e2d927303e7711b71f4dfc08b5b39386e9d56a981fefe9e19400e748dd"
+    },
+    {
+      "name": "arm-global-regions-final-spaces",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "sourceInputs": 733,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "bf956302e4725e6e873d0dd2418a255850769759dbbfd1668bf238ecd29b3a84",
+      "executableSha256": "85b4dc1bd5df6a41ff1d5637dc39fff63642f7dcd5785309ca5c2aa6256c7776"
+    },
+    {
+      "name": "arm-global-regions-final-regions",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "sourceInputs": 767,
+      "headers": 646,
+      "nativeInventoryChecks": 540,
+      "objects": 457,
+      "sha256": "5d6e8415fd7f6bb4b6039900d189c7fd2a31ffaa2f2010581700f0518d3efdd7",
+      "executableSha256": "287284ed1d5abf82be4fc90657712d03d233f36db6d350a7fa68e97f4059fb11"
+    },
+    {
+      "name": "arm-global-regions-final-ignore-pin",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 734,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "46399291c8a2bd8109b635977432d6ebc61a3ebc4cea3fbb7401373a57278cbd",
+      "executableSha256": "deb7f93624361f3580a4dd6205854ca4ebceef5fda216e0e97fe15e1183b076a"
+    },
+    {
+      "name": "arm-global-regions-final-skip-grace",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 734,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "2ed58c3b3575049304eb15d01b0a8529bd1c896a449fd4f0d23cfe3f9f2543f0",
+      "executableSha256": "13688ebfc2353f8c6633f96f0cc62782ce742964c6f623c69d7dd2d0873b5366"
+    },
+    {
+      "name": "arm-global-regions-final-keep-empty",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 734,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "038d6ace67f51bd652bf085a7d648b8935c3019f58a3f41856ac74018f93ff23",
+      "executableSha256": "adfa45e1d3ff481aa74ace87021e98b156026f5329ff17e5359c1b55b6579b1a"
+    },
+    {
+      "name": "arm-global-regions-final-ignore-history",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 734,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "dc2c6d8ed5ea18f8dc1c49a369f0688e262ebb7cc8d23f7c2279379d0b3e904e",
+      "executableSha256": "ed72cb1c3a96040c4936f99fc343100e7e4da469d144303e37f8a751f25c8a8c"
+    },
+    {
+      "name": "arm-global-regions-final-ignore-late-history",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 734,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "39a156bdff04e8e930a51b6e0b2eeaff96cf223e5904f44c2cc5738cbe13abad",
+      "executableSha256": "4a9dee58ece7e774dc88409d46d28b2c52c0bf0c95aadf1e4124a18f7a4d65d3"
+    },
+    {
+      "name": "arm-global-regions-final-region-ignore-pin",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 768,
+      "headers": 646,
+      "nativeInventoryChecks": 540,
+      "objects": 457,
+      "sha256": "c0b8fb6f5a6d79324f71f97dfd1bcdaade92153c0eca57ca16c8d0d44a42e2bf",
+      "executableSha256": "dfd5c7882fc949235a5f9213677facbc4cf7891c182806604d24ba4ade07c9f2"
+    },
+    {
+      "name": "arm-global-regions-final-region-keep-storage",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 768,
+      "headers": 646,
+      "nativeInventoryChecks": 540,
+      "objects": 457,
+      "sha256": "b5ab0b02c9dc1202bc439be2793af14dcad76a4671909d9e6f1ca6a3f1408419",
+      "executableSha256": "88475bb617c31c8c5f62d3362a5e6b44760b19da90c5776dbb7ba64a511feaaf"
+    }
+  ],
+  "proofs": {
+    "observe": [
+      {
+        "regionsRetired": 0,
+        "trackedViewsCreated": null,
+        "trackedViewsDisposed": null,
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 0,
+        "watchedViewsFreed": 0,
+        "machineRetired": false
+      },
+      {
+        "regionsRetired": 0,
+        "trackedViewsCreated": null,
+        "trackedViewsDisposed": null,
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 0,
+        "watchedViewsFreed": 0,
+        "machineRetired": false
+      }
+    ],
+    "spaces": [
+      {
+        "regionsRetired": 0,
+        "trackedViewsCreated": 29,
+        "trackedViewsDisposed": 29,
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 2,
+        "watchedViewsFreed": 2,
+        "machineRetired": false
+      },
+      {
+        "regionsRetired": 0,
+        "trackedViewsCreated": 29,
+        "trackedViewsDisposed": 29,
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 2,
+        "watchedViewsFreed": 2,
+        "machineRetired": false
+      }
+    ],
+    "regions": [
+      {
+        "regionsRetired": 2,
+        "trackedViewsCreated": 29,
+        "trackedViewsDisposed": 29,
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 2,
+        "watchedViewsFreed": 2,
+        "machineRetired": false
+      },
+      {
+        "regionsRetired": 2,
+        "trackedViewsCreated": 29,
+        "trackedViewsDisposed": 29,
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 2,
+        "watchedViewsFreed": 2,
+        "machineRetired": false
+      }
+    ],
+    "ignore-pin": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_global_spaces(&value)==-EBUSY",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_global_spaces(&value)==-EBUSY",
+        "nativeAccepted": false
+      }
+    ],
+    "skip-grace": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete",
+        "nativeAccepted": false
+      }
+    ],
+    "keep-empty": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "!value->cache_released || !spaces_history_released",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "!value->cache_released || !spaces_history_released",
+        "nativeAccepted": false
+      }
+    ],
+    "ignore-history": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "history_status==-EBUSY",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "history_status==-EBUSY",
+        "nativeAccepted": false
+      }
+    ],
+    "ignore-late-history": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "!value->cache_released",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "!value->cache_released",
+        "nativeAccepted": false
+      }
+    ],
+    "region-ignore-pin": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_global_regions(&count)==-EBUSY && count==77",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_global_regions(&count)==-EBUSY && count==77",
+        "nativeAccepted": false
+      }
+    ],
+    "region-keep-storage": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1",
+        "nativeAccepted": false
+      }
+    ]
+  },
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "preserved": {
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+    "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-global-regions-final-observe\\prebuild-sources.zip",
+      "sha256": "a12b75cb8b21bdd10d773ccd7a1d55e2444e5d88db3d50756bb4ce58a15d18bc",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-global-regions-final-spaces\\prebuild-sources.zip",
+      "sha256": "cb890ee9e60d38aeb4851d67f58609e318c1c900c2f71f493054cb94c0a1f1ee",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-global-regions-final-regions\\prebuild-sources.zip",
+      "sha256": "f4c929190fc2dae2babe40a50bdb65efe6887c787e6e5669a12e7f29cf3e1654",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-global-regions-final-ignore-pin\\prebuild-sources.zip",
+      "sha256": "08f783c7934a1067104c367e2a5131ad1674ea69f2e3a29b0dd3101ebcccd89a",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-global-regions-final-skip-grace\\prebuild-sources.zip",
+      "sha256": "f10d77f40d455056da519259fdf8ff1599d7a827415eb215dc9a18043f812737",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-global-regions-final-keep-empty\\prebuild-sources.zip",
+      "sha256": "8030e4dc300600676d3e59ec309c41d56eb25521c95037c55300ebbe67bfc087",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-global-regions-final-ignore-history\\prebuild-sources.zip",
+      "sha256": "2c8bcf5aabb495fc6c67b97363499678e179d554ff69222fd4366e44fbba23a7",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-global-regions-final-ignore-late-history\\prebuild-sources.zip",
+      "sha256": "6ec6a9b1b0a52dc477010e643570b7a85a6b3176ce5e37449a01190d953c0f7d",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-global-regions-final-region-ignore-pin\\prebuild-sources.zip",
+      "sha256": "bacedcaafe10294d0934d304a7207cb6a418cc4bdaf660ed2615a362f965a1cf",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-global-regions-final-region-keep-storage\\prebuild-sources.zip",
+      "sha256": "4359e86a0ceb1b3664787d55d726b4d999ea4d8ef97c50768aa69776bf94db65",
+      "distributed": false
+    }
+  ],
+  "headerInputs": 706,
+  "experimentsAccepted": false,
+  "evidence": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-22-arm-global-regions-evidence.zip",
+    "sha256": "1b5a57434b63012160109dd7fdb6e7ba7c3506a6c3ef0f7afe4990d38eeae837",
+    "members": 161
+  }
+}

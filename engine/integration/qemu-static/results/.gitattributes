@@ -20,3 +20,4 @@
 2026-12-22-arm-global-spaces-* -text whitespace=cr-at-eol
 .gitattributes text eol=lf
 2026-12-22-arm-historical-views-* -text whitespace=cr-at-eol
+2026-12-22-arm-global-regions-* -text whitespace=cr-at-eol

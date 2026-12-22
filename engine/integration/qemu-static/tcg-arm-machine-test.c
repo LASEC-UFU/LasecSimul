@@ -21,6 +21,9 @@ static FlatView *spaces_empty,*spaces_io,*spaces_late_pin,*spaces_history_late;
 static LqTcgGlobalSpaces spaces_progress;
 static void machine_spaces_live(void){
     LqTcgGlobalSpaces value,saved;memset(&value,0x5a,sizeof(value));memcpy(&saved,&value,sizeof(value));
+    #if LQ_REGION_RETIRE
+    unsigned count=77;bql_lock();CHECK(lq_tcg_retire_global_regions(&count)==-EBUSY && count==77);bql_unlock();
+    #endif
     bql_lock();CHECK(lq_tcg_retire_global_spaces(&value)==-EBUSY && !memcmp(&value,&saved,sizeof(value)));bql_unlock();
 }
 static void *machine_spaces_foreign(void *unused){
@@ -98,6 +101,31 @@ static void machine_spaces_complete(void){
     puts("ARM global spaces: spaces=2 watchedViews=2 names=2 active=refused listener=refused pin=refused latePin=retained reader=RCU cache=freed repeat=1");
 }
 #endif
+#if LQ_REGION_RETIRE
+static void *regions_foreign(void *unused){
+    unsigned count=77;bql_lock();CHECK(lq_tcg_retire_global_regions(&count)==-EPERM && count==77);bql_unlock();return NULL;
+}
+static void machine_regions_complete(void){
+    unsigned count=77;CHECK(lq_tcg_retire_global_regions(NULL)==-EINVAL);
+    CHECK(lq_tcg_retire_global_regions(&count)==-EPERM && count==77);
+    QemuThread thread;qemu_thread_create(&thread,"regions-foreign",regions_foreign,NULL,QEMU_THREAD_JOINABLE);qemu_thread_join(&thread);
+    bql_lock();MemoryRegion *regions[2]={get_system_memory(),get_system_io()};
+    for(unsigned i=0;i<2;++i){
+        Object *parent=OBJECT(regions[i])->parent;object_ref(OBJECT(regions[i]));
+        CHECK(lq_tcg_retire_global_regions(&count)==-EBUSY && count==77);
+        CHECK(get_system_memory()==regions[0] && get_system_io()==regions[1]);
+        CHECK(OBJECT(regions[i])->parent==parent && qatomic_read(&OBJECT(regions[i])->ref)==2);
+        object_unref(OBJECT(regions[i]));
+        qatomic_set(&watched_free[14+i],(uintptr_t)regions[i]);qatomic_set(&observed_free[14+i],0);
+    }
+    CHECK(lq_tcg_retire_global_regions(&count)==0 && count==2);
+    CHECK(!get_system_memory() && !get_system_io());
+    CHECK(qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1);
+    CHECK(lq_tcg_retire_global_regions(&count)==0 && count==2);
+    LqTcgMemoryViewStats stats={0};CHECK(!lq_tcg_memory_view_stats(&stats) && stats.closed && !stats.live && stats.created==stats.disposed);
+    bql_unlock();puts("ARM global regions: freed=2 globals=null pin=refused owner=checked repeat=1 views=closed");
+}
+#endif
 static int machine_tree(Object *object,void *opaque){
     unsigned depth=*(unsigned *)opaque;
     printf("MACHINE_NODE depth=%u type=%s refs=%d\n",depth,object_get_typename(object),qatomic_load_acquire(&object->ref));
@@ -107,6 +135,9 @@ int main(int argc,char **argv){
     int status=machine_baseline_main(argc,argv);if(status)return status;
     #if LQ_SPACE_RETIRE
     machine_spaces_complete();
+    #endif
+    #if LQ_REGION_RETIRE
+    machine_regions_complete();
     #endif
     bql_lock();CHECK(!current_cpu && !first_cpu && lq_tcg_runtime_closing() && !lq_tcg_runtime_live_graphs());
     CHECK(current_machine);unsigned depth=0;machine_tree(OBJECT(current_machine),&depth);

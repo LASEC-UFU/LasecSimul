@@ -1,5 +1,41 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Etapas 4/8: liberação das regiões globais de memória e I/O (22/12/2026)
+
+**[C]** A composição experimental agora finaliza os dois objetos QOM das
+regiões globais e libera seus buffers, alocados pelo bootstrap. A operação
+exige BQL, a thread proprietária original e o encerramento completo de todas
+as vistas. Antes de alterar qualquer objeto, confere as duas regiões: posse
+pelo contêiner esperado, referência QOM única e ausência de sub-regiões,
+aliases, RAM, eventos e intervalos de coalescência. Uma referência externa
+em qualquer região recusa a operação inteira, preservando saída e estado.
+Os ponteiros globais são limpos antes da liberação do armazenamento.
+
+**[M]** O ensaio executa a liberação depois da parada real do runtime. Confere
+os dois frees no allocator, ponteiros nulos, repetição idempotente e registro
+de vistas ainda fechado e vazio. Também verifica recusa durante execução,
+sem BQL, em outra thread e com pin QOM em cada uma das regiões. A composição
+preserva as modificações de physmem usadas pelo espaço de endereços da CPU.
+
+**[M] Evidência:** `2026-12-22-arm-global-regions-campaign.json` e seu
+`-evidence.zip` registram a matriz nos relógios legado e racional: **20 casos**,
+com duas observações, quatro retiradas corretas (espaços e espaços/regiões) e
+14 detecções de controles negativos. Os novos controles omitem o gate de
+referência QOM ou os frees do armazenamento. O positivo congela **767 entradas**,
+liga **457 objetos** e recompila somente quatro unidades com `-Werror`.
+As **29 vistas criadas/destruídas** e os timestamps MMIO **250/312/812/875 ns**
+permanecem iguais. A árvore observada passa de sete para cinco objetos,
+mantendo máquina, três contêineres e barramento. DLL, objetos base e cinco
+artefatos protegidos seguem inalterados.
+
+**Limites:** ainda é uma composição privada de teste, sem alteração da DLL
+provedora. Máquina, três contêineres, barramento padrão, acelerador e tipos
+QOM continuam alocados. O barramento possui uma premissa nativa de vida
+permanente que precisa ser tratada antes de liberar a máquina. Bootstrap
+parcial, adoção pública, recriação/unload e auditoria de licenças continuam
+pendentes. As velocidades configuradas e o modo Livre seguem sendo requisitos
+globais do simulador; este avanço de lifecycle não mede throughput sustentado.
+
 ## Etapas 4/8: posse de vistas históricas no encerramento (22/12/2026)
 
 **[C]** `memory-live-views.inc` registra cada FlatView construída e retirada
