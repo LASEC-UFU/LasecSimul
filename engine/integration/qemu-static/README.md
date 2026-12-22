@@ -1,5 +1,14 @@
 # Perfil estático: substituir a infraestrutura dentro do QEMU
 
+`--retire-reset-root` usa a implementação própria `reset-container-owned.c`
+e encerra o singleton de reset após retirar a máquina. O callback nativo
+de ROM só é removido com lista vazia, identidade/inscrição exatas e sem
+pins, filhos ou reset ativo. A raiz e o callback são liberados; o array é
+devolvido à GLib. A fixture confere a ordem dos callbacks, reset recursivo,
+referências emprestadas e bloqueio de chamadas tardias. O auditor
+`analyze_tcg_reset_root.py` mantém esse aceite separado de adoção pública,
+limpeza das demais raízes/tipos e recriação/unload.
+
 `test_tcg_arm_machine.py --retire-machine` acrescenta a retirada terminal da
 máquina privada, três contêineres, barramento padrão e acelerador, após a
 conclusão de RCU/TCG e a liberação das regiões. Confere todas as referências

@@ -3,6 +3,9 @@
 #include "runtime_spaces.h"
 #if LQ_MACHINE_RETIRE
 #include "runtime_machine.h"
+#if LQ_RESET_ROOT_RETIRE
+#include "runtime_reset.h"
+#endif
 #endif
 #if LQ_SPACE_RETIRE
 static void machine_spaces_live(void);
@@ -24,6 +27,9 @@ static FlatView *spaces_empty,*spaces_io,*spaces_late_pin,*spaces_history_late;
 static LqTcgGlobalSpaces spaces_progress;
 static void machine_spaces_live(void){
     LqTcgGlobalSpaces value,saved;memset(&value,0x5a,sizeof(value));memcpy(&saved,&value,sizeof(value));
+    #if LQ_RESET_ROOT_RETIRE
+    unsigned reset_roots=77;bql_lock();CHECK(lq_tcg_retire_reset_root(&reset_roots)==-EBUSY && reset_roots==77);bql_unlock();
+    #endif
     #if LQ_MACHINE_RETIRE
     unsigned machines=77;bql_lock();CHECK(lq_tcg_retire_machine(&machines)==-EBUSY && machines==77);bql_unlock();
     #endif
@@ -134,6 +140,9 @@ static void machine_regions_complete(void){
 #endif
 #if LQ_MACHINE_RETIRE
 #include "tcg-arm-machine-retire-test.inc"
+#if LQ_RESET_ROOT_RETIRE
+#include "tcg-arm-reset-root-test.inc"
+#endif
 #endif
 static int machine_tree(Object *object,void *opaque){
     unsigned depth=*(unsigned *)opaque;
@@ -146,6 +155,9 @@ int main(int argc,char **argv){
     machine_spaces_complete();
     #endif
     #if LQ_REGION_RETIRE
+    #if LQ_RESET_ROOT_RETIRE
+    unsigned reset_roots=77;bql_lock();CHECK(lq_tcg_retire_reset_root(&reset_roots)==-EBUSY && reset_roots==77);bql_unlock();
+    #endif
     #if LQ_MACHINE_RETIRE
     unsigned machines=77;bql_lock();CHECK(lq_tcg_retire_machine(&machines)==-EBUSY && machines==77);bql_unlock();
     #endif
@@ -163,6 +175,9 @@ int main(int argc,char **argv){
     bql_unlock();
     #if LQ_MACHINE_RETIRE
     machine_retirement_complete();
+    #if LQ_RESET_ROOT_RETIRE
+    reset_root_complete();
+    #endif
     #else
     puts("ARM machine roots: observed=1 runtimeStopped=1 release=not-attempted");
     #endif

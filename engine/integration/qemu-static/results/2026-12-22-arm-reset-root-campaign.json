@@ -1,0 +1,525 @@
+{
+  "passed": true,
+  "cases": 20,
+  "positiveRetirementCases": 4,
+  "observationCases": 2,
+  "negativeDetections": 14,
+  "scope": "Private native ARM owned reset-container borrowed entries, recursive reset propagation and legacy order; terminal ROM legacy-handler and reset-root QOM frees and actual GLib array-release call after machine retirement, with late reset refusal; other QOM/GLib roots/types, public provider adoption, partial bootstrap, restart/unload and licensing remain open",
+  "campaigns": [
+    {
+      "name": "arm-reset-root-final-observe",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "sourceInputs": 682,
+      "headers": 562,
+      "nativeInventoryChecks": 148,
+      "objects": 457,
+      "sha256": "6b7576c8f45a5e516a30f966bbf0f05cf22f9a88bb0925344ffba36331aee6c3",
+      "executableSha256": "1809923849c11839411610de0e9298a42af354e42f0b47e295ad5f8024478f24"
+    },
+    {
+      "name": "arm-reset-root-final-machine",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "sourceInputs": 804,
+      "headers": 679,
+      "nativeInventoryChecks": 851,
+      "objects": 457,
+      "sha256": "1e93a924e6f95bc3b3e60d50ec994efea933eee7d505fe2e4c4802572837b71c",
+      "executableSha256": "b651dfab6ca2a326cd754dc5f9eeedbd444a25f5cd347f986c7f71fa30a41919"
+    },
+    {
+      "name": "arm-reset-root-final-reset-root",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "sourceInputs": 829,
+      "headers": 701,
+      "nativeInventoryChecks": 1015,
+      "objects": 457,
+      "sha256": "be986063684c8418cf03505253cfc36f847d207cdc912ccad7552b27dba344d2",
+      "executableSha256": "194f0b84eba68429b50c66eda04ee6794957f577027d6d4469d75388838fbdb8"
+    },
+    {
+      "name": "arm-reset-root-final-reset-ignore-pin",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 830,
+      "headers": 701,
+      "nativeInventoryChecks": 1015,
+      "objects": 457,
+      "sha256": "6279c390196f526e48398af0278b83fee34284486459ef28daaa2ef2919f5330",
+      "executableSha256": "f93d13306a139c9407ded0f5a5394f5a2d4262e2b6b795444e7241f4de5cb241"
+    },
+    {
+      "name": "arm-reset-root-final-reset-ignore-entry",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 830,
+      "headers": 701,
+      "nativeInventoryChecks": 1015,
+      "objects": 457,
+      "sha256": "f9068955f6106f5d34059671a2973b8334c243cdf76d04e33616838f66701727",
+      "executableSha256": "89eaf44704db5786440ed64a72c058321f95a53376321df8953b3cb10a96776e"
+    },
+    {
+      "name": "arm-reset-root-final-reset-keep-array",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 829,
+      "headers": 701,
+      "nativeInventoryChecks": 1015,
+      "objects": 457,
+      "sha256": "a8c24bc4eff4a462747b0f2fe458399eab207bd887e163e325c5c5660be7d2fd",
+      "executableSha256": "6e3eb0b75df4f91698e30f085118b0c0531c6425af2bfbcaa791142b2eaa9d12"
+    },
+    {
+      "name": "arm-reset-root-final-reset-keep-root",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 830,
+      "headers": 701,
+      "nativeInventoryChecks": 1015,
+      "objects": 457,
+      "sha256": "f64068019679bc3ff55fed0dfbedceaeac9650689047daf451fa4a75bd5a32d4",
+      "executableSha256": "1813062355cbbb46e0ebd9f3c7acbaec3c5823e4d87b418e10d9c991425f7371"
+    },
+    {
+      "name": "arm-reset-root-final-reset-probe-late-reset",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 829,
+      "headers": 701,
+      "nativeInventoryChecks": 1015,
+      "objects": 457,
+      "sha256": "af40b0a867f490cbe415f6cf51c27becab40c62fef7c99f9e9e355d89405c67e",
+      "executableSha256": "74b017337571b3b273655ef638fd1fb23664133ef60e40abbc9875f4218ddfdd"
+    },
+    {
+      "name": "arm-reset-root-final-reset-ignore-rom-pin",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 830,
+      "headers": 701,
+      "nativeInventoryChecks": 1015,
+      "objects": 457,
+      "sha256": "6a30725ba5f8670b53d3f0b23b2a7726176132b03504f558cd66b09bfe719590",
+      "executableSha256": "7cd2b89b7cc6c1fc0216c97527b84d2b936999a28ebb88fde804500855bf6c22"
+    },
+    {
+      "name": "arm-reset-root-final-reset-keep-rom-handler",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 830,
+      "headers": 701,
+      "nativeInventoryChecks": 1015,
+      "objects": 457,
+      "sha256": "3cd7953c78ed72b0e3291aa73e1e4f2185f58d81c8b6420ec2b0e7fa52eb5be4",
+      "executableSha256": "e02bb4f01b11a30185fb07166df011d64bd075fd529fb8e485a5fc9535a6a6a4"
+    }
+  ],
+  "proofs": {
+    "observe": [
+      {
+        "regionsRetired": 0,
+        "trackedViewsCreated": null,
+        "trackedViewsDisposed": null,
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 0,
+        "watchedViewsFreed": 0,
+        "machineRetired": false,
+        "resetRootRetired": false
+      },
+      {
+        "regionsRetired": 0,
+        "trackedViewsCreated": null,
+        "trackedViewsDisposed": null,
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 0,
+        "watchedViewsFreed": 0,
+        "machineRetired": false,
+        "resetRootRetired": false
+      }
+    ],
+    "machine": [
+      {
+        "regionsRetired": 2,
+        "trackedViewsCreated": 29,
+        "trackedViewsDisposed": 29,
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 2,
+        "watchedViewsFreed": 2,
+        "machineRetired": true,
+        "resetRootRetired": false
+      },
+      {
+        "regionsRetired": 2,
+        "trackedViewsCreated": 29,
+        "trackedViewsDisposed": 29,
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 2,
+        "watchedViewsFreed": 2,
+        "machineRetired": true,
+        "resetRootRetired": false
+      }
+    ],
+    "reset-root": [
+      {
+        "regionsRetired": 2,
+        "trackedViewsCreated": 29,
+        "trackedViewsDisposed": 29,
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 2,
+        "watchedViewsFreed": 2,
+        "machineRetired": true,
+        "resetRootRetired": true
+      },
+      {
+        "regionsRetired": 2,
+        "trackedViewsCreated": 29,
+        "trackedViewsDisposed": 29,
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 2,
+        "watchedViewsFreed": 2,
+        "machineRetired": true,
+        "resetRootRetired": true
+      }
+    ],
+    "reset-ignore-pin": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_reset_root(&count)==-EBUSY && count==77",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_reset_root(&count)==-EBUSY && count==77",
+        "nativeAccepted": false
+      }
+    ],
+    "reset-ignore-entry": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_reset_root(&count)==-EBUSY && count==77",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_reset_root(&count)==-EBUSY && count==77",
+        "nativeAccepted": false
+      }
+    ],
+    "reset-keep-array": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "reset_array_releases==1",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "reset_array_releases==1",
+        "nativeAccepted": false
+      }
+    ],
+    "reset-keep-root": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "qatomic_read(&observed_free[6])==1",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "qatomic_read(&observed_free[6])==1",
+        "nativeAccepted": false
+      }
+    ],
+    "reset-probe-late-reset": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "!lq_reset_root_terminal",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "!lq_reset_root_terminal",
+        "nativeAccepted": false
+      }
+    ],
+    "reset-ignore-rom-pin": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_reset_root(&count)==-EBUSY && count==77",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_reset_root(&count)==-EBUSY && count==77",
+        "nativeAccepted": false
+      }
+    ],
+    "reset-keep-rom-handler": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "qatomic_read(&observed_free[7])==1",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "qatomic_read(&observed_free[7])==1",
+        "nativeAccepted": false
+      }
+    ]
+  },
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "preserved": {
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+    "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-reset-root-final-observe\\prebuild-sources.zip",
+      "sha256": "2b78b76d54e7132fa58a4290ac98214228dbb20e36c6d9daeda102c685711455",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-reset-root-final-machine\\prebuild-sources.zip",
+      "sha256": "29ddcf7f7cee96ca1bb3b719445a0fbafb29abbb7cc16c30c26f495775e89417",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-reset-root-final-reset-root\\prebuild-sources.zip",
+      "sha256": "386437c7c7ee964a62074e5f2e363d1b85485f43530a473654d05272a9247b93",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-reset-root-final-reset-ignore-pin\\prebuild-sources.zip",
+      "sha256": "c7afe0a53321da3f5d982f483a429b3365676e9b95ec77756047bae5a35cc744",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-reset-root-final-reset-ignore-entry\\prebuild-sources.zip",
+      "sha256": "ebc79d719a57cea92854d0d7ef266384efbd586e30c4de2f9b62273b9658bbf2",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-reset-root-final-reset-keep-array\\prebuild-sources.zip",
+      "sha256": "26345cc02f07d19ec79f173fbbd4a944af846b7845aaa2b03a831d8729e71a83",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-reset-root-final-reset-keep-root\\prebuild-sources.zip",
+      "sha256": "6e7fa689537d2ff6778cedd8356fdb22f04eaad238d515c66ec7fb38adfe1d88",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-reset-root-final-reset-probe-late-reset\\prebuild-sources.zip",
+      "sha256": "0b11daeb9de6e0752f99fc63b863c90b97c68847ffa0ac6adefa8e89efb5ff39",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-reset-root-final-reset-ignore-rom-pin\\prebuild-sources.zip",
+      "sha256": "691079374f198ae354ea88487d7f3685572c952ea773d0fb8532f6e7403e4775",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-reset-root-final-reset-keep-rom-handler\\prebuild-sources.zip",
+      "sha256": "8fd828087d7c400c6dd89c80fb3ccf6ac270cd5c8d53f238066cd6e3ea4722e0",
+      "distributed": false
+    }
+  ],
+  "headerInputs": 819,
+  "experimentsAccepted": false,
+  "evidence": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-22-arm-reset-root-evidence.zip",
+    "sha256": "6f9dd8daf7a017772e20e7981dcbf444630cad8ebb9d35abd78a7f62add95211",
+    "members": 382
+  }
+}

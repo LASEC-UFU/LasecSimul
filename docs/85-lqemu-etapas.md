@@ -1,5 +1,56 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Etapas 4/8: coleção própria de reset e retirada da raiz global (22/12/2026)
+
+**[C]** `reset-container-owned.c` substitui a pequena unidade nativa da
+coleção de reset na composição experimental. Preserva a interface Resettable,
+ordem de visita e referências emprestadas, mas agora libera o array na
+finalização. A raiz global tem accessor terminal próprio: seu fechamento
+limpa o ponteiro e impede que um reset tardio recrie o singleton.
+
+**[M]** O primeiro ensaio de execução encontrou uma inscrição restante após
+liberar a máquina. A inspeção identificou o callback nativo `rom_reset`,
+registrado mesmo com a lista de imagens vazia. Ele não é descartado como um
+handler desconhecido: a composição de loader confere identidade, inscrição
+única, lista de ROMs vazia, ausência de firmware configurado, referência QOM
+única, ausência de filhos e estado de reset inativo antes de autorizar sua
+remoção. ROMs carregadas ou configuração de firmware continuam fora desse
+caminho de retirada. O bloqueio descoberto e os builds preliminares ficam
+preservados sem aceite de execução.
+
+**[C]** `--retire-reset-root` inclui o shutdown anterior e a retirada da
+máquina. Só então o novo preflight permite liberar a raiz e o objeto do
+callback de ROM. Exige BQL/thread original, referências únicas, nenhuma
+inscrição adicional, filho QOM ou reset ativo. Recusas mantêm saída e estado.
+A coleção não assume posse dos objetos registrados. A liberação do array
+usa a função real da GLib; o ensaio intercepta essa chamada e confirma
+separadamente os dois frees QOM pelo allocator.
+
+**[M]** A fixture verifica propagação recursiva de reset, preservação das
+referências emprestadas e ordem real dos handlers legados: **1/2/1** antes
+de remover uma duplicata e **1/2** depois. A busca nativa remove a última
+correspondência de função/opaque. Também testa pins na raiz e no callback,
+reset ativo em cada um, filhos inesperados, thread incorreta, ausência de
+BQL, repetição idempotente e recusa de reset depois do fechamento terminal.
+
+**[M] Evidência:** `2026-12-22-arm-reset-root-campaign.json` e seu
+`-evidence.zip` auditam **20 casos** nos relógios legado e racional: duas
+observações, quatro retiradas corretas (máquina e máquina/raiz de reset) e
+14 detecções de controles negativos. Eles omitem os gates de referência da
+raiz/callback ou de handlers adicionais, a liberação do array, da raiz ou do
+callback, além de tentar um reset após o fechamento. O positivo congela
+**829 entradas**, liga **457 objetos** e recompila **11 unidades** com
+`-Werror`. Os timestamps MMIO permanecem **250/312/812/875 ns**; DLL, objetos
+base e cinco artefatos protegidos continuam iguais. A matriz usa dois
+processos independentes em paralelo. Os ensaios que falharam e a descoberta
+do handler de ROM ficam separados dos casos aceitos.
+
+**Limites:** ainda é uma composição privada do bootstrap bem-sucedido,
+sem promover a DLL pública nem encerrar a auditoria de licenças. Outras
+raízes QOM/GLib, tabela de tipos, registros globais restantes, bootstrap
+parcial, adoção pública e recriação/unload seguem pendentes. O avanço não
+constitui medição de throughput nas velocidades configuradas ou no modo Livre.
+
 ## Etapas 4/8: retirada terminal da máquina, barramento e acelerador (22/12/2026)
 
 **[C]** O probe privado inclui `--retire-machine`, que exige a conclusão real
