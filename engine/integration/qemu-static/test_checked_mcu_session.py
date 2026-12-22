@@ -14,7 +14,9 @@ def main():
     p.add_argument('--stm32-dma',action='store_true')
     p.add_argument('--usart-dma',action='store_true')
     p.add_argument('--dma-burst',action='store_true')
+    p.add_argument('--usart-burst',action='store_true')
     p.add_argument('--smoke',action='store_true');p.add_argument('--files',action='store_true');p.add_argument('--stm32-gpio',action='store_true');p.add_argument('--stm32-exti',action='store_true');p.add_argument('--stm32-rcc',action='store_true');p.add_argument('--cpu-frequency',action='store_true');p.add_argument('--stm32-clock',action='store_true');p.add_argument('--stm32-timer',action='store_true');p.add_argument('--stm32-pwm',action='store_true');p.add_argument('--stm32-capture',action='store_true');p.add_argument('--stm32-center',action='store_true');p.add_argument('--stm32-slave',action='store_true');p.add_argument('--stm32-etr',action='store_true');p.add_argument('--stm32-linked',action='store_true');p.add_argument('--tick-oracle',type=Path);a=p.parse_args()
+    if a.usart_burst:a.dma_burst=True
     if a.dma_burst:a.usart_dma=True
     if a.usart_dma:a.stm32_dma=True
     if a.stm32_dma:a.peripheral_memory=True
@@ -124,6 +126,7 @@ def main():
     if a.smoke and a.stm32_dma:targets=['checked_st_dma_ip_test','checked_stm32_dma_test']
     if a.smoke and a.usart_dma:targets=['checked_st_dma_peripheral_ip_test','checked_stm32_usart_dma_test']
     if a.smoke and a.dma_burst:targets=['checked_st_dma_burst_ip_test','checked_stm32_dma_test']
+    if a.smoke and a.usart_burst:targets=['checked_st_dma_peripheral_ip_test','checked_stm32_usart_dma_test']
     object_roots=[a.build/(target+'.dir')/'Release' for target in ['lasecsimul_test_common','lqemu_checked_host','checked_scheduler_runtime',*targets]]
     before={str(p.resolve()):sha(p) for folder in object_roots for p in folder.rglob('*.obj')}
     (dist/'prebuild-objects.json').write_text(json.dumps(before,indent=2))
@@ -233,6 +236,10 @@ def main():
         for mode,define in (('direct',None),('fifo','DMA_FIFO'),('wide','DMA_WIDE'),('alt','DMA_ALT'),('circular','DMA_CIRCULAR'),('double','DMA_DOUBLE'),('wrong','DMA_WRONG_CHANNEL'),('badpar','DMA_BAD_PAR')):
             usart_dma_firmware[mode]=dist/('usart-dma-'+mode+'.elf')
             commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib',*(['-D'+define+'=1'] if define else []),'-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_dma_usart_core.S'),'-o',str(usart_dma_firmware[mode])])
+    if a.usart_burst:
+        for mode,defines in (('mb4',['DMA_MBURST=1']),('mb8',['DMA_MBURST=2']),('mb4-circular',['DMA_MBURST=1','DMA_CIRCULAR=1']),('mb4-double',['DMA_MBURST=1','DMA_DOUBLE=1'])):
+            usart_dma_firmware[mode]=dist/('usart-dma-'+mode+'.elf')
+            commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib',*['-D'+d for d in defines],'-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_dma_usart_core.S'),'-o',str(usart_dma_firmware[mode])])
     build_durations=[]
     for i,command in enumerate(commands):
         started=time.monotonic_ns()
@@ -382,6 +389,10 @@ def main():
         extras.extend(('dma-burst','rational',rate,mode,dma_descriptor,16000000,origin) for origin in (0,1234) for rate in ('1','1.5','2','2.5','3','0') for mode in (*burst_firmware,'stop'))
         extras.extend(('dma-burst','legacy','0','b4-byte',dma_descriptor,16000000,origin) for origin in (0,1234))
         cases=[r for r in extras if r[0]=='dma-burst-ip' or (r[2]=='0' and r[6]==0) or r[1]=='legacy'] if a.smoke else extras+cases
+    if a.smoke and a.usart_burst:
+        cases=[('peripheral-dma-ip','legacy','0','normal',usart_dma_descriptor,16000000,0)]
+        cases.extend(('usart-dma','rational','0',mode,usart_dma_descriptor,16000000,0) for mode in ('mb4','mb8','mb4-circular','mb4-double','stop'))
+        cases.extend(('usart-dma','legacy','0','mb4',usart_dma_descriptor,16000000,origin) for origin in (0,1234))
     names.update({'dma-burst':'checked_stm32_dma_test','dma-burst-ip':'checked_st_dma_burst_ip_test'})
     names.update({'dma':'checked_stm32_dma_test','dma-ip':'checked_st_dma_ip_test'})
     names.update({'usart-dma':'checked_stm32_usart_dma_test','peripheral-dma-ip':'checked_st_dma_peripheral_ip_test'})
@@ -389,7 +400,7 @@ def main():
     for kind,clock,rate,mode,descriptor,hz,origin in cases:
         command=[executables[names[kind]]['path']]
         if kind=='dma-burst':command+=[str(dll),str(descriptor),str(burst_firmware.get(mode,burst_firmware['b16-byte'])),rate,str(origin),mode]
-        elif kind=='usart-dma':command+=[str(dll),str(descriptor),str(usart_dma_firmware.get(mode,usart_dma_firmware['direct'])),rate,str(origin),mode]
+        elif kind=='usart-dma':command+=[str(dll),str(descriptor),str(usart_dma_firmware.get(mode,usart_dma_firmware['mb8' if a.usart_burst and mode=='stop' else 'direct'])),rate,str(origin),mode]
         elif kind=='dma':command+=[str(dll),str(descriptor),str(dma_firmware.get(mode,dma_firmware['pack00'])),rate,str(origin),mode]
         elif kind=='peripheral-memory':command+=[str(dll),str(descriptor),str(memory_firmware),rate,str(origin),mode]
         elif kind=='pair':command+=[str(dll),str(descriptor),str(pair_firmware.get(mode,pair_firmware['n81'])),rate,str(origin),mode]

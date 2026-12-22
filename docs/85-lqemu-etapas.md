@@ -1,5 +1,35 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## USART com bursts de memória no Core (22/12/2026)
+
+**[C]** O firmware de integração agora programa MBURST INCR4/INCR8 nas
+duas direções USART2/3, além de INCR4 com circular e double buffer. Mantém
+PSIZE/MSIZE de byte e DR periférico fixo, sem burst no registrador USART.
+O harness registra as escritas DMA separadamente de GPIO/USART. O oráculo
+confere os quatro streams, campos de burst, larguras, FIFO e buffers, além
+dos dados, formas de onda elétricas e IRQs. Assim, não aceita uma execução
+em modo direto como prova de configuração em burst.
+
+**[M]** Os oito casos focados passaram. A recepção completa cada grupo com
+um acesso DR seguido de quatro ou oito escritas de memória nos HCLKs
+futuros. O oráculo calcula essas IRQs e as bordas seriais sem usar o encoder
+do produto. Circular e double buffer completam dois grupos por direção.
+
+**Limites:** estes cenários usam oito bytes por direção e grupos de quatro
+ou oito bytes. Não concluem bursts INCR16 com USART, flow controller
+periférico, contenção/wait states ou latências do silício. O aceite dos seis
+fatores verifica dados e tempo virtual; vazão sustentada continua separada.
+
+**[M] Fechamento:** campanha completa **1.787/1.787**, focada **8/8** e
+compatibilidade histórica **2/2**. O teste de parada da campanha completa
+usa o firmware INCR8, retira leases e verifica callbacks posteriores inertes.
+O pacote `2026-12-22-arm-core-usart-burst-campaign.json` e seu
+`-evidence.zip` retêm **1.797 casos aceitos**, com os 12 modos USART/DMA nos
+seis fatores e duas origens, nove modos de burst M2M, 14 modos DMA anteriores
+e 85 modos temporais anteriores. Fontes e objetos têm proveniência congelada;
+provedor e cinco artefatos protegidos permanecem inalterados. Não é aceite
+completo do chip, da licença, do ciclo de vida global ou de vazão sustentada.
+
 ## DMA: bursts INCR4/8/16 e arbitragem por porta (22/12/2026)
 
 **[C]** O modelo próprio `st_dma` mantém o grant de cada porta AHB até
@@ -143,7 +173,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2/3 assíncronas em full duplex por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
-| 10 | DMA e periféricos de alto desempenho | em andamento: DMA2 M2M e DMA1 ligado às requisições de USART2/3 por metadados, com FIFO/packing, modo direto, circular/double buffer, prioridades, IRQ e RCC experimentais no Core; outros periféricos, bursts, matriz de barramento e aceite físico/completo pendentes |
+| 10 | DMA e periféricos de alto desempenho | em andamento: DMA2 M2M com bursts INCR4/8/16, caudas e FE; DMA1 ligado às requisições de USART2/3 por metadados, com FIFO/packing, modo direto, circular/double buffer, prioridades, IRQ e RCC experimentais no Core; bursts de memória INCR4/8 com USART, incluindo circular/double buffer, verificados; INCR16 USART, outros periféricos, matriz de barramento e aceite físico/completo pendentes |
 | 11 | segundo STM32 só por descritor | a fazer |
 
 Depois: ESP32, ESP32-S3, AVR e RISC-V.

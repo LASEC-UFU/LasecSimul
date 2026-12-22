@@ -1884,6 +1884,15 @@ retained regressions and frozen provenance. `test_checked_dma_model.py`
 also exercises bursts with GCC at O0/O2. Silicon bus timing and sustained
 3x throughput remain outside this acceptance.
 
+`--usart-burst` extends `--dma-burst` with USART memory INCR4/INCR8 and
+INCR4 circular/double-buffer firmware on both physical serial directions.
+The probe records DMA register programming separately from USART/GPIO;
+the oracle checks configuration, bytes, full wire geometry and completion
+IRQs. Stop uses the INCR8 firmware. `analyze_checked_usart_burst.py` checks
+the complete rate/origin matrix and retained regressions. Peripheral DR
+remains fixed with single requests; USART INCR16 and silicon arbitration
+latencies are not established by these cases.
+
 Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,

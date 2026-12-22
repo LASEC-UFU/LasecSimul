@@ -20,18 +20,31 @@ def next_hclk(at, cycles=1):
 
 def verify(run):
     mode, output = run['mode'], run['output']
-    assert mode in ('direct', 'fifo', 'wide', 'alt', 'circular', 'double', 'wrong', 'badpar')
+    assert mode in ('direct', 'fifo', 'wide', 'alt', 'circular', 'double', 'wrong', 'badpar', 'mb4', 'mb8', 'mb4-circular', 'mb4-double')
+    burst = 8 if mode == 'mb8' else 4 if mode.startswith('mb4') else 0
+    circular, double = mode.endswith('circular'), mode.endswith('double')
     wide, negative = mode == 'wide', mode in ('wrong', 'badpar')
-    rounds = 2 if mode in ('circular', 'double') else 1
+    rounds = 2 if circular or double else 1
     data2 = [0x155, 0xa6, 0x1ff, 0x100, 0x12, 0x1e3, 0x184, 0x27] if wide else [0x55, 0xa6, 0xff, 0, 0x12, 0xe3, 0x84, 0x27]
     data3 = [0x10f, 0x1e1, 0x3c, 0x1c3, 0x196, 0x169, 0x55, 0x1aa] if wide else [0x0f, 0xe1, 0x3c, 0xc3, 0x96, 0x69, 0x55, 0xaa]
-    if mode == 'circular':
+    if circular:
         data2, data3 = data2[:4] * 2, data3[:4] * 2
     ram = list(map(int, line(output, 'serialDmaRam').split(',')))
     assert ram[:5] == [rounds, 0 if negative else rounds, 0 if mode == 'wrong' else rounds, rounds, 0 if negative else 0x5a]
     assert list(map(int, line(output, 'serialDmaData').split(','))) == data3 + ([0] * 8 if negative else data2)
     writes = [tuple(map(int, re.fullmatch(r'(\d+):(\d+):(\d+):(\d+)@(\d+)', item).groups())) for item in line(output, 'serialDmaWrites').split(',')]
     assert not any(kind == 2 and offset == 4 for kind, index, offset, value, at in writes)
+    if burst:
+        programs=[(offset,value) for kind,index,offset,value,at in writes if kind==3 and offset>=16 and (offset-16)%24==0 and value&1]
+        assert len(programs)==4
+        assert {offset for offset,value in programs}=={0x88,0x28,0xa0,0x58}
+        for offset,value in programs:
+            assert (value>>23)&3==(2 if burst==8 else 1)
+            assert not value&((3<<21)|(3<<11)|(3<<13))
+            assert bool(value&(1<<18))==double
+            assert bool(value&(1<<8))==circular
+        fifo=[value for kind,index,offset,value,at in writes if kind==3 and offset in (0x9c,0x3c,0xb4,0x6c)]
+        assert fifo==[5 if burst==8 else 4]*4
     enables = {index: at for kind, index, offset, value, at in writes if kind == 2 and offset == 12 and value & 8192}
     assert set(enables) == {2, 3}
     bits, brr = (9, 17) if wide else (8, 16)
@@ -74,7 +87,7 @@ def verify(run):
             tx_boundary = ceil(Fraction((first_ticks[port] + (count - 2) * frame_ticks) * 1000000000, 64000000))
             tx_at = next_hclk(tx_boundary)
             rx_sample = ceil(Fraction((first_ticks[port] + (count - 1) * frame_ticks + (bits * 4 + 6) * brr) * 1000000000, 64000000))
-            rx_at = next_hclk(rx_sample, 3 if mode == 'fifo' else 2)
+            rx_at = next_hclk(rx_sample, burst + 1 if burst else 3 if mode == 'fifo' else 2)
             assert tx_at < serial_ends[port]
             expected_rises.extend(((tx_irq, tx_at), (rx_irq, rx_at)))
     rises = sorted((line, at) for line, level, at in irqs if level)

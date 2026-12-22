@@ -38,7 +38,7 @@ public:
     ModuleProbe(std::unique_ptr<QemuModule> inner,Trace& trace):QemuModule(inner->kind(),inner->index(),inner->memStart(),inner->memEnd()),m_inner(std::move(inner)),m_timed(dynamic_cast<CheckedTimedModule*>(m_inner.get())),m_trace(trace){}
     void reset() override {m_inner->reset();}
     void writeRegister(uint64_t a,uint64_t v) override {m_inner->writeRegister(a,v);}
-    void writeRegisterAt(uint64_t a,uint64_t v,uint64_t at) override {m_inner->writeRegisterAt(a,v,at);m_trace.writes.push_back({kind()==ModuleKind::Gpio?0u:2u,index(),static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(v),at});}
+    void writeRegisterAt(uint64_t a,uint64_t v,uint64_t at) override {m_inner->writeRegisterAt(a,v,at);m_trace.writes.push_back({kind()==ModuleKind::Gpio?0u:kind()==ModuleKind::Dma?3u:2u,index(),static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(v),at});}
     uint64_t readRegister(uint64_t a) override {return m_inner->readRegister(a);}
     uint64_t readCheckedAt(uint64_t a,uint64_t at) override {const auto value=m_timed?m_timed->readCheckedAt(a,at):m_inner->readRegister(a);if(kind()==ModuleKind::Usart)m_trace.reads.push_back({index(),static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),at});return value;}
     bool isOutputEnabled(uint32_t bit) const override {return m_inner->isOutputEnabled(bit);}
@@ -60,7 +60,7 @@ public:
     std::span<const PinMapping> pinMap() const override {return m_inner->pinMap();}
     std::vector<std::unique_ptr<QemuModule>> createModules() const override {
         auto result=m_inner->createModules();for(auto& m:result){if(m->kind()==ModuleKind::Reset)m_rcc=m.get();
-            if(m->kind()==ModuleKind::Usart || m->kind()==ModuleKind::Gpio)m=std::make_unique<ModuleProbe>(std::move(m),m_trace);
+            if(m->kind()==ModuleKind::Usart || m->kind()==ModuleKind::Gpio || m->kind()==ModuleKind::Dma)m=std::make_unique<ModuleProbe>(std::move(m),m_trace);
             if(m->kind()==ModuleKind::Usart || m->kind()==ModuleKind::Dma)m_timers.push_back(m.get());}
         return result;
     }
@@ -87,13 +87,13 @@ public:
 int wmain(int argc,wchar_t** argv){
     try{
         CHECK(argc==7);const std::wstring mode=argv[6];const bool stop=mode==L"stop",negative=mode==L"wrong" || mode==L"badpar";
-        const bool wide=mode==L"wide",blocks=mode==L"double" || mode==L"circular";const uint64_t origin=std::stoull(argv[5]);
+        const bool wide=mode==L"wide",blocks=mode.ends_with(L"double") || mode.ends_with(L"circular");const uint64_t origin=std::stoull(argv[5]);
         const char* clockMode=std::getenv("LASECSIMUL_LQEMU_CLOCK");const bool unsupported=mode==L"unsupported" || !clockMode || std::string(clockMode)!="rational";
         mcu::CheckedFirmwareFile options;options.library=argv[1];options.descriptor=argv[2];options.firmware=argv[3];auto image=mcu::loadCheckedFirmwareFile(options);
         Trace trace;auto adapter=std::make_unique<AdapterProbe>(image.descriptor,trace);auto* probe=adapter.get();uint8_t* ram=nullptr;std::weak_ptr<void> lease;
         for(const auto& m:image.memory)if(m.base==0x20000000){ram=static_cast<uint8_t*>(m.host);lease=m.owner;}CHECK(ram);
         auto word=[&](unsigned at){uint32_t v;std::memcpy(&v,ram+at,4);return v;};
-        auto data=[&](unsigned base,unsigned i){unsigned at=base+i*(wide?2:1);if(mode==L"double" && i>=4)at=base+32+i-4;unsigned v=ram[at];if(wide)v|=unsigned(ram[at+1])<<8;return v;};
+        auto data=[&](unsigned base,unsigned i){unsigned at=base+i*(wide?2:1);if(mode.ends_with(L"double") && i>=4)at=base+32+i-4;unsigned v=ram[at];if(wide)v|=unsigned(ram[at+1])<<8;return v;};
         plugins::GlobalPluginCache cache;session::SimulationSession session(cache);
         session.components().registerFactory("serial",[&](const ComponentParams&){return std::make_unique<mcu::McuComponent>(std::move(adapter),session.scheduler());});
         session.components().registerFactory("r",[](const ComponentParams&){return std::make_unique<components::Resistor>(std::array<Pin,2>{Pin{"p"},Pin{"n"}},1000);});
@@ -123,14 +123,14 @@ int wmain(int argc,wchar_t** argv){
             CHECK(word(0)==(blocks?2:1) && word(12)==(blocks?2:1));
             CHECK(word(4)==(negative?0:blocks?2:1) && word(8)==(mode==L"wrong"?0:blocks?2:1) && word(16)==(negative?0:0x5a));
             if(!negative)CHECK(!(word(40)&64) && !(word(44)&64));
-            for(unsigned i=0;i<8;++i){const unsigned j=mode==L"circular"?i%4:i;
-                const unsigned base2=mode==L"circular"?0x100:0x1000,base3=mode==L"circular"?0x140:0x1100;
+            for(unsigned i=0;i<8;++i){const unsigned j=mode.ends_with(L"circular")?i%4:i;
+                const unsigned base2=mode.ends_with(L"circular")?0x100:0x1000,base3=mode.ends_with(L"circular")?0x140:0x1100;
                 CHECK(data(base2,i)==sent3[j] && data(base3,i)==(negative?0:sent2[j]));
             }
             for(const auto& w:trace.writes)CHECK(w.kind!=2 || w.offset!=4); // no CPU USART_DR write
             for(const auto& r:trace.reads)CHECK(r.offset!=4); // no CPU USART_DR read
             std::cout<<"serialDmaRam=";for(unsigned i=0;i<12;++i)std::cout<<word(i*4)<<",";
-            std::cout<<"\nserialDmaData=";for(unsigned side=0;side<2;++side)for(unsigned i=0;i<8;++i)std::cout<<data(mode==L"circular"?(side?0x140:0x100):(side?0x1100:0x1000),i)<<",";
+            std::cout<<"\nserialDmaData=";for(unsigned side=0;side<2;++side)for(unsigned i=0;i<8;++i)std::cout<<data(mode.ends_with(L"circular")?(side?0x140:0x100):(side?0x1100:0x1000),i)<<",";
             std::cout<<"\nserialDmaWrites=";for(const auto& w:trace.writes)std::cout<<w.kind<<":"<<w.index<<":"<<w.offset<<":"<<w.value<<"@"<<w.at-origin<<",";
             std::cout<<"\nserialDmaEdges=";for(const auto& [at,level]:trace.edges)std::cout<<level<<"@"<<at-origin<<",";
             std::cout<<"\nserialDmaIrqs=";for(const auto& [line,level,at]:trace.irqs)std::cout<<line<<":"<<level<<"@"<<at-origin<<",";std::cout<<"\n";

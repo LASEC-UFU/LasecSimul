@@ -3,6 +3,9 @@
 .syntax unified
 .cpu cortex-m4
 .thumb
+#ifndef DMA_MBURST
+#define DMA_MBURST 0
+#endif
 #ifndef DMA_FIFO
 #define DMA_FIFO 0
 #endif
@@ -14,7 +17,7 @@
 #define SIZE_BITS 0x2800
 #else
 #define DATA_SIZE 1
-#if DMA_FIFO
+#if DMA_FIFO && !DMA_MBURST
 #define SIZE_BITS 0x4000
 #else
 #define SIZE_BITS 0
@@ -164,12 +167,15 @@ configure:
     str r2,[r4,#16]
     movs r0,#COUNT
     str r0,[r4,#4]
-#if DMA_FIFO
+#if DMA_MBURST
+    movs r0,#(3+DMA_MBURST)
+#elif DMA_FIFO
     movs r0,#7
 #else
     movs r0,#0
 #endif
     str r0,[r4,#20]
+    orr r3,r3,#(DMA_MBURST<<23)
     str r3,[r4]
     bx lr
 .thumb_func
