@@ -1,5 +1,15 @@
 # Perfil estático: substituir a infraestrutura dentro do QEMU
 
+`--integrate-roots` compõe a sequência de raízes no próprio
+`lq_tcg_arm_runtime_close()`. Os recibos de shutdown/join ficam no estado
+do runtime para retomar um close bloqueado por pins externos sem reenviar
+pedidos à thread de I/O encerrada. A fixture apenas devolve referências e
+observa frees/joins; não dirige as fases. `--caller-fiber` cobre um chamador
+já convertido em fibra. `--runtime-failure` verifica compatibilidade do
+fechamento anterior de bootstrap parcial, sem aceitar sua retirada global.
+O auditor `analyze_tcg_integrated_roots.py` mantém os limites da composição
+privada: ainda faltam promoção da DLL, outras raízes/tipos e recriação/unload.
+
 `--retire-reset-root` usa a implementação própria `reset-container-owned.c`
 e encerra o singleton de reset após retirar a máquina. O callback nativo
 de ROM só é removido com lista vazia, identidade/inscrição exatas e sem

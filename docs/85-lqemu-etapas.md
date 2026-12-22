@@ -1,5 +1,54 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Etapas 4/8: raízes integradas ao close retomável do runtime (22/12/2026)
+
+**[C]** O perfil `--integrate-roots` leva a sequência de retirada para
+`lq_tcg_arm_runtime_close()`, por composição do próprio runtime. O novo
+`runtime_roots.c` retira os espaços/vistas antes do shutdown de RCU/TCG e,
+após confirmar o shutdown e fazer join da thread de I/O, libera regiões,
+máquina/barramento/acelerador e raiz de reset. Esse caminho não chama
+`machine_space_before/after` nem outros hooks de fixture.
+
+**[C]** O estado de cada runtime conserva os recibos de shutdown e join,
+além do progresso das raízes. Se uma referência externa bloquear uma fase
+posterior, o close mantém o handle para nova tentativa. A retomada não
+reenviará um semáforo para a thread já encerrada nem repetirá seu join.
+Imagem, semáforos e restauração da fibra do chamador ficam para o sucesso
+final, depois da retirada das raízes. O accessor de progresso é privado,
+somente leitura e exige BQL/thread original.
+
+**[M]** A fixture mantém cinco pins reais, devolvidos por fase: vista de
+I/O, região global, máquina, raiz de reset e callback de ROM. A sequência
+retoma inclusive depois do join da thread de I/O. Confirma dez frees
+globais, a chamada real de liberação do array, um único pedido de shutdown
+e um único join de I/O observado no wrapper nativo. Confere também o caso
+em que o chamador já era uma fibra, preservando/restaurando seu estado.
+As fases aceitas não são dirigidas pela fixture; ela apenas mantém/devolve
+referências e observa os resultados do close.
+
+**[M]** Falhas de bootstrap 1 e 11 continuam usando o fechamento anterior,
+com CPU/graph/contextos liberados e handle limpo. Essa compatibilidade não
+aceita a retirada das raízes globais de bootstrap parcial. A integração
+preserva explicitamente esse caminho e não amplia seu contrato.
+
+**[M] Evidência:** `2026-12-22-arm-integrated-roots-campaign.json` e seu
+`-evidence.zip` auditam **16 casos** nos relógios legado e racional: dois
+casos da retirada anterior, quatro closes integrados (chamador comum e já
+em fibra), quatro compatibilidades de falha e seis detecções de controles
+negativos. Omitir o preparo dos espaços, omitir a retirada final ou tentar
+reenviar shutdown após o join é detectado sem aceitar timeout como sucesso.
+O positivo congela **833 entradas**, liga **458 objetos** e recompila
+**12 unidades** com `-Werror`. O primeiro build de fixture que falhou fica
+retido sem aceite. Os timestamps MMIO seguem **250/312/812/875 ns**; a DLL
+aceita, seus objetos base e os cinco artefatos protegidos permanecem iguais.
+As campanhas independentes rodam em dois processos em paralelo.
+
+**Limites:** a composição usa objetos nativos reais, mas a DLL pública
+aceita permanece inalterada. Sua promoção, as demais raízes/tipos QOM/GLib,
+o encerramento global de bootstrap parcial, recriação/unload e a auditoria
+de licenças continuam pendentes. O teste verifica lifecycle e timestamps;
+não mede throughput sustentado nas velocidades configuradas/modo Livre.
+
 ## Etapas 4/8: coleção própria de reset e retirada da raiz global (22/12/2026)
 
 **[C]** `reset-container-owned.c` substitui a pequena unidade nativa da

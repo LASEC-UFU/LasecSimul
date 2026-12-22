@@ -12,8 +12,11 @@ def main():
     p.add_argument('--retire-regions',action='store_true')
     p.add_argument('--retire-machine',action='store_true')
     p.add_argument('--retire-reset-root',action='store_true')
-    p.add_argument('--control',choices=('normal','ignore-pin','skip-grace','keep-empty','ignore-history','ignore-late-history','region-ignore-pin','region-keep-storage','machine-ignore-pin','machine-keep-reset','machine-keep-cache','machine-native-unparent','machine-probe-bus-getter','machine-probe-cache-getter','reset-ignore-pin','reset-ignore-entry','reset-keep-array','reset-keep-root','reset-probe-late-reset','reset-ignore-rom-pin','reset-keep-rom-handler'),default='normal')
-    a=p.parse_args();assert not a.control.startswith('reset-') or a.retire_reset_root;a.retire_machine=a.retire_machine or a.retire_reset_root;assert not a.control.startswith('machine-') or a.retire_machine;a.retire_regions=a.retire_regions or a.retire_machine;assert not a.control.startswith('region-') or a.retire_regions;a.retire_spaces=a.retire_spaces or a.retire_regions;assert a.retire_spaces or a.control=='normal'
+    p.add_argument('--integrate-roots',action='store_true')
+    p.add_argument('--caller-fiber',action='store_true')
+    p.add_argument('--runtime-failure',type=int,default=0)
+    p.add_argument('--control',choices=('normal','ignore-pin','skip-grace','keep-empty','ignore-history','ignore-late-history','region-ignore-pin','region-keep-storage','machine-ignore-pin','machine-keep-reset','machine-keep-cache','machine-native-unparent','machine-probe-bus-getter','machine-probe-cache-getter','reset-ignore-pin','reset-ignore-entry','reset-keep-array','reset-keep-root','reset-probe-late-reset','reset-ignore-rom-pin','reset-keep-rom-handler','roots-skip-prepare','roots-skip-finish','roots-repost-shutdown'),default='normal')
+    a=p.parse_args();assert 0<=a.runtime_failure<=11;assert a.integrate_roots or not (a.caller_fiber or a.runtime_failure or a.control.startswith('roots-'));a.retire_reset_root=a.retire_reset_root or a.integrate_roots;assert not a.control.startswith('reset-') or a.retire_reset_root;a.retire_machine=a.retire_machine or a.retire_reset_root;assert not a.control.startswith('machine-') or a.retire_machine;a.retire_regions=a.retire_regions or a.retire_machine;assert not a.control.startswith('region-') or a.retire_regions;a.retire_spaces=a.retire_spaces or a.retire_regions;assert a.retire_spaces or a.control=='normal'
     lib=json.loads(a.library.read_text());candidate=json.loads(a.candidate.read_text());assert lib['passed'] and candidate['passed']
     assert sha(a.candidate)==lib['sourceCandidateSha256'] and sha(lib['dll'])==lib['dllSha256']
     for path,digest in lib['sourceBindings'].items():assert sha(path)==digest,path
@@ -22,10 +25,10 @@ def main():
     for path,digest in protected.items():assert sha(path)==digest,path
     assert sha(a.inventory)==candidate['inventorySha256']
     dist=a.dist.resolve();dist.mkdir(parents=True,exist_ok=False)
-    fixture=Path(__file__).with_name('tcg-arm-machine-test.c');obj=dist/'machine-test.obj'
+    fixture=Path(__file__).with_name('tcg-arm-runtime-roots-test.c' if a.integrate_roots else 'tcg-arm-machine-test.c');obj=dist/'machine-test.obj'
     command=list(candidate['commands'][0])
     for flag,value in (('-c',str(fixture.resolve())),('-o',str(obj)),('-MF',str(obj)+'.d'),('-MQ',str(obj))):command[command.index(flag)+1]=value
-    command[1:1]=['-I'+str(Path(__file__).parent.resolve()),'-DLQ_SPACE_RETIRE='+str(int(a.retire_spaces)),'-DLQ_REGION_RETIRE='+str(int(a.retire_regions)),'-DLQ_MACHINE_RETIRE='+str(int(a.retire_machine)),'-DLQ_RESET_ROOT_RETIRE='+str(int(a.retire_reset_root)),'-DLQ_PROBE_LATE_RESET='+str(int(a.control=='reset-probe-late-reset')),'-DLQ_PROBE_BUS_GETTER='+str(int(a.control=='machine-probe-bus-getter')),'-DLQ_PROBE_CACHE_GETTER='+str(int(a.control=='machine-probe-cache-getter'))]
+    command[1:1]=['-DLQ_ROOTS_CALLER_FIBER='+str(int(a.caller_fiber)),'-I'+str(Path(__file__).parent.resolve()),'-DLQ_SPACE_RETIRE='+str(int(a.retire_spaces)),'-DLQ_REGION_RETIRE='+str(int(a.retire_regions)),'-DLQ_MACHINE_RETIRE='+str(int(a.retire_machine)),'-DLQ_RESET_ROOT_RETIRE='+str(int(a.retire_reset_root)),'-DLQ_PROBE_LATE_RESET='+str(int(a.control=='reset-probe-late-reset')),'-DLQ_PROBE_BUS_GETTER='+str(int(a.control=='machine-probe-bus-getter')),'-DLQ_PROBE_CACHE_GETTER='+str(int(a.control=='machine-probe-cache-getter'))]
     old_fixture=candidate['commands'][0][candidate['commands'][0].index('-o')+1]
     rsp=Path(next(s[1:] for s in candidate['linkCommand'] if s.startswith('@')))
     objects=shlex.split(rsp.read_text());assert objects.count(old_fixture)==1;objects[objects.index(old_fixture)]=str(obj)
@@ -37,7 +40,7 @@ def main():
     if a.retire_spaces:
         own=ROOT/'engine/cpu/tcg';glue=Path(__file__).with_name('memory-global-space-retire.inc');header=own/'runtime_spaces.h'
         original_glue=glue
-        if a.control!='normal' and not a.control.startswith(('region-','machine-','reset-')):
+        if a.control!='normal' and not a.control.startswith(('region-','machine-','reset-','roots-')):
             text=glue.read_text();before,after={
                 'ignore-pin':('qatomic_load_acquire(&io->ref)==2','true /* deliberately ignore external pin */'),
                 'skip-grace':('if(!qatomic_load_acquire(&state->spaces_done))','if(false /* deliberately skip AS/view grace */)'),
@@ -49,7 +52,12 @@ def main():
         old_core=Path(__file__).with_name('tcg-arm-core-test.c');old_test=Path(__file__).with_name('tcg-arm-runtime-test.inc')
         test_copy=dist/'runtime-test.inc';test_text=old_test.read_text()
         probe_anchor='LqTcgArmRuntime *r=opaque;instance=in;core=lq_tcg_arm_instance_core(in);'
-        assert test_text.count(probe_anchor)==1;test_copy.write_text(test_text.replace(probe_anchor,probe_anchor+'\n    machine_spaces_live();'))
+        assert test_text.count(probe_anchor)==1
+        test_text=test_text.replace(probe_anchor,probe_anchor+('\n    roots_test_setup(r);' if a.integrate_roots else '\n    machine_spaces_live();'))
+        if a.integrate_roots:
+            close_anchor='status=lq_tcg_arm_runtime_close(&r);if(!status)break;';assert test_text.count(close_anchor)==2
+            test_text=test_text.replace(close_anchor,'status=lq_tcg_arm_runtime_close(&r);roots_test_retry(r,status);if(!status)break;')
+        test_copy.write_text(test_text)
         core_copy=dist/'core-test.c';core_text=old_core.read_text();test_include='#include "tcg-arm-runtime-test.inc"'
         assert core_text.count(test_include)==1;core_copy.write_text(core_text.replace(test_include,'#include "'+test_copy.as_posix()+'"'))
         fixture_copy=dist/'machine-test.c';fixture_copy.write_text(fixture.read_text().replace('#include "tcg-arm-core-test.c"','#include "'+core_copy.as_posix()+'"'))
@@ -73,16 +81,34 @@ def main():
         runtime_source=own/'arm_runtime.c';runtime_copy=dist/'runtime-global.c';runtime_text=runtime_source.read_text()
         runtime_anchor='qemu_sem_post(&r->shutdown_request);qemu_sem_wait(&r->shutdown_ready);'
         assert runtime_text.count(runtime_anchor)==1
-        runtime_copy.write_text('#include "runtime_spaces.h"\nextern void machine_space_before(void);\nextern void machine_space_after(int,const LqTcgGlobalSpaces *);\n'+runtime_text.replace(runtime_anchor,'''bql_lock();machine_space_before();
-        LqTcgGlobalSpaces spaces={0};int spaces_status=lq_tcg_retire_global_spaces(&spaces);
-        bql_unlock();machine_space_after(spaces_status,&spaces);if(spaces_status)return spaces_status;
-        '''+runtime_anchor))
+        if a.integrate_roots:
+            close_glue=own/'arm-runtime-close-roots.inc';close_original=close_glue
+            if a.control.startswith('roots-'):
+                before,after={'roots-skip-prepare':('int roots_status=lq_tcg_runtime_roots_prepare(&r->roots);','int roots_status=0;'),'roots-skip-finish':('roots_status=lq_tcg_runtime_roots_finish(&r->roots);','roots_status=0;'),'roots-repost-shutdown':('if(!r->roots.shutdown_complete){','if(true /* deliberately repost after IO join */){')}[a.control]
+                text=close_glue.read_text();assert text.count(before)==1;close_glue=dist/'runtime-close-control.inc';close_glue.write_text(text.replace(before,after))
+            field='int status,shutdown_status;';assert runtime_text.count(field)==1
+            runtime_text=runtime_text.replace(field,field+'\n    LqTcgRuntimeRoots roots;')
+            close_block=runtime_anchor+'\n        if(r->shutdown_status)return r->shutdown_status;\n        qemu_thread_join(&r->io);active_runtime=NULL;'
+            assert runtime_text.count(close_block)==1
+            runtime_text=runtime_text.replace(close_block,'#include "'+close_glue.resolve().as_posix()+'"')
+            progress=own/'arm-runtime-roots-progress.inc'
+            runtime_copy.write_text('#include "runtime_roots.h"\n'+runtime_text+'\n#include "'+progress.resolve().as_posix()+'"\n')
+        else:
+            runtime_copy.write_text('#include "runtime_spaces.h"\nextern void machine_space_before(void);\nextern void machine_space_after(int,const LqTcgGlobalSpaces *);\n'+runtime_text.replace(runtime_anchor,'''bql_lock();machine_space_before();
+            LqTcgGlobalSpaces spaces={0};int spaces_status=lq_tcg_retire_global_spaces(&spaces);
+            bql_unlock();machine_space_after(spaces_status,&spaces);if(spaces_status)return spaces_status;
+            '''+runtime_anchor))
         runtime_command=list(next(c for c in candidate['commands'] if c[c.index('-c')+1].endswith('arm_runtime.c')))
         runtime_old=runtime_command[runtime_command.index('-o')+1];runtime_obj=dist/'runtime-global.obj'
         for flag,value in (('-c',str(runtime_copy)),('-o',str(runtime_obj)),('-MF',str(runtime_obj)+'.d'),('-MQ',str(runtime_obj))):runtime_command[runtime_command.index(flag)+1]=value
         assert objects.count(runtime_old)==1;objects[objects.index(runtime_old)]=str(runtime_obj)
         extra_commands=[memory_command,runtime_command]
         extra_paths=[tracker,view_source,view_copy,original_glue,glue,header,old_core,old_test,test_copy,core_copy,fixture_copy,memory_source,memory_copy,runtime_source,runtime_copy]
+        if a.integrate_roots:
+            roots_source=own/'runtime_roots.c';roots_obj=dist/'runtime-roots.obj';roots_command=list(runtime_command)
+            for flag,value in (('-c',str(roots_source.resolve())),('-o',str(roots_obj)),('-MF',str(roots_obj)+'.d'),('-MQ',str(roots_obj))):roots_command[roots_command.index(flag)+1]=value
+            extra_commands.append(roots_command);objects.append(str(roots_obj))
+            extra_paths.extend([roots_source,own/'runtime_roots.h',close_original,close_glue,progress])
     if a.retire_regions:
         region_glue=Path(__file__).with_name('physmem-global-regions-retire.inc');region_original=region_glue
         if a.control.startswith('region-'):
@@ -197,19 +223,20 @@ def main():
         assert r.returncode==0,('build',i)
     env=os.environ.copy();env.update({name:'1' for name in ('LASECSIMUL_LQEMU_DRAIN_THROUGH_IO','LASECSIMUL_LQEMU_IO_CLEANUP','LASECSIMUL_LQEMU_RCU_STOP','LASECSIMUL_LQEMU_RCU_SELFTEST','LASECSIMUL_LQEMU_TCG_RELEASE','LASECSIMUL_LQEMU_CPU_TCG_RELEASE','LASECSIMUL_LQEMU_TCG_CONTEXT_RELEASE','LASECSIMUL_LQEMU_TCG_CONTEXT_SELFTEST','LASECSIMUL_LQEMU_CORE_RUNTIME_BRIDGE','LASECSIMUL_LQEMU_CORE_INSTANCE','LASECSIMUL_LQEMU_CORE_RETIRE','LASECSIMUL_LQEMU_CORE_RETIRE_AS','LASECSIMUL_LQEMU_CORE_OWNER_FIBER','LASECSIMUL_LQEMU_CORE_RETIRE_CPU','LASECSIMUL_LQEMU_CORE_DISPOSE_GRAPH','LASECSIMUL_LQEMU_CORE_CHIP_CONFIG','LASECSIMUL_LQEMU_CORE_RELEASE_RUNTIME','LASECSIMUL_LQEMU_CORE_OWNED_MAPPINGS')})
     env.update({name:'0' for name in ('LASECSIMUL_LQEMU_CPU_AS_RELEASE','LASECSIMUL_LQEMU_CPU_UNREALIZE','LASECSIMUL_LQEMU_ARM_MPU_RELEASE','LASECSIMUL_LQEMU_PUBLIC_ENGINE','LASECSIMUL_LQEMU_PUBLIC_FREQUENCY')})
+    if a.integrate_roots:env['LASECSIMUL_LQEMU_RUNTIME_FAILURE']=str(a.runtime_failure)
     runs=[]
     for clock in ('legacy','rational'):
         env['LASECSIMUL_LQEMU_CLOCK']=clock;cmd=[str(exe),*candidate['runs'][0]['command'][1:]]
         try:r=subprocess.run(cmd,cwd=a.build,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60);code=r.returncode;out=r.stdout;timed_out=False
         except subprocess.TimeoutExpired as e:code=None;out=e.stdout or b'';timed_out=True
-        expected={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'!value->cache_released || !spaces_history_released','ignore-history':'history_status==-EBUSY','ignore-late-history':'!value->cache_released','region-ignore-pin':'lq_tcg_retire_global_regions(&count)==-EBUSY && count==77','region-keep-storage':'qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1','machine-ignore-pin':'lq_tcg_retire_machine(&count)==-EBUSY && count==77','machine-keep-reset':'lq_tcg_reset_object_count(objects[4])==0','machine-keep-cache':'lq_tcg_machine_cache_closed()','machine-native-unparent':'bus->parent','machine-probe-bus-getter':'!lq_default_bus_terminal','machine-probe-cache-getter':'!lq_machine_cache_terminal','reset-ignore-pin':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-ignore-entry':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-keep-array':'reset_array_releases==1','reset-keep-root':'qatomic_read(&observed_free[6])==1','reset-probe-late-reset':'!lq_reset_root_terminal','reset-ignore-rom-pin':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-keep-rom-handler':'qatomic_read(&observed_free[7])==1'}.get(a.control)
+        expected={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'!value->cache_released || !spaces_history_released','ignore-history':'history_status==-EBUSY','ignore-late-history':'!value->cache_released','region-ignore-pin':'lq_tcg_retire_global_regions(&count)==-EBUSY && count==77','region-keep-storage':'qatomic_read(&observed_free[14])==1 && qatomic_read(&observed_free[15])==1','machine-ignore-pin':'lq_tcg_retire_machine(&count)==-EBUSY && count==77','machine-keep-reset':'lq_tcg_reset_object_count(objects[4])==0','machine-keep-cache':'lq_tcg_machine_cache_closed()','machine-native-unparent':'bus->parent','machine-probe-bus-getter':'!lq_default_bus_terminal','machine-probe-cache-getter':'!lq_machine_cache_terminal','reset-ignore-pin':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-ignore-entry':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-keep-array':'reset_array_releases==1','reset-keep-root':'qatomic_read(&observed_free[6])==1','reset-probe-late-reset':'!lq_reset_root_terminal','reset-ignore-rom-pin':'lq_tcg_retire_reset_root(&count)==-EBUSY && count==77','reset-keep-rom-handler':'qatomic_read(&observed_free[7])==1','roots-skip-prepare':'!lq_tcg_runtime_closing()','roots-skip-finish':'!current_machine && !get_system_memory() && !get_system_io() && lq_tcg_reset_root_closed()','roots-repost-shutdown':'!r->roots.io_joined'}.get(a.control)
         log=dist/(clock+'.log');log.write_bytes(out)
-        ok=(not timed_out and code!=0 and expected.encode() in out) if expected else code==0 and (b'ARM reset root: objects=2 root=1 romHandler=1 array=1' if a.retire_reset_root else b'ARM machine retired: objects=6' if a.retire_machine else b'ARM global regions: freed=2' if a.retire_regions else b'ARM global spaces: spaces=2' if a.retire_spaces else b'ARM machine roots: observed=1') in out
+        ok=(not timed_out and code!=0 and expected.encode() in out) if expected else code==0 and (b'ARM integrated roots: failedBootstrap=' if a.integrate_roots and a.runtime_failure else b'ARM integrated roots: frees=10' if a.integrate_roots else b'ARM reset root: objects=2 root=1 romHandler=1 array=1' if a.retire_reset_root else b'ARM machine retired: objects=6' if a.retire_machine else b'ARM global regions: freed=2' if a.retire_regions else b'ARM global spaces: spaces=2' if a.retire_spaces else b'ARM machine roots: observed=1') in out
         runs.append(dict(clock=clock,control=a.control,expectedFault=expected,passed=ok,command=cmd,returncode=code,timedOut=timed_out,output=out.decode(errors='replace'),logSha256=sha(log)))
         print(clock,'negative detected' if ok and expected else 'passed' if ok else 'FAILED',flush=True)
     for path,raw in data.items():assert path.read_bytes()==raw,path
     for path,digest in baseline.items():assert sha(path)==digest,path
     for path,digest in protected.items():assert sha(path)==digest,path
-    report=dict(passed=all(r['passed'] for r in runs),control=a.control,dependencyCommands=dependency_commands,headerBindings={str(path):digest for path,digest in dependencies.items()},inventoryInputsVerified=native_verified,runs=runs,commands=commands,sourceBindings=bindings,sourceZipSha256=sha(dist/'prebuild-sources.zip'),objects=baseline,linkedObjects={str((a.build/path).resolve() if not Path(path).is_absolute() else Path(path)):sha(a.build/path if not Path(path).is_absolute() else path) for path in objects},executableSha256=sha(exe),preserved=protected,providerSha256=lib['dllSha256'],retireSpaces=a.retire_spaces,retireRegions=a.retire_regions,retireMachine=a.retire_machine,retireResetRoot=a.retire_reset_root,scope='Private global-space retirement before RCU stop and optional global-region disposal after runtime stop; optional terminal machine/bus/accelerator retirement; optional reset-root/container-array retirement; no type retirement, restart or unload acceptance')
+    report=dict(passed=all(r['passed'] for r in runs),control=a.control,dependencyCommands=dependency_commands,headerBindings={str(path):digest for path,digest in dependencies.items()},inventoryInputsVerified=native_verified,runs=runs,commands=commands,sourceBindings=bindings,sourceZipSha256=sha(dist/'prebuild-sources.zip'),objects=baseline,linkedObjects={str((a.build/path).resolve() if not Path(path).is_absolute() else Path(path)):sha(a.build/path if not Path(path).is_absolute() else path) for path in objects},executableSha256=sha(exe),preserved=protected,providerSha256=lib['dllSha256'],retireSpaces=a.retire_spaces,retireRegions=a.retire_regions,retireMachine=a.retire_machine,retireResetRoot=a.retire_reset_root,integrateRoots=a.integrate_roots,callerFiber=a.caller_fiber,runtimeFailure=a.runtime_failure,scope='Private global-space retirement before RCU stop and optional global-region disposal after runtime stop; optional terminal machine/bus/accelerator retirement; optional reset-root/container-array retirement and integrated resumable successful close; no type retirement, restart or unload acceptance')
     a.output.write_text(json.dumps(report,indent=2)+'\n');return 0 if report['passed'] else 1
 if __name__=='__main__':raise SystemExit(main())

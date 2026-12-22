@@ -2,3 +2,7 @@
 runtime_spaces.h text eol=lf
 runtime_machine.h text eol=lf
 runtime_reset.h text eol=lf
+runtime_roots.h text eol=lf
+runtime_roots.c text eol=lf
+arm-runtime-close-roots.inc text eol=lf
+arm-runtime-roots-progress.inc text eol=lf

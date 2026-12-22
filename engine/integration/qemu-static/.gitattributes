@@ -18,3 +18,5 @@ tcg-arm-reset-root-test.inc text eol=lf
 analyze_tcg_reset_root.py text eol=lf
 reset-legacy-count.inc text eol=lf
 rom-reset-retire.inc text eol=lf
+tcg-arm-runtime-roots-test.c text eol=lf
+analyze_tcg_integrated_roots.py text eol=lf

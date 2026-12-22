@@ -1,0 +1,468 @@
+{
+  "passed": true,
+  "cases": 16,
+  "standaloneBaselineCases": 2,
+  "integratedRetirementCases": 4,
+  "failedBootstrapCompatibilityCases": 4,
+  "negativeDetections": 6,
+  "scope": "Private runtime close owns root sequencing without fixture callbacks; retained external pins exercise retries after IO join, including a caller already in a fiber. Failed bootstrap stages 1 and 11 preserve prior close and do not accept global-root retirement. Other roots/types, public provider adoption, full partial-bootstrap retirement and restart/unload remain open",
+  "campaigns": [
+    {
+      "name": "arm-integrated-roots-final-baseline",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "failedBootstrapCompatibility": false,
+      "sourceInputs": 829,
+      "compilationInputs": 701,
+      "nativeInventoryChecks": 1015,
+      "objects": 457,
+      "sha256": "20ef5fe7e215087d9a2dfc28ba307cc5554a767dfce0a60af6551954be32a1a2",
+      "executableSha256": "45ceeb27ae1b501da95f671b16d8a399c939eeff1fabb2f60a0c601a50aef87f"
+    },
+    {
+      "name": "arm-integrated-roots-final-integrated",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "failedBootstrapCompatibility": false,
+      "sourceInputs": 833,
+      "compilationInputs": 703,
+      "nativeInventoryChecks": 1053,
+      "objects": 458,
+      "sha256": "08d5d7b923d96f34745629c1c6805dcb7036131dbd37c9d9c2d6d41328455fd5",
+      "executableSha256": "fb8707b8c6cdc62a8f7b80f0bbf29a04eb7bfb995ad359a5297298f8b56c2fd1"
+    },
+    {
+      "name": "arm-integrated-roots-final-fiber",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "failedBootstrapCompatibility": false,
+      "sourceInputs": 833,
+      "compilationInputs": 703,
+      "nativeInventoryChecks": 1053,
+      "objects": 458,
+      "sha256": "9f88c0035559f7e4ad27031bc114c6a3fe66e7b5f74d34cd73be17d2a9f20218",
+      "executableSha256": "f94d3ae6b422827101bc40561cc9a5ea9e86f7022b919b309bcda5acc1426ab2"
+    },
+    {
+      "name": "arm-integrated-roots-final-failure-1",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "failedBootstrapCompatibility": true,
+      "sourceInputs": 833,
+      "compilationInputs": 703,
+      "nativeInventoryChecks": 1053,
+      "objects": 458,
+      "sha256": "ce7ff50f91f2dc954a5fbc8214ce83ffe36054a2e0f9231aeaf9c6d36e072e88",
+      "executableSha256": "24acfbcf1c79027275f08d6828d3a115fd5ee95c61d249a484238526e8da8e25"
+    },
+    {
+      "name": "arm-integrated-roots-final-failure-11",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "failedBootstrapCompatibility": true,
+      "sourceInputs": 833,
+      "compilationInputs": 703,
+      "nativeInventoryChecks": 1053,
+      "objects": 458,
+      "sha256": "39561e0e7cdfa38d27cafa7ea5aa2f86e23f0b981bbb5d7cd9e668bcb21ae2e5",
+      "executableSha256": "b27ec9d386a23fcc00663d6be3d1cade7f475783d49438b431ae0a18a5ccecaf"
+    },
+    {
+      "name": "arm-integrated-roots-final-roots-skip-prepare",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "failedBootstrapCompatibility": false,
+      "sourceInputs": 834,
+      "compilationInputs": 703,
+      "nativeInventoryChecks": 1053,
+      "objects": 458,
+      "sha256": "ebdac7c3140dc040953bd42e1c2706615d345372e983c9fd7677ecc219ecd9f5",
+      "executableSha256": "6d57c4d3bc1675fdfab1564012eb384406932c02b2c72a1f4578f769caf46cc2"
+    },
+    {
+      "name": "arm-integrated-roots-final-roots-skip-finish",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "failedBootstrapCompatibility": false,
+      "sourceInputs": 834,
+      "compilationInputs": 703,
+      "nativeInventoryChecks": 1053,
+      "objects": 458,
+      "sha256": "a0df0311bda11c18cc89a9017e049b6b1904e75041fb974567ec6af8e0a30325",
+      "executableSha256": "ba60498197c6b05e0c0e6e58fc9369a6394c3fd24f112995aa3dd19949cb1ce0"
+    },
+    {
+      "name": "arm-integrated-roots-final-roots-repost-shutdown",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "failedBootstrapCompatibility": false,
+      "sourceInputs": 834,
+      "compilationInputs": 703,
+      "nativeInventoryChecks": 1053,
+      "objects": 458,
+      "sha256": "24bf89c103cbde7bcf26baf6059cd32ccd68d2b764b968afea255a335cebd685",
+      "executableSha256": "6598a992fd650f9913c271101c3fd8eb4e24bc28b2db2c395ecfb41ddfaced27"
+    }
+  ],
+  "proofs": {
+    "baseline": [
+      {
+        "clock": "legacy",
+        "baselineStandalone": true,
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ]
+      },
+      {
+        "clock": "rational",
+        "baselineStandalone": true,
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ]
+      }
+    ],
+    "integrated": [
+      {
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 28,
+        "viewsDisposed": 28,
+        "callerFiber": false
+      },
+      {
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 28,
+        "viewsDisposed": 28,
+        "callerFiber": false
+      }
+    ],
+    "fiber": [
+      {
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 28,
+        "viewsDisposed": 28,
+        "callerFiber": true
+      },
+      {
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "globalFrees": 10,
+        "pinsReturned": 5,
+        "shutdownPosts": 1,
+        "actualIoJoins": 1,
+        "arrayReleaseCalls": 1,
+        "viewsCreated": 28,
+        "viewsDisposed": 28,
+        "callerFiber": true
+      }
+    ],
+    "failure-1": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 1,
+        "legacyClosePreserved": true,
+        "globalRetirementAccepted": false,
+        "guest": 0
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 1,
+        "legacyClosePreserved": true,
+        "globalRetirementAccepted": false,
+        "guest": 0
+      }
+    ],
+    "failure-11": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 11,
+        "legacyClosePreserved": true,
+        "globalRetirementAccepted": false,
+        "guest": 0
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 11,
+        "legacyClosePreserved": true,
+        "globalRetirementAccepted": false,
+        "guest": 0
+      }
+    ],
+    "roots-skip-prepare": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "!lq_tcg_runtime_closing()",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "!lq_tcg_runtime_closing()",
+        "nativeAccepted": false
+      }
+    ],
+    "roots-skip-finish": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "!current_machine && !get_system_memory() && !get_system_io() && lq_tcg_reset_root_closed()",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "!current_machine && !get_system_memory() && !get_system_io() && lq_tcg_reset_root_closed()",
+        "nativeAccepted": false
+      }
+    ],
+    "roots-repost-shutdown": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "!r->roots.io_joined",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "!r->roots.io_joined",
+        "nativeAccepted": false
+      }
+    ]
+  },
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "preserved": {
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+    "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-integrated-roots-final-baseline\\prebuild-sources.zip",
+      "sha256": "f6d1f0d075528a292d6912cc7c80e9d9e3497b681501af8ff68d21bac213529b",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-integrated-roots-final-integrated\\prebuild-sources.zip",
+      "sha256": "8e80ac2c39bfd16136dde8f1fde66145b648644254258f17a0b0962a86f7947f",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-integrated-roots-final-fiber\\prebuild-sources.zip",
+      "sha256": "289bbd8d0b6793f86e0a159bb58239c3e6d547cfde15f98aeb137c52074e572d",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-integrated-roots-final-failure-1\\prebuild-sources.zip",
+      "sha256": "12e6a2e0d212e42eb19bc8ef2fe750e181e038ce1fd4e26f3ab9ae0f75b30dba",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-integrated-roots-final-failure-11\\prebuild-sources.zip",
+      "sha256": "fc8a8e7f6b43d122fcb31cce87e2c180ab201fc1f88bae64f8de6c3b46c5f526",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-integrated-roots-final-roots-skip-prepare\\prebuild-sources.zip",
+      "sha256": "484198d408937e3b5d85673934e8a565bf1867be90972d0d25db3a89e74cf602",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-integrated-roots-final-roots-skip-finish\\prebuild-sources.zip",
+      "sha256": "937a737e48ac7a7e6fa5e443d8310d4b591006567403644c841fa3d287d2f8a6",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-integrated-roots-final-roots-repost-shutdown\\prebuild-sources.zip",
+      "sha256": "b1de34cf195526f7c292c64b89a9036efa27b9894b937b75002c8c7cb6f70044",
+      "distributed": false
+    }
+  ],
+  "compilationInputs": 806,
+  "experimentsAccepted": false,
+  "evidence": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-22-arm-integrated-roots-evidence.zip",
+    "sha256": "d3f1b20282436a450935446026d5ffb55920e1fbdd7c34a31e9a2bc6c915737f",
+    "members": 359
+  }
+}
