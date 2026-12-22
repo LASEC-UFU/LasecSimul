@@ -1,5 +1,64 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## F401: HAL UART2 e TIM2 por descritor (22/12/2026)
+
+**[C]** `stm32f401re-hal-io.xml` estende o perfil HAL do F401 com USART2,
+TIM2 e as rotas reais PA2/PA3 AF7 e PA0 AF1. Reutiliza integralmente as IPs
+próprias e a DLL provedora já aceitas; não acrescenta implementação de
+produção nem instancia USART3/PB11, ausentes neste pacote.
+Referência de pinos: [DS10086, STM32F401RE](https://www.st.com/resource/en/datasheet/stm32f401re.pdf).
+
+**[M]** O firmware compila as fontes reais e inalteradas do HAL 1.8.6
+(UART, TIM, TIMEx e DMA, além de RCC/GPIO/Cortex) e CMSIS-device 2.6.12.
+`HAL_UART_Receive_IT` recebe oito bytes por PA2→PA3 no circuito do Core;
+`HAL_UART_Transmit` envia em 1 Mbaud, 8N1, usando APB1 a 42 MHz. O handler
+USART2 chama `HAL_UART_IRQHandler`. As operações atômicas CMSIS usadas
+pelo HAL permanecem originais. Os callbacks são apenas os da aplicação.
+
+`HAL_TIM_Base_Init/Start_IT` configura TIM2 com PSC=83 e ARR=99, clock
+nominal de 84 MHz e cinco IRQs espaçadas em 100 µs. O handler chama
+`HAL_TIM_IRQHandler`; o quinto callback chama `HAL_TIM_Base_Stop_IT`.
+A desconexão do fio conserva a transmissão e o timer, sem receber dados.
+A parada durante a transmissão retira leases e torna inertes escritas,
+IRQs e wakeups de USART/TIM/RCC. Startup sem extensão racional é recusado.
+
+**[M]** Os cinco casos focados passaram. O oráculo independente calcula
+os osciladores a partir das escritas RCC e da troca HCLK, preserva fase
+racional e deriva as células 8N1, centros de RX e deadlines do timer.
+Confere os bytes lidos de DR, RAM, cada IRQ e as bordas físicas observadas
+com amostragem declarada de **5 ns**; não usa o encoder C do produto.
+A primeira compilação identificou a dependência real de TIMEx e é retida
+como ensaio de desenvolvimento, sem aceite. A campanha completa passou
+**1.988/1.988**, com **36 execuções novas** nos seis fatores e duas origens,
+além das duas recusas legadas. Bytes, leituras DR, bordas e IRQs são iguais
+entre os fatores/origens no mesmo cenário. O build levou **39,38 s**, com
+**1.168 entradas congeladas** e **154 objetos reutilizados**.
+
+**[M] Fechamento:** o pacote `2026-12-22-arm-core-f401-hal-io-campaign.json`
+e seu `-evidence.zip`, em `engine/integration/qemu-static/results`, auditam
+**2.003 casos**: campanha completa, cinco focados iniciais, cinco focados
+otimizados, duas verificações de compatibilidade/limpeza e três limites de
+orçamento. Retêm os 85 modos temporais, 14 modos DMA, nove bursts M2M,
+12 modos USART/DMA e os caminhos HAL/clock anteriores. As **342 entradas
+de produção anteriores**, a DLL provedora e os cinco artefatos protegidos
+permanecem idênticos. A evidência publicada contém apenas texto compactado.
+
+O modo focado agora compila somente seu firmware/descritor e alvo Core:
+**quatro comandos**, contra 167 na cadeia anterior; o build focado aceito
+levou **14,34 s**. A primeira tentativa otimizada passou os testes, mas
+falhou ao exportar metadados de firmwares deliberadamente não compilados.
+O relatório foi corrigido e retestado. A auditoria distingue o snapshot da
+campanha completa dos novos snapshots de runner/auditor e comprova que
+nenhum byte de produção, guest, descritor ou oráculo mudou nesse ajuste.
+
+**Limites:** caminho HAL assíncrono/interrupções e timer base nominal;
+não aceita a suíte HAL inteira, DMA no F401, DMA de timer, latências de
+silício, vazão sustentada ou o segundo chip completo. As velocidades
+1,00×/1,50×/2,00×/2,50×/3,00× e Livre devem conservar dados e timestamps
+virtuais em todo o LasecSimul, incluindo MCU, FPGA e CLP. A matriz funcional
+não demonstra que cada máquina sustenta o fator selecionado. O objetivo
+integral das etapas permanece aberto.
+
 ## F401: HAL real, FLASH/PWR e bit-band RCC no Core (22/12/2026)
 
 **[C]** O perfil `stm32f401re-hal.xml` seleciona o controle de clock de
@@ -348,7 +407,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2/3 assíncronas em full duplex por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | em andamento: DMA2 M2M com bursts INCR4/8/16, caudas e FE; DMA1 ligado às requisições de USART2/3 por metadados, com FIFO/packing, modo direto, circular/double buffer, prioridades, IRQ e RCC experimentais no Core; bursts de memória INCR4/8 com USART, incluindo circular/double buffer, verificados; INCR16 USART, outros periféricos, matriz de barramento e aceite físico/completo pendentes |
-| 11 | segundo STM32 só por descritor | em andamento: F401RE com memória/pacote, GPIO/EXTI, RCC nominal até 84 MHz e caminho HAL real de clock/GPIO/SysTick com controles FLASH/PWR; demais funções, periféricos HAL e aceite completo do segundo chip pendentes |
+| 11 | segundo STM32 só por descritor | em andamento: F401RE com memória/pacote, GPIO/EXTI, RCC nominal até 84 MHz, HAL real de clock/GPIO/SysTick com controles FLASH/PWR, UART2 pelo circuito e TIM2 por IRQ; demais funções, periféricos HAL e aceite completo do segundo chip pendentes |
 
 Depois: ESP32, ESP32-S3, AVR e RISC-V.
 

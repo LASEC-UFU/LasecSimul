@@ -17,8 +17,10 @@ def main():
     p.add_argument('--usart-burst',action='store_true')
     p.add_argument('--stm32-f401',action='store_true')
     p.add_argument('--stm32-f401-clock',action='store_true')
+    p.add_argument('--stm32-f401-hal-io',action='store_true')
     p.add_argument('--stm32-f401-hal',action='store_true')
     p.add_argument('--smoke',action='store_true');p.add_argument('--files',action='store_true');p.add_argument('--stm32-gpio',action='store_true');p.add_argument('--stm32-exti',action='store_true');p.add_argument('--stm32-rcc',action='store_true');p.add_argument('--cpu-frequency',action='store_true');p.add_argument('--stm32-clock',action='store_true');p.add_argument('--stm32-timer',action='store_true');p.add_argument('--stm32-pwm',action='store_true');p.add_argument('--stm32-capture',action='store_true');p.add_argument('--stm32-center',action='store_true');p.add_argument('--stm32-slave',action='store_true');p.add_argument('--stm32-etr',action='store_true');p.add_argument('--stm32-linked',action='store_true');p.add_argument('--tick-oracle',type=Path);a=p.parse_args()
+    if a.stm32_f401_hal_io:a.stm32_f401_hal=True
     if a.stm32_f401_hal:a.stm32_f401_clock=True
     if a.stm32_f401_clock:a.stm32_f401=True
     if a.stm32_f401:a.usart_burst=True
@@ -96,6 +98,9 @@ def main():
     if a.stm32_f401_hal:
         from build_checked_f401_hal import inputs as hal_inputs
         paths.extend(hal_inputs());paths.extend([ROOT/'engine/tests/st_clock_control_test.c',Path(__file__).with_name('checked_f401_hal_oracle.py')])
+    if a.stm32_f401_hal_io:
+        from build_checked_f401_hal_io import inputs as io_inputs
+        paths.extend(io_inputs());paths.extend(Path(__file__).with_name(name) for name in ('checked_f401_hal_io_oracle.py','analyze_checked_f401_hal_io.py'))
     for folder in (ROOT/'core/src',ROOT/'core/include',ROOT/'core/cmake',ROOT/'core/test/core/mcu',
                    ROOT/'project/schema/block-library',ROOT/'engine/cpu/include',ROOT/'engine/core/include',ROOT/'engine/chips/include',
                    a.build/'_deps/eigen-src/Eigen',a.build/'_deps/nlohmann_json-src/include'):
@@ -129,6 +134,7 @@ def main():
     if a.dma_burst:targets+=['checked_st_dma_burst_ip_test']
     if a.stm32_f401_clock:targets+=['checked_st_rcc_limits_ip_test']
     if a.stm32_f401_hal:targets+=['checked_st_clock_control_ip_test','checked_stm32_hal_test']
+    if a.stm32_f401_hal_io:targets+=['checked_stm32_hal_io_test']
     if a.smoke:targets=['checked_firmware_loader_test',targets[0],'checked_firmware_ipc_test'] if a.files else targets[:1]
     if a.smoke and a.stm32_gpio:targets=['checked_st_gpio_ip_test','checked_stm32_gpio_test']
     if a.smoke and a.stm32_exti:targets=['checked_st_exti_ip_test','checked_stm32_exti_test']
@@ -152,6 +158,7 @@ def main():
     if a.smoke and a.stm32_f401:targets=['checked_firmware_loader_test','checked_stm32_gpio_test','checked_stm32_exti_test']
     if a.smoke and a.stm32_f401_clock:targets=['checked_st_rcc_limits_ip_test','checked_stm32_clock_test']
     if a.smoke and a.stm32_f401_hal:targets=['checked_st_clock_control_ip_test','checked_stm32_hal_test']
+    if a.smoke and a.stm32_f401_hal_io:targets=['checked_stm32_hal_io_test']
     object_roots=[a.build/(target+'.dir')/'Release' for target in ['lasecsimul_test_common','lqemu_checked_host','checked_scheduler_runtime',*targets]]
     before={str(p.resolve()):sha(p) for folder in object_roots for p in folder.rglob('*.obj')}
     (dist/'prebuild-objects.json').write_text(json.dumps(before,indent=2))
@@ -283,6 +290,12 @@ def main():
         commands.insert(0,[str(Path(os.sys.executable)),str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/'engine/chips/stm32f401re-hal.xml'),'--format','3','--output',str(hal_descriptor)])
         for mode in ('normal','bad-flash','bad-vos','bad-gpio-byte','bad-flash-byte'):
             hal_firmware[mode]=dist/('f401-hal-'+mode+'.elf');commands.insert(0,hal_command(compiler,hal_firmware[mode],mode))
+    if a.stm32_f401_hal_io:
+        from build_checked_f401_hal_io import command as io_command
+        io_descriptor=dist/'f401-hal-io-profile.lqchip';io_firmware=dist/'f401-hal-io.elf'
+        commands.insert(0,[str(Path(os.sys.executable)),str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/'engine/chips/stm32f401re-hal-io.xml'),'--format','3','--output',str(io_descriptor)])
+        commands.insert(0,io_command(compiler,io_firmware,'normal'))
+    if a.smoke and a.stm32_f401_hal_io:commands=commands[:2]+commands[-2:]
     build_durations=[]
     for i,command in enumerate(commands):
         started=time.monotonic_ns()
@@ -453,13 +466,19 @@ def main():
         extras.extend(('f401-hal','legacy','0','normal',hal_descriptor,16000000,origin) for origin in (0,1234))
         cases=[r for r in extras if r[0]=='clock-control-ip' or (r[2]=='0' and r[6]==0) or r[1]=='legacy'] if a.smoke else extras+cases
         names.update({'f401-hal':'checked_stm32_hal_test','clock-control-ip':'checked_st_clock_control_ip_test'})
+    if a.stm32_f401_hal_io:
+        extras=[('f401-hal-io','rational',rate,mode,io_descriptor,16000000,origin) for origin in (0,1234) for rate in ('1','1.5','2','2.5','3','0') for mode in ('normal','disconnected','stop')]
+        extras.extend(('f401-hal-io','legacy','0','normal',io_descriptor,16000000,origin) for origin in (0,1234))
+        cases=[r for r in extras if (r[2]=='0' and r[6]==0) or r[1]=='legacy'] if a.smoke else extras+cases
+        names['f401-hal-io']='checked_stm32_hal_io_test'
     names.update({'dma-burst':'checked_stm32_dma_test','dma-burst-ip':'checked_st_dma_burst_ip_test'})
     names.update({'dma':'checked_stm32_dma_test','dma-ip':'checked_st_dma_ip_test'})
     names.update({'usart-dma':'checked_stm32_usart_dma_test','peripheral-dma-ip':'checked_st_dma_peripheral_ip_test'})
     runs=[]
     for kind,clock,rate,mode,descriptor,hz,origin in cases:
         command=[executables[names[kind]]['path']]
-        if kind=='f401-hal':command+=[str(dll),str(descriptor),str(hal_firmware.get(mode,hal_firmware['normal'])),rate,str(origin),mode]
+        if kind=='f401-hal-io':command+=[str(dll),str(descriptor),str(io_firmware),rate,str(origin),mode]
+        elif kind=='f401-hal':command+=[str(dll),str(descriptor),str(hal_firmware.get(mode,hal_firmware['normal'])),rate,str(origin),mode]
         elif kind=='f401-clock':command+=[str(dll),str(descriptor),str(f401_clock_firmware.get(mode,f401_clock_firmware['normal'])),rate,str(origin),'bad-pll' if mode=='overclock' else mode,'84000000','5','50','0']
         elif kind=='dma-burst':command+=[str(dll),str(descriptor),str(burst_firmware.get(mode,burst_firmware['b16-byte'])),rate,str(origin),mode]
         elif kind=='usart-dma':command+=[str(dll),str(descriptor),str(usart_dma_firmware.get(mode,usart_dma_firmware['mb8' if a.usart_burst and mode=='stop' else 'direct'])),rate,str(origin),mode]
@@ -508,6 +527,11 @@ def main():
                 fileFixtures={k:str(v) if isinstance(v,Path) else v for k,v in file_cases.items()} if file_cases else None,objects=after,
                 unchangedObjects={p:d for p,d in before.items() if after.get(p)==d},
                 scope='Explicit owned-image API through actual SimulationSession/McuComponent/modules/pins; M4F, 32-bit module access; file/IPC, GPIO/EXTI, fixed or nominal dynamic RCC, timer/PWM support selected by campaign flags; no full-board, UI or throughput acceptance')
+    if a.smoke and a.stm32_f401_hal_io:
+        result['stm32F401HalIo']=True
+        result['halIoInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',io_descriptor),('firmware',io_firmware)]}
+        result['scope']='Focused F401 HAL UART/TIM only; inherited firmware builds omitted, full regression retained separately'
+        a.output.write_text(json.dumps(result,indent=2)+'\n');return 0 if result['passed'] else 1
     if a.stm32_gpio:result['gpioFirmware']=dict(path=str(firmware),sha256=sha(firmware));result['stm32GpioOnly']=True
     if a.stm32_exti:result['extiFirmware']=dict(path=str(exti_firmware),sha256=sha(exti_firmware));result['stm32Exti']=True;result['stm32GpioOnly']=False
     if a.stm32_rcc:
@@ -548,5 +572,7 @@ def main():
         result['dmaBurst']=True;result['burstInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',dma_descriptor),*burst_firmware.items()]}
     if a.usart_dma:
         result['usartDma']=True;result['usartDmaInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',usart_dma_descriptor),*usart_dma_firmware.items()]}
+    if a.stm32_f401_hal_io:
+        result['stm32F401HalIo']=True;result['halIoInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',io_descriptor),('firmware',io_firmware)]}
     a.output.write_text(json.dumps(result,indent=2)+'\n');return 0 if result['passed'] else 1
 if __name__=='__main__':raise SystemExit(main())
