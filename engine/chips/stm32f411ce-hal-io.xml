@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<chip version="1" name="stm32f411ce-hal-io-profile" extends="stm32f411ce-hal.xml">
+  <peripherals>
+    <peripheral name="TIM2" ip="st-timer" version="v1" base="0x40000000" size="0x400" clock="APB1">
+      <parameter name="checked-counter" value="1" />
+      <parameter name="counter-bits" value="32" />
+      <parameter name="timer-index" value="2" />
+      <parameter name="rcc-apb1-bit" value="0" />
+      <irq name="update" line="28" />
+    </peripheral>
+    <peripheral name="USART2" ip="st-usart" version="v1" base="0x40004400" size="0x400" clock="APB1">
+      <parameter name="checked-async" value="1" />
+      <parameter name="usart-index" value="2" />
+      <parameter name="rcc-apb1-bit" value="17" />
+      <irq name="event" line="38" />
+    </peripheral>
+  </peripherals>
+  <pins>
+    <pin name="PA0"><route peripheral="TIM2" signal="ch1" af="1"/></pin>
+    <pin name="PA2"><route peripheral="USART2" signal="tx" af="7"/></pin>
+    <pin name="PA3"><route peripheral="USART2" signal="rx" af="7"/></pin>
+  </pins>
+</chip>

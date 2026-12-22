@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<chip version="1" name="stm32f411ce-hal-dma-profile" extends="stm32f411ce-hal-io.xml">
+  <peripherals>
+    <peripheral name="DMA1" ip="st-dma" version="f4" base="0x40026000" size="0x400" clock="AHB">
+      <parameter name="checked-peripheral" value="1" />
+      <parameter name="dma-index" value="1" />
+      <parameter name="rcc-ahb1-bit" value="21" />
+      <parameter name="dma-sram-base" value="0x20000000" />
+      <parameter name="dma-sram-size" value="0x20000" />
+      <parameter name="dma-flash-base" value="0x08000000" />
+      <parameter name="dma-flash-size" value="0x80000" />
+      <irq name="stream0" line="11" />
+      <irq name="stream1" line="12" />
+      <irq name="stream2" line="13" />
+      <irq name="stream3" line="14" />
+      <irq name="stream4" line="15" />
+      <irq name="stream5" line="16" />
+      <irq name="stream6" line="17" />
+      <irq name="stream7" line="47" />
+    </peripheral>
+    <peripheral name="USART2" ip="st-usart" version="v1" base="0x40004400" size="0x400" clock="APB1">
+      <parameter name="checked-async" value="1" />
+      <parameter name="usart-index" value="2" />
+      <parameter name="rcc-apb1-bit" value="17" />
+      <irq name="event" line="38" />
+      <dma request="rx" controller="DMA1" stream="5" channel="4" />
+      <dma request="tx" controller="DMA1" stream="6" channel="4" />
+    </peripheral>
+  </peripherals>
+</chip>

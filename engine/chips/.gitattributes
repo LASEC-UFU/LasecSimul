@@ -1,3 +1,5 @@
 .gitattributes text eol=lf
 stm32f411ce.xml text eol=lf
 stm32f411ce-hal.xml text eol=lf
+stm32f411ce-hal-io.xml text eol=lf
+stm32f411ce-hal-dma.xml text eol=lf

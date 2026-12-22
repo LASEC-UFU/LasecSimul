@@ -32,9 +32,9 @@ Comandos, logs e hashes: [execucao/r02-windows/manifesto.json](execucao/r02-wind
 | R00 | parecer independente entregue; consolidar escopo finito e decisões restantes |
 | R01 | parcial: serviço/Core, épocas, idle racional/SysTick/IRQ e carga por grupo/IPC no circuito exercitados; interface, clock/reset em operação, falhas/corpus completo e lifecycle suportado ainda pendentes |
 | R02 | parcial: entrada/link validados; 916 unidades nativas reconstruídas de fontes e repetidas com pacote relocado; 108 casos Core e 12 observações nativas; regeneração/provisionamento/distribuição/licenças pendentes |
-| R03 | parcial: perfil CE/UFQFPN48, firmware assembly e HAL F411 a 100 MHz, GPIO/EXTI/SysTick e guards no circuito; demais IPs/corpus, placa e aceite físico pendentes |
+| R03 | parcial: perfil CE/UFQFPN48, assembly e HAL F411 a 100 MHz, GPIO/EXTI/SysTick/TIM2/USART2/DMA1 e guards no circuito; ampliar corpus, placa e aceite físico pendentes |
 | R04 | parcial: coortes/MMIO, idle racional, SysTick/IRQ nativos, cancelamento, fronteira do Core e pinos elétricos no circuito exercitados; demais produtores, mudanças de clock, DMA e equivalência de filas pendentes |
-| R05 | pendente: completar perfil finito F411 e erros por IP |
+| R05 | parcial: recorte DMA1/USART2 direto/FIFO e cenários de desconexão/canal/stop exercitados; demais modos/IPs, Flash, watchdog/baixo consumo e erros por recurso pendentes |
 | R06 | pendente: LX6/LX7 separados, memória/boot/multicore e ESP-IDF |
 | R07 | pendente: experimento AVR, instruções/Harvard e corpus Uno/Leonardo |
 | R08 | pendente: perfil M3/SAM, IP e Arduino Due |
@@ -69,3 +69,5 @@ Circuito R01/R04: [CIRCUITO_SERVICO_R01.md](CIRCUITO_SERVICO_R01.md) integra gru
 F411 R03: [FATIA_F411_R03.md](FATIA_F411_R03.md) inicia o alvo prioritário com descritor CE próprio, 128 KiB SRAM sem CCM, pacote finito e firmware RCC/PA0/EXTI0/PC13. Passaram 24 casos nos seis fatores, firmware RCC F405 e três testes do IP; o RCC fixo foi parametrizado para remover a obrigação herdada de CCM apenas quando o perfil assim declara. Não se aprova a placa completa, HAL/PLL, outros periféricos ou fidelidade física por essa fatia. R00–R10 continuam no objetivo integral.
 
 HAL F411 R03: [HAL_F411_R03.md](HAL_F411_R03.md) acrescenta perfil RCC explícito e FLASH/PWR Scale 1, firmware com HAL/CMSIS reais a 100 MHz, SysTick/HAL_Delay e PC13 elétrico. Os 12 traces normais coincidem por fator/origem; passaram quatro recusas, stop, modo sem capacidade, HAL F401 e três suítes de IP. Seis corrupções do oráculo foram detectadas. A mudança de clock no serviço compartilhado continua recusada antes de bootstrap; timers/UART/DMA e outros recursos F411, bancada e o objetivo integral seguem abertos. Não há novo benchmark de IRQ ou vazão sustentada.
+
+IO/DMA F411 R03/R05: [IO_DMA_F411_R03.md](IO_DMA_F411_R03.md) reúne TIM2, USART2 em circuito, DMA1 direto/FIFO e aplicações HAL próprias. Passaram 48 execuções Core, incluindo 36 positivas nos fatores/origens, cinco comportamentos, duas recusas e cinco regressões F401. Os traces completos coincidem por variante e dez corrupções foram detectadas. O oráculo distingue deadline do periférico e admissão na borda de CPU, sem alterar o produto ou deslocar o deadline. Lifecycle da aplicação, clock no serviço, demais capacidades, bancada e o objetivo integral seguem abertos.
