@@ -73,7 +73,7 @@ static void controls(void){
     LqStUsart u;begin(&u,8|128,0,17);CHECK(lq_st_usart_irq(&u));(void)rd(&u,0,0);wr(&u,4,85,0);
     CHECK(!lq_st_usart_irq(&u) && !(u.sr&0xc0));
     const LqStUsart saved=u;uint32_t value=123;
-    const unsigned bad[][2]={{8,18},{12,8192|8|16},{12,8192|8|4096},{16,0x1000},{20,0x40},{24,1},{4,512},{28,0}};
+    const unsigned bad[][2]={{8,18},{12,8192|8|16},{12,8192|8|4096},{16,0x1000},{20,0x20},{24,1},{4,512},{28,0}};
     for(unsigned i=0;i<sizeof(bad)/sizeof(*bad);++i)CHECK(!lq_st_usart_write(&u,bad[i][0],bad[i][1],1) && !memcmp(&u,&saved,sizeof(u)));
     CHECK(!lq_st_usart_read(&u,1,1,&value) && value==123 && !memcmp(&u,&saved,sizeof(u)));
     CHECK(!lq_st_usart_clock(&u,1,0,1,true,false) && !memcmp(&u,&saved,sizeof(u)));
@@ -87,8 +87,23 @@ static void controls(void){
     CHECK(lq_st_usart_clock(&u,1000002,2000000,1,true,false));wr(&u,8,16,1000002);wr(&u,12,8192|8,1000002);
     wr(&u,12,0,1000003);CHECK(!u.tx_active && !lq_st_usart_tx_enabled(&u));
 }
+static void dma(void){
+    LqStUsart u;begin(&u,8|4,0,16);uint32_t value=123;
+    CHECK(!lq_st_usart_dma_request(&u,true) && !lq_st_usart_dma_read(&u,1,0,&value) && value==123);
+    wr(&u,20,0xc0,0);CHECK(lq_st_usart_dma_request(&u,true) && !lq_st_usart_dma_request(&u,false));
+    (void)rd(&u,0,0);
+    CHECK(lq_st_usart_dma_write(&u,1,0x1a5,0) && u.tdr==0xa5 && !lq_st_usart_dma_request(&u,true));
+    CHECK(lq_st_usart_advance(&u,160000) && lq_st_usart_dma_request(&u,true) && !(u.sr&64));
+    CHECK(lq_st_usart_dma_write(&u,2,0x1ff,160000) && u.tdr==0x1ff);
+    LqStUsart before=u;CHECK(!lq_st_usart_dma_write(&u,3,0,160000) && !memcmp(&u,&before,sizeof(u)));
+    u.rdr=0x1a5;u.sr|=32|8|2;wr(&u,20,0xc1,160000);CHECK(lq_st_usart_dma_request(&u,false) && lq_st_usart_irq(&u));
+    CHECK(lq_st_usart_dma_read(&u,1,160000,&value) && value==0xa5 && !(u.sr&32) && (u.sr&10)==10 && lq_st_usart_irq(&u));
+    (void)rd(&u,0,160000);u.sr|=32;CHECK(lq_st_usart_dma_read(&u,4,160000,&value) && value==0x1a5 && !(u.sr&47));
+    wr(&u,20,1,160000);u.sr|=8|2;CHECK(!lq_st_usart_irq(&u));wr(&u,20,65,160000);CHECK(lq_st_usart_irq(&u));
+    CHECK(lq_st_usart_clock(&u,160001,1000000,1,false,false) && !lq_st_usart_dma_request(&u,true) && !lq_st_usart_dma_request(&u,false));
+}
 int main(void){
-    formats();errors();controls();
+    formats();errors();controls();dma();
     printf("STM32 USART: checks=%u failures=%u async=1 formats=48 patterns=4 doubleBuffer=1 rx=center errors=PE,FE,ORE gate=1 retime=1 rollback=1\n",checks,failures);
     return failures?1:0;
 }

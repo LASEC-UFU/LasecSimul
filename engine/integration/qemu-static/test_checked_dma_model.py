@@ -22,7 +22,11 @@ def main():
     names = ['engine/ip/include/lqemu/st_dma.h', 'engine/ip/src/st_dma.c', 'engine/tests/st_dma_test.c',
              'engine/ip/include/lqemu/st_rcc.h', 'engine/ip/src/st_rcc.c',
              'engine/ip/include/lqemu/st_rcc_clock.h', 'engine/ip/src/st_rcc_clock.c', 'engine/tests/st_rcc_clock_test.c',
-             'engine/periph/include/lqemu/tick_clock.h', 'engine/periph/src/tick_clock.c']
+             'engine/periph/include/lqemu/tick_clock.h', 'engine/periph/src/tick_clock.c',
+             'engine/tests/st_dma_peripheral_test.c', 'engine/tests/st_usart_test.c',
+             'engine/ip/src/st_usart.c', 'engine/ip/include/lqemu/st_usart.h',
+             'engine/signal/src/uart.c', 'engine/signal/include/lqemu/uart.h',
+             'engine/core/src/time.c', 'engine/core/include/lqemu/time.h']
     bindings = {}
     for name in names:
         destination = a.dist / name
@@ -34,12 +38,15 @@ def main():
     for optimization in ('-O0', '-O2'):
         for model, sources in (
             ('dma', ['engine/ip/src/st_dma.c', 'engine/periph/src/tick_clock.c', 'engine/tests/st_dma_test.c']),
+            ('peripheral', ['engine/ip/src/st_dma.c', 'engine/periph/src/tick_clock.c', 'engine/tests/st_dma_peripheral_test.c']),
+            ('usart', ['engine/ip/src/st_usart.c', 'engine/periph/src/tick_clock.c', 'engine/signal/src/uart.c', 'engine/core/src/time.c', 'engine/tests/st_usart_test.c']),
             ('rcc', ['engine/ip/src/st_rcc.c', 'engine/ip/src/st_rcc_clock.c', 'engine/tests/st_rcc_clock_test.c'])):
             exe = (a.dist / (model + optimization + '.exe')).resolve()
             # DMA is warning-clean under -Werror. RCC retains the separately
             # recorded pre-existing misleading-indentation warning in st_rcc.c.
-            build = [str(gcc), '-std=c11', optimization, '-Wall', '-Wextra', *(['-Werror'] if model == 'dma' else []),
+            build = [str(gcc), '-std=c11', optimization, '-Wall', '-Wextra', *(['-Werror'] if model != 'rcc' else []),
                      '-I' + str((a.dist / 'engine/ip/include').resolve()), '-I' + str((a.dist / 'engine/periph/include').resolve()),
+                     '-I' + str((a.dist / 'engine/signal/include').resolve()), '-I' + str((a.dist / 'engine/core/include').resolve()),
                      *(str((a.dist / s).resolve()) for s in sources), '-o', str(exe)]
             for cmd in (build, [str(exe)]):
                 r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
@@ -51,7 +58,7 @@ def main():
                     break
     for name, digest in bindings.items():
         assert sha(root / name) == sha(a.dist / name) == digest, name
-    result = dict(passed=all(c['returncode'] == 0 for c in commands) and len(commands) == 8,
+    result = dict(passed=all(c['returncode'] == 0 for c in commands) and len(commands) == 16,
                   sourceBindings=bindings, commands=commands, compiler=dict(path=str(gcc), sha256=sha(gcc)))
     (a.dist / 'report.json').write_text(json.dumps(result, indent=2) + '\n')
     return 0 if result['passed'] else 1

@@ -96,7 +96,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2/3 assíncronas em full duplex por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
-| 10 | DMA e periféricos de alto desempenho | em andamento: memória compartilhada e controlador DMA2 M2M nominal com oito streams, FIFO/packing, prioridades, IRQ e RCC ligados experimentalmente ao Core; requisições de periféricos, DMA1, bursts, circular/double buffer, matriz de barramento e aceite completo pendentes |
+| 10 | DMA e periféricos de alto desempenho | em andamento: DMA2 M2M e DMA1 ligado às requisições de USART2/3 por metadados, com FIFO/packing, modo direto, circular/double buffer, prioridades, IRQ e RCC experimentais no Core; outros periféricos, bursts, matriz de barramento e aceite físico/completo pendentes |
 | 11 | segundo STM32 só por descritor | a fazer |
 
 Depois: ESP32, ESP32-S3, AVR e RISC-V.
@@ -11417,3 +11417,83 @@ Os cinco artefatos protegidos e a DLL nativa permanecem inalterados.
 O plano das etapas 0–11 continua em andamento nos itens ainda pendentes; a próxima
 integração do DMA exige requisições reais de periféricos e seus cenários
 de comunicação, além dos modos e critérios físicos listados acima.
+
+## Etapas 5/7/8/9/10: USARTs por DMA1 e fios reais do Core (22/12/2026)
+
+**[C]** O perfil privado `stm32f405-dma-usart.xml` seleciona DMA1 junto
+ao DMA2 anterior e define as requisições de USART2/3 em registros DMA
+compilados do descritor: RX2 stream5/channel4, TX2 stream6/channel4,
+RX3 stream1/channel4 e TX3 stream3/channel4 ou stream4/channel7.
+O adaptador valida streams/channels, colisões e controladores selecionados.
+O acesso periférico fica restrito a DR da USART correspondente à rota,
+separado do barramento de SRAM/flash; um PAR errado não ganha acesso
+genérico a MMIO. DMA1 continua recusando memória a memória.
+
+O modelo de USART publica DMAT/TXE e DMAR/RXNE separadamente e reproduz
+os efeitos de DR nas transferências DMA de 8/16/32 bits. A recepção por
+byte trunca a palavra de 9 bits; os tamanhos maiores a preservam. Erros
+de recepção permanecem até a sequência SR/DR. A lógica de EIE foi corrigida
+para exigir DMAR na comunicação multibuffer, mantendo RXNEIE/PEIE.
+Perfis antigos sem rotas selecionadas continuam recusando DMAR/DMAT.
+
+**[C]** O controlador implementa P2M/M2P com requisições por nível, modo
+direto, FIFO, packing, circular e double buffer. O modo direto força MSIZE
+igual a PSIZE e limpa PINCOS. Em circular, recarrega NDTR e os cursores;
+em double buffer, força CIRC, alterna CT e permite alterar apenas o endereço
+do alvo inativo. Escrever no alvo ativo gera TE e desabilita o stream.
+Parar TX descarta o prefetch sem esperar outra requisição; parar RX faz
+flush dos bytes recebidos. O esvaziamento de FIFO permanece habilitado até
+se esvaziar e só grava uma palavra completa, salvo flush de parada.
+
+Os avanços são cronológicos: primeiro o DMA atende os níveis anteriores
+no HCLK aceito; depois os modelos USART avançam e publicam o novo snapshot
+de requisições. Um novo nível pode ser atendido em um HCLK futuro, nunca
+retroativamente no instante de publicação. Sem trabalho de memória ou
+requisição pendente, o DMA não agenda polling de HCLK. Cada porta AHB tem
+arbitragem própria; em P2M/M2P as duas portas podem atender o mesmo stream.
+O M2M anterior mantém sua alternância de enchimento/esvaziamento.
+
+**[M]** Os modelos independentes passaram em GCC `-O0` e `-O2`, com
+**924.017 verificações M2M**, **278.567 de DMA periférico**, **64.812 de
+USART** e **4.195 de RCC** por otimização. A matriz DMA cobre os dois
+controladores, oito streams, larguras e thresholds, requests de canal
+incorreto, gates, erros, parada e buffers. Os primeiros ensaios detectaram
+um bloqueio ao baixar do threshold e uma gravação parcial prematura ao
+empacotar bytes; ambos foram corrigidos e os relatórios falhos são retidos.
+
+**[M]** O ensaio focado do Core passou **12/12**. O firmware programa quatro
+streams DMA, cruza PA2→PB11 e PB10→PA3 em full duplex e recebe oito palavras
+por direção. Não lê nem escreve DR pela CPU. Cobre direto, FIFO com memória
+de 32 bits e USART de 8 bits, palavras de 9 bits com BRR ímpar, rota TX3
+alternativa, circular e double buffer em TX/RX. As IRQs de conclusão do
+DMA TX antecedem o último bit serial; o firmware espera o TC da USART.
+Canal incorreto deixa a transferência aguardando; PAR fora de DR gera TE
+sem transmitir os dados. A parada com streams ativos torna inertes os
+callbacks restantes e retira os leases.
+
+O oráculo independente deriva as bordas elétricas a partir de UE, BRR,
+formato e fase racional de PCLK, e calcula as IRQs DMA pelos grants HCLK
+e pelos instantes de RXNE/TXE. Verifica as formas de onda completas, os
+bytes recebidos e cada IRQ, além da igualdade entre fatores e origens.
+Não usa o encoder C do produto para produzir os valores esperados.
+
+**Limites:** tempo de arbitragem/handshake nominal, uma amostra central
+de RX, sem contenção de CPU/wait states, ruído/CDC ou equivalência de
+latências em silício. Bursts, flow controller periférico e requisições
+de SPI/ADC/timers e demais IPs continuam pendentes. Circular/double buffer
+estão exercitados nesta integração USART; isso não conclui seu aceite em
+todas as cargas. A seleção dos fatores não demonstra vazão sustentada.
+Referência funcional: [RM0090, DMA e comunicação USART por DMA](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405-415-stm32f407-417-stm32f427-437-and-stm32f429-439-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf).
+
+**[M] Fechamento:** campanha completa **1.616/1.616**, focada **12/12** e
+compatibilidade/limpeza com DLL histórica **2/2**. A campanha final congelou
+**945 entradas**, reutilizou **146 objetos** e compilou em **18,24 s**.
+O pacote `2026-12-22-arm-core-usart-dma-campaign.json` e seu `-evidence.zip`,
+em `engine/integration/qemu-static/results`, retêm **1.630 casos aceitos**,
+os oito cenários USART/DMA nos seis fatores e duas origens, as provas dos
+**14 modos M2M** e dos **85 modos temporais anteriores**, além dos ensaios
+falhos de desenvolvimento. A DLL provedora e os cinco artefatos protegidos
+permanecem inalterados; o Git recebe apenas fontes próprias e evidência
+textual compactada, sem novos executáveis/DLLs. O plano completo das etapas
+permanece em andamento, incluindo os limites acima, outros periféricos,
+ciclo de vida global, licenças, interface/catálogo e segundo chip.

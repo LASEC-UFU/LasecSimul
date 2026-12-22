@@ -22,7 +22,8 @@ typedef struct LqStUsart {
  * TX idle preamble, TDR/shift double buffer, TXE/TC/RXNE/ORE/FE/PE and IRQ.
  * RX uses one nominal center sample, not silicon majority/noise/CDC behavior.
  * No IDLE, break/LIN, wakeup, synchronous clock, smartcard, IrDA, flow control,
- * DMA or GTPR. Unsupported controls refuse instead of silently degrading.
+ * or GTPR. DMA requests follow DMAT/TXE and DMAR/RXNE independently.
+ * Unsupported controls refuse instead of silently degrading.
  * Format/BRR changes during an active frame refuse. UE=0 aborts serial work;
  * disabling TE lets the current frame finish, disabling RE aborts reception.
  * Gate pauses serial progress; the oscillator phase continues. Reset clears
@@ -39,6 +40,12 @@ bool lq_st_usart_deadline(const LqStUsart *,uint64_t *at_ns);
 bool lq_st_usart_irq(const LqStUsart *);
 bool lq_st_usart_tx_enabled(const LqStUsart *);
 bool lq_st_usart_tx_level(const LqStUsart *);
+bool lq_st_usart_dma_request(const LqStUsart *,bool transmit);
+/* Only DR transfers; width 1 truncates to 8 bits, width 2/4 carries 9 bits.
+ * Refusals preserve state and output; DR side effects match CPU accesses.
+ * DMA completion is independent of the USART's final serial TC flag. */
+bool lq_st_usart_dma_read(LqStUsart *,unsigned width,uint64_t now_ns,uint32_t *);
+bool lq_st_usart_dma_write(LqStUsart *,unsigned width,uint32_t value,uint64_t now_ns);
 #ifdef __cplusplus
 }
 #endif

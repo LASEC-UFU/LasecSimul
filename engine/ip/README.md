@@ -33,7 +33,8 @@ TXE/TC/RXNE, PE/FE/ORE e IRQ. O clock racional de quatro ticks por PCLK
 preserva posições de quarto de bit nas mudanças de frequência e nos gates.
 RX usa uma amostra central nominal; não reproduz votação, ruído nem CDC
 do silício. IDLE, break/LIN, wakeup, modo síncrono, smartcard, IrDA, controle
-de fluxo e DMA são recusados. O perfil experimental `stm32f405-usart.xml`
+de fluxo são recusados. DMAR/DMAT publicam requisições independentes, com
+acessos DMA a DR. O perfil experimental `stm32f405-usart.xml`
 seleciona USART2; o adaptador privado deriva suas rotas AF, IRQ e PCLK dos
 metadados e recebe pads somente depois da convergência elétrica aceita.
 `stm32f405-usart-pair.xml` seleciona também USART3. A campanha full duplex
@@ -51,8 +52,14 @@ O perfil `stm32f405-dma.xml` seleciona os gates/resets e as oito IRQs por
 metadados. Seu barramento permite SRAM e leitura da flash; CCM e MMIO ficam
 fora desta primeira integração. A escrita passa pelo barramento compartilhado,
 incluindo invalidação das vistas executáveis antes de retomar a CPU.
-Requisições de periféricos, DMA1, circular/double buffer e bursts continuam
-como trabalho da etapa 10. Configurações ainda não suportadas são recusadas.
+DMA1/2 também suportam P2M/M2P com requests por nível, direto/FIFO, circular
+e double buffer. O perfil `stm32f405-dma-usart.xml` liga DMA1 a USART2/3
+por metadados e a fios elétricos do Core, com gate/reset e IRQs próprios.
+A porta de memória usa SRAM/flash; a de periférico admite apenas DR da
+USART da rota selecionada. Novos requests são servidos em HCLK futuro,
+sem polling quando o stream está aguardando. Bursts, flow controller
+periférico e outras IPs continuam pendentes. Configurações ainda não
+suportadas são recusadas.
 M2M força DMDIS para usar FIFO e PFCTRL para usar o próprio DMA como
 controlador de fluxo. A campanha inclui mudança de HCLK durante transferência,
 além dos seis fatores de ritmo do Scheduler e da execução de código alterado

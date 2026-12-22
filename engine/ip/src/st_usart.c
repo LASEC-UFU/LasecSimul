@@ -145,7 +145,7 @@ bool lq_st_usart_write(LqStUsart *u,uint32_t at,uint32_t value,uint64_t now){
             next.cr1=value;break;
         }
         case 16:if(value&~0x3000u || ((next.tx_active || next.rx_active) && value!=next.cr2))return false;next.cr2=value;break;
-        case 20:if(value&~0x801u)return false;next.cr3=value;break;
+        case 20:if(value&~0x8c1u)return false;next.cr3=value;break;
         default:if(value)return false;break;
     }
     if(next.brr && (units(&next)<((next.cr1&OVER8)?8u:16u) || ((next.cr1&OVER8) && (next.brr&8))))return false;
@@ -160,7 +160,22 @@ bool lq_st_usart_deadline(const LqStUsart *u,uint64_t *at){
 }
 bool lq_st_usart_irq(const LqStUsart *u){
     return u && enabled(u) && ((u->sr&u->cr1&0xe0u) || ((u->sr&PE) && (u->cr1&256)) ||
-        ((u->sr&ORE) && ((u->cr1&32) || (u->cr3&1))) || ((u->sr&6) && (u->cr3&1)));
+        ((u->sr&ORE) && (u->cr1&32)) || ((u->sr&14) && (u->cr3&1) && (u->cr3&64)));
 }
 bool lq_st_usart_tx_enabled(const LqStUsart *u){return u && !u->held_reset && (u->cr1&UE) && ((u->cr1&TE) || u->tx_active);}
 bool lq_st_usart_tx_level(const LqStUsart *u){return !u || u->tx_level;}
+bool lq_st_usart_dma_request(const LqStUsart *u,bool transmit){
+    return u && enabled(u) && (u->cr1&(transmit?TE:RE)) && (u->cr3&(transmit?128:64)) && (u->sr&(transmit?TXE:RXNE));
+}
+bool lq_st_usart_dma_read(LqStUsart *u,unsigned size,uint64_t now,uint32_t *out){
+    if(!u || !out || (size!=1 && size!=2 && size!=4))return false;
+    LqStUsart next=*u;uint32_t value;
+    if(!lq_st_usart_advance(&next,now) || !lq_st_usart_dma_request(&next,false) || !lq_st_usart_read(&next,4,now,&value))return false;
+    *u=next;*out=value&(size==1?255u:511u);return true;
+}
+bool lq_st_usart_dma_write(LqStUsart *u,unsigned size,uint32_t value,uint64_t now){
+    if(!u || (size!=1 && size!=2 && size!=4))return false;
+    LqStUsart next=*u;
+    if(!lq_st_usart_advance(&next,now) || !lq_st_usart_dma_request(&next,true) || !lq_st_usart_write(&next,4,value&(size==1?255u:511u),now))return false;
+    *u=next;return true;
+}

@@ -12,7 +12,9 @@ def main():
     p.add_argument('--stm32-usart-pair',action='store_true')
     p.add_argument('--peripheral-memory',action='store_true')
     p.add_argument('--stm32-dma',action='store_true')
+    p.add_argument('--usart-dma',action='store_true')
     p.add_argument('--smoke',action='store_true');p.add_argument('--files',action='store_true');p.add_argument('--stm32-gpio',action='store_true');p.add_argument('--stm32-exti',action='store_true');p.add_argument('--stm32-rcc',action='store_true');p.add_argument('--cpu-frequency',action='store_true');p.add_argument('--stm32-clock',action='store_true');p.add_argument('--stm32-timer',action='store_true');p.add_argument('--stm32-pwm',action='store_true');p.add_argument('--stm32-capture',action='store_true');p.add_argument('--stm32-center',action='store_true');p.add_argument('--stm32-slave',action='store_true');p.add_argument('--stm32-etr',action='store_true');p.add_argument('--stm32-linked',action='store_true');p.add_argument('--tick-oracle',type=Path);a=p.parse_args()
+    if a.usart_dma:a.stm32_dma=True
     if a.stm32_dma:a.peripheral_memory=True
     if a.peripheral_memory:a.stm32_usart_pair=True
     if a.stm32_usart_pair:a.stm32_usart=True
@@ -68,6 +70,7 @@ def main():
     if a.stm32_usart_pair:paths.extend([ROOT/'engine/tests/fixtures/st_usart_pair_core.S',Path(__file__).with_name('checked_usart_pair_oracle.py'),Path(__file__).with_name('checked_usart_oracle.py')])
     if a.peripheral_memory:paths.append(ROOT/'engine/tests/fixtures/checked_peripheral_memory.S')
     if a.stm32_dma:paths.extend([ROOT/'engine/tests/fixtures/st_dma_core.S',ROOT/'engine/tests/st_dma_test.c',Path(__file__).with_name('checked_dma_oracle.py')])
+    if a.usart_dma:paths.extend([ROOT/'engine/tests/fixtures/st_dma_usart_core.S',ROOT/'engine/tests/st_dma_peripheral_test.c',Path(__file__).with_name('checked_usart_dma_oracle.py')])
     for folder in (ROOT/'core/src',ROOT/'core/include',ROOT/'core/cmake',ROOT/'core/test/core/mcu',
                    ROOT/'project/schema/block-library',ROOT/'engine/cpu/include',ROOT/'engine/core/include',ROOT/'engine/chips/include',
                    a.build/'_deps/eigen-src/Eigen',a.build/'_deps/nlohmann_json-src/include'):
@@ -97,6 +100,7 @@ def main():
     if a.stm32_usart_pair:targets+=['checked_stm32_usart_pair_test']
     if a.peripheral_memory:targets+=['checked_memory_bus_test','checked_peripheral_memory_test']
     if a.stm32_dma:targets+=['checked_st_dma_ip_test','checked_stm32_dma_test']
+    if a.usart_dma:targets+=['checked_st_dma_peripheral_ip_test','checked_stm32_usart_dma_test']
     if a.smoke:targets=['checked_firmware_loader_test',targets[0],'checked_firmware_ipc_test'] if a.files else targets[:1]
     if a.smoke and a.stm32_gpio:targets=['checked_st_gpio_ip_test','checked_stm32_gpio_test']
     if a.smoke and a.stm32_exti:targets=['checked_st_exti_ip_test','checked_stm32_exti_test']
@@ -114,6 +118,7 @@ def main():
     if a.smoke and a.stm32_usart_pair:targets=['checked_stm32_usart_pair_test']
     if a.smoke and a.peripheral_memory:targets=['checked_memory_bus_test','checked_peripheral_memory_test']
     if a.smoke and a.stm32_dma:targets=['checked_st_dma_ip_test','checked_stm32_dma_test']
+    if a.smoke and a.usart_dma:targets=['checked_st_dma_peripheral_ip_test','checked_stm32_usart_dma_test']
     object_roots=[a.build/(target+'.dir')/'Release' for target in ['lasecsimul_test_common','lqemu_checked_host','checked_scheduler_runtime',*targets]]
     before={str(p.resolve()):sha(p) for folder in object_roots for p in folder.rglob('*.obj')}
     (dist/'prebuild-objects.json').write_text(json.dumps(before,indent=2))
@@ -210,6 +215,12 @@ def main():
             commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-DDMA_PSIZE=2','-DDMA_MSIZE=2','-DDMA_STREAM=7','-DDMA_FTH=3',f'-DDMA_ERROR={fault}','-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_dma_core.S'),'-o',str(dma_firmware[mode])])
         dma_firmware['clock']=dist/'dma-clock.elf'
         commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-DDMA_PSIZE=2','-DDMA_MSIZE=1','-DDMA_STREAM=7','-DDMA_FTH=3','-DDMA_CLOCK=1','-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_dma_core.S'),'-o',str(dma_firmware['clock'])])
+    if a.usart_dma:
+        usart_dma_descriptor=dist/'usart-dma-profile.lqchip';usart_dma_firmware={}
+        commands.insert(0,[str(Path(os.sys.executable)),str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/'engine/chips/stm32f405-dma-usart.xml'),'--format','3','--output',str(usart_dma_descriptor)])
+        for mode,define in (('direct',None),('fifo','DMA_FIFO'),('wide','DMA_WIDE'),('alt','DMA_ALT'),('circular','DMA_CIRCULAR'),('double','DMA_DOUBLE'),('wrong','DMA_WRONG_CHANNEL'),('badpar','DMA_BAD_PAR')):
+            usart_dma_firmware[mode]=dist/('usart-dma-'+mode+'.elf')
+            commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib',*(['-D'+define+'=1'] if define else []),'-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_dma_usart_core.S'),'-o',str(usart_dma_firmware[mode])])
     build_durations=[]
     for i,command in enumerate(commands):
         started=time.monotonic_ns()
@@ -333,6 +344,11 @@ def main():
         extras.extend(('dma','rational',rate,mode,dma_descriptor,16000000,origin) for origin in (0,1234) for rate in ('1','1.5','2','2.5','3','0') for mode in (*dma_firmware,'stop'))
         extras.extend(('dma','legacy','0','pack00',dma_descriptor,16000000,origin) for origin in (0,1234))
         cases=[r for r in extras if r[0]=='dma-ip' or (r[2]=='0' and r[6]==0) or r[1]=='legacy'] if a.smoke else extras+cases
+    if a.usart_dma:
+        extras=[('peripheral-dma-ip','legacy','0','normal',usart_dma_descriptor,16000000,0)]
+        extras.extend(('usart-dma','rational',rate,mode,usart_dma_descriptor,16000000,origin) for origin in (0,1234) for rate in ('1','1.5','2','2.5','3','0') for mode in (*usart_dma_firmware,'stop'))
+        extras.extend(('usart-dma','legacy','0','direct',usart_dma_descriptor,16000000,origin) for origin in (0,1234))
+        cases=[r for r in extras if r[0]=='peripheral-dma-ip' or (r[2]=='0' and r[6]==0) or r[1]=='legacy'] if a.smoke else extras+cases
     names=dict(mcu='checked_mcu_session_test',continuous='checked_cpu_continuous_test',driver='checked_cpu_driver_test',session='checked_cpu_scheduler_test',scheduler='scheduler_test',cold='checked_firmware_loader_test',ipc='checked_firmware_ipc_test',**{'legacy-mcu':'mcu_component_test','file-mcu':'checked_mcu_session_test'})
     names.update({'gpio':'checked_stm32_gpio_test','gpio-ip':'checked_st_gpio_ip_test'})
     names.update({'exti':'checked_stm32_exti_test','exti-ip':'checked_st_exti_ip_test'})
@@ -350,10 +366,12 @@ def main():
     names.update({'pair':'checked_stm32_usart_pair_test'})
     names.update({'memory-bus':'checked_memory_bus_test','peripheral-memory':'checked_peripheral_memory_test'})
     names.update({'dma':'checked_stm32_dma_test','dma-ip':'checked_st_dma_ip_test'})
+    names.update({'usart-dma':'checked_stm32_usart_dma_test','peripheral-dma-ip':'checked_st_dma_peripheral_ip_test'})
     runs=[]
     for kind,clock,rate,mode,descriptor,hz,origin in cases:
         command=[executables[names[kind]]['path']]
-        if kind=='dma':command+=[str(dll),str(descriptor),str(dma_firmware.get(mode,dma_firmware['pack00'])),rate,str(origin),mode]
+        if kind=='usart-dma':command+=[str(dll),str(descriptor),str(usart_dma_firmware.get(mode,usart_dma_firmware['direct'])),rate,str(origin),mode]
+        elif kind=='dma':command+=[str(dll),str(descriptor),str(dma_firmware.get(mode,dma_firmware['pack00'])),rate,str(origin),mode]
         elif kind=='peripheral-memory':command+=[str(dll),str(descriptor),str(memory_firmware),rate,str(origin),mode]
         elif kind=='pair':command+=[str(dll),str(descriptor),str(pair_firmware.get(mode,pair_firmware['n81'])),rate,str(origin),mode]
         elif kind=='usart':command+=[str(dll),str(descriptor),str(usart_firmware.get(mode,usart_firmware['n81'])),rate,str(origin),mode]
@@ -371,7 +389,7 @@ def main():
         elif kind=='rcc':command+=[str(dll),str(descriptor),str(rcc_fault if mode=='bad-clock' else rcc_firmware),rate,str(hz)]+(['bad-clock'] if mode=='bad-clock' else [])
         elif kind=='cold':command+=[str(file_cases['manifest'])]
         elif kind=='ipc':command+=[str(dll),str(descriptor),str(file_cases['unicodeRaw' if mode=='bin-unicode' else 'raw' if mode=='bin' else 'elf']),rate,str(hz),'bin' if mode=='bin-unicode' else mode]
-        elif kind not in ('scheduler','legacy-mcu','gpio-ip','exti-ip','rcc-ip','clock-ip','timer-ip','tick','pwm-ip','capture-ip','center-ip','slave-ip','etr-ip','link-ip','usart-ip','memory-bus','dma-ip'):command+=[str(dll),str(descriptor),rate]
+        elif kind not in ('scheduler','legacy-mcu','gpio-ip','exti-ip','rcc-ip','clock-ip','timer-ip','tick','pwm-ip','capture-ip','center-ip','slave-ip','etr-ip','link-ip','usart-ip','memory-bus','dma-ip','peripheral-dma-ip'):command+=[str(dll),str(descriptor),rate]
         if kind in ('mcu','file-mcu'):command+=[str(hz),str(origin)]+(['bad-width'] if mode=='bad-width' else [])
         if kind=='file-mcu':command+=[mode+'-file',str(file_cases['raw' if mode=='bin' else 'elf'])]
         elif kind=='driver' or mode=='throw':command+=[mode]
@@ -381,7 +399,7 @@ def main():
             output=r.stdout;code=r.returncode;timed_out=False
         except subprocess.TimeoutExpired as e:output=e.stdout or b'';code=None;timed_out=True
         log=dist/f'case-{len(runs)}.log';log.write_bytes(output)
-        ok=code==0 and (kind in ('scheduler','legacy-mcu','cold','gpio-ip','exti-ip','rcc-ip','clock-ip','timer-ip','tick','tick-oracle','pwm-ip','capture-ip','center-ip','slave-ip','etr-ip','link-ip','usart-ip','memory-bus','dma-ip') or (kind=='peripheral-memory' and mode=='bad-bind' and b'binding=refused native=unstarted leases=retired' in output) or b'RCU callbacks drained and thread joined; pending=0' in output)
+        ok=code==0 and (kind in ('scheduler','legacy-mcu','cold','gpio-ip','exti-ip','rcc-ip','clock-ip','timer-ip','tick','tick-oracle','pwm-ip','capture-ip','center-ip','slave-ip','etr-ip','link-ip','usart-ip','memory-bus','dma-ip','peripheral-dma-ip') or (kind=='peripheral-memory' and mode=='bad-bind' and b'binding=refused native=unstarted leases=retired' in output) or b'RCU callbacks drained and thread joined; pending=0' in output)
         runs.append(dict(kind=kind,clock=clock,rate=rate,mode=mode,hz=hz,origin=origin,command=command,passed=ok,
                          returncode=code,timedOut=timed_out,output=output.decode(errors='replace'),logSha256=sha(log)))
         print(kind,clock,rate,mode,'passed' if ok else 'FAILED',flush=True)
@@ -425,5 +443,7 @@ def main():
         result['peripheralMemory']=True;result['peripheralMemoryFirmware']=dict(path=str(memory_firmware),sha256=sha(memory_firmware))
     if a.stm32_dma:
         result['stm32Dma']=True;result['dmaInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',dma_descriptor),*dma_firmware.items()]}
+    if a.usart_dma:
+        result['usartDma']=True;result['usartDmaInputs']={name:dict(path=str(path),sha256=sha(path)) for name,path in [('descriptor',usart_dma_descriptor),*usart_dma_firmware.items()]}
     a.output.write_text(json.dumps(result,indent=2)+'\n');return 0 if result['passed'] else 1
 if __name__=='__main__':raise SystemExit(main())

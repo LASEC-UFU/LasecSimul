@@ -15,6 +15,7 @@ typedef struct LqStDmaStream {
 typedef struct LqStDma {
     LqTickClock clock;
     LqStDmaStream stream[8];
+    uint8_t requests[8]; /* channel request levels for each stream */
     unsigned controller;
     bool clocked,held_reset;
 } LqStDma;
@@ -25,12 +26,15 @@ typedef struct LqStDmaBus {
     void *opaque;
     bool (*read)(void *,uint32_t address,unsigned size,uint32_t *value,uint64_t at_ns);
     bool (*write)(void *,uint32_t address,unsigned size,uint32_t value,uint64_t at_ns);
+    bool (*peripheral_read)(void *,unsigned stream,unsigned channel,uint32_t address,unsigned size,uint32_t *value,uint64_t at_ns);
+    bool (*peripheral_write)(void *,unsigned stream,unsigned channel,uint32_t address,unsigned size,uint32_t value,uint64_t at_ns);
 } LqStDmaBus;
-/* Initial owned subset: DMA2 memory-to-memory, FIFO with all four thresholds,
+/* DMA1/2 request-driven P2M/M2P and DMA2 memory-to-memory. FIFO with all thresholds,
  * 8/16/32-bit packing, PINC/MINC/PINCOS, eight streams, PL/stream arbitration,
  * HT/TC/TE flags, W1C, software stop/flush, gate and reset. M2M forces PFCTRL low
- * and DMDIS high. Peripheral requests, circular/double buffer, bursts and direct mode
- * are not accepted. Incomplete final packed words refuse configuration;
+ * and DMDIS high. Peripheral modes include direct mode (MSIZE forced to PSIZE),
+ * circular reload and double-buffer target swaps/updates. Bursts and peripheral
+ * flow control are not accepted. Incomplete final packed words refuse configuration;
  * an interrupted partial word is flushed with nominal zero padding.
  * Timing is NOMINAL: one beat/port/HCLK, no CPU bus contention or wait states;
  * filling and draining alternate per stream. Ports may serve different streams
@@ -47,6 +51,10 @@ bool lq_st_dma_clock(LqStDma *,uint64_t now_ns,uint64_t hz_num,uint64_t hz_den,b
 bool lq_st_dma_read(const LqStDma *,uint32_t offset,uint32_t *value);
 bool lq_st_dma_write(LqStDma *,uint32_t offset,uint32_t value);
 bool lq_st_dma_irq(const LqStDma *,unsigned stream);
+/* Publish a complete channel-level snapshot AFTER advance() at the accepted
+ * timestamp. No bus action or clock advancement occurs here. A new request is
+ * served on a future HCLK edge, never retroactively at its publication time. */
+bool lq_st_dma_requests(LqStDma *,const uint8_t levels[8]);
 #ifdef __cplusplus
 }
 #endif

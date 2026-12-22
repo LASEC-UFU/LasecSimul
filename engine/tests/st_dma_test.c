@@ -18,7 +18,7 @@ static bool write_bus(void *opaque,uint32_t address,unsigned size,uint32_t value
     for(unsigned i=0;i<size;++i)b->memory[address+i]=(uint8_t)(value>>(8*i));
     ++b->writes;if(b->used<1024)b->log[b->used++]=address|0x10000;return true;
 }
-static LqStDmaBus bus(Bus *b){const LqStDmaBus x={b,read_bus,write_bus};return x;}
+static LqStDmaBus bus(Bus *b){const LqStDmaBus x={b,read_bus,write_bus,NULL,NULL};return x;}
 static void fresh(LqStDma *d,Bus *b){
     memset(b,0,sizeof(*b));b->bad_read=b->bad_write=UINT32_MAX;
     for(unsigned i=0;i<1024;++i)b->memory[i]=(uint8_t)(i*37+11);
@@ -94,14 +94,14 @@ static void clock_and_refusals(void){
     CHECK(lq_st_dma_advance(&d,9000,bus(&b)));CHECK(b.reads==2);
     CHECK(lq_st_dma_clock(&d,9000,2000000,1,true,false));CHECK(rd(&d,reg(0,20))==0x21);
     for(unsigned bit=0;bit<32;++bit){fresh(&d,&b);saved=d;
-        if(bit==0 || bit==5 || bit==6 || bit==7 || bit==11 || bit==12 || bit==13 || bit==14 || bit==9 || bit==10 || bit==15 || (bit>=16 && bit<=17) || (bit>=25 && bit<=27) || (bit>=1 && bit<=4))continue;
+        if(bit==0 || bit==5 || bit==6 || bit==7 || bit==8 || bit==11 || bit==12 || bit==13 || bit==14 || bit==9 || bit==10 || bit==15 || (bit>=16 && bit<=19) || (bit>=25 && bit<=27) || (bit>=1 && bit<=4))continue;
         CHECK(!lq_st_dma_write(&d,reg(0,0),1u<<bit) && !memcmp(&d,&saved,sizeof(d)));
     }
     fresh(&d,&b);wr(&d,0,4,3);wr(&d,0,20,4);saved=d;
     CHECK(!lq_st_dma_write(&d,reg(0,0),0x81|(2u<<13)) && !memcmp(&d,&saved,sizeof(d))); // incomplete packed tail
     CHECK(!lq_st_dma_write(&d,reg(0,0),0x181) && !memcmp(&d,&saved,sizeof(d))); // circular
     CHECK(!lq_st_dma_write(&d,reg(0,0),0xc1) && !memcmp(&d,&saved,sizeof(d))); // reserved direction
-    CHECK(!lq_st_dma_write(&d,reg(0,0),0x41) && !memcmp(&d,&saved,sizeof(d))); // peripheral requests pending
+    CHECK(!lq_st_dma_write(&d,reg(0,0),0x61) && !memcmp(&d,&saved,sizeof(d))); // peripheral flow control pending
     d.controller=1;saved=d;CHECK(!lq_st_dma_write(&d,reg(0,0),0x81) && !memcmp(&d,&saved,sizeof(d)));
     fresh(&d,&b);wr(&d,0,4,1);wr(&d,0,0,0xa1); // M2M forces FIFO and DMA flow control
     CHECK((d.stream[0].fcr&4) && !(d.stream[0].cr&32));finish(&d,&b);CHECK(b.reads==1 && b.writes==1 && d.stream[0].flags==32);
