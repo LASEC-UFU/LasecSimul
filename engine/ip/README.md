@@ -15,7 +15,10 @@ ETR inclui polaridade, divisor anterior ao filtro, clock modos 1/2 e limpeza
 latched de OCREF. A fase inicial de ETPS é nominal, pendente de validação em
 silício. `st_timer_link` coordena até quatro timers com MMS0..7 e rotas ITR
 definidas por metadados, avanços cronológicos e transações que preservam o
-grupo em caso de erro. MSM, captura TRC e DMA continuam pendentes. Os perfis
+grupo em caso de erro. TRC permite captura nos quatro canais por ITR selecionado,
+sem filtro/polaridade de pad, mantendo ICxPSC, CCxE, overcapture e IRQ.
+A ordem simultânea é nominal: captura antes do reset slave e depois do incremento
+por clock externo. MSM, DMA e equivalência dessas latências em silício continuam pendentes. Os perfis
 experimentais `stm32f405-timers.xml`, `stm32f405-pwm.xml` e
 `stm32f405-capture.xml`, `stm32f405-center.xml`, `stm32f405-slave.xml`
 `stm32f405-etr.xml` e `stm32f405-linked.xml`

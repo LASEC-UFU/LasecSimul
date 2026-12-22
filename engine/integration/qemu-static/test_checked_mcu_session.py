@@ -154,7 +154,10 @@ def main():
         link_descriptor=dist/'link-profile.lqchip';link_firmware={}
         commands.insert(0,[str(Path(os.sys.executable)),str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/'engine/chips/stm32f405-linked.xml'),'--format','3','--output',str(link_descriptor)])
         configs=(('update-clock',2,7,[]),('update-reset',2,4,[]),('update-trigger',2,6,[]),('update-gated',2,5,[]),('enable-trigger',1,6,[]),('enable-gated',1,5,[]),('reset-reset',0,4,[]),('compare-clock',3,7,[]),('oc1-gated',4,5,[]),('oc1-clock',4,7,[]),('oc2-clock',5,7,[]),('oc3-clock',6,7,[]),('oc4-clock',7,7,[]),('oc1-center-clock',4,7,['-DCENTER_MASTER=1']))
-        for mode,mms,sms,extra in (*configs,('bad-itr',2,7,['-DBAD_ITR=1'])):
+        trc_configs=[('trc-ch'+str(c+1)+'-div'+str(1<<d),2,0,['-DTRC_CHANNEL='+str(c),'-DTRC_DIV='+str(d),'-DTRC_POL='+str((0,1,5)[(c+d)%3])]) for c in range(4) for d in range(4)]
+        trc_configs.extend(('trc-'+name,2,sms,['-DTRC_CHANNEL='+str(c),'-DTRC_DIV='+str(d),'-DTRC_POL=0']) for name,sms,c,d in (('reset',4,0,0),('clock',7,2,1),('gated',5,3,2),('trigger',6,1,0)))
+        configs=(*configs,*trc_configs)
+        for mode,mms,sms,extra in (*configs,('bad-itr',2,7,['-DBAD_ITR=1']),('bad-trc',2,0,['-DBAD_TRC=1','-DTRC_CHANNEL=0','-DTRC_DIV=0','-DTRC_POL=0'])):
             link_firmware[mode]=dist/('link-'+mode+'.elf')
             commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-DMASTER_MMS='+str(mms),'-DSLAVE_SMS='+str(sms),*extra,'-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_link_core.S'),'-o',str(link_firmware[mode])])
     build_durations=[]
@@ -254,10 +257,10 @@ def main():
         cases=[extras[0],*extras[1:17],*extras[-6:]] if a.smoke else extras+cases
     if a.stm32_linked:
         extras=[('link-ip','legacy','0','normal',link_descriptor,16000000,0)]
-        extras.extend(('link','rational',rate,mode,link_descriptor,16000000,origin) for origin in (0,1234) for rate in ('1','1.5','2','2.5','3','0') for mode in link_firmware if mode!='bad-itr')
-        extras.extend(('link','rational','0',mode,link_descriptor,16000000,origin) for origin in (0,1234) for mode in ('stop','bad-itr'))
+        extras.extend(('link','rational',rate,mode,link_descriptor,16000000,origin) for origin in (0,1234) for rate in ('1','1.5','2','2.5','3','0') for mode in link_firmware if mode not in ('bad-itr','bad-trc'))
+        extras.extend(('link','rational','0',mode,link_descriptor,16000000,origin) for origin in (0,1234) for mode in ('stop','bad-itr','bad-trc','trc-stop'))
         extras.extend(('link','legacy','0','update-clock',link_descriptor,16000000,origin) for origin in (0,1234))
-        cases=[extras[0],*extras[1:15],*extras[-6:]] if a.smoke else extras+cases
+        cases=[extras[0],*extras[1:35],*extras[-10:]] if a.smoke else extras+cases
     names=dict(mcu='checked_mcu_session_test',continuous='checked_cpu_continuous_test',driver='checked_cpu_driver_test',session='checked_cpu_scheduler_test',scheduler='scheduler_test',cold='checked_firmware_loader_test',ipc='checked_firmware_ipc_test',**{'legacy-mcu':'mcu_component_test','file-mcu':'checked_mcu_session_test'})
     names.update({'gpio':'checked_stm32_gpio_test','gpio-ip':'checked_st_gpio_ip_test'})
     names.update({'exti':'checked_stm32_exti_test','exti-ip':'checked_st_exti_ip_test'})
@@ -274,7 +277,7 @@ def main():
     runs=[]
     for kind,clock,rate,mode,descriptor,hz,origin in cases:
         command=[executables[names[kind]]['path']]
-        if kind=='link':command+=[str(dll),str(descriptor),str(link_firmware.get(mode,link_firmware['update-clock'])),rate,str(origin),mode]
+        if kind=='link':command+=[str(dll),str(descriptor),str(link_firmware.get(mode,link_firmware['trc-ch1-div1'] if mode=='trc-stop' else link_firmware['update-clock'])),rate,str(origin),mode]
         elif kind=='etr':command+=[str(dll),str(descriptor),str(etr_firmware.get(mode,etr_firmware['mode2'])),rate,str(origin),mode]
         elif kind=='slave':command+=[str(dll),str(descriptor),str(slave_firmware.get(mode,slave_firmware['enc3'])),rate,str(origin),mode]
         elif kind=='center':command+=[str(dll),str(descriptor),str(center_firmware.get(mode,center_firmware['cms1'])),rate,str(origin),mode]

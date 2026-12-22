@@ -29,7 +29,8 @@ typedef struct LqStTimer {
  * TI1/TI2 external clock, reset/gated/trigger, encoder SMS1/2/3.
  * ETR polarity, ETPS before ETF, clock modes 1/2 and OCREF clear latch.
  * MMS0..7 TRGO and ITR control; external router owns wiring/order.
- * No MSM synchronization delay, TRC capture or DMA. Simultaneous encoder transitions retain
+ * ITR-selected TRC captures bypass TI filters/polarity and retain ICxPSC.
+ * No MSM synchronization delay or DMA. Simultaneous encoder transitions retain
  * CNT/DIR and increment encoder_ambiguous; no invented ordering.
  * Unsupported nonzero controls refuse; failures preserve state/outputs. */
 bool lq_st_timer_init(LqStTimer *,unsigned bits,uint64_t origin_ns,uint64_t num,uint64_t den);

@@ -23,6 +23,7 @@ static void trgo_pulse(LqStTimer *t,uint64_t count){
 }
 static unsigned channel_config(const LqStTimer *t,unsigned c){return (t->ccmr[c/2]>>((c%2)*8))&255;}
 static unsigned input_mode(const LqStTimer *t,unsigned c){return channel_config(t,c)&3;}
+static bool pad_input(const LqStTimer *t,unsigned c){const unsigned m=input_mode(t,c);return m==1 || m==2;}
 static unsigned input_pin(const LqStTimer *t,unsigned c){return input_mode(t,c)==2?(c^1):c;}
 static unsigned filter_code(const LqStTimer *t,unsigned c){return c==4?(t->smcr>>8)&15:channel_config(t,c)>>4;}
 bool lq_st_timer_uses_etr(const LqStTimer *t){
@@ -31,7 +32,7 @@ bool lq_st_timer_uses_etr(const LqStTimer *t){
     for(unsigned c=0;c<4;++c)if(!input_mode(t,c) && (channel_config(t,c)&128))return true;
     return false;
 }
-static bool filter_enabled(const LqStTimer *t,unsigned c){return c==4?lq_st_timer_uses_etr(t):input_mode(t,c)!=0;}
+static bool filter_enabled(const LqStTimer *t,unsigned c){return c==4?lq_st_timer_uses_etr(t):pad_input(t,c);}
 static unsigned filter_length(const LqStTimer *t,unsigned c){
     static const unsigned n[]={1,2,4,8,6,8,6,8,6,8,5,6,8,5,6,8};return n[filter_code(t,c)];
 }
@@ -44,7 +45,7 @@ static void prime_input(LqStTimer *t,unsigned c){
         t->etr_div_count=0;t->etr_prescaled=((t->smcr>>12)&3)?false:((t->ti_level&16)!=0)^((t->smcr&0x8000u)!=0);
         t->filter_valid[4]=(t->ti_valid&16)!=0;t->filter_level[4]=t->etr_prescaled;t->filter_sub[4]=t->filter_count[4]=0;return;
     }
-    const unsigned pin=input_pin(t,c);t->filter_valid[c]=(t->ti_valid&(1u<<pin))!=0;
+    const unsigned pin=input_pin(t,c);t->filter_valid[c]=pad_input(t,c) && (t->ti_valid&(1u<<pin))!=0;
     t->filter_level[c]=(t->ti_level&(1u<<pin))!=0;t->filter_sub[c]=t->filter_count[c]=t->capture_div[c]=0;
 }
 static void capture(LqStTimer *t,unsigned c,uint64_t at){
@@ -52,12 +53,16 @@ static void capture(LqStTimer *t,unsigned c,uint64_t at){
     t->ccr[c]=t->cnt;t->active_ccr[c]=t->cnt;t->sr|=2u<<c;t->capture_at_ns[c]=at;
     if(c==0 && master_mode(t)==3)trgo_pulse(t,1);
 }
-static void input_edge(LqStTimer *t,unsigned c,bool old,bool level,uint64_t at){
-    if(!(t->ccer&(1u<<(4*c))) || old==level)return;
-    const bool negative=(t->ccer&(2u<<(4*c)))!=0,both=(t->ccer&(8u<<(4*c)))!=0;
-    if(!both && level==negative)return;
+static void capture_event(LqStTimer *t,unsigned c,uint64_t at){
+    if(!(t->ccer&(1u<<(4*c))))return;
     const unsigned div=1u<<((channel_config(t,c)>>2)&3);
     if(++t->capture_div[c]>=div){t->capture_div[c]=0;capture(t,c,at);}
+}
+static void input_edge(LqStTimer *t,unsigned c,bool old,bool level,uint64_t at){
+    if(!pad_input(t,c) || old==level)return;
+    const bool negative=(t->ccer&(2u<<(4*c)))!=0,both=(t->ccer&(8u<<(4*c)))!=0;
+    if(!both && level==negative)return;
+    capture_event(t,c,at);
 }
 static unsigned mode(const LqStTimer *t,unsigned c){return (channel_config(t,c)>>4)&7;}
 static void refresh_ref(LqStTimer *t){
@@ -310,7 +315,7 @@ bool lq_st_timer_inputs(LqStTimer *t,uint8_t valid,uint8_t levels,uint64_t now){
     LqStTimer next=*t;if(!lq_st_timer_advance(&next,now))return false;
     const uint8_t changed=next.ti_level^levels;next.ti_valid=valid;next.ti_level=levels;
     for(unsigned c=0;c<4;++c){
-        if(!input_mode(&next,c))continue;
+        if(!pad_input(&next,c))continue;
         const unsigned pin=input_pin(&next,c);
         if(!(valid&(1u<<pin)) || !next.filter_valid[c] || !next.clocked || next.held_reset)prime_input(&next,c);
         else if(changed&(1u<<pin))next.filter_count[c]=0;
@@ -365,6 +370,7 @@ bool lq_st_timer_write(LqStTimer *t,uint32_t at,uint32_t value,uint64_t now){
     case 8:{
         const unsigned sms=value&7,ts=(value>>4)&7;
         if(value&~0xff77u)return false;
+        for(unsigned c=0;c<4;++c)if(input_mode(&next,c)==3 && (ts>=4 || !(next.itr_valid&(1u<<ts))))return false;
         if(sms>=4 && ((ts<4 && !(next.itr_valid&(1u<<ts))) || (sms==5 && ts==4)))return false;
         if(slave_mode(&next)>=4 && sms>=4 && ((value^next.smcr)&0x70u))return false;
         if(sms>0 && sms<4 && ((next.cr1&CMS) || (next.ccer&0x88u) || (value&ECE)))return false;
@@ -385,7 +391,8 @@ bool lq_st_timer_write(LqStTimer *t,uint32_t at,uint32_t value,uint64_t now){
         if(value&~0xffffu)return false;
         for(unsigned local=0;local<2;++local){const unsigned c=((at-24)/4)*2+local,old=channel_config(&next,c);unsigned v=(value>>(8*local))&255;
             if(next.ccer&(1u<<(4*c)))v=(v&~3u)|(old&3u);
-            if((v&3)==3 || (!(v&3) && (v&~0xfcu)))return false;
+            const unsigned ts=(next.smcr>>4)&7;
+            if(((v&3)==3 && (ts>=4 || !(next.itr_valid&(1u<<ts)))) || (!(v&3) && (v&~0xfcu)))return false;
             if(!(v&3) && (v&128) && (next.smcr&0x7000u))return false;
             next.ccmr[c/2]=(next.ccmr[c/2]&~(255u<<(8*local)))|(v<<(8*local));
             if(v!=old)prime_input(&next,c);
@@ -441,14 +448,19 @@ bool lq_st_timer_itr(LqStTimer *t,uint8_t valid,uint8_t levels,uint8_t pulses,ui
     const uint8_t oldValid=next.itr_valid,oldLevel=next.itr_level;
     next.itr_valid=valid;next.itr_level=levels;
     const unsigned sms=slave_mode(&next),ts=(next.smcr>>4)&7;const uint8_t bit=(uint8_t)(1u<<ts);
-    if(next.clocked && !next.held_reset && sms>=4 && ts<4 && (valid&oldValid&bit)){
+    if(next.clocked && !next.held_reset && ts<4 && (valid&oldValid&bit)){
         const bool changed=((oldLevel^levels)&bit)!=0,rising=(pulses&bit) || (changed && (levels&bit));
+        // TRC enters the capture mux after TI filtering/polarity. Its rising
+        // trigger events still pass through ICxPSC and CCxE. Capture before a
+        // slave reset; external-clock mode instead captures the counted edge.
+        if(rising && sms!=7)for(unsigned c=0;c<4;++c)if(input_mode(&next,c)==3)capture_event(&next,c,now);
         if(sms==5){if(changed && (next.cr1&CEN))next.sr|=64;}
-        else if(rising){next.sr|=64;
+        else if(rising && sms>=4){next.sr|=64;
             if(sms==4)reinitialize(&next,true);
             else if(sms==6)next.cr1|=CEN;
             else if(sms==7 && !(next.smcr&ECE))count(&next,1);
         }
+        if(rising && sms==7)for(unsigned c=0;c<4;++c)if(input_mode(&next,c)==3)capture_event(&next,c,now);
     }
     refresh_ref(&next);if(next.trgo_overflow)return false;*t=next;return true;
 }

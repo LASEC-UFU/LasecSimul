@@ -69,16 +69,40 @@ reset:
     str r0, [r7, #32]
     movs r0, #0
     str r0, [r7, #16]
-#ifdef BAD_ITR
+#if defined(BAD_ITR) || defined(BAD_TRC)
     movs r0, #SLAVE_SMS
 #else
     movs r0, #(0x10 | SLAVE_SMS)
 #endif
     str r0, [r7, #8]
+#ifdef TRC_CHANNEL
+    movs r0, #0
+    str r0, [r7, #32]
+    ldr r0, =0xffff
+    str r0, [r7, #44]
+#if TRC_CHANNEL == 0
+    ldr r0, =(3 | (TRC_DIV << 2) | 0xf0)
+    str r0, [r7, #24]
+#elif TRC_CHANNEL == 1
+    ldr r0, =(0x68 | ((3 | (TRC_DIV << 2) | 0xf0) << 8))
+    str r0, [r7, #24]
+#else
+    ldr r0, =((3 | (TRC_DIV << 2) | 0xf0) << (8 * (TRC_CHANNEL % 2)))
+    str r0, [r7, #28]
+#endif
+#if TRC_CHANNEL == 0
+    ldr r0, =(1 | (TRC_POL << 1))
+#else
+    ldr r0, =(((1 | (TRC_POL << 1)) << (4 * TRC_CHANNEL)) | 1)
+#endif
+    str r0, [r7, #32]
+#endif
     ldr r0, =0xe000e100
     ldr r1, =0x20000000
     str r1, [r0]
-#if SLAVE_SMS == 7
+#ifdef TRC_CHANNEL
+    movs r0, #(2 << TRC_CHANNEL)
+#elif SLAVE_SMS == 7
     movs r0, #2
 #else
     movs r0, #64
@@ -159,7 +183,12 @@ handler:
     ldr r1, [r0]
     adds r3, r1, #1
     str r3, [r0]
+#ifdef TRC_CHANNEL
+    add r1, r1, r1, lsl #2
+    lsls r1, #2
+#else
     lsls r1, #4
+#endif
     adds r0, #32
     adds r0, r1
     ldr r2, =0x40000400
@@ -171,6 +200,10 @@ handler:
     str r3, [r0, #8]
     mrs r3, ipsr
     str r3, [r0, #12]
+#ifdef TRC_CHANNEL
+    ldr r3, [r2, #(52 + TRC_CHANNEL * 4)]
+    str r3, [r0, #16]
+#endif
     movs r3, #0
     str r3, [r2, #16]
     ldr r0, =0x20000000

@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF e sincronização ITR/TRGO por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO por metadados e captura interna TRC ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -11058,3 +11058,62 @@ completo de gráficos e cenários mistos MCU/FPGA/CLP continua pendente.
 Demais periféricos, DMA, reset completo, catálogo/UI, segundo chip, licenças,
 lifecycle/fila e vazão sustentada continuam abertos. As etapas 0–11 e o
 objetivo global de 3x ainda não estão concluídos.
+
+## Etapas 7/9: captura interna TRC nos quatro canais (21/12/2026)
+
+`CCxS=11` agora seleciona a captura a partir de um ITR conectado e selecionado
+por TS, nos quatro canais. A fonte continua sendo uma rota do descritor,
+sem conexão fixa entre TIM2 e TIM3 no modelo C. A entrega usa a mesma
+fronteira cronológica do grupo TRGO/ITR, inclusive para strobes consecutivos
+que mantêm o nível alto. A assinatura da API de CPU e a DLL nativa candidata
+permanecem iguais.
+
+O caminho TRC entra depois do filtro/detector de bordas dos pads, conforme
+o [RM0090, figura 159 e registradores CCMR](https://www.st.com/resource/zh/reference_manual/DM00031020.pdf#page=610).
+Não exige TI externo nem usa o filtro/polaridade de TI. Mantém CCxE,
+ICxPSC em 1/2/4/8, captura do contador, IRQ, CCxOF e limpeza de CCxIF ao ler
+CCR. Captura também com CEN desligado; o gate de clock e o reset suspendem
+a captura. CCxG continua permitindo captura por software sem passar pelo
+prescaler. Selecionar TRC sem um ITR válido ou trocar TS para uma fonte
+incompatível é recusado preservando o estado.
+
+A ordem simultânea escolhida pelo modelo é explícita: captura antes do
+reset slave e depois do incremento por clock externo. **Essa ordem e as
+latências internas continuam nominais, sem aceite de equivalência em silício.**
+TRC pode alimentar compare pulse/MMS3 e outro escravo sem passar por GPIO
+ou leitura da CPU. O adaptador deixa de tratar TRC como um pedido de pad TI;
+um teste liga dois pads alternativos do mesmo TI e confirma que isso não
+torna a entrada interna ambígua.
+
+**[M]** As duas campanhas C passaram, com **133.598 verificações** de ligação
+na final, além das demais suítes de GPIO/EXTI/RCC/timers e do oráculo racional
+de clock. Cobrem quatro canais, 16 filtros de TI que não afetam TRC, três
+configurações de polaridade, quatro prescalers, 16/32 bits, overcapture,
+leitura/limpeza de CCR, captura parada, gate/reset, recusa transacional e
+cascata de três timers. Avançar o grupo de uma vez ou a cada ns produz o
+mesmo estado na cascata.
+
+Passaram **1.130 casos Core**: **886 regressões**, **240 execuções novas**
+(20 modos TRC em seis velocidades e duas origens), duas recusas de TRC sem
+ITR e duas paradas com TRC selecionado. Os modos incluem os quatro canais
+com prescalers 1/2/4/8 e combinações com reset, clock externo, gated e trigger.
+O firmware atende IRQ29, lê CCR na ISR e registra o resultado na SRAM.
+O oráculo independente acompanha contador, capturas, flags, IRQs, leituras,
+SRAM e níveis elétricos durante a mudança de APB. Traces normalizados iguais
+em **1/1,5/2/2,5/3/Livre**, nas origens **0/1234 ns**; tolerância elétrica
+de 1 ns e publicação de IRQ até o próximo ciclo da CPU.
+
+O pacote `2026-12-21-arm-core-stm32-trc-{campaign.json,evidence.zip}` registra
+**1.173 casos Core**: 41 iniciais, 1.130 finais e duas recusas corretas da
+DLL histórica sem API de clock, além das duas campanhas C e dos oráculos.
+A auditoria abrange 73 modos independentes, dos quais 20 são os novos TRC.
+O build final congelou **912 entradas**, reutilizou **127 objetos** e levou
+**43,31 s**, mais **8,90 s** de configuração. São durações desta compilação
+incremental, não comparação de builds idênticos nem vazão do simulador.
+Os cinco artefatos protegidos e a DLL candidata mantêm os hashes anteriores;
+as fontes completas congeladas permanecem locais.
+
+MSM, DMA, demais periféricos, reset completo, catálogo/UI, segundo chip,
+lifecycle/fila, licenças e os aceites de precisão física e vazão sustentada
+continuam pendentes. TRC deixa a lista de funções ausentes, mas essa entrega
+não encerra a etapa 9 nem o objetivo das etapas 0–11.

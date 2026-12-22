@@ -411,7 +411,7 @@ public:
         std::array<uint8_t,LQ_ST_TIMER_LINK_MAX> inputValid{},inputLevels{};
         for(size_t i=0;i<s->timers.size();++i){
             const auto& current=s->timers[i].model();uint8_t valid=0,levels=0,needed=lq_st_timer_uses_etr(&current)?16:0;
-            for(unsigned c=0;c<4;++c){const unsigned selection=(current.ccmr[c/2]>>(8*(c%2)))&3;if(selection)needed|=static_cast<uint8_t>(1u<<(selection==2?(c^1):c));}
+            for(unsigned c=0;c<4;++c){const unsigned selection=(current.ccmr[c/2]>>(8*(c%2)))&3;if(selection==1 || selection==2)needed|=static_cast<uint8_t>(1u<<(selection==2?(c^1):c));}
             for(const auto& route:s->routes){
                 if(route.timer!=i || !(needed&(1u<<route.channel)))continue;
                 const auto& gpio=s->gpio[route.port];

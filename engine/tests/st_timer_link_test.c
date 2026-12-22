@@ -13,7 +13,66 @@ static void setup(LqStTimerLink *g,unsigned mms,unsigned sms,uint64_t origin){
     wr(g,0,24,0x6060,origin);wr(g,0,28,0x6060,origin);wr(g,0,20,1,origin);wr(g,0,16,0,origin);
     wr(g,1,44,5,origin);wr(g,1,20,1,origin);wr(g,1,16,0,origin);wr(g,1,8,0x10|sms,origin);wr(g,1,0,sms==6?0:1,origin);wr(g,0,0,1,origin);
 }
+static void trc_capture(void){
+    for(unsigned bits=16;bits<=32;bits+=16)for(unsigned c=0;c<4;++c)for(unsigned psc=0;psc<4;++psc)
+    for(unsigned filter=0;filter<16;++filter)for(unsigned polarity=0;polarity<3;++polarity){
+        LqStTimer t;CHECK(lq_st_timer_init(&t,bits,1234,1000000,1));CHECK(lq_st_timer_clock(&t,1234,1000000,1,true,false));
+        CHECK(lq_st_timer_itr(&t,2,0,0,1234));CHECK(lq_st_timer_write(&t,8,0x10,1234));
+        CHECK(lq_st_timer_write(&t,24+(c/2)*4,(3u|(psc<<2)|(filter<<4))<<(8*(c%2)),1234));
+        CHECK(lq_st_timer_write(&t,32,(polarity==0?1u:polarity==1?3u:11u)<<(4*c),1234));
+        CHECK(lq_st_timer_write(&t,12,2u<<c,1234));CHECK(lq_st_timer_write(&t,0,1,1234));
+        const unsigned div=1u<<psc;
+        for(unsigned n=1;n<=div*2;++n){
+            const uint64_t at=1234+n*1000;
+            // Noise on pads and all ICxF/polarity settings must not transform TRC.
+            CHECK(lq_st_timer_inputs(&t,15,(n&1)?15:0,at));
+            CHECK(lq_st_timer_itr(&t,2,2,2,at));
+            CHECK(t.ccr[c]==(n/div)*div && t.capture_div[c]==n%div);
+            CHECK(((t.sr&(2u<<c))!=0)==(n>=div));
+            CHECK(((t.sr&(512u<<c))!=0)==(n==div*2));
+            CHECK(lq_st_timer_irq(&t)==(n>=div));CHECK(!lq_st_timer_output(&t,c).enabled);
+            if(n&1)CHECK(lq_st_timer_itr(&t,2,0,0,at+1));
+        }
+        uint32_t value=0;const uint64_t at=1234+div*2000;
+        CHECK(lq_st_timer_read(&t,52+4*c,at,&value) && value==div*2);
+        CHECK(!(t.sr&(2u<<c)) && (t.sr&(512u<<c)) && !lq_st_timer_irq(&t));
+        CHECK(lq_st_timer_write(&t,16,0,at) && !t.sr);
+        const LqStTimer saved=t;
+        CHECK(!lq_st_timer_write(&t,8,0x50,at) && !memcmp(&t,&saved,sizeof(t)));
+        CHECK(!lq_st_timer_write(&t,8,0x20,at) && !memcmp(&t,&saved,sizeof(t)));
+    }
+    LqStTimer t;CHECK(lq_st_timer_init(&t,16,0,1000000,1));CHECK(lq_st_timer_clock(&t,0,1000000,1,true,false));
+    CHECK(lq_st_timer_itr(&t,2,2,0,0));CHECK(lq_st_timer_write(&t,8,0x10,0));
+    CHECK(lq_st_timer_write(&t,24,3,0));CHECK(lq_st_timer_write(&t,32,1,0));
+    CHECK(lq_st_timer_itr(&t,2,2,0,1000) && !t.sr); // binding high is not an event
+    CHECK(lq_st_timer_itr(&t,2,2,2,2000) && t.ccr[0]==0 && (t.sr&2)); // capture with CEN=0
+    CHECK(lq_st_timer_clock(&t,2000,1000000,1,false,false));const LqStTimer stopped=t;
+    CHECK(lq_st_timer_itr(&t,2,2,2,3000) && t.ccr[0]==stopped.ccr[0] && t.sr==stopped.sr);
+    CHECK(lq_st_timer_clock(&t,3000,1000000,1,true,false));CHECK(lq_st_timer_write(&t,0,1,3000));
+    CHECK(lq_st_timer_write(&t,8,0x14,3000));CHECK(lq_st_timer_itr(&t,2,2,2,13000));
+    CHECK(t.ccr[0]==10 && t.cnt==0); // capture precedes slave reset
+    CHECK(lq_st_timer_write(&t,8,0x17,13000));CHECK(lq_st_timer_itr(&t,2,2,2,14000));
+    CHECK(t.cnt==1 && t.ccr[0]==1); // external-clock capture sees counted event
+    CHECK(lq_st_timer_write(&t,32,0,14000));CHECK(lq_st_timer_write(&t,24,15,14000));
+    CHECK(lq_st_timer_write(&t,32,1,14000));CHECK(lq_st_timer_itr(&t,2,2,2,15000) && t.capture_div[0]==1);
+    CHECK(lq_st_timer_write(&t,32,0,15000) && !t.capture_div[0]);
+    CHECK(lq_st_timer_write(&t,20,2,15000) && t.ccr[0]==2); // CCxG bypasses PSC and CCxE
+    CHECK(lq_st_timer_clock(&t,15000,1000000,1,true,true) && t.held_reset && !t.sr && !t.ccmr[0]);
+    CHECK(lq_st_timer_itr(&t,2,2,2,16000) && !t.sr);
+
+    // Capture-compare pulse can relay through TRC without a GPIO or CPU read.
+    LqStTimerLink g;const unsigned widths[]={32,16,16};CHECK(lq_st_timer_link_init(&g,3,widths,0,1000000,1));
+    CHECK(lq_st_timer_link_route(&g,0,1,1));CHECK(lq_st_timer_link_route(&g,1,2,0));
+    CHECK(lq_st_timer_link_clock(&g,0,1000000,1,7,0));
+    wr(&g,0,4,0x20,0);wr(&g,0,44,3,0);
+    wr(&g,1,8,0x10,0);wr(&g,1,24,3,0);wr(&g,1,32,1,0);wr(&g,1,4,0x30,0);
+    wr(&g,2,8,7,0);wr(&g,2,0,1,0);wr(&g,1,0,1,0);wr(&g,0,0,1,0);
+    LqStTimerLink fine=g;for(unsigned at=1;at<=20000;++at)CHECK(lq_st_timer_link_advance(&fine,at));
+    CHECK(lq_st_timer_link_advance(&g,20000) && !memcmp(&g,&fine,sizeof(g)));
+    CHECK(g.timer[1].ccr[0]==20 && (g.timer[1].sr&512) && g.timer[2].cnt==5);
+}
 int main(void){
+    trc_capture();
     LqStTimerLink g;
     for(unsigned mms=1;mms<8;++mms)for(unsigned sms=4;sms<=7;++sms)for(unsigned offset=0;offset<2;++offset){
         const uint64_t origin=offset?1234:0;setup(&g,mms,sms,origin);LqStTimerLink fine=g;
@@ -72,6 +131,6 @@ int main(void){
     g.timer[0].trgo_sequence=UINT64_MAX;g.sequence[0]=UINT64_MAX;const LqStTimerLink exhausted=g;
     CHECK(!lq_st_timer_link_write(&g,0,20,1,100000));CHECK(!memcmp(&g,&exhausted,sizeof(g)));
     uint32_t value=123;CHECK(!lq_st_timer_link_read(&g,4,0,100000,&value) && value==123);
-    printf("STM32 link: checks=%u failures=%u mms=8 sms=4 chronological=1 fanout=atomic retime=1 rollback=1 msm=unsupported\n",checks,failures);
+    printf("STM32 link: checks=%u failures=%u mms=8 sms=4 chronological=1 fanout=atomic retime=1 rollback=1 msm=unsupported trc=4\n",checks,failures);
     return failures?1:0;
 }

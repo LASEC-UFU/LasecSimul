@@ -17,7 +17,7 @@ def verify(trace,mode):
         def __init__(self,bits):
             self.cr=0;self.cr2=0;self.smcr=0;self.psc=0;self.aps=0;self.arr=(1<<bits)-1;self.aar=self.arr
             self.cc=[0]*4;self.acc=[0]*4;self.cm=[0,0];self.ce=0;self.sr=0;self.dier=0;self.cnt=0;self.sub=0
-            self.itr=False;self.seq=0;self.high=False;self.pending=False;self.turns=[]
+            self.itr=False;self.seq=0;self.high=False;self.pending=False;self.turns=[];self.capture_div=[0]*4;self.captures=[]
         def mms(self):return (self.cr2>>4)&7
         def strobe(self):self.seq+=1;self.high=True
         def update(self,ns):
@@ -43,6 +43,7 @@ def verify(trace,mode):
             else:self.cnt+=-1 if down else 1
             cms=(self.cr>>5)&3;direction=not cms or cms==3 or (cms==1)==bool(self.cr&16)
             for c,cc in enumerate(self.acc):
+                if (self.cm[c//2]>>(8*(c%2)))&3:continue
                 if self.cnt==cc and direction:
                     self.sr|=2<<c
                     if c==0 and self.mms()==3:self.strobe()
@@ -53,13 +54,26 @@ def verify(trace,mode):
             if sms!=7 and (sms!=5 or self.itr):self.pulse(ns)
         def input(self,level,event,ns):
             old=self.itr;self.itr=level;sms=self.smcr&7
+            rising=event or (level and not old)
+            def captures():
+                for c in range(4):
+                    cfg=(self.cm[c//2]>>(8*(c%2)))&255
+                    if cfg&3!=3 or not(self.ce&(1<<(4*c))):continue
+                    self.capture_div[c]+=1
+                    if self.capture_div[c]<(1<<((cfg>>2)&3)):continue
+                    self.capture_div[c]=0
+                    if self.sr&(2<<c):self.sr|=512<<c
+                    self.sr|=2<<c;self.cc[c]=self.acc[c]=self.cnt;self.captures.append((c,self.cnt,ns))
+                    if c==0 and self.mms()==3:self.strobe()
+            if rising and sms!=7:captures()
             if sms==5:
                 if old!=level and self.cr&1:self.sr|=64
-            elif sms>=4 and (event or (level and not old)):
+            elif sms>=4 and rising:
                 self.sr|=64
                 if sms==4:self.reset(ns,True)
                 elif sms==6:self.cr|=1
                 elif sms==7:self.pulse(ns)
+            if rising and sms==7:captures()
         def write(self,reg,value,ns):
             if reg==0:
                 if self.cr&96:value=(value&~16)|(self.cr&16)
@@ -68,16 +82,30 @@ def verify(trace,mode):
             elif reg==8:self.smcr=value
             elif reg==40:self.psc=value
             elif reg==44:self.arr=value;self.aar=value
-            elif reg in (24,28):self.cm[(reg-24)//4]=value
+            elif reg in (24,28):
+                bank=(reg-24)//4
+                for c in (bank*2,bank*2+1):
+                    if (self.cm[bank]>>(8*(c%2)))&255 != (value>>(8*(c%2)))&255:self.capture_div[c]=0
+                self.cm[bank]=value
             elif reg in (52,56,60,64):
                 c=(reg-52)//4;self.cc[c]=value
                 if not self.cm[c//2]&(8<<(8*(c%2))):self.acc[c]=value
             elif reg==20:assert value==1;self.reset(ns,False)
             elif reg==16:self.sr&=value
             elif reg==12:self.dier=value
-            elif reg==32:self.ce=value
+            elif reg==32:
+                for c in range(4):
+                    if not(value&(1<<(4*c))) or (self.ce^value)&(1<<(4*c)):self.capture_div[c]=0
+                self.ce=value
             else:raise AssertionError((reg,value))
+        def read(self,reg):
+            if reg in (0,16,36):return {0:self.cr,16:self.sr,36:self.cnt}[reg]
+            assert reg in (52,56,60,64),reg
+            c=(reg-52)//4
+            if (self.cm[c//2]>>(8*(c%2)))&3:self.sr&=~(2<<c)
+            return self.cc[c]
         def ref(self,c):
+            if (self.cm[c//2]>>(8*(c%2)))&3:return False
             m=(self.cm[c//2]>>(4+8*(c%2)))&7
             if m not in (6,7):return False
             high=self.cnt<=self.acc[c] if self.cr&16 else self.cnt<self.acc[c]
@@ -119,7 +147,7 @@ def verify(trace,mode):
             if kind==0:assert index==0;gpio[reg]=value
             else:timers[index-2].write(reg,value,ns);settle(ns)
         for index,reg,value in reads.get(ns,[]):
-            t=timers[index-2];wanted={0:t.cr,16:t.sr,36:t.cnt}[reg];assert value==wanted,(mode,ns,index,reg,value,wanted)
+            t=timers[index-2];wanted=t.read(reg);assert value==wanted,(mode,ns,index,reg,value,wanted)
         active=bool(timers[1].sr&timers[1].dier)
         if active and not irq:rises.append(ns)
         irq=active
@@ -132,9 +160,12 @@ def verify(trace,mode):
     for (want,when),(actual,at) in zip(expected,trace['Edges']):assert actual==want and when<=at<=when+1,(mode,(want,when),(actual,at))
     actual=[at for line,high,at in trace['Irqs'] if high];assert len(actual)==len(rises)==trace['Ram'][0],(mode,rises,actual,trace['Ram'][0])
     assert all(0<=at-when<=63 for when,at in zip(rises,actual)),(mode,rises,actual)
-    count=trace['Ram'][0];assert len(trace['Reads'])==count*3+3
+    count=trace['Ram'][0];trc=mode.startswith('trc-');stride=5 if trc else 4;read_count=4 if trc else 3
+    assert len(trace['Reads'])==count*read_count+3
     for i in range(count):
-        assert trace['Ram'][8+4*i:11+4*i]==[r[2] for r in trace['Reads'][3*i:3*i+3]]
-        assert trace['Ram'][11+4*i]==45
+        assert trace['Ram'][8+stride*i:11+stride*i]==[r[2] for r in trace['Reads'][read_count*i:read_count*i+3]]
+        assert trace['Ram'][11+stride*i]==45
+        if trc:assert trace['Ram'][12+stride*i]==trace['Reads'][read_count*i+3][2]
     assert trace['Ram'][5]==timers[1].cnt
-    return dict(expectedEdges=expected,interruptDeadlines=rises,trgo=triggers,masterCounter=timers[0].cnt,slaveCounter=timers[1].cnt,readChecks=len(trace['Reads']),granularityNs=1,resetRelay='nominal one kernel cycle')
+    if trc:assert timers[1].captures
+    return dict(expectedEdges=expected,interruptDeadlines=rises,trgo=triggers,captures=timers[1].captures,masterCounter=timers[0].cnt,slaveCounter=timers[1].cnt,readChecks=len(trace['Reads']),granularityNs=1,resetRelay='nominal one kernel cycle')

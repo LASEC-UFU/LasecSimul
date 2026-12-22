@@ -97,11 +97,25 @@ static void cold(std::span<const uint8_t> descriptor){
     gpio->setInputLevel(0,true);CHECK(input->acceptInputs(200));timer->onWakeup(250);
     CHECK(!(dynamic_cast<CheckedTimedModule*>(timer)->readCheckedAt(timer->memStart()+16,250)&2)); // wrong AF cannot feed TI1
     clock->stopClock();CHECK(timer->nextWakeupDelayNs(250)==UINT64_MAX);
+
+    // Both legal TI1 pads may be in AF2: internal TRC must require neither
+    // pad, and therefore must not raise the TI ambiguity diagnostic.
+    auto linked=makeCheckedStm32CaptureAdapter(descriptor);auto parts=linked->createModules();
+    auto* linkedClock=dynamic_cast<CheckedClockSource*>(linked.get());auto* linkedInputs=dynamic_cast<CheckedAcceptedInputs*>(linked.get());linkedClock->startClock(0);
+    auto rccWrite=[&](unsigned off,unsigned value){auto* r=parts[11].get();r->writeRegisterAt(r->memStart()+off,value,0);auto req=linkedClock->prepareClock(0);CHECK(req);linkedClock->finishClock(req->token,true);};
+    rccWrite(0x30,0x100003);rccWrite(0x40,3);
+    parts[0]->writeRegister(parts[0]->memStart()+32,0x02000000);parts[0]->writeRegister(parts[0]->memStart(),0x2000);
+    parts[1]->writeRegister(parts[1]->memStart()+32,0x00020000);parts[1]->writeRegister(parts[1]->memStart(),0x0200);
+    auto* master=parts[12].get();auto* slave=parts[13].get();
+    slave->writeRegisterAt(slave->memStart()+8,0x10,0);slave->writeRegisterAt(slave->memStart()+24,3,0);slave->writeRegisterAt(slave->memStart()+32,1,0);
+    CHECK(linkedInputs->acceptInputs(0));master->writeRegisterAt(master->memStart()+4,0x20,0);master->writeRegisterAt(master->memStart()+20,1,0);
+    auto* timed=dynamic_cast<CheckedTimedModule*>(slave);CHECK(timed && (timed->readCheckedAt(slave->memStart()+16,0)&2));
+    CHECK(timed->readCheckedAt(slave->memStart()+52,0)==0 && !(timed->readCheckedAt(slave->memStart()+16,0)&2));linkedClock->stopClock();
 }
 
 int wmain(int argc,wchar_t** argv){
     try{
-        CHECK(argc==7);const std::wstring mode=argv[6];const bool stop=mode==L"stop",bad=mode==L"bad-itr";const uint64_t origin=std::stoull(argv[5]);
+        CHECK(argc==7);const std::wstring mode=argv[6];const bool stop=mode==L"stop" || mode==L"trc-stop",bad=mode==L"bad-itr" || mode==L"bad-trc",trc=mode.starts_with(L"trc-");const uint64_t origin=std::stoull(argv[5]);
         const char* clockMode=std::getenv("LASECSIMUL_LQEMU_CLOCK");const bool unsupported=!clockMode || std::string(clockMode)!="rational";
         mcu::CheckedFirmwareFile options;options.library=argv[1];options.descriptor=argv[2];options.firmware=argv[3];auto image=mcu::loadCheckedFirmwareFile(options);cold(image.descriptor);
         Trace trace;auto adapter=std::make_unique<AdapterProbe>(image.descriptor,trace);auto* probe=adapter.get();uint8_t* ram=nullptr;std::weak_ptr<void> lease;
@@ -136,7 +150,7 @@ int wmain(int argc,wchar_t** argv){
             std::cout<<"linkRam=";for(unsigned i=0;i<256;++i)std::cout<<word(i*4)<<",";std::cout<<"\n";
             CHECK(word(24)==0x55 && word(16)==0x5a && word(12)==1 && word(0)>0 && word(0)<=48 && trace.irqs.size()==word(0)*2);
             if(mode==L"reset-reset")CHECK(word(0)==3);
-            for(unsigned i=0;i<word(0);++i)CHECK(word(44+i*16)==45);
+            for(unsigned i=0;i<word(0);++i)CHECK(word(44+i*(trc?20:16))==45);
             std::cout<<"linkReads=";for(const auto& r:trace.reads)std::cout<<r.index<<":"<<r.offset<<":"<<r.value<<"@"<<r.at<<",";
             std::cout<<"\nlinkWrites=";for(const auto& w:trace.writes)std::cout<<w.kind<<":"<<w.index<<":"<<w.offset<<":"<<w.value<<"@"<<w.at<<",";
             std::cout<<"\nlinkClocks=";for(const auto& c:trace.clocks)std::cout<<c.hz<<":"<<c.cfgr<<":"<<c.gate<<"@"<<c.at<<",";
