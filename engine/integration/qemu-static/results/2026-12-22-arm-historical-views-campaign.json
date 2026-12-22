@@ -1,0 +1,362 @@
+{
+  "passed": true,
+  "cases": 14,
+  "positiveRetirementCases": 2,
+  "observationCases": 2,
+  "negativeDetections": 10,
+  "scope": "Private native ARM all-FlatView tracking, historical and late-historical pins, global AddressSpace/view-cache retirement before RCU stop; two watched view frees, not a count of every transient FlatView; machine/QOM/type roots, public provider adoption, restart/unload and licensing remain open",
+  "campaigns": [
+    {
+      "name": "arm-historical-views-observe-final-lf2",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "sourceInputs": 682,
+      "headers": 562,
+      "nativeInventoryChecks": 148,
+      "objects": 457,
+      "sha256": "24c0eac667d10c4a0ddc0c1739ee839ff84053ab06be59ecdc729ef9f3287947",
+      "executableSha256": "62e10116432781f6548cd573b9953a27c88ab26708c75c1181c9ac1d16e2da73"
+    },
+    {
+      "name": "arm-historical-views-positive-final-lf2",
+      "cases": 2,
+      "passed": true,
+      "negative": false,
+      "sourceInputs": 733,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "d3c0971430e0d6e4ce716ab7c1d4cc34c9f05d2ab020dafa1a04609244250c57",
+      "executableSha256": "4496af817070ccf2f0c0313e75adb0169547e7e8256f405989062c946d49d751"
+    },
+    {
+      "name": "arm-historical-views-ignore-pin-lf2",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 734,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "4e801fc46bf9f11bb3207b4926c2951d46cfe27b94342ced7cfbfc5f1f601389",
+      "executableSha256": "f810ed4c992ebb925086ffa95463686f4c6839542279e55fcd5cfc2ce2debbf6"
+    },
+    {
+      "name": "arm-historical-views-skip-grace-lf2",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 734,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "06b0ccea14bd47937e1d3f9c82948bc201ba0b424282c12525b55d86f9a901c0",
+      "executableSha256": "8b5ee85e516776c02047019392f042e68285a06870167d643d7d26dde3ebb34b"
+    },
+    {
+      "name": "arm-historical-views-keep-empty-lf2",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 734,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "68b48ec375bfdef4639365bbbc9479dd02969650e956225486c964fe83a31566",
+      "executableSha256": "7f5814c8cc78255fda8c50459043f8f8a3891805c6552791c0c9f9f220dbfc36"
+    },
+    {
+      "name": "arm-historical-views-ignore-history-lf2",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 734,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "5cbd35ed4e6481e266ca03b61ba7075e63edc3898dbc8d9a63f29fa191bdcab7",
+      "executableSha256": "db3a61d167729ec1111cf5d8cb40627ca4db3a469996c21bcac5ed64f8bdbc10"
+    },
+    {
+      "name": "arm-historical-views-ignore-late-history-lf2",
+      "cases": 2,
+      "passed": true,
+      "negative": true,
+      "sourceInputs": 734,
+      "headers": 609,
+      "nativeInventoryChecks": 390,
+      "objects": 457,
+      "sha256": "e7b017990ee9eee95f629a7fd83b1537fef4dc9a3ba1a882df8cb0bb25252c89",
+      "executableSha256": "260f2ca811122a5e108bb700bc3d8acf87f53ce2dca90dafcd4ac4452a59877e"
+    }
+  ],
+  "proofs": {
+    "observe-final": [
+      {
+        "trackedViewsCreated": null,
+        "trackedViewsDisposed": null,
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 0,
+        "watchedViewsFreed": 0,
+        "machineRetired": false
+      },
+      {
+        "trackedViewsCreated": null,
+        "trackedViewsDisposed": null,
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 0,
+        "watchedViewsFreed": 0,
+        "machineRetired": false
+      }
+    ],
+    "positive-final": [
+      {
+        "trackedViewsCreated": 29,
+        "trackedViewsDisposed": 29,
+        "clock": "legacy",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 2,
+        "watchedViewsFreed": 2,
+        "machineRetired": false
+      },
+      {
+        "trackedViewsCreated": 29,
+        "trackedViewsDisposed": 29,
+        "clock": "rational",
+        "guest": 16,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "spacesRetired": 2,
+        "watchedViewsFreed": 2,
+        "machineRetired": false
+      }
+    ],
+    "ignore-pin": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_global_spaces(&value)==-EBUSY",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "lq_tcg_retire_global_spaces(&value)==-EBUSY",
+        "nativeAccepted": false
+      }
+    ],
+    "skip-grace": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete",
+        "nativeAccepted": false
+      }
+    ],
+    "keep-empty": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "!value->cache_released || !spaces_history_released",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "!value->cache_released || !spaces_history_released",
+        "nativeAccepted": false
+      }
+    ],
+    "ignore-history": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "history_status==-EBUSY",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "history_status==-EBUSY",
+        "nativeAccepted": false
+      }
+    ],
+    "ignore-late-history": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "expectedFault": "!value->cache_released",
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "expectedFault": "!value->cache_released",
+        "nativeAccepted": false
+      }
+    ]
+  },
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "preserved": {
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+    "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-historical-views-observe-final-lf2\\prebuild-sources.zip",
+      "sha256": "c6b93babebf6ee6ccb305af4ec4ced408f7633f7df09bd4f3092089843f21747",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-historical-views-positive-final-lf2\\prebuild-sources.zip",
+      "sha256": "af11dba0c1c5c1eed2b24346117cdde679fd7c021d4b36c3291f82aca8c50f4e",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-historical-views-ignore-pin-lf2\\prebuild-sources.zip",
+      "sha256": "09a8eb632a3c96902b5398f2c51cc4d972249da4036c223e4179b29f4e12084d",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-historical-views-skip-grace-lf2\\prebuild-sources.zip",
+      "sha256": "641b421a1a4f78a65e1d0f4bead634859cd0b8953f244a1a1fc68ef5db475344",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-historical-views-keep-empty-lf2\\prebuild-sources.zip",
+      "sha256": "39ca76f5e0992ee7f05b7a0ebcc1f18950c28e8fc9e45d8b41161d09aac4d91e",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-historical-views-ignore-history-lf2\\prebuild-sources.zip",
+      "sha256": "18a7b1cc74499aea8db8c93da7f67625e4b2e24a45ca9ded317f421bc5e59c4f",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-historical-views-ignore-late-history-lf2\\prebuild-sources.zip",
+      "sha256": "fea7904633ae88cb67440f133ceb27e010d031cad4feaf1177292ebce812430e",
+      "distributed": false
+    }
+  ],
+  "headerInputs": 647,
+  "experimentsAccepted": false,
+  "evidence": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-22-arm-historical-views-evidence.zip",
+    "sha256": "99487d7aeb31c9422ebeb144c1b9bb722ffb01f968f1b2b73a5db14448a9cf3d",
+    "members": 108
+  }
+}

@@ -1957,3 +1957,17 @@ are matched against the accepted inventory. The original objects, DLL and
 protected artifacts remain unchanged. `analyze_tcg_arm_machine.py` verifies
 both clock modes, native timing, frozen inputs, linked objects, controls and
 the retained observation baseline, producing text-only review evidence.
+
+The optional memory composition now instruments every owned FlatView
+creation/destruction with `memory-live-views.inc`. Retirement requires exact
+live membership, including historical views outside the current map/cache;
+a late historical pin also blocks cache retirement. The registry's nodes
+and mutex are released only after every tracked view has been disposed.
+The native test retains a real replaced I/O view and a view borrowed by an
+RCU reader, checks both refusals, and confirms the final counts. Additional
+controls `ignore-history` and `ignore-late-history` remove those guards.
+All newly compiled test units use `-Werror`. The extended audit is
+`analyze_tcg_historical_views.py`; the earlier audit remains the historical
+acceptance of the previous source snapshot. Machine/type retirement,
+partial-bootstrap integration and public-provider adoption remain separate
+requirements before restart/unload can be accepted.

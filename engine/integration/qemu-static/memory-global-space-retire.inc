@@ -52,7 +52,7 @@ static bool lq_global_spaces_ready(void)
     FlatView *memory=address_space_to_flatview(&address_space_memory),*io=address_space_to_flatview(&address_space_io);
     /* One reference per AS and cache entry; the empty view also has its
      * explicit permanent reference. No guessed external-pin allowance. */
-    return memory==lqemu_empty_view && memory!=io && !memory->root && !memory->nr &&
+    return lq_global_views_only(memory,io) && memory==lqemu_empty_view && memory!=io && !memory->root && !memory->nr &&
         g_hash_table_lookup(lqemu_view_cache,NULL)==memory &&
         g_hash_table_lookup(lqemu_view_cache,get_system_io())==io &&
         io->root==get_system_io() && io->nr==1 &&
@@ -86,7 +86,7 @@ int lq_tcg_retire_global_spaces(LqTcgGlobalSpaces *output)
         state->progress.spaces_grace_complete=true;state->phase=2;
     }
     if(state->phase==2){
-        if(!lqemu_view_cache || g_hash_table_size(lqemu_view_cache)!=1 ||
+        if(!lq_global_views_only(lqemu_empty_view,NULL) || !lqemu_view_cache || g_hash_table_size(lqemu_view_cache)!=1 ||
            !lqemu_empty_view || qatomic_load_acquire(&lqemu_empty_view->ref)!=2){*output=state->progress;return -EBUSY;}
         GHashTable *cache=lqemu_view_cache;lqemu_view_cache=NULL;
         g_hash_table_unref(cache);state->progress.cache_released=true;state->phase=3;
@@ -102,6 +102,7 @@ int lq_tcg_retire_global_spaces(LqTcgGlobalSpaces *output)
     }
     if(state->phase==4){
         if(!qatomic_load_acquire(&state->cache_done)){*output=state->progress;return -EAGAIN;}
+        if(!lq_global_views_finish()){*output=state->progress;return -EBUSY;}
         state->progress.views_grace_complete=true;state->phase=5;
     }
     *output=state->progress;return 0;

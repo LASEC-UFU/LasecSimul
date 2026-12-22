@@ -9,7 +9,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('library','candidate','build','inventory','preserved','dist','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--retire-spaces',action='store_true')
-    p.add_argument('--control',choices=('normal','ignore-pin','skip-grace','keep-empty'),default='normal')
+    p.add_argument('--control',choices=('normal','ignore-pin','skip-grace','keep-empty','ignore-history','ignore-late-history'),default='normal')
     a=p.parse_args();assert a.retire_spaces or a.control=='normal'
     lib=json.loads(a.library.read_text());candidate=json.loads(a.candidate.read_text());assert lib['passed'] and candidate['passed']
     assert sha(a.candidate)==lib['sourceCandidateSha256'] and sha(lib['dll'])==lib['dllSha256']
@@ -39,6 +39,8 @@ def main():
                 'ignore-pin':('qatomic_load_acquire(&io->ref)==2','true /* deliberately ignore external pin */'),
                 'skip-grace':('if(!qatomic_load_acquire(&state->spaces_done))','if(false /* deliberately skip AS/view grace */)'),
                 'keep-empty':('call_rcu(empty,lqemu_view_retire,rcu);','/* deliberately retain rootless FlatView */'),
+                'ignore-history':('lq_global_views_only(memory,io) &&','/* deliberately ignore historical views */'),
+                'ignore-late-history':('!lq_global_views_only(lqemu_empty_view,NULL) ||','/* deliberately drop late historical guard */'),
             }[a.control]
             assert text.count(before)==1;glue=dist/'space-control.inc';glue.write_text(text.replace(before,after))
         old_core=Path(__file__).with_name('tcg-arm-core-test.c');old_test=Path(__file__).with_name('tcg-arm-runtime-test.inc')
@@ -52,10 +54,18 @@ def main():
         inventory=json.loads(a.inventory.read_text());record=inventory['sources']['system/memory.c'];assert len(record['objects'])==1
         entries=json.loads((a.build/'compile_commands.json').read_text());row=next(r for r in entries if r.get('output','').replace('\\','/')==record['objects'][0])
         memory_source=(Path(row['directory'])/row['file']).resolve();assert sha(memory_source)==record['sha256']
-        memory_copy=dist/'memory-global.c';memory_copy.write_text('#include "'+memory_source.as_posix()+'"\n#include "'+glue.resolve().as_posix()+'"\n')
+        tracker=Path(__file__).with_name('memory-live-views.inc')
+        view_source=memory_source.with_name('lqemu-memory-view.inc');assert view_source.is_file()
+        view_copy=dist/'tracked-view.inc';view_text=view_source.read_text()
+        for before,after in (('trace_flatview_new(result, root);','trace_flatview_new(result, root);\n    lq_global_view_created(result);'),('g_free(view);','lq_global_view_disposed(view);\n    g_free(view);')):
+            assert view_text.count(before)==1;view_text=view_text.replace(before,after)
+        view_copy.write_text(view_text)
+        memory_text=memory_source.read_text();include='#include "lqemu-memory-view.inc"';assert memory_text.count(include)==1
+        memory_text=memory_text.replace(include,'#include "'+view_copy.as_posix()+'"')
+        memory_copy=dist/'memory-global.c';memory_copy.write_text('#include "'+tracker.resolve().as_posix()+'"\n'+memory_text+'\n#include "'+glue.resolve().as_posix()+'"\n')
         memory_obj=dist/'memory-global.obj';memory_command=list(row.get('arguments') or shlex.split(row['command']))
         for flag,value in (('-c',str(memory_copy)),('-o',str(memory_obj)),('-MF',str(memory_obj)+'.d'),('-MQ',str(memory_obj))):memory_command[memory_command.index(flag)+1]=value
-        memory_command[1:1]=['-I'+str(own.resolve())]
+        memory_command[1:1]=['-I'+str(own.resolve()),'-iquote',str(memory_source.parent)]
         assert objects.count(record['objects'][0])==1;objects[objects.index(record['objects'][0])]=str(memory_obj)
         runtime_source=own/'arm_runtime.c';runtime_copy=dist/'runtime-global.c';runtime_text=runtime_source.read_text()
         runtime_anchor='qemu_sem_post(&r->shutdown_request);qemu_sem_wait(&r->shutdown_ready);'
@@ -69,7 +79,7 @@ def main():
         for flag,value in (('-c',str(runtime_copy)),('-o',str(runtime_obj)),('-MF',str(runtime_obj)+'.d'),('-MQ',str(runtime_obj))):runtime_command[runtime_command.index(flag)+1]=value
         assert objects.count(runtime_old)==1;objects[objects.index(runtime_old)]=str(runtime_obj)
         extra_commands=[memory_command,runtime_command]
-        extra_paths=[original_glue,glue,header,old_core,old_test,test_copy,core_copy,fixture_copy,memory_source,memory_copy,runtime_source,runtime_copy]
+        extra_paths=[tracker,view_source,view_copy,original_glue,glue,header,old_core,old_test,test_copy,core_copy,fixture_copy,memory_source,memory_copy,runtime_source,runtime_copy]
     new_rsp=dist/'machine.rsp';new_rsp.write_text('\n'.join(shlex.quote(path) for path in objects)+'\n')
     exe=dist/'machine-test.exe';link=list(candidate['linkCommand']);link[link.index('@'+str(rsp))]='@'+str(new_rsp);link[link.index('-o')+1]=str(exe)
     link=[('-Wl,-Map,'+str(dist/'machine-test.map')) if arg.startswith('-Wl,-Map,') else arg for arg in link]
@@ -101,6 +111,7 @@ def main():
     (dist/'prebuild-sources.json').write_text(json.dumps(bindings,indent=2));(dist/'prebuild-source-members.json').write_text(json.dumps({str(p):str(i) for i,p in enumerate(data)},indent=2))
     with zipfile.ZipFile(dist/'prebuild-sources.zip','x',zipfile.ZIP_DEFLATED) as z:
         for i,raw in enumerate(data.values()):z.writestr(str(i),raw)
+    for compiled_command in [command,*extra_commands]:compiled_command.insert(1,'-Werror')
     commands=[command,*extra_commands,link]
     for i,cmd in enumerate(commands):
         with (dist/f'build-{i}.log').open('wb') as log:r=subprocess.run(cmd,cwd=a.build,stdout=log,stderr=subprocess.STDOUT)
@@ -112,7 +123,7 @@ def main():
         env['LASECSIMUL_LQEMU_CLOCK']=clock;cmd=[str(exe),*candidate['runs'][0]['command'][1:]]
         try:r=subprocess.run(cmd,cwd=a.build,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60);code=r.returncode;out=r.stdout;timed_out=False
         except subprocess.TimeoutExpired as e:code=None;out=e.stdout or b'';timed_out=True
-        expected={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'qatomic_read(&observed_free[i])==1'}.get(a.control)
+        expected={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'!value->cache_released || !spaces_history_released','ignore-history':'history_status==-EBUSY','ignore-late-history':'!value->cache_released'}.get(a.control)
         log=dist/(clock+'.log');log.write_bytes(out)
         ok=(not timed_out and code!=0 and expected.encode() in out) if expected else code==0 and (b'ARM global spaces: spaces=2' if a.retire_spaces else b'ARM machine roots: observed=1') in out
         runs.append(dict(clock=clock,control=a.control,expectedFault=expected,passed=ok,command=cmd,returncode=code,timedOut=timed_out,output=out.decode(errors='replace'),logSha256=sha(log)))

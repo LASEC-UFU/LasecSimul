@@ -15,4 +15,11 @@ typedef struct LqTcgGlobalSpaces {
  * sections after detachment. No caller may start new external producers.
  * This does not free machine/QOM/type roots, permit restart or unload. */
 int lq_tcg_retire_global_spaces(LqTcgGlobalSpaces *);
+typedef struct LqTcgMemoryViewStats {
+    unsigned live,created,disposed;
+    bool closed;
+} LqTcgMemoryViewStats;
+/* BQL-held diagnostic snapshot of all views, including historical snapshots.
+ * The registry hooks must cover every create/destroy in this memory unit. */
+int lq_tcg_memory_view_stats(LqTcgMemoryViewStats *);
 #endif

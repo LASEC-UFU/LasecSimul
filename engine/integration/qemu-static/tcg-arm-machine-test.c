@@ -6,6 +6,7 @@ static void machine_spaces_live(void);
 void machine_space_before(void);
 void machine_space_after(int,const LqTcgGlobalSpaces *);
 #endif
+int machine_baseline_main(int argc,char **argv);
 #define main machine_baseline_main
 #include "tcg-arm-core-test.c"
 #undef main
@@ -13,10 +14,10 @@ void machine_space_after(int,const LqTcgGlobalSpaces *);
 #include "hw/sysbus.h"
 #include "qom/object.h"
 #if LQ_SPACE_RETIRE
-static bool spaces_prepared,spaces_reader_released,spaces_late_released;
+static bool spaces_prepared,spaces_reader_released,spaces_late_released,spaces_history_released;
 static QemuThread spaces_reader;
 static QemuSemaphore spaces_ready,spaces_release;
-static FlatView *spaces_empty,*spaces_io,*spaces_late_pin;
+static FlatView *spaces_empty,*spaces_io,*spaces_late_pin,*spaces_history_late;
 static LqTcgGlobalSpaces spaces_progress;
 static void machine_spaces_live(void){
     LqTcgGlobalSpaces value,saved;memset(&value,0x5a,sizeof(value));memcpy(&saved,&value,sizeof(value));
@@ -31,10 +32,12 @@ static void *machine_spaces_reader(void *unused){
     FlatView *view=address_space_to_flatview(&address_space_io);CHECK(view==spaces_io && view->nr==1);
     qemu_sem_post(&spaces_ready);qemu_sem_wait(&spaces_release);
     CHECK(view->root==get_system_io() && view->nr==1 && !qatomic_read(&observed_free[12]));
+    qatomic_inc(&view->ref);spaces_history_late=view;
     rcu_read_unlock();rcu_unregister_thread();return NULL;
 }
 void machine_space_before(void){
-    if(spaces_prepared)return;spaces_prepared=true;
+    if(spaces_prepared)return;
+    spaces_prepared=true;
     CHECK(bql_locked() && !lq_tcg_runtime_closing());
     LqTcgGlobalSpaces value,saved;memset(&value,0x5a,sizeof(value));memcpy(&saved,&value,sizeof(value));
     bql_unlock();CHECK(lq_tcg_retire_global_spaces(&value)==-EPERM && !memcmp(&value,&saved,sizeof(value)));bql_lock();
@@ -46,6 +49,19 @@ void machine_space_before(void){
     MemoryListener pin={.name="global-space-pin"};memory_listener_register(&pin,&address_space_memory);
     CHECK(lq_tcg_retire_global_spaces(&value)==-EBUSY && !memcmp(&value,&saved,sizeof(value)));
     CHECK(!lq_tcg_runtime_closing());memory_listener_unregister(&pin);
+    /* Retain a view which is no longer current or cached. */
+    FlatView *history=address_space_to_flatview(&address_space_io);qatomic_inc(&history->ref);
+    memory_region_set_enabled(get_system_io(),false);memory_region_set_enabled(get_system_io(),true);
+    CHECK(address_space_to_flatview(&address_space_io)!=history);
+    int history_status=lq_tcg_retire_global_spaces(&value);
+    CHECK(history_status==-EBUSY && !memcmp(&value,&saved,sizeof(value)) && !lq_tcg_runtime_closing());
+    flatview_unref(history);
+    int64_t until=g_get_monotonic_time()+5000000;
+    for(;;){LqTcgMemoryViewStats stats={0};CHECK(lq_tcg_memory_view_stats(&stats)==0);
+        if(stats.live==2)break;
+        CHECK(g_get_monotonic_time()<until);bql_unlock();g_usleep(1000);bql_lock();
+    }
+    spaces_empty=address_space_to_flatview(&address_space_memory);spaces_io=address_space_to_flatview(&address_space_io);
     qatomic_set(&watched_free[10],(uintptr_t)address_space_memory.name);qatomic_set(&observed_free[10],0);
     qatomic_set(&watched_free[11],(uintptr_t)address_space_io.name);qatomic_set(&observed_free[11],0);
     qatomic_set(&watched_free[12],(uintptr_t)spaces_io);qatomic_set(&observed_free[12],0);
@@ -65,14 +81,20 @@ void machine_space_after(int status,const LqTcgGlobalSpaces *value){
     }else if(status==-EBUSY && value->spaces_grace_complete && !spaces_late_released){
         CHECK(!value->cache_released && !qatomic_read(&observed_free[13]));
         flatview_unref(spaces_late_pin);spaces_late_pin=NULL;spaces_late_released=true;
-    }
+    }else if(status==-EBUSY && value->spaces_grace_complete && !spaces_history_released){
+        CHECK(!value->cache_released && !qatomic_read(&observed_free[12]));
+        CHECK(spaces_history_late);flatview_unref(spaces_history_late);spaces_history_late=NULL;spaces_history_released=true;
+    }else if(status==-EBUSY){CHECK(!value->cache_released || !spaces_history_released);}
+
 }
 static void machine_spaces_complete(void){
-    CHECK(spaces_reader_released && spaces_late_released && spaces_progress.spaces==2 && spaces_progress.spaces_grace_complete && spaces_progress.cache_released && spaces_progress.views_grace_complete);
+    CHECK(spaces_reader_released && spaces_late_released && spaces_history_released && spaces_progress.spaces==2 && spaces_progress.spaces_grace_complete && spaces_progress.cache_released && spaces_progress.views_grace_complete);
     CHECK(!address_space_memory.root && !address_space_memory.current_map && !address_space_memory.name);
     CHECK(!address_space_io.root && !address_space_io.current_map && !address_space_io.name);
     for(unsigned i=10;i<=13;++i)CHECK(qatomic_read(&observed_free[i])==1);
     LqTcgGlobalSpaces repeated={0};bql_lock();CHECK(lq_tcg_retire_global_spaces(&repeated)==0 && repeated.spaces==2 && repeated.spaces_grace_complete && repeated.cache_released && repeated.views_grace_complete);bql_unlock();
+    LqTcgMemoryViewStats stats={0};bql_lock();CHECK(lq_tcg_memory_view_stats(&stats)==0 && !stats.live && stats.closed && stats.created==stats.disposed && stats.created>2);bql_unlock();
+    printf("ARM tracked views: created=%u disposed=%u live=0 closed=1 historical=refused lateHistorical=retained\n",stats.created,stats.disposed);
     puts("ARM global spaces: spaces=2 watchedViews=2 names=2 active=refused listener=refused pin=refused latePin=retained reader=RCU cache=freed repeat=1");
 }
 #endif

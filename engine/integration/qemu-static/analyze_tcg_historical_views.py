@@ -1,0 +1,80 @@
+"""Audit complete native FlatView membership and historical-pin retirement.
+SPDX-License-Identifier: GPL-3.0-or-later
+"""
+import argparse,collections,hashlib,json,re,shlex,zipfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[3]
+def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--output-prefix',type=Path,required=True);a=p.parse_args()
+    own=Path(__file__).read_bytes();items={};campaigns=[];proofs={};snapshots=[];headers=set()
+    expected_mmio=[(0,1,3,250),(0,0,4,312),(2,1,3,812),(2,0,4,875)]
+    controls={'ignore-pin':'lq_tcg_retire_global_spaces(&value)==-EBUSY','skip-grace':'status==-EAGAIN && value->spaces==2 && !value->spaces_grace_complete','keep-empty':'!value->cache_released || !spaces_history_released','ignore-history':'history_status==-EBUSY','ignore-late-history':'!value->cache_released'}
+    expected_tree=collections.Counter({(0,'lqemu-owned-arm-machine',2):1,(1,'container',1):3,(2,'System',2):1,(2,'memory-region',1):2})
+    for label in ('observe-final','positive-final','ignore-pin','skip-grace','keep-empty','ignore-history','ignore-late-history'):
+        dist=a.root/('arm-historical-views-'+label+'-lf2');report=dist.with_suffix('.json');r=json.loads(report.read_text())
+        assert r['passed'] and len(r['runs'])==2 and {run['clock'] for run in r['runs']}=={'legacy','rational'}
+        manifest=json.loads((dist/'prebuild-sources.json').read_text());members=json.loads((dist/'prebuild-source-members.json').read_text())
+        assert manifest==r['sourceBindings'] and sha(dist/'prebuild-sources.zip')==r['sourceZipSha256']
+        with zipfile.ZipFile(dist/'prebuild-sources.zip') as z:
+            assert set(z.namelist())==set(members.values())
+            for path,digest in manifest.items():assert sha(path)==digest==hashlib.sha256(z.read(members[path])).hexdigest(),path
+        for group in ('objects','linkedObjects','preserved','headerBindings'):
+            for path,digest in r[group].items():assert sha(path)==digest,path
+        headers.update(r['headerBindings']);assert r['inventoryInputsVerified']>0
+        for path,digest in r['headerBindings'].items():assert manifest[path]==digest
+        exe=dist/'machine-test.exe';assert sha(exe)==r['executableSha256']
+        link=r['commands'][-1];response=Path(next(arg[1:] for arg in link if arg.startswith('@')))
+        objects=shlex.split(response.read_text());actual={str((a.root/'out-module'/obj).resolve() if not Path(obj).is_absolute() else Path(obj)) for obj in objects}
+        assert actual==set(r['linkedObjects'])
+        for command in r['commands'][:-1]:assert '-Werror' in command and str(Path(command[command.index('-o')+1]).resolve()) in actual
+        current=[]
+        for run in r['runs']:
+            assert run['passed'] and not run['timedOut'] and run['returncode'] is not None
+            log=dist/(run['clock']+'.log');assert sha(log)==run['logSha256'] and log.read_text(encoding='utf-8',errors='replace').replace('\r\n','\n')==run['output'].replace('\r\n','\n')
+            mmio=[tuple(map(int,row)) for row in re.findall(r'ARM instance MMIO: phase=(\d+) write=(\d+) cycle=(\d+) ns=(\d+)',run['output'])]
+            assert mmio==expected_mmio
+            if label in controls:
+                assert run['returncode']!=0 and run['expectedFault']==controls[label] and controls[label] in run['output']
+                current.append(dict(clock=run['clock'],detected=True,expectedFault=run['expectedFault'],nativeAccepted=False))
+            else:
+                assert run['returncode']==0 and run['expectedFault'] is None
+                assert 'guest=16 cpuFreed=1 graphFreed=1 instanceFreed=1 joined=1 codeFreed=1 buffers=2' in run['output']
+                assert 'pending=0' in run['output']
+                tree=collections.Counter((int(depth),kind,int(refs)) for depth,kind,refs in re.findall(r'MACHINE_NODE depth=(\d+) type=(\S+) refs=(\d+)',run['output']))
+                assert tree==expected_tree
+                assert 'MACHINE_ACCEL type=tcg-accel refs=1' in run['output'] and 'MACHINE_BUS refs=2 children=0' in run['output']
+                retired=label=='positive-final';assert r['retireSpaces']==retired
+                if retired:
+                    assert 'ARM global spaces: spaces=2 watchedViews=2 names=2 active=refused listener=refused pin=refused latePin=retained reader=RCU cache=freed repeat=1' in run['output']
+                    assert 'MACHINE_AS memoryRefs=' not in run['output']
+                    stats=re.search(r'ARM tracked views: created=(\d+) disposed=(\d+) live=0 closed=1 historical=refused lateHistorical=retained',run['output']);assert stats and int(stats[1])==int(stats[2]) and int(stats[1])>2
+                else:assert 'MACHINE_AS memoryRefs=3 ioRefs=2 memoryListeners=0 ioListeners=0 memoryEvents=0 ioEvents=0 memoryClients=0 ioClients=0' in run['output']
+                current.append(dict(trackedViewsCreated=int(stats[1]) if retired else None,trackedViewsDisposed=int(stats[2]) if retired else None,clock=run['clock'],guest=16,mmio=mmio,spacesRetired=2 if retired else 0,watchedViewsFreed=2 if retired else 0,machineRetired=False))
+        for name in ('prebuild-sources.json','prebuild-source-members.json'):items[label+'/'+name]=(dist/name).read_bytes()
+        for log in dist.glob('*.log'):items[label+'/'+log.name]=log.read_bytes()
+        items[label+'/report.json']=report.read_bytes();proofs[label]=current
+        campaigns.append(dict(name=dist.name,cases=2,passed=True,negative=label in controls,sourceInputs=len(manifest),headers=len(r['headerBindings']),nativeInventoryChecks=r['inventoryInputsVerified'],objects=len(r['linkedObjects']),sha256=sha(report),executableSha256=r['executableSha256']))
+        snapshots.append(dict(path=str(dist/'prebuild-sources.zip'),sha256=r['sourceZipSha256'],distributed=False))
+    lib_path=a.root/'arm-frequency-library.json';lib=json.loads(lib_path.read_text());assert lib['passed'] and sha(lib['dll'])==lib['dllSha256']
+    for path,digest in lib['sourceBindings'].items():assert sha(path)==digest,path
+    for path,digest in lib['objectBindings'].items():assert sha(path)==digest,path
+    assert all(json.loads((a.root/(c['name']+'.json')).read_text())['providerSha256']==lib['dllSha256'] for c in campaigns)
+    items['provider.json']=lib_path.read_bytes()
+    failed=a.root/'arm-historical-views-positive-final-lf'
+    manifest=json.loads((failed/'prebuild-sources.json').read_text());members=json.loads((failed/'prebuild-source-members.json').read_text())
+    with zipfile.ZipFile(failed/'prebuild-sources.zip') as archive:
+        for path,digest in manifest.items():assert hashlib.sha256(archive.read(members[path])).hexdigest()==digest
+    assert not failed.with_suffix('.json').exists() and b'Werror=missing-prototypes' in (failed/'build-0.log').read_bytes()
+    items['experiments/strict-build/prebuild-sources.json']=(failed/'prebuild-sources.json').read_bytes()
+    items['experiments/strict-build/build-0.log']=(failed/'build-0.log').read_bytes()
+    for name in ('test_tcg_arm_machine.py','tcg-arm-machine-test.c','memory-global-space-retire.inc','memory-live-views.inc'):items[name if name.endswith('.py') else name+'.txt']=Path(__file__).with_name(name).read_bytes()
+    items['runtime_spaces.h.txt']=(ROOT/'engine/cpu/tcg/runtime_spaces.h').read_bytes();items['analyze_tcg_historical_views.py']=own
+    assert Path(__file__).read_bytes()==own
+    archive=a.output_prefix.with_name(a.output_prefix.name+'-evidence.zip')
+    with zipfile.ZipFile(archive,'x',zipfile.ZIP_DEFLATED) as z:
+        for name,data in items.items():assert Path(name).suffix in ('.json','.log','.txt','.py');z.writestr(name,data)
+    summary=dict(passed=True,cases=14,positiveRetirementCases=2,observationCases=2,negativeDetections=10,scope='Private native ARM all-FlatView tracking, historical and late-historical pins, global AddressSpace/view-cache retirement before RCU stop; two watched view frees, not a count of every transient FlatView; machine/QOM/type roots, public provider adoption, restart/unload and licensing remain open',campaigns=campaigns,proofs=proofs,providerSha256=lib['dllSha256'],preserved=r['preserved'],sourceArchives=snapshots,headerInputs=len(headers),experimentsAccepted=False,evidence=dict(path=str(archive),sha256=sha(archive),members=len(items)))
+    a.output_prefix.with_name(a.output_prefix.name+'-campaign.json').write_text(json.dumps(summary,indent=2)+'\n')
+    print(json.dumps(dict(passed=True,cases=14,positiveRetirementCases=2,negativeDetections=10,headerInputs=len(headers))))
+if __name__=='__main__':main()

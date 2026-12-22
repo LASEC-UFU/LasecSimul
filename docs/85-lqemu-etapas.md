@@ -1,5 +1,59 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Etapas 4/8: posse de vistas históricas no encerramento (22/12/2026)
+
+**[C]** `memory-live-views.inc` registra cada FlatView construída e retirada
+pelo motor de memória, incluindo versões que já saíram do cache e do mapa
+atual. Os hooks são compostos nas duas funções de ciclo de vida do motor
+aceito, sem alterar o layout de FlatView. Uma lista própria protegida por
+mutex acompanha identidade e posse; cada nó é liberado na retirada real.
+O diagnóstico exige BQL. Ao concluir, não restam entradas, os totais de
+criação/destruição coincidem e o mutex é encerrado. Novas construções após
+esse fechamento terminal são recusadas por erro de contrato.
+
+O preflight dos espaços globais agora exige que as únicas vistas vivas
+sejam as duas esperadas. Antes de retirar o cache, exige somente a vista
+vazia. Uma vista histórica com referência explícita ou ainda aguardando
+RCU impede avançar. Depois da última barreira, o registro inteiro precisa
+estar vazio antes de autorizar o shutdown de RCU. Isso fecha a lacuna de
+conferir apenas as referências dos mapas atuais.
+
+**[M]** O ensaio cria uma vista histórica real: retém a vista de I/O e
+desabilita/reabilita a região pelo motor nativo, substituindo mapa e cache.
+O encerramento é recusado, preservando saída e estado, até devolver o pin
+histórico e concluir sua retirada. Outro leitor RCU já ativo adquire um pin
+na sua vista antiga durante a espera de encerramento. Esse pin tardio também
+impede concluir a retirada do cache, mesmo após devolver o pin da vista vazia.
+Só depois de devolver ambos, executar os callbacks e esvaziar o registro o
+runtime pode continuar.
+
+**[M]** A matriz nativa passou nos relógios legado e racional, com
+**29 vistas criadas e 29 destruídas**, zero vivas e registro encerrado.
+Os frees dos dois nomes e dos dois alvos de vista monitorados continuam
+confirmados pelo allocator. As 16 instruções e os timestamps MMIO
+**250/312/812/875 ns** permanecem iguais. Os três objetos de teste são
+compilados com `-Werror`; o primeiro build estrito identificou dois avisos
+na fixture, corrigidos sem desativar o gate. Esse ensaio é retido sem aceite.
+
+**[M] Fechamento:** `2026-12-22-arm-historical-views-campaign.json` e seu
+`-evidence.zip` auditam **14 casos**: duas observações da base, duas
+retiradas corretas e dez detecções de controles negativos. Além dos controles
+anteriores, omitir a proteção histórica inicial ou a histórica tardia é
+detectado nos dois relógios. O positivo congela **733 entradas**, liga
+**457 objetos** e substitui apenas fixture/runtime/memória. Foram conferidas
+as **647 entradas de compilação distintas** da matriz, os snapshots e os
+objetos efetivamente ligados. Fontes e artefatos publicados preservam os
+bytes auditados; a DLL provedora, seus objetos imutáveis e os cinco artefatos
+protegidos permanecem iguais.
+
+**Limites:** composição experimental do bootstrap privado bem-sucedido;
+produtores ainda precisam ser quiescidos antes do fechamento. O rastreio
+cobre todas as vistas construídas pelas funções instrumentadas desse motor,
+sem autorizar leitores arbitrários a continuar criando trabalho depois do
+encerramento. Falhas parciais de bootstrap, adoção pela DLL pública, liberação
+das regiões/máquina/barramento/acelerador/tipos QOM e recriação/unload continuam
+pendentes. O plano integral e a auditoria das dependências permanecem abertos.
+
 ## Etapas 4/8: retirada dos espaços globais antes de encerrar RCU (22/12/2026)
 
 **[M]** O novo probe usa os objetos nativos imutáveis da biblioteca aceita,
