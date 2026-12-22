@@ -2,6 +2,7 @@
  * the single process bootstrap claim with the legacy provider.
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "clock_capture.h"
+#include "clock_idle.h"
 enum { SERVICE_CORES=2 };
 struct LqCpuService {
     void *images[SERVICE_CORES];size_t sizes[SERVICE_CORES];
@@ -196,14 +197,16 @@ int lq_tcg_arm_service_bind(LqCpuService *s,unsigned index,const LqCpuHost *host
     int status=lq_tcg_arm_session_open(s->instances[index],host,out);
     if(!status){s->reserved[index]=true;++s->generations[index];}return status;
 }
-int lq_tcg_arm_service_time(LqCpuService *s,uint32_t index,LqCpuServiceTimeSample *out)
+static int service_time(LqCpuService *s,uint32_t index,LqCpuServiceTimeSample *out,bool join)
 {
     if(!s || !out || index>=s->count || bql_locked())return -EINVAL;
     if(s->started && s->owner!=qemu_get_thread_id())return -EPERM;
     if(!s->ready || s->closing)return -EBUSY;
+    if(join && !s->reserved[index])return -EBUSY;
     for(unsigned i=0;i<s->count;++i)if(s->cpus[i]->running)return -EBUSY;
     CPUState *previous=current_cpu;current_cpu=s->cpus[index];bql_lock();
-    LqTcgClockSample native;int status=lq_tcg_clock_capture(current_cpu,&native);
+    LqTcgClockSample native;int status=join?lq_tcg_clock_join_completed(current_cpu):0;
+    if(!status)status=lq_tcg_clock_capture(current_cpu,&native);
     if(!status && native.mode!=LQ_TCG_CLOCK_RATIONAL)status=-ENOTSUP;
     LqCpuServiceTimeSample sample={.struct_size=sizeof(sample),.core_index=index,
         .bound=s->reserved[index],.generation=s->generations[index]};
@@ -212,6 +215,37 @@ int lq_tcg_arm_service_time(LqCpuService *s,uint32_t index,LqCpuServiceTimeSampl
         sample.global=(LqCpuClockState){native.global.now_ps,native.global.period_num,native.global.hz,native.global.phase,s->config[index].clock_hz};
         sample.bias_ns=native.bias_ns;
         if(sample.bound)sample.session_cycles=lq_tcg_arm_instance_cycles(s->instances[index]);
+    }
+    bql_unlock();current_cpu=previous;if(!status)*out=sample;return status;
+}
+int lq_tcg_arm_service_time(LqCpuService *s,uint32_t index,LqCpuServiceTimeSample *out)
+{return service_time(s,index,out,false);}
+int lq_tcg_arm_service_join(LqCpuService *s,uint32_t index,LqCpuServiceTimeSample *out)
+{return service_time(s,index,out,true);}
+int lq_tcg_arm_service_begin(LqCpuService *s,LqCpuServiceTimeSample *out)
+{
+    if(!s || !out || bql_locked())return -EINVAL;
+    if(s->started && s->owner!=qemu_get_thread_id())return -EPERM;
+    if(!s->ready || s->closing)return -EBUSY;
+    for(unsigned i=0;i<s->count;++i)if(s->reserved[i] || s->cpus[i]->running || lq_tcg_arm_instance_phase(s->instances[i])!=LQ_ARM_INSTANCE_DORMANT)return -EBUSY;
+    CPUState *previous=current_cpu;current_cpu=s->cpus[0];bql_lock();
+    /* Retiring the last mapping can enqueue a TLB/AS update on a peer that
+     * was already parked. Drain admitted native work on every dormant core
+     * before sampling a new cohort; never execute guest code here. */
+    for(unsigned pass=0;pass<16;++pass) {
+        bool pending=false;
+        for(unsigned i=0;i<s->count;++i){current_cpu=s->cpus[i];process_queued_cpu_work(current_cpu);}
+        for(unsigned i=0;i<s->count;++i)pending|=!cpu_work_list_empty(s->cpus[i]);
+        if(!pending)break;
+    }
+    current_cpu=s->cpus[0];
+    int status=lq_tcg_clock_begin_completed(current_cpu);LqTcgClockSample native;
+    if(!status)status=lq_tcg_clock_capture(current_cpu,&native);
+    LqCpuServiceTimeSample sample={.struct_size=sizeof(sample),.generation=s->generations[0]};
+    if(!status) {
+        sample.own=(LqCpuClockState){native.own.now_ps,native.own.period_num,native.own.hz,native.own.phase,s->config[0].clock_hz};
+        sample.global=(LqCpuClockState){native.global.now_ps,native.global.period_num,native.global.hz,native.global.phase,s->config[0].clock_hz};
+        sample.bias_ns=native.bias_ns;
     }
     bql_unlock();current_cpu=previous;if(!status)*out=sample;return status;
 }

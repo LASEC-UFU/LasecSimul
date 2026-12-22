@@ -14,6 +14,8 @@ std::shared_ptr<const CheckedCpuScheduler::ServiceEpoch> CheckedCpuScheduler::se
     if(!service || !scheduler.isCurrentThreadWorker() || scheduler.nowNs()>maximumNs)
         throw std::invalid_argument("service epoch requires a started service on the Scheduler owner");
     auto epoch=std::make_shared<ServiceEpoch>();epoch->scheduler=&scheduler;epoch->service=std::move(service);epoch->originNs=scheduler.nowNs();
+    LqCpuServiceTimeSample anchor{};const int prepared=epoch->service->beginTime(anchor);
+    if(prepared && prepared!=-ENOTSUP)throw std::runtime_error("service epoch frontier refused: "+std::to_string(prepared));
     for(uint32_t i=0;i<epoch->service->coreCount();++i) {
         LqCpuServiceTimeSample sample{};int status=epoch->service->sampleTime(i,sample);
         if(status || sample.bound || sample.generation==UINT64_MAX)throw std::runtime_error("service epoch needs unbound rational cores: "+std::to_string(status));
@@ -81,6 +83,18 @@ CheckedCpuScheduler::~CheckedCpuScheduler()
     // No Scheduler lock here: teardown also runs inside its command lock.
     // Queued timers/commits retain only an invalidated weak token. Callers
     // still exclude a callback already executing before destruction.
+}
+void CheckedCpuScheduler::joinServiceWake()
+{
+    LqCpuServiceTimeSample sample{};int status=m_epoch->service->joinTime(m_core,sample);
+    if(status || !sample.bound || sample.generation!=m_generation || sample.session_cycles!=m_result.cycles)
+        throw std::runtime_error("checked service wake binding diverged");
+    const auto own=serviceClock(sample.own),global=serviceClock(sample.global);
+    if((lq_clock_compare(&m_clock,&own)<0 && lq_clock_compare(&own,&global)>0) ||
+       (lq_clock_compare(&m_clock,&own)>0 && lq_clock_compare(&m_clock,&global)>0))
+        throw std::runtime_error("checked service wake clock diverged");
+    const auto target=lq_clock_compare(&own,&global)>0?own:global;
+    if(lq_clock_compare(&target,&m_clock)>0){m_clock=target;++m_result.rejoins;m_position.store(edgeNs(0),std::memory_order_release);if(m_progress)m_progress(edgeNs(0));}
 }
 int CheckedCpuScheduler::start(const std::function<int(CheckedCpuSession&)>& prepare)
 {
@@ -177,7 +191,7 @@ void CheckedCpuScheduler::commit(uint64_t ns,std::function<void()> action)
         try{action();}catch(...){fail(-ECANCELED,std::current_exception());}
     });
 }
-void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_t budget)
+void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_t budget,bool wakeJoin)
 {
     if(elapsed>budget || instructions>elapsed || elapsed>UINT64_MAX-m_result.cycles ||
        instructions>UINT64_MAX-m_result.instructions)throw std::runtime_error("invalid checked CPU accounting");
@@ -193,7 +207,14 @@ void CheckedCpuScheduler::account(uint64_t elapsed,uint64_t instructions,uint64_
         if(status || !sample.bound || sample.generation!=m_generation || sample.session_cycles!=m_result.cycles)
             throw std::runtime_error("checked service binding diverged");
         const auto own=serviceClock(sample.own);
-        if(lq_clock_compare(&own,&m_clock))throw std::runtime_error("checked service clock diverged");
+        if(wakeJoin && lq_clock_compare(&own,&m_clock)>0) {
+            const auto global=serviceClock(sample.global);
+            if(lq_clock_compare(&own,&global)>0)throw std::runtime_error("checked service idle wake exceeded global time");
+            m_clock=own;++m_result.rejoins;
+            if(edgeNs(0)>m_scheduler.nowNs())throw std::runtime_error("checked service idle wake exceeded accepted Core time");
+            m_position.store(edgeNs(0),std::memory_order_release);if(m_progress)m_progress(edgeNs(0));
+        }
+        if(lq_clock_compare(&own,&m_clock))throw std::runtime_error("checked service clock diverged: own="+std::to_string(own.now_ps)+" tracked="+std::to_string(m_clock.now_ps));
     }
     m_stalls=elapsed?0:m_stalls+1;
     if(m_stalls>16)throw std::runtime_error("checked CPU made no progress");
@@ -249,18 +270,25 @@ void CheckedCpuScheduler::step()
     if(m_board.beforeRun)m_board.beforeRun(now);
     if(m_sleeping){
         LqCpuIdleResult idle{};const int status=m_cpu.idle(budget,idle);
-        if(!status){account(idle.cycles,0,budget);m_sleeping=!idle.wakeup;arm(edgeNs(0));return;}
+        if(!status){account(idle.cycles,0,budget,m_epoch && idle.wakeup);m_sleeping=!idle.wakeup;m_wakeJoin=m_epoch && idle.wakeup;arm(edgeNs(0));return;}
         if(status!=-EAGAIN){fail(status);complete();return;}
         // An IRQ or a pending host/internal exit can invalidate the idle
         // precondition. Let run consume it without inventing idle cycles.
         m_sleeping=false;
+        m_wakeJoin=static_cast<bool>(m_epoch);
         budget=m_continuous?std::min<uint64_t>(1,lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000))):
             std::min(m_maximum,lq_clock_budget_before(&m_clock,deadline));
         if(!budget){arm(horizon);return;}
     }
+    if(m_wakeJoin) {
+        joinServiceWake();
+        budget=std::min<uint64_t>(1,lq_clock_budget(&m_clock,static_cast<LqTime>(now*1000)));
+        if(!budget){arm(std::min(horizon,edgeNs(1)));return;}
+    }
     LqCpuCheckedRun run{};const int status=m_cpu.run(budget,run);
     if(status<0){fail(status);complete();return;}
     account(run.result.cycles,run.result.instructions,budget);
+    m_wakeJoin=false;
     m_result.hasStop=run.has_stop;m_result.nativeService=run.native_service;
     if(run.has_stop)m_result.stop=run.result.stop;
     if(auto error=m_cpu.takeCallbackFailure())fail(-ECANCELED,error);

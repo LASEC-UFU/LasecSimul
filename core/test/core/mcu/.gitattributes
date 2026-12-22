@@ -1,3 +1,4 @@
 .gitattributes text eol=lf
 CheckedCpuServiceTest.cpp text eol=lf
 CheckedCpuServiceSchedulerTest.cpp text eol=lf
+CheckedCpuServiceIdleTest.cpp text eol=lf

@@ -27,6 +27,8 @@ public:
     uint64_t supportedOperations() const;
     uint32_t coreCount() const;
     int sampleTime(uint32_t core,LqCpuServiceTimeSample&) const;
+    int joinTime(uint32_t core,LqCpuServiceTimeSample&);
+    int beginTime(LqCpuServiceTimeSample&);
 private:
     friend class CheckedCpuSession;
     struct State;std::shared_ptr<State> m_state;

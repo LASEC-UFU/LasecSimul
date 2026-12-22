@@ -36,8 +36,9 @@ typedef struct LqCpuServiceInfo {
  * rejected requests. Failed native start remains owned; unsupported partial
  * cleanup must retain the handle/resources and report a refusal.
  * max_cores/flags describe this provider. A non-null CPU method may return
- * ENOTSUP: timer dispatch, idle, clocks, snapshots and full board causality
- * are NOT implied by reusable sessions. RUN_SERVICE + FRONTIER means no
+ * ENOTSUP: idle/timer support requires its flags and a supported rational
+ * profile. Clocks, snapshots and full board causality are NOT implied by
+ * reusable sessions. RUN_SERVICE + FRONTIER means no
  * instruction allowance: schedule peers; do not spin or invent cycles.
  * No restart after terminal service shutdown or FreeLibrary is promised. */
 typedef struct LqCpuServiceApi {

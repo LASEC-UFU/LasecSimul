@@ -15,7 +15,7 @@ static bool idle_legacy_ns(const LqClock *clock, double *out)
     return true;
 }
 static int clock_idle_transaction(CPUState *cpu, const LqClock *expected, const LqClock *after,
-                                   LqTime global_ps, bool apply, bool native)
+                                   LqTime global_ps, bool apply, bool native, bool retain_global)
 {
     if (!expected || !after || !lq_tcg_capture_valid_clock(expected) ||
         !lq_tcg_capture_valid_clock(after) || global_ps < 0 || global_ps == LQ_TIME_NEVER ||
@@ -24,6 +24,7 @@ static int clock_idle_transaction(CPUState *cpu, const LqClock *expected, const 
     LqTcgClockSample current;
     int status = lq_tcg_clock_capture(cpu, &current);
     if (status) return status;
+    if (retain_global && current.mode != LQ_TCG_CLOCK_RATIONAL) return -ENOTSUP;
     if (!cpu->halted || cpu->stop || cpu->stopped || cpu_has_work(cpu)) return -EAGAIN;
     int64_t projected;
     if (__builtin_add_overflow(global_ps / 1000, current.bias_ns, &projected) || projected < 0 ||
@@ -41,7 +42,10 @@ static int clock_idle_transaction(CPUState *cpu, const LqClock *expected, const 
         if (expected->hz != current.own.hz || expected->period_num != current.own.period_num ||
             lq_clock_compare(expected, &current.own)) return -EXDEV;
         global.now_ps = global_ps;global.phase = 0;
-        if (lq_clock_compare(&global, &current.global) < 0) return -ERANGE;
+        if (lq_clock_compare(&global, &current.global) < 0) {
+            if (!retain_global) return -ERANGE;
+            global = current.global;
+        }
     } else {
         double before;
         LqClock at = *expected;at.now_ps = global_ps;at.phase = 0;
@@ -79,12 +83,51 @@ static int clock_idle_transaction(CPUState *cpu, const LqClock *expected, const 
 int lq_tcg_clock_idle(CPUState *cpu, const LqClock *expected, const LqClock *after,
                       LqTime global_ps, bool apply)
 {
-    return clock_idle_transaction(cpu, expected, after, global_ps, apply, false);
+    return clock_idle_transaction(cpu, expected, after, global_ps, apply, false, false);
 }
 int lq_tcg_clock_idle_native(CPUState *cpu, const LqClock *expected, const LqClock *after,
                              LqTime global_ps, bool apply)
 {
-    return clock_idle_transaction(cpu, expected, after, global_ps, apply, true);
+    return clock_idle_transaction(cpu, expected, after, global_ps, apply, true, false);
+}
+int lq_tcg_clock_idle_retained(CPUState *cpu, const LqClock *expected, const LqClock *after,
+                              LqTime global_ps, bool apply, bool native)
+{
+    return clock_idle_transaction(cpu, expected, after, global_ps, apply, native, true);
+}
+int lq_tcg_clock_join_completed(CPUState *cpu)
+{
+    LqTcgClockSample sample;int status=lq_tcg_clock_capture(cpu,&sample);if(status)return status;
+    if(sample.mode!=LQ_TCG_CLOCK_RATIONAL)return -ENOTSUP;
+    if(cpu->icount_budget || cpu->icount_extra || cpu->neg.icount_decr.u16.low)return -EBUSY;
+    seqlock_write_lock(&timers_state.vm_clock_seqlock,&timers_state.vm_clock_lock);
+    lq_icount_update_global();
+    LqClock own=lq_clock_read(lq_cpu_clock_storage(cpu)),global=lq_clock_read(&lq_global_clock);
+    if(lq_clock_compare(&own,&global)<0)lq_cpu_clock_store(cpu,&global);
+    seqlock_write_unlock(&timers_state.vm_clock_seqlock,&timers_state.vm_clock_lock);
+    return 0;
+}
+int lq_tcg_clock_begin_completed(CPUState *anchor)
+{
+    LqTcgClockSample sample;int status=lq_tcg_clock_capture(anchor,&sample);if(status)return status;
+    if(sample.mode!=LQ_TCG_CLOCK_RATIONAL)return -ENOTSUP;
+    LqClock frontier=sample.global;CPUState *cpu;
+    CPU_FOREACH(cpu) {
+        if(!qemu_cpu_is_self(cpu) || cpu->running || !cpu->halted || cpu_has_work(cpu) || !cpu_work_list_empty(cpu) ||
+           cpu->icount_budget || cpu->icount_extra || cpu->neg.icount_decr.u16.low ||
+           cpu->cpu_index<0 || cpu->cpu_index>=ICOUNT_CPU_CLOCKS)return -EBUSY;
+        LqClock own=lq_clock_read(lq_cpu_clock_storage(cpu));
+        if(!lq_tcg_capture_valid_clock(&own) || own.hz!=sample.global.hz || own.period_num!=sample.global.period_num)return -ENOTSUP;
+        if(lq_clock_compare(&own,&frontier)>0)frontier=own;
+    }
+    int64_t target;
+    if(__builtin_add_overflow(frontier.now_ps/1000,sample.bias_ns,&target) || target<sample.reported_global_ns)return -ERANGE;
+    const int64_t due=qemu_clock_deadline_ns_all(QEMU_CLOCK_VIRTUAL,QEMU_TIMER_ATTR_ALL);
+    if(due>=0 && due<=target-sample.reported_global_ns)return -EAGAIN;
+    seqlock_write_lock(&timers_state.vm_clock_seqlock,&timers_state.vm_clock_lock);
+    CPU_FOREACH(cpu)lq_cpu_clock_store(cpu,&frontier);
+    lq_clock_store(&lq_global_clock,&frontier);icount_global_ns=lq_clock_projection(&frontier);
+    seqlock_write_unlock(&timers_state.vm_clock_seqlock,&timers_state.vm_clock_lock);return 0;
 }
 int lq_tcg_clock_publish_completed_sample(CPUState *cpu, LqTcgClockSample *out)
 {

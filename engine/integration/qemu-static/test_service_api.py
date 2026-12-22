@@ -8,7 +8,7 @@ from test_context_retirement import verify
 ROOT=Path(__file__).resolve().parents[3]
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def save(p,d):p.write_bytes((json.dumps(d,indent=2)+'\n').encode())
-NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_service_time.h','cpu_checked.h','cpu.h','cpu_clock.h')]
+NATIVE=['engine/cpu/tcg/'+n for n in ('arm_core.c','arm_instance.c','arm_instance.h','arm_session.h','arm_engine.c','arm_runtime.c','arm_service.h','arm_service.inc','arm_service_cpu.inc','arm_address_space.inc','arm_retire_tcg.inc','clock_idle.inc','clock_idle.h')]+['engine/cpu/include/lqemu/'+n for n in ('cpu_service.h','cpu_service_time.h','cpu_checked.h','cpu.h','cpu_clock.h')]
 HOST=['core/src/mcu/lqemu/'+n for n in ('CheckedCpuSession.cpp','CheckedCpuSession.hpp','CheckedCpuService.cpp','CheckedCpuService.hpp')]+['core/test/core/mcu/CheckedCpuServiceTest.cpp','engine/tests/cpu_service_dll_client.c','engine/cpu/include/lqemu/cpu_checked.h','engine/cpu/include/lqemu/cpu.h','engine/cpu/include/lqemu/cpu_clock.h','core/CMakeLists.txt']
 def vc_environment():
     path=Path('C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars64.bat')
@@ -22,8 +22,10 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('baseline','output','descriptor'):parser.add_argument('--'+name,type=Path,required=True)
     parser.add_argument('--full',action='store_true');parser.add_argument('--time-matrix',action='store_true');parser.add_argument('--jobs',type=int,default=16)
-    parser.add_argument('--time-control',choices=('none','global-as-own','generation-zero','error-output'),default='none');a=parser.parse_args()
+    parser.add_argument('--abi-only',action='store_true')
+    parser.add_argument('--time-control',choices=('none','global-as-own','generation-zero','error-output','idle-charge','epoch-noop','idle-retrograde','dormant-live'),default='none');a=parser.parse_args()
     if a.full and a.time_control!='none':raise ValueError('negative controls are diagnostic only')
+    if a.full and a.abi_only:raise ValueError('full acceptance requires all baseline host cases')
     a.output=a.output.resolve();a.baseline=a.baseline.resolve();a.output.mkdir(parents=True,exist_ok=False)
     base=json.loads((a.baseline/'build/report.json').read_text());verify(base)
     sources={str(ROOT/name):sha(ROOT/name) for name in NATIVE+HOST};sources[str(Path(__file__).resolve())]=sha(__file__)
@@ -33,12 +35,16 @@ def main():
     for path,digest in sources.items():
         name=Path(path).relative_to(ROOT).as_posix();dest=snapshots/(name+'.txt');dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(path,dest)
     if a.time_control!='none':
-        target=inputs/'project/engine/cpu/tcg/arm_service.inc';text=target.read_text()
-        anchor,replacement={
-            'global-as-own':('sample.bias_ns=native.bias_ns;','sample.own=sample.global;sample.bias_ns=native.bias_ns;'),
-            'generation-zero':('.generation=s->generations[index]','.generation=0'),
-            'error-output':('if(!status)*out=sample;return status;','*out=sample;return status;'),
+        name,anchor,replacement={
+            'global-as-own':('arm_service.inc','sample.bias_ns=native.bias_ns;','sample.own=sample.global;sample.bias_ns=native.bias_ns;'),
+            'generation-zero':('arm_service.inc','.generation=s->generations[index]','.generation=0'),
+            'error-output':('arm_service.inc','if(!status)*out=sample;return status;','*out=sample;return status;'),
+            'idle-charge':('arm_instance.c','instance->io.cycles+=cycles;','instance->io.cycles+=cycles+(service?1:0);'),
+            'epoch-noop':('clock_idle.inc','int lq_tcg_clock_begin_completed(CPUState *anchor)\n{','int lq_tcg_clock_begin_completed(CPUState *anchor)\n{\n    return 0; /* deliberate missing epoch alignment */'),
+            'idle-retrograde':('clock_idle.inc','global = current.global;','return -ERANGE; /* deliberate missing retained global */'),
+            'dormant-live':('arm_instance.c','instance->cpu->halted=true;','instance->cpu->halted=false; /* deliberate dormant timeline blocker */'),
         }[a.time_control]
+        target=inputs/'project/engine/cpu/tcg'/name;text=target.read_text()
         assert text.count(anchor)==1;target.write_bytes(text.replace(anchor,replacement).encode());shutil.copyfile(target,snapshots/('control-'+a.time_control+'.txt'))
     save(a.output/'epoch.json',dict(inputs=sources,baselineReport=str(a.baseline/'build/report.json'),baselineReportSha256=sha(a.baseline/'build/report.json'),full=a.full,scope=__doc__))
     include=[ROOT/'core/src',ROOT/'core/include',ROOT/'engine/cpu/include'];host_sources=[ROOT/'core/src/mcu/lqemu/CheckedCpuSession.cpp',ROOT/'core/src/mcu/lqemu/CheckedCpuService.cpp',ROOT/'core/test/core/mcu/CheckedCpuServiceTest.cpp']
@@ -60,7 +66,7 @@ def main():
         for name in NATIVE:
             key='fs/project/'+name;dest=packet/key;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/name,dest)
             recipe['files'][key]=dict(origin=str(ROOT/name),originSha256=sha(ROOT/name),templateSha256=sha(dest))
-        recipe['scope']='Production source service capability, opt-in and experimental. Basic session/CPU operations only; no timer/idle/clock/snapshot or full board capability.'
+        recipe['scope']='Production opt-in service capability, basic session/CPU and rational idle/native timers. Idle semantics require the dedicated campaign; no clock mutation/snapshot/full board capability.'
         save(packet/'recipe.json',recipe);(packet/'recipe.sha256').write_text(sha(packet/'recipe.json')+'\n')
         cmd=[sys.executable,str(packet/'replay.py'),'build','--packet',str(packet),'--output',str(a.output/'build'),'--jobs',str(a.jobs)]
         with (a.output/'build-driver.log').open('wb') as log:r=subprocess.run(cmd,stdout=log,stderr=subprocess.STDOUT)
@@ -71,9 +77,9 @@ def main():
             source=next((Path(x) for x in row['command'] if x.endswith('.c')),None)
             if source is None:continue
             source=source.resolve() if source.is_absolute() else (Path(row['cwd'])/source).resolve()
-            if source.name not in ('arm_core.c','arm_instance.c','arm_runtime.c','arm_engine.c','physmem-composed.c','tb-composed.c'):continue
+            if source.name not in ('arm_core.c','arm_instance.c','arm_runtime.c','arm_engine.c','physmem-composed.c','tb-composed.c','clock-composed.c'):continue
             if source.name.endswith('-composed.c'):
-                name='arm_address_space.inc' if source.name.startswith('physmem') else 'arm_retire_tcg.inc';target=inputs/source.name
+                name={'physmem-composed.c':'arm_address_space.inc','tb-composed.c':'arm_retire_tcg.inc','clock-composed.c':'clock_idle.inc'}[source.name];target=inputs/source.name
                 text,n=re.subn(r'#include "[^"]*'+re.escape(name)+r'"',lambda _:'#include "'+(inputs/'project/engine/cpu/tcg'/name).as_posix()+'"',source.read_text());assert n==1;target.write_bytes(text.encode());allowed.add(target.resolve())
             else:target=inputs/'project/engine/cpu/tcg'/source.name
             c=list(row['command']);c[c.index('-c')+1]=str(target);c[1:1]=['-I'+str(inputs/'project/engine/cpu/include'),'-I'+str(inputs/'project/engine/cpu/tcg')];obj=a.output/('unit-%04d.obj'%i)
@@ -91,7 +97,7 @@ def main():
                 path=Path(re.sub(r'\\([ \t#])',r'\1',name).replace('$$','$'));path=path.resolve() if path.is_absolute() else (Path(row['cwd'])/path).resolve();assert path in allowed,path;closure[str(path)]=sha(path)
             with (a.output/('compile-%04d.log'%i)).open('wb') as log:r=subprocess.run(c,cwd=row['cwd'],stdout=log,stderr=subprocess.STDOUT)
             assert r.returncode==0,('native compile',i);commands.append(c);replacements[row['output']]=str(obj)
-        assert len(replacements)==6,replacements
+        assert len(replacements)==7,replacements
         link=list(base['linkCommand']);index=next(i for i,x in enumerate(link) if x.startswith('@'));objects=shlex.split(Path(link[index][1:]).read_text());assert all(objects.count(p)==1 for p in replacements)
         rsp=a.output/'objects.rsp';rsp.write_text('\n'.join(shlex.quote(replacements.get(p,p)) for p in objects)+'\n');link[index]='@'+str(rsp);provider=a.output/'service.dll';link[link.index('-o')+1]=str(provider)
         link=[('-Wl,-Map,'+str(a.output/'provider.map')) if p.startswith('-Wl,-Map,') else p for p in link]
@@ -104,7 +110,7 @@ def main():
         env=dict(os.environ)
         if clock!='inherited':env['LASECSIMUL_LQEMU_CLOCK']=clock
         suffix='' if clock=='inherited' else '-'+clock
-        for mode in ('normal','frontier','throw'):
+        for mode in (() if a.abi_only else ('normal','frontier','throw')):
             command=[str(exe),str(provider),str(a.descriptor.resolve()),mode]
             try:r=subprocess.run(command,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60);raw=r.stdout;code=r.returncode
             except subprocess.TimeoutExpired as error:raw=error.stdout or b'';code=-999
@@ -113,6 +119,6 @@ def main():
         log=a.output/(compiler+'-abi'+suffix+'.log');log.write_bytes(r.stdout);runs.append(dict(compiler=compiler,mode='abi',clock=clock,command=command,returncode=r.returncode,passed=r.returncode==0 and b'SERVICE_ABI size=64 version=1' in r.stdout,log=log.name,logSha256=sha(log)));save(a.output/'runs.json',runs)
     verify(base)
     for path,digest in sources.items():assert sha(path)==digest,path
-    result=dict(passed=all(r['passed'] for r in runs),full=a.full,timeControl=a.time_control,nativeObjectReuse=not a.full,provider=str(provider),providerSha256=sha(provider),epochSha256=sha(a.output/'epoch.json'),hostExecutables={str(p):sha(p) for p in hosts.values()},runs=runs,scope='Real production service sources and Core low-level host integration, optional read-only service time sampling. No Scheduler/circuit/timer/idle/hardware acceptance or complete R01.')
+    result=dict(passed=all(r['passed'] for r in runs),full=a.full,abiOnly=a.abi_only,timeControl=a.time_control,nativeObjectReuse=not a.full,provider=str(provider),providerSha256=sha(provider),epochSha256=sha(a.output/'epoch.json'),hostExecutables={str(p):sha(p) for p in hosts.values()},runs=runs,scope='Production service build and selected baseline low-level host clients, read-only timeline and idle refusal preflights. Dedicated idle/timer/Scheduler campaign required; no full circuit/hardware or complete R01 acceptance.')
     save(a.output/'report.json',result);print(json.dumps(dict(passed=result['passed'],full=a.full,runs=[(r['compiler'],r['mode'],r['returncode']) for r in runs],output=str(a.output))))
 if __name__=='__main__':main()

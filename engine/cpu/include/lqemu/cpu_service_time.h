@@ -31,6 +31,22 @@ typedef struct LqCpuServiceTimeApi {
  * bias_ns applies only to the native reported integer-ns projection.
  * This capability does not imply CPU CLOCK_OPS or Scheduler causality. */
 const LqCpuServiceTimeApi *lq_cpu_service_time_api(const char *,uint32_t);
+#define LQ_CPU_SERVICE_SYNC_API_VERSION 1u
+typedef struct LqCpuServiceSyncApi {
+    uint32_t api_version,struct_size;
+    int (*join)(LqCpuService *,uint32_t,LqCpuServiceTimeSample *);
+    int (*begin)(LqCpuService *,LqCpuServiceTimeSample *);
+} LqCpuServiceSyncApi;
+/* Separate mutating capability. On an owned bound core between slices,
+ * resolve the native completed frontier and rejoin at max(own, global).
+ * No guest instructions, cycle-counter charge, timer dispatch or future warp.
+ * The caller rechecks its Core horizon before executing the next grant.
+ * Rational mode only; failures preserve output. sample() above stays read-only. */
+/* begin requires every binding closed. It aligns dormant clocks with the
+ * greatest already completed own/global instant, retaining its phase, before
+ * a new Core epoch. Pending native timers at/before that frontier refuse it.
+ * Returns the core-0 anchor with no binding or cycle-counter charge. */
+const LqCpuServiceSyncApi *lq_cpu_service_sync_api(const char *,uint32_t);
 #ifdef __cplusplus
 }
 #endif

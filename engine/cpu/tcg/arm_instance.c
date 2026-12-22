@@ -22,6 +22,7 @@
 #include "hw/clock.h"
 #include "exec/breakpoint.h"
 #include "arm_session.h"
+#include "arm_service.h"
 
 struct LqTcgArmInstance {
     LqTcgArmCore *core;
@@ -260,10 +261,15 @@ int lq_tcg_arm_instance_frequency(LqTcgArmInstance *instance,uint64_t hz,bool ch
     if(!status){*out=change?next:sample.own;*physical=instance->config.clock_hz;}
     bql_unlock();return status;
 }
-static int native_idle_locked(LqTcgArmInstance *instance,uint64_t maximum,uint64_t *elapsed,bool *wake)
+static int native_idle_locked(LqTcgArmInstance *instance,uint64_t maximum,uint64_t *elapsed,bool *wake,bool service)
 {
     CPUState *cpu=instance->cpu;
-    if(first_cpu!=cpu || CPU_NEXT(cpu))return -ENOTSUP;
+    LqTcgClockSample sample;
+    if(service) {
+        if(!lq_tcg_arm_service_as_owner(cpu))return -ENOTSUP;
+        int status=lq_tcg_clock_capture(cpu,&sample);if(status)return status;
+        if(sample.mode!=LQ_TCG_CLOCK_RATIONAL)return -ENOTSUP;
+    }else if(first_cpu!=cpu || CPU_NEXT(cpu))return -ENOTSUP;
     if(!cpu->halted || cpu->stop || cpu->stopped || !cpu_work_list_empty(cpu))return -EAGAIN;
     /* A timer rearm leaves an internal TB-exit kick after WFI. It is not
      * runnable architectural work or a host stop. The owned request gate
@@ -271,7 +277,7 @@ static int native_idle_locked(LqTcgArmInstance *instance,uint64_t maximum,uint64
     if(qatomic_read(&instance->runner.exit_requested))return -EAGAIN;
     if(cpu_has_work(cpu)){*elapsed=0;*wake=true;return 0;}
     if(!maximum){*elapsed=0;*wake=false;return 0;}
-    LqTcgClockSample sample;int status=lq_tcg_clock_capture(cpu,&sample);if(status)return status;
+    int status=service?0:lq_tcg_clock_capture(cpu,&sample);if(status)return status;
     LqClock before=sample.own;
     if(sample.mode==LQ_TCG_CLOCK_LEGACY) {
         double ps=sample.legacy_own_ns*1000.0,period=sample.legacy_period_ps;
@@ -300,11 +306,11 @@ static int native_idle_locked(LqTcgArmInstance *instance,uint64_t maximum,uint64
     }
     uint64_t cycles=lq_clock_cycles_to(&before,edge);
     if(cycles>maximum)return -ERANGE;
-    status=native?lq_tcg_clock_idle_native(cpu,&before,&after,edge,true):
-                  lq_tcg_clock_idle(cpu,&before,&after,edge,true);
+    status=service?lq_tcg_clock_idle_retained(cpu,&before,&after,edge,true,native):
+        native?lq_tcg_clock_idle_native(cpu,&before,&after,edge,true):lq_tcg_clock_idle(cpu,&before,&after,edge,true);
     if(status)return status;
     instance->io.cycles+=cycles;
-    if(!native) {
+    if(!native && !service) {
         /* No native callback lies in the sub-ps tail. Complete that phase
          * before publication; the unchanged single-CPU context was checked
          * under this same BQL before the idle transaction. */
@@ -318,7 +324,14 @@ int lq_tcg_arm_instance_native_idle(LqTcgArmInstance *instance,uint64_t maximum,
 {
     if(!elapsed || !wake)return -EINVAL;
     int status=operation_begin(instance);if(status)return status;
-    status=native_idle_locked(instance,maximum,elapsed,wake);
+    status=native_idle_locked(instance,maximum,elapsed,wake,false);
+    bql_unlock();return status;
+}
+int lq_tcg_arm_instance_service_idle(LqTcgArmInstance *instance,uint64_t maximum,uint64_t *elapsed,bool *wake)
+{
+    if(!elapsed || !wake)return -EINVAL;
+    int status=operation_begin(instance);if(status)return status;
+    status=native_idle_locked(instance,maximum,elapsed,wake,true);
     bql_unlock();return status;
 }
 int lq_tcg_arm_instance_close_owner(LqTcgArmInstance *instance)
@@ -437,6 +450,10 @@ static int session_park(LqTcgArmInstance *instance)
             if(!lq_tcg_arm_set_irq(instance->cpu,i,false)){bql_unlock();return -ENOTSUP;}
         int status=lq_tcg_arm_reset(&instance->runner,LQ_RESET_POWER);
         if(status){bql_unlock();return status;}
+        /* A draining/dormant binding has no runnable firmware. CPU reset
+         * alone leaves it on the native timeline and can freeze a sleeping
+         * peer after cancellation. A new binding's explicit reset reactivates. */
+        instance->cpu->halted=true;
         CPUBreakpoint *bp;CPUWatchpoint *wp;
         while((bp=QTAILQ_FIRST(&instance->cpu->breakpoints)))cpu_breakpoint_remove_by_ref(instance->cpu,bp);
         while((wp=QTAILQ_FIRST(&instance->cpu->watchpoints)))cpu_watchpoint_remove_by_ref(instance->cpu,wp);

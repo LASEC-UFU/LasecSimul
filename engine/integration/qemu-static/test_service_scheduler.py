@@ -15,6 +15,11 @@ def closure():
         path=pending.pop().resolve()
         if str(path) in result:continue
         result[str(path)]=sha(path)
+        if path.suffix=='.py':
+            for name in re.findall(r'^from\s+(\w+)\s+import',path.read_text(encoding='utf-8'),re.M):
+                candidate=path.parent/(name+'.py')
+                if candidate.is_file():pending.append(candidate)
+            continue
         if path.suffix not in ('.c','.cpp','.h','.hpp'):continue
         for name in re.findall(r'^\s*#include\s+"([^"]+)"',path.read_text(encoding='utf-8'),re.M):
             choices=[path.parent/name,*[d/name for d in INCLUDES]];found=next((p.resolve() for p in choices if p.is_file()),None)
@@ -82,6 +87,6 @@ def main():
             env['LASECSIMUL_LQEMU_CLOCK']='rational';execute('epoch-absent-refused-'+compiler,[str(directory/'cohort.exe'),str(a.old_service.resolve()),str(a.descriptor.resolve()),'0','epoch-refused'],env,b'SERVICE_EPOCH refused=1 terminalClosed=1',runs)
     for path,digest in {**inputs,**external}.items():assert sha(path)==digest,path
     detected=a.control!='none' and all(r['expectedRejection'] for r in runs)
-    save(a.output/'report.json',dict(passed=a.control=='none',control=a.control,controlDetected=detected,smoke=a.smoke,build=build,buildState=build_state,cmakeSourceSha256=sha(project/'CMakeLists.txt'),runs=runs,executables=executables,epochSha256=sha(a.output/'epoch.json'),providerSha256=sha(a.provider),nativeProviderReused=True,scope='Real Core Scheduler with shared native service epochs, two MCU board callbacks and repeated cohorts; legacy driver regression. Native WFI/idle remains a refusal; no integrated app circuit, timers/clock/DMA/new hardware/full R01/R04 acceptance.'))
+    save(a.output/'report.json',dict(passed=a.control=='none',control=a.control,controlDetected=detected,smoke=a.smoke,build=build,buildState=build_state,cmakeSourceSha256=sha(project/'CMakeLists.txt'),runs=runs,executables=executables,epochSha256=sha(a.output/'epoch.json'),providerSha256=sha(a.provider),nativeProviderReused=True,scope='Real Core Scheduler with shared native service epochs, two MCU board callbacks and repeated cohorts; selected modes and legacy driver regression. Idle/timers require the dedicated campaign; no integrated app circuit, clocks/DMA/new hardware/full R01/R04 acceptance.'))
     print(json.dumps(dict(passed=a.control=='none',control=a.control,controlDetected=detected,smoke=a.smoke,runs=len(runs),output=str(a.output))))
 if __name__=='__main__':main()

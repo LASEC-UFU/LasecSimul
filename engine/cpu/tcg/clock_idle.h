@@ -24,6 +24,21 @@ int lq_tcg_clock_idle(CPUState *, const LqClock *expected, const LqClock *after,
  * under the same BQL before yielding. Never permits skipping an earlier timer. */
 int lq_tcg_clock_idle_native(CPUState *, const LqClock *expected, const LqClock *after,
                              LqTime global_ps, bool apply);
+/* Shared-service rational variant. A halted CPU may catch up while its own
+ * clock is behind already completed global time. Advance its own lattice;
+ * retain max(current global, global_ps) instead of moving global backwards.
+ * Every other validation, native-deadline and active-peer bound remains.
+ * Caller owns the service domain and dispatches native timers under BQL. */
+int lq_tcg_clock_idle_retained(CPUState *, const LqClock *expected, const LqClock *after,
+                              LqTime global_ps, bool apply, bool native);
+/* Resolve only already completed rational frontier and this CPU's rejoin as
+ * native prepare would, without grants, timer dispatch or instruction charge.
+ * Owner/BQL, balanced zero allowance; caller owns/excludes all clock writers. */
+int lq_tcg_clock_join_completed(CPUState *);
+/* All CPUs quiescent and unbound in the owned service domain. Align own/global
+ * to the greatest completed instant, refusing pending native deadlines crossed.
+ * No instruction/idle-cycle charge, dispatch or reset of fractional phase. */
+int lq_tcg_clock_begin_completed(CPUState *);
 /* Publish only already completed own time to the global frontier, including
  * the final WFI instruction. Owner/BQL, rational clock, no new own advancement
  * or instruction charge. Caller immediately services timers; slower CPUs bound

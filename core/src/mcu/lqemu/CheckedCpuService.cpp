@@ -18,6 +18,7 @@ struct CheckedCpuService::State {
     std::filesystem::path library;std::vector<Core> cores;
     const LqCpuServiceApi *api=nullptr;LqCpuService *service=nullptr;void *module=nullptr;
     const LqCpuServiceTimeApi *timeApi=nullptr;
+    const LqCpuServiceSyncApi *syncApi=nullptr;
     std::thread::id owner;bool attempted=false,ready=false,terminal=false;
 };
 CheckedCpuService::CheckedCpuService(const std::filesystem::path& library,std::vector<Core> cores):m_state(std::make_shared<State>())
@@ -59,6 +60,16 @@ int CheckedCpuService::start()
                 throw std::runtime_error("checked service time capability is incompatible");
             s.timeApi=timeApi;
         }
+        using SyncLookup=const LqCpuServiceSyncApi*(*)(const char*,uint32_t);
+        auto syncLookup=reinterpret_cast<SyncLookup>(GetProcAddress(module,"lq_cpu_service_sync_api"));
+        if(syncLookup) {
+            auto syncApi=syncLookup("tcg-arm",LQ_CPU_SERVICE_SYNC_API_VERSION);
+            if(!syncApi || syncApi->api_version!=LQ_CPU_SERVICE_SYNC_API_VERSION || syncApi->struct_size<sizeof(LqCpuServiceSyncApi) || !syncApi->join || !syncApi->begin)
+                throw std::runtime_error("checked service synchronization capability is incompatible");
+            s.syncApi=syncApi;
+        }
+        if((api->supported_cpu_ops&LQ_CPU_SERVICE_IDLE_OPS) && !s.syncApi)
+            throw std::runtime_error("checked service idle capability needs synchronization");
         s.api=api;std::vector<LqCpuCreateInfo> profiles;profiles.reserve(s.cores.size());
         for(const auto& core:s.cores)profiles.push_back({LQ_CPU_CHECKED_API_VERSION,core.model.c_str(),core.descriptor.data(),core.descriptor.size()});
         LqCpuServiceInfo info{LQ_CPU_SERVICE_API_VERSION,static_cast<uint32_t>(profiles.size()),profiles.data()};
@@ -98,6 +109,21 @@ int CheckedCpuService::sampleTime(uint32_t core,LqCpuServiceTimeSample& out) con
     if(core>=s.cores.size())return -EINVAL;
     if(!s.ready || !s.service || s.terminal)return -EBUSY;
     return s.timeApi?s.timeApi->sample(s.service,core,&out):-ENOTSUP;
+}
+int CheckedCpuService::joinTime(uint32_t core,LqCpuServiceTimeSample& out)
+{
+    auto& s=*m_state;
+    if(s.attempted && s.owner!=std::this_thread::get_id())return -EPERM;
+    if(core>=s.cores.size())return -EINVAL;
+    if(!s.ready || !s.service || s.terminal)return -EBUSY;
+    return s.syncApi?s.syncApi->join(s.service,core,&out):-ENOTSUP;
+}
+int CheckedCpuService::beginTime(LqCpuServiceTimeSample& out)
+{
+    auto& s=*m_state;
+    if(s.attempted && s.owner!=std::this_thread::get_id())return -EPERM;
+    if(!s.ready || !s.service || s.terminal)return -EBUSY;
+    return s.syncApi?s.syncApi->begin(s.service,&out):-ENOTSUP;
 }
 CheckedCpuService::~CheckedCpuService()
 {

@@ -30,10 +30,10 @@ Comandos, logs e hashes: [execucao/r02-windows/manifesto.json](execucao/r02-wind
 | Item | Estado e próxima evidência |
 |---|---|
 | R00 | parecer independente entregue; consolidar escopo finito e decisões restantes |
-| R01 | parcial: serviço público/Core, sessões reutilizáveis e épocas compartilhadas no Scheduler exercitados com dois cores; circuito da aplicação, timers/clock/idle, falhas/corpus completo e lifecycle suportado ainda pendentes |
+| R01 | parcial: serviço/Core, épocas, idle racional/SysTick/IRQ e liberação de CPU dormente exercitados; circuito da aplicação, clock/reset em operação, falhas/corpus completo e lifecycle suportado ainda pendentes |
 | R02 | parcial: entrada/link validados; 916 unidades nativas reconstruídas de fontes e repetidas com pacote relocado; 108 casos Core e 12 observações nativas; regeneração/provisionamento/distribuição/licenças pendentes |
 | R03 | pendente: perfil e firmware F411 próprios, após fronteiras de sessão/build verificadas |
-| R04 | parcial: coortes no Scheduler, traces MMIO entre dois cores, cancelamento e falhas de callback exercitados; demais produtores, circuito, timers/IRQ/idle/clock/DMA e equivalência de filas pendentes |
+| R04 | parcial: coortes/MMIO, idle racional, SysTick/IRQ nativos, cancelamento e fronteira do Core exercitados; demais produtores/circuito, mudanças de clock, DMA e equivalência de filas pendentes |
 | R05 | pendente: completar perfil finito F411 e erros por IP |
 | R06 | pendente: LX6/LX7 separados, memória/boot/multicore e ESP-IDF |
 | R07 | pendente: experimento AVR, instruções/Harvard e corpus Uno/Leonardo |
@@ -61,3 +61,5 @@ Avanço posterior R01: [SERVICO_PUBLICO_CORE_R01.md](SERVICO_PUBLICO_CORE_R01.md
 Origem temporal R01/R04: [TEMPO_SERVICO_R01.md](TEMPO_SERVICO_R01.md) implementa uma extensão opcional de leitura própria/global, fase, ciclos e geração do binding. As 916 unidades foram reconstruídas; 780 sessões lógicas, 1.548 leituras racionais, ABI GCC/MSVC e um oráculo fracionário a 12 MHz passaram. Três corrupções controladas foram detectadas em 18 casos do Core; o novo host também conserva o uso do provedor anterior sem a extensão. Há observabilidade para ancorar a próxima integração ao Scheduler, sem aprovação de despacho temporal, timers/idle/clock ou causalidade do circuito. O objetivo integral permanece ativo.
 
 Coortes R01/R04: [SCHEDULER_SERVICO_R01.md](SCHEDULER_SERVICO_R01.md) liga o serviço ao `CheckedCpuScheduler` existente, com época comum e grants settled. Passaram 340 casos GCC/MSVC: 120 de dois MCUs (720 sessões), 216 legados e quatro recusas de capacidade. O oráculo preserva diferenças de avanço entre cores após cancelar um deles; compara dados/timestamps/ordem por fator e perfil. O provedor nativo foi reutilizado com hash verificado. Próxima ação: integrar a seleção pelo circuito e o conjunto de produtores/idle/timers/IRQ/clock, antes de promover suporte do produto. Não há medição nova de throughput ou conclusão de R01/R04.
+
+Idle R01/R04: [IDLE_SERVICO_R01.md](IDLE_SERVICO_R01.md) implementa idle racional/SysTick/IRQ no serviço, reinserção explícita antes do grant e época baseada no maior instante concluído, com drenagem de trabalho TLB/AS. Corrige o CPU dormente segurando a timeline depois de cancelar uma sessão. A reconstrução de 916 unidades, 144 casos de idle (864 sessões), 316 de regressão do Core, ABI de um core e 12 observações legadas passaram. As 41.832 leituras temporais respeitaram monotonicidade/horizonte; 12 controles negativos foram detectados. R01/R04 seguem abertos para circuito, demais produtores, clock/DMA, falhas e soak. A precisão ns dos timers nativos e a falta de benchmark/aceite físico estão documentadas; o objetivo integral permanece ativo.

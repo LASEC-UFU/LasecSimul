@@ -90,7 +90,8 @@ int wmain(int argc,wchar_t** argv)
         auto initial=sample(0);if(rational)CHECK(!initial.bound && !initial.generation && !initial.session_cycles);
         CHECK(service->sampleTime(2,canary)==-EINVAL && !std::memcmp(&canary,&unchanged,sizeof(canary)));
         CHECK(service->flags()&LQ_CPU_SERVICE_MULTIPLE_CORES);
-        CHECK(!(service->supportedOperations()&(LQ_CPU_SERVICE_TIMER_OPS|LQ_CPU_SERVICE_IDLE_OPS|LQ_CPU_SERVICE_CLOCK_OPS|LQ_CPU_SERVICE_SNAPSHOT_OPS)));
+        CHECK(!(service->supportedOperations()&(LQ_CPU_SERVICE_CLOCK_OPS|LQ_CPU_SERVICE_SNAPSHOT_OPS)));
+        CHECK((service->supportedOperations()&(LQ_CPU_SERVICE_TIMER_OPS|LQ_CPU_SERVICE_IDLE_OPS))==(LQ_CPU_SERVICE_TIMER_OPS|LQ_CPU_SERVICE_IDLE_OPS));
         auto peer=binding(service,1,17,false);for(unsigned i=0;i<4;++i)CHECK(step(*peer.cpu));
         auto peerTime=sample(1);if(rational)CHECK(peerTime.bound && peerTime.generation==1 && peerTime.session_cycles==4 && peerTime.own.now_ps>initial.own.now_ps);
         uint64_t foreign=0x12345678;unsigned bits=0;int owner=0,closed=0;bool requested=false;
@@ -110,7 +111,7 @@ int wmain(int argc,wchar_t** argv)
             }
             uint64_t result=0;CHECK(current.cpu->getReg(0,result,bits)==0 && result==8+round%97 && *current.writes==1);
             auto failure=current.cpu->takeCallbackFailure();CHECK(static_cast<bool>(failure)==(throws && round==1));exceptions+=!!failure;
-            LqCpuIdleResult unsupported{123,true};CHECK(current.cpu->idle(1,unsupported)==-ENOTSUP && unsupported.cycles==123 && unsupported.wakeup);
+            LqCpuIdleResult refused{123,true};CHECK(current.cpu->idle(1,refused)==(rational?-EAGAIN:-ENOTSUP) && refused.cycles==123 && refused.wakeup);
             auto after=sample(0);if(rational)CHECK(after.bound && after.generation==round && after.session_cycles==4 && after.own.now_ps>before.own.now_ps && after.global.now_ps>=before.global.now_ps);
             if(rational)expectAdvance(before,after);
             auto repeat=sample(0);if(rational)CHECK(!std::memcmp(&after,&repeat,sizeof(after)));

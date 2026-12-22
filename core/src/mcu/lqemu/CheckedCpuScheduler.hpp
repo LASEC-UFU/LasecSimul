@@ -41,6 +41,7 @@ public:
         LqStop stop=LQ_STOP_BUDGET;
         int nativeService=0;
         uint64_t cycles=0,instructions=0;
+        uint64_t rejoins=0; // completed global time adopted after native sleep
         std::exception_ptr exception;
     };
     using Stopped=std::function<void(const Result&)>;
@@ -96,6 +97,7 @@ private:
     LqTime m_originPs=0;
     uint64_t m_hz=0,m_maximum=0,m_version=0;
     bool m_started=false,m_active=false,m_sleeping=false,m_terminal=false;
+    bool m_wakeJoin=false;
     const bool m_continuous;
     std::function<void(uint64_t)> m_progress;
     unsigned m_stalls=0;
@@ -106,12 +108,13 @@ private:
     void arm(uint64_t ns);
     void pump() noexcept;
     void step();
-    void account(uint64_t cycles,uint64_t instructions,uint64_t budget);
+    void account(uint64_t cycles,uint64_t instructions,uint64_t budget,bool wakeJoin=false);
     void complete();
     void fail(int status,std::exception_ptr error={});
     void commit(uint64_t ns,std::function<void()> action);
     CheckedCpuSession::Callbacks callbacks();
     void initializeTimer();
     LqClock serviceClock(const LqCpuClockState&) const;
+    void joinServiceWake();
 };
 }

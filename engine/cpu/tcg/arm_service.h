@@ -16,6 +16,8 @@ int lq_tcg_arm_service_new(const LqCpuServiceInfo *,LqCpuService **);
 int lq_tcg_arm_service_start(LqCpuService *);
 int lq_tcg_arm_service_close(LqCpuService **);
 int lq_tcg_arm_service_time(LqCpuService *,uint32_t,LqCpuServiceTimeSample *);
+int lq_tcg_arm_service_join(LqCpuService *,uint32_t,LqCpuServiceTimeSample *);
+int lq_tcg_arm_service_begin(LqCpuService *,LqCpuServiceTimeSample *);
 int lq_tcg_arm_service_bind(LqCpuService *,unsigned,const LqCpuHost *,LqTcgArmSession **);
 void lq_tcg_arm_service_unbind(LqCpuService *,unsigned);
 #endif
