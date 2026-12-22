@@ -4,7 +4,7 @@
 
 | Alvo solicitado | Evidência atual | Backend/modelo novo | Lacunas e critério de aceite |
 |---|---|---|---|
-| Black Pill STM32F411 | estudo local não rastreado; CPU M4F e IP ST reutilizáveis | F/F411 ainda sem descritor/campanha equivalente aos F401/F405 inspecionados | fixar variante/revisão da placa; mapa/clock/AF/Flash/IRQ próprios; boot de HAL e firmware real, GPIO/timer/UART/DMA e erros fora do mapa |
+| Black Pill STM32F411 | [fatia CE/UFQFPN48](FATIA_F411_R03.md): descritor e firmware próprios; boot/RCC fixo/GPIO/EXTI no circuito | parcial: 24 casos nos seis fatores, caminhos exclusivo e serviço; sem aceite da placa completa | fixar revisão da placa; HAL/PLL/HSE, AF, programação de Flash, demais IRQs/IPs, timer/UART/DMA/USB e bancada física |
 | ESP32 LX6 | adaptador espressif-esp32 e QEMU de referência | F: sem aceite checked Xtensa equivalente ao ARM | boot/ROM, dois núcleos, IRAM/DRAM/Flash/aliases/cache, timers/IRQ/intercore; cenários ESP-IDF e fallback declarado para recursos ausentes |
 | ESP32-S3 LX7 | adaptador específico S3 e referência | F: não herda aceite LX6/ARM | diferenças de ISA/SoC/ROM, multicore, memória/periféricos e USB por capacidades; firmware S3 real |
 | Uno R3 ATmega328P | direção AVR em cpu/README; não há execução AVR comprovada pelos testes novos | F/G: mecanismo a escolher | ISA/flags, Harvard, EEPROM/Flash, IRQ, timers/PWM/ADC/UART/SPI/I2C, Arduino core e avrdude/loader conforme formato acordado |

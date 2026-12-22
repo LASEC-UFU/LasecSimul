@@ -164,13 +164,14 @@ public:
 };
 class RccModule final:public QemuModule {
     std::shared_ptr<Signals> m_signals;
+    uint32_t m_gpioMask,m_fixedBits;
 public:
-    RccModule(Block b,std::shared_ptr<Signals> signals):QemuModule(ModuleKind::Reset,0,b.base,uint64_t(b.base)+b.size-1),m_signals(std::move(signals)){}
-    void reset() override {if(!lq_st_rcc_init(&m_signals->rcc,16000000))throw std::logic_error("RCC reset failed");}
+    RccModule(Block b,std::shared_ptr<Signals> signals,uint32_t mask,uint32_t fixed):QemuModule(ModuleKind::Reset,0,b.base,uint64_t(b.base)+b.size-1),m_signals(std::move(signals)),m_gpioMask(mask),m_fixedBits(fixed){}
+    void reset() override {if(!lq_st_rcc_init_devices(&m_signals->rcc,16000000,m_gpioMask,m_fixedBits))throw std::logic_error("RCC reset failed");}
     uint64_t readRegister(uint64_t a) override {uint32_t value;if(!owns(a) || !lq_st_rcc_read(&m_signals->rcc,static_cast<uint32_t>(a-memStart()),&value))throw std::runtime_error("unsupported checked RCC read");return value;}
     void writeRegister(uint64_t a,uint64_t value) override {
         LqStRccEffects effects{};
-        if(!owns(a) || !lq_st_rcc_write(&m_signals->rcc,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),&effects))throw std::runtime_error("unsupported checked RCC clock/peripheral change");
+        if(!owns(a) || !lq_st_rcc_write_devices(&m_signals->rcc,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),&effects,m_gpioMask,m_fixedBits))throw std::runtime_error("unsupported checked RCC clock/peripheral change");
         for(unsigned i=0;i<9;++i)if((effects.gpio_reset>>i)&1)lq_st_gpio_reset(&m_signals->gpio[i]);
         if(effects.syscfg_reset)lq_st_exti_route_reset(&m_signals->exti);
         m_signals->inputsDirty=true;m_signals->irqDirty=true;
@@ -324,6 +325,7 @@ class Adapter:public IMcuAdapter,public CheckedIrqSource,public CheckedClockSour
     bool m_withExti,m_withRcc;Block m_syscfg,m_exti,m_rcc;std::array<uint32_t,7> m_irqs{};mutable std::weak_ptr<Signals> m_signals;
     bool m_controls=false;Block m_flash,m_power,m_rccAlias;LqStClockControlConfig m_controlConfig{};
     bool m_dynamic;LqStRccClockConfig m_clockConfig{};uint32_t m_clockIrq=0;mutable std::weak_ptr<ClockSignals> m_clockSignals;
+    uint32_t m_fixedGpioMask=0x1ff,m_fixedAhbBits=1u<<20;
     std::vector<std::array<uint32_t,3>> m_linkTargets;std::vector<LqStTimerRoute> m_timerLinks;
     std::vector<TimerConfig> m_timers;uint32_t m_timerMask=0;
     bool m_withAf;std::vector<AfRoute> m_afRoutes;
@@ -355,6 +357,17 @@ public:
                 if(std::string_view(lq_chip_string(&view,lq_chip_word(r,1)))!="st-rcc")continue;
                 if(m_rcc.size || std::string_view(lq_chip_string(&view,lq_chip_word(r,2)))!="f4")throw std::runtime_error("unsupported or duplicate RCC IP");
                 m_rcc={lq_chip_word(r,3),lq_chip_word(r,4)};if(m_rcc.base%4 || m_rcc.size<0x48)throw std::runtime_error("invalid RCC range");
+                if(!m_dynamic){
+                    std::map<std::string,uint32_t> params;
+                    for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_PARAMETER);++j){const auto* row=lq_chip_record(&view,LQ_CHIP_PARAMETER,j);
+                        if(lq_chip_word(row,0)==i && !params.emplace(lq_chip_string(&view,lq_chip_word(row,1)),lq_chip_word(row,2)).second)throw std::runtime_error("duplicate RCC parameter");}
+                    if(params.contains("gpio-mask") || params.contains("ahb1-fixed-bits")){
+                        if(!params.contains("gpio-mask") || !params.contains("ahb1-fixed-bits"))throw std::runtime_error("incomplete fixed RCC profile");
+                        m_fixedGpioMask=params.at("gpio-mask");m_fixedAhbBits=params.at("ahb1-fixed-bits");
+                        uint32_t described=0;for(const auto& port:m_ports)described|=1u<<port.index;
+                        LqStRcc probe{};if(described!=m_fixedGpioMask || !lq_st_rcc_init_devices(&probe,16000000,m_fixedGpioMask,m_fixedAhbBits))throw std::runtime_error("invalid fixed RCC profile");
+                    }
+                }
                 if(m_dynamic){
                     std::map<std::string,uint32_t> params;
                     for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_PARAMETER);++j){const auto* a=lq_chip_record(&view,LQ_CHIP_PARAMETER,j);
@@ -583,11 +596,11 @@ public:
             clock->withControls=m_controls;if(m_controls && !lq_st_clock_control_init(&clock->controls,m_controlConfig))throw std::logic_error("FLASH/PWR initialization failed");
             m_clockSignals=clock;signals=std::move(clock);}
         else signals=std::make_shared<Signals>();m_signals=signals;
-        signals->withRcc=m_withRcc;if(m_withRcc){if(m_dynamic)signals->rcc=m_clockSignals.lock()->clock.gates;else if(!lq_st_rcc_init(&signals->rcc,16000000))throw std::logic_error("RCC initialization failed");}
+        signals->withRcc=m_withRcc;if(m_withRcc){if(m_dynamic)signals->rcc=m_clockSignals.lock()->clock.gates;else if(!lq_st_rcc_init_devices(&signals->rcc,16000000,m_fixedGpioMask,m_fixedAhbBits))throw std::logic_error("RCC initialization failed");}
         std::vector<std::unique_ptr<QemuModule>> out;for(const auto& p:m_ports)out.push_back(std::make_unique<Module>(p,signals));
         if(m_withExti){out.push_back(std::make_unique<ExtiModule>(m_syscfg,true,signals));out.push_back(std::make_unique<ExtiModule>(m_exti,false,signals));}
         if(m_dynamic)out.push_back(std::make_unique<ClockModule>(m_rcc,m_clockSignals.lock()));
-        else if(m_withRcc)out.push_back(std::make_unique<RccModule>(m_rcc,signals));
+        else if(m_withRcc)out.push_back(std::make_unique<RccModule>(m_rcc,signals,m_fixedGpioMask,m_fixedAhbBits));
         for(size_t i=0;i<m_timers.size();++i)out.push_back(std::make_unique<TimerModule>(m_timers[i],m_clockSignals.lock(),i));
         for(size_t i=0;i<m_usarts.size();++i)out.push_back(std::make_unique<UsartModule>(m_usarts[i],m_clockSignals.lock(),i));
         for(size_t i=0;i<m_dmas.size();++i)out.push_back(std::make_unique<DmaModule>(m_dmas[i],m_clockSignals.lock(),i));

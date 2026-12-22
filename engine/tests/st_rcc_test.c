@@ -30,6 +30,17 @@ int main(void){
     const LqStRcc before=r;CHECK(!lq_st_rcc_init(&r,168000000) && memcmp(&r,&before,sizeof(r))==0);
     CHECK(!lq_st_rcc_gpio_access(&r,9) && !lq_st_rcc_gpio_access(NULL,0));
     CHECK(!lq_st_rcc_read(&r,1,&v) && !lq_st_rcc_write(&r,0,0x83,NULL));
-    printf("STM32 RCC IP: checks=%u failures=%u ports=9 gates=1 reset=edge held=blocked syscfg=1 unsupported=preserved hsi=16000000\n",checks,failures);
+    CHECK(lq_st_rcc_init_devices(&r,16000000,0x87,0));
+    CHECK(lq_st_rcc_read(&r,0x30,&v) && v==0);
+    CHECK(lq_st_rcc_write_devices(&r,0x30,5,&e,0x87,0));
+    CHECK(lq_st_rcc_gpio_access(&r,0) && lq_st_rcc_gpio_access(&r,2));
+    const LqStRcc f411=r;e.gpio_reset=0x55;e.syscfg_reset=true;
+    CHECK(!lq_st_rcc_write_devices(&r,0x30,0x100005,&e,0x87,0));
+    CHECK(!lq_st_rcc_write_devices(&r,0x10,8,&e,0x87,0));
+    CHECK(!lq_st_rcc_write_devices(&r,0x30,8,&e,0x87,0));
+    CHECK(!memcmp(&r,&f411,sizeof(r)) && e.gpio_reset==0x55 && e.syscfg_reset);
+    CHECK(!lq_st_rcc_init_devices(&r,16000000,0,0) && !memcmp(&r,&f411,sizeof(r)));
+    CHECK(!lq_st_rcc_init_devices(&r,16000000,0x87,1) && !memcmp(&r,&f411,sizeof(r)));
+    printf("STM32 RCC IP: checks=%u failures=%u ports=9 gates=1 reset=edge held=blocked syscfg=1 unsupported=preserved hsi=16000000 f411Fixed=1 noCcm=1\n",checks,failures);
     return failures!=0;
 }

@@ -61,3 +61,5 @@ tcg-arm-qom-properties-test.inc text eol=lf
 analyze_tcg_qom_properties.py text eol=lf
 test_service_mcu_group.py text eol=lf
 collect_service_mcu_group.py text eol=lf
+test_f411_slice.py text eol=lf
+collect_f411_slice.py text eol=lf

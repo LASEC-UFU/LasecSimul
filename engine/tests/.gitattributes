@@ -3,3 +3,4 @@ run_checked_lifecycle.py text eol=lf
 .gitattributes text eol=lf
 cpu_service_dll_client.c text eol=lf
 cpu_service_time_client.c text eol=lf
+st_rcc_test.c text eol=lf

@@ -13,8 +13,12 @@ typedef struct LqStRccEffects {uint16_t gpio_reset;bool syscfg_reset;} LqStRccEf
  * Refusals preserve state and effects. Aligned word access, GPIO A-I/SYSCFG.
  * No PLL/HSE/divider change, CCM disable, other peripheral or low-power gates. */
 bool lq_st_rcc_init(LqStRcc *,uint32_t reset_hz);
+/* Fixed subset with explicit GPIO availability and mandatory AHB1 bits.
+ * Configuration belongs to the caller; the original entry points retain F405. */
+bool lq_st_rcc_init_devices(LqStRcc *,uint32_t reset_hz,uint32_t gpio_mask,uint32_t ahb1_fixed_bits);
 bool lq_st_rcc_read(const LqStRcc *,uint32_t offset,uint32_t *value);
 bool lq_st_rcc_write(LqStRcc *,uint32_t offset,uint32_t value,LqStRccEffects *);
+bool lq_st_rcc_write_devices(LqStRcc *,uint32_t offset,uint32_t value,LqStRccEffects *,uint32_t gpio_mask,uint32_t ahb1_fixed_bits);
 bool lq_st_rcc_gpio_access(const LqStRcc *,unsigned port);
 bool lq_st_rcc_syscfg_access(const LqStRcc *);
 #ifdef __cplusplus
