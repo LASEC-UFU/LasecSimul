@@ -1,5 +1,7 @@
 # Desempenho, precisão e custo
 
+Atualização de execução: a [baseline checked/Core](BASELINE_IRQ_CHECKED_R10.md) mede outro caminho, com firmware HSI de 16 MHz e contagem exata de IRQ. Expõe idle por ciclo como gargalo (mediana 0,02461x a 100 kHz), sem atribuir comparação causal aos números históricos de 1,11x/1,71x abaixo. A correção de desempenho permanece aberta.
+
 ## Medido versus proposto
 
 | Evidência | Resultado | O que não comprova |

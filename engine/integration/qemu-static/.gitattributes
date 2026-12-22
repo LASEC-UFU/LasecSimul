@@ -79,3 +79,5 @@ test_resident_owner_soak.py text eol=lf
 collect_resident_owner.py text eol=lf
 test_resident_owner_controls.py text eol=lf
 test_resident_owner_f411.py text eol=lf
+benchmark_checked_irq.py text eol=lf
+collect_checked_irq.py text eol=lf
