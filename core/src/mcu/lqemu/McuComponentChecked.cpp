@@ -4,6 +4,7 @@
 #include "CheckedIrqSource.hpp"
 #include "CheckedClockSource.hpp"
 #include "CheckedTimedModule.hpp"
+#include "CheckedSubwordModule.hpp"
 #include "CheckedAcceptedInputs.hpp"
 #include "CheckedMemorySource.hpp"
 #include <cerrno>
@@ -67,26 +68,30 @@ public:
          m_memory(dynamic_cast<lqemu::CheckedMemorySource*>(owner.m_adapter.get())),
          m_driver(owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,{
             [this](uint32_t address,unsigned size,uint64_t at){
-                if(size!=4 || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module reads");
+                if((size!=1 && size!=2 && size!=4) || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module reads");
                 uint32_t value;
                 {
                     std::lock_guard lock(m_owner.m_callbackState->mutex);auto* module=m_owner.findModule(address);
-                    if(!module || !module->owns(static_cast<uint64_t>(address)+3))throw std::runtime_error("checked MCU read has no module");
+                    if(!module || !module->owns(static_cast<uint64_t>(address)+size-1))throw std::runtime_error("checked MCU read has no module");
+                    auto* subword=size!=4?dynamic_cast<lqemu::CheckedSubwordModule*>(module):nullptr;
+                    if(size!=4 && (!subword || !subword->supportsCheckedWidth(address,size,false)))throw std::runtime_error("checked MCU requires settled 32-bit module reads");
                     // FIFO/read-to-clear acts at accepted Core time, with no
                     // lookahead. Its pin/wakeup publication follows this run.
                     m_reading=true;
-                    try{auto* timed=dynamic_cast<lqemu::CheckedTimedModule*>(module);value=static_cast<uint32_t>(timed?timed->readCheckedAt(address,at):module->readRegister(address));}
+                    try{auto* timed=dynamic_cast<lqemu::CheckedTimedModule*>(module);value=size!=4?subword->readCheckedWidth(address,size,at):static_cast<uint32_t>(timed?timed->readCheckedAt(address,at):module->readRegister(address));}
                     catch(...){m_reading=false;throw;}
                     m_reading=false;
                 }
                 return lqemu::CheckedCpuScheduler::Read{value,[this,at]{afterIo(at);}};
             },[this](uint32_t address,uint32_t value,unsigned size,uint64_t at){
-                if(size!=4 || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module writes");
+                if((size!=1 && size!=2 && size!=4) || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module writes");
                 {
                     std::lock_guard lock(m_owner.m_callbackState->mutex);auto* module=m_owner.findModule(address);
-                    if(!module || !module->owns(static_cast<uint64_t>(address)+3))throw std::runtime_error("checked MCU write has no module");
+                    if(!module || !module->owns(static_cast<uint64_t>(address)+size-1))throw std::runtime_error("checked MCU write has no module");
+                    auto* subword=size!=4?dynamic_cast<lqemu::CheckedSubwordModule*>(module):nullptr;
+                    if(size!=4 && (!subword || !subword->supportsCheckedWidth(address,size,true)))throw std::runtime_error("checked MCU requires settled 32-bit module writes");
                     m_owner.advanceWiresLocked(at,WireMoment::Event);
-                    module->writeRegisterAt(address,value,at);m_owner.collectSpiWireLocked(*module);
+                    if(size!=4)subword->writeCheckedWidth(address,value,size,at);else module->writeRegisterAt(address,value,at);m_owner.collectSpiWireLocked(*module);
                 }
                 afterIo(at);
             },[this](uint64_t at){

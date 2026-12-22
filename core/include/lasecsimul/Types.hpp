@@ -199,7 +199,7 @@ enum class PluginHealthStatus { Ok, Lagging, Faulted };
  * `LsdnMcuVTable::set_pin_transitions_observed`. */
 enum class PinObservation : int32_t { None = 0, Edges = 1, Sampled = 2 };
 
-enum class ModuleKind { Gpio, IoMux, I2c, Spi, Usart, Timer, Reset, Adc, Pwm, Dma };
+enum class ModuleKind { Gpio, IoMux, I2c, Spi, Usart, Timer, Reset, Adc, Pwm, Dma, Flash, Power };
 
 /** Faixa de endereco MMIO do chip -> qual QemuModule concreto deve trata-la.
  * Declarado pelo IMcuAdapter; nunca calculado pelo Core. */

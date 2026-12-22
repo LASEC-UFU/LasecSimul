@@ -172,7 +172,7 @@ add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp
     src/mcu/lqemu/CheckedMemoryBus.cpp
     src/mcu/lqemu/CheckedStm32GpioAdapter.cpp ../engine/ip/src/st_gpio.c ../engine/ip/src/st_exti.c ../engine/ip/src/st_rcc.c ../engine/ip/src/st_rcc_clock.c
     ../engine/ip/src/st_timer.c ../engine/ip/src/st_timer_link.c ../engine/periph/src/tick_clock.c
-    ../engine/ip/src/st_usart.c ../engine/ip/src/st_dma.c ../engine/signal/src/uart.c
+    ../engine/ip/src/st_usart.c ../engine/ip/src/st_clock_control.c ../engine/ip/src/st_dma.c ../engine/signal/src/uart.c
     ../engine/core/src/time.c ../engine/core/src/memory.c ../engine/core/src/chip_memory.c
     ../engine/chips/src/chip.c ../engine/chips/src/chip_cpu.c)
 target_include_directories(lqemu_checked_host PUBLIC include src ../engine/cpu/include ../engine/core/include ../engine/chips/include)
@@ -230,6 +230,9 @@ if(WIN32)
     add_executable(checked_st_rcc_limits_ip_test ../engine/tests/st_rcc_limits_test.c)
     target_include_directories(checked_st_rcc_limits_ip_test PRIVATE ../engine/ip/include)
     target_link_libraries(checked_st_rcc_limits_ip_test PRIVATE lqemu_checked_host)
+    add_executable(checked_st_clock_control_ip_test ../engine/tests/st_clock_control_test.c)
+    target_include_directories(checked_st_clock_control_ip_test PRIVATE ../engine/ip/include)
+    target_link_libraries(checked_st_clock_control_ip_test PRIVATE lqemu_checked_host)
     add_executable(checked_st_timer_ip_test ../engine/tests/st_timer_test.c)
     target_include_directories(checked_st_timer_ip_test PRIVATE ../engine/ip/include ../engine/periph/include)
     target_link_libraries(checked_st_timer_ip_test PRIVATE lqemu_checked_host)
@@ -385,6 +388,9 @@ if(WIN32)
     add_executable(checked_stm32_rcc_test test/core/mcu/CheckedStm32RccTest.cpp ${TEST_COMMON_SOURCES})
     target_include_directories(checked_stm32_rcc_test PRIVATE include src)
     target_link_libraries(checked_stm32_rcc_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    add_executable(checked_stm32_hal_test test/core/mcu/CheckedStm32HalTest.cpp ${TEST_COMMON_SOURCES})
+    target_include_directories(checked_stm32_hal_test PRIVATE include src)
+    target_link_libraries(checked_stm32_hal_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     add_executable(checked_stm32_clock_test test/core/mcu/CheckedStm32ClockTest.cpp ${TEST_COMMON_SOURCES})
     target_include_directories(checked_stm32_clock_test PRIVATE include src)
     target_link_libraries(checked_stm32_clock_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)

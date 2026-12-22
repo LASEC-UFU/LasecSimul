@@ -1,0 +1,436 @@
+{
+  "passed": true,
+  "scope": "Real STM32Cube HAL 1.8.6 and CMSIS v2.6.12 on F401: RCC 84MHz, FLASH_ACR/PWR_CR guards at nominal 3.3V, GPIO electrical circuit, SysTick/HAL_Delay and stop; no full chip/HAL peripheral or analog/silicon latency acceptance",
+  "campaigns": [
+    {
+      "name": "arm-core-f401-hal-fourth",
+      "cases": 9,
+      "passed": true,
+      "sourceInputs": 1156,
+      "reusedObjects": 105,
+      "sha256": "fb4d66e7757cd6eb32282e3736c01334c222ec44d5844b3b7e67c5ac308b1bfd"
+    },
+    {
+      "name": "arm-core-f401-hal-final",
+      "cases": 1950,
+      "passed": true,
+      "sourceInputs": 1156,
+      "reusedObjects": 133,
+      "sha256": "0a1a7b7d4a075e5e24d07a04b494adfeafd28bf6e90caadcf89370f2caf8bb0e"
+    }
+  ],
+  "device": {
+    "cpu": {
+      "resetHz": 16000000,
+      "externalIrqs": 85,
+      "priorityBits": 4
+    },
+    "memories": {
+      "boot": [
+        0,
+        524288,
+        5,
+        4,
+        1
+      ],
+      "flash": [
+        134217728,
+        524288,
+        5,
+        3,
+        4294967295
+      ],
+      "options": [
+        536854528,
+        8,
+        1,
+        2,
+        4294967295
+      ],
+      "sram": [
+        536870912,
+        98304,
+        7,
+        1,
+        4294967295
+      ],
+      "system": [
+        536805376,
+        31248,
+        5,
+        2,
+        4294967295
+      ]
+    },
+    "gpio": {
+      "GPIOA": [
+        1073872896,
+        1024
+      ],
+      "GPIOB": [
+        1073873920,
+        1024
+      ],
+      "GPIOC": [
+        1073874944,
+        1024
+      ],
+      "GPIOD": [
+        1073875968,
+        1024
+      ],
+      "GPIOH": [
+        1073880064,
+        1024
+      ]
+    },
+    "pins": [
+      "NRST",
+      "PA0",
+      "PA1",
+      "PA10",
+      "PA11",
+      "PA12",
+      "PA13",
+      "PA14",
+      "PA15",
+      "PA2",
+      "PA3",
+      "PA4",
+      "PA5",
+      "PA6",
+      "PA7",
+      "PA8",
+      "PA9",
+      "PB0",
+      "PB1",
+      "PB10",
+      "PB12",
+      "PB13",
+      "PB14",
+      "PB15",
+      "PB2",
+      "PB3",
+      "PB4",
+      "PB5",
+      "PB6",
+      "PB7",
+      "PB8",
+      "PB9",
+      "PC0",
+      "PC1",
+      "PC10",
+      "PC11",
+      "PC12",
+      "PC13",
+      "PC14",
+      "PC15",
+      "PC2",
+      "PC3",
+      "PC4",
+      "PC5",
+      "PC6",
+      "PC7",
+      "PC8",
+      "PC9",
+      "PD2",
+      "PH0",
+      "PH1"
+    ]
+  },
+  "proofs": {
+    "gpio": {
+      "cases": 12,
+      "clockModes": [
+        "legacy",
+        "rational"
+      ],
+      "rates": [
+        "1",
+        "1.5",
+        "2",
+        "2.5",
+        "3",
+        "0"
+      ]
+    },
+    "exti": {
+      "cases": 12,
+      "clockModes": [
+        "legacy",
+        "rational"
+      ],
+      "rates": [
+        "1",
+        "1.5",
+        "2",
+        "2.5",
+        "3",
+        "0"
+      ]
+    }
+  },
+  "loader": {
+    "valid": 9,
+    "refused": 37
+  },
+  "unchangedProductionInputs": 335,
+  "rccProductionChanges": [
+    "core/include/lasecsimul/Types.hpp",
+    "core/src/mcu/lqemu/CheckedStm32GpioAdapter.cpp",
+    "core/src/mcu/lqemu/McuComponentChecked.cpp",
+    "engine/ip/src/st_rcc_clock.c"
+  ],
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "retainedProofModes": {
+    "timing": 85,
+    "dma": 14,
+    "burst": 9,
+    "usartDma": 12
+  },
+  "memoryModel": {
+    "passed": true,
+    "commands": 8,
+    "sha256": "584aa2b1d4dd2951b9d0651adde79c1a3acdbc3a7be1decd20b8f68b7c2b63c9"
+  },
+  "clockProofs": {
+    "normal": {
+      "changes": [
+        [
+          84000000,
+          3813
+        ],
+        [
+          42000000,
+          4099
+        ],
+        [
+          8000000,
+          4242
+        ],
+        [
+          16000000,
+          4992
+        ]
+      ],
+      "ready": [],
+      "nominal": true
+    },
+    "irq": {
+      "changes": [
+        [
+          84000000,
+          4250
+        ]
+      ],
+      "ready": [
+        [
+          1,
+          2250
+        ],
+        [
+          0,
+          2938
+        ],
+        [
+          1,
+          4250
+        ],
+        [
+          0,
+          4381
+        ]
+      ],
+      "nominal": true
+    },
+    "stop": {
+      "stoppedBeforeReady": true
+    },
+    "bad-pll": {
+      "refused": true
+    },
+    "overclock": {
+      "refused": true
+    }
+  },
+  "rccParameters": {
+    "hsi-start-ns": 500,
+    "hse-start-ns": 1000,
+    "pll-lock-ns": 2000,
+    "sysclk-max-hz": 84000000,
+    "hclk-max-hz": 84000000,
+    "pclk1-max-hz": 42000000,
+    "pclk2-max-hz": 84000000,
+    "pll-n-min": 192,
+    "gpio-mask": 159,
+    "ahb1-fixed-bits": 0
+  },
+  "halProofs": {
+    "normal": {
+      "ram": [
+        1212238900,
+        17303040,
+        0,
+        0,
+        0,
+        84000000,
+        84000000,
+        42000000,
+        84000000,
+        1,
+        0,
+        8,
+        90
+      ],
+      "gpio": [
+        [
+          1,
+          30009
+        ],
+        [
+          65536,
+          3025331
+        ],
+        [
+          1,
+          6025295
+        ],
+        [
+          65536,
+          8025343
+        ]
+      ],
+      "edges": [
+        [
+          1,
+          31000
+        ],
+        [
+          0,
+          3026000
+        ],
+        [
+          1,
+          6026000
+        ],
+        [
+          0,
+          8026000
+        ]
+      ],
+      "clock": [
+        [
+          84000000,
+          23188
+        ]
+      ],
+      "samplingNs": 1000,
+      "realHalVersion": "1.8.6"
+    },
+    "bad-flash": {
+      "guardRefused": true
+    },
+    "bad-vos": {
+      "guardRefused": true
+    },
+    "bad-gpio-byte": {
+      "guardRefused": true
+    },
+    "bad-flash-byte": {
+      "guardRefused": true
+    },
+    "stop": {
+      "stopped": true
+    }
+  },
+  "halControls": {
+    "FLASH_IF": {
+      "base": 1073888256,
+      "size": 1024,
+      "parameters": {
+        "vdd-mv": 3300,
+        "flash-step-hz": 30000000
+      }
+    },
+    "PWR": {
+      "base": 1073770496,
+      "size": 1024,
+      "parameters": {
+        "rcc-apb1-bit": 28,
+        "scale2-max-hz": 84000000,
+        "scale3-max-hz": 60000000
+      }
+    },
+    "RCC_CR_BITBAND": {
+      "base": 1111949312,
+      "size": 128,
+      "parameters": {
+        "target": 1073887232
+      }
+    }
+  },
+  "addedProductionInputs": {
+    "engine/ip/include/lqemu/st_clock_control.h": "c0f6e1b8d3d048af80554f0d9f38897372d04733a3e9b27cf152c2dd353452e6",
+    "engine/ip/src/st_clock_control.c": "019cdabb74357cd21cd5d2b70de202f10f25e50404b9dad3d5c5e18eea1b8cb8",
+    "core/src/mcu/lqemu/CheckedSubwordModule.hpp": "cd73e06a1ad94dd8e84c864ffaa0c3f623f769d24ac069f82519909addc9ee70"
+  },
+  "vendorInputCount": 144,
+  "vendorPins": {
+    "hal": "6ef30cf0ef6cc29ad518f37b9e6de89b6b815f90",
+    "cmsisDevice": "8c79dcf2f1d866d139a5d66240083ae6194b6dd1",
+    "cmsisCoreBlobs": {
+      "core_cm4.h": "e21cd149256038244e709070864c347136d5af2a",
+      "cmsis_gcc.h": "67bda4ef3c38dadc4471129d39eb4e870dc08fc7",
+      "cmsis_compiler.h": "adbf296f15a47a93e5058abddad6742bb4b9854d",
+      "cmsis_version.h": "8b4765f186efe577be5245b59c610056d3c54cbc",
+      "mpu_armv7.h": "d9eedf81a64c381157c7cfff6f9acfb2309ddff5"
+    }
+  },
+  "rccReference": "https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcusstmicroelectronics.pdf",
+  "memoryBudget": {
+    "passed": true,
+    "cases": 3,
+    "sha256": "92d29c52ff740753bddd3c2f14e650f97458e1fc4d6a5bac13b8caffe367d40c"
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-f401-hal-fourth\\prebuild-sources.zip",
+      "sha256": "694f3446aced48da148608e656c44fda9ad98de36ed1058cdafa7f7b6bb195c5",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-core-f401-hal-final\\prebuild-sources.zip",
+      "sha256": "d45676bd015d865f157d2af73761e0b0f8f1f9274530209275d397db59e39841",
+      "distributed": false
+    }
+  ],
+  "experiments": [
+    {
+      "name": "arm-core-f401-first",
+      "passed": false,
+      "accepted": false,
+      "sourceArchiveSha256": "a583982d69a9af7c78402549a88e92e356d1217f1ba5698cde86f93403d65d82"
+    }
+  ],
+  "halExperiments": [
+    {
+      "name": "arm-core-f401-hal-first",
+      "passed": false,
+      "accepted": false,
+      "sha256": "20418f17e4a0c72f652772d527a525c580b6d707a324f217ebe8481cc0572fb1"
+    },
+    {
+      "name": "arm-core-f401-hal-second",
+      "passed": false,
+      "accepted": false,
+      "sha256": "2359aeddb064b7d49339f4c40e94a849d9add8e7924fad7cca8ea39e31b598d9"
+    }
+  ],
+  "acceptedCases": 1964,
+  "reference": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf",
+  "evidence": {
+    "path": "engine\\integration\\qemu-static\\results\\2026-12-22-arm-core-f401-hal-evidence.zip",
+    "sha256": "6821b27bf127a6d70804844c867f724c1b1b6d0ad734819ca5fc6e1de4fa1caa",
+    "members": 5074
+  }
+}

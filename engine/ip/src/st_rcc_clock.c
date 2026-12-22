@@ -57,7 +57,7 @@ bool lq_st_rcc_clock_init_apb1_devices(LqStRccClock *r,LqStRccClockConfig c,uint
     return lq_st_rcc_clock_init_devices(r,c,mask,0);
 }
 bool lq_st_rcc_clock_init_devices(LqStRccClock *r,LqStRccClockConfig c,uint32_t mask,uint32_t ahb){
-    if(!r || (mask&~0x6000fu) || (ahb&~0x600000u))return false;
+    if(!r || (mask&~0x1006000fu) || (ahb&~0x600000u))return false;
     LqStRccClock next;if(!lq_st_rcc_clock_init(&next,c))return false;
     next.apb1_supported=mask;next.ahb1_supported=ahb;*r=next;return true;
 }

@@ -1,5 +1,74 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## F401: HAL real, FLASH/PWR e bit-band RCC no Core (22/12/2026)
+
+**[C]** O perfil `stm32f401re-hal.xml` seleciona o controle de clock de
+FLASH/PWR a 3,3 V e o alias bit-band de RCC_CR. O modelo próprio conserva
+FLASH_ACR (latência, prefetch e controles de cache) e PWR_CR no subconjunto
+VOS. O gate/reset PWR só é aceito quando selecionado. A troca RCC/native
+é recusada antes da publicação se HCLK exceder a latência ou a escala de
+tensão configurada. Reduzir latência de modo incompatível também é recusado.
+Referência: [RM0368, interface Flash, PWR e RCC](https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcusstmicroelectronics.pdf).
+
+O bit-band selecionado cobre apenas RCC_CR, cuja leitura é pura: cada
+escrita de um bit entra na mesma transação de RCC que uma escrita direta.
+Não ativa o dispositivo bit-band antigo do QEMU nem infere aliases para
+registradores com efeitos de leitura. O acesso parcial é uma capacidade
+privada e explícita do módulo FLASH_ACR; o caminho normal dos demais
+módulos conserva a política de palavra de 32 bits. O HAL escreve a latência
+por byte, preservando prefetch/cache no resto da palavra. O caminho de
+palavra não faz o novo cast de capacidade parcial.
+
+**[M]** O ensaio compila e executa **STM32Cube HAL 1.8.6** e **CMSIS-device
+v2.6.12** já fixados no projeto. Compila as funções reais de HAL comum,
+Cortex, RCC e GPIO e o `SystemInit` do CMSIS; não substitui `HAL_Delay`,
+`HAL_GetTick` ou funções de clock. O handler da aplicação chama `HAL_IncTick`.
+O firmware configura PLL/HCLK em 84 MHz, APB1 em 42 MHz, APB2 em 84 MHz,
+lê PA1 ligado a uma fonte real do circuito e alterna PA0 com atrasos HAL.
+Os binários e fontes de terceiros ficam no rascunho/checkout vendor, sem
+novos objetos HAL no Core/DLL ou no Git. A evidência retém hashes, commits,
+comandos e avisos de licença dos insumos.
+
+**[M]** GCC `-O0`/`-O2` com `-Werror`: **8.666 verificações FLASH/PWR**
+por otimização, além das matrizes RCC/DMA/USART anteriores. Os **nove casos
+focados do Core** passaram: execução normal, latência insuficiente, VOS
+incompatível, byte GPIO não autorizado, byte reservado FLASH, parada e
+duas recusas de startup legado. As falhas recusadas preservam o estado
+registrado e retiram os leases. O oráculo verifica retornos HAL, clocks,
+oito ticks de atraso e tempos GPIO; confere tensões do circuito com
+amostragem declarada de **1 µs**, sem alterar os timestamps exatos das
+escritas digitais registradas. Os primeiros ensaios localizaram os acessos
+bit-band e por byte que faltavam; seus relatórios ficam como experimentos
+não aceitos.
+
+**Limites:** isso aceita o caminho HAL de clock/GPIO/SysTick, não a suíte
+inteira de periféricos HAL. Não implementa programação de Flash/OTP/options,
+PWR_CSR/VOSRDY, baixo consumo, transientes analógicos, cache/wait-state
+timing nem ciclos equivalentes ao silício; acessos não suportados nesses
+blocos são recusados. A coerência configurada é nominal a 3,3 V, não uma
+simulação da alimentação. O aceite nos seis fatores verifica dados e tempo
+virtual, separado da vazão sustentada e da interface final. As etapas
+restantes e o objetivo completo continuam abertos.
+
+**[M] Fechamento:** campanha completa **1.950/1.950**, focada **9/9**,
+compatibilidade histórica **2/2** e três limites de orçamento aprovados:
+**1.964 casos aceitos**. Os seis cenários HAL totalizam **72 execuções**
+nos seis fatores e duas origens, com o mesmo calendário virtual de GPIO,
+clock e SysTick. Permanecem aprovadas as 60 execuções de clock e as 24 de
+GPIO/EXTI F401 anteriores, além das regressões F405. Foram congeladas
+**1.156 entradas**, reutilizados **133 objetos** e compilados os alvos
+em **234,47 s**; a mudança nos tipos de módulo exigiu recompilação ampla.
+
+O pacote `2026-12-22-arm-core-f401-hal-campaign.json` e seu `-evidence.zip`
+retêm a topologia dos controles, traces HAL, hashes, versões, licenças e
+proveniência, além dos 85 modos temporais, 14 modos DMA, nove bursts M2M
+e 12 modos USART/DMA anteriores. A auditoria confere os commits e blobs
+fixados dos insumos HAL/CMSIS, delimita quatro entradas de produção
+alteradas e três novas, e confirma **335 entradas de produção inalteradas**.
+A DLL provedora e os cinco artefatos protegidos ficam inalterados. As
+tentativas que identificaram os acessos ausentes são retidas sem contar
+como casos aceitos. O plano completo não está concluído.
+
 ## F401: RCC e limites de clock por descritor (22/12/2026)
 
 **[C]** `stm32f401re-clock.xml` acrescenta o perfil nominal de clock ao
@@ -279,7 +348,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2/3 assíncronas em full duplex por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | em andamento: DMA2 M2M com bursts INCR4/8/16, caudas e FE; DMA1 ligado às requisições de USART2/3 por metadados, com FIFO/packing, modo direto, circular/double buffer, prioridades, IRQ e RCC experimentais no Core; bursts de memória INCR4/8 com USART, incluindo circular/double buffer, verificados; INCR16 USART, outros periféricos, matriz de barramento e aceite físico/completo pendentes |
-| 11 | segundo STM32 só por descritor | em andamento: STM32F401RE com memória/pacote próprios, GPIO/EXTI e RCC nominal até 84 MHz por parâmetros no modelo compartilhado; demais funções de clock/periféricos, HAL e aceite completo do segundo chip pendentes |
+| 11 | segundo STM32 só por descritor | em andamento: F401RE com memória/pacote, GPIO/EXTI, RCC nominal até 84 MHz e caminho HAL real de clock/GPIO/SysTick com controles FLASH/PWR; demais funções, periféricos HAL e aceite completo do segundo chip pendentes |
 
 Depois: ESP32, ESP32-S3, AVR e RISC-V.
 

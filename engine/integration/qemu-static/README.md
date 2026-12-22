@@ -1914,6 +1914,20 @@ and provenance. The C-model runner now runs 24 build/test commands including
 the independent RCC-limit enumeration, all with GCC O0/O2 and Werror.
 FLASH/VOS, analog/silicon timing, full HAL and sustained throughput remain open.
 
+`--stm32-f401-hal` builds the pinned real STM32Cube HAL/CMSIS fixture already
+present under `vnext_prototype/guest_stm32_hal/vendor`, checking its Git pins
+and freezing its source inputs. Guest binaries/vendor source ZIPs remain
+local; review evidence contains hashes, logs and license notices. Selected
+FLASH_ACR/PWR_CR controls guard RCC frequency changes at nominal 3.3V, and
+an explicit RCC_CR bit-band alias follows the same clock transaction. Only
+FLASH_ACR opts into private subword MMIO; other modules stay word-only.
+The real HAL exercises 84MHz clocks, GPIO electrical input/output and
+SysTick/HAL_Delay, including invalid latency/VOS, restricted subword writes
+and cancellation. `checked_f401_hal_oracle.py` checks data and trace geometry
+with declared 1us voltage sampling; `analyze_checked_f401_hal.py` retains all
+earlier proofs and checks provenance. This is not full HAL-peripheral,
+Flash-programming, analog-power or silicon-timing acceptance.
+
 Controls `ops-ignore-owner`, `ops-skip-watch`, `ops-skip-invalidate` and
 `ops-skip-load` omit instance guards/forwarding. The independent
 `analyze_arm_instance_ops.py` audits snapshots and native replacements,

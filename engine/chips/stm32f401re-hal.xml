@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Explicit 3.3V clock-control subset; not flash programming or full PWR. -->
+<chip version="1" name="stm32f401re-hal-clock-profile" extends="stm32f401re-clock.xml">
+  <peripherals>
+    <peripheral name="FLASH_IF" ip="st-flash-clock" version="f401" base="0x40023c00" size="0x400" clock="AHB">
+      <parameter name="vdd-mv" value="3300"/>
+      <parameter name="flash-step-hz" value="30000000"/>
+    </peripheral>
+    <peripheral name="PWR" ip="st-pwr-clock" version="f401" base="0x40007000" size="0x400" clock="APB1">
+      <parameter name="rcc-apb1-bit" value="28"/>
+      <parameter name="scale2-max-hz" value="84000000"/>
+      <parameter name="scale3-max-hz" value="60000000"/>
+    </peripheral>
+    <peripheral name="RCC_CR_BITBAND" ip="arm-bitband-rcc-cr" version="v1" base="0x42470000" size="0x80" clock="AHB">
+      <parameter name="target" value="0x40023800"/>
+    </peripheral>
+  </peripherals>
+</chip>

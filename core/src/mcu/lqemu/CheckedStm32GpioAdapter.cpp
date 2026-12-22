@@ -10,6 +10,7 @@
 #include "CheckedMemoryBus.hpp"
 #include "CheckedAcceptedInputs.hpp"
 #include "CheckedTimedModule.hpp"
+#include "CheckedSubwordModule.hpp"
 #include "CheckedClockSource.hpp"
 #include "CheckedIrqSource.hpp"
 #include "lqemu/chip.h"
@@ -22,6 +23,7 @@
 #include "lqemu/st_timer_link.h"
 #include "lqemu/st_usart.h"
 #include "lqemu/st_dma.h"
+#include "lqemu/st_clock_control.h"
 #include "lasecsimul/mcu_abi.h"
 #include <array>
 #include <map>
@@ -53,6 +55,7 @@ struct ClockSignals:Signals {
     std::vector<UsartState> usarts;std::vector<LqStUsart> candidateUsarts;std::vector<UsartRoute> usartRoutes;
     CheckedMemoryBus memory;std::vector<DmaState> dmas;std::vector<LqStDma> candidateDmas;
     std::vector<DmaRoute> dmaRoutes;
+    bool withControls=false;LqStClockControl controls{},candidateControls{};
     bool planned=false,prepared=false,irqPublished=false,stopped=false;uint64_t token=0;
     explicit ClockSignals(LqStRccClockConfig config,uint32_t mask=0,uint32_t ahb=0){if(!lq_st_rcc_clock_init_devices(&clock,config,mask,ahb))throw std::runtime_error("invalid RCC clock configuration");rcc=clock.gates;}
     static bool reachable(const DmaConfig& c,uint32_t a,unsigned size,bool write){
@@ -180,7 +183,7 @@ public:
     void reset() override {
         auto& s=*m_signals;const auto config=s.clock.config;
         if(!lq_st_rcc_clock_init_devices(&s.clock,config,s.clock.apb1_supported,s.clock.ahb1_supported))throw std::logic_error("RCC clock reset failed");
-        s.rcc=s.clock.gates;s.planned=s.prepared=s.irqPublished=s.stopped=false;s.irqDirty=true;
+        s.rcc=s.clock.gates;if(s.withControls && !lq_st_clock_control_init(&s.controls,s.controls.config))throw std::logic_error("FLASH/PWR clock reset failed");s.planned=s.prepared=s.irqPublished=s.stopped=false;s.irqDirty=true;
     }
     uint64_t readRegister(uint64_t a) override {
         uint32_t value;if(!owns(a) || !lq_st_rcc_clock_read(&m_signals->clock,static_cast<uint32_t>(a-memStart()),&value))throw std::runtime_error("unsupported checked RCC clock read");return value;
@@ -203,6 +206,35 @@ public:
         if(!lq_st_rcc_clock_advance(&s.clock,at))throw std::runtime_error("RCC readiness deadline overflow");
         s.irqDirty=true;
     }
+};
+/* Only RCC_CR is selected: its read has no side effects, so alias RMW is
+ * one owned clock transaction. Other peripheral registers are not inferred. */
+class RccBitBandModule final:public QemuModule {
+    ClockModule m_target;uint32_t m_physical;
+    unsigned bit(uint64_t a) const {if(!owns(a) || a%4)throw std::runtime_error("invalid RCC bit-band word");return static_cast<unsigned>((a-memStart())/4);}
+public:
+    RccBitBandModule(Block alias,Block target,std::shared_ptr<ClockSignals> s):QemuModule(ModuleKind::Reset,1,alias.base,uint64_t(alias.base)+alias.size-1),m_target(target,std::move(s)),m_physical(target.base){}
+    void reset() override {} // An alias owns no register state.
+    uint64_t readRegister(uint64_t a) override {return (m_target.readRegister(m_physical)>>bit(a))&1;}
+    void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("RCC bit-band write requires accepted time");}
+    void writeRegisterAt(uint64_t a,uint64_t value,uint64_t at) override {const uint32_t mask=1u<<bit(a),current=static_cast<uint32_t>(m_target.readRegister(m_physical));m_target.writeRegisterAt(m_physical,(value&1)?current|mask:current&~mask,at);}
+};
+class ClockControlModule final:public QemuModule,public CheckedTimedModule,public CheckedSubwordModule {
+    std::shared_ptr<ClockSignals> m_signals;bool m_power;
+public:
+    ClockControlModule(Block b,std::shared_ptr<ClockSignals> s,bool power):QemuModule(power?ModuleKind::Power:ModuleKind::Flash,0,b.base,uint64_t(b.base)+b.size-1),m_signals(std::move(s)),m_power(power){}
+    void reset() override {auto& c=m_signals->controls;auto next=c;if(m_power)next.pwr_cr=0x8000;else next.flash_acr=0;
+        if(!lq_st_clock_control_clock(&next,c.hclk_num,c.hclk_den,c.pwr_gate,c.pwr_reset,c.pll_on))throw std::logic_error("unsafe FLASH/PWR reset");c=next;}
+    uint64_t readRegister(uint64_t a) override {uint32_t v;if(!owns(a) || !lq_st_clock_control_read(&m_signals->controls,m_power,static_cast<uint32_t>(a-memStart()),&v))throw std::runtime_error("unsupported checked FLASH/PWR clock read");return v;}
+    uint64_t readCheckedAt(uint64_t a,uint64_t) override {return readRegister(a);}
+    bool supportsCheckedWidth(uint64_t a,unsigned size,bool) const override {return !m_power && (size==1 || size==2 || size==4) && a>=memStart() && a+size<=memStart()+4 && a%size==0;}
+    uint32_t readCheckedWidth(uint64_t a,unsigned size,uint64_t) override {if(!supportsCheckedWidth(a,size,false))throw std::runtime_error("invalid FLASH subword read");const uint32_t mask=size==4?UINT32_MAX:(1u<<(8*size))-1;return static_cast<uint32_t>(readRegister(memStart())>>((a-memStart())*8))&mask;}
+    void writeCheckedWidth(uint64_t a,uint32_t value,unsigned size,uint64_t at) override {if(!supportsCheckedWidth(a,size,true))throw std::runtime_error("invalid FLASH subword write");const unsigned shift=static_cast<unsigned>((a-memStart())*8);const uint32_t mask=(size==4?UINT32_MAX:(1u<<(8*size))-1)<<shift;
+        const uint32_t current=static_cast<uint32_t>(readRegister(memStart()));writeRegisterAt(memStart(),(current&~mask)|((value<<shift)&mask),at);}
+    void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("FLASH/PWR write requires accepted time");}
+    void writeRegisterAt(uint64_t a,uint64_t v,uint64_t) override {auto& s=*m_signals;
+        if(s.planned || s.prepared)throw std::logic_error("FLASH/PWR write during RCC transaction");
+        if(!owns(a) || !lq_st_clock_control_write(&s.controls,m_power,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(v)))throw std::runtime_error("unsupported checked FLASH/PWR clock change");}
 };
 class TimerModule final:public QemuModule,public CheckedTimedModule {
     std::shared_ptr<ClockSignals> m_signals;size_t m_slot;
@@ -290,6 +322,7 @@ public:
 class Adapter:public IMcuAdapter,public CheckedIrqSource,public CheckedClockSource,public CheckedAcceptedInputs {
     std::string m_name;std::vector<Port> m_ports;std::vector<MemoryRegion> m_regions;std::vector<PinMapping> m_pins;
     bool m_withExti,m_withRcc;Block m_syscfg,m_exti,m_rcc;std::array<uint32_t,7> m_irqs{};mutable std::weak_ptr<Signals> m_signals;
+    bool m_controls=false;Block m_flash,m_power,m_rccAlias;LqStClockControlConfig m_controlConfig{};
     bool m_dynamic;LqStRccClockConfig m_clockConfig{};uint32_t m_clockIrq=0;mutable std::weak_ptr<ClockSignals> m_clockSignals;
     std::vector<std::array<uint32_t,3>> m_linkTargets;std::vector<LqStTimerRoute> m_timerLinks;
     std::vector<TimerConfig> m_timers;uint32_t m_timerMask=0;
@@ -346,6 +379,34 @@ public:
             }
             if(!m_rcc.size)throw std::runtime_error("descriptor needs RCC");
             m_regions.push_back({m_rcc.base,uint64_t(m_rcc.base)+m_rcc.size-1,ModuleKind::Reset,0});
+        }
+        for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){const auto* r=lq_chip_record(&view,LQ_CHIP_PERIPHERAL,i);
+            const std::string_view ip=lq_chip_string(&view,lq_chip_word(r,1));if(ip!="st-flash-clock" && ip!="st-pwr-clock")continue;
+            if(!m_dynamic || std::string_view(lq_chip_string(&view,lq_chip_word(r,2)))!="f401")throw std::runtime_error("FLASH/PWR requires supported checked RCC profile");
+            const bool power=ip=="st-pwr-clock";auto& b=power?m_power:m_flash;
+            if(b.size)throw std::runtime_error("duplicate FLASH/PWR clock control");
+            b={lq_chip_word(r,3),lq_chip_word(r,4)};
+            if(b.base%4 || b.size<4 || uint64_t(b.base)+b.size>uint64_t(UINT32_MAX)+1)throw std::runtime_error("invalid FLASH/PWR range");
+            for(const auto& region:m_regions)if(b.base<=region.end && region.start<uint64_t(b.base)+b.size)throw std::runtime_error("FLASH/PWR register overlap");
+            std::map<std::string,uint32_t> p;for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_PARAMETER);++j){const auto* a=lq_chip_record(&view,LQ_CHIP_PARAMETER,j);if(lq_chip_word(a,0)==i && !p.emplace(lq_chip_string(&view,lq_chip_word(a,1)),lq_chip_word(a,2)).second)throw std::runtime_error("duplicate FLASH/PWR parameter");}
+            const auto* bus=lq_chip_record(&view,LQ_CHIP_CLOCK,lq_chip_word(r,5));
+            if(!bus || std::string_view(lq_chip_string(&view,lq_chip_word(bus,0)))!=(power?"APB1":"AHB"))throw std::runtime_error("invalid FLASH/PWR clock bus");
+            if(power){if(p.size()!=3 || !p.contains("rcc-apb1-bit") || p.at("rcc-apb1-bit")!=28 || !p.contains("scale2-max-hz") || !p.contains("scale3-max-hz"))throw std::runtime_error("invalid PWR clock parameters");m_controlConfig.scale2_hz=p.at("scale2-max-hz");m_controlConfig.scale3_hz=p.at("scale3-max-hz");}
+            else{if(p.size()!=2 || !p.contains("vdd-mv") || p.at("vdd-mv")!=3300 || !p.contains("flash-step-hz"))throw std::runtime_error("invalid FLASH clock parameters");m_controlConfig.flash_step_hz=p.at("flash-step-hz");}
+            m_regions.push_back({b.base,uint64_t(b.base)+b.size-1,power?ModuleKind::Power:ModuleKind::Flash,0});
+        }
+        if(m_flash.size || m_power.size){LqStClockControl check{};
+            if(!m_flash.size || !m_power.size || !lq_st_clock_control_init(&check,m_controlConfig))throw std::runtime_error("incomplete FLASH/PWR clock profile");m_controls=true;}
+        for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){const auto* r=lq_chip_record(&view,LQ_CHIP_PERIPHERAL,i);
+            if(std::string_view(lq_chip_string(&view,lq_chip_word(r,1)))!="arm-bitband-rcc-cr")continue;
+            if(!m_dynamic || m_rccAlias.size || m_rcc.base<0x40000000 || m_rcc.base>0x400ffffc || std::string_view(lq_chip_string(&view,lq_chip_word(r,2)))!="v1")throw std::runtime_error("unsupported RCC bit-band profile");
+            m_rccAlias={lq_chip_word(r,3),lq_chip_word(r,4)};
+            if(m_rccAlias.size!=128 || m_rccAlias.base!=0x42000000+(m_rcc.base-0x40000000)*32)throw std::runtime_error("invalid RCC bit-band address");
+            unsigned found=0;for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_PARAMETER);++j){const auto* p=lq_chip_record(&view,LQ_CHIP_PARAMETER,j);if(lq_chip_word(p,0)!=i)continue;
+                if(std::string_view(lq_chip_string(&view,lq_chip_word(p,1)))!="target" || lq_chip_word(p,2)!=m_rcc.base)throw std::runtime_error("invalid RCC bit-band target");++found;}
+            if(found!=1)throw std::runtime_error("missing RCC bit-band target");
+            const auto* bus=lq_chip_record(&view,LQ_CHIP_CLOCK,lq_chip_word(r,5));if(!bus || std::string_view(lq_chip_string(&view,lq_chip_word(bus,0)))!="AHB")throw std::runtime_error("invalid RCC bit-band bus");
+            m_regions.push_back({m_rccAlias.base,uint64_t(m_rccAlias.base)+m_rccAlias.size-1,ModuleKind::Reset,1});
         }
         if(m_withExti){
             uint32_t owner=LQ_CHIP_NONE;unsigned found=0;
@@ -512,16 +573,17 @@ public:
     std::vector<std::unique_ptr<QemuModule>> createModules() const override {
         if(m_withExti && !m_signals.expired())throw std::runtime_error("EXTI adapter already has live modules");
         std::shared_ptr<Signals> signals;
-        if(m_dynamic){auto clock=std::make_shared<ClockSignals>(m_clockConfig,m_timerMask|m_usartMask,m_dmaMask);
+        if(m_dynamic){auto clock=std::make_shared<ClockSignals>(m_clockConfig,m_timerMask|m_usartMask|(m_controls?(1u<<28):0),m_dmaMask);
             for(const auto& c:m_timers)clock->timers.push_back(TimerState{&clock->link.timer[clock->timers.size()],c,false});
             clock->link.count=static_cast<unsigned>(m_timers.size());clock->links=m_timerLinks;
             clock->candidateTimers.resize(m_timers.size());clock->withAf=m_withAf;clock->routes=m_afRoutes;
             for(const auto& c:m_usarts)clock->usarts.push_back(UsartState{{},c,false});clock->candidateUsarts.resize(m_usarts.size());clock->usartRoutes=m_usartRoutes;
             for(const auto& c:m_dmas)clock->dmas.push_back(DmaState{{},c,{}});clock->candidateDmas.resize(m_dmas.size());
             clock->dmaRoutes=m_dmaRoutes;
+            clock->withControls=m_controls;if(m_controls && !lq_st_clock_control_init(&clock->controls,m_controlConfig))throw std::logic_error("FLASH/PWR initialization failed");
             m_clockSignals=clock;signals=std::move(clock);}
         else signals=std::make_shared<Signals>();m_signals=signals;
-        signals->withRcc=m_withRcc;if(m_withRcc && !lq_st_rcc_init(&signals->rcc,16000000))throw std::logic_error("RCC initialization failed");
+        signals->withRcc=m_withRcc;if(m_withRcc){if(m_dynamic)signals->rcc=m_clockSignals.lock()->clock.gates;else if(!lq_st_rcc_init(&signals->rcc,16000000))throw std::logic_error("RCC initialization failed");}
         std::vector<std::unique_ptr<QemuModule>> out;for(const auto& p:m_ports)out.push_back(std::make_unique<Module>(p,signals));
         if(m_withExti){out.push_back(std::make_unique<ExtiModule>(m_syscfg,true,signals));out.push_back(std::make_unique<ExtiModule>(m_exti,false,signals));}
         if(m_dynamic)out.push_back(std::make_unique<ClockModule>(m_rcc,m_clockSignals.lock()));
@@ -529,6 +591,8 @@ public:
         for(size_t i=0;i<m_timers.size();++i)out.push_back(std::make_unique<TimerModule>(m_timers[i],m_clockSignals.lock(),i));
         for(size_t i=0;i<m_usarts.size();++i)out.push_back(std::make_unique<UsartModule>(m_usarts[i],m_clockSignals.lock(),i));
         for(size_t i=0;i<m_dmas.size();++i)out.push_back(std::make_unique<DmaModule>(m_dmas[i],m_clockSignals.lock(),i));
+        if(m_rccAlias.size)out.push_back(std::make_unique<RccBitBandModule>(m_rccAlias,m_rcc,m_clockSignals.lock()));
+        if(m_controls){out.push_back(std::make_unique<ClockControlModule>(m_flash,m_clockSignals.lock(),false));out.push_back(std::make_unique<ClockControlModule>(m_power,m_clockSignals.lock(),true));}
         if(auto clock=m_clockSignals.lock();clock && clock->linked())clock->initLink(clock->clock.now);return out;
     }
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t) override {
@@ -567,6 +631,8 @@ public:
         }
         LqStRccRates before{},after{};
         if(!lq_st_rcc_clock_rates(&s->clock,&before) || !lq_st_rcc_clock_rates(&s->candidate,&after))throw std::logic_error("RCC clock plan invalid");
+        if(s->withControls){s->candidateControls=s->controls;
+            if(!lq_st_clock_control_clock(&s->candidateControls,after.hclk.num,after.hclk.den,(s->candidate.apb1enr&(1u<<28))!=0,(s->candidate.apb1rstr&(1u<<28))!=0,(s->candidate.cr&(1u<<24))!=0)){s->planned=false;throw std::runtime_error("FLASH latency/VOS excludes RCC clock plan");}}
         if(after.hclk.den!=1){s->planned=false;throw std::runtime_error("RCC fractional Hz not supported by native clock capability");}
         if(s->token==UINT64_MAX)throw std::overflow_error("RCC clock transaction token exhausted");
         if(s->linked()){
@@ -584,7 +650,7 @@ public:
     void finishClock(uint64_t token,bool success) override {
         auto s=m_clockSignals.lock();if(!s || !s->prepared || token!=s->token)throw std::logic_error("invalid RCC clock transaction completion");
         if(success){
-            s->clock=s->candidate;s->rcc=s->clock.gates;
+            s->clock=s->candidate;s->rcc=s->clock.gates;if(s->withControls)s->controls=s->candidateControls;
             if(s->linked())s->link=s->candidateLink;else for(size_t i=0;i<s->timers.size();++i)s->timers[i].model()=s->candidateTimers[i];
             for(size_t i=0;i<s->usarts.size();++i)s->usarts[i].model=s->candidateUsarts[i];
             for(size_t i=0;i<s->dmas.size();++i)s->dmas[i].model=s->candidateDmas[i];
