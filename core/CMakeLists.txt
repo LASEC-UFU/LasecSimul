@@ -169,6 +169,7 @@ add_executable(lasecsimul-core ${CORE_SOURCES})
 add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp
     src/mcu/lqemu/CheckedCpuScheduler.cpp src/mcu/lqemu/McuComponentChecked.cpp
     src/mcu/lqemu/SessionChecked.cpp src/mcu/lqemu/CheckedFirmwareLoader.cpp
+    src/mcu/lqemu/CheckedMemoryBus.cpp
     src/mcu/lqemu/CheckedStm32GpioAdapter.cpp ../engine/ip/src/st_gpio.c ../engine/ip/src/st_exti.c ../engine/ip/src/st_rcc.c ../engine/ip/src/st_rcc_clock.c
     ../engine/ip/src/st_timer.c ../engine/ip/src/st_timer_link.c ../engine/periph/src/tick_clock.c
     ../engine/ip/src/st_usart.c ../engine/signal/src/uart.c
@@ -387,6 +388,12 @@ if(WIN32)
     add_executable(checked_stm32_usart_pair_test test/core/mcu/CheckedStm32UsartPairTest.cpp ${TEST_COMMON_SOURCES})
     target_include_directories(checked_stm32_usart_pair_test PRIVATE include src)
     target_link_libraries(checked_stm32_usart_pair_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
+    add_executable(checked_memory_bus_test test/core/mcu/CheckedMemoryBusTest.cpp)
+    target_include_directories(checked_memory_bus_test PRIVATE include src ../engine/core/include ../engine/cpu/include)
+    target_link_libraries(checked_memory_bus_test PRIVATE lqemu_checked_host)
+    add_executable(checked_peripheral_memory_test test/core/mcu/CheckedPeripheralMemoryTest.cpp ${TEST_COMMON_SOURCES})
+    target_include_directories(checked_peripheral_memory_test PRIVATE include src ../engine/core/include ../engine/cpu/include)
+    target_link_libraries(checked_peripheral_memory_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)
     add_executable(checked_stm32_etr_test test/core/mcu/CheckedStm32EtrTest.cpp ${TEST_COMMON_SOURCES})
     target_include_directories(checked_stm32_etr_test PRIVATE include src)
     target_link_libraries(checked_stm32_etr_test PRIVATE lqemu_checked_host Eigen3::Eigen nlohmann_json::nlohmann_json)

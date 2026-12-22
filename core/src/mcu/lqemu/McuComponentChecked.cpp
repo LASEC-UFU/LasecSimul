@@ -5,6 +5,7 @@
 #include "CheckedClockSource.hpp"
 #include "CheckedTimedModule.hpp"
 #include "CheckedAcceptedInputs.hpp"
+#include "CheckedMemorySource.hpp"
 #include <cerrno>
 #include <chrono>
 #include <thread>
@@ -17,6 +18,7 @@ class McuComponent::CheckedRuntime final : public CheckedMcuRuntime {
     lqemu::CheckedIrqSource* m_irqSource;
     lqemu::CheckedClockSource* m_clockSource;
     lqemu::CheckedAcceptedInputs* m_inputs;
+    lqemu::CheckedMemorySource* m_memory;
     std::exception_ptr m_inputFailure;
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_failed{false};
@@ -62,6 +64,7 @@ public:
     CheckedRuntime(McuComponent& owner,CheckedFirmware image)
         :m_owner(owner),m_image(std::move(image)),m_irqSource(dynamic_cast<lqemu::CheckedIrqSource*>(owner.m_adapter.get())),
          m_clockSource(checkedClockSource(owner.m_adapter.get())),m_inputs(dynamic_cast<lqemu::CheckedAcceptedInputs*>(owner.m_adapter.get())),
+         m_memory(dynamic_cast<lqemu::CheckedMemorySource*>(owner.m_adapter.get())),
          m_driver(owner.m_scheduler,m_image.library,m_image.model,m_image.descriptor,{
             [this](uint32_t address,unsigned size,uint64_t at){
                 if(size!=4 || m_owner.m_scheduler.nowNs()!=at)throw std::runtime_error("checked MCU requires settled 32-bit module reads");
@@ -88,6 +91,12 @@ public:
                 afterIo(at);
             },[this](uint64_t at){
                 if(m_inputFailure)std::rethrow_exception(m_inputFailure);
+                if(m_memory){
+                    std::vector<lqemu::CheckedMemoryRange> writes;
+                    {std::lock_guard lock(m_owner.m_callbackState->mutex);writes=m_memory->takeCheckedMemoryWrites();}
+                    for(const auto& r:writes)if(m_driver.session().invalidate(r.address,r.size))
+                        throw std::runtime_error("checked peripheral memory invalidation failed");
+                }
                 if(!m_irqSource)return;
                 std::vector<lqemu::CheckedIrqSource::CheckedIrq> changes;
                 {std::lock_guard lock(m_owner.m_callbackState->mutex);changes=m_irqSource->sampleCheckedIrqs(at);}
@@ -106,6 +115,16 @@ public:
         int status;
         try{
             if(m_clockSource){std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->startClock(m_owner.m_scheduler.nowNs());}
+            if(m_memory){
+                std::vector<lqemu::CheckedMemoryRegion> regions;regions.reserve(m_image.memory.size());
+                for(const auto& map:m_image.memory){
+                    if(map.bytes){
+                        if(map.owner || map.host || map.size || map.bytes->empty() || map.bytes->size()>UINT32_MAX)throw std::invalid_argument("invalid checked shared byte mapping");
+                        regions.push_back({map.base,static_cast<uint32_t>(map.bytes->size()),map.access,map.bytes->data(),map.bytes});
+                    }else regions.push_back({map.base,map.size,map.access,map.host,map.owner});
+                }
+                std::lock_guard lock(m_owner.m_callbackState->mutex);m_memory->bindCheckedMemory(regions);
+            }
             status=m_driver.start([this](lqemu::CheckedCpuSession& cpu){
             if(m_clockSource && m_clockSource->requiresCheckedClock()){
                 LqCpuClockState clock{};const int s=cpu.clock(clock);if(s)return s;
@@ -151,6 +170,7 @@ public:
     int stop() override {
         const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);int status;
         do{status=m_driver.abort();if(!status){
+            if(m_memory){std::lock_guard lock(m_owner.m_callbackState->mutex);m_memory->releaseCheckedMemory();}
             if(m_clockSource && m_clockSource->requiresCheckedClock()){
                 std::lock_guard lock(m_owner.m_callbackState->mutex);m_clockSource->stopClock();
                 for(auto& wakeup:m_owner.m_moduleWakeups)wakeup.forget();

@@ -96,7 +96,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
 | 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico, TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF, sincronização ITR/TRGO e captura interna TRC, além de USART2/3 assíncronas em full duplex por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
-| 10 | DMA e periféricos de alto desempenho | a fazer |
+| 10 | DMA e periféricos de alto desempenho | em andamento: barramento privado de memória compartilhada e invalidação de código pelo Core verificados como base; controlador DMA, streams/FIFO, requisições e arbitragem pendentes |
 | 11 | segundo STM32 só por descritor | a fazer |
 
 Depois: ESP32, ESP32-S3, AVR e RISC-V.
@@ -11247,3 +11247,71 @@ demais periféricos, MSM, reset completo, catálogo, segundo chip,
 lifecycle/fila, licenças e os aceites globais de vazão/velocidades continuam
 pendentes. A seleção por metadados avança as etapas 5/9; não encerra o
 primeiro chip nem a etapa 11 de um segundo STM32.
+
+## Etapas 4/8/10: memória compartilhada para futuros mestres DMA (21/12/2026)
+
+`CheckedMemorySource` permite a um adaptador privado receber as regiões
+da mesma imagem mapeada pela CPU. `CheckedMemoryBus` mantém os leases de
+armazenamento e usa o motor de memória próprio para validar acessos diretos.
+O bind é transacional; há leituras/escritas little-endian de 8/16/32 bits,
+alinhamento, permissões da imagem e recusa de acesso por thread estrangeira.
+As regiões não incluem MMIO. O barramento não usa acesso de debug para
+contornar a permissão de uma ROM.
+
+As escritas feitas pelo Core modificam o mesmo backing observado pela CPU.
+Antes da escrita, o barramento reserva e registra os intervalos para
+invalidação, incluindo todas as vistas virtuais dos mesmos bytes de host.
+Intervalos adjacentes/sobrepostos podem ser reunidos. No próximo `beforeRun`,
+o runtime retira a lista sob o mutex do componente, solta esse mutex e chama
+a API nativa de invalidação **fora dos locks Core/componente**, antes de
+executar guest. Uma falha impede a retomada. O runtime libera o barramento
+depois que o encerramento nativo termina com sucesso; a memória continua
+viva mesmo após a lista inicial da imagem ter sido descartada.
+
+**[M]** O teste unitário cobre permissões, limites, alinhamento, endianness,
+vistas compartilhadas e parcialmente sobrepostas, coalescência,
+owner/thread, bind recusado sem efeito parcial e retirada dos leases.
+O firmware ARM do teste de integração executa primeiro uma função na RAM
+e seu alias somente de leitura, obtendo **1/1**. Um módulo privado de
+conformidade altera a instrução pelo barramento do Core. A CPU volta a
+executar as duas vistas e obtém **7/7**. Outro comando lê um dado escrito
+pela CPU e escreve o destino, que a CPU lê como **0x11223344**. A tentativa
+de escrever na flash é recusada e seu vetor inicial permanece intacto.
+
+No controle negativo, o adaptador de teste omite deliberadamente a lista de
+invalidações: as duas vistas ainda executam **1/1**, embora os bytes tenham
+mudado. Isso confirma a sensibilidade do ensaio à execução de código antigo.
+Esse controle existe somente no harness de conformidade. Os três comandos são
+observadas nos tempos relativos **1.313, 2.125 e 2.438 ns**; os intervalos
+de código têm dois bytes e os de dados quatro, para endereço primário e alias.
+
+O ensaio de parada pausa com invalidações pendentes, fecha a CPU, libera os
+leases e retoma os callbacks restantes sem nova escrita ou acesso ao backing.
+O bind com região duplicada é recusado antes de iniciar a CPU nativa, sem
+reter buffers. Também se verifica a liberação após a recusa de capacidade
+de clock pela DLL histórica.
+
+**Esta entrega é a ligação de memória necessária ao DMA, não um controlador
+STM32 DMA.** O periférico de conformidade usa comandos privados via um
+wrapper de GPIO. Os oito streams, FIFO, requisições de periféricos,
+arbitragem e limites de acessibilidade do mestre DMA continuam pendentes.
+Em particular, a permissão de CPU não prova que o DMA pode acessar CCM.
+O RM0090 também exige tratar as restrições de
+[DMA2 em memory-to-memory e de FIFO](https://www.st.com/resource/en/reference_manual/dm00031020-stm32f405-415-stm32f407-417-stm32f427-437-and-stm32f429-439-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf#page=314).
+
+**Validação desta entrega:** campanha inicial **9/9**, campanha completa
+**1.322/1.322** e compatibilidade com a DLL histórica **2/2**. A campanha
+completa congelou **932 entradas de fonte**, reutilizou **143 objetos** e
+cobriu os seis fatores (1,00x a 3,00x e Livre) nas duas origens de tempo.
+O pacote `2026-12-21-arm-core-peripheral-memory-campaign.json` e seu
+`-evidence.zip`, em `engine/integration/qemu-static/results`, retêm
+**1.333 casos** e a verificação independente dos **85 modos temporais**
+anteriores. Os cinco artefatos protegidos e a DLL provedora permanecem
+inalterados. A igualdade do tempo virtual entre fatores não demonstra
+vazão sustentada de 3,00x no computador do usuário.
+
+Esta fundação integra memória, execução e encerramento nas etapas 4/8/10.
+Continuam abertas as demais entregas das etapas 0–11, incluindo o
+controlador DMA real, periféricos restantes, encerramento das raízes
+globais nativas, auditoria de licenças, integração de interface/catálogo,
+segundo chip e medição de desempenho sustentado.
