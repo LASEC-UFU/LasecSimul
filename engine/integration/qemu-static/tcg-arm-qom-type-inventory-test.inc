@@ -4,7 +4,9 @@
 #include "hw/resettable.h"
 #include "qapi/util.h"
 static uint32_t types_borrowed=0xc0deface;
+#if !LQ_QOM_PROPERTIES
 static unsigned types_seen,types_private,types_initialized,types_probe,types_probe_interface,types_owned,types_properties;
+#endif
 static char *types_string(Object *object,Error **error){return g_strdup("owned wrapper");}
 static bool types_bool(Object *object,Error **error){return true;}
 static int types_enum(Object *object,Error **error){return 0;}
@@ -29,6 +31,7 @@ static void types_setup(void)
         .interfaces=interfaces};
     type_register_static(&probe);CHECK(object_class_by_name(probe.name));
 }
+#if !LQ_QOM_PROPERTIES
 static void types_visit(const char *name,const char *parent,bool indexed,bool initialized,unsigned size,unsigned properties,unsigned owned,void *unused)
 {
     ++types_seen;types_private+=!indexed;types_initialized+=initialized;types_owned+=owned;types_properties+=properties;
@@ -51,3 +54,5 @@ static void types_complete(void)
     CHECK(types_borrowed==0xc0deface);CHECK(!lq_tcg_inventory_qom_types(&repeat) && !memcmp(&value,&repeat,sizeof(value)));
     printf("ARM QOM types: indexed=%u descriptors=%u synthetic=%u classes=%u properties=%u owned=%u unclassified=%u instancesClosed=1 borrowed=intact repeat=1 foreign=refused\n",value.indexed,value.descriptors,value.synthetic,value.classes,value.properties,value.owned_payloads,value.unclassified_payloads);bql_unlock();
 }
+
+#endif

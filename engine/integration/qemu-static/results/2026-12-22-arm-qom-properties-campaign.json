@@ -1,0 +1,1861 @@
+{
+  "passed": true,
+  "cases": 114,
+  "baselineCases": 24,
+  "propertyRetirementCases": 72,
+  "failedBootstrapRetirementCases": 66,
+  "negativeDetections": 18,
+  "scope": "Private terminal class-property retirement after instance admission closes and readers/mutations quiesce. Destroys native property metadata/default values, explicitly owned wrappers and ownership ledgers; preserves borrowed static/parameter payloads and denies late class-property APIs, iterator use and class initialization. Class/type descriptors, class-specific allocations, other globals, public provider adoption and restart/unload remain open.",
+  "campaigns": [
+    {
+      "name": "arm-qom-properties-final-matrix",
+      "cases": 24,
+      "negative": false,
+      "sourceInputs": 904,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "2234a8498220fd3d8e60b61fe3f4d99cba2f5dc9e851b81e1e6bde88fb90f1af",
+      "executableSha256": "57f96f11c2e8546fdaee23283bce4dc9ff75d431fa82ce9911f83d2f5fc5d6d9"
+    },
+    {
+      "name": "arm-qom-properties-final-fiber",
+      "cases": 24,
+      "negative": false,
+      "sourceInputs": 904,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "8312c97c6bfbaba464a279fa6e1acf1bb402abf3bc9e82c01e477e234cd96d69",
+      "executableSha256": "46984c646369dd8234c29b7cd81ad8853a22367ff5dc84978cffb2610288f04a"
+    },
+    {
+      "name": "arm-qom-properties-final-deep",
+      "cases": 24,
+      "negative": false,
+      "sourceInputs": 904,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "5e85f6c55e0efc4afe88ef6fcce0fdfed2bdd2a6df117ffab7d2f97e368964eb",
+      "executableSha256": "46fccb72515f7a9fb15b8f253935fd05e6947a22f4ec34556488c4bb30dab780"
+    },
+    {
+      "name": "arm-qom-properties-final-baseline",
+      "cases": 24,
+      "negative": false,
+      "sourceInputs": 877,
+      "compilationInputs": 749,
+      "objects": 459,
+      "sha256": "d0063458938b3198f760e219dd6fcdc670e18f44e406de65d86354a624ce8f02",
+      "executableSha256": "ca301ac01b0e27f445ae4be93b9b98e107612dcde799f43b0a81dbc0f82f123a"
+    },
+    {
+      "name": "arm-qom-properties-final-properties-ignore-unknown",
+      "cases": 2,
+      "negative": true,
+      "sourceInputs": 905,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "0ee0e6e06235f5fef2e7de4f5f3f88aa80faf0c6cd137aeb622c328269e64e47",
+      "executableSha256": "ccb2af0ad7a0aa298b6bbd8565960a228660f69c89d8f1c58863103b20380e47"
+    },
+    {
+      "name": "arm-qom-properties-final-properties-ignore-reader",
+      "cases": 2,
+      "negative": true,
+      "sourceInputs": 905,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "e2656a751fc74db128cbe3c146513277f69a3c9b6c24a25053ffac69e59c3038",
+      "executableSha256": "ec264298a7a726efaf96c7bf4b873badef5a944d0dc928ab377ba95fd18c67e0"
+    },
+    {
+      "name": "arm-qom-properties-final-properties-keep-tables",
+      "cases": 2,
+      "negative": true,
+      "sourceInputs": 905,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "ffb9240356aafcfd6dd704cbf4c1e2388750e3f20c56c1d903a3e212cfc7b7fd",
+      "executableSha256": "da041e778c267d5f4bf6f11e767552d0a9c792ef2a4f91178ee150a7aa061549"
+    },
+    {
+      "name": "arm-qom-properties-final-properties-keep-payloads",
+      "cases": 2,
+      "negative": true,
+      "sourceInputs": 905,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "23762c585eaa7cb45908a8bfba8bd86363e6331496d66bb5e509fe113812ed9c",
+      "executableSha256": "defe4ff93e12d28916fa710883bfc87799705869e6dac6d8b25b42886a5b7b3b"
+    },
+    {
+      "name": "arm-qom-properties-final-properties-free-borrowed",
+      "cases": 2,
+      "negative": true,
+      "sourceInputs": 905,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "7181e83de281318a97b757039d5a1ac7170deb7b21986fa5b2882e1f330beb2b",
+      "executableSha256": "5f60fd8b21597c8fa56dd7ee642a3c746ceeddc41cf15f8c085c3dcbee0529d8"
+    },
+    {
+      "name": "arm-qom-properties-final-properties-late-find",
+      "cases": 2,
+      "negative": true,
+      "sourceInputs": 904,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "0503d1c521b81209f24a82a5df8e8b34d6ef4b3b25e203c1d1f6c6ac4544bc7a",
+      "executableSha256": "ee71b126348ff8b63434507f0c63e33cb73d510bc846cf545e6445bfa9956e52"
+    },
+    {
+      "name": "arm-qom-properties-final-properties-late-add",
+      "cases": 2,
+      "negative": true,
+      "sourceInputs": 904,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "de1f0d56fdaa3e11038c0a7ccc586dca80b79f34ae98a0b9f9d0ed7f5bbee404",
+      "executableSha256": "407cf7ff3f47c8b5555addd4fe4e46cf8fd61f7c22b1141f13e32c83da901f1b"
+    },
+    {
+      "name": "arm-qom-properties-final-properties-late-iterator",
+      "cases": 2,
+      "negative": true,
+      "sourceInputs": 904,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "44c1434a2fdbafd61d60fd80b57f9d25746bbe412ed71fa11f95c7a79c0cac7c",
+      "executableSha256": "9e7a34f28243dbd30405ce54dae8de34c4668fa2a7ba7cad3d4e4ee3f64e7083"
+    },
+    {
+      "name": "arm-qom-properties-final-properties-late-class-init",
+      "cases": 2,
+      "negative": true,
+      "sourceInputs": 904,
+      "compilationInputs": 772,
+      "objects": 459,
+      "sha256": "95e5cc1339fba8811cbf61a15f95e39689fc02cb0d86222c67f5fb2f5cd0fa54",
+      "executableSha256": "7527accfe10afe7221f0502f7f8f60523a94d13ce59398616bdc35e9f431e7ee"
+    }
+  ],
+  "proofs": {
+    "matrix": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      }
+    ],
+    "fiber": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      }
+    ],
+    "deep": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 0,
+        "instancesDisposed": 303,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 1,
+        "instancesDisposed": 168,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 2,
+        "instancesDisposed": 168,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 3,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 4,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 5,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 6,
+        "instancesDisposed": 273,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 7,
+        "instancesDisposed": 273,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 8,
+        "instancesDisposed": 279,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 9,
+        "instancesDisposed": 279,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 10,
+        "instancesDisposed": 282,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 11,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 0,
+        "instancesDisposed": 303,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 1,
+        "instancesDisposed": 168,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 2,
+        "instancesDisposed": 168,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 3,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 4,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 5,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 6,
+        "instancesDisposed": 273,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 7,
+        "instancesDisposed": 273,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 8,
+        "instancesDisposed": 279,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 9,
+        "instancesDisposed": 279,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 10,
+        "instancesDisposed": 282,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 11,
+        "instancesDisposed": 175,
+        "mmio": [],
+        "classTablesReleased": 338,
+        "propertyObjectsFreed": 223,
+        "ownedPayloadsFreed": 80,
+        "borrowedPayloadsPreserved": 126,
+        "defaultValueFreed": true,
+        "perInstanceReleaseCalls": 0,
+        "fieldsNull": true,
+        "unknownRefused": true,
+        "activeVisitorRefused": true,
+        "lateVisitorRefused": true
+      }
+    ],
+    "baseline": [
+      {
+        "clock": "legacy",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "legacy",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 0,
+        "instancesDisposed": 174,
+        "mmio": [
+          [
+            0,
+            1,
+            3,
+            250
+          ],
+          [
+            0,
+            0,
+            4,
+            312
+          ],
+          [
+            2,
+            1,
+            3,
+            812
+          ],
+          [
+            2,
+            0,
+            4,
+            875
+          ]
+        ],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 1,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 2,
+        "instancesDisposed": 39,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 3,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 4,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 5,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 6,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 7,
+        "instancesDisposed": 144,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 8,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 9,
+        "instancesDisposed": 150,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 10,
+        "instancesDisposed": 153,
+        "mmio": [],
+        "typeInventoryOnly": true
+      },
+      {
+        "clock": "rational",
+        "failedBootstrap": 11,
+        "instancesDisposed": 46,
+        "mmio": [],
+        "typeInventoryOnly": true
+      }
+    ],
+    "properties-ignore-unknown": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "nativeAccepted": false
+      }
+    ],
+    "properties-ignore-reader": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "nativeAccepted": false
+      }
+    ],
+    "properties-keep-tables": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "nativeAccepted": false
+      }
+    ],
+    "properties-keep-payloads": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "nativeAccepted": false
+      }
+    ],
+    "properties-free-borrowed": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "nativeAccepted": false
+      }
+    ],
+    "properties-late-find": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "nativeAccepted": false
+      }
+    ],
+    "properties-late-add": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "nativeAccepted": false
+      }
+    ],
+    "properties-late-iterator": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "nativeAccepted": false
+      }
+    ],
+    "properties-late-class-init": [
+      {
+        "clock": "legacy",
+        "detected": true,
+        "nativeAccepted": false
+      },
+      {
+        "clock": "rational",
+        "detected": true,
+        "nativeAccepted": false
+      }
+    ]
+  },
+  "providerSha256": "f01df128d0162248af744ccee32f91fbf36f85c4aea23cd4eb694236e40290c2",
+  "preserved": {
+    "C:\\SourceCode\\LasecSimul\\engine\\integration\\qemu-static\\results\\2026-12-19-host-audio-full.json": "4ec46b3c1bf85cc80193c912c122ebcd429038f72d52824c023b0ee9499dbf9a",
+    "C:\\SourceCode\\LasecSimul\\engine\\build\\audit\\p5-host-audio-inventory.json": "1e020d03ee3cb1e5eb4e345e1aac33d0b4a329c1e2b1f0723fef6ac0a5bdbe56",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\qemu-system-arm.exe": "a54fd1f037582827a1270d430f227badc2e613e27af9a8ea89a417f05f9def58",
+    "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\out-module\\lqemu-arm.dll": "65242389c7bf77b16147864f2421512f52003da7c8fdbb382b383d316b9191c6",
+    "C:\\SourceCode\\LasecSimul\\core\\build\\Release\\lasecsimul-core.exe": "d6c82feb51659cd42ea49532f7b92b23f4b6befdcce0a7c3c6ec62a885f5f0a0"
+  },
+  "sourceArchives": [
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-matrix\\prebuild-sources.zip",
+      "sha256": "fc7a2fdbdc04262b5937b1040d3b9a65071d031881b09a7342792ddd90dac374",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-fiber\\prebuild-sources.zip",
+      "sha256": "9ab835a27eac97f56f6c75de4ad1b07fa8eca1dda75b49642bf8ee5a6b8ae026",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-deep\\prebuild-sources.zip",
+      "sha256": "2b407ddb88372f96a5abe539b426a773620dad9eec98ff4d3e96a69f4c95f12a",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-baseline\\prebuild-sources.zip",
+      "sha256": "e81e014d0784ada6bd2179199c2848d8d9ecb0cbfa43227aec8a4e6ab05e7c60",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-properties-ignore-unknown\\prebuild-sources.zip",
+      "sha256": "b561874aac26c7a3715adc2cde5ce971e89348596a75c4082f5aa97c2e557b5e",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-properties-ignore-reader\\prebuild-sources.zip",
+      "sha256": "fa361cbe85bd0263d3fdea8c2e7911d9dc9e706a4539a8cfeaca443f00345877",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-properties-keep-tables\\prebuild-sources.zip",
+      "sha256": "7b118c57551cdbeea7209f3886def9ec2c1516e5b37b7cda1fafcbc619153e84",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-properties-keep-payloads\\prebuild-sources.zip",
+      "sha256": "60e6ea69ffa92d81baa0abd1570facf6ff8f30713af2d2b145fcdfa456cf0363",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-properties-free-borrowed\\prebuild-sources.zip",
+      "sha256": "ad110d3292a3567128d1f8aab257c019f63b0c243378291893e95354b1ae64ab",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-properties-late-find\\prebuild-sources.zip",
+      "sha256": "74e83007b97334377a754bed933990f42707b2f054765d834c68ea1465d5a3b9",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-properties-late-add\\prebuild-sources.zip",
+      "sha256": "154f14175a676400e4b8bfabe5b8f654a199d88327235a7167f5dd7b8a25abe2",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-properties-late-iterator\\prebuild-sources.zip",
+      "sha256": "d46012f7ff647cc2b73e73d929c41e6cea66ddb27a9098663d255ba5a50c56a9",
+      "distributed": false
+    },
+    {
+      "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\arm-qom-properties-final-properties-late-class-init\\prebuild-sources.zip",
+      "sha256": "2c93786df7bab44f5ce30abaca04592ee29f7536229bfb25812b54404bcc4d34",
+      "distributed": false
+    }
+  ],
+  "compilationInputs": 1025,
+  "experimentsAccepted": false,
+  "evidence": {
+    "path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\claude\\s\\391208932423\\scratchpad\\q9\\2026-12-22-arm-qom-properties-evidence.zip",
+    "sha256": "4607ed620d55bd808e57e99e32684824f66ec0ddb0466697bd7b7f7fda16f8bf",
+    "members": 950
+  }
+}

@@ -41,8 +41,14 @@ static unsigned roots_shutdown_posts;
 #if LQ_QOM_TYPES
 #include "tcg-arm-qom-type-inventory-test.inc"
 #endif
+#if LQ_QOM_PROPERTIES
+#include "tcg-arm-qom-properties-test.inc"
+#endif
 void __wrap_g_free(void *pointer)
 {
+    #if LQ_QOM_PROPERTIES
+    properties_observe_free(pointer);
+    #endif
     #if LQ_QOM_ROOT_RETIRE
     qom_observe_free(pointer);
     #endif
@@ -81,6 +87,9 @@ static void roots_test_setup(LqTcgArmRuntime *runtime)
     instances_setup();
     #if LQ_QOM_TYPES
     types_setup();
+    #if LQ_QOM_PROPERTIES
+    properties_setup();
+    #endif
     #endif
     #endif
     Object *machine=OBJECT(current_machine);
@@ -130,6 +139,9 @@ static void roots_test_retry(LqTcgArmRuntime *runtime,int status)
     #if LQ_QOM_INSTANCES
     else if(status==-EBUSY && state.qom.closed && !state.instances.closed){instances_retry(&state);}
     #endif
+    #if LQ_QOM_PROPERTIES
+    else if(status==-EBUSY && state.instances.closed && !state.types.properties_closed){properties_retry(&state);}
+    #endif
     bql_unlock();
 }
 int main(int argc,char **argv)
@@ -152,7 +164,11 @@ int main(int argc,char **argv)
     #if LQ_QOM_INSTANCES
     instances_complete();
     #if LQ_QOM_TYPES
+    #if LQ_QOM_PROPERTIES
+    properties_complete();
+    #else
     types_complete();
+    #endif
     #endif
     #endif
     #if LQ_ROOTS_CALLER_FIBER

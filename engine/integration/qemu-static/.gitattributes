@@ -32,3 +32,6 @@ analyze_tcg_qom_instances.py text eol=lf
 qom-type-ledger.inc text eol=lf
 tcg-arm-qom-type-inventory-test.inc text eol=lf
 analyze_tcg_qom_types.py text eol=lf
+qom-class-properties-retire.inc text eol=lf
+tcg-arm-qom-properties-test.inc text eol=lf
+analyze_tcg_qom_properties.py text eol=lf

@@ -28,3 +28,4 @@
 2026-12-22-arm-qom-roots-* -text whitespace=cr-at-eol
 2026-12-22-arm-qom-instances-* -text whitespace=cr-at-eol
 2026-12-22-arm-qom-types-* -text whitespace=cr-at-eol
+2026-12-22-arm-qom-properties-* -text whitespace=cr-at-eol

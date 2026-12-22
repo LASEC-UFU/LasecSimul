@@ -1,5 +1,63 @@
 # 85. LQEMU: registro das etapas (desde 2026-12-17)
 
+## Etapas 4/8: retirada das propriedades de classe QOM (22/12/2026)
+
+**[C]** `--retire-qom-properties` integra a retirada ao close real, após
+o encerramento das instâncias. Primeiro valida a posse de todos os
+payloads. Dados desconhecidos recusam o fechamento e preservam o destino.
+Depois fecha a admissão, retira as tabelas das classes, retorna suas
+referências GLib e libera somente os wrappers registrados como próprios.
+Os registros de posse também são liberados. O recibo imutável conserva
+os totais anteriores e os descartes; repetir o close preserva o resultado.
+
+**[C/M]** A classificação de dados emprestados ocorre nas fábricas de
+origem, por identidade da propriedade, permitindo payloads compartilhados.
+Abrange as definições qdev/legacy, ponteiros uint8/16/32/64 e descritores
+estáticos de parâmetros. O primeiro ensaio em execução revelou **25**
+destes últimos: **19** de throttle-group, **3** de iothread e **3** de
+event-loop-base. São estruturas estáticas que descrevem parâmetros e
+seus offsets. Esse ensaio recusado é preservado como descoberta; a
+classificação foi adicionada aos três caminhos de origem.
+
+**[M]** No perfil com a classe abstrata de prova, são retornadas as
+referências de **338 tabelas**, com liberação observada de **223 objetos
+de propriedade**, **80 wrappers próprios** e um valor padrão QObject.
+Os **126 payloads emprestados** permanecem preservados, incluindo duas
+propriedades que compartilham o mesmo dado. Os campos `class->properties`
+ficam nulos. A fixture observa chamadas reais de liberação e confirma
+zero chamadas ao callback destinado à liberação de dados de instâncias.
+
+**[C/M]** A operação exige dono original, BQL, instâncias encerradas e
+quiescência de leitores/mutações de tipos, classes e propriedades. Uma
+visita ativa impede o descarte. O contrato exige devolver referências
+extras das tabelas e encerrar os usos de propriedades/iteradores antes
+do close. Busca, adição, uso de iterador antigo e inicialização de classe
+tardios encontram a admissão encerrada antes de acessar as tabelas
+retiradas. Consultas diagnósticas posteriores usam o recibo ou recusam a
+visita, conforme a API.
+
+**[M] Evidência:** `2026-12-22-arm-qom-properties-campaign.json` e seu
+`-evidence.zip`, em `engine/integration/qemu-static/results`, auditam
+**114 casos**: 72 com retirada integrada, 24 da base de inventário e
+18 detecções negativas. As 11 falhas de realização são cobertas nos dois
+relógios, no chamador comum/já em fibra e na árvore profunda. Os nove
+controles exercitam dados desconhecidos, visitante ativo, retenção de
+tabelas/wrappers, tentativa de liberar dado emprestado e quatro acessos
+tardios. O positivo principal congela **904 entradas**, recompila **19
+unidades** com `-Werror` e liga **459 objetos explícitos**. A auditoria
+confere fontes, dependências, objetos, arquivos estáticos/membros thin,
+executáveis e logs; mantém **250/312/812/875 ns** nos acessos MMIO e zero
+execução guest nas falhas. Provedor e cinco artefatos protegidos seguem
+inalterados. Campanhas independentes executam em paralelo; cada matriz
+reutiliza seu build em 24 processos. O Git recebe fontes próprias e
+evidência textual compactada, sem novos executáveis ou DLLs.
+
+**Limites:** classes, descritores de tipos, interfaces e alocações
+específicas de cada classe continuam vivos. Seus acessos/caches, demais
+registros globais, adoção na DLL pública e reinício/unload permanecem
+pendentes. Este avanço não conclui as etapas 0–11 nem altera os fatores
+de velocidade e os timestamps virtuais exigidos pelo plano.
+
 ## Etapas 4/8: posse dos descritores e propriedades de classe QOM (22/12/2026)
 
 **[C]** O modo privado `--inventory-qom-types` integra o inventário ao
