@@ -12,6 +12,7 @@
 #include "lqemu/cpu_clock.h"
 
 namespace lasecsimul::mcu::lqemu {
+class CheckedCpuService;
 
 /** Core-side owner of an experimental checked CPU. Construction copies the
  * library path, model and descriptor; start loads/creates on the simulation
@@ -29,6 +30,8 @@ public:
     };
     CheckedCpuSession(const std::filesystem::path& library,const std::string& model,
                       std::span<const uint8_t> descriptor,Callbacks callbacks);
+    // Explicit optional service path; service.start must complete first.
+    CheckedCpuSession(std::shared_ptr<CheckedCpuService>,uint32_t core,Callbacks);
     ~CheckedCpuSession();
     CheckedCpuSession(const CheckedCpuSession&)=delete;
     CheckedCpuSession& operator=(const CheckedCpuSession&)=delete;

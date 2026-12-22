@@ -52,3 +52,7 @@ Recomenda-se experimentar primeiro duas sessões sequenciais e duas instâncias 
 - **Desenvolver:** backend/SoC Xtensa Light, decisão AVR, perfis F411/SAM/ATmega, periféricos ausentes, embalagem e aceite global.
 
 Camadas adicionais precisam justificar custo: preferir tabelas C e interfaces existentes a um novo framework universal de plugins. Versões de ABI e bits de capacidade devem permitir diferenças reais entre famílias sem uma chamada por instrução.
+
+## Avanço implementado em R01
+
+O [serviço público experimental](SERVICO_PUBLICO_CORE_R01.md) materializa módulo fixado com sessões reutilizáveis e um ou dois cores M4 no processo. A API opcional e o host real do Core foram exercitados; o caminho legado permanece disponível. Isso resolve uma fronteira de propriedade e acesso, sem aprovar timers, clocks, Scheduler/circuito ou outras ISAs. O serviço continua único e terminal; não é autorização para reinicializar registries globais.

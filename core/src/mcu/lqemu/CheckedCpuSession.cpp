@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CheckedCpuSession.hpp"
+#include "CheckedCpuService.hpp"
 #include <chrono>
 #include <cerrno>
 #include <cstdio>
@@ -29,6 +30,8 @@ struct CheckedCpuSession::State {
     std::thread::id owner;
     bool attempted=false;
     mutable std::mutex requests;
+    std::shared_ptr<CheckedCpuService> service;
+    uint32_t core=0;
 };
 CheckedCpuSession::CheckedCpuSession(const std::filesystem::path& library,const std::string& model,
                                    std::span<const uint8_t> descriptor,Callbacks callbacks)
@@ -40,10 +43,22 @@ CheckedCpuSession::CheckedCpuSession(const std::filesystem::path& library,const 
     m_state->model=model;
     m_state->descriptor.assign(descriptor.begin(),descriptor.end());
 }
+CheckedCpuSession::CheckedCpuSession(std::shared_ptr<CheckedCpuService> service,uint32_t core,Callbacks callbacks)
+    :m_state(std::make_shared<State>())
+{
+    if(!service || !callbacks.read || !callbacks.write)throw std::invalid_argument("checked service session requires a service and callbacks");
+    m_state->service=std::move(service);m_state->core=core;m_state->callbacks=std::move(callbacks);
+}
 int CheckedCpuSession::start()
 {
     if(m_state->attempted)return m_state->owner==std::this_thread::get_id()?-EALREADY:-EPERM;
     m_state->owner=std::this_thread::get_id();m_state->attempted=true;
+    if(m_state->service) {
+        LqCpuHost host{m_state.get(),readHost,writeHost};LqCpu *created=nullptr;const LqCpuEngineChecked *api=nullptr;
+        const int status=m_state->service->openCore(m_state->core,&host,&created,&api);if(status)return status;
+        m_state->api=api;{std::lock_guard lock(m_state->requests);m_state->cpu=created;}
+        return api->start(created);
+    }
 #ifdef _WIN32
     // QEMU's module constructors attach an RCU reader to the loading thread.
     // Bootstrap detaches that same thread before creating the IO/CPU owners.

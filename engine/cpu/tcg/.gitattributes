@@ -2,6 +2,14 @@
 arm_instance.c text eol=lf
 arm_instance.h text eol=lf
 arm_session.h text eol=lf
+arm_core.c text eol=lf
+arm_runtime.c text eol=lf
+arm_engine.c text eol=lf
+arm_service.h text eol=lf
+arm_service.inc text eol=lf
+arm_service_cpu.inc text eol=lf
+arm_address_space.inc text eol=lf
+arm_retire_tcg.inc text eol=lf
 runtime_spaces.h text eol=lf
 runtime_machine.h text eol=lf
 runtime_reset.h text eol=lf

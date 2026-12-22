@@ -178,3 +178,5 @@ const LqCpuEngineChecked lq_cpu_engine_tcg_arm_checked={
     .breakpoint=engine_break,.watchpoint=engine_watch,.invalidate=engine_invalidate,
     .save=engine_save,.load=engine_load,.idle=engine_idle,
 };
+
+#include "arm_service_cpu.inc"

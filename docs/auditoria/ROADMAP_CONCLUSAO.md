@@ -37,3 +37,7 @@ R02 pode avançar em paralelo ao experimento de R01. R06/R07/R08 podem ser paral
 Escopo assinado por placa/capacidade, API publicada e sem dependência de tipos internos QEMU, ciclo de sessão suportado e testado, package reproduzível, notices revisados, corpus de firmware e limites de fidelidade visíveis. Para cada taxa, mostrar resultado real; capacidade insuficiente é um estado suportado, erro temporal silencioso não é. Desempenho não tem meta universal de 3x em qualquer PC/carga.
 
 As estimativas da auditoria principal referem-se apenas a piloto delimitado. Não existe base honesta para um prazo total das sete plataformas com fidelidade aberta. Reestimar após R01/R03/R06/R07; registrar capacidade da equipe, corpus e riscos restantes.
+
+## Progresso posterior: serviço público/Core
+
+A [entrega parcial R01](SERVICO_PUBLICO_CORE_R01.md) implementou a capacidade de serviço opcional, o bootstrap próprio e o host de baixo nível no Core. Reconstrução nativa completa, 390 sessões lógicas GCC/MSVC, ABI para um e dois cores e regressões do caminho legado passaram. R01 continua aberto para Scheduler/tempo, falhas parciais, corpus e lifecycle; R03–R10 mantêm seus gates. Este marco não encerra a auditoria, não aprova novos chips e não mede a vazão de IRQ 100 kHz ou fatores/Livre.

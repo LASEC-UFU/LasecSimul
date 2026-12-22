@@ -22,6 +22,7 @@
 #include "arm_core_chip.h"
 #include "runtime_shutdown.h"
 #include "runtime_empty.h"
+#include "arm_service.h"
 
 #define REQUEST_CLOSED (UINT64_C(1)<<63)
 struct LqTcgArmRuntime {
@@ -113,6 +114,7 @@ static void WINAPI runtime_fiber(void *opaque)
 }
 int lq_tcg_arm_runtime_exec(CPUState *cpu)
 {
+    if(lq_tcg_arm_service_active())return lq_tcg_arm_service_exec(cpu);
     LqTcgArmRuntime *r=active_runtime;
     if(!r)return tcg_cpu_exec(cpu);
     /* Only bootstrap/stop drive the native RR fiber. Guest execution belongs
@@ -217,3 +219,5 @@ int lq_tcg_arm_runtime_close(LqTcgArmRuntime **slot)
     }
     g_free(r->image);g_free(r);*slot=NULL;return 0;
 }
+
+#include "arm_service.inc"

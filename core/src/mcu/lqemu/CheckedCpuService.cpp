@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "CheckedCpuService.hpp"
+#include <cerrno>
+#include <chrono>
+#include <cstdio>
+#include <limits>
+#include <mutex>
+#include <stdexcept>
+#include <thread>
+#include <utility>
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+namespace lasecsimul::mcu::lqemu {
+struct CheckedCpuService::State {
+    std::filesystem::path library;std::vector<Core> cores;
+    const LqCpuServiceApi *api=nullptr;LqCpuService *service=nullptr;void *module=nullptr;
+    std::thread::id owner;bool attempted=false,ready=false,terminal=false;
+};
+CheckedCpuService::CheckedCpuService(const std::filesystem::path& library,std::vector<Core> cores):m_state(std::make_shared<State>())
+{
+    if(cores.empty() || cores.size()>std::numeric_limits<uint32_t>::max())throw std::invalid_argument("checked service needs core profiles");
+    for(const auto& core:cores)if(core.model.empty() || core.descriptor.empty())throw std::invalid_argument("checked service has an empty profile");
+    m_state->library=std::filesystem::absolute(library);m_state->cores=std::move(cores);
+}
+int CheckedCpuService::start()
+{
+    auto& s=*m_state;
+    if(s.attempted && s.owner!=std::this_thread::get_id())return -EPERM;
+    if(s.terminal)return -EBUSY;
+    if(s.ready)return -EALREADY;
+    if(!s.attempted) {
+        s.owner=std::this_thread::get_id();s.attempted=true;
+#ifdef _WIN32
+        auto module=LoadLibraryExW(s.library.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+        if(!module)throw std::runtime_error("checked service library load failed: "+std::to_string(GetLastError()));
+        s.module=module;
+        using Lookup=const LqCpuServiceApi*(*)(const char*,uint32_t);
+        auto lookup=reinterpret_cast<Lookup>(GetProcAddress(module,"lq_cpu_service_api"));
+        auto api=lookup?lookup("tcg-arm",LQ_CPU_SERVICE_API_VERSION):nullptr;
+        const uint32_t required=LQ_CPU_SERVICE_REUSABLE_SESSIONS|LQ_CPU_SERVICE_SERIAL_OWNER;
+        if(!api || api->api_version!=LQ_CPU_SERVICE_API_VERSION || api->struct_size<sizeof(LqCpuServiceApi) ||
+           (api->flags&required)!=required || !(api->supported_cpu_ops&LQ_CPU_SERVICE_BASIC_OPS) ||
+           s.cores.size()>api->max_cores || !api->create || !api->start || !api->open || !api->close || !api->cpu)
+            throw std::runtime_error("checked service capability is missing or incompatible");
+        auto cpu=api->cpu;
+        if(cpu->api_version!=LQ_CPU_CHECKED_API_VERSION || !cpu->start || !cpu->close || !cpu->reset || !cpu->map ||
+           !cpu->run || !cpu->request_exit || !cpu->cycles || !cpu->set_irq || !cpu->get_reg || !cpu->set_reg ||
+           !cpu->debug_access || !cpu->breakpoint || !cpu->watchpoint || !cpu->invalidate || !cpu->save || !cpu->load || !cpu->idle)
+            throw std::runtime_error("checked service CPU table is incomplete");
+        s.api=api;std::vector<LqCpuCreateInfo> profiles;profiles.reserve(s.cores.size());
+        for(const auto& core:s.cores)profiles.push_back({LQ_CPU_CHECKED_API_VERSION,core.model.c_str(),core.descriptor.data(),core.descriptor.size()});
+        LqCpuServiceInfo info{LQ_CPU_SERVICE_API_VERSION,static_cast<uint32_t>(profiles.size()),profiles.data()};
+        const int status=api->create(&info,&s.service);if(status)return status;
+#else
+        throw std::runtime_error("checked native service is currently Windows-only");
+#endif
+    }
+    if(!s.service)return -EBUSY;
+    const int status=s.api->start(s.service);if(!status)s.ready=true;return status;
+}
+int CheckedCpuService::openCore(uint32_t index,const LqCpuHost* host,LqCpu** out,const LqCpuEngineChecked** table)
+{
+    auto& s=*m_state;
+    if(!out || !table || index>=s.cores.size())return -EINVAL;
+    if(s.attempted && s.owner!=std::this_thread::get_id())return -EPERM;
+    if(!s.ready || !s.service || s.terminal)return -EBUSY;
+    LqCpu *created=nullptr;const int status=s.api->open(s.service,index,host,&created);
+    if(!status){*out=created;*table=s.api->cpu;}return status;
+}
+int CheckedCpuService::close()
+{
+    auto& s=*m_state;
+    if(s.attempted && s.owner!=std::this_thread::get_id())return -EPERM;
+    if(!s.service)return 0;
+    const int status=s.api->close(&s.service);
+    if(!status){s.ready=false;s.terminal=true;}return status;
+}
+bool CheckedCpuService::closed() const{return !m_state->service;}
+uint32_t CheckedCpuService::flags() const{return m_state->api?m_state->api->flags:0;}
+uint64_t CheckedCpuService::supportedOperations() const{return m_state->api?m_state->api->supported_cpu_ops:0;}
+CheckedCpuService::~CheckedCpuService()
+{
+    if(closed())return;
+    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);int status=0;
+    do {
+        status=close();if(!status)return;
+        if(status!=-EAGAIN && status!=-EBUSY)break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }while(std::chrono::steady_clock::now()<deadline);
+    std::fprintf(stderr,"checked service cleanup quarantined: status=%d\n",status);
+    static auto* mutex=new std::mutex;static auto* retained=new std::vector<std::shared_ptr<State>>;
+    std::lock_guard lock(*mutex);retained->push_back(std::move(m_state));
+}
+}

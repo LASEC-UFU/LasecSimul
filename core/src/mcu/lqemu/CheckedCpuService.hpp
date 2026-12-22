@@ -1,0 +1,32 @@
+#pragma once
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <vector>
+#include "lqemu/cpu_service.h"
+namespace lasecsimul::mcu::lqemu {
+class CheckedCpuSession;
+/** Optional persistent native service. start/close and session operations run
+ * on one simulation owner. Construction copies plans; no guest or DLL load.
+ * start and close may return EAGAIN and retain all resources. CPU sessions
+ * hold a shared reference; service close refuses live sessions. Modules stay
+ * loaded; unsupported partial cleanup is quarantined, never force-freed. */
+class CheckedCpuService final {
+public:
+    struct Core {std::string model;std::vector<uint8_t> descriptor;};
+    CheckedCpuService(const std::filesystem::path&,std::vector<Core>);
+    ~CheckedCpuService();
+    CheckedCpuService(const CheckedCpuService&)=delete;
+    CheckedCpuService& operator=(const CheckedCpuService&)=delete;
+    int start();
+    int close();
+    bool closed() const;
+    uint32_t flags() const;
+    uint64_t supportedOperations() const;
+private:
+    friend class CheckedCpuSession;
+    struct State;std::shared_ptr<State> m_state;
+    int openCore(uint32_t,const LqCpuHost*,LqCpu**,const LqCpuEngineChecked**);
+};
+}

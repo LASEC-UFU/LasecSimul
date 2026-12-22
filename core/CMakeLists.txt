@@ -166,7 +166,7 @@ set(CORE_SOURCES
 )
 
 add_executable(lasecsimul-core ${CORE_SOURCES})
-add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp
+add_library(lqemu_checked_host STATIC src/mcu/lqemu/CheckedCpuSession.cpp src/mcu/lqemu/CheckedCpuService.cpp
     src/mcu/lqemu/CheckedCpuScheduler.cpp src/mcu/lqemu/McuComponentChecked.cpp
     src/mcu/lqemu/SessionChecked.cpp src/mcu/lqemu/CheckedFirmwareLoader.cpp
     src/mcu/lqemu/CheckedMemoryBus.cpp
@@ -207,6 +207,12 @@ if(WIN32)
     add_executable(checked_cpu_driver_test test/core/mcu/CheckedCpuDriverTest.cpp)
     target_include_directories(checked_cpu_driver_test PRIVATE include src)
     target_link_libraries(checked_cpu_driver_test PRIVATE lqemu_checked_host checked_scheduler_runtime)
+    add_executable(checked_cpu_service_test test/core/mcu/CheckedCpuServiceTest.cpp)
+    target_include_directories(checked_cpu_service_test PRIVATE include src)
+    target_link_libraries(checked_cpu_service_test PRIVATE lqemu_checked_host)
+    if(MINGW)
+        target_link_options(checked_cpu_service_test PRIVATE -municode)
+    endif()
     add_executable(checked_cpu_frequency_test test/core/mcu/CheckedCpuFrequencyTest.cpp)
     target_include_directories(checked_cpu_frequency_test PRIVATE include src)
     target_link_libraries(checked_cpu_frequency_test PRIVATE lqemu_checked_host checked_scheduler_runtime)

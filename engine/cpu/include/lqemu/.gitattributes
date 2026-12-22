@@ -1,0 +1,5 @@
+.gitattributes text eol=lf
+cpu.h text eol=lf
+cpu_checked.h text eol=lf
+cpu_clock.h text eol=lf
+cpu_service.h text eol=lf

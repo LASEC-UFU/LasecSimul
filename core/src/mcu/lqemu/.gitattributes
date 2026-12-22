@@ -1,0 +1,5 @@
+.gitattributes text eol=lf
+CheckedCpuSession.cpp text eol=lf
+CheckedCpuSession.hpp text eol=lf
+CheckedCpuService.cpp text eol=lf
+CheckedCpuService.hpp text eol=lf

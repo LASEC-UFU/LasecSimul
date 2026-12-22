@@ -3,6 +3,7 @@
 #include "arm_retire_tcg.h"
 #include "lqemu/rcu-lifecycle.h"
 #include "sysemu/cpus.h"
+#include "arm_service.h"
 
 static void lq_tcg_retired_count_tb(void *pointer, uint32_t hash, void *opaque)
 {
@@ -15,7 +16,7 @@ int lq_tcg_retired_tb_flush(CPUState *cpu)
     if (!lqemu_inproc_vcpu_exited() || current_cpu || cpu->running || !cpu->stopped ||
         !cpu_work_list_empty(cpu) || cpu->as || cpu->cpu_ases || cpu->cpu_ases_count)
         return -EBUSY;
-    if (!tcg_enabled() || first_cpu != cpu || CPU_NEXT(cpu)) return -ENOTSUP;
+    if (!tcg_enabled() || ((first_cpu != cpu || CPU_NEXT(cpu)) && !lq_tcg_arm_service_terminal(cpu))) return -ENOTSUP;
     unsigned entries_before = 0, entries_after = 0;
     qht_iter(&tb_ctx.htable, lq_tcg_retired_count_tb, &entries_before);
     uint32_t before = qatomic_read(&tb_ctx.tb_flush_count);

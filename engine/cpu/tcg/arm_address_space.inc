@@ -2,6 +2,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "arm_address_space.h"
 #include "sysemu/cpus.h"
+#include "arm_service.h"
 
 static void lq_tcg_as_complete(LqTcgAsRetirement *receipt)
 {
@@ -19,7 +20,7 @@ int lq_tcg_as_retire(CPUState *cpu, MemoryRegion *root, LqTcgAsRetirement *recei
     if (current_cpu != cpu || !qemu_cpu_is_self(cpu)) return -EPERM;
     if (qatomic_read(&receipt->state) || qatomic_read(&cpu->running) || !cpu_work_list_empty(cpu))
         return -EBUSY;
-    if (!tcg_enabled() || first_cpu != cpu || CPU_NEXT(cpu) || cpu->num_ases != 1 ||
+    if (!tcg_enabled() || ((first_cpu != cpu || CPU_NEXT(cpu)) && !lq_tcg_arm_service_as_owner(cpu)) || cpu->num_ases != 1 ||
         cpu->cpu_ases_count != 1 || !cpu->cpu_ases || !cpu->as) return -ENOTSUP;
     CPUAddressSpace *slot = &cpu->cpu_ases[0];
     if (slot->cpu != cpu || slot->as != cpu->as || slot->as->root != root ||
