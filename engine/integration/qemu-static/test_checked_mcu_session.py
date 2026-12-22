@@ -1,7 +1,7 @@
 """Freeze and exercise the checked backend through the complete Core session.
 SPDX-License-Identifier: GPL-3.0-or-later
 """
-import argparse,hashlib,json,os,shutil,subprocess,zipfile
+import argparse,hashlib,json,os,shutil,subprocess,time,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
@@ -96,7 +96,7 @@ def main():
     object_roots=[a.build/(target+'.dir')/'Release' for target in ['lasecsimul_test_common','lqemu_checked_host','checked_scheduler_runtime',*targets]]
     before={str(p.resolve()):sha(p) for folder in object_roots for p in folder.rglob('*.obj')}
     (dist/'prebuild-objects.json').write_text(json.dumps(before,indent=2))
-    commands=[['cmake','-S',str(ROOT/'core'),'-B',str(a.build)],['cmake','--build',str(a.build),'--config','Release','--parallel','2','--target',*targets]]
+    commands=[['cmake','-S',str(ROOT/'core'),'-B',str(a.build),'-DLASECSIMUL_CHECKED_CAMPAIGN_TARGETS='+';'.join(targets)],['cmake','--build',str(a.build),'--config','Release','--parallel','2','--target','checked_mcu_campaign']]
     if a.stm32_gpio:
         firmware=dist/'gpio.elf'
         commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_gpio_core.S'),'-o',str(firmware)])
@@ -147,7 +147,7 @@ def main():
         etr_descriptor=dist/'etr-profile.lqchip';etr_firmware={}
         commands.insert(0,[str(Path(os.sys.executable)),str(ROOT/'engine/tools/compile_chip.py'),str(ROOT/'engine/chips/stm32f405-etr.xml'),'--format','3','--output',str(etr_descriptor)])
         configs=(('mode2',0x4000,8,True,[]),('div2',0x5000,8,True,[]),('div4',0x6000,8,True,[]),('div8',0x7000,8,True,[]),('filter',0x4300,8,True,[]),('inverted',0xc000,8,True,[]),('mode1',0x77,8,True,[]),('reset',0x74,64,False,[]),('gated',0x75,64,False,[]),('trigger',0x76,64,False,['-DTRIGGER_START=1']),('clear',0,1,False,['-DCLEAR_OUTPUT=1']),('clear-center',0,1,False,['-DCLEAR_OUTPUT=1','-DCENTER_OUTPUT=1']),('mixed-gated',0x4065,64,True,[]),('mixed-reset',0x4064,64,True,[]),('mixed-trigger',0x4066,64,True,['-DTRIGGER_START=1']),('priority',0x4067,64,True,[]))
-        for mode,smcr,irq,external,extra in (*configs,('ambiguous',0x4000,8,True,['-DAMBIGUOUS=1'])):
+        for mode,smcr,irq,external,extra in (*configs,('binding',0,0,False,['-DBINDING=1']),('ambiguous',0x4000,8,True,['-DAMBIGUOUS=1'])):
             etr_firmware[mode]=dist/('etr-'+mode+'.elf')
             commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-DETR_SMCR='+str(smcr),'-DIRQ_MASK='+str(irq),*(['-DEXTERNAL_COUNT=1'] if external else []),*extra,'-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_etr_core.S'),'-o',str(etr_firmware[mode])])
     if a.stm32_linked:
@@ -157,8 +157,11 @@ def main():
         for mode,mms,sms,extra in (*configs,('bad-itr',2,7,['-DBAD_ITR=1'])):
             link_firmware[mode]=dist/('link-'+mode+'.elf')
             commands.insert(0,[str(compiler),'-mcpu=cortex-m4','-mthumb','-nostdlib','-DMASTER_MMS='+str(mms),'-DSLAVE_SMS='+str(sms),*extra,'-Wl,--build-id=none,-Ttext=0x08000000,-e,reset',str(ROOT/'engine/tests/fixtures/st_link_core.S'),'-o',str(link_firmware[mode])])
+    build_durations=[]
     for i,command in enumerate(commands):
+        started=time.monotonic_ns()
         with (dist/f'build-{i}.log').open('wb') as log:r=subprocess.run(command,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
+        build_durations.append(time.monotonic_ns()-started)
         assert not r.returncode,('build',i)
     executables={}
     for name in targets:
@@ -304,7 +307,7 @@ def main():
     for name,digest in protected.items():assert sha(name)==digest,name
     assert sha(dll)==lib['dllSha256']
     result=dict(passed=all(r['passed'] for r in runs),runs=runs,sourceBindings=manifest,executables=executables,
-                buildCommands=commands,sourceZipSha256=sha(dist/'prebuild-sources.zip'),preserved=protected,
+                buildCommands=commands,buildDurationsNs=build_durations,sourceZipSha256=sha(dist/'prebuild-sources.zip'),preserved=protected,
                 dll=str(dll),dllSha256=sha(dll),smoke=a.smoke,files=a.files,
                 fileFixtures={k:str(v) if isinstance(v,Path) else v for k,v in file_cases.items()} if file_cases else None,objects=after,
                 unchangedObjects={p:d for p,d in before.items() if after.get(p)==d},

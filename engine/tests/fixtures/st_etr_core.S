@@ -33,6 +33,27 @@ reset:
     movs r0, #0x2a
 #endif
     str r0, [r7]
+#ifdef BINDING
+    /* Stopped PWM starts high. Enabling clear must sample the already-high
+     * ETR and publish low at this same virtual instant, without a CPU tick. */
+    movs r0, #5
+    str r0, [r6, #44]
+    movs r0, #2
+    str r0, [r6, #60]
+    movs r0, #0x60
+    str r0, [r6, #28]
+    movs r0, #1
+    str r0, [r6, #20]
+    ldr r0, =0x100
+    str r0, [r6, #32]
+    movs r0, #0xe0
+    str r0, [r6, #28]
+    movs r0, #0x55
+    str r0, [r5, #24]
+binding_idle:
+    wfi
+    b binding_idle
+#endif
     ldr r0, =0x0100
     str r0, [r6, #24]            /* TI2 control, ETR is independent */
 #ifdef CLEAR_OUTPUT

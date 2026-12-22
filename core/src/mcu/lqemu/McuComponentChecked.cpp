@@ -130,7 +130,11 @@ public:
     void acceptInputs(uint64_t at) override {
         if(!running() || m_inputFailure)return;
         try{
-            if(m_inputs->acceptInputs(at))m_owner.scheduleWakeupsForAllModules(at,true);
+            if(m_inputs->acceptInputs(at)){
+                if(m_owner.refreshPinStatesLocked())
+                    m_owner.m_scheduler.dirtySet().insert(m_owner.m_componentIndex);
+                m_owner.scheduleWakeupsForAllModules(at,true);
+            }
         }catch(...){
             m_inputFailure=std::current_exception();m_failed.store(true,std::memory_order_release);
             try{std::rethrow_exception(m_inputFailure);}catch(const std::exception& e){append(std::string("checked accepted inputs failed: ")+e.what());}catch(...){append("checked accepted inputs failed");}

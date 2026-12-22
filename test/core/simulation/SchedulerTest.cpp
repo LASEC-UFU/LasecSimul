@@ -1185,6 +1185,7 @@ void testSettledTimersWaitForAcceptedPublishedState() {
         committed=to;return Scheduler::TimeStepDecision{true,0,true};
     });
     scheduler.setStableStepCallback([&](uint64_t at){published=at;publishedBoard=board;});
+    scheduler.setAcceptedInputsCallback([&](uint64_t at){assert(committed==at);});
     auto first=Scheduler::makeSettledTimer([&]{
         assert(rejected==1 && committed==25 && published==25 && publishedBoard==1 && called++==0);
         board=2;scheduler.markDirty(0);
@@ -1242,7 +1243,44 @@ void testStopCancelsPendingOwnerTaskPromises() {
     try{pending.get();}catch(const std::future_error& e){broken=e.code()==std::make_error_code(std::future_errc::broken_promise);}
     assert(broken);std::printf("OWNER_TASK stopCancelsPending=1 brokenPromise=1\n");
 }
+void testAcceptedInputsSettleBeforePublication() {
+    unsigned model=0, electrical=0, samples=0, publications=0;
+    Scheduler* self=nullptr;
+    Scheduler scheduler(1,[&]{electrical=model;self->dirtySet().clear();return false;});self=&scheduler;
+    scheduler.setAcceptedInputsCallback([&](uint64_t at){
+        assert(at==0 || at==10);
+        // Two coupled models need multiple accepted electrical snapshots.
+        const unsigned target=at==0?2:4;
+        if(electrical<target){model=electrical+1;scheduler.dirtySet().insert(0);}
+    });
+    scheduler.setStableStepCallback([&](uint64_t at){
+        assert(electrical==(at==0?2:4));++publications;
+    });
+    scheduler.markDirty(0);scheduler.runUntil(0);assert(electrical==2 && publications==1);
+    auto sample=Scheduler::makeSettledTimer([&]{assert(electrical==4 && publications>=2);++samples;});
+    scheduler.setTimer(sample,10,LockstepSync::Quiet,1);scheduler.runUntil(10);
+    assert(samples==1);
+    std::printf("ACCEPTED_INPUTS initial=1 feedback=1 sameTimestamp=1 publicationAfterSettle=1\n");
+}
+void testAcceptedInputsNonconvergenceWithholdsPublication() {
+    Scheduler* self=nullptr;unsigned published=0,sampled=0,calls=0;
+    Scheduler scheduler(1,[&]{self->dirtySet().clear();return false;});self=&scheduler;
+    scheduler.setMaxNonLinearIterations(3);
+    scheduler.setAcceptedInputsCallback([&](uint64_t){++calls;scheduler.dirtySet().insert(0);});
+    scheduler.setStableStepCallback([&](uint64_t){++published;});
+    auto sample=Scheduler::makeSettledTimer([&]{++sampled;});
+    scheduler.setTimer(sample,0,LockstepSync::Quiet,1);scheduler.markDirty(0);
+    // Pause through the command drain after the bounded reconciliation failed.
+    scheduler.setCommandDrainCallback([&]{if(calls>=4)scheduler.pause();});
+    scheduler.runUntil(0);assert(!published && !sampled && calls==4);
+    assert(scheduler.pendingEventCount()==1);
+    scheduler.setAcceptedInputsCallback({});scheduler.setCommandDrainCallback({});
+    scheduler.resume();scheduler.runUntil(0);assert(published && sampled==1);
+    std::printf("ACCEPTED_INPUTS nonconvergent=bounded publicationWithheld=1 sampleRetained=1\n");
+}
 int main() {
+    testAcceptedInputsSettleBeforePublication();
+    testAcceptedInputsNonconvergenceWithholdsPublication();
     testOwnerTasksRunPausedUnlockedAndPropagateErrors();
     testStopCancelsPendingOwnerTaskPromises();
     testSettledTimersWaitForAcceptedPublishedState();

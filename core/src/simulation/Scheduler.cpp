@@ -286,6 +286,23 @@ uint64_t Scheduler::refreshConsumerAdvanceLimit() {
     return value;
 }
 
+void Scheduler::reconcileAcceptedInputsLocked(std::unique_lock<std::mutex>& lock) {
+    if (!m_acceptedInputs || !m_lastSettleConverged) return;
+    const size_t limit = m_maxNonLinearIterations.load(std::memory_order_relaxed);
+    size_t rounds = 0;
+    while (m_lastSettleConverged) {
+        if (m_stopRequested.load(std::memory_order_acquire) ||
+            m_paused.load(std::memory_order_acquire)) return;
+        m_acceptedInputs(m_nowNs);
+        mergePendingDirtyLocked();
+        if (m_dirty.empty()) return;
+        // Preserve dirty work and withhold publication on a feedback loop.
+        if (limit && rounds >= limit) { m_lastSettleConverged = false; return; }
+        ++rounds;
+        settleUntilStableLocked(lock);
+    }
+}
+
 void Scheduler::runUntil(uint64_t targetTimeNs) {
     // O callback só roda no caminho síncrono. A worker de start() já o executou antes de publicar
     // m_running=true, garantindo que um novo plano nunca seja publicado durante RUN.
@@ -293,6 +310,7 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
     if (m_artifact.service) m_artifact.service();
     std::unique_lock<std::mutex> lock(m_mutex);
     const bool initialWork = settleUntilStableLocked(lock);
+    if (initialWork) reconcileAcceptedInputsLocked(lock);
     if (initialWork && m_lastSettleConverged && m_stableStep) m_stableStep(m_nowNs);
 
     const bool tracing = mcu::diag::traceEnabled(); // LASECSIMUL_MCU_CONSUMER_TRACE=1, ver ConsumerTrace.hpp
@@ -452,6 +470,7 @@ void Scheduler::runUntil(uint64_t targetTimeNs) {
         // aceito (FPGA/GHDL). Assente esse trabalho antes de publicar o stable step/telemetria;
         // quando o commit não marcou nada dirty, o caminho custa apenas a checagem da fila vazia.
         if (accepted) tracedSettle(settleDurationAccumNs);
+        if (accepted) reconcileAcceptedInputsLocked(lock);
         if (accepted && m_lastSettleConverged && m_stableStep) m_stableStep(m_nowNs);
         // A CPU/sample timer may inspect only the accepted, published state.
         // Do not remove it on rejection/nonconvergence/pause. One callback

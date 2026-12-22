@@ -101,7 +101,7 @@ static void cold(std::span<const uint8_t> descriptor){
 
 int wmain(int argc,wchar_t** argv){
     try{
-        CHECK(argc==7);const std::wstring mode=argv[6];const bool stop=mode==L"stop",ambiguous=mode==L"ambiguous";const uint64_t origin=std::stoull(argv[5]);
+        CHECK(argc==7);const std::wstring mode=argv[6];const bool stop=mode==L"stop",ambiguous=mode==L"ambiguous",binding=mode==L"binding";const uint64_t origin=std::stoull(argv[5]);
         const char* clockMode=std::getenv("LASECSIMUL_LQEMU_CLOCK");const bool unsupported=!clockMode || std::string(clockMode)!="rational";
         mcu::CheckedFirmwareFile options;options.library=argv[1];options.descriptor=argv[2];options.firmware=argv[3];auto image=mcu::loadCheckedFirmwareFile(options);cold(image.descriptor);
         Trace trace;auto adapter=std::make_unique<AdapterProbe>(image.descriptor,trace);auto* probe=adapter.get();uint8_t* ram=nullptr;std::weak_ptr<void> lease;
@@ -109,7 +109,7 @@ int wmain(int argc,wchar_t** argv){
         auto word=[&](unsigned at){uint32_t v;std::memcpy(&v,ram+at,4);return v;};
         plugins::GlobalPluginCache cache;session::SimulationSession session(cache);std::array<components::FixedVolt*,2> sources{};
         session.components().registerFactory("slave",[&](const ComponentParams&){return std::make_unique<mcu::McuComponent>(std::move(adapter),session.scheduler());});
-        for(unsigned i=0;i<2;++i)session.components().registerFactory(i?"b":"a",[&,i](const ComponentParams&){auto v=std::make_unique<components::FixedVolt>(Pin{"p"},0,true);sources[i]=v.get();return v;});
+        for(unsigned i=0;i<2;++i)session.components().registerFactory(i?"b":"a",[&,i](const ComponentParams&){auto v=std::make_unique<components::FixedVolt>(Pin{"p"},binding && i==0?3.3:0,true);sources[i]=v.get();return v;});
         session.components().registerFactory("r",[](const ComponentParams&){return std::make_unique<components::Resistor>(std::array<Pin,2>{Pin{"p"},Pin{"n"}},1000);});
         session.components().registerFactory("g",[](const ComponentParams&){return std::make_unique<components::Ground>(Pin{"p"});});
         const auto chip=session.addComponent("slave",{});const std::array<uint32_t,2> sourceIndices={session.addComponent("a",{}),session.addComponent("b",{})};
@@ -126,9 +126,11 @@ int wmain(int argc,wchar_t** argv){
         bool refused=false;try{session.loadCheckedMcuFirmware(chip,std::move(image));}catch(const std::runtime_error&){refused=true;}
         if(unsupported){CHECK(refused);session.stopSimulation();CHECK(lease.expired());std::cout<<"Checked STM32 ETR: startup=unsupported leases=retired\n";return 0;}CHECK(!refused);
         auto edge=[&](uint64_t at,unsigned source,bool high){session.scheduler().scheduleAt(origin+at,[&,source,high]{sources[source]->setVoltage(high?3.3:0);session.scheduler().markDirty(sourceIndices[source]);});};
-        edge(6003,0,true);edge(6013,0,false);
-        for(unsigned i=0;i<16;++i){edge(8003+i*3000,0,true);edge(9253+i*3000,0,false);}
-        for(unsigned i=0;i<3;++i){edge(11017+i*18000,1,true);edge(20017+i*18000,1,false);}
+        if(!binding){
+            edge(6003,0,true);edge(6013,0,false);
+            for(unsigned i=0;i<16;++i){edge(8003+i*3000,0,true);edge(9253+i*3000,0,false);}
+            for(unsigned i=0;i<3;++i){edge(11017+i*18000,1,true);edge(20017+i*18000,1,false);}
+        }
         session.scheduler().setTimer(sampler,origin,simulation::LockstepSync::Quiet,++sampleVersion);
         session.scheduler().scheduleAt(origin+(stop?5000:80000),[&]{session.scheduler().pause();});session.scheduler().resume();
         const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(30);
@@ -139,6 +141,15 @@ int wmain(int argc,wchar_t** argv){
         session.scheduler().submitOwnerTask([&]{
             if(ambiguous){CHECK(!component->firmwareRunning());CHECK(component->qemuLogs().find("ambiguous timer TI input pads")!=std::string::npos);return;}
             if(!component->firmwareRunning())throw std::runtime_error(component->qemuLogs());
+            if(binding){
+                CHECK(word(24)==0x55 && trace.edges.size()==2 && trace.edges[0].second==1 && trace.edges[1].second==0);
+                uint64_t clearAt=UINT64_MAX;
+                for(const auto& w:trace.writes)if(w.kind==1 && w.index==2 && w.offset==28 && w.value==0xe0)clearAt=w.at;
+                CHECK(clearAt!=UINT64_MAX && trace.edges[0].first<clearAt);
+                CHECK(trace.edges[1].first>=clearAt && trace.edges[1].first-clearAt<=1);
+                std::cout<<"bindingClear="<<clearAt-origin<<" bindingHigh="<<trace.edges[0].first-origin<<" bindingLow="<<trace.edges[1].first-origin<<" granularityNs=1\n";
+                return;
+            }
             std::cout<<"etrRam=";for(unsigned i=0;i<256;++i)std::cout<<word(i*4)<<",";std::cout<<"\n";
             CHECK(word(24)==0x55 && word(16)==0x5a && word(12)==1 && word(0)>0 && word(0)<=48 && trace.irqs.size()==word(0)*2);
             for(unsigned i=0;i<word(0);++i)CHECK(word(44+i*16)==44);

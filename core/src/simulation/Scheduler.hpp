@@ -185,6 +185,10 @@ public:
         m_commitTimeStep = std::move(commit);
     }
     void setStableStepCallback(StableStepFn callback) { m_stableStep = std::move(callback); }
+    /** Reconcile models against accepted electrical inputs before publishing.
+     * Runs under the Scheduler mutex; may insert into dirtySet(), never call a CPU.
+     * Repeated after settling resulting outputs until the coupled system is quiet. */
+    void setAcceptedInputsCallback(StableStepFn callback) { m_acceptedInputs = std::move(callback); }
     /** Chamado pela worker, com m_mutex, quando ela vai parar de avançar (pausa, nada a fazer, fim): o que o
      * cliente deixou para publicar depois (ver SimulationSession::publishSnapshot) sai aqui. */
     void setRestCallback(std::function<void()> callback) { m_rest = std::move(callback); }
@@ -500,6 +504,7 @@ private:
         m_nowSnapshotNs.store(timeNs, std::memory_order_release);
     }
     bool settleUntilStableLocked(std::unique_lock<std::mutex>& lock);
+    void reconcileAcceptedInputsLocked(std::unique_lock<std::mutex>& lock);
     /** Incorpora marcações feitas pelo caminho não bloqueante de markDirty(). Requer m_mutex. */
     bool mergePendingDirtyLocked();
 
@@ -522,6 +527,7 @@ private:
     TimeStepBeginFn m_beginTimeStep;
     TimeStepCommitFn m_commitTimeStep;
     StableStepFn m_stableStep;
+    StableStepFn m_acceptedInputs;
     std::function<void()> m_rest;
     CommandDrainFn m_commandDrain;
     CommandPendingFn m_commandPending;

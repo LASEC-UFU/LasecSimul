@@ -329,6 +329,10 @@ SimulationSession::SimulationSession(plugins::GlobalPluginCache& globalCache, si
             return {accept, maximumError, integrating};
         });
     m_scheduler.setStableStepCallback([this](uint64_t timestampNs) { onStableStepUnlocked(timestampNs); });
+    m_scheduler.setAcceptedInputsCallback([this](uint64_t timestampNs) {
+        for(uint32_t index:m_mcuComponentIndices)
+            static_cast<mcu::McuComponent*>(m_componentInstances[index].get())->acceptCheckedInputs(timestampNs);
+    });
     m_seriesResolver = [this](const simulation::SeriesChannelRequest& channel) -> std::optional<simulation::SignalSlotHandle> {
         try {
             return m_runtimeState.signals.output(signalPortBlockId(channel.componentIndex, channel.port));
@@ -1382,8 +1386,6 @@ void SimulationSession::publishElectricalSensorsToSignalUnlocked() {
 
 void SimulationSession::onStableStepUnlocked(uint64_t timestampNs) {
     m_runtimeState.virtualTimeNs = timestampNs;
-    for(uint32_t index:m_mcuComponentIndices)
-        static_cast<mcu::McuComponent*>(m_componentInstances[index].get())->acceptCheckedInputs(timestampNs);
     for(uint32_t index:m_oscilloscopeIndices)
         static_cast<components::Oscope*>(m_componentInstances[index].get())->sampleAcceptedAt(timestampNs);
     publishElectricalSensorsToSignalUnlocked();

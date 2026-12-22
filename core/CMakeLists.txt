@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
 project(LasecSimulCore VERSION 0.1.0 LANGUAGES C CXX)
 
+# Populated by the immutable checked campaign runner. One dependency graph
+# lets MSBuild share common objects and compile independent tests in parallel.
+set(LASECSIMUL_CHECKED_CAMPAIGN_TARGETS "" CACHE STRING "Checked campaign test targets")
+
 set_source_files_properties(
     src/app/CoreApplication.cpp
     PROPERTIES COMPILE_DEFINITIONS LASECSIMUL_CORE_VERSION="${PROJECT_VERSION}"
@@ -3057,4 +3061,13 @@ if(_lasecsimul_assert_errors)
     message(FATAL_ERROR
         "Teste usa assert() sem '#undef NDEBUG' antes de <assert.h>; em Release ele não "
         "verificaria nada:${_lasecsimul_assert_errors}")
+endif()
+
+if(LASECSIMUL_CHECKED_CAMPAIGN_TARGETS)
+    foreach(_checked_target IN LISTS LASECSIMUL_CHECKED_CAMPAIGN_TARGETS)
+        if(NOT TARGET ${_checked_target})
+            message(FATAL_ERROR "Unknown checked campaign target: ${_checked_target}")
+        endif()
+    endforeach()
+    add_custom_target(checked_mcu_campaign DEPENDS ${LASECSIMUL_CHECKED_CAMPAIGN_TARGETS})
 endif()

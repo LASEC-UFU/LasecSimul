@@ -11003,3 +11003,58 @@ MSM, captura TRC, aceitação física das latências de sincronização, fase de
 ETPS, demais periféricos, DMA, reset completo, catálogo/UI e segundo chip
 continuam pendentes. Também seguem abertos lifecycle/fila, licenças e vazão
 sustentada. Esta integração não encerra a etapa 9 nem o aceite global de 3x.
+
+## Etapas 6/7/9: entradas aceitas antes da publicação elétrica (21/12/2026)
+
+**[C]** A leitura dos pads aceitos estava dentro da publicação do stable step.
+Um modelo próprio podia alterar sua saída nesse callback, depois da solução
+elétrica, sem atualizar o cache de pinos do MCU. Instrumentos e consumidores
+podiam observar a solução anterior até uma fronteira posterior da CPU.
+Esta é uma lacuna identificada no código; não há medição anterior/posterior
+da latência com o mesmo novo firmware, nem conclusão sobre a regressão de IRQ.
+
+O Scheduler agora possui uma fase opcional para reconciliar as entradas
+aceitas, depois do commit e da convergência elétrica e antes dos instrumentos
+e dos timers de CPU/amostragem. Se o modelo mudar uma saída, o MCU atualiza
+seus pinos e marca o circuito para nova solução **no mesmo timestamp**.
+O Scheduler repete a leitura e a solução para componentes acoplados, limitado
+pelo teto de iterações não lineares. Sem convergência, retém o trabalho e a
+amostra pendente e não publica a solução provisória. Passos rejeitados não
+entregam entradas aos modelos. A fase não executa chamadas da CPU nativa.
+Pinos isolados mantêm o mecanismo existente de atualização visual diferida.
+
+**[M]** A campanha final passou **886 casos**: as 874 regressões e 12 novos
+casos com ETR inicialmente alto e TIM2 parado em PWM. O firmware habilita
+OC3CE depois de estabelecer a saída alta. A borda de subida foi observada
+em **1.375 ns**, e a habilitação do clear e a borda de descida ocorreram
+em **1.500 ns**, com amostragem de **1 ns**. Os resultados normalizados
+coincidem em **1/1,5/2/2,5/3/Livre**, nas origens **0/1234 ns**.
+Os testes do Scheduler também cobrem a solução inicial, realimentação com
+várias rodadas, recusa de passo, bloqueio de publicação sem convergência e
+retenção/retomada da amostra.
+
+A auditoria conferiu **53 modos** com os oráculos independentes anteriores
+de PWM, captura, centro alinhado, TI slave/encoder, ETR e ITR/TRGO, além do
+novo caso de clear. O pacote
+`2026-12-21-arm-core-accepted-inputs-{campaign.json,evidence.zip}` retém
+**1.762 casos**: a primeira rodada de 874, a final de 886 e duas recusas
+corretas da DLL histórica sem API de clock. A DLL candidata, suas fontes
+vinculadas e os cinco artefatos protegidos mantêm os hashes anteriores.
+As fontes completas congeladas permanecem locais; o pacote contém apenas
+metadados, logs e os scripts de auditoria/oráculos.
+
+Para acelerar as próximas integrações, o runner configura um único alvo
+`checked_mcu_campaign`, composto exatamente pelos testes selecionados.
+Isso permite ao MSBuild percorrer um só grafo e compilar testes independentes
+em paralelo, reutilizando os objetos comuns. O runner registra a duração
+de cada comando. Nesta rodada incremental, foram congeladas **912 entradas**,
+reutilizados **130 objetos**, e o build levou **52,41 s**, além de **10,58 s**
+de configuração. Esses números não constituem comparação de builds idênticos
+nem benchmark da velocidade de simulação.
+
+A mudança atende à precisão temporal exigida em todas as velocidades e
+atua no Scheduler comum do Core. O ensaio elétrico novo cobre STM32; o aceite
+completo de gráficos e cenários mistos MCU/FPGA/CLP continua pendente.
+Demais periféricos, DMA, reset completo, catálogo/UI, segundo chip, licenças,
+lifecycle/fila e vazão sustentada continuam abertos. As etapas 0–11 e o
+objetivo global de 3x ainda não estão concluídos.
