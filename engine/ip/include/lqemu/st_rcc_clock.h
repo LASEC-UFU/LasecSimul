@@ -8,12 +8,14 @@ extern "C" {
 #endif
 typedef struct LqStRccRate {uint64_t num,den;} LqStRccRate;
 typedef struct LqStRccRates {LqStRccRate sysclk,hclk,pclk1,pclk2,apb1_timer,apb2_timer,pll48;} LqStRccRates;
+enum {LQ_ST_RCC_PROFILE_F4=0,LQ_ST_RCC_PROFILE_F411=1};
 /* All-zero limits preserve the original F405 profile. Custom limits are
  * supplied as one complete descriptor-backed set, including zero fixed bits. */
 typedef struct LqStRccClockConfig {
     uint32_t hsi_hz,hse_hz,hsi_start_ns,hse_start_ns,pll_lock_ns;
     uint32_t sysclk_max_hz,hclk_max_hz,pclk1_max_hz,pclk2_max_hz;
     uint32_t pll_n_min,gpio_mask,ahb1_fixed_bits;
+    uint32_t profile; /* zero retains the original F405/F401 bus/VCO envelope */
 } LqStRccClockConfig;
 typedef struct LqStRccClock {
     LqStRcc gates;LqStRccClockConfig config;

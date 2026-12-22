@@ -5,3 +5,6 @@ CheckedCpuServiceIdleTest.cpp text eol=lf
 CheckedMcuGroupTest.cpp text eol=lf
 CheckedMcuGroupBoard.hpp text eol=lf
 CheckedF411Test.cpp text eol=lf
+CheckedStm32HalTest.cpp text eol=lf
+CheckedStm32HalTrace.hpp text eol=lf
+CheckedF411HalTest.cpp text eol=lf

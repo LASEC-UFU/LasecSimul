@@ -323,7 +323,7 @@ public:
 class Adapter:public IMcuAdapter,public CheckedIrqSource,public CheckedClockSource,public CheckedAcceptedInputs {
     std::string m_name;std::vector<Port> m_ports;std::vector<MemoryRegion> m_regions;std::vector<PinMapping> m_pins;
     bool m_withExti,m_withRcc;Block m_syscfg,m_exti,m_rcc;std::array<uint32_t,7> m_irqs{};mutable std::weak_ptr<Signals> m_signals;
-    bool m_controls=false;Block m_flash,m_power,m_rccAlias;LqStClockControlConfig m_controlConfig{};
+    bool m_controls=false;Block m_flash,m_power,m_rccAlias;LqStClockControlConfig m_controlConfig{};std::string m_controlVersion;
     bool m_dynamic;LqStRccClockConfig m_clockConfig{};uint32_t m_clockIrq=0;mutable std::weak_ptr<ClockSignals> m_clockSignals;
     uint32_t m_fixedGpioMask=0x1ff,m_fixedAhbBits=1u<<20;
     std::vector<std::array<uint32_t,3>> m_linkTargets;std::vector<LqStTimerRoute> m_timerLinks;
@@ -372,15 +372,16 @@ public:
                     std::map<std::string,uint32_t> params;
                     for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_PARAMETER);++j){const auto* a=lq_chip_record(&view,LQ_CHIP_PARAMETER,j);
                         if(lq_chip_word(a,0)==i && !params.emplace(lq_chip_string(&view,lq_chip_word(a,1)),lq_chip_word(a,2)).second)throw std::runtime_error("duplicate RCC clock parameter");}
-                    if((params.size()!=3 && params.size()!=10) || !params.contains("hsi-start-ns") || !params.contains("hse-start-ns") || !params.contains("pll-lock-ns"))throw std::runtime_error("missing RCC readiness parameters");
+                    if((params.size()!=3 && params.size()!=10 && params.size()!=11) || !params.contains("hsi-start-ns") || !params.contains("hse-start-ns") || !params.contains("pll-lock-ns"))throw std::runtime_error("missing RCC readiness parameters");
                     uint32_t hse=0;for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_CLOCK);++j){const auto* c=lq_chip_record(&view,LQ_CHIP_CLOCK,j);
                         if(std::string_view(lq_chip_string(&view,lq_chip_word(c,0)))=="HSE")hse=lq_chip_word(c,2);}
                     m_clockConfig={16000000,hse,params.at("hsi-start-ns"),params.at("hse-start-ns"),params.at("pll-lock-ns"),0,0,0,0,0,0,0};
-                    if(params.size()==10){
+                    if(params.size()>=10){
                         for(const auto* key:{"sysclk-max-hz","hclk-max-hz","pclk1-max-hz","pclk2-max-hz","pll-n-min","gpio-mask","ahb1-fixed-bits"})if(!params.contains(key))throw std::runtime_error("incomplete RCC limits");
                         m_clockConfig.sysclk_max_hz=params.at("sysclk-max-hz");m_clockConfig.hclk_max_hz=params.at("hclk-max-hz");
                         m_clockConfig.pclk1_max_hz=params.at("pclk1-max-hz");m_clockConfig.pclk2_max_hz=params.at("pclk2-max-hz");
                         m_clockConfig.pll_n_min=params.at("pll-n-min");m_clockConfig.gpio_mask=params.at("gpio-mask");m_clockConfig.ahb1_fixed_bits=params.at("ahb1-fixed-bits");
+                        if(params.size()==11){if(!params.contains("clock-profile"))throw std::runtime_error("missing RCC clock profile");m_clockConfig.profile=params.at("clock-profile");}
                         if(!m_clockConfig.sysclk_max_hz)throw std::runtime_error("empty explicit RCC limits");
                     }
                     LqStRccClock check{};if(!lq_st_rcc_clock_init(&check,m_clockConfig))throw std::runtime_error("invalid RCC nominal clock parameters");
@@ -395,7 +396,10 @@ public:
         }
         for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PERIPHERAL);++i){const auto* r=lq_chip_record(&view,LQ_CHIP_PERIPHERAL,i);
             const std::string_view ip=lq_chip_string(&view,lq_chip_word(r,1));if(ip!="st-flash-clock" && ip!="st-pwr-clock")continue;
-            if(!m_dynamic || std::string_view(lq_chip_string(&view,lq_chip_word(r,2)))!="f401")throw std::runtime_error("FLASH/PWR requires supported checked RCC profile");
+            const std::string_view version=lq_chip_string(&view,lq_chip_word(r,2));const bool f411=version=="f411";
+            if(!m_dynamic || (version!="f401" && !f411))throw std::runtime_error("FLASH/PWR requires supported checked RCC profile");
+            if(f411!=(m_clockConfig.profile==LQ_ST_RCC_PROFILE_F411))throw std::runtime_error("FLASH/PWR and RCC profiles differ");
+            if(!m_controlVersion.empty() && m_controlVersion!=version)throw std::runtime_error("FLASH/PWR profile versions differ");m_controlVersion=version;
             const bool power=ip=="st-pwr-clock";auto& b=power?m_power:m_flash;
             if(b.size)throw std::runtime_error("duplicate FLASH/PWR clock control");
             b={lq_chip_word(r,3),lq_chip_word(r,4)};
@@ -404,7 +408,8 @@ public:
             std::map<std::string,uint32_t> p;for(uint32_t j=0;j<lq_chip_count(&view,LQ_CHIP_PARAMETER);++j){const auto* a=lq_chip_record(&view,LQ_CHIP_PARAMETER,j);if(lq_chip_word(a,0)==i && !p.emplace(lq_chip_string(&view,lq_chip_word(a,1)),lq_chip_word(a,2)).second)throw std::runtime_error("duplicate FLASH/PWR parameter");}
             const auto* bus=lq_chip_record(&view,LQ_CHIP_CLOCK,lq_chip_word(r,5));
             if(!bus || std::string_view(lq_chip_string(&view,lq_chip_word(bus,0)))!=(power?"APB1":"AHB"))throw std::runtime_error("invalid FLASH/PWR clock bus");
-            if(power){if(p.size()!=3 || !p.contains("rcc-apb1-bit") || p.at("rcc-apb1-bit")!=28 || !p.contains("scale2-max-hz") || !p.contains("scale3-max-hz"))throw std::runtime_error("invalid PWR clock parameters");m_controlConfig.scale2_hz=p.at("scale2-max-hz");m_controlConfig.scale3_hz=p.at("scale3-max-hz");}
+            if(power){if(p.size()!=(f411?4u:3u) || !p.contains("rcc-apb1-bit") || p.at("rcc-apb1-bit")!=28 || !p.contains("scale2-max-hz") || !p.contains("scale3-max-hz") || (f411 && !p.contains("scale1-max-hz")))throw std::runtime_error("invalid PWR clock parameters");
+                m_controlConfig.scale2_hz=p.at("scale2-max-hz");m_controlConfig.scale3_hz=p.at("scale3-max-hz");if(f411){m_controlConfig.scale1_hz=p.at("scale1-max-hz");if(!m_controlConfig.scale1_hz)throw std::runtime_error("missing F411 scale 1 limit");}}
             else{if(p.size()!=2 || !p.contains("vdd-mv") || p.at("vdd-mv")!=3300 || !p.contains("flash-step-hz"))throw std::runtime_error("invalid FLASH clock parameters");m_controlConfig.flash_step_hz=p.at("flash-step-hz");}
             m_regions.push_back({b.base,uint64_t(b.base)+b.size-1,power?ModuleKind::Power:ModuleKind::Flash,0});
         }

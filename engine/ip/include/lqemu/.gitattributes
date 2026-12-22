@@ -1,2 +1,4 @@
 .gitattributes text eol=lf
 st_rcc.h text eol=lf
+st_clock_control.h text eol=lf
+st_rcc_clock.h text eol=lf

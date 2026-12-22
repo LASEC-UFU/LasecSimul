@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- RM0383 / DS10314 3.3V clock-control slice. HSE is an explicit 25 MHz input.
+     Readiness delays are nominal integration parameters, not silicon timing. -->
+<chip version="1" name="stm32f411ce-hal-clock-profile" extends="stm32f411ce.xml">
+  <clocks><clock name="HSE" reset-hz="25000000"/></clocks>
+  <peripherals>
+    <peripheral name="RCC" ip="st-rcc" version="f4" base="0x40023800" size="0x400" clock="AHB">
+      <parameter name="hsi-start-ns" value="500"/>
+      <parameter name="hse-start-ns" value="1000"/>
+      <parameter name="pll-lock-ns" value="2000"/>
+      <parameter name="sysclk-max-hz" value="100000000"/>
+      <parameter name="hclk-max-hz" value="100000000"/>
+      <parameter name="pclk1-max-hz" value="50000000"/>
+      <parameter name="pclk2-max-hz" value="100000000"/>
+      <parameter name="pll-n-min" value="50"/>
+      <parameter name="gpio-mask" value="0x87"/>
+      <parameter name="ahb1-fixed-bits" value="0"/>
+      <parameter name="clock-profile" value="1"/>
+      <irq name="ready" line="5"/>
+    </peripheral>
+    <peripheral name="FLASH_IF" ip="st-flash-clock" version="f411" base="0x40023c00" size="0x400" clock="AHB">
+      <parameter name="vdd-mv" value="3300"/>
+      <parameter name="flash-step-hz" value="30000000"/>
+    </peripheral>
+    <peripheral name="PWR" ip="st-pwr-clock" version="f411" base="0x40007000" size="0x400" clock="APB1">
+      <parameter name="rcc-apb1-bit" value="28"/>
+      <parameter name="scale1-max-hz" value="100000000"/>
+      <parameter name="scale2-max-hz" value="84000000"/>
+      <parameter name="scale3-max-hz" value="64000000"/>
+    </peripheral>
+    <peripheral name="RCC_CR_BITBAND" ip="arm-bitband-rcc-cr" version="v1" base="0x42470000" size="0x80" clock="AHB">
+      <parameter name="target" value="0x40023800"/>
+    </peripheral>
+  </peripherals>
+</chip>

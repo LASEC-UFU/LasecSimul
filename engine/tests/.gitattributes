@@ -4,3 +4,5 @@ run_checked_lifecycle.py text eol=lf
 cpu_service_dll_client.c text eol=lf
 cpu_service_time_client.c text eol=lf
 st_rcc_test.c text eol=lf
+st_clock_control_test.c text eol=lf
+st_rcc_limits_test.c text eol=lf

@@ -21,7 +21,7 @@ static bool pll(const LqStRccClock *r,LqStRccRate *output,LqStRccRate *usb){
     const uint64_t input=(r->pllcfgr&PLL_SRC)?r->config.hse_hz:r->config.hsi_hz;
     if(m<2 || n<r->config.pll_n_min || n>432 || q<2 || input<1000000ULL*m || input>2000000ULL*m)return false;
     const uint64_t vco=input*n;
-    if(vco<192000000ULL*m || vco>432000000ULL*m)return false;
+    if(vco<(r->config.profile==LQ_ST_RCC_PROFILE_F411?100000000ULL:192000000ULL)*m || vco>432000000ULL*m)return false;
     *output=rate(vco,(uint64_t)m*p);*usb=rate(vco,(uint64_t)m*q);return maximum(*output,r->config.sysclk_max_hz);
 }
 bool lq_st_rcc_clock_rates(const LqStRccClock *r,LqStRccRates *out){
@@ -41,10 +41,13 @@ bool lq_st_rcc_clock_rates(const LqStRccClock *r,LqStRccRates *out){
 }
 bool lq_st_rcc_clock_init(LqStRccClock *r,LqStRccClockConfig c){
     if(!r || c.hsi_hz!=16000000 || c.hse_hz<4000000 || c.hse_hz>26000000 || !c.hsi_start_ns || !c.hse_start_ns || !c.pll_lock_ns)return false;
-    const bool custom=c.sysclk_max_hz || c.hclk_max_hz || c.pclk1_max_hz || c.pclk2_max_hz || c.pll_n_min || c.gpio_mask || c.ahb1_fixed_bits;
+    if(c.profile>LQ_ST_RCC_PROFILE_F411)return false;
+    const bool f411=c.profile==LQ_ST_RCC_PROFILE_F411;
+    const bool custom=c.sysclk_max_hz || c.hclk_max_hz || c.pclk1_max_hz || c.pclk2_max_hz || c.pll_n_min || c.gpio_mask || c.ahb1_fixed_bits || c.profile;
     if(!custom){c.sysclk_max_hz=c.hclk_max_hz=168000000;c.pclk1_max_hz=42000000;c.pclk2_max_hz=84000000;c.pll_n_min=50;c.gpio_mask=0x1ff;c.ahb1_fixed_bits=1u<<20;}
-    if(c.sysclk_max_hz<16000000 || c.sysclk_max_hz>168000000 || c.hclk_max_hz<16000000 || c.hclk_max_hz>c.sysclk_max_hz ||
-       c.pclk1_max_hz<16000000 || c.pclk1_max_hz>42000000 || c.pclk1_max_hz>c.pclk2_max_hz || c.pclk2_max_hz>84000000 || c.pclk2_max_hz>c.hclk_max_hz ||
+    if(c.sysclk_max_hz<16000000 || c.sysclk_max_hz>(f411?100000000u:168000000u) || c.hclk_max_hz<16000000 || c.hclk_max_hz>c.sysclk_max_hz ||
+       c.pclk1_max_hz<16000000 || c.pclk1_max_hz>(f411?50000000u:42000000u) || c.pclk1_max_hz>c.pclk2_max_hz || c.pclk2_max_hz>(f411?100000000u:84000000u) || c.pclk2_max_hz>c.hclk_max_hz ||
+       (f411 && c.ahb1_fixed_bits) ||
        c.pll_n_min<50 || c.pll_n_min>432 || !c.gpio_mask || (c.gpio_mask&~0x1ffu) || (c.ahb1_fixed_bits&~(1u<<20)))return false;
     LqStRccClock value={0};value.config=c;value.cr=0x83;value.pllcfgr=0x24003010;
     value.hsi_due=value.hse_due=value.pll_due=UINT64_MAX;if(!lq_st_rcc_init(&value.gates,c.hsi_hz))return false;value.gates.ahb1enr=c.ahb1_fixed_bits;*r=value;return true;

@@ -8,7 +8,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-typedef struct LqStClockControlConfig {uint32_t flash_step_hz,scale2_hz,scale3_hz;} LqStClockControlConfig;
+/* scale1_hz=0 preserves the F401 subset and rejects VOS=3. */
+typedef struct LqStClockControlConfig {uint32_t flash_step_hz,scale2_hz,scale3_hz,scale1_hz;} LqStClockControlConfig;
 typedef struct LqStClockControl {
     LqStClockControlConfig config;uint32_t flash_acr,pwr_cr;
     uint64_t hclk_num,hclk_den;bool pwr_gate,pwr_reset,pll_on;

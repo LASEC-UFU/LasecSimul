@@ -54,6 +54,29 @@ int main(void){
         memset(&r,0xa5,sizeof(r));const LqStRccClock before=r;
         CHECK(!lq_st_rcc_clock_init(&r,bad) && !memcmp(&r,&before,sizeof(r)));
     }
-    printf("RCC limits: checks=%u failures=%u PLL=enumerated APB=matrix gates=descriptor refusal=atomic\n",checks,failures);
+    const LqStRccClockConfig f411={16000000,25000000,500,1000,2000,100000000,100000000,50000000,100000000,50,0x87,0,LQ_ST_RCC_PROFILE_F411};
+    for(unsigned m=2;m<=63;++m)for(unsigned n=50;n<=432;++n)for(unsigned p=0;p<4;++p){
+        CHECK(lq_st_rcc_clock_init(&r,f411));
+        CHECK(plan(&r,4,m|(n<<6)|(p<<16)|(1u<<22)|(4u<<24)));
+        const uint64_t vco=25000000ULL*n;
+        const bool valid=25000000ULL>=1000000ULL*m && 25000000ULL<=2000000ULL*m &&
+            vco>=100000000ULL*m && vco<=432000000ULL*m && vco<=100000000ULL*m*2*(p+1);
+        CHECK(plan(&r,0,0x01010083)==valid);
+    }
+    for(unsigned a=0;a<16;++a)for(unsigned b=0;b<8;++b)for(unsigned c=0;c<8;++c){
+        CHECK(lq_st_rcc_clock_init(&r,f411));r.pllcfgr=25u|(200u<<6)|(1u<<22)|(4u<<24);r.cr|=0x03030000;
+        r.cfgr=10u|(a<<4)|(b<<10)|(c<<13);LqStRccRates rates;
+        const bool valid=100000000ULL<=50000000ULL*ahb[a]*apb[b];
+        CHECK(lq_st_rcc_clock_rates(&r,&rates)==valid);
+        if(valid){CHECK(rates.sysclk.num==100000000 && rates.sysclk.den==1);
+            CHECK(rates.pclk1.num*ahb[a]*apb[b]==100000000ULL*rates.pclk1.den);
+            CHECK(rates.pclk2.num*ahb[a]*apb[c]==100000000ULL*rates.pclk2.den);}
+    }
+    for(unsigned i=0;i<6;++i){LqStRccClockConfig bad=f411;
+        switch(i){case 0:bad.profile=2;break;case 1:bad.sysclk_max_hz=100000001;break;case 2:bad.pclk1_max_hz=50000001;break;
+            case 3:bad.pclk2_max_hz=100000001;break;case 4:bad.ahb1_fixed_bits=1u<<20;break;default:bad.profile=0;break;}
+        memset(&r,0xa5,sizeof(r));const LqStRccClock before=r;CHECK(!lq_st_rcc_clock_init(&r,bad) && !memcmp(&r,&before,sizeof(r)));
+    }
+    printf("RCC limits: checks=%u failures=%u PLL=enumerated APB=matrix gates=descriptor refusal=atomic F411=100MHz\n",checks,failures);
     return failures?1:0;
 }

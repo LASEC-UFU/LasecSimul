@@ -63,3 +63,7 @@ test_service_mcu_group.py text eol=lf
 collect_service_mcu_group.py text eol=lf
 test_f411_slice.py text eol=lf
 collect_f411_slice.py text eol=lf
+test_f411_hal.py text eol=lf
+build_checked_f411_hal.py text eol=lf
+collect_f411_hal.py text eol=lf
+checked_f411_hal_oracle.py text eol=lf

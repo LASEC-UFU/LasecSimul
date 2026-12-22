@@ -43,6 +43,18 @@ int main(void){
     CHECK(lq_st_clock_control_init(&s,c));saved=s;
     CHECK(!lq_st_clock_control_write(&s,false,0,0xa00) && !memcmp(&s,&saved,sizeof(s)));
     CHECK(!lq_st_clock_control_write(&s,false,0,0x1400) && !memcmp(&s,&saved,sizeof(s)));
-    printf("FLASH/PWR clock controls: checks=%u failures=%u rational=exact gates=selected guard=atomic\n",checks,failures);
+    const LqStClockControlConfig f411={30000000,84000000,64000000,100000000};
+    for(unsigned scale=1;scale<=3;++scale)for(unsigned latency=0;latency<8;++latency)for(unsigned hz=1;hz<=101;++hz){
+        CHECK(lq_st_clock_control_init(&s,f411));CHECK(lq_st_clock_control_clock(&s,16000000,1,true,false,false));
+        CHECK(lq_st_clock_control_write(&s,true,0,scale<<14));CHECK(lq_st_clock_control_write(&s,false,0,0x700|latency));saved=s;
+        const bool valid=hz<=(scale==1?64u:scale==2?84u:100u) && hz<=30*(latency+1);
+        CHECK(lq_st_clock_control_clock(&s,1000000ULL*hz,1,true,false,true)==valid);
+        if(!valid)CHECK(!memcmp(&s,&saved,sizeof(s)));
+    }
+    CHECK(lq_st_clock_control_init(&s,c));saved=s;
+    CHECK(!lq_st_clock_control_write(&s,true,0,0xc000) || s.pwr_cr==saved.pwr_cr);
+    CHECK(lq_st_clock_control_clock(&s,16000000,1,true,false,false));saved=s;
+    CHECK(!lq_st_clock_control_write(&s,true,0,0xc000) && !memcmp(&s,&saved,sizeof(s)));
+    printf("FLASH/PWR clock controls: checks=%u failures=%u rational=exact gates=selected guard=atomic F411scale1=100MHz\n",checks,failures);
     return failures?1:0;
 }
