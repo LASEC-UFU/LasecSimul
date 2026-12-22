@@ -95,7 +95,7 @@ Evidência em `engine/integration/qemu-static/results/2026-12-18-uart-paced.json
 | 6 | motor de tempo e eventos | clocks, fatias da CPU, WFI e SysTick ligados experimentalmente à fila própria na thread do Core; equivalência temporal, demais eventos e aceite pendentes |
 | 7 | motor de sinais | SPI síncrono integrado; UART/fio/RX racionais experimentais, 56 comparações com/sem analisador aprovadas; transporte com fase e aceite completo pendentes |
 | 8 | memória e MMIO | integração experimental no TCG de DBGMCU, armazenamento por descritor, tradução física e bit-band SRAM; construção, ciclo de vida, busca, cache, publicação, diferenças de vistas e transações próprias; restante do framework antigo e aceite completo pendentes |
-| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR e rotas AF ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
+| 9 | primeiro STM32 no motor novo | em andamento: GPIO, SYSCFG/EXTI, IRQ, RCC dinâmico e TIM2/TIM3 com contador, comparação/PWM nos dois alinhamentos, captura, TI slave/encoder, ETR, AF e sincronização ITR/TRGO por metadados ligados experimentalmente ao Core; demais funções/periféricos e aceite completo do chip pendentes |
 | 10 | DMA e periféricos de alto desempenho | a fazer |
 | 11 | segundo STM32 só por descritor | a fazer |
 
@@ -10933,3 +10933,73 @@ completo, catálogo/UI e segundo chip continuam pendentes. A fase física de
 ETPS e a latência de sincronização ainda precisam de validação; também seguem
 abertos lifecycle/fila, licenças e vazão sustentada. A campanha funcional não
 encerra a etapa 9 nem comprova aceleração sustentada de 3x do sistema inteiro.
+
+## Timers conectados por ITR/TRGO e metadados — 21/12/2026
+
+O modelo próprio acrescenta CR2/MMS0..7, níveis e strobes TRGO e entradas
+ITR. `st_timer_link` coordena até quatro timers em uma transação: avança todos
+até a próxima fronteira, recolhe os sinais dos produtores e depois atualiza
+os escravos. Fanout não depende da ordem das rotas. Um erro preserva o grupo
+inteiro e os resultados de leitura. Overflow de sequência e propagação de
+tempo zero que não converge são recusados, sem descartar ou ordenar bordas
+artificialmente. A referência é o
+[RM0090, sincronização de timers](https://www.st.com/resource/zh/reference_manual/DM00031020.pdf#page=626).
+
+MMS pode selecionar UG/reset, enable, update, compare pulse ou OC1REF..OC4REF.
+Compare/capture continua gerando strobes com CC1IF já setado; OCREF independe
+de CCxE e da polaridade aplicada ao pad. Strobes consecutivos mantêm sequências
+distintas mesmo quando o nível permanece alto. O modelo nominal usa largura
+de um tick do clock de entrada e retransmissão de reset slave após um tick;
+**essas latências não possuem aceite de equivalência em silício**. MSM e
+captura por TRC continuam recusados. Uma troca de MMS cancela strobes pendentes
+da seleção anterior, evitando pulsos fantasmas no novo OCREF selecionado.
+
+O perfil `stm32f405-linked.xml` define TIM2 ITR2 vindo de TIM3 e TIM3 ITR1
+vindo de TIM2 por parâmetros `itrN-timer-index`. O adaptador valida fontes
+selecionadas, nomes, referências e autoligações, sem codificar essa matriz
+como uma regra fixa de chip no C++. Um único wakeup líder acompanha a menor
+fronteira do grupo, incluindo sinais internos sem saída GPIO ou IRQ habilitada.
+RCC, MMIO e snapshots de pads usam a mesma ordem de eventos. As mudanças de
+clock são preparadas para o grupo e publicadas depois da confirmação da CPU.
+Perfis sem rotas mantêm o caminho individual e não observam TRGO ocioso.
+
+O firmware conecta TIM2 a TIM3 ITR1, observa PA0/PA6, atende IRQ29 e termina
+por SysTick. As variantes exercitam update com clock/reset/trigger/gate,
+enable com trigger/gate, três UGs manuais, compare pulse, quatro OCREFs e
+PWM mestre com centro alinhado. APB é retimado durante a execução com CPU
+mantida em 16 MHz. O oráculo independente `checked_link_oracle.py` enumera
+ticks simultâneos e aplica depois os snapshots de disparo, conferindo os
+níveis elétricos, SRAM da ISR, leituras CR1/CNT/SR e IRQs do escravo.
+
+Passaram **874 casos Core** na campanha aceita: **699 regressões** e **175
+novos casos** (168 execuções com circuito, duas paradas, duas recusas de ITR
+sem conexão, duas recusas legadas e um IP). Os traces completos normalizados
+coincidem em **1/1,5/2/2,5/3/Livre**, nas origens **0/1234 ns**. O reset de
+software produz três IRQs confirmadas por handshake na SRAM. Update como
+clock externo produz quatro IRQs no escravo; compare pulse produz cinco.
+OC2REF/OC3REF/OC4REF funcionam com seus canais de pad desabilitados. O mestre
+em centro alinhado gera 23 transições elétricas no ensaio. O oráculo confere
+as leituras e a SRAM, com diferença máxima de **1 ns** nos níveis observados
+e publicação de IRQ até o próximo ciclo da CPU.
+
+As quatro campanhas C retidas incluem duas falhas iniciais: uma expectativa
+incorreta sobre armar um gate durante UG ainda alto e um defeito reproduzido
+de strobe pendente após troca de MMS. A primeira foi corrigida no teste; a
+segunda no modelo. A campanha C final passou **7.188 verificações de ligação**,
+além das regressões anteriores. Inclui fanout com rotas permutadas, strobes
+consecutivos, captura CC1, reset/gates/clocks, rollback e overflow. Permanecem
+somente os três warnings anteriores de RCC fixo/EXTI.
+
+O build Core aceito congelou **912 entradas** e reutilizou **133 objetos**;
+o snapshot C final tem **516 entradas**. O pacote
+`2026-12-21-arm-core-stm32-link-{campaign.json,evidence.zip}` retém **1.771 casos
+Core**, quatro campanhas C e os oráculos/metadados/logs. São duas campanhas
+Core completas, a inicial de 21 casos e dois casos com a DLL histórica sem
+capacidade de clock. As fontes completas congeladas ficam locais. A DLL ARM
+candidata, suas fontes vinculadas e os cinco artefatos protegidos preservam
+os hashes anteriores.
+
+MSM, captura TRC, aceitação física das latências de sincronização, fase de
+ETPS, demais periféricos, DMA, reset completo, catálogo/UI e segundo chip
+continuam pendentes. Também seguem abertos lifecycle/fila, licenças e vazão
+sustentada. Esta integração não encerra a etapa 9 nem o aceite global de 3x.

@@ -208,3 +208,8 @@ add_test(NAME st_timer_slave_test COMMAND st_timer_slave_test)
 add_executable(st_timer_etr_test tests/st_timer_etr_test.c)
 target_link_libraries(st_timer_etr_test PRIVATE lqemu_st_timer)
 add_test(NAME st_timer_etr_test COMMAND st_timer_etr_test)
+
+target_sources(lqemu_st_timer PRIVATE ip/src/st_timer_link.c)
+add_executable(st_timer_link_test tests/st_timer_link_test.c)
+target_link_libraries(st_timer_link_test PRIVATE lqemu_st_timer)
+add_test(NAME st_timer_link_test COMMAND st_timer_link_test)

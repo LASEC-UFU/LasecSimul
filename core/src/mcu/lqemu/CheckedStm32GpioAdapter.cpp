@@ -16,6 +16,7 @@
 #include "lqemu/st_rcc.h"
 #include "lqemu/st_rcc_clock.h"
 #include "lqemu/st_timer.h"
+#include "lqemu/st_timer_link.h"
 #include <array>
 #include <map>
 #include <set>
@@ -31,19 +32,31 @@ struct Signals {
 };
 struct TimerConfig {uint32_t base,size,index,bits,gate,irq,owner;};
 struct AfRoute {uint32_t port,pin,af,timer,channel;};
-struct TimerState {LqStTimer model{};TimerConfig config;bool published=false;};
+struct TimerState {LqStTimer* data;TimerConfig config;bool published=false;LqStTimer& model(){return *data;}const LqStTimer& model() const{return *data;}};
 struct ClockSignals:Signals {
+    LqStTimerLink link{},candidateLink{};std::vector<LqStTimerRoute> links;
     LqStRccClock clock{},candidate{};LqStRccEffects effects{};
     std::vector<TimerState> timers;std::vector<LqStTimer> candidateTimers;
     std::vector<AfRoute> routes;
     bool planned=false,prepared=false,irqPublished=false,stopped=false;uint64_t token=0;
     explicit ClockSignals(LqStRccClockConfig config,uint32_t mask=0){if(!lq_st_rcc_clock_init_apb1(&clock,config,mask))throw std::runtime_error("invalid RCC clock configuration");rcc=clock.gates;}
+    bool linked() const {return !links.empty();}
+    void initLink(uint64_t origin){
+        std::array<unsigned,LQ_ST_TIMER_LINK_MAX> bits{};for(size_t i=0;i<timers.size();++i)bits[i]=timers[i].config.bits;
+        LqStTimerLink next{};if(!lq_st_timer_link_init(&next,static_cast<unsigned>(timers.size()),bits.data(),origin,16000000,1))throw std::runtime_error("invalid timer link initialization");
+        for(const auto& r:links)if(!lq_st_timer_link_route(&next,r.source,r.target,r.input))throw std::runtime_error("invalid timer ITR wiring");
+        link=next;
+    }
+    void advanceLink(uint64_t at){if(linked()){
+        if(!lq_st_timer_link_advance(&link,at))throw std::runtime_error("timer link cannot advance/settle");
+        refreshAf();irqDirty=true;
+    }}
     void refreshAf() override {
         if(!withAf)return;
         for(auto& port:af)for(auto& pad:port)pad={false,false};
         for(const auto& r:routes){if(r.channel>=4)continue;const auto& g=gpio[r.port];
             if(((g.moder>>(2*r.pin))&3)==2 && ((g.afr[r.pin/8]>>(4*(r.pin%8)))&15)==r.af)
-                af[r.port][r.pin]=lq_st_timer_output(&timers[r.timer].model,r.channel);
+                af[r.port][r.pin]=lq_st_timer_output(&timers[r.timer].model(),r.channel);
         }
     }
 };
@@ -125,7 +138,7 @@ public:
     }
     void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("RCC clock write requires accepted timestamp");}
     void writeRegisterAt(uint64_t a,uint64_t v,uint64_t at) override {
-        auto& s=*m_signals;
+        auto& s=*m_signals;s.advanceLink(at);
         if(s.planned || s.prepared)throw std::logic_error("overlapping RCC clock transaction");
         if(!owns(a) || !lq_st_rcc_clock_write(&s.clock,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(v),at,&s.candidate,&s.effects))throw std::runtime_error("unsupported checked RCC clock/peripheral change");
         s.planned=true;
@@ -148,29 +161,31 @@ public:
     TimerModule(const TimerConfig& c,std::shared_ptr<ClockSignals> signals,size_t slot):QemuModule(ModuleKind::Timer,c.index,c.base,uint64_t(c.base)+c.size-1),m_signals(std::move(signals)),m_slot(slot){reset();}
     void reset() override {
         auto& state=m_signals->timers[m_slot];
-        if(!lq_st_timer_init(&state.model,state.config.bits,m_signals->clock.now,16000000,1))throw std::logic_error("timer reset failed");
+        if(!lq_st_timer_init(&state.model(),state.config.bits,m_signals->clock.now,16000000,1))throw std::logic_error("timer reset failed");
         state.published=false;m_signals->irqDirty=true;
     }
     uint64_t readRegister(uint64_t) override {throw std::logic_error("timer read requires accepted timestamp");}
     uint64_t readCheckedAt(uint64_t a,uint64_t now) override {
-        uint32_t value;auto& t=m_signals->timers[m_slot].model;
-        if(!owns(a) || !lq_st_timer_read(&t,static_cast<uint32_t>(a-memStart()),now,&value))throw std::runtime_error("unsupported checked timer read");
+        uint32_t value;auto& t=m_signals->timers[m_slot].model();
+        if(!owns(a) || !(m_signals->linked()?lq_st_timer_link_read(&m_signals->link,static_cast<unsigned>(m_slot),static_cast<uint32_t>(a-memStart()),now,&value):lq_st_timer_read(&t,static_cast<uint32_t>(a-memStart()),now,&value)))throw std::runtime_error("unsupported checked timer read");
         m_signals->refreshAf();m_signals->irqDirty=true;return value;
     }
     void writeRegister(uint64_t,uint64_t) override {throw std::logic_error("timer write requires accepted timestamp");}
     void writeRegisterAt(uint64_t a,uint64_t value,uint64_t now) override {
-        auto& t=m_signals->timers[m_slot].model;
-        if(!owns(a) || !lq_st_timer_write(&t,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),now))throw std::runtime_error("unsupported checked timer control");
+        auto& t=m_signals->timers[m_slot].model();
+        if(!owns(a) || !(m_signals->linked()?lq_st_timer_link_write(&m_signals->link,static_cast<unsigned>(m_slot),static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),now):lq_st_timer_write(&t,static_cast<uint32_t>(a-memStart()),static_cast<uint32_t>(value),now)))throw std::runtime_error("unsupported checked timer control");
         m_signals->refreshAf();m_signals->irqDirty=m_signals->captureDirty=true;
     }
     uint64_t nextWakeupDelayNs(uint64_t now) const override {
         if(m_signals->stopped)return kNoWakeup;
-        uint64_t due;if(!lq_st_timer_deadline(&m_signals->timers[m_slot].model,&due))throw std::overflow_error("timer IRQ deadline overflow");
+        if(m_signals->linked() && m_slot)return kNoWakeup;
+        uint64_t due;if(!(m_signals->linked()?lq_st_timer_link_deadline(&m_signals->link,&due):lq_st_timer_deadline(&m_signals->timers[m_slot].model(),&due)))throw std::overflow_error("timer IRQ deadline overflow");
         return due==UINT64_MAX?kNoWakeup:due>now?due-now:0;
     }
     void onWakeup(uint64_t now) override {
         if(m_signals->stopped)return;
-        if(!lq_st_timer_advance(&m_signals->timers[m_slot].model,now))throw std::overflow_error("timer advance overflow");
+        if(m_signals->linked()){m_signals->advanceLink(now);return;}
+        if(!lq_st_timer_advance(&m_signals->timers[m_slot].model(),now))throw std::overflow_error("timer advance overflow");
         m_signals->refreshAf();m_signals->irqDirty=true;
     }
 };
@@ -178,6 +193,7 @@ class Adapter final:public IMcuAdapter,public CheckedIrqSource,public CheckedClo
     std::string m_name;std::vector<Port> m_ports;std::vector<MemoryRegion> m_regions;std::vector<PinMapping> m_pins;
     bool m_withExti,m_withRcc;Block m_syscfg,m_exti,m_rcc;std::array<uint32_t,7> m_irqs{};mutable std::weak_ptr<Signals> m_signals;
     bool m_dynamic;LqStRccClockConfig m_clockConfig{};uint32_t m_clockIrq=0;mutable std::weak_ptr<ClockSignals> m_clockSignals;
+    std::vector<std::array<uint32_t,3>> m_linkTargets;std::vector<LqStTimerRoute> m_timerLinks;
     std::vector<TimerConfig> m_timers;uint32_t m_timerMask=0;
     bool m_withAf;std::vector<AfRoute> m_afRoutes;
     bool m_withCapture;
@@ -262,7 +278,7 @@ public:
                 if(params.at("checked-counter")!=1 || std::string_view(lq_chip_string(&view,lq_chip_word(row,2)))!="v1")throw std::runtime_error("unsupported timer IP/profile version");
                 const auto* clock=lq_chip_record(&view,LQ_CHIP_CLOCK,lq_chip_word(row,5));
                 if(!clock || std::string_view(lq_chip_string(&view,lq_chip_word(clock,0)))!="APB1")throw std::runtime_error("timer requires APB1 kernel clock");
-                if(params.size()!=4 || !params.contains("counter-bits") || !params.contains("timer-index") || !params.contains("rcc-apb1-bit"))throw std::runtime_error("missing timer parameters");
+                if(params.size()<4 || !params.contains("counter-bits") || !params.contains("timer-index") || !params.contains("rcc-apb1-bit"))throw std::runtime_error("missing timer parameters");
                 TimerConfig c{lq_chip_word(row,3),lq_chip_word(row,4),params.at("timer-index"),params.at("counter-bits"),params.at("rcc-apb1-bit"),0,i};
                 if(c.base%4 || c.size<0x54 || uint64_t(c.base)+c.size>uint64_t(UINT32_MAX)+1 || (c.bits!=16 && c.bits!=32) || c.gate>3 || c.index<2 || c.index>5 || !indices.insert(c.index).second || (m_timerMask&(1u<<c.gate)))throw std::runtime_error("invalid timer counter/range/gate");
                 for(const auto& region:m_regions)if(c.base<=region.end && region.start<uint64_t(c.base)+c.size)throw std::runtime_error("timer register range overlaps another module");
@@ -270,9 +286,20 @@ public:
                     if(std::string_view(lq_chip_string(&view,lq_chip_word(irq,2)))!="update" || lq_chip_word(irq,1)>=cpu.external_irqs || !irqs.insert(lq_chip_word(irq,1)).second)throw std::runtime_error("invalid/overlapping timer IRQ");
                     c.irq=lq_chip_word(irq,1);++count;}
                 if(count!=1)throw std::runtime_error("missing timer update IRQ");
+                for(const auto& [name,value]:params){
+                    if(name=="checked-counter" || name=="counter-bits" || name=="timer-index" || name=="rcc-apb1-bit")continue;
+                    if(name.size()!=16 || name.substr(0,3)!="itr" || name[3]<'0' || name[3]>'3' || name.substr(4)!="-timer-index")throw std::runtime_error("unknown timer parameter");
+                    m_linkTargets.push_back({value,c.index,static_cast<uint32_t>(name[3]-'0')});
+                }
                 m_timerMask|=1u<<c.gate;m_timers.push_back(c);m_regions.push_back({c.base,uint64_t(c.base)+c.size-1,ModuleKind::Timer,c.index});
             }
             if(m_timers.empty())throw std::runtime_error("descriptor has no supported timers");
+            for(const auto& r:m_linkTargets){size_t source=0,target=0;
+                while(source<m_timers.size() && m_timers[source].index!=r[0])++source;
+                while(target<m_timers.size() && m_timers[target].index!=r[1])++target;
+                if(source==m_timers.size() || target==m_timers.size() || source==target)throw std::runtime_error("invalid/unselected ITR timer source");
+                m_timerLinks.push_back({static_cast<uint8_t>(source),static_cast<uint8_t>(target),static_cast<uint8_t>(r[2])});
+            }
         }
         std::set<std::string> pins;
         for(uint32_t i=0;i<lq_chip_count(&view,LQ_CHIP_PIN);++i){const auto* r=lq_chip_record(&view,LQ_CHIP_PIN,i);
@@ -311,7 +338,8 @@ public:
         if(m_withExti && !m_signals.expired())throw std::runtime_error("EXTI adapter already has live modules");
         std::shared_ptr<Signals> signals;
         if(m_dynamic){auto clock=std::make_shared<ClockSignals>(m_clockConfig,m_timerMask);
-            for(const auto& c:m_timers)clock->timers.push_back(TimerState{{},c,false});
+            for(const auto& c:m_timers)clock->timers.push_back(TimerState{&clock->link.timer[clock->timers.size()],c,false});
+            clock->link.count=static_cast<unsigned>(m_timers.size());clock->links=m_timerLinks;
             clock->candidateTimers.resize(m_timers.size());clock->withAf=m_withAf;clock->routes=m_afRoutes;m_clockSignals=clock;signals=std::move(clock);}
         else signals=std::make_shared<Signals>();m_signals=signals;
         signals->withRcc=m_withRcc;if(m_withRcc && !lq_st_rcc_init(&signals->rcc,16000000))throw std::logic_error("RCC initialization failed");
@@ -319,7 +347,8 @@ public:
         if(m_withExti){out.push_back(std::make_unique<ExtiModule>(m_syscfg,true,signals));out.push_back(std::make_unique<ExtiModule>(m_exti,false,signals));}
         if(m_dynamic)out.push_back(std::make_unique<ClockModule>(m_rcc,m_clockSignals.lock()));
         else if(m_withRcc)out.push_back(std::make_unique<RccModule>(m_rcc,signals));
-        for(size_t i=0;i<m_timers.size();++i)out.push_back(std::make_unique<TimerModule>(m_timers[i],m_clockSignals.lock(),i));return out;
+        for(size_t i=0;i<m_timers.size();++i)out.push_back(std::make_unique<TimerModule>(m_timers[i],m_clockSignals.lock(),i));
+        if(auto clock=m_clockSignals.lock();clock && clock->linked())clock->initLink(clock->clock.now);return out;
     }
     std::vector<CheckedIrq> sampleCheckedIrqs(uint64_t) override {
         std::vector<CheckedIrq> changes;const auto signals=m_signals.lock();if(!m_withExti || !signals)return changes;
@@ -328,14 +357,15 @@ public:
         const uint16_t active=lq_st_exti_irq(&signals->exti);const std::array<uint16_t,7> masks={1,2,4,8,16,0x3e0,0xfc00};
         for(size_t i=0;i<masks.size();++i){const bool level=(active&masks[i])!=0;if(level!=signals->published[i]){changes.push_back({m_irqs[i],level});signals->published[i]=level;}}
         if(auto clock=m_clockSignals.lock()){const bool level=lq_st_rcc_clock_irq(&clock->clock);if(level!=clock->irqPublished){changes.push_back({m_clockIrq,level});clock->irqPublished=level;}
-            for(auto& timer:clock->timers){const bool active=lq_st_timer_irq(&timer.model);if(active!=timer.published){changes.push_back({timer.config.irq,active});timer.published=active;}}}
+            for(auto& timer:clock->timers){const bool active=lq_st_timer_irq(&timer.model());if(active!=timer.published){changes.push_back({timer.config.irq,active});timer.published=active;}}}
         return changes;
     }
     bool requiresCheckedClock() const override {return m_dynamic;}
     void startClock(uint64_t origin) override {
         if(auto s=m_clockSignals.lock()){
             s->clock.now=origin;
-            for(auto& t:s->timers)if(!lq_st_timer_init(&t.model,t.config.bits,origin,16000000,1))throw std::runtime_error("timer origin invalid");
+            if(s->linked()){s->initLink(origin);return;}
+            for(auto& t:s->timers)if(!lq_st_timer_init(&t.model(),t.config.bits,origin,16000000,1))throw std::runtime_error("timer origin invalid");
         }
     }
     bool clockBoundaryPending() const override {
@@ -353,7 +383,11 @@ public:
         if(!lq_st_rcc_clock_rates(&s->clock,&before) || !lq_st_rcc_clock_rates(&s->candidate,&after))throw std::logic_error("RCC clock plan invalid");
         if(after.hclk.den!=1){s->planned=false;throw std::runtime_error("RCC fractional Hz not supported by native clock capability");}
         if(s->token==UINT64_MAX)throw std::overflow_error("RCC clock transaction token exhausted");
-        for(size_t i=0;i<s->timers.size();++i){const auto& t=s->timers[i];auto& candidate=s->candidateTimers[i];candidate=t.model;
+        if(s->linked()){
+            s->advanceLink(at);s->candidateLink=s->link;uint32_t gates=0,resets=0;
+            for(size_t i=0;i<s->timers.size();++i){if(s->candidate.apb1enr&(1u<<s->timers[i].config.gate))gates|=1u<<i;if(s->candidate.apb1rstr&(1u<<s->timers[i].config.gate))resets|=1u<<i;}
+            if(!lq_st_timer_link_clock(&s->candidateLink,at,after.apb1_timer.num,after.apb1_timer.den,gates,resets))throw std::runtime_error("timer link clock plan rejected");
+        }else for(size_t i=0;i<s->timers.size();++i){const auto& t=s->timers[i];auto& candidate=s->candidateTimers[i];candidate=t.model();
             if(!lq_st_timer_clock(&candidate,at,after.apb1_timer.num,after.apb1_timer.den,(s->candidate.apb1enr&(1u<<t.config.gate))!=0,(s->candidate.apb1rstr&(1u<<t.config.gate))!=0))throw std::overflow_error("timer clock plan exceeds numeric domain");}
         s->prepared=true;return Request{++s->token,after.hclk.num,before.hclk.num!=after.hclk.num || before.hclk.den!=after.hclk.den};
     }
@@ -361,7 +395,7 @@ public:
         auto s=m_clockSignals.lock();if(!s || !s->prepared || token!=s->token)throw std::logic_error("invalid RCC clock transaction completion");
         if(success){
             s->clock=s->candidate;s->rcc=s->clock.gates;
-            for(size_t i=0;i<s->timers.size();++i)s->timers[i].model=s->candidateTimers[i];
+            if(s->linked())s->link=s->candidateLink;else for(size_t i=0;i<s->timers.size();++i)s->timers[i].model()=s->candidateTimers[i];
             for(unsigned i=0;i<9;++i)if((s->effects.gpio_reset>>i)&1)lq_st_gpio_reset(&s->gpio[i]);
             if(s->effects.syscfg_reset)lq_st_exti_route_reset(&s->exti);
             s->refreshAf();
@@ -374,8 +408,9 @@ public:
     bool acceptInputs(uint64_t at) override {
         auto s=m_clockSignals.lock();if(!m_withCapture || !s || s->stopped || !s->captureDirty)return false;
         if(s->planned || s->prepared)throw std::logic_error("accepted inputs during RCC transaction");
+        std::array<uint8_t,LQ_ST_TIMER_LINK_MAX> inputValid{},inputLevels{};
         for(size_t i=0;i<s->timers.size();++i){
-            const auto& current=s->timers[i].model;uint8_t valid=0,levels=0,needed=lq_st_timer_uses_etr(&current)?16:0;
+            const auto& current=s->timers[i].model();uint8_t valid=0,levels=0,needed=lq_st_timer_uses_etr(&current)?16:0;
             for(unsigned c=0;c<4;++c){const unsigned selection=(current.ccmr[c/2]>>(8*(c%2)))&3;if(selection)needed|=static_cast<uint8_t>(1u<<(selection==2?(c^1):c));}
             for(const auto& route:s->routes){
                 if(route.timer!=i || !(needed&(1u<<route.channel)))continue;
@@ -384,10 +419,14 @@ public:
                 if(valid&(1u<<route.channel))throw std::runtime_error("ambiguous timer TI input pads");
                 valid|=static_cast<uint8_t>(1u<<route.channel);if(gpio.pads&(1u<<route.pin))levels|=static_cast<uint8_t>(1u<<route.channel);
             }
+            inputValid[i]=valid;inputLevels[i]=levels;
+            if(s->linked())continue;
             auto& candidate=s->candidateTimers[i];candidate=current;
             if(!lq_st_timer_inputs(&candidate,valid,levels,at))throw std::overflow_error("timer accepted input domain exceeded");
         }
-        for(size_t i=0;i<s->timers.size();++i)s->timers[i].model=s->candidateTimers[i];
+        if(s->linked()){
+            if(!lq_st_timer_link_inputs(&s->link,inputValid.data(),inputLevels.data(),at))throw std::runtime_error("timer link input snapshot rejected");
+        }else for(size_t i=0;i<s->timers.size();++i)s->timers[i].model()=s->candidateTimers[i];
         s->captureDirty=false;s->irqDirty=true;s->refreshAf();return true;
     }
 };

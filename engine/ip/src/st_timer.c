@@ -15,6 +15,12 @@ static bool centered(const LqStTimer *t){return (t->cr1&CMS)!=0;}
 static bool compare_direction(const LqStTimer *t){
     const unsigned cms=(t->cr1&CMS)>>5;return !cms || cms==3 || (cms==1)==((t->cr1&DIR)!=0);
 }
+static unsigned master_mode(const LqStTimer *t){return (t->cr2>>4)&7;}
+static void trgo_pulse(LqStTimer *t,uint64_t count){
+    if(!t->trgo_observed)return;
+    if(UINT64_MAX-t->trgo_sequence<count){t->trgo_overflow=true;return;}
+    t->trgo_sequence+=count;t->trgo_high=true;
+}
 static unsigned channel_config(const LqStTimer *t,unsigned c){return (t->ccmr[c/2]>>((c%2)*8))&255;}
 static unsigned input_mode(const LqStTimer *t,unsigned c){return channel_config(t,c)&3;}
 static unsigned input_pin(const LqStTimer *t,unsigned c){return input_mode(t,c)==2?(c^1):c;}
@@ -44,6 +50,7 @@ static void prime_input(LqStTimer *t,unsigned c){
 static void capture(LqStTimer *t,unsigned c,uint64_t at){
     if(t->sr&(2u<<c))t->sr|=512u<<c;
     t->ccr[c]=t->cnt;t->active_ccr[c]=t->cnt;t->sr|=2u<<c;t->capture_at_ns[c]=at;
+    if(c==0 && master_mode(t)==3)trgo_pulse(t,1);
 }
 static void input_edge(LqStTimer *t,unsigned c,bool old,bool level,uint64_t at){
     if(!(t->ccer&(1u<<(4*c))) || old==level)return;
@@ -66,7 +73,7 @@ static void refresh_ref(LqStTimer *t){
 }
 static void compare_raw(LqStTimer *t,unsigned c,uint64_t matches,bool drive,bool flag){
     if(!matches || input_mode(t,c))return;
-    if(flag)t->sr|=2u<<c;
+    if(flag){t->sr|=2u<<c;if(c==0 && master_mode(t)==3)trgo_pulse(t,matches);}
     if(drive)switch(mode(t,c)){case 1:t->oc_ref[c]=true;break;case 2:t->oc_ref[c]=false;break;case 3:if(matches&1)t->oc_ref[c]=!t->oc_ref[c];break;default:break;}
 }
 static void compare(LqStTimer *t,unsigned c,uint64_t matches,bool drive){
@@ -77,11 +84,11 @@ static uint64_t match_ticks(const LqStTimer *t,unsigned c){
     return distance?distance:(uint64_t)t->mask+1;
 }
 static void registers_reset(LqStTimer *t){
-    t->cr1=t->smcr=t->dier=t->sr=t->cnt=t->psc=t->active_psc=t->psc_count=0;
+    t->cr1=t->cr2=t->smcr=t->dier=t->sr=t->cnt=t->psc=t->active_psc=t->psc_count=0;
     t->arr=t->active_arr=t->mask;
     memset(t->ccmr,0,sizeof(t->ccmr));t->ccer=0;
     memset(t->ccr,0,sizeof(t->ccr));memset(t->active_ccr,0,sizeof(t->active_ccr));memset(t->oc_ref,0,sizeof(t->oc_ref));memset(t->oc_cleared,0,sizeof(t->oc_cleared));
-    t->ti_valid=t->ti_level=0;t->encoder_ambiguous=0;t->etr_div_count=0;t->etr_prescaled=false;
+    t->ti_valid=t->ti_level=0;t->encoder_ambiguous=0;t->itr_valid=t->itr_level=0;t->trgo_sequence=0;t->trgo_high=t->trgo_pending=t->trgo_overflow=false;t->etr_div_count=0;t->etr_prescaled=false;
     for(unsigned c=0;c<5;++c){t->filter_valid[c]=t->filter_level[c]=false;t->filter_sub[c]=t->filter_count[c]=0;}
     for(unsigned c=0;c<4;++c){t->capture_div[c]=0;t->capture_at_ns[c]=0;}
 }
@@ -101,6 +108,7 @@ static bool internal_counting(const LqStTimer *t){
     const unsigned sms=slave_mode(t);if(!running(t) || encoder(t) || sms==7 || (t->smcr&ECE))return false;
     if(sms!=5)return true;
     const unsigned ts=(t->smcr>>4)&7,c=ts==7?4:ts==6?1:0;
+    if(ts<4)return (t->itr_valid&t->itr_level&(1u<<ts))!=0;
     return filter_enabled(t,c) && t->filter_valid[c] && input_active(t,c,t->filter_level[c]);
 }
 static uint64_t until_update(const LqStTimer *t){
@@ -119,12 +127,14 @@ static void update(LqStTimer *t,bool software){
     t->active_psc=t->psc;t->active_arr=t->arr;
     for(unsigned c=0;c<4;++c){t->active_ccr[c]=t->ccr[c];t->oc_cleared[c]=false;}
     if(!software || !(t->cr1&URS))t->sr|=1;
+    if(master_mode(t)==2)trgo_pulse(t,1);
     if(t->cr1&OPM)t->cr1&=~CEN;
 }
-static void reinitialize(LqStTimer *t){
+static void reinitialize(LqStTimer *t,bool triggered){
     update(t,true);
     if(centered(t)){t->cnt=0;t->cr1&=~DIR;}else t->cnt=(t->cr1&DIR)?t->active_arr:0;
     t->psc_count=0;
+    if(master_mode(t)==0 && t->trgo_observed){if(triggered)t->trgo_pending=true;else trgo_pulse(t,1);}
 }
 static void partial(LqStTimer *t,uint64_t cycles){
     const uint64_t total=cycles+t->psc_count,ticks=total/((uint64_t)t->active_psc+1);
@@ -196,6 +206,7 @@ static void slave_edges(LqStTimer *t,uint8_t changed){
         if(sms==3 || (sms==1)==first)count(t,1);
     }else if(sms>=4){
         const unsigned ts=(t->smcr>>4)&7,c=ts==7?4:ts==6?1:0;
+        if(ts<4)return;
         if(!(changed&(1u<<c)) || !filter_enabled(t,c) || !t->filter_valid[c])return;
         const bool level=t->filter_level[c];
         if(sms==5){if(t->cr1&CEN)t->sr|=64;return;}
@@ -203,7 +214,7 @@ static void slave_edges(LqStTimer *t,uint8_t changed){
         const bool active=ts==4 || (bits&8) || input_active(t,c,level);
         if(!active)return;
         t->sr|=64;
-        if(sms==4)reinitialize(t);
+        if(sms==4)reinitialize(t,true);
         else if(sms==6)t->cr1|=CEN;
         else if(sms==7 && !(t->smcr&ECE))count(t,1);
     }
@@ -216,7 +227,7 @@ static void filtered_edges(LqStTimer *t,uint8_t changed,uint64_t at){
     if(!external || reset)slave_edges(t,changed);
     if((t->smcr&ECE) && (changed&16) && t->filter_level[4]){
         const unsigned ts=(t->smcr>>4)&7,c=ts==7?4:ts==6?1:0;
-        if(slave_mode(t)!=5 || (t->filter_valid[c] && input_active(t,c,t->filter_level[c])))count(t,1);
+        if(slave_mode(t)!=5 || (ts<4?(t->itr_valid&t->itr_level&(1u<<ts))!=0:(t->filter_valid[c] && input_active(t,c,t->filter_level[c]))))count(t,1);
     }
     if(external && !reset)for(unsigned c=0;c<4;++c)if(changed&(1u<<c))input_edge(t,c,!t->filter_level[c],t->filter_level[c],at);
     refresh_ref(t);
@@ -227,11 +238,38 @@ static uint64_t filter_need(const LqStTimer *t,unsigned c){
     if(raw==t->filter_level[c])return UINT64_MAX;
     return filter_divisor(t,c)-t->filter_sub[c]+(uint64_t)(filter_length(t,c)-t->filter_count[c]-1)*filter_divisor(t,c);
 }
+static uint64_t master_need(const LqStTimer *t){
+    if(!t->trgo_observed)return UINT64_MAX;
+    if(!t->clocked || t->held_reset)return UINT64_MAX;
+    if(t->trgo_high || t->trgo_pending)return 1;
+    if(!internal_counting(t))return UINT64_MAX;
+    const unsigned m=master_mode(t);if(!m)return UINT64_MAX;
+    if(m==1)return (t->cr1&OPM)?until_update(t):UINT64_MAX;
+    if(m>=4 && mode(t,m-4)<1)return UINT64_MAX;
+    uint64_t cycles=until_update(t);
+    if(m==3 || m>=4){const unsigned c=m==3?0:m-4;
+        if(!input_mode(t,c)){const uint64_t match=match_ticks(t,c)*((uint64_t)t->active_psc+1)-t->psc_count;if(match<cycles)cycles=match;}}
+    return cycles;
+}
+bool lq_st_timer_trgo_level(const LqStTimer *t){
+    if(!t || t->held_reset)return false;
+    const unsigned m=master_mode(t);
+    if(!m || m==2 || m==3)return t->trgo_high;
+    if(m>=4)return t->oc_ref[m-4];
+    if(t->cr1&CEN)return true;
+    if(slave_mode(t)==5){const unsigned ts=(t->smcr>>4)&7,c=ts==7?4:ts==6?1:0;
+        return ts<4?(t->itr_valid&t->itr_level&(1u<<ts))!=0:t->filter_valid[c] && input_active(t,c,t->filter_level[c]);}
+    return false;
+}
 static bool advance_cycles(LqStTimer *t,uint64_t cycles,const LqTickClock *before){
     uint64_t consumed=0;
     while(cycles){
-        uint64_t step=cycles;
+        uint64_t step=cycles;const uint64_t master=master_need(t);if(master<step)step=master;
         for(unsigned c=0;c<5;++c){const uint64_t need=filter_need(t,c);if(need<step)step=need;}
+        if(t->clocked && !t->held_reset){
+            t->trgo_high=false;
+            if(t->trgo_pending){t->trgo_pending=false;trgo_pulse(t,1);}
+        }
         if(internal_counting(t))count(t,step);
         cycles-=step;consumed+=step;
         if(!t->clocked || t->held_reset)continue;
@@ -256,6 +294,7 @@ bool lq_st_timer_advance(LqStTimer *t,uint64_t now){
     LqStTimer next=*t;const LqTickClock before=t->clock;uint64_t cycles;
     if(!lq_tick_clock_advance(&next.clock,now,&cycles))return false;
     if(!advance_cycles(&next,cycles,&before))return false;
+    if(next.trgo_overflow)return false;
     *t=next;return true;
 }
 bool lq_st_timer_clock(LqStTimer *t,uint64_t now,uint64_t num,uint64_t den,bool gate,bool reset){
@@ -286,7 +325,7 @@ bool lq_st_timer_inputs(LqStTimer *t,uint8_t valid,uint8_t levels,uint64_t now){
             if(old!=next.etr_prescaled)next.filter_count[4]=0;
         }
     }else next.filter_valid[4]=false;
-    refresh_ref(&next);*t=next;return true;
+    refresh_ref(&next);if(next.trgo_overflow)return false;*t=next;return true;
 }
 static bool known(uint32_t at){
     switch(at){case 0:case 4:case 8:case 12:case 16:case 20:case 24:case 28:case 32:
@@ -297,7 +336,7 @@ bool lq_st_timer_read(LqStTimer *t,uint32_t at,uint64_t now,uint32_t *out){
     LqStTimer next=*t;if(!lq_st_timer_advance(&next,now))return false;
     uint32_t value=0;
     if(next.clocked && !next.held_reset)switch(at){
-        case 0:value=next.cr1;break;case 8:value=next.smcr;break;case 12:value=next.dier;break;case 16:value=next.sr;break;
+        case 0:value=next.cr1;break;case 4:value=next.cr2;break;case 8:value=next.smcr;break;case 12:value=next.dier;break;case 16:value=next.sr;break;
         case 36:value=next.cnt;break;case 40:value=next.psc;break;case 44:value=next.arr;break;default:break;
         case 24:case 28:value=next.ccmr[(at-24)/4];break;case 32:value=next.ccer;break;
         case 52:case 56:case 60:case 64:{const unsigned c=(at-52)/4;value=next.ccr[c];if(input_mode(&next,c))next.sr&=~(2u<<c);break;}
@@ -319,10 +358,14 @@ bool lq_st_timer_write(LqStTimer *t,uint32_t at,uint32_t value,uint64_t now){
         next.cr1=value;
         for(unsigned c=0;c<5;++c)if(filter_enabled(&next,c))next.filter_sub[c]%=filter_divisor(&next,c);
         break;
+    case 4:
+        if(value&~0x70u)return false;
+        if(value!=next.cr2)next.trgo_high=next.trgo_pending=false;
+        next.cr2=value;break;
     case 8:{
         const unsigned sms=value&7,ts=(value>>4)&7;
         if(value&~0xff77u)return false;
-        if(sms>=4 && (ts<4 || (sms==5 && ts==4)))return false;
+        if(sms>=4 && ((ts<4 && !(next.itr_valid&(1u<<ts))) || (sms==5 && ts==4)))return false;
         if(slave_mode(&next)>=4 && sms>=4 && ((value^next.smcr)&0x70u))return false;
         if(sms>0 && sms<4 && ((next.cr1&CMS) || (next.ccer&0x88u) || (value&ECE)))return false;
         if((value&ECE) && sms>=4 && sms<=6 && ts==7)return false;
@@ -335,7 +378,7 @@ bool lq_st_timer_write(LqStTimer *t,uint32_t at,uint32_t value,uint64_t now){
     case 20:
         if(value&~0x5fu)return false;
         if(value&64)next.sr|=64;
-        if(value&1)reinitialize(&next);
+        if(value&1)reinitialize(&next,false);
         for(unsigned c=0;c<4;++c)if(value&(2u<<c)){if(input_mode(&next,c))capture(&next,c,now);else compare_raw(&next,c,1,false,true);}
         break;
     case 24:case 28:
@@ -365,7 +408,7 @@ bool lq_st_timer_write(LqStTimer *t,uint32_t at,uint32_t value,uint64_t now){
     default:if(value)return false;break;
     }
     if(lq_st_timer_uses_etr(&next)){if(!next.filter_valid[4])prime_input(&next,4);}else next.filter_valid[4]=false;
-    refresh_ref(&next);*t=next;return true;
+    refresh_ref(&next);if(next.trgo_overflow)return false;*t=next;return true;
 }
 bool lq_st_timer_irq(const LqStTimer *t){return t && !t->held_reset && (t->sr&t->dier&0x5f)!=0;}
 LqStTimerOutput lq_st_timer_output(const LqStTimer *t,unsigned c){
@@ -376,6 +419,7 @@ bool lq_st_timer_deadline(const LqStTimer *t,uint64_t *at){
     if(!t || !at)return false;
     const bool active=internal_counting(t);const uint64_t update_cycles=active?until_update(t):UINT64_MAX;uint64_t cycles=UINT64_MAX;
     if(active && (t->dier&1) && !(t->sr&1) && !(t->cr1&UDIS))cycles=update_cycles;
+    const uint64_t master=master_need(t);if(master<cycles)cycles=master;
     const uint64_t etrNeed=filter_need(t,4);if(etrNeed<cycles)cycles=etrNeed;
     for(unsigned c=0;c<4;++c){
         if(input_mode(t,c)){const uint64_t need=filter_need(t,c);if(need<cycles)cycles=need;continue;}
@@ -389,4 +433,22 @@ bool lq_st_timer_deadline(const LqStTimer *t,uint64_t *at){
     }
     if(cycles==UINT64_MAX){*at=UINT64_MAX;return true;}
     return lq_tick_clock_deadline(&t->clock,cycles,at);
+}
+
+bool lq_st_timer_itr(LqStTimer *t,uint8_t valid,uint8_t levels,uint8_t pulses,uint64_t now){
+    if(!t || ((valid|levels|pulses)&~15u) || (pulses&~valid))return false;
+    LqStTimer next=*t;if(!lq_st_timer_advance(&next,now))return false;
+    const uint8_t oldValid=next.itr_valid,oldLevel=next.itr_level;
+    next.itr_valid=valid;next.itr_level=levels;
+    const unsigned sms=slave_mode(&next),ts=(next.smcr>>4)&7;const uint8_t bit=(uint8_t)(1u<<ts);
+    if(next.clocked && !next.held_reset && sms>=4 && ts<4 && (valid&oldValid&bit)){
+        const bool changed=((oldLevel^levels)&bit)!=0,rising=(pulses&bit) || (changed && (levels&bit));
+        if(sms==5){if(changed && (next.cr1&CEN))next.sr|=64;}
+        else if(rising){next.sr|=64;
+            if(sms==4)reinitialize(&next,true);
+            else if(sms==6)next.cr1|=CEN;
+            else if(sms==7 && !(next.smcr&ECE))count(&next,1);
+        }
+    }
+    refresh_ref(&next);if(next.trgo_overflow)return false;*t=next;return true;
 }

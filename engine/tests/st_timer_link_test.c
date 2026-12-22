@@ -1,0 +1,77 @@
+/* Chronological TRGO/ITR tests; no native CPU or Core dependency.
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+#include "lqemu/st_timer_link.h"
+#include <stdio.h>
+#include <string.h>
+static unsigned checks,failures;
+#define CHECK(x) do{++checks;if(!(x)){if(failures<16)fprintf(stderr,"%d: %s\n",__LINE__,#x);++failures;}}while(0)
+static void wr(LqStTimerLink *g,unsigned slot,unsigned reg,unsigned value,uint64_t at){CHECK(lq_st_timer_link_write(g,slot,reg,value,at));}
+static void setup(LqStTimerLink *g,unsigned mms,unsigned sms,uint64_t origin){
+    const unsigned bits[]={32,16};CHECK(lq_st_timer_link_init(g,2,bits,origin,1000000,1));
+    CHECK(lq_st_timer_link_route(g,0,1,1));CHECK(lq_st_timer_link_route(g,1,0,2));CHECK(lq_st_timer_link_clock(g,origin,1000000,1,3,0));
+    wr(g,0,4,mms<<4,origin);wr(g,0,44,3,origin);wr(g,0,52,1,origin);wr(g,0,56,2,origin);wr(g,0,60,2,origin);wr(g,0,64,2,origin);
+    wr(g,0,24,0x6060,origin);wr(g,0,28,0x6060,origin);wr(g,0,20,1,origin);wr(g,0,16,0,origin);
+    wr(g,1,44,5,origin);wr(g,1,20,1,origin);wr(g,1,16,0,origin);wr(g,1,8,0x10|sms,origin);wr(g,1,0,sms==6?0:1,origin);wr(g,0,0,1,origin);
+}
+int main(void){
+    LqStTimerLink g;
+    for(unsigned mms=1;mms<8;++mms)for(unsigned sms=4;sms<=7;++sms)for(unsigned offset=0;offset<2;++offset){
+        const uint64_t origin=offset?1234:0;setup(&g,mms,sms,origin);LqStTimerLink fine=g;
+        for(unsigned tick=1;tick<=100;++tick)CHECK(lq_st_timer_link_advance(&fine,origin+tick*1000));
+        CHECK(lq_st_timer_link_advance(&g,origin+100000));CHECK(!memcmp(&g,&fine,sizeof(g)));
+    }
+    /* UEV continues to pulse while UIF remains set. A pulse is one source
+     * kernel cycle wide, independent of PSC, and clocks a slave once. */
+    setup(&g,2,7,0);CHECK(lq_st_timer_link_advance(&g,20000));CHECK(g.timer[0].cnt==0 && g.timer[1].cnt==5 && (g.timer[0].sr&1));
+    setup(&g,2,4,0);CHECK(lq_st_timer_link_advance(&g,20000) && g.timer[1].cnt==0 && (g.timer[1].sr&64));
+    setup(&g,2,6,0);CHECK(lq_st_timer_link_advance(&g,20000) && g.timer[1].cnt==4 && (g.timer[1].cr1&1));
+    /* Arming a gate while the setup UG pulse is high includes its window. */
+    setup(&g,2,5,0);CHECK(lq_st_timer_link_advance(&g,20000) && g.timer[1].cnt==5);
+    setup(&g,3,7,0);CHECK(lq_st_timer_link_advance(&g,20000) && g.timer[1].cnt==5 && (g.timer[0].sr&2));
+    setup(&g,4,5,0);CHECK(lq_st_timer_link_advance(&g,20000) && g.timer[1].cnt==5);
+    /* Consecutive UEV strobes still count separately while the pulse level
+     * is continuously high. CC1 capture strobes work with output disabled. */
+    setup(&g,2,7,0);wr(&g,0,0,0,0);wr(&g,0,44,1,0);wr(&g,0,0,0x60,0);wr(&g,0,20,1,0);wr(&g,0,0,0x61,0);
+    const unsigned initial=g.timer[1].cnt;CHECK(lq_st_timer_link_advance(&g,10000));CHECK(g.timer[1].cnt==(initial+10)%6);
+    setup(&g,3,7,0);wr(&g,0,24,0x6001,0);wr(&g,0,32,1,0);
+    const uint8_t masks[]={1,0};uint8_t levels[]={0,0};CHECK(lq_st_timer_link_inputs(&g,masks,levels,0));levels[0]=1;
+    CHECK(lq_st_timer_link_inputs(&g,masks,levels,1));CHECK(lq_st_timer_link_advance(&g,1000));CHECK(g.timer[0].ccr[0]==1 && g.timer[1].cnt==1);
+    uint32_t captured=0;CHECK(lq_st_timer_link_read(&g,0,52,1000,&captured) && captured==1 && g.timer[1].cnt==1);
+    /* OCREF is independent of CCxE and output polarity. */
+    for(unsigned mms=4;mms<8;++mms){setup(&g,mms,7,0);wr(&g,0,32,0x2222,0);CHECK(lq_st_timer_link_advance(&g,20000) && g.timer[1].cnt==5);}
+    /* Software UG is immediate; a slave-reset TRGO is delayed one source
+     * kernel cycle in this nominal model. Feedback with positive time is
+     * not flattened into a same-time cascade. */
+    setup(&g,0,4,0);CHECK(lq_st_timer_link_advance(&g,1500));const uint64_t before=g.timer[1].trgo_sequence;
+    wr(&g,0,20,1,1500);CHECK(g.timer[1].cnt==0 && g.timer[1].trgo_pending && g.timer[1].trgo_sequence==before);
+    CHECK(lq_st_timer_link_advance(&g,2000) && g.timer[1].trgo_sequence==before+1);
+    /* Switching MMS before a delayed reset strobe matures must not leak
+     * that old strobe into the newly selected OCREF source. */
+    LqStTimer mux;CHECK(lq_st_timer_init(&mux,32,0,1000000,1));mux.trgo_observed=true;
+    CHECK(lq_st_timer_clock(&mux,0,1000000,1,true,false));CHECK(lq_st_timer_itr(&mux,1,0,0,0));CHECK(lq_st_timer_write(&mux,8,4,0));
+    CHECK(lq_st_timer_itr(&mux,1,1,1,0));const uint64_t oldSequence=mux.trgo_sequence;
+    CHECK(lq_st_timer_write(&mux,4,0x40,0));CHECK(lq_st_timer_advance(&mux,1000));CHECK(mux.trgo_sequence==oldSequence && !lq_st_timer_trgo_level(&mux));
+    /* Clock frequency and gating change the whole group atomically. */
+    setup(&g,2,7,0);CHECK(lq_st_timer_link_clock(&g,1500,2000000,1,3,0));CHECK(lq_st_timer_link_advance(&g,2750) && g.timer[1].cnt==1);
+    CHECK(lq_st_timer_link_clock(&g,3000,2000000,1,1,0));const unsigned paused=g.timer[1].cnt;
+    CHECK(lq_st_timer_link_advance(&g,10000) && g.timer[1].cnt==paused);CHECK(lq_st_timer_link_clock(&g,10000,2000000,1,3,2));
+    CHECK(g.timer[1].held_reset && g.timer[1].cnt==0 && g.timer[1].itr_valid==2);
+    /* A disconnected producer retains lazy execution and old deadlines. */
+    LqStTimer single;CHECK(lq_st_timer_init(&single,32,0,1000000,1));CHECK(lq_st_timer_clock(&single,0,1000000,1,true,false));
+    CHECK(lq_st_timer_write(&single,20,1,0));uint64_t due=0;CHECK(lq_st_timer_deadline(&single,&due) && due==UINT64_MAX);
+    /* Acyclic fanout snapshots do not depend on route array order. */
+    const unsigned widths[]={32,16,16,32};CHECK(lq_st_timer_link_init(&g,4,widths,0,1000000,1));
+    CHECK(lq_st_timer_link_route(&g,0,1,0));CHECK(lq_st_timer_link_route(&g,0,2,3));CHECK(lq_st_timer_link_clock(&g,0,1000000,1,15,0));
+    wr(&g,0,44,1,0);wr(&g,0,4,0x20,0);wr(&g,0,20,1,0);
+    for(unsigned i=1;i<=2;++i){wr(&g,i,8,((i==1?0:3)<<4)|7,0);wr(&g,i,0,1,0);}wr(&g,0,0,1,0);
+    LqStTimerLink permuted=g;const LqStTimerRoute swap=permuted.route[0];permuted.route[0]=permuted.route[1];permuted.route[1]=swap;
+    CHECK(lq_st_timer_link_advance(&g,100000));CHECK(lq_st_timer_link_advance(&permuted,100000));
+    for(unsigned i=0;i<4;++i)CHECK(!memcmp(&g.timer[i],&permuted.timer[i],sizeof(g.timer[i])));
+    CHECK(g.timer[1].cnt==50 && g.timer[2].cnt==50);
+    const LqStTimerLink unchanged=g;CHECK(!lq_st_timer_link_route(&g,0,1,0));CHECK(!lq_st_timer_link_route(&g,1,1,2));CHECK(!memcmp(&g,&unchanged,sizeof(g)));
+    g.timer[0].trgo_sequence=UINT64_MAX;g.sequence[0]=UINT64_MAX;const LqStTimerLink exhausted=g;
+    CHECK(!lq_st_timer_link_write(&g,0,20,1,100000));CHECK(!memcmp(&g,&exhausted,sizeof(g)));
+    uint32_t value=123;CHECK(!lq_st_timer_link_read(&g,4,0,100000,&value) && value==123);
+    printf("STM32 link: checks=%u failures=%u mms=8 sms=4 chronological=1 fanout=atomic retime=1 rollback=1 msm=unsupported\n",checks,failures);
+    return failures?1:0;
+}

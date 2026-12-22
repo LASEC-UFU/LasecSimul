@@ -26,7 +26,10 @@ def main():
     parser.add_argument('--center', action='store_true')
     parser.add_argument('--slave', action='store_true')
     parser.add_argument('--etr', action='store_true')
+    parser.add_argument('--linked', action='store_true')
     args = parser.parse_args()
+    if args.linked:
+        args.etr = True
     if args.etr:
         args.slave = True
     if args.slave:
@@ -55,7 +58,7 @@ def main():
         shutil.copyfile(p, target)
         manifest.append({'path': relative, 'sha256': sha(p)})
     (dist / 'inputs.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    report = {'kind': 'own-stm32-etr' if args.etr else 'own-stm32-slave' if args.slave else 'own-stm32-center' if args.center else 'own-stm32-capture' if args.capture else 'own-stm32-pwm' if args.pwm else 'own-stm32-timer' if args.timers else 'own-stm32-rcc-clock', 'sourceBindings': manifest,
+    report = {'kind': 'own-stm32-linked' if args.linked else 'own-stm32-etr' if args.etr else 'own-stm32-slave' if args.slave else 'own-stm32-center' if args.center else 'own-stm32-capture' if args.capture else 'own-stm32-pwm' if args.pwm else 'own-stm32-timer' if args.timers else 'own-stm32-rcc-clock', 'sourceBindings': manifest,
               'commands': [], 'passed': False,
               'limitations': ['model-only campaign; no Core MMIO/CPU clock transaction exercised here',
                               'nominal configurable readiness, no analog startup claim',
@@ -83,7 +86,7 @@ def main():
         oracle = dist/'oracle.txt'
         oracle.write_bytes(('\n'.join(lines)+'\n').encode())
         report['oracle'] = {'path': str(oracle), 'sha256': sha(oracle), 'seed': 402, 'cases': len(lines)}
-        report['timerLimitations'] = ['nominal ETR divider phase/filter/OCREF clear; no ITR/TRGO/DMA or silicon CDC equivalence'] if args.etr else ['nominal TI slave/encoder, sampled capture and center PWM; no ETR/ITR/TRGO/DMA or silicon CDC equivalence'] if args.slave else ['nominal center-aligned and sampled capture; no silicon CDC latency/slave/TRGO/DMA'] if args.center else ['nominal sampled input capture; no silicon CDC latency/center-aligned/slave/TRGO/DMA'] if args.capture else ['edge-aligned output/compare; no input capture/center-aligned/slave/TRGO/DMA'] if args.pwm else ['counter-model campaign; output/capture functions not exercised here']
+        report['timerLimitations'] = ['nominal TRGO/ITR event ordering; no MSM/TRC/DMA or silicon synchronization equivalence'] if args.linked else ['nominal ETR divider phase/filter/OCREF clear; no ITR/TRGO/DMA or silicon CDC equivalence'] if args.etr else ['nominal TI slave/encoder, sampled capture and center PWM; no ETR/ITR/TRGO/DMA or silicon CDC equivalence'] if args.slave else ['nominal center-aligned and sampled capture; no silicon CDC latency/slave/TRGO/DMA'] if args.center else ['nominal sampled input capture; no silicon CDC latency/center-aligned/slave/TRGO/DMA'] if args.capture else ['edge-aligned output/compare; no input capture/center-aligned/slave/TRGO/DMA'] if args.pwm else ['counter-model campaign; output/capture functions not exercised here']
 
     def command(argv, stdin=None):
         log = dist / f'command-{len(report["commands"]):02d}.log'
@@ -103,7 +106,7 @@ def main():
         if args.timers:
             targets += ['tick_clock_test', 'st_timer_test']
         for enabled, name in ((args.pwm,'pwm'), (args.capture,'capture'),
-                              (args.center,'center'), (args.slave,'slave'), (args.etr,'etr')):
+                              (args.center,'center'), (args.slave,'slave'), (args.etr,'etr'), (args.linked,'link')):
             if enabled:
                 targets.append('st_timer_'+name+'_test')
         command(['cmake', '--build', build, '--parallel', '2', '--target', *targets])
@@ -123,6 +126,8 @@ def main():
             command([build/'st_timer_slave_test.exe'])
         if args.etr:
             command([build/'st_timer_etr_test.exe'])
+        if args.linked:
+            command([build/'st_timer_link_test.exe'])
         command([sys.executable, source / 'tools/compile_chip.py', source / 'chips/stm32f405-clock.xml',
                  '--format', '3', '--output', dist / 'clock-profile.lqchip', '--summary', dist / 'clock-profile.json'])
         spec = importlib.util.spec_from_file_location('frozen_chip_compiler', source / 'tools/compile_chip.py')
@@ -156,6 +161,8 @@ def main():
             artifacts.append(build/'st_timer_slave_test.exe')
         if args.etr:
             artifacts.append(build/'st_timer_etr_test.exe')
+        if args.linked:
+            artifacts.append(build/'st_timer_link_test.exe')
         report['artifacts'] = [{'path': str(p), 'sha256': sha(p)} for p in artifacts]
         report['passed'] = True
     except Exception as error:
