@@ -20,6 +20,8 @@
 #include "clock_restore.h"
 #include "clock_frequency.h"
 #include "hw/clock.h"
+#include "exec/breakpoint.h"
+#include "arm_session.h"
 
 struct LqTcgArmInstance {
     LqTcgArmCore *core;
@@ -34,7 +36,17 @@ struct LqTcgArmInstance {
     int published;
     bool map_detached;
     bool failed_owner_close;
+    LqTcgArmSession *session;
 };
+
+#define SESSION_CLOSED (UINT64_C(1)<<63)
+struct LqTcgArmSession {
+    LqTcgArmInstance *instance;
+    uint64_t requests;
+    unsigned owner;
+    bool closing,closed;
+};
+static __thread LqTcgArmSession *session_call_active;
 
 LqTcgArmInstance *lq_tcg_arm_instance_new(Object *parent, const char *name,
     const void *image, size_t size, const LqCpuHost *host, Error **errp)
@@ -312,6 +324,22 @@ int lq_tcg_arm_instance_native_idle(LqTcgArmInstance *instance,uint64_t maximum,
 int lq_tcg_arm_instance_close_owner(LqTcgArmInstance *instance)
 {
     if (!instance || !bql_locked())return -EINVAL;
+    if(instance->session)return -EBUSY;
+    if(instance->phase==LQ_ARM_INSTANCE_DORMANT) {
+        if(!owner(instance))return -EPERM;
+        /* No published callers or mappings remain. Initialize an empty,
+         * unpublished binding solely for the existing terminal protocol. */
+        int status=lq_tcg_arm_runner_init(&instance->runner,&instance->io);
+        if(status)return status;
+        status=lq_tcg_arm_map_init(&instance->map,&instance->io);
+        if(status) {
+            bool drained=lq_tcg_exit_gate_close(&instance->runner.exit_gate);
+            bool detached=drained && lq_tcg_exit_gate_detach(&instance->runner.exit_gate);
+            g_assert(detached);return status;
+        }
+        instance->map_retirement=(LqTcgArmMapRetirement){0};
+        instance->map_detached=false;instance->phase=LQ_ARM_INSTANCE_READY;
+    }
     if (instance->phase>=LQ_ARM_INSTANCE_OWNER_CLOSED && instance->phase<=LQ_ARM_INSTANCE_CPU_RELEASED)return 0;
     if (!owner(instance) || (instance->phase!=LQ_ARM_INSTANCE_READY && instance->phase!=LQ_ARM_INSTANCE_CLOSING))return -EBUSY;
     instance->phase=LQ_ARM_INSTANCE_CLOSING;
@@ -384,4 +412,122 @@ LqTcgArmInstancePhase lq_tcg_arm_instance_phase(const LqTcgArmInstance *instance
 LqTcgArmCore *lq_tcg_arm_instance_core(LqTcgArmInstance *instance)
 {
     return instance?instance->core:NULL;
+}
+
+static int session_select(LqTcgArmInstance *instance,CPUState **previous)
+{
+    if(!instance || !instance->cpu || bql_locked())return -EINVAL;
+    if(session_call_active)return -EBUSY;
+    if(!qemu_cpu_is_self(instance->cpu))return -EPERM;
+    if(instance->cpu->running || instance->io.active || (current_cpu && current_cpu->running))return -EBUSY;
+    *previous=current_cpu;current_cpu=instance->cpu;return 0;
+}
+static int session_park(LqTcgArmInstance *instance)
+{
+    if(!owner(instance) || bql_locked())return -EPERM;
+    if(instance->phase==LQ_ARM_INSTANCE_DORMANT)return 0;
+    if(instance->phase!=LQ_ARM_INSTANCE_READY && instance->phase!=LQ_ARM_INSTANCE_SESSION_DRAINING)return -EBUSY;
+    bql_lock();
+    if(lq_tcg_clock_warp_held()){bql_unlock();return -EBUSY;}
+    instance->phase=LQ_ARM_INSTANCE_SESSION_DRAINING;
+    qatomic_store_release(&instance->published,0);
+    if(!lq_tcg_exit_gate_close(&instance->runner.exit_gate)){bql_unlock();return -EAGAIN;}
+    if(!instance->map_detached) {
+        for(unsigned i=0;i<instance->config.external_irqs;++i)
+            if(!lq_tcg_arm_set_irq(instance->cpu,i,false)){bql_unlock();return -ENOTSUP;}
+        int status=lq_tcg_arm_reset(&instance->runner,LQ_RESET_POWER);
+        if(status){bql_unlock();return status;}
+        CPUBreakpoint *bp;CPUWatchpoint *wp;
+        while((bp=QTAILQ_FIRST(&instance->cpu->breakpoints)))cpu_breakpoint_remove_by_ref(instance->cpu,bp);
+        while((wp=QTAILQ_FIRST(&instance->cpu->watchpoints)))cpu_watchpoint_remove_by_ref(instance->cpu,wp);
+        instance->cpu->watchpoint_hit=NULL;cpu_single_step(instance->cpu,0);
+        status=lq_tcg_arm_map_destroy_tracked(&instance->map,&instance->map_retirement);
+        if(status){bql_unlock();return status;}
+        instance->map_detached=true;process_queued_cpu_work(instance->cpu);
+    }
+    if(!lq_tcg_arm_map_reclaimed(&instance->map_retirement)){bql_unlock();return -EAGAIN;}
+    if(!lq_tcg_exit_gate_detach(&instance->runner.exit_gate)){bql_unlock();return -EBUSY;}
+    instance->host=(LqCpuHost){0};instance->io.host=(LqCpuHost){0};
+    instance->phase=LQ_ARM_INSTANCE_DORMANT;bql_unlock();return 0;
+}
+int lq_tcg_arm_session_prepare(LqTcgArmInstance *instance)
+{
+    if(!instance || instance->session)return -EBUSY;
+    CPUState *previous;int status=session_select(instance,&previous);if(status)return status;
+    status=session_park(instance);current_cpu=previous;return status;
+}
+int lq_tcg_arm_session_open(LqTcgArmInstance *instance,const LqCpuHost *host,LqTcgArmSession **out)
+{
+    if(!out || !host || !host->mmio_read || !host->mmio_write)return -EINVAL;
+    CPUState *previous;int status=session_select(instance,&previous);if(status)return status;
+    if(instance->phase!=LQ_ARM_INSTANCE_DORMANT || instance->session) {current_cpu=previous;return -EBUSY;}
+    LqTcgArmSession *session=g_try_new0(LqTcgArmSession,1);
+    if(!session){current_cpu=previous;return -ENOMEM;}
+    bql_lock();
+    if(!lq_tcg_host_io_init(&instance->io,instance->cpu,host))status=-EINVAL;
+    else status=lq_tcg_arm_runner_init(&instance->runner,&instance->io);
+    if(!status)status=lq_tcg_arm_map_init(&instance->map,&instance->io);
+    if(status) {
+        bool drained=lq_tcg_exit_gate_close(&instance->runner.exit_gate);
+        bool detached=drained && lq_tcg_exit_gate_detach(&instance->runner.exit_gate);
+        g_assert(detached);
+        instance->io.host=(LqCpuHost){0};bql_unlock();g_free(session);current_cpu=previous;return status;
+    }
+    instance->map_retirement=(LqTcgArmMapRetirement){0};instance->map_detached=false;
+    instance->host=*host;instance->session=session;instance->phase=LQ_ARM_INSTANCE_READY;
+    session->instance=instance;session->owner=qemu_get_thread_id();
+    qatomic_store_release(&instance->published,1);bql_unlock();current_cpu=previous;*out=session;return 0;
+}
+int lq_tcg_arm_session_call(LqTcgArmSession *session,LqTcgArmSessionCall call,void *opaque)
+{
+    if(!session || !call || bql_locked())return -EINVAL;
+    if(session->owner!=qemu_get_thread_id())return -EPERM;
+    if(session_call_active)return -EBUSY;
+    if(session->closing || session->closed || !session->instance)return -EBUSY;
+    CPUState *previous;int status=session_select(session->instance,&previous);if(status)return status;
+    session_call_active=session;status=call(session->instance,opaque);session_call_active=NULL;
+    g_assert(!bql_locked());current_cpu=previous;return status;
+}
+bool lq_tcg_arm_session_request_exit(LqTcgArmSession *session)
+{
+    if(!session)return false;
+    uint64_t state=qatomic_load_acquire(&session->requests);
+    for(;;) {
+        if((state&SESSION_CLOSED) || state==SESSION_CLOSED-1)return false;
+        uint64_t old=qatomic_cmpxchg(&session->requests,state,state+1);
+        if(old==state)break;
+        state=old;
+    }
+    bool accepted=lq_tcg_arm_instance_request_exit(session->instance);
+    qatomic_fetch_sub(&session->requests,1);return accepted;
+}
+int lq_tcg_arm_session_close(LqTcgArmSession *session)
+{
+    if(!session || bql_locked())return -EINVAL;
+    if(session->owner!=qemu_get_thread_id())return -EPERM;
+    if(session_call_active)return -EBUSY;
+    if(session->closed)return 0;
+    if(!session->closing) {
+        CPUState *previous;int preflight=session_select(session->instance,&previous);
+        if(preflight)return preflight;
+        bql_lock();bool held=lq_tcg_clock_warp_held();bql_unlock();current_cpu=previous;
+        /* A refusal before admission closes must leave the session usable
+         * so its owner can release a clock hold and retry normally. */
+        if(held)return -EBUSY;
+    }
+    session->closing=true;
+    uint64_t pending=qatomic_fetch_or(&session->requests,SESSION_CLOSED);
+    if(pending&~SESSION_CLOSED)return -EAGAIN;
+    LqTcgArmInstance *instance=session->instance;
+    CPUState *previous;int status=session_select(instance,&previous);if(status)return status;
+    status=session_park(instance);current_cpu=previous;if(status)return status;
+    instance->session=NULL;session->instance=NULL;session->closed=true;return 0;
+}
+int lq_tcg_arm_session_release(LqTcgArmSession **slot)
+{
+    if(!slot || bql_locked())return -EINVAL;
+    LqTcgArmSession *session=*slot;if(!session)return 0;
+    if(session->owner!=qemu_get_thread_id())return -EPERM;
+    if(!session->closed || qatomic_load_acquire(&session->requests)!=SESSION_CLOSED)return -EBUSY;
+    g_free(session);*slot=NULL;return 0;
 }

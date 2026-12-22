@@ -15,6 +15,8 @@ typedef enum LqTcgArmInstancePhase {
     LQ_ARM_INSTANCE_CPU_RETIRED,
     LQ_ARM_INSTANCE_CPU_RELEASED,
     LQ_ARM_INSTANCE_FAILED,
+    LQ_ARM_INSTANCE_SESSION_DRAINING,
+    LQ_ARM_INSTANCE_DORMANT,
 } LqTcgArmInstancePhase;
 
 /* Initialized native runtime, BQL, before creating its bootstrap CPU. Copies
